@@ -6,7 +6,8 @@ import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { box, paint, random, rod } from '../../../../engine/objects'
 import { good } from '../../../../components/retail/goods'
-import { packLabel, paperLabel } from '../../../../components/retail/goods/labels'
+import { packLabel } from '../../../../components/retail/goods/labels'
+import { sauceBottle, sauceKinds } from '../../../../components/retail/sauce-bottle'
 import { scan } from '../../../../materials/scans'
 import { tag } from '../../../../engine/tag'
 
@@ -167,23 +168,17 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
   //dried-shrimp>
 }
 
-const sauces=[
-  {name:'\u751f\u62bd',caption:'LIGHT SOY',ink:'#9b2a1c',paper:'#efdfb4',accent:'#c8922f'},
-  {name:'\u8001\u62bd',caption:'DARK SOY',ink:'#26392c',paper:'#e8d5a0',accent:'#a5311f'},
-  {name:'\u8814\u6cb9',caption:'OYSTER SAUCE',ink:'#7d1f1a',paper:'#e9c766',accent:'#8c4a1c'},
-  {name:'\u9ebb\u6cb9',caption:'SESAME OIL',ink:'#5d3414',paper:'#f0e2bd',accent:'#c0762a'},
-]
-let sauceLabels:T.Material[]|undefined
-
 export function bottleRow(g:T.Group,y:number,seed:number) {
-  sauceLabels??=sauces.map(paperLabel)
-  const caps=['#a8321f','#c39a3b','#2d4b38','#d8cfae'].map(color=>paint(color))
   const r=random(seed*97+5)
   for(let i=0;i<9;i++){
-    const kind=(Math.floor(i/3)+seed)%4
-    const tall=.93+.08*(kind%3)
+    // Bottles of one kind stand together, three at a time.
+    const kind=sauceKinds[(Math.floor(i/3)+seed)%4]
+    const tall=.93+.08*(((Math.floor(i/3)+seed)%4)%3)
     if(r()<.07) continue
-    good(g,'sauce',[-.1+.014*(r()-.5),y,(i-4)*.087],-Math.PI/2+.5*(r()-.5),
-      {Print:sauceLabels[kind],Cap:caps[kind]},[1.1,tall,1.1])
+    const bottle=sauceBottle(kind,seed*11+i)
+    bottle.position.set(-.1+.014*(r()-.5),y,(i-4)*.087)
+    bottle.rotation.y=-Math.PI/2+.5*(r()-.5)
+    bottle.scale.set(1.1,tall,1.1)
+    g.add(bottle)
   }
 }

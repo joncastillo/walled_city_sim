@@ -6,35 +6,23 @@ import { textureURL } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy } from '../../../materials/shop-reflection'
 import { reclaimed } from '../../../materials/reclaimed'
-import { pbrFinish } from '../../../materials/pbr/maps'
+import { bakedMap } from '../../../materials/pbr/maps'
+import { contactShadow } from '../../vehicles/contact-shadow'
+import { grainHeap, heapHeight, type Grain } from './grain-heap'
 
-const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
+const maps = import.meta.glob<string>('./textures/rice-*.webp', { eager: true, query: '?url', import: 'default' })
 
-let rice: T.Material | undefined, beer: T.Material | undefined
+let beer: T.Material | undefined
 
-// An open wooden barrel heaped with rice, with a price strip. Base at the origin.
-export function riceBarrel(name: string, price: string, radius = .19, height = .56) {
-  const g = new T.Group(), wood = reclaimed(3)
-  const staves = 18
-  for (let i = 0; i < staves; i++) {
-    const a = i / staves * Math.PI * 2
-    const stave = box(g, [Math.cos(a) * radius, height / 2, Math.sin(a) * radius], [.016, height, radius * Math.PI * 2 / staves * 1.03], wood)
-    stave.rotation.y = -a
-  }
-  for (const y of [.1, height - .1]) {
-    const hoop = new T.Mesh(new T.TorusGeometry(radius + .009, .006, 5, 36), new T.MeshLambertMaterial({ color: '#5a4a38' }))
-    hoop.rotation.x = Math.PI / 2
-    hoop.position.y = y
-    g.add(hoop)
-  }
-  rice ??= pbrFinish(maps, 'prop-rice-heap', { envMapIntensity: .2 })
-  const heap = new T.SphereGeometry(radius * .97, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = heap.attributes.position, uv = heap.attributes.uv
-  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / .31, at.getZ(i) / .31)
-  heap.scale(1, .42, 1)
-  const mound = new T.Mesh(heap, rice)
-  mound.position.y = height - .05
-  g.add(mound)
-  const strip = new T.MeshLambertMaterial({ map: canvasMap(64, 256, c => {
+// Price slips with a painted picture, by the rice they name. Others are lettered here.
+const slips: Record<string, string> = { '\u{7d72}\u{82d7}\u{7c73}': 'silk', '\u{7cef}\u{7c73}': 'glutinous' }
+const slipFinishes = new Map<string, T.Material>()
+
+function slipFinish(name: string, price: string) {
+  const key = name + price
+  let made = slipFinishes.get(key)
+  if (made) return made
+  const map = slips[name] ? bakedMap(maps, 'rice-strip-' + slips[name], true) : canvasMap(64, 256, c => {
     c.fillStyle = '#efdc8a'
     c.fillRect(0, 0, 64, 256)
     c.fillStyle = '#2b1d15'
@@ -44,9 +32,109 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
     c.fillStyle = '#b3231b'
     c.font = 'bold 30px Georgia,serif'
     c.fillText(price, 32, 238, 60)
-  }) })
-  box(g, [0, height + .16, 0], [.066, .26, .002], strip)
-  rod(g, [0, height - .04, -.004], [0, height + .28, -.004], .003, '#a88652', 5)
+  })
+  made = new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .06 })
+  slipFinishes.set(key, made)
+  return made
+}
+
+let worn: T.Material | undefined, pale: T.Material | undefined, tin: T.MeshStandardMaterial | undefined, iron: T.MeshStandardMaterial | undefined, cardBack: T.Material | undefined
+
+// The shop's scoop: an aluminium trough for long grain, a round measuring tin for sticky rice.
+// It lies half buried in the hollow it has dug.
+function riceScoop(grain: Grain, radius: number, base: number, seed: number) {
+  const g = new T.Group(), x = radius * .3, z = radius * .36
+  tin ??= new T.MeshStandardMaterial({ color: '#c6c8c0', metalness: .35, roughness: .36, envMapIntensity: .9, emissive: '#121410', side: T.DoubleSide })
+  g.position.set(x, base + heapHeight(x, z, radius, seed) + (grain === 'long' ? .012 : .003), z)
+  const part = (geometry: T.BufferGeometry, at: [number, number, number], turn: [number, number, number] = [0, 0, 0]) => {
+    const mesh = new T.Mesh(geometry, tin)
+    mesh.position.set(...at)
+    mesh.rotation.set(...turn)
+    g.add(mesh)
+  }
+  if (grain === 'long') {
+    // A rounded trough, open above and toward the mouth, closed at the handle end.
+    part(new T.CylinderGeometry(.036, .036, .11, 20, 1, true, -Math.PI / 2, Math.PI), [0, .022, 0], [Math.PI / 2, 0, 0])
+    part(new T.CircleGeometry(.036, 20, Math.PI, Math.PI), [0, .022, .055])
+    // A rolled lip along both sides, a short strap and a turned wooden grip.
+    for (const side of [-1, 1]) part(new T.CylinderGeometry(.0028, .0028, .11, 8), [side * .036, .022, 0], [Math.PI / 2, 0, 0])
+    part(new T.BoxGeometry(.014, .004, .034), [0, .018, .07])
+    part(new T.CylinderGeometry(.012, .01, .065, 12), [0, .018, .112], [Math.PI / 2, 0, 0])
+    g.rotation.set(-.22, .9, .05, 'YXZ')
+  } else {
+    part(new T.CylinderGeometry(.036, .034, .072, 24, 1, true), [0, .026, 0])
+    part(new T.CircleGeometry(.034, 24), [0, -.01, 0], [-Math.PI / 2, 0, 0])
+    part(new T.TorusGeometry(.036, .0028, 6, 28), [0, .062, 0], [Math.PI / 2, 0, 0])
+    part(new T.TorusGeometry(.0355, .0016, 5, 28), [0, .022, 0], [Math.PI / 2, 0, 0])
+    g.rotation.set(.45, 0, -.3)
+  }
+  return g
+}
+
+// An open wooden barrel heaped with rice, with a price slip. Base at the origin.
+export function riceBarrel(name: string, price: string, radius = .19, height = .56) {
+  const g = new T.Group(), wood = reclaimed(3), r = random(Math.round(radius * 9000) + name.charCodeAt(0))
+  const grain: Grain = name.includes('\u{7cef}') ? 'sticky' : 'long', seed = grain === 'long' ? 3 : 8
+  // Coopered staves: narrow at foot and mouth, full in the belly, the rim worn pale by the scoop.
+  const staves = 18, belly = (y: number) => radius * (.93 + .085 * Math.sin(Math.PI * y / height * .84 + .2))
+  worn ??= new T.MeshStandardMaterial({ color: '#8a6a45', roughness: .8 })
+  for (let i = 0; i < staves; i++) {
+    const a = i / staves * Math.PI * 2
+    // No two staves stand quite level at the rim.
+    const tall = height - r() * .012, wide = radius * Math.PI * 2 / staves * .99
+    const stave = box(g, [0, tall / 2, 0], [.017, tall, wide], wood)
+    const shaped = new T.BoxGeometry(.017, tall, wide, 1, 10, 1), at = shaped.attributes.position, uv = shaped.attributes.uv
+    for (let k = 0; k < at.count; k++) {
+      const y = at.getY(k) + tall / 2
+      at.setXYZ(k, at.getX(k) + belly(y), at.getY(k), at.getZ(k) * belly(y) / radius)
+      // The grain runs up the stave, each cut from a different part of the board.
+      uv.setXY(k, uv.getY(k) * .5 + i * .137, uv.getX(k) * .09 + i * .071)
+    }
+    shaped.computeVertexNormals()
+    stave.geometry = shaped
+    stave.rotation.y = -a
+    const lip = box(g, [Math.cos(a) * belly(tall), tall + .002, Math.sin(a) * belly(tall)], [.014, .004, wide * belly(tall) / radius * .94], worn)
+    lip.rotation.y = -a
+  }
+  iron ??= new T.MeshStandardMaterial({ color: '#6e5238', metalness: .3, roughness: .66, envMapIntensity: .5 })
+  // Each band lies flat on every stave, so it has as many sides as the tub.
+  const flat = (y: number) => (belly(y) + .0102) / Math.cos(Math.PI / staves)
+  for (const y of [.09, height - .08]) {
+    // Flat iron bands, riveted where they lap.
+    const hoop = new T.Mesh(new T.CylinderGeometry(flat(y + .012), flat(y - .012), .024, staves, 1, true), iron)
+    hoop.position.y = y
+    g.add(hoop)
+    const out = flat(y) - .001
+    for (const a of [1.45, 1.75]) rod(g, [Math.cos(a) * out, y, Math.sin(a) * out], [Math.cos(a) * (out + .005), y, Math.sin(a) * (out + .005)], .0045, iron, 8)
+  }
+  // Grains that missed the buyer's bag, caught on the rim and lying round the foot.
+  pale ??= new T.MeshLambertMaterial({ color: grain === 'long' ? '#e6dcc0' : '#f4f1e6' })
+  const spilt = new T.BoxGeometry(.007, .0022, .0026)
+  for (let i = 0; i < 90; i++) {
+    const onRim = i < 24, a = onRim ? .4 + r() * 2.3 : .2 + r() * 2.8
+    const d = onRim ? belly(height) + (r() - .5) * .012 : belly(0) + .012 + r() ** 2 * .1
+    const piece = new T.Mesh(spilt, pale)
+    piece.position.set(Math.cos(a) * d, onRim ? height + .003 : .004, Math.sin(a) * d)
+    piece.rotation.set(0, r() * 3, (r() - .5) * .3)
+    g.add(piece)
+  }
+  const base = height - .03, heap = grainHeap(grain, belly(base) - .009, seed)
+  heap.position.y = base
+  g.add(heap, riceScoop(grain, belly(base) - .009, base, seed))
+  // The slip is pushed into the rice behind the peak and has curled with the damp.
+  const card = new T.PlaneGeometry(.065, .26, 1, 10), at = card.attributes.position
+  for (let i = 0; i < at.count; i++) at.setZ(i, (at.getY(i) / .13) ** 2 * .009)
+  card.computeVertexNormals()
+  const slip = new T.Group()
+  slip.add(new T.Mesh(card, slipFinish(name, price)))
+  cardBack ??= new T.MeshLambertMaterial({ color: '#b9a46c', side: T.BackSide })
+  const back = new T.Mesh(card, cardBack)
+  back.position.z = -.0006
+  slip.add(back)
+  slip.position.set(-radius * .22, base + .18, -radius * .12)
+  slip.rotation.set(-.07, .06, grain === 'long' ? .045 : -.06)
+  g.add(slip)
+  g.add(contactShadow(radius * 2.5, radius * 2.5, .003))
   return g
 }
 
