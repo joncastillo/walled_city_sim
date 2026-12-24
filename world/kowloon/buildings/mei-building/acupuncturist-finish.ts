@@ -312,6 +312,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-windows', 'room-window')
   part(g, 'acu-landing-door', 'home-doorframe')
   kitchenWall(g, floor, home)
+  chestWall(g, floor, home)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
@@ -413,6 +414,61 @@ function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
   add(g, new T.PlaneGeometry(.27, .4, 8, 12).rotateY(-Math.PI / 2), print, [x - .004, y, z])
   slab(g, [.008, .012, .28], [x - .006, y + .205, z], flat('acu-steel', '#77786f', .35, .8))
   add(g, new T.TorusGeometry(.012, .0018, 5, 16).rotateY(Math.PI / 2), flat('acu-steel', '#77786f', .35, .8), [x - .006, y + .222, z])
+}
+
+// Above the chest on the north wall: the family's photographs, faded to brown, and a crocheted cloth on the chest
+// (acu-chest, modelled by tools-project/blender/b1/acu.py, stands .853 high with its top's edge .44 off the wall).
+function chestWall(g: T.Group, floor: number, { west, north }: AcupuncturistShell['home']) {
+  const x = west + 2.05, frame = flat('acu-photo-frame', '#3a2416', .45), gilt = flat('acu-photo-gilt', '#9a7a3c', .35, .7)
+  for (const [i, [dx, y, wide, high, people]] of ([[-.2, 1.5, .21, .27, 1], [.11, 1.46, .3, .22, 3], [-.04, 1.77, .16, .13, 2]] as const).entries()) {
+    const print = printed('acu-family-photo-' + i, 256, Math.round(256 * high / wide), (c, r) => {
+      const w = 256, h = Math.round(256 * high / wide)
+      c.fillStyle = '#d8cbac'; c.fillRect(0, 0, w, h)
+      const back = c.createLinearGradient(0, 14, 0, h - 14)
+      back.addColorStop(0, '#a89478'); back.addColorStop(1, '#6d5a44')
+      c.fillStyle = back; c.fillRect(16, 16, w - 32, h - 32)
+      c.save(); c.beginPath(); c.rect(16, 16, w - 32, h - 32); c.clip()
+      for (let k = 0; k < people; k++) {
+        const u = w * (k + 1) / (people + 1), head = Math.min(w / (people + 1) * .3, h * .15), top = h * (.36 + (k % 2) * .08)
+        c.fillStyle = k % 2 ? '#574536' : '#3b2e24'
+        c.beginPath(); c.ellipse(u, top + head * 3.6, head * 1.75, head * 2.6, 0, 0, 7); c.fill()
+        c.fillStyle = '#c9b596'; c.fillRect(u - head * .3, top + head * .7, head * .6, head * .7)
+        c.beginPath(); c.ellipse(u, top, head * .8, head, 0, 0, 7); c.fill()
+        c.fillStyle = '#2a201a'; c.beginPath(); c.ellipse(u, top - head * .38, head * .9, head * .72, 0, Math.PI, Math.PI * 2); c.fill()
+        for (const e of [-1, 1]) c.fillRect(u + e * head * .3 - 2, top - 2, 4, 3)
+        c.fillRect(u - head * .22, top + head * .45, head * .44, 2)
+      }
+      c.restore()
+      grime(c, r, w, h, 1.6)
+    }, .25)
+    const at = x + dx, up = floor + y, z = north + .014
+    add(g, new T.PlaneGeometry(wide, high), print, [at, up, z])
+    for (const e of [-1, 1]) {
+      slab(g, [wide + .036, .018, .022], [at, up + e * (high / 2 + .009), z], frame, .003)
+      slab(g, [.018, high, .022], [at + e * (wide / 2 + .009), up, z], frame, .003)
+      slab(g, [wide, .004, .006], [at, up + e * (high / 2 - .002), z + .006], gilt)
+      slab(g, [.004, high, .006], [at + e * (wide / 2 - .002), up, z + .006], gilt)
+      add(g, new T.CylinderGeometry(.0012, .0012, .09, 4).rotateZ(e * .95), frame, [at + e * .034, up + high / 2 + .042, z - .006])
+    }
+    add(g, new T.SphereGeometry(.006, 8, 6), gilt, [at, up + high / 2 + .068, z - .006])
+  }
+  const lace = printed('acu-chest-lace', 512, 192, c => {
+    c.strokeStyle = c.fillStyle = '#d9d0b8'
+    c.fillRect(0, 0, 512, 10)
+    c.lineWidth = 4
+    for (let u = 0; u <= 512; u += 32) for (let v = 24; v < 130; v += 28) {
+      const shift = (v - 24) % 56 ? 16 : 0
+      c.beginPath(); c.arc(u + shift, v, 14, 0, 7); c.stroke()
+      c.beginPath(); c.arc(u + shift, v, 3.5, 0, 7); c.fill()
+    }
+    // the scalloped border
+    for (let u = 32; u < 512; u += 64) {
+      for (const radius of [30, 20]) { c.beginPath(); c.arc(u, 138, radius, 0, Math.PI); c.stroke() }
+      for (let k = 0; k <= 6; k++) { c.beginPath(); c.arc(u + Math.cos(k * Math.PI / 6) * 37, 138 + Math.sin(k * Math.PI / 6) * 37, 5, 0, 7); c.fill() }
+    }
+  }, .95)
+  Object.assign(lace, { alphaTest: .3, side: T.DoubleSide })
+  add(g, new T.PlaneGeometry(.5, .12), lace, [x + .02, floor + .81, north + .444])
 }
 
 // Above the set: a plank of flasks and tins, a calendar and a round basket on a nail.
