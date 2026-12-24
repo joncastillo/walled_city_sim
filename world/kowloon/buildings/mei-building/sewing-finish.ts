@@ -30,7 +30,7 @@ const looks: Record<string, Look> = {
 
 // The workshop's panes are older (the security bars behind are drawn by window-wear.ts): the block across the lane shows dimly through the pressed
 // pattern, with soot thrown up the foot of each light and dried runs down it.
-function grimyGlass() {
+export function grimyGlass() {
   const m = frosted(), ripple = m.onBeforeCompile
   m.onBeforeCompile = (shader, renderer) => {
     ripple.call(m, shader, renderer)

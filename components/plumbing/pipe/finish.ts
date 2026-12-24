@@ -32,6 +32,24 @@ export function pipeFinish(color: string, length: number, joints: number[]) {
         c.fillRect(x, y + r*(rng()-rng())*2, 1 + rng()*3, 1 + rng()**3*6)
       }
     }
+    // Paint blisters and breaks to rust along the run: a pale lifted lip round an orange and brown core.
+    // Drawn on both sides of the seam so the patches wrap round the pipe.
+    for (let k = 0; k < length * 3.2; k++) {
+      const x = 96*rng(), y = h*rng(), size = 3 + rng()**2*15
+      const flecks = Array.from({ length: 46 }, () => [(rng()-rng())*size*1.2, (rng()-rng())*size*3.4, .5 + rng()**3*size*.34, rng()])
+      for (const wrap of [-96, 0, 96]) {
+        for (const [dx, dy, r, t] of flecks) {
+          c.fillStyle = '#d6c4a426'
+          c.beginPath(); c.ellipse(x+wrap+dx, y+dy, r+.8, r*1.9+.8, t, 0, 7); c.fill()
+          c.fillStyle = t < .45 ? '#6a2f14e8' : t < .8 ? '#9c5224d8' : '#2a140ce0'
+          c.fillRect(x+wrap+dx-r*.8, y+dy-r, r*1.7, r*(1.2+t*2.4))
+        }
+        // Rust weeps on from the patch.
+        const weep = c.createLinearGradient(0, y, 0, y+size*9)
+        weep.addColorStop(0, '#8a431c66'); weep.addColorStop(1, '#8a431c00')
+        c.fillStyle = weep; c.fillRect(x+wrap-size*.3, y, size*.6, size*9)
+      }
+    }
     const pixels = c.getImageData(0,0,96,h)
     for (let i = 0; i < pixels.data.length; i += 4) {
       const grain = (rng() - .5) * 24
@@ -40,7 +58,7 @@ export function pipeFinish(color: string, length: number, joints: number[]) {
     c.putImageData(pixels,0,0)
   })
   const material = new T.MeshPhongMaterial({
-    map, bumpMap: map, bumpScale: .0008, specular: 0x3c3933, shininess: 43,
+    map, bumpMap: map, bumpScale: .0022, specular: 0x3c3933, shininess: 43,
   })
   cache.set(key,material)
   return material

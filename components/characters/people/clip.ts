@@ -12,10 +12,10 @@ export type Clip = {
 
 const down = new T.Vector3(0, -1, 0), ahead = new T.Vector3(0, 0, -1)
 const aim = new T.Vector3(), end = new T.Vector3(), knee = new T.Vector3(), pole = new T.Vector3(), axis = new T.Vector3()
-const twist = new T.Quaternion(), level = new T.Quaternion()
+const twist = new T.Quaternion(), level = new T.Quaternion(), about = new T.Quaternion(), up = new T.Vector3(0, 1, 0)
 
 // Put an ankle on a point in the model's space, knee forward and out, and keep the sole flat.
-function plant(person: Person, side: Side, target: T.Vector3) {
+function plant(person: Person, side: Side, target: T.Vector3, yaw: number) {
   const { bones, model } = person
   const thigh = bones[`hip${side}`], shin = bones[`knee${side}`], foot = bones[`ankle${side}`]
   const a = shin.position.length(), b = foot.position.length()
@@ -32,7 +32,7 @@ function plant(person: Person, side: Side, target: T.Vector3) {
   shin.rotation.set(-bend, 0, 0)
   shin.updateWorldMatrix(true, false)
   shin.getWorldQuaternion(level).invert()
-  foot.quaternion.copy(level).multiply(model.getWorldQuaternion(twist))
+  foot.quaternion.copy(level).multiply(model.getWorldQuaternion(twist)).multiply(twist.setFromAxisAngle(up, yaw))
 }
 
 // The key poses a clip was made from. The clip keeps only where the hands go, so the way each elbow points is
@@ -72,15 +72,18 @@ export function player(person: Person, clip: Clip, plan?: Plan) {
     const now = at(time), { bones, model } = person
     bones.hips.position.set(row[0], row[1], row[2])
     chest.set(row[3], row[4], row[5], row[6]).normalize()
+    // A clip that turns about carries the way the body and each shoe face as three more numbers.
+    const turns = row.length > 23
+    about.setFromAxisAngle(up, turns ? row[23] : 0)
     // The hips take a third of the turn and lean, the waist the rest.
-    bones.hips.quaternion.copy(still).slerp(chest, .3)
+    bones.hips.quaternion.copy(about).invert().multiply(chest).slerp(still, .7).premultiply(about)
     bones.torso.quaternion.copy(bones.hips.quaternion).invert().multiply(chest)
     head.set(row[7], row[8], row[9], row[10]).normalize()
     bones.neck.quaternion.copy(still).slerp(head, .4)
     bones.head.quaternion.copy(still).slerp(head, .6)
     model.updateMatrixWorld(true)
-    plant(person, 'L', foot.set(row[17], row[18], row[19]))
-    plant(person, 'R', foot.set(row[20], row[21], row[22]))
+    plant(person, 'L', foot.set(row[17], row[18], row[19]), turns ? row[24] : 0)
+    plant(person, 'R', foot.set(row[20], row[21], row[22]), turns ? row[25] : 0)
     model.updateMatrixWorld(true)
     left.set(row[11], row[12], row[13])
     right.set(row[14], row[15], row[16])
@@ -98,7 +101,7 @@ export function player(person: Person, clip: Clip, plan?: Plan) {
   return { duration, at, apply }
 }
 
-const up = new T.Vector3(0, 1, 0), turned = new T.Quaternion(), rolled = new T.Quaternion(), rest = new T.Quaternion()
+const turned = new T.Quaternion(), rolled = new T.Quaternion(), rest = new T.Quaternion()
 const inverse = new T.Quaternion(), swing = new T.Quaternion()
 const rolls = new WeakMap<T.Object3D, number>()
 

@@ -1,3 +1,4 @@
+import { batten } from '../../../../components/household/hung-tube'
 import { paintedMap } from '../../../../materials/painted'
 // noodle_shop_2: the workshop as it was before the 2026-12-21 run, kept apart for benchmarking. Change only this copy.
 //<black-telephones
@@ -36,6 +37,7 @@ import { noodleDay } from './noodle-day'
 import { runsDay } from './actor'
 import { loadToddler, toddler, type Toddler } from './noodle2-child'
 import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
+import { fukPaper, jossShelf } from '../../../../components/household/wall-papers'
 import { wallFan } from '../../../../components/household/wall-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
@@ -573,14 +575,6 @@ export function noodleWorks(): Shop {
     const fold = box(g, [-.52 + (r() - .5) * .14, 1.48 + i * .032, -4.55 + (r() - .5) * .1], [.62 - i * .02, .034, .4], ['#4a4638', '#35332a', '#6a6250'][i % 3])
     fold.rotation.set((r() - .5) * .2, (r() - .5) * .5, (r() - .5) * .18)
   }
-  tag(place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195), 'shop-noodle-fuk')
-  // Drawing pins in the corners of the paper, and a tin of spent joss sticks on a little shelf below it.
-  for (const x of [-.066, .066]) for (const y of [-.086, .086]) rod(g, [.55 + x, 1.72 + y, -5.194], [.55 + x, 1.72 + y, -5.186], .006, '#b59a5c', 8)
-  box(g, [.55, 1.565, -5.165], [.18, .014, .07], '#5b4330')
-  for (const x of [-.06, .06]) rod(g, [.55 + x, 1.515, -5.195], [.55 + x, 1.56, -5.15], .004, '#35302a', 5)
-  rod(g, [.55, 1.572, -5.162], [.55, 1.622, -5.162], .026, '#8d2a1e', 12)
-  for (let i = -1; i <= 1; i++) rod(g, [.55 + i * .008, 1.62, -5.162], [.55 + i * .022, 1.71, -5.158], .0022, '#a5523a', 5)
-
   said('shop-noodle-workroom')
   // The desk corner by the door: telephones on stacked account books, an abacus and a floured kettle.
   const dx = 1.48, dz = -.45
@@ -846,6 +840,11 @@ export function noodleWorks(): Shop {
   g.remove(rotary)
   flourDust(g, -.72)
   g.add(rotary)
+  // The lucky paper above the two red slips on the face of the back wall (-D + .008), with its incense below them.
+  // Right of x .6 belongs to the grocer's calendar that the lane hangs here (lane-studies.ts).
+  // Added after the dust pass: the red stays red.
+  tag(place(g, fukPaper(.18), .47, 2.08, -D + .0095), 'shop-noodle-fuk')
+  tag(place(g, jossShelf(), .47, 1.565, -D + .009), 'shop-noodle-fuk')
   // Walls and floor are painted here, after the flour, so they keep their own stains.
   floor.material = concrete(31, '#564c3c')
   const grain = canvasMap(512, 512, c => {
@@ -949,7 +948,7 @@ export function noodleWorks(): Shop {
   }
   for (let i = 0; i < 24; i++) {
     const s = random(i + 3400), x = .2 + s() * 1.6, y = 1.25 + s() * 1.05
-    if (x > .42 && x < 1.04 && y > 1.7) continue
+    if (x > .42 && x < 1.12 && y > 1.7) continue
     rod(g, [x, y + .12, -5.19], [x, y, -5.14], .004, '#14110c', 4)
     drape(g, x, y + .04, -5.13, .1 + s() * .14, .18 + s() * .26, rags[(i * 5 + 1) % 6], i + 70).rotation.z = (s() - .5) * .3
   }
@@ -977,9 +976,10 @@ export function noodleWorks(): Shop {
   // Two fluorescent tubes, as in the photograph, and a little fill from the door.
   const lamp = (x: number, y: number, z: number, yaw: number) => {
     const fitting = place(g, new T.Group(), x, y, z, yaw)
-    box(fitting, [0, .03, 0], [.92, .04, .08], iron)
-    rod(fitting, [-.43, -.008, 0], [.43, -.008, 0], .024, glow('#f4ffe8', 3.4), 12)
-    for (const end of [-.445, .445]) box(fitting, [end, -.002, 0], [.04, .06, .06], iron)
+    const made = batten(.92, 2.6, '#f4ffe8')
+    made.position.y = .03
+    made.rotation.y = Math.PI / 2
+    fitting.add(made)
   }
   // Each fitting is held: the left one on arms to the wall, the others on straps from the ceiling.
   for (const z of [-2.55, -1.85]) rod(g, [-2, 1.73, z], [-1.7, 1.73, z], .011, iron, 8)

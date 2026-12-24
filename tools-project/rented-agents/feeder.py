@@ -1,4 +1,4 @@
-"""Hand the next batch of objects to a rented machine the moment its agent ends. Runs until the queue is empty.
+"""Hand the next batch of objects to a rented machine the moment its agent ends. With the queue empty it destroys the machines that have finished (retire.py) and waits for new batches.
 
     python tools-project/rented-agents/feeder.py
 
@@ -47,7 +47,11 @@ def renew(machine):
 
 def give(machine, batch):
     mid, model = str(machine['id']), batch['model']
-    text = (TOOLS / 'tasks' / ('fable-refine-template.md' if model == 'fable' else 'sonnet-template.md')).read_text(encoding='utf-8').replace('__OBJECTS__', '\n'.join(batch['lines']))
+    # A batch may name its own brief, and files the machine needs first (the motion model, 760 MB, sent once a machine).
+    for local, remote in batch.get('files', []):
+        print(time.strftime('%H:%M:%S'), mid, remote, send(machine, str(ROOT / local) if not pathlib.Path(local).is_absolute() else local, remote), flush=True)
+    brief = batch.get('template') or ('fable-refine-template.md' if model == 'fable' else 'sonnet-template.md')
+    text = (TOOLS / 'tasks' / brief).read_text(encoding='utf-8').replace('__OBJECTS__', '\n'.join(batch['lines']))
     task = HERE / ('feed-%s-%s.md' % (mid, time.strftime('%H%M')))
     task.write_text(text, encoding='utf-8')
     start(mid, str(task), model)
@@ -76,19 +80,32 @@ def still_open(batch):
 
 
 reconciled = {}
+RECONCILE = TOOLS / 'tasks' / 'reconcile-task.md'
 while True:
     try:
         queue = load('queue.json')
         if not queue:
-            print(time.strftime('%H:%M:%S'), 'queue empty', flush=True)
-            break
+            # Nothing left to hand out: machines that have finished and are backed up are destroyed (owner, 2026-12-25).
+            done = subprocess.run([sys.executable, '-I', str(TOOLS / 'retire.py')], cwd=ROOT, capture_output=True, text=True, timeout=3600)
+            print(time.strftime('%H:%M:%S'), 'queue empty |', ' | '.join(done.stdout.strip().splitlines())[:600], flush=True)
+            time.sleep(240)
+            continue
         assign = load('assign.json')
         for machine in machines():
             if not queue or not idle(machine):
                 continue
             # Fable refines files that other machines changed, so it must start from the newest main.
             fresh = any(b['model'] == 'fable' for b in queue) and current(machine)
-            batch = next((b for b in queue if b['model'] == ('fable' if fresh else 'sonnet')), None)
+            # A batch marked "anywhere" does not need the newest main first: it goes to the first idle machine.
+            # Its last work could not be merged on the PC (pull.py noted it). When the head it clashed with is on main,
+            # it merges main and repairs its own work before it takes anything new.
+            clashed = load('refused.json').get(str(machine['id'])) if (HERE / 'refused.json').exists() else None
+            if clashed and subprocess.run(['git', 'merge-base', '--is-ancestor', clashed, 'origin/main'], cwd=ROOT).returncode == 0:
+                save('refused.json', {k: v for k, v in load('refused.json').items() if k != str(machine['id'])})
+                start(str(machine['id']), str(RECONCILE), 'sonnet')
+                print(time.strftime('%H:%M:%S'), machine['id'], 'repair its refused merge against main', flush=True)
+                continue
+            batch = next((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), None)
             if not batch:
                 # Nothing fits. Have it merge main once, so that its work can be merged here and it can take Fable work.
                 subprocess.run([sys.executable, str(TOOLS / 'fleet.py'), 'keep', str(machine['id'])], cwd=ROOT, capture_output=True, timeout=120)

@@ -123,7 +123,7 @@ export function doorLeaf(w: T.Object3D, a: number, b: number, head: number, colo
 }
 
 // A printed cotton curtain on a sagging wire, gathered to one side.
-function curtain(w: T.Object3D, a: number, b: number, top: number, drop: number, colour: string, dots: string) {
+export function curtain(w: T.Object3D, a: number, b: number, top: number, drop: number, colour: string, dots: string) {
   const map = canvasMap(128, 128, c => {
     c.fillStyle = colour
     c.fillRect(0, 0, 128, 128)

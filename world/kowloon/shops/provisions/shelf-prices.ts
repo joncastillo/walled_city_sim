@@ -16,7 +16,7 @@ export function shelfPrice(cabinet: T.Object3D, id: string, y: number, z: number
   if (!price || done.has(id)) return
   done.add(id)
   const slip = shelfTag(...price, .105)
-  slip.position.set(-.1835, y - .006, z)
+  slip.position.set(-.1862, y - .006, z)
   slip.rotation.set(0, -Math.PI / 2, slip.rotation.z, 'YXZ')
   cabinet.add(tag(slip, id))
 }
@@ -41,7 +41,7 @@ export function nutCones(room: T.Group) {
     room.add(tag(g, 'shop-peanuts'))
   }
   // Along the keeper's edge, clear of the cash box and the jar.
-  for (const x of [3.45, 3.525, 3.6]) cone(x, .888, 1.648)
+  for (const x of [3.42, 3.49, 3.56]) cone(x, .888, 1.648)
 }
 
 // Chips hang by their corners from a string under the top shelf.

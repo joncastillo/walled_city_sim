@@ -202,14 +202,6 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.36, .11, .26], skin('#a8895a', .95), [-.16, b.max.y + .055, 0], [0, .18, 0])
     for (const [w, d] of [[.008, .27], [.37, .008]]) box(g, [w, .114, d], skin('#8a6a34', .9), [-.16, b.max.y + .056, 0], [0, .18, 0])
   },
-  bags(g) {
-    box(g, [.84, .05, .03], skin('#8a5a32', .6), [0, 1.93, .02])
-    for (const [x, y, r] of [[-.3, 1.62, .11], [-.08, 1.5, .09], [.14, 1.68, .12], [.34, 1.46, .08]]) {
-      tube(g, [[x, 1.93, -.005], [x, 1.93, .05], [x, y + r * 1.9, .05]], .004, chrome())
-      ball(g, .014, skin('#d8d4c4', .35), [x, y + r * 1.3, .065])
-      for (const s of [-1, 1]) tube(g, [[x, y + r * 1.3, .065], [x + s * .025, y + r * 1.3 - .045, .08]], .006, skin('#d8d4c4', .35))
-    }
-  },
   banners(g) {
     const gold = skin('#b9912c', .45, .5), red = skin('#a3241c', .8)
     for (const x of [-.56, .56]) ball(g, .03, gold, [x, 2.12, .08])
@@ -236,12 +228,6 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.11, .065, .002], skin('#d9cfae', .9), [.2, .15, .213], [0, 0, -.08])
     box(g, [.085, .006, .001], skin('#3a3228', .9), [.2, .16, .215], [0, 0, -.08])
   },
-  ceilfan(g) {
-    add(g, new T.CylinderGeometry(.075, .095, .04, 20), skin('#6e6a5e', .5, .5), [0, 2.502, 0])
-    for (const o of [-.012, .012]) tube(g, [[o, 2.515, .05], [o * 2, 2.51, .25], [o, 2.515, .55]], .004, skin('#3a2a1a', .9))
-    add(g, new T.CylinderGeometry(.03, .03, .02, 14), skin('#d8d2bc', .5), [0, 2.508, .56])
-    ring(g, .1, .006, skin('#8d7538', .4, .75), [0, 2.245, 0])
-  },
   clothespole(g) {
     const peg = skin('#b08a52', .8)
     const cloth = (w: number, h: number, color: string, x: number, z: number) => {
@@ -263,6 +249,18 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     for (let k = 0; k < 7; k++) add(g, new T.CylinderGeometry(.0035, .0035, .19, 5), skin('#c9a86a', .8), [.3 + Math.cos(k) * .018, 1.575, back + .11 + Math.sin(k * 2) * .018], [Math.sin(k * 2) * .12, 0, Math.cos(k) * .14])
     tube(g, [[.33, 1.34, back + .05], [.33, 1.12, back + .06]], .006, chrome())
     add(g, new T.SphereGeometry(.035, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), chrome(), [.33, 1.115, back + .06])
+  },
+  hungbed(g) {
+    const b = extent(g), iron = skin('#3a3a34', .5, .6)
+    for (const x of [b.min.x + .03, b.max.x - .03]) for (const z of [b.min.z + .03, .3]) {
+      box(g, [.07, .012, .07], iron, [x, 2.512, z])
+      ring(g, .02, .005, iron, [x, 2.485, z], [0, 0, 0])
+    }
+    for (const x of [-.09, .04]) {
+      const sole = box(g, [.095, .02, .24], skin('#5a2a22', .8), [x, .012, .2], [0, x * 1.5, 0])
+      void sole
+      tube(g, [[x - .047, .022, .22], [x, .062, .24], [x + .047, .022, .22]], .012, skin('#2c4a63', .7))
+    }
   },
   crowd18rail(g) {
     const bamboo = skin('#b59455', .7), wire = skin('#3a3a34', .5, .6), rope = skin('#a8895a', 1)

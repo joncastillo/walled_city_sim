@@ -57,7 +57,12 @@ export function redSign(): Shop {
   box(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], sootedRender(5))
   const lamp = new T.Group()
   place(g, lamp, 0, 0, 0)
-  box(lamp, [-1.32, 2.57, -1.56], [.34, .1, .08], glow('#dff4ee', 1.7))
+  // The tube hangs crooked from one end of its rusty hood.
+  const fitting = place(lamp, new T.Group(), -1.32, 2.55, -1.53, .28)
+  fitting.rotation.z = -.19
+  box(fitting, [0, .045, -.012], [.42, .06, .11], '#2c2a24').rotation.x = .3
+  rod(fitting, [-.17, 0, .018], [.17, 0, .018], .022, glow('#dff4ee', 1.9), 10)
+  for (const x of [-.18, .18]) box(fitting, [x, .004, .012], [.026, .06, .06], '#4a463a')
   light(lamp, [-1.35, 2.4, -1.3], '#6fb4c8', 2.2, 2.6)
   light(lamp, [-.95, .75, -.25], '#ff7a14', 1.5, 1.6)
 
@@ -70,19 +75,30 @@ export function redSign(): Shop {
   // The whole board leans a little, as the lettering does in the photograph.
   panel.rotation.z = .03
   // Lamp light from the lane falls in a broken stripe up the stair treads.
+  // Its edges are soft and broken, where bars, flex and the worn nosings get in the way.
   const patch = canvasMap(128, 128, c => {
     const s = random(417)
-    for (let i = 0; i < 420; i++) {
-      c.fillStyle = `rgba(255,${110 + s() * 60},20,${.03 + s() * .09})`
-      const x = 64 + (s() - .5) * 62, y = 6 + s() * 116
-      c.fillRect(x, y, 8 + s() * 30, 5 + s() * 16)
+    for (let i = 0; i < 260; i++) {
+      const x = 64 + (s() - .5) * (s() * 90), y = 64 + (s() - .5) * 104, reach = 3 + s() ** 2 * 18
+      const bloom = c.createRadialGradient(x, y, 0, x, y, reach)
+      bloom.addColorStop(0, `rgba(255,${104 + s() * 66},18,${.05 + s() * .16})`)
+      bloom.addColorStop(1, 'rgba(255,120,20,0)')
+      c.fillStyle = bloom
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
+    c.globalCompositeOperation = 'destination-out'
+    c.lineCap = 'round'
+    for (let i = 0; i < 5; i++) {
+      c.strokeStyle = `rgba(0,0,0,${.4 + s() * .5})`
+      c.lineWidth = 3 + s() * 7
+      c.beginPath(); c.moveTo(0, s() * 128); c.lineTo(128, s() * 128); c.stroke()
     }
   })
   const stripe = (w: number, h: number, x: number, y: number, z: number, strength: number) => {
     place(g, new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: patch, opacity: strength, transparent: true, depthWrite: false, blending: T.AdditiveBlending })), x, y, z)
   }
-  for (let i = 0; i < 6; i++) stripe(.34, .2, -1.05 + i * .01, i * .22 + .11, -.062 - i * .22, .6 - i * .05)
-  stripe(.36, .3, -.98, 1.45, -1.617, .45)
+  for (let i = 0; i < 6; i++) stripe(.4 - (i % 3) * .06, .24, -1.05 + i * .012 + (i % 2) * .035, i * .22 + .1, -.062 - i * .22, .95 - i * .09)
+  stripe(.42, .42, -.98, 1.47, -1.617, .7)
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
@@ -178,7 +194,7 @@ export function redSign(): Shop {
     const x = -.6 + r() * 2.0, y = 2.3 + r() * .5, z = .03 + r() * .28, run = .3 + r() * .8
     rod(g, [x, y, z], [x + run, y - .1 - r() * .2, z + (r() - .5) * .25], .008 + r() * .022, ['#15120e', '#221c14', '#0e0c0a'][i % 3], 6)
   }
-  box(g, [.3, 2.86, .08], [3.8, .3, .46], '#0c0b09')
+  box(g, [.3, 2.86, .08], [3.8, .3, .46], dark)
   place(g, new T.Mesh(tarp, new T.MeshStandardMaterial({ map: stripes, side: T.DoubleSide, roughness: .6 })), 1.0, 2.5, -.02)
   // A second, lower awning of patched sheet hangs out over the lane and cuts off the top of the view.
   const hang = new T.PlaneGeometry(3.9, .95, 90, 14), cloth = hang.attributes.position

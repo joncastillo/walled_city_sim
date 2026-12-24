@@ -179,6 +179,11 @@ export function packingRoom(g: T.Group) {
   box(g, [-1.2, .16, -1.9], [.3, .32, .34], reclaimed(5))
   for (const y of [.03, .29]) box(g, [-1.045, y, -1.9], [.012, .035, .35], reclaimed(1))
   place(g, basket(.2, .3), -1.15, 0, -3.5)
+  // A basket on a low box beside each packer's stool, for the finished bags.
+  for (const [x, z] of [[-.243, -1.338], [-.043, -2.58]]) {
+    box(g, [x, .092, z], [.19, .18, .19], reclaimed(1))
+    place(g, basket(.11, .17), x, .184, z)
+  }
   litter(g)
 
   // A pale pipe down the right wall on saddles, and the old cable along it.

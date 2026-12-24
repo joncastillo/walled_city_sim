@@ -236,7 +236,6 @@ bunk('tubebunk', 'red', 'slate', .5, 'slate')
 bunk('tubebunk2', 'olive', 'plum', .72, 'white')
 
 # A bed with a second one slung over it on rods from the ceiling, as the drawing shows them.
-# The game now draws its own in code (components/household/hung-bed/over-bed.ts); these stay as the size guide.
 def hungbed(name, a, b):
   W, D = 1.8, .76
   for x in (-W / 2, W / 2): endframe(x, D, .72, (.3, .52))

@@ -4,7 +4,7 @@ hungBed(wood, width, length, rise) is a plank tray slung on four steel hangers, 
 and pillow. The origin is under its boards; rise is the height to the ceiling. sleeper.ts lays a person on it.
 
 - index.ts: tray and bedding
-- over-bed.ts: the whole furnishing 'hungbed': a tube bed, the tray slung over it, ladder, curtain and stored things
+- over-bed.ts: bedOverBed(wood), an iron bed with the slung one above it, ladder, curtain and stored things
 - pad.ts: the soft shapes. They stay BoxGeometry so rooms can swap the cloth by size
 - cloth.ts: printed bedding
 - hangers.ts: rods, nuts, turnbuckles and ceiling eyes
