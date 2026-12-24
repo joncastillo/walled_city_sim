@@ -15,6 +15,7 @@ import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
+import { backWall, sideWalls } from './tobacco-walls'
 import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
 import { sweetChild } from '../../../../components/characters/people/sweet-child'
@@ -156,7 +157,8 @@ export function tobacco(): Shop {
   const skin = new T.PlaneGeometry(2.6, 2.45, 64, 1), points = skin.attributes.position
   for (let i = 0; i < points.count; i++) points.setZ(i, curve(points.getX(i)))
   skin.computeVertexNormals()
-  place(g, new T.Mesh(skin, wall), 0, 1.225, back + .006)
+  place(g, new T.Mesh(skin, backWall()), 0, 1.225, back + .006)
+  sideWalls(g, 2.6, 1.8, 2.45)
 
   // Stock is laid out straight, then wrapped round the curve.
   const s = new T.Group(), shelf = back + .12, z = shelf + .03
