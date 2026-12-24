@@ -775,6 +775,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     }
   }
 
+  // For looking at their hands (tools-project/motion/noodle-stage.ts).
+  crew.userData.people = { maker, helper, child }
   seek(0)
   let time = 0, greet = 0, waited = 0
   return {
