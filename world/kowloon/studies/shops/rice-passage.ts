@@ -7,6 +7,7 @@ import { tag } from '../../../../engine/tag'
 import { concreteFloor } from '../../../../materials/concrete'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
+import { inkSlip } from '../../../../components/household/wall-papers'
 
 // Old oil paint on a plank leaf: grain showing through, chips, hand grime by the latch and a kicked foot.
 function paintwork(tone: string, seed: number) {
@@ -161,22 +162,9 @@ export function passage(g: T.Group, back: number) {
     place(g, new T.Mesh(pool, water), -.8 + r() * .56, .0022 + i * .0001, back - r() * 1.6).rotation.x = -Math.PI / 2
   }
 
-  // Hanging scrolls on the wall between the doors, with wooden rods at head and foot, on a nail and twine.
-  const scrawl = (seed: number) => new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(128, 256, c => {
-    const s = random(seed)
-    c.fillStyle = '#a9a18a'
-    c.fillRect(0, 0, 128, 256)
-    c.fillStyle = '#2a241c'
-    c.font = '34px "DFKai-SB", "KaiTi", serif'
-    for (let i = 0; i < 6; i++) c.fillText('貨真價實公道'[i], 30 + (i % 2) * 40, 50 + Math.floor(i / 2) * 52)
-    for (let i = 0; i < 900; i++) { c.fillStyle = s() < .5 ? '#3a2e1e22' : '#e8e0c81c'; c.fillRect(s() * 128, s() * 256, 2 + s() * 9, 2 + s() * 6) }
-  }) })
-  for (const [z, y, seed] of [[back - .09, 1.36, 41], [back - .8, 1.2, 43], [back - 1.56, 1.42, 47]]) {
-    tag(place(g, new T.Mesh(new T.PlaneGeometry(.13, .28), scrawl(seed)), -.054, y, z, -Math.PI / 2), 'shop-rice-sign')
-    for (const e of [-1, 1]) rod(g, [-.058, y + e * .146, z - .075], [-.058, y + e * .146, z + .075], .008, '#4a3320', 8)
-    for (const s of [-1, 1]) wire(g, [[-.056, y + .15, z + s * .065], [-.056, y + .2, z]], .0018, '#8a7a58')
-    rod(g, [-.066, y + .2, z], [-.048, y + .2, z], .004, '#35302a', 6)
-  }
+  // Red-ink paper slips on the wall between the doors, with wooden rods at head and foot, on a nail and twine.
+  for (const [n, z, y] of [[0, back - .09, 1.36], [1, back - .8, 1.2], [2, back - 1.56, 1.42]] as const)
+    tag(place(g, inkSlip(n), -.05, y, z, -Math.PI / 2), 'shop-rice-sign')
 
   // Bamboo poles stood against the left wall.
   const cane = new T.MeshStandardMaterial({ color: '#6a5a34', roughness: .55 })

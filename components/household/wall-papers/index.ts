@@ -182,11 +182,11 @@ export function inkSlip(n: 0 | 1 | 2) {
   const wood = glossy({ color: '#4a3320' }, .2)
   for (const e of [-1, 1]) {
     const y = e * (h / 2 + .004)
-    rod(g, [-.074, y, .006], [.074, y, .006], .0065, wood, 10)
-    for (const s of [-1, 1]) rod(g, [s * .074, y, .006], [s * .086, y, .006], .0085, wood, 10)
+    rod(g, [-.068, y, .006], [.068, y, .006], .0065, wood, 10)
+    for (const s of [-1, 1]) rod(g, [s * .068, y, .006], [s * .078, y, .006], .0085, wood, 10)
   }
   const nail = h / 2 + .06
-  for (const s of [-1, 1]) rod(g, [s * .062, h / 2 + .006, .008], [0, nail, .007], .0011, '#8a7a58', 4)
+  for (const s of [-1, 1]) rod(g, [s * .056, h / 2 + .006, .008], [0, nail, .007], .0011, '#8a7a58', 4)
   rod(g, [0, nail, 0], [0, nail + .002, .013], .0028, '#35302a', 6)
   return g
 }

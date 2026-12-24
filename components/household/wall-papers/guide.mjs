@@ -162,7 +162,7 @@ const pictures = await page.evaluate(() => {
       c.beginPath()
       c.rect(x, 0, 256, 552)
       c.clip()
-      c.fillStyle = ['#d9c9a2', '#d3bd98', '#ddcfae'][n]
+      c.fillStyle = ['#c6ad7c', '#bea273', '#cbb487'][n]
       c.fillRect(x, 0, 256, 552)
       columns.forEach((text, i) => {
         const chars = [...text], wide = columns.length > 1 ? 1 : 0
@@ -171,10 +171,10 @@ const pictures = await page.evaluate(() => {
         chars.forEach((ch, k) => {
           const y = 276 + (k - (chars.length - 1) / 2) * step
           c.font = size + 'px Brush, serif'
-          c.fillStyle = 'rgba(150,34,22,.92)'
+          c.fillStyle = 'rgba(128,18,10,.92)'
           c.fillText(ch, at + (r() - .5) * 8, y)
           c.lineWidth = 1.6
-          c.strokeStyle = 'rgba(150,34,22,.45)'
+          c.strokeStyle = 'rgba(128,18,10,.45)'
           c.strokeText(ch, at, y)
         })
       })
