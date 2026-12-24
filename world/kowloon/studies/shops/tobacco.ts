@@ -12,7 +12,6 @@ import { scrawlPlinth } from './tobacco-scrawl'
 import { boxFan } from '../../../../components/household/box-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { glossy } from '../../../../materials/shop-reflection'
-import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
 import { bobbed } from './child'
@@ -312,31 +311,20 @@ export function tobacco(): Shop {
     slip.rotation.z = (q() - .5) * .4
     for (let k = 0; k < 4; k++) box(g, [slip.position.x, slip.position.y + .025 - k * .016, back + .033], [.04 + q() * .02, .003, .001], '#4a3a2a')
   }
-  for (let i = 0; i < 7; i++) box(g, [.66, .8 + i * .022, -.95 - (i % 2) * .012], [.22 - (i % 3) * .02, .02, .18], ['#c9c4b4', '#8a94a8', '#d8d2c2', '#a86a60'][i % 4])
+  for (let i = 0; i < 7; i++) box(g, [.66, .781 + i * .022, -.95 - (i % 2) * .012], [.22 - (i % 3) * .02, .02, .18], ['#c9c4b4', '#8a94a8', '#d8d2c2', '#a86a60'][i % 4])
   said('lane-tobacco-shop')
-  // Box fan on a crate at the right.
-  box(g, [.93, .4, -1.12], [.34, .8, .3], wood)
-  const fan = boxFan(.42)
-  // An old fan, its casing browned and its insides dark.
-  fan.traverse(part => {
-    if (part instanceof T.Mesh && part.material instanceof T.MeshStandardMaterial) {
-      part.material = part.material.clone()
-      part.material.color.multiplyScalar(.55)
-    }
-  })
-  place(g, fan, .89, .81, -1.08, -.12)
-  // Its round black guard stands out of the casing, wires ringed and spoked.
-  const guard = place(g, new T.Group(), .89, 1.02, -.985, -.12), black = aged('#14130f')
-  // Speed knobs on the foot of the casing and its cloth flex looping down.
-  for (const x of [.82, .87]) rod(g, [x, .842, -.985], [x, .842, -.962], .013, '#c8c0a8', 14)
+  // Box fan on a slatted crate at the right.
+  box(g, [.93, .4, -1.12], [.31, .77, .27], '#1c140c')
+  for (let i = 0; i < 6; i++) box(g, [.93, .08 + i * .132, -1.12], [.34, .1, .3], wood)
+  for (const x of [.772, 1.088]) for (const z of [-1.258, -.982]) box(g, [x, .4, z], [.03, .8, .03], wood)
+  box(g, [.93, .79, -1.12], [.35, .022, .31], wood)
+  // An old fan, its casing browned. It stands on its own feet on the crate.
+  place(g, boxFan(.42, '#8a6e48'), .89, .801, -1.08, -.12)
+  // Its cloth flex loops down behind.
   wire(g, [[1.08, .86, -1.12], [1.17, .7, -1.02], [1.12, .3, -.98], [1.16, .03, -.9]], .006, '#2a241c')
   said('lane-tobacco-fan')
   // The front chest, its sloped glass lid running out towards the viewer.
   place(g, slopedChest(), -.3, 0, -.36, .22)
-  for (const radius of [.04, .085, .13, .165, .182]) guard.add(new T.Mesh(new T.TorusGeometry(radius, radius > .17 ? .009 : .0028, 6, 40), black))
-  for (let i = 0; i < 24; i++) rod(guard, [0, 0, .004], [Math.cos(i * Math.PI / 12) * .182, Math.sin(i * Math.PI / 12) * .182, -.004], .0022, black, 4)
-  rod(guard, [0, 0, -.02], [0, 0, .014], .032, black, 16)
-  place(g, new T.Mesh(new T.CircleGeometry(.185, 32), new T.MeshBasicMaterial({ color: '#0b0a08' })), .89, 1.02, -1.1, -.12)
   said('lane-tobacco-counter')
   said('lane-tobacco-shop')
   sitter(g)
@@ -363,7 +351,11 @@ export function tobacco(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(2.6, 1.1), new T.MeshStandardMaterial({ map: soot, transparent: true, depthWrite: false, roughness: 1 })), 0, 1.95, back + .004)
   // Folded striped cloth and coiled flex stuffed beside the fan.
   for (let i = 0; i < 6; i++) box(g, [.66, .86 + i * .022, -1.12 + (i % 2) * .02], [.2 - i * .01, .02, .14], ['#c4beb0', '#5a6a8a', '#d0cabc', '#8a5a50'][i % 4]).rotation.z = (i % 3 - 1) * .08
-  for (let i = 0; i < 4; i++) wire(g, [[.6 + i * .03, 1.1, -1.05], [.72, .98 - i * .02, -.96], [.64 + i * .04, .8, -.98]], .0045, '#14110d')
+  // A spare flex, coiled and dropped on the folded cloth.
+  for (let i = 0; i < 4; i++) {
+    const coil = place(g, new T.Mesh(new T.TorusGeometry(.05 - i * .003, .0045, 6, 30), new T.MeshStandardMaterial({ color: '#14110d', roughness: .5 })), .655 + i * .006, .993 + i * .007, -1.115 + i * .004)
+    coil.rotation.set(Math.PI / 2 + (i - 1.5) * .06, 0, 0)
+  }
   // The small case stands on an upturned crate behind the counter.
   box(g, [-.02, .43, -1.15], [.19, .86, .18], wood)
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
