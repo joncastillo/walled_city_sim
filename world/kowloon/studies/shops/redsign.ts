@@ -3,6 +3,7 @@ import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { wares, tinStack, cartons, jar, bottle, board, snackStrip } from './wares'
 import { art, artMaterial } from './art'
+import { namePost } from './redsign-post'
 import { paintedPanel, fuseBox } from './redsign-panel'
 import { sootedRender, landingWall, stairFlight, meter } from './redsign-wall'
 import { glossy } from '../../../../materials/shop-reflection'
@@ -88,7 +89,7 @@ export function redSign(): Shop {
   box(g, [2.18, 2.14, .06], [1.6, .46, .03], plaster('#171a1c', 61, 2))
   // Loose service pipes and meter leads bunched over the sign and down the pier's edges.
   for (let i = 0; i < 16; i++) {
-    const q = random(i + 3300), x = -.62 + (i % 2) * 1.72 + q() * .12, top = 2.7, low = .2 + q() * 1.9
+    const q = random(i + 3300), x = -.62 + (i % 2) * 1.5 + q() * .06, top = 2.7, low = .2 + q() * 1.9
     wire(g, [[x, top, .02], [x + (q() - .5) * .08, (top + low) / 2, .03 + q() * .04], [x + (q() - .5) * .14, low, .012]], .004 + q() * .008, ['#17150f', '#2c2a22', '#4a3c28'][i % 3])
   }
   for (let i = 0; i < 12; i++) {
@@ -97,11 +98,7 @@ export function redSign(): Shop {
   }
 
   // Door post with the shop name cut into black lacquer.
-  tag(box(g, [1.13, 1.08, -.1], [.38, 2.16, .2], '#1e2224'), 'lane-heung-chai-post')
-  const post = art('sign-post', .29, 1.62)
-  post.traverse(o => { if (o instanceof T.Mesh) { o.material = (o.material as T.MeshStandardMaterial).clone(); (o.material as T.MeshStandardMaterial).color.multiplyScalar(.45) } })
-  post.scale.set(1.22, 1, 1)
-  tag(place(g, post, 1.14, 1.2, .002), 'lane-heung-chai-post')
+  tag(place(g, namePost(), 1.13, 0, 0), 'lane-heung-chai-post')
   said('lane-heung-chai-wall')
   // Stock crowding the store floor and hanging strips over its mouth.
   for (let i = 0; i < 70; i++) {
