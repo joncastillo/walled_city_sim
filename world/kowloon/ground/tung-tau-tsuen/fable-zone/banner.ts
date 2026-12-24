@@ -6,7 +6,7 @@ import { canvasMap } from '../../../../../materials/canvas-map'
 // hoarding below it. Read from the west, where Mei walks in. Its words are the project's own, not a period record.
 export function banner() {
   const g = new T.Group(), wide = 3.0, high = .62
-  const cloth = new T.MeshStandardMaterial({ roughness: .95, side: T.DoubleSide, map: canvasMap(1536, 320, c => {
+  const cloth = new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(1536, 320, c => {
     c.fillStyle = '#a3241c'; c.fillRect(0, 0, 1536, 320)
     // Sun fade toward the top hem, fold shadows where it hung rolled, and grime along the foot.
     const fade = c.createLinearGradient(0, 0, 0, 320); fade.addColorStop(0, 'rgba(255,214,170,.2)'); fade.addColorStop(.6, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(40,16,10,.3)')
@@ -32,7 +32,11 @@ export function banner() {
   sheet.rotation.y = -Math.PI / 2
   sheet.position.set(0, 3.55, -wide / 2 - .05)
   sheet.name = 'fable-banner'
-  g.add(sheet)
+  // From behind the cloth is plain: the paint does not show through.
+  const back = new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#8f2a22', roughness: 1, side: T.BackSide }))
+  back.rotation.copy(sheet.rotation)
+  back.position.copy(sheet.position)
+  g.add(sheet, back)
   const bamboo = new T.MeshStandardMaterial({ color: '#b89a5a', roughness: .7 }), cord = new T.MeshStandardMaterial({ color: '#cfc7ad', roughness: 1 })
   const pole = new T.Mesh(new T.CylinderGeometry(.022, .03, 4.1, 8), bamboo)
   pole.position.set(0, 2.05, -wide - .12)
@@ -44,7 +48,8 @@ export function banner() {
     tie.position.set(0, y, (z0 + z1) / 2)
     g.add(tie)
   }
-  // The same words sprayed by hand on a sheet of grey hoarding leant on the first lot's wall.
+  // The same words sprayed by hand on a sheet of grey hoarding, nailed to two timber posts that stand in
+  // cement-filled paint tins at the kerb, facing the pavement. It keeps clear of the first lot's shop front.
   const board = new T.Mesh(new T.BoxGeometry(1.9, 1.15, .02), new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(768, 464, c => {
     c.fillStyle = '#8b8d86'; c.fillRect(0, 0, 768, 464)
     for (let x = 0; x < 768; x += 48) { c.fillStyle = 'rgba(30,32,30,.22)'; c.fillRect(x, 0, 5, 464); c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(x + 8, 0, 3, 464) }
@@ -57,9 +62,16 @@ export function banner() {
     // Drips under the heaviest strokes.
     for (let i = 0; i < 9; i++) { c.fillStyle = i % 3 ? 'rgba(232,228,214,.7)' : 'rgba(214,74,48,.8)'; c.fillRect(150 + i * 58, 250 + (i * 29) % 70, 4, 26 + (i * 17) % 60) }
   }) }))
-  board.position.set(1.25, .62, -.09)
-  board.rotation.x = .12
+  board.position.set(1.45, 1.02, -wide - .1)
   board.name = 'fable-hoarding'
   g.add(board)
+  const timber = new T.MeshStandardMaterial({ color: '#7b6447', roughness: .95 }), tin = new T.MeshStandardMaterial({ color: '#5d6a66', roughness: .6, metalness: .4 })
+  for (const x of [.75, 2.15]) {
+    const post = new T.Mesh(new T.BoxGeometry(.045, 1.6, .045), timber)
+    post.position.set(x, .8, -wide - .135)
+    const foot = new T.Mesh(new T.CylinderGeometry(.09, .085, .2, 12), tin)
+    foot.position.set(x, .1, -wide - .135)
+    g.add(post, foot)
+  }
   return g
 }

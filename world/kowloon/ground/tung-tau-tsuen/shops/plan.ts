@@ -2,6 +2,7 @@ import { shopEntry, type Tenant } from '../../../shops/shared/counter-plan'
 import { grocer } from '../../../shops/grocer/plan'
 import { herbs } from '../../../shops/herbalist/plan'
 import { clinic } from '../../../shops/clinic/plan'
+import { blocked } from '../fable-zone/plan'
 export { shopEntry }
 
 export const road = {
@@ -101,7 +102,8 @@ const photoBounds = [
 // Stock set out in front of the bay west of the gate. It leaves over 2.5 m of pavement to the kerb.
 export const goodsFront = { x: -(gateHalfWidth + bayWidth / 2) + .08, z: .09 }
 const goods = { west: goodsFront.x - 1.75, east: goodsFront.x + 1.6, north: goodsFront.z - .76, south: goodsFront.z }
-const obstacles = [...stalls, ...railings, goods, ...photoBounds]
+const zoneBounds = blocked.map(([x, z, hw, hd]) => ({ west: x - hw, east: x + hw, north: z - hd, south: z + hd }))
+const obstacles = [...stalls, ...railings, goods, ...photoBounds, ...zoneBounds]
 
 export function roadsideAt(x: number, z: number, r: number, row: readonly (Tenant & { x: number })[] = businesses): boolean {
   const { halfWidth, counterStart, aisle, back } = shopEntry
