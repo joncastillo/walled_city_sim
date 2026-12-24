@@ -30,7 +30,21 @@ export function fit(body: Person) {
     // The height of the crown of the head, hair and all.
     crown: () => { let y = 0; each(['Head', 'Strands'], (_x, py) => { y = Math.max(y, py) }); return y },
     // The furthest forward (most -z) the surface comes near a point seen from in front.
-    front(parts: Part[], x: number, y: number, r = .022) { let z = Infinity; each(parts, (px, py, pz) => { if ((px - x) ** 2 + (py - y) ** 2 < r * r) z = Math.min(z, pz) }); return z },
+    front(parts: Part[], x: number, y: number, r = .022): number {
+      let z = Infinity
+      each(parts, (px, py, pz) => { if ((px - x) ** 2 + (py - y) ** 2 < r * r) z = Math.min(z, pz) })
+      // Where the mesh is coarse no point may lie that near: look wider rather than answer with nothing.
+      return Number.isFinite(z) || r > .1 ? z : fitted.front(parts, x, y, r * 1.6)
+    },
+    // The front surface near a point as the cloth lies, evened out: the mean of the points that face forward
+    // there, nearer ones counting more. A patch laid on these depths does not take the dents that the single
+    // furthest point gives.
+    lie(parts: Part[], x: number, y: number, r = .03): number {
+      const first = fitted.front(parts, x, y, r)
+      let sum = 0, all = 0
+      each(parts, (px, py, pz) => { const d = ((px - x) ** 2 + (py - y) ** 2) / (r * r); if (d < 1 && pz < first + .03) { sum += pz * (1 - d); all += 1 - d } })
+      return all ? sum / all : first
+    },
     // The highest the surface rises near a point seen from above.
     over(parts: Part[], x: number, z: number, r = .022) { let y = -Infinity; each(parts, (px, py, pz) => { if ((px - x) ** 2 + (pz - z) ** 2 < r * r) y = Math.max(y, py) }); return y },
     // The extent of a slice of the body at a height, no wider than reach from the middle (to leave out the arms).
@@ -49,13 +63,34 @@ export function fit(body: Person) {
         return [[px, py, fitted.front(parts, px, py) - lift], [1 - j / (n - 1), 1 - i / (n - 1)], null]
       })
     },
-    // A strap lying over the top of the body from a to b (x, z), wide metres across.
-    onTop(parts: Part[], a: [number, number], b: [number, number], wide: number, lift = .003, n = 7) {
-      const along = new T.Vector2(b[0] - a[0], b[1] - a[1]), across = new T.Vector2(-along.y, along.x).normalize()
-      return sheet(n, 3, (i, j) => {
-        const t = i / (n - 1), px = a[0] + along.x * t + across.x * (j - 1) * wide / 2, pz = a[1] + along.y * t + across.y * (j - 1) * wide / 2
-        return [[px, fitted.over(parts, px, pz, .03) + lift, pz], [t, 1 - j / 2], null]
+    // A raised patch on the front of the body with an edge of its own: like onFront, but the patch stands lift
+    // proud and a wall runs back from its rim to the cloth, so it reads as a sewn-on thickness. crop is the part
+    // of the picture used [u0, v0, u1, v1]; shape gives, for each place across (0 to 1), how far down the patch
+    // reaches as a part of h (a pointed flap).
+    slabOnFront(parts: Part[], x: number, y: number, w: number, h: number, lift = .004, n = 7, crop = [0, 0, 1, 1], shape: (u: number) => number = () => 1) {
+      const last = n - 1, clamp = (k: number) => Math.min(last, Math.max(0, k - 1))
+      return sheet(n + 2, n + 2, (i, j) => {
+        const ci = clamp(i), cj = clamp(j), u = cj / last, v = ci / last * shape(u), rim = i === 0 || j === 0 || i === n + 1 || j === n + 1
+        const px = x + (u - .5) * w, py = y + h / 2 - v * h
+        return [[px, py, fitted.lie(parts, px, py) - (rim ? -.001 : lift)], [crop[2] - u * (crop[2] - crop[0]), crop[3] - v * (crop[3] - crop[1])], null]
       })
+    },
+    // A shoulder strap: a stiff tongue of doubled cloth lying on the shoulder from a (the sleeve seam) to b (by
+    // the collar), wide metres across and thick metres deep, its collar end cut to a blunt point. The shoulder's
+    // slope is measured over the outer half only, because by the neck the shirt's own collar stands in the way.
+    // Returns the strap and where a point along it lies (t from 0 to 1), for a button or a chain.
+    strap(parts: Part[], a: [number, number], b: [number, number], wide: number, thick = .004, n = 9) {
+      const along = new T.Vector2(b[0] - a[0], b[1] - a[1]), across = new T.Vector2(-along.y, along.x).normalize()
+      const h0 = fitted.over(parts, a[0], a[1], .028), mx = a[0] + along.x * .45, mz = a[1] + along.y * .45, h1 = fitted.over(parts, mx, mz, .028)
+      const base = Number.isFinite(h0) ? h0 : h1, rise = Number.isFinite(h0) && Number.isFinite(h1) ? (h1 - h0) / .45 : 0
+      const top = (t: number) => base + rise * t + .003 * Math.sin(t * Math.PI) + thick
+      const edge = [-1, -1, -.5, 0, .5, 1, 1], sink = [1, 0, 0, 0, 0, 0, 1]
+      const geometry = sheet(n, edge.length, (i, j) => {
+        const t = i / (n - 1), taper = t > .82 ? 1 - .55 * (t - .82) / .18 : 1, off = edge[j] * wide / 2 * taper
+        const y = top(t) - sink[j] * (thick + .003) + .0012 * (1 - edge[j] ** 2) - (i === 0 || i === n - 1 ? .0015 : 0)
+        return [[a[0] + along.x * t + across.x * off, y, a[1] + along.y * t + across.y * off], [t, .5 - edge[j] * .5], null]
+      })
+      return { geometry, at: (t: number) => new T.Vector3(a[0] + along.x * t, top(t), a[1] + along.y * t) }
     },
   }
   return fitted
@@ -91,13 +126,13 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
     const geometry = mesh.geometry = mesh.geometry.clone(), at = geometry.attributes.position, index = geometry.attributes.skinIndex, weight = geometry.attributes.skinWeight
     const names = mesh.skeleton.bones.map(bone => bone.name), inverse = (name: string) => mesh.skeleton.boneInverses[names.indexOf(name)]
     const rest = (name: string) => new T.Vector3().setFromMatrixPosition(inverse(name).clone().invert())
-    const bare = new Float32Array(at.count), p = new T.Vector3(), on = new T.Vector3(), [u0, v0, u1, v1] = hem.cell
+    const bare = new Float32Array(at.count).fill(-1), p = new T.Vector3(), on = new T.Vector3(), [u0, v0, u1, v1] = hem.cell
     for (const side of ['L', 'R'] as Side[]) {
       const shoulder = rest('arm' + side), elbow = rest('elbow' + side), hand = rest('hand' + side)
       const upper = elbow.clone().sub(shoulder), fore = hand.clone().sub(elbow), upperLong = upper.length(), foreLong = fore.length()
       upper.normalize(); fore.normalize()
       // This arm's points, and the middle and size of the sleeve just above the cut.
-      const arm: number[] = [], band: T.Vector3[] = [], middle = new T.Vector3()
+      const arm: number[] = [], band: T.Vector3[] = [], near: number[] = [], middle = new T.Vector3()
       for (let i = 0; i < at.count; i++) {
         let held = 0
         for (let k = 0; k < 4; k++) { const name = names[index.getComponent(i, k)]; if (name?.endsWith(side) && /^(arm|elbow|hand|grip|tips|ends|thumb)/.test(name)) held += weight.getComponent(i, k) }
@@ -105,33 +140,51 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
         p.fromBufferAttribute(at, i)
         const along = p.clone().sub(shoulder).dot(upper)
         if (along >= cut * upperLong) arm.push(i)
-        else if (along > (cut - .14) * upperLong) { const off = p.clone().sub(on.copy(shoulder).addScaledVector(upper, along)); band.push(off); middle.add(off) }
+        else if (along > (cut - .14) * upperLong) { bare[i] = (along - cut * upperLong) / upperLong; const off = p.clone().sub(on.copy(shoulder).addScaledVector(upper, along)); band.push(off); middle.add(off); near.push(i) }
       }
       if (!band.length) continue
       middle.divideScalar(band.length)
       const sleeve = band.reduce((sum, off) => sum + off.distanceTo(middle), 0) / band.length
       for (const i of arm) {
         p.fromBufferAttribute(at, i)
-        bare[i] = 1
         const along = p.clone().sub(shoulder).dot(upper), down = p.clone().sub(elbow).dot(fore)
         if (down > 0) on.copy(elbow).addScaledVector(fore, Math.min(down, foreLong)); else on.copy(shoulder).addScaledVector(upper, along)
-        on.add(middle)
+        // The sleeve's middle lies a little off the line of the bones at the cut; by the wrist the arm must
+        // meet the hand, which is on the bone, or its end shows beside the hand.
+        on.addScaledVector(middle, down > 0 ? 1 - T.MathUtils.smoothstep(down / foreLong, .15, .8) : 1)
         // A bare arm: the upper arm a little slimmer than its sleeve, the forearm tapering to the wrist.
         const r = p.distanceTo(on), most = sleeve * (down > 0 ? T.MathUtils.lerp(.88, .62, T.MathUtils.smoothstep(down / foreLong, 0, .9)) : .9)
           // The shirt's cuff ends in a thick lip: it is drawn in under the wrist of the hand, where it cannot show.
           * (1 - .4 * T.MathUtils.smoothstep(down / foreLong, .84, .94))
+        // How far past the cut this point lies. It runs evenly along the arm, so the edge of the cloth, drawn
+        // where it passes nought, is a clean line across the sleeve whatever the mesh's own triangles are.
+        bare[i] = Math.max(1e-4, (along - cut * upperLong) / upperLong)
         if (r > most) { p.sub(on).multiplyScalar(most / r).add(on); at.setXYZ(i, p.x, p.y, p.z) }
       }
-      // The hem: a turned edge standing a little off the arm, built round the sleeve's middle in the arm
-      // bone's own space, where the arm hangs down -y.
-      const centre = shoulder.clone().addScaledVector(upper, cut * upperLong).add(middle).applyMatrix4(inverse('arm' + side))
+      // The hem: a turned edge standing a little off the arm, built round the sleeve's middle where the mesh
+      // itself stands. Each of its points moves with the nearest point of the sleeve, so the hem stays on the
+      // cloth however the arm is raised (a hem fixed to the arm bone alone stood off a lifted arm).
+      const centre = shoulder.clone().addScaledVector(upper, cut * upperLong).add(middle)
+      const e1 = new T.Vector3(1, 0, 0).cross(upper).normalize(), e2 = upper.clone().cross(e1).normalize()
+      if (e1.lengthSq() < .5) { e1.set(0, 0, 1).cross(upper).normalize(); e2.copy(upper).cross(e1).normalize() }
       const edge = sheet(4, 19, (i, j) => {
-        const a = j / 18 * Math.PI * 2, r = sleeve * [1.0, 1.08, 1.08, .93][i]
-        return [[centre.x + Math.cos(a) * r, centre.y + [.4, .06, -.06, -.02][i] * sleeve, centre.z + Math.sin(a) * r], [u0 + (u1 - u0) * j / 18, v0 + (v1 - v0) * i / 3], null]
+        const a = j / 18 * Math.PI * 2, r = sleeve * [1.02, 1.17, 1.17, .96][i]
+        const v = centre.clone().addScaledVector(upper, -[.45, .1, -.24, -.2][i] * sleeve).addScaledVector(e1, Math.cos(a) * r).addScaledVector(e2, Math.sin(a) * r)
+        return [[v.x, v.y, v.z], [u0 + (u1 - u0) * j / 18, v0 + (v1 - v0) * i / 3], null]
       })
-      const ring = new T.Mesh(edge, hem.finish)
+      // The whole hem moves as one stiff ring, pulled by the bones that pull the sleeve round it, each as much
+      // as it pulls the sleeve on the whole. (Point by point the hem tore where the pulls differed.)
+      const ep = edge.attributes.position, joints = new Uint16Array(ep.count * 4), pulls = new Float32Array(ep.count * 4), share = new Map<number, number>()
+      for (const i of near) for (let k = 0; k < 4; k++) share.set(index.getComponent(i, k), (share.get(index.getComponent(i, k)) ?? 0) + weight.getComponent(i, k))
+      const most = [...share].sort((a, b) => b[1] - a[1]).slice(0, 4), whole = most.reduce((sum, m) => sum + m[1], 0)
+      for (let i = 0; i < ep.count; i++) most.forEach((m, k) => { joints[i * 4 + k] = m[0]; pulls[i * 4 + k] = m[1] / whole })
+      edge.setAttribute('skinIndex', new T.BufferAttribute(joints, 4))
+      edge.setAttribute('skinWeight', new T.BufferAttribute(pulls, 4))
+      const ring = new T.SkinnedMesh(edge, hem.finish)
       ring.name = 'sleeve-hem'
-      body.bones[`arm${side}`].add(ring)
+      ring.bind(mesh.skeleton, mesh.bindMatrix)
+      ring.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 2.2)
+      mesh.parent!.add(ring)
     }
     geometry.setAttribute('bareArm', new T.BufferAttribute(bare, 1))
     geometry.computeVertexNormals()
@@ -140,7 +193,7 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
     material.onBeforeCompile = (shader, renderer) => {
       before.call(material, shader, renderer)
       shader.vertexShader = 'attribute float bareArm; varying float vBareArm;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBareArm = bareArm;')
-      shader.fragmentShader = 'varying float vBareArm;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\nif (vBareArm > .5) diffuseColor.rgb = ${skin} * (.94 + .13 * diffuseColor.g);`)
+      shader.fragmentShader = 'varying float vBareArm;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\nif (vBareArm > 0.) diffuseColor.rgb = ${skin} * (.94 + .13 * diffuseColor.g);`)
     }
   })
 }
@@ -180,24 +233,41 @@ export function bareWrists(body: Person) {
 export function collar(f: Fit, size = 1) {
   const neck = f.rest('neck'), ring = f.girth(['Head'], neck.y + .014 * size, .012 * size)
   const cx = (ring.x0 + ring.x1) / 2, cz = (ring.z0 + ring.z1) / 2, rx = (ring.x1 - ring.x0) / 2, rz = (ring.z1 - ring.z0) / 2, cols = 32
-  return sheet(3, cols + 1, (i, j) => {
-    // The collar is open in front (a = 0) and its points are longest there.
-    const a = .16 + j / cols * (Math.PI * 2 - .32), frontness = Math.max(0, Math.cos(a)) ** 2
-    const out = [.006, .014, .014 + .026 + .034 * frontness][i] * size, x = cx + Math.sin(a) * (rx + out), z = cz - Math.cos(a) * (rz + out)
-    const fold = neck.y + (.012 - .014 * frontness) * size, lie = f.over(['Top'], x, z, .02 * size) + .004 * size
-    const y = i === 0 ? fold - .006 * size : i === 1 ? fold : Math.min(fold - .008 * size, Number.isFinite(lie) ? Math.max(lie, fold - .07 * size) : fold - .05 * size)
-    return [[x, y, z], [j / cols, i / 2], null]
+  // Where the leaf's edge comes to rest on the shoulders, column by column. The cloth is measured, then the
+  // measurements are evened out round the neck: taken raw they gave the leaf a frilled edge.
+  const angle = (j: number) => .16 + j / cols * (Math.PI * 2 - .32), frontness = (j: number) => Math.max(0, Math.cos(angle(j))) ** 2
+  const reach = (j: number, i: number) => [.006, .014, .014 + .012, .014 + .026 + .034 * frontness(j)][i] * size
+  const fold = (j: number) => neck.y + (.012 - .014 * frontness(j)) * size
+  let rest: number[] = []
+  for (let j = 0; j <= cols; j++) {
+    const a = angle(j), out = reach(j, 3), lie = f.over(['Top'], cx + Math.sin(a) * (rx + out), cz - Math.cos(a) * (rz + out), .034 * size) + .004 * size
+    rest.push(Math.min(fold(j) - .008 * size, Number.isFinite(lie) ? Math.max(lie, fold(j) - .07 * size) : fold(j) - .05 * size))
+  }
+  for (let pass = 0; pass < 3; pass++) rest = rest.map((_, j) => { let sum = 0, n = 0; for (let k = -2; k <= 2; k++) if (rest[j + k] !== undefined) { sum += rest[j + k]; n++ } return sum / n })
+  return sheet(4, cols + 1, (i, j) => {
+    // The collar is open in front (a = 0) and its points are longest there. Rows: the foot of the stand, the
+    // fold, the roll of the leaf just over the fold, the leaf's edge.
+    const a = angle(j), out = reach(j, i), x = cx + Math.sin(a) * (rx + out), z = cz - Math.cos(a) * (rz + out)
+    const y = i === 0 ? fold(j) - .006 * size : i === 1 ? fold(j) : i === 2 ? T.MathUtils.lerp(fold(j), rest[j], .3) + .003 * size : rest[j]
+    return [[x, y, z], [j / cols, i / 3], null]
   })
 }
 
 // Tuck a shirt in at the waist: every point of it below the given height is drawn up and in under the belt.
-export function tuckIn(body: Person, waist: number) {
+// taper is the height above the belt over which the shirt is drawn in toward it, so that it does not hang over
+// the belt like the ribbed hem of a jersey; 0 leaves the cloth above the belt as it was.
+export function tuckIn(body: Person, waist: number, taper = 0) {
   body.model.traverse(o => {
     const mesh = o as T.SkinnedMesh
     if (!mesh.isSkinnedMesh || !mesh.name.endsWith('Top')) return
     const geometry = mesh.geometry = mesh.geometry.clone(), at = geometry.attributes.position
     // Arms in the unposed mesh are held out level, well above the waist; the shoes, which some figures keep
     // with the shirt, are well below it. Only the shirt's tail is caught.
-    for (let i = 0; i < at.count; i++) if (at.getY(i) < waist && at.getY(i) > waist * .7) at.setXYZ(i, at.getX(i) * .93, waist - (waist - at.getY(i)) * .04, at.getZ(i) * .93)
+    for (let i = 0; i < at.count; i++) {
+      const y = at.getY(i)
+      if (y < waist && y > waist * .7) at.setXYZ(i, at.getX(i) * .93, waist - (waist - y) * .04, at.getZ(i) * .93)
+      else if (taper && y >= waist && y < waist + taper) { const k = T.MathUtils.lerp(.935, 1, T.MathUtils.smoothstep((y - waist) / taper, 0, 1)); at.setX(i, at.getX(i) * k); at.setZ(i, at.getZ(i) * k) }
+    }
+    if (taper) geometry.computeVertexNormals()
   })
 }
