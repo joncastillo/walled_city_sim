@@ -1,6 +1,6 @@
 """Owner commands for the contributor service. See docs-project/contributors.md.
 
-    python tools-project/contribute/owner.py task "Title" --brief "What to do" [--needs claude|codex] [--previous URL]
+    python tools-project/contribute/owner.py task "Title" --brief "What to do" [--needs claude|codex] [--model MODEL] [--previous URL]
                                                   [--kind rendering|characters|narration|reports|map|other]
                                                   [--ram GB] [--vram GB] [--disk GB] [--programs blender,node]
     python tools-project/contribute/owner.py tasks               how many tasks are in each state, and the open ones
@@ -57,7 +57,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['task', 'tasks', 'feedback', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
-    for flag in ('brief', 'brief-file', 'needs', 'kind', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing'):
+    for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing'):
         parser.add_argument('--' + flag)
     parser.add_argument('--done', action='store_true')
     args = parser.parse_args()
@@ -68,7 +68,7 @@ if __name__ == '__main__':
         brief = Path(args.brief_file).read_text(encoding='utf-8') if args.brief_file else args.brief
         # The least a contributor's computer must have, so the queue never hands the task to one that cannot do it.
         requires = {'ram': args.ram, 'vram': args.vram, 'disk': args.disk, 'programs': (args.programs or '').split(',')}
-        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'kind': args.kind, 'previous': args.previous, 'requires': requires}))
+        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'kind': args.kind, 'model': args.model, 'previous': args.previous, 'requires': requires}))
     elif args.command == 'tasks':
         found = call('GET', 'tasks')
         print('Tasks by state:', ', '.join('%s %s' % (count, state) for state, count in sorted(found['states'].items())) or 'none')
