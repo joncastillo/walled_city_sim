@@ -1,3 +1,4 @@
+import { topLoader } from '../../../components/household/top-loader'
 import { fixings } from '../../../components/props/workroom/fixings'
 import { fittingDetail } from './fitting-detail'
 import { conditionFor } from '../condition'
@@ -114,7 +115,7 @@ const kinds: Record<string, () => T.Object3D> = {
     for (const s of [-1, 1]) { bar(g, [s * .04, 1.68, -.004], [s * .15, 1.45, -.004], .016, '#b9806a'); bar(g, [s * .03, 1.33, -.004], [s * .07, 1.22, -.004], .022, '#b9806a') }
   }),
   lamp: () => group(g => { bar(g, [0, 2.5, 0], [0, 1.85, 0], .012, steel); bar(g, [0, 1.85, 0], [0, 1.74, 0], .22, '#c9ccc6'); bar(g, [0, 1.74, 0], [0, 1.72, 0], .17, '#fff2d0') }),
-  washer: () => group(g => { slab(g, 0, .42, 0, .56, .84, .54, '#e4e2da'); bar(g, [0, .84, 0], [0, .87, 0], .2, steel); slab(g, 0, .93, -.22, .52, .16, .08, '#cfd2cc') }),
+  washer: () => group(topLoader),
   // A shelf of cases and bundles above head height.
   loft: () => group(g => {
     slab(g, 0, 1.86, 0, 1.1, .03, .28, wood)

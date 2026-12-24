@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, paint, random, rod, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
+import { canvasMap } from '../../../materials/canvas-map'
 
 // Thin cable is only a few pixels wide, so it gets fewer segments and sides than the engine default.
 function wire(g: T.Object3D, points: XYZ[], radius: number, color: string) {
@@ -11,19 +12,91 @@ function wire(g: T.Object3D, points: XYZ[], radius: number, color: string) {
   return m
 }
 
-const jackets = ['#201f1c', '#2a2823', '#332c26', '#1e2626', '#191817', '#625d53']
+// Old black rubber and cloth braid, greyed by years of dust.
+const jackets = ['#2b2a27', '#3b3832', '#4a3f34', '#2a3636', '#232221', '#7a7468']
+
+// Creases, tide marks and dirt on whatever cloth or plastic has hung up here.
+let soiled: T.Texture | undefined, torn: T.Texture | undefined
+function soil() {
+  return soiled ??= canvasMap(128, 256, c => {
+    const r = random(881)
+    c.fillStyle = '#d8d4cc'; c.fillRect(0, 0, 128, 256)
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 128, y = r() * 256, far = 4 + r() * r() * 46, blot = c.createRadialGradient(x, y, 0, x, y, far)
+      blot.addColorStop(0, `rgba(${r() < .6 ? '52,38,22' : '250,246,232'},${.18 + r() * .4})`); blot.addColorStop(1, 'rgba(60,44,26,0)')
+      c.fillStyle = blot; c.fillRect(x - far, y - far, far * 2, far * 2)
+    }
+    for (let x = 0; x < 128; x += 3 + r() * 9) {
+      c.fillStyle = r() < .5 ? `rgba(20,16,10,${r() * .3})` : `rgba(255,252,240,${r() * .2})`
+      c.fillRect(x, r() * 80, 1 + r() * 3, 120 + r() * 136)
+    }
+  })
+}
+// The outline of a rag: frayed sides, a foot split into tongues and a few holes.
+function tatters() {
+  if (torn) return torn
+  torn = canvasMap(128, 256, c => {
+    const r = random(882)
+    c.fillStyle = '#fff'; c.fillRect(0, 0, 128, 256)
+    c.fillStyle = '#000'
+    for (const x of [0, 128]) for (let y = 0; y < 256; y += 7) { c.beginPath(); c.ellipse(x, y, 2 + r() * r() * 26, 3 + r() * 9, 0, 0, 7); c.fill() }
+    // The foot is ragged in small uneven bites, with one long rip up it.
+    for (let x = 0; x < 128; x += 5 + r() * 9) { c.beginPath(); c.moveTo(x - 4 - r() * 7, 256); c.lineTo(x + (r() - .5) * 10, 256 - 8 - r() * r() * 46); c.lineTo(x + 4 + r() * 7, 256); c.fill() }
+    c.beginPath(); c.moveTo(70, 256); c.lineTo(58, 120); c.lineTo(77, 256); c.fill()
+    for (let i = 0; i < 16; i++) { c.beginPath(); c.ellipse(16 + r() * 96, 40 + r() * 190, 1 + r() * r() * 11, 2 + r() * r() * 18, r() - .5, 0, 7); c.fill() }
+  })
+  torn.colorSpace = T.NoColorSpace
+  return torn
+}
 
 // Shared by colour so that batching can merge the scraps and rags.
 const cloths = new Map<string, T.Material>()
-function sheeting(color: string, opacity = 1) {
-  const key = color + opacity
+function sheeting(color: string, opacity = 1, ragged = false) {
+  const key = color + opacity + ragged
   let made = cloths.get(key)
-  if (!made) cloths.set(key, made = new T.MeshLambertMaterial({ color, opacity, transparent: opacity < 1, depthWrite: opacity === 1, side: T.DoubleSide }))
+  if (!made) cloths.set(key, made = new T.MeshLambertMaterial({ color: new T.Color(color).multiplyScalar(1.3), map: soil(), alphaMap: ragged ? tatters() : null,
+    alphaTest: ragged ? .1 : 0, opacity, transparent: opacity < 1, depthWrite: opacity === 1, side: T.DoubleSide }))
   return made
 }
 
-// A mass of cable lying on hanger bars. The ceiling is y = 0 and the run goes from z = 0 to -length.
-export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4, wall = -.95 } = {}) {
+// What lights a mass from underneath in a roofed alley: the grey bounce off the wet floor, doorway lamps to the
+// sides and the pale slot of sky overhead.
+let around: T.Texture | undefined
+function bounce() {
+  if (around) return around
+  around = canvasMap(256, 128, c => {
+    const r = random(883)
+    const tone = c.createLinearGradient(0, 0, 0, 128)
+    tone.addColorStop(0, '#8fa0ac'); tone.addColorStop(.3, '#20252a'); tone.addColorStop(.55, '#1c1d1c'); tone.addColorStop(1, '#8a918f')
+    c.fillStyle = tone; c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 26; i++) {
+      c.fillStyle = i % 3 ? `rgba(196,214,224,${.35 + r() * .4})` : `rgba(255,192,120,${.4 + r() * .4})`
+      c.fillRect(r() * 256, 50 + r() * 60, 3 + r() * 14, 2 + r() * 9)
+    }
+  })
+  around.mapping = T.EquirectangularReflectionMapping
+  return around
+}
+
+// Dusty sheaths and soiled cloth that catch that light, so strand parts from strand in the dark.
+const sheens = new Map<string, T.Material>()
+function sheen(plain: T.Material) {
+  let made = sheens.get(plain.uuid)
+  if (made) return made
+  const light = { envMap: bounce(), envMapIntensity: 1.1 }
+  if (plain instanceof T.MeshStandardMaterial) made = Object.assign(plain.clone(), light)
+  else {
+    const { color, map, alphaMap, alphaTest, opacity, transparent, depthWrite, side } = plain as T.MeshLambertMaterial
+    // A trace of its own colour stands in for the light that finds its way between the strands.
+    made = new T.MeshStandardMaterial({ color, map, alphaMap, alphaTest, opacity, transparent, depthWrite, side, roughness: .44,
+      emissive: color.clone().multiplyScalar(.1), emissiveMap: map, ...light })
+  }
+  sheens.set(plain.uuid, made)
+  return made
+}
+
+// `gleam` lets the mass catch the light round it; without it the parts stay matte and cheap.
+export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4, wall = -.95, gleam = false } = {}) {
   const g = new T.Group(), r = random(seed), steel = aged('#2e2b26')
   const bars = Math.max(2, Math.round(length / 1.3) + 1), step = length / (bars - 1)
   for (let i = 0; i < bars; i++) {
@@ -114,7 +187,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       v.setXYZ(i, u * (.35 + down * .9 - down * down * .5 + Math.sin(down * 17) * .12) + down * down * .06, -down * .42 - Math.abs(u) * down * .5, Math.sin(u * 110 + down * 9) * .04 * (.3 + down))
     }
     veil.computeVertexNormals()
-    const drape = new T.Mesh(veil, sheeting('#6e6466', .3))
+    const drape = new T.Mesh(veil, sheeting('#8b8284', .32, true))
     const x = -width * .02, z = -length * .17
     drape.position.set(x, -drop - .17, z)
     g.add(drape)
@@ -167,14 +240,14 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   }
   // Torn plastic and cloth caught under the trunks.
   for (const [x, z, long, color] of [[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#2a2628'], [.3, -length * .5, .4, '#5c584e']] as const) {
-    const cloth = new T.PlaneGeometry(.16, long, 6, 12), v = cloth.attributes.position
+    const cloth = new T.PlaneGeometry(.2, long, 10, 20), v = cloth.attributes.position
     for (let k = 0; k < v.count; k++) {
       const down = .5 - v.getY(k) / long
       v.setX(k, v.getX(k) * (.15 + down * .8 + Math.sin(down * 7) * .08) + Math.sin(down * 9) * .025)
       v.setZ(k, Math.sin(v.getX(k) * 130 + down * 7) * .035 + Math.sin(down * 31) * .015)
     }
     cloth.computeVertexNormals()
-    const rag = new T.Mesh(cloth, sheeting(color))
+    const rag = new T.Mesh(cloth, sheeting(color, 1, true))
     rag.position.set(width * x, -drop - long / 2 + .05, z)
     g.add(rag)
     wire(g, [[width * x - .05, -drop + .02, barAt(z)], [width * x, -drop + .05, z], [width * x + .05, -drop + .02, barAt(z)]], .004, '#4b4234')
@@ -247,5 +320,29 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       wire(g, [corner.toArray(), [corner.x * .96, -drop + .02, barAt(corner.z)]], .0035, '#8a7a5c')
     }
   }
+  // What holds the runs together, on a second run of chance so the cables above stay where they were: turns of
+  // black and pale tape round the heavy bunches, their loose ends hanging, and white porcelain reels on the bars.
+  const s = random(seed + 77)
+  const tape = new T.TorusGeometry(1, .22, 5, 10)
+  for (let i = 0; i < 26; i++) {
+    // Along the main trunk, from its first lashing to its last.
+    const t = s(), from = new T.Vector3(-width * .22, -drop * .8, -length * .09), to = new T.Vector3(width * .14, -drop - .16, -length * .17)
+    const at = from.lerp(to, t).add(new T.Vector3((s() - .5) * .13, (s() - .5) * .13, (s() - .5) * .05))
+    const turn = new T.Mesh(tape.clone(), paint(i % 4 ? '#151413' : '#a9a08a'))
+    turn.position.copy(at); turn.scale.setScalar(.014 + s() * .014); turn.rotation.set(s() * .7, .9 + s() * .6, s())
+    g.add(turn)
+    if (i % 3 === 0) wire(g, [[at.x, at.y - .015, at.z], [at.x + (s() - .5) * .05, at.y - .07, at.z], [at.x + (s() - .5) * .08, at.y - .1 - s() * .09, at.z]], .002, '#a9a08a')
+  }
+  const reel = new T.LatheGeometry([[0, 0], [.016, 0], [.022, .008], [.012, .018], [.012, .028], [.022, .038], [.016, .046], [0, .046]].map(([x, y]) => new T.Vector2(x, y)), 12)
+  const porcelain = paint('#d8d5c6')
+  for (let i = 1; i < bars; i++) for (let n = 0; n < 4; n++) {
+    const x = (n / 3 - .5) * width * .82 + (s() - .5) * .08
+    const insulator = new T.Mesh(reel.clone(), porcelain)
+    insulator.position.set(x, -drop - .05, -i * step)
+    insulator.rotation.z = (s() - .5) * .5
+    g.add(insulator)
+    wire(g, [[x - .09, -drop + .03, -i * step + .1], [x, -drop - .022, -i * step + .016], [x + .1, -drop + .03, -i * step - .12]], .0028, jackets[n])
+  }
+  if (gleam) g.traverse(o => { if (o instanceof T.Mesh && !Array.isArray(o.material)) o.material = sheen(o.material) })
   return g
 }

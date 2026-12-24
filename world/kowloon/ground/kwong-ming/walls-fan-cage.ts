@@ -3,6 +3,7 @@ import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/painted'
 import { scan } from '../../../../materials/scans'
+import { sprig } from './walls-plants'
 
 // Two bays of teal cage with gold heart scrolls, a pot shelf and a big round fan cover (P42).
 // Placed on one photo crop 972 by 600 pixels wide, 2.9 m across; the bars run on to fill both bays.
@@ -82,6 +83,8 @@ export function fanCage() {
   box(o, [X(150), Y(382), zs + .06], [340 * S, .025, .012], painted('barecement', '#7a6a50', .5))
   for (const x of [20, 300]) bar([X(x), Y(380), zs + .05], [X(x), Y(470), D], .007, rusty)
   const wicker = new T.MeshStandardMaterial({ map: painted('sacking').map, color: '#e0a850', emissive: '#4a3010', emissiveIntensity: .3, roughness: 1 })
+  // Split bamboo ribs stand proud of the weave.
+  for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; rod(o, [X(40) + Math.sin(a) * .093, Y(345) + .004, zs + Math.cos(a) * .093], [X(40) + Math.sin(a) * .133, Y(345) + .19, zs + Math.cos(a) * .133], .0045, wicker, 5) }
   const basket = new T.Mesh(new T.CylinderGeometry(.13, .09, .19, 16), wicker)
   basket.position.set(X(40), Y(345) + .095, zs); o.add(basket)
   for (let k = 0; k < 5; k++) { const hoop = new T.Mesh(new T.TorusGeometry(.095 + k * .0085, .007, 4, 20), wicker); hoop.rotation.x = Math.PI / 2; hoop.position.set(X(40), Y(345) + .012 + k * .042, zs); o.add(hoop) }
@@ -89,6 +92,11 @@ export function fanCage() {
     const pot = new T.Mesh(new T.CylinderGeometry(w * S / 2, w * S * .36, h * S, 12), new T.MeshStandardMaterial({ map: painted('barecement').map, color: tone, emissive: tone, emissiveIntensity: .1, roughness: .9 }))
     pot.position.set(X(x), Y(346) + h * S / 2, zs); o.add(pot)
     const rim = new T.Mesh(new T.TorusGeometry(w * S / 2, .006, 4, 14), rusty); rim.rotation.x = Math.PI / 2; rim.position.set(X(x), Y(346) + h * S, zs); o.add(rim)
+    const soil = new T.Mesh(new T.CircleGeometry(w * S / 2 - .004, 12).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#241a10', roughness: 1 }))
+    soil.position.set(X(x), Y(346) + h * S - .006, zs); o.add(soil)
+    if (x !== 258) sprig(o, r, X(x), Y(346) + h * S - .008, zs, x > 200 ? 18 : 10, x === 214 ? .2 : .12, .045)
+    // The white bloom of lime at the foot of each pot.
+    for (let k = 0; k < 10; k++) { const a = -1.3 + r() * 2.6; box(o, [X(x) + Math.sin(a) * w * S * .39, Y(346) + .006 + r() * r() * h * S * .45, zs + Math.cos(a) * w * S * .39], [.007 + r() * .012, .005 + r() * .014, .003], '#c8bca6').rotation.y = a }
   }
   // Heaped junk at the back of the shelf, and a netful of things over the basket.
   for (let i = 0; i < 26; i++) { const w = 18 + r() * 34, h = 14 + r() * 36; box(o, [X(60 + r() * 250), Y(346) + h * S / 2, zs - .09 + r() * .04], [w * S, h * S, .05], ['#8a7050', '#54443a', '#a89878', '#6a3c2c', '#44585a'][i % 5]).rotation.z = (r() - .5) * .5 }
@@ -102,19 +110,50 @@ export function fanCage() {
     for (let i = 0; i < 160; i++) { const x = q() * 512, y = q() * 512, R = 10 + q() * q() * 90, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, ['rgba(150,110,96,.22)', 'rgba(246,234,228,.4)', 'rgba(110,120,116,.16)'][i % 3]); g.addColorStop(1, 'rgba(200,180,170,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     c.strokeStyle = 'rgba(130,100,90,.4)'
     for (const [R, w] of [[240, 7], [222, 2], [150, 2], [60, 3]]) { c.lineWidth = w; c.beginPath(); c.arc(256, 256, R, 0, 7); c.stroke() }
+    // Each swaged step catches light on one side and holds dirt on the other.
+    for (const R of [232, 164, 146, 74, 30]) for (const [shift, tone, wide] of [[-3, 'rgba(255,246,236,.55)', 5], [4, 'rgba(70,44,34,.5)', 8]] as const) { c.strokeStyle = tone; c.lineWidth = wide; c.beginPath(); c.arc(256 + shift * .7, 256 + shift, R, 0, 7); c.stroke() }
+    c.strokeStyle = 'rgba(130,100,90,.4)'
     c.lineWidth = 1.5
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; c.beginPath(); c.moveTo(256 + Math.cos(a) * 60, 256 + Math.sin(a) * 60); c.lineTo(256 + Math.cos(a) * 222, 256 + Math.sin(a) * 222); c.stroke() }
     for (let i = 0; i < 2600; i++) { c.fillStyle = i % 3 ? 'rgba(120,88,70,.28)' : 'rgba(255,246,240,.35)'; c.fillRect(q() * 512, q() * 512, 1 + q() * 3, 1 + q() * 3) }
     for (let i = 0; i < 30; i++) { const x = q() * 512, y = q() * 380; c.fillStyle = 'rgba(140,76,40,' + (.15 + q() * .3) + ')'; c.fillRect(x, y, 2 + q() * 4, 20 + q() * 110) }
   })
   const R = 163 * S
-  const skin = new T.MeshStandardMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .14, roughness: .7, metalness: .1 })
-  const disc = new T.Mesh(new T.CircleGeometry(R, 48), skin)
-  disc.position.set(X(808), Y(432), D - .045); o.add(disc)
-  const lip = new T.Mesh(new T.TorusGeometry(R, .014, 6, 48), skin)
-  lip.position.copy(disc.position); o.add(lip)
+  const skin = new T.MeshStandardMaterial({ map: face, bumpMap: face, bumpScale: 1.2, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .14, roughness: .55, metalness: .25 })
+  // One pressed sheet: a flange, a rolled step, a shallow dome with two swaged rings and a boss at the hub.
+  const profile = [[1, -.004], [1, .012], [.95, .016], [.91, .006], [.86, .03], [.66, .05], [.62, .064], [.58, .054], [.34, .07], [.3, .082], [.26, .072], [.14, .075], [.11, .098], [.001, .102]]
+  const dome = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a * R, b)), 64).rotateX(Math.PI / 2)
+  // Lay the painted face straight onto the dome, as seen from the front.
+  const at = dome.attributes.position, uv = dome.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / R / 2 + .5, at.getY(i) / R / 2 + .5)
+  const cx = X(808), cy = Y(432), cz = D - .075
+  const disc = new T.Mesh(dome, skin)
+  disc.position.set(cx, cy, cz); o.add(disc)
+  // Pressed air slots round the dome, their lips catching the light.
+  const hole = new T.MeshStandardMaterial({ color: '#1c1412', roughness: 1 })
+  for (let k = 0; k < 40; k++) {
+    const a = k / 40 * Math.PI * 2, slot = new T.Group()
+    slot.position.set(cx + Math.cos(a) * R * .76, cy + Math.sin(a) * R * .76, cz + .04); slot.rotation.z = a; o.add(slot)
+    box(slot, [0, 0, .001], [R * .11, .008, .004], hole).rotation.y = .28
+    box(slot, [0, .006, .005], [R * .11, .005, .006], skin).rotation.y = .28
+  }
+  rod(o, [cx, cy, cz + .098], [cx, cy, cz + .118], .022, rusty, 6)
+  // Screwed lugs on the flange, and the shade the cover throws on the room behind the bars.
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2 + .2, x = cx + Math.cos(a) * R * .975, y = cy + Math.sin(a) * R * .975
+    rod(o, [x, y, cz + .006], [x, y, cz + .024], .011, rusty, 8)
+  }
+  const shade = canvasMap(64, 64, c => { const g = c.createRadialGradient(32, 32, 20, 32, 32, 32); g.addColorStop(0, 'rgba(2,8,8,.75)'); g.addColorStop(1, 'rgba(2,8,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64) })
+  const behind = new T.Mesh(new T.PlaneGeometry(R * 2.7, R * 2.7), new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }))
+  behind.position.set(cx, cy - .06, .03); o.add(behind)
+  // Rust where the rails cross the posts and bleeds from under them.
+  for (const y of [30, 198, 393, 592]) for (let x = 486 - px / 2 + 12; x < 486 + px / 2; x += 33.5) {
+    if (r() < .45) continue
+    box(o, [X(x), Y(y), D + .03], [.014 + r() * .012, .018 + r() * .012, .003], '#6e3e22')
+    if (r() < .4) box(o, [X(x), Y(y) - .035, D + .009], [.006, .03 + r() * .05, .002], '#7a4a2a')
+  }
   // Cords slung across the bars.
-  for (const [a, b, c2] of [[[40, -5], [190, 190], [330, 335]], [[672, 430], [720, 500], [815, 592]], [[700, 440], [800, 520], [850, 596]]]) wire(o, [a, b, c2].map(([x, y]) => [X(x), Y(y), D + .025] as XYZ), .005, rusty)
+  for (const [a, b, c2] of [[[40, -5], [190, 190], [330, 335]], [[672, 430], [720, 500], [815, 592]], [[700, 440], [800, 520], [850, 596]]]) wire(o, [a, b, c2].map(([x, y]) => [X(x), Y(y), D + .034] as XYZ), .005, rusty)
   // A cloth bundle and a dried bunch hang by the middle post.
   const rag = new T.MeshStandardMaterial({ map: painted('sacking').map, color: '#c89878', emissive: '#4a2a1c', emissiveIntensity: .25, roughness: 1 })
   for (const [x, y, w, h] of [[368, 500, 34, 72], [366, 455, 22, 32], [650, 378, 24, 20], [800, 368, 15, 22]]) {

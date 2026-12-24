@@ -122,8 +122,37 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
   // The chalked figure on the wall above.
   const chalked = new T.Mesh(new T.PlaneGeometry(.08, .12), new T.MeshStandardMaterial({ transparent: true, map: canvasMap(64, 96, c => { c.font = '80px "Segoe Print", cursive'; c.fillStyle = 'rgba(206,208,224,.3)'; c.fillText('9', 14, 74) }) }))
   chalked.position.set(-.07, .52, .004); o.add(chalked)
-  // Bracket between the boxes and the drip of paint beneath.
-  slab(0, .02, .03, .07, .13, .03, steel)
+  // Contact with the jamb: the shade each hood and box throws on it, and the rust its fixings have wept.
+  const wall = (w: number, h: number, x: number, y: number, z: number, paint: (c: CanvasRenderingContext2D, q: () => number) => void) => {
+    const q = random(seed + 40 + Math.round(y * 100))
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .85, map: canvasMap(128, 256, c => paint(c, q)) }))
+    m.position.set(x, y, z)
+    o.add(m)
+  }
+  for (const [y, h] of [[.245, .31], [-.215, .34]]) {
+    wall(.29, h + .19, .016, y - .03, .0012, c => {
+      c.filter = 'blur(9px)'; c.fillStyle = 'rgba(2,2,5,.72)'; c.fillRect(34, 24, 78, 214); c.fillRect(8, 22, 118, 40); c.filter = 'none'
+    })
+    wall(.17, .14, 0, y - h / 2 - .07, .0016, (c, q) => {
+      for (const x of [14, 30, 98, 112, 56, 70]) {
+        const long = 60 + q() * 190, g = c.createLinearGradient(0, 0, 0, long)
+        g.addColorStop(0, 'rgba(146,82,38,.85)'); g.addColorStop(1, 'rgba(146,82,38,0)')
+        c.fillStyle = g; c.fillRect(x + q() * 8, 0, 2 + q() * 5, long)
+      }
+    })
+  }
+  // Rivets hold each hood's folded ends.
+  for (const [y, h] of [[.245, .31], [-.215, .34]]) for (const x of [-.096, .09]) {
+    const rivet = new T.Mesh(new T.SphereGeometry(.0055, 8, 6), bright)
+    rivet.position.set(x, y + h / 2 - .02 - x * .13, .16); o.add(rivet)
+  }
+  // A bell lead is stapled down the jamb, slack between the staples.
+  const lead = [[-.135, .72, .012], [-.122, .45, .02], [-.138, .2, .01], [-.118, -.06, .022], [-.134, -.34, .01], [-.108, -.55, .016], [-.128, -.8, .01]]
+  o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(lead.map(p => new T.Vector3(...p))), 60, .0055, 7), new T.MeshStandardMaterial({ color: '#6d6a62', roughness: .55 })))
+  for (const [x, y] of [[-.138, .2], [-.134, -.34], [-.122, .45]]) slab(x, y, .016, .022, .008, .008, bright)
+  // Bracket between the boxes, screwed to the jamb, and the drip of paint beneath.
+  slab(0, .02, .016, .05, .13, .012, steel)
+  for (const y of [-.01, .05]) { const screw = new T.Mesh(new T.SphereGeometry(.006, 8, 6), bright); screw.position.set(0, y, .024); o.add(screw) }
   slab(-.11, .25, .02, .025, .3, .04, dark)
   if (!post) return
   // The post and lock rail of the gate to the right.

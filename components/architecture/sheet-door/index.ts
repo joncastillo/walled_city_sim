@@ -28,8 +28,13 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   }
   // Left to right: black gap, dark jamb, the woven textured panel and the ribbed sheet.
   if (gap) slab(-.34, .26, .02, -.06, new T.MeshStandardMaterial({ color: '#050505', roughness: 1 }))
-  slab(-.16, .11, .09, 0, finish(seed + 1, '#10100f', 64, 1024, () => {}))
-  slab(-.015, .18, .05, -.01, finish(seed + 2, '#3a3a37', 256, 1600, (c, q) => {
+  // Old paint on timber, rubbed through to the wood at hand height and split down the grain.
+  const timber = (x: CanvasRenderingContext2D, q: () => number) => {
+    for (let i = 0; i < 40; i++) { x.fillStyle = i % 3 ? 'rgba(10,8,6,.5)' : 'rgba(176,160,128,.3)'; x.fillRect(q() * 64, q() * 1000, 1 + q() * 3, 30 + q() * q() * 280) }
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(150,112,72,${.25 + q() * .6})`; x.fillRect(q() < .5 ? q() * 12 : q() * 64, 512 + (q() - .5) * 420 * q(), 1 + q() * 4, 2 + q() * 18) }
+  }
+  slab(-.16, .11, .09, 0, finish(seed + 1, '#3f443c', 64, 1024, timber))
+  slab(-.015, .18, .05, -.01, finish(seed + 2, '#7c7a70', 256, 1600, (c, q) => {
     c.lineWidth = 2
     // A fine square weave, leaning a little, as pressed wire cloth.
     for (let i = -40; i < 1700; i += 13) { c.strokeStyle = 'rgba(12,12,10,.5)'; c.beginPath(); c.moveTo(0, i); c.lineTo(256, i + 26); c.stroke() }
@@ -39,13 +44,23 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
       g.addColorStop(0, 'rgba(8,8,6,' + (.3 + q() * .4) + ')'); g.addColorStop(1, 'rgba(8,8,6,0)')
       c.fillStyle = g; c.fillRect(x - R, y - R * 2, R * 2, R * 4)
     }
+    // Rust breaks out of the weave, thickest where the foot stands in the wet.
+    for (let i = 0; i < 700; i++) { const up = i % 3 ? q() * q() * .4 : q(); c.fillStyle = `rgba(122,66,30,${.25 + q() * .5})`; c.beginPath(); c.arc(q() * 256, 1600 * (1 - up), 1 + q() * q() * 9, 0, 7); c.fill() }
   }))
   // Bevelled strip between panel and sheet.
   slab(.083, .016, .06, .004, finish(seed + 3, '#6a6a66', 32, 1024, () => {}))
-  const sheet = finish(seed + 4, '#9a9c98', 128, 1024, (c, q) => {
-    for (let i = 0; i < 240; i++) { c.fillStyle = q() < .7 ? 'rgba(20,20,18,.4)' : 'rgba(240,240,232,.6)'; c.fillRect(q() * 128, q() * 1024, 2 + q() * 5, 1 + q() * 4) }
-  })
-  slab(.19, .2, .02, -.012, finish(seed + 5, '#8c8e8a', 128, 1024, () => {}))
+  // Galvanised sheet: dull spangle, white bloom, rust weeping from the straps and mud thrown up the foot.
+  const zincked = (c: CanvasRenderingContext2D, q: () => number) => {
+    for (let i = 0; i < 190; i++) { c.fillStyle = i % 2 ? 'rgba(226,230,224,.22)' : 'rgba(76,80,80,.22)'; c.beginPath(); const x = q() * 128, y = q() * 1024; for (let k = 0; k < 6; k++) c.lineTo(x + Math.cos(k) * (3 + q() * 13), y + Math.sin(k) * (3 + q() * 13)); c.fill() }
+    for (const from of [42, 540, 985]) for (let i = 0; i < 26; i++) {
+      const long = 20 + q() * q() * 220, g = c.createLinearGradient(0, from, 0, from + long)
+      g.addColorStop(0, 'rgba(128,64,24,.8)'); g.addColorStop(1, 'rgba(128,64,24,0)')
+      c.fillStyle = g; c.fillRect(q() * 128, from, 1 + q() * 4, long)
+    }
+    for (let i = 0; i < 1100; i++) { const up = q() * q() * q(); c.fillStyle = ['rgba(116,70,34,.65)', 'rgba(36,26,16,.6)', 'rgba(150,134,108,.45)'][i % 3]; c.beginPath(); c.arc(q() * 128, 1024 * (1 - up * .4), .6 + q() * q() * 5 * (1 - up), 0, 7); c.fill() }
+  }
+  const sheet = finish(seed + 4, '#aeb0a8', 128, 1024, zincked)
+  slab(.19, .2, .02, -.012, finish(seed + 5, '#94968e', 128, 1024, zincked))
   // A second, softer edge down the jamb.
   rod(o, [-.19, 0, .03], [-.19, height, .03], .016, '#1f1f1d')
   rod(o, [-.108, 0, .05], [-.108, height, .05], .004, '#45453f')
@@ -53,14 +68,11 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   // Ribs stand proud; each catches the light on one side.
   for (let i = 0; i < 10; i++) {
     const x = .101 + i * .02
-    rod(o, [x, .01, .004], [x + (r() - .5) * .003, height - .01, .004], .0072, i % 5 === 2 ? '#d9dbd6' : '#b9bbb6')
-    const m = o.children[o.children.length - 1] as T.Mesh
-    m.material = sheet
+    rod(o, [x, .01, .004], [x + (r() - .5) * .003, height - .01, .004], .0072, sheet, 12)
     // A dark groove beside each rib and a thin bright crest on it.
-    rod(o, [x + .0095, .01, .0005], [x + .0095, height - .01, .0005], .0028, '#1a1b19')
-    rod(o, [x - .0015, .01, .0112], [x - .0015, height - .01, .0112], .0013, i % 3 ? '#b4b6b0' : '#d8d9d4')
-    // Scratches and dust break each crest.
-    for (let k = 0; k < 5; k++) { const y = r() * height; rod(o, [x - .0015, y, .0128], [x - .0015, y + .02 + r() * .09, .0128], .0015, k % 2 ? '#8a8c86' : '#e8e9e4') }
+    rod(o, [x + .0095, .01, .0005], [x + .0095, height - .01, .0005], .0028, '#3a3a34')
+    // Short rubbed and rusted lengths break up each crest.
+    for (let k = 0; k < 4; k++) { const y = r() * (height - .1); rod(o, [x - .0005, y, .0106], [x - .0005, y + .015 + r() * .05, .0106], .0012, k % 2 ? '#7a4c2c' : '#b4b8b0') }
   }
   slab(.3, .025, .05, 0, finish(seed + 6, '#141413', 32, 512, () => {}))
   // Flecks of bare metal along the ribs, and dust caught on the panel.
