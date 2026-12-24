@@ -20,20 +20,21 @@ export function selfLight(o: T.Object3D, amount: number, wall?: T.Material) {
 const shaded = new Map<string, T.Material>()
 
 /** As selfLight, for parts that share materials across the lane: each material is copied once per strength, so
- *  batching still joins them. Works on standard, Lambert and Phong finishes. */
-export function shadeLift(o: T.Object3D, amount: number) {
+ *  batching still joins them. Works on standard, Lambert and Phong finishes. With `tinted` a mapped finish glows
+ *  in its own tint, so dark paint over a pale grain map stays dark. */
+export function shadeLift(o: T.Object3D, amount: number, tinted = false) {
   o.traverse(part => {
     const mesh = part as T.Mesh
     if (!mesh.isMesh || Array.isArray(mesh.material)) return
     const m = mesh.material as T.MeshStandardMaterial
     if (!m.emissive || m.transparent || m.emissive.getHex() && m.emissiveIntensity > 0) return
-    const key = m.uuid + amount
+    const key = m.uuid + amount + tinted
     let lit = shaded.get(key) as T.MeshStandardMaterial | undefined
     if (!lit) {
       lit = m.clone()
       lit.onBeforeCompile = m.onBeforeCompile
       lit.customProgramCacheKey = m.customProgramCacheKey
-      lit.emissive = m.map ? new T.Color('#ffffff') : m.color.clone()
+      lit.emissive = m.map && !tinted ? new T.Color('#ffffff') : m.color.clone()
       lit.emissiveMap = m.map
       lit.emissiveIntensity = amount
       shaded.set(key, lit)
