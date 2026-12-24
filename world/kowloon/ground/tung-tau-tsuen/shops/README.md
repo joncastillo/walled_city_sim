@@ -35,3 +35,7 @@ Page 172 shows the receding street at dusk. The private library keys are
 Smaller lettering, individual building depths, floor counts, shop addresses
 and the camera distance are estimates. The sign study does not identify
 the tenants of the playable shops. Keep the original scan on the private TX2.
+
+`study5-front.ts` copies four upper storeys and the second stall's pans and carrier from
+`public/references/study-5.jpg`. Those storeys get no random cage. The pieces are in
+`components/architecture/photo-balconies/`.
