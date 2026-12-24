@@ -11,6 +11,7 @@ import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
 import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
 import { standpipePost } from './standpipe-post'
+import { standpipeOverhead } from './standpipe-overhead'
 import { rubble } from '../../../../components/props/worn-stone'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
@@ -236,11 +237,5 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   standpipeBucket(g)
   for (const part of g.children.slice(bucket)) tag(part, 'lane-standpipe-post')
   railDrips(g, [[-.8,.73,-.26],[-.48,.73,-.26],[.31,.73,-.26],[.93,.73,-.26],[-.84,.742,-.306],[.66,.742,-.306]])
-  const high = g.children.length
-  for(let i=0;i<5;i++){
-    const v=1.74+i*.17
-    wire(g,[[-2.03,v,.517],[-1.5,v-.237,.38],[-.88,v-.123,.23],
-      [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
-  }
-  for (const part of g.children.slice(high)) tag(part, 'wires')
+  g.add(standpipeOverhead())
 }

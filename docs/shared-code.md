@@ -84,6 +84,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Paste a spread of doctors' and tradesmen's bills on a wall | [bill-wall](../components/signs/bill-wall/index.ts) |
 | Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
+| Sling a rack of pipes overhead that cross without passing through one another, with rags, tape and torn card caught on it | [overhead-rack](../components/plumbing/overhead-rack/index.ts) |
 
 ## Props worth reusing
 
