@@ -41,7 +41,10 @@ export default defineConfig({
       order: 'post',
       handler(html, { path, bundle }) {
         if (path !== '/index.html' || !bundle) return
-        const scripts = Object.keys(bundle).filter(file => file.endsWith('.js')).map(file => '/' + file)
+        // A page's own script tag loads its launcher under the plain address. Game files import from the
+        // launcher, so it stays out of this list: under a fresh address it would run a second time.
+        const launcher = (file: string) => (bundle[file] as { isEntry?: boolean }).isEntry
+        const scripts = Object.keys(bundle).filter(file => file.endsWith('.js') && !launcher(file)).map(file => '/' + file)
         return html.replace('/* game modules */', scripts.map(file => JSON.stringify(file)).join(','))
       },
     },

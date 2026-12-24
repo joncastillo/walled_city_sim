@@ -186,19 +186,25 @@
     </dialog>
     <script type="module">
       import { allowStartup } from './engine/startup-recovery.ts'
-      import { beginVisit } from './engine/debug-trail.ts'
-      import { sendOnClick, showLastStop } from './engine/debug-send.ts'
+      import { beginVisit, loadStep } from './engine/debug-trail.ts'
+      import { sendButton, sendOnClick, showLastStop } from './engine/debug-send.ts'
       const status = document.querySelector('#startup')
+      // A retry loads the game's files under fresh addresses, and one of them can then load this launcher a
+      // second time. Only the first one may start the game: two games in one page break each other.
+      const first = !window.kowloonLaunched
+      window.kowloonLaunched = true
       // Notes on this visit start before anything heavy loads, so a visit the phone stops can be read on the next one.
       beginVisit()
-      sendOnClick(document.querySelector('#debug-send'))
+      if (first) sendOnClick(document.querySelector('#debug-send'))
       // Shows where the last visit stopped, also on the screen that waits for a tap.
       function startAllowed() {
         const allowed = allowStartup(status)
         showLastStop(status)
+        // A screen that will not start the game always offers to send the notes.
+        if (!allowed && !status.querySelector('.send-notes')) status.append(sendButton())
         return allowed
       }
-      if (startAllowed()) import('/apps-project/main.ts')
+      if (first && startAllowed()) import('/apps-project/main.ts')
         .then(({ start }) => start())
         .then(() => {
           if (!status.querySelector('a')) status.hidden = true
@@ -221,7 +227,7 @@
           }
           const able = typeof WebGL2RenderingContext !== 'undefined' && !/creating WebGL context/i.test(message)
           if (!able) {
-            status.textContent = 'The game could not start. Check WebGL 2 support or close other tabs using 3D graphics.'
+            status.replaceChildren('The game could not start. Check WebGL 2 support or close other tabs using 3D graphics.', sendButton())
             return
           }
           const stage = status.querySelector('span')?.textContent || 'Starting the game'
@@ -239,7 +245,9 @@
           link.onclick = () => {
             try { sessionStorage.removeItem('loading-textures') } catch {}
           }
-          status.replaceChildren(stage + ' ' + cause + '. ', link)
+          // The settings panel cannot be reached from this screen, so the button that sends the notes is here too.
+          loadStep('load stopped: ' + stage + ' ' + cause)
+          status.replaceChildren(stage + ' ' + cause + '. ', link, sendButton())
         })
     </script>
   </body>
