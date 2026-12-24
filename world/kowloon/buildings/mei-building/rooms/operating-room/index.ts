@@ -13,8 +13,8 @@ export const operatingRoom: Fitting = {
     ['washstand', 0, 3.95, 'w', 0.8, 0.8],
     ['pedsink', 0, 1.2, 'w', 0.62, 0.46, 0, 'orsink'],
     ['hatchwin', 0, 1.2, 'w', 0, 0, 0, 'orshelfwindow'],
-    ['pedsink', 0, 4.7, 'w', 0.62, 0.46, 0, 'orsink'],
-    ['hatchwin', 0, 4.7, 'w', 0, 0, 0, 'orwindow'],
+    ['pedsink', 0, 4.6, 'w', 0.62, 0.46, 0, 'orsink'],
+    ['hatchwin', 0, 4.6, 'w', 0, 0, 0, 'orwindow'],
     // Folded away in the ladder corner (z runs below 0 there), against its east side.
     ['screen', 2.06, -1.1, 'e', 0.44, 0.66, 0, 'orscreen'],
     ['wallbasin', 3.3, 2, 'e', 0.8, 0.5, 0, 'orbasin'],
