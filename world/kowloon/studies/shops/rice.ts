@@ -8,6 +8,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { room } from './rice-room'
 import { passage } from './rice-passage'
 import { counter } from './rice-counter'
+import { bottles } from './rice-bottles'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
 import { bag } from './crumple'
@@ -154,31 +155,7 @@ export function riceStore(): Shop {
   for (const [x, y, z, w, h] of [[-1.5, 1.45, -1.56, .26, .16], [1.5, .0, -.05, .24, .22]] as const) box(g, [x, y + h / 2, z], [w, h, .24], grimy('#97774c', Math.round(w * 700), { carton: true, dirt: 1 })).rotation.y = (r() - .5) * .3
 
   said('lane-rice-store')
-  // Post between the passage and the store front.
-  box(g, [-.07, 1.3, -.95], [.07, 2.6, .07], '#2a241c')
-
-  // Bottle shelving under a soft drink board.
-  const shelfZ = -1.72
-  for (const x of [.02, .66]) box(g, [x, 1.18, shelfZ], [.03, 2.36, .26], wood)
-  box(g, [.34, 1.18, shelfZ - .12], [.61, 2.36, .012], '#c2bda8')
-  const fizz = ['#5a2a10', '#d99a2a', '#c8d4c0', '#2e5a2c', '#e6e2d2']
-  for (const [row, y] of [.72, 1.02, 1.36, 1.66, 1.98].entries()) {
-    board(g, .035, .645, y, shelfZ, .26, '#a8a492')
-    for (let i = 0; i < 8; i++) {
-      const tall = row === 4 ? .2 : row === 2 ? .17 : .26
-      bottle(g, .075 + i * .076, y, shelfZ + .04, tall + r() * .012, fizz[(row * 2 + Math.floor(i / 3)) % 5], [wares.soda, wares.soda, wares.sauce][(row + Math.floor(i / 4)) % 3])
-      bottle(g, .11 + i * .072, y, shelfZ - .06, tall, fizz[(row + i) % 5], wares.soda)
-    }
-  }
-  place(g, art('coke', .68, .26), .34, 2.33, shelfZ + .15)
-  // Saxo salt bags hung by the post.
-  for (let i = 0; i < 2; i++) {
-    const salt = new T.Mesh(new T.BoxGeometry(.11, .24, .05), [0, 1, 2, 3, 4, 5].map(side => side === 4 ? artMaterial('saxo') : glossy({ color: '#e4e2d8' }, .1)))
-    place(g, salt, -.02 + i * .13, 1.36 - i * .03, -.9, -.1 + i * .25)
-    rod(g, [-.02 + i * .13, 1.48 - i * .03, -.9], [-.02 + i * .13, 1.8, -.92], .002, '#3a352c', 3)
-  }
-  tube(g, .34, 2.14, shelfZ + .28, .5, 1.5)
-
+  bottles(g, r)
   said('lane-rice-bottles')
   // Right wall of goods: tins, cartons and packets up to the ceiling.
   for (const [row, y] of [.9, 1.28, 1.64, 1.98].entries()) {
@@ -370,8 +347,11 @@ export function riceStore(): Shop {
     bag(g, x, y, z, .11, .36, ['#8f897a', '#a9a596', '#6e6658'][i], 260 + i)
     rod(g, [x, y + .34, z], [x, 2.6, z], .003, '#3a352c', 3)
   }
-  box(g, [.56, 1.462, -1.6], [.26, .2, .18], '#a8a494')
-  for (let i = 0; i < 4; i++) box(g, [.56, 1.405 + i * .038, -1.507], [.22, .008, .004], '#4a4a42')
+  // It stands on a bracket off the bottle stand, clear of the shelves.
+  board(g, .678, .96, 1.362, -1.66, .18)
+  rod(g, [.678, 1.24, -1.66], [.9, 1.338, -1.66], .007, iron, 6)
+  box(g, [.82, 1.462, -1.66], [.24, .2, .14], '#a8a494')
+  for (let i = 0; i < 4; i++) box(g, [.82, 1.405 + i * .038, -1.587], [.2, .008, .004], '#4a4a42')
   said('lane-rice-hanging')
   // A dark lantern box with a pale label hangs low in the middle of the goods.
   box(g, [.78, 1.62, -.46], [.14, .18, .1], '#5a5446')
