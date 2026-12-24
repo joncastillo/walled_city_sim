@@ -192,9 +192,11 @@ export async function start() {
     : { draw: (world: T.Scene) => renderer.render(world, camera),
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, world, camera, null, told), target: null }
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
-  // ?occlusion=on tries it on Low, where it is not yet proven.
+  // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
+  // 7,182 meshes and 775 MB on the card, and an iPhone closed the page. Without what walls hide it is 1,856 and 300 MB.
+  // ?occlusion=on tries it on Low elsewhere, where it is not yet proven.
   const hide = query.get('occlusion')
-  if (hide === 'on' || ((cinematic || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
+  if (hide === 'on' || ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
@@ -225,6 +227,8 @@ export async function start() {
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
   const arrive = farRoad && arrivals(renderer, scene, camera, farRoad, target)
+  const laterShops = scene.getObjectByName('later-shops')
+  const arriveShops = laterShops && arrivals(renderer, scene, camera, laterShops, target)
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
   let untried: ReturnType<typeof firstDraws> | null = null
   let previous = 0, measure: ReturnType<typeof stats> = null
@@ -242,6 +246,7 @@ export async function start() {
     stream()
     pictures?.(ms)
     arrive?.()
+    arriveShops?.()
     untried?.whenStill(ms, withoutFetching)
     draw(scene)
     streaming?.drawn()
@@ -252,11 +257,21 @@ export async function start() {
   tick(0, 0)
   relight?.(camera)
   placePaintedMaps(scene)
+  // A phone rests between these, so that the page gives back what each one leaves behind.
+  const prepare = async (percent: number, what: string) => {
+    if (!safe || mode) return
+    progress(percent, what)
+    await new Promise(resolve => setTimeout(resolve, 60))
+  }
+  await prepare(82, 'Making pictures smaller for this phone...')
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
+  if (laterShops) laterShops.userData.fit = (shop: T.Object3D) => fitTextures(shop, 512, safe, paintLimit)
   mark('resize')
   // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
   const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1100 : 1400)) : 0
+  await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
+  await prepare(86, 'Working out what is in view...')
   if (!mode) batchVisibility(scene, camera)
   // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
   const streaming = !mode && loadMode !== 'full' && !query.has('studyCapture')

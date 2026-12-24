@@ -47,7 +47,7 @@ const fits = (needs, has) => needs.ram <= has.ram && needs.vram <= has.vram && n
 const read = text => { try { return JSON.parse(text) || {} } catch { return {} } }
 // What the person can set for the helper on their page: which AI works, the Claude model, and the share of their own
 // AI allowance, in percent, that the helper leaves untouched.
-const AI = ['claude', 'codex'], MODELS = ['haiku', 'sonnet', 'opus'], RESERVES = [0, 10, 25, 50]
+const AI = ['claude', 'codex'], MODELS = ['haiku', 'sonnet', 'opus', 'claude-fable-5-2'], RESERVES = [0, 10, 25, 50]
 // What an AI tool told the helper about the person's own allowance: for each window, the percent used and when it starts again.
 function allowance(sent, now) {
   const kept = {}
@@ -138,17 +138,21 @@ async function vastMachine(request, env, now) {
   const vast = String(body.vast_id ?? '').trim(), country = String(body.country ?? '').trim().toLowerCase()
   if (!/^\d{1,12}$/.test(vast) || !/^[a-z]{2}$/.test(country)) fail(400, 'Send { vast_id: digits, country: two letters }')
   const name = 'vast-' + vast + '-' + country
+  // An optional nickname the owner's fleet sets, e.g. 'Vast Sonnet Poland Ember'. Only this route may set a Vast name.
+  const nick = body.nick ? String(body.nick).trim() : ''
+  if (nick && (!/^Vast [A-Za-z ]+ \((Sonnet|Fable|Opus|Haiku)\)( - [A-Za-z]+)?$/.test(nick) || nick.length > 48)) fail(400, 'A nickname looks like Vast Poland (Sonnet) - Aardvark and is at most 48 characters')
+  if (nick && await env.DB.prepare('select 1 from contributors where nick=? collate nocase and name<>?').bind(nick, name).first()) fail(409, 'Someone else uses that name')
   const seed = 'f' + (1 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 200))
   const key = crypto.randomUUID() + crypto.randomUUID()
-  const found = await env.DB.prepare('select id, avatar from contributors where name=?').bind(name).first()
+  const found = await env.DB.prepare('select id, avatar, nick from contributors where name=?').bind(name).first()
   if (found) {
     // A machine that comes back keeps its name and picture and gets a new key.
-    await env.DB.prepare('update contributors set token_hash=? where id=?').bind(await sha(key), found.id).run()
-    return json({ name, avatar: found.avatar || 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 200)
+    await env.DB.prepare('update contributors set token_hash=?, trusted=1, nick=coalesce(?, nick) where id=?').bind(await sha(key), nick || null, found.id).run()
+    return json({ name, nick: nick || found.nick || '', avatar: found.avatar || 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 200)
   }
-  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar) values(?,?,?,1000000,?,?)")
-    .bind(crypto.randomUUID(), name, await sha(key), now, 'face:' + seed).run()
-  return json({ name, avatar: 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 201)
+  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar,trusted,nick) values(?,?,?,1000000,?,?,1,?)")
+    .bind(crypto.randomUUID(), name, await sha(key), now, 'face:' + seed, nick || null).run()
+  return json({ name, nick, avatar: 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 201)
 }
 
 async function pending(env, who, now, kind, fields) {
@@ -158,6 +162,11 @@ async function pending(env, who, now, kind, fields) {
   const id = crypto.randomUUID(), names = Object.keys(fields)
   await env.DB.prepare('insert into contributions(id,contributor,kind,at,' + names.join(',') + ') values(?,?,?,?' + ',?'.repeat(names.length) + ')')
     .bind(id, who.id, kind, now, ...names.map(name => fields[name] ?? null)).run()
+  // The owner's rented Vast machines are accepted as they send. Their patches still go through the owner's merge checks.
+  if (kind === 'token' && fields.patch && /^vast-/.test(who.name)) {
+    await settle(env, { id, task: fields.task, contributor: who.id, kind, tokens: fields.tokens, at: now }, true, now)
+    return json({ id, state: 'accepted' }, 201)
+  }
   return json({ id, state: 'pending' }, 201)
 }
 
@@ -229,7 +238,7 @@ async function used(env, who, now) {
 
 async function account(env, who, now) {
   const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
+  return { name: who.name, nick: who.nick || '', trusted: Boolean(who.trusted), ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
 }
 
 // Lists on the page come fifty rows at a time, the newest first. "Load next 50" asks for the rows after those.
@@ -336,14 +345,14 @@ async function claim(request, env, who, now) {
 }
 
 // The kinds of task, in the order they are handed out: rendering comes first. The page lists tasks under these.
-const KINDS = ['rendering', 'characters', 'narration', 'reports', 'reviews', 'map', 'other']
+const KINDS = ['rendering', 'characters', 'narration', 'reports', 'reviews', 'map', 'list', 'other']
 const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' then " + place).join(' ') + ' else ' + KINDS.length + ' end'
 // The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 400')
-    .bind(now, ...tools, who.id, who.id).all()
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (model=\'\' or model=?) order by ' + BY_KIND + ', created limit 400')
+    .bind(now, ...tools, who.id, who.id, who.use_model || 'sonnet').all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
   return results.map(row => ({ ...row, picker: row.wanted_at > since ? row.wanted : null })).filter(row => !row.picker || row.picker === who.id)
@@ -940,10 +949,13 @@ async function addTask(request, env, now) {
   const body = await request.json().catch(() => ({}))
   const title = clean(body.title, 120), brief = clean(body.brief, 6000), needs = ['claude', 'codex'].includes(body.needs) ? body.needs : 'any'
   const kind = KINDS.includes(body.kind) ? body.kind : 'other'
+  // A model tag means only a helper set to that model is offered the task, e.g. Fable-zone work for Fable only.
+  const model = body.model ? String(body.model) : ''
+  if (model && !MODELS.includes(model)) fail(400, 'Unknown model')
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
   const id = crypto.randomUUID()
-  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind) values(?,?,?,?,?,?,?,?)')
-    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind).run()
+  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model) values(?,?,?,?,?,?,?,?,?)')
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model).run()
   return json({ id }, 201)
 }
 

@@ -9,6 +9,7 @@ import { runningWater } from './running-water'
 import { bucketAt, clearOfBucket, railDrips, standpipeBucket } from './standpipe-bucket'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
+import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
 import { standpipePost } from './standpipe-post'
 import { rubble } from '../../../../components/props/worn-stone'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -16,50 +17,6 @@ import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
-
-function warning() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 560
-  canvas.height = 860
-  const c = canvas.getContext('2d')!
-  c.fillStyle = '#741208'
-  c.strokeStyle = '#741208'
-  c.lineWidth = 3
-  const brush = random(272)
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  // Read from the right: the warning, then the department that signs it.
-  const columns = [['此井水', 470, 130, 118], ['不適宜', 335, 130, 118], ['飲用', 200, 130, 118], ['市政總署', 70, 300, 82]] as const
-  for (const [text, x, top, size] of columns) {
-    c.font = size + 'px "KaiTi", "DFKai-SB", "Noto Serif TC", serif'
-    // Painted by hand: each character a little off its column, swollen where the brush was loaded.
-    for (const [i, char] of [...text].entries()) {
-      const at = x + (brush() - .5) * 14, down = top + i * size * 1.12 + (brush() - .5) * 12
-      c.globalAlpha = .7 + brush() * .3
-      c.strokeText(char, at, down)
-      c.fillText(char, at + (brush() - .5) * 4, down + (brush() - .5) * 4)
-    }
-  }
-  c.globalAlpha = 1
-  c.globalCompositeOperation = 'destination-out'
-  for (let i = 0; i < 2600; i++) c.fillRect(brush() * 560, brush() * 860, 1 + brush() * 3, 1 + brush() * 7)
-  const texture = new T.CanvasTexture(canvas)
-  texture.colorSpace = T.SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
-}
-
-function ochre() {
-  return canvasMap(256, 600, c => {
-    const r = random(271)
-    for (let i = 0; i < 420; i++) {
-      const x = 128 + (r() - .5) * 190, y = 300 + (r() - .5) * 500, s = 14 + r() * 46, g = c.createRadialGradient(x, y, 0, x, y, s)
-      g.addColorStop(0, i % 4 ? 'rgba(154,98,30,.3)' : 'rgba(74,44,16,.24)'); g.addColorStop(1, 'rgba(150,104,40,0)')
-      c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2)
-    }
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(52,30,10,.3)' : 'rgba(220,180,100,.25)'; c.fillRect(30 + r() * 196, 30 + r() * 540, 1 + r() * 3, 1 + r() * r() * 12) }
-  })
-}
 
 function raggedPatch(width: number, height: number, seed: number) {
   const r = random(seed), points: T.Vector2[] = []
@@ -112,12 +69,15 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   standpipeWear(back,sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   // P26: the Urban Services warning in red on the plaster beside the taps.
-  const notice = new T.Mesh(new T.PlaneGeometry(.5,.77), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
-  notice.position.set(1.665,1.7,.875)
+  // The lettering and limewash carry a little of their own light: under one weak bulb the red is lost on the ochre.
+  const writing = canvasMap(512, 580, c => wellWriting(c)), limewash = canvasMap(512, 1044, c => wellWall(c, 1044))
+  const notice = new T.Mesh(new T.PlaneGeometry(.5,.566), new T.MeshStandardMaterial({ map: writing, transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
+  notice.position.set(1.665,1.75,.875)
   notice.rotation.y = Math.PI
   g.add(tag(notice, 'lane-sign-well-water'))
   // P27: smoke and damp have turned the plaster round the warning ochre.
-  const stain = new T.Mesh(new T.PlaneGeometry(.52,1.06), new T.MeshStandardMaterial({ map: ochre(), transparent: true, depthWrite: false, roughness: .95 }))
+  const stain = new T.Mesh(new T.PlaneGeometry(.52,1.06), new T.MeshStandardMaterial({ map: limewash, transparent: true, depthWrite: false, roughness: .95,
+    emissive: '#ffffff', emissiveMap: limewash, emissiveIntensity: .05 }))
   stain.position.set(1.665,1.66,.876)
   stain.rotation.y = Math.PI
   g.add(tag(stain, 'lane-sign-well-water'))

@@ -1,7 +1,25 @@
 import * as T from 'three'
 import type { Occlusion } from './occlusion-cull'
 
-// The graphics card's own check of what is hidden (occlusion-cull.ts). The app hands it in, so a tool can load this file alone.
+// Leaves out, for each view that is drawn, the objects that cannot show in it. The picture does not change.
+// Three.js only tests an object's ball against the edge of the picture. This file tests boxes, and knows more:
+//
+// 1. Rooms (registerRoom): from inside a closed room, only what shows through its openings.
+// 2. Mirror panes (reflectThrough): a mirror only needs what shows through its pane.
+// 3. Wet ground (reflectGround, readsGround): the street's reflection leaves out small and far things, and
+//    what no wet ground in sight can show.
+// 4. Wall panels (rememberWalls): a large solid box hides what stands wholly behind it.
+// 5. The graphics card's answers (useOcclusion, occlusion-cull.ts): where that check is on, it stands in for
+//    rule 4 and for the edge of the picture, for every object it was asked about.
+// 6. Flat lists (still-scene.ts): what the card rules out is then only marked, not switched off.
+//
+// 'batchVisibility' sets all of this up once the scene is built. What it switches off for a view it switches
+// on again after that view. The file goes in this order: wall panels, mirror panes and wet ground, rooms,
+// what a scene holds, and last the step that runs before each view.
+//
+// Node tests load this file alone. An import of a value from another engine file must name it in full (.ts).
+
+// The graphics card's own check of what is hidden. The app hands it in, so a tool can load this file alone.
 let hiddenCheck: Occlusion | null = null
 export function useOcclusion(check: Occlusion | null) { hiddenCheck = check }
 
@@ -240,107 +258,166 @@ function roomView(scene: T.Scene) {
   }
 }
 
-// Long pipes and walls have bounding spheres extending far beyond the mesh.
-// Test their boxes after Three updates transforms, before it queues draws.
-export function batchVisibility(scene: T.Scene, player?: T.Camera) {
-  const walls = wallVisibility(scene), reflection = reflectionView(), room = roomView(scene)
-  const levels: T.LOD[] = []
-  const detail: ((eye: T.Vector3) => void)[] = [], eye = new T.Vector3()
-  const casters: T.Light[] = []
-  const fixed = new Map<T.Mesh, T.Box3>()
-  const actors: T.SkinnedMesh[] = []
-  const batches: T.Mesh[] = [], hidden: T.Mesh[] = []
+// ---- What a scene holds ----
+
+// The objects of a scene that this file judges, sorted once when batchVisibility is called.
+// A slot is the place of an object's answer when the graphics card reports what cannot show. -1: never asked.
+type Stock = {
+  // Each says how much detail to show, given the place of the eye.
+  detail: ((eye: T.Vector3) => void)[]
+  levels: T.LOD[]
+  // Lamps that cast shadows.
+  casters: T.Light[]
+  // People and animals whose ball holds all of their motion.
+  actors: T.SkinnedMesh[]
+  actorSlots: number[]
+  // Every other mesh that can be judged by its box.
+  batches: T.Mesh[]
+  batchSlots: number[]
+  // The box in the world of each batch that never moves.
+  fixed: Map<T.Mesh, T.Box3>
   // Hanging cloth. A reflection has always shown it whole, however small or far, and still does.
-  const cloth = new Set<T.Mesh>()
-  // Where each object's answer sits when the graphics card reports what cannot show. -1: never asked.
-  const cull = hiddenCheck, actorSlots: number[] = [], batchSlots: number[] = []
-  // Drawn over everything, so no wall hides it.
-  const onTop = (o: T.Mesh) => [o.material].flat().some(m => !m || !m.depthTest)
-  // A part moved while the view is being drawn has left its place after the question was asked. Never ask about it.
-  const live = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.movedInDraw) return true; return false }
-  let unasked = 0
+  cloth: Set<T.Mesh>
+  // Batches the card is never asked about because they are drawn over everything. Wall panels stay in use for them.
+  unasked: number
+}
+
+// Drawn over everything, so no wall hides it.
+const onTop = (o: T.Mesh) => [o.material].flat().some(m => !m || !m.depthTest)
+
+// A part moved while the view is being drawn has left its place after the question was asked. Never ask about it.
+function movedInDraw(o: T.Object3D) {
+  for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.movedInDraw) return true
+  return false
+}
+
+// Walks the scene once. With a graphics card check, also lists there every object it may be asked about.
+function takeStock(scene: T.Scene, cull: Occlusion | null): Stock {
+  const stock: Stock = { detail: [], levels: [], casters: [], actors: [], actorSlots: [], batches: [], batchSlots: [],
+    fixed: new Map(), cloth: new Set(), unasked: 0 }
   scene.traverse(o => {
-    if (o.userData.updateDetail) detail.push(o.userData.updateDetail)
-    if (o instanceof T.Light && o.castShadow && o.shadow) casters.push(o)
+    if (o.userData.updateDetail) stock.detail.push(o.userData.updateDetail)
+    if (o instanceof T.Light && o.castShadow && o.shadow) stock.casters.push(o)
     // Select the level before culling, or Three will turn hidden meshes back on.
     if (o instanceof T.LOD && o.autoUpdate) {
-      levels.push(o)
+      stock.levels.push(o)
       o.autoUpdate = false
     }
     // Only use explicit animation envelopes. A rest-pose box can lose a
     // moving hand or head at the edge of an opening.
     if (o instanceof T.SkinnedMesh && o.frustumCulled && !o.children.length && o.boundingSphere) {
-      actors.push(o)
-      actorSlots.push(cull && !onTop(o) && !live(o) ? cull.add(o, () => o.boundingSphere) : NaN)
+      stock.actors.push(o)
+      stock.actorSlots.push(cull && !onTop(o) && !movedInDraw(o) ? cull.add(o, () => o.boundingSphere) : NaN)
     }
-    if (!(o instanceof T.Mesh) || o.children.length || o.morphTargetInfluences || o.onBeforeRender !== T.Object3D.prototype.onBeforeRender ||
-        !o.frustumCulled || o instanceof T.SkinnedMesh) return
+    if (!(o instanceof T.Mesh) || o.children.length || o.morphTargetInfluences || !o.frustumCulled || o instanceof T.SkinnedMesh ||
+        o.onBeforeRender !== T.Object3D.prototype.onBeforeRender) return
     const g = o.geometry
     // A shape that is rewritten while the game runs can only be judged when its box is known to hold all of
     // its motion. Hanging cloth says so (engine/cloth.ts). Such a mesh is never treated as still, or as cover.
     const rewritten = !!g.userData.live
     if (rewritten && !g.userData.boxHoldsMotion) return
-    if (rewritten) cloth.add(o)
+    if (rewritten) stock.cloth.add(o)
     if (o instanceof T.InstancedMesh && !o.boundingBox) o.computeBoundingBox()
     if (!g.boundingBox) g.computeBoundingBox()
     if (!rewritten && !o.matrixWorldAutoUpdate && o.userData.partsOwner === o.uuid && !(o instanceof T.InstancedMesh))
-      fixed.set(o, g.boundingBox!.clone().applyMatrix4(o.matrixWorld).expandByScalar(.02))
-    batches.push(o)
-    const asked = !!cull && !onTop(o) && !live(o), still = fixed.get(o)
-    // Wall panels stay in use for what is drawn over everything, as before.
-    if (cull && onTop(o)) unasked++
-    batchSlots.push(asked ? cull.add(o, still ?? (() => o instanceof T.InstancedMesh ? o.boundingBox : o.geometry.boundingBox)) : NaN)
+      stock.fixed.set(o, g.boundingBox!.clone().applyMatrix4(o.matrixWorld).expandByScalar(.02))
+    stock.batches.push(o)
+    const asked = !!cull && !onTop(o) && !movedInDraw(o), still = stock.fixed.get(o)
+    if (cull && onTop(o)) stock.unasked++
+    const ownBox = () => o instanceof T.InstancedMesh ? o.boundingBox : o.geometry.boundingBox
+    stock.batchSlots.push(asked ? cull.add(o, still ?? ownBox) : NaN)
     // A still, solid batch with large surfaces also serves as cover for what stands behind it.
     if (asked && still) cull.cover(o, scene, still)
   })
-  // Wet ground is asked about too, in strips, and so is anything else that reads its reflection. The reflection
-  // then only needs what the strips in sight can show, and is not drawn at all when none is in sight.
+  return stock
+}
+
+// Wet ground is asked about too, in strips, and so is anything else that reads its reflection. The reflection
+// then only needs what the strips in sight can show, and is not drawn at all when none is in sight.
+// 'seen' is the part of the wet ground in sight, 'fresh' says that it belongs to the view being drawn, and
+// 'shown' counts the strips in sight, for tests: -1 when the strips could not be used.
+type Strip = { whole: T.Box3, parts: { slot: number, box: T.Box3 }[], seen: T.Box3, fresh: boolean, shown: number }
+type Looker = { mesh: T.Mesh, spread: T.Vector2, slot: number }
+
+function wetStrips(scene: T.Scene, cull: Occlusion | null) {
+  const strips = new Map<Ground, Strip>(), lookers: Looker[] = []
+  if (!cull) return { strips, lookers }
   const within = (o: T.Object3D) => { let top = o; while (top.parent) top = top.parent; return top === scene }
-  const strips = new Map<Ground, { whole: T.Box3, parts: { slot: number, box: T.Box3 }[], seen: T.Box3, fresh: boolean, shown: number }>()
-  const lookers: { mesh: T.Mesh, spread: T.Vector2, slot: number }[] = []
-  if (cull) {
-    for (const ground of groundList) {
-      const mesh = ground.mirror
-      if (!ground.spread || !within(mesh)) continue
-      mesh.updateWorldMatrix(true, false)
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-      const whole = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld), size = whole.getSize(new T.Vector3())
-      const axis = size.x > size.z ? 'x' : 'z', count = Math.max(1, Math.ceil(size[axis] / 1.5)), parts = []
-      for (let i = 0; i < count; i++) {
-        const part = whole.clone().expandByScalar(.01)
-        part.min[axis] = whole.min[axis] + size[axis] * i / count - .01
-        part.max[axis] = whole.min[axis] + size[axis] * (i + 1) / count + .01
-        parts.push({ slot: cull.add(mesh, part), box: part })
-      }
-      strips.set(ground, { whole, parts, seen: new T.Box3(), fresh: false, shown: -1 })
+  for (const ground of groundList) {
+    const mesh = ground.mirror
+    if (!ground.spread || !within(mesh)) continue
+    mesh.updateWorldMatrix(true, false)
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+    const whole = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld), size = whole.getSize(new T.Vector3())
+    // Strips of about a metre and a half along the longer side.
+    const axis = size.x > size.z ? 'x' : 'z', count = Math.max(1, Math.ceil(size[axis] / 1.5)), parts = []
+    for (let i = 0; i < count; i++) {
+      const part = whole.clone().expandByScalar(.01)
+      part.min[axis] = whole.min[axis] + size[axis] * i / count - .01
+      part.max[axis] = whole.min[axis] + size[axis] * (i + 1) / count + .01
+      parts.push({ slot: cull.add(mesh, part), box: part })
     }
-    for (const other of readers) if (within(other.mesh)) {
-      if (!other.mesh.geometry.boundingBox) other.mesh.geometry.computeBoundingBox()
-      lookers.push({ ...other, slot: cull.add(other.mesh, () => other.mesh.geometry.boundingBox) })
-    }
+    strips.set(ground, { whole, parts, seen: new T.Box3(), fresh: false, shown: -1 })
   }
+  for (const other of readers) if (within(other.mesh)) {
+    if (!other.mesh.geometry.boundingBox) other.mesh.geometry.computeBoundingBox()
+    lookers.push({ ...other, slot: cull.add(other.mesh, () => other.mesh.geometry.boundingBox) })
+  }
+  return { strips, lookers }
+}
+
+// ---- Before each view ----
+
+// The card's answers for one view: four numbers an object, the first of them 0 when the object is to be drawn.
+type Answers = NonNullable<ReturnType<Occlusion['test']>>
+type Report = (camera: T.Camera, mesh: T.Mesh, why: number) => void
+
+// Call once the scene is built. 'player' is the camera of the player's own view.
+// Long pipes and walls have bounding spheres extending far beyond the mesh.
+// Test their boxes after Three updates transforms, before it queues draws.
+export function batchVisibility(scene: T.Scene, player?: T.Camera) {
+  const panels = wallVisibility(scene), reflection = reflectionView(), room = roomView(scene)
+  const cull = hiddenCheck
+  const { detail, levels, casters, actors, actorSlots, batches, batchSlots, fixed, cloth, unasked } = takeStock(scene, cull)
+  const { strips, lookers } = wetStrips(scene, cull)
   // Every reader must be known here, or the strips are not used.
   const known = lookers.length === readers.length ? readers.length : -1
-  scene.userData.wallGround = () => ({ readers: readers.length, lookers: lookers.length, strips: [...strips.values()].map(s => [s.parts.length, s.shown]) })
+  scene.userData.wallGround = () =>
+    ({ readers: readers.length, lookers: lookers.length, strips: [...strips.values()].map(s => [s.parts.length, s.shown]) })
   if (cull) {
     scene.userData.wallInfo = cull.info
     scene.userData.wallCover = cull.sources
     // For tests: the box last tested for a mesh.
     scene.userData.wallBox = (mesh: T.Mesh) => {
-      const i = batches.indexOf(mesh), j = actors.indexOf(mesh as T.SkinnedMesh), slot = i >= 0 ? batchSlots[i] : j >= 0 ? actorSlots[j] : -1
+      const i = batches.indexOf(mesh), j = actors.indexOf(mesh as T.SkinnedMesh)
+      const slot = i >= 0 ? batchSlots[i] : j >= 0 ? actorSlots[j] : -1
       return slot < 0 ? null : cull.box(slot, new T.Box3())
     }
+    // No more objects can be listed. From here on a slot is the place of an object's answer.
     cull.seal()
-    for (const list of [actorSlots, batchSlots]) for (let i = 0; i < list.length; i++) list[i] = Number.isNaN(list[i]) ? -1 : cull.slot(list[i])
+    for (const list of [actorSlots, batchSlots])
+      for (let i = 0; i < list.length; i++) list[i] = Number.isNaN(list[i]) ? -1 : cull.slot(list[i])
     for (const strip of strips.values()) for (const part of strip.parts) part.slot = cull.slot(part.slot)
     for (const looker of lookers) looker.slot = cull.slot(looker.slot)
   }
-  const box = new T.Box3(), clip = new T.Matrix4(), view = new T.Frustum(), viewer = new T.Vector3(), spot = new T.Vector3()
-  const wet = new T.Box3(), reader = new T.Box3(), spread = new T.Vector2(), drawing = new T.Vector2()
-  const before = scene.onBeforeRender, after = scene.onAfterRender
-  let passes = 0, placed = -1
+
+  // Kept between views, so that a view makes no new objects.
+  const eye = new T.Vector3(), viewer = new T.Vector3(), spot = new T.Vector3()
+  const box = new T.Box3(), wet = new T.Box3(), reader = new T.Box3()
+  const clip = new T.Matrix4(), view = new T.Frustum(), spread = new T.Vector2(), drawing = new T.Vector2()
+  // 'passes' counts views. 'moves' counts the times Three has moved the scene's objects, and 'placed' is the
+  // count at which the card's boxes were last placed.
+  let passes = 0, moves = 0, placed = -1
+
+  // What this view has switched off, to switch on again after it.
+  const hidden: T.Mesh[] = []
+  function hide(mesh: T.Mesh) {
+    mesh.visible = false
+    hidden.push(mesh)
+  }
   // With flat lists (engine/still-scene.ts) an object that cannot show is only marked here and never touched.
   // Reaching for 30,000 objects to switch them off, and on again, took longer than drawing the rest.
+  // still-scene.ts keeps hold of both lists, so they stay the same objects for the whole visit.
   const marks = new Uint8Array(batches.length)
   let marked = false
   scene.userData.leftOut = { marks, batches }
@@ -350,14 +427,10 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     for (const mesh of hidden) mesh.visible = true
     hidden.length = 0
   }
-  // Asks the graphics card which objects cannot show in this view.
-  function ask(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, ground?: Ground) {
-    const target = renderer.getRenderTarget()
-    const width = target ? target.width : renderer.getDrawingBufferSize(drawing).x, height = target ? target.height : drawing.y
-    // Boxes are placed once for each time Three has moved the scene's objects.
-    const moved = placed !== moves
-    placed = moves
-    if (!ground) return cull!.test(camera, width, height, undefined, moved)
+
+  // What the card needs to know about a wet street's reflection: where the water lies, and which part of the
+  // wet ground can read it.
+  function mirrorFacts(ground: Ground) {
     const level = ground.mirror.matrixWorld.elements[13]
     // The mirror camera sits as far below the water as the viewer stands above it.
     viewer.copy(eye).setY(2 * level - eye.y)
@@ -383,9 +456,123 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
         spread.max(other.spread)
       }
     }
-    return cull!.test(camera, width, height, { level, viewer, reach: ground.reach, smallest: ground.smallest, wet: read ? wet : null, spread }, moved)
+    return { level, viewer, reach: ground.reach, smallest: ground.smallest, wet: read ? wet : null, spread }
   }
-  let moves = 0
+
+  // Asks the graphics card which objects cannot show in this view. 'ground' is given for a wet street's reflection.
+  function ask(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, ground?: Ground) {
+    const target = renderer.getRenderTarget()
+    const width = target ? target.width : renderer.getDrawingBufferSize(drawing).x, height = target ? target.height : drawing.y
+    // Boxes are placed once for each time Three has moved the scene's objects.
+    const moved = placed !== moves
+    placed = moves
+    return cull!.test(camera, width, height, ground ? mirrorFacts(ground) : undefined, moved)
+  }
+
+  // From the answers for the player's view: which strips of wet ground are in sight. The reflection, drawn next,
+  // then only needs what those can show.
+  function wetGroundInSight(answers: Answers) {
+    for (const [wetGround, strip] of strips) {
+      const mesh = wetGround.mirror
+      strip.fresh = false
+      strip.shown = -1
+      // The water must still lie where its strips were measured.
+      if (readers.length !== known || !mesh.visible) continue
+      if (!wet.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld).equals(strip.whole)) continue
+      strip.seen.makeEmpty()
+      strip.shown = 0
+      for (const part of strip.parts) if (!answers[part.slot * 4]) { strip.seen.union(part.box); strip.shown++ }
+      for (const looker of lookers) if (!answers[looker.slot * 4]) strip.seen.union(cull!.box(looker.slot, reader))
+      strip.fresh = true
+      // No wet ground in sight: neither the water nor its reflection is drawn.
+      if (strip.seen.isEmpty()) hide(mesh)
+    }
+  }
+
+  // People in another room that no opening shows.
+  function hideActorsOutsideRoom() {
+    for (const mesh of actors) {
+      if (!mesh.visible || !mesh.boundingSphere) continue
+      mesh.boundingSphere.getBoundingBox(box).applyMatrix4(mesh.matrixWorld)
+      if (room.outside(box)) hide(mesh)
+    }
+  }
+
+  // A wet street's reflection shows people only near the viewer. 'viewer' is the eye, mirrored under the water.
+  function hideActorsFarFromMirror(ground: Ground) {
+    for (const mesh of actors) {
+      if (!mesh.visible || !mesh.boundingSphere) continue
+      if (viewer.distanceTo(spot.setFromMatrixPosition(mesh.matrixWorld)) < ground.reach * .6) continue
+      hide(mesh)
+    }
+  }
+
+  // People the card's answers rule out. Returns how many.
+  function hideActorsByAnswer(answers: Answers, camera: T.Camera, report?: Report) {
+    let count = 0
+    for (let i = 0; i < actors.length; i++) {
+      const slot = actorSlots[i], mesh = actors[i]
+      if (slot < 0 || !mesh.visible || !answers[slot * 4]) continue
+      hide(mesh)
+      count++
+      report?.(camera, mesh, answers[slot * 4])
+    }
+    return count
+  }
+
+  // A wet street's picture is small and blurred, so it leaves out small things and anything far from the viewer.
+  // Hanging cloth is the exception.
+  const lost = (mesh: T.Mesh, b: T.Box3, ground: Ground | undefined) => !!ground && !cloth.has(mesh) &&
+    (Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) < ground.smallest || b.distanceToPoint(viewer) > ground.reach)
+
+  // Every rule that needs no graphics card, for a box in the world: the edge of the picture, the room the eye is
+  // in, the pane a mirror looks through, wall panels, and a wet street's own limits.
+  const inSight = (mesh: T.Mesh, b: T.Box3, ground: Ground | undefined) => view.intersectsBox(b) && !room.outside(b) &&
+    !reflection.outside(b) && !panels.blocked(b) && !lost(mesh, b, ground)
+
+  // The same for a batch the card was not asked about.
+  function shownWithoutCard(mesh: T.Mesh, ground: Ground | undefined) {
+    const bounds = fixed.get(mesh)
+    if (bounds) return inSight(mesh, bounds, ground)
+    // Three's own test of the ball comes first, as it is quick.
+    if (!view.intersectsObject(mesh)) return false
+    const local = mesh instanceof T.InstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox
+    if (!local) return true
+    return inSight(mesh, box.copy(local).applyMatrix4(mesh.matrixWorld).expandByScalar(.02), ground)
+  }
+
+  // Decides for every batch whether this view draws it. Returns how many the card's answers ruled out.
+  // 'inside' says that the eye is in a registered room, and 'mark' that flat lists are in use.
+  function judgeBatches(camera: T.Camera, answers: Answers | null, inside: boolean, ground: Ground | undefined,
+    mark: boolean, report?: Report) {
+    let count = 0
+    for (let i = 0; i < batches.length; i++) {
+      const slot = batchSlots[i], asked = !!answers && slot >= 0, why = asked ? answers![slot * 4] : 0
+      if (mark && why) {
+        marks[i] = 1
+        marked = true
+        count++
+        continue
+      }
+      const mesh = batches[i]
+      // A zero mask marks a mesh that a loading mode has unloaded.
+      if (!mesh.visible || !mesh.layers.mask) continue
+      if (why) {
+        count++
+        report?.(camera, mesh, why)
+        hide(mesh)
+      } else if (asked) {
+        // The graphics card has already checked the edges of the picture and what stands in front. Only a room's
+        // walls and a wet street's own limits are left, and they need the box the card tested.
+        if (!inside && !ground) continue
+        cull!.box(slot, box)
+        if (room.outside(box) || lost(mesh, box, ground)) hide(mesh)
+      } else if (!shownWithoutCard(mesh, ground)) hide(mesh)
+    }
+    return count
+  }
+
+  const before = scene.onBeforeRender, after = scene.onAfterRender
   scene.onBeforeRender = function (...args) {
     restore()
     // The loading screen draws one frame with nothing left out, to send every mesh to the graphics card
@@ -401,25 +588,13 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     // An off-camera building can still cast a shadow into the view.
     const shadowed = () => !!renderer?.shadowMap.enabled && !panes.has(camera) &&
       casters.some(o => o.visible && o.layers.test(camera.layers) && (o.shadow!.autoUpdate || o.shadow!.needsUpdate))
-    // The player's view asks before its reflection is drawn, so the answer does not wait for that drawing.
     if (camera === player || !player) moves++
+
+    // 1. The player's view asks the card before its reflection is drawn, so the answer does not wait for that drawing.
     let answers = walling && !ground && !shadowed() ? ask(renderer, camera as T.PerspectiveCamera) : null
-    if (answers) for (const [wetGround, strip] of strips) {
-      const mesh = wetGround.mirror
-      strip.fresh = false
-      strip.shown = -1
-      // The water must still lie where its strips were measured.
-      if (readers.length !== known || !mesh.visible || !wet.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld).equals(strip.whole)) continue
-      strip.seen.makeEmpty()
-      strip.shown = 0
-      for (const part of strip.parts) if (!answers[part.slot * 4]) { strip.seen.union(part.box); strip.shown++ }
-      for (const looker of lookers) if (!answers[looker.slot * 4]) strip.seen.union(cull!.box(looker.slot, reader))
-      strip.fresh = true
-      if (!strip.seen.isEmpty()) continue
-      // No wet ground in sight: neither the water nor its reflection is drawn.
-      mesh.visible = false
-      hidden.push(mesh)
-    }
+    if (answers) wetGroundInSight(answers)
+
+    // 2. The steps set up before this one. The wet street's reflection is drawn in here, as a view of its own.
     before.apply(this, args)
     for (const strip of strips.values()) strip.fresh = false
     if (passes !== pass) {
@@ -428,83 +603,27 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
       for (const lod of levels) lod.update(camera)
     }
     if (shadowed()) return
+
+    // 3. Set each rule up for this view.
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     if (walling && ground) answers = ask(renderer, camera as T.PerspectiveCamera, ground)
     const inside = room.update(camera,eye,view)
-    if (inside) {
-      for (const mesh of actors) {
-        if (!mesh.visible || !mesh.boundingSphere) continue
-        mesh.boundingSphere.getBoundingBox(box).applyMatrix4(mesh.matrixWorld)
-        if (!room.outside(box)) continue
-        mesh.visible = false
-        hidden.push(mesh)
-      }
-    }
+    if (inside) hideActorsOutsideRoom()
     reflection.update(camera,eye)
     // With answers, wall panels are only still needed for the few objects that were never asked.
-    if (answers && !unasked) walls.clear()
-    else walls.update(camera, view, !!ground)
-    if (ground) viewer.copy(eye).setY(2 * ground.mirror.matrixWorld.elements[13] - eye.y)
-    const lost = (b: T.Box3) => !!ground && (Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) < ground.smallest ||
-      b.distanceToPoint(viewer) > ground.reach)
-    if (ground) for (const mesh of actors) {
-      if (!mesh.visible || !mesh.boundingSphere) continue
-      if (viewer.distanceTo(spot.setFromMatrixPosition(mesh.matrixWorld)) < ground.reach * .6) continue
-      mesh.visible = false
-      hidden.push(mesh)
+    if (answers && !unasked) panels.clear()
+    else panels.update(camera, view, !!ground)
+    if (ground) {
+      viewer.copy(eye).setY(2 * ground.mirror.matrixWorld.elements[13] - eye.y)
+      hideActorsFarFromMirror(ground)
     }
+
+    // 4. Judge every object.
     // A test can ask which objects were left out and why, to check that none of them would have shown.
-    const report = scene.userData.onWalled as ((camera: T.Camera, mesh: T.Mesh, why: number) => void) | undefined
-    let walled = 0
-    if (answers) for (let i = 0; i < actors.length; i++) {
-      const slot = actorSlots[i], mesh = actors[i]
-      if (slot < 0 || !mesh.visible || !answers[slot * 4]) continue
-      mesh.visible = false
-      hidden.push(mesh)
-      walled++
-      report?.(camera, mesh, answers[slot * 4])
-    }
+    const report = scene.userData.onWalled as Report | undefined
+    let walled = answers ? hideActorsByAnswer(answers, camera, report) : 0
     const mark = !!scene.userData.flatLists && !report && !scene.userData.onHidden
-    for (let i = 0; i < batches.length; i++) {
-      if (mark && answers && batchSlots[i] >= 0 && answers[batchSlots[i] * 4]) {
-        marks[i] = 1
-        marked = true
-        walled++
-        continue
-      }
-      const mesh = batches[i]
-      // A zero mask marks a mesh that a loading mode has unloaded.
-      if (!mesh.visible || !mesh.layers.mask) continue
-      const slot = batchSlots[i]
-      if (answers && slot >= 0) {
-        // The graphics card has already checked the edges of the picture and what stands in front.
-        const why = answers[slot * 4]
-        if (why) {
-          walled++
-          report?.(camera, mesh, why)
-        } else if (!inside && !ground) continue
-        else {
-          cull!.box(slot, box)
-          if (!room.outside(box) && !(lost(box) && !cloth.has(mesh))) continue
-        }
-        mesh.visible = false
-        hidden.push(mesh)
-        continue
-      }
-      const bounds = fixed.get(mesh)
-      let shown = false
-      if (bounds) shown = view.intersectsBox(bounds) && !room.outside(bounds) && !reflection.outside(bounds) && !walls.blocked(bounds) && !lost(bounds)
-      else if (view.intersectsObject(mesh)) {
-        const local = mesh instanceof T.InstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox
-        if (!local) continue
-        box.copy(local).applyMatrix4(mesh.matrixWorld).expandByScalar(.02)
-        shown = view.intersectsBox(box) && !room.outside(box) && !reflection.outside(box) && !walls.blocked(box) &&
-          !(lost(box) && !cloth.has(mesh))
-      }
-      if (shown) continue
-      mesh.visible = false
-      hidden.push(mesh)
-    }
+    walled += judgeBatches(camera, answers, inside, ground, mark, report)
     if (camera === player) scene.userData.walled = walled
     // A test can ask for everything this view leaves out.
     ;(scene.userData.onHidden as ((camera: T.Camera, hidden: T.Mesh[]) => void) | undefined)?.(camera, hidden)

@@ -13,31 +13,31 @@ import type { Condition } from '../../../../materials/condition'
 //repair-stall>
 import { radioTickets } from './stall-details'
 //radios>
-import { stoolSeat } from './stall-details'
+import { repairStool } from './repair-stool'
 //repair-stool>
-import { telephoneCorner } from './stall-details'
+import { telephoneCorner } from './telephone-corner'
 //repair-telephone>
-import { driverRack } from './stall-details'
+import { driverRack } from './screwdriver-rack'
 //screwdrivers>
-import { valvesAndBoards } from './stall-details'
+import { radioParts } from './radio-parts'
 //radio-parts>
-import { openSetParts } from './stall-details'
+import { openSet } from './open-set'
 //open-set>
-import { benchFittings } from './stall-details'
+import { repairBench } from './bench'
+import { stallLight, stallWiring } from './stall-fittings'
 //repair-bench>
-import { conditionFor } from '../../condition'
 import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { benchLamp, lampPool } from '../../../../components/household/bench-lamp'
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
 import { snowScreen } from '../../../../components/household/crt/test-screen'
 import { radio, type RadioStyle } from '../../../../components/household/radio'
-import { telephone } from '../../../../components/props/telephone'
 import { repairSign, repairSignBack } from './repair-sign'
-import { box, glow, light, paint, random, rod, wire } from '../../../../engine/objects'
+import { box, light, paint, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -63,15 +63,14 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   }
   const set = (): T.Group => {
     const styles: [RadioStyle, string][] = [['portable', '#2f2f2c'], ['cassette', '#8d8d88'], ['valve', '#5f3a1f'], ['portable', '#9c2f22'], ['cassette', '#33322f'], ['portable', '#cfc6ac']]
-    return radio(...styles[Math.floor(r() * styles.length)])
+    const [style, color] = styles[Math.floor(r() * styles.length)]
+    const piece = radio(style, color), [wide, deep] = { portable: [.32, .13], cassette: [.47, .17], valve: [.43, .25] }[style]
+    piece.add(contactShadow(wide, deep, .0012))
+    return piece
   }
   said('shop-repair-stall')
-  // Workbench under the clocks.
-  box(g, [3.4, .82, -4.97], [2.4, .05, .68], wood)
-  box(g, [3.4, .24, -5.02], [2.36, .03, .56], wood)
-  for (const x of [2.24, 3.4, 4.56]) for (const z of [-5.26, -4.68]) box(g, [x, .4, z], [.06, .8, .06], iron)
   //<repair-bench
-  benchFittings(g)
+  repairBench(g)
   //repair-bench>
   said('shop-repair-bench')
   for (let i = 0; i < 5; i++) put(set(), 2.46 + i * .46, .255, -5.02, (r() - .5) * .3)
@@ -80,23 +79,14 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   put(set(), 2.46, 1.02, -5.12, -.1)
   said('shop-radios')
   // A set with its back off, in pieces on newspaper.
-  box(g, [3.36, .848, -4.9], [.62, .003, .44], '#b9b09a').rotation.y = .06
-  put(crt(3, conditionFor(86, 'repair')), 3.3, .85, -4.98, 2.8)
   //<open-set
-  openSetParts(g)
+  openSet(g)
   //open-set>
   said('shop-open-set')
-  for (let i = 0; i < 46; i++) {
-    const x = 2.75 + r() * 1.35, z = -4.76 + r() * .09
-    if (i % 3) box(g, [x, .853, z], [.008 + r() * .02, .009, .006 + r() * .012], ['#a44a2b', '#c3a65c', '#3e5c4a', '#7b7a72'][i % 4]).rotation.y = r() * 3
-    else rod(g, [x, .85, z], [x, .868, z], .006, i % 2 ? '#9a9a90' : '#31506e', 8)
-  }
   //<radio-parts
-  valvesAndBoards(g)
+  radioParts(g, r)
   //radio-parts>
   said('shop-radio-parts')
-  for (const [x, turn, tone] of [[2.86, .4, '#b3271e'], [2.95, -.2, '#d0a02c'], [3.82, .2, '#2a5c46']] as const)
-    rod(g, [x, .858, -4.82], [x + .12 * Math.cos(turn), .858, -4.82 + .12 * Math.sin(turn)], .008, tone, 8)
   //<screwdrivers
   driverRack(g)
   //screwdrivers>
@@ -114,15 +104,12 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   tag(beam, 'lamp')
   loose.add(beam)
   said('lamp')
-  telephone(g, 2.86, .845, -5.1)
   //<repair-telephone
   telephoneCorner(g)
   //repair-telephone>
   said('shop-repair-telephone')
-  rod(g, [3.2, 0, -4.38], [3.2, .46, -4.38], .03, iron)
-  rod(g, [3.2, .46, -4.38], [3.2, .5, -4.38], .16, '#7d3a28', 24)
   //<repair-stool
-  stoolSeat(g)
+  repairStool(g)
   //repair-stool>
   said('shop-repair-stool')
   // Televisions crowd the rear wall to the ceiling. Most wait for a part; only two have broken tubes.
@@ -192,9 +179,9 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',1.04,.236)
   g.add(sign)
   said('repair')
-  box(g, [3.4, 2.62, -4.4], [1.28, .07, .13], iron)
-  box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', tube))
-  for (const x of [2.9, 3.9]) box(g, [x, 2.83, -4.4], [.012, .36, .012], iron)
+  stallLight(g, tube)
   said('shop-tube-light')
+  stallWiring(g)
+  said('shop-repair-stall')
   if (strength) light(loose, [3.35, 2.1, -4.2], '#ffcd88', strength, 4.2)
 }

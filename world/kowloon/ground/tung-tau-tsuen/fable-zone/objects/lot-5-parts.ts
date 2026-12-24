@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { Bins, seeded, type Rect, type V3 } from './lot-5-kit'
-import { GLASS, HARD, PLANT, RENDER_TILE, STAIN, WASH, type Surfaces } from './lot-5-surfaces'
+import { Bins, rectUV, seeded, type Rect, type V3 } from './lot-5-kit'
+import { GLASS, HARD, LEAF, RENDER_TILE, STAIN, WASH, type Surfaces } from './lot-5-surfaces'
 
 // Parts of a Walled City street front that any Fable lot can use: the wall with real openings, steel windows,
 // pipes, cables, window coolers, washing and rooftop aerials. All take the bins and the shared materials first.
@@ -208,8 +208,9 @@ export function washPole(b: Bins, s: Surfaces, at: V3, length: number, way: 'out
         p.setZ(k, folds + apart + lean * down * high)
       }
     }
-    b.card(s.wash, rect, [px, py, pz], wide, high, tint, [0, yaw, 0], hang(1))
-    b.card(s.wash, rect, [px, py, pz], wide, high, shade(tint, .86), [0, yaw, 0], hang(-1))
+    // Folds run down the cloth, so it needs its eight columns but only four rows.
+    b.card(s.wash, rect, [px, py, pz], wide, high, tint, [0, yaw, 0], hang(1), 4)
+    b.card(s.wash, rect, [px, py, pz], wide, high, shade(tint, .86), [0, yaw, 0], hang(-1), 4)
   }
 }
 
@@ -257,13 +258,20 @@ export function aerialMast(b: Bins, s: Surfaces, at: V3, height: number, seed: n
 // A corrugated sheet with real ribs, 76 mm apart, running down its slope. `pitch` tips it about x (negative falls
 // toward the street). Both faces are modelled so it can be seen from below.
 export function tinSheet(b: Bins, s: Surfaces, at: V3, wide: number, deep: number, pitch: number, tint: string, yaw = 0) {
+  // The swatch is laid at true scale straight across the sheet and down it, turning back on itself at its edge.
+  // (Laid face by face, as a box is, it broke into chevrons: the rolls face up and sideways by turns.)
+  const fold = (t: number) => Math.abs(((t % 2) + 2) % 2 - 1), span = 250 / b.density
   for (const face of [1, -1]) {
-    const geo = new T.PlaneGeometry(wide, deep, Math.max(4, Math.round(wide / .019)), 1)
+    // One column to each half roll, crest and trough by turns: the same zigzag as four columns a roll would give.
+    const cols = Math.max(4, Math.round(wide / .038)), geo = new T.PlaneGeometry(wide, deep, cols, 1)
     geo.rotateX(-face * Math.PI / 2)
-    const p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i) / .076 * Math.PI * 2) * .009 - (face < 0 ? .0015 : 0))
+    const p = geo.attributes.position, uv = geo.attributes.uv, rect = face > 0 ? HARD.galv : HARD.rust
+    for (let i = 0; i < p.count; i++) {
+      p.setY(i, (Math.round((p.getX(i) / wide + .5) * cols) % 2 ? .009 : -.009) - (face < 0 ? .0015 : 0))
+      uv.setXY(i, ...rectUV(rect, fold((p.getX(i) + wide / 2) / span), fold((p.getZ(i) + deep / 2) / span)))
+    }
     geo.computeVertexNormals()
-    b.shape(s.hard, geo, face > 0 ? HARD.galv : HARD.rust, face > 0 ? tint : shade(tint, .7), at, [pitch, yaw, 0])
+    b.shape(s.hard, geo, null, face > 0 ? tint : shade(tint, .7), at, [pitch, yaw, 0])
   }
 }
 
@@ -302,12 +310,47 @@ export function grille(b: Bins, s: Surfaces, w: Opening, tint: string, seed: num
   stain(b, s, STAIN.streak[seed % 4], x1 - .1, y0, .3, 1.2 + r() * .6)
 }
 
-// A plant in a clay pot or an old tin: two crossed cut-out cards of leaves.
+// One leaf as a narrow strip growing from its foot at the origin up y, arched over toward -z by `droop`.
+function leafBlade(rect: Rect, wide: number, long: number, droop: number, steps: number) {
+  const geo = new T.PlaneGeometry(wide, long, 1, steps).translate(0, long / 2, 0), p = geo.attributes.position, uv = geo.attributes.uv
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) / long
+    uv.setXY(i, ...rectUV(rect, p.getX(i) / wide + .5, t))
+    p.setXYZ(i, p.getX(i), p.getY(i) * (1 - .3 * droop * t * t), -droop * long * t * t * .8)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+// A plant in a clay pot or an old tin, built leaf by leaf. One kind is a clump of long blades arching out of the
+// pot (the mother-in-law's tongue and spider plants of every Hong Kong sill); the other is a bush of thin stems with
+// a small leaf every few centimetres. `size` scales the whole thing: 1 is a pot 14 cm across.
 export function plant(b: Bins, s: Surfaces, at: V3, size: number, seed: number) {
-  const r = seeded(seed * 59 + 7), tin = r() < .4, high = .13 * size
+  const r = seeded(seed * 59 + 7), tin = r() < .4, high = .13 * size, top = at[1] + high - .02
   b.lathe(s.hard, [[0, 0], [.05 * size, 0], [.068 * size, high], [.06 * size, high], [0, high - .02]], tin ? HARD.galv : HARD.rust, tin ? '#b9a26a' : '#b0694a', at, 9)
-  const leaves = PLANT[Math.floor(r() * 2)], spread = (.3 + r() * .14) * size, turn = r() * 3
-  for (const yaw of [turn, turn + Math.PI / 2]) b.card(s.wash, leaves, [at[0], at[1] + high - .02 + spread / 2, at[2]], spread, spread, ['#ffffff', '#d8e0c8', '#c9d6c0'][seed % 3], [0, yaw, 0])
+  const greens = ['#ffffff', '#d8e0c8', '#c2d2b4', '#e8ecc8', '#b4c4a4']
+  const set = (geo: T.BufferGeometry, lean: number, yaw: number, x: number, y: number, z: number) =>
+    b.shape(s.wash, geo.rotateX(-lean).rotateY(yaw), null, greens[Math.floor(r() * greens.length)], [x, y, z])
+  if (r() < .5) {
+    // Blades: the inner ones stand, the outer ones lean and arch right over.
+    const edged = r() < .5 ? 1 : 0, count = 9 + Math.floor(r() * 6)
+    for (let i = 0; i < count; i++) {
+      const out = (i + r()) / count, long = (.2 + r() * .16) * size * (1.1 - out * .3), yaw = i * 2.4 + r()
+      set(leafBlade(LEAF[edged], long * .17, long, .15 + out * .9, 3), .1 + out * .75, yaw, at[0] + Math.sin(yaw) * -.02 * size * out, top, at[2] + Math.cos(yaw) * -.02 * size * out)
+    }
+  } else {
+    // A bush: stems lean out of the pot, and leaves stand off them to both sides, smaller toward the tip.
+    const kind = 2 + Math.floor(r() * 2), stems = 5 + Math.floor(r() * 3)
+    for (let k = 0; k < stems; k++) {
+      const yaw = k * 2.2 + r(), lean = .12 + r() * .55, long = (.2 + r() * .16) * size
+      const dx = -Math.sin(yaw) * Math.sin(lean), dy = Math.cos(lean), dz = -Math.cos(yaw) * Math.sin(lean)
+      b.rod(s.hard, [at[0], top, at[2]], [at[0] + dx * long, top + dy * long, at[2] + dz * long], .0028 * size, HARD.bamboo, '#6a7a44', 4)
+      for (let t = .28; t < 1.04; t += .15 + r() * .08) {
+        const leaf = (.075 - t * .028) * size * (.8 + r() * .5)
+        set(leafBlade(LEAF[kind], leaf * .75, leaf, .3 + r() * .5, 2), .7 + r() * .8, yaw + (r() < .5 ? 1.5 : -1.5) + (r() - .5), at[0] + dx * long * t, top + dy * long * t, at[2] + dz * long * t)
+      }
+    }
+  }
 }
 
 // A collapsible gate of the kind every Hong Kong shop and stair had: channel pickets hung from a top track and

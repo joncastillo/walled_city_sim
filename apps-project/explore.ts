@@ -3,7 +3,8 @@ import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
-import { bareUpstairs, lightGraphics, textureTiers } from '../engine/quality'
+import { bareUpstairs, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
+import { fitTextures } from '../engine/phone-textures'
 import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
@@ -64,6 +65,8 @@ import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/shops/barber/plan'
 import { loadAreaLight } from '../engine/lighting/area-light'
+import { mid, streetPoint } from '../world/kowloon/survey/south'
+import { releaseBatches } from '../engine/release-geometry'
 import { laneAreas, laneFiles } from '../world/kowloon/ground/kwong-ming/areas'
 
 export async function explore(
@@ -114,6 +117,15 @@ export async function explore(
   stepBegin('street')
   if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
   const conflicts = await street(scene, low, progress)
+  // On a phone the large pictures are made smaller as each part stands. All at once, at the end, the page held the
+  // large and the small copies together and was closed (iPhone 14 Pro Max, 2026-12-25). The rest gives them back.
+  const fitPictures = async () => {
+    if (!lightGraphics || new URLSearchParams(location.search).has('studyCapture')) return
+    fitTextures(scene, 512, true, paintLimit)
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  loadStep('street: smaller pictures')
+  await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
   if (lightGraphics) {
@@ -121,7 +133,9 @@ export async function explore(
     await new Promise(resolve => setTimeout(resolve, 0))
   }
   await stage('South Street shops')
-  const southShops = await laneRooms(scene, low)
+  const southShops = await laneRooms(scene, low, lightGraphics && !new URLSearchParams(location.search).has('studyCapture'))
+  if (lightGraphics) releaseBatches(southShops)
+  await fitPictures()
   await stage()
   releaseB1Parts()
   dropLattices()
@@ -204,8 +218,21 @@ export async function explore(
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
     ground = floorBehind = pos.y
   })
+  // The shops left out of a phone's loading screen come once she walks towards them. The usual start is 10 m away.
+  // An iPhone twice closed the page while they were built within seconds of the start (2026-12-25).
+  const farShops = streetPoint(16, mid)
+  let played = 0
+  function fetchFarShops(dt: number) {
+    if (!southShops.userData.later) return
+    played += dt
+    if (played < 4 || Math.hypot(pos.x - farShops.x, pos.z - farShops.z) > 8) return
+    const build = southShops.userData.later as () => Promise<void>
+    southShops.userData.later = undefined
+    build().catch(error => console.error('The far South Street shops did not load', error))
+  }
   return (time: number, dt: number) => {
     if (objects.photoOpen) return
+    fetchFarShops(dt)
     updateFloors(pos.y)
     attend(time,dt,pos)
     for (const tick of southShops.userData.tickers ?? []) tick(time, dt, pos)

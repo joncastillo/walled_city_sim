@@ -45,14 +45,17 @@ export function riceShop(b: Bins, s: Surfaces, wide: number, wall: string) {
   fittings(b, s, g)
 }
 
-// A full sack lying flat: a stuffed pillow with its print uppermost and bare cloth round the sides.
+// A full sack lying flat: a stuffed pillow with its print uppermost and bare cloth round the sides. It is fat in
+// the middle, its sides belly out, its sewn ends are pinched thin and droop a little over whatever it lies on.
 function sack(b: Bins, mat: T.Material, print: Rect, side: Rect, at: V3, yaw: number, seed: number, size: V3 = [.5, .17, .82]) {
-  const r = seeded(seed * 61 + 5), [w, h, d] = size, geo = new T.BoxGeometry(w, h, d, 8, 2, 8), p = geo.attributes.position
+  const r = seeded(seed * 61 + 5), [w, h, d] = size, geo = new T.BoxGeometry(w, h, d, 8, 2, 8), p = geo.attributes.position, lump = r() * 6
   for (let i = 0; i < p.count; i++) {
-    const nx = p.getX(i) / (w / 2), nz = p.getZ(i) / (d / 2), full = (1 - nx ** 4 * .8) * (1 - nz ** 4 * .8)
-    // The stuffing rounds the middle and pinches the sewn ends.
-    p.setY(i, p.getY(i) * (.25 + .75 * full) + (1 - full) * -.01)
-    p.setX(i, p.getX(i) * (1 - Math.abs(nz) ** 3 * .1))
+    const nx = p.getX(i) / (w / 2), nz = p.getZ(i) / (d / 2), ny = p.getY(i) / (h / 2)
+    const full = (1 - nx ** 4 * .62) * (1 - nz ** 6 * .8), belly = 1 - ny * ny
+    // The stuffing rounds the middle and pinches the sewn ends; the grain settles in soft lumps.
+    p.setY(i, p.getY(i) * (.34 + .66 * full) - nz ** 4 * .022 + (ny > 0 ? Math.sin(nx * 3.1 + lump) * Math.sin(nz * 4.3 + lump * 2) * .008 * full : 0))
+    p.setX(i, p.getX(i) * (1 - Math.abs(nz) ** 3 * .12) + Math.sign(nx) * belly * .028 * (Math.abs(nx) > .99 ? 1 : 0) * (1 - nz ** 4))
+    p.setZ(i, p.getZ(i) + Math.sign(nz) * belly * .012 * (Math.abs(nz) > .99 ? 1 : 0))
   }
   geo.computeVertexNormals()
   const n = geo.attributes.normal, uv = geo.attributes.uv
@@ -61,6 +64,10 @@ function sack(b: Bins, mat: T.Material, print: Rect, side: Rect, at: V3, yaw: nu
     const [u, v] = flat ? rectUV(rect, .5 - p.getX(i) / w, p.getZ(i) / d + .5) : rectUV(rect, (p.getX(i) + p.getZ(i)) / (w + d) + .5, p.getY(i) / h + .5)
     uv.setXY(i, u, v)
   }
+  // The box's six faces do not share corners, which leaves a hard rim. Points at the same place take one normal.
+  const sums = new Map<string, T.Vector3>(), key = (i: number) => p.getX(i).toFixed(4) + ',' + p.getY(i).toFixed(4) + ',' + p.getZ(i).toFixed(4)
+  for (let i = 0; i < p.count; i++) { const k = key(i), sum = sums.get(k) ?? new T.Vector3(); sums.set(k, sum.add(new T.Vector3(n.getX(i), n.getY(i), n.getZ(i)))) }
+  for (let i = 0; i < p.count; i++) { const v = sums.get(key(i))!.clone().normalize(); n.setXYZ(i, v.x, v.y, v.z) }
   b.shape(mat, geo, null, ['#ffffff', '#efe8d8', '#e2dccb'][Math.floor(r() * 3)], at, [(r() - .5) * .06, yaw + (r() - .5) * .14, (r() - .5) * .05])
 }
 
@@ -156,6 +163,26 @@ function fittings(b: Bins, s: Surfaces, g: T.Material) {
   b.slab(s.hard, mid - .45, mid + .75, 0, .86, deep - .75, deep - .3, HARD.wood, '#5f4c36')
   b.slab(s.hard, mid - .48, mid + .78, .86, .9, deep - .78, deep - .27, HARD.wood, '#9a8463')
   b.card(g, GOODS.abacus, [mid + .4, .904, deep - .55], .34, .17, '#ffffff', [Math.PI / 2, .2, 0])
+  // The abacus beads are a picture; its frame and the beam across it are real wood standing proud of them.
+  for (const [dx, dz, w, d] of [[0, -.09, .35, .012], [0, .09, .35, .012], [-.175, 0, .012, .19], [.175, 0, .012, .19], [0, -.04, .34, .008]] as const) {
+    const c = Math.cos(.2), n = Math.sin(.2)
+    b.box(s.hard, [mid + .4 + dx * c + dz * n, .912, deep - .55 - dx * n + dz * c], [w, .022, d], HARD.wood, '#3a2618', [0, .2, 0])
+  }
+  // On the counter: a pile of brown paper bags under a stone, the day book open with a pencil across it, and the
+  // cash tin. Over it a ball of red and white twine hangs in a wire cage, its end let down to hand.
+  for (let i = 0; i < 6; i++) b.box(g, [mid + .08 + (i % 2) * .006, .904 + i * .004, deep - .42], [.2, .0035, .28], GOODS.jute, i % 2 ? '#c9a878' : '#b8986a', [0, .1 + (i % 3) * .03, 0])
+  b.shape(s.hard, new T.SphereGeometry(.04, 8, 6).scale(1.2, .6, 1), HARD.concrete, '#8d8a80', [mid + .09, .95, deep - .4])
+  for (const side of [-1, 1]) b.box(s.hard, [mid + .52 + side * .075, .906, deep - .2], [.15, .012, .21], HARD.paint, '#e2dcc6', [0, .2, side * .04])
+  b.box(s.hard, [mid + .52, .903, deep - .2], [.31, .006, .22], HARD.paint, '#3a4a6a', [0, .2, 0])
+  b.rod(s.hard, [mid + .46, .917, deep - .24], [mid + .6, .917, deep - .18], .0035, HARD.paint, '#c9a23a', 5, true)
+  b.box(s.hard, [mid - .36, .94, deep - .42], [.2, .08, .14], HARD.paint, '#7a2a22', [0, -.15, 0])
+  b.box(s.hard, [mid - .36, .984, deep - .42], [.06, .008, .012], HARD.brass, '#ffffff', [0, -.15, 0])
+  const tx = mid + .1, tz = deep - .62
+  b.shape(s.hard, new T.SphereGeometry(.055, 10, 8), HARD.paint, '#c2584a', [tx, 2.22, tz])
+  for (let i = 0; i < 4; i++) b.shape(s.hard, new T.TorusGeometry(.056, .003, 3, 10).rotateY(i * .8).rotateX(.4 + i * .5), HARD.paint, '#e8e2d0', [tx, 2.22, tz])
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; b.rod(s.hard, [tx + Math.cos(a) * .062, 2.16, tz + Math.sin(a) * .062], [tx, 2.32, tz], .0015, HARD.steel, '#55534c', 3) }
+  b.rod(s.hard, [tx, 2.32, tz], [tx, 2.96, tz], .0015, HARD.steel, '#55534c', 3)
+  cable(b, s, [tx, 2.165, tz], [tx + .02, 1.5, tz - .03], 0, 9, .0015, '#d8a8a0')
   // A platform scale with its dial head.
   b.box(s.hard, [mid - .12, .94, deep - .52], [.3, .08, .34], HARD.paint, '#3d6a5a')
   b.box(s.hard, [mid - .12, .99, deep - .54], [.27, .012, .27], HARD.alloy)

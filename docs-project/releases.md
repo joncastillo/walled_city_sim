@@ -21,6 +21,17 @@ site is live but the push fails. Merge origin/main and release again.
 A new asset folder or file type must be added to the allow list in
 `tools-project/publish.mjs`, or the release stops at `Unexpected deploy file`.
 
+## One releaser
+
+When several sessions work at once, one session publishes for all (owner, 2026-12-24).
+
+1. The other sessions run their checks, push to main and send the releaser one line:
+   "release please, main at HASH".
+2. Only the releaser runs the publish command and commits re-baked light maps
+   (`surface-light.json`, `surface-light.webp`).
+3. A session that is not the releaser puts re-baked light maps back with `git checkout`.
+   In a merge conflict in those files it takes main's side.
+
 ## Scoring photos
 
 Release copies only approved galleries in `progress/data/studies/`.

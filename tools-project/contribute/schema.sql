@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL 
   blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}',
   weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0, user_id INTEGER,
   nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT, colour TEXT,
+  -- trusted: 1 only for the owner's rented machines (set by the machine route). Never set from a person's request.
+  trusted INTEGER NOT NULL DEFAULT 0,
   mode TEXT NOT NULL DEFAULT 'auto', paused INTEGER NOT NULL DEFAULT 0, seen TEXT,
   -- session names the helper's current run and session_at is when that run began, for the timer on the page.
   session TEXT, session_at TEXT,
@@ -35,6 +37,8 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   note TEXT, tries INTEGER NOT NULL DEFAULT 0, wanted TEXT, wanted_at TEXT, fixes TEXT,
   -- kind groups the tasks on the page and sets the order they are handed out: rendering, characters, narration, reports, reviews, map, other.
   kind TEXT NOT NULL DEFAULT 'other',
+  -- model: a task with a model is offered only to a helper set to that model (empty: any).
+  model TEXT NOT NULL DEFAULT '',
   -- source says where a task came from: board:KEY for an object of the project's work board, or empty.
   source TEXT,
   -- reviews is the contribution this task asks another contributor's helper to read.

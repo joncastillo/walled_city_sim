@@ -71,7 +71,7 @@
     },
     "ice-chest": {
       "object": "world/kowloon/kwong-ming/workshop/keeper-wall.ts chest",
-      "code": "materials/shop-metal.ts tealPaint",
+      "code": "materials/shop-metal.ts tealPaint (lid only; body is materials/oxidation.ts aged)",
       "scan": {
         "name": "Green Metal Rust",
         "url": "https://polyhaven.com/a/green_metal_rust",

@@ -9,6 +9,7 @@ import { pieceExtras } from './desk-wear'
 import { grime, deskExtras } from './desk-wear'
 //phone-desk>
 import { fishballLadle } from './fishball-ladle'
+import { squareTin } from '../../../../../components/props/biscuit-tin'
 //fishball-basket>
 import { setback } from './plan'
 import sweetsPacket from '/.local/street-detail/sweets.bin?url'
@@ -22,6 +23,7 @@ import { streamDetail, unpackDetail } from '../../../../../engine/stream-detail'
 import { settle } from '../../../shops/shared/settle'
 import { map, mesh, sackShape, stockShapes } from './lane-goods-kit'
 import { tag } from '../../../../../engine/tag'
+import { honeyCarton } from '../../../../../components/props/honey-carton'
 
 // Street goods for cutouts goods-5 (fish-ball basket), 6 (gas cylinders), 7 (telephones, kettle, abacus),
 // 8 (stools and wrapper cartons), 9 (piecework table) and 12 (radio cassette). All shapes and maps are made here.
@@ -365,57 +367,63 @@ function stoolSet() {
   return g
 }
 
+// A dried, sugared piece: lumpy, folded and a little flat.
+function shrivelled(size: number, seed: number) {
+  const raw = new T.IcosahedronGeometry(size, 2), at = raw.attributes.position, p = new T.Vector3(), r = random(seed)
+  const a = r() * 6, b = r() * 6
+  for (let i = 0; i < at.count; i++) {
+    p.fromBufferAttribute(at, i)
+    const n = p.clone().normalize()
+    p.multiplyScalar(1 + .28 * Math.sin(n.x * 7 + a) * Math.sin(n.y * 9 + b) + .16 * Math.sin((n.z - n.x) * 13 + a))
+    at.setXYZ(i, p.x * 1.2, p.y * .68, p.z * .9)
+  }
+  raw.computeVertexNormals()
+  return raw
+}
+
 // goods-9: the long work table with a HONEY carton, a white tray of red pieces, loose wrappers and bagged stock.
 function pieceTable() {
   const g = new T.Group(), r = random(209), h = .66
   const top = worn('#a5642a', 61, .35), card = worn('#d8d0ba', 62, .85), white = worn('#dcdcd2', 63, .3)
   tableAt(g, .96, .52, h, top)
-  const side = (text: boolean) => printed(512, 256, c => {
-    c.fillStyle = '#e6dec8'; c.fillRect(0, 0, 512, 256)
-    if (text) {
-      c.fillStyle = '#1f2540'; c.fillRect(96, 56, 320, 128)
-      c.fillStyle = '#f0c23a'; c.font = '900 92px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('HONEY', 256, 122, 290)
-      c.fillStyle = '#c4571c'; for (const [x, y, s] of [[52, 90, 30], [62, 176, 36], [460, 120, 40], [440, 200, 22]]) { c.beginPath(); c.arc(x, y, s, 0, 7); c.fill() }
-      c.fillStyle = '#2f6a2c'; c.fillRect(30, 130, 56, 14); c.fillStyle = '#8c2416'; c.font = 'bold 30px serif'; c.fillText('蜜糖', 256, 214)
-    }
-    c.strokeStyle = '#8a7a58'; c.lineWidth = 3; c.strokeRect(3, 3, 506, 250)
-  }, 64)
   const honey = new T.Group()
   honey.position.set(.2, h, -.08)
   honey.rotation.y = -1.02
   g.add(honey)
-  const faces = [card, card, card, card, side(true), side(false)]
-  const boxShape = new T.BoxGeometry(.44, .24, .2)
-  const b = new T.Mesh(boxShape, faces)
+  const b = honeyCarton(.44, .24, .2)
   b.position.y = .12
-  b.castShadow = b.receiveShadow = true
   honey.add(b)
-  rbox(honey, .44, .008, .2, card, 0, .243, 0, .002)
-  const oranges = printed(256, 128, c => { c.fillStyle = '#d9cfb4'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#7a3416'; c.fillRect(8, 8, 150, 26); c.fillStyle = '#d4701c'; c.beginPath(); c.arc(196, 62, 42, 0, 7); c.fill(); c.fillStyle = '#3d6a2a'; c.fillRect(184, 12, 34, 14) }, 65)
-  mesh(honey, new T.PlaneGeometry(.43, .19), oranges, 0, .249, 0).rotation.x = -Math.PI / 2
   // White enamel tray heaped with red preserved pieces.
   const t = tray(g, .34, .25, white, -.16, h, .09, .16)
-  many(t, new T.IcosahedronGeometry(.016, 1).scale(1.2, .7, .9), flat('#ffffff', .25), 190, at => {
-    const x = (r() - .5) * .27, z = (r() - .5) * .18
-    at.position.set(x, .016 + r() * .03 * (1 - Math.abs(x) * 5), z)
+  const piece = shrivelled(.0135, 661), little = shrivelled(.012, 662)
+  many(t, piece, flat('#ffffff', .42), 300, at => {
+    const x = (r() - .5) * .28, z = (r() - .5) * .19
+    at.position.set(x, .014 + r() * .032 * (1 - Math.abs(x) * 5), z)
     at.rotation.set(r() - .5, r() * 6, r() - .5)
-  }, ['#b83018', '#d04a20', '#8e2010', '#c86030'], r)
+    at.scale.set(.7 + r() * .7, .6 + r() * .5, .7 + r() * .5)
+  }, ['#8e2a12', '#a8421a', '#6a180c', '#b8602a', '#7c2e10'], r)
   const back = tray(g, .28, .2, worn('#9a9a92', 66, .3, .7), -.19, h, -.17, -.05)
-  many(back, new T.IcosahedronGeometry(.014, 0), flat('#7a2c14', .35), 70, at => at.position.set((r() - .5) * .22, .016 + r() * .014, (r() - .5) * .14))
+  many(back, little, flat('#ffffff', .4), 110, at => { at.position.set((r() - .5) * .23, .015 + r() * .016, (r() - .5) * .15); at.rotation.set(r(), r() * 6, r()) }, ['#5e2410', '#7a2c14', '#48180a'], r)
   const pale = ['#f0ece4', '#e8d8dc', '#dcc0cc', '#f6f4ee']
   wrappers(g, 520, 67, q => { const a = q() * 6.28, d = Math.sqrt(q()); return [.0 + Math.cos(a) * d * .11, h + .008 + q() * .07 * (1 - d), .02 + Math.sin(a) * d * .15] }, pale)
   // Loose squares of paper at the front, and cut scraps.
-  for (const [x, z, turn, w] of [[.3, .17, .1, .17], [.08, .19, .5, .09], [.06, .2, -.2, .085], [-.02, .22, .9, .07]]) rbox(g, w, .004, w * .72, white, x, h + .003 + r() * .006, z, .001).rotation.y = turn
+  for (const [x, z, turn, w] of [[.3, .17, .1, .17], [.08, .19, .5, .09], [.06, .2, -.2, .085], [-.02, .22, .9, .07]]) rbox(g, w, .004, w * .72, flat('#e8e4d6', .75), x, h + .003 + r() * .006, z, .001).rotation.y = turn
   // Bagged stock stood at the back.
   const film = new T.MeshStandardMaterial({ color: '#e4dad8', roughness: .18, transparent: true, opacity: .6 })
   mesh(g, sackShape(.15, .2, .12, 68), film, -.015, h + .1, -.16)
   wrappers(g, 260, 69, q => [-.015 + (q() - .5) * .11, h + .02 + q() * .17, -.16 + (q() - .5) * .08], pale)
-  const sack = worn('#d4d0c2', 70, .45)
-  mesh(g, sackShape(.34, .12, .2, 71), sack, .15, h + .3, -.19).rotation.z = -.06
-  mesh(g, sackShape(.26, .1, .18, 72), sack, .24, h + .4, -.2).rotation.z = .2
-  rbox(g, .15, .2, .12, worn('#8d6c43', 73, .9), -.38, h + .1, -.18)
-  const wall = mesh(g, new T.PlaneGeometry(.5, .95), worn('#c2bfb0', 74, .95, 0, '#4a4438'), .73, h + .12, -.1)
-  wall.rotation.y = -1.25
+  // Two clear bags of finished sweets thrown on top of the carton, the film slack round them.
+  for (const [x, y, w, turn, seed] of [[.17, h + .29, .24, -.3, 71], [.25, h + .36, .17, .5, 72]] as const) {
+    const bag = new T.Group()
+    bag.position.set(x, y, -.15); bag.rotation.set(.08, turn, (seed % 2 ? -1 : 1) * .1)
+    g.add(bag)
+    wrappers(bag, seed === 71 ? 240 : 140, seed + 9, q => { const a = q() * 6.28, d = Math.sqrt(q()); return [Math.cos(a) * d * w * .4, (q() - .5) * .05 * (1 - d * .7), Math.sin(a) * d * .065] }, pale)
+    mesh(bag, sackShape(w, .085, .18, seed), film, 0, 0, 0)
+  }
+  // A square biscuit tin of wrappers waiting at the back.
+  const tin = squareTin()
+  tin.position.set(-.38, h + .1, -.17); tin.rotation.y = .16
+  g.add(tin)
   return g
 }
 

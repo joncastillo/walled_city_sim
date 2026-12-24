@@ -164,8 +164,9 @@ export class Bins {
   }
 
   // A flat picture facing -z before it is turned: the whole swatch, w by h metres, centred on the point.
-  card(mat: T.Material, rect: Rect, at: V3, w: number, h: number, tint?: string | number, turn?: V3, bend?: (geo: T.PlaneGeometry) => void) {
-    const geo = new T.PlaneGeometry(w, h, bend ? 8 : 1, bend ? 6 : 1)
+  // `bend` may shape it; the card is then cut 8 across and `rows` down.
+  card(mat: T.Material, rect: Rect, at: V3, w: number, h: number, tint?: string | number, turn?: V3, bend?: (geo: T.PlaneGeometry) => void, rows = 6) {
+    const geo = new T.PlaneGeometry(w, h, bend ? 8 : 1, bend ? rows : 1)
     fitUV(geo, rect)
     bend?.(geo)
     geo.rotateY(Math.PI)

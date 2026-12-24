@@ -12,16 +12,23 @@ function merged(parent: T.Object3D, parts: T.BufferGeometry[], material: T.Mater
 
 // Wood wool to cushion fruit. Origin at the center of the tray floor.
 export function woodWool(parent: T.Object3D, at: [number, number, number], [width, depth]: [number, number],
-  random: () => number, count = 320, color = '#c6a96c') {
+  random: () => number, count = 420, color = '#c6a96c') {
   const parts: T.BufferGeometry[] = []
   for (let i = 0; i < count; i++) {
-    const strand = new T.BoxGeometry(.022 + random() * .04, .0016, .0024)
+    // A thin shaving, curled along its length and sideways, not a straight stick.
+    const length = .022 + random() * .04, strand = new T.PlaneGeometry(length, .0022, 8, 1).rotateX(-Math.PI / 2)
+    const p = strand.attributes.position, turns = 90 + (i * 37 % 11) * 14, curl = .0022 + (i * 53 % 7) * .0007
+    for (let v = 0; v < p.count; v++) {
+      const along = p.getX(v) * turns + i
+      p.setXYZ(v, p.getX(v), p.getY(v) + Math.sin(along) * curl * .6, p.getZ(v) + Math.cos(along) * curl)
+    }
     strand.rotateZ((random() - .5) * .7)
     strand.rotateY(random() * Math.PI)
-    strand.translate(at[0] + (random() - .5) * width, at[1] + random() * .022, at[2] + (random() - .5) * depth)
+    strand.translate(at[0] + (random() - .5) * width, at[1] + .003 + random() * .02, at[2] + (random() - .5) * depth)
+    strand.computeVertexNormals()
     parts.push(strand)
   }
-  return merged(parent, parts, new T.MeshLambertMaterial({ color }))
+  return merged(parent, parts, new T.MeshLambertMaterial({ color, side: T.DoubleSide }))
 }
 
 // A square of tissue or a foam net gathered up round each fruit.

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { glow, random } from '../../../../../../engine/objects'
+import { canvasMap } from '../../../../../../materials/canvas-map'
 import { drape, Kit, Rect } from './lot-7-kit'
-import { boardGround, brushLine, cloth, iron, lettered, matte, mosaic, render, SHADE, shadeFilm, speckle, streaks } from './lot-7-paint'
+import { boardGround, brushLine, clearGlass, cloth, iron, lettered, matte, mosaic, render, SHADE, shadeFilm, speckle, streaks } from './lot-7-paint'
 import { corrugated, shadeOn, sheet, W } from './lot-7-floors'
 
 // The provisions store on the ground floor of lot 8: an open front under a long white board, a vertical board on the
@@ -79,21 +80,71 @@ function backWall(c: CanvasRenderingContext2D) {
 
 // A labelled tin or jar: the label wraps the side, the lid is plain metal.
 function tin(k: Kit, x: number, y: number, z: number, radius: number, h: number, kind: number, turn = 0) {
-  const side = new T.CylinderGeometry(radius, radius, h, 10, 1, true).rotateY(turn).translate(x, y + h / 2, z), uv = side.getAttribute('uv'), p = regions.label(kind % 8)
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, p[0] + uv.getX(i) * (p[2] - p[0]), 1 - p[3] + uv.getY(i) * (p[3] - p[1]))
-  k.solid(signs(), side)
-  k.solid(iron(), new T.CircleGeometry(radius, 10).rotateX(-Math.PI / 2).translate(x, y + h, z), '#b9bbb4')
+  k.solid(signs(), labelled(new T.CylinderGeometry(radius, radius, h, 8, 1, true), kind).rotateY(turn).translate(x, y + h / 2, z))
+  k.solid(iron(), new T.CircleGeometry(radius, 8).rotateX(-Math.PI / 2).translate(x, y + h, z), '#b9bbb4')
 }
 
-// A bottle: body, shoulder and neck in one turned shape, with a paper label card.
-function bottle(k: Kit, x: number, y: number, z: number, tint: string, h = .27) {
+// Dark bottle glass: smooth, with the light of the shop front caught down one side and dust on the shoulders.
+// Pale, so the tint on each bottle gives the colour of its glass.
+let glassOfBottles: T.MeshStandardMaterial | undefined
+function bottleGlass() {
+  return glassOfBottles ??= new T.MeshStandardMaterial({ roughness: .2, metalness: .1, vertexColors: true, map: canvasMap(64, 128, c => {
+    c.fillStyle = '#c9c9c4'; c.fillRect(0, 0, 64, 128)
+    for (const [x, w, a] of [[10, 5, .8], [17, 2, .45], [44, 3, .3]]) { c.fillStyle = 'rgba(255,255,255,' + a + ')'; c.fillRect(x, 0, w, 128) }
+    const dust = c.createLinearGradient(0, 0, 0, 128); dust.addColorStop(0, 'rgba(226,220,200,.55)'); dust.addColorStop(.3, 'rgba(226,220,200,.1)'); dust.addColorStop(1, 'rgba(226,220,200,0)')
+    c.fillStyle = dust; c.fillRect(0, 0, 64, 128)
+    speckle(c, 64, 128, 91, 260, .12, .2)
+  }) })
+}
+
+// A box or a round side that shows one label of the sheet on every face.
+function labelled<G extends T.BufferGeometry>(geo: G, kind: number) {
+  const uv = geo.getAttribute('uv'), p = regions.label(kind % 8)
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, p[0] + uv.getX(i) * (p[2] - p[0]), 1 - p[3] + uv.getY(i) * (p[3] - p[1]))
+  return geo
+}
+
+// A bottle: body, shoulder and neck in one turned shape. With `face` (the way its front looks: 0 is +z, PI the
+// street) it also has a paper label round its front and a crown cap.
+function bottle(k: Kit, x: number, y: number, z: number, tint: string, h = .27, face?: number, kind = 0, sides = 8) {
   const pts = [[.001, 0], [.034, 0], [.034, h * .55], [.014, h * .78], [.013, h * .97], [.016, h], [.001, h]].map(([a, b]) => new T.Vector2(a, b))
-  k.solid(matte(), new T.LatheGeometry(pts, 8).translate(x, y, z), tint)
+  k.solid(bottleGlass(), new T.LatheGeometry(pts, sides).translate(x, y, z), tint)
+  if (face === undefined) return
+  k.solid(signs(), labelled(new T.CylinderGeometry(.0348, .0348, h * .26, 4, 1, true, face - .85, 1.7), kind).translate(x, y + h * .32, z))
+  k.drum(iron(), x, y + h + .004, z, .0165, .0165, .012, ['#c9a23c', '#a8281e', '#b9bbb4'][kind % 3], 5)
+}
+
+// A packet of dried goods: a printed pillow of cellophane, fat in the middle and pressed flat where it is sealed
+// at the top and the bottom. Stands upright about its middle, then turned.
+function packet(k: Kit, x: number, y: number, z: number, w: number, h: number, kind: number, turn: [number, number, number] = [0, 0, 0], fat = .03) {
+  const geo = new T.BoxGeometry(w, h, fat, 2, 4, 1), at = geo.getAttribute('position')
+  for (let i = 0; i < at.count; i++) {
+    const v = at.getY(i) / h + .5, u = at.getX(i) / w * 2
+    at.setZ(i, at.getZ(i) * Math.max(.06, Math.max(0, Math.sin(v * Math.PI)) ** .7) * (1 - u * u * .55))
+  }
+  geo.computeVertexNormals()
+  k.solid(signs(), labelled(geo, kind).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...turn))).translate(x, y, z))
+}
+
+// A sweet jar of the counter: clear glass with a shoulder, a red tin lid, and what it holds heaped inside.
+// Kinds: preserved plums, white milk sweets, dried orange peel (all invented stock).
+function jar(k: Kit, x: number, y: number, z: number, kind: number) {
+  const r = random(700 + kind), fill = .1 + r() * .04
+  const heap = new T.CylinderGeometry(.062, .062, fill, 12, 3), at = heap.getAttribute('position')
+  // Lumps: every point of the heap is pushed a little its own way, so the side reads as sweets against the glass.
+  for (let i = 0; i < at.count; i++) { const push = 1 - r() * .16; at.setXYZ(i, at.getX(i) * push, at.getY(i) + (at.getY(i) > 0 ? r() * .005 : 0), at.getZ(i) * push) }
+  heap.computeVertexNormals()
+  k.solid(matte(), heap.translate(x, y + .008 + fill / 2, z), [['#4a231c', '#7a3a2a'], ['#cfc8b4', '#f0ece0'], ['#a8641e', '#d99a3a']][kind % 3] as [string, string])
+  k.solid(clearGlass(), new T.LatheGeometry([[.001, .004], [.066, .004], [.07, .014], [.07, .15], [.064, .172], [.052, .182], [.052, .196]].map(([a, b]) => new T.Vector2(a, b)), 16).translate(x, y, z))
+  k.drum(iron(), x, y + .205, z, .056, .056, .028, ['#8a1f18', '#a8281e'], 14)
+  k.drum(iron(), x, y + .221, z, .05, .056, .006, '#b03026', 14)
 }
 
 // Planks on brackets along a wall with a row of stock on each: tins, bottles, packets.
 function shelves(k: Kit, x0: number, x1: number, z: number, deep: number, levels: number[], seed: number, alongZ = false) {
   const M = matte(), r = random(seed), wood = '#6f5638'
+  // The way the stock looks: out from its wall, toward the middle of the shop or the street.
+  const face = alongZ ? (z < W / 2 ? Math.PI / 2 : -Math.PI / 2) : Math.PI
   const at = (t: number, off: number): [number, number] => alongZ ? [z + off, x0 + t] : [x0 + t, z + off]
   for (const y of levels) {
     const [cx, cz] = at((x1 - x0) / 2, 0)
@@ -102,8 +153,8 @@ function shelves(k: Kit, x0: number, x1: number, z: number, deep: number, levels
     for (let t = .08; t < x1 - x0 - .08;) {
       const [px, pz] = at(t, (r() - .5) * .04)
       if (kind === 0) { const rad = .04 + r() * .012; tin(k, px, y, pz, rad, .09 + r() * .05, Math.floor(r() * 8), r() * 6); if (r() < .5) tin(k, px, y + .14, pz, rad, .09, Math.floor(r() * 8), r() * 6); t += rad * 2 + .012 }
-      else if (kind === 1) { bottle(k, px, y, pz, ['#3d5a34', '#6a3a22', '#2c3a30', '#b9a14a', '#7a2a22'][Math.floor(r() * 5)], .24 + r() * .06); t += .078 }
-      else { const w = .07 + r() * .08, h = .12 + r() * .1; k.bar(M, px, y + h / 2, pz, alongZ ? .12 : w, h, alongZ ? w : .12, ['#c9a24a', '#a8442f', '#d8cfb4', '#56708a', '#4f7868', '#e0d6b8'][Math.floor(r() * 6)]); t += w + .01 }
+      else if (kind === 1) { bottle(k, px, y, pz, ['#3d5a34', '#6a3a22', '#2c3a30', '#b9a14a', '#7a2a22'][Math.floor(r() * 5)], .24 + r() * .06, face + (r() - .5) * .9, Math.floor(r() * 8)); t += .078 }
+      else { const w = .07 + r() * .08, h = .12 + r() * .1; k.solid(signs(), labelled(new T.BoxGeometry(alongZ ? .12 : w, h, alongZ ? w : .12), Math.floor(r() * 8)).translate(px, y + h / 2, pz)); t += w + .01 }
     }
   }
   const n = Math.max(2, Math.round((x1 - x0) / .9))
@@ -113,9 +164,9 @@ function shelves(k: Kit, x0: number, x1: number, z: number, deep: number, levels
 // A wooden tub of rice heaped up, with its price on a card pushed into the grain.
 function riceTub(k: Kit, x: number, z: number, i: number) {
   const M = matte(), I = iron()
-  k.drum(M, x, .21, z, .22, .19, .42, ['#7a5c3a', '#6c5234'][i % 2], 14)
-  for (const y of [.08, .34]) k.drum(I, x, y, z, .228 - (y < .2 ? .022 : 0), .226 - (y < .2 ? .022 : 0), .025, '#55483a', 14, true)
-  k.solid(M, new T.SphereGeometry(.21, 14, 6, 0, 6.283, 0, Math.PI / 2).scale(1, .45, 1).translate(x, .41, z), ['#ebe6d6', '#e6dfc6', '#d9c9a0'][i % 3])
+  k.drum(M, x, .21, z, .22, .19, .42, ['#7a5c3a', '#6c5234'][i % 2], 20)
+  for (const y of [.08, .34]) k.drum(I, x, y, z, .228 - (y < .2 ? .022 : 0), .226 - (y < .2 ? .022 : 0), .025, '#55483a', 20, true)
+  k.solid(M, new T.SphereGeometry(.21, 20, 6, 0, 6.283, 0, Math.PI / 2).scale(1, .45, 1).translate(x, .41, z), ['#ebe6d6', '#e6dfc6', '#d9c9a0'][i % 3])
   k.card(signs(), x + .04, .6, z + .02, .1, .16, regions.tag(i), Math.PI, '#ffffff', .15)
   k.bar(M, x + .04, .5, z + .024, .008, .12, .004, '#b59a5e')
 }
@@ -129,14 +180,12 @@ function crate(k: Kit, x: number, y: number, z: number, tint: string, full: bool
   }
   k.block(M, x, y + .012, z, w - .02, .012, d - .02, '#5c4a36', [.4, .4])
   if (!full) return k.block(M, x, y + .13, z, w - .04, .2, d - .04, '#2a3328', [.2, .2])
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) bottle(k, x - .175 + i * .07, y + .02, z - .105 + j * .07, ['#3a3226', '#2f4a36'][(i + j) % 2], .24)
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { bottle(k, x - .175 + i * .07, y + .02, z - .105 + j * .07, ['#3a3226', '#2f4a36'][(i + j) % 2], .24, undefined, 0, 6); k.drum(iron(), x - .175 + i * .07, y + .264, z - .105 + j * .07, .0165, .0165, .012, '#c9a23c', 5) }
 }
 
 // A square 18 litre tin of cooking oil, printed on its faces.
 function oilTin(k: Kit, x: number, y: number, z: number, turn: number, kind: number) {
-  const body = new T.BoxGeometry(.235, .35, .235), uv = body.getAttribute('uv'), p = regions.label(kind)
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, p[0] + uv.getX(i) * (p[2] - p[0]), 1 - p[3] + uv.getY(i) * (p[3] - p[1]))
-  k.solid(signs(), body.rotateY(turn).translate(x, y + .175, z))
+  k.solid(signs(), labelled(new T.BoxGeometry(.235, .35, .235), kind).rotateY(turn).translate(x, y + .175, z))
   k.solid(iron(), new T.BoxGeometry(.24, .012, .24).rotateY(turn).translate(x, y + .354, z), '#b4b6ae')
   k.drum(iron(), x + .07, y + .368, z + .05, .018, .018, .016, '#8a8c86', 8)
 }
@@ -198,7 +247,7 @@ export function store(k: Kit) {
   // The counter by the east wall: boarded front, a glass jar or two, the abacus and the tin for the takings.
   k.block(M, 2.3, .5, .72, .78, .88, .5, ['#5a4632', '#7c6242'], [.5, .5])
   k.block(M, 2.3, .955, .7, .84, .03, .58, '#8a6c48', [.5, .5])
-  for (const [x, t] of [[2.08, '#c98a3a'], [2.28, '#b9342a'], [2.5, '#d9c9a0']] as const) { k.drum(M, x, 1.06, .62, .065, .065, .18, t, 10); k.drum(I, x, 1.16, .62, .05, .05, .03, '#a8442f', 10) }
+  for (const [x, kind] of [[2.08, 0], [2.28, 2], [2.5, 1]]) jar(k, x, .97, .62 + (kind - 1) * .015, kind)
   k.block(M, 2.4, .985, .86, .3, .025, .13, '#4a3626', [.3, .3])
   // The hanging balance with its brass pan, and bunches of red carrier bags on a nail.
   k.bar(I, 1.2, 2.3, .5, .004, .5, .004, '#3a3630')
@@ -226,7 +275,8 @@ export function store(k: Kit) {
   for (let i = 0; i < 4; i++) {
     const x = .7 + i * .34, long = .5 + (i % 2) * .16
     k.bar(M, x, 2.1 - long / 2, .05, .003, long, .003, '#c9c2a8')
-    for (let j = 0; j < 7; j++) k.bar(M, x + (j % 2 ? .008 : -.008), 2.05 - j * long / 7.4, .05 + (j % 2 ? .008 : -.008), .062, .05, .014, ['#c9a24a', '#a8442f', '#e0d6b8', '#4f7868'][(i + j) % 4], [.12, (j % 2 ? .25 : -.2), (j % 3 - 1) * .08])
+    // Packets stapled down a string by their top seals, each hanging a little its own way.
+    for (let j = 0; j < 7; j++) packet(k, x + (j % 2 ? .008 : -.008), 2.05 - j * long / 7.4 - .025, .05 + (j % 2 ? .012 : -.012), .075, .1, i * 3 + j, [.1 + (j % 3) * .04, Math.PI + (j % 2 ? .3 : -.25), (j % 3 - 1) * .09])
   }
   for (const e of [-1, 0, 1]) k.strut(I, [2.02, 2.1, .05], [2.02 + e * .1, 1.78, .05 + (e ? .05 : -.1)], .003, .003, '#4a4640')
   k.drum(I, 2.02, 1.72, .05, .15, .11, .13, '#7a7c76', 12, true)
