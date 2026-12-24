@@ -6,7 +6,7 @@ It gives the rig's measurements, whether contact must be exact ("contact": true)
 The model makes every move between poses. A step may end with a list of keys [[seconds into the hold, changes]]:
 small changes laid over the step's pose (a weight shift, a glance, a tilt), which the body moves through while the
 step's timing stays as it was. With "lead": .2 the head turns that many seconds before the body does, and with
-"planted": true the ankles go only where the poses put them, with none of the model's drift. The output holds 30 frames a second of
+"planted": true the ankles are written exactly where the poses put them, with none of the model's drift. The output holds 30 frames a second of
 [hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
  left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
 """
@@ -219,6 +219,11 @@ def bake(model, body, plan):
     table = poser.table(joints[4:], matrices[4:])
     if plan.get('contact'):
         goals = {name: poser.table(pos[None], rot[None])[0] for name, (pos, rot) in poses.items()}
+        if plan.get('planted'):
+            # The game's hips sit higher than the model's, so the model's legs would lift an ankle it can reach.
+            for name, row in goals.items():
+                key = keyed.get(name) or {**plan['base'], **plan['poses'][name]}
+                row[17:23] = [*key['footL'], *key['footR']]
         table = settle(table, marks, goals, plan.get('sway', .2), plan.get('firm', False), plan.get('planted', False))
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
     if plan.get('lead'):

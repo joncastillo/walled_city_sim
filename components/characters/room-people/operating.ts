@@ -18,73 +18,124 @@ const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * 
 // The patient on the table, so the nurse's hands can find them.
 const patients: { g: T.Object3D, bones: ReturnType<typeof figure>['bones'] }[] = []
 
-// Where a hand's palm is, in the group's own space.
-function palm(g: T.Object3D, bones: ReturnType<typeof figure>['bones'], side: 'L' | 'R', out: T.Vector3) {
-  const elbow = g.worldToLocal(bones[`elbow${side}`].getWorldPosition(new T.Vector3()))
-  g.worldToLocal(bones[`hand${side}`].getWorldPosition(out))
-  return out.addScaledVector(elbow.subVectors(out, elbow).normalize(), .07)
-}
-
 // A doctor trained over the border, with no licence here. He holds ovum (placenta) forceps up, away from the patient.
 function doctor() {
   const { g, self, motion, face, run } = living('surgeon', { top: '#ffffff', bottom: '#4a4c52' }, surgeonMotion as Clip)
+  const h = hands(g, self), { bones } = self
   const tool = b1Part(g, 'ovum-forceps') ? g.children[g.children.length - 1] : null
   tool?.scale.setScalar(1.2)
-  const rag = new T.Mesh(new T.BoxGeometry(.075, .02, .065), linen)
+  // A square of gauze folded round the blades.
+  const rag = new T.Mesh(new T.CylinderGeometry(.017, .02, .06, 10, 4, true), linen)
+  const folds = rag.geometry.attributes.position
+  for (let i = 0; i < folds.count; i++) {
+    const a = Math.atan2(folds.getZ(i), folds.getX(i)), r = 1 + .16 * Math.sin(a * 3 + folds.getY(i) * 140)
+    folds.setXYZ(i, folds.getX(i) * r * 1.15, folds.getY(i) + .005 * Math.sin(a * 2), folds.getZ(i) * r * .7)
+  }
+  rag.geometry.computeVertexNormals()
+  rag.material = new T.MeshStandardMaterial({ color: '#e4e1d6', roughness: .95, side: T.DoubleSide })
   g.add(rag)
-  const along = new T.Vector3(), at = new T.Vector3(), other = new T.Vector3(), up = new T.Vector3(0, 1, 0)
+  const v = () => new T.Vector3()
+  const rings = v(), axis = v(), spread = v(), flatWay = v(), wipeAt = v(), pocket = v(), held = v(), gaze = v(), gazeTo = v(), q = v(), out = v()
+  const basis = new T.Matrix4()
+  // In the right hand: the finger rings sit between thumb and ring finger and the shanks run on past the fingers.
+  const grip = new T.Vector3(-.024, -.097, -.015), pads = new T.Vector3(.028, -.108, -.006)
+  let gazing = 0
+  const way = (a: T.Vector3): Way => [a.x, a.y, a.z]
   run((time, dt) => {
-    let wipe = 0
     const now = motion.apply(time, (now, left, right) => {
-      const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
+      const t = now.t, after = t - now.travel, work = ease(after / .5) * ease((now.hold - after) / .4)
       // Looked over at chest height, where they do not stand in front of the doctor's own face.
-      const turning = ease(t / now.travel)
-      right.y -= .15 * (now.beat === 'comfort' ? 1 : now.beat === 'ready' ? turning : now.beat === 'brow' ? 1 - turning : 0)
+      const turning = soft(t / (now.travel + .3))
+      right.y -= .07 * (now.beat === 'comfort' ? 1 : now.beat === 'ready' ? turning : now.beat === 'brow' ? 1 - turning : 0)
       // Waiting through the talk, the forceps stay up in front of the waist, not trailing by the hip.
       const waiting = (beat: string) => beat === 'talk' || beat === 'look' || beat === 'stroke' || beat === 'hush'
-      const up = waiting(now.beat) ? turning : now.beat === 'pulse' ? 1 - turning : now.beat === 'ready' ? 1 - turning : 0
-      right.y += .1 * up
-      right.z -= .06 * up
-      if (now.beat === 'brow' || now.beat === 'pulse') {
-        // Draw the cloth along the blades, turn them to the light, draw again.
-        wipe = work * ease(Math.sin(held * 1.4) * 2 + 1)
-        left.y += .06 * Math.sin(held * 4.5) * wipe
-        left.x += .02 * Math.sin(held * 4.5) * wipe
-      }
+      const wiping = (beat: string) => beat === 'brow' || beat === 'pulse'
+      const lift = now.beat === 'talk' || now.beat === 'look' ? turning : waiting(now.beat) ? 1 : now.beat === 'pulse' || now.beat === 'ready' ? 1 - turning : 0
+      right.y += .2 * lift
+      right.z -= .05 * lift
+      // High enough to be clear of the draped knee while being wiped.
+      right.y += .08 * (wiping(now.beat) ? turning : now.beat === 'talk' || now.beat === 'look' ? 1 - turning : 0)
       if (now.beat === 'comfort' || now.beat === 'ready') {
-        right.y += .02 * Math.sin(held * 1.7) * work
-        right.x += .025 * Math.sin(held * 1.1) * work
+        right.y += .014 * Math.sin(after * 1.7) * work
+        right.x += .018 * Math.sin(after * 1.1) * work
       }
-      if (now.beat === 'talk' || now.beat === 'stroke') {
-        left.y += .045 * Math.sin(held * 2.8) * work
-        left.z -= .03 * Math.sin(held * 2.1) * work
-      }
+      breathe(self, time + 1.7, .9, 1.35)
     })
-    const beat = now.beat, t = now.t
-    const talking = (beat === 'talk' || beat === 'stroke') && t > now.travel
-    if (talking) self.bones.head.rotateX(-.06 * Math.max(0, Math.sin(t * 4.1)))
-    self.close('R', .75)
-    self.close('L', beat === 'brow' || beat === 'pulse' ? .6 : .25)
-    self.update(time, dt)
-    if (talking) face({ aa: .25 * Math.max(0, Math.sin(t * 10)) * ease(Math.sin(t * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(t * 7)) })
-    g.updateMatrixWorld(true)
-    palm(g, self.bones, 'R', at)
-    palm(g, self.bones, 'L', other)
-    if (tool) {
-      // Upright while looked over; laid across towards the cloth while being wiped; tipped forward while talking.
-      const across = beat === 'brow' || beat === 'pulse', down = beat === 'talk' || beat === 'look' || beat === 'stroke' || beat === 'hush'
-      if (across) along.subVectors(other, at).normalize().lerp(up, .35).normalize()
-      else if (down) along.set(.12, .92, .36).normalize()
-      else along.set(.14 + .25 * Math.sin(time * .9), .95, .1).normalize()
-      const before = new T.Vector3(0, 1, 0).applyQuaternion(tool.quaternion)
-      before.lerp(along, Math.min(1, dt * 6)).normalize()
-      tool.quaternion.setFromUnitVectors(up, before)
-      tool.position.copy(at).addScaledVector(before, -.05)
+    const { beat, t, travel, hold } = now, stop = travel + hold, after = t - travel
+    const is = (name: string) => beat === name
+    const wiping = is('brow') || is('pulse')
+
+    // The way the forceps point: tipped up to be looked over, laid across to be wiped, forward while waiting.
+    // Each step eases from the last one's.
+    const aims: Record<string, Way> = {
+      comfort: [.1, .88, .48], ready: [.08, .86, .5], brow: [.62, .42, .66], pulse: [.64, .36, .68],
+      talk: [.1, .78, .62], look: [.12, .82, .56], stroke: [.06, .76, .65], hush: [.45, .7, .55],
     }
-    rag.visible = beat === 'brow' || beat === 'pulse'
-    rag.position.copy(other)
-    rag.rotation.set(.4, .3, Math.sin(time * 4.5) * .3 * wipe)
+    const order = surgeonMotion.beats
+    const before = order[(now.index + order.length - 1) % order.length].name
+    const turning = soft(t / (travel + .3))
+    axis.fromArray(aims[before]).normalize().lerp(q.fromArray(aims[beat]).normalize(), turning)
+    // Turned a little one way and the other to catch the light.
+    const roll = Math.sin(time * .9) * (is('comfort') || is('ready') ? .5 : .15)
+    axis.x += .07 * Math.sin(time * .9)
+    axis.normalize()
+    h.place('R', null, way(axis), [.9, .1 + .5 * roll, -.25], 1)
+
+    // The gauze: out of the coat pocket, along the blades and back, and put away again.
+    at(bones.hips, -.15, .03, -.125, pocket)
+    const toBlades = wiping ? soft((t - 1.1) / 1.2) * (1 - soft((t - stop + 1.2) / 1.2)) : 0
+    const toPocket = wiping ? soft(t / 1.05) : 0
+    const out_ = wiping && t > 1.05
+    h.inHand('R', grip, rings)
+    if (wiping) {
+      h.place('L', pocket, [0, -1, .15], [-1, 0, -.2], toPocket * (1 - soft((t - stop + .7) / .7)), pads)
+      const stroke = .2 + .085 * Math.sin((t - 2.3) * 2.3)
+      wipeAt.copy(rings).addScaledVector(axis, stroke)
+      h.place('L', wipeAt, [-.75, -.05, .66], [.05, 1, -.1], toBlades, pads)
+    }
+    // Talking with the free hand; while the patient is hushed it drops, palm in, out of the way of the shanks.
+    const talking = (is('talk') || is('stroke')) ? during(t, .4, stop, 1) : 0
+    h.place('L', null, [-.3, .2 + .15 * Math.sin(t * 2.4), 1], [-.45, .8 + .2 * Math.sin(t * 2.9), -.3], .8 * talking)
+    const lowered = is('hush') ? during(t, .3, stop, 1.1) : 0
+    h.place('L', wipeAt.set(.24, .95, .1), [.05, -1, .25], [-1, 0, -.1], lowered)
+
+    if (talking && t > travel) bones.head.rotateX(-.06 * Math.max(0, Math.sin(t * 4.1)))
+    h.fingers('R', .56, dt, time, .015)
+    h.fingers('L', out_ ? .55 : talking ? .18 : .3, dt, time)
+    // Eyes on the tool while looking it over and wiping it, on the table while talking.
+    let look = 0
+    if (is('comfort') || is('ready')) gazeTo.copy(rings).addScaledVector(axis, .25), look = .5 * (1 - (is('comfort') ? during(t - travel, 2.4, 4.2, .6) : 0))
+    else if (wiping) gazeTo.copy(rings).addScaledVector(axis, .2), look = .5
+    else if (is('talk') || is('stroke') || is('hush')) gazeTo.set(-.1, .95, .75), look = .25
+    if (look) gaze.lerp(gazeTo, gaze.lengthSq() ? 1 - Math.exp(-5 * dt) : 1)
+    gazing = T.MathUtils.damp(gazing, look, 4, dt)
+    if (gaze.lengthSq()) lookAt(self, g.localToWorld(held.copy(gaze)), gazing)
+    self.update(time, dt)
+    if (talking && t > travel) face({ aa: .25 * Math.max(0, Math.sin(t * 10)) * ease(Math.sin(t * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(t * 7)) })
+    g.updateMatrixWorld(true)
+
+    if (tool) {
+      h.inHand('R', grip, rings)
+      h.dirInHand('R', q.set(0, -1, 0), axis)
+      // The two rings lie one over the other, along the line of the knuckles.
+      h.dirInHand('R', q.set(0, 0, 1), spread)
+      spread.addScaledVector(axis, -spread.dot(axis)).normalize()
+      tool.quaternion.setFromRotationMatrix(basis.makeBasis(spread, axis, flatWay.crossVectors(spread, axis)))
+      tool.position.copy(rings).addScaledVector(axis, -.018)
+    }
+    rag.visible = out_
+    if (out_) {
+      // In the fingers on its way; round the blades once it is there.
+      h.inHand('L', pads, out)
+      wipeAt.copy(rings).addScaledVector(axis, .2 + .085 * Math.sin((t - 2.3) * 2.3))
+      rag.position.copy(out).lerp(wipeAt, toBlades)
+      rag.quaternion.setFromUnitVectors(q.set(0, 1, 0), axis)
+    }
   })
+  // A point given from a bone, in the group's own space.
+  function at(bone: T.Object3D, x: number, y: number, z: number, to: T.Vector3) {
+    return g.worldToLocal(bone.localToWorld(to.set(x, y, z)))
+  }
   return g
 }
 
