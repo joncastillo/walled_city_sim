@@ -261,6 +261,21 @@ export function tornRemnant(width: number, height: number, seed: number) {
   return patch
 }
 
+// A strip torn from a sheet's edge that has curled out from the wall, pale side showing. It starts at the origin.
+export function tornStrip(long: number, wide: number, seed: number) {
+  const r = random(seed), geometry = new T.PlaneGeometry(long, wide, 16, 1).translate(long / 2, 0, 0)
+  const at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const t = at.getX(i) / long
+    // Out from the paper, over and part way back.
+    at.setXYZ(i, Math.sin(t * 2.6) * long * .42, at.getY(i) * (1 - .55 * t) - t * t * long * .3 + (r() - .5) * .002, (1 - Math.cos(t * 3.4)) * long * .17)
+  }
+  geometry.computeVertexNormals()
+  const strip = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#d6d0ba', roughness: .85, side: T.DoubleSide }))
+  strip.raycast = () => {}
+  return strip
+}
+
 export function notice() {
   const g = new T.Group()
   box(g, [0, 0, 0], [0.64, 0.94, 0.07], aged('#595f68'))
