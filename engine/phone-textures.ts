@@ -1,4 +1,6 @@
 import * as T from 'three'
+// The node tests load this file by itself, so the file name is written out in full.
+import { sentToCard } from './three-internals.ts'
 
 const fallback = new Map<string, T.DataTexture>()
 export function fallbackMap(kind: 'normal' | 'rough') {
@@ -38,7 +40,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
           if (!(value instanceof T.Texture) || value.userData.tierSized) continue
           const image = value.image
           if (typeof ImageBitmap === 'undefined' || !(image instanceof ImageBitmap) || !image.width) continue
-          if ((renderer.properties.get(value) as { __version?: number }).__version === value.version) image.close()
+          if (sentToCard(renderer, value)) image.close()
         }
       }
     } while (pending.length && performance.now() < until)
