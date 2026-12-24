@@ -4,7 +4,8 @@
 import * as T from 'three'
 import { living } from './live'
 import { wood } from './things'
-import { hand, handTurn, holdOf, palmOf, palmRound } from '../people/pose'
+import { holder } from './hold'
+import { holdOf, palmOf } from '../people/pose'
 import type { Clip } from '../people/clip'
 import type { PersonName } from '../people'
 import incense from './altar-incense-motion.json'
@@ -102,24 +103,6 @@ function prayingHands(self: ReturnType<typeof living>['self']) {
   }
 }
 
-// Closes the right fist round something running along the thumb and passing through a point, both given in the
-// body's own space (facing -Z, the right hand towards +x); weight blends it over whatever the arm was doing.
-function holding(self: ReturnType<typeof living>['self']) {
-  const { bones, model } = self
-  const fingers = new T.Vector3(), thumb = new T.Vector3(), at = new T.Vector3(), turn = new T.Quaternion()
-  const joints = [bones.armR, bones.elbowR, bones.handR], was = joints.map(() => new T.Quaternion())
-  return (point: T.Vector3, along: T.Vector3, ahead: T.Vector3, weight: number) => {
-    if (weight <= 0) return
-    joints.forEach((bone, i) => was[i].copy(bone.quaternion))
-    model.getWorldQuaternion(turn)
-    thumb.copy(along).normalize().applyQuaternion(turn)
-    fingers.copy(ahead).applyQuaternion(turn).projectOnPlane(thumb).normalize()
-    hand(bones, 'R', model.localToWorld(at.copy(point)), handTurn('R', fingers, palmRound('R', fingers, thumb)), .35)
-    joints.forEach((bone, i) => bone.quaternion.slerp(was[i], 1 - weight))
-    model.updateMatrixWorld(true)
-  }
-}
-
 // Kneeling: the knees stay where they rest on the floor and the hips swing about them, so a deep bow does not
 // drive the knees through the boards or lift them on the way up. Call after the clip has posed the legs.
 function kneeling(self: ReturnType<typeof living>['self'], motion: ReturnType<typeof living>['motion']) {
@@ -180,7 +163,7 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
     if (sticks) g.add(sticks, haze!.mesh)
     const palm = palmsOf(g, bones), L = new T.Vector3(), R = new T.Vector3()
     const kneel = kneeling(self, motion)
-    const hold = holding(self), grasp = new T.Vector3(), along = new T.Vector3(), ahead = new T.Vector3(-.55, -.15, -.82)
+    const hold = holder(self), grasp = new T.Vector3(), along = new T.Vector3(), ahead = new T.Vector3(-.55, -.15, -.82)
     const pray = prayingHands(self), targets = { L: new T.Vector3(), R: new T.Vector3() }
     const beats = clip.beats, fingers = new T.Vector3()
     run((clock, dt) => {
@@ -213,7 +196,7 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
       if (flat > 0) pray(targets, flat)
       // Between both palms while praying; in the right hand alone when the left goes to the knee.
       const alone = !sticks ? 0 : beat === 'look' ? ease(t / .55) : beat === 'rest' ? 1 : beat === 'pray' ? 1 - ease(t / now.travel * 2.2 - 1.2) : 0
-      hold(targets.R, along.set(0, 1, -.28), ahead, alone)
+      hold.round('R', targets.R, along.set(0, 1, -.28), ahead, alone, .35)
       self.close('L', .12 - .06 * flat)
       self.close('R', .12 - .06 * flat + .72 * alone)
       self.update(time, dt, beat === 'look' ? .7 * ease(t / 1.4) : 0)
@@ -274,9 +257,9 @@ function attendant() {
   pad.position.y = HANDLE
   striker.add(handle, pad)
   g.add(bowl, striker)
-  const hold = holding(self), up = new T.Vector3(0, 1, 0)
+  const hold = holder(self), up = new T.Vector3(0, 1, 0)
   const under = new T.Vector3(), centre = new T.Vector3(), rim = new T.Vector3(), way = new T.Vector3(), grasp = new T.Vector3()
-  const along = new T.Vector3(), ahead = new T.Vector3(-.3, -.3, -.9), carry = new T.Vector3(), turn = new T.Quaternion()
+  const along = new T.Vector3(), ahead = new T.Vector3(-.3, -.3, -.9), carry = new T.Vector3()
   const fingers = new T.Vector3(), palmUp = new T.Vector3(), skin = new T.Vector3()
   let palm: T.Vector3[] = []
   const strikes = (beat: string) => beat === 'pray' || beat === 'up' || beat === 'up2' || beat === 'offer'
@@ -297,15 +280,12 @@ function attendant() {
     })
     const beat = now.beat, t = now.t
     // Left palm up, fingers forward and a little inward, under the bowl.
-    model.getWorldQuaternion(turn)
-    fingers.set(.45, -.05, -.89).normalize().applyQuaternion(turn)
-    palmUp.set(0, 1, 0)
     // The clip brings the arm to one point; the palm's hollow goes there.
     bones.handL.getWorldPosition(under)
     model.worldToLocal(under)
     model.worldToLocal(bones.elbowL.getWorldPosition(way))
     under.addScaledVector(way.subVectors(under, way).normalize(), .06)
-    hand(bones, 'L', model.localToWorld(under), handTurn('L', fingers, palmUp), .3)
+    hold.place('L', under, fingers.set(.45, -.05, -.89), palmUp.set(0, 1, 0), 1, .3)
     self.close('L', .34)
     model.updateMatrixWorld(true)
     bones.handL.localToWorld(under.copy(palmOf('L')).multiplyScalar(.014).setY(-.062))
@@ -336,7 +316,7 @@ function attendant() {
     const free = 1 - (before + (striking - before) * w)
     grasp.lerp(carry, free)
     along.normalize().lerp(way.set(-.35, -.3, -1).normalize(), free).normalize()
-    hold(grasp, along, ahead, 1)
+    hold.round('R', grasp, along, ahead, 1, .35)
     self.close('R', .92)
     self.update(time, dt, beat === 'look' ? .6 * ease(t / 1.3) * ease((now.travel + now.hold - t) / .8) : 0)
     model.updateMatrixWorld(true)
