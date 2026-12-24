@@ -7,6 +7,7 @@ import { scan } from '../../../materials/scans'
 import { birdCage } from '../../household/bird-cage'
 
 export { roofGarden } from './garden'
+export { parasolTable } from './parasol-table'
 export { roofSwing } from './swing'
 
 // Objects cut out from the rooftop photograph, the court photograph, the road front clinic board and the
@@ -226,42 +227,6 @@ export function sagLine(span = 2) {
     box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
     add(g, new T.TorusGeometry(.04, .012, 8, 20), iron, [x, y, 0])
   }
-  return g
-}
-
-// P63: a parasol over a round table with two folding stools on the roof.
-export function parasolTable() {
-  const g = new T.Group(), iron = metal('#4c4a44')
-  const canvas = fabric('#cfc6ad', 63, c => {
-    for (let i = 0; i < 8; i += 2) { c.fillStyle = 'rgba(150,120,80,.18)'; c.fillRect(i * 32, 0, 32, 256) }
-  })
-  const top = new T.ConeGeometry(.82, .42, 8, 1, true).toNonIndexed()
-  top.computeVertexNormals()
-  add(g, top, canvas, [0, 1.73, 0])
-  add(g, new T.CylinderGeometry(.82, .82, .075, 8, 1, true), fabric('#bdb298', 64), [0, 1.485, 0])
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, x = Math.sin(a) * .82, z = Math.cos(a) * .82
-    wire(g, [[x, 1.525, z], [0, 1.945, 0]], .009, '#3c3832')
-    wire(g, [[x, 1.525, z], [0, 1.3, 0]], .006, '#5a564e')
-  }
-  add(g, new T.SphereGeometry(.035, 10, 8), iron, [0, 1.97, 0])
-  rod(g, [0, 0, 0], [0, 1.95, 0], .022, iron, 10)
-  const board = new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color: '#c4b191', roughness: .7 })
-  add(g, new T.CylinderGeometry(.46, .46, .05, 28), board, [0, .76, 0])
-  for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3 + .5
-    rod(g, [0, .36, 0], [Math.sin(a) * .34, .02, Math.cos(a) * .34], .022, iron, 8)
-  }
-  for (const [x, y] of [[-.09, .83], [.11, .82]]) rod(g, [x, .78, .05], [x, y + .06, .05], .033, '#8b9a9c', 12)
-  for (const s of [-1, 1]) {
-    const x = s * .76
-    box(g, [x, .47, 0], [.34, .045, .3], board)
-    for (const z of [-.13, .13]) for (const d of [-1, 1]) rod(g, [x - d * .14, .45, z], [x + d * .16, 0, z], .017, iron, 8)
-  }
-  for (let i = 0; i < 7; i++) add(g, new T.ConeGeometry(.24 - i * .026, .24, 9), fabric(i % 2 ? '#4f6638' : '#607a42', 80 + i, (c, r) => { for (let k = 0; k < 420; k++) { c.fillStyle = k % 2 ? 'rgba(20,40,16,.5)' : 'rgba(170,190,110,.35)'; c.fillRect(r() * 256, r() * 256, 3, 12) } }), [1.22, .3 + i * .14, -.05])
-  rod(g, [1.22, 0, -.05], [1.22, .3, -.05], .03, '#4a3b28', 6)
-  rod(g, [-1.05, 0, -.1], [-1.05, 1.15, -.1], .012, iron, 6)
-  for (let i = 0; i < 6; i++) rod(g, [-1.22 + i * .01, 1.15 - i * .07, -.1], [-.9 - i * .01, 1.04 - i * .07, -.1], .007, iron, 5)
   return g
 }
 

@@ -133,7 +133,8 @@ export function joined(g: T.Group) {
     if (!(o instanceof T.Mesh) || Array.isArray(o.material) || o.userData.cloth || o.userData.keep || o.userData.contact) return
     let geometry: T.BufferGeometry = o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(back, o.matrixWorld))
     if (geometry.index) geometry = geometry.toNonIndexed()
-    for (const name of Object.keys(geometry.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geometry.deleteAttribute(name)
+    const wanted = ['position', 'normal', 'uv', ...(o.material as T.Material).vertexColors ? ['color'] : []]
+    for (const name of Object.keys(geometry.attributes)) if (!wanted.includes(name)) geometry.deleteAttribute(name)
     geometry.clearGroups()
     sets.set(o.material, [...sets.get(o.material) ?? [], geometry])
     gone.push(o)
