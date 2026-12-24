@@ -2,9 +2,9 @@ import * as T from 'three'
 import { zone } from '../plan'
 import { drape, Kit, type XYZ } from './lot-7-kit'
 import { cloth, iron, matte } from './lot-7-paint'
-import { aerial, cable, drop, hung, type Aerial } from './roofscape-aerials'
+import { aerial, cable, drop, hung, type Aerial, type Ledge } from './roofscape-aerials'
 import { boards, BOARDS } from './roofscape-paint'
-import { bambooStack, bricks, bucket, ladder, oilDrum, pigeon, pigeonLoft, planks, screen, shack, stool, tank, tinPlant, washLine } from './roofscape-parts'
+import { bambooStack, bricks, bucket, ladder, mark, oilDrum, onRoof, pigeon, pigeonLoft, planks, screen, shack, stool, tank, tinPlant, washLine } from './roofscape-parts'
 
 // The roofscape of the nine lots of the Fable zone: what was added to the roofs after the lots were built.
 // Origin: the west front corner of lot 1 on the pavement. Lot n starts at x (n-1) * 3.1; roofs go back 8 m to +z.
@@ -16,33 +16,46 @@ import { bambooStack, bricks, bucket, ladder, oilDrum, pigeon, pigeonLoft, plank
 const W = zone.lotWidth
 
 // The roof slab of each lot above the pavement, the height of its front coping above that, and how far the
-// coping stands out (z). Read from the lot files: they do not all count the ground floor the same way.
+// coping stands out (z). The lots do not all count the ground floor the same way, and some have a screed on the
+// slab, so these were measured on the built lots (a ray dropped on each roof and coping, 2026-12-24) and not
+// worked out from storeys. If a lot changes its height, measure again.
 const ROOFS: { y: number, cop: number, edge: number }[] = [
-  { y: 33.12, cop: 1.0, edge: -.04 }, { y: 35.84, cop: 1.0, edge: -.04 }, { y: 30.4, cop: 1.01, edge: -.03 },
-  { y: 38.56, cop: 1.01, edge: -.05 }, { y: 33.12, cop: 1.01, edge: -.03 }, { y: 30.4, cop: .96, edge: -.03 },
-  { y: 33.12, cop: .95, edge: -.025 }, { y: 27.68, cop: .95, edge: -.025 }, { y: 24.96, cop: 1.01, edge: .02 },
+  { y: 33.12, cop: 1.0, edge: -.04 }, { y: 35.84, cop: 1.0, edge: -.04 }, { y: 30.412, cop: 1.0, edge: -.03 },
+  { y: 38.572, cop: 1.0, edge: -.05 }, { y: 33.12, cop: 1.01, edge: -.03 }, { y: 30.4, cop: 1.02, edge: -.03 },
+  { y: 33.18, cop: .89, edge: -.025 }, { y: 27.74, cop: .89, edge: -.025 }, { y: 24.96, cop: 1.01, edge: .02 },
 ]
+// The string courses of lots 7 and 8 under their roofs: 12 cm bands, 8 cm proud, one a storey.
+const BANDS: Ledge[] = [0, 1, 2, 3].map(i => [2.88 + i * zone.storey, 3.0 + i * zone.storey, .08])
 
 // One roof to build on: the kit, the lot's west edge and its heights.
 type Roof = { k: Kit, x: number, y: number, cop: number, edge: number, n: number }
 type Pole = [x: number, z: number, high: number, pole: Aerial['pole'], more?: Partial<Aerial>]
 
-// Aerials standing just inside the front parapet and tied to it. Their leads go over the coping and gather at
-// `gather` (x in the lot) to drop `long` metres down the front; with no gather they lie coiled on the roof.
-function parapetAerials(r: Roof, poles: Pole[], gather?: number, long = 9) {
-  const top = r.y + r.cop + .075, low: XYZ | undefined = gather === undefined ? undefined : [r.x + gather, r.y + .12, -.022]
+// Where a roof's leads go down the front: x in the lot, how many metres, the wall's face there (z) and the
+// ledges on the way. Each was chosen on the built lot as a strip of wall with no cage, sign or balcony in front.
+type Down = { x: number, long: number, face?: number, ledges?: Ledge[] }
+
+// Aerials standing just inside the front parapet and tied to it. Their leads go over the coping and gather to
+// drop down the front; with no `down` they lie coiled on the roof.
+function parapetAerials(r: Roof, poles: Pole[], down?: Down) {
+  const top = r.y + r.cop + .075, low: XYZ | undefined = down && [r.x + down.x, r.y + .12, down.face ?? 0]
   poles.forEach(([x, z, high, pole, more], i) => {
     const lead: XYZ[] = low
-      ? [[r.x + x, top - .04, z - .05], [r.x + x, top - .03, r.edge + .08], [r.x + x, top - .08, r.edge - .016], [r.x + x + (gather! - x) * .4, r.y + r.cop * .5 - i * .03, r.edge > 0 ? r.edge - .012 : -.016], [low[0] + (i - 1) * .013, low[1] + .2, low[2]], [low[0] + (i - 1) * .013, low[1], low[2]]]
+      ? [[r.x + x, top - .04, z - .05], [r.x + x, top - .03, r.edge + .08], [r.x + x, top - .08, r.edge - .016], [r.x + x + (down!.x - x) * .4, r.y + r.cop * .5 - i * .03, r.edge > 0 ? r.edge - .012 : -.016], [low[0] + (i - 1) * .013, low[1] + .2, Math.min(low[2], r.edge > 0 ? 0 : -.008) - .008], [low[0] + (i - 1) * .013, low[1], low[2] - .008]]
       : [[r.x + x + .2, r.y + .02, z + .5], [r.x + x + .5, r.y + .02, z + .7], [r.x + x + .3, r.y + .03, z + .9]]
     aerial(r.k, [r.x + x, r.y + .012, z], { pole, high, lead, ...more }, r.n * 100 + i)
+    mark(r.k, r.x + x, r.y, z, .24, .24, 'round')
   })
-  if (low) drop(r.k, low, long, Math.max(3, poles.length), r.n * 7 + 1, gather! < W / 2 ? 1 : -1)
+  if (low) drop(r.k, low, down!.long, Math.max(3, poles.length), r.n * 7 + 1, down!.x < W / 2 ? 1 : -1, down!.ledges)
 }
 
 // Other aerials about the roof: [x, z, height of the foot above the roof, height of the pole, kind of pole].
 function aerials(r: Roof, list: [number, number, number, number, Aerial['pole'], Partial<Aerial>?][]) {
-  list.forEach(([x, z, up, high, pole, more], i) => aerial(r.k, [r.x + x, r.y + up + .012, z], { pole, high, guys: [[r.x + x + .8, r.y + up + .02, z + .7]], ...more }, r.n * 100 + 50 + i))
+  list.forEach(([x, z, up, high, pole, more], i) => {
+    aerial(r.k, [r.x + x, r.y + up + .012, z], { pole, high, guys: [[r.x + x + .8, r.y + up + .02, z + .7]], ...more }, r.n * 100 + 50 + i)
+    // Only a pole that stands on the slab marks it; some stand on a deck or a shack.
+    if (!up) mark(r.k, r.x + x, r.y, z, .26, .26, 'round')
+  })
 }
 
 // Tins of plants along the front coping at the given x, and (for the corner lot) along a side coping at given z.
@@ -59,7 +72,11 @@ function outPole(r: Roof, x: number, seed: number, dir: [number, number] = [0, -
 
 // A washing line between two posts on the roof.
 function line(r: Roof, a: [number, number], b: [number, number], high: number, seed: number) {
-  for (const [x, z] of [a, b]) r.k.pipe(iron(), [[r.x + x, r.y, z], [r.x + x, r.y + high + .1, z]], .018, ['#6a5444', '#8b8a84'], 6)
+  for (const [x, z] of [a, b]) {
+    r.k.pipe(iron(), [[r.x + x, r.y, z], [r.x + x, r.y + high + .1, z]], .018, ['#6a5444', '#8b8a84'], 6)
+    mark(r.k, r.x + x, r.y, z, .22, .22, 'round')
+    mark(r.k, r.x + x, r.y, z + .05, .4, .46, 'blot', '#6a3c20', 1)
+  }
   washLine(r.k, [r.x + a[0], r.y + high, a[1]], [r.x + b[0], r.y + high + .03, b[1]], seed)
 }
 
@@ -76,7 +93,7 @@ function platform(r: Roof, x0: number, x1: number, z0: number, z1: number, high:
 const build9: ((r: Roof) => void)[] = [
   // Lot 1: tank on a tall frame and a store shed at the back; washing pushed out over the street.
   r => {
-    parapetAerials(r, [[.14, .26, 5.2, 'bamboo'], [1.05, .24, 3.4, 'steel'], [2.25, .26, 4.5, 'bamboo', { twin: true }]], .045, 10)
+    parapetAerials(r, [[.14, .26, 5.2, 'bamboo'], [1.05, .24, 3.4, 'steel'], [2.25, .26, 4.5, 'bamboo', { twin: true }]], { x: .045, long: 10, face: -.06 })
     tins(r, [.36, .62, .86, 1.3, 1.56, 2.78])
     outPole(r, 1.92, 11); outPole(r, 2.5, 12)
     tank(r.k, r.x + 1.45, r.y, 5.3, { legs: 2.4, size: 1.1, round: true, seed: 1, to: [[r.x + .35, r.y + .08, 4.5], [r.x + .12, r.y + .08, 1]] })
@@ -87,7 +104,7 @@ const build9: ((r: Roof) => void)[] = [
   },
   // Lot 2: a pressed steel tank on a deck that straddles the hut, a screen of sheet along the west edge.
   r => {
-    parapetAerials(r, [[.1, .3, 3.0, 'steel', { small: true }], [1.2, .24, 4.2, 'steel', { twin: true }], [2.55, .24, 5.6, 'bamboo']], 3.055, 12)
+    parapetAerials(r, [[.1, .3, 3.0, 'steel', { small: true }], [1.2, .24, 4.2, 'steel', { twin: true }], [2.55, .24, 5.6, 'bamboo']], { x: 3.055, long: 12 })
     tins(r, [.5, .76, 1.5, 1.76, 2.2, 2.86])
     outPole(r, 1.0, 22)
     platform(r, .735, 3.074, 1.08, 3.98, 2.66)
@@ -108,7 +125,7 @@ const build9: ((r: Roof) => void)[] = [
   },
   // Lot 4: the tallest roof. A mast of pipe with two arrays, guyed, and a store shed at the back.
   r => {
-    parapetAerials(r, [[.45, .28, 5.0, 'bamboo'], [2.2, .28, 3.6, 'steel'], [2.8, .3, 7.2, 'steel', { twin: true, lean: [.05, .08], guys: [[r.x + .3, r.y + r.cop, .2], [r.x + 2.8, r.y, 3.4], [r.x + 1.2, r.y, 1.6]] }]], .16, 13)
+    parapetAerials(r, [[.45, .28, 5.0, 'bamboo'], [2.2, .28, 3.6, 'steel'], [2.8, .3, 7.2, 'steel', { twin: true, lean: [.05, .08], guys: [[r.x + .3, r.y + r.cop, .2], [r.x + 2.8, r.y, 3.4], [r.x + 1.2, r.y, 1.6]] }]], { x: .03, long: 13, face: -.12 })
     tins(r, [.24, .9, 1.16, 1.62, 1.88])
     outPole(r, 1.39, 41)
     shack(r.k, { x0: r.x + .62, x1: r.x + 2.8, z0: 6.4, z1: 7.8, y: r.y, high: 2.0, seed: 401, timber: 'w' })
@@ -117,12 +134,12 @@ const build9: ((r: Roof) => void)[] = [
   },
   // Lot 5: a shack of two storeys at the back, the upper one reached by a ladder.
   r => {
-    parapetAerials(r, [[1.1, .28, 5.4, 'bamboo'], [2.22, .28, 3.2, 'steel', { small: true }]], 1.52, 14)
+    parapetAerials(r, [[1.1, .28, 5.4, 'bamboo'], [2.22, .28, 3.2, 'steel', { small: true }]], { x: 1.52, long: 13.2, face: -.04 })
     tins(r, [.8, 1.32, 2.4])
     outPole(r, .2, 51); outPole(r, .98, 52)
     shack(r.k, { x0: r.x + .3, x1: r.x + 2.7, z0: 4.3, z1: 7.3, y: r.y, high: 2.25, drop: .15, seed: 501, timber: 'f', door: 'front' })
     for (const z of [4.7, 5.7, 6.7]) r.k.bar(matte(), r.x + 1.1, r.y + 2.4, z, 1.9, .08, .06, '#6b5a48')
-    shack(r.k, { x0: r.x + .3, x1: r.x + 1.9, z0: 4.6, z1: 6.8, y: r.y + 2.44, high: 1.9, drop: .3, seed: 502, door: 'east', timber: 'e' })
+    shack(r.k, { x0: r.x + .3, x1: r.x + 1.9, z0: 4.6, z1: 6.8, y: r.y + 2.44, high: 1.9, drop: .3, seed: 502, door: 'east', timber: 'e', marks: false })
     ladder(r.k, [r.x + 2.35, r.y, 3.55], [r.x + 2.35, r.y + 2.5, 4.25], [1, 0], 5)
     aerials(r, [[2.9, 3.8, 0, 6.0, 'bamboo'], [.42, 4.75, 4.36, 2.6, 'steel', { guys: [] }]])
     oilDrum(r.k, r.x + 2.72, r.y, 7.6, 5); planks(r.k, r.x + 1.4, r.y, 7.65, 2.2, 0, 53)
@@ -145,7 +162,7 @@ const build9: ((r: Roof) => void)[] = [
     // The fancier's signal: a long bamboo with a rag, waved to bring the flock down.
     r.k.pipe(matte(), [[r.x + 1.9, r.y, .32], [r.x + 1.96, r.y + 4.4, .2]], .02, ['#8f8468', '#b9a56c'], 6)
     r.k.solid(cloth(), drape(.5, .34, 2, .05, 7).rotateZ(-.25).translate(r.x + 2.22, r.y + 4.38, .2), '#b8392e')
-    parapetAerials(r, [[2.1, .28, 4.2, 'steel'], [2.86, .28, 5.6, 'bamboo', { twin: true }]], 3.03, 11)
+    parapetAerials(r, [[2.1, .28, 4.2, 'steel'], [2.86, .28, 5.6, 'bamboo', { twin: true }]], { x: 3.055, long: 11, ledges: BANDS })
     tins(r, [2.3, 2.56])
     shack(r.k, { x0: r.x + .25, x1: r.x + 2.0, z0: 4.3, z1: 7.2, y: r.y, high: 2.3, seed: 701, flue: true, timber: 'w', door: 'east' })
     line(r, [2.62, 3.8], [2.62, 7.5], 1.9, 73)
@@ -154,7 +171,7 @@ const build9: ((r: Roof) => void)[] = [
   },
   // Lot 8: a pressed steel tank on a frame, a boarded shed, washing out over the street.
   r => {
-    parapetAerials(r, [[.24, .28, 5.0, 'bamboo'], [1.15, .28, 2.8, 'steel', { small: true }], [1.62, .28, 3.8, 'steel']], .05, 8)
+    parapetAerials(r, [[.24, .28, 5.0, 'bamboo'], [1.15, .28, 2.8, 'steel', { small: true }], [1.62, .28, 3.8, 'steel']], { x: .03, long: 8, ledges: BANDS })
     tins(r, [.5, .74, 2.0, 2.26, 2.52, 2.82])
     outPole(r, .95, 81); outPole(r, 1.38, 82)
     tank(r.k, r.x + 2.2, r.y, 4.8, { legs: 2.2, size: 1.2, seed: 8, to: [[r.x + 2.8, r.y + .08, 3.9], [r.x + 2.84, r.y + .08, 2.6]] })
@@ -164,7 +181,7 @@ const build9: ((r: Roof) => void)[] = [
   },
   // Lot 9, the corner: tins along both copings, washing out over Tung Tsing Road, a ladder up to lot 8.
   r => {
-    parapetAerials(r, [[.35, .36, 4.6, 'bamboo'], [1.75, .36, 3.5, 'steel'], [2.75, .36, 5.2, 'bamboo', { twin: true }]], .3, 7)
+    parapetAerials(r, [[.35, .36, 4.6, 'bamboo'], [1.75, .36, 3.5, 'steel'], [2.75, .36, 5.2, 'bamboo', { twin: true }]], { x: .12, long: 1.7 })
     tins(r, [.6, .82, 1.5, 2.1, 2.36], .15)
     ;[2.2, 2.5, 3.9, 5.8, 6.1, 7.2].forEach((z, i) => tinPlant(r.k, r.x + 3.02, r.y + r.cop + .012, z, 900 + i))
     outPole(r, 4.5, 91, [1, 0], .95); outPole(r, 4.95, 92, [1, 0], .95)
@@ -185,7 +202,11 @@ const SLUNG: [[number, number, number, number], [number, number, number, number]
 
 export function build(): T.Object3D {
   const k = new Kit()
-  ROOFS.forEach((roof, n) => build9[n]({ k, x: n * W, n: n + 1, ...roof }))
+  ROOFS.forEach((roof, n) => {
+    // Marks stop at the edges of this roof: the next roof is higher or lower.
+    onRoof(n * W + .01, (n + 1) * W - .01, .02, 7.99)
+    build9[n]({ k, x: n * W, n: n + 1, ...roof })
+  })
   for (const [a, b, sag] of SLUNG) {
     const p: XYZ = [a[0] * W + a[1], ROOFS[a[0]].y + a[2], a[3]], q: XYZ = [b[0] * W + b[1], ROOFS[b[0]].y + b[2], b[3]]
     cable(k, hung(p, q, sag, 8), .0055)
