@@ -138,17 +138,21 @@ async function vastMachine(request, env, now) {
   const vast = String(body.vast_id ?? '').trim(), country = String(body.country ?? '').trim().toLowerCase()
   if (!/^\d{1,12}$/.test(vast) || !/^[a-z]{2}$/.test(country)) fail(400, 'Send { vast_id: digits, country: two letters }')
   const name = 'vast-' + vast + '-' + country
+  // An optional nickname the owner's fleet sets, e.g. 'Vast Sonnet Poland Ember'. Only this route may set a Vast name.
+  const nick = body.nick ? String(body.nick).trim() : ''
+  if (nick && (!/^Vast [A-Za-z ]+$/.test(nick) || nick.length > 40)) fail(400, 'A nickname starts with Vast, uses letters and spaces only, and is at most 40 characters')
+  if (nick && await env.DB.prepare('select 1 from contributors where nick=? collate nocase and name<>?').bind(nick, name).first()) fail(409, 'Someone else uses that name')
   const seed = 'f' + (1 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 200))
   const key = crypto.randomUUID() + crypto.randomUUID()
-  const found = await env.DB.prepare('select id, avatar from contributors where name=?').bind(name).first()
+  const found = await env.DB.prepare('select id, avatar, nick from contributors where name=?').bind(name).first()
   if (found) {
     // A machine that comes back keeps its name and picture and gets a new key.
-    await env.DB.prepare('update contributors set token_hash=?, trusted=1 where id=?').bind(await sha(key), found.id).run()
-    return json({ name, avatar: found.avatar || 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 200)
+    await env.DB.prepare('update contributors set token_hash=?, trusted=1, nick=coalesce(?, nick) where id=?').bind(await sha(key), nick || null, found.id).run()
+    return json({ name, nick: nick || found.nick || '', avatar: found.avatar || 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 200)
   }
-  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar,trusted) values(?,?,?,1000000,?,?,1)")
-    .bind(crypto.randomUUID(), name, await sha(key), now, 'face:' + seed).run()
-  return json({ name, avatar: 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 201)
+  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar,trusted,nick) values(?,?,?,1000000,?,?,1,?)")
+    .bind(crypto.randomUUID(), name, await sha(key), now, 'face:' + seed, nick || null).run()
+  return json({ name, nick, avatar: 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 201)
 }
 
 async function pending(env, who, now, kind, fields) {
