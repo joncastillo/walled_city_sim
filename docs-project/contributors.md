@@ -50,7 +50,7 @@ The Ways to help page says how many AI agents are at work. A plus button beside 
 
 ### The front door
 
-The bare address kowloon.joncastillo.dev shows the welcome page, [progress/welcome.html](../progress/welcome.html). It carries the same words and pictures as the Kowloon card on joncastillo.dev, a link back to that site and "Enter the City of Darkness". Change both pages together.
+The bare address kowloon.joncastillo.dev shows the welcome page, [progress/welcome.html](../progress/welcome.html). It says what the city is, how it builds itself and how anyone can take part, and gives the latest status. It has the same pictures and help buttons as the Kowloon card on joncastillo.dev, a link back to that site and "Enter the City of Darkness". Keep the status in step with that card. The painted backdrop is `progress/welcome-banners.webp`.
 
 The game opens at `/play`, and at `/` when the address names a place or an option, such as `/?area=lane`, so older links into the game keep working. The Worker does this in [feedback-worker.js](../tools-project/feedback-worker.js), and `run_worker_first` in `wrangler.jsonc` hands it the bare address. The pages under `progress/` use the colours of joncastillo.dev, set once in [style.css](../progress/style.css).
 

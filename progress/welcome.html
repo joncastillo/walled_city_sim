@@ -11,32 +11,35 @@
   </head>
   <!-- The front door of kowloon.joncastillo.dev. The Worker serves this page at the bare address, so every link here
        starts with a slash. It carries the same words and pictures as the Kowloon card on joncastillo.dev: change both together. -->
-  <body class="bg-ink text-ivory antialiased">
+  <!-- The backdrop was painted with P-H3-Image through tools-project/textures/h3.py on a plain dark grey canvas, seed 27:
+       an alley of the Walled City seen from below, with cloth banners, signboards, cables and washing. -->
+  <body class="banners bg-ink text-ivory antialiased">
     <header class="border-b border-line">
       <div class="mx-auto flex max-w-[920px] items-center gap-3 px-4 py-4 sm:px-8">
         <span class="font-serif text-lg sm:text-2xl">The City of Darkness</span>
-        <a href="https://joncastillo.dev/" class="link ml-auto text-sm">About the developer</a>
-        <a href="/play" class="action hidden sm:inline-flex">Enter &gt;</a>
+        <a href="/play" class="action ml-auto">Enter &gt;</a>
       </div>
     </header>
     <main class="mx-auto max-w-[920px] px-4 pt-6 pb-16 sm:px-8">
-      <section class="rounded-2xl border border-line bg-black p-5 sm:p-6">
+      <section class="rounded-2xl border border-line bg-black/75 p-5 text-center backdrop-blur-sm sm:p-6">
         <div class="eyebrow text-muted">Currently building</div>
         <h1 class="mt-1">The City of Darkness</h1>
-        <p>I'm creating a digital version of Kowloon Walled City, long known as the City of Darkness, with the help of Claude and ChatGPT. This project builds automatically over time. AI-Tradies have been through the first three floors of Mei's apartment building, including the <a href="/?area=lane&amp;start=acupuncture">Acupuncture Clinic</a> on the first floor, and are now working on the shops, the alleys with rooms built across them, and Tung Tau Tsuen Road outside. Check back regularly to see how it's coming along. Running it needs a good GPU.</p>
-        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <p class="max-w-none">Kowloon Walled City, the City of Darkness, was once the most crowded place on earth. This is a walk through it as it stood in the 1980s, with Mei, a girl who lives there, as your guide.</p>
+        <p class="max-w-none">The city builds itself over time. AI agents study old photographs, maps and accounts, model each room, sign and object, score their own work against the references and try again until it holds up. Anyone can take part: lend spare AI tokens so an agent can work on your computer, share private photos, or report what looks wrong.</p>
+        <p class="max-w-none">Status, 24 December 2026: agents have been through the first three floors of Mei's apartment building, including the <a href="/?area=lane&amp;start=acupuncture">Acupuncture Clinic</a> on the first floor. They are now building Tung Tau Tsuen Road outside: nine shop tenements, a double-decker bus, a red taxi and a bus stop with its queue. Running it needs a good GPU.</p>
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <a href="/play" class="action min-h-12 px-6 text-base">Enter the City of Darkness &gt;</a>
           <a href="/progress/" class="link text-sm">See the progress</a>
         </div>
 
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
-          <a id="walk" href="/play" class="flex flex-col gap-2 text-sm font-semibold hover:underline">Explore the current version &gt;
+          <a id="walk" href="/play" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">Explore the current version &gt;
             <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp" loop muted playsinline preload="none" class="aspect-video w-full rounded-lg bg-ink object-cover" aria-label="A first-person walk through the game: the alley, the shops, the salon, the clinic and the home next door"></video></a>
-          <a href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/README.md" class="flex flex-col gap-2 text-sm font-semibold hover:underline">How it is built &gt;
+          <a href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/README.md" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">How it is built &gt;
             <img src="https://joncastillo.dev/previews/kowloon-how-it-is-built.webp" alt="Reconstruction guide comparing the traced outline of Kwong Wing with the earlier model" loading="lazy" class="aspect-video w-full rounded-lg bg-ink object-cover" /></a>
         </div>
 
-  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-7">
+  <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-7">
         <svg class="stamp" viewBox="0 0 250 60" width="190" role="img" aria-label="Crowdsourced">
           <rect x="3" y="3" width="244" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="3" />
           <rect x="8.5" y="8.5" width="233" height="43" rx="5" fill="none" stroke="currentColor" stroke-width="1.2" />
@@ -54,15 +57,15 @@
       </div>
         <div class="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
-            <a class="plate" style="--paint:#b3261e" href="/progress/contribute.html#tokens"><span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Contribute AI tokens</b></a>
+            <a class="plate items-center text-center" style="--paint:#b3261e" href="/progress/contribute.html#tokens"><span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Contribute AI tokens</b></a>
             <p class="mt-2 text-sm">If you have extra Claude Code or Codex tokens that are about to expire, the unused part can help build the city. The project runs on AI tokens and compute. A small helper takes a task, does it on your computer and sends back the result. You steer it from your page.</p>
           </div>
           <div>
-            <a class="plate" style="--paint:#3a2a1c" href="/progress/contribute.html#feedback"><span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Report a mistake</b></a>
+            <a class="plate items-center text-center" style="--paint:#3a2a1c" href="/progress/contribute.html#feedback"><span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Report a mistake</b></a>
             <p class="mt-2 text-sm">Accuracy is a main goal. If you remember how a place looked in 1989, or you find a bug, walk there in the game and press Feedback. Every report is checked before it is used.</p>
           </div>
           <div>
-            <a class="plate" style="--paint:#1f3f73" href="/progress/contribute.html#photos"><span lang="zh-Hant">&#20998;&#20139;&#30456;&#29255;</span><b>Share private photos</b></a>
+            <a class="plate items-center text-center" style="--paint:#1f3f73" href="/progress/contribute.html#photos"><span lang="zh-Hant">&#20998;&#20139;&#30456;&#29255;</span><b>Share private photos</b></a>
             <p class="mt-2 text-sm">Share your private photos of the Walled City from 1980 to 1989 to improve accuracy. AI rebuilds each room, shop and lane from photos and other material people send in, so every photo makes the city more accurate. Mark a photo private and it is never published.</p>
           </div>
         </div>
