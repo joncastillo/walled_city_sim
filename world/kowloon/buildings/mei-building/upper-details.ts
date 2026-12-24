@@ -37,8 +37,23 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
     for (const [x, z, w, d, color] of [[-4.35, .4, 1.3, .7, '#423e36'], [-4.2, -.2, .7, .5, '#423e36'], [-3.3, 1.6, .5, .4, '#2a1c10'], [-2.3, 2.1, .7, .55, '#0e0b07']] as const)
       stain(x, floor + .006, z, w, d, color)
   }],
-  // The wiring along the west wall. The walls' dirt and the window sills are the shell's (dumpling-finish.ts).
-  'walls': [6, ({ rod, floor }) => {
+  'windows': [6, ({ add, stain, floor, windows }) => {
+    for (const side of ['north', 'south', 'east'] as const) for (const { from, to, sill } of windows[side]) {
+      if (sill <= 0 || sill > 1.6) continue
+      const mid = (from + to) / 2, wide = to - from, y = floor + sill
+      const [x, z] = side === 'east' ? [inner.east - .03, mid] : [mid, side === 'north' ? inner.north + .03 : inner.south - .03]
+      add(new T.BoxGeometry(side === 'east' ? .09 : wide + .12, .045, side === 'east' ? wide + .12 : .09), '#7c776a', x, y - .022, z, .85)
+      const face = side === 'east' ? '-x' : side === 'north' ? 'z' : '-z'
+      const [u, v] = side === 'east' ? [inner.east - .008, mid] : [mid, side === 'north' ? inner.north + .008 : inner.south - .008]
+      for (const s of [-1, 1]) stain(u + (side === 'east' ? 0 : s * wide * .4), y - .24, v + (side === 'east' ? s * wide * .4 : 0), .07, .4, '#2a1808', face)
+    }
+  }],
+  'walls': [6, ({ rod, stain, floor }) => {
+    for (let z = inner.north + .9; z < inner.south - 1; z += .4) {
+      stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .02, z, 2.2, .24, '#3a342a', 'x')
+      // Unlit, the band showed pale across the stair landing, so on the east it starts past the stair's wall.
+      if (z - 1.1 > stair.south) stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .24, '#3a342a', '-x')
+    }
     const x = inner.west + .016
     rod([[x, floor + 2.38, -2], [x, floor + 2.34, -.6], [x, floor + 2.39, .8], [x, floor + 2.33, 2.2]], .007, '#1c1b19')
   }],

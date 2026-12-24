@@ -1,0 +1,227 @@
+// What stands and hangs against each wall of the stair well, storey by storey. Which things a household left where is
+// inferred. All lit live: it was added after the floors were baked.
+import * as T from 'three'
+import { tag } from '../../../../engine/tag'
+import { random, rod, wire } from '../../../../engine/objects'
+import { paintedMap } from '../../../../materials/painted'
+import { aged } from '../../../../materials/oxidation'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { broom } from '../../../../components/household/broom'
+import { mop } from '../../../../components/household/balcony-things'
+import { pail } from '../../../../components/household/pail'
+import { refuseSack } from '../../../../components/props/street-litter'
+import { doorShrine } from '../../../../components/household/shrine/door-god'
+import { hideFromBake } from './stair-upper'
+import { fitted } from './layout'
+import { floorY, inner, stair, top } from './plan'
+
+/** The storeys whose stair is dressed. The bare building of the phones keeps its upper floors empty. */
+const storeys = () => Array.from({ length: fitted.rooms ? top - 1 : 3 }, (_, i) => i + 1)
+
+// Soft dark under a thing standing on the floor.
+let soft: T.MeshBasicMaterial | undefined
+function contact(g: T.Object3D, x: number, y: number, z: number, wide: number, deep = wide) {
+  soft ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(64, 64, c => {
+    const dark = c.createRadialGradient(32, 32, 3, 32, 32, 32)
+    dark.addColorStop(0, 'rgba(6,4,2,.75)')
+    dark.addColorStop(1, 'rgba(6,4,2,0)')
+    c.fillStyle = dark
+    c.fillRect(0, 0, 64, 64)
+  }) })
+  const mark = new T.Mesh(new T.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2), soft)
+  mark.position.set(x, y + .004, z)
+  g.add(mark)
+}
+
+// Water off a window sill: brown runs of uneven length with a dark mouldy head.
+const runs = new Map<number, T.MeshBasicMaterial>()
+function sillRuns(seed: number) {
+  let found = runs.get(seed)
+  if (!found) runs.set(seed, found = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(256, 256, c => {
+    const r = random(611 + seed)
+    for (let i = 0; i < 46; i++) {
+      const x = 20 + r() * 216, long = 30 + r() ** 2 * 215, wide = 1 + r() * r() * 11
+      const run = c.createLinearGradient(0, 0, 0, long)
+      run.addColorStop(0, `rgba(48,34,16,${.25 + r() * .35})`)
+      run.addColorStop(1, 'rgba(70,50,24,0)')
+      c.fillStyle = run
+      c.fillRect(x, 0, wide, long)
+    }
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = `rgba(16,20,12,${.15 + r() * .4})`
+      c.beginPath()
+      c.arc(14 + r() * 228, r() ** 3 * 46, .6 + r() * 3.2, 0, 7)
+      c.fill()
+    }
+  }) }))
+  return found
+}
+
+// The landing's street-side wall: stains under the window, the broom corner to its north and, south of it, the earth
+// god of the door on every other floor.
+function eastWall(g: T.Group, n: number) {
+  const y = floorY(n), face = inner.east
+  const stain = new T.Mesh(new T.PlaneGeometry(.98, .92), sillRuns(n % 3))
+  stain.position.set(face - .003, y + .5, -3.15)
+  stain.rotation.y = -Math.PI / 2
+  g.add(stain)
+  const stand = (thing: T.Object3D, x: number, z: number, turn = 0, shade = .34) => {
+    thing.position.set(x, y + .002, z)
+    thing.rotation.y = turn
+    g.add(thing)
+    contact(g, x, y, z, shade)
+  }
+  const kind = n % 4
+  // The broom's own handle leans a little to +x; a touch more rests it on the wall.
+  if (kind === 0 || kind === 3) {
+    const sweep = broom(79 + n, n > 4 ? 'twig' : 'grass')
+    sweep.rotation.z = -.085
+    stand(sweep, face - .235, -3.93)
+  }
+  if (kind === 1) {
+    const wet = mop(8 + n)
+    wet.rotation.z = -.2
+    stand(wet, face - .22, -3.78, 0, .12)
+    stand(pail(n > 5 ? '#a8382c' : '#4f8a68', .13, .24), face - .19, -3.99, -.6)
+  }
+  if (kind === 2) stand(refuseSack(n), face - .27, -3.86, n * 1.7, .55)
+  if (kind === 3) stand(pail('#7a7f86', .11, .2), face - .15, -3.72, 2.4, .26)
+  if (n % 2 === 0) {
+    const shrine = doorShrine(n)
+    shrine.position.set(face, y + .002, -2.43)
+    shrine.rotation.y = -Math.PI / 2
+    g.add(shrine)
+    contact(g, face - .07, y, -2.43, .16, .3)
+  }
+}
+
+// One cell of the sheet of painted signs (4 across, 3 down), 'wide' metres square, flat on the north wall.
+let paintwork: T.MeshStandardMaterial | undefined
+function sign(cell: number, wide: number) {
+  paintwork ??= new T.MeshStandardMaterial({ map: paintedMap('stairsigns', 'color'), transparent: true, depthWrite: false,
+    roughness: .65, polygonOffset: true, polygonOffsetFactor: -3 })
+  const geometry = new T.PlaneGeometry(wide, wide), uv = geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (cell % 4 + uv.getX(i)) / 4, (2 - Math.floor(cell / 4) + uv.getY(i)) / 3)
+  return new T.Mesh(geometry, paintwork)
+}
+
+// Where shoulders and hands brush the narrow flight's wall: a greasy band, broken and darkest in its middle.
+let greasy: T.MeshBasicMaterial | undefined
+function rubBand(length: number) {
+  greasy ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(512, 128, c => {
+    const r = random(917)
+    for (let i = 0; i < 900; i++) {
+      const x = 14 + r() * 484, y = 64 + (r() - .5) * r() * 110
+      c.fillStyle = `rgba(30,20,8,${.03 + r() * .09})`
+      c.beginPath()
+      c.ellipse(x, y, 3 + r() * 16, 1 + r() * 5, (r() - .5) * .5, 0, 7)
+      c.fill()
+    }
+  }) })
+  return new T.Mesh(new T.PlaneGeometry(length, .42), greasy)
+}
+
+// The long wall beside the first flight of each storey: services raking up with the steps, the rub of passing people,
+// the storey painted by the landing and, here and there, a warning.
+function northWall(g: T.Group, n: number) {
+  const y = floorY(n), h = floorY(n + 1) - y, face = inner.north
+  // The nosing line of the flight, as far as the half landing.
+  const run = stair.entry - stair.turn, slope = Math.atan2(h / 2, run), length = Math.hypot(run, h / 2)
+  const along = (x: number, above: number) => y + (stair.entry - x) / run * h / 2 + above
+  const band = rubBand(length + .1)
+  band.position.set((stair.entry + stair.turn) / 2, along((stair.entry + stair.turn) / 2, 1.02), face + .003)
+  band.rotation.z = -slope
+  g.add(band)
+  // The first floor already has its writing and its own pipes there.
+  if (n === 1) return
+  const number = sign(n - 2, .56)
+  number.position.set(-2.12 - (n % 3) * .08, y + 1.52, face + .004)
+  number.rotation.z = (n % 3 - 1) * .03
+  g.add(number)
+  if (n % 3 === 0) {
+    const warning = sign(9 + n / 3 % 2, .52)
+    warning.position.set(-3.6, along(-3.6, 1.02), face + .005)
+    g.add(warning)
+  }
+  const iron = aged('#4a463c'), galvanised = aged('#7d8078'), plastic = new T.MeshStandardMaterial({ color: n % 2 ? '#5e6b70' : '#8a8577', roughness: .55 })
+  // Two or three pipes of odd sizes, clipped to the wall, turning up at the foot of the flight.
+  for (const [k, radius] of [.021, .012, .016].slice(0, 2 + (n + 1) % 2).entries()) {
+    const above = 1.34 + k * .085, z = face + radius + .012, finish = [galvanised, iron, plastic][(k + n) % 3]
+    const low: [number, number, number] = [stair.entry - .12, along(stair.entry - .12, above), z]
+    const high: [number, number, number] = [stair.turn + .1, along(stair.turn + .1, above), z]
+    rod(g, low, high, radius, finish, 10)
+    rod(g, low, [low[0] + .07, low[1] - .06, z], radius, finish, 10)
+    rod(g, [low[0] + .07, low[1] - .06, z], [low[0] + .07, y + .03, z], radius, finish, 10)
+    for (const [px, py] of [low, [low[0] + .07, low[1] - .06], high]) {
+      const joint = new T.Mesh(new T.SphereGeometry(radius * 1.35, 10, 8), iron)
+      joint.position.set(px, py, z)
+      g.add(joint)
+    }
+    for (let x = stair.turn + .45 + k * .07; x < stair.entry - .3; x += .62) {
+      const clip = new T.Mesh(new T.BoxGeometry(.022, radius * 3.6, radius * 2 + .014), iron)
+      clip.position.set(x, along(x, above), face + radius + .006)
+      clip.rotation.z = -slope
+      g.add(clip)
+    }
+  }
+  // A telephone or aerial lead pinned above them, sagging between its nails.
+  const lead: [number, number, number][] = []
+  for (let i = 0; i <= 10; i++) {
+    const x = stair.entry - .05 - i * (run - .1) / 10
+    lead.push([x, along(x, 1.68 - (i % 2) * (.035 + (i + n) % 3 * .012)), face + .012])
+  }
+  wire(g, lead, .0045, n % 2 ? '#1a1816' : '#77756a')
+}
+
+// Pasted paper cut from a painted sheet: 'from' to 'to' is the part of the sheet's width it takes.
+const sheets = new Map<'stairbills' | 'doorluck', T.MeshStandardMaterial>()
+function pasted(name: 'stairbills' | 'doorluck', wide: number, high: number, from: number, to: number, seed: number) {
+  let material = sheets.get(name)
+  if (!material) sheets.set(name, material = new T.MeshStandardMaterial({ map: paintedMap(name, 'color'), alphaTest: .5, roughness: .92 }))
+  const geometry = new T.PlaneGeometry(wide, high, 10, 14), at = geometry.attributes.position, uv = geometry.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i) / wide, y = at.getY(i) / high
+    // Paste ridges, and one foot corner come away from the plaster.
+    at.setZ(i, .0012 * (1 + Math.sin(x * 31 + y * 17 + seed)) + .016 * Math.max(0, (seed % 2 ? x : -x) - y - .65))
+    uv.setX(i, from + uv.getX(i) * (to - from))
+  }
+  geometry.computeVertexNormals()
+  return new T.Mesh(geometry, material)
+}
+
+// The wall beside the second flight of each storey and round its door: the rub of shoulders, layers of handbills, and
+// over the door the household's paper for safe going out and coming in.
+function southWall(g: T.Group, n: number) {
+  const y = floorY(n), h = floorY(n + 1) - y, face = stair.south
+  const run = stair.entry - stair.turn, slope = Math.atan2(h / 2, run), length = Math.hypot(run, h / 2)
+  const along = (x: number, above: number) => y + h / 2 + (x - stair.turn) / run * h / 2 + above
+  const flat = (thing: T.Object3D, x: number, at: number, out: number, tilt: number) => {
+    thing.position.set(x, at, face - out)
+    thing.rotation.set(0, Math.PI, tilt)
+    g.add(thing)
+  }
+  const middle = (stair.entry + stair.turn) / 2
+  // Turned to face north, so the slope's sign turns with it.
+  flat(rubBand(length + .1), middle, along(middle, 1.0), .003, -slope)
+  const r = random(331 + n * 17), count = 1 + (n * 7) % 4
+  let x = stair.turn + .3 + r() * .5
+  for (let i = 0; i < count && x < stair.entry - .25; i++) {
+    const kind = Math.floor(r() * 3)
+    flat(pasted('stairbills', .25, .375, kind / 3, (kind + 1) / 3, n + i), x, along(x, 1.28 + r() * .22), .005 + i * .0012, (r() - .5) * .14)
+    x += .17 + r() * .42
+  }
+  // The ground floor's door is the street door.
+  if (n) flat(pasted('doorluck', .48, .12, 0, 1, n), -2.2 + (r() - .5) * .05, y + 2.27, .004, (r() - .5) * .035)
+}
+
+export function stairWalls(g: T.Group) {
+  for (const n of [0, ...storeys()]) {
+    const walls = tag(new T.Group(), 'home-walls')
+    if (n) {
+      eastWall(walls, n)
+      northWall(walls, n)
+    }
+    southWall(walls, n)
+    g.add(hideFromBake(walls))
+  }
+}
