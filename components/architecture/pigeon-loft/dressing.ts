@@ -103,7 +103,7 @@ export function dressLoft(g: T.Group, { w, d, h, leg }: LoftSize, roof: T.Mesh) 
   const spill = droppings(.82, .34, 130, 5)
   spill.position.set(-.2, leg + .137, front + .2)
   const under = droppings(w + .5, d + .55, 1100, 9)
-  under.position.set(0, .0035, .14)
+  under.position.set(0, .0046, .14)
   g.add(spill, under)
 }
 

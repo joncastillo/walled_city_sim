@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { roofScreed } from '../../../../components/architecture/roof-screed'
 import { pipeBand, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
 import { clothesPeg, loosePeg } from '../../../../components/household/clothes-peg'
 import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
@@ -124,24 +125,20 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
     run(lot.north, lot.south, (inner.east + lot.east) / 2, false, .2)
   })
   about(g, 'home-roof-floor', () => {
-    // Patches of tar over cracks, grit, and the outlet by the drain stack.
-    for (let i = 0; i < 7; i++) {
-      const x = inner.west + .4 + rng() * (inner.east - inner.west - .8), z = -1.6 + rng() * 4
-      // Ragged strips, each a few overlapping dabs along the crack.
-      const turn = rng() * Math.PI
-      for (let k = -2; k <= 2; k++) {
-        const px = x + Math.cos(turn) * k * .07, pz = z + Math.sin(turn) * k * .07 + (rng() - .5) * .04
-        rod(g, [px, y, pz], [px, y + .002 + (i * 5 + k + 2) * .0001, pz], .03 + rng() * .035, '#4a4c4c', 7)
-      }
-    }
-    for (let i = 0; i < 110; i++) {
-      const x = inner.west + rng() * (inner.east - inner.west), z = stair.south + .15 + rng() * (inner.south - stair.south - .2)
-      box(g, [x, y + .006, z], [.01 + rng() * .025, .012, .01 + rng() * .025], i % 3 ? '#77736a' : '#8d5f45')
-    }
+    const west = stair.west - .12, south = stair.south + .12
+    const screed = roofScreed(
+      [[inner.west, inner.east, south, inner.south], [inner.west, west, inner.north, south]],
+      { bounds: [inner.west, inner.east, inner.north, inner.south], outlet: [stack.x, inner.south - .17],
+        walls: [[inner.west, inner.south, inner.east, inner.south], [inner.west, inner.north, inner.west, inner.south],
+          [inner.west, inner.north, west, inner.north], [inner.east, south, inner.east, inner.south],
+          [west, south, inner.east, south], [west, inner.north, west, south]] },
+      311)
+    screed.position.y = y
+    g.add(screed)
   })
   about(g, 'shop-drainpipe', () => {
     const outlet = roofOutlet(.105)
-    outlet.position.set(stack.x, y, inner.south - .17)
+    outlet.position.set(stack.x, y + .002, inner.south - .17)
     g.add(outlet)
     // Bands back to the parapet, a tarred repair above the coping and the open head of the vent.
     for (const h of [y - .3, y + .62]) {
@@ -169,7 +166,7 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
     pegTin(g, -3.62, y + 1.056, lot.south - .09)
     for (const [x, turn] of [[-3.46, .5], [-3.38, 2.1]]) g.add(loosePeg(x * 13, x, y + 1.056, lot.south - .1, turn))
     for (const [x, z, turn] of [[-4.62, 2.7, .3], [-3.9, 2.52, 2.4], [-3.82, 2.58, 4], [-2.75, 2.82, 1.3], [-2.4, 2.35, 5.2]])
-      g.add(loosePeg(x * 17, x, y, z, turn))
+      g.add(loosePeg(x * 17, x, y + .003, z, turn))
   })
   // The stair head's roof gets a drip edge.
   about(g, 'home-walls', () => {
