@@ -26,9 +26,24 @@ export function drawnLike(object: T.Mesh) {
   return [object.type, object.receiveShadow, !!copies.isInstancedMesh, !!copies.instanceColor, !!copies.morphTexture, ...lists, ...shapes].join()
 }
 
-// One object for each pair of material and way of drawing it.
+// Three.js turns each reflection picture into a blurred one when the first material that wears it is compiled. It
+// draws that at once with shaders of its own, which wait behind every shader handed over before: the page
+// stood still for 15 s in the street and for 30 s more in the far road (2026-12-25). So hand over one wearer of
+// each reflection picture before anything else. 'seen' keeps the pictures that have had theirs.
+export function firstToReflect(object: T.Object3D, seen: Set<T.Texture>) {
+  let first = false
+  for (const material of [(object as T.Mesh).material].flat()) {
+    const { envMap } = material as T.MeshStandardMaterial
+    if (!envMap || seen.has(envMap)) continue
+    seen.add(envMap)
+    first = true
+  }
+  return first
+}
+
+// One object for each pair of material and way of drawing it. Those that must go first are at the start.
 function oneOfEach(scene: T.Object3D) {
-  const chosen: T.Object3D[] = [], seen = new Set<string>()
+  const chosen: T.Object3D[] = [], first: T.Object3D[] = [], seen = new Set<string>(), reflections = new Set<T.Texture>()
   scene.traverse(object => {
     const drawn = object as T.Mesh
     if (!drawn.material || !drawn.geometry) return
@@ -41,9 +56,9 @@ function oneOfEach(scene: T.Object3D) {
       fresh = true
     }
     // Three would go on into the object's children, and count a lamp among them twice.
-    if (fresh) chosen.push(standIn(object))
+    if (fresh) (firstToReflect(object, reflections) ? first : chosen).push(standIn(object))
   })
-  return chosen
+  return [...first, ...chosen]
 }
 
 // 'target' is what the scene is drawn into, as a shader depends on it. 'told' hears how many shaders are
