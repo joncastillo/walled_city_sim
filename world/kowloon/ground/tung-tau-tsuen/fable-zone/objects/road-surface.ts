@@ -21,7 +21,7 @@ function lay(b: Bag, m: T.Material, [rx, ry, rw, rh]: Rect, x: number, z: number
 
 // The same piece with real relief: it rises from its edges into a lumpy crown `high` metres up, as a hand-laid patch
 // stands proud of the road, with hollows where the fill has settled. Cells are about 7 cm.
-function mound(b: Bag, m: T.Material, [rx, ry, rw, rh]: Rect, x: number, z: number, w: number, d: number, y: number, spin: number, high: number, lump: number, seed: number, rim = .045) {
+export function mound(b: Bag, m: T.Material, [rx, ry, rw, rh]: Rect, x: number, z: number, w: number, d: number, y: number, spin: number, high: number, lump: number, seed: number, rim = .045, tint = '#ffffff') {
   const map = (m as T.MeshStandardMaterial).map!.image as { width: number, height: number }
   // Rows and columns of points: close together round the edge, where the lip of the patch rises, then about 7 cm apart.
   const stops = (long: number) => { const n = Math.max(2, Math.ceil((long - 2 * rim) / .07)), out = [0, rim * .3]; for (let i = 0; i <= n; i++) out.push(rim + (long - 2 * rim) * i / n); return [...out, long - rim * .3, long].map(v => v - long / 2) }
@@ -38,7 +38,7 @@ function mound(b: Bag, m: T.Material, [rx, ry, rw, rh]: Rect, x: number, z: numb
     uv.setXY(i, (rx + (px / w + .5) * rw) / map.width, 1 - (ry + (.5 - pz / d) * rh) / map.height)
   }
   geo.computeVertexNormals()
-  b.put(m, geo, { at: [x, y, z], turn: [-Math.PI / 2, 0, spin], fixedUV: true })
+  b.put(m, geo, { at: [x, y, z], turn: [-Math.PI / 2, 0, spin], tint, fixedUV: true })
 }
 
 // Trenches dug for pipes and cables and filled again, each in its own batch of material.
