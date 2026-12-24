@@ -48,7 +48,8 @@ def batches(name):
             group += part
     groups += [group] if group else []
     if len(groups) > 1 and len(groups[-1]) < 10:      # a few left over: they join the batch before
-        groups[-2] += groups.pop()
+        few = groups.pop()
+        groups[-1] += few
     made = []
     for n, group in enumerate(groups, 1):
         key = 'photo/%s/%d' % (name, n)
