@@ -85,7 +85,8 @@ export function boxLorry(color = '#c7cdd0') {
   for (let i = 0; i < 16; i++) k.box(steel, .012, 1.02 + i * .125, 0, .02, .11, 1.8)
   for (const s of [-1, 1]) {
     for (const u of [.02, 4.1]) k.box(steel, -u, 2, s * 1.01, .06, 2.14, .04)
-    k.box(steel, -2.06, 3.06, s * 1.01, 4.1, .05, .04); k.box(steel, -2.06, .95, s * 1.01, 4.1, .06, .04)
+    // The long rails are thinner than the corner cappings they meet, so their faces do not share a plane.
+    k.box(steel, -2.06, 3.06, s * 1.01, 4.02, .05, .03); k.box(steel, -2.06, .95, s * 1.01, 4.02, .06, .03)
     k.box(trim, -2.3, .66, s * .42, 4.4, .16, .09)
     k.pane([[4.5, 1.42], [5.68, 1.42], [5.52, 2.1], [4.5, 2.1]], s * .988)
     for (const u of [4.32, 5.7]) k.box(trim, -u, 1.02, s * .988, .012, .74, .006)
@@ -208,7 +209,7 @@ export function handcart(seed = 3) {
 }
 
 // A bus stop post with a round flag, on the far kerb. Its place is invented: U24 shows people waiting on that side.
-function busStop() {
+export function busStop() {
   const g = new T.Group(), post = std('#b9b7ae', .5, .3)
   const pole = new T.Mesh(new T.CylinderGeometry(.04, .04, 2.7, 10), post); pole.position.y = 1.35; g.add(pole)
   const flag = new T.Mesh(new T.CylinderGeometry(.24, .24, .03, 24).rotateX(Math.PI / 2), lettered(128, 128, '#a3261d', c => { c.fillStyle = '#f2ecd2'; c.font = '700 44px sans-serif'; c.textAlign = 'center'; c.fillText('BUS', 64, 58); c.fillText('STOP', 64, 100) }, 80))

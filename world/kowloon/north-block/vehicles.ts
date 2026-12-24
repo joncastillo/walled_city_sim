@@ -167,7 +167,7 @@ export function lorry(color: string) {
     // Drop side with posts and hinges.
     k.add(uvSide(new T.BoxGeometry(2.52, .44, .05)), skin, -1.28, .98, s * .84)
     for (const u of [.04, 1.28, 2.52]) k.box(trim, -u, .99, s * .875, .05, .48, .03)
-    k.box(steel, -1.28, 1.21, s * .84, 2.52, .03, .065)
+    k.box(steel, -1.28, 1.21, s * .84, 2.5, .03, .065)
     for (const u of [.85, 3.3]) k.wheel(u, s)
     k.box(rubber, -.34, .36, s * .76, .03, .34, .28)
   }
@@ -175,7 +175,7 @@ export function lorry(color: string) {
   screen.rotation.z = -.28
   k.box(trim, -2, .58, 0, 3.6, .16, .9)
   k.box(std('#5d4a35', .95), -1.28, .74, 0, 2.56, .07, 1.66)
-  k.add(uvSide(new T.BoxGeometry(.05, .44, 1.66)), skin, -.02, .98)
+  k.add(uvSide(new T.BoxGeometry(.05, .43, 1.64)), skin, -.02, .975)
   k.box(trim, -2.58, 1.14, 0, .05, .76, 1.62)
   // Sacks, taped cartons and a slatted crate roped on the bed.
   const hessian = sacking(), wood = std('#8a6a44', .95), rope = std('#b5a272', 1)

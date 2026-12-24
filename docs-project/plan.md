@@ -15,6 +15,12 @@ location. A good camera match cannot verify hidden surfaces. Use the
 
 ## Current scope
 
+**The experimental north block is paused (owner, 2026-12-24). All main work happens on the original scene**, the one
+that opens with no `preview` in the address. Do not add to `?preview=block`: it will be removed. Work that was done
+there is moved into the original scene instead, as the [road](tung-tau-tsuen-road.md#original-scene-2026-12-24) was.
+
+One stretch of the road is a [Fable-only zone](fable-zone.md): no other model works there.
+
 Refine the original 26 m of Kwong Ming Street between the two junctions.
 Start in the playable lane with `?area=lane`. Keep the north passage open to Tung Tau Tsuen Road.
 Use the [original lane brief](original-lane-run.md) for the boundary,

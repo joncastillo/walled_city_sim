@@ -156,6 +156,7 @@ export async function start() {
       ? await (await import('../components/characters/mei/preview')).preview(scene, camera, canvas)
         : mode === 'sign'
           ? (await import('../components/signs/enamel/preview')).preview(scene, camera)
+          : mode === 'fable' ? await (await import('../world/kowloon/ground/tung-tau-tsuen/fable-zone/preview')).preview(scene, camera)
           : mode === 'block' ? await (await import('../world/kowloon/north-block/preview')).preview(scene, camera, canvas)
     : mode === 'street' ? (await import('../world/kowloon/ground/kwong-ming/rebuild/walk')).rebuilt(scene, camera, canvas)
     : mode === 'plan' ? (await import('../world/kowloon/ground/kwong-ming/graybox/preview')).preview(scene, camera, canvas)

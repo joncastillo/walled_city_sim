@@ -175,7 +175,7 @@ async function check(env, who, now, id, note) {
     'VERDICT: wrong (the project sources clearly show the report is mistaken, or it is spam)',
     'VERDICT: unsure (you cannot tell. A memory of the place that the sources neither confirm nor contradict is unsure.)',
   ].filter((line, index) => line || index === 2 || index === 8).join('\n')
-  await env.DB.prepare('insert into tasks(id,title,brief,created,note) values(?,?,?,?,?)').bind(crypto.randomUUID(), clean('Check a visitor report: ' + note.place, 120), brief, now, id).run()
+  await env.DB.prepare("insert into tasks(id,title,brief,created,note,kind) values(?,?,?,?,?,'reports')").bind(crypto.randomUUID(), clean('Check a visitor report: ' + note.place, 120), brief, now, id).run()
 }
 
 async function used(env, who, now) {
@@ -258,7 +258,7 @@ async function claim(request, env, who, now) {
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40)
-  // Tasks the person picked come first, then the oldest this computer can do. In manual mode only the picks count.
+  // Tasks the person picked come first, then rendering before the other kinds, the oldest first. In manual mode only the picks count.
   // Another worker may take one first, so the next is tried.
   const first = row => 2 * (row.picker === who.id) + (row.id === wanted)
   const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || row.picker === who.id)).sort((one, two) => first(two) - first(one))
@@ -271,10 +271,13 @@ async function claim(request, env, who, now) {
   return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
 }
 
-// The tasks nobody holds that this person's tools can do, oldest first. Nobody checks their own report.
+// The kinds of task, in the order they are handed out: rendering comes first. The page lists tasks under these.
+const KINDS = ['rendering', 'characters', 'narration', 'reports', 'map', 'other']
+const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' then " + place).join(' ') + ' else ' + KINDS.length + ' end'
+// The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) order by created limit 200')
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 200')
     .bind(now, ...tools, who.id).all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
@@ -422,7 +425,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, requires, created from tasks where state='open' order by created limit 100").all(),
+    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 100').all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -439,7 +442,7 @@ async function dashboard(env, who, now) {
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online: Boolean(mine) || (who.seen || '') > ago(now, ONLINE_MINUTES),
       doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
-    open: open.slice(0, 60).map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, picked: row.picker === who.id,
+    open: open.slice(0, 60).map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
       fits: !who.hardware || fits(machine(read(row.requires)), has) })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
@@ -558,7 +561,7 @@ async function judged(env, now, id, verdict, reason) {
   const brief = 'A visitor reported this, and an agent that checked it found the report right:\n' + JSON.stringify(note.text) + '\nPlace: ' + JSON.stringify(note.place) + (note.target ? ', pointing at ' + JSON.stringify(note.target) : '')
     + '\n\nWhat the checking agent said needs doing:\n' + (reason || 'It gave no details. Work them out from the report.')
   // A scene that cannot be fixed in the text files needs its model rebuilt, so only a computer with Blender gets the task.
-  await env.DB.prepare('insert into tasks(id,title,brief,created,requires,fixes) values(?,?,?,?,?,?)')
+  await env.DB.prepare("insert into tasks(id,title,brief,created,requires,fixes,kind) values(?,?,?,?,?,?,'reports')")
     .bind(crypto.randomUUID(), clean('Fix what a visitor reported: ' + note.place, 120), clean(brief, 6000), now, JSON.stringify(machine({ programs: note.category === 'scene' ? ['blender'] : [] })), id).run()
 }
 
@@ -644,10 +647,11 @@ async function gift(request, env, now) {
 async function addTask(request, env, now) {
   const body = await request.json().catch(() => ({}))
   const title = clean(body.title, 120), brief = clean(body.brief, 6000), needs = ['claude', 'codex'].includes(body.needs) ? body.needs : 'any'
+  const kind = KINDS.includes(body.kind) ? body.kind : 'other'
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
   const id = crypto.randomUUID()
-  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires) values(?,?,?,?,?,?,?)')
-    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires))).run()
+  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind) values(?,?,?,?,?,?,?,?)')
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind).run()
   return json({ id }, 201)
 }
 

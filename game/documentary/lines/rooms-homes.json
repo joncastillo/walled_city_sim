@@ -11,6 +11,7 @@
     "de": "Ein Etagenbett aus Stahlrohr, zwei Betten auf der Bodenfläche von einem.",
     "fr": "Un lit superposé en tube d'acier, deux lits sur la surface au sol d'un seul.",
     "es": "Una litera de tubo de acero, dos camas en el espacio de una.",
+    "hi": "स्टील की नली का बना दो मंज़िला पलंग, एक बिस्तर की जगह में दो बिस्तर।",
     "source": "view"
    },
    {
@@ -21,6 +22,7 @@
     "de": "Eine übliche Wohnung hat hier etwa dreiundzwanzig Quadratmeter. Also gehen die Betten nach oben, nicht zur Seite.",
     "fr": "Un logement ordinaire ici fait environ vingt-trois mètres carrés. Alors les lits montent, ils ne s'étalent pas.",
     "es": "Un departamento normal de aquí mide unos veintitrés metros cuadrados. Así que las camas van para arriba, no para los lados.",
+    "hi": "यहाँ आम फ़्लैट लगभग तेईस वर्ग मीटर का होता है। इसलिए बिस्तर ऊपर की ओर जाते हैं, अगल-बग़ल नहीं।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -31,6 +33,7 @@
     "de": "Das obere Bett ist das beste. Du kannst mit den Zehen die Decke berühren.",
     "fr": "La couchette du haut est la meilleure. On peut toucher le plafond avec les orteils.",
     "es": "La cama de arriba es la mejor. Puedes tocar el techo con los dedos de los pies.",
+    "hi": "ऊपर वाला बिस्तर सबसे अच्छा है। आप पैर की उँगलियों से छत छू सकते हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -47,6 +50,7 @@
     "de": "An jedem Stück dieser Wand hängt etwas. Töpfe, Taschen, ein Spiegel, ein Kalender.",
     "fr": "Chaque bout de ce mur a quelque chose d'accroché. Des casseroles, des sacs, un miroir, un calendrier.",
     "es": "Cada pedacito de esta pared tiene algo colgado. Ollas, bolsas, un espejo, un calendario.",
+    "hi": "इस दीवार के हर हिस्से पर कुछ न कुछ टँगा है। बर्तन, थैले, एक आईना, एक कैलेंडर।",
     "source": "view"
    },
    {
@@ -57,6 +61,7 @@
     "de": "Die große Zeichnung unserer Stadt zeigt solche Wände in fast jedem Zimmer. Ohne Platz für Schränke ist die Wand der Schrank.",
     "fr": "Le grand dessin de notre Citadelle montre des murs comme celui-ci dans presque chaque pièce. Sans place pour des armoires, le mur est l'armoire.",
     "es": "El dibujo grande de nuestra Ciudad muestra paredes así en casi todos los cuartos. Sin espacio para roperos, la pared es el ropero.",
+    "hi": "हमारी बस्ती के बड़े नक़्शे में लगभग हर कमरे में ऐसी दीवारें दिखती हैं। अलमारियों की जगह नहीं है, इसलिए दीवार ही अलमारी है।",
     "source": "Grand Panorama section of Kowloon Walled City"
    },
    {
@@ -67,6 +72,7 @@
     "de": "Man sagt, Frau Chan habe 1975 an so einer Wand ihren Goldring verloren. Sie sagt, er ist noch da oben, hinter irgendetwas.",
     "fr": "On raconte que Madame Chan a perdu sa bague en or sur un mur comme celui-ci en 1975. Elle dit qu'elle est toujours là-haut, derrière quelque chose.",
     "es": "Dicen que la señora Chan perdió su anillo de oro en una pared así en 1975. Ella dice que sigue ahí arriba, detrás de algo.",
+    "hi": "कहते हैं कि मिसेज़ चान की सोने की अँगूठी उन्नीस सौ पचहत्तर में ऐसी ही दीवार पर खो गई थी। वे कहती हैं कि वह अब भी वहीं ऊपर है, किसी चीज़ के पीछे।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -83,6 +89,7 @@
     "de": "Ein geblümtes Laken an einem Draht, vor das Bett gezogen.",
     "fr": "Un drap à fleurs sur un fil de fer, tiré devant le lit.",
     "es": "Una sábana de flores en un alambre, corrida frente a la cama.",
+    "hi": "तार पर टँगी फूलदार चादर, पलंग के आर-पार खिंची हुई।",
     "source": "view"
    },
    {
@@ -93,6 +100,7 @@
     "de": "Eine ganze Familie schläft, isst und macht Hausaufgaben in einem Zimmer. Ein Vorhang ist die einzige Tür, die ein Bett bekommt.",
     "fr": "Toute une famille dort, mange et fait ses devoirs dans une seule pièce. Un rideau est la seule porte à laquelle un lit a droit.",
     "es": "Toda una familia duerme, come y hace la tarea en un solo cuarto. Una cortina es la única puerta que le toca a una cama.",
+    "hi": "पूरा परिवार एक ही कमरे में सोता है, खाता है और होमवर्क करता है। पलंग को जो इकलौता दरवाज़ा मिलता है, वह परदा है।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -103,6 +111,7 @@
     "de": "Wenn meine Cousine ihren zuzieht, heißt das: Sprich mich nicht an.",
     "fr": "Quand ma cousine ferme le sien, ça veut dire ne me parle pas.",
     "es": "Cuando mi prima cierra la suya, quiere decir no me hables.",
+    "hi": "जब मेरी चचेरी बहन अपना परदा खींच लेती है, तो उसका मतलब है मुझसे बात मत करो।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -119,6 +128,7 @@
     "de": "Eine Bambusstange unter der Decke, voller Hemden und Hosen auf Bügeln.",
     "fr": "Une perche de bambou sous le plafond, pleine de chemises et de pantalons sur des cintres.",
     "es": "Una vara de bambú bajo el techo, llena de camisas y pantalones en ganchos.",
+    "hi": "छत के नीचे बाँस का एक डंडा, हैंगरों पर टँगी क़मीज़ों और पतलूनों से भरा।",
     "source": "view"
    },
    {
@@ -129,6 +139,7 @@
     "de": "Hongkong trocknet seine Wäsche auf Bambus. Eine volle Stange nennen die Leute die Flaggen von zehntausend Nationen.",
     "fr": "Hong Kong fait sécher son linge sur du bambou. Une perche bien pleine, les gens l'appellent les drapeaux de dix mille nations.",
     "es": "Hong Kong seca su ropa en bambú. A una vara llena la gente le dice las banderas de diez mil naciones.",
+    "hi": "हांगकांग अपने कपड़े बाँस पर सुखाता है। लोग भरे हुए बाँस को दस हज़ार देशों के झंडे कहते हैं।",
     "source": "Cantonese saying"
    },
    {
@@ -139,6 +150,7 @@
     "de": "Man lernt, darunter durchzugehen, ohne hinzusehen. Besucher bekommen immer einen Ärmel ins Gesicht.",
     "fr": "On apprend à passer dessous sans regarder. Les visiteurs se prennent toujours une manche dans la figure.",
     "es": "Aprendes a pasar por debajo sin mirar. A las visitas siempre les da una manga en la cara.",
+    "hi": "आप बिना देखे इसके नीचे से निकलना सीख जाते हैं। मेहमानों के मुँह पर हमेशा कोई आस्तीन आ लगती है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -155,6 +167,7 @@
     "de": "Unterhemden, Hemden und ein Handtuch, drinnen zum Trocknen aufgehängt.",
     "fr": "Des maillots de corps, des chemises et une serviette, pendus à l'intérieur pour sécher.",
     "es": "Camisetas, camisas y una toalla, colgadas bajo techo para que se sequen.",
+    "hi": "बनियानें, क़मीज़ें और एक तौलिया, घर के अंदर सूखने के लिए टँगे हुए।",
     "source": "view"
    },
    {
@@ -165,6 +178,7 @@
     "de": "Kaum Sonne kommt bis auf diese Stockwerke herunter. Die Wäsche trocknet am Ventilator, langsam.",
     "fr": "Presque pas de soleil ne descend jusqu'à ces étages. Le linge sèche au ventilateur, lentement.",
     "es": "Casi no baja sol hasta estos pisos. La ropa se seca con ventilador, despacio.",
+    "hi": "इन मंज़िलों तक धूप शायद ही उतरती है। कपड़े पंखे से सूखते हैं, धीरे-धीरे।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -175,6 +189,7 @@
     "de": "In der feuchten Jahreszeit braucht ein Hemd drei Tage. Mama bügelt die letzte Feuchtigkeit heraus.",
     "fr": "À la saison humide, une chemise met trois jours. Maman chasse le reste d'humidité au fer à repasser.",
     "es": "En la temporada de humedad una camisa tarda tres días. Mamá le saca lo último de humedad con la plancha.",
+    "hi": "बरसात के मौसम में एक क़मीज़ को तीन दिन लगते हैं। बची-खुची नमी माँ इस्त्री से निकाल देती हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -191,6 +206,7 @@
     "de": "Ein kleiner Holzhocker mit gekreuzten Beinen.",
     "fr": "Un petit tabouret en bois aux pieds croisés.",
     "es": "Un banquito de madera con las patas cruzadas.",
+    "hi": "आड़ी टाँगों वाला लकड़ी का एक छोटा स्टूल।",
     "source": "view"
    },
    {
@@ -201,6 +217,7 @@
     "de": "Hocker schiebt man unter den Tisch. So wird aus einem Esszimmer bis zehn Uhr ein Schlafzimmer.",
     "fr": "Les tabourets se glissent sous la table. C'est comme ça qu'une salle à manger devient une chambre avant dix heures.",
     "es": "Los banquitos se meten debajo de la mesa. Así es como un comedor se vuelve recámara para las diez.",
+    "hi": "स्टूल मेज़ के नीचे सरक जाते हैं। इसी तरह खाने का कमरा दस बजे तक सोने का कमरा बन जाता है।",
     "source": "view"
    },
    {
@@ -211,6 +228,7 @@
     "de": "Es gibt immer einen, der wackelt. Es ist immer meiner.",
     "fr": "Il y en a toujours un qui est bancal. C'est toujours le mien.",
     "es": "Siempre hay uno que cojea. Siempre es el mío.",
+    "hi": "एक स्टूल हमेशा डगमगाता है। और वह हमेशा मेरा होता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -227,6 +245,7 @@
     "de": "Ein schlichter Stuhl mit gerader Lehne.",
     "fr": "Une chaise toute simple, au dossier droit.",
     "es": "Una silla sencilla de respaldo recto.",
+    "hi": "सीधी पीठ वाली एक सादी कुर्सी।",
     "source": "view"
    },
    {
@@ -237,6 +256,7 @@
     "de": "Er ist auch die Leiter für das hohe Regal. Alles hier hat zwei Aufgaben.",
     "fr": "C'est aussi l'échelle pour l'étagère du haut. Ici, chaque chose a deux métiers.",
     "es": "También es la escalera para la repisa alta. Aquí todo tiene dos trabajos.",
+    "hi": "यही ऊँचे ख़ाने तक पहुँचने की सीढ़ी भी है। यहाँ हर चीज़ के दो काम हैं।",
     "source": "view"
    },
    {
@@ -247,6 +267,7 @@
     "de": "Das ist Opas Stuhl. Niemand sagt das. Es setzt sich aber auch sonst niemand darauf.",
     "fr": "C'est la chaise de Papi. Personne ne le dit. Personne d'autre ne s'y assoit non plus.",
     "es": "Esa es la silla de mi abuelo. Nadie lo dice. Tampoco nadie más se sienta en ella.",
+    "hi": "वह दादाजी की कुर्सी है। कोई ऐसा कहता नहीं। और कोई उस पर बैठता भी नहीं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -263,6 +284,7 @@
     "de": "Eine Kommode. Ihre Oberseite ist ein Tisch für alles, was einen braucht.",
     "fr": "Une commode. Le dessus sert de table à tout ce qui en a besoin.",
     "es": "Una cómoda. La parte de arriba es una mesa para lo que haga falta.",
+    "hi": "दराज़ों वाली अलमारी। इसका ऊपरी हिस्सा उस हर चीज़ की मेज़ है जिसे मेज़ चाहिए।",
     "source": "view"
    },
    {
@@ -273,6 +295,7 @@
     "de": "Kleider für vier Leute passen hinein, wenn man sie sehr klein faltet.",
     "fr": "Les vêtements de quatre personnes y tiennent si on les plie tout petit.",
     "es": "Aquí cabe la ropa de cuatro personas si la doblas muy chiquita.",
+    "hi": "चार लोगों के कपड़े इसमें आ जाते हैं, अगर आप उन्हें बहुत छोटा तह करें।",
     "source": "view"
    },
    {
@@ -283,6 +306,7 @@
     "de": "Unterste Schublade: Schulsachen. Oberste Schublade: Sachen, die ich nicht öffnen darf.",
     "fr": "Tiroir du bas : les affaires d'école. Tiroir du haut : des choses que je ne dois pas ouvrir.",
     "es": "El cajón de abajo es de cosas de la escuela. El de arriba es de cosas que no debo abrir.",
+    "hi": "सबसे नीचे की दराज़ में स्कूल का सामान है। सबसे ऊपर वाली में वे चीज़ें जो मुझे खोलनी नहीं हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -299,6 +323,7 @@
     "de": "Ein zweitüriger Schrank an der Wand, obendrauf gestapelte Bündel.",
     "fr": "Une armoire à deux portes au mur, avec des ballots empilés dessus.",
     "es": "Un mueble de dos puertas en la pared, con bultos apilados encima.",
+    "hi": "दीवार पर दो दरवाज़ों वाली अलमारी, जिसके ऊपर गठरियाँ जमी हैं।",
     "source": "view"
    },
    {
@@ -309,6 +334,7 @@
     "de": "Gute Sachen werden hoch aufbewahrt. Wenn ein Rohr leckt, erwischt es den Boden.",
     "fr": "Les bonnes choses se rangent en hauteur. Quand un tuyau fuit, c'est le sol qui prend.",
     "es": "Las cosas buenas se guardan en alto. Cuando gotea un tubo, al que le toca es al piso.",
+    "hi": "अच्छी चीज़ें ऊँचाई पर रखी जाती हैं। जब पाइप रिसता है, तो मार फ़र्श पर पड़ती है।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -319,6 +345,7 @@
     "de": "Die Keksdose wohnt ganz hinten. Alle wissen es. Alle tun so, als wüssten sie es nicht.",
     "fr": "La boîte à biscuits vit tout au fond. Tout le monde le sait. Tout le monde fait semblant que non.",
     "es": "La lata de galletas vive hasta atrás. Todos lo saben. Todos hacen como que no.",
+    "hi": "बिस्कुट का डिब्बा सबसे पीछे रहता है। सबको पता है। सब ऐसा दिखाते हैं कि नहीं पता।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -335,6 +362,7 @@
     "de": "Ein hoher Kleiderschrank, obendrauf Kartons bis ganz an die Decke.",
     "fr": "Une haute armoire, avec des boîtes dessus jusqu'au plafond.",
     "es": "Un ropero alto, con cajas encima hasta el techo.",
+    "hi": "एक ऊँची अलमारी, जिसके ऊपर छत तक डिब्बे हैं।",
     "source": "view"
    },
    {
@@ -345,6 +373,7 @@
     "de": "Die Lücke zwischen Schrank und Decke wird nie verschwendet. Kein einziger Zentimeter.",
     "fr": "L'espace entre une armoire et le plafond n'est jamais gaspillé. Pas un centimètre.",
     "es": "El hueco entre un ropero y el techo nunca se desperdicia. Ni un centímetro.",
+    "hi": "अलमारी और छत के बीच की जगह कभी बरबाद नहीं की जाती। एक सेंटीमीटर भी नहीं।",
     "source": "view"
    },
    {
@@ -355,6 +384,7 @@
     "de": "Der Spiegel innen an der Tür ist der einzige, der hoch genug ist, um meine Schuhe darin zu sehen.",
     "fr": "Le miroir à l'intérieur de la porte est le seul assez grand pour que j'y voie mes chaussures.",
     "es": "El espejo de adentro de la puerta es el único tan alto que me alcanzo a ver los zapatos.",
+    "hi": "दरवाज़े के अंदर वाला आईना ही अकेला इतना लंबा है कि उसमें मुझे अपने जूते दिखें।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -371,6 +401,7 @@
     "de": "Ein Fernseher mit Hasenohren-Antenne, und obendrauf kleine Sachen in einer Reihe.",
     "fr": "Un poste de télévision avec des antennes en oreilles de lapin, et de petits objets alignés sur le dessus.",
     "es": "Una tele con antena de conejo, y cositas en fila a lo largo de arriba.",
+    "hi": "ख़रगोश के कानों जैसे एंटीना वाला टेलीविज़न सेट, जिसके ऊपर छोटी-छोटी चीज़ें क़तार में रखी हैं।",
     "source": "view"
    },
    {
@@ -381,6 +412,7 @@
     "de": "Jedes Gerät hat oben auf dem Dach seine eigene Antenne. Von oben sehen unsere Dächer aus wie ein Feld voller Fischgräten.",
     "fr": "Chaque poste a sa propre antenne sur le toit. Vus d'en haut, nos toits ressemblent à un champ d'arêtes de poisson.",
     "es": "Cada tele tiene su propia antena en la azotea. Desde arriba, nuestras azoteas parecen un campo de espinas de pescado.",
+    "hi": "हर सेट का अपना एंटीना छत पर है। ऊपर से हमारी छतें मछली के काँटों के खेत जैसी दिखती हैं।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -391,6 +423,7 @@
     "de": "Enjoy Yourself Tonight läuft seit 1967 fast jeden Werktagabend auf TVB. Oma hat nicht viele verpasst.",
     "fr": "Enjoy Yourself Tonight passe sur TVB presque tous les soirs de semaine depuis 1967. Mamie n'en a pas raté beaucoup.",
     "es": "Enjoy Yourself Tonight sale en TVB casi todas las noches entre semana desde 1967. Mi abuela no se ha perdido muchos.",
+    "hi": "एंजॉय योरसेल्फ़ टुनाइट उन्नीस सौ सड़सठ से लगभग हर कामकाजी रात टी वी बी पर आ रहा है। दादी ने ज़्यादा कड़ियाँ नहीं छोड़ीं।",
     "source": "Wikipedia, Enjoy Yourself Tonight"
    },
    {
@@ -401,6 +434,7 @@
     "de": "Um halb acht läuft in jeder Wohnung dieselbe Serie. Du kannst der Geschichte folgen, indem du einfach die Treppe hochgehst.",
     "fr": "À sept heures et demie, tous les logements ont le même feuilleton. On peut suivre l'histoire rien qu'en montant l'escalier.",
     "es": "A las siete y media todos los departamentos tienen puesta la misma telenovela. Puedes seguir la historia nomás subiendo la escalera.",
+    "hi": "साढ़े सात बजे हर फ़्लैट में वही धारावाहिक चलता है। आप बस सीढ़ियाँ चढ़ते हुए कहानी समझ सकते हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -417,6 +451,7 @@
     "de": "Eine Gasflamme, ein Wok, ein Reistopf und ein Brett mit Schalen. Diese Ecke ist die ganze Küche.",
     "fr": "Un réchaud à gaz, un wok, une marmite à riz et une étagère de bols. Ce coin, c'est toute la cuisine.",
     "es": "Una hornilla de gas, un wok, una olla de arroz y una repisa de tazones. Este rincón es toda la cocina.",
+    "hi": "गैस का एक चूल्हा, एक कड़ाही, चावल का पतीला और कटोरों का एक ख़ाना। यही कोना पूरी रसोई है।",
     "source": "view"
    },
    {
@@ -427,6 +462,7 @@
     "de": "Wer kocht, steht still und dreht sich nur. Alles ist in Reichweite eines Arms.",
     "fr": "Celui qui cuisine reste sur place et tourne sur lui-même. Tout est à portée de bras.",
     "es": "Quien cocina se queda parado y nomás da la vuelta. Todo queda a un brazo de distancia.",
+    "hi": "पकाने वाला एक जगह खड़ा रहकर बस घूमता है। हर चीज़ हाथ भर की दूरी पर है।",
     "source": "view"
    },
    {
@@ -437,6 +473,7 @@
     "de": "Du weißt, was es bei jedem Nachbarn zum Abendessen gibt. Der Geruch ist vor dir die Treppe oben.",
     "fr": "On sait ce que chaque voisin mange ce soir. L'odeur monte l'escalier avant toi.",
     "es": "Sabes qué va a cenar cada vecino. El olor sube la escalera antes que tú.",
+    "hi": "आपको पता रहता है कि हर पड़ोसी के यहाँ रात के खाने में क्या है। महक आपसे पहले सीढ़ियाँ चढ़ जाती है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -453,6 +490,7 @@
     "de": "Ein kleiner Kühlschrank mit runden Schultern. Obendrauf stapeln sich Dosen und eine Thermoskanne.",
     "fr": "Un frigo court, aux épaules rondes. Le dessus est chargé de boîtes et d'un thermos.",
     "es": "Un refrigerador bajito, de hombros redondos. Arriba tiene latas apiladas y un termo.",
+    "hi": "गोल कंधों वाला एक छोटा फ़्रिज। ऊपर डिब्बों का ढेर और एक थर्मस रखा है।",
     "source": "view"
    },
    {
@@ -463,6 +501,7 @@
     "de": "Die Oberseite eines Kühlschranks ist ein Regal. Alles Flache ist hier ein Regal.",
     "fr": "Le dessus d'un frigo est une étagère. Tout ce qui est plat est une étagère ici.",
     "es": "La parte de arriba de un refrigerador es una repisa. Aquí todo lo plano es una repisa.",
+    "hi": "फ़्रिज का ऊपरी हिस्सा एक ताक़ है। यहाँ हर सपाट चीज़ ताक़ है।",
     "source": "view"
    },
    {
@@ -473,6 +512,7 @@
     "de": "Nachts summt er. Bis ich sechs war, dachte ich, es wäre ein Gespenst.",
     "fr": "Il ronronne la nuit. J'ai cru que c'était un fantôme jusqu'à mes six ans.",
     "es": "Zumba en la noche. Hasta los seis años pensé que era un fantasma.",
+    "hi": "यह रात में गुनगुनाता है। छह साल की उम्र तक मैं इसे भूत समझती थी।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -489,6 +529,7 @@
     "de": "Ein Kindertisch mit Schulbüchern, einer Lampe und einem Hocker, der daruntergeschoben ist.",
     "fr": "Une table d'enfant avec des livres d'école, une lampe et un tabouret glissé dessous.",
     "es": "Una mesa de niño con libros de la escuela, una lámpara y un banquito metido debajo.",
+    "hi": "बच्चे की मेज़, जिस पर स्कूल की किताबें और एक बत्ती है, और नीचे एक स्टूल सरकाया हुआ।",
     "source": "view"
    },
    {
@@ -499,6 +540,7 @@
     "de": "Seit 1978 bekommt jedes Kind in Hongkong neun Jahre Schule umsonst. Und muss auch hingehen.",
     "fr": "Depuis 1978, chaque enfant de Hong Kong a droit à neuf ans d'école gratuite. Et doit y aller.",
     "es": "Desde 1978 todos los niños de Hong Kong tienen nueve años de escuela gratis. Y tienen que ir.",
+    "hi": "उन्नीस सौ अठहत्तर से हांगकांग के हर बच्चे को नौ साल की पढ़ाई मुफ़्त मिलती है। और जाना भी पड़ता है।",
     "source": "Wikipedia, Education in Hong Kong"
    },
    {
@@ -509,6 +551,7 @@
     "de": "Die Hausaufgaben werden gemacht, bevor nebenan das Mahjong anfängt. Danach kann niemand mehr denken.",
     "fr": "Les devoirs se font avant que le mah-jong commence à côté. Après, personne ne peut plus réfléchir.",
     "es": "La tarea se hace antes de que empiece el mahjong de al lado. Después ya nadie puede pensar.",
+    "hi": "होमवर्क बग़ल में माहजोंग शुरू होने से पहले निपटा लिया जाता है। उसके बाद कोई सोच ही नहीं पाता।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -525,6 +568,7 @@
     "de": "Eine runde Uhr an der Wand.",
     "fr": "Une horloge ronde au mur.",
     "es": "Un reloj redondo en la pared.",
+    "hi": "दीवार पर एक गोल घड़ी।",
     "source": "view"
    },
    {
@@ -535,6 +579,7 @@
     "de": "Schenk in Hongkong niemals eine Uhr. Auf Kantonesisch klingt eine Uhr schenken genau wie jemanden bei seiner Beerdigung verabschieden.",
     "fr": "N'offre jamais une horloge à Hong Kong. En cantonais, offrir une horloge se prononce exactement comme accompagner quelqu'un à son enterrement.",
     "es": "Nunca regales un reloj en Hong Kong. En cantonés, regalar un reloj suena igualito a despedir a alguien en su funeral.",
+    "hi": "हांगकांग में किसी को तोहफ़े में घड़ी कभी मत दीजिए। कैंटोनीज़ में घड़ी देना सुनने में बिल्कुल किसी को उसकी अंतिम विदाई देने जैसा लगता है।",
     "source": "Cantonese saying"
    },
    {
@@ -545,6 +590,7 @@
     "de": "Hier drinnen sieht es mittags und um Mitternacht gleich aus. An der Uhr erkennen wir, was von beiden es ist.",
     "fr": "Ici, c'est pareil à midi et à minuit. C'est l'horloge qui nous dit lequel des deux.",
     "es": "Aquí adentro se ve igual al mediodía que a la medianoche. Por el reloj sabemos cuál de las dos es.",
+    "hi": "यहाँ अंदर दोपहर और आधी रात एक जैसी दिखती हैं। घड़ी से ही हमें पता चलता है कि कौन सी है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -561,6 +607,7 @@
     "de": "Ein kleiner roter Schrein an der Wand, mit einer roten Glühbirne, wo sonst eine Kerze wäre.",
     "fr": "Un petit autel rouge au mur, avec une ampoule rouge à la place d'une bougie.",
     "es": "Un altarcito rojo en la pared, con un foco rojo donde iría una vela.",
+    "hi": "दीवार पर एक छोटा लाल पूजा का आला, जिसमें मोमबत्ती की जगह लाल बल्ब है।",
     "source": "view"
    },
    {
@@ -571,6 +618,7 @@
     "de": "Die meisten Haushalte haben einen für die Ahnen oder die Hausgötter. Räucherstäbchen am Morgen, Räucherstäbchen am Abend.",
     "fr": "La plupart des foyers en gardent un pour les ancêtres ou les dieux de la maison. De l'encens le matin, de l'encens le soir.",
     "es": "Casi todas las casas tienen uno para los antepasados o los dioses del hogar. Incienso en la mañana, incienso en la noche.",
+    "hi": "ज़्यादातर घरों में पुरखों या घर के देवताओं के लिए एक आला होता है। सुबह धूप, रात को धूप।",
     "source": "Hong Kong custom"
    },
    {
@@ -581,6 +629,7 @@
     "de": "Die Orangen sind zuerst für die Götter. Ich bekomme sie, wenn die Götter fertig sind.",
     "fr": "Les oranges sont d'abord pour les dieux. Je les ai quand les dieux ont fini.",
     "es": "Las naranjas son primero para los dioses. A mí me tocan cuando los dioses ya acabaron.",
+    "hi": "संतरे पहले देवताओं के लिए हैं। जब देवता निपट लेते हैं, तब मुझे मिलते हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -597,6 +646,7 @@
     "de": "Ein kleines Spülbecken mit einem einzigen Hahn.",
     "fr": "Un petit évier avec un seul robinet.",
     "es": "Un fregadero chico con una sola llave.",
+    "hi": "एक नल वाला छोटा सिंक।",
     "source": "view"
    },
    {
@@ -607,6 +657,7 @@
     "de": "Jahrelang hatte die ganze Stadt nur acht Zapfstellen der Regierung. Das meiste Wasser kam aus Brunnen herauf.",
     "fr": "Pendant des années, toute la Citadelle n'a eu que huit bornes-fontaines du gouvernement. La plus grande partie de l'eau montait des puits.",
     "es": "Durante años toda la Ciudad tuvo solo ocho tomas de agua del gobierno. La mayor parte del agua subía de pozos.",
+    "hi": "बरसों तक पूरी वॉल्ड सिटी में बस आठ सरकारी नल थे। ज़्यादातर पानी कुओं से आता था।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -617,6 +668,7 @@
     "de": "Wenn die Pumpe aus ist, hustet dich der Hahn nur an.",
     "fr": "Quand la pompe est arrêtée, le robinet ne fait que te tousser dessus.",
     "es": "Cuando la bomba está apagada, la llave nomás te tose.",
+    "hi": "जब पंप बंद होता है, तो नल आप पर बस खाँस देता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -633,6 +685,7 @@
     "de": "Plastikschüsseln, eine in der anderen.",
     "fr": "Des bassines en plastique, l'une dans l'autre.",
     "es": "Palanganas de plástico, una dentro de otra.",
+    "hi": "प्लास्टिक के तसले, एक के अंदर एक।",
     "source": "view"
    },
    {
@@ -643,6 +696,7 @@
     "de": "Wenn das Wasser läuft, füllst du alles, was du besitzt. Niemand verspricht, dass es morgen läuft.",
     "fr": "Quand l'eau coule, on remplit tout ce qu'on possède. Personne ne promet qu'elle coulera demain.",
     "es": "Cuando hay agua llenas todo lo que tengas. Nadie promete que mañana va a haber.",
+    "hi": "जब पानी आ रहा हो, तो आप अपना हर बर्तन भर लेते हैं। कोई वादा नहीं करता कि कल भी आएगा।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -653,6 +707,7 @@
     "de": "Die große rote war meine Badewanne, bis ich zu lang dafür wurde.",
     "fr": "La grande rouge, c'était ma baignoire, jusqu'à ce que je sois trop longue pour elle.",
     "es": "La roja grande era mi tina, hasta que ya no cupe de tan larga.",
+    "hi": "बड़ा लाल वाला मेरा नहाने का टब था, जब तक मैं उसके लिए बहुत लंबी नहीं हो गई।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -669,6 +724,7 @@
     "de": "Eine Schüssel Wäsche auf einem niedrigen Hocker, mit dem Waschbrett und der Seife.",
     "fr": "Une bassine de linge sur un tabouret bas, avec la planche à laver et le savon.",
     "es": "Una palangana de ropa sobre un banquito bajo, con la tabla de tallar y el jabón.",
+    "hi": "नीचे स्टूल पर रखा कपड़ों से भरा तसला, साथ में रगड़ने का पटरा और साबुन।",
     "source": "view"
    },
    {
@@ -679,6 +735,7 @@
     "de": "Gewaschen wird von Hand, tief sitzend, jeden Tag ein bisschen.",
     "fr": "La lessive se fait à la main, assise tout bas, un peu chaque jour.",
     "es": "La ropa se lava a mano, sentada bajito, un poco cada día.",
+    "hi": "कपड़े हाथ से धोए जाते हैं, नीचे बैठकर, रोज़ थोड़े-थोड़े।",
     "source": "view"
    },
    {
@@ -689,6 +746,7 @@
     "de": "Am Geräusch erkennst du die Uhrzeit. Schrubben heißt Morgen.",
     "fr": "On sait l'heure au bruit. Quand ça frotte, c'est le matin.",
     "es": "Por el sonido sabes la hora. Si están tallando, es de mañana.",
+    "hi": "आप आवाज़ से समय बता सकते हैं। रगड़ने की आवाज़ का मतलब है सुबह।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -705,6 +763,7 @@
     "de": "Offene Regale mit gefalteten Kleidern, Dosen und einem Eimer, vollgepackt bis oben.",
     "fr": "Des étagères ouvertes de vêtements pliés, de boîtes et d'un seau, remplies jusqu'en haut.",
     "es": "Repisas abiertas con ropa doblada, latas y un balde, llenas hasta arriba.",
+    "hi": "खुले ख़ाने, तह किए कपड़ों, डिब्बों और एक बाल्टी से ऊपर तक भरे हुए।",
     "source": "view"
    },
    {
@@ -715,6 +774,7 @@
     "de": "Nichts hier hat eine Tür davor. Du siehst, wo alles ist, und das spart das Suchen.",
     "fr": "Rien ici n'a de porte. On voit où est chaque chose, ce qui évite de chercher.",
     "es": "Aquí nada tiene puerta. Ves dónde está todo, y te ahorras la buscada.",
+    "hi": "यहाँ किसी चीज़ पर दरवाज़ा नहीं है। आपको दिखता है कि हर चीज़ कहाँ है, जिससे ढूँढ़ना नहीं पड़ता।",
     "source": "view"
    },
    {
@@ -725,6 +785,7 @@
     "de": "Mama kann ein Hemd mitten aus einem Stapel ziehen, und nichts fällt. Ich habe es versucht. Alles fällt.",
     "fr": "Maman peut tirer une chemise du milieu d'une pile sans que rien ne tombe. J'ai essayé. Tout tombe.",
     "es": "Mamá puede sacar una camisa de en medio de un montón y no se cae nada. Yo lo intenté. Se cae todo.",
+    "hi": "माँ ढेर के बीच से एक क़मीज़ खींच लेती हैं और कुछ नहीं गिरता। मैंने कोशिश की है। सब कुछ गिर जाता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -741,6 +802,7 @@
     "de": "Flaschen und getrocknete Kürbisse, an Schnüren vom Deckenbalken gehängt.",
     "fr": "Des bouteilles et des gourdes séchées, pendues par une ficelle à la poutre du plafond.",
     "es": "Botellas y guajes secos, colgados con cordón de la viga del techo.",
+    "hi": "बोतलें और सूखी तुंबियाँ, छत की कड़ी से डोरी के सहारे टँगी हुई।",
     "source": "view"
    },
    {
@@ -751,6 +813,7 @@
     "de": "Ein Flaschenkürbis an der Tür ist ein alter Glücksbringer. Die Leute sagen, er saugt Unglück und Krankheit ein und hält sie verkorkt.",
     "fr": "Une gourde près de la porte est un vieux porte-bonheur. On dit qu'elle aspire la malchance et la maladie et les garde bien bouchées.",
     "es": "Un guaje junto a la puerta es un amuleto antiguo. Dicen que se chupa la mala suerte y la enfermedad y las deja encorchadas.",
+    "hi": "दरवाज़े के पास तुंबी एक पुराना टोटका है। लोग कहते हैं कि यह बुरी क़िस्मत और बीमारी को अंदर खींचकर बंद कर लेती है।",
     "source": "Cantonese folk belief"
    },
    {
@@ -761,6 +824,7 @@
     "de": "Ich habe gefragt, was in der braunen ist. Oma sagte Medizin. Opa sagte Schnaps. Beide haben recht.",
     "fr": "J'ai demandé ce qu'il y a dans la brune. Mamie a dit un remède. Papi a dit de l'alcool. Ils ont raison tous les deux.",
     "es": "Pregunté qué hay dentro de la café. Mi abuela dijo que medicina. Mi abuelo dijo que licor. Los dos tienen razón.",
+    "hi": "मैंने पूछा कि भूरी वाली के अंदर क्या है। दादी ने कहा दवा। दादाजी ने कहा शराब। दोनों सही हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -777,6 +841,7 @@
     "de": "Ein gerahmtes Bild, ein runder Spiegel und ein kleiner Zettel, nebeneinander aufgehängt.",
     "fr": "Une image encadrée, un miroir rond et un petit avis, accrochés côte à côte.",
     "es": "Un cuadro enmarcado, un espejo redondo y un avisito, colgados uno junto al otro.",
+    "hi": "फ़्रेम में लगी एक तस्वीर, एक गोल आईना और एक छोटी सूचना, अगल-बग़ल टँगे हुए।",
     "source": "view"
    },
    {
@@ -787,6 +852,7 @@
     "de": "Ein kleiner Spiegel gegenüber der Tür ist nicht zum Haarekämmen da. Er soll das Unglück wieder hinausschicken, auf dem Weg, den es gekommen ist.",
     "fr": "Un petit miroir face à la porte n'est pas là pour se coiffer. Il sert à renvoyer la malchance par où elle est venue.",
     "es": "Un espejito frente a la puerta no es para peinarse. Es para regresar la mala suerte por donde vino.",
+    "hi": "दरवाज़े की ओर मुँह किया छोटा आईना बाल सँवारने के लिए नहीं है। यह बुरी क़िस्मत को उसी रास्ते वापस लौटाने के लिए है जिससे वह आई।",
     "source": "Cantonese folk belief"
    },
    {
@@ -797,6 +863,7 @@
     "de": "Das Bild gab es gratis zu einem Kalender. Das ist sechs Kalender her.",
     "fr": "L'image était offerte avec un calendrier. C'était il y a six calendriers.",
     "es": "El cuadro vino de regalo con un calendario. Eso fue hace seis calendarios.",
+    "hi": "तस्वीर एक कैलेंडर के साथ मुफ़्त आई थी। वह छह कैलेंडर पहले की बात है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -813,6 +880,7 @@
     "de": "Hemden und Hosen auf Bügeln, flach an der Wand.",
     "fr": "Des chemises et des pantalons sur des cintres, à plat contre le mur.",
     "es": "Camisas y pantalones en ganchos, pegados a la pared.",
+    "hi": "हैंगरों पर क़मीज़ें और पतलूनें, दीवार से सटी हुई।",
     "source": "view"
    },
    {
@@ -823,6 +891,7 @@
     "de": "Die Kleider für morgen hängen dort, wo du sie im Dunkeln greifen kannst.",
     "fr": "Les vêtements de demain pendent là où on peut les attraper dans le noir.",
     "es": "La ropa de mañana se cuelga donde la puedas agarrar a oscuras.",
+    "hi": "कल के कपड़े वहाँ टँगते हैं जहाँ से आप उन्हें अँधेरे में भी उठा सकें।",
     "source": "view"
    },
    {
@@ -833,6 +902,7 @@
     "de": "Die Schuluniform kommt an den Nagel, der der Tür am nächsten ist. Mama sagt, so habe ich keine Ausrede.",
     "fr": "L'uniforme d'école va au clou le plus près de la porte. Maman dit que comme ça je n'ai pas d'excuse.",
     "es": "El uniforme de la escuela va en el clavo más cercano a la puerta. Mamá dice que así no tengo pretexto.",
+    "hi": "स्कूल की वर्दी दरवाज़े के सबसे पास वाली कील पर जाती है। माँ कहती हैं कि इस तरह मेरे पास कोई बहाना नहीं बचता।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -849,6 +919,7 @@
     "de": "Pappkartons, an der Wand gestapelt.",
     "fr": "Des cartons empilés contre le mur.",
     "es": "Cajas de cartón, apiladas contra la pared.",
+    "hi": "गत्ते के डिब्बे, दीवार से लगाकर जमाए हुए।",
     "source": "view"
    },
    {
@@ -859,6 +930,7 @@
     "de": "Viele Wohnungen in der Stadt sind auch Werkstätten. Die Ware schläft im selben Zimmer wie die Familie.",
     "fr": "Beaucoup de logements de la Citadelle sont aussi des ateliers. La marchandise dort dans la même pièce que la famille.",
     "es": "Muchas casas de la Ciudad también son talleres. La mercancía duerme en el mismo cuarto que la familia.",
+    "hi": "वॉल्ड सिटी के बहुत से घर कारख़ाने भी हैं। माल उसी कमरे में सोता है जिसमें परिवार।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -869,6 +941,7 @@
     "de": "Ein guter, stabiler Karton wird nie weggeworfen. Er bekommt nur eine neue Aufgabe.",
     "fr": "Un bon carton solide ne se jette jamais. Il change seulement de métier.",
     "es": "Una caja buena y fuerte nunca se tira. Nomás le dan otro trabajo.",
+    "hi": "एक अच्छा मज़बूत डिब्बा कभी फेंका नहीं जाता। उसे बस नया काम मिल जाता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -885,6 +958,7 @@
     "de": "Eine Truhe und Koffer, übereinandergestapelt, mit einem Tuch über dem obersten.",
     "fr": "Une malle et des valises empilées, avec un tissu sur celle du dessus.",
     "es": "Un baúl y maletas apilados, con una tela encima de la de arriba.",
+    "hi": "एक संदूक़ और सूटकेस एक के ऊपर एक, सबसे ऊपर वाले पर एक कपड़ा।",
     "source": "view"
    },
    {
@@ -895,6 +969,7 @@
     "de": "Viele Familien hier kamen nach dem Krieg vom Festland herunter. Manche kamen mit einem einzigen Koffer wie diesem an.",
     "fr": "Beaucoup de familles d'ici sont descendues du continent après la guerre. Certaines sont arrivées avec une seule valise comme celle-ci.",
     "es": "Muchas familias de aquí bajaron del continente después de la guerra. Algunas llegaron con una sola maleta como esta.",
+    "hi": "यहाँ के बहुत से परिवार जंग के बाद मुख्यभूमि से आए। कुछ ऐसा ही एक सूटकेस लेकर पहुँचे थे।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -905,6 +980,7 @@
     "de": "Oma trägt den Schlüssel an einer Schnur um den Hals. Niemand hat je den Boden dieser Truhe gesehen.",
     "fr": "Mamie garde la clé à une ficelle autour du cou. Personne n'a vu le fond de cette malle.",
     "es": "Mi abuela trae la llave en un cordón al cuello. Nadie ha visto el fondo de ese baúl.",
+    "hi": "दादी चाबी गले में डोरी से बाँधकर रखती हैं। उस संदूक़ का तला किसी ने नहीं देखा।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -921,6 +997,7 @@
     "de": "Zwei volle Säcke, oben zugebunden.",
     "fr": "Deux sacs pleins, noués au col.",
     "es": "Dos costales llenos, amarrados de la boca.",
+    "hi": "दो भरी बोरियाँ, गले पर बँधी हुई।",
     "source": "view"
    },
    {
@@ -931,6 +1008,7 @@
     "de": "Reis wird hier nach Catty verkauft. Ein Catty sind etwa sechshundert Gramm.",
     "fr": "Ici, le riz se vend au catty. Un catty, c'est environ six cents grammes.",
     "es": "Aquí el arroz se vende por catty. Un catty son unos seiscientos gramos.",
+    "hi": "यहाँ चावल कैटी के हिसाब से बिकता है। एक कैटी लगभग छह सौ ग्राम की होती है।",
     "source": "Wikipedia, Catty"
    },
    {
@@ -941,6 +1019,7 @@
     "de": "Ein Sack Reis ist der beste Sitzplatz im Haus. Sag Mama nicht, dass ich das gesagt habe.",
     "fr": "Un sac de riz est le meilleur siège de la maison. Ne dis pas à Maman que j'ai dit ça.",
     "es": "Un costal de arroz es el mejor asiento de la casa. No le digas a Mamá que yo lo dije.",
+    "hi": "चावल की बोरी घर की सबसे अच्छी सीट है। माँ को मत बताइए कि मैंने ऐसा कहा।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -957,6 +1036,7 @@
     "de": "Eine Sitzbank mit Holzlehnen, losen Kissen, gehäkelten Schonern und einer gefalteten Zeitung.",
     "fr": "Une banquette à accoudoirs en bois, avec des coussins, des housses au crochet et un journal plié.",
     "es": "Un silloncito de brazos de madera con cojines sueltos, fundas tejidas a gancho y un periódico doblado.",
+    "hi": "लकड़ी के हत्थों वाला सोफ़ा, अलग गद्दियों, क्रोशिए के ग़िलाफ़ों और एक तह किए अख़बार के साथ।",
     "source": "view"
    },
    {
@@ -967,6 +1047,7 @@
     "de": "Tagsüber ist sie das Wohnzimmer. Nachts schläft jemand darauf.",
     "fr": "Le jour, c'est le salon. La nuit, quelqu'un dort dessus.",
     "es": "De día es la sala. De noche alguien duerme en él.",
+    "hi": "दिन में यह बैठक है। रात में कोई इस पर सोता है।",
     "source": "view"
    },
    {
@@ -977,6 +1058,7 @@
     "de": "Für die Häkelschoner hat Tantchen eine ganze Taifunsaison gebraucht. Sie zählt die Löcher nach, wenn du dich anlehnst.",
     "fr": "Les housses au crochet ont pris à Tata toute une saison des typhons. Elle compte les trous si on s'appuie dessus.",
     "es": "Las fundas tejidas le llevaron a mi tía toda una temporada de tifones. Cuenta los hoyitos si te recargas en ellas.",
+    "hi": "क्रोशिए के ग़िलाफ़ बनाने में आंटी का पूरा एक तूफ़ानों का मौसम लगा। आप उन पर टिकें तो वे छेद गिनने लगती हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -993,6 +1075,7 @@
     "de": "Ein kleiner quadratischer Tisch mit einem Becher und einer gefalteten Zeitung darauf.",
     "fr": "Une petite table carrée avec une tasse et un journal plié dessus.",
     "es": "Una mesita cuadrada con una taza y un periódico doblado.",
+    "hi": "एक छोटी चौकोर मेज़, जिस पर एक मग और तह किया हुआ अख़बार है।",
     "source": "view"
    },
    {
@@ -1003,6 +1086,7 @@
     "de": "In Happy Valley gibt es seit den 1840er-Jahren Pferderennen. An Renntagen hat halb Hongkong eine Zeitung, die auf die Rennseite gefaltet ist.",
     "fr": "Happy Valley a des courses de chevaux depuis les années 1840. Les jours de course, la moitié de Hong Kong a un journal plié à la page des pronostics.",
     "es": "En Happy Valley hay carreras de caballos desde la década de 1840. Los días de carreras medio Hong Kong trae un periódico doblado en la página de los pronósticos.",
+    "hi": "हैप्पी वैली में अठारह सौ चालीस के दशक से घुड़दौड़ हो रही है। दौड़ के दिन आधे हांगकांग के हाथ में घोड़ों वाले पन्ने पर मुड़ा अख़बार होता है।",
     "source": "Wikipedia, Happy Valley Racecourse"
    },
    {
@@ -1013,6 +1097,7 @@
     "de": "Stell den Becher nicht um. Opa weiß genau, wo er ihn gelassen hat.",
     "fr": "Ne déplace pas la tasse. Papi sait exactement où il l'a laissée.",
     "es": "No muevas la taza. Mi abuelo sabe exactamente dónde la dejó.",
+    "hi": "मग को मत हटाइए। दादाजी को ठीक-ठीक पता है कि उन्होंने उसे कहाँ रखा था।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1029,6 +1114,7 @@
     "de": "Eine dünne Matratze auf dem Boden, mit einem Kissen und einer gefalteten roten Decke.",
     "fr": "Un mince matelas par terre, avec un oreiller et une couverture rouge pliée.",
     "es": "Un colchón delgado en el piso, con una almohada y una cobija roja doblada.",
+    "hi": "फ़र्श पर एक पतला गद्दा, एक तकिये और तह किए लाल कंबल के साथ।",
     "source": "view"
    },
    {
@@ -1039,6 +1125,7 @@
     "de": "Morgens wird sie aufgerollt, und der Boden ist wieder ein Boden.",
     "fr": "Le matin, on le roule et le sol redevient un sol.",
     "es": "En la mañana se enrolla y el piso vuelve a ser piso.",
+    "hi": "सुबह इसे लपेट दिया जाता है और फ़र्श फिर से फ़र्श बन जाता है।",
     "source": "view"
    },
    {
@@ -1049,6 +1136,7 @@
     "de": "Hier oben unter dem Dach ist es im Sommer heiß. Du schläfst auf der Decke und wartest, bis der Ventilator wieder herumkommt.",
     "fr": "Ici en haut, sous le toit, il fait chaud en été. On dort sur la couverture et on attend que le ventilateur revienne.",
     "es": "Acá arriba, bajo la azotea, hace calor en verano. Duermes encima de la cobija y esperas a que el ventilador dé la vuelta.",
+    "hi": "यहाँ ऊपर छत के नीचे गर्मियों में बहुत गर्मी होती है। आप कंबल के ऊपर सोते हैं और इंतज़ार करते हैं कि पंखा घूमकर आपकी ओर आए।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1065,6 +1153,7 @@
     "de": "Ein Radio mit Tragegriff und langer Antenne.",
     "fr": "Une radio avec une poignée et une longue antenne.",
     "es": "Un radio con asa y una antena larga.",
+    "hi": "उठाने के हत्थे और लंबे एंटीना वाला रेडियो।",
     "source": "view"
    },
    {
@@ -1075,6 +1164,7 @@
     "de": "Mit so vielen Stockwerken über uns ist der Empfang schlecht. Man stellt das Radio ans Fenster und richtet die Antenne auf die Lücke.",
     "fr": "Avec tant d'étages au-dessus de nous, la réception est mauvaise. On pose la radio près de la fenêtre et on pointe l'antenne vers la fente.",
     "es": "Con tantos pisos encima de nosotros, la señal es mala. Pones el radio junto a la ventana y apuntas la antena hacia el hueco.",
+    "hi": "हमारे ऊपर इतनी मंज़िलें हैं कि सिग्नल कमज़ोर रहता है। आप रेडियो को खिड़की के पास खड़ा करते हैं और एंटीना दरार की ओर कर देते हैं।",
     "source": "story; Mei is fictional"
    },
    {
@@ -1085,6 +1175,7 @@
     "de": "Opa hat die kantonesische Oper an. Er singt den Mann und die Frau, beide.",
     "fr": "Papi a mis l'opéra cantonais. Il chante l'homme et la femme, les deux.",
     "es": "Mi abuelo tiene puesta la ópera cantonesa. Canta al hombre y a la mujer, a los dos.",
+    "hi": "दादाजी ने कैंटोनीज़ ओपेरा लगा रखा है। वे आदमी और औरत, दोनों के हिस्से गाते हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1101,6 +1192,7 @@
     "de": "Ein Standventilator, der seinen Kopf langsam hin und her dreht.",
     "fr": "Un ventilateur sur pied qui tourne lentement la tête d'un côté à l'autre.",
     "es": "Un ventilador de pie que voltea la cabeza despacito de un lado a otro.",
+    "hi": "एक खड़ा पंखा, जो अपना सिर धीरे-धीरे एक तरफ़ से दूसरी तरफ़ घुमाता है।",
     "source": "view"
    },
    {
@@ -1111,6 +1203,7 @@
     "de": "Wenige Fenster bekommen hier einen Luftzug. Die meisten zeigen auf die Wand des Nachbarhauses, zum Anfassen nah.",
     "fr": "Peu de fenêtres ici reçoivent de l'air. La plupart donnent sur le mur de l'immeuble d'à côté, assez près pour le toucher.",
     "es": "Aquí a pocas ventanas les llega brisa. Casi todas dan a la pared del edificio de junto, tan cerca que la puedes tocar.",
+    "hi": "यहाँ कम ही खिड़कियों में हवा आती है। ज़्यादातर बग़ल की इमारत की दीवार की ओर खुलती हैं, जो हाथ लगाने जितनी पास है।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -1121,6 +1214,7 @@
     "de": "Wenn du hineinsprichst, kommt deine Stimme wie ein Roboter heraus. Das ist wichtige Wissenschaft.",
     "fr": "Si on parle dedans, la voix ressort comme celle d'un robot. C'est de la science importante.",
     "es": "Si le hablas, tu voz sale como de robot. Esto es ciencia importante.",
+    "hi": "अगर आप इसमें बोलें, तो आपकी आवाज़ रोबोट जैसी निकलती है। यह बड़ा ज़रूरी विज्ञान है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1137,6 +1231,7 @@
     "de": "Eine nackte Leuchtstoffröhre in einer Blechwanne.",
     "fr": "Un tube fluorescent nu dans un bac en tôle.",
     "es": "Un tubo fluorescente pelón en una charola de lámina.",
+    "hi": "टिन की थाली में लगी एक नंगी ट्यूबलाइट।",
     "source": "view"
    },
    {
@@ -1147,6 +1242,7 @@
     "de": "Tageslicht erreicht die unteren Stockwerke kaum, also bleiben die Röhren den ganzen Tag an.",
     "fr": "La lumière du jour n'atteint presque pas les étages du bas, alors les néons restent allumés toute la journée.",
     "es": "La luz del día casi no llega a los pisos de abajo, así que los tubos se quedan prendidos todo el día.",
+    "hi": "निचली मंज़िलों तक दिन की रोशनी शायद ही पहुँचती है, इसलिए ट्यूबलाइटें पूरे दिन जलती रहती हैं।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -1157,6 +1253,7 @@
     "de": "Sie blinzelt dreimal, bevor sie aufwacht. Genau wie ich.",
     "fr": "Il cligne trois fois avant de se réveiller. Comme moi.",
     "es": "Parpadea tres veces antes de despertar. Igual que yo.",
+    "hi": "यह जागने से पहले तीन बार झपकती है। बिल्कुल मेरी तरह।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1170,6 +1267,7 @@
     "en": "A light switch screwed on the wall, with its wire running up to the ceiling in a thin pipe.",
     "yue": "牆上面裝咗個燈掣，條電線穿住條幼喉一路上到天花板。",
     "tl": "Switch ng ilaw na nakaturnilyo sa dingding, na ang kawad ay paakyat sa kisame sa loob ng manipis na tubo.",
+    "hi": "दीवार पर पेचों से कसा बत्ती का स्विच, जिसका तार एक पतली नली में छत तक जाता है।",
     "source": "view"
    },
    {
@@ -1177,6 +1275,7 @@
     "en": "The wiring was added long after the walls, one job at a time. So it runs on top of the wall, not inside it.",
     "yue": "啲電線係起好幅牆好耐之後先至逐次逐次加上去，所以行喺牆面，唔係藏喺牆入面。",
     "tl": "Matagal nang nakatayo ang mga dingding bago ikinabit ang mga kawad, paisa-isang trabaho. Kaya nasa ibabaw ito ng dingding, hindi sa loob.",
+    "hi": "तार दीवारों के बहुत बाद में लगे, एक बार में एक काम। इसलिए वे दीवार के ऊपर चलते हैं, अंदर नहीं।",
     "source": "view"
    },
    {
@@ -1184,6 +1283,7 @@
     "en": "Ma says dry hands only. Everything in this building is a little damp, even the switches.",
     "yue": "阿媽話隻手要乾先好掂。呢棟樓樣樣都有啲濕，連啲燈掣都係。",
     "tl": "Sabi ni Nanay, tuyong kamay lang. Medyo mamasa-masa ang lahat sa gusaling ito, pati mga switch.",
+    "hi": "माँ कहती हैं, बस सूखे हाथ। इस इमारत में हर चीज़ थोड़ी सीली है, स्विच भी।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1197,6 +1297,7 @@
     "en": "A cotton curtain across the lower half of the window.",
     "yue": "一幅棉布簾，遮住窗口下面嗰一半。",
     "tl": "Kurtinang koton na tumatakip sa ibabang kalahati ng bintana.",
+    "hi": "खिड़की के निचले आधे हिस्से पर सूती परदा।",
     "source": "view"
    },
    {
@@ -1204,6 +1305,7 @@
     "en": "The bottom half hides the room. The top half still lets in what daylight there is.",
     "yue": "下面一半遮住間房，上面一半仍然透到少少日光入嚟。",
     "tl": "Tinatakpan ng ibabang kalahati ang kuwarto. Pinapapasok pa rin ng itaas na kalahati ang kaunting liwanag ng araw.",
+    "hi": "निचला आधा हिस्सा कमरे को छिपाता है। ऊपर का आधा फिर भी उतनी रोशनी आने देता है जितनी है।",
     "source": "view"
    },
    {
@@ -1211,6 +1313,7 @@
     "en": "From the other side you only see the tops of heads. I can tell who it is by the hair.",
     "yue": "喺另一邊望過嚟，淨係見到啲頭頂。我睇頭髮就認得係邊個。",
     "tl": "Mula sa kabila, tuktok lang ng ulo ang makikita. Nakikilala ko kung sino sa buhok pa lang.",
+    "hi": "दूसरी तरफ़ से आपको बस सिरों का ऊपरी हिस्सा दिखता है। मैं बालों से बता सकती हूँ कि कौन है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1224,6 +1327,7 @@
     "en": "Small square floor tiles, dark in the joints and worn where people walk.",
     "yue": "地下鋪住細細塊嘅方形階磚，磚罅黑晒，行得多嘅位置都磨蝕咗。",
     "tl": "Maliliit na parisukat na baldosa sa sahig, maitim ang mga dugtungan at gasgas kung saan dinadaanan.",
+    "hi": "फ़र्श की छोटी चौकोर टाइलें, जोड़ों में काली और वहाँ घिसी हुई जहाँ लोग चलते हैं।",
     "source": "view"
    },
    {
@@ -1231,6 +1335,7 @@
     "en": "Floors in the City are seldom dry. Water drips from the pipes overhead, day and night.",
     "yue": "城寨啲地下好少會乾。頭頂啲水喉日日夜夜都滴水。",
     "tl": "Bihirang matuyo ang mga sahig sa City. Tumutulo ang tubig mula sa mga tubo sa itaas, araw at gabi.",
+    "hi": "वॉल्ड सिटी में फ़र्श कम ही सूखे रहते हैं। ऊपर के पाइपों से दिन-रात पानी टपकता है।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -1238,6 +1343,7 @@
     "en": "I only step on the cracked ones. It takes me six hops to cross the room.",
     "yue": "我淨係踩啲裂咗嘅磚。由呢邊跳去嗰邊要跳六下。",
     "tl": "Sa mga basag lang ako tumatapak. Anim na lukso bago ko matawid ang kuwarto.",
+    "hi": "मैं बस चटकी हुई टाइलों पर पैर रखती हूँ। कमरा पार करने में मुझे छह छलाँगें लगती हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1251,6 +1357,7 @@
     "en": "A low ceiling, stained brown by years of smoke and damp.",
     "yue": "個天花板好矮，俾啲煙同濕氣燻到啡啡黃黃。",
     "tl": "Mababang kisame, nangitim-kayumanggi sa ilang taon ng usok at halumigmig.",
+    "hi": "एक नीची छत, बरसों के धुएँ और सीलन से भूरी पड़ी हुई।",
     "source": "view"
    },
    {
@@ -1258,6 +1365,7 @@
     "en": "The buildings here went up as high as fourteen storeys, with no architect to draw them. My ceiling is somebody else's floor.",
     "yue": "呢度啲樓起到成十四層高，一個則師都冇請過。我個天花板，就係人哋個地下。",
     "tl": "Umabot sa labing-apat na palapag ang mga gusali rito, walang arkitektong gumuhit. Ang kisame ko ay sahig ng iba.",
+    "hi": "यहाँ इमारतें चौदह मंज़िल तक ऊँची गईं, और उन्हें बनाने के लिए कोई आर्किटेक्ट नहीं था। मेरी छत किसी और का फ़र्श है।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -1265,6 +1373,7 @@
     "en": "When the people upstairs drop something, we all look up and guess what it was.",
     "yue": "樓上有人跌親嘢，我哋個個都擘大眼望上去，估吓係乜嘢。",
     "tl": "Kapag may nahulog sa itaas, tumitingala kaming lahat at hinuhulaan kung ano iyon.",
+    "hi": "जब ऊपर वाले कुछ गिराते हैं, तो हम सब ऊपर देखते हैं और अंदाज़ा लगाते हैं कि वह क्या था।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1281,6 +1390,7 @@
     "de": "Ein kleiner Ofen mit dunkler Glastür und zwei Drehknöpfen.",
     "fr": "Un petit four avec une porte en verre sombre et deux boutons.",
     "es": "Un hornito con puerta de vidrio oscuro y dos perillas.",
+    "hi": "गहरे काँच के दरवाज़े और दो घुंडियों वाला एक छोटा अवन।",
     "source": "view"
    },
    {
@@ -1291,6 +1401,7 @@
     "de": "Er steht auf etwas anderem, wie jede Maschine in diesem Haus.",
     "fr": "Il est posé sur autre chose, comme toutes les machines de cet immeuble.",
     "es": "Está encima de otra cosa, como todos los aparatos de este edificio.",
+    "hi": "यह किसी दूसरी चीज़ के ऊपर रखा है, इस इमारत की हर मशीन की तरह।",
     "source": "view"
    },
    {
@@ -1301,6 +1412,7 @@
     "de": "Er war letztes Neujahr neu. Wir haben Toast darin gemacht. Nur Toast.",
     "fr": "Il était neuf au dernier Nouvel An. On y a fait des toasts. Seulement des toasts.",
     "es": "Era nuevo el Año Nuevo pasado. Hemos hecho pan tostado en él. Solo pan tostado.",
+    "hi": "यह पिछले नए साल पर नया आया था। हमने इसमें टोस्ट बनाए हैं। बस टोस्ट।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1317,6 +1429,7 @@
     "de": "Eine nackte Glühbirne unter einem angeschlagenen grünen Emailleschirm.",
     "fr": "Une ampoule nue sous un abat-jour en émail vert ébréché.",
     "es": "Un foco pelón bajo una pantalla de peltre verde despostillada.",
+    "hi": "हरे तामचीनी के उखड़े शेड के नीचे एक नंगा बल्ब।",
     "source": "view"
    },
    {
@@ -1327,6 +1440,7 @@
     "de": "Das Kabel reicht gerade weit genug herunter, um den Tisch zu beleuchten und sonst nichts.",
     "fr": "Le fil descend juste assez pour éclairer la table et rien d'autre.",
     "es": "El cable baja apenas lo suficiente para alumbrar la mesa y nada más.",
+    "hi": "तार बस इतना नीचे आता है कि मेज़ पर रोशनी पड़े, और कहीं नहीं।",
     "source": "view"
    },
    {
@@ -1337,6 +1451,7 @@
     "de": "Motten kommen aus dem Treppenhaus herein, um sie zu besuchen. Ich weiß nicht, wie sie den Weg finden.",
     "fr": "Des papillons de nuit viennent de l'escalier lui rendre visite. Je ne sais pas comment ils trouvent le chemin.",
     "es": "Las palomillas entran de la escalera a visitarlo. No sé cómo encuentran el camino.",
+    "hi": "पतंगे सीढ़ी से इससे मिलने अंदर आते हैं। पता नहीं उन्हें रास्ता कैसे मिल जाता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1353,6 +1468,7 @@
     "de": "Die Schuhe der Familie auf einem Gestell an der Tür, daneben eine Schultasche und Regenschirme.",
     "fr": "Les chaussures de la famille sur un casier près de la porte, avec un cartable et des parapluies à côté.",
     "es": "Los zapatos de la familia en un zapatero junto a la puerta, con una mochila y paraguas al lado.",
+    "hi": "दरवाज़े के पास रैक पर परिवार के जूते, बग़ल में स्कूल का बस्ता और छतरियाँ।",
     "source": "view"
    },
    {
@@ -1363,6 +1479,7 @@
     "de": "Die Schuhe werden an der Tür ausgezogen. Die Gassen draußen sind immer nass.",
     "fr": "On enlève ses chaussures à la porte. Les ruelles dehors sont toujours mouillées.",
     "es": "Los zapatos se quitan en la puerta. Los callejones de afuera siempre están mojados.",
+    "hi": "जूते दरवाज़े पर उतर जाते हैं। बाहर की गलियाँ हमेशा गीली रहती हैं।",
     "source": "Hong Kong custom"
    },
    {
@@ -1373,6 +1490,7 @@
     "de": "Zähl die Schuhe, und du weißt, wer zu Hause ist. Das geht schneller als Klopfen.",
     "fr": "Compte les chaussures et tu sais qui est à la maison. C'est plus rapide que de frapper.",
     "es": "Cuenta los zapatos y sabes quién está en casa. Es más rápido que tocar.",
+    "hi": "जूते गिन लीजिए, पता चल जाएगा कि घर पर कौन है। यह खटखटाने से जल्दी होता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1389,6 +1507,7 @@
     "de": "Eine Tür mit einer roten Papierraute in der Mitte und einem roten Streifen an jeder Seite.",
     "fr": "Une porte avec un losange de papier rouge au milieu et une bande rouge de chaque côté.",
     "es": "Una puerta con un rombo de papel rojo en medio y una tira roja a cada lado.",
+    "hi": "एक दरवाज़ा, जिसके बीच में लाल काग़ज़ का चौकोर टुकड़ा तिरछा लगा है और दोनों तरफ़ एक-एक लाल पट्टी।",
     "source": "view"
    },
    {
@@ -1399,6 +1518,7 @@
     "de": "Die Raute ist für das Zeichen fuk, Glück. Manche kleben es verkehrt herum auf, weil verkehrt herum wie angekommen klingt.",
     "fr": "Le losange est pour le mot fuk, le bonheur. Certains le collent à l'envers, parce que à l'envers se prononce comme arrivé.",
     "es": "El rombo es para la palabra fuk, buena fortuna. Algunos lo pegan de cabeza, porque de cabeza suena igual que llegó.",
+    "hi": "वह चौकोर टुकड़ा फ़ुक शब्द के लिए है, यानी सौभाग्य। कुछ लोग इसे उलटा चिपकाते हैं, क्योंकि उलटा सुनने में आ पहुँचा जैसा लगता है।",
     "source": "Hong Kong custom"
    },
    {
@@ -1409,6 +1529,7 @@
     "de": "Die zwei Streifen sind ein Paar zusammenpassender Zeilen mit guten Wünschen. Sie werden an Neujahr frisch aufgeklebt und bleiben, bis sie verblassen.",
     "fr": "Les deux bandes forment une paire de vers assortis, pleins de bons vœux. On en colle de neuves au Nouvel An et elles restent jusqu'à ce qu'elles pâlissent.",
     "es": "Las dos tiras son un par de frases de buenos deseos que hacen juego. Se ponen nuevas en Año Nuevo y se quedan hasta que se despintan.",
+    "hi": "दोनों पट्टियाँ शुभकामनाओं की जोड़ीदार पंक्तियाँ हैं। ये नए साल पर नई लगती हैं और फीकी पड़ने तक रहती हैं।",
     "source": "Hong Kong custom"
    }
   ]
@@ -1425,6 +1546,7 @@
     "de": "Ein breites Fenster aus Drahtglas. Die schrägen Striche sind Licht, das sich im Draht fängt.",
     "fr": "Une large fenêtre en verre armé. Les traits obliques, c'est la lumière qui accroche le fil de fer.",
     "es": "Una ventana ancha de vidrio con alambre. Las rayas inclinadas son la luz que pega en el alambre.",
+    "hi": "तार जड़े काँच की एक चौड़ी खिड़की। तिरछे निशान तार पर पड़ती रोशनी के हैं।",
     "source": "view"
    },
    {
@@ -1435,6 +1557,7 @@
     "de": "Ein Fenster schaut hier oft direkt auf eine andere Wand, eine Armlänge entfernt. Es ist mehr für die Luft da als für die Aussicht.",
     "fr": "Ici, une fenêtre donne souvent droit sur un autre mur, à un bras de distance. Elle sert à l'air plus qu'à la vue.",
     "es": "Aquí una ventana muchas veces da directo a otra pared, a un brazo de distancia. Es más para el aire que para la vista.",
+    "hi": "यहाँ खिड़की अक्सर सीधे दूसरी दीवार पर खुलती है, हाथ भर दूर। यह नज़ारे से ज़्यादा हवा के लिए है।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -1445,6 +1568,7 @@
     "de": "Ich habe eine Woche lang dem Fenster gegenüber zugewinkt, bis ich herausfand, dass es ein Spiegel war.",
     "fr": "J'ai fait signe à la fenêtre d'en face pendant une semaine avant de découvrir que c'était un miroir.",
     "es": "Estuve saludando a la ventana de enfrente una semana antes de descubrir que era un espejo.",
+    "hi": "मैं हफ़्ते भर सामने वाली खिड़की की ओर हाथ हिलाती रही, फिर पता चला कि वह आईना था।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1461,6 +1585,7 @@
     "de": "Eine breite Wanne, die immer voll Wasser gehalten wird, mit einer Schöpfkelle, die darin schwimmt.",
     "fr": "Un large baquet gardé plein d'eau, avec une écope qui flotte dedans.",
     "es": "Una tina ancha que se mantiene llena de agua, con una jícara flotando adentro.",
+    "hi": "पानी से भरा रखा एक चौड़ा टब, जिसमें एक डोंगा तैर रहा है।",
     "source": "view"
    },
    {
@@ -1471,6 +1596,7 @@
     "de": "Das Wasser kam mit elektrischen Pumpen aus Brunnen in Tanks auf den Dächern und durch Rohre wieder herunter. Wenn die Pumpe stehen blieb, war die Wanne alles, was man hatte.",
     "fr": "L'eau montait des puits par pompe électrique jusqu'aux réservoirs des toits, puis redescendait par les tuyaux. Quand la pompe s'arrêtait, le baquet était tout ce qu'on avait.",
     "es": "El agua subía de los pozos con bomba eléctrica a tanques en las azoteas, y volvía a bajar por tubo. Cuando la bomba se paraba, la tina era todo lo que tenías.",
+    "hi": "पानी बिजली के पंप से कुओं से छतों की टंकियों तक चढ़ता था, और पाइप से फिर नीचे आता था। जब पंप रुक जाता, तो बस यही टब आपके पास होता।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -1481,6 +1607,7 @@
     "de": "Die Kelle ist zum Waschen, zum Kochen und für die Pflanzen. Nicht zum Segeln. Ich habe gefragt.",
     "fr": "L'écope sert à se laver, à cuisiner et aux plantes. Pas à naviguer. J'ai demandé.",
     "es": "La jícara es para bañarse, para cocinar y para las plantas. No para navegar. Ya pregunté.",
+    "hi": "डोंगा धोने, पकाने और पौधों के लिए है। नाव चलाने के लिए नहीं। मैंने पूछा था।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1497,6 +1624,7 @@
     "de": "Eine Schlafplattform, über Kopfhöhe eingebaut, mit ihrer Leiter an einem Ende.",
     "fr": "Une plateforme pour dormir, construite au-dessus des têtes, avec son échelle à un bout.",
     "es": "Una plataforma para dormir construida por encima de la cabeza, con su escalera en un extremo.",
+    "hi": "सिर की ऊँचाई के ऊपर बना सोने का तख़्त, जिसके एक सिरे पर सीढ़ी है।",
     "source": "view"
    },
    {
@@ -1507,6 +1635,7 @@
     "de": "Die große Zeichnung der Stadt zeigt so gestapelte und aufgehängte Betten in Zimmer um Zimmer.",
     "fr": "Le grand dessin de la Citadelle montre des lits empilés et suspendus comme ça, pièce après pièce.",
     "es": "El dibujo grande de la Ciudad muestra camas apiladas y colgadas así en cuarto tras cuarto.",
+    "hi": "वॉल्ड सिटी के बड़े नक़्शे में कमरे-दर-कमरे ऐसे ही एक पर एक चढ़े और टँगे बिस्तर दिखते हैं।",
     "source": "Grand Panorama section of Kowloon Walled City"
    },
    {
@@ -1517,6 +1646,7 @@
     "de": "Du kannst dich im Bett nicht aufsetzen. Das lernst du einmal, mit der Stirn.",
     "fr": "On ne peut pas s'asseoir dans le lit. On l'apprend une fois, avec le front.",
     "es": "No te puedes sentar en la cama. Eso lo aprendes una vez, con la frente.",
+    "hi": "आप बिस्तर में उठकर बैठ नहीं सकते। यह आप एक ही बार सीखते हैं, अपने माथे से।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1533,6 +1663,7 @@
     "de": "Eine Werkbank aus Metall mit Werkzeug und Teilen darauf.",
     "fr": "Un établi en métal avec des outils et des pièces dessus.",
     "es": "Un banco de trabajo de metal con herramientas y piezas encima.",
+    "hi": "लोहे की काम की मेज़, जिस पर औज़ार और पुर्ज़े रखे हैं।",
     "source": "view"
    },
    {
@@ -1543,6 +1674,7 @@
     "de": "In der Stadt liefen kleine Metall- und Plastikwerkstätten, viele im selben Zimmer, in dem die Familie wohnte.",
     "fr": "De petits ateliers de métal et de plastique tournaient dans la Citadelle, souvent dans la pièce même où vivait la famille.",
     "es": "Dentro de la Ciudad funcionaban tallercitos de metal y de plástico, muchos en el mismo cuarto donde vivía la familia.",
+    "hi": "वॉल्ड सिटी के अंदर लोहे और प्लास्टिक के छोटे कारख़ाने चलते थे, बहुत से उसी कमरे में जिसमें परिवार रहता था।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -1553,6 +1685,7 @@
     "de": "Die Platte ist voller Dellen. Jede ist ein Tag, an dem etwas nicht passen wollte.",
     "fr": "Le dessus n'est que bosses. Chacune est un jour où quelque chose ne voulait pas rentrer.",
     "es": "La cubierta es pura abolladura. Cada una es un día en que algo no quiso entrar.",
+    "hi": "इसकी ऊपरी सतह पूरी पिचकी हुई है। हर गड्ढा उस दिन का है जब कोई चीज़ बैठ नहीं रही थी।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1569,6 +1702,7 @@
     "de": "Eine Glasscheibe in einem Holzrahmen, mit zwei hellen Lichtstreifen darauf.",
     "fr": "Une vitre dans un cadre en bois, traversée par deux traits de lumière vive.",
     "es": "Un vidrio en un marco de madera, con dos rayas brillantes de luz.",
+    "hi": "लकड़ी के चौखटे में काँच का एक शीशा, जिस पर रोशनी की दो चमकीली धारियाँ हैं।",
     "source": "view"
    },
    {
@@ -1579,6 +1713,7 @@
     "de": "Sie lässt das Licht aus einem Zimmer ins nächste. Licht wird hier geteilt wie alles andere.",
     "fr": "Elle laisse passer la lumière d'une pièce dans la suivante. Ici, la lumière se partage comme tout le reste.",
     "es": "Deja pasar la luz de un cuarto al siguiente. Aquí la luz se comparte como todo lo demás.",
+    "hi": "यह एक कमरे की रोशनी अगले कमरे में जाने देता है। यहाँ रोशनी भी बाक़ी सब चीज़ों की तरह बाँटी जाती है।",
     "source": "view"
    },
    {
@@ -1589,6 +1724,7 @@
     "de": "Wenn du sie anhauchst, kannst du deinen Namen schreiben. Meiner steht noch von Dienstag da.",
     "fr": "Si on souffle dessus, on peut écrire son nom. Le mien y est encore depuis mardi.",
     "es": "Si le echas vaho puedes escribir tu nombre. El mío sigue ahí desde el martes.",
+    "hi": "इस पर साँस छोड़िए तो आप अपना नाम लिख सकते हैं। मेरा नाम मंगलवार से अब तक वहीं है।",
     "source": "story; Mei is fictional"
    }
   ]

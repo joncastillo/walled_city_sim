@@ -335,6 +335,18 @@ test('the page steers the helper: pause, take tasks by itself, or only the picke
   assert.equal((await call('POST', 'claim', { token: other, body: mine, at: '2026-12-23T10:31:00.000Z' })).data.title, 'First')
 })
 
+test('tasks are grouped by kind, and rendering is handed out first', async () => {
+  const { call, join } = site(), token = await join('Kind_Reader'), add = (title, kind, at) => call('POST', 'tasks', { token: 'owner-key', at, body: { title, brief: 'B', kind } })
+  await add('Old line', 'narration', '2026-12-23T08:00:00.000Z')
+  await add('Old chore', undefined, '2026-12-23T08:30:00.000Z')
+  await add('New kettle', 'rendering', '2026-12-23T09:00:00.000Z')
+  await add('Odd kind', 'nonsense', '2026-12-23T09:30:00.000Z')
+  const view = (await call('GET', 'queue', { token })).data
+  assert.deepEqual(view.open.map(row => [row.title, row.kind]), [['New kettle', 'rendering'], ['Old line', 'narration'], ['Old chore', 'other'], ['Odd kind', 'other']])
+  assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.title, 'New kettle')
+  assert.deepEqual((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => row.kind), ['narration', 'other', 'other'])
+})
+
 test('a person marks a bad picture on the work board, and the owner sees the count', async () => {
   const { call, join } = site(), one = await join('Marker_One'), two = await join('Marker_Two'), shot = 'ab'.repeat(32)
   assert.equal((await call('POST', 'flag', { token: one, body: { shot: 'nope' } })).status, 400)

@@ -28,6 +28,13 @@ class Board(unittest.TestCase):
         self.assertEqual(shots[1]['issues'], 'Flat lid, Bent spout')
         self.assertEqual([(s['score'], s['before'], s['pick']) for s in shots], [(40.0, True, None), (70.0, False, 'accepted')])
 
+    def test_test_models_and_modelled_faces_are_left_out(self):
+        gallery = [{'key': 'trial-phone', 'note': 'Provisional, not used in the game.', 'shots': [shot(A, 'Textured', phase='hunyuan')]},
+                   {'key': 'elder-face', 'title': 'Face study', 'shots': [shot(B, 'Textured', phase='hunyuan'), shot(C, 'Revision 1')]}]
+        made, pictures = board.build(gallery, [])
+        self.assertEqual([(item['key'], [s['id'] for s in item['shots']]) for item in made['items']], [('elder-face', [C])])
+        self.assertEqual(sorted(pictures), [C])
+
     def test_a_recorded_choice_wins_over_the_best_score(self):
         gallery = [{'key': 'door', 'status': 'Processing', 'shots': [
             shot(A, 'Revision 1', score='90', max='100', decision='Rejected'),

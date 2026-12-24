@@ -1,3 +1,4 @@
+import { canvasMap } from '../../../../materials/canvas-map'
 // Draws a fitting at every lamp of lights.ts that has one, from the Blender parts lamp-tube.glb and lamp-bulb.glb
 // (tools-project/blender/b1/lamps.py). After U09 and public/references/city2.jpg; where each one hangs is inferred.
 import * as T from 'three'
@@ -10,7 +11,7 @@ import { floorPlan, rect } from './layout'
 import { floorY } from './plan'
 import { lampGirth, lampGlassFor } from './switching'
 
-const lampFinishes: Record<string, PhotoFinish> = {
+export const lampFinishes: Record<string, PhotoFinish> = {
   'lamp-flex': ['braid', '#453b2d', .85], 'lamp-holder-white': ['china', '#d4cdb6', .35], 'lamp-brass': ['rusty_metal_02', '#d0a85c', .45, .7],
 }
 
@@ -45,6 +46,7 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
     put('lamp-flex', [at, from, z])?.scale.setY(Math.max(.001, lamp.ceiling - from))
     put('lamp-rose', [at, lamp.ceiling, z])
   }
+  if (lamp.place === 'room') soot(g, lamp)
   if (lamp.kind === 'bulb') {
     put('lamp-bulb-glass', lamp.at)
     put('lamp-bulb-holder', lamp.at)
@@ -58,7 +60,10 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
   put('lamp-tube-glass', lamp.at)?.scale.set(length, girth, girth)
   put('lamp-tube-end', [x - length / 2, y, z])
   put('lamp-tube-end', [x + length / 2, y, z])?.rotateY(Math.PI)
-  for (const side of [-1, 1]) hang(x + side * length * .36, y + .058)
+  for (const side of [-1, 1]) {
+    hang(x + side * length * .36, y + .058)
+    if (lamp.place === 'landing') stem(g, x + side * length * .36, y + .062, lamp.ceiling, z)
+  }
   if (lamp.place === 'room') {
     lead(g, lamp, x + length * .36)
     trough(g, lamp, length)
@@ -71,6 +76,23 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
     starter.userData = { doc: 'room-tubelight', excludeFromBake: true }
     g.add(starter)
   }
+}
+
+// Years of heat and dust have browned the ceiling round each room lamp.
+let smoke: T.MeshBasicMaterial | undefined
+function soot(g: T.Object3D, lamp: Lamp) {
+  smoke ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 128, c => {
+    const ring = c.createRadialGradient(64, 64, 4, 64, 64, 62)
+    ring.addColorStop(0, '#160f08b0')
+    ring.addColorStop(.45, '#2a1c0c68')
+    ring.addColorStop(1, '#2a1c0c00')
+    c.fillStyle = ring
+    c.fillRect(0, 0, 128, 128)
+  }) })
+  const mark = new T.Mesh(new T.PlaneGeometry(lamp.kind === 'tube' ? lamp.length * 1.5 : .55, .55).rotateX(Math.PI / 2), smoke)
+  mark.position.set(lamp.at[0], lamp.ceiling - .004, lamp.at[2])
+  mark.userData = { doc: lamp.kind === 'tube' ? 'room-tubelight' : 'room-bulb', excludeFromBake: true }
+  g.add(mark)
 }
 
 // What the batten carries besides its glass: a folded enamel reflector with rusted lips, the starter can,
@@ -143,6 +165,19 @@ function lead(g: T.Object3D, lamp: Lamp, from: number) {
   for (let i = 2; i < points.length - 3; i += 2) add(new T.BoxGeometry(.008, .005, .02), bakelite, points[i])
   add(new T.CylinderGeometry(.036, .04, .022, 20).rotateZ(Math.PI / 2), bakelite, new T.Vector3(wall, top - .22, off))
   add(new T.SphereGeometry(.005, 8, 6), flex, new T.Vector3(wall - .012, top - .22, off))
+}
+
+// A batten over a landing hangs clear of the peeling paint on two short lengths of conduit, a lock nut at each end.
+// The flex runs inside them; on its own it is too thin to be seen holding the fitting up.
+const steel = new T.MeshStandardMaterial({ color: '#6b665a', roughness: .5, metalness: .6 })
+function stem(g: T.Object3D, x: number, from: number, to: number, z: number) {
+  for (const [radius, high, at] of [[.0075, to - from, (from + to) / 2], [.013, .007, from + .0035], [.013, .007, to - .022]]) {
+    const piece = new T.Mesh(new T.CylinderGeometry(radius, radius, high, radius > .01 ? 6 : 10), steel)
+    piece.position.set(x, at, z)
+    piece.userData.excludeFromBake = piece.userData.lampFitting = true
+    piece.userData.doc = 'room-tubelight'
+    g.add(piece)
+  }
 }
 
 export function floorFittings(g: T.Object3D) {
