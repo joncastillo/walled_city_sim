@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { pipeFinish } from './finish'
+import { riserFittings } from './fittings'
 
 // Origin at the wall foot. Local +X points away from the wall.
 export function riser(height: number, color: string, phase: number) {
@@ -16,5 +17,6 @@ export function riser(height: number, color: string, phase: number) {
     for (const z of [-.056,.056])
       rod(g,[.01,y,z],[.019,y,z],.008,aged('#95856e'),6)
   }
+  riserFittings(g, height, phase)
   return g
 }
