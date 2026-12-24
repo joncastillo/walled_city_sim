@@ -77,6 +77,12 @@ async function open() {
     renderer.render(scene, camera)
     return renderer.domElement.toDataURL('image/jpeg', .92)
   }
-  Object.assign(window, { stage: { hand, draw: (view: View) => draw(view).toDataURL('image/jpeg', .9), pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
+  // How far each hand's five fingertips are from a point of the workshop, and where the hand's parts are.
+  function tips(t: number, who: string, side: 'L' | 'R') {
+    day?.seek(t)
+    const crew = group.getObjectByName('noodle-crew')!, person = crew.userData.people[who]
+    return ['thumb', 'index', 'middle', 'ring', 'little'].map(f => crew.worldToLocal(person.tip(side, f, new T.Vector3())).toArray().map(x => +x.toFixed(3)))
+  }
+  Object.assign(window, { stage: { hand, tips, draw: (view: View) => draw(view).toDataURL('image/jpeg', .9), pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })
