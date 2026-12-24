@@ -21,11 +21,10 @@ import { driverRack } from './stall-details'
 //screwdrivers>
 import { valvesAndBoards } from './stall-details'
 //radio-parts>
-import { openSetParts } from './stall-details'
+import { openSet } from './open-set'
 //open-set>
 import { benchFittings } from './stall-details'
 //repair-bench>
-import { conditionFor } from '../../condition'
 import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
 import { tag } from '../../../../engine/tag'
@@ -80,10 +79,8 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   put(set(), 2.46, 1.02, -5.12, -.1)
   said('shop-radios')
   // A set with its back off, in pieces on newspaper.
-  box(g, [3.36, .848, -4.9], [.62, .003, .44], '#b9b09a').rotation.y = .06
-  put(crt(3, conditionFor(86, 'repair')), 3.3, .85, -4.98, 2.8)
   //<open-set
-  openSetParts(g)
+  openSet(g)
   //open-set>
   said('shop-open-set')
   for (let i = 0; i < 46; i++) {

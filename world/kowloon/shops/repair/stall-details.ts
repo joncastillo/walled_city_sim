@@ -32,24 +32,6 @@ function shelfTagAt(g: T.Group, x: number, y: number, z: number, name: string) {
   g.add(slip)
 }
 
-// The opened set's back panel lies beside it, with a soldering iron on its spring stand and spare valves.
-export function openSetParts(g: T.Group) {
-  const metal = steel()
-  const back = box(g, [3.79, .857, -5.06], [.34, .012, .27], '#5a4030')
-  back.rotation.set(0, -.3, 0)
-  for (let i = 0; i < 6; i++) box(back as unknown as T.Group, [-.12 + i * .048, .0075, -.02], [.014, .002, .15], '#1b130e')
-  for (let i = 0; i < 9; i++) {
-    const ring = new T.Mesh(new T.TorusGeometry(.019, .0028, 5, 16), metal)
-    ring.rotation.y = Math.PI / 2
-    ring.position.set(3.0 + i * .012, .877, -4.76)
-    g.add(ring)
-  }
-  wire(g, [[3.0, .852, -4.76], [3.03, .86, -4.76], [3.13, .86, -4.76], [3.14, .852, -4.76]], .004, metal)
-  rod(g, [2.99, .882, -4.76], [3.14, .884, -4.76], .0055, metal, 10)
-  rod(g, [3.14, .884, -4.76], [3.25, .886, -4.755], .016, '#7a2a1c', 14)
-  wire(g, [[3.25, .886, -4.755], [3.33, .853, -4.72], [3.3, .852, -4.66], [3.42, .852, -4.64]], .0038, '#181614')
-}
-
 // Glass valves, resistors and a green circuit board sorted on the newspaper, and a tray of screws.
 export function valvesAndBoards(g: T.Group) {
   const r = random(833), metal = steel()
