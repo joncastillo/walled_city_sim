@@ -14,8 +14,8 @@ function plum(rnd: () => number) {
   for (let i = 0; i < at.count; i++) {
     p.fromBufferAttribute(at, i)
     const n = p.clone().normalize()
-    const fold = Math.sin(n.x * 9 + phase) * Math.sin(n.y * 11 + phase * 2) * Math.sin(n.z * 8 - phase)
-    p.multiplyScalar(1 + fold * .24)
+    const fold = Math.sin(n.x * 9 + phase) * Math.sin(n.y * 11 + phase * 2) * Math.sin(n.z * 8 - phase) + .35 * Math.sin((n.x + n.y - n.z) * 17 + phase)
+    p.multiplyScalar(1 + fold * .3)
     at.setXYZ(i, p.x, p.y * .76, p.z * .9)
     const c = dark.clone().lerp(salt, Math.max(0, fold - .12) * 1.5)
     tint.push(c.r, c.g, c.b)
@@ -62,7 +62,8 @@ export function preserve(kind: Preserve, radius: number, height: number, rnd: ()
       const d = Math.sqrt((i + .5) / count) * reach, a = i * 2.39996 + layer * 1.3
       // Pieces buried in the middle are never seen through the glass.
       if (d < reach * .55 && (layer + 2) * rise < height) continue
-      const piece = make(rnd).rotateY(rnd() * 6.28).rotateX((rnd() - .5) * tilt).rotateZ((rnd() - .5) * tilt)
+      const size = .74 + rnd() * .5
+      const piece = make(rnd).scale(size * (.9 + rnd() * .35), size * (.8 + rnd() * .3), size).rotateY(rnd() * 6.28).rotateX((rnd() - .5) * tilt).rotateZ((rnd() - .5) * tilt)
       parts.push(piece.translate(Math.cos(a) * d, rise * (layer + .65) + (rnd() - .5) * rise * .4, Math.sin(a) * d).toNonIndexed())
     }
   }

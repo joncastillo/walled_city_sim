@@ -3,6 +3,7 @@ import { mendStore } from './mends'
 import { preserve } from './preserves'
 import { bakeliteTelephone } from '../../../../components/props/telephone/bakelite'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { preserveJar } from '../../../../components/props/preserve-jar'
 import { wearMap } from '../../../../components/props/workshop-goods'
 import { cigaretteCabinet } from '../../../../components/props/cigarette-cabinet'
 
@@ -42,26 +43,13 @@ function add(to: T.Object3D, geo: T.BufferGeometry, mat: T.Material | T.Material
 }
 const merged = (to: T.Object3D, parts: T.BufferGeometry[], mat: T.Material) => add(to, mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p))!, mat)
 
-// P15: big clear jars of preserved fruit with red screw lids and a paper label.
+// P15: big clear jars of preserved fruit with red screw lids and a paper slip, none quite square to the counter.
 function jars(room: T.Group) {
-  const glass = new T.MeshStandardMaterial({ color: '#cfdad4', roughness: .06, metalness: .1, transparent: true, opacity: .2, depthWrite: false })
-  const lid = flat('#8e1a10', .38, .35)
-  for (const [x, z, r, h, kind, name] of [[-.6, 1.93, .082, .2, 'plum', '\u{8a71}\u{6885}'], [-.79, 1.93, .082, .2, 'peel', '\u{9673}\u{76ae}'], [.38, 1.93, .056, .15, 'hawthorn', '\u{5c71}\u{6942}']] as const) {
-    const y = .924, from = room.children.length
-    const heap = preserve(kind, r - .004, h * .68, rnd)
-    heap.position.set(x, y, z)
-    room.add(heap)
-    const body = [[0, 0], [r * .92, 0], [r, .015], [r, h * .84], [r * .72, h * .95], [r * .72, h]].map(([a, b]) => new T.Vector2(a, b))
-    add(room, new T.LatheGeometry(body, 18), glass, x, y, z)
-    const ribs: T.BufferGeometry[] = [new T.CylinderGeometry(r * .8, r * .8, .034, 20).translate(x, y + h + .014, z)]
-    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; ribs.push(new T.BoxGeometry(.004, .03, .004).translate(x + Math.sin(a) * r * .8, y + h + .012, z + Math.cos(a) * r * .8)) }
-    merged(room, ribs, lid)
-    const label = canvas(128, 96, g => {
-      g.fillStyle = '#e4d8b4'; g.fillRect(0, 0, 128, 96); g.strokeStyle = '#9c2a18'; g.lineWidth = 5; g.strokeRect(6, 6, 116, 84)
-      words(g, name, 64, 50, 40, '#8c2014'); wear(g, 0, 0, 128, 96, 60)
-    })
-    add(room, new T.CylinderGeometry(r + .0015, r + .0015, h * .36, 12, 1, true, Math.PI - .65, 1.3), paint(label), x, y + h * .42, z)
-    for (const part of room.children.slice(from)) part.userData.doc = 'shop-jar-' + kind
+  for (const [x, z, half, h, kind, name, turn] of [[-.6, 1.93, .08, .2, 'plum', '\u{8a71}\u{6885}', .22], [-.79, 1.95, .08, .2, 'peel', '\u{9673}\u{76ae}', -.3], [.38, 1.93, .054, .15, 'hawthorn', '\u{5c71}\u{6942}', .12]] as const) {
+    const jar = preserveJar({ half, height: h, contents: preserve(kind, half - .004, h * .68, rnd), name, seed: 40 + name.codePointAt(0)! % 97 })
+    jar.position.set(x, .924, z); jar.rotation.y = turn
+    jar.userData.doc = 'shop-jar-' + kind
+    room.add(jar)
   }
 }
 
