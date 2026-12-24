@@ -85,29 +85,4 @@ export function shower(g: T.Object3D, x: number, y: number, z: number, out: numb
   g.add(wheel)
 }
 
-// A plastic bucket of stored water with a long handled scoop resting in it.
-export function bucketAndScoop(g: T.Object3D, x: number, y: number, z: number, immersion = 0) {
-  // Moulded red plastic, scuffed, with a rolled rim, two strengthening ribs and a wire handle lying over the back.
-  const plastic = shopFinish('mouldplastic', .38, 0, '#c4503c', .5)
-  const wall = plastic.clone()
-  wall.side = T.DoubleSide
-  const pail = new T.Mesh(new T.CylinderGeometry(.16, .125, .3, 28, 1, true), wall)
-  pail.position.set(x, y + .15, z)
-  g.add(pail)
-  for (const [h, radius, tube] of [[.3, .161, .007], [.27, .157, .003], [.05, .131, .003]]) {
-    const rib = new T.Mesh(new T.TorusGeometry(radius, tube, 6, 36), plastic)
-    rib.rotation.x = Math.PI / 2
-    rib.position.set(x, y + h, z)
-    g.add(rib)
-  }
-  const handle = new T.Mesh(new T.TorusGeometry(.162, .004, 5, 28, Math.PI), galvanised())
-  handle.position.set(x, y + .275, z)
-  handle.rotation.x = -Math.PI / 2 - .55
-  g.add(handle)
-  for (const side of [-1, 1]) bar(g, [x + side * .155, y + .275, z], [x + side * .17, y + .275, z], .012, '#8f3626', 10)
-  bar(g, [x, y, z], [x, y + .012, z], .125, '#a5402f', 20)
-  bar(g, [x, y + .24, z], [x, y + .244, z], .148, '#7f9ea4', 20)
-  const scoop = y - immersion
-  bar(g, [x + .05, scoop + .25, z - .02], [x + .05, scoop + .32, z - .02], .06, '#3f6c9a', 14)
-  bar(g, [x + .05, scoop + .31, z - .02], [x - .14, scoop + .42, z + .08], .012, '#3f6c9a')
-}
+export { bucketAndScoop } from './bucket'
