@@ -5,21 +5,14 @@ import * as T from 'three'
 import { living } from './live'
 import { dough, wood } from './things'
 import { lookAt, type Clip } from '../people/clip'
+import { handTurn, holdOf, palmOf } from '../people/pose'
+import { ease, holdAt, inHand, newHold, placeHand, type HandKey, type Vec } from './hands'
 import type { PersonName } from '../people'
 import pinchL from './pinch-l-motion.json'
 import pinchR from './pinch-r-motion.json'
 import cook from './cook-motion.json'
 
-const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const meat = new T.MeshStandardMaterial({ color: '#b9625c', roughness: .7 })
-
-// Where each hand is over one dumpling: seconds, left palm, right palm.
-const wrapper = [-.19, .74, -.36] as const, bowl = [.17, .78, -.38] as const, held = [-.04, .83, -.3] as const, join = [.04, .85, -.3] as const
-const round: [number, readonly [number, number, number], readonly [number, number, number]][] = [
-  [0, wrapper, bowl], [.55, held, bowl], [1.15, held, join], [1.5, held, join],
-  [2.5, [-.03, .85, -.3], [.03, .85, -.3]], [3.1, [-.05, .76, -.4], [.06, .78, -.36]], [3.6, wrapper, bowl],
-]
-const length = round[round.length - 1][0]
 
 function handsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones']) {
   const q = new T.Vector3()
@@ -41,6 +34,45 @@ const ball = (r: number, material: T.Material, flat = 1) => {
 const benches: { g: T.Object3D, head: T.Object3D }[] = []
 const stretchOf = (x: number) => Math.max(0, Math.floor((x - 2.5) / 1.1))
 
+// What each seat has within reach, in the sitter's own space (their right hand is at -x): the top of the filling,
+// the top of the stack of wrappers, where finished dumplings are set down, and how much higher than usual they
+// hold the work. The seats differ: some share the room's big bowl and one has only a tray across the knees.
+type Place = { bowl: Vec, shared?: boolean, stack: Vec, done: Vec[], lift: number, tray?: number }
+const row = (from: number, to: number, y: number, z: number): Vec[] =>
+  Array.from({ length: 5 }, (_, i) => [from + (to - from) * i / 4, y, z] as const)
+const table = .697
+const places: [number, number, Place][] = [
+  [3.37, .42, { bowl: [-.11, .832, .36], shared: true, stack: [.04, table + .024, .275], lift: .035,
+    done: [[.05, .712, .355], [.05, .712, .41], [.05, .712, .465], [0, .712, .48]] }],
+  [4.54, .42, { bowl: [.02, .832, .35], shared: true, stack: [.15, table + .024, .275], lift: .045,
+    done: [[-.17, table, .29], [-.115, table, .29], [-.17, .712, .345], [-.17, .712, .4]] }],
+  [3.97, .42, { bowl: [-.135, table + .036, .29], stack: [.19, table + .024, .29], done: row(-.065, .105, table, .288), lift: 0 }],
+  [5.05, 2.65, { bowl: [-.12, table + .036, .29], stack: [.19, table + .024, .29], done: row(-.05, .11, table, .288), lift: 0 }],
+  [5.7, 4.05, { bowl: [-.14, .598, .3], stack: [.14, .586, .3], done: row(-.065, .065, .562, .305), lift: -.05, tray: .562 }],
+]
+const usual: Place = { bowl: [-.19, table + .036, .29], stack: [.19, table + .024, .29], done: row(-.1, .1, table, .288), lift: 0 }
+
+const ROUND = 3.6
+const wrapperSkin = new T.MeshStandardMaterial({ color: '#e9dfc2', roughness: .92, side: T.DoubleSide })
+const bamboo = new T.MeshStandardMaterial({ color: '#b8955a', roughness: .55 })
+const enamelBowl = new T.MeshStandardMaterial({ color: '#dfe4e0', roughness: .3, side: T.DoubleSide })
+
+// A pinched dumpling: a plump half moon with its crimped seam standing along the top.
+function dumpling() {
+  const g = new T.Group()
+  const body = ball(.027, dough)
+  body.scale.set(1.3, .72, .86)
+  g.add(body)
+  for (let i = -2; i <= 2; i++) {
+    const fold = ball(.0085, dough)
+    fold.scale.set(1.1, 1.25, .5)
+    fold.position.set(i * .012, .0185 - .0022 * i * i, i % 2 ? .0015 : -.0015)
+    fold.rotation.y = i * .28
+    g.add(fold)
+  }
+  return g
+}
+
 // pace and offset keep neighbours from working as one.
 function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset: number) {
   return () => {
@@ -49,37 +81,118 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
     const me = { g, head: bones.head }
     benches.push(me)
     const other = new T.Vector3(), mine = new T.Vector3()
-    const skin = ball(.062, dough, .2), filling = ball(.026, meat), parcel = ball(.043, dough, .8)
-    const done = Array.from({ length: 6 }, () => ball(.031, dough, .75))
-    g.add(skin, filling, parcel, ...done)
-    const palm = handsOf(g, bones), L = new T.Vector3(), R = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
+    // The wrapper in two halves, so that it can be folded over the filling.
+    const wrapper = new T.Group()
+    const halves = [0, Math.PI].map(from => new T.Mesh(new T.CircleGeometry(.044, 14, from, Math.PI).rotateX(-Math.PI / 2), wrapperSkin))
+    wrapper.add(...halves)
+    const filling = ball(.017, meat, .6), parcel = dumpling()
+    // A flat bamboo spreader, its working end down -y.
+    const spreader = new T.Group()
+    const blade = new T.Mesh(new T.BoxGeometry(.012, .155, .0035), bamboo)
+    blade.position.y = -.043
+    const tipEnd = new T.Mesh(new T.CylinderGeometry(.008, .008, .0035, 10).rotateX(Math.PI / 2), bamboo)
+    tipEnd.position.y = -.12
+    spreader.add(blade, tipEnd)
+    const bowl = new T.Group()
+    const wall = new T.Mesh(new T.CylinderGeometry(.052, .036, .042, 18, 1, true), enamelBowl)
+    wall.position.y = .021
+    const base = new T.Mesh(new T.CircleGeometry(.036, 18).rotateX(-Math.PI / 2), enamelBowl)
+    base.position.y = .003
+    const heap = ball(.044, meat, .36)
+    heap.position.y = .022
+    bowl.add(wall, base, heap)
+    const stack = new T.Group()
+    for (let i = 0; i < 8; i++) {
+      const sheet = new T.Mesh(new T.CylinderGeometry(.044, .044, .0026, 14), i % 2 ? dough : wrapperSkin)
+      sheet.position.set(.0016 * Math.sin(i * 2.1), -.0225 + i * .003, .0016 * Math.cos(i * 3.7))
+      stack.add(sheet)
+    }
+    const tray = new T.Mesh(new T.BoxGeometry(.4, .012, .17), wood)
+    const done = Array.from({ length: 5 }, dumpling)
+    g.add(wrapper, filling, parcel, spreader, bowl, stack, tray, ...done)
+
+    let place = usual, laid = ''
+    let right: HandKey[] = [], left: HandKey[] = []
+    const rest = { at: new T.Vector3(), turn: new T.Quaternion() }
+    const spreadTilt = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), palmOf('R').multiplyScalar(.6).add(new T.Vector3(0, -.8, 0)).normalize())
+    const reachOfTip = new T.Vector3(0, -.12, 0).applyQuaternion(spreadTilt).add(holdOf('R'))
+    // Lay out the seat once the piece has been stood in its room.
+    function layOut() {
+      const at = g.position.x.toFixed(2) + ',' + g.position.z.toFixed(2)
+      if (at === laid) return
+      laid = at
+      place = places.find(([x, z]) => Math.abs(g.position.x - x) < .05 && Math.abs(g.position.z - z) < .05)?.[2] ?? usual
+      const model = ([x, y, z]: Vec, dx = 0, dy = 0, dz = 0): Vec => [-x + dx, y + dy, -z + dz]
+      const B = place.bowl, S = place.stack, up = place.lift
+      // Where the spreader's end has to be, turned into where the right hand's hollow has to be.
+      const byTip = (tip: Vec, f: Vec, p: Vec): Vec => {
+        const turn = handTurn('R', new T.Vector3(...f), new T.Vector3(...p))
+        const v = reachOfTip.clone().sub(holdOf('R')).applyQuaternion(turn)
+        return [tip[0] - v.x, tip[1] - v.y, tip[2] - v.z]
+      }
+      const scoopF: Vec = [-.35, -.45, -.82], scoopP: Vec = [-.8, -.55, .2], smearF: Vec = [-.72, -.25, -.64], smearP: Vec = [-.35, -.9, .2]
+      const wrapperAt: Vec = [-.04, .845 + up, -.295]
+      const pinchR: Vec = [.027, .866 + up, -.3], pinchL: Vec = [-.027, .862 + up, -.3]
+      const slot = place.done[0]
+      const inBowl = byTip(model(B, 0, .004), scoopF, scoopP)
+      right = [
+        [0, inBowl, scoopF, scoopP, .75],
+        [.35, byTip(model(B, -.014, -.01, -.008), scoopF, scoopP), scoopF, scoopP, .8],
+        [.7, byTip(model(B, -.02, .045, .012), scoopF, scoopP), scoopF, scoopP, .8],
+        [1.15, byTip([wrapperAt[0] + .016, wrapperAt[1] + .022, wrapperAt[2] + .004], smearF, smearP), smearF, smearP, .75],
+        [1.45, byTip([wrapperAt[0] - .012, wrapperAt[1] + .016, wrapperAt[2] - .006], smearF, smearP), smearF, smearP, .75],
+        [1.8, inBowl, scoopF, scoopP, .75],
+        [2.12, pinchR, [-.4, .62, -.68], [-.9, .1, .42], .62],
+        [2.7, pinchR, [-.4, .62, -.68], [-.9, .1, .42], .74],
+        [3.1, model(slot, 0, .032, -.004), [-.3, -.5, -.81], [-.6, -.8, 0], .5],
+        [ROUND, inBowl, scoopF, scoopP, .75],
+      ]
+      const onStack = model(S, 0, .022)
+      left = [
+        [0, onStack, [.3, -.35, -.89], [.15, -1, 0], .22],
+        [.24, model(S, 0, .006), [.3, -.4, -.87], [.15, -1, 0], .5],
+        [.85, wrapperAt, [.8, .06, -.6], [.12, 1, .22], .24],
+        [1.8, wrapperAt, [.8, .06, -.6], [.12, 1, .22], .24],
+        [2.12, pinchL, [.4, .62, -.68], [.9, .1, .42], .62],
+        [2.7, pinchL, [.4, .62, -.68], [.9, .1, .42], .74],
+        [3.15, [-.11, .83 + up, -.29], [.55, -.1, -.83], [.6, -.7, .2], .22],
+        [ROUND, onStack, [.3, -.35, -.89], [.15, -1, 0], .22],
+      ]
+      rest.turn.copy(handTurn('R', new T.Vector3(...scoopF), new T.Vector3(...scoopP)))
+      // g's space faces the other way from the model's.
+      rest.at.set(-inBowl[0], inBowl[1], -inBowl[2])
+      rest.turn.premultiply(new T.Quaternion(0, 1, 0, 0)).multiply(spreadTilt)
+      bowl.visible = !place.shared
+      bowl.position.set(B[0], B[1] - .036, B[2])
+      stack.position.set(S[0], S[1], S[2])
+      tray.visible = place.tray !== undefined
+      tray.position.set(0, (place.tray ?? 0) - .0075, .31)
+    }
+
+    const holdR = newHold(), holdL = newHold()
+    const L = new T.Vector3(), R = new T.Vector3(), tip = new T.Vector3(), mid = new T.Vector3(), put = new T.Vector3()
+    const q = new T.Quaternion(), upright = new T.Quaternion(), yUp = new T.Vector3(0, 1, 0), normal = new T.Vector3()
+    // Seconds of work in each beat of the loop, and how many dumplings that makes.
+    // A round is never hurried: a short spell has fewer of them, and the hands rest a moment after the last.
+    const made = clip.beats.map(x => x.name.startsWith('work') ? Math.max(1, Math.floor((x.hold - .4) * pace / ROUND)) : 0)
+    const perLoop = made.reduce((a, b) => a + b, 0)
+    // The head follows the hands: down to the stack, over to the bowl, back to the pinch.
+    const gaze: [number, number][] = [[0, .13], [.3, .1], [.55, -.15], [1.05, -.02], [1.55, -.1], [2.15, 0], [2.95, .02], [3.2, .05], [ROUND, .13]]
     run((clock, dt) => {
+      layOut()
       // Each pair along the benches runs its own part of the loop, so they do not all stretch at once.
       const time = clock + 17 * stretchOf(g.position.x)
-      let working = 0, u = 0, count = 0
-      const now = motion.apply(time, (now, left, right) => {
-        const t = now.t
-        if (!now.beat.startsWith('work')) return
-        working = ease((t - now.travel * .5) / .7) * ease((now.travel + now.hold - t) / .6)
-        const own = (time * pace + offset) / length
-        count = Math.floor(own)
-        u = (own - count) * length
-        let i = 0
-        while (i < round.length - 2 && round[i + 1][0] <= u) i++
-        const [from, l0, r0] = round[i], [to, l1, r1] = round[i + 1], s = ease((u - from) / (to - from))
-        a.set(...l0).lerp(b.set(...l1), s)
-        left.lerp(a, working)
-        a.set(...r0).lerp(b.set(...r1), s)
-        right.lerp(a, working)
-        // Pinching the edge shut, thumb over thumb.
-        if (u > 1.5 && u < 2.5) {
-          const squeeze = Math.sin((u - 1.5) * 19) * working
-          left.x += .012 * squeeze
-          right.x -= .012 * squeeze
-          right.y += .014 * Math.abs(squeeze)
-        }
-      })
+      const now = motion.apply(time)
       const beat = now.beat, t = now.t
+      let working = 0, u = 0
+      let total = Math.floor(time / motion.duration) * perLoop + made.slice(0, now.index).reduce((a, b) => a + b, 0) + done.length
+      if (made[now.index]) {
+        const n = made[now.index], length = Math.min(4.4, (now.hold - .4) / n), held = T.MathUtils.clamp(t - now.travel, 0, length * n - .001)
+        working = ease((t - now.travel + .6) / .6) * ease((now.travel + now.hold - t) / .4)
+        const round = Math.floor(held / length)
+        u = t >= now.travel + length * n ? ROUND : (held - round * length) / length * ROUND
+        total += u >= 3.1 ? round + 1 : round
+      }
       // The one who shares this stretch of bench.
       const mate = benches.find(x => x !== me && x.g.parent === g.parent && stretchOf(x.g.position.x) === stretchOf(g.position.x) && x.g.position.distanceTo(g.position) < .8)
       // They take it in turns to speak.
@@ -93,10 +206,37 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       }
       bones.torso.rotateX(.014 * Math.sin(time * 1.7 + offset))
       if (beat === 'chat' && !talking) bones.head.rotateX(-.08 * Math.max(0, Math.sin(t * 4.6)))
-      // The head follows the hands from the bowl to the pinch.
-      if (working) bones.head.rotateY(-.16 * ease((u - 3.2) / .4) * working + .12 * (u > 3.1 ? 0 : ease(1 - u / .6)) * working)
-      self.close('L', working ? .42 : .25)
-      self.close('R', working ? .45 + (u > 1.5 && u < 2.5 ? .2 * Math.abs(Math.sin((u - 1.5) * 19)) : 0) : .25)
+      if (working) {
+        let i = 0
+        while (i < gaze.length - 2 && u >= gaze[i + 1][0]) i++
+        const [a, from] = gaze[i], [b, to] = gaze[i + 1]
+        bones.head.rotateY((from + (to - from) * ease((u - a) / (b - a))) * working)
+        // The shoulders go a little way with the reach.
+        bones.torso.rotateY((from + (to - from) * ease((u - a) / (b - a))) * .25 * working)
+      }
+      self.close('L', .25)
+      self.close('R', .25)
+      if (working) {
+        holdAt(left, u, holdL)
+        holdAt(right, u, holdR)
+        // Small rubs spreading the filling, and three squeezes along the seam.
+        const smear = ease((u - 1.1) / .1) * ease((1.5 - u) / .1)
+        holdR.at.x += .006 * Math.sin((u - 1.1) * 40) * smear
+        const squeeze = u > 2.15 && u < 2.7 ? Math.max(0, Math.sin((u - 2.15) / .55 * Math.PI * 3)) : 0
+        holdL.at.x += .007 * squeeze
+        holdR.at.x -= .007 * squeeze
+        // Set down where the next one goes.
+        const s = place.done[total % place.done.length], home = place.done[0]
+        const down = ease((u - 2.72) / .36) * ease((ROUND - u) / .5)
+        const slotted = u >= 3.1 ? place.done[(total - 1) % place.done.length] : s
+        holdR.at.x += (home[0] - slotted[0]) * down
+        holdR.at.y += (slotted[1] - home[1]) * down
+        holdR.at.z += (home[2] - slotted[2]) * down
+        placeHand(self, 'L', holdL, working, .45)
+        placeHand(self, 'R', holdR, working, .45)
+        self.close('L', .25 + (holdL.close + .18 * squeeze - .25) * working)
+        self.close('R', .25 + (holdR.close + .18 * squeeze - .25) * working)
+      }
       self.update(time, dt, beat === 'chat' ? .55 : .1)
       if (turned) {
         self.model.updateMatrixWorld(true)
@@ -104,24 +244,57 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       }
       if (talking) face({ aa: .3 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(time * 7)) })
       g.updateMatrixWorld(true)
-      palm('L', L)
-      palm('R', R)
-      const on = working > .5
-      skin.visible = on && u > .2 && u < 1.9
-      skin.position.copy(L).y += .022
-      filling.visible = on && u > .1 && u < 1.9
-      if (u < 1.15) filling.position.copy(R).y -= .012
-      else filling.position.copy(skin.position).y += .01
-      parcel.visible = on && u >= 1.9 && u < 3.15
-      parcel.position.lerpVectors(L, R, .5).y += .022
-      // Set down in a row on the board, the oldest making room for the next.
-      const made = Math.floor((time * pace + offset) / length + (1 - 3.1 / length))
-      // The row stays on their own counter, even from the seat at its end.
-      const counter = g.position.x < 3.6 ? 2.95 : 4.25, right = T.MathUtils.clamp(g.position.x + .13, counter - .3, counter + .43) - g.position.x
+      const on = working > .98
+
+      // The spreader: in the hand while it scoops and spreads, leaning in the bowl otherwise.
+      if (on && (u < 1.8 || u > 3.45)) {
+        inHand(self, g, 'R', spreader.position)
+        bones.handR.getWorldQuaternion(spreader.quaternion)
+        spreader.quaternion.premultiply(g.getWorldQuaternion(upright).invert()).multiply(spreadTilt)
+      } else {
+        spreader.position.copy(rest.at)
+        spreader.quaternion.copy(rest.turn)
+      }
+      spreader.updateMatrix()
+      tip.set(0, -.12, 0).applyMatrix4(spreader.matrix)
+
+      inHand(self, g, 'L', L, 0, .008)
+      inHand(self, g, 'R', R, 0, .004)
+      mid.lerpVectors(L, R, .5).y += .012
+      // On the left palm from the stack to the pinch, then between both hands.
+      wrapper.visible = working > .5 && u > .22 && u < 2.55
+      wrapper.position.copy(L)
+      bones.handL.getWorldQuaternion(q).premultiply(g.getWorldQuaternion(upright).invert())
+      normal.copy(palmOf('L')).applyQuaternion(q)
+      if (u < .5) normal.set(0, 1, 0)
+      wrapper.quaternion.setFromUnitVectors(yUp, normal)
+      const met = ease((u - 1.82) / .3)
+      wrapper.position.lerp(mid, met)
+      wrapper.quaternion.slerp(q.identity(), met)
+      const fold = ease((u - 2.08) / .42) * 1.42
+      halves[0].rotation.x = fold
+      halves[1].rotation.x = -fold
+
+      filling.visible = working > .5 && u > .42 && u < 2.3
+      filling.position.copy(tip)
+      // Left behind on the wrapper as the spreader draws across it.
+      if (u > 1.2) filling.position.lerp(put.copy(wrapper.position).setY(wrapper.position.y + .007), ease((u - 1.2) / .2))
+      filling.scale.setScalar(1)
+      filling.scale.y = .6
+
+      parcel.visible = working > .5 && u >= 2.55 && u < 3.1
+      parcel.position.copy(mid)
+      parcel.position.lerp(put.copy(R).setY(R.y - .004), ease((u - 2.7) / .15))
+      const slot = place.done[total % place.done.length]
+      parcel.position.lerp(put.set(slot[0], slot[1] + .018, slot[2]), ease((u - 2.98) / .12))
+
+      // Set down in a row, the oldest making room for the next.
       done.forEach((d, i) => {
-        const n = made - 1 - ((made - 1 - i) % done.length + done.length) % done.length
-        d.visible = n >= 0
-        d.position.set(right - (((n % done.length) + done.length) % 3) * .062, .728, .36 + Math.floor((((n % done.length) + done.length) % done.length) / 3) * .058)
+        const n = place.done.length, last = total - 1 - ((total - 1 - i) % n + n) % n
+        d.visible = i < n && last >= 0 && !(working > .5 && u > 2 && u < 3.1 && i === total % n)
+        const spot = place.done[i % n]
+        d.position.set(spot[0], spot[1] + .018, spot[2])
+        d.rotation.y = .5 * Math.sin(last * 2.7)
       })
     })
     return g
