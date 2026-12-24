@@ -21,6 +21,11 @@ export { litRooms, litFiles } from './areas'
 import { meiFloor, meiToilet } from './mei-finish'
 import { toilets } from './plan'
 
+// The bare building: walls, floors and plain stairs, with no fitted rooms. A device that cannot hold the rooms
+// calls leaveBare before the street is built. The Building 1 part files are then not needed either.
+export function leaveBare() { fitted.rooms = false }
+export const roomsFitted = () => fitted.rooms
+
 // What the light bake (world/kowloon/mei-light) needs to know about Mei's home.
 export const meiHome = {
   floor: meiFloor, floorY, inner, stairWest: stair.west, stairSouth: stair.south, toilet: toilets[meiToilet], lampGlass,
