@@ -35,7 +35,7 @@ function slipFinish(name: string, price: string) {
   return made
 }
 
-let tin: T.MeshStandardMaterial | undefined, iron: T.MeshStandardMaterial | undefined, cardBack: T.Material | undefined
+let worn: T.Material | undefined, pale: T.Material | undefined, tin: T.MeshStandardMaterial | undefined, iron: T.MeshStandardMaterial | undefined, cardBack: T.Material | undefined
 
 // The shop's scoop: an aluminium trough for long grain, a round measuring tin for sticky rice.
 // It lies half buried in the hollow it has dug.
@@ -72,26 +72,52 @@ function riceScoop(grain: Grain, radius: number, base: number, seed: number) {
 export function riceBarrel(name: string, price: string, radius = .19, height = .56) {
   const g = new T.Group(), wood = reclaimed(3), r = random(Math.round(radius * 9000) + name.charCodeAt(0))
   const grain: Grain = name.includes('\u{7cef}') ? 'sticky' : 'long', seed = grain === 'long' ? 3 : 8
-  const staves = 18
+  // Coopered staves: narrow at foot and mouth, full in the belly, the rim worn pale by the scoop.
+  const staves = 18, belly = (y: number) => radius * (.93 + .085 * Math.sin(Math.PI * y / height * .84 + .2))
+  worn ??= new T.MeshStandardMaterial({ color: '#8a6a45', roughness: .8 })
   for (let i = 0; i < staves; i++) {
     const a = i / staves * Math.PI * 2
     // No two staves stand quite level at the rim.
-    const tall = height - r() * .012
-    const stave = box(g, [Math.cos(a) * radius, tall / 2, Math.sin(a) * radius], [.016, tall, radius * Math.PI * 2 / staves * .985], wood)
+    const tall = height - r() * .012, wide = radius * Math.PI * 2 / staves * .99
+    const stave = box(g, [0, tall / 2, 0], [.017, tall, wide], wood)
+    const shaped = new T.BoxGeometry(.017, tall, wide, 1, 10, 1), at = shaped.attributes.position, uv = shaped.attributes.uv
+    for (let k = 0; k < at.count; k++) {
+      const y = at.getY(k) + tall / 2
+      at.setXYZ(k, at.getX(k) + belly(y), at.getY(k), at.getZ(k) * belly(y) / radius)
+      // The grain runs up the stave, each cut from a different part of the board.
+      uv.setXY(k, uv.getY(k) * .5 + i * .137, uv.getX(k) * .09 + i * .071)
+    }
+    shaped.computeVertexNormals()
+    stave.geometry = shaped
     stave.rotation.y = -a
+    const lip = box(g, [Math.cos(a) * belly(tall), tall + .002, Math.sin(a) * belly(tall)], [.014, .004, wide * belly(tall) / radius * .94], worn)
+    lip.rotation.y = -a
   }
   iron ??= new T.MeshStandardMaterial({ color: '#6e5238', metalness: .3, roughness: .66, envMapIntensity: .5 })
+  // Each band lies flat on every stave, so it has as many sides as the tub.
+  const flat = (y: number) => (belly(y) + .0102) / Math.cos(Math.PI / staves)
   for (const y of [.09, height - .08]) {
     // Flat iron bands, riveted where they lap.
-    const hoop = new T.Mesh(new T.CylinderGeometry(radius + .0105, radius + .0105, .024, 40, 1, true), iron)
+    const hoop = new T.Mesh(new T.CylinderGeometry(flat(y + .012), flat(y - .012), .024, staves, 1, true), iron)
     hoop.position.y = y
     g.add(hoop)
-    for (const a of [1.45, 1.75]) rod(g, [Math.cos(a) * (radius + .009), y, Math.sin(a) * (radius + .009)],
-      [Math.cos(a) * (radius + .014), y, Math.sin(a) * (radius + .014)], .0045, iron, 8)
+    const out = flat(y) - .001
+    for (const a of [1.45, 1.75]) rod(g, [Math.cos(a) * out, y, Math.sin(a) * out], [Math.cos(a) * (out + .005), y, Math.sin(a) * (out + .005)], .0045, iron, 8)
   }
-  const base = height - .03, heap = grainHeap(grain, radius - .009, seed)
+  // Grains that missed the buyer's bag, caught on the rim and lying round the foot.
+  pale ??= new T.MeshLambertMaterial({ color: grain === 'long' ? '#e6dcc0' : '#f4f1e6' })
+  const spilt = new T.BoxGeometry(.007, .0022, .0026)
+  for (let i = 0; i < 90; i++) {
+    const onRim = i < 24, a = onRim ? .4 + r() * 2.3 : .2 + r() * 2.8
+    const d = onRim ? belly(height) + (r() - .5) * .012 : belly(0) + .012 + r() ** 2 * .1
+    const piece = new T.Mesh(spilt, pale)
+    piece.position.set(Math.cos(a) * d, onRim ? height + .003 : .004, Math.sin(a) * d)
+    piece.rotation.set(0, r() * 3, (r() - .5) * .3)
+    g.add(piece)
+  }
+  const base = height - .03, heap = grainHeap(grain, belly(base) - .009, seed)
   heap.position.y = base
-  g.add(heap, riceScoop(grain, radius - .009, base, seed))
+  g.add(heap, riceScoop(grain, belly(base) - .009, base, seed))
   // The slip is pushed into the rice behind the peak and has curled with the damp.
   const card = new T.PlaneGeometry(.065, .26, 1, 10), at = card.attributes.position
   for (let i = 0; i < at.count; i++) at.setZ(i, (at.getY(i) / .13) ** 2 * .009)
