@@ -3,8 +3,15 @@ import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // One atlas per coat. The seam is behind the ears and on the wall side of the body.
-// An ivory bib, dark eye lines and the branching forehead stripes follow the skin.
-export function shelfCoat(sit: boolean) {
+// An ivory bib, dark eye lines and the branching forehead stripes follow the skin. A tint darkens or warms the
+// whole coat for other cats. Cats of one pose and tint share a material.
+const made = new Map<string, T.MeshStandardMaterial>()
+export function shelfCoat(sit: boolean, tint = '#ffffff') {
+  let coat = made.get(sit + tint)
+  if (!coat) made.set(sit + tint, coat = paintCoat(sit, tint))
+  return coat
+}
+function paintCoat(sit: boolean, tint: string) {
   const r = random(sit ? 723 : 452)
   const map = canvasMap(512, 640, c => {
     const img = c.createImageData(512, 640)
@@ -84,5 +91,5 @@ export function shelfCoat(sit: boolean) {
     c.fillStyle = '#ffffff'
     c.fillRect(0, 606, 32, 34)
   })
-  return new T.MeshStandardMaterial({ map, roughness: .89, vertexColors: true, side: T.DoubleSide })
+  return new T.MeshStandardMaterial({ map, color: tint, roughness: .89, vertexColors: true, side: T.DoubleSide })
 }

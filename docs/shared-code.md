@@ -78,6 +78,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
 | A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
+| Rounded furniture parts, varnished timber, chipped painted steel, scuffed vinyl | [worn-kit](../components/household/worn-kit/index.ts) |
 
 ## Tools to run
 
