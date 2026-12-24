@@ -105,18 +105,59 @@ const infill = `
   if (rust > .5) { wearRough = .85; wearMetal = .2; }
 `
 
+// The clinic stair's ironwork, in paint pale enough to read in the dim well: grey-green enamel over red lead over
+// steel, chipped where ankles and loads knock it, rust bleeding out of every joint low down.
+const clinicInfill = `
+  float freckle = wFbm(wearAt * 46.) + (wNoise(wearAt * 170.) - .5) * .2;
+  float patchy = wFbm(wearAt * vec3(8., 4., 8.) + 7.);
+  float grime = wFbm(wearAt * 5.5 + 2.);
+  float chip = smoothstep(.575, .595, freckle * .6 + patchy * .4);
+  float rust = smoothstep(.61, .64, freckle * .6 + patchy * .4);
+  float rub = smoothstep(.62, .75, wFbm(wearAt * 17. + 31.));
+  vec3 enamel = vec3(.17, .25, .19) * (.72 + .55 * grime) * (.93 + .14 * wNoise(wearAt * 320.));
+  enamel = mix(enamel, vec3(.2, .18, .1), smoothstep(.45, .72, wFbm(wearAt * 2.3 + 9.)) * .6);
+  diffuseColor.rgb = enamel;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .055, .028), chip);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .045, .014) * (.6 + 1.1 * wNoise(wearAt * 230.)), rust);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19, .17, .15), rub * (1. - rust) * .6);
+  wearRough = .4 + .25 * grime;
+  wearMetal = rub * .6;
+  if (rust > .5) { wearRough = .9; wearMetal = .1; }
+  wearBump = .0004 * chip + .0008 * rust * wNoise(wearAt * 260.);
+`
+
+// Its handrail: thick red enamel, the crown worn through brown primer to dark bright steel where hands run.
+const clinicRail = `
+  float crown = smoothstep(.35, .92, wearUp.y);
+  float grab = wFbm(wearAt * vec3(4.5, 6., 4.5)) + (wNoise(wearAt * 210.) - .5) * .14;
+  float primer = smoothstep(.5, .53, grab + crown * .14) * crown;
+  float bare = smoothstep(.57, .6, grab + crown * .14) * crown;
+  float chip = step(.76, wNoise(wearAt * 80.) * .65 + wNoise(wearAt * 24.) * .35);
+  float hand = smoothstep(.3, .7, wFbm(wearAt * 13. + 3.));
+  vec3 red = vec3(.3, .035, .02) * (.75 + .5 * wFbm(wearAt * 3.5)) * mix(1., .6, hand * .7);
+  diffuseColor.rgb = mix(red, vec3(.15, .06, .028), max(primer, chip));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .175, .15) * (.7 + .6 * wNoise(wearAt * vec3(500., 90., 90.))), bare);
+  wearRough = .17 + hand * .3 + chip * .4;
+  wearMetal = bare * .8;
+  if (primer > .5) wearRough = .55;
+  if (bare > .5) wearRough = .28;
+  wearBump = -.0004 * max(primer, chip);
+`
+
 // Per floor, the parts given wear.
 const skins: Record<number, Record<string, string>> = {
   2: { rail, infill, soffit, treads: treads(5.6), wall: wall(5.6) },
   3: { rail, infill, soffit, treads: treads(8.32), wall: wall(8.32) },
   4: { rail, infill, soffit, treads: treads(11.04), wall: wall(11.04) },
-  7: { rail, infill, soffit, treads: treads(19.2), wall: wall(19.2) },
+  6: { rail: clinicRail, infill: clinicInfill },
+  7: { rail: clinicRail, infill: clinicInfill, soffit, treads: treads(19.2), wall: wall(19.2) },
 }
 
 export function dressUpper(part: T.Object3D, name: string, n: number) {
   const skin = skins[n]?.[name]
   if (skin) weather(part, name + n, skin)
-  if (skins[n] && pictures[name]) paint(part, pictures[name])
+  // 6/F has only its ironwork worn.
+  if (skins[n]?.soffit && pictures[name]) paint(part, pictures[name])
 }
 
 /** Weathers the finishes of the walls that close the stair well on floor n. */

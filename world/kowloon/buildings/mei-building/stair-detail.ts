@@ -14,6 +14,7 @@ import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { sinkGrout } from '../../../../materials/grout'
 import { landingTiles } from './landing-floor'
 import { railGrip } from '../../../../components/architecture/rail-grip'
+import { newelPost } from '../../../../components/architecture/newel-post'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
@@ -98,6 +99,13 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
   })
 
+  stairRail(g, n, entry)
+}
+
+// The red handrail and painted steel infill of storey n, also hung alone on a flight with no other detail.
+export function stairRail(g: T.Group, n: number, entry: number) {
+  const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
+  const head = entry - 8 * tread, lip = .06
   about(g, 'home-core-rail', () => {
     const za = mid - .045, zb = mid + .045, up = .86
     const hA = (x: number) => Math.min(half + up, low + (entry - x) / tread * rise + up + .03)
@@ -119,6 +127,18 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     for (const part of g.children.slice(red)) part.traverse(o => {
       if (o instanceof T.Mesh) for (const m of [o.material].flat() as T.Material[]) artWash(m, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true })
     })
+    // On the clinic landing the rail swings round from the flight arriving to the flight leaving, over a newel.
+    if (n === 7) {
+      const turned = new T.Group(), x = entry + .075
+      railGrip(turned, [[entry - .02, low + up + .03, zb], [x - .02, low + up + .032, mid + .032], [x, low + up + .033, mid], [x - .02, low + up + .032, mid - .032], [entry - .02, low + up + .03, za]], .031)
+      turned.traverse(o => { if (o instanceof T.Mesh) artWash(o.material as T.Material, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true }) })
+      dressUpper(turned, 'rail', n)
+      const newel = newelPost(aged('#4b5546'), up)
+      newel.position.set(x - .012, low + .001, mid)
+      dressUpper(newel, 'infill', n)
+      for (const part of [turned, newel]) part.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(turned, newel)
+    }
     const collar = aged('#5a3a2a')
     for (const [from, to, z, at] of [[entry - .55, head + .3, za, hA], [turn + .42, end - .32, zb, hB]] as const) for (let k = 0; k < 3; k++) {
       const x = from + (to - from) * k / 2, a = x - .016, b = x + .016
