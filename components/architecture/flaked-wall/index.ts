@@ -3,6 +3,10 @@ import { pastedPaper } from '../../signs/pasted-paper'
 import { random } from '../../../engine/objects'
 import { fuseBox } from '../../electrical/fuse-box'
 import { canvasMap } from '../../../materials/canvas-map'
+import { liftedFlakes } from './flakes'
+
+// What the small bills offer: rooms to let, drains cleared, moving, tailoring and a clinic.
+const offers = ['\u5409\u5c4b\u62db\u79df', '\u5c08\u901a\u5751\u6e20', '\u642c\u5c4b\u904b\u8f38', '\u5ea6\u8eab\u88c1\u8863', '\u8dcc\u6253\u8a3a\u6240', '\u623f\u5c4b\u51fa\u79df']
 
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
@@ -104,31 +108,30 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   // The newest bills still stand off the wall, buckled and torn. Their trades are those of the lane; the numbers
   // are invented.
   const q = random(seed + 2)
-  for (const [i, [x, y, w, h]] of [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]].entries()) {
-    const [head, body, paper, ink] = [
-      ['\u901a\u6e20', '\u758f\u901a\u53a0\u6240', '#c9bc98', '#8c2418'], ['\u642c\u5c4b', '\u50f9\u9322\u516c\u9053', '#c8a852', '#1e1a14'],
-      ['\u62db\u79df', '\u623f\u9593\u5e8a\u4f4d', '#b06450', '#1c100c'], ['\u88c1\u8863', '\u6539\u8932\u63db\u93c8', '#beb8a4', '#25201a'],
-      ['\u88dc\u7fd2', '\u4e2d\u82f1\u6578\u79d1', '#c4ae7c', '#8c2418'], ['\u8a3a\u6240', '\u8dcc\u6253\u99c1\u9aa8', '#b9b4a2', '#1e1a14']][i]
-    const bill = pastedPaper(w, h, seed + Math.round(x * 90 + y * 70), paper, c => {
-      const W = c.canvas.width, H = c.canvas.height, face = '"KaiTi", "DFKai-SB", "Noto Serif CJK TC", serif'
-      c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = .82
-      // A large heading across, the particulars in two columns, the telephone along the foot.
-      c.font = 'bold ' + Math.min(W * .4, H * .25) + 'px ' + face
-      ;[...head].forEach((ch, k) => c.fillText(ch, W * (.29 + k * .42), H * .17))
-      c.fillRect(W * .08, H * .31, W * .84, 6)
-      const size = Math.min(W * .24, H * .12)
-      c.font = 'bold ' + size + 'px ' + face
-      ;[...body].forEach((ch, k) => c.fillText(ch, W * (k < 2 ? .68 : .32), H * .4 + size * .1 + (k % 2) * size * 1.15 + (k > 3 ? size : 0)))
-      c.font = 'bold ' + W * .11 + 'px Arial, sans-serif'
-      c.fillText('3-' + (82 + Math.floor(q() * 16)) + (1000 + Math.floor(q() * 8999)), W / 2, H * .86)
-      // Rubbed and rain-washed in places.
-      c.globalAlpha = 1; c.fillStyle = paper
-      for (let k = 0; k < 700; k++) c.fillRect(q() * W, q() * H, 2 + q() * 9, 1 + q() * 5)
+  for (const [x, y, w, h] of [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]]) {
+    const v = 150 + q() * 55 | 0
+    const bill = pastedPaper(w, h, seed + Math.round(x * 90 + y * 70), 'rgb(' + v + ',' + v + ',' + (v - 8) + ')', c => {
+      // One offer brushed large down the middle, its address small beside it.
+      const first = Math.floor(q() * offers.length)
+      c.textAlign = 'center'
+      c.fillStyle = q() < .35 ? 'rgba(128,30,22,.72)' : 'rgba(26,24,22,.7)'
+      // A short bill takes smaller characters, so the whole offer stays on the sheet.
+      const tall = c.canvas.height, big = Math.min(118, tall / 4.6)
+      c.font = 'bold ' + big + 'px KaiTi,serif'
+      c.textBaseline = 'middle'
+      ;[...offers[first]].forEach((ch, row) => c.fillText(ch, 290, tall / 2 + (row - 1.5) * big * 1.05))
+      c.fillStyle = 'rgba(30,28,26,.55)'
+      c.font = Math.min(50, c.canvas.height / 8) + 'px KaiTi,serif'
+      ;[...offers[(first + 1) % offers.length] + '\u96fb\u8a71'].forEach((ch, row) => c.fillText(ch, 120, tall / 2 + (row - 2.5) * Math.min(66, tall / 7)))
+      ;[...'\u4e09\u516b\u4e8c\u4e00\u56db\u4e03'].forEach((ch, row) => c.fillText(ch, 440, tall / 2 + (row - 2.5) * Math.min(62, tall / 7)))
     })
     bill.position.set(x, y, .003 + q() * .002)
     bill.rotation.z = (q() - .5) * .16
     o.add(bill)
   }
+  // Flakes curl off thickest round the ragged middle, along the damp foot and beside the post.
+  liftedFlakes(o, [[-.02, .14, .34, .24, 60], [-.14, -.02, .12, .2, 16], [.02, .36, .4, .12, 14], [-.25, -.45, .1, .36, 18],
+    [0, -.58, .55, .16, 34], [.17, -.2, .07, .6, 14]], seed + 3)
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)

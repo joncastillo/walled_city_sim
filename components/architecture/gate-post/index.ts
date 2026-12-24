@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { chalkHand } from '../../../materials/chalk-hand'
 
 // The jamb beside a folding gate and the stretch of wall past it: a rendered post scratched with numbers, a drain
 // pipe, a red daub, thick cables and the silt banked at the foot (P24, right). It faces +z, stands on y = 0 and
@@ -31,7 +32,9 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     o.add(part)
   }
   const dark = new T.MeshStandardMaterial({ color: '#160f14', roughness: .8 })
-  slab(0, .2, .14, 0, render(seed + 1, '#83604a', c => {
+  slab(0, .2, .14, 0, render(seed + 1, '#8c6650', c => {
+    c.strokeStyle = 'rgba(40,24,22,.75)'; c.lineWidth = 4; c.lineCap = 'round'
+    chalkHand(c, '126', 118, 282, 50, { turn: -.08, color: '46,28,26', seed: seed + 11 }); chalkHand(c, '39', 122, 356, 46, { turn: .06, color: '46,28,26', seed: seed + 12 })
     const q = random(seed + 7)
     for (let i = 0; i < 16; i++) { const x = 40 + q() * 170, y = 260 + q() * 190; c.beginPath(); c.moveTo(x, y); c.lineTo(x + q() * 60 - 20, y + q() * 40 - 10); c.stroke() }
     // Long scores from crates and barrows, pale where they cut through the paint.
