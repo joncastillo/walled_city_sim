@@ -114,6 +114,7 @@ function bunBag(g: T.Object3D, x: number, y: number, z: number, radius: number, 
 }
 
 // The white cloth hung beside the near end, falling in soft folds from its rod.
+// It hangs just clear of the wall: its folds must not come through.
 function drape(g: T.Object3D) {
   const w = .5, h = .72, shape = new T.PlaneGeometry(w, h, 60, 40), at = shape.attributes.position
   for (let i = 0; i < at.count; i++) {
@@ -141,8 +142,8 @@ function drape(g: T.Object3D) {
     c.fillRect(0, 336, 256, 7)
     c.fillRect(0, 350, 256, 3)
   })
-  const cloth = place(g, new T.Mesh(shape, new T.MeshStandardMaterial({ map: weave, roughness: .95, side: T.DoubleSide })), WALL - .06, 1.66, -1.15, -Math.PI / 2 + .12)
-  rod(g, [WALL - .09, 2.02, -.86], [WALL - .03, 2.02, -1.44], .008, aged('#4a3a2c'), 8)
+  const cloth = place(g, new T.Mesh(shape, new T.MeshStandardMaterial({ map: weave, roughness: .95, side: T.DoubleSide })), WALL - .06, 1.66, -1.15, -Math.PI / 2 + .06)
+  rod(g, [WALL - .075, 2.02, -.86], [WALL - .045, 2.02, -1.44], .008, aged('#4a3a2c'), 8)
   return cloth
 }
 

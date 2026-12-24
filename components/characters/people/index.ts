@@ -2,7 +2,7 @@ import { describe } from '../../../engine/entities'
 import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { jacket } from './jacket'
-import { handTone, leatherShoes } from './finish'
+import { barePressed, handTone, leatherShoes } from './finish'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../engine/quality'
@@ -146,7 +146,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
       let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
-        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots) : part.geometry
+        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots, skinTone) : part.geometry
+      if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
+        geometry = barePressed(geometry, joints, rest)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
         geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone)
       if (clothes.shoes && look instanceof T.MeshPhysicalMaterial && /^(Limbs|Bottom|Top)/.test(part.material.name))
@@ -181,7 +183,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     for (const part of [...model.children]) if (part.name.endsWith('Top')) model.remove(part)
   }
   if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
-  if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts')
+  if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts', skinTone)
   const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
