@@ -13,6 +13,7 @@ import { loadRubbish } from '../../../../components/props/rubbish'
 import { sack } from '../../../../components/props/sack'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
+import { shopFinish } from '../../../../materials/shop-finish'
 import { reclaimed } from '../../../../materials/reclaimed'
 
 // The soft bloom round a bare lamp.
@@ -435,11 +436,31 @@ export function riceStore(): Shop {
   }
   said('lane-rice-sacks')
   // Chest freezers across the front right.
-  const bright = glossy({ color: '#b8bab2' }, .4)
+  const bright = glossy({ color: '#b8bab2' }, .4), panel = new T.MeshStandardMaterial({ roughness: .4, map: canvasMap(256, 160, c => {
+    const s = random(52)
+    c.fillStyle = '#b32a20'
+    c.fillRect(0, 0, 256, 160)
+    c.strokeStyle = '#e8e2cc'
+    c.lineWidth = 6
+    c.strokeRect(10, 10, 236, 140)
+    c.fillStyle = '#f0ead6'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = '900 64px "Microsoft JhengHei", "PingFang TC", serif'
+    c.fillText('\u{96ea}\u{7cd5}', 128, 62)
+    c.font = 'bold 27px Arial'
+    c.fillText('ICE CREAM', 128, 122)
+    for (let i = 0; i < 160; i++) {
+      c.fillStyle = i % 3 ? '#4a2a1830' : '#f4ead850'
+      c.fillRect(s() * 256, s() * 160, 1 + s() * 14, 1)
+    }
+  }) })
   for (const [x, z, yaw] of [[.86, -.2, .1], [1.38, -.42, -.34]]) {
     const chest = place(g, new T.Group(), x, .045, z + .08, yaw)
     chest.scale.set(1.18, 1, 1.3)
-    box(chest, [0, .25, 0], [.5, .5, .4], '#c2c0b0')
+    box(chest, [0, .25, 0], [.5, .5, .4], shopFinish('wornenamel', .35, .15, '#d4d2c2', .3))
+    // A maker's panel on both ends. The wording is inferred.
+    for (const e of [-1, 1]) place(chest, new T.Mesh(new T.PlaneGeometry(.32, .2), panel), e * .2512, .29, 0, e * Math.PI / 2)
     for (const e of [-1, 1]) {
       box(chest, [e * .25, .52, 0], [.024, .04, .42], bright)
       box(chest, [0, .52, e * .2], [.48, .04, .024], bright)
