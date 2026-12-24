@@ -65,6 +65,30 @@ export function hands(g: T.Object3D, person: Person) {
     joints[0].updateWorldMatrix(false, true)
   }
 
+  // Turn only the wrist (the forearm taking most of the roll), leaving the arm where the body clip has it. For a
+  // thing the hand travels with, such as a handle: nothing here can jump as the arm moves.
+  const roll = new T.Quaternion(), swing = new T.Quaternion(), local = new T.Quaternion(), rest = new T.Quaternion(), up = new T.Vector3(0, 1, 0)
+  function turnWrist(side: Side, fingers: Way, palm: Way, weight: number) {
+    if (weight < .002) return
+    const fore = bones[`elbow${side}`], wrist = bones[`hand${side}`]
+    g.updateWorldMatrix(true, false)
+    g.getWorldQuaternion(group)
+    way.fromArray(fingers).normalize().applyQuaternion(group)
+    face.fromArray(palm).normalize().applyQuaternion(group)
+    fore.updateWorldMatrix(true, false)
+    local.copy(fore.getWorldQuaternion(now)).invert().multiply(handTurn(side, way, face))
+    if (local.w < 0) local.set(-local.x, -local.y, -local.z, -local.w)
+    const twist = 2 * Math.atan2(local.y, local.w)
+    swing.copy(local).multiply(roll.setFromAxisAngle(up, -twist))
+    const bent = rest.identity().angleTo(swing)
+    if (bent > 1.15) swing.slerp(rest, 1 - 1.15 / bent)
+    // No forearm rolls further than this, and it eases back to none where the roll would wrap round.
+    const rolled = Math.sign(twist) * Math.max(0, Math.min(Math.abs(twist), 2.3, (Math.PI - Math.abs(twist)) * 3)) * weight
+    fore.quaternion.multiply(roll.setFromAxisAngle(up, rolled * .7))
+    wrist.quaternion.slerp(roll.setFromAxisAngle(up, rolled * .3).premultiply(swing.slerp(rest, 1 - weight)), 1)
+    fore.updateWorldMatrix(false, true)
+  }
+
   // Zero is open and one is a fist. The fingers take a moment to get there, and are never quite still.
   function fingers(side: Side, amount: number, dt: number, time = 0, idle = .025) {
     closed[side] = closed[side] < 0 ? amount : T.MathUtils.damp(closed[side], amount, 7, dt)
@@ -72,7 +96,7 @@ export function hands(g: T.Object3D, person: Person) {
     person.close(side, Math.max(0, closed[side] + stir))
   }
 
-  return { inHand, dirInHand, place, fingers, grip: holdOf, palm: palmOf }
+  return { inHand, dirInHand, place, turnWrist, fingers, grip: holdOf, palm: palmOf }
 }
 
 // Quiet breathing through the chest and shoulders. Call before the arms are solved, so hands stay put.
