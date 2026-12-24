@@ -39,6 +39,8 @@ import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
+import { upperClinicRoom } from './upper-clinic'
+import { upperLanding } from './upper-landing'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
@@ -261,11 +263,13 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     rod(g, [x + .14, floor + .62, back - .06], [x + .14, floor + .14, back - .06], .011, iron, 6)
   }
 
+  // These floors' wash rooms are painted plaster over a cement floor. The others are tiled.
+  const painted = (n: number) => n <= 4 || n === 7
+
   // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
   function washPart(n: number, name: string) {
-    // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
-    // takes the fittings only.
-    if (n < 1 || (n > 4 && n !== 7 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
+    // The tiled rooms (washroom-dress.ts) lay their own walls, floor and trap, and take the rest.
+    if (n < 1 || (!painted(n) && /^(walls|floor|drain)/.test(name))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
@@ -274,7 +278,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     return true
   }
 
-  // The toilets on the first four floors and the fittings on 10/F are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
+  // The toilet fittings are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
   // built so the floor's light bake, matched by mesh count, stays valid, and is hidden once the part is in.
   function modelled(n: number, t: typeof toilets[number], name: string, standIn: () => void) {
     const at = g.children.length
@@ -324,9 +328,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38, 0, true)))
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
-        if (n <= 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) toiletExtras(g, t, floor, n * 2 + i)
-        // The floors above the modelled three get their tiles and fittings here.
-        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i)
+        if (fitted.rooms && n === meiFloor && i === meiToilet) continue
+        // 1/F to 3/F have their bulbs fitted with the other lamps.
+        if (painted(n)) toiletExtras(g, t, floor, n * 2 + i, n > 3)
+        else washDress(g, t, floor, n * 2 + i, !seated(floor, t))
       }
     })
   }
@@ -547,6 +552,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       })
     })
     if (fitted.rooms && n === 2) about(g, 'home-walls', () => brothelSurfaces(g))
+    if (fitted.rooms && n === 7) {
+      upperClinicRoom(g)
+      upperLanding(g)
+    }
     if (fitted.rooms && n === 3) about(g, 'home-walls', () => sewingSurfaces(g))
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
@@ -596,7 +605,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
   }
   const brushRooms = floorPlan(9)
-  upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
+  upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (fitted.rooms) tenthFlats(g)
   return g
 }

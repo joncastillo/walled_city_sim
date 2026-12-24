@@ -1,14 +1,14 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
-import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
+import { floorY, inner, lot, stack, stair, top } from './plan'
 
-// Small fittings and wear for the brush workshop floor, the wash rooms above the modelled ones and the roof. All are
+// Small fittings and wear for the brush workshop floor and the roof. All are
 // invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
 type Sill = { side: 'north' | 'south' | 'east', from: number, to: number, sill: number }
 
-export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof toilets[number]) => boolean, sills: Sill[]) {
-  const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', soap = '#c9b27a', damp = '#4b473e', wood = '#5b4330'
+export function upperFittings(parent: T.Group, sills: Sill[]) {
+  const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', wood = '#5b4330'
   const added: T.Group[] = []
   const storey = (n: number) => {
     const g = new T.Group()
@@ -16,37 +16,6 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
     added.push(g)
     parent.add(g)
     return g
-  }
-  for (let n = 5; n < top; n++) {
-    const g = storey(n), y = floorY(n)
-    for (const t of toilets) {
-      const x = (t.west + t.east) / 2, wall = t.east - .05, bz = t.north + .36, mid = x
-      about(g, 'washroom-basin', () => {
-        for (const s of [-1, 1]) rod(g, [wall, y + .58, bz + s * .09], [wall - .2, y + .718, bz + s * .09], .008, rust, 6)
-        rod(g, [wall - .13, y + .5, bz], [wall - .13, y + .58, bz], .03, iron, 10)
-        box(g, [wall - .05, y + .836, bz + .08], [.05, .022, .075], soap)
-        box(g, [wall - .001, y + .52, bz - .02], [.002, .36, .03], damp)
-      })
-      about(g, 'shop-shower', () => {
-        box(g, [wall - .045, y + 1.32, t.south - .24], [.08, .012, .12], iron)
-        box(g, [wall - .045, y + 1.34, t.south - .24], [.05, .028, .08], soap)
-      })
-      // The door's hinges and its hook.
-      about(g, 'shop-washroom', () => {
-        for (const h of [.35, 1.65]) rod(g, [mid - toiletDoor / 2 + .006, y + h, t.north - .006], [mid - toiletDoor / 2 + .006, y + h + .09, t.north - .006], .009, iron, 8)
-        rod(g, [mid + toiletDoor / 2 + .03, y + 1.12, t.north], [mid + toiletDoor / 2 + .03, y + 1.12, t.north - .02], .007, iron, 6)
-        wire(g, [[mid + toiletDoor / 2 + .03, y + 1.12, t.north - .018], [mid + toiletDoor / 2 + .02, y + 1.075, t.north - .02], [mid + toiletDoor / 2 - .005, y + 1.05, t.north - .016]], .003, brass)
-      })
-      if (seated(y, t)) about(g, 'home-seated-toilet', () => {
-        for (const s of [-1, 1]) rod(g, [x + s * .085, y, t.south - .36], [x + s * .085, y + .016, t.south - .36], .012, brass, 8)
-        rod(g, [x - .14, y + .62, t.south - .08], [x - .14, y + .42, t.south - .012], .006, iron, 6)
-      })
-      else about(g, 'shop-squat-pan', () => {
-        wire(g, [[x + .17, y + 1.2, t.south - .15], [x + .172, y + 1.1, t.south - .15]], .002, iron)
-        rod(g, [x + .172, y + 1.03, t.south - .15], [x + .172, y + 1.1, t.south - .15], .012, wood, 8)
-        for (const s of [-1, 1]) box(g, [x + s * .15, y + .064, t.south - .36], [.075, .008, .22], '#8d8a80')
-      })
-    }
   }
   // The brush floor: brass nosings on the stair, a skirting and a surface conduit on the west wall, window sills.
   {

@@ -4,6 +4,7 @@ import type { Fitting } from '../module'
 export const altarRoom: Fitting = {
   name: 'Altar room',
   items: [
+    // The wash room takes the south-west corner, x < 1.2 and z > 2.23: nothing hangs in it.
     // The door fills the west end of the north wall and a window the middle of the east wall: nothing hangs on them.
     ['shrinealtar', 2.22, 0, 'n', 1.75, 0.6, 0, 'hallshrine'],
     ['scrolls', 1.22, 0, 'n', 0, 0, 0, 'hallscroll'],
@@ -13,7 +14,7 @@ export const altarRoom: Fitting = {
     ['longtable', 2.82, 1.95, 'n', 0.92, 0.38, 0, 'hallofferings'],
     ['stool', 1.55, 2.75, 'n', 0.3, 0.3],
     ['cartons', 2.6, 3.05, 's', 0.85, 0.65],
-    ['banners', 0, 0.95, 'w', 0, 0, 0, 'hallbanners'],
+    ['banners', 0, 0.72, 'w', 0, 0, 0, 'hallbanners'],
     ['bags', 3.35, 3.05, 'e', 0, 0],
     ['wallclock', 3.35, 0.45, 'e', 0, 0],
     ['ceilfan', 2.04, 1.4, 'n', 0, 0],
@@ -25,8 +26,8 @@ export const altarRoom: Fitting = {
     ['worshipper2', 2.4, 1.4, 's', 0.34, 0.34],
     ['attendant', 2.8, 1.35, 's', 0.34, 0.34],
     ['worshipper1', 2.86, 2.48, 'e', 0.34, 0.34],
-    ['scrolls', 0, 2.95, 'w', 0, 0, 0, 'hallscroll'],
-    ['banners', 0, 2.05, 'w', 0, 0, 0, 'hallbanners'],
-    ['banners', 0.55, 3.48, 's', 0, 0, 0, 'hallbanners'],
+    ['scrolls', 2.6, 3.48, 's', 0, 0, 0, 'hallscroll'],
+    ['banners', 0, 1.7, 'w', 0, 0, 0, 'hallbanners'],
+    ['banners', 1.72, 3.48, 's', 0, 0, 0, 'hallbanners'],
   ],
 }
