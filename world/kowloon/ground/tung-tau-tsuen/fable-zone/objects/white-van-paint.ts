@@ -176,6 +176,19 @@ export function vanPaints(axles: number[]) {
   const body = painted(SIZE, SIZE, c => { c.fillStyle = WHITE; c.fillRect(0, 0, SIZE, SIZE); side(c, true, axles); side(c, false, axles); ends(c) }, { lettered: true, rough: .42, metal: .25 })
   const glazing = painted(512, 512, glass, { rough: .08, metal: .6, both: true })
   glazing.transparent = true
+  // Paint and glass mirror a small painted street: sky over the road, tenements along both sides of it.
+  const street = painted(256, 128, (c, w, h) => {
+    const r = random(31), sky = c.createLinearGradient(0, 0, 0, h / 2)
+    sky.addColorStop(0, '#8fa3b4'); sky.addColorStop(1, '#d5dcdf'); c.fillStyle = sky; c.fillRect(0, 0, w, h / 2)
+    c.fillStyle = '#5d5b56'; c.fillRect(0, h / 2, w, h / 2)
+    // Across the picture is the compass; the lots stand to the north and south (a quarter and three quarters).
+    for (let x = 0; x < w; x += 3) {
+      const toSide = Math.abs(Math.sin(x / w * Math.PI * 2)), tall = 4 + toSide ** 2 * (26 + r() * 14)
+      c.fillStyle = ['#6f6a60', '#7a756a', '#5f5b53'][Math.floor(r() * 3)]; c.fillRect(x, h / 2 - tall, 3, tall + 2)
+    }
+  }).map!
+  street.mapping = T.EquirectangularReflectionMapping
+  for (const [m, strength] of [[body, .32], [glazing, 1]] as const) { m.envMap = street; m.envMapIntensity = strength }
   return {
     body: named(body, 'body'), glass: named(glazing, 'glass'),
     trim: named(painted(128, 128, grain, { tile: .5, rough: .8 }), 'trim'),

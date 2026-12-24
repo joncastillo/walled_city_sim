@@ -35,3 +35,10 @@ export function artMaterial(name: string, repeat = 1, tint = '#ffffff') {
 
 export const art = (name: string, width: number, height: number, tint?: string) =>
   new T.Mesh(new T.PlaneGeometry(width, height), artMaterial(name, 1, tint))
+
+// The loaded picture itself, for surfaces that lift part of it into their own canvas.
+export function artImage(name: string) {
+  const map = maps.get(name)
+  if (!map) throw Error('Missing shop art: ' + name)
+  return map.image as CanvasImageSource
+}

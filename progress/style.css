@@ -78,6 +78,9 @@
     .helper-art.tapping .hammer, .helper-art.tapping .spark, .helper-art.waiting .lamp { animation: none; }
   }
 
+  /* The welcome page: painted banners over a Walled City alley, fixed behind the page and dimmed so words stay easy to read. */
+  .banners::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(#10101080, #101010d9), url("./welcome-banners.webp") center / cover no-repeat #101010; }
   /* The welcome page: the makers whose tools the project runs on, as a row of small logos. */
   .credits { @apply mt-6 flex flex-wrap items-center justify-center gap-1.5 text-xs tracking-[0.08em] text-[#777]; }
   .credits span { @apply mr-1.5; }

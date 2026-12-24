@@ -854,7 +854,11 @@ export function noodleWorks(): Shop {
   said('shop-noodle-cartons')
 
   // Hoses, sacking and cans crowding the dark upper wall behind the maker.
-  for (let i = 0; i < 9; i++) wire(g, [[-.3 + i * .22, 2.6, -4.6], [-.2 + i * .2, 2.0 + (i % 3) * .14, -4.95], [.1 + i * .17, 1.62 + (i % 4) * .08, -4.9]], .008 + (i % 3) * .004, ['#15120f', '#3a2a18', '#4a5040'][i % 3])
+  // The bay round the wall calendar (x .5 to .95) is left clear; the hoses that crossed it hang further left.
+  for (let i = 0; i < 9; i++) {
+    const x = i > 2 && i < 6 ? -1.2 : 0
+    wire(g, [[x - .3 + i * .22, 2.6, -4.6], [x - .2 + i * .2, 2.0 + (i % 3) * .14, -4.95], [x + .1 + i * .17, 1.62 + (i % 4) * .08, -4.9]], .008 + (i % 3) * .004, ['#15120f', '#3a2a18', '#4a5040'][i % 3])
+  }
   gather(g)
   said('shop-noodle-workroom')
   // Flour over everything, as in the photograph: floor, walls, machines, table and telephones.
@@ -966,6 +970,7 @@ export function noodleWorks(): Shop {
   }
   for (let i = 0; i < 24; i++) {
     const s = random(i + 3400), x = .2 + s() * 1.6, y = 1.25 + s() * 1.05
+    if (x > .42 && x < 1.04 && y > 1.7) continue
     rod(g, [x, y + .12, -5.19], [x, y, -5.14], .004, '#14110c', 4)
     drape(g, x, y + .04, -5.13, .1 + s() * .14, .18 + s() * .26, rags[(i * 5 + 1) % 6], i + 70).rotation.z = (s() - .5) * .3
   }
@@ -976,7 +981,7 @@ export function noodleWorks(): Shop {
   // Upper right: stuffed bags and boxes piled on the shelf end.
   for (const [i, [x, y, rx, ry, color]] of ([[-1.4, 1.5, .22, .16, '#1c1e22'], [-1.1, 1.38, .2, .13, '#2a261c'], [-.85, 1.56, .18, .18, '#14171a'], [.35, 1.52, .16, .12, '#241e16'], [.75, 1.42, .2, .15, '#1a2028'], [1.15, 1.55, .15, .2, '#22201a']] as const).entries())
     slump(g, x, y, -5.04, rx, ry, .1, new T.MeshStandardMaterial({ color, roughness: 1 }), i + 120)
-  for (const [i, [x, y, z, width, drop, color]] of ([[-1.55, 1.95, -5.08, .2, .5, '#2a2c22'], [-.6, 1.9, -5.08, .24, .42, '#1c2428'], [.55, 1.95, -5.08, .18, .55, '#33281a'], [1.55, 1.9, -5.02, .22, .46, '#24281e']] as const).entries()) {
+  for (const [i, [x, y, z, width, drop, color]] of ([[-1.55, 1.95, -5.08, .2, .5, '#2a2c22'], [-.6, 1.9, -5.08, .24, .42, '#1c2428'], [.18, 1.95, -5.08, .18, .55, '#33281a'], [1.55, 1.9, -5.02, .22, .46, '#24281e']] as const).entries()) {
     const hung = new T.MeshStandardMaterial({ color, roughness: .8, side: T.DoubleSide })
     drape(g, x, y, z, width, drop, hung, 140 + i)
     slump(g, x + .12, y - drop * .8, z, .08, .12, .06, hung, 150 + i)
@@ -986,7 +991,7 @@ export function noodleWorks(): Shop {
   for (const [x, y, z, w, h] of [[1.74, 1.68, -2.82, .3, .26], [1.78, 1.66, -2.45, .26, .22]] as const) place(g, carton(w, h, .28, Math.round(x * 100)), x, y - h / 2, z, z * .4)
   for (const [i, [x, y, z, rad]] of ([[1.74, 1.79, -2.8, .13], [1.8, 1.76, -2.5, .12], [1.68, 1.54, -2.55, .1], [1.82, 1.95, -2.7, .12], [1.78, 2.1, -2.45, .14]] as const).entries()) slump(g, x, y, z, rad, rad * .8, rad, sacking[i % 4], i + 50)
   rod(g, [1.86, 0, -4.9], [1.86, 2.7, -4.9], .035, new T.MeshStandardMaterial({ color: '#4a4636', metalness: .5, roughness: .6 }), 12)
-  for (const [i, sag] of [.35, .55, .25].entries()) wire(g, [[-.2 + i * .3, 2.6, -5.14], [.5 + i * .3, 2.55 - sag, -5.1], [1.3 + i * .15, 2.5 - sag * .4, -5.12], [1.86, 2.2 - i * .2, -4.9]], .007, ['#15120f', '#5a2a1c', '#22201a'][i])
+  for (const [i, sag] of [.2, .2, .12].entries()) wire(g, [[-.2 + i * .3, 2.6, -5.14], [.5 + i * .3, 2.55 - sag, -5.1], [1.3 + i * .15, 2.5 - sag * .4, -5.12], [1.86, 2.2 - i * .2, -4.9]], .007, ['#15120f', '#5a2a1c', '#22201a'][i])
   said('shop-noodle-workroom')
   cast(g)
 

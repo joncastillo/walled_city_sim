@@ -161,6 +161,14 @@ built and grouped in one go, and is still too high for that phone.
 The game frees the Building 1 model files once the building stands
 (`releaseB1Parts`), so a part must be placed while the street is built.
 
+By the evening of 2026-12-24 more scenery had taken the phone profile to a peak
+of 3,256 MB and 2,256 MB settled. Since then an iPhone on lighter graphics gets
+Mei's building bare: walls, floors and plain stairs, with no fitted rooms and
+none of the Building 1 model files (`apps-project/explore.ts` calls the
+building's `leaveBare`). That measured 2,278 MB at the peak, 1,674 MB settled and a
+third of the loading time. `?fitted` in the address brings the rooms back on
+such a phone. The rooms return when storeys are built on demand.
+
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
 more than its numbers, and one look around the street put 4,800 on the card. On
@@ -218,6 +226,16 @@ as before. With no limit (`?card=all`) 19,742 meshes and 3,699 pictures were
 on the card before play, against 7,565 and 1,558. `?card=later` is the old
 way. The time on a free card was not measured: the card was at 100% with
 another program on 2026-12-24.
+
+A computer has two automatic limits, both in the settings panel. Frames are
+limited to about 60 a second on a faster screen (`engine/frame-limit.ts`;
+`?frames=cool` gives 30 and `?frames=screen` every refresh). The resolution
+falls while frames stay slow and the graphics chip is the limit, and comes
+back when frames are quick (`engine/view-scale.ts`). It leaves the picture
+alone when the page's script fills the frame, and takes a way down back when
+half the pixels did not make frames quicker. Timing tools that compare
+pictures or frame times should pass `?resolution=sharp`, which turns the
+automatic resolution off.
 
 On High graphics on a computer the graphics card itself says what is hidden
 (`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a

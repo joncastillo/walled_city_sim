@@ -4,6 +4,7 @@ import { lay } from './pavement-surface-brush'
 import { ball, can, foamBox, fruitBox, ironBar, orange, packet, REST, sheet, smalls } from './pavement-surface-litter'
 import { laid, skin, solidPaints } from './pavement-surface-solid'
 import { fine, soft, stainPaints, water } from './pavement-surface-stains'
+import { mound } from './road-surface'
 
 // What lies on the city pavement of the zone: 27.8 m along the road (x -13.9 to 13.9) and 3.4 m from the kerb
 // (z -1.7) to the shop fronts (z 1.7), about the origin. Flat layers lie within 1 cm of y 0; litter stays under
@@ -24,18 +25,19 @@ const free = (x: number, z: number) => !KEEP_OUT.some(([x0, x1, z0, z1]) => x > 
 
 // Repairs and failures of the paving itself.
 function paving(b: Bag, p: Paints) {
-  // A pipe trench across the whole pavement, floated in cement and dated; an older one along the kerb.
-  lay(b, p.laid, laid.trench, -11, 0, WALL - KERB, .5, Y.laid, Math.PI / 2)
-  lay(b, p.laid, laid.trenchOld, 7, -1.16, 3.4, .5, Y.laid)
+  // A pipe trench across the whole pavement, floated in cement and dated; an older one along the kerb. Cement and
+  // tar have real body: each rises a few millimetres from a lip at its edge to an uneven top (see mound).
+  mound(b, p.laid, laid.trench, -11, 0, WALL - KERB, .5, Y.laid, Math.PI / 2, .002, .0014, 11, .03)
+  mound(b, p.laid, laid.trenchOld, 7, -1.16, 3.4, .5, Y.laid, 0, .0016, .0018, 12, .03)
   // The stub of a vanished post, the lamp's and the signal's footings, a mortar spill by the hoarding, cold tar.
-  lay(b, p.laid, laid.stub, -1.92, -1.28, .5, .5, Y.laid, .04)
-  lay(b, p.laid, laid.footing, -1.2, -1.3, .62, .44, Y.laid, .1); lay(b, p.laid, laid.footing, 12.4, -1.4, .5, .36, Y.laid, 3.2)
-  lay(b, p.laid, laid.mortar, -12.5, -1.0, .62, .6, Y.laid, 1); lay(b, p.laid, laid.tar, 4.1, -1.1, .9, .6, Y.laid, .05)
+  mound(b, p.laid, laid.stub, -1.92, -1.28, .5, .5, Y.laid, .04, .0024, .0012, 13, .05)
+  mound(b, p.laid, laid.footing, -1.2, -1.3, .62, .44, Y.laid, .1, .0022, .0012, 14, .05); mound(b, p.laid, laid.footing, 12.4, -1.4, .5, .36, Y.laid, 3.2, .0022, .0012, 15, .05)
+  mound(b, p.laid, laid.mortar, -12.5, -1.0, .62, .6, Y.laid, 1, .0026, .0016, 16, .12); mound(b, p.laid, laid.tar, 4.1, -1.1, .9, .6, Y.laid, .05, .0022, .0016, 17, .1)
   // Broken and sunk slabs: two at the kerb by the corner, where lorries cut across, one before the barber's.
   lay(b, p.laid, laid.sunk, 10.75, -1.24, 1, .5, Y.laid, .02); lay(b, p.laid, laid.brokenA, 11.78, -1.22, .5, .5, Y.laid, -.03)
   lay(b, p.laid, laid.brokenA, -10.1, -1.2, .5, .5, Y.laid, Math.PI / 2 + .02); lay(b, p.laid, laid.brokenB, lot(7) + 1, .78, .5, .5, Y.laid, .03, '#9c9c9a')
   // Cement thresholds before the two open-fronted shops (noodles, rice).
-  for (const n of [2, 6]) lay(b, p.laid, laid.apron, lot(n), WALL - .25, 2.6, .5, Y.laid)
+  for (const n of [2, 6]) mound(b, p.laid, laid.apron, lot(n), WALL - .25, 2.6, .5, Y.laid, 0, .0024, .0012, 20 + n, .04)
 }
 
 // Iron let into the slabs: a telephone duct cover, water and gas boxes, two drain channels from wall to kerb.
