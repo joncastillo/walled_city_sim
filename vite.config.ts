@@ -2,6 +2,7 @@ import { stockShapes } from './world/kowloon/ground/south/walk/lane-goods-kit'
 import { packDetail } from './engine/stream-detail'
 import { scoring } from './tools/workflow/scoring'
 import { lampsOnce } from './tools/three-patch'
+import { packModels } from './tools/pack-models'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
@@ -37,7 +38,7 @@ const street = new Set<string>()
 export default defineConfig({
   assetsInclude: ['**/noodle2-child/*.glb'],
   define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __TEXTURE_PREVIEWS__: JSON.stringify(previews), __SURFACE_HASHES__: JSON.stringify(hashes) },
-  plugins: [scoring(), tailwindcss(), lampsOnce(), {
+  plugins: [scoring(), tailwindcss(), lampsOnce(), packModels(), {
     name: 'game-retry',
     apply: 'build',
     transformIndexHtml: {
