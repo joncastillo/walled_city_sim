@@ -401,7 +401,8 @@ function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' =
   const nails: [number, number][] = []
   const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]))
   wall.traverse(o => {
-    if (!(o instanceof T.Mesh)) return
+    // The soft shade on the plaster stays as it is.
+    if (!(o instanceof T.Mesh) || (o.material as T.Material).transparent) return
     const color = '#' + (o.material as T.MeshLambertMaterial).color.clone().lerp(new T.Color('#8d8270'), .2).getHexString()
     o.material = plain(color, .25)
   })

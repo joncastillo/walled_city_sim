@@ -1,13 +1,16 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { paint, random } from '../../../engine/objects'
+import { random } from '../../../engine/objects'
+import { finish, shade } from './surfaces'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { bagShape } from '../hung-bags'
 
 // The back wall of a home as the section drawings (P60, P65) fill it: shelves of stacked things up under the ceiling,
 // pans, brushes, bags and clothes on nails below, then a lower shelf. Metres, origin on the floor at the wall, back
-// to -Z, nothing deeper than .24. Plain shared paints, merged by colour, so a batch takes a panel in a few draws.
+// to -Z, nothing deeper than .24. Shared textured paints, merged by colour, so a batch takes a panel in a few draws.
 const cloth = ['#a44a3a', '#5b7f96', '#e3dccb', '#7d8a58', '#8d6b8c', '#c89a52', '#456288', '#b86a4c']
+// Glazed stoneware and lithographed tins.
+const glazes = ['#56704a', '#7a4a30', '#3f5a70', '#8c3b2c']
 const cream = '#ddd5c0', enamel = '#cfd4cc', wood = '#6e4a30', dark = '#352a20', steel = '#8b8c84', straw = '#c4a466', tin = '#9aa09a'
 type XYZ = [number, number, number]
 
@@ -16,12 +19,19 @@ export function place(parts: Parts, colour: string, shape: T.BufferGeometry, [x,
   const ready = shape.index ? shape.toNonIndexed() : shape
   if (turn) ready.rotateZ(turn)
   ready.translate(x, y, z)
+  // Texture coordinates in metres, so weave, grain and chips keep one size on every part.
+  const at = ready.attributes.position, normal = ready.attributes.normal, uv = ready.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const nx = Math.abs(normal.getX(i)), ny = Math.abs(normal.getY(i)), nz = Math.abs(normal.getZ(i))
+    const u = nx > ny && nx > nz ? at.getZ(i) : at.getX(i), v = ny > nx && ny > nz ? at.getZ(i) : at.getY(i)
+    uv.setXY(i, u / .32, v / .32)
+  }
   if (!parts.has(colour)) parts.set(colour, [])
   parts.get(colour)!.push(ready)
 }
 export function group(parts: Parts) {
   const g = new T.Group()
-  for (const [colour, shapes] of parts) g.add(new T.Mesh(mergeGeometries(shapes), paint(colour)))
+  for (const [colour, shapes] of parts) g.add(new T.Mesh(mergeGeometries(shapes), finish(colour)))
   return g
 }
 export const block = (w: number, h: number, d: number) => new T.BoxGeometry(w, h, d)
@@ -50,12 +60,20 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
 
   // What stands on a shelf, from x and no wider than w.
   const stands: ((x: number, y: number) => void)[] = [
-    (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) at(colour(), soft(.19 - r() * .03, .036, .17), x + (r() - .5) * .012, y + .02 + i * .037, .11) },
-    (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) at(i % 2 ? enamel : cream, tube(.075, .03, 12, .045), x, y + .016 + i * .028, .11) },
-    (x, y) => { const c = colour(); at(c, tube(.055, .17, 18), x - .055, y + .085, .1); at(cream, tube(.0562, .07, 18), x - .055, y + .08, .1)
+    (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) { const w = .19 - r() * .03, dx = (r() - .5) * .014, c = colour()
+      at(c, soft(w, .036, .17, .016), x + dx, y + .02 + i * .037, .11)
+      // The folded edge shows its second layer.
+      at(c, soft(w - .012, .012, .012, .006), x + dx, y + .02 + i * .037, .196)
+      at(dark, block(w - .03, .0022, .002), x + dx, y + .02 + i * .037, .1955) } },
+    (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) at(i % 2 ? enamel : cream, tube(.075, .03, 24, .045), x, y + .016 + i * .028, .11) },
+    (x, y) => { const c = any(glazes); at(c, tube(.055, .17, 18), x - .055, y + .085, .1); at(cream, tube(.0562, .07, 18), x - .055, y + .08, .1)
       for (const h of [.008, .165]) at(tin, new T.TorusGeometry(.055, .004, 6, 18).rotateX(Math.PI / 2), x - .055, y + h, .1)
-      at(tin, tube(.052, .012, 18), x - .055, y + .176, .1); at(colour(), turned(.05, .13), x + .065, y, .1) },
-    (x, y) => { const c = any(['#7c3f30', '#4d6470', '#8a7448']); at(c, soft(.22, .13, .17), x, y + .065, .11); for (const s of [-.06, .06]) at(cream, soft(.022, .134, .174, .008), x + s, y + .065, .11); at(dark, block(.06, .012, .006), x, y + .095, .197) },
+      at(tin, tube(.052, .012, 18), x - .055, y + .176, .1); at(any(glazes), turned(.05, .13), x + .065, y, .1) },
+    (x, y) => { const c = any(['#7c3f30', '#4d6470', '#8a7448']); at(c, soft(.22, .13, .17), x, y + .065, .11); for (const s of [-.06, .06]) at(cream, soft(.022, .134, .174, .008), x + s, y + .065, .11)
+      at(c, soft(.228, .024, .178, .006), x, y + .122, .11); at(dark, block(.226, .004, .004), x, y + .108, .197)
+      // A paper label, a metal pull and brass corners.
+      at(cream, block(.064, .038, .002), x, y + .055, .197); at(dark, block(.046, .004, .002), x, y + .062, .199); at(dark, block(.034, .004, .002), x, y + .048, .199)
+      at(tin, block(.04, .01, .012), x, y + .095, .2); for (const s of [-.104, .104]) at(tin, block(.014, .022, .006), x + s, y + .014, .195) },
     (x, y) => { at(enamel, turned(.088, .12), x, y, .11); at(dark, new T.TorusGeometry(.064, .004, 6, 20).rotateX(Math.PI / 2), x, y + .12, .11); at(enamel, ball(.12, .035, .12), x, y + .12, .11); at(dark, ball(.03, .026, .03), x, y + .145, .11)
       for (const s of [-1, 1]) at(dark, new T.TorusGeometry(.018, .005, 6, 10), x + s * .092, y + .08, .11) },
     (x, y) => { for (const [rad, long, dx, up] of [[.062, .21, 0, .063], [.05, .19, .005, .165]]) { at(colour(), tube(rad, long, 18), x + dx, y + up, .11, Math.PI / 2)
@@ -64,6 +82,7 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
   function shelf(x0: number, x1: number, y: number, full = .94) {
     at(wood, soft(x1 - x0, .028, .22, .006), (x0 + x1) / 2, y, .11)
     at(dark, block(x1 - x0 - .02, .012, .008), (x0 + x1) / 2, y - .02, .212)
+    shade(parts, place, (x0 + x1) / 2, y - .1, x1 - x0 + .03, .17)
     for (const x of [x0 + .05, x1 - .05]) {
       at(dark, block(.018, .16, .012), x, y - .09, .008); at(dark, block(.018, .012, .18), x, y - .022, .095)
       at(dark, block(.014, .012, .2).rotateX(.78), x, y - .088, .078) // the strut
@@ -98,13 +117,33 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
 
   const left = -width / 2, right = width / 2
   // The ceiling line: a timber on brackets with rolled mats, flat boxes and pots pushed along it.
-  at(dark, block(width, .045, .07), 0, 2.4, .035)
+  at(wood, soft(width, .03, .15, .005), 0, 2.405, .075)
+  at(wood, block(width, .055, .016), 0, 2.37, .008)
+  for (let x = left + .07; x < right; x += Math.max(.3, (width - .14) / Math.round((width - .14) / .42))) {
+    at(dark, block(.016, .11, .006), x, 2.325, .019); at(dark, block(.016, .006, .12), x, 2.387, .076)
+    at(dark, block(.012, .006, .125).rotateX(.72), x, 2.343, .064)
+    for (const y of [2.29, 2.36]) at(tin, ball(.008, .008, .006), x, y, .023)
+  }
+  shade(parts, place, 0, 2.3, width + .04, .17)
   for (let x = left + .14; x < right - .1; x += .27) {
     const k = r()
-    if (k < .35) { at(colour(), tube(.045, .2, 16), x, 2.46, .08, Math.PI / 2); for (const s of [-.06, .06]) at(dark, new T.TorusGeometry(.046, .004, 5, 16).rotateY(Math.PI / 2), x + s, 2.46, .08) }
-    else if (k < .65) { at(colour(), soft(.2, .055, .13), x, 2.45, .07); at(cream, block(.012, .058, .134), x + .03, 2.45, .07) }
-    else if (k < .85) at(enamel, tube(.05, .07, 10, .035), x, 2.455, .07)
-    else { cord(x, 2.38, .06); at(tin, tube(.035, .06), x, 2.29, .045) }
+    // A roll of matting, tied twice, its coil showing at both ends.
+    if (k < .35) { const c = colour(); at(c, tube(.042, .2, 20), x, 2.463, .08, Math.PI / 2)
+      for (const s of [-1, 1]) {
+        for (const ring of [.039, .026, .013]) at(ring === .026 ? dark : c, new T.TorusGeometry(ring, .0048, 6, 20).rotateY(Math.PI / 2), x + s * .1, 2.463, .08)
+        at(straw, new T.TorusGeometry(.0432, .0032, 5, 20).rotateY(Math.PI / 2), x + s * .055, 2.463, .08)
+        at(straw, block(.006, .034, .004), x + s * .055, 2.425, .123, s * .4)
+      } }
+    else if (k < .65) { const c = colour(), tall = .048 + r() * .02, turn = (r() - .5) * .06
+      at(c, soft(.2, tall, .13, .006), x, 2.421 + tall / 2, .074, turn); at(c, soft(.208, .014, .138, .004), x, 2.418 + tall, .074, turn)
+      at(straw, block(.007, tall + .012, .142), x + .045, 2.423 + tall / 2, .074, turn)
+      at(cream, block(.058, tall * .55, .002), x - .035, 2.418 + tall / 2, .1405, turn); at(dark, block(.04, .004, .002), x - .035, 2.418 + tall / 2, .1418, turn) }
+    else if (k < .85) { at(enamel, tube(.052, .068, 20, .04), x, 2.454, .08); at('#2f4a72', new T.TorusGeometry(.052, .0035, 6, 24).rotateX(Math.PI / 2), x, 2.488, .08)
+      at(enamel, ball(.092, .024, .092), x, 2.488, .08); at(dark, ball(.02, .018, .02), x, 2.502, .08)
+      for (const s of [-1, 1]) at('#2f4a72', new T.TorusGeometry(.014, .0038, 6, 12), x + s * .054, 2.466, .08) }
+    // A tin pail hung under the timber by its wire bail.
+    else { cord(x, 2.392, .05); at(tin, new T.TorusGeometry(.034, .0025, 5, 20, Math.PI), x, 2.305, .06); at(tin, tube(.036, .062, 18, .03), x, 2.273, .06)
+      at(tin, new T.TorusGeometry(.036, .0035, 6, 20).rotateX(Math.PI / 2), x, 2.304, .06) }
   }
   // Over a bunk or a cabinet, use just the rows that fit above it.
   if (rows !== 'all') {
