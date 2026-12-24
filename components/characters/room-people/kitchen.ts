@@ -6,7 +6,8 @@ import { living } from './live'
 import { dough, wood } from './things'
 import { lookAt, type Clip } from '../people/clip'
 import { handTurn, holdOf, palmOf } from '../people/pose'
-import { ease, holdAt, inHand, newHold, placeHand, type HandKey, type Vec } from './hands'
+import { ease, handAct, holdAt, inHand, newHold, placeHand, set, type Act, type HandKey, type Hold, type Vec } from './hands'
+import type { Side } from '../people/skeleton'
 import type { PersonName } from '../people'
 import pinchL from './pinch-l-motion.json'
 import pinchR from './pinch-r-motion.json'
@@ -301,45 +302,99 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
   }
 }
 
-// Kneading with the heels of the hands, turning the lump, dusting the board.
+// Kneading with the heels of the hands, folding the far edge back, dusting the board, at their own floured bench.
+const BENCH = .915
+function bench() {
+  const g = new T.Group()
+  const top = new T.Mesh(new T.BoxGeometry(.54, .032, .34), wood)
+  top.position.set(0, BENCH - .018, .43)
+  const board = new T.Mesh(new T.BoxGeometry(.48, .004, .29), dough)
+  board.position.set(0, BENCH - .0005, .43)
+  g.add(top, board)
+  for (const x of [-.235, .235]) for (const z of [.29, .57]) {
+    const leg = new T.Mesh(new T.BoxGeometry(.032, BENCH - .03, .032), wood)
+    leg.position.set(x, (BENCH - .03) / 2, z)
+    g.add(leg)
+  }
+  return g
+}
+
 function kneader() {
   const { g, self, motion, face, run } = living('barber', { top: '#c2a25c' }, cook as Clip)
-  const lump = ball(.075, dough, .55), flour = Array.from({ length: 14 }, () => ball(.005, dough))
-  const pin = new T.Mesh(new T.CylinderGeometry(.014, .014, .34, 8).rotateZ(Math.PI / 2), wood)
-  g.add(lump, pin, ...flour)
-  pin.position.set(-.02, .985, .52)
-  const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3()
-  run((time, dt) => {
-    let press = 0
-    const now = motion.apply(time, (now, left, right) => {
-      const t = now.t, held = t - now.travel, work = ease(held / .4) * ease((now.hold - held) / .4)
-      if (now.beat.startsWith('knead')) {
-        // Push down and away with one, draw back with the other.
-        const beat = held * 3.6
-        press = work
-        left.z -= .07 * Math.sin(beat) * work
-        left.y -= .03 * Math.max(0, Math.sin(beat)) * work
-        right.z += .07 * Math.sin(beat) * work
-        right.y -= .03 * Math.max(0, -Math.sin(beat)) * work
+  const lump = ball(.075, dough, .55), flour = Array.from({ length: 14 }, () => ball(.004, dough))
+  const pin = new T.Mesh(new T.CylinderGeometry(.016, .016, .34, 10).rotateZ(Math.PI / 2), wood)
+  g.add(bench(), lump, pin, ...flour)
+  pin.position.set(-.02, BENCH + .018, .555)
+  const L = new T.Vector3(), R = new T.Vector3(), brow = new T.Vector3()
+  const holds = { L: newHold(), R: newHold() }
+  // One stroke of kneading: out and down on the heel of the hand, back and up with the fingers hooked.
+  const stroke = (held: number, offset: number) => {
+    const u = held * 2.6 + offset
+    return { push: .5 - .5 * Math.cos(u), back: Math.max(0, -Math.sin(u)) }
+  }
+  // The lump's top stands this high.
+  let height = .082
+  const onDough = (side: Side, held: number, offset: number, out: Hold) => {
+    const x = side === 'L' ? -1 : 1, { push, back } = stroke(held, offset)
+    set(out, [x * (.052 - .008 * push), BENCH + height + .024 - .022 * push + .016 * back, -.345 - .085 * push],
+      [-x * .22, -.3 - .25 * back, -.93], [-x * .18, -1, .12], .16 + .42 * back)
+  }
+  const resting = (side: Side, out: Hold) => {
+    const x = side === 'L' ? -1 : 1
+    set(out, [x * .15, BENCH + .022, -.31], [-x * .3, -.08, -.95], [0, -1, .05], .14)
+  }
+  const act: Act = (beat, side, held, hold, out) => {
+    const x = side === 'L' ? -1 : 1
+    if (beat.startsWith('knead')) onDough(side, Math.min(held, hold), side === 'L' ? 0 : 1.9, out)
+    else if (beat === 'fold') {
+      // Take the far edge in the fingers and bring it over, twice.
+      const u = (held % 1) , over = ease((u - .25) / .45) * (1 - ease((u - .78) / .22))
+      set(out, [x * .062, BENCH + .06 + .06 * Math.sin(Math.PI * over), -.43 + .09 * over],
+        [-x * .15, -.62 + .5 * over, -.77], [-x * .25, -.85, .45 * over], .62 - .25 * over)
+    } else if (beat === 'dust') {
+      if (side === 'L') onDough(side, 0, 0, out)
+      else {
+        // A pinch of flour scattered in three short throws, the fingers rubbing it out.
+        const throws = ease(held / .4) * ease((hold - held) / .4), swing = Math.sin(held * 5.2) * throws
+        set(out, [.14 - .12 * ease(held / hold) + .03 * swing, 1.085 + .012 * Math.abs(swing), -.37 - .02 * swing],
+          [-.45, -.25, -.86], [-.35, -.93, .1], .55 + .12 * Math.sin(held * 17))
       }
-      if (now.beat === 'fold') right.x -= .1 * Math.sin(Math.PI * ease(held / 1.6)), right.y += .08 * Math.sin(Math.PI * ease(held / 1.6))
-      if (now.beat === 'dust') right.x -= .22 * ease((held - .4) / 1.6), right.y += .02 * Math.sin(held * 16) * work
-      if (now.beat === 'brow') right.x -= .1 * ease(held / 1.6)
-    })
-    self.close('L', .35)
-    self.close('R', .35)
+    } else if (beat === 'brow') {
+      if (side === 'L') resting(side, out)
+      else {
+        // The back of the wrist drawn across the forehead, the floury fingers kept clear.
+        const across = ease((held - .25) / .9)
+        self.model.worldToLocal(self.bones.head.localToWorld(brow.set(.075 - .13 * across, .085 + .012 * Math.sin(Math.PI * across), -.15)))
+        set(out, [brow.x + .03, brow.y - .025, brow.z - .02], [-.82, .5, .24], [-.1, -.35, -.93], .3)
+      }
+    } else resting(side, out)
+    return 1
+  }
+  run((time, dt) => {
+    const now = motion.apply(time)
+    const held = now.t - now.travel
+    const kneading = now.beat.startsWith('knead') ? ease(held / .6) * ease((now.hold - held) / .6) : 0
+    // Their weight goes into each push.
+    const lead = stroke(Math.max(0, held), 0).push, other = stroke(Math.max(0, held), 1.9).push
+    self.bones.torso.rotateX(-.075 * (lead + other - 1) * kneading + .012 * Math.sin(time * 1.6))
+    self.bones.torso.rotateY(.045 * (lead - other) * kneading)
+    const squash = (lead + other) / 2 * kneading
+    height = .082 - .02 * squash
+    for (const side of ['L', 'R'] as const) {
+      const weight = handAct(cook.beats, now, side, act, holds[side])
+      placeHand(self, side, holds[side], weight, .7)
+      self.close(side, holds[side].close)
+    }
     self.update(time, dt, now.beat === 'look' ? .5 : 0)
     if (now.beat === 'look' && now.t > now.travel) face({ aa: .25 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9) })
     g.updateMatrixWorld(true)
-    palm('L', L)
-    palm('R', R)
-    const squash = press * Math.abs(Math.sin((now.t - now.travel) * 3.6))
-    lump.position.set(0, .955, .39)
-    lump.scale.set(1 + .25 * squash, .55 - .15 * squash, 1 + .2 * Math.sin((now.t - now.travel) * 1.8) * press)
+    inHand(self, g, 'R', R, .05)
+    lump.scale.set(1 + .18 * squash, height / .15, 1 + .34 * squash)
+    lump.position.set(0, BENCH + height / 2, .385 + .035 * squash)
     flour.forEach((f, i) => {
       const u = (time * 1.4 + i / flour.length) % 1
-      f.visible = now.beat === 'dust' && now.t > now.travel
-      f.position.set(R.x + Math.sin(i * 2.4) * .05 * u, R.y - .02 - .2 * u, R.z + Math.cos(i * 1.7) * .05 * u)
+      f.visible = now.beat === 'dust' && held > .4 && held < now.hold - .3
+      f.position.set(R.x + Math.sin(i * 2.4) * .06 * u, Math.max(BENCH + .004, R.y - .02 - .24 * u * u), R.z + Math.cos(i * 1.7) * .06 * u)
     })
   })
   return g

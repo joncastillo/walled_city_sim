@@ -50,3 +50,39 @@ export function inHand(self: Person, g: T.Object3D, side: Side, out: T.Vector3, 
   out.y -= along
   return g.worldToLocal(self.bones[`hand${side}`].localToWorld(out))
 }
+
+type Now = { index: number, t: number, travel: number, hold: number, beat: string }
+// What a hand does `held` seconds into a beat: set the hold and say how strongly it lies over the clip (0 to 1).
+export type Act = (beat: string, side: Side, held: number, hold: number, out: Hold) => number
+
+const from = newHold(), to = newHold()
+// The hands through a loop of beats. While the body travels to the next beat each hand moves from what it was
+// last doing to what it does next, so nothing starts or stops in one frame. Returns the weight for placeHand.
+export function handAct(beats: { name: string, hold: number }[], now: Now, side: Side, act: Act, out: Hold) {
+  const before = beats[(now.index + beats.length - 1) % beats.length]
+  const s = ease(now.t / Math.max(.01, now.travel))
+  const b = act(now.beat, side, Math.max(0, now.t - now.travel), now.hold, to)
+  const a = s < 1 ? act(before.name, side, before.hold, before.hold, from) : 0
+  const one = a <= 0 ? to : b <= 0 ? from : null
+  if (one) {
+    out.at.copy(one.at)
+    out.fingers.copy(one.fingers).normalize()
+    out.palm.copy(one.palm).normalize()
+    out.close = one.close
+  } else {
+    const far = from.at.distanceTo(to.at)
+    out.at.lerpVectors(from.at, to.at, s).y += Math.min(.05, far * .16) * Math.sin(Math.PI * s)
+    out.fingers.copy(from.fingers).normalize().lerp(next.copy(to.fingers).normalize(), s).normalize()
+    out.palm.copy(from.palm).normalize().lerp(next.copy(to.palm).normalize(), s).normalize()
+    out.close = from.close + (to.close - from.close) * s
+  }
+  return a + (b - a) * s
+}
+
+// Set a hold in one line.
+export function set(out: Hold, at: Vec, fingers: Vec, palm: Vec, close: number) {
+  out.at.set(...at)
+  out.fingers.set(...fingers)
+  out.palm.set(...palm)
+  out.close = close
+}
