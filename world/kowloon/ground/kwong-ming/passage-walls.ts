@@ -192,7 +192,7 @@ export function passageWalls(g: T.Group) {
     }
   })
   // [side, x, height, sheets, step along the wall] for each pasted cluster. The first stands clear of the pipe at 2.45.
-  const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
+  const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4, .215], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0
   for (const [side, x, y, sheets, step = .17] of clusters) for (let i = 0; i < sheets; i++) {
     const across = (i % 3) - 1, down = Math.floor(i / 3)
