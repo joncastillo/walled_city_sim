@@ -270,3 +270,33 @@ export function openJacket(body: Person, neck: number, hem: number, vestHem: num
     normal.needsUpdate = true
   })
 }
+
+// A singlet that has been worked in all morning, for a figure in the shared working vest: the knit's fine ribs,
+// sweat soaked through down the spine, at the breastbone and under the arms, each patch with a paler tide line
+// where it has begun to dry, and the grey-brown rub of cartons across the belly. The shared shader paints the
+// skin over this afterwards, so only the cloth keeps it. shoulder and waist are heights in the unposed figure.
+export function workedSinglet(body: Person, shoulder: number, waist: number) {
+  const tall = shoulder - waist, at = (share: number) => f(waist + tall * share)
+  alter(body, 'Top', {
+    key: 'worked-singlet' + shoulder,
+    paint: `
+      if (vRest > ${at(-.3)} && vRest < ${at(1.3)}) {
+        // Ribs a millimetre and a half apart, faded out where they are finer than the screen can show.
+        float rib = vAcross * 660., fine = clamp(fwidth(rib) * 1.5, 0., 1.);
+        diffuseColor.rgb *= mix(.94 + .08 * smoothstep(-.4, .4, sin(rib * 6.2832)), .98, fine);
+        // A ragged edge for every patch.
+        float ragged = sin(vAcross * 43. + sin(vRest * 31.) * 1.7) * sin(vRest * 37. + sin(vAcross * 23.) * 1.9) + .5 * sin(vAcross * 131. + vRest * 97.);
+        float spine = (1. - smoothstep(.01, .11, vSide - .06 * smoothstep(${at(.45)}, ${at(1.)}, vRest))) * smoothstep(${at(.1)}, ${at(.3)}, vRest) * (1. - smoothstep(${at(.95)}, ${at(1.15)}, vRest));
+        float breast = (1. - smoothstep(.025, .085, vSide)) * smoothstep(${at(.42)}, ${at(.6)}, vRest) * (1. - smoothstep(${at(.85)}, ${at(1.02)}, vRest));
+        float pits = smoothstep(.115, .155, vSide) * smoothstep(${at(.3)}, ${at(.5)}, vRest) * (1. - smoothstep(${at(.78)}, ${at(.92)}, vRest));
+        float soak = max(vFront > 0. ? spine : breast, pits) + ragged * .13;
+        float wet = smoothstep(.4, .62, soak), tide = smoothstep(.3, .4, soak) * (1. - smoothstep(.4, .5, soak));
+        // Wet cotton is darker and lets the skin's warmth through; the tide line is a little yellow.
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .63, .6), wet * (.5 + .35 * smoothstep(.6, 1., soak)));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.96, .93, .85), tide);
+        // Dirt off the load where he leans on it, and along the hem.
+        float rub = (vFront < 0. ? 1. : .35) * (1. - smoothstep(${at(.0)}, ${at(.42)}, vRest)) * (.6 + .4 * ragged);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .7, .62), clamp(rub, 0., 1.) * .55);
+      }`,
+  })
+}
