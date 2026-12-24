@@ -21,7 +21,7 @@ import { balconyGrille } from '../../../../components/architecture/balcony-grill
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
 import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
-import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
@@ -100,6 +100,9 @@ function threshold(o: T.Group) {
     for (let i = 0; i < 6; i++) { let x = w * (.55 + r() * .4), y = r() * h * .7; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 8; k++) c.lineTo(x += (r() - .5) * 26, y += 6 + r() * 24); c.stroke() }
     const dark = c.createRadialGradient(w * .2, h * .08, 10, w * .2, h * .2, h * .5); dark.addColorStop(0, 'rgba(6,4,3,.97)'); dark.addColorStop(1, 'rgba(10,7,5,0)')
     c.fillStyle = dark; c.fillRect(0, 0, w, h)
+    // No light reaches the head of the well.
+    const head = c.createLinearGradient(0, 0, 0, h * .34); head.addColorStop(0, 'rgba(4,3,2,.96)'); head.addColorStop(1, 'rgba(8,6,4,0)')
+    c.fillStyle = head; c.fillRect(0, 0, w, h * .34)
   })
   const steps = new T.Group()
   wornSteps(steps, { width: .7, steps: 7, rise: .13, going: .22 })
@@ -133,7 +136,7 @@ function threshold(o: T.Group) {
   // Fragments of the old stone nosing still set in the treads, polished pale, fading into the dark.
   for (let i = 0; i < 5; i++) {
     const fit = 1.16 - i * .07, y = .13 * (i + 1), z = -.22 * i - .2, edge = random(520 + i)
-    const tone = new T.Color('#c4b69e').multiplyScalar(Math.max(.3, 1 - i * .13))
+    const tone = new T.Color('#96876e').multiplyScalar(Math.max(.3, 1 - i * .15))
     const stone = stoneFinish('#' + tone.getHexString(), .5)
     for (let x = -.31; x < .27;) {
       const long = .12 + edge() * .2, wide = Math.min(long, .31 - x) - .012
@@ -143,6 +146,27 @@ function threshold(o: T.Group) {
       steps.add(nose)
       x += long
     }
+  }
+  // The doorway is broken out of the render: a sagging concrete head and a jamb of uneven blocks, both standing
+  // proud of the well, so the flight is seen through an opening.
+  const rough = [stoneFinish('#6e685c', .9), stoneFinish('#57524a', .9), stoneFinish('#7c7768', .85)]
+  const lintel = wornSill(1.1, .15, .19, 61, rough[0])
+  lintel.position.set(0, 2.24, .08); lintel.rotation.z = -.018; o.add(lintel)
+  const block = random(487)
+  for (let y = 0, i = 0; y < 2.16; i++) {
+    const tall = Math.min(2.17 - y, .2 + block() * .3)
+    const jamb = wornSill(tall - .006, .09 + block() * .035, .13 + block() * .05, 63 + i, rough[i % 3])
+    jamb.rotation.z = Math.PI / 2 + (block() - .5) * .025
+    jamb.position.set(.475 + (block() - .5) * .018, y + tall / 2, .06)
+    o.add(jamb)
+    y += tall
+  }
+  // Chips of render still cling round the head.
+  for (let i = 0; i < 44; i++) {
+    const lump = rubble(.008 + block() * block() * .032, 1 + i % 12, rough[i % 3])
+    lump.position.set(-.5 + block() * 1.02, 2.3 + block() * block() * .09, .03 + block() * .08)
+    lump.rotation.set(block() * 3, block() * 3, block() * 3)
+    o.add(lump)
   }
   // An iron pipe handrail on three cranked brackets follows the flight into the well.
   const rail = new T.MeshStandardMaterial({ color: '#8a7a66', metalness: .6, roughness: .32 })
@@ -320,7 +344,15 @@ function lattice(o: T.Group) {
   }
   for (const y of [.14, .9, 1.55]) rod(far, [.48, y, .075], [1.06, y, .075], .012, '#2a2722')
   for (let i = 0; i < 12; i++) { const x = .52 + (i % 6) * .09, y = .34 + (i % 3) * .3 + Math.floor(i / 6) * .14; wire(far, [[x - .018, y - .022, .06], [x, y, .085], [x + .018, y + .022, .062]], .0032, '#6b675c') }
-  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, '#2e2b26', 8)
+  const scale = barRust(425)
+  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, new T.MeshStandardMaterial({ color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4 }), 14)
+  // Its ends are capped and bolted through.
+  for (const [x, y] of [[-.56, .98], [.12, 1.5]]) rod(o, [x, y, .15], [x, y, .172], .016, '#7d6a54', 6)
+  // A sheet of rusted tin, ribbed and nailed, closes the gap over the leaf.
+  const tin = new T.MeshStandardMaterial({ color: '#77695a', map: scale, bumpMap: scale, bumpScale: 2, roughness: .6, metalness: .45 })
+  box(o, [-.2, 1.43, .012], [.62, .3, .012], tin)
+  for (let x = -.48; x < .1; x += .052) rod(o, [x, 1.29, .018], [x + .003, 1.575, .018], .01, tin, 8)
+  for (let x = -.47; x < .1; x += .104) rod(o, [x, 1.545, .024], [x, 1.545, .033], .006, '#3a2e24', 6)
   rod(o, [-.56, 1.01, .155], [.12, 1.53, .155], .006, '#7a756a', 6)
   // The screen stands out from the wall at a slant, as a second leaf swung back.
   const screen = new T.Group()

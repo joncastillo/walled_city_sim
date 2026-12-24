@@ -1,5 +1,17 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// Old paint on forged bar: scale, rust blooms that eat through it and a few edges rubbed bright. The bar's own
+// colour tints it.
+export function barRust(seed = 5) {
+  return canvasMap(64, 512, c => {
+    const q = random(seed)
+    c.fillStyle = '#d6d2ca'; c.fillRect(0, 0, 64, 512)
+    for (let i = 0; i < 70; i++) { const x = q() * 64, y = q() * 512, R = 4 + q() * q() * 34, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(196,96,40,.85)' : 'rgba(30,24,20,.6)'); g.addColorStop(1, 'rgba(150,100,60,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    for (let i = 0; i < 900; i++) { c.fillStyle = ['rgba(40,20,8,.65)', 'rgba(255,255,250,.6)', 'rgba(168,84,34,.6)'][i % 3]; c.fillRect(q() * 64, q() * 512, 1 + q() * 3, 1 + q() * q() * 9) }
+  })
+}
 
 // A leaf of a folding lattice gate: uprights set in pairs, pinched by small crossed ties, under a flat iron
 // frame (P40). It faces +z, stands on y = 0 with its left edge at x = 0.
@@ -7,7 +19,8 @@ export type LatticeLeaf = { width?: number, height?: number, rise?: number, pair
 
 export function latticeLeaf(o: T.Object3D, { width = 1, height = 1.5, rise = 0, pairs = 7, frame = true, seed = 5 }: LatticeLeaf = {}) {
   const r = random(seed)
-  const metal = (color: string, rough = .45) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
+  const scale = barRust(seed)
+  const metal = (color: string, rough = .45) => new T.MeshStandardMaterial({ color, map: scale, bumpMap: scale, bumpScale: 1.4, roughness: rough, metalness: .15 })
   const iron = [metal('#4a4944'), metal('#6a685f'), metal('#8a867c', .38)], tie = metal('#8a867b', .35), dark = metal('#35332f', .6)
   const bar = (a: [number, number, number], b: [number, number, number], thick: number, finish: T.Material, deep = thick) => {
     const d = new T.Vector3(...b).sub(new T.Vector3(...a))
