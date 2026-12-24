@@ -66,3 +66,8 @@ compare blinks and speech in the game after rebuilding.
 To rebuild the three upper-body speech gestures, run
 `python tools-project/gestures.py .local/soma.onnx` with the MotionBricks SOMA model,
 NumPy, SciPy and ONNX Runtime.
+
+To put hands on things over a clip, use hand-track.ts: a timed list of grips for each hand (where, which way the
+fingers and palm face, how far closed), laid on after the clip has posed the arms. packers.ts is the example.
+Its five plans are written by `python tools-project/motion/packing-plans.py`; bake each with
+tools-project/motion/gestures.py, and film them with `node tools-project/motion/film.mjs OUT.mp4 0 10 --stage packing`.
