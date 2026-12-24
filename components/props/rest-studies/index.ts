@@ -6,6 +6,9 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
 import { birdCage } from '../../household/bird-cage'
 
+export { bambooWash } from './bamboo-wash'
+export { roofGarden } from './garden'
+export { parasolTable } from './parasol-table'
 export { roofSwing } from './swing'
 
 // Objects cut out from the rooftop photograph, the court photograph, the road front clinic board and the
@@ -224,127 +227,6 @@ export function sagLine(span = 2) {
     const x = (end - .5) * span, y = at(end)
     box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
     add(g, new T.TorusGeometry(.04, .012, 8, 20), iron, [x, y, 0])
-  }
-  return g
-}
-
-// P62: the roof garden, shrubs on thin trunks in oil drums and troughs, with an antenna among them.
-export function roofGarden() {
-  const g = new T.Group(), r = random(62)
-  const leaf = canvasMap(64, 64, c => {
-    c.clearRect(0, 0, 64, 64)
-    for (let i = 0; i < 26; i++) {
-      c.fillStyle = ['#2f4a36', '#48653e', '#62804c', '#3c5c56'][i % 4]
-      c.beginPath()
-      c.ellipse(10 + r() * 44, 10 + r() * 44, 9, 4.5, r() * 6, 0, 7)
-      c.fill()
-    }
-  })
-  const green = new T.MeshStandardMaterial({ map: leaf, alphaTest: .4, side: T.DoubleSide, roughness: .9 })
-  const card = new T.PlaneGeometry(.17, .17)
-  const clump = (x: number, y: number, z: number, wide: number, high: number, count: number) => {
-    for (let i = 0; i < count; i++) {
-      const a = r() * 6.28, b = Math.acos(2 * r() - 1), d = Math.cbrt(r())
-      const m = add(g, card, green, [x + Math.sin(b) * Math.cos(a) * d * wide, y + Math.cos(b) * d * high, z + Math.sin(b) * Math.sin(a) * d * wide])
-      m.rotation.set(r() * 3, r() * 6, r() * 3)
-    }
-  }
-  // Bushy clumps: left mid height, a tall round one, then a narrow cypress on the right.
-  for (const [x, trunk, wide, high, count] of [[-1.05, .7, .27, .36, 150], [-.55, 1.2, .34, .34, 210], [.98, .72, .17, .5, 160]]) {
-    wire(g, [[x, .2, 0], [x + .04, .2 + trunk * .5, .02], [x, .2 + trunk, 0]], .024, '#4a3b28')
-    clump(x, .2 + trunk, 0, wide, high, count)
-    rod(g, [x, 0, 0], [x, .34, 0], .17, metal('#6f8078'), 18)
-  }
-  for (let i = 0; i < 17; i++) {
-    const x = -.9 + i * .11 + r() * .06, h = .35 + r() * .6
-    wire(g, [[x, .2, .02], [x + (r() - .5) * .16, h, (r() - .5) * .1]], .008, '#4b5a35')
-    clump(x, h, 0, .1, .11, 22)
-  }
-  box(g, [.13, .11, 0], [1.3, .22, .3], concrete('#8d8270'))
-  box(g, [.75, .48, -.3], [.5, .96, .4], metal('#5f7f86'))
-  box(g, [-1.0, .32, -.25], [.55, .64, .35], metal('#6d9490'))
-  for (const [x, h] of [[-.2, 1.25], [.55, 1.05]]) {
-    rod(g, [x, 0, -.2], [x, h, -.2], .009, metal('#55534d'), 5)
-    for (let i = 0; i < 5; i++) rod(g, [x - .13, h - i * .075, -.2], [x + .13, h - i * .075 - .04, -.2], .005, '#4f4d48', 5)
-  }
-  for (let x = -1.3; x <= 1.3; x += .13) rod(g, [x, 0, .24], [x, .5, .24], .007, '#4a4740', 5)
-  for (const y of [.3, .5]) rod(g, [-1.3, y, .24], [1.3, y, .24], .01, '#4a4740', 5)
-  rod(g, [.18, 0, -.15], [.18, 1.45, -.15], .012, metal('#5c5a54'), 6)
-  for (let i = 0; i < 6; i++) rod(g, [.18 - .2 + i * .012, 1.45 - i * .09, -.15], [.18 + .2 - i * .012, 1.4 - i * .09, -.15], .006, '#4f4d48', 5)
-  return g
-}
-
-// P63: a parasol over a round table with two folding stools on the roof.
-export function parasolTable() {
-  const g = new T.Group(), iron = metal('#4c4a44')
-  const canvas = fabric('#cfc6ad', 63, c => {
-    for (let i = 0; i < 8; i += 2) { c.fillStyle = 'rgba(150,120,80,.18)'; c.fillRect(i * 32, 0, 32, 256) }
-  })
-  const top = new T.ConeGeometry(.82, .42, 8, 1, true).toNonIndexed()
-  top.computeVertexNormals()
-  add(g, top, canvas, [0, 1.73, 0])
-  add(g, new T.CylinderGeometry(.82, .82, .075, 8, 1, true), fabric('#bdb298', 64), [0, 1.485, 0])
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, x = Math.sin(a) * .82, z = Math.cos(a) * .82
-    wire(g, [[x, 1.525, z], [0, 1.945, 0]], .009, '#3c3832')
-    wire(g, [[x, 1.525, z], [0, 1.3, 0]], .006, '#5a564e')
-  }
-  add(g, new T.SphereGeometry(.035, 10, 8), iron, [0, 1.97, 0])
-  rod(g, [0, 0, 0], [0, 1.95, 0], .022, iron, 10)
-  const board = new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color: '#c4b191', roughness: .7 })
-  add(g, new T.CylinderGeometry(.46, .46, .05, 28), board, [0, .76, 0])
-  for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3 + .5
-    rod(g, [0, .36, 0], [Math.sin(a) * .34, .02, Math.cos(a) * .34], .022, iron, 8)
-  }
-  for (const [x, y] of [[-.09, .83], [.11, .82]]) rod(g, [x, .78, .05], [x, y + .06, .05], .033, '#8b9a9c', 12)
-  for (const s of [-1, 1]) {
-    const x = s * .76
-    box(g, [x, .47, 0], [.34, .045, .3], board)
-    for (const z of [-.13, .13]) for (const d of [-1, 1]) rod(g, [x - d * .14, .45, z], [x + d * .16, 0, z], .017, iron, 8)
-  }
-  for (let i = 0; i < 7; i++) add(g, new T.ConeGeometry(.24 - i * .026, .24, 9), fabric(i % 2 ? '#4f6638' : '#607a42', 80 + i, (c, r) => { for (let k = 0; k < 420; k++) { c.fillStyle = k % 2 ? 'rgba(20,40,16,.5)' : 'rgba(170,190,110,.35)'; c.fillRect(r() * 256, r() * 256, 3, 12) } }), [1.22, .3 + i * .14, -.05])
-  rod(g, [1.22, 0, -.05], [1.22, .3, -.05], .03, '#4a3b28', 6)
-  rod(g, [-1.05, 0, -.1], [-1.05, 1.15, -.1], .012, iron, 6)
-  for (let i = 0; i < 6; i++) rod(g, [-1.22 + i * .01, 1.15 - i * .07, -.1], [-.9 - i * .01, 1.04 - i * .07, -.1], .007, iron, 5)
-  return g
-}
-
-// P64: washing on two bamboo poles pushed out from a window, with a shelf of pots below. Poles run along +X.
-export function bambooWash() {
-  const g = new T.Group(), r = random(64)
-  const cane = new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color: '#b39a62', roughness: .7 })
-  for (const [y, z] of [[0, .08], [-.035, -.1]]) {
-    rod(g, [-.1, y, z], [1.45, y + .03, z], .017, cane, 10)
-    for (let x = .12; x < 1.4; x += .27) rod(g, [x, y + .0015 + x * .019, z], [x + .012, y + .0018 + x * .019, z], .021, '#6b5a34', 10)
-  }
-  const hang = (cut: Cut, x: number, wide: number, long: number, color: string, seed: number) => {
-    const cloth = garment(cut, wide, long, fabric(color, seed), seed)
-    cloth.position.set(x, .012, .1)
-    // The big sheet has its creases wired on, so it stays still.
-    if (cut !== 'towel') suspend(cloth, wide, long, .02, .015)
-    g.add(cloth)
-  }
-  hang('shorts', .16, .25, .2, '#d6d0c0', 1)
-  hang('shirt', .42, .26, .34, '#cdc8ba', 2)
-  // The big sheet folded over both poles.
-  hang('towel', .92, .52, .74, '#d9d3c3', 3)
-  const back = garment('towel', .5, .5, fabric('#cfc8b6', 4), 5)
-  back.position.set(.92, -.005, -.12)
-  g.add(back)
-  box(g, [.92, .022, -.01], [.52, .012, .24], fabric('#d9d3c3', 3))
-  const iron = metal('#4d4942')
-  box(g, [.24, -.34, 0], [.62, .03, .26], iron)
-  box(g, [.24, -.6, .02], [.62, .025, .22], iron)
-  // Creases down the big sheet.
-  for (const [x, lean] of [[.78, .02], [.92, -.015], [1.07, .03]]) wire(g, [[x, -.03, .13], [x + lean, -.32, .15], [x + lean * 2, -.68, .125]], .0035, '#b5b0a2')
-  wire(g, [[-.05, -.62, 0], [.45, -.35, 0]], .012, '#3b3833')
-  box(g, [-.07, -.2, 0], [.05, .9, .06], iron)
-  for (let i = 0; i < 3; i++) {
-    const x = .06 + i * .18
-    rod(g, [x, -.2, 0], [x, -.14, 0], .024, '#4e5a56', 10)
-    add(g, new T.CylinderGeometry(.07, .06, .14, 14), metal(['#c2bba8', '#8f8a7a', '#a8b0ac'][i]), [x, -.52, .02])
-    add(g, new T.CylinderGeometry(.06 + r() * .02, .045, .11 + r() * .06, 14), metal(['#9a6a4a', '#7d8a84', '#b0a48a'][i]), [x, -.26, 0])
   }
   return g
 }
