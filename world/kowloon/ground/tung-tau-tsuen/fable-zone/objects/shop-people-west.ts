@@ -70,12 +70,15 @@ const roles: Role[] = [
       body.reach('R', st.at(m.x + .1, m.y - .16, m.z - .1), new T.Vector3(1, -.5, 0).applyQuaternion(body.model.getWorldQuaternion(new T.Quaternion())))
       body.reach('L', st.from(L2 + .63, .815, -.3))
       roll(body, 'L', 1.2); roll(body, 'R', 1)
-      body.close('R', .8); body.close('L', .5)
-      // The spoon lies from his fingers toward his lips, its bowl leading.
-      const root = st.holder.parent!, hand = root.worldToLocal(palm(body, 'R')), lips = root.worldToLocal(mouth(body)), way = lips.clone().sub(hand).normalize()
+      body.close('L', .5)
+      // The spoon lies from his fist toward his lips, its bowl leading; the fingers wrap its handle.
+      const root = st.holder.parent!, lips = mouth(body)
+      const hand = root.worldToLocal(body.grip('R', lips.clone().sub(palm(body, 'R')), new T.Vector3()))
+      body.close('R', 1.5) // these two figures' fingers need more than the rig's 1 to shut on a thin handle
+      const way = root.worldToLocal(lips).sub(hand).normalize()
       const s = spoon()
       s.scale.setScalar(.8)
-      s.position.copy(hand).addScaledVector(way, .1)
+      s.position.copy(hand).addScaledVector(way, .075)
       s.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), way.clone().negate())
       st.add(s)
     },
@@ -93,9 +96,10 @@ const roles: Role[] = [
       body.reach('L', st.from(L2 + .8, .835, -.66))
       body.reach('R', st.from(L2 + .95, .99, -.56))
       roll(body, 'L', 1.2); roll(body, 'R', 1.2)
-      body.close('L', .4); body.close('R', .75)
+      body.close('L', .4)
       // Chopsticks run through her fist down to the noodles.
-      const hand = palm(body, 'R'), wood = finishes().plain
+      const hand = body.grip('R', st.from(L2 + .87, .82, -.63).sub(palm(body, 'R')), new T.Vector3()), wood = finishes().plain
+      body.close('R', 1.5)
       for (const d of [-.006, .006]) {
         const tip = st.from(L2 + .87, .82, -.63 + d), back = hand.clone().sub(tip).normalize().multiplyScalar(.07).add(hand)
         back.z += d * 2
@@ -116,9 +120,12 @@ const roles: Role[] = [
       roll(body, 'R', 1.5); roll(body, 'L', 1)
       body.close('R', .85); body.close('L', .8)
       // The duster lies from his fist down to the flasks on the trestle (lot-3-shop.ts: flasks at x 2.12 to 2.5).
-      const d = duster(), hand = palm(body, 'R'), root = st.holder.parent!
-      d.position.copy(root.worldToLocal(hand.clone()))
-      d.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), root.worldToLocal(st.from(L3 + 2.38, .86, -.43)).sub(d.position).normalize())
+      // The wrist turns until the fingers wrap the cane, and the cane passes through the place the rig gives.
+      const d = duster(), root = st.holder.parent!, aim = st.from(L3 + 2.38, .86, -.43)
+      const fist = body.grip('R', aim.clone().sub(palm(body, 'R')), new T.Vector3())
+      body.close('R', 1)
+      d.position.copy(root.worldToLocal(fist))
+      d.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), root.worldToLocal(aim).sub(d.position).normalize())
       st.add(d)
       hold(body, 'L', pail('#3f6a9a'), .09)
     },
