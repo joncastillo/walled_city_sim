@@ -102,6 +102,7 @@ export function bicycle(color: string, stepThrough: boolean) {
   rag.position.set(-.69, .63, .082)
   g.add(rag)
   rod(g, [-.69, .726, .078], [-.69, .705, .082], .012, '#8d7f6c', 6)
+  roadKit(g, crank, seat, stem)
   return g
 }
 
@@ -156,7 +157,6 @@ export function bicycleLoad(g: T.Group, load: 'box' | 'cylinder' | 'none') {
       g.add(strap)
     }
   }
-  roadKit(g, crank, seat, stem)
   return g
 }
 

@@ -70,15 +70,6 @@ export function repaint(mesh: T.Object3D, name: Surface) {
   part.material = made
 }
 
-// Give one mesh its own copy of its material with a painted picture as the print.
-export function repaint(mesh: T.Object3D, name: Surface) {
-  const part = mesh as T.Mesh, made = (part.material as T.MeshStandardMaterial).clone()
-  if (made.emissiveMap) made.emissiveMap = paintedMap(name, 'color')
-  made.map = paintedMap(name, 'color')
-  made.color.set('#ffffff')
-  part.material = made
-}
-
 const cache = new Map<string, T.MeshStandardMaterial>()
 // Tiling surface with a tile width in metres. Boxes and rods map it at true scale.
 export function painted(name: Surface, tint = '#ffffff', tile = 1.1) {
