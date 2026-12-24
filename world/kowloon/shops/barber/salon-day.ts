@@ -9,6 +9,9 @@ import { customer } from '../../../../components/characters/worker/customer'
 import { teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
 import { hairTuft } from '../../../../components/props/hair-clippings'
+import { comb as barberComb, combFinish, scissors as barberScissors } from '../../../../components/props/barber-tools'
+import { hairCurler } from '../../../../components/props/hair-curler'
+import spread from './prints/magazine.webp'
 import { box, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf, littleFingers } from './salon-manner'
@@ -24,21 +27,19 @@ const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 function tools() {
   const steel = new T.MeshStandardMaterial({ color: '#b9bcb6', roughness: .3, metalness: .85 })
   const make = (build: (g: T.Group) => void) => { const g = new T.Group(); build(g); return g }
-  const comb = () => make(g => {
-    box(g, [0, 0, 0], [.14, .02, .004], paint('#1c1b19'))
-    for (let k = 0; k < 20; k++) box(g, [-.063 + k * .0066, -.017, 0], [.002, .016, .003], paint('#1c1b19'))
-  })
+  // The shop's own combs and scissors, stood up so the teeth and rings hang as the hand holds them.
+  const dressing = () => {
+    const one = barberComb(combFinish('black'), .175, .032)
+    one.rotation.x = Math.PI / 2
+    return one
+  }
+  const comb = () => make(g => g.add(dressing()))
   const scissors = () => make(g => {
-    for (const s of [-1, 1]) {
-      const half = new T.Group()
-      box(half, [.05, 0, 0], [.09, .008, .003], steel)
-      const ring = new T.Mesh(new T.TorusGeometry(.016, .004, 6, 14), paint(s > 0 ? '#9b2a22' : '#1c1b19'))
-      ring.position.set(-.03, s * .006, 0)
-      half.add(ring)
-      half.rotation.z = s * .16
-      half.name = 'blade'
-      g.add(half)
-    }
+    const pair = barberScissors()
+    pair.rotation.x = Math.PI / 2
+    // The two halves open and shut about the pivot.
+    pair.children.slice(0, 2).forEach(half => half.name = 'blade')
+    g.add(pair)
   })
   const spray = () => make(g => {
     g.scale.setScalar(.82)
@@ -53,7 +54,7 @@ function tools() {
   puff.name = 'puff'
   puff.rotation.z = Math.PI / 2  // the tip at the nozzle, opening forward
   puff.position.set(.125, .1, 0)
-  const curler = () => make(g => rod(g, [-.03, 0, 0], [.03, 0, 0], .02, '#792a21', 10))
+  const curler = () => make(g => g.add(hairCurler('#aa251a', .064, .019)))
   // The hand holds it by the middle.
   const tea = () => make(g => {
     const glass = teaGlass()
@@ -98,7 +99,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   laidTea.position.copy(teaAt)
   const tray = at(places.tray[0], places.tray[1], places.tray[2])
   const laidScissors = make.scissors()
-  laidScissors.rotation.set(-Math.PI / 2, 0, .6)
+  laidScissors.children[0].rotation.x = 0
+  laidScissors.rotation.set(0, .6, 0)
   laidScissors.position.copy(tray).y += .002
   const sweeping = broom()
   sweeping.visible = false
@@ -284,9 +286,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const lockRoot = scalp(LOCK.az, LOCK.el, .004), lockEnd = scalp(LOCK.az, LOCK.el - .1, LOCK.far)
   const combing = { R: scalp(LOCK.az, LOCK.el + .2, .06), turnR: teeth(LOCK.az, LOCK.el), L: lockEnd, turnL: onHair('L', LOCK.az, LOCK.el, -1.2), lean: -.34, nod: -.34, gripL: .8, gripR: .8, turn: 0, look: 0 }
   act('comb', 'home', 12, [
+    // The free hand goes up and over the chair back, not through it.
+    [.7, { L: own(-.27, 1.3, -.22), R: own(.26, 1.22, -.26), gripL: .5, lean: -.14 }],
     [1.3, combing],
     [3.0, { tilt: -.14, brows: .4, smile: .4, hip: -.02 }],
     [4.4, { tilt: .1, hip: .05 }],
+    [4.8, { L: own(-.3, 1.34, -.22), turnL: mine('L', [0, .3, -1], [1, -.3, 0]) }],
     // Half way he lets the lock drop and straightens to catch her eye in the mirror, comb aloft, a hand on his chest.
     [5.3, { ...heart, R: own(.38, 1.32, -.16), turnR: mine('R', [.35, .75, -.55], [-.6, .1, -.7]), gripR: .5, lean: .02, nod: .02, turn: -.22, look: -.45, tilt: -.24, hip: .065, brows: .85, smile: .9 }],
     // Leans in, confiding, the back of his hand to his mouth.
@@ -1081,7 +1086,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       held.spray.quaternion.copy(palm.getWorldQuaternion(new T.Quaternion()).invert())
         .multiply(new T.Quaternion().setFromAxisAngle(v(0, 1, 0), level))
     }
-    for (const blade of held.scissors.children) blade.rotation.z = Math.sign(blade.rotation.z || 1) * (.04 + (beat.name === 'trim the nape' ? 1.5 * Math.max(0, pose.gripR - .4) : brandish * .5 * Math.max(0, Math.sin(t * 13))))
+    const gape = .04 + (beat.name === 'trim the nape' ? 1.5 * Math.max(0, pose.gripR - .4) : brandish * .5 * Math.max(0, Math.sin(t * 13)))
+    for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? 1 : -1) * gape
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
     wound.visible = i > windBeat || i === windBeat && t >= 5.9
     const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
@@ -1321,22 +1327,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       at: [v(), v(), v()] as [T.Vector3, T.Vector3, T.Vector3],
     }))
     const book = new T.Group()
-    const paper = new T.MeshLambertMaterial({ color: '#d8c7a4', side: T.DoubleSide })
-    const ink = new T.MeshLambertMaterial({ color: '#8d3829', side: T.DoubleSide })
+    // One painted spread, each page showing its half.
+    const print = new T.TextureLoader().load(spread)
+    print.colorSpace = T.SRGBColorSpace
+    print.anisotropy = 8
+    const paper = new T.MeshLambertMaterial({ map: print, side: T.DoubleSide })
+    const half = (s: number) => {
+      const geometry = new T.PlaneGeometry(.13, .19)
+      const uv = geometry.getAttribute('uv')
+      for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + (s < 0 ? 0 : 1)) / 2)
+      return geometry
+    }
     for (const s of [-1, 1]) {
       const page = new T.Group()
-      const sheet = new T.Mesh(new T.PlaneGeometry(.13, .19), paper)
+      const sheet = new T.Mesh(half(s), paper)
       sheet.position.x = s * .065
-      const print = new T.Mesh(new T.PlaneGeometry(.09, .075), ink)
-      print.position.set(s * .065, .035, .001)
-      page.add(sheet, print)
+      page.add(sheet)
       page.rotation.y = -s * .14
       book.add(page)
     }
     client.model.add(book)
     // The leaf in the air while a page is turned.
-    const leafPaper = new T.MeshLambertMaterial({ color: '#d8c7a4', emissive: '#574f40', side: T.DoubleSide })
-    const turning = new T.Mesh(new T.PlaneGeometry(.128, .188).translate(.065, 0, 0), leafPaper)
+    const leafPaper = new T.MeshLambertMaterial({ map: print, emissive: '#2a261e', side: T.DoubleSide })
+    const turning = new T.Mesh(half(1).scale(.985, .99, 1).translate(.065, 0, 0), leafPaper)
     book.add(turning)
     const lap = v(0, .845, -.31)
     return {
