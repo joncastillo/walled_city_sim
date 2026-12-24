@@ -39,11 +39,8 @@ canvas, main {
   position: absolute;
   top: calc(5% + 50px);
   right: 4%;
-  max-width: 250px;
+  max-width: 276px;
   display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 5px 11px 5px 6px;
   border: 1px solid #ffffff2b;
   border-radius: 6px;
   background: #101010b8;
@@ -51,10 +48,38 @@ canvas, main {
   color: #ececec;
   font: 600 12.5px/1.25 system-ui;
   text-align: left;
-  text-decoration: none;
   text-shadow: none;
   pointer-events: auto;
 }
+#help-city a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 2px 5px 6px;
+  color: inherit;
+  text-decoration: none;
+}
+#help-city button {
+  position: static;
+  transform: none;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9b9b9;
+  cursor: pointer;
+}
+#help-city .fold { flex: none; align-self: stretch; width: 28px }
+#help-city .fold::before { content: ''; width: 9px; height: 2px; border-radius: 1px; background: currentColor }
+#help-city .fold:hover { color: #fff }
+#help-city .seal { width: 42px; height: 42px }
+#help-city [hidden] { display: none }
+/* Shrunk: only the red seal, centred under the gear. */
+#help-city.small, #help-city.small:hover { width: auto; border-color: transparent; background: none; box-shadow: none }
 #help-city .mark { flex: none; width: 26px; height: 26px; border-radius: 5px }
 #help-city b { display: block; font-weight: 600 }
 #help-city small { display: block; letter-spacing: 0; text-transform: none; color: #b9b9b9; font-size: 11px; font-weight: 400 }
@@ -419,7 +444,8 @@ footer {
     top: var(--top);
     bottom: auto;
   }
-  #help-city { top: calc(var(--top) + 48px); right: var(--right); width: 136px; box-sizing: border-box; gap: 6px; padding: 5px 7px 5px 5px; font-size: 11.5px }
+  #help-city { top: calc(var(--top) + 48px); right: var(--right); width: 150px; box-sizing: border-box; font-size: 11.5px }
+  #help-city a { flex: 1; gap: 6px; padding: 5px 0 5px 5px }
   #help-city .mark { width: 22px; height: 22px }
   #help-city small { font-size: 10px }
   aside {

@@ -123,7 +123,7 @@ let scriptMs = 0
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
   toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
-  helpCity(document.querySelector<HTMLAnchorElement>('#help-city')!)
+  helpCity(document.querySelector<HTMLElement>('#help-city')!)
 }
 setupControlsPanel()
 loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
