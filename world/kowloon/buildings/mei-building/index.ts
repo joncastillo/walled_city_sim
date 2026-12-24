@@ -10,6 +10,7 @@ import { fitted, furniture, units } from './layout'
 import { salon } from './rooms/salon'
 import { stair } from './plan'
 export { aerials } from './aerials'
+export { eighthFittings } from './eighth-fittings'
 // Study captures light the room under the camera.
 export { switchRooms } from './switching'
 import { lamps, lampGlass } from './lamps'
