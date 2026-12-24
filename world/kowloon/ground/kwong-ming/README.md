@@ -68,6 +68,10 @@ The chipped steps and drain near the north end borrow from supplied photo 482246
 
 [Water Standpipe #2, Ian Lambot, 1991](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) informs the post, taps, cans and hose loops. Fictional south junction placement. Only the identified photograph is used.
 
+public/references/study-14 adds the man at the taps, the spouts, legs and hoses of the pipe run and the bright back
+workshop behind a doorway left of the gate. The gate is narrower to make room for that doorway, and the well warning
+is on the east side wall. The room's size and depth, and the faces of both people, are inferred.
+
 Photo 483510113 shows notices on a rough wall next to finished shop surfaces. Cement patches, reused notice wording and positions are inferred. Photo 481080824 shows painted lettering, not proof of widespread graffiti.
 
 [TANK](https://tank.tv/magazine/issue-102/features/mirror-mirror) describes

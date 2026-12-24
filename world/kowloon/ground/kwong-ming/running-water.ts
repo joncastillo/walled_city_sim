@@ -34,6 +34,17 @@ function fallingWater(height: number) {
   return { mesh: new T.Mesh(new T.CylinderGeometry(.009,.005,height,12,36),material), clock }
 }
 
+// A spout that is left running, with no handle and no splash: from the mouth down to the given height. It moves only
+// while it is in view.
+export function fallingStream(mouth: T.Vector3, floor: number) {
+  const height = mouth.y - floor, { mesh, clock } = fallingWater(height)
+  mesh.position.copy(mouth).y -= height / 2
+  // Its ripple moves points in its own space, so batching must not bake it into the world.
+  mesh.userData.live = true
+  mesh.onBeforeRender = () => { clock.value = performance.now() / 1000 }
+  return mesh
+}
+
 // Both taps use the same turn, falling water, and ripples at the impact point.
 // floor is the surface the water strikes. Give vessel, its radius, when that is water standing in a bucket.
 export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:number, open:boolean, vessel = 0) {
