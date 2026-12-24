@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import os from 'node:os'
 import path from 'node:path'
 
 const args = process.argv.slice(2)
@@ -38,9 +39,10 @@ function free() {
 process.on('exit', free)
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1))
 async function take() {
-  mkdirSync('D:/dev/tmp', { recursive: true })
+  const tmp = process.platform === 'win32' ? 'D:/dev/tmp' : os.tmpdir()
+  mkdirSync(tmp, { recursive: true })
   for (;; await new Promise(done => setTimeout(done, 5000))) {
-    for (const name of ['D:/dev/tmp/capture-slot-1', 'D:/dev/tmp/capture-slot-2']) {
+    for (const name of [tmp + '/capture-slot-1', tmp + '/capture-slot-2']) {
       try {
         if (Date.now() - statSync(name).mtimeMs > 600000) rmSync(name, { recursive: true, force: true })
       } catch {}
@@ -50,7 +52,8 @@ async function take() {
 }
 async function shoot(first, last) {
   await take()
-  browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=d3d11'] })
+  browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=' + (process.platform === 'win32' ? 'd3d11' : 'vulkan')]
+    .concat(process.platform === 'win32' ? [] : ['--enable-features=Vulkan']) })
   const page = await browser.newPage({ viewport: { width: +get('width', 960), height: Math.round(+get('width', 960) * .625) } })
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error' && !/404|decode/i.test(m.text())) errors.push(m.text()) })
@@ -58,17 +61,21 @@ async function shoot(first, last) {
     // The same chance every time, so the pieces of a take join up.
     let seed = 7
     Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647
-    window.requestAnimationFrame = callback => { window.frame = callback; return 1 }
+    // The loader waits on frames, so they run as usual until the scene stands; then each step is driven from here.
+    const real = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = callback => window.hold ? (window.frame = callback, 1) : real(callback)
   })
   if (args.includes('--captions')) await page.addInitScript(() => localStorage.setItem('subtitles', 'on'))
   await page.goto(server.resolvedUrls.local[0] + '?start=provisions')
-  await page.waitForFunction(() => window.frame !== undefined, null, { polling: 100, timeout: 240000 })
+  await page.waitForFunction(() => window.__scene && document.querySelector('#startup').hidden, null, { polling: 100, timeout: 240000 })
+  await page.evaluate(() => { window.hold = true })
+  await page.waitForFunction(() => window.frame !== undefined, null, { polling: 100, timeout: 60000 })
   await page.evaluate(async () => (await import('/materials/scans.ts')).scansReady())
   await page.addStyleTag({ content: '#panel, #panel-toggle, button, #inspect, #directions, #thought, h1, footer, #pad, header { display: none !important }' })
   await page.evaluate(({ views, chosen, cuts, mei }) => {
     let view = views[chosen] ?? views.counter
     window.doing = () => window.__scene.userData.keung()
-    window.clock = 0
+    window.clock = performance.now()
     window.step = (n, at) => {
       for (let i = 0; i < n; i++) {
         const walker = window.__scene.userData.walker
