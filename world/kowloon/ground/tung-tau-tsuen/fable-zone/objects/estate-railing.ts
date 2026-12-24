@@ -14,19 +14,77 @@ import { cell, railingSkins } from './estate-railing-paint'
 // the rag and the bicycle are invented, and so is every telephone number.
 const HIGH = 1.05, TUBE = .024, MID_TUBE = .021, TOP = HIGH - TUBE, MID = .54, HOOP = .19, SINK = .03
 const RUNS: [number, number, number][] = [[-12.6, -9.5, 2], [-3.5, 12.6, 8]]
-// Where the lorry struck: each dent pushes the rails sideways (z) and down (y), fading over `wide` metres.
-const DENTS = [{ x: 3.8, wide: .75, z: -.14, y: -.04 }, { x: 3.62, wide: .2, z: -.07, y: -.025 }, { x: 9.7, wide: .5, z: .04, y: -.01 }, { x: -11.4, wide: .7, z: -.07, y: -.02 }]
-const push = (x: number) => DENTS.reduce((sum, d) => sum + d.z * Math.exp(-(((x - d.x) / d.wide) ** 2)), 0)
-const drop = (x: number) => DENTS.reduce((sum, d) => sum + d.y * Math.exp(-(((x - d.x) / d.wide) ** 2)), 0)
+// Where the lorry struck. Steel tube does not bow: it stays straight and folds. Each dent is a crease at x with a
+// straight leg on either side, `wide` metres long, pushed sideways (z) and down (y) at the crease.
+const DENTS = [{ x: 3.8, wide: .74, z: -.15, y: -.045 }, { x: 3.47, wide: .3, z: -.035, y: -.012 }, { x: 9.7, wide: .6, z: .045, y: -.012 }, { x: -11.4, wide: .7, z: -.075, y: -.022 }]
+// The leg eases into the undisturbed tube at its far end and meets the other leg at a sharp angle.
+const fold = (x: number, d: { x: number, wide: number }) => { const t = Math.max(0, 1 - Math.abs(x - d.x) / d.wide); return t < .25 ? t * t * 2 : t - .125 }
+const push = (x: number) => DENTS.reduce((sum, d) => sum + d.z * fold(x, d) / .875, 0)
+const drop = (x: number) => DENTS.reduce((sum, d) => sum + d.y * fold(x, d) / .875, 0)
+// Stations along a rail from a to b: every `step` metres, and close together through each crease.
+function stations(a: number, b: number, step: number) {
+  const xs: number[] = []
+  for (let n = Math.ceil((b - a) / step), j = 0; j <= n; j++) xs.push(a + (b - a) * j / n)
+  for (const d of DENTS) for (const off of [-.1, -.06, -.035, -.015, 0, .015, .035, .06, .1]) if (d.x + off > a && d.x + off < b) xs.push(d.x + off)
+  return xs.sort((p, q) => p - q).filter((x, i, all) => !i || x - all[i - 1] > .004)
+}
+// A round tube through the points, ring by ring, with no curve fitted between them: a fold stays a fold. Each ring
+// lies across the bend at its point. The picture runs along the tube, `tile` metres to its width.
+function tube(points: V3[], r: number, sides: number, tile: number) {
+  const ps = points.map(p => new T.Vector3(...p)), at: number[] = [], uv: number[] = [], index: number[] = []
+  const way = (i: number) => ps[Math.min(i + 1, ps.length - 1)].clone().sub(ps[Math.max(i - 1, 0)]).normalize()
+  let along = way(0), normal = new T.Vector3().crossVectors(along, new T.Vector3(0, 0, 1)).normalize(), length = 0
+  const turn = new T.Quaternion(), across = new T.Vector3()
+  ps.forEach((p, i) => {
+    const next = way(i)
+    normal.applyQuaternion(turn.setFromUnitVectors(along, next)).normalize()
+    along = next
+    across.crossVectors(along, normal)
+    if (i) length += p.distanceTo(ps[i - 1])
+    for (let j = 0; j <= sides; j++) {
+      const a = j / sides * Math.PI * 2, c = Math.cos(a) * r, d = Math.sin(a) * r
+      at.push(p.x + normal.x * c + across.x * d, p.y + normal.y * c + across.y * d, p.z + normal.z * c + across.z * d)
+      uv.push(length / tile, j / sides)
+    }
+    if (i) for (let j = 0; j < sides; j++) { const b = i * (sides + 1) + j, a0 = b - sides - 1; index.push(a0, a0 + 1, b, a0 + 1, b + 1, b) }
+  })
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(index)
+  return geo
+}
+// A tube folded past its limit flattens at the fold: the wall caves in on the struck side and spreads up and down.
+// `line` gives the middle of the tube above x; deep is how far the bigger dents flatten it.
+function crease(geo: T.BufferGeometry, line: (x: number) => V3, sides: number, deep = .5) {
+  const at = geo.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i)
+    for (const d of DENTS) {
+      const near = Math.exp(-(((x - d.x) / .04) ** 2)), hard = Math.min(1, Math.abs(d.z) / .15) * deep
+      if (near < .01) continue
+      const [, cy, cz] = line(x), dy = at.getY(i) - cy, dz = at.getZ(i) - cz
+      // The face the lorry met caves furthest; the far face only a little.
+      const struck = dz * Math.sign(-d.z) > 0 ? 1 : .45
+      at.setY(i, cy + dy * (1 + .32 * near * hard)); at.setZ(i, cz + dz * (1 - near * hard * struck))
+    }
+  }
+  // Smooth all round: the first and last point of every ring are the same place and must share a normal.
+  geo.computeVertexNormals()
+  const n = geo.attributes.normal, a = new T.Vector3(), b = new T.Vector3()
+  for (let i = 0; i < n.count; i += sides + 1) {
+    a.fromBufferAttribute(n, i).add(b.fromBufferAttribute(n, i + sides)).normalize()
+    n.setXYZ(i, a.x, a.y, a.z); n.setXYZ(i + sides, a.x, a.y, a.z)
+  }
+  return geo
+}
 // The middle of the top rail above x, and the middle of a post at a height (posts lean with the rail they carry).
 const top = (x: number): V3 => [x, TOP + drop(x), push(x)]
 const onPost = (x: number, y: number): V3 => [x, y, push(x) * Math.max(0, y) / TOP]
 type Skins = ReturnType<typeof railingSkins>
 
-// Put a rail's picture in one of the two rows of the rail drawing: 0 sound, 1 scraped.
+// Put a rail's picture in one of the four rows of the rail drawing: 0 to 2 sound, 3 scraped.
 function inRow(geo: T.BufferGeometry, row: number) {
   const uv = geo.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (row + .04 + uv.getY(i) * .92) / 2)
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (row + .04 + uv.getY(i) * .92) / 4)
 }
 
 // One run of railing from x0 to x1 in `lengths` equal lengths.
@@ -50,17 +108,19 @@ function run(k: Parts, s: Skins, x0: number, x1: number, lengths: number) {
     const next = xs[i + 1], scraped = DENTS.some(d => d.x > x && d.x < next && Math.abs(d.z) > .1)
     // The top rail of this length. At the ends of a run it comes up out of the ground and turns over in a hoop.
     const line: V3[] = [], from = first ? x + HOOP : x, to = i === lengths - 1 ? next - HOOP : next
-    if (first) { for (const y of [-SINK, .25, .55, TOP - HOOP - .08]) line.push(onPost(x, y)); for (let a = 0; a < 5; a++) { const t = a / 5 * Math.PI / 2; line.push([x + HOOP * (1 - Math.cos(t)), TOP - HOOP + HOOP * Math.sin(t) + drop(x), push(x)]) } }
-    for (let n = Math.ceil((to - from) / .14), j = 0; j <= n; j++) line.push(top(from + (to - from) * j / n))
-    if (i === lengths - 1) { for (let a = 1; a <= 5; a++) { const t = a / 5 * Math.PI / 2; line.push([next - HOOP * (1 - Math.sin(t)), TOP - HOOP + HOOP * Math.cos(t) + drop(next), push(next)]) } for (const y of [TOP - HOOP - .08, .55, .25, -SINK]) line.push(onPost(next, y)) }
-    inRow(k.pipe(s.rail, line, TUBE, 10, .5, 2, false, .05), scraped ? 1 : 0)
+    if (first) { for (const y of [-SINK, TOP - HOOP - .01]) line.push(onPost(x, y)); for (let a = 0; a < 10; a++) { const t = a / 10 * Math.PI / 2; line.push([x + HOOP * (1 - Math.cos(t)), TOP - HOOP + HOOP * Math.sin(t) + drop(x), push(x)]) } }
+    for (const at of stations(from, to, .25)) line.push(top(at))
+    if (i === lengths - 1) { for (let a = 1; a <= 10; a++) { const t = a / 10 * Math.PI / 2; line.push([next - HOOP * (1 - Math.sin(t)), TOP - HOOP + HOOP * Math.cos(t) + drop(next), push(next)]) } for (const y of [TOP - HOOP - .01, -SINK]) line.push(onPost(next, y)) }
+    // Which of the three sound drawings a length takes is settled by where it stands, so neighbours differ.
+    const row = scraped ? 3 : Math.abs(Math.round(x * 7.3)) % 3
+    inRow(k.put(s.rail, crease(tube(line, TUBE, 12, 2), top, 12)), row)
     // The middle rail from socket to socket. It is thinner than the top rail and has bowed further where struck.
-    const a = onPost(x, MID + drop(x) * .6), b = onPost(next, MID + drop(next) * .6), points: V3[] = []
-    for (let j = 0; j <= 14; j++) {
-      const t = j / 14, at = x + (next - x) * t, straight = push(x) + (push(next) - push(x)) * t
-      points.push([at, a[1] + (b[1] - a[1]) * t + (drop(at) - (drop(x) + (drop(next) - drop(x)) * t)) * 1.5, a[2] + (b[2] - a[2]) * t + (push(at) - straight) * 1.35])
+    const a = onPost(x, MID + drop(x) * .6), b = onPost(next, MID + drop(next) * .6)
+    const middle = (at: number): V3 => {
+      const t = (at - x) / (next - x), straight = push(x) + (push(next) - push(x)) * t
+      return [at, a[1] + (b[1] - a[1]) * t + (drop(at) - (drop(x) + (drop(next) - drop(x)) * t)) * 1.5, a[2] + (b[2] - a[2]) * t + (push(at) - straight) * 1.35]
     }
-    inRow(k.pipe(s.rail, points, MID_TUBE, 8, .5, 2, false, .07), scraped ? 1 : 0)
+    inRow(k.put(s.rail, crease(tube(stations(x, next, .25).map(middle), MID_TUBE, 10, 2), middle, 10, .62)), scraped ? 3 : (row + 1) % 3)
   })
 }
 

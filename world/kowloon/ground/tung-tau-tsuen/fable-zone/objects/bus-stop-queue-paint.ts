@@ -121,11 +121,21 @@ function cloths(c: Ctx) {
 // The litter bin's orange plastic, sun-bleached and scuffed, and its printed panel.
 function bin(c: Ctx) {
   const o = BUS.orange, l = BUS.binLabel
-  fill(c, o, '#d8641c')
-  mottle(c, o, 45, 10, 16, 4, .2)
-  runs(c, o, 47, 16, 'rgba(50,36,24,.4)', 110, 7)
-  specks(c, o, 49, 120, ['rgba(244,190,150,.4)', 'rgba(60,34,18,.4)'], .5, 4)
-  inside(c, o, () => { const foot = c.createLinearGradient(0, 80, 0, 128); foot.addColorStop(0, 'rgba(40,34,28,0)'); foot.addColorStop(1, 'rgba(40,34,28,.55)'); c.fillStyle = foot; c.fillRect(0, 80, 128, 48) })
+  // The swatch is small and is drawn out over the whole tub, so it is kept soft: one even colour bleached paler
+  // toward the top by the sun, a fine grain, a few thin scuffs and rain runs, and street dirt at the foot. Anything
+  // bolder would show as blotches a hand wide.
+  fill(c, o, '#d4621d')
+  inside(c, o, () => {
+    const sun = c.createLinearGradient(0, 0, 0, 128); sun.addColorStop(0, 'rgba(244,196,150,.3)'); sun.addColorStop(.5, 'rgba(244,196,150,.08)'); sun.addColorStop(1, 'rgba(60,30,14,.12)')
+    c.fillStyle = sun; c.fillRect(0, 0, 128, 128)
+    let seed = 4517
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 900; i++) { c.fillStyle = r() < .5 ? 'rgba(250,214,180,.07)' : 'rgba(70,34,14,.07)'; c.fillRect(r() * 128, r() * 128, 1, 1) }
+    for (let i = 0; i < 9; i++) { const x = r() * 128, y = 10 + r() * 60, run = c.createLinearGradient(0, y, 0, y + 40 + r() * 30); run.addColorStop(0, 'rgba(56,40,26,.16)'); run.addColorStop(1, 'rgba(56,40,26,0)'); c.fillStyle = run; c.fillRect(x, y, 1, 70) }
+    c.strokeStyle = 'rgba(246,220,196,.22)'; c.lineWidth = .7
+    for (let i = 0; i < 12; i++) { const x = r() * 128, y = 30 + r() * 90; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 26, y + (r() - .5) * 8); c.stroke() }
+    const foot = c.createLinearGradient(0, 92, 0, 128); foot.addColorStop(0, 'rgba(48,38,28,0)'); foot.addColorStop(1, 'rgba(48,38,28,.42)'); c.fillStyle = foot; c.fillRect(0, 92, 128, 36)
+  })
   fill(c, l, '#d8641c')
   inside(c, l, () => {
     c.fillStyle = '#ece6d2'; c.fillRect(8, 10, 112, 108)

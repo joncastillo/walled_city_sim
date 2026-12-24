@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mendStore } from './mends'
-import { preserve } from './preserves'
+import { preserve } from '../../../../components/props/preserve-jar/contents'
 import { bakeliteTelephone } from '../../../../components/props/telephone/bakelite'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { preserveJar } from '../../../../components/props/preserve-jar'
