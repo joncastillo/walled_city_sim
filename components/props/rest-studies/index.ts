@@ -1,4 +1,3 @@
-import { weathered } from '../../../materials/painted'
 import * as T from 'three'
 import { suspend } from '../../../engine/cloth'
 import { box, rod, wire, random, type XYZ } from '../../../engine/objects'
@@ -210,37 +209,72 @@ export function barredWindowBand(width = 3.6, height = 1.15) {
   return g
 }
 
-// P45: the white painted board of a western medicine doctor, brush lettering in black.
+// P45: the white painted board of a western medicine doctor, brush lettering in black. Painted planks, so the
+// joints show through, with the paint yellowed, crazed and flaked at the edges and rust run down from the screws.
 export function doctorBoard() {
   const g = new T.Group(), r = random(45), wide = 1.6, high = .3
-  const face = canvasMap(1120, 210, c => {
-    c.fillStyle = '#c6c0bb'
-    c.fillRect(0, 0, 1120, 210)
+  const face = canvasMap(1600, 300, c => {
+    c.fillStyle = '#d9d4c4'
+    c.fillRect(0, 0, 1600, 300)
+    for (let i = 0; i < 240; i++) {
+      const x = r() * 1600, y = r() * 300, size = 8 + r() * r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
+      const tone = i % 3 ? '150,118,62' : '246,243,232'
+      fade.addColorStop(0, `rgba(${tone},${.05 + r() * .12})`); fade.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    // Three planks: the joints have opened through the paint.
+    for (const y of [101, 202]) {
+      c.strokeStyle = 'rgba(66,50,34,.55)'; c.lineWidth = 2.5
+      c.beginPath(); c.moveTo(0, y)
+      for (let x = 0; x <= 1600; x += 80) c.lineTo(x, y + (r() - .5) * 3)
+      c.stroke()
+    }
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillStyle = c.strokeStyle = '#1d1716'
-    c.lineWidth = 5
-    c.lineJoin = 'round'
-    c.font = 'bold 176px KaiTi, STKaiti, "Kaiti TC", DFKai-SB, MingLiU, PMingLiU, serif'
+    c.lineJoin = c.lineCap = 'round'
+    c.font = '900 236px "KaiTi", "STKaiti", "Kaiti TC", "DFKai-SB", "AR PL UKai TW", "Noto Serif CJK TC", serif'
     for (const [i, letter] of [...'西醫陳詠蘭'].entries()) {
       c.save()
-      c.translate(126 + i * 215 + (r() - .5) * 12, 112 + (r() - .5) * 10)
-      c.rotate((r() - .5) * .12)
-      c.transform(1, -.07, -.06, 1, 0, 0)
+      c.translate(184 + i * 308 + (r() - .5) * 12, 158 + (r() - .5) * 10)
+      c.rotate((r() - .5) * .07)
+      c.transform(.97, -.05, -.04, 1, 0, 0)
+      // A red drop shadow laid first, as sign writers did, then the black stroke over it.
+      c.fillStyle = '#8c2a1c'; c.fillText(letter, 6, 6)
+      c.fillStyle = c.strokeStyle = '#14110f'; c.lineWidth = 4
       c.fillText(letter, 0, 0)
       c.strokeText(letter, 0, 0)
       c.restore()
     }
-    for (let i = 0; i < 650; i++) {
-      c.fillStyle = 'rgba(198,192,187,.55)'
-      c.fillRect(r() * 1120, 20 + r() * 180, 1 + r() * 7, 1 + r() * 2)
+    // Crazing and long grain cracks over paint and lettering alike.
+    for (let i = 0; i < 150; i++) {
+      let x = r() * 1600, y = r() * 300
+      c.strokeStyle = 'rgba(92,76,54,.35)'; c.lineWidth = .8
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 4; k++) { x += 8 + r() * 14; y += (r() - .5) * 7; c.lineTo(x, y) }
+      c.stroke()
     }
-    for (let i = 0; i < 700; i++) {
-      c.fillStyle = 'rgba(70,55,40,' + r() * .12 + ')'
-      c.fillRect(r() * 1120, r() * 210, 1 + r() * 5, 2 + r() * r() * 46)
+    // Flakes gone to bare grey wood, mostly along the edges and joints.
+    for (let i = 0; i < 260; i++) {
+      const x = r() * 1600, edge = [r() * r() * 24, 300 - r() * r() * 34, 101, 202, r() * 300][i % 5], y = edge + (r() - .5) * 6
+      c.fillStyle = i % 4 ? '#8a7a62' : '#6a5a46'
+      c.beginPath()
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, reach = (.5 + r()) * (i % 17 ? 4 : 13); c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * reach * 1.6, y + Math.sin(a) * reach * .7) }
+      c.fill()
+    }
+    // Rain streaks from the hood and rust from each screw head.
+    for (let i = 0; i < 60; i++) {
+      const x = r() * 1600, long = 30 + r() * r() * 240, run = c.createLinearGradient(0, 0, 0, long)
+      run.addColorStop(0, 'rgba(78,66,48,.26)'); run.addColorStop(1, 'rgba(78,66,48,0)')
+      c.fillStyle = run; c.fillRect(x, 0, 2 + r() * 9, long)
+    }
+    for (const x of [25, 1575]) for (const y of [25, 275]) {
+      const run = c.createLinearGradient(0, y, 0, y + 90)
+      run.addColorStop(0, 'rgba(132,66,20,.75)'); run.addColorStop(1, 'rgba(132,66,20,0)')
+      c.fillStyle = run; c.fillRect(x - 6, y, 9, 90)
+      c.fillStyle = 'rgba(120,62,22,.5)'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill()
     }
   })
-  weathered(face, 'signpaint')
+  face.anisotropy = 8
   box(g, [0, high / 2, -.012], [wide + .03, high + .02, .02], metal('#6d665c'))
   // A raised batten frame and the screws that hold the board to it.
   for (const e of [-1, 1]) {
@@ -248,7 +282,7 @@ export function doctorBoard() {
     box(g, [e * (wide / 2 + .011), high / 2, .004], [.022, high, .022], metal('#4c3a2c'))
     for (const s of [-1, 1]) rod(g, [e * (wide / 2 - .025), high / 2 + s * (high / 2 - .025), .001], [e * (wide / 2 - .025), high / 2 + s * (high / 2 - .025), .008], .009, '#3a332b', 8)
   }
-  add(g, new T.PlaneGeometry(wide, high), new T.MeshStandardMaterial({ map: face, roughness: .7 }), [0, high / 2, 0])
+  add(g, new T.PlaneGeometry(wide, high), new T.MeshStandardMaterial({ map: face, bumpMap: face, bumpScale: .5, roughness: .55 }), [0, high / 2, 0])
   for (const x of [-.55, .55]) box(g, [x, high + .012, .004], [.05, .04, .01], metal('#777066'))
   // A folded tin rain hood over the board, and bird lime and rain runs below it.
   box(g, [0, high + .05, .035], [wide + .12, .008, .1], metal('#5d5a52')).rotation.x = .34
