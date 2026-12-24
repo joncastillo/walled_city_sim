@@ -25,6 +25,9 @@ const PICK_MINUTES = 30
 // A helper counts as running when it last spoke this recently. A running helper says so every minute, so one that
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
+// An older helper sends no sign of life. A task in its hands counts as running this long after its last step.
+// A newer helper that fell silent this long was cut off without a goodbye, and its tasks go back to the queue.
+const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 15
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
@@ -275,6 +278,9 @@ async function claim(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const tools = ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool))
   if (!tools.length) fail(400, 'List the tools you have: claude, codex or both')
+  // Tasks held by a helper that was cut off without a goodbye go back to the queue, for this helper or the next.
+  await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where state='claimed' and contributor in (select id from contributors where session is not null and seen<?)")
+    .bind(ago(now, SILENT_MINUTES)).run()
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
   if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
@@ -551,8 +557,8 @@ async function dashboard(env, who, now) {
     env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
   ])
   const mine = busy.results.find(row => row.contributor === who.id)
-  // An older helper sends no sign of life while its AI works, so a task in its hands counts as running too.
-  const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session)
+  // An older helper sends no sign of life while its AI works, so a task in its hands counts as running for a while too.
+  const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
   return json({

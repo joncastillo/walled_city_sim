@@ -388,6 +388,17 @@ test('a helper that says goodbye shows as stopped at once and hands its task bac
   assert.deepEqual([await online(4), await online(6)], [true, false])
   await call('POST', 'alive', { token, at: at(7) })
   assert.equal(await online(8), true)
+  // After a quarter of an hour without a sign of life, the task it held goes to the next helper that asks.
+  const next = await join('Next_Helper'), later = minute => '2026-12-23T12:' + minute + ':00.000Z'
+  assert.equal((await call('POST', 'claim', { token: next, at: later(30), body: { tools: ['claude'], session: 'run-c' } })).data.title, 'One')
+  // An older helper names no run and sends no sign of life. A task in its hands counts as running for ten minutes
+  // after its last step, not for as long as it is held.
+  const old = await join('Old_Copy')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Two', brief: 'B' } })
+  const two = (await call('POST', 'claim', { token: old, at: later(40), body: { tools: ['claude'] } })).data.id
+  await call('POST', 'step', { token: old, at: later(41), body: { task: two, step: 'claude' } })
+  const shown = async minute => (await call('GET', 'queue', { token: old, at: later(minute) })).data.helper.online
+  assert.deepEqual([await shown(48), await shown(55)], [true, false])
 })
 
 test('another contributor reads the work, and the verdict is kept with its evidence', async () => {
