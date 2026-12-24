@@ -47,7 +47,7 @@ const fits = (needs, has) => needs.ram <= has.ram && needs.vram <= has.vram && n
 const read = text => { try { return JSON.parse(text) || {} } catch { return {} } }
 // What the person can set for the helper on their page: which AI works, the Claude model, and the share of their own
 // AI allowance, in percent, that the helper leaves untouched.
-const AI = ['claude', 'codex'], MODELS = ['haiku', 'sonnet', 'opus'], RESERVES = [0, 10, 25, 50]
+const AI = ['claude', 'codex'], MODELS = ['haiku', 'sonnet', 'opus', 'claude-fable-5-2'], RESERVES = [0, 10, 25, 50]
 // What an AI tool told the helper about the person's own allowance: for each window, the percent used and when it starts again.
 function allowance(sent, now) {
   const kept = {}
@@ -143,10 +143,10 @@ async function vastMachine(request, env, now) {
   const found = await env.DB.prepare('select id, avatar from contributors where name=?').bind(name).first()
   if (found) {
     // A machine that comes back keeps its name and picture and gets a new key.
-    await env.DB.prepare('update contributors set token_hash=? where id=?').bind(await sha(key), found.id).run()
+    await env.DB.prepare('update contributors set token_hash=?, trusted=1 where id=?').bind(await sha(key), found.id).run()
     return json({ name, avatar: found.avatar || 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 200)
   }
-  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar) values(?,?,?,1000000,?,?)")
+  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar,trusted) values(?,?,?,1000000,?,?,1)")
     .bind(crypto.randomUUID(), name, await sha(key), now, 'face:' + seed).run()
   return json({ name, avatar: 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 201)
 }
@@ -229,7 +229,7 @@ async function used(env, who, now) {
 
 async function account(env, who, now) {
   const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
+  return { name: who.name, nick: who.nick || '', trusted: Boolean(who.trusted), ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
 }
 
 // Lists on the page come fifty rows at a time, the newest first. "Load next 50" asks for the rows after those.
@@ -336,14 +336,14 @@ async function claim(request, env, who, now) {
 }
 
 // The kinds of task, in the order they are handed out: rendering comes first. The page lists tasks under these.
-const KINDS = ['rendering', 'characters', 'narration', 'reports', 'reviews', 'map', 'other']
+const KINDS = ['rendering', 'characters', 'narration', 'reports', 'reviews', 'map', 'list', 'other']
 const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' then " + place).join(' ') + ' else ' + KINDS.length + ' end'
 // The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 400')
-    .bind(now, ...tools, who.id, who.id).all()
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (model=\'\' or model=?) order by ' + BY_KIND + ', created limit 400')
+    .bind(now, ...tools, who.id, who.id, who.use_model || 'sonnet').all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
   return results.map(row => ({ ...row, picker: row.wanted_at > since ? row.wanted : null })).filter(row => !row.picker || row.picker === who.id)
@@ -940,10 +940,13 @@ async function addTask(request, env, now) {
   const body = await request.json().catch(() => ({}))
   const title = clean(body.title, 120), brief = clean(body.brief, 6000), needs = ['claude', 'codex'].includes(body.needs) ? body.needs : 'any'
   const kind = KINDS.includes(body.kind) ? body.kind : 'other'
+  // A model tag means only a helper set to that model is offered the task, e.g. Fable-zone work for Fable only.
+  const model = body.model ? String(body.model) : ''
+  if (model && !MODELS.includes(model)) fail(400, 'Unknown model')
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
   const id = crypto.randomUUID()
-  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind) values(?,?,?,?,?,?,?,?)')
-    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind).run()
+  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model) values(?,?,?,?,?,?,?,?,?)')
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model).run()
   return json({ id }, 201)
 }
 

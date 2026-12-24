@@ -639,9 +639,15 @@ def explain(name, model, text):
     return ''
 
 
+# Set from the service's answer to GET me. Only the owner's machine keys are trusted; a person's key never is.
+TRUST = {'on': False}
+
 def agent(name, path, prompt, model, minutes, dollars):
     """Run the agent on the task without a screen. Returns ok, summary, model, tokens used and their API price."""
-    if name == 'claude':
+    if name == 'claude' and TRUST['on']:
+        # Trusted machine: commands allowed, auto permissions, as the owner's own runs.
+        command = [path, '-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'auto', '--model', model]
+    elif name == 'claude':
         told = subprocess.run([path, '--help'], capture_output=True).stdout.decode(errors='replace')
         # Restricted mode removes the tools that run commands and keeps file tools inside this folder.
         limits = ['--restricted'] if '--restricted' in told else [
@@ -805,6 +811,7 @@ def one(args, me, have, has):
     global SAID
     status, mine = call('GET', 'me', me['token'])
     mine = mine if status == 200 else {}
+    TRUST['on'] = isinstance(mine, dict) and mine.get('trusted') is True
     dollars = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if mine.get('weekly_usd') else 0
     # The person's page says which AI may work. One that is not ready on this computer cannot, so the ready one works.
     wanted = mine.get('use_tools') or 'both'
@@ -1050,6 +1057,7 @@ def run(args):
     if forever and not SLOT:
         # The number set on the command line or the website wins. Left on automatic, the script uses what the computer suits.
         status, mine = call('GET', 'me', me['token'])
+        TRUST['on'] = isinstance(mine, dict) and mine.get('trusted') is True
         team = max(1, min(16, int(args.agents or (mine.get('agents') if status == 200 else 0) or has['agents'])))
         print('Agents at once: %s%s' % (team, '' if team <= has['agents'] else '. That is more than this computer suits (%s), so it may slow down' % has['agents']))
     if forever and not args.yes:
