@@ -85,6 +85,21 @@ export function washroomFittings(parent: T.Object3D, faces: Faces, floor: number
   add(new T.BoxGeometry(.055, .032, .03), solid('#c79a4a', .35), hx - .008, hy - .25, out(.032)).rotation.z = .3
   add(new T.SphereGeometry(.024, 10, 8).scale(1.1, .8, .8), solid('#b8aa86', .95), hx + .012, hy - .222, out(.032))
 
+  // West: the household's enamel wash basin, hung by its rim, its foot to the room.
+  const bz = north + .7, by = floor + 1.95, ware = solid(['#a9b4ac', '#b9b29a', '#8f3a2e'][seed % 3], .2)
+  const bowl = new T.LatheGeometry([[.001, .062], [.098, .06], [.108, .066], [.118, .055], [.15, .012], [.17, .004]].map(([r, h]) => new T.Vector2(r, h)), 32)
+  add(bowl.rotateZ(-Math.PI / 2), ware, west + .004, by, bz)
+  add(new T.TorusGeometry(.168, .006, 8, 40).rotateY(Math.PI / 2), solid('#27395c', .3), west + .01, by, bz)
+  // Chips through to the black iron along the rim.
+  const r = random(seed * 17 + 5)
+  for (let i = 0; i < 5; i++) {
+    const a = r() * Math.PI * 2
+    add(new T.SphereGeometry(.004 + r() * .004, 8, 6).scale(.45, 1, 1), nail, west + .016, by + Math.sin(a) * .168, bz + Math.cos(a) * .168)
+  }
+  rod(g, [west, by + .178, bz], [west + .028, by + .182, bz], .005, '#4a3a2a', 6)
+  wire(g, [[west + .012, by + .166, bz - .02], [west + .022, by + .188, bz], [west + .012, by + .166, bz + .02]], .002, '#8a877c')
+  // The streak its drips have left below.
+  add(new T.PlaneGeometry(.07, .34), rustRun(), west + .002, by - .33, bz + .02).rotation.y = Math.PI / 2
   // Cream china knobs finish the nails.
   for (const [x, y, z] of [[hx, hy + .007, south - .044], [east - .018, my + .153, mz]]) add(new T.SphereGeometry(.007, 8, 6), cream, x, y, z)
   g.traverse(o => { o.userData.excludeFromBake = true })
