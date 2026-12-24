@@ -38,8 +38,9 @@ function guard(g: T.Group, y: number, radius: number, rim: number, dome: number,
   }
 }
 
-// A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it.
-export function boxFan(size = .5, tint = '#8a9477') {
+// A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it,
+// and handle = false where something stands on top.
+export function boxFan(size = .5, tint = '#8a9477', handle = true) {
   const g = new T.Group(), shell = enamel(tint), half = size / 2, mouth = size * .43
   casing(g, size, mouth, shell)
   const liner = new T.Mesh(new T.CylinderGeometry(mouth, mouth, .126, 40, 1, true), duct)
@@ -82,9 +83,9 @@ export function boxFan(size = .5, tint = '#8a9477') {
   // A carrying handle and two bar feet.
   const grip = size * .17
   for (const s of [-1, 1]) {
-    rod(g, [s * grip, size - .008, 0], [s * grip * .85, size + .03, 0], .007, chrome, 10)
     box(g, [s * half * .66, .006, 0], [.035, .012, .19], '#1b1a15')
+    if (handle) rod(g, [s * grip, size - .008, 0], [s * grip * .85, size + .03, 0], .007, chrome, 10)
   }
-  rod(g, [-grip * .85, size + .03, 0], [grip * .85, size + .03, 0], .011, '#1b1a15', 12)
+  if (handle) rod(g, [-grip * .85, size + .03, 0], [grip * .85, size + .03, 0], .011, '#1b1a15', 12)
   return g
 }

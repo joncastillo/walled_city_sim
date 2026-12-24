@@ -190,7 +190,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   radioTickets(g)
   //radios>
   said('shop-wire-coils')
-  put(boxFan(.42), 4.6, 0, south - .12, Math.PI)
+  put(boxFan(.42, undefined, false), 4.6, 0, south - .12, Math.PI)
   // Its flex trails along the foot of the wall toward the bench.
   wire(g, [[4.78, .06, south - .04], [4.82, .008, south - .15], [4.55, .006, south - .28], [4.2, .006, south - .06], [3.7, .006, south - .09]], .0045, '#24201a')
   said('fan')
