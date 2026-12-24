@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { chalkHand } from '../../../materials/chalk-hand'
 import { stoneFinish, wornSill } from '../../props/worn-stone'
+import { chalkCode } from '../../signs/chalk-writing'
 
 // A louvred iron door with a chalk-numbered middle panel, and the barred fixed screen beside it (P23).
 // It faces +z, stands on y = 0; the door is centred on x = 0 and the screen lies to its left.
@@ -58,7 +58,8 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
     }
   }
   slab([0, 1.21, -.008], [door - .12, .7, .03], iron(seed + 2, '#3a5868', .5, 256, 384, c => {
-    chalkHand(c, 'B1/6A', 120, 76, 44, { turn: -.16, seed: seed + 3 }); chalkHand(c, 'W5+68', 128, 252, 52, { turn: -1.35, seed: seed + 4 })
+    const q = random(seed + 71)
+    chalkCode(c, 'B1/6A', 124, 72, 52, -.14, q); chalkCode(c, 'W5+68', 122, 252, 56, -1.34, q)
   }))
   box(o, [-door / 2 + .1, 1.28, .05], [.05, .12, .04], '#14161a')
   rod(o, [-door / 2 + .1, 1.24, .08], [-door / 2 + .19, 1.24, .08], .011, '#8a8f92')
@@ -72,7 +73,7 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   for (const y of [.72, 1.75, height + .05]) slab([(left + right) / 2, y, .03], [screen, .045, .03], frame)
   // A small shutter grid behind the bars, and the chalked plate under them.
   for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.34, .022, .02], slat)
-  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#3c5c70', .4, 320, 256, c => chalkHand(c, 'W6/17', 224, 80, 42, { turn: -.35, seed: seed + 5 })))
+  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#3c5c70', .4, 320, 256, c => chalkCode(c, 'W6/17', 214, 92, 58, -.33, random(seed + 73))))
   rod(o, [left, .72, .08], [right, .93, .08], .02, '#1a2228')
   // An orange bloom runs down the jamb past the upper louvres.
   const bloom = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .8, map: canvasMap(64, 512, c => {

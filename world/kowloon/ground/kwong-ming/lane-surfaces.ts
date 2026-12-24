@@ -21,7 +21,7 @@ import { balconyGrille } from '../../../../components/architecture/balcony-grill
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
 import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
-import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
@@ -100,6 +100,9 @@ function threshold(o: T.Group) {
     for (let i = 0; i < 6; i++) { let x = w * (.55 + r() * .4), y = r() * h * .7; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 8; k++) c.lineTo(x += (r() - .5) * 26, y += 6 + r() * 24); c.stroke() }
     const dark = c.createRadialGradient(w * .2, h * .08, 10, w * .2, h * .2, h * .5); dark.addColorStop(0, 'rgba(6,4,3,.97)'); dark.addColorStop(1, 'rgba(10,7,5,0)')
     c.fillStyle = dark; c.fillRect(0, 0, w, h)
+    // No light reaches the head of the well.
+    const head = c.createLinearGradient(0, 0, 0, h * .34); head.addColorStop(0, 'rgba(4,3,2,.96)'); head.addColorStop(1, 'rgba(8,6,4,0)')
+    c.fillStyle = head; c.fillRect(0, 0, w, h * .34)
   })
   const steps = new T.Group()
   wornSteps(steps, { width: .7, steps: 7, rise: .13, going: .22 })
@@ -133,7 +136,7 @@ function threshold(o: T.Group) {
   // Fragments of the old stone nosing still set in the treads, polished pale, fading into the dark.
   for (let i = 0; i < 5; i++) {
     const fit = 1.16 - i * .07, y = .13 * (i + 1), z = -.22 * i - .2, edge = random(520 + i)
-    const tone = new T.Color('#c4b69e').multiplyScalar(Math.max(.3, 1 - i * .13))
+    const tone = new T.Color('#96876e').multiplyScalar(Math.max(.3, 1 - i * .15))
     const stone = stoneFinish('#' + tone.getHexString(), .5)
     for (let x = -.31; x < .27;) {
       const long = .12 + edge() * .2, wide = Math.min(long, .31 - x) - .012
@@ -143,6 +146,27 @@ function threshold(o: T.Group) {
       steps.add(nose)
       x += long
     }
+  }
+  // The doorway is broken out of the render: a sagging concrete head and a jamb of uneven blocks, both standing
+  // proud of the well, so the flight is seen through an opening.
+  const rough = [stoneFinish('#6e685c', .9), stoneFinish('#57524a', .9), stoneFinish('#7c7768', .85)]
+  const lintel = wornSill(1.1, .15, .19, 61, rough[0])
+  lintel.position.set(0, 2.24, .08); lintel.rotation.z = -.018; o.add(lintel)
+  const block = random(487)
+  for (let y = 0, i = 0; y < 2.16; i++) {
+    const tall = Math.min(2.17 - y, .2 + block() * .3)
+    const jamb = wornSill(tall - .006, .09 + block() * .035, .13 + block() * .05, 63 + i, rough[i % 3])
+    jamb.rotation.z = Math.PI / 2 + (block() - .5) * .025
+    jamb.position.set(.475 + (block() - .5) * .018, y + tall / 2, .06)
+    o.add(jamb)
+    y += tall
+  }
+  // Chips of render still cling round the head.
+  for (let i = 0; i < 44; i++) {
+    const lump = rubble(.008 + block() * block() * .032, 1 + i % 12, rough[i % 3])
+    lump.position.set(-.5 + block() * 1.02, 2.3 + block() * block() * .09, .03 + block() * .08)
+    lump.rotation.set(block() * 3, block() * 3, block() * 3)
+    o.add(lump)
   }
   // An iron pipe handrail on three cranked brackets follows the flight into the well.
   const rail = new T.MeshStandardMaterial({ color: '#8a7a66', metalness: .6, roughness: .32 })
@@ -164,11 +188,28 @@ function threshold(o: T.Group) {
 }
 
 function stairWindow(o: T.Group) {
-  plate(o, 1.14, 2.1, 0, 1.2, .004, (c, w, h, r) => {
+  plate(o, 1.14, 2.245, 0, 1.128, .004, (c, w, h, r) => {
     // Old limewash, near white, flecked with black mould and rubbed through in small chips.
     c.fillStyle = '#dbd9d0'; c.fillRect(0, 0, w, h)
     for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h, R = 5 + r() * r() * 50, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(120,108,80,.14)' : 'rgba(255,255,250,.35)'); g.addColorStop(1, 'rgba(200,196,180,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     for (let i = 0; i < 2600; i++) { c.fillStyle = 'rgba(38,36,28,' + (.2 + r() * .6) + ')'; c.beginPath(); c.arc(r() * w, r() * h, r() * r() * r() * 4, 0, 7); c.fill() }
+    // Black water has run from the sill and the pipe clips, and green mould climbs out of the wet foot.
+    for (let i = 0; i < 90; i++) {
+      const x = w * (.12 + r() * .86), y = h * (i % 3 ? .71 : .08) + r() * 14, long = 18 + r() * r() * h * .2, f = c.createLinearGradient(0, y, 0, y + long)
+      f.addColorStop(0, 'rgba(46,42,30,' + (.14 + r() * .3) + ')'); f.addColorStop(1, 'rgba(70,64,44,0)')
+      c.fillStyle = f; c.fillRect(x, y, 1 + r() * r() * 6, long)
+    }
+    const damp = c.createLinearGradient(0, h * .74, 0, h)
+    damp.addColorStop(0, 'rgba(70,66,48,0)'); damp.addColorStop(1, 'rgba(48,46,30,.72)')
+    c.fillStyle = damp; c.fillRect(0, h * .74, w, h * .26)
+    for (let i = 0; i < 2400; i++) { const up = r() * r(); c.fillStyle = i % 3 ? 'rgba(52,62,32,.45)' : 'rgba(24,22,14,.55)'; c.beginPath(); c.arc(r() * w, h * (1 - up * .3), .5 + r() * r() * 3.4 * (1 - up), 0, 7); c.fill() }
+    // Hairline cracks run out from the corners of the opening.
+    c.strokeStyle = 'rgba(60,54,40,.65)'; c.lineWidth = 1.4
+    for (const [u, v, dx, dy] of [[.36, .17, -.012, -.014], [.93, .2, .006, -.016], [.38, .72, -.014, .016], [.9, .73, .008, .018]]) {
+      let x = u * w, y = v * h; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 9; k++) c.lineTo(x += (dx + (r() - .5) * .014) * w, y += (dy + (r() - .5) * .012) * h)
+      c.stroke()
+    }
   })
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
@@ -180,7 +221,7 @@ function stairWindow(o: T.Group) {
     if (g?.parameters?.height === .235) part.userData.doc = 'lane-sign-no-littering'
   })
   // The wall turns a corner at the left, and the conduit rakes down to it from under the stair above.
-  plate(o, .17, 2.1, -.485, 1.2, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
+  plate(o, .17, 2.245, -.485, 1.128, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
   rod(o, [-.4, .15, .012], [-.4, 2.25, .012], .006, '#8d8a7c')
   rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
   // Saddle clips pin the conduit, each with two screw heads.
@@ -289,7 +330,9 @@ function lattice(o: T.Group) {
   // Twisted wire ties, rubbed bright, knot the bars in staggered rows.
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
     const x = -.4 + i * .135 + (r() - .5) * .02, y = .28 + k * .3 + (i % 2) * .12
-    for (const s of [-1, 1]) wire(o, [[x - .03, y - s * .014, .1], [x, y, .122], [x + .03, y + s * .014, .1]], .006, '#57534a')
+    // Two turns of thin wire each way, and the twisted tail left sticking out.
+    for (const s of [-1, 1]) for (const dy of [-.004, .004]) wire(o, [[x - .024, y - s * .012 + dy, .1], [x, y + dy, .121], [x + .024, y + s * .012 + dy, .1]], .0022, dy > 0 ? '#6e675a' : '#4a3426')
+    wire(o, [[x, y, .122], [x + (r() - .5) * .016, y - .016, .134], [x + (r() - .5) * .03, y - .034, .13]], .0017, '#8a857a')
   }
   // Shadow and grime pool along the foot of the gate, over the kerb stones.
   const shade = canvasMap(256, 64, c => { const f = c.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, 'rgba(8,6,4,.92)'); f.addColorStop(.55, 'rgba(8,6,4,.8)'); f.addColorStop(1, 'rgba(8,6,4,0)'); c.fillStyle = f; c.fillRect(0, 0, 256, 64) })
@@ -303,7 +346,15 @@ function lattice(o: T.Group) {
   }
   for (const y of [.14, .9, 1.55]) rod(far, [.48, y, .075], [1.06, y, .075], .012, '#2a2722')
   for (let i = 0; i < 12; i++) { const x = .52 + (i % 6) * .09, y = .34 + (i % 3) * .3 + Math.floor(i / 6) * .14; wire(far, [[x - .018, y - .022, .06], [x, y, .085], [x + .018, y + .022, .062]], .0032, '#6b675c') }
-  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, '#2e2b26', 8)
+  const scale = barRust(425)
+  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, new T.MeshStandardMaterial({ color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4 }), 14)
+  // Its ends are capped and bolted through.
+  for (const [x, y] of [[-.56, .98], [.12, 1.5]]) rod(o, [x, y, .15], [x, y, .172], .016, '#7d6a54', 6)
+  // A sheet of rusted tin, ribbed and nailed, closes the gap over the leaf.
+  const tin = new T.MeshStandardMaterial({ color: '#77695a', map: scale, bumpMap: scale, bumpScale: 2, roughness: .6, metalness: .45 })
+  box(o, [-.2, 1.43, .012], [.62, .3, .012], tin)
+  for (let x = -.48; x < .1; x += .052) rod(o, [x, 1.29, .018], [x + .003, 1.575, .018], .01, tin, 8)
+  for (let x = -.47; x < .1; x += .104) rod(o, [x, 1.545, .024], [x, 1.545, .033], .006, '#3a2e24', 6)
   rod(o, [-.56, 1.01, .155], [.12, 1.53, .155], .006, '#7a756a', 6)
   // The screen stands out from the wall at a slant, as a second leaf swung back.
   const screen = new T.Group()
@@ -372,14 +423,6 @@ function metalGate(o: T.Group) {
   post.position.set(-.08, 0, .07)
   o.add(post)
   gateIronwork(o)
-  // The hose cables are too dark to read against this wall.
-  post.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
-    if (!mesh.isMesh || !m.isMeshPhysicalMaterial) return
-    const lit = m.clone()
-    lit.color.set('#16121a')
-    mesh.material = lit
-  })
 }
 
 // What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain through the leaves,
@@ -456,27 +499,26 @@ function latticeSurround(o: T.Group) {
   box(o, [.125, .795, .162], [.066, .074, .028], new T.MeshStandardMaterial({ color: '#c09a54', roughness: .34, metalness: .7 }))
 }
 
-// Old painted pipe: grime in runs, rust breaking through, a dull sheen.
-function weatheredPipe(base: string, seed: number) {
-  const map = canvasMap(64, 512, c => {
-    const r = random(seed)
-    c.fillStyle = base; c.fillRect(0, 0, 64, 512)
-    for (let i = 0; i < 70; i++) { c.fillStyle = i % 3 ? 'rgba(12,12,14,.28)' : 'rgba(190,196,196,.14)'; c.fillRect(r() * 64, r() * 512, 2 + r() * 10, 12 + r() * r() * 160) }
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 64, y = r() * 512
-      c.fillStyle = 'rgba(112,56,28,' + (.35 + r() * .5) + ')'; c.beginPath(); c.ellipse(x, y, 2 + r() * r() * 13, 3 + r() * r() * 24, 0, 0, 7); c.fill()
-      c.fillRect(x, y, 1 + r() * 2, 10 + r() * 60)
-    }
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(10,8,8,.4)' : 'rgba(215,205,190,.2)'; c.fillRect(r() * 64, r() * 512, 1.5, 1.5) }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
-}
-
 function ironFrames(o: T.Group) {
   const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
   footShade(o, 1.3, 0, .1, .26)
   // Pipes and slack wires knot together over the doorway.
   const r = random(463), sx = 1, rail = door.scale.z * .1
+  // Old paint on the pipework: each riser has its colour, chipped to rust, streaked, with grime on the joints.
+  const painted = (colour: string, seed: number) => {
+    const map = canvasMap(128, 512, c => {
+      const q = random(seed)
+      c.fillStyle = colour; c.fillRect(0, 0, 128, 512)
+      for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? `rgba(10,10,12,${.12 + q() * .25})` : `rgba(190,196,196,${.08 + q() * .18})`; c.fillRect(q() * 128, q() * 512, 2 + q() * 7, 14 + q() * q() * 140) }
+      for (let i = 0; i < 150; i++) {
+        const x = q() * 128, y = q() * 512, R = 1 + q() * q() * q() * 17
+        for (const [fill, k] of [['#8a5232', 1.5], [i % 3 ? '#3c2014' : '#683418', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1 + q()), q() * .4, 0, 7); c.fill() }
+      }
+      for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(8,6,4,.4)' : 'rgba(156,138,112,.3)'; c.fillRect(q() * 128, q() * 512, 1.6, 1.6) }
+    })
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
+  }
   for (let i = 0; i < 9; i++) {
     const y = 2.3 + r() * .42, z = .08 + r() * .2
     rod(o, [-.62 * sx, y + (r() - .5) * .14, z], [.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08], .012 + r() * .018, ['#14181e', '#3c4652', '#5a3426', '#1d2530'][i % 4])
@@ -486,7 +528,7 @@ function ironFrames(o: T.Group) {
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
   // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, weatheredPipe(colour, 470 + Math.round(x * 10)), 14)
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, painted(colour, 464 + Math.round(x * 20)), 16)
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])

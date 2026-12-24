@@ -4,6 +4,7 @@ import { rod } from '../../../../../engine/objects'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { ceilingFan } from '../../../../../components/household/ceiling-fan'
 import { sewingMachine } from '../../../../../components/household/sewing-machine'
+import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 import { birdCage } from '../../../../../components/household/bird-cage'
 import { mahjongTable } from '../../../../../components/household/mahjong'
 import { foldingTable } from '../../../../../components/household/folding-table'
@@ -28,11 +29,14 @@ export function things(g: T.Group) {
   // The open room on 2/F: sewing along the east wall, mahjong and a table by the west bench.
   const floor = household(1, 0).y, ceiling = floor + 2.4
   for (const [i, { x, z }] of sewing.entries()) {
-    put(sewingMachine(), 'thing-sewing-machine', x, floor, z, -Math.PI / 2)
+    put(sewingMachine('#6e4527', i + 1), 'thing-sewing-machine', x, floor, z, -Math.PI / 2)
     about(g, 'thing-sewing-machine', () => {
       const seat = x - .38
       rod(g, [seat, floor + .39, z], [seat, floor + .425, z], .125, i ? '#35604c' : '#8a3a2a', 20)
       for (const dx of [-.07, .07]) for (const dz of [-.07, .07]) rod(g, [seat + dx * 1.25, floor, z + dz * 1.25], [seat + dx, floor + .39, z + dz], .012, '#8a8880', 6)
+      const shade = contactShadow(.62, .96)
+      shade.position.set(x, floor + .004, z)
+      g.add(shade)
     })
   }
   put(mahjongTable(), 'thing-mahjong', mahjong.x, floor, mahjong.z, .08)

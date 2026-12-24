@@ -16,7 +16,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'strung-shirt' | 'strung-trousers' | 'strung-cloth' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'elbow' | 'clamp' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'strung-shirt' | 'strung-trousers' | 'strung-cloth' | 'pane' | 'panel' | 'panel2' | 'hood' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'elbow' | 'clamp' | 'cat' | 'bag' | 'line'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -101,9 +101,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         const dx = -w / 2 + (i + .5) * w / panes, pw = w / panes - .03
         for (let k = 0; k < 3; k++) {
           const fill = r()
-          at('front', fill < .2 ? pick(['#d9d6c8', '#c9c2ae', '#d4cfbc', '#8a6c48']) : fill < .23 ? '#1c2122' : new T.Color(glass).offsetHSL(0, 0, (r() - .5) * .14).getStyle(), dx, sill + (k + .5) * h / 3, .022, pw, h / 3 - .012, .008)
-          // Sky caught in the old glass, in broken slanting patches, and a glazing bar across the light.
-          if (!low && fill >= .23) for (let j = 0, n = Math.floor(r() * 3); j < n; j++) at('front', pick(['#6d8296', '#7b8fa2', '#5f7488']), dx + (r() - .5) * pw * .3, sill + (k + .3 + r() * .4) * h / 3, .027, pw * (.5 + r() * .45), .012 + r() * .03, .002, .5 + r() * .4)
+          at('pane', fill < .2 ? pick(['#d9d6c8', '#c9c2ae', '#d4cfbc', '#8a6c48']) : fill < .23 ? '#1c2122' : new T.Color(glass).offsetHSL(0, 0, (r() - .5) * .14).offsetHSL(0, 0, .12).getStyle(), dx, sill + (k + .5) * h / 3, .022, pw, h / 3 - .012, .008)
           if (!low) at('front', frame, dx, sill + (k + .5) * h / 3, .029, pw, .011, .006)
         }
         if (!low && r() < .12) put('front', frame, x + dx - pw / 2, y + sill + h * .34, wall - .15, .022, h * .66, pw, 0, (r() - .5) * .9)
@@ -116,8 +114,9 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         const ox = -w / 2 + (1.5 + Math.floor(r() * Math.max(1, panes - 3))) * w / panes, ow = w / panes - .03
         at('front', '#15130f', ox, sill + h / 3, .046, ow, h * .62, .004)
         for (let i = 0; i < 12; i++) at('front', pick(['#b9b6a6', '#8a3a30', '#3f6a78', '#6b5a44', '#c9a24a']), ox + (r() - .5) * ow * .8, sill + .06 + r() * h * .55, .05, .02 + r() * .06, .03 + r() * .14, .003, (r() - .5) * .3)
-        // The corrugated hood above has rusted and sags in a ragged dark line.
-        for (let dx = -w / 2 - .08; dx < w / 2 + .08; dx += .055) { const len = .07 + r() * .09; at('front', pick(['#2a241f', '#3a3029', '#4a3626']), dx, sill + h + .12 - len / 2, .2, .045, len, .03) }
+        // The corrugated hood above has rusted and its lip is eaten ragged; two straps hold it.
+        at('hood', pick(['#8d8a80', '#8a7260', '#6f7470']), (r() - .5) * .04, sill + h + .15, .02, w + .18, .15, .24, (r() - .5) * .012)
+        for (const s of [-.36, .36]) at('front', '#3a2c22', s * w, sill + h + .085, .13, .016, .012, .2)
         at('front', '#1a1714', 0, sill + h + .03, .019, w + .1, .1, .006)
       }
       if (!low) {
@@ -134,14 +133,11 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         }
       }
       const panel = pick(['#93bdae', '#93bdae', '#93bdae', '#93bdae', '#a8603c', '#c2b7a0', '#8f9a92', '#b6a06a'])
-      at('front', panel, 0, sill - .34, .05, w + .1, .56, .1)
+      // A painted steel sheet: rust bleeds up from its foot and down from the sill, seams and screw heads show.
+      at(r() < .5 ? 'panel' : 'panel2', panel, 0, sill - .34, .05, w + .1, .56, .1)
       if (!low) {
-        // Rust bleeds up from the foot of the sheet and down from its seams.
-        for (let i = 0; i < 70; i++) { const rh = .012 + r() * r() * .1; at('front', pick(['#8a4a22', '#6b3c20', '#a8662c']), (r() - .5) * (w + .02), sill - .62 + rh / 2 + r() * r() * .06, .106, .015 + r() * .07, rh, .002, (r() - .5) * .5) }
-        for (let i = 0; i < 22; i++) { const rh = .08 + r() * r() * .4; at('front', pick(['#7a5434', '#4f6a60', '#6a4a34']), (r() - .5) * (w - .05), sill - .08 - rh / 2, .107, .006 + r() * .018, rh, .002) }
-        for (let i = 1; i < 4; i++) at('front', '#4a4a44', -w / 2 + i * w / 4, sill - .34, .108, .012, .56, .002)
-        for (let i = 0; i < 9; i++) at('front', pick(['#8a7868', '#98938a', '#a39a86']), (r() - .5) * (w - .2), sill - .56 + r() * .4, .103, .02 + r() * .07, .08 + r() * .2, .004)
-        for (let i = 0; i < 14; i++) { const rh = .02 + r() * r() * .22; at('front', pick(['#86552f', '#6e4a32']), (r() - .5) * (w - .1), sill - .62 + rh / 2, .105, .03 + r() * .16, rh, .004) }
+        for (let i = 1; i < 4; i++) at('front', '#6a6a62', -w / 2 + i * w / 4, sill - .34, .102, .014, .56, .006)
+        for (let i = 0; i <= 8; i++) for (const py of [-.1, -.59]) at('front', '#5c4434', -w / 2 + .02 + i * (w - .04) / 8, sill + py, .103, .016, .016, .008)
         at('front', '#8d877a', 0, sill - .06, .075, w + .16, .05, .15)
       }
       at('front', '#8d877a', 0, sill + h + .12, .11, w + .2, .06, .22)
@@ -497,6 +493,36 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       c.fillStyle = '#e4e2dc'; c.fillRect(0, 0, 128, 128)
       for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(70,52,36,.2)' : 'rgba(255,252,240,.3)'; c.fillRect(r() * 128, r() * 128, 1 + r() * r() * 12, 1 + r() * r() * 30) }
     })
+    // Old window glass: sky caught across the head, a slanting sheen, dust in the corners and rain runs.
+    const glazing = canvasMap(128, 128, c => {
+      const sky = c.createLinearGradient(0, 0, 40, 128)
+      sky.addColorStop(0, '#ffffff'); sky.addColorStop(.3, '#c4c8cc'); sky.addColorStop(.34, '#8c9094'); sky.addColorStop(.7, '#a8a8a6'); sky.addColorStop(1, '#6c665c')
+      c.fillStyle = sky; c.fillRect(0, 0, 128, 128)
+      c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.moveTo(20, 128); c.lineTo(78, 0); c.lineTo(102, 0); c.lineTo(44, 128); c.fill()
+      for (let i = 0; i < 70; i++) { c.fillStyle = i % 4 ? 'rgba(46,38,26,.22)' : 'rgba(230,232,224,.25)'; c.fillRect(r() * 128, r() * 128, 1 + r() * 3, 4 + r() * r() * 50) }
+      c.lineWidth = 12; c.strokeStyle = 'rgba(48,40,28,.4)'; c.strokeRect(0, 0, 128, 128)
+    })
+    const sheeting = (seed: number) => canvasMap(512, 96, c => {
+      const q = random(seed)
+      c.fillStyle = '#f0eee8'; c.fillRect(0, 0, 512, 96)
+      for (let i = 0; i < 150; i++) { const x = q() * 512, y = q() * 96, R = 4 + q() * q() * 34, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(84,92,80,.2)' : 'rgba(255,255,250,.5)'); g.addColorStop(1, 'rgba(200,200,190,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+      // Each bloom is a crust of fine flakes, thickest along the foot, with a stain running off it.
+      for (let i = 0; i < 46; i++) {
+        const foot = i < 30, x = q() * 512, y = foot ? 96 - q() * q() * 24 : q() * 60, R = 2 + q() * q() * (foot ? 16 : 9)
+        const run = c.createLinearGradient(0, y, 0, y + 14 + q() * 46); run.addColorStop(0, 'rgba(150,82,36,.55)'); run.addColorStop(1, 'rgba(150,82,36,0)'); c.fillStyle = run; c.fillRect(x, y, 1 + q() * 4, 60)
+        for (let k = 0; k < R * 18; k++) { const a = q() * 6.3, d = q() * R * (1 + .6 * Math.sin(a * 3 + i)); c.fillStyle = ['rgba(150,78,32,.75)', 'rgba(94,48,26,.75)', 'rgba(184,112,52,.5)'][k % 3]; c.fillRect(x + Math.cos(a) * d * 1.5, y + Math.sin(a) * d * .7, 1 + q() * 2, 1 + q() * 2) }
+      }
+      for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(60,56,46,.3)'; c.fillRect(q() * 512, q() * 40, 1 + q() * 2, 8 + q() * 40) }
+    })
+    const hood = new T.PlaneGeometry(1, 1, low ? 44 : 176, 3)
+    {
+      const at = hood.attributes.position, q = random(58), ragged = Array.from({ length: 30 }, () => q())
+      for (let i = 0; i < at.count; i++) {
+        const x = at.getX(i), down = .5 - at.getY(i), eaten = down > .99 ? ragged[Math.floor((x + .5) * 29)] * .3 + q() * .08 : 0, run = down - eaten
+        at.setXYZ(i, x, -run + Math.cos(x * 44 * Math.PI * 2) * .07, -run)
+      }
+      hood.computeVertexNormals()
+    }
     const stripes = canvasMap(128, 64, c => { c.fillStyle = '#e8e6de'; c.fillRect(0, 0, 128, 64); c.fillStyle = 'rgba(60,88,130,.55)'; for (let x = 0; x < 128; x += 16) c.fillRect(x, 0, 7, 64) })
     const paint = (map: T.Texture | null, extra: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ map, roughness: .82, ...extra })
     const cube = new T.BoxGeometry(1, 1, 1)
@@ -573,6 +599,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       bar: [new T.CylinderGeometry(.5, .5, 1, low ? 4 : 6), paint(grime, { metalness: .35, roughness: .6 }), 'road-balcony-cage'],
       scroll: [curl, paint(null, { metalness: .2, side: T.DoubleSide }), 'road-balcony-cage'],
       front: [cube, paint(grime), 'road-upper-windows'],
+      pane: [cube, paint(glazing, { roughness: .22, metalness: .15 }), 'road-upper-windows'],
+      panel: [cube, paint(sheeting(441), { roughness: .6, metalness: .15 }), 'road-upper-windows'],
+      panel2: [cube, paint(sheeting(442), { roughness: .6, metalness: .15 }), 'road-upper-windows'],
+      hood: [hood, paint(grime, { side: T.DoubleSide, roughness: .6, metalness: .35 }), 'road-upper-windows'],
       cut: [cube, paint(grime), 'road-knocked-opening'],
       rubble: [brokenEdge(low), paint(grime), 'road-knocked-opening'],
       cloth: [sheet, paint(grime, { side: T.DoubleSide }), 'road-balcony-laundry'],

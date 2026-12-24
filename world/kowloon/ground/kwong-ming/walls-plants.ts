@@ -1,0 +1,30 @@
+import * as T from 'three'
+import { wire, type XYZ } from '../../../../engine/objects'
+
+// Potted greenery for the road front's cages: folded leaves and plants on arching stems.
+// A pointed leaf of unit length, folded along its midrib.
+export const leafBlade = (() => {
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute([0, -.5, 0, .32, -.08, .1, 0, .5, 0, -.32, -.08, .1], 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute([.5, 0, 1, .4, .5, 1, 0, .4], 2))
+  g.setIndex([0, 1, 2, 0, 2, 3])
+  g.computeVertexNormals()
+  return g
+})()
+let greens: T.Material[] | undefined
+export const leafFinishes = () => greens ??= ['#44602a', '#5c7434', '#33481e'].map(color => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .1, roughness: .7, side: T.DoubleSide }))
+
+// A plant in a pot: thin stems arching from the soil, each carrying leaves toward its tip.
+export function sprig(o: T.Object3D, r: () => number, x: number, y: number, z: number, leaves: number, tall: number, size: number) {
+  const finish = leafFinishes()
+  for (let s = 0; s < leaves / 4; s++) {
+    const a = r() * 6.3, out = .02 + r() * .08, h = tall * (.5 + r() * .7)
+    const path: XYZ[] = [[x, y, z], [x + Math.cos(a) * out * .4, y + h * .7, z + Math.sin(a) * out * .4], [x + Math.cos(a) * out, y + h, z + Math.sin(a) * out]]
+    wire(o, path, .0028, '#4a5a28')
+    for (let k = 0; k < 4; k++) {
+      const leaf = new T.Mesh(leafBlade, finish[(s + k) % 3]), t = .4 + k * .2, at = path[t < .7 ? 1 : 2]
+      leaf.position.set(x + (at[0] - x) * t + (r() - .5) * size, y + h * t, z + (at[2] - z) * t + (r() - .5) * size)
+      leaf.rotation.set((r() - .5) * 2, r() * 6.3, (r() - .5) * 2.4); leaf.scale.setScalar(size * (.7 + r() * .6)); o.add(leaf)
+    }
+  }
+}
