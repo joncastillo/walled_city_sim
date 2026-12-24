@@ -8,7 +8,7 @@ import { handsOf, rod } from './seated'
 import { inHand, newHold, placeHand, sip as drink, wristAct, type Wrist } from './hands'
 import type { Side } from '../people/skeleton'
 import { holdOf, palmOf, palmRound } from '../people/pose'
-import { block, rod as bar } from '../people/hand'
+import { rod as bar } from '../people/hand'
 import { HAND_SHAPES, alive, change, idle, mixShapes, opened, pinch, pinched, type HandShape } from './fingers'
 import { steel, wood, steam } from './things'
 import type { Clip } from '../people/clip'
@@ -373,6 +373,19 @@ function cook(who: PersonName, clothes: Clothes) {
     return u < 1 ? Math.sin(Math.PI * u) : 0
   }
   let turned = 0
+  // The fist is worked out again only when the handle has moved in the hand, and once for the wok's handle.
+  const wasLaid = new T.Vector3()
+  let fist: HandShape | null = null, onWok: HandShape | null = null
+  const lay = new T.Vector3(), laid = new T.Vector3(), end = new T.Vector3()
+  const inPalm = (p: T.Vector3, out: T.Vector3) => self.bones.handR.worldToLocal(g.localToWorld(out.copy(p)))
+  // What the free hand does when it holds nothing.
+  const freeFingers = (name: string, time: number) => {
+    if (name === 'season') return alive(pinch(self, 'L', .02, true), time * 14, 0, .7)
+    if (name === 'talk') return alive(spoken, time * 2.4, 1, 2.4)
+    if (name === 'brow') return alive(slack, time, 1)
+    if (name === 'pick' || name === 'tip' || name === 'put' || name === 'lift' || name === 'serve' || name === 'down') return alive(HAND_SHAPES.bowl, time, 1, .3)
+    return idle(time, 1)
+  }
   const palm = handsOf(g, self.bones), at = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3()
   const way = new T.Vector3(), q = new T.Vector3()
   const grip = newHold(), thumb = new T.Vector3(), lips = new T.Vector3()
@@ -415,17 +428,18 @@ function cook(who: PersonName, clothes: Clothes) {
     }
     const carried = clock >= when('pick') && clock < when('put') || clock >= when('lift') && clock < when('down')
     if (carried) self.bones.handL.rotation.set(0, 1.3, 0)
-    self.close('L', carried ? .1 : beat === 'season' ? .65 : beat === 'brow' ? .15 : .35)
-    self.close('R', .85)
     breathe(person, time, dt, beat)
+    const earlier = stove.beats[(now.index + stove.beats.length - 1) % stove.beats.length].name
+    const free = change(freeFingers(earlier, time), freeFingers(beat, time), ease(now.t / now.travel))
+    self.shape('L', free)
     g.updateMatrixWorld(true)
     // While stirring and thinking it over, the free hand holds the wok by its handle.
     const holds = (name: string) => name === 'stir' || name === 'think' || name === 'bend'
-    const eased = ease(now.t / now.travel), before = stove.beats[(now.index + stove.beats.length - 1) % stove.beats.length].name
+    const eased = ease(now.t / now.travel), before = earlier
     const steady = (holds(before) ? 1 - eased : 0) + (holds(beat) ? eased : 0)
     if (steady > 0) {
       const { bones, model } = self
-      const free = [bones.armL, bones.elbowL].map(bone => bone.quaternion.clone())
+      const loose = [bones.armL, bones.elbowL].map(bone => bone.quaternion.clone())
       const aim = model.localToWorld(mouth.set(-.28, .975, -.272))
       way.copy(model.localToWorld(q.set(-.34, .987, -.212))).sub(aim)
       q.copy(aim)
@@ -434,10 +448,19 @@ function cook(who: PersonName, clothes: Clothes) {
         model.updateMatrixWorld(true)
         q.add(aim).sub(self.grip('L', way, tip))
       }
-      bones.armL.quaternion.slerp(free[0], 1 - steady)
-      bones.elbowL.quaternion.slerp(free[1], 1 - steady)
+      bones.armL.quaternion.slerp(loose[0], 1 - steady)
+      bones.elbowL.quaternion.slerp(loose[1], 1 - steady)
       bones.handL.quaternion.slerp(still, 1 - steady)
-      self.close('L', .35 + .5 * steady)
+      g.updateMatrixWorld(true)
+      // The wooden handle runs through the grip; the fingers stand open coming to it and then close round it.
+      if (!onWok) {
+        const here = self.grip('L', way, tip)
+        const along = way.clone().normalize().multiplyScalar(.07)
+        const from = bones.handL.worldToLocal(here.clone().sub(along)), to = bones.handL.worldToLocal(here.clone().add(along))
+        const found = self.wrap('L', bar(from, to, .016), { most: 'wrapThin' })
+        if (steady > .99) onWok = found
+        self.shape('L', change(change(free, opened(found), Math.min(1, steady * 1.5)), found, ease((steady - .65) / .35)))
+      } else self.shape('L', change(change(free, opened(onWok), Math.min(1, steady * 1.5)), onWok, ease((steady - .65) / .35)))
       g.updateMatrixWorld(true)
     }
     // The ladle points down into the pan, and tips up to the lips to taste. The handle runs across the palm,
@@ -463,13 +486,21 @@ function cook(who: PersonName, clothes: Clothes) {
     g.updateMatrixWorld(true)
     inHand(self, g, 'R', at)
     scoopAt(at, tip)
-    handle.between(q.subVectors(at, tip).setLength(.06).add(at), tip)
+    handle.between(end.subVectors(at, tip).setLength(.06).add(at), tip)
     scoop.position.copy(tip)
+    // The fingers round the handle where it lies across the hand now.
+    inPalm(end, lay).sub(inPalm(at, laid)).normalize()
+    if (!fist || lay.dot(wasLaid) < .9995) {
+      wasLaid.copy(lay)
+      const grip = holdOf('R')
+      fist = self.wrap('R', bar(grip.clone().addScaledVector(lay, .06), grip.clone().addScaledVector(lay, -.08), .0085))
+    }
+    self.shape('R', fist)
     if (beat === 'stir') turned += dt * 1.3
     if (carried) {
-      palm('L', bowl.position)
-      bowl.position.y += .026
-      bowl.position.x -= .025
+      // Sitting on the palm, its foot just clear of the skin.
+      inHand(self, g, 'L', bowl.position, .0, .006)
+      bowl.position.y += .012
     } else bowl.position.copy(corner)
     // Tipped towards the pan to empty it.
     bowl.rotation.z = beat === 'tip' ? 1.25 * ease((now.t - now.travel) / .5) * ease((now.travel + now.hold - now.t) / .3) : 0
@@ -559,15 +590,17 @@ function reader() {
   const feet0 = [g.bones.ankleL, g.bones.ankleR].map(bone => bone.quaternion.clone())
   const q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0)
   const holds = { L: newHold(), R: newHold() }, at = new T.Vector3(), edge = new T.Vector3()
+  const corner = new T.Vector3(), miss = new T.Vector3(), fingers = new T.Vector3(), flatOn = new T.Vector3()
+  // Fingers flat behind the cover and the thumb come round the edge onto the page.
+  const carry: Partial<Record<Side, HandShape>> = {}
   const PAGE = 9
   // A hold given in g's space, turned into the model's.
-  const place = (side: Side, point: T.Vector3, fingers: readonly number[], palm: readonly number[], close: number) => {
+  const place = (side: Side, point: T.Vector3, fingers: T.Vector3, palm: T.Vector3) => {
     const hold = holds[side]
     g.model.worldToLocal(g.localToWorld(hold.at.copy(point)))
-    hold.fingers.set(-fingers[0], fingers[1], -fingers[2]).normalize()
-    hold.palm.set(-palm[0], palm[1], -palm[2]).normalize()
+    hold.fingers.set(-fingers.x, fingers.y, -fingers.z).normalize()
+    hold.palm.set(-palm.x, palm.y, -palm.z).normalize()
     placeHand(g, side, hold, 1, .5)
-    g.close(side, close)
   }
   onDraw(g, (time, dt) => {
     const u = time % PAGE, page = Math.floor(time / PAGE)
@@ -588,15 +621,45 @@ function reader() {
     // Each hand under its own side of the book, fingers behind the cover.
     book.updateMatrixWorld(true)
     for (const [side, s] of [['L', 1], ['R', -1]] as const) {
-      g.worldToLocal(book.localToWorld(at.set(s * .09, -.052, .016)))
+      // The palm just under the lowest edge of the cover.
+      g.worldToLocal(book.localToWorld(at.set(s * .072, -.075, 0)))
+      at.y += .005
+      at.z -= .004
       // The left hand leaves its side to take the leaf's corner across, and comes back.
       const away = side === 'L' ? ease((u - 6) / .6) * ease((8.6 - u) / .7) : 0
+      // In the book's own space: the palm up under its bottom edge, the fingers running in and behind the cover.
+      fingers.set(-s * .5, .2, .85).applyQuaternion(book.quaternion)
+      flatOn.set(0, 1, -.2 * away).applyQuaternion(book.quaternion)
       if (away) {
         const along = .28 + (Math.PI - .56) * Math.min(turning, .62)
-        g.worldToLocal(book.localToWorld(edge.set(Math.cos(along) * .086, -.045, -.014 - Math.sin(along) * .086)))
-        at.lerp(edge, away).y -= .004 * away
+        g.worldToLocal(book.localToWorld(edge.set(Math.cos(along) * .093, -.052, -.0115 - Math.sin(along) * .093)))
+        at.lerp(edge, away)
       }
-      place(side, at, [-s * .4, .36 + .2 * away, .84], [-s * .75, .62, -.22 + .5 * away], .42 + .22 * away)
+      place(side, at, fingers, flatOn)
+      let shape = carry[side]
+      if (!shape) {
+        g.updateMatrixWorld(true)
+        const hand = g.bones[`hand${side}`]
+        const closed = mixShapes(HAND_SHAPES.flat, HAND_SHAPES.flat, 0)
+        const page = hand.worldToLocal(book.localToWorld(corner.set(s * .085, -.05, -.017)))
+        // Each finger curled up behind the cover, the further ones a little more, the thumb on the page.
+        closed.index = [.28, .42, .3]
+        closed.middle = [.34, .5, .34]
+        closed.ring = [.42, .56, .36]
+        closed.little = [.52, .6, .38]
+        shape = carry[side] = g.fingerTo(side, 'thumb', page, closed)
+      }
+      if (!away) g.shape(side, alive(shape, time, s, .2))
+      else {
+        // Thumb and finger close on the corner, and let it go as the leaf goes over.
+        const nip = pinch(g, side, .011), shut = ease((u - 6.35) / .3) * ease((8 - u) / .3)
+        g.shape(side, change(change(shape, opened(nip), away), nip, shut))
+        // Bring the finger ends themselves onto the corner.
+        g.updateMatrixWorld(true)
+        pinched(g, g, side, corner)
+        miss.subVectors(edge, corner).multiplyScalar(away * shut)
+        place(side, at.add(miss), fingers, flatOn)
+      }
     }
     g.update(time, dt)
   })
