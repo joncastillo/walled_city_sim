@@ -1,6 +1,206 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { Bins, rectUV, type Rect, type V3 } from './lot-5-kit'
+import { SIG, signalFinish } from './junction-signals-paint'
 
-// Placeholder: nothing yet. To be built by a Fable worker from the brief in ../plan.ts.
+// The junction's traffic signals: two poles of the British pattern Hong Kong used in the 1980s, one on the city kerb
+// at the origin and one on the estate kerb 12.6 m north. Each carries a black three-lamp head with long hoods on a
+// yellow backing board, a two-lamp pedestrian head (red man over green man) and a push button unit.
+// Source: the brief's description of a 1980s photograph of this junction (scene database P03), which is not on
+// this machine. Sizes follow the British standard of the time (300 mm housings, 200 mm lenses, 114 mm pole).
+// Which way each head faces is inferred: vehicle heads face the traffic of the near lane (Hong Kong drives on the
+// left), pedestrian heads face each other across the road. Vehicles are held on red and the green man shows.
+// One pole is modelled, facing +x with the road toward -z; the estate pole is the same geometry turned half round.
+const POLE = .057, HEAD = { y: 2.34, module: .33, deep: .22, out: .2 }, WALK = { y: 2.12, module: .3, deep: .2 }
+
 export function build() {
-  return new T.Group()
+  const g = new T.Group(), b = new Bins(43), finish = signalFinish()
+  pole(b, finish)
+  vehicleHead(b, finish)
+  pedestrianHead(b, finish)
+  pushButton(b, finish)
+  b.into(g, 'signal')
+  const city = g.children[0] as T.Mesh
+  city.name = 'signal-city'
+  // The estate pole shares the geometry: turned to face west and the road to its south, leaning a hair.
+  const estate = new T.Mesh(city.geometry, finish)
+  estate.name = 'signal-estate'
+  estate.position.set(0, 0, -12.6)
+  estate.rotation.set(0, Math.PI, .012)
+  g.add(estate)
+  // One controller serves the junction: its cabinet stands by the city pole only, so it is not part of the shared pole.
+  const c = new Bins(47)
+  cabinet(c, finish)
+  c.into(g, 'signal-cabinet')
+  return g
+}
+
+// The pole: a wider base with its access door, a swage, the shaft, a domed cap, and a concrete footing in the kerb.
+function pole(b: Bins, m: T.Material) {
+  b.lathe(m, [[.15, 0], [.15, .012], [.13, .02]], SIG.concrete, '#ffffff', [0, 0, 0], 16)
+  // Turned in four lengths so each takes its own piece of the paint and none is stretched.
+  b.lathe(m, [[.078, .01], [.078, .96], [.072, 1.0], [POLE, 1.06]], SIG.grey, '#f2f2ee', [0, 0, 0], 18)
+  b.lathe(m, [[POLE, 1.06], [POLE, 1.95]], SIG.grey, '#ffffff', [0, 0, 0], 18)
+  b.lathe(m, [[POLE, 1.95], [POLE, 2.8]], SIG.grey, '#f6f6f2', [0, 0, 0], 18)
+  b.lathe(m, [[POLE, 2.8], [POLE, 3.62], [.05, 3.66], [.03, 3.685], [0, 3.69]], SIG.grey, '#ffffff', [0, 0, 0], 18)
+  // Rust where the base meets the footing: a low ragged collar over the paint.
+  b.lathe(m, [[.0792, .012], [.0792, .05], [.0786, .075]], SIG.rust, '#8f8478', [0, 0, 0], 18)
+  // Access door on the pavement side, with its two triangular-headed bolts.
+  b.box(m, [0, .58, .079], [.085, .34, .008], SIG.grey, '#e2e4e0')
+  for (const y of [.45, .71]) b.shape(m, new T.CylinderGeometry(.008, .008, .006, 3).rotateX(Math.PI / 2), SIG.zinc, '#6a6c68', [0, y, .084])
+  // Number plate, a torn bill and a band clamp or two on the shaft.
+  b.plate(m, SIG.plate, [0, 1.62, POLE + .004], [.09, .045, .003], '#ffffff', [0, Math.PI, 0])
+  b.card(m, SIG.bill, [-.035, 1.32, .046], .075, .11, '#ffffff', [0, Math.PI * .8, 0], geo => {
+    const p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) / .075) ** 2 * -.035)
+  })
+  for (const y of [1.9, 3.5]) b.lathe(m, [[POLE + .003, y], [POLE + .005, y + .003], [POLE + .005, y + .022], [POLE + .003, y + .025]], SIG.zinc, '#ffffff', [0, 0, 0], 18)
+}
+
+// A point of a head given in the head's own frame (it looks along -z) moved to where the head is mounted.
+function mount(at: V3, yaw: number) {
+  const cos = Math.cos(yaw), sin = Math.sin(yaw)
+  return (x: number, y: number, z: number): V3 => [at[0] + x * cos + z * sin, at[1] + y, at[2] - x * sin + z * cos]
+}
+
+// A hood of sheet alloy over one lens: long at the top and cut back to nothing under the lens. It is a shell with
+// an outer and an inner skin 4 mm apart, joined round the front lip and at the two cut ends, so the edge has body.
+function hood(radius: number, length: number, sides = 22) {
+  const spread = Math.PI * .8, thick = .004, inner = (radius - thick) / radius
+  const points: number[] = [], uvs: number[] = [], index: number[] = []
+  for (let i = 0; i <= sides; i++) {
+    const a = -spread + i / sides * spread * 2, reach = length * (.22 + .78 * Math.max(0, Math.cos(a * .62)) ** 1.3)
+    const x = Math.sin(a) * radius, y = Math.cos(a) * radius, u = i / sides, far = .1 + reach * 2
+    // Four points a station: outer root, outer lip, inner lip, inner root.
+    points.push(x, y, 0, x * 1.04, y * 1.04 - .004, -reach, x * 1.04 * inner, y * 1.04 * inner - .004, -reach, x * inner, y * inner, 0)
+    uvs.push(...rectUV(SIG.black, u, .1), ...rectUV(SIG.black, u, far), ...rectUV(SIG.black, u, far + .02), ...rectUV(SIG.black, u, .1))
+    if (i) for (let k = 0; k < 3; k++) { const p = (i - 1) * 4 + k, q = i * 4 + k; index.push(p, p + 1, q, q, p + 1, q + 1) }
+  }
+  // The two cut ends, each closed with its own flat strip.
+  for (const i of [0, sides]) {
+    const base = points.length / 3
+    for (let k = 0; k < 4; k++) { points.push(points[(i * 4 + k) * 3], points[(i * 4 + k) * 3 + 1], points[(i * 4 + k) * 3 + 2]); uvs.push(uvs[(i * 4 + k) * 2], uvs[(i * 4 + k) * 2 + 1]) }
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return geo
+}
+
+// A lens as a shallow dome, its picture laid on flat from the front.
+function dome(rect: Rect, radius: number) {
+  const geo = new T.SphereGeometry(radius * 1.7, 20, 5, 0, Math.PI * 2, 0, Math.asin(1 / 1.7)).rotateX(-Math.PI / 2)
+  const p = geo.attributes.position, uv = geo.attributes.uv
+  geo.translate(0, 0, radius * 1.7 * Math.cos(Math.asin(1 / 1.7)))
+  for (let i = 0; i < p.count; i++) uv.setXY(i, ...rectUV(rect, .5 - p.getX(i) / radius * .47, .5 + p.getY(i) / radius * .47))
+  return geo
+}
+
+// The backing board: a sheet with rounded corners, its picture on the face toward the traffic and zinc elsewhere.
+function board(wide: number, high: number, corner: number) {
+  const x = wide / 2, y = high / 2, outline = new T.Shape()
+  outline.moveTo(-x + corner, -y); outline.lineTo(x - corner, -y); outline.quadraticCurveTo(x, -y, x, -y + corner)
+  outline.lineTo(x, y - corner); outline.quadraticCurveTo(x, y, x - corner, y); outline.lineTo(-x + corner, y)
+  outline.quadraticCurveTo(-x, y, -x, y - corner); outline.lineTo(-x, -y + corner); outline.quadraticCurveTo(-x, -y, -x + corner, -y)
+  const geo = new T.ExtrudeGeometry(outline, { depth: .005, bevelEnabled: false, curveSegments: 5 })
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv
+  for (let i = 0; i < p.count; i++) {
+    const front = n.getZ(i) < -.5
+    uv.setXY(i, ...rectUV(front ? SIG.board : SIG.zinc, .5 - p.getX(i) / wide * (front ? 1 : .9), .5 + p.getY(i) / high * (front ? 1 : .9)))
+  }
+  return geo
+}
+
+// The three-lamp head on its backing board, held off the pole on two cast brackets. It faces +x.
+function vehicleHead(b: Bins, m: T.Material) {
+  const yaw = -Math.PI / 2, at = mount([POLE + HEAD.out + HEAD.deep, HEAD.y, 0], yaw), turn: V3 = [0, yaw, 0]
+  const lenses = [SIG.green, SIG.amber, SIG.red], size = HEAD.module
+  for (let i = 0; i < 3; i++) {
+    const y = size * (i + .5)
+    // Housing, its door a shade proud, the hinge side and the catch.
+    b.shape(m, new RoundedBoxGeometry(size, size - .006, HEAD.deep, 2, .028), SIG.black, '#ffffff', at(0, y, HEAD.deep / 2), turn)
+    b.shape(m, new RoundedBoxGeometry(size - .03, size - .036, .02, 2, .009), SIG.black, '#e9e9e4', at(0, y, -.006), turn)
+    for (const dy of [-.09, .09]) b.box(m, at(size / 2 - .004, y + dy, .012), [.014, .045, .022], SIG.black, '#d0d0c8', turn)
+    b.box(m, at(-size / 2 + .004, y, .012), [.016, .03, .026], SIG.zinc, '#9a9c98', turn)
+    // Lens in its rubber ring, and the hood.
+    b.shape(m, new T.TorusGeometry(.107, .011, 6, 24), SIG.black, '#8a8a84', at(0, y, -.018), turn)
+    b.shape(m, dome(lenses[i], .102), null, '#ffffff', at(0, y, -.019), turn)
+    b.shape(m, hood(.122, .27), null, '#ffffff', at(0, y, -.014), turn)
+  }
+  // Backing board with rounded corners, yellow to the traffic and bare zinc behind, the head passing through it.
+  const wide = .72, high = 1.3, mid = size * 1.5
+  b.shape(m, board(wide, high, .07), null, '#ffffff', at(0, mid, .05), turn)
+  // Stiffening angles on the back of the board.
+  for (const dy of [-.5, .5]) b.box(m, at(0, mid + dy, .066), [wide - .06, .03, .024], SIG.zinc, '#b3b5b0', turn)
+  // Brackets: a cast arm top and bottom from pole to head, each with a clamp band round the pole and a cable gland.
+  for (const y of [-.035, size * 3 + .035]) {
+    b.box(m, at(0, y, HEAD.deep + HEAD.out / 2 - .02), [.07, .05, HEAD.out + .12], SIG.black, '#d8d8d0', turn)
+    b.lathe(m, [[POLE + .004, -.03], [POLE + .012, -.026], [POLE + .012, .026], [POLE + .004, .03]], SIG.black, '#c9c9c2', [0, HEAD.y + y, 0], 18)
+    b.shape(m, new T.CylinderGeometry(.034, .034, .03, 12), SIG.black, '#bdbdb6', at(0, y + (y < 0 ? .04 : -.04), HEAD.deep / 2), turn)
+  }
+  // The lead from the pole up into the bottom of the head.
+  b.tube(m, [at(0, -.3, HEAD.deep + HEAD.out), at(0, -.2, HEAD.deep + HEAD.out - .05), at(.02, -.12, HEAD.deep * .7), at(0, -.01, HEAD.deep / 2)], .009, SIG.black, '#4a4a46', 6)
+}
+
+// The pedestrian head on the road side of the pole: red man over green man, square hoods.
+function pedestrianHead(b: Bins, m: T.Material) {
+  const yaw = 0, at = mount([0, WALK.y, -POLE - .07 - WALK.deep], yaw), turn: V3 = [0, yaw, 0], size = WALK.module
+  const men = [SIG.greenMan, SIG.redMan]
+  for (let i = 0; i < 2; i++) {
+    const y = size * (i + .5)
+    b.shape(m, new RoundedBoxGeometry(size, size - .006, WALK.deep, 2, .024), SIG.black, '#ffffff', at(0, y, WALK.deep / 2), turn)
+    b.shape(m, new RoundedBoxGeometry(size - .028, size - .034, .018, 2, .008), SIG.black, '#e9e9e4', at(0, y, -.005), turn)
+    b.card(m, men[i], at(0, y, -.0155), .215, .215, '#ffffff', turn)
+    // Hood: a top sheet and two cheeks, each tapering toward the front.
+    b.box(m, at(0, y + .118, -.09), [.24, .003, .17], SIG.black, '#ffffff', [.06, yaw, 0])
+    for (const side of [-1, 1]) {
+      const cheek = new T.Shape([new T.Vector2(0, .118), new T.Vector2(-.17, .108), new T.Vector2(-.06, -.1), new T.Vector2(0, -.118)])
+      // Drawn out to the sheet's thickness, so the cheek has an edge.
+      const geo = new T.ExtrudeGeometry(cheek, { depth: .003, bevelEnabled: false }).translate(0, 0, -.0015).rotateY(-Math.PI / 2)
+      const p = geo.attributes.position, uv = geo.attributes.uv
+      for (let k = 0; k < p.count; k++) uv.setXY(k, ...rectUV(SIG.black, .2 - p.getZ(k) * 2, .5 + p.getY(k) * 2))
+      b.shape(m, geo, null, '#ffffff', at(side * .119, y, -.012), turn)
+    }
+    for (const dy of [-.08, .08]) b.box(m, at(size / 2 - .004, y + dy, .012), [.012, .04, .02], SIG.black, '#d0d0c8', turn)
+  }
+  // Its lead comes out of the pole through a gland and loops up into the lower lamp.
+  b.tube(m, [[POLE, WALK.y - .22, -.01], [POLE + .03, WALK.y - .24, -.05], [.03, WALK.y - .12, -POLE - .09], at(0, .01, WALK.deep / 2)], .008, SIG.black, '#4a4a46', 6)
+  for (const y of [.05, size * 2 - .05]) {
+    b.box(m, at(0, y, WALK.deep + .03), [.06, .045, .1], SIG.black, '#d8d8d0', turn)
+    b.lathe(m, [[POLE + .004, -.026], [POLE + .011, -.022], [POLE + .011, .022], [POLE + .004, .026]], SIG.black, '#c9c9c2', [0, WALK.y + y, 0], 18)
+  }
+}
+
+// The push button unit at hand height on the pavement side: a yellow case, black face, steel button, lit WAIT.
+function pushButton(b: Bins, m: T.Material) {
+  const at = mount([0, 1.08, POLE + .012], Math.PI), turn: V3 = [0, Math.PI, 0]
+  b.shape(m, new RoundedBoxGeometry(.125, .25, .085, 2, .012), SIG.yellow, '#ffffff', at(0, 0, .042), turn)
+  b.plate(m, SIG.button, at(0, -.03, -.002), [.105, .16, .004], '#ffffff', turn)
+  b.plate(m, SIG.wait, at(0, .088, -.002), [.1, .05, .004], '#ffffff', turn)
+  b.shape(m, new T.CylinderGeometry(.021, .024, .016, 16).rotateX(Math.PI / 2), SIG.zinc, '#d8dad6', at(0, -.058, -.012), turn)
+  b.shape(m, new T.TorusGeometry(.028, .005, 6, 18), SIG.zinc, '#8a8c88', at(0, -.058, -.005), turn)
+  b.lathe(m, [[POLE + .004, -.02], [POLE + .01, -.016], [POLE + .01, .016], [POLE + .004, .02]], SIG.zinc, '#ffffff', [0, 1.08, 0], 18)
+}
+
+// The controller cabinet on the city pavement behind the pole: a grey steel cupboard on a concrete plinth, its door
+// to the pavement (+z) with a row of louvres, a lock and a lifting eye on top. Its place and pattern are invented.
+function cabinet(b: Bins, m: T.Material) {
+  const x = -.85, z = .5, w = .62, h = 1.12, d = .38, foot = .1
+  b.box(m, [x, foot / 2, z], [w + .1, foot, d + .1], SIG.concrete, '#ffffff')
+  b.box(m, [x, foot + h / 2, z], [w, h, d], SIG.grey, '#e6e7e2')
+  // A shallow pitched cap that overhangs all round, and rust where its drip lands.
+  b.box(m, [x, foot + h + .012, z], [w + .05, .024, d + .05], SIG.grey, '#d2d4ce', [.03, 0, 0])
+  b.box(m, [x, foot + .03, z], [w + .004, .06, d + .004], SIG.rust, '#9a8f84')
+  // The door stands a few millimetres proud, with two hinges, a lock barrel and six louvre slats near the top.
+  const face = z + d / 2
+  b.box(m, [x, foot + h / 2, face + .003], [w - .05, h - .07, .006], SIG.grey, '#f2f3ee')
+  for (const y of [.28, .9]) b.box(m, [x - w / 2 + .03, foot + y, face + .01], [.022, .09, .014], SIG.zinc, '#a2a49f')
+  b.shape(m, new T.CylinderGeometry(.016, .016, .012, 12).rotateX(Math.PI / 2), SIG.zinc, '#c4c6c2', [x + w / 2 - .07, foot + .6, face + .011])
+  for (let i = 0; i < 6; i++) b.box(m, [x, foot + h - .16 - i * .028, face + .009], [w - .2, .016, .012], SIG.grey, '#c9cbc5', [.5, 0, 0])
+  b.plate(m, SIG.plate, [x + .12, foot + .62, face + .0075], [.11, .05, .003], '#ffffff', [0, Math.PI, 0])
+  b.card(m, SIG.bill, [x - .12, foot + .5, face + .0068], .11, .16, '#e9e5d8', [0, Math.PI, .06])
+  b.shape(m, new T.TorusGeometry(.018, .005, 6, 12), SIG.zinc, '#8f918d', [x, foot + h + .04, z])
 }

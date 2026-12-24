@@ -215,14 +215,15 @@ export function photoPerson(name: string) {
     // Down on his heels, knees wide, forearms resting on them.
     bones.hips.position.y -= .46
     for (const side of ['L', 'R'] as const) {
-      bones[`hip${side}`].rotation.x = -1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
-      bones[`knee${side}`].rotation.x = 2.35
-      bones[`ankle${side}`].rotation.x = -.45
-      bones[`arm${side}`].rotation.x = -.95; bones[`elbow${side}`].rotation.x = .35
+      // Turning about x, a positive angle swings a limb forward (-z, the way he faces).
+      bones[`hip${side}`].rotation.x = 1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
+      bones[`knee${side}`].rotation.x = -2.35
+      bones[`ankle${side}`].rotation.x = .5
     }
-    bones.torso.rotation.x = .3
+    bones.torso.rotation.x = -.3
+    bones.head.rotation.x = -.15
     // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
-    for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = -.85 }
+    for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.x = .75; bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = .7 }
     const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
     bowl.position.set(0, .04, -.42)
     holder.add(bowl)
@@ -238,7 +239,7 @@ export function photoPerson(name: string) {
     bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
   } else {
     // Mid stride: one leg forward, the other back, arms swinging against them.
-    bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = .3
+    bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = -.3
     bones.armL.rotation.x = .22; bones.armR.rotation.x = -.2; bones.elbowL.rotation.x = .2; bones.elbowR.rotation.x = .25
     if (bag) bones.handR.add(redBag())
   }

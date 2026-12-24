@@ -1,6 +1,7 @@
 import { alleyMouth } from './alley-mouth'
 import { photoCutouts } from './photo-cutouts'
 import { fableZone } from '../fable-zone'
+import { fableStart } from '../fable-start'
 import { pavementThings } from './pavement-things'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
@@ -83,6 +84,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   streetStalls(g)
   photoCutouts(g, estate(g))
   fableZone(g)
+  fableStart(g)
 }
 
 // A cast iron gully grating in its frame, silted and littered, with a throat cut into the kerb behind it.

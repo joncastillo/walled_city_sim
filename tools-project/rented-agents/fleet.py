@@ -1,0 +1,130 @@
+"""Rented agents: machines labelled walledcity-fable, each running Claude Code with one model on its own objects.
+See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys come from the environment only.
+  fleet.py status              what each machine is doing
+  fleet.py setup               install tools and the checkout on machines that have none (runs in the background there)
+  fleet.py start ID TASKFILE [MODEL]   give one machine its task and start Claude (token from CLAUDE_OAUTH_TOKEN, sent on
+                               stdin, not stored). MODEL defaults to Fable; name sonnet for ordinary queue work
+  fleet.py collect             copy every machine's commits, uncommitted work, status and shots to D:/dev/vast-backup/fable
+The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
+import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
+HERE = pathlib.Path(__file__).resolve().parent
+STATE = HERE.parents[1] / '.local' / 'fable-fleet'  # task files, assign.json, merged.json and logs: private, never committed
+BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
+REPO, LABEL, MODEL = 'https://github.com/joncastillo/walled_city_sim', 'walledcity-fable', 'claude-fable-5-2'
+SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'StrictHostKeyChecking=accept-new']
+
+def machines():
+    r = urllib.request.Request('https://console.vast.ai/api/v1/instances/', headers={'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI']})
+    return [i for i in json.load(urllib.request.urlopen(r, timeout=60)).get('instances', []) if i.get('label') == LABEL]
+
+def ssh(i, cmd, data=None, timeout=300):
+    target = SSH + ['-p', str(i['ssh_port']), 'root@' + i['ssh_host'], cmd]
+    if data is None: return subprocess.run(target, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
+    return subprocess.run(target, input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
+
+SETUP = r'''
+mkdir -p /workspace/fable/out/shots; cd /workspace/fable
+[ -e setup.started ] && { echo already started; exit; }
+touch setup.started
+cat > setup-all.sh <<'EOF'
+#!/bin/bash
+cd /workspace/fable
+( while kill -0 $$ 2>/dev/null; do touch /workspace/busy; sleep 30; done ) &
+bash /workspace/fable/setup-claude.sh
+exec >> /workspace/fable/setup2.log 2>&1
+git clone -q --filter=blob:none --no-checkout --depth 1 __REPO__ game && cd game || exit 1
+git sparse-checkout init --no-cone
+printf '/*\n!/docs-project/research/photos/\n' > .git/info/sparse-checkout
+git checkout -q && git tag fable-base && git checkout -q -b fable-zone
+npm ci --no-audit --no-fund > /workspace/fable/npm.log 2>&1; echo npm $?
+touch /workspace/fable/ready; echo READY
+EOF
+nohup bash setup-all.sh > /dev/null 2>&1 &
+echo started
+'''
+RUN = r'''#!/bin/bash
+cd /workspace/fable/game
+( while true; do touch /workspace/busy; sleep 30; done ) & HB=$!
+trap 'kill $HB 2>/dev/null' EXIT
+claude -p "$(cat /workspace/fable/task.md)" --permission-mode auto --model __MODEL__ 2>&1 | tee -a /workspace/fable/claude.log
+'''
+PROBE = r'''
+echo "status $(cat /workspace/fable/ready 2>/dev/null && echo ready) claude=$(pgrep -xc claude) setup=$(tail -n 1 /workspace/setup.log 2>/dev/null | cut -c1-60) | $(tail -n 1 /workspace/fable/setup2.log 2>/dev/null)"
+cd /workspace/fable/game 2>/dev/null && echo "commits $(git rev-list --count fable-base..HEAD 2>/dev/null) dirty $(git status --porcelain | wc -l)"
+tail -n 3 /workspace/fable/out/status.txt 2>/dev/null
+'''
+
+def status():
+    def one(i):
+        try: return '%s %s %s $%.3f %s\n  %s' % (i['id'], str(i.get('geolocation')).split(',')[0], i.get('gpu_name'), i.get('dph_total') or 0, i.get('actual_status'), ssh(i, 'bash -s', PROBE.encode(), 60).stdout.decode('utf8', 'replace').strip().replace('\n', '\n  '))
+        except Exception as e: return '%s %s unreachable %s' % (i['id'], i.get('actual_status'), type(e).__name__)
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        for line in ex.map(one, machines()): print(line)
+
+def chosen():
+    # setup, update and keep take machine ids after the command; none means all.
+    only = sys.argv[2:] if len(sys.argv) > 1 and sys.argv[1] in ('setup', 'update', 'keep') else []
+    return [m for m in machines() if not only or str(m['id']) in only]
+
+def setup():
+    tools = (HERE / 'setup-claude.sh').read_bytes().replace(b'\r', b'')
+    def one(i):
+        try:
+            ssh(i, 'mkdir -p /workspace/fable && cat > /workspace/fable/setup-claude.sh', tools, 120)
+            return '%s %s' % (i['id'], ssh(i, 'bash -s', SETUP.replace('__REPO__', REPO).encode(), 120).stdout.decode().strip())
+        except Exception as e: return '%s not reachable yet (%s)' % (i['id'], type(e).__name__)
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        for line in ex.map(one, chosen()): print(line)
+
+def start(iid, taskfile, model=MODEL):
+    i = next(m for m in machines() if str(m['id']) == str(iid))
+    token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
+    ssh(i, 'cat > /workspace/fable/task.md', pathlib.Path(taskfile).read_bytes().replace(b'\r', b''), 120)
+    ssh(i, 'cat > /workspace/fable/run.sh && chmod +x /workspace/fable/run.sh', RUN.replace('__MODEL__', model).encode(), 120)
+    cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; export CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '
+           '[ -f /workspace/fable/ready ] || { echo not ready; exit; }; tmux -L fable ls >/dev/null 2>&1 && { echo already running; exit; }; '
+           'tmux -L fable new -d /workspace/fable/run.sh; sleep 8; tmux -L fable ls >/dev/null 2>&1 && echo started || { echo stopped at once; tail -n 3 /workspace/fable/claude.log; }')
+    print(iid, ssh(i, cmd, (token + '\n').encode(), 120).stdout.decode('utf8', 'replace').strip())
+
+COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); git format-patch -q fable-base..HEAD -o $t/patches; git diff --binary HEAD > $t/uncommitted.diff; '
+           'git ls-files --others --exclude-standard | grep -v "^node_modules/\\|^\\.local/" > $t/new-files; tail -c 200000 /workspace/fable/claude.log > $t/claude-tail.log 2>/dev/null; '
+           '(cd /workspace/fable && find out -type f -size -5M) > $t/small; '
+           'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; rm -rf $t')
+
+def collect():
+    def one(i):
+        d = BACKUP / str(i['id']); d.mkdir(parents=True, exist_ok=True)
+        f = d / ('%s.tar.gz' % time.strftime('%m%d-%H%M%S'))
+        try:
+            r = ssh(i, COLLECT, timeout=600)
+            data = r.stdout[r.stdout.find(b'\x1f\x8b'):]
+            f.write_bytes(data)
+            with tarfile.open(f) as t: names = t.getnames()
+            latest = d / 'latest'
+            # Old patch files would mix with a new series after the base moves.
+            for old in (latest / 'patches').glob('*.patch') if (latest / 'patches').exists() else []: old.unlink()
+            with tarfile.open(f) as t: t.extractall(latest, filter='data')
+            return '%s patches %d files %d bytes %d' % (i['id'], sum(n.endswith('.patch') for n in names), len(names), len(data))
+        except Exception as e:
+            f.unlink(missing_ok=True)
+            return '%s FAILED %s' % (i['id'], str(e)[:120])
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        for line in ex.map(one, machines()): print(line)
+
+def run_all(text, timeout=300):
+    def one(i):
+        try: return '%s %s' % (i['id'], ssh(i, 'bash -s', text.encode(), timeout).stdout.decode('utf8', 'replace').strip()[-300:])
+        except Exception as e: return '%s failed %s' % (i['id'], type(e).__name__)
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        for line in ex.map(one, chosen()): print(line)
+
+# An hour of the busy mark, so the idle rule does not destroy a machine that is waiting for its task.
+KEEP = "pkill -f 'touch /workspace/busy' ; nohup sh -c 'sleep 5; n=0; while [ $n -lt 1440 ] && { pgrep -f \"[c]laude -p\" >/dev/null || [ $n -lt 60 ]; }; do touch /workspace/busy; sleep 30; n=$((n+1)); done' >/dev/null 2>&1 & echo kept"
+# Bring the checkout to the newest main (or the branch named in FLEET_BRANCH) and make that the base the patches are
+# counted from. Only for a machine whose commits are all merged: its own commits are left behind.
+BRANCH = os.environ.get('FLEET_BRANCH', 'main')
+UPDATE = ("cd /workspace/fable/game && git fetch -q --depth 1 origin " + BRANCH + " && git checkout -q -B fable-zone FETCH_HEAD && git tag -f fable-base >/dev/null "
+          "&& (git diff --quiet HEAD@{1} HEAD -- package-lock.json 2>/dev/null || npm ci --no-audit --no-fund >/dev/null 2>&1); git log -1 --format=%h; ls docs-project/research/photos 2>/dev/null | wc -l")
+
+cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
+{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5])}[cmd]()

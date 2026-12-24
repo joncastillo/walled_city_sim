@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL 
   blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}',
   weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0, user_id INTEGER,
   nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT,
-  mode TEXT NOT NULL DEFAULT 'auto', paused INTEGER NOT NULL DEFAULT 0, seen TEXT);
+  mode TEXT NOT NULL DEFAULT 'auto', paused INTEGER NOT NULL DEFAULT 0, seen TEXT,
+  -- session names the helper's current run and session_at is when that run began, for the timer on the page.
+  session TEXT, session_at TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 -- previous is an image address from before the work. needs is any, claude or codex.
@@ -26,8 +28,10 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
   requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT,
   note TEXT, tries INTEGER NOT NULL DEFAULT 0, wanted TEXT, wanted_at TEXT, fixes TEXT,
-  -- kind groups the tasks on the page and sets the order they are handed out: rendering, characters, narration, reports, map, other.
-  kind TEXT NOT NULL DEFAULT 'other');
+  -- kind groups the tasks on the page and sets the order they are handed out: rendering, characters, narration, reports, reviews, map, other.
+  kind TEXT NOT NULL DEFAULT 'other',
+  -- reviews is the contribution this task asks another contributor's helper to read.
+  reviews TEXT);
 CREATE INDEX IF NOT EXISTS tasks_note ON tasks(note) WHERE note IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
 -- Agents the owner runs outside the queue report in here every few minutes, so the game can say how many are at work.
@@ -50,7 +54,10 @@ CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT N
   model TEXT, tokens INTEGER NOT NULL DEFAULT 0, cents INTEGER NOT NULL DEFAULT 0, text TEXT, place TEXT, basis TEXT, source TEXT, link TEXT,
   image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, anonymize INTEGER NOT NULL DEFAULT 0, patch TEXT,
   category TEXT, x REAL, y REAL, z REAL, facing REAL, cost REAL NOT NULL DEFAULT 0, base TEXT,
-  tx REAL, ty REAL, tz REAL, target TEXT, triage TEXT, triage_note TEXT, triage_at TEXT, filed TEXT, filed_state TEXT);
+  tx REAL, ty REAL, tz REAL, target TEXT, triage TEXT, triage_note TEXT, triage_at TEXT, filed TEXT, filed_state TEXT,
+  -- crowd_* is what another contributor's helper said after reading this work. review_* is the verdict's evidence:
+  -- what was checked and who read it. commit_sha is the commit the work went into main with.
+  crowd_verdict TEXT, crowd_note TEXT, crowd_by TEXT, review_note TEXT, review_by TEXT, commit_sha TEXT);
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 

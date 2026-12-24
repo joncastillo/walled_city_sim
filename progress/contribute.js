@@ -2,6 +2,7 @@
 import { SLOTS, items } from '../tools-project/contribute/shop.js'
 import { avatar, emblem, medal, readLook } from './avatar.js'
 import { $, art, call, count, make, money, post, row, signInBox, signOut, whoami } from './contributor.js'
+import { headerSign } from './helper-sign.js'
 import { portrait } from './portrait.js'
 
 const say = text => { $('status').textContent = text }
@@ -88,6 +89,10 @@ async function person() {
   } catch (error) { say(error.message) }
 }
 
+// The header shows the person's helper while one is connected to the project.
+const helperSign = () => me ? call('queue').then(view => headerSign($('helper-sign'), view.helper), () => {}) : void ($('helper-sign').hidden = true)
+setInterval(() => document.hidden || helperSign(), 60000)
+
 // The signed-in person's strip, the sign-in box and the shop buttons all follow one read of the account.
 async function account() {
   try { me = await whoami() } catch (error) { me = null; say(error.message) }
@@ -95,6 +100,7 @@ async function account() {
   $('joined').hidden = !me
   for (const control of $('say').elements) control.disabled = !me
   $('say').elements.text.placeholder = me ? 'Write a message' : 'Sign in to chat'
+  helperSign()
   if (me) {
     const mine = make('a', 'action', 'Your contributions'), set = make('a', 'link', 'Nickname and picture'), link = make('a', 'link', 'Public page'), out = make('button', 'ghost', 'Sign out')
     mine.href = './contributions.html'
@@ -251,10 +257,24 @@ call('info').then(({ give: set }) => {
 }).catch(() => {})
 // How many agents work now, and what each last reported: what it is doing, whether that is done, and when.
 const time = at => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-call('working?2').then(({ agents, reports = [] }) => {
+// The plus button shows who the agents at work are, and the minus button hides the names again.
+function showWho(open) {
+  $('who').hidden = !open
+  Object.assign($('who-toggle'), { textContent: open ? '-' : '+', ariaExpanded: String(open), ariaLabel: open ? 'Hide the names of these agents' : 'Show the names of these agents', title: open ? 'Hide the names' : 'Show who they are' })
+}
+$('who-toggle').onclick = () => showWho($('who').hidden)
+
+call('working?2').then(({ agents, who = [], reports = [] }) => {
   $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!'
     : agents > 0 ? count(agents) + ' AI agents are hard at work, building the Walled City!' : 'No agent is at work right now. This is what they did last.'
   $('crew').hidden = !(agents > 0) && !reports.length
+  $('who-toggle').hidden = !who.length
+  showWho(false)
+  $('who').replaceChildren(...who.map(one => {
+    const pill = make('span', 'inline-flex items-center gap-2 rounded-full border border-line bg-panel py-1 pr-3 pl-1 text-sm text-ivory')
+    pill.append(portrait(one.pic || one.name.toLowerCase(), 22), one.name.charAt(0).toUpperCase() + one.name.slice(1) + (one.agents > 1 ? ' x' + one.agents : ''))
+    return pill
+  }))
   $('doing').replaceChildren(...reports.map(item => {
     const line = make('li', 'flex items-start gap-2' + (item.done ? '' : ' text-ivory'))
     line.append(portrait(item.pic || item.source.toLowerCase(), 28), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +

@@ -3,7 +3,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "main": "tools-project/feedback-worker.js",
-  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  // The Worker answers the bare address itself, to show the welcome page there. See the front door in feedback-worker.js.
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/"] },
   "kv_namespaces": [{ "binding": "FEEDBACK", "id": "2cd1beac282044dabf8a69c5949d219c" }],
   // Contributor records and uploads. See docs-project/contributors.md.
   // ACCOUNTS holds the sign-in shared with the owner's other sites. This Worker only adds and reads rows there.

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101716" />
+    <meta name="theme-color" content="#101010" />
     <meta name="robots" content="noindex" />
     <title>Your contributions | Kowloon Walled City</title>
     <link rel="icon" href="data:," />
@@ -12,9 +12,10 @@
   <body class="bg-ink text-ivory antialiased">
     <header class="border-b border-line">
       <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
-        <a href="./" class="font-serif text-lg sm:text-2xl">Kowloon Walled City</a>
+        <a href="./" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
+        <a id="helper-sign" href="./contributions.html#helper" class="inline-flex items-center gap-2 text-sm text-muted" hidden></a>
         <a href="./contribute.html" class="link ml-auto">Ways to help</a>
-        <a href="/" class="action">Play &gt;</a>
+        <a href="/play" class="action">Play &gt;</a>
       </div>
     </header>
     <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
@@ -42,8 +43,24 @@
             <button id="helper-pause" type="button" class="action min-w-28">Pause</button>
           </div>
           <div id="helper-mode" class="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="How the helper takes tasks"></div>
-          <label class="mt-4 flex flex-wrap items-center gap-2 text-sm opacity-40">Tries without a better score before a picture is kept
-            <select disabled aria-label="Tries before a picture is kept" class="min-h-9 rounded border border-line bg-ink px-2"><option>3</option></select></label>
+          <label class="mt-4 flex flex-wrap items-center gap-2 text-sm opacity-40">Stop redrawing a picture after
+            <select disabled aria-label="Tries in a row with no better score" class="min-h-9 rounded border border-line bg-ink px-2"><option>3</option></select>
+            tries in a row that score no better, and keep the best one.</label>
+          <!-- While a helper runs, this shows it at work, how long this run has lasted and what it has given so far. -->
+          <div id="helper-live" class="mt-4 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-line pt-4" hidden>
+            <span id="helper-art" class="inline-flex"></span>
+            <div>
+              <div class="eyebrow">Running for</div>
+              <div id="helper-clock" class="mt-1 font-serif text-3xl tabular-nums" role="timer">0:00:00</div>
+            </div>
+            <div>
+              <div class="eyebrow">Tokens given this session</div>
+              <div id="helper-tokens" class="mt-1 font-serif text-3xl tabular-nums">0</div>
+              <div id="helper-tasks" class="text-sm text-muted"></div>
+            </div>
+            <button id="show-steps" type="button" class="link ml-auto text-sm">See instructions for launching the helper again</button>
+          </div>
+          <!-- The steps to start a helper show while none runs. -->
           <details id="keep" class="mt-4 border-t border-line pt-4">
             <summary class="cursor-pointer text-amber">Start the helper on a computer</summary>
             <ol class="mt-3 max-w-[74ch] list-decimal space-y-2 pl-5 text-sm text-muted">
@@ -65,7 +82,7 @@
         <section class="mt-10">
           <h2 class="font-serif text-2xl">Tasks waiting</h2>
           <p id="queue-hint" class="text-sm"></p>
-          <div id="queue" class="mt-3 grid gap-3"></div>
+          <div id="queue" class="frame"></div>
         </section>
 
         <section class="mt-10">
@@ -73,14 +90,20 @@
           <ul id="busy" class="mt-3 space-y-2"></ul>
         </section>
 
-        <!-- The work board shows once the project publishes it: every object, a small picture of each try and its score. -->
-        <section id="board" class="mt-10" hidden>
+        <!-- The work board has two halves: what this person sent, and every object the project's agents are making. -->
+        <section id="board" class="mt-10">
           <h2 class="font-serif text-2xl">Work board</h2>
-          <p class="text-sm">This is the project's own work, not yours: our AI agents make every object in the game on the project's machines, and nothing here was made by your computer. Each row is one object, such as a kettle or a shop sign. Open a row to see every version the agents tried: how it looked before, each new version with the score our checker gave it, and the one that was kept. Click a picture to see it larger.</p>
-          <p class="text-sm">Does a version look wrong for the Walled City? Press "Mark as bad" under it. That puts it on a list the project owner reads, so it gets a second look. It changes nothing on your computer, and you can undo it.</p>
-          <div id="board-tabs" class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Which objects to show"></div>
-          <div id="board-list" class="mt-3 grid gap-2"></div>
-          <button id="board-more" type="button" class="ghost mt-3" hidden>Show more</button>
+          <div id="board-who" class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Whose work to show"></div>
+          <div id="board-mine">
+            <p class="max-w-none text-sm">Everything you sent: the tasks your helper did, your photos and your reports.</p>
+            <div id="work" class="frame"></div>
+          </div>
+          <div id="board-all" hidden>
+            <p class="max-w-none text-sm">Everything the project's AI agents are making for the city, on the project's machines. Nothing here was made by your computer. Each row is one object, such as a kettle or a shop sign. Open a row to see every version the agents tried: how it looked before, each new version with the score our checker gave it, and the one that was kept. Click a picture to see it larger.</p>
+            <p class="max-w-none text-sm">Does a version look wrong for the Walled City? Press "Mark as bad" under it. That puts it on a list the project owner reads, so it gets a second look. It changes nothing on your computer, and you can undo it.</p>
+            <div id="board-tabs" class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Which objects to show"></div>
+            <div id="board-list" class="frame"></div>
+          </div>
         </section>
         <dialog id="zoom" class="m-auto max-w-[94vw] rounded border border-line bg-ink p-4 text-ivory backdrop:bg-black/80">
           <img id="zoom-picture" alt="" class="max-h-[78vh] max-w-full" />
@@ -119,12 +142,6 @@
         <section class="mt-10">
           <h2 class="font-serif text-2xl">Tokens by day</h2>
           <div class="scroll"><table id="days" class="mt-3"></table></div>
-        </section>
-
-        <section class="mt-10">
-          <h2 class="font-serif text-2xl">What you sent</h2>
-          <p class="text-sm">Click a line to open it.</p>
-          <div id="work" class="mt-3 grid gap-2"></div>
         </section>
 
         <section class="mt-10">

@@ -42,7 +42,7 @@ export function leaks(scene: T.Scene) {
   })
   // Glossy where it lies: the sheen reads as water even on dark paving.
   const damp = new T.MeshStandardMaterial({ map: stain, color: '#2a2a26', roughness: .08, metalness: .2, transparent: true, depthWrite: false })
-  const updates: Array<(dt: number, rain: number) => void> = []
+  const updates: Array<(dt: number, rain: number, dry: boolean) => void> = []
   // Broken slabs and grit stand up to a few centimetres proud of the paving, so each patch is laid over them.
   let ground: T.Mesh[] | undefined
   function drape(mesh: T.Mesh, lift: number) {
@@ -70,7 +70,8 @@ export function leaks(scene: T.Scene) {
     }
     mesh.geometry.computeBoundingSphere()
   }
-  function source(x: number, y: number, z: number, interval: number, wall = false, heavy?: T.MeshBasicMaterial) {
+  // In a dry spell only a lasting leak goes on, a drop now and then.
+  function source(x: number, y: number, z: number, interval: number, wall = false, heavy?: T.MeshBasicMaterial, lasting = false) {
     const drop = new T.Mesh(bead, heavy ?? glass)
     const ripple = new T.Mesh(
       ring,
@@ -97,8 +98,8 @@ export function leaks(scene: T.Scene) {
     for (const mesh of crown.meshes) scene.add(tag(mesh, 'lane-drip'))
     let age = -interval * r()
     const fall = Math.sqrt((2 * y) / 9.81)
-    updates.push((dt, rain) => {
-      if (wall && rain === 0) {
+    updates.push((dt, rain, dry) => {
+      if (wall && rain === 0 || dry && !lasting) {
         drop.visible = ripple.visible = puddle.visible = false
         crown.update(-1)
         age = -interval
@@ -107,7 +108,7 @@ export function leaks(scene: T.Scene) {
       puddle.visible = true
       age += dt
       const impact = age - fall
-      if (impact > 0.38) age = (-interval * (0.46 + r())) / (wall ? 1 + rain * 3 : 1)
+      if (impact > 0.38) age = (-interval * (0.46 + r())) * (dry ? 6 : 1) / (wall ? 1 + rain * 3 : 1)
       drop.visible = age > (heavy ? -0.14 : -0.9) && age < fall
       drop.position.set(x, y - 4.905 * Math.max(0, age) ** 2, z)
       // It swells while it hangs. Falling, the eye draws it out into a short streak.
@@ -122,14 +123,18 @@ export function leaks(scene: T.Scene) {
   }
   // One worn coupling near the stair approach.
   const joint = waterRuns[2]
-  source(joint.x, joint.y - 1.28 * joint.radius, -12 + couplingAt(7), 5)
+  source(joint.x, joint.y - 1.28 * joint.radius, -12 + couplingAt(7), 5, false, undefined, true)
   // On the bare stretch between the neighbours' door and the grille window.
   seep(scene, 1, -13.05)
   source(1.398, 2.49, -13.05, 2.4, true)
   // Heavy run-off along one side of the cable sheet: many quick drops, one long wet patch under them.
   const runoff = waterFilm(glass.clone())
   runoff.opacity = .5
-  if (dripEdge.length > 1) scene.add(tag(wetLip(dripEdge, bead, runoff, random(731)), 'lane-drip'))
+  if (dripEdge.length > 1) {
+    const lip = tag(wetLip(dripEdge, bead, runoff, random(731)), 'lane-drip')
+    scene.add(lip)
+    updates.push((_dt, _rain, dry) => { lip.visible = !dry })
+  }
   // Where the corrugations empty fastest the water comes down as a broken thread.
   const threads = [.18, .52, .83].map(f => dripEdge[Math.floor(f * (dripEdge.length - 1))]).filter(Boolean)
   for (const [x, y, z] of threads) {
@@ -140,8 +145,10 @@ export function leaks(scene: T.Scene) {
       return { one, phase: (i + r() * .7) / 16, size: .26 + r() * .3 }
     })
     let time = 0
-    updates.push(dt => {
+    updates.push((dt, _rain, dry) => {
       time += dt
+      for (const b of beads) b.one.visible = !dry
+      if (dry) return
       for (const b of beads) {
         const age = (time / fall + b.phase) % 1 * fall
         b.one.position.set(x + .004 * Math.sin(b.phase * 40), y - .012 - 4.905 * age * age, z)
@@ -160,11 +167,12 @@ export function leaks(scene: T.Scene) {
     wet.position.set((first[0] + last[0]) / 2, .008, (first[2] + last[2]) / 2)
     scene.add(tag(wet, 'lane-damp-patch'))
     drape(wet, .005)
+    updates.push((_dt, _rain, dry) => { wet.visible = !dry })
   }
   const tint = glass.color.clone()
   return (dt: number, rain: number) => {
     glass.color.copy(tint).multiplyScalar(Math.min(.5, .26 + rainLight.value))
     runoff.color.copy(tint).multiplyScalar(Math.min(.58, .34 + rainLight.value))
-    updates.forEach((update) => update(dt, rain))
+    updates.forEach((update) => update(dt, rain, !!scene.userData.dry))
   }
 }

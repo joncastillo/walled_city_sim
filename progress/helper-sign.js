@@ -1,0 +1,30 @@
+// The helper as a small picture: a hammer over a brick, with a lamp. The hammer taps while a task is being done,
+// the lamp breathes while the helper waits for one, and both rest while it is paused. The moves are in style.css.
+import { make } from './contributor.js'
+
+const ART = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
+  '<rect x="17" y="23" width="13" height="6" rx="1" fill="#b3261e"/>' +
+  '<g class="hammer" stroke="currentColor" stroke-linecap="round"><path d="M6 24L19 11" stroke-width="3"/>' +
+  '<rect x="14" y="7" width="12" height="6" rx="1.5" transform="rotate(45 20 10)" fill="currentColor" stroke="none"/></g>' +
+  '<path class="spark" d="M29 20l2-2M30 23h2M27 18l1-3" stroke="#ffc17d" stroke-width="1.5" stroke-linecap="round"/>' +
+  '<circle class="lamp" cx="27.5" cy="5" r="3" fill="#6fd08c"/></svg>'
+
+export const helperState = helper => helper.paused ? 'resting' : helper.doing ? 'tapping' : 'waiting'
+
+export function helperArt(helper, size) {
+  const art = make('span', 'helper-art inline-flex shrink-0 text-ivory ' + helperState(helper))
+  art.innerHTML = ART.replace('<svg ', '<svg width="' + size + '" height="' + size + '" ')
+  return art
+}
+
+// The sign in the page header. It shows only while a helper is connected.
+export function headerSign(holder, helper) {
+  holder.hidden = !helper.online
+  if (!helper.online) return
+  const words = helper.paused ? 'Your helper is connected and paused' : helper.doing ? 'Your helper is working on: ' + helper.doing.title : 'Your helper is connected and waiting for a task'
+  // The picture is drawn again only when something changed, so the hammer does not start over at every reading.
+  if (holder.dataset.words === words) return
+  holder.dataset.words = words
+  Object.assign(holder, { title: words, ariaLabel: words })
+  holder.replaceChildren(helperArt(helper, 30), make('span', 'hidden sm:inline', helper.paused ? 'Helper paused' : helper.doing ? 'Helper at work' : 'Helper connected'))
+}

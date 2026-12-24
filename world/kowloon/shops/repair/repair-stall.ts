@@ -32,7 +32,8 @@ import { crt } from '../../../../components/household/crt'
 import { radio, type RadioStyle } from '../../../../components/household/radio'
 import { telephone } from '../../../../components/props/telephone'
 import { enamel } from '../../../../components/signs/enamel'
-import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
+import { box, glow, light, paint, random, rod, wire } from '../../../../engine/objects'
+import { shopFinish } from '../../../../materials/shop-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -98,9 +99,17 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   //screwdrivers>
   said('shop-screwdrivers')
   wire(g, [[3.95, .85, -5.22], [3.95, 1.18, -5.2], [3.86, 1.3, -5.06], [3.8, 1.24, -4.95]], .008, iron)
-  const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), new T.MeshLambertMaterial({ color: '#41604d', side: T.DoubleSide }))
+  const enamelled = shopFinish('mugenamel', .3, .25, '#6f9a80', .2).clone()
+  enamelled.side = T.DoubleSide
+  const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), enamelled)
   shade.position.set(3.79, 1.22, -4.94)
   g.add(shade)
+  // A rolled lip and the brass collar where the arm enters.
+  const lip = new T.Mesh(new T.TorusGeometry(.075, .004, 6, 28), enamelled)
+  lip.position.set(3.79, 1.1775, -4.94)
+  lip.rotation.x = Math.PI / 2
+  g.add(lip)
+  rod(g, [3.79, 1.26, -4.94], [3.79, 1.285, -4.94], .014, shopFinish('oldbrass', .38, .75), 12)
   const lamp = rod(loose, [3.79, 1.18, -4.94], [3.79, 1.21, -4.94], .022, glow('#ffd9a0', 2.4))
   lamp.name = 'bench-lamp'
   tag(lamp, 'lamp')
@@ -161,12 +170,24 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   said('shop-radios')
   for (let i = 0; i < 9; i++) {
     const x = 2.1 + i * .27, size = .07 + r() * .05
-    for (let k = 0; k < 4; k++) {
-      const coil = new T.Mesh(new T.TorusGeometry(size + k * .004, .0045, 5, 26), new T.MeshLambertMaterial({ color: ['#2c2925', '#8c2c20', '#c7bb9b', '#2f4d6b'][(i + k) % 4] }))
-      coil.position.set(x, 1.36 - size, south - .016 - k * .009)
-      coil.rotation.z = r()
+    // Four draws are taken per hank, so what is placed after the coils stays where it was.
+    const lay = [r(), r(), r(), r()]
+    // Each hank is one colour of flex, wound loosely so the turns cross, and tied off at two places.
+    const flex = ['#2c2925', '#8c2c20', '#c7bb9b', '#2f4d6b'][i % 4], cy = 1.36 - size
+    for (let k = 0; k < 9; k++) {
+      const coil = new T.Mesh(new T.TorusGeometry(size * (.9 + .02 * k), .0026, 5, 40), paint(flex))
+      coil.position.set(x + ((k * 7) % 5 - 2) * .0022, cy - ((k * 3) % 4) * .0028, south - .016 - (k % 5) * .006)
+      coil.rotation.set(((k % 3) - 1) * .07, ((k * 2) % 3 - 1) * .09, k * .7 + lay[k % 4])
+      coil.scale.x = .9 + ((k * 5) % 4) * .035
       g.add(coil)
     }
+    for (const turn of [-.5, 2.4]) {
+      const tx = x + Math.sin(turn) * size * .98, ty = cy + Math.cos(turn) * size * .98
+      rod(g, [tx - .011, ty - .004, south - .046], [tx + .011, ty + .004, south - .046], .0045, paint('#b09a6c'), 8)
+      rod(g, [tx, ty, south - .046], [tx + .004, ty - .035, south - .05], .0012, paint('#b09a6c'), 4)
+    }
+    // The nail it hangs from.
+    rod(g, [x, 1.36, south - .05], [x, 1.366, south], .004, iron, 6)
   }
   //<radios
   radioTickets(g)
@@ -190,6 +211,12 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   tag(sign, 'repair')
   notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',.78,.21)
   g.add(sign)
+  // The board hangs over the lane edge and is lettered on both faces, so neither side reads mirrored.
+  const back = sign.clone()
+  back.position.x += .006
+  back.rotation.y = Math.PI / 2
+  sign.material.side = T.FrontSide
+  g.add(back)
   said('repair')
   box(g, [3.4, 2.62, -4.4], [1.28, .07, .13], iron)
   box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', tube))

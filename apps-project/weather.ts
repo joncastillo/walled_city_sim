@@ -11,6 +11,8 @@ import { daylight } from '../world/kowloon/daylight'
 import { lampSwitch } from '../engine/lighting/lamps'
 import { isClimbing } from '../world/kowloon/navigation'
 import { underCover } from '../world/kowloon/ground/kwong-ming/tunnel-plan'
+import { wind } from '../engine/cloth'
+import { windblown } from '../components/weather/windblown'
 
 export function weather(scene: T.Scene, low: boolean) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
@@ -33,6 +35,12 @@ export function weather(scene: T.Scene, low: boolean) {
   const ambient = scene.children.find((o) => o instanceof T.HemisphereLight) as T.HemisphereLight
   const shade = ambient.color.clone(), bounce = new T.Color('#ffc893')
   let previous=-1
+  const scraps = windblown(scene, low ? 30 : 70)
+  const squall = new T.Color()
+  // Rain driven across the eyes: a light sheet of streaks over the picture, only out in the weather.
+  const veil = document.createElement('div')
+  veil.id = 'storm-veil'
+  document.querySelector('main')!.before(veil)
   let exposure=0, gloom=0, openLast=0
   return (time: number, pos: T.Vector3) => {
     const k = Number(amount.value) / 100
@@ -63,6 +71,17 @@ export function weather(scene: T.Scene, low: boolean) {
     if (!night && !mist) fog.density *= .55
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0, night)
     openLast = open
+    // Out in a storm the air is thick with driven water. Rooms and covered stretches stay clear.
+    const out = storm ? k * Math.max(open, lane * (1 - .8 * roofed)) : 0
+    if (out > 0) {
+      fog.density += out * (night ? .085 : .07)
+      fog.color.lerp(squall.set(night ? '#1c2530' : '#838d92'), Math.min(1, out * 1.4))
+    }
+    wind.force = storm ? k : 0
+    scraps(time, pos, pos.y, out)
+    veil.style.opacity = String(Math.min(1, out * 1.15))
+    // Leaks and run-off stop when the city is baked dry.
+    scene.userData.dry = hot
     fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill : 1.35) + lightning * 2)
     const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.1, .95 * look.dayExposure, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level

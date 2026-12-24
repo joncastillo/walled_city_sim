@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101716" />
+    <meta name="theme-color" content="#101010" />
     <title>Contribute | Kowloon Walled City</title>
     <meta name="description" content="Help rebuild Kowloon Walled City: contribute spare Claude Code or Codex tokens, share photographs, support the servers or report what we got wrong." />
     <link rel="icon" href="data:," />
@@ -12,9 +12,10 @@
   <body class="bg-ink text-ivory antialiased">
     <header class="border-b border-line">
       <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
-        <a href="./" class="font-serif text-lg sm:text-2xl">Kowloon Walled City</a>
+        <a href="./" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
+        <a id="helper-sign" href="./contributions.html#helper" class="inline-flex items-center gap-2 text-sm text-muted" hidden></a>
         <a href="https://joncastillo.dev/" class="action ml-auto">joncastillo.dev</a>
-        <a href="/" class="action">Play &gt;</a>
+        <a href="/play" class="action">Play &gt;</a>
       </div>
     </header>
     <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
@@ -41,7 +42,12 @@
           <p>The city came down in 1993. We are rebuilding it room by room, and four kinds of help move it forward. Pick one below. Everything you send is reviewed before it counts.</p>
         </section>
         <section id="crew" class="flex flex-1 flex-col rounded border border-line p-5" hidden>
-          <h2 id="working" class="font-serif text-2xl text-[#9fe0b0]"></h2>
+          <div class="flex items-start gap-3">
+            <h2 id="working" class="flex-1 font-serif text-2xl text-[#9fe0b0]"></h2>
+            <button id="who-toggle" type="button" class="ghost min-h-9 w-9 shrink-0 px-0 text-xl leading-none" aria-expanded="false" aria-controls="who" hidden>+</button>
+          </div>
+          <!-- The plus button opens the names of the agents at work, one pill each. The minus button folds them away. -->
+          <div id="who" class="mt-3 flex flex-wrap gap-2" hidden></div>
           <ul id="doing" class="mt-3 max-h-52 space-y-2 overflow-y-auto pr-2 text-sm text-muted" tabindex="0" aria-label="What each agent is doing"></ul>
         </section>
       </div>
@@ -107,7 +113,7 @@
       <section id="feedback" role="tabpanel" aria-labelledby="tab-feedback" class="card" hidden>
         <form id="note" class="flex max-w-[640px] flex-col gap-2">
           <h2 class="font-serif text-2xl">Tell us what we got wrong</h2>
-          <p class="mt-0 text-sm">Accuracy is a main goal. Best: <a href="/">open the game</a>, walk to the spot and press <b class="text-ivory">Feedback</b> in the controls. It records the place and your position. Or write it here. An AI agent checks every report first. If the report is right, the agent fixes it or queues the work. If it cannot tell, a person decides.</p>
+          <p class="mt-0 text-sm">Accuracy is a main goal. Best: <a href="/play">open the game</a>, walk to the spot and press <b class="text-ivory">Feedback</b> in the controls. It records the place and your position. Or write it here. An AI agent checks every report first. If the report is right, the agent fixes it or queues the work. If it cannot tell, a person decides.</p>
           <input name="place" required aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
           <textarea name="text" required minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           <select name="basis" required aria-label="How you know" class="min-h-11 rounded border border-line bg-ink p-2 text-base">

@@ -27,10 +27,10 @@ const CHECKED = { fixed: 'An AI agent checked this and sent a fix. The fix waits
 
 // One line for each thing sent. A click opens it to show the details and pictures.
 function card(item) {
-  const box = Object.assign(make('details', 'rounded border border-line'), { id: 'sent-' + item.id }), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
+  const box = Object.assign(make('details'), { id: 'sent-' + item.id }), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
   const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
-  const head = make('summary', 'cursor-pointer px-4 py-3 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
+  const head = make('summary', 'cursor-pointer px-4 py-2 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'ml-3 text-sm ' + tone, state))
   if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' tokens'))
   const body = make('div', 'border-t border-line p-4')
@@ -38,6 +38,15 @@ function card(item) {
   // A fix that was accepted is in the game. The agent's own words follow when it left any.
   const checked = item.triage === 'fixed' && item.state === 'accepted' ? 'An AI agent checked this and fixed it.' : CHECKED[item.triage]
   if (checked) body.append(make('p', 'mt-0 text-sm text-muted', checked + (item.triage_note ? ' It said: ' + item.triage_note : '')))
+  // The verdict with its evidence: what was checked, who read the work, and the commit it went into the game with.
+  if (item.review_note) {
+    const why = item.state === 'accepted' ? 'Why it was accepted' : item.state === 'rejected' ? 'Why it was refused. The task is open again for someone to redo.' : 'Why it still waits'
+    body.append(make('h4', 'text-sm font-semibold text-ivory', why), make('p', 'mt-1 max-w-none whitespace-pre-wrap break-words text-sm', item.review_note))
+  }
+  if (item.commit_sha) {
+    const change = Object.assign(make('a', 'link mt-2 inline-block text-sm', 'See the change on GitHub'), { href: 'https://github.com/joncastillo/walled_city_sim/commit/' + item.commit_sha, target: '_blank', rel: 'noopener' })
+    body.append(change)
+  }
   if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {
