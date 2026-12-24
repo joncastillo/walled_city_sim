@@ -2,7 +2,8 @@ import * as T from 'three'
 import { tier } from '../../../../engine/quality'
 import { gate } from '../tung-tau-tsuen/approach/plan'
 import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
-import { estateSlabs, jet, lionRidge, redCapTowers, whiteTowers } from './distant-view'
+import { estateSlabs, lionRidge, redCapTowers, whiteTowers } from './distant-view'
+import { airliner } from './airliner'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
 import { pergola } from './pergola'
@@ -74,5 +75,5 @@ export function roofScenery(put: Put) {
   view(whiteTowers({ hill: false }), .34, -1, 5, -50)
   // Tall enough that the white towers stand under it.
   view(lionRidge(), .22, 0, 10, -55)
-  put(approach(jet()), 'road-estate', gate.x, 52, gate.z - 24)
+  put(approach(airliner()), 'road-estate', gate.x, 52, gate.z - 24)
 }
