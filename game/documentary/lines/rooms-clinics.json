@@ -11,6 +11,7 @@
     "de": "Der Arzt im weißen Kittel, über den kleinen Tisch gebeugt.",
     "fr": "Le docteur en blouse blanche, penché sur la petite table.",
     "es": "El doctor de bata blanca, agachado sobre la mesita.",
+    "hi": "सफ़ेद कोट पहने डॉक्टर, छोटी मेज़ पर झुके हुए।",
     "source": "view"
    },
    {
@@ -21,6 +22,7 @@
     "de": "Viele Ärzte hier wurden in China ausgebildet. Hongkong erkannte ihre Papiere nicht an, aber in der Stadt hinderte sie niemand am Arbeiten.",
     "fr": "Beaucoup de médecins d'ici ont été formés en Chine. Hong Kong ne reconnaissait pas leurs diplômes, mais dans la Citadelle personne ne les empêchait de travailler.",
     "es": "Muchos doctores de aquí estudiaron en China. Hong Kong no aceptaba sus títulos, pero dentro de la Ciudad nadie les impedía trabajar.",
+    "hi": "यहाँ के बहुत से डॉक्टरों ने चीन में पढ़ाई की। हांगकांग उनके काग़ज़ नहीं मानता था, पर वॉल्ड सिटी के अंदर उन्हें काम करने से किसी ने नहीं रोका।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -31,6 +33,7 @@
     "de": "Er erinnert sich an jedes Kind, dem er eine Spritze gegeben hat. Wir erinnern uns auch an ihn.",
     "fr": "Il se souvient de chaque enfant à qui il a fait une piqûre. Nous aussi, on se souvient de lui.",
     "es": "Se acuerda de cada niño al que le ha puesto una inyección. Nosotros también nos acordamos de él.",
+    "hi": "उन्हें हर वह बच्चा याद है जिसे उन्होंने सुई लगाई है। हमें भी वे याद हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -47,6 +50,7 @@
     "de": "Ein Kind sitzt auf dem kleinen gepolsterten Tisch, während der Arzt seine Brust abhört.",
     "fr": "Un enfant assis sur la petite table rembourrée pendant que le docteur écoute sa poitrine.",
     "es": "Un niño sentado en la mesita acolchada mientras el doctor le escucha el pecho.",
+    "hi": "एक बच्चा छोटी गद्दीदार मेज़ पर बैठा है, और डॉक्टर उसकी छाती की आवाज़ सुन रहे हैं।",
     "source": "view"
    },
    {
@@ -57,6 +61,7 @@
     "de": "Der Tisch ist mit Absicht klein. Nur ein Kind passt darauf, also wird nur ein Kind daraufgelegt.",
     "fr": "La table est petite exprès. Seul un enfant y tient, alors seul un enfant y est installé.",
     "es": "La mesa es chica a propósito. Solo cabe un niño, así que solo a un niño lo suben.",
+    "hi": "मेज़ जान-बूझकर छोटी रखी गई है। इस पर बस बच्चा आ सकता है, इसलिए बस बच्चे को ही इस पर बिठाया जाता है।",
     "source": "view"
    },
    {
@@ -67,6 +72,7 @@
     "de": "Das war ich letzten Winter. Ich habe nicht geweint. Ich habe geschrien, das ist etwas anderes.",
     "fr": "C'était moi l'hiver dernier. Je n'ai pas pleuré. J'ai crié, ce n'est pas pareil.",
     "es": "Esa fui yo el invierno pasado. No lloré. Grité, que es otra cosa.",
+    "hi": "पिछली सर्दियों में वह मैं थी। मैं रोई नहीं। मैं चिल्लाई थी, जो अलग बात है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -83,6 +89,7 @@
     "de": "Ein alter Mann auf dem Hocker, der wartet, bis er dran ist.",
     "fr": "Un vieux monsieur sur le tabouret, qui attend son tour.",
     "es": "Un señor mayor en el banquito, esperando su turno.",
+    "hi": "स्टूल पर बैठे एक बूढ़े बाबा, अपनी बारी के इंतज़ार में।",
     "source": "view"
    },
    {
@@ -93,6 +100,7 @@
     "de": "Leute kamen von außerhalb der Stadt, um hier zum Arzt oder Zahnarzt zu gehen, weil es so viel weniger kostete.",
     "fr": "Des gens venaient de l'extérieur de la Citadelle pour voir un médecin ou un dentiste ici, parce que ça coûtait tellement moins cher.",
     "es": "Venía gente de fuera de la Ciudad a ver a un doctor o a un dentista aquí, porque costaba muchísimo menos.",
+    "hi": "लोग वॉल्ड सिटी के बाहर से यहाँ डॉक्टर या दाँतों के डॉक्टर को दिखाने आते थे, क्योंकि यहाँ बहुत कम पैसे लगते थे।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -103,6 +111,7 @@
     "de": "Er kommt jede Woche. Ich glaube, er mag den Fernseher mehr als die Medizin.",
     "fr": "Il vient chaque semaine. Je crois qu'il aime plus la télévision que les médicaments.",
     "es": "Viene cada semana. Yo creo que le gusta más la tele que la medicina.",
+    "hi": "वे हर हफ़्ते आते हैं। मुझे लगता है उन्हें दवा से ज़्यादा टेलीविज़न पसंद है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -119,6 +128,7 @@
     "de": "Der Arzt steht hinter dem Tisch unter den Lampen und hält eine lange Zange mit Ringgriffen.",
     "fr": "Le docteur se tient derrière la table sous les lampes, une longue pince à anneaux à la main.",
     "es": "El doctor está parado detrás de la mesa bajo las lámparas, con unas pinzas largas de anillos en la mano.",
+    "hi": "डॉक्टर बत्तियों के नीचे मेज़ के पीछे खड़े हैं, हाथ में छल्लेदार हत्थों वाली लंबी चिमटी लिए।",
     "source": "view"
    },
    {
@@ -129,6 +139,7 @@
     "de": "Ärzte ohne Zulassung konnten in der Stadt arbeiten, ohne viel Angst vor Gericht. Viele waren jenseits der Grenze ausgebildet.",
     "fr": "Les médecins sans licence pouvaient travailler dans la Citadelle sans trop craindre le tribunal. Beaucoup avaient été formés de l'autre côté de la frontière.",
     "es": "Los doctores sin licencia podían trabajar en la Ciudad sin mucho miedo a que los llevaran a juicio. Muchos habían estudiado al otro lado de la frontera.",
+    "hi": "बिना लाइसेंस वाले डॉक्टर वॉल्ड सिटी में अदालत में घसीटे जाने के ज़्यादा डर के बिना काम कर सकते थे। बहुतों ने सीमा के उस पार पढ़ाई की थी।",
     "source": "Wikipedia, Kowloon Walled City; City of Darkness (1993)"
    },
    {
@@ -139,6 +150,7 @@
     "de": "Mama sagt, geh weiter, wenn diese Tür offen ist. Also schaue ich natürlich hin.",
     "fr": "Maman dit de continuer à marcher quand cette porte est ouverte. Alors bien sûr, je regarde.",
     "es": "Mamá dice que siga caminando cuando esta puerta está abierta. Así que claro que miro.",
+    "hi": "माँ कहती हैं कि जब यह दरवाज़ा खुला हो तो चलती रहो। तो ज़ाहिर है, मैं देख लेती हूँ।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -155,6 +167,7 @@
     "de": "Die Krankenschwester neben dem Tisch, die Hände zusammen, bereit zu helfen.",
     "fr": "L'infirmière à côté de la table, les mains jointes, prête à aider.",
     "es": "La enfermera junto a la mesa, con las manos juntas, esperando para ayudar.",
+    "hi": "मेज़ के बग़ल में खड़ी नर्स, हाथ जोड़े, मदद के इंतज़ार में।",
     "source": "view"
    },
    {
@@ -165,6 +178,7 @@
     "de": "Sie kocht die Instrumente ab, faltet die Laken und hält die Hand des Patienten. Drei Aufgaben, ein Lohn.",
     "fr": "Elle fait bouillir les instruments, plie les draps et tient la main du patient. Trois métiers, un seul salaire.",
     "es": "Hierve los instrumentos, dobla las sábanas y le agarra la mano al paciente. Tres trabajos, un sueldo.",
+    "hi": "वे औज़ार उबालती हैं, चादरें तह करती हैं और मरीज़ का हाथ थामती हैं। तीन काम, एक तनख़्वाह।",
     "source": "view"
    },
    {
@@ -175,6 +189,7 @@
     "de": "Sie wohnt zwei Stockwerke höher. Nach Dienstschluss sagt sie allen, sie sollen sich die Hände waschen, genau wie im Dienst.",
     "fr": "Elle habite deux étages plus haut. Après le travail, elle dit à tout le monde de se laver les mains, comme pendant.",
     "es": "Vive dos pisos arriba. Fuera de turno les dice a todos que se laven las manos, igual que en el turno.",
+    "hi": "वे दो मंज़िल ऊपर रहती हैं। काम के बाद भी वे सबसे हाथ धोने को कहती हैं, वैसे ही जैसे काम पर।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -191,6 +206,7 @@
     "de": "Eine junge Frau liegt unter einem Laken auf dem Tisch, das Gesicht zur Tür.",
     "fr": "Une jeune femme sur la table, sous un drap, le visage tourné vers la porte.",
     "es": "Una joven en la mesa, bajo una sábana, con la cara vuelta hacia la puerta.",
+    "hi": "मेज़ पर चादर ओढ़े एक जवान औरत, जिसका चेहरा दरवाज़े की ओर मुड़ा है।",
     "source": "view"
    },
    {
@@ -201,6 +217,7 @@
     "de": "Ihre Hand hält die Tischkante ganz fest. Ich starre nicht hin.",
     "fr": "Sa main serre très fort le bord de la table. Je ne vais pas la fixer.",
     "es": "Su mano aprieta muy fuerte el borde de la mesa. No me voy a quedar mirando.",
+    "hi": "उसका हाथ मेज़ का किनारा बहुत कसकर पकड़े हुए है। मैं घूरूँगी नहीं।",
     "source": "view"
    },
    {
@@ -211,6 +228,7 @@
     "de": "In Hongkong müssen erst zwei zugelassene Ärzte zustimmen, und gemacht wird es in einem genehmigten Krankenhaus oder einer genehmigten Praxis. Dieses Zimmer ist nichts davon.",
     "fr": "À Hong Kong, deux médecins agréés doivent d'abord être d'accord, et cela se fait dans un hôpital ou une clinique autorisés. Cette pièce n'est ni l'un ni l'autre.",
     "es": "En Hong Kong dos médicos registrados tienen que estar de acuerdo primero, y se hace en un hospital o clínica autorizados. Este cuarto no es ninguna de las dos cosas.",
+    "hi": "हांगकांग में पहले दो पंजीकृत डॉक्टरों की सहमति चाहिए, और यह काम किसी मंज़ूरशुदा अस्पताल या क्लिनिक में होता है। यह कमरा दोनों में से कुछ नहीं है।",
     "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs-project/research/unlicensed-medicine.md"
    }
   ],
@@ -223,6 +241,7 @@
     "de": "In Hongkong ist es jetzt legal, wenn zwei Ärzte es befürworten. Trotzdem steigen Frauen hier herauf, wo niemand nach ihrem Namen fragt. Die Zettel, die versprechen, eine verspätete Regel zurückzubringen, meinen keine Medizin.",
     "fr": "C'est légal à Hong Kong maintenant, si deux médecins sont d'accord. Des femmes montent quand même ici, où personne ne demande leur nom. Les affichettes qui promettent de faire revenir des règles en retard ne parlent pas de remèdes.",
     "es": "Ya es legal en Hong Kong, si dos médicos lo aprueban. Aun así hay mujeres que suben hasta aquí, donde nadie les pregunta su nombre. Los volantes que prometen hacer volver una regla atrasada no hablan de medicinas.",
+    "hi": "हांगकांग में अब यह क़ानूनी है, अगर दो डॉक्टर हामी भरें। फिर भी औरतें यहाँ ऊपर चढ़कर आती हैं, जहाँ कोई उनका नाम नहीं पूछता। जो पर्चे रुकी हुई माहवारी वापस लाने का वादा करते हैं, उनका मतलब दवा नहीं होता।",
     "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs-project/research/unlicensed-medicine.md; story: Mei is fictional. No source counts such operations in the Walled City."
    }
   ]
@@ -239,6 +258,7 @@
     "de": "Eine Behandlungsliege mit einem Tuch darüber und einem Handtuch am Kopfende.",
     "fr": "Une table de soins recouverte d'un drap, avec une serviette à la tête.",
     "es": "Una camilla de tratamiento con una tela encima y una toalla en la cabecera.",
+    "hi": "इलाज का एक तख़्त, जिस पर चादर बिछी है और सिरहाने एक तौलिया है।",
     "source": "view"
    },
    {
@@ -249,6 +269,7 @@
     "de": "Für chinesische Medizin gab es in Hongkong bis 1999 kein Zulassungssystem. Davor war ein guter Ruf das einzige Zeugnis.",
     "fr": "La médecine chinoise n'a eu aucun système de licence à Hong Kong avant 1999. Avant cela, une bonne réputation était le seul diplôme.",
     "es": "La medicina china no tuvo sistema de licencias en Hong Kong hasta 1999. Antes de eso, un buen nombre era el único certificado.",
+    "hi": "हांगकांग में उन्नीस सौ निन्यानवे तक चीनी दवा के लिए कोई लाइसेंस व्यवस्था नहीं थी। उससे पहले अच्छा नाम ही इकलौता प्रमाणपत्र था।",
     "source": "Wikipedia, Chinese Medicine Council of Hong Kong"
    },
    {
@@ -259,6 +280,7 @@
     "de": "Du liegst auf dem Bauch und versuchst, die Nadeln nicht zu zählen. Alle zählen.",
     "fr": "On s'allonge sur le ventre et on essaie de ne pas compter les aiguilles. Tout le monde compte.",
     "es": "Te acuestas boca abajo y tratas de no contar las agujas. Todos las cuentan.",
+    "hi": "आप पेट के बल लेटते हैं और कोशिश करते हैं कि सुइयाँ न गिनें। हर कोई गिनता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -275,6 +297,7 @@
     "de": "Ein hoher Schrank mit kleinen beschrifteten Schubladen und Messingringen, und obendrauf eine Reihe Gläser.",
     "fr": "Un haut meuble à petits tiroirs étiquetés, avec des anneaux en laiton, et des bocaux alignés sur le dessus.",
     "es": "Un mueble alto de cajoncitos con etiqueta y argollas de latón, con frascos a lo largo de arriba.",
+    "hi": "पीतल के छल्लों वाली छोटी लेबल लगी दराज़ों की एक ऊँची अलमारी, और ऊपर क़तार में मर्तबान।",
     "source": "view"
    },
    {
@@ -285,6 +308,7 @@
     "de": "Die Leute nennen ihn den Schrank der hundert Kinder, wegen all seiner kleinen Schubladen. In jeder liegt eine andere getrocknete Wurzel, Rinde oder ein Samen.",
     "fr": "On l'appelle l'armoire aux cent enfants, à cause de tous ses petits tiroirs. Chacun contient une racine, une écorce ou une graine séchée différente.",
     "es": "La gente le dice el mueble de los cien hijos, por todos sus cajoncitos. En cada uno hay una raíz, una corteza o una semilla seca distinta.",
+    "hi": "लोग इसे सौ बच्चों वाली अलमारी कहते हैं, इसकी इतनी सारी छोटी दराज़ों की वजह से। हर एक में अलग सूखी जड़, छाल या बीज रखा है।",
     "source": "Hong Kong custom"
    },
    {
@@ -295,6 +319,7 @@
     "de": "Er liest die Etiketten nie. Seine Hand geht einfach zur richtigen Schublade, wie beim Klavierspielen.",
     "fr": "Il ne lit jamais les étiquettes. Sa main va toute seule au bon tiroir, comme quand on joue du piano.",
     "es": "Nunca lee las etiquetas. Su mano nomás se va al cajón correcto, como tocando el piano.",
+    "hi": "वे लेबल कभी नहीं पढ़ते। उनका हाथ बस सही दराज़ पर चला जाता है, जैसे पियानो बजा रहे हों।",
     "source": "story; Mei is fictional"
    }
   ],
@@ -303,6 +328,7 @@
    "en": "Each drawer is labelled with a herb, such as angelica root, ginseng, astragalus, liquorice and dried tangerine peel.",
    "yue": "每個櫃桶寫住藥名，例如當歸、人參、黃芪、甘草同陳皮。",
    "tl": "May pangalan ng halamang-gamot ang bawat kahon: angelica, ginseng, astragalus, anis-anisan at balat ng dalandan.",
+   "hi": "हर दराज़ पर एक जड़ी-बूटी का नाम लिखा है, जैसे एंजेलिका की जड़, जिनसेंग, एस्ट्रैगलस, मुलेठी और संतरे का सूखा छिलका।",
    "source": "view; translated from the lettering drawn on it"
   }
  },
@@ -318,6 +344,7 @@
     "de": "Ein verglaster Schrank hoch an der Wand, darunter ein Brett mit Gläsern.",
     "fr": "Une armoire vitrée en haut du mur, avec une étagère de bocaux dessous.",
     "es": "Una vitrina en lo alto de la pared, con una repisa de frascos debajo.",
+    "hi": "दीवार पर ऊँचाई पर लगी काँच की अलमारी, जिसके नीचे मर्तबानों का एक ख़ाना है।",
     "source": "view"
    },
    {
@@ -328,6 +355,7 @@
     "de": "Das Glas ist unten staubig und sauber dort, wo eine Hand es jeden Tag öffnet.",
     "fr": "La vitre est poussiéreuse en bas, et propre là où une main l'ouvre chaque jour.",
     "es": "El vidrio tiene polvo abajo y está limpio donde una mano lo abre todos los días.",
+    "hi": "काँच नीचे से धूल भरा है, और वहाँ से साफ़ जहाँ एक हाथ इसे रोज़ खोलता है।",
     "source": "view"
    },
    {
@@ -338,6 +366,7 @@
     "de": "Medizin wird hoch aufbewahrt, damit Kinder nicht herankommen. Es funktioniert. Ich habe es versucht.",
     "fr": "On range les médicaments en hauteur pour que les enfants ne puissent pas les atteindre. Ça marche. J'ai essayé.",
     "es": "La medicina se guarda en alto para que los niños no la alcancen. Funciona. Ya lo intenté.",
+    "hi": "दवा ऊँचाई पर रखी जाती है ताकि बच्चों का हाथ न पहुँचे। यह तरकीब काम करती है। मैंने कोशिश की है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -354,6 +383,7 @@
     "de": "Ein kleiner Ständer mit der Nadelschale, gläsernen Schröpfgläsern und einer Moxastange.",
     "fr": "Un petit support avec le plateau d'aiguilles, des ventouses en verre et un bâton de moxa.",
     "es": "Un mueblecito con la charola de agujas, ventosas de vidrio y una barra de moxa.",
+    "hi": "एक छोटा स्टैंड, जिस पर सुइयों की थाली, काँच के कपिंग वाले प्याले और मोक्सा की एक बत्ती रखी है।",
     "source": "view"
    },
    {
@@ -364,6 +394,7 @@
     "de": "Moxa ist getrockneter Beifuß. Man verbrennt ihn nah an der Haut, um dieselben Punkte zu wärmen, in die die Nadeln kommen.",
     "fr": "Le moxa, c'est de l'armoise séchée. On le brûle près de la peau pour chauffer les mêmes points que ceux des aiguilles.",
     "es": "La moxa es artemisa seca. Se quema cerca de la piel para calentar los mismos puntos donde van las agujas.",
+    "hi": "मोक्सा सूखी नागदौना की पत्ती है। इसे त्वचा के पास जलाया जाता है, उन्हीं जगहों को गरमाने के लिए जहाँ सुइयाँ लगती हैं।",
     "source": "Wikipedia, Moxibustion"
    },
    {
@@ -374,6 +405,7 @@
     "de": "Die Schröpfgläser hinterlassen runde rote Flecken. Onkel Wong ging ins Schwimmbad und sah aus, als hätte ihn ein Tintenfisch umarmt.",
     "fr": "Les ventouses laissent des marques rouges toutes rondes. Oncle Wong est allé à la piscine avec l'air d'avoir été serré dans les bras d'une pieuvre.",
     "es": "Las ventosas dejan marcas rojas redondas. El tío Wong fue a la alberca y parecía que lo había abrazado un pulpo.",
+    "hi": "कपिंग के प्याले गोल लाल निशान छोड़ जाते हैं। वोंग अंकल तैरने के तालाब पर ऐसे पहुँचे जैसे किसी ऑक्टोपस ने उन्हें गले लगाया हो।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -390,6 +422,7 @@
     "de": "Der Schreibtisch des Arztes, mit dem Pulskissen, dem Krankenbuch, einem Pinselbecher und einem Abakus.",
     "fr": "Le bureau du médecin, avec le coussin à pouls, le registre des patients, un pot à pinceaux et un boulier.",
     "es": "El escritorio del doctor, con el cojincito para el pulso, el libro de casos, un bote de pinceles y un ábaco.",
+    "hi": "डॉक्टर की मेज़, जिस पर नब्ज़ वाली गद्दी, मरीज़ों की कॉपी, ब्रशों का बर्तन और एक गिनतारा रखा है।",
     "source": "view"
    },
    {
@@ -400,6 +433,7 @@
     "de": "Du legst dein Handgelenk auf das kleine Kissen, und er liest deinen Puls mit drei Fingern. Er nimmt beide Handgelenke und lässt sich Zeit.",
     "fr": "On pose le poignet sur le petit coussin et il lit le pouls avec trois doigts. Il fait les deux poignets, et il prend son temps.",
     "es": "Apoyas la muñeca en el cojincito y él te lee el pulso con tres dedos. Revisa las dos muñecas, y sin prisa.",
+    "hi": "आप अपनी कलाई छोटी गद्दी पर रखते हैं और वे तीन उँगलियों से आपकी नब्ज़ पढ़ते हैं। वे दोनों कलाइयाँ देखते हैं, और जल्दी नहीं करते।",
     "source": "Wikipedia, Pulse diagnosis"
    },
    {
@@ -410,6 +444,7 @@
     "de": "Er rechnet die Rechnung auf dem Abakus schneller zusammen, als ich die Zahlen aufsagen kann.",
     "fr": "Il fait l'addition sur le boulier plus vite que je ne peux dire les chiffres.",
     "es": "Hace la cuenta en el ábaco más rápido de lo que yo puedo decir los números.",
+    "hi": "वे गिनतारे पर बिल इतनी तेज़ी से जोड़ते हैं कि मैं उतनी देर में अंक बोल भी नहीं पाती।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -426,6 +461,7 @@
     "de": "Ein runder Drehstuhl mit Lehne.",
     "fr": "Une chaise ronde pivotante, avec un dossier.",
     "es": "Una silla giratoria redonda con respaldo.",
+    "hi": "पीठ वाली एक गोल घूमने वाली कुर्सी।",
     "source": "view"
    },
    {
@@ -436,6 +472,7 @@
     "de": "Er dreht sich vom Schreibtisch zum Patienten und wieder zurück. Das ist die ganze Reise des Arbeitstags.",
     "fr": "Elle tourne du bureau vers le patient, puis revient. C'est tout le voyage de la journée de travail.",
     "es": "Gira del escritorio al paciente y de regreso. Ese es todo el viaje del día de trabajo.",
+    "hi": "यह मेज़ से मरीज़ की ओर घूमती है और फिर वापस। काम के पूरे दिन का सफ़र बस इतना ही है।",
     "source": "view"
    },
    {
@@ -446,6 +483,7 @@
     "de": "Ich habe drei ganze Drehungen darauf geschafft, bevor mich jemand sah.",
     "fr": "J'ai fait trois tours entiers dessus avant qu'on me voie.",
     "es": "Le di tres vueltas completas antes de que alguien me viera.",
+    "hi": "किसी के देखने से पहले मैंने इस पर पूरे तीन चक्कर लगा लिए।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -462,6 +500,7 @@
     "de": "Eine Wandtafel des Körpers, mit den Leitbahnen und den Punkten, in die die Nadeln kommen.",
     "fr": "Une planche murale du corps, qui montre les méridiens et les points où vont les aiguilles.",
     "es": "Una lámina del cuerpo en la pared, que muestra los canales y los puntos donde van las agujas.",
+    "hi": "शरीर का एक दीवार चार्ट, जो नाड़ियाँ और वे बिंदु दिखाता है जहाँ सुइयाँ लगती हैं।",
     "source": "view"
    },
    {
@@ -472,6 +511,7 @@
     "de": "Die Linien sind die Bahnen, auf denen die Energie des Körpers, Hei genannt, fließen soll. Die Punkte liegen darauf.",
     "fr": "Les lignes sont les canaux où circulerait l'énergie du corps, qu'on appelle hei. Les ronds sont les points placés dessus.",
     "es": "Las líneas son los canales por donde dicen que corre la energía del cuerpo, llamada hei. Los puntitos son los puntos que están sobre ellas.",
+    "hi": "ये लकीरें वे नाड़ियाँ हैं जिनमें, कहते हैं, शरीर की ऊर्जा बहती है, जिसे हेई कहा जाता है। ये बिंदियाँ उन पर के बिंदु हैं।",
     "source": "Wikipedia, Meridian (Chinese medicine)"
    },
    {
@@ -482,6 +522,7 @@
     "de": "Ich habe den Punkt für Bauchweh gefunden. Er ist am Bein. Niemand konnte mir sagen, warum.",
     "fr": "J'ai trouvé le point pour le mal de ventre. Il est sur la jambe. Personne n'a su me dire pourquoi.",
     "es": "Encontré el punto para el dolor de panza. Está en la pierna. Nadie me supo decir por qué.",
+    "hi": "मैंने पेट दर्द वाला बिंदु ढूँढ़ लिया। वह टाँग पर है। कोई मुझे बता नहीं पाया कि क्यों।",
     "source": "story; Mei is fictional"
    }
   ],
@@ -490,6 +531,7 @@
    "en": "The chart is headed 人體經絡穴位圖: the channels and pressure points of the body.",
    "yue": "張圖寫住「人體經絡穴位圖」。",
    "tl": "Ang pamagat ng tsart: mga daluyan at pressure point ng katawan.",
+   "hi": "चार्ट का शीर्षक है 人體經絡穴位圖: यानी शरीर की नाड़ियाँ और दबाव के बिंदु।",
    "source": "view; translated from the lettering drawn on it"
   }
  },
@@ -505,6 +547,7 @@
     "de": "Ein Abreißkalender und gerahmte Bilder über den Kräuterschubladen.",
     "fr": "Un calendrier à effeuiller et des images encadrées au-dessus des tiroirs à herbes.",
     "es": "Un calendario de hojitas y cuadros enmarcados arriba de los cajones de hierbas.",
+    "hi": "जड़ी-बूटियों की दराज़ों के ऊपर एक फाड़ने वाला कैलेंडर और चौखटों में लगी तस्वीरें।",
     "source": "view"
    },
    {
@@ -515,6 +558,7 @@
     "de": "So ein Kalender zeigt auch das Datum nach dem Mondkalender und oft, wofür der Tag Glück oder Unglück bringt.",
     "fr": "Un calendrier comme celui-ci donne aussi la date lunaire, et dit souvent pour quoi le jour porte bonheur ou malheur.",
     "es": "Un calendario así también da la fecha lunar, y muchas veces dice para qué es de buena o de mala suerte ese día.",
+    "hi": "ऐसा कैलेंडर चंद्र तिथि भी बताता है, और अक्सर यह भी कि दिन किस काम के लिए शुभ या अशुभ है।",
     "source": "Hong Kong custom"
    },
    {
@@ -525,6 +569,7 @@
     "de": "Wer morgens zuerst kommt, darf das Gestern abreißen. Ich war noch nie die Erste.",
     "fr": "Celui qui arrive le premier le matin a le droit d'arracher hier. Je n'ai jamais été la première.",
     "es": "Al que llega primero en la mañana le toca arrancar el día de ayer. Yo nunca he sido la primera.",
+    "hi": "सुबह जो सबसे पहले आता है, उसे बीते कल का पन्ना फाड़ने को मिलता है। मैं कभी पहली नहीं रही।",
     "source": "story; Mei is fictional"
    }
   ],
@@ -533,6 +578,7 @@
    "en": "The calendar there reads Friday, the seventeenth of March, 1989.",
    "yue": "嗰個日曆寫住一九八九年三月十七號，星期五。",
    "tl": "Nakasulat sa kalendaryo: Biyernes, a-disisiyete ng Marso, 1989.",
+   "hi": "वहाँ के कैलेंडर पर लिखा है शुक्रवार, सत्रह मार्च, उन्नीस सौ नवासी।",
    "source": "view; translated from the lettering drawn on it"
   }
  },
@@ -548,6 +594,7 @@
     "de": "Ein weißer Kittel und ein Handtuch an ihren Haken.",
     "fr": "Une blouse blanche et une serviette à leurs patères.",
     "es": "Una bata blanca y una toalla en sus ganchos.",
+    "hi": "अपनी खूँटियों पर टँगा एक सफ़ेद कोट और एक तौलिया।",
     "source": "view"
    },
    {
@@ -558,6 +605,7 @@
     "de": "Der Kittel wird angezogen, wenn der erste Patient die Treppe hochkommt, und nicht vorher.",
     "fr": "La blouse s'enfile quand le premier patient monte l'escalier, et pas avant.",
     "es": "La bata se pone cuando el primer paciente sube la escalera, y no antes.",
+    "hi": "कोट तब पहना जाता है जब पहला मरीज़ सीढ़ियाँ चढ़कर आता है, उससे पहले नहीं।",
     "source": "view"
    },
    {
@@ -568,6 +616,7 @@
     "de": "Ein weißer Kittel lässt jeden wie einen Arzt aussehen. Ich habe es probiert. Ich sah aus wie ein Gespenst mit Schuhen.",
     "fr": "Une blouse blanche donne à n'importe qui l'air d'un médecin. J'ai essayé. J'avais l'air d'un fantôme avec des chaussures.",
     "es": "Una bata blanca hace que cualquiera parezca doctor. Yo me la probé. Parecía un fantasma con zapatos.",
+    "hi": "सफ़ेद कोट में कोई भी डॉक्टर लगता है। मैंने पहनकर देखा। मैं जूते पहने भूत लग रही थी।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -584,6 +633,7 @@
     "de": "Ein Waschständer mit Emailleschüssel, Handtuchstange, Seife und einem Zahnputzbecher.",
     "fr": "Une table de toilette avec une cuvette émaillée, un porte-serviette, du savon et un gobelet à brosse à dents.",
     "es": "Un lavamanos de mueble con palangana de peltre, toallero, jabón y un vaso para el cepillo de dientes.",
+    "hi": "हाथ-मुँह धोने का स्टैंड, जिस पर तामचीनी का तसला, तौलिये का डंडा, साबुन और टूथब्रश का मग है।",
     "source": "view"
    },
    {
@@ -594,6 +644,7 @@
     "de": "Es gibt kein heißes Wasser aus der Leitung. Heißes Wasser ist ein Kessel, und jemand muss ihn tragen.",
     "fr": "Il n'y a pas d'eau chaude au robinet. L'eau chaude, c'est une bouilloire, et il faut que quelqu'un la porte.",
     "es": "No hay agua caliente de tubería. El agua caliente es una tetera, y alguien tiene que cargarla.",
+    "hi": "पाइप से गरम पानी नहीं आता। गरम पानी का मतलब है केतली, और उसे किसी को ढोकर लाना पड़ता है।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -604,6 +655,7 @@
     "de": "Die Emaille ist abgeplatzt, wo sie angestoßen wurde. Jede Stelle hat eine Geschichte und einen Schuldigen.",
     "fr": "L'émail est ébréché là où il a été cogné. Chaque éclat a son histoire et son coupable.",
     "es": "El peltre está despostillado donde lo han golpeado. Cada despostillada tiene su historia y alguien a quien echarle la culpa.",
+    "hi": "तामचीनी वहाँ से उखड़ी है जहाँ ठोकर लगी। हर उखड़े निशान की एक कहानी है, और कोई एक जिस पर इल्ज़ाम है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -620,6 +672,7 @@
     "de": "Ein Becken mit seinem Hahn, einem Gummischlauch und einem Handtuch.",
     "fr": "Un lavabo avec son robinet, un tuyau en caoutchouc et une serviette.",
     "es": "Un lavabo con su llave, una manguera de hule y una toalla.",
+    "hi": "अपने नल, रबर के पाइप और तौलिये के साथ एक बेसिन।",
     "source": "view"
    },
    {
@@ -630,6 +683,7 @@
     "de": "Das Wasser der Stadt kam aus Brunnen und war ohne Abkochen nicht trinkbar. Eine sorgfältige Praxis kocht alles ab.",
     "fr": "L'eau de la Citadelle venait de puits et n'était pas bonne à boire sans être bouillie. Une clinique soigneuse fait tout bouillir.",
     "es": "El agua de la Ciudad venía de pozos y no se podía tomar sin hervirla. Una clínica cuidadosa lo hierve todo.",
+    "hi": "वॉल्ड सिटी का पानी कुओं से आता था और उबाले बिना पीने लायक़ नहीं था। एक सावधान दवाख़ाना हर चीज़ उबालता है।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -640,6 +694,7 @@
     "de": "Der Arzt wäscht sich vorher und nachher die Hände. Du hörst den Hahn von der Treppe aus und weißt, dass jemand da ist.",
     "fr": "Le médecin se lave les mains avant et après. On entend le robinet depuis l'escalier et on sait qu'il y a quelqu'un.",
     "es": "El doctor se lava las manos antes y después. Oyes la llave desde la escalera y sabes que hay alguien.",
+    "hi": "डॉक्टर पहले और बाद में हाथ धोते हैं। नल की आवाज़ सीढ़ियों से सुनाई देती है, और पता चल जाता है कि कोई अंदर है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -656,6 +711,7 @@
     "de": "Ein kleiner gepolsterter Tisch, gerade lang genug für ein Kind.",
     "fr": "Une petite table rembourrée, juste assez longue pour un enfant.",
     "es": "Una mesita acolchada, apenas del largo de un niño.",
+    "hi": "एक छोटी गद्दीदार मेज़, बस एक बच्चे जितनी लंबी।",
     "source": "view"
    },
    {
@@ -666,6 +722,7 @@
     "de": "Das Polster ist grün und kalt. Das kann ich dir sagen, ohne es anzufassen.",
     "fr": "Le rembourrage est vert et froid. Je peux te le dire sans y toucher.",
     "es": "El acolchado es verde y frío. Te lo puedo decir sin tocarlo.",
+    "hi": "गद्दी हरी और ठंडी है। यह मैं आपको छुए बिना बता सकती हूँ।",
     "source": "view"
    },
    {
@@ -676,6 +733,7 @@
     "de": "Wenn du brav bist, bekommst du danach ein Weißdornplättchen. Wenn du nicht brav bist, bekommst du trotzdem eins, nur später.",
     "fr": "Si on est sage, on a une pastille d'aubépine après. Si on n'est pas sage, on en a une quand même, mais plus tard.",
     "es": "Si te portas bien te dan una oblea de tejocote chino después. Si no te portas bien también te dan una, pero más tarde.",
+    "hi": "अगर आप अच्छे बने रहें, तो बाद में नागफनी की एक मीठी टिकिया मिलती है। अच्छे न भी रहें, तब भी मिलती है, पर देर से।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -692,6 +750,7 @@
     "de": "Ein Infusionsständer mit seiner Flasche und dem Schlauch.",
     "fr": "Un pied à perfusion avec son flacon et son tuyau.",
     "es": "Un soporte para suero con su botella y su manguerita.",
+    "hi": "बोतल और नली के साथ ग्लूकोज़ चढ़ाने का स्टैंड।",
     "source": "view"
    },
    {
@@ -702,6 +761,7 @@
     "de": "Die Flasche hängt verkehrt herum und leert sich Tropfen für Tropfen. Du kannst zusehen und zählen.",
     "fr": "Le flacon pend à l'envers et se vide une goutte à la fois. On peut le regarder et compter.",
     "es": "La botella cuelga de cabeza y se vacía gota por gota. Puedes verla y contar.",
+    "hi": "बोतल उलटी लटकती है और एक-एक बूँद करके ख़ाली होती है। आप उसे देखते हुए गिन सकते हैं।",
     "source": "view"
    },
    {
@@ -712,6 +772,7 @@
     "de": "Tantchen hatte eine wegen Fieber. Sie sagte, das Schlimmste war, dass sie nicht an ihren Tee kam.",
     "fr": "Tata en a eu une pour une fièvre. Elle a dit que le pire, c'était de ne pas pouvoir attraper son thé.",
     "es": "A mi tía le pusieron uno por una fiebre. Dijo que lo peor fue no poder alcanzar su té.",
+    "hi": "बुख़ार में आंटी को एक चढ़ी थी। वे कहती हैं कि सबसे बुरी बात यह थी कि हाथ चाय तक नहीं पहुँचता था।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -728,6 +789,7 @@
     "de": "Eine hohe Spiralfeder, die an der Wand steht.",
     "fr": "Un grand ressort en spirale, debout contre le mur.",
     "es": "Un resorte alto enrollado, parado contra la pared.",
+    "hi": "दीवार से टिका एक ऊँचा लिपटा हुआ स्प्रिंग।",
     "source": "view"
    },
    {
@@ -738,6 +800,7 @@
     "de": "Die große Zeichnung der Stadt zeigt das am Rand der Praxis. Niemand hat aufgeschrieben, wozu es diente.",
     "fr": "Le grand dessin de la Citadelle le montre au bord de la clinique. Personne n'a noté à quoi il servait.",
     "es": "El dibujo grande de la Ciudad lo muestra en la orilla de la clínica. Nadie dejó escrito para qué era.",
+    "hi": "वॉल्ड सिटी के बड़े नक़्शे में यह दवाख़ाने के किनारे पर दिखता है। किसी ने लिखा नहीं कि यह किस काम का था।",
     "source": "Grand Panorama section of Kowloon Walled City"
    },
    {
@@ -748,6 +811,7 @@
     "de": "Ich glaube, damit trainiert man einen kranken Arm. Der Arzt wollte es nicht sagen, also habe ich wahrscheinlich recht.",
     "fr": "Je crois que c'est pour faire travailler un bras malade. Le médecin n'a pas voulu le dire, alors j'ai sûrement raison.",
     "es": "Yo creo que es para ejercitar un brazo malo. El doctor no quiso decir, así que seguro tengo razón.",
+    "hi": "मुझे लगता है यह दुखती बाँह की कसरत के लिए है। डॉक्टर ने बताया नहीं, तो शायद मैं सही हूँ।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -764,6 +828,7 @@
     "de": "Ein dunkler Film in einem Rahmen, von hinten beleuchtet, mit zwei blassen Formen darauf.",
     "fr": "Un film sombre dans un cadre, éclairé par-derrière, avec deux formes pâles dessus.",
     "es": "Una placa oscura en un marco, alumbrada por detrás, con dos formas pálidas.",
+    "hi": "चौखटे में लगी एक गहरे रंग की फ़िल्म, जिसके पीछे रोशनी है और जिस पर दो फीकी आकृतियाँ हैं।",
     "source": "view"
    },
    {
@@ -774,6 +839,7 @@
     "de": "Es ist ein Foto vom Inneren eines Menschen. Die weißen Teile sind Knochen.",
     "fr": "C'est une photo de l'intérieur de quelqu'un. Les parties blanches sont des os.",
     "es": "Es una fotografía de alguien por dentro. Las partes blancas son hueso.",
+    "hi": "यह किसी के अंदर की तस्वीर है। सफ़ेद हिस्से हड्डी हैं।",
     "source": "view"
    },
    {
@@ -784,6 +850,7 @@
     "de": "Ich habe gefragt, wessen Knochen das sind. Der Arzt sagte: von jemandem, der bezahlt hat. Mehr wollte er mir nicht sagen.",
     "fr": "J'ai demandé à qui sont ces os. Le médecin a dit : à quelqu'un qui a payé. C'est tout ce qu'il a voulu me dire.",
     "es": "Pregunté de quién son los huesos. El doctor dijo que de alguien que pagó. Es todo lo que me quiso decir.",
+    "hi": "मैंने पूछा कि ये किसकी हड्डियाँ हैं। डॉक्टर ने कहा, किसी ऐसे की जिसने पैसे दिए। बस इतना ही बताया।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -800,6 +867,7 @@
     "de": "Ein Untersuchungstisch mit zwei Stützen, auf denen die Beine liegen.",
     "fr": "Une table d'examen avec deux appuis qui tiennent les jambes.",
     "es": "Una mesa de exploración con dos apoyos que sostienen las piernas.",
+    "hi": "जाँच की एक मेज़, जिसमें टाँगों को ऊपर टिकाने के दो सहारे हैं।",
     "source": "view"
    },
    {
@@ -810,6 +878,7 @@
     "de": "Die Stadt hatte echte Praxen mit echten Geräten, die kein Gesundheitsinspektor je besucht hat.",
     "fr": "La Citadelle avait de vraies cliniques, avec du vrai matériel, qu'aucun inspecteur de la santé n'a jamais visitées.",
     "es": "La Ciudad tenía clínicas de verdad, con equipo de verdad, que ningún inspector de salud visitó nunca.",
+    "hi": "वॉल्ड सिटी में असली दवाख़ाने थे, असली सामान के साथ, जहाँ सेहत विभाग का कोई इंस्पेक्टर कभी नहीं आया।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -820,6 +889,7 @@
     "de": "Alles in diesem Raum wird zweimal am Tag abgewischt. Es ist das sauberste Stockwerk im Haus, und das leiseste.",
     "fr": "Tout dans cette pièce est essuyé deux fois par jour. C'est l'étage le plus propre de l'immeuble, et le plus silencieux.",
     "es": "Todo en este cuarto se limpia dos veces al día. Es el piso más limpio del edificio, y el más callado.",
+    "hi": "इस कमरे की हर चीज़ दिन में दो बार पोंछी जाती है। यह इमारत का सबसे साफ़ फ़र्श है, और सबसे शांत भी।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -836,6 +906,7 @@
     "de": "Eine breite Emaillekuppel an einem Gelenkarm, von der Decke gehängt.",
     "fr": "Un large dôme émaillé sur un bras articulé, suspendu au plafond.",
     "es": "Una cúpula ancha de peltre en un brazo articulado, colgada del techo.",
+    "hi": "जोड़दार बाँह पर लगा तामचीनी का एक चौड़ा गुंबद, छत से लटका हुआ।",
     "source": "view"
    },
    {
@@ -846,6 +917,7 @@
     "de": "Zwei Lampen von zwei Seiten, damit die eigenen Hände des Chirurgen keinen Schatten werfen.",
     "fr": "Deux lampes de deux côtés, pour que les mains du chirurgien ne fassent pas d'ombre.",
     "es": "Dos lámparas de dos lados, para que las propias manos del cirujano no hagan sombra.",
+    "hi": "दो तरफ़ से दो बत्तियाँ, ताकि डॉक्टर के अपने हाथों की परछाईं न पड़े।",
     "source": "view"
    },
    {
@@ -856,6 +928,7 @@
     "de": "Wenn die angehen, werden die Lichter in den Wohnungen darüber schwächer. Dann wissen es alle.",
     "fr": "Quand elles s'allument, les lumières faiblissent dans les logements du dessus. Alors tout le monde sait.",
     "es": "Cuando se prenden, bajan las luces en los departamentos de arriba. Entonces todos saben.",
+    "hi": "जब ये जलती हैं, तो ऊपर के फ़्लैटों की बत्तियाँ धीमी पड़ जाती हैं। तब सबको पता चल जाता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -872,6 +945,7 @@
     "de": "Ein Wagen mit einem Tablett voller Instrumente, einer Nierenschale und Flaschen.",
     "fr": "Un chariot avec un plateau d'instruments, un haricot et des flacons.",
     "es": "Un carrito con una charola de instrumentos, una riñonera y botellas.",
+    "hi": "एक ट्रॉली, जिस पर औज़ारों की थाली, गुर्दे की शक्ल का बर्तन और बोतलें हैं।",
     "source": "view"
    },
    {
@@ -882,6 +956,7 @@
     "de": "Die gebogene Schale schmiegt sich an den Körper. Darum ist sie wie eine Kidneybohne geformt.",
     "fr": "La cuvette courbe s'appuie contre le corps. C'est pour ça qu'elle a la forme d'un haricot.",
     "es": "La charola curva se acomoda contra el cuerpo. Por eso tiene forma de frijol.",
+    "hi": "मुड़ा हुआ बर्तन शरीर से सटकर बैठ जाता है। इसीलिए इसकी शक्ल राजमा के दाने जैसी है।",
     "source": "view"
    },
    {
@@ -892,6 +967,7 @@
     "de": "Ein Rad quietscht. Die Schwester sagt, das ist, damit der Patient weiß, dass sie kommt.",
     "fr": "Une roue grince. L'infirmière dit que c'est pour que le patient sache qu'elle arrive.",
     "es": "Una rueda rechina. La enfermera dice que es para que el paciente sepa que ya viene.",
+    "hi": "एक पहिया चूँ-चूँ करता है। नर्स कहती हैं कि यह इसलिए है कि मरीज़ को पता रहे वे आ रही हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -905,6 +981,7 @@
     "en": "A steel tray with long forceps laid side by side.",
     "yue": "一個鋼盤，上面一支支長鉗排到齊一齊。",
     "tl": "Bandehadong bakal na may mahahabang forceps na magkakatabi.",
+    "hi": "स्टील की थाली, जिसमें लंबी चिमटियाँ अगल-बग़ल रखी हैं।",
     "source": "view"
    },
    {
@@ -912,6 +989,7 @@
     "en": "The handles are long so the surgeon's hands stay out of the way of the lamp.",
     "yue": "啲鉗柄咁長，係等醫生對手唔會遮住盞燈啲光。",
     "tl": "Mahaba ang mga hawakan para hindi maharangan ng kamay ng siruhano ang ilaw.",
+    "hi": "हत्थे लंबे हैं ताकि डॉक्टर के हाथ बत्ती के रास्ते में न आएँ।",
     "source": "view"
    },
    {
@@ -919,6 +997,7 @@
     "en": "I am not allowed past the door. I know the tray by its sound, steel on steel, very small.",
     "yue": "阿媽唔准我入去。我淨係認得個盤啲聲，鋼掂鋼，好細聲。",
     "tl": "Bawal akong lumampas sa pinto. Kilala ko ang bandehado sa tunog nito, bakal sa bakal, napakahina.",
+    "hi": "मुझे दरवाज़े से आगे जाने की इजाज़त नहीं है। मैं इस थाली को इसकी आवाज़ से पहचानती हूँ, स्टील पर स्टील, बहुत धीमी।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -935,6 +1014,7 @@
     "de": "Ein Paravent aus Stoffbahnen.",
     "fr": "Un paravent à panneaux de tissu.",
     "es": "Un biombo de paneles de tela.",
+    "hi": "कपड़े के पल्लों वाली मुड़ने वाली आड़।",
     "source": "view"
    },
    {
@@ -945,6 +1025,7 @@
     "de": "In einem so kleinen Raum ist der Paravent Umkleide, Wartezimmer und Wand zugleich.",
     "fr": "Dans une pièce aussi petite, le paravent est le vestiaire, la salle d'attente et le mur.",
     "es": "En un cuarto tan chico, el biombo es el vestidor, la sala de espera y la pared.",
+    "hi": "इतने छोटे कमरे में यही आड़ कपड़े बदलने का कमरा, इंतज़ार का कमरा और दीवार है।",
     "source": "view"
    },
    {
@@ -955,6 +1036,7 @@
     "de": "Darunter sieht man Füße. Alle sind höflich und schauen an die Decke.",
     "fr": "On voit les pieds dessous. Tout le monde est poli et regarde le plafond.",
     "es": "Por debajo se ven los pies. Todos son educados y miran al techo.",
+    "hi": "इसके नीचे से पैर दिखते हैं। सब तमीज़ से छत की ओर देखने लगते हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -971,6 +1053,7 @@
     "de": "Zwei hohe schmale Rahmen und ein kleiner Schrank an der Wand.",
     "fr": "Deux cadres hauts et étroits et une petite armoire au mur.",
     "es": "Dos marcos altos y angostos y un mueblecito en la pared.",
+    "hi": "दीवार पर दो लंबे पतले चौखटे और एक छोटी अलमारी।",
     "source": "view"
    },
    {
@@ -981,6 +1064,7 @@
     "de": "Dankbare Patienten schenken einem Arzt eine gerahmte Lobtafel. Eine häufige sagt: Wunderbare Hände bringen den Frühling zurück.",
     "fr": "Les patients reconnaissants offrent au médecin un panneau d'éloges encadré. Un classique dit : des mains merveilleuses ramènent le printemps.",
     "es": "Los pacientes agradecidos le regalan al doctor un cuadro de elogios. Uno muy común dice: unas manos maravillosas devuelven la primavera.",
+    "hi": "एहसानमंद मरीज़ डॉक्टर को तारीफ़ लिखी एक फ़्रेम वाली पट्टी भेंट करते हैं। एक आम पट्टी पर लिखा होता है, कमाल के हाथ बहार लौटा लाते हैं।",
     "source": "Hong Kong custom"
    },
    {
@@ -991,6 +1075,7 @@
     "de": "Je mehr Rahmen, desto länger die Schlange. Die Leute zählen sie, bevor sie sich setzen.",
     "fr": "Plus il y a de cadres, plus la file est longue. Les gens les comptent avant de s'asseoir.",
     "es": "Entre más marcos, más larga la fila. La gente los cuenta antes de sentarse.",
+    "hi": "जितने ज़्यादा चौखटे, उतनी लंबी क़तार। लोग बैठने से पहले इन्हें गिनते हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1007,6 +1092,7 @@
     "de": "Ein Fernseher auf gespreizten Beinen, für die Wartenden.",
     "fr": "Une télévision sur des pieds écartés, pour ceux qui attendent.",
     "es": "Una tele de patas abiertas, para los que esperan.",
+    "hi": "फैली टाँगों पर खड़ा एक टेलीविज़न, इंतज़ार करने वालों के लिए।",
     "source": "view"
    },
    {
@@ -1017,6 +1103,7 @@
     "de": "Er zeigt zum Hocker, nicht zum Arzt. Der hat das alles schon gehört.",
     "fr": "Elle est tournée vers le tabouret, pas vers le médecin. Lui, il a déjà tout entendu.",
     "es": "Mira hacia el banquito, no hacia el doctor. Él ya lo ha oído todo.",
+    "hi": "इसका मुँह स्टूल की ओर है, डॉक्टर की ओर नहीं। वे यह सब पहले सुन चुके हैं।",
     "source": "view"
    },
    {
@@ -1027,6 +1114,7 @@
     "de": "Niemand stört das Warten, wenn die Nachmittagsserie läuft. Manche kommen dafür extra früh.",
     "fr": "Personne ne se plaint d'attendre quand le feuilleton de l'après-midi passe. Certains viennent en avance pour ça.",
     "es": "A nadie le molesta esperar cuando está la telenovela de la tarde. Algunos llegan temprano por eso.",
+    "hi": "जब दोपहर का धारावाहिक चल रहा हो, तो इंतज़ार किसी को नहीं खलता। कुछ लोग उसी के लिए जल्दी आ जाते हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1043,6 +1131,7 @@
     "de": "Zwei Regalbretter, dicht gestapelt mit kleinen Holzklötzen.",
     "fr": "Deux étagères serrées de petits blocs de bois.",
     "es": "Dos repisas apretadas de bloquecitos de madera.",
+    "hi": "दो ख़ाने, छोटे लकड़ी के गुटकों से कसकर भरे हुए।",
     "source": "view"
    },
    {
@@ -1053,6 +1142,7 @@
     "de": "Sie sind wie Ziegel gestapelt, damit der Stapel nicht rutscht, wenn jemand eine Tür zuknallt.",
     "fr": "Ils sont empilés comme des briques pour que le tas ne glisse pas quand quelqu'un claque une porte.",
     "es": "Están apilados como ladrillos para que el montón no se resbale cuando alguien azota una puerta.",
+    "hi": "इन्हें ईंटों की तरह जमाया गया है, ताकि कोई दरवाज़ा ज़ोर से बंद करे तो ढेर न खिसके।",
     "source": "view"
    },
    {
@@ -1063,6 +1153,7 @@
     "de": "Ich darf keinen nehmen. Ich will nur einen. Es sind Hunderte.",
     "fr": "Je n'ai pas le droit d'en prendre un. Je n'en veux qu'un. Il y en a des centaines.",
     "es": "No me dejan agarrar uno. Solo quiero uno. Hay cientos.",
+    "hi": "मुझे एक भी लेने की इजाज़त नहीं है। मुझे बस एक चाहिए। यहाँ सैकड़ों हैं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1078,6 +1169,7 @@
    "de": "Regel verspätet? Ausgeblieben? Wir bringen sie zurück. Schmerzlos, sicher, verschwiegen. Siebter Stock.",
    "fr": "Règles en retard ? Arrêtées ? Nous les faisons revenir. Sans douleur, sans danger, en secret. Septième étage.",
    "es": "¿Regla atrasada? ¿Se le cortó? La hacemos volver. Sin dolor, seguro y en secreto. Séptimo piso.",
+   "hi": "माहवारी देर से? माहवारी रुक गई? हम उसे वापस लाते हैं। बिना दर्द, सुरक्षित, राज़ रखा जाएगा। सातवीं मंज़िल।",
    "source": "Composed for the game after the terms named in Hong Kong's medical advertisements law; see docs-project/research/unlicensed-medicine.md"
   },
   "lines": [
@@ -1089,6 +1181,7 @@
     "de": "Was der Arzt wirklich macht, steht nirgends. Wer es braucht, versteht es.",
     "fr": "Ça ne dit jamais ce que le docteur fait vraiment. Celles qui en ont besoin comprennent.",
     "es": "Nunca dice lo que hace el doctor en realidad. Quien lo necesita, lo entiende.",
+    "hi": "इस पर कभी नहीं लिखा होता कि डॉक्टर असल में क्या करता है। जिसे ज़रूरत है, वह जानता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1101,6 +1194,7 @@
    "en": "The paper labels name the herbs inside, like angelica root, ginseng and liquorice.",
    "yue": "啲標籤寫住藥材名，例如當歸、人參、甘草。",
    "tl": "Nakasulat sa mga etiketa ang halamang-gamot sa loob, gaya ng angelica, ginseng at anis-anisan.",
+   "hi": "काग़ज़ के लेबलों पर अंदर की जड़ी-बूटियों के नाम हैं, जैसे एंजेलिका की जड़, जिनसेंग और मुलेठी।",
    "source": "view; translated from the lettering drawn on it"
   },
   "lines": [
@@ -1109,6 +1203,7 @@
     "en": "Jars of dried roots and bark stand ready by the bed and the fridge.",
     "yue": "一樽樽藥材就放喺手邊。",
     "tl": "Mga garapon ng tuyong ugat at balat ng kahoy, abot-kamay.",
+    "hi": "सूखी जड़ों और छाल के मर्तबान पलंग और फ़्रिज के पास तैयार रखे हैं।",
     "source": "view"
    }
   ]

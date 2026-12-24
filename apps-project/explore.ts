@@ -10,6 +10,7 @@ import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
 import { feedback } from './feedback'
 import { working } from './working'
+import { announce } from '../game/dialogue/language'
 import { staff } from '../world/kowloon/ground/kwong-ming/staff'
 import { clocks } from '../world/kowloon/ground/kwong-ming/clocks'
 import { powerCut } from '../world/kowloon/ground/kwong-ming/power-cut'
@@ -68,6 +69,7 @@ export async function explore(
   progress: (value: number, label: string) => void = () => {},
 ) {
   document.querySelector('main')!.hidden = false
+  announce()
   camera.layers.enable(1)
   const drive = traffic(scene, low)
   hangTowels(scene)

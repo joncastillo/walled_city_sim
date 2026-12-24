@@ -1,7 +1,7 @@
 import { fetchVoice, silence, speak } from '../../engine/voice'
 import { language, subtitles } from '../dialogue/language'
 
-type Line = { en:string, yue?:string, tl?:string, de?:string, fr?:string, es?:string, expression?:string, source?:string, by?:string }
+type Line = { en:string, yue?:string, tl?:string, hi?:string, de?:string, fr?:string, es?:string, expression?:string, source?:string, by?:string }
 // lines answer a tap. near is the only speech that starts by itself, as Mei comes close: a saying, belief or
 // custom of Hong Kong about the thing in front of her, heard only once.
 // read is a sign or poster read out in English. It comes first, then takes its turn with the others.
@@ -47,7 +47,7 @@ export function documentary(parent:HTMLElement) {
     current = { id, index }
     const ticket = ++turn
     // A line not yet written in a language shows in English.
-    const words = subtitles({ en:line.en, yue:line.yue ?? line.en, tl:line.tl ?? line.en, de:line.de ?? line.en, fr:line.fr ?? line.en, es:line.es ?? line.en })
+    const words = subtitles({ en:line.en, yue:line.yue ?? line.en, tl:line.tl ?? line.en, hi:line.hi ?? line.en, de:line.de ?? line.en, fr:line.fr ?? line.en, es:line.es ?? line.en })
     box.textContent = names[line.by ?? ''] ? names[line.by!] + ': ' + words : words
     box.hidden = false
     // Reading time until the recording, if any, says otherwise.
