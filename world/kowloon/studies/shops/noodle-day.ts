@@ -1,5 +1,6 @@
 // The noodle workshop's day, one 48 s loop: the maker wraps two parcels of noodles, the helper carries fresh nests
-// over and takes the parcels back, and the child edges up to the table for a noodle. Bodies are NVIDIA MotionBricks
+// over and takes the parcels back, and their child stays by them: watches from the table's edge, squats over a ball,
+// looks out to the lane, tugs the maker's sleeve and kneads the scrap of dough he gives. Bodies are NVIDIA MotionBricks
 // takes (tools-project/motion/noodle-takes.py); hands, feet, eyes and the things they handle are solved here.
 // Everything is in the workshop's own metres, in the crew group, so the whole loop moves with the shop.
 import * as T from 'three'
@@ -27,13 +28,6 @@ for (const row of rows.child) {
   }
 }
 
-// In its dance after the noodles (41.6 to 44.1 s, on the same beat as its body) it picks its feet up in turn.
-rows.child.forEach((row, i) => {
-  const t = i / 30, on = Math.min(1, Math.max(0, Math.min(t - 41.6, 44.1 - t) / .3)), beat = Math.sin((t - 41.6) * Math.PI / .6)
-  row[11] += .07 * on * Math.max(0, beat)
-  row[15] += .07 * on * Math.max(0, -beat)
-})
-
 export type Crew = { maker: Person, helper: Person, child: Toddler }
 
 export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: {
@@ -45,9 +39,15 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const PAPER = v(.7, TOP, -2.07), STOCK = [v(.56, TOP, -1.8), v(.76, TOP, -1.76)], PILE = [v(.55, TOP, -2.5), v(.74, TOP, -2.52)]
   const TRAY_HOME = v(-1.2, .72, -3.55), LOW = v(-1.45, .42, -3.83)
   const nests = [0, 1, 2, 3].map(() => make(props.nest()))
-  const treat = make(new T.Group().add(props.nest()))
-  treat.children[0].scale.setScalar(.42)
-  treat.children[0].position.y = .03
+  // The scrap of dough the child is given: a small lumpy ball that gives as it is squeezed.
+  const lump = new T.SphereGeometry(.027, 18, 12), skin = lump.attributes.position
+  for (let i = 0; i < skin.count; i++) {
+    const p = v().fromBufferAttribute(skin, i)
+    p.multiplyScalar(1 + .09 * Math.sin(p.x * 190 + p.z * 70) + .07 * Math.sin(p.y * 240 - p.x * 90))
+    skin.setXYZ(i, p.x, p.y, p.z)
+  }
+  lump.computeVertexNormals()
+  const treat = make(new T.Group().add(new T.Mesh(lump, new T.MeshStandardMaterial({ color: '#ead9a6', roughness: .85, emissive: '#2a2414' }))))
   const sheet = make(new T.Group())
   const leaf = (side: number) => {
     const hinge = new T.Group(), mesh = new T.Mesh(new T.PlaneGeometry(.068, .19), props.paper)
@@ -122,6 +122,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
 
   // ---- the people ----
   type Name = 'maker' | 'helper' | 'child'
+  const BALL = v(-.38, .065, -.84)
+  const POKES = [5.55, 6.3, 7.05, 7.55]
+  // Where on the table it rolls its dough.
+  const ROLL = v(.355, .903, -1.12)
   const people = {
     maker: actor(crew, maker, rows.maker), helper: actor(crew, helper, rows.helper), child: actor(crew, child, rows.child),
   }
@@ -175,9 +179,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     at('maker', T_(3.0), g(fixed(PAPER, -.08, .13, -.17), [.3, -.5, -1], [1, -.3, 0], .85), g(fixed(PAPER, .1, .13, .19), [-.3, -.5, -1], [-1, -.3, 0], .85))
     at('maker', T_(3.4), over('L', fixed(PAPER, -.02, .1, -.03), .15), over('R', fixed(PAPER, 0, .1, .04), .15))
     at('maker', T_(3.65), over('L', fixed(PAPER, -.02, .12, -.03), .15), over('R', fixed(PAPER, 0, .12, .04), .15))
-    at('maker', T_(3.9), ...both(PAPER, .05, .095, .5))
-    at('maker', T_(4.4), ...both(PAPER, .15, .095, .5))
-    at('maker', T_(4.9), ...both(pile, .05, .095, .5))
+    at('maker', T_(3.9), ...both(PAPER, .05, .074, .5))
+    at('maker', T_(4.4), ...both(PAPER, .15, .074, .5))
+    at('maker', T_(4.9), ...both(pile, .05, .074, .5))
   }
 
   wrap(0, STOCK[0], PILE[0], hover)
@@ -210,42 +214,41 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('maker', 28.8, over('L', fixed(PAPER, -.02, .06, -.08)), over('R', fixed(PAPER, 0, .06, .1)))
   at('maker', 30.0, over('L', fixed(PAPER, .08, .05, -.02)), over('R', fixed(PAPER, -.06, .05, .02)))
   const waist = (side: Side) => over(side, own('maker', side === 'L' ? -.17 : .17, .99, -.2), .3)
-  at('maker', 31.0, waist('L'), waist('R'))
-  at('maker', 31.7, waist('L'), over('R', fixed(STOCK[0], 0, .07, 0), .7))
-  at('maker', 32.6, waist('L'), waist('R'))
-  at('maker', 33.6, waist('L'), waist('R'))
-  // Down to the child's height with it, held out until the small hand has it.
-  const give = g(() => childPalm().add(v(0, .012, -.01)), [-.2, -.2, -1], [-.2, 1, 0], .65)
+  // His right arm hangs by the child, and gives as his sleeve is tugged.
+  const tugs = (t: number) => Math.max(...[31.45, 31.95, 32.45].map(at => ease(1 - Math.abs(t - at) / .24)))
+  const hang = g(() => own('maker', .25, .84, .03)().add(v(0, -.035 * tugs(now), .025 * tugs(now))), [0, -1, -.15], [-1, 0, 0], .25)
+  at('maker', 31.0, waist('L'), hang)
+  at('maker', 32.45, waist('L'), hang)
+  // He pinches a scrap off for the child.
+  at('maker', 32.9, waist('L'), over('R', fixed(STOCK[0], 0, .06, 0), .75))
+  at('maker', 33.7, waist('L'), waist('R'))
+  // Down to the child's height with it, held out until both small hands are under it.
+  const give = g(() => childCup().add(v(0, .035, -.02)), [-.2, -.2, -1], [-.2, 1, 0], .65)
   // His other hand rests on his thigh while he is down there.
   const onThigh = g(own('maker', -.15, .64, -.17), [.1, -1, -.25], [.2, -.2, 1], .25)
-  at('maker', 34.6, onThigh, give)
+  at('maker', 34.7, onThigh, give)
   at('maker', 35.85, onThigh, give)
-  at('maker', 36.1, onThigh, g(() => childPalm().add(v(0, .045, -.05)), [-.2, -.2, -1], [-.2, 1, 0], .3))
-  // He pats the top of the child's head twice as the first bite goes in.
-  const pat = (up: number) => g(() => crew.worldToLocal(child.bones.head.getWorldPosition(v())).add(v(0, up, -.02)), [0, -.25, -1], [0, -1, .25], .15)
-  for (const [t, up] of [[37.0, .2], [37.5, .11], [37.9, .17], [38.3, .11], [38.8, .19]]) at('maker', t, onThigh, pat(up))
+  at('maker', 36.2, onThigh, g(() => childCup().add(v(0, .08, -.07)), [-.2, -.2, -1], [-.2, 1, 0], .2))
+  // He ruffles the child's hair once.
+  const pat = (up: number, aside = 0) => g(() => crew.worldToLocal(child.bones.head.getWorldPosition(v())).add(v(aside, up, -.02)), [0, -.25, -1], [0, -1, .25], .15)
+  for (const [t, up, aside] of [[37.1, .22, 0], [37.5, .15, -.02], [37.9, .15, .03], [38.3, .15, -.02], [38.9, .24, 0]]) at('maker', t, onThigh, pat(up, aside))
   at('maker', 39.6, null, null)
   // A moment to himself: two fingers to the cigarette for a long pull on it, then his head goes back to blow out.
   const lips = () => crew.worldToLocal(maker.bones.chin.localToWorld(v(.01, -.125, -.065)))
   const drag = g(lips, [-.95, .2, -.1], [0, -.2, 1], .72)
   at('maker', 40.35, null, drag)
   at('maker', 40.95, null, drag)
-  // Stretches his back with both hands at the small of it.
   at('maker', 42.0, null, null)
-  // The child dances, and he claps along on its beat.
-  const clap = (s: number, apart: number) => g(own('maker', s * (.04 + apart), 1.22 + apart * .2, -.36), [-s * .3, .4, -1], [-s, 0, 0], .1)
-  for (let k = 0; k < 4; k++) {
-    at('maker', 42.2 + k * .6, clap(-1, .17), clap(1, .17))
-    at('maker', 42.5 + k * .6, clap(-1, 0), clap(1, 0))
-  }
-  // Holds still for the bow, then claps the finish.
-  at('maker', 44.6, clap(-1, .12), clap(1, .12))
-  at('maker', 45.6, clap(-1, .12), clap(1, .12))
-  for (let k = 0; k < 4; k++) {
-    at('maker', 45.85 + k * .34, clap(-1, 0), clap(1, 0))
-    at('maker', 46.02 + k * .34, clap(-1, .17), clap(1, .17))
-  }
-  at('maker', 47.6, null, null)
+  // Stretches his back with both hands at the small of it.
+  const loins = (s: number) => g(own('maker', s * .09, .98, .15), [-s * .7, -.6, 0], [0, 0, -1], .25)
+  at('maker', 42.8, loins(-1), loins(1))
+  at('maker', 43.7, loins(-1), loins(1))
+  // Wipes the flour off his palms down the front of his thighs.
+  const thigh = (s: number, y: number) => g(own('maker', s * .14, y, -.14), [0, -1, -.1], [0, 0, 1], .1)
+  for (const [t, l, r] of [[44.4, .92, .9], [44.75, .68, .72], [45.05, .9, .88], [45.4, .7, .66]]) at('maker', t, thigh(-1, l), thigh(1, r))
+  // Squares up the paper before the next round.
+  at('maker', 46.3, over('L', fixed(PAPER, -.04, .05, -.13), .2), over('R', fixed(PAPER, -.04, .05, .13), .2))
+  at('maker', 46.9, over('L', fixed(PAPER, -.03, .03, -.1), .2), over('R', fixed(PAPER, -.03, .03, .1), .2))
   at('maker', LOOP, ...hover)
 
   // The helper: lifts and shakes strands at the trough, then takes up the tray.
@@ -302,123 +305,114 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const under = (side: Side, y: number) => beside(side, fixed(TRAY_HOME, 0, y, side === 'L' ? .11 : -.11), .5)
   at('helper', 33.6, under('L', .06), under('R', .06))
   at('helper', 34.7, beside('L', fixed(LOW, .06, .05, .08), .5), beside('R', fixed(LOW, .06, .05, -.08), .5))
+  // She comes up from under the bench with her palms turned in, not rolled over.
+  const risen = (side: Side) => beside(side, own('helper', side === 'L' ? -.17 : .17, .66, -.2), .3)
+  at('helper', 35.15, risen('L'), risen('R'))
   at('helper', 35.6, null, null)
-  // The helper steps out to watch the child and waves, a hand up by the face, then lays two fresh nests on the tray.
-  const wave = (x: number) => ({ ...g(own('helper', .3 + 1.6 * x, 1.36, -.14), [0, 1, -.1], [0, 0, -1], .1)!, get f() { return v(.7 * Math.sin((now - 37) * 12) + x * 3, 1, -.1) } })
+  // Out where the lane can see her, she wipes her hands down her front and folds them while she watches the child.
+  const apron = (s: number, y: number) => g(own('helper', s * .065, y, -.17), [-s * .2, -1, -.1], [0, 0, 1], .1)
+  const folded = (s: number) => g(own('helper', s * .022, .63 + .012 * s, -.19), [-s, -.45, -.2], [-s * .2, 0, 1], .45)
   at('helper', 36.6, null, null)
-  for (let k = 0; k < 4; k++) at('helper', 37.1 + k * .3, null, wave(k % 2 ? .08 : -.03))
-  // Then both hands, out of step, as the child does it.
-  const other = (x: number, y: number) => g(own('helper', -.28 - x, y, -.16), [-x * 6, 1, -.1], [0, 0, -1], .1)
-  for (let k = 0; k < 5; k++) at('helper', 38.45 + k * .3, other(k % 2 ? .1 : -.03, k % 2 ? 1.34 : 1.2), wave(k % 2 ? -.05 : .08))
-  at('helper', 39.9, null, null)
-  // She claps along with the child's dance, on its beat and up beside her face where the lane can see it.
-  const cheer = (side: number, apart: number) => g(own('helper', side * (apart - .025), .96 + apart * .5, -.28), [-side * .3, .7, -.7], [-side, 0, 0], .1)
-  // Straight from waving to clapping.
-  for (let k = -2; k < 5; k++) {
-    at('helper', 41.6 + k * .6, cheer(-1, .16), cheer(1, .16))
-    at('helper', 41.9 + k * .6, cheer(-1, 0), cheer(1, 0))
-  }
-  at('helper', 44.4, cheer(-1, .1), cheer(1, .1))
-  at('helper', 44.9, null, null)
+  for (const [t, y] of [[37.3, .72], [37.7, .57], [38.1, .7], [38.5, .55]]) at('helper', t, apron(-1, y), apron(1, y - .03))
+  at('helper', 39.3, folded(-1), folded(1))
+  at('helper', 44.4, folded(-1), folded(1))
+  at('helper', 45.2, null, null)
   at('helper', 45.7, null, null)
   const laying = (side: Side, y: number, spot: T.Vector3) => over(side, fixed(spot, 0, y, 0), y < .08 ? .25 : .6)
   const onTray = [v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z + .09), v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z - .09)]
-  at('helper', 46.2, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
-  at('helper', 46.8, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
-  at('helper', 47.3, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
+  at('helper', 46.2, laying('L', .07, v(-1.4, .745, -3.18)), laying('R', .07, v(-1.4, .745, -3.34)))
+  at('helper', 46.8, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
+  at('helper', 47.2, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
+  at('helper', 47.6, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
   at('helper', LOOP, strands('L', .01, -.02), strands('R', .09, .02))
-  // The child: waits with hands behind, points at the tray, claps, peeks over the table, takes the noodles and
-  // nibbles them away.
+
+  // The child. Its wrists stay straight, so only where a hand goes is given; it aims on past a thing to lay the palm
+  // on it.
   const kid = (x: number, y: number, z: number) => own('child', x, y, z)
-  const behind = (s: number) => g(kid(s * .06, .46, .1), [-s * .5, -.8, 0], [0, 0, -1], .4)
-  const clasp = (s: number) => g(kid(s * .025, .55, -.17), [-s * .7, -.3, -.7], [-s, 0, 0], .5)
-  const chin = () => crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.015, -.06).applyAxisAngle(UP, yawOf('child')))
-  // The child's own reach stops short of the palm, so this aims on past the chin to bring the noodles to the lips.
-  const mouth = g(() => {
-    const lips = chin(), from = crew.worldToLocal(child.bones.armR.getWorldPosition(v()))
-    return lips.addScaledVector(lips.clone().sub(from).normalize(), .09).add(v(0, -.012, 0))
-  }, [-.3, .7, -.3], [-.2, 0, 1], .7)
-  const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
-  at('child', 0, null, null)
-  // First it twirls right round on its toes, arms flung out.
-  const spread = (s: number) => g(kid(s * .34, .7, -.02), [s, .15, -.1], [0, -1, 0], .15)
-  at('child', 1.0, null, null)
-  at('child', 1.5, spread(-1), spread(1))
-  at('child', 3.0, spread(-1), spread(1))
-  at('child', 3.6, null, null)
-  // Down on the heels, poking at a scrap on the floor.
-  const knee = g(kid(-.1, .27, -.16), [.3, -.7, -.6], [.3, -1, .2], .3)
-  for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, knee, g(kid(.25, i % 2 ? .47 : .24, -.26), [-.2, i % 2 ? .1 : -.45, -1], [0, -1, i % 2 ? .1 : .45], .1))
-  at('child', 8, null, null)
-  // Waiting is dull: it has a run of little hops, its arms flapping, while the maker looks its way.
-  const HOPS = [9.2, 11.9] as const, hopAt = () => Math.abs(Math.sin((now - HOPS[0]) * Math.PI / .45))
-  const wings = (s: number) => g(() => kid(s * (.24 + .07 * hopAt()), .52 + .42 * hopAt(), -.06)(), [s, .35, -.2], [0, -1, 0], .2)
-  at('child', HOPS[0] + .15, wings(-1), wings(1))
-  at('child', HOPS[1] - .15, wings(-1), wings(1))
-  at('child', 12.4, behind(-1), behind(1))
-  at('child', 13.5, behind(-1), behind(1))
-  // Turned to the lane, it plays peekaboo: hands over its eyes, then flung open, twice.
-  const hide = (side: number) => g(kid(side * .055, .9, -.2), [-side * .25, 1, 0], [0, 0, 1], .05)
-  const boo = (side: number) => g(kid(side * .3, .86, -.13), [side * .5, 1, 0], [0, 0, -1], .05)
-  at('child', 12.9, null, null)
-  for (const t of [13.4, 14.7]) {
-    at('child', t, hide(-1), hide(1))
-    at('child', t + .5, hide(-1), hide(1))
-    at('child', t + .7, boo(-1), boo(1))
-    at('child', t + 1.1, boo(-1), boo(1))
+  const shoulderOf = (side: Side) => crew.worldToLocal(child.bones[`arm${side}`].getWorldPosition(v()))
+  const touch = (side: Side, at: () => T.Vector3, grip = .15, on = .045): Grasp => g(() => {
+    const to = at()
+    return to.addScaledVector(to.clone().sub(shoulderOf(side)).normalize(), on)
+  }, [0, -.4, -1], [0, -1, 0], grip)
+  const each = (t: number, f: (side: Side, s: number) => Grasp) => at('child', t, f('L', -1), f('R', 1))
+  // Fingers hooked over the table's left rim; lift raises one hand, to tap.
+  const rim = (side: Side, lift = 0) => touch(side, fixed(v(.335, .9 + lift, side === 'L' ? -1.14 : -.98)), .5)
+  const onRim = (t: number) => each(t, side => rim(side))
+  onRim(0)
+  onRim(1.3)
+  at('child', 1.55, rim('L'), rim('R', .045))
+  onRim(1.8)
+  at('child', 2.1, rim('L'), rim('R', .045))
+  onRim(2.35)
+  onRim(3.4)
+  // Down on its heels, one hand on a knee, prodding the ball with the other.
+  const knee = g(kid(-.1, .25, -.17), [.3, -.7, -.6], [.3, -1, .2], .3)
+  const prod = (up: number) => touch('R', fixed(BALL, .0, .06 + up, -.01), .55)
+  at('child', 4.0, null, null)
+  at('child', 5.1, knee, prod(.1))
+  for (const t of POKES) { at('child', t - .25, knee, prod(.09)); at('child', t, knee, prod(0)); at('child', t + .22, knee, prod(.07)) }
+  at('child', 7.9, knee, prod(.08))
+  at('child', 8.6, null, null)
+  at('child', 9.7, null, null)
+  onRim(10.7)
+  onRim(12.6)
+  // Arms loose, rocking from foot to foot.
+  const front = (s: number) => g(kid(s * .02, .5 + .008 * s, -.15), [-s * .7, -.5, -.3], [-s, 0, 0], .6)
+  const hands = (t: number, f: (s: number) => Grasp) => at('child', t, f(-1), f(1))
+  at('child', 13.2, null, null)
+  at('child', 14.3, null, null)
+  at('child', 16.1, null, null)
+  // Rubs its nose with the back of a hand.
+  at('child', 16.5, null, null)
+  for (const [t, x] of [[17.0, .02], [17.25, -.015], [17.5, .025], [17.75, -.01]]) at('child', t, null, g(kid(x, .84, -.17), [-1, .3, 0], [0, 0, 1], .5))
+  onRim(18.6)
+  onRim(19.2)
+  at('child', 20.0, null, null)
+  hands(21.3, front)
+  hands(23.2, front)
+  // Scratches behind its ear while it watches the nests come off the tray.
+  for (const [t, y] of [[23.8, .88], [24.05, .93], [24.3, .88], [24.55, .93], [24.8, .89]]) at('child', t, null, g(kid(.13, y, -.02), [-.3, 1, 0], [-1, 0, 0], .6))
+  hands(25.6, front)
+  hands(26.6, front)
+  // Looking out, it holds the hem of its jacket in one hand.
+  const hem = g(kid(-.11, .46, -.1), [.3, -1, -.3], [1, 0, 0], .85)
+  at('child', 27.6, hem, null)
+  at('child', 29.9, hem, null)
+  at('child', 30.6, null, null)
+  // Takes hold of the maker's sleeve and tugs it three times.
+  const sleeve = () => {
+    const wrist = maker.bones.handR.getWorldPosition(v()).lerp(maker.bones.elbowR.getWorldPosition(v()), .16)
+    return crew.worldToLocal(wrist).add(v(0, -.008 - .012 * tugs(now), .002 + .008 * tugs(now)))
   }
-  at('child', 16.2, null, null)
-  // She sees the tray coming, bounces and waves at the helper with both hands.
-  const up = (s: number, out: boolean) => g(kid(s * (out ? .31 : .1), out ? .9 : 1.04, -.15), [s * (out ? .8 : -.1), 1, -.2], [0, 0, -1], .1)
-  at('child', 16.4, null, null)
-  for (let i = 0; i < 7; i++) at('child', 16.9 + i * .28, up(-1, i % 2 === 0), up(1, i % 2 === 1))
-  at('child', 19.4, null, null)
-  at('child', 20.6, null, null)
-  at('child', 21.4, clasp(-1), g(kid(.1, .84, -.3), [0, .25, -1], [-1, 0, 0], .2))
-  // The pointing hand jabs at the noodles as the tray comes by.
-  for (const [t, up] of [[21.9, .9], [22.25, .83], [22.6, .91], [22.95, .84]]) at('child', t, clasp(-1), g(kid(.11, up, -.3), [0, .3, -1], [-1, 0, 0], .2))
-  at('child', 23.2, clasp(-1), g(kid(.12, .88, -.3), [0, .35, -1], [-1, 0, 0], .2))
-  // As the fresh nests come off the tray it hops round to the lane and cheers, arms pumping.
-  const cheers = (s: number, high: boolean) => g(kid(s * (high ? .32 : .2), high ? 1.02 : .72, -.1), [s * .4, 1, -.1], [0, 0, -1], high ? .1 : .7)
-  for (let i = 0; i < 9; i++) at('child', 23.7 + i * .3, cheers(-1, i % 2 === 0), cheers(1, i % 2 === 1))
-  at('child', 26.7, clasp(-1), clasp(1))
-  at('child', 27.4, clasp(-1), clasp(1))
-  // She waves the helper off, one arm high and the other still held.
-  for (let i = 0; i < 9; i++) at('child', 28.1 + i * .27, clasp(-1), up(1, i % 2 === 0))
-  at('child', 31, null, null)
-  // She pats the table edge while she waits to be noticed.
-  for (let i = 0; i <= 6; i++) at('child', 31.9 + i * .28, null, g(fixed(v(.33, i % 2 ? 1.06 : .875, i % 2 ? -1.14 : -1.2)), [.5, i % 2 ? 1 : 0, -.6], [0, -1, i % 2 ? -.6 : 0], .2))
-  const offer = g(kid(.08, .86, -.3), [-.2, .5, -.8], [-.2, 1, 0], .2)
-  at('child', 34.8, null, offer)
-  at('child', 36.05, null, offer)
-  at('child', 36.7, g(kid(-.02, .74, -.22), [.6, 0, -.8], [0, 1, 0], .3), near)
-  // Three bites.
-  for (const [i, t] of [37.8, 39.1, 40.4].entries()) {
-    at('child', t, null, mouth)
-    at('child', t + .35, null, mouth)
-    if (i < 2) at('child', t + .85, null, near)
-  }
-  const tummy = (a: number) => g(kid(-.02 + .04 * Math.cos(a), .52 + .04 * Math.sin(a), -.15), [.8, -.4, -.4], [0, 0, 1], .1)
-  // Then it does a full-tummy dance: rubbing with one hand, the other waving high.
-  for (let i = 0; i <= 8; i++) at('child', 41.6 + i * .3, tummy(i * 1.6), g(kid(i % 2 ? .24 : .34, i % 2 ? 1.0 : .82, -.1), [i % 2 ? .3 : .8, 1, -.2], [0, 0, -1], .1))
-  // It finishes with a deep bow to the lane, arms swept out behind, and comes up with them high.
-  const swept = (s: number) => g(kid(s * .3, .52, .08), [s * .6, -.6, .4], [0, 0, 1], .1)
-  const ta = (s: number) => g(kid(s * .3, 1.0, -.06), [s * .6, 1, -.1], [0, 0, -1], .05)
-  at('child', 44.3, null, null)
-  at('child', 44.9, swept(-1), swept(1))
-  at('child', 45.2, swept(-1), swept(1))
-  at('child', 45.7, ta(-1), ta(1))
-  at('child', 46.8, ta(-1), ta(1))
-  at('child', 47.4, null, null)
-  at('child', LOOP, null, null)
+  const pull = touch('R', sleeve, .95, .04)
+  at('child', 31.15, null, pull)
+  at('child', 32.55, null, pull)
+  const together = (s: number) => g(kid(s * .026, .55, -.17), [-s * .7, -.3, -.7], [-s, 0, 0], .5)
+  hands(33.5, together)
+  hands(34.0, together)
+  // Both hands up, cupped, for what he has.
+  const cup = (s: number) => g(kid(s * .034, .68, -.25), [-s * .2, 0, -1], [0, 1, 0], .3)
+  hands(34.8, cup)
+  hands(36.2, cup)
+  // It kneads: squeezing, one hand over the other and back.
+  const knead = (k: number) => (s: number) => touch(s < 0 ? 'L' : 'R', kid(s * (k % 2 ? .006 : .018), .64 + (k % 4 === 1 ? .018 : k % 4 === 3 ? -.018 : 0) * s, -.21 + (k % 2 ? .012 : 0)), k % 2 ? .75 : .45)
+  for (let k = 0; k < 20; k++) hands(36.75 + k * .31, knead(k))
+  // Rolls it on the edge of the table, to and fro under its palms.
+  const roll = (k: number) => (side: Side, s: number) => touch(side, fixed(ROLL, -.008, .028 + (k % 2 ? -.008 : .004), s * .03 + (k % 2 ? .022 : -.022)), .15)
+  for (let k = 0; k < 6; k++) each(43.7 + k * .36, roll(k))
+  each(46.05, (side, s) => touch(side, fixed(ROLL, -.01, .015, s * .03), .7))
+  hands(46.45, knead(1))
+  // Into its jacket pocket to keep.
+  at('child', 46.95, null, g(kid(.13, .46, -.07), [0, -1, 0], [-1, 0, 0], .8))
+  at('child', 47.2, null, g(kid(.13, .42, -.06), [0, -1, 0], [-1, 0, 0], .8))
+  onRim(LOOP)
   for (const name of ['maker', 'helper', 'child'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
 
   // The nest she winds, and the one already drying that it joins.
   const wound = make(props.nest()), dried = make(props.nest())
   dried.position.copy(SPARE)
 
-  // The rubber ball she squats to play with. It stays where she leaves it.
-  const BALL = v(-.41, .065, -.8)
+  // The rubber ball the child squats to prod. It rolls a little from each prod and settles back.
   const ball = make(new T.Group().add(
     new T.Mesh(new T.SphereGeometry(.065, 16, 10), new T.MeshStandardMaterial({ color: '#2f7fb8', roughness: .55 })),
     new T.Mesh(new T.TorusGeometry(.061, .009, 6, 20), new T.MeshStandardMaterial({ color: '#e8e2c8', roughness: .6 }))))
@@ -435,37 +429,37 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     [parcels[0], [[0, null], [4.4, PAPER], [8.3, ['maker', 'both']], [9.3, PILE[0]], [25.25, ['maker', 'L']], [26.3, slot(-.09)], [33.4, ['helper', 'R']], [34.7, lift(LOW, 0).add(v(0, 0, -.09))], [40, null]]],
     [parcels[1], [[0, null], [16.4, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
   ]
-  plans.push([treat, [[0, null], [31.7, ['maker', 'R']], [36, ['child', 'R']], [40.9, null]]])
-  // Nests 2 and 3 come back onto the tray as she lays them there.
-  for (const i of [2, 3]) plans[i][1].push([46.8, slot(i === 2 ? -.09 : .09)])
+  plans.push([treat, [[0, null], [32.9, ['maker', 'R']], [36, ['child', 'both']], [43.7, ROLL], [46.05, ['child', 'both']], [46.7, ['child', 'R']], [47.15, null]]])
+  // Two fresh nests from beside the trough, which she lays back on the tray.
+  for (const i of [2, 3]) plans[i][1].push([44, null], [44.5, v(-1.4, .745, i === 2 ? -3.34 : -3.18)], [46.2, ['helper', i === 2 ? 'R' : 'L']], [47.2, slot(i === 2 ? -.09 : .09)])
   // How far the paper's sides are folded over, and whether a sheet is out.
   const folds = (t: number, from: number) => [ease((t - from - 2.75) / .7), ease((t - from - 3.55) / .7)]
 
   const palmAt = (name: Name, side: Side) => people[name].palm(side)
-  const childPalm = () => crew.worldToLocal(palmAt('child', 'R'))
+  // The child's hand is half a grown one: its palm is nearer the wrist than holdOf has it.
+  const childPalm = (side: Side) => crew.worldToLocal(child.bones[`hand${side}`].localToWorld(v(side === 'L' ? .012 : -.012, -.052, .004)))
+  const childCup = () => childPalm('L').add(childPalm('R')).multiplyScalar(.5)
 
   const gaze = (name: Name, target: T.Vector3, weight: number, down = 0) => people[name].gaze(target, weight, down)
   const during = (t: number, from: number, to: number, soft = .6) => ease((t - from) / soft) * ease((to - t) / soft)
   const headOf = (name: Name) => v(people[name].root[0], name === 'child' ? 1.0 : name === 'helper' ? 1.15 : 1.5, people[name].root[1])
 
-  // Hops and sways on top of the take.
-  function toddle(t: number, clock: number) {
-    const { bones } = child
-    const skip = during(t, 2.6, 7, .8) + during(t, 14.5, 19, .8)
-    const hop = Math.abs(Math.sin(t * 5)) * (during(t, 28.1, 30.6, .3) + .6 * during(t, 41.2, 44.6, .5))
-    const jumps = during(t, 16.8, 18.8, .3), peek = during(t, 13.1, 14.3, .3) + during(t, 14.8, 15.8, .25)
-    bones.hips.position.y += .07 * peek
-    bones.head.rotation.z += .28 * during(t, 13.5, 14.3, .25) - .28 * during(t, 15.0, 15.8, .25)
-    bones.hips.position.y += .08 * Math.abs(Math.sin((t - 16.9) * Math.PI / .56)) * jumps
-    bones.head.rotation.z += .14 * Math.sin((t - 16.9) * Math.PI / .28) * jumps
-    const shift = Math.sin(clock * .9) * (1 - during(t, 31, 41, .8))
-    // Up on the toes to see over the table.
-    bones.hips.position.y += .03 * hop + .045 * during(t, 31.8, 34.2, .6) + .02 * Math.abs(Math.sin((t - 31.9) * Math.PI / .56)) * during(t, 31.9, 33.6, .2)
-    bones.hips.position.x = .018 * shift
-    bones.torso.rotation.z += .08 * Math.sin(clock * 2.3) * skip - .05 * shift
+  // What the take does not give the child: its weight never settled on one foot for long, down on its heels, and up
+  // against the table.
+  const squat = (t: number) => during(t, 4.4, 8.5, .8)
+  const sway = (t: number, clock: number) => .022 * Math.sin(clock * 1.15 + 1.3 * Math.sin(clock * .43)) * (1 - squat(t)) * (1 - during(t, 34.5, 36.4, .5))
+  const atRim = (t: number) => Math.max(during(t, -1, 4, .5), during(t, 10.3, 13.3, .5), during(t, 18.2, 20, .5), during(t, 43.4, 49, .6))
+  function fidget(t: number, clock: number) {
+    const { bones } = child, shift = sway(t, clock)
+    bones.torso.rotation.z -= 2.2 * shift
+    bones.head.rotation.z += 1.5 * shift
+    bones.torso.rotation.x -= .1 * atRim(t) + .72 * squat(t)
+    // It works its whole body into the kneading.
+    const work = during(t, 36.8, 42.8, .5)
+    bones.torso.rotation.z += .045 * work * Math.sin((t - 36.75) * Math.PI / .62)
+    bones.torso.rotation.x -= .05 * during(t, 43.6, 45.9, .4) * (1 + Math.sin((t - 43.7) * Math.PI / .36))
   }
 
-  const biting = (t: number) => Math.max(...[37.8, 39.1, 40.4].map(at => during(t, at - .35, at + .7, .35)))
   let now = 0
   const faces = [maker, helper].map(person => faceOf(person.model))
   // greet: 0 to 1, how far they have looked up at someone passing, at their point in the workshop's metres;
@@ -476,7 +470,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const wrapping = during(t, .3, 8.6, .6) + during(t, 12.3, 20.4, .6), rock = Math.sin((t % 12) * 2.2)
     // And he sets himself back as he pulls the twine tight.
     const tug = during(t, 7.2, 8.0, .3) + during(t, 19.1, 19.9, .3)
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'maker' ? .025 * wrapping * Math.abs(rock) + .03 * tug : name === 'child' ? (0.24 - .022 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6) + .06 * (1 - Math.abs(Math.sin((t - 9.2) * Math.PI / .45))) * during(t, 9.3, 11.9, .25) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0, name === 'maker' ? .05 * wrapping * rock : 0)
+    people.maker.stand(t, clock, .025 * wrapping * Math.abs(rock) + .03 * tug, .05 * wrapping * rock)
+    people.helper.stand(t, clock, -.4 * Math.min(0, load(t)))
+    people.child.stand(t, clock, (.23 + .012 * Math.sin(t * 5.2)) * squat(t), sway(t, clock))
     maker.bones.torso.rotation.y += .12 * wrapping * rock
     maker.bones.torso.rotation.z -= .08 * wrapping * rock
     maker.bones.torso.rotation.x += .22 * tug
@@ -484,35 +480,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     maker.bones.torso.rotation.x += .24 * shake
     maker.bones.head.rotation.x += .12 * shake
     maker.bones.head.rotation.z += .08 * wrapping * rock
-    toddle(t, clock)
-    // The twirl: once right round, pattering up and down. Its own heading turns too, so arms and eyes go with it.
-    const spin = 2 * Math.PI * ease((t - 1.35) / 1.75)
-    people.child.root[2] += spin
-    child.model.rotation.y += spin
-    child.model.position.y += .035 * Math.abs(Math.sin((t - 1.35) * Math.PI / .22)) * during(t, 1.35, 3.1, .25)
-    // And for its peekaboo.
-    const playing = during(t, 12.8, 16.4, .5), turnBy = Math.atan2(Math.sin(Math.PI - people.child.root[2]), Math.cos(Math.PI - people.child.root[2])) * playing
-    people.child.root[2] += turnBy
-    child.model.rotation.y += turnBy
-    // Round to face the lane to share the good news, and back again.
-    const round_ = during(t, 23.2, 27.2, .55), away = Math.atan2(Math.sin(Math.PI - people.child.root[2]), Math.cos(Math.PI - people.child.root[2])) * round_
-    people.child.root[2] += away
-    child.model.rotation.y += away
-    child.model.position.y += .08 * Math.abs(Math.sin((t - 23.7) * Math.PI / .6)) * during(t, 23.3, 26.5, .3)
-    // Off the floor at the top of each hop, knees giving as it lands.
-    const hopping = during(t, 9.3, 11.9, .25), air = Math.abs(Math.sin((t - 9.2) * Math.PI / .45))
-    child.model.position.y += .11 * air * hopping
-    child.bones.head.rotation.z += .14 * hopping * Math.sin((t - 9.2) * Math.PI / .45)
-    const cheering = during(t, 23.6, 26.5, .3), pump = Math.sin((t - 23.7) * Math.PI / .6)
-    child.bones.torso.rotation.z += .2 * cheering * pump
-    child.bones.head.rotation.z -= .12 * cheering * pump
-    // The dance after its noodles: bouncing on the spot, body swinging one way and head the other.
-    child.model.position.y += .07 * Math.abs(Math.sin((t - 45.7) * Math.PI / .34)) * during(t, 45.7, 47.1, .25)
-    const dancing = during(t, 41.6, 44.1, .3), beat = Math.sin((t - 41.6) * Math.PI / .6)
-    child.model.position.y += .11 * Math.abs(beat) * dancing
-    child.bones.torso.rotation.z += .34 * beat * dancing
-    child.bones.head.rotation.z -= .2 * beat * dancing
-    child.bones.torso.rotation.x += (0.75 - .07 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6)
+    fidget(t, clock)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
     // As she turns to go he lifts a hand in thanks.
@@ -569,12 +537,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // elbow: held out straight it reads as pointing.
     const beside = new T.Vector3(.2 + .05 * Math.sin(clock * 9), 0, -.02).applyAxisAngle(UP, glance.child)
     const childs = g(round('child', beside.x, .87, beside.z), [.55 * Math.sin(clock * 9), 1, -.2], [-Math.sin(glance.child), 0, -Math.cos(glance.child)], .1)
-    // The child answers the helper's wave, holding the noodles up and jiggling them.
-    const show = g(round('child', .34 + .08 * Math.sin((t - 37.9) * 11), 1.04, -.04), [.4 * Math.sin((t - 37.9) * 11), 1, -.2], [0, 0, -1], .6)
-    people.child.arms(t, tracks.child, 0, [{ side: 'R', grasp: childs, weight: hello }, { side: 'R', grasp: show, weight: during(t, 37.9, 39.5, .35) * (1 - hello) }], true)
+    people.child.arms(t, tracks.child, 0, { side: 'R', grasp: childs, weight: hello * (1 - during(t, 34.4, 47, .4)) }, true)
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
-    const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 32.4, 39.8), during(t, 42, 45.4))
+    const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 31.4, 39.8), during(t, 42, 45.6))
     // Thanking her, his shoulders come round with his eyes, and he nods.
     people.maker.who.bones.torso.rotation.y += .4 * during(t, 26.8, 28.6, .65) * Math.sign(Math.sin(Math.atan2(people.maker.root[0] - her.x, people.maker.root[1] - her.z) - people.maker.root[2]))
     gaze('maker', paper, .7 * working, -.06)
@@ -582,29 +548,23 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.maker.who.bones.head.rotation.x -= .22 * during(t, 27.6, 28.1, .25)
     gaze('maker', MEET, during(t, 22.2, 23.4) + during(t, 25.7, 26.8, .4))
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
-    gaze('maker', small.clone().setY(1.02), during(t, 32.6, 39.6))
-    // Setting the nests down, he looks over at the child's cheering, grins and nods.
-    const pleased = during(t, 23.8, 25.5, .4)
-    // His chest comes part of the way, so the neck is not wrung.
-    people.maker.who.bones.torso.rotation.y += .45 * pleased * Math.sign(Math.sin(Math.atan2(people.maker.root[0] - small.x, people.maker.root[1] - small.z) - people.maker.root[2]))
-    gaze('maker', small.clone().setY(1.0), .85 * pleased)
-    people.maker.who.bones.head.rotation.x -= .26 * (during(t, 24.4, 24.75, .18) + during(t, 24.85, 25.2, .18))
-    if (pleased > 0) faces[0]({ smile: pleased, brows: .8 * pleased, gasp: 0 })
+    gaze('maker', small.clone().setY(.9), during(t, 31.5, 39.6))
+    // Setting the nests down, he glances over at the child and smiles.
+    const pleased = during(t, 24, 25.3, .5)
+    gaze('maker', small.clone().setY(.95), .75 * pleased)
+    if (pleased > 0) faces[0]({ smile: .7 * pleased, brows: .4 * pleased, gasp: 0 })
     gaze('maker', small, .7 * during(t, 9.6, 12))
-    // Straightening from the pat, the maker finds the helper waving and nods.
+    // Straightening from the child, he finds the helper watching and nods.
     gaze('maker', her, during(t, 39.2, 40.6, .4))
-    gaze('maker', small.clone().setY(.9), during(t, 42.1, 46.6, .5))
+    // Easing his back, then watching the child at its dough while he wipes his hands.
+    gaze('maker', small.clone().setY(.9), during(t, 43.8, 45.9, .5))
     people.maker.who.bones.head.rotation.x -= .24 * during(t, 39.7, 40.2, .25)
-    // As the child peeks, he looks round over his shoulder and nods.
-    gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
+    // He looks round at the child now and then as he works.
+    gaze('maker', small.clone().setY(.95), .55 * during(t, 2.2, 3.4, .5) + .6 * during(t, 14.6, 15.8, .5))
     // She arches into her stretch, chin up.
     const stretch = during(t, 8.9, 10.9, .6)
     people.helper.who.bones.head.rotation.x += .3 * stretch
     people.helper.who.bones.head.rotation.z += .14 * stretch * Math.sin((t - 8.9) * 3)
-    // It chews each mouthful, head bobbing.
-    const chewing = during(t, 38.15, 38.95, .2) + during(t, 39.45, 40.25, .2) + during(t, 40.75, 41.5, .2)
-    people.child.who.bones.head.rotation.x += .13 * chewing * Math.sin(t * 17)
-    people.child.who.bones.head.rotation.z += .09 * chewing * Math.sin(t * 8.5)
     // Head back to blow the smoke up.
     people.maker.who.bones.head.rotation.x += .36 * during(t, 41.0, 42.7, .5)
     people.maker.who.bones.neck.rotation.x += .16 * during(t, 41.0, 42.7, .5)
@@ -612,30 +572,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
     // He rolls his head under the wrist, against the way it goes.
     people.maker.who.bones.head.rotation.y += (-.3 + .6 * ease((t - 10.6) / .7)) * during(t, 10.3, 11.6, .3)
-    // Clapping for the child, he rocks from side to side with it and grins.
-    const along = during(t, 42, 47.4, .4), sway = Math.sin((t - 41.6) * Math.PI / .6)
-    const body = people.maker.who.bones
-    body.torso.rotation.z += .11 * sway * along
-    body.head.rotation.z += .16 * sway * along
-    if (along > 0) faces[0]({ smile: along, brows: .7 * along, gasp: 0 })
-    // A wide smile out from behind the cartons.
-    const beam = during(t, 36.6, 39.8, .5)
-    faces[1]({ smile: .5 * beam, brows: beam, gasp: .25 * beam })
-    // Hips and shoulders swing with the waving, up on the toes at each beat.
-    helper.bones.head.rotation.z += .14 * beam * Math.cos((t - 37) * 5.2)
-    helper.bones.torso.rotation.z += .13 * beam * Math.sin((t - 37) * 5.2)
-    helper.bones.hips.position.x -= .035 * beam * Math.sin((t - 37) * 5.2)
-    helper.bones.hips.position.y += .03 * beam * Math.abs(Math.sin((t - 37) * 5.2))
-    // Over the tray she grins at its cheering and bobs her head to it.
-    const tickled = during(t, 23.8, 26.4, .4)
-    helper.bones.head.rotation.z += .2 * tickled * Math.sin((t - 23.7) * Math.PI / .6)
-    if (tickled > 0) faces[1]({ smile: tickled, brows: .8 * tickled, gasp: 0 })
-    // Clapping, she sways with the child and grins.
-    const joins = during(t, 40.2, 44.9, .4), lilt = Math.sin((t - 41.6) * Math.PI / .6)
-    helper.bones.torso.rotation.z += .14 * joins * lilt
-    helper.bones.head.rotation.z += .16 * joins * lilt
-    helper.bones.hips.position.y += .025 * joins * Math.abs(lilt)
-    if (joins > 0) faces[1]({ smile: .5 * joins, brows: joins, gasp: .2 * joins })
+    // Arching back with his hands behind him.
+    maker.bones.torso.rotation.x += .16 * during(t, 42.4, 44, .6)
+    // Grinning down as he gives the dough and ruffles the child's hair.
+    const fond = during(t, 34.6, 39.4, .5)
+    if (fond > 0) faces[0]({ smile: fond, brows: .7 * fond, gasp: 0 })
+    // Smiles out from behind the cartons.
+    const beam = during(t, 36.6, 43.8, .7)
+    if (beam > 0) faces[1]({ smile: .7 * beam, brows: .3 * beam, gasp: 0 })
     crew.updateMatrixWorld(true)
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 44.8, 49))
@@ -647,33 +591,22 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
     // While he is at the bench she smiles down at the child.
     gaze('helper', small, during(t, 23.7, 25.5, .4))
-    gaze('child', PAPER, during(t, -1, 1.4) + during(t, 11.8, 13) + during(t, 47, 49))
-    gaze('child', him, during(t, 9.1, 11.9, .3))
-    // Full, she rubs her tummy and beams out at the lane.
-    gaze('child', v(-.6, .8, 0), during(t, 41.2, 44.2, .5) + during(t, 45.8, 47.4, .35))
-    child.bones.head.rotation.z += .16 * Math.sin(clock * 5) * during(t, 41.6, 44, .5)
-    gaze('child', v(-.39, 0, -.8), during(t, 4.5, 7.4))
-    gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 14.3, 14.8) + during(t, 34, 37.5))
-    // Eating, she holds her face up to the lane.
-    gaze('child', v(-.6, .95, 0), during(t, 37.4, 41.2, .4))
-    gaze('child', v(-.3, .9, .5), during(t, 13, 16.3, .4))
-    gaze('child', her, during(t, 16.3, 19.2, .4))
-    gaze('child', her, during(t, 19, 23.4, .5) + during(t, 26.8, 28))
-    gaze('child', v(-.3, 1.0, .5), during(t, 23.3, 26.9, .5))
-    gaze('child', her, during(t, 27.6, 30.8, .4))
-    gaze('child', v(.45, .9, -1.0), during(t, 30.8, 33.8, .4))
-    gaze('child', her, during(t, 37.9, 39.4, .35))
-    child.bones.torso.rotation.x -= .75 * during(t, 44.4, 45.5, .4)
-    child.bones.head.rotation.x -= .25 * during(t, 44.4, 45.5, .4)
-    // The maker answers the bow with a nod.
-    maker.bones.head.rotation.x -= .26 * during(t, 45.25, 45.85, .25)
-    child.bones.torso.rotation.z += .14 * during(t, 37.9, 39.5, .35) * Math.sin((t - 37.9) * 5.5)
-    child.bones.head.rotation.x -= .4 * biting(t)
-    child.bones.torso.rotation.x += .14 * biting(t)
-    // Under the pats she tips her head into his hand and wriggles.
-    child.bones.head.rotation.z += during(t, 37.2, 39, .3) * (.2 + .05 * Math.sin(clock * 11))
-    // Chin up as she waves, so her eyes are seen. This goes after the gaze, which would overwrite it.
-    helper.bones.head.rotation.x += .3 * beam
+    const lane = v(-.6, .95, .6), dough = childCup().add(v(0, .01, 0))
+    gaze('child', PAPER, during(t, -1, 2) + during(t, 10.4, 13.2) + during(t, 17.9, 19.8) + during(t, 46.8, 49))
+    gaze('child', him.clone().setY(1.2), during(t, 2, 3.8) + during(t, 9, 10, .4))
+    gaze('child', BALL, during(t, 4.2, 8.3))
+    gaze('child', lane, during(t, 13.6, 15.2, .5))
+    gaze('child', MEET, during(t, 22.4, 26, .5))
+    gaze('child', her, during(t, 19.7, 22.6, .5))
+    // Someone goes past in the lane; its eyes follow before the rest of it does, and after them.
+    gaze('child', v(-1.7 + 2.9 * ease((t - 27) / 2.9), 1.15, .9), during(t, 26.4, 30.3, .5))
+    gaze('child', him, during(t, 30.4, 31, .3) + during(t, 31.5, 36, .4))
+    gaze('child', dough, during(t, 36, 43.6, .5))
+    gaze('child', him, during(t, 37.3, 38.6, .4))
+    gaze('child', lane, during(t, 41.3, 42.6, .4))
+    gaze('child', ROLL, during(t, 43.5, 46.6, .5))
+    // Head tipped under his hand.
+    child.bones.head.rotation.z += .14 * during(t, 37.3, 38.8, .35)
     // She nods as she offers the tray, and again as she takes the parcels away.
     helper.bones.head.rotation.x -= .24 * (during(t, 21.6, 22.1, .25) + during(t, 26.9, 27.4, .25))
     if (passer) {
@@ -702,6 +635,19 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       for (const [from, to] of plan) if (t2 >= from) where = to
       thing.visible = !!where
       if (!where) continue
+      if (thing === treat) {
+        if (where instanceof T.Vector3) thing.position.copy(where).add(v(0, 0, .02 * Math.sin((t - 43.7) * Math.PI / .36) * during(t, 43.7, 45.9, .3)))
+        else if (Array.isArray(where)) {
+          if (where[0] === 'child') thing.position.copy(where[1] === 'both' ? childCup() : childPalm('R'))
+          else thing.position.copy(crew.worldToLocal(palmAt('maker', 'R'))).add(v(0, -.022, 0))
+        }
+        // Squeezed, it spreads one way and then the other.
+        const squeeze = during(t, 36.8, 43.4, .3) * Math.sin((t - 36.75) * Math.PI / .31)
+        const flat = during(t, 43.8, 45.9, .3)
+        thing.scale.set(1 + .16 * squeeze - .12 * flat, 1 - .1 * Math.abs(squeeze) - .18 * flat, 1 - .14 * squeeze + .45 * flat)
+        thing.rotation.set(2.2 * flat * Math.sin((t - 43.7) * Math.PI / .36), yawOf('child'), 0)
+        continue
+      }
       // Where it is put down next, to ease it there off the hand instead of jumping.
       const next = plan.find(([from]) => from > t2)
       if (typeof where === 'function') {
@@ -713,21 +659,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
           thing.position.copy(crew.worldToLocal(palmAt(who, 'L'))).add(crew.worldToLocal(palmAt(who, 'R'))).multiplyScalar(.5)
         } else {
           thing.position.copy(crew.worldToLocal(palmAt(who, side)))
-          if (thing === treat) {
-            if (who === 'child') {
-              const b = child.bones.handR
-              thing.position.copy(crew.worldToLocal(b.getWorldPosition(v()).lerp(b.localToWorld(holdOf('R')), .45)))
-            }
-            thing.position.y -= .03
-            // It goes down a bite at a time.
-            thing.scale.setScalar(who === 'child' ? 1 - .25 * ((t2 > 38 ? 1 : 0) + (t2 > 39.3 ? 1 : 0) + (t2 > 40.6 ? 1 : 0)) : 1)
-            continue
-          }
           // A thing in one hand hangs beside the palm, towards the middle.
           thing.position.add(v((side === 'L' ? .05 : -.05) * (nests.includes(thing) ? 0 : 1), 0, 0).applyAxisAngle(UP, yawOf(who)))
         }
         thing.position.y -= .045
-        thing.rotation.y = yawOf(who)
+        // A nest off the tray keeps the way it lay.
+        thing.rotation.y = thing === nests[2] || thing === nests[3] ? 0 : yawOf(who)
         // And off where it lay, it comes up into the hand.
         const i = plan.reduce((at, [from], k) => t2 >= from ? k : at, 0), last = i > 0 ? plan[i - 1][1] : null
         if (last && !Array.isArray(last) && thing !== treat)
@@ -786,26 +723,18 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       wound.scale.setScalar(.35 + .65 * ease((t - 2.6) / 2.4))
       wound.rotation.y = 4 * Math.min(t, 5.2)
     }
-    // Its face: delight at its games and its food, the mouth wide for each bite and working as it chews.
-    const joy = Math.min(1, during(t, 1.3, 3.3, .4) + during(t, 9.3, 12, .4) + during(t, 23.4, 26.9, .4) + during(t, 14, 16, .25) + during(t, 37.5, 42, .4))
-    const wide = during(t, 37.6, 38.1, .2) + during(t, 38.9, 39.4, .2) + during(t, 40.2, 40.7, .2)
-    const jaw = (during(t, 38.15, 38.95, .2) + during(t, 39.45, 40.25, .2) + during(t, 40.75, 41.5, .2)) * Math.abs(Math.sin(t * 11))
+    // Its face: pleased with what passes, and with what it is given.
+    const joy = Math.min(1, .5 * during(t, 27.6, 29.8, .6) + during(t, 34.6, 39.4, .5) + .45 * during(t, 41.4, 46.8, .6))
     for (const face of childFaces) {
       const set = (name: string, amount: number) => { if (name in face.morphTargetDictionary!) face.morphTargetInfluences![face.morphTargetDictionary![name]] = amount }
-      set('smile', joy); set('brows', .8 * joy)
+      set('smile', joy); set('brows', .6 * joy)
       // Otherwise its mouth and frown are left to its idle round.
-      if (joy > 0) { set('aa', Math.max(wide, .55 * jaw)); set('pp', .5 * jaw); set('frown', 0); set('knit', 0); set('worry', 0) }
+      if (joy > 0) { set('aa', 0); set('pp', 0); set('frown', 0); set('knit', 0); set('worry', 0) }
     }
-    // Each bite takes a mouthful out of what it holds.
-    const bitten = [38.05, 39.35, 40.65].filter(at => t >= at).length
-    treat.children[0].scale.setScalar(.5 - .12 * bitten)
-    // Under their hand it dribbles: it rides the palm at the top of each stroke, is pushed to the floor and comes back up.
-    const play = during(t, 5.1, 7.4, .3)
-    const paw = crew.worldToLocal(palmAt('child', 'R'))
-    const stroke = ((t - 5.5) / .6 % 1 + 1) % 1, flight = Math.min(1, Math.abs(stroke - .5) / .35)
-    const bounced = BALL.y + Math.max(0, paw.y - .06 - BALL.y) * Math.sin(flight * Math.PI / 2)
-    ball.position.copy(BALL).lerp(v(paw.x, bounced, paw.z), play)
-    ball.rotation.set(.3 + 2 * play * Math.sin(t * 5), t > 5.1 ? 3 * ease((t - 5.1) / 2.3) : 0, .5)
+    const away = v(-1, 0, .35).normalize()
+    const rolled = POKES.reduce((sum, at) => sum + Math.sin(Math.PI * Math.min(1, Math.max(0, (t - at) / .65))), 0)
+    ball.position.copy(BALL).addScaledVector(away, .045 * rolled)
+    ball.rotation.set(.3, .5 * ease((t - 5.5) / 2), .5 + rolled * .045 / .065)
     // Strands hang from their fingers while they work the trough: they draw out of the dough as the hands lift, sag in
     // loose waves and swing, the lower ones lagging behind.
     for (const [i, side] of (['L', 'R'] as const).entries()) {

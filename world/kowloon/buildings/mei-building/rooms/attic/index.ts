@@ -1,23 +1,20 @@
 import type { Fitting } from '../module'
 
-// The attic over a home, filled as the room below is, after the roof house on section drawing 1: a mattress under the
-// low ceiling, the folding table and stools, drawer towers and a slung bed from Mei's old loft, and hung things.
+// The attic over a home, after the roof house on section drawing 1: a mattress under the low ceiling, a folding table
+// and stool, a drawer tower and a slung bed from Mei's old loft, and hung things.
+// Laid out clear of the ladder hole (x 0 to .8, z .4 to 1.8): the mat along the east wall, the drawers under the
+// window, and a low table with its stool between them. attic-finish.ts stands the cases and clothes on the south wall.
 export const attic: Fitting = {
   name: 'Attic',
   items: [
-    ['mat', 1.87, 1.3, 'e', 0.75, 1.7],
-    ['mei-drawers', 1, 0.23, 'n', 0, 0],
-    ['tvcabinet', 1.7, 0, 'n', 0, 0],
-    ['table', 1.2, 1, 'n', 0.55, 0.55],
-    ['homesit2', 1.63, 1.15, 'e', 0.3, 0.3],
-    ['stool', 1.3, 0.6, 'n', 0, 0],
-    ['cookcorner', 0.82, 1.75, 's', 0, 0],
+    ['mat', 1.9, 0.95, 'e', 0.75, 1.7],
+    ['mei-drawers', 1.25, 0.23, 'n', 0, 0],
+    ['table', 1.15, 0.82, 'n', 0.5, 0.5],
+    ['stool', 1.14, 1.34, 'n', 0, 0],
+    ['homesit2', 1.14, 1.34, 's', 0.3, 0.3],
     ['mei-hungbed', 1.9, 1.05, 'n', 0, 0],
-    ['cage', 0.5, 0.4, 'n', 0, 0, .377],
-    ['stool', 1.55, 1.4, 'n', 0, 0],
+    ['cage', 0.42, 0.22, 'n', 0, 0, .377],
     ['bags', 0.35, 0, 'n', 0, 0],
-
-
   ],
 }
 

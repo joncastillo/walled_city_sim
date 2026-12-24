@@ -1,4 +1,5 @@
 //<jerry-can
+import { hungTube } from '../../../../../components/household/hung-tube'
 import { jerryCan as fuelCan, oilPatch } from '../../../../../components/props/jerry-can'
 //jerry-can>
 import { sections } from '../../../shops/shared/said'
@@ -122,10 +123,10 @@ export function sacks() {
   rod(g, [.37, 0, .34], [.39, .24, .3], .022, shopFinish('rosewood', .7), 8)
   said('shop-biscuit-tin')
   // A fluorescent tube on its batten, high on the left, slung on two wires from above.
-  box(g, [-.55, 1.96, -.12], [.6, .055, .06], '#6a675c')
-  for (const x of [-.8, -.3]) wire(g, [[x, 1.98, -.12], [x + .02, 2.3, -.13], [x, 2.55, -.14]], .003, new T.MeshStandardMaterial({ color: '#2a2620' }))
-  rod(g, [-.81, 1.92, -.1], [-.29, 1.92, -.1], .019, new T.MeshBasicMaterial({ color: '#eef6dc' }), 10)
-  for (const x of [-.825, -.275]) box(g, [x, 1.925, -.1], [.03, .045, .045], '#cfccc0')
+  const tube = hungTube(.6, 1.6, .59)
+  tube.position.set(-.55, 1.96, -.11)
+  tube.rotation.y = Math.PI / 2
+  g.add(tube)
   const glow = new T.PointLight('#e8f4dc', .5, 2, 2)
   glow.position.set(-.55, 1.85, .05)
   g.add(glow)

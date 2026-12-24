@@ -10,6 +10,7 @@ import { goodsShelf } from '../../../components/household/goods-shelf'
 import { reclaimed } from '../../../materials/reclaimed'
 import { hungBags } from '../../../components/household/hung-bags'
 import { hungBed } from '../../../components/household/hung-bed'
+import { bedOverBed } from '../../../components/household/hung-bed/over-bed'
 import { umbrella } from '../../../components/household/umbrella'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { plasticChair } from '../../../components/household/plastic-chair'
@@ -156,6 +157,8 @@ export const oldHome: Record<string, () => T.Object3D> = {
     return g
   }, 'thing-hung-bags', 1.72),
   'mei-hungbed': loose(() => hungBed(reclaimed(1), .66, 1.7, .8), 'thing-hung-bed', 1.65),
+  // 10/F, the flat with the washing machine: in place of the modelled bed of the same size.
+  hungbed2: loose(() => bedOverBed(reclaimed(1)), 'thing-hung-bed'),
   'mei-drawers': loose(() => plasticDrawers(5, 3), 'home-plastic-drawers'),
   'mei-attic-bags': loose(atticBags, 'thing-hung-bags'),
   'mei-attic-hung': loose(atticHung, 'thing-hung-bags'),

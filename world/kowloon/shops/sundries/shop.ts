@@ -1,3 +1,4 @@
+import { hungTube } from '../../../../components/household/hung-tube'
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { box, glow, light } from '../../../../engine/objects'
@@ -61,8 +62,10 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   said('shop-gumball')
   stockedShelves(g, center, shop.back)
   said('shop-sundries-shelves')
-  box(g, [center, 2.72, face + 1.31], [1.24, 0.04, 0.1], glow('#f4e5bb', 2.2))
-  for (const dx of [-.5, .5]) box(g, [center + dx, 2.92, face + 1.31], [.012, .36, .012], '#2b2c29')
+  const tube = hungTube(1.24, 1.7, .36)
+  tube.position.set(center, 2.76, face + 1.31)
+  tube.rotation.y = Math.PI / 2
+  g.add(tube)
   said('shop-tube-light')
   light(scene, [center, 2.36, face + 1.31], '#ffe0aa', 4, 3.8)
 }
