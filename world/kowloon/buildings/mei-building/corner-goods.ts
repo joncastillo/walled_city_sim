@@ -9,6 +9,8 @@ import { timber } from '../../../../components/household/storeroom'
 function put(g: T.Object3D, geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) {
   const mesh = new T.Mesh(geometry, material)
   mesh.position.set(x, y, z)
+  // Added after the floor's light was baked, so no new box may enter the bake.
+  mesh.userData.excludeFromBake = true
   g.add(mesh)
   return mesh
 }

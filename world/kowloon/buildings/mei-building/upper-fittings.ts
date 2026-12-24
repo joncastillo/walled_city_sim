@@ -12,6 +12,8 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
   const storey = (n: number) => {
     const g = new T.Group()
     g.userData.storey = n
+    // Added after the light was baked.
+    g.userData.excludeFromBake = true
     parent.add(g)
     return g
   }
