@@ -5,6 +5,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { corrugatedSheet } from '../../../../../components/architecture/corrugated-sheet'
 import { crate, mop, peelTray, potPlant, sausages } from '../../../../../components/household/balcony-things'
 import { flat, homeY, partition } from './plan'
+import { cageFittings, cageRoof } from './home-cage-fittings'
 
 export function homeCage(parent: T.Group) {
   const g = new T.Group()
@@ -13,15 +14,10 @@ export function homeCage(parent: T.Group) {
   parent.add(g)
   const metal = aged('#416456')
   const rail = aged('#655445')
-  // A steel floor tray on an angle frame, boards laid across it with gaps.
-  box(g,[0,.562,-.405],[2.7,.012,.8],rail)
-  for (let i=0;i<5;i++) box(g,[0,.592,-.08-i*.163],[2.66+(i%2)*.02,.046,.15],aged(i%2 ? '#6f5a44' : '#5d4a38'))
-  for (const z of [-.012,-.806]) box(g,[0,.59,z],[2.74,.075,.018],metal)
-  for (const side of [-1,1]) box(g,[side*1.362,.59,-.405],[.018,.075,.81],metal)
-  // The roof: a rusting corrugated sheet on two cross bars, lapping past the front.
-  g.add(corrugatedSheet(-1.42,1.42,2.325,0,-.9,.07,aged('#77685a'),{ pitch:.076, rise:.012, seed:41 }))
-  for (const z of [-.05,-.78]) box(g,[0,2.29,z],[2.76,.028,.03],metal)
-  for (const side of [-1,1]) box(g,[side*1.34,2.29,-.41],[.028,.028,.76],metal)
+  box(g,[0,.59,-.405],[2.72,.065,.81],rail)
+  cageRoof(g)
+  cageFittings(g,metal,rail)
+  for (const z of [-.025,-.8]) box(g,[0,2.285,z],[2.78,.035,.035],metal)
   for (const y of [.65,1.05,1.85,2.24]) {
     box(g,[0,y,-.79],[2.71,.028,.01],metal)
     for (const side of [-1,1]) box(g,[side*1.34,y,-.387],[.01,.028,.774],metal)
