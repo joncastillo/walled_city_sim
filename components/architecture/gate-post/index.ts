@@ -31,19 +31,60 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     o.add(part)
   }
   const dark = new T.MeshStandardMaterial({ color: '#160f14', roughness: .8 })
-  slab(0, .2, .14, 0, render(seed + 1, '#8c6650', c => {
-    c.strokeStyle = 'rgba(40,24,22,.75)'; c.lineWidth = 4; c.lineCap = 'round'
-    c.font = '54px "Segoe Print", cursive'; c.fillStyle = 'rgba(46,28,26,.7)'; c.fillText('126', 70, 300); c.fillText('39', 92, 370)
+  slab(0, .2, .14, 0, render(seed + 1, '#83604a', c => {
     const q = random(seed + 7)
     for (let i = 0; i < 16; i++) { const x = 40 + q() * 170, y = 260 + q() * 190; c.beginPath(); c.moveTo(x, y); c.lineTo(x + q() * 60 - 20, y + q() * 40 - 10); c.stroke() }
+    // Long scores from crates and barrows, pale where they cut through the paint.
+    for (let i = 0; i < 70; i++) {
+      const x = q() * 256, y = 300 + q() * 640, long = 20 + q() * q() * 220, lean = (q() - .5) * 30
+      c.lineWidth = 1 + q() * 2.5
+      for (const [dx, tone] of [[0, 'rgba(232,212,182,.55)'], [2.5, 'rgba(30,16,12,.45)']] as const) { c.strokeStyle = tone; c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx + lean, y + long); c.stroke() }
+    }
+    // Paint flaked away to grey render, each scar shadowed along its top.
+    for (let i = 0; i < 16; i++) {
+      const x = i % 2 ? q() * 30 : 226 + q() * 30, y = 60 + q() * 900, R = 8 + q() * q() * 34
+      const scar = (dy: number, tone: string) => { c.fillStyle = tone; c.beginPath(); const s = random(seed + 70 + i); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, d = R * (.4 + s() * .8); c.lineTo(x + Math.cos(a) * d * .7, y + dy + Math.sin(a) * d * 1.7) } c.fill() }
+      scar(-3, 'rgba(26,16,12,.8)'); scar(0, '#9a8c80')
+    }
   }))
+  // Old nail and screw heads left from signs, each bleeding rust.
+  const nail = new T.MeshStandardMaterial({ color: '#57463c', roughness: .5, metalness: .65 })
+  const weep = new T.MeshStandardMaterial({ color: '#5c301a', roughness: .85, transparent: true, opacity: .55, depthWrite: false })
+  const q = random(seed + 77)
+  for (let i = 0; i < 11; i++) {
+    const x = (i % 2 ? .072 : -.074) + (q() - .5) * .012, y = .25 + i * (height - .4) / 11 + q() * .09
+    const head = new T.Mesh(new T.SphereGeometry(.006 + q() * .003, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), nail)
+    head.position.set(x, y, .07); o.add(head)
+    const long = .03 + q() * .1, run = new T.Mesh(new T.PlaneGeometry(.005 + q() * .004, long), weep)
+    run.position.set(x, y - long / 2 - .004, .0708); o.add(run)
+  }
+  // Splintered bites out of the leading edges, deepest at barrow height.
+  for (let i = 0; i < 34; i++) {
+    const bite = new T.Mesh(new T.TetrahedronGeometry(.006 + q() * q() * .014, 0), i % 3 ? dark : nail)
+    bite.position.set((i % 2 ? .099 : -.099), .1 + q() * q() * (height - .2), .066)
+    bite.scale.set(.6, 1.8 + q() * 2, .5); bite.rotation.set(q(), q(), q() * .6); o.add(bite)
+  }
   slab(-.12, .045, .15, 0, dark)
   slab(.122, .055, .12, -.02, dark)
   slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#a8908a', c => {
     const q = random(seed + 9)
-    c.strokeStyle = 'rgba(146,24,36,.8)'; c.lineWidth = 17; c.lineCap = 'round'
-    c.fillStyle = 'rgba(150,22,36,.85)'; c.beginPath(); c.moveTo(52, 590); c.bezierCurveTo(90, 545, 170, 540, 158, 585); c.bezierCurveTo(150, 640, 112, 700, 84, 690); c.bezierCurveTo(70, 660, 118, 612, 96, 600); c.closePath(); c.fill()
-    for (let i = 0; i < 420; i++) { c.fillStyle = q() < .55 ? 'rgba(168,144,138,.65)' : 'rgba(146,24,36,.5)'; c.fillRect(45 + q() * 125, 535 + q() * 175, 2 + q() * 5, 2 + q() * 5) }
+    // A figure 7 slapped on with a loaded brush: separate bristle tracks that run dry at the end, and two drips.
+    c.lineCap = 'round'
+    const stroke = (from: number[], bend: number[], to: number[], wide: number) => {
+      for (let i = 0; i < 26; i++) {
+        const off = (i / 25 - .5) * wide + (q() - .5) * 3, stop = .7 + q() * .3 - (i % 5 ? 0 : .12)
+        c.strokeStyle = `rgba(${132 + Math.round(q() * 36)},${20 + Math.round(q() * 14)},30,${.55 + q() * .4})`
+        c.lineWidth = 2 + q() * 3.5; c.beginPath(); c.moveTo(from[0] + off * .25, from[1] + off)
+        for (let t = .1; t <= stop; t += .1) c.lineTo((1 - t) ** 2 * from[0] + 2 * t * (1 - t) * bend[0] + t * t * to[0] + off * t, (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * bend[1] + t * t * to[1] + off * (1 - t))
+        c.stroke()
+      }
+    }
+    stroke([52, 578], [104, 556], [166, 566], 24)
+    stroke([160, 566], [120, 620], [96, 722], 28)
+    c.fillStyle = 'rgba(138,22,30,.8)'
+    for (const [x, y, long] of [[66, 586, 54], [101, 712, 36]]) { c.fillRect(x, y, 4, long); c.beginPath(); c.arc(x + 2, y + long, 4.5, 0, 7); c.fill() }
+    // The render has lifted through the paint since.
+    for (let i = 0; i < 160; i++) { c.fillStyle = 'rgba(172,146,138,.7)'; c.fillRect(45 + q() * 130, 540 + q() * 190, 1 + q() * 4, 1 + q() * 3) }
   }))
   // Mould and old splashes mottle the wall past the post.
   const mould = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .9, map: canvasMap(256, 1024, c => {
@@ -60,11 +101,36 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     o.add(m)
   }
   run(.3, height, .022); run(.2, .52, .045); run(.5, .55, .056); run(1.21, 1.235, .034)
-  // Cables as glossy rubber hose, so each one carries its own line of light.
-  const rubber = new T.MeshPhysicalMaterial({ color: '#2a2026', roughness: .3, clearcoat: .8, clearcoatRoughness: .25 })
+  // Cables as glossy rubber hose, so each one carries its own line of light: moulded ribs, dust and old splashes.
+  const skin = canvasMap(1024, 64, c => {
+    const q = random(seed + 63)
+    c.fillStyle = '#1c161a'; c.fillRect(0, 0, 1024, 64)
+    for (let x = 0; x < 1024; x += 9) { c.fillStyle = 'rgba(4,2,4,.7)'; c.fillRect(x, 0, 3, 64); c.fillStyle = 'rgba(96,86,92,.22)'; c.fillRect(x + 3, 0, 2, 64) }
+    for (let i = 0; i < 1500; i++) { const x = 1024 * (1 - q() ** 2.2); c.fillStyle = `rgba(128,106,86,${.1 + q() * .3})`; c.fillRect(x, q() * 64, 1 + q() * q() * 22, 1 + q() * 2) }
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(150,140,128,.35)'; c.fillRect(q() * 1024, q() * 64, 6 + q() * 30, 1.5) }
+  })
+  skin.wrapS = T.RepeatWrapping
+  // Along the tube u runs from the head to the floor, so the dust thickens at the far end.
+  const rubber = new T.MeshPhysicalMaterial({ map: skin, bumpMap: skin, bumpScale: 1.4, roughness: .34, clearcoat: .7, clearcoatRoughness: .28 })
+  const tape = new T.MeshStandardMaterial({ color: '#4f4330', roughness: .6 })
+  const tie = new T.MeshStandardMaterial({ color: '#8a8478', roughness: .4, metalness: .75 })
   for (const [k, radius] of [.05, .044, .036].entries()) {
     const path = new T.CatmullRomCurve3([[.74 - k * .095, height, .02], [.73 - k * .1, 1.5, .03 + k * .05], [.62 - k * .13, .78, .06 + k * .05], [.42 - k * .1, .3, .1 + k * .02], [.26 - k * .05, .05, .14 + k * .08]].map(p => new T.Vector3(...p)))
-    o.add(new T.Mesh(new T.TubeGeometry(path, 60, radius, 10), rubber))
+    o.add(new T.Mesh(new T.TubeGeometry(path, 90, radius, 14), rubber))
+    const collar = (t: number, r: number, thick: number, m: T.Material) => {
+      const ring = new T.Mesh(new T.CylinderGeometry(r, r, thick, 14, 1, true), m)
+      ring.position.copy(path.getPointAt(t))
+      ring.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), path.getTangentAt(t))
+      o.add(ring)
+    }
+    // A taped repair on each hose at its own height, and twisted wire binding where they were tidied once.
+    const at = .2 + k * .17
+    for (let i = 0; i < 4; i++) collar(at + i * .011, radius + .0022 - (i % 2) * .0008, .026, tape)
+    for (const t of [.12, .47]) { collar(t + k * .008, radius + .003, .006, tie); collar(t + k * .008 + .006, radius + .0028, .004, tie) }
+  }
+  // Rusted nail heads stand proud of the post, and a split has opened beside the lower one.
+  for (const [x, y] of [[-.06, 2.08], [.05, 1.62], [-.045, .96], [.06, .58]]) {
+    rod(o, [x, y, .07], [x, y, .077], .008, new T.MeshStandardMaterial({ color: '#4a2e22', roughness: .5, metalness: .6 }), 8)
   }
   rod(o, [.22, .46, .02], [.4, .36, .03], .016, '#5a3a2c')
   // Water stains run down from the head of the wall and the post.

@@ -79,7 +79,8 @@ export function doorFrame(w: T.Object3D, a: number, b: number, head = 2.05, pain
   const paint = finish(paintColour, .5, 0, 'wood')
   for (const x of [a - .03, b + .03]) block(w, [x, head / 2, .008], [.065, head, .026], paint)
   block(w, [(a + b) / 2, head + .033, .009], [b - a + .128, .068, .03], paint)
-  block(w, [(a + b) / 2, .008, 0], [b - a, .016, .05], finish('#77705f', .8, 0, 'wood'))
+  // A hair short of the opening, so its ends hide in the jambs and share no face with a leaf standing open.
+  block(w, [(a + b) / 2, .008, 0], [b - a - .004, .016, .05], finish('#77705f', .8, 0, 'wood'))
   const x = hinge === 'left' ? a + .008 : b - .008
   for (const y of [.28, 1.72]) {
     block(w, [x, y, .012], [.022, .095, .006], iron())
