@@ -4,7 +4,7 @@
 //<rice-price
 //<pears
 import { repaint } from '../../../../materials/painted'
-import { pearLeaves } from './pear-leaves'
+import { pearLeaves, pearSkins } from './pear-leaves'
 //pears>
 import { riceSpill } from './counter-goods'
 //rice-price>
@@ -107,6 +107,7 @@ export function freshStock(g:T.Group,wood:T.Material){
         if(kind==='onion') onionString(g,6.0,y+.3,z-.19)
         //onions>
         //<pears
+        if(kind==='pear') pearSkins(g.children.slice(from, from+fruit))
         if(kind==='pear') pearLeaves(g,x,y+.018,z)
         //pears>
         said(crop[kind])
