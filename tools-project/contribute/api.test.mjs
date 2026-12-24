@@ -424,9 +424,11 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Left out: a finished object, Kwong Wing, one with no code named, one being worked on, one with a new picture, one a rented machine holds.
   const items = [item('kettle'), item('done', { status: 'Done' }), item('wing', { group: 'Building 2' }), item('bare', { note: null }), item('busy', { note: note + ' It is being worked on now.' }),
     item('fresh', { shots: [{ id: 'cd'.repeat(32), at: '2026-12-23T09:00:00Z', score: 50 }] }), item('rented')]
-  const board = async list => (({ offered, withdrawn }) => [offered, withdrawn])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: list } })).data)
+  // An open wall task from the scene records is offered too.
+  const wall = { key: 'lane/wall/meis-building/4f-landing/south', title: "Mei's building / 4/F Landing: south wall", note: 'Drawn by world/kowloon/mei-building/build.ts and the modules it calls.' }
+  const board = async (list, tasks = [wall]) => (({ offered, withdrawn }) => [offered, withdrawn])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: list, tasks } })).data)
   assert.equal((await call('PUT', 'work/held', { token: 'tx2-key', body: { keys: ['rented'], hours: 6 } })).data.held, 1)
-  assert.deepEqual(await board(items), [1, 0])
+  assert.deepEqual(await board(items), [2, 0])
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
   // A computer without Node is not handed the object. One with it gets the object before any narration.
   const claim = (who, hardware) => call('POST', 'claim', { token: who, body: { tools: ['claude'], hardware } })
@@ -436,13 +438,14 @@ test('helpers are offered the unfinished objects of the work board that name the
   assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
   // The project's agents can ask which objects helpers hold. The same board again offers nothing twice.
-  assert.deepEqual((await call('GET', 'work/taken', { token: 'tx2-key' })).data.keys, ['kettle'])
+  assert.deepEqual((await call('GET', 'work/taken', { token: 'tx2-key' })).data, { keys: ['kettle'], tasks: [] })
   assert.equal((await call('GET', 'work/taken', { token })).status, 401)
   assert.deepEqual(await board(items), [0, 0])
   // Once the rented machine lets go, its object is offered. When the project finishes it first, the offer is withdrawn.
   await call('PUT', 'work/held', { token: 'tx2-key', body: { keys: [] } })
   assert.deepEqual(await board(items), [1, 0])
-  assert.deepEqual(await board(items.map(one => one.key === 'rented' ? { ...one, status: 'Done' } : one)), [0, 1])
+  // The same goes for a wall task that is no longer open in the scene records.
+  assert.deepEqual(await board(items.map(one => one.key === 'rented' ? { ...one, status: 'Done' } : one), []), [0, 2])
 })
 
 test('the work board is sent with a key and shown to signed-in people only', async () => {

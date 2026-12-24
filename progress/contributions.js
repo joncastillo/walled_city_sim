@@ -164,11 +164,23 @@ $('own-picture').onchange = async event => {
   } catch (error) { say(error.message || 'That file could not be read as a picture.') }
   event.target.value = ''
 }
+// The steps differ by computer. Windows has a starter to double-click. A Mac or Linux takes one line in Terminal
+// that fetches the newest helper into the folder kowloon-helper and starts it.
+let windows = /win/i.test(navigator.platform || navigator.userAgent), key = ''
+function steps() {
+  for (const part of document.querySelectorAll('[data-os]')) part.hidden = (part.dataset.os === 'win') !== windows
+  $('other-os').textContent = windows ? 'Steps for a Mac or Linux' : 'Steps for Windows'
+  // The whole line, ready to paste, so nobody has to put the pieces together.
+  const start = windows ? 'python contribute.py' : 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py'
+  if (key) $('shown-key').value = start + ' start --key ' + key
+}
+$('other-os').onclick = () => { windows = !windows; steps() }
+steps()
 $('make-key').onclick = async () => {
   try {
     const made = await post('key', {})
-    // The whole line, ready to paste, so nobody has to put the pieces together.
-    $('shown-key').value = 'python contribute.py start --key ' + made.key
+    key = made.key
+    steps()
     $('shown-key').hidden = $('copy-key').hidden = false
     say('Copy the line now and paste it where you run the helper. It is not shown again.')
   } catch (error) { say(error.message) }

@@ -30,7 +30,7 @@ It also needs a key that links it to your account. Sign in on the website, open 
 Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
-import argparse, difflib, fnmatch, hashlib, json, os, platform, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+import argparse, builtins, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
 from pathlib import Path
 from typing import NoReturn
 
@@ -43,6 +43,10 @@ SAVED, COPY = HOME / 'account.json', HOME / ('walled_city_sim' if SLOT < 2 else 
 # Without git, the script keeps the project's files as downloaded in KEPT and lets the agent work in COPY.
 KEPT = HOME / ('files-as-sent' if SLOT < 2 else 'files-as-sent-%s' % SLOT)
 GITHUB = 'https://github.com/'
+# On a Mac or Linux the program is python3. Every message names the one this computer has.
+RUN = 'python contribute.py' if os.name == 'nt' else 'python3 contribute.py'
+# Where the AI tools live on a Mac or Linux when the terminal's own search does not find them.
+PLACES = ['~/.local/bin', '~/.claude/local', '/opt/homebrew/bin', '/usr/local/bin', '~/.npm-global/bin']
 # Folders an agent may fill that are never part of the work.
 SKIP = ['.git', 'node_modules', '__pycache__', 'dist', '.local', '.wrangler', '.venv', '.claude', '.codex']
 MOST = 8
@@ -89,9 +93,42 @@ Change nothing else. Reply with one sentence on what you did.
 """
 
 
+def print(*words, **how):
+    """Print as usual, with the command this computer uses in place of "python contribute.py"."""
+    builtins.print(*(word.replace('python contribute.py', RUN) if isinstance(word, str) else word for word in words), **how)
+
+
 def stop(*lines) -> NoReturn:
     """End with a plain message the person can act on."""
-    sys.exit('\n' + '\n'.join(lines))
+    sys.exit(('\n' + '\n'.join(lines)).replace('python contribute.py', RUN))
+
+
+def trust_the_mac_list():
+    """Python from python.org on a Mac comes without its list of trusted sites, so every request would fail.
+
+    The Mac keeps a list of its own. Use that one when Python has none.
+    """
+    listed = '/etc/ssl/cert.pem'
+    if sys.platform != 'darwin' or not os.path.exists(listed):
+        return
+    try:
+        if not ssl.create_default_context().cert_store_stats()['x509_ca']:
+            trusted = ssl.create_default_context(cafile=listed)
+            urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=trusted)))
+    except (OSError, ssl.SSLError):
+        pass
+
+
+def find(name):
+    """The path of a program: where the terminal finds it, or one of the usual places on a Mac or Linux."""
+    found = shutil.which(name)
+    if found or os.name == 'nt':
+        return found
+    for place in PLACES:
+        spot = Path(place).expanduser() / name
+        if spot.is_file() and os.access(str(spot), os.X_OK):
+            return str(spot)
+    return None
 
 
 def call(method, path, token=None, body=None, files=None):
@@ -132,7 +169,7 @@ def call(method, path, token=None, body=None, files=None):
 
 def probe(name):
     """Is the tool here and signed in? Returns its path and, when it cannot be used, the reason."""
-    tool, path = TOOLS[name], shutil.which(name)
+    tool, path = TOOLS[name], find(name)
     if not path:
         return None, 'Cannot find %s on this computer. Install it from %s and run this script again.' % (tool['program'], tool['install'])
     try:
@@ -977,7 +1014,8 @@ def page(args):
         print('No browser opened. Go to that address and sign in with your account.')
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    trust_the_mac_list()
+    parser = argparse.ArgumentParser(description=(__doc__ or '').replace('python contribute.py', RUN), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', nargs='?', default='run', choices=['run', 'start', 'work', 'check', 'choose', 'status', 'page'])
     parser.add_argument('--key', help='the key that links this computer to your account, from Connect this computer on your contributions page; needed on first use')
     parser.add_argument('--tool', action='append', choices=list(TOOLS), help='which AI may work; give it twice for both')
