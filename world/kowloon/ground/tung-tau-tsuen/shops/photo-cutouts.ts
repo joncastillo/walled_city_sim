@@ -3,6 +3,7 @@ import { lightGraphics } from '../../../../../engine/quality'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { produceTray } from '../../../../../components/street/market-stall/wares'
 import { hydrant } from '../../../../../components/street/hydrant'
+import { stallStock } from '../../../../../components/street/market-stall/stock'
 import { motorbike } from '../../../../../components/vehicles/motorbike'
 import { estateMarket } from '../../../north-block/estate-market'
 import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-block/road-junction-fittings'
@@ -82,7 +83,9 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   const produce: [string, string, string][][] = [[['apple', '\u{860b}\u{679c}', '$1'], ['pear', '\u{96ea}\u{68a8}', '$1'], ['lime', '\u{9752}\u{6ab8}', '5\u{6beb}']], [['potato', '\u{756a}\u{85af}', '$1'], ['onion', '\u{6d0b}\u{8471}', '8\u{6beb}'], ['lychee', '\u{8354}\u{679d}', '$3']]]
   estateMarket(far, far, blockers, low, i => {
     const table = marketStall({ width: 2.2, depth: .85, seed: 40 + i, ...(i % 2 ? { skirt: '#2f5c46' } : { awning: { paint: '#5f7560', stripe: '#31556a' } }) })
-    produce[i % 2].forEach(([kind, name, price], j) => {
+    const other = ([undefined, 'greens', 'eggs', undefined, 'enamel', 'clothes'] as const)[i]
+    if (other) table.add(stallStock(other, 2.2, 300 + i))
+    else produce[i ? 1 : 0].forEach(([kind, name, price], j) => {
       const tray = produceTray(kind as Parameters<typeof produceTray>[0], name, price, 300 + i * 7 + j)
       tray.position.set((j - 1) * .66, .867, 0)
       table.add(tray)
