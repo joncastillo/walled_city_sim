@@ -4,6 +4,7 @@
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
+import { goodsShelf } from '../../../components/household/goods-shelf'
 import { reclaimed } from '../../../materials/reclaimed'
 import { hungBags } from '../../../components/household/hung-bags'
 import { hungBed } from '../../../components/household/hung-bed'
@@ -67,6 +68,8 @@ const loose = (build: () => T.Object3D, id: string, y = 0) => () => {
 
 export const oldHome: Record<string, () => T.Object3D> = {
   ...meisThings,
+  // The high shelf of stored goods, pushed north to clear the rack over the bed.
+  highshelf: () => { const g = new T.Group(), shelf = goodsShelf(); shelf.position.x = .1; g.add(shelf); return g },
   'mei-wardrobe': () => cut(-8.1, 0, -2.85, quarter, g => familyWardrobe(g, 0)),
   'mei-bags': () => cut(-8.0, 0, -3.2, quarter, g => only(g, doc => doc === 'home-shopping-bags', inner => storage(inner, 0))),
   // The family table with rice bowls, chopsticks, water jug, homework and stools.

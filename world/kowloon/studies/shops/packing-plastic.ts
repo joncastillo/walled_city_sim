@@ -1,7 +1,7 @@
 // What is rigged over the packing shop against the drips, after P36: sagging polythene, sacking and a
 // striped nylon sheet tied to bamboo poles, bundles lashed up beneath them and a boxed timber beam.
 // P36 shows the sheeting and beam. The nylon stripes, ties and bundles are inferred.
-import { T, box, rod, random, canvasMap, wire, place } from './kit'
+import { T, box, rod, random, canvasMap, wire, place, crinkled } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glossy } from '../../../../materials/shop-reflection'
 
@@ -41,6 +41,12 @@ function skin(kind: Kind, seed: number) {
       c.stroke()
     }
     if (relief) return
+    // Thin film catches the light along its creases.
+    if (kind !== 'sacking') {
+      c.globalCompositeOperation = 'multiply'
+      c.drawImage(crinkled().image as CanvasImageSource, 0, 0, 512, 512)
+      c.globalCompositeOperation = 'source-over'
+    }
     // Black drip water and silt gathered in the belly, and run marks towards it.
     for (let i = 0; i < 70; i++) {
       const spread = i < 40 ? .28 : 1, x = 256 + (r() - .5) * 512 * spread, y = 256 + (r() - .5) * 512 * spread, reach = 8 + r() ** 2 * 70
