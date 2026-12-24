@@ -4,12 +4,22 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { painted } from '../../../../materials/painted'
 import { reclaimed } from '../../../../materials/reclaimed'
+import { onWall, windowFrame } from './flat-kit'
 import { doorway, type Placed } from './layout'
 import { brickWall } from './roof-brick'
 import { bareBulb } from './roof-bulb'
 import { corrugated, screed, fixings } from './roof-sheets'
 
 const unseen = new T.MeshStandardMaterial({ visible: false })
+
+// The passage's own window on the lane side gets the same joinery as the flats'.
+function passageWindow(g: T.Group, { x, z, room }: Placed, y: number) {
+  const storey = new T.Group(), east = x + room.width
+  storey.position.y = y
+  g.add(storey)
+  const wall = onWall(storey, { from: [east, z], to: [east, z + room.depth] })
+  for (const w of room.windows) windowFrame(wall, w.from, w.to, w.sill, w.head, null)
+}
 
 export function roofTenements(g: T.Group, y: number, rooms: Placed[]) {
   const [landing, front, side] = rooms
@@ -33,6 +43,7 @@ export function roofTenements(g: T.Group, y: number, rooms: Placed[]) {
   box(g, [(entry.east + entry.west) / 2, y + 2.11, z - .034], [.86, .12, .068], timber)
   for (const at of [gate.north - .04, gate.south + .04])
     box(g, [gate.east + .035, y + 1.26, at], [.07, 2.52, .08], timber)
+  passageWindow(g, landing, y)
   brickWall(g, landing.x, -2.65, y, landing.z)
   screed(g, landing, y)
   // Shoring under the roof slab, wedged tight, and a bare light on a sagging supply.

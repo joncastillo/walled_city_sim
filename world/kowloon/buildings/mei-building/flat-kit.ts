@@ -8,6 +8,7 @@ import { fine } from '../../../../materials/fine'
 import { asCloth } from '../../../../materials/grain'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { frameOf, still, type Point } from './flat-shell'
+import { casements } from './flat-window'
 
 type Span = { from: Point, to: Point }
 type XYZ = [number, number, number]
@@ -156,9 +157,10 @@ export function windowFrame(w: T.Object3D, a: number, b: number, sill: number, h
   block(w, [mid, sill - .018, .045], [b - a + .12, .036, .11], finish('#8b8475', .8, 0, 'china'))
   block(w, [mid, sill - .05, .008], [b - a + .08, .03, .02], paint)
   for (const x of [mid - .05, mid + .05]) {
-    bar(w, [x, sill + .2, .02], [x, sill + .28, .02], .005, brass())
-    add(w, new T.SphereGeometry(.007, 8, 6), brass(), [x, sill + .28, .02])
+    bar(w, [x, sill + .2, .026], [x, sill + .28, .026], .005, brass())
+    add(w, new T.SphereGeometry(.007, 8, 6), brass(), [x, sill + .28, .026])
   }
+  casements(w, a, b, sill, head, paint)
   if (colours) curtain(w, a - .02, a + (b - a) * .42, head + .07, head - sill + .14, colours[0], colours[1])
 }
 
