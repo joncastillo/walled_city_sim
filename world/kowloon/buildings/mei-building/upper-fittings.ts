@@ -31,14 +31,6 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
         box(g, [wall - .045, y + 1.32, t.south - .24], [.08, .012, .12], iron)
         box(g, [wall - .045, y + 1.34, t.south - .24], [.05, .028, .08], soap)
       })
-      const bx = t.west + .2, by = t.south - .38
-      about(g, 'washroom-bucket', () => {
-        const bail = new T.Mesh(new T.TorusGeometry(.162, .004, 5, 24, Math.PI), new T.MeshLambertMaterial({ color: '#77756c' }))
-        bail.position.set(bx, y + .28, by)
-        bail.rotation.x = -.9
-        g.add(bail)
-        rod(g, [bx + .06, y, by - .05], [bx + .06, y + .002, by - .05], .21, damp, 18)
-      })
       // The door's hinges and its hook.
       about(g, 'shop-washroom', () => {
         for (const h of [.35, 1.65]) rod(g, [mid - toiletDoor / 2 + .006, y + h, t.north - .006], [mid - toiletDoor / 2 + .006, y + h + .09, t.north - .006], .009, iron, 8)

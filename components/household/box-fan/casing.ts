@@ -1,0 +1,80 @@
+import * as T from 'three'
+import { box, random, rod } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+const enamels = new Map<string, T.MeshStandardMaterial>()
+
+// Stove enamel over pressed steel: chips at the rim, rust bleeding down, dust settled low.
+export function enamel(tint: string) {
+  let made = enamels.get(tint)
+  if (made) return made
+  const map = canvasMap(512, 512, c => {
+    const r = random(83)
+    c.fillStyle = tint
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 5200; i++) {
+      c.fillStyle = i % 2 ? 'rgba(255,248,224,.06)' : 'rgba(30,26,16,.09)'
+      c.fillRect(r() * 512, r() * 512, 2, 2)
+    }
+    const low = c.createLinearGradient(0, 300, 0, 512)
+    low.addColorStop(0, 'rgba(48,36,20,0)')
+    low.addColorStop(1, 'rgba(48,36,20,.5)')
+    c.fillStyle = low
+    c.fillRect(0, 300, 512, 212)
+    // Chips cluster on the edges and corners, where the fan gets knocked.
+    for (let i = 0; i < 150; i++) {
+      const along = r() * 512, inset = r() ** 3 * 34, side = i % 4
+      const x = side < 2 ? along : side === 2 ? inset : 512 - inset
+      const y = side > 1 ? along : side === 0 ? inset : 512 - inset
+      const size = 1.5 + r() ** 3 * 9
+      c.fillStyle = 'rgba(112,62,30,.55)'
+      c.beginPath()
+      c.ellipse(x, y, size, size * (.45 + r() * .5), r() * 3, 0, 7)
+      c.fill()
+      c.fillStyle = i % 3 ? '#4a3020' : '#8d8a80'
+      c.beginPath()
+      c.ellipse(x, y, size * .55, size * .35, r() * 3, 0, 7)
+      c.fill()
+      if (i % 9 === 0) {
+        c.fillStyle = 'rgba(122,66,28,.22)'
+        c.fillRect(x - 1, y, 2 + size * .3, 20 + r() * 60)
+      }
+    }
+  })
+  made = new T.MeshStandardMaterial({ map, roughness: .46, metalness: .2 })
+  enamels.set(tint, made)
+  return made
+}
+
+// A square pressing with rounded corners and a round mouth, standing on y = 0 and centred on z = 0.
+export function casing(g: T.Group, size: number, mouth: number, finish: T.Material) {
+  const half = size / 2, r = size * .075, foot = .01
+  const s = new T.Shape()
+  s.moveTo(-half + r, foot)
+  s.lineTo(half - r, foot)
+  s.quadraticCurveTo(half, foot, half, foot + r)
+  s.lineTo(half, size - r)
+  s.quadraticCurveTo(half, size, half - r, size)
+  s.lineTo(-half + r, size)
+  s.quadraticCurveTo(-half, size, -half, size - r)
+  s.lineTo(-half, foot + r)
+  s.quadraticCurveTo(-half, foot, -half + r, foot)
+  const hole = new T.Path()
+  hole.absarc(0, half, mouth, 0, Math.PI * 2, true)
+  s.holes.push(hole)
+  const bevel = .007
+  const geo = new T.ExtrudeGeometry(s, { depth: .136 - bevel * 2, curveSegments: 24, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel })
+  geo.translate(0, 0, -.068 + bevel)
+  // Front and side faces take the picture once across the whole case.
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv
+  for (let i = 0; i < p.count; i++) {
+    const side = Math.abs(n.getZ(i)) < .5, across = Math.abs(n.getY(i)) > Math.abs(n.getX(i))
+    uv.setXY(i, (side && !across ? p.getZ(i) : p.getX(i)) / size + .5, (side && across ? p.getZ(i) + half : p.getY(i)) / size)
+  }
+  g.add(new T.Mesh(geo, finish))
+  for (const x of [-half + r + .012, half - r - .012]) box(g, [x, .006, 0], [.036, .012, .15], '#1b1a18')
+  // A grip pressed into the top, flush so another fan can stand on it.
+  box(g, [0, size - .0012, 0], [size * .3, .003, .042], '#191814')
+  for (const x of [-half + r, half - r]) for (const y of [foot + r * .55, size - r * .55])
+    rod(g, [x, y, .067], [x, y, .0705], .0065, '#8f8c80', 10)
+}
