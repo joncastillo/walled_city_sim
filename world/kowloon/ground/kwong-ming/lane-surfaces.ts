@@ -571,6 +571,13 @@ function grilleBay(o: T.Group) {
   // Rendered jambs and a head close the sides of the well.
   for (const x of [-1, 1]) slab(o, .27, h + .1, .16, x * (w / 2 + .13), (h + .1) / 2, .08, '#453d48', grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'))
   slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
+  // Render has broken off the jambs at barrow height and above, and the frame lugs bleed rust down them.
+  for (const [x, y, wide, tall, seed] of [[-w / 2 - .17, .42, .17, .34, 246], [-w / 2 - .09, 1.5, .1, .16, 247], [w / 2 + .15, .9, .15, .24, 248], [w / 2 + .1, .16, .2, .26, 249]]) {
+    const broken = patch('stairplaster', wide, tall, seed, '#6c6068')
+    broken.position.set(x, y, .1615)
+    o.add(broken)
+  }
+  for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) box(o, [s * (w / 2 + .045), y - .09 - r() * .05, .161], [.006 + r() * .008, .14 + r() * .1, .001], '#4e2a22')
   const drum = new T.Group()
   grilleDrum(drum, 0, 0)
   drum.scale.z = .55
