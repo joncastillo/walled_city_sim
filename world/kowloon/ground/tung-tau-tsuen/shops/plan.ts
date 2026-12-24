@@ -83,7 +83,7 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'name-stack', x: 10.77, z: -.42, hw: .06, hd: .3 },
   { id: 'orange-flag', x: 14, z: -.2, hw: .05, hd: .05 },
   { id: 'kerb-goods', x: 8.6, z: road.curb + .65, hw: 1.25, hd: .28 },
-  { id: 'man-squatting', x: 10.3, z: road.curb + .85, hw: .26, hd: .26 },
+  { id: 'man-squatting', x: 10.2, z: road.curb + .85, hw: .52, hd: .36 },
   { id: 'man-at-shop', x: 8.2, z: -.95, hw: .26, hd: .26 },
   { id: 'walker-red-bag', x: 14.8, z: -1.9, hw: .26, hd: .26 },
   { id: 'man-white-shirt', x: 16.4, z: road.curb + .75, hw: .26, hd: .26 },

@@ -11,7 +11,8 @@ import { minibus } from '../../../../../components/vehicles/minibus'
 import { estateMarket } from '../../../north-block/estate-market'
 import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-block/road-junction-fittings'
 import { kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
-import { nameStack, photoPerson, washing } from '../../../north-block/road-photo-fittings'
+import { nameStack, photoPerson } from '../../../north-block/road-photo-fittings'
+import { washing } from '../../../north-block/road-washing'
 import { busStop, car, handcart, redLorry } from '../../../north-block/road-vehicles'
 import { kerbParked, road, sharedShift, standing } from './plan'
 
@@ -83,7 +84,7 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   // traced block's road, so they hang in the estate's group. The market keeps clear of what stands at the far kerb.
   // A phone has no memory to spare for either.
   if (low) return
-  far.add(washing(low, -64, 46))
+  far.add(washing(low, -88, 46))
   const blockers = standing.filter(s => s.z < road.farCurb).map(s => ({ x: s.x, z: s.z - sharedShift, hw: s.hw, hd: s.hd }))
   const produce: [string, string, string][][] = [[['apple', '\u{860b}\u{679c}', '$1'], ['pear', '\u{96ea}\u{68a8}', '$1'], ['lime', '\u{9752}\u{6ab8}', '5\u{6beb}']], [['potato', '\u{756a}\u{85af}', '$1'], ['onion', '\u{6d0b}\u{8471}', '8\u{6beb}'], ['lychee', '\u{8354}\u{679d}', '$3']]]
   estateMarket(far, far, blockers, low, i => {

@@ -169,6 +169,17 @@ building's `leaveBare`). That measured 2,278 MB at the peak, 1,674 MB settled an
 third of the loading time. `?fitted` in the address brings the rooms back on
 such a phone. The rooms return when storeys are built on demand.
 
+An iPhone's own reports that evening showed the page closed while the street was
+built, with 90,000 separate meshes in it and the merge still to come. On the phone
+profile the street stood as 155,000 separate meshes just before the merge. On lighter
+graphics the street now merges each stretch as soon as it is built (`mergeAsBuilt`
+in `world/kowloon/ground/kwong-ming/street.ts`), except the lane and Mei's lot, which
+later steps still search mesh by mesh. That leaves 92,000 for the last merge and
+took the same build from 2,342 MB at the peak and 2,142 MB settled to 2,115 MB and
+1,889 MB. `?merge=late` brings the single merge back, to compare. The same reports
+showed the phone starting twice on a Mid setting saved in its menu, so an iPhone or
+iPad no longer follows a saved Mid or High (`engine/quality.ts`).
+
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
 more than its numbers, and one look around the street put 4,800 on the card. On
@@ -278,6 +289,27 @@ Such parts are never tested. The airliner and the reading mother are the two
 so far. People and other parts animated before the frame is drawn need no mark. A
 material that reads the wet street's reflection must call `readsGround`
 (`engine/batch-visibility.ts`) with how far it reads sideways.
+
+## Baked light
+
+Two kinds of baked light ship with the game.
+
+- Room and floor maps (`surface-light.*`). `npm run build` bakes again every room whose inputs changed and
+  skips the rest.
+- Path traced maps of chosen places (`area-light/`): the lane in four stretches, the clinic, the home, the
+  landing and the salon. No build makes these. `npm run bake:areas` loads the game once, compares each place with
+  its bake, bakes again the places that changed and leaves the others. `npm run bake:areas -- --list` only
+  reports. `npm run bake:area -- clinic` bakes one place whatever its state.
+
+A place has changed when a mesh that takes its light is not in the bake or a baked mesh is gone. A new colour or
+lamp alone is not seen: bake that place by name. One bake keeps the graphics card for 3 to 20 minutes. Commit the
+new maps.
+
+## Downloads
+
+Files under `assets/` and `tiers/` carry a hash of their content in their name. `public/_headers` tells browsers
+to keep them for a year, so a return visit fetches only the page and the files that changed. Every other file is
+asked about again on each visit. The host packs text files in transit but not model files (`.glb`).
 
 ## Phone recovery
 

@@ -35,8 +35,10 @@ function fallingWater(height: number) {
 }
 
 // Both taps use the same turn, falling water, and ripples at the impact point.
-export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:number, open:boolean) {
-  const name = floor > .1 ? 'lane-basin-tap' : 'tap'
+// floor is the surface the water strikes. Give vessel, its radius, when that is water standing in a bucket.
+export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:number, open:boolean, vessel = 0) {
+  const basin = floor > .1 && !vessel
+  const name = basin ? 'lane-basin-tap' : 'tap'
   const handle = new T.Group()
   handle.position.copy(at)
   scene.add(tag(handle, name))
@@ -48,8 +50,8 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   const puddle = new T.Group()
   puddle.position.set(end.x,floor+.003,end.z)
   scene.add(tag(puddle, name))
-  const basin = floor > .1
-  const { mesh: pool, impact } = impactFilm(basin, clock)
+  // Standing water in a vessel cannot mirror the pavement, so it takes the basin's film.
+  const { mesh: pool, impact } = impactFilm(basin || vessel > 0, clock)
   puddle.add(pool)
   const spray = glossy({color:'#e4f2f4',transparent:true,depthWrite:false,opacity:.34},.3)
   const bead = new T.SphereGeometry(.002,6,5)
@@ -70,14 +72,14 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
     stream.position.y = end.y-height/2
     puddle.visible = level>.001
     const size = Math.sqrt(level)
-    puddle.scale.set(basin ? .108*size : .44*size,1,basin ? .135*size : .58*size)
+    puddle.scale.set(basin ? .108*size : vessel || .44*size,1,basin ? .135*size : vessel || .58*size)
     impact.value = T.MathUtils.damp(impact.value,flow,6,dt)
     drops.forEach((drop,i)=>{
       const period = .165 + .066 * Math.sin(i * 17.7)
       const cycle = age / period + i * .618
       const t = (cycle % 1) * period
       const angle = i * 2.4 + Math.floor(cycle) * 1.72
-      const radius = (.21 + .17 * Math.cos(i * 3.7)) * t * (basin ? .68 : 1)
+      const radius = (.21 + .17 * Math.cos(i * 3.7)) * t * (basin || vessel ? .68 : 1)
       drop.visible = flow > (i + .5) / drops.length
       drop.position.set(end.x + radius * Math.cos(angle),floor + .004 + 4.905*t*(period-t),end.z + radius * Math.sin(angle))
     })

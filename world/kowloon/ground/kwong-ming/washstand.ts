@@ -1,50 +1,30 @@
-import { artWash } from '../../../../materials/art-wash'
+import { basinGlaze } from './washbasin-glaze'
+import { washstandFittings } from './washstand-fittings'
 import { sections } from '../../shops/shared/said'
 import { runningWater } from './running-water'
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { canvasMap } from '../../../../materials/surfaces'
 import { swanTap } from '../../../../components/plumbing/bib-tap'
 
-function ceramic() {
-  const map = canvasMap(384, 192, (c) => {
-    const glaze = c.createLinearGradient(0, 0, 0, 192)
-    glaze.addColorStop(0, '#9b9276')
-    glaze.addColorStop(0.26, '#b6b397')
-    glaze.addColorStop(0.40, '#dedbc5')
-    glaze.addColorStop(0.51, '#efead6')
-    glaze.addColorStop(0.57, '#dcd8c1')
-    glaze.addColorStop(0.64, '#c5bda2')
-    glaze.addColorStop(0.83, '#b6ae95')
-    glaze.addColorStop(1, '#a39a82')
-    c.fillStyle = glaze
-    c.fillRect(0, 0, 384, 192)
-    const r = random(171)
-    for (let i = 0; i < 45; i++) {
-      const x = r() * 384
-      const y = r() * 192
-      const radius = 2 + r() ** 2 * 19
-      const stain = c.createRadialGradient(x, y, 0, x, y, radius)
-      stain.addColorStop(0, i % 3 ? '#5b4c3020' : '#e9dec130')
-      stain.addColorStop(1, '#695d4000')
-      c.fillStyle = stain
-      c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-    }
-    for (const [cx,cy,size] of [[9,85,23],[367,91,20],[211,56,13],[165,127,16],[194,125,8],[241,124,12],[118,11,26],[286,8,32]]) {
-      for (let i=0;i<260;i++) {
-        const a=r()*6.283, radius=r()**1.7*size
-        c.fillStyle=['#31331c9a','#45472b88','#1c221b84','#7a76496b'][i%4]
-        c.beginPath()
-        c.ellipse(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius*.4,.35+1.5*r(),.4+1.1*r(),a,0,7)
-        c.fill()
-      }
-    }
+// Angles spaced evenly along the squared rim, so the glaze is not stretched down the straight sides.
+function rimAngles(count: number) {
+  const corner = (t: number, f: (a: number) => number) => Math.sign(f(t)) * Math.abs(f(t)) ** .38
+  const steps = 2000, lengths = [0]
+  let last = [.24, 0]
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps * Math.PI * 2, at = [.24 * corner(t, Math.cos), .4 * corner(t, Math.sin)]
+    lengths.push(lengths[i - 1] + Math.hypot(at[0] - last[0], at[1] - last[1]))
+    last = at
+  }
+  let j = 0
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const want = lengths[steps] * i / count
+    while (j < steps && lengths[j + 1] <= want) j++
+    const part = j < steps ? (want - lengths[j]) / (lengths[j + 1] - lengths[j]) : 0
+    return (j + part) / steps * Math.PI * 2
   })
-  // A standard material takes the scene's light as its neighbours do; the crazed glaze is painted over the wear.
-  const glaze = new T.MeshStandardMaterial({ map, roughness: .22, metalness: 0, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .17, side: T.DoubleSide })
-  artWash(glaze, { name: 'basinglaze', tile: .42, mean: [.749, .727, .698], amount: 1 })
-  return glaze
 }
 
 function basinGeometry() {
@@ -55,15 +35,23 @@ function basinGeometry() {
     [0.189, 0.349, 0.801], [0.169, 0.318, 0.694], [0.144, 0.273, 0.660],
     [0.102, 0.178, 0.640], [0.052, 0.078, 0.626], [0.024, 0.024, 0.624],
   ]
-  const width = 64
+  const width = 128, fine = 4
   const stride = width + 1
   const position: number[] = []
   const uv: number[] = []
   const index: number[] = []
-  for (const [row, [dx, dz, y]] of profile.entries()) {
+  const angles = rimAngles(width)
+  // The profile points are joined by a smooth curve so the rolled rim catches light evenly.
+  const curve = new T.CatmullRomCurve3(profile.map(p => new T.Vector3(...p)), false, 'centripetal')
+  const rows = (profile.length - 1) * fine + 1
+  for (let line = 0; line < rows; line++) {
+    const row = line / fine, at = new T.Vector3()
+    const low = Math.min(profile.length - 2, Math.floor(row))
+    curve.getPoint((low + (row - low)) / (profile.length - 1), at)
+    const [dx, dz, y] = at.toArray()
     const exponent = 0.38 + 0.62 * Math.max(0, (row - 10) / 4)
     for (let i = 0; i <= width; i++) {
-      const theta = 2 * Math.PI * (i % width) / width
+      const theta = angles[i % width]
       const x = Math.cos(theta)
       const z = Math.sin(theta)
       const rim = Math.max(0, 1 - Math.abs(row - 7) / 3)
@@ -71,8 +59,8 @@ function basinGeometry() {
       position.push(1.24 + dx * Math.sign(x) * Math.abs(x) ** exponent, y + wear,
         3.52 + dz * Math.sign(z) * Math.abs(z) ** exponent)
       uv.push(i / width, row / (profile.length - 1))
-      if (i === width || row === profile.length - 1) continue
-      const a = row * stride + i
+      if (i === width || line === rows - 1) continue
+      const a = line * stride + i
       index.push(a, a + stride, a + 1, a + 1, a + stride, a + stride + 1)
     }
   }
@@ -82,7 +70,7 @@ function basinGeometry() {
   geometry.setIndex(index)
   geometry.computeVertexNormals()
   const normals = geometry.attributes.normal
-  for (let row = 0; row < profile.length; row++) {
+  for (let row = 0; row < rows; row++) {
     const a = row * stride
     const b = a + width
     const normal = new T.Vector3().fromBufferAttribute(normals, a)
@@ -95,7 +83,7 @@ function basinGeometry() {
 
 export function washstand(g: T.Group, scene:T.Scene) {
   const said = sections(g), poured = sections(scene)
-  g.add(new T.Mesh(basinGeometry(), ceramic()))
+  g.add(new T.Mesh(basinGeometry(), basinGlaze()))
   const iron = aged('#6d5946')
   const brass = aged('#8c8060')
   for (const z of [3.21, 3.83]) {
@@ -125,8 +113,11 @@ export function washstand(g: T.Group, scene:T.Scene) {
     g.add(link)
   }
   rod(g, [1.27, .645, 3.55], [1.268, .662, 3.55], .026, '#1c1a18', 16)
-  const soap = box(g, [1.43, .832, 3.47], [.055, .03, .095], new T.MeshStandardMaterial({ color: '#d8b04a', roughness: .35 }))
+  const soap = new T.Mesh(new RoundedBoxGeometry(.055, .028, .095, 3, .012), new T.MeshStandardMaterial({ color: '#c99d42', roughness: .32 }))
+  soap.position.set(1.43, .839, 3.47)
   soap.rotation.y = .4
+  g.add(soap)
+  washstandFittings(g, 1.5, iron)
   said('sink')
   poured('sink')
 }

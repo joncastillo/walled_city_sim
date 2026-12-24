@@ -190,12 +190,14 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   radioTickets(g)
   //radios>
   said('shop-wire-coils')
-  put(boxFan(.42), 4.6, 0, south - .12, Math.PI)
+  put(boxFan(.42, undefined, false), 4.6, 0, south - .12, Math.PI)
+  // Its flex trails along the foot of the wall toward the bench.
+  wire(g, [[4.78, .06, south - .04], [4.82, .008, south - .15], [4.55, .006, south - .28], [4.2, .006, south - .06], [3.7, .006, south - .09]], .0045, '#24201a')
   said('fan')
-  const fan = boxFan(.36)
+  const fan = boxFan(.36, '#9a8f74')
   fan.name = 'bench-fan'
   tag(fan, 'fan')
-  fan.position.set(4.6,.43,south-.12)
+  fan.position.set(4.6,.42,south-.12)
   fan.rotation.y = Math.PI + .1
   loose.add(fan)
   //<repair-stall

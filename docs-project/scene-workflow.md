@@ -324,14 +324,17 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
      machine addresses or research material in the words: they are public.
    - A count lapses five minutes after its last report. If no bubbles show, check that the script
      still runs (`.local/fable-fleet/report.log`) and read `/api/contribute/working`.
-8. **Keep every machine busy.** When a worker ends, give it its next objects at once. If the model's own work has
-   run out, switch the machine to the ordinary queue: `fleet.py update ID`, then
-   `fleet.py start ID TASKFILE sonnet` with Pending entries of the review page as its objects (see
-   `.local/fable-fleet/taskS-*.md` for the wording). List it in `assign.json` as
-   `{"model": "sonnet", "keys": [...], "titles": {...}}`: it then speaks as "Vast Sonnet PLACE", and `merge.py`
-   lets it touch anything but the Fable zone and Kwong Wing. Mark the entries Processing on the review page when
-   you hand them out, so no other worker takes them. The review queue has no model tag: the person who hands out
-   the work chooses the model.
+8. **Keep every machine busy.** Run `python tools-project/rented-agents/feeder.py`. It hands the next batch from
+   `.local/fable-fleet/queue.json` to a machine within a minute of its agent ending. Each batch is
+   `{ model, keys, lines, titles, events }`. A machine whose commits are all on main is moved to the newest main and
+   may take a Fable batch. Any other machine takes a Sonnet batch from the ordinary queue, and speaks as
+   "Vast Sonnet PLACE". When nothing fits, the machine only merges main (`tasks/reconcile-task.md`). Entries are
+   marked Processing on the review page as they are handed out. The review queue has no model tag: the person who
+   fills `queue.json` chooses the model. Never put objects that live in one file on two machines.
+   Merge the workers with `python tools-project/rented-agents/pull.py`: it fetches each machine's branch, merges it
+   and compiles. A branch that does not compile with main is refused; the worker repairs it itself, because every
+   task starts with "merge main and make it compile" (`tasks/*.md`). Before each push run tsc, check:seams,
+   `npm run build` (commit re-baked lightmaps) and make sure the release would accept every built file.
 9. **Show the machines online.** Keep `python tools-project/rented-agents/dashboard.py` running. It sends the list
    of machines, their cards, sessions and latest notes to the public page
    [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
