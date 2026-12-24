@@ -5,6 +5,7 @@ import * as T from 'three'
 import { box, rod, paint, random, type XYZ } from '../../engine/objects'
 import { tradeDrafts } from '../household/trade-drafts'
 import { cookThings } from './cook-things'
+import { hungThings } from './hung-things'
 
 const steel = '#66675f', iron = '#2e2b26', wood = '#5c3f29', paper = '#b9ae90', enamel = '#b8b6aa'
 const red = '#7e2c24', blue = '#3c5670', flour = '#cfc9b8', dough = '#c9bb95', rubber = '#24221f'
@@ -87,7 +88,7 @@ function draft(g: T.Object3D, name: string, at: XYZ, turn = 0) {
 
 const unseen = new T.MeshBasicMaterial({ visible: false })
 type Bounds = T.Box3
-type Dress = (g: T.Group, b: Bounds, top: (x: number, z: number) => number, seed: number) => void
+type Dress = (g: T.Group, b: Bounds, top: (x: number, z: number) => number, seed: number, piece: T.Object3D) => void
 
 const people: Dress = (g, b, _, seed) => {
   // By a worker's feet: a tea mug, spilt flour and a dusting cloth.
@@ -184,6 +185,21 @@ const byKind: Record<string, Dress> = {
     }
   },
   cookcorner: cookThings,
+  'mei-hungbags': (g, _, __, ___, piece) => {
+    // Out in the room there is no wall for the bags' shade or for a batten: hide both, and hang a pole.
+    let rail = 0
+    piece.traverse(o => {
+      if (!(o instanceof T.Mesh) || Array.isArray(o.material)) return
+      o.geometry.computeBoundingBox()
+      const size = o.geometry.boundingBox!.getSize(new T.Vector3())
+      const flat = o.material.transparent && o.geometry.type === 'PlaneGeometry'
+      // The batten and the two cords that held it are the only long rods; the batten is the thick one.
+      const long = o.geometry.type === 'CylinderGeometry' && Math.max(size.x, size.y, size.z) > .75
+      if (long && Math.min(size.x, size.z) > .015) rail = o.getWorldPosition(new T.Vector3()).y
+      if (flat || long) o.material = unseen
+    })
+    hungThings(g, rail)
+  },
   bottles: () => {},
   mahjong: (g, b) => {
     for (const [i, [x, z]] of ([[.34, .42], [-.45, .3], [.2, -.48], [-.3, -.4], [.5, -.1]] as const).entries())
@@ -360,7 +376,7 @@ export function detailHome(pieces: T.Object3D[]) {
     dress(g, b, (x, z) => {
       ray.set(new T.Vector3(x, b.max.y + .1, z), new T.Vector3(0, -1, 0))
       return ray.intersectObjects(solid, false)[0]?.point.y ?? b.max.y
-    }, 41 + index * 7)
+    }, 41 + index * 7, piece)
     g.traverse(o => { o.userData.excludeFromBake = true })
     piece.add(g)
     piece.position.copy(at)
