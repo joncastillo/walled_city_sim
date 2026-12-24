@@ -46,17 +46,16 @@ export function endWallWear(piece: T.Mesh) {
 
 // The washing corner: splash has rotted the foot of all three walls. The gate and warning stay clear.
 export function standpipeWear(back: T.Mesh, sides: T.Mesh[]) {
-  plinth(back, '-z', 1.3, 1.93, -1.585, .3, 500)
   plinth(back, '-z', -1.93, -1.43, -1.585, .3, 501)
-  spall(back, '-z', { u: 1.63, v: -.86, w: .46, h: .42, seed: 502 }, .013)
-  spall(back, '-z', { u: 1.6, v: .78, w: .34, h: .3, seed: 503 }, .01)
   crack(back, '-z', [1.52, 1.5], [1.72, .98], 504, .007)
   for (const [i, piece] of sides.entries()) {
     const inward = i ? '-x' : '+x', flip = i ? -1 : 1
     plinth(piece, inward, -.43, .43, -1.58, .32, 510 + i)
     spall(piece, inward, { u: .03 * flip, v: -.86, w: .52, h: .46, seed: 512 + i }, .014)
-    spall(piece, inward, { u: -.08 * flip, v: .22 + i * .2, w: .36, h: .42, seed: 514 + i }, .012)
-    crack(piece, inward, [.2 * flip, 1.3], [-.02 * flip, .55], 516 + i, .007)
+    // The east wall keeps its upper coat whole: the well warning is painted there.
+    if (i) continue
+    spall(piece, inward, { u: -.08, v: .22, w: .36, h: .42, seed: 514 }, .012)
+    crack(piece, inward, [.2, 1.3], [-.02, .55], 516, .007)
   }
 }
 

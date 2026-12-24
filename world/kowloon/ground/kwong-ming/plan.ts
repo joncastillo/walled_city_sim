@@ -29,6 +29,8 @@ export const fixtures = [
   [-1.5, -.92, 4.96, 6.1],
   [1.02, 1.5, 3.1, 3.95],
   [-1.37, 1.46, 8.63, 9.14],
+  // The wire basket beside the can that fills at the standpipe.
+  [1.42, 1.83, 8.72, 9.14],
   [-1.5,-.7,westRecess.start,westRecess.end],
   [.7,1.5,-10.66,-7.1],
   [.55,1,-8.01,-7.24],

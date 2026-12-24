@@ -31,6 +31,7 @@ import { roadUnits } from './unit-numbers'
 import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
+import { study5Cells, study5Front } from './study5-front'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -165,8 +166,9 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   city4Boards(g, wallAt)
+  study5Front(g, cells)
   cages(g, fronts, cells, low)
-  upperDressing(g, cells, low)
+  upperDressing(g, cells, low, study5Cells)
   stock(g)
   roadPieces(g, cells)
   roofline(g, cells, low)
@@ -301,7 +303,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
-    if (takenCells.has(bay + ':' + level)) continue
+    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
