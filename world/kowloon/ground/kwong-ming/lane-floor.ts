@@ -7,8 +7,6 @@ import { lightGraphics } from '../../../../engine/quality'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { cloneFinish } from '../../../../engine/lighting/surface-bake'
-import { southEdge } from '../../survey/map'
 
 // The wet lane floor in P22: a cast iron cover, a tiled drain plate, a shallow gutter with its grey pipe,
 // broken slab at the edges and litter. Positions and sizes are inferred. All of it stays low enough to walk over.
@@ -110,32 +108,42 @@ export function skySlot() {
   return slot
 }
 
-// How far inside the ragged outline of the glaze a point lies, 0 to 1. The glaze thins out raggedly before its
-// sheet ends, so no straight edge shows against the paving. The finer noise breaks its margin into tongues
-// and islands.
-const glazed = (x: number, z: number, from = -.16, to = .14) => T.MathUtils.smoothstep(
-  Math.min(.95 - Math.abs(x), -1 - z, z + 5.2) - fbm(x * 3.1 + 9, z * 2.6 + 5) * .55
-    - (noise(x * 13 + 2, z * 11) - .5) * .16, from, to)
-
-// How much water lies on a point of the road, 0 to 1. The trodden middle holds a near unbroken film; toward
-// the walls it breaks up into patches among the silt. It dies out on its own ragged line, not on the glaze's.
-function water(x: number, z: number) {
-  const reach = T.MathUtils.smoothstep(
-    Math.min(.95 - Math.abs(x), -1 - z, z + 5.2) - fbm(x * 1.7 + 31, z * 1.3 + 17) * .6, -.05, .35)
-  // Broad pools drawn out along the fall of the road, broken by the grit standing out of them.
-  const v = z + 5.2, n = fbm(x * 5.5 + 5, v * 2.1) + .3 * noise(x * 26, v * 19) - .15
-  const middle = 1 - T.MathUtils.smoothstep(Math.abs(x - .12), .2, .62)
-  return (1 - T.MathUtils.smoothstep(n - middle * .13, .34, .47)) * (.35 + .65 * middle) * reach
+// Where water lies on the road and where the grit stands dry, as roughness. The trodden middle holds a
+// near unbroken film; toward the walls it breaks up into patches among the silt.
+function film(seed: number) {
+  const wide = 256, long = 512
+  const map = canvasMap(wide, long, c => {
+    const image = c.createImageData(wide, long)
+    for (let y = 0; y < long; y++) for (let x = 0; x < wide; x++) {
+      const u = x / wide * 1.9 - .95, v = y / long * 4.2
+      // The same place on the road, as wetCrust lays its sheet: the top row of the map is its far end.
+      const inside = glazed(u, -5.2 + v, .02, .42)
+      // Broad pools drawn out along the fall of the road, broken by the grit standing out of them.
+      const n = fbm(u * 5.5 + seed, v * 2.1) + .3 * noise(u * 26, v * 19) - .15
+      const middle = 1 - T.MathUtils.smoothstep(Math.abs(u - .12), .2, .62)
+      const wet = (1 - T.MathUtils.smoothstep(n - middle * .13, .34, .47)) * (.35 + .65 * middle) * inside
+      const value = Math.round(255 * T.MathUtils.lerp(.62 - middle * .2, .07, wet))
+      image.data.set([value, value, value, 255], (y * wide + x) * 4)
+    }
+    c.putImageData(image, 0, 0)
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
 }
 
+// How far inside the ragged outline of the glaze a point lies, 0 to 1. The glaze thins out raggedly before its
+// sheet ends, so no straight edge shows against the paving.
+const glazed = (x: number, z: number, from = -.16, to = .14) => T.MathUtils.smoothstep(
+  Math.min(.95 - Math.abs(x), -1 - z, z + 5.2) - fbm(x * 3.1 + 9, z * 2.6 + 5) * .55, from, to)
+
 // A lumpy glaze of wet grit and crumbled concrete over the old slab, as in P22. It dips under the floor
-// wherever there is the gutter, the cover or the plate. Its colours only shade the paving's own finish, which
-// dressGlaze() gives it, and are 1 where it runs out.
+// wherever there is pooled water, the gutter, the cover or the plate.
 function wetCrust(g: T.Group) {
   const density = lightGraphics ? 25 : 100
   const geo = new T.PlaneGeometry(1.9, 4.2, Math.round(1.9 * density), Math.round(4.2 * density))
   geo.rotateX(-Math.PI / 2).translate(0, 0, -3.1)
-  const p = geo.attributes.position, colour: number[] = [], wetness: number[] = []
+  const p = geo.attributes.position, colour: number[] = []
+  const dark = new T.Color('#2e2c27'), pale = new T.Color('#6c675a'), grime = new T.Color('#1d1d19'), c = new T.Color()
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i)
     const gutter = -.2 + .016 * Math.sin((-1.45 - z) / .28 * 1.3) + (-1.45 - z) / .28 * .005
@@ -150,75 +158,26 @@ function wetCrust(g: T.Group) {
     const humps = T.MathUtils.smoothstep(noise(x * 7 + 11, z * 6), .42, .8)
     // Its lumps sink to nothing toward the edge, so the glaze runs out flush with the paving and not as a lip.
     const full = glazed(x, z, .02, .42)
-    const wet = water(x, z) * clear
-    // Water stands level, so the grit under a pool hardly breaks its face.
-    const lumps = (humps * (.012 + .016 * rough) + bumps * bumps * (.014 + .014 * rough)) * full + crumbs * .006
-    p.setY(i, -.006 - (1 - edge) * .14 + patch * (.0075 + .004 * full + lumps * (1 - .7 * wet)))
-    let tone = T.MathUtils.lerp(.72, 1.28, T.MathUtils.smoothstep(fbm(x * 4.3, z * 2.7) * .8 + noise(x * 70, z * 70) * .25, .42, .72))
-    // Feet and water have scoured the middle of the road pale; black silt lies along the drain.
+    p.setY(i, -.006 - (1 - edge) * .14 + patch * (.0075 + .004 * full + (humps * (.012 + .016 * rough) + bumps * bumps * (.014 + .014 * rough)) * full + crumbs * .006))
+    c.copy(dark).lerp(pale, T.MathUtils.smoothstep(fbm(x * 4.3, z * 2.7) * .8 + noise(x * 70, z * 70) * .25, .42, .72))
+    // Feet and water have scoured the middle of the road pale; black silt lies along the walls and the drain.
     const trodden = 1 - T.MathUtils.smoothstep(Math.abs(x - .16) + (fbm(x * 5, z * 3) - .5) * .35, .18, .6)
     const silt = 1 - T.MathUtils.smoothstep(Math.abs(x - gutter), .09, .2)
-    tone *= (1 + trodden * .12) * (1 - silt * .45)
+    c.multiplyScalar((1 + trodden * .35) * (1 - silt * .45))
+    // Its outer part takes the colour of the dirtier paving, so the two pours run into one another.
+    c.lerp(grime, Math.max(1 - glazed(x, z, .02, .42), T.MathUtils.smoothstep(Math.abs(x) + (fbm(x * 7 + 2, z * 5) - .5) * .5, .42, .8)))
     // Black crumbs of grit trodden into it.
-    tone *= 1 - .4 * T.MathUtils.smoothstep(noise(x * 31 + 5, z * 29), .68, .9)
-    tone = T.MathUtils.lerp(1, tone, full)
-    colour.push(tone, tone, tone)
-    wetness.push(wet)
+    c.multiplyScalar(1 - .4 * T.MathUtils.smoothstep(noise(x * 31 + 5, z * 29), .68, .9))
+    colour.push(c.r, c.g, c.b)
   }
   geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
-  geo.setAttribute('wetness', new T.Float32BufferAttribute(wetness, 1))
   geo.computeVertexNormals()
-  // A plain finish for when the lane is left as it was (?ground=off).
-  const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#5a564b', vertexColors: true, roughness: .5,
-    envMap: skySlot(), envMapIntensity: .5 }))
-  m.userData.wetGlaze = true
+  const bump = grit(83)
+  bump.repeat.set(7, 15)
+  const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: film(5), metalness: .16,
+    bumpMap: bump, bumpScale: .9, envMap: skySlot(), envMapIntensity: .9 }))
   m.receiveShadow = true
   g.add(m)
-}
-
-// Gives the glaze the finish of the paving under it, in the same places on the road: its concrete, repairs,
-// grime, rain and baked light run straight across the join. Only the water tells them apart, darkening the
-// concrete, smoothing it and throwing back more of the sky.
-export function dressGlaze(shell: T.Object3D, pavement: T.Mesh) {
-  const paving = pavement.material as T.MeshStandardMaterial
-  shell.traverse(o => {
-    if (!(o instanceof T.Mesh) || !o.userData.wetGlaze) return
-    const position = o.geometry.attributes.position
-    const uv = new Float32Array(position.count * 2), light = new Float32Array(position.count * 2)
-    for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i), z = position.getZ(i)
-      // The same mappings as paving() and pavementLight().
-      uv.set([(x + 1.5) / 3, (southEdge - z) / 3], i * 2)
-      light.set([.5 + x / 3, .5 - z / 14], i * 2)
-    }
-    o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
-    o.geometry.setAttribute('uv1', new T.BufferAttribute(light, 2))
-
-    const material = cloneFinish(paving)
-    material.vertexColors = true
-    material.envMap = skySlot()
-    // It has had its share of the wet lane's tint already, through the paving.
-    material.userData.ownWet = true
-    const prepare = paving.onBeforeCompile, key = paving.customProgramCacheKey()
-    material.customProgramCacheKey = () => key + '-wet-glaze'
-    material.onBeforeCompile = (shader, renderer) => {
-      prepare.call(material, shader, renderer)
-      shader.vertexShader = 'attribute float wetness; varying float glazeWet;\n' + shader.vertexShader
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n glazeWet = wetness;')
-      // Before the lane's grime, so silt and dust still lie dull on the water.
-      shader.fragmentShader = 'varying float glazeWet;\n' + shader.fragmentShader
-        .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-          diffuseColor.rgb *= 1. - .42 * glazeWet;
-          roughnessFactor = mix(roughnessFactor, .08, glazeWet);`)
-        .replace('#include <emissivemap_fragment>', `normal = normalize(mix(normal, nonPerturbedNormal, glazeWet * .85));
-          #include <emissivemap_fragment>`)
-        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-          #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-            radiance *= 1. + 1.2 * glazeWet;
-          #endif`)
-    }
-    o.material = material
-  })
 }
 
 // Dark ribbed sheet cladding the foot of the west wall beside the gutter (P22).
