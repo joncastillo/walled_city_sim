@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { covers, coverSides } from './tunnel-plan'
+import { coverCServices } from './cover-c-services'
 import { paintedMap } from '../../../../materials/painted'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { cutOut } from './cut-out'
@@ -132,7 +133,8 @@ export function laneExtras(g: T.Group) {
   })
   about(g, 'lane-wall-vent', () => ventFrame(g))
   // Under the rooms built across the lane: pipes clipped along both walls, cables strung over and a weep from a joint.
-  for (const c of covers.filter(c => c.name !== 'A')) about(g, 'kwong-ming-cover-' + c.name.toLowerCase(), () => {
+  about(g, 'kwong-ming-cover-c', () => coverCServices(g, insulator))
+  for (const c of covers.filter(c => c.name === 'B')) about(g, 'kwong-ming-cover-b', () => {
     const y = c.clear - .045
     for (const [i, x] of [coverSides.west + .24, coverSides.east - .22].entries()) {
       rod(g, [x, y - i * .03, c.north], [x, y - i * .03, c.south], .026 + i * .008, iron, 10)
