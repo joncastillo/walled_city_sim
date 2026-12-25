@@ -4,13 +4,14 @@ import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { shopPicture } from './picture'
+import { chestEnamel, chestUV } from './ice-chest-enamel'
 import { bikeSteel, tealPaint } from '../../../../materials/shop-metal'
 
 // An enamelled ice chest on short feet, with a hinged lid and lever latches. Its top is at 0.887 m
 // for the cigarette case, and a pan under the tap catches the meltwater. Origin on the floor at the middle, front towards -Z.
 export function iceChest() {
   const g = new T.Group()
-  const paint = aged('#bdb99f'), lid = tealPaint('#c4d0ce'), worn = aged('#7c827d'), steel = bikeSteel()
+  const paint = chestEnamel(), lid = tealPaint('#c4d0ce'), worn = aged('#7c827d'), steel = bikeSteel()
   const seal = new T.MeshStandardMaterial({ color: '#23231f', roughness: .9, metalness: 0 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, finish: T.Material, round: number) => {
     const geometry = new RoundedBoxGeometry(w, h, d, 3, round)
@@ -21,6 +22,7 @@ export function iceChest() {
       const [u, v] = nx > ny && nx > nz ? [at.getZ(i), at.getY(i)] : ny > nz ? [at.getX(i), at.getZ(i)] : [at.getX(i), at.getY(i)]
       uv.setXY(i, u + x, v + y)
     }
+    if (finish === paint) chestUV(geometry, new T.Vector3(x, y, z))
     const mesh = new T.Mesh(geometry, finish)
     mesh.position.set(x, y, z)
     g.add(mesh)
@@ -29,13 +31,27 @@ export function iceChest() {
   slab(0, .435, 0, .71, .75, .43, paint, .03)
   slab(0, .815, 0, .70, .016, .42, seal, .005)
   slab(0, .851, 0, .745, .06, .465, lid, .022)
-  slab(0, .884, 0, .70, .006, .425, worn, .002)
+  slab(0, .8842, 0, .70, .0056, .425, worn, .002)
   // Raised door panel on the front, with its own seam.
   slab(0, .46, -.214, .6, .57, .008, seal, .003)
-  slab(0, .46, -.221, .59, .56, .012, paint, .005)
+  slab(0, .46, -.2215, .59, .56, .011, paint, .005)
+  // The sides carry a pressed panel and a drop handle each: the left one faces the shop window.
+  for (const s of [-1, 1]) {
+    slab(s * .359, .46, 0, .006, .56, .3, paint, .0028)
+    for (const z of [-.075, .075]) {
+      slab(s * .366, .665, z, .006, .05, .034, steel, .0025)
+      rod(g, [s * .368, .665, z], [s * .385, .652, z], .0055, steel, 8)
+      for (const y of [.649, .681]) rod(g, [s * .368, y, z], [s * .372, y, z], .0045, steel, 8)
+    }
+    rod(g, [s * .385, .652, -.082], [s * .385, .652, .082], .008, steel, 10)
+  }
+  // A zinc kick strip along the front, clear of the tap, nailed at intervals.
+  slab(0, .081, -.2178, .66, .034, .0036, worn, .0012)
+  for (const x of [-.3, -.15, 0, .15, .3]) rod(g, [x, .081, -.219], [x, .081, -.222], .0045, steel, 8)
   // Feet and the bent steel corner guards.
   for (const x of [-.31, .31]) for (const z of [-.17, .17]) {
-    box(g, [x, .03, z], [.06, .06, .06], worn)
+    // Clear of the floor disc below it, and just into the body above.
+    box(g, [x, .0345, z], [.06, .053, .06], worn)
     rod(g, [x, 0, z], [x, .008, z], .036, seal, 14)
   }
   for (const x of [-.351, .351]) for (const z of [-.211, .211]) {
@@ -58,14 +74,21 @@ export function iceChest() {
   for (const y of [.55, .39]) rod(g, [.21, y, -.226], [.21, y, -.256], .008, steel, 10)
   // Strap hinges at the back and a drain tap for the meltwater.
   for (const x of [-.22, .22]) {
-    slab(x, .83, .236, .07, .075, .008, worn, .003)
-    rod(g, [x - .045, .818, .243], [x + .045, .818, .243], .008, steel, 10)
+    // Kept shallow: the wall stands 0.24 m behind the chest's middle.
+    slab(x, .83, .2345, .07, .075, .004, worn, .0018)
+    rod(g, [x - .045, .818, .234], [x + .045, .818, .234], .005, steel, 10)
   }
   rod(g, [-.27, .12, -.215], [-.27, .12, -.262], .013, steel, 12)
   rod(g, [-.27, .12, -.255], [-.27, .085, -.255], .008, steel, 10)
   rod(g, [-.29, .137, -.255], [-.25, .137, -.255], .005, aged('#8c2f26'), 8)
+  // A drop of meltwater hanging from the spout.
+  const drop = new T.Mesh(new T.SphereGeometry(.0048, 10, 8),
+    new T.MeshStandardMaterial({ color: '#8fa19c', roughness: .05, metalness: .2, transparent: true, opacity: .8 }))
+  drop.position.set(-.27, .0805, -.255)
+  drop.scale.y = 1.35
+  g.add(drop)
   // The maker's soft drink panel on the door, screwed at its corners.
-  const panel = new T.Mesh(new T.PlaneGeometry(.42, .3), shopPicture('ice-chest-panel', .05))
+  const panel = new T.Mesh(new T.PlaneGeometry(.42, .3), shopPicture('ice-chest-panel', .1))
   panel.position.set(-.07, .5, -.2285)
   panel.rotation.y = Math.PI
   g.add(panel)
@@ -82,6 +105,6 @@ export function iceChest() {
   rim.rotation.x = Math.PI / 2
   g.add(rim)
   // The chest stands under the counter lamp's shadow: lift it enough to read its shape.
-  shadeLift(g, .05)
+  shadeLift(g, .1)
   return g
 }
