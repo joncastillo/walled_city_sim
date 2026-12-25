@@ -69,6 +69,22 @@
     background: var(--worn), var(--paint); background-position: var(--spot); }
   .plate[aria-selected="true"] b { @apply text-[#efe4c6]; }
   .card { @apply mt-4 scroll-mt-4 rounded border border-line p-5; }
+  /* A popup card over the page, such as the report and photo forms on the welcome page. */
+  .pop { @apply m-auto w-[min(640px,94vw)] rounded border border-line bg-ink p-5 text-left text-ivory backdrop:bg-black/80; }
+  /* A note that explains a button. It shows while the pointer is over the button or the button has keyboard focus. */
+  .tip { @apply relative; }
+  .tip > [role="tooltip"] { @apply pointer-events-none absolute bottom-full left-1/2 z-20 mt-0 mb-2 hidden w-64 max-w-[80vw] -translate-x-1/2 rounded border border-line bg-ink p-3 text-left text-sm leading-snug text-ivory;
+    box-shadow: 0 6px 18px #000c; }
+  .tip:hover > [role="tooltip"], .tip:focus-within > [role="tooltip"] { @apply block; }
+  /* Steps as a flowchart: boxes in a row with an arrow from each to the next. On a narrow screen the boxes stack and
+     the arrows point down. */
+  .flow { @apply mt-3 flex flex-col gap-7 text-sm text-muted lg:flex-row lg:gap-8; }
+  .flow > li { @apply relative flex flex-1 flex-col gap-2 rounded border border-line bg-panel p-3; }
+  .flow > li > b { @apply text-amber; }
+  .flow > li + li::before { content: ""; @apply absolute -top-5 left-1/2 -translate-x-1/2 border-8 border-transparent border-t-muted border-b-0; }
+  @media (min-width: 64rem) {
+    .flow > li + li::before { @apply top-1/2 -left-6 translate-x-0 -translate-y-1/2 border-8 border-transparent border-l-muted border-r-0; }
+  }
 
   /* A list that scrolls inside its own frame: a line between rows and no gaps. */
   .frame { @apply mt-3 max-h-[26rem] overflow-y-auto rounded border border-line; }
@@ -108,6 +124,9 @@
   #boards td:nth-child(2) { @apply whitespace-normal; }
   .good { @apply flex flex-col items-center gap-1 rounded border border-line p-3 text-center text-sm; }
 }
+
+/* The side panel (side-panel.js) is fixed to the right edge. While it is open on a wide screen the page makes room for it. */
+@media (min-width: 80rem) { .with-side body { padding-right: 22rem; } }
 
 #tabs a { @apply border-b-2 border-transparent pb-3 text-muted hover:text-ivory; }
 #tabs a[aria-current] { @apply border-amber text-ivory; }

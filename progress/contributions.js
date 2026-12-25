@@ -102,7 +102,7 @@ function draw(data) {
   $('days').replaceChildren()
   if (data.days.length) row($('days'), ['Day (UTC)', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
   for (const day of data.days) row($('days'), [day.day, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
-  if (!data.days.length) row($('days'), ['No tokens yet. Start with the steps on the Ways to help page.'])
+  if (!data.days.length) row($('days'), ['No tokens yet. Start the helper with the steps above.'])
 
   // A line the person opened stays open when the page reads its data again.
   const opened = new Set([...$('work').children].filter(box => box.open).map(box => box.id))
@@ -129,7 +129,7 @@ let started = false
 async function load() {
   let data = null
   try { data = await call('mine') } catch (error) { if (error.status !== 401) say(error.message) }
-  $('signin').hidden = Boolean(data)
+  $('signin').hidden = $('intro').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data) draw(data)
   // The dashboard starts once, the first time the person is known to be signed in.

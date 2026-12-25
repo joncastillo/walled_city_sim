@@ -20,8 +20,8 @@ const CHECKS_A_DAY = 5
 // A task that agents handed back this often as failed leaves the queue and waits for the owner.
 const TRIES = 3
 // The helper obeys the person's contributions page. In mode auto it takes the oldest task that fits. In mode manual it
-// takes only the tasks the person picked there. Paused, it takes none. A pick keeps a task for its picker this long.
-const PICK_MINUTES = 30
+// takes only the tasks the person picked there. Paused, it takes none. A person's list of picks holds at most this many.
+const PICKS_MOST = 200
 // A helper counts as running when it last spoke this recently. A running helper says so every minute, so one that
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
@@ -106,9 +106,11 @@ async function visitor(request, env, now) {
   if (found) return found
   // Until the person makes a script key, the stored hash matches no key at all.
   // A new person starts with a budget of a million tokens a week, which they can change.
-  const taken = await env.DB.prepare('select 1 from contributors where name=?').bind(user.username).first()
-  await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,created,user_id) values(?,?,?,1000000,?,?) on conflict do nothing')
-    .bind(crypto.randomUUID(), taken ? user.username + '-' + user.id : user.username, await sha(crypto.randomUUID() + crypto.randomUUID()), now, user.id).run()
+  const taken = await env.DB.prepare('select 1 from contributors where name=?').bind(user.username).first(), id = crypto.randomUUID()
+  const made = await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,created,user_id) values(?,?,?,1000000,?,?) on conflict do nothing')
+    .bind(id, taken ? user.username + '-' + user.id : user.username, await sha(crypto.randomUUID() + crypto.randomUUID()), now, user.id).run()
+  // The service greets a new person in the Welcome room of the chat. The page writes the words of the greeting.
+  if (made.meta.changes) await env.DB.prepare("insert into chat(id,contributor,at,text,channel,auto) values(?,?,?,'joined','welcome',1)").bind(crypto.randomUUID(), id, now).run()
   return env.DB.prepare('select * from contributors where user_id=?').bind(user.id).first()
 }
 
@@ -332,13 +334,13 @@ async function claim(request, env, who, now) {
   await env.DB.prepare('update contributors set seen=?, ready=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify(ready), JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
-  const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40)
-  // Tasks the person picked come first, then rendering before the other kinds, the oldest first. In manual mode only the picks count.
-  // Another worker may take one first, so the next is tried.
-  const first = row => 2 * (row.picker === who.id) + (row.id === wanted)
-  const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || row.picker === who.id)).sort((one, two) => first(two) - first(one))
+  const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40), mine = await picked(env, who)
+  // Tasks the person picked come first, in the order they were picked, then the one the helper asked for, then rendering
+  // before the other kinds, the oldest first. In manual mode only the picks count. Another worker may take one first, so the next is tried.
+  const place = row => mine.includes(row.id) ? mine.indexOf(row.id) : mine.length + (row.id !== wanted)
+  const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
   for (const row of able) {
-    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=?, wanted=null, wanted_at=null where id=? and " + FREE + ' returning id,title,brief,needs,previous,lease_until,note,reviews')
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE + ' returning id,title,brief,needs,previous,lease_until,note,reviews')
       .bind(who.id, until, slot, now, row.id, now).first()
     if (task) return json(task)
   }
@@ -354,11 +356,16 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 // everyModel lists the tasks of other models too, for the page: each row says which model it is for.
 async function waiting(env, who, now, tools, everyModel = false) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, wanted, wanted_at, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
     .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, who.use_model || 'sonnet').all()
-  // picker is the person a task is kept for. A task kept for someone else is left out.
-  const since = ago(now, PICK_MINUTES)
-  return results.map(row => ({ ...row, picker: row.wanted_at > since ? row.wanted : null })).filter(row => !row.picker || row.picker === who.id)
+  return results
+}
+
+// The tasks this person picked on their page, the oldest pick first. A pick stays until the task is done, by anyone,
+// or the person lets it go. Two people may pick the same task: whoever's helper takes it first does it.
+async function picked(env, who) {
+  const { results } = await env.DB.prepare('select task from picks where contributor=? order by at, rowid').bind(who.id).all()
+  return results.map(row => row.task)
 }
 
 // The first few waiting tasks this computer can do, for the person to pick from.
@@ -387,6 +394,8 @@ async function submit(request, env, who, now) {
   const current = form.get('image') ? await keep(env, form.get('image')) : null
   const cost = Math.max(0, Math.min(1e4, Number(form.get('cost')) || 0))
   await env.DB.prepare("update tasks set state='submitted' where id=?").bind(task.id).run()
+  // A task that is done leaves everybody's list of picks.
+  await env.DB.prepare('delete from picks where task=?').bind(task.id).run()
   // The closing "checked NN" and "score NN" lines are kept even when long words are cut short: the finish rule reads them.
   const said = String(form.get('summary') || ''), marks = (said.match(/^\s*(checked|score)\b\D{0,12}\d{1,3}\b/gim) || []).slice(-2).map(line => line.trim())
   const summary = said.length > 1900 && marks.length ? clean(said, 1900) + ' ' + marks.join(' ') : clean(said, 2000)
@@ -590,10 +599,14 @@ async function queue(env) {
 // The dashboard on the contributions page: the helper's state, the tasks that wait and the ones being worked on.
 async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
-  const [open, busy] = await Promise.all([
+  // A picked task that is no longer waiting or being worked on was done or closed, so it leaves the list.
+  await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
+  const [open, busy, picks] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
     env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
+    env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
+  const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
   const mine = busy.results.find(row => row.contributor === who.id)
   // An older helper sends no sign of life while its AI works, so a task in its hands counts as running for a while too.
   const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
@@ -607,19 +620,25 @@ async function dashboard(env, who, now) {
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
     // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
-    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
+    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
       fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
+    // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.
+    picks: picks.results.map(row => ({ id: row.id, title: row.title, model: MODEL_NAMES[row.model] || '', by: !held(row) ? '' : row.contributor === who.id ? 'you' : row.shown })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
 }
 
-// The person picks a task on the page, or lets go of it. A picked task is kept for them for a while.
+// The person picks a task on the page, or lets go of it. A pick goes on the person's list and stays until the task is done.
 async function pick(request, env, who, now) {
-  const body = await request.json().catch(() => ({})), on = body.on !== false
-  const done = await env.DB.prepare("update tasks set wanted=?, wanted_at=? where id=? and state='open' and (wanted is null or wanted=? or wanted_at<=?)")
-    .bind(on ? who.id : null, on ? now : null, clean(body.task, 40), who.id, ago(now, PICK_MINUTES)).run()
-  if (!done.meta.changes) fail(409, 'Someone else took that task a moment ago')
-  return json({ task: body.task, picked: on })
+  const body = await request.json().catch(() => ({})), on = body.on !== false, task = clean(body.task, 40)
+  if (!on) await env.DB.prepare('delete from picks where contributor=? and task=?').bind(who.id, task).run()
+  else {
+    if (!await env.DB.prepare("select 1 from tasks where id=? and state in ('open','claimed')").bind(task).first()) fail(409, 'That task was finished a moment ago')
+    const { n } = await env.DB.prepare('select count(*) n from picks where contributor=?').bind(who.id).first()
+    if (n >= PICKS_MOST) fail(400, 'Your list is full. Let a task go first')
+    await env.DB.prepare('insert into picks(contributor,task,at) values(?,?,?) on conflict do nothing').bind(who.id, task, now).run()
+  }
+  return json({ task, picked: on })
 }
 
 // The helper's settings as the page shows them. Until the person chooses, every AI that is ready works, with Claude Sonnet.
@@ -1105,19 +1124,29 @@ async function person(name, env) {
   return json({ name: who.name, ...shown(who), look: who.look, since: who.created, totals: totals.results, models: models.results, work: work.results }, 200, 'public, max-age=60')
 }
 
-// Contributors talk to each other here. Messages show at once, so the owner can hide one or block a person.
-async function chat(env) {
-  const { results } = await env.DB.prepare('select m.id, c.name, ' + WHO + ', c.look, m.at, m.text from chat m join contributors c on c.id=m.contributor where m.hidden=0 and c.blocked=0 order by m.at desc limit 60').all()
-  return json({ messages: results.reverse() })
+// Contributors talk to each other here, in three rooms: one where new people are greeted, one for help and one for
+// anything. Messages show at once, so the owner can hide one or block a person.
+const ROOMS = ['welcome', 'help', 'anything']
+const room = name => ROOMS.includes(name) ? name : 'anything'
+const SAID = ' from chat m join contributors c on c.id=m.contributor where m.hidden=0 and c.blocked=0 '
+// One room's newest messages, and when each room last heard something, so the page can mark a room as unread.
+// auto marks the service's own greeting for a new person.
+async function chat(request, env) {
+  const channel = room(new URL(request.url).searchParams.get('channel'))
+  const [said, newest] = await Promise.all([
+    env.DB.prepare('select m.id, c.name, ' + WHO + ', c.look, m.at, m.text, m.auto' + SAID + 'and m.channel=? order by m.at desc limit 60').bind(channel).all(),
+    env.DB.prepare('select m.channel, max(m.at) at' + SAID + 'group by m.channel').all(),
+  ])
+  return json({ channel, messages: said.results.reverse(), newest: Object.fromEntries(newest.results.map(row => [row.channel, row.at])) })
 }
 
 async function speak(request, env, who, now) {
-  const text = clean((await request.json().catch(() => ({}))).text, 300)
+  const body = await request.json().catch(() => ({})), text = clean(body.text, 300)
   if (!text) fail(400, 'Write a message first')
   await count(env, 'chat:' + who.id + ':' + now.slice(0, 16), 4, 'Slow down a little')
   await count(env, 'chat:' + who.id + ':' + now.slice(0, 10), 100, 'Daily message limit reached')
   const id = crypto.randomUUID()
-  await env.DB.prepare('insert into chat(id,contributor,at,text) values(?,?,?,?)').bind(id, who.id, now, text).run()
+  await env.DB.prepare('insert into chat(id,contributor,at,text,channel) values(?,?,?,?,?)').bind(id, who.id, now, text, room(body.channel)).run()
   return json({ id }, 201)
 }
 
@@ -1159,7 +1188,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (signing) return signing
     if (route === 'POST join') fail(410, 'Sign in on the website first. Then press Connect this computer on your contributions page and run the line it shows')
     if (route === 'GET board') return await board(url, env, now)
-    if (route === 'GET chat') return await chat(env)
+    if (route === 'GET chat') return await chat(request, env)
     if (route === 'POST moderate') return owner(request, env), await moderate(request, env)
     if (request.method === 'GET' && path.startsWith('people/')) return await person(decodeURIComponent(path.slice(7)), env)
     if (request.method === 'GET' && path.startsWith('file/')) return await fileOf(path.slice(5), request, env, now)

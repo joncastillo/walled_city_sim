@@ -27,14 +27,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHE
 
 -- previous is an image address from before the work. needs is any, claude or codex.
 -- step is what the contributor's computer is doing with the task now (see STEPS in api.js), and step_at when that began.
--- wanted is the contributor who picked the task on their page, at wanted_at. The pick lapses after half an hour.
 -- note is the visitor's report this task checks, and fixes is the report this task repairs. tries counts the agents that handed it back as failed. After three it is stuck.
 -- requires holds the least a computer must have: {"ram":16,"vram":8,"disk":20,"programs":["blender"]}, sizes in gigabytes.
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief TEXT NOT NULL,
   needs TEXT NOT NULL DEFAULT 'any', previous TEXT, state TEXT NOT NULL DEFAULT 'open',
   contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
   requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT,
-  note TEXT, tries INTEGER NOT NULL DEFAULT 0, wanted TEXT, wanted_at TEXT, fixes TEXT,
+  note TEXT, tries INTEGER NOT NULL DEFAULT 0, fixes TEXT,
   -- kind groups the tasks on the page and sets the order they are handed out: rendering, characters, narration, reports, reviews, map, other.
   kind TEXT NOT NULL DEFAULT 'other',
   -- model: a task with a model is offered only to a helper set to that model (empty: any).
@@ -93,9 +92,16 @@ CREATE TABLE IF NOT EXISTS flags(shot TEXT NOT NULL, contributor TEXT NOT NULL R
   PRIMARY KEY(shot, contributor));
 
 -- Messages between contributors. The owner hides a message by setting hidden.
+-- channel is the room: welcome, help or anything. auto marks the service's own greeting for a new person.
 CREATE TABLE IF NOT EXISTS chat(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors, at TEXT NOT NULL,
-  text TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
+  text TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, channel TEXT NOT NULL DEFAULT 'anything', auto INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS chat_at ON chat(hidden, at);
+CREATE INDEX IF NOT EXISTS chat_room ON chat(channel, at);
+
+-- The tasks a person picked on their page, in the order picked. A pick stays until the task is done or let go.
+CREATE TABLE IF NOT EXISTS picks(contributor TEXT NOT NULL REFERENCES contributors, task TEXT NOT NULL REFERENCES tasks, at TEXT NOT NULL,
+  PRIMARY KEY(contributor, task));
+CREATE INDEX IF NOT EXISTS picks_task ON picks(task);
 
 -- A helper's cancelled task: who gave it up, which agent slot, and when.
 CREATE TABLE IF NOT EXISTS cancels(id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL REFERENCES tasks,

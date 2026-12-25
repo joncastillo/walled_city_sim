@@ -390,7 +390,9 @@ def git(*args, cwd=None, check=True):
 def fetch(address, wants=None):
     """Read one web address. Says plainly when GitHub cannot be reached or asks to slow down."""
     request = urllib.request.Request(address, headers={'user-agent': 'kowloon-contribute', **({'accept': wants} if wants else {})})
-    for attempt in range(3):
+    # GitHub now and then answers 503 for a moment when many files are asked for at once, so a file is tried six times.
+    last = 5
+    for attempt in range(last + 1):
         try:
             with urllib.request.urlopen(request, timeout=120) as found:
                 return found.read()
@@ -398,10 +400,10 @@ def fetch(address, wants=None):
             if error.code in (403, 429):
                 stop('GitHub asked this computer to slow down. Wait an hour and run again.',
                      'Run it again later.')
-            if attempt == 2:
+            if attempt == last:
                 stop('Cannot download the project from GitHub: it answered %s for %s' % (error.code, address))
         except (urllib.error.URLError, OSError) as error:
-            if attempt == 2:
+            if attempt == last:
                 stop('Cannot reach GitHub to download the project: %s' % getattr(error, 'reason', error), 'Check the internet connection and run again.')
         time.sleep(2 + attempt * 4)
     return b''
@@ -451,6 +453,8 @@ def download():
     if wanted:
         print('Downloading %s of the project\'s %s text and code files%s...' % (len(wanted), len(files), '. The first time takes a minute or two' if not held else ''))
 
+    arrived = {}
+
     def get(name):
         data = fetch('https://raw.githubusercontent.com/%s/%s/%s' % (place, commit, urllib.parse.quote(name)))
         if hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() != files[name]:
@@ -458,9 +462,15 @@ def download():
         target = KEPT / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+        arrived[name] = files[name]
         return ''
-    with ThreadPoolExecutor(8) as pool:
-        broken = [name for name in pool.map(get, wanted) if name]
+    try:
+        with ThreadPoolExecutor(8) as pool:
+            broken = [name for name in pool.map(get, wanted) if name]
+    finally:
+        # What arrived is noted at once, so a download that stops halfway does not fetch those files again.
+        if arrived:
+            index.write_text(json.dumps({**held, **arrived}), encoding='utf-8')
     if broken:
         stop('These files did not arrive whole: %s' % ', '.join(broken[:5]), 'Run the script again.')
     for name in held:

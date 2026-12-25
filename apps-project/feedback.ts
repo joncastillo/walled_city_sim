@@ -138,7 +138,7 @@ export function feedback(where: () => Spot, view: View) {
     } catch (error) {
       if ((error as { status?: number }).status !== 401) return void (status.textContent = (error as Error).message)
       // What was typed stays here while the person signs in on the other tab.
-      const link = Object.assign(document.createElement('a'), { href: '/progress/contribute.html#account', target: '_blank', textContent: 'Sign in or make an account' })
+      const link = Object.assign(document.createElement('a'), { href: '/progress/contributions.html', target: '_blank', textContent: 'Sign in or make an account' })
       status.replaceChildren('You need to be signed in. ', link, ', then press Send again.')
     }
   }

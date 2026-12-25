@@ -344,21 +344,32 @@ test('the page steers the helper: pause, take tasks by itself, or only the picke
   const idle = await call('POST', 'claim', { token, body: mine })
   assert.deepEqual([idle.status, idle.data.wait], [404, 'paused'])
   assert.equal((await call('GET', 'queue', { token })).data.helper.online, true)
-  // Manual: nothing until a task is picked. A picked task is kept from other people.
+  // Manual: nothing until a task is picked. Picks are a list, done in the order they were picked.
   await call('POST', 'helper', { token, body: { paused: false, mode: 'manual' } })
   assert.equal((await call('POST', 'claim', { token, body: mine })).data.wait, 'pick')
-  const third = view.open[2].id
+  const [first, second, third] = view.open.map(row => row.id)
   assert.equal((await call('POST', 'pick', { token, body: { task: third } })).data.picked, true)
-  assert.equal((await call('POST', 'pick', { token: other, body: { task: third } })).status, 409)
-  assert.deepEqual((await call('GET', 'queue', { token: other })).data.open.map(row => row.title), ['First', 'Second'])
-  assert.equal((await call('GET', 'queue', { token })).data.open[2].picked, true)
-  assert.equal((await call('POST', 'claim', { token, body: mine })).data.title, 'Third')
+  await call('POST', 'pick', { token, body: { task: first }, at: '2026-12-23T10:00:01.000Z' })
+  // Two people may pick the same task. Whoever's helper takes it first does it.
+  assert.equal((await call('POST', 'pick', { token: other, body: { task: third } })).data.picked, true)
+  view = (await call('GET', 'queue', { token })).data
+  assert.deepEqual(view.picks.map(row => [row.title, row.by]), [['Third', ''], ['First', '']])
+  assert.deepEqual(view.open.map(row => row.picked), [true, false, true])
+  const held = (await call('POST', 'claim', { token, body: mine })).data
+  assert.equal(held.title, 'Third')
+  assert.deepEqual((await call('GET', 'queue', { token })).data.picks.map(row => [row.title, row.by]), [['Third', 'you'], ['First', '']])
   view = (await call('GET', 'queue', { token: other })).data
   assert.deepEqual(view.working.map(row => [row.title, row.shown, row.yours]), [['Third', 'Page_Driver', false]])
-  // A pick that nobody acts on lapses after half an hour.
-  const first = view.open[0].id
-  await call('POST', 'pick', { token, body: { task: first }, at: '2026-12-23T10:00:00.000Z' })
-  assert.equal((await call('POST', 'claim', { token: other, body: mine, at: '2026-12-23T10:31:00.000Z' })).data.title, 'First')
+  assert.deepEqual(view.picks.map(row => [row.title, row.by]), [['Third', 'Page_Driver']])
+  // A pick lasts: half an hour later the list still holds it. Letting go takes it off.
+  assert.deepEqual((await call('GET', 'queue', { token, at: '2026-12-23T10:31:00.000Z' })).data.picks.map(row => row.title), ['Third', 'First'])
+  await call('POST', 'pick', { token, body: { task: first, on: false } })
+  await call('POST', 'pick', { token, body: { task: second } })
+  // A task that is done leaves everybody's list, also the list of a person whose helper did not do it.
+  assert.equal((await call('POST', 'submit', { token, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '1200', summary: 'Done', link: pr }) })).status, 201)
+  assert.deepEqual((await call('GET', 'queue', { token })).data.picks.map(row => row.title), ['Second'])
+  assert.deepEqual((await call('GET', 'queue', { token: other })).data.picks, [])
+  assert.equal((await call('POST', 'pick', { token: other, body: { task: third } })).status, 409)
 })
 
 test('the page shows how long this run of the helper has lasted and what it gave', async () => {
@@ -708,6 +719,19 @@ test('accepted work earns coins that buy an emblem and clothes', async () => {
   assert.equal((await call('POST', 'wear', { token, body: { hat: 'emblem-lantern' } })).status, 400)
   assert.equal((await call('POST', 'wear', { token, body: { emblem: 'emblem-lantern' } })).status, 200)
   assert.equal((await call('GET', 'board?period=all&by=cents')).data.rows[0].look, '{"emblem":"emblem-lantern"}')
+})
+
+test('the chat has three rooms, and a new person is greeted in the Welcome room', async () => {
+  const { call, join } = site(), a = await join('Ah_Ming'), b = await join('Ah_Fong')
+  const welcome = (await call('GET', 'chat?channel=welcome')).data
+  assert.deepEqual(welcome.messages.map(m => [m.name, m.auto, m.text]), [['Ah_Ming', 1, 'joined'], ['Ah_Fong', 1, 'joined']])
+  assert.deepEqual((await call('GET', 'chat')).data.messages, [])
+  await call('POST', 'chat', { token: a, body: { text: 'How do I start the helper?', channel: 'help' }, at: '2026-12-23T10:05:00.000Z' })
+  await call('POST', 'chat', { token: b, body: { text: 'Good morning', channel: 'no such room' }, at: '2026-12-23T10:06:00.000Z' })
+  const help = (await call('GET', 'chat?channel=help')).data
+  assert.deepEqual([help.channel, help.messages.map(m => m.text)], ['help', ['How do I start the helper?']])
+  assert.deepEqual((await call('GET', 'chat?channel=anything')).data.messages.map(m => [m.text, m.auto]), [['Good morning', 0]])
+  assert.deepEqual(help.newest, { welcome: '2026-12-23T10:00:00.000Z', help: '2026-12-23T10:05:00.000Z', anything: '2026-12-23T10:06:00.000Z' })
 })
 
 test('contributors chat, and the owner can hide a message or block a person', async () => {
