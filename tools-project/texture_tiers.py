@@ -24,6 +24,7 @@ patterns = [
     'components/retail/goods/goods.glb', 'components/retail/produce/produce.glb',
     'world/kowloon/shops/shared/original/dentist.glb', 'world/kowloon/shops/shared/original/sundry.glb',
     'world/kowloon/shops/barber/hairdresser.glb',
+    'components/characters/mei/mei-head.glb', 'components/characters/worker/customer-head.glb',
     'world/kowloon/studies/shops/noodle2/*.glb', 'world/kowloon/studies/shops/noodle2-child/child.glb',
 ]
 

@@ -133,6 +133,20 @@ port 8188 and the avatar files in `.local/rocketbox`.
    and the side. Otherwise keep it on a branch and fix the worst fault.
 6. Put both sets of pictures on the review page.
 
+## Painting a front portrait straight onto a game head
+
+Tried on 2026-12-26 for Mei and the salon customer. It gave a closer likeness
+than reshaping from a generated shape, in under a minute per face once there
+is a portrait. It keeps the game head's depth and moves only the face's
+outline and features.
+
+1. `python tools-project/faces/own_head.py components/characters/people/people.glb stock.glb <person>`
+2. `python tools-project/faces/front.py stock.glb head.glb <person> portrait.png face_landmarker.task`
+3. `python tools-project/faces/finish_head.py head.glb <person>`
+
+Weak points: the sides and back take one plain skin tone or hair colour taken
+as black, so grey or white hair is not handled yet.
+
 ## Faults to check on every head
 
 The owner found each of these by eye on 2026-12-26. Look for all of them, close

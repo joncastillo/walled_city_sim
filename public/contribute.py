@@ -996,7 +996,7 @@ def quietly(path, me):
 ON_CLOSE = []
 
 
-def stay_in_touch(me):
+def stay_in_touch(me, goodbye=True):
     """Say every minute that this helper still runs, and say goodbye when it stops.
 
     The page then shows a stopped helper at once, and a helper that was cut off as running again when it is back.
@@ -1009,6 +1009,9 @@ def stay_in_touch(me):
             time.sleep(BEAT)
             quietly('alive', me)
     threading.Thread(target=beat, daemon=True).start()
+    # A goodbye hands back every task of this person, so only a helper that runs alone for them says it.
+    if not goodbye:
+        return
     atexit.register(quietly, 'bye', me)
     if os.name == 'nt':
         # Closing the window gives a program a few seconds. That is enough for the goodbye.
@@ -1110,6 +1113,8 @@ def run(args):
         args.yes = True
     if team > 1:
         return crew(args, team)
+    # A long task must not look abandoned: after 15 silent minutes the service gives it to someone else.
+    stay_in_touch(me, goodbye=False)
     count = failed = 0
     while forever or count < args.tasks:
         result = one(args, me, have, has)
