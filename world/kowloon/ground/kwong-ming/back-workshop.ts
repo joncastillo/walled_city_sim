@@ -183,13 +183,13 @@ export function backWorkshop(parent: T.Group) {
   for (const y of [.55, 1.3]) box(g, [1.8, y, 1.607], [.016, .1, .008], dark)
   // A black cabinet-top machine: a squat case with a slotted face, two knobs and a carrying strap.
   const machine = new T.Mesh(new RoundedBoxGeometry(.2, .12, .15, 3, .02), dark)
-  machine.position.set(1.6, 1.632, 1.77)
+  machine.position.set(1.6, 1.623, 1.77)
   g.add(machine)
   const dull = lit('#55564f', .14)
-  for (let i = 0; i < 5; i++) box(g, [1.575, 1.608 + i * .012, 1.6915], [.09, .004, .005], dull)
-  for (const y of [1.615, 1.652]) rod(g, [1.665, y, 1.696], [1.665, y, 1.684], .012, dull, 10)
+  for (let i = 0; i < 5; i++) box(g, [1.575, 1.599 + i * .012, 1.6915], [.09, .004, .005], dull)
+  for (const y of [1.606, 1.643]) rod(g, [1.665, y, 1.696], [1.665, y, 1.684], .012, dull, 10)
   const strap = new T.Mesh(new T.TorusGeometry(.055, .007, 6, 18, Math.PI), dark)
-  strap.position.set(1.6, 1.69, 1.77)
+  strap.position.set(1.6, 1.681, 1.77)
   strap.scale.y = .55
   g.add(strap)
   rod(g, [1.79, 1.564, 1.7], [1.79, 1.645, 1.7], .03, lit('#cfccc0', .3), 14)
@@ -231,9 +231,10 @@ export function backWorkshop(parent: T.Group) {
     c.fillStyle = s; c.fillRect(0, 0, 64, 64)
   })
   const shade = new T.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false })
-  for (const [x, z, w, d] of [[1.66, 1.75, .56, .46], [2.14, 2.28, .72, .56], [2.67, 2.74, .36, .36], [2.14, 2.7, .84, .38]]) {
+  // Each a little above the last: two of them lap.
+  for (const [i, [x, z, w, d]] of [[1.66, 1.75, .56, .46], [2.14, 2.28, .72, .56], [2.67, 2.74, .36, .36], [2.14, 2.7, .84, .38]].entries()) {
     const blob = new T.Mesh(new T.PlaneGeometry(w, d), shade)
-    blob.position.set(x, .002, z)
+    blob.position.set(x, .002 + i * .002, z)
     blob.rotation.x = -Math.PI / 2
     g.add(blob)
   }
@@ -241,10 +242,10 @@ export function backWorkshop(parent: T.Group) {
   crate(g, 1.96, 0, 2.68, .06)
   crate(g, 2.32, 0, 2.7, -.05)
   crate(g, 1.98, .192, 2.68, -.09)
-  crate(g, 2.31, .192, 2.7, .04)
-  crate(g, 2.3, .384, 2.69, -.07)
+  crate(g, 2.35, .192, 2.7, .04)
+  crate(g, 2.34, .384, 2.69, -.07)
   wire(g, [[2.72, 2.39, back - .03], [2.79, 2.2, back - .02], [2.78, 1.5, back - .02]], .004, '#2a2926')
-  worker(g, 2.47, 2.3)
+  worker(g, 2.52, 2.3)
   return g
 }
 
