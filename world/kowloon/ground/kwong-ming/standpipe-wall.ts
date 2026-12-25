@@ -77,7 +77,8 @@ export function standpipeWall(g: T.Group) {
   // Coarse pinkish-grey render, with a smoother browner coat set back below the old board.
   let start = g.children.length
   const wide = left - right, middle = (left + right) / 2
-  const render = box(g, [middle, 1.775, .88], [wide, 2.45, .02], wallFinish('cement', 97, '#dcc0a6', 1.3))
+  // 2 mm clear of the plane that the lintel slab's end face lies in (z = .89): they overlapped at the top.
+  const render = box(g, [middle, 1.775, .878], [wide, 2.45, .02], wallFinish('cement', 97, '#dcc0a6', 1.3))
   const base = box(g, [middle, .275, .881], [wide, .548, .018], wallFinish('cement', 98, '#a88e74', 1.15))
   for (const part of [render, base]) shadeLift(part, .09)
   const grime = canvasMap(416, 1512, weather)
