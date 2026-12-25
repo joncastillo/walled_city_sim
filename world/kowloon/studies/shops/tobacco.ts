@@ -202,16 +202,6 @@ export function tobacco(): Shop {
   // The Kent cabinet with its printed header, stocked row by row as photographed.
   const cabinet = place(g, new T.Group(), -.92, 1.02, -1.45, .12)
   cigarettes(cabinet)
-  // Finger pulls on the sliding panes, their aluminium track and a small barrel lock.
-  const alu = new T.MeshStandardMaterial({ color: '#b8bab4', metalness: .8, roughness: .35 })
-  for (const x of [-.025, .025]) box(cabinet, [x, .3, .156], [.008, .075, .008], alu)
-  box(cabinet, [0, .352, .155], [.52, .008, .01], alu)
-  rod(cabinet, [.055, .06, .15], [.055, .06, .164], .012, '#a8883c', 14)
-  box(cabinet, [.055, .06, .165], [.002, .012, .001], '#2a2418')
-  for (const [i, x] of [-1.0, -.86].entries()) {
-    rod(g, [x, 1.88, -1.38], [x, 1.91 + i * .01, -1.38], .03, i ? '#9a7b32' : '#7a3a24', 10)
-    place(g, new T.Mesh(new T.SphereGeometry(.026, 10, 8), glossy({ color: '#8d6a2a' }, .3)), x, 1.95, -1.38)
-  }
   // The cabinet stands on a plinth built out from the curved wall, and the keeper writes on its face.
   tag(place(g, scrawlPlinth(.6, 1.02, .16), -.915, 0, -1.375, .12), 'lane-tobacco-scrawl')
 
