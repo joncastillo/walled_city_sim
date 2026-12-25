@@ -11,6 +11,8 @@ import { bucketAt, clearOfBucket, railDrips, standpipeBucket } from './standpipe
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
 import { standpipeWall } from './standpipe-wall'
+import { standpipeYard } from './standpipe-yard'
+import { standpipeFloor } from './standpipe-floor'
 import { standpipePost } from './standpipe-post'
 import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
@@ -23,29 +25,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
-
-// Scuffed blue plastic, pale where it has been knocked and dirty round the foot.
-// Two leaves in an angle-iron frame: a meeting stile, hinges, rivets, a drawn bolt and a padlock.
-function gateFittings(g: T.Group, gate: T.Material) {
-  const frame = aged('#4a3b2a'), stud = aged('#8a7a62'), brass = aged('#a8863c')
-  for (const x of [-1.11, .09, .16, 1.13]) box(g,[x,1.243,.67],[.05,2.102,.036],frame)
-  for (const y of [.2,.86,1.62,2.285]) for (const [a,b] of [[-1.11,.09],[.16,1.13]]) {
-    box(g,[(a+b)/2,y,.664],[b-a,.062,.022],frame)
-    for (let x=a+.06;x<b-.02;x+=.13) rod(g,[x,y,.654],[x,y,.641],.011,stud,8)
-  }
-  for (const x of [-1.115,1.135]) for (const y of [.42,1.24,2.06]) {
-    rod(g,[x,y-.07,.645],[x,y+.07,.645],.019,frame,10)
-    box(g,[x+(x<0?.07:-.07),y,.648],[.13,.05,.008],stud)
-  }
-  rod(g,[-.16,1.2,.63],[.36,1.2,.63],.013,stud,10)
-  for (const x of [-.1,.06,.3]) box(g,[x,1.2,.64],[.032,.06,.035],frame)
-  rod(g,[.3,1.2,.63],[.3,1.265,.62],.009,stud,8)
-  const shackle = new T.Mesh(new T.TorusGeometry(.028,.007,6,14,Math.PI),stud)
-  shackle.position.set(.37,1.172,.625)
-  g.add(shackle)
-  box(g,[.37,1.132,.625],[.082,.074,.03],brass)
-  rod(g,[.37,1.122,.608],[.37,1.122,.613],.008,gate,8)
-}
 
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
@@ -64,17 +43,13 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   standpipeWear(back,sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   standpipeWall(g)
-  const gateFrom = g.children.length
-  const gate=aged('#544c38')
-  box(g,[.01,1.176,.836],[2.25,2.352,.09],'#292820')
-  for(let i=0;i<21;i++){
-    const strip=box(g,[-1.06+.108*i,1.181,.751],[.115,2.349,.033],gate)
-    strip.rotation.y=.41
-  }
-  for(const y of [.167,2.32]) box(g,[.013,y,.689],[2.32,.053,.065],gate)
-  box(g,[.02,.04,.53],[2.37,.08,.325],wall)
-  gateFittings(g,gate)
-  for (const part of g.children.slice(gateFrom)) tag(part, 'lane-standpipe-gate')
+  // The concrete kerb the gate runs on, stopping where the raised floor takes over.
+  const kerbFrom = g.children.length
+  box(g,[-.488,.04,.53],[1.528,.08,.325],wall)
+  for (const part of g.children.slice(kerbFrom)) tag(part, 'lane-standpipe-step')
+  // The folding gate, pier, raised floor and side window of study-14, and the floor before the taps.
+  standpipeYard(g)
+  standpipeFloor(g)
   const iron = aged('#8e8774')
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
   // P26: a squared pale block with rounded shoulders stands between the taps.
@@ -212,9 +187,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     hose(g,clearOfBucket(clearOfPost([0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number]))),.009+flex()*.008,jackets[i%5])
   }
   for (const part of g.children.slice(curtain)) tag(part, 'lane-hoses')
-  for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.54,.028,-.67],[-.9,.028,-.62]],
+  for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.54,.046,-.67],[-.9,.046,-.62]],
     [[.98,.7,-.3],[1.02,.2,-.42],[.8,.028,-.6],[.4,.028,-.72],[.1,.028,-.64],[-.3,.028,-.8]],
-    [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.028,-.56],[-1.2,.028,-.7]]] as [number,number,number][][])
+    [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.046,-.56],[-1.2,.046,-.7]]] as [number,number,number][][])
     for (const part of hose(g,clearOfBucket(path),.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
   const bucket = g.children.length
   standpipeBucket(g)
