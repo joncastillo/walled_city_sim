@@ -25,6 +25,7 @@ import { patch } from './wall-patches'
 import { drumSize, grilleDrum, grilleOpening, stairWell } from './stair-grille'
 import { grilleIron } from './grille-iron'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { splitCane } from '../../../../components/props/split-cane'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
@@ -328,7 +329,7 @@ function panelDoor(o: T.Group) {
 function lattice(o: T.Group) {
   // P40: a dark iron leaf under a slanting brace, and beside it a screen of split bamboo bound with wire.
   roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [235, 190, 125], lampAt: [.6, .34], floor: .8 })
-  const leaf = fitted(o, .66, 1.75, .09, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5 }))
+  const leaf = fitted(o, .66, 1.75, .09, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5, lashes: 11 }))
   leaf.position.x -= .19
   // Old brown iron, rubbed pale where hands draw the leaf across; each tone of the casting keeps its own shade.
   leaf.traverse(part => {
@@ -338,25 +339,31 @@ function lattice(o: T.Group) {
   })
   latticeSurround(o)
   const r = random(422)
-  // Twisted wire ties, rubbed bright, knot the bars in staggered rows.
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
-    const x = -.4 + i * .135 + (r() - .5) * .02, y = .28 + k * .3 + (i % 2) * .12
-    // Two turns of thin wire each way, and the twisted tail left sticking out.
-    for (const s of [-1, 1]) for (const dy of [-.004, .004]) wire(o, [[x - .024, y - s * .012 + dy, .1], [x, y + dy, .121], [x + .024, y + s * .012 + dy, .1]], .0022, dy > 0 ? '#48433a' : '#33231a')
-    wire(o, [[x, y, .122], [x + (r() - .5) * .016, y - .016, .134], [x + (r() - .5) * .03, y - .034, .13]], .0017, '#57514a')
-  }
   // Shadow and grime pool along the foot of the gate, over the kerb stones.
-  const shade = canvasMap(256, 64, c => { const f = c.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, 'rgba(8,6,4,.92)'); f.addColorStop(.55, 'rgba(8,6,4,.8)'); f.addColorStop(1, 'rgba(8,6,4,0)'); c.fillStyle = f; c.fillRect(0, 0, 256, 64) })
+  const shade = canvasMap(256, 64, c => { const f = c.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, 'rgba(8,6,4,.92)'); f.addColorStop(.55, 'rgba(8,6,4,.8)'); f.addColorStop(1, 'rgba(8,6,4,0)'); c.fillStyle = f; c.fillRect(0, 0, 256, 64)
+    c.globalCompositeOperation = 'destination-in'
+    const ends = c.createLinearGradient(0, 0, 256, 0)
+    ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(.18, '#000'); ends.addColorStop(.82, '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = ends; c.fillRect(0, 0, 256, 64)
+  })
   const pool = new T.Mesh(new T.PlaneGeometry(1.2, .46), new T.MeshStandardMaterial({ map: shade, transparent: true, depthWrite: false, roughness: 1 }))
   pool.rotation.x = -Math.PI / 2; pool.position.set(-.42, .14, .23); o.add(pool)
   // A far run of the same ironwork carries on past the screen, into the passage.
   const far = new T.Group(); o.add(far)
+  const farScale = barRust(424)
+  const farIron = new T.MeshStandardMaterial({ color: '#453b31', map: farScale, bumpMap: farScale, bumpScale: 2, roughness: .5, metalness: .45 })
+  const farWire = new T.MeshStandardMaterial({ color: '#817a6c', map: farScale, roughness: .42, metalness: .55 })
   for (let i = 0; i < 13; i++) {
     const x = .5 + i * .045, z = .05 + (i % 2) * .008
-    wire(far, [[x, .1, z], [x + (i % 2 ? .02 : -.02), .55, z], [x, .9, z], [x + (i % 2 ? .015 : -.015), 1.25, z], [x, 1.58, z]], .0075, '#2a2722')
+    wire(far, [[x, .1, z], [x + (i % 2 ? .02 : -.02), .55, z], [x, .9, z], [x + (i % 2 ? .015 : -.015), 1.25, z], [x, 1.58, z]], .0075, farIron)
   }
-  for (const y of [.14, .9, 1.55]) rod(far, [.48, y, .075], [1.06, y, .075], .012, '#2a2722')
-  for (let i = 0; i < 12; i++) { const x = .52 + (i % 6) * .09, y = .34 + (i % 3) * .3 + Math.floor(i / 6) * .14; wire(far, [[x - .018, y - .022, .06], [x, y, .085], [x + .018, y + .022, .062]], .0032, '#6b675c') }
+  for (const y of [.14, .9, 1.55]) rod(far, [.48, y, .075], [1.06, y, .075], .012, farIron)
+  // Wire is wound where two bowed bars come together: each odd bar and the next, at the two bends.
+  for (let i = 1; i < 12; i += 2) for (const [y, bow] of [[.55, .02], [1.25, .015]]) {
+    if (r() < .5) continue
+    const mid = .5 + i * .045 + .0225, wide = (.045 - bow * 2) / 2 + .0115
+    wire(far, Array.from({ length: 25 }, (_, k) => { const a = k / 8 * Math.PI * 2; return [mid + Math.cos(a) * wide, y + k * .0008 - .01, .054 + Math.sin(a) * .0165] as [number, number, number] }), .0022, farWire)
+  }
   const scale = barRust(425)
   rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, new T.MeshStandardMaterial({ color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4 }), 14)
   // Its ends are capped and bolted through.
@@ -370,23 +377,39 @@ function lattice(o: T.Group) {
   // The screen stands out from the wall at a slant, as a second leaf swung back.
   const screen = new T.Group()
   o.add(screen)
-  for (let i = 0; i < 34; i++) {
-    const x = .15 + i * .011, top = 1.62 - i * .003 + r() * .09, z = .045 + (i % 2) * .012 + i * .004
-    const radius = .0046 + r() * .0022, shade = ['#4a432f', '#7d7152', '#2d281d', '#665a3a'][i % 4]
-    const low: [number, number, number] = [x + (r() - .5) * .025, .4 + r() * .3, z + (r() - .5) * .016]
-    const high: [number, number, number] = [x + (r() - .5) * .028, .9 + r() * .35, z]
-    wire(screen, [[x, .06 + r() * .05, z], low, high, [x + (r() - .5) * .02, top, z]], radius, shade)
-    // Each split cane keeps the swollen rings of its joints.
-    for (const [nx, ny, nz] of [low, high]) rod(screen, [nx, ny - .006, nz], [nx, ny + .006, nz], radius * 1.5, '#8f825c', 7)
-  }
-  for (const [y, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.46, -.03]]) {
-    // Two wires laced through the screen, crossing between the canes: one over where the other goes under.
-    for (const [turn, colour] of [[1, '#5e584a'], [-1, '#3b2a1e']] as const) {
-      const lacing = Array.from({ length: 34 }, (_, k) => [.15 + k * .011 + .0055, y + slope * Math.sin(k / 33 * Math.PI) + turn * (k % 2 ? .006 : -.006), .045 + (k % 2) * .012 + k * .004 + turn * (k % 2 ? -.009 : .009)] as [number, number, number])
-      wire(screen, lacing, .0024, colour)
-    }
-    // Knotted off at the outer cane, the tail left hanging.
-    wire(screen, [[.522, y + .006, .187], [.532, y - .018, .196], [.528, y - .05 - r() * .03, .19]], .002, '#5e584a')
+  // Each split cane has weathered its own way: straw, umber, grey where the rain reaches, a few still greenish.
+  const tones = ['#a08a55', '#6d5332', '#8d8874', '#b59c66', '#4e3f28', '#7b7446', '#93774a']
+  const canes = Array.from({ length: 34 }, (_, i) => {
+    const x = .15 + i * .011, z = .045 + (i % 2) * .012 + i * .004
+    const radius = .0049 + r() * .0016, snapped = i === 11 || i === 27
+    // The first canes rest on the sill and stop under the concrete head.
+    const foot = i < 6 ? .075 + r() * .012 : .008 + r() * .045
+    const top = i < 6 ? 1.5 + r() * .025 : snapped ? 1.02 + r() * .3 : 1.6 - i * .003 + r() * .1
+    const bow = (r() - .5) * .014, lean = (r() - .5) * .006
+    const points = [0, .33, .66, 1].map((t, k) => [x + (k % 3 ? bow + (r() - .5) * .004 : k ? lean : -lean), foot + (top - foot) * t, z] as [number, number, number])
+    const turn = r() < .2 ? Math.PI + (r() - .5) * .9 : (r() - .5) * 1.3
+    const at = splitCane(screen, points, { radius, seed: 430 + i, tone: tones[Math.floor(r() * tones.length)], turn })
+    return { at, radius, top }
+  })
+  const lacingScale = barRust(427)
+  const lacings = ['#7a7264', '#66442f'].map(color => new T.MeshStandardMaterial({ color, map: lacingScale, roughness: .45, metalness: .55 }))
+  for (const [level, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.44, -.02]]) {
+    const height = (k: number) => level + slope * Math.sin(k / 33 * Math.PI)
+    // Two wires laced through the screen, one passing in front of a cane where the other goes behind.
+    lacings.forEach((finish, strand) => {
+      const points: [number, number, number][] = []
+      canes.forEach((cane, k) => {
+        if (height(k) > cane.top - .02) return
+        const front = (k + strand) % 2 === 0, y = height(k) + (strand ? -.004 : .004) + (r() - .5) * .004
+        const p = cane.at(y)
+        points.push([p.x, y, p.z + (front ? cane.radius * 1.25 + .002 : -cane.radius * .3 - .002)])
+      })
+      wire(screen, points, .0018, finish)
+    })
+    // Knotted off round the outer cane, both tails left hanging.
+    const last = canes[33], p = last.at(height(33)), R = last.radius + .0035
+    wire(screen, Array.from({ length: 21 }, (_, k) => { const a = k / 8 * Math.PI * 2; return [p.x + Math.sin(a) * R, p.y - .004 + k * .0004, p.z + Math.cos(a) * R] as [number, number, number] }), .0018, lacings[0])
+    for (const [dx, drop] of [[.01, .045], [.019, .025]]) wire(screen, [[p.x, p.y, p.z + R], [p.x + dx * .6, p.y - .012, p.z + R + .006], [p.x + dx, p.y - drop - r() * .02, p.z + R]], .0016, lacings[0])
   }
   screen.rotation.set(0, -.55, -.05)
   screen.position.set(.15 - .15 * Math.cos(.55), 0, .15 * Math.sin(-.55) + .02)
@@ -542,8 +565,8 @@ function latticeSurround(o: T.Group) {
   const iron = new T.MeshStandardMaterial({ color: '#7d6c58', roughness: .4, metalness: .6 })
   const rust = new T.MeshStandardMaterial({ color: '#8a5434', roughness: .7, metalness: .3 })
   const stone = stoneFinish('#8c8576', .85)
-  const head = wornSill(.9, .13, .16, 41, stone)
-  head.position.set(-.17, 1.61, .06)
+  const head = wornSill(.76, .13, .16, 41, stone)
+  head.position.set(-.24, 1.61, .06)
   head.rotation.z = .02
   o.add(head)
   const jamb = wornSill(1.56, .1, .14, 43, stone)
@@ -558,11 +581,27 @@ function latticeSurround(o: T.Group) {
     rod(o, [-.515, y - .045, .14], [-.515, y + .045, .14], .019, rust)
     box(o, [-.485, y, .14], [.07, .03, .012], iron)
   }
+  // The hasp: a strap screwed to the leaf, turned over a staple.
   box(o, [.115, .86, .15], [.1, .032, .012], iron)
-  const shackle = new T.Mesh(new T.TorusGeometry(.024, .0065, 8, 16, Math.PI), iron)
-  shackle.position.set(.125, .835, .162)
+  for (const x of [.078, .098]) rod(o, [x, .86, .156], [x, .86, .1595], .0055, iron, 8)
+  // An old brass padlock, browned, its corners rubbed; the shackle passes over the end of the strap.
+  const q = random(429)
+  const map = canvasMap(128, 128, c => {
+    c.fillStyle = '#d8d2c4'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 260; i++) { c.fillStyle = ['rgba(62,40,16,.3)', 'rgba(70,96,70,.16)', 'rgba(255,246,214,.3)'][i % 3]; c.beginPath(); c.arc(q() * 128, q() * 128, .6 + q() * q() * 9, 0, 7); c.fill() }
+  })
+  const brass = new T.MeshStandardMaterial({ color: '#8f7238', map, bumpMap: map, bumpScale: .5, roughness: .4, metalness: .7 })
+  const steel = new T.MeshStandardMaterial({ color: '#77756e', roughness: .34, metalness: .8 })
+  const shackle = new T.Mesh(new T.TorusGeometry(.02, .0055, 10, 24, Math.PI), steel)
+  shackle.position.set(.128, .842, .166)
   o.add(shackle)
-  box(o, [.125, .795, .162], [.066, .074, .028], new T.MeshStandardMaterial({ color: '#c09a54', roughness: .34, metalness: .7 }))
+  for (const dx of [-.02, .02]) rod(o, [.128 + dx, .842, .166], [.128 + dx, .818, .166], .0055, steel, 12)
+  const body = new T.Mesh(new RoundedBoxGeometry(.064, .06, .028, 4, .01), brass)
+  body.position.set(.128, .79, .166)
+  o.add(body)
+  for (const dx of [-.022, .022]) rod(o, [.128 + dx, .808, .1795], [.128 + dx, .808, .1815], .0032, steel, 8)
+  rod(o, [.128, .781, .1795], [.128, .781, .1825], .0095, steel, 16)
+  box(o, [.128, .781, .1832], [.0024, .012, .001], new T.MeshStandardMaterial({ color: '#120e0a', roughness: .9 }))
 }
 
 function ironFrames(o: T.Group) {
