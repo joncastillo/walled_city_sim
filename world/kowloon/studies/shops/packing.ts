@@ -8,6 +8,7 @@ import { packingRoom, RIGHT, LEFT } from './packing-room'
 import { passageFront } from './passage-front'
 import { passageTable } from './passage-table'
 import { passagePeople } from '../../../../components/characters/people/passage-people'
+import { wrappingGirl } from '../../../../components/characters/people/wrappers-crew'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { loadPeople, loadCrowd } from '../../../../components/characters/people'
 import { packingCrew } from '../../../../components/characters/people/packers'
@@ -58,6 +59,12 @@ export function packing(): Shop {
     g.add(who)
   }
   said('lane-passage-people')
+  // The girl of city2 on the middle stool of the lane's wrapping set (lane-studies-goods.ts), which stands in
+  // front of this bay: her hands work over its sweet tray, short of the cartons.
+  const girl = wrappingGirl({ seat: .355, reach: .15, high: .65 })
+  girl.position.set(.168, 0, .116)
+  g.add(girl)
+  said('shop-wrapping-stools')
   floorContact(g)
-  return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
+  return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.05, .7, -.15, .45], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
 }
