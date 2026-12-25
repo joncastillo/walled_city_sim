@@ -30,9 +30,9 @@ export function onDraw(g: T.Object3D, tick: (time: number, dt: number) => void) 
 }
 
 // Faces +Z from its own origin, like figure(). tick runs at most once a frame.
-export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0, plan?: Plan) {
+export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0, plan?: Plan, own?: T.Object3D) {
   const g = new T.Group()
-  const self = person(who, clothes), { model } = self
+  const self = person(who, clothes, own), { model } = self
   model.position.y = y
   model.rotation.y = Math.PI
   g.add(model)

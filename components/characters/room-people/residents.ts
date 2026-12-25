@@ -13,6 +13,7 @@ import { HAND_SHAPES, alive, change, idle, mixShapes, opened, pinch, pinched, ty
 import { steel, wood, steam } from './things'
 import type { Clip } from '../people/clip'
 import type { Clothes, PersonName } from '../people'
+import { ownHeads } from '../people/own-heads'
 import tableA from './table-a-motion.json'
 import tableB from './table-b-motion.json'
 import stove from './stove-motion.json'
@@ -70,8 +71,8 @@ function tableWrist(beat: string, side: Side): Wrist | undefined {
 }
 
 // The thing by the right hand is a cup, standing on the table until it is taken up.
-function atTable(who: PersonName, clothes: Clothes, clip: Clip) {
-  const person = living(who, clothes, clip), { g, self, motion, run } = person
+function atTable(who: PersonName, clothes: Clothes, clip: Clip, own?: T.Object3D) {
+  const person = living(who, clothes, clip, 0, undefined, own), { g, self, motion, run } = person
   const cup = new T.Mesh(new T.CylinderGeometry(.03, .022, .045, 16), china)
   // Out past where the resting hand lies.
   const rest = new T.Vector3(-.25, .713, .39)
@@ -846,6 +847,8 @@ const chef = { top: '#d9a05a', bottom: '#3f4047' }
 export const residents: Record<string, () => T.Object3D> = {
   homesit: () => atTable('keeper', keeper, tableA as Clip),
   homesit2: () => atTable('barber', neighbour, tableB as Clip),
+  // The old resident of the 8/F room: the same sitting as homesit, with a face of his own.
+  'homesit-old': () => atTable('keeper', keeper, tableA as Clip, ownHeads.oldResident),
   homeplay: () => atMahjong('keeper', keeper, playA as Clip, true),
   homeplay2: () => atMahjong('barber', neighbour, playB as Clip),
   homecook: () => cook('barber', chef),

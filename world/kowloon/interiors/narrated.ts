@@ -32,7 +32,7 @@ const same: Record<string, string[]> = {
   'room-cartons': ['boxes', 'swcartons'],
   'room-chest': ['cases'],
   'room-settee': ['canesettee'],
-  'room-sitter': ['sitter2', 'homesit', 'homesit2', 'homeplay', 'homeplay2'],
+  'room-sitter': ['sitter2', 'homesit', 'homesit-old', 'homesit2', 'homeplay', 'homeplay2'],
   'room-mumstand': ['homefold'],
   'room-cook': ['cook2', 'homecook', 'homecookmum'],
   'room-pincher1': ['pincher2', 'pincher3'],

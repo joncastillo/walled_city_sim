@@ -99,7 +99,7 @@ def no_straps(skin):
     return out
 
 
-def main(dna_path, maps, cast_path, who, out_path):
+def main(dna_path, maps, cast_path, who, out_path, style='parted'):
     rig = dna.load(dna_path)
     doc, blob = glb.read(cast_path)
     by_name = {n.get('name'): i for i, n in enumerate(doc['nodes'])}
@@ -215,7 +215,7 @@ def main(dna_path, maps, cast_path, who, out_path):
         out.doc['nodes'][0].setdefault('children', []).append(len(out.doc['nodes']) - 1)
 
     def crop(points, triangles, normal):
-        points, normal, uv, triangles, atlas = hair.build(points, triangles, normal, their_eyes[1])
+        points, normal, uv, triangles, atlas = hair.build(points, triangles, normal, their_eyes[1], hair.STYLES[style])
         nearest = np.array([np.argmin(((head_points - p) ** 2).sum(1)) for p in points])
         attributes = {'POSITION': out.add(points, 5126, 'VEC3', True), 'NORMAL': out.add(normal, 5126, 'VEC3'),
                       'TEXCOORD_0': out.add(uv, 5126, 'VEC2'), 'JOINTS_0': out.add(head_joints[nearest], 5121, 'VEC4'),
