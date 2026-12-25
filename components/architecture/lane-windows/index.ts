@@ -3,7 +3,8 @@ import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import { roomGlow, wallShade } from '../opening-light'
-import { block, lump, peeling, reveal, splinter, webs } from './decay'
+import { block, lump, reveal, splinter } from './decay'
+import { timberCasement } from './timber'
 import { stoneFinish } from '../../props/worn-stone'
 
 // The studied windows resized to the four openings the lane's wall windows use now, so they can be swapped in.
@@ -35,6 +36,8 @@ function ragged(o: T.Object3D, w: number, h: number, wall: T.Material, r: () => 
 
 export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: { wall: T.Material, seed?: number }) {
   const [w, h] = laneOpenings[kind], r = random(seed), j = .075
+  // The painted casement draws its own surround, room and shade.
+  if (kind === 'timber') return timberCasement(o, w, h, wall, seed)
   const worn = (base: string) => new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(128, 256, c => {
     c.fillStyle = base; c.fillRect(0, 0, 128, 256)
     for (let i = 0; i < 160; i++) { c.fillStyle = i % 3 ? 'rgba(14,10,10,.3)' : 'rgba(215,208,205,.2)'; c.fillRect(r() * 128, r() * 256, 1 + r() * r() * 9, 1 + r() * r() * 30) }
@@ -50,14 +53,10 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   if (kind === 'barred') {
     // The broken plaster is stained dark brown where the hole was knocked through.
     ragged(o, w, h, lip, r)
-  } else if (kind === 'timber') {
-    const paint = worn('#93858e')
-    at(0, h / 2 + j / 2, .06, w, j, .12, paint); at(0, -h / 2 - j / 2, .06, w, j, .12, paint)
-    at(0, -h / 2 - j * .7, .07, w + j * 2.8, .03, .135, paint)
   }
   if (kind !== 'shutter') wallShade(o, w + j * 2, h + j * 2)
   at(0, 0, .006, w, h, .008, dark)
-  if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'timber' ? { tone: [112, 92, 128], lampAt: [.4, .2] } : kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
+  if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
   // The sides of the reveal, in shadow.
   if (kind !== 'barred') for (const s of [-1, 1]) if (kind !== 'shutter') { at(s * (w / 2 - .007), 0, .06, .012, h, .1, dark); at(0, s * (h / 2 - .007), .06, w - .026, .012, .1, dark) }
     if (kind === 'barred') {
@@ -171,58 +170,6 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     at(px - .012, h * .33, .085, .11, .045, .09, frame); at(px - .012, h * .33 + .026, .085, .13, .012, .1, mesh)
     for (let x = -.05; x <= .05; x += .02) bar([w / 2 + .045 + x, -h * .2, .17], [w / 2 + .045 + x, -h * .36, .15], .0022, mesh)
     for (const y of [-.2, -.28, -.36]) bar([w / 2 - .005, y * h, y < -.3 ? .152 : .17], [w / 2 + .095, y * h, y < -.3 ? .152 : .17], .0026, mesh)
-  } else if (kind === 'timber') {
-    // U14: a tall casement between two broad posts of flaking pale paint, its glass dusty and half dark.
-    const wood = peeling('#776872', '#4a3a36', seed + 5), post = peeling('#ab9da5', '#5c4a44', seed + 6), seam = worn('#4a3f45')
-    for (const s of [-1, 1]) {
-      at(s * (w / 2 + .045), .05, .07, .14, h + .52, .1, post)
-      bar([s * (w / 2 + .03 + r() * .03), h * .55, .123], [s * (w / 2 + .05 + r() * .03), h * .12, .123], .0028, seam)
-      at(s * (w / 2 - .022), 0, .07, .008, h + .2, .11, seam)
-      for (const y of [-h * .3, h * .12]) at(s * (w / 2 + .05), y + s * .05, .122, .13, .012, .006, seam)
-    }
-    at(-w / 2 - .065, h * .1, .128, .028, h * 1.25, .024, post); at(-w / 2 - .046, h * .1, .127, .007, h * 1.25, .022, seam)
-    for (const x of [-.17, .07]) bar([x * w / .66, -h / 2, .05], [x * w / .66 + .008, h / 2, .05], .019, wood)
-    for (const y of [-.22, .18]) bar([-w / 2, y * h + .03, .056], [w / 2, y * h - .03, .056], .014, wood)
-    for (const s of [-1, 1]) at(0, s * (h / 2 - .02), .05, w, .04, .05, wood)
-    // Dust lies on some panes and not others.
-    const dust = canvasMap(128, 192, c => {
-      for (let i = 0; i < 90; i++) {
-        const x = r() * 128, y = 192 - r() * r() * 180, R = 5 + r() * 26, g = c.createRadialGradient(x, y, 0, x, y, R)
-        g.addColorStop(0, 'rgba(178,160,180,' + (.03 + r() * .11) + ')'); g.addColorStop(1, 'rgba(178,160,180,0)')
-        c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
-      }
-      c.fillStyle = 'rgba(190,176,192,.1)'
-      for (let i = 0; i < 90; i++) c.fillRect(r() * 128, r() * 192, 1, 4 + r() * 30)
-    })
-    at(0, 0, .024, w - .05, h - .04, .001, new T.MeshStandardMaterial({ map: dust, roughness: .5, transparent: true, depthWrite: false }))
-    // Flaked paint shows darker wood in ragged patches down both posts, and black gaps stand in the broken panes.
-    for (let i = 0; i < 26; i++) {
-      const s = i % 2 ? 1 : -1, patch = new T.Shape(), n = 13, R = .005 + r() * .016
-      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, d = R * (.4 + r()); patch[k ? 'lineTo' : 'moveTo'](Math.cos(a) * d * .7, Math.sin(a) * d * 3) }
-      const m = new T.Mesh(new T.ShapeGeometry(patch), seam); m.position.set(s * (w / 2 + .012 + r() * .08), (r() - .5) * h * 1.15, .1215); o.add(m)
-    }
-    // The dark of the room falls off softly from the head, so no patch shows an edge.
-    at(0, 0, .027, w - .06, h - .05, .001, new T.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, map: canvasMap(64, 96, c => {
-      const g = c.createLinearGradient(0, 0, 0, 96); g.addColorStop(0, 'rgba(10,8,13,.9)'); g.addColorStop(.45, 'rgba(10,8,13,.5)'); g.addColorStop(1, 'rgba(10,8,13,.1)')
-      c.fillStyle = g; c.fillRect(0, 0, 64, 96)
-      for (const [x, y] of [[50, 30], [12, 50]]) { const d = c.createRadialGradient(x, y, 0, x, y, 22); d.addColorStop(0, 'rgba(10,8,13,.8)'); d.addColorStop(1, 'rgba(10,8,13,0)'); c.fillStyle = d; c.fillRect(0, 0, 64, 96) }
-    }) }))
-    // Webs gone grey with dust hang in the corners of the panes.
-    webs(o, [[-w / 2, h / 2 - .03, .2], [w / 2, h / 2 - .03, .14], [-w / 2, -h / 2 + .03, .12], [w * .11, h * .18, .11], [-w * .26, -h * .22, .08]], .074, seed + 8)
-    // The sill's end grain has split into splinters.
-    for (let i = 0; i < 18; i++) splinter(o, [(r() - .5) * (w + .16), -h / 2 - .1, .12], .012 + r() * .04, Math.PI + (r() - .5) * .9, seam)
-    // Shards left in two broken panes, and an iron stay hooked across the foot.
-    const glass = new T.MeshStandardMaterial({ color: '#8c8794', roughness: .18, metalness: .35, side: T.DoubleSide })
-    for (const [x, y, sx, sy] of [[-.32, .26, .09, .1], [-.2, .47, -.06, -.07], [.2, .46, .1, -.09], [.44, .25, -.08, .12]]) {
-      const shard = new T.Shape(); shard.moveTo(0, 0); shard.lineTo(sx, 0); shard.lineTo(sx * .2, sy * .55); shard.lineTo(0, sy)
-      const m = new T.Mesh(new T.ShapeGeometry(shard), glass); m.position.set(x * w, y * h, .062); o.add(m)
-    }
-    const stay = worn('#3f2c22')
-    bar([-w * .42, -h * .4, .082], [w * .3, -h * .33, .082], .006, stay)
-    for (const x of [-.42, .3]) at(x * w, -h * (x < 0 ? .4 : .33), .08, .026, .03, .012, stay)
-    // A coil of dark wire and a rag hang at the upper left.
-    const loop = new T.Mesh(new T.TorusGeometry(.045, .008, 6, 18), worn('#1c1a1e')); loop.position.set(-w / 2 - .06, h * .47, .14); o.add(loop)
-    wire(o, [[-w / 2 - .06, h / 2 + .14, .13], [-w / 2 - .09, h * .3, .14], [-w / 2 - .05, h * .12, .135]], .006, '#1c1a1e')
   } else {
     // U14: a closed dark louvre set flush in plaster, a conduit bent over it and leads slung across its foot.
     const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .95 })
