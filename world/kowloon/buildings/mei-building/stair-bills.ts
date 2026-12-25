@@ -1,6 +1,6 @@
 // Bills pasted up the stair round the 7/F clinic, where its patients climb: practitioners, tradesmen, a room to let
 // and a residents' notice, layered over the scraps of older ones. No photo shows this stair; the firms are invented
-// and the placing inferred.
+// and the placing inferred. The south wall of the flight below is bills.ts's.
 import * as T from 'three'
 import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -84,21 +84,20 @@ function scrap(seed: number) {
   return new T.Mesh(new T.PlaneGeometry(.13 + (seed % 3) * .03, .16 + (seed % 4) * .025), remains[k])
 }
 
-type Wall = 'north' | 'south' | 'west'
+type Wall = 'north' | 'west'
 
 export function stairBills(g: T.Group) {
-  const low = floorY(7), h = floorY(8) - low, rise = h / 16, below = floorY(6)
+  const low = floorY(7), h = floorY(8) - low, rise = h / 16
   // The height of the step under a point along each flight.
   const climbing = (x: number) => low + Math.max(0, Math.min(8, Math.ceil((stair.entry - x) / stair.tread))) * rise
-  const arriving = (x: number) => below + h / 2 + Math.max(0, Math.min(8, Math.ceil((x - stair.turn) / stair.tread))) * rise
   const turned = low + h / 2
   let count = 0
   about(g, 'home-clinic-bill', () => {
     // Each group: the wall, the place along it, eye height there, and its sheets as [along, up, which, tilt].
     const group = (wall: Wall, along: number, eye: number, sheets: [number, number, Print, number][]) => {
       const spot = new T.Group()
-      spot.position.set(wall === 'west' ? stair.west : along, eye, wall === 'north' ? inner.north : wall === 'south' ? stair.south : along)
-      spot.rotation.y = wall === 'north' ? 0 : wall === 'south' ? Math.PI : Math.PI / 2
+      spot.position.set(wall === 'west' ? stair.west : along, eye, wall === 'north' ? inner.north : along)
+      spot.rotation.y = wall === 'north' ? 0 : Math.PI / 2
       sheets.forEach(([x, y, print, tilt], i) => {
         const seed = ++count * 7 + 3
         // Scraps lie lowest, and each later sheet stands clear of the one before it.
@@ -118,15 +117,12 @@ export function stairBills(g: T.Group) {
       spot.traverse(o => { o.userData.excludeFromBake = true })
       g.add(spot)
     }
-    // Facing whoever steps off the stair.
-    group('north', -2.2, low + 1.45, [[-.2, .02, 'notice', -.015], [.09, -.06, 0, .05], [.3, .08, 'western', -.04]])
+    // Facing whoever steps off the stair, under the painted floor number.
+    group('north', -2.2, low + .9, [[-.2, .02, 'notice', -.015], [.09, -.06, 0, .05], [.3, .08, 'western', -.04]])
     // Up beside the flight that leaves this floor.
     group('north', -3.3, climbing(-3.3) + 1.3, [[-.12, .02, 'to-let', .03], [.1, -.05, 'dentist', -.05]])
     group('north', -4.15, climbing(-4.15) + 1.36, [[0, 0, 2, -.07], [.17, .09, 'herbalist', .02]])
     // The half landing above, straight ahead on the way up.
     group('west', -3.75, turned + 1.42, [[-.14, 0, 'skin', .04], [.08, -.08, 1, -.03], [.2, .12, 'overdue', .06]])
-    // Beside the flight climbed to reach the clinic.
-    group('south', -3.25, arriving(-3.25) + 1.34, [[-.11, 0, 'overdue', -.04], [.14, .05, 0, .06]])
-    group('south', -4.3, arriving(-4.3) + 1.4, [[0, 0, 'dentist', .025], [.21, -.09, 'to-let', -.06]])
   })
 }
