@@ -1,5 +1,6 @@
 """Keeps every object the rented workers built in the queue until it is good enough (owner's rule, 2026-12-25):
-an object is finished only when a checker gives it 90 of 100, or when three tries in a row bring no gain.
+an object is finished only when a checker gives it 90 of 100, or when three tries in a row bring no gain (the
+number of tries is a setting, 3 to 10).
 
     python tools-project/rented-agents/refine_queue.py [--dry]
 
@@ -18,12 +19,17 @@ HERE = ROOT / '.local' / 'fable-fleet'
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 RECORD, QUEUE, ASSIGN = HERE / 'refine.json', HERE / 'queue.json', HERE / 'assign.json'
 ZONE = ROOT / 'world' / 'kowloon' / 'ground' / 'tung-tau-tsuen' / 'fable-zone' / 'objects'
-PASS, TRIES_WITHOUT_GAIN, MOST_IN_BATCH = 90, 3, 6
+PASS, MOST_IN_BATCH = 90, 6
+# How many tries in a row may bring no gain before an object is given up as stalled: 3 (the least) to 10. The owner
+# sets it; until the contributor page carries the setting it is read from .local/fable-fleet/refine-settings.json
+# as {"tries": N}.
+try: TRIES_WITHOUT_GAIN = min(10, max(3, int(json.loads((HERE / 'refine-settings.json').read_text())['tries'])))
+except (OSError, ValueError, KeyError, TypeError): TRIES_WITHOUT_GAIN = 3
 NOT_OBJECTS = ('note', 'the', 'what', 'merge', 'reconcile', 'inventory', 'fold')
 # The owner's order of 2026-12-24: the alley, then the road outside the Fable zone, then the rest.
 ORDER = (('lane-', 'shop-lane', 'street-'), ('ttt-', 'city3/', 'city4/', 'vehicle/', 'street/', 'photo/study-', 'cloth/'), ('queue/', 'b1-'))
 
-INTRO = """These are refine jobs. Every object below is already in the game, on main; one or more workers built it and gave it their own score. The owner's rule: an object is finished only when a checker gives it 90 of 100, or when three tries in a row bring no gain. You are the checker of the last try and the maker of the next one.
+INTRO = """These are refine jobs. Every object below is already in the game, on main; one or more workers built it and gave it their own score. The owner's rule: an object is finished only when a checker gives it 90 of 100, or when __TRIES__ tries in a row bring no gain. You are the checker of the last try and the maker of the next one.
 First run `git fetch -q origin main && git merge --no-edit origin/main`. Then, for each object in turn:
 1. CHECK, and change nothing yet. Find it in the game and look at it close up (1 to 2 m, then 30 cm), lit well: judge shape and surface, not darkness. Put it beside its reference where one exists (the photo in public/references the notes name, else what the real thing looked like in Hong Kong in 1989). Score it out of 100 as a strict stranger who did not build it: first ultra realism (a real shape with curvature, thickness and small parts; real materials whose texture holds at 30 cm; wear where hands, feet and weather reach it, heavy decay only inside the walled city), then accuracy to the reference, then fit (it sits on its surface with a contact shadow, nothing passes through anything). 90 means a photograph of it would pass for a real one at a glance. Game-like shapes, flat colour, drawn-on detail or a clean plastic look cannot score over 70. Write this score down.
 2. If your check is 90 or more, change nothing and say so.
@@ -101,7 +107,7 @@ def batches(record, busy):
             continue      # its batch is still out; objects of one group share files
         model = record[keys[0]]['model']
         zone = 'work only inside the Fable zone (world/kowloon/ground/tung-tau-tsuen/fable-zone)' if model == 'fable' else 'never edit the Fable zone east of x 17.26'
-        lines = [INTRO.replace('__ZONE__', zone)]
+        lines = [INTRO.replace('__ZONE__', zone).replace('__TRIES__', str(TRIES_WITHOUT_GAIN))]
         for key in keys:
             item, last = record[key], record[key]['tries'][-1]
             checks = [t['checked'] for t in item['tries'] if t['checked'] is not None]
