@@ -174,6 +174,10 @@ export function frontage(g: T.Group) {
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
   study5Fronts(g)
+  // The floors read from Girard's photograph (public/references/study-5.jpg). Merges have dropped these calls twice:
+  // without them the reserved cells are blank wall.
+  girardFloors(g, cells)
+  study5Edges(g)
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells]))
   stock(g)
