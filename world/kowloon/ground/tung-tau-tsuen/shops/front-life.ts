@@ -68,7 +68,7 @@ export const figures: Figure[] = [
     { hands: [[-.19, 1.02, .42], [.19, 1.02, .42]] }],
   ['front-c5', shops + .3, 'clerk', { ...own, top: '#d99a2b', bottom: dark, rolled: true }, 'walk-r'],
   ['front-c6', shops - .5, 'elder', { top: '#8397ab', bottom: dark }, 'stand'],
-  ['front-c7', road - .15, 'keeper', { top: '#9a9c9d', bottom: '#3d3d42' }, 'serve', { print: 'stripe' }],
+  ['front-c7', road - .15, 'clerk', { top: '#9a9c9d', bottom: '#3d3d42' }, 'serve', { print: 'stripe' }],
   ['front-c8', east + .4, 'barber', { ...own, top: '#d8d6cf', bottom: grey, rolled: true }, 'stand'],
 
   ['front-d2', shops + .6, 'patient', { top: '#d6b8b2', bottom: white }, 'stand', { skirt: '#d5dbe0', size: .84, bag: '#e2e0da' }],

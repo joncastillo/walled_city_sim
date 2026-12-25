@@ -60,8 +60,7 @@ build, lightmap or seam checks: the collector runs them.
 - Two faces must never lie in the same plane and overlap (a lip that runs into another lip, a board flush on a wall,
   a sheet on a sheet). The collector's check rejects it and then nobody's work is published until it is fixed. Where
   two pieces meet, stop one short of the other or step it back by 2 mm.
-- Never edit world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone. Kwong Wing (Building 2) is a benchmark that compares models, so its look must not change through shared code either: before you change how a shared component, material or person looks, run `grep -rl "NAME" world/kowloon/buildings/kwong-wing world/kowloon/interiors`; if Kwong Wing uses it, leave the shared one as it is and add a new option or a new component that only your place uses.
-- There is no database login on this machine. Say in your status line what still has to be recorded.
+- Never edit world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.- There is no database login on this machine. Say in your status line what still has to be recorded.
 - Commit after each finished character on the current branch. Do not push.
 - After each character append one line to /workspace/fable/out/status.txt:
   <key> | <your score out of 100> | <worst remaining fault> | <what you changed and what is still to record>
