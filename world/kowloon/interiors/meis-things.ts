@@ -459,7 +459,8 @@ function meiWashing(load: 'a' | 'b') {
 // The printed curtain that screens the bunk, tied back with a cord.
 function meiCurtain() {
   const g = new T.Group()
-  about(g, 'home-window-shade', () => g.add(tiedCurtain()))
+  // The wire's upright is lashed to the far side of the bunk's ladder, under the things along the ceiling.
+  about(g, 'home-window-shade', () => g.add(tiedCurtain({ x: .734, back: -.117, foot: 1.42 })))
   return g
 }
 
