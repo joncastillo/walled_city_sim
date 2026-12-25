@@ -81,15 +81,18 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (head > turn + .001) a.push([turn, half + lip])
     const end = turn + 8 * tread
     // Feet have polished a pale, ragged path up the middle of every tread and rubbed its edge.
-    const trodden = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .42, map: canvasMap(128, 64, c => {
+    // Dusty greyed glaze, broken into specks so the tiles and their joints show through it.
+    const trodden = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .62, color: '#a39a86', map: canvasMap(256, 128, c => {
       const s = random(904)
-      for (let i = 0; i < 240; i++) {
-        c.fillStyle = 'rgba(178,170,150,' + (.04 + s() * .1) + ')'
+      for (let i = 0; i < 90; i++) {
+        c.fillStyle = 'rgba(160,150,128,' + (.02 + s() * .05) + ')'
         c.beginPath()
-        c.ellipse(64 + (s() - .5) * s() * 130, 32 + (s() - .5) * 44, 3 + s() * 14, 1 + s() * 5, 0, 0, 7)
+        c.ellipse(128 + (s() - .5) * s() * 250, 64 + (s() - .5) * 84, 6 + s() * 26, 2 + s() * 9, 0, 0, 7)
         c.fill()
       }
-      for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(206,196,170,.3)'; c.fillRect(28 + s() * 66, 1 + s() * 4, 2 + s() * 12, 1 + s() * 2) }
+      for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(176,164,138,' + (.15 + s() * .35) + ')'; c.fillRect(128 + (s() - .5) * s() * 250, 64 + (s() - .5) * (s() + .2) * 96, 1 + s() * 2.5, 1 + s() * 1.5) }
+      // The arris, rubbed pale by heels.
+      for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(206,196,170,.22)'; c.fillRect(56 + s() * 132, 2 + s() * 8, 4 + s() * 22, 1 + s() * 3) }
     }) })
     for (let i = 0; i < 8; i++) for (const [x, y, z, way] of [[entry - (i + .5) * tread, low + (i + 1) * rise + .0035, (inner.north + mid - .06) / 2, 1], [turn + (i + .5) * tread, half + (i + 1) * rise + .0035, (mid + .06 + south) / 2, -1]] as const) {
       const worn = new T.Mesh(new T.PlaneGeometry(.62, tread * .96), trodden)
