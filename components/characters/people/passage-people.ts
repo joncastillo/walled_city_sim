@@ -2,7 +2,7 @@
 // blue print seated at the low table. The two at the wrapping bench are in wrappers-crew.ts.
 import * as T from 'three'
 import { living } from '../room-people/live'
-import { packer, packs } from './packers'
+import { packer, packs, sleeves } from './packers'
 import { brightShirt, printed } from './street-clothes'
 import type { Clip } from './clip'
 import { tuckedWithSneakers } from './passage-dress'
@@ -112,6 +112,26 @@ function walker() {
     self.close('L', .45)
     self.close('R', .7)
     self.bones.torso.rotateX(.012 * Math.sin(time * 1.5))
+    self.update(time, dt)
+  })
+  return g
+}
+
+// In the back workshop, low on a stool with their back to the passage, busy at something on their lap.
+export function backWorker() {
+  const clip = held([0, .47, 0], .22, [.3, .1], [-.09, .6, -.27], [.09, .6, -.27], [-.12, .09, -.34], [.12, .09, -.3])
+  const sits = living('mum', { top: '#d2a018', bottom: '#a87c9c' }, clip), { g, self, motion, run } = sits
+  sleeves(sits, '#d2a018', true)
+  brightShirt(self)
+  buttonUp(self.model, '#d2a018')
+  run((time, dt) => {
+    motion.apply(time, (_, left, right) => {
+      right.y += .014 * Math.sin(time * 2.6) * Math.max(0, Math.sin(time * .5) + .4)
+      left.x += .006 * Math.sin(time * 1.9)
+    })
+    self.close('L', .6)
+    self.close('R', .6)
+    self.bones.torso.rotateX(.012 * Math.sin(time * 1.4))
     self.update(time, dt)
   })
   return g
