@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { aged } from '../../../../materials/oxidation'
+import { reclaimed } from '../../../../materials/reclaimed'
+import { hoodTin, shadeEnamel } from './kam-kee-finish'
 
 // Years over the roasting smoke: soot under the hood, grease runs, rust from the studs and paint lifted at the foot.
 export function boardGrime(g: T.Group, x: number, y: number, z: number, out: number, w: number, h: number) {
@@ -54,27 +57,63 @@ export function boardGrime(g: T.Group, x: number, y: number, z: number, out: num
   }
 }
 
-// A sheet-tin rain hood pitched both ways, straps over the cantilever bars and a stay from each back to the wall.
-export function ironwork(g: T.Group, x: number, y: number, z: number, w: number, h: number) {
-  const top = y + h / 2 + .037, r = random(57)
-  const tin = new T.MeshStandardMaterial({ color: '#656b64', roughness: .55, metalness: .55 })
-  const rust = new T.MeshStandardMaterial({ color: '#6b3b1e', roughness: .85, metalness: .2 })
-  for (const s of [-1, 1]) {
-    const slope = box(g, [x, top + .022, z + s * .042], [w + .18, .007, .1], tin)
-    slope.rotation.x = s * .3
-    // Lapped joints in the sheet and rust along its drip edge.
-    for (let i = 0; i < 4; i++) box(g, [x - .72 + i * .48, top + .0265, z + s * .042], [.014, .008, .102], tin).rotation.x = s * .3
-    for (let i = 0; i < 16; i++) box(g, [x + (r() - .5) * (w + .1), top + .009, z + s * .09], [.015 + r() * .07, .008, .008], rust)
+// The hood's cross section, as [across the board, above the frame's top]: hemmed drip edges and a rolled ridge.
+const fold: [number, number][] = [[-.086, .006], [-.093, .001], [-.095, .006], [-.091, .01], [-.05, .022], [-.012, .033],
+  [-.007, .039], [0, .042], [.007, .039], [.012, .033], [.05, .022], [.091, .01], [.095, .006], [.093, .001], [.086, .006]]
+// Where the two hangers come up through the hood, either side of the board's middle.
+const hung = .8
+
+// One length of folded sheet from x = from to x = to, taking the fold from point `first` up to point `last`.
+function folded(from: number, to: number, first: number, last: number) {
+  const position: number[] = [], uv: number[] = [], index: number[] = []
+  fold.slice(first, last).forEach(([z, y], i) => {
+    for (const x of [from, to]) {
+      position.push(x, y, z)
+      uv.push(x / 2.1 + .5, (first + i) / (fold.length - 1))
+    }
+    if (i) {
+      const a = i * 2 - 2
+      index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+    }
+  })
+  const made = new T.BufferGeometry()
+  made.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  made.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  made.setIndex(index)
+  made.computeVertexNormals()
+  return made
+}
+
+// A galvanised rain hood on a timber batten, and a threaded hanger from the frame to each cantilever bar, with a
+// stay from each bar back to the wall.
+export function ironwork(g: T.Group, x: number, y: number, z: number, w: number, h: number, unseen: T.Material) {
+  // The frame's top stands .041 over the painted face.
+  const top = y + h / 2 + .041, end = w / 2 + .09, gap = .017
+  const tin = hoodTin(), iron = aged('#3f3a33'), rust = aged('#6b4a32')
+  // The lane's baked light counts the two old flat slopes, so they stay, unseen.
+  for (const s of [-1, 1]) box(g, [x, y + h / 2 + .059, z + s * .042], [w + .18, .007, .1], unseen).rotation.x = s * .3
+  const add = (geometry: T.BufferGeometry) => {
+    const piece = new T.Mesh(geometry, tin)
+    piece.position.set(x, top, z)
+    g.add(piece)
   }
-  rod(g, [x - w / 2 - .09, top + .038, z], [x + w / 2 + .09, top + .038, z], .008, tin, 8)
-  const iron = new T.MeshStandardMaterial({ color: '#332b25', roughness: .6, metalness: .6 })
-  // The bars run at 3.05 from the shop front, .98 behind the board.
+  // Two sheets meet under the ridge roll, leaving room along the middle for the hangers to come through.
+  add(folded(-end, end, 0, 7))
+  add(folded(-end, end, 8, fold.length))
+  for (const [from, to] of [[-end, -hung - gap], [-hung + gap, hung - gap], [hung + gap, end]]) {
+    add(folded(from, to, 6, 9))
+    rod(g, [x + Math.max(from, -w / 2), top + .0135, z], [x + Math.min(to, w / 2), top + .0135, z], .013, reclaimed(1), 10)
+  }
+  // Standing seams where the sheets lap, following the fold.
+  for (const at of [-.34, .31]) wire(g, fold.slice(3, -3).map(([fz, fy]) => [x + at, top + fy + .002, z + fz] as [number, number, number]), .0028, tin)
   const bar = 3.05, wall = z + .97
   for (const s of [-1, 1]) {
-    const at = x + s * .8
-    for (const t of [-1, 1]) box(g, [at, (y + h / 2 + bar) / 2, z + t * .05], [.035, bar - y - h / 2 + .04, .006], iron)
-    box(g, [at, bar + .018, z], [.035, .006, .106], iron)
-    rod(g, [at, bar + .014, z + .07], [at, bar + .42, wall], .008, iron, 8)
+    const at = x + s * hung
+    rod(g, [at, top, z], [at, bar - .0167, z], .0065, iron, 10)
+    // A bent strap saddles the bar, and covers the break in the ridge roll.
+    for (const t of [-1, 1]) box(g, [at + t * .0148, bar, z], [.004, .0334, .03], iron)
+    for (const t of [-1, 1]) box(g, [at, bar + t * .0147, z], [.0254, .004, .028], iron)
+    rod(g, [at, bar + .016, z + .07], [at, bar + .42, wall], .008, iron, 8)
     box(g, [at, bar + .42, wall], [.07, .11, .015], rust)
     box(g, [at, bar, wall], [.07, .09, .015], rust)
   }
@@ -82,26 +121,31 @@ export function ironwork(g: T.Group, x: number, y: number, z: number, w: number,
 
 // Two enamel shades on bent conduit, held high enough that a walker still reads the whole board.
 export function goosenecks(g: T.Group, x: number, top: number, z: number, bulb: T.Material) {
-  const enamel = new T.MeshStandardMaterial({ color: '#24483a', roughness: .3, metalness: .4, side: T.BackSide })
+  const outside = shadeEnamel(T.BackSide)
   const inside = new T.MeshStandardMaterial({ color: '#d8d2bc', roughness: .4, emissive: '#6a5530' })
   const profile = [[.018, .052], [.03, .044], [.05, .022], [.085, 0]].map(([a, b]) => new T.Vector2(a, b))
-  const shade = new T.LatheGeometry(profile, 24)
+  const shade = new T.LatheGeometry(profile, 32)
+  const conduit = aged('#3a3831')
   for (const s of [-1, 1]) {
     const at = x + s * .5, rim = top + .17
-    wire(g, [[at, top + .05, z], [at, top + .28, z - .03], [at, top + .37, z - .15], [at, top + .34, z - .28], [at, rim + .079, z - .322]], .009, '#2c2924')
+    // The conduit screws into a flange on the hood's ridge.
+    rod(g, [at, top + .0834, z], [at, top + .09, z], .022, conduit, 16)
+    wire(g, [[at, top + .084, z], [at, top + .28, z - .03], [at, top + .37, z - .15], [at, top + .34, z - .28], [at, rim + .079, z - .322]], .009, conduit)
     const hood = new T.Group()
     hood.position.set(at, rim, z - .29)
     hood.rotation.x = -.38
     g.add(hood)
-    for (const material of [enamel, inside]) hood.add(new T.Mesh(shade, material))
-    const lip = new T.Mesh(new T.TorusGeometry(.085, .0045, 6, 28), new T.MeshStandardMaterial({ color: '#1b332a', roughness: .4, metalness: .4 }))
+    for (const material of [outside, inside]) hood.add(new T.Mesh(shade, material))
+    const lip = new T.Mesh(new T.TorusGeometry(.085, .0045, 8, 36), outside.clone())
+    lip.material.side = T.FrontSide
     lip.rotation.x = Math.PI / 2
     hood.add(lip)
-    rod(hood, [0, .05, 0], [0, .085, 0], .02, '#2c2924', 12)
+    rod(hood, [0, .05, 0], [0, .085, 0], .02, conduit, 12)
     const glass = new T.Mesh(new T.SphereGeometry(.026, 14, 10), bulb)
     glass.position.y = .008
     hood.add(glass)
   }
-  // The flex runs along the hood from lamp to lamp and back to the shop front, sagging between clips.
-  wire(g, [[x - .5, top + .07, z], [x, top + .045, z + .03], [x + .5, top + .07, z], [x + .78, top + .08, z + .08], [x + .82, 3.02, z + .5], [x + .8, 3.09, z + .97]], .0045, '#1b1916')
+  // The flex runs over the hood from lamp to lamp and back to the shop front, sagging between clips.
+  wire(g, [[x - .5, top + .0885, z], [x, top + .08, z + .012], [x + .5, top + .0885, z], [x + .74, top + .075, z + .06],
+    [x + .84, top + .06, z + .2], [x + .835, 3.03, z + .55], [x + .83, 3.09, z + .97]], .0045, '#1b1916')
 }
