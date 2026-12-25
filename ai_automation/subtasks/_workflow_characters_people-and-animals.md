@@ -55,6 +55,8 @@ Aim for a first scored head within 30 minutes. Record the time taken.
    design. Vary the cast: age, build, height and looks.
 2. Make one sharp front portrait with P-H3-Image from the reference: whole
    head, even light, plain white background. Keep age, marks and build.
+   Ask for soft, shadowless light: shadows and deep folds in the portrait
+   get painted onto the skin and make the face look older and thinner.
 3. Make one to three head shapes from the portrait. Keep the best.
 4. Reshape the base head to that shape using matching face points. The
    eyeballs, lids, lashes, teeth and tongue are separate pieces: move

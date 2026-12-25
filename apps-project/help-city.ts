@@ -6,7 +6,7 @@ const lines = [
   'These walls will not build themselves!',
   'Old photo in a drawer? We need it!',
   'Lived there? Tell us what we got wrong!',
-  'Your spare AI tokens can lay bricks!',
+  'Your spare AI tokens and computer can lay bricks!',
   'A lost city is waiting for you!',
 ]
 

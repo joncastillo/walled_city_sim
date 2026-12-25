@@ -8,6 +8,7 @@
     python tools-project/contribute/merge_patches.py --list     print what waits and why, and change nothing
     python tools-project/contribute/merge_patches.py --take-back WHY   undo the merged patches that are not on main yet
     python tools-project/contribute/merge_patches.py --again ID|all    put refused patches back in line for one more try
+    --reviewed with --most or --list: only the patches the owner accepted on the review page (rented-agents/review.py)
 
 Contributors never push code: they send a patch to the service, and this PC merges it. Each commit says who the
 contributor is, which model did the work, the tokens and the cost, the task and the contribution, so the history of
@@ -34,6 +35,7 @@ import owner
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RECORD = ROOT / '.local' / 'fable-fleet' / 'contrib.json'
+REVIEW = RECORD.with_name('review.json')      # the owner's verdicts from the review page
 # A patch may change the game and its notes. Never the tools this PC runs, the build, or the project's settings.
 OPEN = ('world/', 'components/', 'materials/', 'engine/', 'engine-project/', 'apps-project/', 'public/', 'docs/', 'docs-project/')
 CLOSED = ('world/kowloon/buildings/kwong-wing/', 'docs-project/research/photos/')
@@ -150,6 +152,14 @@ def broken():
     return (re.findall(r'Error: (\S+\.ts)', check.stdout + check.stderr) or ['a file the building check does not name']) if check.returncode else []
 
 
+def owner_accepted():
+    """With --reviewed: the patches the owner accepted on the review page. Without it None, and any patch may go in."""
+    if '--reviewed' not in sys.argv:
+        return None
+    verdicts = json.loads(REVIEW.read_text(encoding='utf-8')) if REVIEW.exists() else {}
+    return {key for key, said in verdicts.items() if said.get('verdict') == 'accept'}
+
+
 def merge(everyone):
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
     if git('status', '--porcelain')[1]:
@@ -167,7 +177,8 @@ def merge(everyone):
     # the first of them to go in can fit.
     own = lambda row: next((int(n) for n in reversed(re.findall(r'score\D{0,12}(\d{1,3})\b', row.get('text') or '', re.I)) if int(n) <= 100), 0)
     turn = lambda row: ('(Shops and alley)' not in (row.get('title') or ''), ('refused', None, 'left').index(state(row)) if state(row) in ('refused', None, 'left') else 1, -own(row), row.get('at') or '')
-    chosen = [row for row in sorted(waiting, key=turn) if everyone or OWN_MACHINE.match(row['name'])]
+    picked = owner_accepted()
+    chosen = [row for row in sorted(waiting, key=turn) if (everyone or OWN_MACHINE.match(row['name'])) and (picked is None or row['id'] in picked)]
     patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
     left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}
     commits = {}      # contribution -> the commit it became here
@@ -277,9 +288,10 @@ def again(start):
 
 def listing():
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
+    picked = owner_accepted()
     for row in sorted(owner.call('GET', 'unmerged'), key=lambda row: row.get('at') or ''):
         item = record.get(row['id'], {})
-        if item.get('state') not in ('accepted', 'bad', 'dropped'):
+        if item.get('state') not in ('accepted', 'bad', 'dropped') and (picked is None or row['id'] in picked):
             print('%s  %-22s %-18s %9s tokens  %s' % (row['id'][:8], row['name'][:22], (row.get('model') or '')[:18], format(row.get('tokens') or 0, ','), item.get('why') or item.get('state') or 'waits'))
 
 

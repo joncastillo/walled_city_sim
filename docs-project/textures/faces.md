@@ -11,6 +11,25 @@ the rest of the street. Mei is a 12 to 14 year old girl with long black
 hair. Uncle Keung keeps his head. Characters in the Fable zone are not
 part of this work; see [the cast split](../cast-split.md).
 
+## Who keeps a face
+
+Owner's rule, 2026-12-25:
+
+- The present faces stay in the game. Some are good, such as the hawker
+  at the Fable zone stall.
+- A face belongs to one person. Where several people share a head, one
+  of them keeps it and each of the others gets a face of their own.
+  Prefer the person the head was first made for.
+- Uncle Keung, the noodle maker and his two daughters keep their faces
+  as they are. The second Keung figure at the north store gets a face of
+  his own.
+- A kept face is still queued for improvement. Score it in the game
+  first, then fix its worst fault. Never swap it for a worse one.
+- Before making a new face, write in the person's task which head they
+  had and who keeps that head, so no face is used twice.
+- Fable zone people are done by Claude Fable agents only. Kwong Wing
+  people are done by that building's own model only.
+
 ## Choose the tool
 
 1. **Quick route: reshape a game head.** Use this first. A game head
@@ -33,8 +52,14 @@ part of this work; see [the cast split](../cast-split.md).
    branch `faces/barber-quick`) matched the photo from the side. From
    the front it had black eye sockets, flat grey closed lids, no teeth
    in the open mouth and a hair smear on the forehead, though its
-   likeness score rose from 63.6 to 68.9. So after `fit.py`, always run
-   the [in-game check](#check-in-the-game-before-replacing). A fault that
+   likeness score rose from 63.6 to 68.9. A second round found the
+   causes. The eyes and teeth were in place but unlit, as on the present
+   cast heads; a head with its own file now gets a little fill light.
+   The lids took one flat colour; they now copy the cheek skin. After
+   that round the front beat the present head and the side did not:
+   smudged ears, blotches at the temple, sideburn and jaw, and creases
+   so strong that he looked gaunt and painted. So after `fit.py`, always
+   run the [in-game check](#check-in-the-game-before-replacing). A fault that
    comes from the tools is fixed in the tools, once, for every person.
 
    Give a person their own head file, as the salon barber and the noodle
@@ -70,9 +95,12 @@ part of this work; see [the cast split](../cast-split.md).
 3. Look at both. The eyes must show whites and irises. Closed lids must
    match the skin beside them. Teeth must show in the open mouth. No
    hair colour on the skin, no gap at the neck.
-4. Merge to main only when the new head looks better from the front
+4. Add the side view to both sets. Check the ears, temples, sideburns
+   and jaw for smudges and blotches, and that folds in the skin are no
+   stronger than in the reference.
+5. Merge to main only when the new head looks better from the front
    and the side. Otherwise keep it on a branch and fix the worst fault.
-5. Put both sets of pictures on the review page.
+6. Put both sets of pictures on the review page.
 
 ## Rented workers
 

@@ -573,7 +573,11 @@ test('a rented machine\'s patch is listed until it is merged or dropped, and its
   assert.equal(await offered(), 0)
   assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id } })).status, 400)
   const sha = 'ab'.repeat(20)
+  const stored = (await call('GET', 'unmerged', { token: 'owner-key' })).data[0].patch
+  assert.equal((await call('GET', 'file/' + stored, { token: 'owner-key' })).status, 200)
   assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id, commit: sha } })).data.commit, sha)
+  // Once on main the stored patch is removed.
+  assert.equal((await call('GET', 'file/' + stored, { token: 'owner-key' })).status, 404)
   assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data, [])
   // Once merged the object is offered again. A patch that is dropped frees its object too.
   assert.equal(await offered(), 1)
@@ -927,4 +931,26 @@ test('the owner publishes the list of rented machines and anyone reads it', asyn
   assert.equal((await call('PUT', 'fleet', { body: list })).status, 401)
   assert.equal((await call('PUT', 'fleet', { token: 'owner-key', body: { machines: 'none' } })).status, 400)
   assert.equal((await call('PUT', 'fleet', { token: 'owner-key', body: list })).status, 201)
+})
+
+test('what the owner says when sending a try back reaches the next helper, and the owner\'s key reads a picture on record', async () => {
+  const { call, env } = site()
+  env.BACKUP_KEY = 'tx2-key'
+  const machine = (await call('POST', 'machines', { token: 'owner-key', body: { vast_id: '1', country: 'pl' } })).data.key
+  const lamp = { key: 'lamp', title: 'Lamp', group: 'Shops and alley', status: 'Processing', note: 'Drawn by ground/kwong-ming/lamps.ts.', shots: [] }
+  const offer = () => call('PUT', 'work/board', { token: 'tx2-key', body: { items: [lamp], tasks: [] } })
+  await offer()
+  const held = (await call('POST', 'claim', { token: machine, body: { tools: ['claude'] } })).data
+  assert.doesNotMatch(held.brief, /Sent back by the owner/)
+  const form = fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', summary: 'Sharper edges.\nscore 70', patch: new Blob(['diff --git a/a.ts b/a.ts\n']) })
+  const sent = (await call('POST', 'submit', { token: machine, form })).data
+  assert.equal((await call('GET', 'unmerged', { token: 'owner-key' })).data[0].source, 'board:lamp')
+  await call('POST', 'merged', { token: 'owner-key', body: { id: sent.id, unfit: 'Sent back by the owner: the shade is a flat colour' } })
+  await offer()
+  const next = (await call('POST', 'claim', { token: machine, body: { tools: ['claude'] } })).data
+  assert.match(next.brief, /Sent back by the owner: the shade is a flat colour\. Put that right first\./)
+  // A picture on record: the owner's key may read it, a stranger may not.
+  const name = 'shot/' + 'ab'.repeat(32)
+  assert.equal((await call('GET', name)).status, 401)
+  assert.notEqual((await call('GET', name, { token: 'owner-key' })).status, 401)
 })
