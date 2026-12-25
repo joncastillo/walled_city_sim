@@ -35,10 +35,38 @@ for (const file of readdirSync('public/surfaces', { recursive: true, encoding: '
 
 // Keep startup, the renderer and the report independent of the street.
 const street = new Set<string>()
+// The release version shown on the game's front page: the commit and the date of this build.
+const buildVersion = (() => {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() + ' ' + new Date().toISOString().slice(0, 10)
+  } catch {
+    return 'unknown'
+  }
+})()
+// A short plain-English note on what the team is working on now, written by Claude from the latest commit subjects.
+// Only commit subjects go to the model, never code or private files. If the model is not available, a fixed line is used.
+const whatsNew = (() => {
+  const fallback = 'Work is under way on the city, its people and its places.'
+  try {
+    const subjects = execFileSync('git', ['log', '--since=14 days ago', '--format=%s', '-n', '40'], { encoding: 'utf8' }).trim()
+    const prompt = 'Below are recent commit messages for a game about Kowloon Walled City in 1989. Write two short plain sentences for visitors saying what the team is working on now. Plain English, no jargon, no names of people, no code. Reply with the sentences only.\n\n' + subjects
+    const text = execFileSync('claude', ['-p', '--model', 'claude-haiku-5-5'], { input: prompt, encoding: 'utf8', timeout: 120000 }).trim()
+    return text && text.length < 400 ? text : fallback
+  } catch {
+    return fallback
+  }
+})()
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const buildVersionPlugin = () => ({
+  name: 'build-version',
+  apply: 'build' as const,
+  transformIndexHtml: (html: string) => html.replace(/__BUILD_VERSION__/g, buildVersion).replace(/__WHATS_NEW__/g, escapeHtml(whatsNew)),
+})
+
 export default defineConfig({
   assetsInclude: ['**/noodle2-child/*.glb'],
   define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __TEXTURE_PREVIEWS__: JSON.stringify(previews), __SURFACE_HASHES__: JSON.stringify(hashes) },
-  plugins: [scoring(), tailwindcss(), lampsOnce(), packModels(), {
+  plugins: [scoring(), tailwindcss(), lampsOnce(), packModels(), buildVersionPlugin(), {
     name: 'game-retry',
     apply: 'build',
     transformIndexHtml: {
