@@ -67,6 +67,7 @@ Phones and memory
 - phone-textures.ts: shrinks pictures to a phone's limit and closes copies the page no longer needs.
 - phone-scale.ts, view-scale.ts: automatic resolution, for phones and for computers.
 - frame-limit.ts: draws no more frames than are worth their heat.
+- shared-buffers.ts: on lighter graphics puts many small lists of numbers into a few large buffers on the card.
 - release-geometry.ts: stores mesh numbers smaller and drops the page's copy once the card has its own. High only drops, and only from merged meshes (`dropSentBatches`).
 - startup-recovery.ts: starts lighter after the browser ended the page.
 

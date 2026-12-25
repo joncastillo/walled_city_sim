@@ -262,11 +262,18 @@ lighter graphics:
 - By the barber's, looking up the lane. Everything in that direction counts as in view, so
   7,182 meshes and 775 MB went to the card. Lighter graphics now skips what walls hide, as
   High does: 1,856 meshes and about 300 MB at that spot in the simulator.
+- On the turn into the lane, again. The beam over the lane's south end had since been taken
+  away, so the whole lane was in view: 4,000 meshes and 490 MB. Two causes were found.
+  Walls stored in the packed form did not count as cover, and most of a phone's walls are.
+  And Safari gives each buffer on the card at least 16 KB, however little is in it.
+  `engine/shared-buffers.ts` now puts small ones together. The same view, 3,600 meshes,
+  takes 217 MB (449 MB with `?buffers=own`). The pictures are the same.
+- While the lane pieces were built, with 503 MB of shapes and 238 MB of pictures. Shapes
+  are now packed and pictures made smaller as each stretch stands, not at the end.
+  The page's peak went from 957 MB to between 852 and 924 MB in the simulator.
 
-This is not finished. Before the last change the phone loaded twice out of two, in 43 s and
-49 s, and once walked the whole road and back for over three minutes. With it, play was
-smoother, but the page closed once two seconds after play began and once while loading.
-It runs at 15 to 40 frames a second. Pictures have no limit of their own yet.
+These last changes have not been on an iPhone yet; the simulator is not held to a phone's
+memory limit. Pictures have no limit of their own yet.
 
 On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
 their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):

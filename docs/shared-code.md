@@ -39,6 +39,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Try out each shader before play, without sending the whole scene | [first-draws.ts](../engine/first-draws.ts). Run `some` on the loading screen and `whenStill` before each frame. |
 | Give a loading step its own meter, count and status text | [loading-steps.ts](../engine/loading-steps.ts). List it in `showSteps` in `apps-project/main.ts`, then report with `stepBegin`, `stepCount` and `stepNow`, or `stepFiles` for downloads. Wait for `stepNow` between long parts, or the text cannot change. |
 | Show an object built during play without stopping the game for its shaders | [arrivals.ts](../engine/arrivals.ts). It holds back what is added to a group until its shaders are ready. |
+| Keep thousands of small meshes from filling a phone's graphics memory | [shared-buffers.ts](../engine/shared-buffers.ts). Call `shareBuffers` with the WebGL context before anything is sent to the card. |
 | Stop placing and listing objects that do not move | [still-scene.ts](../engine/still-scene.ts). Call `restScene` last, after other hooks into the scene. |
 | Tell another file something through `scene.userData` | List the note in [scene-notes.ts](../engine/scene-notes.ts), or in the project's own `engine-project/scene-notes.ts`. A note that is not listed does not compile. |
 | Add a step before each view is drawn (`scene.onBeforeRender`) | Keep the step that was there before and call it. Add yours to the order in the [engine list](../engine/README.md#draw-hooks). |

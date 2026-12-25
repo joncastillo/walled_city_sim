@@ -8,6 +8,7 @@ import { bareUpstairs, configureTextures, startsLow, tier, lightGraphics, paintL
 import { dropSentBatches, releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { picturesAhead } from '../engine/send-pictures'
+import { shareBuffers } from '../engine/shared-buffers'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
@@ -38,6 +39,8 @@ const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering && !starts
 renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('stats')
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
+// Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
+if (safe && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 // On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.
 Object.assign(globalThis, { __lampBuffer: tier !== 'low' && !mobile && new URLSearchParams(location.search).get('lamps') !== 'each' })
@@ -282,7 +285,7 @@ export async function start() {
   if (laterShops) laterShops.userData.fit = (shop: T.Object3D) => fitTextures(shop, 512, safe, paintLimit)
   mark('resize')
   // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
-  const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1100 : 1400)) : 0
+  const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
   await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
   await prepare(86, 'Working out what is in view...')

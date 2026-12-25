@@ -108,10 +108,13 @@ export function meshResidency(limit: number, forget: (mesh: T.Mesh) => void = ()
     lists(g).every(a => a instanceof T.BufferAttribute && a.array.length > 0 && sharers.get(a) === 1)
   let learned = false
   return {
-    saw(mesh: T.Mesh, now: number) {
+    // 'sent' when it goes to the card just now. One that was only looked at may still wait, or stand behind a wall:
+    // counting those as held took near things off for nothing, and they popped up again (2026-12-25).
+    saw(mesh: T.Mesh, now: number, sent = true) {
       if (mesh instanceof T.SkinnedMesh || mesh instanceof T.InstancedMesh) return
       let entry = held.get(mesh.geometry)
       if (!entry) {
+        if (!sent) return
         learn(mesh.geometry)
         held.set(mesh.geometry, entry = { last: now, meshes: new Set() })
       }
@@ -175,7 +178,7 @@ export function textureResidency(meshes?: ReturnType<typeof meshResidency>) {
     scene.traverseVisible(mesh => {
       if (!(mesh instanceof T.Mesh) || !mesh.layers.test(camera.layers) ||
           (mesh.frustumCulled && !view.intersectsObject(mesh))) return
-      meshes?.saw(mesh, now)
+      meshes?.saw(mesh, now, false)
       for (const m of finishes(mesh)) {
         if (visited.has(m)) continue
         visited.add(m)
