@@ -5,6 +5,7 @@ import * as T from 'three'
 import { weathered } from '../../../../components/architecture/b1-parts/weather'
 import { tornGlsl, tornLevel } from './theatre-flakes'
 import { glsl as n, theatreRoom } from './theatre-room'
+import { theatreWear } from './theatre-floor-wear'
 
 export function surfaceTheatre(building: T.Object3D) {
   const room = theatreRoom()
@@ -20,6 +21,7 @@ export function surfaceTheatre(building: T.Object3D) {
     float edge = min(min(wearAt.x - ${n(main.west)}, wide - wearAt.x), min(wearAt.z - ${n(back.north)}, ${n(main.south)} - wearAt.z));
     edge = min(edge, max(${n(washroom.west)} - wearAt.x, ${n(washroom.north)} - wearAt.z));`
 
+  const wear = theatreWear(main.west, main.north)
   const ground = `{
     ${inside}
     if (here > .5 && wearUp.y > .5 && abs(wearAt.y - ${n(floor)}) < .03) {
@@ -44,21 +46,21 @@ export function surfaceTheatre(building: T.Object3D) {
       float run = abs((p.y - ${n(main.north + 1.9)}) + (p.x - ${n(main.west)}) * .42 + (wFbm(vec3(p * 5., 11.)) - .5) * .34);
       float crack = (1. - smoothstep(.0012, .004, run)) * step(${n(main.west + 1.4)}, p.x);
       tone = mix(tone, vec3(.025, .02, .015), crack * .9);
-      // Trodden grey round the table and from the door; wax and dirt left in the corners and along the walls.
-      float walked = smoothstep(.95, .2, length((p - vec2(${n(main.west + 1.55)}, ${n(main.north + 2.7)})) * vec2(1., .6))) + smoothstep(.8, .1, length(p - vec2(${n(main.east - .35)}, ${n(main.north + .8)})));
-      walked = clamp(walked * (.4 + soil), 0., 1.);
-      tone = mix(tone, tone * .78 + vec3(.045, .038, .028), walked * .55);
+      // The walked ways, ground dull from the door to the table, the basins and the corner behind the stair.
+      ${wear.paths}
+      // Wax and dirt left in the corners and along the walls.
       float skirt = 1. - smoothstep(.01, .16, edge + (soil - .5) * .12);
       tone = mix(tone, vec3(.05, .036, .022), skirt * .8);
       // Splashes dried round the basins and the foot of the table, and the tide the mop leaves.
       float spots = smoothstep(.71, .76, wFbm(vec3(p * 19., 13.))) * smoothstep(.45, .75, wFbm(vec3(p * 2.1, 17.)));
       tone = mix(tone, vec3(.075, .03, .02), spots * .7);
+      ${wear.stains}
       float mop = wFbm(vec3(p * 2.7, 23.));
       tone *= 1. - .2 * (smoothstep(.02, .0, abs(mop - .53))) - .16 * smoothstep(.55, .75, mop);
       // Wet by the drain.
       float wet = smoothstep(.55, .2, length((p - vec2(${n(main.west + 2.08)}, ${n(main.north + 3.45)})) * vec2(1., .8)) + (soil - .5) * .55);
       diffuseColor.rgb = tone * (1. - .42 * wet) * 1.12;
-      wearRough = mix(clamp(.3 + walked * .3 + skirt * .5 + spots * .2, 0., .9), .07, wet);
+      wearRough = mix(clamp(.24 + walked * .42 + skirt * .5 + spots * .2 + marked * .12, 0., .9), .07, wet);
       wearBump = -crack * .0016 + strip * .0004 * (1. - wet);
     }
   }`

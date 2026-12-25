@@ -3,8 +3,14 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { blob, grain, hex, level, ppm, ragged, relief, skin, type Area, type Point } from './flat-shell'
+import { blob, grain, hex, level, ppm, ragged, relief, skin, type Area, type Draw, type Point } from './flat-shell'
 import { floorDetail, wallsOf } from './floor-wear'
+
+// The side of one square tile, in metres.
+export const quarry = .229
+
+// A room's own marks, painted over the shared wear. Each draws on one of the floor's pictures at s pixels to the metre.
+type Layer = (c: Draw, s: number) => void
 
 export type Floor = {
   kind: 'lino' | 'tiles', seed: number, colours: [string, string],
@@ -12,10 +18,13 @@ export type Floor = {
   path: Point[], spills?: [number, number, number, string][],
   // How many places the covering has broken away; six if not said.
   broken?: number,
+  // The width of the joints between tiles in pixels of the picture; three if not said.
+  joint?: number,
+  over?: { colour?: Layer, gloss?: Layer, bump?: Layer },
 }
 export function floorCovering(g: T.Object3D, area: Area, floor: Floor) {
   const [wide, deep] = area.size, w = Math.round(wide * ppm * .9), h = Math.round(deep * ppm * .9), s = w / wide
-  const r = random(floor.seed), size = floor.kind === 'lino' ? .3 : .229
+  const r = random(floor.seed), size = floor.kind === 'lino' ? .3 : quarry, joint = floor.joint ?? 3
   const broken = Array.from({ length: floor.broken ?? 6 }, () => [r() * w, r() * h, (.06 + r() * .11) * s] as const)
   const holes = broken.map(([x, y, rx]) => ragged(r, x, y, rx, rx * .7))
   const map = canvasMap(w, h, c => {
@@ -42,7 +51,7 @@ export function floorCovering(g: T.Object3D, area: Area, floor: Floor) {
     }
     if (floor.kind === 'tiles') for (const [step, long, across] of [[t, h, false], [t, w, true]] as const) {
       c.fillStyle = '#1c150ecc'
-      for (let v = 0; v < (across ? h : w); v += step) c.fillRect(across ? 0 : v - 1.5, across ? v - 1.5 : 0, across ? long : 3, across ? 3 : long)
+      for (let v = 0; v < (across ? h : w); v += step) c.fillRect(across ? 0 : v - joint / 2, across ? v - joint / 2 : 0, across ? long : joint, across ? joint : long)
     }
     // Where feet go the print is worn off to the pale backing, and dirt collects either side.
     for (let p = 1; p < floor.path.length; p++) {
@@ -93,6 +102,7 @@ export function floorCovering(g: T.Object3D, area: Area, floor: Floor) {
     c.globalCompositeOperation = 'source-over'
     for (const [x, z, radius, colour] of floor.spills ?? []) for (let n = 0; n < 14; n++)
       blob(c, (x + (r() - .5) * radius) * s, (z + (r() - .5) * radius) * s, radius * s * (.25 + r() * .5), radius * s * (.2 + r() * .4), colour, .22)
+    floor.over?.colour?.(c, s)
     grain(c, w, h, .12)
   })
   const bump = relief(w, h, c => {
@@ -105,12 +115,13 @@ export function floorCovering(g: T.Object3D, area: Area, floor: Floor) {
         c.fillRect(i * size * s, j * size * s, size * s + 1, size * s + 1)
       }
       c.fillStyle = '#404040'
-      for (let v = 0; v < w; v += size * s) c.fillRect(v - 1.5, 0, 3, h)
-      for (let v = 0; v < h; v += size * s) c.fillRect(0, v - 1.5, w, 3)
+      for (let v = 0; v < w; v += size * s) c.fillRect(v - joint / 2, 0, joint, h)
+      for (let v = 0; v < h; v += size * s) c.fillRect(0, v - joint / 2, w, joint)
     }
     for (const hole of holes) { c.fillStyle = '#4a4a4a'; c.fill(hole) }
     const again = random(floor.seed + 3)
     for (let i = 0; i < wide * deep * 40; i++) blob(c, again() * w, again() * h, 5 + again() * 20, 5 + again() * 20, again() < .5 ? '#000000' : '#ffffff', .2)
+    floor.over?.bump?.(c, s)
     grain(c, w, h, .2)
   })
   const finish = skin(map, bump, 1)
@@ -135,5 +146,6 @@ function gloss(floor: Floor, area: Area, w: number, h: number, s: number, holes:
     for (const hole of holes) { c.fillStyle = '#e8e8e8'; c.fill(hole) }
     for (const [x, z, radius] of floor.spills ?? []) for (let n = 0; n < 9; n++)
       blob(c, (x + (r() - .5) * radius * .8) * s, (z + (r() - .5) * radius * .8) * s, radius * s * .45, radius * s * .35, '#202020', .4)
+    floor.over?.gloss?.(c, s)
   })
 }

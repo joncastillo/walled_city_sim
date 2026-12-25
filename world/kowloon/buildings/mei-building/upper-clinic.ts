@@ -3,6 +3,7 @@
 // rooms/clinic.
 import * as T from 'three'
 import { about } from '../../../../engine/tag'
+import { clinicFloor } from './clinic-floor'
 import { bar, cord, doorFrame, finish, grounded, onWall, socket, switchRun, windowFrame } from './flat-kit'
 import { floorCovering } from './flat-floor'
 import { slabCeiling, wallFace, type Area, type Face, type Scheme } from './flat-shell'
@@ -45,9 +46,7 @@ export function upperClinicRoom(parent: T.Object3D) {
   about(g, 'home-walls', () => {
     for (const face of [north, eastFace, southFace, washSide, washFront, west]) wallFace(g, face, scheme)
     slabCeiling(g, area, 743, [[3, 3.1, .55], [.7, 1.9, .4]], [])
-    // Cream and grey-green squares, worn from the door to the table, with old iodine and mercurochrome spills.
-    floorCovering(g, area, { kind: 'tiles', seed: 751, colours: ['#bdb59a', '#87907f'], path: [[.65, .1], [1.2, 1.3], [1.9, 2.1], [2.6, 2.4]],
-      spills: [[2.55, 1.75, .22, '#5a2408'], [.45, 1.75, .3, '#2a2418'], [1.75, 1.0, .16, '#6a1410']] })
+    floorCovering(g, area, clinicFloor)
     for (const [kind, x, z, , w, d] of clinic.items) if (w && d && !['doctor', 'childpatient', 'waiting'].includes(kind)) grounded(g, x, z, w, d)
     const front = onWall(g, north)
     doorFrame(front, door!.from, door!.to, doorHead)
