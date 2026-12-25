@@ -3,6 +3,8 @@
 // wooden door frames. Textures are made in code, once, and shared. Positions come from the room's inside corner.
 import * as T from 'three'
 import { canvasMap, clamp, fbm, hash, mix, paintedMaps, random, smooth } from '../module'
+import { wallWear } from './wall-wear'
+import { meisWestWall } from './west-wall'
 
 export { clamp, fbm, hash, mix, smooth }
 
@@ -213,6 +215,12 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
   floorWear(parent, { outline: [[west, north], [west, south], [wc.west, south], [wc.west, wc.north], [east, wc.north], [east, north]],
     y: floor + lift, seed: 4411, paths: [[[east, inside[1]], inside, [(west + wc.west) / 2, north + .9], [room.northFrom - .5, north]],
       [inside, [(wc.doorFrom + wc.doorTo) / 2, wc.north]]] })
+  // The west wall is the long one, 5 m against a 4 m picture, and the beds, the rack and the shelf stand on it. The
+  // beam bears on it and its south end is the outside corner by the window.
+  const beamZ = wc.north - .11
+  wallWear(parent, { from: [west, north], to: [west, south], out: lift + .0012, floor, height: ceiling - floor, seed: 4417,
+    ...meisWestWall(ceiling - floor), beams: [{ from: beamZ - .1 - north, to: beamZ + .1 - north, soffit: ceiling - floor - .16 }],
+    damp: [{ at: south - north, reach: .85 }] })
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number, skin: T.Material, cast = true) => {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), skin)
@@ -275,7 +283,7 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
   rod([east - .012, ceiling - .012, sz], [west + 1.4, ceiling - .012, sz + .5], .005, finish.black, 5)
   // The concrete beam that crosses under the ceiling.
   const beam = new T.Mesh(new T.BoxGeometry(east - west, .16, .2), finish.ceiling)
-  beam.position.set((west + east) / 2, ceiling - .08, wc.north - .11)
+  beam.position.set((west + east) / 2, ceiling - .08, beamZ)
   beam.receiveShadow = true
   parent.add(beam)
 }
