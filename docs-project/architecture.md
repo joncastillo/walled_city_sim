@@ -473,6 +473,24 @@ The load steps name each area and its size.
 `phoneRoom` is an estimate: 130 MB, where an iPhone 14 Pro Max closed most
 loads with 170 MB of areas beside the lane. No phone has confirmed it yet.
 
+### What fills the phone's memory
+
+Measured on 2026-12-25 with the phone version in the Mac's own web view, which
+counts memory as the iPhone does (about 1,550 MB in play, 1,615 MB on an iPhone
+14 Pro Max shortly before it closed the page):
+
+- After all downloads the page holds about 360 MB. Building the street adds the rest.
+- While it builds, the page peaks near 3,000 MB, mostly short-lived objects. Chrome counts
+  about 200 MB of objects in use at the start of play, but Safari's engine keeps about 700 MB
+  for them. With the scene taken apart about 600 MB still stays.
+- Clearing up more often does not help: the peak went from 2,964 to 2,852 MB.
+- Pictures and shapes on the graphics card count as the page's memory, 300 to 400 MB.
+- The scene has 22,800 meshes and 10,100 materials, of which about 3,800 meshes are
+  drawn near the start. 20,000 small meshes alone cost about 90 MB.
+
+So smaller areas alone do not keep a phone's page open. The street has to arrive
+already built.
+
 ## Phone recovery
 
 On iOS, Auto starts with lighter materials, one asset loader at a time
