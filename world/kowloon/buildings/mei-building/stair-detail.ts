@@ -4,7 +4,7 @@ import { artWash } from '../../../../materials/art-wash'
 // P38 is another building's stair, so its colours, runs and lettering here are inferred.
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
-import { about, tag } from '../../../../engine/tag'
+import { about, docOf, tag } from '../../../../engine/tag'
 import { stairTread } from '../../../../components/props/ground'
 import { hangingCloth } from '../../../../components/household/clothesline'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
@@ -493,17 +493,19 @@ export function stairServices(g: T.Group) {
     if (hasB1Part('landing-wiring')) part(g.children.slice(drops), 'landing-conduit', first)
     // The green meshed window of P38, on the back wall of the half landing above the first floor.
     const screen = new T.Group()
-    meshWindow(screen, { width: .72, height: .98 })
+    meshWindow(screen, { width: .72, height: .98, backed: true })
     screen.position.set(stair.west + .045, (first + floorY(2)) / 2 + .62, -3.62)
     screen.rotation.y = Math.PI / 2
     // Lit live, so the floor's baked map keeps its layout until the floor is rebaked.
     screen.traverse(o => { o.userData.excludeFromBake = true })
-    // The component's own paint maps are too faint to read; all but the printed notice take the peeling paint scan.
+    // The component's own paint maps are too faint to read; all but the notice and its backing take the peeling paint scan.
     screen.traverse(o => {
       if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || !o.material.map) return
-      const size = (o.geometry as T.BoxGeometry).parameters
+      if (docOf(o) === 'sign-house-notice') return
       // The head hood (13 cm deep) is pale.
-      if (size?.height !== .235) o.material = Object.assign(o.material.clone(), { name: size?.depth === .13 ? 'screen-hood' : 'screen-paint' })    })
+      const size = (o.geometry as T.BoxGeometry).parameters
+      o.material = Object.assign(o.material.clone(), { name: size?.depth === .13 ? 'screen-hood' : 'screen-paint' })
+    })
     photoParts(screen, {
       'screen-paint': ['peeling_painted_wall', '#4f8e86', .72], 'screen-hood': ['weathered_brown_planks', '#d8d8cc', .8],
       '#4a4434': ['rusty_metal_02', '#8f8a6c', .7, .35], '#4a4a2e': ['rusty_metal_02', '#8f8a6c', .7, .35],
