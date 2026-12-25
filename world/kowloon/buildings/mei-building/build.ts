@@ -36,6 +36,9 @@ import { sewingSurfaces } from './sewing-finish'
 import { brushSurfaces } from './brush-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
+import { plankSteps as boardSteps } from './roof-steps'
+import { upperRail } from './stair-rail-upper'
+import { kerb } from './stair-risers'
 import { meiLamps } from './lamps'
 import { altarRoomFinish } from './altar-room-finish'
 import { altarRoomWalls } from './altar-room-walls'
@@ -402,7 +405,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // Small square tiles with grooved nosings on every step (P38), and the mosaic landing inside the street
     // door (P22).
     about(g, n === 10 ? 'home-roof-steps' : 'home-stair-steps', () => {
-      if (n === 10) return plankSteps(g, low, rise)
+      if (n === 10) return boardSteps(g, low, rise)
       if (n === 9) plankSteps(g, low, rise, true)
       const step = (x: number, y: number, z: number, wide: number, yaw: number, variant: number) => {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
@@ -446,7 +449,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
-      if (modelledStair(n) || n === 9) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      // Where no cheek is modelled, a broken rendered kerb covers them above 3/F. 9/F has the brush works' stair.
+      const kerbed = n > 3 && !modelledStair(n) && n !== 9
+      if (modelledStair(n) || kerbed || n === 9) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      if (kerbed) kerb(g, entry, -1, low, rise, stair.mid - .105, 400 + n)
     })
     // Where the modelled rail is, it replaces the plain rods, which stay unseen so the light bake's mesh count holds.
     const plain = g.children.length
@@ -461,6 +467,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     const bare = g.children.length
     let railed = n === 7 || n === 9
     if (n === 4 || n === 5) about(g, 'home-core-rail', () => { railed = stairRail(g, n) })
+    // 8/F and the flight to the roof have a welded balustrade of their own.
+    if (n === 8 || n === 10) about(g, 'home-core-rail', () => { upperRail(g, n, entry); railed = true })
     for (const part of g.children.slice(bare)) part.traverse(o => { o.userData.excludeFromBake = true })
     if (railed) for (const old of g.children.slice(plain, bare)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
     if (n === 9) brushStair(g)

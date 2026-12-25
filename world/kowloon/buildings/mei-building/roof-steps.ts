@@ -64,7 +64,8 @@ function step(g: T.Group, i: number, x: number, z: number, h: number, wide: numb
   // Sawn ends stand out past the step at the open side, no two alike.
   const open = i < 8 ? 1 : -1
   for (let k = 0; k < boards; k++) {
-    const w = (t - .02) / boards, out = .006 + r() * .032
+    // Short on the lower flight, where the rendered kerb closes the open side.
+    const w = (t - .02) / boards, out = .004 + r() * (i < 8 ? .014 : .032)
     const px = x - (t - .02) / 2 + (k + .5) * w
     lay(g, new T.BoxGeometry(w - .006, .017, out), reclaimed(i + k + 1), px, h + .0088, z + open * (wide / 2 + out / 2))
   }
