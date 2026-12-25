@@ -6,6 +6,8 @@ import { barePressed, handTone, leatherShoes } from './finish'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../engine/quality'
+import meiHead from '../mei/mei-head.glb?url'
+import customerHead from '../worker/customer-head.glb?url'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
@@ -44,6 +46,7 @@ export async function loadPeople(family = false) {
   ])
   source = cast
   if (home) source.add(home.scene)
+  await loadOwnHeads(loader)
 }
 
 // Spare people for streets and stairs. Call after loadPeople. The file is loaded on demand for the active tier.
@@ -56,6 +59,17 @@ export async function loadCrowd() {
 export async function loadClinicCast() {
   if (!source) throw Error('Call loadPeople first')
   if (!source.getObjectByName('patient')) source.add((await new GLTFLoader().loadAsync(castURL('clinic.glb',clinic))).scene)
+}
+
+// Heads made from one person's own reference picture. Only that person is given one; others built from the same
+// cast figure keep the cast's head.
+export const ownHeads: { mei?: T.Group, customer?: T.Group } = {}
+async function loadOwnHeads(loader: GLTFLoader) {
+  const [mei, client] = await Promise.all([
+    ownHeads.mei ?? loader.loadAsync(textureURL('mei-head.glb', meiHead)).then(asset => asset.scene),
+    ownHeads.customer ?? loader.loadAsync(textureURL('customer-head.glb', customerHead)).then(asset => asset.scene),
+  ])
+  Object.assign(ownHeads, { mei, customer: client })
 }
 
 const wind = { value: 0 }
@@ -130,6 +144,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   if (clothes.skin) (skinTone as T.Color | null)?.multiply(new T.Color(...clothes.skin))
   original.traverse(shared => {
     if (!(shared instanceof T.Mesh)) return
+    // Mei's own head brings its own long hair, so the cast's fringe and side locks stay off.
+    if (own && /^mei(Fringe|Locks)$/.test(shared.name)) return
     const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
     const look = dress(part.material, clothes, name)
     if (name === 'mei' && part.name === 'meiFringe') airyFringe(look)

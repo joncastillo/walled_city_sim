@@ -3,7 +3,7 @@ import * as T from 'three'
 import { batch, rod } from '../../../engine/objects'
 import { profile } from '../profile'
 import { setRoller } from '../../props/hair-curler'
-import { person } from '../people'
+import { ownHeads, person } from '../people'
 import { oval } from './face'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -76,7 +76,7 @@ function drapeOver(geometry:T.BufferGeometry,balls:{at:T.Vector3,r:number}[],ove
 // Seated silhouette under a cape, with feet on a 22 cm footplate.
 export function customer(){
   const model=new T.Group()
-  const self=person('customer')
+  const self=person('customer', {}, ownHeads.customer)
   const {head:neck,chin}=self.bones
   const cloth='#b68c8a'
   for(const s of [-1,1]){

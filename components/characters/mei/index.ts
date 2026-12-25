@@ -2,7 +2,7 @@ import * as T from 'three'
 import { satchel } from './satchel'
 import { gait } from './gait'
 import { walkingHands } from './hands'
-import { person } from '../people'
+import { ownHeads, person } from '../people'
 import type { XYZ } from '../../../engine/objects'
 
 const red = '#9d3a32', blue = '#303d48'
@@ -14,7 +14,7 @@ function joint(parent: T.Object3D, ...pos: XYZ) {
 }
 // Feet at the origin, facing -Z. The hips carry the gait.
 export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
-  const self = person('mei', { top: shirt, bottom: shorts })
+  const self = person('mei', { top: shirt, bottom: shorts }, ownHeads.mei)
   const { model, bones } = self
   const { hips: body, torso, neck, head } = bones
   const thigh = bones.kneeL.position.length(), shin = bones.ankleL.position.length()
