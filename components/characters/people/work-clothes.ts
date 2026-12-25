@@ -27,11 +27,12 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
   material.normalMap = null
   material.roughness = .83
   material.specularIntensity = .18
-  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+(tone?.getHexString() ?? '')
+  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+!!tone
   material.onBeforeCompile = shader => {
+    if (tone) shader.uniforms.fleshTone = { value: tone }
     shader.vertexShader = 'attribute vec3 tailor; varying vec3 cut;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncut = tailor;')
-    shader.fragmentShader = 'varying vec3 cut;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+    shader.fragmentShader = 'varying vec3 cut;\nuniform vec3 fleshTone;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       float x = cut.x, y = cut.y;
       float shoulder = smoothstep(.71,.835,y);
@@ -42,7 +43,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
       float skin = y > .54 || arm > .5 ? smoothstep(-.002,.002,-seam) :
         1.0-smoothstep(${shorts ? '.351,.353' : '.064,.067'},y);
       vec3 flesh = ${tone
-        ? `vec3(${tone.r.toFixed(4)},${tone.g.toFixed(4)},${tone.b.toFixed(4)}) * (.9+.17*fract(sin(dot(floor(cut*520.),vec3(12.99,78.23,37.71)))*43758.55)) * (.95+.05*sin(x*90.+y*140.)*sin(cut.z*120.))`
+        ? `fleshTone * (.9+.17*fract(sin(dot(floor(cut*520.),vec3(12.99,78.23,37.71)))*43758.55)) * (.95+.05*sin(x*90.+y*140.)*sin(cut.z*120.))`
         : 'vec3(.52,.275,.153) * (.94+.13*diffuseColor.g)'};
       if (y > .55 && seam > 0. && seam < .008) diffuseColor.rgb *= .81;
       ${bare ? 'if (y > .55) skin = 1.0;' : ''}
