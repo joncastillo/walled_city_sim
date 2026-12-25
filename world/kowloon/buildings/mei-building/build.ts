@@ -21,7 +21,7 @@ import { aerials } from './aerials'
 import { roofMast } from '../../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
-import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
+import { bucketAndScoop, pailFoot, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { stairLeaves } from './stair-litter'
 import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts } from '../../../../components/architecture/b1-parts/photo'
@@ -335,10 +335,15 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => {
-          // The floors with no modelled pail keep theirs further back, clear of the open door and the side wall.
+          // The tiled rooms' pail stands further back, clear of the open door and the side wall.
           const built = n > 4 && n !== 7 && n !== 10, from = g.children.length
-          modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + (built ? .235 : .2), floor, t.south - (built ? .28 : .38), 0, true))
-          if (built) for (const part of g.children.slice(from)) agedPail(part, floor)
+          // Their floor stands 5 cm up (washroom-dress.ts), and the pail stands on the tiles.
+          const x = t.west + (built ? .235 : .2), foot = floor + (built ? .05 : 0), z = t.south - (built ? .28 : .38)
+          modelled(n, t, 'bucket', () => bucketAndScoop(g, x, foot, z, 0, true))
+          if (!built) return
+          for (const part of g.children.slice(from)) agedPail(part, foot)
+          // The Blender pail brings no shade or slops of its own, and the stand-in's are hidden with it.
+          if (hasB1Part('bucket0')) pailFoot(g, t.west + .24, foot, z)
         })
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (fitted.rooms && n === meiFloor && i === meiToilet) continue

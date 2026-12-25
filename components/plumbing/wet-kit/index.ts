@@ -3,6 +3,8 @@ import { bucketAndScoop as mouldedBucket } from './bucket'
 import { rod, paint, type XYZ } from '../../../engine/objects'
 import { shopFinish } from '../../../materials/shop-finish'
 
+export { pailFoot } from './bucket'
+
 // What a shared toilet and wash room has besides its pan: a small wall sink, a shower head, and a bucket with a
 // scoop. Above the fifth floor the water did not reach reliably, so there is always a bucket kept full there.
 export const rationedFrom = 6
