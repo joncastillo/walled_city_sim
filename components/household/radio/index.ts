@@ -7,12 +7,19 @@ import { cloth, dial, grille, metal } from './face'
 import { aerial, handle, keys, knob, strap } from './fittings'
 
 export type RadioStyle = 'portable' | 'cassette' | 'valve'
-const sizes = { portable: [.26, .16, .075], cassette: [.4, .21, .1], valve: [.36, .23, .17] } as const
+// Width, height and depth of each case.
+export const radioSizes = { portable: [.26, .16, .075], cassette: [.4, .21, .1], valve: [.36, .23, .17] } as const
+// How far above its top a stowed set carries whatever is stood on it: the flat strap, the folded handle.
+export const radioRest = { portable: .012, cassette: .015, valve: 0 } as const
 const silver = '#b4b2a6', dark = '#1b1a17'
 
 // Base at the origin, front faces +Z. Safe to batch.
-export function radio(style: RadioStyle = 'portable', color = '#2f2f2c') {
-  const g = new T.Group(), [w, h, d] = sizes[style], front = d / 2
+// stowed is a set put away on a shelf or under another: aerial pushed home in its clip along the back,
+// handle folded back and strap lying flat, so nothing stands above the case but radioRest.
+export function radio(style: RadioStyle = 'portable', color = '#2f2f2c', stowed = false) {
+  const g = new T.Group(), [w, h, d] = radioSizes[style], front = d / 2
+  const mast = (x: number, z: number, lean: number, length: number) =>
+    stowed ? aerial(g, x, h - .03, -d / 2 - .0045, -Math.PI / 2, length * .42) : aerial(g, x, h - .004, z, lean, length)
   const chrome = metal(), body = shopFinish('mouldplastic', .35, 0, color, .2)
   const valve = style === 'valve'
   const shell = new T.Mesh(new RoundedBoxGeometry(w, h - .006, d, 3, valve ? .028 : .014), body)
@@ -65,8 +72,8 @@ export function radio(style: RadioStyle = 'portable', color = '#2f2f2c') {
     for (const s of [-1, 1]) knob(g, s * w * .36, h * .73, front, .013, s * .9)
     keys(g, -.06, h - .002, 0, 6)
     badge(g, 'GOLDEN SONIC', [0, h * .09, front + .0025], .1)
-    handle(g, w * .76, h, .05, silver)
-    aerial(g, w * .44, h - .004, -d * .32, -.5, .27)
+    handle(g, w * .76, h, .05, silver, stowed)
+    mast(w * .44, -d * .32, -.5, .27)
   } else if (valve) {
     // Wooden mantel set: cloth behind brass bars, a wide scale and two big knobs.
     const brass = shopFinish('wornbrass', .35, .75)
@@ -86,8 +93,8 @@ export function radio(style: RadioStyle = 'portable', color = '#2f2f2c') {
     scale(w * .235, h * .68, w * .39, h * .23, -.12)
     for (let i = 0; i < 2; i++) knob(g, w * (.15 + i * .18), h * .27, front, .013, i * 2 - .7)
     badge(g, 'NEW STAR', [w * .235, h * .47, front + .0015], .075)
-    strap(g, w * .7, h)
-    aerial(g, w * .42, h - .004, -d * .28, -.28, .25)
+    strap(g, w * .7, h, stowed)
+    mast(w * .42, -d * .28, -.28, .25)
     // Earphone socket and the battery door screw on the end.
     rod(g, [w / 2 - .002, h * .6, 0], [w / 2 + .002, h * .6, 0], .0055, chrome, 10)
     wire(g, [[w / 2 + .0015, h * .2, -.02], [w / 2 + .0015, h * .2, .02]], .001, dark)

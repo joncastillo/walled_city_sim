@@ -5,21 +5,34 @@ import { shelfTag } from '../../../../components/retail/shelf-tag'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { pendulumClock } from '../../../../components/household/pendulum-clock'
 import { wallClock } from '../../../../components/household/wall-clock'
+import { radioSizes } from '../../../../components/household/radio'
+import type { StockSet } from './radio-stock'
 
 // Each helper dresses one part of the clock, radio and television stall, in the stall's own frame.
 const steel = () => new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
 
-// Each set in for repair carries the customer's tag on a string.
-export function radioTickets(g: T.Group) {
+// Each set in for repair carries the customer's tag on a string. The string is tied on the set itself, to the
+// strap or handle lug or round a knob of a mantel set, and the tag hangs down the front of the case.
+export function radioTickets(sets: StockSet[]) {
   const r = random(97)
-  const spots: [number, number, number][] = [[2.46, .41, -4.89], [2.92, .41, -4.89], [3.38, .41, -4.89], [3.84, .41, -4.89], [4.3, .41, -4.89],
-    [2.5, .63, -4.94], [3.38, .63, -4.94], [3.82, .63, -4.94], [2.48, .98, -4.96]]
-  for (const [i, [x, y, z]] of spots.entries()) {
-    wire(g, [[x + .05, y + .01, z - .02], [x + .06, y - .02, z + .006]], .001, '#c9b990')
+  for (const [i, { piece, style }] of sets.entries()) {
+    const [w, h, d] = radioSizes[style], front = d / 2, tilt = (r() - .5) * .3
     const slip = shelfTag(['\u9673\u5e2b\u5976', '\u963f\u5f37', '\u674e\u751f', '\u4e09\u6a13\u9ec3', '\u5df2\u4fee\u597d'][i % 5], ['$8', '$12', '$5'][i % 3], .062, i % 4 === 3 ? '#d9a09a' : '#e8dab2')
-    slip.position.set(x + .06, y - .036, z + .008)
-    slip.rotation.z = (r() - .5) * .3
-    g.add(slip)
+    // A portable's tag hangs over its grille, not its tuning scale.
+    const side = style === 'portable' || i % 2 === 0 ? -1 : 1
+    if (style === 'valve') {
+      // Looped behind the knob; the tag hangs clear of its cap.
+      const x = side * w * .36, y = h * .21
+      wire(piece, [[x - .012, y + .004, front + .005], [x, y + .013, front + .006], [x + .012, y + .004, front + .005], [x + .006, y - .012, front + .019]], .001, '#c9b990')
+      slip.position.set(x + .006, y - .026, front + .02)
+    } else {
+      // From the lug on top, over the front edge and down. A recorder's knobs stand out further than a portable's.
+      const x = side * w * (style === 'cassette' ? .38 : .35), clear = style === 'cassette' ? .019 : .009
+      wire(piece, [[x, h + .008, .004], [x, h + .004, front - .01], [x + side * .003, h - .006, front + .003], [x + side * .006, h - .03, front + clear - .001]], .001, '#c9b990')
+      slip.position.set(x + side * .006, h - .044, front + clear)
+    }
+    slip.rotation.z += tilt
+    piece.add(slip)
   }
 }
 
