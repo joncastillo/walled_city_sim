@@ -340,6 +340,26 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    Keys that start with `queue/` are open tasks of the [contributor service](contributors.md). They cannot be
    held there, so the feeder leaves out any that are no longer open when it hands the batch out. Tell the session
    that runs the helpers which title groups you took. Mark them done in the service after the merge.
+   **One pass is never enough** (owner, 2026-12-25). `python tools-project/rented-agents/refine_queue.py` puts every
+   object the workers built back into the queue until a checker gives it 90 of 100, or three tries in a row bring
+   no gain; then the best try is kept and the entry says it stalled. The worker of a try first scores what the
+   try before it left, changing nothing, and writes `checked NN` at the end of its status line, so nobody passes
+   its own work. Refining what exists comes before new builds in the queue.
+   **Finished tasks go to the TX2 by themselves.** Each machine runs `send-patches.sh`: within a minute of every
+   commit it sends a Git bundle of its unmerged commits to the scene service (`PUT /worker-patches/ID/NAME`, with
+   a key that can add patch files and nothing else), and every five minutes its uncommitted edits. `pull.py`
+   merges from those patches when a machine cannot be reached or is gone, so no work depends on the PC being on.
+   `fleet.py tx2` installs the sender; `fleet.py start` does it for new machines. The address and key are in
+   `.local/fable-fleet/tx2-worker.json`, never in Git.
+   **Review and merge by hand.** `python tools-project/rented-agents/merge_page.py` serves a page on this PC
+   (http://127.0.0.1:8791): fetch from the workers, read each machine's finished steps, results, changed files,
+   pictures before and after and the text difference, then Merge and push one machine or all. The buttons only
+   ask: the push loop merges, runs every check and pushes if all pass. Untick the automatic box to merge nothing
+   without a button.
+   The workers do not post to the review page themselves. `python tools-project/rented-agents/post_progress.py`
+   does it from the copies `fleet.py collect` keeps on the PC: one entry per job with the worker's own score out of
+   100, its weakest point, what changed and its newest capture. Done means the machine's commits are on origin main.
+   Run it after each collect (the collect loop in `.local/fable-fleet/` does).
    Merge the workers with `python tools-project/rented-agents/pull.py`: it fetches each machine's branch, merges it
    and compiles. A branch that does not compile with main is refused; the worker repairs it itself, because every
    task starts with "merge main and make it compile" (`tasks/*.md`). Before each push run tsc, check:seams and

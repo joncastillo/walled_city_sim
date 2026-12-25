@@ -6,7 +6,7 @@ import { clothesPeg, loosePeg } from '../../../../components/household/clothes-p
 import { roofScreed } from '../../../../components/architecture/roof-screed'
 import { pipeBand, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
 import { aged } from '../../../../materials/oxidation'
-import { floorY, inner, lot, stack, stair, stairDoor, top } from './plan'
+import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
 
 // Small fittings and wear for the brush workshop floor and the roof. All are
 // invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
@@ -71,7 +71,9 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     about(g, 'home-window-flat', () => {
       for (const { side, from, to, sill } of sills) {
         if (sill <= 0) continue
-        const mid = (from + to) / 2, long = to - from + .096, at = y + sill + .016
+        // The window beside the east washroom starts at its wall: that end of the sill stops 2 mm short of it.
+        const start = side === 'south' && Math.abs(from - toilets[1].east) < .01 ? from + .002 : from - .048, end = to + .048
+        const mid = (start + end) / 2, long = end - start, at = y + sill + .016
         if (side === 'east') box(g, [inner.east - .045, at, mid], [.11, .032, long], timber)
         else box(g, [mid, at, side === 'north' ? inner.north + .045 : inner.south - .045], [long, .032, .11], timber)
       }

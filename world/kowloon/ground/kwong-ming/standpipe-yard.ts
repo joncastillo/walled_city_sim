@@ -10,9 +10,9 @@ import { wad } from '../../../../components/props/ground'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 
-// study-14, behind the taps: the folding gate, the pier beside it, the raised floor, and at
-// the screen's left the patterned window. All in the standpipe's own frame: +x is the
-// viewer's left and +z runs away from the lane. Raised work starts at z = -.19 or behind, out of Mei's way.
+// study-14, behind the taps: the folding gate, the pier and barred slot beside it, the raised floor, and at
+// the screen's left the patterned window with its hoses. All in the standpipe's own frame: +x is the
+// viewer's left and +z runs away from the lane. Raised work starts at z = -.19, behind where Mei walks.
 export function standpipeYard(g: T.Group) {
   const add = (from: number, id: string) => { for (const part of g.children.slice(from)) tag(part, id) }
   let from = g.children.length
@@ -60,6 +60,17 @@ export function standpipeYard(g: T.Group) {
   g.add(scribble)
   add(from, 'lane-standpipe-pier')
 
+  // A narrow gate of close black bars in the slot beside the pier.
+  from = g.children.length
+  box(g, [1.276, 1.17, .852], [.232, 2.34, .012], new T.MeshStandardMaterial({ color: '#050506', roughness: 1 }))
+  const iron = new T.MeshStandardMaterial({ color: '#4c443a', roughness: .42, metalness: .35, emissive: '#4c443a', emissiveIntensity: .09 })
+  for (let i = 0; i < 6; i++) rod(g, [1.18 + i * .039, .11, .79], [1.18 + i * .039, 2.27, .79], .0085, iron, 10)
+  for (const y of [.18, .92, 1.66, 2.24]) {
+    box(g, [1.277, y, .804], [.228, .028, .01], iron)
+    for (let i = 0; i < 6; i++) rod(g, [1.18 + i * .039, y, .796], [1.18 + i * .039, y, .776], .0055, iron, 6)
+  }
+  add(from, 'lane-standpipe-gate')
+
   // The floor steps up behind the taps: dry-ish concrete before the gate, black and wet at the doorway end.
   from = g.children.length
   const concrete = wallFinish('cement', 97, '#a39d8e', 1.3)
@@ -70,7 +81,7 @@ export function standpipeYard(g: T.Group) {
     g.add(m)
     return m
   }
-  shadeLift(slab(.757, .956, .13, .3275, .595, concrete), .07)
+  shadeLift(slab(.757, .956, .11, .25, .88, concrete), .07)
   // Grime-black concrete under a skin of water: blotched, with grit showing through.
   const grime = canvasMap(256, 256, c => {
     const q = random(144)
@@ -87,24 +98,27 @@ export function standpipeYard(g: T.Group) {
   const r = random(142)
   for (let i = 0; i < 42; i++) {
     const crumb = wad(.006 + r() * r() * .012, ['#8b8474', '#5c5446', '#aaa391'][i % 3], i + 7)
-    crumb.position.set(.32 + r() * .86, .13, .34 + r() * r() * .24)
+    crumb.position.set(.32 + r() * .86, .11, -.14 + r() * r() * .7)
     g.add(crumb)
   }
   // The nosing is chipped pale where feet and pails knock it.
   const chip = new T.MeshStandardMaterial({ color: '#9c968a', roughness: .85 })
-  for (let i = 0; i < 26; i++) box(g, [.31 + r() * .87, .127 - r() * .012, .03], [.008 + r() * .04, .004 + r() * .007, .004], chip)
+  for (let i = 0; i < 26; i++) box(g, [.31 + r() * .87, .107 - r() * .012, -.19], [.008 + r() * .04, .004 + r() * .007, .004], chip)
   add(from, 'lane-standpipe-step')
 
-  // A pale hose lies along the back of the step, with a grey pipe before it.
+  // A pale hose lies on the step, with a grey pipe behind it.
   from = g.children.length
-  hose(g, [[.34, .146, .4], [.5, .146, .48], [.66, .146, .44], [.8, .146, .52], [.8, .146, .57], [.86, .146, .6]], .015, '#b9b7a8')
-  rod(g, [.6, .147, .38], [1.21, .147, .34], .016, new T.MeshStandardMaterial({ color: '#7c827e', roughness: .34, metalness: .65 }))
-  for (const x of [.68, 1.12]) rod(g, [x, .147, .38 - (x - .6) * .0656], [x + .045, .147, .377 - (x - .6) * .0656], .021, '#4d4f4a', 12)
+  hose(g, [[.34, .126, .02], [.47, .126, .1], [.52, .126, .28], [.55, .126, .48], [.72, .126, .56], [.86, .126, .66]], .015, '#b9b7a8')
+  rod(g, [.6, .132, .46], [1.21, .132, .41], .016, new T.MeshStandardMaterial({ color: '#7c827e', roughness: .34, metalness: .65 }))
+  for (const x of [.68, 1.12]) rod(g, [x, .132, .46 - (x - .6) * .082], [x + .045, .132, .4563 - (x - .6) * .082], .021, '#4d4f4a', 12)
   // A dark stoppered bottle stands at the foot of the pier.
   const glaze = new T.MeshStandardMaterial({ color: '#241a12', roughness: .16, metalness: .25 })
   const bottle = new T.Mesh(new T.LatheGeometry([[0, 0], [.038, 0], [.042, .012], [.042, .15], [.034, .18], [.016, .2], [.015, .236], [.019, .24], [.019, .252], [0, .252]].map(([x, y]) => new T.Vector2(x, y)), 20), glaze)
-  bottle.position.set(1.13, .13, .53)
+  bottle.position.set(1.13, .11, .53)
   g.add(bottle)
+  // Thin brown and black pipes run over the wet ledge.
+  for (const [i, colour] of ['#4a3222', '#1d1b18', '#5a3b26'].entries())
+    hose(g, [[1.26, .153 + i * .001, -.12 + i * .07], [1.5, .154, -.08 + i * .08], [1.72, .153, -.14 + i * .06], [1.92, .155, -.05 + i * .09]], .012 + i * .002, colour)
   add(from, 'lane-hoses')
 
   // The patterned window on the side wall at the doorway end.
@@ -115,6 +129,14 @@ export function standpipeYard(g: T.Group) {
   paneStrip(window_, { width: .48, height: 1.56 })
   g.add(window_)
   add(from, 'lane-standpipe-window')
+
+  // Beside it, a cream hose in a long loop and black hose looped on a nail.
+  from = g.children.length
+  hose(g, [[1.72, 3.0, .04], [1.82, 2.4, .05], [1.85, 1.75, .06], [1.86, 1.05, .05], [1.855, .74, .16], [1.86, .86, .34], [1.87, 1.45, .46], [1.85, 2.2, .6], [1.76, 3.0, .66]], .017, '#c6bd9c')
+  for (const [i, [x, low, z, wide]] of [[1.872, .4, .2, .15], [1.842, .52, .27, .12], [1.898, .62, .14, .1]].entries())
+    hose(g, [[x, 1.24, z], [x, 1.02, z - wide], [x, low + .12, z - wide * .85], [x, low, z + .02], [x, low + .16, z + wide], [x, .98, z + wide * .8], [x, 1.235, z + .02]], .016 - i * .002, i === 2 ? '#2b2621' : '#17161a')
+  rod(g, [1.945, 1.256, .2], [1.82, 1.262, .2], .009, '#4a3424', 8)
+  add(from, 'lane-hoses')
 
   // Soot and damp blacken the plaster and the slab's underside above the doorway.
   from = g.children.length
@@ -136,8 +158,8 @@ export function standpipeYard(g: T.Group) {
     c.fillStyle = side; c.fillRect(0, 0, 256, 256)
   })
   const stain = new T.MeshStandardMaterial({ map: soot, transparent: true, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 })
-  const upper = new T.Mesh(new T.PlaneGeometry(1.3, .83), stain)
-  upper.position.set(1.29, 2.578, .886)
+  const upper = new T.Mesh(new T.PlaneGeometry(1.3, .9), stain)
+  upper.position.set(1.29, 2.548, .886)
   upper.rotation.y = Math.PI
   g.add(upper)
   const under = new T.Mesh(new T.PlaneGeometry(1.2, .86), stain)

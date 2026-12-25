@@ -10,16 +10,17 @@ import { runningWater } from './running-water'
 import { bucketAt, clearOfBucket, railDrips, standpipeBucket } from './standpipe-bucket'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
-import { standpipeWall } from './standpipe-wall'
-import { standpipeYard } from './standpipe-yard'
-import { standpipeFloor } from './standpipe-floor'
+import { standpipeWall, stucco } from './standpipe-wall'
 import { standpipePost } from './standpipe-post'
 import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
 import { standpipeDoorway } from './standpipe-doorway'
 import { standpipeOverhead } from './standpipe-overhead'
+import { standpipeBeam } from './standpipe-beam'
 import { standpipeBundle } from './standpipe-bundle'
 import { standpipeLitter } from './standpipe-litter'
+import { standpipeYard } from './standpipe-yard'
+import { standpipeFloor } from './standpipe-floor'
 import { rubble } from '../../../../components/props/worn-stone'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
@@ -36,18 +37,17 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   back.geometry = cutDoorway(4.14, 3.18, .2)
   box(g,[0,-.063,.45],[4.14,.126,.9],wall)
   // The right-hand side wall is the coarse pinkish render of study-14.
-  const stucco = wallFinish('cement', 97, '#dcc0a6', 1.3)
-  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?stucco:wall))
+  const render = stucco()
+  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?render:wall))
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   standpipeWear(back,sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   standpipeWall(g)
-  // The concrete kerb the gate runs on, stopping where the raised floor takes over.
-  const kerbFrom = g.children.length
-  box(g,[-.488,.04,.53],[1.528,.08,.325],wall)
-  for (const part of g.children.slice(kerbFrom)) tag(part, 'lane-standpipe-step')
-  // The folding gate, pier, raised floor and side window of study-14, and the floor before the taps.
+  // The frame of the doorway and the lit room behind it.
+  workshopFrame(g)
+  tag(backWorkshop(g), 'lane-back-workshop')
+  // The folding gate, pier, raised floor and side window behind the taps, then the floor before them.
   standpipeYard(g)
   standpipeFloor(g)
   const iron = aged('#8e8774')
@@ -87,8 +87,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       g.add(clip)
       box(g,[x+.021,.69,-.43],[.009,.012,.011],galv)
     }
+    // Each climbs close by the curtain before it turns for the sleeve, so that it does not cross the signs.
     if (i !== 1) for (const part of hose(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
-      [-.68-i*.025,.06,-.19],[-.7-i*.025,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
+      [-.68-i*.025,.06,-.19],[-.7-i*.025,1.8,-.133],[-.76-i*.025,2.62,-.34],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
   }
   // A rag knotted round the rail, its tail hanging.
   const rag = new T.MeshStandardMaterial({ color: '#a29a84', roughness: 1, side: T.DoubleSide })
@@ -187,9 +188,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     hose(g,clearOfBucket(clearOfPost([0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number]))),.009+flex()*.008,jackets[i%5])
   }
   for (const part of g.children.slice(curtain)) tag(part, 'lane-hoses')
-  for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.54,.046,-.67],[-.9,.046,-.62]],
+  for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.54,.028,-.67],[-.9,.028,-.62]],
     [[.98,.7,-.3],[1.02,.2,-.42],[.8,.028,-.6],[.4,.028,-.72],[.1,.028,-.64],[-.3,.028,-.8]],
-    [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.046,-.56],[-1.2,.046,-.7]]] as [number,number,number][][])
+    [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.028,-.56],[-1.2,.028,-.7]]] as [number,number,number][][])
     for (const part of hose(g,clearOfBucket(path),.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
   const bucket = g.children.length
   standpipeBucket(g)
@@ -199,11 +200,12 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
     // They pass over the signs on the right-hand wall.
-    wire(g,[[-2.03,2.72+i*.06,.517],[-1.5,2.55+i*.07,.38],[-.88,v-.123,.23],
+    wire(g,[[-2.03,2.88+i*.022,.517],[-1.6,2.83+i*.033,.42],[-1.25,2.72+i*.045,.32],[-.88,v-.123,.23],
       [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
   }
   for (const part of g.children.slice(high)) tag(part, 'wires')
   standpipeDoorway(g)
+  standpipeBeam(g)
   standpipeOverhead(g)
   standpipeBundle(g)
   standpipeLitter(g)

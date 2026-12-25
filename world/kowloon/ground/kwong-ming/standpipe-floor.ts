@@ -123,6 +123,28 @@ export function standpipeFloor(g: T.Group) {
   rod(g, [-.13, .0285, -1.02], [-.16, .0285, -.68], .0065, new T.MeshStandardMaterial({ color: '#cfc9b4', roughness: .5 }), 10)
   add(from, 'lane-standpipe-slab')
 
+  // Black hose looped on the floor before the post, joined by a grey collar.
+  from = g.children.length
+  const loops: [number, number, number][][] = [
+    [[.62, .02, -.6], [.42, .024, -.47], [.24, .03, -.5], [.08, .024, -.66], [-.02, .022, -.86], [-.1, .044, -1.02]],
+    [[.56, .02, -.74], [.36, .022, -.62], [.2, .046, -.55], [.14, .022, -.4], [.24, .06, -.31], [.3, .2, -.3], [.36, .5, -.27]],
+  ]
+  for (const path of loops) for (const part of hose(g, path, .019, '#141417')) tag(part, 'lane-hoses')
+  const collar = new T.MeshStandardMaterial({ color: '#9a9c94', roughness: .34, metalness: .65 })
+  rod(g, [.205, .032, -.515], [.165, .031, -.555], .0245, collar, 16)
+  rod(g, [.2, .032, -.52], [.19, .0318, -.53], .027, collar, 16)
+  // The thick hose crosses the corner by the ledge.
+  hose(g, [[1.93, .2, -.16], [1.78, .06, -.26], [1.52, .031, -.3], [1.24, .031, -.34], [1.06, .03, -.46], [.98, .03, -.7], [1.04, .03, -.98]], .029, '#111114', { joint: .34 })
+  add(from, 'lane-hoses')
+
+  // A thin riser holds the rail on this side, with its union near the floor.
+  from = g.children.length
+  const galv = new T.MeshStandardMaterial({ color: '#757a74', roughness: .4, metalness: .65 })
+  rod(g, [.43, .01, -.26], [.43, .75, -.26], .0145, galv, 14)
+  rod(g, [.43, .075, -.26], [.43, .125, -.26], .022, galv, 6)
+  for (const y of [.068, .132]) rod(g, [.43, y - .006, -.26], [.43, y + .006, -.26], .0185, galv, 14)
+  add(from, 'tap')
+
   // Behind the post: a red and white woven bag with a brown bundle on it, a lid and a hose.
   from = g.children.length
   const weave = canvasMap(256, 128, c => {
@@ -145,10 +167,10 @@ export function standpipeFloor(g: T.Group) {
   lay(wad(.058, '#5c4028', 166), -.35, .53, 1.1, .205)
   const enamel = new T.MeshStandardMaterial({ color: '#b9b4a0', roughness: .28, metalness: .2 })
   const lid = new T.Mesh(new T.LatheGeometry([[0, .03], [.02, .029], [.07, .022], [.105, .008], [.12, .012], [.125, .004], [.11, 0], [0, 0]].map(([x, y]) => new T.Vector2(x, y)), 32), enamel)
-  lay(lid, -.31, .235, 0, .001)
-  lay(wad(.012, '#2a2a28', 167), -.31, .235, 0, .028)
+  lay(lid, -.31, .32, 0, .001)
+  lay(wad(.012, '#2a2a28', 167), -.31, .32, 0, .028)
   add(from, 'lane-standpipe-bag')
   from = g.children.length
-  hose(g, [[-.14, .098, .62], [-.28, .1, .43], [-.47, .03, .26], [-.52, .022, .1], [-.36, .022, .0], [-.14, .022, .04]], .018, '#151518')
+  hose(g, [[-.14, .11, .62], [-.28, .112, .43], [-.47, .03, .26], [-.52, .022, .1], [-.36, .022, .0], [-.14, .022, .04]], .018, '#151518')
   add(from, 'lane-hoses')
 }

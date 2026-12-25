@@ -7,7 +7,7 @@ import { HAND_SHAPES, mixShapes, type HandShape, type Person } from '.'
 import { fingerPlay, idle, inModel, lipsOf, pinchOf, placeHand, turnOf } from './finger-play'
 import { handTurn } from './pose'
 import type { Side } from './skeleton'
-import { player, type Clip } from './clip'
+import { player, turnIn, turnWrist, type Clip } from './clip'
 import { onDraw } from '../room-people/live'
 import motion from './sweet-motion.json'
 import plan from './sweet-plan.json'
@@ -94,6 +94,13 @@ export function sweetChild(child: Person) {
       if (now.pose === 'wave') hand.x += .07 * Math.sin(t * 9) * work, hand.y += .012 * Math.cos(t * 18) * work
       left.copy(hand)
       right.copy(other)
+    }, now => {
+      // The waving hand shows its palm to the street, and flicks from the wrist a little behind the arm.
+      if (now.pose !== 'wave') return
+      const t = now.t - now.travel, work = ease(t / .4) * ease((now.hold - t) / .4)
+      turnIn(model, 'L', [0, 1, -.1], [0, 0, -1], tq)
+      tq.premultiply(spinBy.setFromAxisAngle(offset.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turnNow)), .4 * Math.sin(t * 9 - .6) * work))
+      turnWrist(child, 'L', tq, ease(now.t / now.travel) * ease((now.travel + now.hold - now.t) / .4))
     })
     const beat = now.pose, t = now.t, end = now.travel + now.hold
     // A foot's worth of fidget: the trunk rocks while waiting on the sweet to melt.
