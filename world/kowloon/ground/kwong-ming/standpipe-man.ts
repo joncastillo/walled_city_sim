@@ -7,7 +7,31 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { tag } from '../../../../engine/tag'
 import { runsDay } from '../../studies/shops/actor'
 
-// study-14: an older man at the standpipe, bent over the rail to the tap, one foot forward on the step, a red can
+// The figure's white hair is painted into its head picture. This man's copy of it is iron grey: everything round the
+// face above the ears is darkened, and the face and ears are left as they are.
+function ironGrey(map: T.Texture) {
+  const picture = map.image as HTMLImageElement
+  const grey = canvasMap(picture.width, picture.height, c => {
+    c.drawImage(picture, 0, 0)
+    const w = picture.width, h = Math.round(picture.height * .46), pixels = c.getImageData(0, 0, w, h), d = pixels.data
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / w, v = y / picture.height, i = (y * w + x) * 4
+      const ear = Math.hypot((Math.abs(u - .5) - .265) / .05, (v - .37) / .08)
+      const brow = Math.max(0, 1 - Math.hypot((Math.abs(u - .5) - .066) / .05, (v - .242) / .016))
+      const hair = T.MathUtils.smoothstep(Math.hypot((u - .5) / .19, (v - .3) / .2), .95, 1.25)
+        * (1 - T.MathUtils.smoothstep(v, .37, .45)) * T.MathUtils.smoothstep(ear, .8, 1.2)
+      const dark = Math.max(hair, brow)
+      for (let k = 0; k < 3; k++) d[i + k] *= 1 - dark * [.66, .67, .68][k]
+    }
+    c.putImageData(pixels, 0, 0)
+  }, true)
+  grey.flipY = map.flipY
+  grey.channel = map.channel
+  grey.userData.tierSized = true
+  return grey
+}
+
+// study-14: an older man at the standpipe, bent over the rail to the tap, one foot up on a block behind it, a red can
 // in his far hand. Positions are in the standpipe's frame. The rail is at z -0.26 and Mei cannot walk behind it.
 // He stands on the yard's raised floor (standpipe-yard.ts): .11 by the post, .14 at the doorway end.
 const floor = { near: .11, doorway: .14 }
@@ -103,13 +127,23 @@ export function standpipeMan(g: T.Group) {
     if (!(part instanceof T.Mesh)) return
     if (part instanceof T.SkinnedMesh && /head/i.test(part.name)) { head = part; darkHair(part.material as T.MeshStandardMaterial) }
     const made = part.material as T.MeshStandardMaterial
+    if (/Head/.test(part.name) && made.map) {
+      const grey = ironGrey(made.map)
+      if (made.emissiveMap) made.emissiveMap = grey
+      made.map = grey
+    }
+    // His rubber sandals are black.
+    if (made.color.getHexString() === '412f24') made.color.set('#141416')
     // Zipped to the throat, so the shirt front hardly shows; and his hair is only going grey.
-    if (made.color.getHexString() === 'aaa596') part.material = new T.MeshStandardMaterial({ color: '#2a1915', roughness: 1, side: T.DoubleSide })
-    if (/hair|strands/i.test(part.name)) made.color.set('#453d38')
+    if (made.color.getHexString() === 'aaa596') part.material = new T.MeshStandardMaterial({ color: '#4a2a22', emissive: '#4a2a22', emissiveIntensity: .25, roughness: 1, side: T.DoubleSide })
+    // Black gone to iron grey, over the white of the figure's own.
+    if (/hair|strands/i.test(part.name)) { made.color.set('#4a4441'); made.emissive.set('#000000') }
+    // The trousers carry a little of the light the face does, so he stands off the dark gate.
+    if (/Bottom/.test(part.name)) { made.emissive.copy(made.color).multiplyScalar(.2); made.emissiveMap = made.map }
     // The jacket and its turned edges take the knit.
     if (made.map?.image && ['jacket', ''].includes(part.name) && ['ffffff', 'd6d6d6'].includes(made.color.getHexString()) && made.side === T.DoubleSide) {
       const wool = made.clone()
-      wool.map = knit; wool.color.set('#4a281f'); wool.emissive.set('#22120d'); wool.emissiveMap = knit; wool.emissiveIntensity = .35; wool.bumpMap = knit; wool.bumpScale = 1.4; wool.roughness = 1
+      wool.map = knit; wool.color.set('#723428'); wool.emissive.set('#56271e'); wool.emissiveMap = knit; wool.emissiveIntensity = .3; wool.bumpMap = knit; wool.bumpScale = 2.4; wool.roughness = 1
       part.material = wool
     }
   })

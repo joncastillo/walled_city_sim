@@ -13,23 +13,23 @@ import { clothRag } from '../../../../components/props/rubbish/scraps'
 // out of Mei's reach, and clear of the well-water warning's lettering.
 export function standpipeDoorway(g: T.Group) {
   const standing = g.children.length
-  // Two blue crates stacked against the back wall with a red basket on top.
-  for (const [y, yaw, tone] of [[0, .02, '#27577f'], [.3, -.03, '#2b628c']] as const) {
+  // A blue crate against the back wall with a red basket on top, low enough to see into the workshop over it.
+  for (const [y, yaw, tone] of [[0, .02, '#27577f']] as const) {
     const crate = latticeCrate(.46, .3, .29, tone)
     crate.position.set(1.65, y, .72)
     crate.rotation.y = yaw
     g.add(crate)
   }
   const basket = latticeCrate(.51, .22, .3, '#a92f24')
-  basket.position.set(1.645, .6, .71)
+  basket.position.set(1.645, .3, .71)
   g.add(basket)
   // An orange-red scoop left in the basket, its handle up over the rim.
   const orange = new T.MeshStandardMaterial({ color: '#c2482a', roughness: .42, side: T.DoubleSide })
   const scoop = new T.Mesh(new T.SphereGeometry(.075, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), orange)
-  scoop.position.set(1.77, .822, .69)
+  scoop.position.set(1.77, .522, .69)
   scoop.rotation.set(-.35, 0, .25)
   g.add(scoop)
-  rod(g, [1.715, .828, .675], [1.6, .9, .65], .012, orange, 8)
+  rod(g, [1.715, .528, .675], [1.6, .6, .65], .012, orange, 8)
 
   // The blue drum, painted marks on its side and pale sticks standing in the water.
   const drum = waterDrum(.185, .53)
