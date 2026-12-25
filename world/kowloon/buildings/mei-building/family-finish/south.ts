@@ -3,6 +3,7 @@
 import type * as T from 'three'
 import { doorFrame, hookRail, papers, bag, sheet, switchRun, windowFrame } from '../flat-kit'
 import { paintedWall } from './face'
+import { arris } from './relief'
 import { block, deep, toiletDoors, wide, windows } from './plan'
 
 export function south(g: T.Object3D) {
@@ -26,6 +27,7 @@ export function south(g: T.Object3D) {
       ...doors.map(([a]) => ({ kind: 'hands' as const, u: a - .12, h: 1.15, w: .24, t: .6 }))],
   })
   for (const [a, b] of doors) doorFrame(front, a, b, 2.05, '#4d5f4c', 'right')
+  for (const x of [block.west, block.east]) arris(g, x, block.front, x === block.west ? 1 : -1)
   switchRun(front, doors[0][0] - .13, 1.36, 2.5)
   sheet(front, (doors[0][1] + doors[1][0]) / 2, 1.62, .2, .46, .01, papers.couplet('出入平安'))
   const side = paintedWall(g, {

@@ -16,6 +16,10 @@ export type Face = {
 export type Scheme = {
   // The paint above and on the dado, the dado's height, the older coat and the render under it.
   upper: string, dado: string, rail: number, old: string, render: string,
+  // How strong the soft patches of tone are, 1 if not said.
+  mottle?: number,
+  // How dark the even shade along the floor is; when said, mop tides and shoe scuffs break it up.
+  foot?: number,
 }
 
 export const height = 2.52
@@ -109,6 +113,7 @@ export function still(mesh: T.Mesh) {
 function paintFace(face: Face, scheme: Scheme, length: number) {
   const w = Math.round(length * ppm), h = Math.round(height * ppm), r = random(face.seed)
   const X = (u: number) => u * ppm, Y = (up: number) => h - up * ppm
+  const mottle = scheme.mottle ?? 1, dark = scheme.foot ?? 1
   // Where paint has lifted: most of it low down and near the ends, a little at the top under the roof.
   const flakes = Array.from({ length: Math.round(length * 4) }, (_, i) => {
     const u = i % 5 === 0 ? (r() < .5 ? .08 : length - .08) + (r() - .5) * .12 : r() * length
@@ -122,7 +127,7 @@ function paintFace(face: Face, scheme: Scheme, length: number) {
     c.fillStyle = scheme.dado
     c.fillRect(0, Y(scheme.rail), w, scheme.rail * ppm)
     // Uneven tone, brush drag and old touching up.
-    for (let i = 0; i < length * 46; i++) blob(c, r() * w, r() * h, 20 + r() * 110, 20 + r() * 90, r() < .5 ? '#000000' : '#ffffff', .025 + r() * .05)
+    for (let i = 0; i < length * 46; i++) blob(c, r() * w, r() * h, 20 + r() * 110, 20 + r() * 90, r() < .5 ? '#000000' : '#ffffff', (.025 + r() * .05) * mottle)
     for (let i = 0; i < length * 170; i++) {
       c.fillStyle = r() < .5 ? '#00000009' : '#ffffff0a'
       c.fillRect(r() * w, r() * h, 2 + r() * 5, 30 + r() * 150)
@@ -170,7 +175,7 @@ function paintFace(face: Face, scheme: Scheme, length: number) {
     c.fillStyle = smoke
     c.fillRect(0, 0, w, .75 * ppm)
     const foot = c.createLinearGradient(0, h, 0, Y(.42))
-    foot.addColorStop(0, '#120c07b4'); foot.addColorStop(.25, '#1e160d62'); foot.addColorStop(1, '#1e160d00')
+    foot.addColorStop(0, hex('#120c07', 180 / 255 * dark)); foot.addColorStop(.25, hex('#1e160d', 98 / 255 * dark)); foot.addColorStop(1, '#1e160d00')
     c.fillStyle = foot
     c.fillRect(0, Y(.42), w, .42 * ppm)
     for (let i = 0; i < length * 130; i++) {
@@ -195,7 +200,7 @@ function paintFace(face: Face, scheme: Scheme, length: number) {
     c.globalCompositeOperation = 'multiply'
     c.fillStyle = '#e9ddc0'
     c.fillRect(0, 0, w, h)
-    for (let i = 0; i < length * 26; i++) blob(c, r() * w, r() ** 1.5 * h, 40 + r() * 130, 30 + r() * 110, '#8a7348', .16 + r() * .2)
+    for (let i = 0; i < length * 26; i++) blob(c, r() * w, r() ** 1.5 * h, 40 + r() * 130, 30 + r() * 110, '#8a7348', (.16 + r() * .2) * mottle)
     c.globalCompositeOperation = 'source-over'
     for (let i = 0; i < length * 420; i++) {
       c.fillStyle = hex('#22170d', .15 + r() * .4)
@@ -205,6 +210,7 @@ function paintFace(face: Face, scheme: Scheme, length: number) {
     // Round each opening: hands and draughts darken the edges.
     for (const hole of face.holes ?? []) for (const side of hole.u) for (let i = 0; i < 9; i++)
       blob(c, X(side) + (r() - .5) * 40, Y(.8 + r() * .7), 24, 60, '#24170c', .13)
+    if (scheme.foot !== undefined) footWear(c, random(face.seed + 11), w, Y)
     grain(c, w, h, .13)
   })
   const bump = relief(w, h, c => {
@@ -221,6 +227,29 @@ function paintFace(face: Face, scheme: Scheme, length: number) {
     grain(c, w, h, .35)
   })
   return skin(map, bump, .86)
+}
+
+// Dirty mop water leaves an uneven tide along the foot, and shoes, stools and pails knock short marks above it.
+function footWear(c: Draw, r: () => number, w: number, Y: (up: number) => number) {
+  let up = .14
+  for (let x = 0; x < w; x += 5) {
+    up = Math.max(.1, Math.min(.2, up + (r() - .5) * .014))
+    c.fillStyle = hex('#2a1c0e', .12 + r() * .12)
+    c.fillRect(x, Y(up), 5, up * ppm)
+    c.fillStyle = hex('#1c120a', .4)
+    c.fillRect(x, Y(up), 5, 1.5 + r() * 1.5)
+  }
+  c.lineCap = 'round'
+  for (let i = 0; i < w / ppm * 38; i++) {
+    const x = r() * w, y = Y(.09 + r() ** 2 * .42), long = 4 + r() * 22
+    c.strokeStyle = r() < .72 ? hex('#140d08', .2 + r() * .4) : hex('#cfc4a8', .15 + r() * .3)
+    c.lineWidth = .8 + r() * 2.6
+    c.beginPath()
+    c.moveTo(x, y)
+    c.quadraticCurveTo(x + long / 2, y + (r() - .5) * 9, x + long, y + (r() - .3) * 10)
+    c.stroke()
+  }
+  c.lineCap = 'butt'
 }
 
 function wear(c: Draw, r: () => number, mark: Mark, x: number, y: number, rx: number, ry: number) {

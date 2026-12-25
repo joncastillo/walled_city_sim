@@ -19,6 +19,6 @@ export const stairOpening: [number, number] = [stairDoor.from - west, stairDoor.
 export const area: Area = { size: [wide, deep], rects: [[0, wide, 0, block.front], [0, block.west, block.front, deep], [block.east, wide, block.front, deep]] }
 
 // Pale green paint over an older cream, with a darker oiled dado where backs and hands rub.
-export const scheme: Scheme = { upper: '#b7baa0', dado: '#587263', rail: 1.08, old: '#b3a47f', render: '#77705f' }
+export const scheme: Scheme = { upper: '#b7baa0', dado: '#587263', rail: 1.08, old: '#b3a47f', render: '#77705f', mottle: .55, foot: .6 }
 
 export const windows = (side: 'east' | 'south') => wholeFloor.windows.filter(w => w.side === side)
