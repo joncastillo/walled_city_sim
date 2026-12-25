@@ -239,8 +239,8 @@ export async function start() {
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
   const arrive = farRoad && arrivals(renderer, scene, camera, farRoad, target, sendFirst)
-  const laterShops = scene.getObjectByName('later-shops')
-  const arriveShops = laterShops && arrivals(renderer, scene, camera, laterShops, target, sendFirst)
+  const laterAreas = scene.getObjectByName('later-areas')
+  const arriveAreas = laterAreas && arrivals(renderer, scene, camera, laterAreas, target, sendFirst)
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
   // ?ahead=off sends a picture only when it first comes into view, to compare.
   const ahead = sendFirst && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera) : null
@@ -265,7 +265,7 @@ export async function start() {
     stream()
     pictures?.(ms)
     arrive?.()
-    arriveShops?.()
+    arriveAreas?.()
     untried?.whenStill(ms, tryOut)
     ahead?.frame(ms)
     draw(scene)
@@ -285,7 +285,6 @@ export async function start() {
   }
   await prepare(82, 'Making pictures smaller for this phone...')
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
-  if (laterShops) laterShops.userData.fit = (shop: T.Object3D) => fitTextures(shop, 512, safe, paintLimit)
   mark('resize')
   // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
   const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0

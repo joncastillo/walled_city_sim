@@ -4,6 +4,9 @@ import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
 import { autoWalk } from '../engine/auto-walk'
+import { letGo } from '../engine/let-go'
+import { areasAhead, planAreas, roomShare, weigh } from '../engine/areas'
+import { phoneRoom, worldAreas } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
 import { fitTextures } from '../engine/phone-textures'
 import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
@@ -47,16 +50,16 @@ import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
 import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
 import * as T from 'three'
-import { stage, street } from '../world/kowloon/ground/kwong-ming/street'
+import { stage, northRoad, street } from '../world/kowloon/ground/kwong-ming/street'
 import { fabricMotion } from '../engine/cloth'
-import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
+import { laneRooms, studyArea } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
 import { objectInspect } from './object-inspect'
 import { controls } from '../apps/controls'
 import { cameraBoom } from '../engine/boom'
-import { startAt } from '../world/kowloon/starts'
+import { startAt, starts } from '../world/kowloon/starts'
 import { weather } from './weather'
 import { canvasMap } from '../materials/surfaces'
 
@@ -125,20 +128,57 @@ export async function explore(
     fitTextures(scene, 512, true, paintLimit)
     await new Promise(resolve => setTimeout(resolve, 100))
   }
-  const conflicts = await street(scene, low, progress,
-    fits && !new URLSearchParams(location.search).has('fitlate') ? part => fitTextures(part, 512, true, paintLimit) : undefined)
+  // A phone builds only the areas around the start that it can hold. ?areas=all builds them all, to compare.
+  const params = new URLSearchParams(location.search), start = startAt(params.get('start'))
+  const byArea = lightGraphics && !params.has('studyCapture') && params.get('areas') !== 'all'
+  const room = byArea ? phoneRoom * roomShare() : Infinity, plan = planAreas(worldAreas, start, room)
+  const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
+  const first = plan.now.map(area => area.name).join(', ') || 'the lane alone'
+  if (byArea) loadStep(`areas at the start: ${first}; room for ${Math.round(plan.left)} MB more`)
+  const conflicts = await street(scene, low, progress, fit, !byArea)
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
-  if (lightGraphics) {
-    progress(76, 'Fitting South Street shops...')
-    await new Promise(resolve => setTimeout(resolve, 0))
+  // On a phone every area is built by itself and goes in here, so that it can be let go again. The page brings in what
+  // is built during play once its shaders are ready.
+  const areaGroup = new T.Group(), roots = new Map<string, T.Group>(), sizes: Record<string, number> = {}
+  areaGroup.name = 'later-areas'
+  scene.add(areaGroup)
+  let southShops: T.Group | undefined
+  const buildArea = async (area: typeof worldAreas[number]) => {
+    loadStep('building ' + area.name)
+    let root: T.Group
+    if (area.id === 'north-road') root = await northRoad(low, fit)
+    else if (area.id === 'south-shops') root = await studyArea(low, fit)
+    else {
+      southShops = root = await laneRooms(new T.Group(), low, false)
+      releaseBatches(root)
+      fit?.(root)
+    }
+    areaGroup.add(root)
+    roots.set(area.id, root)
+    sizes[area.id] = weigh(root)
+    loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB')
   }
-  await stage('South Street shops')
-  const southShops = await laneRooms(scene, low, lightGraphics && !new URLSearchParams(location.search).has('studyCapture'))
-  if (lightGraphics) releaseBatches(southShops)
-  await fitPictures()
+  const failed = (area: { name: string }, error: unknown) => console.error(area.name + ' could not be built', error)
+  if (byArea) for (const area of plan.now) {
+    progress(76, 'Building ' + area.name + '...')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    await buildArea(area)
+  } else {
+    await stage('South Street shops')
+    southShops = await laneRooms(scene, low)
+    if (lightGraphics) releaseBatches(southShops)
+    await fitPictures()
+  }
+  const ahead = areasAhead({ ...plan, room, build: buildArea, failed, drop(area) {
+    const root = roots.get(area.id)
+    roots.delete(area.id)
+    if (root === southShops) southShops = undefined
+    if (root) letGo(root)
+    loadStep('let go of ' + area.name)
+  } })
   await stage()
   releaseB1Parts()
   dropLattices()
@@ -146,8 +186,6 @@ export async function explore(
   loadStep('weather, people and the first view')
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
-  const start = startAt(new URLSearchParams(location.search).get('start'))
-  const params = new URLSearchParams(location.search)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
   // ?walk=meiStair,acupuncture walks her through those places by itself, to test a phone with nobody holding it.
@@ -217,9 +255,25 @@ export async function explore(
   const fabric = fabricMotion(scene, girl.model, camera, low)
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
+  let arriving = ''
+  if (params.has('stats')) Object.assign(window, { kowloonAreas: {
+    all: worldAreas, room: phoneRoom, sizes, later: plan.later.map(area => area.id), build: ahead.build, standing: ahead.standing,
+    starts: Object.keys(starts).map(key => ({ key, ...startAt(key) })),
+  } })
   // A place picked on the Locations card: Mei stands there at once, facing the way its link would.
-  const card = locationsCard(key => {
+  const card = locationsCard(async key => {
     const to = startAt(key)
+    const absent = ahead.missing(to)
+    if (absent) {
+      arriving = 'Building ' + absent.name + '...'
+      // The place she stands in may have to go first, so the view goes dark until the next one stands.
+      canvas.style.transition = 'opacity .3s'
+      canvas.style.opacity = '0'
+      await new Promise(resolve => setTimeout(resolve, 320))
+      await ahead.bring(to)
+      // Its shaders are made ready after that. The view comes back when it has begun to show.
+      setTimeout(() => { arriving = canvas.style.opacity = '' }, 700)
+    }
     objects.stop()
     talks.stop()
     pos.set(to.x, elevation(to.x, to.z, 'y' in to && typeof to.y === 'number' ? to.y : undefined) + 0.006, to.z)
@@ -227,24 +281,12 @@ export async function explore(
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
     ground = floorBehind = pos.y
   })
-  // The shops left out of a phone's loading screen come once she walks towards them. The usual start is 10 m away.
-  // An iPhone twice closed the page while they were built within seconds of the start (2026-12-25).
-  const farShops = streetPoint(16, mid)
-  let played = 0
-  function fetchFarShops(dt: number) {
-    if (!southShops.userData.later) return
-    played += dt
-    if (played < 4 || Math.hypot(pos.x - farShops.x, pos.z - farShops.z) > 8) return
-    const build = southShops.userData.later as () => Promise<void>
-    southShops.userData.later = undefined
-    build().catch(error => console.error('The far South Street shops did not load', error))
-  }
   return (time: number, dt: number) => {
     if (objects.photoOpen) return
-    fetchFarShops(dt)
+    ahead.update(pos, performance.now())
     updateFloors(pos.y)
     attend(time,dt,pos)
-    for (const tick of southShops.userData.tickers ?? []) tick(time, dt, pos)
+    for (const tick of southShops?.userData.tickers ?? []) tick(time, dt, pos)
     work(time, dt, pos)
     scurry(time,dt,pos)
     blackout(time)
@@ -267,7 +309,9 @@ export async function explore(
     const sample = time > 0 ? sweep?.(performance.now(), document.hidden, !!scene.userData.waitingMeshes) : undefined
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
-    if (objects.busy || card.open) direction.set(0,0,0)
+    // She waits at the edge of an area that does not stand yet.
+    const absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z })
+    if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
     const pace = climbing ? 1.04 : 1.82
@@ -287,7 +331,7 @@ export async function explore(
     fabric(time)
     const place = placeAt(pos.x, pos.z, pos.y)
     if (label.textContent !== place) label.textContent = place
-    const hint = roadHint(pos.x, pos.z, yaw)
+    const hint = arriving || (absent ? 'Building ' + absent.name + '...' : roadHint(pos.x, pos.z, yaw))
     if (route.textContent !== hint) {
       route.textContent = hint
       route.hidden = !hint

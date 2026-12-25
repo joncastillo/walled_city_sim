@@ -45,7 +45,7 @@ import { directions } from './directions'
 import { servicePassage } from './postman'
 import { electrical } from './electrical'
 import { approach } from '../tung-tau-tsuen/approach'
-import { roadside } from '../tung-tau-tsuen/shops'
+import { roadside, roadsideSteps } from '../tung-tau-tsuen/shops'
 import { gate } from '../tung-tau-tsuen/approach/plan'
 import { salon } from '../../shops/barber/plan'
 import { salonMirror } from '../../studies/hairdresser/mirror'
@@ -243,8 +243,23 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
   }
 }
 
+// The road by itself, for when the street was built without it. A part a frame, so that play goes on meanwhile.
+export async function northRoad(low: boolean, fit?: (part: T.Object3D) => void) {
+  const root = new T.Group(), road = new T.Group(), lights: T.Object3D[] = []
+  road.position.set(gate.x, 0, gate.z)
+  root.add(road)
+  for (const _ of roadsideSteps(road)) await new Promise(resolve => setTimeout(resolve, 30))
+  root.updateMatrixWorld(true)
+  for (const child of [...road.children]) if (child instanceof T.Light) { root.attach(child); root.remove(child); lights.push(child) }
+  await batchNamed(root, low)
+  settle(root)
+  fit?.(root)
+  if (lights.length) root.add(...lights)
+  return root
+}
+
 export async function street(scene: T.Scene, low: boolean, progress?: (percent: number, label: string) => void,
-  fit?: (part: T.Object3D) => void) {
+  fit?: (part: T.Object3D) => void, withRoad = true) {
   const shell = new T.Group()
   // ?merge=late keeps the one merge at the end there, to compare.
   const early = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late' ? mergeAsBuilt(shell, scene, low, fit) : null
@@ -421,11 +436,13 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   approach(shell)
   await early?.now()
   await stage('roadside')
-  const road = new T.Group()
-  roadside(road, scene)
-  road.position.set(gate.x, 0, gate.z)
-  for (const child of [...road.children]) if (child instanceof T.Light) scene.attach(child)
-  shell.add(road)
+  if (withRoad) {
+    const road = new T.Group()
+    roadside(road, scene)
+    road.position.set(gate.x, 0, gate.z)
+    for (const child of [...road.children]) if (child instanceof T.Light) scene.attach(child)
+    shell.add(road)
+  }
   await early?.now()
   await stage('lane surfaces and ground')
   await stepNow('lane surfaces: worn walls')

@@ -1,0 +1,102 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { areasAhead, lessRoom, planAreas, roomShare } from '../engine/areas.ts'
+
+const strip = (id, from, to, mb, near) => ({ id, mb, near, away: x => Math.max(from - x, 0, x - to) })
+const near = strip('near', 5, 15, 40, 10), next = strip('next', 16, 30, 80, 10), far = strip('far', 100, 200, 90, 40)
+const all = [far, next, near], names = areas => areas.map(area => area.id)
+
+test('a computer builds everything at the start', () => {
+  const plan = planAreas(all, { x: 0, z: 0 }, Infinity)
+  assert.deepEqual(names(plan.now), ['near', 'next', 'far'])
+  assert.deepEqual(plan.later, [])
+})
+
+test('a phone builds what is near and fits', () => {
+  const plan = planAreas(all, { x: 0, z: 0 }, 100)
+  assert.deepEqual(names(plan.now), ['near'])
+  assert.deepEqual(names(plan.later), ['far', 'next'])
+  assert.equal(plan.left, 60)
+})
+
+test('a link straight into a heavy area builds that one and not the others', () => {
+  assert.deepEqual(names(planAreas(all, { x: 150, z: 0 }, 100).now), ['far'])
+  // Also when it is over the room, as she has to stand on something.
+  assert.deepEqual(names(planAreas(all, { x: 20, z: 0 }, 50).now), ['next'])
+})
+
+// Walks to each x and says what was built and let go there. 'time' passes at every step.
+function world(areas, x, room, { time = 2600, fail = 0 } = {}) {
+  const log = [], plan = planAreas(areas, { x, z: 0 }, room)
+  let clock = 0
+  const ahead = areasAhead({ ...plan, room, pause: 1, drop: area => log.push('-' + area.id), failed: area => log.push('!' + area.id),
+    build: async area => { if (fail-- > 0) { log.push('?' + area.id); throw Error('no') } log.push('+' + area.id) } })
+  return { ahead, plan, log, async at(x, steps = 1) {
+    log.length = 0
+    for (let i = 0; i < steps; i++) { ahead.update({ x, z: 0 }, clock += time); await new Promise(resolve => setTimeout(resolve)) }
+    return log.join(' ')
+  } }
+}
+
+test('areas follow the player, one at a time', async () => {
+  const { ahead, plan, at } = world(all, -20, 130)
+  assert.deepEqual(plan.now, [])
+  assert.equal(await at(-10, 3), '')
+  assert.equal(await at(4), '+near')
+  assert.equal(ahead.missing({ x: 20, z: 0 }).id, 'next')
+  assert.equal(await at(8, 3), '+next')
+  assert.equal(ahead.missing({ x: 20, z: 0 }), undefined)
+})
+
+test('far areas go when a near one needs the room, and come back', async () => {
+  const { ahead, at } = world(all, 0, 130)
+  assert.equal(await at(28), '+next')
+  assert.equal(await at(70, 2), '-near -next +far')
+  assert.deepEqual(ahead.standing(), ['far'])
+  assert.equal(await at(27, 3), '-far +next')
+})
+
+test('one that does not fit waits until she is about to step in, and nothing goes for it in vain', async () => {
+  const { at } = world(all, 0, 100)
+  assert.equal(await at(8, 3), '')
+  assert.equal(await at(14.5), '+next')
+})
+
+test('the world grows while nothing else is going on, and leaves a margin', async () => {
+  const { at, ahead } = world(all, -50, 130, { time: 1000 })
+  assert.equal(await at(-50, 5), '')
+  assert.equal(await at(-50, 5), '+near')
+  assert.equal(await at(-50, 30), '', 'next has 90 MB for its 80, but that is within the margin')
+  assert.deepEqual(ahead.standing(), ['near'])
+})
+
+test('she is only put down where the ground stands', async () => {
+  const { ahead } = world(all, 0, 130)
+  await ahead.bring({ x: 120, z: 0 })
+  assert.deepEqual(ahead.standing(), ['near', 'far'])
+})
+
+test('an area that failed is tried again', async () => {
+  const { ahead, log } = world([far], 0, 100, { fail: 2 })
+  await ahead.bring({ x: 120, z: 0 })
+  assert.deepEqual(log, ['?far', '?far', '+far'])
+  assert.deepEqual(ahead.standing(), ['far'])
+})
+
+test('an area that cannot be built does not stop the game', async () => {
+  const { ahead, log } = world([far], 0, 100, { fail: 9 })
+  await ahead.bring({ x: 120, z: 0 })
+  assert.deepEqual(log, ['?far', '?far', '?far', '!far'])
+  assert.equal(ahead.missing({ x: 120, z: 0 }), undefined)
+})
+
+test('the room halves after a closed page, down to an eighth', () => {
+  const store = new Map()
+  globalThis.localStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }
+  assert.equal(roomShare(), 1)
+  lessRoom()
+  assert.equal(roomShare(), .5)
+  for (let i = 0; i < 5; i++) lessRoom()
+  assert.equal(roomShare(), .125)
+  delete globalThis.localStorage
+})

@@ -250,7 +250,7 @@ lighter graphics:
 
 - While the South Street shops were fitted. `study-shops.ts` wrote out every corner of
   every triangle; with shared corners its shapes went from 105 MB to 53 MB. The four
-  shops now come one at a time, once the player walks towards them (`later-shops`).
+  shops now come one at a time during play, as an area of their own (see [Areas](#areas-on-lighter-graphics)).
 - While the graphics were prepared. Every large picture was made smaller at once, so the
   page held both copies. This now happens as each part stands (`fitPictures` in
   `apps-project/explore.ts`), and that step holds 201 MB of pictures in place of 327 MB.
@@ -435,6 +435,35 @@ new maps.
 Files under `assets/` and `tiers/` carry a hash of their content in their name. `public/_headers` tells browsers
 to keep them for a year, so a return visit fetches only the page and the files that changed. Every other file is
 asked about again on each visit. The host packs text files in transit but not model files (`.glb`).
+
+## Areas on lighter graphics
+
+Lighter graphics builds only the areas around the start that fit the phone.
+`world/kowloon/areas.ts` lists each area with its size in megabytes of
+shapes, how far away a spot is, and how near the player must be before it is
+built. The lane and its two buildings are always built.
+
+- Before anything is built, `planAreas` takes the area the start stands in
+  and near ones that fit `phoneRoom`.
+- During play `areasAhead` builds the next area as the player comes near.
+  Far ones are let go if it needs the room. She waits at the edge of an area
+  that does not stand yet.
+- With nothing else to do it also builds the nearest areas that still fit,
+  and leaves a fifth of the room free.
+- Each time the page was closed, the room halves on that phone (`area-room`
+  in its storage). It does not grow back by itself.
+- New meshes fade in (`engine/fade-in.ts`).
+- A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
+
+To add a large place, build it as one group, list it there and add it to
+`buildArea` in `apps-project/explore.ts`. Then run a build and
+`npm run check:areas`. It builds each area as a phone does. It fails when one
+is larger than stated, or when the areas at any start need more than
+`phoneRoom`. Split the area then. `?areas=all` builds everything, to compare.
+The load steps name each area and its size.
+
+`phoneRoom` is an estimate: 130 MB, where an iPhone 14 Pro Max closed most
+loads with 170 MB of areas beside the lane. No phone has confirmed it yet.
 
 ## Phone recovery
 

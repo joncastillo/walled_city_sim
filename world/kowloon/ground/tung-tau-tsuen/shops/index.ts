@@ -29,7 +29,13 @@ import { bananas, coolingBasin, empties } from '../../../../../components/street
 import { slatCrate } from '../../../../../components/props/slat-crate'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
+  for (const _ of roadsideSteps(g));
+}
+
+// The same a part at a time, for when it is built during play.
+export function* roadsideSteps(g: T.Group) {
   distantStreet(g)
+  yield
   const cab = taxi(undefined, false, true)
   cab.position.set(parked.x, 0, parked.z)
   cab.rotation.y = Math.PI
@@ -47,6 +53,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   contact.rotation.x = -Math.PI / 2
   contact.position.set(parked.x, 0.004, parked.z)
   g.add(contact)
+  yield
   const { curb, farCurb, farWalk } = road
   // The west post stands clear of the board on the end shop.
   for (const lx of [-16.9, -6.5, 3.5, 13.5]) {
@@ -57,6 +64,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
     g.add(tag(lamp, 'road-lamp-post'))
   }
   const slabs = paintedPaving()
+  yield
   const metal = aged('#686558')
   // The stage runs from x -29 to 57: the original 58 m and the 28 m of the Fable zone.
   const run = 58, east = 57, whole = east + 29, mid = (east - 29) / 2
@@ -67,6 +75,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
     g.add(tag(pavementWear(-28.6, east, near, far, shop, seed), 'road-pavement'))
   about(g, 'road-pavement', () => pavementThings(g, curb))
+  yield
   g.add(tag(kerb(-28.6, east, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, east, farCurb - .078, 1), 'road-kerb'))
   for (let n = 0, x = -27; x < east; n++, x += 4.35) {
@@ -86,11 +95,17 @@ export function roadside(g: T.Group, _scene: T.Scene) {
       city ? { kind: 'city', ground: .026, boards: i === 1 || i === 3 } : { kind: 'estate' }), 'road-railing'))
   }
   frontage(g)
+  yield
   about(g, 'ttt-alley-mouths', () => alleyMouth(g))
+  yield
   streetStalls(g)
+  yield
   photoCutouts(g, estate(g))
+  yield
   city4Street(g)
+  yield
   fableZone(g)
+  yield
   fableStart(g)
 }
 

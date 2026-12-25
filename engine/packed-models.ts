@@ -14,7 +14,21 @@ export const unpack = (data: ArrayBuffer) =>
 // For code that reads a model file itself.
 export const plainModel = async (data: ArrayBuffer) => isPacked(data) ? unpack(data) : data
 
+// Milliseconds before each new try of a download. A phone can be offline for a moment, and most callers keep what they
+// were first given, so a failure they are told of stays until the page is loaded again.
+const waits = [1000, 3000, 6000]
+
 export class GLTFLoader extends PlainLoader {
+  override load(...[url, onLoad, onProgress, onError]: Parameters<PlainLoader['load']>) {
+    let arrived = false, tries = 0
+    const attempt = () => super.load(url, model => { arrived = true; onLoad(model) }, onProgress, error => {
+      // An error after its arrival comes from the caller.
+      if (arrived || tries >= waits.length) return onError?.(error)
+      setTimeout(attempt, waits[tries++])
+    })
+    attempt()
+  }
+
   override parse(...[data, path, onLoad, onError]: Parameters<PlainLoader['parse']>) {
     if (!isPacked(data)) return super.parse(data, path, onLoad, onError)
     const read = (plain: ArrayBuffer) => super.parse(plain, path, onLoad, onError)

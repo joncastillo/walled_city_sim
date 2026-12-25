@@ -22,9 +22,17 @@ import { toothpasteBill } from '../../../../../components/signs/toothpaste-bill'
 
 // Fits the two South Street shops with the north block's models and keeper. They stay outside the merged shell, and the
 // keeper's ticker is left on the returned group.
-// The four study shops hold the most by far: 53 MB of shapes and 75 MB of pictures. With 'later' they are left out and
-// 'userData.later' builds them during play, as an iPhone closed the page with them in hand on the loading screen.
-export async function laneRooms(scene: T.Scene, low: boolean, later = false) {
+// The four study shops hold the most by far: 53 MB of shapes and 75 MB of pictures. A phone leaves them out here and
+// builds them as an area of their own ('studyArea'), as an iPhone closed the page with them in hand on the loading screen.
+export async function studyArea(low: boolean, fit?: (shop: T.Object3D) => void) {
+  const root = new T.Group()
+  await studyShopsInto(root, low, 300, fit)
+  align(root)
+  root.updateMatrixWorld(true)
+  return root
+}
+
+export async function laneRooms(scene: T.Object3D, low: boolean, withStudies = true) {
   const root = new T.Group(), fitted: Promise<void>[] = []
   scene.add(root)
   const rooms = new Map<typeof clinic, T.Group>()
@@ -81,12 +89,8 @@ export async function laneRooms(scene: T.Scene, low: boolean, later = false) {
   const paste = toothpasteBill()
   paste.position.set(street.west + .27, 1.17, street.north + .004)
   paste.rotation.z = -.018
-  const studied = later ? new T.Group() : await studyShops(low)
-  if (later) {
-    studied.name = 'later-shops'
-    root.userData.later = () => studyShopsInto(studied, low, 1500)
-  }
-  root.add(paste, bulb, laneGoods(), pavement, laneStudyGoods(), jamb, studied)
+  root.add(paste, bulb, laneGoods(), pavement, laneStudyGoods(), jamb)
+  if (withStudies) root.add(await studyShops(low))
   ;(root.userData.tickers ??= []).push(...pavement.userData.tickers ?? [])
   align(root)
   //<standpipe
@@ -94,7 +98,7 @@ export async function laneRooms(scene: T.Scene, low: boolean, later = false) {
   root.attach(standpipeFittings())
   //standpipe>
   root.updateMatrixWorld(true)
-  if (import.meta.env.DEV) lookCamera(scene)
+  if (import.meta.env.DEV && scene instanceof T.Scene) lookCamera(scene)
   return root
 }
 

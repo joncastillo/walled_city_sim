@@ -1,3 +1,5 @@
+import { lessRoom } from './areas.ts'
+
 // The browser can discard a tab before WebGL reports a lost context.
 export function recoveryMode(requested: boolean, interrupted: string | null) {
   if (interrupted === 'safe') return 'pause'
@@ -17,7 +19,11 @@ export function allowStartup(status: HTMLElement) {
   if (mode === 'normal') return true
   url.searchParams.set('safe', '1')
   history.replaceState(history.state, '', url.href)
-  if (mode === 'safe') return true
+  if (mode === 'safe') {
+    // The page was closed: build less of the world this time.
+    if (interrupted || walking) lessRoom()
+    return true
+  }
 
   // Ask for a tap before allocating a renderer or loading any scene data again.
   if (walking) {
@@ -27,6 +33,7 @@ export function allowStartup(status: HTMLElement) {
   retry.href = url.href
   retry.textContent = 'Try lighter graphics again'
   retry.onclick = () => {
+    lessRoom()
     try { sessionStorage.removeItem('loading-textures') } catch { /* Optional. */ }
   }
   let stage = walking ? 'play' : ''

@@ -1,0 +1,138 @@
+import type { BufferGeometry, Object3D } from 'three'
+
+// Decides, before anything is built, which areas of the world a device can hold, and builds the others when the player
+// comes near them. Each area says how many megabytes of shapes it holds, so nothing has to be built to find out.
+//
+// Hiding what is out of sight does not help a phone: it runs out of memory while the page builds the world. On
+// 2026-12-25 an iPhone 14 Pro Max closed most loads with 450 MB of shapes, of which 320 MB stood in places the player
+// was not in.
+export type Area = {
+  id: string
+  // Megabytes of shapes. tools-project/check-areas.mjs builds each area and checks this number.
+  mb: number
+  // How many metres from it the spot is. 0 inside.
+  away(x: number, z: number): number
+  // It must stand by the time the player is this near, as it comes into view there.
+  near: number
+}
+export type Spot = { x: number, z: number }
+
+// Megabytes of shapes under a root.
+export function weigh(root: Object3D) {
+  const seen = new Set<unknown>()
+  let bytes = 0
+  root.traverse(one => {
+    const shape = (one as { geometry?: BufferGeometry }).geometry
+    if (shape) for (const values of [shape.index, ...Object.values(shape.attributes)]) {
+      const array = values && 'array' in values ? values.array : undefined
+      if (!array || seen.has(array)) continue
+      seen.add(array)
+      bytes += array.byteLength
+    }
+  })
+  return bytes / 2 ** 20
+}
+
+// The areas to build at the start. With all the room in the world that is all of them. Otherwise the one the player
+// stands in, as there would be nothing to stand on, and then those near enough to come into view, while they fit.
+// No area may be larger than the room of the smallest device (tools-project/areas.test.mjs): a link can start in it.
+export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: number) {
+  const away = (area: A) => area.away(at.x, at.z), now: A[] = []
+  let left = room
+  for (const area of [...areas].sort((a, b) => away(a) - away(b))) {
+    if (room !== Infinity && away(area) > 0 && (away(area) >= area.near || area.mb > left)) continue
+    now.push(area)
+    left -= area.mb
+  }
+  return { now, later: areas.filter(area => !now.includes(area)), left }
+}
+
+// A browser does not say how much memory a phone has free, so the game starts from a room that is known to fit and
+// halves it each time the page was closed. 'roomShare' is the part of the room that is left.
+const remembered = 'area-room'
+export function roomShare() {
+  try { return Math.min(1, Math.max(.125, Number(localStorage.getItem(remembered)) || 1)) } catch { return 1 }
+}
+export function lessRoom() {
+  try { localStorage.setItem(remembered, String(Math.max(.125, roomShare() / 2))) } catch { /* Optional. */ }
+}
+
+// Builds the areas that were left for later, one at a time and the nearest first:
+// - one the player comes near, letting go of far ones if it does not fit;
+// - and, while nothing else is going on, whatever still fits with a margin, so that the world grows around the player.
+// 'build' may take many frames. One that fails is tried again after a pause, as a phone can be offline for a moment.
+// The third time it is reported with 'failed' and given up, so that the player is not held at its edge for good.
+// A phone is busiest right after the start and after each area, so there is a rest before the next one, unless the player
+// is nearly there.
+const margin = .2, rest = 2500, quiet = 6000, tries = 3
+export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, pause = 3000 }: {
+  now: readonly A[], later: readonly A[], left: number, room: number,
+  build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void, pause?: number,
+}) {
+  const waiting = [...later], standing = [...now], tried = new Map<A, number>()
+  let busy: A | undefined, work = Promise.resolve(), rested = -1
+  const nearest = (areas: A[], at: Spot) => areas.sort((a, b) => a.away(at.x, at.z) - b.away(at.x, at.z))
+  // Lets go of the farthest ones out of sight until 'mb' fits. Lets go of nothing if that is not enough.
+  function makeRoom(mb: number, at: Spot) {
+    const far = nearest(standing.filter(area => area.away(at.x, at.z) > area.near + 5), at).reverse(), gone: A[] = []
+    let free = left
+    while (free < mb && far.length) { gone.push(far[0]); free += far.shift()!.mb }
+    if (free < mb) return false
+    for (const area of gone) {
+      standing.splice(standing.indexOf(area), 1)
+      waiting.push(area)
+      left += area.mb
+      drop(area)
+    }
+    return true
+  }
+  function start(area: A) {
+    waiting.splice(waiting.indexOf(area), 1)
+    left -= area.mb
+    busy = area
+    work = attempt(area).then(() => { busy = undefined; rested = -1 })
+  }
+  async function attempt(area: A) {
+    try {
+      await build(area)
+      standing.push(area)
+      tried.delete(area)
+    } catch (error) {
+      left += area.mb
+      const times = (tried.get(area) ?? 0) + 1
+      tried.set(area, times)
+      if (times >= tries) return failed(area, error)
+      await new Promise(resolve => setTimeout(resolve, pause))
+      waiting.push(area)
+    }
+  }
+  // The area at a spot that does not stand yet.
+  const missing = (at: Spot) => [busy, ...waiting].find(area => area && area.away(at.x, at.z) <= 0)
+  return {
+    missing,
+    standing: () => standing.map(area => area.id),
+    // Call every frame with where the player stands and the time in milliseconds.
+    update(at: Spot, time: number) {
+      if (busy || !waiting.length) return
+      if (rested < 0) rested = time
+      const [next] = nearest(waiting.filter(area => area.away(at.x, at.z) < area.near), at)
+      // One that cannot fit is still built when the player is about to step into it.
+      if (next && time - rested < rest && next.away(at.x, at.z) > 4) return
+      if (next && (makeRoom(next.mb, at) || next.away(at.x, at.z) < 2)) return start(next)
+      if (next || time - rested < quiet) return
+      const [more] = nearest(waiting.filter(area => left - area.mb >= room * margin), at)
+      if (more) start(more)
+    },
+    // Builds one by name, for a check.
+    async build(id: string) {
+      while (busy) await work
+      const area = waiting.find(one => one.id === id)
+      if (area) start(area)
+      await work
+    },
+    // Before the player is put down somewhere else: waits until the areas there stand.
+    async bring(at: Spot) {
+      for (let area; (area = missing(at)); await work) if (!busy) { makeRoom(area.mb, at); start(area) }
+    },
+  }
+}

@@ -1,8 +1,10 @@
 import * as T from 'three'
+import { fadeIn } from './fade-in.ts'
 
 // Spread first-use uploads across frames. Keep the largest surfaces first,
 // including walls that hid other parts of the street during visibility tests.
-export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, playBudget?: () => number, meshLimit = 0) {
+export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, playBudget?: () => number, meshLimit = 0,
+  playing?: () => boolean) {
   const admit = uploadBudget()
   const seen = new WeakSet<T.Mesh>()
   // A mesh taken off the graphics card waits its turn again when it comes back into view.
@@ -42,6 +44,8 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
       const mesh = pending[i]
       if (i < admitted) {
         seen.add(mesh)
+        // During play only. On the loading screen nobody sees it come.
+        if (playing?.()) fadeIn(mesh)
         // Something glimpsed while turning is gone before the next look round, and would stay on the card for good.
         retire.sent(mesh, performance.now())
       } else {
@@ -61,7 +65,7 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
 export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
   progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number, meshLimit = 0) {
   let ready = false
-  limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget, meshLimit)
+  limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget, meshLimit, () => ready)
   const scissor = renderer.getScissor(new T.Vector4())
   const enabled = renderer.getScissorTest()
   let pass = 0
@@ -117,6 +121,9 @@ export function meshResidency(limit: number, forget: (mesh: T.Mesh) => void = ()
         if (!sent) return
         learn(mesh.geometry)
         held.set(mesh.geometry, entry = { last: now, meshes: new Set() })
+        // A place that is taken out of the scene disposes its shapes itself.
+        const { geometry } = mesh, off = () => { held.delete(geometry); geometry.removeEventListener('dispose', off) }
+        geometry.addEventListener('dispose', off)
       }
       entry.last = now
       entry.meshes.add(mesh)
