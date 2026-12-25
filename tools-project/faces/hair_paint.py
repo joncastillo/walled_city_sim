@@ -4,7 +4,8 @@
 #   blender -b haired.blend -P hair_paint.py -- bake template-folder out.png size turn:picture [...]
 #       lays the repainted pictures back onto the hair and saves its picture; the file is saved with it on
 # turn is degrees around the head (0 front, 90 the head's left side, 180 back) or the word top.
-import bpy, json, math, os, sys
+import bpy
+import numpy as np, json, math, os, sys
 from mathutils import Vector
 args = sys.argv[sys.argv.index('--') + 1:]
 mode, folder = args[0], args[1]
@@ -153,6 +154,14 @@ else:
     hair.select_set(True)
     bpy.context.view_layer.objects.active = hair
     bpy.ops.object.bake(type='EMIT')
+    # Only the strands are kept from the painted views: how light or dark each spot is. The colour is the
+    # one hair tone, so stray skin, backdrop and joins between views cannot show.
+    px = np.array(target.image.pixels[:], np.float32).reshape(-1, 4)
+    light = px[:, :3].mean(1)
+    low, mid, high = np.percentile(light, [3, 50, 85])
+    strand = np.clip(light, low, high) / max(mid, 1e-4)
+    px[:, :3] = np.clip(np.median(px[:, :3], 0)[None] * strand[:, None], 0, 1)
+    target.image.pixels[:] = px.ravel()
     target.image.filepath_raw = out
     target.image.file_format = 'PNG'
     target.image.save()
@@ -165,6 +174,20 @@ else:
     relief.inputs['Strength'].default_value, relief.inputs['Distance'].default_value = .8, .002
     links.new(target.outputs['Color'], relief.inputs['Height'])
     links.new(relief.outputs['Normal'], shader.inputs['Normal'])
+    # Toward its rim the hair breaks up into fine strands and fades out, so the hairline is soft.
+    rim = nodes.new('ShaderNodeAttribute')
+    rim.attribute_name = 'edge'
+    fine = nodes.new('ShaderNodeTexNoise')
+    fine.inputs['Scale'].default_value = 1400
+    fine.inputs['Detail'].default_value = 1
+    cover = nodes.new('ShaderNodeMath')
+    cover.operation = 'ADD'
+    links.new(rim.outputs['Fac'], cover.inputs[0])
+    links.new(fine.outputs['Fac'], cover.inputs[1])
+    cut = nodes.new('ShaderNodeMapRange')
+    cut.inputs['From Min'].default_value, cut.inputs['From Max'].default_value = .62, .78
+    links.new(cover.outputs[0], cut.inputs['Value'])
+    links.new(cut.outputs['Result'], shader.inputs['Alpha'])
     links.new(shader.outputs['BSDF'], surface)
     bpy.ops.wm.save_mainfile()
     print('HAIR painted', out)

@@ -218,15 +218,18 @@ for kind, path in views:
         light = picture.mean(2)
         level = np.median(light[painted_mask & (light > 60)])
         plain = painted_mask & (light > .55 * level) & (light < 1.6 * level)
-        # A three-quarter picture shows the cheek hollow side-lit, as a narrow stripe; it is evened more finely.
-        wide, strength = (width * .05, .75) if kind == 'portrait' else (width * .028, .9)
-        known_light = ndimage.gaussian_filter(plain.astype(float), wide)
-        # Each colour is evened on its own, because shadow on skin is also redder than lit skin.
-        for band in range(3):
-            tint = np.log(np.maximum(picture[:, :, band], 1))
-            aim = np.median(tint[plain])
-            broad = np.where(known_light > .05, ndimage.gaussian_filter(tint * plain, wide) / np.maximum(known_light, 1e-6), aim)
-            picture[:, :, band] *= np.clip(np.exp(strength * (aim - broad)), .65, 1.6)
+        # A three-quarter picture shows the cheek hollow side-lit, as a narrow stripe. It only paints the
+        # cheek, temple and jaw, where there are no features to lose, so it is evened a second time, finely.
+        passes = [(.05, .75)] if kind == 'portrait' else [(.028, .9), (.012, .8)]
+        for of_width, strength in passes:
+            wide = width * of_width
+            known_light = ndimage.gaussian_filter(plain.astype(float), wide)
+            # Each colour is evened on its own, because shadow on skin is also redder than lit skin.
+            for band in range(3):
+                tint = np.log(np.maximum(picture[:, :, band], 1))
+                aim = np.median(tint[plain])
+                broad = np.where(known_light > .05, ndimage.gaussian_filter(tint * plain, wide) / np.maximum(known_light, 1e-6), aim)
+                picture[:, :, band] *= np.clip(np.exp(strength * (aim - broad)), .65, 1.6)
     # Skin near the painted outline may carry backdrop colour, so it does not count.
     inner = ndimage.binary_erosion(painted_mask, iterations=max(3, width // 170))
     seen[ok] &= inner[cell[ok, 1], cell[ok, 0]]
