@@ -23,8 +23,13 @@ especially for Mei. Check who owns shared rig files before editing.
    | Measured likeness | `likeness.py` |
    | Hair and cloth motion | [worn.ts](../../engine/worn.ts) |
 
-   The barber is the first head made this way. The game does not load
-   these heads yet, and the three device versions are not built.
+   The barber is the first head made this way. It scored 46.8 of 100 at
+   best and took far longer than Uncle Keung's head. The fit (`wrap.py`)
+   and the portrait skin (`bake.py`) worked. The rebuilt hair, eyes, lids
+   and teeth did not. Next trial: a finished base head with only the fit
+   and the portrait skin applied. `hair_cards.py` scored worse than the
+   plain hair cap and is not used. The game does not load these heads
+   yet, and the three device versions are not built.
 2. **Independent review.** Send matched angles and a short turn, blink
    and speech clip. Record the sources, best version, checker feedback
    and any painting settings in the CHARACTERS review.
