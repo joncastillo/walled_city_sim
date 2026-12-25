@@ -158,12 +158,6 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     for (const [x, z, turn] of [[-4.62, 2.7, .3], [-3.9, 2.52, 2.4], [-3.82, 2.58, 4], [-2.75, 2.82, 1.3], [-2.4, 2.35, 5.2]])
       g.add(loosePeg(x * 17, x, y + .003, z, turn))
   })
-  // The stair head's roof gets a drip edge.
-  about(g, 'home-walls', () => {
-    const a = stair.west - .12, b = inner.east, c = inner.north, d = stair.south + .12, at = y + 2.445
-    box(g, [(a + b) / 2, at, d + .02], [b - a + .08, .05, .05], '#77736a')
-    box(g, [a - .02, at, (c + d) / 2], [.05, .046, d - c], '#77736a')
-  })
   // Added after the light was baked, and the bake reads this flag mesh by mesh.
   for (const group of added) group.traverse(o => { o.userData.excludeFromBake = true })
 }

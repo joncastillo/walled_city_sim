@@ -119,14 +119,21 @@ export function roofFittings(parent: T.Group) {
     box(g, [-4.05, y + 1.52, head.south + .04], [.26, .32, .08], aged('#56604f'))
     box(g, [-4.05, y + 1.52, head.south + .083], [.21, .27, .006], aged('#6b7563'))
     rod(g, [-4.0, y + 1.52, head.south + .086], [-4.0, y + 1.52, head.south + .1], .012, zinc, 10)
-    for (const [dx, tone] of [[-.07, '#1d1c1a'], [0, '#b7b2a2'], [.07, '#1d1c1a']] as const)
-      wire(g, [[-4.05 + dx, y + 1.68, head.south + .04], [-4.05 + dx * 1.6, y + 2.05, head.south + .02], [-4.3 + dx * 3, head.top - .05, head.south + .02], [-4.4 + dx * 3, head.top + .15, head.south - .2]], .006, tone)
+    for (const [dx, tone] of [[-.07, '#1d1c1a'], [0, '#b7b2a2'], [.07, '#1d1c1a']] as const) {
+      const x = -4.3 + dx * 3
+      // Up the wall and out round the nose of the coping on to the roof.
+      wire(g, [[-4.05 + dx, y + 1.68, head.south + .04], [-4.05 + dx * 1.6, y + 2.05, head.south + .02], [x, head.top - .09, head.south + .035],
+        [x, head.top - .03, head.south + .082], [x, head.top + .045, head.south + .078], [-4.4 + dx * 3, head.top + .085, head.south - .16]], .006, tone)
+    }
 
     // The tank on the stair head roof and its feed: down the face to a standpipe tap.
     place(waterTank(4), -5.05, -3.1, .4, head.top - y)
-    const run: XYZ[] = [[-5.2, head.top + .88, -2.75], [-5.45, head.top + .15, -2.2], [-5.5, head.top + .06, head.south + .05]]
+    // The feed bends out clear of the coping before it drops.
+    const drop: XYZ = [-5.5, head.top - .15, head.south + .05]
+    const run: XYZ[] = [[-5.2, head.top + .88, -2.75], [-5.45, head.top + .15, -2.2], [-5.5, head.top + .08, head.south + .092],
+      [-5.5, head.top - .045, head.south + .092], drop]
     wire(g, run, .022, zinc)
-    rod(g, run[2], [-5.5, y + .62, head.south + .05], .022, zinc, 10)
+    rod(g, drop, [-5.5, y + .62, head.south + .05], .022, zinc, 10)
     for (const h of [.75, 1.5, 2.25]) box(g, [-5.5, y + h, head.south + .03], [.08, .025, .06], rusty)
     rod(g, [-5.5, y + .66, head.south + .05], [-5.5, y + .66, head.south + .16], .016, aged('#9a7c3c'), 10)
     rod(g, [-5.5, y + .66, head.south + .14], [-5.5, y + .6, head.south + .15], .012, aged('#9a7c3c'), 8)

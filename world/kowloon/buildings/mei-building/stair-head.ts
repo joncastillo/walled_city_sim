@@ -1,15 +1,16 @@
 import * as T from 'three'
-import { box, random } from '../../../../engine/objects'
+import { box, random, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { aged } from '../../../../materials/oxidation'
 import { stain } from '../../../../materials/stains'
+import { dripCoping } from '../../../../components/architecture/drip-coping'
 import { brickHole, cementPatch } from '../../../../components/architecture/render-wear'
 import notice from './no-dumping-notice.webp'
-import { stairDoor } from './plan'
+import { inner, stairDoor } from './plan'
 
 // Age and repair on the stair head's two outer walls, and what lies on its roof.
 export function stairHead(g: T.Group, west: number, south: number, y: number, top: number) {
-  const r = random(523), north = -4.15
+  const r = random(523), north = inner.north
   const onSouth = (o: T.Object3D, x: number, up: number) => { o.position.set(x, y + up, south); g.add(o) }
   const onWest = (o: T.Object3D, z: number, up: number) => {
     o.position.set(west, y + up, z)
@@ -39,11 +40,54 @@ export function stairHead(g: T.Group, west: number, south: number, y: number, to
       box(g, [west - .007, y + .003 + high / 2, z + long / 2], [.014, high, long - .004], plinth)
       z += long
     }
-    // Rain off the roof edge leaves soft streaks, longest under the joints.
-    for (let x = west + .2, i = 0; x < -1.8; x += .22 + r() * .3, i++)
-      stain(g, 'run', [x, top - .06 - .3, south + .006 + i % 2 * .003], [.1 + r() * .16, .6], 'z+', '#2f2c24', .55 + r() * .25)
-    for (let z = north + .2, i = 0; z < south - .1; z += .25 + r() * .3, i++)
-      stain(g, 'run', [west - .006 - i % 2 * .003, top - .06 - .3, z], [.1 + r() * .18, .6], 'x-', '#2f2c24', .55 + r() * .25)
+    // A coping on the two free edges of the roof slab, mitred at their corner. One piece has lost its nose.
+    const southEdge = dripCoping(inner.east - west, 61, { mitre: 'start', spall: [.92, 1.27] })
+    southEdge.position.set(west, top, south)
+    const westEdge = dripCoping(south - north, 67, { mitre: 'end' })
+    westEdge.position.set(west, top, north)
+    westEdge.rotation.y = -Math.PI / 2
+    g.add(southEdge, westEdge)
+
+    // Rain gets past the drip at the joints and leaves long streaks there, with faint short ones between.
+    // Streaks start under the lip. Over the doorway they stop above the hood.
+    const lip = top - .026
+    const streak = (face: 'south' | 'west', at: number, wide: number, long: number, tint: string, opacity: number, layer: number) => {
+      const out = .0055 + layer * .0008
+      const [from, to] = face === 'south' ? [west, inner.east] : [north, south]
+      const a = Math.min(to - wide / 2, Math.max(from + wide / 2, at))
+      const door = face === 'south' && a + wide / 2 > stairDoor.from - .1 && a - wide / 2 < stairDoor.to + .1
+      const drop = door ? Math.min(long, .1) : long
+      stain(g, 'run', face === 'south' ? [a, lip - drop / 2, south + out] : [west - out, lip - drop / 2, a],
+        [wide, drop], face === 'south' ? 'z+' : 'x-', tint, opacity)
+    }
+    for (const [face, edge, start] of [['south', southEdge, west], ['west', westEdge, north]] as const) {
+      const [from, to] = face === 'south' ? [west, inner.east] : [north, south]
+      for (const [i, joint] of (edge.userData.joints as number[]).entries()) {
+        streak(face, start + joint, .11 + r() * .1, .55 + r() * .75, '#2f2c24', .75, 0)
+        // Lime washed out of the cement dries pale beside some joints.
+        if (i % 3 === 1) streak(face, start + joint + .07, .06 + r() * .04, .25 + r() * .3, '#d2cfbf', .4, 1)
+      }
+      for (let a = from + .12, i = 0; a < to - .05; a += .16 + r() * .22, i++)
+        streak(face, a, .1 + r() * .18, .16 + r() * r() * .6, '#3a372c', .5, 2 + i % 2)
+      // The wall stays damp in the shelter of the lip.
+      for (let a = from + .3; a < to - .2; a += .55)
+        streak(face, a, .6, .09 + r() * .06, '#242a1c', .6, 4)
+    }
+    // Rust from the bare bar.
+    streak('south', west + 1.04, .09, .7, '#7a3f1f', .7, 5)
+    streak('south', west + 1.2, .05, .4, '#7a3f1f', .7, 5)
+
+    // The slab has crept on the brickwork and cracked the render along the joint under it.
+    for (const face of ['south', 'west'] as const) {
+      const [from, to] = face === 'south' ? [west, inner.east] : [north, south]
+      const points: [number, number, number][] = []
+      for (let a = from; a < to; a += .09 + r() * .08) {
+        const up = y + 2.3 + (r() - .5) * .014
+        points.push(face === 'south' ? [a, up, south] : [west, up, a])
+      }
+      points.push(face === 'south' ? [to, y + 2.3, south] : [west, y + 2.3, to])
+      wire(g, points, .0022, '#35322a')
+    }
     stain(g, 'smudge', [west - .009, y + .3, -3], [1.6, .45], 'x-', '#27301d', .8)
 
     // A limewashed panel with the block's painted warning.
