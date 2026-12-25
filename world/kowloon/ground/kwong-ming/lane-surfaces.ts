@@ -14,6 +14,7 @@ import { barredFrontage } from '../../../../components/architecture/barred-front
 import { roomGlow } from '../../../../components/architecture/opening-light'
 import { hungRags } from '../../../../components/household/hung-rags'
 import { wornSteps } from '../../../../components/architecture/worn-steps'
+import { barredOpening } from '../../../../components/architecture/barred-opening'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost, stepFlight } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
@@ -185,6 +186,12 @@ function threshold(o: T.Group) {
   for (const [x, len] of [[-.1, .2], [-.04, .13]]) wire(o, [[x, 1.93, .19], [x + .02, 1.93 - len * .5, .2], [x - .01, 1.93 - len, .19]], .003, '#5a5244')
   wire(o, [[-.3, 2.12, .1], [-.2, 1.9, .2], [-.27, 1.82, .2], [-.18, 1.73, .18]], .004, '#2a1c14')
   wire(o, [[-.46, 1.86, .2], [-.14, 1.94, .17], [.2, 2.08, .1]], .006, '#4a4034')
+}
+
+// The barred opening across from the folding gate (moma96, left edge), with the grime where it meets the paving.
+function barredStair(o: T.Group) {
+  o.add(barredOpening())
+  footShade(o, .84, 0, .012, .2, .02)
 }
 
 function stairWindow(o: T.Group) {
@@ -662,12 +669,13 @@ export const surfaceSpots = {
   flaked: { side: -1, z: northExit - 8.5, wall: passage(-1, northExit - 8.5), build: flakedBay, fitted: true },
   stairGrille: { side: -1, z: northExit - 7, wall: passage(-1, northExit - 7), build: grilleBay, fitted: true },
   balcony: { side: 1, z: northExit - 9.45, wall: passage(1, northExit - 9.45), build: balconyGrilles, fitted: true },
+  barredStair: { side: -1, z: northExit - 1.42, wall: passage(-1, northExit - 1.42), build: barredStair, fitted: true },
 }
 
 const surfaceIds: Record<keyof typeof surfaceSpots, string> = {
   sheetDoor: 'lane-door-sheet', panelDoor: 'lane-door-panel', shutter: 'lane-dentist-shutter', barredWindow: 'lane-window-scraps',
   stairWindow: 'lane-stair-window', threshold: 'lane-stair-threshold', metalGate: 'lane-gate-metal', lattice: 'lane-lattice',
-  ironFrames: 'lane-iron-frames', flaked: 'lane-flaked-wall', stairGrille: 'lane-stair-grille', balcony: 'lane-balcony-grille',
+  ironFrames: 'lane-iron-frames', flaked: 'lane-flaked-wall', stairGrille: 'lane-stair-grille', balcony: 'lane-balcony-grille', barredStair: 'lane-stair-window',
 }
 
 // Squashes a relief so nothing stands more than a few centimetres off its wall.
