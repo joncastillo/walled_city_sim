@@ -157,6 +157,11 @@
 
           <section class="mt-10">
             <h2 class="font-serif text-2xl">Tasks waiting</h2>
+            <!-- How many tasks wait, and a box that narrows the list: every word typed must be in a task's label or in what it says. -->
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <input id="queue-filter" type="search" placeholder="Filter: type words, such as road wall" aria-label="Show only the tasks that have these words" class="min-h-11 min-w-0 flex-1 basis-64 rounded border border-line bg-ink p-2 text-sm" />
+              <span id="queue-count" class="text-sm tabular-nums text-amber" role="status"></span>
+            </div>
             <p id="queue-hint" class="text-sm"></p>
             <div id="queue" class="frame"></div>
           </section>

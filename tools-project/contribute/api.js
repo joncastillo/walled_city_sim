@@ -633,6 +633,7 @@ async function dashboard(env, who, now) {
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
   const before = mine ? await versions(env, mine.source) : []
+  const total = await env.DB.prepare("select count(*) n from tasks where state='open'").first()
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       doing: mine ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
@@ -641,6 +642,8 @@ async function dashboard(env, who, now) {
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
     // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
+    // How many tasks wait in all. The list below holds the ones this page shows.
+    waiting: total?.n ?? open.length,
     open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
       fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
     // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.

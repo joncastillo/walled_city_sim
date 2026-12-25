@@ -177,16 +177,20 @@ function picksList(picks, mode) {
     : (mode === 'manual' ? 'Your helper does these in this order.' : 'Your helper does these first, in this order.') + ' A task that is finished, by you or by anyone else, leaves the list by itself.'
 }
 
-async function refresh() {
-  let view
-  try { view = await call('queue') } catch { return }
-  helperCard(view.helper)
-  headerSign($('helper-sign'), view.helper)
-  picksList(view.picks || [], view.helper.mode)
+// What the service last said, so that typing in the filter box draws the list again without asking anew.
+let seen = null
+
+// The tasks that wait, in their groups. The filter box narrows them: every word typed must be in the task's label or in
+// what the task says. A filter opens every group that has a match.
+function drawQueue(view) {
+  const words = $('queue-filter').value.toLowerCase().split(/\s+/).filter(Boolean)
+  const shown = view.open.filter(task => words.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
+  const waits = view.waiting ?? view.open.length
+  $('queue-count').textContent = count(waits) + (waits === 1 ? ' task waits' : ' tasks wait') + (words.length ? ', ' + count(shown.length) + (shown.length === 1 ? ' matches' : ' match') : '')
   // A task whose words are open stays open when the list is read again.
   const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
-  $('queue').replaceChildren(...KINDS.filter(([kind]) => view.open.some(task => task.kind === kind)).map(([kind, name, words]) => {
-    const tasks = view.open.filter(task => task.kind === kind)
+  $('queue').replaceChildren(...KINDS.filter(([kind]) => shown.some(task => task.kind === kind)).map(([kind, name, words]) => {
+    const tasks = shown.filter(task => task.kind === kind)
     const group = make('details'), head = make('summary', 'cursor-pointer px-4 py-3 hover:bg-panel'), grid = make('div', 'grid gap-3 border-t border-line p-4 md:grid-cols-2')
     head.append(make('span', 'font-serif text-xl text-ivory', name), make('span', 'ml-3 text-sm tabular-nums text-amber', tasks.length + (tasks.length === 1 ? ' task' : ' tasks')), make('span', 'ml-3 text-sm text-muted', words))
     grid.append(...tasks.map(task => {
@@ -198,7 +202,7 @@ async function refresh() {
     group.append(head, grid)
     group.dataset.kind = kind
     // A group starts open when the person picks tasks by hand, or has picked one in it.
-    group.open = groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked))
+    group.open = words.length > 0 || (groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked)))
     head.onclick = () => { groupOpen[kind] = !group.open }
     return group
   }))
@@ -212,6 +216,16 @@ async function refresh() {
   }))
   if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
   ownMachines(new Set(view.working.map(row => row.shown))).catch(() => {})
+}
+
+async function refresh() {
+  let view
+  try { view = await call('queue') } catch { return }
+  helperCard(view.helper)
+  headerSign($('helper-sign'), view.helper)
+  picksList(view.picks || [], view.helper.mode)
+  seen = view
+  drawQueue(view)
 }
 
 // The project's own rented machines take their jobs from its batch queue, not from the tasks above, so the task list
@@ -265,6 +279,7 @@ export function dashboard(report) {
   $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)
+  $('queue-filter').oninput = () => seen && drawQueue(seen)
   flags()
   $('zoom-close').onclick = () => $('zoom').close()
   $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }
