@@ -199,7 +199,7 @@ export async function start() {
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, world, camera, null, told), target: null }
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
-  // 7,182 meshes and 775 MB on the card, and an iPhone closed the page. Without what walls hide it is 1,856 and 300 MB.
+  // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs-project/architecture.md).
   // ?occlusion=on tries it on Low elsewhere, where it is not yet proven.
   const hide = query.get('occlusion')
   if (hide === 'on' || ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))

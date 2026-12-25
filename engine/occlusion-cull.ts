@@ -253,12 +253,14 @@ function create(renderer: T.WebGLRenderer) {
     // A still, solid mesh under 'root' may serve as cover. 'bounds' is its box in the world.
     cover(mesh: T.Mesh, root: T.Object3D, bounds: T.Box3) {
       const finish = mesh.material as T.MeshStandardMaterial, geometry = mesh.geometry, position = geometry.attributes.position
-      if (sealed || Array.isArray(mesh.material) || !(position instanceof T.BufferAttribute) || position.itemSize !== 3 || position.normalized ||
+      if (sealed || Array.isArray(mesh.material) || !(position instanceof T.BufferAttribute) || position.itemSize !== 3 ||
+          (position.normalized && !(position.array instanceof Int16Array)) ||
           !solid(finish) || finish.side === T.BackSide || finish.alphaMap || finish.displacementMap || finish.wireframe ||
           geometry.morphAttributes.position || geometry.groups.length > 1) return false
       const index = geometry.index, start = geometry.drawRange.start, total = index ? index.count : position.count
       const to = Math.min(total, start + geometry.drawRange.count), p = position.array, e = mesh.matrixWorld
-      const scale = e.getMaxScaleOnAxis() ** 2, flip = e.determinant() < 0
+      // A phone stores corners as whole numbers (packBatchPositions), and most of its walls are stored that way.
+      const scale = (e.getMaxScaleOnAxis() * (position.normalized ? 1 / 32767 : 1)) ** 2, flip = e.determinant() < 0
       const remap = new Map<number, number>(), corners: number[] = [], base = points.length / 3
       let area = 0
       for (let i = start; i + 2 < to; i += 3) {
