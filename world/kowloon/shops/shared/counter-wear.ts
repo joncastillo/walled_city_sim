@@ -1,24 +1,92 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { aged } from '../../../../materials/oxidation'
+
+// The freezer's body, its paint laid at one true scale: the 1.11 m front takes the whole sheet and each end a
+// strip of it, so no chip or scratch is squeezed on the narrow faces.
+export function freezerBody(width: number, height: number, depth: number) {
+  const geometry = new RoundedBoxGeometry(width, height, depth, 3, .018)
+  const at = geometry.attributes.position, normal = geometry.attributes.normal, uv = geometry.attributes.uv
+  // Choose the projection once for each triangle, so the rounded edges do not smear.
+  for (let i = 0; i < at.count; i += 3) {
+    const end = Math.abs(normal.getX(i) + normal.getX(i + 1) + normal.getX(i + 2)) > 2.1
+    for (let j = i; j < i + 3; j++)
+      uv.setXY(j, end ? (at.getZ(j) + depth / 2) / width + (at.getX(j) > 0 ? .55 : .12) : at.getX(j) / width + .5, at.getY(j) / height + .5)
+  }
+  return geometry
+}
 
 // The fittings that show the counter was a drinks freezer: lid seam and pulls, lock, motor grille, feet and rust.
 export function freezerFittings(g: T.Group) {
   const chrome = new T.MeshStandardMaterial({ color: '#b9bcb4', roughness: .3, metalness: .85, envMapIntensity: .8 })
-  const front = 1.29, west = 2.735
-  // Rubber seal under the top and bright corner trims.
-  box(g, [3.29, .775, front - .0036], [1.1, .014, .006], '#2a2a26')
-  for (const x of [west - .002, 3.847]) for (const z of [front - .002, 1.652]) box(g, [x, .45, z], [.016, .775, .016], chrome)
+  const steel = aged('#8b928a'), skirt = aged('#5f6c66'), rubber = '#2a2a26'
+  const front = 1.29, back = 1.65, west = 2.735, east = 3.845
+  const screw = (x: number, y: number, z: number, out: [number, number, number]) => {
+    rod(g, [x, y, z], [x + out[0] * .003, y + out[1] * .003, z + out[2] * .003], .0046, '#77736a', 10)
+  }
+  // Rubber seal and bright lip under the boards, carried round both ends.
+  box(g, [3.29, .775, front - .0036], [1.1, .014, .006], rubber)
+  for (const [x, side] of [[west, -1], [east, 1]]) {
+    box(g, [x + side * .0026, .775, 1.47], [.006, .014, .34], rubber)
+    box(g, [x + side * .0032, .79, 1.47], [.008, .022, .34], chrome)
+  }
+  // Corner angles, screwed through at three heights.
+  for (const x of [west - .002, east + .002]) for (const z of [front - .002, back + .002]) {
+    box(g, [x, .449, z], [.016, .774, .016], steel)
+    for (const y of [.09, .43, .75]) screw(x, y, z + (z < 1.47 ? -.0075 : .0075), [0, 0, z < 1.47 ? -1 : 1])
+  }
+  // A dented kick rail along the foot of the front and the far end.
+  box(g, [3.29, .097, front - .0028], [1.075, .05, .006], skirt)
+  box(g, [east + .0028, .097, 1.47], [.006, .05, .325], skirt)
+  for (const x of [2.77, 3.03, 3.29, 3.55, 3.81]) screw(x, .097, front - .0056, [0, 0, -1])
+  // The defrost drain's brass plug.
+  rod(g, [3.735, .175, front + .002], [3.735, .175, front - .012], .016, '#8a6c35', 16)
+  box(g, [3.735, .175, front - .0138], [.02, .006, .005], '#6b5228')
   wire(g, [[3.66, .735, front], [3.66, .735, front - .032], [3.78, .735, front - .032], [3.78, .735, front]], .008, chrome)
+  for (const x of [3.66, 3.78]) rod(g, [x, .735, front + .001], [x, .735, front - .005], .014, chrome, 14)
   rod(g, [3.56, .72, front], [3.56, .72, front - .016], .018, chrome, 16)
   box(g, [3.56, .72, front - .017], [.004, .018, .002], '#1c1a16')
-  // Motor compartment grille on the end toward the window.
-  box(g, [west - .004, .2, 1.47], [.006, .25, .28], '#3a3c36')
-  for (let i = 0; i < 9; i++) box(g, [west - .01, .09 + i * .027, 1.47], [.008, .009, .262], '#9aa09a')
+  // Motor compartment on the end toward the window: a framed panel of pressed louvres, dark behind.
+  box(g, [west - .002, .265, 1.47], [.006, .26, .28], '#1b1c18')
+  for (const z of [1.33, 1.61]) box(g, [west - .008, .265, z], [.01, .28, .018], steel)
+  for (const y of [.135, .395]) box(g, [west - .008, y, 1.47], [.01, .018, .262], steel)
+  for (let i = 0; i < 9; i++) box(g, [west - .0085, .161 + i * .026, 1.47], [.013, .004, .264], steel).rotation.z = .75
+  for (const z of [1.33, 1.61]) for (const y of [.135, .395]) screw(west - .013, y, z, [-1, 0, 0])
+  // Short steel legs on screw-out rubber pads, with the dark of the floor showing between them.
   for (const x of [2.8, 3.78]) for (const z of [1.33, 1.61]) {
-    rod(g, [x, 0, z], [x, .05, z], .024, '#1c1b18', 12)
-    rod(g, [x, .044, z], [x, .066, z], .033, chrome, 12)
+    rod(g, [x, 0, z], [x, .012, z], .03, '#1c1b18', 16)
+    rod(g, [x, .011, z], [x, .036, z], .011, chrome, 10)
+    rod(g, [x, .03, z], [x, .0585, z], .024, steel, 8)
   }
+  contactShade(g)
+}
+
+// The dim under the body and the darker spot at each pad. It goes wherever the counter goes.
+function contactShade(g: T.Group) {
+  const wide = 1.5, deep = .72
+  const map = canvasMap(512, 256, c => {
+    const px = 512 / wide, pz = 256 / deep
+    const patch = (w: number, d: number, blur: number, dark: number) => {
+      c.filter = `blur(${blur}px)`
+      c.fillStyle = `rgba(0,0,0,${dark})`
+      c.fillRect(256 - w * px / 2, 128 - d * pz / 2, w * px, d * pz)
+    }
+    patch(1.16, .42, 20, .5)
+    patch(1.08, .32, 8, .5)
+    for (const x of [-.49, .49]) for (const z of [-.14, .14]) {
+      c.filter = 'blur(4px)'
+      c.fillStyle = '#000000d0'
+      c.beginPath(); c.arc(256 + x * px, 128 + z * pz, .036 * px, 0, 7); c.fill()
+    }
+    c.filter = 'none'
+  })
+  const shade = new T.Mesh(new T.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+  shade.position.set(3.29, .004, 1.47)
+  shade.userData.excludeFromBake = true
+  g.add(shade)
 }
 
 // The freezer's own paint: smooth old enamel, chipped to rust where knees, crates and the mop reach it.
@@ -30,57 +98,151 @@ export function freezerEnamel() {
     c.fillStyle = relief ? '#c8c8c8' : '#98aba4'
     c.fillRect(0, 0, 1024, 720)
     // Uneven fading and the brown film of a shop that burns incense.
-    for (let i = 0; i < 90 && !relief; i++) {
+    for (let i = 0; i < 90; i++) {
       const x = r() * 1024, y = r() * 720, d = 40 + r() * 160, blot = c.createRadialGradient(x, y, 0, x, y, d)
       blot.addColorStop(0, i % 2 ? 'rgba(226,226,204,.13)' : 'rgba(92,76,44,.13)')
       blot.addColorStop(1, 'rgba(120,120,100,0)')
+      if (relief) continue
       c.fillStyle = blot
       c.fillRect(x - d, y - d, d * 2, d * 2)
     }
-    // One ragged flake of paint: a pale primer lip, then bare steel gone to rust.
+    // Fine pitting and fly dirt in the old paint.
+    for (let i = 0; i < 9000; i++) {
+      const x = r() * 1024, y = r() * 720, s = .6 + r() ** 3 * 2.2
+      c.fillStyle = relief ? (i % 2 ? '#bcbcbc' : '#d0d0d0') : i % 4 ? 'rgba(66,54,34,.22)' : 'rgba(222,224,208,.25)'
+      c.fillRect(x, y, s, s)
+    }
+    // One flake of paint, its outline broken finely: a thin primer edge, then steel mottled with rust.
     const flake = (x: number, y: number, size: number) => {
-      const edge = Array.from({ length: 11 }, (_, i) => [i / 11 * Math.PI * 2, .55 + r() * .75])
-      for (const [grow, colour] of relief ? [[1.25, '#e0e0e0'], [1, '#585858']] as const : [[1.3, '#d5d6c6'], [1, '#6f4424'], [.55, '#43291a']] as const) {
-        c.fillStyle = colour
+      let edge = Array.from({ length: 7 }, (_, i) => [i / 7 * Math.PI * 2, .45 + r() * .9])
+      for (const jitter of [.45, .28, .17]) edge = edge.flatMap(([a, far], i) => {
+        const [b, next] = edge[(i + 1) % edge.length], turn = i + 1 < edge.length ? b : b + Math.PI * 2
+        return [[a, far], [(a + turn) / 2, Math.max(.15, (far + next) / 2 + (r() - .5) * jitter)]]
+      })
+      const path = (grow: number) => {
         c.beginPath()
-        for (const [a, far] of edge) c.lineTo(x + Math.cos(a) * size * far * grow * 1.4, y + Math.sin(a) * size * far * grow)
-        c.fill()
+        for (const [a, far] of edge) c.lineTo(x + Math.cos(a) * (size * far + grow) * 1.35, y + Math.sin(a) * (size * far + grow))
+        c.closePath()
+      }
+      // Brown creeps under the paint round the break.
+      if (!relief) { path(2.5 + size * .25); c.fillStyle = 'rgba(128,84,40,.2)'; c.fill() }
+      path(.9); c.fillStyle = relief ? '#b0b0b0' : '#aeb0a0'; c.fill()
+      path(0); c.fillStyle = relief ? '#7c7c7c' : '#5c5448'; c.fill()
+      c.save(); c.clip()
+      for (let i = 0; i < 8 + size * 5 && !relief; i++) {
+        c.fillStyle = ['rgba(128,66,26,.75)', 'rgba(74,40,20,.7)', 'rgba(158,96,40,.55)', 'rgba(36,26,18,.6)'][i % 4]
+        const d = 1 + r() * Math.max(1.5, size * .28)
+        c.fillRect(x + (r() - .5) * size * 3, y + (r() - .5) * size * 2.2, d, d)
+      }
+      c.restore()
+    }
+    // Chips come in clusters along the foot and the corners, with small ones strayed around each.
+    const cluster = (x: number, y: number, size: number) => {
+      flake(x, y, size)
+      for (let i = 0; i < 9; i++) flake(x + (r() - .5) * size * 9, y + (r() - .5) * size * 5, .7 + r() ** 2 * size * .35)
+    }
+    for (let i = 0; i < 24; i++) cluster(r() * 1024, 716 - r() ** 3 * 120, 2.5 + r() ** 2 * 11)
+    for (let i = 0; i < 16; i++) cluster(i % 2 ? r() ** 3 * 46 : 1024 - r() ** 3 * 46, r() * 720, 2 + r() ** 3 * 8)
+    for (let i = 0; i < 30; i++) flake(r() * 1024, r() * 720, 1 + r() * 2.5)
+    if (relief) {
+      // Shallow dents where crates have knocked the steel.
+      for (let i = 0; i < 9; i++) {
+        const x = 60 + r() * 900, y = 300 + r() * 370, d = 18 + r() * 42, dent = c.createRadialGradient(x, y, 0, x, y, d)
+        dent.addColorStop(0, 'rgba(40,40,40,.55)')
+        dent.addColorStop(1, 'rgba(40,40,40,0)')
+        c.fillStyle = dent
+        c.fillRect(x - d, y - d, d * 2, d * 2)
+      }
+      return
+    }
+    // Rust weeps from the seal under the lid: thin, broken and wandering.
+    for (let i = 0; i < 40; i++) {
+      let x = r() * 1024, y = 6
+      const long = 30 + r() ** 2 * 260, wide = .8 + r() * 3.6
+      for (let d = 0; d < long; d += 7, y += 7) {
+        x += (r() - .5) * 1.6
+        c.fillStyle = `rgba(118,66,30,${.4 * (1 - d / long) * (.55 + r() * .45)})`
+        c.fillRect(x, y, wide * (1 - d / long * .6), 7.5)
       }
     }
-    for (let i = 0; i < 130; i++) flake(r() * 1024, 720 - r() ** 3 * 150, 2 + r() ** 3 * 17)
-    for (let i = 0; i < 70; i++) flake(i % 2 ? r() ** 3 * 46 : 1024 - r() ** 3 * 46, r() * 720, 2 + r() ** 3 * 13)
-    for (let i = 0; i < 26; i++) flake(r() * 1024, r() * 720, 1.5 + r() * 4)
-    if (relief) return
-    // Rust weeps from the seal under the lid and from the lowest chips.
-    for (let i = 0; i < 34; i++) {
-      const x = r() * 1024, long = 30 + r() ** 2 * 260, fall = c.createLinearGradient(0, 8, 0, 8 + long)
-      fall.addColorStop(0, 'rgba(118,64,28,.5)')
-      fall.addColorStop(1, 'rgba(118,64,28,0)')
-      c.fillStyle = fall
-      c.fillRect(x, 8, 1.5 + r() * 5, long)
+    // Scuffs from crates, mostly level, at the height they are carried and dragged.
+    for (let i = 0; i < 170; i++) {
+      const x = r() * 1024, y = 420 + (r() - .5) * (i % 4 ? 180 : 480), long = 6 + r() ** 3 * 90
+      c.strokeStyle = i % 3 ? `rgba(52,44,32,${.12 + r() * .24})` : `rgba(232,232,218,${.1 + r() * .25})`
+      c.lineWidth = .5 + r() * 1.4
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + long / 2, y + (r() - .5) * 9, x + long, y + (r() - .5) * 16); c.stroke()
     }
-    // Scuffs from crates, and mop splash along the foot.
-    for (let i = 0; i < 220; i++) {
-      const x = r() * 1024, y = 260 + r() * 440
-      c.strokeStyle = i % 3 ? 'rgba(52,44,32,.3)' : 'rgba(232,232,218,.4)'
-      c.lineWidth = .6 + r() * 1.6
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 70, y + (r() - .5) * 16); c.stroke()
+    // Hands have rubbed a dull, greasy patch below the handle.
+    const grip = c.createRadialGradient(910, 90, 0, 910, 90, 120)
+    grip.addColorStop(0, 'rgba(70,54,30,.32)')
+    grip.addColorStop(1, 'rgba(70,54,30,0)')
+    c.fillStyle = grip
+    c.fillRect(790, 0, 234, 210)
+    // Mop splash along the foot, with a ragged tide line.
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = `rgba(62,46,26,${.12 + r() * .25})`
+      c.beginPath(); c.arc(r() * 1024, 720 - r() ** 2.2 * 120, .8 + r() * 4, 0, 7); c.fill()
     }
-    const splash = c.createLinearGradient(0, 560, 0, 720)
+    const splash = c.createLinearGradient(0, 610, 0, 720)
     splash.addColorStop(0, 'rgba(62,46,26,0)')
-    splash.addColorStop(1, 'rgba(62,46,26,.6)')
+    splash.addColorStop(1, 'rgba(62,46,26,.55)')
     c.fillStyle = splash
-    c.fillRect(0, 560, 1024, 160)
+    c.fillRect(0, 610, 1024, 110)
   })
   const map = draw(false), relief = draw(true)
   relief.colorSpace = T.NoColorSpace
   return enamel = new T.MeshStandardMaterial({ map, bumpMap: relief, bumpScale: 1.4, roughness: .42, metalness: .15 })
 }
 
+// Three boards nailed side by side make the top: their ends never quite line up, and the gaps hold dirt.
+export function plankTop(g: T.Group, wood: T.Material) {
+  const tile: number = wood.userData.grain
+  for (const [i, [z, west, east]] of [[1.3226, 2.7, 3.88], [1.47, 2.706, 3.874], [1.6174, 2.702, 3.878]].entries()) {
+    const long = east - west, deep = .1452
+    const geometry = new RoundedBoxGeometry(long, .046, deep, 2, .004)
+    const at = geometry.attributes.position, normal = geometry.attributes.normal, uv = geometry.attributes.uv
+    for (let k = 0; k < at.count; k += 3) {
+      const facing = (axis: 'getX' | 'getY' | 'getZ') => Math.abs(normal[axis](k) + normal[axis](k + 1) + normal[axis](k + 2))
+      const side = facing('getX') > 2.1 ? 'end' : facing('getY') > facing('getZ') ? 'flat' : 'edge'
+      for (let v = k; v < k + 3; v++) {
+        const [a, b] = side === 'end' ? [at.getZ(v), at.getY(v)] : [at.getX(v), side === 'flat' ? at.getZ(v) : at.getY(v)]
+        uv.setXY(v, a / tile + i * .37, b / tile + i * .29)
+      }
+    }
+    const board = new T.Mesh(geometry, wood)
+    board.position.set((west + east) / 2, .865, z)
+    g.add(board)
+    // Two flat nail heads at each end.
+    for (const x of [west + .02, east - .02]) for (const dz of [-.04, .04])
+      rod(g, [x, .886, z + dz], [x, .8886, z + dz], .0035, '#4a4239', 8)
+  }
+}
+
 // The wooden top: a zinc strip nailed along the customers' edge, rubbed bright where money changes hands,
 // and the rings that wet bottles leave.
 export function counterTopWear(g: T.Group) {
-  const zinc = new T.MeshStandardMaterial({ color: '#8c8f88', roughness: .42, metalness: .8 }), r = random(3371)
+  const r = random(3371)
+  // Dull zinc, tarnished in blotches, scratched, and rubbed pale where coins and elbows cross it.
+  const sheet = canvasMap(1024, 32, c => {
+    c.fillStyle = '#83877f'
+    c.fillRect(0, 0, 1024, 32)
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = i % 3 ? 'rgba(52,54,46,.22)' : 'rgba(196,200,188,.2)'
+      c.beginPath(); c.ellipse(r() * 1024, r() * 32, 2 + r() * 22, 1 + r() * 7, 0, 0, 7); c.fill()
+    }
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = i % 2 ? 'rgba(226,228,218,.35)' : 'rgba(36,34,28,.35)'
+      c.fillRect(r() * 1024, r() * 32, 1 + r() * 14, .7)
+    }
+    for (const [x, wide] of [[360, 130], [760, 90]]) {
+      const worn = c.createRadialGradient(x, 6, 0, x, 6, wide)
+      worn.addColorStop(0, 'rgba(214,216,204,.6)')
+      worn.addColorStop(1, 'rgba(214,216,204,0)')
+      c.fillStyle = worn
+      c.fillRect(x - wide, 0, wide * 2, 32)
+    }
+  })
+  const zinc = new T.MeshStandardMaterial({ map: sheet, roughness: .48, metalness: .7 })
   box(g, [3.29, .866, 1.2485], [1.166, .03, .003], zinc)
   for (let i = 0; i < 12; i++) rod(g, [2.73 + i * .102, .866 + (r() - .5) * .008, 1.247], [2.73 + i * .102, .866, 1.245], .0038, '#57524a', 8)
   const rings = canvasMap(512, 192, c => {
