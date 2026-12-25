@@ -1,7 +1,8 @@
 """Merge the patches contributors sent into this checkout, one commit each, and tell the service once they are on main.
 
-    python tools-project/contribute/merge_patches.py            merge the waiting patches of the owner's rented machines
-    python tools-project/contribute/merge_patches.py --all      merge every waiting patch (after the owner read them)
+    python tools-project/contribute/merge_patches.py            merge the next waiting patch of the owner's rented machines
+    python tools-project/contribute/merge_patches.py --all      the next waiting patch of anyone (after the owner read them)
+    python tools-project/contribute/merge_patches.py --bulk     as many as fit, not one (a fault can then not be placed)
     python tools-project/contribute/merge_patches.py --accept   mark as accepted the ones whose commit is on origin/main
     python tools-project/contribute/merge_patches.py --list     print what waits and why, and change nothing
     python tools-project/contribute/merge_patches.py --take-back WHY   undo the merged patches that are not on main yet
@@ -12,7 +13,8 @@ contributor is, which model did the work, the tokens and the cost, the task and 
 main shows it. tools-project/rented-agents/push_loop.py runs this at the start of a round and with --accept after a
 push; the round then runs every check before anything reaches main.
 
-A patch is left waiting, with the reason, when it changes a closed place (Building 2, the Fable zone for another
+One patch goes in a round, so that a fault the seam check or the build finds can be placed: the push loop takes the
+patch back and it is marked bad. A patch is left waiting, with the reason, when it changes a closed place (Building 2, the Fable zone for another
 model, research photos, tools or settings), does not fit the files as they are now, or stops the game compiling.
 The record is .local/fable-fleet/contrib.json.
 """
@@ -142,8 +144,15 @@ def merge(everyone):
     if git('status', '--porcelain')[1]:
         sys.exit('This checkout has changes of its own. Commit them first.')
     start = git('rev-parse', 'HEAD')[1]
-    waiting = [row for row in owner.call('GET', 'pending') if row.get('patch') and record.get(row['id'], {}).get('state') not in ('merged', 'accepted', 'refused')]      # refused: taken back by hand, see its why
-    chosen = [row for row in sorted(waiting, key=lambda row: row.get('at') or '') if everyone or OWN_MACHINE.match(row['name'])]
+    state = lambda row: record.get(row['id'], {}).get('state')
+    # bad: the checks of the whole game failed with this patch alone in. It is never tried again.
+    waiting = [row for row in owner.call('GET', 'pending') if row.get('patch') and state(row) not in ('merged', 'accepted', 'bad')]
+    # One patch a round (unless --bulk): the seam check and the build look at the whole game, so a fault they find can
+    # only be placed when a single patch went in. First the ones taken back untested, then new ones, then the ones
+    # that did not fit before; the oldest first.
+    most = len(waiting) if '--bulk' in sys.argv else 1
+    turn = lambda row: (('refused', None, 'left').index(state(row)) if state(row) in ('refused', None, 'left') else 1, row.get('at') or '')
+    chosen = [row for row in sorted(waiting, key=turn) if everyone or OWN_MACHINE.match(row['name'])]
     patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
     left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}
     made = {}      # contribution -> the files its commit changed
@@ -153,7 +162,7 @@ def merge(everyone):
         git('reset', '-q', '--hard', start)
         made = {}
         for row in chosen:
-            if left[row['id']]:
+            if left[row['id']] or len(made) >= most:
                 continue
             left[row['id']] = apply(row, patches[row['id']])
             if not left[row['id']]:
@@ -171,6 +180,8 @@ def merge(everyone):
     commits = dict(zip(reversed(list(made)), git('log', '--format=%H', '-%d' % len(made))[1].splitlines())) if made else {}
     for row in chosen:
         key = row['id']
+        if key not in commits and not left[key]:
+            continue      # its turn has not come: what is on record about it stays
         text = row.get('text') or ''
         number = lambda word: next((int(n) for n in reversed(re.findall(word + r'\D{0,12}(\d{1,3})\b', text, re.I)) if int(n) <= 100), None)
         # title, own (the helper's score after its work) and checked (its score of the try before) feed refine_queue.py.
@@ -179,7 +190,7 @@ def merge(everyone):
                        'state': 'merged' if key in commits else 'left', 'commit': commits.get(key), 'why': left[key]}
     RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
     others = len(waiting) - len(chosen)
-    print('contributor patches: %d merged, %d left waiting%s' % (len(commits), len(chosen) - len(commits), ', %d of other people wait for the owner' % others if others else ''), flush=True)
+    print('contributor patches: %d merged, %d wait%s' % (len(commits), len(chosen) - len(commits), ', %d of other people wait for the owner' % others if others else ''), flush=True)
     for row in chosen:
         if left[row['id']]:
             print('  left %s %s: %s' % (row['id'][:8], row['name'], left[row['id']]), flush=True)
@@ -209,8 +220,11 @@ def take_back(why):
         if git('revert', '--no-edit', order[at])[0]:
             git('revert', '--abort')
             continue
-        record[key].update(state='refused', why=why[:300])
         undone += 1
+        record[key].update(state='refused', why=why[:300])
+        last = key
+    if undone == 1:
+        record[last].update(state='bad', why='alone in the round: ' + why[:280])      # it was tested alone: never again
     RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
     print('contributor patches: %d taken back' % undone, flush=True)
 
