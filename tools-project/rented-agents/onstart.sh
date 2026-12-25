@@ -5,6 +5,9 @@
 cat > /root/idle_destroy.sh <<'EOF'
 #!/bin/bash
 set -a; . /etc/environment 2>/dev/null; set +a
+# Some machines leave these two blank. Vast also writes them to files (2026-12-26: 12 machines stayed on for hours).
+CONTAINER_ID=${CONTAINER_ID:-$(sed 's/^C\.//' /root/.vast_containerlabel 2>/dev/null)}
+CONTAINER_API_KEY=${CONTAINER_API_KEY:-$(cat /root/.vast_api_key 2>/dev/null)}
 mkdir -p /workspace; LAST=$(date +%s)
 while true; do
   sleep 30
