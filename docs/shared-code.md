@@ -41,6 +41,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Show an object built during play without stopping the game for its shaders | [arrivals.ts](../engine/arrivals.ts). It holds back what is added to a group until its shaders are ready. |
 | Keep thousands of small meshes from filling a phone's graphics memory | [shared-buffers.ts](../engine/shared-buffers.ts). Call `shareBuffers` with the WebGL context before anything is sent to the card. |
 | Keep a growing world within a phone's memory | [areas.ts](../engine/areas.ts). `planAreas` picks what to build before anything is built, `areasAhead` builds and lets go during play. List the areas with their sizes, as in `world/kowloon/areas.ts`. |
+| Build a tall building a storey at a time | [storeys.ts](../engine/storeys.ts). Give the building a `Storeyed`, as in `world/kowloon/buildings/kwong-wing/storeys.ts`, and name it in `ground/sites.ts`. [The rule](../ai_automation/subtasks/_workflow_shared_build-by-floor.md). |
 | Take a finished place out of the scene again | [let-go.ts](../engine/let-go.ts). `letGo(root)` gives back its shapes, lamps and pictures that nothing else shows. |
 | Let a mesh fade in without another shader | [fade-in.ts](../engine/fade-in.ts). Call `fadeIn(mesh)` when it is first shown. |
 | Give back the memory of a list nothing reads again | [free-memory.ts](../engine/free-memory.ts). `free` it. This only does something on a phone, and only for a list nobody else holds. |

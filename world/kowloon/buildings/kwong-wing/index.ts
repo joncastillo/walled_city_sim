@@ -7,6 +7,7 @@ import { wingPlace, wingRoute, wingElevation, wingCeiling } from './walk'
 import { inWell, registerWell } from './lightwell'
 import { registerWing } from './visibility'
 import { wingLamps } from './lamps'
+import { wingStoreys } from './storeys'
 
 export const kwongWing = {
   lot,
@@ -15,6 +16,7 @@ export const kwongWing = {
     applyWingLight(root)
     return root
   },
+  storeys: wingStoreys,
   register(scene: T.Scene) {
     registerWell(scene)
     registerWing(scene)

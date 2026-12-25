@@ -1,4 +1,5 @@
-import { sites, mountSites } from '../sites'
+import { sites, mountSites, storeyInside } from '../sites'
+import type { Storeyed } from '../../../../engine/storeys'
 import { rememberWalls, wallPanels } from '../../../../engine/batch-visibility'
 import { countWhileBuilding, loadStep } from '../../../../engine/debug-trail'
 import { nameWords, stepCount, stepNow, stepsDrawn } from '../../../../engine/loading-steps'
@@ -243,6 +244,17 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
   }
 }
 
+// The inside of one storey of a building, for when the street was built with only its shell.
+export async function storey(building: Storeyed, n: number, low: boolean, fit?: (part: T.Object3D) => void) {
+  const root = new T.Group()
+  root.add(storeyInside(building, n))
+  await yieldStreet()
+  await batchNamed(root, low)
+  settle(root)
+  fit?.(root)
+  return root
+}
+
 // The road by itself, for when the street was built without it. A part a frame, so that play goes on meanwhile.
 export async function northRoad(low: boolean, fit?: (part: T.Object3D) => void) {
   const root = new T.Group(), road = new T.Group(), lights: T.Object3D[] = []
@@ -330,7 +342,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
   await early?.now()
-  const mount = mountSites(shell, scene, low)
+  const mount = mountSites(shell, scene, low, lightGraphics, async () => { await early?.now(); await yieldStreet() })
   await stage('Kwong Wing')
   const roots = await mount('standing')
   await early?.now()

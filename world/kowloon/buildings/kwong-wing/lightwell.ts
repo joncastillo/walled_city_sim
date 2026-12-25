@@ -32,20 +32,23 @@ export function inWell(x: number, z: number, r: number) {
   return x > well.west + .5 + r && x < well.east - r && z > well.north + .02 + r && z < well.south - .02 - r
 }
 
-export function lightwell(g: T.Group) {
+// Without 'fittings' only its walls and ledges. Each storey's baked light has the ledge at its height.
+export function lightwell(g: T.Group, fittings = true) {
   const { west, east, north, south, height } = well
   const width = south - north - .04, depth = east - west, middle = (west + east) / 2
-  // The piece looks west: its back wall and ledges close the far end.
-  const piece = lightwellRuns({ width, depth, height, storey: floorY(2) - floorY(1), first: floorY(1), tall: true,
-    door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head], endOpen: wallBase })
-  piece.position.set(middle, 0, (north + south) / 2)
-  piece.rotation.y = Math.PI / 2
-  // Keep the shaft lining with its own fittings, outside apartment lightmap receivers.
-  about(g, 'pipe', () => {
-    g.add(piece)
-    box(g, [middle, height / 2, (south + link.b) / 2], [depth, height, link.b - south],
-      wallFinish('cement', 33, '#6f6a5e', .9))
-  })
+  if (fittings) {
+    // The piece looks west: its back wall and ledges close the far end.
+    const piece = lightwellRuns({ width, depth, height, storey: floorY(2) - floorY(1), first: floorY(1), tall: true,
+      door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head], endOpen: wallBase })
+    piece.position.set(middle, 0, (north + south) / 2)
+    piece.rotation.y = Math.PI / 2
+    // Keep the shaft lining with its own fittings, outside apartment lightmap receivers.
+    about(g, 'pipe', () => {
+      g.add(piece)
+      box(g, [middle, height / 2, (south + link.b) / 2], [depth, height, link.b - south],
+        wallFinish('cement', 33, '#6f6a5e', .9))
+    })
+  }
   about(g, 'wing-walls', () => {
     const wall = wallFinish('cement', 33, '#6f6a5e', .9)
     // A shallow raised screed covers the sloping joint at the sill.

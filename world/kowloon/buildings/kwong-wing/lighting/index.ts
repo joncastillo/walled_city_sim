@@ -17,10 +17,12 @@ export async function loadWingLight() {
   }
 }
 
-export function applyWingLight(building: T.Group) {
+// 'only' is for a group that holds just that storey (wingOn in ../build.ts).
+export function applyWingLight(building: T.Group, only?: number) {
   if (!maps.size) return
   building.updateMatrixWorld(true)
   for (const [floor, map] of maps) {
+    if (only !== undefined && Math.max(1, floor) !== only) continue
     const atlas = info['./' + floor + '/surface-light.json']
     if (!atlas) continue
     const room = surfaces(building, floor)

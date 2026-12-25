@@ -1,4 +1,5 @@
 import type { Group, Scene, Vector3 } from 'three'
+import type { Storeyed } from './storeys'
 
 // Buildings and their street share one metric frame. An entrance may project
 // beyond the main walls, so contains() includes the actual threshold.
@@ -9,6 +10,8 @@ export type Site = {
   phase: 'standing' | 'cleared'
   load: (() => Promise<void>)[]
   build(shell: Group, scene: Scene, low: boolean): Group | Promise<Group>
+  // Set when it can be built a storey at a time (engine/storeys.ts). Every new building has to.
+  storeys?: Storeyed
   register?(scene: Scene): void
   lamp(scene: Scene): (eye: Vector3, night: boolean) => void
   contains(x: number, z: number): boolean

@@ -6,7 +6,7 @@ import { viewSweep } from '../engine/view-sweep'
 import { autoWalk } from '../engine/auto-walk'
 import { letGo } from '../engine/let-go'
 import { areasAhead, planAreas, roomShare, weigh } from '../engine/areas'
-import { phoneRoom, worldAreas } from '../world/kowloon/areas'
+import { areaLimit, builtWhole, phoneRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
 import { fitTextures } from '../engine/phone-textures'
 import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
@@ -52,7 +52,7 @@ import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
 import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
 import * as T from 'three'
-import { stage, northRoad, street } from '../world/kowloon/ground/kwong-ming/street'
+import { stage, northRoad, storey, street } from '../world/kowloon/ground/kwong-ming/street'
 import { fabricMotion } from '../engine/cloth'
 import { laneRooms, studyArea } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
@@ -134,8 +134,11 @@ export async function explore(
   }
   // A phone builds only the areas around the start that it can hold. ?areas=all builds them all, to compare.
   const params = new URLSearchParams(location.search), start = startAt(params.get('start'))
+  // Where the feet of someone who starts there are.
+  const feet = (at: typeof start) =>
+    ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
   const byArea = lightGraphics && !params.has('studyCapture') && params.get('areas') !== 'all'
-  const room = byArea ? phoneRoom * roomShare() : Infinity, plan = planAreas(worldAreas, start, room)
+  const room = byArea ? phoneRoom * roomShare() : Infinity, plan = planAreas(worldAreas, feet(start), room)
   const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
   const first = plan.now.map(area => area.name).join(', ') || 'the lane alone'
   if (byArea) loadStep(`areas at the start: ${first}; room for ${Math.round(plan.left)} MB more`)
@@ -150,10 +153,11 @@ export async function explore(
   areaGroup.name = 'later-areas'
   scene.add(areaGroup)
   let southShops: T.Group | undefined
-  const buildArea = async (area: typeof worldAreas[number]) => {
+  const buildArea = async (area: WorldArea) => {
     loadStep('building ' + area.name)
     let root: T.Group
-    if (area.id === 'north-road') root = await northRoad(low, fit)
+    if (area.building && area.storey) root = await storey(area.building, area.storey, low, fit)
+    else if (area.id === 'north-road') root = await northRoad(low, fit)
     else if (area.id === 'south-shops') root = await studyArea(low, fit)
     else {
       southShops = root = await laneRooms(new T.Group(), low, false)
@@ -175,6 +179,7 @@ export async function explore(
     southShops = await laneRooms(scene, low)
     if (lightGraphics) releaseBatches(southShops)
     await fitPictures()
+    if (lightGraphics) for (const area of worldAreas) if (area.building) await buildArea(area)
   }
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed, drop(area) {
     const root = roots.get(area.id)
@@ -261,26 +266,27 @@ export async function explore(
   let ground = pos.y, floorBehind = pos.y
   let arriving = ''
   if (params.has('stats')) Object.assign(window, { kowloonAreas: {
-    all: worldAreas, room: phoneRoom, sizes, later: plan.later.map(area => area.id), build: ahead.build, standing: ahead.standing,
-    starts: Object.keys(starts).map(key => ({ key, ...startAt(key) })),
+    all: worldAreas, room: phoneRoom, limit: areaLimit, builtWhole, sizes,
+    later: plan.later.map(area => area.id), build: ahead.build, standing: ahead.standing,
+    starts: Object.keys(starts).map(key => ({ key, ...feet(startAt(key)) })),
   } })
   // A place picked on the Locations card: Mei stands there at once, facing the way its link would.
   const card = locationsCard(async key => {
     const to = startAt(key)
-    const absent = ahead.missing(to)
+    const absent = ahead.missing(feet(to))
     if (absent) {
       arriving = 'Building ' + absent.name + '...'
       // The place she stands in may have to go first, so the view goes dark until the next one stands.
       canvas.style.transition = 'opacity .3s'
       canvas.style.opacity = '0'
       await new Promise(resolve => setTimeout(resolve, 320))
-      await ahead.bring(to)
+      await ahead.bring(feet(to))
       // Its shaders are made ready after that. The view comes back when it has begun to show.
       setTimeout(() => { arriving = canvas.style.opacity = '' }, 700)
     }
     objects.stop()
     talks.stop()
-    pos.set(to.x, elevation(to.x, to.z, 'y' in to && typeof to.y === 'number' ? to.y : undefined) + 0.006, to.z)
+    pos.set(to.x, feet(to).y + .006, to.z)
     girl.model.rotation.y = to.yaw
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
     ground = floorBehind = pos.y
@@ -314,7 +320,7 @@ export async function explore(
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
     // She waits at the edge of an area that does not stand yet.
-    const absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z })
+    const absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
     if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)

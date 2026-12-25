@@ -290,14 +290,11 @@ In play an iPhone went from 869 to 1,501 pictures on the card within two and a h
 minutes and was then closed. Pictures have no limit of their own yet.
 `?walk=` lets a phone walk a route by itself (`engine/auto-walk.ts`), to test this.
 
-On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
-their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):
-3,602 pieces above the first storey of flats. Nobody can walk into those flats. The
-corridors, the flats that stand open, the walls, stairs and lamps, the outer face and
-what stands at the street windows stay. On the phone profile the peak went from
-2,115 MB to 1,947 MB and the settled page from 1,889 MB to 1,570 MB; the measure
-varies by about 100 MB between runs while the PC does other work. A load step names
-the count in the phone's debug report. `?fitted` brings the flats back.
+On lighter graphics an iPhone or iPad gets Kwong Wing a storey at a time (see
+[Areas on lighter graphics](#areas-on-lighter-graphics)). Built whole it makes about
+519 MB of shapes before they are merged. What stands in the flats that keep their
+doors closed is left out: nobody can walk in there. What stands at the street windows
+stays.
 
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
@@ -442,7 +439,14 @@ asked about again on each visit. The host packs text files in transit but not mo
 Lighter graphics builds only the areas around the start that fit the phone.
 `world/kowloon/areas.ts` lists each area with its size in megabytes of
 shapes, how far away a spot is, and how near the player must be before it is
-built. The lane and its two buildings are always built.
+built. The lane, the shell of Kwong Wing and all of Mei's building are always
+built.
+
+A building is split by storey (`engine/storeys.ts`). Its outer walls, slabs and
+roof always stand. The inside of each storey is an area, and height counts in
+how far away it is. `ground/sites.ts` names the `storeys` of a building, and its
+areas follow from that. Mei's building has none yet, so `npm run check:areas`
+reports it.
 
 - Before anything is built, `planAreas` takes the area the start stands in
   and near ones that fit `phoneRoom`.
@@ -456,11 +460,14 @@ built. The lane and its two buildings are always built.
 - New meshes fade in (`engine/fade-in.ts`).
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 
+No area may be larger than `areaLimit` (50 MB). The sizes are measured:
+`npm run check:areas -- --write` saves them in `world/kowloon/area-sizes.json`.
+
 To add a large place, build it as one group, list it there and add it to
 `buildArea` in `apps-project/explore.ts`. Then run a build and
 `npm run check:areas`. It builds each area as a phone does. It fails when one
-is larger than stated, or when the areas at any start need more than
-`phoneRoom`. Split the area then. `?areas=all` builds everything, to compare.
+is larger than stated or than the limit, or when the areas at any start need
+more than `phoneRoom`. Split the area then. `?areas=all` builds everything, to compare.
 The load steps name each area and its size.
 
 `phoneRoom` is an estimate: 130 MB, where an iPhone 14 Pro Max closed most

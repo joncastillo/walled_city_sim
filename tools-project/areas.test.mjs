@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Group } from 'three'
 import { areasAhead, lessRoom, planAreas, roomShare } from '../engine/areas.ts'
+import { storeyAreas, storeyPart } from '../engine/storeys.ts'
 
 const strip = (id, from, to, mb, near) => ({ id, mb, near, away: x => Math.max(from - x, 0, x - to) })
 const near = strip('near', 5, 15, 40, 10), next = strip('next', 16, 30, 80, 10), far = strip('far', 100, 200, 90, 40)
@@ -99,4 +101,31 @@ test('the room halves after a closed page, down to an eighth', () => {
   for (let i = 0; i < 5; i++) lessRoom()
   assert.equal(roomShare(), .125)
   delete globalThis.localStorage
+})
+
+test('height counts in how far away an area is', () => {
+  const upstairs = { id: 'up', mb: 10, near: 3, away: (x, z, y) => Math.max(6 - y, 0) }
+  assert.deepEqual(names(planAreas([upstairs], { x: 0, z: 0 }, 100).now), [])
+  assert.deepEqual(names(planAreas([upstairs], { x: 0, z: 0, y: 4 }, 100).now), ['up'])
+})
+
+const piece = name => Object.assign(new Group(), { name })
+const tower = { id: 'tower', name: 'Tower', lot: { west: 0, east: 10, north: 0, south: 10 }, top: 3, floorY: n => n * 3,
+  build: n => new Group().add(piece('wall ' + n), piece('bed ' + n), piece('locked ' + n)),
+  part: ({ name }) => name.startsWith('wall') ? 'shell' : name.startsWith('bed') ? 'inside' : 'unseen' }
+
+test('a building gives one area a storey, and she stands in exactly one', () => {
+  const areas = storeyAreas(tower, { 'tower/1': 31 })
+  assert.deepEqual(names(areas), ['tower/1', 'tower/2', 'tower/3'])
+  assert.deepEqual(areas.map(area => area.mb), [31, 0, 0])
+  for (const [y, on] of [[3, 1], [5.7, 1], [5.8, 2], [6, 2], [9, 3], [30, 3]])
+    assert.deepEqual(names(areas.filter(area => area.away(5, 5, y) <= 0)), ['tower/' + on], 'at ' + y)
+  assert.equal(areas[1].away(13, 14, 6), 5)
+  assert.ok(areas[1].away(5, 5, 3) < areas[1].near, 'the next storey stands before she climbs')
+})
+
+test('the shell and the inside of a storey are built apart', () => {
+  const kept = part => storeyPart(tower, 2, part).children.map(child => child.name)
+  assert.deepEqual(kept('shell'), ['wall 2'])
+  assert.deepEqual(kept('inside'), ['bed 2'])
 })

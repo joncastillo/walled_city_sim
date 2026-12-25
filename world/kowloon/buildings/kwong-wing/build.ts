@@ -21,37 +21,51 @@ import { apartment } from './apartment/index'
 import { flights } from './common/stairs/index'
 import { passage } from './common/corridor/index'
 
-export function wingOn(parent: T.Group) {
-  const kit = createKit(parent)
+// Without 'only' the whole building. With it just that storey (1 to top), which has the ground below it too. The storey's
+// baked light also covers the ledges of the lightwell and the top steps of the flight below, so those come first, and
+// ./storeys.ts takes the rest of them out again. Give the same kit each time, so that the finishes are painted once.
+export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) {
+  const wanted = (n: number) => only === undefined || only === n
   const { g, bare, concrete, outer, stairPaint, commonWall, inner, wood, iron, rail, tube, span, perimeter, solid, put, wallZ, front, washing, stairDetails } = kit
-  for (const list of solids) list.length = 0
-  // Carry the entrance and stair down to the lane subgrade, leaving shop floors to their owners.
-  about(g, 'wing-walls', () => {
-    perimeter(lot.west - shell, lot.east, stair.inner - .05, lot.south + shell - .004, -.14, 0, concrete)
-    span(lot.east, -1.5, door.from, door.to, -.14, 0, concrete)
-  })
-  // The ground floor: shops behind the street wall, and the stair up from the door.
-  about(g, 'wing-walls', () => {
-    const high = floorY(1) - .2
-    perimeter(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, 0, high, outer)
-    // The south wall, with a door into the lightwell.
-    for (const [a, b, low] of [[lot.west - shell, wellDoor.from, 0], [wellDoor.from, wellDoor.to, wellDoor.head], [wellDoor.to, lot.east + shell, 0]])
-      perimeter(a, b, lot.south, lot.south + shell - .004, low, high, outer)
-    for (const x of [wellDoor.from, wellDoor.to - .05]) span(x, x + .05, lot.south, lot.south + .02, 0, wellDoor.head - .05, wood)
-    span(wellDoor.from, wellDoor.to, lot.south - .012, lot.south + .02, wellDoor.head - .05, wellDoor.head, wood)
-    perimeter(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
-    // The street wall of the older lane stops short of this corner.
-    span(lot.east, lot.east + .188, lot.north, frontReturn, 0, floorY(1), outer)
-    // Turn from the plan entrance into the street flight. Close the
-    // underside beside the stair without running a divider across the door.
-    span(stair.foot - .1, stair.foot, stair.inner + .05, stair.divide - .05, 0, high, stairPaint)
-    span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, stairPaint)
-    perimeter(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, stairPaint)
-  })
-  about(g, 'wing-stair', () => flights(kit, 0))
-  lightwell(g)
+  function borrow(build: () => void) {
+    const from = g.children.length
+    build()
+    for (const piece of g.children.slice(from)) piece.userData.borrowed = true
+  }
+  for (const [n, list] of solids.entries()) if (wanted(Math.max(1, n))) list.length = 0
+  if (wanted(1)) {
+    // Carry the entrance and stair down to the lane subgrade, leaving shop floors to their owners.
+    about(g, 'wing-walls', () => {
+      perimeter(lot.west - shell, lot.east, stair.inner - .05, lot.south + shell - .004, -.14, 0, concrete)
+      span(lot.east, -1.5, door.from, door.to, -.14, 0, concrete)
+    })
+    // The ground floor: shops behind the street wall, and the stair up from the door.
+    about(g, 'wing-walls', () => {
+      const high = floorY(1) - .2
+      perimeter(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, 0, high, outer)
+      // The south wall, with a door into the lightwell.
+      for (const [a, b, low] of [[lot.west - shell, wellDoor.from, 0], [wellDoor.from, wellDoor.to, wellDoor.head], [wellDoor.to, lot.east + shell, 0]])
+        perimeter(a, b, lot.south, lot.south + shell - .004, low, high, outer)
+      for (const x of [wellDoor.from, wellDoor.to - .05]) span(x, x + .05, lot.south, lot.south + .02, 0, wellDoor.head - .05, wood)
+      span(wellDoor.from, wellDoor.to, lot.south - .012, lot.south + .02, wellDoor.head - .05, wellDoor.head, wood)
+      perimeter(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
+      // The street wall of the older lane stops short of this corner.
+      span(lot.east, lot.east + .188, lot.north, frontReturn, 0, floorY(1), outer)
+      // Turn from the plan entrance into the street flight. Close the
+      // underside beside the stair without running a divider across the door.
+      span(stair.foot - .1, stair.foot, stair.inner + .05, stair.divide - .05, 0, high, stairPaint)
+      span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, stairPaint)
+      perimeter(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, stairPaint)
+    })
+    about(g, 'wing-stair', () => flights(kit, 0))
+    lightwell(g)
+  } else if (only) borrow(() => lightwell(g, false))
 
   for (let n = 1; n <= top; n++) {
+    if (!wanted(n)) {
+      if (n + 1 === only) borrow(() => about(g, 'wing-stair', () => flights(kit, n)))
+      continue
+    }
     const y = floorY(n), h = n < top ? floorY(n + 1) - y : 1.1
     const added = n === top - 1
     const facade = added ? bare : outer
@@ -123,48 +137,52 @@ export function wingOn(parent: T.Group) {
     })
   }
 
-  // The roof: a rail round the stair, a brick hut for the water tank and lines of washing.
-  const roof = floorY(top)
-  about(g, 'wing-roof', () => {
-    for (const fixture of [roofStair(), headerTank()]) {
-      fixture.position.y = roof
-      g.add(fixture)
-    }
-    rod(g, [stair.landing, roof + .95, stair.inner], [stair.end, roof + .95, stair.inner], .025, rail, 8)
-    for (const x of [stair.landing, stair.turn, stair.end]) rod(g, [x, roof, stair.inner], [x, roof + .95, stair.inner], .022, rail, 8)
-    span(-3.6, -2.0, -17.8, -16.2, roof, roof + 1.7, wallFinish('cement', 90, '#9c6a52', .4))
-    for (const z of [-14.4, -11.4]) {
-      for (const x of [-7.8, -2.4]) {
-        rod(g, [x, roof, z], [x, roof + 2.3, z], .03, iron, 8)
-        solid(top, x - .03, x + .03, z - .03, z + .03)
+  if (wanted(top)) {
+    // The roof: a rail round the stair, a brick hut for the water tank and lines of washing.
+    const roof = floorY(top)
+    about(g, 'wing-roof', () => {
+      for (const fixture of [roofStair(), headerTank()]) {
+        fixture.position.y = roof
+        g.add(fixture)
       }
-      washing(-7.8, -2.4, roof + 2.2, z, Math.round(-z * 10))
-    }
-  })
-  solid(top, -3.6, -2.0, -17.8, -16.2)
-  about(g, 'home-aerials', () => {
-    for (let i = 0; i < 9; i++) {
-      const x = -8.6 + i * .55, z = lot.north - shell / 2, h = 1.6 + (i * 37 % 10) / 8
-      rod(g, [x, roof + 1.1, z], [x, roof + 1.1 + h, z], .012, iron, 5)
-      for (let k = 0; k < 4; k++) rod(g, [x - .22, roof + 1.1 + h - k * .14, z], [x + .22, roof + 1.1 + h - k * .14, z], .007, iron, 4)
-    }
-  })
+      rod(g, [stair.landing, roof + .95, stair.inner], [stair.end, roof + .95, stair.inner], .025, rail, 8)
+      for (const x of [stair.landing, stair.turn, stair.end]) rod(g, [x, roof, stair.inner], [x, roof + .95, stair.inner], .022, rail, 8)
+      span(-3.6, -2.0, -17.8, -16.2, roof, roof + 1.7, wallFinish('cement', 90, '#9c6a52', .4))
+      for (const z of [-14.4, -11.4]) {
+        for (const x of [-7.8, -2.4]) {
+          rod(g, [x, roof, z], [x, roof + 2.3, z], .03, iron, 8)
+          solid(top, x - .03, x + .03, z - .03, z + .03)
+        }
+        washing(-7.8, -2.4, roof + 2.2, z, Math.round(-z * 10))
+      }
+    })
+    solid(top, -3.6, -2.0, -17.8, -16.2)
+    about(g, 'home-aerials', () => {
+      for (let i = 0; i < 9; i++) {
+        const x = -8.6 + i * .55, z = lot.north - shell / 2, h = 1.6 + (i * 37 % 10) / 8
+        rod(g, [x, roof + 1.1, z], [x, roof + 1.1 + h, z], .012, iron, 5)
+        for (let k = 0; k < 4; k++) rod(g, [x - .22, roof + 1.1 + h - k * .14, z], [x + .22, roof + 1.1 + h - k * .14, z], .007, iron, 4)
+      }
+    })
+  }
 
-  // The street door the plan shows, near the south end of the frontage.
-  about(g, 'wing-street-door', () => {
-    for (const z of [door.from, door.to - .06]) span(-1.72, -1.47, z, z + .06, 0, 2.2, wood)
-    span(-1.72, -1.47, door.from + .06, door.to - .06, 2.14, 2.2, wood)
-    // Two straps fix the sign to the timber head, clear of the lane lintel.
-    const centre = (door.from + door.to) / 2
-    for (const z of [centre - .18, centre + .18]) span(-1.5, -1.488, z - .012, z + .012, 2.2, 2.52, iron)
-    const sign = enamel('\u5149\u69ae\u6a13', .5, .2, '#f5f0dc', '#304638', .5)
-    sign.position.set(-1.485, 2.42, centre)
-    sign.rotation.y = Math.PI / 2
-    g.add(tag(sign, 'wing-door-sign'))
-  })
-  g.add(tag(entranceGate(), 'wing-street-door'))
-  g.add(tag(stairServices(), 'wing-stair'))
-  g.add(tag(stairDetails, 'wing-stair'))
+  if (wanted(1)) {
+    // The street door the plan shows, near the south end of the frontage.
+    about(g, 'wing-street-door', () => {
+      for (const z of [door.from, door.to - .06]) span(-1.72, -1.47, z, z + .06, 0, 2.2, wood)
+      span(-1.72, -1.47, door.from + .06, door.to - .06, 2.14, 2.2, wood)
+      // Two straps fix the sign to the timber head, clear of the lane lintel.
+      const centre = (door.from + door.to) / 2
+      for (const z of [centre - .18, centre + .18]) span(-1.5, -1.488, z - .012, z + .012, 2.2, 2.52, iron)
+      const sign = enamel('\u5149\u69ae\u6a13', .5, .2, '#f5f0dc', '#304638', .5)
+      sign.position.set(-1.485, 2.42, centre)
+      sign.rotation.y = Math.PI / 2
+      g.add(tag(sign, 'wing-door-sign'))
+    })
+    g.add(tag(entranceGate(), 'wing-street-door'))
+    g.add(tag(stairServices(), 'wing-stair'))
+    g.add(tag(stairDetails, 'wing-stair'))
+  }
   for (const part of g.children) part.userData.doc ??= 'wing-walls'
   return g
 }

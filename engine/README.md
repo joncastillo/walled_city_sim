@@ -82,6 +82,7 @@ Building scenes
 - round.ts: rounds the low-sided tins, bottles and jars inside a merged mesh.
 - cloth.ts: hanging cloth that sways and gives way to people.
 - sites.ts: buildings and their street in one frame of metres.
+- storeys.ts: builds a tall building a storey at a time for a phone: its shell always, each inside as an area.
 - tag.ts, entities.ts: what an object is, for narration, picking and tools.
 - check-seams.ts: counts overlapping box faces, which flicker.
 
