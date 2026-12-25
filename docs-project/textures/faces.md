@@ -231,6 +231,22 @@ with ComfyUI on port 8188.
 1. Crop the face from the reference.
 2. Ask P-H3-Image (`tools-project/textures/h3.py`) for a sharp front portrait
    of that person: whole head with a margin, even light, white background.
+   Then repaint the face alone, cropped close and enlarged to 1536 px, and
+   paste it back in the same place. Without this the skin comes out glossy and
+   smooth, and the head copies it. Even out studio highlights before the edit,
+   because an edit keeps the shine it is given. The prompt that worked
+   (2026-12-26):
+
+       Edit <Picture 1>. Give this man rough weathered skin like a labourer who
+       has worked in the sun for twenty years: many freckles and brown sun spots
+       on the cheeks and nose, large visible pores, deep fine lines across the
+       forehead, crow's feet, creases under the eyes, blotchy uneven tan, black
+       stubble dots. Completely matte, powder dry, no highlight anywhere. Raw
+       close-up photograph on an overcast day. Same face shape, same eyes, nose
+       and mouth positions.
+
+   Change the age and work to suit the person. If a painted ear does not sit on
+   the ear of the mesh, use the stock head's own ear painting, tinted to match.
 3. `python tools-project/faces/cut.py portrait.png name-cut.png`. The
    background must be pure white, or the shape comes out as a slab.
 4. `python tools-project/faces/shape.py name-cut.png name` shapes the head
