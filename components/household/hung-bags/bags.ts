@@ -3,10 +3,43 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { wire, random } from '../../../engine/objects'
 import { plain } from '../worn-kit'
 import { bagShape } from './shape'
-import { film, type Film } from './film'
+import { film, frontPrint, type Film } from './film'
 
 // Each bag hangs from a nail at its origin, against a wall facing +Z with the face of its batten at z .024.
 const hang = .026
+
+// What shows through the film, settled in the bottom of the bag: fruit, leafy greens or a wrapped packet.
+// What a household kept in them is inferred. `middle` and `z` are the bag's centre.
+function load(g: T.Group, width: number, drop: number, middle: number, z: number, turn: number) {
+  const r = random(Math.round(turn * 991) + 11), kind = Math.floor(r() * 3), size = width * .26, floor = middle - drop * .28
+  if (kind === 0) {
+    const peel = plain(r() < .5 ? '#c8761f' : '#8f9a3a', .6)
+    for (const [x, y, out] of [[-1, 0, -.2], [.95, .05, .1], [0, 1.45, 0]]) {
+      const fruit = new T.Mesh(new T.SphereGeometry(size, 14, 10).scale(1, .9, .75), peel)
+      fruit.position.set(x * size, floor + size * (.9 + y), z + out * size)
+      g.add(fruit)
+    }
+  } else if (kind === 1) {
+    const stalk = plain('#c4cf9a', .8), leaf = plain('#3f5c2a', .85)
+    for (let i = 0; i < 5; i++) {
+      const x = (i - 2) * width * .12, lean = (r() - .5) * width * .2, top = floor + drop * (.36 + r() * .1)
+      const out = z + (i % 2 ? .006 : -.006)
+      wire(g, [[x, floor, out], [x + lean * .4, (floor + top) / 2, out], [x + lean, top, out]], .0045, stalk)
+      const blade = new T.Mesh(new T.SphereGeometry(width * .22, 10, 8).scale(.8, 1.5, .25), leaf)
+      blade.position.set(x + lean, top, out)
+      blade.rotation.z = -lean * 8
+      g.add(blade)
+    }
+  } else {
+    const packet = new T.Mesh(new RoundedBoxGeometry(width * .86, drop * .26, width * .44, 2, .006), plain('#b8a57e', .95))
+    packet.position.set(0, floor + drop * .16, z)
+    packet.rotation.z = (r() - .5) * .35
+    g.add(packet)
+    // Tied round with string.
+    const tie = new T.Mesh(new RoundedBoxGeometry(.004, drop * .26 + .003, width * .44 + .003, 1, .001), plain('#6d5434', .9))
+    packet.add(tie)
+  }
+}
 
 // A knotted film bag, its two handles drawn up over the nail and its ears sticking out above the knot.
 export function filmBag(kind: Film, width: number, drop: number, neck: number, turn: number) {
@@ -15,6 +48,14 @@ export function filmBag(kind: Film, width: number, drop: number, neck: number, t
   bag.scale.set(width, drop / 2, deep)
   bag.position.set(0, neck - drop / 2, z)
   g.add(bag)
+  if (kind === 'white') {
+    const print = frontPrint(bag.geometry, 1.3, .66, -.18)
+    print.scale.copy(bag.scale)
+    print.position.copy(bag.position)
+    print.position.z += .0008
+    g.add(print)
+  }
+  load(g, width, drop, neck - drop / 2, z, turn)
   const knot = new T.Mesh(new T.SphereGeometry(.016, 12, 10).scale(1.2, .8, 1), skin)
   knot.position.set(0, neck - .006, z)
   g.add(knot)
@@ -44,6 +85,10 @@ export function paperBag(width: number, drop: number, neck: number, turn: number
   const sack = new T.Mesh(shape, skin)
   sack.position.set(0, neck - drop / 2 - .02, z)
   g.add(sack)
+  const print = frontPrint(shape, width * 1.3, width * .87, -drop * .08)
+  print.position.copy(sack.position)
+  print.position.z += .0008
+  g.add(print)
   const fold = new T.Mesh(new RoundedBoxGeometry(width * 1.58, .034, deep * .48, 2, .006), skin)
   fold.position.set(0, neck - .024, z)
   fold.rotation.z = .04 * Math.sin(turn)
