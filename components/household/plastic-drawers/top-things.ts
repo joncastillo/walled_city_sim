@@ -4,6 +4,24 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { printed, solid, worn } from '../cloth/print'
 
+// The runner lies on the top, rides over the raised front lip and hangs a short scalloped hem. Each row is
+// [z, height]; the top of the chest is at height zero and its lip stands .01 above that.
+const lie = [[-.178, .0025], [-.09, .003], [0, .0025], [.09, .0032], [.172, .0025], [.183, .0128], [.197, .0128], [.201, .005], [.204, -.028]]
+
+function runner() {
+  const cloth = new T.PlaneGeometry(.3, 1, 12, lie.length - 1)
+  const at = cloth.attributes.position, uv = cloth.attributes.uv
+  const run = lie.reduce((sums, [z, y], i) => i ? [...sums, sums[i - 1] + Math.hypot(z - lie[i - 1][0], y - lie[i - 1][1])] : sums, [0])
+  for (let i = 0; i < at.count; i++) {
+    const row = Math.floor(i / 13), x = at.getX(i), [z, y] = lie[row]
+    const scallop = row === lie.length - 1 ? .007 * Math.abs(Math.sin(x * 63)) : 0
+    at.setXYZ(i, x, y - scallop, z)
+    uv.setY(i, 1 - run[row] / run[run.length - 1])
+  }
+  cloth.computeVertexNormals()
+  return cloth
+}
+
 export function drawerTop() {
   const g = new T.Group()
   const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
@@ -23,13 +41,7 @@ export function drawerTop() {
     for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(r() * 256, r() * 192, 6 + r() * 20, 0, 7); c.fill() }
   }, .95)
   lace.alphaTest = .35
-  const cloth = new T.PlaneGeometry(.3, .44, 8, 24).rotateX(-Math.PI / 2), at = cloth.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const z = at.getZ(i), over = Math.max(0, z - .194)
-    at.setXYZ(i, at.getX(i), over ? -over : .0025, Math.min(z, .198))
-  }
-  cloth.computeVertexNormals()
-  add(cloth, lace, 0, 0, .012)
+  add(runner(), lace, 0, 0, 0)
 
   const frame = new T.Group()
   frame.position.set(-.085, .004, -.06)

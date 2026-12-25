@@ -113,7 +113,8 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
   },
   'mei-drawers2': (g, at) => {
     const things = drawerTop()
-    things.position.y = at.max.y - .006
+    // The chest's highest point is its lip; the flat top inside it is .01 lower.
+    things.position.y = at.max.y - .012
     g.add(things)
   },
   'mei-kitchen': (g, at) => {
