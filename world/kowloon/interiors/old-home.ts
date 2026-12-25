@@ -159,6 +159,8 @@ export const oldHome: Record<string, () => T.Object3D> = {
   'mei-hungbed': loose(() => hungBed(reclaimed(1), .66, 1.7, .8), 'thing-hung-bed', 1.65),
   // 10/F, the flat with the washing machine: in place of the modelled bed of the same size.
   hungbed2: loose(() => bedOverBed(reclaimed(1)), 'thing-hung-bed'),
+  // The same bed in the 10/F bunk flat and the 8/F old resident's room.
+  'hungbed-flat': loose(() => bedOverBed(reclaimed(1), { variant: 1 }), 'thing-hung-bed'),
   'mei-drawers': loose(() => plasticDrawers(5, 3), 'home-plastic-drawers'),
   'mei-attic-bags': loose(atticBags, 'thing-hung-bags'),
   'mei-attic-hung': loose(atticHung, 'thing-hung-bags'),

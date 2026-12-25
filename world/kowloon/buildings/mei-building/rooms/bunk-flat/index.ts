@@ -5,7 +5,7 @@ export const bunkFlat: Fitting = {
   name: 'Flat with bunk and kitchenette',
   items: [
     ['tubebunk', 0.43, 4.1, 'w', 0.8, 1.82],
-    ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82],
+    ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82, 0, 'hungbed-flat'],
     ['almirah', 0.23, 0.58, 'w', 0.44, 0.9],
     ['studydesk', 1.9, 0.22, 'n', 0.66, 0.42],
     ['washtub', 1.45, 4.55, 'n', 0.5, 0.5],

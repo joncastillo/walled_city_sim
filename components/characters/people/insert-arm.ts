@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { person, type Person, type PersonName } from './index'
+import { person, type HandShape, type Person, type PersonName } from './index'
 import type { Side } from './skeleton'
 
 // The grip joint sits at the knuckles. Its bend axis gives the inside of the palm.
@@ -23,6 +23,8 @@ export function carryPoint(actor: Person, side: Side, radius: number) {
   grip.parent!.add(point)
   return point
 }
+
+export type ContactPart = 'pinch' | 'knuckle' | 'pad'
 
 // Isolate the actor's own skinned arm for tabletop shots, where the camera
 // would otherwise be inside the actor's head. Share the original vertex buffers.
@@ -63,16 +65,26 @@ export function insertArm(scene: T.Scene, name: PersonName, side: Side) {
   const pivot = grip.getWorldPosition(new T.Vector3())
   const rotation = new T.Matrix4()
   const along = new T.Vector3(), inward = new T.Vector3(), across = new T.Vector3()
+  const part = new T.Vector3(), other = new T.Vector3()
   return {
     hide() { model.visible = false },
-    place(knuckles: T.Vector3, direction: T.Vector3, palm: T.Vector3, curl: number) {
+    // contact puts a part of the posed hand on a world point, by the given weight: between the tips of the thumb
+    // and first finger, the middle knuckles, or the pad of the middle finger.
+    place(knuckles: T.Vector3, direction: T.Vector3, palm: T.Vector3, shape: HandShape,
+      contact?: { at: T.Vector3, weight: number, part: ContactPart }) {
       model.visible = true
       along.copy(direction).normalize()
       across.crossVectors(along,palm).normalize()
       inward.crossVectors(across,along)
       model.quaternion.setFromRotationMatrix(rotation.makeBasis(across,along,inward)).multiply(inverse)
       model.position.copy(pivot).applyQuaternion(model.quaternion).negate().add(knuckles)
-      actor.close(side, curl)
+      actor.shape(side, shape)
+      if (!contact || contact.weight <= 0) return
+      model.updateMatrixWorld(true)
+      if (contact.part === 'pinch') actor.tip(side, 'thumb', part).add(actor.tip(side, 'index', other)).multiplyScalar(.5)
+      else if (contact.part === 'pad') actor.tip(side, 'middle', part)
+      else actor.bones[`tips2${side}`].getWorldPosition(part)
+      model.position.addScaledVector(other.copy(contact.at).sub(part), contact.weight)
     },
   }
 }

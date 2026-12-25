@@ -167,8 +167,7 @@ export function dressRoomPiece(piece: T.Object3D, kind: string) {
     pad.position.set(cx, max.y + .01, cz); piece.add(pad)
   }
   if (kind === 'table') {
-    rod(piece, [cx - w * .28, .2, cz], [cx + w * .28, .2, cz], .012, iron(), 8)
-    // Melon seed husks and a newspaper under the edge.
+    // Melon seed husks dropped round the table.
     for (let i = 0; i < 40; i++) box(piece, [cx + (r() - .5) * w, .003, cz + (r() - .5) * d], [.012, .004, .007], paint('#b9a67a')).rotation.y = r() * 3
   }
   if (kind === 'tubebunk') {
