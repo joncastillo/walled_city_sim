@@ -3,6 +3,7 @@ import { fixings } from '../../../components/props/workroom/fixings'
 import { fittingDetail } from './fitting-detail'
 import { conditionFor } from '../condition'
 import { dressFigure, dressRoomPiece } from './b1-dressing'
+import { sleepingMat } from '../../../components/interiors/sleeping-mat'
 import { narrated } from './narrated'
 import { remade } from './remade'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
@@ -112,7 +113,7 @@ const kinds: Record<string, () => T.Object3D> = {
     slab(g, -.68, .8, 0, .34, .1, .56, '#eee9dc')
     slab(g, .42, .755, 0, .7, .02, .72, '#7f9a92')
   }),
-  mat: () => group(g => { slab(g, 0, .06, 0, 1.68, .12, .72, '#b9ae92'); slab(g, -.62, .15, 0, .3, .09, .5, linen); slab(g, .4, .14, 0, .8, .05, .74, '#8c4a3c') }),
+  mat: () => sleepingMat(),
   cabinet: () => group(g => {
     slab(g, 0, .75, 0, .82, 1.5, .4, wood)
     for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) slab(g, -.32 + i * .16, .18 + j * .23, .205, .13, .18, .012, '#8a6440')

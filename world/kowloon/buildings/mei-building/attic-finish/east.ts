@@ -22,9 +22,9 @@ const carton = (seed: number) => (c: CanvasRenderingContext2D, W: number, H: num
 
 export function east(g: T.Object3D) {
   const w = onWall(g, walls.east)
-  // u runs from the window corner. The mat's top is .16 up, the slung bed 1.65.
-  sheet(w, .52, .46, .72, .6, -.015, carton(0), .02)
-  sheet(w, 1.26, .43, .74, .54, .02, carton(1), .02).position.z = .008
+  // u runs from the window corner. The mat's top is .09 up, the slung bed 1.65.
+  sheet(w, .52, .39, .72, .74, -.015, carton(0), .02)
+  sheet(w, 1.26, .36, .74, .68, .02, carton(1), .02).position.z = .008
   sheet(w, 1.74, .9, .3, .4, -.04, papers.newsprint(4), .008)
   poster(w, .68, 1.14)
   const tape = finish('#c9ae6c', .5)
