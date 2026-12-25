@@ -95,6 +95,9 @@ Place the thing clear of the palm by its own radius before wrapping: a finger pa
 where it is. world/kowloon/shops/barber/salon-day.ts (fit, shapeOn, fingers) is the worked example: scissors hung
 on the thumb and middle finger, a glass, a roller, a comb pinched by its end, a broom handle.
 
+holds.ts puts a hand on a thing: `clasp` moves the arm and wrist so a bar lies in the fist, `lay` rests the palm
+on a surface, `pinch` and `between` hold a small thing, and `idle` is a relaxed hand.
+
 The joints were added to the present .glb files in place by fingers.py, which takes each hand vertex's weights
 from its Rocketbox avatar and changes nothing else (pictures, face shapes, points and old joints are byte for
 byte the same). Run it again after any fresh people.py export only if that export predates rocketbox.py's finger

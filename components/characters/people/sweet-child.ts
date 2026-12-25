@@ -4,7 +4,7 @@
 // moves the trunk, head and hands.
 import * as T from 'three'
 import { HAND_SHAPES, mixShapes, type HandShape, type Person } from '.'
-import { loose } from './holds'
+import { loose, pinch } from './holds'
 import { player, type Clip } from './clip'
 import { onDraw } from '../room-people/live'
 import motion from './sweet-motion.json'
@@ -67,15 +67,7 @@ export function sweetChild(child: Person) {
     child.tip(side, 'thumb', out)
     return model.worldToLocal(out.add(child.tip(side, 'index', other)).multiplyScalar(.5))
   }
-  // The pinch with thumb and first fingertip this far apart, for a thing of that width.
-  const pinchOn = (side: 'L' | 'R', width: number) => {
-    model.updateMatrixWorld(true)
-    const scale = bones[`hand${side}`].getWorldScale(new T.Vector3()).x
-    const index = child.jointsIn(side, 'index', HAND_SHAPES.pinch)[3], thumb = child.jointsIn(side, 'thumb', HAND_SHAPES.pinch)[3]
-    const apart = thumb.sub(index).normalize().multiplyScalar(width / scale)
-    return child.fingerTo(side, 'thumb', index.clone().add(apart), HAND_SHAPES.pinch)
-  }
-  const onSweet = { L: pinchOn('L', BALL * 2), R: pinchOn('R', BALL * 2) }, onPaper = { L: pinchOn('L', .006), R: pinchOn('R', .006) }
+  const onSweet = { L: pinch(child, 'L', BALL * 2), R: pinch(child, 'R', BALL * 2) }, onPaper = { L: pinch(child, 'L', .006), R: pinch(child, 'R', .006) }
   const open = mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .25)
   // What each hand is doing now; it eases towards what is asked, so none opens or shuts in one frame.
   const fingers = { L: loose(4), R: loose(7) }

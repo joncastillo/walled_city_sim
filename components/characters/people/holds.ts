@@ -20,6 +20,19 @@ export function idle(self: Person, side: Side, seed: number, time = 0, amount = 
   self.shape(side, loose(seed + (side === 'L' ? 0 : 2.3), time), amount)
 }
 
+/** The pinch with the thumb and first fingertip this far apart, for taking a thing of that width. */
+export function pinch(self: Person, side: Side, width: number): HandShape {
+  self.model.updateMatrixWorld(true)
+  const scale = self.bones[`hand${side}`].getWorldScale(new T.Vector3()).x
+  const index = self.jointsIn(side, 'index', HAND_SHAPES.pinch)[3], thumb = self.jointsIn(side, 'thumb', HAND_SHAPES.pinch)[3]
+  const apart = thumb.sub(index).normalize().multiplyScalar(width / scale)
+  return self.fingerTo(side, 'thumb', index.clone().add(apart), HAND_SHAPES.pinch)
+}
+/** Where a thing pinched in that shape sits, in the hand joint's space. */
+export function between(self: Person, side: Side, shape: HandShape) {
+  return self.jointsIn(side, 'index', shape)[3].add(self.jointsIn(side, 'thumb', shape)[3]).multiplyScalar(.5)
+}
+
 const down = new T.Vector3(0, -1, 0)
 // The palm's own frame in the hand joint's space: the middle of the knuckles, the way the palm faces and the way the
 // fingers point.
