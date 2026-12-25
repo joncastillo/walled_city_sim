@@ -50,7 +50,7 @@ versions of the same object exist, keep the better parts of both in one.
 - Blender is installed (blender). Use it where it helps: modelling an awkward shape, baking a texture, or rendering a
   check view. Export small GLB or WebP into your assets folder if you load them.
 - No faces of two parts on the same plane (z-fighting): offset or inset by a few millimetres.
-- Never use Krea. Never edit world/kowloon/buildings/kwong-wing. There is no scene database login here: skip that.
+- Never use Krea. Never edit world/kowloon/buildings/kwong-wing. Kwong Wing (Building 2) is a benchmark that compares models, so its look must not change through shared code either: before you change how a shared component, material or person looks, run `grep -rl "NAME" world/kowloon/buildings/kwong-wing world/kowloon/interiors`; if Kwong Wing uses it, leave the shared one as it is and add a new option or a new component that only your place uses. There is no scene database login here: skip that.
 
 ## Checking your work
 
