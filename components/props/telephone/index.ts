@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { clearDial, cradleFork, handsetGrip } from './fine'
 
 // Polished black bakelite, a little lifted from black so its shoulders catch the light.
 let bakelite: T.Material, chrome: T.Material, dialCard: T.Material, rubber: T.Material
@@ -90,7 +91,8 @@ function smooth(geometry: T.BufferGeometry) {
 
 // Origin on the surface under the middle of the body. About 0.28 x 0.17 x 0.27 m with its cord. Black unless a colour is given.
 // lead draws a short stub of line cord behind; pass false where the caller runs the line itself from (0, .03, .102).
-export function telephone(g: T.Group, x: number, y: number, z: number, keypad=false, color?: string, lead=true) {
+// fine swaps in the close-up dial, handset, cradle and tighter cord (./fine.ts).
+export function telephone(g: T.Group, x: number, y: number, z: number, keypad=false, color?: string, lead=true, fine=false) {
   finishes()
   const body = color ? plastic(color) : bakelite
   const base = new T.Group()
@@ -123,7 +125,8 @@ export function telephone(g: T.Group, x: number, y: number, z: number, keypad=fa
   base.add(face)
   // A moulded collar carries the dial plate down into the sloping front.
   if (!keypad) rod(face, [0, -.019, 0], [0, .001, 0], .07, body, 40)
-  if (keypad) {
+  if (fine && !keypad) clearDial(face, dialCard, chrome, body)
+  else if (keypad) {
     box(face, [0, .004, 0], [.11, .008, .12], chrome)
     for (let i = 0; i < 12; i++) {
       const key = new T.Mesh(new RoundedBoxGeometry(.022, .012, .02, 2, .004), dialCard)
@@ -152,8 +155,11 @@ export function telephone(g: T.Group, x: number, y: number, z: number, keypad=fa
   // A moulded cradle rises across the back: two saddles with horns hold the handset's neck.
   add(new RoundedBoxGeometry(.116, .028, .054, 3, .011), body, 0, .101, .064)
   for (const s of [-1, 1]) {
-    add(new RoundedBoxGeometry(.022, .033, .04, 3, .008), body, s * .047, .1255, .064)
-    for (const k of [-1, 1]) add(new RoundedBoxGeometry(.018, .022, .008, 2, .0035), body, s * .047, .146, .064 + k * .0215)
+    if (fine) add(cradleFork(), body, s * .047, 0, .064)
+    else {
+      add(new RoundedBoxGeometry(.022, .033, .04, 3, .008), body, s * .047, .1255, .064)
+      for (const k of [-1, 1]) add(new RoundedBoxGeometry(.018, .022, .008, 2, .0035), body, s * .047, .146, .064 + k * .0215)
+    }
     const cup = new T.LatheGeometry([[0, 0], [.036, .001], [.04, .008], [.037, .018], [.024, .03], [.018, .046], [0, .05]].map(([a, b]) => new T.Vector2(a, b)), 28)
     add(cup, body, s * .1, .106, .066).rotation.z = s * .22
     // The joint where the cap screws on.
@@ -173,13 +179,17 @@ export function telephone(g: T.Group, x: number, y: number, z: number, keypad=fa
     }
   }
   const bar = new T.CatmullRomCurve3([[-.102, .14, .066], [-.07, .156, .066], [0, .161, .066], [.07, .156, .066], [.102, .14, .066]].map(p => new T.Vector3(...p as [number, number, number])))
-  add(new T.TubeGeometry(bar, 30, .018, 14), color ? plastic(color, true) : body, 0, 0, 0)
-  for (const s of [-1, 1]) add(new T.SphereGeometry(.0195, 14, 10), body, s * .102, .14, .066)
+  const grip = color ? plastic(color, true) : body
+  if (fine) add(handsetGrip(), grip, 0, 0, 0)
+  else {
+    add(new T.TubeGeometry(bar, 30, .018, 14), grip, 0, 0, 0)
+    for (const s of [-1, 1]) add(new T.SphereGeometry(.0195, 14, 10), body, s * .102, .14, .066)
+  }
   // Coiled handset cord, lying in a loop beside the body.
   const path = new T.CatmullRomCurve3([[.118, .132, .068], [.155, .07, .085], [.165, .012, .11], [.12, .009, .158], [.06, .009, .148], [.045, .03, .106]]
     .map(p => new T.Vector3(...p as [number, number, number])))
   const coil: [number, number, number][] = []
-  const turns = 46, steps = turns * 8
+  const turns = fine ? 68 : 46, steps = turns * (fine ? 10 : 8)
   for (let i = 0; i <= steps; i++) {
     const u = i / steps, p = path.getPointAt(u), t = path.getTangentAt(u), a = u * turns * Math.PI * 2
     const side = new T.Vector3(0, 1, 0).cross(t).normalize(), up = t.clone().cross(side)
