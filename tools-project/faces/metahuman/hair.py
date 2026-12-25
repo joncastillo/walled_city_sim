@@ -15,6 +15,15 @@ SHORT_PARTED = {
     'parting': -0.028,                                                   # metres left of the middle
     'colour': (20, 16, 14), 'shine': (74, 62, 54), 'grey': 0.015,
 }
+# An old man's clipped grey: close all over, high at the temples, no parting.
+CROPPED_GREY = {
+    'line': [(0, 7.0), (25, 7.3), (40, 6.6), (52, 4.4), (62, 2.8), (68, -0.6), (76, -0.3), (84, 0.9), (96, 1.1),
+             (110, 0.4), (120, -1.4), (140, -2.6), (160, -3.4), (180, -3.7)],
+    'thick': {'sides': 0.002, 'top': 0.0055, 'front': 0.001},
+    'parting': -1.0,
+    'colour': (86, 82, 78), 'shine': (190, 186, 180), 'grey': 0.2,
+}
+STYLES = {'parted': SHORT_PARTED, 'cropped-grey': CROPPED_GREY}
 REACH = np.radians(128)         # how far down from the crown the picture reaches
 LAYERS = (0.10, 0.40, 0.70, 1.0)        # how far each layer stands, as a share of the thickness
 CUTS = (0.22, 0.50, 0.66, 0.80)         # how strong a place must be to show on each layer
