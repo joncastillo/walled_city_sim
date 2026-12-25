@@ -699,9 +699,9 @@ function boardSender(request, env) {
 // Every place is offered (owner, 2026-12-25: all objects, with walls, ceilings and buildings). People's faces are not:
 // another session makes them from photographs.
 const NOT_OFFERED = /\b(faces?|people|cast|characters?)\b/i
-// A task with a higher priority is handed out first. Mei's building comes first (owner, 2026-12-25), then the alley
-// and the road, then everything else. The words are looked for in the place and the title of an object.
-const PRIORITIES = [[/mei's building|building 1\b/i, 2], [/shops and alley|kwong ming|tung tau tsuen road/i, 1]]
+// A task with a higher priority is handed out first. The alley comes first (owner, 2026-12-25 evening), then Mei's
+// building, then the road, then everything else. The words are looked for in the place and the title of an object.
+const PRIORITIES = [[/shops and alley|kwong ming/i, 3], [/mei's building|building 1\b/i, 2], [/tung tau tsuen road/i, 1]]
 const priorityOf = item => (PRIORITIES.find(([words]) => words.test((item.group || '') + ' | ' + (item.title || ''))) || [null, 0])[1]
 // An object with this many tries is left alone even when its tries carry no check score.
 const MOST_TRIES = 12
@@ -751,6 +751,7 @@ WHAT TO DO
 RULES
 - Change only TypeScript files under world/, components/ or materials/.
 - {ZONE}
+- Nothing may pass through another thing, and no two faces may share a plane and overlap: the project's seam check refuses such work. A part that lies on a wall or floor sits just clear of it.
 - Scene code only builds shapes and materials: no network calls, storage, cookies or page scripts.
 
 End with a few plain sentences: what you changed and the worst fault that remains. Then two lines, exactly in this form, with honest numbers:

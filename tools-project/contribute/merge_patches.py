@@ -161,7 +161,8 @@ def merge(everyone):
     # find is placed by trying the round's patches again in smaller groups. First the ones taken back untested, then
     # new ones, then the ones that did not fit before; the oldest first.
     most = len(waiting) if '--bulk' in sys.argv else int(sys.argv[sys.argv.index('--most') + 1]) if '--most' in sys.argv else 1
-    turn = lambda row: (('refused', None, 'left').index(state(row)) if state(row) in ('refused', None, 'left') else 1, row.get('at') or '')
+    # The alley's patches go first (owner, 2026-12-25): the service ends the title of an alley task with its place.
+    turn = lambda row: ('(Shops and alley)' not in (row.get('title') or ''), ('refused', None, 'left').index(state(row)) if state(row) in ('refused', None, 'left') else 1, row.get('at') or '')
     chosen = [row for row in sorted(waiting, key=turn) if everyone or OWN_MACHINE.match(row['name'])]
     patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
     left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}

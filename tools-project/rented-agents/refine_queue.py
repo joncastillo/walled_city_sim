@@ -129,12 +129,12 @@ def held():
 
 
 def priority(batch):
-    """The feeder hands out the batch with the highest priority first. Mei's building comes first (owner, 2026-12-25),
-    then the alley and the road, then everything else."""
+    """The feeder hands out the batch with the highest priority first. The alley comes first (owner, 2026-12-25
+    evening), then Mei's building, then the road, then everything else."""
     key = re.sub(r'^refine/', '', batch['keys'][0])
     if key.startswith(('b1-', 'queue/')) or 'meis-building' in key or 'mei-building' in key:
         return 2
-    return 1 if key.startswith(ORDER[0] + ORDER[1]) else 0
+    return 3 if key.startswith(ORDER[0]) else 1 if key.startswith(ORDER[1]) else 0
 
 
 def batches(record, busy):

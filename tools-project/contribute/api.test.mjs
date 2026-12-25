@@ -472,7 +472,7 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Left out: a finished object, one being worked on, one with a new picture, one a rented machine holds.
   // Building 2 is Astra's and the stretch beyond the chalk line is Claude Fable's: each is offered to that model alone.
   // One with no code named is offered too, after the ones that name theirs.
-  const items = [item('kettle'), item('done', { status: 'Done' }), item('wing', { group: 'Building 2' }), item('bare', { note: null }), item('busy', { note: note + ' It is being worked on now.' }),
+  const items = [item('kettle'), item('done', { status: 'Done' }), item('wing', { group: 'Building 2' }), item('bare', { note: null, group: 'North block' }), item('busy', { note: note + ' It is being worked on now.' }),
     item('fresh', { shots: [{ id: 'cd'.repeat(32), at: '2026-12-23T09:30:00Z', score: 50 }] }), item('rented'), item('zone', { group: 'Fable zone' })]
   // An open wall task from the scene records is offered too.
   const wall = { key: 'lane/wall/meis-building/4f-landing/south', title: "Mei's building / 4/F Landing: south wall", note: 'Drawn by world/kowloon/mei-building/build.ts and the modules it calls.' }
@@ -484,8 +484,8 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Every offer names its model. An offer from before the rule, or with a wrong name, is put right by the next board.
   const offers = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.needs + ' ' + row.model]))
   assert.deepEqual(await offers(), { kettle: 'claude sonnet', bare: 'claude sonnet', wing: 'codex astra', zone: 'claude claude-fable-5-2', building: 'claude sonnet' })
-  // Every offer has a priority: Mei's building first, then the alley and the road, then the rest.
-  assert.deepEqual(Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority])), { kettle: 1, bare: 1, wing: 0, zone: 0, building: 2 })
+  // Every offer has a priority: the alley first, then Mei's building, then the road, then the rest.
+  assert.deepEqual(Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority])), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
   await env.DB.prepare("update tasks set needs='any', model='' where source='board:kettle'").run()
   // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
   assert.deepEqual((({ withdrawn, tagged }) => [withdrawn, tagged])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data), [0, 1])
@@ -494,13 +494,14 @@ test('helpers are offered the unfinished objects of the work board that name the
   const shown = Object.fromEntries((await call('GET', 'queue', { token })).data.open.map(row => [row.title.split(' ')[2], [row.model, row.yours]]))
   assert.deepEqual([shown.kettle, shown.zone, shown.wing], [['Claude Sonnet', true], ['Claude Fable', false], ['Astra', true]])
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
-  // Mei's building comes first: its wall is handed out before any other object. Its brief says what is on record as references.
-  const wallFirst = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
-  assert.equal(wallFirst.title, "Improve Mei's building / 4/F Landing: south wall")
-  assert.match(wallFirst.brief, /REFERENCES ON RECORD\nNone is on record for this object/)
-  // The object is handed out before any narration. It asks nothing special of the computer.
+  // The alley comes first: its object is handed out before Mei's building and before any narration. It asks nothing
+  // special of the computer.
   const got = (await call('POST', 'claim', { token, body: { tools: ['claude'], hardware: { ram: 4 } } })).data
   assert.equal(got.title, 'Improve Thing kettle (Shops and alley)')
+  // Mei's building comes next: its wall is handed out before the other places. Its brief says what is on record as references.
+  const wallNext = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
+  assert.equal(wallNext.title, "Improve Mei's building / 4/F Landing: south wall")
+  assert.match(wallNext.brief, /REFERENCES ON RECORD\nNone is on record for this object/)
   assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
   // The project's agents can ask which objects helpers hold. The same board again offers nothing twice.
@@ -512,7 +513,7 @@ test('helpers are offered the unfinished objects of the work board that name the
   assert.deepEqual(await board(items), [1, 0])
   // A wall task that is no longer open in the scene records stays with the helper who holds it.
   assert.deepEqual(await board(items.map(one => one.key === 'rented' ? { ...one, status: 'Done' } : one), []), [0, 1])
-  const bare = (await call('GET', 'tasks', { token: 'owner-key' })).data.open.find(row => row.title === 'Improve Thing bare (Shops and alley)')
+  const bare = (await call('GET', 'tasks', { token: 'owner-key' })).data.open.find(row => row.title === 'Improve Thing bare (North block)')
   assert.match((await call('POST', 'claim', { token: await join('Second_Helper'), body: { tools: ['claude'], task: bare.id } })).data.brief, /WHERE IT IS\nThe work board does not name the code that draws it\. Search world/)
   // Astra's object goes to Codex and to nobody's Claude. Fable's goes to a helper set to Claude Fable, with its own rule.
   const third = await join('Third_Helper'), fourth = await join('Fourth_Helper'), fifth = await join('Fifth_Helper')
