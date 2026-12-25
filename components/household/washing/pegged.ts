@@ -76,6 +76,10 @@ function material({ color = '#ffffff', print, stripes: striped }: Cloth) {
   return m
 }
 
+// How heavy each kind hangs beside a shirt: wet terry and sheets swing slow and little, thin things quickly.
+const heft: Record<Kind, number> = { sheet: 2, towel: 2.2, fold: 1.5, shirt: 1, vest: .8, trousers: 1.7, shorts: 1.3,
+  strip: .7, sock: 1, bag: .6 }
+
 type Span = (v: number) => number
 type Patch = {
   left: Span, right: Span, top?: number, bottom: number,
@@ -215,7 +219,7 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
     mesh.userData.doc = item.id
     mesh.castShadow = mesh.receiveShadow = true
     parent.add(mesh)
-    suspend(mesh, wide, drop, .045, .018)
+    suspend(mesh, wide, drop, .045, .018, heft[item.kind])
     // The bag's black handles, looped up to the pegs.
     if (item.kind === 'bag') for (const s of [-1, 1]) {
       const at = (dx: number, down: number, dz: number) => new T.Vector3(x + dx, height(x + dx) - down, line.z + dz)

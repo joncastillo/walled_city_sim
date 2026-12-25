@@ -9,10 +9,10 @@ const flat = (a: number, b: number) => () => [a, b] as [number, number]
 
 // Pegs stay with the line; only the cloth sways.
 function hang(g: T.Object3D, at: number, line: Line, z: number, pegs: number[], drop: number,
-  sew: (cloth: T.Group) => void) {
+  sew: (cloth: T.Group) => void, heft = 1) {
   const cloth = new T.Group()
   sew(cloth)
-  suspend(cloth, 0, drop, .05, .016)
+  suspend(cloth, 0, drop, .05, .016, heft)
   g.add(cloth)
   for (const dx of pegs) {
     const peg = clothesPeg(at * 13 + dx * 40)
@@ -89,7 +89,7 @@ export function trousersOnLine(g: T.Object3D, at: number, line: Line, z: number,
       colour: (u, v) => u < .07 || u > .93 || v > .95 || Math.abs(u - .5) < .03 ? dye.clone().multiplyScalar(.72)
         : dye.clone().lerp(pale, Math.max(0, 1 - Math.hypot((u - .5) * 2, (v - .45) * 4))),
     })
-  })
+  }, 1.7)
 }
 
 // A white singlet pegged by its hem, the straps and arm holes at the foot.
@@ -108,7 +108,7 @@ export function singletOnLine(g: T.Object3D, at: number, line: Line, z: number, 
       },
       colour: (u, v) => u < .12 || u > .88 ? dye.clone().multiplyScalar(.8) : ribbed(u, v),
     })
-  })
+  }, .8)
 }
 
 // Two socks, each on its own peg, the heel turned to one side.

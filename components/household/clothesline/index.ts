@@ -38,7 +38,7 @@ export function hangingCloth(g: T.Group, x: number, height: (x: number) => numbe
   cloth.computeVertexNormals()
   const sheet = new T.Mesh(cloth, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: T.DoubleSide }))
   sheet.position.set(x, y, z)
-  suspend(sheet, width, drop, .065, .055)
+  suspend(sheet, width, drop, .065, .045, 1.5)
   g.add(sheet)
   for (const offset of [-0.45, 0.43]) {
     const pegX = x + offset * width
