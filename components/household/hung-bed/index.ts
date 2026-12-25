@@ -7,8 +7,8 @@ import { hanger } from './hangers'
 
 // A second bed slung above the first: a plank tray on four steel hangers from the ceiling, with a mattress, a
 // quilt, a rolled blanket and a pillow. Origin under the middle of its boards; rise is the height from there to
-// the ceiling.
-export function hungBed(wood: T.Material | string, width = .66, length = 1.7, rise = .65) {
+// the ceiling. quilted false leaves the mattress bare, for a bed that lays its own cover.
+export function hungBed(wood: T.Material | string, width = .66, length = 1.7, rise = .65, quilted = true) {
   const g = new T.Group(), nail = plain('#2e2a24', .5, .7)
   for (let i = 0; i < 5; i++) box(g, [-width / 2 + (i + .5) * width / 5, .012, 0], [width / 5 - .008, .024, length], wood)
   for (const s of [-1, 1]) {
@@ -21,8 +21,8 @@ export function hungBed(wood: T.Material | string, width = .66, length = 1.7, ri
   }
   // A thick mattress under the quilt, which hangs a little over the rails in folds.
   pad(g, [0, .085, .02], [width - .04, .12, length - .12], print('ticking'), .035, .004, 1)
-  pad(g, [0, .152, -.12], [width - .02, .025, length * .7], print('peony'), .012, .0075, 4)
-  for (const s of [-1, 1]) {
+  if (quilted) pad(g, [0, .152, -.12], [width - .02, .025, length * .7], print('peony'), .012, .0075, 4)
+  for (const s of quilted ? [-1, 1] : []) {
     const flap = pad(g, [s * (width / 2 + .028), .09, -.12], [.008, .14, length * .7], print('peony'), .003, 0, 2)
     const at = flap.geometry.attributes.position
     for (let i = 0; i < at.count; i++) {
