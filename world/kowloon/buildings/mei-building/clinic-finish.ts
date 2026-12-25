@@ -2,7 +2,6 @@
 // mosaic dado under painted plaster, a rough white ceiling) and the worn paint of public/references/study-6.jpg.
 import * as T from 'three'
 import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
-import { clinicSouthWall } from './clinic-south-wall'
 import { joineryBox, joineryFinish, peels, wallFinish } from './clinic-walls'
 import { clinicFitout } from './clinic-fitout'
 import { span, tall, wallTexel } from './wall-pictures/clinic'
@@ -196,5 +195,4 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
     put(c, w.sill + high * .72, wide, .03, .016, .001)
     put(c, w.sill - .02, wide + .16, .045, .1, .01)
   }
-  clinicSouthWall(parent, { face: south - lift, floor, ceiling, east, window: southWindow })
 }
