@@ -6,6 +6,7 @@ import { hocks, porkSkin, seep } from './skin'
 
 export type Carcass = 'splayed-0' | 'splayed-1' | 'hanging'
 export type Finish = 'raw' | 'roast'
+export { spreader } from './skin'
 let found: Map<string, T.Object3D> | undefined
 let roast: T.Material | undefined
 
@@ -28,7 +29,7 @@ function glazed() {
 }
 
 // Split carcasses lie along X, origin on the floor, and bring the wet they lie in.
-// A hanging one has its origin at the hooks through its hocks.
+// A hanging one has its origin at the hooks through its hocks; hang it by its spreader bar.
 export function carcass(name: Carcass, finish: Finish = 'raw') {
   const source = found?.get(name)
   if (!source) throw Error('Call loadPork before placing carcasses')

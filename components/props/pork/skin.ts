@@ -1,11 +1,14 @@
 // The carcass pictures painted by pork.py, the wet under a split pig and the hooks through a hung one.
 import * as T from 'three'
+import { lightGraphics } from '../../../engine/quality'
 import { bakedMap } from '../../../materials/pbr/maps'
+import { scalded } from './scalded'
 
 const files = import.meta.glob<string>('./textures/prop-pork-*.webp', { eager: true, query: '?url', import: 'default' })
 const skins = new Map<string, T.Material>()
 
-// Wet meat and scalded skin: the roughness picture tells them apart and a thin film lies over both.
+// Wet meat and scalded skin: the roughness picture tells them apart. A wet film lies over the opened meat; the
+// hung pigs have only a trace of it, as a full second shine over their smooth shape read as plastic.
 export function porkSkin(part: 'split' | 'hung') {
   if (!skins.has(part)) {
     // glTF texture coordinates count from the top of the picture.
@@ -14,10 +17,12 @@ export function porkSkin(part: 'split' | 'hung') {
       made.wrapS = made.wrapT = T.ClampToEdgeWrapping
       return made
     }
-    skins.set(part, new T.MeshPhysicalMaterial({
+    const made = new T.MeshPhysicalMaterial({
       map: map('color'), normalMap: map('normal'), roughnessMap: map('rough'), roughness: 1,
-      clearcoat: .35, clearcoatRoughness: .18,
-    }))
+      clearcoat: part === 'hung' ? .08 : .35, clearcoatRoughness: part === 'hung' ? .3 : .18,
+    })
+    // The close detail is left off the lightest graphics.
+    skins.set(part, part === 'hung' && !lightGraphics ? scalded(made) : made)
   }
   return skins.get(part)!
 }
@@ -40,7 +45,10 @@ export function seep(row: 0 | 1) {
   return wet
 }
 
-// Steel S hooks pushed behind each hind tendon.
+// Where the drop from a rail meets the spreader, above the carcass origin.
+export const spreader = .0255
+
+// Steel S hooks pushed behind each hind tendon, both hung from one spreader bar.
 export function hocks() {
   if (!skins.has('steel')) skins.set('steel', new T.MeshStandardMaterial({ color: '#8f9290', roughness: .32, metalness: .85 }))
   const bend = [[-.018, -.05, 0], [-.004, -.068, 0], [.014, -.052, 0], [.006, -.02, 0], [0, .012, 0], [-.006, .046, 0],
@@ -53,5 +61,8 @@ export function hocks() {
     hook.rotation.y = side * Math.PI / 2
     group.add(hook)
   }
+  const bar = new T.Mesh(new T.CylinderGeometry(.006, .006, .17, 10).rotateZ(Math.PI / 2), skins.get('steel')!)
+  bar.position.y = spreader
+  group.add(bar)
   return group
 }
