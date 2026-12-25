@@ -55,7 +55,35 @@ const vinyl = `
     }
 `
 
-const surfaces = (floor: number, feet: T.Box3[], tiled: boolean) => `
+// Which parts of the finish a mesh can show: the ceiling's, the floor's within 6 cm of it, and the tiles' on it.
+type Shows = { ceiling: boolean, floor: boolean, tiles: boolean }
+
+// Looks at every triangle: how high it reaches and whether it faces up or down there. Building the whole finish for
+// each of 160 materials took the graphics driver 113 of the 130 seconds of the start (2026-12-25), and a cup on a
+// table can never be ceiling or floor. The margins are wider than the limits in the finish itself.
+function whatShows(mesh: T.Mesh, floor: number, shows: Shows) {
+  const { position, normal } = mesh.geometry.attributes, index = mesh.geometry.index
+  let still = !!normal && !(mesh instanceof T.InstancedMesh) && !mesh.morphTargetInfluences && !mesh.geometry.userData.live
+  for (let at: T.Object3D | null = mesh; at; at = at.parent) if (at.userData.live) still = false
+  if (!still) return void (shows.ceiling = shows.floor = shows.tiles = true)
+  const point = new T.Vector3(), turn = new T.Matrix3().setFromMatrix4(mesh.matrixWorld)
+  const heights = new Float32Array(position.count), facings = new Float32Array(position.count)
+  for (let i = 0; i < position.count; i++) {
+    heights[i] = point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).y - floor
+    facings[i] = point.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize().y
+  }
+  const corners = index?.count ?? position.count
+  for (let i = 0; i < corners; i += 3) {
+    const [a, b, c] = [i, i + 1, i + 2].map(k => index ? index.getX(k) : k)
+    const low = Math.min(heights[a], heights[b], heights[c]), high = Math.max(heights[a], heights[b], heights[c])
+    if (high > 2.25 && Math.min(facings[a], facings[b], facings[c]) < -.02) shows.ceiling = true
+    if (Math.max(facings[a], facings[b], facings[c]) < .02) continue
+    if (low < .08 && high > -.08) shows.floor = true
+    if (low < .01 && high > -.01) shows.tiles = true
+  }
+}
+
+const surfaces = (floor: number, feet: T.Box3[], tiled: boolean, shows: Shows) => `
   float h = wearAt.y - ${n(floor)};
   if (h > -.12 && h < 3.02) {
     vec3 c = diffuseColor.rgb;
@@ -67,7 +95,7 @@ const surfaces = (floor: number, feet: T.Box3[], tiled: boolean) => `
     float steel = step(chroma, .22) * step(.12, hi) * step(hi, .36);
     float pale = step(.42, hi) * step(chroma, .4);
     float dyed = step(.38, chroma) * (1. - wood);
-    bool overhead = wearUp.y < -.7 && h > 2.3;
+    ${shows.ceiling ? `bool overhead = wearUp.y < -.7 && h > 2.3;
     if (overhead) {
       // The underside of the slab above: cast on rough boards, limewashed once, since then leaking and flaking.
       vec3 at = wearAt;
@@ -95,7 +123,7 @@ const surfaces = (floor: number, feet: T.Box3[], tiled: boolean) => `
       wearBump += .0014 * wash + .0009 * fine_ - .001 * seam;
       // What the tube and the walls throw back up: the baked light leaves a slab this low all but black.
       wearShine = vec3(.05 + .16 / (1. + .35 * dot(at.xz - vec2(-5., .1), at.xz - vec2(-5., .1))));
-    } else if (wood > .5) {
+    } else` : ''} if (wood > .5) {
       // Figure along the board, darker pores, and pale rubbed patches.
       vec3 along = upright > .5 ? vec3(70., 4., 70.) : vec3(5., 70., 70.);
       float grain = wFbm(wearAt * along + 2. * wFbm(wearAt * 4.));
@@ -122,22 +150,22 @@ const surfaces = (floor: number, feet: T.Box3[], tiled: boolean) => `
       diffuseColor.rgb *= 1. + .16 * (wNoise(wearAt * 320.) - .5) + .22 * (wNoise(wearAt * vec3(19., 8., 19.)) - .5);
       wearBump += .0022 * wNoise(wearAt * vec3(17., 9., 17.));
     }
-    ${tiled ? vinyl : ''}
+    ${tiled && shows.tiles ? vinyl : ''}
     // Contact: the floor round each foot, and whatever rises out of it.
-    float shade = 0., d;
+    ${shows.floor ? `float shade = 0., d;
     ${contact(floor, feet)}
     float onFloor = flat_ * (1. - smoothstep(.02, .06, abs(h)));
-    diffuseColor.rgb *= 1. - .55 * shade * onFloor;
+    diffuseColor.rgb *= 1. - .55 * shade * onFloor;` : 'float onFloor = 0.;'}
     float foot = (1. - smoothstep(.0, .2, h + (wFbm(wearAt * 17.) - .5) * .16)) * (1. - onFloor);
     diffuseColor.rgb *= 1. - .45 * foot;
-    if (onFloor > .5) {
+    ${shows.floor ? `if (onFloor > .5) {
       // Screed walked pale between the furniture, with old spills.
       diffuseColor.rgb *= .8 + .45 * wFbm(wearAt * 1.7 + 6.);
       float spill = smoothstep(.66, .69, wFbm(wearAt * 4.6 + 13.));
       diffuseColor.rgb *= 1. - .35 * spill;
       diffuseColor.rgb *= 1. + .35 * step(.82, wNoise(wearAt * 55.));
       wearBump += .0012 * wFbm(wearAt * 29.);
-    }
+    }` : ''}
   }
 `
 
@@ -146,7 +174,7 @@ export function wearHome(root: T.Object3D, floor: number, pieces: T.Object3D[], 
   root.updateMatrixWorld(true)
   const feet = pieces.map(p => new T.Box3().setFromObject(p))
     .filter(b => b.min.y - floor < .12 && b.max.x - b.min.x < 2.4 && b.max.z - b.min.z < 2.4)
-  const glsl = surfaces(floor, feet, tiled), bounds = new T.Box3()
+  const bounds = new T.Box3(), worn = new Map<T.Material, { meshes: T.Mesh[], shows: Shows }>()
   root.traverse(o => {
     if (!(o instanceof T.Mesh) || o instanceof T.SkinnedMesh || Array.isArray(o.material) || !o.material.visible) return
     const m = o.material
@@ -154,8 +182,17 @@ export function wearHome(root: T.Object3D, floor: number, pieces: T.Object3D[], 
     for (let at: T.Object3D | null = o; at; at = at.parent) if (at.userData.person) return
     bounds.setFromObject(o)
     if (bounds.max.y < floor - .1 || bounds.min.y > floor + 3) return
-    o.material = weathered(m, 'home' + n(floor), glsl)
+    // Decided for all meshes of a material together, so that they can still be merged and drawn at once.
+    let wear = worn.get(m)
+    if (!wear) worn.set(m, wear = { meshes: [], shows: { ceiling: false, floor: false, tiles: false } })
+    wear.meshes.push(o)
+    whatShows(o, floor, wear.shows)
   })
+  for (const [material, { meshes, shows }] of worn) {
+    const parts = Object.entries(shows).filter(([, shown]) => shown).map(([part]) => part).join('+')
+    const finish = weathered(material, 'home' + n(floor) + parts, surfaces(floor, feet, tiled, shows))
+    for (const mesh of meshes) mesh.material = finish
+  }
 }
 
 // The walls of a food works: oil paint to shoulder height, the kind that can be wiped down, with a brush line along

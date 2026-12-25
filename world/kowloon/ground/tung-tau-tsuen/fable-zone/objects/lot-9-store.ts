@@ -217,7 +217,7 @@ export function store(b: Bag, p: Paints) {
   b.panel(p.signs, sign.plateIce, AT, .24, .16, { at: [2.96, 1.78, -.0105], turn: [0, Math.PI, 0] })
   b.panel(p.signs, sign.bills, AT, .24, .3, { at: [2.96, 1.3, -.003], turn: [0, Math.PI, 0] })
   // The keeper sits on his stool between cooler and crates, hands on his knees, watching the road.
-  const keeper = person('keeper', { top: '#d7d3c6', bottom: '#3a3a40', vest: 'trousers' })
+  const keeper = person('porter', { top: '#d7d3c6', bottom: '#3a3a40', vest: 'trousers' })
   keeper.model.position.set(1.72, 0, -.08)
   keeper.model.rotation.y = .25
   keeper.model.userData.settle = () => {

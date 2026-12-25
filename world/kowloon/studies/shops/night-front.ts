@@ -1,6 +1,7 @@
 import { person } from '../../../../components/characters/people'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { box, rod, random, canvasMap, T, type Shop } from './kit'
+import { idle } from '../../../../components/characters/people/holds'
 
 // P61: a run of lit ground floor fronts at the south-west corner, seen across the road at night. The layout is read
 // from the photograph; what stands inside each opening is inferred.
@@ -229,7 +230,9 @@ export function nightFrontStudy(): Shop {
   }
   box(g, [px(560), py(64), .05], [9.6, .05, .1], '#59605c')
   // A passer-by crossing the lit doorway.
-  const { model, bones } = person('barber', { top: '#27403e', bottom: '#1c2222' })
+  const passer = person('barber', { top: '#27403e', bottom: '#1c2222' })
+  const { model, bones } = passer
+  for (const side of ['L', 'R'] as const) idle(passer, side, 14)
   bones.head.rotation.x = .12
   model.position.set(px(440), 0, .42)
   model.rotation.y = Math.PI / 2 - .3

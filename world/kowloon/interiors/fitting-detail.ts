@@ -1,6 +1,7 @@
 // Small working parts and wear added to the modelled furnishings, in each piece's own frame: back to -Z, floor at y 0.
 // Positions follow tools-project/blender/trade-props.py.
 import * as T from 'three'
+import { clothPouch, filmBag, hangUp, netBag, paperBag } from '../../../components/household/hung-bags'
 
 const finish = new Map<string, T.MeshStandardMaterial>()
 function skin(color: string, roughness = .6, metalness = 0, opacity = 1) {
@@ -27,6 +28,27 @@ function tube(to: T.Object3D, points: V[], r: number, material: T.Material) {
 
 // The piece's own extent, for things set on or around it.
 const extent = (g: T.Object3D) => new T.Box3().setFromObject(g)
+
+// Bags hung on a modelled piece go in a group of their own, so that code which remakes a piece's boxes leaves them.
+function hung(to: T.Object3D, x: number, y: number, z: number) {
+  const own = new T.Group()
+  own.position.set(x, y, z)
+  to.add(own)
+  return own
+}
+// A paper bag and a string bag of oranges on the two end frames of a bunk.
+function bunkBags(g: T.Object3D) {
+  const own = hung(g, 0, 0, .385)
+  hangUp(own, paperBag(.062, .21, -.09, 2.3), -.83, 1.31, .062, .21, -.09)
+  hangUp(own, netBag(-.06, 4.4), .84, 1.31, .07, .24, -.06)
+}
+// Little drawstring pouches under the top shelf and a cloth satchel lower down.
+function wallBags(g: T.Object3D) {
+  const own = hung(g, 0, 0, 0)
+  for (const [i, x, colour] of [[0, -.52, '#8a8578'], [1, -.4, '#9a6a3c'], [2, -.27, '#b5a27a']] as const)
+    hangUp(own, clothPouch(colour, .038, .12 + i % 2 * .025, -.07 - i * .012, i * 2.1), x, 1.84, .04, .12, -.07)
+  hangUp(own, clothPouch('#7c5a63', .085, .23, -.1, .8), .06, 1.36, .085, .23, -.1)
+}
 
 const fittings: Record<string, (g: T.Object3D) => void> = {
   pedsink(g) {
@@ -243,7 +265,16 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     tube(g, [[.33, 1.34, back + .05], [.33, 1.12, back + .06]], .006, chrome())
     add(g, new T.SphereGeometry(.035, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), chrome(), [.33, 1.115, back + .06])
   },
+  tubebunk: bunkBags,
+  tubebunk2: bunkBags,
+  hungbed2: g => fittings.hungbed(g),
+  hungwall: wallBags,
+  hungwall2: wallBags,
   hungbed(g) {
+    // Two bags on nails in the edge of the upper bed, in front of the curtain.
+    const own = hung(g, 0, 0, .42)
+    hangUp(own, filmBag('red', .07, .22, -.08, 1.4), .36, 1.55, .07, .22, -.08)
+    hangUp(own, clothPouch('#9a8456', .062, .19, -.1, 3.6), .57, 1.55, .062, .19, -.1)
     const b = extent(g), iron = skin('#3a3a34', .5, .6)
     for (const x of [b.min.x + .03, b.max.x - .03]) for (const z of [b.min.z + .03, .3]) {
       box(g, [.07, .012, .07], iron, [x, 2.512, z])

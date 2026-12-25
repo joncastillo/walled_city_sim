@@ -1,36 +1,63 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { weatherBoard } from '../../../../components/signs/shop-board'
 import { notice } from '../../shops/shared/notices'
 import { tag } from '../../../../engine/tag'
 import { lot as meiLot, meiStarts } from '../../buildings/mei-building/site'
 import { lot as wingLot, door as wingDoor } from '../../buildings/kwong-wing/site'
 
-// A modern credit, not a 1989 sign: which AI system built each building. An enamel plate by each street door.
-const size = { width: .56, height: .36 }
+// A modern credit, not a 1989 sign: which AI system alone built each building, so that the two can be compared.
+// Sprayed on the wall by each street door: the maker's mark and the model's name under it (owner, 2026-12-25).
+const size = { width: .62, height: .8 }
+type Draw = (c: CanvasRenderingContext2D) => void
 
-function plate(name: string, maker: string, seed: number) {
-  const w = 576, h = 368
+// The Anthropic mark and the OpenAI knot, each drawn in a 256 square.
+const anthropicMark: Draw = c => {
+  const path = (points: [number, number][]) => { points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath() }
+  c.beginPath()
+  path([[30, 190], [78, 62], [110, 62], [158, 190], [125, 190], [115, 162], [72, 162], [62, 190]])
+  path([[82, 135], [94, 100], [106, 135]])
+  c.fill('evenodd')
+  c.beginPath(); path([[136, 62], [169, 62], [226, 190], [193, 190]]); c.fill()
+}
+const openaiKnot: Draw = c => {
+  c.lineWidth = 13
+  c.translate(128, 122)
+  for (let k = 0; k < 6; k++) {
+    c.save(); c.rotate(k * Math.PI / 3)
+    c.beginPath(); c.moveTo(-32, 4); c.lineTo(-32, -52); c.arc(-2, -52, 30, Math.PI, Math.PI * 1.84); c.stroke()
+    c.restore()
+  }
+  c.translate(-128, -122)
+}
+
+function sprayed(ink: string, mark: Draw, name: string, seed: number) {
+  const w = 496, h = 640
   const map = canvasMap(w, h, c => {
-    c.fillStyle = '#e8dfc6'
-    c.fillRect(0, 0, w, h)
-    c.strokeStyle = '#8e1b14'
-    c.lineWidth = 14
-    c.strokeRect(14, 14, w - 28, h - 28)
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    const line = (text: string, y: number, px: number, color: string) => {
-      c.fillStyle = color
-      c.font = 'bold ' + px + 'px "Arial Narrow", Arial, sans-serif'
-      c.fillText(text, w / 2, y, w - 70)
+    c.strokeStyle = c.fillStyle = ink
+    c.lineCap = c.lineJoin = 'round'
+    // The soft edge of a spray can.
+    c.shadowColor = ink; c.shadowBlur = 10
+    c.save(); c.translate(w / 2 - 205, 6); c.scale(1.6, 1.6); mark(c); c.restore()
+    // The name, leaning as a quick hand writes it, gone over once more a little off.
+    c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.font = 'italic 900 128px "Arial Black", Impact, Arial, sans-serif'
+    c.save(); c.translate(w / 2, 470); c.rotate(-.07)
+    c.fillText(name, 0, 0, w - 50)
+    c.globalAlpha = .45; c.fillText(name, 5, 4, w - 50)
+    c.restore()
+    c.beginPath(); c.lineWidth = 9; c.moveTo(60, 566); c.quadraticCurveTo(w / 2, 540, w - 70, 548); c.stroke()
+    // Overspray round the edges and three runs of paint.
+    c.shadowBlur = 0
+    for (let i = 0; i < 420; i++) {
+      const a = i * 2.4 + seed, d = 150 + (i * 37) % 150
+      c.globalAlpha = .1 + (i % 5) * .06
+      c.fillRect(w / 2 + Math.cos(a) * d * .78, 300 + Math.sin(a) * d, 2 + i % 3, 2 + i % 3)
     }
-    line(name, 90, 68, '#8e1b14')
-    line('BUILT WITH', 172, 40, '#231d17')
-    line(maker, 270, 62, '#231d17')
-    weatherBoard(c, w, h, { kind: 'enamel', seed, frame: '#8e1b14' })
+    c.globalAlpha = .7
+    for (const [x, y, long] of [[150 + seed * 3, 548, 62], [318 - seed, 552, 38], [236, 300, 46]]) c.fillRect(x, y, 5, long)
   })
   // A little of its own colour keeps it readable in the dark lane.
-  const face = new T.MeshStandardMaterial({ map, roughness: .38, metalness: .15, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .16 })
+  const face = new T.MeshStandardMaterial({ map, roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .09 })
   const mesh = new T.Mesh(new T.PlaneGeometry(size.width, size.height), face)
   // Lit live, so adding it leaves the baked light maps as they are.
   mesh.userData.excludeFromBake = true
@@ -40,13 +67,13 @@ function plate(name: string, maker: string, seed: number) {
 
 export function creditSigns(g: T.Group) {
   const signs = [
-    { key: 'credit-mei', mesh: plate("MEI'S BUILDING", 'ANTHROPIC CLAUDE SONNET', 11), x: meiLot.east, z: meiStarts.meiDoor.z + 1.09, y: 1.02,
-      text: "Mei's building was built with Anthropic Claude Sonnet." },
-    { key: 'credit-wing', mesh: plate('KWONG WING', 'OPENAI CHATGPT ASTRA', 23), x: wingLot.east + .21, z: wingDoor.to + .55, y: 1.2,
-      text: 'Kwong Wing, Building 2, was built with OpenAI ChatGPT Astra.' },
+    { key: 'credit-mei', mesh: sprayed('#d97757', anthropicMark, 'Sonnet', 11), x: meiLot.east, z: meiStarts.meiDoor.z + 1.09, y: 1.3,
+      text: "Mei's building was built only with Anthropic Claude Sonnet." },
+    { key: 'credit-wing', mesh: sprayed('#e8e6dc', openaiKnot, 'Astra', 23), x: wingLot.east + .21, z: wingDoor.to + .55, y: .9,
+      text: 'Kwong Wing, Building 2, was built only with OpenAI ChatGPT Astra.' },
   ]
   for (const { key, mesh, x, y, z, text } of signs) {
-    mesh.position.set(x + .03, y, z)
+    mesh.position.set(x + .012, y, z)
     notice(g, mesh, key, text, size.width, size.height)
     g.add(tag(mesh, key))
   }

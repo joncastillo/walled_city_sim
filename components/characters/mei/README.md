@@ -7,3 +7,7 @@ slide at any speed or on turns. Move and turn the model first, then call animate
 the stride; the speed argument only drives walking on the spot, as in the preview. A jump of more than 0.6 m
 resets the feet. Slopes are read from the model's own height, so stairs are treated as a ramp: foot placement
 does not sample individual treads.
+
+hands.ts poses her fingers each frame: a loose curl that opens on the back swing, loose fists in a run and a small
+drift at rest. It also holds the shapes for the arm that touches taps, knobs, water cans and towels
+(apps-project/surroundings.ts). tools-project/motion/mei-stage.html shows her hands close up.

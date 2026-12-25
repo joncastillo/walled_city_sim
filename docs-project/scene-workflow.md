@@ -387,6 +387,8 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
 17. **Slow shaders.** A finish with many noise calls, or with a floor height written into its shader text, takes
     the graphics driver minutes to build and slows the start and the seam check (17 minutes on 2026-12-25). The
     briefs carry the rule: about 10 noise calls at most, positions as uniforms.
+    A finish laid over a whole room gives each mesh only the parts it can show (`whatShows` in
+    `components/interiors/home-wear.ts`).
 18. **Refused merges.** `pull.py` notes a machine whose work does not compile here in `refused.json`. Once the
     head it clashed with is on main, the feeder has that machine merge main and repair its own work, and the next
     pull merges it. A merge can still break the game without a compile error (a dropped lookup line): only a game

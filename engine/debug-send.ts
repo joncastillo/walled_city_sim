@@ -57,11 +57,12 @@ export function showLastStop(status: HTMLElement) {
   const last = lastVisit()
   if (!last || !stoppedEarly(last)) return
   // The page looks for a link or a label inside the status box, so this panel holds neither.
+  // The button comes before the list: below it, an iPhone's screen cut the button off (2026-12-25).
   const panel = document.createElement('div'), lines = document.createElement('pre'), button = sendButton()
   panel.id = 'last-stop'
   const steps = visitLines(last)
   lines.textContent = steps.join('\n')
-  panel.append('The last visit stopped during: ' + (last.steps[last.steps.length - 1]?.step ?? 'start-up'), lines, button)
+  panel.append('The last visit stopped during: ' + (last.steps[last.steps.length - 1]?.step ?? 'start-up'), button, lines)
   status.append(panel)
   // The newest step is at the bottom of the list, so the list opens there.
   lines.scrollTop = lines.scrollHeight

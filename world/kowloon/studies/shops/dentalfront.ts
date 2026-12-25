@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, place, random, canvasMap, wire, type Shop } from './kit'
-import { person } from '../../../../components/characters/people'
+import { person, mixShapes, HAND_SHAPES } from '../../../../components/characters/people'
+import { clasp, idle, lay } from '../../../../components/characters/people/holds'
 import { bucket } from './bucket'
 
 // A dentist's front on a paved corner with a sunk washing trough, after P05. Everything is laid out from the
@@ -146,6 +147,10 @@ export function dentalFrontStudy(): Shop {
   g.add(sitter.model)
   sitter.model.updateMatrixWorld(true)
   sitter.update(0, .5)
+  // One hand lies on the table, the other hangs loose.
+  lay(sitter, 'R', g.localToWorld(new T.Vector3(X(112, 6.4), Y(316, 6.4) - .012, -6.27)), new T.Vector3(0, 1, 0), new T.Vector3(.25, 0, 1),
+    { shape: mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .65) })
+  idle(sitter, 'L', 5)
   // The slanted post, the rolled awning and the thin iron pole.
   const post = place(g, new T.Mesh(new T.BoxGeometry(.3, 3.6, .08), tone('#c9c0ae', 31)), X(190, 7.2), Y(270, 7.2), -7.2)
   post.rotation.z = .085
@@ -287,6 +292,12 @@ export function dentalFrontStudy(): Shop {
   g.add(washer.model)
   washer.model.updateMatrixWorld(true)
   washer.update(0, .5)
+  // She is wringing out a piece of the washing: a fist round each end, thumbs towards each other.
+  const hands = washer.model.position.clone().add(new T.Vector3(.02, 1.04, .43))
+  for (const [side, out] of [['L', 1], ['R', -1]] as const)
+    clasp(washer, side, g.localToWorld(hands.clone().setX(hands.x + out * .11)), new T.Vector3(-out, 0, 0), .018,
+      { palm: new T.Vector3(0, -.6, -out * .3) })
+  g.add(wrung(hands, cloth))
   // Her permed hair, a full round mop of curls, and the short sleeves of her blouse.
   const headAt = bones.head.getWorldPosition(new T.Vector3()), black = new T.MeshStandardMaterial({ color: '#141011', roughness: .7 })
   for (let i = 0; i < 90; i++) {
@@ -310,4 +321,20 @@ export function dentalFrontStudy(): Shop {
     }
   }
   return { group: g, footprint: { width: 9, depth: 1 }, solids: [] }
+}
+
+// A wet cloth twisted into a rope between two hands, its ends hanging past them.
+function wrung(at: T.Vector3, cloth: T.Material) {
+  const made = new T.Group()
+  const sag = (x: number) => -.016 * Math.max(0, 1 - (x / .11) ** 2) - .11 * Math.max(0, (Math.abs(x) - .15) / .08) ** 1.6
+  // Three folds wound round one another, tightest between the fists.
+  for (let fold = 0; fold < 3; fold++) {
+    const points = Array.from({ length: 49 }, (_, i) => {
+      const x = -.23 + i / 48 * .46, turn = x * 62 + fold * Math.PI * 2 / 3, off = Math.abs(x) < .075 ? .011 : .007
+      return new T.Vector3(x, sag(x) + Math.cos(turn) * off, Math.sin(turn) * off)
+    })
+    made.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 96, .0125, 8), cloth))
+  }
+  made.position.copy(at)
+  return made
 }

@@ -8,7 +8,7 @@ import { plain } from '../worn-kit'
 
 let ware: T.MeshStandardMaterial | undefined
 // The picture runs round the outside; the foot and the inside stay white.
-function china() {
+export function china() {
   return ware ??= new T.MeshStandardMaterial({ roughness: .16, side: T.DoubleSide, map: canvasMap(512, 128, c => {
     c.fillStyle = '#dde2da'
     c.fillRect(0, 0, 512, 128)
@@ -26,7 +26,7 @@ function china() {
     }
   }) })
 }
-const turned = (profile: number[][], sides = 32) => new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), sides)
+export const turned = (profile: number[][], sides = 32) => new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), sides)
 function add(g: T.Object3D, geometry: T.BufferGeometry, material: T.Material, at: XYZ) {
   const mesh = new T.Mesh(geometry, material)
   mesh.position.set(...at)
@@ -34,7 +34,7 @@ function add(g: T.Object3D, geometry: T.BufferGeometry, material: T.Material, at
   return mesh
 }
 
-const bowlShape = () => turned([[0, .004], [.024, .004], [.025, 0], [.03, 0], [.031, .008], [.046, .022], [.058, .046], [.061, .056], [.058, .057], [.053, .045], [.04, .024], [.02, .012], [0, .011]])
+export const bowlShape = () => turned([[0, .004], [.024, .004], [.025, 0], [.03, 0], [.031, .008], [.046, .022], [.058, .046], [.061, .056], [.058, .057], [.053, .045], [.04, .024], [.02, .012], [0, .011]])
 const plateShape = (r: number) => turned([[0, .004], [r * .6, .004], [r * .62, 0], [r * .7, 0], [r, .018], [r * .97, .021], [r * .68, .008], [0, .007]], 40)
 
 export function supper() {

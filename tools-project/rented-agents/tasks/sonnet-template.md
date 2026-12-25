@@ -25,8 +25,7 @@ versions of the same object exist, keep the better parts of both in one.
 - Before every commit both `npx tsc --noEmit` and `npm run -s check:modules` must pass. The second one enforces which
   folders may import which: read its message and move your code, never weaken the check.
 
-- Never edit world/kowloon/buildings/kwong-wing.
-- Never edit world/kowloon/ground/tung-tau-tsuen/fable-zone: that stretch is closed to every model but Fable.
+- Never edit world/kowloon/buildings/kwong-wing.- Never edit world/kowloon/ground/tung-tau-tsuen/fable-zone: that stretch is closed to every model but Fable.
 - There is no database login on this machine. Skip database steps and say in your status line what still has to be recorded.
 - Never use Krea. Research photos are not on this machine: work from public/references and the code.
 - Commit after each finished object on the current branch. Do not push.

@@ -2,7 +2,9 @@ import { discovery } from './discovery'
 import { placePhotos, southStreetPlaces } from '../game/location-photos/places'
 import { streetLocal } from '../world/kowloon/survey/south'
 import * as T from 'three'
-import { insertArm } from '../components/characters/people/insert-arm'
+import { insertArm, type ContactPart } from '../components/characters/people/insert-arm'
+import { mixShapes } from '../components/characters/people'
+import { TOUCH, relaxed, turnShapes, type TouchKind } from '../components/characters/mei/hands'
 import { surroundings, type Interest } from '../world/kowloon/ground/kwong-ming/surroundings'
 import { knock } from '../engine/voice'
 
@@ -24,7 +26,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   const arm = insertArm(scene,'mei','R')
   const entries = world.items.map(item=>({item,box:new T.Box3().setFromCenterAndSize(item.at,item.size)}))
   const aim = new T.Vector3(), right = new T.Vector3(), hand = new T.Vector3()
-  const down = new T.Vector3(0,-1,0)
+  const down = new T.Vector3(0,-1,0), palm = new T.Vector3()
   let near:Interest | undefined, active:Interest | undefined
   let elapsed = 0, dwell = 0, blocked = true
   // A sign across a narrow lane cannot be viewed from as far back as its size asks. Stop short of whatever is in the
@@ -49,6 +51,37 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       camera.updateProjectionMatrix()
     }
   }
+  // Where her fingers go on each thing: the knob or tap she turns, or the side of the can or towel nearest her eye.
+  const probe = new T.Raycaster()
+  let kind:TouchKind = 'turn', form = TOUCH.turn
+  const spot = new T.Vector3(), towards = new T.Vector3(), at = new T.Vector3()
+  function contactWith(item:Interest) {
+    towards.copy(item.view!).normalize()
+    spot.copy(item.at)
+    const onto = (name:string) => {
+      const thing = scene.getObjectByName(name)
+      if (!thing) return
+      thing.updateWorldMatrix(true,true)
+      probe.set(at.copy(item.at).addScaledVector(towards,.5),aim.copy(towards).negate())
+      probe.layers.enableAll()
+      probe.camera = camera
+      const hit = probe.intersectObject(thing,true).find(({object})=>(object as T.Mesh).isMesh)
+      if (hit) spot.copy(hit.point)
+    }
+    const part = (name:string,x:number,y:number,z:number) => {
+      const thing = scene.getObjectByName(name)
+      if (thing) { thing.updateWorldMatrix(true,false); thing.localToWorld(spot.set(x,y,z)) }
+    }
+    kind = item.id.startsWith('can-') ? 'knock' : item.id === 'towel' ? 'brush' : 'turn'
+    if (kind === 'knock') onto(item.id)
+    else if (kind === 'brush') onto([0,1,2].map(i=>'wash-towel-'+i).sort((a,b)=>
+      Math.abs(scene.getObjectByName(a)!.position.z-item.at.z)-Math.abs(scene.getObjectByName(b)!.position.z-item.at.z))[0])
+    else if (item.id === 'fan') part('bench-fan',-.144,.04,.082)
+    else if (item.id === 'lamp') part('bench-lamp',-.119,.418,.28)
+    else if (item.id === 'tv') part('test-screen',.252,.122,.007)
+    // How wide the thing is that goes between her thumb and first finger.
+    form = kind === 'turn' ? turnShapes(item.id === 'tv' ? .043 : item.id === 'fan' ? .026 : .01) : TOUCH[kind]
+  }
   function close() {
     if (lens !== undefined) { camera.fov = lens; lens = undefined; camera.updateProjectionMatrix() }
     fill.intensity = 0
@@ -58,6 +91,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   function use(item:Interest) {
     if (active || blocked) return
     if (!item.touch) narration.inspect(item)
+    if (item.touch) contactWith(item)
     if (item.read || item.touch) {
       fill.intensity = item.read ? 2 : .38
       active = item
@@ -128,7 +162,27 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     hand.y += .044-.29*(1-reach)
     aim.addScaledVector(right,-.44).setY(.12).normalize()
     if (item.id==='tap'||item.id==='sink') aim.applyAxisAngle(T.Object3D.DEFAULT_UP,twist*.83)
-    arm.place(hand,aim,down,.14+.58*reach)
+    // The wrist rolls with a knob as it is turned.
+    palm.copy(down)
+    if (kind==='turn') palm.applyAxisAngle(aim,(ease(elapsed,.5,.78)-.5*ease(elapsed,.3,.5))*.7)
+    // The hand comes up loose, opens for the thing, closes on it, and lets go again as it leaves.
+    const open = ease(elapsed,.04,.32), shut = ease(elapsed,.36,.52)-ease(elapsed,.72,.88), after = ease(elapsed,.84,1.14)
+    const shape = mixShapes(mixShapes(mixShapes(relaxed,form.ready,open),form.on,shut),relaxed,after)
+    // Pads and knuckles sit on the surface by the thickness of the finger. A knock draws back and strikes
+    // as the sound comes; a brush runs down the cloth.
+    towards.copy(item.view!).normalize()
+    at.copy(spot)
+    let part:ContactPart = 'pinch'
+    if (kind==='knock') {
+      part = 'knuckle'
+      at.addScaledVector(towards,.008+.028*Math.sin(Math.PI*T.MathUtils.clamp((elapsed-.42)/.13,0,1))
+        +.014*Math.sin(Math.PI*T.MathUtils.clamp((elapsed-.57)/.14,0,1)))
+    } else if (kind==='brush') {
+      part = 'pad'
+      at.addScaledVector(towards,.006)
+      at.y += .025-.075*ease(elapsed,.44,.76)
+    }
+    arm.place(hand,aim,palm,shape,{at,weight:reach,part})
     if (elapsed>=1.2) close()
   }
   function update(dt:number,place:string,disabled:boolean,walking:boolean) {

@@ -5,6 +5,7 @@ import { box, rod, place, random, canvasMap, type Shop } from './kit'
 import { artMaterial } from './art'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { person } from '../../../../components/characters/people'
+import { idle } from '../../../../components/characters/people/holds'
 
 // Signs and a shut front read from road photographs: P03 (cola boards over a fruit store), P06 (tobacco light
 // box), P18 (a dentist's painted name board and a toothpaste bill) and P04 (a shutter and lattice gate).
@@ -371,14 +372,23 @@ export function shutterStudy(): Shop {
   model.scale.setScalar(1.04)
   bones.hipL.rotation.x = .28; bones.hipR.rotation.x = -.2; bones.kneeR.rotation.x = .16
   bones.torso.rotation.x = -.3; bones.head.rotation.x = -.45
-  bones.armR.rotation.x = .75; bones.armR.rotation.z = -.62; bones.armL.rotation.x = .2; bones.elbowL.rotation.x = 1.1
+  // The left upper arm stands off enough to clamp the paper; the right swings back with the stride.
+  bones.armR.rotation.x = -.28; bones.armR.rotation.z = .06; bones.elbowR.rotation.x = .35
+  bones.armL.rotation.x = .16; bones.armL.rotation.z = -.15; bones.elbowL.rotation.x = 1.1
   g.add(model)
   model.updateMatrixWorld(true)
   walker.update(0, .5)
-  const paper = place(g, new T.Group(), -.25, 1.15, .84, -.5)
-  paper.rotation.z = 1.15
-  place(paper, new T.Mesh(new T.BoxGeometry(.22, .11, .03), new T.MeshStandardMaterial({ color: '#f0ecdc', emissive: '#4a4840', roughness: .8 })), 0, 0, 0)
-  for (const y of [-.03, .02]) box(paper, [0, y, .017], [.2, .012, .001], '#8a5a4a')
+  for (const side of ['L', 'R'] as const) idle(walker, side, 11)
+  // Folded flat and pressed between the upper arm and the ribs, its ends showing before and behind.
+  model.updateMatrixWorld(true)
+  const under = g.worldToLocal(bones.armL.getWorldPosition(new T.Vector3()).lerp(bones.elbowL.getWorldPosition(new T.Vector3()), .62))
+  const ribs = g.worldToLocal(bones.torso.getWorldPosition(new T.Vector3())).sub(under).setY(0).normalize()
+  const ahead = new T.Vector3(0, 0, -1).applyQuaternion(model.quaternion).setY(-.3).projectOnPlane(ribs).normalize()
+  const paper = place(g, new T.Group(), 0, 0, 0)
+  paper.position.copy(under).addScaledVector(ribs, .05)
+  paper.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(ahead, new T.Vector3().crossVectors(ribs, ahead), ribs))
+  place(paper, new T.Mesh(new T.BoxGeometry(.24, .1, .022), new T.MeshStandardMaterial({ color: '#f0ecdc', emissive: '#4a4840', roughness: .8 })), 0, 0, 0)
+  for (const y of [-.03, .02]) box(paper, [0, y, -.013], [.2, .012, .001], '#8a5a4a')
   const wall = painted(512, 512, 71, (c, w, h, r) => {
     c.fillStyle = '#4c4842'
     c.fillRect(0, 0, w, h)
