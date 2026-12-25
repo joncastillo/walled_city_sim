@@ -1,6 +1,7 @@
 // Things modelled afresh with their own finishes, fittings and wear, under the names the room modules use. They take
 // the place of the older prop of the same name and are given nothing further when stood.
 import * as T from 'three'
+import { almirah } from '../../../components/household/almirah'
 import { rod } from '../../../engine/objects'
 import { narrated } from './narrated'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
@@ -22,6 +23,7 @@ const dumplingStools = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['
 }]))
 
 export const remade: Record<string, (seed: number) => T.Object3D> = {
+  almirah2: almirah,
   brushwheel: brushWheel,
   // The shared bare batten, lit, wired up to the 2.52 m ceiling with its length along x.
   tubelight: () => {
