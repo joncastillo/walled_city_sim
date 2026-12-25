@@ -274,59 +274,149 @@ function dtools() {
 }
 
 // ---- Tray rack ----
-// A crescent dumpling, flat underneath, its seam pinched into pleats along the top.
-let parcel: T.BufferGeometry | undefined
-function dumpling() {
-  if (parcel) return parcel
+// A crescent dumpling, flat underneath, its seam pinched into pleats along the top. No two hands fold alike, so there
+// are three, their pleats set differently.
+const parcels: T.BufferGeometry[] = []
+function dumpling(fold: number) {
+  if (parcels[fold]) return parcels[fold]
   const geo = new T.SphereGeometry(1, 20, 12), at = geo.attributes.position
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i)
     let y = at.getY(i), z = at.getZ(i)
-    const top = Math.max(0, y)
+    const top = Math.max(0, y), pleat = x * (10 + fold) + fold * .9
     if (y < 0) y *= .28
     z *= 1 - .78 * top * top
-    y += top ** 4 * (.16 * Math.abs(Math.sin(x * 11)) + .06)
-    z += x * x * 1.05 - .3 + top ** 4 * Math.sin(x * 11) * .16
+    y += top ** 4 * (.16 * Math.abs(Math.sin(pleat)) + .06)
+    z += x * x * (.95 + fold * .1) - .3 + top ** 4 * Math.sin(pleat) * .16
     at.setXYZ(i, x * .037, (y + .28) * .027, z * .019)
   }
   geo.computeVertexNormals()
-  return parcel = geo
+  return parcels[fold] = geo
 }
 
-function tray(g: T.Group, y: number, seed: number, filled: number) {
-  const r = random(seed)
-  box(g, [.682, .01, .392], [0, y + .007, .232], wood())
-  for (const z of [.028, .436]) box(g, [.69, .04, .012], [0, y + .02, z], bamboo())
-  for (const x of [-.339, .339]) box(g, [.012, .04, .396], [x, y + .02, .232], bamboo())
-  shade(g, .72, .46, [0, y + .0128, .232], '#efe8d4', .5, true)
+type Parcel = { x: number, z: number, turn: number, size: number, fold: number }
+// Where the dumplings lie on a tray: four rows of eight, set down by hand from the back left.
+function laid(seed: number, filled: number) {
+  const r = random(seed), out: Parcel[] = []
   for (let row = 0; row < 4; row++) for (let i = 0; i < 8; i++) {
-    if ((row * 8 + i) / 32 >= filled) return
-    add(g, dumpling(), dough(), [-.287 + i * .082 + (r() - .5) * .008, y + .012, .09 + row * .094 + (r() - .5) * .008], [0, (r() - .5) * .3, 0])
+    if ((row * 8 + i) / 32 >= filled) return out
+    out.push({ x: -.287 + i * .082 + (r() - .5) * .008, z: .09 + row * .094 + (r() - .5) * .008, turn: (r() - .5) * .3, size: .93 + r() * .13, fold: Math.floor(r() * 3) })
+  }
+  return out
+}
+
+// A tray with its floor at y + .012, drawn out from the rack by `out`. `hidden` leaves off what a cloth covers.
+function tray(g: T.Group, y: number, out: number, parcels: Parcel[], hidden = Infinity) {
+  box(g, [.682, .01, .392], [0, y + .007, .232 + out], wood())
+  for (const z of [.028, .436]) box(g, [.69, .04, .012], [0, y + .02, z + out], bamboo())
+  for (const x of [-.339, .339]) {
+    box(g, [.012, .04, .396], [x, y + .02, .232 + out], bamboo())
+    // The nails through the corners, and flour packed into the joint.
+    for (const h of [.01, .029]) add(g, new T.SphereGeometry(.0028, 6, 4), iron(), [x * .982, y + h, .442 + out])
+  }
+  shade(g, .66, .38, [0, y + .0126, .232 + out], '#efe8d4', .55, true)
+  // Floury thumbs have taken hold of the front lip at both ends.
+  for (const x of [-.22, .2]) shade(g, .15, .034, [x, y + .026, .4432 + out], '#e8e0ca', .5)
+  for (const d of parcels) {
+    if (d.x > hidden) continue
+    add(g, dumpling(d.fold), dough(), [d.x, y + .012, d.z + out], [0, d.turn, 0]).scale.setScalar(d.size)
+  }
+}
+
+// A damp cloth thrown over the full top tray, a little askew: it rests on the lips, rises over each dumpling under it
+// and falls over the front. The left end of the tray is left showing.
+function dampCloth(g: T.Group, y: number, parcels: Parcel[]) {
+  const left = -.19, wide = .508, back = .034, lip = .447, fall = .17
+  sheet(g, cotton('#8a3a30'), 56, 66, (u, v) => {
+    const x = left + u * wide + (1 - v) * .012, run = (1 - v) * (lip - back + fall + Math.sin(u * 5.3) * .016)
+    const over = Math.max(0, run - (lip - back)), z = back + Math.min(run, lip - back)
+    // Slack at the loose end, taut across the lips elsewhere.
+    let h = .025 + .018 * T.MathUtils.smoothstep(u, 0, .12)
+    for (const d of parcels) h = Math.max(h, .058 * d.size - ((x - d.x) / .045) ** 2 * .024 - ((z - d.z) / .042) ** 2 * .024)
+    h += .0022 * Math.max(0, Math.sin(u * 31 + v * 13) * Math.sin(u * 9 - v * 23))
+    const hang = Math.min(1, over * 12)
+    return [x + Math.sin(run * 9) * .006, y + h - over, z + Math.min(over, .012) * .8 + hang * (Math.sin(u * 27) * .009 + .008)]
+  })
+}
+
+// Bamboo's grain runs up a pole, so the map is turned to suit: u by height, v round the pole.
+function pole(g: T.Group, x: number, z: number, nodes: number[], tall: number) {
+  const radius = (y: number) => .019 - .003 * y / tall
+  const profile: [number, number][] = [[.001, 0], [radius(0) * .9, 0], [radius(0), .006]]
+  for (const y of nodes) profile.push([radius(y), y - .016], [radius(y) + .0032, y], [radius(y) * .95, y + .005], [radius(y), y + .02])
+  // Cut off above a node, the end open.
+  profile.push([radius(tall), tall], [radius(tall) * .68, tall], [radius(tall) * .6, tall - .022], [.001, tall - .022])
+  const m = lathe(g, profile, bamboo(), [x, 0, z], 18), at = m.geometry.attributes.position, uv = m.geometry.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getY(i) / tall * 1.6, uv.getX(i))
+  for (const y of nodes) ring(g, radius(y) + .0024, .0013, [x, y + .001, z], darkwood(), [Math.PI / 2, 0, 0])
+  // Its foot is black from years of mop water, unevenly up the pole.
+  const wet = new T.CylinderGeometry(radius(0) + .0006, radius(0) + .0006, .07, 18, 1, true), foot = wet.attributes.position
+  for (let i = 0; i < foot.count; i++) if (foot.getY(i) > 0) foot.setY(i, .012 + Math.sin(Math.atan2(foot.getZ(i), foot.getX(i)) * 3 + x * 20 + z * 9) * .016)
+  add(g, wet, skin('works-bamboo-foot', '#4a3820', { streak: 40, roughness: .4 }), [x, .036, z])
+}
+
+// Split rattan wound three times round a joint, `deep` enough to take in a rail tied in front of the pole.
+function lashing(g: T.Group, x: number, y: number, z: number, deep: number) {
+  const turns: P[] = Array.from({ length: 37 }, (_, i) => {
+    const a = i / 12 * Math.PI * 2
+    return [x + Math.cos(a) * .0205, y + (i / 36 - .5) * .026, z + Math.sin(a) * deep]
+  })
+  tube(g, turns, .0026, skin('works-rattan', '#8c6a34', { streak: 30, roughness: .5 }), 5)
+  // The loose end, tucked under and left sticking out.
+  tube(g, [turns[36], [x + .027, y + .018, z + .008], [x + .034, y + .008, z + .012]], .0018, skin('works-rattan', '#8c6a34'), 4)
+}
+
+// Flour shaken off the trays onto the floor: a dusting, thickest under the front, with crumbs of dough in it.
+function spilt(g: T.Group) {
+  const material = once('works-spilt', () => new T.MeshStandardMaterial({ roughness: .98, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, map: canvasMap(512, 256, c => {
+    const r = random(613)
+    for (let i = 0; i < 2600; i++) {
+      // Two draws summed, to heap the specks toward the middle.
+      const x = 256 + (r() + r() - 1) * 240, y = 128 + (r() + r() - 1) * 120, size = .5 + r() ** 3 * 3.2
+      c.fillStyle = 'rgba(226,218,198,' + (.18 + r() * .55) + ')'
+      c.beginPath(); c.ellipse(x, y, size, size * (.5 + r() * .5), r() * 3.1, 0, Math.PI * 2); c.fill()
+    }
+    // A heel has dragged through it.
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = 'rgba(0,0,0,.75)'
+    c.beginPath(); c.ellipse(318, 140, 22, 46, .7, 0, Math.PI * 2); c.fill()
+    c.globalCompositeOperation = 'source-over'
+  }) }))
+  add(g, new T.PlaneGeometry(.82, .4), material, [.03, .009, .53], [-Math.PI / 2, 0, 0])
+  const r = random(71)
+  for (let i = 0; i < 9; i++) {
+    const size = .004 + r() * .006
+    add(g, new T.SphereGeometry(size, 7, 5), dough(), [(r() - .5) * .56, size * .3, .47 + r() * .19], [0, r() * 3, 0]).scale.set(1.3, .34, .9)
   }
 }
 
 function dtrayrack() {
-  const g = new T.Group()
+  const g = new T.Group(), tall = 1.755
   shade(g, .95, .7, [0, .004, .25], '#0c0a08', .9, true)
   shade(g, .9, .55, [.04, .007, .48], '#d9d2c0', .34, true)
   shade(g, .95, 1.95, [.03, .92, .002], '#171209', .55)
+  spilt(g)
   for (const x of [-.36, .36]) {
-    for (const z of [.03, .434]) {
-      rod(g, [x, 0, z], [x, 1.74, z], .019, bamboo(), 10, .016)
-      for (let k = 0; k < 5; k++) ring(g, .0185, .0028, [x, .12 + k * .39 + (z > .1 ? .05 : 0), z], darkwood(), [Math.PI / 2, 0, 0])
+    for (const z of [.03, .434]) pole(g, x, z, [0, 1, 2, 3, 4].map(k => .12 + k * .39 + (z > .1 ? .05 : 0)), tall)
+    // A runner under each tray, its front end rubbed round.
+    for (const y of [.17, .41, .65, .89, 1.13, 1.37, 1.61]) {
+      box(g, [.022, .018, .4], [x * .955, y - .01, .232], darkwood())
+      rod(g, [x * .955, y - .01, .43], [x * .955, y - .01, .446], .009, wood(), 8, .006)
     }
-    for (const y of [.17, .41, .65, .89, 1.13, 1.37, 1.61]) box(g, [.022, .018, .4], [x * .955, y - .01, .232], darkwood())
   }
-  rod(g, [-.36, .09, .03], [.36, 1.7, .03], .009, darkwood(), 6)
-  for (const y of [.1, 1.72]) rod(g, [-.36, y, .434], [.36, y, .434], .012, bamboo())
-  // Filled as the morning goes: the lower trays are waiting.
-  ;[0, .25, 1, 1, .7, 1, 0].forEach((filled, n) => tray(g, .17 + n * .24, 17 + n, filled))
-  // A damp cloth over the top tray, falling over its front.
-  sheet(g, cotton('#8a3a30'), 24, 24, (u, v) => {
-    const x = (u - .46) * .6, run = (1 - v) * .66, over = Math.max(0, run - .42)
-    return [x + Math.sin(run * 9) * .008, 1.668 - over + Math.sin(u * 19 + v * 4) * .006 + Math.sin(u * 7 - v * 11) * .006 * (over ? .3 : 1),
-      .035 + Math.min(run, .42) + Math.min(over, .02) + (over ? Math.sin(u * 26) * .012 * Math.min(1, over * 9) + .006 : 0)]
-  })
+  // The brace goes behind the trays, the two front rails across the face of the poles.
+  rod(g, [-.36, .09, .011], [.36, 1.7, .011], .008, darkwood(), 8)
+  for (const y of [.1, 1.72]) rod(g, [-.385, y, .457], [.385, y, .457], .012, bamboo())
+  for (const [x, y] of [[-.36, .09], [.36, 1.7]]) lashing(g, x, y, .026, .024)
+  for (const x of [-.36, .36]) for (const y of [.1, 1.72]) lashing(g, x, y, .445, .028)
+  // Filled as the morning goes: the lower trays are waiting. They are pushed home unevenly; the upper ones sit square
+  // behind the cloths.
+  const out = [.024, .006, .018, .01, 0, 0, 0]
+  ;[0, .25, 1, 1, .7, 1].forEach((filled, n) => tray(g, .17 + n * .24, out[n], laid(17 + n, filled)))
+  const top = laid(23, 1)
+  tray(g, 1.61, 0, top, -.11)
+  dampCloth(g, 1.61, top)
+  add(g, new T.SphereGeometry(.006, 8, 6), iron(), [.36, 1.47, .453])
   ring(g, .02, .003, [.36, 1.45, .456], iron())
   rag(g, [.355, 1.435, .465], .17, .4, '#35507c', 4)
   return g
