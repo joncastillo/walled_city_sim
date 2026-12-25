@@ -355,7 +355,8 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    (http://127.0.0.1:8791): fetch from the workers, read each machine's finished steps, results, changed files,
    pictures before and after and the text difference, then Merge and push one machine or all. The buttons only
    ask: the push loop merges, runs every check and pushes if all pass. Untick the automatic box to merge nothing
-   without a button.
+   without a button. The same page lists every rented machine with its task and a Cancel task and stop button:
+   the agent ends, the machine takes no new task, and its unfinished objects go back to the front of the queue.
    The workers do not post to the review page themselves. `python tools-project/rented-agents/post_progress.py`
    does it from the copies `fleet.py collect` keeps on the PC: one entry per job with the worker's own score out of
    100, its weakest point, what changed and its newest capture. Done means the machine's commits are on origin main.

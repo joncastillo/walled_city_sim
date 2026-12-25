@@ -112,16 +112,3 @@ export function litRender(width: number, height: number, at: [number, number]) {
   skin.emissiveIntensity = .5
   return mesh
 }
-
-// The whitewash inside the open door: brightest high up, greasy at the foot.
-export function roomWall(width: number, height: number, seed: number, glow: number) {
-  return face(width, height, glow, (c, w, h) => {
-    const r = random(seed)
-    const g = c.createLinearGradient(0, 0, 0, h)
-    g.addColorStop(0, '#e4e0cc'); g.addColorStop(.55, '#aaa38c'); g.addColorStop(1, '#4f4434')
-    c.fillStyle = g; c.fillRect(0, 0, w, h)
-    mottle(c, r, w, h, 150, 'rgba(96,78,50,.18)', 26)
-    runs(c, r, w, h, 20)
-    speckle(c, r, w, h, 16)
-  })
-}
