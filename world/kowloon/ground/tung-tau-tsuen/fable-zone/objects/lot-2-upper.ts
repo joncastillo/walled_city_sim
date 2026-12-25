@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { zone } from '../plan'
 import { blend, rng, type P3 } from './lot-1-kit'
-import { aerial, cage, cooler, leanSheet, plant, stack, washing, type Set } from './lot-1-fittings'
+import { aerial, cage, cooler, leanSheet, openLeaf, plant, stack, washing, type Set } from './lot-1-fittings'
 import { GROUND } from './lot-1-upper'
 
 // Lot 2 above the shop: every balcony has been closed in with a rendered apron and a band of small-paned steel
@@ -16,17 +16,6 @@ const framePaints = ['#5f7f6a', '#c9c3ae', '#6a4a38', '#52687e', '#8b8a82', '#3f
 const panes = ['pane', 'paneCurtain', 'pane', 'paneGlow']
 // Where the two drains run down the front: the soil stack and, on a window post, the rainwater pipe.
 const SOIL = .58, RAIN = 1.067
-
-// One leaf of two panes, hinged on its west edge and pushed open toward the street.
-function openLeaf(s: Set, x: number, y0: number, y1: number, z: number, wide: number, swing: number, paint: string, pane: string) {
-  const place = new T.Matrix4().makeTranslation(x, 0, z).multiply(new T.Matrix4().makeRotationY(swing))
-  const bar = (bx: number, by: number, bw: number, bh: number) => s.iron.add(new T.BoxGeometry(bw, bh, .02).translate(bx, by, 0).applyMatrix4(place), paint)
-  bar(wide / 2, y0 + .011, wide, .022); bar(wide / 2, y1 - .011, wide, .022); bar(wide / 2, (y0 + y1) / 2, wide, .016)
-  bar(.011, (y0 + y1) / 2, .022, y1 - y0); bar(wide - .011, (y0 + y1) / 2, .022, y1 - y0)
-  for (const side of [0, Math.PI]) s.sheet.add(new T.PlaneGeometry(wide - .03, y1 - y0 - .03).rotateY(Math.PI + side).translate(wide / 2, (y0 + y1) / 2, side ? .004 : -.004).applyMatrix4(place), '#ffffff', { rect: s.rect(pane) })
-  // The stay that holds it open.
-  s.iron.rod([x + .02, y0 + .03, z], [x + Math.cos(swing) * wide * .6, y0 + .03, z - Math.sin(swing) * wide * .6], .004, '#3c3a36', 4)
-}
 
 function floor(s: Set, level: number, y0: number, r: () => number) {
   const paint = paints[Math.floor(r() * paints.length)], apron = blend(paint, '#8d8778', .05 + r() * .3), frame = framePaints[Math.floor(r() * framePaints.length)]
