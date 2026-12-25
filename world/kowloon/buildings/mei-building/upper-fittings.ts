@@ -4,7 +4,7 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { clothesPeg, loosePeg } from '../../../../components/household/clothes-peg'
 import { roofScreed } from '../../../../components/architecture/roof-screed'
-import { pipeBand, pipeRuns, pipeStay, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
+import { pipeBand, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
 import { aged } from '../../../../materials/oxidation'
 import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
 
@@ -120,22 +120,17 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     const outlet = roofOutlet(.105, .17)
     outlet.position.set(stack.x, y + .002, inner.south - .17)
     g.add(outlet)
-    // Bands back to the parapet, a stay down on to the coping (its top is at y + 1.056), a tarred repair above that,
-    // the rust run off the head and the open head of the vent.
+    // Bands back to the parapet, a tarred repair above the coping and the open head of the vent.
     for (const h of [y - .3, y + .62]) {
-      const band = pipeBand(.065, stack.z - lot.south)
+      const band = pipeBand(.065, .08)
       band.position.set(stack.x, h, stack.z)
       g.add(band)
     }
-    const stay = pipeStay(.065, .032)
-    stay.position.set(stack.x, y + 1.088, stack.z)
     const patch = tarPatch(.065)
-    patch.position.set(stack.x, y + 1.205, stack.z)
-    const wash = pipeRuns(.065, .35)
-    wash.position.set(stack.x, y + 1.24, stack.z)
+    patch.position.set(stack.x, y + 1.19, stack.z)
     const head = ventHead(.065)
     head.position.set(stack.x, y + 1.5, stack.z)
-    g.add(stay, patch, wash, head)
+    g.add(patch, head)
   })
   about(g, 'home-pigeon-loft', () => {
     // A water tin, spilt grain and droppings before the loft.
