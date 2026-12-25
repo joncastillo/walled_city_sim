@@ -681,7 +681,7 @@ function flakedBay(o: T.Group) {
   // Name the vent, fuse boxes and pipes for the narration.
   for (const part of set.children) {
     const { x, y } = part.position
-    const id = x < -.15 && y > .4 ? 'lane-wall-vent' : x > .26 && x < .42 && y > -.45 && y < .2 ? 'lane-fuse-boxes' : x > .2 && x <= .3 ? 'pipe' : ''
+    const id = x < -.15 && y > .4 ? 'lane-wall-vent' : x > .26 && x < .42 && y > -.45 && y < .2 ? 'lane-fuse-boxes' : x > .17 && x <= .3 ? 'pipe' : ''
     if (id) tag(part, id)
   }
 }
