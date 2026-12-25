@@ -11,7 +11,7 @@ import { occupancy } from '../../../north-block/road-roof-kit'
 // (road-city4-boards.ts numbers them), and is left out if it would pass through anything. Depths are inferred.
 type XYZ = [number, number, number]
 
-export function rightSigns(g: T.Group, wall: (x: number) => number | null) {
+export function rightSigns(g: T.Group, wall: (x: number, y: number) => number | null) {
   g.updateMatrixWorld(true)
   const board = (n: number) => {
     const sign = g.children.find(o => o.name === 'road-city4-board-' + n || o.getObjectByName('road-city4-board-' + n))
@@ -52,7 +52,7 @@ export function rightSigns(g: T.Group, wall: (x: number) => number | null) {
     // The plant behind the tall white board: a pot on a two-rod arm from the front, part hidden by the board.
     const y = tall.y + tall.h * .12
     spot: for (const out of [.2, .4, .65, .9, 1.2]) for (const off of [.16, .3, .06, -.2]) {
-      const x = tall.x - off - tall.w / 2, z = tall.z + out, face = wall(x)
+      const x = tall.x - off - tall.w / 2, z = tall.z + out, face = wall(x, y)
       if (face == null || !room.clear(room.box(x - .2, y - .02, z - .2, x + .2, y + .62, z + .2))) continue
       if (!free([x, y - .04, z], [x, y - .04, face - .03], .02)) continue
       const bunch = new T.Group()
@@ -80,7 +80,7 @@ export function rightSigns(g: T.Group, wall: (x: number) => number | null) {
       const b: XYZ = [skin.x - skin.w * .5 - .12 + dx, skin.y + skin.h * .9 + dy, z]
       if (!free(a, b, .012)) continue
       rod(braces, a, b, .011, iron, 6)
-      const face = wall(b[0])
+      const face = wall(b[0], b[1])
       if (face != null && free([b[0], b[1], z + .03], [b[0], b[1], face - .02], .012)) {
         rod(braces, b, [b[0], b[1], face], .011, iron, 6)
         box(braces, [b[0], b[1], face - .007], [.08, .08, .012], iron)
@@ -94,23 +94,35 @@ export function rightSigns(g: T.Group, wall: (x: number) => number | null) {
   if (low) {
     // The dark sloping edge of an old awning running up past the low boards, on two arms from the wall.
     // The nearest clear run to where the photograph has it, as long as the irons there allow.
-    const runs = [1.45, 1.25, 1.05].flatMap(rise => [.2, .36, .72, .9, 1.1].flatMap(depth =>
+    // It climbs from beside one low board to under the two-dentists' board, in front of the boards, so that both
+    // still read; behind them is the fallback.
+    const runs = [1.15, 1.05, 1.3].flatMap(rise => [-.2, -.3, -.42, -.55, -.7, -.85, .2, .36, .72, .9, 1.1].flatMap(depth =>
       [0, -.15, .15, -.3, .3].map(shift => ({ rise, depth, shift }))))
     for (const { rise, depth, shift } of runs) {
       const z = low.z + depth
-      const a: XYZ = [low.x - .1 + shift, low.y - .85, z], b: XYZ = [a[0] - rise * .5, a[1] + rise, z]
-      if (!free(a, b, .115)) continue
+      const a: XYZ = [low.x + .4 + shift, low.y - .85, z], b: XYZ = [a[0] - rise * .5, a[1] + rise, z]
+      if (!free(a, b, .18)) continue
       const awning = new T.Group(), length = Math.hypot(b[0] - a[0], b[1] - a[1])
       const slab = new T.Group()
-      box(slab, [0, 0, 0], [length, .2, .045], aged('#55504a'))
-      box(slab, [0, .108, -.006], [length + .02, .018, .075], aged('#6e4a34'))
-      for (let x = -length / 2 + .08; x < length / 2; x += .11) box(slab, [x, -.005, -.029], [.024, .185, .012], aged('#3f3b36'))
-      wire(slab, [[-length / 2, -.11, -.02], [-length / 6, -.135, -.025], [length / 5, -.11, -.02], [length / 2, -.125, -.02]], .008, '#1f1d19')
+      // Weathered canvas laced to a rusty angle along its top: one sheet with a slack, ragged lower hem, and long
+      // shallow folds running down its length.
+      const canvas = aged('#77797a'), crease = aged('#63666a'), half = length / 2
+      const hem = [[-half, -.19], [-half * .7, -.23], [-half * .36, -.2], [-half * .05, -.25], [half * .3, -.205], [half * .62, -.235], [half, -.17]]
+      const shape = new T.Shape([new T.Vector2(-half, .12), ...hem.map(([x, y]) => new T.Vector2(x, y)), new T.Vector2(half, .12)])
+      const sheet = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .012, bevelEnabled: false }), canvas)
+      sheet.position.z = -.006
+      sheet.scale.y = .8
+      sheet.position.y = .025
+      slab.add(sheet)
+      box(slab, [0, .128, 0], [length + .02, .022, .04], aged('#6e4a34'))
+      for (const [y0, y1, z] of [[.08, .04, -.009], [.01, -.07, -.01], [-.07, -.1, -.0085]])
+        rod(slab, [-half + .03, y0, z], [half - .03, y1, z], .007, crease, 5)
+      wire(slab, hem.map(([x, y]): XYZ => [x, y * .8 + .037, -.012]), .004, '#2a2721')
       slab.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z)
       slab.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0])
       awning.add(slab)
       for (const t of [.12, .9]) {
-        const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, face = wall(x)
+        const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, face = wall(x, y)
         if (face == null || !free([x, y, z + .1], [x, y, face - .02], .014)) continue
         rod(awning, [x, y, z + .02], [x, y, face], .013, iron, 6)
         box(awning, [x, y, face - .007], [.08, .1, .012], iron)
