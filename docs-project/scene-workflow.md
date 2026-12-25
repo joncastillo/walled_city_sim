@@ -351,6 +351,11 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    merges from those patches when a machine cannot be reached or is gone, so no work depends on the PC being on.
    `fleet.py tx2` installs the sender; `fleet.py start` does it for new machines. The address and key are in
    `.local/fable-fleet/tx2-worker.json`, never in Git.
+   **Review and merge by hand.** `python tools-project/rented-agents/merge_page.py` serves a page on this PC
+   (http://127.0.0.1:8791): fetch from the workers, read each machine's finished steps, results, changed files,
+   pictures before and after and the text difference, then Merge and push one machine or all. The buttons only
+   ask: the push loop merges, runs every check and pushes if all pass. Untick the automatic box to merge nothing
+   without a button.
    The workers do not post to the review page themselves. `python tools-project/rented-agents/post_progress.py`
    does it from the copies `fleet.py collect` keeps on the PC: one entry per job with the worker's own score out of
    100, its weakest point, what changed and its newest capture. Done means the machine's commits are on origin main.
