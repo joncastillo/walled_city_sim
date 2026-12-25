@@ -37,7 +37,7 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   said('shop-salon-radio')
   // A tin tray of rollers, tipped out, with a few on the floor of it.
   const tray = new T.Mesh(new RoundedBoxGeometry(.2, .02, .14, 2, .006), plastic('#8f958f', .35))
-  tray.position.set(x + .03, top + .01, -.8)
+  tray.position.set(x - .01, top + .01, -.8)
   tray.rotation.y = -.2
   room.add(tray)
   for (let i = 0; i < 9; i++) {
@@ -135,10 +135,9 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   if (!fitted) rod(room, [.02, 2.62, -layout.width / 2 + .34], [.5, 2.62, -layout.width / 2 + .34], .012, '#2f2b26', 8)
   if (!fitted) for (const dz of [-.08, .08]) rod(room, [.42, 2.62, -layout.width / 2 + .34 + dz], [.42, 2.6, -layout.width / 2 + .34 + dz], .004, '#2f2b26', 5)
   said('shop-salon-blade-sign')
-  // A small shrine high on the mirror wall, above the mirror at one end.
+  // A small shrine high on the back wall, above the counter at the far end.
   const altar = shrine()
-  // Its shelf sits clear above the mirror's frame.
-  altar.position.set(-layout.depth + .006, 2.05, -1.3)
+  altar.position.set(-layout.depth + .01, 1.5, -1.3)
   altar.rotation.y = Math.PI / 2
   altar.scale.setScalar(.85)
   room.add(altar)
@@ -162,7 +161,7 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   room.add(bucket)
   said('shop-salon-bucket')
   const back = -layout.depth + .012
-  wire(room, [[back, 2.305, .86], [back, 2.2, .9], [back, 2.07, .85], [back, 1.975, .76], [back, 1.975, .66], [back + .016, 2.028, .614]], .006, '#2a2723')
+  wire(room, [[back, 2.2, .9], [back, 2.07, .85], [back, 1.975, .76], [back, 1.975, .66], [back + .016, 2.028, .614]], .006, '#2a2723')
   const socket = wallSocket()
   socket.position.set(back - .01, 2.08, .62)
   socket.rotation.y = Math.PI / 2

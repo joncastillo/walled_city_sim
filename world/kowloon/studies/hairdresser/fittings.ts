@@ -26,14 +26,6 @@ export function station(g: T.Group, cupboard = true) {
   // A brass wearing strip along the front edge, screwed every half metre.
   box(g, [x+.166,.875,0], [.006,.021,3.231], shopFinish('oldbrass', .38, .8))
   for (let z = -1.55; z < 1.6; z += .516) rod(g, [x+.168,.875,z], [x+.1705,.875,z], .0045, nickel, 10)
-  // Iron brackets screwed to the wall under each upright carry the two shelves. Inferred.
-  const iron = shopFinish('tinplate', .62, .5, '#6a5646', .5), wall = -layout.depth
-  for (const z of [-1.6, -0.79, 0, 0.79, 1.6]) {
-    box(g, [wall + .003, .49, z], [.006, .17, .028], iron)
-    box(g, [wall + .141, .571, z], [.282, .006, .022], iron)
-    rod(g, [wall + .008, .42, z], [wall + .262, .566, z], .007, iron, 8)
-    for (const y of [.44, .545]) rod(g, [wall + .005, y, z], [wall + .0095, y, z], .006, nickel, 8)
-  }
   const said = sections(g)
   if (cupboard) storage(g, wood)
   said('shop-salon-cupboard')
