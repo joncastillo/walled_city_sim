@@ -16,6 +16,7 @@ import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
+import { wearFace } from './faces'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
@@ -27,6 +28,8 @@ export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'por
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string, stringVest?: boolean,
   /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
   ownSkin?: boolean, shoes?: string,
+  /** This one person's face, by the id it was made under (tools-project/faces/pack.py). */
+  face?: string,
   /** Multipliers on the cast's skin and hair pictures, in linear light, to tell figures that share a head apart. */
   skin?: [number, number, number], hair?: [number, number, number] }
 
@@ -208,6 +211,10 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       faces.push(mesh)
     }
   })
+  if (clothes.face) {
+    const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
+    wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
+  }
   // A slightly narrower head and jaw for Mei; hair and ears are children of the head bone and follow.
   if (name === 'mei') bones.head.scale.set(.955, 1, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}

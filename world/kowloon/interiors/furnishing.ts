@@ -40,6 +40,7 @@ import { clinicProps } from '../../../components/household/clinic-things'
 import { surgeryProps } from '../../../components/household/surgery'
 import { surgeryProps as surgeryThings } from '../../../components/household/surgery-things'
 import { roomPeople } from '../../../components/characters/room-people'
+import { seatFace } from '../../../components/characters/people/faces'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { highRack } from '../../../components/household/crowded-wall/high-rack'
 import { brothelProps } from '../../../components/household/brothel'
@@ -296,6 +297,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.
     const piece = anew ?? (prop ? prop.clone() : fresh?.() ?? made.get(kind)!.clone())
     meiExtras(kind, piece)
+    if (roomPeople[kind]) seatFace(kind, x, z, y, piece)
     // The bake moves each geometry into place and merges by material, so no geometry may be shared.
     // People stay out of the bake and keep sharing the cast's geometry.
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })

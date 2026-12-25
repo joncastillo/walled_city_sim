@@ -147,6 +147,19 @@ outline and features.
 Weak points: the sides and back take one plain skin tone or hair colour taken
 as black, so grey or white hair is not handled yet.
 
+## A face for each person
+
+A person needs no head file of their own. `tools-project/faces/pack.py` paints a new Krea portrait on their cast
+head and keeps only a 1024 px picture and the moved points (about 0.14 MB), in `components/characters/faces/`.
+`person(cast, { face: id })` wears it. People placed by furniture in Mei's building are named in
+`tools-project/faces/seats-by-room.json`; run `node tools-project/faces/seats.mjs` on it after moving a seat.
+
+- A face is fetched once its owner has been within 6 m and on screen for a second. Below high graphics the picture
+  is halved. Low graphics keeps the cast's heads.
+- Ask for black hair. Grey and white hair are still painted black.
+- Render every new face on a head before keeping it: the flat picture hides white patches, stripes and dark necks.
+- Then check in the game that it arrives. A studio render does not test which seat gets which face.
+
 ## Faults to check on every head
 
 The owner found each of these by eye on 2026-12-26. Look for all of them, close

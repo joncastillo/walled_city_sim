@@ -102,10 +102,12 @@ for ids in ([33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],[362,
     keep=np.zeros_like(spot); cv2.fillPoly(keep,[B[ids].astype(np.int32)],255); spot[cv2.dilate(keep,np.ones((ph//80,)*2,np.uint8))>0]=0
 photo=cv2.inpaint(photo,cv2.dilate(spot,np.ones((ph//150,)*2,np.uint8)),ph//100,cv2.INPAINT_TELEA)
 lab=cv2.cvtColor(photo,cv2.COLOR_BGR2LAB).astype(np.float32); L=lab[...,0]
-m=((photo[...,2].astype(int)-photo[...,0]>30)&(L>90)).astype(np.float32); sig=photo.shape[0]/28
+m=((photo[...,2].astype(int)-photo[...,0]>30)&(L>90)).astype(np.float32)
+# Highlights are pale, so they fall out of the skin colour: close over them, or they stay as white patches.
+m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(photo.shape[0]//12,)*2)); sig=photo.shape[0]/28
 base=cv2.GaussianBlur(L*m,(0,0),sig)/np.maximum(cv2.GaussianBlur(m,(0,0),sig),.05)
 fine=L-cv2.GaussianBlur(L,(0,0),5); broad=L-fine-base; fine=np.minimum(fine,3); broad=np.where(broad>0,broad*.3,broad)
-lab[...,0]=np.clip(L+m*(np.median(L[m>0])*.35+base*.65+broad*.45+fine-L),0,255)
+lab[...,0]=np.clip(L+m*(np.median(L[m>0])*.35+base*.65+broad*.8+fine*1.35-L),0,255)
 shine=np.clip(broad/14+fine/10,0,1)*m
 for c in (1,2): lab[...,c]+=(np.median(lab[...,c][m>0])-lab[...,c])*np.maximum(shine,.35*m)
 even=cv2.cvtColor(lab.astype(np.uint8),cv2.COLOR_LAB2BGR)
@@ -132,10 +134,16 @@ crown=np.maximum(crown,cv2.morphologyEx(darkphoto.astype(np.float32),cv2.MORPH_C
 back=used&(world[...,2]>ec[2]+.088)&(world[...,1]>ec[1]-.04)&~((np.hypot((np.mgrid[0:size,0:size][1]*(1100/size)-243)/85,(np.mgrid[0:size,0:size][0]*(1100/size)-392)/98)<1)|(np.hypot((np.mgrid[0:size,0:size][1]*(1100/size)-852)/85,(np.mgrid[0:size,0:size][0]*(1100/size)-392)/98)<1))
 crown=np.maximum(crown,back.astype(np.float32))
 crown=cv2.GaussianBlur(crown,(0,0),size/250)
+# The two halves of the head meet at the top of the map: no stripe of skin is left between their hair.
+closed=cv2.morphologyEx(crown,cv2.MORPH_CLOSE,np.ones((1,size//8),np.uint8))
+crown=np.where(np.arange(size)[:,None]<size*.18,np.maximum(crown,closed),crown).astype(np.float32)
 weight=(inside*front*used*(1-crown)).astype(np.float32)
 # The rest of the skin takes the portrait's tone.
 skin=(atlas[...,2].astype(int)-atlas[...,0])>30
 core=weight>.95
+# The face is as light as the cast's own head, so that it matches that body's arms and neck.
+lit=np.median(atlas[core&skin],0).mean()/max(np.median(sample[core&skin],0).mean(),1)
+sample=np.clip(sample*np.clip(lit,.92,1.3),0,255).astype(np.uint8)
 ratio=np.median(sample[core&skin],0)/np.maximum(np.median(atlas[core&skin],0),1)
 # Outside the portrait: one plain skin tone with the stock painting's fine grain, so no old shading shows.
 tone=np.median(sample[core&skin],0)
@@ -143,20 +151,34 @@ grain=atlas.astype(np.float32)-cv2.GaussianBlur(atlas,(0,0),size/500).astype(np.
 yy,xx=np.mgrid[0:size,0:size]*(1100/size)
 ears=((np.hypot((xx-243)/85,(yy-392)/98)<1)|(np.hypot((xx-852)/85,(yy-392)/98)<1))
 bare=cv2.GaussianBlur((skin&~ears&(atlas.mean(2)>85)).astype(np.float32),(0,0),size/300)[...,None]
-stockhair=atlas.astype(np.float32).mean(2)<82
+# A woman's long side hair is painted on the head mesh: nothing is flattened into skin there.
+locks=who in ('mum','nurse')
+if locks: bare*=0
+# Dark paint on the lower front of the face is stock shading or a mark, never hair.
+lowface=used&(world[...,2]<ec[2]+.06)&(sc[...,1]>T[[70,105,334,300],1].max())&(np.abs(sc[...,0]-(T[356,0]+T[127,0])/2)<.8*half)
+stockhair=(atlas.astype(np.float32).mean(2)<82)&~lowface
 skin&=~stockhair
 bare*=(~stockhair)[...,None]
 tinted=np.clip(atlas*ratio,0,255)
 rest=np.where(skin[...,None],tinted,atlas).astype(np.float32)
 rest=rest*(1-bare*.85)+np.clip(tone+grain,0,255)*bare*.85
+# Under the chin the stock painting's beard shading and marks go altogether.
+chin=cv2.GaussianBlur((lowface&(sc[...,1]>T[152,1]-.04*tall)).astype(np.float32),(0,0),size/300)[...,None]
+if locks: chin*=0
+rest=rest*(1-chin)+np.clip(tone+np.clip(grain,-8,8),0,255)*chin
 soft=cv2.GaussianBlur(weight,(0,0),size/600)[...,None]
 new=rest*(1-soft)+sample*soft
 # Skin below the line, hair above it.
 dark=np.array([16,18,22],np.float32)+np.clip(grain*.5,-8,14)
-low=(used&(world[...,2]<ec[2]+.07)&(sc[...,1]>line)&(sc[...,1]<T[152,1])&(new.mean(2)<130)).astype(np.float32)
+low=(used&(world[...,2]<ec[2]+.07)&(sc[...,1]>line)&(sc[...,1]<T[152,1])&(np.abs(sc[...,0]-(T[356,0]+T[127,0])/2)<.8*half)&(new.mean(2)<80)).astype(np.float32)
 low=cv2.GaussianBlur(low,(0,0),size/500)[...,None]*(1-soft)
 new=new*(1-low)+np.clip(tone+grain,0,255)*low
 new=(new*(1-crown[...,None])+dark*crown[...,None]).astype(np.uint8)
+# The head's painting runs a little past its edges, so that no seam shows where its two halves meet.
+near,label=cv2.distanceTransformWithLabels((~used).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
+from_=np.zeros((label.max()+1,3),np.uint8); from_[label[used]]=new[used]
+rim=~used&(near<size/32)&(np.arange(size)[:,None]<size*.72)
+new[rim]=from_[label[rim]]
 cv2.imwrite(out+'.map.png',new)
 data=cv2.imencode('.webp',new,[cv2.IMWRITE_WEBP_QUALITY,93])[1].tobytes(); im['mimeType']='image/webp'
 b+=b'\0'*(-len(b)%4); view['byteOffset']=len(b); view['byteLength']=len(data); b+=data; b+=b'\0'*(-len(b)%4)
