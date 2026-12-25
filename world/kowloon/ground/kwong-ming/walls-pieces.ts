@@ -10,9 +10,10 @@ import { tier } from '../../../../engine/quality'
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { leafBlade, leafFinishes, sprig } from './walls-plants'
 import { fanCage } from './walls-fan-cage'
+import { plateDoor } from './walls-plate-door'
 
 // Walls, doors and balcony pieces built from P25, P46 and P43. Each faces +z with its back on a wall.
-// Positions are inferred; the chalk number is copied from the photo's door as a plain tally.
+// Positions are inferred.
 
 function scanned(name: 'rusty_metal_02' | 'cracked_concrete_wall' | 'peeling_painted_wall' | 'green_metal_rust', color: string, tile: number) {
   const m = new T.MeshStandardMaterial({ ...scan(name), color, roughness: 1, envMapIntensity: .35 })
@@ -46,131 +47,6 @@ function decal(o: T.Object3D, at: XYZ, w: number, h: number, px: number, py: num
   m.position.set(...at)
   o.add(m)
   return m
-}
-
-// A chalk line through [x, y, ...]: grains scattered across its width, heavier at the sides, skipping on rust.
-function chalk(c: CanvasRenderingContext2D, r: () => number, p: number[], wide: number) {
-  for (let i = 0; i + 3 < p.length; i += 2) {
-    const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], len = Math.hypot(dx, dy) || 1
-    for (let n = 0; n < wide * len * .5; n++) {
-      const t = r(), side = r() < .6 ? (r() < .5 ? -1 : 1) * (.2 + r() * .3) : (r() - .5) * .7
-      c.fillStyle = 'rgba(218,218,206,' + (.25 + r() * .65) + ')'
-      c.fillRect(p[i] + dx * t - dy / len * side * wide, p[i + 1] + dy * t + dx / len * side * wide, 1 + r() * 2, 1 + r() * 2)
-    }
-  }
-}
-
-// The plate door with three flat bars, chalk tally, torn paper and worn step (P25).
-export function plateDoor() {
-  const o = new T.Group()
-  const plate = scanned('rusty_metal_02', '#2e2b2a', 1)
-  const angle = scanned('rusty_metal_02', '#4c4440', .6)
-  const jamb = painted('barecement', '#2e2c29', .9)
-  box(o, [0, 1.16, .012], [.94, 2.28, .024], plate)
-  for (const x of [-.45, .45]) box(o, [x, 1.16, .034], [.045, 2.28, .022], angle)
-  for (const y of [.08, .77, 1.22, 1.7, 2.28]) {
-    box(o, [0, y, .034], [.855, .048, .02], angle)
-    box(o, [0, y + .027, .0452], [.855, .006, .003], '#8d8880')
-    for (let x = -.38; x < .4; x += .19) rod(o, [x, y, .044], [x, y, .05], .008, angle, 8)
-  }
-  for (const [x, w] of [[-.56, .16], [.53, .1]]) box(o, [x, 1.2, .032], [w, 2.4, .064], jamb)
-  box(o, [-.015, 2.37, .032], [.99, .12, .064], jamb)
-  // A round conduit and a flat strip run down the near jamb.
-  rod(o, [-.56, .02, .09], [-.56, 2.56, .09], .024, angle)
-  rod(o, [-.505, .02, .072], [-.505, 2.4, .072], .008, '#1c1a18')
-  for (const y of [.45, 1.35, 2.1]) box(o, [-.56, y, .09], [.075, .03, .062], angle)
-  for (const y of [.35, 1.15, 2]) rod(o, [-.47, y - .06, .055], [-.47, y + .06, .055], .016, angle)
-  // Latch and hasp.
-  box(o, [-.34, 1.08, .032], [.14, .05, .016], angle)
-  for (const x of [-.37, -.31]) rod(o, [x, 1.08, .03], [x, 1.08, .066], .007, '#8d887c')
-  rod(o, [-.37, 1.08, .066], [-.31, 1.08, .066], .007, '#8d887c')
-  // A brass padlock hangs through the hasp, and a welded gusset stiffens each corner of the leaf.
-  const brass = new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .4, metalness: .85 })
-  const shackle = new T.Mesh(new T.TorusGeometry(.022, .006, 8, 18), brass)
-  shackle.position.set(-.34, 1.047, .068)
-  o.add(shackle)
-  box(o, [-.34, .998, .07], [.058, .056, .028], brass)
-  for (const [x, y, turn] of [[-.42, .11, 0], [.42, .11, 1], [.42, 2.25, 2], [-.42, 2.25, 3]]) {
-    const gusset = new T.Mesh(new T.ExtrudeGeometry(new T.Shape([new T.Vector2(0, 0), new T.Vector2(.13, 0), new T.Vector2(0, .13)]), { depth: .006, bevelEnabled: false }), angle)
-    gusset.position.set(x, y, .044)
-    gusset.rotation.z = turn * Math.PI / 2
-    o.add(gusset)
-    rod(o, [x + [1, -1, -1, 1][turn] * .03, y + [1, 1, -1, -1][turn] * .03, .044], [x + [1, -1, -1, 1][turn] * .03, y + [1, 1, -1, -1][turn] * .03, .057], .008, '#8d887c', 8)
-  }
-  // A New Year wish on red paper across the head of the frame.
-  const wish = pastedPaper(.5, .1, 4107, '#a8342a', c => {
-    c.fillStyle = '#e8c56a'; c.font = 'bold 74px KaiTi,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    ;[...'\u5b89\u5e73\u5165\u51fa'].forEach((ch, i) => c.fillText(ch, 74 + i * 122, 54))
-  })
-  wish.position.set(-.02, 2.37, .066)
-  o.add(wish)
-  // The collector's chalk: a flat number over two more, then months counted off in five-stroke characters.
-  decal(o, [-.27, 1.95, .0462], .26, .44, 520, 880, c => {
-    const r = random(4101)
-    const glyph: Record<string, number[][]> = {
-      '0': [[30, 4, 8, 22, 4, 62, 16, 94, 40, 96, 52, 66, 52, 26, 30, 4]], '1': [[12, 22, 34, 4, 30, 96]], '2': [[8, 22, 26, 4, 48, 14, 46, 38, 6, 94, 54, 90]],
-      '4': [[40, 4, 4, 66, 58, 62], [42, 34, 38, 98]], '6': [[42, 4, 14, 36, 6, 76, 24, 96, 48, 84, 44, 58, 24, 52, 10, 66]],
-    }
-    const write = (text: string, x: number, y: number, k: number) => [...text].forEach((ch, i) => { for (const line of glyph[ch]) chalk(c, r, line.map((v, n) => n % 2 ? y + v * k : x + (i * 68 + v) * k), 11) })
-    write('2', 206, 40, 1.45)
-    chalk(c, r, [110, 224, 250, 214, 400, 202], 10)
-    write('46', 168, 262, 1.45)
-    chalk(c, r, [106, 454, 260, 440, 410, 434], 10)
-    write('104', 112, 490, 1.45)
-  })
-  decal(o, [.05, 1.5, .0462], .42, .15, 840, 300, c => {
-    const r = random(4102)
-    // \u6b63 is one stroke a month: two filled and the third begun.
-    const strokes = [[10, 22, 190, 12], [100, 20, 96, 250], [102, 130, 178, 124], [42, 140, 40, 250], [4, 258, 200, 244]]
-    for (const [i, count] of [5, 5, 3].entries()) for (const [x0, y0, x1, y1] of strokes.slice(0, count))
-      chalk(c, r, [40 + i * 270 + x0, 16 + y0, 40 + i * 270 + (x0 + x1) / 2 + (r() - .5) * 12, 16 + (y0 + y1) / 2 + (r() - .5) * 12, 40 + i * 270 + x1, 16 + y1], 9)
-  })
-  // What is left of a pasted notice: paste stains, a ragged fibrous remnant and two corners still stuck.
-  decal(o, [.24, 1.93, .0285], .24, .34, 480, 680, c => {
-    const r = random(4103)
-    const scrap = (pts: number[][], tone: string) => {
-      const edge: number[][] = []
-      pts.forEach(([x, y], i) => {
-        const [nx, ny] = pts[(i + 1) % pts.length], n = Math.ceil(Math.hypot(nx - x, ny - y) / 9)
-        for (let k = 0; k < n; k++) edge.push([x + (nx - x) * k / n + (r() - .5) * 13, y + (ny - y) * k / n + (r() - .5) * 13])
-      })
-      const trace = (dx: number, dy: number) => { c.beginPath(); for (const [x, y] of edge) c.lineTo(x + dx, y + dy); c.closePath() }
-      c.fillStyle = 'rgba(14,10,8,.5)'; trace(4, 6); c.fill()
-      c.fillStyle = '#d2cab2'; trace(0, 0); c.fill()
-      c.fillStyle = tone; trace(2, 3); c.fill()
-      c.save(); trace(0, 0); c.clip()
-      c.fillStyle = 'rgba(44,32,24,.6)'
-      for (let y = 64; y < 620; y += 34) for (let x = 60; x < 420; x += 28) if (r() < .75) for (let k = 0; k < 4; k++) c.fillRect(x + r() * 14, y + r() * 16, 3 + r() * 12, 2 + r() * 3)
-      for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(96,66,34,' + r() * .3 + ')'; c.fillRect(r() * 480, r() * 680, 2 + r() * 20, 2 + r() * 9) }
-      c.restore()
-    }
-    for (let i = 0; i < 34; i++) { c.fillStyle = 'rgba(150,132,98,' + (.08 + r() * .2) + ')'; c.beginPath(); c.ellipse(60 + r() * 360, 60 + r() * 520, 8 + r() * 46, 6 + r() * 34, r() * 3, 0, 7); c.fill() }
-    scrap([[60, 40], [390, 52], [352, 170], [420, 250], [300, 300], [318, 470], [210, 380], [150, 420], [132, 262], [48, 210]], '#b3ab93')
-    scrap([[70, 560], [160, 600], [120, 640], [58, 636]], '#a8a08a')
-    scrap([[350, 590], [420, 566], [428, 646], [372, 640]], '#aaa28c')
-  })
-  stains(o, [0, 1.16, .0262], .9, 2.26, 4104, ['70,44,28', '10,8,8', '110,104,96'], 70, .4)
-  stains(o, [0, .3, .0465], .94, .56, 4105, ['18,14,10', '96,74,50'], 90, .5)
-  // Rust blooms where the paint has gone: thickest low down and under each bar, bleeding downward.
-  decal(o, [0, 1.16, .0266], .9, 2.26, 256, 640, c => {
-    const q = random(4107)
-    for (let i = 0; i < 150; i++) {
-      const x = q() * 256, bar = [.08, .77, 1.22, 1.7][i % 4], y = i < 90 ? (2.29 - bar) / 2.26 * 640 + q() * q() * 50 : 640 - q() * q() * 240, R = 2 + q() * q() * 15
-      // Each bloom is a ragged crust of fine flakes, not a round spot.
-      for (let k = 0; k < R * 14; k++) { const a = q() * 6.3, d = q() * R * (1 + .7 * Math.sin(a * 3 + i)); c.fillStyle = ['rgba(128,62,26,.45)', 'rgba(70,36,20,.5)', 'rgba(160,90,40,.32)'][k % 3]; c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * .7, 1 + q() * 2, 1 + q() * 2.5) }
-      const run = c.createLinearGradient(0, y, 0, y + 20 + q() * 70); run.addColorStop(0, 'rgba(112,56,24,.45)'); run.addColorStop(1, 'rgba(112,56,24,0)'); c.fillStyle = run; c.fillRect(x, y, 1 + q() * 3, 90)
-    }
-  })
-  decal(o, [.02, .0915, .09], 1.0, .13, 256, 64, c => {
-    const f = c.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, 'rgba(6,5,4,.85)'); f.addColorStop(1, 'rgba(6,5,4,0)')
-    c.fillStyle = f; c.fillRect(0, 0, 256, 64)
-  }).rotation.x = -Math.PI / 2
-  // No tube of its own: the barber's, next door, lights this step.
-  const step = painted('barecement', '#8a857c', .8)
-  box(o, [.02, .045, .075], [1.16, .09, .15], step)
-  const r = random(4106)
-  for (let i = 0; i < 16; i++) box(o, [-.54 + r() * 1.1, .09, .06 + r() * .08], [.02 + r() * .08, .008 + r() * .012, .015 + r() * .04], step).rotation.y = r() * 3
-  return o
 }
 
 // The landing's slab edge, where rain gets into the concrete. The front of the slab and its projecting lip are one
