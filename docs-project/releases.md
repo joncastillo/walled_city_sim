@@ -5,6 +5,22 @@
 3. Check `.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
 4. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [progress page](https://kowloon.joncastillo.dev/progress/).
 
+## Everything in one line
+
+On a clean main checkout, after contributor patches or other work in the alley, clinic, home, landing or salon:
+
+    git pull && npm run bake:areas && git add -u && git commit -m "Re-bake areas after contributor patches" && git push && npm run release
+
+- It takes the newest main, re-bakes the areas, commits and pushes what the bake changed, then releases.
+  `npm run release` by itself runs the seam check, the report, the build (which re-bakes stale room lightmaps first)
+  and the Cloudflare deploy. It does not run the area bakes, which is why they come first here.
+- The chain stops at the first step that fails, so a failed bake or check is never published.
+- `git add -u` commits only files Git already tracks. Add a new file from the bake by hand.
+- When the bake changes nothing, `git commit` fails and the chain stops: run `git push && npm run release` then.
+- The commit may start the release by itself (the post-commit hook, step 3 above). The `npm run release` at the end
+  then releases a second time; it can be stopped.
+- Written on 2026-12-26 and not yet run as one line.
+
 ## Release from a worktree
 
 `npm run release` does nothing, and prints nothing, unless the branch is main.
