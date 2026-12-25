@@ -5,7 +5,8 @@ import { shadeLift } from '../../../../components/architecture/self-light'
 import { paintedLeaf } from '../../../../components/architecture/painted-leaf'
 import { wallTube } from '../../../../components/household/wall-tube'
 import { westRecess } from './plan'
-import { creamPillar, greenStrip, litRender, roomWall } from './west-paint'
+import { creamPillar, greenStrip, litRender } from './west-paint'
+import { litRoom } from '../../../../components/architecture/lit-room'
 
 // The open door of the west recess after Girard's Kwong Ming Street alley (moma96): a lit room behind it, its leaf
 // swung in, a tube over the head and the painted pillar beside it. The photo shows the door on a left-hand wall;
@@ -24,17 +25,15 @@ export function westDoorway(g: T.Group, scene: T.Scene) {
   put(creamPillar(north - end, 3.236), 'lane-recess-wall', front + .002, 1.62, (end + north) / 2, Math.PI / 2)
   put(greenStrip(front - back - .006, 3.236), 'lane-recess-wall', (front + back) / 2 - .001, 1.62, end - .002, Math.PI)
 
-  // Inside: whitewashed walls, a lit back and the floor out to them.
-  put(roomWall(.916, 1.88, 41, .34), 'lane-steel-door', back + .012, floor + .94, door, Math.PI / 2)
-  put(roomWall(.6, 1.88, 43, .2), 'lane-steel-door', -1.185, floor + .94, door - .457)
-  put(roomWall(.6, 1.88, 47, .2), 'lane-steel-door', -1.185, floor + .94, door + .457, Math.PI)
+  // Inside: the lit room, its shrine and fittings slid clear of the leaf so they show through the opening.
+  put(litRoom({ width: .91, high: 1.878, deep: .6, aside: .21 }), 'lane-steel-door', front - .01, floor + .003, door, Math.PI / 2)
   const concrete = new T.MeshStandardMaterial({ color: '#4a443a', roughness: .9 })
   tag(box(g, [-1.455, floor - .016, door], [.088, .03, .906], concrete), 'lane-steel-door')
   tag(box(g, [-1.19, 2.312, door], [.6, .012, .906], concrete), 'lane-steel-door')
   light(scene, [-1.14, 1.95, door - .1], '#ffe6c4', .7, 1.9)
 
   // The leaf, hinged on the far jamb and swung in, so nothing stands out into Mei's way.
-  put(paintedLeaf(.62, 1.84), 'lane-steel-door', -.9, floor + .006, door + .43, 1.1)
+  put(paintedLeaf(.62, 1.84), 'lane-steel-door', -.9, floor + .006, door + .43, 1.16)
 
   // A projecting ledge over the head, and a small latch keeper on the near jamb.
   const frame = new T.MeshStandardMaterial({ color: '#1b1d1d', roughness: .5, metalness: .4 })

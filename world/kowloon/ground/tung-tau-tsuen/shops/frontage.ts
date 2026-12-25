@@ -1,3 +1,4 @@
+import { girardCells, girardFloors } from './girard-floors'
 import { study5Edges, study5Taken } from './study5'
 import { study5Upper, study5UpperCells } from './study5-upper'
 import { counter as grocer } from '../../../shops/grocer'
@@ -35,7 +36,7 @@ import { signBand } from './sign-band'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
 import { study5Cells, study5Front } from './study5-front'
-import { girardCells, girardFloors } from './girard-floors'
+import { grilleBays, grilleFront, study5Fronts } from './study5-fronts'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -172,9 +173,7 @@ export function frontage(g: T.Group) {
   study5Upper(g)
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
-  // The floors read from Girard's photograph (public/references/study-5.jpg).
-  study5Front(g, cells)
-  girardFloors(g, cells)
+  study5Fronts(g)
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells]))
   stock(g)
@@ -199,6 +198,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   }
   const tenant = businesses.find(b => b.bay === i)
   if (tenant) return openShop(g, x, counters[tenant.id], z)
+  if (shutter && grilleBays.has(i)) return grilleFront(g, x, z, width, i)
   if (shutter) tag(box(g, [x, 1.24, z + 0.105], [width - 0.06, 2.46, 0.12], shutter), 'road-closed-shutter')
   else {
     const rear = shopBackwall(width - .06, i)
