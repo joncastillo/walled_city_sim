@@ -12,7 +12,8 @@ const W = zone.lotWidth, S = zone.storey
 const X0 = .1, X1 = 3.0, OUT = -.7, COLS = 12, ROWS = 4
 const paints = ['#d3cfc0', '#bfc9b4', '#c9c0a8', '#b3bcc0', '#d0c4b4', '#aba797', '#c5cdbf']
 const framePaints = ['#5f7f6a', '#c9c3ae', '#6a4a38', '#52687e', '#8b8a82', '#3f4f46']
-const panes = ['pane', 'paneCurtain', 'panePaper', 'paneGlow']
+// What a leaf shows: the dark room, a curtain, or a curtain with the lamp on.
+const panes = ['pane', 'paneCurtain', 'pane', 'paneGlow']
 // Where the two drains run down the front: the soil stack and, on a window post, the rainwater pipe.
 const SOIL = .58, RAIN = 1.067
 
@@ -51,10 +52,12 @@ function floor(s: Set, level: number, y0: number, r: () => number) {
     const x = X0 + (c + .5) * cw, y = sill + (row + .5) * rh, swung = open.has(c) && (row === 1 || row === 2)
     if (!swung || row === 1) s.iron.box(x, sill + row * rh + (row ? 0 : .011), zg - .002, cw, .022, .02, frame)
     if (swung) continue
-    // Most panes follow their leaf; a few have been papered, boarded or left bare.
-    const odd = r(), kind = odd < .08 ? 'panePaper' : odd < .16 ? 'pane' : kinds[Math.floor(c / 4)]
+    // The panes of one leaf show one room between them: each takes its own part of the leaf's picture, so a
+    // curtain or a shelf runs on from pane to pane. A few have been papered or boarded, or left bare.
+    const odd = r(), kind = odd < .09 ? 'panePaper' : kinds[Math.floor(c / 4)], [u0, v0, u1, v1] = s.rect(kind)
+    const part: [number, number, number, number] = odd < .09 ? [u0, v0, u1, v1] : [u0 + (u1 - u0) * (3 - c % 4) / 4, v0 + (v1 - v0) * row / ROWS, u0 + (u1 - u0) * (4 - c % 4) / 4, v0 + (v1 - v0) * (row + 1) / ROWS]
     if (odd > .97) s.plain.box(x, y, zg + .008, cw - .02, rh - .02, .006, '#8b7b5e')
-    else s.sheet.face(x, y, zg + .008, cw - .02, rh - .02, s.rect(kind), 0, blend('#ffffff', '#b8b4a8', r() * .6))
+    else s.sheet.face(x, y, zg + .008, cw - .02, rh - .02, part, 0, blend('#ffffff', '#b8b4a8', r() * .45))
   }
   s.iron.box((X0 + X1) / 2, head - .011, zg - .002, X1 - X0, .022, .02, frame)
   for (const c of open) openLeaf(s, X0 + c * cw + .012, sill + rh, sill + rh * 3, zg - .012, cw - .024, .7 + r() * .7, frame, kinds[Math.floor(c / 4)])
