@@ -62,7 +62,7 @@ export function sundries(g:T.Group,y:number) {
     const back=i>3
     const bottle=shampooBottle(shampooKinds[[0,0,1,2,1,2,0][i]],i+1)
     bottle.position.set(back?-.035:-.106,y,back?-.067+(i-4)*.078:-.106+i*.078)
-    bottle.rotation.y=-Math.PI/2+[.12,-.07,.04,-.3,.1,-.12,.18][i]
+    bottle.rotation.y=-Math.PI/2+[.09,-.07,.04,-.14,.08,-.1,.13][i]
     g.add(bottle)
   }
   said('shop-shampoo')

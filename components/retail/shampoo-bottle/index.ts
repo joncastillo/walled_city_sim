@@ -1,10 +1,13 @@
 import * as T from 'three'
 import { bakedMap } from '../../../materials/pbr/maps'
+import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
+import { bottleShell } from './shell'
 
-// An oval plastic shampoo bottle: waisted shoulders, ribbed screw cap, a label from its own picture wrapped on the
-// front, dust on top. About .07 wide, .05 deep and .2 high. Base at the origin, label toward +Z.
+// An oval plastic shampoo bottle: flat front and back, waisted wall, sloped shoulders, a neck collar and a ribbed
+// screw cap. The label from its own picture is part of the bottle's surface, not a second skin around it.
+// About .07 wide, .05 deep and .21 high. Base at the origin, label toward +Z.
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
@@ -16,11 +19,10 @@ const looks: Record<ShampooKind, { plastic: string, cap: string }> = {
   herbal: { plastic: '#4f7a5a', cap: '#d8c894' },
   rose: { plastic: '#c9807c', cap: '#e4dccb' },
 }
-const DEPTH = .72
 
-const points = (list: [number, number][]) => list.map(([x, y]) => new T.Vector2(x, y))
-let shell: T.BufferGeometry | undefined, wrap: T.BufferGeometry | undefined, screw: T.BufferGeometry | undefined
+const shells = new Map<ShampooKind, ReturnType<typeof bottleShell>>()
 const made = new Map<string, T.Material>()
+let screw: T.BufferGeometry | undefined, wear: T.Texture | undefined
 
 function finish(key: string, make: () => T.Material) {
   let material = made.get(key)
@@ -28,42 +30,61 @@ function finish(key: string, make: () => T.Material) {
   return material
 }
 
-function body() {
-  if (shell) return shell
-  shell = new T.LatheGeometry(points([[0, .006], [.026, .002], [.031, 0], [.0338, .005], [.0345, .016], [.033, .045], [.0322, .07],
-    [.033, .1], [.0345, .128], [.0338, .142], [.03, .154], [.022, .162], [.0145, .167], [.0132, .17], [.0132, .18], [0, .18]]), tier === 'low' ? 16 : 32)
-  const at = shell.attributes.position, shade = new Float32Array(at.count * 3)
+// Handled plastic: faint mottling, upright scuffs from the carton and specks of dust. It tints the body colour.
+function scuffs() {
+  return wear ??= canvasMap(512, 256, c => {
+    const r = random(8821)
+    c.fillStyle = '#f6f4f0'
+    c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 240; i++) {
+      c.fillStyle = `rgba(110,92,66,${.015 + r() * .025})`
+      c.beginPath()
+      c.ellipse(r() * 512, r() * 256, 3 + r() * 14, 3 + r() * 20, 0, 0, Math.PI * 2)
+      c.fill()
+    }
+    for (let i = 0; i < 130; i++) {
+      c.strokeStyle = r() < .5 ? 'rgba(255,255,255,.8)' : 'rgba(90,76,54,.22)'
+      c.lineWidth = .5 + r()
+      const x = r() * 512, y = r() * 256
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + (r() - .5) * 8, y + 4 + r() * 22)
+      c.stroke()
+    }
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = `rgba(80,68,48,${.1 + r() * .3})`
+      c.fillRect(r() * 512, r() * 256, 1, 1)
+    }
+  })
+}
+
+function cap() {
+  if (screw) return screw
+  // A skirt ring, a ledge, the gripping wall and a dished top. It starts just clear of the neck.
+  const profile = [[0, .1789], [.0164, .1789], [.0178, .1802], [.0177, .1836], [.0166, .1844], [.0170, .1854],
+    [.0164, .2028], [.0154, .2048], [.0128, .2056], [.0112, .2047], [0, .2047]].map(([x, y]) => new T.Vector2(x, y))
+  screw = new T.LatheGeometry(profile, tier === 'low' ? 40 : 80)
+  // Ribs for wet fingers: every other upright of the gripping wall stands proud.
+  const at = screw.attributes.position, round = tier === 'low' ? 40 : 80
   for (let i = 0; i < at.count; i++) {
     const y = at.getY(i)
-    // Grime where thumbs meet the foot, dust on the shoulders.
-    const tone = 1 - .2 * Math.max(0, 1 - y / .02) - .28 * Math.max(0, 1 - Math.abs(y - .158) / .014)
-    shade.set([tone, tone, tone * .98], i * 3)
+    if (y > .185 && y < .203 && Math.floor(i / profile.length) % 2 && Math.floor(i / profile.length) < round)
+      at.setXYZ(i, at.getX(i) * .945, y, at.getZ(i) * .945)
   }
-  shell.setAttribute('color', new T.BufferAttribute(shade, 3))
-  return shell
+  return screw
 }
 
 export function shampooBottle(kind: ShampooKind, seed = 1) {
-  const g = new T.Group(), r = random(seed * 191 + 7), { plastic, cap } = looks[kind]
-  const flask = new T.Mesh(body(), finish(kind, () => new T.MeshPhongMaterial({ color: plastic, vertexColors: true, shininess: 48, specular: '#3c382f' })))
-  flask.scale.z = DEPTH
-  wrap ??= new T.CylinderGeometry(.0353, .0353, .074, 24, 1, true, -1.15, 2.3)
-  const label = new T.Mesh(wrap, finish('label' + kind, () => new T.MeshLambertMaterial({ map: bakedMap(maps, kind, true) })))
-  label.scale.z = DEPTH
-  label.position.y = .083 + (r() - .5) * .006
-  label.rotation.z = (r() - .5) * .03
-  if (!screw) {
-    screw = new T.CylinderGeometry(.0168, .0178, .027, 40, 1)
-    // Ribs for wet fingers: every other edge of the wall stands proud.
-    const at = screw.attributes.position
-    for (let i = 0; i < at.count; i++) {
-      const x = at.getX(i), z = at.getZ(i), step = Math.round(Math.atan2(x, z) / (Math.PI * 2) * 40)
-      if (step % 2) at.setXYZ(i, x * .93, at.getY(i), z * .93)
-    }
-    screw.computeVertexNormals()
-  }
-  const lid = new T.Mesh(screw, finish('cap' + kind, () => new T.MeshPhongMaterial({ color: cap, flatShading: true, shininess: 30 })))
-  lid.position.y = .192
+  const g = new T.Group(), r = random(seed * 191 + 7), look = looks[kind]
+  let shell = shells.get(kind)
+  if (!shell) shells.set(kind, shell = bottleShell(look.plastic, tier === 'low'))
+  const flask = new T.Mesh(shell.body, finish('plastic', () =>
+    new T.MeshPhongMaterial({ map: scuffs(), vertexColors: true, shininess: 48, specular: '#3c382f' })))
+  // Some labels have yellowed on the shelf.
+  const faded = r() < .35
+  const label = new T.Mesh(shell.label, finish('label' + kind + faded, () =>
+    new T.MeshLambertMaterial({ map: bakedMap(maps, kind, true), color: faded ? '#dccaa2' : '#ffffff' })))
+  const lid = new T.Mesh(cap(), finish('cap' + kind, () => new T.MeshPhongMaterial({ color: look.cap, flatShading: true, shininess: 30 })))
   lid.rotation.y = r() * 6.3
   g.add(flask, label, lid)
   return g
