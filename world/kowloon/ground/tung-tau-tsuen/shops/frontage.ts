@@ -171,11 +171,12 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   study5Front(g, cells)
   study5Upper(g)
+  girardFloors(g, cells)
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
   study5Fronts(g)
   cages(g, fronts, cells, low)
-  upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells]))
+  upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells, ...study5UpperCells]))
   stock(g)
   roadPieces(g, cells)
   roofline(g, cells, low)
@@ -311,7 +312,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => o.userData.hung || String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
-    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level) || girardCells.has(bay + ':' + level)) continue
+    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level) || girardCells.has(bay + ':' + level) || study5UpperCells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
