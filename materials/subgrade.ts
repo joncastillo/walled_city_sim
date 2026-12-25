@@ -3,95 +3,195 @@ import { canvasMap } from './canvas-map'
 import { random } from '../engine/objects'
 import { lightGraphics } from '../engine/quality'
 
-// The damp compacted fill under paving, seen only down joints, broken edges and gaps: black silt with
-// grit and chips of old concrete bedded in it. No source shows this layer, so all of it is inferred.
-// It stays dark, so that a fine crack in the floor above still reads as a shadowed joint.
+// The damp compacted fill under paving, seen only down joints, broken edges and gaps: black silt clods with
+// grit, angular chips of old concrete and a few crumbs of brick or tile bedded in it. No source shows this
+// layer, so all of it is inferred. It stays dark, so that a fine crack above still reads as a shadowed joint.
 const tile = 2.4 // metres covered by one copy of the maps
-const size = 512
 
-// Draws a shape again across each edge it overlaps, so that the maps repeat without a seam.
-function wrapped(x: number, y: number, reach: number, draw: (x: number, y: number) => void) {
-  for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size])
-    if (x + dx > -reach && x + dx < size + reach && y + dy > -reach && y + dy < size + reach) draw(x + dx, y + dy)
-}
+type RGB = [number, number, number]
 
-type Grain = { x: number, y: number, corners: [number, number][], tone: string, height: number }
-
-// Many fine grains, fewer chips. Colour and relief are drawn from one list, so they line up.
-function grains(): Grain[] {
-  const r = random(1907), tones = ['#24211b', '#2d2a23', '#100f0c', '#35322a', '#2a2119']
-  return Array.from({ length: 5200 }, (_, i) => {
-    const chip = i % 40 === 0
-    const radius = chip ? 4 + r() * r() * 9 : .8 + r() * r() * 3
-    const turn = r() * 7
-    return {
-      x: r() * size, y: r() * size,
-      corners: Array.from({ length: 6 }, (_, k) => {
-        const a = turn + k / 6 * Math.PI * 2, far = radius * (.55 + r() * .6)
-        return [Math.cos(a) * far, Math.sin(a) * far * .75]
-      }),
-      tone: chip ? ['#3c3a33', '#46423a', '#37302a'][Math.floor(r() * 3)] : tones[Math.floor(r() * tones.length)],
-      height: chip ? 190 + r() * 50 : 105 + r() * 70,
-    }
-  })
-}
-
-// Soft patches where water has stayed in the fill.
-function patches(c: CanvasRenderingContext2D, seed: number, ink: string) {
-  const r = random(seed)
-  for (let i = 0; i < 26; i++) {
-    const x = r() * size, y = r() * size, reach = 24 + r() * r() * 90
-    wrapped(x, y, reach, (px, py) => {
-      const blot = c.createRadialGradient(px, py, 0, px, py, reach)
-      blot.addColorStop(0, `rgba(${ink},.75)`)
-      blot.addColorStop(1, `rgba(${ink},0)`)
-      c.fillStyle = blot
-      c.fillRect(px - reach, py - reach, reach * 2, reach * 2)
-    })
+// Smooth noise, -0.5 to 0.5, that repeats after one map with `cells` cells across it.
+function lattice(r: () => number, size: number, cells: number) {
+  const grid = Float32Array.from({ length: cells * cells }, () => r() - .5)
+  return (x: number, y: number) => {
+    const u = x * cells / size, v = y * cells / size, i = Math.floor(u), k = Math.floor(v)
+    let a = u - i, b = v - k
+    a *= a * (3 - 2 * a)
+    b *= b * (3 - 2 * b)
+    const at = (p: number, q: number) => grid[(q % cells) * cells + (p % cells)]
+    return (at(i, k) * (1 - a) + at(i + 1, k) * a) * (1 - b) + (at(i, k + 1) * (1 - a) + at(i + 1, k + 1) * a) * b
   }
 }
 
-function lay(c: CanvasRenderingContext2D, list: Grain[], colour: (grain: Grain) => string) {
-  for (const grain of list) {
-    c.fillStyle = colour(grain)
-    wrapped(grain.x, grain.y, 14, (x, y) => {
-      c.beginPath()
-      for (const [dx, dy] of grain.corners) c.lineTo(x + dx, y + dy)
-      c.closePath()
-      c.fill()
+// The fill as one height field in metres with its colour, so that relief, shade and shine all line up.
+function fill(size: number) {
+  const r = random(1907), px = tile / size
+  const height = new Float32Array(size * size), colour = new Float32Array(size * size * 3)
+  const clod = lattice(r, size, 26), crumb = lattice(r, size, 90), tooth = lattice(r, size, 277)
+  const stain = lattice(r, size, 7), water = lattice(r, size, 5), ragged = lattice(r, size, 19)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x, a = clod(x, y), b = crumb(x, y), c = tooth(x, y), s = stain(x, y)
+    height[i] = a * .012 + b * .006 + c * .0018
+    const tone = 1 + a * .35 + b * .45 + c * .35
+    colour[i * 3] = (40 + s * 14) * tone
+    colour[i * 3 + 1] = (36 + s * 9) * tone
+    colour[i * 3 + 2] = (29 + s * 4) * tone
+  }
+
+  // A broken piece: a convex outline, flat faces that slope in from its arrises, and a tilted top.
+  function stone(radius: number, tint: RGB, rise: number) {
+    const cx = r() * size, cy = r() * size, reach = radius / px, turn = r() * 7, long = .55 + r() * .45
+    const sides = 5 + Math.floor(r() * 3), cos = Math.cos(turn), sin = Math.sin(turn)
+    const edges = Array.from({ length: sides }, (_, k) => {
+      const a = (k + (r() - .5) * .7) / sides * Math.PI * 2
+      return [Math.cos(a), Math.sin(a), reach * (.6 + r() * .4), .45 + r() * .9]
     })
+    const tiltX = (r() - .5) * .35, tiltY = (r() - .5) * .35, top = radius * rise * (.6 + r() * .5)
+    // How deep it lies in the silt.
+    const bed = -radius * r() * .25
+    const span = Math.ceil(reach * 1.5)
+    for (let dy = -span; dy <= span; dy++) for (let dx = -span; dx <= span; dx++) {
+      // Wrapped onto the map, so that a piece over one edge comes back on the other.
+      const x = (Math.floor(cx) + dx + size) % size, y = (Math.floor(cy) + dy + size) % size
+      const i = y * size + x
+      const u = dx * cos + dy * sin, v = (dy * cos - dx * sin) / long
+      // Its outline and faces are chipped, not ruled.
+      const nick = crumb(x, y) * reach * .22 + tooth(x, y) * reach * .12
+      let inside = Infinity, face = Infinity
+      for (const [nx, ny, far, slope] of edges) {
+        const left = far + nick - (u * nx + v * ny)
+        if (left < inside) inside = left
+        if (left * slope < face) face = left * slope
+      }
+      if (inside <= 0) continue
+      const flat = top + (u * tiltX + v * tiltY) * px
+      const h = bed + Math.min(face * px * 1.1, flat) + tooth(x, y) * .0022 + crumb(x, y) * radius * .12
+      if (h <= height[i]) continue
+      // Silt clings round its foot and lies in patches on its back.
+      const cover = Math.min(1, (h - height[i]) / (radius * .35)) * Math.min(1, inside / 1.5)
+      const dust = Math.max(0, Math.min(1, ragged(x * 3, y * 3) * 2.4 + .25))
+      const show = cover * (1 - dust * .5)
+      const grain = 1 + tooth(x + 7, y + 3) * .55 + crumb(x + 5, y + 9) * .3
+      height[i] = h
+      for (let k = 0; k < 3; k++) colour[i * 3 + k] += (tint[k] * grain - colour[i * 3 + k]) * show
+    }
+  }
+
+  const concrete: RGB[] = [[96, 91, 80], [112, 106, 92], [76, 70, 59], [86, 83, 77]]
+  const brick: RGB[] = [[94, 58, 42], [78, 52, 40]]
+  const grit: RGB[] = [[52, 47, 38], [68, 62, 50], [18, 16, 13], [40, 33, 25], [96, 90, 78]]
+  const any = (list: RGB[]) => list[Math.floor(r() * list.length)]
+  for (let i = 0; i < 7000; i++) stone(.0025 + r() * r() * .006, any(grit), .7)
+  // Soft clods of the silt itself give the ground its lumps between the stones.
+  const clods: RGB[] = [[46, 40, 30], [34, 30, 24], [56, 48, 35]]
+  for (let i = 0; i < 900; i++) stone(.008 + r() * r() * .022, any(clods), .45)
+  for (let i = 0; i < 650; i++) stone(.008 + r() * r() * .019, any(i % 11 ? concrete : brick), .6)
+  for (let i = 0; i < 44; i++) stone(.028 + r() * r() * .034, any(i % 8 ? concrete : brick), .45)
+
+  // The mean height round each point, by running sums along the rows and then down the columns.
+  const reach = Math.round(.014 / px), pass = new Float32Array(size * size), mean = new Float32Array(size * size)
+  const blur = (from: Float32Array, to: Float32Array, step: number, line: number) => {
+    for (let row = 0; row < size; row++) {
+      const at = (n: number) => from[row * line + ((n + size) % size) * step]
+      let sum = 0
+      for (let n = -reach; n <= reach; n++) sum += at(n)
+      for (let n = 0; n < size; n++) {
+        to[row * line + n * step] = sum / (reach * 2 + 1)
+        sum += at(n + reach + 1) - at(n - reach)
+      }
+    }
+  }
+  blur(height, pass, 1, size)
+  blur(pass, mean, size, 1)
+
+  // Hollows are shaded. Water stands in the lower ones, inside broad damp patches, and only there shines.
+  const rough = new Float32Array(size * size)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x
+    const shade = Math.max(.35, Math.min(1.2, 1 + (height[i] - mean[i]) * 110))
+    const damp = T.MathUtils.smoothstep(water(x, y) + ragged(x, y) * .5 + crumb(x, y) * .12, .02, .3)
+    const pool = damp * (1 - T.MathUtils.smoothstep(height[i], -.002, .006))
+    for (let k = 0; k < 3; k++) colour[i * 3 + k] *= shade * (1 - damp * .22 - pool * .08)
+    rough[i] = T.MathUtils.lerp(.96 - damp * .3, .16, pool)
+    // Standing water is level.
+    height[i] = T.MathUtils.lerp(height[i], -.001, pool * .85)
+  }
+  return { height, colour, rough }
+}
+
+function paint(size: number, pixel: (i: number, x: number, y: number) => RGB) {
+  return canvasMap(size, size, c => {
+    const image = c.createImageData(size, size)
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = y * size + x, [red, green, blue] = pixel(i, x, y)
+      image.data.set([red, green, blue, 255], i * 4)
+    }
+    c.putImageData(image, 0, 0)
+  })
+}
+
+// Each broad patch of the floor reads the maps from its own offset, so that one tile does not show as a grid.
+// The offsets only slide the maps, never turn them, so the normal map stays true.
+const scatter = `
+  float siltHash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * .1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+  float siltNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3. - 2. * f);
+    return mix(mix(siltHash(i), siltHash(i + vec2(1, 0)), f.x), mix(siltHash(i + vec2(0, 1)), siltHash(i + vec2(1, 1)), f.x), f.y);
+  }
+  vec4 scattered(sampler2D sheet, vec2 at) {
+    float k = siltNoise(at * 1.3) * 8.;
+    float n = floor(k);
+    vec2 dx = dFdx(at), dy = dFdy(at);
+    return mix(textureGrad(sheet, at + sin(vec2(3., 7.) * n), dx, dy),
+      textureGrad(sheet, at + sin(vec2(3., 7.) * (n + 1.)), dx, dy), smoothstep(.4, .6, fract(k)));
+  }
+`
+
+function unrepeated(material: T.MeshStandardMaterial) {
+  material.customProgramCacheKey = () => 'subgrade-scattered'
+  material.onBeforeCompile = shader => {
+    const swap = (chunk: 'map_fragment' | 'roughnessmap_fragment' | 'normal_fragment_maps', sheet: string, at: string) => {
+      shader.fragmentShader = shader.fragmentShader.replace(`#include <${chunk}>`,
+        T.ShaderChunk[chunk].replaceAll(`texture2D( ${sheet}, ${at} )`, `scattered( ${sheet}, ${at} )`))
+    }
+    swap('map_fragment', 'map', 'vMapUv')
+    swap('roughnessmap_fragment', 'roughnessMap', 'vRoughnessMapUv')
+    swap('normal_fragment_maps', 'normalMap', 'vNormalMapUv')
+    // Whole areas lie darker or drier than their neighbours.
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + scatter)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= .75 + .5 * siltNoise(vMapUv * .83 + 5.);')
   }
 }
 
 let made: T.MeshStandardMaterial | undefined
 export function subgrade() {
   if (made) return made
-  const list = grains()
-  const map = canvasMap(size, size, c => {
-    c.fillStyle = '#191712'
-    c.fillRect(0, 0, size, size)
-    lay(c, list, grain => grain.tone)
-    patches(c, 31, '9,9,7')
-  })
-  made = new T.MeshStandardMaterial({ map, roughness: .95, metalness: 0 })
+  // Phones keep the colour alone, at half the size.
+  const size = lightGraphics ? 512 : 768
+  const { height, colour, rough } = fill(size)
+  const map = paint(size, i => [colour[i * 3], colour[i * 3 + 1], colour[i * 3 + 2]])
+  made = new T.MeshStandardMaterial({ map, roughness: lightGraphics ? .95 : 1, metalness: 0 })
   // box() lays the maps at true scale from this width.
   made.userData.grain = tile
-  // Phones keep the colour alone.
   if (lightGraphics) return made
-  const relief = canvasMap(size, size, c => {
-    c.fillStyle = '#606060'
-    c.fillRect(0, 0, size, size)
-    lay(c, list, ({ height }) => `rgb(${height},${height},${height})`)
+  const px = tile / size
+  const at = (x: number, y: number) => height[((y + size) % size) * size + (x + size) % size]
+  // The canvas runs down the map, so its rows count against the second axis.
+  const normal = paint(size, (_, x, y) => {
+    const u = (at(x - 1, y) - at(x + 1, y)) / (2 * px), v = (at(x, y + 1) - at(x, y - 1)) / (2 * px)
+    const k = 127.5 / Math.hypot(u, v, 1)
+    return [127.5 + u * k, 127.5 + v * k, 127.5 + k]
   })
-  // The wet patches lie where the colour is darkened, and are the only part that shines.
-  const gloss = canvasMap(size, size, c => {
-    c.fillStyle = '#f2f2f2'
-    c.fillRect(0, 0, size, size)
-    patches(c, 31, '70,70,70')
-  })
-  relief.colorSpace = gloss.colorSpace = T.NoColorSpace
-  made.bumpMap = relief
-  made.bumpScale = 2
+  const gloss = paint(size, i => [rough[i] * 255, rough[i] * 255, rough[i] * 255])
+  normal.colorSpace = gloss.colorSpace = T.NoColorSpace
+  made.normalMap = normal
   made.roughnessMap = gloss
+  unrepeated(made)
   return made
 }
