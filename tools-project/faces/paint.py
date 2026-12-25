@@ -56,9 +56,9 @@ for child in base.children:
         for slot in child.material_slots:
             gloss = slot.material.node_tree.nodes.get('Principled BSDF')
             if gloss:
-                gloss.inputs['Roughness'].default_value = .06
+                gloss.inputs['Roughness'].default_value = .12
                 gloss.inputs['Coat Weight'].default_value = 1
-                gloss.inputs['Coat Roughness'].default_value = .02
+                gloss.inputs['Coat Roughness'].default_value = .08
 base.data.materials.append(mat)
 slot = len(base.data.materials) - 1
 for index in window['faces']:

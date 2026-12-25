@@ -263,6 +263,10 @@ for kind, path in views:
     elif kind != 'portrait' and 60 <= abs(float(kind)) < 135:
         # Side pictures never line up with the face exactly, so they only paint from the ear back.
         facing *= np.clip((place[:, 1] - (ear_front - .03)) / .02, 0, 1)
+    if kind not in ('portrait', 'photo'):
+        # Side and back pictures show the neck with tendons and shade drawn on, each a little differently.
+        # They stop above it; the neck is filled from the skin around it and joins the body evenly.
+        facing *= np.clip((place[:, 2] - (neck_z + .07)) / .03, 0, 1)
     layer = np.zeros((size, size))
     layer[drawn] = facing * facing * (3 - 2 * facing)
     cover = np.minimum(layer, ndimage.gaussian_filter(layer, size // 200))[drawn]
@@ -358,6 +362,11 @@ if body_path:
     # The head picture also meets the body picture along its lower edge, wherever that runs.
     to_edge = ndimage.distance_transform_edt(drawn)
     fade = np.maximum(fade, np.clip(1 - to_edge / (size / 40), 0, 1) * (height_map < neck_z + .14) * drawn)
+    # Behind the ears and below them, the neck is the body's own skin, so the nape has no joins or stubble.
+    depth_map = np.zeros((size, size))
+    depth_map[drawn] = place[:, 1]
+    ear_low = fitted[groups['ears'], 2].min()
+    fade = np.maximum(fade, np.clip((ear_low - height_map) / .025, 0, 1) * np.clip((depth_map - (ear_front - .01)) / .02, 0, 1) * drawn)
     fade = (fade * fade * (3 - 2 * fade))[:, :, None]
     result = result * (1 - fade) + under * tone * fade
     Image.fromarray(np.uint8(np.clip(np.asarray(body, float) * tone, 0, 255))).save(str(Path(out_path).with_suffix('')) + '-body.png')
