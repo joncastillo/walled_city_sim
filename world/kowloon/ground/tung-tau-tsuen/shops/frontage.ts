@@ -171,9 +171,7 @@ export function frontage(g: T.Group) {
   roadUnits(g)
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
-  study5Front(g, cells)
   study5Upper(g)
-  girardFloors(g, cells)
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
   study5Fronts(g)

@@ -66,6 +66,7 @@ export function rightSigns(g: T.Group, wall: (x: number, y: number) => number | 
       box(bunch, [x, y - .014, z + .03], [.34, .022, .26], aged('#6a5440'))
       rod(bunch, [x, y - .04, z - .08], [x, y - .04, face], .014, iron, 6)
       box(bunch, [x, y - .04, face - .008], [.07, .13, .014], iron)
+      bunch.userData.hung = true
       g.add(tag(bunch, 'road-front-pots'))
       break spot
     }
@@ -127,6 +128,7 @@ export function rightSigns(g: T.Group, wall: (x: number, y: number) => number | 
         rod(awning, [x, y, z + .02], [x, y, face], .013, iron, 6)
         box(awning, [x, y, face - .007], [.08, .1, .012], iron)
       }
+      awning.userData.hung = true
       g.add(tag(awning, 'road-awning'))
       break
     }
