@@ -21,8 +21,8 @@ export function fruitDress(g: T.Group, kind: Produce, at: [number, number, numbe
     collars(g, fruit, random, { color: '#d9a8a0', radius: .041, every: 2 })
   }
   if (kind === 'pear') {
-    woodWool(g, [x, y, z], size, random, 260)
-    collars(g, fruit, random, { color: '#d8c3a8', net: true, radius: .035, height: .046 })
+    // Kept inside the slats. The foam nets are fitted to each pear in pears.ts.
+    woodWool(g, [x, y, z], [.3, .23], random, 260)
   }
   if (kind === 'onion') skins(g, [x, y + .004, z], size, random, 40)
   const text = cards[kind]
