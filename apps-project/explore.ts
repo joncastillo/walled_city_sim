@@ -5,7 +5,8 @@ import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
 import { autoWalk } from '../engine/auto-walk'
 import { letGo } from '../engine/let-go'
-import { areasAhead, planAreas, roomShare, weigh } from '../engine/areas'
+import { areasAhead, planAreas, weigh } from '../engine/areas'
+import { learnRoom, roomShare } from '../engine/device-room'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers } from '../engine/quality'
 import { reachable } from '../engine/ready-made/spots'
@@ -154,7 +155,9 @@ export async function explore(
   const feet = (at: typeof start) =>
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
-  const room = byArea ? (ready ? readyRoom : phoneRoom) * roomShare() : Infinity
+  // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
+  const usual = ready ? readyRoom * roomShare() : phoneRoom * Math.min(1, roomShare())
+  const room = byArea ? Number(params.get('room')) || usual : Infinity
   const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
     { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }, room)
   const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
@@ -232,6 +235,7 @@ export async function explore(
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })
+  const learn = ready && !params.has('room') ? learnRoom() : undefined
   await stage()
   releaseB1Parts()
   dropLattices()
@@ -355,6 +359,7 @@ export async function explore(
     camera.getWorldDirection(looks)
     const flat = Math.hypot(looks.x, looks.z) || 1, at = { x: pos.x, y: pos.y, z: pos.z, faceX: looks.x / flat, faceZ: looks.z / flat }
     ahead.update(at, performance.now())
+    learn?.(performance.now(), ahead.full())
     ready?.fillGaps(at, performance.now(), id => !!roots.get(id)?.visible)
     updateFloors(pos.y)
     attend(time,dt,pos)

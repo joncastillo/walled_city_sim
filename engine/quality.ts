@@ -1,6 +1,8 @@
 // The graphics setting, Low, Mid or High, and what follows from it. 'detect' guesses it from the device,
 // 'configureTextures' settles it for this visit, and 'textureURL' names the size of a picture file to fetch.
 // The lighter choices for phones (lightGraphics, bareUpstairs, paintLimit) are set here too.
+import { lessRoom } from './device-room.ts'
+
 declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low', string>>>
 export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
@@ -137,6 +139,8 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   window.addEventListener('pagehide',ready)
   gl.canvas.addEventListener('webglcontextlost',()=>{
     ready()
+    // A phone that takes the graphics away from a page in view had too much on it.
+    if (lightGraphics && !document.hidden) lessRoom()
     const retry = lower(tier)
     save('texture-limit',retry)
     const status = document.querySelector<HTMLElement>('#startup')!

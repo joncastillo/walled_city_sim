@@ -57,16 +57,6 @@ export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: n
   return { now, later: areas.filter(area => !now.includes(area)), left }
 }
 
-// A browser does not say how much memory a phone has free, so the game starts from a room that is known to fit and
-// halves it each time the page was closed. 'roomShare' is the part of the room that is left.
-const remembered = 'area-room'
-export function roomShare() {
-  try { return Math.min(1, Math.max(.125, Number(localStorage.getItem(remembered)) || 1)) } catch { return 1 }
-}
-export function lessRoom() {
-  try { localStorage.setItem(remembered, String(Math.max(.125, roomShare() / 2))) } catch { /* Optional. */ }
-}
-
 // Builds the areas that were left for later, one at a time and the nearest first:
 // - one the player comes near, letting go of far ones if it does not fit;
 // - and, while nothing else is going on, whatever still fits with a margin, so that the world grows around the player.
@@ -134,6 +124,8 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   return {
     missing,
     standing: () => standing.map(area => area.id),
+    // As much stands as usually does: the margin and a little more is free.
+    full: () => left < room * (margin + .05),
     // Call every frame with where the player stands and the time in milliseconds.
     update(at: Spot, time: number) {
       if (soon && time - told > 250) {

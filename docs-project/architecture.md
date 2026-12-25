@@ -471,8 +471,12 @@ The release works these out for every object by itself.
 On 2026-12-26 a real iPhone lost its graphics on a long run to the main road.
 Shaders of pieces left behind were never given back and had gone from 230 to
 587. Now about 300 are kept (`engine/old-shaders.ts`), and the graphics process
-holds about 250 MB where it held 320 on the same walk. The page itself holds up
-to about 1,700 MB on that walk.
+holds about 250 MB where it held 320 on the same walk.
+
+The page was also closed at 1,598 MB because the whole phone was out of memory
+(its own log says so). Each material held the unpacked file of its piece, as a
+function made inside `unpack` keeps everything around it. Without that the page
+stays near 1,300 MB on the same walk, where it had climbed to 1,940.
 
 A number that shaders read and the game changes must come from
 `liveUniform(name, value)`, or it stays as it was when the files were made.
@@ -510,8 +514,11 @@ reports it.
   that does not stand yet.
 - With nothing else to do it also builds the nearest areas that still fit,
   and leaves a fifth of the room free.
-- Each time the page was closed, the room halves on that phone (`area-room`
-  in its storage). It does not grow back by itself.
+- Each phone learns its own room (`engine/device-room.ts`, `area-room` in its
+  storage). After a closed page or lost graphics it goes back to what lasted
+  before, or to half. Five minutes of play with the room full gives a tenth
+  back on the next visit, up to `readyRoom`. An iPhone 14 Pro Max lost its
+  graphics with 200 and 300 MB. `?room=200` tries a room by hand.
 - New meshes fade in (`engine/fade-in.ts`).
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group } from 'three'
-import { areasAhead, lessRoom, planAreas, roomShare } from '../engine/areas.ts'
+import { areasAhead, planAreas } from '../engine/areas.ts'
 import { storeyAreas, storeyPart } from '../engine/storeys.ts'
 
 const strip = (id, from, to, mb, near) => ({ id, mb, near, away: x => Math.max(from - x, 0, x - to) })
@@ -92,15 +92,12 @@ test('an area that cannot be built does not stop the game', async () => {
   assert.equal(ahead.missing({ x: 120, z: 0 }), undefined)
 })
 
-test('the room halves after a closed page, down to an eighth', () => {
-  const store = new Map()
-  globalThis.localStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }
-  assert.equal(roomShare(), 1)
-  lessRoom()
-  assert.equal(roomShare(), .5)
-  for (let i = 0; i < 5; i++) lessRoom()
-  assert.equal(roomShare(), .125)
-  delete globalThis.localStorage
+test('the room counts as full once nothing more is built while she stands still', async () => {
+  const many = Array.from({ length: 200 }, (_, i) => strip('piece' + i, i, i + 1, 1, 3))
+  const { ahead } = world(many, 0, 100)
+  assert.equal(ahead.full(), false)
+  for (let time = 0; time < 200 * 7000; time += 1000) { ahead.update({ x: 0, z: 0 }, time); await new Promise(resolve => setImmediate(resolve)) }
+  assert.equal(ahead.full(), true)
 })
 
 test('height counts in how far away an area is', () => {
