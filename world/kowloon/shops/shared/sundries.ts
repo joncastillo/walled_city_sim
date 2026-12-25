@@ -11,8 +11,9 @@ import { soapBars } from './counter-goods'
 import { sections } from './said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, rod } from '../../../../engine/objects'
+import { box, rod, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { reclaimed } from '../../../../materials/reclaimed'
 import { shampooBottle, shampooKinds } from '../../../../components/retail/shampoo-bottle'
 
 function print(name:string,ink:string,paper:string) {
@@ -72,16 +73,41 @@ export function sundries(g:T.Group,y:number) {
   said('shop-pills')
 }
 
+// Dark polished hardwood: fine grain, rubbed pale along the edges, with dust dulling it.
+let polished:T.Material|undefined
+function standWood() {
+  const map=canvasMap(256,64,c=>{
+    const r=random(419)
+    c.fillStyle='#42261a'
+    c.fillRect(0,0,256,64)
+    for(let i=0;i<150;i++){
+      c.fillStyle=i%3 ? `rgba(18,8,4,${.2+r()*.35})` : `rgba(132,76,40,${.15+r()*.25})`
+      c.fillRect(r()*256-40,r()*64,30+r()*150,1+r()*1.5)
+    }
+    for(const y of [0,61]) for(let x=0;x<256;x+=9){
+      c.fillStyle=`rgba(178,126,78,${r()*.6})`
+      c.fillRect(x,y+r()*2,4+r()*8,1.5)
+    }
+    for(let i=0;i<260;i++){
+      c.fillStyle='rgba(188,174,150,.2)'
+      c.fillRect(r()*256,r()*64,1,1)
+    }
+  })
+  return new T.MeshStandardMaterial({map,roughness:.4})
+}
+
 // The sealed tin on its moulded stand, on a bracket shelf at the back of the counter.
 export function storyTin(g:T.Group){
-  const wood=new T.MeshStandardMaterial({color:'#5a3c24',roughness:.55})
-  const dark=new T.MeshStandardMaterial({color:'#3e2a1a',roughness:.62})
+  const wood=reclaimed(1)
+  const dark=polished??=standWood()
   box(g,[2.856,.663,1.709],[.226,.024,.118],wood)
   rod(g,[2.743,.663,1.768],[2.969,.663,1.768],.012,wood,10)
   for(const x of [2.753,2.959]){
-    box(g,[x,.753,1.667],[.02,.156,.034],dark)
-    rod(g,[x,.652,1.66],[x,.586,1.65],.008,dark,8)
-    rod(g,[x,.652,1.75],[x,.592,1.652],.007,dark,8)
+    box(g,[x,.753,1.667],[.02,.156,.034],wood)
+    rod(g,[x,.652,1.66],[x,.586,1.65],.008,wood,8)
+    rod(g,[x,.652,1.75],[x,.592,1.652],.007,wood,8)
+    // Screws hold the upright to the counter's back.
+    for(const y of [.704,.813]) rod(g,[x,y,1.683],[x,y,1.686],.0045,'#4b3b28',10)
   }
   const tin=new T.Group()
   tin.position.set(2.846,.675,1.718)
