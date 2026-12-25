@@ -28,6 +28,7 @@ import owner
 kept = {}      # name -> (when, answer): what the service said, asked for again after a while
 missing = set()      # pictures the store does not have
 direct = {'after': 0.0}      # when to ask the service itself for a picture again
+started = {'at': 0.0}      # when this page last started the push loop
 fetching, writing = threading.Lock(), threading.Lock()
 
 
@@ -117,6 +118,7 @@ def listing(fresh=False):
                         'at': row.get('at') or '', 'title': re.sub(r'^Improve ', '', row.get('title') or 'No task'), 'object': key,
                         'own': number('score', text), 'checked': number('checked', text), 'said': text[:3000],
                         'why': record.get(row['id'], {}).get('why') or '', 'verdict': said.get('verdict', ''),
+                        'merged': record.get(row['id'], {}).get('state') == 'merged',      # in this checkout, not on main yet
                         'pictures': on_record(item), 'status': (item or {}).get('status') or ''})
     return {'patches': patches, **status()}
 
@@ -134,8 +136,11 @@ def loop_runs():
 def status():
     log = HERE / 'push.log'
     last = log.read_text(encoding='utf-8', errors='replace').splitlines()[-1:] if log.exists() else []
+    asked = any(one.get('ids') == 'reviewed' for one in read(ASKED, []))
+    if asked and not BUSY.exists() and not loop_runs():
+        start_loop()      # a request that had to wait is taken up once the checkout is free
     return {'loop': loop_runs(), 'busy': BUSY.read_text(encoding='utf-8').strip() if BUSY.exists() else '', 'last': last[0][:240] if last else '',
-            'asked': any(one.get('ids') == 'reviewed' for one in read(ASKED, [])),
+            'asked': asked,
             'sentBack': sum(said.get('verdict') == 'reject' for said in read(VERDICTS, {}).values())}
 
 
@@ -216,13 +221,18 @@ def accept_all(keys):
 
 
 def ask_merge():
-    """Ask the push loop for a round of the accepted patches."""
+    """Ask the push loop for rounds of the accepted patches, and start the loop when it does not run."""
     verdicts = read(VERDICTS, {})
     count = sum(verdicts.get(row['id'], {}).get('verdict') == 'accept' for row in waiting())
     if not count:
         return 'Accept a patch first.'
-    ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': 'reviewed', 'at': time.strftime('%H:%M:%S')}]), encoding='utf-8')
-    return '%d accepted patches asked for. %s' % (count, 'The merge loop takes them in its next round.' if loop_runs() else 'Start the merge loop to merge them.')
+    asked = read(ASKED, [])
+    if not any(one.get('ids') == 'reviewed' for one in asked):
+        ASKED.write_text(json.dumps(asked + [{'ids': 'reviewed', 'at': time.strftime('%H:%M:%S')}]), encoding='utf-8')
+    if BUSY.exists():
+        return 'Kept. The %d accepted patches are merged as soon as the merge that runs now has ended.' % count
+    start_loop()
+    return 'Merging the %d accepted patches. Each round is checked before it is pushed, so this takes a while.' % count
 
 
 def start_loop():
@@ -231,6 +241,9 @@ def start_loop():
         return 'it runs already'
     if BUSY.exists():
         return 'not started. ' + BUSY.read_text(encoding='utf-8').strip()
+    if time.time() - started['at'] < 90:
+        return 'it is starting'      # it has not written its process number yet
+    started['at'] = time.time()
     MODE.write_text(json.dumps({'auto': False}), encoding='utf-8')
     out = (HERE / 'push-loop.out').open('a', encoding='utf-8')
     subprocess.Popen([sys.executable, str(ROOT / 'tools-project' / 'rented-agents' / 'push_loop.py'), '30'], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT,

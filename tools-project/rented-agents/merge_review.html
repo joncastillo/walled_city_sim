@@ -119,7 +119,6 @@
     <label><input type="checkbox" id="unjudged"> Hide accepted</label>
     <button class="ghost" id="refresh">Fetch new patches</button>
     <span id="loop" class="muted"></span>
-    <button class="ghost" id="start-loop" hidden>Start the merge loop</button>
     <a href="/">Machines</a>
   </div>
 </header>
@@ -136,7 +135,7 @@ const make = (tag, name, text) => { const node = document.createElement(tag); if
 const cards = new Map()      // patch id -> { patch, card, group }
 // The two words on the small plates, by character number so this file stays plain ASCII: "accept" and "send back".
 const ACCEPT = String.fromCharCode(25509, 21463), SEND_BACK = String.fromCharCode(36864, 22238)
-let quiet = 0
+let quiet = 0, asked = false      // asked: Merge accepted was pressed and the merging is not finished
 
 function say(words) {
   if (!words) return
@@ -249,7 +248,8 @@ function tryCard(patch) {
   more.onclick = () => { more.textContent = words.classList.toggle('short') ? 'Read all' : 'Read less' }
   card.append(who, ownPicture(), scores, words)
   if (patch.said.length > 320) card.append(more)
-  if (patch.why) card.append(make('p', 'why', 'Last merge round left it out: ' + patch.why))
+  if (patch.merged) card.append(make('p', 'note', 'Merged on this PC already. It is pushed to main when the checks have passed.'))
+  else if (patch.why) card.append(make('p', 'why', 'Last merge round left it out: ' + patch.why))
 
   const yes = plate(ACCEPT, 'Accept', 'green', true), no = plate(SEND_BACK, 'Send back', 'red', true), look = make('button', 'ghost', 'What it changes')
   look.type = 'button'
@@ -316,17 +316,22 @@ function count() {
   for (const group of $('list').children) group.hidden = !group.querySelector('.try:not([hidden])')
   $('n-wait').textContent = open
   $('n-yes').textContent = yes
-  $('merge').disabled = !yes
+  $('merge').disabled = !yes || asked
+  $('merge').classList.toggle('on', asked)
+  $('merge').lastChild.textContent = asked ? 'Merge asked' : 'Merge accepted'
   $('accept-all').disabled = ![...cards.values()].some(one => !one.card.hidden && !one.patch.verdict)
   $('empty').hidden = cards.size > 0
 }
 
+// The line that says what the merging is doing, and the state of the Merge button.
 function standing(found) {
   if (found.sentBack !== undefined) $('n-no').textContent = found.sentBack
   if (found.loop === undefined) return
-  $('loop').textContent = found.busy ? found.busy : found.loop ? 'The merge loop runs' + (found.asked ? ' and has been asked.' : '.') + (found.last ? ' Last: ' + found.last : '')
-    : 'The merge loop is not running, so nothing is merged yet.'
-  $('start-loop').hidden = found.loop || Boolean(found.busy)
+  asked = Boolean(found.asked)
+  $('loop').textContent = found.busy ? found.busy + (asked ? ' Your accepted patches are merged after that.' : '')
+    : asked ? 'Merging the accepted patches. Each round is checked before it is pushed.' + (found.last ? ' Now: ' + found.last : '')
+    : found.loop && found.last ? 'Nothing is being merged. Last: ' + found.last : 'Nothing is being merged.'
+  count()
 }
 
 function draw(found) {
@@ -390,7 +395,6 @@ $('accept-all').onclick = async () => {
 $('merge').onclick = async () => {
   if (confirm('Merge the accepted patches? Each round is checked (types, seams, build) before it is pushed to main.')) await send('merge')
 }
-$('start-loop').onclick = () => send('loop')
 setInterval(async () => standing(await (await fetch('/api/review/status')).json()), 30000)
 load(false)
 </script>
