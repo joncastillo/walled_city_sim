@@ -1,3 +1,4 @@
+import { roofWashing } from './roof-washing'
 import { brushStair } from './brush-stair'
 import { toiletExtras } from './toilet-extras'
 import { slidingSash } from '../../../../components/architecture/sliding-sash'
@@ -58,7 +59,6 @@ import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
 import { roofFittings } from './roof-fittings'
-import { roofWashing } from './roof-washing'
 import { familyFinish } from './family-finish'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -659,5 +659,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
   if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })
+  roofFittings(g)
   return g
 }
