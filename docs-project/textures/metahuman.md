@@ -81,13 +81,46 @@ portrait `bald-front-flat.png`. Times: fit 135 s, rig with shapes 174 s.
 - Epic's examples are in
   `Engine/Plugins/MetaHuman/MetaHumanCharacter/Content/Python/examples/`.
 
+## Light game head
+
+`game_head.py` writes a head for the game from the rig file and the painted maps:
+
+```
+python tools-project/faces/metahuman/game_head.py head.dna Maps components/characters/people/people.glb barber out.glb
+```
+
+It reads `head.dna` (`dna.py`), so no Blender step is needed.
+
+- Use the rig's own lighter meshes (head LOD2, eyes, teeth, lashes). They share
+  the painted texture layout. The barber's head file is about 1.9 MB before the
+  build packs it.
+- The rig moves mostly by joints. Its blend shapes are only small corrections:
+  the blink shape moves 2 mm, the real blink 9 mm. So `blink` and `aa` are
+  baked from the joints and shapes together.
+- The head is lined up on the cast head's eyes, its neck is fitted to the cast
+  neck, and it takes the cast's bone weights. Face bones are dropped.
+- Hair (`hair.py`) is four thin cut-out layers on the head's own scalp, one
+  picture of strands. About 4,000 triangles and one draw.
+- The painted texture needs evening: portrait highlights and the stock neck
+  differ in tone. The stock creases read too deep in the game, so the normal
+  map is kept at under half. The stock picture has grey vest straps at the foot.
+- In the game, give one person the head with `person(name, clothes, own)`, as
+  `world/kowloon/shops/barber/hairdresser.ts` does. Add the file to
+  `tools-project/publish.mjs` and `tools-project/texture_tiers.py`.
+
+The barber wears the new head on the work branch, not on main. From the front it
+beats the old head; the side is only a little better, and the hair is worse.
+
 ## Open
 
-- Put the head in the game on a game body, with only the blink and talk
-  shapes, and check size and speed on phones.
-- Hair and 1989 clothes that work in a web game.
+- Hair is flatter than in the portrait and its edge is hard. Make the sideburn
+  and the soft front.
+- Painted highlights show as patches on the nose and cheeks. Use a flat-lit
+  portrait.
+- The head has no smile or brow shapes.
 - The side of the head and the ears still carry stock skin.
-- The portrait's highlights are painted in. Use a flat-lit portrait.
+- Frame rate and memory on a phone are not measured.
+- 1989 clothes that work in a web game.
 - Children. No Epic preset exists. Third-party child MetaHumans are listed on
   Fab; price and licence are not confirmed.
 - The MetaHuman licence for a web game outside Unreal is not checked. Check it
