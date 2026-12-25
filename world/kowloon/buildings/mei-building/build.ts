@@ -1,6 +1,7 @@
 import { upperRail } from './stair-rail-upper'
 import { roofWashing } from './roof-washing'
 import { brushStair } from './brush-stair'
+import { brushFloor } from './brush-floor'
 import { toiletExtras } from './toilet-extras'
 import { slidingSash } from '../../../../components/architecture/sliding-sash'
 import { upperFittings } from './upper-fittings'
@@ -656,6 +657,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const brushRooms = floorPlan(9)
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (hasB1Part('bucket0')) ninthFittings(g)
+  // Wear and litter over the brush works' screed. Lit live, like the screed itself.
+  if (fitted.rooms) about(g, 'home-walls', () => brushFloor(g))
   if (fitted.rooms) tenthFlats(g)
   if (fitted.rooms) familyFinish(g)
   roofFittings(g)
