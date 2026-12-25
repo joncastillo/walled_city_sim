@@ -85,8 +85,9 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
   clutter(s, B0 + .1, B1 - .1, y0, OUT + .1, -.02, r)
 
   // The bay window: a cooler in some, a small guard of flat iron on others, a hood or sheet over a few.
-  casement(s, bayWin[0], bayWin[1], bayWin[2], bayWin[3], 0, ['pane', 'paneCurtain', 'panePaper', 'paneGlow'][Math.floor(r() * 4)], blend(iron, '#8d8a80', .4))
-  const fit = r()
+  // A bay window with neither cooler nor guard in front of it is often left open on its stay.
+  const bayPane = ['pane', 'paneCurtain', 'panePaper', 'paneGlow'][Math.floor(r() * 4)], fit = r()
+  casement(s, bayWin[0], bayWin[1], bayWin[2], bayWin[3], 0, bayPane, blend(iron, '#8d8a80', .4), 3, undefined, fit >= .78 && q() < .85 ? .5 + q() * .6 : 0)
   if (fit < .27) {
     cooler(s, 2.62, bayWin[2] + .02, 0, blend('#b9b3a0', '#8a7a62', r() * .6))
     // Board fills the rest of the leaf beside the case.

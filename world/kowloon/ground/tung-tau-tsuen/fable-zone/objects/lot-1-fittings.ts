@@ -29,14 +29,33 @@ export function pierced(p: Parts, x0: number, x1: number, y0: number, y1: number
   if (x < x1) p.span(x, x1, y0, y1, z0, z1, tint, uv)
 }
 
+// One leaf of two panes, hinged on its west edge and pushed open toward the street.
+export function openLeaf(s: Set, x: number, y0: number, y1: number, z: number, wide: number, swing: number, paint: string, pane: string) {
+  const place = new T.Matrix4().makeTranslation(x, 0, z).multiply(new T.Matrix4().makeRotationY(swing))
+  const bar = (bx: number, by: number, bw: number, bh: number) => s.iron.add(new T.BoxGeometry(bw, bh, .02).translate(bx, by, 0).applyMatrix4(place), paint)
+  bar(wide / 2, y0 + .011, wide, .022); bar(wide / 2, y1 - .011, wide, .022); bar(wide / 2, (y0 + y1) / 2, wide, .016)
+  bar(.011, (y0 + y1) / 2, .022, y1 - y0); bar(wide - .011, (y0 + y1) / 2, .022, y1 - y0)
+  for (const side of [0, Math.PI]) s.sheet.add(new T.PlaneGeometry(wide - .03, y1 - y0 - .03).rotateY(Math.PI + side).translate(wide / 2, (y0 + y1) / 2, side ? .004 : -.004).applyMatrix4(place), '#ffffff', { rect: s.rect(pane) })
+  // The stay that holds it open.
+  s.iron.rod([x + .02, y0 + .03, z], [x + Math.cos(swing) * wide * .6, y0 + .03, z - Math.sin(swing) * wide * .6], .004, '#3c3a36', 4)
+}
+
 // A steel casement set 11 cm back in its opening: frame, a mullion, a top light, glazing bars, glass, and a
 // cement sill that throws the rain clear. zf is the wall face. bars is the number of panes up each leaf.
-export function casement(s: Set, x0: number, x1: number, y0: number, y1: number, zf: number, pane: string, paint: string, bars = 3, sill = '#a9a598') {
-  const w = x1 - x0, h = y1 - y0, zg = zf + .11, t = .032, top = y1 - h * .26
-  s.sheet.face((x0 + x1) / 2, (y0 + y1) / 2, zg + .012, w, h, s.rect(pane))
-  for (const x of [x0 + t / 2, (x0 + x1) / 2, x1 - t / 2]) s.iron.box(x, (y0 + y1) / 2, zg, t, h, .03, paint)
-  for (const y of [y0 + t / 2, top, y1 - t / 2]) s.iron.box((x0 + x1) / 2, y, zg - .002, w, t, .03, paint)
-  for (let i = 1; i < bars; i++) s.iron.box((x0 + x1) / 2, y0 + (top - y0) * i / bars, zg + .004, w, .014, .016, paint)
+// With `open` (an angle) the west leaf stands open toward the street on its stay and the room shows dark behind.
+export function casement(s: Set, x0: number, x1: number, y0: number, y1: number, zf: number, pane: string, paint: string, bars = 3, sill = '#a9a598', open = 0) {
+  const w = x1 - x0, h = y1 - y0, zg = zf + .11, t = .032, top = y1 - h * .26, xm = (x0 + x1) / 2
+  // The glass shows one picture across the whole window, so each part of it takes its own piece.
+  const [u0, v0, u1, v1] = s.rect(pane), U = (x: number) => u0 + (u1 - u0) * (1 - (x - x0) / w), V = (y: number) => v0 + (v1 - v0) * (y - y0) / h
+  const glass = (xa: number, xb: number, ya: number, yb: number) => s.sheet.face((xa + xb) / 2, (ya + yb) / 2, zg + .012, xb - xa, yb - ya, [U(xb), V(ya), U(xa), V(yb)])
+  if (open) {
+    glass(x0, x1, top, y1); glass(xm, x1, y0, top)
+    s.plain.span(x0 + t, xm - t / 2, y0 + t, top - t / 2, zg + .014, zg + .018, '#14120f')
+    openLeaf(s, x0 + t, y0 + t, top - t / 2, zg - .02, w / 2 - t * 1.5, open, paint, pane)
+  } else glass(x0, x1, y0, y1)
+  for (const x of [x0 + t / 2, xm, x1 - t / 2]) s.iron.box(x, (y0 + y1) / 2, zg, t, h, .03, paint)
+  for (const y of [y0 + t / 2, top, y1 - t / 2]) s.iron.box(xm, y, zg - .002, w, t, .03, paint)
+  for (let i = 1; i < bars; i++) s.iron.box(open ? (xm + x1) / 2 : xm, y0 + (top - y0) * i / bars, zg + .004, open ? w / 2 : w, .014, .016, paint)
   s.render.span(x0 - .05, x1 + .05, y0 - .07, y0, zf - .07, zf + .1, sill, { drip: x0 * .37 })
 }
 
