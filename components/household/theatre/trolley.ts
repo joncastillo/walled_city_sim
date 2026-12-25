@@ -71,6 +71,13 @@ export function forcepsTray() {
 
 export function drip() {
   const p = new Parts()
+  dripStand(p)
+  dripBottle(p)
+  return p.group()
+}
+
+// The wheeled five-leg stand with its telescoping pole and two curled hooks, 1.86 m tall.
+export function dripStand(p: Parts) {
   for (let i = 0; i < 5; i++) {
     const a = i * 1.2566 + .3, end: XYZ = [Math.cos(a) * .24, .055, Math.sin(a) * .24]
     p.bar(dull(), [0, .11, 0], end, .017, .012)
@@ -82,13 +89,16 @@ export function drip() {
   p.add(rubber(), new T.CylinderGeometry(.022, .022, .05, 16), [0, 1.2, 0])
   p.add(rubber(), new T.CylinderGeometry(.007, .007, .05, 10).rotateZ(Math.PI / 2), [.035, 1.2, 0])
   for (const s of [-1, 1]) p.cord(steel(), [[0, 1.83, 0], [s * .09, 1.855, 0], [s * .13, 1.83, 0], [s * .135, 1.805, 0], [s * .12, 1.795, 0]], .006)
+}
 
+// The bottle, its label and sling, the drip chamber and the tube, hung on the stand's hook on the +x side.
+export function dripBottle(p: Parts, words = '葡萄糖5%') {
   // A glass bottle hung neck down, the fluid half gone.
   const at: XYZ = [.12, 1.52, 0]
   p.turned(glass('#d6ece6', .34), [[0, .25], [.045, .248], [.055, .232], [.055, .07], [.022, .035], [.022, .008], [.026, 0]], at, 32)
   p.turned(glass('#e8f2e0', .42), [[0, .002], [.018, .01], [.018, .036], [.05, .07], [.051, .14], [0, .14]], at, 32)
   p.turned(rubber(), [[0, -.022], [.022, -.02], [.025, .004], [0, .004]], at, 20)
-  p.add(label('葡萄糖5%', '#1f3f6e'), new T.CylinderGeometry(.0562, .0562, .085, 32, 1, true, -1.3, 2.6), [at[0], at[1] + .16, at[2]])
+  p.add(label(words, '#1f3f6e'), new T.CylinderGeometry(.0562, .0562, .085, 32, 1, true, -1.3, 2.6), [at[0], at[1] + .16, at[2]])
   for (const h of [.09, .22]) p.add(steel(), new T.TorusGeometry(.0575, .0025, 6, 32).rotateX(Math.PI / 2), [at[0], at[1] + h, at[2]])
   p.cord(steel(), [[.063, 1.61, 0], [.07, 1.76, 0], [.12, 1.8, 0], [.17, 1.76, 0], [.177, 1.61, 0]], .0022)
   // Drip chamber, roller clamp and the tube looping down towards the table.
@@ -96,5 +106,4 @@ export function drip() {
   p.cord(flat('#cfd3c4', .25), [[.12, 1.42, 0], [.125, 1.3, .02], [.13, 1.1, .12], [.09, .93, .19], [.04, .98, .15], [.008, 1.2, .022]], .0032)
   p.box(porcelain(), [.018, .042, .014], [.128, 1.23, .06], .004)
   p.ball(flat('#d8d4c4'), [.012, .012, .012], [.14, 1.23, .065], 8)
-  return p.group()
 }

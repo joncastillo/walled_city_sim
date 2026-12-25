@@ -3,6 +3,7 @@ import { box, glow, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { washFinishes } from './washroom-finish'
 import { washroomFittings } from './washroom-fittings'
+import { tileDamage } from './washroom-walls'
 
 // What a tiled wash room upstairs is lined with: a glazed dado against the splash, flaking distemper above it, a
 // raised wet floor falling to a brass trap, a bare bulb, and the few things left on a shelf and rail. The pan,
@@ -83,6 +84,7 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
   // A cement fillet, black with what the mop leaves, where the floor meets each wall.
   for (const [a, b] of [[[west, south], [east, south]], [[west, north], [west, south]], [[east, north], [east, south]]])
     rod(g, [a[0], wet - .004, a[1]], [b[0], wet - .004, b[1]], .016, cement, 8)
+  tileDamage(g, t, floor, seed)
   // The trap.
   const tx = mid + .2, tz = north + .3
   rod(g, [tx, wet, tz], [tx, wet + .006, tz], .056, brass, 20)

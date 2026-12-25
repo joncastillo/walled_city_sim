@@ -2,34 +2,25 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { T, box, rod, canvasMap, random, place } from './kit'
 import { artImage } from './art'
 
-// The black lacquer door post of P28 with the shop's name cut in and filled red. 香 and 齋 are lifted from the
-// redraw of the painted sign beside it, so the shop keeps one hand; 老 is lettered, being hidden there.
+// The dark lacquered door post of P28 with the shop's name painted red inside a pale outline. The three
+// characters are lifted from the sign beside it (art/sign-wall.webp), so the shop keeps one hand.
 const W = 384, H = 2100
 
-// The three characters as white-on-clear masks, stacked down the face.
-function name() {
+// Characters from..to of the three as a white-on-clear mask, stacked down the face.
+function name(from: number, to: number) {
   const c = document.createElement('canvas')
   c.width = W
   c.height = H
   const g = c.getContext('2d', { willReadFrequently: true })!, art = artImage('sign-wall') as HTMLImageElement
-  g.fillStyle = '#fff'
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  // The placed shop is squeezed to half its width, so each character is drawn twice as wide as it is tall.
-  const wide = 344, tall = 204
-  g.save()
-  g.translate(W / 2, 380)
-  g.scale(1, tall / wide)
-  g.font = `900 ${wide}px "KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif`
-  g.fillText('老', 0, 0)
-  g.restore()
-  // Source rectangles in the picture's own 555 x 768.
-  for (const [sx, sy, sw, sh, y] of [[32, 244, 142, 172, 750], [36, 446, 148, 188, 1125]]) {
+  // The placed shop is squeezed to half its width, so each character is drawn twice as wide as in the street.
+  const wide = 344, tall = 250
+  // Source rectangles in the guide's own 768 x 1536.
+  for (const [sx, sy, sw, sh, y] of [[54, 56, 218, 250, 380], [56, 452, 214, 262, 900], [48, 820, 228, 270, 1380]].slice(from, to)) {
     const piece = document.createElement('canvas')
     piece.width = wide
     piece.height = tall
     const p = piece.getContext('2d', { willReadFrequently: true })!
-    p.drawImage(art, sx / 555 * art.width, sy / 768 * art.height, sw / 555 * art.width, sh / 768 * art.height, 0, 0, wide, tall)
+    p.drawImage(art, sx / 768 * art.width, sy / 1536 * art.height, sw / 768 * art.width, sh / 1536 * art.height, 0, 0, wide, tall)
     const data = p.getImageData(0, 0, wide, tall), px = data.data
     for (let i = 0; i < px.length; i += 4) {
       const red = Math.max(0, Math.min(1, (px[i] - px[i + 1] - 45) / 45))
@@ -55,7 +46,8 @@ function tinted(mask: HTMLCanvasElement, colour: string) {
 }
 
 function face() {
-  const mask = name()
+  // 齋 has almost faded out: no pale line, and only a dark trace of its red.
+  const mask = name(0, 2), faded = name(2, 3)
   const height = canvasMap(W, H, c => {
     c.fillStyle = '#b0b0b0'
     c.fillRect(0, 0, W, H)
@@ -81,10 +73,11 @@ function face() {
       for (let k = 0; k < 3; k++) c.lineTo(x += (r() - .5) * 22, y += (r() - .5) * 30)
       c.stroke()
     }
-    // The cut: a lit lip below and to the right, shade above, then the red filling.
-    c.drawImage(tinted(mask, '#c8bfa8'), 4, 5)
-    c.drawImage(tinted(mask, '#000000'), -4, -5)
+    // A pale line painted round each character, then the red.
+    const pale = tinted(mask, '#b4a890')
+    for (let k = 0; k < 12; k++) c.drawImage(pale, Math.cos(k * .524) * 11, Math.sin(k * .524) * 6)
     c.drawImage(tinted(mask, '#8e2014'), 0, 0)
+    c.drawImage(tinted(faded, '#4a140e'), 0, 0)
     // Filling flaked out of the cuts.
     c.save()
     c.globalCompositeOperation = 'source-atop'
@@ -93,14 +86,22 @@ function face() {
       c.fillRect(r() * W, 150 + r() * 1400, 1 + r() ** 3 * 14, 1 + r() ** 3 * 9)
     }
     c.restore()
-    c.fillStyle = '#b8b4a4'
+    // Chalk notes on the right edge: a few short lines, one above another, half rubbed out.
     c.textAlign = 'center'
-    c.font = '42px "KaiTi","Noto Serif CJK TC",serif'
     c.save()
-    c.translate(W - 72, 1340)
-    c.scale(2, 1)
-    for (const [i, ch] of [...'16號'].entries()) c.fillText(ch, 0, i * 46)
+    c.translate(W - 70, 1090)
+    c.scale(1.7, 1)
+    c.font = '50px "Noto Sans CJK TC",cursive'
+    for (const [i, line] of ['KW', '8', '25', '16'].entries()) {
+      c.fillStyle = '#c8c6bc'
+      c.fillText(line, (r() - .5) * 6, i * 66)
+      c.fillRect(-24, i * 66 + 14, 48, 3)
+    }
     c.restore()
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = '#17191a'
+      c.fillRect(W - 130 + r() * 120, 1040 + r() * 270, 1 + r() * 3, 1 + r() * 3)
+    }
     // Chips to bare wood down the arrises and thickest at the foot.
     for (let i = 0; i < 190; i++) {
       const foot = i % 2, x = foot ? r() * W : r() < .5 ? r() * 16 : W - r() * 16
@@ -146,5 +147,8 @@ export function namePost() {
   box(g, [0, 2.15, -.096], [.4, .03, .212], lacquer)
   const iron = new T.MeshStandardMaterial({ color: '#6a5a44', roughness: .5, metalness: .6 })
   for (const y of [.2, 2.11]) for (const x of [-.15, .15]) rod(g, [x, y, 0], [x, y, .006], .008, iron, 10)
+  // A thin metal angle runs down the lane-side arris.
+  const angle = new T.MeshStandardMaterial({ color: '#8c8a80', roughness: .45, metalness: .6 })
+  box(g, [-.19, 1.14, .006], [.012, 1.94, .008], angle)
   return g
 }

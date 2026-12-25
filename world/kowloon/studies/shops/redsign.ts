@@ -5,7 +5,8 @@ import { wares, tinStack, cartons, bottle, board, snackStrip } from './wares'
 import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
 import { pouch } from './rice-hanging'
-import { paintedPanel, fuseBox } from './redsign-panel'
+import { paintedPanel } from './redsign-panel'
+import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
 import { sootedRender, landingWall, stairFlight } from './redsign-wall'
 import { storeGoods, stockZones } from './redsign-store'
 import { callBox } from '../../../../components/props/call-box'
@@ -69,12 +70,13 @@ export function redSign(): Shop {
 
   // The painted panel on its pier, with a call box and a drain pipe over it.
   box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], sootedRender(6))
-  // The paint stands narrower and lower than the pier, under the pipes.
-  const panel = tag(place(g, new T.Group(), .23 * .14, -.13, 0), 'lane-heung-chai-sign')
-  panel.scale.set(.86, .88, 1)
+  // The paint stands narrower and lower than the pier, under the pipes, above a dark splashed plinth.
+  const panel = tag(place(g, new T.Group(), 0, .096, 0), 'lane-heung-chai-sign')
+  panel.scale.set(1.06, .84, 1)
   place(panel, paintedPanel(), 0, 0, -.012)
   // The whole board leans a little, as the lettering does in the photograph.
-  panel.rotation.z = .03
+  panel.rotation.z = .015
+  signPlinth(g)
   // Lamp light from the lane falls in a broken stripe up the stair treads.
   // Its edges are soft and broken, where bars, flex and the worn nosings get in the way.
   const patch = canvasMap(128, 128, c => {
@@ -103,22 +105,19 @@ export function redSign(): Shop {
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
-  place(panel, callBox('5138', .21, .36, .5), -.105, 1.775, .012)
+  place(g, callBox('5138', .27, .3, .5), -.085, 1.585, .004)
   said('lane-heung-chai-wall')
-  // Grey-blue paper patches pasted over the paint, one across 煙 and one between 士 and 多.
-  for (const [x, y, rx, ry, seed, z] of [[.066, 1.76, .034, .094, 1, -.004], [.205, 1.8, .048, .07, 2, -.006], [-.127, .555, .072, .064, 3, -.005]] as const) {
+  // Grey paper patches pasted over the paint, one across the small column and one between 士 and 多.
+  for (const [x, y, rx, ry, seed, z, tone] of [[.066, 1.74, .03, .08, 1, -.004, '#4c5052'], [.205, 1.8, .048, .07, 2, -.006, '#4c5052'], [-.19, .545, .068, .06, 3, -.005, '#34332f']] as const) {
     const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 15 }, (_, i) => {
       const a = i / 15 * Math.PI * 2, k = .7 + q() * .5
       return new T.Vector2(Math.cos(a) * rx * k, Math.sin(a) * ry * k)
     }))
-    place(panel, new T.Mesh(new T.ShapeGeometry(shape), plaster('#4c5052', 90 + seed, 2)), x, y, z)
+    place(panel, new T.Mesh(new T.ShapeGeometry(shape), plaster(tone, 90 + seed, 2)), x, y, z)
   }
-  place(g, fuseBox(), .44, 1.42, .012)
-  // The drain conduit down the board, held by two brass clips and bending away at the head.
-  rod(g, [.16, .0, .05], [.16, 1.72, .05], .016, '#363a3a')
-  wire(g, [[.16, 1.72, .05], [.12, 1.81, .075], [.02, 1.85, .085]], .016, '#363a3a')
-  for (const y of [1.37, 1.43]) rod(g, [.16, y, .05], [.16, y + .024, .05], .021, '#9a7a40', 10)
-  for (const y of [.5, 1.04]) box(g, [.16, y, .04], [.062, .016, .026], '#2a2620')
+  place(g, darkStrip(), .52, 1.6, -.012)
+  signPole(g, .16, .055)
+  signHead(g)
   for (let i = 0; i < 7; i++) wire(g, [[-2.3, 2.62 - i * .02, .04 + i * .02], [-.6 + i * .12, 2.14 + r() * .24, .08], [.9, 2.42 - r() * .2, .06], [2.6, 2.56 - i * .03, .1]], .006 + (i % 3) * .004, '#14120f')
   light(g, [-.7, 1.45, .65], '#ff6a0c', 5.4, 2.4)
   said('lane-heung-chai-sign')

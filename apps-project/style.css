@@ -121,8 +121,9 @@ aside > * {
 #last-stop { margin-top: 1.4rem; font-size: 13px; color: #d8d2c0; }
 #last-stop pre { max-height: 11.5em; margin: .5rem 0; padding: 8px; overflow: auto; border-radius: 6px; background: #0008; font: 11px/1.45 monospace; text-align: left; white-space: pre-wrap; }
 /* The page's own buttons float over the game. This one sits in the text, under the list or under a message that the load stopped. */
-#startup .send-notes { position: static; transform: none; padding: .6rem 1rem; border: 1px solid #ffcf93; border-radius: 6px; background: none; color: #ffcf93; font: inherit; }
-#startup .send-notes:disabled { border-color: #8a8272; color: #c9c2b0; }
+/* Solid colours: with an outline alone it could not be seen in Safari on an iPhone. */
+#startup .send-notes { position: static; transform: none; padding: .7rem 1.2rem; border: 0; border-radius: 6px; background: #ffcf93; color: #1a1208; -webkit-text-fill-color: #1a1208; -webkit-appearance: none; appearance: none; opacity: 1; visibility: visible; font: inherit; font-weight: 600; }
+#startup .send-notes:disabled { background: #c9c2b0; }
 #startup > .send-notes { display: block; margin: 1.2rem auto 0; font-size: 13px; }
 /* The browser's own blue is hard to read on the dark screen. */
 #startup a { color: #ffcf93; }
@@ -133,7 +134,8 @@ noscript {
   inset: 0;
   z-index: 1;
   box-sizing: border-box;
-  align-content: center;
+  align-content: safe center;
+  overflow-y: auto;
   padding: 24px;
   background: #091012;
   color: #fffae9;

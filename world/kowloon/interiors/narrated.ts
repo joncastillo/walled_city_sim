@@ -1,7 +1,7 @@
 // Which narration each furniture kind answers to. Kinds that are the same thing to the narrator share lines;
 // any other kind is 'room-' plus its name. The lines are in game/documentary/lines/rooms-*.json.
 const same: Record<string, string[]> = {
-  'thing-hung-bed': ['hungbed', 'hungbed2', 'acu-hungbed', 'mei-hungbed'],
+  'thing-hung-bed': ['hungbed', 'hungbed2', 'hungbed-flat', 'acu-hungbed', 'mei-hungbed'],
   'thing-ceiling-fan': ['ceilfan', 'swceilfan', 'mei-ceilingfan', 'clinicFan'],
   'thing-sewing-machine': ['machine', 'swmachine'],
   'thing-bird-cage': ['cage'],
@@ -71,7 +71,7 @@ const same: Record<string, string[]> = {
   'room-sewbench': ['swsewbench'],
   'room-cuttingtable': ['swcuttingtable'],
   'room-drawers': ['swdrawers'],
-  'room-cupboard': ['swcupboard'],
+  'room-cupboard': ['orcupboard', 'swcupboard'],
   'room-sacks': ['swsacks'],
   'room-tubelight': ['swtubelight'],
   'room-tubshelf': ['tubstack', 'dtubshelf', 'dtubshelfsmall'],

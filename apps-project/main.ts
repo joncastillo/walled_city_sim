@@ -22,6 +22,7 @@ import { crashLog } from '../engine/crash-log'
 import { frameLimit, frameSetting } from '../engine/frame-limit'
 import { viewScale } from '../engine/view-scale'
 import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from '../engine/loading-steps'
+import { sendButton } from '../engine/debug-send'
 import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
 import { mark, stats } from '../engine-project/perf'
 import { loadMode, loadSetting } from '../engine/load-mode'
@@ -47,7 +48,11 @@ function describeForDebug() {
   deviceFacts({ graphics: tier, lighterGraphics: safe, card: gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
     largestPicture: renderer.capabilities.maxTextureSize, build: import.meta.url.split('/').pop() })
   weighWith(building => sceneWeight(scene, ...(building ? [building] : [])))
-  canvas.addEventListener('webglcontextlost', () => loadStep('the graphics card dropped the game'))
+  // The screen that says so (engine/quality.ts) is written first, so the button that sends the notes goes under it.
+  canvas.addEventListener('webglcontextlost', () => {
+    loadStep('the graphics card dropped the game')
+    document.querySelector('#startup')!.append(sendButton())
+  })
 }
 describeForDebug()
 // Retry only the file that failed. Keep the rest of the scene cached.

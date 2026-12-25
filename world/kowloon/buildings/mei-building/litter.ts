@@ -101,11 +101,11 @@ export function flightLitter(seed: number, entry: number, low: number, rise: num
     // Dirt packed into both ends of the riser corner.
     for (let i = 0; i < 110; i++) {
       const end = i % 2 ? wall + .012 + r() * r() * .14 : wall + .02 + r() * .84, size = .002 + r() * r() * .009
-      put(new T.TetrahedronGeometry(size).scale(1, .4, 1), ['#3a352c', '#544d3f', '#6e6554'][i % 3], back + .012 + r() * r() * .05, y + size * .12, end)
+      put(new T.IcosahedronGeometry(size * .85, 0).scale(1, .4, 1), ['#3a352c', '#544d3f', '#6e6554'][i % 3], back + .012 + r() * r() * .05, y + size * .12, end)
     }
     for (let i = Math.floor(40 + r() * 60); i > 0; i--) {
       const [x, z] = spot(), size = .0015 + r() * r() * .006
-      put(new T.TetrahedronGeometry(size).scale(1, .55, 1), ['#4a453b', '#6b6354', '#8c8270', '#2c2924'][Math.floor(r() * 4)], x, y + size * .2, z)
+      put(new T.IcosahedronGeometry(size * .85, 0).scale(1, .55, 1), ['#4a453b', '#6b6354', '#8c8270', '#2c2924'][Math.floor(r() * 4)], x, y + size * .2, z)
     }
     for (let i = Math.floor(1 + r() * 3); i > 0; i--) {
       const [x, z] = spot(), w = .022 + r() * r() * .085
@@ -140,7 +140,7 @@ export function flightLitter(seed: number, entry: number, low: number, rise: num
       put(leaf(.038 + r() * .045, r), ['#b08a48', '#8c6434', '#c2a25c', '#705a34'][Math.floor(r() * 4)], back + .02 + out * .17, y + r() * .022 * (1 - out) * (1 - along), wall + .03 + along * .34, .3)
       leaves.push(parts.pop()!)
       const size = .002 + r() * .006
-      put(new T.TetrahedronGeometry(size).scale(1, .5, 1), '#5a5040', back + .012 + r() * .08, y + size * .2, wall + .01 + r() * r() * .26)
+      put(new T.IcosahedronGeometry(size * .85, 0).scale(1, .5, 1), '#5a5040', back + .012 + r() * .08, y + size * .2, wall + .01 + r() * r() * .26)
     }
   }
   const out = new T.Group()

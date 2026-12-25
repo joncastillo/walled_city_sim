@@ -2,6 +2,10 @@ import { tag } from '../../../../../engine/tag'
 import { roofShift } from './ascent'
 import * as T from 'three'
 import { mei } from '../../../../../components/characters/mei'
+import { HAND_SHAPES, mixShapes, type HandShape } from '../../../../../components/characters/people'
+
+const WAVE: HandShape = { ...HAND_SHAPES.flat, index: [.04, .08, .04], middle: [.06, .1, .05], ring: [.1, .14, .07],
+  little: [.14, .18, .09], thumb: [.05, .35, .08, .1], spread: .16 }
 
 export function roofPlay(scene: T.Scene, height: number, shade: T.Texture, visitor: T.Vector3) {
   const children = ['#8b9d8c', '#c59b72'].map((shirt, index) => {
@@ -42,7 +46,8 @@ export function roofPlay(scene: T.Scene, height: number, shade: T.Texture, visit
       if (attention > 0) {
         hand.set(.32 + .11 * Math.sin(10 * time + index), .65 + .68 * attention, -.16)
         child.person.reach('R', child.model.localToWorld(hand))
-        child.person.close('R', .32 * (1 - attention))
+        // The waving hand opens out, fingers apart, as it rises and closes again as it comes down.
+        child.person.shape('R', mixShapes(child.hands.now.R, WAVE, attention))
       }
     })
   }

@@ -49,7 +49,7 @@ export const things: [string, number, number, number, string][] = [
 ]
 
 // What a walker cannot pass through, for the road's walk rule: [x, z, half width, half depth] on the road's axes.
-// The construction sign at the west end (../fable-start.ts), the lamp, the island, the two signals, the van, the lorry, the bus, the taxi and the
+// The lamp, the island, the two signals, the van, the lorry, the bus, the taxi and the
 // news stand.
 export const blocked: [number, number, number, number][] = [
   [zone.west + .95, -2.75, .16, .5], [30, -3, .15, .15], [40, -9.4, 1.6, .4],

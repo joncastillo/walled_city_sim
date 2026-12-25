@@ -7,6 +7,7 @@ import { asCloth } from '../../../../materials/grain'
 import calendarPicture from '../../../../components/signs/dumpling-works/calendar.webp'
 import { jar, towel } from '../../../../components/household/storeroom'
 import { bottle, mirror } from './corner-goods'
+import godPicture from '../../../../components/signs/dumpling-works/kitchen-god.webp'
 import noticePicture from '../../../../components/signs/dumpling-works/water-notice.webp'
 import { hat, onWall, socket, switchRun } from './flat-kit'
 import orderPicture from '../../../../components/signs/dumpling-works/order-board.webp'
@@ -304,6 +305,52 @@ function southPiers(parent: T.Object3D) {
   w.add(p.group())
 }
 
+// The kitchen god's paper over his little shelf: a tin of joss sticks, a red lamp and two oranges.
+function shrine(w: T.Object3D, x: number, y: number) {
+  printed(w, godPicture, .2, .333, [x, y + .2, 0], .006)
+  const p = new Parts(), red = flat('#7e1c14', .45), brass = flat('#9a7a3a', .35, .7), ash = flat('#8d877a', 1), stick = flat('#8d6a32', .8)
+  p.box(red, [.3, .018, .14], [x, y, .072], .003)
+  for (const s of [-1, 1]) p.bar(red, [x + s * .12, y - .1, .006], [x + s * .12, y - .006, .11], .008)
+  p.turned(brass, [[0, 0], [.028, 0], [.036, .048], [.031, .05], [.028, .042], [0, .042]], [x, y + .009, .085], 18)
+  p.add(ash, new T.CircleGeometry(.029, 14).rotateX(-Math.PI / 2), [x, y + .052, .085])
+  for (const lean of [-.022, .003, .026]) p.bar(stick, [x + lean * .3, y + .052, .085], [x + lean, y + .175 - Math.abs(lean), .085 + lean * .3], .0017, .0017, 5)
+  for (const dx of [-.098, -.062]) p.ball(flat('#c8741a', .55), [.044, .042, .044], [x + dx, y + .03, .09], 14)
+  p.bar(brass, [x + .1, y + .009, .06], [x + .1, y + .07, .06], .005)
+  w.add(p.group())
+  const glow = new T.Mesh(new T.SphereGeometry(.016, 12, 8).scale(1, 1.35, 1), new T.MeshBasicMaterial({ color: '#ff4a2a' }))
+  glow.position.set(x + .1, y + .09, .06)
+  w.add(glow)
+}
+
+// A round chopping board cut across the tree, and a wire strainer on its cane handle, hung up to dry.
+function boardAndStrainer(p: Parts, x: number, y: number) {
+  const wood = flat('#8a6a44', .75), end = flat('#6e5030', .8), iron = flat('#3a352e', .45, .6), cane = flat('#a5854e', .65), wire = flat('#8a8a80', .4, .8)
+  p.add(wood, new T.CylinderGeometry(.14, .14, .045, 32).rotateX(Math.PI / 2), [x, y, .03])
+  for (const r of [.04, .085, .115]) p.add(end, new T.TorusGeometry(r, .0018, 4, 32), [x + .006, y - .004, .053])
+  p.add(iron, new T.TorusGeometry(.141, .006, 6, 36), [x, y, .03])
+  p.cord(cane, [[x - .03, y + .135, .03], [x, y + .2, .012], [x + .03, y + .135, .03]], .004)
+  p.ball(iron, [.016, .016, .03], [x, y + .2, .014], 8)
+  const sx = x - .24, sy = y - .1
+  p.add(wire, new T.TorusGeometry(.095, .005, 6, 28), [sx, sy, .03])
+  for (let i = -4; i <= 4; i++) {
+    const d = i * .021, half = Math.sqrt(.009 - d * d)
+    p.bar(wire, [sx + d, sy - half, .03], [sx + d, sy + half, .03], .0013, .0013, 4)
+    p.bar(wire, [sx - half, sy + d, .031], [sx + half, sy + d, .031], .0013, .0013, 4)
+  }
+  p.bar(cane, [sx, sy + .095, .03], [sx, sy + .4, .028], .011)
+  p.ball(iron, [.014, .014, .028], [sx, sy + .41, .014], 8)
+}
+
+// The west wall, x running north from the lane-side corner.
+function westWall(parent: T.Object3D) {
+  const w = onWall(parent, { from: [-8.35, 3.05], to: [-8.35, -2.03] })
+  w.position.y = floor
+  shrine(w, 2.32, 1.68)
+  const p = new Parts()
+  boardAndStrainer(p, .3, 1.78)
+  w.add(p.group())
+}
+
 export function dumplingFittings(parent: T.Object3D) {
   const p = new Parts()
   wiring(p)
@@ -319,6 +366,7 @@ export function dumplingFittings(parent: T.Object3D) {
   northWall(g)
   washFront(g)
   southPiers(g)
+  westWall(g)
   const sweep = broom(83)
   sweep.position.set(-6.38, floor, 1.84)
   sweep.rotation.y = 0

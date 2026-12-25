@@ -1,6 +1,7 @@
 // Floor, ceiling and the fit-out that is not on a wall: beams, conduit, and the things that meet the floor.
 import * as T from 'three'
-import { floorCovering, slabCeiling } from '../flat-shell'
+import { floorCovering } from '../flat-floor'
+import { slabCeiling } from '../flat-shell'
 import { bar, block as solid, broomAt, carton, cord, finish, grounded, riceBin, sandals, thermos } from '../flat-kit'
 import { familyHome } from '../rooms/family-home'
 import { area, deep, stairOpening, wide } from './plan'

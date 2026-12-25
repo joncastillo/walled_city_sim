@@ -1,5 +1,10 @@
 import * as T from 'three'
 import { living } from './live'
+import { breathe, during, hands, soft } from './hands'
+import { lookAt } from '../people/clip'
+import { block } from '../people/hand'
+import { handTurn } from '../people/pose'
+import { POSES, fingering, fistRound, pinching, shaped } from './finger-shapes'
 import type { Clip } from '../people/clip'
 import doctorMotion from './doctor-motion.json'
 import childMotion from './child-motion.json'
@@ -43,148 +48,243 @@ function hose(to: T.Object3D, parts: number, radius: number) {
 function doctor() {
   const { g, self, motion, face, run } = living('clerk', { top: '#e4e2da' }, doctorMotion as Clip)
   const { bones } = self
+  const h = hands(g, self)
   const mesh = (geometry: T.BufferGeometry, material: T.Material) => {
     const o = new T.Mesh(geometry, material)
     g.add(o)
     return o
   }
-  const piece = mesh(new T.CylinderGeometry(.038, .032, .024, 20), chrome)
-  const stick = mesh(new T.BoxGeometry(.026, .006, .15), wood)
-  const pad = mesh(new T.BoxGeometry(.15, .014, .2), paper), pencil = mesh(new T.CylinderGeometry(.007, .007, .15, 6), rubber)
+  const piece = mesh(new T.CylinderGeometry(.035, .03, .02, 20), chrome)
+  const stick = mesh(new T.BoxGeometry(.018, .004, .15), wood)
+  const pad = mesh(new T.BoxGeometry(.1, .008, .14), paper), pencil = mesh(new T.CylinderGeometry(.0042, .0042, .13, 8), rubber)
   const ears = [hose(g, 8, .006), hose(g, 8, .006)], line = hose(g, 22, .007)
-  const p = () => new T.Vector3()
-  const palm = p(), other = p(), neck = p(), join = p(), end = p(), sag = p(), q = p()
+  const v = () => new T.Vector3()
+  const neck = v(), join = v(), end = v(), sag = v(), q = v(), held = v(), tip = v(), pinched = v()
+  const across = v(), along = v(), normal = v(), basis = new T.Matrix4(), turn = new T.Quaternion(), flat = new T.Quaternion()
   // A point given from a bone, in the group's own space.
-  let spotX = 0, spotY = 0
   const at = (bone: T.Object3D, x: number, y: number, z: number, out: T.Vector3) => g.worldToLocal(bone.localToWorld(out.set(x, y, z)))
-  const hand = (side: 'L' | 'R', out: T.Vector3) => {
-    at(bones[`hand${side}`], 0, 0, 0, out)
-    at(bones[`elbow${side}`], 0, 0, 0, q)
-    return out.addScaledVector(q.subVectors(out, q).normalize(), .07)
-  }
+  const fingers = fingering(self)
+  // The tongue stick is flat, pinched between thumb and first finger. The pencil is held the same way, with the
+  // middle finger coming up under it.
+  const stickGrip = pinching(self, 'R', .002), pencilGrip = pinching(self, 'R', .0055)
+  pencilGrip.shape = self.fingerTo('R', 'middle', pencilGrip.at.clone().add(new T.Vector3(0, -.002, .013)), pencilGrip.shape)
+  // The pencil leaves the pads back over the hollow between thumb and first finger.
+  const web = self.jointsIn('R', 'thumb', pencilGrip.shape)[0].clone().add(self.jointsIn('R', 'index', pencilGrip.shape)[0]).multiplyScalar(.5)
+  web.sub(pencilGrip.at)
+  const pencilBack = web.addScaledVector(pencilGrip.apart, -web.dot(pencilGrip.apart)).normalize()
+  // While writing that way leans back from the page; the hand is turned from a writing position until it does.
+  const penWay = new T.Vector3(-.42, .72, -.55).normalize()
+  const f0 = new T.Vector3(.55, -.45, .7).normalize(), p0 = new T.Vector3(.55, -.8, -.25).normalize()
+  const lean = new T.Quaternion().setFromUnitVectors(pencilBack.clone().applyQuaternion(handTurn('R', f0, p0)), penWay)
+  const penFingers = f0.applyQuaternion(lean).toArray(), penPalm = p0.applyQuaternion(lean).toArray()
+  // The pad lies on the left palm: the fingers come up only as far as its underside and the thumb over its edge.
+  const under = new T.Vector3(.027, -.098, .012)
+  const padShape = self.fingerTo('L', 'thumb', new T.Vector3(under.x + .006, under.y + .03, under.z - .052),
+    self.wrap('L', block(under, new T.Vector3(.004, .07, .05)), { from: 'flat', most: 'flatCarry', free: 'flatCarry' }))
+  // The stethoscope's disc is under the pads of the first two fingers, which hold it flat to the chest, the thumb
+  // at its rim.
+  const disc = shaped([.16, .24, .12], [.2, .3, .15], [.3, .4, .2], [.55, .65, .35], [.7, .4, .05, .15], .08)
+  const discAt = self.jointsIn('R', 'index', disc)[2].clone().add(self.jointsIn('R', 'middle', disc)[2]).multiplyScalar(.5)
+    .addScaledVector(h.palm('R'), .019)
+  const discShape = self.fingerTo('R', 'thumb', discAt.clone().add(new T.Vector3(0, -.004, -.04)), disc)
+  const hang = v(), taken = v(), chest = v(), shoulder = v(), brow = v(), cheek = v(), mouth = v(), crown = v(), pocket = v(), hip = v(), page = v(), point = v()
+  const gaze = v(), gazeTo = v()
+  let gazing = 0
 
-  // Put a hand on a point of the child, given from one of their bones, a little towards the doctor.
-  const on = (palm: T.Vector3, bone: T.Object3D, x: number, y: number, z: number, weight: number, off: number[]) => {
-    self.model.worldToLocal(bone.localToWorld(q.set(x, y, z)))
-    palm.lerp(q.set(q.x + off[0], q.y + off[1], q.z + off[2]), weight)
+  // Where the chest is listened to, in each step, from the child's chest.
+  const places: Record<string, [number, number]> = { listen1: [-.05, .19], listen2: [.05, .19], breathe: [.01, .16], listen3: [-.02, .1] }
+  const order = ['listen1', 'listen2', 'breathe', 'listen3']
+  // The disc is set down, slid a little, lifted and set down again, never jumping from one place to the next.
+  function chestSpot(beat: string, t: number, travel: number) {
+    // Each step leaves from where the one before ended, after its own slide.
+    const i = order.indexOf(beat), from = places[order[i < 0 ? 3 : Math.max(0, i - 1)]]
+    const last = i === 0 ? from : [from[0] + .03, from[1] - .028], here = i < 0 ? last : places[beat]
+    const s = soft(t / (travel + .2)), half = soft((t - travel - 1.7) / .7)
+    const x = last[0] + (here[0] - last[0]) * s + (beat in places ? .03 * half : 0)
+    const y = last[1] + (here[1] - last[1]) * s - (beat in places ? .028 * half : 0)
+    const lift = (i > 0 ? Math.sin(Math.PI * s) * .03 : 0) + Math.sin(Math.PI * half) * .025
+    return [x, y, lift]
   }
-  // The same point in the group's own space, for what rests there.
-  const spot = p()
 
   run((time, dt) => {
     const kid = patients.find(c => c.g.parent === g.parent)?.bones
-    let wrist = 0, leftWrist = 0
-    const now = motion.apply(time, (now, left, right) => {
-      const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
-      if (now.beat.startsWith('listen')) {
-        // Move the piece a little, stop, listen.
- 
+    const now = motion.apply(time, () => breathe(self, time))
+    const { beat, t, travel, hold } = now, stop = travel + hold, held_ = t - travel
+    const is = (name: string) => beat === name
+    at(bones.torso, -.08, .27, -.14, pocket)
+    at(bones.hips, -.19, -.02, -.04, hip)
+
+    // Out to the shirt or trouser pocket for a thing, and back with it at the end of the step.
+    const fetchStick = is('throat') ? soft(t / .8) * (1 - soft((t - .95) / 1)) + soft((t - stop + 1) / 1) : 0
+    // The hand is already at the pocket with the stick as the writing begins.
+    const fetchPen = is('write') ? 1 - soft((t - 1.25) / 1.1) + soft((t - stop + 1.2) / 1.2) : is('tell') ? 1 - soft(t / 1) : 0
+    const hasStick = is('throat') && t > .8
+    const hasPad = is('write') && t > 1.15
+
+    // The disc is taken from where it hangs while they wait for the next child, and laid back there when the chest
+    // has been heard.
+    at(bones.torso, .05, .1, -.162, hang)
+    const take = is('ready') ? soft((t - .5) / 1.2) : is('listen1') ? 1 - soft(t / travel)
+      : is('forehead') ? soft(t / 1.1) * (1 - soft((t - 1.5) / .9)) : 0
+    const carried = is('ready') ? soft((t - 1.7) / .15) : is('forehead') ? 1 - soft((t - 1.2) / .25) : order.includes(beat) ? 1 : 0
+
+    let pieceHeld = is('ready') ? soft((t - 1.8) / .9) : 0
+    if (kid) {
+      at(kid.armR, -.012, .026, -.012, shoulder)
+      at(kid.head, .008, .098, -.096, brow)
+      at(kid.head, .082, .045, -.035, cheek)
+      at(kid.head, 0, .014, -.082, mouth)
+
+      // The right hand: the disc on the chest.
+      const listening = order.includes(beat)
+      if (listening || is('forehead')) {
+        const [x, y, lift] = chestSpot(beat, t, travel)
+        at(kid.torso, x, y, -.105, chest)
+        chest.z += .006 + lift
+        pieceHeld = is('forehead') ? 1 - soft(t / 1.1) : 1
+        h.place('R', chest, [.45, .7, .45], [-.15, -.15, 1], is('listen1') ? soft(t / travel) : pieceHeld, discAt)
       }
-      if (kid) {
-        const touch = ease((t - now.travel * .4) / .7) * ease((now.travel + now.hold - t + .4) / .6)
-        const listen = now.beat.startsWith('listen') || now.beat === 'breathe'
-        if (listen) {
-          chestSpot(now)
-          on(right, kid.torso, spotX, spotY, -.1, ease(t / now.travel), [.012, -.004, .035])
-          if (now.beat !== 'breathe') on(left, kid.armR, -.02, .045, 0, touch, [0, 0, .03])
-          wrist = -.2 * touch
-          leftWrist = -.35 * touch
-        }
-        if (now.beat === 'forehead') {
-          on(left, kid.head, .01, .115, -.095, touch, [-.012, -.02, .016])
-          leftWrist = -.25 * touch
-        }
-        if (now.beat === 'throat') {
-          on(right, kid.head, 0, .03, -.095, touch, [.04, -.035, .11])
-          on(left, kid.head, .085, .085, -.03, touch, [-.015, 0, .02])
-        }
-        if (now.beat === 'pat') {
-          // Two or three strokes over the crown, then the hand comes down to rest on the child's shoulder.
-          const here = ease(t / now.travel) * ease((now.travel + now.hold - t) / .45)
-          const rest = ease((held - 1.5) / .6)
-          const stroke = Math.sin(Math.max(0, held) * 7.5) * (1 - rest)
-          on(right, kid.head, 0, .165, -.01 + .035 * stroke, here, [.005, -.006 + .008 * Math.abs(stroke), .02])
-          on(right, kid.armL, -.005, .035, 0, rest * here, [.005, .005, .04])
-          wrist = -(1.05 - .75 * rest) * here
-        }
+      // The left hand on the child's shoulder while listening, then to their brow, then to their cheek.
+      const onShoulder = is('listen1') ? soft((t - .4) / 1.1) : is('listen2') ? 1 : is('breathe') ? 1 - soft(t / 1.1)
+        : is('listen3') ? soft(t / 1.1) : is('forehead') ? 1 - soft(t / .9) : 0
+      h.place('L', shoulder, [-.25, -.15, 1], [0, -1, .15], onShoulder)
+      const onBrow = is('forehead') ? soft((t - .15) / 1.2) : is('throat') ? 1 - soft(t / 1) : 0
+      h.place('L', brow, [-.72, .66, .2], [0, -.1, 1], onBrow)
+      const onCheek = is('throat') ? soft((t - .3) / 1.1) : is('write') ? 1 - soft(t / 1.1) : 0
+      h.place('L', cheek, [-.1, .45, .89], [-1, .05, .1], onCheek)
+    }
+    // The stick: out of the breast pocket, to the mouth, pressed down a little, and back.
+    const toMouth = is('throat') ? soft((t - .85) / 1) * (1 - soft((t - stop + 1) / .9)) : 0
+    if (toMouth > 0) {
+      point.copy(mouth).add(q.set(-.048, -.012 - .006 * Math.max(0, Math.sin(held_ * 2.1)), -.105))
+      h.place('R', point, [.42, -.12, .9], [1, -.25, -.45], toMouth, stickGrip.at)
+    }
+    h.place('R', pocket, [.75, -.62, -.2], [0, -.1, -1], Math.min(1, fetchStick), stickGrip.at)
+
+    // Writing: the pad lies on the left palm, the pencil is held over it between thumb and fingers.
+    const writing = is('write') ? soft((t - 1.2) / 1.2) * (1 - soft((t - stop + 1.2) / 1.1)) : 0
+    if (writing > 0) h.place('L', point.set(.09, 1.13 + .008 * Math.sin(t * .9), .27), [-.78, .1, .62], [.05, .92, -.4], writing, under)
+    const fetchPad = is('write') ? soft(t / 1.15) * (1 - soft((t - 1.25) / 1.1)) + soft((t - stop + 1.2) / 1.2) : is('tell') ? 1 - soft(t / 1.1) : 0
+    h.place('L', hip, [.05, -1, .15], [-1, 0, 0], Math.min(1, fetchPad))
+    h.inHand('L', under, page)
+    h.dirInHand('L', h.palm('L'), normal)
+    h.dirInHand('L', q.set(0, -1, 0), along)
+    along.addScaledVector(normal, -along.dot(normal)).normalize()
+    across.crossVectors(normal, along)
+    // The point runs along a line in bursts, hops back for the next, and rests while they look up.
+    const up_ = is('write') ? during(t - travel, 2.2, 3.9, .5) : 0
+    const line_ = (t * .45) % 1, run_ = soft(line_ / .85) * (1 - soft((line_ - .85) / .15))
+    tip.copy(page)
+      .addScaledVector(across, -.028 + .055 * run_ + .0025 * Math.sin(t * 17) * (1 - up_))
+      .addScaledVector(along, .035 - .014 * (Math.floor(t * .45) % 5) + .003 * Math.sin(t * 23) * (1 - up_))
+      .addScaledVector(normal, .007 + .03 * up_)
+    if (writing > 0) h.place('R', point.copy(tip).addScaledVector(penWay, .055), penFingers, penPalm, writing, pencilGrip.at)
+    h.place('R', pocket, [.75, -.62, -.2], [0, -.1, -1], Math.min(1, fetchPen), pencilGrip.at)
+
+    // Telling: the palms turn up towards the child as they explain.
+    if (is('tell')) {
+      const open = during(t, .5, stop, 1.1)
+      h.place('R', null, [.15, .12 + .12 * Math.sin(t * 2.2), 1], [.55, .75 + .2 * Math.sin(t * 3.1), -.3], .85 * open)
+      h.place('L', null, [-.15, .02, 1], [-.6, .7, -.3], .55 * open * soft((t - 1.4) / 1))
+    }
+    if (kid) {
+      // Two or three slow strokes over the crown, then the hand comes down to rest on the child's shoulder.
+      const rest = is('pat') ? soft((held_ - 1.3) / .8) : is('ready') ? 1 : 0
+      const onCrown = is('pat') ? soft((t - .1) / travel) : 0
+      if (onCrown > 0 && rest < 1) {
+        const stroke = Math.sin(Math.max(0, held_) * 4.6)
+        at(kid.head, .004, .142 + .01 * Math.max(0, stroke), -.01 + .032 * Math.cos(Math.max(0, held_) * 4.6), crown)
+        h.place('R', crown, [.25, -.12 - .15 * stroke, .96], [0, -1, .05], onCrown)
       }
-      if (now.beat === 'write') {
-        right.x += .03 * Math.sin(t * 9) * work * ease(Math.sin(t * 2.1) * 2 + .8)
-        right.y += .008 * Math.sin(t * 13) * work
-      }
-      if (now.beat === 'tell') {
-        right.y += .06 * Math.sin(t * 3.1) * work
-        right.z -= .04 * Math.sin(t * 2.2) * work
-      }
-    })
-    const beat = now.beat, t = now.t
+      const release = is('ready') ? 1 - soft(t / 1.1) : 1
+      h.place('R', at(kid.armL, .004, .03, -.012, point), [.28, -.25, .92], [.1, -1, -.2], rest * release)
+    }
+    // Waiting for the next thing: hands loosely together.
+    const together = is('ready') ? soft((t - .4) / 1) : is('listen1') ? 1 - soft(t / .9) : 0
+    h.place('R', null, [.55, -.2, .8], [1, .2, -.1], .8 * together)
+    h.place('L', null, [-.55, -.25, .8], [-1, .1, -.2], .8 * together)
+    h.place('R', hang, [.8, .35, .5], [.25, -.15, -1], take, discAt)
+
+    // Eyes to the work: the chest, the child's face, the page, back to the child.
+    let look = 0
+    if (kid) {
+      const face_ = at(kid.head, 0, .06, -.08, q)
+      if (order.includes(beat)) gazeTo.copy(beat === 'breathe' ? face_ : chest), look = beat === 'breathe' ? .55 : .3
+      else if (is('write')) gazeTo.copy(page).lerp(face_, up_), look = .55
+      else if (is('forehead') || is('tell') || is('pat') || is('throat')) gazeTo.copy(face_), look = .55
+      else gazeTo.copy(face_), look = .25
+      gaze.lerp(gazeTo, gaze.lengthSq() ? 1 - Math.exp(-6 * dt) : 1)
+      gazing = T.MathUtils.damp(gazing, look, 4, dt)
+      lookAt(self, g.localToWorld(held.copy(gaze)), gazing)
+    }
     // A nod as the news is given.
-    if (beat === 'tell') bones.head.rotateX(-.07 * Math.max(0, Math.sin(t * 4.4)))
-    self.close('L', beat === 'write' ? .5 : .25)
-    self.close('R', beat === 'pat' || beat === 'tell' ? .2 : .55)
-    bones.handR.rotation.set(wrist, 0, 0)
-    bones.handL.rotation.set(leftWrist, 0, 0)
-    // Looks up from the notes at the child, once.
-    if (beat === 'write') bones.head.rotateX(.32 * bump(t - now.travel, 2.4, 4))
+    if (is('tell')) bones.head.rotateX(-.07 * Math.max(0, Math.sin(t * 4.4)) * during(t, travel, stop, .5))
+    // Each hand opens on the way to a thing and closes on it once it is there.
+    const L = is('write') ? (t < .7 ? POSES.open : t < stop - .25 ? padShape : POSES.open)
+      : is('tell') ? (t < 1.3 ? POSES.loose : POSES.offer)
+      : is('listen2') || is('listen1') && t > .9 || is('breathe') && t < .6 || is('listen3') && t > .5 ? POSES.laid
+      : is('forehead') && t > .3 || is('throat') && t < .4 ? POSES.laid
+      : is('throat') && t > .5 && t < stop - .3 || is('write') ? POSES.cupped : POSES.loose
+    const R = is('throat') ? (t < .65 ? POSES.open : stickGrip.shape)
+      : is('write') ? (t < .8 ? POSES.open : pencilGrip.shape)
+      : is('tell') ? (t < .8 ? POSES.open : POSES.offer)
+      : is('pat') ? (held_ < 1.3 ? POSES.cupped : POSES.laid)
+      : order.includes(beat) ? discShape
+      : is('forehead') ? (t < 1.25 ? discShape : POSES.open)
+      : is('ready') ? (t > 1.75 ? discShape : t > .9 ? POSES.open : POSES.loose) : POSES.loose
+    fingers('L', L, time, dt, L === padShape ? 0 : L === POSES.laid ? .5 : 1)
+    fingers('R', R, time, dt, R === POSES.loose || R === POSES.offer ? 1 : 0)
     self.update(time, dt, beat === 'pat' || beat === 'tell' ? .5 * ease(t / 1.2) : 0)
     if (beat === 'tell' || beat === 'breathe') face({ aa: .28 * Math.max(0, Math.sin(t * 11)) * ease(Math.sin(t * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(t * 7)) })
     g.updateMatrixWorld(true)
-    hand('R', palm)
-    hand('L', other)
 
     // The stethoscope: the piece is in their fingers while they listen and hangs on their chest otherwise.
     // Where the two ear tubes meet, clear of the shirt front.
     at(bones.torso, 0, .34, -.128, join)
-    const listening = beat.startsWith('listen') || beat === 'breathe'
-    const before = motion.at(time - t - .05).beat
-    const wasListening = before.startsWith('listen') || before === 'breathe'
-    const holding = listening ? wasListening ? 1 : ease(t / now.travel) : wasListening ? 1 - ease(t / .7) : 0
-    // On the chest it stays on the child, moving with their breath.
-    if (kid && listening) {
-      chestSpot(now)
-      at(kid.torso, spotX, spotY, -.098, spot)
-    } else spot.copy(palm)
-    at(bones.torso, .05, .1, -.16, end).lerp(spot.lerp(palm, .25), holding)
+    h.inHand('R', discAt, held)
+    h.dirInHand('R', h.palm('R'), normal)
+    end.copy(taken.copy(hang)).lerp(held, carried)
     piece.position.copy(end)
-    piece.rotation.set(Math.PI / 2, 0, 0)
+    flat.setFromEuler(new T.Euler(Math.PI / 2, 0, 0))
+    turn.setFromUnitVectors(up, normal)
+    piece.quaternion.copy(flat).slerp(turn, carried)
     sag.copy(join).lerp(end, .5).y -= .11
     // The slack hangs in front of the body, not through it.
     bones.torso.worldToLocal(g.localToWorld(sag)).z = Math.min(sag.z, -.17)
     g.worldToLocal(bones.torso.localToWorld(sag))
     line(join, sag, end)
-    for (const [i, side] of [-1, 1].entries()) ears[i](at(bones.neck, side * .07, .02, .02, neck).lerp(at(bones.head, side * .072, .075, -.015, q.clone()), holding), at(bones.torso, side * .068, .45, -.085, other.clone()), join)
-    hand('L', other)
+    for (const [i, side] of [-1, 1].entries()) ears[i](at(bones.neck, side * .07, .02, .02, neck).lerp(at(bones.head, side * .072, .075, -.015, v()), pieceHeld), at(bones.torso, side * .068, .45, -.085, v()), join)
 
-    stick.visible = beat === 'throat' && t > now.travel * .5
-    // From the fingers to the child's mouth.
-    if (kid && stick.visible) {
-      at(kid.head, 0, .014, -.08, spot)
-      stick.position.copy(palm).lerp(spot, .55)
-      stick.lookAt(g.localToWorld(q.copy(spot)))
-      stick.scale.z = palm.distanceTo(spot) / .15 * 1.15
+    // The stick runs from the fingers to the child's mouth.
+    stick.visible = hasStick
+    if (stick.visible) {
+      h.inHand('R', stickGrip.at, pinched)
+      // Coming out of the pocket it stands up; near the child it points at the mouth.
+      along.set(.1, 1, .1).normalize().lerp(q.copy(mouth).sub(pinched).normalize(), toMouth).normalize()
+      stick.position.copy(pinched).addScaledVector(along, .055)
+      // Its flat faces lie on the two pads.
+      h.dirInHand('R', stickGrip.apart, normal)
+      normal.addScaledVector(along, -normal.dot(along)).normalize()
+      stick.quaternion.setFromRotationMatrix(basis.makeBasis(across.crossVectors(normal, along), normal, along))
     }
-    pad.visible = pencil.visible = beat === 'write' && t > now.travel * .4
-    pad.position.copy(other).add(q.set(-.055, .022, .025))
-    pad.rotation.set(-.45, 0, 0)
-    // The point stays on the page and runs along in bursts.
-    const run = ((t * .5) % 1) * ease(Math.sin(t * 2.1) * 2 + .8)
-    spot.copy(pad.position).add(q.set(.03 - .06 * run, .012 + .002 * Math.sin(t * 19), .008 * Math.sin(t * 13)))
-    neck.copy(palm).add(q.set(.004, .02, .005))
-    pencil.position.copy(spot).lerp(neck, .5)
-    pencil.quaternion.setFromUnitVectors(up, q.subVectors(neck, spot).normalize())
-    pencil.scale.y = Math.max(.6, neck.distanceTo(spot) / .12 * 1.2)
+    // The pad and pencil come out of the pockets and go back into them.
+    pad.visible = hasPad
+    pencil.visible = hasPad
+    h.dirInHand('L', h.palm('L'), normal)
+    h.dirInHand('L', q.set(0, -1, 0), along)
+    along.addScaledVector(normal, -along.dot(normal)).normalize()
+    across.crossVectors(normal, along)
+    pad.position.copy(h.inHand('L', under, page))
+    pad.quaternion.setFromRotationMatrix(basis.makeBasis(across, normal, along))
+    if (pencil.visible) {
+      h.inHand('R', pencilGrip.at, pinched)
+      // It rides in the fingers; the hand is turned so that its point is on the page while writing.
+      h.dirInHand('R', pencilBack, along)
+      pencil.position.copy(pinched).addScaledVector(along, .012)
+      pencil.quaternion.setFromUnitVectors(up, along)
+    }
   })
   return Object.assign(g, { bones })
-
-  // Three places the doctor listens, on the child's chest.
-  function chestSpot(now: { beat: string, t: number, travel: number }) {
-    const places = { listen1: [-.05, .19], listen2: [.05, .19], breathe: [.01, .16], listen3: [-.02, .1] } as const
-    const [x, y] = places[now.beat as keyof typeof places] ?? [0, .16]
-    // A second spot half way through, lifted and set down.
-    const half = ease((now.t - now.travel - 1.9) / .4)
-    spotX = x + .03 * half
-    spotY = y - .03 * half + .02 * Math.sin(Math.PI * half)
-  }
 }
 
 // A paper pinwheel on a stick, to keep a child's hands busy.
@@ -212,8 +312,17 @@ function child() {
   patients.push({ g, bones })
   const mouth = new T.Vector3()
   let spin = 0
-  const toy = pinwheel(), palm = new T.Vector3(), elbow = new T.Vector3()
+  const toy = pinwheel(), palm = new T.Vector3(), h = hands(g, self)
   g.add(toy.g)
+  // The stick runs up through the left fist, thumb uppermost.
+  const fingers = fingering(self), size = bones.handL.getWorldScale(new T.Vector3()).x
+  // Just past a child's knuckles, clear of the palm by the stick.
+  const inFist = self.jointsIn('L', 'middle', POSES.loose)[0].clone().addScaledVector(h.palm('L'), .0115 + .005 / size)
+  inFist.y -= .006
+  // The thumb comes over the stick and lies on the first finger.
+  const fist = self.fingerTo('L', 'thumb', inFist.clone().addScaledVector(h.palm('L'), .012 / size).add(new T.Vector3(0, -.006, -.014)),
+    fistRound(self, 'L', inFist, .005 / size))
+  const shaft = new T.Vector3(), front = new T.Vector3(), side = new T.Vector3(), basis = new T.Matrix4()
   // Held up to blow while taking the big breath, and to play with while the doctor writes and explains.
   const raised = (beat: string, t: number, travel: number, hold: number) =>
     beat === 'breathe' || beat === 'write' ? ease(t / travel) * ease((travel + hold - t) / .8) : 0
@@ -265,20 +374,25 @@ function child() {
     // Puffs at it: hard for the big breath, now and then while waiting.
     const lift = raised(beat, t, now.travel, now.hold)
     const puff = lift * (beat === 'breathe' ? ease((held - 1.1) / .4) : ease(Math.sin(held * 1.9) * 3 - 1))
-    self.close('L', .85)
-    self.close('R', .3)
+    g.updateMatrixWorld(true)
+    shaft.set(-.15 * (1 - lift), 1, .4 * (1 - lift)).normalize()
+    front.set(-.45, 0, .9).addScaledVector(shaft, -front.dot(shaft)).normalize()
+    side.copy(front).applyAxisAngle(shaft, -.5 * Math.PI)
+    h.turnWrist('L', [front.x, front.y, front.z], [side.x, side.y, side.z], 1)
+    fingers('L', fist, time, dt)
+    fingers('R', beat === 'tell' && held > .3 && held < 2.4 ? POSES.laid : POSES.loose, time, dt, 1.4)
     self.update(time, dt, beat === 'pat' ? settled : beat === 'ready' ? .4 : lift * (1 - puff))
     face({
       aa: Math.max(beat === 'throat' ? .9 * settled : beat === 'breathe' ? .45 * great * (1 - puff) : 0, .22 * puff),
       worry: beat === 'throat' || beat === 'listen1' ? .3 : beat === 'pat' ? 0 : .12,
     })
     g.updateMatrixWorld(true)
-    g.worldToLocal(bones.handL.getWorldPosition(palm))
-    g.worldToLocal(bones.elbowL.getWorldPosition(elbow))
-    palm.addScaledVector(elbow.subVectors(palm, elbow).normalize(), .05)
-    toy.g.position.copy(palm).y -= .04
-    // Upright when held up, leaning over the knees otherwise, turned so it can be seen from the side.
-    toy.g.rotation.set(.45 * (1 - lift), -.9, -.25 * (1 - lift), 'YXZ')
+    // Upright when held up, leaning over the knees otherwise: it goes where the fist points it, its face turned so
+    // it can be seen from the side.
+    h.dirInHand('L', side.set(0, 0, -1), shaft)
+    front.set(-.78, 0, .62).addScaledVector(shaft, -front.dot(shaft)).normalize()
+    toy.g.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(shaft, front), shaft, front))
+    toy.g.position.copy(h.inHand('L', inFist, palm)).addScaledVector(shaft, -.035)
     spin += dt * (.6 + 16 * puff + (beat === 'write' ? 3 * lift : 0))
     toy.wheel.rotation.z = spin
   })

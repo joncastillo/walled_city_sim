@@ -1,4 +1,4 @@
-// Flat guide for the lit Lo Heung Chai box in the lane: node tools-project/signs/guide-lo-heung-chai.mjs
+// Flat guide for the lit Hang Heung Chai box in the lane: node tools-project/signs/guide-lo-heung-chai.mjs
 // Writes the picture lane-studies.ts loads. P-H3-Image repaints it on the owner's PC, so do not run this
 // again once the painted picture is on main.
 import { chromium } from 'playwright'
@@ -17,7 +17,7 @@ try {
     let seed = 211
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const font = size => '900 ' + size + 'px "Noto Serif CJK TC","PMingLiU","SimSun",serif'
-    await document.fonts.load(font(100), '老香齋')
+    await document.fonts.load(font(100), '杏香齋')
 
     // Yellowed acrylic lit from two tubes behind: bright down the middle, amber and dim at the edges.
     g.fillStyle = '#d98d34'; g.fillRect(0, 0, W, H)
@@ -44,7 +44,7 @@ try {
       g.strokeText(ch, 0, 0); g.fillText(ch, 0, 0)
       g.restore()
     })
-    word('老香齋士多', 190, 178, 252, 304, 1.1)
+    word('杏香齋士多', 190, 178, 252, 304, 1.1)
     word('香煙汽水啤酒麻雀租賃', 432, 112, 112, 150)
     word('路牌', 576, 1098, 138, 204, 1.08)
     g.fillStyle = '#98120a'; g.fillRect(352, 70, 7, 1460)

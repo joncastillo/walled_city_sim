@@ -7,10 +7,11 @@ import { loadRubbish } from '../../../../components/props/rubbish'
 import { wares, cartons, bottle, board, print } from './wares'
 import { concreteFloor } from '../../../../materials/concrete'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { person, loadPeople, loadCrowd, mixShapes, HAND_SHAPES } from '../../../../components/characters/people'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
+import { barIn, cradle, drumSolid, lay } from '../../../../components/characters/people/holds'
 
 // A wet floor: clear water lying in irregular pools.
 function water(w: number, d: number) {
@@ -145,7 +146,7 @@ function slimElbows(mesh: T.SkinnedMesh, bones: ReturnType<typeof person>['bones
   mesh.geometry = geometry
 }
 
-function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: number) => void) {
+function cast(g: T.Group, wrapped: (p: T.Object3D, from: T.Vector3, to: T.Vector3) => void) {
   const hand = new T.Vector3()
   const carrier = person('elder', { bare: true, vest: 'shorts', top: '#111113', bottom: '#111113' })
   carrier.model.position.set(.68, .2, -.36)
@@ -162,14 +163,16 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   carrier.model.updateMatrixWorld(true)
   for (const [side, x] of [['R', .4], ['L', .98]] as const) {
     carrier.reach(side, carrier.model.localToWorld(carrier.model.worldToLocal(g.localToWorld(hand.set(x, .84, -.28)))))
-    carrier.close(side, .9)
   }
   carrier.update(0, .5)
   carrier.model.updateMatrixWorld(true)
-  // Hang each load from where the fist really ended up.
+  // Each load's handle is a thin bar lying in the hooked fingers; hang it from where the hand really ended up.
   for (const side of ['L', 'R'] as const) {
-    const at = g.worldToLocal(bones[`grip${side}`].getWorldPosition(new T.Vector3()))
-    wrapped(g, at.x, at.y, at.z)
+    carrier.shape(side, carrier.wrap(side, barIn(carrier, side, .007)))
+    const { at, along } = cradle(carrier, side, .007), palm = bones[`hand${side}`]
+    palm.updateWorldMatrix(true, false)
+    const [from, to] = [-.048, .048].map(k => g.worldToLocal(palm.localToWorld(at.clone().addScaledVector(along, k))))
+    wrapped(g, from, to)
   }
   // The shared figure keeps the bulge of a rolled sleeve at the elbow; press it back to the arm on this bare man.
   carrier.model.traverse(part => {
@@ -275,11 +278,8 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   cook.bones.torso.rotation.x = -.6
   cook.bones.head.rotation.x = -.2
   cook.model.updateMatrixWorld(true)
-  for (const side of ['L', 'R'] as const) {
-    cook.reach(side, cook.model.localToWorld(hand.set(side === 'L' ? -.14 : .14, .84, -.42)))
-    cook.close(side, .4)
-  }
   cook.update(0, .5)
+  holdStack(g, cook)
   // Her shirt in the photograph is a yellow and white check.
   const check = canvasMap(256, 256, c => {
     c.fillStyle = '#d8cfa8'
@@ -448,9 +448,13 @@ export function tiffin(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(1.26, 2.4), peel), 1.14, 1.32, -1.818)
   place(g, new T.Mesh(new T.PlaneGeometry(1.06, 2.4), grimy('#24211a', 58, { dirt: 1.4, flour: .15 })), .7, 1.32, -.938)
   // Wrapped containers hang in pairs from the carrier's hands.
-  cast(g, (p, x, y, z) => {
+  cast(g, (p, from, to) => {
+    const { x, y, z } = from.clone().lerp(to, .5)
     wrappedDishes(p, x, y - .4, z, .108, .13, 2, x > .7 ? 6 : 7)
-    wire(p, [[x - .1, y - .15, z], [x, y, z], [x + .1, y - .15, z]], .004, '#8a8678')
+    rod(p, from.toArray(), to.toArray(), .007, '#8a8678', 10)
+    // A wire leg down from each end of the bar to the knot's two sides.
+    for (const [end, out] of [[from, -1], [to, 1]] as const)
+      wire(p, [end.toArray(), [x + out * .07, y - .09, z + (end.z - z) * .6], [x + out * .1, y - .15, z]], .004, '#8a8678')
   })
   // Pans hung on the post and a red bag above.
   const iron = aged('#3b3830')
@@ -498,4 +502,18 @@ export function tiffin(): Shop {
   light(g, [.3, 2.0, .9], '#ffe6c4', 1.1, 4)
   light(g, [-.5, 1.9, -.2], '#f0ead8', 1.4, 3.5)
   return { group: g, footprint: { width: 5.18, depth: 5.32 }, solids: [[-1.9, -.1, -2.2, .25], [.1, 1.9, -2.2, -.05], [-3.16, -2.8, -4.9, -2.3], [-.45, -.06, -4.9, -2.3]] }
+}
+
+// The cook has the stack of dishes on the post between their two hands, to square it up.
+function holdStack(g: T.Group, cook: ReturnType<typeof person>) {
+  // The four lidded dishes on the post: their middle, the foot of the lowest and the rim's radius.
+  const foot = new T.Vector3(-1.115, .9, -1.385), radius = .127
+  const at = g.localToWorld(foot.clone())
+  const ahead = at.clone().sub(cook.model.getWorldPosition(new T.Vector3())).setY(0).normalize()
+  const right = new T.Vector3(-ahead.z, 0, ahead.x), solid = drumSolid(at, radius, .22)
+  for (const [side, s, high] of [['L', -1, .1], ['R', 1, .14]] as const) {
+    const out = right.clone().multiplyScalar(s * .94).addScaledVector(ahead, -.34).normalize()
+    const point = at.clone().addScaledVector(out, radius).setY(at.y + high)
+    lay(cook, side, point, out, ahead.clone().setY(-.25), { solid, shape: mixShapes(HAND_SHAPES.flat, HAND_SHAPES.wrapThick, .25) })
+  }
 }

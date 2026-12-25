@@ -6,6 +6,10 @@ import { living } from './live'
 import { rod } from './seated'
 import { brushHead, steel, fibre } from './things'
 import { holder } from './hold'
+import { fromPose, idle, loose, opened, take } from './fingerwork'
+import { holdOf, handTurn, palmOf } from '../people/pose'
+import { FINGERS, HAND_SHAPES, mixShapes, rod as bar, type FingerName, type HandShape } from '../people/hand'
+import type { Side } from '../people/skeleton'
 import { lookAt, type Clip } from '../people/clip'
 import { drinking, mug } from '../people/mug'
 import type { PersonName } from '../people'
@@ -21,6 +25,16 @@ const painted = new T.MeshStandardMaterial({ color: '#a8321f', roughness: .5 })
 
 // The makers along the bench, so that two who work as a pair can find each other.
 const makers: { g: T.Object3D, head: T.Object3D, role: string, late: number }[] = []
+
+// The middle of a brush from the grip of the hand under it: the back lies on the palm and the far edge stands past
+// the knuckles, for the fingers to come up round.
+const SEAT = new T.Vector3(0, .012, -.012)
+// From the grip of a hand at one end of a brush to its middle.
+const END = .08
+// Half the back of a brush.
+const BACK = new T.Vector3(.085, .0175, .0325)
+// How far the rings of the shears lie behind their pivot, and apart.
+const RING_BACK = .0432, RING_APART = .0324
 
 // From the grip of a passing hand to the middle of the brush, towards the other maker.
 const passOffset = (side: -1 | 1) => side * .045
@@ -80,11 +94,6 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
     const planted = tufts(filling), standing = tufts(own)
     g.add(passed, own, shears, bundle, thread.mesh, tuft, ...clippings)
     const L = new T.Vector3(), R = new T.Vector3(), q = new T.Vector3()
-    const palm = (side: 'L' | 'R', out: T.Vector3) => {
-      g.worldToLocal(bones[`hand${side}`].getWorldPosition(out))
-      g.worldToLocal(bones[`elbow${side}`].getWorldPosition(q))
-      return out.addScaledVector(q.subVectors(out, q).normalize(), .07)
-    }
     const beats = motions[role].beats
     const start = (name: string) => beats.find(x => x.name === name)!.start
 
@@ -96,15 +105,99 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
     const flip = (v: T.Vector3) => v.set(-v.x, v.y, -v.z)
     // Palm up under the back of a brush, the fingers curling up its far edge.
     const cradle = (hand: 'L' | 'R', centre: T.Vector3, weight: number) => {
-      point.copy(centre).add(way.set(0, -.012, -.015))
+      point.copy(centre).sub(SEAT)
       hold.place(hand, point, to.set(hand === 'L' ? .35 : -.35, .05, -1), upAxis.set(0, 1, 0), weight, .45)
     }
     // A hand at each end of a brush, to turn it over and look along it.
     const end = (hand: 'L' | 'R', centre: T.Vector3, weight: number) => {
       const out = hand === 'L' ? -1 : 1
-      point.copy(centre).add(way.set(out * .08, 0, 0))
+      point.copy(centre).add(way.set(out * END, 0, 0))
       hold.place(hand, point, to.set(-out * .15, -.05, -1), upAxis.set(-out, 0, 0), weight, .6)
     }
+
+    // The fingers round each thing are fitted once, with the arms in the pose that holds it.
+    motion.apply(4)
+    // Each fingertip goes to its own point on the thing, so it truly touches, whatever angle the wrist reached.
+    const onto = (side: Side, shape: HandShape, spot: (which: FingerName | 'thumb', tip: T.Vector3) => T.Vector3) => {
+      for (const which of [...FINGERS, 'thumb'] as const) shape = self.fingerTo(side, which, spot(which, self.jointsIn(side, which, shape)[3].clone()), shape)
+      return shape
+    }
+    // A brush back under or beside the hand, its middle off the grip by off. Under: the fingers come up the far edge
+    // and the thumb the near one. At an end: the fingers go round the far face and the thumb round the near one.
+    const brushIn = (side: Side, place: (at: T.Vector3) => void, at: T.Vector3, off: T.Vector3, endwise: boolean) => {
+      place(at)
+      const local = fromPose(self, side), inward = side === 'L' ? 1 : -1
+      const centre = self.model.worldToLocal(bones[`hand${side}`].localToWorld(holdOf(side))).add(off)
+      return onto(side, endwise ? HAND_SHAPES.wrapThick : HAND_SHAPES.bowl, (which, tip) => {
+        // The tip's place seen from the brush, in model space: x along it, z towards the maker.
+        const from = self.model.worldToLocal(bones[`hand${side}`].localToWorld(tip)).sub(centre)
+        const near = which === 'thumb' ? 1 : -1
+        from.z = near * (BACK.z + .007)
+        if (endwise) {
+          from.x = -inward * (BACK.x - (which === 'thumb' ? .022 : .016))
+          from.y = which === 'thumb' ? .008 : T.MathUtils.clamp(from.y, -.03, .012)
+        } else {
+          from.x = T.MathUtils.clamp(from.x, -BACK.x + .008, BACK.x - .008)
+          from.y = .002
+        }
+        return local.point(from.add(centre))
+      })
+    }
+    // Round a post or a mug from where the palm meets it: the fingers past its far side, the thumb back round the
+    // near one. middle, stem and the result are in the hand joint's space.
+    const round = (side: Side, middle: T.Vector3, stem: T.Vector3, radius: number, low: number, high: number) => {
+      const palmward = palmOf(side).negate().projectOnPlane(stem).normalize()
+      const onward = new T.Vector3(0, -1, 0).projectOnPlane(stem).projectOnPlane(palmward).normalize()
+      return (which: FingerName | 'thumb', tip: T.Vector3) => {
+        const turn = which === 'thumb' ? -1.25 : 1.75, along = T.MathUtils.clamp(tip.sub(middle).dot(stem), low, high)
+        return middle.clone().addScaledVector(palmward, radius * Math.cos(turn)).addScaledVector(onward, radius * Math.sin(turn)).addScaledVector(stem, along)
+      }
+    }
+    const cradled = {} as Record<Side, HandShape>, ended = {} as Record<Side, HandShape>, bundled = {} as Record<Side, HandShape>
+    for (const [hand, out] of [['L', -1], ['R', 1]] as const) {
+      cradled[hand] = brushIn(hand, at => cradle(hand, at, 1), new T.Vector3(out * .12, .89, -.3), SEAT, false)
+      ended[hand] = brushIn(hand, at => end(hand, at, 1), new T.Vector3(0, .93, -.3), new T.Vector3(-out * END, 0, 0), true)
+      // One fist above the other on the bundle of fibre.
+      hold.round(hand, point.set(out * .008, .84, -.34), upAxis.set(0, 1, 0), to.set(-out * .35, -.2, -1), 1, .6)
+      const local = fromPose(self, hand), middle = holdOf(hand).addScaledVector(palmOf(hand), .008), axis = local.way(upAxis)
+      const wrapped = self.wrap(hand, bar(middle.clone().addScaledVector(axis, -.06), middle.clone().addScaledVector(axis, .07), .017))
+      bundled[hand] = self.fingerTo(hand, 'thumb', round(hand, middle, axis, .025, -.05, .03)('thumb', self.jointsIn(hand, 'thumb', wrapped)[3].clone()), wrapped)
+    }
+    // Their mug, taken round its body from the side.
+    hold.round('R', point.set(.134, .95, -.25), along.set(0, 1, 0), to.set(-.2, 0, -1), 1, .7)
+    const local = fromPose(self, 'R'), grip = self.model.worldToLocal(bones.handR.localToWorld(holdOf('R')))
+    const body = local.point(grip.add(way.set(-.034, .005, 0))), stem = local.way(way.set(0, 1, 0))
+    const mugged = onto('R', HAND_SHAPES.wrapThick, round('R', body, stem, .049, -.038, .024))
+    // A tuft pinched between the thumb and the first finger.
+    const nip = HAND_SHAPES.pinch, meet = new T.Vector3(...self.jointsIn('R', 'index', nip)[3].toArray())
+    const toThumb = self.jointsIn('R', 'thumb', nip)[3].clone().sub(meet).setLength(.013)
+    const pinched = self.fingerTo('R', 'thumb', meet.add(toThumb), nip)
+    // The shears hang on the middle finger and the thumb: find a shape that brings both to the rings, then hang the
+    // shears from where the fingers are. The blades point out past the palm side of the hand.
+    const ringed: HandShape = { ...HAND_SHAPES.rest, index: [.3, .5, .3], middle: [.55, .85, .45], ring: [1, 1.25, .7], little: [1.15, 1.3, .7], thumb: [.6, .2, .15, .2] }
+    const midOf = (which: 'middle' | 'thumb', shape: HandShape) => {
+      const joints = self.jointsIn('R', which, shape)
+      return joints[1].clone().lerp(joints[2], .5)
+    }
+    const under = midOf('middle', ringed)
+    const [shut, wide] = [RING_APART, RING_APART + .009].map(apart => self.fingerTo('R', 'thumb', under.clone().addScaledVector(self.curl.R, apart), ringed, 'middle'))
+    const over = midOf('thumb', shut)
+    const across = over.clone().sub(under).normalize(), rings = over.clone().add(under).multiplyScalar(.5)
+    const ahead = palmOf('R').multiplyScalar(.8).add(way.set(0, -.6, 0)).projectOnPlane(across).normalize()
+    const pivot = rings.clone().addScaledVector(ahead, RING_BACK)
+    const hung = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(across, ahead.clone().cross(across), ahead))
+    // Turn the hand so the shears point along blade with the thumb's ring towards thumbward, their pivot at at.
+    const blade = new T.Vector3(), thumbward = new T.Vector3(), knuckles = new T.Vector3(), facing = new T.Vector3(), grasped = new T.Vector3()
+    function shear(at: T.Vector3, weight: number) {
+      side.crossVectors(thumbward, blade).normalize()
+      knuckles.copy(blade).multiplyScalar(.6).addScaledVector(side, -.8)
+      facing.copy(blade).multiplyScalar(.8).addScaledVector(side, .6)
+      grasped.copy(rings).sub(holdOf('R')).applyQuaternion(handTurn('R', knuckles, facing))
+      hold.place('R', grasped.negate().add(at).addScaledVector(blade, -RING_BACK), knuckles, facing, weight, .55)
+    }
+    // Where the shears lie when put down, in the space of g, and the way they point then.
+    const lies = new T.Vector3(-.11, BENCH + .006, .325), lying = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), .9)
+    const hand = new T.Quaternion(), stood = new T.Quaternion()
 
     run((clock, dt) => {
       const time = clock + late
@@ -131,6 +224,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const gather = start('inspect') + 1, spread = start('ease') - .3
 
       let snip = 0, drawing = 0, hit = 0
+      let held: { drop: number } | null = null
       const now = motion.apply(time, (now, left, right) => {
         const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
         const beatTime = time + phase
@@ -194,19 +288,26 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       if (laugh > .1) face({ aa: .4 * laugh })
       self.model.updateMatrixWorld(true)
 
-      // How far each hand is closed, raised by whatever it takes up.
-      let closeL = .22, closeR = beat === 'chat' ? .2 : .28
-      const grip = (now: number, amount: number, weight: number) => now + (amount - now) * weight
+      // Each hand lies easy until it takes something up: then it opens to it and closes round it.
+      let shapeL = idle(time, phase), shapeR = idle(time, phase + 2.6), busyL = 0, busyR = 0
+      const inL = (shape: HandShape, weight: number) => {
+        if (weight > 0) shapeL = take(shapeL, opened(shape), shape, weight)
+        busyL = Math.max(busyL, weight)
+      }
+      const inR = (shape: HandShape, weight: number) => {
+        if (weight > 0) shapeR = take(shapeR, opened(shape), shape, weight)
+        busyR = Math.max(busyR, weight)
+      }
 
       if (role === 'a') {
         // Left hand: the brush, from getting it back until it is handed on.
         const has = within(returns, gets)
         const w = around(returns, gets)
-        if (w > 0) cradle('L', C.copy(clipL).add(way.set(0, .012, .015)), w)
-        closeL = grip(closeL, .42, w)
+        if (w > 0) cradle('L', C.copy(clipL).add(SEAT), w)
+        inL(cradled.L, w)
         filling.visible = has
         if (has) {
-          flip(hold.grasp('L', self.model, C).add(way.set(passOffset(-1), .012, .015)))
+          flip(hold.grasp('L', self.model, C).add(way.copy(SEAT).setX(passOffset(-1))))
           filling.position.copy(C)
         }
         // It comes back with a few tufts to redo, which are drawn in before it goes over again.
@@ -215,7 +316,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
         planted.forEach((stem, i) => stem.visible = i < count)
 
         // Both hands: the bundle, lifted from the bench, stood on end and tapped level.
-        const take = Math.max(moment(gather), moment(spread), inside(gather, spread, .1))
+        const taking = Math.max(moment(gather), moment(spread), inside(gather, spread, .1))
         const upright = inside(gather, spread, .7)
         rest.set(.1, BENCH + .012, .36)
         flip(C.lerpVectors(clipL, clipR, .5))
@@ -224,17 +325,19 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
         bundle.visible = true
         bundle.position.lerpVectors(rest, C, upright)
         bundle.rotation.set(0, 0, Math.PI / 2 * (1 - upright))
-        if (take > 0) {
+        if (taking > 0) {
           flip(C.copy(bundle.position))
+          // Lying, they are picked up from above with the thumbs inward; standing, one fist is above the other.
           for (const [hand, out] of [['L', -1], ['R', 1]] as const) {
-            point.copy(C).add(way.set(out * .012, .02 + .02 * upright, 0))
-            hold.round(hand, point, upAxis.set(0, 1, 0), to.set(-out * .35, -.2, -1), take, .6)
+            point.copy(C).add(way.set(out * (.008 + .037 * (1 - upright)), .007 * (1 - upright) + (out > 0 ? .062 * upright : 0), 0))
+            upAxis.set(-out * (1 - upright), upright, 0)
+            hold.round(hand, point, upAxis, to.set(-out * .35 * upright, -.5 + .3 * upright, -1), taking, .6)
           }
-          closeL = grip(closeL, .6, take)
-          closeR = grip(closeR, .6, take)
+          inL(bundled.L, taking)
+          inR(bundled.R, taking)
         }
         // Right hand: pinching the tuft through.
-        closeR = grip(closeR, .62, drawing)
+        inR(pinched, Math.min(1, drawing * 2))
 
         // And the tea, taken by the body of the mug, raised, tipped to the lips and set down.
         const sip = beat === 'ease' ? drinking(t) : null
@@ -249,7 +352,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           // Fingers round the far side, thumb up; the palm lies against the right of the mug.
           point.copy(C).add(way.set(.034, -.005, 0))
           hold.round('R', point, along.set(0, Math.cos(tip), Math.sin(tip)), to.set(-.2, 0, -1), sip.reach, .7)
-          closeR = grip(closeR, .42, sip.reach)
+          inR(mugged, sip.reach)
           if (sip.held) {
             flip(hold.grasp('R', self.model, C).add(way.set(-.034, .005, 0)))
             cup.position.copy(C)
@@ -273,16 +376,16 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           C.lerp(to.lerpVectors(clipL, clipR, .5), looking)
           cradle('L', C, 1 - looking)
           end('L', C, looking)
-          closeL = .33
+          inL(mixShapes(cradled.L, ended.L, looking), 1)
         } else {
           const w = Math.max(wl, down)
           cradle('L', C, w * (1 - down))
           end('L', C, down)
-          closeL = grip(closeL, .42, w)
+          inL(mixShapes(cradled.L, ended.L, down), w)
         }
         const tilt = role === 'c' ? looking * (-.7 + .5 * Math.sin(t * 1.4)) : 0
         if (holds) {
-          flip(hold.grasp('L', self.model, way).add(to.set(0, .012, .015).lerp(point.set(.08, 0, 0), role === 'c' ? looking : down)))
+          flip(hold.grasp('L', self.model, way).add(to.copy(SEAT).lerp(point.set(END, 0, 0), role === 'c' ? looking : down)))
           own.position.copy(way)
         } else own.position.copy(rest)
         own.rotation.set(tilt, 0, .12 * Math.sin((time + phase) * .9) * (holds ? 1 : 0) * (1 - looking))
@@ -293,36 +396,26 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
         const drop = role === 'c' ? Math.max(moment(start('inspect') + .3), moment(start('tap') + 1))
           : Math.max(moment(putDown), moment(takeUp))
         // The blades work along the tips of the other hand's brush.
-        along.set(-1, -.1, -.25).normalize()
         flip(C.copy(own.position))
         C.x += .045 * Math.sin((time + phase) * 1.3) * snip
         C.y += .085
-        point.copy(C).addScaledVector(along, -.15)
+        blade.set(-1, -.1, -.25).normalize()
+        point.copy(C).addScaledVector(blade, -.107)
         if (!holds) point.copy(clipR)
-        point.lerp(to.set(.14, BENCH + .012, -.3), drop)
+        // Put down, they turn flat on the bench and the hand rolls over with them.
         const w = Math.max(wr, drop)
-        if (w > 0) hold.round('R', point, upAxis.set(0, 1, 0), along, w, .55)
-        closeR = grip(closeR, .55 + .08 * Math.sin((time + phase) * 18) * snip, w)
-        if (cuts) {
-          hold.grasp('R', self.model, way)
-          // Lying flat on the bench, rings one over the other in the fingers.
-          const flat = drop
-          side.set(0, 1 - flat, 0).addScaledVector(to.set(-along.z, 0, along.x).normalize(), flat).normalize()
-          point.copy(along)
-          point.y *= 1 - flat
-          point.normalize()
-          flip(way.addScaledVector(point, .043))
-          shears.position.copy(way)
-          flip(point)
-          flip(side)
-          upAxis.crossVectors(point, side)
-          shears.quaternion.setFromRotationMatrix(frame.makeBasis(side, upAxis, point))
-        } else {
-          shears.position.set(-.14, BENCH + .006, .3).add(to.set(.03, 0, .025))
-          shears.rotation.set(0, .9, 0)
-        }
-        shears.children.forEach((arm, i) => { arm.rotation.y = (i ? 1 : -1) * (.04 + .18 * Math.abs(Math.sin((time + phase) * 9)) * snip) })
+        blade.lerp(to.set(-.78, 0, -.62), drop).normalize()
+        thumbward.set(0, 1 - drop, 0).addScaledVector(to.set(-.62, 0, .78), drop).normalize()
+        point.lerp(flip(to.copy(lies)), drop)
+        if (w > 0) shear(point, w)
+        const inRings = Math.max(cuts ? wr : 0, drop)
+        const gape = Math.abs(Math.sin((time + phase) * 9)) * snip
+        inR(mixShapes(shut, wide, gape), inRings)
         shears.visible = true
+        shears.position.copy(lies)
+        shears.quaternion.copy(lying)
+        if (cuts) held = { drop }
+        shears.children.forEach((arm, i) => { arm.rotation.y = (i ? -1 : 1) * (.02 + .2 * gape) })
 
         // The one passed along.
         if (role === 'b') {
@@ -338,29 +431,39 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
             const ends = Math.max(two, set)
             cradle('R', way.copy(C).add(to.set(-passOffset(1), 0, 0)), reach * (1 - ends))
             end('R', C, reach * ends)
-            closeR = grip(closeR, .33, reach)
+            inR(mixShapes(cradled.R, ended.R, ends), reach)
           }
           if (two > 0) {
             end('L', C, two)
-            closeL = grip(closeL, .42, two)
+            inL(ended.L, two)
           }
           passed.visible = mine
           if (mine && !laid) {
-            flip(hold.grasp('R', self.model, way).add(to.set(passOffset(1), .012, .015).lerp(point.set(-.08, 0, 0), Math.max(two, set))))
+            flip(hold.grasp('R', self.model, way).add(to.copy(SEAT).setX(passOffset(1)).lerp(point.set(-END, 0, 0), Math.max(two, set))))
             passed.position.copy(way)
           } else passed.position.copy(rest)
           passed.rotation.set(two * (-.6 + .55 * Math.sin((t + at) * 1.4)), 0, 0)
         }
       }
-      self.close('L', closeL)
-      self.close('R', closeR)
+      self.shape('L', shapeL)
+      self.shape('R', shapeR)
+      loose(self, 'L', time, phase, 1 - busyL)
+      loose(self, 'R', time, phase + 2.6, 1 - busyR)
       g.updateMatrixWorld(true)
-      palm('R', R)
+      // The shears ride the fingers, and settle where they lie as the hand brings them there.
+      if (held) {
+        bones.handR.getWorldQuaternion(hand)
+        g.worldToLocal(bones.handR.localToWorld(shears.position.copy(pivot))).lerp(lies, held.drop)
+        shears.quaternion.copy(g.getWorldQuaternion(stood).invert().multiply(hand).multiply(hung)).slerp(lying, held.drop)
+      }
 
-      thread.mesh.visible = tuft.visible = drawing > .2 && filling.visible
+      thread.mesh.visible = tuft.visible = drawing > .5 && filling.visible
       // The tuft sits between the finger ends and the thumb.
       if (role === 'a') {
-        tuft.position.copy(g.worldToLocal(bones.tipsR.getWorldPosition(R)))
+        // The stems are nipped a little above their foot.
+        g.worldToLocal(self.tip('R', 'index', R))
+        R.lerp(g.worldToLocal(self.tip('R', 'thumb', q)), .5)
+        tuft.position.copy(R)
         thread.between(q.copy(filling.position).add(new T.Vector3(-.07 + .006 * planted.filter(x => x.visible).length, .03, 0)), R)
       } else thread.mesh.visible = tuft.visible = false
       // Ragged until the shears have been along it: each tuft comes down to length in turn.

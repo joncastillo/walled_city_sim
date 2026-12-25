@@ -88,6 +88,15 @@ along the road. Private working images: `.local/ttt/blend-*.png`. Roofs lean up 
 | City kerb west of the alley | 2.4 m of pavement (kerb 0.5 m off the axis, fronts 1.9 m inside it) | 3.9 m of pavement | Open |
 | Road west of x -44 | Turns about 20 degrees the other way | Straight scenery | Open |
 
+## Centre block and right-hand boards, 2026-12-24
+
+From `public/references/study-5.jpg`. `shops/centre-block.ts` dresses the fifth to eighth storeys of the eastern bay
+(x 14 to 17.2) with the photograph's beige block: two built-out bays, joist ends, drying racks, windows, small
+washing, a drain pipe and brackets. The pieces are in `components/architecture/enclosed-bay`. `shops/right-signs.ts`
+adds the plant, brass side bars, braces and dark awning edge among the copied boards. The photograph's order and
+shapes are copied; widths are squeezed to fit one bay, and depths, colours in shade and which building it was are
+inferred. The board for 德源牙科 is still mostly behind the eating-house board, unlike the photograph.
+
 ## Shops and vehicles, 2026-12-24
 
 Five gated bays that the stalls, carts and awnings leave free are dressed as shops (`road-shops.ts`, bays listed in
@@ -270,3 +279,10 @@ Metres.
 - The game keeps a straight road. Bending it would move every lot, vehicle
   and walking limit on it.
 - No photograph has been matched to check the widths.
+
+## Edge pieces from study-5, 2026-12-24
+
+[shops/study5](../world/kowloon/ground/tung-tau-tsuen/shops/study5) builds what Greg Girard's 1987 photograph shows at its
+left edge, on the right edge tower and on that tower's third floor. They take over the front cells of bays 7 and 8 at the
+second floor up and the east end of bay 9 (`study5Taken`); the cages keep to what is left. Places along the road follow
+the boards' mapping. Heights, sizes, the hidden sides and the casement row and eaves above the third floor are inferred.

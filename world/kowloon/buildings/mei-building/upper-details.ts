@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { billWall } from '../../../../components/signs/bill-wall'
 import { floorY, inner, stack, stair } from './plan'
 
 // Small lived-in details on the 6 / F dumpling works' stair and shell, and the 7 / F floor, in world metres.
@@ -11,6 +12,8 @@ type Kit = {
   rod: (points: number[][], r: number, color: string) => void
   // A soft patch. face turns it from the floor to look along +x, -x, +z or -z.
   stain: (x: number, y: number, z: number, w: number, d: number, color: string, face?: 'x' | '-x' | 'z' | '-z') => void
+  // Stands a ready-made piece, turned about its upright.
+  place: (piece: T.Object3D, x: number, y: number, z: number, yaw: number) => void
   floor: number, windows: Windows
 }
 const made = new Map<string, T.Material>()
@@ -70,16 +73,18 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       const x = stair.entry - (i + .15 + (k * 37 % 10) / 14) * stair.tread, y = floor + (i + 1) * rise + .008
       const z = k % 2 ? inner.north + .06 + (k * 13 % 7) * .016 : stair.mid - .12 - (k * 11 % 5) * .03
       if (k === 1 && i % 2) add(new T.CylinderGeometry(.004, .004, .045, 6).rotateZ(Math.PI / 2), '#d8d2c0', x, y, z, .9).rotation.y = i + k
-      else add(new T.TetrahedronGeometry(.004 + k % 3 * .002).scale(1, .3, 1), k % 4 ? '#8d8678' : '#a8702c', x, y - .003, z, .95)
+      else add(new T.IcosahedronGeometry(.0035 + k % 3 * .0015, 0).scale(1.3, .45, 1), k % 4 ? '#9a9282' : '#a8702c', x, y - .006, z, .95).rotation.y = i * 2 + k
     }
   }],
   'stair-rail': [6, ({ add, rod }) => {
     add(new T.TorusKnotGeometry(.032, .013, 48, 6, 2, 3).rotateY(Math.PI / 2), '#8c3a2c', -4.32, 17.38, -3.17, .95)
     for (const [s, long] of [[-.012, .2], [.016, .15]]) rod([[-4.32 + s, 17.36, -3.2], [-4.32 + s * 2.4, 17.29, -3.225], [-4.32 + s * 3, 17.38 - long, -3.22]], .007, '#8c3a2c')
   }],
-  'stair-bills': [6, ({ add, stain, floor }) => {
+  'stair-bills': [6, ({ add, stain, place, floor }) => {
     // The bills hang over the half landing below this floor, so what falls from them lies there.
     const landing = floor - (floorY(6) - floorY(5)) / 2
+    place(billWall(5), -5.4, landing + 1.45, inner.north + .002, 0)
+    place(billWall(41), stair.west + .002, landing + 1.38, -2.72, Math.PI / 2)
     for (let i = 0; i < 14; i++) add(new T.PlaneGeometry(.04 + i % 3 * .025, .03 + i % 4 * .012).rotateX(-Math.PI / 2 + Math.sin(i * 7) * .12), i % 3 ? '#cfc6a8' : '#b4584a', -5.4 + Math.sin(i * 2.4) * .34, landing + .006 + i % 3 * .001, inner.north + .06 + (i % 5) * .035, .9).rotation.y = i * 1.3
     stain(-5.4, landing + .004, inner.north + .14, .8, .28, '#0e0b07')
   }],
@@ -99,6 +104,12 @@ export function upperFloorDetails(parent: T.Object3D, windows: Windows) {
     }
     build({
       floor: floorY(storey), windows,
+      place: (piece, x, y, z, yaw) => {
+        piece.position.set(x, y, z)
+        piece.rotation.y = yaw
+        piece.traverse(o => { o.userData.excludeFromBake = true })
+        g.add(piece)
+      },
       add: (geo, color, x, y, z, roughness = .8) => put(new T.Mesh(geo, finish(color, roughness)), x, y, z),
       rod: (points, r, color) => { put(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p as [number, number, number])), false, 'catmullrom', .2), points.length * 6, r, 5), finish(color, .55)), 0, 0, 0) },
       stain: (x, y, z, w, d, color, face) => {

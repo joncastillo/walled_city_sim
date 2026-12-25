@@ -13,14 +13,16 @@ export const operatingRoom: Fitting = {
     ['washstand', 0, 3.95, 'w', 0.8, 0.8],
     ['pedsink', 0, 1.2, 'w', 0.62, 0.46, 0, 'orsink'],
     ['hatchwin', 0, 1.2, 'w', 0, 0, 0, 'orshelfwindow'],
-    ['pedsink', 0, 4.7, 'w', 0.62, 0.46, 0, 'orsink'],
-    ['hatchwin', 0, 4.7, 'w', 0, 0, 0, 'orwindow'],
+    ['pedsink', 0, 4.6, 'w', 0.62, 0.46, 0, 'orsink'],
+    ['hatchwin', 0, 4.6, 'w', 0, 0, 0, 'orwindow'],
     // The screen stands clear of the doorway and its open leaf.
     ['screen', 2.0, 0.18, 'n', 1.3, 0.15, 0, 'orscreen'],
     ['wallbasin', 3.3, 2, 'e', 0.8, 0.5, 0, 'orbasin'],
     ['coat', 3.3, 3.18, 'e', 0, 0, 0, 'orcoat'],
     ['gloves', 0, 1.95, 'w', 0, 0, 0, 'orgloves'],
     ['wallframes', 0, 2.95, 'w', 0, 0, 0, 'orframes'],
+    // On the west wall between the foot of the ladder and the dressing shelf, in full view from the door.
+    ['cupboard', 0, 0.22, 'w', 0, 0, 0, 'orcupboard'],
     ['cylinder', 3.3, 3.62, 'e', 0.25, 0.25, 0, 'orcylinder'],
     ['bin', 3.3, 2.72, 'e', 0.3, 0.3, 0, 'orbin'],
     // In the corner behind the stair, which runs on north of the room: its far wall is at z -2.12.
