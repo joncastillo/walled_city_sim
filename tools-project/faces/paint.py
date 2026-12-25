@@ -74,6 +74,14 @@ for image in bpy.data.images:
         px[coloured, :3] *= (.6, .48, .4)
         image.pixels[:] = px.ravel()
         image.pack()
+# The stock teeth are grey once they are in the shade of the mouth.
+for image in bpy.data.images:
+    if 'teeth' in image.name.lower():
+        px = np.array(image.pixels[:], np.float32).reshape(-1, 4)
+        pale = px[:, :3].min(1) > .35
+        px[pale, :3] = np.clip(px[pale, :3] * 1.5, 0, 1)
+        image.pixels[:] = px.ravel()
+        image.pack()
 toned = os.path.splitext(skin)[0] + '-body.png'
 if os.path.exists(toned):
     for node in base.data.materials[0].node_tree.nodes:

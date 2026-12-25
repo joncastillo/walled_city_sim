@@ -8,6 +8,12 @@ bpy.ops.wm.ply_import(filepath=dense)
 hair = bpy.context.selected_objects[0]
 hair.name = 'Hair'
 bpy.context.view_layer.objects.active = hair
+# Pinholes left by the cut are closed before thinning.
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.mesh.fill_holes(sides=60)
+bpy.ops.mesh.normals_make_consistent(inside=False)
+bpy.ops.object.mode_set(mode='OBJECT')
 thin = hair.modifiers.new('thin', 'DECIMATE')
 thin.ratio = min(1, faces / max(1, len(hair.data.polygons)))
 bpy.ops.object.modifier_apply(modifier='thin')

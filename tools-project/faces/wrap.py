@@ -249,6 +249,11 @@ for name in ('helper-l-eye', 'helper-r-eye', 'helper-upper-teeth', 'helper-lower
     move = shaped[part].mean(0) - rest[part].mean(0)
     print(f'  {name} moved {np.round(move * 1000, 1).tolist()} mm')
     shaped[part] = rest[part] + move
+    if 'eye' not in name:
+        # The stock teeth are broad for most fitted faces. A little smaller and further back, they stay
+        # inside the cheeks and lips when the jaw opens.
+        middle = shaped[part].mean(0)
+        shaped[part] = middle + (shaped[part] - middle) * .92 + [0, .004, 0]
 
 # Seat each eyeball behind its lids: its front touches the photo head's eye surface at the pupil,
 # and any lid skin left inside the ball is pushed out to wrap it.
@@ -270,6 +275,22 @@ too_far = lip_front + .005 - shaped[teeth, 1].min()
 if too_far > 0:
     shaped[teeth, 1] += too_far
     print(f'  teeth moved back {too_far * 1000:.1f} mm')
+
+# Gums and tongue stay well under the skin, or they show through the cheek when the face moves. Any point of
+# them that comes close to the outer skin is drawn in toward the middle of the head. Lips are thinner, so
+# the teeth may come closer to them.
+outer = np.nonzero(free)[0]
+outer_tree = cKDTree(shaped[outer])
+is_lip = np.zeros(count, bool)
+is_lip[lips] = True
+mouth_parts = np.concatenate([groups['helper-upper-teeth'], groups['helper-lower-teeth'], groups['helper-tongue']])
+for _ in range(4):
+    gap, near = outer_tree.query(shaped[mouth_parts])
+    room = np.where(is_lip[outer[near]], .002, .007)
+    close = gap < room
+    inward = centre - shaped[mouth_parts[close]]
+    shaped[mouth_parts[close]] += inward / np.linalg.norm(inward, axis=1, keepdims=True) * (room - gap)[close, None]
+print('  mouth parts drawn in at', int(close.sum()), 'points on the last pass')
 
 # Fade back to the template through the neck so the body joins on.
 fade = np.clip((rest[:, 2] - (neck[2] + .02)) / .05, 0, 1)

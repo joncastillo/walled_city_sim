@@ -100,7 +100,7 @@ else:
         links.new(picture.outputs['Color'], apart.inputs[0])
         apart.inputs[1].default_value = tone
         is_hair = nodes.new('ShaderNodeMapRange')
-        is_hair.inputs['From Min'].default_value, is_hair.inputs['From Max'].default_value = .22, .45
+        is_hair.inputs['From Min'].default_value, is_hair.inputs['From Max'].default_value = .18, .34
         is_hair.inputs['To Min'].default_value, is_hair.inputs['To Max'].default_value = 1, 0
         links.new(apart.outputs['Value'], is_hair.inputs['Value'])
         floor = nodes.new('ShaderNodeMath')
@@ -159,6 +159,12 @@ else:
     shader = nodes['Principled BSDF']
     links.new(target.outputs['Color'], shader.inputs['Base Color'])
     shader.inputs['Roughness'].default_value = .5
+    # The painted strands also stand up a little, so light catches them one by one instead of sliding
+    # over the hair as over a helmet.
+    relief = nodes.new('ShaderNodeBump')
+    relief.inputs['Strength'].default_value, relief.inputs['Distance'].default_value = .8, .002
+    links.new(target.outputs['Color'], relief.inputs['Height'])
+    links.new(relief.outputs['Normal'], shader.inputs['Normal'])
     links.new(shader.outputs['BSDF'], surface)
     bpy.ops.wm.save_mainfile()
     print('HAIR painted', out)
