@@ -1,11 +1,11 @@
 // Clear still water in a basin, pail or bowl, for a flat disc of any size. Clear water is all but invisible by its
 // own colour, so it is drawn by what gives it away: the room's lamp and window mirrored in it (and broken by slow
 // ripples), a bright curl where it meets the vessel, and the wavering net of light it throws on the bottom, which
-// shifts against the surface as the eye moves.
+// shifts against the surface as the eye moves. A level rectangle does too, for a trough, when `square` is set.
 import * as T from 'three'
 
 const declare = /* glsl */ `
-uniform float waterTime, waterRadius, waterDepth, waterFreeboard;
+uniform float waterTime, waterRadius, waterDepth, waterFreeboard, waterAspect;
 uniform vec3 waterWall, waterRim;
 varying vec2 vWaterAt;
 varying vec3 vWaterWorld;
@@ -21,9 +21,18 @@ vec2 slope(vec2 p, float t) {
   return s;
 }
 
+// How far out a point lies: 1 where the surface meets the vessel.
+float outward(vec2 p) {
+#ifdef WATER_SQUARE
+  return max(abs(p.x), abs(p.y) / waterAspect);
+#else
+  return length(p);
+#endif
+}
+
 vec4 water() {
   vec2 p = vWaterAt;
-  float r = length(p);
+  float r = outward(p);
   vec3 view = normalize(cameraPosition - vWaterWorld);
   // The eye's direction in the disc's own axes, whatever way the vessel has been turned or its mesh moved.
   mat2 toDisc = mat2(dFdx(p), dFdy(p)) * inverse(mat2(dFdx(vWaterWorld.xz), dFdy(vWaterWorld.xz)));
@@ -37,8 +46,13 @@ vec4 water() {
   // struck the vessel's own wall above the water; higher, it goes on into the room.
   vec2 way = -toEye / max(length(toEye), 1e-3) + s * .09;
   way /= length(way);
+#ifdef WATER_SQUARE
+  vec2 gap = (vec2(1., waterAspect) - sign(way) * p) / max(abs(way), vec2(1e-4));
+  float run = max(min(gap.x, gap.y), 0.);
+#else
   float along = dot(p, way);
   float run = -along + sqrt(max(along * along + 1. - dot(p, p), 0.));
+#endif
   float rise = run * waterRadius * view.y / max(length(view.xz), .05);
   float wall = 1. - smoothstep(waterFreeboard * .85, waterFreeboard * 1.15, rise);
   // In the room: the fluorescent tube, short in so small a mirror, broken in two by the ripples.
@@ -67,7 +81,7 @@ vec4 water() {
   // Faint light gathered onto the bottom by the ripples, shifting against the surface as the eye moves.
   vec2 bottom = p - toEye / max(view.y, .3) * (waterDepth / waterRadius) * .72 + s * .03;
   float web = abs(sin(bottom.x * 7.2 + sin(bottom.y * 5.1 + waterTime * .9) * 1.9)) * abs(sin(bottom.y * 6.4 + sin(bottom.x * 4.3 - waterTime * .7) * 2.1));
-  float light = pow(1. - web, 6.) * (1. - smoothstep(.7, 1., length(bottom))) * .035 * (1. - mirror);
+  float light = pow(1. - web, 6.) * (1. - smoothstep(.7, 1., outward(bottom))) * .035 * (1. - mirror);
 
   take = clamp(take + shade * .5, 0., .75);
   float alpha = 1. - (1. - take) * (1. - mirror);
@@ -78,36 +92,36 @@ vec4 water() {
 `
 
 // Metres from the surface down to the bottom and up to the rim, and the colour of the wall between.
-export type Vessel = { depth: number; freeboard: number; wall: string; rim: string }
+export type Vessel = { depth: number; freeboard: number; wall: string; rim: string; square?: boolean }
 
 // Gives the mesh, a level disc, the water above.
 // It stays a standard material, so code that lights or tints a whole part can treat it like the rest.
-export function asWater(mesh: T.Mesh, { depth, freeboard, wall, rim }: Vessel) {
+export function asWater(mesh: T.Mesh, { depth, freeboard, wall, rim, square }: Vessel) {
   mesh.geometry.computeBoundingBox()
   const box = mesh.geometry.boundingBox!
   const material = new T.MeshStandardMaterial({
     name: (mesh.material as T.Material).name, color: 0, roughness: .06,
     transparent: true, premultipliedAlpha: true, depthWrite: false, side: T.DoubleSide,
   })
-  // Where each point lies on the disc, in radii from its middle.
+  // Where each point lies on the disc, in radii from its middle. A rectangle counts in half its width.
   const radius = (box.max.x - box.min.x) / 2, centre = box.getCenter(new T.Vector3()), at = mesh.geometry.getAttribute('position')
   const offsets = new Float32Array(at.count * 2)
   for (let i = 0; i < at.count; i++) offsets.set([(at.getX(i) - centre.x) / radius, (at.getZ(i) - centre.z) / radius], i * 2)
   mesh.geometry.setAttribute('waterAt', new T.BufferAttribute(offsets, 2))
-  const uniforms = { waterTime: { value: 0 }, waterRadius: { value: radius }, waterDepth: { value: depth }, waterFreeboard: { value: freeboard }, waterWall: { value: new T.Color(wall) }, waterRim: { value: new T.Color(rim) } }
+  const uniforms = { waterTime: { value: 0 }, waterRadius: { value: radius }, waterDepth: { value: depth }, waterFreeboard: { value: freeboard }, waterWall: { value: new T.Color(wall) }, waterRim: { value: new T.Color(rim) }, waterAspect: { value: (box.max.z - box.min.z) / 2 / radius } }
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = 'attribute vec2 waterAt;\n' + declare + shader.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
 vWaterAt = waterAt;
 vWaterWorld = (modelMatrix * vec4(position, 1.)).xyz;`)
     // The lamps' own glints are kept and everything else is the water's.
-    shader.fragmentShader = declare + shader.fragmentShader.replace('void main() {', functions + 'void main() {')
+    shader.fragmentShader = (square ? '#define WATER_SQUARE\n' : '') + declare + shader.fragmentShader.replace('void main() {', functions + 'void main() {')
       .replace('#include <opaque_fragment>', `vec4 wet = water();
 outgoingLight = wet.rgb + min(reflectedLight.directSpecular, vec3(1.5)) / max(wet.a, .2);
 diffuseColor.a = wet.a;
 #include <opaque_fragment>`)
   }
-  material.customProgramCacheKey = () => 'water'
+  material.customProgramCacheKey = () => square ? 'water-square' : 'water'
   material.onBeforeRender = () => { uniforms.waterTime.value = performance.now() / 1000 % 3600 }
   // A copy would lose the shader, and water has nothing a copy could change.
   material.clone = () => material

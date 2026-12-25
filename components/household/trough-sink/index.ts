@@ -1,13 +1,14 @@
 // A food workshop's washing sink: a cast terrazzo trough on two rendered brick piers, a bib tap on a galvanised riser,
-// a waste trap, a wet cloth over the lip and greens standing in the water. All of it is inferred from common practice.
+// a waste trap, a wet cloth over the lip and greens standing in the water. The riser is on the -X end. All of it is inferred from common practice.
 // Metres. Floor at y 0, the front towards +Z, the wall at z = -.3. Nothing but the splash strip stands above .86, so it
 // fits under a window with its sill at .9.
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { asWater } from '../../../materials/water'
 
-let made: Record<'terrazzo' | 'render' | 'zinc' | 'brass' | 'lead' | 'water' | 'cloth' | 'leaf' | 'stalk' | 'soap' | 'brick' | 'stain' | 'valve', T.Material> | undefined
+let made: Record<'terrazzo' | 'render' | 'zinc' | 'brass' | 'lead' | 'water' | 'scum' | 'rust' | 'cloth' | 'leaf' | 'stalk' | 'soap' | 'brick' | 'stain' | 'valve', T.Material> | undefined
 function finishes() {
   if (made) return made
   const r = random(211)
@@ -38,10 +39,20 @@ function finishes() {
   return made = {
     terrazzo: std({ map: terrazzo, roughness: .28 }),
     render: std({ map: render, bumpMap: render, bumpScale: 2, roughness: .9 }),
-    zinc: std({ color: '#7d8078', map: render, roughness: .45, metalness: .6 }),
+    zinc: std({ color: '#d4d8ce', map: render, roughness: .42, metalness: .6 }),
     brass: std({ color: '#9a7c3c', roughness: .35, metalness: .8 }),
     lead: std({ color: '#55574f', roughness: .6, metalness: .45 }),
-    water: std({ color: '#7f8f82', roughness: .04, metalness: .2, transparent: true, opacity: .34, depthWrite: false }),
+    water: std({ color: '#7f8f82', roughness: .04, metalness: .2, transparent: true, opacity: .6, depthWrite: false }),
+    // The greasy line left where the water usually stands, ragged along its top.
+    scum: std({ color: '#4c4a28', roughness: .5, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+      alphaMap: canvasMap(256, 32, c => {
+        c.fillStyle = '#000'; c.fillRect(0, 0, 256, 32)
+        for (let x = 0; x < 256; x += 2) {
+          const high = 7 + r() * r() * 22
+          c.fillStyle = `rgba(255,255,255,${.35 + r() * .45})`; c.fillRect(x, 32 - high, 2, high)
+        }
+      }) }),
+    rust: std({ color: '#7a4a2a', map: render, roughness: .85, metalness: .25 }),
     cloth: std({ map: check, roughness: .96, side: T.DoubleSide }),
     leaf: std({ color: '#3d5a24', roughness: .6, side: T.DoubleSide }),
     stalk: std({ color: '#b9c48a', roughness: .5 }),
@@ -80,7 +91,19 @@ export function troughSink(seed = 1) {
   block(wide + .04, .07, .014, m.render, 0, top + .04, back + .007, .004)
   add(new T.CircleGeometry(.024, 20).rotateX(-Math.PI / 2), m.brass, .1, low + .046, mid)
   add(new T.CircleGeometry(.014, 14).rotateX(-Math.PI / 2), m.lead, .1, low + .0465, mid)
-  add(new T.PlaneGeometry(wide - .1, deep - .1).rotateX(-Math.PI / 2), m.water, 0, .69, mid)
+  // Water to a finger or two below the lip, with its tide line round the inside.
+  const level = .745, inside = wide - .1, across = deep - .1
+  asWater(add(new T.PlaneGeometry(inside, across).rotateX(-Math.PI / 2), m.water, 0, level, mid),
+    { depth: level - low - .045, freeboard: top + .011 - level, wall: '#8f8b7e', rim: '#d6d2c2', square: true })
+  for (const s of [-1, 1]) {
+    add(new T.PlaneGeometry(across, .022).rotateY(-s * Math.PI / 2), m.scum, s * (inside / 2 - .0008), level + .01, mid)
+    add(new T.PlaneGeometry(inside, .022).rotateY(s > 0 ? Math.PI : 0), m.scum, 0, level + .01, mid + s * (across / 2 - .0008))
+  }
+  // Trimmings from the greens afloat on it.
+  for (let i = 0; i < 11; i++) {
+    const bit = add(new T.PlaneGeometry(.012 + r() * .022, .0035).rotateX(-Math.PI / 2), i % 3 ? m.leaf : m.stalk, -.12 + r() * .34, level + .0008, mid - .11 + r() * .2)
+    bit.rotation.y = r() * Math.PI
+  }
 
   // Two brick piers under the ends, rendered, with the render knocked off a corner of one.
   for (const s of [-1, 1]) block(.11, low, deep - .06, m.render, s * (wide / 2 - .075), low / 2, mid - .02, .012)
@@ -90,13 +113,27 @@ export function troughSink(seed = 1) {
   tube([[.1, low, mid], [.1, .3, mid], [.1, .23, mid - .04], [.06, .22, mid - .08], [.02, .27, mid - .1], [.02, .3, mid - .14], [.02, .3, back]], .024, m.lead)
   for (const [y, z] of [[.53, mid], [.33, mid]]) add(new T.CylinderGeometry(.031, .031, .022, 14), m.zinc, .1, y, z)
 
-  // The riser comes up the wall beside the trough, with a stopcock, and crosses to a bib tap over the middle.
-  const wall = back + .03
-  tube([[.4, 0, wall], [.4, .8, wall], [.39, .855, wall], [.33, .865, wall], [-.02, .865, wall]], .011, m.zinc)
-  for (const y of [.14, .62]) block(.045, .016, .04, m.lead, .4, y, wall - .014, .003)
-  add(new T.TorusGeometry(.027, .005, 8, 20), m.valve, .4, .48, wall + .036)
-  add(new T.CylinderGeometry(.007, .007, .03, 8).rotateX(Math.PI / 2), m.brass, .4, .48, wall + .02)
-  add(new T.CylinderGeometry(.018, .018, .044, 12), m.brass, .4, .48, wall)
+  // The riser comes up the wall past the end of the trough, with a stopcock, and crosses to a bib tap over the middle.
+  const wall = back + .03, up = -.4
+  tube([[up, 0, wall], [up, .8, wall], [up + .01, .855, wall], [up + .07, .865, wall], [-.02, .865, wall]], .0125, m.zinc)
+  // Screwed sockets at the joints, each weeping rust down the pipe, and a collar where it leaves the floor.
+  for (const y of [.3, .775]) {
+    add(new T.CylinderGeometry(.0175, .0175, .034, 8), m.zinc, up, y, wall)
+    add(new T.CylinderGeometry(.0132, .0132, .03 + r() * .03, 10, 1, true), m.rust, up, y - .037, wall)
+  }
+  add(new T.CylinderGeometry(.0175, .0175, .034, 8).rotateZ(Math.PI / 2), m.zinc, up + .09, .865, wall)
+  add(new T.CylinderGeometry(.022, .03, .018, 14), m.rust, up, .009, wall)
+  // Saddle clips, a screw each side.
+  for (const y of [.14, .5]) {
+    block(.062, .018, .006, m.rust, up, y, wall - .026, .002)
+    add(new T.TorusGeometry(.0145, .0035, 6, 16, Math.PI).rotateX(Math.PI / 2), m.rust, up, y, wall)
+    for (const s of [-1, 1]) add(new T.SphereGeometry(.005, 8, 6), m.lead, up + s * .023, y, wall - .022)
+  }
+  // The stopcock stands high enough to reach and to see: body, stem, and a spoked red wheel.
+  add(new T.CylinderGeometry(.02, .02, .05, 6), m.brass, up, .66, wall)
+  add(new T.CylinderGeometry(.007, .007, .04, 8).rotateX(Math.PI / 2), m.brass, up, .66, wall + .028)
+  add(new T.TorusGeometry(.033, .006, 8, 22), m.valve, up, .66, wall + .05)
+  for (const turn of [.4, .4 + Math.PI / 2]) add(new T.CylinderGeometry(.0032, .0032, .064, 6).rotateZ(turn), m.valve, up, .66, wall + .05)
   tube([[-.02, .865, wall], [-.02, .865, wall + .085], [-.02, .852, wall + .112], [-.02, .825, wall + .115]], .012, m.brass)
   add(new T.CylinderGeometry(.015, .015, .026, 6).rotateX(Math.PI / 2), m.brass, -.02, .865, wall + .03)
   add(new T.CylinderGeometry(.0045, .0045, .035, 8), m.brass, -.02, .885, wall + .07)
@@ -107,10 +144,10 @@ export function troughSink(seed = 1) {
   // Chinese chives for the filling, standing in the water with their white ends down, tied with straw.
   for (let i = 0; i < 46; i++) {
     const x = -.2 + r() * .09, z = mid - .02 + r() * .09, lean = -.04 - r() * .1, tip = .82 + r() * .1
-    tube([[x, .61, z], [x + lean * .25, .72, z + (r() - .5) * .04]], .0036, m.stalk)
-    tube([[x + lean * .25, .72, z], [x + lean * .7, .8, z + (r() - .5) * .06], [x + lean * 1.4, tip - r() * .07, z + (r() - .5) * .1]], .0024, m.leaf)
+    tube([[x, .61, z], [x + lean * .25, .775, z + (r() - .5) * .02]], .0036, m.stalk)
+    tube([[x + lean * .25, .775, z], [x + lean * .7, .83, z + (r() - .5) * .06], [x + lean * 1.4, tip + .02 - r() * .07, z + (r() - .5) * .1]], .0024, m.leaf)
   }
-  add(new T.TorusGeometry(.048, .004, 6, 20).rotateX(Math.PI / 2), m.soap, -.165, .715, mid + .025)
+  add(new T.TorusGeometry(.048, .004, 6, 20).rotateX(Math.PI / 2), m.soap, -.175, .765, mid + .025)
 
   // A check cloth thrown over the front lip, falling in folds outside and lying inside.
   const cloth = new T.PlaneGeometry(.2, .36, 16, 24), at = cloth.attributes.position
@@ -126,8 +163,8 @@ export function troughSink(seed = 1) {
   add(cloth, m.cloth, .15, 0, 0)
 
   // Yellow washing soap and a bundled loofah on the back corner of the lip.
-  block(.085, .032, .052, m.soap, .25, top + .027, back + .045, .012).rotation.y = .25
-  add(new T.CapsuleGeometry(.024, .075, 4, 12).rotateZ(Math.PI / 2), m.stalk, -.26, top + .034, back + .05).rotation.y = -.4
+  block(.085, .032, .052, m.soap, -.25, top + .027, back + .045, .012).rotation.y = .25
+  add(new T.CapsuleGeometry(.024, .075, 4, 12).rotateZ(Math.PI / 2), m.stalk, .24, top + .034, back + .05).rotation.y = -.4
 
   // Water run down the floor under the front edge.
   add(new T.PlaneGeometry(.8, .6).rotateX(-Math.PI / 2), m.stain, .02, .004, .06)
