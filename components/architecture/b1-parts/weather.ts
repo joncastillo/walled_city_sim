@@ -17,11 +17,19 @@ const noise = `
   // Each octave is turned, so thresholds do not break along the noise's own grid.
   float wFbm(vec3 p) {
     const mat3 turn = mat3(0., .8, .6, -.8, .36, -.48, -.6, -.48, .64);
-    p = turn * p;
-    float sum = wNoise(p) * .5;
-    p = turn * p * 2.3; sum += wNoise(p) * .27;
-    p = turn * p * 2.4; sum += wNoise(p) * .15;
-    p = turn * p * 2.2; return sum + wNoise(p) * .08;
+    // A finish may call this forty times, and the graphics driver copies it out in full for each call. As four
+    // written-out octaves that took minutes to build a shader (2026-12-25). A loop is short, but only while the
+    // driver cannot tell that it always runs four times, so the count hangs on a place that is never reached.
+    vec4 grow = vec4(1., 2.3, 2.4, 2.2), part = vec4(.5, .27, .15, .08);
+    int octaves = wearAt.x > 1e9 ? 1 : 4;
+    float sum = 0.;
+    for (int o = 0; o < octaves; o++) {
+      p = turn * p * grow.x;
+      sum += wNoise(p) * part.x;
+      grow = grow.yzwx;
+      part = part.yzwx;
+    }
+    return sum;
   }
 `
 
