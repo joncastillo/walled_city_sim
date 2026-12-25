@@ -544,5 +544,6 @@
     "source": "story; Mei is fictional"
    }
   ]
- }
+ },
+  {"id": "lane-lit-room", "title": "Open door", "lines": [{"expression": "warm and curious", "en": "Someone has left the door open. A red shrine, a pot heater, and every bit of wall in use.", "yue": "有人冇閂門。紅色嘅神位、熱水器，幅牆寸寸都用晒。", "source": "view"}, {"expression": "fond and playful", "en": "The little red lamp stays on all night, so the gods never sit in the dark.", "yue": "盞紅色小燈成晚着住，咁神明就唔使摸黑。", "source": "story; Mei is fictional"}]}
 ]

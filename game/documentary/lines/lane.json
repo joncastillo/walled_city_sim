@@ -3557,14 +3557,14 @@
   "id": "lane-sign-lo-heung-chai",
   "title": "Shop board and boxes",
   "read": {
-   "en": "Lo Heung Chai store, the old fragrant house. Cigarettes, soft drinks, beer, and mahjong sets for hire.",
-   "yue": "老香齋士多。香煙、汽水、啤酒、麻雀租賃。",
-   "tl": "Tindahang Lo Heung Chai, ang lumang mabangong bahay. Sigarilyo, softdrinks, beer, at mahjong na paupahan.",
-   "de": "Laden Lo Heung Chai, das alte duftende Haus. Zigaretten, Limonade, Bier und Mahjong-Sets zum Ausleihen.",
-   "fr": "Boutique Lo Heung Chai, la vieille maison parfumée. Cigarettes, sodas, bière, et jeux de mah-jong à louer.",
-   "es": "Tienda Lo Heung Chai, la vieja casa fragante. Cigarros, refrescos, cerveza y juegos de mahjong en renta.",
+   "en": "Hang Heung Chai store, the house of apricot fragrance. Cigarettes, soft drinks, beer, and mahjong sets for hire.",
+   "yue": "杏香齋士多。香煙、汽水、啤酒、麻雀租賃。",
+   "tl": "Tindahang Hang Heung Chai, ang bahay ng halimuyak ng aprikot. Sigarilyo, softdrinks, beer, at mahjong na paupahan.",
+   "de": "Laden Hang Heung Chai, das Haus des Aprikosendufts. Zigaretten, Limonade, Bier und Mahjong-Sets zum Ausleihen.",
+   "fr": "Boutique Hang Heung Chai, la maison au parfum d'abricot. Cigarettes, sodas, bière, et jeux de mah-jong à louer.",
+   "es": "Tienda Hang Heung Chai, la casa del aroma de albaricoque. Cigarros, refrescos, cerveza y juegos de mahjong en renta.",
    "expression": "reading aloud",
-   "hi": "लो हेउंग चाई स्टोर, यानी पुराना ख़ुशबूदार घर। सिगरेट, ठंडे पेय, बीयर, और किराए पर माहजोंग के सेट।",
+   "hi": "हांग हेउंग चाई स्टोर, यानी ख़ुबानी की ख़ुशबू वाला घर। सिगरेट, ठंडे पेय, बीयर, और किराए पर माहजोंग के सेट।",
    "source": "view; translated from the lettering drawn on it"
   },
   "lines": [
@@ -3844,10 +3844,10 @@
   "title": "Painted wall sign",
   "read": {
    "expression": "reading aloud, clear",
-   "en": "Lo Heung Chai si do. The Lo Heung Chai store. Cigarettes, soft drinks, beer, mahjong sets for hire. Number 31, Sai Shing Road.",
-   "yue": "老香齋士多。香煙、汽水、啤酒、麻雀租賃。西城路三十一號。",
-   "tl": "Lo Heung Chai si do. Ang tindahang Lo Heung Chai. Sigarilyo, softdrinks, serbesa, paupahang mahjong. Numero 31, Sai Shing Road.",
-   "hi": "लो हेउंग चाई सी दो। यानी लो हेउंग चाई स्टोर। सिगरेट, ठंडे पेय, बीयर, किराए पर माहजोंग के सेट। नंबर इकतीस, साई शिंग रोड।",
+   "en": "Hang Heung Chai si do. The Hang Heung Chai store. Cigarettes, soft drinks, beer, mahjong sets for hire. Number 31, Sai Shing Road.",
+   "yue": "杏香齋士多。香煙、汽水、啤酒、麻雀租賃。西城路三十一號。",
+   "tl": "Hang Heung Chai si do. Ang tindahang Hang Heung Chai. Sigarilyo, softdrinks, serbesa, paupahang mahjong. Numero 31, Sai Shing Road.",
+   "hi": "हांग हेउंग चाई सी दो। यानी हांग हेउंग चाई स्टोर। सिगरेट, ठंडे पेय, बीयर, किराए पर माहजोंग के सेट। नंबर इकतीस, साई शिंग रोड।",
    "source": "view; translated from the lettering painted on it"
   },
   "lines": [
@@ -3874,10 +3874,10 @@
   "title": "Door post",
   "read": {
    "expression": "reading aloud, clear",
-   "en": "Lo Heung Chai. The shop's name again.",
-   "yue": "老香齋。",
-   "tl": "Lo Heung Chai. Ang pangalan ulit ng tindahan.",
-   "hi": "लो हेउंग चाई। फिर से दुकान का नाम।",
+   "en": "Hang Heung Chai. The shop's name again.",
+   "yue": "杏香齋。",
+   "tl": "Hang Heung Chai. Ang pangalan ulit ng tindahan.",
+   "hi": "हांग हेउंग चाई। फिर से दुकान का नाम।",
    "source": "view; translated from the lettering cut into it"
   },
   "lines": [
@@ -3907,7 +3907,7 @@
  },
  {
   "id": "lane-heung-chai-store",
-  "title": "Lo Heung Chai store",
+  "title": "Hang Heung Chai store",
   "lines": [
    {
     "expression": "warm and curious",

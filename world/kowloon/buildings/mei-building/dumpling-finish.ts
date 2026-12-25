@@ -23,7 +23,7 @@ const looks: Record<string, Look> = {
 }
 
 // The parts of the shell the works uses.
-const parts = ['floor', 'ceiling', 'wall-east', 'window-east', 'wall-north', 'wall-south', 'window-south']
+const parts = ['floor', 'ceiling', 'wall-east', 'window-east', 'wall-north', 'wall-south', 'window-south', 'wall-west']
 
 let made: Map<string, T.Material> | undefined
 function finishes() {

@@ -14,6 +14,7 @@ import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { sinkGrout } from '../../../../materials/grout'
 import { landingTiles } from './landing-floor'
 import { railGrip } from '../../../../components/architecture/rail-grip'
+import { newelPost } from '../../../../components/architecture/newel-post'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 import { upperStair } from './stair-upper'
@@ -81,15 +82,18 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (head > turn + .001) a.push([turn, half + lip])
     const end = turn + 8 * tread
     // Feet have polished a pale, ragged path up the middle of every tread and rubbed its edge.
-    const trodden = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .42, map: canvasMap(128, 64, c => {
+    // Dusty greyed glaze, broken into specks so the tiles and their joints show through it.
+    const trodden = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .62, color: '#a39a86', map: canvasMap(256, 128, c => {
       const s = random(904)
-      for (let i = 0; i < 240; i++) {
-        c.fillStyle = 'rgba(178,170,150,' + (.04 + s() * .1) + ')'
+      for (let i = 0; i < 90; i++) {
+        c.fillStyle = 'rgba(160,150,128,' + (.02 + s() * .05) + ')'
         c.beginPath()
-        c.ellipse(64 + (s() - .5) * s() * 130, 32 + (s() - .5) * 44, 3 + s() * 14, 1 + s() * 5, 0, 0, 7)
+        c.ellipse(128 + (s() - .5) * s() * 250, 64 + (s() - .5) * 84, 6 + s() * 26, 2 + s() * 9, 0, 0, 7)
         c.fill()
       }
-      for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(206,196,170,.3)'; c.fillRect(28 + s() * 66, 1 + s() * 4, 2 + s() * 12, 1 + s() * 2) }
+      for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(176,164,138,' + (.15 + s() * .35) + ')'; c.fillRect(128 + (s() - .5) * s() * 250, 64 + (s() - .5) * (s() + .2) * 96, 1 + s() * 2.5, 1 + s() * 1.5) }
+      // The arris, rubbed pale by heels.
+      for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(206,196,170,.22)'; c.fillRect(56 + s() * 132, 2 + s() * 8, 4 + s() * 22, 1 + s() * 3) }
     }) })
     for (let i = 0; i < 8; i++) for (const [x, y, z, way] of [[entry - (i + .5) * tread, low + (i + 1) * rise + .0035, (inner.north + mid - .06) / 2, 1], [turn + (i + .5) * tread, half + (i + 1) * rise + .0035, (mid + .06 + south) / 2, -1]] as const) {
       const worn = new T.Mesh(new T.PlaneGeometry(.62, tread * .96), trodden)
@@ -118,6 +122,13 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
   })
 
+  flightRail(g, n, entry)
+}
+
+// The red handrail and painted steel infill of storey n.
+function flightRail(g: T.Group, n: number, entry: number) {
+  const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
+  const head = entry - 8 * tread, lip = .06
   about(g, 'home-core-rail', () => {
     const za = mid - .045, zb = mid + .045, up = .86
     const hA = (x: number) => Math.min(half + up, low + (entry - x) / tread * rise + up + .03)
@@ -136,6 +147,18 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     const red = g.children.length
     if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
     for (const part of g.children.slice(red)) handled(part)
+    // On the clinic landing the rail swings round from the flight arriving to the flight leaving, over a newel.
+    if (n === 7) {
+      const turned = new T.Group(), x = entry + .075
+      railGrip(turned, [[entry - .02, low + up + .03, zb], [x - .02, low + up + .032, mid + .032], [x, low + up + .033, mid], [x - .02, low + up + .032, mid - .032], [entry - .02, low + up + .03, za]], .031)
+      handled(turned)
+      dressUpper(turned, 'rail', n)
+      const newel = newelPost(aged('#4b5546'), up)
+      newel.position.set(x - .012, low + .001, mid)
+      dressUpper(newel, 'infill', n)
+      for (const part of [turned, newel]) part.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(turned, newel)
+    }
     const collar = aged('#5a3a2a')
     for (const [from, to, z, at] of [[entry - .55, head + .3, za, hA], [turn + .42, end - .32, zb, hB]] as const) for (let k = 0; k < 3; k++) {
       const x = from + (to - from) * k / 2, a = x - .016, b = x + .016

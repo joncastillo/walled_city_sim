@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { subdivide } from '../../../../components/household/rooftop-washing/cloth'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { contact } from '../../../../components/props/rubbish/contact'
@@ -14,25 +14,6 @@ const ends = { a: vec(-1.02, 1.93, 0), b: vec(1.04, 1.83, 0), sag: .17 }
 const lineY = (x: number) => {
   const t = (x - ends.a.x) / (ends.b.x - ends.a.x)
   return T.MathUtils.lerp(ends.a.y, ends.b.y, t) - ends.sag * 4 * t * (1 - t)
-}
-
-// Splits every triangle in four, three times over, so a flat outline can take folds.
-function subdivide(flat: T.BufferGeometry) {
-  let tri: T.Vector3[] = []
-  const g = flat.toNonIndexed(), p = g.attributes.position
-  for (let i = 0; i < p.count; i++) tri.push(new T.Vector3().fromBufferAttribute(p, i))
-  for (let pass = 0; pass < 3; pass++) {
-    const next: T.Vector3[] = []
-    for (let i = 0; i < tri.length; i += 3) {
-      const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]]
-      const ab = a.clone().lerp(b, .5), bc = b.clone().lerp(c, .5), ca = c.clone().lerp(a, .5)
-      next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca)
-    }
-    tri = next
-  }
-  const made = new T.BufferGeometry().setFromPoints(tri)
-  made.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(tri.length * 2), 2))
-  return mergeVertices(made)
 }
 
 type Trim = { points: [number, number][], wide: number }

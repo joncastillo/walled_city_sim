@@ -2,12 +2,38 @@ import { stoneFinish } from '../../../../components/props/worn-stone'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { clothesPeg, loosePeg } from '../../../../components/household/clothes-peg'
+import { roofScreed } from '../../../../components/architecture/roof-screed'
+import { pipeBand, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
 import { aged } from '../../../../materials/oxidation'
-import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
+import { floorY, inner, lot, stack, stair, stairDoor, top } from './plan'
 
 // Small fittings and wear for the brush workshop floor and the roof. All are
 // invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
 type Sill = { side: 'north' | 'south' | 'east', from: number, to: number, sill: number }
+
+// An open tin, rusted at the foot and rim, with spare pegs standing in it at all angles.
+function pegTin(g: T.Group, x: number, y: number, z: number) {
+  const tin = new T.MeshStandardMaterial({ color: '#8d8a7c', roughness: .55, metalness: .5, side: T.DoubleSide })
+  const rusty = new T.MeshStandardMaterial({ color: '#6b4128', roughness: .85, metalness: .2 })
+  const piece = (geometry: T.BufferGeometry, finish: T.Material, lift: number) => {
+    const mesh = new T.Mesh(geometry, finish)
+    mesh.position.set(x, y + lift, z)
+    g.add(mesh)
+    return mesh
+  }
+  piece(new T.CylinderGeometry(.052, .052, .1, 20, 1, true), tin, .052)
+  piece(new T.CircleGeometry(.051, 20).rotateX(-Math.PI / 2), rusty, .003)
+  piece(new T.CylinderGeometry(.0528, .0528, .016, 20, 1, true), rusty, .009)
+  piece(new T.TorusGeometry(.052, .0028, 6, 24).rotateX(Math.PI / 2), rusty, .102)
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, out = .012 + (i % 3) * .011
+    const peg = clothesPeg(i + 11)
+    peg.position.set(x + Math.cos(a) * out, y + .072 + (i % 4) * .009, z + Math.sin(a) * out)
+    peg.rotation.set(Math.sin(a) * .32, a, -Math.cos(a) * .32 + (i % 2) * Math.PI, 'YXZ')
+    g.add(peg)
+  }
+}
 
 export function upperFittings(parent: T.Group, sills: Sill[]) {
   const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', wood = '#5b4330'
@@ -60,7 +86,11 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
       const count = Math.ceil((b - a) / .62), step = (b - a) / count
       for (let i = 0; i < count; i++) {
         const c = a + (i + .5) * step, skew = (rng() - .5) * .012
-        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, wide] : [wide, .052, step - .012], stone[i % 4 === 1 ? 1 : 0])
+        // The stone behind the vent stack is dressed back to let the pipe by.
+        const cut = alongX && at > 0 && Math.abs(c - stack.x) < step / 2 + .07
+        const depth = cut ? wide - .032 : wide, z = cut ? stack.z - .073 - depth / 2 : at + skew
+        box(g, alongX ? [c, y + 1.028, z] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, depth] : [wide, .052, step - .012],
+          stone[i % 4 === 1 ? 1 : 0])
       }
     }
     run(lot.west, inner.east, (lot.north + inner.north) / 2, true, .2)
@@ -69,18 +99,36 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     run(lot.north, lot.south, (inner.east + lot.east) / 2, false, .2)
   })
   about(g, 'home-roof-floor', () => {
-    // The outlet by the drain stack.
-    rod(g, [stack.x, y, inner.south - .16], [stack.x, y + .008, inner.south - .16], .09, iron, 16)
-    for (let i = -2; i <= 2; i++) box(g, [stack.x + i * .03, y + .011, inner.south - .16], [.012, .006, .14], rust)
+    const west = stair.west - .12, south = stair.south + .12
+    type Foot = [number, number, number, number]
+    // The fillet stops at the stair door and at each scupper spout (roof-fittings.ts).
+    const walls: Foot[] = [
+      [inner.west, inner.south, inner.east, inner.south],
+      [inner.west, inner.north, inner.west, 1.05], [inner.west, 1.25, inner.west, inner.south],
+      [inner.east, south, inner.east, -.65], [inner.east, -.45, inner.east, 2.1], [inner.east, 2.3, inner.east, inner.south],
+      [inner.west, inner.north, west, inner.north], [west, inner.north, west, south],
+      [west, south, stairDoor.from - .05, south], [stairDoor.to + .05, south, inner.east, south],
+    ]
+    const screed = roofScreed([[inner.west, inner.east, south, inner.south], [inner.west, west, inner.north, south]],
+      { bounds: [inner.west, inner.east, inner.north, inner.south], outlet: [stack.x, inner.south - .17], walls }, 311)
+    screed.position.y = y
+    g.add(screed)
   })
   about(g, 'shop-drainpipe', () => {
-    // Wall straps up the parapet and a cowl on the open vent.
-    for (const h of [y - .3, y + .5]) box(g, [stack.x, h, stack.z - .03], [.2, .045, .1], rust)
-    const end = y + 1.5
-    for (const s of [-1, 1]) rod(g, [stack.x + s * .05, end - .02, stack.z], [stack.x + s * .05, end + .1, stack.z], .006, iron, 6)
-    const cowl = new T.Mesh(new T.ConeGeometry(.12, .07, 14), new T.MeshLambertMaterial({ color: '#4d4a45' }))
-    cowl.position.set(stack.x, end + .13, stack.z)
-    g.add(cowl)
+    const outlet = roofOutlet(.105)
+    outlet.position.set(stack.x, y + .002, inner.south - .17)
+    g.add(outlet)
+    // Bands back to the parapet, a tarred repair above the coping and the open head of the vent.
+    for (const h of [y - .3, y + .62]) {
+      const band = pipeBand(.065, .08)
+      band.position.set(stack.x, h, stack.z)
+      g.add(band)
+    }
+    const patch = tarPatch(.065)
+    patch.position.set(stack.x, y + 1.19, stack.z)
+    const head = ventHead(.065)
+    head.position.set(stack.x, y + 1.5, stack.z)
+    g.add(patch, head)
   })
   about(g, 'home-pigeon-loft', () => {
     // A water tin, spilt grain and droppings before the loft.
@@ -91,12 +139,18 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
       box(g, [x, y + .003, z], [.008 + rng() * .014, .006, .008], i % 3 ? '#a98f55' : '#cfccc0')
     }
   })
+  about(g, 'home-clothes-pegs', () => {
+    // A rusty milk-powder tin of spares on the south coping, two left beside it, and dropped ones below the line.
+    pegTin(g, -3.62, y + 1.056, lot.south - .09)
+    for (const [x, turn] of [[-3.46, .5], [-3.38, 2.1]]) g.add(loosePeg(x * 13, x, y + 1.056, lot.south - .1, turn))
+    for (const [x, z, turn] of [[-4.62, 2.7, .3], [-3.9, 2.52, 2.4], [-3.82, 2.58, 4], [-2.75, 2.82, 1.3], [-2.4, 2.35, 5.2]])
+      g.add(loosePeg(x * 17, x, y + .003, z, turn))
+  })
   // The stair head's roof gets a drip edge.
   about(g, 'home-walls', () => {
     const a = stair.west - .12, b = inner.east, c = inner.north, d = stair.south + .12, at = y + 2.445
     box(g, [(a + b) / 2, at, d + .02], [b - a + .08, .05, .05], '#77736a')
     box(g, [a - .02, at, (c + d) / 2], [.05, .046, d - c], '#77736a')
-    for (let i = 0; i < 6; i++) box(g, [a + .2 + rng() * (b - a - .4), y + 2.22 - i % 3 * .05, d + .002], [.02 + rng() * .03, .36 + i % 3 * .1, .003], '#5d5a50')
   })
   // Added after the light was baked, and the bake reads this flag mesh by mesh.
   for (const group of added) group.traverse(o => { o.userData.excludeFromBake = true })
