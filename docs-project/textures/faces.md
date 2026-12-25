@@ -26,9 +26,20 @@ part of this work; see [the cast split](../cast-split.md).
    | Measured likeness, from two front pictures | `likeness.py` |
 
    Each tool explains its arguments at the top of its file. The noodle
-   maker was made this way. Before the first face, ask the owner once
-   whether reshaping an existing cast head is allowed, because stock
-   heads were ruled out on 2026-12-25.
+   maker was made this way. The owner allowed reshaping existing cast
+   heads on 2026-12-25.
+
+   The route is young. Its first salon barber (2026-12-25, 35 minutes,
+   branch `faces/barber-quick`) matched the photo from the side. From
+   the front it had black eye sockets, flat grey closed lids, no teeth
+   in the open mouth and a hair smear on the forehead, though its
+   likeness score rose from 63.6 to 68.9. So after `fit.py`, always run
+   the [in-game check](#check-in-the-game-before-replacing). A fault that
+   comes from the tools is fixed in the tools, once, for every person.
+
+   Give a person their own head file, as the salon barber and the noodle
+   maker have. Many people share one cast head, so changing a shared
+   head changes them all.
 
    The second route below is slower. It was tried on the barber. It
    scored 46.8 of 100 at best and took many hours. Its fit and portrait
@@ -50,6 +61,28 @@ part of this work; see [the cast split](../cast-split.md).
 2. **Independent review.** Send matched angles and a short turn, blink
    and speech clip. Record the sources, best version, checker feedback
    and any painting settings in the CHARACTERS review.
+
+## Check in the game before replacing
+
+1. Capture the new head in its place in the game: front, the reference
+   photo's angle, a blink and an open mouth, close enough to talk to.
+2. Capture the present head from the same cameras.
+3. Look at both. The eyes must show whites and irises. Closed lids must
+   match the skin beside them. Teeth must show in the open mouth. No
+   hair colour on the skin, no gap at the neck.
+4. Merge to main only when the new head looks better from the front
+   and the side. Otherwise keep it on a branch and fix the worst fault.
+5. Put both sets of pictures on the review page.
+
+## Rented workers
+
+Character batches use the brief
+[characters-template.md](../../tools-project/rented-agents/tasks/characters-template.md):
+set `"template": "characters-template.md"` on the batch. The portrait
+and the head shape are made on this PC, because the picture and shape
+models run only here. Send them with the batch's `files` list to
+`/workspace/fable/faces/SLUG/`. This path was not yet tried on
+2026-12-25: run Mei alone first.
 
 ## What to change
 

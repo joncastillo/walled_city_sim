@@ -56,8 +56,11 @@ Aim for a first scored head within 30 minutes. Record the time taken.
 2. Make one sharp front portrait with P-H3-Image from the reference: whole
    head, even light, plain white background. Keep age, marks and build.
 3. Make one to three head shapes from the portrait. Keep the best.
-4. Reshape the base head to that shape using matching face points. Check
-   the lips close, the eyes sit behind the lids and the neck joins the body.
+4. Reshape the base head to that shape using matching face points. The
+   eyeballs, lids, lashes, teeth and tongue are separate pieces: move
+   each with the skin around it. Then check the lips close, the whites
+   and irises show, the closed lids have the colour of the skin beside
+   them, the teeth show when the mouth opens and the neck joins the body.
 5. Paint the skin. The front portrait paints the face. Repainted side and
    back views paint the rest. Even out baked light and match tones at joins.
 6. Fit a ready-made hair style. Make hair from the pictures only when no
@@ -66,7 +69,12 @@ Aim for a first scored head within 30 minutes. Record the time taken.
 8. Render a smile, talk, blink, surprise, anger and laugh. Check teeth,
    tongue, lids and eyes stay in place.
 9. Let the build make the desktop, laptop and phone versions.
-10. Score the head with the parts below. Use measured face points and a
+10. Look at the head in the game before scoring: front, the photo's
+    angle, a blink and an open mouth, at talking distance. Capture the
+    present head from the same cameras. Replace the present head only
+    when the new one looks better from the front as well as the side.
+    Until then keep it on a branch.
+11. Score the head with the parts below. Use measured face points and a
     separate scorer. Ask the scorer three times and average. Show a
     progress page with pictures, model tags and times.
 
@@ -79,6 +87,9 @@ Aim for a first scored head within 30 minutes. Record the time taken.
 | Eyes, lids and mouth | 10 |
 | Expressions | 10 |
 | Hair | 10 |
+
+A measured likeness score does not see black eye sockets, grey lids or a
+missing mouth. Trust the game pictures over the number.
 
 Fix the worst fault first and render only the views it changes. Stop a
 person after two tries in a row bring no gain, and keep the best. A fault
