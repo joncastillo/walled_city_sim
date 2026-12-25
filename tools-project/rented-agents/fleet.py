@@ -156,9 +156,12 @@ def tx2(*ids):
 # A machine rented before 2026-12-25 destroys itself when idle without deleting its keys first. This puts the wipe
 # script on it and makes its idle rule run the script. It is sent again with every task, because a machine that was
 # stopped and started gets its old idle rule back.
-ARM = r'''grep -q wipe.sh /root/idle_destroy.sh 2>/dev/null && { echo armed already; exit; }
-sed -i 's|^    curl -s -X DELETE|    [ -f /root/wipe.sh ] \&\& bash /root/wipe.sh\n&|' /root/idle_destroy.sh
-pkill -f idle_destroy.sh; nohup bash /root/idle_destroy.sh > /var/log/idle_destroy.log 2>&1 < /dev/null &
+ARM = r'''F=/root/idle_destroy.sh; changed=
+# Some machines leave CONTAINER_ID and CONTAINER_API_KEY blank; read them from Vast's files (see onstart.sh).
+grep -q vast_containerlabel $F 2>/dev/null || { sed -i '/^set -a; \. \/etc\/environment/a CONTAINER_ID=${CONTAINER_ID:-$(sed "s/^C\\.//" /root/.vast_containerlabel 2>/dev/null)}\nCONTAINER_API_KEY=${CONTAINER_API_KEY:-$(cat /root/.vast_api_key 2>/dev/null)}' $F && changed=1; }
+grep -q wipe.sh $F 2>/dev/null || { sed -i 's|^    curl -s -X DELETE|    [ -f /root/wipe.sh ] \&\& bash /root/wipe.sh\n&|' $F && changed=1; }
+[ -n "$changed" ] || { echo armed already; exit; }
+pkill -f idle_destroy.sh; nohup bash $F > /var/log/idle_destroy.log 2>&1 < /dev/null &
 echo armed
 '''
 
