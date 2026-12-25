@@ -153,6 +153,22 @@ export function placeHome(root: T.Object3D, floor: number) {
     for (const x of [-.36, .36]) bar(g, [x, .1, -.07], [x, .1, 0], .006, iron)
     added.add(g)
   }
+  // By the stair door: the bakelite switch and its conduit up the wall, and a fuse board with its two china fuses.
+  {
+    const z = -2.028, y = floor
+    slab(added, [-2.86, y + 1.34, z + .008], [.09, .09, .016], '#6a4c30')
+    bar(added, [-2.86, y + 1.34, z + .012], [-2.86, y + 1.34, z + .034], .03, '#2a1b12')
+    slab(added, [-2.86, y + 1.35, z + .04], [.011, .028, .012], '#b9b2a0')
+    bar(added, [-2.86, y + 1.385, z + .012], [-2.86, y + 2.51, z + .012], .009, '#6d6a60')
+    for (const h of [1.6, 2.0, 2.4]) slab(added, [-2.86, y + h, z + .012], [.045, .016, .022], '#36322b')
+    slab(added, [-2.86, y + 1.94, z + .014], [.2, .26, .028], '#4e3520')
+    for (const x of [-2.905, -2.815]) {
+      slab(added, [x, y + 1.95, z + .04], [.055, .1, .026], '#cfcab8')
+      slab(added, [x, y + 1.95, z + .056], [.028, .06, .012], '#b9b3a0')
+    }
+    for (const x of [-2.94, -2.78]) for (const dy of [-.11, .11]) bar(added, [x, y + 1.94 + dy, z + .028], [x, y + 1.94 + dy, z + .033], .006, steel)
+  }
+
   // The slab overhead. The runs feed the room's tube, the two fans and the tube by the bunks from the east wall.
   ceilingFittings(added, {
     y: floor + 2.518, west: -8.35, east: -1.6, north: -2.03, south: 2.9,

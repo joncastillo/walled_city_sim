@@ -15,6 +15,7 @@ the salon, furniture and meter bank. Add `&plain` for a shell study.
 | `lights.ts`, `fittings.ts` | Where each floor's lamps are, shared with the light bake, and the fittings drawn at them |
 | `walk.ts` | Where Mei can stand, heights and place names |
 | `aerials.ts` | Roof aerials and washing lines |
+| `roof-washing.ts` | The washing lines, what hangs on them and their posts |
 | `roof-fittings.ts` | Roof deck, stair head door and tank, parapet wear and household things |
 | `roof-garden.ts` | The potted garden along the west parapet, after photo blue2 |
 | `tenth-*.ts`, `flat-shell.ts`, `flat-kit.ts` | The two 10/F flats: finished walls, floor, slab, lamps and household things |

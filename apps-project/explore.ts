@@ -8,6 +8,7 @@ import { fitTextures } from '../engine/phone-textures'
 import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
+import { loadTaxi } from '../components/vehicles/taxi'
 import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
 import { chat } from '../game/dialogue/chat'
@@ -80,6 +81,8 @@ export async function explore(
   document.querySelector('main')!.hidden = false
   announce()
   camera.layers.enable(1)
+  // The traffic copies and merges its taxis at once, so their model comes first.
+  await loadTaxi()
   const drive = traffic(scene, low)
   hangTowels(scene)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.

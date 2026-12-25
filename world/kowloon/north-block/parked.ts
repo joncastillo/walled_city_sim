@@ -25,7 +25,7 @@ export function parkedVehicles(root: T.Group, blockers: Block[], low: boolean) {
   // Where the small lorry of U23-02 and U24-02 stood.
   park(stakeLorry(), 'ttt-stake-lorry', -31, 5.9)
   // A red urban taxi dropping off; it has no painted shadow of its own.
-  const cab = taxi(undefined, false, true)
+  const cab = taxi(undefined, true)
   batch(cab, true)
   cab.add(contactShadow(5.2, 2.3, .006))
   park(cab, 'ttt-taxi', -1.5, 4.7)

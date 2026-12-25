@@ -54,7 +54,8 @@ export function flourFloor(floor: number, pieces: T.Object3D[]) {
     vec2 at = wearAt.xz, q;
     float broken = wFbm(vec3(at * 4.2, 2.)), fine = wNoise(vec3(at * 130., 5.)), speck = wNoise(vec3(at * 260., 8.)), flour = 0., grease = 0., wet = 0., print_ = 0.;
     ${flour}
-    ${near('stove', 'grease', .95)}
+    ${near('stovepot', 'grease', .95)}
+    ${near('stovesteam', 'grease', .95)}
     ${near('sink', 'wet', .85)}
     ${footprints(benches)}
     // Cement: warmer and paler where it is walked, with the float's sweeps and grit showing.

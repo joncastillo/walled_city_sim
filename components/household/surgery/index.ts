@@ -42,6 +42,19 @@ function paper(url: string, wide: number, tall: number, at: number, tilt = 0) {
   return g
 }
 
+// The mercury pressure gauge in its open case, with the cuff and bulb beside it, standing on a board at height y.
+export function pressureGauge(p: Parts, x: number, y: number) {
+  p.box(enamel('#bfc2b4'), [.2, .045, .1], [x, y + .023, .1])
+  p.box(enamel('#bfc2b4'), [.075, .3, .016], [x - .055, y + .19, .062])
+  p.add(label('mmHg', '#22201c', '#e8e4d4'), new T.PlaneGeometry(.05, .026), [x - .055, y + .31, .0712])
+  p.add(glass('#cfe0e4', .5), new T.CylinderGeometry(.005, .005, .25, 8), [x - .055, y + .17, .076])
+  p.bar(flat('#8b9095', .2, .9), [x - .055, y + .05, .076], [x - .055, y + .09, .076], .0035)
+  for (let i = 0; i <= 14; i++) p.box(rubber(), [i % 5 ? .012 : .022, .0018, .001], [x - .036, y + .07 + i * .016, .0712], .0005)
+  p.add(flat('#3c4038', .9), new T.CylinderGeometry(.032, .032, .11, 18).rotateZ(Math.PI / 2), [x + .035, y + .08, .1])
+  p.ball(rubber(), [.038, .038, .062], [x + .08, y + .064, .165])
+  p.cord(rubber(), [[x + .08, y + .06, .14], [x + .04, y + .05, .2], [x - .03, y + .052, .19], [x - .06, y + .04, .15]], .0045)
+}
+
 // Two boards on iron brackets: boxed ampoules and brown bottles below, dressings and the pressure gauge above.
 function shelf() {
   const p = new Parts(), wood = flat('#6b4a30', .55), wide = .78
@@ -64,17 +77,7 @@ function shelf() {
   card('葡萄糖', [.1, 1.321, .1], [.11, .056, .08], '#c3cbb6', '#24486a')
   card('維他命', [.23, 1.277, .1], [.1, .09, .08], '#d7b77c', '#6a2016')
   swabJar(p, [.335, 1.232, .11])
-  // Upper board: the mercury pressure gauge in its open case, with the cuff and bulb beside it.
-  const x = -.24, y = 1.632
-  p.box(enamel('#bfc2b4'), [.2, .045, .1], [x, y + .023, .1])
-  p.box(enamel('#bfc2b4'), [.075, .3, .016], [x - .055, y + .19, .062])
-  p.add(label('mmHg', '#22201c', '#e8e4d4'), new T.PlaneGeometry(.05, .026), [x - .055, y + .31, .0712])
-  p.add(glass('#cfe0e4', .5), new T.CylinderGeometry(.005, .005, .25, 8), [x - .055, y + .17, .076])
-  p.bar(flat('#8b9095', .2, .9), [x - .055, y + .05, .076], [x - .055, y + .09, .076], .0035)
-  for (let i = 0; i <= 14; i++) p.box(rubber(), [i % 5 ? .012 : .022, .0018, .001], [x - .036, y + .07 + i * .016, .0712], .0005)
-  p.add(flat('#3c4038', .9), new T.CylinderGeometry(.032, .032, .11, 18).rotateZ(Math.PI / 2), [x + .035, y + .08, .1])
-  p.ball(rubber(), [.038, .038, .062], [x + .08, y + .064, .165])
-  p.cord(rubber(), [[x + .08, y + .06, .14], [x + .04, y + .05, .2], [x - .03, y + .052, .19], [x - .06, y + .04, .15]], .0045)
+  pressureGauge(p, -.24, 1.632)
   gauze(p, [-.02, 1.632, .1], 7, .1)
   for (let i = 0; i < 3; i++) p.add(flat(i % 2 ? '#e3dfd0' : '#d5d0bd', 1), new T.CylinderGeometry(.028, .028, .07, 18), [.09 + i * .058, 1.667, .09 + (i % 2) * .035])
   kidneyDish(p, [.29, 1.632, .105], .075)
