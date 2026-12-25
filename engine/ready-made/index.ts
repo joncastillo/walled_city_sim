@@ -15,10 +15,18 @@ export type World = { notes: unknown, spots: number[], lamps: string, kept: stri
 export type ReadyArea = Area & { name: string } & ({ file: string } | { alive: Alive })
 
 const folder = '/ready/'
-async function piece(file: string): Promise<T.Group> {
+async function download(file: string) {
   const answer = await fetch(folder + file + '.bin')
   if (!answer.ok) throw Error('A piece of the street did not arrive: ' + answer.status)
-  return unpack(await answer.arrayBuffer())
+  return answer.arrayBuffer()
+}
+
+// Files asked for before their turn. One that fails is asked for again when its turn comes.
+const coming = new Map<string, Promise<ArrayBuffer | null>>()
+async function piece(file: string): Promise<T.Group> {
+  const early = coming.get(file)
+  coming.delete(file)
+  return unpack(await early ?? await download(file))
 }
 
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
@@ -53,6 +61,10 @@ export async function readyWorld() {
     areas, notes,
     // What the game looks for by name before play begins.
     first: async () => [await piece(lamps), await piece(kept), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
+    // Downloads some while another is put together: 220 pieces fetched one after another took an iPhone 82 s.
+    comeSoon(soon: ReadyArea[]) {
+      for (const area of soon) if ('file' in area && !coming.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
+    },
     build: (area: ReadyArea) => 'file' in area ? piece(area.file) : bringAlive(area.alive),
     // After letGo: what it held is read from the file again when it returns.
     forget,

@@ -133,6 +133,21 @@ port 8188 and the avatar files in `.local/rocketbox`.
    and the side. Otherwise keep it on a branch and fix the worst fault.
 6. Put both sets of pictures on the review page.
 
+## Faults to check on every head
+
+The owner found each of these by eye on 2026-12-26. Look for all of them, close
+up, before showing a head. Compare with the reference and the present head.
+
+| Look at | Views | Fails when | Usual cause and fix |
+| --- | --- | --- | --- |
+| Ears | side, three-quarter | pointed, stretched, or painted off the ear of the mesh | The fit warped the ear. `fit.py` now moves a cast ear as one piece; use the stock ear painting. |
+| Sideburns | side, three-quarter | blurred or smeared | Side views pasted over each other. Use the stock head's hair painting there, tinted. |
+| Hair | front, side, back | breaks, skin-coloured gaps, a join | The same fix. The hair must read as one piece. |
+| Eyelids | blink | flat discs, dark patches or stripes | The game paints closed lids in `lids.ts`. The lid must match the cheek and keep a soft lash line. |
+| Skin detail | front, close | no pores, freckles or wrinkles for the age | Repaint the portrait face close up (step 2 below). |
+| Shine | front, side | glossy or waxy | Ask for matte skin and even out highlights before the edit. |
+| Likeness and age | front, photo angle | gaunt, painted creases, another person | Baked shadows. Ask for flat light in the portrait. |
+
 ## Rented workers
 Rented workers do no face work for now. The brief
 [characters-template.md](../../tools-project/rented-agents/tasks/characters-template.md)

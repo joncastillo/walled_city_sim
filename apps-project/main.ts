@@ -191,7 +191,7 @@ export async function start() {
     ...(bareUpstairs ? [] : [{ id: 'walls', name: 'Painting walls' }]),
     { id: 'street', name: 'Building the street' },
     ...(safe || mobile ? [] : [{ id: 'shaders', name: 'Building shaders' }]),
-    ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics card' }] : []),
+    ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics' }] : []),
     ...(picturesInView() ? [{ id: 'pictures', name: 'Pictures in view' }] : []),
   ])
   // The street's own code asks for its first files as it loads, so count from here.

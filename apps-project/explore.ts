@@ -76,6 +76,7 @@ import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/shops/barber/plan'
 import { setMeiTime } from '../world/kowloon/mei-light'
+import { loadHairdresser } from '../world/kowloon/shops/barber'
 import { allAreaLight, loadAreaLight } from '../engine/lighting/area-light'
 import { mid, streetPoint } from '../world/kowloon/survey/south'
 import { releaseBatches } from '../engine/release-geometry'
@@ -125,11 +126,11 @@ export async function explore(
   await loadGroup('shop goods', ready ? [loadPainted, loadVermin, loadSignFont] : [loadWaterCan, ...(lightGraphics ? [] : [loadSaloon]), loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
   progress(38, 'Loading workshop characters...')
   stepFiles(T.DefaultLoadingManager, 'people', textureTiers())
-  if (ready) await loadPeople(true)
+  if (ready) for (const load of [() => loadPeople(true), loadHairdresser]) await load()
   else if (low || lightGraphics) {
-    for (const load of [loadHelperWoman, loadMaker, loadToddler, loadRotaryPhone]) await load()
+    for (const load of [loadHelperWoman, loadMaker, loadHairdresser, loadToddler, loadRotaryPhone]) await load()
     await loadPeople(true)
-  } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
+  } else await Promise.all([loadHelperWoman(), loadMaker(), loadHairdresser(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   if (!ready) await loadCrowd()
   // The doctors' rooms are the only place that needs them here, and the bare building has no rooms.
@@ -199,6 +200,7 @@ export async function explore(
   if (byArea) for (const [i, area] of plan.now.entries()) {
     progress(76, 'Building ' + area.name + '...')
     if (ready) stepCount('street', i, plan.now.length, 'finished pieces')
+    ready?.comeSoon(plan.now.slice(i, i + 6) as ReadyArea[])
     await new Promise(resolve => setTimeout(resolve, 0))
     // Without one of the finished pieces she can still walk there.
     await buildArea(area).catch(error => {

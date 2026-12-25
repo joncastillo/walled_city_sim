@@ -465,8 +465,10 @@ A number that shaders read and the game changes must come from
 `liveUniform(name, value)`, or it stays as it was when the files were made.
 
 On 2026-12-26 a web view on a Mac that counts memory as an iPhone does walked
-from the alley up to the clinic. The page peaked between 1,265 and 1,550 MB in
-eight runs and settled near 1,260. No real iPhone has been measured yet. Before
+from the alley up to the clinic. The page peaked between 1,249 and 1,585 MB in
+ten runs and settled near 1,260. An iPhone 14 Pro Max made the same walk twice
+without closing the page; short readings showed up to 1,300 MB. It ran at 18 to
+43 frames a second there, with dips to 6 on the stairs. Before
 the pieces were unzipped by our own code (`engine/ready-made/unpack.ts`) it
 peaked near 1,900.
 

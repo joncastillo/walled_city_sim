@@ -265,25 +265,53 @@ def accept():
     print('contributor patches: %d on main and accepted' % done, flush=True)
 
 
-def take_back(why):
+def blamed(names, commits):
+    """The one commit among these that the named objects point to, or nothing. A patch titled after the object
+    ('...: Repair shutter' for shop-repair-shutter) comes first, else one whose changed lines name it. None or several
+    matches give nothing, so that nobody's work is dropped on a guess."""
+    slug = lambda words: re.sub(r'[^a-z0-9]+', '-', words.lower()).strip('-')
+    titled, mentioned = [], []
+    for commit in commits:
+        subject = git('show', '-s', '--format=%s', commit)[1]
+        thing = slug(re.sub(r'\([^()]*\)"?$', '', subject.rsplit(':', 1)[-1]))
+        if thing and any(name == thing or name.endswith('-' + thing) for name in names):
+            titled.append(commit)
+        changed = [line for line in git('show', '--format=', '--unified=0', commit)[1].splitlines() if line[:1] in '+-']
+        if any("'%s'" % name in line for name in names for line in changed):
+            mentioned.append(commit)
+    found = titled or mentioned
+    return found[0] if len(found) == 1 else ''
+
+
+def take_back(why, names=()):
     """A check of the whole game failed with patches in that are not on main yet. Undo them, newest first, so the
     workers' own work can still reach main. Each is kept as refused with the reason; --again puts one back in line."""
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
     git('fetch', '-q', 'origin', 'main')
     order = git('log', '--format=%H', 'origin/main..HEAD')[1].split()
     undone, last = 0, ''
-    for at, key in sorted((order.index(item['commit']), key) for key, item in record.items() if item['state'] == 'merged' and item.get('commit') in order):
+    held = sorted((order.index(item['commit']), key) for key, item in record.items() if item['state'] == 'merged' and item.get('commit') in order)
+    one = blamed(names, [order[at] for at, key in held]) if names else ''
+
+    def revert(at, key):
+        nonlocal undone, last
         if git('revert', '--no-edit', order[at])[0]:
             git('revert', '--abort')
-            continue
-        undone += 1
+            return False
+        undone, last = undone + 1, key
         record[key].update(state='refused', why=why[:300])
-        last = key
+        return True
+
+    named = bool(one) and any(order[at] == one and revert(at, key) for at, key in held)
+    if not named:      # nothing points to one patch, or it would not come out by itself: take them all out
+        for at, key in held:
+            revert(at, key)
     if undone == 1:
-        record[last].update(state='bad', why='alone in the round: ' + why[:280])      # it was tested alone: never again
+        how = 'the check named its object: ' if named else 'alone in the round: '
+        record[last].update(state='bad', why=how + why[:260])      # it is known to be at fault: never again
         drop(last, record[last])
     RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
-    print('contributor patches: %d taken back' % undone, flush=True)
+    print('contributor patches: %d taken back%s' % (undone, ' (the one the check named: %s)' % last[:8] if named else ''), flush=True)
 
 
 def again(start):
@@ -307,6 +335,6 @@ def listing():
 
 if __name__ == '__main__':
     word = lambda flag: sys.argv[sys.argv.index(flag) + 1]
-    if '--take-back' in sys.argv: take_back(word('--take-back'))
+    if '--take-back' in sys.argv: take_back(word('--take-back'), word('--named').split(',') if '--named' in sys.argv else ())
     elif '--again' in sys.argv: again(word('--again'))
     else: accept() if '--accept' in sys.argv else listing() if '--list' in sys.argv else merge('--all' in sys.argv)
