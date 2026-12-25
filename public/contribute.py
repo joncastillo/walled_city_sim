@@ -890,7 +890,7 @@ def one(args, me, have, has):
         return 'failed'
     # A tool that reports no count is credited a rough one: four characters a token.
     fields = {'task': task['id'], 'model': used, 'tokens': tokens or max(1, len(said + patch.decode(errors='replace')) // 4), 'cost': '%.4f' % cost,
-              'base': base, 'summary': said[:2000]}
+              'base': base, 'summary': said if len(said) <= 2000 else said[:1780] + '\n...\n' + said[-200:]}      # the closing score lines are at the end
     if checking:
         fields.update(verdict=verdict, reason=reason)
     tell(me, task, 'send')

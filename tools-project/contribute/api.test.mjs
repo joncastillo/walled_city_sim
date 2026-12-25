@@ -473,6 +473,8 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Every offer names its model. An offer from before the rule, or with a wrong name, is put right by the next board.
   const offers = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.needs + ' ' + row.model]))
   assert.deepEqual(await offers(), { kettle: 'claude sonnet', bare: 'claude sonnet', wing: 'codex astra', zone: 'claude claude-fable-5-2', building: 'claude sonnet' })
+  // Every offer has a priority: Mei's building first, then the alley and the road, then the rest.
+  assert.deepEqual(Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority])), { kettle: 1, bare: 1, wing: 0, zone: 0, building: 2 })
   await env.DB.prepare("update tasks set needs='any', model='' where source='board:kettle'").run()
   // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
   assert.deepEqual((({ withdrawn, tagged }) => [withdrawn, tagged])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data), [0, 1])
@@ -481,20 +483,24 @@ test('helpers are offered the unfinished objects of the work board that name the
   const shown = Object.fromEntries((await call('GET', 'queue', { token })).data.open.map(row => [row.title.split(' ')[2], [row.model, row.yours]]))
   assert.deepEqual([shown.kettle, shown.zone, shown.wing], [['Claude Sonnet', true], ['Claude Fable', false], ['Astra', true]])
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
+  // Mei's building comes first: its wall is handed out before any other object. Its brief says what is on record as references.
+  const wallFirst = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
+  assert.equal(wallFirst.title, "Improve Mei's building / 4/F Landing: south wall")
+  assert.match(wallFirst.brief, /REFERENCES ON RECORD\nNone is on record for this object/)
   // The object is handed out before any narration. It asks nothing special of the computer.
   const got = (await call('POST', 'claim', { token, body: { tools: ['claude'], hardware: { ram: 4 } } })).data
   assert.equal(got.title, 'Improve Thing kettle (Shops and alley)')
   assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
   // The project's agents can ask which objects helpers hold. The same board again offers nothing twice.
-  assert.deepEqual((await call('GET', 'work/taken', { token: 'tx2-key' })).data, { keys: ['kettle'], tasks: [] })
+  assert.deepEqual((await call('GET', 'work/taken', { token: 'tx2-key' })).data, { keys: ['kettle'], tasks: ['lane/wall/meis-building/4f-landing/south'] })
   assert.equal((await call('GET', 'work/taken', { token })).status, 401)
   assert.deepEqual(await board(items), [0, 0])
   // Once the rented machine lets go, its object is offered. When the project finishes it first, the offer is withdrawn.
   await call('PUT', 'work/held', { token: 'tx2-key', body: { keys: [] } })
   assert.deepEqual(await board(items), [1, 0])
-  // The same goes for a wall task that is no longer open in the scene records.
-  assert.deepEqual(await board(items.map(one => one.key === 'rented' ? { ...one, status: 'Done' } : one), []), [0, 2])
+  // A wall task that is no longer open in the scene records stays with the helper who holds it.
+  assert.deepEqual(await board(items.map(one => one.key === 'rented' ? { ...one, status: 'Done' } : one), []), [0, 1])
   const bare = (await call('GET', 'tasks', { token: 'owner-key' })).data.open.find(row => row.title === 'Improve Thing bare (Shops and alley)')
   assert.match((await call('POST', 'claim', { token: await join('Second_Helper'), body: { tools: ['claude'], task: bare.id } })).data.brief, /WHERE IT IS\nThe work board does not name the code that draws it\. Search world/)
   // Astra's object goes to Codex and to nobody's Claude. Fable's goes to a helper set to Claude Fable, with its own rule.
@@ -523,6 +529,31 @@ test('an object is offered again after each try, until the board says it is fini
   assert.notEqual((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.id, held.id)
   // Tries that bring no gain end it: the project marks the object finished and nothing more is offered.
   assert.deepEqual(await board('Done'), [0, 0])
+})
+
+test('an object whose last tries brought no gain is finished for helpers', async () => {
+  const { call, join, env } = site(), token = await join('Stall_Helper')
+  env.BACKUP_KEY = 'tx2-key'
+  const lamp = { key: 'lamp', title: 'Lamp', group: 'Shops and alley', status: 'Processing', note: 'Drawn by ground/kwong-ming/lamps.ts.', shots: [] }
+  const offered = async () => (await call('PUT', 'work/board', { token: 'tx2-key', body: { items: [lamp], tasks: [] } })).data.offered
+  // Each helper says how it scored the try before its own. Checks of 60, 62, 62, 61, 62: the last three are no better
+  // than the best before them, so after the fifth try the object is offered no more.
+  // The fifth helper writes at length: its closing lines are still kept.
+  for (const [n, check] of [[1, 60], [1, 62], [1, 62], [1, 61], [200, 62]]) {
+    assert.equal(await offered(), 1)
+    const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
+    const sent = (await call('POST', 'submit', { token, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', link: pr, summary: 'Sharper edges. '.repeat(n) + '\nchecked ' + check + '\nscore 70' }) })).data
+    await call('POST', 'review', { token: 'owner-key', body: { id: sent.id, accept: true } })
+  }
+  assert.equal(await offered(), 0)
+})
+
+test('the newest results of the rented machines can be read by anyone', async () => {
+  const { call } = site()
+  assert.deepEqual((await call('GET', 'news')).data, { at: null, items: [] })
+  assert.equal((await call('PUT', 'news', { body: { at: 'now', items: [] } })).status, 401)
+  assert.equal((await call('PUT', 'news', { token: 'owner-key', body: { at: '2026-12-25T07:00:00Z', items: [{ title: 'Kettle', by: 'Vast Poland (Sonnet) - Capybara' }] } })).data.kept, 1)
+  assert.equal((await call('GET', 'news')).data.items[0].title, 'Kettle')
 })
 
 test('the owner sets how many tries without gain end the refining of an object', async () => {

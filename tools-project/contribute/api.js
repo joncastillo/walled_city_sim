@@ -354,7 +354,7 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 // everyModel lists the tasks of other models too, for the page: each row says which model it is for.
 async function waiting(env, who, now, tools, everyModel = false) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by ' + BY_KIND + ', created')
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, wanted, wanted_at, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
     .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, who.use_model || 'sonnet').all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
@@ -387,8 +387,11 @@ async function submit(request, env, who, now) {
   const current = form.get('image') ? await keep(env, form.get('image')) : null
   const cost = Math.max(0, Math.min(1e4, Number(form.get('cost')) || 0))
   await env.DB.prepare("update tasks set state='submitted' where id=?").bind(task.id).run()
+  // The closing "checked NN" and "score NN" lines are kept even when long words are cut short: the finish rule reads them.
+  const said = String(form.get('summary') || ''), marks = (said.match(/^\s*(checked|score)\b\D{0,12}\d{1,3}\b/gim) || []).slice(-2).map(line => line.trim())
+  const summary = said.length > 1900 && marks.length ? clean(said, 1900) + ' ' + marks.join(' ') : clean(said, 2000)
   if (task.note) await judged(env, now, task.note, verdict, clean(form.get('reason'), 1200))
-  const made = await pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: clean(form.get('summary'), 2000), previous: task.previous, current })
+  const made = await pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: summary, previous: task.previous, current })
   const { id } = await made.clone().json()
   if (task.reviews) await reviewed(env, who, now, id, task.reviews, verdict, clean(form.get('reason'), 1200), model)
   else if (sent && !task.note) await askReview(env, now, id, task, await file.text())
@@ -579,7 +582,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, model, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created').all(),
+    env.DB.prepare("select id, title, needs, model, requires, created, kind, priority from tasks where state='open' order by priority desc, " + BY_KIND + ', created').all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -671,7 +674,15 @@ function boardSender(request, env) {
 // task, so helpers pull from the same queue as the project's own agents. Kwong Wing (Building 2), the Fable zone,
 // the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
 // building from the scene records (board.tasks). They are offered the same way.
-const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane', 'Tung Tau Tsuen Road', 'Fable zone', 'Rented workers', 'Building 2']
+// Every place is offered (owner, 2026-12-25: all objects, with walls, ceilings and buildings). People's faces are not:
+// another session makes them from photographs.
+const NOT_OFFERED = /\b(faces?|people|cast|characters?)\b/i
+// A task with a higher priority is handed out first. Mei's building comes first (owner, 2026-12-25), then the alley
+// and the road, then everything else. The words are looked for in the place and the title of an object.
+const PRIORITIES = [[/mei's building|building 1\b/i, 2], [/shops and alley|kwong ming|tung tau tsuen road/i, 1]]
+const priorityOf = item => (PRIORITIES.find(([words]) => words.test((item.group || '') + ' | ' + (item.title || ''))) || [null, 0])[1]
+// An object with this many tries is left alone even when its tries carry no check score.
+const MOST_TRIES = 12
 // There is no limit on how many offers wait (owner, 2026-12-25). One new board adds at most OFFER_PER_BOARD of them,
 // which is one database batch; the next board adds the next ones.
 // An object is offered again as soon as its last try is settled (merged and accepted, or rejected) and it has had no
@@ -683,11 +694,17 @@ const FABLE = 'claude-fable-5-2', ASTRA = 'astra', TASK_MODELS = [...MODELS, AST
 const MODEL_NAMES = { haiku: 'Claude Haiku', sonnet: 'Claude Sonnet', opus: 'Claude Opus', [FABLE]: 'Claude Fable', [ASTRA]: 'Astra' }
 const BY_PLACE = [
   [/^fable zone/i, { needs: 'claude', model: FABLE, zone: 'This object is in the Fable zone, which Claude Fable alone builds: change only files under world/kowloon/ground/tung-tau-tsuen/fable-zone. Never change world/kowloon/buildings/kwong-wing.' }],
-  [/^building 2|kwong wing/i, { needs: 'codex', model: ASTRA, zone: 'This object is in Building 2 (Kwong Wing), which Astra alone builds: change only files under world/kowloon/buildings/kwong-wing. Never change world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
+  [/^building 2|kwong wing|building 2 \//i, { needs: 'codex', model: ASTRA, zone: 'This object is in Building 2 (Kwong Wing), which Astra alone builds: change only files under world/kowloon/buildings/kwong-wing. Never change world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
   [/./, { needs: 'claude', model: 'sonnet', zone: 'Never change world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
 ]
-const modelOf = item => BY_PLACE.find(([place]) => place.test(item.group || ' '))[1]
+const modelOf = item => BY_PLACE.find(([place]) => place.test((item.group || ' ') + ' | ' + (item.title || '')))[1]
 const NOT_WORK = /worked on now|given to a rented|paused|draft preview|not an object/i
+// What the work board records as the references of an object: the names only, never the private pictures.
+const refsOf = item => {
+  const names = [...new Set((item.refs || []).map(ref => clean(ref.stage || ref.name, 80)).filter(Boolean))]
+  return names.length ? names.map(name => '- ' + name).join('\n') + '\nOpen the ones kept under public/references. Say in your closing words which you used.'
+    : 'None is on record for this object. Look under public/references and in docs-project for what shows it, work from that, and name what you used in your closing words, so it can be put on record.'
+}
 // For an object whose note does not name its code.
 const FIND_CODE = 'The work board does not name the code that draws it. Search world/, components/ and materials/ for its name or its scene tag.'
 const OBJECT = `Improve one part of the game: {TITLE}.
@@ -698,6 +715,9 @@ WHERE IT IS
 
 HOW IT SCORES NOW
 {SCORE}
+
+REFERENCES ON RECORD
+{REFS}
 
 WHAT TO DO
 1. Read AGENTS.md, docs-project/plan.md and "One object at a time" in docs-project/scene-workflow.md. The project goals come first: ultra realism up close, accuracy to the Kowloon Walled City in 1989, and modular, readable code.
@@ -721,6 +741,26 @@ async function heldLists(env) {
   return stored.lists || (stored.keys ? { project: stored } : {})
 }
 
+// The objects that are finished for helpers. There is no pass mark: an object is finished when its last tries brought
+// no gain. Each helper ends its words with "checked NN", its check of the try before its own. An object is finished
+// when the newest TRIES checks (the owner's setting, 3 to 10) are no better than the best check before them.
+async function finished(env) {
+  const { tries } = await refineSetting(env), checks = new Map()
+  const { results } = await env.DB.prepare("select t.source, substr(c.text, -260) said from contributions c join tasks t on t.id=c.task where t.source is not null and c.state='accepted' order by c.at").all()
+  for (const row of results) {
+    const found = /checked\D{0,12}(\d{1,3})\b/i.exec(row.said || '')
+    if (!checks.has(row.source)) checks.set(row.source, [])
+    checks.get(row.source).push(found && +found[1] <= 100 ? +found[1] : null)
+  }
+  const done = new Set()
+  for (const [source, list] of checks) {
+    const scores = list.filter(score => score !== null)
+    const noGain = scores.length > tries && Math.max(...scores.slice(-tries)) <= Math.max(...scores.slice(0, -tries))
+    if (noGain || list.length >= MOST_TRIES) done.add(source)
+  }
+  return done
+}
+
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
 // object is finished or a project agent has taken it.
 async function offer(env, board, now) {
@@ -728,31 +768,34 @@ async function offer(env, board, now) {
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
   // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
   const named = item => /Drawn by/.test(item.note || '')
-  const objects = (board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && OFFERED.includes(item.group)
+  const objects = (board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && !NOT_OFFERED.test(item.group || '')
     && !NOT_WORK.test(item.note || '') && !held.has(item.key) && quiet(item))
     .sort((a, b) => named(b) - named(a))
     .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
-  const wanted = new Map([...objects, ...parts])
-  const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model from tasks where source is not null and state in ('open','claimed','submitted','stuck')").all()
+  const over = await finished(env)
+  const wanted = new Map([...objects, ...parts].filter(([source]) => !over.has(source)))
+  const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model, priority from tasks where source is not null and state in ('open','claimed','submitted','stuck')").all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
   const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
   const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
-  const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, OFFER_PER_BOARD)
-  // An offer nobody holds that names another model than its place asks for is put right.
-  const tagged = results.filter(row => free(row) && wanted.has(row.source)).map(row => [row, modelOf(wanted.get(row.source))]).filter(([row, tag]) => row.needs !== tag.needs || row.model !== tag.model).slice(0, OFFER_PER_BOARD)
+  // The places that come first are offered first.
+  const fresh = [...wanted].filter(([source]) => !have.has(source)).sort((one, two) => priorityOf(two[1]) - priorityOf(one[1])).slice(0, OFFER_PER_BOARD)
+  // An offer nobody holds that names another model or priority than its place asks for is put right.
+  const tagged = results.filter(row => free(row) && wanted.has(row.source)).map(row => [row, { ...modelOf(wanted.get(row.source)), priority: priorityOf(wanted.get(row.source)) }])
+    .filter(([row, tag]) => row.needs !== tag.needs || row.model !== tag.model || row.priority !== tag.priority).slice(0, OFFER_PER_BOARD)
   // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
   const needs = JSON.stringify(machine({}))
   const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
-    ...tagged.map(([row, tag]) => env.DB.prepare('update tasks set needs=?, model=? where id=?').bind(tag.needs, tag.model, row.id)),
+    ...tagged.map(([row, tag]) => env.DB.prepare('update tasks set needs=?, model=?, priority=? where id=?').bind(tag.needs, tag.model, tag.priority, row.id)),
     ...fresh.map(([source, item]) => {
       const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
       const score = best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.'
       const tag = modelOf(item)
-      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', MODEL_NAMES[tag.model]).replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score)
-      return env.DB.prepare("insert into tasks(id,title,brief,needs,model,previous,created,requires,kind,source) values(?,?,?,?,?,?,?,?,'rendering',?)")
-        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), tag.needs, tag.model, best ? '/api/contribute/shot/' + best.id : null, now, needs, source)
+      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', MODEL_NAMES[tag.model]).replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score).replace('{REFS}', () => refsOf(item))
+      return env.DB.prepare("insert into tasks(id,title,brief,needs,model,previous,created,requires,kind,source,priority) values(?,?,?,?,?,?,?,?,'rendering',?,?)")
+        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), tag.needs, tag.model, best ? '/api/contribute/shot/' + best.id : null, now, needs, source, priorityOf(item))
     })]
   if (changes.length) await env.DB.batch(changes)
   return { offered: fresh.length, withdrawn: gone.length, tagged: tagged.length }
@@ -821,6 +864,22 @@ async function keepRefineSetting(request, env) {
   if (!Number.isInteger(tries) || tries < REFINE_MIN || tries > REFINE_MAX) fail(400, 'Send tries as a whole number from 3 to 10')
   await env.FILES.put('work/refine-settings.json', JSON.stringify({ tries }), { httpMetadata: { contentType: 'application/json' } })
   return json(await refineSetting(env), 201)
+}
+
+// The newest results of the project's rented machines, for the public progress page: words and scores, no pictures.
+// tools-project/rented-agents/post_progress.py sends the list every few minutes. Anyone may read it.
+async function keepNews(request, env) {
+  const text = await request.text()
+  if (text.length > 120000) fail(400, 'Send less than 120 KB')
+  let list
+  try { list = JSON.parse(text) } catch { fail(400, 'Send JSON') }
+  if (!Array.isArray(list?.items)) fail(400, 'Send { at, items: [...] }')
+  await env.FILES.put('work/news.json', text, { httpMetadata: { contentType: 'application/json' } })
+  return json({ kept: list.items.length }, 201)
+}
+async function news(env) {
+  const found = await env.FILES.get('work/news.json')
+  return new Response(found ? found.body : JSON.stringify({ at: null, items: [] }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } })
 }
 
 async function fleet(env) {
@@ -1012,9 +1071,10 @@ async function addTask(request, env, now) {
   const model = body.model ? String(body.model) : ''
   if (model && !TASK_MODELS.includes(model)) fail(400, 'Unknown model')
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
-  const id = crypto.randomUUID()
-  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model) values(?,?,?,?,?,?,?,?,?)')
-    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model).run()
+  // priority: 0 to 9, the higher is handed out first.
+  const priority = Math.max(0, Math.min(9, Math.round(Number(body.priority)) || 0)), id = crypto.randomUUID()
+  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model,priority) values(?,?,?,?,?,?,?,?,?,?)')
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model, priority).run()
   return json({ id }, 201)
 }
 
@@ -1121,6 +1181,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
       owner(request, env)
       return json((await env.DB.prepare("select x.*, c.name, coalesce(c.nick, c.name) shown, t.title, t.brief, (select r.id from tasks r where r.reviews=x.id limit 1) crowd_task from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where x.state='pending' order by x.at limit 100").all()).results)
     }
+    if (route === 'GET news') return await news(env)
+    if (route === 'PUT news') return owner(request, env), await keepNews(request, env)
     if (route === 'GET fleet') return await fleet(env)
     if (route === 'PUT fleet') return owner(request, env), await keepFleet(request, env)
     if (route === 'GET refine') return owner(request, env), json(await refineSetting(env))

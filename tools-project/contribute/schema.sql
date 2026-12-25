@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   kind TEXT NOT NULL DEFAULT 'other',
   -- model: a task with a model is offered only to a helper set to that model (empty: any).
   model TEXT NOT NULL DEFAULT '',
+  -- priority: the higher is handed out first (0 is usual, Mei's building is 2, the alley and the road are 1).
+  priority INTEGER NOT NULL DEFAULT 0,
   -- source says where a task came from: board:KEY for an object of the project's work board, or empty.
   source TEXT,
   -- reviews is the contribution this task asks another contributor's helper to read.
