@@ -6,6 +6,7 @@ import { cast, mouth, palm, hold, roll, settle, stick, TO_SHOPS, WEST, type Role
 import { ballShape, cart, LADLE, paperBag, POLE, POT, TOP, Z0 } from './hawker-stall-cart'
 import { skins, type Skins } from './hawker-stall-paint'
 import { umbrella } from './hawker-stall-umbrella'
+import { plume } from './lot-2-paint'
 
 // A cooked-food hawker's barrow at the kerb of Tung Tau Tsuen Road, open toward the shops (+z). Brief: ../plan.ts.
 // Origin: the middle of the stall on the pavement. The cart, the hawker behind it and the boy at its east end
@@ -14,16 +15,10 @@ import { umbrella } from './hawker-stall-umbrella'
 // spot: the cart, its name (Shun Kee), its card, the hawker and the boy are all invented.
 // Preview: ?preview=fable&object=hawker-stall&view=front.
 
-// Steam off the curry: a few soft sheets standing crossed over the pot. The material makes the vapour climb and
-// waver and thins it toward the top (hawker-stall-paint.ts), so the sheets themselves stay where they are.
-function steam(g: T.Group, s: Skins) {
-  for (let i = 0; i < 5; i++) {
-    const puff = new T.Mesh(new T.PlaneGeometry(.36 + (i % 2) * .08, .78), s.steam)
-    puff.position.set(POT.x + (i % 2 ? .025 : -.025), POT.rim + .36, POT.z + (i > 1 ? .025 : -.02))
-    puff.rotation.y = i * .63 + .3
-    puff.renderOrder = 3
-    g.add(puff)
-  }
+// Steam off the curry: a cloud of soft puffs that rise, swell and bend to the draught, in one draw (the noodle
+// shop's steam, lot-2-paint.ts).
+function steam(g: T.Group) {
+  g.add(plume(POT.x, POT.rim - .02, POT.z, .2, .8, 22))
 }
 
 const roles = (s: Skins): Role[] => [
@@ -95,7 +90,7 @@ export function build(): T.Object3D {
   top.position.y = .62
   knuckle.add(top)
   g.add(knuckle)
-  steam(g, s)
+  steam(g)
   // Shade and old grease on the slabs under the cart.
   const shade = new T.Mesh(new T.PlaneGeometry(2.1, 1.05).rotateX(-Math.PI / 2), groundShade())
   shade.position.set(-.2, .012, .05)
