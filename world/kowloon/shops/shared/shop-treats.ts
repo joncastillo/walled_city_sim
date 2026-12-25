@@ -35,7 +35,11 @@ export function shopTreats(g: T.Group) {
   said('shop-lollipops')
   // Strung below the freezer lid's handle, so neither cuts through the other.
   put(comicLine(.6, 2), 3.82, .688, 1.274, Math.PI)
-  for (const x of [3.832, 3.208]) rod(g, [x, .692, 1.29], [x, .692, 1.272], .0022, '#77756c', 6)
+  // Two screw hooks in the freezer's face hold the string's ends.
+  for (const x of [3.832, 3.208]) {
+    rod(g, [x, .688, 1.2895], [x, .688, 1.2875], .0065, '#77756c', 12)
+    rod(g, [x, .688, 1.2875], [x, .688, 1.2645], .0022, '#77756c', 6)
+  }
   said('shop-comics')
   put(riceBarrel('\u{7d72}\u{82d7}\u{7c73}', '$3'), 4.73, 0, .27)
   said('shop-rice-silk')
