@@ -65,6 +65,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   standpipeWear(back,sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   standpipeWall(g)
+  workshopFrame(g)
+  backWorkshop(g)
   const gateFrom = g.children.length
   const gate=aged('#544c38')
   box(g,[.01,1.176,.836],[2.25,2.352,.09],'#292820')

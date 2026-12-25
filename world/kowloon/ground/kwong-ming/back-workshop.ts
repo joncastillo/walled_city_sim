@@ -9,7 +9,8 @@ import { runsDay } from '../../studies/shops/actor'
 // study-14, places "back workshop": the bright room seen through the doorway left of the gate. Nobody can walk in.
 // Positions are in the standpipe's frame (+z away from the lane, +x on the left as Mei faces it). The room's plan
 // and sizes are inferred from the print.
-export const workshopDoor = { from: 1.2, to: 1.93, head: 2.15 }
+// It starts just past the barred slot beside the gate (standpipe-yard.ts).
+export const workshopDoor = { from: 1.4, to: 1.93, head: 2.15 }
 // The neighbouring house front takes the first 0.4 m east of the neck, so the room widens past it.
 const room = { west: .9, neck: 2, east: 2.85, shoulder: 1.56, front: 1.092, back: 2.9, high: 2.62 }
 
@@ -25,7 +26,8 @@ function lit(colour: string, shine = .5, map?: T.Texture) {
 }
 
 // Old whitewash: grimy above the floor and round the ceiling, with runs and hand marks.
-function limewash(seed: number, tone: string) {
+// `tube`, on the back wall only, is where the lamp hangs on the canvas: bright round it, falling off to the corners.
+function limewash(seed: number, tone: string, tube?: [number, number]) {
   return canvasMap(512, 512, c => {
     const r = random(seed)
     c.fillStyle = tone; c.fillRect(0, 0, 512, 512)
@@ -38,6 +40,16 @@ function limewash(seed: number, tone: string) {
     const foot = c.createLinearGradient(0, 400, 0, 512)
     foot.addColorStop(0, 'rgba(60,50,34,0)'); foot.addColorStop(1, 'rgba(60,50,34,.55)')
     c.fillStyle = foot; c.fillRect(0, 400, 512, 112)
+    // Soot settles under the slab and in the corners.
+    for (const [x0, y0, x1, y1] of [[0, 0, 0, 90], [0, 0, 70, 0], [512, 0, 442, 0]]) {
+      const dim = c.createLinearGradient(x0, y0, x1, y1)
+      dim.addColorStop(0, 'rgba(40,32,18,.5)'); dim.addColorStop(1, 'rgba(40,32,18,0)')
+      c.fillStyle = dim; c.fillRect(0, 0, 512, 512)
+    }
+    if (!tube) return
+    const [x, y] = tube, fall = c.createRadialGradient(x, y, 20, x, y, 430)
+    fall.addColorStop(0, 'rgba(255,255,244,.35)'); fall.addColorStop(.3, 'rgba(255,255,244,0)'); fall.addColorStop(1, 'rgba(38,32,20,.55)')
+    c.fillStyle = fall; c.fillRect(0, 0, 512, 512)
   })
 }
 
@@ -125,8 +137,8 @@ export function backWorkshop(parent: T.Group) {
   const g = new T.Group()
   parent.add(g)
   const { west, neck, east, shoulder, front, back, high } = room, wide = east - west, deep = back - front, mid = (west + east) / 2, centre = (front + back) / 2
-  const white = lit('#c9c8bc', .42, limewash(141, '#c2c1b2')), side = lit('#b9b8ac', .34, limewash(142, '#b0afa2'))
-  const floor = lit('#6f6a5e', .16), ceiling = lit('#a9a79a', .3)
+  const white = lit('#c9c8bc', .42, limewash(141, '#c2c1b2', [512 * (east - 2.18) / wide, 512 * (1 - 2.39 / high)])), side = lit('#b9b8ac', .34, limewash(142, '#a29f90'))
+  const floor = lit('#585348', .14), ceiling = lit('#a9a79a', .3)
   box(g, [mid, high / 2, back + .04], [wide, high, .08], white)
   box(g, [west - .032, high / 2, centre], [.06, high, deep], side)
   box(g, [neck + .032, high / 2, (front + shoulder) / 2], [.06, high, shoulder - front], side)
@@ -166,17 +178,22 @@ export function backWorkshop(parent: T.Group) {
   sheet(g, 'calendar', 2.24, 1.62, face, .22, .3)
   // The grey cabinet by the door, with its black motor and a small porcelain jar on top.
   const cabinet = new T.Mesh(new RoundedBoxGeometry(.42, 1.56, .34, 3, .012), lit('#8f928e', .26))
-  cabinet.position.set(1.62, .782, 1.78)
+  cabinet.position.set(1.66, .782, 1.78)
   g.add(cabinet)
-  for (const y of [.55, 1.3]) box(g, [1.76, y, 1.607], [.016, .1, .008], dark)
-  const motor = new T.Mesh(new T.CylinderGeometry(.075, .085, .13, 20), dark)
-  motor.position.set(1.56, 1.627, 1.76)
-  g.add(motor)
-  const loop = new T.Mesh(new T.TorusGeometry(.04, .009, 6, 16), dark)
-  loop.position.set(1.655, 1.66, 1.76)
-  g.add(loop)
-  rod(g, [1.75, 1.564, 1.7], [1.75, 1.645, 1.7], .03, lit('#cfccc0', .3), 14)
-  rod(g, [1.75, 1.645, 1.7], [1.75, 1.66, 1.7], .018, lit('#77736a', .2), 10)
+  for (const y of [.55, 1.3]) box(g, [1.8, y, 1.607], [.016, .1, .008], dark)
+  // A black cabinet-top machine: a squat case with a slotted face, two knobs and a carrying strap.
+  const machine = new T.Mesh(new RoundedBoxGeometry(.2, .12, .15, 3, .02), dark)
+  machine.position.set(1.6, 1.632, 1.77)
+  g.add(machine)
+  const dull = lit('#55564f', .14)
+  for (let i = 0; i < 5; i++) box(g, [1.575, 1.608 + i * .012, 1.6915], [.09, .004, .005], dull)
+  for (const y of [1.615, 1.652]) rod(g, [1.665, y, 1.696], [1.665, y, 1.684], .012, dull, 10)
+  const strap = new T.Mesh(new T.TorusGeometry(.055, .007, 6, 18, Math.PI), dark)
+  strap.position.set(1.6, 1.69, 1.77)
+  strap.scale.y = .55
+  g.add(strap)
+  rod(g, [1.79, 1.564, 1.7], [1.79, 1.645, 1.7], .03, lit('#cfccc0', .3), 14)
+  rod(g, [1.79, 1.645, 1.7], [1.79, 1.66, 1.7], .018, lit('#77736a', .2), 10)
   // A red-brown panelled door at the back, with the orange slip pasted on it.
   const timber = lit('#5a2f22', .24)
   box(g, [2.66, .93, back - .022], [.34, 1.34, .04], timber)
@@ -184,33 +201,50 @@ export function backWorkshop(parent: T.Group) {
   sheet(g, 'slip', 2.63, 1.34, back - .052, .07, .13)
   // The dark iron rack behind the hoses.
   const iron = lit('#232422', .08)
-  for (const x of [2.82, 2.56]) for (const z of [2.16, 2.4]) rod(g, [x, 0, z], [x, 1.42, z], .012, iron, 6)
-  for (const y of [.3, .66, 1.02, 1.38]) box(g, [2.69, y, 2.28], [.26, .016, .26], iron)
-  // White work table on thin legs, with bowls and a tray on it.
-  const top = lit('#d9d7cc', .38), leg = lit('#8a8b86', .2)
-  box(g, [2.04, .75, 2.2], [.54, .034, .42], top)
-  for (const x of [1.79, 2.29]) for (const z of [2.02, 2.38]) rod(g, [x, 0, z], [x, .733, z], .014, leg, 8)
+  for (const x of [2.8, 2.54]) for (const z of [2.62, 2.86]) rod(g, [x, 0, z], [x, 1.72, z], .012, iron, 6)
+  for (const y of [.42, .86, 1.28, 1.68]) box(g, [2.67, y, 2.74], [.26, .016, .26], iron)
+  for (const [x, y, w, h, tone] of [[2.62, 1.34, .1, .11, '#8d8a78'], [2.74, 1.343, .08, .12, '#5c6a70'], [2.66, .91, .15, .09, '#7a6248']] as const)
+    box(g, [x, y, 2.73], [w, h, .12], lit(tone, .22))
+  // White work table on thin legs, with bowls, a tray and the pink packets on it.
+  const top = lit('#d9d7cc', .38), leg = lit('#8a8b86', .2), deskY = .82
+  box(g, [2.14, deskY, 2.28], [.56, .034, .42], top)
+  for (const x of [1.89, 2.39]) for (const z of [2.1, 2.46]) rod(g, [x, 0, z], [x, deskY - .017, z], .014, leg, 8)
   const china = lit('#e4e1d6', .4)
-  for (const [x, z, s] of [[1.92, 2.11, 1], [2.1, 2.26, .82], [2.22, 2.09, .9]] as const) {
+  for (const [x, z, s] of [[1.97, 2.17, 1], [2.07, 2.36, .82], [2.13, 2.15, .9]] as const) {
     const bowl = new T.Mesh(new T.LatheGeometry([[0, 0], [.03, 0], [.052, .022], [.064, .052], [.058, .052], [.03, .012], [0, .012]]
       .map(([px, y]) => new T.Vector2(px * s, y * s)), 24), china)
-    bowl.position.set(x, .768, z)
+    bowl.position.set(x, deskY + .018, z)
     g.add(bowl)
   }
-  // Pink packets on a shelf bracketed to the side wall.
-  box(g, [2.75, 1.14, 1.82], [.2, .022, .42], top)
-  for (const [z, y, turn] of [[1.7, 1.172, .2], [1.85, 1.172, -.15], [1.78, 1.216, .45], [1.98, 1.172, .05]] as const) {
-    const packet = new T.Mesh(new RoundedBoxGeometry(.13, .04, .11, 2, .012), lit(z > 1.83 ? '#c4586a' : '#d27b7c', .3))
-    packet.position.set(2.74, y, z)
+  // A tin tray with a raised rim, and a heap of the pink packets.
+  box(g, [2.3, deskY + .022, 2.2], [.2, .008, .24], lit('#9a9c96', .3))
+  for (const [x, y, z, turn] of [[2.27, .045, 2.14, .2], [2.33, .045, 2.26, -.25], [2.25, .045, 2.27, .5], [2.3, .087, 2.19, -.1], [2.29, .129, 2.22, .35]] as const) {
+    const packet = new T.Mesh(new RoundedBoxGeometry(.1, .04, .085, 2, .012), lit(z > 2.2 ? '#cc4664' : '#e27c80', .5))
+    packet.position.set(x, deskY + y, z)
     packet.rotation.y = turn
     g.add(packet)
   }
-  // Red crates, two side by side and one stacked.
-  crate(g, 1.86, 0, 2.66, .06)
-  crate(g, 2.24, 0, 2.68, -.05)
-  crate(g, 1.88, .192, 2.66, -.09)
+  // Soft shade on the floor under the furniture, so none of it floats.
+  const soft = canvasMap(64, 64, c => {
+    const s = c.createRadialGradient(32, 32, 6, 32, 32, 32)
+    s.addColorStop(0, 'rgba(0,0,0,.7)'); s.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = s; c.fillRect(0, 0, 64, 64)
+  })
+  const shade = new T.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false })
+  for (const [x, z, w, d] of [[1.66, 1.75, .56, .46], [2.14, 2.28, .72, .56], [2.67, 2.74, .36, .36], [2.14, 2.7, .84, .38]]) {
+    const blob = new T.Mesh(new T.PlaneGeometry(w, d), shade)
+    blob.position.set(x, .002, z)
+    blob.rotation.x = -Math.PI / 2
+    g.add(blob)
+  }
+  // Red crates along the back wall, three high where the door shows them.
+  crate(g, 1.96, 0, 2.68, .06)
+  crate(g, 2.32, 0, 2.7, -.05)
+  crate(g, 1.98, .192, 2.68, -.09)
+  crate(g, 2.31, .192, 2.7, .04)
+  crate(g, 2.3, .384, 2.69, -.07)
   wire(g, [[2.72, 2.39, back - .03], [2.79, 2.2, back - .02], [2.78, 1.5, back - .02]], .004, '#2a2926')
-  worker(g, 2.42, 2.22)
+  worker(g, 2.47, 2.3)
   return g
 }
 
@@ -226,7 +260,7 @@ export function cutDoorway(width: number, height: number, depth: number) {
 // The door frame on the lane face of the back wall: painted jambs and head, scuffed to bare wood at hip height.
 export function workshopFrame(g: T.Group) {
   const { from, to, head } = workshopDoor
-  const paint = lit('#5d6a62', .08), worn = lit('#8a7458', .08)
+  const paint = lit('#6d6e66', .08), worn = lit('#8a7458', .08)
   for (const x of [from + .018, to - .018]) {
     box(g, [x, head / 2 - .002, .965], [.032, head - .004, .28], paint)
     box(g, [x, .94, .821], [.022, .3, .004], worn)
