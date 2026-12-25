@@ -83,10 +83,12 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   'stair-bills': [6, ({ add, stain, place, floor }) => {
     // The bills hang over the half landing below this floor, so what falls from them lies there.
     const landing = floor - (floorY(6) - floorY(5)) / 2
-    place(billWall(5), -5.4, landing + 1.45, inner.north + .002, 0)
-    place(billWall(41), stair.west + .002, landing + 1.38, -2.72, Math.PI / 2)
-    for (let i = 0; i < 14; i++) add(new T.PlaneGeometry(.04 + i % 3 * .025, .03 + i % 4 * .012).rotateX(-Math.PI / 2 + Math.sin(i * 7) * .12), i % 3 ? '#cfc6a8' : '#b4584a', -5.4 + Math.sin(i * 2.4) * .34, landing + .006 + i % 3 * .001, inner.north + .06 + (i % 5) * .035, .9).rotation.y = i * 1.3
-    stain(-5.4, landing + .004, inner.north + .14, .8, .28, '#0e0b07')
+    // North: clear of the drain stack in the corner. West: the pier south of the vent screen (stair-walls.ts),
+    // whose sill ends at z -2.61.
+    place(billWall(5), -5.34, landing + 1.45, inner.north + .002, 0)
+    place(billWall(41, 'column'), stair.west + .002, landing + 1.38, (stair.south - 2.61) / 2, Math.PI / 2)
+    for (let i = 0; i < 14; i++) add(new T.PlaneGeometry(.04 + i % 3 * .025, .03 + i % 4 * .012).rotateX(-Math.PI / 2 + Math.sin(i * 7) * .12), i % 3 ? '#cfc6a8' : '#b4584a', -5.34 + Math.sin(i * 2.4) * .34, landing + .006 + i % 3 * .001, inner.north + .06 + (i % 5) * .035, .9).rotation.y = i * 1.3
+    stain(-5.34, landing + .004, inner.north + .14, .8, .28, '#0e0b07')
   }],
 }
 
