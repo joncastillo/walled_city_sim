@@ -1,0 +1,41 @@
+Performance: things to consider later
+
+Memory the game takes (noted 2026-12-25)
+
+Question from the owner: why does the game take this much memory, when it
+should load onto the graphics card?
+
+Numbers are from the phone-profile measurements on 2026-12-24. They were
+not measured again on 2026-12-25. Measure before acting.
+
+Where the memory was after loading:
+  Mesh data the page still holds (26,040 meshes)    about 445 MB
+  Other number buffers (model files, wall finishes)  about 170 MB
+  Script memory                                      about 240 MB
+  The browser's own memory                           about 332 MB
+  2,134 drawing canvases                             about 188 MB
+  Other                                              about 240 MB
+
+Why it is not only on the graphics card:
+- The page keeps each mesh's numbers after sending them to the card, so
+  each mesh lives twice. Later steps read them: wall lookups, baked light,
+  cloth and merging.
+- The loading peak is higher than the settled figure. All the street's
+  source meshes are alive at once before they are merged: about 1,410 MB
+  of buffers at the peak, about 620 MB after.
+- Surfaces painted in code are held as canvases as well as on the card.
+- A phone has one shared pool of memory. Moving data to the card frees
+  nothing there. It only helps a desktop with its own graphics memory.
+
+What could cut it, biggest first:
+1. Build and merge the street in stages, so the source meshes are never
+   all alive at once. About 360 MB off the peak on phones. The steps
+   before merging must cope with two passes.
+2. Drop the page's copy of a mesh after upload, wherever nothing reads it
+   again. Find the readers first.
+3. Release each canvas once its picture is on the card.
+4. Load storeys and far places only when the player gets near (the
+   on-demand scenes the owner asked for on 2026-12-24).
+
+Tools: node tools-project/measure-phone-memory.mjs
+Rule: speed and memory work must not change the picture.

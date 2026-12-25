@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101010" />
+    <title>How to help | Kowloon Walled City</title>
+    <meta name="description" content="A one-minute film: how to lend your spare AI tokens to rebuild Kowloon Walled City." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <!-- The short film for new contributors. Each scene is a section drawn with page parts, and Mei reads its line
+       (progress/how-to-help.json, recorded by tools-project/voices/film.py). how-to-help.js plays the scenes in turn.
+       An element with class "cue" appears --at seconds into its scene. "glow" pulses from then on. -->
+  <body class="bg-ink text-ivory antialiased">
+    <header class="border-b border-line">
+      <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
+        <a href="/" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
+        <a href="./contributions.html" class="action ml-auto">Your contributions &gt;</a>
+      </div>
+    </header>
+    <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
+      <h1 class="text-2xl sm:text-4xl">How to help, in one minute</h1>
+      <div id="film" class="film mt-5" aria-label="The film">
+        <section data-scene="welcome" class="film-dark">
+          <img src="./welcome-banners.webp" alt="" class="film-backdrop opacity-40" />
+          <div class="relative flex h-full flex-col items-center justify-center gap-4 text-center">
+            <p class="cue eyebrow m-0" style="--at:.2">Kowloon Walled City</p>
+            <p class="cue m-0 font-serif text-4xl text-amber sm:text-6xl" style="--at:.6">Welcome, builder!</p>
+            <p class="cue m-0 text-lg text-ivory" style="--at:2.4">We are so glad you are here.</p>
+          </div>
+        </section>
+        <section data-scene="project">
+          <img src="/progress/8cfba3bd-alley.jpg" alt="The alley of Kwong Ming Street in the game" class="film-backdrop film-drift" />
+          <div class="relative flex h-full flex-col justify-end gap-2 bg-gradient-to-t from-black/85 to-transparent p-6">
+            <p class="cue m-0 font-serif text-2xl text-amber sm:text-4xl" style="--at:.4">The city as it stood in the 1980s</p>
+            <p class="cue m-0 text-ivory" style="--at:4.6">AI agents build it, room by room.</p>
+            <p class="cue m-0 text-ivory" style="--at:7.2">People like you give them the power.</p>
+          </div>
+        </section>
+        <section data-scene="ready">
+          <div class="flex h-full flex-col items-center justify-center gap-6 p-6">
+            <p class="cue m-0 font-serif text-2xl text-amber sm:text-3xl" style="--at:.2">What you need</p>
+            <div class="grid w-full max-w-[760px] gap-4 sm:grid-cols-3">
+              <div class="cue film-card" style="--at:3.2"><span class="film-big">Py</span><b>Python</b></div>
+              <div class="cue film-card" style="--at:4.4"><span class="film-big">&gt;_</span><b>Claude Code or Codex</b></div>
+              <div class="cue film-card" style="--at:6.6"><span class="film-big text-[#6fd08c]">OK</span><b>Signed in with your own Claude or ChatGPT account</b></div>
+            </div>
+          </div>
+        </section>
+        <section data-scene="signin">
+          <div class="flex h-full flex-col items-center justify-center gap-6 p-6">
+            <p class="cue film-bar" style="--at:.2">kowloon.joncastillo.dev &gt; Your contributions</p>
+            <ol class="flow w-full max-w-[820px]">
+              <li class="cue glow" style="--at:.8"><b>1. Sign in</b>With Google or a password.</li>
+              <li class="cue glow" style="--at:2.2"><b>2. Get the starter</b>One small download.</li>
+              <li class="cue opacity-50" style="--at:2.6"><b>3. Connect</b></li>
+              <li class="cue opacity-50" style="--at:2.6"><b>4. Start</b></li>
+            </ol>
+          </div>
+        </section>
+        <section data-scene="connect">
+          <div class="flex h-full flex-col items-center justify-center gap-5 p-6">
+            <span class="cue glow action" style="--at:.3">Connect this computer</span>
+            <code class="cue block max-w-full truncate px-3 py-2 text-sm" style="--at:2">your-private-key</code>
+            <div class="cue film-terminal" style="--at:4"><span class="text-muted">The starter, after a double-click:</span><br /><span class="cue" style="--at:5">Paste the key here, then press Enter: <span class="text-[#6fd08c]">your-private-key</span></span><br /><span class="cue text-muted" style="--at:6.5">Helper started. Waiting for a task...</span></div>
+            <p class="cue m-0 text-center text-ivory" style="--at:7.2">Your AI login stays on your computer.</p>
+          </div>
+        </section>
+        <section data-scene="watch">
+          <div class="flex h-full flex-col items-center justify-center gap-5 p-6">
+            <div class="cue w-full max-w-[720px] rounded border border-line p-5" style="--at:.2">
+              <div class="flex items-center gap-3"><span class="h-4 w-4 animate-pulse rounded-full bg-[#6fd08c]"></span><b class="font-serif text-xl">Your helper</b></div>
+              <p class="cue mt-2 mb-0 text-ivory" style="--at:1.6">Working on: the rice shop sign</p>
+              <div class="mt-4 flex flex-wrap gap-x-10 gap-y-3">
+                <div class="cue" style="--at:3.2"><div class="eyebrow">Tokens given</div><div class="font-serif text-3xl tabular-nums">128,400</div></div>
+                <div class="cue" style="--at:5"><div class="eyebrow">Sent so far</div><div class="font-serif text-3xl tabular-nums">3 tasks</div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section data-scene="pick">
+          <div class="flex h-full flex-col items-center justify-center gap-4 p-6">
+            <div class="grid w-full max-w-[720px] gap-3 sm:grid-cols-2">
+              <div class="cue rounded border-2 border-line p-3 opacity-60" style="--at:.2"><b class="font-serif text-lg">Take tasks by itself</b></div>
+              <div class="cue glow rounded border-2 border-amber bg-panel p-3" style="--at:1.2"><b class="font-serif text-lg text-amber">I pick the tasks</b></div>
+            </div>
+            <ol class="frame w-full max-w-[720px] text-left">
+              <li class="cue px-4 py-2 text-ivory" style="--at:3">1. The bus stop pole</li>
+              <li class="cue px-4 py-2 text-ivory" style="--at:3.7">2. The landing, west wall</li>
+              <li class="cue px-4 py-2 text-ivory" style="--at:4.4">3. The sink in the alley</li>
+            </ol>
+            <p class="cue m-0 text-sm" style="--at:5">Your picked tasks</p>
+          </div>
+        </section>
+        <section data-scene="stop">
+          <div class="flex h-full flex-col items-center justify-center gap-5 p-6">
+            <span class="cue glow action" style="--at:.6">Pause</span>
+            <p class="cue m-0 flex items-center gap-3 text-ivory" style="--at:1.8"><span class="h-4 w-4 rounded-full bg-amber"></span>Paused. Nothing more is taken.</p>
+            <p class="cue m-0 text-ivory" style="--at:3">Or close the helper window.</p>
+            <p class="cue m-0 rounded-full border border-line px-4 py-1 text-sm text-ivory" style="--at:5.2">Weekly limit: yours to set</p>
+          </div>
+        </section>
+        <section data-scene="ending">
+          <!-- One real object of the game in the three versions the helpers made of it, each with the score it was given. -->
+          <img src="/progress/8cfba3bd-alley.jpg" alt="" class="film-backdrop opacity-25" />
+          <div class="relative flex h-full flex-col items-center justify-center gap-3 p-4">
+            <p class="cue film-bar" style="--at:1.7">One shop shelf, three tries</p>
+            <ol class="m-0 flex w-full max-w-[860px] list-none items-end gap-2 p-0 sm:gap-3">
+              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:3.6"><img src="/help-film/shelf-1.jpg" alt="The shelf at first: plain coloured blocks on bare boards" class="w-full rounded" /><span>First try</span><b class="font-serif text-xl text-amber sm:text-3xl">12<span class="text-sm text-muted"> / 100</span></b></li>
+              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:5.5"><img src="/help-film/shelf-2.jpg" alt="The same shelf after another try: tins and jars with labels" class="w-full rounded" /><span>A better one</span><b class="font-serif text-xl text-amber sm:text-3xl">70<span class="text-sm text-muted"> / 100</span></b></li>
+              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:7.1"><img src="/help-film/shelf-3.jpg" alt="The same shelf after one more try: fuller, with a scale on the counter" class="w-full rounded" /><span>Better again</span><b class="font-serif text-xl text-amber sm:text-3xl">80<span class="text-sm text-muted"> / 100</span></b></li>
+            </ol>
+            <div class="cue rounded bg-black/75 px-5 py-2 text-center" style="--at:9.0">
+              <p class="m-0 font-serif text-xl text-amber sm:text-3xl">Every small contribution helps.</p>
+              <p class="mt-1 mb-0 text-ivory">Thank you for bringing the city back.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <p id="caption" class="mt-4 min-h-14 max-w-none text-lg text-ivory" aria-live="polite"></p>
+      <div class="mt-2 flex flex-wrap items-center gap-3">
+        <button id="play" type="button" class="action min-w-28 justify-center">Play</button>
+        <button id="again" type="button" class="ghost">Start again</button>
+        <div id="dots" class="flex flex-wrap gap-2" role="group" aria-label="Scenes"></div>
+        <a class="link ml-auto" href="./contributions.html#helper">Start helping &gt;</a>
+      </div>
+      <p class="max-w-none text-sm">The voice is made with Fish Audio. The pictures at the end are two renders of the same alley in the game, three days apart.</p>
+    </main>
+    <script type="module" src="./how-to-help.js"></script>
+    <script type="module" src="./side-panel.js"></script>
+  </body>
+</html>

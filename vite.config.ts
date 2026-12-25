@@ -49,9 +49,11 @@ const whatsNew = (() => {
   const fallback = 'Work is under way on the city, its people and its places.'
   try {
     const subjects = execFileSync('git', ['log', '--since=14 days ago', '--format=%s', '-n', '40'], { encoding: 'utf8' }).trim()
-    const prompt = 'Below are recent commit messages for a game about Kowloon Walled City in 1989. Write two short plain sentences for visitors saying what the team is working on now. Plain English, no jargon, no names of people, no code. Reply with the sentences only.\n\n' + subjects
+    const prompt = 'Below are recent commit messages for a game about Kowloon Walled City in 1989. Write two short plain sentences for visitors saying what the team is working on now. Plain English, no jargon, no names of people, no code. Put the two sentences between <now> and </now>, with no heading, label or other words.\n\n' + subjects
     const text = execFileSync('claude', ['-p', '--model', 'claude-haiku-5-5'], { input: prompt, encoding: 'utf8', timeout: 120000 }).trim()
-    return text && text.length < 400 ? text : fallback
+    // Only what is between the marks is shown, so a heading or a remark from the model never reaches the page.
+    const said = /<now>([\s\S]*?)<\/now>/.exec(text)?.[1].replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim()
+    return said && said.length < 400 ? said : fallback
   } catch {
     return fallback
   }
@@ -163,7 +165,7 @@ export default defineConfig({
           if (street.has(id)) return 'street'
         },
       },
-      input: ['index.html', 'progress/index.html', 'progress/compare.html', 'progress/material-study.html', 'progress/contributions.html', 'progress/gpus.html', 'progress/welcome.html'],
+      input: ['index.html', 'progress/index.html', 'progress/compare.html', 'progress/material-study.html', 'progress/contributions.html', 'progress/gpus.html', 'progress/welcome.html', 'progress/how-to-help.html'],
     },
   },
 })

@@ -103,6 +103,8 @@ Player
   may occupy an x, z point in metres. It shortens the view before walls and never passes them.
 - nearby.ts, pick-index.ts: what the player aims at, and a fast way to find what a ray hits.
 - voice.ts: recorded voices and short sounds.
+- worn.ts: motion for what a character wears or grows, such as hair, a hem or a sleeve. Points on links of fixed
+  length trail the pose and never pass through the body. It knows nothing about three.js.
 
 Measuring and reports
 - frame-samples.ts, view-sweep.ts, gpu-time.ts: frame times over fixed windows, by heading, and on the card.

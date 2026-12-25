@@ -15,6 +15,7 @@
     "catalogue:props": "node tools-project/visual-review/household.mjs",
     "review:progress": "python tools-project/visual-review/progress.py",
     "check:areas": "node tools-project/check-areas.mjs",
+    "check:worn": "node --experimental-strip-types tools/check-worn.mjs",
     "check:building": "node tools-project/check-building.mjs",
     "check:modules": "node tools-project/check-modules.mjs && npm run check:building",
     "check:seams": "npm run check:modules && node tools-project/check-seams.mjs && node tools-project/check-b1-cloth.mjs && node tools-project/check-bake-keys.mjs",

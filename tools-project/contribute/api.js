@@ -259,15 +259,22 @@ async function sentBy(env, who, from = 0) {
 // Everything the signed-in person sent, with their tokens by UTC day.
 async function mine(env, who, now) {
   const [days, sent] = await Promise.all([
-    env.DB.prepare("select substr(at,1,10) day, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day order by day desc limit 1000").bind(who.id).all(),
+    // One row for each day and AI model: a token of one model is not worth a token of another, so they are not added up.
+    env.DB.prepare("select substr(at,1,10) day, coalesce(model,'not named') model, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day, model order by day desc, tokens desc limit 2000").bind(who.id).all(),
     sentBy(env, who),
   ])
+  // Everything the person gave with each model, the most first.
+  const models = Object.values(days.results.reduce((all, row) => {
+    const one = all[row.model] ||= { model: row.model, tokens: 0, accepted: 0, usd: 0, tasks: 0 }
+    for (const name of ['tokens', 'accepted', 'usd', 'tasks']) one[name] += row[name] || 0
+    return all
+  }, {})).sort((one, two) => two.tokens - one.tokens)
   const sum = start => days.results.filter(row => row.day.startsWith(start)).reduce((all, row) => {
     for (const name in all) all[name] += row[name]
     return all
   }, { tokens: 0, accepted: 0, usd: 0, tasks: 0 })
   return json({ ...await account(env, who, now), since: who.created, hardware: read(who.hardware),
-    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, days: days.results.slice(0, 60), ...sent })
+    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, models, days: days.results.slice(0, 120), ...sent })
 }
 
 // What every contributor sent on one UTC day, for the owner.
@@ -454,9 +461,12 @@ async function reviewed(env, who, now, mine, id, verdict, reason, model) {
 // A running helper says so every minute, and says goodbye when it stops, so the page knows at once.
 async function alive(request, env, who, now) {
   // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
-  const told = allowance((await request.json().catch(() => ({}))).limits, now)
+  const body = await request.json().catch(() => ({})), told = allowance(body.limits, now), task = clean(body.task, 40)
   await env.DB.prepare('update contributors set seen=?, limits=? where id=?').bind(now, JSON.stringify({ ...read(who.limits), ...told }), who.id).run()
-  return json({})
+  // A helper that names its task in hand hears whether the task is still its own. It is not after the person
+  // cancelled it on their page, and the helper then stops its AI.
+  if (!task) return json({})
+  return json({ held: Boolean(await env.DB.prepare("select 1 from tasks where id=? and contributor=? and state='claimed'").bind(task, who.id).first()) })
 }
 
 // A helper that stops hands back the tasks it held. That does not count against the tasks.
@@ -596,6 +606,16 @@ async function queue(env) {
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
 
+// Every version of the object a task is about, the oldest first, each with its score: the page shows them while a
+// helper works on it. A task that is not about an object of the work board has none.
+async function versions(env, source) {
+  if (!(source || '').startsWith('board:')) return []
+  const found = await env.FILES.get('work/board.json')
+  const item = found && ((await new Response(found.body).json()).items || []).find(item => 'board:' + item.key === source)
+  return (item?.shots || []).map(shot => ({ id: shot.id, score: shot.score ?? null, stage: shot.stage || '', view: shot.view || '', at: shot.at || '', by: shot.by || null, before: Boolean(shot.before), pick: shot.pick || null, issues: shot.issues || null }))
+    .sort((one, two) => one.at.localeCompare(two.at))
+}
+
 // The dashboard on the contributions page: the helper's state, the tasks that wait and the ones being worked on.
 async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
@@ -603,7 +623,7 @@ async function dashboard(env, who, now) {
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
   const [open, busy, picks] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
-    env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
+    env.DB.prepare('select t.id, t.title, t.model, t.source, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
     env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
@@ -612,14 +632,18 @@ async function dashboard(env, who, now) {
   const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
+  const before = mine ? await versions(env, mine.source) : []
+  const total = await env.DB.prepare("select count(*) n from tasks where state='open'").first()
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
-      doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null,
+      doing: mine ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
     // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
+    // How many tasks wait in all. The list below holds the ones this page shows.
+    waiting: total?.n ?? open.length,
     open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
       fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
     // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.
@@ -696,10 +720,41 @@ function boardSender(request, env) {
 // Every place is offered (owner, 2026-12-25: all objects, with walls, ceilings and buildings). People's faces are not:
 // another session makes them from photographs.
 const NOT_OFFERED = /\b(faces?|people|cast|characters?)\b/i
-// A task with a higher priority is handed out first. Mei's building comes first (owner, 2026-12-25), then the alley
-// and the road, then everything else. The words are looked for in the place and the title of an object.
-const PRIORITIES = [[/mei's building|building 1\b/i, 2], [/shops and alley|kwong ming|tung tau tsuen road/i, 1]]
-const priorityOf = item => (PRIORITIES.find(([words]) => words.test((item.group || '') + ' | ' + (item.title || ''))) || [null, 0])[1]
+// ---- The order of work. A task with a higher priority is handed out first. The owner sets the rules (PUT priorities,
+// read back with GET priorities), so the order changes without a release. Each rule has words, a pattern looked for
+// in "PLACE | TITLE" without regard to case, and a priority from 0 to 9. The first rule that matches decides. A task
+// that no rule matches has priority 0. Until the owner sets rules, these apply (owner, 2026-12-25 evening): in the
+// alley its walls, windows and facades first, then the rest of the alley, then Mei's building, then the road.
+const ALLEY = '^(shops and alley|kwong ming)[^|]*\\|'
+const PRIORITY_RULES = [
+  // Rooms inside Mei's building and a clock on a wall are not the alley's own walls.
+  { words: ALLEY + '.*(/ wall / meis-building|wall clock)', priority: 3 },
+  { words: ALLEY + '.*\\b(walls?|windows?|facades?|frontages?|shop ?fronts?|shutters?|doors?|grilles?|balcon\\w*|awnings?|plaster|piers?|upper block|covered stretch)\\b', priority: 4 },
+  { words: 'shops and alley|kwong ming', priority: 3 },
+  { words: "mei's building|building 1\\b", priority: 2 },
+  { words: 'tung tau tsuen road', priority: 1 },
+]
+// A function that gives the priority of an object of the work board, by the rules in force.
+async function priorities(env) {
+  const found = await env.FILES.get('work/priorities.json')
+  const rules = (found ? (await new Response(found.body).json()).rules : PRIORITY_RULES).map(rule => [new RegExp(rule.words, 'i'), rule.priority])
+  return item => (rules.find(([words]) => words.test((item.group || '') + ' | ' + (item.title || ''))) || [null, 0])[1]
+}
+async function keepPriorities(request, env) {
+  let body
+  try { body = await request.json() } catch { fail(400, 'Send JSON') }
+  const rules = Array.isArray(body?.rules) ? body.rules : null
+  const sound = rule => typeof rule?.words === 'string' && rule.words && rule.words.length <= 300 && Number.isInteger(rule.priority) && rule.priority >= 0 && rule.priority <= 9
+  if (!rules || rules.length > 40 || !rules.every(sound)) fail(400, 'Send { rules: [{ words, priority }] }: at most 40 rules, words up to 300 characters, priority a whole number from 0 to 9')
+  try { rules.forEach(rule => new RegExp(rule.words, 'i')) } catch (problem) { fail(400, 'A pattern cannot be read: ' + problem.message) }
+  const kept = rules.map(rule => ({ words: rule.words, priority: rule.priority }))
+  await env.FILES.put('work/priorities.json', JSON.stringify({ rules: kept }), { httpMetadata: { contentType: 'application/json' } })
+  return json({ rules: kept }, 201)
+}
+async function readPriorities(env) {
+  const found = await env.FILES.get('work/priorities.json')
+  return json(found ? { ...await new Response(found.body).json(), set: true } : { rules: PRIORITY_RULES, set: false })
+}
 // An object with this many tries is left alone even when its tries carry no check score.
 const MOST_TRIES = 12
 // There is no limit on how many offers wait (owner, 2026-12-25). One new board adds at most OFFER_PER_BOARD of them,
@@ -748,6 +803,7 @@ WHAT TO DO
 RULES
 - Change only TypeScript files under world/, components/ or materials/.
 - {ZONE}
+- Nothing may pass through another thing, and no two faces may share a plane and overlap: the project's seam check refuses such work. A part that lies on a wall or floor sits just clear of it.
 - Scene code only builds shapes and materials: no network calls, storage, cookies or page scripts.
 
 End with a few plain sentences: what you changed and the worst fault that remains. Then two lines, exactly in this form, with honest numbers:
@@ -763,13 +819,19 @@ async function heldLists(env) {
 // The objects that are finished for helpers. There is no pass mark: an object is finished when its last tries brought
 // no gain. Each helper ends its words with "checked NN", its check of the try before its own. An object is finished
 // when the newest TRIES checks (the owner's setting, 3 to 10) are no better than the best check before them.
+// A helper's closing words carry two marks: "checked NN", its check of the try before its own, and "score NN", its
+// own score after its work. This reads one of them from the end of the words, or gives null.
+function mark(said, word) {
+  const found = new RegExp(word + '\\D{0,12}(\\d{1,3})\\b', 'i').exec(said || '')
+  return found && +found[1] <= 100 ? +found[1] : null
+}
+
 async function finished(env) {
   const { tries } = await refineSetting(env), checks = new Map()
   const { results } = await env.DB.prepare("select t.source, substr(c.text, -260) said from contributions c join tasks t on t.id=c.task where t.source is not null and c.state='accepted' order by c.at").all()
   for (const row of results) {
-    const found = /checked\D{0,12}(\d{1,3})\b/i.exec(row.said || '')
     if (!checks.has(row.source)) checks.set(row.source, [])
-    checks.get(row.source).push(found && +found[1] <= 100 ? +found[1] : null)
+    checks.get(row.source).push(mark(row.said, 'checked'))
   }
   const done = new Set()
   for (const [source, list] of checks) {
@@ -783,6 +845,7 @@ async function finished(env) {
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
 // object is finished or a project agent has taken it.
 async function offer(env, board, now) {
+  const priorityOf = await priorities(env)
   const held = new Set(Object.values(await heldLists(env)).filter(list => list.until > now).flatMap(list => list.keys))
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
   // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
@@ -798,7 +861,10 @@ async function offer(env, board, now) {
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
   const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
-  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
+  // A try whose patch is not on main yet is still in hand: its object is offered again only when the patch is merged
+  // or dropped, so the next try builds on this one.
+  const { results: unmergedTries } = await env.DB.prepare('select distinct t.source from contributions x join tasks t on t.id=x.task where t.source is not null and ' + AWAITS_MERGE).all()
+  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set([...results, ...unmergedTries].map(row => row.source))
   // The places that come first are offered first.
   const fresh = [...wanted].filter(([source]) => !have.has(source)).sort((one, two) => priorityOf(two[1]) - priorityOf(one[1])).slice(0, OFFER_PER_BOARD)
   // An offer nobody holds that names another model or priority than its place asks for is put right.
@@ -942,20 +1008,65 @@ async function release(request, env, who) {
   return json({ task: body.task, state: done.state })
 }
 
-// A helper cancels its own task and stops: the task goes back to the queue unfinished, without counting as a failed try,
-// and the helper is paused so it takes no new task. Only the holder of the task may cancel it.
+// "Cancel task and stop": the task goes back to the queue unfinished, without counting as a failed try, and the helper
+// is paused so it takes no new task. Only the holder of a task may cancel it. A helper names its task. The button on
+// the person's page names none and cancels every task their helper holds. The helper hears of it with its next sign
+// of life (see alive) and stops its AI.
 async function cancelTask(request, env, who, now) {
-  const body = await request.json().catch(() => ({}))
-  const held = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where id=? and contributor=? and state='claimed' returning id, slot")
-    .bind(clean(body.task, 40), who.id).first()
-  if (!held) fail(404, 'You do not hold that task')
-  // Record which helper and which agent slot gave the task up, and when, then pause the helper.
+  const task = clean((await request.json().catch(() => ({}))).task, 40)
+  const { results: held } = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where contributor=? and state='claimed' and (?='' or id=?) returning id, slot")
+    .bind(who.id, task, task).all()
+  if (!held.length) fail(404, 'You do not hold that task')
+  // Record which helper and which agent slot gave each task up, and when, then pause the helper.
+  // The cancel also shows in the contributions list, so the owner sees who cancelled, which agent, and when.
   await env.DB.batch([
-    env.DB.prepare('insert into cancels(task,contributor,slot,at) values(?,?,?,?)').bind(held.id, who.id, held.slot, now),
-    // The cancel also shows in the contributions list, so the owner sees who cancelled, which agent, and when.
-    env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, held.id, 'Cancelled by a helper, agent slot ' + held.slot),
+    ...held.flatMap(one => [
+      env.DB.prepare('insert into cancels(task,contributor,slot,at) values(?,?,?,?)').bind(one.id, who.id, one.slot, now),
+      env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, one.id, 'Cancelled by a helper, agent slot ' + one.slot)]),
     env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id)])
-  return json({ task: held.id, state: 'open', paused: true, helper: who.name, slot: held.slot, at: now })
+  return json({ task: held[0].id, tasks: held.map(one => one.id), state: 'open', paused: true, helper: who.name, slot: held[0].slot, at: now })
+}
+
+// ---- Patches that are not on main yet. The owner's merge tool (merge_patches.py) reads this list, merges what passes
+// the checks, and says what became of each patch. A patch of the owner's rented machines is accepted as it arrives,
+// so it is listed here until it is merged or dropped. Other people's patches are listed while they wait for review.
+const DROPPED = 'not merged'      // review_by of an accepted patch the merge tool gave up on
+const AWAITS_MERGE = "x.kind='token' and x.patch is not null and x.commit_sha is null and (x.state='pending' or (x.state='accepted' and coalesce(x.review_by,'')!='" + DROPPED + "'))"
+
+async function unmerged(env) {
+  const { results } = await env.DB.prepare('select x.id, x.state, x.at, x.task, x.model, x.tokens, x.cost, x.text, x.patch, x.base, c.name, coalesce(c.nick, c.name) shown, t.title from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where ' + AWAITS_MERGE + ' order by x.at limit 5000').all()
+  return json(results)
+}
+
+// The merge tool says what became of a patch: the commit it reached main with, or why it never will (unfit).
+// Being on main is the acceptance of a patch that waited for review. A dropped patch of a rented machine keeps its
+// tokens, and its object is offered again. A dropped patch of another person stays pending, for the owner to judge.
+async function merged(request, env, now) {
+  const body = await request.json().catch(() => ({}))
+  const row = await env.DB.prepare('select x.* from contributions x where x.id=? and ' + AWAITS_MERGE).bind(clean(body.id, 40)).first()
+  if (!row) fail(404, 'No patch with that ID waits to be merged')
+  const commit = /^[0-9a-f]{40}$/.test(body.commit || '') ? body.commit : null, unfit = clean(body.unfit, 300)
+  if (Boolean(commit) === Boolean(unfit)) fail(400, 'Send commit, the commit it reached main with, or unfit, the reason it never will')
+  if (commit) {
+    if (row.state === 'pending') await settle(env, row, true, now)
+    await env.DB.prepare('update contributions set commit_sha=? where id=?').bind(commit, row.id).run()
+    return json({ id: row.id, state: 'accepted', commit })
+  }
+  await env.DB.prepare('update contributions set review_note=?, review_by=? where id=?').bind(unfit, row.state === 'accepted' ? DROPPED : row.review_by, row.id).run()
+  return json({ id: row.id, state: row.state, unfit })
+}
+
+// Every try at an object of the work board, and whether the object is finished, for the scene records
+// (record_tries.py). merged says where the try's patch is: yes (on main), waiting, or dropped.
+async function tries(env) {
+  const over = await finished(env), objects = new Map()
+  const { results } = await env.DB.prepare("select t.source, t.title, t.model place_model, x.id, x.at, x.model, x.tokens, x.patch, x.commit_sha, x.review_by, coalesce(c.nick, c.name) shown, substr(x.text, -260) said from contributions x join tasks t on t.id=x.task join contributors c on c.id=x.contributor where t.source is not null and x.kind='token' and x.state='accepted' order by x.at").all()
+  for (const row of results) {
+    if (!objects.has(row.source)) objects.set(row.source, { source: row.source, title: row.title.replace(/^Improve /, ''), model: row.place_model || 'sonnet', finished: over.has(row.source), tries: [] })
+    const where = row.commit_sha || !row.patch ? 'yes' : row.review_by === DROPPED ? 'dropped' : 'waiting'
+    objects.get(row.source).tries.push({ id: row.id, at: row.at, by: row.shown, model: row.model, tokens: row.tokens, checked: mark(row.said, 'checked'), score: mark(row.said, 'score'), merged: where })
+  }
+  return json({ ...await refineSetting(env), objects: [...objects.values()] })
 }
 
 // Accept or reject one pending row. Accepted rows count on the boards. False when it was settled already.
@@ -1214,6 +1325,11 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'PUT news') return owner(request, env), await keepNews(request, env)
     if (route === 'GET fleet') return await fleet(env)
     if (route === 'PUT fleet') return owner(request, env), await keepFleet(request, env)
+    if (route === 'GET unmerged') return owner(request, env), await unmerged(env)
+    if (route === 'POST merged') return owner(request, env), await merged(request, env, now)
+    if (route === 'GET tries') return owner(request, env), await tries(env)
+    if (route === 'GET priorities') return owner(request, env), await readPriorities(env)
+    if (route === 'PUT priorities') return owner(request, env), await keepPriorities(request, env)
     if (route === 'GET refine') return owner(request, env), json(await refineSetting(env))
     if (route === 'PUT refine') return owner(request, env), await keepRefineSetting(request, env)
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)

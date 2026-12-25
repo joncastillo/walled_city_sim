@@ -252,6 +252,26 @@ The last command lists things that touch nothing. Look at the rooms, fix what is
 wrong, then run it again with `--write`. Use `preview=block` and `north-block`
 for the north block.
 
+## Tries and finished objects
+
+An object is refined until its newest tries bring no gain. Two tables keep the record
+(`tools/workflow/020.sql`):
+
+- `refine_tries` has one row per try: the object, the number of the try, who made it,
+  the model, the tokens, `checked` (the maker's check score of the try before its own),
+  `score` (the maker's own score after its work) and `merged` (yes, waiting or dropped).
+- `refine_objects` has one row per object: `status` (open or complete), `tries` (how many
+  it took), `score` (the best check score), `own_score` (what the last maker gave its own
+  work), `completed` (the date) and `object` (its record in `objects`, when one has the
+  same name). That record is marked complete with it.
+
+    python tools-project/contribute/record_tries.py --dry
+    python tools-project/contribute/record_tries.py
+
+The tool reads the tries from the contributor service (`GET tries`) and the older ones
+of the rented machines from `.local/fable-fleet/refine.json`. Those older tries carry no
+date and are taken as merged. The push loop runs it after every round that reached main.
+
 ## Public daily tracker
 
 `npm run report:daily` copies events, scores, the checklist and game renders into

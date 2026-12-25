@@ -42,24 +42,59 @@ gait and hand contact. Use a species-specific rig for animals.
 
 ## Face and likeness
 
-1. Identify the character and intended likeness from the brief. Gather
-   age-appropriate front, profile and three-quarter photos where available.
-   Record source IDs, viewing angle and uncertain features. For fictional
-   characters, follow the approved design. Mark hidden features as inferred.
-2. Sculpt a custom high-resolution head in Blender. Use visible landmarks
-   to set eye spacing, nose projection, cheeks, jaw and silhouette. Compare
-   the grey sculpt beside each photo at its angle, with hair and hat on.
-   Correct the shape before painting. Stock heads are temporary.
-3. Try the Blender result first. If skin colour or fine surface detail
-   still falls short, use P-H3-Image on a guide from that same head.
-   Reject changes to identity, age or landmark positions.
-   Fix shape in Blender. Keep lighting and eye highlights out of the paint.
-4. Retopologize the sculpt for animation. Bind it to a compatible skeleton
-   and transfer or rebuild expression shapes. Check eyes, brows, teeth,
-   lip closure and the neck seam in motion. Bake detail from the master.
-5. Save the master, desktop and mobile assets, sources and settings.
-   Give the checker matched views and a blink and speech clip. Check
-   likeness in scene lighting at conversation distance on both tiers.
+Each head is the project's rigged base head, reshaped and repainted from
+pictures of that person. The base head keeps its eyes, lids, teeth,
+skeleton and expression shapes, so every face talks and blinks at once.
+The host project's face guide names the base head and the tools.
+
+Work in the order the owner gives. Finish one person before the next.
+Aim for a first scored head within 30 minutes. Record the time taken.
+
+1. Identify the character from the brief. Record the source photos, their
+   angles and what is unclear. For fictional people, follow the approved
+   design. Vary the cast: age, build, height and looks.
+2. Make one sharp front portrait with P-H3-Image from the reference: whole
+   head, even light, plain white background. Keep age, marks and build.
+3. Make one to three head shapes from the portrait. Keep the best.
+4. Reshape the base head to that shape using matching face points. The
+   eyeballs, lids, lashes, teeth and tongue are separate pieces: move
+   each with the skin around it. Then check the lips close, the whites
+   and irises show, the closed lids have the colour of the skin beside
+   them, the teeth show when the mouth opens and the neck joins the body.
+5. Paint the skin. The front portrait paints the face. Repainted side and
+   back views paint the rest. Even out baked light and match tones at joins.
+6. Fit a ready-made hair style. Make hair from the pictures only when no
+   style fits.
+7. Set the body to the reference: height, build and skin tone.
+8. Render a smile, talk, blink, surprise, anger and laugh. Check teeth,
+   tongue, lids and eyes stay in place.
+9. Let the build make the desktop, laptop and phone versions.
+10. Look at the head in the game before scoring: front, the photo's
+    angle, a blink and an open mouth, at talking distance. Capture the
+    present head from the same cameras. Replace the present head only
+    when the new one looks better from the front as well as the side.
+    Until then keep it on a branch.
+11. Score the head with the parts below. Use measured face points and a
+    separate scorer. Ask the scorer three times and average. Show a
+    progress page with pictures, model tags and times.
+
+| Part | Weight |
+| --- | --- |
+| Likeness from the front | 20 |
+| Likeness at the photo's angle | 20 |
+| Profile and head shape | 15 |
+| Skin | 15 |
+| Eyes, lids and mouth | 10 |
+| Expressions | 10 |
+| Hair | 10 |
+
+A measured likeness score does not see black eye sockets, grey lids or a
+missing mouth. Trust the game pictures over the number.
+
+Fix the worst fault first and render only the views it changes. Stop a
+person after two tries in a row bring no gain, and keep the best. A fault
+that every head shares (eyes, lids, teeth, neck join) is fixed once on
+the base head, not on each person.
 
 ## Animals
 

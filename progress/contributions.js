@@ -99,9 +99,13 @@ function draw(data) {
     return tile
   }))
 
+  // The same figures for each AI model. A token of one model is not worth a token of another, so they are not added up.
+  $('models').replaceChildren()
+  if (data.models.length) row($('models'), ['Model', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
+  for (const one of data.models) row($('models'), [one.model, count(one.tokens), count(one.accepted), dollars(one.usd), count(one.tasks)])
   $('days').replaceChildren()
-  if (data.days.length) row($('days'), ['Day (UTC)', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
-  for (const day of data.days) row($('days'), [day.day, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
+  if (data.days.length) row($('days'), ['Day (UTC)', 'Model', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
+  for (const day of data.days) row($('days'), [day.day, day.model, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
   if (!data.days.length) row($('days'), ['No tokens yet. Start the helper with the steps above.'])
 
   // A line the person opened stays open when the page reads its data again.
@@ -164,15 +168,16 @@ $('own-picture').onchange = async event => {
   } catch (error) { say(error.message || 'That file could not be read as a picture.') }
   event.target.value = ''
 }
-// The steps differ by computer. Windows has a starter to double-click. A Mac or Linux takes one line in Terminal
-// that fetches the newest helper into the folder kowloon-helper and starts it.
+// The steps differ by computer. Windows has a starter to double-click: it fetches the newest helper and asks for the
+// key, so the page shows the key alone and nobody types a command. A Mac or Linux takes one line in Terminal that
+// fetches the newest helper into the folder kowloon-helper and starts it with the key.
 let windows = /win/i.test(navigator.platform || navigator.userAgent), key = ''
 function steps() {
   for (const part of document.querySelectorAll('[data-os]')) part.hidden = (part.dataset.os === 'win') !== windows
   $('other-os').textContent = windows ? 'Steps for a Mac or Linux' : 'Steps for Windows'
-  // The whole line, ready to paste, so nobody has to put the pieces together.
-  const start = windows ? 'python contribute.py' : 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py'
-  if (key) $('shown-key').value = start + ' start --key ' + key
+  // On a Mac or Linux the whole line, ready to paste, so nobody has to put the pieces together.
+  const line = 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py start --key '
+  if (key) $('shown-key').value = windows ? key : line + key
 }
 $('other-os').onclick = () => { windows = !windows; steps() }
 steps()
@@ -182,9 +187,25 @@ $('make-key').onclick = async () => {
     key = made.key
     steps()
     $('shown-key').hidden = $('copy-key').hidden = false
-    say('Copy the line now and paste it where you run the helper. It is not shown again.')
+    say(windows ? 'Copy the key now. The starter asks for it. It is not shown again.' : 'Copy the line now and paste it in Terminal. It is not shown again.')
   } catch (error) { say(error.message) }
 }
 $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
+
+// The page in three tabs: the helper, the person's figures, and the tasks. The address names the tab that shows
+// (#helper, #stats or #tasks), so a link can open one and Back returns to the tab before.
+const TABS = ['helper', 'stats', 'tasks']
+function tabs() {
+  const showing = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : TABS[0]
+  for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
+  for (const button of $('tabs').children) {
+    const on = button.dataset.show === showing
+    button.className = 'ghost' + (on ? ' border-amber bg-panel text-amber' : '')
+    button.setAttribute('aria-selected', String(on))
+    button.onclick = () => { location.hash = button.dataset.show }
+  }
+}
+addEventListener('hashchange', tabs)
+tabs()
 
 load()

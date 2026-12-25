@@ -1,0 +1,47 @@
+[
+  {
+    "id": "welcome",
+    "expression": "warm and delighted",
+    "say": "Welcome to the City of Darkness! We are so glad you are here."
+  },
+  {
+    "id": "project",
+    "expression": "warm and proud",
+    "say": "We are rebuilding Kowloon Walled City as it stood in the nineteen eighties, room by room. AI agents do the building, and people like you give them the power."
+  },
+  {
+    "id": "ready",
+    "expression": "friendly and clear",
+    "say": "Here is how to help with your spare AI tokens. You need Python, and Claude Code or Codex, signed in with your own Claude or ChatGPT account."
+  },
+  {
+    "id": "signin",
+    "expression": "friendly and clear",
+    "say": "Open Your contributions and sign in. Then download the starter."
+  },
+  {
+    "id": "connect",
+    "expression": "friendly and clear",
+    "say": "Press Connect this computer, and copy the key it shows. Then double-click the starter and paste the key. That is all. Your AI login stays on your computer."
+  },
+  {
+    "id": "watch",
+    "expression": "warm and curious",
+    "say": "Now your page shows the helper at work: the task it is doing, the tokens you have given, and everything it has sent."
+  },
+  {
+    "id": "pick",
+    "expression": "playful",
+    "say": "Want to choose? Press I pick the tasks, then pick the ones you like. They wait in your own list."
+  },
+  {
+    "id": "stop",
+    "expression": "calm and reassuring",
+    "say": "To stop, press Pause, or simply close the helper. You are always in charge, and you can set a weekly limit."
+  },
+  {
+    "id": "ending",
+    "expression": "warm and grateful",
+    "say": "Every small contribution helps. Look at this shop shelf: a rough first try, then a better one, then better again. Thank you for bringing the city back."
+  }
+]

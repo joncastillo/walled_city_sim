@@ -6,10 +6,11 @@
 
 Start when the cast, references and layout scale are stable. Work alongside
 REFINE if useful. Follow [people and faces](subtasks/_workflow_characters_people-and-animals.md).
-Sculpt a custom high-resolution head in Blender from the agreed identity
-and matched references. Use stock faces only for placeholders. Match body
-proportions, hair and period clothing. Use P-H3-Image only for missing skin detail.
-Bind the game mesh to a compatible rig. Check desktop and mobile versions.
+Reshape and repaint the project's rigged base head from pictures of each
+person. Work in the owner's order, one person at a time. Match body
+proportions, hair and period clothing. Time and score each try. Stop a
+person after two tries bring no gain.
+Check the desktop, laptop and phone versions.
 
 Read the previous grades and fix the largest defect first. Compare the
 dressed guide to the photo before painting. Check [physical fit](subtasks/_workflow_shared_checks.md#physical-fit).

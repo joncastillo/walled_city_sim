@@ -472,7 +472,7 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Left out: a finished object, one being worked on, one with a new picture, one a rented machine holds.
   // Building 2 is Astra's and the stretch beyond the chalk line is Claude Fable's: each is offered to that model alone.
   // One with no code named is offered too, after the ones that name theirs.
-  const items = [item('kettle'), item('done', { status: 'Done' }), item('wing', { group: 'Building 2' }), item('bare', { note: null }), item('busy', { note: note + ' It is being worked on now.' }),
+  const items = [item('kettle'), item('done', { status: 'Done' }), item('wing', { group: 'Building 2' }), item('bare', { note: null, group: 'North block' }), item('busy', { note: note + ' It is being worked on now.' }),
     item('fresh', { shots: [{ id: 'cd'.repeat(32), at: '2026-12-23T09:30:00Z', score: 50 }] }), item('rented'), item('zone', { group: 'Fable zone' })]
   // An open wall task from the scene records is offered too.
   const wall = { key: 'lane/wall/meis-building/4f-landing/south', title: "Mei's building / 4/F Landing: south wall", note: 'Drawn by world/kowloon/mei-building/build.ts and the modules it calls.' }
@@ -484,8 +484,19 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Every offer names its model. An offer from before the rule, or with a wrong name, is put right by the next board.
   const offers = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.needs + ' ' + row.model]))
   assert.deepEqual(await offers(), { kettle: 'claude sonnet', bare: 'claude sonnet', wing: 'codex astra', zone: 'claude claude-fable-5-2', building: 'claude sonnet' })
-  // Every offer has a priority: Mei's building first, then the alley and the road, then the rest.
-  assert.deepEqual(Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority])), { kettle: 1, bare: 1, wing: 0, zone: 0, building: 2 })
+  // Every offer has a priority: the alley first, then Mei's building, then the road, then the rest.
+  const ranks = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority]))
+  assert.deepEqual(await ranks(), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
+  // The owner sets the order without a release. The next board puts every waiting offer right.
+  assert.equal((await call('GET', 'priorities', { token: 'owner-key' })).data.set, false)
+  assert.equal((await call('PUT', 'priorities', { token: 'owner-key', body: { rules: [{ words: '(', priority: 1 }] } })).status, 400)
+  assert.equal((await call('PUT', 'priorities', { token, body: { rules: [] } })).status, 401)
+  await call('PUT', 'priorities', { token: 'owner-key', body: { rules: [{ words: 'north block', priority: 5 }, { words: 'kettle', priority: 4 }] } })
+  await board(items)
+  assert.deepEqual(await ranks(), { kettle: 4, bare: 5, wing: 0, zone: 0, building: 0 })
+  await env.FILES.delete('work/priorities.json')
+  await board(items)
+  assert.deepEqual(await ranks(), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
   await env.DB.prepare("update tasks set needs='any', model='' where source='board:kettle'").run()
   // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
   assert.deepEqual((({ withdrawn, tagged }) => [withdrawn, tagged])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data), [0, 1])
@@ -494,13 +505,14 @@ test('helpers are offered the unfinished objects of the work board that name the
   const shown = Object.fromEntries((await call('GET', 'queue', { token })).data.open.map(row => [row.title.split(' ')[2], [row.model, row.yours]]))
   assert.deepEqual([shown.kettle, shown.zone, shown.wing], [['Claude Sonnet', true], ['Claude Fable', false], ['Astra', true]])
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
-  // Mei's building comes first: its wall is handed out before any other object. Its brief says what is on record as references.
-  const wallFirst = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
-  assert.equal(wallFirst.title, "Improve Mei's building / 4/F Landing: south wall")
-  assert.match(wallFirst.brief, /REFERENCES ON RECORD\nNone is on record for this object/)
-  // The object is handed out before any narration. It asks nothing special of the computer.
+  // The alley comes first: its object is handed out before Mei's building and before any narration. It asks nothing
+  // special of the computer.
   const got = (await call('POST', 'claim', { token, body: { tools: ['claude'], hardware: { ram: 4 } } })).data
   assert.equal(got.title, 'Improve Thing kettle (Shops and alley)')
+  // Mei's building comes next: its wall is handed out before the other places. Its brief says what is on record as references.
+  const wallNext = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
+  assert.equal(wallNext.title, "Improve Mei's building / 4/F Landing: south wall")
+  assert.match(wallNext.brief, /REFERENCES ON RECORD\nNone is on record for this object/)
   assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
   // The project's agents can ask which objects helpers hold. The same board again offers nothing twice.
@@ -512,7 +524,7 @@ test('helpers are offered the unfinished objects of the work board that name the
   assert.deepEqual(await board(items), [1, 0])
   // A wall task that is no longer open in the scene records stays with the helper who holds it.
   assert.deepEqual(await board(items.map(one => one.key === 'rented' ? { ...one, status: 'Done' } : one), []), [0, 1])
-  const bare = (await call('GET', 'tasks', { token: 'owner-key' })).data.open.find(row => row.title === 'Improve Thing bare (Shops and alley)')
+  const bare = (await call('GET', 'tasks', { token: 'owner-key' })).data.open.find(row => row.title === 'Improve Thing bare (North block)')
   assert.match((await call('POST', 'claim', { token: await join('Second_Helper'), body: { tools: ['claude'], task: bare.id } })).data.brief, /WHERE IT IS\nThe work board does not name the code that draws it\. Search world/)
   // Astra's object goes to Codex and to nobody's Claude. Fable's goes to a helper set to Claude Fable, with its own rule.
   const third = await join('Third_Helper'), fourth = await join('Fourth_Helper'), fifth = await join('Fifth_Helper')
@@ -540,6 +552,42 @@ test('an object is offered again after each try, until the board says it is fini
   assert.notEqual((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.id, held.id)
   // Tries that bring no gain end it: the project marks the object finished and nothing more is offered.
   assert.deepEqual(await board('Done'), [0, 0])
+})
+
+test('a rented machine\'s patch is listed until it is merged or dropped, and its object waits for that', async () => {
+  const { call, env } = site()
+  env.BACKUP_KEY = 'tx2-key'
+  const machine = (await call('POST', 'machines', { token: 'owner-key', body: { vast_id: '1', country: 'pl' } })).data.key
+  const lamp = { key: 'lamp', title: 'Lamp', group: 'Shops and alley', status: 'Processing', note: 'Drawn by ground/kwong-ming/lamps.ts.', shots: [] }
+  const offered = async () => (await call('PUT', 'work/board', { token: 'tx2-key', body: { items: [lamp], tasks: [] } })).data.offered
+  const send = async () => {
+    const held = (await call('POST', 'claim', { token: machine, body: { tools: ['claude'] } })).data
+    const form = fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', summary: 'Sharper edges.\nchecked 61\nscore 70', patch: new Blob(['diff --git a/a.ts b/a.ts\n']) })
+    return (await call('POST', 'submit', { token: machine, form })).data
+  }
+  assert.equal(await offered(), 1)
+  const first = await send()
+  // The machine is trusted, so its work counts at once. The patch is still to be merged, and the object waits for it.
+  assert.equal(first.state, 'accepted')
+  assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data.map(row => [row.id, row.state, row.name]), [[first.id, 'accepted', 'vast-1-pl']])
+  assert.equal(await offered(), 0)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id } })).status, 400)
+  const sha = 'ab'.repeat(20)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id, commit: sha } })).data.commit, sha)
+  assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data, [])
+  // Once merged the object is offered again. A patch that is dropped frees its object too.
+  assert.equal(await offered(), 1)
+  const second = await send()
+  assert.equal(await offered(), 0)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: second.id, unfit: 'it makes overlapping faces' } })).data.unfit, 'it makes overlapping faces')
+  assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data, [])
+  assert.equal(await offered(), 1)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: second.id, commit: sha } })).status, 404)
+  // The scene records read every try: who, the two marks, and where its patch is.
+  const told = (await call('GET', 'tries', { token: 'owner-key' })).data
+  assert.deepEqual([told.tries, told.objects.length, told.objects[0].source, told.objects[0].title, told.objects[0].finished], [3, 1, 'board:lamp', 'Lamp (Shops and alley)', false])
+  assert.deepEqual(told.objects[0].tries.map(one => [one.checked, one.score, one.merged, one.model]), [[61, 70, 'yes', 'claude-sonnet-5-6'], [61, 70, 'dropped', 'claude-sonnet-5-6']])
+  assert.equal((await call('GET', 'tries')).status, 401)
 })
 
 test('an object whose last tries brought no gain is finished for helpers', async () => {
@@ -586,7 +634,14 @@ test('a helper cancels its task and stops: the task waits again and the helper i
   assert.deepEqual([done.state, done.paused], ['open', true])
   assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.wait, 'paused')
   // It did not count as a failed try, and the next helper gets it.
-  assert.equal((await call('POST', 'claim', { token: other, body: { tools: ['claude'] } })).data.id, held.id)
+  const next = (await call('POST', 'claim', { token: other, body: { tools: ['claude'] } })).data
+  assert.equal(next.id, held.id)
+  // The button on the person's page names no task. The helper hears of the cancel with its next sign of life.
+  assert.deepEqual((await call('POST', 'alive', { token: other, body: { task: next.id } })).data, { held: true })
+  assert.deepEqual((await call('POST', 'cancel', { token: other, body: {} })).data.tasks, [next.id])
+  assert.deepEqual((await call('POST', 'alive', { token: other, body: { task: next.id } })).data, { held: false })
+  assert.deepEqual((await call('POST', 'alive', { token: other, body: {} })).data, {})
+  assert.equal((await call('POST', 'cancel', { token: other, body: {} })).status, 404)
 })
 
 test('the work board is sent with a key and shown to signed-in people only', async () => {
@@ -685,6 +740,9 @@ test('a person sees all they sent, with tokens by UTC day', async () => {
   const page = (await call('GET', 'mine', { token })).data
   assert.deepEqual(page.days.map(row => [row.day, row.tokens, row.accepted]), [['2026-12-23', 300, 0], ['2026-12-22', 700, 700]])
   assert.deepEqual([page.sums.day.tokens, page.sums.month.tokens, page.sums.year.tokens, page.sums.all.accepted], [300, 1000, 1000, 700])
+  // The same tokens for each model, which add up to the whole.
+  assert.equal(page.models.reduce((sum, row) => sum + row.tokens, 0), 1000)
+  assert.ok(page.days.every(row => row.model))
   assert.deepEqual(page.work.map(row => [row.title, row.state, row.tokens]), [['B', 'pending', 300], ['A', 'accepted', 700]])
   assert.equal((await call('GET', 'mine')).status, 401)
   // A photo that still waits for review is shown to its sender only.

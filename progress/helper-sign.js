@@ -30,10 +30,12 @@ export function helperArt(helper, size) {
 export function headerSign(holder, helper) {
   holder.hidden = !helper.online
   if (!helper.online) return
-  const words = helper.paused ? 'Your helper is connected and paused' : helper.doing ? 'Your helper is working on: ' + helper.doing.title : 'Your helper is connected and waiting for a task'
+  // The model the task in hand is for, as the task names it: Sonnet, Astra or Fable.
+  const model = helper.doing?.model ? helper.doing.model[0].toUpperCase() + helper.doing.model.slice(1) + ' helper' : 'Helper'
+  const words = helper.paused ? 'Your helper is connected and paused' : helper.doing ? model + ' at work on: ' + helper.doing.title : 'Your helper is connected and waiting for a task'
   // The picture is drawn again only when something changed, so the hammer does not start over at every reading.
   if (holder.dataset.words === words) return
   holder.dataset.words = words
   Object.assign(holder, { title: words, ariaLabel: words })
-  holder.replaceChildren(helperArt(helper, 30), make('span', 'hidden sm:inline', helper.paused ? 'Helper paused' : helper.doing ? 'Helper at work' : 'Helper connected'))
+  holder.replaceChildren(helperArt(helper, 30), make('span', 'hidden sm:inline', helper.paused ? 'Helper paused' : helper.doing ? model + ' at work' : 'Helper connected'))
 }
