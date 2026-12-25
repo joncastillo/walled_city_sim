@@ -1,6 +1,7 @@
 # Lit pictures of a painted head for scoring:
-#   blender -b painted.blend -P render.py -- template-folder out-prefix [name:turn:lift ...]
+#   blender -b painted.blend -P render.py -- template-folder out-prefix [name:turn:lift[:pose] ...]
 # turn is degrees around the head (0 front, 90 the head's left side), lift is degrees the camera looks down from.
+# pose sets face shapes for that picture, such as  mouthSmileLeft=1+mouthSmileRight=1+jawOpen=.3
 import bpy, json, math, os, sys
 from mathutils import Vector
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -44,7 +45,50 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
 s.collection.objects.link(cam)
 cam.data.lens = 85
 s.camera, s.render.resolution_x, s.render.resolution_y = cam, 1024, 1024
-for name, turn, lift in shots:
+# Teeth, tongue and eyes are separate parts. The face shapes move hidden helper points of the skin mesh that
+# stand for them, and each part follows the helper points nearest to it, so the lower teeth drop with the jaw.
+import numpy as np
+from mathutils import kdtree
+blocks = base.data.shape_keys.key_blocks
+count = len(base.data.vertices)
+def read(block):
+    co = np.empty(count * 3, np.float32)
+    block.data.foreach_get('co', co)
+    return co.reshape(-1, 3)
+basis = read(blocks['Basis'])
+followers = []
+for child in base.children:
+    words = [w for w in ('teeth', 'tongue', 'eye') if w in child.name.lower()]
+    if child.type != 'MESH' or not words:
+        continue
+    wanted = {g.index for g in base.vertex_groups if g.name.startswith('helper-') and words[0] in g.name}
+    helpers = np.array([v.index for v in base.data.vertices if any(g.group in wanted for g in v.groups)])
+    tree = kdtree.KDTree(len(helpers))
+    for i, v in enumerate(helpers):
+        tree.insert(Vector(basis[v]), i)
+    tree.balance()
+    to_base = base.matrix_world.inverted() @ child.matrix_world
+    home = [v.co.copy() for v in child.data.vertices]
+    near = [[(helpers[i], 1 / max(d, 1e-4)) for _, i, d in tree.find_n(to_base @ co, 4)] for co in home]
+    followers.append((child, to_base, home, near))
+def pose(text):
+    for block in blocks:
+        block.value = 0
+    for part in filter(None, text.split('+')):
+        key, value = part.split('=')
+        blocks[key].value = float(value)
+    moved = np.zeros((count, 3), np.float32)
+    for block in blocks:
+        if block.value:
+            moved += block.value * (read(block) - basis)
+    for child, to_base, home, near in followers:
+        back = to_base.inverted().to_3x3()
+        for v, co, pairs in zip(child.data.vertices, home, near):
+            shift = sum((Vector(moved[i]) * w for i, w in pairs), Vector()) / sum(w for _, w in pairs)
+            v.co = co + back @ shift
+        child.data.update()
+for name, turn, lift, *face in shots:
+    pose(face[0] if face else '')
     a, b = math.radians(float(turn)), math.radians(float(lift))
     away = Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b)))
     cam.location = centre + away * .85

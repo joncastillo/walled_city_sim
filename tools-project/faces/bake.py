@@ -220,8 +220,12 @@ for kind, path in views:
         plain = painted_mask & (light > .55 * level) & (light < 1.6 * level)
         wide = width * .05
         known_light = ndimage.gaussian_filter(plain.astype(float), wide)
-        broad = np.where(known_light > .05, ndimage.gaussian_filter(np.log(np.maximum(light, 1)) * plain, wide) / np.maximum(known_light, 1e-6), np.log(level))
-        picture = picture * np.clip(np.exp(.65 * (np.log(level) - broad)), .7, 1.5)[:, :, None]
+        # Each colour is evened on its own, because shadow on skin is also redder than lit skin.
+        for band in range(3):
+            tint = np.log(np.maximum(picture[:, :, band], 1))
+            aim = np.median(tint[plain])
+            broad = np.where(known_light > .05, ndimage.gaussian_filter(tint * plain, wide) / np.maximum(known_light, 1e-6), aim)
+            picture[:, :, band] *= np.clip(np.exp(.75 * (aim - broad)), .65, 1.6)
     # Skin near the painted outline may carry backdrop colour, so it does not count.
     inner = ndimage.binary_erosion(painted_mask, iterations=max(3, width // 170))
     seen[ok] &= inner[cell[ok, 1], cell[ok, 0]]
@@ -330,8 +334,11 @@ if body_path:
     # The body takes the tone of the face the portrait painted, which is the truest skin in the picture.
     face = np.zeros((size, size), bool)
     face[drawn] = by_portrait > .9
+    # Halfway between the face and the painted neck, so neither the face nor the join stands out.
     tone = np.median(result[face], axis=0) / np.median(under[face], axis=0) if face.sum() > 500 else result[low].mean(0) / under[low].mean(0)
-    fade = np.clip((neck_z + .06 - height_map) / .035, 0, 1) * drawn
+    if low.sum() > 500:
+        tone = np.sqrt(tone * np.median(result[low], axis=0) / np.median(under[low], axis=0))
+    fade = np.clip((neck_z + .075 - height_map) / .06, 0, 1) * drawn
     # The head picture also meets the body picture along its lower edge, wherever that runs.
     to_edge = ndimage.distance_transform_edt(drawn)
     fade = np.maximum(fade, np.clip(1 - to_edge / (size / 40), 0, 1) * (height_map < neck_z + .14) * drawn)
