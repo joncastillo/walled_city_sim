@@ -115,6 +115,13 @@ def events():
             who = names.get('%s:%s' % (mid, now)) or 'vast-%s (%s)' % (mid, now.capitalize())
             made.append({'id': uid, 'key': entry(key), 'group': group(key), 'title': job.get('titles', {}).get(key) or key.replace('/', ' / '),
                          'status': 'Processing', 'note': 'Given to %s (Claude %s). No result yet.' % (who, now.capitalize()), 'state': 'Processing'})
+    # Objects that contributors' helpers refine through the service: Done once their tries stopped bringing gain.
+    # The service then stops offering them.
+    for key, item in record.items():
+        uid = 'fable-ttt-refined-' + slug(key)[:60]
+        if item.get('via') == 'service' and item.get('state') == 'done' and uid not in posted:
+            made.append({'id': uid, 'key': key if key in known else 'worker/' + key, 'group': item.get('place') or 'Rented workers', 'title': item['title'], 'status': 'Done', 'state': 'Done',
+                         'note': 'Finished after %d tries by contributors: the last ones brought no gain. Best check score %s; the best try is kept.' % (len(item['tries']), item.get('best') or 'not given')})
     return made, posted
 
 

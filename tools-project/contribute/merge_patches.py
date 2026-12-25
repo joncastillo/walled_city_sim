@@ -100,9 +100,14 @@ def from_its_start(row, patch):
 
 
 def broken():
-    """The files the type check complains about. Empty when the game compiles."""
-    check = subprocess.run('npx tsc --noEmit', shell=True, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
-    return sorted({match.group(1).replace('\\', '/') for match in re.finditer(r'^([^\s(]+)\(\d+,\d+\): error', check.stdout, re.M)}) if check.returncode else []
+    """The files the type check or the building check complains about. Empty when both pass."""
+    ran = lambda command: subprocess.run(command, shell=True, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    check = ran('npx tsc --noEmit')
+    if check.returncode:
+        return sorted({match.group(1).replace('\\', '/') for match in re.finditer(r'^([^\s(]+)\(\d+,\d+\): error', check.stdout, re.M)}) or ['a file the type check does not name']
+    # The building check names one file at a time, for example a room file that imports a neighbour.
+    check = ran('npm run -s check:modules')
+    return (re.findall(r'Error: (\S+\.ts)', check.stdout + check.stderr) or ['a file the building check does not name']) if check.returncode else []
 
 
 def merge(everyone):
