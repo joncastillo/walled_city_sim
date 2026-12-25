@@ -50,7 +50,7 @@ export const objectMarks: Record<string, Mark[]> = {
   // with it (mantel, portable, recorder, mantel, recorder) and sits 15 mm back, away from the open front.
   'shop-radios': [['floor', 2.46, 0.2565, -6.775, 0.5, 0.32, -0.113], ['floor', 2.92, 0.2565, -6.775, 0.416, 0.168, -0.018], ['floor', 3.38, 0.2565, -6.775, 0.56, 0.208, -0.032], ['floor', 3.84, 0.2565, -6.775, 0.5, 0.32, 0.143], ['floor', 4.3, 0.2565, -6.775, 0.56, 0.208, 0.105]],
   'shop-repair-bench': [['floor', 3.4, 0.004, -6.7, 2.6, 0.9]],
-  'shop-repair-shutter': [['bits', 1.42, 0.007, -6.2, 0.35, 1.2], ['floor', 1.45, 0.006, -6.2, 0.3, 1.3]],
+  'shop-repair-shutter': [['bits', 1.38, 0.08, -6.21, 0.22, 1.18], ['floor', 1.39, 0.079, -6.808, 0.2, 0.09], ['floor', 1.39, 0.079, -5.622, 0.2, 0.09]],
   'shop-repair-stall': [['bits', 2.4, 0.006, -5.9, 0.8, 1.1]],
   'shop-repair-telephone': [['floor', 2.87, 0.8515, -6.87, 0.32, 0.27]],
   'shop-rice-sacks': [['floor', 5.58, 0.007, 0.33, 0.98, 0.56], ['bits', 5.5, 0.008, 0.55, 0.5, 0.3]],

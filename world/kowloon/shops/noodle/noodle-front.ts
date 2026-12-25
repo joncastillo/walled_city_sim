@@ -125,6 +125,7 @@ function joinery(g:T.Group,steel:string) {
 function shutterUp(g:T.Group) {
   const [from,to]=repairDoor
   //<repair-shutter
-  g.add(rolledShutter(1.425,from,to))
+  // It stands on the porch slab (top .078) and is cleated to the doorway's timber jambs (face x 1.46).
+  g.add(rolledShutter(1.425,from,to,{floor:.078,backing:1.46}))
   //repair-shutter>
 }
