@@ -186,10 +186,8 @@ export function roofFittings(parent: T.Group) {
     const row = i < 5 ? 0 : i < 9 ? 1 : 2, k = i - [0, 5, 9][row]
     box(g, [-7.6 + (k + row * .5) * .1, y + .033 + row * .064, 2.94 + row * .006], [.095, .06, .21], i % 4 ? '#854b37' : '#6f665c').rotation.y = (r() - .5) * .12
   }
-  // Spare drying poles along the foot of the south parapet, on two battens that hold them off the wet deck and
-  // clear of the drain grate.
-  for (const x of [-6.05, -3.95]) box(g, [x, y + .02, inner.south - .12], [.06, .04, .21], dark)
-  for (let i = 0; i < 3; i++) bambooPole(g, [-6.45 + i * .1, y + .067, inner.south - .05 - i * .065], [-3.65 + i * .1, y + .067, inner.south - .07 - i * .062], .027, { seed: 3 + i, lash: i === 1 ? [.2, .75] : [] })
+  // Spare drying poles lying along the foot of the south parapet.
+  for (let i = 0; i < 3; i++) bambooPole(g, [-6.45 + i * .1, y + .03, inner.south - .05 - i * .065], [-3.65 + i * .1, y + .03, inner.south - .07 - i * .062], .027, { seed: 3 + i, lash: i === 1 ? [.2, .75] : [] })
 
   // The potted garden along the west parapet.
   about(g, 'home-roof-garden', () => { place(roofGarden(), inner.west, 0) })

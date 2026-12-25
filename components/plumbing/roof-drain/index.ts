@@ -92,98 +92,40 @@ function stain() {
   return map
 }
 
-// A turned profile of [radius, height] points, listed from the outside inwards so that it faces up. rough jitters
-// its radius and height round the circle by that fraction.
-function turned(profile: [number, number][], finish: T.Material, rough = 0) {
-  const geometry = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 48)
-  if (rough) {
-    const at = geometry.attributes.position
-    for (let i = 0; i < at.count; i++) {
-      const a = Math.atan2(at.getX(i), at.getZ(i))
-      const k = 1 + rough * (Math.sin(a * 3 + 1) * .5 + Math.sin(a * 7 + 4) * .3 + Math.sin(a * 17) * .2)
-      at.setXYZ(i, at.getX(i) * k, at.getY(i) * k, at.getZ(i) * k)
-    }
-    geometry.computeVertexNormals()
-  }
-  return new T.Mesh(geometry, finish)
-}
-
-// A round cast iron outlet grate in a mortar collar, one bar broken, half choked with silt, leaves and litter.
-// The origin is on the floor at its centre. radius is the grate's; wall is how far off (+z) the parapet stands,
-// where the wet stain stops.
-export function roofOutlet(radius = .11, wall = radius * 4) {
-  const g = new T.Group(), iron = aged('#584030'), rust = aged('#7a4426'), r = random(29)
-  const size = radius * 8, floor = new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2)
-  const corner = floor.attributes.position
-  for (let i = 0; i < corner.count; i++) if (corner.getZ(i) > wall) {
-    corner.setZ(i, wall)
-    floor.attributes.uv.setY(i, .5 - wall / size)
-  }
-  const wet = new T.Mesh(floor, new T.MeshStandardMaterial({
+// A round cast iron outlet grate set in a mortar dishing, half choked with leaves and litter.
+// The origin is on the floor at its centre. radius is the grate's.
+export function roofOutlet(radius = .11) {
+  const g = new T.Group(), iron = aged('#584030'), r = random(29)
+  const wet = new T.Mesh(new T.PlaneGeometry(radius * 8, radius * 8), new T.MeshStandardMaterial({
     map: stain(), transparent: true, depthWrite: false, roughness: .38, polygonOffset: true, polygonOffsetFactor: -2,
   }))
+  wet.rotation.x = -Math.PI / 2
   wet.position.y = .0025
   g.add(wet)
-  // The patch of mortar the frame was bedded in, feathered out onto the screed.
-  g.add(turned([[radius * 1.48, .0008], [radius * 1.34, .0075], [radius * 1.18, .0095], [radius * 1.06, .005]],
-    new T.MeshStandardMaterial({ color: '#5d594f', roughness: .92 }), .05))
+  const lip = new T.Mesh(new T.RingGeometry(radius * 1.02, radius * 1.34, 36), new T.MeshStandardMaterial({ color: '#4d4a43', roughness: .9 }))
+  lip.rotation.x = -Math.PI / 2
+  lip.position.y = .004
+  g.add(lip)
   const hole = new T.Mesh(new T.CircleGeometry(radius, 32), new T.MeshBasicMaterial({ color: '#070605' }))
   hole.rotation.x = -Math.PI / 2
   hole.position.y = .0055
   g.add(hole)
-  // A flat-topped frame with two screws rusted into it.
-  const frame = iron.clone()
-  frame.side = T.DoubleSide
-  g.add(turned([[radius * 1.13, .006], [radius * 1.1, .0145], [radius * .98, .0145], [radius * .94, .006]], frame))
-  for (const a of [.6, .6 + Math.PI]) {
-    const x = Math.cos(a) * radius * 1.04, z = Math.sin(a) * radius * 1.04
-    rod(g, [x, .0145, z], [x, .0172, z], .0065, rust, 10)
-    rod(g, [x - .004, .0174, z - .002], [x + .004, .0174, z + .002], .0009, new T.MeshBasicMaterial({ color: '#1a120c' }), 4)
-  }
-  // Bars cut to the circle, on a single cross rib. One has rusted through and sags into the pipe.
+  ring(g, radius, .009, .009, iron)
+  // Bars cut to the circle, on a single cross rib.
   for (let i = -3; i <= 3; i++) {
-    const x = i * radius * .27, half = Math.sqrt(radius * radius - x * x) * .97
-    if (i !== 2) rod(g, [x, .011, -half], [x, .011, half], .0055, iron, 8)
-    else {
-      rod(g, [x, .011, -half], [x - .004, .007, -half * .2], .005, rust, 8)
-      rod(g, [x, .011, half], [x, .0105, half * .35], .0055, iron, 8)
-    }
+    const x = i * radius * .27, half = Math.sqrt(radius * radius - x * x)
+    rod(g, [x, .011, -half], [x, .011, half], .0055, iron, 8)
   }
-  rod(g, [-radius * .97, .0085, 0], [radius * .97, .0085, 0], .005, iron, 8)
-  // Silt banked over one side of the grate, lumpy and still damp.
-  const heap = new T.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), grain = heap.attributes.position
-  for (let i = 0; i < grain.count; i++) {
-    const x = grain.getX(i), z = grain.getZ(i), k = 1 + .22 * Math.sin(x * 9 + z * 4) + .16 * Math.sin(z * 13 - x * 7)
-    grain.setXYZ(i, x * k, grain.getY(i) * k, z * k)
-  }
-  heap.computeVertexNormals()
-  const silt = new T.Mesh(heap, new T.MeshStandardMaterial({ color: '#3a3124', roughness: .6 }))
-  silt.scale.set(radius * .68, .014, radius * .42)
-  silt.position.set(-radius * .42, .008, radius * .66)
-  silt.rotation.y = .65
-  g.add(silt)
-  // Cigarette ends and twigs washed up against the bars.
-  const paper = new T.MeshStandardMaterial({ color: '#bdb5a0', roughness: .9 }), filter = new T.MeshStandardMaterial({ color: '#9a6a36', roughness: .9 })
-  for (const [x, z, a] of [[.45, -.3, .4], [-.9, .1, 2], [-.2, 1.05, 5.1]]) {
-    const c = Math.cos(a) * .012, s = Math.sin(a) * .012, px = x * radius, pz = z * radius
-    rod(g, [px - c, .02, pz - s], [px + c * .45, .02, pz + s * .45], .0038, paper, 8)
-    rod(g, [px + c * .45, .02, pz + s * .45], [px + c * 1.3, .02, pz + s * 1.3], .004, filter, 8)
-  }
-  const twig = new T.MeshStandardMaterial({ color: '#453524', roughness: .95 })
-  wire(g, [[-radius * 1.1, .012, radius * .1], [-radius * .5, .019, radius * .38], [radius * .05, .019, radius * .34], [radius * .5, .017, radius * .62]], .0022, twig)
-  wire(g, [[-radius * .5, .019, radius * .38], [-radius * .3, .02, radius * .12]], .0014, twig)
-  const litter = ['#6e5a32', '#87713c', '#4f4a2a', '#7b7566', '#5d4128'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, side: T.DoubleSide }))
+  rod(g, [-radius, .0085, 0], [radius, .0085, 0], .005, iron, 8)
+  const litter = ['#6e5a32', '#87713c', '#4f4a2a', '#7b7566', '#5d4128']
   const leaf = new T.Shape()
   leaf.moveTo(-.026, 0)
   leaf.quadraticCurveTo(-.004, .017, .03, 0)
   leaf.quadraticCurveTo(-.002, -.013, -.026, 0)
-  const blade = new T.ShapeGeometry(leaf, 5), curl = blade.attributes.position
-  // Dry leaves cup as they shrink.
-  for (let i = 0; i < curl.count; i++) curl.setZ(i, curl.getX(i) ** 2 * 7 + curl.getY(i) ** 2 * 14)
-  blade.computeVertexNormals()
+  const blade = new T.ShapeGeometry(leaf, 5)
   for (let i = 0; i < 26; i++) {
     const a = 2.2 + (r() - .5) * (i % 4 ? 2.1 : 6), out = radius * (.55 + r() * .75)
-    const mesh = new T.Mesh(blade, litter[i % 5])
+    const mesh = new T.Mesh(blade, new T.MeshStandardMaterial({ color: litter[i % 5], roughness: .95, side: T.DoubleSide }))
     mesh.position.set(Math.cos(a) * out, .018 + r() * .007, Math.sin(a) * out)
     mesh.rotation.set(-Math.PI / 2 + (r() - .5) * .35, (r() - .5) * .35, r() * 6.3)
     mesh.scale.setScalar(.6 + r() * .7)
