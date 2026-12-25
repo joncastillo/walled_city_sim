@@ -129,8 +129,8 @@ Each has a switch to compare with.
 - On Mid and High each shader is drawn once ahead of play (`?card=later`, [first-draws.ts](../engine/first-draws.ts)).
 - On High the pictures within 40 m go to the card nearest first: many on the loading screen, then about a million
   pixels a frame ([send-pictures.ts](../engine/send-pictures.ts), `?ahead=off`).
-- On a computer with full loading the Fable zone is built while the loading screen waits for shaders; what is left
-  follows two seconds into play. Each object, and each part that joins it later, stays hidden until its shaders are
+- On a computer with full loading the Fable zone is built on the loading screen, before the shaders are handed over;
+  otherwise two seconds into play. Never paint while the card builds shaders: reading pixels back waits for them all. Each object, and each part that joins it later, stays hidden until its shaders are
   ready ([arrivals.ts](../engine/arrivals.ts)). Building an object during play takes up to half a second of one frame.
 
 ## Loading screen
