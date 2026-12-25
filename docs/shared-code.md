@@ -71,6 +71,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 
 | To do this | Use |
 | --- | --- |
+| Wear a road and pavement: patches, trenches, oil under parked vehicles, iron with rust stains, gutter dirt and water, cracked and relaid slabs, gum and spills | [road-wear](../components/street/road-wear/index.ts): `carriageway` and `pavement`; the caller gives the places, as [street-wear](../world/kowloon/ground/tung-tau-tsuen/shops/street-wear.ts) does. |
 | Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
 | Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | Stand a tiled gas stove bench with a steamer or stock pot | [stove-bench](../components/household/stove-bench/index.ts) |

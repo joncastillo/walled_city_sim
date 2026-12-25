@@ -14,6 +14,7 @@ import { canvasMap } from '../../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { roadWear } from './roadwork'
+import { streetWear, wornEast } from './street-wear'
 import { parked, railings, road, sharedShift, stalls } from './plan'
 import { farSide } from '../../../north-block/farside'
 import { lampPost } from '../../../../../components/street/lamp-post'
@@ -61,11 +62,13 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   // The stage runs from x -29 to 57: the original 58 m and the 28 m of the Fable zone.
   const run = 58, east = 57, whole = east + 29, mid = (east - 29) / 2
   about(g, 'road-asphalt', () => { box(g, [mid, -0.07, (curb + farCurb) / 2], [whole, 0.14, curb - farCurb], paintedAsphalt())
-  roadWear(g, curb, farCurb, run) })
-  about(g, 'road-pavement', () => { box(g, [mid, -0.065, curb / 2], [whole, 0.13, -curb], slabs)
-  box(g, [mid, -0.062, (farCurb + farWalk) / 2 - .4], [whole, 0.124, farCurb - farWalk + .8], slabs) })
+  roadWear(g, curb, farCurb, run, wornEast) })
+  let walks!: [T.Mesh, T.Mesh]
+  about(g, 'road-pavement', () => { walks = [box(g, [mid, -0.065, curb / 2], [whole, 0.13, -curb], slabs),
+    box(g, [mid, -0.062, (farCurb + farWalk) / 2 - .4], [whole, 0.124, farCurb - farWalk + .8], slabs)] })
+  streetWear(g, -29, ...walks)
   for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
-    g.add(tag(pavementWear(-28.6, east, near, far, shop, seed), 'road-pavement'))
+    g.add(tag(pavementWear(-28.6, east, near, far, shop, seed, wornEast), 'road-pavement'))
   about(g, 'road-pavement', () => pavementThings(g, curb))
   g.add(tag(kerb(-28.6, east, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, east, farCurb - .078, 1), 'road-kerb'))
@@ -73,7 +76,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
     // Three lines part the four lanes; the middle one is doubled.
     for (const [k, z] of [(road.lanes[0] + road.lanes[1]) / 2, (curb + farCurb) / 2 + .09, (curb + farCurb) / 2 - .09, (road.lanes[2] + road.lanes[3]) / 2].entries()) {
       const dash = laneDash(n + k)
-      dash.position.set(x + (k % 3 ? 0 : 1.1), .003, z)
+      dash.position.set(x + (k % 3 ? 0 : 1.1), .0046, z)
       g.add(tag(dash, 'road-lane-markings'))
     }
   }
