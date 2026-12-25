@@ -125,10 +125,9 @@ export function podiumFront(west: number, east: number, step: number, front: num
       flats.paint(['#b98d62', '#8c9a7e', '#b5ad94', '#9a9c92', '#c0a878'][Math.floor(r() * 5)], x + .46, x + 3.54, base + .22, base + 1.0, front - .01, front + .012)
       for (let i = 0; i < 4; i++) flats.stain('dirt', x + .55 + i * .8 + r() * .4, sill - .14, .3 + r() * .5, .3 + r() * .7, front + .012)
       flats.stain('shade', x + 2, sill - .14, 3.2, .22, front + .016)
-      // A moulded edge round the panel, and here and there a patch where the paint has come off to the render.
+      // A moulded edge round the panel.
       for (const q of [base + .22, base + .97]) flats.paint('#c6c2b0', x + .46, x + 3.54, q, q + .03, front + .018, front + .03)
       for (const u of [.46, 1.99, 3.51]) flats.paint('#c6c2b0', x + u, x + u + .03, base + .252, base + .968, front + .018, front + .028)
-      if (r() < .45) flats.paint('#9d9a8c', x + .7 + r() * 2.3, x + 3.2, base + .3 + r() * .2, base + .55, front + .012, front + .014)
       if (goods) flats.clutter(x + .45, x + 1.35, sill, front + .1)
       if (cooled) {
         flats.cooler(x + 2.86, sill + .002, front, .3, false)
