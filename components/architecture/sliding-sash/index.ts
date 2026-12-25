@@ -52,7 +52,7 @@ export function slidingSash(o: T.Object3D, { width = 1.2, height = 1.25, seed = 
   const top = .3, under = height - top, inside = width - .07
   // Outer frame, transom and the two runners.
   for (const x of [-width / 2 + .019, width / 2 - .019]) box(o, [x, height / 2, 0], [.038, height, .056], m.paint)
-  for (const [y, tall] of [[.019, .038], [under, .05], [height - .019, .038]]) box(o, [0, y, 0], [width - .074, tall, .056], m.paint)
+  for (const [y, tall] of [[.019, .038], [under, .05], [height - .019, .038]]) box(o, [0, y, 0], [width - .076, tall, .056], m.paint)
   for (const z of [-.001, .027]) box(o, [0, .043, z], [inside, .008, .005], m.iron)
   // The top light, divided as wide as the sashes below.
   const count = Math.max(2, Math.round(width / .55)), each = inside / count

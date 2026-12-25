@@ -209,13 +209,13 @@ function dumpling() {
 
 function tray(g: T.Group, y: number, seed: number, filled: number) {
   const r = random(seed)
-  box(g, [.69, .01, .4], [0, y + .005, .232], wood())
+  box(g, [.682, .01, .392], [0, y + .007, .232], wood())
   for (const z of [.028, .436]) box(g, [.69, .04, .012], [0, y + .02, z], bamboo())
   for (const x of [-.339, .339]) box(g, [.012, .04, .396], [x, y + .02, .232], bamboo())
-  shade(g, .72, .46, [0, y + .0108, .232], '#efe8d4', .5, true)
+  shade(g, .72, .46, [0, y + .0128, .232], '#efe8d4', .5, true)
   for (let row = 0; row < 4; row++) for (let i = 0; i < 8; i++) {
     if ((row * 8 + i) / 32 >= filled) return
-    add(g, dumpling(), dough(), [-.287 + i * .082 + (r() - .5) * .008, y + .01, .09 + row * .094 + (r() - .5) * .008], [0, (r() - .5) * .3, 0])
+    add(g, dumpling(), dough(), [-.287 + i * .082 + (r() - .5) * .008, y + .012, .09 + row * .094 + (r() - .5) * .008], [0, (r() - .5) * .3, 0])
   }
 }
 
