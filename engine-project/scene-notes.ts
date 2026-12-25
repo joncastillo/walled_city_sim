@@ -14,9 +14,9 @@ declare module '../engine/scene-notes' {
     // world/kowloon/ground/kwong-ming/keung writes this while developing. Capture tools ask what he is doing.
     keung?: () => string
 
-    // world/kowloon/ground/tung-tau-tsuen/fable-zone writes this. It builds one more of the zone's objects.
-    // apps-project/main.ts calls it while the loading screen waits for shaders.
-    buildNext?: () => void
+    // world/kowloon/ground/tung-tau-tsuen/fable-zone writes this. It builds one more of the zone's objects and
+    // returns how many are left. apps-project/main.ts calls it on the loading screen.
+    buildNext?: () => number
 
     // The north block. Its street life and furniture write the boxes a walker cannot enter, and its walk reads
     // them. Its weather or preview writes 'enclose', which the walk calls with the player's place.
