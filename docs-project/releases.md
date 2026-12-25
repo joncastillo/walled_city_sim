@@ -72,6 +72,9 @@ A new asset folder or file type must be added to the allow list in
 
 ## Get the rented workers' patches from the TX2 and merge them
 
+The short guide for the owner, with the page, the loop and what to do when a
+button seems dead, is [merge the helpers' patches](merge-patches.md).
+
 Each rented machine sends its finished commits to the TX2 by itself, as a
 Git bundle, within a minute of every commit. Nothing reaches main until
 this PC fetches, checks and merges them. The full account is in the
