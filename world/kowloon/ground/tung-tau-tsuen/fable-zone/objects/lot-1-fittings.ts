@@ -296,15 +296,16 @@ export function clutter(s: Set, x0: number, x1: number, y: number, zf: number, z
 // A panelled timber door in its frame, set back in a wall opening: x0 to x1 and y0 up are the opening, zf the wall
 // face. Jambs and head, a leaf of stiles and rails with two sunk panels, a knob on a plate, hinge knuckles, a
 // cement threshold, and over it a fanlight with glass and iron bars. `gate` draws a folding steel gate half
-// across in front; `curtain` leaves the doorway open behind a cotton door curtain hung on a wire.
-export function panelDoor(s: Set, x0: number, x1: number, y0: number, zf: number, paint: string, r: () => number, kind: 'shut' | 'gate' | 'curtain' = 'shut') {
-  const high = 1.98, head = y0 + high, top = y0 + 2.3, zl = zf + .06, frame = blend(paint, '#5a5347', .25), worn = blend(paint, '#8a7a62', .4)
+// across in front; `curtain` leaves the doorway open behind a cotton door curtain hung on a wire. The frame
+// starts `inset` behind the wall face and is 9 cm deep.
+export function panelDoor(s: Set, x0: number, x1: number, y0: number, zf: number, paint: string, r: () => number, kind: 'shut' | 'gate' | 'curtain' = 'shut', inset = .03) {
+  const high = 1.98, head = y0 + high, top = y0 + 2.3, zl = zf + inset + .03, zb = zf + inset + .09, frame = blend(paint, '#5a5347', .25), worn = blend(paint, '#8a7a62', .4)
   // The dark of the room, and the frame round leaf and fanlight.
-  s.plain.span(x0, x1, y0, top, zf + .185, zf + .19, '#14120f')
-  for (const x of [x0, x1 - .045]) s.plain.span(x, x + .045, y0, top, zf + .03, zf + .12, frame)
-  s.plain.span(x0 + .045, x1 - .045, head, head + .045, zf + .03, zf + .12, frame)
-  s.plain.span(x0 + .045, x1 - .045, top - .04, top, zf + .03, zf + .12, frame)
-  s.render.span(x0, x1, y0, y0 + .035, zf - .03, zf + .12, '#8f8b80', { drip: x0 * .7 })
+  s.plain.span(x0, x1, y0, top, zb + .002, zb + .007, '#14120f')
+  for (const x of [x0, x1 - .045]) s.plain.span(x, x + .045, y0, top, zf + inset, zb, frame)
+  s.plain.span(x0 + .045, x1 - .045, head, head + .045, zf + inset, zb, frame)
+  s.plain.span(x0 + .045, x1 - .045, top - .04, top, zf + inset, zb, frame)
+  s.render.span(x0 + .045, x1 - .045, y0, y0 + .035, zf - .03, zb, '#8f8b80', { drip: x0 * .7 })
   // Fanlight: dusty glass 3 cm behind three bars.
   s.sheet.face((x0 + x1) / 2, (head + .045 + top - .04) / 2, zl + .03, x1 - x0 - .09, top - head - .085, s.rect(r() < .5 ? 'panePaper' : 'pane'))
   for (let i = 1; i < 4; i++) s.iron.rod([x0 + (x1 - x0) * i / 4, head + .045, zl], [x0 + (x1 - x0) * i / 4, top - .04, zl], .006, '#4a4038', 4)

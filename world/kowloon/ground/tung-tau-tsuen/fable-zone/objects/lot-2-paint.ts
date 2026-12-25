@@ -126,33 +126,57 @@ function wisps(c: C2) {
   }
 }
 
-// Steam that moves. Each sheet of a plume shows the wisps sliding up it at two speeds, swaying more the higher
-// they go, inside an outline that is narrow at the pot, spreads, and is gone by the top. A sheet seen edge on
-// would show as a bright line, so it fades as it turns its edge to the eye. tick is each sheet's onBeforeRender.
+// Steam that has volume. A plume is many soft puffs, each a small card that always faces the eye. A puff is
+// born at the pot, rises, swells and thins, and is carried off sideways by a slow shifting draught, more the
+// higher it is; then it is born again. Every card of a plume holds the same point (the source) and three
+// numbers: its own start in the cycle, the plume's height and the puff's size. One mesh and one draw a plume.
+// tick is the mesh's onBeforeRender.
 let vapour: { material: T.MeshBasicMaterial, tick: () => void } | undefined
 export function risingSteam() {
   if (vapour) return vapour
-  const time = { value: 0 }
-  const material = new T.MeshBasicMaterial({ name: 'lot-2-steam', map: canvasMap(128, 128, wisps), transparent: true, depthWrite: false, opacity: .85, side: T.DoubleSide })
+  const time = { value: 0 }, wind = { value: new T.Vector2() }
+  const material = new T.MeshBasicMaterial({ name: 'lot-2-steam', map: canvasMap(128, 128, wisps), transparent: true, depthWrite: false, opacity: .36 })
   material.onBeforeCompile = shader => {
-    shader.uniforms.time = time
-    // How squarely the sheet faces the eye, along the line of sight to this very point.
-    shader.vertexShader = 'varying float vFace;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvFace = abs(dot(normalize(normalMatrix * normal), normalize(mvPosition.xyz)));')
-    shader.fragmentShader = 'uniform float time; varying float vFace;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
-      float sheet = floor(vMapUv.x), across = fract(vMapUv.x), rise = vMapUv.y;
-      float sway = sin(rise * 5. - time * .9 + sheet * 2.1) * .11 * rise + sin(rise * 11. - time * 1.7 + sheet) * .03;
-      float wisp = texture2D(map, vec2(across * .9 + sway + sheet * .37, rise * .8 - time * .16)).a
-        + texture2D(map, vec2(across * 1.7 - sway + sheet * .61, rise * 1.5 - time * .27)).a;
-      // Clots and gaps, not an even haze.
-      wisp = smoothstep(.12, .85, wisp) * .8;
-      float wide = mix(.12, .4, rise), off = abs(across + sway - .5);
-      // Soft to its very middle, so no core stands as a column; and it never reaches the sheet's own edges,
-      // which would show as straight lines.
-      float plume = pow(1. - smoothstep(0., wide, off), 1.5) * smoothstep(0., .07, rise) * (1. - smoothstep(.35, .95, rise))
-        * smoothstep(0., .16, across) * smoothstep(1., .84, across);
-      diffuseColor = vec4(vec3(1.), wisp * plume * opacity * smoothstep(.3, .8, vFace));`)
+    shader.uniforms.time = time; shader.uniforms.wind = wind
+    shader.vertexShader = 'uniform float time; uniform vec2 wind; attribute vec3 puff; varying float vAge; varying float vSeed;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+      float age = fract(time * (.16 + fract(puff.x * 7.3) * .08) + puff.x), lift = 1. - (1. - age) * (1. - age);
+      vec3 at = position + vec3(0., lift * puff.y, 0.);
+      float carried = age * age * puff.y;
+      at.x += wind.x * carried + sin(age * 6. + puff.x * 40.) * .035 * age + (fract(puff.x * 13.7) - .5) * puff.z * .5;
+      at.z += wind.y * carried + cos(age * 5. + puff.x * 31.) * .035 * age + (fract(puff.x * 29.1) - .5) * puff.z * .5;
+      vec4 mvPosition = modelViewMatrix * vec4(at, 1.);
+      mvPosition.xy += (uv - .5) * puff.z * (.45 + age * 1.9);
+      gl_Position = projectionMatrix * mvPosition;
+      vAge = age; vSeed = puff.x;`)
+    shader.fragmentShader = 'varying float vAge; varying float vSeed;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 p = vMapUv - .5;
+      float turn = vSeed * 6.283 + vAge * 1.4, c = cos(turn), s = sin(turn);
+      vec2 q = mat2(c, -s, s, c) * p;
+      float wisp = texture2D(map, q * .7 + vSeed * 7.).a + texture2D(map, q * 1.5 + vSeed * 3. + vAge * .25).a;
+      float soft = 1. - smoothstep(.15, 1., length(p) * 2.);
+      float life = smoothstep(0., .1, vAge) * (1. - smoothstep(.3, 1., vAge));
+      diffuseColor = vec4(vec3(1.), soft * (.3 + .7 * smoothstep(.1, .9, wisp)) * life * opacity);`)
   }
-  return vapour = { material, tick: () => { time.value = performance.now() / 1000 } }
+  return vapour = { material, tick: () => { const t = performance.now() / 1000; time.value = t; wind.value.set(.1 + Math.sin(t * .23) * .14 + Math.sin(t * .71) * .04, Math.sin(t * .31) * .07 - .03) } }
+}
+
+// One plume: `count` puffs from a source `wide` across, rising `high`.
+export function plume(x: number, y: number, z: number, wide: number, high: number, count: number) {
+  const at: number[] = [], uv: number[] = [], puff: number[] = [], index: number[] = []
+  for (let i = 0; i < count; i++) {
+    const seed = (i * .618034) % 1
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { at.push(x, y, z); uv.push(u, v); puff.push(seed, high, wide) }
+    index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3)
+  }
+  const geo = new T.BufferGeometry(), steam = risingSteam()
+  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('puff', new T.Float32BufferAttribute(puff, 3)); geo.setIndex(index)
+  // The cards are moved in the shader, so the mesh is given the room the whole plume takes.
+  geo.boundingSphere = new T.Sphere(new T.Vector3(x, y + high / 2, z), high)
+  const mesh = new T.Mesh(geo, steam.material)
+  mesh.renderOrder = 3
+  mesh.name = 'lot-2-steam'
+  mesh.onBeforeRender = steam.tick
+  return mesh
 }
 
 export type ShopMaps = ReturnType<typeof make>
