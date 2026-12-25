@@ -10,7 +10,9 @@ import { alleyWall } from './packing-alley-wall'
 import { wrappingBench } from './packing-wrappers'
 import { wrappersCrew } from '../../../../components/characters/people/wrappers-crew'
 import { passageTable } from './passage-table'
-import { passagePeople } from '../../../../components/characters/people/passage-people'
+import { passageWorkshop } from './passage-workshop'
+import { passageFloor } from './passage-floor'
+import { passagePeople, backWorker } from '../../../../components/characters/people/passage-people'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { loadPeople, loadCrowd } from '../../../../components/characters/people'
 import { packingCrew } from '../../../../components/characters/people/packers'
@@ -66,6 +68,11 @@ export function packing(): Shop {
     g.add(who)
   }
   said('lane-passage-people')
+  // The back workshop through the far door.
+  passageWorkshop(g, backWorker())
+  said('lane-packing')
+  g.add(passageFloor())
+  said('lane-passage-corner')
   floorContact(g)
   return { group: g, footprint: { width: 2.4, depth: 5.9 }, solids: [[.0, .7, -3.1, -1.1], [-.05, .7, -.15, .45], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
 }
