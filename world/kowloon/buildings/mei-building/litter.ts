@@ -6,9 +6,9 @@ import { random } from '../../../../engine/objects'
 import { fine, type FineKind } from '../../../../materials/fine'
 import { stair } from './plan'
 
-export const litterFinish = (kind: FineKind) => new T.MeshStandardMaterial({ map: fine(kind), vertexColors: true, roughness: .93, side: T.DoubleSide })
+const finish = (kind: FineKind) => new T.MeshStandardMaterial({ map: fine(kind), vertexColors: true, roughness: .93, side: T.DoubleSide })
 
-export function tint(geometry: T.BufferGeometry, color: string, r: () => number, spread = .25) {
+function tint(geometry: T.BufferGeometry, color: string, r: () => number, spread = .25) {
   // Indexed pieces are soft things (paper, dirt): shade them smoothly. The rest are stones and keep their facets.
   const soft = !!geometry.index
   if (soft) geometry.computeVertexNormals()
@@ -24,7 +24,7 @@ export function tint(geometry: T.BufferGeometry, color: string, r: () => number,
 }
 
 // A torn, creased sheet: a fine grid with a ragged outline, rumpled over a few slanting folds.
-export function sheet(w: number, d: number, lift: number, r: () => number) {
+function sheet(w: number, d: number, lift: number, r: () => number) {
   const g = new T.PlaneGeometry(w, d, 10, 8), p = g.attributes.position
   const folds = [0, 1, 2].map(() => ({ a: r() * 7, off: (r() - .5) * Math.min(w, d) * .7, high: r() * lift * .7 }))
   const ragged = [r() * 7, r() * 7, .1 + r() * .2]
@@ -41,7 +41,7 @@ export function sheet(w: number, d: number, lift: number, r: () => number) {
 }
 
 // Print on a scrap: rows of dark strokes and a coloured band, painted into its corners.
-export function printed(flat: T.BufferGeometry, r: () => number) {
+function printed(flat: T.BufferGeometry, r: () => number) {
   const p = flat.attributes.position, c = flat.attributes.color
   const rows = 180 + r() * 250, band = r()
   for (let i = 0; i < p.count; i += 3) {
@@ -53,7 +53,7 @@ export function printed(flat: T.BufferGeometry, r: () => number) {
 }
 
 // A little drift of packed dirt: a flattened, lumpy heap with a feathered foot.
-export function drift(long: number, deep: number, high: number, r: () => number) {
+function drift(long: number, deep: number, high: number, r: () => number) {
   const g = new T.CircleGeometry(1, 18), p = g.attributes.position
   g.rotateX(-Math.PI / 2)
   for (let i = 0; i < p.count; i++) {
@@ -146,7 +146,7 @@ export function flightLitter(seed: number, entry: number, low: number, rise: num
   const out = new T.Group()
   for (const [list, kind] of [[parts, 'paper'], [leaves, 'leaf']] as const) {
     if (!list.length) continue
-    const mesh = new T.Mesh(mergeGeometries(list), litterFinish(kind))
+    const mesh = new T.Mesh(mergeGeometries(list), finish(kind))
     mesh.userData.excludeFromBake = true
     out.add(mesh)
   }
