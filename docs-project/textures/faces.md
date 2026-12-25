@@ -1,5 +1,7 @@
 # Review one face
 
+The owner chose MetaHuman for all characters on 2026-12-26; see [MetaHuman characters](metahuman.md). The routes below stay for reference until that route is in the game.
+
 Follow the [likeness guide](../../ai_automation/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
 Keep the fictional character recognizable. Use age-appropriate photos,
 especially for Mei. Check who owns shared rig files before editing.
