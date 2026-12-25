@@ -4,8 +4,9 @@
 
 For each machine: fetch its branch over SSH as refs/workers/ID, merge it, compile, commit. A machine that cannot be
 reached, or that no longer exists, is read from the newest patch it sent to the TX2 by itself (from_tx2.py), so
-finished tasks are never stuck on a machine. --fetch only fetches: nothing is merged. If the plain merge
-conflicts it is tried again taking the worker's side in the conflicting places only. Never merged: changes to Kwong
+finished tasks are never stuck on a machine. --fetch only fetches: nothing is merged. A merge that conflicts is
+left for a hand merge or for the machine's own repair: taking one side in the conflicting places lost the other
+machine's work and doubled calls (2026-12-25). Never merged: changes to Kwong
 Wing, research photos, .claude or AGENTS.md, and Fable zone changes whose commit was not made by Claude Fable.
 
 A merge that does not compile is refused and noted in refused.json with this checkout's head. Once that head is on
@@ -89,14 +90,11 @@ for mid in list(live) + gone + kept:
         continue
     how = 'merged' if direct else 'merged from its TX2 patch'
     if not git('merge', '--no-ff', '--no-commit', ref, ok=True):
+        left = git('diff', '--name-only', '--diff-filter=U')
         git('merge', '--abort')
-        how = "merged, worker's side kept where both changed"
-        if not git('merge', '--no-ff', '--no-commit', '-X', 'theirs', ref, ok=True):
-            left = git('diff', '--name-only', '--diff-filter=U')
-            git('merge', '--abort')
-            print(mid, 'CONFLICT, the machine will merge main itself:', left.replace('\n', ', ')[:300])
-            note_refused(mid, True)
-            continue
+        print(mid, 'CONFLICT, needs a hand merge or the machine\'s own repair:', left.replace('\n', ', ')[:300])
+        note_refused(mid, True)
+        continue
     touched = git('diff', '--cached', '--name-only', 'HEAD').splitlines()
     bad = [path for path in touched if BARRED.match(path)]
     check = subprocess.run('npx tsc --noEmit', shell=True, cwd=ROOT, capture_output=True, text=True)
