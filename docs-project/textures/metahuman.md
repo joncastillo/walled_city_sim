@@ -2,7 +2,8 @@
 
 The owner chose MetaHuman for all characters on 2026-12-26. This page records
 the route that was tried on the barber and what is still open. The older
-routes are in [faces](faces.md).
+routes are in [faces](faces.md). The prompt that starts a session on this work
+is in [the MetaHuman prompt](metahuman-prompt.md).
 
 Status: a trial. The barber's head was fitted, painted and exported. Nothing
 from this route is in the game yet.
