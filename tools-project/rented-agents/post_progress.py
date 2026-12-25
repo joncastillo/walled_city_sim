@@ -22,6 +22,9 @@ NOT_OBJECTS = ('note', 'the', 'what', 'merge', 'reconcile', 'inventory')
 ZONE = ROOT / 'world' / 'kowloon' / 'ground' / 'tung-tau-tsuen' / 'fable-zone' / 'objects'
 BOARD = ROOT / '.local' / 'board' / 'gallery.json'
 STATES = ('Done', 'Processing', 'Pending', None)
+NEWS = HERE / 'news.json'      # the newest results, for the public progress page
+fresh_news = []
+stamp = lambda seconds: datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def group(key):
@@ -64,6 +67,8 @@ def events():
     record = json.loads((HERE / 'refine.json').read_text(encoding='utf-8')) if (HERE / 'refine.json').exists() else {}
     entry = lambda key: key if key in known else 'worker/' + key      # an object already on the page keeps its own row
     made = []
+    seed = not NEWS.exists()      # the first time, the last result of every machine starts the list
+    fresh_news.clear()
     for folder in sorted(BACKUP.glob('*/latest')):
         mid = folder.parent.name
         job = assign.get(mid, {})
@@ -90,6 +95,12 @@ def events():
             refined = record.get(re.sub(r'^refine/|\s*\(refined\)$', '', key), {})
             good = refined.get('state') in ('done', 'stalled')      # the last tries brought no gain (refine_queue.py)
             state = ('Done' if good else 'Processing') if merged else 'Processing' if alive else 'Pending' if fetched else None
+            if first or (seed and n == len(lines) - 1):
+                checked = re.search(r'\|\s*checked\s+(\d{1,3})', changed)
+                fresh_news.append({'id': uid, 'at': stamp(time.time() if first and not seed else status.stat().st_mtime), 'by': who, 'model': 'Claude ' + model.capitalize(),
+                                   'title': job.get('titles', {}).get(key) or key.replace('/', ' / '), 'group': group(key), 'own': score,
+                                   'checked': int(checked.group(1)) if checked and int(checked.group(1)) <= 100 else None,
+                                   'weakest': weakest[:160], 'changed': re.sub(r'\s*\|\s*checked.*$', '', changed)[:260]})
             if not first:
                 if posted[uid] not in STATES: posted[uid] = state      # ledgers written before states were kept
                 if posted[uid] == state: continue
@@ -125,6 +136,21 @@ def events():
     return made, posted
 
 
+def share_news():
+    """Keep the newest results and send them to the contributor service, where the public progress page reads them
+    (GET /api/contribute/news). Words and scores only: no pictures leave this PC here."""
+    kept = json.loads(NEWS.read_text(encoding='utf-8')) if NEWS.exists() else []
+    seen = set()
+    kept = [row for row in sorted(fresh_news + kept, key=lambda row: row['at'], reverse=True) if not (row['id'] in seen or seen.add(row['id']))][:120]
+    NEWS.write_text(json.dumps(kept, indent=0), encoding='utf-8')
+    sys.path.insert(0, str(ROOT / 'tools-project' / 'contribute'))
+    try:
+        import owner
+        owner.call('PUT', 'news', {'at': stamp(time.time()), 'items': kept[:80]})
+    except (Exception, SystemExit) as problem:
+        print('news not sent:', str(problem)[:120], flush=True)
+
+
 def main():
     made, posted = events()
     print(time.strftime('%H:%M:%S'), len(made), 'new entries', flush=True)
@@ -133,6 +159,7 @@ def main():
         sys.stdout = open(sys.stdout.fileno(), 'w', encoding='utf-8', errors='replace')
         for e in made: print(e.get('status', 'unchanged'), '|', e['group'], '|', e['title'][:60], '|', 'picture' if 'shot' in e else '', '|', e['note'][:90])
         return
+    share_news()
     for at in range(0, len(made), 40):
         part = made[at:at + 40]
         record = HERE / 'post-record.json'

@@ -136,7 +136,8 @@ while True:
             # it merges main and repairs its own work before it takes anything new.
             if repair(machine):
                 continue
-            batch = next((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), None)
+            # The batch with the highest priority goes first (refine_queue.py sets it: Mei's building, then alley and road).
+            batch = max((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), key=lambda b: b.get('priority', 0), default=None)
             if not batch:
                 # Nothing fits. Have it merge main once, so that its work can be merged here and it can take Fable work.
                 subprocess.run([sys.executable, str(TOOLS / 'fleet.py'), 'keep', str(machine['id'])], cwd=ROOT, capture_output=True, timeout=120)

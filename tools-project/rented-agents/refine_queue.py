@@ -128,6 +128,15 @@ def held():
     return keys, queue
 
 
+def priority(batch):
+    """The feeder hands out the batch with the highest priority first. Mei's building comes first (owner, 2026-12-25),
+    then the alley and the road, then everything else."""
+    key = re.sub(r'^refine/', '', batch['keys'][0])
+    if key.startswith(('b1-', 'queue/')) or 'meis-building' in key or 'mei-building' in key:
+        return 2
+    return 1 if key.startswith(ORDER[0] + ORDER[1]) else 0
+
+
 def batches(record, busy):
     """One batch for each group that has unfinished objects and none of them queued or held."""
     groups = {}
@@ -177,6 +186,9 @@ def main():
         # Refining what exists comes before building new things: new photo builds wait behind these.
         first_new = next((n for n, batch in enumerate(queue) if batch['keys'][0].startswith('photo/')), len(queue))
         queue[first_new:first_new] = made
+    if any('priority' not in batch for batch in queue):
+        for batch in queue:
+            batch.setdefault('priority', priority(batch))
         QUEUE.write_text(json.dumps(queue, indent=1), encoding='utf-8')
 
 
