@@ -1,6 +1,6 @@
 //<dried-shrimp
 import { repaint } from '../../../../materials/painted'
-import { shrimpScoop } from './shrimp-scoop'
+import { shrimpBin } from './dried-shrimp'
 //dried-shrimp>
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -97,20 +97,6 @@ const matting=new T.MeshStandardMaterial({roughness:.85,map:canvasMap(512,360,c=
   }
 })})
 
-const shrimp=new T.MeshStandardMaterial({roughness:.87,map:canvasMap(256,256,c=>{
-  const r=random(159)
-  c.fillStyle='#873e24'
-  c.fillRect(0,0,256,256)
-  c.lineWidth=3
-  for(let i=0;i<4000;i++){
-    const a=r()*6
-    c.strokeStyle=['#d07942','#923a22','#eda968','#b45826','#6e3523'][i%5]
-    c.beginPath()
-    c.arc(256*r(),256*r(),2+r()*4,a,a+3.6)
-    c.stroke()
-  }
-})})
-
 //<card-gamngau
 // Brush-written cards, each with its price by the catty. The golden hook and dried shrimp cards are painted pictures.
 const cards=([['\u8766\u7c73','$8'],['',''],['','']] as const).map(([text,price],i)=>
@@ -158,15 +144,6 @@ function binPaper(){
   })
 }
 
-// The three grades differ in colour: small peeled shrimp, golden hooks and the darker whole dried ones.
-let grades:{heap:T.Material,pieces:T.Material}[]|undefined
-function shrimpGrades(){
-  return grades??=['#ffffff','#ffdca0','#d99a86'].map(tone=>{
-    const under=shrimp.clone();under.color.set(tone)
-    return {heap:under,pieces:new T.MeshStandardMaterial({vertexColors:true,color:tone,roughness:.55})}
-  })
-}
-
 export function dryGoods(into:T.Group,y:number,seed:number) {
   // Loose small goods take the lamps as they are: in the lane's light map their heaps came out black.
   const g=new T.Group()
@@ -174,18 +151,9 @@ export function dryGoods(into:T.Group,y:number,seed:number) {
   into.add(g)
   for(let i=0;i<3;i++){
     const z=(i-1)*.263
-    const paper=binPaper()[(i+seed)%3], grade=shrimpGrades()[i]
-    box(g,[0,y+.006,z],[.35,.012,.253],paper)
-    for(const side of [-1,1])
-      box(g,[0,y+.094,z+side*.121],[.35,.164,.011],paper)
-    box(g,[.169,y+.094,z],[.012,.164,.231],paper)
-    box(g,[-.169,y+.069,z],[.012,.114,.231],paper)
-    box(g,[0,y+.064,z],[.326,.104,.231],grade.heap)
-    const pile=new T.Mesh(new T.SphereGeometry(1,16,9,0,Math.PI*2,0,Math.PI/2),grade.heap)
-    pile.position.set(0,y+.108,z)
-    pile.scale.set(.15,.074,.104)
-    g.add(pile)
-    good(g,'shrimps',[0,y+.108,z],i%2*Math.PI,{Shrimp:grade.pieces},[1,.95+.12*Math.sin(seed+i),1])
+    //<dried-shrimp
+    shrimpBin(g,y,z,i,seed,binPaper()[(i+seed)%3])
+    //dried-shrimp>
     //<card-gamngau
     // The golden hook card is carton with a back and an edge, and its stick really holds it.
     if(i===1){
@@ -208,9 +176,6 @@ export function dryGoods(into:T.Group,y:number,seed:number) {
     card.rotateZ(.115*Math.sin(i+seed))
     g.add(tag(card, i?'shop-card-hagon':'shop-card-haamai'))
   }
-  //<dried-shrimp
-  shrimpScoop(g,y)
-  //dried-shrimp>
 }
 
 export function bottleRow(g:T.Group,y:number,seed:number) {
