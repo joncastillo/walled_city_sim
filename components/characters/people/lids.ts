@@ -4,7 +4,8 @@ import * as T from 'three'
 // of the eye. Paint that skin over, with a lash line along its lower edge. One repaint for each head atlas.
 const painted = new WeakMap<T.Texture, T.Texture>()
 
-export function closableLids(map: T.Texture, geometry: T.BufferGeometry, blink: number) {
+// photo is for a head painted from a photo (own_head.py): one flat tone reads as a grey disc on it.
+export function closableLids(map: T.Texture, geometry: T.BufferGeometry, blink: number, photo = false) {
   const done = painted.get(map)
   if (done) return done
   const image = map.image as CanvasImageSource & { width: number, height: number }
@@ -43,12 +44,39 @@ export function closableLids(map: T.Texture, geometry: T.BufferGeometry, blink: 
     }).sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2])
     const tone = Array.from(samples[Math.floor(samples.length * .6)].slice(0, 3))
     const colour = (dim: number) => `rgb(${tone.map(x => Math.round(x * dim)).join()})`
+    if (photo) {
+      // Copy the cheek under the eye over the lid and the fold above it, so both keep this face's colour and grain.
+      const rows = lid.flat().map(i => point(i)[1])
+      const down = (Math.max(...rows) - Math.min(...rows)) * 2.5
+      const patch = document.createElement('canvas')
+      patch.width = canvas.width
+      patch.height = canvas.height
+      const p = patch.getContext('2d')!
+      // A soft mask, so the copy has no edge.
+      p.filter = `blur(${canvas.width / 600}px)`
+      p.lineWidth = canvas.width / 300
+      for (const t of [...lid, ...fold.filter(t => t.reduce((sum, i) => sum + at.getY(i), 0) / 3 >= height + .002)]) {
+        p.beginPath()
+        for (const i of t) p.lineTo(...point(i))
+        p.closePath()
+        p.fill()
+        p.stroke()
+      }
+      p.filter = 'none'
+      p.globalCompositeOperation = 'source-in'
+      p.drawImage(canvas, 0, -down)
+      // Lids sit a little in the shade of the brow.
+      p.globalCompositeOperation = 'source-atop'
+      p.fillStyle = 'rgba(70, 35, 20, .22)'
+      p.fillRect(0, 0, patch.width, patch.height)
+      c.drawImage(patch, 0, 0)
+    }
     c.fillStyle = c.strokeStyle = colour(.88)
     c.lineWidth = canvas.width / 700
     c.lineJoin = c.lineCap = 'round'
     // The skin between the lid and the brow stretches in a blink, so its painted crease is softened.
     c.globalAlpha = .75
-    for (const t of fold) {
+    for (const t of photo ? [] : fold) {
       if (t.reduce((sum, i) => sum + at.getY(i), 0) / 3 < height + .002) continue
       c.beginPath()
       for (const i of t) c.lineTo(...point(i))
@@ -59,8 +87,10 @@ export function closableLids(map: T.Texture, geometry: T.BufferGeometry, blink: 
       c.beginPath()
       for (const i of t) c.lineTo(...point(i))
       c.closePath()
-      c.fill()
-      c.stroke()
+      if (!photo) {
+        c.fill()
+        c.stroke()
+      }
       for (let k = 0; k < 3; k++) {
         const a = t[k], b = t[(k + 1) % 3], key = edge(a, b)
         if (margin.has(key)) margin.delete(key)
@@ -70,7 +100,8 @@ export function closableLids(map: T.Texture, geometry: T.BufferGeometry, blink: 
     // The lashes: the lower part of the lid's outline.
     c.strokeStyle = colour(.42)
     c.lineWidth = canvas.width / 800
-    for (const [a, b] of margin.values()) {
+    // A photo head has its own lash line; a drawn one shows as a jagged edge at the corners.
+    for (const [a, b] of photo ? [] : margin.values()) {
       if ((at.getY(a) + at.getY(b)) / 2 > height) continue
       c.beginPath()
       c.moveTo(...point(a))

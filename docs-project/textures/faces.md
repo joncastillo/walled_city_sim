@@ -197,6 +197,12 @@ The salon hairdresser was made this way on 2026-12-25. `own_head.py` copies the
 fitted head into its own file, so only that one person changes. Its marks are in
 [barber-points.json](../../tools-project/faces/barber-points.json).
 
+If a painted side view puts an ear off the shaped one, mark both in
+`<folder>/name-v-ears.json` and run `head.py` again (the format is in the file;
+the hairdresser's are in
+[barber-ears.json](../../tools-project/faces/barber-ears.json)). The game gives
+an own head its own lid colour and a little fill light in the eyes and mouth.
+
 Judge it close up from the front, side and profile.
 
 ### Not done yet

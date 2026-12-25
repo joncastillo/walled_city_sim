@@ -153,6 +153,12 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       look.emissiveMap = look.map
       look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : .09)
     }
+    // Beside skin painted from a photo, the cast's unlit eyes and teeth read as black holes: give them some fill.
+    if (part !== shared && /^(Eyes|Mouth)/.test(part.material.name)) {
+      const inner = look as T.MeshPhongMaterial
+      inner.emissiveMap = inner.map
+      inner.emissive.set('#ffffff').multiplyScalar(part.material.name.startsWith('Eyes') ? .16 : .3)
+    }
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
@@ -175,9 +181,11 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       bones.head.add(mesh)
     }
     mesh.name = part.name
+    const lit = mesh.material as T.MeshPhysicalMaterial, unpainted = lit.map
     const blink = part.morphTargetDictionary?.blink
     const skinned = mesh.material as T.MeshPhysicalMaterial
-    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink)
+    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink, part !== shared)
+    if (part !== shared && lit.emissiveMap === unpainted) lit.emissiveMap = lit.map
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
       mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)

@@ -132,6 +132,10 @@ for side in (eyes[:, 0] < 0, eyes[:, 0] >= 0):
     lids = np.linalg.norm(pos[who + 'Head'] - c, axis=1) < .02
     eyes[side] += (warp(pos[who + 'Head'][lids]) - pos[who + 'Head'][lids]).mean(0) + [0, -.0012, 0]
 fitted[who + 'Eyes'] = eyes
+# A thinner chin than the cast head's can let the gums through under the lower lip as the jaw opens: seat the
+# teeth and tongue 3 mm further back. The noodle maker's mouth is its own painted one and stays.
+if who != 'maker':
+    fitted[who + 'Mouth'] = fitted[who + 'Mouth'] - [0, .003, 0]
 
 # Draw the skin onto the photo head's surface, except round the eyes and lips, whose edges must stay whole.
 head = fitted[who + 'Head']
