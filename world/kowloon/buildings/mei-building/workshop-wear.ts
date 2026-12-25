@@ -1,10 +1,9 @@
 // Wear and wiring for the 3/F sewing workshop's room, laid over the shell's finishes (sewing-finish.ts).
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { scan } from '../../../../materials/scans'
-import { workshopLitter } from './workshop-litter'
 import { workshopPapers } from './workshop-papers'
-import { workshopWiring } from './workshop-wiring'
 
 // Old limewash under years of irons, cigarettes and leaks: flakes fallen in ragged patches to the grey screed, brown
 // water rings, soot over the lamps and fans. The beams have rusted bars showing through their broken soffits.
@@ -54,6 +53,49 @@ const ceiling = `
   wearRough = .95;
 `
 
+// Surface wiring: steel conduit saddled to the slab from the switch riser, junction boxes at each branch, dipping
+// under the beam where it has to cross.
+function conduit(shell: T.Object3D) {
+  const steel = new T.MeshStandardMaterial({ color: '#4b4a43', metalness: .45, roughness: .55 })
+  const tin = new T.MeshStandardMaterial({ color: '#77735f', metalness: .35, roughness: .6 })
+  // Built in the shell's 2/F frame.
+  const up = 8.103, under = 8.005
+  const add = (shape: T.BufferGeometry, finish: T.Material, x: number, y: number, z: number) => {
+    const mesh = new T.Mesh(shape, finish)
+    mesh.position.set(x, y, z)
+    mesh.userData.excludeFromBake = true
+    shell.add(mesh)
+    return mesh
+  }
+  const run = (...points: [number, number, number][]) => {
+    for (let i = 1; i < points.length; i++) {
+      const a = new T.Vector3(...points[i - 1]), b = new T.Vector3(...points[i])
+      const along = b.clone().sub(a), length = along.length()
+      const mid = a.add(b).multiplyScalar(.5)
+      add(new T.CylinderGeometry(.011, .011, length + .012, 8), steel, mid.x, mid.y, mid.z)
+        .quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along.normalize())
+      if (length > .45 && Math.abs(along.y) < .01) for (let d = -length / 2 + .2; d < length / 2; d += .55)
+        add(new T.BoxGeometry(.03, .026, .03), tin, mid.x + along.x * d, mid.y + .003, mid.z + along.z * d)
+    }
+  }
+  const box = (x: number, z: number) => {
+    add(new T.CylinderGeometry(.042, .042, .032, 14), tin, x, up + .001, z)
+    add(new T.CylinderGeometry(.034, .034, .006, 14), steel, x, up - .018, z)
+  }
+  // Over (under) the beam at z = -.62 in a tight offset.
+  const hop = (x: number, from: number, to: number) => {
+    const s = Math.sign(to - from), near = -.62 - s * .09, far = -.62 + s * .09
+    run([x, up, from], [x, up, near - s * .06], [x, under, near], [x, under, far], [x, up, far + s * .06], [x, up, to])
+  }
+  run([-7.77, 8.0, -2.0], [-7.77, up, -1.93])
+  hop(-7.77, -1.93, -.34)
+  run([-7.77, up, -.34], [-2.39, up, -.34], [-2.39, up, -.81])
+  box(-7.77, -.34)
+  for (const x of [-6.17, -3.67]) { box(x, -.34); run([x, up, -.34], [x, up, -.5]); run([x, up, -.5], [x, under, -.53], [x, under, -.71], [x, up, -.74], [x, up, -.81]); box(x, -.83) }
+  box(-4.25, -.34); hop(-4.25, -.34, -.73); box(-4.25, -.73)
+  box(-6.45, -.34); run([-6.45, up, -.34], [-6.45, up, .57]); box(-6.45, .57)
+}
+
 // The iron bars outside, hard against the daylight through the pressed glass, each with a lit edge. 'along' runs
 // across the pane.
 const barred = (along: 'x' | 'z') => `
@@ -88,12 +130,8 @@ function reveals(shell: T.Object3D) {
   for (const [along, from, to] of [['z', -1.68, -.88], ['z', .47, 2.17], ['x', -7.5, -6.3], ['x', -3.747, -2.55]] as const) {
     const block = (a: number, b: number, y0: number, y1: number, out: number, finish: T.Material) => {
       const shape = new T.BoxGeometry(along === 'x' ? b - a : out, y1 - y0, along === 'x' ? out : b - a)
-      // Each face mapped on its own plane, so the grain does not smear into streaks across sill tops and soffits.
-      const uv = shape.attributes.uv, at = shape.attributes.position, facing = shape.attributes.normal
-      for (let i = 0; i < uv.count; i++) {
-        const side = Math.abs(facing.getX(i)) > .5, flat = Math.abs(facing.getY(i)) > .5
-        uv.setXY(i, ((side ? at.getZ(i) : at.getX(i)) + a) / 1.8, ((flat ? at.getZ(i) : at.getY(i)) + y0) / 1.8)
-      }
+      const uv = shape.attributes.uv, at = shape.attributes.position
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getX(i) + at.getZ(i) + a) / 1.8, (at.getY(i) + y0) / 1.8)
       const mesh = new T.Mesh(shape, finish)
       // South wall at z = 3.05, east wall at x = -1.6.
       if (along === 'x') mesh.position.set((a + b) / 2, (y0 + y1) / 2, 3.05 - out / 2)
@@ -161,6 +199,36 @@ const floor = `
   wearRough = mix(.6 + .3 * broad, .38, path);
   wearRough = max(wearRough, max(max(lost, patched), bank));
 `
+
+// Snipped ends, lengths of thread and a few dropped scraps round the machines and the cutting table.
+function litter(shell: T.Object3D) {
+  let seed = 83
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const colours = ['#8d2f28', '#2f4d78', '#d8d2c2', '#4c6a45', '#a8802f', '#1f1d1a', '#d8d2c2', '#b06d70']
+  const spots = [[-5.15, -1.3], [-3.85, -1.2], [-7.55, .97], [-7.55, 2.07], [-3.15, 1.25], [-2.3, .3], [-6, -1.6]]
+  const curl = new T.CatmullRomCurve3([[-.03, 0, 0], [-.012, 0, .009], [.004, 0, -.006], [.018, 0, .004], [.032, 0, -.002]].map(v => new T.Vector3(...v)))
+  const scrap = new T.BufferGeometry()
+  scrap.setAttribute('position', new T.Float32BufferAttribute([-.03, 0, -.012, .024, .002, -.018, .008, .004, .022], 3))
+  scrap.setIndex([0, 2, 1])
+  scrap.computeVertexNormals()
+  // Merged to one mesh a colour.
+  const finishes = colours.map(color => new T.MeshStandardMaterial({ color, roughness: .95, side: T.DoubleSide }))
+  const sorted: T.BufferGeometry[][] = colours.map(() => [])
+  for (const [shape, count, spread] of [[new T.TubeGeometry(curl, 10, .0022, 3), 520, .75], [scrap, 110, .55]] as const) {
+    shape.deleteAttribute('uv')
+    for (let i = 0; i < count; i++) {
+      const [x, z] = spots[i % spots.length], a = random() * 7, d = spread * random() ** .8, size = .6 + random() * .8
+      sorted[Math.floor(random() * colours.length)].push(shape.clone().scale(size, size, size).rotateY(random() * 7)
+        .translate(x + Math.cos(a) * d, 5.603 + random() * .001, Math.max(-1.98, z + Math.sin(a) * d)))
+    }
+  }
+  sorted.forEach((pieces, i) => {
+    const mesh = new T.Mesh(mergeGeometries(pieces), finishes[i])
+    mesh.userData.excludeFromBake = true
+    mesh.receiveShadow = true
+    shell.add(mesh)
+  })
+}
 
 // What the two fluorescent tubes throw on what is round them: a hot streak along the ceiling over each tray, and a
 // cool wash that dies away down the walls and across the floor.
@@ -273,12 +341,12 @@ const skins: Record<string, string> = { 'sh3-ceil': ceiling + tubes, 'sh3-floor'
 
 export function wearWorkshop(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
-  workshopWiring(shell)
+  conduit(shell)
   for (const [part, along] of [['sh2-window-east', 'z'], ['sh2-window-south', 'x']] as const) {
     const window = shell.getObjectByName(part)
     if (window) weather(window, 'sh3-bars-' + along, barred(along), name => name === 'sh3-glass')
   }
   reveals(shell)
   workshopPapers(shell)
-  workshopLitter(shell)
+  litter(shell)
 }
