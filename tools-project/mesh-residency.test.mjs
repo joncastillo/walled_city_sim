@@ -1,6 +1,8 @@
 // Run with: node --experimental-strip-types --test tools-project/mesh-residency.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import * as T from 'three'
 import { meshResidency } from '../engine/phone-start.ts'
 
@@ -96,4 +98,19 @@ test('a mesh that was looked at but never sent does not count as held', () => {
   assert.equal(keep.sweep(scene, 9000), 0)
   assert.equal(scene.userData.heldMeshes, 1)
   assert.equal(sent.freed(), 0)
+})
+
+test('a shape that left the street is not kept in memory', async () => {
+  setFlagsFromString('--expose-gc')
+  const clean = runInNewContext('gc'), residency = meshResidency(10), scene = new T.Scene()
+  const walkPast = () => {
+    const mesh = new T.Mesh(new T.BoxGeometry())
+    residency.saw(mesh, 0)
+    residency.sweep(scene, 0)
+    mesh.geometry.dispose()
+    return new WeakRef(mesh.geometry.attributes.position)
+  }
+  const gone = walkPast()
+  for (let i = 0; i < 5 && gone.deref(); i++) { await new Promise(resolve => setTimeout(resolve, 20)); clean() }
+  assert.equal(gone.deref(), undefined)
 })

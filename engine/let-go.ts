@@ -26,3 +26,17 @@ function picturesOf(root: T.Object3D) {
     if (value instanceof T.Texture && !value.isRenderTargetTexture) pictures.add(value)
   return pictures
 }
+
+// After letGo, for a part whose shapes are its own and are read from a file again when it returns. What lists the scene
+// once and for all, such as engine/batch-visibility.ts, still knows its meshes, and so would keep every number of them.
+export function emptyShapes(root: T.Object3D) {
+  root.traverse(one => {
+    const mesh = one as T.Mesh
+    if (!mesh.isMesh) return
+    // A zero mask marks a mesh that is not there.
+    mesh.layers.mask = 0
+    mesh.geometry.attributes = {}
+    mesh.geometry.morphAttributes = {}
+    mesh.geometry.index = null
+  })
+}
