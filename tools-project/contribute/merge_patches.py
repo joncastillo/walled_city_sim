@@ -29,6 +29,8 @@ CLOSED = ('world/kowloon/buildings/kwong-wing/', 'docs-project/research/photos/'
 FABLE_ZONE = 'world/kowloon/ground/tung-tau-tsuen/fable-zone/'
 OWN_MACHINE = re.compile(r'vast-\d+-[a-z]{0,3}$')      # the service gives the owner's rented machines these names
 MOST_ROUNDS = 3
+# Files that are lists of parts: every room adds a line. When a patch and main both added lines there, both are kept.
+LISTS = ('world/kowloon/buildings/mei-building/build.ts',)
 
 
 def git(*words, data=None, index=None):
@@ -78,6 +80,27 @@ def apply(row, patch):
     return said[:200] if code else ''
 
 
+def join_lists(names):
+    """The only clash is in files that list parts, where both sides added lines: keep the lines of both and go on.
+    The type check and the building check that follow catch a join that does not hold."""
+    spare = ROOT / '.local' / 'fable-fleet'
+    for name in names:
+        sides = []
+        for stage in (2, 1, 3):      # this checkout, the common start, the patch: the order git merge-file wants
+            found = subprocess.run(['git', 'show', ':%d:%s' % (stage, name)], cwd=ROOT, capture_output=True)
+            if found.returncode:
+                return False
+            side = spare / ('join-%d.txt' % stage)
+            side.write_bytes(found.stdout)
+            sides.append(str(side))
+        made = subprocess.run(['git', 'merge-file', '--union', '-p', *sides], cwd=ROOT, capture_output=True)
+        if made.returncode:
+            return False
+        (ROOT / name).write_bytes(made.stdout)
+        git('add', name)
+    return not git('-c', 'core.editor=true', 'cherry-pick', '--continue')[0]
+
+
 def from_its_start(row, patch):
     """The files moved on since the patch was made. Commit it on the commit it was made on, in a spare index so this
     checkout is not touched, then bring that commit here: Git then joins it with what changed since."""
@@ -92,6 +115,8 @@ def from_its_start(row, patch):
     code, said = git('cherry-pick', '--allow-empty', made)
     if code:
         clash = git('diff', '--name-only', '--diff-filter=U')[1].split()
+        if clash and all(name in LISTS for name in clash) and join_lists(clash):
+            return ''
         git('cherry-pick', '--abort')
         git('reset', '-q', '--hard', 'HEAD')
         return 'it clashes with changes made since: ' + ', '.join(clash)[:200]
