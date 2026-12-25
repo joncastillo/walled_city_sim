@@ -1,7 +1,9 @@
 // How much of a growing world this phone holds, as a share of the room that is known to fit an iPhone 14 Pro Max.
 // A browser tells neither how much memory is free nor how much the page uses, so it is learned from one visit to the
-// next: a visit that filled the room and lasted gives a little more next time, and a closed page takes it back.
-const key = 'area-room', least = .125, most = 2, step = .1, long = 5 * 60_000
+// next: a closed page takes room away, and a visit that filled the room and lasted gives a little back.
+// It never goes past the known room. On 2026-12-26 that phone lost its graphics within a minute of play with 200 MB and
+// with 300 MB, one run each, and held 150 MB on the same walk.
+const key = 'area-room', least = .125, most = 1, step = .1, long = 5 * 60_000
 // 'held' is the largest share that lasted, and 'broke' the share the page was last closed with.
 type Learned = { share: number, held?: number, broke?: number }
 

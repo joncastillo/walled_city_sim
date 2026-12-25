@@ -18,37 +18,41 @@ test('the room halves after a closed page, down to an eighth', () => {
   near(roomShare(), .125)
 })
 
-test('a phone that holds more gets more, up to twice as much', () => {
+test('good visits give the room back, but never more than is known to fit', () => {
+  store.set('area-room', '{"share":0.5}')
   moreRoom()
-  near(roomShare(), 1.1)
-  for (let i = 0; i < 20; i++) moreRoom()
-  near(roomShare(), 2)
-})
-
-test('after a closed page it goes back to what lasted and stays below what was too much', () => {
-  moreRoom()
-  moreRoom()
-  lessRoom()
-  near(roomShare(), 1.1)
-  for (let i = 0; i < 5; i++) moreRoom()
-  near(roomShare(), 1.1)
-  // What lasted once can still be too much another day.
-  lessRoom()
-  near(roomShare(), .55)
+  near(roomShare(), .6)
   for (let i = 0; i < 20; i++) moreRoom()
   near(roomShare(), 1)
+})
+
+test('after a closed page it stays below what was too much', () => {
+  lessRoom()
+  near(roomShare(), .5)
+  moreRoom()
+  moreRoom()
+  near(roomShare(), .7)
+  // Back to what lasted before.
+  lessRoom()
+  near(roomShare(), .6)
+  for (let i = 0; i < 20; i++) moreRoom()
+  near(roomShare(), .6)
+  // What lasted once can still be too much another day.
+  lessRoom()
+  near(roomShare(), .3)
 })
 
 test('only a long visit with the room full counts, and only once', () => {
   const play = (learn, from, minutes, full) => { for (let t = from; t <= from + minutes * 60_000; t += 100) learn(t, full) }
+  store.set('area-room', '0.5')
   play(learnRoom(), 0, 20, false)
-  near(roomShare(), 1)
+  near(roomShare(), .5)
   const learn = learnRoom()
   play(learn, 0, 4, true)
   learn(60 * 60_000, true)
-  near(roomShare(), 1)
+  near(roomShare(), .5)
   play(learn, 61 * 60_000, 20, true)
-  near(roomShare(), 1.1)
+  near(roomShare(), .6)
 })
 
 test('the number an older version saved still counts', () => {

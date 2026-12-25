@@ -511,9 +511,10 @@ reports it.
 - With nothing else to do it also builds the nearest areas that still fit,
   and leaves a fifth of the room free.
 - Each phone learns its own room (`engine/device-room.ts`, `area-room` in its
-  storage). Five minutes of play with the room full gives a tenth more on the
-  next visit, up to twice `readyRoom`. After a closed page it goes back to what
-  lasted before, or to half. `?room=300` tries a room by hand.
+  storage). After a closed page or lost graphics it goes back to what lasted
+  before, or to half. Five minutes of play with the room full gives a tenth
+  back on the next visit, up to `readyRoom`. An iPhone 14 Pro Max lost its
+  graphics with 200 and 300 MB. `?room=200` tries a room by hand.
 - New meshes fade in (`engine/fade-in.ts`).
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 
