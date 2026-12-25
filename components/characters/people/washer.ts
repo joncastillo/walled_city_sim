@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { HAND_SHAPES, mixShapes, person, rod, type HandShape } from '.'
-import { lookAt, player, type Clip } from './clip'
+import { lookAt, player, turnIn, turnWrist, type Clip } from './clip'
 import { fingerPlay, idle, lipsOf, mirrored, pinchOf } from './finger-play'
 import { gripAt, lay } from './hand-track'
 import { holdOf, palmOf } from './pose'
@@ -16,6 +16,9 @@ import plan from './washer-plan.json'
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 // Half way through the rinse the cloth is squeezed out under the tap, then let open again. held: seconds in place.
 const squeezed = (held: number) => ease((held - 1) / .9) * ease((3.5 - held) / .9)
+// No two strokes quite alike: where the scrubbing is in its stroke, and a wring's twist, ease and twist (-1 to 1).
+const stroke = (t: number) => t * 6.4 + .9 * Math.sin(t * 1.7)
+const twisting = (t: number) => Math.sin(t * 3.2 + .7 * Math.sin(t * 1.3))
 
 // A wet garment hanging between two points, twisted as it is wrung.
 function garment() {
@@ -175,6 +178,7 @@ export function washerWoman() {
     Record<Side, { bunch: ReturnType<typeof round>, roll: ReturnType<typeof round>, pinch: ReturnType<typeof pinchOf> }>
   const cupped = round('R', .046, .042, .005)
   const lips = lipsOf(self), upright = new T.Quaternion(), tilt = new T.Quaternion(), turned = new T.Vector3(), along = new T.Vector3(1, 0, 0)
+  const facing = new T.Quaternion()
   const half = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)
   const grasp = { flare: .9, w: 0, at: new T.Vector3(), fingers: new T.Vector3(), palm: new T.Vector3(), curl: 0 }
   // The right hand's own knuckle line and palm, for turning it to a thing.
@@ -210,12 +214,15 @@ export function washerWoman() {
       const settled = ease((t - now.travel * .5) / .6) * ease((now.travel + now.hold - t + .3) / .5)
       if (now.pose === 'scrub') {
         // Knead with each hand in turn, the back going with it, and pause now and then to look.
-        const busy = work * (.25 + .75 * ease(Math.sin(t * 1.3) * 2 + 1.2))
-        left.z += .085 * Math.sin(t * 7) * busy
-        right.z -= .085 * Math.sin(t * 7) * busy
-        left.y += .025 * Math.abs(Math.cos(t * 7)) * busy
-        right.y += .025 * Math.abs(Math.sin(t * 7)) * busy
-        rock(.06 * Math.sin(t * 7) * busy)
+        const busy = work * (.25 + .75 * ease(Math.sin(t * 1.3) * 2 + 1.2)) * (.85 + .15 * Math.sin(t * .9 + 1))
+        const at = stroke(t)
+        left.z += .075 * Math.sin(at) * busy
+        right.z -= .075 * Math.sin(at) * busy
+        left.x += .022 * Math.cos(at) * busy
+        right.x += .022 * Math.cos(at) * busy
+        left.y += .025 * Math.max(0, Math.cos(at)) * busy
+        right.y += .025 * Math.max(0, -Math.cos(at)) * busy
+        rock(.05 * Math.sin(at - .6) * busy)
       }
       if (now.pose === 'dunk') {
         const dip = .06 * Math.sin(t * 5) * work
@@ -225,11 +232,11 @@ export function washerWoman() {
       }
       if (now.pose === 'wring') {
         // Twist, ease off, twist again.
-        const squeeze = Math.sin(t * 3.4) * work
+        const squeeze = twisting(t) * work
         left.y += .035 * squeeze
         right.y -= .035 * squeeze
-        left.z += .025 * Math.cos(t * 3.4) * work
-        right.z -= .025 * Math.cos(t * 3.4) * work
+        left.z += .025 * Math.cos(t * 3.2) * work
+        right.z -= .025 * Math.cos(t * 3.2) * work
         rock(.035 * squeeze)
       }
       if (now.pose === 'shake') {
@@ -284,6 +291,26 @@ export function washerWoman() {
         left.z += .03 * Math.cos(t * 7) * squeeze
         right.z -= .03 * Math.cos(t * 7) * squeeze
         rock(.06 * dip + .09 * squeeze)
+      }
+    }, now => {
+      const t = now.t, work = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)
+      const last = motion.beats[(now.index + motion.beats.length - 1) % motion.beats.length].pose
+      // Resting and looking up, the palms turn down over the knees.
+      const knees = (pose: string) => +(pose === 'look' || pose === 'rest')
+      const draped = T.MathUtils.lerp(knees(last), knees(now.pose), ease(t / Math.max(.3, now.travel)))
+      for (const side of ['L', 'R'] as const) {
+        const sign = side === 'L' ? 1 : -1
+        // The wrists work with the strokes: flexing over the scrubbing, turning against each other to wring.
+        const flex = now.pose === 'scrub' ? .25 * sign * Math.sin(stroke(t) - .7) * work
+          : now.pose === 'wring' ? .4 * sign * twisting(t) * work
+            : now.pose === 'rinse' ? .35 * sign * Math.sin(t * 7) * squeezed(t - now.travel) : 0
+        if (flex) {
+          self.bones[`hand${side}`].getWorldQuaternion(upright)
+          upright.premultiply(tilt.setFromAxisAngle(part.copy(along).applyQuaternion(self.model.getWorldQuaternion(facing)), flex))
+          turnWrist(self, side, upright)
+        }
+        // The mug hand is placed after this, and takes over.
+        if (draped > .001) turnWrist(self, side, turnIn(self.model, side, [.3 * sign, -.5, -.8], [.05 * sign, -.8, .55], upright), draped)
       }
     })
     const t = now.t
@@ -360,7 +387,7 @@ export function washerWoman() {
       if (holding || had && held > 0) {
         // Kneading and swilling: the fingers clutch and ease in turn with the stroke.
         const busy = now.pose === 'scrub' ? 1 : now.pose === 'dunk' || now.pose === 'rinse' ? .6 : 0
-        const clutch = mixShapes(hold.bunch.shape, open, busy * .3 * (.5 + .5 * Math.sin(t * 7 + phase)))
+        const clutch = mixShapes(hold.bunch.shape, open, busy * .3 * (.5 + .5 * Math.sin((now.pose === 'scrub' ? stroke(t) : t * 7) + phase)))
         shape = mixShapes(mixShapes(clutch, hold.pinch.shape, pinching), hold.roll.shape, wringing)
         shape = mixShapes(open, shape, held)
       } else if (now.pose === 'stretch') {
@@ -398,7 +425,7 @@ export function washerWoman() {
     const carried = now.pose === 'push' && holding ? held : 0
     const hanging = now.pose === 'shake' ? .55 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : .2 * carried
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
-      rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
+      rolled, 1.3 + .7 * twisting(t), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
       held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05, held, dt)
     // Foam builds as they scrub and lasts a little; water streams off whatever is lifted out or squeezed.
     const working = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)

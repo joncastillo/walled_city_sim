@@ -5,24 +5,10 @@ import { aged } from '../../../../materials/oxidation'
 import { hose } from '../../../../components/plumbing/rubber-hose'
 import { rubble, stoneFinish } from '../../../../components/props/worn-stone'
 import { dampStone } from './stone-damp'
+import { crumpled } from './standpipe-scraps'
 
 // study-14: what has collected under the hoses and at the wall foot: broken plaster, paper, pipe offcuts, a
 // beige hose, a cut black end, a crumpled red bag and two big lumps of concrete against the side wall.
-function crumpled(radius: number, seed: number, material: T.Material, squash: number) {
-  const r = random(seed), geometry = new T.IcosahedronGeometry(radius, 3), at = geometry.attributes.position
-  const p = new T.Vector3(), phase = r() * 6
-  for (let i = 0; i < at.count; i++) {
-    p.fromBufferAttribute(at, i)
-    const fold = 1 + .28 * Math.sin(p.x / radius * 4.1 + phase) * Math.sin(p.y / radius * 3.7) + .2 * Math.sin(p.z / radius * 6.3 + p.x / radius * 5)
-    p.multiplyScalar(fold)
-    at.setXYZ(i, p.x, p.y * squash, p.z)
-  }
-  geometry.computeVertexNormals()
-  const mesh = new T.Mesh(geometry, material)
-  mesh.position.y = radius * squash * .85
-  return mesh
-}
-
 // A broken piece of cast concrete: a block with flat faces, knocked corners and a rough fracture.
 function brokenBlock(width: number, height: number, depth: number, seed: number, material: T.Material) {
   const r = random(seed)

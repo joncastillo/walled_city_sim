@@ -6,6 +6,9 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { enamelMug, flask, hungSmock } from '../../../../components/household/rest-corner'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { outwardCasement } from '../../../../components/architecture/outward-casement'
+import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
+import { grimyGlass } from './sewing-finish'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import { alcove } from './rooms/alcove'
 import { wholeFloor } from './rooms/whole-floor'
@@ -40,7 +43,7 @@ const faces: Face[] = [
     marks: [{ kind: 'seep', u: .75, h: .5, w: .8, t: .7 }, { kind: 'seep', u: 3.3, h: .52, w: 1.3, t: .72 }, { kind: 'soot', u: 2.0, h: 2.34, w: .9, t: .4 },
       { kind: 'rub', u: 4.6, h: .55, w: .7, t: .5 }] },
   // South, either side of the washrooms.
-  { from: [wide, deep], to: [wash[1].east, deep], seed: 9303, holes: lights('south', wholeFloor.windows, u => wide - u).filter(h => h.u[1] < wide - wash[1].east),
+  { from: [wide, deep], to: [wash[1].east, deep], seed: 9303, holes: lights('south', wholeFloor.windows, u => wide - u).filter(h => h.u[1] < wide - wash[1].east + .001),
     marks: [{ kind: 'seep', u: 1.9, h: .6, w: .9, t: .9 }, { kind: 'rub', u: .5, h: .4, w: .7, t: .4 }] },
   { from: [wash[0].west, deep], to: [0, deep], seed: 9404,
     holes: lights('south', wholeFloor.windows, u => wash[0].west - u).filter(h => h.u[0] > 0 && h.u[1] < wash[0].west),
@@ -193,6 +196,24 @@ function casing(g: T.Object3D, face: Face, finish: T.Material) {
   g.add(holder)
 }
 
+// The workshop's casements, out past the window bars: green paint, sooty pressed glass, a card over a lost pane.
+function casements(g: T.Object3D, face: Face, finish: T.Material, seed: number) {
+  const [ax, az] = face.from, [bx, bz] = face.to, long = Math.hypot(bx - ax, bz - az), x = (bx - ax) / long, z = (bz - az) / long
+  const holder = new T.Group()
+  holder.position.set(ax, 0, az)
+  holder.rotation.y = Math.atan2(-z, x)
+  const look = { paint: finish, glass: grimyGlass(), iron: new T.MeshStandardMaterial({ color: '#3b3129', roughness: .55, metalness: .5 }),
+    putty: new T.MeshStandardMaterial({ color: '#6f6a55', roughness: .9 }), patch: new T.MeshStandardMaterial({ color: '#8a7350', roughness: .95 }) }
+  for (const [i, { u: [from, to], h: [low, high] }] of (face.holes ?? []).entries()) {
+    const made = outwardCasement(to - from, high - low, look, seed + i * 7)
+    made.position.set((from + to) / 2, low, -.119)
+    holder.add(made)
+  }
+  g.add(holder)
+  // The painted ribs of the old pressed glass.
+  paint(holder, { picture: 'windowglass', span: .5, mix: .85, mode: 'shade' }, name => name === 'sh3-glass')
+}
+
 // The washrooms' soil pipe stands in the slot between them: cast iron with a collar at each joint, rust weeping
 // from the collars onto the render behind.
 function soilPipe(g: T.Object3D, from: number, to: number, north: number) {
@@ -234,6 +255,31 @@ function frame(g: T.Object3D, from: number, to: number, face: number, back: numb
   }
   box(g, [(from + to) / 2, doorHead - .012, mid], [to - from - .048, .024, thick], finish)
   box(g, [(from + to) / 2, doorHead + .027, face + out * .017], [to - from - .014, .055, .019], finish)
+}
+
+// The washroom boxes' outer corners: the render rounded over a bead, which also closes the slot where the two
+// faces meet, and below it a painted timber guard against passing crates, a few screws rusted in.
+function arrises(g: T.Object3D, gloss: T.Material) {
+  const render = [new T.MeshStandardMaterial({ color: '#9d9783', roughness: .93 }), new T.MeshStandardMaterial({ color: '#465a4d', roughness: .7 })]
+  const screw = new T.MeshStandardMaterial({ color: '#5a3a24', roughness: .65, metalness: .5 })
+  const bead = (x: number, z: number, low: number, high: number, material: T.Material) => {
+    const mesh = new T.Mesh(new T.CylinderGeometry(.009, .009, high - low, 10), material)
+    mesh.position.set(x, (low + high) / 2, z)
+    g.add(mesh)
+  }
+  for (const [i, w] of wash.entries()) for (const [x, out] of [[w.west, -1], [w.east, 1]] as const) {
+    bead(x + out * .001, w.north - .001, 0, scheme.rail, render[1])
+    bead(x + out * .001, w.north - .001, scheme.rail, 2.515, render[0])
+    // Only the two corners out in the room take a guard; the pair at the slot are out of the way.
+    if ((i === 0) !== (out < 0)) continue
+    box(g, [x - out * .012, .56, w.north - .0115], [.046, 1.12, .009], gloss)
+    box(g, [x + out * .0115, .559, w.north + .011], [.009, 1.118, .04], gloss)
+    for (const y of [.12, .56, 1.02]) {
+      const head = new T.Mesh(new T.SphereGeometry(.0055, 8, 6).scale(1, 1, .5), screw)
+      head.position.set(x - out * .014, y, w.north - .016)
+      g.add(head)
+    }
+  }
 }
 
 // A printed or chalked thing flat on a wall face: 'face' as above, u along it and h up it.
@@ -301,6 +347,8 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
     frame(main, mid - toiletDoor / 2, mid + toiletDoor / 2, w.north, w.north + .05, gloss)
   }
   for (const face of [east, southEast, southWest]) casing(main, face, gloss)
+  for (const [i, face] of [east, southEast, southWest].entries()) casements(main, face, gloss, 9601 + i * 31)
+  arrises(main, gloss)
   soilPipe(main, wash[0].east, wash[1].west, wash[0].north)
   // The workers' tea on the window sills.
   const stand = (thing: T.Object3D, x: number, y: number, z: number, yaw = 0) => {

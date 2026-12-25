@@ -16,6 +16,7 @@ import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
 import { standpipeDoorway } from './standpipe-doorway'
 import { standpipeOverhead } from './standpipe-overhead'
+import { standpipeBeam } from './standpipe-beam'
 import { standpipeBundle } from './standpipe-bundle'
 import { standpipeLitter } from './standpipe-litter'
 import { standpipeYard } from './standpipe-yard'
@@ -43,12 +44,14 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   standpipeWear(back,sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   standpipeWall(g)
+  // The frame of the doorway and the lit room behind it.
   workshopFrame(g)
-  backWorkshop(g)
-  // The concrete kerb the gate runs on, stopping where the raised floor takes over.
+  tag(backWorkshop(g), 'lane-back-workshop')
+  // The concrete kerb under the gate, stopping where the raised floor takes over.
   const kerb = g.children.length
   box(g,[-.488,.04,.53],[1.528,.08,.325],wall)
   for (const part of g.children.slice(kerb)) tag(part, 'lane-standpipe-step')
+  // The folding gate, pier, raised floor and side window behind the taps, then the floor before them.
   standpipeYard(g)
   standpipeFloor(g)
   const iron = aged('#8e8774')
@@ -207,6 +210,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   }
   for (const part of g.children.slice(high)) tag(part, 'wires')
   standpipeDoorway(g)
+  standpipeBeam(g)
   standpipeOverhead(g)
   standpipeBundle(g)
   standpipeLitter(g)
