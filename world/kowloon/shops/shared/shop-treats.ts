@@ -24,7 +24,7 @@ export function shopTreats(g: T.Group) {
   ballTags(g)
   //net-balls>
   said('shop-net-balls')
-  put(pinwheels(), 3.6, 2.5, 1.5, Math.PI)
+  put(pinwheels(), 3.6, 2.5, 1.52, Math.PI)
   said('shop-pinwheels')
   put(moneyTin(.28), 3.04, 2.5, 1.5)
   //<money-tin

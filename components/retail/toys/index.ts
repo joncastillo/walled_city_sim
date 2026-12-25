@@ -3,6 +3,8 @@ import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { pictureMaterial } from '../../../materials/picture-material'
 
+export { pinwheels } from './pinwheels'
+
 const pictures = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 60, specular: '#555555' })
@@ -80,59 +82,6 @@ export function netBalls(count = 3, seed = 1) {
     g.add(knot)
   }
   for (const dx of [-.012, .002, .014]) rod(g, [low.x, foot, low.z], [low.x + dx, foot - .045, low.z + dx * .4], .0011, cord, 5)
-  return g
-}
-
-// One sail of a paper pinwheel: the square is cut on its diagonals and every other corner is bent back to the
-// pin, which leaves a pocket that catches the wind. Built facing +Z, with its flat edge along +X.
-function sail(radius: number) {
-  const geometry = new T.PlaneGeometry(1, 1, 16, 6), at = geometry.attributes.position, uv = geometry.attributes.uv
-  const corner = new T.Vector3(radius, 0, 0), bend = new T.Vector3(.12 * radius, 1.22 * radius, .52 * radius), pin = new T.Vector3(0, 0, .2 * radius)
-  const curl = new T.QuadraticBezierCurve3(corner, bend, pin), point = new T.Vector3()
-  for (let i = 0; i < at.count; i++) {
-    curl.getPoint(uv.getX(i), point).multiplyScalar(uv.getY(i))
-    at.setXYZ(i, point.x, point.y, point.z)
-  }
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-export function pinwheels(count = 4) {
-  const g = new T.Group(), r = random(419)
-  const paper = (colour: string) => {
-    const map = canvasMap(64, 64, c => {
-      c.fillStyle = colour
-      c.fillRect(0, 0, 64, 64)
-      // Cheap printed dots and the creases of much handling.
-      c.fillStyle = '#ffffff50'
-      for (let x = 6; x < 64; x += 14) for (let y = 6; y < 64; y += 14) { c.beginPath(); c.arc(x + (y % 28 > 10 ? 7 : 0), y, 2.2, 0, 7); c.fill() }
-      c.strokeStyle = '#00000024'
-      for (let i = 0; i < 9; i++) { c.beginPath(); c.moveTo(r() * 64, r() * 64); c.lineTo(r() * 64, r() * 64); c.stroke() }
-    })
-    return new T.MeshStandardMaterial({ map, side: T.DoubleSide, roughness: .55, envMapIntensity: .4, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .1 })
-  }
-  const tones: [string, string][] = [['#c4243c', '#e9c23a'], ['#2874b0', '#e8e1d2'], ['#e0a81e', '#2f8a58'], ['#cf4a86', '#4aa0b8']]
-  const blade = sail(.066), bamboo = '#b39253'
-  for (let i = 0; i < count; i++) {
-    const x = (i - (count - 1) / 2) * .122, y = -.12 - (i % 2) * .095
-    rod(g, [x, 0, -.012], [x, y + .062, -.012], .0009, '#c3b48f', 4)
-    const wheel = new T.Group(), [face, back] = tones[i % tones.length]
-    const finishes = [paper(face), paper(back)]
-    for (let k = 0; k < 4; k++) {
-      const piece = new T.Mesh(blade, finishes[k % 2])
-      piece.rotation.z = k * Math.PI / 2
-      wheel.add(piece)
-    }
-    wheel.position.set(x, y, 0)
-    wheel.rotation.set((r() - .5) * .25, (r() - .5) * .4, r() * 1.5)
-    g.add(wheel)
-    // The bamboo handle, the pin through the hub and its bead.
-    rod(g, [x, y + .064, -.012], [x + (r() - .5) * .02, y - .17, -.016], .0034, bamboo, 7)
-    rod(g, [x, y, -.014], [x, y, .018], .0012, '#8d8a80', 6)
-    const bead = new T.Mesh(new T.SphereGeometry(.0065, 10, 8), plastic('#d8b22a'))
-    bead.position.set(x, y, .018)
-    g.add(bead)
-  }
   return g
 }
 
