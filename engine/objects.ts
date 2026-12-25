@@ -3,6 +3,7 @@ import { mergeStatic } from './static-batch'
 import { bakedParts, identity, keepsParts, storedParts } from './entities'
 import { docOf, sourceParts, mergeSubjects } from './tag'
 import { tier } from './quality'
+import { free } from './free-memory'
 
 // Builders for plain shapes: paint, glowing paint, boxes, rods, wires and lamps. 'batch' runs a builder and
 // merges the still meshes it made into a few, one for each material, so a room of boxes costs few draws.
@@ -82,7 +83,9 @@ export function random(seed: number) {
 }
 
 // Only pass stationary geometry. Bake local transforms and batch by material.
-export function batch(group: T.Group, spatial = false, section?: (center: T.Vector3, mesh: T.Mesh) => string) {
+// The merge moves each shape itself, which spoils it for whoever copies the same shape later. Set 'copies' where more
+// is still built afterwards: the merge then works on copies of its own and gives their memory back.
+export function batch(group: T.Group, spatial = false, section?: (center: T.Vector3, mesh: T.Mesh) => string, copies = false) {
   // The hierarchy harvest keeps every piece apart so each can be listed.
   if (import.meta.env?.DEV && (globalThis as any).__noBake) return
   type Bucket = { mat: T.Material, list: T.BufferGeometry[], docs: ReturnType<typeof sourceParts>[], parts: ReturnType<typeof bakedParts> }
@@ -105,14 +108,15 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
   }
   for (const o of live) { o.userData.doc ??= docOf(o); group.attach(o); group.remove(o) }
   // A shape used by several parts must be copied, or each part would move it again.
-  const seen = new Set<T.BufferGeometry>(), shared = new Set<T.BufferGeometry>()
+  const seen = new Set<T.BufferGeometry>(), shared = new Set<T.BufferGeometry>(), copied = new Set<T.BufferGeometry>()
   group.traverse((obj) => {
     if (obj instanceof T.Mesh) (seen.has(obj.geometry) ? shared : seen).add(obj.geometry)
   })
   group.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return
-    const own = shared.has(obj.geometry) ? obj.geometry.clone() : obj.geometry
+    const own = copies || shared.has(obj.geometry) ? obj.geometry.clone() : obj.geometry
     const geo = own.applyMatrix4(obj.matrixWorld)
+    if (own !== obj.geometry) copied.add(geo)
     let mat = obj.material
     let cell = ''
     if (spatial) {
@@ -163,7 +167,10 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
     merged.userData.parts = parts
     merged.userData.partsOwner = merged.uuid
     group.add(merged)
-    list.forEach((g) => g.dispose())
+    for (const g of list) {
+      g.dispose()
+      if (copied.has(g)) for (const values of [g.index, ...Object.values(g.attributes)]) if (values instanceof T.BufferAttribute) free(values.array)
+    }
     list.length = 0
   }
   if (live.length) group.add(...live)

@@ -9,6 +9,7 @@ import { dropSentBatches, releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { picturesAhead } from '../engine/send-pictures'
 import { shareBuffers } from '../engine/shared-buffers'
+import { freeAtOnce } from '../engine/free-memory'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
@@ -40,6 +41,8 @@ renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(l
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
 // Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
+// ?free=later leaves finished lists to the browser, to compare.
+freeAtOnce(safe && new URLSearchParams(location.search).get('free') !== 'later')
 if (safe && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 // On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.

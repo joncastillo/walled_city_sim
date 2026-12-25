@@ -7,7 +7,9 @@
 // Three.js knows nothing of this. 'shareBuffers' stands between it and the graphics card: createBuffer hands out a
 // token, and each call that uses a buffer is sent on with the right buffer and place. The rules of WebGL are kept:
 // a deleted buffer lives on while a vertex array still uses it.
-// - Only STATIC_DRAW lists of up to 'small' bytes share a buffer. If one is rewritten later it gets its own.
+// - Only STATIC_DRAW lists of up to 'small' bytes share a buffer. One that is rewritten later keeps its place:
+//   an iPhone 14 Pro Max closed the page on the first frame both times it was given a buffer of its own then, and
+//   played the one time it was not (2026-12-25). The simulator did not show it.
 // - Corners of 3 or 6 bytes are spaced out to 4 or 8. Apple's cards read nothing else, and Safari would keep a
 //   second, spaced copy of the whole buffer.
 // - A list is sent when it is first used and not when it is made, as only then the size of its corners is known.
@@ -41,7 +43,7 @@ export function spaced(from: Uint8Array, step: number, wide: number) {
 }
 
 export function shareBuffers(gl: WebGL2RenderingContext) {
-  const { ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, STATIC_DRAW, COPY_READ_BUFFER, COPY_WRITE_BUFFER } = gl
+  const { ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, STATIC_DRAW } = gl
   const call = {
     createBuffer: gl.createBuffer.bind(gl), deleteBuffer: gl.deleteBuffer.bind(gl), bindBuffer: gl.bindBuffer.bind(gl),
     bindBufferBase: gl.bindBufferBase.bind(gl), bufferData: gl.bufferData.bind(gl) as (target: number, data: unknown, usage: number) => void,
@@ -53,7 +55,7 @@ export function shareBuffers(gl: WebGL2RenderingContext) {
   const pages = new Set<Page>()
   const none: Vertices = { places: new Map(), elements: null }
   const arrays = new Map<WebGLVertexArrayObject, Vertices>()
-  let current = none, currentArray: WebGLVertexArrayObject | null = null, corners: Token | null = null
+  let current = none, corners: Token | null = null
 
   const real = (token: Token) => token.page?.buffer ?? (token.own ??= call.createBuffer())
   function room(target: number, bytes: number): [Page, number] {
@@ -142,32 +144,6 @@ export function shareBuffers(gl: WebGL2RenderingContext) {
     current.places.set(index, next)
     point(index, next)
   }
-  // Moves a list that is being rewritten into a buffer of its own. A page in use by the card would be copied each time.
-  function moveOut(token: Token) {
-    const { page, at, bytes } = token
-    if (!page || page.target !== ARRAY_BUFFER) return
-    const own = call.createBuffer()!
-    call.bindBuffer(COPY_READ_BUFFER, page.buffer)
-    call.bindBuffer(COPY_WRITE_BUFFER, own)
-    call.bufferData(COPY_WRITE_BUFFER, bytes, gl.DYNAMIC_DRAW)
-    gl.copyBufferSubData(COPY_READ_BUFFER, COPY_WRITE_BUFFER, at, 0, bytes)
-    call.bindBuffer(COPY_READ_BUFFER, null)
-    call.bindBuffer(COPY_WRITE_BUFFER, null)
-    giveBack(token)
-    token.own = own
-    token.at = 0
-    call.bindBuffer(ARRAY_BUFFER, own)
-    for (const [array, { places }] of [[null, none] as const, ...arrays]) {
-      let there = false
-      for (const [index, place] of places) if (place.token === token) {
-        if (!there) call.bindVertexArray(array)
-        there = true
-        point(index, place)
-      }
-    }
-    call.bindVertexArray(currentArray)
-  }
-
   const token = (buffer: WebGLBuffer | null) => buffer as unknown as Token | null
   const bound = (target: number) => target === ARRAY_BUFFER ? corners : target === ELEMENT_ARRAY_BUFFER ? current.elements : null
   Object.assign(gl, {
@@ -204,10 +180,8 @@ export function shareBuffers(gl: WebGL2RenderingContext) {
     bufferData(target: number, data: ArrayBufferView | number, usage: number) {
       const it = bound(target)
       if (!it) { call.bufferData(target, data, usage); return }
-      // Made anew. Its old place may still be named by a vertex array, so it only moves when nothing uses it.
-      if (it.page && !it.users) giveBack(it)
-      if (it.page && target === ELEMENT_ARRAY_BUFFER) throw Error('A triangle list in use cannot be made anew')
-      if (it.page) moveOut(it)
+      // Vertex arrays name the place it has. Three.js never makes a buffer anew, so this has not come up.
+      if (it.page) throw Error('A list that shares a buffer cannot be made anew')
       it.step = it.wide = 0
       if (usage === STATIC_DRAW && ArrayBuffer.isView(data) && !it.own) {
         if (target === ARRAY_BUFFER) it.waiting = data
@@ -229,7 +203,6 @@ export function shareBuffers(gl: WebGL2RenderingContext) {
         if (whole.buffer !== part.buffer || whole.byteOffset + at !== part.byteOffset) whole.set(part, at)
         return
       }
-      moveOut(it)
       call.bindBuffer(target, real(it))
       const base = it.page ? it.at : 0
       if (!it.wide) call.bufferSubData(target, base + at, part)
@@ -245,7 +218,6 @@ export function shareBuffers(gl: WebGL2RenderingContext) {
       use(index, size, type, false, stride, offset, true),
     bindVertexArray(array: WebGLVertexArrayObject | null) {
       call.bindVertexArray(array)
-      currentArray = array
       if (!array) { current = none; return }
       let found = arrays.get(array)
       if (!found) arrays.set(array, found = { places: new Map(), elements: null })
@@ -256,7 +228,7 @@ export function shareBuffers(gl: WebGL2RenderingContext) {
       const it = array && arrays.get(array)
       if (!it) return
       arrays.delete(array)
-      if (current === it) { current = none; currentArray = null }
+      if (current === it) current = none
       for (const place of it.places.values()) leave(place.token)
       leave(it.elements)
     },

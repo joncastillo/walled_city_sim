@@ -113,11 +113,18 @@ export async function stage(name?: typeof stages[number]) {
 async function batchNamed(shell: T.Group, low: boolean) {
   const parts = new Map<string, T.Group>()
   const named: [T.Mesh, string][] = []
+  const users = new Map<T.BufferGeometry, string>()
   shell.updateMatrixWorld(true)
   shell.traverse(o => {
     for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
     const id = docOf(o)
-    if (o instanceof T.Mesh && id) named.push([o, id])
+    if (!(o instanceof T.Mesh)) return
+    if (id) named.push([o, id])
+    // Each name is merged by itself, which moves its shapes. One that stands under a second name needs a copy there,
+    // or it is moved twice: the pegs on the washing lines, which also lie in the peg tin.
+    const user = users.get(o.geometry)
+    if (user === undefined) users.set(o.geometry, id ?? '')
+    else if (user !== (id ?? '')) o.geometry = o.geometry.clone()
   })
   for (const [mesh, id] of named) {
     let part = parts.get(id)
@@ -138,7 +145,8 @@ async function batchNamed(shell: T.Group, low: boolean) {
     const doc = docOf(mesh)
     return doc === 'pipe' || doc === 'lane-litter' ? floor + '/run' + Math.floor(center.z / 4) : floor
   } : undefined
-  batch(shell, true, section)
+  // On a phone more is built afterwards, from some of the same shapes.
+  batch(shell, true, section, lightGraphics)
   let last = performance.now()
   for (const [id, part] of parts) {
     // A computer stops now and then only to show on the loading screen how far it is.
@@ -149,7 +157,7 @@ async function batchNamed(shell: T.Group, low: boolean) {
       }
       last = performance.now()
     }
-    batch(part, true, section)
+    batch(part, true, section, lightGraphics)
     if (low && tier === 'low') releaseGeometry(part, lightGraphics, lightGraphics)
     shell.add(part)
   }
@@ -175,7 +183,8 @@ function settle(root: T.Object3D) {
 // These stay in one piece: demolish() takes a shop canopy whole, and groundPieces() takes the drain covers off the shell.
 const keptWhole = new Set(['lane-overhang', 'lane-drain-cover'])
 function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part: T.Object3D) => void) {
-  const waiting = [...laneAreas().flatMap(area => area.inside.map(box => box.clone().expandByScalar(.2))),
+  const lane = laneAreas().flatMap(area => area.inside.map(box => box.clone().expandByScalar(.2)))
+  let waiting = [...lane,
     new T.Box3(new T.Vector3(cleared.west, -Infinity, cleared.north), new T.Vector3(cleared.east, Infinity, cleared.south))]
   const merged: T.Group[] = [], panels: ReturnType<typeof wallPanels> = []
   const bounds = new T.Box3()
@@ -194,13 +203,6 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
     object.matrixAutoUpdate = false
     stretch.add(object)
   }
-  // A merge moves each shape to where its mesh stands. A mesh that stays behind may use the same shape, so give the
-  // stretch a copy of it.
-  function ownShapes(stretch: T.Group) {
-    const kept = new Set<T.BufferGeometry>()
-    for (const root of [shell, scene]) root.traverse(o => { if (o instanceof T.Mesh) kept.add(o.geometry) })
-    stretch.traverse(o => { if (o instanceof T.Mesh && kept.has(o.geometry)) o.geometry = o.geometry.clone() })
-  }
   return {
     panels,
     // Merges what was added to the shell since the last call and stands clear of the places that wait.
@@ -212,7 +214,6 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
         else stretch.add(child)
       }
       if (stretch.children.length) {
-        ownShapes(stretch)
         shell.add(stretch)
         panels.push(...wallPanels(stretch))
         await batchNamed(stretch, low)
@@ -221,6 +222,16 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
         fit?.(stretch)
         merged.push(stretch)
       }
+      seen = shell.children.length
+    },
+    // Call once Mei's building stands. Nothing on her lot has to wait now, so only the lane is left for the end.
+    async lotBuilt() {
+      const before = [...merged]
+      waiting = lane
+      shell.remove(...before)
+      seen = 0
+      await this.now()
+      shell.add(...before)
       seen = shell.children.length
     },
     // The last merge takes only what waited.
@@ -446,6 +457,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   // After the lot is demolished and rebuilt, so neither plate is taken with the old shell.
   creditSigns(shell)
   doctorBills(shell)
+  await early?.lotBuilt()
   if (lightGraphics) {
     progress?.(71, 'Grouping street objects...')
     await yieldStreet()

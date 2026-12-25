@@ -272,8 +272,22 @@ lighter graphics:
   are now packed and pictures made smaller as each stretch stands, not at the end.
   The page's peak went from 957 MB to between 852 and 924 MB in the simulator.
 
-These last changes have not been on an iPhone yet; the simulator is not held to a phone's
-memory limit. Pictures have no limit of their own yet.
+On an iPhone 14 Pro Max that same day the page held 1,316 MB while the roadside was built,
+with 438 MB of shapes and pictures in it. The simulator showed about 850 MB, so do not
+trust it for the peak. Most of the rest was shapes the merges were done with, which Safari
+had not cleared away yet. Mei's lot is now merged as soon as her building stands, which
+takes the pieces before the last merge from 63,000 to 50,000. Each merge also gives its
+finished lists back at once (`engine/free-memory.ts`; `?free=later` to compare).
+How much that saves on the phone has not been measured yet.
+
+Merging in stretches also had a fault: a merge moves the shapes it is given, and later
+copies of the same shape then started from the wrong place. On phones that put some fans,
+stools, pegs and washing machines of Kwong Wing in the wrong spot. The merges there now
+work on copies (`copies` of `batch`), and the street is the same as with one last merge.
+
+In play an iPhone went from 869 to 1,501 pictures on the card within two and a half
+minutes and was then closed. Pictures have no limit of their own yet.
+`?walk=` lets a phone walk a route by itself (`engine/auto-walk.ts`), to test this.
 
 On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
 their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):

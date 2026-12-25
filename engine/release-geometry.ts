@@ -1,6 +1,7 @@
 // The node tests load this file by itself, so the file name is written out in full.
 import { docParts } from './tag.ts'
 import * as T from 'three'
+import { free } from './free-memory.ts'
 
 // Meshes are most of the memory a phone holds. On lower tiers, store normals, colours and texture positions
 // in smaller numbers, then drop the page's copy of them once the graphics card has its own. Positions, the
@@ -58,7 +59,10 @@ export function releaseGeometry(scene: T.Object3D, compact = false, keep = false
         if (name !== 'skinWeight' && !keep) to.onUpload(drop)
         if (from !== to) made.set(from, to)
       }
-      if (to !== from) mesh.geometry.setAttribute(name, to)
+      if (to === from) continue
+      mesh.geometry.setAttribute(name, to)
+      // A merge made this list for this mesh alone.
+      if (isBatch(mesh)) free(from.array)
     }
   })
 }
@@ -105,6 +109,8 @@ export function packBatchPositions(mesh: T.Mesh) {
     data[i] = value
   }
   g.setAttribute('position',new T.BufferAttribute(data,3,true))
+  // A merge made this list for this mesh alone.
+  free(p.array)
   g.boundingSphere = g.boundingBox = null
   mesh.position.copy(center)
   mesh.scale.setScalar(32767/grid)

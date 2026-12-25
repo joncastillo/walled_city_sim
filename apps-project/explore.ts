@@ -3,6 +3,7 @@ import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
+import { autoWalk } from '../engine/auto-walk'
 import { bareUpstairs, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
 import { fitTextures } from '../engine/phone-textures'
 import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
@@ -149,6 +150,12 @@ export async function explore(
   const params = new URLSearchParams(location.search)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
+  // ?walk=meiStair,acupuncture walks her through those places by itself, to test a phone with nobody holding it.
+  const walk = params.get('walk')?.split(',').map(key => {
+    const at = startAt(key), y = elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined)
+    return { x: at.x, y: y + .006, z: at.z }
+  })
+  const walker = walk ? autoWalk(walk, { open: openAt, height: walkingHeight }, loadStep) : null
   const matchSigns = params.get('start') === 'signs178'
   const firstPerson = walkingView(matchSigns)
   const walkLens = camera.fov
@@ -246,6 +253,12 @@ export async function explore(
     stutter(time, pos)
     drive.update(dt,pos)
     const { direction, yaw: heading, pitch, running } = input(dt)
+    const led = time > 0 && !scene.userData.waitingMeshes ? walker?.(pos, dt) : undefined
+    if (led) {
+      direction.set(led.x, 0, led.z)
+      const turn = direction.lengthSq() ? Math.atan2(-led.x, -led.z) - heading : dt * .4
+      input.face(heading + Math.atan2(Math.sin(turn), Math.cos(turn)) * (direction.lengthSq() ? 1 - Math.exp(-dt * 4) : 1))
+    }
     if (matchSigns) {
       const near = Math.hypot(pos.x-start.x, pos.z-start.z)
       const target = firstPerson() ? T.MathUtils.lerp(32, walkLens, T.MathUtils.smoothstep(near,.03,1.1)) : walkLens
