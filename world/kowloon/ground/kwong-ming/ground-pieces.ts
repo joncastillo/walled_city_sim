@@ -54,36 +54,49 @@ function dirt(wide: number, long: number) {
   return g
 }
 
-// Height of the mesh over the lane; the sag between supports is at most 11 cm.
+// The catching grille over the lane and the bigger things left on it, each resting at the mesh's height there.
 function overhead() {
   const all = new T.Group(), r = random(2300), high = 3.2
   // Instanced, so it is left out of batching.
-  // Left bare toward one corner, as P32 shows the grid there.
-  const mesh = ground.rubbishGrille(2.7, 1.5, high, 5, (x, z) => x < -.1 && z < .15 ? .97 : .05)
+  // Left bare toward one side, as P32 shows the open grid there.
+  const mesh = ground.rubbishGrille(2.7, 1.5, high, 5, (x, z) => Math.hypot(x - .66, z + .26) < .27 || x < -.1 && z < .15 ? 1 : x < .1 ? .7 : .05)
   mesh.userData.live = true
   all.add(mesh)
+  const height = ground.grilleHeight(2.7, 1.5, high, 5)
   const at = (piece: T.Object3D, x: number, z: number, up = 0) => {
-    piece.position.set(x, high - .09 * (1 - (x / 1.35) ** 2) + up, z)
+    // .008 clears the upper run of wire.
+    piece.position.set(x, height(x, z) + .008 + up, z)
     piece.rotation.y = r() * 6
     all.add(piece)
   }
-  for (let i = 0; i < 46; i++) at(ground.wad(.025 + r() * .05, ['#2a2018', '#3c2e22', '#1c2026', '#5a5248', '#8d8a80'][i % 5], i + 900), (r() - .5) * 2.4, (r() - .5) * 1.35)
-  for (let i = 0; i < 4; i++) at(ground.litterDrift(.4, .55, 16, 87 + i), [-.85, .7, .95, -.2][i], [-.35, .4, -.45, .5][i], .02)
-  const shelf = ground.wireShelf(.62, .46)
-  at(shelf, -.42, -.28, .07)
+  for (let i = 0; i < 14; i++) at(ground.wad(.025 + r() * .04, ['#6a5644', '#8a7a60', '#59636e', '#77706a', '#a8a498'][i % 5], i + 900), .05 + r() * 1.1, (r() - .5) * 1.2)
+  for (let i = 0; i < 2; i++) at(ground.litterDrift(.4, .55, 12, 87 + i), [.7, .95][i], [.4, -.35][i])
+  // A rack shelf that has been out in the weather.
+  const shelf = ground.wireShelf(.5, .38)
+  shelf.traverse(o => { if (o instanceof T.Mesh) (o.material as T.MeshStandardMaterial).color.set('#8a8474') })
+  at(shelf, -.42, -.28)
   shelf.rotation.y = .5
-  at(new T.Mesh(new T.BoxGeometry(.07, .08, .07), new T.MeshStandardMaterial({ color: '#c99a1c', roughness: .4 })), .12, -.22, .09)
-  at(new T.Mesh(new T.PlaneGeometry(.34, .2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#d9d7cc', roughness: .5 })), .1, .12, .2)
-  const red = new T.MeshStandardMaterial({ color: '#8c2019', roughness: .4, side: T.DoubleSide })
-  const basin = new T.Group(), side = new T.Mesh(new T.CylinderGeometry(.19, .15, .12, 24, 1, true), red), lip = new T.Mesh(new T.TorusGeometry(.19, .012, 6, 28), red)
-  side.position.y = .06
-  lip.position.y = .12
-  lip.rotation.x = Math.PI / 2
-  basin.add(side, lip)
-  at(basin, .62, -.28, .02)
-  const wood = new T.MeshStandardMaterial({ color: '#5a4330', roughness: .8 })
-  for (const [x, z, long] of [[.35, .25, .9], [-.8, .3, .6]]) at(new T.Mesh(new T.BoxGeometry(long, .025, .09), wood), x, z, .05)
+  at(basin(), .66, -.26)
+  const wood = ground.oldTimber(31)
+  for (const [x, z, long] of [[.35, .25, .8], [-.75, .34, .5]]) at(new T.Mesh(new T.BoxGeometry(long, .025, .09), wood), x, z, .04)
   return all
+}
+
+// A red enamel basin thrown out: walls with thickness, a rolled rim, black where the enamel has chipped.
+function basin() {
+  const chipped = canvasMap(512, 128, c => {
+    const r = random(2311)
+    c.fillStyle = '#8c2a20'; c.fillRect(0, 0, 512, 128)
+    for (let i = 0; i < 150; i++) {
+      c.fillStyle = i % 4 ? 'rgba(52,32,22,.45)' : '#17120f'
+      // Most chips are along the rim and the foot.
+      const y = i % 3 === 0 ? r() * 128 : (i % 2 ? 40 : 4) + r() * 10
+      c.beginPath(); c.ellipse(r() * 512, y, 1 + r() * r() * 9, 1 + r() * r() * 5, r() * 3, 0, 7); c.fill()
+    }
+  })
+  const enamel = new T.MeshStandardMaterial({ map: chipped, roughness: .3, metalness: .15, side: T.DoubleSide })
+  const profile = [[0, .006], [.138, .006], [.146, 0], [.158, .006], [.186, .106], [.2, .116], [.202, .124], [.193, .127], [.18, .116], [.151, .018], [0, .016]]
+  return new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 40), enamel)
 }
 
 // Goods standing against the repair stall's partition; z is measured from just north of it.
