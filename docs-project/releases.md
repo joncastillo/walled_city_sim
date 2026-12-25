@@ -15,6 +15,36 @@ From a worktree:
    `sed '/branch.*show-current/d' tools-project/publish.mjs > .local/publish-here.mjs`
 3. Merge origin/main again, then run `node .local/publish-here.mjs --now`.
 
+### The same from Command Prompt
+
+Open Command Prompt in the worktree. Do steps 1 and 2 once per worktree.
+This line does step 2 without `sed`:
+
+    node -e "const fs=require('fs');fs.writeFileSync('.local/publish-here.mjs',fs.readFileSync('tools-project/publish.mjs','utf8').split('\n').filter(l=>!/branch.*show-current/.test(l)).join('\n'))"
+
+Get the newest main:
+
+    git fetch origin main
+    git merge origin/main
+
+Build only, to test:
+
+    npm run build
+
+Build, deploy and push in one go. It runs the checks, the light bakes and
+the build itself:
+
+    node .local\publish-here.mjs --now
+
+If the release stops on changed files, the build has re-baked light maps.
+Commit them and run the release line again:
+
+    git add world
+    git commit -m "Rebake surface light"
+
+The game and the public progress page go to Cloudflare. Nothing is written
+to the TX2 by a release.
+
 The script deploys first and pushes second. If main moved in between, the
 site is live but the push fails. Merge origin/main and release again.
 
