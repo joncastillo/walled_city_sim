@@ -57,6 +57,8 @@ import { treadParts } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
+import { roofFittings } from './roof-fittings'
+import { roofWashing } from './roof-washing'
 import { familyFinish } from './family-finish'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -652,6 +654,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (hasB1Part('bucket0')) ninthFittings(g)
   if (fitted.rooms) tenthFlats(g)
+  roofFittings(g)
+  roofWashing(g)
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
   if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })
