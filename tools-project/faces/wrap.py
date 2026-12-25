@@ -281,6 +281,7 @@ np.save(out / 'fitted.npy', fitted)
 # Hidden skin that should be dark: inside the nostrils and mouth, not the neck under the jaw.
 chin_z = fitted[lips, 2].min() - .04
 np.savez_compressed(out / 'shape.npz', points=samples_s.astype(np.float32), normals=normals_s.astype(np.float32))
+np.save(out / 'marks.npy', np.where(hit_s[:, None], marks_s, np.nan))
 np.save(out / 'inner.npy', inner & (fitted[:, 2] > chin_z) & (fitted[:, 1] < centre[1] - .03))
 report = dict(face_points=int(both.sum()), skull_points=int(good.sum()), scale=float(scale),
               gap_before_mm=round(gap_before * 1000, 2), gap_after_mm=round(gap_after * 1000, 2), free_verts=int(free.sum()))

@@ -1,9 +1,13 @@
 """Paint the fitted head's skin picture from several views.
 
 python bake.py template-folder fit-folder out.png size [--body skin.png] view [view ...]
-A view is  portrait:picture.png  (the front portrait wrap.py used) or  turn:picture.png  where turn is the
-camera's angle in degrees around the head (0 front, 90 the head's left side, 180 back, -90 right side), as
-drawn by paint.py. Earlier views keep the skin they painted; later views fill what is left.
+A view is one of:
+  portrait:picture.png  the front portrait wrap.py used
+  photo:picture.png     any other picture of the face, up to about 60 degrees to a side; it is placed by its
+                        face points, so its size, framing and angle are free
+  turn:picture.png      a repaint of a paint.py view, where turn is the camera's angle in degrees around the
+                        head (0 front, 90 the head's left side, 180 back, -90 right side)
+Earlier views keep the skin they painted; later views fill what is left.
 --body is the body's own skin picture in the same layout. Its tone is matched to the head and written beside
 out.png as out-body.png, and the head fades into it down the neck so no join shows."""
 import json
@@ -21,7 +25,8 @@ from scipy.sparse.csgraph import connected_components
 folder, fit, out_path, size = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4])
 rest_args = sys.argv[5:]
 body_path = rest_args.pop(rest_args.index('--body') + 1) if '--body' in rest_args else None
-views = [v.split(':', 1) for v in rest_args if v != '--body']
+landmarker = rest_args.pop(rest_args.index('--landmarker') + 1) if '--landmarker' in rest_args else fit.parent.parent / 'face_landmarker.task'
+views = [v.split(':', 1) for v in rest_args if v not in ('--body', '--landmarker')]
 data = np.load(folder / 'template.npz')
 tris, tri_uv, tri_face = data['tris'], data['tri_uv'], data['tri_face']
 groups = json.load(open(folder / 'groups.json'))
@@ -123,6 +128,36 @@ def camera(kind, picture):
             # The portrait may be a sharper copy of the one the fit used.
             return at * (width / p.get('width', 1024)), points[:, 1]
         return project, np.array([0, -1, 0.])
+    if kind == 'photo':
+        # The picture's face points are matched to the same points on the head, which gives the camera.
+        import mediapipe as mp
+        from mediapipe.tasks import python as mp_python
+        from mediapipe.tasks.python import vision
+        from scipy.spatial import cKDTree
+        finder = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=mp_python.BaseOptions(model_asset_path=str(landmarker)), num_faces=1))
+        found = finder.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(np.uint8(np.clip(picture, 0, 255)))))
+        if not found.face_landmarks:
+            raise SystemExit('no face found in a photo view')
+        points_2d = np.array([[p.x * width, p.y * height] for p in found.face_landmarks[0]])[:468]
+        marks = np.load(fit / 'marks.npy')
+        valid = np.isfinite(marks).all(1)
+        marks = np.nan_to_num(marks)
+        mark_normal = normal[::20][cKDTree(place[::20]).query(marks)[1]]
+        with_one = np.column_stack([marks, np.ones(len(marks))])
+        use = valid.copy()
+        for _ in range(5):
+            lens = np.linalg.lstsq(with_one[use], points_2d[use], rcond=None)[0].T
+            toward = np.cross(lens[0, :3], lens[1, :3])
+            toward /= np.linalg.norm(toward)
+            if toward @ (marks[1] - marks[valid].mean(0)) < 0:
+                toward = -toward
+            miss = np.linalg.norm(with_one @ lens.T - points_2d, axis=1)
+            # Face points on the far side of the head are guesses, so only those facing the camera count.
+            use = valid & (mark_normal @ toward > .25) & (miss < max(3 * np.median(miss[use]), width * .006))
+        print(f'photo view: {int(use.sum())} face points, off by {np.median(miss[use]):.1f} px of {width}, seen from {np.degrees(np.arctan2(toward[0], -toward[1])):.0f} degrees round and {np.degrees(np.arcsin(toward[2])):.0f} up')
+        def project(points):
+            return np.column_stack([points, np.ones(len(points))]) @ lens.T, -(points @ toward)
+        return project, toward
     angle = np.radians(float(kind))
     toward = np.array([np.sin(angle), -np.cos(angle), 0])
     right = np.array([np.cos(angle), np.sin(angle), 0])
@@ -138,7 +173,7 @@ share = np.zeros(len(place))
 by_portrait = np.zeros(len(place))
 for kind, path in views:
     picture = np.asarray(Image.open(path).convert('RGB'), float)
-    if kind == 'portrait':
+    if kind in ('portrait', 'photo'):
         # Shine in the photo would be painted on for good, and the game lights the skin itself.
         # Bright spots are pulled down to the skin's own level and take back its colour.
         high, wide = picture.shape[:2]
@@ -164,7 +199,7 @@ for kind, path in views:
     ok = (cell[:, 0] >= 1) & (cell[:, 0] < width - 1) & (cell[:, 1] >= 1) & (cell[:, 1] < height - 1)
     seen = np.zeros(len(place), bool)
     seen[ok] = depth[ok] < nearest[cell[ok, 1], cell[ok, 0]] + .004
-    if kind != 'portrait':
+    if kind not in ('portrait', 'photo'):
         drawn_mask = ndimage.binary_closing(np.isfinite(nearest), iterations=2)
         scale, anchor_painted, anchor_drawn, painted_mask, agreement = outline_fit(picture, drawn_mask, head_height * width / look['size'])
         at = (at - anchor_drawn) * scale + anchor_painted
@@ -176,6 +211,17 @@ for kind, path in views:
         back = picture[[2, 2], [2, -3]].mean(0)
         # Grey brow hairs can match the backdrop, so holes inside the head are filled.
         painted_mask = ndimage.binary_fill_holes(ndimage.binary_opening(np.abs(picture - back).max(2) > 28, iterations=2))
+    if kind in ('portrait', 'photo'):
+        # Broad light and shadow in a photo (a dark hollow under the cheekbone, a bright forehead) would be
+        # painted on for good. They are evened out; brows, stubble, moles and pores are too small or too dark
+        # to count as shading, so they stay.
+        light = picture.mean(2)
+        level = np.median(light[painted_mask & (light > 60)])
+        plain = painted_mask & (light > .55 * level) & (light < 1.6 * level)
+        wide = width * .05
+        known_light = ndimage.gaussian_filter(plain.astype(float), wide)
+        broad = np.where(known_light > .05, ndimage.gaussian_filter(np.log(np.maximum(light, 1)) * plain, wide) / np.maximum(known_light, 1e-6), np.log(level))
+        picture = picture * np.clip(np.exp(.65 * (np.log(level) - broad)), .7, 1.5)[:, :, None]
     # Skin near the painted outline may carry backdrop colour, so it does not count.
     inner = ndimage.binary_erosion(painted_mask, iterations=max(3, width // 170))
     seen[ok] &= inner[cell[ok, 1], cell[ok, 0]]
@@ -184,12 +230,17 @@ for kind, path in views:
     # A view paints the skin that faces it. Its edge is softened in the skin picture so no hard line shows.
     # The portrait reaches far round the cheeks, because only it has the features in the right places.
     # Small holes in what a view sees are closed first, or another view would paint blotches into them.
-    start, span = (.15, .25) if kind == 'portrait' else (.05, .25)
+    # Skin seen at a shallow angle is stretched in a picture, so each view only paints what faces it well
+    # and three-quarter views paint the cheeks, temples and jaw between the portrait and the side views.
+    start, span = (.32, .3) if kind in ('portrait', 'photo') else (.05, .25)
     sight = np.zeros((size, size), bool)
     sight[drawn] = seen
     sight = ndimage.binary_opening(ndimage.binary_closing(sight | ~drawn, iterations=size // 256), iterations=size // 512)
     facing = np.clip((normal @ toward - start) / span, 0, 1) * sight[drawn]
-    if kind != 'portrait' and abs(float(kind)) < 135:
+    if kind == 'photo':
+        # A photo's ear rarely sits exactly on the head's ear, so photos paint the face in front of it.
+        facing *= np.clip((ear_front + .004 - place[:, 1]) / .012, 0, 1)
+    elif kind != 'portrait' and 60 <= abs(float(kind)) < 135:
         # Side pictures never line up with the face exactly, so they only paint from the ear back.
         facing *= np.clip((place[:, 1] - (ear_front - .03)) / .02, 0, 1)
     layer = np.zeros((size, size))

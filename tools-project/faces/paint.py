@@ -13,7 +13,8 @@ window = json.load(open(os.path.splitext(skin)[0] + '.json'))
 look = json.load(open(os.path.join(folder, 'view.json')))
 base = bpy.data.objects['Human']
 for child in list(base.children):
-    if 'eyebrow' in child.name:
+    # Brows and lashes come from the photo in the skin picture; the stock hair cards look like a doll's.
+    if 'eyebrow' in child.name or 'eyelash' in child.name:
         bpy.data.objects.remove(child)
 
 # The head's own material: the skin picture, stretched from its window of the body layout.
