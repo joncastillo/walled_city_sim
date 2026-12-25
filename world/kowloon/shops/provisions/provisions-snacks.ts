@@ -62,21 +62,34 @@ export function snacks(room: T.Group, top: number) {
   room.add(jar)
 
   said('shop-sweet-jar')
-  // Snack packets clipped to a rail on S hooks, hung high on the north wall.
-  const rail = new T.Group()
-  rod(rail, [-.4, 0, 0], [.4, 0, 0], .006, '#6a6a64', 8)
-  for (const x of [-.4, .4]) rod(rail, [x, 0, 0], [x, 0, -.03], .005, '#6a6a64', 6)
+  // Snack packets clipped to a rail on S hooks, hung high on the north wall. The rail is screwed to the two front
+  // uprights of the third cabinet: their faces are at z .337, its posts at x 3.61 and 4.47.
+  const rail = new T.Group(), steel = '#6a6a64'
+  rod(rail, [-.385, 0, 0], [.505, 0, 0], .006, steel, 8)
+  for (const x of [-.37, .49]) {
+    rod(rail, [x, 0, 0], [x, 0, -.03], .005, steel, 6)
+    box(rail, [x, 0, -.0312], [.022, .05, .0024], steel)
+    for (const y of [-.017, .017]) rod(rail, [x, y, -.0305], [x, y, -.0282], .0038, '#3a3833', 8)
+  }
+  // A sprung clip: two bowed jaws meeting on the seal and the wire loop it hangs by.
+  const clip = (x: number, y: number) => {
+    for (const side of [-1, 1]) {
+      box(rail, [x, y - .0035, side * .0022], [.022, .011, .0016], '#8a877c')
+      box(rail, [x, y + .0045, side * .0036], [.018, .007, .0016], '#8a877c').rotation.x = -side * .42
+    }
+    rod(rail, [x - .012, y + .002, 0], [x + .012, y + .002, 0], .0021, '#3f3c35', 8)
+  }
   // Seven across, and under three of them a second packet clipped to the one above, as sellers string them.
   for (let i = 0; i < 7; i++) {
     const x = -.34 + i * .114
     wire(rail, [[x, 0, 0], [x + .012, -.012, 0], [x, -.026, .003], [x - .008, -.018, .006]], .0022, '#6a6a64')
-    box(rail, [x, -.033, 0], [.028, .014, .012], '#2a2723')
+    clip(x, -.033)
     const pack = snackPacket(i * 5 + 1, i + 1)
     pack.position.set(x, -.036, 0)
     pack.rotation.set(0, ((i * 3) % 5 - 2) * .07, ((i * 5) % 3 - 1) * .035)
     rail.add(pack)
     if (i % 3) continue
-    box(rail, [x, -.211, 0], [.018, .016, .008], '#2a2723')
+    clip(x + .002, -.211)
     const under = snackPacket(i * 5 + 1, i + 9)
     under.position.set(x + .003, -.214, 0)
     under.rotation.set(0, ((i * 2) % 3 - 1) * .12, -.04)
