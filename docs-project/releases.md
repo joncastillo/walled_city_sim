@@ -19,7 +19,10 @@ On a clean main checkout, after contributor patches or other work in the alley, 
 - When the bake changes nothing, `git commit` fails and the chain stops: run `git push && npm run release` then.
 - The commit may start the release by itself (the post-commit hook, step 3 above). The `npm run release` at the end
   then releases a second time; it can be stopped.
-- Written on 2026-12-26 and not yet run as one line.
+- If the bake stops with "JavaScript heap out of memory", give Node more room first, in the same window:
+  `set "NODE_OPTIONS=--max-old-space-size=12288"`. This happened on 2026-12-26 at the default 4 GB.
+- `npm run bake:areas` shows a bar with the game's own loading stage while it starts, then the place it bakes.
+- Written on 2026-12-26 and not yet run to the end as one line.
 
 ## Release from a worktree
 
