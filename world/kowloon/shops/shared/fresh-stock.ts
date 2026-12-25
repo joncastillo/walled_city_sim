@@ -10,7 +10,7 @@ import { riceSpill } from './counter-goods'
 //rice-price>
 import { onionString } from './onion-string'
 //onions>
-import { lycheeStalks, lycheeSkins } from './lychee-bunches'
+import { lycheeStalks, lycheeSkins, lycheeLitter } from './lychee-bunches'
 //lychees>
 import { sections } from './said'
 import { paintedMap } from '../../../../materials/painted'
@@ -98,7 +98,8 @@ export function freshStock(g:T.Group,wood:T.Material){
         fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
         //<lychees
         if(kind==='lychee') lycheeSkins(g.children.slice(from, from+fruit))
-        if(kind==='lychee') lycheeStalks(g,x,y+.018,z)
+        if(kind==='lychee') lycheeStalks(g,g.children.slice(from, from+fruit),x,y+.018,z)
+        if(kind==='lychee') lycheeLitter(g,x,1.22)
         //lychees>
         //<onions
         if(kind==='onion') onionString(g,6.0,y+.3,z-.19)

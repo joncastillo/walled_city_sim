@@ -4,7 +4,7 @@ import { cutGinger } from './cut-ginger'
 import * as T from 'three'
 import { heap, type Produce } from '../../../../components/retail/produce'
 import { priceCard } from '../../../../components/retail/price-card'
-import { collars, fruitLeaves, skins, woodWool } from '../../../../components/retail/fruit-packing'
+import { collars, skins, woodWool } from '../../../../components/retail/fruit-packing'
 import { rod } from '../../../../engine/objects'
 
 const cards: Partial<Record<Produce, [string, string]>> = {
@@ -24,7 +24,6 @@ export function fruitDress(g: T.Group, kind: Produce, at: [number, number, numbe
     woodWool(g, [x, y, z], size, random, 260)
     collars(g, fruit, random, { color: '#d8c3a8', net: true, radius: .035, height: .046 })
   }
-  if (kind === 'lychee') fruitLeaves(g, [x, y + .082, z], [.36, .27], random)
   if (kind === 'onion') skins(g, [x, y + .004, z], size, random, 40)
   const text = cards[kind]
   if (!text) return
