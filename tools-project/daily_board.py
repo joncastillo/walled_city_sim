@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'tools/workflow'))
@@ -23,6 +23,7 @@ OUT = root / 'progress/data/daily'
 PER_DAY = 36
 # Review stages that show the model or the game. "Original" and "Masked input" are photos.
 RENDERED = re.compile(r'^(Revision|Blender|Final|Selected|Game)\b')
+WORKER = re.compile(r'(?P<who>[^,]{3,60}), Claude (?P<model>\w+)\..*?Own score (?P<score>\d{1,3}) of 100')
 PRIVATE = re.compile(r'https?://\S+|\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b|[A-Za-z]:[\\/]\S+|\S+@\S+\.\w+|kowloon-updates\S*')
 
 
@@ -51,6 +52,8 @@ def picture(digest):
     if not target.exists():
         with Image.open(BytesIO(service.download(digest))) as im:
             im = ImageOps.exif_transpose(im).convert('RGB')
+            if max(ImageStat.Stat(im).mean) < 8:
+                raise ValueError('a black picture shows nothing')
             im.thumbnail((720, 720))
             im.save(target, 'WEBP', quality=70)
     return 'img/' + name
@@ -99,14 +102,27 @@ def collect():
             days[created[:10]]['shots'][cutout] = dict(
                 title=label(cutout), score=by_render.get(render), digest=assets[render], at=moment(created), stage='Game')
 
-    for seq, event in rows('select seq,event from review_events order by seq'):
+    tried = set()
+    for seq, event, created in rows('select seq,event,created from review_events order by seq'):
         item = json.loads(event)
         shot = item.get('shot') or {}
+        # A rented machine's card says who made the try and its own score in words; the row holds the time.
+        worker = WORKER.match(item.get('note') or '')
+        if worker and not shot:
+            day, key = str(created)[:10], item.get('key') or item.get('id')
+            title = clean(' / '.join(filter(None, [item.get('group'), item.get('title') or key])))
+            if (key, worker['score']) not in tried:
+                tried.add((key, worker['score']))
+                days[day]['done'].append(clean('Try scored %s of 100 by its maker (%s, Claude %s): %s' % (worker['score'], worker['who'], worker['model'], title)))
+                scores[key] = dict(title=title + ' (own score, Claude %s)' % worker['model'], score=int(worker['score']), max=100, date=day)
+            continue
         found = re.fullmatch(r'evidence/([0-9a-f]{64})\.\w+', str(shot.get('src', '')))
         # "Blender level view" sheets put the reference photo beside the render.
         if shot.get('view') == 'Blender level view':
             continue
-        if not found or not RENDERED.match(shot.get('stage', '')) or shot.get('decision') == 'rejected':
+        # A worker capture is a picture of the game taken on a rented machine.
+        rendered = RENDERED.match(shot.get('stage', '')) or shot.get('view') == 'Worker capture'
+        if not found or not rendered or shot.get('decision') == 'rejected':
             continue
         key = item.get('key') or item.get('id')
         title = clean(' / '.join(filter(None, [item.get('group'), item.get('title') or key])))
@@ -116,7 +132,7 @@ def collect():
         score = shot.get('score')
         # Who made it, when the record says so: a rented worker such as vast-67472961-2, or a named agent.
         days[day]['shots'][key] = dict(title=title, score=score, digest=found[1], by=clean(shot.get('by'), 40),
-                                       at=moment(shot.get('timestamp')), stage=shot.get('stage', '').split(' ')[0])
+                                       at=moment(shot.get('timestamp')), stage='Game' if shot.get('view') == 'Worker capture' else shot.get('stage', '').split(' ')[0])
         if score is not None:
             scores[key] = dict(title=title, score=score, max=shot.get('max') or 100, date=day, digest=found[1])
 
