@@ -11,8 +11,10 @@ import { doorway, floorPlan } from './layout'
 import { alcove } from './rooms/alcove'
 import { theatreRoom } from './theatre-room'
 import { irrigator, joinery, theatreWindows } from './theatre-windows'
+import { ceilingBox, conduit } from './theatre-conduit'
+import { ceilingFlakes } from './theatre-flakes'
 
-const iron = () => flat('#3b332a', .55, .6), rusty = () => flat('#6e4326', .85, .2), paint = () => lifted(flat('#8d8c80', .5, .35), .22)
+const iron = () => flat('#3b332a', .55, .6), rusty = () => flat('#6e4326', .85, .2)
 const bakelite = () => lifted(flat('#4a2c1c', .3), .3), teak = () => lifted(flat('#7a5030', .55), .2), ivory = () => lifted(flat('#d8cfb2', .4), .2)
 
 // The timber lining and architrave of the doorway to the landing, rubbed pale where shoulders pass.
@@ -99,18 +101,38 @@ function drain(p: Parts, x: number, y: number, z: number) {
   for (let i = 0; i < 7; i++) p.cord(flat('#2a241c', 1), [[x - .06 + i * .006, y + .007, z + .07], [x - .02 - i * .004, y + .008, z + .035 + i * .004], [x - .045 + i * .009, y + .0065, z + .005]], .0007)
 }
 
-// A run of conduit through its corners, a saddle every half metre and a bend box where it turns.
-function conduit(p: Parts, points: XYZ[]) {
-  for (let i = 0; i < points.length - 1; i++) {
-    const a = new T.Vector3(...points[i]), b = new T.Vector3(...points[i + 1]), long = a.distanceTo(b)
-    p.bar(paint(), points[i], points[i + 1], .009)
-    const along = b.clone().sub(a).normalize(), upright = Math.abs(along.y) > .9
-    for (let d = .22; d < long - .1; d += .5) {
-      const at = a.clone().addScaledVector(along, d)
-      p.box(rusty(), upright ? [.006, .014, .04] : [Math.abs(along.x) > .5 ? .014 : .044, .006, Math.abs(along.x) > .5 ? .044 : .014], at.toArray(), .001)
-    }
+// Where the lamps and tubes hang (rooms/operating-room), from the room's north-west corner. The trunk keeps west
+// of the washroom, which stands in the south-east corner.
+const trunk = 1.95, riser = 1.34, lampPlates = [[1.35, 1.75], [1.35, 3.7]], tubeRoses = [[2.252, 1.488], [1.852, 4.188]]
+
+function ceilingRuns(p: Parts, { main: { west, east, north }, floor, ceiling }: NonNullable<ReturnType<typeof theatreRoom>>) {
+  const x = (v: number) => west + v, z = (v: number) => north + v
+  const up = ceiling - .012, wall = east - .012, above: XYZ = [0, 1, 0]
+  // Up the wall from the switch board, then west and south along the ceiling.
+  conduit(p, [[wall, floor + 1.47, z(riser)], [wall, up, z(riser)], [x(trunk), up, z(riser)], [x(trunk), up, z(tubeRoses[1][1])]], [[1, 0, 0], above, above])
+  // A branch to each lamp's board and each tube's eastern rose.
+  for (const [to, at] of lampPlates) {
+    conduit(p, [[x(trunk), up, z(at)], [x(to) + .1115, up, z(at)]], [above])
+    ceilingBox(p, [x(trunk), up, z(at)])
   }
-  for (const [x, y, z] of points.slice(1, -1)) p.add(paint(), new T.CylinderGeometry(.03, .03, .028, 14), [x, y, z])
+  for (const [to, at] of tubeRoses) {
+    conduit(p, [[x(trunk), up, z(at)], [x(to) + (x(to) < x(trunk) ? .027 : -.027), up, z(at)]], [above])
+    ceilingBox(p, [x(trunk), up, z(at)])
+  }
+}
+
+// Paint hangs only clear of the walls, the washroom, the conduit and everything fixed to the ceiling.
+function peeling({ main, back, floor, ceiling, washroom }: NonNullable<ReturnType<typeof theatreRoom>>) {
+  const fittings = [...lampPlates.map(([x, z]) => [x, z, .2]), ...tubeRoses.flatMap(([x, z]) => [[x, z, .07], [x - .9, z, .07]])]
+  const clear = (x: number, z: number) => {
+    const u = x - main.west, v = z - main.north, east = v < 0 ? back.east : main.east
+    if (x < main.west + .05 || x > east - .05 || z < back.north + .05 || z > main.south - .05) return false
+    if (x > washroom.west - .05 && z > washroom.north - .05) return false
+    if (Math.abs(u - trunk) < .06 && v > riser - .05) return false
+    if ([riser, ...[...lampPlates, ...tubeRoses].map(([, z]) => z)].some(run => Math.abs(v - run) < .06 && u > 1.3)) return false
+    return fittings.every(([a, b, far]) => Math.hypot(u - a, v - b) > far)
+  }
+  return ceilingFlakes([main.west, main.east, back.north, main.south], ceiling, clear)
 }
 
 export function theatreFittings(parent: T.Object3D) {
@@ -119,12 +141,7 @@ export function theatreFittings(parent: T.Object3D) {
   const { main: { west, east, north }, floor, ceiling } = room, p = new Parts()
   const x = (v: number) => west + v, z = (v: number) => north + v
   drain(p, x(2.08), floor, z(3.45))
-  // Along the ceiling from a box over the switch: one run to the lamps and one to the tubes.
-  const up = ceiling - .012, wall = east - .012
-  conduit(p, [[wall, floor + 1.47, z(1.34)], [wall, up, z(1.34)], [x(2.45), up, z(1.34)], [x(2.45), up, z(1.5)], [x(1.9), up, z(1.5)]])
-  conduit(p, [[x(2.45), up, z(1.5)], [x(2.45), up, z(2.3)], [x(1.4), up, z(2.3)]])
-  conduit(p, [[x(2.45), up, z(2.3)], [x(2.45), up, z(3.15)], [x(1.4), up, z(3.15)]])
-  conduit(p, [[x(2.45), up, z(3.15)], [x(2.45), up, z(4.2)], [x(1.9), up, z(4.2)]])
+  ceilingRuns(p, room)
   // The teak board with two round switches, and a socket below it with the steriliser's flex hung up.
   const face = east - .018, y = floor + 1.36
   p.box(teak(), [.018, .22, .15], [east - .009, y, z(1.34)], .004)
@@ -142,7 +159,7 @@ export function theatreFittings(parent: T.Object3D) {
   supply(p, west, floor, ceiling, z(.66), [z(1.2), z(4.6)])
   irrigator(p, x(.42), floor + 1.93, room.main.south)
   const g = p.group()
-  g.add(...theatreWindows(room))
+  g.add(...theatreWindows(room), peeling(room))
   hungCalendar(g, east - .002, floor + 1.86, z(2.6))
   g.traverse(o => { o.userData.excludeFromBake = true; if (o instanceof T.Mesh) o.receiveShadow = true })
   about(parent, 'home-walls', () => parent.add(g))

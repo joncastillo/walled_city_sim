@@ -31,7 +31,8 @@ export const operatingRoom: Fitting = {
     ['mop', 2.05, -2.12, 'n', 0.3, 0.34, 0, 'ormop'],
     ['wallclock', 0, 3.88, 'w', 0, 0],
     ['tubelight', 1.8, 1.5, 'n', 0, 0],
-    ['tubelight', 1.8, 4.2, 'n', 0, 0],
+    // West of the middle, so its batten stops short of the washroom wall.
+    ['tubelight', 1.4, 4.2, 'n', 0, 0],
     ['surgeon', 0.68, 3.0, 'w', 0.4, 0.4],
     ['nurse', 0.82, 2.45, 'w', 0.4, 0.4],
     ['patient', 1.35, 3.79, 'n', 0, 0],

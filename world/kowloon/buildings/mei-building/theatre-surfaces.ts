@@ -3,6 +3,7 @@
 // clinics.
 import * as T from 'three'
 import { weathered } from '../../../../components/architecture/b1-parts/weather'
+import { tornGlsl, tornLevel } from './theatre-flakes'
 import { glsl as n, theatreRoom } from './theatre-room'
 
 export function surfaceTheatre(building: T.Object3D) {
@@ -82,18 +83,27 @@ export function surfaceTheatre(building: T.Object3D) {
         tone = mix(tone, vec3(.035, .04, .025), smoothstep(.55, .72, wFbm(vec3(p * 16., 47.))) * (1. - smoothstep(.08, .3, far)));
       }
       // Distemper flaked to the grey screed, a lifted lip round each patch.
-      float torn = wFbm(vec3(p * 3.4, 53.)) * .72 + wFbm(vec3(p * 13., 59.)) * .28;
-      float bare = smoothstep(.632, .64, torn), lip = smoothstep(.612, .632, torn) * (1. - bare);
+      float torn = ${tornGlsl};
+      float bare = smoothstep(${n(tornLevel)}, ${n(tornLevel + .008)}, torn), lip = smoothstep(${n(tornLevel - .02)}, ${n(tornLevel)}, torn) * (1. - bare);
       tone = mix(tone, vec3(.72, .69, .6), lip * .8);
       tone = mix(tone, mix(vec3(.19, .17, .14), vec3(.27, .24, .19), tooth), bare);
       // Damp gathered where ceiling meets wall.
       tone = mix(tone, vec3(.09, .075, .048), (1. - smoothstep(.0, .2, edge + (cloud - .5) * .24)) * .7);
-      // Hair cracks.
-      float line = abs(wFbm(vec3(p * 2.2, 61.)) - .5);
-      tone *= 1. - .45 * (1. - smoothstep(.002, .006, line)) * step(.5, wNoise(vec3(p * 1.7, 67.)));
+      // Hair cracks where the screed has shrunk: the joins of uneven cells, shaken so no run is straight, and only
+      // in a few places.
+      vec2 q = p * 5.5 + (vec2(wNoise(vec3(p * 14., 61.)), wNoise(vec3(p * 14., 63.))) - .5) * .3, cell = floor(q);
+      float near = 8., next = 8.;
+      for (int k = 0; k < 9; k++) {
+        vec2 c = cell + vec2(float(k - k / 3 * 3), float(k / 3)) - 1.;
+        float far = length(c + vec2(wHash(vec3(c, 71.)), wHash(vec3(c, 73.))) - q);
+        if (far < near) { next = near; near = far; } else next = min(next, far);
+      }
+      float crack = (1. - smoothstep(.004, .014, next - near)) * smoothstep(.56, .7, wFbm(vec3(p * 1.7, 67.))) * (1. - bare);
+      tone *= 1. - .3 * crack;
       diffuseColor.rgb = tone * (.9 + .2 * tooth);
       wearRough = .95;
-      wearBump = tooth * .0012 + lip * .002 - bare * .0012;
+      // Eased over a wider band than the colour: a sharp step breaks into square pixels.
+      wearBump = tooth * .0012 - smoothstep(${n(tornLevel - .012)}, ${n(tornLevel + .028)}, torn) * .0016 - crack * .0005;
     }
   }`
 
