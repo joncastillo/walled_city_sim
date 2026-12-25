@@ -56,6 +56,9 @@ one folder.
 3. Press **Accept**, or **Send back** with a reason. Send back tells the
    service at once and offers the object to a helper again.
 4. Press **Merge accepted**.
+   **Send all conflicted back**, to its right, sends back in one go every
+   patch the merge left out because it clashes with newer work or does not
+   compile. It is grey when there is none.
 5. Watch the loop window, or the page's status line. Within 20 seconds a
    round prints, in this order:
    - `contributors ...`: which patches went in, which were left and why
@@ -68,6 +71,8 @@ The same lines go to `.local\fable-fleet\push.log`.
 
 ## Rules while a round runs
 
+- The loop switches Git hooks off for its own commits, so merging on
+  branch main does not start a release with every patch.
 - Do not bake, build, release or use Git by hand in that folder. The loop
   merges, takes failed rounds back and pushes by itself.
 - Do not start a second loop in the same folder.
