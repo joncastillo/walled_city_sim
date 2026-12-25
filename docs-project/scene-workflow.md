@@ -289,6 +289,21 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
    the queue. Check them regularly.
 6. Upload no keys, logins or private files. Confirm the machine is destroyed
    when the work ends.
+7. **Delete every key before a machine is destroyed** (owner, 2026-12-25). A
+   rented disk belongs to a stranger's host. Run
+   `tools-project/rented-agents/wipe.sh` on the machine first: it deletes the
+   Claude sign-in folder, the upload key file, any helper key, Git logins,
+   shell history and the work folders, then deletes any file that still holds
+   a token string. `retire.py` and the machine's own idle rule do this
+   themselves. Wipe while the machine runs: a stopped machine cannot be
+   reached and may not start again, so never stop a machine that is to be
+   destroyed. If a machine cannot be reached at all, destroy it and tell the
+   owner, who then revokes the keys it held.
+8. **Keep the bill low.** On 2026-12-25 the bill was about 75% machine time,
+   18% disk and 7% data transfer. A stopped machine still pays for its disk,
+   so use it or destroy it. Rent a small disk (`rent.py` asks for 24 GB; the
+   work uses 6 to 8). Prefer a few long-lived machines: each new one spends
+   15 to 20 paid minutes on setup. At most 6 machines (owner, 2026-12-25).
 
 ## Splitting work across rented agents
 
@@ -402,7 +417,9 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
 14. **Destroy machines that have nothing to do** (owner, 2026-12-25). When the queue is empty the feeder runs
     `python tools-project/rented-agents/retire.py` every four minutes. It destroys a machine only when the machine
     is ready, runs no agent, has no unsaved file, its commits are merged on this PC and its files are backed up.
-    `retire.py --dry` only reports. The rent loop rents nothing while the queue is empty.
+    It deletes the machine's keys first (`wipe.sh`) and leaves a machine it could not wipe.
+    `retire.py --dry` only reports. `retire.py ID ...` backs up, wipes and destroys the named machines whatever
+    the queue holds. The rent loop rents nothing while the queue is empty.
 15. **Motion batches.** A batch in `queue.json` may name its own brief (`"template": "motion-template.md"`) and
     files the machine needs first (`"files": [[local, remote]]`). Motion batches send the MotionBricks model
     (760 MB, once a machine) and use `tasks/motion-template.md`: one group of characters a batch. MotionBricks moves

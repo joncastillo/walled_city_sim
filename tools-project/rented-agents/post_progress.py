@@ -121,7 +121,10 @@ def events():
             event['state'] = state
             made.append(event)
         for key in job.get('keys', []) if alive else []:
-            uid = 'fable-ttt-fleet-%s-%s-given' % (mid, slug(key)[:40])
+            # A long key is cut to 40 letters. Two walls of one room then share the cut name, so a mark made from the
+            # whole key keeps their entries apart.
+            name = slug(key)
+            uid = 'fable-ttt-fleet-%s-%s-given' % (mid, name if len(name) <= 40 else name[:40] + '-' + hashlib.sha1(key.encode()).hexdigest()[:6])
             if key in told or uid in posted: continue
             who = names.get('%s:%s' % (mid, now)) or 'vast-%s (%s)' % (mid, now.capitalize())
             made.append({'id': uid, 'key': entry(key), 'group': group(key), 'title': job.get('titles', {}).get(key) or key.replace('/', ' / '),
