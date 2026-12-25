@@ -137,6 +137,45 @@ class DatabaseTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "429"):
                 service.request("/")
 
+    def test_worker_patches(self):
+        """A rented worker can add patch files through the public address with its own key and can read nothing."""
+        from urllib.error import HTTPError
+        from urllib.request import Request, urlopen
+        with patch.dict("os.environ", SCENE_WORKER_KEY="worker-key"):
+            public = server.serve(str(self.path), "127.0.0.1", 0, server.PublicHandler)
+            home = server.serve(str(self.path), "127.0.0.1", 0)
+        for one in (public, home):
+            threading.Thread(target=one.serve_forever, daemon=True).start()
+            self.addCleanup(one.server_close)
+            self.addCleanup(one.shutdown)
+        self.addCleanup(server.PublicHandler.failures.clear)
+        out = f"http://127.0.0.1:{public.server_address[1]}"
+
+        def send(path, key="worker-key", data=b"bundle", method="PUT"):
+            try:
+                return urlopen(Request(out + path, data, {"Authorization": "Bearer " + key}, method=method)).status
+            except HTTPError as error:
+                return error.code
+
+        self.assertEqual(send("/worker-patches/67849224/20261225-160000.bundle"), 200)
+        self.assertEqual((home.patches / "67849224" / "20261225-160000.bundle").read_bytes(), b"bundle")
+        self.assertEqual(send("/worker-patches/67849224/20261225-160000.bundle", "wrong"), 401)
+        self.assertEqual(send("/worker-patches/67849224/../../scenes.sqlite"), 404)
+        self.assertEqual(send("/worker-patches/67849224/notes.txt"), 404)
+        self.assertEqual(send("/files/" + hashlib.sha256(b"bundle").hexdigest()), 405)
+        self.assertEqual(send("/worker-patches", method="GET", data=b""), 401)
+        # Only the newest few of each kind stay.
+        for minute in range(10, 14 + server.PATCHES_KEPT):
+            send(f"/worker-patches/67849224/20261225-16{minute}00.bundle")
+        self.assertEqual(len(list((home.patches / "67849224").iterdir())), server.PATCHES_KEPT)
+        # The home address lists and serves them with the scene login; the public one does not.
+        with patch.dict("os.environ", SCENE_DB_URL=f"http://127.0.0.1:{home.server_address[1]}"):
+            self.assertEqual(service.request("/worker-patches/67849224/20261225-162000.bundle"), b"bundle")
+        with patch.dict("os.environ", SCENE_DB_URL=out), self.assertRaisesRegex(ValueError, "404"):
+            service.request("/worker-patches/67849224/20261225-162000.bundle")
+        # Without a key on the server nobody can send.
+        self.assertEqual(self.server.worker_key, None)
+
     def test_vectors(self):
         digest = "ab" * 32
         calls = []

@@ -27,6 +27,7 @@ import { vermin } from '../world/kowloon/ground/kwong-ming/vermin'
 import { loadClinicCast, loadCrowd, loadPeople } from '../components/characters/people'
 import { crew, work } from '../components/characters/laborer'
 import { loadGoods } from '../components/retail/goods'
+import { loadSaloon } from '../components/vehicles/saloon'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
 import { loadArt } from '../world/kowloon/studies/shops/art'
@@ -104,7 +105,7 @@ export async function explore(
   await loadGroup('street parts', [loadCushions, ...(roomsFitted() ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
   stepFiles(T.DefaultLoadingManager, 'goods', textureTiers())
-  await loadGroup('shop goods', [loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
+  await loadGroup('shop goods', [loadWaterCan, ...(lightGraphics ? [] : [loadSaloon]), loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
   progress(38, 'Loading workshop characters...')
   stepFiles(T.DefaultLoadingManager, 'people', textureTiers())
   if (low || lightGraphics) {

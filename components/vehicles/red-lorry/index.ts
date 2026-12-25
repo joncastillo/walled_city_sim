@@ -1,14 +1,20 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics, tier } from '../../../engine/quality'
+import { hold } from '../../../materials/painted'
 import { drips, vehicle } from '../kit'
 import { lorryMaterials, sign } from './materials'
 import full from './red-lorry.glb?url'
 import light from './red-lorry-low.glb?url'
 
-// The model is ready before anything places the lorry, so the street can be built in one go as before.
-const model = await new GLTFLoader().loadAsync(lightGraphics || tier === 'low' ? light : full)
+// The model starts to load with this file and the first frame waits for it with the painted pictures, so the street
+// builds the lorry in one go. A page that places one sooner gets its body when the model is in.
+// (A top-level await is beyond the build's browser target.) The wait of one tick lets the graphics setting be chosen.
+let model: T.Group | undefined
+const loading = Promise.resolve().then(() => new GLTFLoader().loadAsync(lightGraphics || tier === 'low' ? light : full))
   .then(asset => asset.scene, error => { console.error('The red lorry model did not load', error); return new T.Group() })
+  .then(found => { model = found })
+if (typeof window !== 'undefined') hold(loading)
 let materials: Record<string, T.Material> | undefined
 
 // A red 1980s Mitsubishi Canter with a box body and a headboard over its cab, after the road photograph (P06 in the
@@ -16,15 +22,20 @@ let materials: Record<string, T.Material> | undefined
 // Metres; nose toward +x, centred, tyres standing on y 0. See README.md for the model and its sources.
 export function redLorry(number = 'CK 4072') {
   const v = vehicle(), finish = materials ??= lorryMaterials()
-  const body = model.clone()
-  body.traverse(part => {
-    const mesh = part as T.Mesh
-    if (!mesh.isMesh) return
-    const made = finish[(mesh.material as T.Material).name]
-    if (made) mesh.material = made
-    mesh.geometry = mesh.geometry.clone()
-  })
-  v.root.add(body)
+  const dress = (source: T.Group) => {
+    const body = source.clone()
+    body.traverse(part => {
+      const mesh = part as T.Mesh
+      if (!mesh.isMesh) return
+      const made = finish[(mesh.material as T.Material).name]
+      if (made) mesh.material = made
+      mesh.geometry = mesh.geometry.clone()
+    })
+    v.root.add(body)
+    v.root.updateMatrixWorld(true)
+  }
+  if (model) dress(model)
+  else loading.then(() => dress(model!))
   // White plate to the front, yellow to the rear.
   for (const [x, y, yaw, ground] of [[2.953, .61, Math.PI / 2, '#e8e6dc'], [-2.918, .54, -Math.PI / 2, '#d9ab2c']] as const) {
     const plate = sign(.42, .11, 256, (c, w, h) => {

@@ -1,277 +1,209 @@
 import * as T from 'three'
-import { bent, runField, soiled, strip, tornSheet, tube, wad, wrapping, type Run } from '../../../../components/plumbing/overhead-rack'
-import { coupling, saddle, servicePaint } from '../../../../components/plumbing/pipe-fittings'
-import { carrierBag } from '../../../../components/props/carrier-bag'
-import { shadeLift } from '../../../../components/architecture/self-light'
-import { box, random, type XYZ } from '../../../../engine/objects'
+import { box, rod, random, type XYZ } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { aged } from '../../../../materials/oxidation'
-import { canvasMap } from '../../../../materials/canvas-map'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { hose } from '../../../../components/plumbing/rubber-hose'
+import { coupling } from '../../../../components/plumbing/pipe-fittings'
+import { shadeLift } from '../../../../components/architecture/self-light'
+import { crumpled, torn as creased } from './standpipe-scraps'
 
-// The services over the Tai Chang Street standpipe, after study-14: a rendered beam, a long conduit broken at one
-// end, a flat rack of pipes and hose on two brackets, lines slanting in from one side and the rag, card and film
-// caught on them. The photograph shows the arrangement; lengths, depths and what is behind the front runs are
-// inferred. In the standpipe's own frame +x is the left of the photograph and the back wall's face is z = .89.
+// study-14, overhead: a flat rack of conduits and hoses from the left wall to the corner, where each run turns down
+// at its own place into the hose fall; pipes slanting onto it from the upper left; loose flex under it; and the bag,
+// paper, card and rags caught on it. Screen right is -x. Depths and hidden joints are inferred.
 
-const sideWall = 1.96, slab = 3.02, face = .66
-// The photograph's left end is drawn in, so that its turns up to the slab clear the hose curtain of standpipe.ts.
-const drawIn = (x: number) => x < .5 ? .5 - (.5 - x) * .65 : x
-const fitted = (points: XYZ[]) => points.map(([x, y, z]): XYZ => [drawIn(x), y, z])
-// The beam stops short of the render and pipes of the right-hand wall (standpipe-wall.ts).
-const beamEnd = -1.02, beamSide = 1.943
-
-// Damp, patched render and a crack or two on the beam's face; the run off the broken conduit end is at `drip`.
-function beamStains(width: number, height: number, drip: number) {
-  const r = random(1414)
-  return canvasMap(2048, 256, c => {
-    const blot = (x: number, y: number, far: number, tone: string) => {
-      const g = c.createRadialGradient(x, y, 0, x, y, far)
-      g.addColorStop(0, `rgba(${tone})`); g.addColorStop(1, `rgba(${tone.replace(/[^,]+$/, '0')})`)
-      c.fillStyle = g; c.fillRect(x - far, y - far, far * 2, far * 2)
-    }
-    for (let i = 0; i < 90; i++) blot(r() * 2048, r() * 256, 12 + r() * r() * 130, i % 4 ? '74,62,42,.3' : '214,208,190,.22')
-    for (const [x, y, w, h, tone] of [[350, 40, 250, 130, '188,182,166,.55'], [1260, 120, 180, 100, '112,104,88,.45'], [1700, 30, 130, 90, '196,190,176,.5']] as const) {
-      c.fillStyle = `rgba(${tone})`
-      c.beginPath()
-      for (let a = 0; a < 6.28; a += .4) c.lineTo(x + w / 2 + Math.cos(a) * w / 2 * (.75 + r() * .4), y + h / 2 + Math.sin(a) * h / 2 * (.7 + r() * .45))
-      c.fill()
-    }
-    for (let i = 0; i < 46; i++) {
-      const x = r() * 2048, long = 30 + r() * 190, g = c.createLinearGradient(0, 0, 0, long)
-      g.addColorStop(0, `rgba(56,44,28,${.18 + r() * .3})`); g.addColorStop(1, 'rgba(56,44,28,0)')
-      c.fillStyle = g; c.fillRect(x, 0, 2 + r() * 8, long)
-    }
-    // The face is seen from the front, so +x of the frame is the left of this picture.
-    const at = (.5 - drip / width) * 2048, down = (y: number) => (height - y) / height * 256
-    blot(at, down(.19), 120, '48,36,20,.6')
-    for (let i = 0; i < 9; i++) {
-      c.fillStyle = `rgba(52,38,20,${.2 + r() * .3})`
-      c.fillRect(at + (r() - .5) * 150, down(.21), 3 + r() * 9, 40 + r() * 80)
-    }
-    c.strokeStyle = 'rgba(40,32,22,.55)'; c.lineWidth = 1.4
-    for (let k = 0; k < 5; k++) {
-      let x = r() * 2048, y = r() * 90
-      c.beginPath(); c.moveTo(x, y)
-      for (let i = 0; i < 9; i++) { x += (r() - .5) * 46; y += r() * 26; c.lineTo(x, y) }
-      c.stroke()
-    }
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(40,32,20,.3)' : 'rgba(226,220,204,.2)'; c.fillRect(r() * 2048, r() * 256, 1 + r() * 3, 1 + r() * 2) }
-  })
+// The rack's six ranks, front to back, and the height of each run in a rank. Ranks never share a depth.
+const depth = [-.2, -.146, -.092, -.038, .016, .07]
+type Run = [rank: number, left: number, right: number, radius: number, tone: string, end: number]
+const runs: Run[] = [
+  [0, 2.035, 2.035, .019, '#6c706a', -.34], [0, 2.14, 2.09, .012, '#2b2a28', -.52], [0, 2.215, 2.19, .016, '#8d8b80', -.27],
+  [1, 2.035, 2.035, .013, '#4a3a2c', -.46], [1, 2.11, 2.15, .021, '#9a988c', -.6], [1, 2.265, 2.235, .011, '#7a2d24', -.31],
+  [2, 2.035, 2.035, .022, '#55584f', -.56], [2, 2.17, 2.1, .014, '#b3ab93', -.38], [2, 2.28, 2.29, .018, '#33322f', -.5],
+  [3, 2.035, 2.035, .015, '#8a8f87', -.29], [3, 2.13, 2.19, .017, '#24221f', -.57], [3, 2.3, 2.26, .013, '#6b4c36', -.42],
+  [4, 2.035, 2.035, .012, '#2e3b36', -.5], [4, 2.2, 2.15, .022, '#74756d', -.33], [4, 2.31, 2.33, .014, '#a19c8c', -.6],
+  [5, 2.035, 2.035, .018, '#5d5a52', -.4], [5, 2.12, 2.16, .011, '#8c2b24', -.54], [5, 2.28, 2.31, .021, '#46463f', -.36],
+]
+const wall = 1.955
+// Small scraps lie flatter than the big torn plastic, or their folds read as black teeth.
+function torn(width: number, height: number, seed: number, material: T.Material) {
+  const sheet = creased(width, height, seed, material)
+  sheet.geometry.scale(1, 1, .35)
+  sheet.geometry.computeVertexNormals()
+  shadeLift(sheet, .1)
+  return sheet
 }
 
-export function standpipeOverhead() {
-  const g = new T.Group(), r = random(1989), field = runField()
-  const about = (id: string, build: () => void) => {
+export function standpipeOverhead(g: T.Group) {
+  const galv = aged('#696c66'), iron = aged('#3f342a'), r = random(1401)
+  const tagged = (id: string, build: () => void) => {
     const from = g.children.length
     build()
     for (const part of g.children.slice(from)) tag(part, id)
   }
-  const iron = aged('#6f685a'), rust = aged('#75462a'), zinc = aged('#8f9289'), black = aged('#322e28')
-  const grey = servicePaint('#777a74'), pale = servicePaint('#9a998d'), dun = servicePaint('#6c6656')
-  const cream = servicePaint('#b3a586'), tan = servicePaint('#a88c5e'), red = servicePaint('#8e3428', .12)
-  const white = soiled('#b4ad9b'), offWhite = soiled('#9d947d'), creamCloth = soiled('#ad9b72')
-
-  const beamRender = wallFinish('cement', 44, '#d9bd8c', 1.5)
-  about('lane-standpipe-wall', () => {
-    // The beam stands .23 proud of the wall, clear of the hose curtain in front of it.
-    const low = 2.46, top = 2.996, width = beamSide - beamEnd, mid = (beamSide + beamEnd) / 2, high = top - low
-    box(g, [mid, (low + top) / 2, (face + .888) / 2], [width, high, .888 - face], beamRender)
-    const map = beamStains(width, high, drawIn(-.2) - mid)
-    const skin = new T.Mesh(new T.PlaneGeometry(width, high), new T.MeshStandardMaterial({ map, bumpMap: map, transparent: true, depthWrite: false, roughness: .95 }))
-    skin.rotation.y = Math.PI
-    skin.position.set(mid, (low + top) / 2, face - .002)
-    g.add(skin)
-    const shade = new T.Mesh(new T.PlaneGeometry(width, .222), new T.MeshBasicMaterial({ color: '#0d0a07', transparent: true, opacity: .5, depthWrite: false }))
-    shade.rotation.x = Math.PI / 2
-    shade.position.set(mid, low - .002, (face + .888) / 2)
-    g.add(shade)
-  })
-
-  // Everything with a known route goes in first; the rest of the rack is threaded round it.
-  const laid: [Run, T.Material][] = []
-  const lay = (radius: number, material: T.Material, points: XYZ[]) => {
-    const run = field.fix(radius, fitted(points))
-    laid.push([run, material])
-    return run
-  }
-  const thread = (radius: number, material: T.Material, make: () => XYZ[]) => {
-    const run = field.place(radius, () => fitted(make()))
-    if (run) laid.push([run, material])
-    return run
-  }
-  const conduit = lay(.017, zinc, [[sideWall, 2.905, .628], [1.2, 2.89, .628], [.45, 2.872, .628], [-.26, 2.852, .628]])
-  const brackets = [1.24, drawIn(.02)]
-  for (const x of brackets) {
-    lay(.013, rust, [[x, 2.385, .9], [x, 2.385, .08]])
-    lay(.006, iron, [[x, 2.385, .094], [x, slab, .094]])
-  }
-  // The thick grey pipe comes down beside the fittings and elbows off along the rack.
-  const upright = lay(.034, pale, bent([[1.47, slab, .45], [1.47, 2.66, .45], [1.22, 2.555, .45], [-.16, 2.55, .45], [-.3, slab, .45]], .09))
-  lay(.014, zinc, [[sideWall, 2.965, .34], [1.74, 2.85, .39], [1.47, 2.712, .45]])
-  const low = lay(.018, grey, [[sideWall, 2.345, .24], [1.45, 2.338, .24], [.9, 2.3, .24], [.3, 2.21, .24], [-.27, 2.125, .24]])
-  lay(.0065, red, [[sideWall, 2.52, .125], [1.62, 2.39, .125], [1.05, 2.3, .125], [.5, 2.292, .125], [.04, 2.4, .125], [-.24, 2.66, .13], [-.3, slab, .14]])
-  lay(.0038, servicePaint('#a04a52', .14), [[sideWall, 2.76, .15], [1.86, 2.62, .15], [1.835, 2.38, .15], [1.875, 2.24, .15], [1.93, 2.3, .15], [sideWall, 2.5, .16]])
-  lay(.006, red, [[1.17, slab, .6], [1.155, 2.82, .598], [1.2, 2.68, .585], [1.13, 2.6, .57], [.9, 2.62, .6], [.62, slab, .6]])
-
-  // The long yellowed hose and the black one up from the doorway.
-  thread(.017, tan, () => {
-    const z = .12 + r() * .48
-    return [[sideWall, 2.86 + r() * .1, z], [1.5, 2.66, z], [.95, 2.52 + r() * .04, z], [.35, 2.43 + r() * .06, z], [-.14, 2.5, z], [-.27, slab, z]]
-  })
-  thread(.022, black, () => {
-    const z = .14 + r() * .46
-    return [[sideWall, 2.1, z], [1.66, 2.2, z], [1.3, 2.44, z], [.92, 2.54 + r() * .04, z], [.25, 2.55, z], [-.2, 2.6, z], [-.3, slab, z]]
-  })
-  // Lines from the upper side wall slant down into the rack.
-  const finishes = [grey, pale, cream, black, dun, grey, iron, cream, rust, pale]
-  for (let i = 0; i < 10; i++) {
-    const radius = .008 + r() * .012
-    thread(radius, finishes[i], () => {
-      const z = (.13 + r() * .49), y = 2.425 + r() * .17, meet = .35 + r() * .85, end = -.12 - r() * .2
-      return [...bent([[sideWall, 2.64 + r() * .33, z], [meet, y, z]]), ...bent([[meet - .1, y - .006, z], [end, y + (r() - .5) * .04, z], [end - .06, slab, z]]).slice(1)]
-    })
-  }
-  // Level runs across, rusted, painted and bare, two of them red cable half hidden among the rest.
-  const level = [black, rust, grey, iron, dun, black, red, grey, rust, pale, iron, black, red, dun, grey, black]
-  level.forEach((material, i) => {
-    const radius = material === red ? .007 : .007 + r() ** 2 * .017
-    thread(radius, material, () => {
-      const z = (.13 + r() * .49), y = 2.398 + radius + r() * .17, end = -.1 - r() * .24, dip = -.004 + r() * .014
-      return [[sideWall, y + (r() - .5) * .05, z], [1.24, y, z], [.65, y - (i % 3 ? 0 : dip), z], [.02, y, z], [end, y + .02, z], [end - .05, slab, z]]
-    })
-  })
-  // Thin black drops tied in a group beside the grey pipe.
-  for (let i = 0; i < 4; i++) thread(.008 + r() * .006, i % 2 ? rust : black, () => {
-    const x = 1.26 + r() * .15, z = .12 + r() * .48
-    return bent([[x, slab, z], [x - .02, 2.66, z], [x - .24, 2.43 + r() * .16, z], [x - .5, 2.45 + r() * .12, z], [x - .56, slab, z]])
-  })
-  // A red-brown cable slung under the rack.
-  lay(.0055, red, [[1.5, 2.375, .37], [1.05, 2.345, .37], [.6, 2.3, .37], [.15, 2.33, .37], [-.28, 2.32, .37], [-.4, slab, .37]])
-
-  about('wires', () => { for (const [run, material] of laid) if (material === red || run.radius < .006) tube(g, run, material) })
-  about('lane-standpipe-overhead', () => {
-    for (const [run, material] of laid) if (material !== red && run.radius >= .006) tube(g, run, material)
-    // Collars and couplings on the heavy pipe, clips on the conduit, joints here and there along the rack.
-    for (const y of [2.93, 2.74]) coupling(g, [1.47, y, .45], 'y', .034)
-    for (const x of [1.62, .82, drawIn(.12)]) saddle(g, [x, x > 1 ? 2.898 : x > .5 ? 2.881 : 2.863, .628], 'x', .017, -Math.PI / 2)
-    laid.slice(10).forEach(([run], i) => {
-      if (run.radius < .011 || i % 3) return
-      const t = .2 + r() * .5, sleeve = new T.Mesh(new T.CylinderGeometry(run.radius * 1.3, run.radius * 1.3, run.radius * 3, 14), i % 2 ? rust : iron)
-      sleeve.position.copy(run.path.getPointAt(t))
-      sleeve.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), run.path.getTangentAt(t))
-      g.add(sleeve)
-    })
-    // A block of short ribbed tube ends high on the beam.
-    box(g, [1.2, 2.755, face - .012], [.17, .11, .018], iron)
-    for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) {
-      const rib = new T.Mesh(new T.CylinderGeometry(.0145 - k * .001, .0145 - k * .001, .014, 12).rotateX(Math.PI / 2), pale)
-      rib.position.set(1.14 + i * .03, 2.755, face - .03 - k * .018)
-      g.add(rib)
+  const flex = (points: XYZ[], radius: number, tone: string, joint = 0) => { hose(g, points, radius, tone, { joint }) }
+  // A rigid run through its corners, with a knuckle at each bend.
+  const conduit = (points: XYZ[], radius: number, material: T.Material) => {
+    for (let i = 1; i < points.length; i++) {
+      rod(g, points[i - 1], points[i], radius, material, 14)
+      if (i === points.length - 1) break
+      const knuckle = new T.Mesh(new T.SphereGeometry(radius * 1.25, 12, 9), material)
+      knuckle.position.set(...points[i])
+      g.add(knuckle)
     }
-    // Black angle iron left on the beam towards the corner.
-    for (const [x, y, w, h] of [[-.72, 2.93, .5, .034], [-.95, 2.79, .034, .25], [-.54, 2.82, .03, .19]] as const)
-      box(g, [x, y - (w > h ? 0 : .004), face - (w > h ? .015 : .012)], [w, h, w > h ? .022 : .016], black)
-    for (const [x, y] of [[-.93, 2.93], [-.54, 2.93], [-.95, 2.7], [-.54, 2.76]] as const) {
-      const bolt = new T.Mesh(new T.CylinderGeometry(.011, .011, .012, 6).rotateX(Math.PI / 2), rust)
-      bolt.position.set(x, y, face - .023)
-      g.add(bolt)
+  }
+  // Where a run lies at x: straight from the wall to the corner with a little sag.
+  const heightAt = ([, left, right]: Run, x: number) => right + (left - right) * (x + .6) / (wall + .6)
+    - (left === 2.035 && right === 2.035 ? 0 : .024 * Math.sin(Math.max(0, x) / wall * Math.PI * 2) ** 2)
+  // The top surface of the highest run in a rank at x, where rubbish comes to rest.
+  const top = (rank: number, x: number) => Math.max(...runs.filter(run => run[0] === rank).map(run => heightAt(run, x) + run[3]))
+
+  tagged('pipe', () => {
+    for (const [i, run] of runs.entries()) {
+      const [rank, , , radius, tone, end] = run, z = depth[rank], stiff = i % 5 === 0 || i % 7 === 3
+      const along = [wall, 1.4, .95, .5, .05, end + .17].map((x): XYZ => [x, heightAt(run, x), z])
+      const y = heightAt(run, end)
+      // The spill: down over the last hanger and into the fall, no two at the same angle or length.
+      const spill: XYZ[] = [[end, y - .035 - r() * .03, z], [end - .07 - r() * .07, y - .2 - r() * .14, z + (-.06 - z) * .35],
+        [end - .1 - r() * .12, 1.22 + r() * .42, z + (-.06 - z) * .7]]
+      if (stiff) {
+        conduit([along[0], along[2], along[5], ...spill], radius, i % 2 ? galv : aged(tone))
+        // Sockets where lengths were screwed together.
+        for (const x of [1.18 - i * .037, .12 + (i % 4) * .09]) coupling(g, [x, heightAt(run, x) - (x > .95 ? 0 : .001), z], 'x', radius * .93, galv)
+      } else flex([...along, ...spill], radius, tone, i === 7 ? .3 : i === 13 ? .47 : 0)
     }
+    // Three irons slung from the slab carry it. The nearest rank hides most of each.
+    for (const x of [1.62, .62, -.14]) {
+      rod(g, [x, 2.006, -.236], [x, 2.006, .108], .008, iron, 8)
+      for (const z of [-.232, .104]) rod(g, [x, 2.006, z], [x, 3.0, z], .0055, iron, 6)
+    }
+
+    // The upper left: hoses and tubes slanting down to lie along the top of the rack.
+    for (const [rank, x, head, rise, radius, tone] of [[0, 1.02, 1.955, 2.62, .017, '#b9b6a8'], [1, .8, 1.955, 2.9, .0235, '#8f8d84'],
+      [2, 1.18, 1.955, 2.5, .013, '#c3bca4'], [3, .92, 1.82, 3.02, .02, '#77786f'], [4, 1.25, 1.955, 2.78, .016, '#a7a498'],
+      [5, .62, 1.72, 3.02, .019, '#605f58']] as const) {
+      const z = depth[rank], rest = top(rank, x) + radius
+      flex([[head, rise, z], [head - (head - x) * .45, rest + (rise - rest) * .42, z], [x + .1, rest + .045, z], [x - .08, top(rank, x - .08) + radius, z],
+        [x - .32, top(rank, x - .32) + radius, z]], radius, tone, rank === 1 ? .34 : 0)
+    }
+    // The thick grey upright with its collars, turning along over the rack.
+    const grey = aged('#8b8d86')
+    conduit([[1.41, 3.0, -.325], [1.41, 2.3, -.325], [1.34, 2.245, -.325], [1.06, 2.24, -.325]], .035, grey)
+    coupling(g, [1.085, 2.24, -.325], 'x', .033, galv)
+    for (const y of [2.88, 2.52, 2.34]) coupling(g, [1.41, y, -.325], 'y', .033, galv)
+    box(g, [1.41, 2.66, -.284], [.11, .028, .014], iron)
+    // A thin tube from the wall to the upright, and the dark uprights beside it.
+    conduit([[1.96, 2.96, -.325], [1.43, 2.73, -.325]], .014, galv)
+    for (const [i, tone] of ['#24221f', '#4e3021', '#1d1c1b', '#6a4a34'].entries()) {
+      const x = 1.31 - i * .05 - (i > 1 ? .02 : 0)
+      flex([[x, 3.0, -.236], [x - .008 * i, 2.66, -.238], [x + .012, 2.44, -.236], [x - .03, 2.2, -.232]], .0085 + (i % 2) * .003, tone)
+    }
+    // Ribbed tube ends in the angle under the slab.
+    for (let i = 0; i < 5; i++) rod(g, [1.07, 2.925 - i * .026, -.19], [.94, 2.925 - i * .026, -.19], .0115, i % 2 ? galv : grey, 12)
+    box(g, [1.085, 2.873, -.19], [.03, .15, .045], iron)
+
+    // What climbs out of the corner to the slab: odd lengths, bent where they had to be.
+    conduit([[-.28, 2.19, -.146], [-.55, 2.47, -.17], [-.58, 3.0, -.17]], .018, galv)
+    conduit([[-.44, 2.29, -.092], [-.83, 2.52, -.1], [-.9, 2.74, -.1], [-.9, 3.0, -.1]], .0155, aged('#8a877c'))
+    flex([[-.2, 2.3, -.038], [-.37, 2.52, -.06], [-.4, 2.78, -.04], [-.36, 3.0, -.05]], .021, '#8d8a7e', .55)
+    flex([[-.5, 2.26, .016], [-.7, 2.56, .03], [-.99, 2.8, .0], [-1.02, 3.0, .0]], .0125, '#2c2b28')
   })
 
-  // The nearest run over a place along the rack, and how far along it that is.
-  const front = (x: number) => {
-    let best: { run: Run, t: number, at: T.Vector3 } | undefined
-    for (const [run] of laid) {
-      if (run.radius < .007 || run === low) continue
-      for (let i = 0; i <= 120; i++) {
-        const at = run.path.getPointAt(i / 120)
-        if (Math.abs(at.x - x) < .05 && at.y > 2.36 && at.y < 2.62 && (!best || at.z < best.at.z)) best = { run, t: i / 120, at }
-      }
-    }
-    return best!
+  // Loose flex and one long grey conduit in front of the rack.
+  tagged('wires', () => {
+    flex([[1.96, 2.37, -.246], [1.5, 2.12, -.246], [1.05, 2.0, -.246], [.55, 1.975, -.246], [.02, 2.12, -.246], [-.32, 2.27, -.244], [-.55, 2.2, -.16]], .0068, '#a8342a')
+    flex([[1.96, 2.8, -.272], [1.66, 2.46, -.272], [1.22, 2.17, -.272], [.78, 2.055, -.27], [.56, 2.075, -.262], [.4, 2.1, -.236]], .016, '#b39c6c', .42)
+    flex([[1.96, 1.64, -.25], [1.7, 1.73, -.31], [1.32, 1.93, -.312], [.95, 2.13, -.31], [.78, 2.17, -.23]], .02, '#1c1b1a')
+    // Thin wires looped down from the upper right.
+    for (const [x, sag, z, tone] of [[-.02, 2.2, -.228, '#6f6a5e'], [-.13, 2.38, -.236, '#242220'], [-.08, 2.29, -.218, '#4c483f']] as const)
+      flex([[x, 3.0, z], [x - .035, (3 + sag) / 2, z], [x - .01, sag + .09, z], [x + .06, sag, z], [x + .13, sag + .07, z], [x + .15, sag + .24, z]], .0034, tone)
+    flex([[1.04, 3.0, -.214], [1.02, 2.66, -.228], [.97, 2.4, -.22], [.9, 2.24, -.21]], .0055, '#a8342a')
+    flex([[1.96, 2.54, -.19], [1.82, 2.4, -.228], [1.7, 2.43, -.232], [1.62, 2.66, -.22], [1.66, 3.0, -.2]], .0038, '#b4626a')
+  })
+  const pink = new T.MeshStandardMaterial({ color: '#c4687a', roughness: .9, side: T.DoubleSide })
+  const white = new T.MeshStandardMaterial({ color: '#aaa593', roughness: .95, side: T.DoubleSide })
+  const cream = new T.MeshStandardMaterial({ color: '#9c8f6e', roughness: .85, side: T.DoubleSide })
+  const plastic = new T.MeshStandardMaterial({ color: '#9e9a8c', roughness: .55, side: T.DoubleSide })
+  const card = new T.MeshStandardMaterial({ color: '#6b624c', roughness: .9, side: T.DoubleSide })
+  const put = <O extends T.Object3D>(part: O, x: number, y: number, z: number, turn: [number, number, number] = [0, 0, 0]) => {
+    part.position.set(x, y, z)
+    part.rotation.set(...turn)
+    g.add(part)
+    return part
   }
-  const wound = (x: number, length: number, material: T.Material, seed: number, tail = 0, thick = .006) => {
-    const { run, t } = front(drawIn(x)), half = length / run.path.getLength() / 2
-    wrapping(g, run, Math.max(0, t - half), Math.min(1, t + half), material, seed, { thick, tail })
+  // A strip knotted round a run of the given radius: two turns, a lumpy knot and a tail hanging in front.
+  const rag = (at: XYZ, radius: number, long: number, material: T.Material, seed: number) => {
+    const [x, y, z] = at
+    for (const dx of [-.008, .009]) put(new T.Mesh(new T.TorusGeometry(radius + .004, .0065, 6, 18), material), x + dx, y, z, [0, Math.PI / 2 + dx * 22, 0])
+    put(new T.Mesh(new T.TorusKnotGeometry(.012, .0065, 36, 6, 2, 3), material), x, y - .006, z - radius - .011, [0, 0, seed])
+    put(torn(.04, long, seed, material), x + .004, y - .012, z - radius - .018, [0, 0, (seed % 3 - 1) * .16])
+  }
+  const lump = (radius: number, seed: number, material: T.Material, x: number, rank: number, squash = .62) => {
+    const part = put(crumpled(radius, seed, material, squash, true), x, top(rank, x) + radius * squash * .75, depth[rank] - .012, [.1, seed, .12])
+    shadeLift(part, .1)
+    return part
   }
 
-  about('lane-standpipe-rags', () => {
-    // Knotted rags and tape on the front runs, their ends hanging.
-    wound(.1, .09, offWhite, 3, .17, .016)
-    wound(.77, .04, white, 5, .2)
-    wound(-.2, .07, soiled('#b0706a'), 7, .19, .012)
-    wound(-.06, .09, white, 9)
-    wound(.33, .03, white, 11, .11, .004)
-    wound(-.15, .18, creamCloth, 13)
-    wrapping(g, upright, .5, .57, creamCloth, 15)
-    // The broken conduit's end, wound in peeling tape and rag.
-    wrapping(g, conduit, .83, .995, white, 17, { thick: .012, tail: .13 })
-    wrapping(g, conduit, .9, .96, offWhite, 19, { thick: .022, tail: .21 })
-    const end = wad([.09, .06, .052], white, 21)
-    end.position.set(drawIn(-.27), 2.848, .622)
-    g.add(end)
-    // A cream rag stuffed on the open end of the low pipe, and a scrap of film under it.
-    const stuffed = wad([.12, .085, .085], creamCloth, 23)
-    stuffed.position.set(drawIn(-.29), 2.125, .24)
-    g.add(stuffed)
-    strip(g, [drawIn(-.27), 2.098, .24], .045, .09, soiled('#d8dad2', .35), 25)
-    // Plastic and rag wedged in beside the uprights.
-    const wedge = wad([.17, .14, .09], offWhite, 27)
-    wedge.position.set(1.33, 2.735, .59 - .02)
-    g.add(wedge)
-    const more = wad([.1, .08, .07], white, 29)
-    more.position.set(1.37, 2.665, .575)
-    g.add(more)
+  tagged('lane-litter', () => {
+    const film = new T.MeshStandardMaterial({ color: '#aaa89e', roughness: .34 })
+    // A white bag slumped on the front runs, its neck and a flap of film hanging over.
+    // It rests on the slanting hose that lies along the front rank there.
+    lump(.078, 81, film, .8, 0, .48).position.y += .034
+    put(torn(.1, .15, 82, plastic), .83, top(0, .83) + .01, depth[0] - .05, [-.12, 0, .2])
+    // Board and paper scraps lying over the runs, their front edges drooping into view.
+    put(torn(.2, .12, 83, cream), .46, top(0, .46) + .05, depth[0] - .012, [.75, .1, -.12])
+    put(torn(.15, .09, 84, white), .37, top(0, .37) + .024, depth[0] - .042, [.35, -.2, .2])
+    // The torn sheet of card standing up out of the rack, folded down the middle.
+    const foot = top(0, .25) - .012
+    for (const [dx, turn, w, h, seed] of [[.052, -.5, .12, .35, 85], [-.05, .42, .11, .29, 86]] as const)
+      put(torn(w, h, seed, card), .25 + dx, foot, depth[0] - .03, [0, turn, Math.PI - .14])
+    lump(.052, 87, white, -.12, 1)
+    // A small flat grey plate where the slanting pipes meet.
+    put(new T.Mesh(new T.BoxGeometry(.15, .14, .012), aged('#9a9c94')), -.45, 2.33, -.262, [0, 0, .09])
+  })
+  tagged('lane-standpipe-ties', () => {
+    const front = (x: number, run: Run): XYZ => [x, heightAt(run, x), depth[run[0]]]
+    rag(front(-.18, runs[0]), runs[0][3], .15, white, 4)
+    rag(front(.52, runs[2]), runs[2][3], .21, white, 7)
+    rag(front(-.21, runs[2]), runs[2][3], .19, pink, 5)
+    // Tape wound round single runs.
+    for (const [x, run, long, material] of [[-.07, runs[1], .07, white], [-.22, runs[1], .16, cream]] as const)
+      rod(g, front(x - long / 2, run), front(x + long / 2, run), run[3] + .0045, material, 14)
+    // A small coil of pale wire hung on the front run and a string dangling.
+    const loop = new T.MeshStandardMaterial({ color: '#77736a', roughness: .5, metalness: .5 })
+    for (let i = 0; i < 3; i++) put(new T.Mesh(new T.TorusGeometry(.036 - i * .004, .0032, 6, 28), loop), .02 + i * .006, heightAt(runs[0], .02) - .04, depth[0] - .026 - i * .005, [.1, i * .2, 0])
+    rod(g, [.9, heightAt(runs[0], .9), depth[0] - .023], [.885, 1.83, depth[0] - .03], .0028, white, 5)
+    // The white bundle wedged beside the upright.
+    put(crumpled(.056, 89, plastic, 1.3, true), 1.31, 2.56, -.335, [0, .4, .3])
+    put(torn(.07, .16, 90, plastic), 1.31, 2.53, -.368, [0, 0, -.12])
   })
 
-  about('lane-standpipe-litter', () => {
-    // A white bag and a pale sheet lie on the pipes; a torn sheet of card stands up out of them.
-    carrierBag(g, [1.0, field.topAt(1.0, .3, .09) - .004, .3], { turn: 2.2, seed: 41 })
-    const paper = tornSheet(.21, .15, soiled('#c9bd9c'), 31)
-    paper.rotation.set(-Math.PI / 2, 0, .35)
-    paper.position.set(.64, field.topAt(.64, .3, .1) + .006, .37)
-    g.add(paper)
-    const card = tornSheet(.23, .34, soiled('#6f6752', .75), 33)
-    card.position.set(.45, field.topAt(.45, .27, .09) - .012, .27)
-    card.rotation.set(.12, .25, -.07)
-    g.add(card)
+  // The long grey conduit slanting down to the right under the rack, ragged at its end.
+  tagged('pipe', () => {
+    conduit([[.9, 1.99, -.256], [-.3, 1.735, -.256], [-.46, 1.62, -.13]], .018, galv)
+    rod(g, [.6, 1.926, -.256], [.6, 2.006, -.236], .004, iron, 6)
+  })
+  tagged('lane-standpipe-ties', () => {
+    rag([-.2, 1.756, -.256], .018, .09, cream, 8)
+    put(crumpled(.022, 91, plastic, .8), -.11, 1.718, -.285)
+    rod(g, [-.11, 1.772, -.274], [-.11, 1.735, -.285], .0016, white, 4)
+    // A faded pink tie on the same pipe, two tails.
+    rag([.16, 1.833, -.256], .018, .1, pink, 9)
   })
 
-  about('lane-standpipe-overhead', () => {
-    // A small grey cover plate where the slanting lines meet, strapped to the front run.
-    const meet = front(drawIn(-.04))
-    box(g, [drawIn(-.04), meet.at.y, meet.at.z - meet.run.radius - .012], [.14, .13, .018], pale)
-    for (const s of [-1, 1]) for (const k of [-1, 1]) box(g, [drawIn(-.04) + s * .052, meet.at.y + k * .048, meet.at.z - meet.run.radius - .024], [.012, .012, .006], rust)
-    // A loose ring of tie wire on one run, and the thin line that drops from another.
-    const coil = front(drawIn(.32)), tangent = coil.run.path.getTangentAt(coil.t)
-    for (let i = 0; i < 4; i++) {
-      const ring = new T.Mesh(new T.TorusGeometry(coil.run.radius + .009 + i * .002, .0022, 6, 22), zinc)
-      ring.position.copy(coil.at).addScaledVector(tangent, (i - 1.5) * .007)
-      ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), tangent)
-      ring.rotateX((i - 1.5) * .09)
-      g.add(ring)
+  // Torn white plastic caught in the corner, hanging in creased flaps.
+  for (const [x, y, z, w, h, turn] of [[-.6, 2.69, -.215, .17, .28, .1], [-.66, 2.76, -.24, .13, .34, -.22],
+    [-.51, 2.6, -.205, .09, .17, .5], [-.73, 2.83, -.2, .11, .19, -.45]] as const)
+    put(torn(w, h, Math.round(r() * 900), plastic), x, y, z, [0, turn * .5, turn])
+
+  // A spare length coiled twice and slung in the corner.
+  tagged('lane-hoses', () => {
+    const coil: XYZ[] = []
+    for (let i = 0; i <= 26; i++) {
+      const a = Math.PI / 2 + i / 13 * Math.PI * 2, radius = .155 - i * .0012
+      coil.push([-.47 + Math.cos(a) * radius * .82, 2.37 + Math.sin(a) * radius, -.29 - i * .0016 + Math.sin(a * 2) * .006])
     }
-    // A clamp where the runs turn for the corner, its two loose ends of wire left sticking out.
-    const clamp = front(drawIn(-.13))
-    saddle(g, clamp.at.toArray() as XYZ, 'x', clamp.run.radius, Math.PI / 2)
-    for (const s of [-1, 1]) {
-      const z = clamp.at.z - clamp.run.radius - .006, y = clamp.at.y + s * clamp.run.radius
-      const x = drawIn(-.13)
-      tube(g, field.fix(.0022, [[x, y, z], [x - s * .025, y + s * .035, z - .004], [x - .035 - s * .02, y + s * .05, z - .002]]), rust)
-    }
-    const drop = front(1.13), x = drop.at.x, y = drop.at.y - drop.run.radius, z = drop.at.z - drop.run.radius
-    tube(g, field.fix(.0032, [[x, y + drop.run.radius, z], [x - .008, y - .1, z], [x + .006, y - .25, z - .004]]), soiled('#d5d0c0'))
+    flex(coil, .015, '#1c1b1a')
+    rod(g, [-.47, 2.525, -.315], [-.47, 2.54, -.19], .006, iron, 6)
+    flex([[.3, 3.17, -.07], [.19, 2.45, -.255], [-.02, 2.06, -.275], [-.27, 1.93, -.2], [-.5, 1.73, -.01], [-.6, 1.3, .1]], .0175, '#1d1c1b')
+    flex([[.43, 3.17, -.02], [.36, 2.5, -.255], [.24, 2.05, -.285], [.02, 1.86, -.25], [-.45, 1.62, -.035], [-.7, 1.1, .08]], .016, '#3b3c3a')
   })
-  about('wires', () => {
-    // Thin pale and black wires loop off the beam and lie on the rack.
-    for (const [i, x] of [.02, .1, .17].map(drawIn).entries()) {
-      const top = field.topAt(x - .1, .55, .06)
-      tube(g, field.fix(.0034, [[x + .04, 2.81 - i * .02, face], [x + .03, 2.68, .585], [x - .04, Math.max(2.5, top) + .02 - i * .03, .56], [x - .1, Math.max(2.5, top) + .004, .55]]), i === 1 ? black : soiled('#c8c2b0'))
-    }
-  })
-  // The beam's face catches the light from the shop side: lifted more than the services under it.
-  shadeLift(g.children[0], .2, true)
-  shadeLift(g, .075)
-  return g
 }
