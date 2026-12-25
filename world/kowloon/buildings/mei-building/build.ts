@@ -654,6 +654,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (hasB1Part('bucket0')) ninthFittings(g)
   if (fitted.rooms) tenthFlats(g)
+  if (fitted.rooms) familyFinish(g)
   roofFittings(g)
   roofWashing(g)
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
