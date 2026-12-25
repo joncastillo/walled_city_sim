@@ -11,7 +11,7 @@ import { reclaimed } from '../../../materials/reclaimed'
 import { hungBags } from '../../../components/household/hung-bags'
 import { hungBed } from '../../../components/household/hung-bed'
 import { bedOverBed } from '../../../components/household/hung-bed/over-bed'
-import { umbrella } from '../../../components/household/umbrella'
+import { umbrella, umbrellaPeg } from '../../../components/household/umbrella'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { plasticChair } from '../../../components/household/plastic-chair'
 import { plasticDrawers } from '../../../components/household/plastic-drawers'
@@ -146,12 +146,8 @@ export const oldHome: Record<string, () => T.Object3D> = {
     })
   },
   'mei-ceilingfan': loose(() => ceilingFan(.14, 2.6, 1.8), 'thing-ceiling-fan', 2.4),
-  // Hung by its crook on a nail, under the bags.
-  'mei-umbrella': loose(() => {
-    const g = umbrella()
-    rod(g, [.028, -.004, -.08], [.028, -.004, .012], .003, '#4c3c2e', 8)
-    return g
-  }, 'thing-umbrella', 1.36),
+  // Hung by its crook on a nail in a short board, under the bags, the wall marked behind it.
+  'mei-umbrella': loose(() => umbrella().add(umbrellaPeg()), 'thing-umbrella', 1.36),
   // Two cords take the rail up to the ceiling, 2.52 m above the floor.
   'mei-hungbags': loose(() => {
     const g = hungBags(4, 11)
