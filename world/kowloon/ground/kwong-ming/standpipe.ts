@@ -15,6 +15,7 @@ import { standpipePost } from './standpipe-post'
 import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
 import { standpipeDoorway } from './standpipe-doorway'
+import { standpipeConduits } from './standpipe-conduits'
 import { standpipeOverhead } from './standpipe-overhead'
 import { standpipeBundle } from './standpipe-bundle'
 import { standpipeLitter } from './standpipe-litter'
@@ -223,13 +224,14 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const high = g.children.length
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
-    // They pass over the signs on the right-hand wall.
+    // They pass over the signs on the right-hand wall, and in front of the rack and the doorway hoses.
     wire(g,[[-2.03,2.72+i*.06,.517],[-1.5,2.55+i*.07,.38],[-.88,v-.123,.23],
-      [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
+      [.69,v+.12,-.01],[1.88,v+.35,-.01],[1.89,3.04,-.01]],.011,colors[i])
   }
   for (const part of g.children.slice(high)) tag(part, 'wires')
   standpipeDoorway(g)
-  standpipeOverhead(g)
+  g.add(standpipeOverhead())
+  standpipeConduits(g)
   standpipeBundle(g)
   standpipeLitter(g)
 }

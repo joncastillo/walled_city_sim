@@ -35,14 +35,15 @@ import { brothelSurfaces } from './brothel-finish'
 import { sewingSurfaces } from './sewing-finish'
 import { brushSurfaces } from './brush-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
-import { roofTenements, plankSteps } from './roof-tenements'
+import { roofTenements } from './roof-tenements'
+import { plankSteps, roofStepTimber } from './roof-steps'
 import { meiLamps } from './lamps'
 import { altarRoomFinish } from './altar-room-finish'
 import { altarRoomWalls } from './altar-room-walls'
 import { atticFinish } from './attic-finish'
 import { atticWalls } from './attic-walls'
 import { floorFittings } from './fittings'
-import { dressWash } from './toilet-wear'
+import { agedPail, dressWash } from './toilet-wear'
 import { dampWell, dressUpper, plasterWell } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
 import { surfaceTheatre } from './theatre-surfaces'
@@ -357,7 +358,12 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
         // Lower floors have running water, and only some keep a bucket.
-        if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38, 0, true)))
+        if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => {
+          // The floors with no modelled pail keep theirs further back, clear of the open door and the side wall.
+          const built = n > 4 && n !== 7 && n !== 10, from = g.children.length
+          modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + (built ? .235 : .2), floor, t.south - (built ? .28 : .38), 0, true))
+          if (built) for (const part of g.children.slice(from)) agedPail(part, floor)
+        })
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (fitted.rooms && n === meiFloor && i === meiToilet) continue
         // 1/F to 3/F have their bulbs fitted with the other lamps.
@@ -388,6 +394,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   function flights(n: number) {
     const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16
     const entry = n ? stair.entry : firstEntry, head = entry - 8 * stair.tread
+    const solid = g.children.length
     for (let i = 0; i < 8; i++) {
       const up = entry - i * stair.tread
       span(up - stair.tread, up, inner.north + .004, stair.mid - .05, Math.max(0, low + (i + 1) * rise - .2), low + (i + 1) * rise, concrete)
@@ -397,10 +404,15 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     span(stair.west, stair.turn, inner.north + .002, stair.south - .002, low + h / 2 - .18, low + h / 2, concrete)
     // The longer half landing above the first flight.
     if (head > stair.turn) span(stair.turn, head, inner.north + .004, stair.mid, low + h / 2 - .18, low + h / 2, concrete)
+    // The flights up to the roof are timber (roof-steps.ts). The concrete stays, unseen, for 10/F's baked light.
+    if (n === 10) for (const old of g.children.slice(solid)) (old as T.Mesh).material = unseen
     // Small square tiles with grooved nosings on every step (P38), and the mosaic landing inside the street
     // door (P22).
     about(g, n === 10 ? 'home-roof-steps' : 'home-stair-steps', () => {
-      if (n === 10) return plankSteps(g, low, rise)
+      if (n === 10) {
+        plankSteps(g, low, rise, false, true)
+        return roofStepTimber(g, low, rise)
+      }
       if (n === 9) plankSteps(g, low, rise, true)
       const step = (x: number, y: number, z: number, wide: number, yaw: number, variant: number) => {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
@@ -444,7 +456,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
-      if (modelledStair(n) || n === 9) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      if (modelledStair(n) || n === 9 || n === 10) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
     // Where the modelled rail is, it replaces the plain rods, which stay unseen so the light bake's mesh count holds.
     const plain = g.children.length
