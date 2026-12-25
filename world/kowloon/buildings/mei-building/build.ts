@@ -6,7 +6,6 @@ import { toiletExtras } from './toilet-extras'
 import { slidingSash } from '../../../../components/architecture/sliding-sash'
 import { upperFittings } from './upper-fittings'
 import { ninthFittings } from './ninth-fittings'
-import { neighbourWindow } from './neighbour-windows'
 import { washDress } from './washroom-dress'
 import { dressShower } from './shower-dress'
 import { dumplingSquatPan } from './dumpling-squat-pan'
@@ -155,10 +154,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           const [x, z] = side === 'east' ? [east - .07, v] : [v, side === 'north' ? north + .07 : south - .07]
           rod(g, [x, floor + sill, z], [x, floor + head, z], .011, iron, 6)
         } })
-      if (fitted.rooms) about(g, 'home-window-flat', () => {
-        const theirs = rooms.find(p => p.name === "Neighbour's flat" && p.room !== alcove)
-        for (const hole of theirs ? windowsOn(side, [theirs]) : []) neighbourWindow(g, side, floor, hole, side === 'east' ? 1 : 4)
-      })
       if (floor === floorY(7)) about(g, 'home-window-flat', () => ironwork(side, floor, holes[side]))
       // The dumpling works' rooms have sliding sashes; its stair window and washroom vents do not.
       if (floor === floorY(6)) about(g, 'home-window-flat', () => sashes(side, floor, windowsOn(side, rooms)))

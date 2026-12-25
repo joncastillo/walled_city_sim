@@ -12,7 +12,6 @@ import { washing } from '../../../../components/household/washing'
 import { ladder } from './layout'
 import { meisMaterials } from './rooms/meis-home/surfaces'
 import { floorSpan, floorWear } from './rooms/meis-home/surfaces'
-import { joinery, sillStain } from './window-joinery'
 
 // Mei's home is the western toilet and the corner on 4 / F, and the loft over that corner.
 export const meiFloor = 4
@@ -382,7 +381,7 @@ function materials() {
     door: new T.MeshStandardMaterial({ map: doorPaint(), roughness: .6 }),
     porcelain: solid('#ffffff', .18, { map: crazed() }),
     ticking: cloth(ticking()),
-    putty: solid('#9d957f', .9),
+    green: solid('#2f5a44', .62),
     frame: solid('#43281a', .66),
     glass: solid('#27332f', .12, { transparent: true, opacity: .42 }),
     pane: solid('#ffffff', .08, { metalness: .35, map: reflected() }),
@@ -402,52 +401,37 @@ const room = { west: inner.west, east: stair.west - .12, north: inner.north, sou
 const pane = { from: room.west + .9, to: room.west + 1.9, sill: 1.2, head: 2.1 }
 
 function greenWindow(g: T.Group, y: number) {
-  const m = finishes(), { iron, wood } = meisMaterials(), { from, to, sill, head } = pane, z = room.north - .045
+  const m = finishes(), { from, to, sill, head } = pane, z = room.north - .045
   const low = y + sill, high = y + head - .003, mid = (from + to) / 2
-  const part = (a: number, b: number, c: number, d: number, depth: number, finish: T.Material, out = 0, radius = .006) =>
-    joinery(g, [(a + b) / 2, (c + d) / 2, z + out], [b - a, d - c, depth], finish, radius)
-  // Two casements in green paint that has worn to rust, their panes bedded in old putty.
-  for (const [a, b] of [[from + .003, from + .045], [to - .045, to - .003]]) part(a, b, low + .002, high, .07, iron)
-  part(mid - .025, mid + .025, low + .045, high - .045, .07, iron)
-  part(from + .045, to - .045, low + .002, low + .045, .07, iron)
-  part(from + .045, to - .045, high - .045, high, .07, iron)
-  for (const [a, b, hand] of [[from + .045, mid - .025, 1], [mid + .025, to - .045, -1]]) {
-    part(a, b, low + .53, low + .555, .035, iron)
-    part((a + b) / 2 - .01, (a + b) / 2 + .01, low + .045, high - .045, .03, iron)
-    box(g, [(a + b) / 2, (low + high) / 2, z - .012], [b - a, high - low - .09, .004], m.pane)
-    for (const [c, d] of [[a, a + .008], [b - .008, b]]) part(c, d, low + .045, high - .045, .007, m.putty, -.006, .002)
-    for (const [c, d] of [[low + .045, low + .053], [high - .053, high - .045]]) part(a + .008, b - .008, c, d, .008, m.putty, -.0055, .002)
-    // The latch by the meeting stile, and two hinges on the hanging side.
-    const latch = hand > 0 ? b + .012 : a - .012
-    part(latch - .007, latch + .007, low + .34, low + .42, .012, m.brass, .04)
-    rod(g, [latch, low + .39, z + .048], [latch - hand * .045, low + .37, z + .048], .005, m.brass, 8)
-    const hung = hand > 0 ? a - .012 : b + .012
-    for (const h of [low + .16, high - .18]) rod(g, [hung, h, z + .039], [hung, h + .075, z + .039], .007, m.iron, 8)
+  const part = (a: number, b: number, c: number, d: number, depth: number, finish: T.Material, out = 0) =>
+    box(g, [(a + b) / 2, (c + d) / 2, z + out], [b - a, d - c, depth], finish)
+  for (const [a, b] of [[from + .003, from + .045], [to - .045, to - .003]]) part(a, b, low + .002, high, .07, m.green)
+  part(mid - .025, mid + .025, low + .045, high - .045, .07, m.green)
+  part(from + .045, to - .045, low + .002, low + .045, .07, m.green)
+  part(from + .045, to - .045, high - .045, high, .07, m.green)
+  for (const [a, b] of [[from + .045, mid - .025], [mid + .025, to - .045]]) {
+    part(a, b, low + .53, low + .555, .035, m.green)
+    part((a + b) / 2 - .01, (a + b) / 2 + .01, low + .045, high - .045, .03, m.green)
+    part(a, b, low + .045, high - .045, .004, m.pane, -.012)
+    part(b - .07, b - .055, low + .34, low + .4, .02, m.brass, .03)
   }
-  // A dark timber casing stands proud of the plaster all round, with a bead by the opening, a drip board over
-  // the head, and under the sill an apron on two shaped brackets.
-  for (const [a, b] of [[from - .072, from + .004], [to - .004, to + .072]]) part(a, b, low + .002, high - .004, .03, wood, .06)
-  part(from - .072, to + .072, high - .006, high + .07, .035, wood, .0615)
-  for (const [a, b] of [[from - .012, from + .002], [to - .002, to + .012]]) part(a, b, low + .004, high - .006, .012, wood, .078)
-  part(from - .014, to + .014, high - .004, high + .01, .012, wood, .081)
-  part(from - .1, to + .1, high + .068, high + .094, .065, wood, .082, .009)
-  part(from - .1, to + .1, low - .036, low + .004, .2, wood, .09, .014)
-  part(from - .056, to + .056, low - .105, low - .032, .022, wood, .056)
-  const profile = new T.Shape()
-  profile.moveTo(0, 0)
-  profile.lineTo(.105, 0)
-  profile.lineTo(.105, -.022)
-  profile.quadraticCurveTo(.035, -.035, .018, -.115)
-  profile.lineTo(0, -.115)
-  for (const x of [from + .035, to - .067]) {
-    const bracket = new T.Mesh(new T.ExtrudeGeometry(profile, { depth: .032, bevelEnabled: false }).rotateY(-Math.PI / 2), wood)
-    bracket.position.set(x + .032, low - .034, z + .064)
-    bracket.castShadow = true
-    g.add(bracket)
-  }
+  // The deep sill, with a folded cloth left on it, and the architrave round the hole.
+  part(from - .06, to + .06, low - .031, low + .004, .2, m.frame, .09)
+  for (const [a, b] of [[from - .05, from], [to, to + .05]]) part(a, b, low + .004, high + .05, .025, m.frame, .062)
+  part(from, to, high + .003, high + .05, .025, m.frame, .062)
   soft(g, [from + .26, low + .02, room.north + .045], [.34, .035, .12], m.striped, 4, .006)
   // Rain has crept in under the frame for years and run brown down the wall below the sill.
-  sillStain(g, [mid, low - .032, room.north + .009], to - from + .36, .95, 31)
+  const runs = canvasMap(256, 256, c => {
+    const r = random(31)
+    for (let i = 0; i < 22; i++) {
+      const x = 12 + r() * 232, long = 50 + r() * 200, fade = c.createLinearGradient(0, 0, 0, long)
+      fade.addColorStop(0, `rgba(84,52,26,${.3 + r() * .4})`); fade.addColorStop(1, 'rgba(84,52,26,0)')
+      c.fillStyle = fade; c.fillRect(x, 0, 2 + r() * 9, long)
+    }
+  })
+  const damp = new T.Mesh(new T.PlaneGeometry(to - from + .1, .75), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
+  damp.position.set(mid, low - .4, room.north + .009)
+  g.add(damp)
   // A tin, a jar and a bottle left standing on the sill.
   for (const [dx, tall, radius, finish] of [[.56, .09, .045, m.red], [.68, .13, .036, m.porcelain], [.8, .2, .027, m.glass]] as const)
     turned(g, from + dx, low + .004, room.north + .05, [[0, 0], [radius, 0], [radius, tall * .72], [radius * .45, tall * .86], [radius * .5, tall], [0, tall + .003]], finish)
