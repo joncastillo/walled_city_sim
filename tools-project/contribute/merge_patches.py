@@ -139,7 +139,11 @@ def merge(everyone):
     commits = dict(zip(reversed(list(made)), git('log', '--format=%H', '-%d' % len(made))[1].splitlines())) if made else {}
     for row in chosen:
         key = row['id']
-        record[key] = {'name': row['name'], 'task': row.get('task'), 'tokens': row.get('tokens'), 'at': row.get('at'),
+        text = row.get('text') or ''
+        number = lambda word: next((int(n) for n in reversed(re.findall(word + r'\D{0,12}(\d{1,3})\b', text, re.I)) if int(n) <= 100), None)
+        # title, own (the helper's score after its work) and checked (its score of the try before) feed refine_queue.py.
+        record[key] = {'name': row['name'], 'task': row.get('task'), 'tokens': row.get('tokens'), 'at': row.get('at'), 'model': row.get('model'),
+                       'title': row.get('title') or '', 'own': number('score'), 'checked': number('checked'), 'words': ' '.join(text.split())[:300],
                        'state': 'merged' if key in commits else 'left', 'commit': commits.get(key), 'why': left[key]}
     RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
     others = len(waiting) - len(chosen)

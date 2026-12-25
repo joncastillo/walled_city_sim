@@ -462,7 +462,7 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Building 2 is Astra's and the stretch beyond the chalk line is Claude Fable's: each is offered to that model alone.
   // One with no code named is offered too, after the ones that name theirs.
   const items = [item('kettle'), item('done', { status: 'Done' }), item('wing', { group: 'Building 2' }), item('bare', { note: null }), item('busy', { note: note + ' It is being worked on now.' }),
-    item('fresh', { shots: [{ id: 'cd'.repeat(32), at: '2026-12-23T09:00:00Z', score: 50 }] }), item('rented'), item('zone', { group: 'Fable zone' })]
+    item('fresh', { shots: [{ id: 'cd'.repeat(32), at: '2026-12-23T09:30:00Z', score: 50 }] }), item('rented'), item('zone', { group: 'Fable zone' })]
   // An open wall task from the scene records is offered too.
   const wall = { key: 'lane/wall/meis-building/4f-landing/south', title: "Mei's building / 4/F Landing: south wall", note: 'Drawn by world/kowloon/mei-building/build.ts and the modules it calls.' }
   const board = async (list, tasks = [wall]) => (({ offered, withdrawn }) => [offered, withdrawn])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: list, tasks } })).data)
@@ -505,6 +505,24 @@ test('helpers are offered the unfinished objects of the work board that name the
   const zone = (await call('POST', 'claim', { token: fifth, body: { tools: ['claude'] } })).data
   assert.equal(zone.title, 'Improve Thing zone (Fable zone)')
   assert.match(zone.brief, /This task is for Claude Fable only\.[^]*change only files under world\/kowloon\/ground\/tung-tau-tsuen\/fable-zone/)
+})
+
+test('an object is offered again after each try, until the board says it is finished', async () => {
+  const { call, join, env } = site(), token = await join('Again_Helper')
+  env.BACKUP_KEY = 'tx2-key'
+  const lamp = { key: 'lamp', title: 'Lamp', group: 'Shops and alley', status: 'Processing', note: 'Drawn by ground/kwong-ming/lamps.ts.', shots: [] }
+  const board = async status => (({ offered, withdrawn }) => [offered, withdrawn])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: [{ ...lamp, status }], tasks: [] } })).data)
+  assert.deepEqual(await board('Processing'), [1, 0])
+  const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
+  assert.match(held.brief, /CHECK first, and change nothing yet[^]*checked NN[^]*score NN/)
+  const sent = (await call('POST', 'submit', { token, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', link: pr }) })).data
+  // While the try waits to be merged, the object is not offered. Once it is accepted, it is, as a new task.
+  assert.deepEqual(await board('Processing'), [0, 0])
+  await call('POST', 'review', { token: 'owner-key', body: { id: sent.id, accept: true } })
+  assert.deepEqual(await board('Processing'), [1, 0])
+  assert.notEqual((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.id, held.id)
+  // Tries that bring no gain end it: the project marks the object finished and nothing more is offered.
+  assert.deepEqual(await board('Done'), [0, 0])
 })
 
 test('the owner sets how many tries without gain end the refining of an object', async () => {

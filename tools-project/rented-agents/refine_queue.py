@@ -21,6 +21,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT / '.local' / 'fable-fleet'
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 RECORD, QUEUE, ASSIGN, ASTRA = HERE / 'refine.json', HERE / 'queue.json', HERE / 'assign.json', HERE / 'astra-queue.json'
+CONTRIB, BOARD = HERE / 'contrib.json', ROOT / '.local' / 'board' / 'gallery.json'
+MOST_TRIES = 12      # a safety net: an object whose tries carry no check score is left alone after this many
 ZONE = ROOT / 'world' / 'kowloon' / 'ground' / 'tung-tau-tsuen' / 'fable-zone' / 'objects'
 MOST_IN_BATCH = 6
 SAYS = {'sonnet': 'Claude Sonnet', 'fable': 'Claude Fable', 'astra': 'Astra'}
@@ -84,12 +86,34 @@ def tries_from_backups(record):
     return new
 
 
+def tries_from_contributions(record):
+    """Add the tries that contributors' helpers made through the service (merge_patches.py keeps them once merged).
+    The service's task is named after the review page entry, so the title leads back to the object."""
+    merged = json.loads(CONTRIB.read_text(encoding='utf-8')) if CONTRIB.exists() else {}
+    rows = json.loads(BOARD.read_text(encoding='utf-8')) if BOARD.exists() else []
+    by_title = {'Improve %s (%s)' % (row.get('title'), row.get('group')): row for row in rows}
+    new = 0
+    for uid, sent in merged.items():
+        row = by_title.get(sent.get('title'))
+        if sent['state'] not in ('merged', 'accepted') or not row:
+            continue
+        key = re.sub(r'^worker/', '', row['key'])
+        place = row.get('group') or ''
+        item = record.setdefault(key, {'title': row['title'], 'tries': [], 'state': 'open', 'group': 'service', 'via': 'service', 'place': place,
+                                       'model': 'fable' if place == 'Fable zone' else 'astra' if place == 'Building 2' else 'sonnet'})
+        if any(t['seen'] == uid for t in item['tries']):
+            continue
+        item['tries'].append({'seen': uid, 'by': sent['name'], 'own': sent.get('own'), 'checked': sent.get('checked'), 'weakest': '', 'changed': sent.get('words', '')})
+        new += 1
+    return new
+
+
 def judge(item):
     """Set the object's state from the checks made so far: done when the last tries brought no gain, else open."""
     checks = [t['checked'] for t in item['tries'] if t['checked'] is not None]
     item['best'] = max(checks) if checks else None
     no_gain = len(checks) > TRIES_WITHOUT_GAIN and max(checks[-TRIES_WITHOUT_GAIN:]) <= max(checks[:-TRIES_WITHOUT_GAIN])
-    item['state'] = 'done' if no_gain else 'open'
+    item['state'] = 'done' if no_gain or len(item['tries']) >= MOST_TRIES else 'open'
 
 
 def held():
@@ -108,7 +132,7 @@ def batches(record, busy):
     """One batch for each group that has unfinished objects and none of them queued or held."""
     groups = {}
     for key, item in record.items():
-        if item['state'] == 'open':
+        if item['state'] == 'open' and item.get('via') != 'service':      # the service hands its own objects out
             groups.setdefault(item['group'], []).append(key)
     made = []
     for name, keys in groups.items():
@@ -129,7 +153,7 @@ def batches(record, busy):
 
 def main():
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
-    new = tries_from_backups(record)
+    new = tries_from_backups(record) + tries_from_contributions(record)
     for item in record.values():
         judge(item)
     busy, queue = held()

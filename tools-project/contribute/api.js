@@ -667,14 +667,16 @@ function boardSender(request, env) {
 
 // ---- Real work for helpers. The work board lists every object the project's agents make: it is the project's queue.
 // A helper can improve an object that is not finished, whose note names the code that draws it, and that nobody is
-// on: no project agent holds it and it had no new picture for half a day. Each such object is offered as a rendering
+// on: no project agent holds it and it had no new picture for an hour. Each such object is offered as a rendering
 // task, so helpers pull from the same queue as the project's own agents. Kwong Wing (Building 2), the Fable zone,
 // the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
 // building from the scene records (board.tasks). They are offered the same way.
 const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane', 'Tung Tau Tsuen Road', 'Fable zone', 'Rented workers', 'Building 2']
 // There is no limit on how many offers wait (owner, 2026-12-25). One new board adds at most OFFER_PER_BOARD of them,
 // which is one database batch; the next board adds the next ones.
-const OFFER_PER_BOARD = 300, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+// An object is offered again as soon as its last try is settled (merged and accepted, or rejected) and it has had no
+// new picture for QUIET_HOURS: one try is never enough. It stops when the board says the object is finished.
+const OFFER_PER_BOARD = 300, QUIET_HOURS = 1
 // Every task names the model that does it (owner, 2026-12-25): the road beyond the chalk line is Claude Fable's,
 // Building 2 is Astra's (it runs in Codex), everything else is Claude Sonnet's. zone is the rule its brief carries.
 const FABLE = 'claude-fable-5-2', ASTRA = 'astra', TASK_MODELS = [...MODELS, ASTRA]
@@ -699,16 +701,19 @@ HOW IT SCORES NOW
 
 WHAT TO DO
 1. Read AGENTS.md, docs-project/plan.md and "One object at a time" in docs-project/scene-workflow.md. The project goals come first: ultra realism up close, accuracy to the Kowloon Walled City in 1989, and modular, readable code.
-2. Open the code named above and improve this one part: its shape and outline, small detail, texture, wear that suits its place, and how it meets the light, the floor and the wall. Judge it close up and from where a walker sees it. Keep shared components working for every other place that uses them.
-3. Work from the code and the project's written notes. You have no scene database, no pictures and no private research photos, so skip those steps. Never invent a recorded fact, shop or sign.
-4. If you can run commands, run "npm ci" when there is no node_modules folder, then check with "npx tsc --noEmit". If you cannot, read your change once more for mistakes. Do not run the full build, the light maps or the seam checks: the project runs them.
+2. CHECK first, and change nothing yet. This object has been worked on before, and the project's rule is: there is no pass mark; an object is refined again and again until several tries in a row bring no gain. You are the checker of the last try. Open the code named above (run the game and look close up if you can) and score what is there out of 100 as a strict stranger: first ultra realism, then accuracy to 1989, then how it sits in its place. 90 means a photograph of it would pass for a real one; game-like shapes, flat colour or drawn-on detail cannot score over 70. Write this score down.
+3. Then improve this one part, starting with its weakest point: its shape and outline, small detail, texture, wear that suits its place, and how it meets the light, the floor and the wall. Judge it close up and from where a walker sees it. Keep shared components working for every other place that uses them.
+4. Work from the code and the project's written notes. You have no scene database, no pictures and no private research photos, so skip those steps. Never invent a recorded fact, shop or sign.
+5. If you can run commands, run "npm ci" when there is no node_modules folder, then check with "npx tsc --noEmit". If you cannot, read your change once more for mistakes. Do not run the full build, the light maps or the seam checks: the project runs them.
 
 RULES
 - Change only TypeScript files under world/, components/ or materials/.
 - {ZONE}
 - Scene code only builds shapes and materials: no network calls, storage, cookies or page scripts.
 
-End with a few plain sentences: what you changed, your own score out of 100, and the worst fault that remains.`
+End with a few plain sentences: what you changed and the worst fault that remains. Then two lines, exactly in this form, with honest numbers:
+checked NN (your check score from step 2, before your work)
+score NN (your own score after your work)`
 
 // The objects the project's own agents hold, one list for each sender that named itself.
 async function heldLists(env) {
@@ -729,8 +734,7 @@ async function offer(env, board, now) {
     .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
   const wanted = new Map([...objects, ...parts])
-  const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
-    .bind(ago(now, OFFER_AGAIN_DAYS * 24 * 60)).all()
+  const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model from tasks where source is not null and state in ('open','claimed','submitted','stuck')").all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
   const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
