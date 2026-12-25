@@ -5,6 +5,7 @@ import { wallFinish } from '../../../materials/wall-finish'
 import { enamel } from '../../../components/signs/enamel'
 import { candle } from '../../../components/household/candle'
 import { worker } from '../../../components/characters/worker'
+import { ownHeads } from '../../../components/characters/people/own-heads'
 import { provisions } from '../shops/provisions'
 import { lightStock } from './shop-light'
 import { settle, shareMaterials } from '../shops/shared/settle'
@@ -72,7 +73,7 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
     room.add(one.model)
     return one
   })
-  const keeper = worker(true, new T.Vector3(0, 1.1, .5))
+  const keeper = worker(true, new T.Vector3(0, 1.1, .5), 'keeper', ownHeads.northKeeper)
   keeper.model.position.set(3.26, 0, 2.05)
   stock.add(keeper.model)
   const sign = enamel('\u{5f37}\u{8a18}\u{58eb}\u{591a}', 1.9, .42, '#e6dab5', '#7a241c', 0, 'KEUNG STORE')

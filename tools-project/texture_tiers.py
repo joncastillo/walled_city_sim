@@ -23,7 +23,8 @@ patterns = [
     'components/characters/people/clinic.glb',
     'components/retail/goods/goods.glb', 'components/retail/produce/produce.glb',
     'world/kowloon/shops/shared/original/dentist.glb', 'world/kowloon/shops/shared/original/sundry.glb',
-    'world/kowloon/shops/barber/hairdresser.glb', 'components/characters/people/old-resident.glb',
+    'world/kowloon/shops/barber/hairdresser.glb', 'components/characters/people/old-resident.glb', 'components/characters/people/table-talker.glb',
+    'components/characters/people/pork-cook.glb', 'components/characters/people/north-keeper.glb',
     'world/kowloon/studies/shops/noodle2/*.glb', 'world/kowloon/studies/shops/noodle2-child/child.glb',
 ]
 

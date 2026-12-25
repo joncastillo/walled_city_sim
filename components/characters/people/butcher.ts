@@ -4,6 +4,7 @@
 // and trimmer-motion.json (tools-project/motion/gestures.py); hands, blades and meat are laid over them here.
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '.'
+import { ownHeads } from './own-heads'
 import { lookAt, player, type Clip, type Plan } from './clip'
 import { crew } from '../laborer'
 import { cleaver, porkCut } from '../../props/pork/cuts'
@@ -27,8 +28,8 @@ const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 // What the two need of each other: where a head is, so eyes can meet.
 type Mate = { head?: T.Object3D }
 
-function worker(parent: T.Object3D, name: PersonName, clothes: Clothes, clip: Clip, plan: Plan, at: [number, number], yaw: number) {
-  const self = person(name, clothes), group = new T.Group()
+function worker(parent: T.Object3D, name: PersonName, clothes: Clothes, clip: Clip, plan: Plan, at: [number, number], yaw: number, own?: T.Object3D) {
+  const self = person(name, clothes, own), group = new T.Group()
   group.add(self.model)
   group.position.set(at[0], 0, at[1])
   group.rotation.y = yaw
@@ -63,7 +64,7 @@ function point(thing: T.Object3D, way: T.Vector3) {
 
 function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [Mate, Mate]) {
   const { self, group, motion, talk } = worker(parent, 'clerk',
-    { vest: 'trousers', bare: true, boots: true, top: '#d9d4c4', bottom: '#a89f88' }, chopping as Clip, choppingPlan, at, yaw)
+    { vest: 'trousers', bare: true, boots: true, top: '#d9d4c4', bottom: '#a89f88' }, chopping as Clip, choppingPlan, at, yaw, ownHeads.porkCook)
   const { bones, model } = self
   mates[0].head = bones.head
   // The block stands .5 m ahead, its top at .63.

@@ -16,6 +16,7 @@ import glb
 import hair
 
 OPEN = 0.45                     # how far the jaw opens at the game's full 'aa'; 1 is a shout
+NECK = 0.12                     # metres under the eyes: below this only the neck is kept
 CUT = 1.37                      # metres: nothing below this; the shirt hides the neck well above it
 
 
@@ -163,7 +164,8 @@ def main(dna_path, maps, cast_path, who, out_path, style='parted'):
         for source in sources:
             index, mesh = mesh_of(rig, source)
             which, uv, tris = corners(mesh)
-            points.append(stand(mesh['positions']))
+            # Teeth and gums sit a little back, so that they do not come through a thin chin.
+            points.append(stand(mesh['positions']) + ([0.0, 0.0, 0.006] if source.startswith('teeth') else [0.0, 0.0, 0.0]))
             uvs.append(uv)
             triangles.append(tris + count)
             expand.append(which + total)
@@ -179,7 +181,12 @@ def main(dna_path, maps, cast_path, who, out_path, style='parted'):
         point_triangles = expand[triangles]
         rest = collar(points, head_points) if name == 'Head' else points
         # Keep only what is above the collar.
-        keep = (rest[point_triangles][..., 1] > CUT).all(1)
+        corner = rest[point_triangles]
+        keep = (corner[..., 1] > CUT).all(1)
+        # Below the jaw keep the neck only: shoulder skin would poke out through the clothes.
+        axis_z = np.median(head_points[head_points[:, 1] < 1.47, 2])
+        chin = (corner[..., 2] < axis_z) & (np.abs(corner[..., 0]) < 0.06) & (corner[..., 1] > 1.41)    # -z is the front
+        keep &= ((corner[..., 1] > their_eyes[1] - NECK) | chin | (np.hypot(corner[..., 0], corner[..., 2] - axis_z) < 0.068)).all(1)
         point_triangles, triangles = point_triangles[keep], triangles[keep]
         used = np.unique(triangles)
         renumber = np.zeros(len(expand), int)

@@ -849,6 +849,8 @@ export const residents: Record<string, () => T.Object3D> = {
   homesit2: () => atTable('barber', neighbour, tableB as Clip),
   // The old resident of the 8/F room: the same sitting as homesit, with a face of his own.
   'homesit-old': () => atTable('keeper', keeper, tableA as Clip, ownHeads.oldResident),
+  // And the talker at the acupuncturist's table.
+  'homesit-acu': () => atTable('keeper', keeper, tableA as Clip, ownHeads.tableTalker),
   homeplay: () => atMahjong('keeper', keeper, playA as Clip, true),
   homeplay2: () => atMahjong('barber', neighbour, playB as Clip),
   homecook: () => cook('barber', chef),

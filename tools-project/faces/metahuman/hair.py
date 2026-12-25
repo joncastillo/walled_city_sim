@@ -23,7 +23,13 @@ CROPPED_GREY = {
     'parting': -1.0,
     'colour': (86, 82, 78), 'shine': (190, 186, 180), 'grey': 0.2,
 }
-STYLES = {'parted': SHORT_PARTED, 'cropped-grey': CROPPED_GREY}
+# The same parted cut going grey; a hairline gone back with no parting; and grey sides round a bare top.
+GREYING = {**SHORT_PARTED, 'colour': (38, 34, 32), 'shine': (140, 134, 128), 'grey': 0.12}
+RECEDING = {**SHORT_PARTED, 'parting': -1.0, 'thick': {'sides': 0.003, 'top': 0.007, 'front': 0.002},
+            'line': [(0, 7.6), (25, 8.2), (40, 7.2), (52, 4.6)] + SHORT_PARTED['line'][4:]}
+GREY_SIDES = {**CROPPED_GREY, 'bald': 7.0, 'colour': (78, 74, 70)}       # bald: nothing this far above the eyes, in cm
+STYLES = {'parted': SHORT_PARTED, 'cropped-grey': CROPPED_GREY, 'greying': GREYING, 'receding': RECEDING,
+          'grey-sides': GREY_SIDES}
 REACH = np.radians(128)         # how far down from the crown the picture reaches
 LAYERS = (0.10, 0.40, 0.70, 1.0)        # how far each layer stands, as a share of the thickness
 CUTS = (0.22, 0.50, 0.66, 0.80)         # how strong a place must be to show on each layer
@@ -49,6 +55,8 @@ def above(points, centre, eye_height, style):
     angle = np.abs(np.degrees(np.arctan2(d[:, 0], -d[:, 2])))
     at, height = np.array(style['line'], float).T
     rise = points[:, 1] - (eye_height + np.interp(angle, at, height) / 100)
+    if 'bald' in style:
+        rise = np.minimum(rise, eye_height + style['bald'] / 100 - points[:, 1])
     # None on the ears, which stand out from the sides below their tops.
     ear = (np.abs(d[:, 0]) > 0.0815) & (points[:, 1] < eye_height + 0.018) & (np.abs(d[:, 2]) < 0.045)
     return np.where(ear, -0.02, rise)

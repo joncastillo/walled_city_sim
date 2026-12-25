@@ -28,7 +28,7 @@ export const acupuncturistsHome: Fitting = {
     ['crowd18', 2.4, 0, 'n', 0, 0, 0, 'acu-crowd18'],
     ['crowd8', 0.42, 5.08, 's', 0, 0, 0, 'acu-crowd8'],
     ['tvchest', 2.05, 0.22, 'n', 0.6, 0.44, 0, 'acu-chest'],
-    ['homesit', 1.3, 2.9, 's', 0.3, 0.3],
+    ['homesit-acu', 1.3, 2.9, 's', 0.3, 0.3],
     ['homesit2', 1.3, 1.8, 'n', 0.3, 0.3],
   ],
 }
