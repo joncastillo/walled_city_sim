@@ -140,7 +140,7 @@ def status():
     if asked and not BUSY.exists() and not loop_runs():
         start_loop()      # a request that had to wait is taken up once the checkout is free
     return {'loop': loop_runs(), 'busy': BUSY.read_text(encoding='utf-8').strip() if BUSY.exists() else '', 'last': last[0][:240] if last else '',
-            'asked': asked,
+            'asked': asked, 'conflicted': len(conflicted()),
             'sentBack': sum(said.get('verdict') == 'reject' for said in read(VERDICTS, {}).values())}
 
 
@@ -209,6 +209,27 @@ def judge(key, verdict, reason=''):
     return ''
 
 
+# Why the merge leaves a patch out when only a new try can help.
+CLASHES = ('it clashes with changes made since', 'the game does not compile with it')
+
+
+def conflicted():
+    """The waiting patches the merge left out because they clash with newer work or do not compile: id -> why."""
+    waits, verdicts = {row['id'] for row in waiting()}, read(VERDICTS, {})
+    return {key: row['why'] for key, row in read(RECORD, {}).items()
+            if key in waits and row.get('state') == 'left' and str(row.get('why') or '').startswith(CLASHES) and verdicts.get(key, {}).get('verdict') != 'reject'}
+
+
+def send_conflicted_back():
+    """Send every such patch back with the reason, so each object is offered to a helper again. Returns what happened."""
+    sent = failed = 0
+    for key, why in conflicted().items():
+        reason = ('clashes with newer work on main' if why.startswith(CLASHES[0]) else 'the game does not compile with it') + '; redo on the current files'
+        if judge(key, 'reject', reason): failed += 1
+        else: sent += 1
+    return '%d sent back' % sent + (', %d the service did not take' % failed if failed else '')
+
+
 def accept_all(keys):
     """Accept every one of these patches that waits and has no verdict yet. Returns the ones accepted."""
     with writing:
@@ -261,6 +282,8 @@ def command(name, body):
         return {'ok': True, 'accepted': keys, 'said': '%d accepted' % len(keys), **status()}
     if name == 'merge':
         return {'ok': True, 'said': ask_merge(), **status()}
+    if name == 'back-conflicted':
+        return {'ok': True, 'said': send_conflicted_back(), **status()}
     if name == 'loop':
         said = start_loop()
         time.sleep(2)      # give it a moment to write its process number
