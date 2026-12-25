@@ -33,6 +33,7 @@ import { signBand } from './sign-band'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
 import { study5Cells, study5Front } from './study5-front'
+import { study5Edges, study5Taken } from './study5'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -167,6 +168,7 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
+  study5Edges(g)
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low, study5Cells)
   stock(g)
@@ -310,7 +312,16 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     // Most households built out over the pipes to meet their neighbour; on some floors the stack is left clear.
     const meets = random(seed + 977)
     for (let i = 0; i < 3; i++) meets()
-    let spans: [number, number][] = [[x - bayWidth / 2 + (meets() < .65 ? .07 : .46), x + bayWidth / 2 - .02]]
+    // Where a photographed piece takes one end of the cell, the household has the rest.
+    let west = x - bayWidth / 2, east = x + bayWidth / 2
+    const claim = study5Taken.get(bay + ':' + level)
+    if (claim) {
+      if (claim[0] > west) east = Math.min(east, claim[0])
+      else west = Math.max(west, claim[1])
+      if (east - west < 1.15) continue
+    }
+    const wide = east - west, mid = (west + east) / 2
+    let spans: [number, number][] = [[west + (meets() < .65 ? .07 : .46), east - .02]]
     const depth = level < 3 ? .66 : .8
     for (const s of signs) {
       if (s.max.y < y - .45 || s.min.y > y + 2.66 || s.max.z < z - depth - .28 || s.min.z > z) continue
@@ -321,11 +332,12 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     // One bay in seven never built out, and some households managed only a small one.
     const caged = (bay === 2 || bay === 3 ? level % 4 !== 3 : roll > .13) && to - from >= 1.15
     if (caged && roll < .2 && to - from > 2.1) { const small = (to - from) * (.6 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
-    const span = { x, y, wall: z, width: bayWidth - .02, seed }
-    if (!caged) { fronts.facade(span); continue }
-    const centre = (from + to) / 2 - x, room = to - from
+    const span = { x: mid, y, wall: z, width: wide - .02, seed }
+    // A narrowed flat has room for a door only: two windows would run into each other.
+    if (!caged) { fronts.facade(span, { door: !!claim }); continue }
+    const centre = (from + to) / 2 - mid, room = to - from
     // The door opens onto the balcony wherever that stretch is.
-    const doorAt = Math.max(-1, Math.min(1, (centre + (pick() - .5) * (room - 1)) / (bayWidth / 2 - .55)))
+    const doorAt = Math.max(-1, Math.min(1, (centre + (pick() - .5) * (room - 1)) / (wide / 2 - .55)))
     fronts.facade(span, { door: true, doorAt })
     fronts.cage(from, to, y, z, seed + 3, depth)
   }

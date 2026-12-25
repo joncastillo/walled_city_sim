@@ -280,9 +280,10 @@ Metres.
   and walking limit on it.
 - No photograph has been matched to check the widths.
 
-## Edge pieces from study-5, 2026-12-24
+## Edge pieces from study-5, 2026-12-25
 
-[shops/study5](../world/kowloon/ground/tung-tau-tsuen/shops/study5) builds what Greg Girard's 1987 photograph shows at its
-left edge, on the right edge tower and on that tower's third floor. They take over the front cells of bays 7 and 8 at the
-second floor up and the east end of bay 9 (`study5Taken`); the cages keep to what is left. Places along the road follow
-the boards' mapping. Heights, sizes, the hidden sides and the casement row and eaves above the third floor are inferred.
+[shops/study5](../world/kowloon/ground/tung-tau-tsuen/shops/study5) builds what Greg Girard's 1987 photograph shows at
+the foot of its left edge and of its right edge tower, on the first two storeys over the shops. The east end of bay 9
+takes part of two front cells (`study5Taken`); the cages there keep to what is left. The second floor up is built by
+`shops/study5-front.ts`, which replaced the saved pieces for those floors. Places along the road follow the boards'
+mapping. Heights, sizes, widths and hidden sides are inferred. The right tower's foot is mostly hidden by name boards.
