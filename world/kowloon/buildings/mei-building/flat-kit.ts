@@ -125,7 +125,9 @@ export function doorLeaf(w: T.Object3D, a: number, b: number, head: number, colo
 }
 
 // A printed cotton curtain on a sagging wire, gathered to one side.
-export function curtain(w: T.Object3D, a: number, b: number, top: number, drop: number, colour: string, dots: string) {
+// 'rail' is where the wire is fixed, when it spans more than the cloth and a little past it.
+export function curtain(w: T.Object3D, a: number, b: number, top: number, drop: number, colour: string, dots: string,
+  rail: [number, number] = [a - .06, b + .2]) {
   const map = canvasMap(128, 128, c => {
     c.fillStyle = colour
     c.fillRect(0, 0, 128, 128)
@@ -145,8 +147,8 @@ export function curtain(w: T.Object3D, a: number, b: number, top: number, drop: 
   }
   shape.computeVertexNormals()
   add(w, shape, cloth, [(a + b) / 2, top - drop / 2, .075])
-  cord(w, [[a - .06, top + .012, .06], [(a + b) / 2, top, .078], [b + .2, top + .01, .06]], .003, iron())
-  for (const x of [a - .06, b + .2]) bar(w, [x, top + .012, 0], [x, top + .012, .064], .006, brass())
+  cord(w, [[rail[0], top + .012, .06], [(a + b) / 2, top, .078], [rail[1], top + .01, .06]], .003, iron())
+  for (const x of rail) bar(w, [x, top + .012, 0], [x, top + .012, .064], .006, brass())
   for (let i = 0; i < 7; i++) add(w, new T.TorusGeometry(.011, .0022, 5, 12), brass(), [a + .02 + i * (wide - .04) / 6, top, .075], Math.PI / 2)
 }
 
