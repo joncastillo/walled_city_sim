@@ -43,10 +43,10 @@
   button.stop { background: #5a2626; border-color: #7a3434; }
 </style>
 <header>
-  <h1>Workers' patches</h1>
-  <button id="fetch">Fetch from workers</button>
-  <button id="all" class="go">Merge and push all</button>
-  <label><input type="checkbox" id="auto"> Merge everything automatically every 30 minutes</label>
+  <h1>Rented machines</h1>
+  <a href="/" style="color:inherit">Review and merge patches</a>
+  <label><input type="checkbox" id="auto"> Merge the rented machines' patches automatically, without review</label>
+  <div id="loop" hidden><b>The merge loop is not running, so nothing is merged.</b> Start it in a second window: python -X utf8 tools-project/rented-agents/push_loop.py 30</div>
   <div id="round"></div>
 </header>
 <main>
@@ -54,55 +54,16 @@
   <div id="work" class="machine"><p class="count">Loading.</p></div>
   <h3>Contributor patches</h3>
   <div id="patches" class="machine"><p class="count">Loading.</p></div>
-  <h3>Work waiting to be merged</h3>
-  <div id="list"><p class="empty">Loading.</p></div>
 </main>
 <script>
 const token = '__TOKEN__'
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
-const open = new Set()      // machines whose difference is showing
 let asked = []
 
 async function send(path, body) {
   const reply = await fetch(path, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
   if (reply.ok) show(await reply.json())
-}
-
-// The text difference, one line a span, coloured by its first letter. Worker text is never read as HTML.
-function patch(text, cut) {
-  const pre = el('pre')
-  for (const line of text.split('\n')) {
-    const kind = line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('@@') ? 'h' : line[0] === '+' ? 'a' : line[0] === '-' ? 'r' : ''
-    pre.append(el('span', kind, line || ' '))
-  }
-  if (cut) pre.append(el('span', 'h', '... the rest is too long to show here'))
-  return pre
-}
-
-async function difference(card, id) {
-  const box = card.querySelector('.difference')
-  box.textContent = 'Reading the difference.'
-  const d = await (await fetch('/api/difference?id=' + id)).json()
-  box.textContent = ''
-  const files = el('div', 'files')
-  for (const f of d.files) {
-    const row = el('div')
-    row.append(el('span', 'plus', f.added === '-' ? 'file' : '+' + f.added), el('span', 'minus', f.removed === '-' ? '' : '-' + f.removed), el('span', '', f.path + (f.new ? '  (new)' : '')))
-    files.append(row)
-  }
-  const pictures = el('div', 'pictures')
-  for (const f of d.files.filter(f => f.picture).slice(0, 60)) {
-    const figure = el('figure'), pair = el('div', 'pair')
-    for (const side of f.new ? ['after'] : ['before', 'after']) {
-      const img = el('img'); img.loading = 'lazy'; img.alt = side
-      img.src = '/api/picture?id=' + id + '&side=' + side + '&path=' + encodeURIComponent(f.path)
-      pair.append(img)
-    }
-    figure.append(pair, el('figcaption', '', (f.new ? 'new: ' : 'before and after: ') + f.path))
-    pictures.append(figure)
-  }
-  box.append(files, pictures, patch(d.text, d.cut))
 }
 
 // Every rented machine, what it holds, and the button that cancels its task and stops it.
@@ -133,9 +94,6 @@ function contributorPatches(s) {
   const box = $('patches'); box.textContent = ''
   const row = el('div', 'top')
   row.append(el('div', 'count', s.patches.accepted + ' on main, ' + s.patches.merged + ' merged here and waiting for the next push, ' + s.patches.left.length + ' could not be merged'))
-  const button = el('button', 'go', 'Merge every waiting patch')
-  button.onclick = () => { if (confirm('Merge the waiting patches of all contributors, run all checks and push to main?')) send('/api/merge', { contributors: true }) }
-  row.append(button)
   box.append(row)
   for (const one of s.patches.left) { const line = el('div', 'result'); line.append(el('b', '', one.id + '  ' + one.name), el('span', '', '  ' + one.tokens.toLocaleString() + ' tokens. Left because ' + one.why)); box.append(line) }
 }
@@ -145,48 +103,15 @@ function show(s) {
   machinesAtWork(s)
   contributorPatches(s)
   $('auto').checked = s.auto
-  $('fetch').disabled = s.fetching
-  $('fetch').textContent = s.fetching ? 'Fetching...' : 'Fetch from workers'
   const round = $('round')
   round.textContent = ''
   round.append(el('b', '', s.busy ? 'A merge is being checked now. ' : asked.length ? 'Waiting to start: ' + asked.length + ' request(s). ' : 'Idle. '),
-    el('span', '', (s.said ? s.said + '  |  ' : '') + (s.busy ? s.now : 'Last result: ' + (s.last || 'none')) + '  |  main is at ' + s.main + (s.ahead !== '0' ? ', ' + s.ahead + ' commits here are not pushed yet' : '') + (s.fetched ? '  |  ' + s.fetched : '')))
-  $('all').disabled = !s.machines.length
-  const list = $('list')
-  const kept = new Map([...list.querySelectorAll('.machine')].map(c => [c.dataset.id, c]))
-  if (!s.machines.length) { list.textContent = ''; list.append(el('p', 'empty', 'Nothing waits: every fetched patch is merged.')); return }
-  list.querySelector('.empty')?.remove()
-  for (const m of s.machines) {
-    let card = kept.get(m.id)
-    kept.delete(m.id)
-    if (!card) {
-      card = el('section', 'machine'); card.dataset.id = m.id
-      card.append(el('div', 'top'), el('ul', 'tasks'), el('div', 'results'), el('div', 'difference'))
-      list.append(card)
-    }
-    const top = card.querySelector('.top'); top.textContent = ''
-    const title = el('div'); const name = el('h2', '', m.name)
-    if (m.refused) name.append(el('span', 'tag warn', 'last merge was refused'))
-    if (asked.some(a => a.ids === 'all' || a.ids === 'contributors' || a.ids.includes(m.id))) name.append(el('span', 'tag done', 'merge asked'))
-    title.append(name, el('div', 'count', m.count + ' finished step' + (m.count === 1 ? '' : 's') + ', ' + m.files + ' files, ' + m.pictures + ' pictures  |  machine ' + m.id))
-    const buttons = el('div')
-    const see = el('button', '', open.has(m.id) ? 'Hide difference' : 'Show difference')
-    see.onclick = () => { if (open.has(m.id)) { open.delete(m.id); card.querySelector('.difference').textContent = ''; see.textContent = 'Show difference' } else { open.add(m.id); see.textContent = 'Hide difference'; difference(card, m.id) } }
-    const merge = el('button', 'go', 'Merge and push'); merge.style.marginLeft = '8px'
-    merge.onclick = () => send('/api/merge', { ids: [m.id] })
-    buttons.append(see, merge)
-    top.append(title, buttons)
-    const tasks = card.querySelector('.tasks'); tasks.textContent = ''
-    for (const t of m.tasks) tasks.append(el('li', '', t))
-    const results = card.querySelector('.results'); results.textContent = ''
-    for (const r of m.results) { const line = el('div', 'result'); line.append(el('b', '', r.key + '  ' + r.score), el('span', '', '  weakest: ' + r.weakest)); results.append(line) }
-  }
-  for (const gone of kept.values()) gone.remove()
+    el('span', '', (s.said ? s.said + '  |  ' : '') + (s.busy ? s.now : 'Last result: ' + (s.last || 'none')) + '  |  main is at ' + s.main + (s.ahead !== '0' ? ', ' + s.ahead + ' commits here are not pushed yet' : '') ))
+  // Without the loop nothing is merged, so say so.
+  $('loop').hidden = s.loop
 }
 
 async function refresh() { try { show(await (await fetch('/api/state')).json()) } catch { $('round').textContent = 'The page program on this PC is not answering.' } }
-$('fetch').onclick = () => send('/api/fetch')
-$('all').onclick = () => { if (confirm('Merge every machine listed here, run all checks and push to main?')) send('/api/merge', { all: true }) }
 $('auto').onchange = e => send('/api/auto', { auto: e.target.checked })
 refresh(); setInterval(refresh, 15000)
 </script>

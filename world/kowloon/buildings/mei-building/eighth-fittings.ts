@@ -1,4 +1,4 @@
-// Small fixed fittings of 8/F: stair, drain stack, partition and windows. Added after the building is lit, so none of the
+// Small fixed fittings of 8/F: stair, drain stack and windows. Added after the building is lit, so none of the
 // baked meshes move. Placed against the built walls; make and wear are inferred. Each block is keyed by review name.
 import * as T from 'three'
 import { box, paint, random, rod, wire } from '../../../../engine/objects'
@@ -27,17 +27,6 @@ export function eighthFittings(root: T.Object3D, wanted: Set<string>) {
       box(g, [-5, y + h, 3.19], [.02, .03, .1], iron)
       for (const s of [-1, 1]) rod(g, [-5 + s * .075, y + h, 3.14], [-5 + s * .075, y + h, 3.158], .008, rust, 6)
     }
-  }
-  if (wanted.has('walls')) {
-    // Surface wiring along the partition with a switch and a socket, and scuffed grime at its foot.
-    const z = -.43
-    rod(g, [-5.45, y + 2.3, z + .012], [-4.45, y + 2.3, z + .012], .01, paint('#b9b6a8'), 6)
-    rod(g, [-4.55, y + 2.3, z + .012], [-4.55, y + 1.36, z + .012], .01, paint('#b9b6a8'), 6)
-    for (const [h, w] of [[1.32, .08], [.36, .11]]) {
-      box(g, [-4.55, y + h, z + .018], [w, .09, .034], paint('#3a2c20'))
-      for (const s of [-1, 1]) rod(g, [-4.55 + s * .018, y + h, z + .03], [-4.55 + s * .018, y + h, z + .044], .008, paint('#d8d3c4'), 8)
-    }
-    rod(g, [-4.55, y + 1.28, z + .012], [-4.55, y + .4, z + .012], .008, paint('#b9b6a8'), 6)
   }
   if (wanted.has('windows')) {
     // A concrete sill with a timber head and jambs round each window, and a short curtain drawn to one side.

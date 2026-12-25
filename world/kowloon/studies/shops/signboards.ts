@@ -2,8 +2,7 @@ import { signFixings } from '../../../../components/signs/fixings'
 import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
-import jambUrl from './signs-art/ng-jamb.webp?url'
-import boxUrl from './signs-art/ng-box.webp?url'
+import { ngBoxFace, ngJambFace } from './ng-signs'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
 // Lettering is drawn on canvas; no photograph ships.
@@ -335,26 +334,18 @@ export function jambSign(narrow = false) {
   const g = new T.Group()
   const tall = narrow ? 1.45 : 1.72, boardAt = narrow ? [0, .79] as const : [-.29, .98] as const
   const boxWide = narrow ? .4 : .82
-  const wood = picture(jambUrl)
+  const wood = ngJambFace(.27, tall)
   const slab = new T.Mesh(new T.PlaneGeometry(.27, tall), new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 1.5, roughness: .7 }))
   box(g, [boardAt[0], boardAt[1], .022], [.3, tall + .04, .044], '#8d897d')
   slab.position.set(boardAt[0], boardAt[1], .0455)
   g.add(slab)
-  signFixings(slab, { w: .264, h: 1.71, z: .001, frame: .018, tone: '#4a453a', seed: 79,
+  signFixings(slab, { w: .264, h: tall - .01, z: .001, frame: .018, tone: '#4a453a', seed: 79,
     screws: [[-1, 1], [1, 1], [-1, .34], [1, .34], [-1, -.34], [1, -.34], [-1, -1], [1, -1]] })
   const top = new T.Group()
   // The narrow one hangs lower, clear under the tin awning.
   top.position.set(narrow ? 0 : .12, narrow ? 2.175 : 2.43, .1)
   g.add(top)
-  const [fw, fh] = narrow ? [400, 395] : [620, 300]
-  const face = narrow ? picture(boxUrl) : canvasMap(fw, fh, c => {
-    c.fillStyle = '#e4e1d2'
-    c.fillRect(0, 0, fw, fh)
-    c.fillStyle = '#191714'
-    for (const [i, ch] of [...'\u660e\u7d39\u5433'].entries()) glyph(c, ch, narrow ? 70 + i * 130 : 130 + i * 180, narrow ? 140 : 112, narrow ? 116 : 128, 130)
-    for (const [i, ch] of [...'\u79d1\u7259'].entries()) glyph(c, ch, narrow ? 155 + i * 90 : 265 + i * 90, narrow ? 300 : 232, 66, 72)
-    weather(c, fw, fh, 23, .9)
-  })
+  const face = ngBoxFace(boxWide, .395)
   box(top, [0, 0, 0], [boxWide + .04, .43, .12], '#8f8b7e')
   const lit = new T.MeshStandardMaterial({ map: face, color: '#8a857a', emissive: '#ffedcb', emissiveMap: face, emissiveIntensity: .26, roughness: .3 })
   const panel = new T.Mesh(new T.PlaneGeometry(boxWide, .395), lit)
@@ -370,14 +361,11 @@ export function jambSign(narrow = false) {
   if (narrow) lightboxCase(top, boxWide, .395, .062)
   else box(top, [0, -.23, .005], [.89, .03, .14], '#4e4a41')
   // Water hanging off the box in short threads, a bead at the end of each.
-  const drop = new T.MeshPhongMaterial({ color: '#5c6664', transparent: true, opacity: .4, shininess: 120, specular: '#c8d4d2', depthWrite: false })
+  // The narrow box sits close on its lamp, so there the drips hang from the lamp's lid instead (lampTrough).
   const r = random(31)
-  for (let i = 0; i < (narrow ? 6 : 14); i++) {
-    const x = (-.3 + r() * .6) * (narrow ? .55 : 1.2), len = .015 + r() ** 2 * .09, z = .03 + r() * .04
-    rod(top, [x, -.22, z], [x, -.22 - len, z], .0009, drop, 4)
-    const bead = new T.Mesh(new T.SphereGeometry(.0032, 8, 6), drop)
-    bead.position.set(x, -.222 - len, z)
-    top.add(bead)
+  for (let i = 0; i < (narrow ? 0 : 14); i++) {
+    const x = (-.3 + r() * .6) * 1.2, len = .015 + r() ** 2 * .09, z = .03 + r() * .04
+    thread(top, x, -.22, z, len)
   }
   lampTrough(g, narrow)
   // A knot of loose flex hanging beside the lamp. The narrow pier keeps only one short lead.
@@ -386,17 +374,14 @@ export function jambSign(narrow = false) {
   return g
 }
 
-const pictures = new Map<string, T.Texture>()
-// The dentist's lettering is painted pictures: tools-project/signs/guide-dentist-ng.mjs.
-function picture(url: string) {
-  let map = pictures.get(url)
-  if (!map) {
-    map = new T.TextureLoader().load(url)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 8
-    pictures.set(url, map)
-  }
-  return map
+const drop = new T.MeshPhongMaterial({ color: '#5c6664', transparent: true, opacity: .4, shininess: 120, specular: '#c8d4d2', depthWrite: false })
+
+// One thread of water with a bead at its end.
+function thread(g: T.Group, x: number, y: number, z: number, len: number) {
+  rod(g, [x, y, z], [x, y - len, z], .0009, drop, 4)
+  const bead = new T.Mesh(new T.SphereGeometry(.0032, 8, 6), drop)
+  bead.position.set(x, y - len - .002, z)
+  g.add(bead)
 }
 
 // The lamp over the door: opal glass in a rusted iron cage, leaning out wider at the top, its tube showing
@@ -443,6 +428,11 @@ function lampTrough(g: T.Group, narrow: boolean) {
     for (const up of [false, true]) rod(g, corner(i, up), corner((i + 1) % 4, up), up ? .011 : .009, '#453627', 6)
   }
   box(g, [x, y + high / 2 + .014, .14], [top * 1.5, .016, top * 1.22], '#554a3a')
+  if (narrow) {
+    // Just proud of the top rim, clear of the glass that slopes back below it.
+    const r = random(31)
+    for (let i = 0; i < 6; i++) thread(g, x + (-.45 + r() * .9) * top, y + high / 2 - .009, .14 + top * .61 - .001, .012 + r() ** 2 * .08)
+  }
   // It hangs from the box above on two flats.
   for (const side of [-1, 1]) box(g, [x + side * top * .5, y + high / 2 + .06, .09], [.02, .1, .012], '#453627')
   if (!narrow) box(g, [x, 2.1, .09], [.52, .16, .18], new T.MeshStandardMaterial({ color: '#77736a', roughness: .95 }))

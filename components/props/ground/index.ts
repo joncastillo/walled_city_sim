@@ -19,10 +19,11 @@ export * from './stair-flight'
 export * from './stair-tiles'
 export * from './nosing'
 export * from './workshop-floor'
+export * from './broken-plate'
 
 type Rand = () => number
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
-const noise = (x: number, z: number) => {
+export const noise = (x: number, z: number) => {
   const i = Math.floor(x), k = Math.floor(z), u = x - i, v = z - k
   const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
   return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
@@ -874,44 +875,6 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
   }
   for (let i = 0; i < (floor ? 60 : 22); i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
   return g
-}
-
-// A thick plate of pavement heaved out of the floor (P24): flat topped, tipped, its edges snapped off in
-// straight runs with one corner gone, the broken faces showing pale aggregate. Colours are per vertex, so a
-// skin map and one material cover the whole piece.
-export function brokenPlate(wide: number, long: number, high: number, seed: number) {
-  const r = random(seed), geo = new T.BoxGeometry(wide, high, long, 30, 3, 36)
-  geo.clearGroups()
-  const corner: [number, number] = [r() < .5 ? -1 : 1, r() < .5 ? -1 : 1], lean: [number, number] = [r() - .5, r() - .5]
-  // Each side is a few straight breaks: the pull inwards at six points along it, joined by lines.
-  const sides = [0, 1, 2, 3].map(() => [0, 1, 2, 3, 4, 5].map(() => r() * r() * .11))
-  const pull = (side: number, t: number) => {
-    const at = T.MathUtils.clamp(t, 0, .999) * 5, i = Math.floor(at)
-    return T.MathUtils.lerp(sides[side][i], sides[side][i + 1], at - i)
-  }
-  const p = geo.attributes.position, uv = geo.attributes.uv, colour: number[] = []
-  const face = new T.Color('#d8d4c8'), top = new T.Color('#ffffff'), shade = new T.Color()
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) / wide + .5, v = p.getZ(i) / long + .5, up = p.getY(i) / high + .5
-    let x = p.getX(i), z = p.getZ(i)
-    x += (u < .5 ? 1 : -1) * pull(u < .5 ? 0 : 1, v) * wide * Math.abs(u - .5) * 2
-    z += (v < .5 ? 1 : -1) * pull(v < .5 ? 2 : 3, u) * long * Math.abs(v - .5) * 2
-    // Break the chosen corner off along a ragged diagonal.
-    const over = corner[0] * x / wide + corner[1] * z / long - .68 - (noise(u * 9 + seed, v * 9) - .5) * .09
-    if (over > 0) { x -= corner[0] * over * wide / 2; z -= corner[1] * over * long / 2 }
-    const edge = Math.max(Math.abs(u - .5), Math.abs(v - .5)) * 2, side = edge > .999 ? 1 : 0
-    x += side * (noise(u * 23 + up * 7, v * 23 + seed) - .5) * .045 * (1 - up * .4)
-    z += side * (noise(v * 23 + seed, u * 23 + up * 7) - .5) * .045 * (1 - up * .4)
-    const worn = (fbm(x * 6 + seed, z * 6) - .5) * .022 + (noise(x * 30, z * 30 + seed) - .5) * .007
-    const y = up * (high + lean[0] * (u - .5) * high * 1.3 + lean[1] * (v - .5) * high * 1.3) + (up > .99 ? worn - smooth(edge, .9, 1) * .008 : 0)
-    p.setXYZ(i, x, y, z)
-    uv.setXY(i, u, v)
-    shade.copy(up > .99 && edge < .985 ? top : face).multiplyScalar(up > .99 ? 1 : .55 + up * .5 + (noise(u * 60, v * 60 + up * 9) - .5) * .7)
-    colour.push(shade.r, shade.g, shade.b)
-  }
-  geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
-  geo.computeVertexNormals()
-  return geo
 }
 
 // A woven cane carrying basket, wider at the mouth, the strips passing in front of and behind the stakes.

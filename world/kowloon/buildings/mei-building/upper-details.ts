@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { billWall } from '../../../../components/signs/bill-wall'
+import { windowSill } from '../../../../components/architecture/window-sill'
+import { tag } from '../../../../engine/tag'
 import { floorY, inner, stack, stair } from './plan'
 
 // Small lived-in details on the 6 / F dumpling works' stair and shell, and the 7 / F floor, in world metres.
@@ -40,15 +42,14 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
     for (const [x, z, w, d, color] of [[-4.35, .4, 1.3, .7, '#423e36'], [-4.2, -.2, .7, .5, '#423e36'], [-3.3, 1.6, .5, .4, '#2a1c10'], [-2.3, 2.1, .7, .55, '#0e0b07']] as const)
       stain(x, floor + .006, z, w, d, color)
   }],
-  'windows': [6, ({ add, stain, floor, windows }) => {
-    for (const side of ['north', 'south', 'east'] as const) for (const { from, to, sill } of windows[side]) {
+  'windows': [6, ({ place, floor, windows }) => {
+    for (const side of ['north', 'south', 'east'] as const) for (const { from, to, sill, head } of windows[side]) {
       if (sill <= 0 || sill > 1.6) continue
-      const mid = (from + to) / 2, wide = to - from, y = floor + sill
-      const [x, z] = side === 'east' ? [inner.east - .03, mid] : [mid, side === 'north' ? inner.north + .03 : inner.south - .03]
-      add(new T.BoxGeometry(side === 'east' ? .09 : wide + .12, .045, side === 'east' ? wide + .12 : .09), '#7c776a', x, y - .022, z, .85)
-      const face = side === 'east' ? '-x' : side === 'north' ? 'z' : '-z'
-      const [u, v] = side === 'east' ? [inner.east - .008, mid] : [mid, side === 'north' ? inner.north + .008 : inner.south - .008]
-      for (const s of [-1, 1]) stain(u + (side === 'east' ? 0 : s * wide * .4), y - .24, v + (side === 'east' ? s * wide * .4 : 0), .07, .4, '#2a1808', face)
+      const mid = (from + to) / 2, wide = to - from
+      const [x, z] = side === 'east' ? [inner.east, mid] : [mid, side === 'north' ? inner.north : inner.south]
+      // Only the widest window has a rag against the rain.
+      const piece = windowSill({ width: wide, height: head - sill, seed: Math.round(mid * 10), rag: wide > 1.5 })
+      place(tag(piece, 'home-window-flat'), x, floor + sill, z, side === 'east' ? -Math.PI / 2 : side === 'north' ? 0 : Math.PI)
     }
   }],
   'walls': [6, ({ rod, stain, floor }) => {
@@ -83,10 +84,12 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   'stair-bills': [6, ({ add, stain, place, floor }) => {
     // The bills hang over the half landing below this floor, so what falls from them lies there.
     const landing = floor - (floorY(6) - floorY(5)) / 2
-    place(billWall(5), -5.4, landing + 1.45, inner.north + .002, 0)
-    place(billWall(41), stair.west + .002, landing + 1.38, -2.72, Math.PI / 2)
-    for (let i = 0; i < 14; i++) add(new T.PlaneGeometry(.04 + i % 3 * .025, .03 + i % 4 * .012).rotateX(-Math.PI / 2 + Math.sin(i * 7) * .12), i % 3 ? '#cfc6a8' : '#b4584a', -5.4 + Math.sin(i * 2.4) * .34, landing + .006 + i % 3 * .001, inner.north + .06 + (i % 5) * .035, .9).rotation.y = i * 1.3
-    stain(-5.4, landing + .004, inner.north + .14, .8, .28, '#0e0b07')
+    // North: clear of the drain stack in the corner. West: the pier south of the vent screen (stair-walls.ts),
+    // whose sill ends at z -2.61.
+    place(billWall(5), -5.34, landing + 1.45, inner.north + .002, 0)
+    place(billWall(41, 'column'), stair.west + .002, landing + 1.38, (stair.south - 2.61) / 2, Math.PI / 2)
+    for (let i = 0; i < 14; i++) add(new T.PlaneGeometry(.04 + i % 3 * .025, .03 + i % 4 * .012).rotateX(-Math.PI / 2 + Math.sin(i * 7) * .12), i % 3 ? '#cfc6a8' : '#b4584a', -5.34 + Math.sin(i * 2.4) * .34, landing + .006 + i % 3 * .001, inner.north + .06 + (i % 5) * .035, .9).rotation.y = i * 1.3
+    stain(-5.34, landing + .004, inner.north + .14, .8, .28, '#0e0b07')
   }],
 }
 

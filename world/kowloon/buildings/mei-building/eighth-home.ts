@@ -2,10 +2,13 @@
 // grandchild have put on the walls. The furniture is the room's own list. Room metres: x 0 to 3.3 east, z 0 to 5.08
 // south, with the washroom box in the south-east corner. All inferred.
 import * as T from 'three'
+import { skirting } from '../../../../components/architecture/skirting'
+import { random } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { add, bag, block, bar, cord, doorFrame, finish, hat, hookRail, onWall, papers, photo, riceBin, sandals, sheet, shirt,
   socket, splashback, switchRun } from './flat-kit'
 import { portraitFrame } from './eighth-papers'
-import type { Face } from './flat-shell'
+import { still, type Face } from './flat-shell'
 import type { Shell } from './tenth-shell'
 
 const north: Face = { from: [0, 0], to: [3.3, 0], seed: 831,
@@ -37,9 +40,63 @@ function openDoor(g: T.Object3D) {
   sheet(w, mid, 1.55, .22, .22, Math.PI / 4, papers.fortune, 0).position.z = 0
 }
 
+// Dark paint on the cement skirting, knocked through to grey along its top and furred with dust at the floor. The
+// picture covers 1 m of wall and 14 cm of height.
+function skirtingPaint() {
+  const map = canvasMap(1024, 144, c => {
+    const r = random(863)
+    c.fillStyle = '#465248'
+    c.fillRect(0, 0, 1024, 144)
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(18,22,16,.18)' : 'rgba(150,160,136,.12)'
+      c.fillRect(r() * 1024, r() * 144, 3 + r() * 40, 1 + r() * 5)
+    }
+    // Broom and shoe knocks: grey cement where the paint has gone.
+    for (let i = 0; i < 150; i++) {
+      c.fillStyle = r() < .6 ? '#837d6e' : '#2a2a22'
+      c.beginPath(); c.ellipse(r() * 1024, 144 - r() * 120, 2 + r() * r() * 22, 1 + r() * r() * 9, r() - .5, 0, 7); c.fill()
+    }
+    const dust = c.createLinearGradient(0, 144, 0, 90)
+    dust.addColorStop(0, 'rgba(92,78,54,.85)'); dust.addColorStop(1, 'rgba(92,78,54,0)')
+    c.fillStyle = dust
+    c.fillRect(0, 90, 1024, 54)
+    for (let i = 0; i < 1600; i++) {
+      c.fillStyle = r() < .6 ? 'rgba(20,14,8,.6)' : 'rgba(190,176,142,.45)'
+      c.fillRect(r() * 1024, 144 - r() * r() * 60, 1 + r() * 3, 1 + r() * 2)
+    }
+  })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.repeat.set(1, 1 / .14)
+  return new T.MeshStandardMaterial({ map, roughness: .7, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03 })
+}
+
+// The skirting along each wall, stopping inside the door posts. The washroom's outer corner is the one that juts
+// into the room, so the run round it starts a little early to close the angle.
+function skirtings(g: T.Object3D) {
+  const paint = skirtingPaint()
+  for (const [i, face] of oldResidentShell.faces.entries()) {
+    const wall = onWall(g, face), long = Math.hypot(face.to[0] - face.from[0], face.to[1] - face.from[1])
+    let at = face === washWest ? -.018 : 0
+    const run = (to: number) => {
+      if (to - at < .05) return
+      // Alternate walls differ by 2 mm, so their tops share no plane in the corners.
+      const mesh = still(skirting(to - at, paint, 31 + i * 7 + Math.round(at * 10), .09 + (i % 2) * .002))
+      mesh.position.set((at + to) / 2, 0, -.002)
+      wall.add(mesh)
+    }
+    for (const { u: [a, b], h: [low] } of face.holes ?? []) {
+      if (low > .2) continue
+      run(a - .03)
+      at = b + .03
+    }
+    run(long)
+  }
+}
+
 function fitOut(g: T.Group) {
   const n = onWall(g, north), e = onWall(g, east), wn = onWall(g, washNorth), ww = onWall(g, washWest), s = onWall(g, south), w = onWall(g, west)
   openDoor(g)
+  skirtings(g)
 
   // North: the family over the leather cases.
   portraitFrame(n, 1.2, 1.78)

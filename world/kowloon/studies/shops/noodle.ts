@@ -529,10 +529,18 @@ export function noodleWorks(): Shop {
     place(g, carton(w, h, .4, Math.round(x * 5 + y * 7 + 9)), x, y, -4.85, (r() - .5) * .16)
   // A plank on two wall brackets carries them.
   box(g, [.32, 1.518, -4.9], [1.08, .03, .24], '#6e5236')
-  for (const x of [-.15, .79]) rod(g, [x, 1.36, -5], [x, 1.51, -4.82], .012, iron, 8)
+  for (const x of [-.15, .79]) {
+    rod(g, [x, 1.497, -D + .008], [x, 1.497, -4.82], .009, iron, 8)
+    rod(g, [x, 1.36, -D + .012], [x, 1.497, -4.85], .009, iron, 8)
+  }
+  // Two rows of tins stand on the plank, parted in the middle so the joss tin on the wall behind shows.
+  const rows = [[-.21, .33, -4.955], [.61, .85, -4.955], [-.2, .33, -4.845], [.62, .85, -4.845]]
+  let row = 0, along = rows[0][0]
   for (let i = 0; i < 16; i++) {
-    const x = -.14 + r() * .9, z = -4.8 + r() * .2, radius = .025 + r() * .035
-    place(g, storeTin(radius, .06 + r() * .16, ['#7a7462', '#8a3b28', '#3f5a48', '#8a6f3a'][i % 4], i), x, 1.533, z)
+    const gap = .003 + r() * .014, nudge = (r() - .5) * .014, radius = .025 + r() * .017, height = .06 + r() * .13
+    if (along + gap + radius * 2 > rows[row][1] && row < rows.length - 1) along = rows[++row][0]
+    place(g, storeTin(radius, height, ['#7a7462', '#8a3b28', '#3f5a48', '#8a6f3a'][i % 4], i), along + gap + radius, 1.533, rows[row][2] + nudge)
+    along += gap + radius * 2
   }
   // The printed carton beside the maker.
   place(g, label('\u{5148}', .12, .12, '#8c6e46', '#4a1c14', 90), .1, .82, -4.075)
@@ -957,7 +965,7 @@ export function noodleWorks(): Shop {
     drape(g, 1.95, y + .1, z, .16 + s() * .2, .22 + s() * .3, rags[(i + 2) % 6], i + 100).rotation.y = -Math.PI / 2
   }
   // Upper right: stuffed bags and boxes piled on the shelf end.
-  for (const [i, [x, y, rx, ry, color]] of ([[-1.4, 1.5, .22, .16, '#1c1e22'], [-1.1, 1.38, .2, .13, '#2a261c'], [-.85, 1.56, .18, .18, '#14171a'], [.35, 1.52, .16, .12, '#241e16'], [.75, 1.42, .2, .15, '#1a2028'], [1.15, 1.55, .15, .2, '#22201a']] as const).entries())
+  for (const [i, [x, y, rx, ry, color]] of ([[-1.4, 1.5, .22, .16, '#1c1e22'], [-1.1, 1.38, .2, .13, '#2a261c'], [-.85, 1.56, .18, .18, '#14171a'], [.35, 1.26, .16, .12, '#241e16'], [.75, 1.21, .2, .15, '#1a2028'], [1.15, 1.55, .15, .2, '#22201a']] as const).entries())
     slump(g, x, y, -5.04, rx, ry, .1, new T.MeshStandardMaterial({ color, roughness: 1 }), i + 120)
   for (const [i, [x, y, z, width, drop, color]] of ([[-1.55, 1.95, -5.08, .2, .5, '#2a2c22'], [-.6, 1.9, -5.08, .24, .42, '#1c2428'], [.18, 1.95, -5.08, .18, .55, '#33281a'], [1.55, 1.9, -5.02, .22, .46, '#24281e']] as const).entries()) {
     const hung = new T.MeshStandardMaterial({ color, roughness: .8, side: T.DoubleSide })

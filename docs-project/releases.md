@@ -8,6 +8,25 @@
 4. Check `.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
 5. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [progress page](https://kowloon.joncastillo.dev/progress/).
 
+## Everything in one line
+
+On a clean main checkout, after contributor patches or other work in the alley, clinic, home, landing or salon:
+
+    git pull && npm run bake:areas && git add -u && git commit -m "Re-bake areas after contributor patches" && git push && npm run release
+
+- It takes the newest main, re-bakes the areas, commits and pushes what the bake changed, then releases.
+  `npm run release` by itself runs the seam check, the report, the build (which re-bakes stale room lightmaps first)
+  and the Cloudflare deploy. It does not run the area bakes, which is why they come first here.
+- The chain stops at the first step that fails, so a failed bake or check is never published.
+- `git add -u` commits only files Git already tracks. Add a new file from the bake by hand.
+- When the bake changes nothing, `git commit` fails and the chain stops: run `git push && npm run release` then.
+- The commit may start the release by itself (the post-commit hook, step 3 above). The `npm run release` at the end
+  then releases a second time; it can be stopped.
+- If the bake stops with "JavaScript heap out of memory", give Node more room first, in the same window:
+  `set "NODE_OPTIONS=--max-old-space-size=12288"`. This happened on 2026-12-26 at the default 4 GB.
+- `npm run bake:areas` shows a bar with the game's own loading stage while it starts, then the place it bakes.
+- Written on 2026-12-26 and not yet run to the end as one line.
+
 ## Release from a worktree
 
 `npm run release` does nothing, and prints nothing, unless the branch is main.
@@ -56,6 +75,9 @@ A new asset folder or file type must be added to the allow list in
 
 ## Get the rented workers' patches from the TX2 and merge them
 
+The short guide for the owner, with the page, the loop and what to do when a
+button seems dead, is [merge the helpers' patches](merge-patches.md).
+
 Each rented machine sends its finished commits to the TX2 by itself, as a
 Git bundle, within a minute of every commit. Nothing reaches main until
 this PC fetches, checks and merges them. The full account is in the
@@ -91,16 +113,9 @@ address serves patches.
 4. Check and push. Run `npx tsc --noEmit`, look at the result in the game,
    then `git push origin HEAD:main`.
 
-Or use the page, which does steps 1 to 4 with buttons:
-
-    python tools-project/rented-agents/push_loop.py
-    python tools-project/rented-agents/merge_page.py
-
-Open http://127.0.0.1:8791. It shows each machine's steps, files, pictures
-and text difference, with Merge and push for one machine or all. The
-buttons only ask. The push loop merges, runs every check and pushes only
-if all pass, so it must be running. Do not use Git by hand in that checkout
-while the loop runs.
+Steps 1 to 4 are for saving a machine's whole branch by hand. The daily way
+is the review page, which works from single patches: see
+[merge the helpers' patches](merge-patches.md).
 
 Merging puts the work on main. Visitors see it only after a release.
 

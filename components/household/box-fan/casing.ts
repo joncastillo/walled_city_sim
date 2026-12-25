@@ -40,8 +40,36 @@ export function enamel(tint: string) {
         c.fillRect(x - 1, y, 2 + size * .3, 20 + r() * 60)
       }
     }
+    // Hands leave a brown film round both knobs and where the case is gripped to be carried.
+    for (const [x, y, wide] of [[51, 455, 46], [461, 455, 46], [256, 256, 70]]) {
+      const touch = c.createRadialGradient(x, y, 0, x, y, wide)
+      touch.addColorStop(0, 'rgba(52,34,16,.34)')
+      touch.addColorStop(1, 'rgba(52,34,16,0)')
+      c.fillStyle = touch
+      c.fillRect(x - wide, y - wide, wide * 2, wide * 2)
+    }
   })
-  made = new T.MeshStandardMaterial({ map, roughness: .46, metalness: .2 })
+  // Sound enamel keeps a soft shine; chips, settled dust and the greasy patches by the knobs each break it.
+  const shine = canvasMap(256, 256, c => {
+    const r = random(83), grey = (v: number, a = 1) => `rgba(${v},${v},${v},${a})`
+    c.fillStyle = grey(108)
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 1800; i++) {
+      c.fillStyle = grey(r() < .5 ? 78 : 160, .35)
+      c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2)
+    }
+    const low = c.createLinearGradient(0, 150, 0, 256)
+    low.addColorStop(0, grey(210, 0))
+    low.addColorStop(1, grey(210, .9))
+    c.fillStyle = low
+    c.fillRect(0, 150, 256, 106)
+    for (const x of [26, 230]) {
+      c.fillStyle = grey(62, .7)
+      c.beginPath(); c.ellipse(x, 224, 21, 17, 0, 0, 7); c.fill()
+    }
+  })
+  shine.colorSpace = T.NoColorSpace
+  made = new T.MeshStandardMaterial({ map, roughnessMap: shine, roughness: 1, metalness: .2 })
   enamels.set(tint, made)
   return made
 }
@@ -72,7 +100,7 @@ export function casing(g: T.Group, size: number, mouth: number, finish: T.Materi
     uv.setXY(i, (side && !across ? p.getZ(i) : p.getX(i)) / size + .5, (side && across ? p.getZ(i) + half : p.getY(i)) / size)
   }
   g.add(new T.Mesh(geo, finish))
-  for (const x of [-half + r + .012, half - r - .012]) box(g, [x, .006, 0], [.036, .012, .15], '#1b1a18')
+  for (const x of [-half + r + .012, half - r - .012]) box(g, [x, .006, 0], [.036, .012, .19], '#1b1a18')
   // A grip pressed into the top, flush so another fan can stand on it.
   box(g, [0, size - .0012, 0], [size * .3, .003, .042], '#191814')
   for (const x of [-half + r, half - r]) for (const y of [foot + r * .55, size - r * .55])

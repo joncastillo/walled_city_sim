@@ -271,21 +271,6 @@ function flowered() {
     speckle(c, 256, 256, r, 5000, .18, .14)
   })
 }
-// A split-bamboo sleeping mat: narrow slats bound with cotton.
-function matting() {
-  return canvasMap(256, 256, c => {
-    const r = random(8)
-    for (let x = 0; x < 256; x += 6) {
-      const v = r() * 30
-      c.fillStyle = `rgb(${158 + v},${130 + v},${82 + v * .7})`
-      c.fillRect(x, 0, 5, 256)
-      c.fillStyle = '#5d4a2c'
-      c.fillRect(x + 5, 0, 1, 256)
-    }
-    for (let y = 18; y < 256; y += 58) { c.fillStyle = 'rgba(222,208,170,.75)'; c.fillRect(0, y, 256, 3) }
-    speckle(c, 256, 256, r, 3000, .25, .12)
-  })
-}
 function striped() {
   return canvasMap(128, 128, c => {
     c.fillStyle = '#c9a866'
@@ -341,7 +326,8 @@ function soft(g: T.Object3D, at: XYZ, size: XYZ, finish: T.Material, seed: numbe
   g.add(new T.Mesh(geo, finish))
 }
 // A cloth thrown over something: flat across the middle, hanging past its sides, rumpled.
-function drape(g: T.Object3D, at: XYZ, wide: number, long: number, over: number, drop: number, finish: T.Material, seed: number, amp = 1) {
+function drape(g: T.Object3D, at: XYZ, wide: number, long: number, over: number, drop: number, finish: T.Material, seed: number, amp = 1,
+  heap: (x: number, z: number) => number = () => 0) {
   const geo = new T.PlaneGeometry(wide + over * 2, long, 30, 36).rotateX(-Math.PI / 2)
   const p = geo.attributes.position, uv = geo.attributes.uv
   for (let i = 0; i < p.count; i++) {
@@ -350,7 +336,7 @@ function drape(g: T.Object3D, at: XYZ, wide: number, long: number, over: number,
     uv.setXY(i, x / .4, z / .4)
     const rumple = amp * (Math.sin(x * 19 + z * 7 + seed) * .012 + Math.sin(z * 31 - x * 11) * .008 + Math.sin(x * 9 - z * 17 + seed) * .009)
     x = Math.sign(x) * (Math.min(Math.abs(x), wide / 2) + past * .18)
-    p.setXYZ(i, x, -Math.min(drop, past * 1.1) * (.8 + fall * .2) + Math.abs(rumple) * (1 - fall * .4), z + fall * Math.sin(z * 24 + seed) * .012)
+    p.setXYZ(i, x, -Math.min(drop, past * 1.1) * (.8 + fall * .2) + Math.abs(rumple) * (1 - fall * .4) + heap(x, z) * (1 - fall), z + fall * Math.sin(z * 24 + seed) * .012)
   }
   geo.computeVertexNormals()
   geo.translate(...at)
@@ -404,7 +390,7 @@ function materials() {
     brass: solid('#8d713d', .42, { metalness: .8 }),
     iron: solid('#4c443a', .62, { metalness: .6 }),
     rag: solid('#3d4650', 1, { side: T.DoubleSide }),
-    checked: cloth(checked()), flowered: cloth(flowered()), matting: cloth(matting()), striped: cloth(striped()),
+    checked: cloth(checked()), flowered: cloth(flowered()), striped: cloth(striped()),
   }
 }
 let made: ReturnType<typeof materials> | undefined
@@ -617,17 +603,19 @@ function drapeDown(g: T.Object3D, [x, y, z]: XYZ, wide: number, long: number, fi
   g.add(new T.Mesh(geo, finish))
 }
 
-// Over the loft's mat: the striped sheet, a rumpled orange blanket and a plump pillow with its plaid cloth. Over the
+// Over the loft's mat (components/interiors/sleeping-mat.ts, its top about .085 up): a plump pillow with its plaid cloth,
+// and the striped sheet and rumpled orange blanket pushed down the mat, leaving the bamboo bare between. Over the
 // slung bed: the checked quilt, thrown over the whole of it with more bundled on top.
 function bedding(g: T.Group, y: number) {
   const m = finishes(), x = room.west + 1.87, z = room.north + 1
-  soft(g, [x, y + .072, z], [.76, .135, 1.72], m.matting, 2, .001)
-  drape(g, [x, y + .163, z], .72, 1.66, .05, .1, m.ticking, 8, .35)
-  soft(g, [x, y + .215, z - .62], [.54, .15, .32], m.striped, 7, .03, .3)
-  drape(g, [x, y + .25, z - .6], .34, .24, .08, .06, m.flowered, 4, .5)
-  drape(g, [x, y + .21, z + .16], .7, .92, .13, .17, m.flowered, 3, 2)
-  soft(g, [x - .07, y + .265, z + .5], [.56, .14, .3], m.flowered, 11, .04)
-  soft(g, [x + .1, y + .25, z + .08], [.34, .09, .46], m.flowered, 17, .035)
+  soft(g, [x, y + .134, z - .62], [.5, .1, .3], m.striped, 7, .012, .3)
+  drape(g, [x, y + .188, z - .6], .46, .2, .06, .065, m.flowered, 4, .4)
+  drape(g, [x, y + .096, z + .3], .72, .86, .05, .07, m.ticking, 8, .5)
+  // The blanket kicked down the mat in one heap: its turned-back edge in a thick wandering roll, slacker folds behind.
+  // It comes down to the sheet at both free edges, so nothing shows hollow under it.
+  const heap = (px: number, pz: number) => Math.min(1, (pz + .33) / .09, (.33 - pz) / .08) * (.055 * Math.exp(-(((pz + .21 - .06 * Math.sin(px * 8 + 1)) / .075) ** 2))
+    + .045 * Math.max(0, Math.sin(pz * 15 + px * 8)) ** 2 + .02 * Math.sin(px * 17 - pz * 9) ** 2)
+  drape(g, [x, y + .112, z + .42], .72, .66, .11, .095, m.flowered, 3, 1.2, heap)
   // The slung bed hangs over the mat's inner side, clear of the things on the east wall.
   const bx = room.west + 1.6, bz = room.north + 1.05, top = y + 1.65
   drape(g, [bx, top + .23, bz], .7, 1.68, .14, .25, m.checked, 1, 1.6)

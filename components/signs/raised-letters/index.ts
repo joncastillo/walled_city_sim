@@ -24,9 +24,15 @@ export function raisedLetters(face: T.Mesh, depth = .012, layers = 6) {
   cut.wrapS = map.wrapS
   cut.wrapT = map.wrapT
   cut.anisotropy = 8
-  const g = new T.Group()
   const edge = new T.MeshStandardMaterial({ color: '#4c0b08', alphaMap: cut, alphaTest: .5, roughness: .5 })
   const front = new T.MeshPhysicalMaterial({ color: '#c9140e', alphaMap: cut, alphaTest: .5, roughness: .16, clearcoat: 1, clearcoatRoughness: .12, emissive: '#c9140e', emissiveIntensity: .2 })
+  return stackLetters(face, depth, layers, edge, front)
+}
+
+// Stack cut-out copies of a flat face out along its normal. Both materials need an alpha map and alpha test:
+// edge shows on the sides of the letters, front on the outermost layer.
+export function stackLetters(face: T.Mesh, depth: number, layers: number, edge: T.Material, front: T.Material) {
+  const g = new T.Group()
   // The face's own normal, in the space of its parent.
   const out = new T.Vector3().fromBufferAttribute(face.geometry.attributes.normal, 0).applyQuaternion(face.quaternion).normalize()
   for (let i = 1; i <= layers; i++) {

@@ -130,18 +130,21 @@ function greens(g: T.Object3D, y: number, seed: number) {
   }
 }
 
-export type CarrierBag = { color: string, size?: number, seed?: number, greens?: boolean, depth?: number }
+export type CarrierBag = { color: string, size?: number, seed?: number, greens?: boolean, depth?: number, nail?: boolean }
 
-/** `size` 1 is a bag about 0.2 m wide whose foot hangs 0.42 m under the nail. */
-export function carrierBag({ color, size = 1, seed = 1, greens: leaves = false, depth = .13 }: CarrierBag) {
+/** `size` 1 is a bag about 0.2 m wide whose foot hangs 0.42 m under the nail. Without `nail` it hangs on the
+ *  caller's hook. */
+export function carrierBag({ color, size = 1, seed = 1, greens: leaves = false, depth = .13, nail = true }: CarrierBag) {
   const g = new T.Group(), material = film(color), top = -.17, tall = .25, wide = .2
   pouch(g, material, top, tall, wide, depth, seed)
   for (const side of [-1, 1]) handle(g, material, new T.Vector3(side * wide * .15, top - .028, side * .008), side, seed + side)
   // The turn of film round the nail, and the nail's head in front of it.
   const loop = new T.Mesh(new T.TorusGeometry(.0065, .0035, 6, 12), material)
   g.add(loop)
-  rod(g, [0, 0, -depth / 2], [0, 0, .01], .0028, '#4c3c2e', 8)
-  box(g, [0, 0, .011], [.008, .008, .003], '#5a4432')
+  if (nail) {
+    rod(g, [0, 0, -depth / 2], [0, 0, .01], .0028, '#4c3c2e', 8)
+    box(g, [0, 0, .011], [.008, .008, .003], '#5a4432')
+  }
   if (leaves) greens(g, top + .02, seed + 40)
   g.scale.setScalar(size)
   return g

@@ -303,7 +303,7 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
    18% disk and 7% data transfer. A stopped machine still pays for its disk,
    so use it or destroy it. Rent a small disk (`rent.py` asks for 24 GB; the
    work uses 6 to 8). Prefer a few long-lived machines: each new one spends
-   15 to 20 paid minutes on setup. At most 6 machines (owner, 2026-12-25).
+   15 to 20 paid minutes on setup. At most 15 machines (owner, 2026-12-26; it was 6 the day before).
 
 ## Splitting work across rented agents
 
@@ -369,12 +369,11 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    merges from those patches when a machine cannot be reached or is gone, so no work depends on the PC being on.
    `fleet.py tx2` installs the sender; `fleet.py start` does it for new machines. The address and key are in
    `.local/fable-fleet/tx2-worker.json`, never in Git.
-   **Review and merge by hand.** `python tools-project/rented-agents/merge_page.py` serves a page on this PC
-   (http://127.0.0.1:8791): fetch from the workers, read each machine's finished steps, results, changed files,
-   pictures before and after and the text difference, then Merge and push one machine or all. The buttons only
-   ask: the push loop merges, runs every check and pushes if all pass. Untick the automatic box to merge nothing
-   without a button. The same page lists every rented machine with its task and a Cancel task and stop button:
-   the agent ends, the machine takes no new task, and its unfinished objects go back to the front of the queue.
+   **The pages on this PC.** `python tools-project/rented-agents/merge_page.py` serves the patch review at
+   http://127.0.0.1:8791 (see "Review single patches" below and [merge the helpers' patches](merge-patches.md)) and
+   the rented machines at http://127.0.0.1:8791/machines: each machine with its task and a Cancel task and stop
+   button. The agent ends, the machine takes no new task, and its unfinished objects go back to the front of the
+   queue. The older page that fetched and merged each machine's whole branch was removed on 2026-12-26.
    The workers do not post to the review page themselves. `python tools-project/rented-agents/post_progress.py`
    does it from the copies `fleet.py collect` keeps on the PC: one entry per job with the worker's own score out of
    100, its weakest point, what changed and its newest capture. Done means the machine's commits are on origin main.
@@ -382,6 +381,14 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    public progress page shows them under "Work happening now". `report.py` tells the service every few minutes
    which objects the machines hold (`PUT work/held`), so helpers are not offered the same ones.
    Run it after each collect (the collect loop in `.local/fable-fleet/` does).
+   **Review single patches.** The same program serves `http://127.0.0.1:8791`: one card per waiting patch,
+   grouped by object, with the object's picture on record, the helper's words and scores, and what the patch
+   changes. A patch has no picture of its result, because a helper changes code and renders nothing. **Accept**
+   keeps the verdict in `.local/fable-fleet/review.json`; **Merge accepted** asks the push loop for rounds of only
+   those patches (`merge_patches.py --reviewed`), each checked before it is pushed. **Send back** needs a reason: the
+   service closes the patch, offers its object to a helper again, and that helper's task starts with the reason.
+   The loop can be started from the page; started there it merges only what the page asks for
+   (`tools-project/rented-agents/review.py`).
    Merge the workers with `python tools-project/rented-agents/pull.py`: it fetches each machine's branch, merges it
    and compiles. A branch that does not compile with main is refused; the worker repairs it itself, because every
    task starts with "merge main and make it compile" (`tasks/*.md`). Before each push run tsc, check:seams and

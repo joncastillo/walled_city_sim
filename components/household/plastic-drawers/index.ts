@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { printed, worn } from '../cloth/print'
+import { memo, plain, printed, worn } from '../cloth/print'
 import { random } from '../../../engine/objects'
 
 // A tower of stacked plastic drawers, the kind sold in Hong Kong hardware shops for clothes and small goods.
@@ -18,6 +18,39 @@ const moulded = () => printed('drawer-frame', 256, 256, (c, r) => {
   }
 }, .38)
 
+// The same plastic on the side walls, where mop water splashes the foot and grey dust settles in streaks.
+const flank = () => memo('drawer-flank', () => {
+  const side = moulded().clone()
+  side.map = printed('drawer-flank-print', 128, 512, (c, r) => {
+    c.drawImage(moulded().map!.image as CanvasImageSource, 0, 0, 128, 512)
+    const splash = c.createLinearGradient(0, 512, 0, 390)
+    splash.addColorStop(0, 'rgba(70,52,30,.55)'); splash.addColorStop(1, 'rgba(70,52,30,0)')
+    c.fillStyle = splash; c.fillRect(0, 390, 128, 122)
+    for (let i = 0; i < 70; i++) {
+      c.fillStyle = 'rgba(64,48,28,' + (.12 + r() * .3) + ')'
+      c.beginPath(); c.arc(r() * 128, 512 - r() * r() * 110, .6 + r() * 2, 0, 7); c.fill()
+    }
+    for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(92,78,54,.12)'; c.fillRect(r() * 128, r() * 300, 1 + r() * 3, 40 + r() * 160) }
+  }, .38).map
+  return side
+})
+
+// Tinted fronts are never one even colour: cloudy from the mould, scratched by rings and keys, greasy at the pull.
+// Painted near white, so the tint of each tower multiplies it.
+const clouded = () => printed('drawer-cloud', 256, 160, (c, r) => {
+  c.fillStyle = '#eeeae0'; c.fillRect(0, 0, 256, 160)
+  worn(c, r, 256, 160, 1.4)
+  for (let i = 0; i < 70; i++) {
+    const x = r() * 256, y = r() * 160
+    c.strokeStyle = i % 2 ? 'rgba(255,255,255,.85)' : 'rgba(96,84,66,.28)'; c.lineWidth = .5 + r() * .5
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + r() * 30 - 15, y + r() * 10 - 5); c.stroke()
+  }
+  for (let i = 0; i < 14; i++) {
+    c.fillStyle = 'rgba(110,84,50,.13)'
+    c.beginPath(); c.ellipse(128 + (r() - .5) * 90, 40 + r() * 24, 4 + r() * 7, 6 + r() * 8, r() * 3, 0, 7); c.fill()
+  }
+}).map!
+
 export function plasticDrawers(rows: number, tone = 0, width = .42, depth = .38) {
   const g = new T.Group(), h = .24, r = random(rows * 31 + tone), top = rows * h + .04
   const frame = moulded(), face = tones[tone % tones.length]
@@ -28,7 +61,7 @@ export function plasticDrawers(rows: number, tone = 0, width = .42, depth = .38)
     return m
   }
   for (const sx of [-1, 1]) {
-    rounded([.028, top - .028, depth - .004], [sx * (width / 2 - .014), top / 2 + .008, 0], frame)
+    rounded([.028, top - .028, depth - .004], [sx * (width / 2 - .014), top / 2 + .008, 0], flank())
     // The stiffening ribs moulded down each side.
     for (const z of [-.11, 0, .11]) rounded([.008, top - .08, .014], [sx * (width / 2 + .001), top / 2 + .008, z], frame)
     for (const z of [-1, 1]) rounded([.05, .022, .05], [sx * (width / 2 - .032), .011, z * (depth / 2 - .032)], frame, .3)
@@ -41,10 +74,12 @@ export function plasticDrawers(rows: number, tone = 0, width = .42, depth = .38)
   rounded([width - .06, rows * h, .012], [0, rows * h / 2 + .03, -depth / 2 + .01], frame, .3)
 
   // Cloudy tinted fronts, so the folded clothes inside show through.
-  const front = new T.MeshStandardMaterial({ color: face, roughness: .16, transparent: true, opacity: .52, depthWrite: false })
-  const rim = new T.MeshStandardMaterial({ color: face, roughness: .22 })
-  const clothes = ['#8d3f3a', '#3f5576', '#c8bfa8', '#5b6b4a', '#b98a4b', '#6d5a78', '#d5d0c2', '#3a3a40']
-    .map(color => new T.MeshStandardMaterial({ color, roughness: .95 }))
+  const tinted = (part: string, look: T.MeshStandardMaterialParameters) =>
+    memo('drawer-' + part + face, () => new T.MeshStandardMaterial({ color: face, map: clouded(), ...look }))
+  const front = tinted('front', { roughness: .2, transparent: true, opacity: .56, depthWrite: false })
+  const rim = tinted('rim', { roughness: .26 })
+  // Folded cotton, with its weave and a little soil.
+  const clothes = ['#8d3f3a', '#3f5576', '#c8bfa8', '#5b6b4a', '#b98a4b', '#6d5a78', '#d5d0c2', '#3a3a40'].map(color => plain(color, .14))
   for (let i = 0; i < rows; i++) {
     const y = .048 + i * h + h / 2, open = i === rows - 2 ? .034 : i % 3 === 2 ? .012 : 0, z = depth / 2 + open
     // Three uneven stacks of folded things, each layer's rounded fold showing.
@@ -66,8 +101,16 @@ export function plasticDrawers(rows: number, tone = 0, width = .42, depth = .38)
     rounded([width - .05, .018, .026], [0, y + h / 2 - .026, z - .008], rim)
     rounded([width - .05, .01, .02], [0, y - h / 2 + .016, z - .008], rim)
     for (const sx of [-1, 1]) rounded([.012, h - .04, .02], [sx * (width / 2 - .032), y - .004, z - .008], rim)
-    rounded([.13, .026, .026], [0, y + .036, z + .008], frame)
-    rounded([.11, .008, .014], [0, y + .022, z + .002], rim)
+    // A raised panel below the pull, its soft edge catching the light.
+    rounded([width - .13, h - .15, .007], [0, y - .036, z], front)
+    // The bowed pull moulded in cream, over the shaded hollow that takes the fingers.
+    rounded([.112, .03, .004], [0, y + .033, z], rim)
+    const bow = [[-.068, -.003], [-.052, .015], [0, .019], [.052, .015], [.068, -.003]]
+      .map(([x, out]) => new T.Vector3(x, 0, out))
+    const pull = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(bow), 24, .0065, 10), frame)
+    pull.geometry.scale(1, 1.5, 1)
+    pull.position.set(0, y + .038, z)
+    g.add(pull)
     rounded([width - .054, .012, .03], [0, y + h / 2 - .006, depth / 2 - .02], frame)
   }
   // A sleeve caught over the edge of the drawer left open.

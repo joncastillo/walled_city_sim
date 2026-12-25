@@ -1,8 +1,11 @@
 import * as T from 'three'
 import { box, glow, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { soapBar } from '../../../../components/household/soap-bar'
 import { washFinishes } from './washroom-finish'
+import { floorY } from './plan'
 import { washroomFittings } from './washroom-fittings'
+import { doorIron } from './washroom-ironmongery'
 import { tileDamage } from './washroom-walls'
 
 // What a tiled wash room upstairs is lined with: a glazed dado against the splash, flaking distemper above it, a
@@ -13,7 +16,6 @@ const brass = new T.MeshStandardMaterial({ color: '#8a6c3c', roughness: .42, met
 const dark = new T.MeshStandardMaterial({ color: '#14110c', roughness: .3 })
 const wood = new T.MeshStandardMaterial({ color: '#5e4329', roughness: .7 })
 const cement = new T.MeshStandardMaterial({ color: '#4b463a', roughness: .72 })
-const soap = new T.MeshStandardMaterial({ color: '#c99a3c', roughness: .35 })
 const enamel = new T.MeshStandardMaterial({ color: '#cfcab8', roughness: .22 })
 const blue = new T.MeshStandardMaterial({ color: '#27395c', roughness: .3 })
 const china = new T.MeshStandardMaterial({ color: '#c9c1ab', roughness: .4 })
@@ -64,6 +66,9 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
   cap([west, south - .01], [east, south - .01])
   cap([west + .01, north], [west + .01, south])
   cap([east - .01, north], [east - .01, south])
+  // The door wall's two short returns take the same capping and floor fillet, up to the frame.
+  const returns = [[west, mid - doorWide / 2 - .065], [mid + doorWide / 2 + .065, east]]
+  for (const [a, b] of returns) cap([a, north + .01], [b, north + .01])
   // The floor, left open under a squat pan so the tiles do not roof its bowl.
   const tiles = finish.floor(wide, deep)
   const slab = (x0: number, x1: number, z0: number, z1: number) => {
@@ -82,9 +87,11 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
   box(g, [mid, floor + step / 2 - .001, t.north + .025], [doorWide - .04, step, .05], cement)
   rod(g, [mid - doorWide / 2 + .02, wet - .006, t.north], [mid + doorWide / 2 - .02, wet - .006, t.north], .008, cement, 8)
   // A cement fillet, black with what the mop leaves, where the floor meets each wall.
-  for (const [a, b] of [[[west, south], [east, south]], [[west, north], [west, south]], [[east, north], [east, south]]])
+  for (const [a, b] of [[[west, south], [east, south]], [[west, north], [west, south]], [[east, north], [east, south]], ...returns.map(([a, b]) => [[a, north], [b, north]])])
     rod(g, [a[0], wet - .004, a[1]], [b[0], wet - .004, b[1]], .016, cement, 8)
   tileDamage(g, t, floor, seed)
+  // The brush workshop's doors are the ones finished with their ironwork so far.
+  if (floor === floorY(9)) doorIron(g, mid, t.north, floor)
   // The trap.
   const tx = mid + .2, tz = north + .3
   rod(g, [tx, wet, tz], [tx, wet + .006, tz], .056, brass, 20)
@@ -96,7 +103,10 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
     box(g, [west + .012, sy - .06, sz + s * .12], [.016, .1, .022], wood)
     rod(g, [west + .016, sy - .095, sz + s * .12], [west + .09, sy - .012, sz + s * .12], .007, wood, 6)
   }
-  box(g, [west + .065, sy + .025, sz - .08], [.055, .03, .085], soap)
+  const bar = soapBar(.055, .03, .085)
+  bar.position.set(west + .065, sy + .0245, sz - .08)
+  bar.rotation.y = seed % 5 * .12 - .24
+  g.add(bar)
   rod(g, [west + .068, sy + .01, sz + .07], [west + .068, sy + .108, sz + .07], .036, enamel, 16)
   rod(g, [west + .068, sy + .104, sz + .07], [west + .068, sy + .112, sz + .07], .038, blue, 16)
   rod(g, [west + .06, sy + .03, sz + .07], [west + .03, sy + .2, sz + .1], .006, seed % 2 ? '#9c3a30' : '#3f6a52', 6)

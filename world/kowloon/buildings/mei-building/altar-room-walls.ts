@@ -6,6 +6,7 @@ import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/scans'
 import merit from './art/merit-roll-8f.webp'
+import { wallSocket } from '../../../../components/electrical/wall-socket'
 import { floorPlan, doorway, rect } from './layout'
 import { floorY, toilets, toiletDoor } from './plan'
 import { doorHead } from './rooms/module'
@@ -17,12 +18,14 @@ type Wall = { wide: number, seed: number,
   // Where the incense smoke climbs, metres along the picture, and how strongly.
   smoke?: [number, number][],
   // Windows as [from, to, low, high] along the picture.
-  holes?: [number, number, number, number][] }
+  holes?: [number, number, number, number][],
+  // Fittings that hands go to, as [along, high] in metres.
+  handled?: [number, number][] }
 
 const dado = 1.08
 
 // Lime wash, smoke, a gloss dado, damp at the foot and the flakes that show the older coats.
-function wallPaint({ wide, seed, smoke = [], holes = [] }: Wall) {
+function wallPaint({ wide, seed, smoke = [], holes = [], handled = [] }: Wall) {
   return picture(wide, 2.52, seed, b => {
     const { r } = b
     b.rect(0, 0, wide, 2.52, '#c3b28b', .55, .92)
@@ -78,6 +81,10 @@ function wallPaint({ wide, seed, smoke = [], holes = [] }: Wall) {
     for (let i = 0; i < wide * 16; i++) b.rect(r() * wide, .15 + r() * .75, .02 + r() * .09, .0025, `rgba(${r() < .6 ? '20,16,12' : '205,196,164'},${.3 + r() * .4})`)
     // Hands, shoulders and chair backs leave a dull greasy band.
     for (let i = 0; i < wide * 12; i++) b.soft(r() * wide, .9 + r() * .35, .12 + r() * .3, .1 + r() * .2, '54,40,24', .2)
+    for (const [x, h] of handled) {
+      b.soft(x, h, .2, .24, '44,30,16', .5)
+      for (let i = 0; i < 22; i++) b.flake(x + (r() - .5) * .16, h + (r() - .5) * .18, .004 + r() * .012, 'rgba(38,26,14,.5)')
+    }
     // Damp climbing from the floor, its salt line and blistered paint.
     for (let i = 0; i < wide * 34; i++) {
       const x = r() * wide, high = .06 + r() * r() * .34
@@ -126,8 +133,34 @@ export function altarRoomWalls(parent: T.Object3D) {
   for (let z = a.north + .3; z < a.south - .1; z += .42) box(g, [a.east - .012, y + 2.335, z], [.02, .02, .012], china)
 
   // North: the shrine wall, black with smoke above the altar, with the door at its west end.
-  const north = wallPaint({ wide: a.east - a.west, seed: 8101, smoke: [[-2.73 - a.west, 1], [-3.35 - a.west, .45], [-2.1 - a.west, .45]] })
+  const north = wallPaint({ wide: a.east - a.west, seed: 8101, smoke: [[-2.73 - a.west, 1], [-3.35 - a.west, .45], [-2.1 - a.west, .45]], handled: [[.125, .36]] })
   wallSheet(g, 'n', a.north + e, a.west, a.east, y, tall, sheet(north), north, [[gate.west, gate.east, 0, doorHead]])
+  // The wiring on the strip of partition between the corner and the door: a lead through from the landing into a
+  // round box, the switch's feed off to the west wall, and twin flex clipped down to a socket on a wooden block.
+  {
+    const x = a.west + .125, z = a.north + e
+    const china = solid('#d8d3c2', .28), bakelite = solid('#3a2618', .34), teak = solid('#4a2f1b', .6), iron = solid('#4a453d', .55)
+    rod(g, [x, y + 2.47, z], [x, y + 2.47, z + .016], .011, china, 12)
+    wire(g, [[x, y + 2.47, z + .014], [x + .004, y + 2.43, z + .016], [x, y + 2.39, z + .012]], .005, '#cfc8b2')
+    rod(g, [x, y + 2.36, z], [x, y + 2.36, z + .016], .042, teak, 20)
+    rod(g, [x, y + 2.36, z + .016], [x, y + 2.36, z + .03], .033, bakelite, 20)
+    for (const s of [-1, 1]) rod(g, [x + s * .016, y + 2.36, z + .03], [x + s * .016, y + 2.36, z + .032], .0035, iron, 8)
+    wire(g, [[x - .03, y + 2.37, z + .012], [a.west + .02, y + 2.41, z + .015], [a.west + .012, y + 2.42, a.north + .07]], .006, '#cfc8b2')
+    // The flex sags a little between its clips.
+    const clips = [2.24, 1.93, 1.6, 1.28, .97, .66]
+    const run: [number, number, number][] = [[x, y + 2.325, z + .012]]
+    for (const [i, h] of clips.entries()) run.push([x, y + h, z + .007], [x + (i % 2 ? .006 : -.005), y + h - .16, z + .008])
+    run.push([x, y + .415, z + .012])
+    wire(g, run, .0045, '#cfc8b2')
+    for (const h of clips) {
+      box(g, [x, y + h, z + .007], [.022, .008, .012], china)
+      rod(g, [x + .008, y + h, z + .012], [x + .008, y + h, z + .015], .0022, iron, 6)
+    }
+    box(g, [x, y + .36, z + .009], [.11, .11, .018], teak)
+    const outlet = wallSocket(false)
+    outlet.position.set(x, y + .36, z + .018)
+    g.add(outlet)
+  }
   // Cut red paper pennants pasted along the lintel at New Year, faded and one torn away.
   {
     const r = random(12), papers = ['#a8281a', '#8f2416', '#b4452c'].map(c => new T.MeshStandardMaterial({ color: c, roughness: .9, side: T.DoubleSide, emissive: '#1c0402' }))

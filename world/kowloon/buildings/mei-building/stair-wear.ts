@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
+import { walkGlsl } from './stair-treads'
 
 // Red enamel rubbed through on the crown where hands slide: brown primer round dark polished steel, chips on the
 // shoulders, and a dull film of hand grime that breaks up the gloss.
@@ -40,10 +41,9 @@ const soffit = `
 // Treads from a floor's level up: feet have rubbed a paler path up the middle of each flight and ground the arris of
 // every nosing round to bare aggregate, while pale dust and black dirt pack into the backs and ends.
 const treads = (low: number) => `
-  float south = step(-3.15, wearAt.z);
-  float along = mix(-2.75 - wearAt.x, wearAt.x + 4.85, south) / .2625;
+  ${walkGlsl}
   float h = (wearAt.y - mix(${low.toFixed(3)}, ${(low + 1.36).toFixed(3)}, south) - along * .17) / .17;
-  float lane = abs(wearAt.z - mix(-3.67, -2.63, south)) + (wFbm(wearAt * 9.) - .5) * .16;
+  float lane = abs(wearAt.z - walkZ) + (wFbm(wearAt * 9.) - .5) * .16;
   float path = 1. - smoothstep(.08, .34, lane);
   float grit = wNoise(wearAt * 140.), patchy = wFbm(wearAt * 7. + 5.);
   float arris = smoothstep(.78, .93, h + (wFbm(wearAt * 31.) - .5) * .32) * (1. - smoothstep(1.12, 1.25, h));
@@ -87,7 +87,7 @@ const wall = (low: number) => `
 // The cheek's render broken through to brick in a few ragged patches.
 const broken: Painting = { picture: 'stairrender', span: .55, mix: 1, mode: 'colour',
   where: 'smoothstep(.565, .575, wFbm(wearAt * 4.3 + 17.) + (wFbm(wearAt * 23.) - .5) * .09)' }
-// Pictures laid on the stair parts of 2/F and 3/F.
+// Pictures laid on the stair parts, over their wear.
 const pictures: Record<string, Painting> = {
   cheek: broken,
   treads: { picture: 'stairtread', span: 1.1, mix: .8 },
@@ -147,22 +147,90 @@ const clinicRail = `
   wearBump = -.0004 * max(primer, chip);
 `
 
+// 5/F and 6/F take the 1/F cheek too, whose falls, drips and grime are baked into its colours. Each is painted over
+// in its own coat, so the colours are replaced whole, and only the shallow hollows of the old falls remain. The coats,
+// like the rest of this stair's colours, are inferred. 'foot' is the height above the flight's raking underside.
+const cheekAt = (low: number) => `
+  float south = step(-3.15, wearAt.z);
+  float run = mix((-2.75 - wearAt.x) / .2625, (wearAt.x + 4.85) / .2625, south);
+  float foot = wearAt.y - (${low.toFixed(3)} + south * 1.36 + clamp(run, 0., 8.) * .17 - .21);
+  float broad = wFbm(wearAt * 2.1 + 31.), grain = wNoise(wearAt * 260.);
+  float low = 1. - smoothstep(.04, .24, foot + (wFbm(wearAt * 13.) - .5) * .18);
+`
+
+// The family's flights: old olive gloss, kicked through to the cream coat and the bare cement along the foot and on
+// the step caps, and brushed dark where clothes and baskets pass.
+const familyCheek = (low: number) => cheekAt(low) + `
+  float knock = wFbm(wearAt * 19. + 2.) + (wNoise(wearAt * 85.) - .5) * .2 + low * .12 + smoothstep(.6, .9, wearUp.y) * .1;
+  float cream = smoothstep(.6, .615, knock), bare = smoothstep(.65, .665, knock);
+  vec3 coat = vec3(.13, .155, .085) * (.7 + .6 * broad) * (.94 + .12 * grain);
+  coat = mix(coat, vec3(.42, .37, .24), cream);
+  coat = mix(coat, vec3(.19, .17, .14) * (.7 + .6 * grain), bare);
+  float greasy = smoothstep(.45, .7, wFbm(wearAt * vec3(5., 9., 5.) + 8.)) * smoothstep(.12, .3, foot);
+  coat *= mix(vec3(1.), vec3(.6, .53, .42), greasy * .7);
+  diffuseColor.rgb = mix(coat, vec3(.045, .037, .026), low * (.45 + .3 * broad));
+  wearRough = mix(.4 + .2 * broad - .12 * greasy, .9, max(bare, low));
+  wearBump = .0005 * grain * bare - .0006 * cream - .0008 * bare;
+`
+
+// The 6/F flights: limewash gone chalky over grey cement repairs, with rust weeping down from the rail's sockets.
+const limedCheek = (low: number) => cheekAt(low) + `
+  float repair = smoothstep(.575, .59, wFbm(wearAt * 3.1 + 41.) + (wFbm(wearAt * 27.) - .5) * .07);
+  vec3 lime = vec3(.46, .45, .39) * (.74 + .42 * broad) * (.93 + .14 * grain);
+  lime = mix(lime, vec3(.2, .2, .185) * (.75 + .5 * wNoise(wearAt * 120.)), repair);
+  float weep = smoothstep(.62, .78, wNoise(vec3(wearAt.x * 34., wearAt.y * 2.4, wearAt.z * 9.)))
+    * smoothstep(.08, .34, foot + (wNoise(wearAt * 40.) - .5) * .1);
+  lime = mix(lime, vec3(.2, .085, .028), weep * .6 * (1. - repair * .5));
+  diffuseColor.rgb = mix(lime, vec3(.07, .062, .048), low * (.35 + .4 * wFbm(wearAt * 24.)));
+  wearRough = .93;
+  wearBump = .0007 * grain + .0016 * repair + .0012 * wFbm(wearAt * 45.) * repair;
+`
+
+// Under the family's flights: cooking smoke has risen and browned them, heaviest toward the top, over blisters that
+// show an older blue-green distemper.
+const smoked = (low: number) => `
+  float broad = wFbm(wearAt * 1.4 + 23.), fine = wNoise(wearAt * 48.);
+  float soot = smoothstep(.35, 1.9, wearAt.y - ${low.toFixed(3)} + (broad - .5) * 1.6);
+  float old = smoothstep(.6, .615, wFbm(wearAt * 5.3 + 3.) + (wFbm(wearAt * 29.) - .5) * .11);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .25, .22) * (.75 + .5 * fine), old * .8);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .38, .23), soot * (.6 + .4 * smoothstep(.3, .7, broad)));
+  diffuseColor.rgb *= 1. - .55 * smoothstep(.55, .8, wFbm(wearAt * 3.7 + 51.)) * soot;
+  wearRough = .9 - .2 * soot;
+`
+
+// Under the 6/F flights: one long leak has run down the rake, leaving a rusty course edged with white lime crust.
+const leaked = `
+  float wander = wFbm(wearAt * vec3(1.9, 1.9, 3.) + 61.);
+  float south = step(-3.15, wearAt.z);
+  float off = abs(wearAt.z - mix(-3.86, -2.44, south) + (wander - .5) * .5);
+  float ragged = off + (wNoise(wearAt * 31.) - .5) * .07;
+  float course = 1. - smoothstep(.07, .2, ragged);
+  float crust = smoothstep(.13, .17, ragged) * (1. - smoothstep(.19, .24, ragged)) * smoothstep(.4, .65, wFbm(wearAt * 19.));
+  diffuseColor.rgb *= mix(.82, 1.14, smoothstep(.3, .7, wFbm(wearAt * 2.2 + 13.)));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.62, .4, .2), course * (.55 + .45 * wFbm(wearAt * 9.)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .6, .52), crust * .8);
+  diffuseColor.rgb *= 1. - .6 * step(.71, wNoise(wearAt * 63.) * .6 + wander * .4) * (1. - smoothstep(.2, .45, off));
+  wearBump = .0025 * crust * wNoise(wearAt * 150.);
+  wearRough = mix(.92, .45, course * smoothstep(.5, .7, wander));
+`
+
 // Per floor, the parts given wear.
 const skins: Record<number, Record<string, string>> = {
   2: { rail, infill, soffit, treads: treads(5.6), wall: wall(5.6) },
   3: { rail, infill, soffit, treads: treads(8.32), wall: wall(8.32) },
   4: { rail, infill, soffit, treads: treads(11.04), wall: wall(11.04) },
-  // The family home's flight down and up: its rail and infill only.
-  5: { rail, infill },
-  6: { rail: clinicRail, infill: clinicInfill },
+  5: { rail, infill, cheek: familyCheek(13.76), soffit: smoked(13.76), treads: treads(13.76) },
+  6: { rail: clinicRail, infill: clinicInfill, cheek: limedCheek(16.48), soffit: leaked, treads: treads(16.48) },
   7: { rail: clinicRail, infill: clinicInfill, soffit, treads: treads(19.2), wall: wall(19.2) },
   8: { rail, infill, soffit, treads: treads(21.92), wall: wall(21.92) },
+  // The brush works' floor has a balustrade and slabs of its own (brush-stair.ts): only its tiles are worn here.
+  9: { treads: treads(24.64) },
 }
 
 export function dressUpper(part: T.Object3D, name: string, n: number) {
   const skin = skins[n]?.[name]
   if (skin) weather(part, name + n, skin)
-  // 6/F has only its ironwork worn.
+  // The storeys with a worn soffit take the pictures too, over any new coat: the brick falls differ by height.
   if (skins[n]?.soffit && pictures[name]) paint(part, pictures[name])
 }
 

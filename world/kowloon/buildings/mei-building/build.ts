@@ -1,11 +1,14 @@
 import { upperRail } from './stair-rail-upper'
 import { roofWashing } from './roof-washing'
 import { brushStair } from './brush-stair'
+import { brushFloor } from './brush-floor'
 import { toiletExtras } from './toilet-extras'
 import { slidingSash } from '../../../../components/architecture/sliding-sash'
 import { upperFittings } from './upper-fittings'
 import { ninthFittings } from './ninth-fittings'
 import { washDress } from './washroom-dress'
+import { dressShower } from './shower-dress'
+import { dumplingSquatPan } from './dumpling-squat-pan'
 import { washroomFittings } from './washroom-fittings'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
@@ -13,6 +16,7 @@ import { registerRoom } from '../../../../engine/batch-visibility'
 import { box, rod } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
 import { flightLitter } from './litter'
+import { eighthFloorLitter } from './eighth-floor-litter'
 import { sinkGrout } from '../../../../materials/grout'
 import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { aged } from '../../../../materials/oxidation'
@@ -20,7 +24,7 @@ import { aerials } from './aerials'
 import { roofMast } from '../../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
-import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
+import { bucketAndScoop, pailFoot, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { stairLeaves } from './stair-litter'
 import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts } from '../../../../components/architecture/b1-parts/photo'
@@ -58,12 +62,16 @@ import { stairBills } from './stair-bills'
 import { upperClinicRoom } from './upper-clinic'
 import { upperLanding } from './upper-landing'
 import { passageSurfaces } from './passage-finish'
-import { treadParts } from './stair-treads'
+import { treadParts, wearTiles } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
 import { roofFittings } from './roof-fittings'
 import { familyFinish } from './family-finish'
+import { landingNorthWall } from './landing-wall'
+import { landingEast } from './landing-east'
+import { neighboursEastWall } from './neighbours-finish'
+import { neighbourWestWall } from './neighbour-west-wall'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -149,7 +157,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       if (floor === floorY(7)) about(g, 'home-window-flat', () => ironwork(side, floor, holes[side]))
       // The dumpling works' rooms have sliding sashes; its stair window and washroom vents do not.
       if (floor === floorY(6)) about(g, 'home-window-flat', () => sashes(side, floor, windowsOn(side, rooms)))
-      if (floor === floorY(8) && side === 'north') about(g, 'home-window-flat', () => swept(floor))
+      if (fitted.rooms && floor === floorY(8) && side === 'north') about(g, 'home-walls', () => g.add(eighthFloorLitter()))
     }
   }
 
@@ -182,34 +190,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       for (const y of [sill + .07, (sill + head) / 2, head - .07]) add(new T.BoxGeometry(wide, .022, .006), rust, mid, floor + y, .056)
       for (let v = from + .12; v < to - .05; v += .17) for (const y of [sill + .012, head - .012]) add(new T.BoxGeometry(.038, .024, .038), rust, v, floor + y, .07)
       if (sill > .3) add(new T.BoxGeometry(wide + .06, .035, .11), stone, mid, floor + sill - .018, .05)
-    }
-  }
-
-  // Dirt the broom leaves along the foot of the walls, with scraps of paper and peel in it.
-  function swept(floor: number) {
-    const dirt = new T.MeshStandardMaterial({ color: '#17130e', roughness: 1, transparent: true, opacity: .3, depthWrite: false })
-    const scraps = ['#bdb49a', '#c9822e', '#8d7a54', '#9a3a2c'].map(color => new T.MeshStandardMaterial({ color, roughness: .95 }))
-    const lie = (geometry: T.BufferGeometry, finish: T.Material, x: number, y: number, z: number, turn: number) => {
-      const mesh = new T.Mesh(geometry, finish)
-      mesh.position.set(x, y, z)
-      mesh.rotation.set(-Math.PI / 2, 0, turn)
-      mesh.userData.excludeFromBake = true
-      mesh.receiveShadow = true
-      g.add(mesh)
-    }
-    const part = (n: number) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s) }
-    const blot = new T.CircleGeometry(1, 9), scrap = new T.CircleGeometry(1, 4)
-    for (let i = 0; i < 150; i++) {
-      const along = part(i), off = .02 + part(i + 300) ** 2 * .3, edge = i % 3
-      const x = edge === 2 ? inner.west + off : inner.west + along * (inner.east - inner.west)
-      const z = edge === 0 ? inner.north + off : edge === 1 ? inner.south - off : inner.north + along * (inner.south - inner.north)
-      // Nothing lies over the stair well.
-      if (x > stair.west - .15 && x < stair.entry + .15 && z < stair.south + .15) continue
-      lie(blot, dirt, x, floor + .004 + i * .000004, z, part(i + 7) * 6)
-      g.children[g.children.length - 1].scale.set(.05 + part(i + 11) * .1, .03 + part(i + 13) * .06, 1)
-      if (i % 3) continue
-      lie(scrap, scraps[i % scraps.length], x + .05, floor + .006, z + .04, part(i + 17) * 6)
-      g.children[g.children.length - 1].scale.set(.012 + part(i + 19) * .022, .01 + part(i + 23) * .012, 1)
     }
   }
 
@@ -360,20 +340,29 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiWashroom(g, floor, high)
         else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
+        // The dumpling works' cooks wash off the flour and grease here.
+        if (n === 6) about(g, 'shop-shower', () => dressShower(g, t, floor, n * 2 + i))
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => {
-          // The floors with no modelled pail keep theirs further back, clear of the open door and the side wall.
+          // The tiled rooms' pail stands further back, clear of the open door and the side wall.
           const built = n > 4 && n !== 7 && n !== 10, from = g.children.length
-          modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + (built ? .235 : .2), floor, t.south - (built ? .28 : .38), 0, true))
-          if (built) for (const part of g.children.slice(from)) agedPail(part, floor)
+          // Their floor stands 5 cm up (washroom-dress.ts), and the pail stands on the tiles.
+          const x = t.west + (built ? .235 : .2), foot = floor + (built ? .05 : 0), z = t.south - (built ? .28 : .38)
+          modelled(n, t, 'bucket', () => bucketAndScoop(g, x, foot, z, 0, true))
+          if (!built) return
+          for (const part of g.children.slice(from)) agedPail(part, foot)
+          // The Blender pail brings no shade or slops of its own, and the stand-in's are hidden with it.
+          if (hasB1Part('bucket0')) pailFoot(g, t.west + .24, foot, z)
         })
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (fitted.rooms && n === meiFloor && i === meiToilet) continue
-        // 1/F to 3/F have their bulbs fitted with the other lamps.
+        // 1/F up to Mei's floor have their bulbs fitted with the other lamps.
         if (painted(n)) {
-          toiletExtras(g, t, floor, n * 2 + i, n > 3)
+          toiletExtras(g, t, floor, n * 2 + i, n > meiFloor)
           washroomFittings(g, { west: t.west + .055, east: t.east - .055, north: t.north + .055, south: t.south - .005 }, floor, n * 2 + i, !seated(floor, t))
         } else washDress(g, t, floor, n * 2 + i, !seated(floor, t))
+        // 6/F is the dumpling works.
+        if (n === 6 && !seated(floor, t)) dumplingSquatPan(g, t, floor)
       }
     })
   }
@@ -423,6 +412,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         piece.rotation.y = yaw
         if (modelledStair(n)) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
         const laid = sinkGrout(piece)
+        if (modelledStair(n)) wearTiles(laid)
         dressUpper(laid, 'treads', n)
         g.add(laid)
       }
@@ -617,6 +607,15 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     }
     if (fitted.rooms && n === 3) about(g, 'home-walls', () => sewingSurfaces(g))
     if (fitted.rooms && n === 9) about(g, 'home-walls', () => brushSurfaces(g, y))
+    const next = rooms.find(p => p.name === 'Neighbour\'s flat' && p.room !== alcove)
+    if (fitted.rooms && next) about(g, 'home-walls', () => {
+      const a = rect(next), win = next.room.windows.find(w => w.side === 'east')!, stove = next.z + 1.25
+      neighboursEastWall(g, { x: inner.east, floor: y, ceiling: high, north: a.north, south: a.south, stove,
+        window: { from: a.north + win.from, to: a.north + win.to, sill: win.sill, head: win.head } })
+    })
+    const neighbour = rooms.find(p => p.name === 'Neighbour\'s flat')
+    // The eastern washroom takes the flat's south-west corner, so its west wall stops there.
+    if (fitted.rooms && neighbour) about(g, 'home-walls', () => neighbourWestWall(g, rect(neighbour).west, toilets[1].north, rect(neighbour).north, y))
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
       const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]
@@ -637,6 +636,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const theatrePaint = fitted.rooms ? paintTheatreWalls(g, [inside, outer]) : []
   if (fitted.rooms) tileTheatre(g, [inside, outer, ...theatrePaint])
   if (fitted.rooms) surfaceTheatre(g)
+  for (const n of [2, 3, 4, 7]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  // After the damp, so its paint lies over the wear on the same wall.
+  if (fitted.rooms) landingNorthWall(g, 4)
+  if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
@@ -672,6 +675,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const brushRooms = floorPlan(9)
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (hasB1Part('bucket0')) ninthFittings(g)
+  // Wear and litter over the brush works' screed. Lit live, like the screed itself.
+  if (fitted.rooms) about(g, 'home-walls', () => brushFloor(g))
   if (fitted.rooms) tenthFlats(g)
   if (fitted.rooms) familyFinish(g)
   roofFittings(g)
@@ -679,5 +684,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
   if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })
+  if (fitted.rooms) landingEast(g)
   return g
 }

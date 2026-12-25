@@ -11,6 +11,7 @@ import { bagShape } from '../hung-bags'
 import { pad } from './pad'
 import { print } from './cloth'
 import { hungBed } from './index'
+import { bearers, cornerStraps, drapedQuilt, handGrime, lashing } from './slung-fittings'
 
 // An iron bed on the floor with a second one slung over it, and what a household keeps in, under and on it.
 // Metres. Origin on the floor under the middle; the length runs along x, the open side faces +z and the back
@@ -192,11 +193,12 @@ function curtain(g: T.Group, tint: string) {
   }
 }
 
-// A bamboo ladder up to the slung bed, its rungs lashed on with cord.
+// A bamboo ladder leant on the slung bed's front rail, its rungs lashed on with cord.
 function ladder(g: T.Group, upper: number) {
   const bamboo = plain('#a98e52', .55), joint = plain('#6d5a30', .7), cord = plain('#4a3a24', .95)
-  const top = upper + .09
-  const zAt = (y: number) => .475 - y / top * .085
+  // The stiles rest on the outer top edge of the rail (z .404, .1 above the boards) and stand a hand above it.
+  const rest = upper + .1, top = rest + .11
+  const zAt = (y: number) => .52 - y / rest * .1
   for (const x of [-.86, -.6]) {
     rod(g, [x, 0, zAt(0)], [x, top, zAt(top)], .016, bamboo, 12)
     for (let y = .13; y < top; y += .31) rod(g, [x, y - .007, zAt(y - .007)], [x, y + .007, zAt(y + .007)], .019, joint, 12)
@@ -215,8 +217,9 @@ function ladder(g: T.Group, upper: number) {
 // What hangs from the front of the slung bed: towels over its rail, and two knotted bundles on strings.
 function slungThings(g: T.Group, upper: number) {
   const rail = upper + .02, z = .425
-  for (const x of [-.88, .88]) rod(g, [x, rail, .38], [x, rail, z], .006, chipped('#5a564c'), 8)
-  rod(g, [-.89, rail, z], [.89, rail, z], .0075, chipped('#8a867a'), 10)
+  // The rail starts to the right of the ladder, which needs the rest of the front.
+  for (const x of [-.54, .88]) rod(g, [x, rail, .38], [x, rail, z], .006, chipped('#5a564c'), 8)
+  rod(g, [-.55, rail, z], [.89, rail, z], .0075, chipped('#8a867a'), 10)
   for (const [x, width, drop, tint] of [[-.24, .19, .3, '#dc9c96'], [.04, .14, .42, '#ffffff']] as const) {
     hang(g, [x, rail + .009, z + .012], width, drop, cotton('towel', tint), 1.6, .007, x * 9)
     softBox(g, [x, rail + .008, z], [width * .97, .014, .03], cotton('towel', tint), .007)
@@ -247,16 +250,22 @@ export function bedOverBed(wood: T.Material, { ceiling = 2.52, upper = 1.55, var
   underneath(g, variant)
   curtain(g, variant ? '#cfe0cc' : '#e8dcea')
   ladder(g, upper)
-  const slung = hungBed(wood, .76, 1.76, ceiling - upper)
+  const slung = hungBed(wood, .76, 1.76, ceiling - upper, false)
   slung.rotation.y = Math.PI / 2
   slung.position.y = upper
   g.add(slung)
+  bearers(g, upper, wood)
+  cornerStraps(g, upper)
+  // Where a climber takes hold, between the ladder's stiles.
+  handGrime(g, [-.73, upper + .052, .4048])
+  drapedQuilt(g, upper, print('peony'))
   // The quilt's lining turned back below the pillow, as it was left that morning.
   const back = pad(g, [.43, upper + .178, -.02], [.17, .034, .7], cotton('lining'), .017, .008, 6)
   back.rotation.y = .07
   // The guard rail that keeps a sleeper from rolling out, tied to the two front hangers.
   const guard = chipped('#5a564c')
   rod(g, [-.8, upper + .31, .39], [.8, upper + .31, .39], .009, guard, 10)
+  for (const x of [-.78, .78]) lashing(g, [x, upper + .31, .391])
   slungThings(g, upper)
   return g
 }

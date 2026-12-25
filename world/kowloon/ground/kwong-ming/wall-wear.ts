@@ -6,6 +6,7 @@ import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
 import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
+import { dampCourse, dampStain } from '../../../../components/architecture/wall-decay/damp-course'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 // Where each lane wall has failed. All damage is invented; positions keep clear of fittings.
@@ -44,21 +45,23 @@ export function endWallWear(piece: T.Mesh) {
   crack(piece, '-x', [.25, .62], [.58, .36], 416, .006)
 }
 
-// The washing corner: splash has rotted the foot of all three walls. The gate and warning stay clear.
-export function standpipeWear(back: T.Mesh, sides: T.Mesh[]) {
-  plinth(back, '-z', -1.93, -1.43, -1.585, .3, 501)
-  crack(back, '-z', [1.52, 1.5], [1.72, .98], 504, .007)
-  for (const [i, piece] of sides.entries()) {
-    const inward = i ? '-x' : '+x', flip = i ? -1 : 1
-    // The right-hand wall (side 0) only chips, pits and darkens at its foot (study-14): that is painted with the
-    // render's grime. It has no lifted damp course.
-    if (i) plinth(piece, inward, -.43, .43, -1.58, .32, 510 + i)
-    if (i) {
-      spall(piece, inward, { u: .03 * flip, v: -.86, w: .52, h: .46, seed: 512 + i }, .014)
-      spall(piece, inward, { u: -.08 * flip, v: .22 + i * .2, w: .36, h: .42, seed: 514 + i }, .012)
-    }
-    crack(piece, inward, [.2 * flip, 1.3], [-.02 * flip, .55], 516 + i, .007)
-  }
+// The washing corner's side walls: right (side 0), then left. The back wall's damage is laid on the right-hand
+// render in standpipe-wall.ts, which covers the plaster there; the doorway takes up its left end.
+export function standpipeWear(sides: T.Mesh[]) {
+  const [right, left] = sides
+  // The right-hand wall only chips, pits and darkens at its foot (study-14): that is painted with the render's
+  // grime. It has no lifted damp course.
+  crack(right, '+x', [.2, 1.3], [-.02, .55], 516, .007)
+
+  // The left wall stands on the raised floor (top at .14 m). The course has gone near the mouth, behind the pump.
+  const foot = .141 - left.position.y
+  dampStain(left, '-x', { from: -.43, to: .425, foot, height: .35, seed: 511 })
+  dampCourse(left, '-x', { from: -.21, to: .425, foot, height: .22, seed: 512 })
+  // Lifted coat low down and high up, clear of the patterned window.
+  spall(left, '-x', { u: -.03, v: -.81, w: .4, h: .34, seed: 513 }, .014)
+  spall(left, '-x', { u: .27, v: .51, w: .2, h: .36, seed: 515 }, .012)
+  crack(left, '-x', [.24, 1.39], [.27, .69], 517, .007)
+  crack(left, '-x', [-.03, -.63], [.06, -.43], 518, .004)
 }
 
 // The long cement wall north of the stair door. The sheet door, notices and cable drop keep their places.
@@ -81,6 +84,32 @@ export function paintedWear(piece: T.Mesh) {
   spall(piece, '+x', { u: 1.08, v: .72 - top, w: .3, h: .5, seed: 532 }, .012)
   crack(piece, '+x', [-.25, 3.13 - top], [-.55, 2.34 - top], 533, .008)
   crack(piece, '+x', [1.02, 2.5 - top], [1.12, 1.6 - top], 534, .006)
+}
+
+// The plaster round the repair stall's doorway: rot at the foot, knocks on the reveals and a crack off the head.
+// The bay and its shut gate hide the middle of the lane face, so only the edges a walker or the stall sees are worked.
+export function doorwayWear(pier: T.Mesh, jamb: T.Mesh) {
+  const tint = '#8d867a', foot = -pier.position.y, step = foot + .078
+  // The narrow strip of lane face left north of the bay.
+  plinth(jamb, '-x', -.084, .022, foot + .004, .26, 600, tint)
+  spall(jamb, '-x', { u: -.036, v: foot + 1.25, w: .06, h: .24, seed: 601, tint }, .008)
+  crack(jamb, '-x', [-.02, foot + 2.55], [-.048, foot + 1.66], 602, .004)
+  // The reveals, clear of the timber frame.
+  plinth(jamb, '+z', -.052, .098, step, .17, 603, tint)
+  spall(jamb, '+z', { u: .022, v: foot + 1.18, w: .09, h: .26, seed: 604, tint }, .008)
+  spall(jamb, '+z', { u: .018, v: foot + .42, w: .09, h: .2, seed: 605, tint }, .009)
+  crack(jamb, '+z', [-.04, foot + 2.09], [.07, foot + 1.68], 606, .004)
+  plinth(pier, '-z', -.098, .052, step, .2, 607, tint)
+  spall(pier, '-z', { u: -.022, v: foot + 1.52, w: .09, h: .3, seed: 608, tint }, .009)
+  spall(pier, '-z', { u: -.026, v: foot + .5, w: .085, h: .22, seed: 609, tint }, .009)
+  crack(pier, '-z', [.04, foot + 2.09], [-.06, foot + 1.82], 610, .004)
+  // Inside the stall, +u runs toward the doorway.
+  plinth(pier, '+x', -.395, .395, foot + .004, .24, 611, tint)
+  spall(pier, '+x', { u: .32, v: foot + 1.1, w: .09, h: .36, seed: 612, tint }, .01)
+  spall(pier, '+x', { u: -.06, v: foot + .56, w: .38, h: .32, seed: 613, tint }, .012)
+  spall(pier, '+x', { u: .08, v: foot + 2.38, w: .3, h: .24, seed: 614, tint }, .01)
+  repair(pier, '+x', { u: -.14, v: foot + 1.55, w: .24, h: .3, seed: 615, tint })
+  crack(pier, '+x', [.395, foot + 2.11], [.1, foot + 2.82], 616, .006)
 }
 
 // The long patched wall: repairs of different ages in the bare stretches between doors and windows.

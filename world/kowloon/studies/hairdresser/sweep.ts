@@ -3,18 +3,27 @@ import * as T from 'three'
 import { layout } from './layout'
 import { clippings, hairHeap } from '../../../../components/props/hair-clippings'
 import { broom } from '../../../../components/household/broom'
+import { dustpan } from '../../../../components/household/dustpan'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 export function sweep(room:T.Group, stowed = false) {
   const said=sections(room)
-  const brush=broom()
+  const brush=broom(79,'grass','#1c130d')
   if(stowed) brush.name='salon-broom'
   // In the fitted salon the usual place is the open doorway, so the broom is stood in the far corner instead.
-  if(stowed) brush.position.set(.2,0,1.6)
+  // Here +x runs towards the back wall: the head stands clear of it and the handle rests on the side wall.
+  if(stowed) brush.position.set(.13,0,1.6)
   else brush.position.set(-1.49,0,-1.585)
-  brush.rotation.x=stowed?.129:-.129
+  brush.rotation.x=stowed?.121:-.129
   room.add(brush)
+  // A tin dustpan beside the stowed broom, mouth to the room. Inferred; no photo of this shop shows one.
+  if(stowed) {
+    const pan=dustpan('#1c130d')
+    pan.position.set(-.168,0,1.672)
+    pan.rotation.y=Math.PI/2+.08
+    room.add(pan)
+  }
   said('shop-salon-broom')
   const r=random(625)
   const map=canvasMap(384,256,c=>{

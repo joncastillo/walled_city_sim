@@ -35,10 +35,11 @@ export const brushWorkshop: Fitting = {
     ['stool', 1.15, 3.75, 'n', 0.3, 0.3, 0, 'workstool'],
     ['bristlebin', 0.35, 4.45, 'w', 0.4, 0.4],
     ['bristlebin', 5.75, 3.6, 'e', 0.4, 0.4],
-    ['bristlebin', 1.7, 4.3, 's', 0.4, 0.4],
+    // Beside the sacks, not in front of them.
+    ['bristlebin', 0.75, 4.75, 's', 0.4, 0.4],
     ['cartons', 6.3, 4.6, 'e', 0.65, 0.85],
     ['cartons', 5.3, 4.7, 's', 0.85, 0.65],
-    ['sacks', 1.4, 4.75, 's', 0.75, 0.45, 0, 'bristlesacks'],
+    ['sacks', 1.45, 4.75, 's', 0.75, 0.45, 0, 'bristlesacks'],
     ['chest', 6.45, 3, 'e', 0.45, 0.8],
     ['blankshelf', 0, 2.4, 'w', 0, 0],
     ['blankshelf', 6.75, 4.6, 'e', 0, 0],

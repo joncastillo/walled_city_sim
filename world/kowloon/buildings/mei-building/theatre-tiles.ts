@@ -1,7 +1,9 @@
-// A pale green tiled dado round the 7/F operating room, so it can be hosed and wiped. No photo shows this room: the
-// 152 mm glazed tiles, their moulded green cap and their wear are an analogue of period clinics.
+// The walls of the 7/F operating room: painted plaster (theatre-plaster.ts) over a pale green tiled dado, so it can
+// be hosed and wiped. No photo shows this room: the 152 mm glazed tiles, their moulded green cap and their wear are
+// an analogue of period clinics.
 import * as T from 'three'
-import { weathered } from '../../../../components/architecture/b1-parts/weather'
+import { finishUnder, weathered } from '../../../../components/architecture/b1-parts/weather'
+import { theatrePlaster } from './theatre-plaster'
 import { glsl as n, theatreRoom } from './theatre-room'
 
 const tile = .152, rows = 10, high = tile * rows
@@ -66,11 +68,11 @@ export function tileTheatre(building: T.Object3D, walls: T.Material[]) {
       wearBump = cap > .5 ? sin(clamp((v - ${n(high - .048)}) / .06, 0., 1.) * 3.14159) * .011 : crown * .0014 - chip * .0016;
     }
   }`
-  const space = new T.Box3(new T.Vector3(main.west, floor, back.north), new T.Vector3(main.east, floor + high, main.south)), box = new T.Box3()
+  const plaster = theatrePlaster(room, inside, high + .012)
+  const space = new T.Box3(new T.Vector3(main.west, floor, back.north), new T.Vector3(main.east, room.ceiling - .05, main.south)), box = new T.Box3()
   for (const o of building.children) {
     if (!(o instanceof T.Mesh) || !box.setFromObject(o).intersectsBox(space)) continue
-    // The stair wall beside the corner has already taken its damp (stair-wear.ts), so it is found by where it stands.
-    const stairWall = Math.abs(box.min.x - back.east) < .005 && Math.abs(box.max.x - box.min.x - .12) < .005
-    if (walls.includes(o.material as T.Material) || stairWall) o.material = weathered(o.material as T.Material, 'theatre-dado', dado)
+    // The stair's walls have already taken their damp (stair-wear.ts), so look for the finish under it.
+    if (!Array.isArray(o.material) && walls.includes(finishUnder(o.material))) o.material = weathered(weathered(o.material, 'theatre-dado', dado), 'theatre-plaster', plaster)
   }
 }

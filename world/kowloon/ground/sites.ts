@@ -61,7 +61,6 @@ const fitted = new Set([
   'toilet-seated',
   'toilet-shower',
   'toilet-walls',
-  'walls',
   'windows',
 ])
 

@@ -1,5 +1,5 @@
 // A broad surgical lamp on a jointed, spring-balanced arm from the ceiling, as the section drawing shows. The dome
-// hangs over the origin, the ceiling plate .55 m to -x, heights above the floor built in.
+// hangs over the origin, the ceiling plate .55 m to -x, heights above the floor built in; 'ceiling' is the room's.
 import * as T from 'three'
 import { glow } from '../../../engine/objects'
 import { age, flat, material, Parts, texture, type XYZ } from '../../props/parts'
@@ -59,13 +59,16 @@ function joint(p: Parts, at: XYZ, r: number) {
   }
 }
 
-export function lamp() {
+export function lamp(ceiling = 2.52) {
   const p = new Parts()
-  // Ceiling plate, bolted through, with the drop tube and its swivel.
-  p.add(enamel('#a9ada3'), new T.CylinderGeometry(.09, .09, .022, 24), [-.55, 2.709, 0])
-  for (let i = 0; i < 4; i++) p.ball(rust(), [.016, .01, .016], [-.55 + Math.cos(i * 1.57 + .8) * .065, 2.697, Math.sin(i * 1.57 + .8) * .065], 8)
-  p.bar(enamel('#a9ada3'), [-.55, 2.7, 0], [-.55, 2.4, 0], .028)
-  p.add(steel(), new T.TorusGeometry(.03, .008, 8, 24).rotateX(Math.PI / 2), [-.55, 2.47, 0])
+  // A painted timber board screwed under the ceiling to spread the weight, the iron plate bolted through it, then
+  // the drop tube and its swivel.
+  p.box(flat('#8a8168', .7), [.22, .018, .22], [-.55, ceiling - .01, 0], .004)
+  for (const x of [-1, 1]) for (const z of [-1, 1]) p.ball(rust(), [.013, .007, .013], [-.55 + x * .088, ceiling - .02, z * .088], 8)
+  p.add(enamel('#a9ada3'), new T.CylinderGeometry(.09, .09, .022, 24), [-.55, ceiling - .031, 0])
+  for (let i = 0; i < 4; i++) p.ball(rust(), [.016, .01, .016], [-.55 + Math.cos(i * 1.57 + .8) * .065, ceiling - .043, Math.sin(i * 1.57 + .8) * .065], 8)
+  p.bar(enamel('#a9ada3'), [-.55, ceiling - .035, 0], [-.55, 2.4, 0], .028)
+  p.add(steel(), new T.TorusGeometry(.03, .008, 8, 24).rotateX(Math.PI / 2), [-.55, ceiling - .055, 0])
   joint(p, [-.55, 2.4, 0], .045)
   // Two parallel tubes to each reach, with a spring between.
   for (const [from, to] of [[[-.55, 2.4, 0], [-.3, 2.03, 0]], [[-.3, 2.03, 0], [-.02, 2.16, 0]]] as [XYZ, XYZ][]) {
@@ -77,7 +80,7 @@ export function lamp() {
   joint(p, [-.02, 2.16, 0], .036)
   p.bar(steel(), [-.01, 2.15, 0], [0, 2.02, 0], .017)
   // The black flex looped along the arm.
-  p.cord(rubber(), [[-.6, 2.72, -.05], [-.58, 2.45, -.06], [-.42, 2.16, -.07], [-.3, 1.93, -.06], [-.18, 2.04, -.055], [-.05, 2.13, -.04], [-.01, 2.02, -.02]], .006)
+  p.cord(rubber(), [[-.6, ceiling - .04, -.05], [-.6, 2.43, -.07], [-.42, 2.16, -.07], [-.3, 1.93, -.06], [-.18, 2.04, -.055], [-.05, 2.13, -.04], [-.01, 2.02, -.02]], .006)
 
   return p.group().add(head(), ...yoke().children)
 }

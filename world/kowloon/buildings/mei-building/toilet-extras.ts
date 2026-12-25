@@ -5,6 +5,7 @@ import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
+import { newspaperSquares } from '../../../../components/props/newspaper/squares'
 
 type Cell = { west: number, east: number, north: number, south: number }
 
@@ -50,13 +51,10 @@ export function toiletExtras(g: T.Object3D, t: Cell, floor: number, seed: number
     made.add(pool)
   }
   // Squares cut from old newspaper, spiked on a nail beside the pan.
-  const print = ['#aaa38c', '#9c9379', '#b3ac97']
-  for (let i = 0; i < 6; i++) {
-    const sheet = box(made, [w + .004 + i * .0016, floor + .72 - i * .006, t.south - .5], [.0012, .13, .12], print[i % 3])
-    sheet.rotation.x = (r() - .5) * .3
-    for (let k = 0; k < 5; k++) box(made, [w + .006 + i * .0016, floor + .75 - k * .018, t.south - .5], [.0004, .004, .08], '#46433a').rotation.x = sheet.rotation.x
-  }
-  rod(made, [w, floor + .775, t.south - .5], [w + .035, floor + .78, t.south - .5], .003, iron, 6)
+  const squares = newspaperSquares(seed)
+  squares.position.set(w, floor + .778, t.south - .5)
+  squares.rotation.y = Math.PI / 2
+  made.add(squares)
   // A washcloth over a nail.
   const cloth = new T.PlaneGeometry(.16, .3, 8, 10), at = cloth.attributes.position
   for (let i = 0; i < at.count; i++) {

@@ -1,6 +1,7 @@
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rubble, wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -21,7 +22,8 @@ import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
-import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
+import { grilleDrum, grilleOpening, stairWell } from './stair-grille'
+import { grilleIron } from './grille-iron'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
@@ -238,7 +240,7 @@ function stairWindow(o: T.Group) {
   }
   // Below the sill the limewash has dropped off the wet foot of the wall, showing grey render.
   for (const [x, y, wide, tall, seed] of [[.16, .4, .36, .24, 507], [.43, .24, .17, .2, 508], [.47, 2.06, .14, .11, 509]]) {
-    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474')
+    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474', y)
     fallen.position.set(x, y, .006)
     o.add(fallen)
   }
@@ -315,6 +317,8 @@ function named(g: T.Object3D, ids: Record<string, string>) {
 
 function sheetDoor(o: T.Group) {
   fitted(o, .6, 2.2, .08, g => ribbedDoor(g, { gap: false }))
+  // Damp dirt darkens the paving just clear of the sill and posts.
+  footShade(o, .62, 0, .005, .15, .067)
 }
 
 function panelDoor(o: T.Group) {
@@ -439,14 +443,13 @@ function metalGate(o: T.Group) {
   gateIronwork(o)
 }
 
-// What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain through the leaves,
+// What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain and padlock,
 // iron saddles over the hoses, and rust bled down from the fixings.
 function gateIronwork(o: T.Group) {
   const r = random(431)
   const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
   const rust = new T.MeshStandardMaterial({ color: '#7a4a2e', roughness: .75, metalness: .25 })
   const steel = new T.MeshStandardMaterial({ color: '#b4b6b4', roughness: .3, metalness: .75 })
-  const brass = new T.MeshStandardMaterial({ color: '#b8904a', roughness: .35, metalness: .7 })
   const lintel = wornSill(.86, .13, .17, 29, stoneFinish('#8f887a', .85))
   lintel.position.set(-.38, 2.36, .06)
   o.add(lintel)
@@ -456,22 +459,7 @@ function gateIronwork(o: T.Group) {
     rod(o, [x, 2.32, .145], [x, 2.32, .154], .009, steel, 8)
     box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
   }
-  // A heavy chain is looped twice through the leaves and closed with a padlock.
-  const link = new T.TorusGeometry(.017, .0048, 6, 12)
-  link.scale(1.35, 1, 1)
-  const chain = new T.CatmullRomCurve3([[-.55, 1.13, .11], [-.47, 1.05, .14], [-.38, 1.01, .15], [-.29, 1.06, .14], [-.23, 1.14, .11]].map(v => new T.Vector3(...v)))
-  for (let i = 0; i <= 17; i++) {
-    const m = new T.Mesh(link, i % 5 ? steel : rust), tangent = chain.getTangent(i / 17)
-    m.position.copy(chain.getPoint(i / 17))
-    m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), tangent)
-    m.rotateX(i % 2 ? Math.PI / 2 : 0)
-    o.add(m)
-  }
-  const shackle = new T.Mesh(new T.TorusGeometry(.026, .007, 8, 16, Math.PI), steel)
-  shackle.position.set(-.38, .965, .157)
-  o.add(shackle)
-  box(o, [-.38, .925, .157], [.072, .08, .03], brass)
-  box(o, [-.38, .925, .1735], [.008, .024, .002], '#1c160e')
+  chainLock(o)
   // Two flat saddles strap the hoses to the wall, each with a screw at either end.
   for (const [y, from, to, z] of [[1.55, .26, .66, .09], [.8, .17, .54, .14]]) {
     box(o, [(from + to) / 2, y, z], [to - from, .032, .012], iron)
@@ -482,6 +470,70 @@ function gateIronwork(o: T.Group) {
     box(o, [from + .02, y - .09, .008], [.007, .15, .001], rust)
   }
   footShade(o, 1.5, -.05, .012, .34, .04)
+}
+
+// A chain from a staple on each outer leaf of the folding gate, the two ends locked together by a padlock. It
+// hangs just clear of the front folds of the leaves, which stand 87 mm off the wall.
+function chainLock(o: T.Group) {
+  const r = random(433)
+  const iron = new T.MeshStandardMaterial({ color: '#3f3b36', roughness: .55, metalness: .65 })
+  // Old zinc gone grey, with rust in patches.
+  const map = canvasMap(128, 64, c => {
+    c.fillStyle = '#8b8982'; c.fillRect(0, 0, 128, 64)
+    for (let i = 0; i < 260; i++) { c.fillStyle = ['rgba(92,48,22,.5)', 'rgba(30,26,22,.45)', 'rgba(196,194,186,.3)'][i % 3]; c.beginPath(); c.arc(r() * 128, r() * 64, .5 + r() * r() * 7, 0, 7); c.fill() }
+  })
+  const zinc = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1, roughness: .48, metalness: .65 })
+  // An oval link of 6 mm wire, 39 mm long. Each passes through the next, turned a quarter.
+  const half = .0085, bend = .0085
+  const oval = new T.CatmullRomCurve3(Array.from({ length: 16 }, (_, k) => {
+    const a = (k + .5) / 16 * Math.PI * 2
+    return new T.Vector3(Math.cos(a) * bend + Math.sign(Math.cos(a)) * half, Math.sin(a) * bend, 0)
+  }), true)
+  const link = new T.TubeGeometry(oval, 20, .0031, 6, true)
+  const lock: [number, number] = [-.408, 1.0]
+  for (const end of [-.558, -.258]) {
+    // The staple: a screwed plate on the fold with a bent loop standing from it.
+    box(o, [end, 1.13, .089], [.026, .046, .004], iron)
+    for (const dy of [-.017, .017]) rod(o, [end, 1.13 + dy, .091], [end, 1.13 + dy, .0935], .0042, iron, 8)
+    const staple = new T.Mesh(new T.TorusGeometry(.011, .0032, 8, 16, Math.PI), iron)
+    staple.rotation.set(0, -Math.PI / 2, -Math.PI / 2)
+    staple.position.set(end, 1.13, .091)
+    o.add(staple)
+    // Slack, so the run sags below the straight line from the staple to the lock.
+    const side = Math.sign(end - lock[0])
+    const run = new T.CatmullRomCurve3([
+      new T.Vector3(end, 1.13, .1),
+      new T.Vector3(end - side * .04, 1.065, .104),
+      new T.Vector3(lock[0] + side * .055, 1.01, .106),
+      new T.Vector3(lock[0] + side * .006, lock[1], .106 + side * .004),
+    ])
+    const count = Math.round(run.getLength() / .0255)
+    for (let i = 0; i <= count; i++) {
+      const m = new T.Mesh(link, zinc)
+      m.position.copy(run.getPointAt(i / count))
+      m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), run.getTangentAt(i / count))
+      m.rotateX((i % 2 ? 1 : -1) * Math.PI / 4)
+      o.add(m)
+    }
+  }
+  // The shackle runs through both end links and down into a worn brass body.
+  const [x, y] = lock, z = .107
+  const bow = new T.CatmullRomCurve3([[-.014, -.03], [-.014, -.012], [-.0105, -.002], [0, .002], [.0105, -.002], [.014, -.012], [.014, -.03]].map(([dx, dy]) => new T.Vector3(x + dx, y + dy, z)))
+  o.add(new T.Mesh(new T.TubeGeometry(bow, 40, .0045, 10), zinc))
+  const skin = canvasMap(128, 128, c => {
+    c.fillStyle = '#9a7a3e'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 300; i++) { c.fillStyle = ['rgba(52,36,16,.18)', 'rgba(70,92,60,.1)', 'rgba(232,204,132,.16)'][i % 3]; c.beginPath(); c.arc(r() * 128, r() * 128, 1 + r() * r() * 11, 0, 7); c.fill() }
+    c.strokeStyle = 'rgba(240,218,160,.55)'; c.lineWidth = 1
+    for (let i = 0; i < 40; i++) { const u = r() * 128, v = r() * 128; c.beginPath(); c.moveTo(u, v); c.lineTo(u + (r() - .5) * 30, v + (r() - .5) * 8); c.stroke() }
+  })
+  const brass = new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: .8, roughness: .4, metalness: .6 })
+  const body = new T.Mesh(new RoundedBoxGeometry(.056, .048, .024, 3, .007), brass)
+  body.position.set(x, y - .048, z)
+  o.add(body)
+  // Pressed face: two rivets and the round key plug with its slot.
+  for (const dx of [-.019, .019]) rod(o, [x + dx, y - .034, z + .011], [x + dx, y - .034, z + .0132], .0028, iron, 8)
+  rod(o, [x, y - .055, z + .011], [x, y - .055, z + .0136], .0085, zinc, 16)
+  box(o, [x, y - .055, z + .0142], [.0022, .01, .001], '#120e0a')
 }
 
 // The broken render doorcase round the lattice: a concrete head, a jamb that the leaf hangs from on two pintles,
@@ -524,34 +576,80 @@ function ironFrames(o: T.Group) {
       const q = random(seed)
       c.fillStyle = colour; c.fillRect(0, 0, 128, 512)
       for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? `rgba(10,10,12,${.12 + q() * .25})` : `rgba(190,196,196,${.08 + q() * .18})`; c.fillRect(q() * 128, q() * 512, 2 + q() * 7, 14 + q() * q() * 140) }
-      for (let i = 0; i < 150; i++) {
-        const x = q() * 128, y = q() * 512, R = 1 + q() * q() * q() * 17
-        for (const [fill, k] of [['#8a5232', 1.5], [i % 3 ? '#3c2014' : '#683418', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1 + q()), q() * .4, 0, 7); c.fill() }
+      // Rust breaks through in ragged patches of many small bites, a stained edge round each. The sheet is stretched
+      // along the pipe, so the bites are drawn squat.
+      for (let i = 0; i < 70; i++) {
+        const x = q() * 128, y = q() * 512, R = 2 + q() * q() * 15
+        const bites = Array.from({ length: 6 + Math.round(R * 2) }, () => [x + (q() - .5) * R * 2.4, y + (q() - .5) * R * 1.5 + (q() - .5) * q() * R * 3, 1 + q() * R * .4])
+        for (const [fill, grow] of [['rgba(138,82,50,.5)', 1.7], [i % 3 ? '#3c2014' : '#5e3018', 1]] as const) {
+          c.fillStyle = fill
+          for (const [bx, by, br] of bites) { c.beginPath(); c.ellipse(bx, by, br * grow, br * grow * .5, 0, 0, 7); c.fill() }
+        }
       }
       for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(8,6,4,.4)' : 'rgba(156,138,112,.3)'; c.fillRect(q() * 128, q() * 512, 1.6, 1.6) }
     })
     map.wrapS = map.wrapT = T.RepeatWrapping
     return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
   }
+  // A screwed socket: a short sleeve with a raised lip at each end.
+  const fitting = stoneFinish('#453a32', .55), clipIron = stoneFinish('#4a3326', .6)
+  const socket = (a: T.Vector3, b: T.Vector3, t: number, radius: number) => {
+    const along = b.clone().sub(a).normalize(), at = a.clone().lerp(b, t)
+    const span = (from: number, to: number, fat: number) => rod(o, at.clone().addScaledVector(along, from).toArray(), at.clone().addScaledVector(along, to).toArray(), radius * fat, fitting, 16)
+    span(-.022, .022, 1.2)
+    for (const s of [-1, 1]) span(s * .022 - .004, s * .022 + .004, 1.34)
+  }
+  const skins = ['#2e353d', '#4a5660', '#6a4434', '#384450'].map((colour, i) => painted(colour, 480 + i))
   for (let i = 0; i < 9; i++) {
     const y = 2.3 + r() * .42, z = .08 + r() * .2
-    rod(o, [-.62 * sx, y + (r() - .5) * .14, z], [.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08], .012 + r() * .018, ['#14181e', '#3c4652', '#5a3426', '#1d2530'][i % 4])
+    const a = new T.Vector3(-.62 * sx, y + (r() - .5) * .14, z), b = new T.Vector3(.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08)
+    const radius = .012 + r() * .018, skin = skins[i % 4]
+    rod(o, a.toArray(), b.toArray(), radius, skin, 16)
+    // A screwed socket at each cut end and one along the run.
+    for (const t of [.012, .3 + (i % 5) * .1, .988]) socket(a, b, t, radius)
   }
   for (let i = 0; i < 22; i++) {
     const x = -.55 + r() * 1.1, y = 2.3 + r() * .4, z = .1 + r() * .18
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
-  // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, painted(colour, 464 + Math.round(x * 20)), 16)
+  // Heavy risers stand proud of the screen, held off the door and screen rails by saddle clips (on the door rails they sit over the rivet heads). The pair over the door
+  // stand clear of its sill on floor flanges; the one by the screen turns back into the sheet below it.
+  const k = door.scale.x, face = (z: number) => door.position.z + z * door.scale.z
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) {
+    const skin = painted(colour, 464 + Math.round(x * 20)), overDoor = x > -.4
+    // The sill comes .12 out from the door's own plane; a flange on the floor must clear it.
+    const z = overDoor ? face(.12) + radius * 1.6 + .003 : .15
+    const a = new T.Vector3(x, overDoor ? .002 : .8, z), b = new T.Vector3(x + (r() - .5) * .05, 2.55 + r() * .2, z + .01)
+    rod(o, a.toArray(), b.toArray(), radius, skin, 20)
+    const along = (y: number) => a.clone().lerp(b, (y - a.y) / (b.y - a.y))
+    for (const y of [1.25, 1.95, 2.4]) socket(a, b, (y - a.y) / (b.y - a.y), radius)
+    if (overDoor) rod(o, [x, .002, z], [x, .022, z], radius * 1.6, clipIron, 16)
+    else {
+      const wall = face(.04)
+      const bend = new T.QuadraticBezierCurve3(a.clone(), new T.Vector3(x, .66, .15), new T.Vector3(x, .62, wall))
+      const elbow = new T.Mesh(new T.TubeGeometry(bend, 16, radius, 20), skin)
+      o.add(elbow)
+      rod(o, [x, .62, wall], [x, .62, wall + .012], radius * 1.7, clipIron, 16)
+    }
+    // Each clip: a strap round the pipe, a stud back to the rail and its screwed foot plate.
+    for (const [y, rail] of overDoor ? [[.82, .047], [1.6, .047], [2.16, .047]] : [[.72, .045], [1.75, .045], [2.25, .045]]) {
+      if (y * k < a.y) continue
+      const at = along(y * k), back = face(rail)
+      const strap = new T.Mesh(new T.TorusGeometry(radius + .003, .004, 8, 24), clipIron)
+      strap.rotation.x = Math.PI / 2
+      strap.position.copy(at)
+      o.add(strap)
+      rod(o, [at.x, at.y, back], [at.x, at.y, at.z - radius - .002], .007, clipIron, 10)
+      box(o, [at.x, at.y, back + .003], [.05, .026, .005], clipIron)
+      for (const s of [-1, 1]) rod(o, [at.x + s * .017, at.y, back + .005], [at.x + s * .017, at.y, back + .009], .0045, '#8a847a', 8)
+    }
+  }
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
-    rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
-  }
-  // Sockets join the lengths and iron saddles hold the risers to the wall.
-  for (const x of [-.5, -.2, -.06]) for (const y of [1.02, 1.7, 2.3]) {
-    rod(o, [x, y - .028, .152], [x, y + .028, .152], .04, '#232b36', 12)
-    box(o, [x, y + .08, .135], [.11, .024, .06], '#3a302a')
-    for (const s of [-1, 1]) box(o, [x + s * .045, y + .08, .168], [.012, .012, .008], '#8a847a')
+    const a = new T.Vector3(-.64 + r() * .5, y, z), b = new T.Vector3(.05 + r() * .58, y + .1 + r() * .34, z - r() * .07)
+    const radius = .008 + r() * .014, skin = skins[i % 3]
+    rod(o, a.toArray(), b.toArray(), radius, skin, 12)
+    for (const t of [.015, .985]) socket(a, b, t, radius)
   }
   // Loose cable loops hang in the gaps and trail down the wall.
   for (let i = 0; i < 30; i++) {
@@ -566,7 +664,7 @@ function ironFrames(o: T.Group) {
     // Two rusty straps pass behind it and are screwed to the post either side, with a wire end left twisted round one.
     const z = sign.position.z - .002
     for (const y of [1.6, 1.3]) {
-      box(o, [.49, y, z], [.22, .022, .004], '#5a3e2a')
+      box(o, [.49, y, z], [.22, .022, .004], clipIron)
       for (const s of [-1, 1]) box(o, [.49 + s * .095, y, z + .003], [.012, .012, .006], '#8a7662')
     }
     wire(o, [[.57, 1.6, z + .006], [.605, 1.55, z + .03], [.585, 1.47, z + .02], [.62, 1.4, z + .012]], .0022, '#6a5a48')
@@ -604,45 +702,61 @@ function tornStrip(wide: number, long: number, r: () => number) {
 // pressed shallow so it stands on the passage wall.
 function grilleBay(o: T.Group) {
   const well = new T.Group()
-  stairGrille(well, 241)
+  stairWell(well, 241)
   well.scale.z = .2
-  well.position.z = .15
+  well.position.z = .144
   o.add(well)
+  // The ironwork keeps its true depth, so the bars stay round.
+  const bars = new T.Group(), plane = .15
+  grilleIron(bars, 243)
+  bars.position.z = plane
+  o.add(bars)
   const { w, h } = grilleOpening
   // The well sinks into dark toward the foot of the stair.
   const fall = canvasMap(64, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(14,8,20,.35)'); g.addColorStop(.18, 'rgba(14,8,20,0)'); g.addColorStop(.5, 'rgba(14,8,20,.12)'); g.addColorStop(.78, 'rgba(14,8,20,.86)'); g.addColorStop(1, 'rgba(14,8,20,.95)'); c.fillStyle = g; c.fillRect(0, 0, 64, 256) })
   const veil = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
-  veil.position.set(0, h / 2, .139); o.add(veil)
+  veil.position.set(0, h / 2, .137); o.add(veil)
   // Rags and torn wrappings, knotted to the head rail and left to rot.
   const r = random(245)
   const cloths = ['#b8b0a8', '#5c3c54', '#9c9490', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .03 * (i % 2) }))
   for (let i = 0; i < 19; i++) {
-    const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .02 - r() * .05
-    const rag = new T.Mesh(tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r), cloths[i % 5])
-    rag.position.set(x, top, .148 + r() * .022); rag.rotation.set((r() - .5) * .15, (r() - .5) * .9, (r() - .5) * .5); o.add(rag)
-    const knot = new T.Mesh(new T.IcosahedronGeometry(.011 + r() * .008, 0), cloths[i % 5])
-    knot.position.set(x, top, .15); knot.scale.y = .7; o.add(knot)
+    const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .032 - r() * .03
+    const cloth = tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r)
+    cloth.rotateY((r() - .5) * .9).rotateZ((r() - .5) * .5)
+    // Where a fold would swing back through the bars it lies flat against them.
+    const points = cloth.attributes.position
+    for (let k = 0; k < points.count; k++) points.setZ(k, Math.max(points.getZ(k), (k % 5) * .0002))
+    cloth.computeVertexNormals()
+    const rag = new T.Mesh(cloth, cloths[i % 5])
+    rag.position.set(x, top, plane + .019 + (i % 3) * .0015); o.add(rag)
+    const size = .011 + r() * .008
+    const knot = new T.Mesh(new T.IcosahedronGeometry(size, 0), cloths[i % 5])
+    knot.position.set(x, top, plane + .0102 + size); knot.scale.y = .7; o.add(knot)
   }
-  wire(o, [[-w / 2, h - .05, .15], [-.1, h - .075, .166], [.12, h - .04, .16], [w / 2, h - .09, .15]], .0035, '#1a141c')
+  wire(o, [[-.272, h - .05, plane + .0145], [-.1, h - .075, plane + .016], [.12, h - .04, plane + .0145], [.27, h - .09, plane + .0145]], .0035, '#1a141c')
   // Rendered jambs and a head close the sides of the well.
   for (const x of [-1, 1]) slab(o, .27, h + .1, .16, x * (w / 2 + .13), (h + .1) / 2, .08, '#453d48', grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'))
   slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
   // Render has broken off the jambs at barrow height and above, and the frame lugs bleed rust down them.
   for (const [x, y, wide, tall, seed] of [[-w / 2 - .17, .42, .17, .34, 246], [-w / 2 - .09, 1.5, .1, .16, 247], [w / 2 + .15, .9, .15, .24, 248], [w / 2 + .1, .16, .2, .26, 249]]) {
-    const broken = patch('stairplaster', wide, tall, seed, '#6c6068')
+    const broken = patch('stairplaster', wide, tall, seed, '#6c6068', y)
     broken.position.set(x, y, .1615)
     o.add(broken)
   }
-  for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) box(o, [s * (w / 2 + .045), y - .09 - r() * .05, .161], [.006 + r() * .008, .14 + r() * .1, .001], '#4e2a22')
+  for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) {
+    const long = .14 + r() * .1
+    box(o, [s * (w / 2 + .038), y - .018 - long / 2, .1621], [.006 + r() * .008, long, .0008], '#4e2a22')
+  }
   const drum = new T.Group()
   grilleDrum(drum, 0, 0)
   drum.scale.z = .55
-  drum.position.set(-w / 2 - .02, 0, .26)
+  // Clear of the jamb and the lugs behind it.
+  drum.position.set(-w / 2 - .02, 0, .272)
   o.add(drum)
   footShade(o, .52, -w / 2 - .02, .006, .3, .2)
   footShade(o, w + .46, 0, .004, .26, .15)
   // Grit and flakes of render swept against the sill and round the drum's foot.
-  for (let i = 0; i < 60; i++) box(o, [-w / 2 - .22 + r() * (w + .5), .006 + r() * .006, .17 + r() * r() * .2], [.008 + r() * .026, .006 + r() * .01, .008 + r() * .02], ['#4a4248', '#2c242a', '#6a6264', '#3a2a24'][i % 4]).rotation.y = r() * 3
+  for (let i = 0; i < 60; i++) box(o, [-w / 2 - .22 + r() * (w + .5), .006 + r() * .006, .187 + r() * r() * .18], [.008 + r() * .026, .006 + r() * .01, .008 + r() * .02], ['#4a4248', '#2c242a', '#6a6264', '#3a2a24'][i % 4]).rotation.y = r() * 3
   // The well takes little light and the drum is a deep, stained maroon.
   for (const [group, tone, glow] of [[well, .7, .7], [drum, .2, .3]] as const) group.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined

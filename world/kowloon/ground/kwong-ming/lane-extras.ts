@@ -1,15 +1,28 @@
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../../engine/objects'
+import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { covers, coverSides } from './tunnel-plan'
 import { paintedMap } from '../../../../materials/painted'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { cutOut } from './cut-out'
 
 // Small things that tie the lane's wires and openings to their walls: porcelain insulators on iron eyes, rags and
 // bag scraps caught in the knots, and the screwed frame of the wall vent with its rust. Inferred from period lanes.
 const flexBlack = new T.MeshStandardMaterial({ color: '#1b1a17', roughness: .6 })
 const porcelain = new T.MeshStandardMaterial({ color: '#cfccc0', roughness: .25 })
 const iron = new T.MeshStandardMaterial({ color: '#4a3326', roughness: .7, metalness: .4 })
+
+// The drops that show, and the face each is fixed to: the lane wall, a pier or the back of a recess.
+// x is where the bundle hangs. Tails end there unless the face stands in front of it.
+type Drop = { side: number, z: number, wall: number, x: number, spread: number, tails?: XYZ }
+const drops: Drop[] = [
+  { side: -1, z: -11.9, wall: 1.5, x: 1.31, spread: .11 },
+  { side: 1, z: 4.2, wall: 1.5, x: 1.31, spread: .11 },
+  // The narrow pier by the meter.
+  { side: 1, z: -4.4, wall: .8, x: .72, spread: .05 },
+  // The recess wall now stands in front of this bundle, so its tails run down into the top of the cabinet.
+  { side: 1, z: -7.64, wall: .96, x: 1.31, spread: .11, tails: [.9, 2.11, -7.55] },
+]
 
 function insulator(g: T.Object3D, x: number, y: number, z: number, out: number) {
   rod(g, [x, y, z], [x + out * .07, y, z], .007, iron, 6)
@@ -77,10 +90,16 @@ function louvreHood(g: T.Object3D) {
 
 export function laneExtras(g: T.Group) {
   const r = random(2024)
-  // Insulators where each bundle comes down, and along the walls beside the worst knots.
+  // Insulators where each bundle comes down, screwed to the face behind it and lashed to the drop.
   about(g, 'lane-wire-drops', () => {
-    for (const [side, x, z] of [[-1, 1.31, -11.9], [1, 1.31, 4.2], [1, .72, -4.4], [-1, 1.31, -9.72], [-1, .78, .36], [1, 1.31, -7.64]])
-      for (const [dy, dz] of [[2.66, .1], [2.5, -.12]]) insulator(g, side * x, dy, z + dz, -side)
+    for (const { side, z, wall, x, spread, tails } of drops) {
+      // The buried bundle by the cabinet has nothing for an insulator to hold.
+      if (tails) continue
+      for (const [dy, dz] of [[2.66, spread], [2.5, -spread]]) {
+        insulator(g, side * wall, dy, z + dz, -side)
+        wire(g, [[side * (wall - .07), dy + .009, z + dz - .02], [side * (wall - .09), dy + .006, z + dz * .5], [side * x, 2.59, z]], .0035, '#3a352b')
+      }
+    }
   })
   about(g, 'lane-wire-knots', () => {
     for (const z of [7.1, -10.2, -8, -11.2]) {
@@ -104,12 +123,15 @@ export function laneExtras(g: T.Group) {
     rod(g, [coverSides.west + .24, y - .08, at], [coverSides.west + .24, y - .025, at], .007, porcelain, 8)
   })
   about(g, 'lane-window-louvre', () => louvreHood(g))
-  // A porcelain cut-out box on the wall above each drop, with its tails into the bundle.
+  // A porcelain cut-out on the wall above each drop, with its tails into the bundle.
   about(g, 'lane-wire-drops', () => {
-    for (const [side, x, z] of [[-1, 1.31, -11.9], [1, 1.31, 4.2], [-1, 1.31, -9.72], [1, 1.31, -7.64]]) {
-      box(g, [side * 1.475, 2.86, z], [.05, .17, .12], iron)
-      box(g, [side * 1.44, 2.875, z], [.028, .07, .085], porcelain)
-      for (const d of [-.03, .03]) wire(g, [[side * 1.45, 2.8, z + d], [side * 1.4, 2.66, z + d * 1.6], [side * x, 2.6, z]], .005, '#1d1b18')
+    for (const [i, { side, z, wall, x, tails }] of drops.entries()) {
+      const at = 2.86, [endX, endY, endZ] = tails ?? [x, 2.6, z]
+      // The group faces away from its wall, so local x and z turn with the side.
+      const box = cutOut({ to: [(wall - endX), endY - at, -side * (endZ - z)], rise: .37, pulled: i === 1, seed: 311 + i * 17 })
+      box.position.set(side * wall, at, z)
+      if (side > 0) box.rotation.y = Math.PI
+      g.add(box)
     }
   })
   // Spare flex coiled and hung on a nail beside the worst knots.

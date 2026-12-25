@@ -7,6 +7,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { box, paint, random, rod } from '../../../../engine/objects'
 import { good } from '../../../../components/retail/goods'
 import { packLabel } from '../../../../components/retail/goods/labels'
+import { stakedCard } from '../../../../components/retail/price-card'
 import { sauceBottle, sauceKinds } from '../../../../components/retail/sauce-bottle'
 import { scan } from '../../../../materials/scans'
 import { tag } from '../../../../engine/tag'
@@ -185,15 +186,27 @@ export function dryGoods(into:T.Group,y:number,seed:number) {
     pile.scale.set(.15,.074,.104)
     g.add(pile)
     good(g,'shrimps',[0,y+.108,z],i%2*Math.PI,{Shrimp:grade.pieces},[1,.95+.12*Math.sin(seed+i),1])
+    //<card-gamngau
+    // The golden hook card is carton with a back and an edge, and its stick really holds it.
+    if(i===1){
+      const at=new T.Vector3(-.13,y+.224,z+.01*Math.cos(seed+i)),turn=new T.Euler(0,-Math.PI/2,0)
+      const lean=new T.Object3D()
+      lean.rotation.copy(turn)
+      lean.rotateX(-.41)
+      lean.rotateZ(.115*Math.sin(i+seed))
+      g.add(tag(stakedCard('cardgamngau',cockled(.124,.062,i),.062,at,lean.rotation,new T.Vector3(-.128,y+.105,z)),'shop-card-gamngau'))
+      continue
+    }
+    //card-gamngau>
     const card=new T.Mesh(cockled(i?.124:.088,i?.062:.118,i),cards[i])
     // The dried shrimp card carries the seller's drawing.
-    repaint(card,(['cardhaamai','cardgamngau','cardhagon'] as const)[i])
+    repaint(card,i?'cardhagon':'cardhaamai')
     card.position.set(-.13,y+.224,z+.01*Math.cos(seed+i))
     rod(g,[-.14,y+.11,z],[-.119,y+.215,z],.003,'#a18155',5)
     card.rotation.set(0,-Math.PI/2,0)
     card.rotateX(-.41)
     card.rotateZ(.115*Math.sin(i+seed))
-    g.add(tag(card, ['shop-card-haamai','shop-card-gamngau','shop-card-hagon'][i]))
+    g.add(tag(card, i?'shop-card-hagon':'shop-card-haamai'))
   }
   //<dried-shrimp
   shrimpScoop(g,y)
@@ -208,9 +221,13 @@ export function bottleRow(g:T.Group,y:number,seed:number) {
     const tall=.93+.08*(((Math.floor(i/3)+seed)%4)%3)
     if(r()<.07) continue
     const bottle=sauceBottle(kind,seed*11+i)
-    bottle.position.set(-.1+.014*(r()-.5),y,(i-4)*.087)
+    // The base stands just clear of the board. The holder undoes a narrowed cabinet's squeeze, so bottles stay round.
+    const stand=new T.Group()
+    stand.position.set(-.1+.014*(r()-.5),y-.0001,(i-4)*.087)
+    stand.scale.x=1/g.scale.x
     bottle.rotation.y=-Math.PI/2+.5*(r()-.5)
     bottle.scale.set(1.1,tall,1.1)
-    g.add(bottle)
+    stand.add(bottle)
+    g.add(stand)
   }
 }

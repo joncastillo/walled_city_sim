@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { rod, wire } from '../../../engine/objects'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { random, rod, wire } from '../../../engine/objects'
 import { shopFinish } from '../../../materials/shop-finish'
 
 // The hand tools of a small salon. Each lies on y = 0 with its length along x.
@@ -47,17 +48,67 @@ export const combFinish = (tint: 'black' | 'tortoise' | 'amber' | 'red') => tint
   : tint === 'amber' ? shopFinish('manila', .22, 0, '#ffc445', .15)
   : tint === 'red' ? shopFinish('rosewood', .2, 0, '#ff6a55', .15) : shopFinish('manila', .2, 0, '#8a5526', .15)
 
-/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x. */
-export function comb(material: T.Material, length = .19, width = .034, thick = .004) {
+/** A tooth running along +z from the spine: thick at the root, thinned to a rounded point, centred on height y. */
+function combTooth(x: number, wide: number, deep: number, from: number, to: number, y: number) {
+  const reach = to - from
+  // Sections along the tooth, each a diamond with flattened faces: [z, half width, half depth].
+  const sections = [[from, .5, .5], [from + reach * .55, .43, .36], [to - reach * .1, .3, .2], [to, .06, .05]]
+    .map(([z, w, d]) => [[1, 0], [.55, 1], [-.55, 1], [-1, 0], [-.55, -1], [.55, -1]]
+      .map(([u, v]) => new T.Vector3(x + u * wide * w, y + v * deep * d, z)))
+  const points: number[] = [], uvs: number[] = []
+  const face = (...corners: T.Vector3[]) => {
+    for (const c of corners) { points.push(c.x, c.y, c.z); uvs.push(c.x, -c.z) }
+  }
+  for (let i = 1; i < sections.length; i++) for (let k = 0; k < 6; k++) {
+    const a = sections[i - 1][k], b = sections[i - 1][(k + 1) % 6], c = sections[i][(k + 1) % 6], d = sections[i][k]
+    face(a, b, c)
+    face(a, c, d)
+  }
+  const end = sections[sections.length - 1]
+  for (let k = 1; k < 5; k++) face(end[0], end[k], end[k + 1])
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x.
+ *  hairs is how many cut hairs are still caught in the teeth. */
+export function comb(material: T.Material, length = .19, width = .034, thick = .004, hairs = 0) {
   const g = new T.Group(), half = length / 2, root = -width * .08, tip = width / 2
-  const outline: [number, number][] = [[-half, root], [-half, -width / 2 + .004], [-half + .004, -width / 2], [half - .004, -width / 2], [half, -width / 2 + .004], [half, tip - .002]]
-  for (let x = half - .007; x > -half + .006;) {
-    const pitch = x > 0 ? .0062 : .0038, tooth = pitch * .55
-    outline.push([x + .003, tip - .002], [x + .003 - tooth * .25, tip], [x + .003 - tooth * .75, tip], [x + .003 - tooth, tip - .003], [x + .003 - tooth, root], [x + .003 - pitch, root], [x + .003 - pitch, tip - .003])
+  // The spine: a rounded back, dropping at each end into the guard tooth.
+  const back = -width / 2, guard = .0042, turn = .006
+  const shape = new T.Shape()
+  shape.moveTo(-half, -root)
+  shape.lineTo(-half, -(back + turn))
+  shape.quadraticCurveTo(-half, -back, -half + turn, -back)
+  shape.lineTo(half - turn, -back)
+  shape.quadraticCurveTo(half, -back, half, -(back + turn))
+  shape.lineTo(half, -root)
+  const bevel = thick * .3
+  const spine = new T.ExtrudeGeometry(shape, { depth: thick - bevel * 2, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 8 })
+  spine.rotateX(-Math.PI / 2)
+  spine.translate(0, bevel, 0)
+  const parts: T.BufferGeometry[] = [spine]
+  // The stout end teeth that guard the rest.
+  const start = root - .0008
+  for (const s of [-1, 1]) parts.push(combTooth(s * (half - guard / 2), guard, thick * .92, start, tip, thick / 2))
+  const inner = half - guard - .0007
+  for (let x = inner; x > -inner + .001;) {
+    const pitch = x > 0 ? .0056 : .0034
+    parts.push(combTooth(x - pitch * .3, pitch * .56, thick * .72, start, tip - .0004, thick / 2))
     x -= pitch
   }
-  outline.push([-half + .004, tip])
-  g.add(slab(outline, thick, material, thick * .2))
+  g.add(new T.Mesh(mergeGeometries(parts)!, material))
+  parts.forEach(part => part.dispose())
+  const q = random(1931)
+  for (let i = 0; i < hairs; i++) {
+    // Each lies over a few teeth near the root and trails off past the tips.
+    const x = (q() - .5) * length * .7, z = root + (tip - root) * (.1 + .35 * q()), lean = q() < .5 ? -1 : 1
+    wire(g, [[x, thick * .5, z], [x + lean * .006, thick + .0004, z + .002], [x + lean * .014, thick + .001 + .002 * q(), z + .008 * q()],
+      [x + lean * (.018 + .012 * q()), thick * .6, tip + .006 * q()]], .00011, '#15100c')
+  }
   return g
 }
 
@@ -147,30 +198,92 @@ export function strop(length = .48) {
   return g
 }
 
-/** A bent steel bar lying through points in the x, z plane. */
-function steelBar(g: T.Group, points: [number, number][], radius: number, material: T.Material) {
-  const path = new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, .0017, z)))
-  g.add(new T.Mesh(new T.TubeGeometry(path, 16, radius, 8), material))
+/** A bent steel bar lying through points. */
+function steelBar(g: T.Group, points: [number, number, number][], radius: number, material: T.Material) {
+  const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
+  g.add(new T.Mesh(new T.TubeGeometry(path, 16, radius, 10), material))
+  // Round off both ends of the bar.
+  for (const p of [points[0], points[points.length - 1]]) {
+    const end = new T.Mesh(new T.SphereGeometry(radius, 10, 6), material)
+    end.position.set(...p)
+    g.add(end)
+  }
 }
 
-/** Barber's scissors lying a little open, pivot at the origin and blades to +x. */
+// One shear blade from tang to point: x, cutting edge, spine, thickness.
+const BLADE = [[-.012, 0, .0055, .0032], [-.004, 0, .0095, .0032], [.012, 0, .0105, .0032], [.04, 0, .0084, .003],
+  [.07, 0, .006, .0026], [.092, .0002, .0038, .002], [.104, .0009, .0015, .0009]]
+// Its section, as parts of the width and the thickness: flat inner face, ground bevel, hollow, ridge and rounded back.
+const SECTION = [[0, 0], [0, .25], [.2, .82], [.52, .6], [.8, 1], [1, .6], [.94, 0]]
+
+/** The faces of the blade between the named section points. s = -1 turns it over for the lower half. */
+function bladeGeometry(sides: number[], s: number, ends: boolean) {
+  const position: number[] = [], uv: number[] = []
+  const at = (i: number, j: number) => {
+    const [x, edge, spine, thick] = BLADE[i], [w, h] = SECTION[j % SECTION.length]
+    return [x, h * thick, edge + (spine - edge) * w]
+  }
+  const face = (...corners: number[][]) => {
+    for (const [x, y, z] of corners) {
+      position.push(x, y, z)
+      uv.push(x * 8, (z + y) * 8)
+    }
+  }
+  for (let i = 0; i < BLADE.length - 1; i++) for (const j of sides) {
+    face(at(i, j), at(i + 1, j + 1), at(i + 1, j))
+    face(at(i, j), at(i, j + 1), at(i + 1, j + 1))
+  }
+  if (ends) for (let j = 1; j < SECTION.length - 1; j++) {
+    const last = BLADE.length - 1
+    face(at(0, 0), at(0, j + 1), at(0, j))
+    face(at(last, 0), at(last, j), at(last, j + 1))
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.computeVertexNormals()
+  // Half a turn about the blade: the ground face looks down and the edge faces the other blade.
+  if (s < 0) geometry.rotateX(Math.PI).translate(0, .0032, 0)
+  return geometry
+}
+
+/** Barber's scissors lying a little open, pivot at the origin and blades to +x. The first two children are the halves. */
 export function scissors(open = .13) {
   const g = new T.Group(), steel = toolSteel()
+  // The freshly stropped bevel is brighter than the body; the screw has tarnished.
+  const honed = shopFinish('zinc', .12, .95, '#ffffff', .05), dull = shopFinish('zinc', .42, .8, '#8d877b', .3)
   for (const s of [-1, 1]) {
-    const half = new T.Group(), y = s > 0 ? .0032 : 0
-    half.add(slab([[-.01, 0], [.1, 0], [.104, s * .0012], [.07, s * .0058], [.012, s * .0105], [-.008, s * .007]], .0032, steel, .0007))
+    const half = new T.Group()
+    half.add(new T.Mesh(bladeGeometry([0, 2, 3, 4, 5, 6], s, true), steel), new T.Mesh(bladeGeometry([1], s, false), honed))
     // The shank runs back across the pivot to the finger ring on the other side.
-    steelBar(half, [[-.004, s * .002], [-.022, -s * .008], [-.042, -s * .018], [-.053, -s * .022]], .0032, steel)
-    const ring = new T.Mesh(new T.TorusGeometry(.0155, .0036, 10, 28), s > 0 ? combFinish('red') : bakelite())
+    steelBar(half, [[-.006, .0028, s * .003], [-.022, .0028, -s * .008], [-.042, .0032, -s * .0175], [-.053, .0035, -s * .022]], .0027, steel)
+    // Oval eyes, longer along the handle than across it.
+    const ring = new T.Mesh(new T.TorusGeometry(.0154, .0034, 12, 40), steel)
     ring.rotation.x = Math.PI / 2
+    ring.scale.x = 1.12
     ring.position.set(-.067, .0036, -s * .027)
     half.add(ring)
-    // The little rest for the last finger.
-    if (s > 0) steelBar(half, [[-.076, -.040], [-.087, -.046], [-.092, -.040]], .0018, steel)
-    half.position.y = y
+    // The rest for the last finger curls off the finger's ring; the thumb's ring carries the little stop.
+    if (s < 0) steelBar(half, [[-.077, .0036, .04], [-.086, .0036, .046], [-.093, .0036, .044], [-.095, .0036, .039]], .0018, steel)
+    else {
+      const stop = new T.Mesh(new T.SphereGeometry(.0024, 10, 8), bakelite())
+      stop.position.set(-.064, .0036, -.012)
+      half.add(stop)
+    }
+    half.position.y = s > 0 ? .0032 : 0
     half.rotation.y = -s * open
     g.add(half)
   }
-  rod(g, [0, 0, 0], [0, .0075, 0], .0045, shopFinish('oldbrass', .3, .85), 16)
+  // Snippets of the last head still cling by the pivot.
+  const top = g.children[1] as T.Group, hair = shopFinish('castiron', .5, 0, '#241811', .1)
+  for (const [x, z, dx, dz] of [[.014, .004, .011, .006], [.021, .008, .009, -.004], [.031, .002, .007, .007], [.047, .005, .012, .002]])
+    rod(top, [x, .0034, z], [x + dx, .0034, z + dz], .00022, hair, 4)
+  // Pivot screw with its washer and slot.
+  rod(g, [0, 0, 0], [0, .0068, 0], .0048, steel, 20)
+  rod(g, [0, .0067, 0], [0, .0076, 0], .0033, dull, 20)
+  const slot = new T.Mesh(new T.BoxGeometry(.0054, .0003, .0009), bakelite())
+  slot.position.y = .0076
+  slot.rotation.y = .7
+  g.add(slot)
   return g
 }

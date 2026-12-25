@@ -2,13 +2,14 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { brass } from './fittings'
+import { pullChain } from './pull-chain'
+import { ceilingRose } from './rose'
 
 // A three blade ceiling fan in painted steel, hung from the origin, turning slowly. All fans share one rotor shape
 // and its paint; the rotor turns as it is drawn, so no scene has to update it.
 const enamel = new T.MeshStandardMaterial({ color: '#c4bc9e', roughness: .42, metalness: .3 })
-const flex = new T.MeshStandardMaterial({ color: '#4a3c28', roughness: .7 })
 const vane = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5, metalness: .25 })
-const brass = new T.MeshStandardMaterial({ color: '#a8884c', roughness: .34, metalness: .85 })
 const dark = new T.MeshStandardMaterial({ color: '#2c261c', roughness: .8 })
 let rotorShape: T.BufferGeometry | undefined
 
@@ -160,7 +161,7 @@ export function ceilingFans(spots: [x: number, ceiling: number, z: number, phase
   return g
 }
 
-let badge: T.Material | undefined, halo: T.Material | undefined
+let badge: T.Material | undefined
 
 export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
   stained()
@@ -171,30 +172,8 @@ export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
     g.add(m)
     return m
   }
-  // Soot and damp have marked the ceiling round the fitting.
-  halo ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 128, c => {
-    const soot = c.createRadialGradient(64, 64, 18, 64, 64, 64)
-    soot.addColorStop(0, '#0c080499')
-    soot.addColorStop(1, '#0c080400')
-    c.fillStyle = soot
-    c.fillRect(0, 0, 128, 128)
-  }) })
-  const mark = new T.Mesh(new T.PlaneGeometry(.3, .3).rotateX(Math.PI / 2), halo)
-  mark.position.y = -.0015
-  g.add(mark)
-  // The canopy over the hook, with its two screws, then the down rod and its locking collar.
-  turned([[0, -.052], [.022, -.05], [.046, -.036], [.058, -.014], [.064, -.008], [.064, 0]], 0)
-  for (const x of [-.047, .047]) rod(g, [x, -.035, 0], [x * 1.06, -.04, 0], .005, brass, 8)
-  // Twisted flex runs from the canopy along the ceiling to a bakelite joint box, clipped once on the way.
-  for (const s of [-1, 1]) {
-    const lay = new T.CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => {
-      const t = i / 32, twist = t * Math.PI * 16 + (s > 0 ? Math.PI : 0)
-      return new T.Vector3(.05 + t * .28, -.007 - Math.sin(t * Math.PI) * .006 + Math.sin(twist) * .0028, -t * .16 + Math.cos(twist) * .0028)
-    }))
-    g.add(new T.Mesh(new T.TubeGeometry(lay, 64, .0028, 5), flex))
-  }
-  rod(g, [.34, -.022, -.166], [.34, 0, -.166], .026, dark, 16)
-  rod(g, [.187, -.012, -.092], [.193, -.012, -.068], .003, brass, 6)
+  // The rose, its wiring and the soot round them, then the down rod and its locking collar.
+  g.add(ceilingRose(enamel))
   rod(g, [0, -drop, 0], [0, -.04, 0], .013, enamel, 12)
   rod(g, [0, -drop + .012, 0], [0, -drop + .034, 0], .021, enamel, 14)
   // The motor: a squat drum with rounded shoulders, a brass band, cooling slots and a domed cap below.
@@ -228,19 +207,10 @@ export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
   const label = new T.Mesh(new T.CylinderGeometry(.1012, .1012, .015, 8, 1, true, -.22, .44), badge)
   label.position.y = -drop - .082
   g.add(label)
-  // A bead chain from the switch in the cap, with a turned knob to pull.
-  const chain = .26
-  rod(g, [.052, -drop - .14, 0], [.052, -drop - .14 - chain, 0], .0009, brass, 4)
-  const bead = new T.SphereGeometry(.0034, 8, 6)
-  const beads = new T.InstancedMesh(bead, brass, 24)
-  const at = new T.Matrix4()
-  for (let i = 0; i < 24; i++) beads.setMatrixAt(i, at.makeTranslation(.052, -drop - .14 - i / 24 * chain, 0))
-  g.add(beads)
-  // The drawing ends the pull in a diamond tag: a bakelite square turned on its corner.
-  const tag = new T.Mesh(new T.BoxGeometry(.034, .034, .007), dark)
-  tag.position.set(.052, -drop - .14 - chain - .022, 0)
-  tag.rotation.z = Math.PI / 4
-  g.add(tag)
+  // The pull for the switch in the cap.
+  const pull = pullChain()
+  pull.position.set(.052, -drop - .14, 0)
+  g.add(pull)
   const blades = new T.Mesh(rotor(), vane)
   blades.position.y = -drop - .075
   blades.rotation.y = phase

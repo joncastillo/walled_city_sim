@@ -1,8 +1,10 @@
 // Small things of the two 9/F wash rooms, which the brush workers use. Added after the floor was lit, so lit live.
 // Placed against the tiled wash rooms (washroom-dress.ts) and the Blender parts. All inferred. Keyed by review name.
 import * as T from 'three'
-import { box, paint, random, rod, wire, type XYZ } from '../../../../engine/objects'
+import { box, paint, random, rod, wire } from '../../../../engine/objects'
+import { tapHose } from '../../../../components/plumbing/tap-hose'
 import { floorY, toilets } from './plan'
+import { newspaperSquares } from '../../../../components/props/newspaper/squares'
 
 const floor9 = floorY(9)
 type Room = typeof toilets[number]
@@ -52,23 +54,20 @@ const blocks: Record<string, (k: Kit) => void> = {
   },
   'toilet-seated': ({ g, t, wet, floor, r }) => {
     // Squares of old newspaper on a nail beside the pan, and water walked round its foot.
-    const x = t.west + .058, z = t.south - .43
-    for (let i = 0; i < 7; i++) {
-      const sheet = box(g, [x + i * .0018, floor + .74 - i * .004, z], [.0012, .14, .12], paint(i % 3 ? '#c9c1a8' : '#b5ab90'))
-      sheet.rotation.x = (r() - .5) * .25
-    }
-    for (let k = 0; k < 6; k++) box(g, [x + .0128, floor + .77 - k * .017, z + (r() - .5) * .012], [.0006, .004, .085], paint('#4f4b42'))
-    rod(g, [t.west + .05, floor + .79, z], [t.west + .085, floor + .796, z], .0028, paint('#4a3a2c'), 6)
+    const squares = newspaperSquares(t === toilets[0] ? 91 : 92)
+    squares.position.set(t.west + .054, floor + .79, t.south - .43)
+    squares.rotation.y = Math.PI / 2
+    g.add(squares)
     for (const [dx, dz, size] of [[-.17, -.1, .09], [.15, -.2, .07], [.02, -.27, .05]])
       slop(g, (t.west + t.east) / 2 + dx, wet + .001 + size * .006, t.south - .48 + dz, size)
   },
-  'toilet-shower': ({ g, t, wet }) => {
-    // A length of red rubber hose pushed over the bib tap, lying in a loose turn on the floor.
-    const x = t.east - .17, z = t.south - .42, red = '#6e2a22'
-    const run: XYZ[] = [[x, floor9 + .862, z], [x - .004, floor9 + .7, z + .004], [x - .03, floor9 + .36, z + .03],
-      [x - .08, wet + .03, z + .06], [x - .14, wet + .012, z + .01], [x - .11, wet + .012, z - .08], [x - .02, wet + .012, z - .09]]
-    wire(g, run, .011, red)
-    rod(g, [x, floor9 + .875, z], [x, floor9 + .835, z], .0145, paint('#8b8c84'), 10)
+  'toilet-shower': ({ g, t, wet, r }) => {
+    // A length of red rubber hose pushed over the bib tap, lying in a loose turn on the floor. The first two points
+    // follow the nose of the modelled tap (tools-project/blender/b1/wc.py). It stops short of the pan's step.
+    const x = t.east - .17, z = t.south - .42, low = wet + .012, end = (r() - .5) * .02
+    tapHose(g, [[x + .008, floor9 + .89, z], [x, floor9 + .862, z], [x - .005, floor9 + .7, z + .004],
+      [x - .03, floor9 + .36, z + .03], [x - .075, wet + .06, z + .055], [x - .11, low, z + .048], [x - .135, low, z],
+      [x - .105, low, z - .075], [x - .02, low, z - .09 + end]], '#6e2a22', { floor: wet, seed: 31 + Math.floor(r() * 997) })
     slop(g, x - .04, wet + .0014, z - .09, .075)
   },
   'toilet-basin': ({ g, t, floor }) => {

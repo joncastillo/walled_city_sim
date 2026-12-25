@@ -3,6 +3,7 @@ import type * as T from 'three'
 import { block, finish, onWall } from '../flat-kit'
 import { frameOf, wallFace, type Face } from '../flat-shell'
 import { scheme } from './plan'
+import { liftedPaint } from './relief'
 
 export function paintedWall(g: T.Object3D, face: Face) {
   wallFace(g, face, scheme)
@@ -14,5 +15,6 @@ export function paintedWall(g: T.Object3D, face: Face) {
     at = hole.u[1] + .065
   }
   run(at, frameOf(face).length)
+  liftedPaint(w, face)
   return w
 }

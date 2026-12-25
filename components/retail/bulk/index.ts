@@ -1,14 +1,14 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { box, random, rod } from '../../../engine/objects'
+import { random } from '../../../engine/objects'
 import { textureURL } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy } from '../../../materials/shop-reflection'
-import { reclaimed } from '../../../materials/reclaimed'
 import { bakedMap } from '../../../materials/pbr/maps'
 import { contactShadow } from '../../vehicles/contact-shadow'
 import { grainHeap, heapHeight, type Grain } from './grain-heap'
+import { tub } from './tub'
 
 const maps = import.meta.glob<string>(['./textures/rice-*.webp', './textures/prop-beer-label.webp', './textures/prop-soda-label.webp'], { eager: true, query: '?url', import: 'default' })
 
@@ -38,13 +38,31 @@ function slipFinish(name: string, price: string) {
   return made
 }
 
-let worn: T.Material | undefined, pale: T.Material | undefined, tin: T.MeshStandardMaterial | undefined, iron: T.MeshStandardMaterial | undefined, cardBack: T.Material | undefined
+let pale: T.Material | undefined, tin: T.MeshStandardMaterial | undefined, cardBack: T.Material | undefined
+
+// Soft aluminium after years of use: scratched along its length, greyed in patches where hands and rice have rubbed.
+function aluminium() {
+  const map = canvasMap(256, 256, c => {
+    const r = random(233)
+    c.fillStyle = '#b9bab2'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = i % 3 ? '#77786f26' : '#e8e8de22'
+      c.beginPath(); c.ellipse(r() * 256, r() * 256, 4 + r() * 26, 3 + r() * 14, r() * 3, 0, 7); c.fill()
+    }
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = i % 2 ? '#f2f2ea50' : '#4c4c4444'
+      c.fillRect(r() * 256, r() * 256, .6 + r(), 3 + r() * 22)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, metalness: .65, roughness: .4, envMapIntensity: .9, emissive: '#121410', side: T.DoubleSide })
+}
 
 // The shop's scoop: an aluminium trough for long grain, a round measuring tin for sticky rice.
 // It lies half buried in the hollow it has dug.
 function riceScoop(grain: Grain, radius: number, base: number, seed: number) {
   const g = new T.Group(), x = radius * .3, z = radius * .36
-  tin ??= new T.MeshStandardMaterial({ color: '#c6c8c0', metalness: .35, roughness: .36, envMapIntensity: .9, emissive: '#121410', side: T.DoubleSide })
+  tin ??= aluminium()
   g.position.set(x, base + heapHeight(x, z, radius, seed) + (grain === 'long' ? .012 : .003), z)
   const part = (geometry: T.BufferGeometry, at: [number, number, number], turn: [number, number, number] = [0, 0, 0]) => {
     const mesh = new T.Mesh(geometry, tin)
@@ -73,54 +91,26 @@ function riceScoop(grain: Grain, radius: number, base: number, seed: number) {
 
 // An open wooden barrel heaped with rice, with a price slip. Base at the origin.
 export function riceBarrel(name: string, price: string, radius = .19, height = .56) {
-  const g = new T.Group(), wood = reclaimed(3), r = random(Math.round(radius * 9000) + name.charCodeAt(0))
+  const g = new T.Group(), r = random(Math.round(radius * 9000) + name.charCodeAt(0))
   const grain: Grain = name.includes('\u{7cef}') ? 'sticky' : 'long', seed = grain === 'long' ? 3 : 8
-  // Coopered staves: narrow at foot and mouth, full in the belly, the rim worn pale by the scoop.
-  const staves = 18, belly = (y: number) => radius * (.93 + .085 * Math.sin(Math.PI * y / height * .84 + .2))
-  worn ??= new T.MeshStandardMaterial({ color: '#8a6a45', roughness: .8 })
-  for (let i = 0; i < staves; i++) {
-    const a = i / staves * Math.PI * 2
-    // No two staves stand quite level at the rim.
-    const tall = height - r() * .012, wide = radius * Math.PI * 2 / staves * .99
-    const stave = box(g, [0, tall / 2, 0], [.017, tall, wide], wood)
-    const shaped = new T.BoxGeometry(.017, tall, wide, 1, 10, 1), at = shaped.attributes.position, uv = shaped.attributes.uv
-    for (let k = 0; k < at.count; k++) {
-      const y = at.getY(k) + tall / 2
-      at.setXYZ(k, at.getX(k) + belly(y), at.getY(k), at.getZ(k) * belly(y) / radius)
-      // The grain runs up the stave, each cut from a different part of the board.
-      uv.setXY(k, uv.getY(k) * .5 + i * .137, uv.getX(k) * .09 + i * .071)
-    }
-    shaped.computeVertexNormals()
-    stave.geometry = shaped
-    stave.rotation.y = -a
-    const lip = box(g, [Math.cos(a) * belly(tall), tall + .002, Math.sin(a) * belly(tall)], [.014, .004, wide * belly(tall) / radius * .94], worn)
-    lip.rotation.y = -a
-  }
-  iron ??= new T.MeshStandardMaterial({ color: '#6e5238', metalness: .3, roughness: .66, envMapIntensity: .5 })
-  // Each band lies flat on every stave, so it has as many sides as the tub.
-  const flat = (y: number) => (belly(y) + .0102) / Math.cos(Math.PI / staves)
-  for (const y of [.09, height - .08]) {
-    // Flat iron bands, riveted where they lap.
-    const hoop = new T.Mesh(new T.CylinderGeometry(flat(y + .012), flat(y - .012), .024, staves, 1, true), iron)
-    hoop.position.y = y
-    g.add(hoop)
-    const out = flat(y) - .001
-    for (const a of [1.45, 1.75]) rod(g, [Math.cos(a) * out, y, Math.sin(a) * out], [Math.cos(a) * (out + .005), y, Math.sin(a) * (out + .005)], .0045, iron, 8)
-  }
+  const cask = tub(radius, height, seed * 977), { belly } = cask
+  g.add(cask.model)
   // Grains that missed the buyer's bag, caught on the rim and lying round the foot.
   pale ??= new T.MeshLambertMaterial({ color: grain === 'long' ? '#e6dcc0' : '#f4f1e6' })
-  const spilt = new T.BoxGeometry(.007, .0022, .0026)
+  const spilt = new T.OctahedronGeometry(1).scale(.0037, .0011, .0013)
   for (let i = 0; i < 90; i++) {
-    const onRim = i < 24, a = onRim ? .4 + r() * 2.3 : .2 + r() * 2.8
-    const d = onRim ? belly(height) + (r() - .5) * .012 : belly(0) + .012 + r() ** 2 * .1
+    const onRim = i < 24, a = onRim ? .4 + r() * 2.3 : .2 + r() * 2.8, rim = cask.rimAt(a)
+    const d = onRim ? rim.radius + (r() - .5) * .009 : belly(0) + .012 + r() ** 2 * .1
     const piece = new T.Mesh(spilt, pale)
-    piece.position.set(Math.cos(a) * d, onRim ? height + .003 : .004, Math.sin(a) * d)
-    piece.rotation.set(0, r() * 3, (r() - .5) * .3)
+    // Those on the rim lie flat on it; those on the floor rest just clear of the contact shadow.
+    const at = onRim ? rim.angle : a
+    piece.position.set(Math.cos(at) * d, onRim ? rim.y + .0012 : .0043, Math.sin(at) * d)
+    piece.rotation.y = r() * 3
     g.add(piece)
   }
-  const base = height - .03, heap = grainHeap(grain, belly(base) - .009, seed)
+  const base = height - .03, heap = grainHeap(grain, belly(base) - .0105, seed)
   heap.position.y = base
-  g.add(heap, riceScoop(grain, belly(base) - .009, base, seed))
+  g.add(heap, riceScoop(grain, belly(base) - .0105, base, seed))
   // The slip is pushed into the rice behind the peak and has curled with the damp.
   const card = new T.PlaneGeometry(.065, .26, 1, 10), at = card.attributes.position
   for (let i = 0; i < at.count; i++) at.setZ(i, (at.getY(i) / .13) ** 2 * .009)
@@ -139,7 +129,9 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
 }
 
 // A moulded plastic crate of 24 bottles, stacking every .25 m on its four corner posts. Base at the origin, front +Z.
-export function beerCrate(color: string, name: string, filled = true) {
+// `pockets` fills a soft drink crate row by row from -Z, six to a row from -X: F a full capped bottle, E a returned
+// empty without its cork, - nothing. Pockets left off the end are full.
+export function beerCrate(color: string, name: string, filled = true, pockets = '') {
   const g = new T.Group(), w = .42, d = .29, wall = .212, thick = .009
   const shell = shellFor(color)
   const part = (geo: T.BufferGeometry, x: number, y: number, z: number, yaw = 0) => {
@@ -178,7 +170,7 @@ export function beerCrate(color: string, name: string, filled = true) {
   }) }))
   sign.position.set(0, .062, d / 2 + .0012)
   g.add(sign)
-  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g) : bottles(g, name)
+  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g, pockets) : bottles(g, name)
   return g
 }
 
@@ -224,23 +216,67 @@ function shellFor(color: string) {
   return found
 }
 
-// Returnable pop bottles for a soft drinks crate: waisted, mostly orange with some cola and lime, a gap of clear
-// glass in the neck, crown corks and the bottler's paper band.
-let pop: T.BufferGeometry[] | undefined, popGlass: T.Material | undefined, popLabel: T.Material | undefined
-function popBottles(g: T.Group) {
-  pop ??= ['#c9620c', '#2a0f06', '#6e8a1c'].map(liquid => {
-    const shape = new T.LatheGeometry([[0, .004], [.022, 0], [.027, .006], [.029, .022], [.027, .052], [.0236, .088], [.027, .12],
-      [.029, .14], [.0285, .16], [.022, .178], [.014, .196], [.0118, .214], [.0117, .2145], [.0112, .236], [.0137, .238], [.0137, .245],
-      [.011, .247], [0, .247]].map(([a, b]) => new T.Vector2(a, b)), 18)
-    const at = shape.attributes.position, shade = new Float32Array(at.count * 3), wet = new T.Color(liquid), dry = new T.Color('#8fa596')
-    for (let i = 0; i < at.count; i++) (at.getY(i) < .21425 ? wet : dry).toArray(shade, i * 3)
-    shape.setAttribute('color', new T.BufferAttribute(shade, 3))
-    return shape
+// Returnable pop bottles for a soft drinks crate: waisted and fluted, mostly orange with some cola and lime, the
+// drink seen through the glass, a clear gap in the neck, crown corks and the bottler's paper band.
+let popShell: T.BufferGeometry | undefined, popDrinks: T.BufferGeometry[] | undefined, popDregs: T.BufferGeometry[] | undefined
+let popGlass: T.Material | undefined, popDrink: T.Material | undefined, popLabel: T.Material | undefined
+const popFlavours = ['#c9620c', '#2a0f06', '#6e8a1c']
+
+function painted(shape: T.BufferGeometry, colour: (y: number) => T.Color) {
+  const at = shape.attributes.position, shade = new Float32Array(at.count * 3)
+  for (let i = 0; i < at.count; i++) colour(at.getY(i)).toArray(shade, i * 3)
+  shape.setAttribute('color', new T.BufferAttribute(shade, 3))
+  return shape
+}
+const turned = (profile: number[][], sides: number) => new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), sides)
+
+// The bottle's glass, open at the mouth. Twelve flutes run round the lower body, and years of knocking against its
+// neighbours have rubbed a milky ring at the shoulder and the heel.
+function popBottle() {
+  const sides = 24, profile = [[0, .004], [.022, 0], [.027, .006], [.0284, .012], [.0288, .016], [.029, .022], [.027, .052],
+    [.0236, .088], [.027, .12], [.0288, .134], [.029, .14], [.0289, .146], [.0285, .16], [.022, .178], [.014, .196],
+    [.0118, .214], [.0112, .236], [.0137, .238], [.0137, .245], [.0118, .247], [.0092, .2465], [.0088, .232]]
+  const shape = turned(profile, sides), at = shape.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const y = at.getY(i), side = Math.floor(i / profile.length)
+    if (y > .02 && y < .1 && side % 2) at.setXYZ(i, at.getX(i) * .955, y, at.getZ(i) * .955)
+  }
+  shape.computeVertexNormals()
+  // The first and last columns are one line on the bottle, so they share their normals.
+  const normal = shape.attributes.normal, n = new T.Vector3(), m = new T.Vector3()
+  for (let j = 0; j < profile.length; j++) {
+    const last = sides * profile.length + j
+    n.fromBufferAttribute(normal, j).add(m.fromBufferAttribute(normal, last)).normalize()
+    normal.setXYZ(j, n.x, n.y, n.z)
+    normal.setXYZ(last, n.x, n.y, n.z)
+  }
+  const clear = new T.Color('#2f4a40'), rubbed = new T.Color('#9aa59c')
+  return painted(shape, y => (y > .133 && y < .147) || (y > .011 && y < .017) ? rubbed : clear)
+}
+
+function popBottles(g: T.Group, pockets: string) {
+  popShell ??= popBottle()
+  popDrinks ??= popFlavours.map(colour => {
+    const wet = new T.Color(colour)
+    return painted(turned([[0, .007], [.022, .006], [.025, .012], [.0264, .022], [.0247, .052], [.0214, .088], [.0248, .12],
+      [.0266, .14], [.0262, .16], [.02, .178], [.012, .196], [.0098, .213], [0, .2125]], 18), () => wet)
+  })
+  // The last mouthful left in a returned bottle.
+  popDregs ??= popFlavours.map(colour => {
+    const stale = new T.Color(colour).multiplyScalar(.6)
+    return painted(turned([[0, .006], [.022, .005], [.0245, .0095], [0, .009]], 18), () => stale)
   })
   if (!popGlass) {
-    const made = glossy({ color: '#ffffff', shininess: 90 }, .18).clone() as T.MeshPhongMaterial
+    // The glass adds its own glints to what lies behind it and dims that only a little.
+    const made = glossy({ color: '#ffffff', shininess: 110, specular: '#b4b4aa', opacity: .24, transparent: true, depthWrite: false,
+      combine: T.AddOperation, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }, .2)
     made.vertexColors = true
     popGlass = made
+  }
+  if (!popDrink) {
+    const made = glossy({ color: '#ffffff', shininess: 40 }, .05)
+    made.vertexColors = true
+    popDrink = made
   }
   if (!popLabel) {
     const file = 'prop-soda-label.webp', map = new T.TextureLoader().load(textureURL(file, maps['./textures/' + file]))
@@ -249,11 +285,16 @@ function popBottles(g: T.Group) {
     popLabel = new T.MeshStandardMaterial({ map, roughness: .7 })
   }
   cap ??= crownCork()
-  const glass: T.BufferGeometry[] = [], paper: T.BufferGeometry[] = [], corks: T.BufferGeometry[][] = [[], [], []]
+  const glass: T.BufferGeometry[] = [], drink: T.BufferGeometry[] = [], paper: T.BufferGeometry[] = [], corks: T.BufferGeometry[][] = [[], [], []]
   for (let i = 0; i < 24; i++) {
-    const x = (i % 6 - 2.5) * .066, z = (Math.floor(i / 6) - 1.5) * .066, flavour = [0, 0, 0, 1, 0, 2, 1, 0][(i * 5) % 8]
-    glass.push(pop[flavour].clone().translate(x, .016, z))
-    corks[flavour].push(cap.clone().rotateY(i * 2.4).translate(x, .26, z))
+    const held = pockets[i] ?? 'F'
+    if (held === '-') continue
+    // Each bottle has a little play in its pocket.
+    const x = (i % 6 - 2.5) * .066 + Math.sin(i * 7.3) * .0016, z = (Math.floor(i / 6) - 1.5) * .066 + Math.cos(i * 4.1) * .0016
+    const flavour = [0, 0, 0, 1, 0, 2, 1, 0][(i * 5) % 8]
+    glass.push(popShell.clone().rotateY(i * 1.3).translate(x, .016, z))
+    drink.push((held === 'E' ? popDregs : popDrinks)[flavour].clone().translate(x, .016, z))
+    if (held !== 'E') corks[flavour].push(cap.clone().rotateY(i * 2.4).translate(x, .26, z))
     if (Math.abs(i % 6 - 2.5) > 2 || Math.abs(Math.floor(i / 6) - 1.5) > 1)
       paper.push(new T.CylinderGeometry(.0294, .0294, .034, 20, 1, true, i * 1.7).translate(x, .158, z))
   }
@@ -262,11 +303,12 @@ function popBottles(g: T.Group) {
     g.add(new T.Mesh(mergeGeometries(parts), material))
     parts.forEach(one => one.dispose())
   }
-  lay(glass, popGlass)
+  lay(drink, popDrink)
   lay(paper, popLabel)
   lay(corks[0], flat('#c4661a', 60))
   lay(corks[1], flat('#a82a1e', 60))
   lay(corks[2], flat('#cfcab8', 60))
+  lay(glass, popGlass)
 }
 
 // A crown cork: a domed top over a crimped skirt.

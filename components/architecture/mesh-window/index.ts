@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { tag } from '../../../engine/tag'
+import { postedNotice, tapes, tear } from './posted'
 
 // A green steel stairwell window: meshed upper lights over solid panels, a pasted notice, a drain pipe beside it
 // and a slack cable under the sill (P38). It faces +z. The window's foot is at y = 0 and it is centred on x = 0.
@@ -20,7 +21,7 @@ function paint(seed: number, base: string, w: number, h: number, dirt = 1, mark?
   return new T.MeshStandardMaterial({ map, roughness: .8 })
 }
 
-export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, fixings = false }: { width?: number, height?: number, seed?: number, fixings?: boolean } = {}) {
+export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, fixings = false, backed = false }: { width?: number, height?: number, seed?: number, fixings?: boolean, backed?: boolean } = {}) {
   const r = random(seed)
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -99,12 +100,22 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
     m.position.set(i % 4 ? left + r() * width : [left, split, width / 2][i % 3] + (r() - .5) * .04, i % 4 ? rail + .016 + r() * .006 : r() * mid, .035)
     o.add(m)
   }
-  const notice = paint(seed + 4, '#c9ae78', 448, 320, 1.1, printNotice)
-  const pasted = slab(left + width * .36, mid - .13, .042, width * .46, .235, .004, notice)
-  pasted.rotation.z = -.015
-  // Opt in: extra boxes would change the key of a baked room that already uses this window.
-  if (fixings) noticeFixings(pasted, width * .46, .235)
-  tag(pasted, 'sign-house-notice')
+  // Twice the drawing's size, so the brush strokes hold up from the stair.
+  const notice = paint(seed + 4, '#c9ae78', 896, 640, .6, (c, q) => { c.scale(2, 2); printNotice(c, q) })
+  notice.roughness = .93
+  const x = left + width * .36, wide = width * .46
+  if (backed) {
+    // Screwed to the lower two rails, whose faces are at z = .035.
+    const posted = postedNotice(notice, wide, .235, mid - height * .27 + .028, seed + 6)
+    posted.position.set(x, (height * .27 + mid) / 2, .035)
+    o.add(tag(posted, 'sign-house-notice'))
+  } else {
+    const pasted = slab(x, mid - .13, .042, wide, .235, .004, notice)
+    pasted.rotation.z = -.015
+    // Opt in: extra boxes would change the key of a baked room that already uses this window.
+    if (fixings) noticeFixings(pasted, wide, .235)
+    tag(pasted, 'sign-house-notice')
+  }
   // The pipe: in from the head, cranked past the window and down to the floor.
   const px = left - .17
   tube([[px - .1, height + .3, .05], [px + .07, height + .08, .07], [px + .08, height - .12, .07], [px + .07, height * .62, .06], [px, height * .42, .05], [px - .005, -.3, .05]], .017, '#b7b6aa')
@@ -173,17 +184,11 @@ function printNotice(c: CanvasRenderingContext2D, q: () => number) {
     c.strokeStyle = tone; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x0, y0 + off); c.lineTo(x1 + off, y1 + off); c.stroke()
   }
   for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(96,66,28,${.1 + q() * .35})`; c.beginPath(); c.arc(q() * 448, q() * 320, q() * q() * 4, 0, 7); c.fill() }
-  // Old tape, gone brown and lifting.
-  for (const [x, y, turn] of [[30, 22, -.7], [418, 26, .65], [34, 298, .6]]) {
-    c.save(); c.translate(x, y); c.rotate(turn)
-    c.fillStyle = 'rgba(148,104,38,.55)'; c.fillRect(-46, -13, 92, 26)
-    c.fillStyle = 'rgba(255,236,180,.28)'; c.fillRect(-46, -9, 92, 5)
-    c.restore()
-  }
+  tapes(c)
   // Torn corner, showing the dark tin behind.
   c.fillStyle = '#4d473a'
   c.beginPath()
-  for (const [i, [x, y]] of [[448, 320], [448, 262], [437, 271], [431, 290], [414, 296], [405, 320]].entries()) i ? c.lineTo(x, y) : c.moveTo(x, y)
+  for (const [x, y] of [[448, 320], ...[...tear].reverse()]) c.lineTo(x, y)
   c.fill()
 }
 

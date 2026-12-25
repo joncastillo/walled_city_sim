@@ -19,6 +19,7 @@ the salon, furniture and meter bank. Add `&plain` for a shell study.
 | `roof-fittings.ts` | Roof deck, stair head door and tank, parapet wear and household things |
 | `roof-garden.ts` | The potted garden along the west parapet, after photo blue2 |
 | `tenth-*.ts`, `flat-shell.ts`, `flat-kit.ts` | The two 10/F flats: finished walls, floor, slab, lamps and household things |
+| `neighbour-west-wall.ts` | The finished west wall of the 4/F neighbour's flat |
 | `wall-pictures/` | The painted walls, floor and ceiling of 1/F, worked out in workers |
 | `rooms/` | One folder per room module: size, door and windows |
 | `layout.ts` | Where the rooms stand, what each one is used for, and the attics |

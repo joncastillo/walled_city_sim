@@ -1,11 +1,13 @@
 // Enamel wash basins nested in tall stacks on two battens, as a dumpling works keeps them: the top one full of folded
-// dumplings under a floured gauze. All of it is inferred. Metres, floor at y 0, the stacks side by side along x.
+// dumplings, a floured gauze drawn half off the last. All of it is inferred. Metres, floor at y 0, the stacks side by side along x.
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { glossEnamel } from '../../../materials/enamel'
 import { canvasMap } from '../../../materials/canvas-map'
 import { dumplingShape } from './dumpling'
+import { drapedGauze } from './gauze'
 
 export { dumplingShape }
 
@@ -22,12 +24,32 @@ function finishes() {
     for (let i = 0; i < 256; i += 4) { c.fillStyle = 'rgba(96,82,58,.28)'; c.fillRect(i, 0, 1.4, 256); c.fillRect(0, i, 256, 1.4) }
     for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(150,120,70,.12)'; c.beginPath(); c.arc(r() * 256, r() * 256, 6 + r() * 26, 0, 7); c.fill() }
   })
+  // Long grain down the batten, worn pale where the basins are set down and lifted.
+  const grain = canvasMap(512, 128, c => {
+    c.fillStyle = '#5d442c'; c.fillRect(0, 0, 512, 128)
+    for (let i = 0; i < 320; i++) {
+      c.fillStyle = i % 3 ? 'rgba(30,20,10,.3)' : 'rgba(190,160,110,.18)'
+      c.fillRect(r() * 560 - 48, r() * 128, 20 + r() * 150, .6 + r() * 1.8)
+    }
+    for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(214,196,160,.12)'; c.beginPath(); c.ellipse(r() * 512, r() * 128, 4 + r() * 18, 2 + r() * 5, 0, 0, 7); c.fill() }
+  })
   return made = {
     dough: new T.MeshStandardMaterial({ map: speckle('#d3c5a0', ['rgba(255,250,232,.5)', 'rgba(150,128,82,.18)'], 2600), roughness: .7, userData: { fresh: true } }),
-    gauze: new T.MeshStandardMaterial({ map: weave, roughness: 1, side: T.DoubleSide }),
-    timber: new T.MeshStandardMaterial({ map: speckle('#5d442c', ['rgba(30,20,10,.45)', 'rgba(190,160,110,.2)'], 2200), roughness: .85 }),
-    flour: new T.MeshStandardMaterial({ map: speckle('#d8d2c0', ['rgba(255,255,248,.6)', 'rgba(130,118,90,.25)'], 3000), roughness: 1 }),
+    gauze: new T.MeshStandardMaterial({ map: weave, roughness: 1, userData: { fresh: true } }),
+    timber: new T.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: .5, roughness: .85 }),
+    flour: new T.MeshStandardMaterial({ map: speckle('#d8d2c0', ['rgba(255,255,248,.6)', 'rgba(130,118,90,.25)'], 3000), roughness: 1, userData: { fresh: true } }),
   }
+}
+
+// Loose flour, heaped a little to the middle and uneven where fingers have been through it.
+function flourBed(radius: number) {
+  const bed = new T.RingGeometry(0, radius, 48, 10).rotateX(-Math.PI / 2), at = bed.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), z = at.getZ(i), far = Math.hypot(x, z) / radius
+    at.setY(i, (1 - far * far) * (.012 + .0018 * Math.sin(x * 130 + z * 47) * Math.sin(z * 110 - x * 31)))
+  }
+  bed.computeVertexNormals()
+  return bed
 }
 
 /** Heights are counted in basins, one stack for each, .46 apart. */
@@ -46,7 +68,7 @@ export function basinStack(heights: number[] = [6, 8], seed = 3) {
     return mesh
   }
   const wide = heights.length * .46
-  for (const s of [-1, 1]) add(new T.BoxGeometry(wide + .02, .034, .055), m.timber, 0, .017, s * .1)
+  for (const s of [-1, 1]) add(new RoundedBoxGeometry(wide + .02, .034, .055, 2, .006), m.timber, 0, .017, s * .1)
   const parcel = dumplingShape()
   for (const [n, high] of heights.entries()) {
     const at = (n - (heights.length - 1) / 2) * .46
@@ -60,32 +82,20 @@ export function basinStack(heights: number[] = [6, 8], seed = 3) {
       add(basin, whites[(i + n) % 3 ? 0 : 1], x, y, z).rotation.set(tilt, turn, 0)
       add(lip, rim, x, y + .1025, z).rotation.set(tilt, turn, 0)
     }
-    // The heap in the top one: a bed of flour, a ring of dumplings and a few more on top.
-    add(new T.CircleGeometry(radius * .86, 40).rotateX(-Math.PI / 2), m.flour, x, y + .058, z)
-    const lay: T.BufferGeometry[] = []
+    // The heap in the top one: a mound of flour, a ring of dumplings and a few more bedded in it.
+    add(flourBed(radius * .86), m.flour, x, y + .058, z)
+    const lay: T.BufferGeometry[] = [], heap: T.Vector3[] = []
     for (const [count, out, up] of [[11, .132, .06], [6, .065, .064], [1, 0, .07]]) for (let i = 0; i < count; i++) {
       const a = i / count * Math.PI * 2 + out * 9 + n
-      lay.push(parcel.clone().applyMatrix4(new T.Matrix4().compose(
-        new T.Vector3(x + Math.cos(a) * out + (r() - .5) * .008, y + up, z + Math.sin(a) * out + (r() - .5) * .008),
+      const at = new T.Vector3(Math.cos(a) * out + (r() - .5) * .008, up, Math.sin(a) * out + (r() - .5) * .008)
+      heap.push(new T.Vector3(at.x, at.y + .044, at.z))
+      lay.push(parcel.clone().applyMatrix4(new T.Matrix4().compose(at.add(new T.Vector3(x, y, z)),
         new T.Quaternion().setFromEuler(new T.Euler((r() - .5) * .25, -a + Math.PI / 2 + (r() - .5) * .3, (r() - .5) * .2)),
         new T.Vector3(1, 1, 1))))
     }
     add(mergeGeometries(lay), m.dough, 0, 0, 0)
-    if (n !== heights.length - 1) continue
-    // A gauze drawn half off the tallest stack, hanging over its lip in folds.
-    const cloth = new T.PlaneGeometry(.3, .4, 20, 28), p = cloth.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i), v = p.getY(i) + .2
-      // v runs from the middle of the basin (0) out over the lip at .2 and down.
-      const over = Math.max(0, v - .2), flat = Math.min(v, .2), fold = Math.sin(u * 60 + v * 7) * .008 + Math.sin(u * 137) * .002
-      const lift = y + .118 - .022 * Math.min(1, flat * 9) * (1 - flat * 5) + Math.sin(u * 40 + v * 50) * .004
-      // Skewed, its sides drawn in as it falls and its hem uneven.
-      const hem = over * (1 + 1.4 * u + .12 * Math.sin(u * 47))
-      p.setXYZ(i, x + u * (1 - 1.9 * over) + v * .09 - .02 + Math.sin(v * 38) * .006, v < .2 ? Math.max(y + .1, lift) : y + .115 - hem * .93 + Math.abs(fold) * .3,
-        z + .012 + flat + Math.min(over * 2, .022) + fold * 1.8 * Math.min(1, over * 9))
-    }
-    cloth.computeVertexNormals()
-    add(cloth, m.gauze, 0, 0, 0)
+    // The gauze is on the last stack only.
+    if (n === heights.length - 1) g.add(drapedGauze({ x, y, z, lip: radius * 1.04, crest: .117, heap }, m.gauze))
   }
   return g
 }

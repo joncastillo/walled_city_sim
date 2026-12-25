@@ -4,13 +4,16 @@
 import * as T from 'three'
 import { suspend } from '../../../engine/cloth'
 import { crt } from '../../../components/household/crt'
+import { fanRotor } from '../../../components/household/wall-fan/rotor'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 import { about, tag } from '../../../engine/tag'
 import { tiedCurtain } from '../../../components/household/tied-curtain'
 import { bedNet, runner } from '../../../components/household/cloth/sheer-shapes'
 import { crowdedWall } from '../../../components/household/crowded-wall'
 import { washing } from '../../../components/household/washing'
+import { quilted, stitches, type Surface } from '../../../components/household/cloth/quilted'
 import { memo, worn, printed, cloth, plain, solid, flower, type Draw } from '../../../components/household/cloth/print'
 
 type XYZ = [number, number, number]
@@ -63,6 +66,9 @@ const plaid = () => cloth('plaid', 256, 256, (c, r) => {
   }
   worn(c, r, 256, 256)
 }, .4)
+// A woven blanket's face and its reverse, where ground and flowers change places.
+const twoSided = (key?: string, ground = '#b4572e', petal = '#e2ab72'): [T.Material, T.Material] =>
+  [blanket(key, ground, petal), blanket((key ?? 'orange') + '-back', petal, ground)]
 // The same print laid several times across a cloth.
 function repeated(material: T.MeshStandardMaterial, times: number) {
   material.map!.repeat.set(times, times)
@@ -112,6 +118,16 @@ function cushion(w: number, h: number, d: number, seed: number) {
     p.set(x * w / 2, square(p.y, .8) * h / 2 * full * (1 + crease), z * d / 2)
   })
 }
+// The height of the pillow's top at x, z from its centre, so that a towel can be laid on it.
+function pillowTop(x: number, z: number, w: number, h: number, d: number, seed: number) {
+  const end = Math.min(1, Math.abs(z) / (d / 2)), wide = w / 2 * (1 - .45 * end ** 9) * (1 + .03 * Math.sin(z / (d / 2) * 8 + seed))
+  const sx = Math.max(-1, Math.min(1, x / wide)), sz = Math.max(-1, Math.min(1, z / (d / 2)))
+  const py = Math.sqrt(Math.max(0, 1 - sx ** 4 - Math.abs(sz) ** (2 / .34)))
+  const full = (1 - .55 * Math.abs(sx) ** 3) * (1 - .72 * end ** 9)
+  const crease = .1 * end ** 3 * Math.sin(sx * 14 + seed) + .05 * Math.sin(sx * 6 + sz * 9 + seed * 2) * Math.sin(sz * 4 - sx * 7)
+  const dent = .34 * Math.exp(-((sx - .15) ** 2 * 5 + sz * sz * 3))
+  return py ** .75 * h / 2 * full * (1 + crease - dent)
+}
 // A cotton pillow slumped under its own weight: squared corners, a sunk middle and creases running into the ends.
 function pillow(w: number, h: number, d: number, seed: number) {
   return reshape(new T.SphereGeometry(1, 64, 48), p => {
@@ -147,14 +163,14 @@ const ticking = () => cloth('ticking', 256, 128, (c, r) => {
   worn(c, r, 256, 128, 1.4)
 }, .4)
 // A cloth over a mattress top: flat with soft creases, falling over the long sides.
-function cover(w: number, d: number, drop: number, seed: number, loose = .006) {
+function cover(w: number, d: number, drop: number, seed: number) {
   const r = random(seed), a = r() * 6, b = r() * 6
   const sheet = new T.PlaneGeometry(w + .02, d + drop * 2, 40, 30).rotateX(-Math.PI / 2)
   return reshape(sheet, p => {
     const over = Math.max(0, Math.abs(p.z) - d / 2), side = Math.sign(p.z)
     const crease = .004 * Math.sin(p.x * 17 + p.z * 9 + a) + .003 * Math.sin(p.z * 31 - p.x * 7 + b) + .002 * Math.sin(p.x * 43 + b)
     // The ends wander: nobody lays a cloth square.
-    if (Math.abs(p.x) > w / 2) p.x += loose * (Math.sin(p.z * 23 + a) + .6 * Math.sin(p.z * 57 + b))
+    if (Math.abs(p.x) > w / 2) p.x += .006 * (Math.sin(p.z * 23 + a) + .6 * Math.sin(p.z * 57 + b))
     if (over > 0) {
       const fold = Math.sin(p.x * 29 + a + Math.sin(p.x * 11 + b))
       p.set(p.x, -over * (1 + .1 * Math.sin(p.x * 13 + b)) + .006, side * (d / 2 + .008 + (.009 + .009 * fold) * over / drop))
@@ -192,56 +208,156 @@ function rolled(g: T.Group, long: number, radius: number, material: T.Material, 
   }
   tube(roll, Array.from({ length: 24 }, (_, i) => point(i / 11.5 - 1, 1, new T.Vector3()).toArray() as XYZ), .006, hem)
 }
-// A jacket dropped on the bed: a soft body, two sleeves lying across it and ribbed cuffs.
-function garment(g: T.Group, at: XYZ, turn: number, color: string) {
-  const cotton = plain(color, .25), rib = plain('#4a4650', .1)
+// Faded blue cotton drill: the diagonal of the weave, paler where it rubs and darker with grease.
+const drill = () => cloth('work-blue', 256, 256, (c, r) => {
+  c.fillStyle = '#566a88'; c.fillRect(0, 0, 256, 256)
+  c.strokeStyle = 'rgba(200,210,224,.13)'; c.lineWidth = 1
+  for (let x = -256; x < 256; x += 4) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 256, 256); c.stroke() }
+  for (let i = 0; i < 34; i++) {
+    const x = r() * 256, y = r() * 256, size = 8 + r() * 34, patch = c.createRadialGradient(x, y, 0, x, y, size)
+    patch.addColorStop(0, i % 3 ? 'rgba(176,190,208,.3)' : 'rgba(30,28,30,.28)'); patch.addColorStop(1, 'rgba(90,100,120,0)')
+    c.fillStyle = patch; c.fillRect(x - size, y - size, size * 2, size * 2)
+  }
+  worn(c, r, 256, 256, 1.2)
+}, .6)
+// A work jacket dropped face up on the bed: two fronts with a buttoned opening, collar, patch pockets and two
+// empty sleeves, one flung out and one folded across. Its collar is towards -Z.
+function garment(g: T.Group, at: XYZ, turn: number) {
+  const cotton = drill(), seam = plain('#475873', .25), thread = plain('#8e949c', .1), lining = plain('#8a94a0', .25)
   const piece = new T.Group()
   piece.position.set(...at)
   piece.rotation.y = turn
   g.add(piece)
-  add(piece, cushion(.27, .056, .2, 31), cotton, [0, .018, 0])
-  add(piece, cushion(.17, .036, .13, 33), cotton, [.05, .042, -.02]).rotation.y = .5
-  // The sleeves are empty, so they lie flat with creases across them, wider at the shoulder than the cuff.
-  for (const [i, path] of ([[[-.09, .046, -.07], [-.02, .056, -.01], [.07, .05, .045], [.15, .014, .09]], [[.08, .045, -.085], [-.03, .04, -.1], [-.13, .02, -.06], [-.175, .012, .035]]] as XYZ[][]).entries()) {
-    const curve = new T.CatmullRomCurve3(path.map(p => new T.Vector3(...p))), sides = 12, steps = 28
-    const sleeve = new T.TubeGeometry(curve, steps, 1, sides), at = sleeve.attributes.position, p = new T.Vector3()
-    for (let k = 0; k < at.count; k++) {
-      const t = Math.floor(k / (sides + 1)) / steps, centre = curve.getPointAt(t)
-      p.fromBufferAttribute(at, k).sub(centre)
-      const wide = (.036 - .013 * t) * (1 + .16 * Math.sin(t * 31 + i * 2) + .1 * Math.sin(t * 17 + p.x * 4))
-      at.setXYZ(k, centre.x + p.x * wide, centre.y + p.y * wide * .38, centre.z + p.z * wide)
+  const creased = (x: number, z: number) => .006 * Math.sin(x * 41 + z * 17) * Math.sin(z * 29 - x * 13 + 1) + .003 * Math.sin(z * 67 + x * 23)
+  // A front of the jacket, s = -1 or 1: from the opening out to the side seam, shoulders sloping from the neck.
+  const front = (s: number, x: number, z: number) => .012 + creased(x, z) + .007 * Math.max(0, 1 - (x / .15) ** 2) + (s > 0 ? .004 : 0)
+  for (const s of [-1, 1]) {
+    const panel: Surface = (u, v, p) => {
+      const across = s < 0 ? 1 - u : u, neck = -.17 + .045 * across ** 1.5, hem = .2 + .012 * Math.sin(across * 4 + s)
+      const z = neck + (hem - neck) * v, wide = .125 + .018 * v - .012 * Math.sin(v * Math.PI)
+      // The opening parts in a V below the collar.
+      const open = .034 * Math.max(0, 1 - v / .3) + .002
+      const x = s * (open + (wide - open) * across)
+      p.set(x, front(s, x, z), z)
+      return [x, z]
     }
-    sleeve.computeVertexNormals()
-    add(piece, sleeve, cotton)
-    const end = path[3], back = curve.getTangentAt(1).multiplyScalar(.028)
-    stick(piece, end, [end[0] + back.x, end[1], end[2] + back.z], .022, rib, 14).scale.z = .45
+    quilted(piece, panel, { thick: .009, face: cotton, edge: seam, rim: .52, nu: 14, nv: 24 })
+    const line = (points: [number, number][]) => stitches(piece, points.map(([x, z]) => new T.Vector3(x, front(s, x, z) + .0052, z)), thread)
+    line(Array.from({ length: 12 }, (_, i): [number, number] => [s * .017, -.08 + i * .024]))
+    line(Array.from({ length: 8 }, (_, i): [number, number] => [s * (.022 + i * .0145), .172]))
+    // A patch pocket, stitched down on three sides, its mouth gaping a little.
+    const pocket: Surface = (u, v, p) => {
+      const x = s * .072 + (u - .5) * .078, z = .065 + v * .085
+      p.set(x, front(s, x, z) + .0075 + .006 * (1 - v) * Math.sin(u * Math.PI), z)
+      return [x, z]
+    }
+    quilted(piece, pocket, { thick: .004, face: cotton, edge: seam, rim: .52, nu: 8, nv: 8 })
+    const corner = (x: number, z: number) => new T.Vector3(s * .072 + x, front(s, s * .072 + x, z) + .0102, z)
+    for (const run of [[[-.033, .07], [-.033, .11], [-.033, .144]], [[-.033, .144], [0, .144], [.033, .144]], [[.033, .144], [.033, .11], [.033, .07]]])
+      stitches(piece, run.map(([x, z]) => corner(x, z)), thread)
+    // The turned-down collar, a pointed leaf each side.
+    const collar: Surface = (u, v, p) => {
+      const across = s < 0 ? 1 - u : u, x = s * (.012 + .072 * across)
+      const z = -.175 + .035 * across + v * (.03 + .032 * Math.sin(across * Math.PI * .65))
+      p.set(x, front(s, x, z) + .011 + .007 * (1 - v), z)
+      return [x, z]
+    }
+    quilted(piece, collar, { thick: .006, face: cotton, edge: seam, rim: .52, nu: 8, nv: 6 })
   }
-  // The turned-down collar and three horn buttons down the front.
-  for (const side of [-1, 1]) add(piece, cushion(.075, .016, .034, 35), rib, [-.055 + side * .03, .062, -.072]).rotation.y = side * .5
-  for (let i = 0; i < 3; i++) add(piece, new T.SphereGeometry(.007, 10, 8), solid('#8d877a', .4), [-.045 + i * .034, .051 - i * .004, -.035 + i * .045]).scale.y = .5
+  // The pale lining and its label show in the V.
+  quilted(piece, (u, v, p) => {
+    const z = -.172 + v * .11, x = (u - .5) * .085 * (1 - v * .9)
+    p.set(x, .007 + creased(x, z), z)
+    return [x, z]
+  }, { thick: .003, face: lining, edge: lining, nu: 6, nv: 8 })
+  add(piece, new T.BoxGeometry(.026, .0015, .014), plain('#d9d3bf', .1), [0, .0125, -.15])
+  for (let i = 0; i < 5; i++) {
+    const z = -.055 + i * .052, y = front(1, .009, z) + .0065
+    add(piece, new T.CylinderGeometry(.0085, .0085, .0035, 16), solid('#2c2a28', .35), [.009, y, z])
+    for (const x of [-.0022, .0022]) add(piece, new T.SphereGeometry(.0013, 6, 4), thread, [.009 + x, y + .002, z])
+  }
+  // The sleeves lie flat, creased at the elbow, narrowing to a buttoned cuff.
+  const sleeves: XYZ[][] = [
+    [[-.11, .014, -.105], [-.172, .012, -.045], [-.182, .01, .05], [-.152, .01, .135]],
+    [[.112, .018, -.105], [.185, .02, -.03], [.11, .048, .035], [-.035, .042, .012]],
+  ]
+  for (const path of sleeves) {
+    const curve = new T.CatmullRomCurve3(path.map(p => new T.Vector3(...p)), false, 'centripetal')
+    const along = curve.getLength()
+    const strip = (from: number, to: number, lift: number, grow: number): Surface => (u, v, p) => {
+      const t = Math.min(1, from + (to - from) * u), centre = curve.getPointAt(t), ahead = curve.getTangentAt(t)
+      const wide = (.074 - .026 * t + grow) * (1 + .035 * Math.sin(t * 19)), across = (v - .5) * wide
+      // Across the sleeve, to the right of the way it runs.
+      const side = new T.Vector3(-ahead.z, 0, ahead.x).normalize()
+      p.copy(centre).addScaledVector(side, across)
+      p.y += lift + .008 * Math.sin(v * Math.PI) + .002 * Math.sin(t * 47 + across * 60) * Math.exp(-((t - .5) ** 2) * 14)
+      return [t * along, across]
+    }
+    quilted(piece, strip(0, 1, 0, 0), { thick: .009, face: cotton, edge: seam, rim: .52, nu: 30, nv: 8 })
+    quilted(piece, strip(.87, 1, .004, .006), { thick: .01, face: cotton, edge: seam, rim: .52, nu: 6, nv: 8 })
+    const point = new T.Vector3()
+    for (const [v, lift] of [[.5, .0055], [.14, .006]]) {
+      const run = Array.from({ length: 16 }, (_, i) => { strip(0, .85, 0, 0)(i / 15, v, point); return point.clone().setY(point.y + lift) })
+      stitches(piece, run, thread)
+    }
+    strip(.945, .945, .004, .006)(0, .5, point)
+    add(piece, new T.CylinderGeometry(.0065, .0065, .003, 14), solid('#2c2a28', .35), [point.x, point.y + .0062, point.z])
+  }
 }
 // A cloth thrown over a rail that runs along Z: both halves hang, creased, one longer than the other.
 function thrown(g: T.Group, at: XYZ, width: number, color: string) {
-  const sheet = new T.PlaneGeometry(.42, width, 30, 16).rotateX(-Math.PI / 2)
-  add(g, reshape(sheet, p => {
-    const along = p.x + .03, out = Math.abs(along), side = Math.sign(along) || 1
-    const fold = Math.sin(p.z * 52 + side) * Math.min(1, out / .08)
-    if (out < .04) p.set(Math.sin(along / .04 * Math.PI / 2) * .028, Math.cos(along / .04 * Math.PI / 2) * .028, p.z)
-    else p.set(side * (.028 + .012 * fold * (out - .04) / .15 + (out - .04) * .06), -(out - .04) * (1 + .08 * Math.sin(p.z * 17)), p.z * (1 - (out - .04) * .9))
-  }), plain(color, .2), at)
+  const piece = new T.Group()
+  piece.position.set(...at)
+  g.add(piece)
+  const hang: Surface = (u, v, p) => {
+    const flat = (u - .5) * .42, z = (v - .5) * width, along = flat + .03, out = Math.abs(along), side = Math.sign(along) || 1
+    const fold = Math.sin(z * 52 + side) * Math.min(1, out / .08), turn = .028 * Math.PI / 2
+    if (out < turn) p.set(Math.sin(along / .028) * .028, Math.cos(along / .028) * .028, z)
+    else p.set(side * (.028 + .012 * fold * (out - turn) / .15 + (out - turn) * .06), -(out - turn) * (1 + .08 * Math.sin(z * 17)), z * (1 - (out - turn) * .9))
+    return [flat, z]
+  }
+  const cotton = plain(color, .6)
+  quilted(piece, hang, { thick: .005, face: cotton, edge: cotton, nu: 32, nv: 16 })
+  // The double row of the hem at each end.
+  const point = new T.Vector3()
+  for (const u of [.04, .96]) stitches(piece, Array.from({ length: 17 }, (_, i) => {
+    hang(u, i / 16, point)
+    return point.clone().setX(point.x + Math.sign(point.x) * .0034)
+  }), plain('#b0a58c', .1))
 }
-// A blanket pushed back into a heap: deep folds that die out at the hem.
-function heap(w: number, d: number, high: number, seed: number) {
-  const r = random(seed), a = r() * 6, b = r() * 6
-  const top = new T.PlaneGeometry(w, d, 30, 22).rotateX(-Math.PI / 2)
-  return reshape(top, p => {
-    const u = p.x / w * 2, v = p.z / d * 2
-    const body = Math.max(0, (1 - u ** 4) * (1 - v ** 4))
-    const fold = .62 + .26 * Math.sin(u * 7 + v * 3 + a) + .2 * Math.sin(v * 9 - u * 4 + b)
-    p.y = high * body ** .5 * Math.max(.15, fold) + .006 * Math.sin(u * 23 + v * 17)
-    p.x += .025 * Math.sin(v * 8 + a) * Math.abs(u)
-    p.z += .03 * Math.sin(u * 6 + b) * Math.abs(v)
-  })
+// A blanket pushed back and left: one thick cloth with soft folds that die out at its foot, a corner turned back
+// to show the paler side, its front edge slipping over the side of the mattress at 'lip'.
+function thrownBack(g: T.Group, [left, right]: [number, number], [back, front]: [number, number], y: number, lip: number, face: T.Material, under: T.Material, seed: number) {
+  const r = random(seed), a = r() * 6, b = r() * 6, thick = .014
+  // The fold of the turned corner, 'cut' metres in from it each way.
+  const cut = .25, fold = .016
+  const surface: Surface = (u, v, p) => {
+    const flat = left + (right - left) * u + .012 * Math.sin(v * 7 + a) * (u * 2 - 1)
+    const deep = back + (front - back) * v + v * (.018 * Math.sin(u * 8 + b) + .009 * Math.sin(u * 17 + a))
+    let x = flat, z = deep, up = 0
+    // Distance past the fold line, towards the corner.
+    const past = (flat - right + deep - front + cut) / Math.SQRT2
+    if (past > 0) {
+      const angle = Math.min(Math.PI, past / fold)
+      const reach = angle < Math.PI ? fold * Math.sin(angle) : fold * Math.PI - past
+      x += (reach - past) / Math.SQRT2
+      z += (reach - past) / Math.SQRT2
+      up = fold * (1 - Math.cos(angle))
+    }
+    const body = Math.max(0, 1 - u) ** .5 * Math.min(1, u * 5 + .25) * Math.sin(Math.PI * Math.min(.92, .12 + v * .8))
+    const ridge = (w: number) => Math.max(0, Math.sin(w)) ** 2
+    const folds = .042 * ridge((x + z * .7) * 19 + a) + .024 * ridge((x * .5 - z) * 31 + b) + .006 * Math.sin(x * 47 + z * 29)
+    const over = Math.max(0, z - lip), round = .032, turn = Math.min(Math.PI / 2, over / round)
+    p.set(x, y + thick / 2 + Math.max(0, folds) * body * (over ? Math.max(0, 1 - over / .04) : 1) + up
+      - round * (1 - Math.cos(turn)) - Math.max(0, over - round * Math.PI / 2), over ? lip + round * Math.sin(turn) + .006 * Math.sin(x * 33) * turn : z)
+    return [flat, deep]
+  }
+  const binding = plain('#b4855c', .25)
+  quilted(g, surface, { thick, face, back: under, edge: binding, nu: 56, nv: 40 })
+  // Two rows of stitching hold the binding down.
+  const point = new T.Vector3(), lift = (u: number, v: number) => { surface(u, v, point); return point.clone().setY(point.y + thick / 2 + .001) }
+  for (const v of [.04, .96]) stitches(g, Array.from({ length: 30 }, (_, i) => lift(.03 + i / 29 * .66, v)), binding)
+  stitches(g, Array.from({ length: 20 }, (_, i) => lift(.035, .04 + i / 19 * .92)), binding)
 }
 const slab = (g: T.Group, size: XYZ, at: XYZ, material: T.Material, round = .015) => add(g, new RoundedBoxGeometry(...size, 2, Math.min(round, ...size.map(s => s * .45))), material, at)
 
@@ -336,10 +452,10 @@ function ladder(g: T.Group, x: number, z: number, top: number) {
     for (let h = .28; h < top - .1; h += .27) stick(g, [x, h, z + .045], [x + .24, h, z + .045], .012, iron)
   })
 }
-function bedding(g: T.Group, length: number, depth: number, lift: number, throwOn: T.Material, seed: number) {
+function bedding(g: T.Group, length: number, depth: number, lift: number, [throwOn, under]: [T.Material, T.Material], seed: number) {
   const top = lift + .11
   about(g, 'home-pillow', () => {
-    const stuffed = pillow(.34, .15, depth - .24, seed), lie = new T.Euler(0, .09, .05)
+    const stuffed = pillow(.34, .175, depth - .24, seed), lie = new T.Euler(0, .09, .05)
     const rest = new T.Vector3(length / 2 - .23, top + .028, 0)
     add(g, stuffed, pillowCase(), rest.toArray()).rotation.copy(lie)
     // The piped seam round the case.
@@ -348,21 +464,39 @@ function bedding(g: T.Group, length: number, depth: number, lift: number, throwO
       const x = square(Math.cos(a), .5), z = square(Math.sin(a), .34), end = Math.abs(z)
       return new T.Vector3(x * .17 * (1 - .45 * end ** 9), 0, z * (depth - .24) / 2).applyEuler(lie).add(rest).toArray() as XYZ
     })
-    tube(g, seam, .0042, plain('#8d6a34', .2))
+    tube(g, seam, .0018, plain('#b59048', .2))
     // The mouth of the case is tied off with tape at each end.
     for (const end of [-1, 1]) {
       const z = end * (depth - .24) / 2
       add(g, new T.TorusGeometry(.017, .005, 6, 14), plain('#e4ddc8', .6), [rest.x + end * .02, rest.y, z * .985]).rotation.y = .09
       for (const lean of [-1, 1]) tube(g, [[rest.x + end * .02, rest.y, z], [rest.x + end * .02 + lean * .03, top + .016, z + end * .018], [rest.x + end * .02 + lean * .045, top + .004, z + end * .012]], .0028, plain('#e4ddc8', .6))
     }
-    add(g, cover(.24, depth * .44, .05, seed + 3), plaid(), [length / 2 - .24, top + .097, .03]).rotation.set(0, .14, .05)
-    for (let i = 0; i < 22; i++) stick(g, [length / 2 - .34 + i * .0095, top + .048, depth * .25 + i * .0013], [length / 2 - .345 + i * .0095, top + .006, depth * .29 + i * .0013], .0018, plain('#7c2f22', .4), 3)
+    // A plaid towel over the case, lying on the pillow's own shape, fringed at both ends.
+    const towelled = new T.Group(), long = depth * .48
+    towelled.position.copy(rest)
+    towelled.rotation.copy(lie)
+    g.add(towelled)
+    const towel: Surface = (u, v, p) => {
+      const x = (u - .5) * .25 - .008 + .008 * Math.sin(v * 9 + seed), z = (v - .5) * long + .025 + .012 * Math.sin(u * 5 + seed) * (v - .5)
+      p.set(x, pillowTop(x, z, .34, .175, depth - .24, seed) + .0065 + .0012 * Math.sin(x * 90 + z * 40), z)
+      return [x, z]
+    }
+    const terry = plaid()
+    quilted(towelled, towel, { thick: .006, face: terry, edge: plain('#8c4a2c', .1), nu: 24, nv: 30, tile: .3 })
+    const point = new T.Vector3()
+    for (const v of [0, 1]) for (let i = 0; i < 26; i++) {
+      towel(.02 + i * .0384, v, point)
+      const end = v ? 1 : -1, x = point.x + .003 * Math.sin(i * 7), z = point.z + end * (.02 + .004 * Math.sin(i * 3))
+      const y = Math.max(top + .004 - rest.y, pillowTop(x, z, .34, .175, depth - .24, seed) + .002)
+      stick(towelled, [point.x, point.y, point.z], [x, y, z], .0013, plain('#a0522f', .1), 3)
+    }
   })
   about(g, 'home-blanket', () => {
-    add(g, heap(length * .5, depth * .6, .07, seed), throwOn, [-length * .2, top, -.04]).rotation.y = -.05
+    // The blanket, its far end under the roll.
+    thrownBack(g, [-length / 2 + .08, length * .035], [-depth * .25, depth / 2 + .055], top + .008, depth / 2 - .006,
+      throwOn, under, seed)
     // The rest rolled along the wall side.
     rolled(g, length * .46, .085, throwOn, seed + 5, [-length * .22, top + .012, -depth * .22], .07)
-    add(g, cover(length * .22, depth - .07, .004, seed + 7, .022), throwOn, [-length * .02, top + .01, 0])
   })
 }
 
@@ -394,10 +528,10 @@ function meiBed() {
   const g = new T.Group(), length = 1.72, depth = .8
   frame(g, length, depth, [.34], .98)
   about(g, 'home-bunk-frame', () => { slab(g, [length - .06, .26, .022], [0, .6, -depth / 2 - .004], plank(), .006) })
-  bedding(g, length, depth, .34, blanket(), 4)
+  bedding(g, length, depth, .34, twoSided(), 4)
   underBed(g, length, depth)
   about(g, 'home-folded-clothes', () => {
-    garment(g, [.22, .455, .19], .3, '#302c36')
+    garment(g, [.285, .457, .085], .18)
     // Yesterday's work shirt over the head rail.
     thrown(g, [length / 2, 1.005, .09], .22, '#655c4c')
   })
@@ -406,8 +540,8 @@ function meiBed() {
 function meiBunk() {
   const g = new T.Group(), length = 1.72, depth = .76
   frame(g, length, depth, [.34, 1.34], 1.76)
-  bedding(g, length, depth, .34, blanket('rose', '#8e4a50', '#d9b7a2'), 14)
-  bedding(g, length, depth, 1.34, blanket('green', '#52685a', '#c2bd93'), 22)
+  bedding(g, length, depth, .34, twoSided('rose', '#8e4a50', '#d9b7a2'), 14)
+  bedding(g, length, depth, 1.34, twoSided('green', '#52685a', '#c2bd93'), 22)
   ladder(g, .12, depth / 2, 1.62)
   // The lower bunk's mosquito net, hung under the upper one and tied back for the day.
   about(g, 'home-mosquito-net', () => g.add(bedNet(length - .07, depth - .06, 1.28, .465)))
@@ -459,7 +593,8 @@ function meiWashing(load: 'a' | 'b') {
 // The printed curtain that screens the bunk, tied back with a cord.
 function meiCurtain() {
   const g = new T.Group()
-  about(g, 'home-window-shade', () => g.add(tiedCurtain()))
+  // The wire's upright is lashed to the far side of the bunk's ladder, under the things along the ceiling.
+  about(g, 'home-window-shade', () => g.add(tiedCurtain({ x: .734, back: -.117, foot: 1.42 })))
   return g
 }
 
@@ -525,9 +660,10 @@ function meiShopping() {
       worn(c, r, 256, 256)
     }, .7)
     const bowl = [[0, 0], [.1, .012], [.17, .05], [.2, .11], [.21, .115], [.195, .125]].map(([a, b]) => new T.Vector2(a, b))
-    add(g, new T.LatheGeometry(bowl, 32).rotateX(Math.PI / 2), rattan, [.62, 1.68, .012])
-    add(g, new T.TorusGeometry(.202, .012, 8, 32), rattan, [.62, 1.68, .128])
-    add(g, new T.LatheGeometry(bowl, 28).rotateX(Math.PI / 2).scale(.62, .62, .7), memo('red-basin', () => new T.MeshStandardMaterial({ color: '#96291f', roughness: .25, side: T.DoubleSide })), [.55, 1.4, .012])
+    // The winnowing tray and basin stand against the wall on the kitchen counter's top shelf, past the bags.
+    add(g, new T.LatheGeometry(bowl, 32).rotateX(Math.PI / 2), rattan, [.88, 1.952, .012])
+    add(g, new T.TorusGeometry(.202, .012, 8, 32), rattan, [.88, 1.952, .128])
+    add(g, new T.LatheGeometry(bowl, 28).rotateX(Math.PI / 2).scale(.62, .62, .7), memo('red-basin', () => new T.MeshStandardMaterial({ color: '#96291f', roughness: .25, side: T.DoubleSide })), [1.27, 1.868, .012])
   })
   return g
 }
@@ -606,6 +742,8 @@ export function meisTableTop(g: T.Group, x: number, z: number, w: number, d: num
 // The dark sideboard of the photo's kitchen corner: a patterned front rail, open shelves of stacked bowls and
 // plates, and bottles, tins, a pot and red boxes crowded on top.
 export function meisPantry(x: number, y: number, z: number) {
+  // Narrow enough to hang between the fridge and the kitchen counter; k draws the things on it closer together.
+  const k = .89, wide = .64 * k, side = wide / 2 - .005
   const g = new T.Group(), wood = plain('#3b2016', .9), white = solid('#d9d5c6', .22), blue = solid('#4a6590', .22), red = solid('#a3271d', .3)
   const rail = printed('sideboard-rail', 512, 64, (c, r) => {
     c.fillStyle = '#5a2b1c'; c.fillRect(0, 0, 512, 64); c.strokeStyle = '#b4845a'; c.lineWidth = 3
@@ -616,24 +754,31 @@ export function meisPantry(x: number, y: number, z: number) {
   const bowl = dish([[0, 0], [.025, 0], [.05, .036], [.046, .036], [.022, .007], [0, .007]])
   const plate = dish([[0, 0], [.05, 0], [.072, .012], [.068, .012], [.046, .004], [0, .004]])
   about(g, 'home-steel-tins', () => {
-    for (const lift of [0, -.15, -.29]) slab(g, [.64, .022, .22], [x, y + lift, z], wood, .004)
-    slab(g, [.64, .065, .014], [x, y - .04, z + .106], rail, .003)
-    for (const side of [-.315, .315]) slab(g, [.022, .31, .22], [x + side, y - .145, z], wood, .004)
+    for (const lift of [0, -.15, -.29]) slab(g, [wide, .022, .22], [x, y + lift, z], wood, .004)
+    slab(g, [wide, .065, .014], [x, y - .04, z + .106], rail, .003)
+    for (const end of [-side, side]) slab(g, [.022, .31, .22], [x + end, y - .145, z], wood, .004)
+    // Two iron angle brackets carry it off the floor.
+    const iron = solid('#2c2824', .55, .5)
+    for (const end of [-.21, .21]) {
+      slab(g, [.022, .13, .004], [x + end, y - .366, z - .106], iron, .001)
+      slab(g, [.022, .004, .17], [x + end, y - .303, z - .023], iron, .001)
+      stick(g, [x + end, y - .42, z - .104], [x + end, y - .306, z + .045], .004, iron)
+    }
     for (const [dx, count, shape, color] of [[-.22, 4, bowl, white], [-.1, 5, plate, white], [.05, 3, bowl, blue], [.18, 4, bowl, white]] as const)
-      for (const lift of [-.138, -.278]) for (let i = 0; i < count - (lift < -.2 ? 1 : 0); i++) add(g, shape, color, [x + dx + (lift < -.2 ? .04 : 0), y + lift + i * .014, z + .03])
+      for (const lift of [-.138, -.278]) for (let i = 0; i < count - (lift < -.2 ? 1 : 0); i++) add(g, shape, color, [x + dx * k + (lift < -.2 ? .035 : 0), y + lift + i * .014, z + .03])
     for (let i = 0; i < 2; i++) {
-      slab(g, [.19, .07, .15], [x - .21, y + .048 + i * .092, z], red, .024)
-      slab(g, [.2, .018, .16], [x - .21, y + .089 + i * .092, z], solid('#b9382a', .3), .008)
+      slab(g, [.19, .07, .15], [x - .21 * k, y + .048 + i * .092, z], red, .024)
+      slab(g, [.2, .018, .16], [x - .21 * k, y + .089 + i * .092, z], solid('#b9382a', .3), .008)
     }
     for (const [dx, dz, turn] of [[-.07, -.02, 1], [-.005, .05, 2.6], [.055, -.05, 4]]) {
       const bottled = new T.Group()
       bottle(bottled, 0, 0, turn)
-      bottled.position.set(x + dx, y + .011, z + dz)
+      bottled.position.set(x + dx * k, y + .011, z + dz)
       g.add(bottled)
     }
     for (const [dx, dz, radius, high, color] of [[.11, .04, .03, .1, '#c9c4ae'], [.12, -.05, .037, .16, '#8c7a44'], [.04, .07, .024, .07, '#7a8a70'], [-.11, .07, .022, .055, '#d5cfbd']] as const)
-      tin(g, x + dx, y + .011, z + dz, radius, high, solid(color, .25, .2), 0)
-    add(g, dish([[0, 0], [.062, 0], [.07, .09], [.062, .1], [.02, .12], [.018, .135], [0, .137]]), solid('#b9bab2', .25, .6), [x + .23, y + .011, z])
+      tin(g, x + dx * k, y + .011, z + dz, radius, high, solid(color, .25, .2), 0)
+    add(g, dish([[0, 0], [.062, 0], [.07, .09], [.062, .1], [.02, .12], [.018, .135], [0, .137]]), solid('#b9bab2', .25, .6), [x + .23 * k, y + .011, z])
   })
   return g
 }
@@ -690,7 +835,8 @@ function meiTvStand() {
   return g
 }
 
-// The wall fan: a fine chrome cage in two layers round pale translucent blades, with a slotted badge in front.
+// The wall fan, running: a fine chrome cage in two layers round pale translucent blades, with a slotted badge
+// in front, rusted low down.
 function meiFan() {
   const g = new T.Group(), dark = solid('#26292a', .35, .4)
   // Chrome gone spotty and ivory plastic browned by years of cooking smoke.
@@ -703,9 +849,21 @@ function meiFan() {
     c.fillStyle = '#cbc09c'; c.fillRect(0, 0, 128, 128)
     worn(c, r, 128, 128, 2)
   }, .4)
-  const blade = memo('blade', () => new T.MeshStandardMaterial({ color: '#8fb4d2', roughness: .15, metalness: .15, transparent: true, opacity: .72, side: T.DoubleSide }))
+  // Where the paint and plating have failed: brown rust, thick enough to read from the floor.
+  const rust = solid('#6e3514', .85, .2)
+  // Years of smoke and lint have greyed the wall round the plate, darkest above it where the warm air rose.
+  const shadow = memo('fan-wall-grime', () => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .95, map: canvasMap(256, 256, c => {
+    const r = random(977)
+    for (const [x, y, size, alpha] of [[128, 100, 110, .34], [128, 150, 70, .26], [72, 170, 40, .2]]) {
+      const haze = c.createRadialGradient(x, y, 4, x, y, size)
+      haze.addColorStop(0, `rgba(48,36,22,${alpha})`); haze.addColorStop(1, 'rgba(48,36,22,0)')
+      c.fillStyle = haze; c.fillRect(0, 0, 256, 256)
+    }
+    for (let i = 0; i < 240; i++) { c.fillStyle = 'rgba(40,30,18,.28)'; c.fillRect(128 + (r() - .5) * r() * 190, 118 + (r() - .5) * r() * 210, 1 + r(), 1 + r() * 2) }
+  }) }))
   about(g, 'home-wall-fan', () => {
     // The wall plate, its screws and the control box with piano keys, a speed card and a maker's strip.
+    add(g, new T.PlaneGeometry(.58, .66), shadow, [-.04, 1.94, .0015])
     slab(g, [.13, .3, .016], [0, 1.9, .008], dark, .004)
     for (const y of [1.765, 2.035]) add(g, new T.SphereGeometry(.008, 10, 8), chrome, [0, y, .018])
     slab(g, [.11, .26, .065], [0, 1.89, .048], ivory, .016)
@@ -726,10 +884,13 @@ function meiFan() {
     tube(g, [[-.035, 1.765, .045], [-.06, 1.68, .03], [-.13, 1.64, .02], [-.19, 1.7, .03], [-.2, 1.755, .044]], .0048, flex)
     slab(g, [.085, .085, .022], [-.2, 1.77, .011], solid('#2c201a', .3), .006)
     slab(g, [.038, .042, .03], [-.2, 1.766, .036], flex, .008)
-    stick(g, [0, 1.97, .06], [0, 2.1, .2], .022, chrome)
-    // The tilting joint and its thumb screw.
-    stick(g, [-.04, 2.1, .2], [.04, 2.1, .2], .026, ivory)
-    for (const x of [-.046, .046]) add(g, new T.CylinderGeometry(.017, .017, .016, 14).rotateZ(Math.PI / 2), dark, [x, 2.1, .2])
+    // The arm out of the box, the tilting joint under the motor with its thumb screws, and the neck up into it.
+    stick(g, [0, 1.975, .06], [0, 2.035, .2], .019, chrome)
+    stick(g, [-.03, 2.035, .2], [.03, 2.035, .2], .022, ivory)
+    for (const x of [-.036, .036]) add(g, new T.CylinderGeometry(.017, .017, .014, 14).rotateZ(Math.PI / 2), dark, [x, 2.035, .2])
+    stick(g, [0, 2.035, .2], [0, 2.085, .208], .017, ivory)
+    // The motor's lead loops down behind the arm into the top of the box.
+    tube(g, [[.012, 2.13, .122], [.04, 2.085, .085], [.03, 2.04, .055], [.022, 2.015, .05]], .0042, solid('#e0dac6', .5))
     const head = new T.Group()
     head.position.set(0, 2.1, .28)
     head.rotation.x = .3
@@ -757,17 +918,40 @@ function meiFan() {
     }
     for (const [radius, z, gauge] of [[.23, 0, .007], [.23, .035, .004], [.175, .065, .0022], [.11, .082, .0022], [.2, -.04, .0022], [.11, -.06, .0022]])
       add(head, new T.TorusGeometry(radius, gauge, 5, 56), chrome, [0, 0, z])
+    // The rear wires are fixed to a ring on four lugs from the motor.
+    add(head, new T.TorusGeometry(.08, .0045, 6, 32), chrome, [0, 0, -.064])
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4
+      stick(head, [Math.cos(a) * .065, Math.sin(a) * .065, -.064], [Math.cos(a) * .08, Math.sin(a) * .08, -.064], .0045, dark, 6)
+    }
+    // The two halves meet in a band, held by four spring clips that stand out from the rim.
+    add(head, new T.TorusGeometry(.231, .0032, 5, 56), chrome, [0, 0, .018])
+    for (const a of [.55, 2.6, 3.95, 5.5]) {
+      const x = Math.cos(a) * .237, y = Math.sin(a) * .237
+      slab(head, [.007, .024, .046], [x, y, .018], dark, .002).rotation.z = a
+    }
+    const corroded = random(1989)
     for (let i = 0; i < 64; i++) {
       const a = Math.PI * 2 * i / 64, x = Math.cos(a), y = Math.sin(a)
-      tube(head, [[x * .05, y * .05, .09], [x * .15, y * .15, .074], [x * .215, y * .215, .048], [x * .23, y * .23, .018]], .0013, chrome)
+      // Low on the guard, where grease and damp collect, more of the wires have rusted.
+      const rusted = corroded() < (y < -.3 ? .4 : .06)
+      tube(head, [[x * .05, y * .05, .09], [x * .15, y * .15, .074], [x * .215, y * .215, .048], [x * .23, y * .23, .018]], .0013, rusted ? rust : chrome)
       if (i % 2 === 0) tube(head, [[x * .08, y * .08, -.065], [x * .2, y * .2, -.04], [x * .23, y * .23, 0]], .0013, chrome)
+      if (rusted) add(head, new T.SphereGeometry(.0042, 6, 4), rust, [x * .231, y * .231, .018])
     }
-    for (let i = 0; i < 3; i++) {
-      const a = i * Math.PI * 2 / 3, petal = reshape(new T.CircleGeometry(.095, 24), p => {
-        p.set(p.x * 1.12 + .105, p.y * .9 + .018 * Math.sin(p.x * 14), .2 * p.y)
-      })
-      add(head, petal, blade).rotation.z = a
-    }
+    // Patches of rust on the rims: start angle, length, radius, gauge and depth.
+    for (const [from, long, radius, gauge, z] of [[3.75, .42, .23, .0079, 0], [4.55, .2, .23, .0079, 0], [5.25, .5, .23, .0048, .035],
+      [4.15, .3, .23, .0048, .035], [1.2, .14, .23, .0048, .035], [4.7, .65, .175, .0028, .065], [3.5, .3, .231, .0038, .018]])
+      add(head, new T.TorusGeometry(radius, gauge, 6, 12, long), rust, [0, 0, z]).rotation.z = from
+    // Grey dust lies along the top of the motor.
+    const dust = memo('fan-dust', () => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasMap(128, 128, c => {
+      const r = random(311)
+      for (let i = 0; i < 1100; i++) { c.fillStyle = `rgba(112,104,90,${.25 + r() * .5})`; c.fillRect(64 + (r() - .5) * (r() + .4) * 100, r() * 128, 1 + r() * 2, 1 + r() * 2) }
+    }) }))
+    add(head, new T.CylinderGeometry(.0628, .0758, .148, 16, 1, true, Math.PI - .8, 1.6).rotateX(Math.PI / 2), dust, [0, 0, -.09])
+    // The shaft and the running blades.
+    stick(head, [0, 0, -.022], [0, 0, 0], .011, chrome)
+    head.add(fanRotor())
     add(head, new T.CylinderGeometry(.068, .068, .014, 32).rotateX(Math.PI / 2), chrome, [0, 0, .092])
     add(head, new T.CylinderGeometry(.052, .052, .008, 32).rotateX(Math.PI / 2), solid('#8d8a7c', .28, .8), [0, 0, .101])
     for (const radius of [.026, .048, .062]) add(head, new T.TorusGeometry(radius, .0035, 6, 32), chrome, [0, 0, .106])

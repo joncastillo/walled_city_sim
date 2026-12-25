@@ -26,8 +26,9 @@ export function tangles(g: T.Group) {
   laneExtras(g)
   // Bundles come down beside the meters and drains.
   for (const [side, x, z, count] of [[-1, 1.31, -11.9, 11], [1, 1.31, 4.2, 10], [1, .72, -4.4, 7], [-1, 1.31, -9.72, 8], [-1, .78, .36, 6], [1, 1.31, -7.64, 7]])
-    // The west door at -9.72 stands open now, so its bundle is left out; it is still drawn from the same stream.
-    about(g, 'lane-wire-drops', () => slump(side < 0 && z === -9.72 ? new T.Group() : g, [side * x, 2.6, z], laneHeight(side * x, z), [-side, 0], count, r))
+    // Three are left out but still drawn from the same stream: the west door at -9.72 stands open, the recess wall
+    // covers the east one at -7.64, and Mei's lot took the wall behind the west one at .36.
+    about(g, 'lane-wire-drops', () => slump([-9.72, -7.64, .36].includes(z) ? new T.Group() : g, [side * x, 2.6, z], laneHeight(side * x, z), [-side, 0], count, r))
   for (const [side, from, to, color, radius] of [[-1, -.4, -9.4, '#384840', .017], [1, 3.9, -2.2, '#6b3c2f', .014], [1, -4.9, -9.9, '#2c3538', .02]] as const)
     about(g, 'lane-wires-ground', () => trailing(g, from, to, z => {
       let x = wallFoot(side, z)

@@ -59,8 +59,17 @@ export function workshopPapers(shell: T.Object3D) {
   }
   for (const x of [-3.62, -3.38]) for (const y of [7.11, 7.29]) screw([x, y, n + .025])
   p.add(brass, new T.BoxGeometry(.2, .01, .004), [-3.5, 7.128, n + .025])
-  p.cord(wire, [[-3.565, 7.26, n + .03], [-3.58, 7.42, n + .012], [-3.56, 7.75, n + .008], [-3.62, 8.02, n + .012], [-3.67, 8.1, n + .1]], .006)
-  p.cord(wire, [[-3.435, 7.26, n + .03], [-3.41, 7.36, n + .01], [-3.2, 7.38, n + .008], [-2.6, 7.36, n + .008], [-2.42, 7.3, n + .008], [-2.4, 7.0, n + .008]], .005)
+  // Both runs end in round boxes on the conduit under the slab (tools-project/blender/b1/shell2f.py), short of the
+  // stair doorway.
+  p.cord(wire, [[-3.565, 7.26, n + .03], [-3.58, 7.42, n + .012], [-3.56, 7.75, n + .008], [-3.65, 7.9, n + .01], [-3.66, 7.975, n + .018]], .006)
+  p.cord(wire, [[-3.435, 7.26, n + .03], [-3.41, 7.36, n + .01], [-3.2, 7.38, n + .008], [-2.93, 7.37, n + .008], [-2.84, 7.44, n + .008], [-2.83, 7.7, n + .008], [-2.832, 7.975, n + .018]], .005)
+  for (const x of [-3.66, -2.832]) {
+    p.add(bakelite, new T.CylinderGeometry(.036, .04, .034, 20).rotateX(Math.PI / 2), [x, 7.98, n + .021])
+    for (const dx of [-.018, .018]) screw([x + dx, 7.98, n + .038])
+  }
+  // Tin clips holding the long run down.
+  for (const [x, y, turn] of [[-3.2, 7.38, 0], [-2.83, 7.6, Math.PI / 2], [-3.565, 7.64, Math.PI / 2]])
+    p.add(brass, new T.BoxGeometry(.008, .026, .006).rotateZ(turn), [x, y, n + .013])
 
   p.add(calendar(), new T.PlaneGeometry(.19, .275), [-3.93, 6.93, n + .008])
   p.box(brass, [.195, .01, .008], [-3.93, 7.07, n + .011], .002)

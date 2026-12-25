@@ -1,0 +1,125 @@
+# Merge the helpers' patches
+
+How to start the review page, accept patches and put them on main. Written
+for the owner on 2026-12-26.
+
+## What you need to know first
+
+- Every helper sends each finished task to the TX2 as a patch, at once.
+  Nothing has to be fetched from the machines.
+- Two programs work together on this PC:
+  - **The page** shows the patches and takes your clicks. It only asks.
+  - **The loop** does the work: it merges, runs every check and pushes to
+    main. Without the loop, no button on the page does anything.
+- Both read and write the merge data in `.local\fable-fleet` of the
+  folder they run in. This data is not in Git, because it holds keys.
+  `git pull` does not bring it.
+
+## Where to run it
+
+In the folder that holds the merge data. Since 2026-12-26 that is the main
+folder:
+
+    D:\dev\projects\walled_city_sim
+
+A spare copy from 2026-12-26 is in `D:\backup\fable-fleet-merge-data`.
+To use another folder, copy the whole `fable-fleet` folder into its
+`.local` first. Never commit it.
+
+## Start
+
+Open a Command Prompt window in that folder and leave it open:
+
+    python tools-project\rented-agents\merge_page.py
+
+That is enough. When you press **Merge accepted** and no loop runs, the
+page starts the loop itself, in the background. Started this way the loop
+merges only what you accepted, and its lines go to
+`.local\fable-fleet\push.log`.
+
+To watch the loop work, start it yourself in a second window before you
+press the button:
+
+    python -X utf8 tools-project\rented-agents\push_loop.py 30
+
+It prints one line when it starts, then stays quiet until a round runs.
+The number is the minutes between automatic rounds. Never run two loops in
+one folder.
+
+## Review and merge
+
+1. Open http://127.0.0.1:8791
+2. Each card is one patch. It shows the object's original picture and its
+   newest picture on record, the helper's words and scores, and what the
+   patch changes. There is no picture of the patch's own result: a helper
+   changes code and renders nothing.
+3. Press **Accept**, or **Send back** with a reason. Send back tells the
+   service at once and offers the object to a helper again.
+4. Press **Merge accepted**.
+5. Watch the loop window, or the page's status line. Within 20 seconds a
+   round prints, in this order:
+   - `contributors ...`: which patches went in, which were left and why
+   - `step: tsc`, `step: modules`, `step: seams`, `step: build`
+   - `PUSHED` and the commit, or `NOT PUSHED` and the check that failed
+6. A round takes about 20 minutes. The seam step is the long quiet one,
+   about 11 minutes, because it loads the whole game.
+
+The same lines go to `.local\fable-fleet\push.log`.
+
+## Rules while a round runs
+
+- Do not bake, build, release or use Git by hand in that folder. The loop
+  merges, takes failed rounds back and pushes by itself.
+- Do not start a second loop in the same folder.
+- Close the game and other heavy programs: the seam step needs the
+  graphics card and several GB of memory.
+
+## Merge without reviewing
+
+The file `.local\fable-fleet\merge-mode.json` decides this. The
+"Automatic" switch on http://127.0.0.1:8791/machines changes the same file.
+
+- `{"auto": false}`: the loop merges only what you accepted. This is the
+  setting since 2026-12-26.
+- `{"auto": true}`: at each automatic round the loop merges up to 16
+  waiting patches of the owner's own machines, checks them and pushes. No
+  one looks at them first.
+
+## After merging
+
+Merging puts the work on main. Visitors see it only after a release. See
+[releases](releases.md#everything-in-one-line). Stop the loop first, or
+wait until it is quiet: the bake and the release use the same folder.
+
+## The machines page
+
+http://127.0.0.1:8791/machines lists the rented machines and what each
+holds, with **Cancel task and stop** for one machine. It merges nothing.
+
+## The old page is gone
+
+Until 2026-12-26 the first page had **Fetch from workers** and **Merge and
+push**. They reached each rented machine and merged its whole branch, which
+was the only way before patches. Every machine is a helper now and sends
+each finished task to the TX2 as a patch, so the page and that step of the
+loop were removed. To save unfinished work from one machine by hand there
+is still `python tools-project\rented-agents\pull.py ID`.
+
+## When something looks wrong
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| A button seems to do nothing | The loop refused the round | Read the last lines of `.local\fable-fleet\push.log` |
+| `This checkout has changes of its own. Commit them first.` | The folder has edits that are not committed, for example new light maps after a bake | Stop the loop, run `git status`, commit or put back what it lists, start the loop, press Merge accepted again |
+| The loop prints `started` and nothing more | Nothing was asked and automatic is off | Accept patches and press Merge accepted |
+| `The merge data is missing` | Wrong folder: it has no merge data | Run it in the folder named above |
+| The page says the address is in use | The page runs already | Use the browser tab |
+| `NOT PUSHED, seams fails` | A patch makes two faces overlap | Nothing: the loop takes the round back, halves the batch and tries again until the faulty patch is alone and dropped |
+| `NOT PUSHED` for another check | The whole output is in `.local\fable-fleet\push-fail.txt` | Fix or send the patch back, then press Merge accepted again |
+| You pressed a wrong merge button | A request waits in `merge-requests.json` | Stop the loop, replace the file's contents with `[]`, start the loop |
+| A patch is marked merged but is not on main | A round was cut off | `python tools-project\contribute\merge_patches.py --again ID` |
+
+## Stop
+
+Press Ctrl+C in each window. A loop the page started has no window: end
+it in Task Manager, or leave it, since it only acts on a button. A round that is cut off pushes nothing.

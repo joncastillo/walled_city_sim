@@ -309,7 +309,7 @@ export function groundPieces(shell: T.Group) {
   // The shop fronts stand out to about .85 m from the middle, so these lie in the walkway: water is flat.
   for (const [i, [x, z, wide, long]] of [[-.42, 1.15, .6, 1.3], [.36, -.35, .5, 1], [-.3, 3.9, .55, 1.1], [.34, 6.3, .5, .9], [-.12, -6.45, .5, .8]].entries())
     put(ground.puddle(wide, long, 21 + i, 1.3), 'lane-pavement', x, laneHeight(x, z) + .004, z)
-  put(ground.brokenSlab(.3, .5, .04, 9), 'lane-broken-slab', -.7, 0, 1.9, .2)
+  put(brokenCorner(), 'lane-broken-slab', -.7, 0, 1.9, .2)
 
   // The dark, smooth wet concrete of a delivery workshop (P35), across the whole floor of the repair stall.
   const stallNorth = noodleBay.north + repairShift, stallSouth = workshop.partition
@@ -346,6 +346,23 @@ export function lightLanding(piece: T.Object3D) {
     o.material = o.material.clone()
     o.material.emissive.set('#d0d0c0'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = tier === 'low' ? .11 : .055
   })
+}
+
+// The broken corner of slab by the wall (P24), its crumbs lying round it.
+function brokenCorner() {
+  const all = new T.Group(), r = random(909), { slab, chips } = ground.brokenConcrete(skySlot())
+  const plate = new T.Mesh(ground.brokenPlate(.3, .5, .042, 9), slab)
+  plate.position.y = -.006
+  plate.rotation.z = .045
+  all.add(plate)
+  for (let i = 0; i < 40; i++) {
+    const s = .006 + r() * r() * .022, along = r() - .5, side = r() < .5 ? -1 : 1
+    const chip = ground.lump(s, s * .7, s * (.7 + r()), 960 + i, chips)
+    chip.position.set(i % 3 ? side * (.135 + r() * r() * .025) : along * .28, 0, i % 3 ? along * .5 : side * (.25 + r() * r() * .08))
+    chip.rotation.y = r() * 6
+    all.add(chip)
+  }
+  return all
 }
 
 // Balls of white paper and a trodden sheet of newspaper left on a slab (P24), each resting on what is under it.
@@ -423,21 +440,11 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   rubbleRing.position.set(.27, .016, -2.75)
   shell.add(tag(rubbleRing, 'lane-wet-grit'))
 
-  // Stained, pitted and wet in patches, with a purple grey cast where the sky slot falls on it (P24).
-  const old = (ground.shopFloor(1, 1, 33, '#423f3d', .04, .9).children[0] as T.Mesh).material as T.MeshStandardMaterial
-  old.bumpScale = 1.4
-  // Close to the tone of the paving round them: broken concrete, not black mats.
-  old.color.setRGB(1.75, 1.72, 1.66)
-  // Under a film of water, so the tipped faces catch the sky slot (P24).
-  old.envMap = skySlot()
-  old.envMapIntensity = .34
-  old.roughness *= .5
+  // Stained, pitted and wet in patches, the broken faces showing their stones (P24).
+  const { slab: old, chips: rubble } = ground.brokenConcrete(skySlot())
 
   // Heaved plates lying askew in the walkway (P24), each a thick snapped one with a thinner piece slumped beside
   // it. Under seven centimetres, so Mei steps over them.
-  old.vertexColors = true
-  const rubble = old.clone()
-  rubble.vertexColors = false
   for (const [i, [x, z, wide, long, yaw]] of [[.12, 5.1, .66, .6, .3], [-.2, 3.0, .72, .7, -.22], [.2, 1.9, .5, .72, .42], [-.1, .45, .78, .8, .12], [.16, -.62, .46, .55, -.35], [-.1, -5.9, .56, .68, .2]].entries()) {
     const slab = new T.Group(), r = random(610 + i)
     slab.position.set(x, .001, z)
@@ -448,8 +455,9 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     plate.position.set(0, block ? .006 : -.004, -long * .14)
     plate.rotation.set(block ? -.07 : (i % 2 ? 1 : -1) * .035, 0, (i % 3 - 1) * .04)
     const flat = new T.Mesh(ground.brokenPlate(wide * .9, long * .4, .022, 170 + i), old)
-    flat.position.set((r() - .5) * .14, -.004, long * .36)
-    flat.rotation.set(-.02, (r() - .5) * .3, (r() - .5) * .04)
+    // Set clear of the thick piece's broken end, so the two never run into each other.
+    flat.position.set((r() - .5) * .14, -.004, long * .43)
+    flat.rotation.set(-.02, (r() - .5) * .14, (r() - .5) * .04)
     slab.add(plate, flat)
     // Lumps broken off, packed in the joint between the two and strewn round the edges.
     for (let c = 0; c < 46; c++) {
@@ -460,13 +468,10 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
       chunk.geometry = chunk.geometry.clone()
       slab.add(chunk)
     }
-    // Water beading on the top and lying against the low side.
-    const beads = ground.droplets(wide * .7, long * .55, 90, 190 + i)
-    beads.position.set(0, .024, -long * .14)
-    beads.userData.live = true
+    // Water lying against the low side.
     const pool = ground.puddle(wide * 1.1, long * .42, 230 + i, .5)
     pool.position.set((r() - .5) * .2, .003, long * .46)
-    slab.add(beads, pool)
+    slab.add(pool)
     // The block stands on the lumps that broke out from under it.
     if (block) for (let c = 0; c < 9; c++) {
       const chunk = ground.lump(.02 + r() * .025, .02 + r() * .012, .018 + r() * .02, 880 + c, rubble)

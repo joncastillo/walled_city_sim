@@ -82,21 +82,39 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     satchel(g, at.max.x - .12, at.max.z + .035)
   },
   'mei-fan': g => {
-    // Thin ribbons tied low on the guard stream out to show the fan is running.
+    // Thin ribbons tied low on the guard stream and flutter in the draught.
     for (const [i, x] of [-.07, .06].entries()) {
       const ribbon = new T.PlaneGeometry(.011, .3, 1, 30), at = ribbon.attributes.position
-      for (let k = 0; k < at.count; k++) {
-        const t = .5 - at.getY(k) / .3, twist = Math.sin(t * 11 + i * 2), across = at.getX(k)
-        at.setXYZ(k, x + t * t * (.05 + i * .05) + .012 * t * Math.sin(t * 15 + i) + across * Math.cos(twist),
-          1.874 - t * .1 - t * t * .06 + .008 * t * Math.sin(t * 19 + i * 3) + across * Math.sin(twist), .247 + t * .34)
+      // Where each point lies across and along the strip, kept before it is bent.
+      const flat = Float32Array.from(at.array)
+      const stream = (time: number) => {
+        for (let k = 0; k < at.count; k++) {
+          const t = .5 - flat[k * 3 + 1] / .3, across = flat[k * 3], run = time * 11
+          const twist = Math.sin(t * 11 + i * 2 - run)
+          // The knot holds; the flutter grows towards the free end.
+          at.setXYZ(k, x + t * t * (.05 + i * .05) + .012 * t * Math.sin(t * 15 + i - run) + across * Math.cos(twist),
+            1.874 - t * .1 - t * t * .06 + .012 * t * Math.sin(t * 19 + i * 3 - run * 1.3) + across * Math.sin(twist), .247 + t * .34)
+        }
+        at.needsUpdate = true
+        ribbon.computeVertexNormals()
       }
-      ribbon.computeVertexNormals()
-      g.add(new T.Mesh(ribbon, new T.MeshLambertMaterial({ color: i ? '#e2c23a' : '#c9372c', emissive: i ? '#382f0c' : '#300c08', side: T.DoubleSide })))
+      stream(0)
+      ribbon.computeBoundingSphere()
+      ribbon.boundingSphere!.radius += .03
+      ribbon.userData.live = true
+      const color = i ? '#e2c23a' : '#c9372c'
+      const mesh = new T.Mesh(ribbon, new T.MeshLambertMaterial({ color, emissive: i ? '#382f0c' : '#300c08', side: T.DoubleSide }))
+      mesh.userData.live = true
+      mesh.userData.doc = 'home-wall-fan'
+      mesh.onBeforeRender = () => stream(performance.now() / 1000)
+      g.add(mesh)
+      ball(g, .006, color, x, 1.874, .247).userData.doc = 'home-wall-fan'
     }
   },
   'mei-drawers2': (g, at) => {
     const things = drawerTop()
-    things.position.y = at.max.y - .006
+    // The chest's highest point is its lip; the flat top inside it is .01 lower.
+    things.position.y = at.max.y - .012
     g.add(things)
   },
   'mei-kitchen': (g, at) => {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { bakedMap } from '../../../materials/pbr/maps'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
@@ -9,19 +10,79 @@ import { random } from '../../../engine/objects'
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 const WIDE = .06, HIGH = .058, FLAT = .66
 
-let plate: T.Material | undefined, label: T.Material | undefined
+let plate: T.Material | undefined, label: T.Material | undefined, body: T.BufferGeometry | undefined
 
-function tarnish() {
-  return canvasMap(256, 128, c => {
+// The foot seam, the wall, the lid's skirt standing proud over it, its rolled rim and the slightly sunk top.
+// Radius as a share of WIDE, then height.
+const SIDE: [number, number][] = [[.93, .0012], [.955, 0], [.995, 0], [1.022, .0018], [1.022, .0042], [1, .006], [.98, .0068], [.98, .016],
+  [.98, .024], [.98, .032], [.98, HIGH - .0165], [.972, HIGH - .0157], [1.013, HIGH - .0152], [1.022, HIGH - .0137], [1.015, HIGH - .012],
+  [1.015, HIGH - .0032], [1.008, HIGH - .001], [.99, HIGH + .0002], [.965, HIGH + .0002], [.94, HIGH - .0006], [.925, HIGH - .0018], [.9, HIGH - .0022]]
+// How far along the side each point is, so the sheet is not stretched over the short wall.
+const ALONG = SIDE.reduce<number[]>((all, [r, y], i) => i ? [...all, all[i - 1] + Math.hypot((r - SIDE[i - 1][0]) * WIDE, y - SIDE[i - 1][1])] : [0], [])
+// The sheet's lower three quarters wrap the side; the top quarter is the lid, laid flat.
+const sideV = (i: number) => .75 * ALONG[i] / ALONG[ALONG.length - 1]
+
+// Tinplate gone brown: rust blooms, fine scratches, dirt held in the seams and the raised edges rubbed bright.
+// The same marks drawn for roughness leave the rubbed metal smooth and the rust dull.
+function tarnish(rough: boolean) {
+  const map = canvasMap(512, 256, c => {
     const r = random(2203)
-    c.fillStyle = '#a58a52'
-    c.fillRect(0, 0, 256, 128)
-    for (let i = 0; i < 220; i++) {
-      c.fillStyle = ['rgba(74,42,18,.3)', 'rgba(40,30,16,.24)', 'rgba(214,190,130,.2)', 'rgba(122,60,20,.34)'][i % 4]
-      c.beginPath(); c.ellipse(r() * 256, r() * 128, 2 + r() ** 3 * 22, 1 + r() ** 3 * 14, r() * 3, 0, 7); c.fill()
+    const tone = (colour: string, grey: number, alpha: number) => rough ? `rgba(${grey},${grey},${grey},${alpha})` : `rgba(${colour},${alpha})`
+    c.fillStyle = rough ? 'rgb(112,112,112)' : '#9c8250'
+    c.fillRect(0, 0, 512, 256)
+    const blot = (x: number, y: number, w: number, h: number, turn: number) => {
+      // Drawn again one sheet over, so the wrap leaves no edge.
+      for (const dx of [-512, 0, 512]) { c.beginPath(); c.ellipse(x + dx, y, w, h, turn, 0, 7); c.fill() }
     }
-    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(236,218,160,.3)'; c.fillRect(r() * 256, r() * 128, 3 + r() * 14, 1) }
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = [tone('74,42,18', 190, .3), tone('40,30,16', 165, .26), tone('206,184,128', 85, .18), tone('122,60,20', 215, .34)][i % 4]
+      blot(r() * 512, r() * 256, 3 + r() ** 3 * 40, 2 + r() ** 3 * 24, r() * 3)
+    }
+    for (let i = 0; i < 1400; i++) {
+      c.fillStyle = tone(i % 3 ? '86,40,14' : '34,22,10', 225, .55)
+      c.fillRect(r() * 512, r() * 256, 1 + r() * 2, 1 + r() * 2)
+    }
+    for (let i = 0; i < 170; i++) { c.fillStyle = tone('236,218,160', 70, .32); c.fillRect(r() * 512, r() * 256, 4 + r() * 30, 1) }
+    // Canvas rows run down from the top of the sheet.
+    const row = (v: number) => (1 - v) * 256
+    const band = (from: number, to: number, style: string) => { c.fillStyle = style; c.fillRect(0, row(sideV(to)), 512, Math.max(2, row(sideV(from)) - row(sideV(to)))) }
+    // Grime and rust in the foot seam, under the lid's skirt and in the groove inside the rim.
+    for (const [from, to] of [[5, 6], [10, 12], [19, 21]]) band(from, to, tone('36,20,8', 220, .72))
+    // Handling has worn the foot, the skirt's lip and the rim, in broken lengths.
+    for (const [from, to] of [[2, 4], [12, 14], [16, 18]]) {
+      for (let x = 0; x < 512;) {
+        const long = 8 + r() * 46
+        c.fillStyle = tone('228,212,164', 60, .2 + r() * .5)
+        c.fillRect(x, row(sideV(to)), long, Math.max(2, row(sideV(from)) - row(sideV(to))))
+        x += long + r() * 18
+      }
+    }
   })
+  if (rough) map.colorSpace = T.NoColorSpace
+  return map
+}
+
+function shell() {
+  const points = [new T.Vector2(0, .0012), ...SIDE.map(([r, y]) => new T.Vector2(r * WIDE, y)), new T.Vector2(.86 * WIDE, HIGH - .0014), new T.Vector2(0, HIGH - .0012)]
+  const lathe = new T.LatheGeometry(points, 56)
+  const at = lathe.attributes.position, uv = lathe.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const n = i % points.length, x = at.getX(i), y = at.getY(i), z = at.getZ(i)
+    uv.setY(i, n && n <= SIDE.length ? sideV(n - 1) : n ? .75 : 0)
+    // One small knock in the wall, beside the label.
+    if (y > .007 && y < HIGH - .017) {
+      const push = 1 - .035 * Math.exp(-(((Math.atan2(x, z) + 1.45) / .17) ** 2) - ((y - .025) / .008) ** 2)
+      at.setXYZ(i, x * push, y, z * push)
+    }
+  }
+  // Creased, so the seams and rim catch the light as separate folds.
+  const made = toCreasedNormals(lathe, .6)
+  const p = made.attributes.position, m = made.attributes.uv
+  for (let i = 0; i < p.count; i += 3) {
+    if (![i, i + 1, i + 2].every(k => p.getY(k) > HIGH - .0025 && Math.hypot(p.getX(k), p.getZ(k)) < WIDE * .901)) continue
+    for (let k = i; k < i + 3; k++) m.setXY(k, .5 + p.getX(k) / .31, .875 - p.getZ(k) / WIDE * .11)
+  }
+  return made
 }
 
 // Part of the label sheet: `from` and `to` are heights in the picture, counted from its foot.
@@ -35,26 +96,33 @@ export function opiumTin() {
   const g = new T.Group(), oval = new T.Group()
   oval.scale.z = FLAT
   g.add(oval)
-  plate ??= new T.MeshStandardMaterial({ map: tarnish(), metalness: .55, roughness: .48, envMapIntensity: .9 })
+  plate ??= new T.MeshStandardMaterial({ map: tarnish(false), roughnessMap: tarnish(true), metalness: .55, roughness: 1, envMapIntensity: .9 })
   label ??= new T.MeshLambertMaterial({ map: bakedMap(maps, 'opium-tin-label', true), emissive: '#ffffff', emissiveMap: bakedMap(maps, 'opium-tin-label', true),
     emissiveIntensity: .05, side: T.DoubleSide })
-  // Foot seam, wall, the lid's skirt standing a hair proud, its rolled edge and the slightly sunk top.
-  const side: [number, number][] = [[0, .001], [WIDE * .96, 0], [WIDE * 1.02, .003], [WIDE * .99, .006], [WIDE * .98, .008], [WIDE * .98, HIGH - .016],
-    [WIDE * 1.015, HIGH - .015], [WIDE * 1.015, HIGH - .003], [WIDE, HIGH], [WIDE * .93, HIGH - .0005], [WIDE * .9, HIGH - .002], [0, HIGH - .0012]]
-  oval.add(new T.Mesh(new T.LatheGeometry(side.map(([x, y]) => new T.Vector2(x, y)), 40), plate))
+  body ??= shell()
+  oval.add(new T.Mesh(body, plate))
   const front = new T.Mesh(cut(new T.CylinderGeometry(WIDE * .988, WIDE * .988, .032, 28, 1, true, -1.2, 2.4), 1 / 3, 1), label)
   front.position.y = .024
   oval.add(front)
-  // The strip runs from the front of the wall, up over the lid and down the back.
-  const path: [number, number][] = [[WIDE * 1.025, HIGH - .024], [WIDE * 1.025, HIGH - .002], [WIDE * .99, HIGH + .0012], [-WIDE * .99, HIGH + .0012],
-    [-WIDE * 1.025, HIGH - .002], [-WIDE * 1.025, HIGH - .024]]
+  // The strip is pasted from the front of the wall, over the skirt and into the sunk lid, then down the back.
+  // Each point is a share of WIDE and a height, lying a hair off the metal or label beneath.
+  const half: [number, number][] = [[.996, HIGH - .024], [.996, HIGH - .017], [1.029, HIGH - .0145], [1.023, HIGH - .012], [1.023, HIGH - .003],
+    [1, HIGH + .0006], [.962, HIGH + .0007], [.925, HIGH - .0012], [.9, HIGH - .0017], [.86, HIGH - .0009]]
+  const path = [...half, ...half.map(([z, y]): [number, number] => [-z, y]).reverse()].map(([z, y]): [number, number] => [z * WIDE, y])
   const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0)
   const points: number[] = [], uv: number[] = [], index: number[] = []
+  const ACROSS = 5
   let run = 0
   path.forEach(([z, y], i) => {
     if (i) run += Math.hypot(z - path[i - 1][0], y - path[i - 1][1])
-    for (const [x, v] of [[-.011, 1 / 3], [.011, 0]]) { points.push(x, y, z * FLAT); uv.push(run / length, v) }
-    if (i) { const k = i * 2; index.push(k - 2, k - 1, k + 1, k - 2, k + 1, k) }
+    for (let j = 0; j < ACROSS; j++) {
+      const x = -.011 + .022 * j / (ACROSS - 1)
+      // Towards the ends the paper bends round the oval with the wall.
+      const round = Math.abs(z) > WIDE * .8 ? Math.sign(z) * Math.sqrt(z * z - x * x) : z
+      points.push(x, y, round * FLAT)
+      uv.push(run / length, (1 - j / (ACROSS - 1)) / 3)
+      if (i && j) { const k = i * ACROSS + j, o = k - ACROSS; index.push(o - 1, o, k, o - 1, k, k - 1) }
+    }
   })
   const strip = new T.BufferGeometry()
   strip.setAttribute('position', new T.Float32BufferAttribute(points, 3))

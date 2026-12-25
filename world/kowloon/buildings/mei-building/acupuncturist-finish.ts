@@ -7,12 +7,14 @@ import { sheet } from './rooms/meis-home/surfaces'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { texturise } from '../../../../components/architecture/b1-parts/materials'
 import { wallFinish } from './clinic-walls'
+import { southWall } from './acupuncturist-south-wall'
 import { tag } from '../../../../engine/tag'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { add, flat, grime, jar, printed, slab, turned } from '../../../../components/household/acupuncture-things'
 import { bakedMap, pbrFinish } from '../../../../materials/pbr/maps'
 import { painted } from '../../../../materials/painted'
+import { eastWallFoot, spareTable } from './acupuncturist-east-wall'
 
 const jute = import.meta.glob<string>('../../../../components/props/sack/textures/*.webp', { eager: true, query: '?url', import: 'default' })
 const planks = import.meta.glob<string>('../../../../components/retail/plank-shelf/textures/prop-plank-shelf-v1-*.webp', { eager: true, query: '?url', import: 'default' })
@@ -156,6 +158,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-landing-door', 'home-doorframe')
   kitchenWall(g, floor, home)
   chestWall(g, floor, home)
+  northWall(g, floor, home, cornerDoor)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
@@ -166,8 +169,12 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-bits-scale', 'room-shelving')
   // Tins, flasks, plank and basket above the set, and anything else still plain.
   texturise(g)
+  // The east wall's foot, broken by the landing door's casing, and the spare table. Added after texturise, which
+  // would otherwise redress the table's shared finishes.
+  eastWallFoot(g, floor, home.east - lift, [[home.north, door.from - .065], [door.to + .065, outer.north]])
+  spareTable(g, floor, home.east - lift, home.north + 3.38)
   cornerLife(g, floor, ceiling, corner)
-  sillLife(g, floor, home, win)
+  southWall(g, { floor, ceiling, west: home.west, east: outer.west, z: home.south, lift, window: win, paint: finish.dado, span: 3.84, tall: 2.56 })
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
@@ -205,34 +212,6 @@ function cornerLife(g: T.Group, floor: number, ceiling: number, corner: Acupunct
   }
 }
 
-// The window sill: a scallion growing in a tin, the stick that props the casement and the damp run down below.
-function sillLife(g: T.Group, floor: number, home: AcupuncturistShell['home'], win: AcupuncturistShell['window']) {
-  const y = floor + win.sill, z = home.south - .06, x = win.from + .22
-  turned(g, [[0, 0], [.048, 0], [.052, .1], [.046, .1], [.044, .012], [0, .012]], [x, y, z], flat('sill-tin', '#8a8f86', .45, .6))
-  const leaf = flat('sill-leaf', '#4e7a34', .8)
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, lean = .02 + (i % 3) * .018
-    const blade = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(x + Math.cos(a) * .02, y + .07, z + Math.sin(a) * .02),
-      new T.Vector3(x + Math.cos(a) * .03, y + .18, z + Math.sin(a) * .03), new T.Vector3(x + Math.cos(a) * (.04 + lean), y + .2 + (i % 4) * .025, z + Math.sin(a) * lean)), 8, .0042, 5)
-    g.add(new T.Mesh(blade, leaf))
-  }
-  const stick = new T.Mesh(new T.CylinderGeometry(.009, .009, .4, 7).rotateZ(Math.PI / 2), flat('stock-wood', '#5a3c22', .75, 0, 2))
-  stick.position.set(win.to - .3, y + .012, z)
-  stick.rotation.y = .12
-  g.add(stick)
-  const runs = canvasMap(256, 256, c => {
-    const r = random(52)
-    for (let i = 0; i < 20; i++) {
-      const at = 14 + r() * 228, long = 50 + r() * 200, fade = c.createLinearGradient(0, 0, 0, long)
-      fade.addColorStop(0, `rgba(72,52,30,${.3 + r() * .4})`); fade.addColorStop(1, 'rgba(72,52,30,0)')
-      c.fillStyle = fade; c.fillRect(at, 0, 2 + r() * 8, long)
-    }
-  })
-  const damp = new T.Mesh(new T.PlaneGeometry(win.to - win.from, .6).rotateY(Math.PI), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
-  damp.position.set((win.from + win.to) / 2, y - .34, home.south - .012)
-  g.add(damp)
-}
-
 // A grocer's wall calendar: a picture head over one month of days, hung from a tin strip.
 function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
   const print = printed('acu-calendar-print', 256, 384, (c, r) => {
@@ -244,11 +223,12 @@ function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
       for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(fx + Math.cos(k) * 14, fy + Math.sin(k) * 14, 13, 8, k, 0, Math.PI * 2); c.fill() }
     }
     c.fillStyle = '#f0d79a'; c.font = 'bold 30px serif'; c.textAlign = 'center'; c.fillText('恭賀新禧', 128, 146)
-    c.fillStyle = '#2c2118'; c.font = 'bold 26px serif'; c.fillText('一九七九年 十二月', 128, 196)
+    c.fillStyle = '#2c2118'; c.font = 'bold 26px serif'; c.fillText('一九八九年 三月', 128, 196)
     c.font = '18px serif'
     for (const [i, day] of [...'日一二三四五六'].entries()) c.fillText(day, 26 + i * 34, 228)
+    // 1 March 1989 was a Wednesday.
     for (let d = 1; d <= 31; d++) {
-      const at = d + 5
+      const at = d + 2
       c.fillStyle = at % 7 ? '#2c2118' : '#8f2a20'
       c.fillText(String(d), 26 + (at % 7) * 34, 258 + Math.floor(at / 7) * 27)
     }
@@ -257,6 +237,14 @@ function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
   add(g, new T.PlaneGeometry(.27, .4, 8, 12).rotateY(-Math.PI / 2), print, [x - .004, y, z])
   slab(g, [.008, .012, .28], [x - .006, y + .205, z], flat('acu-steel', '#77786f', .35, .8))
   add(g, new T.TorusGeometry(.012, .0018, 5, 16).rotateY(Math.PI / 2), flat('acu-steel', '#77786f', .35, .8), [x - .006, y + .222, z])
+  nail(g, [x + .012, y + .232, z], .026)
+}
+
+// A nail driven into the east wall, its flat head standing 'out' metres off it. 'x' is the wall face.
+function nail(g: T.Group, [x, y, z]: [number, number, number], out: number) {
+  const iron = flat('acu-nail', '#4a3c30', .5, .7, 2)
+  add(g, new T.CylinderGeometry(.0022, .0022, out, 6).rotateZ(Math.PI / 2), iron, [x - out / 2, y, z])
+  add(g, new T.CylinderGeometry(.0055, .0055, .002, 10).rotateZ(Math.PI / 2), iron, [x - out, y, z])
 }
 
 // Above the chest on the north wall: the family's photographs, faded to brown, and a crocheted cloth on the chest
@@ -314,11 +302,112 @@ function chestWall(g: T.Group, floor: number, { west, north }: AcupuncturistShel
   add(g, new T.PlaneGeometry(.5, .12), lace, [x + .02, floor + .81, north + .444])
 }
 
+// The rest of the north wall: where it meets the floor, the corner door's sill and head, the wear round its jambs
+// and the shade behind the herb cabinet and the chest (placed by rooms/acupuncturists-home). The crowded panel
+// (acu-crowd18) takes the wall east of the door, so what is added there lies flat on the plaster or below it.
+function northWall(g: T.Group, floor: number, { west, east, north }: AcupuncturistShell['home'], door: AcupuncturistShell['cornerDoor']) {
+  // The door's casing (acu-openings.py) stands this far outside its opening.
+  const casing = .07
+
+  // A painted cement skirting, scuffed by brooms and feet, with dust lying along its top.
+  for (const [i, [from, to]] of [[west + .004, door.from - casing], [door.to + casing, east - .004]].entries()) {
+    const long = to - from, wide = Math.round(long * 600)
+    const paint = printed('acu-skirting-' + i, wide, 64, (c, r) => {
+      c.fillStyle = '#4c2d22'; c.fillRect(0, 0, wide, 64)
+      for (let k = 0; k < wide / 7; k++) {
+        const x = r() * wide, y = 64 - r() ** 2 * 60
+        c.fillStyle = k % 4 ? 'rgba(150,138,114,.75)' : 'rgba(26,16,10,.6)'
+        c.beginPath(); c.ellipse(x, y, 1 + r() ** 3 * 14, 1 + r() * 4, r() - .5, 0, 7); c.fill()
+      }
+      grime(c, r, wide, 64, 1.5)
+      const dust = c.createLinearGradient(0, 0, 0, 20)
+      dust.addColorStop(0, 'rgba(170,158,132,.7)'); dust.addColorStop(1, 'rgba(170,158,132,0)')
+      c.fillStyle = dust; c.fillRect(0, 0, wide, 20)
+    }, .6)
+    const [normalMap, roughnessMap] = surface('plaster', 1)
+    Object.assign(paint, { normalMap, roughnessMap, roughness: 1 })
+    // Its back is inside the wall, so it stands under a centimetre proud and clears the furniture's backs.
+    slab(g, [long, .09, .012], [(from + to) / 2, floor + .045, north + .007], paint, .004)
+  }
+
+  // A timber sill across the thickness of the wall, its edges rounded and the middle trodden pale.
+  const timber = printed('acu-sill-timber', 512, 96, (c, r) => {
+    c.fillStyle = '#4b311c'; c.fillRect(0, 0, 512, 96)
+    for (let k = 0; k < 90; k++) { c.fillStyle = k % 3 ? 'rgba(28,16,8,.4)' : 'rgba(150,108,66,.28)'; c.fillRect(r() * 512 - 60, r() * 96, 60 + r() * 240, .6 + r() * 1.8) }
+    const trodden = c.createRadialGradient(256, 48, 6, 256, 48, 180)
+    trodden.addColorStop(0, 'rgba(178,146,104,.65)'); trodden.addColorStop(1, 'rgba(178,146,104,0)')
+    c.fillStyle = trodden; c.fillRect(0, 0, 512, 96)
+    grime(c, r, 512, 96, 1.3)
+  }, .7)
+  const [normalMap, roughnessMap] = surface('carton', .5)
+  Object.assign(timber, { normalMap, roughnessMap, roughness: .85 })
+  const mid = (door.from + door.to) / 2
+  slab(g, [door.to - door.from - .026, .018, .14], [mid, floor + .009, north - .05], timber, .006)
+
+  // Marks that are only on the surface: see through, and never hiding one another.
+  const decal = (finish: T.MeshStandardMaterial) => Object.assign(finish, { transparent: true, depthWrite: false })
+
+  // Shade gathered where the two pieces stand against the wall and over the floor beneath them.
+  const shade = decal(printed('acu-contact-shade', 128, 128, c => {
+    c.fillStyle = 'rgba(20,13,7,.055)'
+    for (let k = 0; k < 18; k++) c.fillRect(k, k, 128 - k * 2, 128 - k * 2)
+  }, 1))
+  for (const [x, wide, high, deep] of [[west + .296, .58, 1.62, .46], [west + 2.05, .72, .94, .48]]) {
+    add(g, new T.PlaneGeometry(wide, high), shade, [x, floor + high / 2, north + .0055])
+    add(g, new T.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2), shade, [x, floor + .0055, north + deep / 2])
+  }
+
+  // Hands take the plaster beside the latch jamb as people feel their way through; the hinge side is only dusty.
+  const hands = decal(printed('acu-jamb-hands', 128, 384, (c, r) => {
+    for (let k = 0; k < 150; k++) {
+      const x = 8 + r() ** 2 * 90, y = 192 + (r() - .5) * (r() + .3) * 270, size = 4 + r() * 13
+      const smear = c.createRadialGradient(x, y, 0, x, y, size)
+      smear.addColorStop(0, 'rgba(58,40,22,.2)'); smear.addColorStop(1, 'rgba(58,40,22,0)')
+      c.fillStyle = smear; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+  }, .5))
+  add(g, new T.PlaneGeometry(.14, .56), hands, [door.to + casing + .07, floor + 1.12, north + .006])
+  add(g, new T.PlaneGeometry(.06, .4).rotateZ(Math.PI), hands, [door.from - casing - .03, floor + 1.05, north + .006])
+
+  // Over the door, last New Year's red paper wishing safe going out and coming in, read from the right. It has
+  // faded, lost a corner and lifts a little between its two tapes. Ordinary household custom, not a recorded sign.
+  const wish = printed('acu-door-head-paper', 512, 160, (c, r) => {
+    c.beginPath()
+    for (const [x, y] of [[4, 6], [180, 3], [350, 8], [508, 4], [506, 118], [468, 156], [300, 152], [130, 157], [6, 153]]) c.lineTo(x, y)
+    c.closePath(); c.clip()
+    c.fillStyle = '#a3362a'; c.fillRect(0, 0, 512, 160)
+    const sun = c.createLinearGradient(0, 0, 512, 0)
+    sun.addColorStop(0, 'rgba(214,150,116,.45)'); sun.addColorStop(.55, 'rgba(214,150,116,0)')
+    c.fillStyle = sun; c.fillRect(0, 0, 512, 160)
+    c.fillStyle = '#1e130c'; c.font = 'bold 92px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    ;[...'出入平安'].forEach((ch, i) => c.fillText(ch, 436 - i * 120, 82))
+    grime(c, r, 512, 160, 1.4)
+  }, .85)
+  Object.assign(wish, { alphaTest: .5, side: T.DoubleSide })
+  const paper = new T.PlaneGeometry(.44, .137, 24, 6), p = paper.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / .22, v = p.getY(i) / .0685
+    p.setZ(i, .003 * (1 - u * u) * Math.max(0, -v) + .0012 * Math.sin(u * 7 + v * 2) ** 2)
+  }
+  paper.computeVertexNormals()
+  add(g, paper, wish, [mid, floor + 2.27, north + .007])
+  const tape = flat('acu-old-tape', '#a8925e', .35)
+  for (const e of [-1, 1]) add(g, new T.PlaneGeometry(.05, .022).rotateZ(e * .7), tape, [mid + e * .212, floor + 2.332, north + .0095])
+}
+
 // Above the set: a plank of flasks and tins, a calendar and a round basket on a nail.
 function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistShell['home']) {
   const wood = flat('stock-wood', '#5a3c22', .75, 0, 2), z = north + 2.55
   slab(g, [.16, .025, .72], [east - .08, floor + 1.55, z], wood)
-  for (const s of [-.3, .3]) slab(g, [.13, .02, .02], [east - .07, floor + 1.525, z + s], flat('acu-steel', '#77786f', .35, .8))
+  // Its two angle brackets: a leg screwed down the wall, an arm under the plank and a strut between them.
+  const steel = flat('acu-steel', '#77786f', .35, .8), from = new T.Vector2(east - .01, floor + 1.42), to = new T.Vector2(east - .12, floor + 1.532)
+  for (const s of [-.3, .3]) {
+    slab(g, [.135, .006, .022], [east - .0725, floor + 1.5345, z + s], steel, .002)
+    slab(g, [.005, .13, .022], [east - .0065, floor + 1.4725, z + s], steel, .002)
+    const strut = add(g, new T.CylinderGeometry(.005, .005, from.distanceTo(to), 8), steel, [(from.x + to.x) / 2, (from.y + to.y) / 2, z + s])
+    strut.rotation.z = Math.atan2(from.x - to.x, to.y - from.y)
+    for (const y of [1.43, 1.515]) add(g, new T.SphereGeometry(.0055, 8, 6), steel, [east - .01, floor + y, z + s])
+  }
   // Vacuum flasks: a painted tin jacket with its flower, a pressed shoulder, the screwed cup on top and a handle.
   const tin = flat('acu-flask-tin', '#8d8b80', .3, .75)
   for (const [i, [body, bloom]] of ([['#8a2a1e', '#e9c46a'], ['#2f625e', '#e58c74'], ['#b7aa80', '#8f3a2c']] as const).entries()) {
@@ -364,6 +453,7 @@ function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistSh
     add(g, new T.TorusGeometry(.015, .0022, 5, 10).rotateX(-a), flat('acu-sieve-binding', '#4d3517', .9), [at[0], at[1] + Math.sin(a) * .14, at[2] + Math.cos(a) * .14])
   }
   add(g, new T.TorusGeometry(.02, .003, 6, 16).rotateY(Math.PI / 2), flat('acu-sieve-binding', '#4d3517', .9), [at[0], at[1] + .168, at[2]])
+  nail(g, [east - .004, at[1] + .186, at[2]], .04)
   // Years of frying: an amber film and soot fanned up the wall behind the stove, with spatters and a few runs.
   const grease = printed('acu-grease', 512, 512, (c, r) => {
     const blot = (x: number, y: number, size: number, ink: string) => {
@@ -383,5 +473,6 @@ function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistSh
     }
   }, .42)
   Object.assign(grease, { transparent: true, depthWrite: false })
-  add(g, new T.PlaneGeometry(.92, .9).rotateY(-Math.PI / 2), grease, [east - .006, floor + 1.22, north + 1.62])
+  // Narrow enough to stop at the door's casing and not hang into the opening.
+  add(g, new T.PlaneGeometry(.82, .9).rotateY(-Math.PI / 2), grease, [east - .006, floor + 1.22, north + 1.68])
 }

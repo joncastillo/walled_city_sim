@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasMap } from '../../../materials/canvas-map'
+import { fine } from '../../../materials/fine'
 
 // Merge parts that share one material, to keep draw calls low.
 function merged(parent: T.Object3D, parts: T.BufferGeometry[], material: T.Material) {
@@ -41,8 +42,8 @@ export function collars(parent: T.Object3D, fruit: T.Object3D[], random: () => n
       c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 64, 64); c.stroke()
       c.beginPath(); c.moveTo(x, 64); c.lineTo(x + 64, 0); c.stroke()
     }
-  }) : null
-  if (map) map.repeat.set(2, 1)
+  }) : fine('paper')
+  if (net) map.repeat.set(2, 1)
   const material = new T.MeshLambertMaterial({ color, side: T.DoubleSide, map, alphaTest: net ? .4 : 0, emissive: color, emissiveIntensity: .05 })
   const parts: T.BufferGeometry[] = []
   fruit.forEach((piece, n) => {
@@ -57,7 +58,11 @@ export function collars(parent: T.Object3D, fruit: T.Object3D[], random: () => n
     }
     cup.computeVertexNormals()
     cup.rotateY(random() * 6.28)
-    cup.translate(piece.position.x, piece.position.y - .012, piece.position.z)
+    // It sits under the fruit's foot (its origin) and takes the fruit's size and tilt.
+    cup.translate(0, height / 2 - .004, 0)
+    cup.scale(piece.scale.x, piece.scale.y, piece.scale.z)
+    cup.applyQuaternion(piece.quaternion)
+    cup.translate(piece.position.x, piece.position.y, piece.position.z)
     parts.push(cup)
   })
   return merged(parent, parts, material)

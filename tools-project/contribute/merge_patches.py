@@ -8,6 +8,7 @@
     python tools-project/contribute/merge_patches.py --list     print what waits and why, and change nothing
     python tools-project/contribute/merge_patches.py --take-back WHY   undo the merged patches that are not on main yet
     python tools-project/contribute/merge_patches.py --again ID|all    put refused patches back in line for one more try
+    --reviewed with --most or --list: only the patches the owner accepted on the review page (rented-agents/review.py)
 
 Contributors never push code: they send a patch to the service, and this PC merges it. Each commit says who the
 contributor is, which model did the work, the tokens and the cost, the task and the contribution, so the history of
@@ -18,8 +19,8 @@ The list of patches comes from the service (GET unmerged): the patches of the ow
 service accepts as they arrive, and other people's patches that wait for review. The service hears what became of
 each: the commit it reached main with, or that it was dropped, so its object is offered to a helper again.
 
-A patch that breaks the type check is found by putting the round together again without the last patch of each file
-that no longer compiles (MERGE_ATTEMPTS in the environment sets how often, 3 unless set).
+A patch that stops the game compiling is found by halving: the group is taken out and each half is tried by itself,
+until the faulty patch is alone and left out. The sound patches stay in.
 A round takes a few patches (--most N). The seam check and the build look at the whole game, so when they fail the
 push loop takes the round's patches back and halves N: the patches are tried again in smaller groups, and one that
 fails alone is marked bad and dropped. After a round that reached main N doubles again.
@@ -34,12 +35,12 @@ import owner
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RECORD = ROOT / '.local' / 'fable-fleet' / 'contrib.json'
+REVIEW = RECORD.with_name('review.json')      # the owner's verdicts from the review page
 # A patch may change the game and its notes. Never the tools this PC runs, the build, or the project's settings.
 OPEN = ('world/', 'components/', 'materials/', 'engine/', 'engine-project/', 'apps-project/', 'public/', 'docs/', 'docs-project/')
 CLOSED = ('world/kowloon/buildings/kwong-wing/', 'docs-project/research/photos/')
 FABLE_ZONE = 'world/kowloon/ground/tung-tau-tsuen/fable-zone/'
 OWN_MACHINE = re.compile(r'vast-\d+-[a-z]{0,3}$')      # the service gives the owner's rented machines these names
-MOST_ROUNDS = int(os.environ.get('MERGE_ATTEMPTS', 3))      # how often a round is put together again after a patch broke the type check
 LEFT_ROUNDS = 3      # a patch that did not fit this many rounds is dropped
 # Reasons that no later round can change: the patch is dropped at once.
 NEVER = ('it is not a patch Git can read', 'it changes ', 'it does not fit even the commit')
@@ -151,6 +152,14 @@ def broken():
     return (re.findall(r'Error: (\S+\.ts)', check.stdout + check.stderr) or ['a file the building check does not name']) if check.returncode else []
 
 
+def owner_accepted():
+    """With --reviewed: the patches the owner accepted on the review page. Without it None, and any patch may go in."""
+    if '--reviewed' not in sys.argv:
+        return None
+    verdicts = json.loads(REVIEW.read_text(encoding='utf-8')) if REVIEW.exists() else {}
+    return {key for key, said in verdicts.items() if said.get('verdict') == 'accept'}
+
+
 def merge(everyone):
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
     if git('status', '--porcelain')[1]:
@@ -164,35 +173,37 @@ def merge(everyone):
     # new ones, then the ones that did not fit before; the oldest first.
     most = len(waiting) if '--bulk' in sys.argv else int(sys.argv[sys.argv.index('--most') + 1]) if '--most' in sys.argv else 1
     # The alley's patches go first (owner, 2026-12-25): the service ends the title of an alley task with its place.
-    turn = lambda row: ('(Shops and alley)' not in (row.get('title') or ''), ('refused', None, 'left').index(state(row)) if state(row) in ('refused', None, 'left') else 1, row.get('at') or '')
-    chosen = [row for row in sorted(waiting, key=turn) if everyone or OWN_MACHINE.match(row['name'])]
+    # Then the try that scored itself best: several tries at one object are often made from the same main, and only
+    # the first of them to go in can fit.
+    own = lambda row: next((int(n) for n in reversed(re.findall(r'score\D{0,12}(\d{1,3})\b', row.get('text') or '', re.I)) if int(n) <= 100), 0)
+    turn = lambda row: ('(Shops and alley)' not in (row.get('title') or ''), ('refused', None, 'left').index(state(row)) if state(row) in ('refused', None, 'left') else 1, -own(row), row.get('at') or '')
+    picked = owner_accepted()
+    chosen = [row for row in sorted(waiting, key=turn) if (everyone or OWN_MACHINE.match(row['name'])) and (picked is None or row['id'] in picked)]
     patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
     left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}
-    made = {}      # contribution -> the files its commit changed
-    for attempt in range(MOST_ROUNDS + 1):
-        if len(git('rev-list', start + '..HEAD')[1].split()) != len(made):
-            sys.exit('Somebody else committed here while the patches were tried. Left as it is; run again.')
-        git('reset', '-q', '--hard', start)
-        made = {}
-        for row in chosen:
-            if left[row['id']] or len(made) >= most:
-                continue
+    commits = {}      # contribution -> the commit it became here
+
+    def place(rows):
+        """Commit these patches on top of this checkout. When the game no longer compiles with them in, take them out
+        and try each half by itself: a faulty patch ends up alone and is left out, and the sound ones stay in."""
+        before, went = git('rev-parse', 'HEAD')[1], []
+        for row in rows:
             left[row['id']] = apply(row, patches[row['id']])
             if not left[row['id']]:
-                made[row['id']] = git('show', '--name-only', '--format=', 'HEAD')[1].splitlines()
-        bad = broken() if made else []
+                went.append(row)
+        bad = broken() if went else []
+        print('  %d patches tried together: %s' % (len(went), 'the game does not compile' if bad else 'fine'), flush=True)
         if not bad:
-            break
-        # For each file that no longer compiles, drop the last patch that changed it: the ones before it may be sound,
-        # and the next attempt shows. When no patch changed such a file the fault cannot be placed: drop the newer half.
-        last = {name: key for key, files in made.items() for name in files}
-        guilty = sorted({last[name] for name in bad if name in last}) or list(made)[len(made) // 2:]
-        for key in guilty:
-            left[key] = 'the game does not compile with it: ' + ', '.join(bad)[:160]
-        if attempt == MOST_ROUNDS and len(git('rev-list', start + '..HEAD')[1].split()) == len(made):
-            git('reset', '-q', '--hard', start)
-            made = {}
-    commits = dict(zip(reversed(list(made)), git('log', '--format=%H', '-%d' % len(made))[1].splitlines())) if made else {}
+            commits.update(zip([row['id'] for row in reversed(went)], git('log', '--format=%H', '-%d' % len(went))[1].splitlines() if went else []))
+            return
+        git('reset', '-q', '--hard', before)
+        if len(went) == 1:
+            left[went[0]['id']] = 'the game does not compile with it: ' + ', '.join(bad)[:160]
+            return
+        place(went[:len(went) // 2])
+        place(went[len(went) // 2:])
+
+    place([row for row in chosen if not left[row['id']]][:most])
     for row in chosen:
         key = row['id']
         if key not in commits and not left[key]:
@@ -277,9 +288,10 @@ def again(start):
 
 def listing():
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
+    picked = owner_accepted()
     for row in sorted(owner.call('GET', 'unmerged'), key=lambda row: row.get('at') or ''):
         item = record.get(row['id'], {})
-        if item.get('state') not in ('accepted', 'bad', 'dropped'):
+        if item.get('state') not in ('accepted', 'bad', 'dropped') and (picked is None or row['id'] in picked):
             print('%s  %-22s %-18s %9s tokens  %s' % (row['id'][:8], row['name'][:22], (row.get('model') or '')[:18], format(row.get('tokens') or 0, ','), item.get('why') or item.get('state') or 'waits'))
 
 

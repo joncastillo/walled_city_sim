@@ -111,13 +111,6 @@ const details: Record<string, (k: Kit) => void> = {
     rod([[x - .17, y + .016, z + .03], [x - .04, y + .016, z - .01]], .005, '#1d3f8c')
     stain(mid.x, .005, mid.z, size.x * 1.25, size.z * 1.4, '#0c0a08')
   },
-  coil: ({ add, stain, box, mid }) => {
-    const y = box.min.y - .004
-    add(new T.CylinderGeometry(.095, .07, .014, 24), '#d8d6c8', mid.x, y, mid.z, .3)
-    add(new T.TorusGeometry(.095, .005, 6, 28).rotateX(Math.PI / 2), '#2f4a73', mid.x, y + .007, mid.z, .35)
-    for (let i = 0; i < 18; i++) add(new T.TetrahedronGeometry(.003 + i % 3 * .002), '#a7a49a', mid.x + Math.sin(i * 2.4) * .06, y + .011, mid.z + Math.cos(i * 1.9) * .05, 1)
-    stain(mid.x, y + .009, mid.z, .12, .1, '#2a241c')
-  },
   coat: ({ add, stain, box, mid, size }) => {
     stain(mid.x + .08, mid.y - .06, box.min.z + .002, size.x * 1.4, size.y * 1.1, '#141008', true)
     for (const x of [mid.x, box.max.x + .16]) add(new T.CylinderGeometry(.011, .011, .08, 8).rotateX(Math.PI / 2), '#6e4a30', x, box.max.y - .02, box.min.z + .04, .6)
@@ -125,13 +118,6 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.CylinderGeometry(.12, .12, .008, 24).rotateX(Math.PI / 2 - .12), '#4a4034', x, y, z - .015, .95)
     add(new T.SphereGeometry(.07, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), '#4a4034', x, y + .004, z - .012, .95)
     add(new T.TorusGeometry(.069, .008, 5, 24), '#1f1a15', x, y, z - .004, .9)
-  },
-  bodychart: ({ add, rod, stain, box, mid, size }) => {
-    const z = box.max.z + .004
-    stain(mid.x + .03, mid.y - .04, box.min.z + .002, size.x * 1.2, size.y * 1.12, '#171209', true)
-    for (const u of [-.43, .43]) for (const v of [-.44, .44]) add(new T.SphereGeometry(.009, 8, 6), '#b08d57', mid.x + size.x * u, mid.y + size.y * v, z, .3)
-    rod([[mid.x - size.x * .43, mid.y + size.y * .44, z], [mid.x, box.max.y + .1, z - .01], [mid.x + size.x * .43, mid.y + size.y * .44, z]], .003, '#8c3a2c')
-    add(new T.CylinderGeometry(.018, .018, .12, 10, 1, true, 0, 4).rotateZ(Math.PI / 2), '#d9caa2', mid.x + size.x * .2, box.min.y + .012, z + .012, .8)
   },
   blankshelf: ({ add, stain, box, mid, size }) => {
     stain(mid.x, mid.y - .05, box.min.z + .003, size.x * 1.2, size.y * 1.15, '#171209', true)

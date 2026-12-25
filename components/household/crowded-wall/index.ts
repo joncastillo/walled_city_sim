@@ -4,6 +4,7 @@ import { random } from '../../../engine/objects'
 import { finish, labelPaper, labelShape, shade, SHADE, type Surface } from './finishes'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { bagShape } from '../hung-bags'
+import { rolledMat, settled } from './rolled-mat'
 
 // The back wall of a home as the section drawings (P60, P65) fill it: shelves of stacked things up under the ceiling,
 // pans, brushes, bags and clothes on nails below, then a lower shelf. Metres, origin on the floor at the wall, back
@@ -12,6 +13,8 @@ const cloth = ['#a44a3a', '#5b7f96', '#e3dccb', '#7d8a58', '#8d6b8c', '#c89a52',
 // Glazed stoneware and lithographed tins.
 const glazes = ['#56704a', '#7a4a30', '#3f5a70', '#8c3b2c']
 const cream = '#ddd5c0', enamel = '#cfd4cc', wood = '#6e4a30', dark = '#352a20', steel = '#8b8c84', straw = '#c4a466', tin = '#9aa09a'
+// Sun-yellowed and older rush, and the string round a rolled mat.
+const rushes = ['#b89c5c', '#9d8a55', '#c4a96e'].map(colour => colour + '|straw'), hemp = '#7a6038|straw'
 type XYZ = [number, number, number]
 
 export type Parts = Map<string, T.BufferGeometry[]>
@@ -148,13 +151,12 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
   for (let x = left + .14; x < right - .1; x += .27) {
     const k = r()
     if (!clear(x, .11)) continue
-    // A roll of matting, tied twice, its coil showing at both ends.
-    if (k < .35) { const c = colour(); at(c, tube(.042, .2, 20), x, 2.463, .08, Math.PI / 2)
-      for (const s of [-1, 1]) {
-        for (const ring of [.039, .026, .013]) at(ring === .026 ? dark : c, new T.TorusGeometry(ring, .0048, 6, 20).rotateY(Math.PI / 2), x + s * .1, 2.463, .08)
-        at(straw, new T.TorusGeometry(.0432, .0032, 5, 20).rotateY(Math.PI / 2), x + s * .055, 2.463, .08)
-        at(straw, block(.006, .034, .004), x + s * .055, 2.425, .123, s * .4)
-      } }
+    // A rolled sleeping mat, tied twice with hemp string. Thickness and straw vary with its place on the timber.
+    if (k < .35) { const tape = colour(), step = Math.round(Math.abs(x) * 100)
+      const radius = .039 + (step % 5) * .0012, y = 2.42 + radius * settled, mat = rolledMat(radius, .2)
+      at(rushes[step % rushes.length], mat.rush, x, y, .08)
+      for (const part of mat.binding) at(tape, part, x, y, .08)
+      for (const part of mat.string) at(hemp, part, x, y, .08) }
     else if (k < .65) { const c = colour(), tall = .048 + r() * .02, turn = (r() - .5) * .06
       at(c, soft(.2, tall, .13, .006), x, 2.421 + tall / 2, .074, turn); at(c, soft(.208, .014, .138, .004), x, 2.418 + tall, .074, turn)
       at(straw, block(.007, tall + .012, .142), x + .045, 2.423 + tall / 2, .074, turn)

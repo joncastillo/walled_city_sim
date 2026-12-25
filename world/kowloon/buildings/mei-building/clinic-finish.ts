@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
 import { joineryBox, joineryFinish, peels, wallFinish } from './clinic-walls'
+import { clinicFitout } from './clinic-fitout'
 import { span, tall, wallTexel } from './wall-pictures/clinic'
 import { painted } from '../../../../materials/scans'
 import wallPaint from '../../../../components/architecture/b1-parts/paint/painted-clinicwall-color.webp'
@@ -167,6 +168,7 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
   })
   meshes.push(curls.mesh(finish.wall))
   parent.add(...meshes)
+  clinicFitout(parent, room, runs)
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number) => {
     const box = new T.BoxGeometry(w, h, d)

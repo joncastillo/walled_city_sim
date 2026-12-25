@@ -82,6 +82,20 @@ export function random(seed: number) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
 
+// A see-through twin of a material, made once. Parts whose colours carry a fourth number (how clear each point is)
+// are drawn with it: lace, knits and frayed edges, which the owner asked for on 2026-12-25.
+const sheerTwins = new WeakMap<T.Material, T.Material>()
+function seeThrough(mat: T.Material) {
+  let twin = sheerTwins.get(mat)
+  if (!twin) {
+    twin = mat.clone()
+    twin.transparent = true
+    twin.alphaTest ||= .02      // a wholly clear spot hides nothing behind it
+    sheerTwins.set(mat, twin)
+  }
+  return twin
+}
+
 // Only pass stationary geometry. Bake local transforms and batch by material.
 // The merge moves each shape itself, which spoils it for whoever copies the same shape later. Set 'copies' where more
 // is still built afterwards: the merge then works on copies of its own and gives their memory back.
@@ -139,7 +153,13 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
     if ((mat as T.MeshStandardMaterial).vertexColors && !geo.attributes.color)
       geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3))
     if (spatial && section) cell += section(center,obj)
-    const key = mat.uuid + cell
+    // Colours of four numbers cannot be joined with colours of three, so a see-through part goes into a batch of
+    // its own and every other part stays solid.
+    if (geo.attributes.color?.itemSize === 4) mat = mat.transparent ? mat : seeThrough(mat)
+    // Shapes can be joined only when they carry the same kinds of data (colours of three or four numbers, a water
+    // surface's own marks), so each mix gets a batch of its own. One odd shape must not stop the whole street.
+    const kinds = Object.keys(geo.attributes).sort().map(name => name + geo.attributes[name].itemSize).join()
+    const key = mat.uuid + kinds + cell
     const bucket: Bucket = buckets.get(key) ?? { mat, list: [], docs: [], parts: [] }
     bucket.list.push(geo)
     for (const part of bakedParts(obj)) bucket.parts.push(part)

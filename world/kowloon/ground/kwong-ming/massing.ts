@@ -1,9 +1,12 @@
 import { checkWing } from '../../../../tools-project/check-wing'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { upperRender } from '../../../../materials/upper-render'
+import { wallFinish } from '../../../../materials/wall-finish'
 import { litWindow } from '../../../../components/architecture/lit-window'
 import { box, rod } from '../../../../engine/objects'
-import { parapet, sashes, sill, upperStructure, outshoots, airing } from './upper-face'
+import { parapet } from './parapet'
+import { sashes, sill, upperStructure, outshoots, airing } from './upper-face'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -54,15 +57,30 @@ function windowCage(edge: T.Group, x: number, y: number, seed: number) {
   for (const part of edge.children.slice(from)) tag(part, 'lane-upper-grating')
 }
 
-export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string, T.Group>) {
+// The wall shader wears the edges of whatever its UVs call 0 to 1, so each face of a block has to span that once.
+// Left in metres, the whole face counts as a chipped corner and the render is painted out.
+function faceUVs(geometry: T.BufferGeometry, height: number) {
+  const { position, normal, uv } = geometry.attributes
+  geometry.computeBoundingBox()
+  const { min, max } = geometry.boundingBox!
+  for (let i = 0; i < position.count; i += 3) {
+    const flat = Math.abs(normal.getY(i)) > .5, tx = normal.getZ(i), tz = -normal.getX(i)
+    const along = [0, 1, 2].map(k => flat ? position.getX(i + k) : position.getX(i + k) * tx + position.getZ(i + k) * tz)
+    const from = flat ? min.x : Math.min(...along), wide = (flat ? max.x : Math.max(...along)) - from
+    for (let k = 0; k < 3; k++) uv.setXY(i + k, (along[k] - from) / wide,
+      flat ? (position.getZ(i + k) - min.z) / (max.z - min.z) : (position.getY(i + k) - base) / height)
+  }
+}
+
+export function massing(g: T.Group, roots: ReadonlyMap<string, T.Group>) {
+  const wall = upperRender(wallFinish('plaster', 45, undefined, .45), base, storey)
   const glass = new T.MeshLambertMaterial({ color: '#1d272c' })
   for (const [index, { id, ring, floors }] of blocks.entries()) {
     const height = (floors - 1) * storey
     const shape = new T.Shape(ring.map(p => new T.Vector2(p.x, -p.z)))
     const geometry = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
-    const uv = geometry.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3, uv.getY(i) / 3)
     geometry.rotateX(-Math.PI / 2).translate(0, base, 0)
+    faceUVs(geometry, height)
     const block = tag(new T.Mesh(geometry, wall), 'lane-upper-block')
     block.name = id
     g.add(block)

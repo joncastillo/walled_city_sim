@@ -4,6 +4,8 @@ import { textureURL } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { aged } from '../../../materials/oxidation'
 import { pbrFinish } from '../../../materials/pbr/maps'
+import { caseFittings } from './fittings'
+import { packet } from './pack'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
@@ -28,15 +30,16 @@ function slidingGlass(g: T.Group, width: number, height: number, depth: number) 
     const r = random(4409)
     c.fillStyle = 'rgba(207,224,220,.07)'
     c.fillRect(0, 0, 256, 512)
-    // Fingerprints by the pull, wiping arcs, and dust settled along the foot.
-    for (let i = 0; i < 70; i++) {
-      c.fillStyle = `rgba(225,222,205,${.04 + r() * .09})`
-      c.beginPath(); c.ellipse(190 + (r() - .5) * r() * 200, 250 + (r() - .5) * 220, 3 + r() * 6, 5 + r() * 9, r(), 0, 7); c.fill()
+    // Fingerprints by the pull, faint wiping streaks, and dust settled along the foot.
+    for (let i = 0; i < 45; i++) {
+      c.fillStyle = `rgba(225,222,205,${.025 + r() * .05})`
+      c.beginPath(); c.ellipse(205 + (r() - .5) * r() * 90, 250 + (r() - .5) * 130, 2 + r() * 3, 3 + r() * 5, r(), 0, 7); c.fill()
     }
-    c.lineWidth = 9
-    for (let i = 0; i < 7; i++) {
-      c.strokeStyle = `rgba(230,236,230,${.03 + r() * .05})`
-      c.beginPath(); c.arc(r() * 256, r() * 512, 30 + r() * 90, r() * 6, r() * 6); c.stroke()
+    c.lineWidth = 2
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 220, y = r() * 440
+      c.strokeStyle = `rgba(230,236,230,${.025 + r() * .04})`
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y - 6 - r() * 14, x + 40 + r() * 50, y + r() * 10); c.stroke()
     }
     const dust = c.createLinearGradient(0, 430, 0, 512)
     dust.addColorStop(0, 'rgba(150,132,100,0)')
@@ -58,9 +61,10 @@ function slidingGlass(g: T.Group, width: number, height: number, depth: number) 
 // A glazed counter cabinet of cigarettes with invented brands. Base at the origin, front faces +Z.
 export function cigaretteCase(width = .64, height = .92, seed = 88) {
   const g = new T.Group(), r = random(seed), frame = aged('#a9aaa3'), depth = .19
-  box(g, [0, height / 2, .008], [width, height, .016], '#d8d4c4')
-  for (const s of [-1, 1]) box(g, [s * (width / 2 - .012), height / 2, depth / 2], [.024, height, depth], frame)
-  for (const y of [.014, height - .205, height - .012]) box(g, [0, y, depth / 2], [width, .026, depth], frame)
+  // The sides, rails and back are stepped by about a millimetre, so no two of their faces share a plane.
+  box(g, [0, height / 2 + .0008, .008], [width, height, .016], '#d8d4c4')
+  for (const s of [-1, 1]) box(g, [s * (width / 2 - .0112), height / 2, depth / 2], [.024, height, depth], frame)
+  for (const y of [.014, height - .205, height - .012]) box(g, [0, y, depth / 2 - .0012], [width, .026, depth], frame)
   const sign = new T.Mesh(new T.PlaneGeometry(width - .05, .168), printed('prop-cigarette-sign'))
   sign.position.set(0, height - .108, depth - .004)
   g.add(sign)
@@ -80,7 +84,9 @@ export function cigaretteCase(width = .64, height = .92, seed = 88) {
         // A short pile on its back. Each pack rests on the one beneath.
         const count = 1 + Math.floor(r() * 3)
         for (let j = 0; j < count; j++) {
-          const pack = box(g, [x, y + .014 + j * .022, .108 + .018 * (r() - .5)], [.055,.088,.022], packs[brand])
+          const pack = packet(packs[brand])
+          g.add(pack)
+          pack.position.set(x, y + .014 + j * .022, .108 + .018 * (r() - .5))
           pack.rotation.set(-Math.PI/2, (r() - .5) * .10, 0, 'YXZ')
         }
         continue
@@ -88,10 +94,13 @@ export function cigaretteCase(width = .64, height = .92, seed = 88) {
       const retreat = i === missing || r() < .21 ? .055 : 0
       const lean = r() ** 3 * .22
       const lift = .044 * Math.cos(lean) + .011 * Math.sin(lean)
-      const pack = box(g, [x, y + .003 + lift, .135 - retreat + .028 * (r() - .5)], [.055, .088, .022], packs[brand])
+      const pack = packet(packs[brand])
+      g.add(pack)
+      pack.position.set(x, y + .003 + lift, .135 - retreat + .028 * (r() - .5))
       pack.rotation.set(-lean, (r() - .5) * .24, 0, 'YXZ')
     }
   }
   slidingGlass(g, width - .05, height - .23, depth)
+  caseFittings(g, width, height, depth, Array.from({ length: rows }, (_, row) => .03 + row * gap))
   return g
 }

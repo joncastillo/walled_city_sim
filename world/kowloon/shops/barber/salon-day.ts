@@ -17,6 +17,7 @@ import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf } from './salon-manner'
 import { salonTalk } from './salon-talk'
+import { stepsAt, type Step } from './salon-steps'
 import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from '../../../../components/characters/people/pose'
 import walkData from './salon-walks.json'
 
@@ -30,7 +31,7 @@ function tools() {
   const make = (build: (g: T.Group) => void) => { const g = new T.Group(); build(g); return g }
   // The shop's own combs and scissors, stood up so the teeth and rings hang as the hand holds them.
   const dressing = () => {
-    const one = barberComb(combFinish('black'), .175, .032)
+    const one = barberComb(combFinish('black'), .175, .032, .004, 5)
     one.rotation.x = Math.PI / 2
     return one
   }
@@ -107,9 +108,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   laidScissors.children[0].rotation.x = 0
   laidScissors.rotation.set(0, .6, 0)
   laidScissors.position.copy(tray).y += .002
-  const sweeping = broom()
+  const sweeping = broom(79, 'grass', '#1c130d')
   sweeping.visible = false
-  const lock = hairLock()
+  const lock = hairLock('salon-lock', 5, .007, .006, .09)
+  // The short ends the comb holds off the nape for the blades: finer, more of them and hardly any sag.
+  const napeLock = hairLock('salon-nape-lock', 9, .0022, .0011, .045)
 
   shop.updateMatrixWorld(true)
   const stowedBase = stowed.getWorldPosition(v())
@@ -449,6 +452,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('home')
   walk('behind', 'bow')
   // The comb lifts a little hair at the nape and the scissors cut along it, from behind.
+  // The stretches of the beat in which he is cutting: not while he talks or sits back to look.
+  const CUTS = [[1.9, 3.15], [4, 4.45], [8.65, 9.5]]
+  const cutting = (t: number) => CUTS.some(([from, to]) => t >= from && t <= to)
   const nape = (side: 'L' | 'R', az: number, el: number) => {
     // Far enough out that the blade tips meet the hair and do not sink into it.
     const at = scalp(az, el, side === 'L' ? .075 : .132)
@@ -803,14 +809,19 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (!table) {
       // With the broom the hips stay up, or its handle meets his thigh.
       const soft = name.includes('sweep') ? reachLeg : reachLeg * .985
-      const raw = clip.map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3], soft))
+      // Where the rolling shoes really put the ankles.
+      const under = (r: number[], i: number, reach?: number) => {
+        const { L, R } = stepsAt(clip, i / 30, sole)
+        return need(r[0], r[1], r[2], at(r[4] + L.a, sole + r[6] + L.rise, r[5] + L.b), at(r[7] + R.a, sole + r[9] + R.rise, r[8] + R.b), r[3], reach)
+      }
+      const raw = clip.map((r, i) => under(r, i, soft))
       const wide = (list: number[], n: number, join: (near: number[]) => number) =>
         list.map((_, i) => join(Array.from({ length: n * 2 + 1 }, (_, k) => list[Math.min(list.length - 1, Math.max(0, i + k - n))])))
       const mean = (near: number[]) => near.reduce((sum, x) => sum + x, 0) / near.length
       sinks.set(name, table = wide(wide(wide(raw, 4, near => Math.max(...near)), 5, mean), 3, mean))
       // The stances at either end are not walking: they keep the standing reach. In stride the legs stop just
       // short of straight, where a knee would snap back and forth with the least movement of the hip.
-      const ends = [clip[0], clip[clip.length - 1]].map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3]))
+      const ends = [0, clip.length - 1].map(i => under(clip[i], i))
       table.forEach((x, i) => {
         const near = ease(1 - Math.min(i, table!.length - 1 - i) / 12)
         table![i] = x + (ends[i < table!.length / 2 ? 0 : 1] - x) * near
@@ -852,6 +863,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Feet and body first: the hands' targets are measured from them.
     let a: number, b: number, yaw: number, bob = 0, stride = 0, row: number[] | null = null
     let left = 0, right = 0
+    let steps: { L: Step, R: Step } | null = null
     const clip = beat.to ? walks[beat.station + '-' + beat.to] : null
     if (clip) {
       const f = Math.min(clip.length - 2, Math.floor(t * 30)), s = Math.min(1, t * 30 - f)
@@ -862,6 +874,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       left = -(ankleL.x - origin.x - a) * Math.sin(yaw) - (ankleL.z - origin.z - b) * Math.cos(yaw)
       right = -(ankleR.x - origin.x - a) * Math.sin(yaw) - (ankleR.z - origin.z - b) * Math.cos(yaw)
       stride = ease(Math.min(t, beat.seconds - t) / .6)
+      steps = stepsAt(clip, t, sole)
     } else {
       ({ a, b, yaw } = stance(beat.station))
       const cos = Math.cos(yaw), sin = Math.sin(yaw)
@@ -969,8 +982,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     bones.torso.rotation.y += .45 * twist
     bones.torso.rotation.z += 1.4 * roll - .25 * side
     model.updateMatrixWorld(true)
-    plant(bones, 'L', ankleL, yaw)
-    plant(bones, 'R', ankleR, yaw)
+    for (const [side, ankle] of [['L', ankleL], ['R', ankleR]] as const) {
+      const step = steps?.[side]
+      if (step) ankle.set(ankle.x + step.a, ankle.y + step.rise, ankle.z + step.b)
+      plant(bones, side, ankle, step?.yaw ?? yaw)
+      if (step) bones[`ankle${side}`].quaternion.multiply(flick.setFromAxisAngle(v(1, 0, 0), -step.pitch))
+    }
     // Looking at someone takes over from the work.
     // The lead grows from nothing at the start of an action, or the head would snap.
     const soon = beat.pose ? beat.pose(Math.min(beat.seconds, t + .28 * ease(t / .45))) : pose
@@ -1186,6 +1203,13 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     }
     strew(now)
     drop(now)
+    napeLock.mesh.visible = beat.name === 'trim the nape' && cutting(t) && (hail < 0 || hail > 3.4)
+    if (napeLock.mesh.visible) {
+      // From the hairline to the middle of the comb's teeth, never drawn out longer than nape hair is.
+      const root = scalp(0, -.72, -.002)()
+      const teeth = held.comb.localToWorld(v(.02, -.012, 0)).sub(root).clampLength(0, .055)
+      napeLock.set(root, teeth.add(root))
+    }
     return { beat: beat.name, index: i, t, walking: !!clip, toolR, toolL, pose }
   }
 
@@ -1209,7 +1233,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   falling.name = 'salon-snips'
   falling.frustumCulled = false
   function drop(now: number) {
-    const t = now - starts[trimming], snipping = t > 2 && t < 4.4 || t > 8.7 && t < 11.3
+    // Each snip is in the air for .55 s after its cut.
+    const t = now - starts[trimming], snipping = CUTS.some(([from, to]) => t >= from && t <= to + .55)
     falling.visible = snipping
     if (!snipping) return
     const root = scalp(0, -.85, .03)()
@@ -1221,7 +1246,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       tuft.position.z += (noise(5 * i + turn) - .2) * .07
       tuft.position.y = Math.max(.01, root.y - 3.6 * age * age)
       tuft.rotation.set(age * 7 + i, i * 2.4, age * 5)
-      tuft.scale.setScalar(.35 + .4 * noise(7 * i + turn))
+      // Only what was cut while the blades were on her hair.
+      tuft.scale.setScalar(cutting(t - age) ? .35 + .4 * noise(7 * i + turn) : 0)
       tuft.updateMatrix()
       falling.setMatrixAt(i, tuft.matrix)
     }
@@ -1846,9 +1872,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     return new T.Mesh(new T.PlaneGeometry(.17, .085), new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
   }
 
-  // A lock of her hair drawn out in three thin strands, from the root on her head to wherever his fingers hold it.
-  function hairLock() {
-    const STRANDS = 5, POINTS = 9
+  // A lock of her hair drawn out in thin strands, from the root on her head to wherever it is held. spread is the
+  // gap between strands at the root, half their half-width, and it sags while shorter than taut.
+  function hairLock(name: string, STRANDS: number, spread: number, half: number, taut: number) {
+    const POINTS = 9
     const geometry = new T.BufferGeometry()
     const position = new T.BufferAttribute(new Float32Array(STRANDS * POINTS * 2 * 3), 3)
     const index: number[] = []
@@ -1859,7 +1886,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     geometry.setAttribute('position', position)
     geometry.setIndex(index)
     const mesh = new T.Mesh(geometry, new T.MeshLambertMaterial({ color: '#2a1d14', side: T.DoubleSide }))
-    mesh.name = 'salon-lock'
+    mesh.name = name
     mesh.frustumCulled = false
     const along = new T.Vector3(), across = new T.Vector3(), point = new T.Vector3(), bend = new T.Vector3()
     return {
@@ -1867,14 +1894,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // From root to tip, sagging while it is slack.
       set(root: T.Vector3, tip: T.Vector3) {
         along.subVectors(tip, root)
-        const slack = Math.max(.004, .09 - along.length())
+        const slack = Math.max(.004, taut - along.length()) * (taut / .09)
         across.crossVectors(along, v(0, 1, 0)).normalize()
         for (let s = 0; s < STRANDS; s++) for (let i = 0; i < POINTS; i++) {
-          const u = i / (POINTS - 1), side = (s - 2) * .007
+          const u = i / (POINTS - 1), side = (s - (STRANDS - 1) / 2) * spread
           bend.copy(across).multiplyScalar(side * (1 - .65 * u))
           point.copy(root).addScaledVector(along, u).add(bend)
-          point.y -= slack * Math.sin(Math.PI * u) * (1 + .12 * s)
-          const wide = .006 * (1 - .5 * u)
+          point.y -= slack * Math.sin(Math.PI * u) * (1 + .48 * s / (STRANDS - 1))
+          const wide = half * (1 - .5 * u)
           for (const [j, e] of [[0, -1], [1, 1]] as const)
             position.setXYZ((s * POINTS + i) * 2 + j, point.x + across.x * wide * e, point.y + wide * e * .5, point.z + across.z * wide * e)
         }
@@ -1940,7 +1967,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   return {
-    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, cuttings, falling], person: self, update, seek, face: perform, beats, starts, duration: loop,
+    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, napeLock.mesh, cuttings, falling], person: self, update, seek, face: perform, beats, starts, duration: loop,
     held, targets: { tray, tea: teaAt, spray: sprayAt, comb: combAt, stowedGrip },
     // Her forearms and the note, for close looks at her fingers.
     herHands: reading.hands, note,

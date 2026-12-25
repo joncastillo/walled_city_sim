@@ -4,9 +4,10 @@
 // inferred.
 import * as T from 'three'
 import { add, bag, broomAt, carton, cord, doorFrame, doorLeaf, finish, hat, hookRail, onWall, papers, photo, riceBin, sandals, sheet, shirt, shrine,
-  socket, splashback, switchRun, thermos, windowFrame } from './flat-kit'
+  socket, splashback, switchRun, thermos } from './flat-kit'
 import type { Face } from './flat-shell'
 import type { Shell } from './tenth-shell'
+import { tenthWindow } from './tenth-window'
 
 const north: Face = { from: [0, 0], to: [3.35, 0], seed: 111, holes: [{ u: [.28, 1.14], h: [0, 2.05] }],
   marks: [{ kind: 'rub', u: 2.4, h: 1.5, w: 1.7, t: .35 }, { kind: 'damp', u: 3.0, h: 2.3, w: .7, t: .45 }, { kind: 'hands', u: .18, h: 1.1, w: .2, t: .5 }] }
@@ -44,7 +45,7 @@ function fitOut(g: T.Group) {
 
   // East: stove tiles under the window, the calendar by the drawers.
   splashback(e, .92, 2.08, .76, 1.4, 23)
-  windowFrame(e, 1.38, 2.04, 1.45, 2.08, ['#3f6478', '#d9cfae'], '#8a8a72')
+  tenthWindow(e, { u: [1.38, 2.04], h: [1.45, 2.08], cloth: ['#3f6478', '#d9cfae'], paint: '#8a8a72', hinge: 'right', seed: 1057 })
   sheet(e, 3.2, 1.62, .22, .34, -.015, papers.calendar)
   socket(e, 2.98, .98)
   const hooks = hookRail(e, 3.6, 1.74, .34, 2)
@@ -52,7 +53,7 @@ function fitOut(g: T.Group) {
   bag(e, hooks[1], '#5a6a3c')
 
   // South: the window over the bunk.
-  windowFrame(s, .4, 1.92, 1.68, 2.23, ['#56704a', '#e0d2a8'], '#8a8a72')
+  tenthWindow(s, { u: [.4, 1.92], h: [1.68, 2.23], cloth: ['#56704a', '#e0d2a8'], paint: '#8a8a72', hinge: 'left', seed: 1063 })
   for (const [u, turn, seed] of [[.45, .02, 13], [.93, -.03, 14], [1.4, .015, 15]] as const) sheet(s, u, .9, .45, .56, turn, papers.newsprint(seed), .025)
 
   // The washroom box: its door, the hat by it, and a broom behind.

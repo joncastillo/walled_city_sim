@@ -53,3 +53,46 @@ export function wearEdges(c: CanvasRenderingContext2D, W: number, H: number, r: 
   }
   c.restore()
 }
+
+// A sign writer's regular script, steadier than the wall hand above: each stroke has the pressure of its kind.
+// A stroke is "k x,y x,y ...", where k is h (level), v (upright), p (falling left), n (falling right),
+// d (dot), t (flick or hook). Three or more points make a smooth curve. Boxes are 100 wide and high.
+const pressure: Record<string, number[]> = {
+  // Width along the stroke, evenly spaced from where the brush lands to where it leaves.
+  h: [1.08, .84, .74, .72, .74, .8, .92, 1.26, 1.02],
+  v: [1.3, 1.06, .96, .92, .92, .94, .98, 1, .82],
+  p: [1.28, 1.14, 1.04, .94, .82, .68, .5, .32, .12],
+  n: [.44, .56, .7, .86, 1.06, 1.3, 1.56, 1.02, .14],
+  d: [.3, .52, .76, 1, 1.24, 1.44, 1.48, 1.26, .7],
+  t: [1.34, 1.16, .96, .8, .64, .5, .36, .24, .1],
+}
+
+export function signGlyph(c: CanvasRenderingContext2D, strokes: string[], x: number, y: number, w: number, h: number, width: number, r: () => number) {
+  for (const s of strokes) {
+    const [kind, ...pairs] = s.split(' ')
+    const p = pairs.map(q => {
+      const [u, v] = q.split(',').map(Number)
+      return [x + (u / 100 - .5) * w, y + (v / 100 - .5) * h]
+    })
+    // Catmull-Rom through the points, sampled finely.
+    const path: number[][] = []
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[Math.max(0, i - 1)], b = p[i], d = p[i + 1], e = p[Math.min(p.length - 1, i + 2)]
+      const n = Math.ceil(Math.hypot(d[0] - b[0], d[1] - b[1]) / Math.max(.6, width * .08))
+      for (let k = i ? 1 : 0; k <= n; k++) {
+        const t = k / n
+        path.push([0, 1].map(j => .5 * (2 * b[j] + (d[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * t * t
+          + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * t * t * t)))
+      }
+    }
+    const profile = pressure[kind], load = .95 + r() * .1
+    path.forEach(([px, py], i) => {
+      const at = i / (path.length - 1) * (profile.length - 1), k = Math.min(profile.length - 2, Math.floor(at))
+      const half = width * load * (profile[k] + (profile[k + 1] - profile[k]) * (at - k)) / 2
+      c.beginPath()
+      // The flat of the brush is held at a slant, so ends and shoulders come out angled.
+      c.ellipse(px + (r() - .5) * width * .03, py + (r() - .5) * width * .03, half * 1.08, half * .86, -.7, 0, 7)
+      c.fill()
+    })
+  }
+}

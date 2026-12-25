@@ -1,18 +1,21 @@
-"""Overnight: merge the rented workers' branches, check, and push to main, again and again.
+"""Merge the helpers' patches, check, and push to main, again and again. How to use it: docs-project/merge-patches.md
 
     python tools-project/rented-agents/push_loop.py [minutes between rounds, default 20]
 
-The merge page (merge_page.py) asks for rounds through .local/fable-fleet/merge-requests.json: one machine, several,
-or all. A request starts a round at once. .local/fable-fleet/merge-mode.json {"auto": false} stops the rounds this
-loop starts by itself, so only what the page asks for is merged.
+The merge page (merge_page.py) asks for rounds through .local/fable-fleet/merge-requests.json. A request starts a
+round at once. .local/fable-fleet/merge-mode.json {"auto": false} stops the rounds this loop starts by itself, so only
+what the page asks for is merged.
 
-Each round: pull.py (real merges of every worker branch), merge main, tsc, check:modules, check:seams,
+Each round: merge_patches.py (the patches the helpers sent), merge main, tsc, check:modules, check:seams,
 npm run build, the release's allowed-file check, then push. A round that fails any check pushes nothing and says
-why in .local/fable-fleet/push.log; the next round tries again with whatever the workers have repaired by then.
+why in .local/fable-fleet/push.log.
 Re-baked light maps are put back, not committed: only the releaser commits those.
 Do not use git in this checkout by hand while this runs.
+
+Until 2026-12-26 a round also merged each rented machine's whole branch (pull.py). Every machine is a contributor
+helper now and sends patches, so that step is gone. pull.py is still there for saving work from a machine by hand.
 """
-import json, pathlib, re, subprocess, sys, time
+import json, os, pathlib, re, subprocess, sys, time
 
 from allow_check import refused
 
@@ -23,6 +26,7 @@ MODE, ASKED = LOG.with_name('merge-mode.json'), LOG.with_name('merge-requests.js
 # How many contributor patches go into one round. It doubles after a round that reached main and halves after one the
 # seam check stopped, so a faulty patch ends up alone in a round and is dropped (see merge_patches.py).
 BATCH, MOST_BATCH = LOG.with_name('merge-batch.json'), 16
+MOST_REVIEWED = 64      # the owner read these one by one on the review page, so more of them go into a round
 FAILED = LOG.with_name('push-fail.txt')      # the whole output of the check that last failed
 
 
@@ -54,14 +58,16 @@ def merge_main():
     return False
 
 
-def round_(only=(), people=False):
-    """Merge the contributors' patches and the workers (all, or only the machines named), check everything, push.
-    people: also the patches of contributors who are not the owner's own machines (asked for on the merge page)."""
-    size = max(1, min(MOST_BATCH, int(read(BATCH, {}).get('size', 4))))
-    resize = lambda new: BATCH.write_text(json.dumps({'size': max(1, min(MOST_BATCH, new))}), encoding='utf-8')
-    if not only:
-        say('contributors (up to %d):' % size, ' | '.join(run(sys.executable + ' tools-project/contribute/merge_patches.py --most %d' % size + (' --all' if people else ''), 3600)[1].splitlines())[:700])
-    say('workers:', ' | '.join(line[:90] for line in run(sys.executable + ' tools-project/rented-agents/pull.py ' + ' '.join(only), 3600)[1].splitlines() if re.match(r'\d{8} ', line)))
+def round_(people=False, reviewed=False):
+    """Merge the contributors' patches, check everything, push.
+    people: also the patches of contributors who are not the owner's own machines (asked for on the merge page).
+    reviewed: only the patches the owner accepted on the review page."""
+    most = MOST_REVIEWED if reviewed else MOST_BATCH
+    size = max(1, min(most, int(read(BATCH, {}).get('size', 4))))
+    resize = lambda new: BATCH.write_text(json.dumps({'size': max(1, min(most, new))}), encoding='utf-8')
+    which = ' --all --reviewed' if reviewed else ' --all' if people else ''
+    more = {'ids': 'reviewed' if reviewed else 'contributors' if people else 'own'}      # what to ask for when this round leaves patches behind
+    say('contributors (up to %d%s):' % (size, ', accepted by the owner' if reviewed else ''), ' | '.join(run(sys.executable + ' tools-project/contribute/merge_patches.py --most %d' % size + which, 3600)[1].splitlines())[:700])
     if not merge_main():
         return
     if run('git rev-list --count origin/main..HEAD')[1] == '0':
@@ -78,7 +84,7 @@ def round_(only=(), people=False):
                 say(taken[-80:])
                 resize(size // 2)
                 if not re.search(r': 0 taken back', taken):
-                    ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': 'all', 'at': 'after taking patches back'}]), encoding='utf-8')
+                    ASKED.write_text(json.dumps(read(ASKED, []) + [dict(more, at='after taking patches back')]), encoding='utf-8')
             return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*|ERROR: [^\n]*', out) or [out[-300:]])[0][:300], '(all of it: .local/fable-fleet/push-fail.txt)')
     # run() trims its output, so the first line may have lost its leading space: take the name after the status letters.
     dirty = [line.split(None, 1)[1] for line in run('git status --porcelain')[1].splitlines()]
@@ -100,8 +106,8 @@ def round_(only=(), people=False):
         run(sys.executable + ' tools-project/contribute/merge_patches.py --accept', 600)
         say('records:', run(sys.executable + ' tools-project/contribute/record_tries.py', 600)[1][-160:])
         # More patches wait: go round again at once.
-        if not only and len(run(sys.executable + ' tools-project/contribute/merge_patches.py --list', 600)[1].splitlines()) > 0:
-            ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': 'all', 'at': 'more patches wait'}]), encoding='utf-8')
+        if len(run(sys.executable + ' tools-project/contribute/merge_patches.py --list' + (' --reviewed' if reviewed else ''), 600)[1].splitlines()) > 0:
+            ASKED.write_text(json.dumps(read(ASKED, []) + [dict(more, at='more patches wait')]), encoding='utf-8')
 
 
 def read(path, default):
@@ -109,6 +115,11 @@ def read(path, default):
     except (OSError, ValueError): return default
 
 
+if not LOG.parent.is_dir():
+    sys.exit('The merge data is missing: %s\nRun this in the folder that holds it. See docs-project/merge-patches.md.' % LOG.parent)
+LOG.with_name('push-loop.pid').write_text(str(os.getpid()), encoding='utf-8')      # the review page reads it to see that this loop is alive
+say('started.', 'An automatic round every %d minutes.' % (WAIT // 60) if read(MODE, {}).get('auto', True)
+    else 'Automatic rounds are off: waiting for Merge accepted on the review page.', '%d request(s) wait already.' % len(read(ASKED, [])))
 last = 0
 while True:
     try:
@@ -116,9 +127,14 @@ while True:
         if asked:
             # What the merge page asked for comes first and at once.
             ASKED.write_text('[]', encoding='utf-8')
-            people = any(one['ids'] == 'contributors' for one in asked)
-            everything = people or any(one['ids'] == 'all' for one in asked)
-            round_(() if everything else sorted({mid for one in asked for mid in one['ids']}), people)
+            # 'contributors': every waiting patch. 'own': those of the rented machines. Any other: only what the owner accepted.
+            kinds = {one['ids'] if isinstance(one['ids'], str) else '' for one in asked}
+            if 'contributors' in kinds:
+                round_(people=True)
+            elif 'own' in kinds:
+                round_()
+            else:
+                round_(reviewed=True)
             last = time.time()
         elif read(MODE, {}).get('auto', True) and time.time() - last >= WAIT:
             round_()

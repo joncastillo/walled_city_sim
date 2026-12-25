@@ -171,7 +171,10 @@ export function salonBack(g: T.Group, x: number, z: number) {
     place(wallSheet(calendar), 2.004, 1.66, 3.45, Math.PI / 2)
     place(hungSmock('#6f8f8a', 5), 2.32, 1.72, 5.075, Math.PI)
     place(hungSmock('#b9b3a0', 11), 2.86, 1.66, 5.075, Math.PI)
-    place(broom(91), 3.14, y, 4.98, -Math.PI / 2)
+    // Stood far enough out for its head to clear the wall, the handle tipped back to rest on it.
+    const spare = broom(91)
+    spare.rotation.z = -.058
+    place(spare, 3.14, y, 4.87, -Math.PI / 2)
     place(bareBulb(), 2.65, 2.675, 3.7)
     // Old limewash on the far wall, green to the same height as the sides.
     box(g, [x + 2.875, 1.95, z + 5.072], [1.75, 1.45, .012], wallFinish('paint', 83, '#9a9b93', .34))

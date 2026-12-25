@@ -6,6 +6,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { tier } from '../../../../engine/quality'
 import { layout } from './layout'
 import { salonProbe } from './indirect'
+import { mirrorWear } from './mirror-wear'
 
 export function salonMirror(x: number, z: number, mobile: boolean) {
   const width = 3.15, height = .98, reach = 8
@@ -18,6 +19,7 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
     pane.layers.set(1)
     pane.rotation.y = Math.PI / 2
     pane.position.set(x - layout.depth + 0.063, 1.43, z)
+    pane.add(mirrorWear(width, height))
     return tag(pane, 'shop-salon-mirror')
   }
   const high = !mobile && tier === 'high'
@@ -50,5 +52,6 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
   glass.layers.set(1)
   glass.rotation.y = Math.PI / 2
   glass.position.set(x - layout.depth + 0.063, 1.43, z)
+  glass.add(mirrorWear(width, height))
   return tag(glass, 'shop-salon-mirror')
 }

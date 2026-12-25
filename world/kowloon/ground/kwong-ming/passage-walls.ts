@@ -156,7 +156,7 @@ export function passageWalls(g: T.Group) {
   ]
   const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
   scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(
-    kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : kind === 'hollowblock' ? bareBlock(width * .8, height * .8, 31 + i) : patch(kind, width, height, 31 + i * 17, tint),
+    kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : kind === 'hollowblock' ? bareBlock(width * .8, height * .8, 31 + i) : patch(kind, width, height, 31 + i * 17, tint, y),
     kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
   // Plaster that has dropped off lies crumbled along the foot of the wall under its patch.
   scars.forEach(([side, x, , kind, width, , tint], i) => {

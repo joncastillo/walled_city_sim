@@ -1,11 +1,12 @@
 // The Kent cabinet, stocked row by row as P15 shows it: packs under cellophane two deep, cartons on the top shelf,
-// price tickets on the shelf lips and the metal trim of a case that has been opened all day for years.
+// behind a glazed front with its price tickets on the shelf lips.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { glossy } from '../../../../materials/shop-reflection'
 import { art, artMaterial } from './art'
-import { T, box, rod, place, glass, random } from './kit'
+import { T, box, place, random } from './kit'
 import { cabinetEnamel, cabinetWear } from './tobacco-cabinet'
+import { cabinetFront } from './tobacco-cabinet-front'
 
 // Pack art names for each shelf of the cabinet, top to bottom. null leaves a gap or an unreadable brand.
 const rows: (string | null)[][] = [
@@ -60,30 +61,16 @@ function cartonEnd(name: string, body: string, ink: string) {
   return new T.MeshStandardMaterial({ map, roughness: .4 })
 }
 
-// Prices in the keeper's red pen on scraps of card. The figures are inferred.
-function tickets(g: T.Group, width: number, depth: number) {
-  const r = random(517)
-  const cards = ['$7', '$6.5', '$8', '$5.5'].map((price, i) => new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(96, 48, c => {
-    c.fillStyle = ['#d9cfae', '#cfc6a8'][i % 2]; c.fillRect(0, 0, 96, 48)
-    c.fillStyle = '#8c2016'; c.font = 'bold 31px "Comic Sans MS",cursive'; c.textAlign = 'center'; c.fillText(price, 48, 35)
-    c.fillStyle = '#8a6a3055'; c.fillRect(0, 0, 96, 8)
-  }) }))
-  for (let i = 1; i < rows.length; i++) for (let k = 0; k < 2; k++) {
-    const ticket = new T.Mesh(new T.PlaneGeometry(.034, .017), cards[(i + k * 2) % 4])
-    const x = -width / 2 + .08 + k * .24 + r() * .14
-    place(g, ticket, x, .575 - i * .111 - .007, depth + .0005).rotation.z = (r() - .5) * .16
-  }
-}
-
 export function cigarettes(g: T.Group) {
   const width = .57, height = .87, depth = .15, frame = cabinetEnamel(), r = random(88)
-  box(g, [0, height / 2, .008], [width, height, .016], '#dcd8ca')
+  box(g, [0, height / 2, .008], [width, height, .016], frame)
   for (const side of [-1, 1]) {
     box(g, [side * (width / 2 - .01), height / 2, depth / 2], [.02, height, depth], frame)
-    place(g, new T.Mesh(new T.BoxGeometry(.024, height, .008), frame), side * (width / 2 - .012), height / 2, depth + .001)
+    box(g, [side * (width / 2 - .012), height / 2, depth + .001], [.024, height, .008], frame)
   }
-  place(g, new T.Mesh(new T.BoxGeometry(width, .02, .008), frame), 0, .012, depth + .001)
-  for (const y of [.012, height - .18, height - .008]) box(g, [0, y, depth / 2], [width, .016, depth], frame)
+  box(g, [0, .012, depth + .001], [width, .02, .008], frame)
+  // The floor of the case rests on its ledge.
+  for (const y of [.008, height - .18, height - .008]) box(g, [0, y, depth / 2], [width, .016, depth], frame)
   place(g, art('kent-header', width - .05, .17), 0, height - .092, depth + .002)
 
   const shape = new RoundedBoxGeometry(.045, .082, .022, 1, .0016)
@@ -110,14 +97,6 @@ export function cigarettes(g: T.Group) {
       pack.rotation.z = r() < .12 ? (r() - .5) * .16 : 0
     }
   }
-  tickets(g, width, depth)
-  // Bright aluminium angle down the front corners and over the top, held with a screw at each end.
-  const alu = new T.MeshStandardMaterial({ color: '#a9aba4', metalness: .75, roughness: .36 })
-  for (const x of [-width / 2, width / 2]) {
-    rod(g, [x, .004, depth + .004], [x, height - .002, depth + .004], .0045, alu, 8)
-    for (const y of [.035, height - .035]) rod(g, [x * .958, y, depth + .004], [x * .958, y, depth + .0075], .0045, '#5c5648', 8)
-  }
-  for (const y of [.002, height - .002, height - .178]) rod(g, [-width / 2, y, depth + .005], [width / 2, y, depth + .005], .0035, alu, 8)
-  box(g, [0, (height - .2) / 2, depth - .003], [width - .04, height - .22, .003], glass())
+  cabinetFront(g, width, height, depth, rows.length)
   cabinetWear(g, width, height, depth)
 }

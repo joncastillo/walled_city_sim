@@ -11,6 +11,7 @@ import { mop } from '../../../../components/household/balcony-things'
 import { pail } from '../../../../components/household/pail'
 import { refuseSack } from '../../../../components/props/street-litter'
 import { doorShrine } from '../../../../components/household/shrine/door-god'
+import { cockle, loosen, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { hideFromBake } from './stair-upper'
 import { fitted } from './layout'
 import { floorY, inner, stair, top } from './plan'
@@ -174,10 +175,20 @@ function northWall(g: T.Group, n: number) {
 }
 
 // Pasted paper cut from a painted sheet: 'from' to 'to' is the part of the sheet's width it takes.
-const sheets = new Map<'stairbills' | 'doorluck', T.MeshStandardMaterial>()
-function pasted(name: 'stairbills' | 'doorluck', wide: number, high: number, from: number, to: number, seed: number) {
-  let material = sheets.get(name)
-  if (!material) sheets.set(name, material = new T.MeshStandardMaterial({ map: paintedMap(name, 'color'), alphaTest: .5, roughness: .92 }))
+const sheets = new Map<string, T.MeshStandardMaterial>()
+function pasted(name: 'stairbills' | 'doorluck', wide: number, high: number, from: number, to: number, seed: number, old = false) {
+  const key = name + old
+  let material = sheets.get(key)
+  if (!material) {
+    material = new T.MeshStandardMaterial({ map: paintedMap(name, 'color'), color: old ? '#b5a88e' : '#ffffff', alphaTest: .5, roughness: .92 })
+    // Handbills cockle as the paste dries. The bump picture is one bill wide, and the sheet holds three.
+    if (name === 'stairbills') {
+      material.bumpMap = cockle(384, 29)
+      material.bumpMap.repeat.set(3, 1)
+      material.bumpScale = .8
+    }
+    sheets.set(key, material)
+  }
   const geometry = new T.PlaneGeometry(wide, high, 10, 14), at = geometry.attributes.position, uv = geometry.attributes.uv
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i) / wide, y = at.getY(i) / high
@@ -205,11 +216,21 @@ function southWall(g: T.Group, n: number) {
   flat(rubBand(length + .1), middle, along(middle, 1.0), .003, -slope)
   const r = random(331 + n * 17), count = 1 + (n * 7) % 4
   let x = stair.turn + .3 + r() * .5
+  const bills: { kind: number, x: number, above: number, tilt: number, layer: number }[] = []
   for (let i = 0; i < count && x < stair.entry - .25; i++) {
-    const kind = Math.floor(r() * 3)
-    flat(pasted('stairbills', .25, .375, kind / 3, (kind + 1) / 3, n + i), x, along(x, 1.28 + r() * .22), .005 + i * .0012, (r() - .5) * .14)
+    const kind = Math.floor(r() * 3), above = 1.28 + r() * .22, tilt = (r() - .5) * .14, last = bills.at(-1)
+    // A bill that laps the one before it is pasted over it.
+    bills.push({ kind, x, above, tilt, layer: last && x - last.x < .28 ? last.layer + 1 : 0 })
     x += .17 + r() * .42
   }
+  bills.forEach((bill, i) => {
+    const covered = bills[i + 1]?.layer > 0, seed = n * 5 + i
+    const paper = pasted('stairbills', .25, .375, bill.kind / 3, (bill.kind + 1) / 3, seed, covered || seed % 4 === 0)
+    // Cockled, one corner come unstuck with its shade on the wall; a covered bill is brushed nearly flat.
+    loosen(paper, 53 + seed, covered ? .003 : .016)
+    pasteSmear(paper, .25, .375, seed)
+    flat(paper, bill.x, along(bill.x, bill.above), .0055 + bill.layer * .0055, bill.tilt)
+  })
   // The ground floor's door is the street door.
   if (n) flat(pasted('doorluck', .48, .12, 0, 1, n), -2.2 + (r() - .5) * .05, y + 2.27, .004, (r() - .5) * .035)
 }

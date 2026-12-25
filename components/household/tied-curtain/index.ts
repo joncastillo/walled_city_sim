@@ -5,7 +5,8 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { weave } from '../cloth'
 
 // A printed cotton curtain on a slack wire, drawn to one side and tied with a cord, as a screen for a bed.
-// The wire runs along X at the given height, the cloth hangs about z = 0 and the tie pulls toward +X.
+// The wire runs along X at the given height, the cloth hangs about z = 0 and the tie pulls toward +X. Its free end
+// rests on a short bamboo upright lashed to the bed frame, so nothing crosses the wall above the bed.
 
 const top = 1.93, hem = .34, waist = 1.02, wireAt = 1.962, left = -.54, span = 1.07, rings = 9
 const tie = { x: .33, width: .15 }
@@ -108,7 +109,29 @@ function place(u: number, y: number): XYZ {
   return [x, y + swag + scallop, z]
 }
 
-export function tiedCurtain() {
+// The upright stands at x, behind the cloth at z = back, and its foot is at the given height on the frame.
+export type Stay = { x: number, back: number, foot: number }
+
+function upright(g: T.Group, { x, back, foot }: Stay) {
+  const bamboo = '#8f7440', node = '#5e4a28', twine = '#4c3c24', head = wireAt + .004
+  rod(g, [x, foot, back], [x, head + .024, back], .0115, bamboo, 10)
+  // The arm out over the bunk's edge to the wire, and the slat that braces it.
+  rod(g, [x, head - .006, back - .022], [x, head - .006, .012], .0085, bamboo, 8)
+  rod(g, [x, head - .11, back + .006], [x, head - .012, back + .074], .0045, bamboo, 6)
+  const ring = (y: number, radius: number, gauge: number, color: string, dx = 0, wide = 1) => {
+    const loop: XYZ[] = Array.from({ length: 13 }, (_, i) => {
+      const a = i / 12 * Math.PI * 2
+      return [x + dx + Math.cos(a) * radius * wide, y + Math.sin(a * 2) * gauge, back + Math.sin(a) * radius]
+    })
+    wire(g, loop, gauge, color)
+  }
+  for (const y of [foot + .17, foot + .42]) ring(y, .0118, .0022, node)
+  // Lashed side by side to the frame member just inside it, two turns at each place.
+  for (const y of [foot + .035, foot + .14]) for (const lift of [0, .007]) ring(y + lift, .0165, .0026, twine, -.012, 1.7)
+  for (const lift of [-.022, -.009]) ring(head + lift, .0132, .0024, twine)
+}
+
+export function tiedCurtain(stay: Stay) {
   const g = new T.Group()
   cotton ??= weave(new T.MeshStandardMaterial({ map: canvasMap(512, 768, print), side: T.DoubleSide }), span * 1.3, top - hem)
   const steel = new T.MeshStandardMaterial({ color: '#8b8c84', roughness: .4, metalness: .6 })
@@ -119,11 +142,10 @@ export function tiedCurtain() {
   g.add(fall)
   suspend(fall, span, top - hem, .05, .003, 1.5)
 
-  // The wire sags a little between a wall eye at the left and a cord from the ceiling at the right.
-  wire(g, [[-.63, wireAt + .004, 0], [-.2, wireAt - .006, 0], [.2, wireAt - .006, 0], [.57, wireAt + .004, 0]], .0045, steel)
+  // The wire sags a little between a wall eye at the left and the upright at the right.
+  wire(g, [[-.63, wireAt + .004, 0], [-.2, wireAt - .006, 0], [.25, wireAt - .006, 0], [stay.x, wireAt + .004, 0]], .0045, steel)
   box(g, [-.632, wireAt + .004, 0], [.008, .045, .032], '#4c4438')
-  rod(g, [.57, wireAt + .004, 0], [.575, 2.5, 0], .0022, '#6e5a3a', 6)
-  box(g, [.575, 2.5, 0], [.028, .008, .028], '#4c4438')
+  upright(g, stay)
   for (let i = 0; i < rings; i++) {
     const [x, y] = place(i / (rings - 1), top)
     const ring = new T.Mesh(new T.TorusGeometry(.013, .0027, 6, 14), steel)

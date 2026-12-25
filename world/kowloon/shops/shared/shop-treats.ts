@@ -24,7 +24,7 @@ export function shopTreats(g: T.Group) {
   ballTags(g)
   //net-balls>
   said('shop-net-balls')
-  put(pinwheels(), 3.6, 2.5, 1.5, Math.PI)
+  put(pinwheels(), 3.6, 2.5, 1.52, Math.PI)
   said('shop-pinwheels')
   put(moneyTin(.28), 3.04, 2.5, 1.5)
   //<money-tin
@@ -35,7 +35,11 @@ export function shopTreats(g: T.Group) {
   said('shop-lollipops')
   // Strung below the freezer lid's handle, so neither cuts through the other.
   put(comicLine(.6, 2), 3.82, .688, 1.274, Math.PI)
-  for (const x of [3.832, 3.208]) rod(g, [x, .692, 1.29], [x, .692, 1.272], .0022, '#77756c', 6)
+  // Two screw hooks in the freezer's face hold the string's ends.
+  for (const x of [3.832, 3.208]) {
+    rod(g, [x, .688, 1.2895], [x, .688, 1.2875], .0065, '#77756c', 12)
+    rod(g, [x, .688, 1.2875], [x, .688, 1.2645], .0022, '#77756c', 6)
+  }
   said('shop-comics')
   put(riceBarrel('\u{7d72}\u{82d7}\u{7c73}', '$3'), 4.73, 0, .27)
   said('shop-rice-silk')
@@ -43,7 +47,8 @@ export function shopTreats(g: T.Group) {
   said('shop-rice-glutinous')
   const crates: [string, string, boolean][] = [['#1f5a3c', '\u{7345}\u{738b}', true], ['#1f5a3c', '\u{7345}\u{738b}', true], ['#b3271e', '\u{6c7d}\u{6c34}', true]]
   for (const [i, [color, name, full]] of crates.entries()) {
-    put(beerCrate(color, name, full), 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
+    // On the top crate the returns go back where a bottle was sold, along the side and ends the tin's board leaves open.
+    put(beerCrate(color, name, full, i === 2 ? 'FFEFFEFFFFF-FFFFFEEFF-FF' : ''), 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
     said(i < 2 ? 'shop-beer-crate' : 'shop-soda-crate')
   }
 }

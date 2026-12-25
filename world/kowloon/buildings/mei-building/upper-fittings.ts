@@ -1,10 +1,11 @@
+import { brassNosings } from '../../../../components/architecture/brass-nosing'
 import { stoneFinish } from '../../../../components/props/worn-stone'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { clothesPeg, loosePeg } from '../../../../components/household/clothes-peg'
 import { roofScreed } from '../../../../components/architecture/roof-screed'
-import { pipeBand, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
+import { pipeBand, pipeRuns, pipeStay, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
 import { aged } from '../../../../materials/oxidation'
 import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
 
@@ -36,7 +37,7 @@ function pegTin(g: T.Group, x: number, y: number, z: number) {
 }
 
 export function upperFittings(parent: T.Group, sills: Sill[]) {
-  const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', wood = '#5b4330'
+  const iron = '#3a342e', rust = '#6a432b', wood = '#5b4330'
   const added: T.Group[] = []
   const storey = (n: number) => {
     const g = new T.Group()
@@ -48,11 +49,15 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
   // The brush floor: brass nosings on the stair, a skirting and a surface conduit on the west wall, window sills.
   {
     const n = 9, g = storey(n), y = floorY(n), h = floorY(n + 1) - y, rise = h / 16
+    // Each angle covers the front edge of its tiles or plank. The lane is where feet have worn the flight.
     about(g, 'home-core-steps', () => {
-      for (let i = 0; i < 8; i++) {
-        box(g, [stair.entry - i * stair.tread - .012, y + (i + 1) * rise + .022, (inner.north + stair.mid - .05) / 2], [.026, .008, stair.mid - .15 - inner.north], brass)
-        box(g, [stair.turn + i * stair.tread + .012, y + h / 2 + (i + 1) * rise + .022, (stair.mid + .05 + stair.south) / 2], [.026, .008, stair.south - stair.mid - .15], brass)
-      }
+      const low = (inner.north + stair.mid - .05) / 2, high = (stair.mid + .05 + stair.south) / 2
+      g.add(brassNosings(Array.from({ length: 8 }, (_, i) => [
+        { at: [stair.entry - i * stair.tread + .0148, y + (i + 1) * rise + .0045, low] as [number, number, number], yaw: Math.PI / 2,
+          long: .912 - (i * 5 % 3) * .007, seed: 9100 + i, trod: low + 3.67, seat: .0015 },
+        { at: [stair.turn + i * stair.tread - .011, y + h / 2 + (i + 1) * rise + .019, high] as [number, number, number], yaw: -Math.PI / 2,
+          long: .876 - (i * 7 % 3) * .008, seed: 9200 + i, trod: -2.63 - high, seat: .001 },
+      ]).flat()))
     })
     about(g, 'home-core-rail', () => {
       for (const [x, at, z] of [[stair.entry, y + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid + .09], [stair.entry, y + h + .9, stair.mid + .09]])
@@ -117,20 +122,25 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     g.add(screed)
   })
   about(g, 'shop-drainpipe', () => {
-    const outlet = roofOutlet(.105)
+    const outlet = roofOutlet(.105, .17)
     outlet.position.set(stack.x, y + .002, inner.south - .17)
     g.add(outlet)
-    // Bands back to the parapet, a tarred repair above the coping and the open head of the vent.
+    // Bands back to the parapet, a stay down on to the coping (its top is at y + 1.056), a tarred repair above that,
+    // the rust run off the head and the open head of the vent.
     for (const h of [y - .3, y + .62]) {
-      const band = pipeBand(.065, .08)
+      const band = pipeBand(.065, stack.z - lot.south)
       band.position.set(stack.x, h, stack.z)
       g.add(band)
     }
+    const stay = pipeStay(.065, .032)
+    stay.position.set(stack.x, y + 1.088, stack.z)
     const patch = tarPatch(.065)
-    patch.position.set(stack.x, y + 1.19, stack.z)
+    patch.position.set(stack.x, y + 1.205, stack.z)
+    const wash = pipeRuns(.065, .35)
+    wash.position.set(stack.x, y + 1.24, stack.z)
     const head = ventHead(.065)
     head.position.set(stack.x, y + 1.5, stack.z)
-    g.add(patch, head)
+    g.add(stay, patch, wash, head)
   })
   about(g, 'home-pigeon-loft', () => {
     // A water tin, spilt grain and droppings before the loft.
@@ -147,12 +157,6 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     for (const [x, turn] of [[-3.46, .5], [-3.38, 2.1]]) g.add(loosePeg(x * 13, x, y + 1.056, lot.south - .1, turn))
     for (const [x, z, turn] of [[-4.62, 2.7, .3], [-3.9, 2.52, 2.4], [-3.82, 2.58, 4], [-2.75, 2.82, 1.3], [-2.4, 2.35, 5.2]])
       g.add(loosePeg(x * 17, x, y + .003, z, turn))
-  })
-  // The stair head's roof gets a drip edge.
-  about(g, 'home-walls', () => {
-    const a = stair.west - .12, b = inner.east, c = inner.north, d = stair.south + .12, at = y + 2.445
-    box(g, [(a + b) / 2, at, d + .02], [b - a + .08, .05, .05], '#77736a')
-    box(g, [a - .02, at, (c + d) / 2], [.05, .046, d - c], '#77736a')
   })
   // Added after the light was baked, and the bake reads this flag mesh by mesh.
   for (const group of added) group.traverse(o => { o.userData.excludeFromBake = true })

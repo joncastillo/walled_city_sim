@@ -5,7 +5,7 @@ import { weather } from '../../../../components/architecture/b1-parts/weather'
 // The two fluorescent tubes: a streak along the slab over each and a cool wash on what faces them.
 const tubes = `
   for (int i = 0; i < 2; i++) {
-    vec3 mid = i == 0 ? vec3(-5.15, 18.9, -.93) : vec3(-3.05, 18.9, 1.17);
+    vec3 mid = i == 0 ? vec3(-4.97, 18.9, .2) : vec3(-3.05, 18.9, 1.17);
     vec3 to = mid + vec3(clamp(wearAt.x - mid.x, -.5, .5), 0., 0.) - wearAt;
     float d2 = dot(to, to);
     if (wearUp.y < -.5) wearShine += vec3(.93, .97, 1.) * .1 / (d2 + .09);
@@ -94,7 +94,9 @@ const floor = `
   for (int i = 0; i < 8; i++) near = max(near, 1. - smoothstep(.1, 1., length(p - work[i].xy) / work[i].z + bend.x * 1.5));
   float dust = near * smoothstep(.2, .62, wFbm(wearAt * 8. + 31.) * .65 + wNoise(wearAt * 75.) * .35);
   float speck = step(.93, wNoise(wearAt * 120.)) * (.2 + .8 * near);
-  float prints = 0.;
+  float prints = 0., ridge = 0.;
+  // Tread bars fade out before they are finer than a pixel.
+  float sharp = 1. - smoothstep(.003, .009, length(fwidth(p)));
   vec2 from[4], to[4];
   from[0] = vec2(-6.1, .75); to[0] = vec2(-3.6, -.25);
   from[1] = vec2(-2.5, 2.05); to[1] = vec2(-2.45, -1.6);
@@ -111,14 +113,31 @@ const floor = `
     vec2 at = vec2(s - (n + .5) * .34, across - foot - .045 * sin(n * 2.3 + float(i)));
     float turn = .45 * sin(n * 5.1 + float(i) * 2.);
     at = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * at + (vec2(wNoise(wearAt * 38.), wNoise(wearAt * 38. + 5.)) - .5) * .022;
-    float sole = 1. - smoothstep(.8, 1.05, length((at - vec2(.035, 0.)) / vec2(.075, .044)));
-    float heel = 1. - smoothstep(.8, 1.05, length((at + vec2(.078, 0.)) / vec2(.038, .034)));
-    prints = max(prints, max(sole, heel) * (1. - .85 * s / far) * smoothstep(.38, .72, wNoise(wearAt * 85. + n)) * step(.2, wHash(vec3(n, float(i), 3.))));
+    // The ball of the foot, a narrow waist and the heel; d is the distance outside the sole.
+    float d = (length((at - vec2(.048, 0.)) / vec2(.072, .048)) - 1.) * .048;
+    d = min(d, (length((at - vec2(-.012, foot * .08)) / vec2(.06, .029)) - 1.) * .029);
+    d = min(d, (length((at - vec2(-.082, 0.)) / vec2(.043, .037)) - 1.) * .037);
+    float worn = (1. - .6 * s / far) * step(.12, wHash(vec3(n, float(i), 3.)));
+    float bars = mix(.8, .35 + .65 * smoothstep(.1, .22, abs(fract(at.x / .024) - .5)), sharp);
+    float press = (1. - smoothstep(-.003, .004, d)) * bars * (.65 + .35 * smoothstep(.3, .65, wNoise(wearAt * 85. + n)));
+    prints = max(prints, press * worn);
+    ridge = max(ridge, smoothstep(-.002, .004, d) * (1. - smoothstep(.006, .016, d)) * worn);
   }
-  float flour = max(max(dust * .9, speck * .65), prints * .55) * (1. - wet) * (1. - grease * .7);
+  // In a drift a sole lifts the flour and shows the screed; past it, the sole leaves what it carried.
+  float dry = (1. - wet) * (1. - grease * .7);
+  float lying = max(dust * .9, speck * .65) * dry;
+  float drift = smoothstep(.12, .45, dust) * dry;
+  float carried = prints * .85 * (1. - drift) * dry;
+  float flour = max(lying * (1. - .85 * prints), carried);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .52, .42) * (.8 + .35 * grit), flour * .9);
+  // Flour squeezed out stands as a pale lip round each print in a drift.
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .56, .46), ridge * drift * .45);
   wearRough = mix(wearRough, .97, flour);
-  wearBump += .0012 * dust * grit;
+  wearBump += .0012 * dust * grit + (.0014 * ridge - .0012 * prints) * drift;
+
+  // Light thrown back off the limewash onto the whole floor: without it the screed between the tubes is all but
+  // black. A little less reaches the foot of the walls.
+  if (wearUp.y > .5) wearShine += vec3(.95, .96, .9) * .065 * (.6 + .4 * smoothstep(0., .9, side));
 `
 
 // Limewash on the slab: smoke and frying fat over the stoves, brown rings where steam has soaked in, flakes fallen

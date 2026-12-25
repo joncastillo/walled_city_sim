@@ -4,13 +4,13 @@
 //<pears
 import { repaint } from '../../../../materials/painted'
 import { potatoHeap } from './potatoes'
-import { pearLeaves, pearSkins } from './pear-leaves'
+import { dressPears, stackPears } from './pears'
 //pears>
 import { riceSpill } from './counter-goods'
 //rice-price>
 import { onionString } from './onion-string'
 //onions>
-import { lycheeStalks, lycheeSkins } from './lychee-bunches'
+import { lycheeStalks, lycheeSkins, lycheeLitter } from './lychee-bunches'
 //lychees>
 import { sections } from './said'
 import { paintedMap } from '../../../../materials/painted'
@@ -18,7 +18,7 @@ import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { fruitDress, gingerSieve } from './fruit-dress'
-import { riceSack } from '../../../../components/retail/bulk/rice-sack'
+import { riceSackStock, underSack } from './rice-sack-stock'
 import { heap } from '../../../../components/retail/produce'
 import { good } from '../../../../components/retail/goods'
 import { fine } from '../../../../materials/fine'
@@ -50,23 +50,19 @@ export function freshStock(g:T.Group,wood:T.Material){
     g.add(socket)
   }
   said('shop-power-cables')
-  // Two barrels take the first places.
-  for(let i=2;i<4;i++){
-    const sack=riceSack(.36+.04*(i%3),i)
-    sack.position.set(4.715+i*.347,0,.334)
-    sack.rotation.y=i%2?-.09:.06
-    g.add(sack)
-  }
+  // The two barrels beside these are in shop-treats.ts.
+  riceSackStock(g)
   said('shop-rice-sacks')
   const price=enamel('\u767d\u7c73',.25,.165,'#e5d094','#692e1a',0)
-  price.position.set(5.26,.824,.41)
+  price.position.set(5.43,.824,.43)
   price.rotation.y=-.91
   price.rotation.z=.09
-  rod(g,[5.24,.34,.39],[5.24,.83,.39],.008,wood)
+  // Its stick stands in the white rice of the nearer sack.
+  rod(g,[5.41,.4,.41],[5.41,.83,.41],.008,wood)
   g.add(price)
   repaint(price,'ricecard')
   //<rice-price
-  riceSpill(g)
+  riceSpill(g,underSack)
   //rice-price>
   said('shop-rice-price')
   const r=random(239)
@@ -93,18 +89,26 @@ export function freshStock(g:T.Group,wood:T.Material){
         else heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
         // A separate draw sequence, so dressing one tray does not reshuffle the next.
         if(kind==='onion') for(const piece of g.children.slice(from)) repaintPiece(piece,'onionskin')
+        //<pears
+        // Set down again after the heap, so the draws for the later trays stay as they were. The tray sits 4 mm back.
+        const pears = kind==='pear' ? stackPears(g, g.children.slice(from), [x,y+.018,z-.004]) : []
+        //pears>
         const fruit=g.children.length-from
         fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
         //<lychees
         if(kind==='lychee') lycheeSkins(g.children.slice(from, from+fruit))
-        if(kind==='lychee') lycheeStalks(g,x,y+.018,z)
+        if(kind==='lychee') lycheeStalks(g,g.children.slice(from, from+fruit),x,y+.018,z)
+        if(kind==='lychee') lycheeLitter(g,x,1.22)
         //lychees>
         //<onions
         if(kind==='onion') onionString(g,6.0,y+.3,z-.19)
         //onions>
         //<pears
-        if(kind==='pear') pearSkins(g.children.slice(from, from+fruit))
-        if(kind==='pear') pearLeaves(g,x,y+.018,z)
+        if(kind==='pear') {
+          dressPears(g, pears)
+          // Packing strips take up the gap between the tray and its bearers.
+          for(const side of [-1,1]) box(g,[x,y-.0035,z+side*.13],[.36,.0164,.022],wood)
+        }
         //pears>
         said(crop[kind])
         if(kind==='potato') gingerSieve(g,x+.085,y+.108,z-.04,random(877))

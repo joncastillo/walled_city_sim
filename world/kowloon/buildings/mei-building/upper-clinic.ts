@@ -3,6 +3,7 @@
 // rooms/clinic.
 import * as T from 'three'
 import { about } from '../../../../engine/tag'
+import { clinicFloor } from './clinic-floor'
 import { bar, cord, doorFrame, finish, grounded, onWall, socket, switchRun, windowFrame } from './flat-kit'
 import { floorCovering } from './flat-floor'
 import { slabCeiling, wallFace, type Area, type Face, type Scheme } from './flat-shell'
@@ -33,9 +34,11 @@ export function upperClinicRoom(parent: T.Object3D) {
     holes: [{ u: [wide - south.to, wide - south.from], h: [south.sill, south.head] }],
     marks: [{ kind: 'rub', u: .9, h: .85, w: 1.4, t: .22 }] }
   const washSide: Face = { from: [wcEast, deep], to: [wcEast, wcNorth - .004], seed: 727,
-    marks: [{ kind: 'hands', u: .7, h: .25, w: .9, t: .55 }] }
+    // The shower behind has soaked through the foot of this partition.
+    marks: [{ kind: 'seep', u: .75, h: .32, w: .9, t: .75 }, { kind: 'damp', u: .9, h: .18, w: .45, t: .3 }, { kind: 'hands', u: .7, h: .25, w: .9, t: .55 }] }
   const washFront: Face = { from: [wcEast + .004, wcNorth], to: [0, wcNorth], seed: 733, holes: [{ u: [wcFrom, wcTo], h: [0, doorHead] }],
-    marks: [{ kind: 'hands', u: wcTo + .08, h: 1.1, w: .22, t: .4 }, { kind: 'hands', u: .1, h: .2, w: .3, t: .5 }] }
+    marks: [{ kind: 'hands', u: wcTo + .08, h: 1.1, w: .22, t: .4 }, { kind: 'hands', u: .1, h: .2, w: .3, t: .5 },
+      { kind: 'seep', u: wcTo + .12, h: .22, w: .4, t: .5 }] }
   const west: Face = { from: [0, wcNorth], to: [0, 0], seed: 739,
     marks: [{ kind: 'hands', u: .5, h: .7, w: .5, t: .5 }, { kind: 'grease', u: 1.3, h: 1.0, w: .3, t: .3 }] }
   const area: Area = { size: [wide, deep], rects: [[0, wide, 0, wcNorth], [wcEast, wide, wcNorth, deep]] }
@@ -43,9 +46,7 @@ export function upperClinicRoom(parent: T.Object3D) {
   about(g, 'home-walls', () => {
     for (const face of [north, eastFace, southFace, washSide, washFront, west]) wallFace(g, face, scheme)
     slabCeiling(g, area, 743, [[3, 3.1, .55], [.7, 1.9, .4]], [])
-    // Cream and grey-green squares, worn from the door to the table, with old iodine and mercurochrome spills.
-    floorCovering(g, area, { kind: 'tiles', seed: 751, colours: ['#bdb59a', '#87907f'], path: [[.65, .1], [1.2, 1.3], [1.9, 2.1], [2.6, 2.4]],
-      spills: [[2.55, 1.75, .22, '#5a2408'], [.45, 1.75, .3, '#2a2418'], [1.75, 1.0, .16, '#6a1410']] })
+    floorCovering(g, area, clinicFloor)
     for (const [kind, x, z, , w, d] of clinic.items) if (w && d && !['doctor', 'childpatient', 'waiting'].includes(kind)) grounded(g, x, z, w, d)
     const front = onWall(g, north)
     doorFrame(front, door!.from, door!.to, doorHead)

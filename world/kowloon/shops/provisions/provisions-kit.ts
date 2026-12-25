@@ -1,11 +1,13 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { artMap } from '../../../../materials/painted'
+import { reclaimed } from '../../../../materials/reclaimed'
 import { box, rod, wire } from '../../../../engine/objects'
 import { snacks } from './provisions-snacks'
 import { abacus } from '../../../../components/props/abacus'
 import { standFan } from '../../../../components/household/stand-fan'
 import { shrine } from '../../../../components/household/shrine'
+import { wallSocket } from '../../../../components/electrical/wall-socket'
 
 // What a shopkeeper keeps at hand: a two pan balance, an abacus and a small table fan. Loose, so out of any baked light.
 export function provisionsKit(g: T.Group) {
@@ -38,7 +40,10 @@ export function provisionsKit(g: T.Group) {
   room.add(scale)
 
   said('shop-balance')
-  // An opened biscuit tin at the counter's front edge, its lid laid by and the biscuits in rows.
+  // A plywood offcut laid across the corks of the soft drink crate beside the counter, to give the tin a flat seat.
+  // The corks stand at .769; the outer column and rows of bottles stay in sight.
+  box(room, [4.19, .775, 1.64], [.34, .012, .19], reclaimed(1)).rotation.y = .035
+  // An opened biscuit tin on the board, its lid laid by and the biscuits in rows.
   const tin = new T.MeshStandardMaterial({ color: '#8f2f22', roughness: .35, metalness: .55 }), bake = new T.MeshStandardMaterial({ color: '#c49250', roughness: .85 })
   const open = new T.Group()
   box(open, [0, .004, 0], [.17, .008, .12], tin)
@@ -55,7 +60,7 @@ export function provisionsKit(g: T.Group) {
   art.position.set(.155, .0106, .01)
   art.rotation.y = .25
   open.add(art)
-  open.position.set(4.14, .768, 1.64)
+  open.position.set(4.14, .781, 1.64)
   room.add(open)
   said('shop-biscuits')
   // A small one, to fit the strip between the account slips and the counter's edge.
@@ -74,12 +79,20 @@ export function provisionsKit(g: T.Group) {
   room.add(altar)
   said('shop-shrine')
 
-  const fan = standFan(.2, '#7f9a86')
-  fan.position.set(3.815, top, 1.4)
+  // It stands wholly on the end of the counter, clear of the cash box, the balance, the jar and the candle.
+  const fan = standFan(.2, '#7f9a86', false)
+  fan.position.set(3.785, top + .0006, 1.43)
   fan.rotation.y = -1.9
-  fan.scale.setScalar(.85)
+  fan.scale.setScalar(.75)
   room.add(fan)
-  // Its flex runs to the back of the counter and drops to the floor behind.
-  wire(room, [[3.83, top + .004, 1.64], [3.81, top + .004, 1.695], [3.81, top - .06, 1.712], [3.8, .4, 1.705], [3.77, .012, 1.73], [3.9, .008, 1.9]], .0038, '#24201c')
+  // One flex from the sleeve in its base, along the counter, down behind and across the floor to a plug on the back wall.
+  fan.updateMatrix()
+  const sleeve = new T.Vector3(0, .013, -.121).applyMatrix4(fan.matrix), lie = top + .0042
+  wire(room, [sleeve.toArray(), [3.871, lie, 1.5], [3.85, lie, 1.6], [3.836, lie, 1.678], [3.833, top - .006, 1.699], [3.83, top - .07, 1.704],
+    [3.815, .4, 1.706], [3.82, .04, 1.725], [3.835, .008, 1.765], [3.86, .0048, 1.84], [3.93, .0062, 2.08], [3.925, .0062, 2.3], [3.908, .03, 2.405], [3.906, .15, 2.415], [3.906, .246, 2.413]], .0038, '#24201c')
+  const socket = wallSocket()
+  socket.position.set(3.9, .3, 2.4392)
+  socket.rotation.y = Math.PI
+  room.add(socket)
   said('shop-table-fan')
 }

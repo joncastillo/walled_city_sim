@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { paintedMap } from '../../../materials/painted'
 import { pictureMaterial } from '../../../materials/picture-material'
+
+export { pinwheels } from './pinwheels'
 
 const pictures = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
@@ -84,59 +85,6 @@ export function netBalls(count = 3, seed = 1) {
   return g
 }
 
-// One sail of a paper pinwheel: the square is cut on its diagonals and every other corner is bent back to the
-// pin, which leaves a pocket that catches the wind. Built facing +Z, with its flat edge along +X.
-function sail(radius: number) {
-  const geometry = new T.PlaneGeometry(1, 1, 16, 6), at = geometry.attributes.position, uv = geometry.attributes.uv
-  const corner = new T.Vector3(radius, 0, 0), bend = new T.Vector3(.12 * radius, 1.22 * radius, .52 * radius), pin = new T.Vector3(0, 0, .2 * radius)
-  const curl = new T.QuadraticBezierCurve3(corner, bend, pin), point = new T.Vector3()
-  for (let i = 0; i < at.count; i++) {
-    curl.getPoint(uv.getX(i), point).multiplyScalar(uv.getY(i))
-    at.setXYZ(i, point.x, point.y, point.z)
-  }
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-export function pinwheels(count = 4) {
-  const g = new T.Group(), r = random(419)
-  const paper = (colour: string) => {
-    const map = canvasMap(64, 64, c => {
-      c.fillStyle = colour
-      c.fillRect(0, 0, 64, 64)
-      // Cheap printed dots and the creases of much handling.
-      c.fillStyle = '#ffffff50'
-      for (let x = 6; x < 64; x += 14) for (let y = 6; y < 64; y += 14) { c.beginPath(); c.arc(x + (y % 28 > 10 ? 7 : 0), y, 2.2, 0, 7); c.fill() }
-      c.strokeStyle = '#00000024'
-      for (let i = 0; i < 9; i++) { c.beginPath(); c.moveTo(r() * 64, r() * 64); c.lineTo(r() * 64, r() * 64); c.stroke() }
-    })
-    return new T.MeshStandardMaterial({ map, side: T.DoubleSide, roughness: .55, envMapIntensity: .4, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .1 })
-  }
-  const tones: [string, string][] = [['#c4243c', '#e9c23a'], ['#2874b0', '#e8e1d2'], ['#e0a81e', '#2f8a58'], ['#cf4a86', '#4aa0b8']]
-  const blade = sail(.066), bamboo = '#b39253'
-  for (let i = 0; i < count; i++) {
-    const x = (i - (count - 1) / 2) * .122, y = -.12 - (i % 2) * .095
-    rod(g, [x, 0, -.012], [x, y + .062, -.012], .0009, '#c3b48f', 4)
-    const wheel = new T.Group(), [face, back] = tones[i % tones.length]
-    const finishes = [paper(face), paper(back)]
-    for (let k = 0; k < 4; k++) {
-      const piece = new T.Mesh(blade, finishes[k % 2])
-      piece.rotation.z = k * Math.PI / 2
-      wheel.add(piece)
-    }
-    wheel.position.set(x, y, 0)
-    wheel.rotation.set((r() - .5) * .25, (r() - .5) * .4, r() * 1.5)
-    g.add(wheel)
-    // The bamboo handle, the pin through the hub and its bead.
-    rod(g, [x, y + .064, -.012], [x + (r() - .5) * .02, y - .17, -.016], .0034, bamboo, 7)
-    rod(g, [x, y, -.014], [x, y, .018], .0012, '#8d8a80', 6)
-    const bead = new T.Mesh(new T.SphereGeometry(.0065, 10, 8), plastic('#d8b22a'))
-    bead.position.set(x, y, .018)
-    g.add(bead)
-  }
-  return g
-}
-
 // Shopkeepers kept change in a tin hauled on a string.
 export function moneyTin(drop = .5) {
   const g = new T.Group()
@@ -211,40 +159,4 @@ export function lollipops(seed = 1) {
   return g
 }
 
-let comicLooks: T.Material[] | undefined, newsprint: T.Material | undefined
-
-// Comic books pegged on a string along X, covers towards +Z. Much thumbed: each hangs crooked and curls its own way.
-export function comicLine(length: number, seed = 1) {
-  const g = new T.Group(), r = random(seed * 61 + 5)
-  // Covers painted with P-H3-Image; some have yellowed in the daylight.
-  comicLooks ??= (['#ffffff', '#e6d6b0'] as const).flatMap(tone => (['comic1', 'comic2', 'comic3'] as const).map(name =>
-    new T.MeshLambertMaterial({ map: paintedMap(name, 'color'), color: tone })))
-  newsprint ??= new T.MeshLambertMaterial({ color: '#b9ab88' })
-  wire(g, [[-.012, .004, 0], [length / 2, -.018, .006], [length + .012, .004, 0]], .0014, '#a89a78')
-  const n = Math.floor(length / .145)
-  for (let i = 0; i < n; i++) {
-    const x = (i + .5) * length / n, y = -.016 * Math.sin(Math.PI * x / length)
-    const lift = .006 + r() * .016, corner = (r() - .5) * .05
-    // The foot swings off the wall and one lower corner turns up.
-    const bend = (geo: T.BufferGeometry, z: number) => {
-      const at = geo.attributes.position
-      for (let v = 0; v < at.count; v++) {
-        const across = at.getX(v) / .065, down = Math.max(0, .5 - at.getY(v) / .18)
-        at.setZ(v, at.getZ(v) + z + lift * down * down + Math.max(0, across * Math.sign(corner)) ** 3 * down ** 4 * Math.abs(corner) * .9 + .0025 * across * across)
-      }
-      geo.computeVertexNormals()
-      return geo
-    }
-    const book = new T.Group()
-    book.position.set(x, y - .094, .004 + (i % 2) * .006)
-    book.rotation.z = (r() - .5) * .11
-    book.add(new T.Mesh(bend(new T.BoxGeometry(.127, .177, .0044, 8, 12, 1), 0), newsprint))
-    // The cover stands a little past its pages, and no two neighbours are the same issue.
-    book.add(new T.Mesh(bend(new T.PlaneGeometry(.13, .18, 10, 14), .0029), comicLooks[(i + seed) % 3 + (r() < .4 ? 3 : 0)]))
-    g.add(book)
-    // A wooden peg: two jaws and the spring.
-    for (const z of [.0125, .019]) box(g, [x + .006, y - .006, z + (i % 2) * .006], [.008, .044, .004], '#b9935c').rotation.z = (i % 3 - 1) * .09
-    rod(g, [x, y - .002, .016 + (i % 2) * .006], [x + .012, y - .002, .016 + (i % 2) * .006], .0028, '#77756c', 8)
-  }
-  return g
-}
+export { comicLine } from './comics'

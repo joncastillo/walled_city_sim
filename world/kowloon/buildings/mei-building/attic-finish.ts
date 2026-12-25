@@ -98,14 +98,13 @@ export function atticFinish(parent: T.Object3D) {
   box(g, [a.east - .018, y + 1.28, bz + .12], [.026, .085, .065], china)
   box(g, [a.east - .035, y + 1.28, bz + .12], [.009, .03, .016], black)
 
-  // A pillow on the mat, and a flask and mug within reach of its sleeper.
+  // A flask and mug within reach of the mat's sleeper.
   const place = (o: T.Object3D, x: number, high: number, z: number, turn = 0) => {
     o.position.set(a.west + x, y + high, a.north + z)
     o.rotation.y = turn
     g.add(o)
     return o
   }
-  place(quilt('#8d3b35', '#d9c592', .44, .3), 1.9, .1, .46, .03)
   place(flask(), 1.38, .006, .56, 1)
   place(enamelMug(), 1.4, .006, .72, 2.4)
 

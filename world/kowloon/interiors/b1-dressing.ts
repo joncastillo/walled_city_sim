@@ -5,6 +5,7 @@ import { box, paint, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { draftProps } from '../../../components/household/home-props/drafts'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
+import { matBedding, matSlippers } from '../../../components/interiors/sleeping-mat'
 
 type Grain = 'wood' | 'cloth' | 'rush' | 'wear'
 const maps = new Map<Grain, T.Texture>()
@@ -41,7 +42,7 @@ function grain(kind: Grain) {
   return map
 }
 
-const soft = /^(mat|settee|mei-hungbed|tubebunk|scrolls|hungwall|shrinealtar)$/
+const soft = /^(settee|mei-hungbed|tubebunk|scrolls|hungwall|shrinealtar)$/
 const finished = new Map<string, T.Material>()
 // Gives each plain painted part a grain to suit its colour. Glowing, clear and already mapped parts are left alone.
 function surface(piece: T.Object3D, kind: string) {
@@ -52,7 +53,7 @@ function surface(piece: T.Object3D, kind: string) {
     if (!m.color || m.map || m.transparent || (m as unknown as T.MeshBasicMaterial).isMeshBasicMaterial || m.emissive?.getHex()) return
     const hsl = m.color.getHSL({ h: 0, s: 0, l: 0 }, T.SRGBColorSpace)
     const type: Grain = hsl.h > .03 && hsl.h < .11 && hsl.s > .25 && hsl.l < .42 ? 'wood'
-      : kind === 'mat' && hsl.l > .5 ? 'rush' : soft.test(kind) && hsl.s > .2 ? 'cloth' : 'wear'
+      : soft.test(kind) && hsl.s > .2 ? 'cloth' : 'wear'
     const key = m.uuid + type
     let made = finished.get(key)
     if (!made) {
@@ -110,10 +111,9 @@ export function dressRoomPiece(piece: T.Object3D, kind: string) {
     for (let i = 0; i < 24; i++) box(piece, [cx - w * .44 + i * w * .0383, .41, max.z + .007], [.008, .045, .003], brass())
   }
   if (kind === 'mat') {
-    // A folded quilt at the foot, bound edges, and slippers left beside.
-    for (let k = 0; k < 3; k++) box(piece, [max.x - .2, max.y + .022 + k * .036, cz], [.34 - k * .02, .034, d * .86], paint(['#7a3b33', '#c9bfa4', '#4f6476'][k]))
-    for (const s of [-1, 1]) box(piece, [cx, .124, cz + s * (d / 2 - .012)], [w, .012, .026], paint('#4f6476'))
-    for (const s of [-1, 1]) box(piece, [min.x + .3 + s * .07, .016, max.z + .09], [.09, .028, .22], paint('#3f5a48')).rotation.y = s * .12
+    // Pillow and folded quilt, and slippers left beside.
+    matBedding(piece)
+    matSlippers(piece, -.24, max.z + .12)
   }
   if (kind === 'mei-drawers') {
     box(piece, [cx, max.y + .004, cz], [w * .9, .006, d * .9], cloth())

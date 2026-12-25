@@ -5,10 +5,14 @@ import type { XYZ } from '../../../engine/objects'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
-// Jute cloth. The weave tile is 0.25 m, so UVs are scaled by the sack's size in metres.
+// Jute cloth in one of three tints. The weave tile is 0.25 m, so UVs must be scaled by true size in metres.
+export function jute(seed: number) {
+  return pbrFinish(maps, 'prop-jute-sack', { color: ['#d9c9a6', '#cdbd98', '#c2ab80'][seed % 3], key: String(seed % 3), envMapIntensity: .15 })
+}
+
 export function sack(parent: T.Group, position: XYZ, size: XYZ, tilt: XYZ, seed: number) {
   const r = random(seed)
-  const cloth = pbrFinish(maps, 'prop-jute-sack', { color: ['#d9c9a6', '#cdbd98', '#c2ab80'][seed % 3], key: String(seed % 3), envMapIntensity: .15 })
+  const cloth = jute(seed)
   const bundle = new T.Group()
   bundle.position.set(...position)
   bundle.rotation.set(...tilt)

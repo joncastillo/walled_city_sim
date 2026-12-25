@@ -3,9 +3,10 @@
 // Room metres: x 0 to 3.3 east, z 0 to 5.08 south, with the washroom box in the south-east corner. All inferred.
 import type * as T from 'three'
 import { bag, block, broomAt, carton, doorFrame, doorLeaf, finish, hookRail, onWall, papers, photo, riceBin, sandals, sheet, shirt, shrine,
-  socket, splashback, switchRun, thermos, windowFrame } from './flat-kit'
+  socket, splashback, switchRun, thermos } from './flat-kit'
 import type { Face } from './flat-shell'
 import type { Shell } from './tenth-shell'
+import { tenthWindow } from './tenth-window'
 
 const north: Face = { from: [0, 0], to: [3.3, 0], seed: 101, holes: [{ u: [.7, 1.55], h: [0, 2.05] }],
   marks: [{ kind: 'hands', u: 1.66, h: 1.15, w: .3, t: .5 }, { kind: 'rub', u: 1.9, h: .75, w: .7, t: .2 }, { kind: 'damp', u: 3.05, h: 2.25, w: .6, t: .5 }] }
@@ -49,7 +50,7 @@ function fitOut(g: T.Group) {
   broomAt(ww, .14)
 
   // South: the high window over the lower bunk.
-  windowFrame(s, .56, 1.72, 1.78, 2.15, ['#8a3f38', '#e3d6b4'])
+  tenthWindow(s, { u: [.56, 1.72], h: [1.78, 2.15], cloth: ['#8a3f38', '#e3d6b4'], paint: '#56705f', hinge: 'right', seed: 1041 })
   sheet(s, 1.55, 1.04, .42, .56, .025, papers.newsprint(3), .02)
   sheet(s, 1.93, .98, .3, .5, -.04, papers.newsprint(8))
   const towels = hookRail(s, .3, 1.45, .36, 3)
