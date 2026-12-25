@@ -23,7 +23,7 @@ export const dumplingMaker: Fitting = {
     ['tools', 0, 2.3, 'w', 0, 0, 0, 'dtools'],
     // Against the west wall, clear of the door to the corner room behind the stair.
     ['tubstack', 0.28, 1.08, 'w', 0.5, 0.95, 0, 'basinstack'],
-    ['bags', 2.2, 0, 'n', 0, 0],
+    ['bags', 2.2, 0, 'n', 0, 0, 0, 'dbags'],
     ['gasbottle', 5.15, 0.3, 'n', 0, 0],
     ['counter', 2.16, 0.28, 'n', 0.76, 0.56],
     ['basinshelf', 3.55, 0, 'n', 0, 0],
@@ -41,7 +41,7 @@ export const dumplingMaker: Fitting = {
     // The second rail hangs on the side of the east washroom, clear of the basin shelf.
     ['tools', 4.6, 4.45, 'w', 0, 0, 0, 'dtools'],
     ['gasbottle', 2.0, 0.7, 'n', 0.35, 0.35],
-    ['bags', 2.1, 4.45, 'e', 0, 0],
+    ['bags', 2.1, 4.45, 'e', 0, 0, 0, 'dbagsrail'],
     ['ceilfan', 2.6, 2.3, 'n', 0, 0],
     // Under the room's lamp of lights.ts, so the light has a fitting.
     ['tubelight', 3.38, 2.23, 'n', 0, 0, 0, 'fantube'],

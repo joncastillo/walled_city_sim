@@ -5,6 +5,7 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossEnamel } from '../../../materials/enamel'
+import { worksRail } from '../hung-bags/works-rail'
 
 type P = [number, number, number]
 const made = new Map<string, T.Material>()
@@ -352,4 +353,7 @@ export const dumplingThings: Record<string, () => T.Object3D> = {
   dtubshelf: () => shelf(1.3, 1.72, [[-.43, 4, .17], [.02, 2, .185], [.45, 5, .15]], true),
   dtubshelfsmall: () => shelf(.8, 1.72, [[-.2, 3, .15], [.18, 4, .15]], true),
   dclock,
+  // The bag rails. The second hangs over the mop and broom, so nothing is nailed below it.
+  dbags: () => worksRail(3),
+  dbagsrail: () => worksRail(8, false),
 }
