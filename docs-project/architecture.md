@@ -461,6 +461,19 @@ water are built by their own code: wrap the builder in `alive`
 movement stands still on a phone. The report at the end of `npm run ready`
 lists what was left out.
 
+A phone holds 150 MB of pieces. Near Uncle Keung's shop 192 MB are in sight
+from one spot, so his shelves never came. Now a piece wholly behind her counts
+as 3 m farther, and one she will see clearly later makes way for one she sees
+now (`engine/areas.ts`). What still does not fit, or has not arrived, shows as
+plain boxes in its own colours (`engine/ready-made/rough.ts` and `blocks.ts`).
+The release works these out for every object by itself.
+
+On 2026-12-26 a real iPhone lost its graphics on a long run to the main road.
+Shaders of pieces left behind were never given back and had gone from 230 to
+587. Now about 300 are kept (`engine/old-shaders.ts`), and the graphics process
+holds about 250 MB where it held 320 on the same walk. The page itself holds up
+to about 1,700 MB on that walk.
+
 A number that shaders read and the game changes must come from
 `liveUniform(name, value)`, or it stays as it was when the files were made.
 

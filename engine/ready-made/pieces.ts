@@ -9,9 +9,10 @@ import { divide } from './divide'
 import { bytesOf, partsOf, taken, type Part } from './parts'
 import { lookAround } from './sight'
 import type { Still } from './still'
+import { roughOf, writeBoxes } from './rough'
 
 // Cuts still shapes into pieces of the world by where they are seen from, and merges each piece as far as it goes.
-export type Piece = { root: T.Group, box: T.Box3, seen: number[] }
+export type Piece = { root: T.Group, box: T.Box3, seen: number[], boxes: Int16Array }
 
 export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: string) => void) {
   const pictures = await samePictures(new Set(stills.map(still => still.material))), share = finishSharer()
@@ -37,7 +38,8 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
       const all = new Set<number>()
       for (const i of group) for (const [w, bits] of sight.seen[i].entries())
         for (let s = 0; s < 32; s++) if (bits >>> s & 1) all.add(w * 32 + s)
-      yield { ...merged(group.map(i => parts[i]), share), seen: [...all].sort((a, b) => a - b) }
+      const list = group.map(i => parts[i])
+      yield { ...merged(list, share), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
     }
   }
   return { pieces, pictures, odd, found }

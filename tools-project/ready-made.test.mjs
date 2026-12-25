@@ -9,7 +9,7 @@ after(() => server.close())
 const load = name => server.ssrLoadModule('/engine/ready-made/' + name + '.ts')
 const { stillsOf } = await load('still'), { partsOf } = await load('parts'), { divide } = await load('divide')
 const { reachable } = await load('spots'), { pack } = await load('pack'), { unpack } = await load('unpack')
-const { liveUniform } = await load('live-uniforms')
+const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
 
 test('a wall is cut into parts that hold every triangle once', () => {
   const wall = new T.Mesh(new T.PlaneGeometry(10, 3, 40, 12), new T.MeshStandardMaterial())
@@ -61,4 +61,26 @@ test('a piece comes back from its file as it was, with the uniforms that the gam
   const shader = { vertexShader: '', fragmentShader: '', uniforms: {} }
   mesh.material.onBeforeCompile(shader)
   assert.equal(shader.uniforms.wet, wet)
+})
+
+test('a wall becomes a thin slab in its colour, a wire becomes nothing, and the boxes go once the piece shows', () => {
+  const wall = new T.Mesh(new T.BoxGeometry(2, 3, .1), new T.MeshStandardMaterial({ color: '#804020' }))
+  wall.position.set(1, 1.5, .2)
+  const wire = new T.Mesh(new T.CylinderGeometry(.005, .005, 3, 6), new T.MeshStandardMaterial())
+  wire.position.set(5, 1, 0)
+  wire.rotation.z = .7
+  const boxes = roughOf([wall, wire].flatMap(mesh => [...stillsOf(mesh, () => {})]).flatMap(partsOf))
+  assert.ok(boxes.length > 0 && boxes.length < 6, boxes.length + ' boxes')
+  for (const { low, high } of boxes) assert.ok(high[2] - low[2] < .11 && high[0] < 2.01)
+  const covered = boxes.reduce((sum, { low, high }) => sum + (high[0] - low[0]) * (high[1] - low[1]), 0)
+  assert.ok(Math.abs(covered - 6) < .1)
+  const blocks = plainBlocks(writeBoxes(boxes).buffer, [{ boxes: boxes.length }]), colour = new T.Color()
+  blocks.update(0, () => 1, 4, () => false)
+  assert.equal(blocks.mesh.count, boxes.length)
+  blocks.mesh.getColorAt(0, colour)
+  assert.equal(colour.getHexString(), '804020')
+  blocks.update(1000, () => 1, 4, () => true)
+  assert.equal(blocks.mesh.count, boxes.length, 'they stay while the piece fades in')
+  blocks.update(2100, () => 1, 4, () => true)
+  assert.equal(blocks.mesh.count, 0)
 })

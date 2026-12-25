@@ -1,16 +1,18 @@
 import * as T from 'three'
-import type { Area } from '../areas'
+import { awayFrom, type Area, type Spot } from '../areas'
 import type { Panel } from '../batch-visibility'
 import { bringAlive, type Alive } from './alive'
-import { forget, unpack } from './unpack'
+import { plainBlocks } from './blocks'
+import { forget, unpack, unzipped } from './unpack'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
 // holds about 3,000 MB, and an iPhone closes it near 1,600 (docs-project/architecture.md). Here it only loads the
 // pieces around the player, as areas (engine/areas.ts), and lets go of them behind her.
-export type Listed = { file: string, mb: number, box: number[], meshes: number, seen: number[] }
+export type Listed = { file: string, mb: number, box: number[], meshes: number, seen: number[], boxes?: number }
+// 'boxes' is how many plain boxes stand for a piece until it arrives, and 'blocks' the file with all of them (blocks.ts).
 // 'notes' is for the game itself, such as what the signs say.
 // 'spots' are places to stand, three numbers each, and 'seen' says from which of them a piece is in sight.
-export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[],
+export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[], blocks?: string,
   walls: (string | number)[][] }
 export type ReadyArea = Area & { name: string } & ({ file: string } | { alive: Alive })
 
@@ -36,17 +38,24 @@ const soon = 4
 // no distance, so that they come before scenery where there is not room for all.
 const inCompany = 15, beside = 8
 
+// Whether the whole of a box is behind her as she looks along 'faceX, faceZ'. A little to the side counts as in front.
+function behind([x0, , z0, x1, , z1]: number[], { x, z, faceX = 0, faceZ = 0 }: Spot) {
+  const ahead = Math.max((x0 - x) * faceX, (x1 - x) * faceX) + Math.max((z0 - z) * faceZ, (z1 - z) * faceZ)
+  return ahead < -.5
+}
+
 export async function readyWorld() {
   // A release without these files builds the street as before.
   const answer = await fetch(folder + 'phone.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
-  const { notes, spots, lamps, kept, alive, pieces, walls }: World = await answer.json()
-  const areas = pieces.map(({ file, mb, seen }, i): ReadyArea => {
+  const { notes, spots, lamps, kept, alive, pieces, walls, blocks }: World = await answer.json()
+  const areas = pieces.map(({ file, mb, seen, box }, i): ReadyArea => {
     const from: number[] = []
     for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) from.push(3 * (seen[k] + n))
     // Asked for every piece whenever she moves, so it is worked out again only after a step.
     let was = [NaN, 0, 0], away = 0
-    return { id: 'piece-' + i, name: 'the street', file, mb, near: soon, spare: true, away(x, z, y) {
+    return { id: 'piece-' + i, name: 'the street', file, mb, near: soon, spare: true, 
+      behind: at => behind(box, at), away(x, z, y) {
       if (Math.abs(x - was[0]) + Math.abs(z - was[1]) + Math.abs(y - was[2]) < .3) return away
       was = [x, z, y]
       let least = Infinity
@@ -57,12 +66,24 @@ export async function readyWorld() {
   for (const [i, one] of alive.entries()) if (!one.always) areas.push({ id: 'alive-' + i, name: one.name, alive: one, mb: one.mb,
     near: inCompany - beside, spare: true,
     away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
+  // Without them the street still works.
+  // ?boxes=off leaves them out, to compare.
+  const wanted = blocks && new URLSearchParams(location.search).get('boxes') !== 'off'
+  const rough = wanted ? await download(blocks).then(file => plainBlocks(unzipped(file), pieces)).catch(() => null) : null
   return {
     areas, notes,
+    // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
+    boxes: rough?.mesh,
+    fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
+      rough?.update(time, i => awayFrom(areas[i], at), soon, i => visible(areas[i].id))
+    },
     // What the game looks for by name before play begins.
     first: async () => [await piece(lamps), await piece(kept), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
     // Downloads some while another is put together: 220 pieces fetched one after another took an iPhone 82 s.
+    // Those that are no longer likely are forgotten, so only a few wait in memory.
     comeSoon(soon: ReadyArea[]) {
+      const files = new Set(soon.flatMap(area => 'file' in area ? area.file : []))
+      for (const file of coming.keys()) if (!files.has(file)) coming.delete(file)
       for (const area of soon) if ('file' in area && !coming.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
     },
     build: (area: ReadyArea) => 'file' in area ? piece(area.file) : bringAlive(area.alive),

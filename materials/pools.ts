@@ -30,9 +30,10 @@ export function depressions(){
   return tex
 }
 
-export function rainOnConcrete(material:T.MeshStandardMaterial,mask:T.Texture,repeat:number){
+// 'shine' makes the pools throw back more of the material's own reflection picture. Low has no mirror over them (wet.ts).
+export function rainOnConcrete(material:T.MeshStandardMaterial,mask:T.Texture,repeat:number,shine=0){
   const prepare=material.onBeforeCompile
-  material.customProgramCacheKey=()=> 'wet-concrete'
+  material.customProgramCacheKey=()=> 'wet-concrete'+shine
   material.onBeforeCompile=(shader,renderer)=>{
     prepare.call(material,shader,renderer)
     shader.uniforms.basins={value:mask}
@@ -47,5 +48,9 @@ export function rainOnConcrete(material:T.MeshStandardMaterial,mask:T.Texture,re
         roughnessFactor=mix(roughnessFactor,.115,pool);`)
       .replace('#include <normal_fragment_maps>', 'vec3 flatN=normal;\n#include <normal_fragment_maps>')
       .replace('#include <emissivemap_fragment>', 'normal=normalize(mix(normal,flatN,pool*.91));\n#include <emissivemap_fragment>')
+    if(shine)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #ifdef USE_ENVMAP
+          radiance*=1.+pool*${shine.toFixed(2)};
+        #endif`)
   }
 }

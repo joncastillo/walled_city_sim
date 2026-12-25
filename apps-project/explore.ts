@@ -50,6 +50,7 @@ import { loadWaterCan } from '../components/household/water-can'
 import { loadB1Parts, releaseB1Parts } from '../components/architecture/b1-parts'
 import { loadStep } from '../engine/debug-trail'
 import { stepBegin, stepCount, stepDone, stepFiles } from '../engine/loading-steps'
+import { leaveShaders } from '../engine/old-shaders'
 import { dropLattices } from '../materials/lattice-noise'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
 import { locationsCard } from './locations'
@@ -154,7 +155,8 @@ export async function explore(
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   const room = byArea ? (ready ? readyRoom : phoneRoom) * roomShare() : Infinity
-  const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas, feet(start), room)
+  const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
+    { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }, room)
   const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
   const first = ready ? plan.now.length + ' finished pieces' : plan.now.map(area => area.name).join(', ') || 'the lane alone'
   if (byArea) loadStep(`areas at the start: ${first}; room for ${Math.round(plan.left)} MB more`)
@@ -165,6 +167,7 @@ export async function explore(
     for (const root of await ready.first()) for (const one of [...root.children]) scene.attach(one)
     rememberWalls(scene, new T.Group(), ready.walls)
     readNotices(scene, ready.notes as WrittenNotice[])
+    if (ready.boxes) scene.add(ready.boxes)
   } else conflicts = await street(scene, low, progress, fit, !byArea)
   loadStep('street: smaller pictures')
   await fitPictures()
@@ -177,7 +180,8 @@ export async function explore(
   scene.add(areaGroup)
   let southShops: T.Group | undefined
   const buildArea = async (area: WorldArea | ReadyArea) => {
-    loadStep('building ' + area.name)
+    // The finished pieces are small and many.
+    if (!('file' in area)) loadStep('building ' + area.name)
     let root: T.Group
     if ('file' in area || 'alive' in area) {
       lightRooms(root = await ready!.build(area))
@@ -194,7 +198,7 @@ export async function explore(
     areaGroup.add(root)
     roots.set(area.id, root)
     sizes[area.id] = weigh(root)
-    loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB')
+    loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB', !('file' in area))
   }
   const failed = (area: { name: string }, error: unknown) => console.error(area.name + ' could not be built', error)
   if (byArea) for (const [i, area] of plan.now.entries()) {
@@ -214,15 +218,19 @@ export async function explore(
     await fitPictures()
     if (lightGraphics) for (const area of worldAreas) if (area.building) await buildArea(area)
   }
-  const ahead = areasAhead({ ...plan, room, build: buildArea, failed, drop(area) {
+  const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
+    soon: ready ? areas => ready.comeSoon(areas as ReadyArea[]) : undefined, drop(area) {
     const root = roots.get(area.id)
     roots.delete(area.id)
     if (root === southShops) southShops = undefined
     if (!root) return
     endDays(root)
     letGo(root)
-    if (ready) ready.forget(root)
-    loadStep('let go of ' + area.name)
+    if (ready) {
+      ready.forget(root)
+      leaveShaders(root)
+    }
+    loadStep('let go of ' + area.name, !('file' in area))
   } })
   await stage()
   releaseB1Parts()
@@ -341,9 +349,13 @@ export async function explore(
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
     ground = floorBehind = pos.y
   })
+  const looks = new T.Vector3()
   return (time: number, dt: number) => {
     if (objects.photoOpen) return
-    ahead.update(pos, performance.now())
+    camera.getWorldDirection(looks)
+    const flat = Math.hypot(looks.x, looks.z) || 1, at = { x: pos.x, y: pos.y, z: pos.z, faceX: looks.x / flat, faceZ: looks.z / flat }
+    ahead.update(at, performance.now())
+    ready?.fillGaps(at, performance.now(), id => !!roots.get(id)?.visible)
     updateFloors(pos.y)
     attend(time,dt,pos)
     for (const tick of southShops?.userData.tickers ?? []) tick(time, dt, pos)

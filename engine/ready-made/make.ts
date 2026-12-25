@@ -26,27 +26,34 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
   for (const [type, count] of odd) left.set(type, count)
 
   const files = new Map<string, Blob>()
+  async function save(file: Blob) {
+    const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
+    const name = Array.from(sum.subarray(0, 8), one => one.toString(16).padStart(2, '0')).join('')
+    files.set(name, file)
+    return name
+  }
   async function write(root: T.Object3D) {
     const { file, contents, left: out, notes: said } = await pack(root)
     for (const why of out.values()) missed(why)
     for (const note of said) lost.add(note)
-    const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
-    const name = Array.from(sum.subarray(0, 8), one => one.toString(16).padStart(2, '0')).join('')
-    files.set(name, file)
-    return { name, mb: file.size / 2 ** 20, meshes: contents.nodes.length - 1 }
+    return { name: await save(file), mb: file.size / 2 ** 20, meshes: contents.nodes.length - 1 }
   }
-  const listed: Listed[] = []
-  for (const { root, box, seen } of pieces()) {
+  const listed: Listed[] = [], rough: Int16Array[] = []
+  for (const { root, box, seen, boxes } of pieces()) {
+    rough.push(boxes)
     const { name, mb, meshes } = await write(root)
-    listed.push({ file: name, mb: round(mb), box: [...box.min.toArray(), ...box.max.toArray()].map(round), meshes, seen: ranges(seen) })
+    listed.push({ file: name, mb: round(mb), box: [...box.min.toArray(), ...box.max.toArray()].map(round), meshes, seen: ranges(seen),
+      boxes: boxes.length / 8 })
   }
   const world: World = {
     notes, spots: spots.flatMap(({ x, y, z }) => [x, y, z].map(round)),
     lamps: (await write(lamps)).name, kept: (await write(whole)).name, alive, pieces: listed,
+    blocks: await save(new Blob(rough as BlobPart[])),
     walls: walls.map(({ axis, bounds, area }) => [axis, area, ...bounds.min.toArray(), ...bounds.max.toArray()]),
   }
   const report = { ...found, stills: stills.length, lamps: lamps.children.length,
     alive: alive.map(({ name, mb }) => name + ' ' + round(mb)), heavy, pictures,
+    boxes: rough.reduce((sum, list) => sum + list.length / 8, 0),
     left: Object.fromEntries(left), notes: [...lost] }
   return { world, files, report }
 }

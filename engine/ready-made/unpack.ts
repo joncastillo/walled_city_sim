@@ -10,10 +10,12 @@ import { readValues, setValues } from './values'
 // Reads a finished part of the world (pack.ts). Nothing is built, painted or merged here: the numbers go to the
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
+// Not with the browser's own unpacking: Safari hands that out in blocks of 16 KB and is slow to take them back. After 400
+// pieces they came to 400 MB, on 2026-12-26. This writes into one list of the right size.
+export const unzipped = (data: ArrayBuffer) => isPacked(data) ? gunzipSync(new Uint8Array(data)).buffer as ArrayBuffer : data
+
 export async function unpack(data: ArrayBuffer): Promise<T.Group> {
-  // Not with the browser's own unpacking: Safari hands that out in blocks of 16 KB and is slow to take them back. After 400
-  // pieces they came to 400 MB, on 2026-12-26. This writes into one list of the right size.
-  const file = isPacked(data) ? gunzipSync(new Uint8Array(data)).buffer as ArrayBuffer : data, [found, length] = new Uint32Array(file, 0, 2)
+  const file = unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
   if (found !== letters) throw Error('Not a finished part of the world')
   const contents: Contents = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, length)))
   const base = 8 + length

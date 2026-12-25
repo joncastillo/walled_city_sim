@@ -64,3 +64,25 @@ export async function samePictures(materials: Iterable<T.Material>) {
   }
   return { painted: sources.length, different: first.size }
 }
+
+// A picture as a few rough colours, in linear light. Nothing for a picture of numbers that a canvas cannot take.
+const colours = new WeakMap<T.Source, { size: number, list: Float32Array } | null>()
+export function pictureColours(map: T.Texture, rough = 16) {
+  let found = colours.get(map.source)
+  if (found !== undefined) return found
+  const image = map.source.data as Image | null
+  found = null
+  if (image?.width && !('data' in image && image.data)) {
+    const canvas = new OffscreenCanvas(rough, rough), context = canvas.getContext('2d', { willReadFrequently: true })!
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(image as HTMLCanvasElement, 0, 0, rough, rough)
+    const { data } = context.getImageData(0, 0, rough, rough), list = new Float32Array(rough * rough * 3), one = new T.Color()
+    for (let i = 0; i < rough * rough; i++) {
+      const [r, g, b] = data.subarray(i * 4, i * 4 + 3)
+      one.setRGB(r / 255, g / 255, b / 255, map.colorSpace).toArray(list, i * 3)
+    }
+    found = { size: rough, list }
+  }
+  colours.set(map.source, found)
+  return found
+}

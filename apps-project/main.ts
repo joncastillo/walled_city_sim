@@ -10,6 +10,7 @@ import { sendToCard } from '../engine/send-all'
 import { picturesAhead } from '../engine/send-pictures'
 import { shareBuffers } from '../engine/shared-buffers'
 import { freeAtOnce } from '../engine/free-memory'
+import { limitShaders } from '../engine/old-shaders'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
@@ -43,6 +44,8 @@ const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
 // Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
 // ?free=later leaves finished lists to the browser, to compare.
+// ?shaders=keep never gives one back, to compare.
+if (safe && new URLSearchParams(location.search).get('shaders') !== 'keep') limitShaders(renderer, 300)
 freeAtOnce(safe && new URLSearchParams(location.search).get('free') !== 'later')
 if (safe && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
@@ -89,7 +92,8 @@ if (adjustable && !fallback) {
   if (!choice) {
     try { choice = localStorage.getItem('resolution') } catch { /* Optional. */ }
   }
-  if (choice === 'sharp') {
+  // The sharper view unless the player chose the other one.
+  if (choice !== 'auto') {
     resolution.value = 'sharp'
     adaptive = phoneScale(false, true)
   }
@@ -206,6 +210,8 @@ export async function start() {
   if (safe && query.get('bright') !== 'off') {
     renderer.toneMapping = T.ReinhardToneMapping
     renderer.toneMappingExposure = Number(query.get('bright')) || 3.2
+    // Few lamps reach indoors there, so what they miss would be black.
+    scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
   }
   const { draw, warm, target } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)

@@ -1,4 +1,5 @@
 import { cards } from './cards'
+import { cowboy } from './cowboy'
 import { pong } from './pong'
 import { windows } from './windows'
 
@@ -8,7 +9,7 @@ import { windows } from './windows'
 // To add a game, write a function like these and put it in the list. It fills 'box', says how it goes with 'say', and
 // returns a function that stops it. Take a touch at 'pointerdown': a click comes late while the page is busy.
 export type WaitingGame = (box: HTMLElement, say: (words: string) => void) => () => void
-const games: Record<string, WaitingGame> = { windows, cards, pong }
+const games: Record<string, WaitingGame> = { windows, cards, pong, cowboy }
 
 export function waitingGame(root: HTMLElement) {
   const names = Object.keys(games), asked = names.indexOf(new URLSearchParams(location.search).get('wait') ?? '')
