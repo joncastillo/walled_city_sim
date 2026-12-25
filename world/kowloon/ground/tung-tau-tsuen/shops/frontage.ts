@@ -1,4 +1,6 @@
 import { girardCells, girardFloors } from './girard-floors'
+import { centreBlock, centreBlockCells } from './centre-block'
+import { rightSigns } from './right-signs'
 import { study5Edges, study5Taken } from './study5'
 import { study5Upper, study5UpperCells } from './study5-upper'
 import { counter as grocer } from '../../../shops/grocer'
@@ -180,10 +182,20 @@ export function frontage(g: T.Group) {
   girardFloors(g, cells)
   study5Edges(g)
   cages(g, fronts, cells, low)
-  upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells, ...study5UpperCells]))
+  upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells, ...study5UpperCells, ...centreBlockCells]))
+  // The beige block of study-5 on the eastern bay: its wall is that bay's storey wall above the second floor.
+  centreBlock(g, faces[4] + .3, level => beamY(9) + level * 2.72)
   stock(g)
   roadPieces(g, cells)
   roofline(g, cells, low)
+  // Last, so that each piece can be checked against everything else already hung among the boards. An arm ends on
+  // the shop front below the beam and on the storey wall, which stands proud of it, above.
+  rightSigns(g, (x, y) => {
+    const face = wallAt(x)
+    if (face == null) return null
+    const beam = beamY((x > 0 ? 5 : 0) + Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth)))
+    return face + (y < beam ? 0 : y < beam + 3 * 2.72 ? .06 : .3)
+  })
   // Leave the passage open to the sky between the shop rows.
   for (const side of [-1, 1]) {
     about(g, 'road-walled-city-block', () => { box(g, [side * (road.frontEast + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
@@ -316,7 +328,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => o.userData.hung || String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
-    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level) || girardCells.has(bay + ':' + level) || study5UpperCells.has(bay + ':' + level)) continue
+    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level) || girardCells.has(bay + ':' + level) || study5UpperCells.has(bay + ':' + level) || centreBlockCells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
