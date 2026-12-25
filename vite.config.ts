@@ -142,6 +142,8 @@ export default defineConfig({
   server: { watch: { ignored: ['.claude', '.local', 'dist'].map(folder => resolve(folder).replaceAll('\\', '/') + '/**') }, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/database/**', '**/.local/daily-*.json', '**/.local/reviews/**', '**/.local/**/browser/**'] }, host: '127.0.0.1', hmr: false },
   // Worktrees can share node_modules but need separate optimized imports.
   cacheDir: '.local/vite',
+  // One Chinese letter makes a browser keep the whole file at two bytes a letter: 36 MB for the street, and not 18.
+  esbuild: { charset: 'ascii' },
   build: {
     // Keep the street's static dependencies together even when preview pages
     // also use them. Load the renderer first, before scene modules read tier.
