@@ -162,6 +162,8 @@ def start(iid, taskfile, model=MODEL):
     ssh(i, 'cat > /workspace/fable/run.sh && chmod +x /workspace/fable/run.sh', RUN.replace('__MODEL__', model).encode(), 120)
     cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; export CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '
            '[ -f /workspace/fable/ready ] || { echo not ready; exit; }; tmux -L fable ls >/dev/null 2>&1 && { echo already running; exit; }; '
+           # How long the status file is when the job begins: the merge page tells by it what a stopped job had finished.
+           '{ wc -l < /workspace/fable/out/status.txt || echo 0; } > /workspace/fable/job.lines 2>/dev/null; '
            'tmux -L fable new -d /workspace/fable/run.sh; sleep 8; tmux -L fable ls >/dev/null 2>&1 && echo started || { echo stopped at once; tail -n 3 /workspace/fable/claude.log; }')
     print(iid, ssh(i, cmd, (token + '\n').encode(), 120).stdout.decode('utf8', 'replace').strip())
 

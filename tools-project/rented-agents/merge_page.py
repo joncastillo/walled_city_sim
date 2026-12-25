@@ -8,6 +8,10 @@ The page only asks. The push loop (push_loop.py) is the one program that uses Gi
 seams, build, the release's file list) and pushes to main only if all pass. So a button here can never push
 something the checks refuse. "Automatic" on the page is .local/fable-fleet/merge-mode.json: when off, the loop
 merges nothing by itself and waits for the buttons.
+"Cancel task and stop" ends the agent on one machine and takes the machine out of the feeder's hands (its ready
+mark is set aside, as for a helper). What it had committed is kept and already on the TX2; its unfinished objects go
+back into the queue for another machine. A stopped machine that is not resumed destroys itself after 20 idle
+minutes, which ends its rent.
 It listens on this PC alone (127.0.0.1) and takes commands only from its own page.
 """
 import json, pathlib, re, secrets, subprocess, sys, threading, time, urllib.parse
@@ -22,6 +26,17 @@ PORT = 8791
 TOKEN = secrets.token_urlsafe(24)      # the page carries it; another web page cannot send commands without it
 PICTURES = ('.webp', '.png', '.jpg', '.jpeg')
 fetching = {'running': False, 'said': ''}
+STOPPED = HERE / 'stopped.json'      # machines the owner stopped from the page
+fleet = {}
+exec((TOOLS / 'fleet.py').read_text(encoding='utf-8').rsplit('cmd = sys.argv', 1)[0].replace('__file__', repr(str(TOOLS / 'fleet.py'))), fleet)      # machines(), ssh()
+rented = {'at': 0, 'list': []}
+# After the stop it lists the objects this job had finished (the status lines added since the job began), or says
+# that the start of the job is not known.
+STOP = ('tmux -L fable kill-server 2>/dev/null; pkill -f "[c]laude -p"; [ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.stopped; '
+        'sleep 1; pgrep -f "[c]laude -p" >/dev/null && echo STILL RUNNING || echo stopped; L=/workspace/fable/job.lines; '
+        '[ -f $L ] && tail -n +$(( $(cat $L) + 1 )) /workspace/fable/out/status.txt 2>/dev/null | cut -d"|" -f1 | sed "s/^/finished: /" || echo start unknown')
+REQUEUE = HERE / 'requeue.json'      # jobs taken from stopped machines; the feeder puts them at the front of the queue
+RESUME = '[ -f /workspace/fable/ready.stopped ] && mv /workspace/fable/ready.stopped /workspace/fable/ready; [ -f /workspace/fable/ready ] && echo ready || echo NOT READY'
 
 
 def git(*args, raw=False):
@@ -56,6 +71,58 @@ def machines():
     return sorted(found, key=lambda m: -m['count'])
 
 
+def at_work():
+    """The rented machines and what each holds now. The list of machines is asked for once a minute at most."""
+    if time.time() - rented['at'] > 60:
+        try: rented.update(at=time.time(), list=fleet['machines']())
+        except Exception: rented['at'] = time.time() - 30
+    assign, names, stopped = read(HERE / 'assign.json', {}), read(HERE / 'names.json', {}), read(STOPPED, {})
+    found = []
+    for one in rented['list']:
+        mid = str(one['id'])
+        job = assign.get(mid, {})
+        job = job if isinstance(job, dict) else {'keys': job}
+        found.append({'id': mid, 'name': next((n for k, n in names.items() if k.startswith(mid + ':')), 'vast-' + mid), 'state': one.get('actual_status') or '',
+                      'task': [job.get('titles', {}).get(key, key) for key in job.get('keys', [])][:8], 'stopped': stopped.get(mid, '')})
+    return found
+
+
+def hand_on(mid, finished, unsure):
+    """Ask the feeder to give the unfinished objects of a stopped machine's job to the next free machine."""
+    job = read(HERE / 'assign.json', {}).get(mid)
+    briefs = sorted(HERE.glob('feed-%s-*.md' % mid), key=lambda f: f.stat().st_mtime)
+    if not job or not briefs:
+        return ', it held no job'
+    job = job if isinstance(job, dict) else {'model': 'fable', 'keys': job}
+    left = [key for key in job['keys'] if key not in finished]
+    if not left:
+        return ', its job was finished'
+    # The brief it worked from goes on as it is, with a note on top about what is done already.
+    note = ('Another machine began this job and was stopped by the owner. ' +
+            ('Finished already, skip these: %s. ' % ', '.join(sorted(finished)) if finished else '') +
+            ('Some objects may be finished already: look before you redo one. ' if unsure else '') + 'Do the others as written below.\n\n')
+    brief = HERE / ('feed-handed-on-%s-%s.md' % (mid, time.strftime('%H%M%S')))
+    brief.write_text(note + briefs[-1].read_text(encoding='utf-8'), encoding='utf-8')
+    asked = read(REQUEUE, []) + [{'from': mid, 'model': job['model'], 'keys': left, 'titles': job.get('titles', {}), 'lines': [], 'template': brief.name}]
+    REQUEUE.write_text(json.dumps(asked), encoding='utf-8')
+    return ', %d unfinished object(s) go back to the front of the queue' % len(left)
+
+
+def control(mid, stop):
+    """Stop the agent on one machine and hold the machine, or give it back to the feeder."""
+    one = next((m for m in fleet['machines']() if str(m['id']) == mid), None)
+    if not one: return 'no such machine'
+    answer = fleet['ssh'](one, STOP if stop else RESUME, timeout=60).stdout.decode('utf-8', 'replace').strip().splitlines() or ['no answer']
+    said = answer[0]
+    if stop and said == 'stopped':
+        said += hand_on(mid, {line[10:].strip() for line in answer if line.startswith('finished: ')}, 'start unknown' in answer)
+    stopped = read(STOPPED, {})
+    if stop: stopped[mid] = time.strftime('%H:%M')
+    else: stopped.pop(mid, None)
+    STOPPED.write_text(json.dumps(stopped), encoding='utf-8')
+    return said
+
+
 def state():
     log = LOG.read_text(encoding='utf-8', errors='replace').splitlines()[-400:] if LOG.exists() else []
     verdicts = [l for l in log if re.search(r' (PUSHED|NOT PUSHED|nothing new to push|main conflicts)', l)]
@@ -63,7 +130,7 @@ def state():
     busy = bool(log) and not re.search(r' (PUSHED|NOT PUSHED|nothing new to push|main conflicts|push failed)', last)
     return {'machines': machines(), 'auto': read(MODE, {}).get('auto', True), 'asked': read(ASKED, []), 'busy': busy, 'now': last[:200] if busy else '',
             'last': verdicts[-1][:300] if verdicts else '', 'main': git('rev-parse', '--short', 'origin/main'), 'ahead': git('rev-list', '--count', 'origin/main..HEAD'),
-            'fetching': fetching['running'], 'fetched': fetching['said']}
+            'fetching': fetching['running'], 'fetched': fetching['said'], 'work': at_work()}
 
 
 def difference(mid):
@@ -135,6 +202,13 @@ class Page(BaseHTTPRequestHandler):
             ids = 'all' if body.get('all') else [str(i) for i in body.get('ids', []) if re.fullmatch(r'\d{5,12}', str(i))]
             if ids:
                 ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': ids, 'at': time.strftime('%H:%M:%S')}]), encoding='utf-8')
+        elif self.path in ('/api/stop', '/api/resume'):
+            mid = str(body.get('id', ''))
+            if not re.fullmatch(r'\d{5,12}', mid):
+                return self.send(404, {'error': 'no such machine'})
+            try: said = control(mid, self.path == '/api/stop')
+            except Exception as problem: said = 'failed: ' + str(problem)[:120]
+            return self.send(200, dict(state(), said=mid + ': ' + said))
         elif self.path == '/api/auto':
             MODE.write_text(json.dumps({'auto': bool(body.get('auto'))}), encoding='utf-8')
         else:
