@@ -1,9 +1,9 @@
 import { T, box, rod, random, canvasMap, drum, place, glass, crinkled } from './kit'
-import { bottle, print, wares } from './wares'
+import { print, wares } from './wares'
 import { glossy } from '../../../../materials/shop-reflection'
 
-// The goods of the lit store in study-1: a long glass counter, a low side case, the jars and cup tower
-// on them and the stock on the low shelf and in the left bay. The shop stands at half width in the lane,
+// The counters of the lit store in study-1: a long glass counter, a low side case and the jars and goods
+// in and on them. The shop stands at half width in the lane,
 // so all of this is built in a holder of twice the width: inside it, x is metres across the store as
 // walked, from its left wall.
 
@@ -207,7 +207,8 @@ function sideCase(g: T.Object3D) {
   sweetJar(at, .038, top, -.08, .031, .083, '#b9902c', '#d0a02c')
   sweetJar(at, .104, top, -.13, .031, .08, '#6a2a22', '#9a2118')
   sweetJar(at, .146, top, -.06, .03, .078, '#a8281c', '#a92a1e')
-  for (const [x, z, seed] of [[.06, -.19, 61], [.128, -.205, 62]]) crumpledBag(at, x, top + .034, z, .027, .075, '#2f5a9a', seed)
+  // Behind them two taller jars with blue packets under brown-red lids.
+  for (const [x, z] of [[.06, -.19], [.128, -.198]]) sweetJar(at, x, top, z, .028, .108, '#2f5a9a', '#6a2a22')
 }
 
 // The long counter at the front. It stands a little askew, its right end further back.
@@ -263,44 +264,14 @@ function counter(g: T.Object3D) {
   const brass = glossy({ color: '#e8e4d0' }, .6)
   rod(at, [width - .0055, .5, -.001], [width - .0055, .5, .012], .006, brass, 10)
 
-  // On the glass: the red-lidded jar of yellow sweets, the cup tower and a few bars.
+  // On the glass: the red-lidded jar of yellow sweets and a few bars. The bottle tower is in redsign-shelves.ts.
   sweetJar(at, .06, top - .0024, -.075, .032, .088, '#d9a82c', '#a92a1e')
-  const cup = print(wares.yakult, 3), foil = glossy({ color: '#b3261e' }, .3)
-  for (let row = 0; row < 5; row++) for (let i = 0; i < 5 - row; i++) {
-    const x = .185 + (row * .5 + i - 2) * .031, y = top + .0004 + row * .065
-    rod(at, [x, y, -.16], [x, y + .054, -.16], .015, cup, 12)
-    rod(at, [x, y + .054, -.16], [x, y + .0646, -.16], .009, foil, 8)
-  }
   stack(at, print(wares.chocolate), .38, top, -.19, 2, 3, [.055, .022, .05], 40)
 }
 
-// Stock on the white shelves at the back, whose boards are at the heights in redsign.ts.
-function shelfStock(g: T.Object3D, z: number) {
-  // Left bay: dark red bottles, white jars, tall pale bottles with white and pink labels.
-  for (let i = 0; i < 6; i++) bottle(g, .013 + i * .019, 1.86, z + (i % 2) * .045, .19, '#4a0e0c', wares.sauce)
-  for (let i = 0; i < 4; i++) tin(g, .018 + i * .029, 1.6, z + .02, .0135, .085, kinds.white())
-  for (let i = 0; i < 4; i++) bottle(g, .016 + i * .028, 1.34, z + .03, .22 + (i % 2) * .012, '#c4ccb8', i % 2 ? wares.pink : wares.milk)
-  stack(g, wrapper('#d890a0', '#e8e0d0', '#7a2a3a'), .006, 1.34, z - .035, 3, 1, [.033, .17, .03], 41)
-  // Low shelf: soap and medicine cartons, a red packet and small things, a stack of dark tins.
-  stack(g, 'soap', .004, .76, z + .02, 1, 4, [.038, .036, .06], 42)
-  stack(g, 'medicine', .046, .76, z + .02, 1, 4, [.038, .036, .06], 43)
-  stack(g, 'red', .12, .76, z + .035, 1, 1, [.04, .075, .025], 44)
-  stack(g, 'brown', .165, .76, z + .03, 2, 1, [.022, .034, .035], 45)
-  tin(g, .225, .76, z + .03, .014, .04, kinds.gold())
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) tin(g, .425 + i * .031, .76 + j * .047, z + .03, .0142, .043, kinds.tin())
-}
-
-// Zones of the back shelves that shelfStock fills, as [from x, to x, shelf height, room above it].
-export const stockZones = [[0, .12, 1.86, .24], [0, .12, 1.6, .24], [0, .12, 1.34, .24], [0, .24, .76, .26], [.405, .57, .76, .26]]
-
-export function storeGoods(g: T.Object3D, left: number, back: number) {
+export function storeGoods(g: T.Object3D, left: number) {
   const store = place(g, new T.Group(), left, 0, 0)
   store.scale.x = 2
   sideCase(store)
   counter(store)
-  shelfStock(store, back + .13)
-  // Crumpled clear and white bags clipped above the hanging packets.
-  for (const [x, y, z, seed] of [[.5, 1.69, -.3, 71], [.537, 1.715, -.285, 72], [.575, 1.68, -.305, 73], [.55, 1.66, -.27, 74]]) {
-    crumpledBag(store, x, y, z, .03, .085, seed % 2 ? '#dfe4dc' : '#bcc8c6', seed)
-  }
 }
