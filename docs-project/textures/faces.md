@@ -1,5 +1,7 @@
 # Review one face
 
+The owner chose MetaHuman for all characters on 2026-12-26; see [MetaHuman characters](metahuman.md). The routes below stay for reference until that route is in the game.
+
 Follow the [likeness guide](../../ai_automation/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
 Keep the fictional character recognizable. Use age-appropriate photos,
 especially for Mei. Check who owns shared rig files before editing.
@@ -103,14 +105,11 @@ Owner's rule, 2026-12-25:
 6. Put both sets of pictures on the review page.
 
 ## Rented workers
-
-Character batches use the brief
-[characters-template.md](../../tools-project/rented-agents/tasks/characters-template.md):
-set `"template": "characters-template.md"` on the batch. The portrait
-and the head shape are made on this PC, because the picture and shape
-models run only here. Send them with the batch's `files` list to
-`/workspace/fable/faces/SLUG/`. This path was not yet tried on
-2026-12-25: run Mei alone first.
+Rented workers do no face work for now. The brief
+[characters-template.md](../../tools-project/rented-agents/tasks/characters-template.md)
+tells them to wait: the MetaHuman steps run only on this PC, and the
+worker part is not proven until the barber's MetaHuman head is in the
+game. Do not queue character batches until that brief is rewritten.
 
 ## What to change
 
