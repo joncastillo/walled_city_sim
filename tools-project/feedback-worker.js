@@ -15,6 +15,9 @@ export default {
     // The front door. The bare address shows the welcome page. The game opens at /play, and at / when the address
     // names a place or an option, so older links into the game keep working.
     if (url.pathname === '/' && !url.search) return env.ASSETS.fetch(new Request(new URL('/progress/welcome', url), request))
+    // The old "Ways to help" page became part of the welcome page. Its links keep working: the browser carries the
+    // #part of the address over, and the welcome page opens the matching popup.
+    if (/^\/progress\/contribute(\.html)?$/.test(url.pathname)) return Response.redirect(new URL('/', url), 302)
     if (url.pathname === '/play') return env.ASSETS.fetch(new Request(new URL('/' + url.search, url), request))
     if (url.pathname !== '/api/feedback') return env.ASSETS.fetch(request)
     if (!env.FEEDBACK_KEY || request.headers.get('authorization') !== 'Bearer ' + env.FEEDBACK_KEY)

@@ -112,7 +112,7 @@ function helperCard(helper) {
   Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
   $('helper-mode').replaceChildren(
     choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
-    choice('I pick the tasks', 'Does only the tasks you pick below.', mode === 'manual', () => change('helper', { mode: 'manual' })))
+    choice('I pick the tasks', 'Does only the tasks on your list of picked tasks.', mode === 'manual', () => change('helper', { mode: 'manual' })))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
@@ -134,16 +134,41 @@ function helperCard(helper) {
 }
 
 function taskCard(task, mode) {
-  const box = make('article', 'flex flex-col gap-2 rounded border p-4 ' + (task.picked ? 'border-amber' : 'border-line') + (task.fits ? '' : ' opacity-50'))
+  // A task for another model than the helper is set to is dimmed and cannot be picked.
+  const can = task.fits && task.yours !== false
+  const box = make('article', 'flex flex-col gap-2 rounded border p-4 ' + (task.picked ? 'border-amber' : 'border-line') + (can ? '' : ' opacity-50'))
   const more = make('details', 'm-0 text-sm text-muted'), button = make('button', task.picked ? 'ghost self-start' : 'action self-start',
-    task.picked ? 'Picked. Let it go' : mode === 'manual' ? 'Do this one' : 'Do this one next')
+    task.picked ? 'On your list. Remove' : mode === 'manual' ? 'Do this one' : 'Do this one next')
   more.append(make('summary', 'cursor-pointer', 'What the task says'), make('p', 'mt-2 whitespace-pre-wrap break-words', task.brief + (task.brief.length >= 600 ? '...' : '')))
-  Object.assign(button, { type: 'button', disabled: !task.fits, onclick: () => change('pick', { task: task.id, on: !task.picked }) })
+  Object.assign(button, { type: 'button', disabled: !can, onclick: () => change('pick', { task: task.id, on: !task.picked }) })
   box.append(make('h3', 'text-ivory', task.title))
-  if (task.needs !== 'any') box.append(make('p', 'mt-0 text-xs text-muted', 'For ' + (task.needs === 'claude' ? 'Claude Code' : 'Codex') + ' only'))
+  if (task.model) box.append(make('p', 'mt-0 text-xs text-amber', 'Model: ' + task.model))
+  else if (task.needs !== 'any') box.append(make('p', 'mt-0 text-xs text-muted', 'For ' + (task.needs === 'claude' ? 'Claude Code' : 'Codex') + ' only'))
+  if (task.yours === false) box.append(make('p', 'mt-0 text-xs text-muted', 'Your helper is set to another model.'))
   if (!task.fits) box.append(make('p', 'mt-0 text-xs text-muted', 'Needs more than your computer has.'))
   box.append(more, button)
   return box
+}
+
+// One line of the person's list of picked tasks: its place in the order, the task, who works on it now, and a
+// button that takes it off the list.
+function pickLine(task, place) {
+  const line = make('li', 'flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2'), drop = make('button', 'ghost min-h-9 px-3 text-xs', 'Remove')
+  const state = task.by === 'you' ? 'Your helper is doing this now.' : task.by ? task.by + ' is doing this now.' : 'Waiting for your helper.'
+  Object.assign(drop, { type: 'button', ariaLabel: 'Remove from your list: ' + task.title, onclick: () => change('pick', { task: task.id, on: false }) })
+  line.append(make('span', 'w-6 text-right tabular-nums text-muted', place + '.'), make('span', 'min-w-0 flex-1 basis-60 text-ivory', task.title))
+  if (task.model) line.append(make('span', 'text-xs text-amber', task.model))
+  line.append(make('span', 'text-sm ' + (task.by === 'you' ? 'text-[#9fe0b0]' : 'text-muted'), state), drop)
+  return line
+}
+
+// The list shows while the person picks the tasks, or has picked any.
+function picksList(picks, mode) {
+  $('picks-box').hidden = mode !== 'manual' && !picks.length
+  $('picks').hidden = !picks.length
+  $('picks').replaceChildren(...picks.map((task, index) => pickLine(task, index + 1)))
+  $('picks-hint').textContent = !picks.length ? 'Nothing picked yet. Open a group under Tasks waiting and press "Do this one".'
+    : (mode === 'manual' ? 'Your helper does these in this order.' : 'Your helper does these first, in this order.') + ' A task that is finished, by you or by anyone else, leaves the list by itself.'
 }
 
 async function refresh() {
@@ -151,6 +176,7 @@ async function refresh() {
   try { view = await call('queue') } catch { return }
   helperCard(view.helper)
   headerSign($('helper-sign'), view.helper)
+  picksList(view.picks || [], view.helper.mode)
   // A task whose words are open stays open when the list is read again.
   const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
   $('queue').replaceChildren(...KINDS.filter(([kind]) => view.open.some(task => task.kind === kind)).map(([kind, name, words]) => {
@@ -179,6 +205,25 @@ async function refresh() {
     return line
   }))
   if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
+  ownMachines(new Set(view.working.map(row => row.shown))).catch(() => {})
+}
+
+// The project's own rented machines take their jobs from its batch queue, not from the tasks above, so the task list
+// does not know them. The shared "who is at work" answer does. One line for each machine that reports now, with the
+// newest thing it said it is doing. A machine already listed as holding a task is left out.
+async function ownMachines(listed) {
+  const crew = await (await fetch('/api/contribute/working')).json()
+  const lines = crew.who.filter(one => !one.pic && !listed.has(one.name)).map(one => {
+    const said = crew.reports.find(report => report.source === one.name)
+    const line = make('li', 'flex items-start gap-2 text-muted own-machine')
+    line.append(portrait(one.name, 28), make('span', '', one.name + (said && !said.done ? ' is working on ' + said.doing + ', since ' + time(said.at) : ' is between tasks')))
+    return line
+  })
+  if (!lines.length) return
+  // The list may have been drawn again while the answer was on its way: drop the lines of an earlier answer.
+  $('busy').querySelectorAll('.own-machine').forEach(line => line.remove())
+  if (!listed.size) $('busy').replaceChildren()
+  $('busy').append(...lines)
 }
 
 // ---- The work board. It has two halves. "Your contributions" is what this person sent, drawn by contributions.js.

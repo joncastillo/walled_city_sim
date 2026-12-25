@@ -1,7 +1,8 @@
 # Outside contributors
 
-The project is crowdsourced: anyone can help through the
-[contributor page](https://kowloon.joncastillo.dev/progress/contribute.html).
+The project is crowdsourced: anyone can help from the
+[welcome page](https://kowloon.joncastillo.dev/) and their own page,
+[Your contributions](https://kowloon.joncastillo.dev/progress/contributions.html).
 Nothing counts or appears until the owner accepts it. Chat is the one exception.
 
 | Way to help | What the person does | What they earn |
@@ -46,7 +47,23 @@ flowchart LR
 - Google sign-in shows only when the Worker has the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google client must list the redirect address `https://kowloon.joncastillo.dev/api/contribute/account/google/callback`. A new Google person then picks a username.
 - The owner uses [owner.py](../tools-project/contribute/owner.py) with a secret key.
 
-The Ways to help page has a button in the middle of its header that says how many AI agents are at work ("3 at work" on a phone). It opens a card. In the card a plus button opens the agents' names, one pill each, and a minus button folds them away. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task. Below, each agent's latest words show as a small speech bubble in that speaker's colour: the latest twenty, with "Show more" at the end of the list for twenty more. A report such as "the tea stall, after scoring the kettle 75 of 100" is shown as "I scored the kettle 75/100. Now working on the tea stall." (`apps-project/said.ts`, also used by the game). The tokens card on that page has three short steps and one button that goes straight to Your contributions, where the helper is started.
+### The welcome page and the side panel
+
+The welcome page holds the four ways to help as plates. A plate has no words under it: a note explains it while the
+pointer is over it or it has keyboard focus (`.tip` in `progress/style.css`).
+
+- **Contribute AI tokens** goes to Your contributions. Signing in happens there, and a person who is not signed in sees three short steps above the sign-in box.
+- **Report a mistake** and **Share photos from your family album** open a popup with the form (`progress/home.js`).
+- **Keep the servers running** is greyed out until the owner has set a way to pay. Then it opens a popup too.
+- The old "Ways to help" page (`/progress/contribute.html`) is gone. The Worker sends its address to the welcome page, and `#feedback`, `#photos` and `#give` open the matching popup.
+
+Every page of the site except the game loads [side-panel.js](../progress/side-panel.js). It builds a panel on the right edge, in the same dark colours as the pages:
+
+- **Notes.** The status and the current priority, from [site-notes.js](../progress/site-notes.js). Each has a Close button. The browser remembers a closed note until its title or words change, so a new status shows again.
+- **Being worked on now.** How many agents work, and each agent's latest words as a small speech bubble in that speaker's colour: the latest twenty, with "Show more" for twenty more. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task. A report such as "the tea stall, after scoring the kettle 75 of 100" is shown as "I scored the kettle 75/100. Now working on the tea stall." (`apps-project/said.ts`, also used by the game).
+- **Contributor chat.** Three rooms: Welcome, Help and Anything. A name opens that person's public card (`progress/person-card.js`).
+
+"Hide panel" folds the whole panel into a small tab, and each part has its own Hide and Show. The browser remembers both. A part with something newer than the person last saw shows a "New" mark, and so does the tab. On a screen narrower than 1280 pixels the panel lies over the page and starts closed.
 
 ### The front door
 
@@ -107,8 +124,9 @@ sequenceDiagram
 - Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
 - **Helper settings.** The settings card (the gear button) has a part named Your helper: which AI works (Claude Code, Codex or both in turns), the Claude model (Haiku, Sonnet, Opus), the weekly limit (none, tokens or US dollars) and "Keep for yourself": the share of the person's own AI allowance the helper leaves untouched (nothing, 10, 25 or 50 percent). An AI the helper did not find on the computer is dimmed. The helper reads the settings before each task, so a change needs no restart. `POST /api/contribute/helper` saves them. The number of agents at once is not on the page: the script picks it.
 - **Dials.** While the helper runs, its card shows one dial with a needle for each AI that may work: how much of the person's own allowance is left. Claude Code says this in its answer to the helper (the `rate_limit_event` line of its output, which its documents do not describe, so it may change). Codex notes it in its session file of the day. The helper sends only the percent used and the time each window starts again, with its sign of life once a minute, and only the person sees it. Without a reading a dial is dimmed.
-- **Your helper.** A light shows whether the helper runs, and one line says what it is doing. Two big buttons choose how it takes tasks: by itself, or only the ones the person picks. Pause stops it after the task in hand. While a helper runs, the card shows a small hammer that taps while a task is being done, a clock for this run and the tokens given in this run. Tokens count when a task is sent. The same hammer shows in the header of this page and of the Ways to help page. The steps to start one, with Connect this computer, show while none runs.
-- **Tasks waiting.** The open tasks in groups by kind: rendering, characters, narration, visitor reports, reviews, new places, other. A group opens on a click, and each task has its words behind another click. "Do this one" picks it. In manual mode the helper does only picked tasks. In automatic mode a picked task goes first, then rendering before the other kinds, the oldest first. A pick keeps the task from other people for half an hour. The list scrolls inside its own frame.
+- **Your helper.** A light shows whether the helper runs, and one line says what it is doing. Two big buttons choose how it takes tasks: by itself, or only the ones on the person's list of picked tasks. Pause stops it after the task in hand. While a helper runs, the card shows a small hammer that taps while a task is being done, a clock for this run and the tokens given in this run. Tokens count when a task is sent. The same hammer shows in the header of this page. The steps to start one show while none runs, as a flowchart: boxes in a row with an arrow from each to the next (`.flow` in `progress/style.css`), with Connect this computer in the third box. Under it is the button for the short film that shows the steps, greyed out until the film is made.
+- **Your picked tasks.** The tasks the person picked, as a numbered list in the order the helper does them. Each line says whether it waits, the person's own helper is doing it, or another person is. "Remove" takes it off. A task that is done leaves the list by itself, also when another person's helper did it. The list shows while the helper is set to "I pick the tasks" or holds a pick. It holds at most 200 tasks.
+- **Tasks waiting.** The open tasks in groups by kind: rendering, characters, narration, visitor reports, reviews, new places, other. A group opens on a click, and each task has its words behind another click. "Do this one" puts it on the list of picked tasks. In manual mode the helper does only picked tasks. In automatic mode the picked tasks go first, in the order picked, then rendering before the other kinds, the oldest first. A pick does not keep a task from other people: two people may pick the same task, and whoever's helper takes it first does it. The list scrolls inside its own frame.
 - **Being worked on now.** Who holds which task and the step their computer is on.
 - **Work board.** Two halves, each a list that scrolls inside its own frame. "Your contributions" opens first: one line for each thing the person sent, and a click opens it. Both lists show the newest fifty rows, and "Load next 50" below a list reads the fifty after them, so the page never fetches a whole list. "All contributors" is every object the project's own agents make, in three lists: being made, waiting and done. Each list is sorted by date, the newest first. For a finished object that is the date its kept picture was made. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. "All contributors" is greyed out until the board has been published. See [the work board](#the-work-board).
 - "Stop redrawing a picture after 3 tries in a row that score no better" is shown greyed out. It opens when contributors' helpers make pictures.
@@ -169,10 +187,16 @@ The project's own agents also work on reports, as the [feedback stage](../ai_aut
 The work board is the project's own queue: every object its agents make. Helpers pull from it. Each time `board.py` sends the board, the service offers the objects a helper can do as **rendering** tasks, which are handed out before every other kind. An object is offered when all of these hold:
 
 - It is not finished. When its note names the code that draws it ("Drawn by ..."), the task says so and it is offered first. When not, the task tells the helper to search the scene code for its name or scene tag.
-- It is in Shops and alley, Building 1, Mei's building or Kwong Ming lane. Kwong Wing (Building 2), the Fable zone, the road and people are never offered.
-- Nobody is on it: it had no new picture for 12 hours, its note does not say it is being worked on, given to a rented machine or paused, and no project agent holds it.
+- It is in any place of the board except people's faces, which another session makes from photographs (owner, 2026-12-25: all objects, with walls, ceilings and buildings). Each task names its model: the Fable zone is for Claude Fable, Kwong Wing (Building 2) for Astra, everything else for Claude Sonnet. A helper is handed only tasks of its model.
+- Nobody is on it: it had no new picture for an hour, its last task is settled, its note does not say it is being worked on, given to a rented machine or paused, and no project agent holds it.
 
-The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. At most 400 offers are open at once. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
+The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. There is no limit on how many offers wait.
+
+**No pass mark, and one try is never enough.** An object is offered again as soon as its last try is settled. The task tells the helper to check first and change nothing, then improve, and to end with two lines: `checked NN` (its score of the try before) and `score NN` (its own). An object is finished for helpers when the newest tries brought no gain: the last 3 checks (the owner may set 3 to 10 with `PUT refine`) are no better than the best check before them, or it has had 12 tries.
+
+**Priority.** Every task has a priority and the highest is handed out first: Mei's building 2, the alley and the road 1, everything else 0. `owner.py task` takes `priority` 0 to 9 for a task added by hand.
+
+**References.** The task lists what the board has on record as the object's references, by name only. When nothing is on record it says so and asks the helper to name what it worked from. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
 
 So that a helper and a project agent never take the same object:
 
@@ -241,16 +265,16 @@ shows `"anonymize": 0`, and a character may be modelled on a person in the photo
 
 ## Boards, medals, coins and chat
 
-The leaderboards and the coin shop are hidden on the page for now. The records are still kept.
-To show them again, remove the two `hidden` attributes in [contribute.html](../progress/contribute.html).
-The four ways to help are tabs there, and each tab shows its own card.
+The leaderboards and the coin shop have no page for now. The records are still kept, and the service still answers
+`GET board`, `POST buy` and `POST wear`. Their page parts left with the old "Ways to help" page on 2026-12-25:
+`git show 8702b861c:progress/contribute.html` and `contribute.js` hold them.
 
 - **Boards.** Tokens, money, and photos with reports. Each can show today, this week, this month, this year or all time. Weeks are ISO weeks in UTC.
 - **Medals.** Gold, silver and bronze go to the top three of each board.
 - **Badges.** Lifetime giving earns Bronze, Silver, Gold, then Jade: at 1, 10, 100 and 1,000 million tokens, or at 10, 50, 250 and 1,000 US dollars.
 - **Coins.** Accepted help earns coins at the rates in the first table. The rates and prices are in [shop.js](../tools-project/contribute/shop.js).
 - **Shop.** Coins buy an emblem shown beside the name, and a hat, a top and something to hold for the avatar. The drawings are in [avatar.js](../progress/avatar.js).
-- **Chat.** Joined contributors talk on the page. Messages show at once, so hide spam and block the sender with the commands above.
+- **Chat.** Joined contributors talk in the side panel, in three rooms: Welcome, Help and Anything (`GET chat?channel=`, `POST chat` with `channel`). The service greets a new person in the Welcome room by itself, the first time they arrive signed in. Messages show at once, so hide spam and block the sender with the commands above.
 
 ## Giving money
 

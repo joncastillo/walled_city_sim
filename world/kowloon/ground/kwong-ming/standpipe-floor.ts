@@ -73,11 +73,11 @@ export function standpipeFloor(g: T.Group) {
 
   // The flat slab in the foreground: cracked grey concrete with black wet patches and what has dropped on it.
   from = g.children.length
-  const slab = brokenSlab(1.3, .44, .022, 154, '#b4ad9c', .38, .12)
+  const slab = brokenSlab(1.3, .44, .022, 154, '#8d877a', .38, .12)
   // Grey trowelled concrete with black water soaked into one end and along the near side.
   const skin = canvasMap(512, 512, c => {
     const q = random(168)
-    c.fillStyle = '#8b877c'; c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#6c6a62'; c.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 130; i++) {
       const x = q() * 512, y = q() * 512, R = 8 + q() * q() * 110, s = c.createRadialGradient(x, y, 0, x, y, R)
       s.addColorStop(0, ['rgba(34,32,28,.6)', 'rgba(172,166,150,.32)', 'rgba(98,80,56,.3)', 'rgba(20,20,20,.45)'][i % 4]); s.addColorStop(1, 'rgba(100,96,88,0)')
@@ -133,8 +133,8 @@ export function standpipeFloor(g: T.Group) {
   const collar = new T.MeshStandardMaterial({ color: '#9a9c94', roughness: .34, metalness: .65 })
   rod(g, [.205, .032, -.515], [.165, .031, -.555], .0245, collar, 16)
   rod(g, [.2, .032, -.52], [.19, .0318, -.53], .027, collar, 16)
-  // The thick hose crosses the corner by the ledge.
-  hose(g, [[1.93, .2, -.16], [1.78, .06, -.26], [1.52, .031, -.3], [1.24, .031, -.34], [1.06, .03, -.46], [.98, .03, -.7], [1.04, .03, -.98]], .029, '#111114', { joint: .34 })
+  // The thick hose crosses the corner by the ledge, behind the wire basket and clear of the can.
+  hose(g, [[1.93, .2, -.16], [1.83, .06, -.19], [1.66, .031, -.188], [1.49, .031, -.19], [1.36, .031, -.25], [1.12, .03, -.43], [.98, .03, -.7], [1.04, .03, -.98]], .029, '#111114', { joint: .34 })
   add(from, 'lane-hoses')
 
   // A thin riser holds the rail on this side, with its union near the floor.

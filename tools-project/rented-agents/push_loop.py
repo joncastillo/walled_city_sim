@@ -2,19 +2,25 @@
 
     python tools-project/rented-agents/push_loop.py [minutes between rounds, default 20]
 
+The merge page (merge_page.py) asks for rounds through .local/fable-fleet/merge-requests.json: one machine, several,
+or all. A request starts a round at once. .local/fable-fleet/merge-mode.json {"auto": false} stops the rounds this
+loop starts by itself, so only what the page asks for is merged.
+
 Each round: pull.py (real merges of every worker branch), merge main, tsc, check:modules, check:seams,
 npm run build, the release's allowed-file check, then push. A round that fails any check pushes nothing and says
 why in .local/fable-fleet/push.log; the next round tries again with whatever the workers have repaired by then.
 Re-baked light maps are put back, not committed: only the releaser commits those.
 Do not use git in this checkout by hand while this runs.
 """
-import pathlib, re, subprocess, sys, time
+import json, pathlib, re, subprocess, sys, time
 
 from allow_check import refused
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LOG = ROOT / '.local' / 'fable-fleet' / 'push.log'
 WAIT = int(sys.argv[1]) * 60 if len(sys.argv) > 1 else 1200
+MODE, ASKED = LOG.with_name('merge-mode.json'), LOG.with_name('merge-requests.json')
+FAILED = LOG.with_name('push-fail.txt')      # the whole output of the check that last failed
 
 
 def run(command, limit=3600):
@@ -45,16 +51,29 @@ def merge_main():
     return False
 
 
-def round_():
-    say('workers:', ' | '.join(line[:90] for line in run(sys.executable + ' tools-project/rented-agents/pull.py', 3600)[1].splitlines() if re.match(r'\d{8} ', line)))
+def round_(only=(), people=False):
+    """Merge the contributors' patches and the workers (all, or only the machines named), check everything, push.
+    people: also the patches of contributors who are not the owner's own machines (asked for on the merge page)."""
+    if not only:
+        say('contributors:', ' | '.join(run(sys.executable + ' tools-project/contribute/merge_patches.py' + (' --all' if people else ''), 3600)[1].splitlines())[:700])
+    say('workers:', ' | '.join(line[:90] for line in run(sys.executable + ' tools-project/rented-agents/pull.py ' + ' '.join(only), 3600)[1].splitlines() if re.match(r'\d{8} ', line)))
     if not merge_main():
         return
     if run('git rev-list --count origin/main..HEAD')[1] == '0':
         return say('nothing new to push')
     for name, command in [('tsc', 'npx tsc --noEmit'), ('modules', 'npm run -s check:modules'), ('seams', 'npm run -s check:seams'), ('build', 'npm run -s build')]:
+        say('step:', name)
         code, out = run(command)
         if code:
-            return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*', out) or [out[-300:]])[0][:300])
+            FAILED.write_text(out, encoding='utf-8')
+            if name == 'seams' and 'Overlapping' in out:
+                # A contributor's patch that is not on main yet is the likely cause: no check looked at its faces before.
+                # Take those patches back and go round again at once, so the workers' own work still reaches main.
+                taken = run(sys.executable + ' tools-project/contribute/merge_patches.py --take-back "the seam check found overlapping faces with it in (not tested alone)"', 600)[1]
+                say(taken[-80:])
+                if not re.search(r': 0 taken back', taken):
+                    ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': 'all', 'at': 'after taking patches back'}]), encoding='utf-8')
+            return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*|ERROR: [^\n]*', out) or [out[-300:]])[0][:300], '(all of it: .local/fable-fleet/push-fail.txt)')
     # run() trims its output, so the first line may have lost its leading space: take the name after the status letters.
     dirty = [line.split(None, 1)[1] for line in run('git status --porcelain')[1].splitlines()]
     lights = [name for name in dirty if re.search(r'surface-light\.(json|webp)$', name)]
@@ -69,11 +88,30 @@ def round_():
         return say('NOT PUSHED, main moved and no longer fits')
     code, out = run('git push origin HEAD:refs/heads/main')
     say('PUSHED' if not code else 'push failed', run('git rev-parse --short HEAD')[1], out[-80:] if code else '')
+    if not code:
+        # The service learns which contributor patches are on main now.
+        run(sys.executable + ' tools-project/contribute/merge_patches.py --accept', 600)
 
 
+def read(path, default):
+    try: return json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError): return default
+
+
+last = 0
 while True:
     try:
-        round_()
+        asked = read(ASKED, [])
+        if asked:
+            # What the merge page asked for comes first and at once.
+            ASKED.write_text('[]', encoding='utf-8')
+            people = any(one['ids'] == 'contributors' for one in asked)
+            everything = people or any(one['ids'] == 'all' for one in asked)
+            round_(() if everything else sorted({mid for one in asked for mid in one['ids']}), people)
+            last = time.time()
+        elif read(MODE, {}).get('auto', True) and time.time() - last >= WAIT:
+            round_()
+            last = time.time()
     except Exception as problem:
         say(type(problem).__name__, str(problem)[:200])
-    time.sleep(WAIT)
+    time.sleep(20)

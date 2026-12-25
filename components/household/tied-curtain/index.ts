@@ -117,7 +117,7 @@ export function tiedCurtain() {
   geometry.computeVertexNormals()
   const fall = new T.Mesh(geometry, cotton)
   g.add(fall)
-  suspend(fall, span, top - hem, .05, .003)
+  suspend(fall, span, top - hem, .05, .003, 1.5)
 
   // The wire sags a little between a wall eye at the left and a cord from the ceiling at the right.
   wire(g, [[-.63, wireAt + .004, 0], [-.2, wireAt - .006, 0], [.2, wireAt - .006, 0], [.57, wireAt + .004, 0]], .0045, steel)

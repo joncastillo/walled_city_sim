@@ -41,7 +41,7 @@ export function pose(man: Person, doing: Pose, seed: number) {
     man.reach('L', spot(-.13, .62, -.3)); man.reach('R', spot(.13, .62, -.3))
     const seat = stool(seed)
     seat.position.copy(model.position)
-    seat.scale.y = 1.12
+    seat.scale.y = 1.12 * model.scale.y
     model.parent!.add(seat)
   } else if (doing === 'bag') {
     man.reach('R', spot(.27, .84, -.06))

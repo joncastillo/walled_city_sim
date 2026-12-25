@@ -1,8 +1,7 @@
-// The upper floors seen over the name boards in public/references/study-5.jpg (Greg Girard, 1987), on the three front
-// bays where road-city4-boards.ts hangs that photograph's boards. The photograph's left block is bay 9, its centre
-// and right block bay 8, and its corner block and right tower bay 7. Widths follow the photograph bay by bay; which
-// floor of the game each part stands on is read from its height in the print, so floors are inferred, as are the
-// backs of things, fixings and colours in shadow. Entry names in the comments are the photo list's ids.
+// More upper floors from public/references/study-5.jpg (Greg Girard, 1987), over the cells study5-front.ts leaves:
+// the centre block of bay 8 and the corner block and right tower of bay 7. Widths follow the photograph bay by bay;
+// which floor of the game each part stands on is read from its height in the print, so floors are inferred, as are
+// the backs of things, fixings and colours in shadow. Entry names in the comments are the photo list's ids.
 import * as T from 'three'
 import { about } from '../../../../../engine/tag'
 import { tier } from '../../../../../engine/quality'
@@ -11,12 +10,12 @@ import { aged } from '../../../../../materials/oxidation'
 import { potPlant } from '../../../../../components/household/balcony-things'
 import { awning, balcony, bars, blind, casement, grille, hung, netting, pole, render, riser, weeps } from '../../../../../components/architecture/front-floor'
 import { hangingBasket, olive, planter, shrub, trailing } from '../../../../../components/architecture/front-floor/plants'
-import { bayCenter, bayWidth } from './plan'
+import { bayWidth } from './plan'
 
 type Cell = { x: number, y: number, z: number, bay: number, level: number }
 type XYZ = [number, number, number]
 // Cells these parts stand on, by bay and floor: the usual cage and wall front are left off them.
-export const girardCells = new Set(['9:2', '9:3', '8:4', '8:6', '7:4', '7:5', '7:6'])
+export const girardCells = new Set(['8:4', '8:6', '7:4', '7:5', '7:6'])
 
 // A row of pots standing on a ledge or a shelf whose top is at y.
 function pots(g: T.Group, x0: number, x1: number, y: number, z: number, n: number, seed: number, scale = 1) {
@@ -29,82 +28,6 @@ function pots(g: T.Group, x0: number, x1: number, y: number, z: number, n: numbe
     pot.scale.setScalar(scale * (.82 + (i * 37 % 10) / 30))
     g.add(pot)
   }
-}
-
-// ll-* and the top of wc-*: the barred balcony, the narrow projecting cage and the two-floor brown-panelled cage.
-function leftUpper(g: T.Group) {
-  // ll-balcony4-cage: thin pale and dark bars, brown inside.
-  g.add(balcony({ x0: -1.54, x1: .08, depth: .7, seed: 931, front: '#77706a', sill: .46, rail: '#8d8c78', top: 1.98, style: 'bars', gap: .1, screen: '#4e3626', roof: '#6c655a' }))
-  bars(g, -1.49, .03, .5, 1.96, .708, .31, aged('#3a342c'), { radius: .007 })
-  // ll-balcony4-pots
-  box(g, [-.68, .93, .775], [.7, .025, .17], aged('#4a3c2e'))
-  for (const x of [-.98, -.38]) rod(g, [x, .925, .69], [x, .925, .83], .009, aged('#4a3c2e'), 6)
-  pots(g, -1.0, -.36, .943, .775, 4, 5, .8)
-  // ll-side-cage: a narrow cage standing further out, an orange-brown sheet inside it.
-  const green = aged('#93a08a')
-  box(g, [.232, .1, .45], [.2, .05, .9], aged('#4a4238'))
-  box(g, [.232, .76, .72], [.17, 1.22, .012], aged('#9a6030'))
-  bars(g, .142, .322, .12, 1.98, .888, .058, green, { rails: [.7, 1.4] })
-  for (const x of [.142, .322]) for (const y of [.14, .7, 1.4, 1.96]) box(g, [x, y, .445], [.02, .02, .89], green)
-  g.add(awning(.13, .35, 2.13, .02, 2.02, 1.0, '#6c655a', 933))
-}
-
-// wc-cage, wc-cage-roof, wc-blue-item, bl-balcony5-slab, bl-ladder-frame, jl-pole: one tall narrow cage over two floors.
-function tallCage(g: T.Group, upper: boolean) {
-  const x0 = .36, x1 = 1.45, depth = .62, green = aged('#9aab92'), wood = aged('#8a5c36')
-  box(g, [(x0 + x1) / 2, .06, depth / 2], [x1 - x0, .12, depth], render('#6a6458', 11))
-  box(g, [(x0 + x1) / 2, .06, depth + .006], [x1 - x0 + .02, .13, .016], aged('#4a4238'))
-  for (const x of [x0 + .05, x1 - .05]) {
-    box(g, [x, -.03, depth * .46], [.04, .056, depth * .9], aged('#4a4238'))
-    box(g, [x, -.05, .012], [.08, .1, .02], aged('#4a4238'))
-  }
-  // Boards nailed across the lower half, one short, and a panel higher up.
-  for (let y = .15, i = 0; y < .92; y += .132, i++) box(g, [(x0 + x1) / 2 + (i % 3 - 1) * .008, y + .065, depth - .05], [x1 - x0 - .07 - (i === 4 ? .22 : 0), .124, .022], i % 3 ? wood : aged('#73482c'))
-  box(g, [x0 + .34, 1.5, depth - .07], [.5, .62, .018], aged('#a0662e'))
-  bars(g, x0 + .02, x1 - .02, .12, 2.34, depth - .012, .105, green, { rails: [.94, 1.82] })
-  for (const x of [x0 + .02, x1 - .02]) {
-    for (let k = 1; k < 4; k++) rod(g, [x, .12, depth * k / 4], [x, 2.34, depth * k / 4], .008, green, 6)
-    for (const y of [.14, .94, 1.82, 2.32]) box(g, [x, y, depth / 2 - .007], [.022, .022, depth - .02], green)
-  }
-  weeps(g, x0, x1, -.01, .4, depth - .04, upper ? 41 : 42)
-  if (!upper) return
-  // wc-cage-roof: the white tube rail capping it, on short legs.
-  const white = render('#d8d5c8', 15)
-  for (const z of [depth - .02, .1]) rod(g, [x0 - .03, 2.43, z], [x1 + .03, 2.43, z], .022, white, 10)
-  for (const x of [x0 - .01, (x0 + x1) / 2, x1 + .01]) {
-    rod(g, [x, 2.43, .1], [x, 2.43, depth - .02], .016, white, 8)
-    rod(g, [x, 2.34, depth - .02], [x, 2.43, depth - .02], .012, white, 6)
-  }
-  // wc-blue-item: a pale blue enamel basin hung by its rim inside the bars.
-  const enamel = new T.MeshStandardMaterial({ color: '#9fc0cc', roughness: .25, metalness: .2 })
-  const basin = new T.Mesh(new T.LatheGeometry([[0, .045], [.085, .035], [.115, 0], [.132, -.004], [.13, .008]].map(([r, y]) => new T.Vector2(r, y)), 28), enamel)
-  basin.rotation.x = -Math.PI / 2
-  basin.position.set(1.14, 1.3, depth - .075)
-  g.add(basin)
-  wire(g, [[1.14, 1.43, depth - .075], [1.145, 1.62, depth - .03], [1.14, 1.82, depth - .012]], .003, '#4a463c')
-}
-
-// bay 9, floor 2: the foot of the tall cage, the slab edge and the ladder frame (bl-*).
-function leftLower(g: T.Group) {
-  g.add(balcony({ x0: -1.54, x1: -.34, depth: .56, seed: 917, front: '#6f7c72', sill: .5, rail: '#8a8d80', top: 1.9, style: 'bars', screen: '#5a5548', roof: '#6c655a' }))
-  tallCage(g, false)
-  // bl-ladder-frame: white-painted steel rungs standing off on two arms.
-  const pale = aged('#c9c5b4')
-  for (const x of [-.22, .08]) {
-    rod(g, [x, .5, .66], [x, 2.02, .66], .018, pale, 8)
-    for (const y of [.62, 1.86]) rod(g, [x, y, .006], [x, y, .66], .012, pale, 6)
-  }
-  for (let y = .6; y < 2; y += .2) rod(g, [-.22, y, .66], [.08, y, .66], .012, pale, 6)
-}
-
-function left(g: T.Group, level: number) {
-  if (level === 2) return leftLower(g)
-  leftUpper(g)
-  tallCage(g, true)
-  // bl-balcony5-slab: the grey-green slab edge under this floor, proud of the cages' own.
-  box(g, [-.74, .05, .735], [1.58, .1, .05], render('#7d877a', 19))
-  // jl-pole: a white tube crossing in front of both, a little out of level.
-  g.add(pole([-.2, .28, .98], [.92, .42, .98], .024, '#d8d4c4', { back: .71 }))
 }
 
 // bay 8, floor 4: cm-*, rm-* and gp-*.
@@ -131,7 +54,7 @@ function centre(g: T.Group) {
   // rm-bush-left and gp-creeper: a big olive bush in a high planter, growing out from the balcony.
   g.add(planter(-.02, .5, 1.43, .5, .82, '#8a5a40', false))
   for (const x of [.04, .44]) rod(g, [x, .12, .66], [x, 1.245, .66], .014, aged('#6a5440'), 6)
-  g.add(shrub([.22, 1.38, .68], [.46, .9, .3], 620, 853, olive))
+  g.add(shrub([.22, 1.38, .68], [.46, .9, .3], 840, 853, olive))
   // gp-lower-leaves: trailing below the green ledge.
   // They hang from a rod held out past the roof sheet of the cage below.
   g.add(trailing(-.04, .5, .1, 1.12, .6, 855))
@@ -143,7 +66,7 @@ function centre(g: T.Group) {
   g.add(planter(1.0, 1.5, .94, .5, .7, '#6a5a48'))
   box(g, [1.22, .637, .86], [.6, .024, .19], aged('#4a3c2e'))
   pots(g, .94, 1.5, .649, .86, 3, 9, .9)
-  g.add(shrub([1.22, .92, .62], [.36, 1.0, .34], 760, 859))
+  g.add(shrub([1.22, .92, .62], [.36, 1.0, .34], 1040, 859))
   g.add(trailing(.98, 1.48, .62, .97, .42, 861, ['#3d5a2e', '#4c6a34']))
   g.add(casement(1.0, 1.45, 1.1, 2.1, '#6f8a78', 863, { open: true, lights: 2 }))
 }
@@ -266,16 +189,29 @@ export function girardFloors(g: T.Group, cells: Cell[]) {
     root.add(part)
     return part
   }
-  on(9, 2, p => left(p, 2))
-  on(9, 3, p => left(p, 3))
   on(8, 4, centre)
   on(8, 6, top)
   on(7, 4, corner)
   on(7, 5, cornerUpper)
   on(7, 6, tower)
-  // ll-long-pole-upper and ll-long-pole-lower: two long pale poles tied across the left tower, clear of its cages.
-  on(9, 4, p => p.add(pole([-1.575, .1, 1.14], [1.575, .2, 1.14], .024, '#cfc9b4')))
-  on(9, 3, p => p.add(pole([-1.575, .12, 1.12], [1.575, .04, 1.12], .022, '#c2bba6')))
+  // ll-long-pole-upper: a long pale pole tied across the left tower, clear of its cages.
+  on(9, 4, p => {
+    p.add(pole([-1.575, .1, 1.14], [1.575, .2, 1.14], .024, '#cfc9b4'))
+    for (const [x, y] of [[-1.25, .11], [1.25, .19]]) {
+      rod(p, [x, .08, .7], [x, y, 1.14], .007, aged('#4a3f34'), 5)
+      box(p, [x, y, 1.14], [.03, .062, .062], aged('#4a3f34'))
+    }
+  })
+  // ll-long-pole-lower and jl-pole: a second long pole under the upper balcony's edge, and a short white one
+  // crossing below its right end. Each is lashed to the slab by two ties.
+  on(9, 3, p => {
+    const tie = aged('#4a3f34')
+    p.add(pole([-1.575, .03, 1.14], [.86, .09, 1.14], .022, '#cfc9b4'), pole([.9, -.1, 1.2], [1.555, .04, 1.2], .026, '#e2dfd2'))
+    for (const [x, y, z] of [[-1.3, .037, 1.14], [.6, .084, 1.14], [1.0, -.079, 1.2], [1.45, .018, 1.2]]) {
+      rod(p, [x, .06, .9], [x, y, z], .007, tie, 5)
+      box(p, [x, y, z], [.03, .062, .062], tie)
+    }
+  })
   // nx-rusty-shaft: up the right tower, from the fourth floor shown to under the seventh, ahead of its pipes.
   on(7, 4, p => p.add(riser(1.1, 1.52, .02, 8.0, .22, .5, 771)))
   // cables-general and cables-right: thin black runs sagging between arms at the bay edges, outside every cage.

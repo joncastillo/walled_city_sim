@@ -1,12 +1,10 @@
 // Shelving and stock of the corner store after study-1: a white shelf unit on the left, a framed cabinet on the
-// right, snacks clipped to a rod in front, a tower of yoghurt bottles on the counter and sweet jars beside it.
+// right, snacks clipped to a rod in front and a tower of yoghurt bottles on the counter.
 // Built in true metres: u runs 0 to .825 from the store's left wall, so the holder is stretched twice as wide
 // for the half-width placement. Every printed face comes from one picture, an 8 x 8 grid (art/corner-goods).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { T, box, rod, plaster, random, glass } from './kit'
+import { T, box, rod, random, canvasMap } from './kit'
 import { artMaterial } from './art'
-import { jar } from './wares'
-import { reclaimed } from '../../../../materials/reclaimed'
 
 const BACK = -1.048
 // Cells of the picture, counted along the rows.
@@ -48,6 +46,15 @@ function printer() {
     put(cellUV(body, cell), u, y + h / 2, z)
     put(cellUV(new T.CircleGeometry(radius, 14).rotateX(-Math.PI / 2), lid), u, y + h, z)
   }
+  // A necked bottle. Its label lies in the middle band of the cell, which wraps the front half.
+  const flask = (cell: number, u: number, y: number, z: number, radius: number, h: number, cap = METAL) => {
+    const profile = [[0, 0], [.92, 0], [1, .05], [1, .62], [.86, .7], [.42, .79], [.38, .93], [.46, .94], [.46, 1]]
+    const body = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a * radius, b * h)), 12, Math.PI)
+    const uv = body.attributes.uv, at = body.attributes.position
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - .5) * 1.8 + .5, at.getY(i) / h)
+    put(cellUV(body, cell), u, y, z)
+    put(cellUV(new T.CircleGeometry(radius * .46, 10).rotateX(-Math.PI / 2), cap), u, y + h, z)
+  }
   // A soft packet, puffed in front and flat behind, with crimped ends. y is its middle.
   const skin = (w: number, h: number, puff: number) => {
     const front = new T.PlaneGeometry(w, h, 6, 8), at = front.attributes.position
@@ -65,13 +72,31 @@ function printer() {
   }
   // Cellophane standing clear of what it holds.
   const film = (u: number, y: number, z: number, w: number, h: number, yaw = 0, roll = 0) => put(skin(w, h, .017), u, y, z + .002, yaw, roll, films)
-  return { parts, films, pack, tin, bag, film }
+  return { parts, films, pack, tin, flask, bag, film }
+}
+
+// Gloss paint brushed along a board, gone yellow and knocked through to the wood at a few places.
+function paintedTimber(tone: string, seed: number) {
+  const map = canvasMap(256, 256, c => {
+    const r = random(seed)
+    c.fillStyle = tone
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = i % 2 ? '#ffffff12' : '#4a3c2414'
+      c.fillRect(r() * 256, r() * 256, 20 + r() * 90, 1 + r() * 2)
+    }
+    for (let i = 0; i < 46; i++) {
+      c.fillStyle = i % 3 ? '#54402660' : '#2a1c1080'
+      c.fillRect(r() * 256, r() * 256, 1 + r() * 7, 1 + r() * 4)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .42 })
 }
 
 export function cornerStock() {
   const g = new T.Group(), r = random(1951)
-  const { parts, films, pack, tin, bag, film } = printer()
-  const paint = plaster('#bcc0b0', 74, 1.6), trim = plaster('#96998a', 75, 1.8)
+  const { parts, films, pack, tin, flask, bag, film } = printer()
+  const paint = paintedTimber('#b4b7a8', 74), trim = paintedTimber('#8d8f80', 75)
   const jitter = (span: number) => (r() - .5) * span
 
   // Left unit: boards, their worn lips and the uprights.
@@ -118,7 +143,12 @@ export function cornerStock() {
   // Third shelf: packets, small jars, dark tins, a blue bag, two gold boxes and a red ornament.
   for (let j = 0; j < 4; j++) pack(7, .157 + jitter(.006), 1.535 + j * .035, front, .056, .033, .075, jitter(.25))
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) j ? tin(8, .212 + i * .021, 1.607, front, .0095, .042) : pack(8, .212 + i * .021, 1.535, front, .019, .07, .045, jitter(.15))
-  for (let i = 0; i < 3; i++) bag(6, .264 + i * .019, 1.672 - (i % 2) * .012, front + .03 + i * .004, .028, .058, jitter(.4), jitter(.2))
+  // The higher packets hang on threads from the board above.
+  for (let i = 0; i < 3; i++) {
+    const u = .264 + i * .019, y = 1.672 - (i % 2) * .012, z = front + .03 + i * .004
+    bag(6, u, y, z, .028, .058, jitter(.4), jitter(.2))
+    rod(g, [u, y + .026, z - .001], [u, 1.713, z - .001], .0006, '#4a463a', 3)
+  }
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) j ? tin(23, .31 + i * .018, 1.587, front, .0083, .044) : pack(9, .31 + i * .018, 1.535, front, .0165, .05, .045, jitter(.15))
   bag(10, .387, 1.592, front + .012, .032, .11, .15, -.05)
   for (let i = 0; i < 2; i++) pack(11, .428 + i * .033, 1.535, front, .03, .11, .042, jitter(.15))
@@ -141,15 +171,22 @@ export function cornerStock() {
     tin(36, .035 + i * .029, .86, front, .0125, .055, 4)
     pack([19, 12, 16][i], .035 + i * .029, .86, rear, .026, .08 + r() * .04, .03, jitter(.2))
   }
-  for (const [y, cells] of [[1.735, [18, 20, 4]], [1.535, [35, 14, 1]], [1.07, [2, 16, 10]]] as const)
-    for (let i = 0; i < 4; i++) for (const z of [rear, front]) {
-      const cell = cells[(i + (z === front ? 1 : 0)) % 3], h = .09 + r() * .065
-      if (i % 2) pack(cell, .028 + i * .0235, y, z, .022, h, .045, jitter(.1))
-      else tin(cell, .028 + i * .0235, y, z, .0108, h)
-    }
+  for (let i = 0; i < 6; i++) flask(40, .03 + i * .0158, 1.735, front - (i % 2) * .004, .0074, .135 + r() * .012, 4)
+  for (let i = 0; i < 3; i++) flask(40, .042 + i * .025, 1.735, rear, .0085, .15, 4)
+  for (let i = 0; i < 4; i++) {
+    tin(0, .033 + i * .023, 1.535, front, .0108, .082 + r() * .014, 0)
+    tin(18, .044 + i * .021, 1.535, rear, .0095, .13)
+  }
+  for (let i = 0; i < 6; i++) {
+    const u = .031 + i * .0152, z = front + (i % 2) * .012 - .008
+    if (i === 2) pack(41, u + .002, 1.07, front + .012, .019, .15, .03, .08)
+    else flask(i % 3 ? 41 : 42, u, 1.07, z, .0072, .19 + r() * .025)
+  }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2 + i % 2; j++) pack(43, .037 + i * .0232, .6 + j * .058, front, .0215, .056, .05, jitter(.12))
+  for (let i = 0; i < 4; i++) pack([22, 10, 43, 23][i], .037 + i * .0232, .35, front, .0215, .09 + r() * .07, .05, jitter(.1))
 
   // Below and behind the counter the same shelves carry bulk stock.
-  for (const [k, y] of [.1, .35, .6, .86, 1.07].entries()) for (let i = k >= 3 ? 3 : 0; i < 11; i++) {
+  for (const [k, y] of [.1, .35, .6, .86, 1.07].entries()) for (let i = k >= 1 ? 3 : 0; i < 11; i++) {
     const u = .032 + i * .045, cell = [1, 5, 22, 3, 16, 6, 23, 2][(i + k * 3) % 8]
     if ((i + k) % 3 === 0) for (let j = 0; j < 2; j++) tin(cell, u, y + j * .085, front - .02, .019, .083)
     else for (let j = 0; j < 1 + (i + k) % 3; j++) pack(cell, u, y + j * .062, front - .02 + jitter(.02), .039, .06, .07, jitter(.14))
@@ -184,8 +221,11 @@ export function cornerStock() {
   pack(30, .357, 1.552, hang + .012, .222, .048, .004, .03, 2)
   for (const u of [.29, .43]) rod(g, [u, 1.596, hang + .008], [u + .028, 1.872, hang], .001, '#3a362c', 4)
   // Sachet strips of red and white, then the brown, clear and blue packets, each under a black peg.
+  // A sprung clothes peg: two thin black jaws that part below the bright wire spring.
+  const jaw = new T.MeshStandardMaterial({ color: '#242428', roughness: .3 })
   const peg = (u: number, y: number, z: number) => {
-    box(g, [u, y, z + .006], [.008, .024, .01], '#141416')
+    for (const side of [-1, 1]) box(g, [u + side * .0017, y, z + .006], [.0024, .024, .008], jaw).rotation.z = side * .09
+    rod(g, [u - .0036, y + .004, z + .0108], [u + .0036, y + .004, z + .0108], .0009, '#8c8c86', 5)
     rod(g, [u, y + .008, z], [u, 1.552, hang + .012], .0008, '#55503f', 4)
   }
   for (let s = 0; s < 4; s++) {
@@ -202,7 +242,10 @@ export function cornerStock() {
   bag(29, .469, 1.405, hang + .034, .078, .17, -.06, -.03)
   film(.469, 1.41, hang + .034, .084, .182, -.06, -.03)
   peg(.466, 1.498, hang + .044)
-  for (const u of [.43, .505]) peg(u, 1.535, hang + .014)
+  for (const [u, cell, z] of [[.428, 36, .004], [.508, 12, .012]]) {
+    bag(cell, u, 1.488, hang + z, .034, .074, jitter(.3), jitter(.12))
+    peg(u, 1.527, hang + z + .006)
+  }
 
   // The bunch of cellophane bags, tied at the neck and hanging from the rod.
   const knot = { u: .62, y: 1.665, z: hang + .03 }
@@ -210,31 +253,26 @@ export function cornerStock() {
   for (let i = 0; i < 26; i++) {
     const angle = (i / 25 - .5) * 1.9 + jitter(.3), reach = .07 + (i % 3) * .072 + r() * .04, z = knot.z + (i % 3) * .018 - .02 + jitter(.012)
     const u = knot.u + Math.sin(angle) * reach * .36, y = knot.y - Math.cos(angle) * reach, yaw = jitter(1.1), roll = angle * .7 + jitter(.3)
-    const cell = [19, 29, 12, 26, 33, 36, 19, 27][i % 8]
+    const cell = [12, 29, 27, 26, 19, 12, 36, 27][i % 8]
     bag(cell, u, y, z, .052, .098, yaw, roll)
     film(u, y + .004, z, .064, .118, yaw, roll)
     if (i % 3 === 0) rod(g, [knot.u, knot.y, knot.z], [u - Math.sin(roll) * .055, y + Math.cos(roll) * .055, z], .0006, '#4a463a', 3)
   }
 
-  // A sheet of glass closes the counter top, and the yoghurt bottles are stacked on it in tiers.
-  box(g, [.415, .8035, BACK + .848], [.4, .005, .35], glass())
-  const counter = BACK + .848
+  // The yoghurt bottles stacked in tiers on the long counter of redsign-store.ts, whose top is at .82.
+  const counterTop = .8204, stackZ = -.231
+  const drink = (u: number, y: number, z: number) => {
+    flask(32, u, y, z, .0108, .048, 4)
+    tin(4, u, y + .048, z, .0062, .0028, 4)
+  }
   for (const [tier, [across, deep]] of [[6, 3], [6, 3], [6, 2], [5, 2], [5, 2], [4, 2], [4, 2], [3, 2]].entries())
     for (let i = 0; i < across; i++) for (let j = 0; j < deep; j++) {
-      const u = .34 + (i - (across - 1) / 2) * .0245, y = .807 + tier * .051, z = counter + (j - (deep - 1) / 2) * .025
-      tin(32, u, y, z, .0112, .04, 0)
-      tin(4, u, y + .041, z, .0065, .009, 4)
+      const u = .34 + (i - (across - 1) / 2) * .0245, y = counterTop + tier * .051, z = stackZ + (j - (deep - 1) / 2) * .025
+      drink(u, y, z)
     }
 
-  // Sweet jars on a low stand beside the counter.
-  box(g, [.092, .41, BACK + .66], [.178, .82, .2], reclaimed(1))
-  jar(g, .042, .82, BACK + .725, .036, .11, '#b9942c', '#d9ac1e', 61)
-  jar(g, .125, .82, BACK + .735, .039, .125, '#7a3a20', '#8a2a1a', 62)
-  jar(g, .05, .82, BACK + .625, .037, .13, '#a8522a', '#a92a1e', 63)
-  jar(g, .135, .82, BACK + .63, .034, .12, '#8a2a22', '#a92a1e', 64)
-
   const printed = new T.Mesh(mergeGeometries(parts), artMaterial('corner-goods'))
-  const wrap = new T.Mesh(mergeGeometries(films), new T.MeshStandardMaterial({ color: '#dfeae6', transparent: true, opacity: .2, roughness: .08, metalness: .25, depthWrite: false }))
+  const wrap = new T.Mesh(mergeGeometries(films), new T.MeshStandardMaterial({ color: '#dfeae6', transparent: true, opacity: .08, roughness: .12, metalness: .1, depthWrite: false }))
   g.add(printed, wrap)
   return g
 }

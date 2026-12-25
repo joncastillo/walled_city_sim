@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random, wire } from '../../../../engine/objects'
-import { tag } from '../../../../engine/tag'
+import { docOf, tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { litterScrap } from './litter-scrap'
 import { skySlot } from './lane-floor'
@@ -28,16 +28,49 @@ export function crumpled(g: T.Object3D, at: [number, number, number], [w, d, h]:
   return m
 }
 
+// Old cast concrete, wet: soft mottling, fine sand, a few pits and hairline cracks.
 function concrete(seed: number, base: string, gloss: number) {
-  const map = canvasMap(256, 256, c => {
+  const map = canvasMap(512, 512, c => {
     const r = random(seed)
-    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 3200; i++) {
-      c.fillStyle = `rgba(${i % 6 ? '18,19,20' : '120,122,118'},${.08 + r() * .2})`
-      c.beginPath(); c.arc(r() * 256, r() * 256, .5 + r() * r() * r() * 9, 0, 7); c.fill()
+    c.fillStyle = base; c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 150; i++) {
+      const x = r() * 512, y = r() * 512, R = 14 + r() * r() * 110, tone = i % 3 ? '8,9,8' : '128,122,104'
+      const g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, `rgba(${tone},${.07 + r() * .17})`); g.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (let i = 0; i < 16000; i++) {
+      c.fillStyle = `rgba(${i % 4 ? '6,6,5' : '150,146,130'},${.1 + r() * .24})`
+      c.fillRect(r() * 512, r() * 512, 1 + r() * 1.6, 1 + r() * 1.6)
+    }
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = `rgba(5,5,4,${.35 + r() * .4})`
+      c.beginPath(); c.ellipse(r() * 512, r() * 512, .8 + r() * r() * 4, .8 + r() * r() * 3, r() * 3, 0, 7); c.fill()
+    }
+    c.strokeStyle = 'rgba(4,4,3,.6)'
+    for (let i = 0; i < 5; i++) {
+      let x = r() * 512, y = r() * 512, turn = r() * 6.3
+      c.lineWidth = .7 + r() * 1.3; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 14; k++) { turn += (r() - .5) * 1.1; x += Math.cos(turn) * 13; y += Math.sin(turn) * 13; c.lineTo(x, y) }
+      c.stroke()
     }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: gloss, metalness: .12, envMap: skySlot(), envMapIntensity: .65 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.1, roughness: gloss, metalness: .06, envMap: skySlot(), envMapIntensity: .2 })
+}
+
+// Clear the loose litter already lying where a slab is laid, so that none of it comes up through the slab.
+function clearUnder(shell: T.Group, footprints: T.Box3[]) {
+  shell.updateMatrixWorld(true)
+  const buried: T.Object3D[] = [], box = new T.Box3(), size = new T.Vector3()
+  const visit = (o: T.Object3D) => {
+    box.setFromObject(o).getSize(size)
+    if (!footprints.some(f => f.intersectsBox(box))) return
+    // A drift is many pieces: look at each. A single dropped thing is small.
+    if (Math.max(size.x, size.z) < .4) buried.push(o)
+    else for (const child of o.children) visit(child)
+  }
+  for (const part of shell.children) if (docOf(part) === 'lane-litter') visit(part)
+  for (const piece of buried) piece.removeFromParent()
 }
 
 // A cast slab with chipped edges, level at height `top`, its skirt running 3 cm down into the paving.
@@ -96,20 +129,25 @@ export function alleySixFloor(g: T.Group, rest: Rest) {
   }
   const slabs = group('lane-broken-slab')
   // The square cover nearest the walker, its raised front lip, and the next slab toward the edge of the view.
-  const cover = concrete(5, '#2c3031', .24), coverTop = top(-.55, -8.55, .8, .6) + .014
-  slab(slabs, -.55, -8.55, .8, .6, coverTop, cover, 11)
-  slab(slabs, -.55, -8.219, .8, .05, coverTop + .007, concrete(7, '#26282a', .42), 13)
-  slab(slabs, -.22, -7.905, .56, .5, top(-.22, -7.905, .56, .5) + .008, concrete(9, '#4a4c49', .36), 17)
+  // They lie on the upper tread, clear of the west pier and short of the step below.
+  const cover = concrete(5, '#262a29', .34), coverTop = top(-.44, -8.55, .8, .6) + .014
+  clearUnder(g, [
+    new T.Box3(new T.Vector3(-.86, 0, -8.87), new T.Vector3(-.02, coverTop + .03, -8.18)),
+    new T.Box3(new T.Vector3(-.84, 0, -8.17), new T.Vector3(.1, coverTop + .03, -7.9)),
+  ])
+  slab(slabs, -.44, -8.55, .8, .6, coverTop, cover, 11)
+  slab(slabs, -.44, -8.219, .8, .05, coverTop + .007, concrete(7, '#1f2221', .46), 13)
+  slab(slabs, -.2, -8.035, .56, .24, top(-.2, -8.035, .56, .24) + .008, concrete(9, '#3a3c38', .4), 17)
   // A flat broken board of concrete further on, one end resting on a chip.
   const broken = new T.Group()
   broken.position.set(-.6, rest(-.6, -12.62) + .032, -12.62)
   broken.rotation.set(.04, .5, .045)
-  slab(broken, 0, 0, .56, .34, 0, concrete(15, '#6b6e6b', .5), 19)
+  slab(broken, 0, 0, .56, .34, 0, concrete(15, '#484a44', .55), 19)
   slabs.add(broken)
 
   const water = new T.MeshStandardMaterial({ color: '#050606', roughness: .08, metalness: .2, envMap: skySlot(), envMapIntensity: .28 })
   const stain = new T.MeshStandardMaterial({ color: '#1a1b18', roughness: .3, metalness: .1, envMap: skySlot(), envMapIntensity: .12 })
-  const muck = concrete(21, '#1d1b16', .38)
+  const muck = concrete(21, '#1d1b16', .42)
   const wet = group('lane-pavement')
   film(wet, rest, [.2, -9.18], [.34, .38], .004, stain, 3)
   film(wet, rest, [.22, -9.2], [.22, .27], .006, water, 4)
@@ -118,7 +156,7 @@ export function alleySixFloor(g: T.Group, rest: Rest) {
 
   // The channel: a black groove with a low ridge of cement beside it, wandering a little.
   const channel = group('lane-gutter')
-  const lip = concrete(41, '#2e302c', .4)
+  const lip = concrete(41, '#2e302c', .44)
   const line = (z: number) => .56 + .022 * Math.sin(z * 2.7) + .012 * Math.sin(z * 7.1)
   const run = Array.from({ length: 34 }, (_, i) => -8.15 - i * .13)
   for (const [offset, half, lift, material] of [[0, .024, .0035, water], [.052, .022, .008, lip]] as const) {
@@ -140,7 +178,7 @@ export function alleySixFloor(g: T.Group, rest: Rest) {
 
   const litter = group('lane-litter'), r = random(96)
   // White-pink paper and a tissue wad at the near left, a torn scrap in the puddle.
-  crumpled(litter, [-1.05, rest(-1.05, -8.82) + .003, -8.82], [.25, .2, .07], '#c9b9b6', 51)
+  crumpled(litter, [-.69, rest(-.69, -8.03) + .003, -8.03], [.25, .2, .07], '#c9b9b6', 51)
   crumpled(litter, [-.78, coverTop + .001, -8.72], [.1, .09, .048], '#c6c4bc', 52)
   const paper = new T.MeshStandardMaterial({ color: '#b9b4a2', roughness: .6, side: T.DoubleSide })
   litterScrap(litter, 0, [.3, rest(.3, -9.05) + .009, -9.05], [.11, .08], paper).rotation.y = .8

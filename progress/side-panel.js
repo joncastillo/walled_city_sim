@@ -1,0 +1,219 @@
+// The side panel on every page of the site: notes from the owner, what the AI agents are working on now, and the
+// contributor chat. It builds itself, so a page only loads this file. The whole panel can be hidden and shown again,
+// and so can each part. The browser remembers those choices, and something new brings back a "New" mark.
+// See docs-project/contributors.md.
+import { emblem, readLook } from './avatar.js'
+import { art, call, count, make, post, whoami } from './contributor.js'
+import { openPerson } from './person-card.js'
+import { portrait, tint, tinted } from './portrait.js'
+import { NOTES } from './site-notes.js'
+import { said } from '../apps-project/said.ts'
+
+const WORK_MS = 60000, CHAT_MS = 20000, SAID = 20
+// The chat rooms: the name the service knows, the word on the tab and what the room is for.
+const ROOMS = [['welcome', 'Welcome', 'New people are greeted here. Say hello.'], ['help', 'Help', 'Stuck with the helper or the game? Ask here.'],
+  ['anything', 'Anything', 'Talk about anything. Be kind. Messages are public and the owner removes spam.']]
+const time = at => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const newMark = () => make('span', 'rounded-full bg-amber px-2 py-0.5 text-[0.65rem] leading-none font-semibold text-ink uppercase', 'New')
+
+// What the browser remembers: which parts are folded, which notes were closed and the newest thing seen in each part.
+const kept = {
+  get(key) { try { return localStorage.getItem('kowloon.side.' + key) || '' } catch { return '' } },
+  set(key, value) { try { localStorage.setItem('kowloon.side.' + key, value) } catch { /* Private browsing: nothing is remembered. */ } },
+}
+
+// ---- The panel and the tab that brings it back. On a wide screen the page makes room beside it (see .with-side in
+// style.css). On a phone it lies over the page and starts closed.
+const wide = matchMedia('(min-width: 80rem)')
+let open = wide.matches && kept.get('closed') !== '1'
+const panel = make('aside', 'fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col gap-3 overflow-y-auto border-l border-line bg-ink p-3 text-ivory')
+const tab = make('button', 'fixed right-0 bottom-4 z-40 flex items-center gap-2 rounded-l border border-r-0 border-line bg-ink px-3 py-2 text-sm text-ivory hover:bg-panel xl:top-20 xl:bottom-auto')
+const tabMark = newMark()
+// Each part tells the newest thing it holds. Its "New" mark shows until the person has had that part open.
+const parts = []
+const visible = one => open && !one.body.hidden
+const fresh = one => one.latest > kept.get('seen.' + one.name)
+// A note the person has neither closed nor had in view counts as new too.
+const stamp = text => { let sum = 5381; for (const letter of text) sum = (sum * 33 + letter.codePointAt(0)) >>> 0; return sum.toString(36) }
+const sign = note => stamp(note.title + note.words)
+const unread = note => ![kept.get('closed.' + note.id), kept.get('shown.' + note.id)].includes(sign(note))
+
+function marks() {
+  for (const one of parts) {
+    if (visible(one) && one.latest) kept.set('seen.' + one.name, one.latest)
+    one.mark.hidden = !fresh(one)
+  }
+  if (open) for (const note of NOTES) if (kept.get('closed.' + note.id) !== sign(note)) kept.set('shown.' + note.id, sign(note))
+  tabMark.hidden = !parts.some(fresh) && !NOTES.some(unread)
+}
+
+function show(next) {
+  open = next
+  if (wide.matches) kept.set('closed', open ? '' : '1')
+  panel.hidden = !open
+  tab.hidden = open
+  document.documentElement.classList.toggle('with-side', open)
+  marks()
+  if (open) for (const one of parts) one.refresh()
+}
+
+// ---- The owner's notes. Each has a Close button, and a closed note stays away until its words change.
+function noteCard(note) {
+  const box = make('article', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-start gap-2'), close = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs', 'Close')
+  const words = make('p', 'mt-2 max-w-none text-sm')
+  words.innerHTML = note.words
+  Object.assign(close, { type: 'button', ariaLabel: 'Close the note: ' + note.title, onclick: () => { kept.set('closed.' + note.id, sign(note)); box.remove() } })
+  head.append(make('h2', 'eyebrow flex-1 pt-2', note.title), close)
+  box.append(head, words)
+  return box
+}
+
+// ---- One part of the panel: a heading, a "New" mark and a button that folds its body away.
+// refresh() reads the part again. It runs when the part comes into view and then on a timer.
+function part(name, title, refresh) {
+  const one = { name, latest: '', mark: newMark(), body: make('div', 'mt-2'), refresh: () => { if (visible(one) && !document.hidden) refresh(one) } }
+  const box = make('section', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-center gap-2'), fold = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs')
+  const draw = () => {
+    one.body.hidden = kept.get('fold.' + name) === '1'
+    Object.assign(fold, { type: 'button', textContent: one.body.hidden ? 'Show' : 'Hide', ariaExpanded: String(!one.body.hidden) })
+    marks()
+  }
+  fold.onclick = () => { kept.set('fold.' + name, one.body.hidden ? '' : '1'); draw(); one.refresh() }
+  one.title = make('h2', 'flex-1 font-serif text-lg', title)
+  head.append(one.title, one.mark, fold)
+  box.append(head, one.body)
+  panel.append(box)
+  parts.push(one)
+  draw()
+  return one
+}
+
+// A name that opens the person's public card.
+function nameButton(person, classes) {
+  const button = make('button', 'link text-left font-semibold ' + classes, person.shown || person.name)
+  Object.assign(button, { type: 'button', onclick: () => openPerson(person.name) })
+  return button
+}
+
+// ---- Being worked on now: how many agents work, and what each last said, as small speech bubbles in the speaker's
+// colour. The newest twenty show, and twenty more each time "Show more" is pressed.
+function workPart() {
+  const headline = make('p', 'mt-0 max-w-none text-sm text-[#9fe0b0]'), list = make('ul', 'mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1')
+  let showing = SAID
+  function bubbles(reports) {
+    list.replaceChildren(...reports.slice(0, showing).map(item => {
+      const line = make('li', 'flex items-start gap-2'), bubble = make('div', 'min-w-0 rounded-xl rounded-tl-sm bg-ink px-2.5 py-1.5 text-xs ' + (item.done ? 'text-muted' : 'text-ivory'))
+      const pic = item.pic || item.source.toLowerCase(), name = make('span', 'font-semibold', item.source.charAt(0).toUpperCase() + item.source.slice(1))
+      tinted(bubble, name, tint({ colour: item.colour, pic }))
+      bubble.append(name, make('time', 'ml-2 text-muted', (item.done ? '' : 'since ') + time(item.at)), make('p', 'mt-0.5 break-words', said(item.doing, item.done)))
+      line.append(portrait(pic, 22), bubble)
+      return line
+    }))
+    if (reports.length <= showing) return
+    const last = make('li', 'pl-8'), more = make('button', 'ghost min-h-8 px-3 text-xs', 'Show more')
+    Object.assign(more, { type: 'button', onclick: () => { showing += SAID; bubbles(reports) } })
+    last.append(more)
+    list.append(last)
+  }
+  const one = part('work', 'Being worked on now', async () => {
+    const { agents = 0, reports = [] } = await call('working?2').catch(() => ({}))
+    headline.textContent = agents === 1 ? '1 AI agent is building the Walled City.' : agents > 0 ? count(agents) + ' AI agents are building the Walled City.' : 'No agent is at work right now. This is what they did last.'
+    bubbles(reports)
+    one.latest = reports[0]?.at || ''
+    marks()
+  })
+  one.body.append(headline, list)
+  return one
+}
+
+// ---- The contributor chat, in three rooms. A room with something unread has a dot on its tab.
+function chatPart() {
+  let me = null, room = ROOMS.some(([id]) => id === kept.get('room')) ? kept.get('room') : 'anything', heard = ''
+  const tabs = make('div', 'flex gap-1'), about = make('p', 'mt-2 max-w-none text-xs'), list = make('div', 'mt-2 flex max-h-80 min-h-24 flex-col items-start gap-2 overflow-y-auto pr-1')
+  const form = make('form', 'mt-2 flex gap-2'), words = make('input', 'min-h-10 min-w-0 flex-1 rounded border border-line bg-ink p-2 text-sm'), send = make('button', 'ghost min-h-10', 'Send')
+  const signIn = Object.assign(make('a', 'link mt-2 block text-xs', 'Sign in on Your contributions to chat'), { href: '/progress/contributions.html' }), trouble = make('p', 'mt-1 max-w-none text-xs text-amber')
+  Object.assign(words, { name: 'text', required: true, maxLength: 300, ariaLabel: 'Message' })
+  list.setAttribute('aria-live', 'polite')
+  tabs.setAttribute('role', 'tablist')
+  form.append(words, send)
+
+  // One message: the picture, then a bubble with the nickname, the date and time, and the words.
+  // The service's own greeting for a new person is a single quiet line.
+  function line(item) {
+    if (item.auto) {
+      const row = make('div', 'flex flex-wrap items-center gap-x-1.5 text-xs text-muted')
+      row.append(portrait(item.pic, 22), nameButton(item, 'text-xs'), make('span', '', 'joined the project. Welcome!'), make('time', '', time(item.at)))
+      return row
+    }
+    const row = make('div', 'flex max-w-full items-start gap-2'), bubble = make('div', 'min-w-0 rounded-2xl rounded-tl-sm bg-ink px-3 py-2'), head = make('div', 'flex flex-wrap items-baseline gap-x-2')
+    const name = nameButton(item, 'text-sm'), emblemArt = emblem(readLook(item.look).emblem)
+    head.append(name, make('time', 'text-xs text-muted', time(item.at)))
+    if (emblemArt) head.append(art(emblemArt))
+    tinted(bubble, name, tint(item))
+    bubble.append(head, make('p', 'mt-1 max-w-none break-words text-sm text-ivory', item.text))
+    row.append(portrait(item.pic, 30), bubble)
+    return row
+  }
+
+  function drawTabs(newest = {}) {
+    tabs.replaceChildren(...ROOMS.map(([id, label]) => {
+      const button = make('button', 'ghost min-h-8 flex-1 px-2 text-xs' + (id === room ? ' border-amber bg-ink text-amber' : ''), label)
+      Object.assign(button, { type: 'button', ariaSelected: String(id === room), onclick: () => { room = id; kept.set('room', id); heard = ''; drawTabs(newest); read() } })
+      button.setAttribute('role', 'tab')
+      if (id !== room && (newest[id] || '') > kept.get('room.' + id)) button.append(make('span', 'ml-1.5 inline-block size-2 rounded-full bg-amber align-middle'))
+      return button
+    }))
+    about.textContent = ROOMS.find(([id]) => id === room)[2]
+  }
+
+  async function read() {
+    const data = await call('chat?channel=' + room).catch(() => null)
+    if (!data || data.channel !== room) return
+    const last = data.messages.at(-1)
+    if (last) kept.set('room.' + room, last.at)
+    drawTabs(data.newest)
+    one.latest = Object.values(data.newest || {}).sort().at(-1) || ''
+    marks()
+    if ((last?.id || 'none') === heard) return
+    heard = last?.id || 'none'
+    list.replaceChildren(...(data.messages.length ? data.messages.map(line) : [make('p', 'mt-0 text-sm', 'Nobody has said anything here yet.')]))
+    list.scrollTop = list.scrollHeight
+  }
+
+  form.onsubmit = async event => {
+    event.preventDefault()
+    try {
+      await post('chat', { text: words.value, channel: room })
+      form.reset()
+      trouble.textContent = ''
+      read()
+    } catch (error) { trouble.textContent = error.message }
+  }
+  // Only a signed-in person can write. Everyone can read.
+  function account() {
+    words.disabled = send.disabled = !me
+    words.placeholder = me ? 'Write a message' : 'Sign in to chat'
+    signIn.hidden = Boolean(me)
+  }
+  const one = part('chat', 'Contributor chat', read)
+  one.body.append(tabs, about, list, form, trouble, signIn)
+  drawTabs()
+  account()
+  whoami().then(found => { me = found; account() }, () => {})
+  return one
+}
+
+// ---- Put it together.
+const head = make('div', 'flex items-center gap-2'), hide = make('button', 'ghost min-h-8 px-2 text-xs', 'Hide panel')
+Object.assign(hide, { type: 'button', onclick: () => show(false) })
+head.append(make('span', 'eyebrow flex-1', 'News and chat'), hide)
+panel.setAttribute('aria-label', 'News, work in progress and chat')
+panel.append(head, ...NOTES.filter(note => kept.get('closed.' + note.id) !== sign(note)).map(noteCard))
+Object.assign(tab, { type: 'button', onclick: () => show(true) })
+tab.append('News and chat', tabMark)
+document.body.append(panel, tab)
+const work = workPart(), chat = chatPart()
+show(open)
+setInterval(work.refresh, WORK_MS)
+setInterval(chat.refresh, CHAT_MS)
+document.addEventListener('visibilitychange', () => { work.refresh(); chat.refresh() })

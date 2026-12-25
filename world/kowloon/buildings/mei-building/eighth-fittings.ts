@@ -19,17 +19,6 @@ export function eighthFittings(root: T.Object3D, wanted: Set<string>) {
     for (let k = 1; k <= 8; k++) nose(-2.72 - .26 * (k - 1), y + .17 * k, -3.66, -3.27, -1)
     for (let k = 1; k <= 6; k++) nose(-4.32 + .26 * (k - 1), y - 1.02 + .17 * k, -3.0, -2.45, 1)
   }
-  if (wanted.has('stair-rail')) {
-    // Flat balusters under the handrail on their foot plates, a collar at each and a cap at the low end.
-    const height = (x: number) => y + .94 + (-2.8 - x) * .653
-    for (let k = 0; k < 6; k++) {
-      const x = -2.85 - k * .26, foot = y + .17 * (k + 1)
-      rod(g, [x, foot, -3.235], [x, height(x) - .02, -3.235], .009, rust, 6)
-      box(g, [x, foot + .006, -3.235], [.06, .01, .05], iron)
-      rod(g, [x, height(x) - .045, -3.235], [x, height(x) - .012, -3.235], .017, iron, 8)
-    }
-    rod(g, [-2.72, height(-2.72) - .03, -3.235], [-2.72, height(-2.72) + .035, -3.235], .038, brass, 14)
-  }
   if (wanted.has('toilet-drainpipe')) {
     // Strap clamps back to the wall, a collar at each joint and rust below them.
     for (const h of [.55, 1.62, 2.4]) {

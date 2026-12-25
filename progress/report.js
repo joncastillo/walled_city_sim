@@ -62,7 +62,7 @@ function scorecard(key, fallback) {
   return card
 }
 
-// Show the last reported stage, even when there is no running session.
+// The states an item can be in. The Scoring tab shows them; the page has no checklist tab (owner, 2026-12-25).
 const stages = [
   ['In progress', ['Working'], 'No active task reported.'],
   ['Queued', ['Queued'], 'No artifacts queued.'],
@@ -74,48 +74,6 @@ const stages = [
 ]
 for (const item of checklist) {
   if (!stages.some(([, states]) => states.includes(item.state))) item.state = 'Provisional'
-}
-const latest = checklist.map(item => item.date).sort().at(-1)
-get('snapshot').textContent = latest
-  ? 'Last reported ' + latest + ' / Archived checklist. See Progress for daily work.'
-  : 'No updates recorded yet.'
-for (const [title, states, empty] of stages) {
-  const items = checklist.filter(item => states.includes(item.state))
-  if (title === 'Queued') items.reverse()
-  if (!items.length && !empty) continue
-  const group = document.createElement('details')
-  group.className = 'my-0 border-t border-line py-4'
-  group.open = title !== 'Superseded' && (items.length <= 6 || title === 'In progress')
-  const summary = document.createElement('summary')
-  summary.className = 'font-semibold'
-  summary.textContent = title + ' (' + items.length + ')'
-  group.append(summary)
-  if (!items.length) {
-    const message = document.createElement('p')
-    message.className = 'mt-1 text-sm'
-    message.textContent = empty
-    group.append(message)
-  }
-  const list = document.createElement('ul')
-  for (const item of items) {
-    const li = document.createElement('li')
-    li.className = 'mt-3 grid grid-cols-[4rem_1fr] gap-2 text-sm'
-    const id = document.createElement('span')
-    id.className = 'text-muted'
-    id.textContent = item.key
-    const body = document.createElement('div')
-    const meta = document.createElement('div')
-    meta.className = 'text-xs text-muted mt-1'
-    meta.textContent = item.state + ' / ' + item.date
-    body.append(item.name, meta)
-    if (item.key !== 'MAP' && !['Queued', 'Working', 'Superseded'].includes(item.state)) {
-      body.append(scorecard(item.key, item.result))
-    }
-    li.append(id, body)
-    list.append(li)
-  }
-  group.append(list)
-  get('work-list').append(group)
 }
 
 get('questions').hidden = Boolean(edition) || reviews.length === 0
@@ -156,7 +114,6 @@ if (edition) {
   aside.hidden = true
   // Hide the earlier articles, day views and release list.
   for (const child of document.querySelector('[data-panel="timeline"]').children) if (!['updates','daily','tracker'].includes(child.id)) child.style.display = 'none'
-  document.querySelector('[data-earlier]').hidden = true
 }
 mountBoard(get('daily'), {
   scene:edition?.id || 'north-block', enlarge,
@@ -397,7 +354,7 @@ function archive(builds) {
 
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
-    const panel = ['photos', 'usage', 'textures', 'checklist', 'scoring'].includes(tab) ? tab : 'timeline'
+    const panel = ['photos', 'usage', 'textures', 'scoring'].includes(tab) ? tab : 'timeline'
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     for (const section of document.querySelectorAll('[data-panel]'))
@@ -486,6 +443,6 @@ async function load() {
   get('daily').hidden = Boolean(get('tracker').childElementCount)
 }
 load().catch(() => {
-  get('loading').textContent = 'Archive unavailable. Milestones and Checklist are still available.'
+  get('loading').textContent = 'Archive unavailable. Milestones are still available.'
   archive([])
 })

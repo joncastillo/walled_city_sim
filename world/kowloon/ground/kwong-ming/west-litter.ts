@@ -2,7 +2,9 @@ import * as T from 'three'
 import { random, type XYZ } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { wornConcrete } from '../../../../components/architecture/worn-stone'
 import { litterScrap } from './litter-scrap'
+import { crumpled } from './alley-six-floor'
 
 // The floor before the west door after moma96: a cracked slab, a wet muddy film and the small pale scraps,
 // sticks and dark lumps lying on them. The photo's right side lies east here, since the view looks south.
@@ -10,15 +12,17 @@ import { litterScrap } from './litter-scrap'
 // The paving falls gently to the east of the lane (read off the built floor).
 const floorY = (x: number) => -.006 - Math.max(0, x - .3) * .028
 
-// A patch with a ragged edge, laid on the paving `lift` above it.
+// A patch with a ragged edge, laid on the paving `lift` above it. Its picture is stretched once across it.
 function patch(points: [number, number][], lift: number, material: T.Material) {
   const shape = new T.Shape(points.map(([x, z]) => new T.Vector2(x, -z)))
   const geometry = new T.ShapeGeometry(shape).rotateX(-Math.PI / 2)
   const p = geometry.attributes.position, uv = geometry.attributes.uv
+  const span = (k: 0 | 1) => [Math.min(...points.map(q => q[k])), Math.max(...points.map(q => q[k]))]
+  const [west, east] = span(0), [north, south] = span(1)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i)
     p.setY(i, floorY(x) + lift)
-    uv.setXY(i, x * 1.3, z * 1.3)
+    uv.setXY(i, (x - west) / (east - west), 1 - (z - north) / (south - north))
   }
   geometry.computeVertexNormals()
   return new T.Mesh(geometry, material)
@@ -30,9 +34,10 @@ function edge(points: [number, number][], lift: number, material: T.Material) {
   points.forEach(([ax, az], i) => {
     const [bx, bz] = points[(i + 1) % points.length]
     const a = [ax, floorY(ax) + lift, az], b = [bx, floorY(bx) + lift, bz]
-    const c = [bx + (bz - az) * .03, floorY(bx) - .012, bz - (bx - ax) * .03], d = [ax + (bz - az) * .03, floorY(ax) - .012, az - (bx - ax) * .03]
+    const c = [bx + (bz - az) * .06, floorY(bx) - .012, bz - (bx - ax) * .06], d = [ax + (bz - az) * .06, floorY(ax) - .012, az - (bx - ax) * .06]
     at.push(...a, ...b, ...c, ...a, ...c, ...d)
-    uv.push(0, 0, .5, 0, .5, .1, 0, 0, .5, .1, 0, .1)
+    const long = Math.hypot(bx - ax, bz - az) * 1.6
+    uv.push(0, .1, long, .1, long, 0, 0, .1, long, 0, 0, 0)
   })
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(at, 3))
@@ -41,46 +46,49 @@ function edge(points: [number, number][], lift: number, material: T.Material) {
   return new T.Mesh(geometry, material)
 }
 
-function concrete(seed: number, base: string) {
+// Breaks each side of an outline into short jagged steps.
+function ragged(points: [number, number][], r: () => number, by: number) {
+  return points.flatMap(([ax, az], i) => {
+    const [bx, bz] = points[(i + 1) % points.length]
+    return Array.from({ length: 5 }, (_, k): [number, number] =>
+      [ax + (bx - ax) * k / 5 + (k ? (r() - .5) * by : 0), az + (bz - az) * k / 5 + (k ? (r() - .5) * by : 0)])
+  })
+}
+
+// Muddy water lying thin: dark and glossy, fading out to nothing at its edge.
+function mudFilm(seed: number) {
   const r = random(seed)
   const map = canvasMap(256, 256, c => {
-    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 2600; i++) {
-      c.fillStyle = ['rgba(20,18,14,.4)', 'rgba(150,140,118,.3)', 'rgba(60,52,38,.35)'][i % 3]
-      c.beginPath(); c.arc(r() * 256, r() * 256, .5 + r() * r() * (i % 40 ? 2.6 : 14), 0, 7); c.fill()
+    for (let i = 0; i < 260; i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 84, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, size = 6 + r() * r() * 36
+      const fade = c.createRadialGradient(x, y, 0, x, y, size), tone = ['30,26,18', '18,17,13', '56,46,30'][i % 3]
+      fade.addColorStop(0, `rgba(${tone},.6)`); fade.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
     }
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return map
+  return new T.MeshStandardMaterial({ map, roughness: .08, metalness: .35, transparent: true, depthWrite: false })
 }
 
 export function westLitter(g: T.Group) {
   const r = random(965)
   const add = (object: T.Object3D, id = 'lane-rubbish') => { g.add(tag(object, id)); return object }
-  const grey = concrete(31, '#454138'), mud = concrete(32, '#2c2a23')
-  const slab = new T.MeshStandardMaterial({ map: grey, bumpMap: grey, bumpScale: 1.5, roughness: .34, metalness: .12 })
-  const film = new T.MeshStandardMaterial({ map: mud, roughness: .08, metalness: .35, transparent: true, opacity: .72, depthWrite: false })
-  const outline: [number, number][] = [[.17, -11.64], [.31, -11.69], [.45, -11.73], [.58, -11.62], [.74, -11.55], [.69, -11.34], [.72, -11.2], [.79, -10.98],
-    [.61, -10.96], [.42, -10.89], [.33, -10.98], [.2, -11.04], [.23, -11.18], [.27, -11.33], [.19, -11.47]]
-  add(patch(outline, .012, slab), 'lane-steps')
-  add(edge(outline, .012, new T.MeshStandardMaterial({ map: mud, roughness: .7, side: T.DoubleSide })), 'lane-steps')
-  add(patch([[.14, -12.55], [.5, -12.72], [.86, -12.4], [.8, -12.02], [.9, -11.8], [.52, -11.74], [.3, -11.95], [.06, -12.2]], .005, film), 'lane-steps')
-
-  // The dark jagged crack across the slab, thinning at both ends.
-  const black = new T.MeshStandardMaterial({ color: '#0b0a08', roughness: .9 })
-  const path = Array.from({ length: 15 }, (_, i) => [.21 + i * .037, -11.08 + (r() - .5) * .05 - i * .002])
-  const points: number[] = []
-  for (let i = 1; i < path.length; i++) {
-    const [ax, az] = path[i - 1], [bx, bz] = path[i]
-    const wa = .002 + .006 * Math.sin((i - 1) / 14 * Math.PI), wb = .002 + .006 * Math.sin(i / 14 * Math.PI)
-    const q = (x: number, z: number) => [x, floorY(x) + .0145, z]
-    points.push(...q(ax, az - wa), ...q(ax, az + wa), ...q(bx, bz + wb), ...q(ax, az - wa), ...q(bx, bz + wb), ...q(bx, bz - wb))
+  const slab = wornConcrete(31, '#423f37', [[0, .57], [.3, .5], [.62, .58], [1, .47]])
+  const broken = wornConcrete(32, '#37342b')
+  broken.side = T.DoubleSide
+  const outline = ragged([[.17, -11.64], [.45, -11.73], [.74, -11.55], [.69, -11.34], [.79, -10.98],
+    [.42, -10.89], [.2, -11.04], [.27, -11.33], [.19, -11.47]], random(966), .03)
+  add(patch(outline, .014, slab), 'lane-steps')
+  add(edge(outline, .014, broken), 'lane-steps')
+  add(patch([[.06, -12.75], [.94, -12.75], [.94, -11.76], [.06, -11.76]], .005, mudFilm(967)), 'lane-steps')
+  // Crumbs knocked off the slab's edge.
+  const crumb = new T.IcosahedronGeometry(1, 0), stone = new T.MeshStandardMaterial({ color: '#59554a', roughness: .8, flatShading: true })
+  for (let i = 0; i < 70; i++) {
+    const [x, z] = outline[i % outline.length], size = .004 + r() ** 3 * .014, bit = new T.Mesh(crumb, stone)
+    const px = x + (x - .48) * (.08 + r() * .2), pz = z + (z + 11.31) * (.08 + r() * .2)
+    bit.position.set(px, floorY(px) + .006 + size * .2, pz)
+    bit.scale.set(size * 1.3, size * .6, size); bit.rotation.set(r() * .4, r() * 6, r() * .4)
+    add(bit, 'lane-steps')
   }
-  const crack = new T.BufferGeometry()
-  crack.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  crack.setAttribute('uv', new T.Float32BufferAttribute(points.length / 3 * 2, 2))
-  crack.computeVertexNormals()
-  add(new T.Mesh(crack, black), 'lane-steps')
 
   const scrap = (index: number, x: number, z: number, size: [number, number], color: string | T.Material, lift = .016) => {
     const from = g.children.length
@@ -99,16 +107,7 @@ export function westLitter(g: T.Group) {
     rod.rotation.y = turn
     add(rod)
   }
-  // A chip of pale stone and a black rag.
-  for (const [x, z, radius, flat, color, lift] of [[.46, -11.66, .032, .5, '#aaa38f', .022], [-.14, -11.66, .045, .42, '#100e0c', .014]] as const) {
-    const lump = new T.IcosahedronGeometry(radius, 1), p = lump.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const v = new T.Vector3().fromBufferAttribute(p, i), k = .78 + Math.abs(Math.sin(v.x * 190 + v.y * 370 + v.z * 530)) * .34
-      p.setXYZ(i, v.x * k * 1.2, v.y * k * flat, v.z * k)
-    }
-    lump.computeVertexNormals()
-    const mesh = new T.Mesh(lump, new T.MeshStandardMaterial({ color, roughness: .8, emissive: color, emissiveIntensity: .06 }))
-    mesh.position.set(x, floorY(x) + lift, z)
-    add(mesh)
-  }
+  // A chip of pale stone and a dirty black rag.
+  crumpled(add(new T.Group()), [.46, floorY(.46) + .014, -11.66], [.075, .055, .022], '#8d8776', 968)
+  crumpled(add(new T.Group()), [-.14, floorY(-.14) + .005, -11.66], [.13, .09, .045], '#1b1712', 969)
 }

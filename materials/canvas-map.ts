@@ -5,7 +5,8 @@ import { lightGraphics, paintLimit } from '../engine/quality'
 // at once, about 950,000 for the lane alone, and its waiting list grew to 12 GB on the phone profile (2026-12-25).
 const brush = (surface: HTMLCanvasElement) => surface.getContext('2d', lightGraphics ? { willReadFrequently: true } : undefined)!
 
-export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repaint = false) {
+// `limit` is the longest side kept on lighter graphics; a sheet that holds many pictures needs more than one does.
+export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repaint = false, limit = paintLimit) {
   const surface = document.createElement('canvas')
   surface.width = w
   surface.height = h
@@ -13,8 +14,8 @@ export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingConte
   // Release the large drawing surface immediately on mobile.
   // Some maps still need their original coordinates for a second paint pass.
   let image = surface
-  if (lightGraphics && !repaint && Math.max(w, h) > paintLimit) {
-    const scale = paintLimit / Math.max(w, h)
+  if (lightGraphics && !repaint && Math.max(w, h) > limit) {
+    const scale = limit / Math.max(w, h)
     image = document.createElement('canvas')
     image.width = Math.max(1, Math.round(w * scale))
     image.height = Math.max(1, Math.round(h * scale))

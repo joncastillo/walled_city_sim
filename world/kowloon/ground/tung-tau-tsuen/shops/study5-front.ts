@@ -3,12 +3,15 @@ import { box, random, rod, wire } from '../../../../../engine/objects'
 import { about, tag } from '../../../../../engine/tag'
 import { tier } from '../../../../../engine/quality'
 import { canvasMap } from '../../../../../materials/canvas-map'
+import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { barredBalcony, paintedSteel } from '../../../../../components/architecture/barred-balcony'
 import { enclosedBalcony } from '../../../../../components/architecture/enclosed-balcony'
 import { framedWindow, type FramedWindow } from '../../../../../components/architecture/framed-window'
 import { windowAircons } from '../../../../../components/household/window-aircon'
 import { potPlant } from '../../../../../components/household/balcony-things'
+import { plain, worn } from '../../../../../components/household/cloth/print'
+import { projectingBay, rackArm } from '../../../../../components/architecture/enclosed-bay'
 import { shirtShape, trousersShape } from '../../../../../components/household/washing/garments'
 
 // Seven front cells laid out as the upper floors in Greg Girard's 1987 photograph of this road
@@ -26,7 +29,7 @@ export function study5Front(g: T.Group, cells: Cell[]) {
   const aircons = windowAircons(low)
   const builds: Record<string, (o: T.Group) => void> = {
     '9:2': o => cagedBalcony(o),
-    '9:3': o => upperBalcony(o),
+    '9:3': o => upperBalcony(o, aircons),
     '8:3': o => creamUpper(o, aircons),
     '8:2': o => creamLower(o, aircons),
     '8:1': o => shopLevel(o, aircons),
@@ -51,8 +54,12 @@ const flats = new Map<string, T.MeshStandardMaterial>()
 function flat(color: string, roughness = .85, metalness = 0) {
   const key = color + roughness + metalness
   let made = flats.get(key)
-  if (!made) flats.set(key, made = new T.MeshStandardMaterial({ color, roughness, metalness }))
+  if (!made) flats.set(key, made = new T.MeshStandardMaterial({ color, map: grime(), roughness, metalness }))
   return made
+}
+let soiled: T.Texture | undefined
+function grime() {
+  return soiled ??= canvasMap(128, 128, c => { c.fillStyle = '#efebe2'; c.fillRect(0, 0, 128, 128); worn(c, random(917), 128, 128) })
 }
 
 // A skin of render or board laid over part of the wall, a little proud of it.
@@ -106,8 +113,7 @@ let shirt: T.BufferGeometry | undefined, trousers: T.BufferGeometry | undefined
 function garment(o: T.Object3D, x: number, top: number, z: number, w: number, h: number, color: string, kind: 'shirt' | 'trousers' = 'shirt', turn = 0) {
   shirt ??= shirtShape()
   trousers ??= trousersShape()
-  const cloth = flat(color, .95)
-  cloth.side = T.DoubleSide
+  const cloth = plain(color)
   const mesh = new T.Mesh(kind === 'shirt' ? shirt : trousers, cloth)
   mesh.scale.set(w, h, 1)
   mesh.position.set(x, top - h / 2, z)
@@ -158,21 +164,62 @@ function cagedBalcony(o: T.Group) {
   // A pale cloth over the front rail.
   garment(o, -.45, 1.08, d + .02, .24, .86, '#c4b59a', 'trousers')
   box(o, [-.45, 1.094, d], [.25, .022, .066], flat('#c4b59a', .95))
-  // The side cage at the right end: what has no other place to go.
-  for (const x of [.6, 1.0]) rod(o, [x, .122, .5], [x, 2.4, .5], .012, flat('#55605a', .6, .5), 6)
-  for (const y of [.72, 1.34, 1.9]) box(o, [.8, y, .26], [.44, .022, .48], flat('#59645c', .7, .4))
-  for (let i = 0; i < 12; i++) {
-    const shelf = [.122, .731, 1.351, 1.911][i % 4], bw = .07 + r() * .045, bh = .09 + r() * .22
-    box(o, [.66 + (i % 3) * .13, shelf + bh / 2, .16 + r() * .2], [bw, bh, .14 + r() * .12],
-      flat(['#8a7a5a', '#a89a78', '#4a6a78', '#7a3a2a', '#b8b4a4', '#5a5248'][Math.floor(r() * 6)], .9))
-  }
-  // The green sheet at the foot of the end cage.
-  box(o, [.78, .66, d + .016], [.46, .9, .012], paintedSteel('#5e9a76'))
-  for (const y of [.25, 1.07]) for (const x of [.59, .97]) rod(o, [x, y, d + .022], [x, y, d + .03], .01, flat('#4a3426', .6, .6), 6)
+  sideCage(o, d)
   drip(o, mid, -.07, w * .9, .5, .07)
 }
 
-function upperBalcony(o: T.Group) {
+// The narrow cage that stands out further than its neighbour at the right end (wc-cage, ll-side-cage): pale green
+// bars, orange-brown boards filling the lower part and the back above, a white tube capping it (wc-cage-roof) and a
+// pale blue enamel plate hung inside (wc-blue-item). d is the main cage's depth.
+function sideCage(o: T.Group, d: number) {
+  const x0 = .57, x1 = 1.04, back = d + .03, front = d + .17, mid = (x0 + x1) / 2
+  const green = paintedSteel('#a3c0a2'), white = flat('#d9d7cc', .5, .3), iron = flat('#4a3426', .7, .55)
+  const boards = ['#7a4a2c', '#875634', '#6a3f27', '#7d5030']
+  box(o, [mid, .09, (back + front) / 2 - .002], [x1 - x0 + .02, .06, front - back + .03], flat('#59645c', .75, .3))
+  for (const x of [x0 + .05, x1 - .05]) rod(o, [x, -.2, .014], [x, .058, front - .03], .012, iron, 6)
+  // Upright boards, each cut and faded on its own, with the gaps between them.
+  const r = random(761)
+  for (const [y0, y1, z] of [[.14, .86, front - .03], [1.5, 2.12, back + .012]] as const)
+    for (let i = 0; i < 6; i++) {
+      const top = y1 - r() * .03
+      box(o, [x0 + .035 + i * .08, (y0 + top) / 2, z + r() * .004], [.074, top - y0, .014], aged(boards[Math.floor(r() * 4)]))
+    }
+  for (const y of [.22, .76]) box(o, [mid, y, front - .016], [x1 - x0 - .03, .028, .008], flat('#6d3a22', .85))
+  for (let i = 0; i <= 7; i++) {
+    const x = x0 + (x1 - x0) * i / 7
+    rod(o, [x, .12, front], [x, 2.22, front], i % 7 ? .007 : .014, green, 7)
+  }
+  for (const x of [x0, x1]) {
+    rod(o, [x, .12, back + .06], [x, 2.22, back + .06], .007, green, 7)
+    for (const y of [.14, .9, 1.48, 2.2]) rod(o, [x, y, .014], [x, y, front], .009, green, 6)
+  }
+  for (const y of [.14, .9, 1.48, 2.2]) box(o, [mid, y, front + .009], [x1 - x0 + .02, .026, .01], green)
+  // The white capping tube, a little proud on all sides.
+  const top = 2.27
+  rod(o, [x0 - .025, top, front + .03], [x1 + .025, top, front + .03], .022, white, 10)
+  for (const x of [x0 - .01, x1 + .01]) {
+    rod(o, [x, top, front + .03], [x, top + .02, .014], .018, white, 8)
+    rod(o, [x, 2.2, front], [x, top, front + .03], .01, white, 6)
+  }
+  // The plate hangs by a string from the middle rail, its rim and well catching the light.
+  const enamel = flat('#a9c4d2', .28, .1), py = 1.2, pz = front - .045
+  for (const [radius, depth, z] of [[.088, .012, 0], [.058, .008, .0095]] as const) {
+    const disc = new T.Mesh(new T.CylinderGeometry(radius, radius, depth, 20), enamel)
+    disc.rotation.x = Math.PI / 2
+    disc.position.set(mid + .02, py, pz + z)
+    o.add(disc)
+  }
+  const rim = new T.Mesh(new T.TorusGeometry(.086, .006, 6, 24), flat('#4f6a86', .3, .2))
+  rim.position.set(mid + .02, py, pz + .008)
+  o.add(rim)
+  wire(o, [[mid + .02, py + .086, pz], [mid + .02, 1.34, pz + .02], [mid + .02, 1.48, front]], .0028, '#55483a')
+  // Stored things on the floor behind the boards' top.
+  for (let i = 0; i < 3; i++) box(o, [x0 + .11 + i * .13, .12 + .48 + i % 2 * .06, back + .05], [.1, .96 + i % 2 * .12, .06],
+    aged(['#6e5f46', '#4f4a3e', '#8f8a7a'][i]))
+  drip(o, mid + .06, .06, x1 - x0, .3, front + .019)
+}
+
+function upperBalcony(o: T.Group, aircons: ReturnType<typeof windowAircons>) {
   // Its slab, seen from the street, is the green edge over the cage below. This cell stands .24 back.
   skin(o, -1.5, .97, .12, 2.6, paintedSteel('#54685c'))
   for (const [x, w] of [[-.9, .85], [.3, .9]]) windowAt(o, x, 1.35, { width: w, height: 1.2, cols: 4, rows: 3, paint: '#6d7a6c', seed: 41 }, .012)
@@ -180,6 +227,39 @@ function upperBalcony(o: T.Group) {
   rail.position.x = -.28
   o.add(rail)
   pots(o, -1.45, .95, .12, .82, 13, 577)
+  // The iron cage carried up over the rail, its thin bars and two cross rails.
+  const iron = paintedSteel('#587867'), front = .94
+  for (let x = -1.5; x < .96; x += .175) rod(o, [x, 1.14, front], [x, 2.42, front], .007, iron, 6)
+  for (const y of [1.78, 2.42]) box(o, [-.28, y, front + .011], [2.5, .026, .012], iron)
+  for (const x of [-1.52, .96]) {
+    rod(o, [x, 1.14, front], [x, 2.42, front], .014, iron, 8)
+    rod(o, [x, 2.42, front], [x, 2.42, .012], .01, iron, 6)
+  }
+  // A plank of small pots wired along the top of the rail.
+  box(o, [-.36, 1.157, front + .095], [2.2, .022, .15], flat('#3e4a40'))
+  for (const x of [-1.35, -.36, .63]) rod(o, [x, .9, front + .012], [x, 1.146, front + .15], .008, iron, 5)
+  pots(o, -1.42, .7, 1.17, front + .095, 11, 583)
+  // Pale boards tied behind the bars toward the right.
+  for (const [i, x] of [.08, .31, .55, .76].entries())
+    box(o, [x, .7 + (i % 2) * .025, .905 - (i % 2) * .012], [.2 - (i % 3) * .015, .52, .008], flat(['#cfccbc', '#b9b8a8', '#d8d4c2', '#aeb0a2'][i], .9)).rotation.z = (i % 3 - 1) * .025
+  // The end post stands above the cage with its knob, a pot on a bracket beside it.
+  rod(o, [1.02, .1, front], [1.02, 2.5, front], .025, flat('#232b27', .6, .5), 10)
+  const knob = new T.Mesh(new T.SphereGeometry(.045, 12, 9), flat('#232b27', .5, .6))
+  knob.position.set(1.02, 2.53, front)
+  o.add(knob)
+  for (const y of [.14, 1.1]) rod(o, [1.02, y, front], [.96, y, front], .01, flat('#232b27', .6, .5), 6)
+  box(o, [1.16, 1.3, front], [.22, .022, .18], flat('#4a3a2a', .9))
+  rod(o, [1.02, 1.08, front], [1.2, 1.29, front], .009, flat('#4a3426', .7, .5), 5)
+  pots(o, 1.1, 1.24, 1.311, front, 1, 591)
+  // A rusty window cooler hung out on the cage at the left.
+  const unit = aircons(47, 'used')
+  unit.scale.setScalar(.72)
+  unit.position.set(-1.22, 2.06, front + .165)
+  o.add(unit)
+  for (const x of [-1.42, -1.02]) {
+    box(o, [x, 1.86, front + .15], [.026, .024, .3], flat('#4a3426', .7, .5))
+    rod(o, [x, 1.62, front + .012], [x, 1.85, front + .27], .009, flat('#4a3426', .7, .5), 5)
+  }
 }
 
 // ---- Centre block --------------------------------------------------------------------------------------------
@@ -252,12 +332,14 @@ function creamUpper(o: T.Group, aircons: ReturnType<typeof windowAircons>) {
     rod(o, [a, .2 + r() * .5, z], [a + (r() - .5) * .9, .3 + r() * .45, z], .0045, flat(i % 3 ? '#4a4238' : '#8c8070', .6, .5), 5)
   }
   drip(o, .25, .5, 1.1, .4)
+  garment(o, -.02, .668, .3, .24, .4, '#dedbd0')
+  garment(o, .22, .668, .28, .14, .46, '#cfcdc2', 'trousers', .2)
 }
 
 function creamLower(o: T.Group, aircons: ReturnType<typeof windowAircons>) {
   skin(o, -1.58, 1.58, .11, 2.71, cream())
   ledge(o, 62)
-  for (const [x, dx, out] of [[-.18, -.25, .72], [.66, .12, .8]] as const) pole(o, x, .42, dx, out)
+  pole(o, -.18, .42, -.25, .72)
   garment(o, -1.27, .42, .2, .1, .2, '#d9d6cc', 'trousers')
   rod(o, [-1.48, .42, .2], [-1.06, .42, .2], .006, flat('#8a7450'), 5)
   for (const x of [-1.46, -1.08]) rod(o, [x, .42, .012], [x, .42, .2], .007, flat('#4a3426', .7, .5), 5)
@@ -276,10 +358,38 @@ function creamLower(o: T.Group, aircons: ReturnType<typeof windowAircons>) {
   }
   windowAt(o, -1.3, .82, { width: .34, height: .5, cols: 2, rows: 2, paint: '#77786a', seed: 71, bars: 3 })
   windowAt(o, -.4, .9, { width: .84, height: .96, cols: 4, rows: 3, paint: '#5f5a4c', seed: 72, bars: 6 })
-  windowAt(o, .36, 1.4, { width: .2, height: 1.36, cols: 1, rows: 4, paint: '#8d8b7c', seed: 73 })
-  windowAt(o, .84, 1.18, { width: .48, height: 1.2, cols: 2, rows: 3, paint: '#aaa898', seed: 74, open: 0 })
+  sunroom(o)
   // A small red tin notice between the windows.
-  box(o, [.04, 1.72, .017], [.17, .32, .016], flat('#8e2f26', .7, .2))
+  box(o, [-.01, 1.72, .017], [.17, .32, .016], flat('#8e2f26', .7, .2))
+}
+
+// The white glazed balcony built out from the right half of the centre block: a stained parapet, casement lights
+// with papers behind them, an open cage at the end, a rusty basket and a white frame on the front.
+function sunroom(o: T.Group) {
+  // It stops short of the iron that carries the tall dentist's board at its right.
+  const x = .66, depth = .46, bay = projectingBay(1.12, depth, .27, 2.66, 'glazed', 111)
+  bay.position.x = x
+  o.add(bay)
+  const rust = flat('#7a3c2a', .75, .4), white = flat('#d6d3c6', .6, .3)
+  // The basket on its rack, below the lights.
+  for (const u of [.3, .66]) {
+    box(o, [u, .82, depth + .11], [.022, .022, .17], rust)
+    rod(o, [u, .6, depth + .018], [u, .81, depth + .18], .008, rust, 5)
+  }
+  box(o, [.48, .905, depth + .13], [.48, .15, .16], rust)
+  box(o, [.48, .99, depth + .13], [.51, .022, .18], rust)
+  pots(o, .26, .7, 1.002, depth + .13, 3, 67)
+  // The small white cage with its crossed bars.
+  const u = .96, y = .86, out = depth + .14
+  for (const s of [-1, 1]) {
+    for (const t of [-1, 1]) {
+      rod(o, [u + s * .2, y + t * .18, out], [u + s * .2, y + t * .18, depth + .014], .009, white, 6)
+    }
+    rod(o, [u + s * .2, y - .18, out], [u + s * .2, y + .18, out], .01, white, 6)
+    rod(o, [u - .2, y + s * .18, out], [u + .2, y + s * .18, out], .01, white, 6)
+    rod(o, [u - .2, y - s * .18, out + .006], [u + .2, y + s * .18, out + .006], .006, white, 5)
+  }
+  drip(o, .48, .83, .46, .5, depth + .018)
 }
 
 function shopLevel(o: T.Group, aircons: ReturnType<typeof windowAircons>) {
@@ -317,6 +427,9 @@ function nookFloor(o: T.Group) {
   const slab = wallFinish('exterior', 141, '#e6cfa4')
   box(o, [-.14, 2.53, .235], [2.48, .22, .46], slab)
   drip(o, -.9, 2.42, 1.1, .45)
+  const bracket = rackArm(.52, .42)
+  bracket.position.set(1.36, 1.92, .012)
+  o.add(bracket)
   // Clothes hung under the slab at the left.
   for (const x of [-1.0, -.56]) rod(o, [x, 2.34, .012], [x, 2.34, .33], .008, flat('#4a3426', .7, .5), 6)
   rod(o, [-1.02, 2.34, .31], [-.54, 2.34, .31], .007, flat('#9a8456'), 6)
@@ -372,6 +485,20 @@ function nookFloor(o: T.Group) {
   garment(o, .2, 1.95, .07, .34, .66, '#b9b6aa')
 }
 
+// A length of cloth folded over a pole at y, hanging in creases on both sides of it.
+function drape(o: T.Object3D, x: number, y: number, z: number, w: number, h: number, color: string, seed: number) {
+  const g = new T.PlaneGeometry(w, h, 10, 10), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / w, v = .5 - p.getY(i) / h
+    p.setXYZ(i, p.getX(i) * (1 - .25 * Math.sin(v * 2.6)), p.getY(i) - v * Math.abs(u) * .06,
+      Math.sin(u * 17 + seed) * .018 * (.3 + v) + Math.sin(v * 9 + u * 5) * .006)
+  }
+  g.computeVertexNormals()
+  const m = new T.Mesh(g, plain(color))
+  m.position.set(x, y - h / 2 + .012, z + .022)
+  o.add(m)
+}
+
 function greenBox(o: T.Group) {
   const w = 1.96, mid = .08, d = .8
   skin(o, -1.58, 1.58, .11, 2.71, wallFinish('exterior', 143, '#b4a68e'))
@@ -399,6 +526,13 @@ function greenBox(o: T.Group) {
   garment(o, .76, 1.89, z + .02, .46, .5, '#1b1a1a')
   garment(o, .62, 1.882, z - .018, .24, .98, '#e2dfd4', 'trousers', .15)
   garment(o, 1.3, 1.89, z, .34, .82, '#dcd9ce', 'trousers', -.2)
+  // A bunched blue cloth thrown over the pole, a pink patterned one, and the small yellow plate at its end.
+  drape(o, 1.08, 1.9, z, .19, .3, '#6f86a0', 3)
+  drape(o, 1.49, 1.9, z, .15, .5, '#c78c92', 7)
+  for (let i = 0; i < 12; i++) box(o, [1.45 + (i % 3) * .04, 1.84 - Math.floor(i / 3) * .11 - (i % 2) * .03, z + .046], [.016, .02, .004], flat(i % 2 ? '#8e3a44' : '#e8d8cc', .95))
+  box(o, [1.52, 1.73, z - .04], [.09, .2, .008], flat('#c9a12c', .6, .2))
+  box(o, [1.52, 1.73, z - .035], [.035, .11, .002], flat('#35302a', .8))
+  rod(o, [1.52, 1.9, z - .004], [1.52, 1.82, z - .038], .004, iron, 5)
   // The long diagonal drying pole, hooked at its low end. It clears the box's end before turning across its front.
   const steel = flat('#a9aca2', .45, .7)
   rod(o, [-1.5, 1.3, .014], [-1.03, .6, d + .08], .016, steel, 8)

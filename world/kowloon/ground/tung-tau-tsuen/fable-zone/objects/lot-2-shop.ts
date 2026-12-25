@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { zone } from '../plan'
 import { Parts, footGrime, rng } from './lot-1-kit'
-import type { Set } from './lot-1-fittings'
+import { panelDoor, type Set } from './lot-1-fittings'
 import { GROUND } from './lot-1-upper'
-import { risingSteam, shopMaps } from './lot-2-paint'
+import { plume, shopMaps } from './lot-2-paint'
 
 // Lot 2 at pavement level: a noodle and congee shop with no front wall. The cook's steel counter stands at the
 // shop mouth with its pots, folding tables and round stools run back into a tiled room, and a striped canvas
@@ -156,8 +156,7 @@ export function noodleShop(g: T.Group, s: Set) {
   for (const z of [1.0, 2.9]) { s.plain.box(1.55, BEAM - .025, z, 1.3, .05, .09, '#d8d6c8'); lamp.add(new T.CylinderGeometry(.016, .016, 1.2, 8).rotateZ(Math.PI / 2).translate(1.55, BEAM - .07, z), '#ffffff') }
   s.iron.rod([1.55, BEAM, 2.0], [1.55, BEAM - .3, 2.0], .012, '#c9c7be', 6); s.iron.add(new T.CylinderGeometry(.09, .09, .12, 12).translate(1.55, BEAM - .34, 2.0), '#d2d0c6')
   for (let i = 0; i < 3; i++) s.iron.add(new T.BoxGeometry(.55, .008, .12).translate(.33, 0, 0).rotateY(i * 2.094 + .4).translate(1.55, BEAM - .36, 2.0), '#b9b29c')
-  s.sheet.face(2.42, 1.0, DEEP - .012, .76, 1.94, s.rect('door'), 0, '#7f9a84')
-  s.plain.span(2.02, 2.82, .03, 2.0, DEEP - .01, DEEP, '#6a655a')
+  panelDoor(s, 2.02, 2.82, .03, DEEP - .1, '#7f9a84', rng(64), 'shut', 0)
   signs.face(1.1, 1.75, DEEP - .006, 1.0, .75, maps.rect('slips'))
   signs.face(1.85, 1.6, DEEP - .006, .2, .28, maps.rect('calendar'))
 
@@ -193,19 +192,7 @@ export function noodleShop(g: T.Group, s: Set) {
   signs.face(W / 2, 2.965, -.082, 2.5, .4, maps.rect('board'))
   blind(s, canvas)
   g.add(signs.mesh('lot-2-signs'), canvas.mesh('lot-2-blind'), steel.mesh('lot-2-steel'), lamp.mesh('lot-2-lamps'))
-  // Steam: a tall plume off the open congee pot and a thinner one leaking round the boiler's lid. Each is a few
-  // sheets standing crossed, and on them wisps that rise, sway and thin out as they go (lot-2-paint.ts).
-  const vapour = risingSteam()
-  for (const [x, y, wide, high, n] of [[1.86, 1.0, .5, .95, 5], [2.48, 1.07, .34, .55, 3]]) for (let i = 0; i < n; i++) {
-    const sheet = new T.PlaneGeometry(wide, high), uv = sheet.getAttribute('uv')
-    // Whole numbers added to u tell the sheets apart, so that no two carry the same wisps.
-    for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) + i + x * 10)
-    const puff = new T.Mesh(sheet, vapour.material)
-    puff.position.set(x + (i % 2 ? .015 : -.015), y + high / 2, POT_Z + (i > 1 ? .015 : -.01))
-    puff.rotation.y = i * Math.PI / n + .3
-    puff.renderOrder = 3
-    puff.name = 'lot-2-steam'
-    puff.onBeforeRender = vapour.tick
-    g.add(puff)
-  }
+  // Steam: a tall plume off the open congee pot and a thinner one leaking round the boiler's lid, each a cloud of
+  // soft puffs that rise, swell and bend to the draught (lot-2-paint.ts).
+  g.add(plume(1.86, 1.0, POT_Z, .26, .95, 30), plume(2.48, 1.07, POT_Z, .17, .55, 16))
 }

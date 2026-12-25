@@ -6,6 +6,9 @@ POST /vectors/KIND/upsert      {"entries": [[digest, vector], ...]}
 POST /vectors/KIND/nearest     {"vector": [...], "count": 10}
 POST /vectors/KIND/get         {"digest": "..."}
 GET /review/                   private review page built by the review container
+PUT /worker-patches/ID/NAME    a rented worker's unmerged work, sent with the worker key alone
+GET /worker-patches            the patch files held, by machine (home address only)
+GET /worker-patches/ID/NAME    one patch file (home address only)
 
 Qdrant holds the vectors on a private Docker network without a public port.
 """
@@ -34,6 +37,10 @@ from urllib.request import Request, urlopen
 LIMIT = 32 * 1024 * 1024
 FILE_LIMIT = 1024 * 1024 * 1024
 SPARE = 2 * 1024 * 1024 * 1024
+# A rented worker's commits as a Git bundle, or its unsaved edits as a zipped diff, named by the time it was made.
+PATCH = "/worker-patches/([0-9]{5,12})/([0-9]{8}-[0-9]{6}\\.(?:bundle|diff\\.gz))"
+PATCH_LIMIT = 96 * 1024 * 1024      # the tunnel passes no more than about 100 MB
+PATCHES_KEPT = 30      # a worker sends one after every finished task
 SIZES = {"image": 768, "text": 1024}
 WRITING = threading.Lock()
 
@@ -173,6 +180,7 @@ def vectors(kind, action, body):
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 60
+    patches_readable = True
 
     def reply(self, status, body):
         data = json.dumps(body, separators=(",", ":")).encode()
@@ -206,6 +214,49 @@ class Handler(BaseHTTPRequestHandler):
             return size
         self.fail(413, "Request is too large")
 
+    def worker(self):
+        """True for the key the rented workers hold. It adds patch files and opens nothing else."""
+        key = self.server.worker_key
+        if key and secrets.compare_digest(self.headers.get("Authorization", "").encode(), key):
+            return True
+        self.fail(401, "Check the worker key")
+
+    def keep_patch(self):
+        """Store one patch file from a rented worker and drop that machine's oldest ones."""
+        match = re.fullmatch(PATCH, self.path)
+        if not match:
+            return self.fail(404, "Not found")
+        if not self.worker() or (left := self.size(PATCH_LIMIT)) is None:
+            return
+        folder = self.server.patches / match[1]
+        folder.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(folder).free < SPARE + left:
+            return self.fail(507, "The disk is nearly full")
+        with tempfile.NamedTemporaryFile(dir=folder, prefix=".upload-", delete=False) as partial:
+            while left and (chunk := self.rfile.read(min(left, 1 << 20))):
+                partial.write(chunk)
+                left -= len(chunk)
+        if left:
+            os.unlink(partial.name)
+            return self.fail(400, "The upload stopped early")
+        os.replace(partial.name, folder / match[2])
+        # Each bundle holds everything the machine has not merged, so the newest of each kind are enough.
+        for kind in (".bundle", ".diff.gz"):
+            for old in sorted(p for p in folder.iterdir() if p.name.endswith(kind) and not p.name.startswith("."))[:-PATCHES_KEPT]:
+                old.unlink()
+        self.reply(200, {"success": True, "errors": []})
+
+    def patches(self, page):
+        """List the patch files, or send one. Only the home address reaches this."""
+        if page == "/worker-patches":
+            held = {folder.name: sorted([p.name, p.stat().st_size] for p in folder.iterdir() if not p.name.startswith("."))
+                    for folder in sorted(self.server.patches.glob("*")) if folder.is_dir()}
+            return self.reply(200, {"success": True, "errors": [], "result": held})
+        match = re.fullmatch(PATCH, page)
+        if not match:
+            return self.fail(404, "Not found")
+        self.send(self.server.patches / match[1] / match[2])
+
     def file(self):
         match = re.fullmatch("/files/([0-9a-f]{64})", self.path)
         if match:
@@ -229,6 +280,8 @@ class Handler(BaseHTTPRequestHandler):
             # These folders hold images named by their digest.
             fixed = path.parent.name in ("cloud", "small", "evidence")
             return self.send(path, mimetypes.guess_type(path.name)[0], fixed)
+        if page.startswith("/worker-patches") and self.patches_readable:
+            return self.patches(page)
         if path := self.file():
             self.send(path)
 
@@ -247,6 +300,8 @@ class Handler(BaseHTTPRequestHandler):
             shutil.copyfileobj(source, self.wfile)
 
     def do_PUT(self):
+        if self.path.startswith("/worker-patches/"):
+            return self.keep_patch()
         if not self.allowed() or not (path := self.file()) or (left := self.size(FILE_LIMIT)) is None:
             return
         digest = hashlib.sha256()
@@ -288,17 +343,25 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class PublicHandler(Handler):
-    """The review page alone, for the public address. It never serves or changes records."""
+    """The review page alone, for the public address. It never serves or changes records.
+    Rented workers can add patch files here with their own key; nobody can read them back."""
     failures = {}
+    patches_readable = False
 
     def allowed(self):
+        return self.limited(super().allowed)
+
+    def worker(self):
+        return self.limited(super().worker)
+
+    def limited(self, check):
         # The tunnel sets this header. Slow down password guessing from one address.
         source = self.headers.get("CF-Connecting-IP", self.client_address[0])
         now = time.monotonic()
         recent = [t for t in self.failures.get(source, []) if now - t < 900]
         if len(recent) >= 10:
             return self.fail(429, "Too many attempts. Try again in 15 minutes.")
-        if super().allowed():
+        if check():
             self.failures.pop(source, None)
             return True
         if "Authorization" in self.headers:
@@ -321,7 +384,10 @@ class PublicHandler(Handler):
     def do_POST(self):
         self.fail(405, "This address is view only")
 
-    do_PUT = do_POST
+    def do_PUT(self):
+        if self.path.startswith("/worker-patches/"):
+            return self.keep_patch()
+        self.fail(405, "This address is view only")
 
 
 def serve(path, host="0.0.0.0", port=8787, handler=Handler):
@@ -334,6 +400,11 @@ def serve(path, host="0.0.0.0", port=8787, handler=Handler):
     server.files = Path(path).parent / "files"
     server.files.mkdir(exist_ok=True)
     server.review = Path(os.environ.get("SCENE_REVIEW", Path(path).parent / "review"))
+    server.patches = Path(path).parent / "worker-patches"
+    server.patches.mkdir(exist_ok=True)
+    # Without a key no worker can send anything.
+    key = os.environ.get("SCENE_WORKER_KEY")
+    server.worker_key = b"Bearer " + key.encode() if key else None
     # The optional second login is for people. Agents keep the first.
     logins = [(user, password)]
     second = os.environ.get("SCENE_DB_SECOND_USER"), os.environ.get("SCENE_DB_SECOND_PASSWORD")

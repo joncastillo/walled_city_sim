@@ -95,7 +95,14 @@ From `public/references/study-5.jpg`. `shops/centre-block.ts` dresses the fifth 
 washing, a drain pipe and brackets. The pieces are in `components/architecture/enclosed-bay`. `shops/right-signs.ts`
 adds the plant, brass side bars, braces and dark awning edge among the copied boards. The photograph's order and
 shapes are copied; widths are squeezed to fit one bay, and depths, colours in shade and which building it was are
-inferred. The board for 德源牙科 is still mostly behind the eating-house board, unlike the photograph.
+inferred. `frontage.ts` calls both (until 2026-12-25 neither was called, so none of it showed). The board
+for 德源牙科 hangs in front of the eating-house board, and the black and gold board sits back behind the skin clinic's
+board, as photographed (`at` in `shops/city4-boards.ts`). The dark awning climbs in front of the low boards.
+
+As of 2026-12-25 `centre-block.ts` and `components/architecture/photo-balconies` are not placed in the game. The
+photograph's upper floors are drawn by `study5-front.ts`, `study5-upper.ts` and `girard-floors.ts`, all called from
+`frontage.ts`. The centre block's projecting glazed bay is in `study5-front.ts`, made with `projectingBay` from
+`components/architecture/enclosed-bay`.
 
 ## Shops and vehicles, 2026-12-24
 
@@ -166,6 +173,15 @@ Scores are from a separate checker (Sonnet 5.6) against those photographs.
 | Copied boards | Street View frames, Commons | 52 | Clean lettering, no paint texture or fixings |
 | Market stalls | invented | 30 | Sparse, identical tables |
 | Market people | invented | 27 | Stiff, arms down |
+
+## Estate front in depth (2026-12-25)
+
+The flats over the shops and the slab's lengths are no longer painted on a flat face. `north-block/estate-front.ts`
+builds walls with openings; `components/architecture/estate-flat` builds the recessed steel casements, louvres,
+glass, curtains, balconies with rails, window coolers, sill clutter, washing and stain marks, merged by material. The
+end bays have built screen blocks. Lighter graphics keep the painted front. The balconies (two 3.2 m bays in every
+four), window grilles, curtains, colours and every household's things are invented: no 1989 view of the front is
+close enough to show them. No photograph is used as a texture.
 
 ## Invention
 
@@ -280,9 +296,10 @@ Metres.
   and walking limit on it.
 - No photograph has been matched to check the widths.
 
-## Edge pieces from study-5, 2026-12-24
+## Edge pieces from study-5, 2026-12-25
 
-[shops/study5](../world/kowloon/ground/tung-tau-tsuen/shops/study5) builds what Greg Girard's 1987 photograph shows at its
-left edge, on the right edge tower and on that tower's third floor. They take over the front cells of bays 7 and 8 at the
-second floor up and the east end of bay 9 (`study5Taken`); the cages keep to what is left. Places along the road follow
-the boards' mapping. Heights, sizes, the hidden sides and the casement row and eaves above the third floor are inferred.
+[shops/study5](../world/kowloon/ground/tung-tau-tsuen/shops/study5) builds what Greg Girard's 1987 photograph shows at
+the foot of its left edge and of its right edge tower, on the first two storeys over the shops. The east end of bay 9
+takes part of two front cells (`study5Taken`); the cages there keep to what is left. The second floor up is built by
+`shops/study5-front.ts`, which replaced the saved pieces for those floors. Places along the road follow the boards'
+mapping. Heights, sizes, widths and hidden sides are inferred. The right tower's foot is mostly hidden by name boards.

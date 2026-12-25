@@ -3,18 +3,25 @@ needed, for example nothing in queue").
 
     python tools-project/rented-agents/retire.py          destroy every machine that qualifies
     python tools-project/rented-agents/retire.py --dry    only say what would happen
+    python tools-project/rented-agents/retire.py ID [ID ...]      destroy these machines whatever the queue holds
 
 A machine is destroyed only when all of this holds. Anything else leaves it alone and says why.
 - The queue has no batch left (.local/fable-fleet/queue.json is empty).
 - It is set up, runs no agent and no contributor helper, and has no uncommitted or new file.
 - Its last commit is merged into this checkout (pull.py is run for it first; not while a push round is checking).
 - Its lists, status lines and texture requests were backed up after its agent ended.
+
+Before any machine is destroyed its keys, sign-in and work folders are deleted (wipe.sh; owner, 2026-12-25). A machine
+that cannot be wiped stays. Wipe while it runs: a stopped machine cannot be reached, so never stop one that is to be
+destroyed. --unwiped destroys a named machine that cannot be reached; tell the owner, so that he can revoke the keys.
 """
-import json, os, pathlib, subprocess, sys, urllib.request
+import json, os, pathlib, re, subprocess, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE = ROOT / '.local' / 'fable-fleet'
-dry = '--dry' in sys.argv
+args = sys.argv[1:]
+dry, unwiped = '--dry' in args, '--unwiped' in args
+named = [word for word in args if word.isdigit()]
 sys.argv = ['fleet', 'none']
 exec((ROOT / 'tools-project' / 'rented-agents' / 'fleet.py').read_text(encoding='utf-8').rsplit('cmd = sys.argv', 1)[0])   # machines(), ssh(), collect()
 
@@ -27,6 +34,28 @@ def destroy(mid):
     request = urllib.request.Request('https://console.vast.ai/api/v0/instances/%s/' % mid, method='DELETE',
                                      headers={'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI'], 'User-Agent': 'vast-client'})
     return bool(json.load(urllib.request.urlopen(request, timeout=60)).get('success'))
+
+
+def wiped(machine):
+    """Delete the keys, sign-in and work folders on the machine. True only when the machine says it finished."""
+    script = (ROOT / 'tools-project' / 'rented-agents' / 'wipe.sh').read_bytes().replace(b'\r', b'')
+    try:
+        said = ssh(machine, 'bash -s', script, 300).stdout.decode('utf8', 'replace')
+    except Exception:
+        return False
+    return 'WIPED' in said
+
+
+def retire(machine, reason):
+    mid = str(machine['id'])
+    if reason:
+        print(mid, 'stays:', reason)
+    elif dry:
+        print(mid, 'would be wiped and destroyed')
+    elif not wiped(machine) and not unwiped:
+        print(mid, 'stays: its keys could not be deleted. Start it and try again, or pass --unwiped and tell the owner')
+    else:
+        print(mid, 'destroyed' if destroy(mid) else 'DESTROY FAILED')
 
 
 def why_not(machine):
@@ -47,7 +76,7 @@ def why_not(machine):
     # A push round that has merged the workers and not yet said PUSHED or NOT PUSHED is checking this checkout:
     # a merge now would be pushed without the seam check.
     log = STATE / 'push.log'
-    if log.exists() and ' workers: ' in (log.read_text(encoding='utf-8', errors='replace').strip().splitlines() or [''])[-1][:20]:
+    if log.exists() and re.search(r' (workers|step): ', (log.read_text(encoding='utf-8', errors='replace').strip().splitlines() or [''])[-1][:20]):
         return 'a push round is checking this checkout'
     pulled = subprocess.run([sys.executable, '-I', str(ROOT / 'tools-project' / 'rented-agents' / 'pull.py'), mid], cwd=ROOT, capture_output=True, text=True, timeout=900)
     if git('merge-base', '--is-ancestor', value('head'), 'HEAD').returncode != 0:
@@ -57,15 +86,16 @@ def why_not(machine):
     return ''
 
 
+if named:
+    # Named by hand: the owner wants these gone. Their files are backed up first when they can be reached.
+    for machine in machines():
+        if str(machine['id']) in named:
+            up = machine.get('actual_status') == 'running'
+            retire(machine, 'its backup failed' if up and any('FAILED' in line for line in collect(str(machine['id']))) else '')
+    sys.exit()
 queue = json.loads((STATE / 'queue.json').read_text(encoding='utf-8'))
 if queue:
     print('the queue has %d batches: nothing is destroyed' % len(queue))
     sys.exit()
 for machine in machines():
-    mid, reason = str(machine['id']), why_not(machine)
-    if reason:
-        print(mid, 'stays:', reason)
-    elif dry:
-        print(mid, 'would be destroyed')
-    else:
-        print(mid, 'destroyed' if destroy(mid) else 'DESTROY FAILED')
+    retire(machine, why_not(machine))

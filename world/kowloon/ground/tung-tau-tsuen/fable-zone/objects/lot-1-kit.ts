@@ -73,7 +73,8 @@ export class Parts {
   // A round bar or pipe between two points.
   rod(from: P3, to: P3, radius: number, tint?: Tint, sides = 8, uv?: UV) {
     const a = new T.Vector3(...from), b = new T.Vector3(...to), long = a.distanceTo(b)
-    const geo = new T.CylinderGeometry(radius, radius, long, sides, 1)
+    // A wire or thin rod is left open at its ends: nobody sees them, and they cost as much as its sides.
+    const geo = new T.CylinderGeometry(radius, radius, long, sides, 1, radius <= .006)
     geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()))
     geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
     return this.add(geo, tint, uv)

@@ -8,6 +8,7 @@ import { fine } from '../../../../materials/fine'
 import { asCloth } from '../../../../materials/grain'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { frameOf, still, type Point } from './flat-shell'
+import { netCurtain } from '../../../../components/household/cloth/sheer-shapes'
 import { casements } from './flat-window'
 
 type Span = { from: Point, to: Point }
@@ -150,7 +151,7 @@ export function curtain(w: T.Object3D, a: number, b: number, top: number, drop: 
 }
 
 // A painted timber casement over the barred opening: frame, a sill with its things, and a curtain.
-export function windowFrame(w: T.Object3D, a: number, b: number, sill: number, head: number, colours: [string, string] | null, paintColour = '#56705f') {
+export function windowFrame(w: T.Object3D, a: number, b: number, sill: number, head: number, colours: [string, string] | null, paintColour = '#56705f', net = colours !== null) {
   const paint = finish(paintColour, .5, 0, 'wood'), mid = (a + b) / 2
   for (const x of [a, mid, b]) block(w, [x, (sill + head) / 2, .004], [x === mid ? .032 : .05, head - sill, .03], paint)
   block(w, [mid, head, .01], [b - a + .1, .055, .04], paint)
@@ -162,6 +163,17 @@ export function windowFrame(w: T.Object3D, a: number, b: number, sill: number, h
   }
   casements(w, a, b, sill, head, paint)
   if (colours) curtain(w, a - .02, a + (b - a) * .42, head + .07, head - sill + .14, colours[0], colours[1])
+  if (net) lacedHalf(w, colours ? a + (b - a) * .42 + .03 : a + .03, b - .03, sill, head, (b - a) / 2)
+}
+
+// A lace net across the lower part of the window, beside the printed curtain. It hangs clear of the casement left
+// ajar, whose free edge swings further into the room the wider the leaf is.
+function lacedHalf(w: T.Object3D, a: number, b: number, sill: number, head: number, leaf: number) {
+  const out = Math.max(.064, leaf * .16 + .024), drop = (head - sill) * .6 - .012
+  const net = netCurtain(b - a, drop, '#e6e1cf', { seed: Math.round(a * 37) })
+  net.position.set((a + b) / 2, sill + .012 + drop, out)
+  w.add(net)
+  for (const x of [a - .025, b + .025]) bar(w, [x, sill + drop + .018, 0], [x, sill + drop + .018, out + .004], .0035, brass())
 }
 
 // White glazed tiles behind the stove and sink, grouted, greasy and chipped.

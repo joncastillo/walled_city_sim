@@ -79,7 +79,13 @@ const sheet: Draw = (c, w, h) => {
   runs(c, w, 0, 70, 91, h, '120,60,24', .5)
   runs(c, w, h * .5, 40, 92, h * .5, '90,44,18', .5)
   blotches(c, w, h, 26, 93, ['rgba(120,62,26,.4)', 'rgba(70,40,20,.3)', 'rgba(230,232,230,.16)'], .14)
-  for (let x = 8; x < w; x += 32) for (const y of [10, h / 2, h - 12]) { c.fillStyle = '#3a2a1c'; c.fillRect(x - 2, y - 2, 5, 5); c.fillStyle = 'rgba(110,54,22,.5)'; c.fillRect(x - 1, y + 3, 3, 16) }
+  // Roofing nails with lead washers on every second crest, each weeping a little rust.
+  for (let x = 8; x < w; x += 32) for (const y of [10, h / 2, h - 12]) {
+    const g = c.createLinearGradient(0, y, 0, y + 22); g.addColorStop(0, 'rgba(110,54,22,.45)'); g.addColorStop(1, 'rgba(110,54,22,0)')
+    c.fillStyle = g; c.beginPath(); c.moveTo(x - 1.6, y); c.lineTo(x + 1.6, y); c.lineTo(x + .4, y + 22); c.lineTo(x - .4, y + 22); c.fill()
+    c.fillStyle = 'rgba(150,152,150,.9)'; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill()
+    c.fillStyle = '#3a2a1c'; c.beginPath(); c.arc(x, y, 1.4, 0, 7); c.fill()
+  }
   speckle(c, w, h, 2600, 95, .16, 2)
 }
 
@@ -131,17 +137,24 @@ function makeBits() {
     sheet: [448, 256, 256, 256, sheet], mosaic: [704, 256, 256, 256, mosaic], terrazzo: [0, 448, 256, 256, terrazzo],
     tiles: [448, 512, 256, 256, tiles], paneGlow: [704, 512, 256, 256, (c, w, h) => { pane('curtain', 231)(c, w, h); c.fillStyle = 'rgba(255,214,150,.28)'; c.fillRect(0, 0, w, h) }],
   })
-  // Plain woven cotton, 40 cm square, pale so the tint colours each garment; a faint check to break it up.
-  const cloth = canvasMap(256, 256, (c: C2) => {
-    c.fillStyle = '#e9e6de'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 256; i += 2) { c.fillStyle = 'rgba(40,36,30,.07)'; c.fillRect(i, 0, 1, 256); c.fillRect(0, i, 256, 1) }
-    for (let i = 0; i < 256; i += 32) { c.fillStyle = 'rgba(30,30,60,.08)'; c.fillRect(i, 0, 5, 256); c.fillRect(0, i, 256, 5) }
-    blotches(c, 256, 256, 14, 131, ['rgba(60,52,40,.14)', 'rgba(255,255,255,.14)'], .2)
-    speckle(c, 256, 256, 2500, 133, .1, 2)
-  })
+  // Plain woven cotton, 40 cm square on 512 pixels, pale so the tint colours each garment: warp and weft threads
+  // of uneven weight, a few slubs, and the soft marks of wear. The same weave, as heights, gives the bump.
+  const weave = (c: C2, relief: boolean) => {
+    const r = rng(135)
+    c.fillStyle = relief ? '#808080' : '#e9e6de'; c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 512; i += 2) {
+      c.fillStyle = relief ? 'rgba(0,0,0,' + (.25 + r() * .3) + ')' : 'rgba(40,36,30,' + (.025 + r() * .045) + ')'
+      c.fillRect(i, 0, 1, 512); c.fillRect(0, i + 1, 512, 1)
+    }
+    for (let i = 0; i < 90; i++) { c.fillStyle = relief ? 'rgba(255,255,255,.35)' : 'rgba(255,252,244,.16)'; const x = r() * 512, y = r() * 512, long = 8 + r() * 40; if (i % 2) c.fillRect(x, y, long, 1.4); else c.fillRect(x, y, 1.4, long) }
+    if (relief) return
+    blotches(c, 512, 512, 18, 131, ['rgba(60,52,40,.1)', 'rgba(255,255,255,.12)'], .2)
+    speckle(c, 512, 512, 5000, 133, .07, 1.2)
+  }
+  const cloth = canvasMap(512, 512, (c: C2) => weave(c, false)), clothRelief = canvasMap(512, 512, (c: C2) => weave(c, true))
   return {
     rect: sheetOf.rect,
     sheet: new T.MeshStandardMaterial({ map: sheetOf.map, roughness: .7, vertexColors: true }),
-    cloth: new T.MeshStandardMaterial({ map: cloth, roughness: .95, vertexColors: true, side: T.DoubleSide }),
+    cloth: new T.MeshStandardMaterial({ map: cloth, bumpMap: clothRelief, bumpScale: .35, roughness: .95, vertexColors: true, side: T.DoubleSide }),
   }
 }

@@ -41,7 +41,8 @@ try {
     assert.ok(hem() < -.13)
     player.position.y = 3
     for (let t = 1.2; t < 3; t += .05) run(t)
-    assert.ok(Math.abs(hem()) < .06)
+    // Back to rest, but for what a gust stirs.
+    assert.ok(Math.abs(hem()) < .1)
     player.position.x = 30
     const previous = hem()
     run(4)

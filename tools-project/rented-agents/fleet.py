@@ -7,8 +7,10 @@ See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys 
   fleet.py helper ID [off]     run the project's contributor helper on one machine in place of feeder batches: it takes
                                tasks from the job queue by itself. 'off' gives the machine back to the feeder
   fleet.py collect             copy every machine's commits, uncommitted work, status and shots to D:/dev/vast-backup/fable
+  fleet.py tx2 [ID ...]        have machines send every finished task to the TX2 by themselves (send-patches.sh);
+                               start does this too, so new machines need nothing
 The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
-import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
+import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures, shlex
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # status lines from the machines may hold Chinese text
 HERE = pathlib.Path(__file__).resolve().parent
 STATE = HERE.parents[1] / '.local' / 'fable-fleet'  # task files, assign.json, merged.json and logs: private, never committed
@@ -125,13 +127,56 @@ def setup():
     with concurrent.futures.ThreadPoolExecutor(10) as ex:
         for line in ex.map(one, chosen()): print(line)
 
+# Where rented machines send their patches, and the key that lets them add patch files and nothing else. Private:
+# { "url": "https://...", "key": "..." }. Without the file machines send nothing by themselves.
+TX2 = STATE / 'tx2-worker.json'
+
+def sender(i):
+    """Start, or start again, the loop that sends this machine's finished tasks to the TX2. Address and key go over
+    SSH standard input and are kept on the machine in a file only root reads."""
+    if not TX2.exists(): return 'no TX2 address on this PC'
+    to = json.loads(TX2.read_text())
+    ssh(i, 'cat > /workspace/fable/send-patches.sh', (HERE / 'send-patches.sh').read_bytes().replace(b'\r', b''), 60)
+    # The old loop is stopped by its pid: a pkill by name would also hit this very command. The Git hooks send a
+    # finished task the moment it is committed or merged.
+    cmd = ('umask 077; read -r U; read -r K; printf "TX2_URL=%%s\\nTX2_KEY=%%s\\n" "$U" "$K" > /workspace/fable/tx2.env; P=/workspace/fable/send-patches.pid; '
+           'for H in post-commit post-merge; do printf "#!/bin/sh\\nnohup bash /workspace/fable/send-patches.sh %(id)s once >> /workspace/fable/send-patches.log 2>&1 < /dev/null &\\n" '
+           '> /workspace/fable/game/.git/hooks/$H; chmod +x /workspace/fable/game/.git/hooks/$H; done; '
+           '[ -f $P ] && kill "$(cat $P)" 2>/dev/null; nohup bash /workspace/fable/send-patches.sh %(id)s >> /workspace/fable/send-patches.log 2>&1 < /dev/null & '
+           'sleep 2; kill -0 "$(cat $P 2>/dev/null)" 2>/dev/null && echo sending || echo NOT sending' % {'id': i['id']})
+    return ssh(i, cmd, (to['url'] + '\n' + to['key'] + '\n').encode(), 60).stdout.decode('utf8', 'replace').strip()
+
+def tx2(*ids):
+    def one(i):
+        try: return '%s %s' % (i['id'], sender(i))
+        except Exception as e: return '%s failed %s' % (i['id'], type(e).__name__)
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        for line in ex.map(one, [m for m in machines() if str(m['id']) not in on_helper() and (not ids or str(m['id']) in ids)]): print(line)
+
+# A machine rented before 2026-12-25 destroys itself when idle without deleting its keys first. This puts the wipe
+# script on it and makes its idle rule run the script. It is sent again with every task, because a machine that was
+# stopped and started gets its old idle rule back.
+ARM = r'''grep -q wipe.sh /root/idle_destroy.sh 2>/dev/null && { echo armed already; exit; }
+sed -i 's|^    curl -s -X DELETE|    [ -f /root/wipe.sh ] \&\& bash /root/wipe.sh\n&|' /root/idle_destroy.sh
+pkill -f idle_destroy.sh; nohup bash /root/idle_destroy.sh > /var/log/idle_destroy.log 2>&1 < /dev/null &
+echo armed
+'''
+
+def arm(i):
+    ssh(i, 'cat > /root/wipe.sh', (HERE / 'wipe.sh').read_bytes().replace(b'\r', b''), 60)
+    return ssh(i, 'bash -s', ARM.encode(), 60).stdout.decode('utf8', 'replace').strip()
+
 def start(iid, taskfile, model=MODEL):
     i = next(m for m in machines() if str(m['id']) == str(iid))
+    try: sender(i); arm(i)
+    except Exception: pass      # the task matters more; pull.py still fetches over SSH
     token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
     ssh(i, 'cat > /workspace/fable/task.md', pathlib.Path(taskfile).read_bytes().replace(b'\r', b''), 120)
     ssh(i, 'cat > /workspace/fable/run.sh && chmod +x /workspace/fable/run.sh', RUN.replace('__MODEL__', model).encode(), 120)
     cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; export CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '
            '[ -f /workspace/fable/ready ] || { echo not ready; exit; }; tmux -L fable ls >/dev/null 2>&1 && { echo already running; exit; }; '
+           # How long the status file is when the job begins: the merge page tells by it what a stopped job had finished.
+           '{ wc -l < /workspace/fable/out/status.txt || echo 0; } > /workspace/fable/job.lines 2>/dev/null; '
            'tmux -L fable new -d /workspace/fable/run.sh; sleep 8; tmux -L fable ls >/dev/null 2>&1 && echo started || { echo stopped at once; tail -n 3 /workspace/fable/claude.log; }')
     print(iid, ssh(i, cmd, (token + '\n').encode(), 120).stdout.decode('utf8', 'replace').strip())
 
@@ -202,6 +247,8 @@ def helper(iid, switch='on'):
         return say(ssh(i, 'tmux -L helper kill-server 2>/dev/null; [ -f /workspace/fable/ready.helper ] && mv /workspace/fable/ready.helper /workspace/fable/ready; echo back on the feeder', timeout=60))
     sys.path.insert(0, str(HERE.parent / 'contribute'))
     import owner
+    try: arm(i)
+    except Exception: pass
     # The service names the machine vast-ID-country and gives it a picture and a key of its own.
     country = str(i.get('geolocation') or '').split(',')[-1].strip().lower()[-2:]
     # The nickname is what visitors see. The service keeps the plain name vast-ID-country for its own records.
@@ -213,8 +260,8 @@ def helper(iid, switch='on'):
            'pgrep -f "[c]laude -p" >/dev/null && { echo busy with a batch, not started; exit; }; tmux -L helper ls >/dev/null 2>&1 && { echo already running; exit; }; '
            '[ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.helper; '
            'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
-           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % (made.get('nick') or made['name']))
+           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % shlex.quote(made.get('nick') or made['name']))      # quoted: the name has brackets
     say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
-{'status': status, 'setup': setup, 'collect': lambda: collect(*sys.argv[2:]), 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()
+{'status': status, 'setup': setup, 'collect': lambda: collect(*sys.argv[2:]), 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'tx2': lambda: tx2(*sys.argv[2:]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()

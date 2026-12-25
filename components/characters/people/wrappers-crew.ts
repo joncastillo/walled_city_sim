@@ -32,16 +32,17 @@ function stripe(child: Person) {
     geometry.setAttribute('along', new T.BufferAttribute(along, 1))
     mesh.geometry = geometry
     const material = (mesh.material as T.MeshStandardMaterial).clone()
-    // The fill light these figures carry would grey the dark bands.
-    material.emissive.set('#000000')
     material.onBeforeCompile = shader => {
       shader.vertexShader = 'attribute float armed;\nattribute float along;\nvarying float vArmed;\nvarying float vAlong;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           vArmed = armed; vAlong = along;
-          transformed += normal * ${mesh.name === 'jacket' ? '.006' : '.0'};`)
+          transformed += normal * ${mesh.name === 'jacket' ? '.01' : '.0'};`)
       shader.fragmentShader = 'varying float vArmed;\nvarying float vAlong;\n' + shader.fragmentShader.replace('#include <map_fragment>',
         `#include <map_fragment>
-          if (vArmed > .45 && vAlong < ${reach.toFixed(3)}) diffuseColor.rgb = vec3(mix(.72, .018, step(.5, fract(vAlong / .034))));`)
+          bool sleeved = vArmed > .45 && vAlong < ${reach.toFixed(3)};
+          if (sleeved) diffuseColor.rgb = vec3(mix(.72, .018, step(.5, fract(vAlong / .034))));`)
+        // The fill light these figures carry would grey the dark bands, so the sleeves go without it. The hands keep it.
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          if (sleeved) totalEmissiveRadiance = vec3(0.0);')
     }
     material.customProgramCacheKey = () => 'striped-sleeves' + reach.toFixed(3) + mesh.name.endsWith('jacket')
     mesh.material = material
@@ -95,8 +96,24 @@ function frame(g: T.Object3D) {
   }
 }
 
-function girl() {
-  const x = -.07, z = .04, seat = .4
+// seat: the height of her stool. reach and high: where her hands work, ahead of her and above the floor. The
+// defaults fit the .62 m bench of packing-wrappers.ts.
+// Her white trousers turned up in a thick fold above her black shoes.
+function turnedCuffs(child: Person) {
+  const cloth = new T.MeshStandardMaterial({ color: '#dcd9d0', roughness: .95, side: T.DoubleSide })
+  for (const side of ['L', 'R'] as const) {
+    const ankle = child.bones[`ankle${side}`], shin = ankle.parent!, long = ankle.position.length(), way = ankle.position.clone().normalize()
+    // A lathe's own +y is turned to run down the shin: the fold swells a little and both edges roll in.
+    const profile = [[.05, -.028], [.059, -.022], [.061, 0], [.06, .022], [.054, .028]].map(([r, y]) => new T.Vector2(r, y))
+    const fold = new T.Mesh(new T.LatheGeometry(profile, 24), cloth)
+    fold.position.copy(way).multiplyScalar(long * .9)
+    fold.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way)
+    shin.add(fold)
+  }
+}
+
+export function wrappingGirl({ seat = .4, reach = .31, high = .725 } = {}) {
+  const x = -.07, z = .04
   const { g, self } = figure('mum', 'girl wrapping sweets', .84, { top: '#eeece4', jacket: '#eceae2', bottom: '#e6e4dc', shoes: '#121010' }, x, z, -Math.PI / 2)
   const { bones } = self, { at, turn, yaw } = frame(g)
   // A child's head is large for the body.
@@ -104,6 +121,7 @@ function girl() {
   g.updateMatrixWorld(true)
   stripe(self)
   const ankle = bones.ankleL.getWorldPosition(new T.Vector3()).y
+  turnedCuffs(self)
   const piece = new T.Mesh(new T.IcosahedronGeometry(.017, 1), paper)
   piece.scale.set(1.3, .8, 1)
   const bangle = new T.Mesh(new T.TorusGeometry(.029, .0042, 8, 20).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#d8d0c0', roughness: .3 }))
@@ -125,8 +143,8 @@ function girl() {
     bones.head.rotation.set(-.3 * (1 - round), -.68 * round, -.08 * round)
     g.updateMatrixWorld(true)
     const work = Math.sin(time * 5.2) * .008, busy = Math.max(0, Math.sin(time * 1.3))
-    at(.31, .725 + work * busy, z - .055, L)
-    at(.325, .718 - work * busy, z + .055, R)
+    at(reach, high + work * busy, z - .055, L)
+    at(reach + .015, high - .007 - work * busy, z + .055, R)
     hand(bones, 'L', L, turn('L', [.85, -.2, .45], [.1, -.8, .55]), .55)
     hand(bones, 'R', R, turn('R', [.85, -.2, -.45], [.1, -.8, -.55]), .7)
     self.close('L', .55)
@@ -176,5 +194,5 @@ function woman() {
 }
 
 export function wrappersCrew() {
-  return [girl(), woman()]
+  return [wrappingGirl(), woman()]
 }

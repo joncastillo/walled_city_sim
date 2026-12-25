@@ -1,4 +1,5 @@
 import { loadNoodleMachines } from '../../../components/props/noodle-machines'
+import { loadTaxi } from '../../../components/vehicles/taxi'
 import * as T from 'three'
 import { northBlock } from './build'
 import { yard } from './yard'
@@ -90,7 +91,7 @@ function daylight(scene: T.Scene, sun: T.DirectionalLight) {
 }
 
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
-  await Promise.all([loadRubbish(), loadPainted(), loadNoodleMachines(), loadPeople(true).then(loadCrowd), loadGoods(), loadProduce(), loadSignFont()])
+  await Promise.all([loadRubbish(), loadPainted(), loadNoodleMachines(), loadPeople(true).then(loadCrowd), loadGoods(), loadProduce(), loadSignFont(), loadTaxi()])
   const [alleyLight] = await Promise.all([loadAlleyLight(), loadShopLights(), loadCushions(), loadSurfaceLight(), loadSalonLight(), loadBarberProps()])
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)

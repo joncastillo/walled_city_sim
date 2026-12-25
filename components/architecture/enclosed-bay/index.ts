@@ -157,6 +157,56 @@ export function smallWashing(width: number, colours: string[], seed: number) {
   return g
 }
 
+/** A small corrugated sun eave over a window, on two iron struts. Its back edge is at y 0 on the wall. */
+export function sunEave(width: number, out: number, seed: number) {
+  const g = new T.Group(), m = f(), r = random(seed), sheet = new T.Group()
+  const tin = aged(['#6f6b60', '#5f6660', '#776a58'][Math.floor(r() * 3)])
+  box(sheet, [0, 0, out / 2], [width, .012, out], tin)
+  for (let x = -width / 2 + .03; x < width / 2 - .02; x += .08) box(sheet, [x, .0095, out / 2 + .004], [.03, .009, out - .012], tin)
+  box(sheet, [0, -.008, out + .004], [width + .006, .02, .012], m.rust)
+  sheet.position.set(0, 0, .012)
+  sheet.rotation.x = .32
+  g.add(sheet)
+  for (const s of [-1, 1]) {
+    rod(g, [s * width * .42, -.24, .008], [s * width * .42, -out * .28, out * .82], .007, m.iron, 5)
+    box(g, [s * width * .42, -.24, .008], [.035, .07, .012], m.rust)
+  }
+  return g
+}
+
+/** A louvred steel shutter folded back beside a window, hinged at x 0; `side` is the way it swings. */
+export function louvreLeaf(w: number, h: number, side: 1 | -1) {
+  const g = new T.Group(), leaf = new T.Group(), paint = aged('#8f948a')
+  for (const e of [.014, w - .014]) box(leaf, [side * e, h / 2, 0], [.028, h, .024], paint)
+  for (const y of [.02, h / 2, h - .02]) box(leaf, [side * w / 2, y, 0], [w - .054, .038, .022], paint)
+  for (let y = .075; y < h - .06; y += .058) if (Math.abs(y - h / 2) > .045) box(leaf, [side * w / 2, y, 0], [w - .054, .04, .006], paint).rotation.x = .7
+  leaf.position.z = .11
+  leaf.rotation.y = -side * .35
+  for (const y of [h * .15, h * .85]) box(g, [0, y, .06], [.02, .05, .1], f().iron)
+  g.add(leaf)
+  return g
+}
+
+/** A long pole run out from the wall with a few things pegged along it. +z is out from the wall. */
+export function dryingPole(reach: number, lean: number, colours: string[], seed: number) {
+  const g = new T.Group(), m = f(), r = random(seed)
+  rod(g, [0, 0, .006], [lean, .09, reach], .013, m.wood, 6)
+  box(g, [0, 0, .008], [.06, .08, .012], m.rust)
+  wire(g, [[lean * .9, .08, reach * .9], [lean * .45, .34, reach * .45], [0, .5, .008]], .003, '#26241f')
+  colours.forEach((colour, i) => {
+    let cotton = m.cotton.get(colour)
+    if (!cotton) m.cotton.set(colour, cotton = new T.MeshStandardMaterial({ color: colour, roughness: .93, side: T.DoubleSide }))
+    const t = .34 + i * .6 / colours.length, h = .34 + r() * .22
+    const cloth = new T.Mesh(r() < .4 ? m.trousers : m.shirt, cotton)
+    cloth.scale.set(.24 + r() * .1, h, 1)
+    cloth.position.set(lean * t, .09 * t - h / 2 - .012, reach * t)
+    // Turned by the wind, so that few hang edge-on to the road.
+    cloth.rotation.y = .3 + (r() - .5) * 1.1
+    g.add(cloth)
+  })
+  return g
+}
+
 // Cage bars of a bay's open end, from y0 to y1, on its front face.
 function barPanel(g: T.Object3D, x0: number, x1: number, y0: number, y1: number, z: number) {
   const m = f()

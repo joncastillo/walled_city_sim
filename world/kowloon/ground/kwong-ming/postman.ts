@@ -85,21 +85,24 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
   const r=random(748)
   const wall=wallFinish('exterior',68,'#aca28f',.89)
   const dark=wallFinish('exterior',29,'#777467',1.04)
+  // After moma96: the pier south of the west door is black with old grime, and the door sills are dark wet stone.
+  const sooted=wallFinish('exterior',31,'#68645a',.92), sill=wallFinish('exterior',47,'#46453e',.8)
   const rust=aged('#73583d'), steel=aged('#58615c')
   const black=new T.MeshStandardMaterial({color:'#1d1f1f',roughness:.55,metalness:.3})
   for(const [side,depth,a,b,door] of [[-1,.63,westRecess.start,westRecess.end,westRecess.door],[1,.54,-10.66,-7.1,-9.68]]) {
     const x=side*(1.5-depth/2)
     for(const [i,[l,h]] of [[a,door-.46],[door+.46,b]].entries()) {
-      const piece=tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
+      const piece=tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?(i?sooted:wall):dark), 'lane-recess-wall')
       // The pillar north of the west door has its own painted faces (west-doorway.ts).
       if (side > 0 || i) recessWear(g,piece,side,h-l,i)
-      shadeLift(piece,.09)
+      // Their own tint, or the self-light washes the dark pier and sills out pale.
+      shadeLift(piece,.09,side<0&&i>0)
     }
     recessLintel(g,side*(1.5-depth),side,door,side<0?black:undefined)
     tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
     // The west door stands open (west-doorway.ts); only its sill is built here.
     if (side < 0) {
-      shadeLift(tag(box(g,[side*1.055,.212,door],[.71,.419,.908],dark), 'lane-steel-door'),.12)
+      shadeLift(tag(box(g,[side*1.055,.212,door],[.71,.419,.908],sill), 'lane-steel-door'),.12,true)
       continue
     }
     const gate=steelDoor(.806,2.06,'gate','#c9c2b0')
@@ -109,7 +112,7 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
     const frame = g.children.length
     for (const offset of [-.43,.43])
       box(g,[side*1.08,1.27,door+offset],[.25,2.08,.054],rust)
-    box(g,[side*1.055,.212,door],[.71,.419,.908],dark)
+    shadeLift(box(g,[side*1.055,.212,door],[.71,.419,.908],sill),.12,true)
     // Solid lining behind the door keeps the recess closed.
     box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
     for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')

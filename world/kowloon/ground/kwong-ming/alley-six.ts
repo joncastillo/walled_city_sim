@@ -24,7 +24,10 @@ function onWall<V extends T.Object3D>(g: T.Group, part: V, side: 1 | -1, y: numb
 }
 
 function eastSide(g: T.Group) {
-  const near = onWall(g, ventedShutter({ width: 1.05, height: 1.92, seed: 5 }), 1, 0, -13.275, 'lane-shutter')
+  // Each door stands off the flaking wall. The near one ends under the meter board, the far one rises to the
+  // pipes, as the tall doors of the view do.
+  const near = onWall(g, ventedShutter({ width: 1.05, height: 1.77, seed: 5, stand: .03 }), 1, 0, -13.275, 'lane-shutter')
+  near.position.x -= .03
   const sticker = redSticker()
   sticker.position.set(.24, 1.36, .0305); sticker.rotation.z = .04
   near.add(sticker)
@@ -32,7 +35,7 @@ function eastSide(g: T.Group) {
   const marks = redRemains()
   marks.position.set(.494, 1.5, .0525)
   near.add(marks)
-  onWall(g, ventedShutter({ width: .86, height: 1.96, seed: 17 }), 1, 0, -15.18, 'lane-shutter')
+  onWall(g, ventedShutter({ width: .86, height: 2.2, seed: 17, stand: .036 }), 1, 0, -15.18, 'lane-shutter').position.x -= .036
 
   const fittings = new T.Group()
   g.add(tag(fittings, 'pipe'))

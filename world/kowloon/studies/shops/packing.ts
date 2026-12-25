@@ -6,8 +6,13 @@ import { packingTable } from './packing-table'
 import { floorContact } from './contact'
 import { packingRoom, RIGHT, LEFT } from './packing-room'
 import { passageFront } from './passage-front'
+import { alleyWall } from './packing-alley-wall'
+import { wrappingBench } from './packing-wrappers'
+import { wrappersCrew } from '../../../../components/characters/people/wrappers-crew'
 import { passageTable } from './passage-table'
-import { passagePeople } from '../../../../components/characters/people/passage-people'
+import { passageWorkshop } from './passage-workshop'
+import { passageFloor } from './passage-floor'
+import { passagePeople, backWorker } from '../../../../components/characters/people/passage-people'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { loadPeople, loadCrowd } from '../../../../components/characters/people'
 import { packingCrew } from '../../../../components/characters/people/packers'
@@ -45,19 +50,29 @@ export function packing(): Shop {
   said('lane-packing-people')
   passageFront(g)
   said('lane-passage-corner')
+  // city2's right-hand side: the plate wall, the wrapping bench and the two at it.
+  alleyWall(g)
+  wrappingBench(g)
+  g.add(...wrappersCrew())
+  said('shop-wrapping-stools')
   const table = passageTable()
   table.position.set(-.596, 0, -1.168)
   table.rotation.y = .6435
   g.add(table)
   said('lane-passage-table')
-  const { walker, folder, blue } = passagePeople()
+  const { walker, blue } = passagePeople()
   // Each a direct child of the shop, so the bake leaves them out. They face the way atan2(x, z) gives.
-  for (const [who, x, z, yaw] of [[walker, -.93, .16, -.2], [folder, .31, -.64, .6435], [blue, -.82, -1.5, .6435]] as const) {
+  for (const [who, x, z, yaw] of [[walker, -.92, -.42, -.2], [blue, -.82, -1.5, .6435]] as const) {
     who.position.set(x, 0, z)
     who.rotation.y = yaw
     g.add(who)
   }
   said('lane-passage-people')
+  // The back workshop through the far door.
+  passageWorkshop(g, backWorker())
+  said('lane-packing')
+  g.add(passageFloor())
+  said('lane-passage-corner')
   floorContact(g)
-  return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
+  return { group: g, footprint: { width: 2.4, depth: 5.9 }, solids: [[.0, .7, -3.1, -1.1], [-.05, .7, -.15, .45], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
 }

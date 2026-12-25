@@ -5,24 +5,10 @@ import { aged } from '../../../../materials/oxidation'
 import { hose } from '../../../../components/plumbing/rubber-hose'
 import { rubble, stoneFinish } from '../../../../components/props/worn-stone'
 import { dampStone } from './stone-damp'
+import { crumpled } from './standpipe-scraps'
 
 // study-14: what has collected under the hoses and at the wall foot: broken plaster, paper, pipe offcuts, a
 // beige hose, a cut black end, a crumpled red bag and two big lumps of concrete against the side wall.
-function crumpled(radius: number, seed: number, material: T.Material, squash: number) {
-  const r = random(seed), geometry = new T.IcosahedronGeometry(radius, 3), at = geometry.attributes.position
-  const p = new T.Vector3(), phase = r() * 6
-  for (let i = 0; i < at.count; i++) {
-    p.fromBufferAttribute(at, i)
-    const fold = 1 + .28 * Math.sin(p.x / radius * 4.1 + phase) * Math.sin(p.y / radius * 3.7) + .2 * Math.sin(p.z / radius * 6.3 + p.x / radius * 5)
-    p.multiplyScalar(fold)
-    at.setXYZ(i, p.x, p.y * squash, p.z)
-  }
-  geometry.computeVertexNormals()
-  const mesh = new T.Mesh(geometry, material)
-  mesh.position.y = radius * squash * .85
-  return mesh
-}
-
 // A broken piece of cast concrete: a block with flat faces, knocked corners and a rough fracture.
 function brokenBlock(width: number, height: number, depth: number, seed: number, material: T.Material) {
   const r = random(seed)
@@ -54,14 +40,14 @@ export function standpipeLitter(g: T.Group) {
     g.add(tag(lump, 'lane-stones'))
     return lump
   }
-  // The big block at the right end, a second below it and grit and crumbled mortar round them.
-  const big = brokenBlock(.31, .2, .2, 141, stoneFinish('#a4a39b', .92))
-  big.position.set(-1.17, .13, -.37)
+  // The big block at the right end, at the foot of the lane's west gate, a second below it and grit and crumbled mortar round them.
+  const big = brokenBlock(.31, .2, .2, 141, stoneFinish('#a39a86', .92))
+  big.position.set(-1.5, .13, -.36)
   big.rotation.set(.05, .22, .3)
   g.add(tag(big, 'lane-stones'))
   dampStone(g, big, .13, 11)
-  stone(.085, 142, -1.3, -.53, '#86847a')
-  for (let i = 0; i < 40; i++) stone(.007 + r() * r() * .03, 150 + i, -1.45 + r() * r() * .5, -.62 + r() * .42, i % 3 ? '#776d5e' : '#968d7b')
+  stone(.085, 142, -1.53, -.57, '#8c8371')
+  for (let i = 0; i < 40; i++) stone(.007 + r() * r() * .03, 150 + i, -1.64 + r() * r() * .5, -.62 + r() * .42, i % 3 ? '#776d5e' : '#968d7b')
   // And more along the foot of the side wall behind the hoses.
   for (let i = 0; i < 24; i++) stone(.008 + r() * r() * .034, 190 + i, -1.91 + r() * r() * .27, .08 + r() * .76, i % 3 ? '#776d5e' : '#968d7b')
 
@@ -79,7 +65,7 @@ export function standpipeLitter(g: T.Group) {
     g.add(scrap)
   }
   for (let i = 0; i < 16; i++) paper(['#aaa492', '#937e59', '#b9b4a6'][i % 3], -.68 - r() * .36, -.38 + r() * .32, .02 + r() * .03, .014 + i * .0009)
-  paper('#c9c4b5', -1.36, -.4, .05, .036)
+  paper('#c9c4b5', -1.32, -.52, .05, .036)
   // A white lump of crumpled paper and a red bag with a white patch at the foot of the hoses.
   const white = crumpled(.055, 61, new T.MeshStandardMaterial({ color: '#bdb9ac', roughness: .8, flatShading: true }), .7)
   white.position.x = -.33; white.position.z = -.2

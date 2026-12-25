@@ -2,9 +2,11 @@
 // iron grilles, tin awnings, poles and a rusted steel riser. Every part works in the same frame: x to the right as
 // seen from the street, y up from the floor's base, z out from the wall toward the viewer.
 import * as T from 'three'
+import { sheer } from '../../household/cloth/sheer'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { wallFinish } from '../../../materials/wall-finish'
+import { plain } from '../../household/cloth/print'
 
 type XYZ = [number, number, number]
 const concrete = new Map<string, T.Material>()
@@ -23,12 +25,25 @@ function sheet(color: string, rough = .8, metal = .15) {
   return made
 }
 
-// Thin runs of rust and damp on a face at depth z, hanging from height top. They stand clear of the face.
+let stain: T.Material | undefined
+// Thin runs of rust and damp on a face at depth z, hanging from height top. They stand clear of the face, and fade
+// out toward their feet and edges, so they read as stain and not as anything hung there.
 export function weeps(g: T.Object3D, x0: number, x1: number, top: number, long: number, z: number, seed: number, count = 14) {
-  const r = random(seed)
+  const r = random(seed), tint = new T.Color()
+  stain ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, transparent: true, depthWrite: false })
   for (let i = 0; i < count; i++) {
-    const h = long * (.2 + r() * r() * .8), w = .006 + r() * r() * .03
-    const run = new T.Mesh(new T.PlaneGeometry(w, h, 1, 1), sheet(['#6b4730', '#54402f', '#463f33', '#7a5030'][i % 4], 1, 0))
+    const h = long * (.2 + r() * r() * .8), w = .01 + r() * r() * .045
+    const geo = new T.PlaneGeometry(w, h, 2, 4), at = geo.attributes.position
+    tint.set(['#6b4730', '#54402f', '#463f33', '#7a5030'][i % 4])
+    const colors: number[] = []
+    for (let k = 0; k < at.count; k++) {
+      const down = .5 - at.getY(k) / h, edge = Math.abs(at.getX(k)) > w / 4
+      colors.push(tint.r, tint.g, tint.b, edge ? 0 : .7 * (1 - down) ** .8)
+      // A run wanders as it falls.
+      at.setX(k, at.getX(k) + Math.sin(down * 5 + i) * w * .25 * down)
+    }
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 4))
+    const run = new T.Mesh(geo, stain)
     run.position.set(x0 + w + r() * (x1 - x0 - 2 * w), top - h / 2, z + .0025 + i % 3 * .0004)
     g.add(run)
   }
@@ -155,7 +170,7 @@ export function hung(x: number, y: number, z: number, w: number, h: number, colo
     p.setXYZ(i, p.getX(i) * (1 - .12 * v), p.getY(i) + (v > .9 ? Math.sin(u * 9 + phase) * .02 : 0), Math.sin(u * 14 + phase) * .022 * (.3 + v))
   }
   geo.computeVertexNormals()
-  const m = new T.Mesh(geo, sheet(color, .95, 0))
+  const m = new T.Mesh(geo, plain(color))
   m.position.set(x, y - h / 2, z)
   return m
 }
@@ -170,6 +185,8 @@ export function casement(x0: number, x1: number, y0: number, y1: number, frame: 
   for (const k of [.34, .67]) box(g, [mid, y0 + (y1 - y0) * k, .024], [w - .056, .014, .018], iron)
   for (let i = 0; i < lights; i++) if (r() < .35) box(g, [x0 + w * (i + .5) / lights, y0 + (y1 - y0) * (.17 + .33 * Math.floor(r() * 3)), .019],
     [w / lights - .05, (y1 - y0) * .28, .006], sheet(['#c9c3ad', '#8a7458', '#d8d4c4'][i % 3], 1, 0))
+  // Some households hang a net across the lower part, behind the bars (inferred).
+  if (!open && seed % 3 === 0) g.add(lacedPanes(x0 + .034, x1 - .034, y0 + .03, y0 + (y1 - y0) * .64))
   box(g, [mid, y0 - .05, .05], [w + .14, .05, .096], stone)
   box(g, [mid, y1 + .07, .03], [w + .18, .075, .056], stone)
   weeps(g, x0, x1, y0 - .078, .4, .001, seed, 7)
@@ -181,6 +198,27 @@ export function casement(x0: number, x1: number, y0: number, y1: number, frame: 
     for (const y of [-h / 2, -h / 6, h / 6, h / 2]) box(leaf, [-lw / 2, y, 0], [lw - .03, .024, .022], iron)
     box(leaf, [-lw / 2, 0, 0], [lw - .03, h - .03, .004], sheet('#54646c', .15, .6))
     g.add(leaf)
+  }
+  return g
+}
+
+// A net hung flat against the inside of the glass, 2 mm and more clear of it. Its gathers show as bands of shade
+// in the vertex colours, as there is no room between glass and bars for real folds.
+function lacedPanes(x0: number, x1: number, y0: number, y1: number) {
+  const wide = x1 - x0, cols = Math.max(6, Math.round(wide * 40)), hem = Math.min(.05, (y1 - y0) * .2), g = new T.Group()
+  for (const [kind, low, top, deep] of [['lace', y0 + hem, y1, y1 - y0 - hem], ['hem', y0, y0 + hem, .05]] as const) {
+    const geometry = new T.PlaneGeometry(wide, top - low, cols, 1), uv = geometry.getAttribute('uv')
+    const shade = new Float32Array(uv.count * 3)
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i)
+      shade.fill(.82 + .18 * Math.sin(u * wide * 75 + Math.sin(u * 9)), i * 3, i * 3 + 3)
+      uv.setXY(i, u * wide * 1.5, uv.getY(i) * deep)
+    }
+    geometry.setAttribute('color', new T.BufferAttribute(shade, 3))
+    const net = new T.Mesh(geometry, sheer(kind, '#cbc6b2', { shaded: true }))
+    net.position.set((x0 + x1) / 2, (low + top) / 2, .0172)
+    net.userData.excludeFromBake = true
+    g.add(net)
   }
   return g
 }

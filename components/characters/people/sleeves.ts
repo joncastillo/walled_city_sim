@@ -27,13 +27,14 @@ export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysical
   }
   geometry.setAttribute('bare', new T.BufferAttribute(bare, 1))
   // By default one tan for every figure. A figure's own hand tone, where asked for, is mottled and shaded a little.
-  const flesh = tone ? `vec3(${tone.r.toFixed(4)},${tone.g.toFixed(4)},${tone.b.toFixed(4)}) * (.94 + .12 * fract(sin(dot(floor(vMapUv * 700.), vec2(12.99, 78.23))) * 43758.55)) * (.93 + .07 * smoothstep(.12, .5, vBare))`
+  const flesh = tone ? `fleshTone * (.94 + .12 * fract(sin(dot(floor(vMapUv * 700.), vec2(12.99, 78.23))) * 43758.55)) * (.93 + .07 * smoothstep(.12, .5, vBare))`
     : 'vec3(.37,.22,.155) * (.9 + .12 * diffuseColor.g)'
-  material.customProgramCacheKey = () => 'rolled-sleeves' + (tone?.getHexString() ?? '')
+  material.customProgramCacheKey = () => 'rolled-sleeves' + !!tone
   material.onBeforeCompile = shader => {
+    if (tone) shader.uniforms.fleshTone = { value: tone }
     shader.vertexShader = 'attribute float bare; varying float vBare;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBare = bare;')
-    shader.fragmentShader = 'varying float vBare;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+    shader.fragmentShader = 'varying float vBare;\nuniform vec3 fleshTone;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       if (vBare > .12) diffuseColor.rgb = ${flesh};`)
       // The same soft fill the face and hands get.

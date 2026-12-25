@@ -1,8 +1,9 @@
-// The mouth of the packing bay as city2 shows it: the grey cement wall the bench stands against, the rough pier
+// The mouth of the packing bay as city2 shows it, opposite the plate wall (packing-alley-wall.ts): the rough pier
 // and dark jamb opposite with the things hung and leant there, the open carton, and at the far end the lit wall
 // under a stair beside the door. Placed inside the P36 bay; the tenancy is inferred.
 import { T, box, rod, place, random, canvasMap, wire, plaster } from './kit'
 import { artMaterial } from './art'
+import { cement } from './passage-cement'
 import { RIGHT, LEFT, FAR } from './packing-room'
 import { shirtShape } from '../../../../components/household/crowded-wall'
 import { hungRags } from '../../../../components/household/hung-rags'
@@ -12,82 +13,6 @@ import { aged } from '../../../../materials/oxidation'
 
 const matte = (color: string, roughness = .9) => new T.MeshStandardMaterial({ color, roughness })
 
-// Cement render: mottled, damp streaks running down, black mould above and grime rising from the floor.
-function cement(tone: string, seed: number, wet = 1) {
-  const map = canvasMap(768, 1024, c => {
-    const r = random(seed)
-    c.fillStyle = tone
-    c.fillRect(0, 0, 768, 1024)
-    const blot = (x: number, y: number, reach: number, colour: string) => {
-      const g = c.createRadialGradient(x, y, 0, x, y, reach)
-      g.addColorStop(0, colour)
-      g.addColorStop(1, colour.slice(0, 7) + '00')
-      c.fillStyle = g
-      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
-    }
-    for (let i = 0; i < 260; i++) blot(r() * 768, r() * 1024, 8 + r() ** 2 * 120, r() < .65 ? '#38342c2c' : '#d8d4c824')
-    // Each run is a bundle of thin wandering threads that fade out at their own lengths.
-    for (let i = 0; i < 46 * wet; i++) {
-      const x = r() * 768, y = r() * 600, long = 80 + r() * 420, wide = 3 + r() ** 2 * 22
-      for (let k = 0; k < 7; k++) {
-        const from = x + (r() - .5) * wide, end = y + long * (.4 + r() * .6), g = c.createLinearGradient(0, y, 0, end)
-        g.addColorStop(0, '#1e1c1800')
-        g.addColorStop(.15, '#1e1c1830')
-        g.addColorStop(1, '#1e1c1800')
-        c.strokeStyle = g
-        c.lineWidth = 1 + r() * 4
-        c.beginPath()
-        c.moveTo(from, y)
-        for (let at = y + 30, drift = from; at < end; at += 30) c.lineTo(drift += (r() - .5) * 7, at)
-        c.stroke()
-      }
-    }
-    // Mould in clusters of specks, thickest at the head and foot.
-    for (let i = 0; i < 90; i++) {
-      const x = r() * 768, y = r() < .5 ? r() ** 2 * 200 : 1024 - r() ** 2 * 320
-      blot(x, y, 12 + r() * 34, '#14140f55')
-      for (let k = 0; k < 40; k++) { c.fillStyle = '#10100c90'; c.fillRect(x + (r() - .5) * 60, y + (r() - .5) * 60, 1 + r() * 3, 1 + r() * 3) }
-    }
-    const foot = c.createLinearGradient(0, 700, 0, 1024)
-    foot.addColorStop(0, '#201a1400')
-    foot.addColorStop(1, '#201a14c0')
-    c.fillStyle = foot
-    c.fillRect(0, 700, 768, 324)
-    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? '#fff8e018' : '#10100c28'; c.fillRect(r() * 768, r() * 1024, 1 + r() * 2, 1 + r() * 2) }
-    // Hair cracks.
-    c.strokeStyle = '#201e1858'
-    c.lineWidth = 1
-    for (let i = 0; i < 9; i++) {
-      let x = r() * 768, y = r() * 1024
-      c.beginPath()
-      c.moveTo(x, y)
-      for (let k = 0; k < 14; k++) c.lineTo(x += (r() - .5) * 34, y += r() * 24)
-      c.stroke()
-    }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .88 })
-}
-
-// The pale wall on the right, bellied a little at its foot, with the small framed pane high up.
-function greyWall(g: T.Group) {
-  const long = 1.82, tall = 2.585, shape = new T.PlaneGeometry(long, tall, 60, 80), at = shape.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i) + tall / 2
-    const belly = y < .62 ? .03 * Math.sin(Math.PI * Math.min(1, y / .62) * .9 + .25) : 0
-    at.setZ(i, belly + .0022 * Math.sin(x * 23 + y * 7) * Math.sin(y * 17 - x * 5))
-  }
-  shape.computeVertexNormals()
-  const z = .7 - long / 2
-  place(g, new T.Mesh(shape, cement('#a09e94', 511)), RIGHT - .004, tall / 2, z, -Math.PI / 2)
-  // The corner where the render stops, chipped.
-  const r = random(52)
-  for (let y = .65; y < 2.55; y += .1) box(g, [RIGHT - .008, y + .05, .7 - long + .004], [.008 + r() * .006, .098, .012 + r() * .01], matte('#6c6a62'))
-
-  const frame = paint('#1c1e1a'), x = RIGHT - .022, at0 = -.72
-  for (const y of [2.04, 2.42]) box(g, [x, y, at0], [.034, .034, .34], frame)
-  for (const e of [-.153, 0, .153]) box(g, [x, 2.23, at0 + e], [.03, .346, .028], frame)
-  box(g, [RIGHT - .011, 2.23, at0], [.006, .35, .3], new T.MeshStandardMaterial({ color: '#3d5a4c', roughness: .12, metalness: .3 }))
-}
 const paint = (tone: string) => glossy({ color: tone }, .2)
 
 // Grey-green paint on the slab above the right-hand side, cracked.
@@ -113,8 +38,14 @@ function pier(g: T.Group) {
   block(.925, 1.85, lower)
   block(2.22, .74, upper)
   const steel = aged('#1c2230')
-  rod(g, [LEFT, 1.86, .682], [LEFT + .36, 1.855, .682], .036, steel, 16)
-  for (const at of [LEFT + .08, LEFT + .28]) box(g, [at, 1.857, .665], [.026, .1, .05], steel)
+  box(g, [LEFT + .172, 1.857, .636], [.34, .07, .006], steel)
+  rod(g, [LEFT, 1.86, .668], [LEFT + .35, 1.856, .668], .027, steel, 18)
+  place(g, new T.Mesh(new T.SphereGeometry(.031, 16, 12), steel), LEFT + .35, 1.856, .668)
+  rod(g, [LEFT + .35, 1.856, .668], [LEFT + .36, 1.853, .56], .027, steel, 18)
+  for (const at of [LEFT + .07, LEFT + .27]) {
+    place(g, new T.Mesh(new T.TorusGeometry(.03, .007, 8, 20), steel), at, 1.858, .668, Math.PI / 2)
+    for (const y of [1.832, 1.884]) place(g, new T.Mesh(new T.SphereGeometry(.007, 8, 6), steel), at, y, .642)
+  }
   for (let i = 0; i < 5; i++) {
     const at = LEFT + .05 + i * .034, tone = i % 2 ? '#56564e' : '#191816'
     wire(g, [[at, 2.585, .655], [at + .014, 2.3, .662 + (i % 3) * .006], [at - .006, 2.08, .656], [at + .03, 1.91, .73]], .0046, tone)
@@ -269,7 +200,6 @@ function alcove(g: T.Group) {
 }
 
 export function passageFront(g: T.Group) {
-  greyWall(g)
   ceiling(g)
   pier(g)
   clothes(g)

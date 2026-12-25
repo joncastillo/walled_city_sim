@@ -12,7 +12,8 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
   the views. `scoring.js` groups generations by ID. See the
   [progress guide](progress/README.md#update-the-progress-page).
 - `tools-project/contribute/` serves [outside contributors](contributors.md): accounts, photos,
-  reports, agent tasks, boards, coins and chat. `progress/contribute.html` is its page,
+  reports, agent tasks, boards, coins and chat. Its pages are the welcome page (`progress/welcome.html`), Your
+  contributions (`progress/contributions.html`) and the side panel on every page (`progress/side-panel.js`),
   `public/contribute.py` lends an agent and `apps-project/feedback.ts` reports from inside the game.
 - `tools-project/debug-report.js` takes the [debug reports](debug-reports.md) of the "Send debug info" button.
   `tools-project/debug-reports.py` moves them into the scene database and prints them.

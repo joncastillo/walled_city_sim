@@ -16,6 +16,8 @@ export function grime(g: T.Group, advance: number, fitted = false) {
   stain(g, 'run', [-1.5, ceiling - .55, side], [.5, 1.1], 'z-', damp, .5)
   stain(g, 'run', [-.62, ceiling - .45, -side], [.46, .9], 'z+', damp, .45, .04)
   stain(g, 'run', [advance - .35, ceiling - .5, -side], [.42, 1.0], 'z+', damp, .35)
+  // Rust bled from the counter brackets down the tile.
+  for (const [i, z] of [-1.6, -.79, 0, .79, 1.6].entries()) stain(g, 'run', [back, .31 - (i % 2) * .03, z], [.035, .2 + (i % 2) * .06], 'x+', '#6a3f20', .3)
   // Hands, shoulders and the backs of chairs.
   stain(g, 'smudge', [-.2, 1.34, side], [.46, .4], 'z-', oil, .32)
   stain(g, 'smudge', [-1.58, 1.42, -side], [.5, .44], 'z+', oil, .3, .3)
