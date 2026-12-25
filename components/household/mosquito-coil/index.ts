@@ -2,93 +2,74 @@
 import { coilStandWear } from './stand-wear'
 //mosquito-coil>
 import * as T from 'three'
-import { box, random, rod } from '../../../engine/objects'
-import { coilEnd, coilHeight, coilReach, joined, sweep, tinted } from './stick'
+import { box, rod } from '../../../engine/objects'
 import { textureURL } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 let label: T.Texture | undefined
 
-// A burning coil on a tin stand, standing on y = 0. Keep it out of batched groups and call drift each frame.
+// A burning coil on a tin stand. Keep it out of batched groups and call drift each frame.
 export function mosquitoCoil() {
   const g = new T.Group()
-  const r = random(8821)
-  // Pressed sawdust paste: dull, speckled and pitted.
-  const grain = canvasMap(128, 64, c => {
-    c.fillStyle = '#3d5a34'
-    c.fillRect(0, 0, 128, 64)
-    for (let i = 0; i < 1500; i++) {
-      c.fillStyle = ['#2b4527', '#56744a', '#6f7445', '#1f3320', '#7d8a62'][i % 5]
-      c.fillRect(r() * 128, r() * 64, .8 + r() * 2.2, .8 + r() * 1.4)
+  rod(g, [0, 0, 0], [0, .004, 0], .07, '#8c8a80', 32)
+  const rim = new T.Mesh(new T.TorusGeometry(.07, .003, 6, 40), new T.MeshStandardMaterial({ color: '#8c8a80', metalness: .6, roughness: .45 }))
+  rim.rotation.x = Math.PI / 2
+  rim.position.y = .006
+  box(g, [0, .02, 0], [.004, .036, .012], '#9a988e')
+  const turns = 3.6, points: T.Vector3[] = []
+  for (let i = 0; i <= 110; i++) {
+    const a = i / 110 * turns * Math.PI * 2, reach = .006 + .0148 * a / (Math.PI * 2)
+    points.push(new T.Vector3(Math.cos(a) * reach, .037, Math.sin(a) * reach))
+  }
+  const path = new T.CatmullRomCurve3(points)
+  // The stamped stick is flat on both faces, speckled with sawdust.
+  const body = new T.TubeGeometry(path, 260, .0037, 10), at = body.attributes.position
+  for (let i = 0; i < at.count; i++) at.setY(i, .037 + T.MathUtils.clamp((at.getY(i) - .037) * 1.3, -.0022, .0022))
+  body.computeVertexNormals()
+  const grain = canvasMap(256, 16, c => {
+    c.fillStyle = '#34562f'
+    c.fillRect(0, 0, 256, 16)
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = ['#274a28', '#587f48', '#6d7a44'][i % 3]
+      c.fillRect((i * 97.3) % 256, (i * 41.7) % 16, 1 + i % 2, 1)
     }
   })
-  const paste = new T.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: .7, vertexColors: true, roughness: .96 })
-  const spot = (a: number, y = coilHeight) => new T.Vector3(Math.cos(a) * coilReach(a), y, Math.sin(a) * coilReach(a))
-  const fresh = new T.Color('#ffffff'), toasted = new T.Color('#4a2c18'), burning = coilEnd - .06
-  const stick = sweep(420, t => spot(t * burning), t => {
-    const uneven = 1 + .035 * Math.sin(t * 211) + .025 * Math.sin(t * 87 + 1)
-    return [.0068 * uneven, .0042]
-  }, t => fresh.clone().lerp(toasted, T.MathUtils.smoothstep(t * burning, coilEnd - .3, burning)))
-  // The broad eye at the middle, slotted to sit on the support.
-  const eye = new T.Shape().absarc(0, 0, .0081, 0, Math.PI * 2, false)
-  eye.holes.push(new T.Path([[-.0011, -.0037], [-.0011, .0037], [.0011, .0037], [.0011, -.0037]].map(([x, y]) => new T.Vector2(x, y))))
-  const head = new T.ExtrudeGeometry(eye, { depth: .0028, bevelThickness: .0004, bevelSize: .0004, bevelSegments: 2, curveSegments: 24 })
-  head.rotateX(-Math.PI / 2).translate(0, coilHeight - .0014, 0)
-  const uv = head.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 50, uv.getY(i) * 50)
-  g.add(joined([stick, tinted(head, fresh)], paste))
-
-  // The ember: a ring of glow broken by the first skin of ash.
-  const glows = ['#ff5a10', '#e83206', '#ff8a2a', '#8a2a14', '#77665c'].map(tone => new T.Color(tone))
-  const ember = new T.MeshBasicMaterial({ vertexColors: true })
-  g.add(new T.Mesh(sweep(6, t => spot(burning + t * .06), () => [.0064, .004], () => glows[Math.floor(r() * glows.length)]), ember))
-
-  // The ash still holding to the end: the stick's own section, shrunk, cracked and beginning to droop.
-  const greys = ['#c4c0b6', '#aaa69d', '#d6d2c9', '#918d85'].map(tone => new T.Color(tone)), scorched = new T.Color('#4d4640')
-  g.add(new T.Mesh(sweep(30, t => {
-    const a = coilEnd + t * .38
-    return spot(a, coilHeight - .008 * t * t)
-  }, t => {
-    const thin = (.82 + r() * .16) * (t > .96 ? .55 : 1) * (Math.abs(t - .55) < .02 ? .7 : 1)
-    return [.0064 * thin, .0039 * thin]
-  }, t => greys[Math.floor(r() * greys.length)].clone().lerp(scorched, 1 - T.MathUtils.smoothstep(t, 0, .2))),
-  new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })))
-
-  // Smoke rises as one thin thread that wavers and spreads: two crossed ribbons, clear at their edges.
-  const tip = spot(coilEnd, coilHeight + .0025), steps = 40
-  const place = new Float32Array(2 * (steps + 1) * 3 * 3), tone = new Float32Array(2 * (steps + 1) * 3 * 4), quads: number[] = []
-  const grey = new T.Color('#b9bcbd')
-  for (let k = 0; k < 2; k++) for (let i = 0; i <= steps; i++) for (let j = 0; j < 3; j++) {
-    const n = (k * (steps + 1) + i) * 3 + j
-    tone.set([grey.r, grey.g, grey.b, 0], n * 4)
-    if (i < steps && j < 2) quads.push(n, n + 1, n + 3, n + 1, n + 4, n + 3)
-  }
-  const thread = new T.BufferGeometry()
-  const at = new T.BufferAttribute(place, 3), shade = new T.BufferAttribute(tone, 4)
-  thread.setAttribute('position', at)
-  thread.setAttribute('color', shade)
-  thread.setIndex(quads)
-  const smoke = new T.Mesh(thread, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }))
-  smoke.frustumCulled = false
-  // A tap on the air above the coil should not pick it.
-  smoke.raycast = () => {}
-  g.add(smoke)
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  grain.repeat.set(6, 1)
+  g.add(rim, new T.Mesh(body, new T.MeshStandardMaterial({ map: grain, roughness: .95 })))
+  const tip = points[points.length - 1]
+  // Ash of the last quarter hour still hangs from the burning end and curls down to the lid.
+  const end = turns * Math.PI * 2, ash = new T.MeshStandardMaterial({ color: '#8f8b82', roughness: 1, flatShading: true })
+  const tail = Array.from({ length: 9 }, (_, i) => {
+    const t = i / 8, a = end + t * .55, reach = .006 + .0148 * a / (Math.PI * 2)
+    return new T.Vector3(Math.cos(a) * reach, .037 - .031 * t ** 1.8, Math.sin(a) * reach)
+  })
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(tail), 24, .0026, 5), ash))
+  const ember = new T.Mesh(new T.SphereGeometry(.0031, 10, 8), new T.MeshBasicMaterial({ color: '#ff3c0a' }))
+  ember.position.copy(tip)
+  g.add(ember)
+  for (let i = 0; i < 9; i++) rod(g, [tip.x - .01 - i * .003, .0045, tip.z + i * .002], [tip.x - .007 - i * .003, .007, tip.z + i * .002], .002, '#b9b4a8', 5)
+  const wisp = canvasMap(64, 64, c => {
+    const soft = c.createRadialGradient(32, 32, 1, 32, 32, 31)
+    soft.addColorStop(0, '#ffffff')
+    soft.addColorStop(1, '#ffffff00')
+    c.fillStyle = soft
+    c.fillRect(0, 0, 64, 64)
+  })
+  const smoke = Array.from({ length: 12 }, () => {
+    const puff = new T.Sprite(new T.SpriteMaterial({ map: wisp, color: '#a8a7a2', transparent: true, depthWrite: false, opacity: 0 }))
+    g.add(puff)
+    return puff
+  })
   function drift(time: number) {
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps, sway = t * t * .05, curl = t * .012
-      const x = tip.x + sway * Math.sin(time * .9 - t * 8) + curl * Math.sin(time * 2.3 - t * 21)
-      const z = tip.z + sway * Math.cos(time * .7 - t * 7) + curl * Math.cos(time * 1.9 - t * 18)
-      const y = tip.y + t * .42, wide = .0009 + t * t * .016
-      const dense = .42 * (1 - t) ** 1.4 * Math.min(1, t * 14) * (.75 + .25 * Math.sin(t * 29 - time * 4))
-      for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) {
-        const n = (k * (steps + 1) + i) * 3 + j, off = (j - 1) * wide
-        at.setXYZ(n, x + (k ? 0 : off), y, z + (k ? off : 0))
-        shade.setW(n, j === 1 ? dense : 0)
-      }
+    for (const [i, puff] of smoke.entries()) {
+      const age = (time * .19 + i / smoke.length) % 1, sway = age * age * .09
+      puff.position.set(tip.x + sway * Math.sin(time * .7 + age * 7), tip.y + age * .62, tip.z + sway * Math.cos(time * .53 + age * 6))
+      puff.scale.set(.012 + age * .07, .05 + age * .1, 1)
+      puff.material.opacity = .11 * Math.sin(Math.PI * Math.min(1, age * 1.25)) ** 1.4
     }
-    at.needsUpdate = shade.needsUpdate = true
-    ember.color.setScalar(.92 + .08 * Math.sin(time * 1.9) * Math.sin(time * .73))
+    ember.material.color.setRGB(.9, .13 + .07 * Math.sin(time * 1.9), .02)
   }
   drift(0)
   //<mosquito-coil
