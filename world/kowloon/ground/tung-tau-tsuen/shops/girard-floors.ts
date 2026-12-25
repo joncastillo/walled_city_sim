@@ -54,7 +54,7 @@ function centre(g: T.Group) {
   // rm-bush-left and gp-creeper: a big olive bush in a high planter, growing out from the balcony.
   g.add(planter(-.02, .5, 1.43, .5, .82, '#8a5a40', false))
   for (const x of [.04, .44]) rod(g, [x, .12, .66], [x, 1.245, .66], .014, aged('#6a5440'), 6)
-  g.add(shrub([.22, 1.38, .68], [.46, .9, .3], 620, 853, olive))
+  g.add(shrub([.22, 1.38, .68], [.46, .9, .3], 840, 853, olive))
   // gp-lower-leaves: trailing below the green ledge.
   // They hang from a rod held out past the roof sheet of the cage below.
   g.add(trailing(-.04, .5, .1, 1.12, .6, 855))
@@ -66,7 +66,7 @@ function centre(g: T.Group) {
   g.add(planter(1.0, 1.5, .94, .5, .7, '#6a5a48'))
   box(g, [1.22, .637, .86], [.6, .024, .19], aged('#4a3c2e'))
   pots(g, .94, 1.5, .649, .86, 3, 9, .9)
-  g.add(shrub([1.22, .92, .62], [.36, 1.0, .34], 760, 859))
+  g.add(shrub([1.22, .92, .62], [.36, 1.0, .34], 1040, 859))
   g.add(trailing(.98, 1.48, .62, .97, .42, 861, ['#3d5a2e', '#4c6a34']))
   g.add(casement(1.0, 1.45, 1.1, 2.1, '#6f8a78', 863, { open: true, lights: 2 }))
 }
@@ -195,7 +195,23 @@ export function girardFloors(g: T.Group, cells: Cell[]) {
   on(7, 5, cornerUpper)
   on(7, 6, tower)
   // ll-long-pole-upper: a long pale pole tied across the left tower, clear of its cages.
-  on(9, 4, p => p.add(pole([-1.575, .1, 1.14], [1.575, .2, 1.14], .024, '#cfc9b4')))
+  on(9, 4, p => {
+    p.add(pole([-1.575, .1, 1.14], [1.575, .2, 1.14], .024, '#cfc9b4'))
+    for (const [x, y] of [[-1.25, .11], [1.25, .19]]) {
+      rod(p, [x, .08, .7], [x, y, 1.14], .007, aged('#4a3f34'), 5)
+      box(p, [x, y, 1.14], [.03, .062, .062], aged('#4a3f34'))
+    }
+  })
+  // ll-long-pole-lower and jl-pole: a second long pole under the upper balcony's edge, and a short white one
+  // crossing below its right end. Each is lashed to the slab by two ties.
+  on(9, 3, p => {
+    const tie = aged('#4a3f34')
+    p.add(pole([-1.575, .03, 1.14], [.86, .09, 1.14], .022, '#cfc9b4'), pole([.9, -.1, 1.2], [1.555, .04, 1.2], .026, '#e2dfd2'))
+    for (const [x, y, z] of [[-1.3, .037, 1.14], [.6, .084, 1.14], [1.0, -.079, 1.2], [1.45, .018, 1.2]]) {
+      rod(p, [x, .06, .9], [x, y, z], .007, tie, 5)
+      box(p, [x, y, z], [.03, .062, .062], tie)
+    }
+  })
   // nx-rusty-shaft: up the right tower, from the fourth floor shown to under the seventh, ahead of its pipes.
   on(7, 4, p => p.add(riser(1.1, 1.52, .02, 8.0, .22, .5, 771)))
   // cables-general and cables-right: thin black runs sagging between arms at the bay edges, outside every cage.
