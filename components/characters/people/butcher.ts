@@ -63,7 +63,7 @@ function point(thing: T.Object3D, way: T.Vector3) {
 
 function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [Mate, Mate]) {
   const { self, group, motion, talk } = worker(parent, 'clerk',
-    { vest: 'trousers', bare: true, boots: true, top: '#d9d4c4', bottom: '#a89f88' }, chopping as Clip, choppingPlan, at, yaw)
+    { vest: 'trousers', bare: true, boots: true, face: 'butcher-chopper', top: '#d9d4c4', bottom: '#a89f88' }, chopping as Clip, choppingPlan, at, yaw)
   const { bones, model } = self
   mates[0].head = bones.head
   // The block stands .5 m ahead, its top at .63.
@@ -188,7 +188,7 @@ function boningKnife() {
 
 function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [Mate, Mate]) {
   const { self, group, motion, talk } = worker(parent, 'porter',
-    { vest: 'shorts', stringVest: true, boots: true, top: '#d6d2c6', bottom: '#7d7a6c' }, trimming as Clip, trimmingPlan, at, yaw)
+    { vest: 'shorts', stringVest: true, boots: true, face: 'butcher-trimmer', top: '#d6d2c6', bottom: '#7d7a6c' }, trimming as Clip, trimmingPlan, at, yaw)
   const { bones, model } = self
   mates[1].head = bones.head
   // The table top is at .75.

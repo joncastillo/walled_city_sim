@@ -128,7 +128,7 @@ function crate(g: T.Group, x: number, y: number, z: number, turn: number) {
 
 // A young worker in a white shirt, bent over the table. They breathe and work their hands a little.
 const worker = alive('back-workshop-worker', (g: T.Group, x: number, z: number) => {
-  const who = person('porter', { top: '#e8e6dc', bottom: '#35373f' }), { model, bones } = who
+  const who = person('porter', { top: '#e8e6dc', bottom: '#35373f', face: 'lane-back-workshop-worker' }), { model, bones } = who
   model.position.set(x, 0, z)
   // Turned over the table, three quarters toward the doorway.
   model.rotation.y = .7

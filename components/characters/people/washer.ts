@@ -153,7 +153,7 @@ function tea() {
 }
 
 export function washerWoman() {
-  const self = person('mum', { top: '#3f6f9f', bottom: '#35363d' })
+  const self = person('mum', { top: '#3f6f9f', bottom: '#35363d', face: 'alley-washer' })
   const group = new T.Group()
   group.add(self.model)
   // The stool and cloth share her space.

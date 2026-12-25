@@ -99,9 +99,11 @@ export function estateMarket(scene: T.Object3D, root: T.Group, blockers: Block[]
     [-18.4, 1.5, Math.PI / 2 + .2, 'clerk', { top: '#e0dccf', bottom: '#2f3138', rolled: true }, 'bag', []],
     [9.2, 1.55, Math.PI, 'barber', { top: '#d8d2c0', bottom: '#4a4a3f', vest: 'shorts' }, 'bag', ['hat']],
   ]
+  // One face each, in the order above (components/characters/faces).
+  const faces = ['food-carrier', 'man-bicycle-shop', 'man-parts-shop', 'man-office', 'seller-hat', 'seller-apron-a', 'woman-seller', 'seller-apron-b', 'seller-pouch', 'seller-hips', 'shopper-woman-a', 'man-hands-back', 'shopper-reaching', 'shopper-woman-b', 'carrier', 'shopper-man-bag', 'shopper-hat']
   for (const [i, [x0, out, turn, who, clothes, doing, wear]] of people.entries()) {
     if (low && i > 2) continue
-    const x = fit('person', x0, out, .26, .26), z = front + out, seed = 100 + i, man = person(who, { ...clothes, ...lookFor(who, seed) })
+    const x = fit('person', x0, out, .26, .26), z = front + out, seed = 100 + i, man = person(who, { ...clothes, ...lookFor(who, seed), face: `market-${faces[i]}` })
     man.model.position.set(x, .09, z)
     man.model.rotation.y = turn
     man.model.scale.set(...buildFor(who, seed))

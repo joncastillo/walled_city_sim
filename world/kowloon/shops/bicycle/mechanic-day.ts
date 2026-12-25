@@ -49,7 +49,7 @@ export function cycleDay(room: T.Group) {
   crew.name = 'cycle-crew'
   crew.userData.live = true
   room.add(crew)
-  const self = person('elder', { top: '#a9b4b9', bottom: '#6f7377' })
+  const self = person('elder', { top: '#a9b4b9', bottom: '#6f7377', face: 'cycle-mechanic' })
   self.model.userData.live = true
   crew.add(self.model)
   const mechanic = actor(crew, self, table, true)

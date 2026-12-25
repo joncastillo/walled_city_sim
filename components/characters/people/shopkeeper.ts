@@ -68,7 +68,7 @@ function fountainPen() {
 }
 
 export function wahSingKeeper() {
-  const self = person('clerk', { top: '#6f8b80', bottom: '#4a4650' })
+  const self = person('clerk', { top: '#6f8b80', bottom: '#4a4650', face: 'wahsing-keeper' })
   const group = new T.Group()
   group.add(self.model)
   const cup = teacup(), fan = palmFan(), pen = fountainPen()

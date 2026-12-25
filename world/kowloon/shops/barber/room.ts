@@ -72,10 +72,10 @@ export function barberSalon(root: T.Group, room: T.Group, { x, z, tx, tz, side, 
   const stands = new T.Vector3(plan.barber.a, 0, plan.barber.i)
   const facing = Math.atan2(stands.x - customerAt.x, stands.z - customerAt.z)
   const crown = customerAt.clone().sub(stands).setY(1.315).applyAxisAngle(new T.Vector3(0, 1, 0), -facing)
-  const barber = worker(false, crown)
+  const barber = worker(false, crown, 'barber', 'north-salon-barber')
   barber.model.position.copy(stands)
   barber.model.rotation.y = facing
-  const client = customer()
+  const client = customer('north-salon-customer')
   client.model.position.copy(customerAt)
   client.model.rotation.y = Math.PI
   const liveMirror = tier === 'high' && !matchMedia('(pointer: coarse)').matches
