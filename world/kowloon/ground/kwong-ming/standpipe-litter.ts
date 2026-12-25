@@ -40,14 +40,14 @@ export function standpipeLitter(g: T.Group) {
     g.add(tag(lump, 'lane-stones'))
     return lump
   }
-  // The big block at the right end, a second below it and grit and crumbled mortar round them.
-  const big = brokenBlock(.31, .2, .2, 141, stoneFinish('#a4a39b', .92))
-  big.position.set(-1.17, .13, -.37)
+  // The big block at the right end, at the foot of the lane's west gate, a second below it and grit and crumbled mortar round them.
+  const big = brokenBlock(.31, .2, .2, 141, stoneFinish('#a39a86', .92))
+  big.position.set(-1.5, .13, -.36)
   big.rotation.set(.05, .22, .3)
   g.add(tag(big, 'lane-stones'))
   dampStone(g, big, .13, 11)
-  stone(.085, 142, -1.3, -.53, '#86847a')
-  for (let i = 0; i < 40; i++) stone(.007 + r() * r() * .03, 150 + i, -1.45 + r() * r() * .5, -.62 + r() * .42, i % 3 ? '#776d5e' : '#968d7b')
+  stone(.085, 142, -1.53, -.57, '#8c8371')
+  for (let i = 0; i < 40; i++) stone(.007 + r() * r() * .03, 150 + i, -1.64 + r() * r() * .5, -.62 + r() * .42, i % 3 ? '#776d5e' : '#968d7b')
   // And more along the foot of the side wall behind the hoses.
   for (let i = 0; i < 24; i++) stone(.008 + r() * r() * .034, 190 + i, -1.91 + r() * r() * .27, .08 + r() * .76, i % 3 ? '#776d5e' : '#968d7b')
 
@@ -65,7 +65,7 @@ export function standpipeLitter(g: T.Group) {
     g.add(scrap)
   }
   for (let i = 0; i < 16; i++) paper(['#aaa492', '#937e59', '#b9b4a6'][i % 3], -.68 - r() * .36, -.38 + r() * .32, .02 + r() * .03, .014 + i * .0009)
-  paper('#c9c4b5', -1.36, -.4, .05, .036)
+  paper('#c9c4b5', -1.32, -.52, .05, .036)
   // A white lump of crumpled paper and a red bag with a white patch at the foot of the hoses.
   const white = crumpled(.055, 61, new T.MeshStandardMaterial({ color: '#bdb9ac', roughness: .8, flatShading: true }), .7)
   white.position.x = -.33; white.position.z = -.2

@@ -52,7 +52,7 @@ export function standpipeDoorway(g: T.Group) {
   pump.rotation.y = -.12
   g.add(pump)
   for (const part of hose(g, [[1.82, .24, .09], [1.9, .25, .06], [1.935, .13, -.02], [1.9, .02, -.085], [1.76, .02, -.1],
-    [1.6, .02, -.06], [1.42, .02, -.09], [1.27, .02, .02]], .018, '#1e1c1a')) tag(part, 'lane-hoses')
+    [1.66, .02, -.09], [1.58, .02, -.085]], .018, '#1e1c1a')) tag(part, 'lane-hoses')
 
   // A black tube frame off a barrow, leaning from the floor over the drum, with its bent grip at the top.
   const black = aged('#1b1a18')
