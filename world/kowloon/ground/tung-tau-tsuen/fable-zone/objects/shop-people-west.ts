@@ -3,7 +3,7 @@ import { finishes } from './lot-1-paint'
 import { atEase } from './people-pose'
 import { shoes } from './people-tailor'
 import { cast, EAST, greyHair, hold, mouth, palm, roll, settle, sit, stick, TO_ROAD, TO_SHOPS, WEST, type Role, type Stage } from './hawker-stall-cast'
-import { bowl, duster, pail, spoon } from './shop-people-west-props'
+import { bowl, duster, neckband, pail, spoon } from './shop-people-west-props'
 
 // The people of lots 1 to 4: the dentist at his door, the cook at the noodle counter and two customers at the
 // pavement table, the hardware man dusting his stock, the old woman at the tea urns and a man drinking a bowl.
@@ -42,12 +42,14 @@ const roles: Role[] = [
     },
   },
   {
-    // The cook, in a singlet behind his counter, stirs the congee with the long ladle; his free hand is on the steel.
-    name: 'cook', who: 'porter', clothes: { top: '#e9e6dc', bottom: '#3b3f46', vest: 'trousers', ownSkin: true }, x: L2 + 2.2, y: .03, z: .72, turn: TO_ROAD + .12,
+    // The cook, in a white shirt with the sleeves rolled (the rig's singlet leaves this figure's collar standing
+    // off an open throat), behind his counter, stirs the congee with the long ladle; his free hand is on the steel.
+    name: 'cook', who: 'porter', clothes: { top: '#e9e6dc', bottom: '#3b3f46', rolled: true }, x: L2 + 2.2, y: .03, z: .72, turn: TO_ROAD + .12,
     pose(st) {
       const { body } = st, b = body.bones
       atEase(body, 'L')
       b.torso.rotation.x = -.14; b.head.rotation.set(-.2, .2, 0)
+      const band = neckband(); band.position.set(0, -.02, -.005); b.neck.add(band)
       settle(st)
       // The ladle's handle ends at (2.08, 1.30, 0.29) in lot 2 (lot-2-shop.ts, counter).
       body.reach('L', st.from(L2 + 2.085, 1.33, .31), new T.Vector3(-.6, -.7, .4))
@@ -142,7 +144,7 @@ const roles: Role[] = [
       settle(st)
       // She looks out between the two urns. Urn 2 stands at (2.58, 0.93, 0.04) at 0.88 size; its west ring handle
       // is 0.16 out and 0.24 up.
-      body.reach('R', st.from(L4 + 2.43, 1.2, .1))
+      body.reach('R', st.from(L4 + 2.445, 1.17, .08))
       body.reach('L', st.at(-.15, 1.0, -.24))
       roll(body, 'R', 1.2); roll(body, 'L', .7)
       body.close('L', .5); body.close('R', .45)
@@ -156,6 +158,7 @@ const roles: Role[] = [
       const { body } = st, b = body.bones
       sit(st, .455, .12)
       b.torso.rotation.x = -.06; b.head.rotation.set(.12, 0, 0)
+      const band = neckband(); band.position.set(0, -.02, -.005); b.neck.add(band)
       body.model.updateMatrixWorld(true)
       const m = lipsOf(st)
       body.reach('R', st.at(m.x + .06, m.y - .14, m.z - .03))

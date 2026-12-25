@@ -76,3 +76,11 @@ export function pail(color: string) {
   g.add(p.mesh('pail'), wire.mesh('pail-handle'))
   return g
 }
+
+// The stock porter figure has an open throat: between his collar and his vest one sees through him. This is
+// the vest's neckband, a shallow white dish that closes the gap. It sits on the neck bone (face toward -z).
+export function neckband() {
+  const p = new Parts(finishes().plain, .2)
+  p.add(new T.SphereGeometry(.069, 14, 8).scale(1, .42, .92), '#e4e1d8')
+  return p.mesh('neckband')
+}
