@@ -3,8 +3,7 @@
 `riceBarrel(name, price, radius, height)` and `beerCrate(color, name, filled)`, stackable every .25 m. Safe to batch. Names are invented.
 
 `riceSack(height, seed)` (`rice-sack.ts`) is an open jute sack of long grain; its cloth and mill stamp are one
-wrap picture, `textures/rice-sack-cloth.webp`. Each seed slumps, creases and soils its own way, and the sack
-carries its own floor shade. `spiltRice(drifts, clear, seed)` lays loose grain on the floor round one.
+wrap picture, `textures/rice-sack-cloth.webp`.
 
 The barrel picks its grain from the name: a name with the sticky rice character gets short chalky grains and a
 measuring tin, any other gets long grain and a scoop. `grain-heap.ts` builds the heap. The price slips for silk-bud

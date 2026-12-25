@@ -6,14 +6,14 @@ import { canvasMap } from '../../../../materials/canvas-map'
 // Small dressing for single lines in the provisions shop.
 
 // White rice, priced on a card stuck in the sack.
-export function riceSpill(g: T.Group, hidden: (x: number, z: number) => boolean) {
+export function riceSpill(g: T.Group) {
   const r = random(3313), grain = new T.MeshLambertMaterial({ color: '#eee7d2', emissive: '#2a281f' })
   for (let i = 0; i < 420; i++) {
     const piece = new T.Mesh(new T.BoxGeometry(.0065, .0022, .0028), grain)
     const d = r() ** 1.8 * .16, a = r() * 6.3
     piece.position.set(5.25 + Math.cos(a) * d * 1.3, .002 + r() * .006 * (1 - d * 5), .52 + Math.sin(a) * d * .7)
     piece.rotation.set(r() * .5, r() * 3, r() * .5)
-    if (!hidden(piece.position.x, piece.position.z)) g.add(piece)
+    g.add(piece)
   }
 }
 

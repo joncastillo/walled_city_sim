@@ -18,7 +18,7 @@ import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { fruitDress, gingerSieve } from './fruit-dress'
-import { riceSackStock, underSack } from './rice-sack-stock'
+import { riceSack } from '../../../../components/retail/bulk/rice-sack'
 import { heap } from '../../../../components/retail/produce'
 import { good } from '../../../../components/retail/goods'
 import { fine } from '../../../../materials/fine'
@@ -50,19 +50,23 @@ export function freshStock(g:T.Group,wood:T.Material){
     g.add(socket)
   }
   said('shop-power-cables')
-  // The two barrels beside these are in shop-treats.ts.
-  riceSackStock(g)
+  // Two barrels take the first places.
+  for(let i=2;i<4;i++){
+    const sack=riceSack(.36+.04*(i%3),i)
+    sack.position.set(4.715+i*.347,0,.334)
+    sack.rotation.y=i%2?-.09:.06
+    g.add(sack)
+  }
   said('shop-rice-sacks')
   const price=enamel('\u767d\u7c73',.25,.165,'#e5d094','#692e1a',0)
-  price.position.set(5.43,.824,.43)
+  price.position.set(5.26,.824,.41)
   price.rotation.y=-.91
   price.rotation.z=.09
-  // Its stick stands in the white rice of the nearer sack.
-  rod(g,[5.41,.4,.41],[5.41,.83,.41],.008,wood)
+  rod(g,[5.24,.34,.39],[5.24,.83,.39],.008,wood)
   g.add(price)
   repaint(price,'ricecard')
   //<rice-price
-  riceSpill(g,underSack)
+  riceSpill(g)
   //rice-price>
   said('shop-rice-price')
   const r=random(239)
