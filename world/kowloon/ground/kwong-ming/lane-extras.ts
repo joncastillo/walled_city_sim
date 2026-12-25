@@ -76,13 +76,36 @@ function ventFrame(g: T.Object3D) {
 
 // A tin rain hood and two hold-back hooks for the louvred window on the west wall.
 function louvreHood(g: T.Object3D) {
-  const tin = new T.MeshStandardMaterial({ bumpMap: paintedMap('wornenamel', 'color'), color: '#4b4a46', roughness: .65, metalness: .35 })
+  // Galvanised sheet under old paint, rusting from its cut edges.
+  const map = canvasMap(128, 512, c => {
+    const r = random(1560)
+    c.fillStyle = '#5a5853'; c.fillRect(0, 0, 128, 512)
+    for (let i = 0; i < 500; i++) { c.fillStyle = i % 3 ? 'rgba(20,18,16,.25)' : 'rgba(160,160,150,.18)'; c.fillRect(r() * 128, r() * 512, 2 + r() * 22, 1 + r() * r() * 9) }
+    for (let i = 0; i < 240; i++) {
+      c.fillStyle = 'rgba(' + (i % 4 ? '112,60,30' : '62,34,22') + ',' + (.3 + r() * .6) + ')'
+      const x = i % 2 ? 128 - r() * r() * 70 : r() * 128
+      c.beginPath(); c.ellipse(x, r() * 512, 1 + r() * r() * 13, 1 + r() * r() * 8, 0, 0, 7); c.fill()
+    }
+  })
+  const tin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .6, metalness: .35 })
   const z = -15.605
-  const sheet = box(g, [-1.39, 2.33, z], [.2, .008, 1.3], tin)
-  sheet.rotation.z = -.36
-  box(g, [-1.298, 2.29, z], [.008, .03, 1.3], tin)
+  // The sheet sags between its straps and is dented; the turned-down lip follows it.
+  const sag = (along: number) => -.009 * Math.max(0, 1 - (along / .56) ** 2) + Math.sin(along * 17) * .0025 + (Math.abs(along) > .56 ? -(Math.abs(along) - .56) * .09 : 0)
+  const bent = (x: number, y: number, size: XYZ, across: number) => {
+    const shape = new T.BoxGeometry(...size, across, 1, 52), p = shape.attributes.position
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + sag(p.getZ(i)))
+    shape.computeVertexNormals()
+    const part = new T.Mesh(shape, tin)
+    part.position.set(x, y, z)
+    g.add(part)
+    return part
+  }
+  bent(-1.39, 2.33, [.2, .006, 1.3], 4).rotation.z = -.36
+  bent(-1.298, 2.29, [.007, .028, 1.3], 1)
   for (const e of [-1, 1]) {
     rod(g, [-1.49, 2.2, z + e * .56], [-1.33, 2.305, z + e * .56], .007, iron, 6)
+    // The plate that holds each strap to the wall.
+    box(g, [-1.494, 2.2, z + e * .56], [.006, .06, .028], iron)
     rod(g, [-1.49, 1.12, z + e * .66], [-1.42, 1.12, z + e * .66], .006, iron, 6)
     rod(g, [-1.42, 1.12, z + e * .66], [-1.42, 1.17, z + e * .66], .006, iron, 6)
   }
