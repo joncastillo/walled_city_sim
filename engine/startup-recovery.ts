@@ -1,4 +1,4 @@
-import { lessRoom } from './areas.ts'
+import { lessRoom } from './device-room.ts'
 
 // The browser can discard a tab before WebGL reports a lost context.
 export function recoveryMode(requested: boolean, interrupted: string | null) {

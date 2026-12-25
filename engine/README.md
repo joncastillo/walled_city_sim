@@ -45,6 +45,7 @@ Drawing less
 - static-batch.ts: merges still geometry and keeps the triangle order that picking needs.
 - mobile-lights.ts: keeps the number of lamps fixed, lighting those that matter most to the player.
 - reflection-format.ts: stores a reflection the way the screen is stored, so both use one shader.
+- device-room.ts: learns from one visit to the next how much of the world this phone can hold.
 - areas.ts: picks the areas a phone can hold before anything is built, then builds and lets go of areas during play.
 - ready-made/: the world as finished pieces, made at a release and loaded by phones. make.ts writes them: still.ts
   holds everything still, spots.ts finds where she can walk, sight.ts what is seen from there, divide.ts which parts go

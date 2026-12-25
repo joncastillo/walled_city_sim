@@ -510,8 +510,10 @@ reports it.
   that does not stand yet.
 - With nothing else to do it also builds the nearest areas that still fit,
   and leaves a fifth of the room free.
-- Each time the page was closed, the room halves on that phone (`area-room`
-  in its storage). It does not grow back by itself.
+- Each phone learns its own room (`engine/device-room.ts`, `area-room` in its
+  storage). Five minutes of play with the room full gives a tenth more on the
+  next visit, up to twice `readyRoom`. After a closed page it goes back to what
+  lasted before, or to half. `?room=300` tries a room by hand.
 - New meshes fade in (`engine/fade-in.ts`).
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 
