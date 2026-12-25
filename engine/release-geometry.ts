@@ -67,7 +67,22 @@ export function releaseGeometry(scene: T.Object3D, compact = false, keep = false
 // Nothing rewrites a merged mesh during play, unlike a cloth or a person, which may not carry its mark yet.
 export function releaseBatches(root: T.Object3D) {
   root.traverse(object => {
-    if (object.userData.partsOwner === object.uuid && !object.children.length) releaseGeometry(object, true, true)
+    if (isBatch(object)) releaseGeometry(object, true, true)
+  })
+}
+const isBatch = (object: T.Object3D) => object.userData.partsOwner === object.uuid && !object.children.length
+
+// For High, where no number may be made smaller: the page only drops its own copy of what the graphics card has
+// been sent, so the picture stays the same. These copies were 1.0 GB of the 3.2 GB in use on 2026-12-25. That
+// close to the browser's 4.4 GB limit it cleaned up its memory all the time, and play stood still for up to 0.1 s
+// each time. Only merged meshes, as nothing copies or rewrites those during play. Call it once the scene is built
+// and before it is first drawn.
+export function dropSentBatches(root: T.Object3D) {
+  root.traverse(object => {
+    const mesh = object as T.Mesh
+    if (!mesh.isMesh || !isBatch(mesh) || mesh.geometry.userData.live) return
+    for (const [name, attribute] of Object.entries(mesh.geometry.attributes))
+      if (/^(normal|uv\d?|color|tangent)$/.test(name) && attribute instanceof T.BufferAttribute) attribute.onUpload(drop)
   })
 }
 
