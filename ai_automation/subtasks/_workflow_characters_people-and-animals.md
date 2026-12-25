@@ -83,6 +83,9 @@ Aim for a first scored head within 30 minutes. Record the time taken.
     present head from the same cameras. Replace the present head only
     when the new one looks better from the front as well as the side.
     Until then keep it on a branch.
+    At every look, check by eye: ears keep a natural shape, sideburns are
+    sharp, the hair has no break or join, closed eyelids match the skin, and
+    the skin has detail for the age without shine.
 11. Score the head with the parts below. Use measured face points and a
     separate scorer. Ask the scorer three times and average. Show a
     progress page with pictures, model tags and times.

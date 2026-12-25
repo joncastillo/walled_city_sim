@@ -124,6 +124,19 @@ def warp(p):
     return p + np.linalg.norm(p[:, None] - src[None], axis=2) @ W[:len(src)] + np.hstack([np.ones((len(p), 1)), p]) @ W[len(src):]
 
 fitted = {k: warp(v) for k, v in pos.items() if k != who + 'Eyes'}
+# A cast head's ears keep their own shape and move as one piece: warped like the skin round them they come out pointed.
+# The ears sit at the same place in every cast picture.
+ear = np.zeros(len(pos[who + 'Head']))
+if who != 'maker':
+    uv = read(part(who + 'Head')['attributes']['TEXCOORD_0'])
+    for middle in ((243, 392), (852, 392)):
+        r = np.hypot(*((uv * 1100 - middle) / (80, 94)).T)
+        w = np.clip((1.3 - r) / .3, 0, 1)
+        round_it = (r > 1.3) & (r < 1.7)
+        if round_it.any():
+            delta = fitted[who + 'Head'] - pos[who + 'Head']
+            fitted[who + 'Head'] += (np.median(delta[round_it], 0) - delta) * w[:, None]
+            ear = np.maximum(ear, w)
 # The eyeballs stay round: each moves and grows as a whole.
 eyes = pos[who + 'Eyes'].copy()
 for side in (eyes[:, 0] < 0, eyes[:, 0] >= 0):
@@ -146,6 +159,10 @@ pull = clear(eyes[::6], .012) * clear(fitted[who + 'Mouth'][::2], .008) * np.cli
 # Ears keep their own folds.
 if len(ears):
     pull *= np.clip((np.min(np.linalg.norm(head[:, None] - ears[None], axis=2), axis=1) - .012) / .012, 0, 1)
+pull *= 1 - ear
+# Nor the throat: a sharp Adam's apple in the photo head comes out as a wedge. The neck keeps the cast head's shape.
+chin = keep[:, 2].max()
+pull *= 1 - np.clip(1 - np.abs(head[:, 0]) / .035, 0, 1) * np.clip((chin + .055 - head[:, 2]) / .02, 0, 1)
 for i in np.nonzero(pull > 0)[0]:
     hit = target.find_nearest(Vector(head[i].tolist()), .015)[0]
     if hit:
