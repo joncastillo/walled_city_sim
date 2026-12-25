@@ -1,46 +1,157 @@
 import * as T from 'three'
-import { box, rod } from '../../../engine/objects'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
 import { aged } from '../../../materials/oxidation'
 import { painted } from '../../../materials/painted'
+import { doorSkin } from './skin'
 
-// Origin at the foot of the door, front faces +Z. Sizes in metres.
+const patched = new WeakMap<T.MeshStandardMaterial, T.MeshStandardMaterial>()
+
+// Origin at the foot of the door, front faces +Z. Sizes in metres. Nothing reaches past the leaf's width.
 export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 'teal', tint = '#ffffff') {
   const g = new T.Group()
-  const skin = painted(finish, tint, 1.25), edge = painted(finish, '#b5b5ae', .7)
-  const iron = painted('iron', '#ffffff', .4), brass = aged('#9a8148')
+  const rails = [.026, height * .36, height * .7, height - .026], hinges = [.24, height / 2, height - .24]
+  const lock = height * .49, side = width / 2 - .1, grip = height * .58, vent = height * .87, post = height * .61
+  const skin = doorSkin(finish, tint, { width, height, rails, hinges, vent, box: post, grip, lock, side })
+  // Rivets are painted over with the door, a shade darker where dirt lodges.
+  const edge = painted(finish, '#' + new T.Color(tint).multiplyScalar(.8).getHexString(), .7), iron = painted('iron', '#ffffff', .4), brass = aged('#9a8148')
+  const rust = aged('#5b4333'), stud = aged('#6a655a'), dark = '#0f0d0b'
+  const next = random(Math.round(width * 1000 + height * 100))
   box(g, [0, height / 2, 0], [width, height, .034], skin)
-  // Angle iron welded round the sheet, with two cross rails.
-  for (const s of [-1, 1]) box(g, [s * (width / 2 - .021), height / 2, .025], [.042, height, .018], edge)
-  for (const y of [.026, height * .36, height * .7, height - .026]) box(g, [0, y, .024], [width - .084, .046, .016], edge)
-  for (const y of [.24, height / 2, height - .24]) {
-    rod(g, [-width / 2 + .006, y - .058, .042], [-width / 2 + .006, y + .058, .042], .0135, iron, 10)
-    box(g, [-width / 2 + .05, y, .0365], [.085, .07, .006], iron)
+
+  // A bar or plate with eased edges, so each catches a thin line of light.
+  // Parts in the door's own coat take their paint from where they sit on the leaf, so wear runs across them.
+  const bar = (at: XYZ, size: XYZ, material: T.Material, round = .0025) => {
+    const geometry = new RoundedBoxGeometry(...size, 1, Math.min(round, Math.min(...size) * .45))
+    const tile = material.userData.grain as number
+    const { position, normal, uv } = geometry.attributes
+    const long = size.indexOf(Math.max(...size))
+    for (let i = 0; i < uv.count; i++) {
+      const n = [normal.getX(i), normal.getY(i), normal.getZ(i)].map(Math.abs), face = n.indexOf(Math.max(...n))
+      const p = [position.getX(i), position.getY(i), position.getZ(i)]
+      const u = face === long ? (long + 1) % 3 : long, v = 3 - face - u
+      if (material === skin) uv.setXY(i, (at[0] + p[0] + p[2] * .5) / width + .5, (at[1] + p[1] + p[2] * .5) / height)
+      else uv.setXY(i, p[u] / tile + at[1] * 3.1, p[v] / tile + at[0] * 5.3)
+    }
+    const mesh = new T.Mesh(geometry, material)
+    mesh.position.set(...at)
+    g.add(mesh)
+    return mesh
   }
-  // Hasp, staple and padlock.
-  const lock = height * .49, side = width / 2 - .1
-  box(g, [side - .03, lock, .037], [.2, .048, .007], iron)
-  for (const x of [-.11, -.06]) rod(g, [side + x, lock, .04], [side + x, lock, .046], .008, iron, 8)
-  const shackle = new T.Mesh(new T.TorusGeometry(.02, .0045, 6, 16, Math.PI), iron)
-  shackle.position.set(side + .035, lock - .012, .054)
-  g.add(shackle)
-  box(g, [side + .035, lock - .039, .054], [.056, .05, .021], brass)
-  rod(g, [side + .035, lock - .046, .063], [side + .035, lock - .046, .0655], .005, '#1c1712', 8)
-  const grip = height * .58
-  for (const y of [-.07, .07]) rod(g, [side, grip + y, .03], [side, grip + y, .075], .007, iron, 8)
-  rod(g, [side, grip - .078, .075], [side, grip + .078, .075], .008, iron, 8)
-  // Letter box and peephole.
-  box(g, [-.07, height * .61, .058], [.25, .17, .062], aged('#a9aaa0'))
-  box(g, [-.07, height * .61 + .052, .0905], [.17, .014, .004], '#15120f')
-  rod(g, [0, height * .755, .016], [0, height * .755, .026], .012, brass, 12)
-  // Rivet heads pin the sheet to its angles; a rusted kick plate and a barred vent finish the leaf.
-  const stud = aged('#57504a')
-  for (const y of [.026, height * .36, height * .7, height - .026])
-    for (let x = -width / 2 + .085; x < width / 2 - .06; x += .1) rod(g, [x, y, .03], [x, y, .036], .0062, stud, 8)
-  for (const s of [-1, 1]) for (let y = .12; y < height - .08; y += .16) rod(g, [s * (width / 2 - .021), y, .03], [s * (width / 2 - .021), y, .04], .0055, stud, 8)
-  box(g, [0, height * .14, .021], [width - .09, height * .17, .006], aged('#3a2a20'))
-  const vent = height * .87
-  box(g, [0, vent, .019], [width * .5, .13, .004], '#0f0d0b')
-  for (let k = -4; k <= 4; k++) rod(g, [k * width * .052, vent - .065, .03], [k * width * .052, vent + .065, .03], .0055, stud, 8)
-  for (const s of [-1, 1]) box(g, [0, vent + s * .072, .03], [width * .54, .016, .018], iron)
+  // Domed rivet and screw heads, their backs on the face they pin.
+  const dome = new T.SphereGeometry(1, tier === 'low' ? 6 : 10, tier === 'low' ? 2 : 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
+  const head = (x: number, y: number, z: number, radius: number, material: T.Material) => {
+    const mesh = new T.Mesh(dome, material)
+    mesh.position.set(x, y, z)
+    mesh.scale.set(radius, radius, radius * .7)
+    g.add(mesh)
+  }
+
+  // Angle iron welded round the sheet, with two cross rails; the foot rail has rusted through its paint.
+  const stile = width / 2 - .021
+  for (const s of [-1, 1]) bar([s * stile, height / 2, .025], [.042, height, .018], skin, .004)
+  for (const [i, y] of rails.entries()) {
+    bar([0, y, .024], [width - .0848, .046, .016], i ? skin : rust, .0035)
+    // A lumpy weld run at each end of the rail.
+    for (const s of [-1, 1]) {
+      const x = s * (width / 2 - .0428)
+      wire(g, [-.02, -.01, 0, .01, .02].map((d): XYZ => [x + (next() - .5) * .003, y + d, .0315 + next() * .0012]), .0026, edge)
+    }
+    for (let x = -width / 2 + .085; x < width / 2 - .06; x += .1) head(x, y + (next() - .5) * .003, .032, .0066, next() < .25 ? stud : edge)
+  }
+  for (const s of [-1, 1]) for (let y = .12; y < height - .08; y += .16) {
+    if (s < 0 ? hinges.some(at => Math.abs(at - y) < .075) : Math.abs(lock - y) < .05) continue
+    head(s * stile, y, .034, .006, next() < .3 ? stud : edge)
+  }
+
+  // Butt hinges on the left stile: a knuckle in three turns with its pin, and the leaf screwed to the angle.
+  const pivot = -width / 2 + .012
+  for (const y of hinges) {
+    for (const k of [-1, 0, 1]) rod(g, [pivot, y + k * .034 - .016, .044], [pivot, y + k * .034 + .016, .044], .0105, iron, 12)
+    rod(g, [pivot, y - .058, .044], [pivot, y + .058, .044], .0045, stud, 8)
+    bar([pivot + .019, y, .0362], [.022, .092, .0036], iron, .001)
+    for (const d of [-.028, .028]) head(pivot + .022, y + d, .038, .0045, stud)
+  }
+
+  // Hasp on a welded packing plate, its staple through the slot and a padlock hung from it.
+  bar([side - .035, lock, .02525], [.17, .062, .0167], skin)
+  bar([side - .025, lock, .0376], [.19, .044, .0068], iron, .002)
+  rod(g, [side - .075, lock - .024, .0425], [side - .075, lock + .024, .0425], .0055, iron, 10)
+  for (const x of [-.105, -.09]) for (const y of [-.011, .011]) head(side + x, lock + y, .041, .0045, stud)
+  const hang = side + .035
+  bar([hang, lock + .006, .0418], [.012, .046, .0012], stud, .0004)
+  const loop = (radius: number, tube: number, x: number, y: number, z: number, material: T.Material) => {
+    const mesh = new T.Mesh(new T.TorusGeometry(radius, tube, 8, 18, Math.PI), material)
+    mesh.position.set(x, y, z)
+    g.add(mesh)
+    return mesh
+  }
+  loop(.017, .0038, hang, lock + .006, .042, iron).rotation.set(0, -Math.PI / 2, 0)
+  loop(.017, .0046, hang, lock - .014, .054, stud)
+  bar([hang, lock - .041, .054], [.058, .054, .022], brass, .008)
+  for (const x of [-.017, .017]) head(hang + x, lock - .022, .065, .0035, iron)
+  rod(g, [hang, lock - .047, .0652], [hang, lock - .047, .0662], .0075, stud, 14)
+  box(g, [hang, lock - .047, .0665], [.0024, .009, .0005], dark)
+
+  // A round bar pull, bent back into two bolted feet.
+  for (const s of [-1, 1]) {
+    rod(g, [side, grip + s * .088, .0172], [side, grip + s * .088, .0215], .019, iron, 14)
+    head(side, grip + s * .102, .0215, .0035, stud)
+  }
+  const pull = new T.CatmullRomCurve3([[-.088, .02], [-.085, .052], [-.066, .072], [0, .076], [.066, .072], [.085, .052], [.088, .02]]
+    .map(([y, z]) => new T.Vector3(side, grip + y, z)))
+  g.add(new T.Mesh(new T.TubeGeometry(pull, 24, .0085, tier === 'low' ? 6 : 10), stud))
+
+  // Sheet letter box: a folded case with a slot, its hinged flap and four screws.
+  const tin = aged('#8f9086')
+  bar([-.07, post, .0446], [.25, .17, .0548], tin, .006)
+  box(g, [-.07, post + .034, .0724], [.17, .016, .0006], dark)
+  bar([-.07, post + .049, .0752], [.184, .013, .0046], tin, .0015).rotation.x = -.42
+  rod(g, [-.162, post + .056, .0748], [.022, post + .056, .0748], .0032, iron, 8)
+  // A card holder under the slot, the card long since faded.
+  bar([-.07, post - .028, .073], [.092, .046, .0016], brass, .0006)
+  box(g, [-.07, post - .028, .0742], [.074, .03, .0004], '#a89e83')
+  for (const x of [-.11, .11]) for (const y of [-.066, .066]) head(-.07 + x, post + y, .072, .0046, stud)
+
+  // Peephole in a raised brass collar.
+  rod(g, [0, height * .755, .0172], [0, height * .755, .022], .017, brass, 16)
+  rod(g, [0, height * .755, .022], [0, height * .755, .026], .0095, brass, 14)
+  rod(g, [0, height * .755, .0261], [0, height * .755, .0265], .0055, dark, 12)
+
+  // Kick plate: a patch of thinner sheet screwed on, its top corner bent and its foot rotted ragged.
+  const kw = width - .11, low = .062, top = height * .235
+  const shape = new T.Shape()
+  shape.moveTo(-kw / 2, top - .004)
+  shape.lineTo(kw * .34, top)
+  shape.lineTo(kw / 2, top - .022)
+  for (let i = 0; i <= 18; i++) shape.lineTo(kw / 2 - kw * i / 18, low + next() * next() * .045)
+  const patch = new T.ExtrudeGeometry(shape, { depth: .0032, bevelEnabled: false })
+  const at = patch.attributes.uv, spot = patch.attributes.position
+  // The patch is a later, rustier sheet: the coat from higher up, turned about and browned, at true scale.
+  for (let i = 0; i < at.count; i++) at.setXY(i, .5 - spot.getX(i) / width, spot.getY(i) / height + .44)
+  let rusted = patched.get(skin)
+  if (!rusted) patched.set(skin, rusted = Object.assign(skin.clone(), { color: new T.Color('#b48a6e') }))
+  const kick = new T.Mesh(patch, rusted)
+  kick.position.z = .0174
+  g.add(kick)
+  for (const x of [-.46, -.15, .16, .46]) {
+    head(x * kw, top - .032, .0206, .0058, rust)
+    if (Math.abs(x) > .2) head(x * kw, height * .12, .0206, .0058, rust)
+  }
+
+  // Barred vent: a dark opening in a flat-bar surround.
+  const vw = width * .5
+  box(g, [0, vent, .0176], [vw, .13, .001], dark)
+  for (const s of [-1, 1]) {
+    bar([0, vent + s * .073, .0262], [vw + .036, .018, .018], skin)
+    bar([s * (vw / 2 + .009), vent, .0245], [.018, .127, .0146], skin)
+    for (const x of [-1, 1]) head(x * (vw / 2 + .007), vent + s * .073, .0352, .0042, stud)
+  }
+  for (let k = -4; k <= 4; k++) {
+    // One bar has been sprung sideways.
+    const x = k * vw * .104, bend = k === 2 ? .009 : 0
+    wire(g, [[x, vent - .066, .027], [x + bend, vent - .004, .027], [x, vent + .066, .027]], .0052, stud)
+  }
   return g
 }
