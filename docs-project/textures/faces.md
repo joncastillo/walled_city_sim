@@ -154,6 +154,15 @@ with ComfyUI on port 8188.
    the guides.
 7. Run step 5 again with `<full path>/name-v` as a fourth argument. Without the
    painted views the sides and back are smeared or bald.
+8. Line the portrait up with the shape. Run `look.py` on `name3d.blend`, then
+   `blender -b -P tools-project/faces/clay.py -- name3d.blend new.json clay.png`
+   and `python tools-project/faces/line_up.py <folder> name face_landmarker.task`.
+   Use `name-cut-fit.png` in place of `name-cut.png` and repeat step 7. Without
+   this the painted nose can sit below the shaped one and the nose comes out flat.
+
+The salon hairdresser was made this way on 2026-12-25. `own_head.py` copies the
+fitted head into its own file, so only that one person changes. Its marks are in
+[barber-points.json](../../tools-project/faces/barber-points.json).
 
 Judge it close up from the front, side and profile.
 

@@ -67,7 +67,10 @@ def locate(tree, verts, view, px, py, facing):
     near = np.argsort((verts[:, 0] - x) ** 2 + (verts[:, 2] - z) ** 2)[:20]
     return np.array([x, np.median(verts[near, 1]), z])
 
-B = np.array([locate(head_tree, pos[who + 'Head'], P['base'], p[0], p[1], 1) for p in P['pairs']])
+# Rays at parted lips pass through the head into the back of the neck, so the face marks are found on head and mouth.
+mouth_tris = read(part(who + 'Mouth')['indices']).astype(int).reshape(-1, 3) + len(pos[who + 'Head'])
+face_tree = BVHTree.FromPolygons(np.vstack([pos[who + 'Head'], pos[who + 'Mouth']]).tolist(), np.vstack([head_tris, mouth_tris]).tolist())
+B = np.array([locate(face_tree, pos[who + 'Head'], P['base'], p[0], p[1], 1) for p in P['pairs']])
 T = np.array([locate(new_tree, co, P['new'], p[2], p[3], -1) for p in P['pairs']])
 
 def beside(tree, verts, view, px, py, facing, side):
@@ -177,7 +180,8 @@ def image_of(prim):
     tex = doc['textures'][doc['materials'][prim['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]
     return tex.get('source', tex.get('extensions', {}).get('EXT_texture_webp', {}).get('source'))
 
-for name, side in ((who + 'Head', 2048), (who + 'Mouth', 512)):
+# A cast head's mouth mesh is its teeth and tongue, so only the noodle maker's painted mouth is baked again.
+for name, side in ((who + 'Head', 2048), (who + 'Mouth', 512))[:2 if who == 'maker' else 1]:
     prim = part(name)
     p, uv = fitted[name], read(prim['attributes']['TEXCOORD_0'])
     tri = read(prim['indices']).astype(int).reshape(-1, 3)
@@ -211,7 +215,7 @@ for name, side in ((who + 'Head', 2048), (who + 'Mouth', 512)):
     new.select_set(True)
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.012, max_ray_distance=.035, margin=8)
+    bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.025, max_ray_distance=.06, margin=8)
     px = np.array(picture.pixels[:], np.float32).reshape(side, side, 4)
     # Where no ray reached the photo head, keep what was there.
     old.scale(side, side)
