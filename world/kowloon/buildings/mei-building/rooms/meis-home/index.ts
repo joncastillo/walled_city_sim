@@ -41,7 +41,8 @@ export const meisHome: Fitting = {
     ['cage', 1.8, 1.2, 'n', 0, 0, .317],
     ['mei-washing', 1, 1.45, 'n', 0, 0],
     ['mei-washing2', 1, 3.55, 'n', 0, 0],
-    ['wallbits', 2, 5.08, 's', 0, 0, 0, 'clinicBits'],
+    // The family photographs, on the washroom's side wall above the washer: the south wall there is the window.
+    ['wallbits', 2.1, 4.12, 'e', 0, 0, 0, 'meiFrames'],
     ['mei-crowd22rail', 0, 3.95, 'w', 0, 0],
     // Left of the corner window, which it must not cover.
     ['mei-crowd8', 0.42, -2.12, 'n', 0, 0],

@@ -2,6 +2,8 @@
 // reference batch (modern or undated photos), and the white fittings of the dentist's surgery (U10). Each piece
 // has its back to -Z and stands on y 0, like the shared furniture.
 import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 import { roomProps } from '../room-props'
 import { tradeProps } from '../trade-props'
 import { b1Part } from '../../architecture/b1-parts'
@@ -125,11 +127,80 @@ function chart() {
   return g
 }
 
+// Where each hung thing sits on the wall: [x, y of its middle, width, height], as modelled by
+// tools-project/blender/b1/clinic-small.py. The nail stands .04 above a frame and .03 above the calendar.
+type Hung = [x: number, y: number, w: number, h: number]
+const calendarAt: Hung = [.02, 1.66, .215, .36], certificateAt: Hung = [-.27, 1.6, .23, .185]
+const photosAt: Hung[] = [[.3, 1.86, .2, .25], [.34, 1.55, .25, .175]]
+
+// The marks a hung thing leaves on paint: its shade, deepest below, the dust caught along its foot, and rust
+// weeping from the nail. The canvas is the thing's own size with a margin of a quarter all round.
+let marked: T.Material | undefined
+function wallMark() {
+  if (marked) return marked
+  const map = canvasMap(192, 192, c => {
+    const r = random(1989)
+    for (let i = 0; i < 12; i++) {
+      c.fillStyle = 'rgba(34,22,14,.035)'
+      c.fillRect(32 - i, 32 + i * .5, 128 + i * 2, 128 + i * .9)
+    }
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = `rgba(48,32,18,${.08 + r() * .22})`
+      c.fillRect(30 + r() * 132, 160 + r() * r() * 16, 1 + r() * 3, 1 + r() * 2)
+    }
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = `rgba(112,58,22,${.3 * (1 - i / 40)})`
+      c.fillRect(95 + Math.sin(i * .4) * 1.5, 4 + i, 1 + r() * 2.5, 2)
+    }
+  })
+  return marked = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
+}
+
+function markWall(g: T.Group, hung: Hung[]) {
+  for (const [x, y, w, h] of hung) {
+    const mark = new T.Mesh(new T.PlaneGeometry(w * 1.5, h * 1.5), wallMark())
+    // Just proud of the wall finish, which some rooms lay 3 mm in front of the wall's face.
+    mark.position.set(x, y, .0038)
+    mark.userData.excludeFromBake = true
+    g.add(mark)
+  }
+}
+
 // The tear-off calendar and the framed pictures over the herb cabinet.
 function bits() {
   const { g } = piece()
-  b1Part(g, 'calendar')
-  b1Part(g, 'portraits')
+  const calendar = b1Part(g, 'calendar'), pictures = b1Part(g, 'portraits')
+  if (calendar) markWall(g, [calendarAt])
+  if (pictures) markWall(g, [certificateAt, ...photosAt])
+  return g
+}
+
+// Drops the triangles of every mesh under `root` whose middle lies left of x = 0.
+function keepRightOfMiddle(root: T.Object3D) {
+  root.updateMatrixWorld(true)
+  const corner = new T.Vector3()
+  root.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const whole = o.geometry as T.BufferGeometry, points = whole.attributes.position, index = whole.index
+    const kept: number[] = []
+    for (let i = 0; i < (index?.count ?? points.count); i += 3) {
+      const face = [0, 1, 2].map(k => index ? index.getX(i + k) : i + k)
+      const x = face.reduce((sum, v) => sum + corner.fromBufferAttribute(points, v).applyMatrix4(o.matrixWorld).x, 0)
+      if (x > 0) kept.push(...face)
+    }
+    const part = whole.clone()
+    part.setIndex(kept)
+    o.geometry = part.toNonIndexed()
+  })
+}
+
+// Mei's family's two photographs: the pictures above without the doctor's certificate, which hangs left of the
+// middle, and without the calendar, as her home has its own. Which pictures the family had is not recorded.
+function familyFrames() {
+  const { g } = piece()
+  if (!b1Part(g, 'portraits')) return g
+  keepRightOfMiddle(g)
+  markWall(g, photosAt)
   return g
 }
 
@@ -141,7 +212,7 @@ function coat() {
 }
 export const clinicProps: Record<string, () => T.Object3D> = {
   gynotable, trayforceps: modelled('tray-forceps'),
-  clinicBits: bits, clinicCoat: coat,
+  clinicBits: bits, meiFrames: familyFrames, clinicCoat: coat,
   clinicStool: modelled('stool', 'stool'), clinicChair: modelled('swivelchair', 'swivelchair'), clinicWashstand: modelled('washstand', 'washstand'),
   clinicClock: modelled('wallclock', 'wallclock'), clinicFan: modelled('ceilfan', 'ceilfan'),
   clinicEastWindow: modelled('east-window'), clinicSouthWindow: modelled('south-window'),
