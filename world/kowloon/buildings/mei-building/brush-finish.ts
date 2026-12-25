@@ -329,7 +329,8 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
   frame(main, stairAt(-2.65), stairAt(-1.75), 0, -.12, gloss)
   for (const w of wash) {
     const mid = (w.west + w.east) / 2
-    frame(main, mid - toiletDoor / 2, mid + toiletDoor / 2, w.north, w.north + .05, gloss)
+    // A hair inside and proud of the modelled door frame, whose faces would otherwise lie in the same planes.
+    frame(main, mid - toiletDoor / 2 + .001, mid + toiletDoor / 2 - .001, w.north - .002, w.north + .05, gloss)
   }
   for (const face of [east, southEast, southWest]) casing(main, face, gloss)
   for (const [i, face] of [east, southEast, southWest].entries()) casements(main, face, gloss, 9601 + i * 31)

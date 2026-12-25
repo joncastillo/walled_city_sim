@@ -19,7 +19,7 @@ const solid = (color: string, roughness: number, metalness = 0) =>
   once(color + roughness, () => new T.MeshStandardMaterial({ color, roughness, metalness, side: T.DoubleSide }))
 
 // Rust carried down the wall by drips: a dark seed at the fixing, then thinning tails.
-const rustRun = () => once('rust-run', () => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .7,
+export const rustRun = () => once('rust-run', () => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .7,
   polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(64, 256, c => {
     const r = random(53)
     for (let i = 0; i < 46; i++) {

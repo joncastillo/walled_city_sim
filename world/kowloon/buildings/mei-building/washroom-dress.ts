@@ -3,7 +3,9 @@ import { box, glow, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { soapBar } from '../../../../components/household/soap-bar'
 import { washFinishes } from './washroom-finish'
+import { floorY } from './plan'
 import { washroomFittings } from './washroom-fittings'
+import { doorIron } from './washroom-ironmongery'
 import { tileDamage } from './washroom-walls'
 
 // What a tiled wash room upstairs is lined with: a glazed dado against the splash, flaking distemper above it, a
@@ -64,6 +66,9 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
   cap([west, south - .01], [east, south - .01])
   cap([west + .01, north], [west + .01, south])
   cap([east - .01, north], [east - .01, south])
+  // The door wall's two short returns take the same capping and floor fillet, up to the frame.
+  const returns = [[west, mid - doorWide / 2 - .065], [mid + doorWide / 2 + .065, east]]
+  for (const [a, b] of returns) cap([a, north + .01], [b, north + .01])
   // The floor, left open under a squat pan so the tiles do not roof its bowl.
   const tiles = finish.floor(wide, deep)
   const slab = (x0: number, x1: number, z0: number, z1: number) => {
@@ -82,9 +87,11 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
   box(g, [mid, floor + step / 2 - .001, t.north + .025], [doorWide - .04, step, .05], cement)
   rod(g, [mid - doorWide / 2 + .02, wet - .006, t.north], [mid + doorWide / 2 - .02, wet - .006, t.north], .008, cement, 8)
   // A cement fillet, black with what the mop leaves, where the floor meets each wall.
-  for (const [a, b] of [[[west, south], [east, south]], [[west, north], [west, south]], [[east, north], [east, south]]])
+  for (const [a, b] of [[[west, south], [east, south]], [[west, north], [west, south]], [[east, north], [east, south]], ...returns.map(([a, b]) => [[a, north], [b, north]])])
     rod(g, [a[0], wet - .004, a[1]], [b[0], wet - .004, b[1]], .016, cement, 8)
   tileDamage(g, t, floor, seed)
+  // The brush workshop's doors are the ones finished with their ironwork so far.
+  if (floor === floorY(9)) doorIron(g, mid, t.north, floor)
   // The trap.
   const tx = mid + .2, tz = north + .3
   rod(g, [tx, wet, tz], [tx, wet + .006, tz], .056, brass, 20)
