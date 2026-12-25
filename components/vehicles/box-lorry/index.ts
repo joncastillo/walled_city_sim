@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics } from '../../../engine/quality'
 import { contactShadow } from '../contact-shadow'
 import { drips, vehicle } from '../kit'
+import { hold } from '../../../materials/painted'
 import { material, type Livery } from './materials'
 import full from './lorry.glb?url'
 import phone from './lorry-phone.glb?url'
@@ -27,8 +28,8 @@ function dust(g: T.BufferGeometry, base: T.Color, strength: number) {
 const painted = new Set(['cab', 'boxr', 'boxl', 'boxm', 'plate_f', 'plate_r', 'film'])
 type Part = { name: string, geometry: T.BufferGeometry }
 
-// Both files are read before the street is built, so boxLorry() stays an ordinary call.
-async function load(): Promise<{ parts: Part[], sign?: CanvasImageSource }> {
+type Model = { parts: Part[], sign?: CanvasImageSource }
+async function load(): Promise<Model> {
   try {
     const [gltf, sign] = await Promise.all([new GLTFLoader().loadAsync(lightGraphics ? phone : full),
       new T.ImageLoader().loadAsync(signUrl)])
@@ -55,17 +56,27 @@ async function load(): Promise<{ parts: Part[], sign?: CanvasImageSource }> {
     return { parts: [] }
   }
 }
-const model = await load()
+// Both files start to load with this file and the first frame waits for them with the painted pictures, so the
+// street builds the lorry in one go. A page that places one sooner gets its body when the model is in.
+// (A top-level await is beyond the build's browser target.)
+let model: Model | undefined
+const loading = load().then(found => { model = found })
+if (typeof window !== 'undefined') hold(loading)
 
 export function boxLorry(color = '#35604f', number = 'BM 6184') {
   const root = new T.Group()
-  const livery: Livery = { cab: color, box: '#d3cdb8', number, sign: model.sign }
-  for (const { name, geometry } of model.parts) {
-    const mesh = new T.Mesh(geometry, material(name, livery))
-    mesh.name = 'lorry-' + name
-    if (name === 'film' || name === 'glass' || name === 'screen' || name === 'lens') mesh.renderOrder = name === 'film' ? 2 : 1
-    root.add(mesh)
+  const body = ({ parts, sign }: Model) => {
+    const livery: Livery = { cab: color, box: '#d3cdb8', number, sign }
+    for (const { name, geometry } of parts) {
+      const mesh = new T.Mesh(geometry, material(name, livery))
+      mesh.name = 'lorry-' + name
+      if (name === 'film' || name === 'glass' || name === 'screen' || name === 'lens') mesh.renderOrder = name === 'film' ? 2 : 1
+      root.add(mesh)
+    }
+    root.updateMatrixWorld(true)
   }
+  if (model) body(model)
+  else loading.then(() => body(model!))
   // Oil under the engine and the back axle, the long shade of the body and a darker touch where each tyre stands.
   const oil = vehicle()
   drips(oil, 2.05, .1, .6)
