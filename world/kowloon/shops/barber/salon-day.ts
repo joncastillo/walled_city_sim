@@ -17,6 +17,7 @@ import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf } from './salon-manner'
 import { salonTalk } from './salon-talk'
+import { hairdresser } from './hairdresser'
 import { stepsAt, type Step } from './salon-steps'
 import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from '../../../../components/characters/people/pose'
 import walkData from './salon-walks.json'
@@ -73,7 +74,7 @@ function tools() {
 // post is his place in the room's plan [a, b, radius], moved with him so the player cannot walk through him.
 export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low: boolean, post: number[]) {
   const at = (a: number, y: number, b: number) => v(origin.x + a, y, origin.z + b)
-  const self = person('barber', { top: '#e6dfcf', bottom: '#37353a', rolled: true })
+  const self = person('barber', { top: '#e6dfcf', bottom: '#37353a', rolled: true }, hairdresser.head)
   const { model, bones } = self
   model.name = 'salon-barber'
   model.updateMatrixWorld(true)

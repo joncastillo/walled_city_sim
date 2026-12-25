@@ -15,6 +15,11 @@ export function mouthAt(cues: Cue[], time: number, out: Record<string, number>) 
   if (after?.[1]) out[after[1]] = (out[after[1]] ?? 0) + after[2] * ease
 }
 
+// A head with only an open mouth shape still moves on every vowel.
+export function openOnly(out: Record<string, number>) {
+  out.aa = Math.max(out.aa ?? 0, .7 * (out.e ?? 0), .5 * (out.i ?? 0), .7 * (out.o ?? 0), .5 * (out.u ?? 0))
+}
+
 // Mouth shapes from the written words, for a line with no recording yet.
 export function spoken(text: string): { cues: Cue[], seconds: number } {
   const cues: Cue[] = [[0, '', 0]]

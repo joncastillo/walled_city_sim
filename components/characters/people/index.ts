@@ -15,7 +15,7 @@ import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
 import { performanceFor } from './expression'
-import { mouthAt, type Cue } from './mouth'
+import { mouthAt, openOnly, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 import { fingersOf } from './hand'
 
@@ -83,7 +83,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return eyes(map, name === 'mei' ? 1 : 0)
+  if (slot === 'Eyes') return eyes(map, name === 'mei' ? 1 : 0, material.userData.iris)
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
@@ -96,6 +96,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   if (slot === 'Bottom') copy.color.set(clothes.bottom ?? '#39383a')
   if (clothes.skin && (slot === 'Head' || slot === 'Limbs')) copy.color.multiply(new T.Color(...clothes.skin))
   if (clothes.hair && (slot === 'Hair' || slot === 'Strands')) copy.color.multiply(new T.Color(...clothes.hair))
+  if (slot === 'Lashes') { copy.alphaTest = .3; copy.side = T.DoubleSide; copy.specularIntensity = 0 }
   if (slot === 'Hair') {
     copy.alphaTest = .012
     copy.transparent = true
@@ -109,7 +110,9 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
 const held = new T.Quaternion(), turn = new T.Quaternion(), above = new T.Quaternion(), none = new T.Quaternion()
 const knuckles = new T.Vector3(), along = new T.Vector3()
 
-export function person(name: PersonName, clothes: Clothes = {}) {
+// own is a file with a head of this figure's own (tools-project/faces/metahuman/game_head.py). All of its parts
+// stand in for the cast's head, eyes, mouth and hair; it has only the blink and aa shapes.
+export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D) {
   if (!source) throw Error('Call loadPeople before adding a person')
   const original = source.getObjectByName(name)!
   const { bones, rest, curl, inverse } = straighten(original, name)
@@ -127,15 +130,22 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   })
   // Painted arms and legs take the same tone as the face.
   if (clothes.skin) (skinTone as T.Color | null)?.multiply(new T.Color(...clothes.skin))
+  const parts: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = []
   original.traverse(part => {
-    if (!(part instanceof T.Mesh)) return
+    if (part instanceof T.Mesh && !(own && /(Head|Eyes|Mouth|Strands|Hair)$/.test(part.name))) parts.push(part)
+  })
+  const ownParts = new Set<T.Mesh>()
+  own?.traverse(part => { if (part instanceof T.Mesh) { parts.push(part); ownParts.add(part) } })
+  for (const part of parts) {
+    const mine = ownParts.has(part)
     const look = dress(part.material, clothes, name)
     if (name === 'mei' && part.name === 'meiFringe') airyFringe(look)
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
-    if (part.material.name.startsWith('Head') &&
+    // The painted wrinkles and lids follow the cast's texture layout, so a head of another layout does without.
+    if (!mine && part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
       wrinkle = addWrinkles(look, tier === 'low', name)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
@@ -150,6 +160,12 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
       look.emissiveMap = look.map
       look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : .09)
+    }
+    // Beside skin painted from a photo, unlit eyes and teeth read as black holes: give them some fill.
+    if (mine && /^(Eyes|Mouth)/.test(part.material.name)) {
+      const inner = look as T.MeshPhongMaterial
+      inner.emissiveMap = inner.map
+      inner.emissive.set('#ffffff').multiplyScalar(part.material.name.startsWith('Eyes') ? .12 : .2)
     }
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
@@ -175,13 +191,13 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     mesh.name = part.name
     const blink = part.morphTargetDictionary?.blink
     const skinned = mesh.material as T.MeshPhysicalMaterial
-    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink)
+    if (!mine && blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink)
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
       mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)
       faces.push(mesh)
     }
-  })
+  }
   // A slightly narrower head and jaw for Mei; hair and ears are children of the head bone and follow.
   if (name === 'mei') bones.head.scale.set(.955, 1, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
@@ -246,11 +262,14 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     update(time: number, dt: number, smile = 0) {
       wind.value = time
       gesture.update(dt, cues ? clock() : null)
+      // Also shapes this face lacks: mouthAt adds into whatever is there.
+      for (const key in goal) goal[key] = 0
       for (const key in now) goal[key] = 0
       if (cues) {
         const seconds = clock()
         mouthAt(cues, seconds, goal)
         perform(seconds, goal)
+        if (own) openOnly(goal)
       } else {
         if (name === 'keeper') goal.pp = .32 * (1 - smile)
         goal.smile = smile

@@ -8,13 +8,14 @@ the cast person's eyes and tucks the neck into their collar."""
 import json
 import os
 import sys
+import cv2
 import numpy as np
 from PIL import Image
 import dna
 import glb
 
 OPEN = 0.45                     # how far the jaw opens at the game's full 'aa'; 1 is a shout
-CUT = 1.412                     # metres: nothing below this, it is inside the shirt
+CUT = 1.37                      # metres: nothing below this; the shirt hides the neck well above it
 
 
 def mesh_of(rig, name):
@@ -73,6 +74,19 @@ def picture(folder, name, size, channels=3):
     return np.array(image.resize((size, size), Image.Resampling.LANCZOS))
 
 
+def even(skin, strength=0.7):
+    """Flatten broad patches of light and colour, such as a portrait's highlights, and keep pores, moles and hair."""
+    small = cv2.cvtColor(cv2.resize(skin, (512, 512), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2LAB).astype(np.float32)
+    usual = np.median(small[128:384, 128:384].reshape(-1, 3), 0)
+    # Only skin-like pixels say what the broad tone is: not brows, lips, nostrils or the eyes' corners.
+    weight = (np.linalg.norm((small - usual) * [0.6, 2.0, 2.0], axis=2) < 40).astype(np.float32)
+    broad = cv2.GaussianBlur(small * weight[..., None], (0, 0), 14)
+    broad /= np.maximum(cv2.GaussianBlur(weight, (0, 0), 14), 1e-3)[..., None]
+    shift = cv2.resize((usual - broad) * strength, skin.shape[1::-1], interpolation=cv2.INTER_CUBIC)
+    lab = cv2.cvtColor(skin, cv2.COLOR_RGB2LAB).astype(np.float32) + shift
+    return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
 def main(dna_path, maps, cast_path, who, out_path):
     rig = dna.load(dna_path)
     doc, blob = glb.read(cast_path)
@@ -118,7 +132,7 @@ def main(dna_path, maps, cast_path, who, out_path):
         out.doc['materials'].append(entry)
         return len(out.doc['materials']) - 1
 
-    skin_colour = out.picture(who + 'head', picture(maps, 'Head_Basecolor_painted', 2048), 90)
+    skin_colour = out.picture(who + 'head', even(picture(maps, 'Head_Basecolor_painted', 2048)), 90)
     relief = picture(maps, 'Head_Normal', 1024).copy()
     relief[..., 1] = 255 - relief[..., 1]                        # Unreal points the green channel the other way
     skin_look = material('Head', skin_colour, {'normalTexture': {'index': out.picture(who + 'relief', relief, 85)}})
