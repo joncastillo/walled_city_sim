@@ -158,6 +158,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-landing-door', 'home-doorframe')
   kitchenWall(g, floor, home)
   chestWall(g, floor, home)
+  northWall(g, floor, home, cornerDoor)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
@@ -299,6 +300,99 @@ function chestWall(g: T.Group, floor: number, { west, north }: AcupuncturistShel
   }, .95)
   Object.assign(lace, { alphaTest: .3, side: T.DoubleSide })
   add(g, new T.PlaneGeometry(.5, .12), lace, [x + .02, floor + .81, north + .444])
+}
+
+// The rest of the north wall: where it meets the floor, the corner door's sill and head, the wear round its jambs
+// and the shade behind the herb cabinet and the chest (placed by rooms/acupuncturists-home). The crowded panel
+// (acu-crowd18) takes the wall east of the door, so what is added there lies flat on the plaster or below it.
+function northWall(g: T.Group, floor: number, { west, east, north }: AcupuncturistShell['home'], door: AcupuncturistShell['cornerDoor']) {
+  // The door's casing (acu-openings.py) stands this far outside its opening.
+  const casing = .07
+
+  // A painted cement skirting, scuffed by brooms and feet, with dust lying along its top.
+  for (const [i, [from, to]] of [[west + .004, door.from - casing], [door.to + casing, east - .004]].entries()) {
+    const long = to - from, wide = Math.round(long * 600)
+    const paint = printed('acu-skirting-' + i, wide, 64, (c, r) => {
+      c.fillStyle = '#4c2d22'; c.fillRect(0, 0, wide, 64)
+      for (let k = 0; k < wide / 7; k++) {
+        const x = r() * wide, y = 64 - r() ** 2 * 60
+        c.fillStyle = k % 4 ? 'rgba(150,138,114,.75)' : 'rgba(26,16,10,.6)'
+        c.beginPath(); c.ellipse(x, y, 1 + r() ** 3 * 14, 1 + r() * 4, r() - .5, 0, 7); c.fill()
+      }
+      grime(c, r, wide, 64, 1.5)
+      const dust = c.createLinearGradient(0, 0, 0, 20)
+      dust.addColorStop(0, 'rgba(170,158,132,.7)'); dust.addColorStop(1, 'rgba(170,158,132,0)')
+      c.fillStyle = dust; c.fillRect(0, 0, wide, 20)
+    }, .6)
+    const [normalMap, roughnessMap] = surface('plaster', 1)
+    Object.assign(paint, { normalMap, roughnessMap, roughness: 1 })
+    // Its back is inside the wall, so it stands under a centimetre proud and clears the furniture's backs.
+    slab(g, [long, .09, .012], [(from + to) / 2, floor + .045, north + .007], paint, .004)
+  }
+
+  // A timber sill across the thickness of the wall, its edges rounded and the middle trodden pale.
+  const timber = printed('acu-sill-timber', 512, 96, (c, r) => {
+    c.fillStyle = '#4b311c'; c.fillRect(0, 0, 512, 96)
+    for (let k = 0; k < 90; k++) { c.fillStyle = k % 3 ? 'rgba(28,16,8,.4)' : 'rgba(150,108,66,.28)'; c.fillRect(r() * 512 - 60, r() * 96, 60 + r() * 240, .6 + r() * 1.8) }
+    const trodden = c.createRadialGradient(256, 48, 6, 256, 48, 180)
+    trodden.addColorStop(0, 'rgba(178,146,104,.65)'); trodden.addColorStop(1, 'rgba(178,146,104,0)')
+    c.fillStyle = trodden; c.fillRect(0, 0, 512, 96)
+    grime(c, r, 512, 96, 1.3)
+  }, .7)
+  const [normalMap, roughnessMap] = surface('carton', .5)
+  Object.assign(timber, { normalMap, roughnessMap, roughness: .85 })
+  const mid = (door.from + door.to) / 2
+  slab(g, [door.to - door.from - .026, .018, .14], [mid, floor + .009, north - .05], timber, .006)
+
+  // Marks that are only on the surface: see through, and never hiding one another.
+  const decal = (finish: T.MeshStandardMaterial) => Object.assign(finish, { transparent: true, depthWrite: false })
+
+  // Shade gathered where the two pieces stand against the wall and over the floor beneath them.
+  const shade = decal(printed('acu-contact-shade', 128, 128, c => {
+    c.fillStyle = 'rgba(20,13,7,.055)'
+    for (let k = 0; k < 18; k++) c.fillRect(k, k, 128 - k * 2, 128 - k * 2)
+  }, 1))
+  for (const [x, wide, high, deep] of [[west + .296, .58, 1.62, .46], [west + 2.05, .72, .94, .48]]) {
+    add(g, new T.PlaneGeometry(wide, high), shade, [x, floor + high / 2, north + .0055])
+    add(g, new T.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2), shade, [x, floor + .0055, north + deep / 2])
+  }
+
+  // Hands take the plaster beside the latch jamb as people feel their way through; the hinge side is only dusty.
+  const hands = decal(printed('acu-jamb-hands', 128, 384, (c, r) => {
+    for (let k = 0; k < 150; k++) {
+      const x = 8 + r() ** 2 * 90, y = 192 + (r() - .5) * (r() + .3) * 270, size = 4 + r() * 13
+      const smear = c.createRadialGradient(x, y, 0, x, y, size)
+      smear.addColorStop(0, 'rgba(58,40,22,.2)'); smear.addColorStop(1, 'rgba(58,40,22,0)')
+      c.fillStyle = smear; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+  }, .5))
+  add(g, new T.PlaneGeometry(.14, .56), hands, [door.to + casing + .07, floor + 1.12, north + .006])
+  add(g, new T.PlaneGeometry(.06, .4).rotateZ(Math.PI), hands, [door.from - casing - .03, floor + 1.05, north + .006])
+
+  // Over the door, last New Year's red paper wishing safe going out and coming in, read from the right. It has
+  // faded, lost a corner and lifts a little between its two tapes. Ordinary household custom, not a recorded sign.
+  const wish = printed('acu-door-head-paper', 512, 160, (c, r) => {
+    c.beginPath()
+    for (const [x, y] of [[4, 6], [180, 3], [350, 8], [508, 4], [506, 118], [468, 156], [300, 152], [130, 157], [6, 153]]) c.lineTo(x, y)
+    c.closePath(); c.clip()
+    c.fillStyle = '#a3362a'; c.fillRect(0, 0, 512, 160)
+    const sun = c.createLinearGradient(0, 0, 512, 0)
+    sun.addColorStop(0, 'rgba(214,150,116,.45)'); sun.addColorStop(.55, 'rgba(214,150,116,0)')
+    c.fillStyle = sun; c.fillRect(0, 0, 512, 160)
+    c.fillStyle = '#1e130c'; c.font = 'bold 92px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    ;[...'出入平安'].forEach((ch, i) => c.fillText(ch, 436 - i * 120, 82))
+    grime(c, r, 512, 160, 1.4)
+  }, .85)
+  Object.assign(wish, { alphaTest: .5, side: T.DoubleSide })
+  const paper = new T.PlaneGeometry(.44, .137, 24, 6), p = paper.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / .22, v = p.getY(i) / .0685
+    p.setZ(i, .003 * (1 - u * u) * Math.max(0, -v) + .0012 * Math.sin(u * 7 + v * 2) ** 2)
+  }
+  paper.computeVertexNormals()
+  add(g, paper, wish, [mid, floor + 2.27, north + .007])
+  const tape = flat('acu-old-tape', '#a8925e', .35)
+  for (const e of [-1, 1]) add(g, new T.PlaneGeometry(.05, .022).rotateZ(e * .7), tape, [mid + e * .212, floor + 2.332, north + .0095])
 }
 
 // Above the set: a plank of flasks and tins, a calendar and a round basket on a nail.
