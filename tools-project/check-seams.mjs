@@ -23,7 +23,10 @@ try {
   let loads = 0
   page.on('framenavigated', frame => { if (frame === page.mainFrame()) loads++ })
   const marks = () => page.evaluate(() => ({ wing: document.documentElement.dataset.wingChecked, seams: document.querySelector('canvas')?.dataset.seams }))
-  await page.waitForSelector('canvas[data-seams]', { timeout: 360000 })
+  // When the game never gets ready, say what it printed: a part that breaks at start shows nowhere else.
+  await page.waitForSelector('canvas[data-seams]', { timeout: 360000 }).catch(problem => {
+    throw Error('ERROR: the game did not start: ' + ([...errors].join(' | ').slice(0, 1500) || problem.message))
+  })
   let found = await marks()
   if (found.seams === undefined) {
     console.log('The canvas went away after it was ready (' + loads + ' page loads). Waiting for it again.')
