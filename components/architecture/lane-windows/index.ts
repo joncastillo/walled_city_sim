@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roomGlow, wallShade } from '../opening-light'
-import { block, lump, reveal, splinter } from './decay'
+import { block, brokenMargin, lump, reveal, splinter } from './decay'
 import { timberCasement } from './timber'
 import { louvreWindow } from './louvre'
 import { stoneFinish } from '../../props/worn-stone'
@@ -12,27 +12,6 @@ import { stoneFinish } from '../../props/worn-stone'
 // behind z = 0, and framed by a narrow surround of the wall's own material.
 export const laneOpenings = { barred: [.4, 1.06], grille: [.48, 1.08], timber: [.66, .96], shutter: [.62, .86] } as const
 export type LaneWindow = keyof typeof laneOpenings
-
-// The broken lip of a hole knocked through plaster: one raised skin with a torn outline, running out to nothing.
-function ragged(o: T.Object3D, w: number, h: number, wall: T.Material, r: () => number) {
-  const outline = (path: T.Path, grow: number, jag: number) => {
-    const pts: T.Vector2[] = []
-    const side = (ax: number, ay: number, bx: number, by: number, nx: number, ny: number) => {
-      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / .05)
-      for (let i = 0; i < n; i++) { const k = grow + r() * jag * (r() < .15 ? 2.6 : 1); pts.push(new T.Vector2(ax + (bx - ax) * i / n + nx * k, ay + (by - ay) * i / n + ny * k)) }
-    }
-    const x = w / 2, y = h / 2
-    side(-x, -y, x, -y, 0, -1); side(x, -y, x, y, 1, 0); side(x, y, -x, y, 0, 1); side(-x, y, -x, -y, -1, 0)
-    path.setFromPoints(pts); path.closePath()
-  }
-  // Two steps, so the edge thins toward the wall around it.
-  for (const [grow, jag, depth] of [[.012, .035, .008], [.004, .014, .068]] as const) {
-    const shape = new T.Shape(), hole = new T.Path()
-    outline(shape, grow, jag); outline(hole, -.012, .007); shape.holes.push(hole)
-    const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: .006, bevelThickness: .008, bevelSegments: 1 })
-    o.add(new T.Mesh(g, wall))
-  }
-}
 
 export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: { wall: T.Material, seed?: number }) {
   const [w, h] = laneOpenings[kind], r = random(seed), j = .075
@@ -45,16 +24,10 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   const at = (x: number, y: number, z: number, sx: number, sy: number, sz: number, m: T.Material) => box(o, [x, y, z], [sx, sy, sz], m)
   const bar = (a: [number, number, number], b: [number, number, number], radius: number, m: T.Material) => rod(o, a, b, radius, m, 6)
   const dark = worn('#0c0a0a')
-  // Plaster broken round a knocked-through hole is stained dark brown.
-  const lip = (wall as T.MeshStandardMaterial).clone()
-  lip.color.multiply(new T.Color('#8a745c'))
   // Surround and sill, in one with the wall.
   // The barred window of P13 is a ragged hole in old plaster: no dressed surround and no sill.
-  if (kind === 'barred') {
-    // The broken plaster is stained dark brown where the hole was knocked through.
-    ragged(o, w, h, lip, r)
-  }
-  if (kind !== 'shutter') wallShade(o, w + j * 2, h + j * 2)
+  // The broken hole lies in the wall's own face, so it has no surround to throw a shadow round it.
+  if (kind === 'grille') wallShade(o, w + j * 2, h + j * 2)
   at(0, 0, .006, w, h, .008, dark)
   if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
   // The sides of the reveal, in shadow.
@@ -64,20 +37,19 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     // The left half stands open and black; close-set timber slats, some broken, fill the right.
     const black = new T.MeshStandardMaterial({ color: '#070605', roughness: 1 })
     at(-w * .25, 0, .05, w * .5 + .02, h + .01, .006, black)
-    reveal(o, w, h, .078, .014, seed + 9)
-    // Broken plaster and splintered frame break the straight edge of the hole.
-    for (let i = 0; i < 46; i++) {
-      const y = -h / 2 + r() * h, side = i % 2 ? 1 : -1, size = .014 + r() * r() * .05
-      if (i < 34) lump(o, [side * (w / 2 + .004 + r() * .016), y, .078 + r() * .012], [size, size * 1.6, size * .7], i % 5 ? lip : wall, r)
-      else lump(o, [(r() - .5) * w, (i % 4 < 2 ? 1 : -1) * (h / 2 + .006), .08], [size * 1.6, size, size * .7], i % 5 ? lip : wall, r)
+    const arris = reveal(o, w, h, .076, .014, seed + 9)
+    // The plaster broken back round the hole, its own thickness and the brick showing.
+    const crumb = brokenMargin(o, arris, w, h, wall, seed + 21)
+    // Crumbs of it lie on the sloping foot of the open half.
+    for (let i = 0; i < 26; i++) {
+      const size = .004 + r() * r() * .012, z = .06 + r() * .012
+      lump(o, [-r() * w * .46, -h / 2 - .008 + (.076 - z) * 1.25 + size * .4, z], [size * 1.4, size * .7, size], crumb, r)
     }
-    // Crumbs of it lie along the foot of the hole.
-    for (let i = 0; i < 40; i++) { const size = .006 + r() * r() * .022; lump(o, [(r() - .5) * (w + .05), -h / 2 + .006 + r() * .012, .082 + r() * .02], [size * 1.4, size * .7, size], lip, r) }
     // Splinters stand off the torn frame down both sides and across the head.
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 34; i++) {
       const side = i % 2 ? 1 : -1, head = i % 7 === 0
-      splinter(o, head ? [(r() - .3) * w, h / 2 - .01, .1] : [side * (w / 2 - .006 + r() * .012), -h / 2 + r() * h, .09 + r() * .012],
-        .02 + r() * r() * .11, head ? Math.PI + (r() - .5) : -side * r() * .4 + (r() < .3 ? Math.PI : 0), r() < .25 ? lit : wood)
+      splinter(o, head ? [(r() - .3) * w, h / 2 - .01, .082] : [side * (w / 2 - .006 + r() * .012), -h / 2 + r() * h, .08 + r() * .003],
+        .012 + r() * r() * .075, head ? Math.PI + (r() - .5) : -side * r() * .4 + (r() < .3 ? Math.PI : 0), r() < .25 ? lit : wood)
     }
     for (let i = 0; i < 5; i++) at(w / 2 - .02 - r() * w * .4, -h / 2 + r() * h, .082, .008 + r() * .025, .03 + r() * .1, .004, iron).rotation.z = (r() - .5) * .9
     at(w * .02, 0, .03, .03, h, .02, wood); at(w / 2 - .012, 0, .04, .024, h, .03, wood)
@@ -106,8 +78,22 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     }
     // A slanted length of frame across the head, a faded rag knotted to it, and worn edges catching light on the uprights.
     bar([-w * .5, h * .53, .1], [w * .12, h * .4, .1], .014, wood)
-    for (const [x, y, sx, sy, turn] of [[-.22, .465, .05, .03, .4], [-.16, .44, .022, .07, .2]] as const)
-      at(x * w, y * h, .108, sx, sy, .008, worn('#3f6660')).rotation.z = turn
+    const cloth = worn('#3f6660')
+    cloth.side = T.DoubleSide
+    const knot = new T.Mesh(new T.TorusGeometry(.015, .007, 7, 12), cloth)
+    knot.position.set(-w * .2, h * .467, .1); knot.rotation.set(0, Math.PI / 2, -.23, 'ZYX'); knot.scale.z = 1.5; o.add(knot)
+    // Its two ends hang in creases, narrowing to frayed tips.
+    for (const [lean, long, wide] of [[-.28, .075, .03], [.2, .11, .024]]) {
+      const g = new T.PlaneGeometry(wide, long, 6, 12), p = g.attributes.position, phase = r() * 6
+      for (let i = 0; i < p.count; i++) {
+        const down = .5 - p.getY(i) / long, x = p.getX(i)
+        p.setXYZ(i, x * (.45 + .55 * Math.sin(Math.min(1, down * 1.6) * Math.PI / 2) - .25 * down) + lean * down * long,
+          -down * long * (1 + (down > .99 ? (r() - .5) * .28 : 0)), Math.sin(x / wide * 11 + phase + down * 3) * .0035 * Math.min(1, down * 3))
+      }
+      g.computeVertexNormals()
+      const tail = new T.Mesh(g, cloth)
+      tail.position.set(-w * .2, h * .467 - .008, .1185); o.add(tail)
+    }
     for (const [x, len] of [[.1, .52], [.33, .42]] as const) at(x * w, -h * .08, .083, .005, len * h, .003, lit)
     for (const [a, b, t] of [[[-.04, .53], [.2, .2], .013], [[.04, .55], [.22, .36], .016], [[-.12, .5], [.02, .34], .008]] as const)
       bar([a[0] * w / .4, a[1] * h / 1.06, .09], [b[0] * w / .4, b[1] * h / 1.06, .08], t, wood)
@@ -121,7 +107,16 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     // A rusted iron guard stands proud of the hole, leaded into the broken plaster.
     const guard = worn('#46342a')
     for (const x of [-.31, -.04, .24]) bar([x * w, -h * .52, .128], [x * w + (r() - .5) * .012, h * .5, .128], .0065, guard)
-    for (const y of [-h * .42, -h * .08, h * .27]) at(0, y, .13, w + .09, .018, .007, guard).rotation.z = (r() - .5) * .025
+    // Each flat's ends are turned back and set into the broken plaster, with a dab of mortar round them.
+    for (const y of [-h * .42, -h * .08, h * .27]) {
+      const tilt = (r() - .5) * .025, half = (w + .09) / 2
+      at(0, y, .13, half * 2, .018, .007, guard).rotation.z = tilt
+      for (const s of [-1, 1]) {
+        const x = s * (half - .004), end = y + x * tilt
+        bar([x, end, .13], [x, end, .008], .0045, guard)
+        lump(o, [x, end, .027], [.022, .026, .018], crumb, r)
+      }
+    }
     for (const s of [-1, 1]) wire(o, [[-w / 2 - .12, h / 2 + .12 + s * .03, .14], [0, h / 2 - .02 + s * .05, .16], [w / 2 + .12, h / 2 - .14 + s * .04, .13]], .0045, '#15110e')
   } else if (kind === 'grille') {
     // P33: a fine close mesh in a thin iron frame, rough stone to one side and a drain pipe with a rusty box to the other.
