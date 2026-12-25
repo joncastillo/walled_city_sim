@@ -7,7 +7,9 @@ import { floorContact } from './contact'
 import { packingRoom, RIGHT, LEFT } from './packing-room'
 import { passageFront } from './passage-front'
 import { passageTable } from './passage-table'
-import { passagePeople } from '../../../../components/characters/people/passage-people'
+import { passageWorkshop } from './passage-workshop'
+import { passageFloor } from './passage-floor'
+import { passagePeople, backWorker } from '../../../../components/characters/people/passage-people'
 import { wrappingGirl } from '../../../../components/characters/people/wrappers-crew'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { loadPeople, loadCrowd } from '../../../../components/characters/people'
@@ -53,18 +55,22 @@ export function packing(): Shop {
   said('lane-passage-table')
   const { walker, folder, blue } = passagePeople()
   // Each a direct child of the shop, so the bake leaves them out. They face the way atan2(x, z) gives.
-  for (const [who, x, z, yaw] of [[walker, -.93, .16, -.2], [folder, .31, -.64, .6435], [blue, -.82, -1.5, .6435]] as const) {
+  for (const [who, x, z, yaw] of [[walker, -.92, -.42, -.2], [folder, .31, -.64, .6435], [blue, -.82, -1.5, .6435]] as const) {
     who.position.set(x, 0, z)
     who.rotation.y = yaw
     g.add(who)
   }
   said('lane-passage-people')
+  // The back workshop through the far door.
+  passageWorkshop(g, backWorker())
+  said('lane-packing')
   // The girl of city2 on the middle stool of the lane's wrapping set (lane-studies-goods.ts), which stands in
   // front of this bay: her hands work over its sweet tray, short of the cartons.
   const girl = wrappingGirl({ seat: .355, reach: .15, high: .65 })
   girl.position.set(.168, 0, .116)
   g.add(girl)
+  g.add(passageFloor())
   said('shop-wrapping-stools')
   floorContact(g)
-  return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.05, .7, -.15, .45], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
+  return { group: g, footprint: { width: 2.4, depth: 5.9 }, solids: [[.0, .7, -3.1, -1.1], [-.05, .7, -.15, .45], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
 }

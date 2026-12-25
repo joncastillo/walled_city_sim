@@ -3,7 +3,6 @@
 // litter and fittings are inferred.
 import { T, box, rod, plaster, place, random, canvasMap, wire, bag, basket, glow } from './kit'
 import { limewash } from './rice-room'
-import { door } from './rice-passage'
 import { grimy } from './flour-wear'
 import { concreteFloor } from '../../../../materials/concrete'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -167,9 +166,7 @@ export function packingRoom(g: T.Group) {
   box(g, [(LEFT + RIGHT) / 2, -.05, mid], [RIGHT - LEFT + .2, .1, long], floor)
   box(g, [RIGHT + .06, 1.3, mid], [.12, 2.6, long], limewash(long, '#aaa595', 36))
   box(g, [LEFT - .06, 1.3, mid], [.12, 2.6, long], limewash(long, '#2e271d', 37))
-  box(g, [(LEFT + RIGHT) / 2, 1.3, FAR - .06], [RIGHT - LEFT + .24, 2.6, .12], limewash(RIGHT - LEFT + .24, '#77756a', 38))
   box(g, [(LEFT + RIGHT) / 2, 2.62, mid], [RIGHT - LEFT + .2, .06, long], plaster('#1c1a14', 39, 2))
-  place(g, door(.66, 1.82, '#4a5248', 361), -.42, 0, FAR + .016)
   partition(g)
   ladder(g)
 
