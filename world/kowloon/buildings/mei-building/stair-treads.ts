@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { b1Finish, b1Part } from '../../../../components/architecture/b1-parts'
 import { weathered } from '../../../../components/architecture/b1-parts/weather'
-import { stoneNosing, treadAtlas } from '../../../../components/props/ground'
+import { layGlsl, stoneNosing, treadAtlas } from '../../../../components/props/ground'
 import { stair } from './plan'
 
 const unseen = new T.MeshBasicMaterial({ visible: false })
@@ -15,7 +15,7 @@ function laid(skin: T.MeshStandardMaterial) {
   if (!made) {
     made = skin.clone()
     made.map = treadAtlas()
-    made.color.set('#c4c0b4')
+    made.color.set('#e4e0d2')
     painted.set(skin, made)
   }
   return made
@@ -42,15 +42,20 @@ export const walkGlsl = `
 // rubbed through the glaze, with toe scuffs on the risers below it.
 const tileWear = `
   ${walkGlsl}
+  ${layGlsl}
   float storey = floor((wearAt.y - (stepNo + .5) * .17 - south * 1.36) / 2.72 + .5);
-  vec3 own = vec3(floor(vMapUv * vec2(32., 56.)), stepNo + south * 8. + storey * 16.);
+  vec3 own = vec3(floor(laid / 32.), stepNo + south * 8. + storey * 16.);
   float firing = wHash(own), odd = wHash(own + 37.);
   diffuseColor.rgb *= .86 + .28 * firing;
   float lum = dot(diffuseColor.rgb, vec3(.3, .59, .11));
   if (odd > .965) diffuseColor.rgb = lum * (firing > .5 ? vec3(1.35, .82, .62) : vec3(.78, 1.04, .98));
   float grit = wNoise(wearAt * 170.), patchy = wFbm(wearAt * 11. + storey);
-  float mend = smoothstep(.69, .71, wFbm(wearAt * 8. + stepNo * 3.1 + storey * 7.) + (grit - .5) * .05);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.14, .125, .095) * (.75 + .5 * grit), mend);
+  // Cement trowelled into the worst breaks: few, dull, ragged at the edge and standing a little proud.
+  float ragged = wFbm(wearAt * 8. + stepNo * 3.1 + storey * 7.) + (grit - .5) * .09 + (wNoise(wearAt * 55.) - .5) * .06;
+  float mend = smoothstep(.715, .73, ragged);
+  diffuseColor.rgb *= 1. - .35 * (smoothstep(.695, .715, ragged) - mend);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.075, .068, .054) * (.6 + .8 * grit), mend * .92);
+  wearBump = mend * .0014;
   float flatTop = smoothstep(.7, .95, wearUp.y);
   float lane = abs(wearAt.z - walkZ) + (patchy - .5) * .18;
   float path = (1. - smoothstep(.05, .25, lane)) * (.75 + .25 * sin(stepNo * 1.9 + storey));

@@ -1,9 +1,10 @@
+import { alive } from '../../../../engine/ready-made/alive'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { person } from '../../../../components/characters/people'
+import { loadCrowd, person } from '../../../../components/characters/people'
 import { runsDay } from '../../studies/shops/actor'
 
 // study-14, places "back workshop": the bright room seen through the doorway left of the gate. Nobody can walk in.
@@ -126,7 +127,7 @@ function crate(g: T.Group, x: number, y: number, z: number, turn: number) {
 }
 
 // A young worker in a white shirt, bent over the table. They breathe and work their hands a little.
-function worker(g: T.Group, x: number, z: number) {
+const worker = alive('back-workshop-worker', (g: T.Group, x: number, z: number) => {
   const who = person('porter', { top: '#e8e6dc', bottom: '#35373f' }), { model, bones } = who
   model.position.set(x, 0, z)
   // Turned over the table, three quarters toward the doorway.
@@ -154,7 +155,7 @@ function worker(g: T.Group, x: number, z: number) {
   // Posed here for the first frame, before the matrices above this figure are final.
   update(0, .1)
   runsDay(model, { duration: 1, seek: () => 'work', update: (time, dt) => update(time, dt) })
-}
+}, { load: loadCrowd })
 
 export function backWorkshop(parent: T.Group) {
   const g = new T.Group()

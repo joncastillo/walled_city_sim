@@ -114,7 +114,7 @@ function patch(material: T.Material, person: boolean) {
 }
 
 // Patch the finishes of everything that stands on these floors, and of people, who walk onto them.
-export function lightRooms(scene: T.Scene) {
+export function lightRooms(scene: T.Object3D) {
   scene.updateMatrixWorld(true)
   const bounds = new T.Box3()
   scene.traverse(object => {

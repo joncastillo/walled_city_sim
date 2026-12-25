@@ -94,10 +94,11 @@ function note(step: string, sizes?: Partial<Step>) {
   keep(THIS_VISIT, visit)
 }
 
-// Notes a step of loading that is about to start, with the sizes held just before it.
-export function loadStep(step: string) {
+// Notes a step of loading that is about to start, with the sizes held just before it. Sizing walks the whole scene, so
+// a step that comes many times in play leaves it out with 'sized' false.
+export function loadStep(step: string, sized = true) {
   const from = performance.now()
-  note(step, notes.weigh?.(notes.building))
+  note(step, sized ? notes.weigh?.(notes.building) : undefined)
   if (notes.visit) notes.visit.costMs += Math.round(performance.now() - from)
 }
 

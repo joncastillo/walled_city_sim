@@ -83,16 +83,23 @@ export async function loadAreaLight(areas: Area[], { urls: files, infos }: AreaF
 export function updateAreaLight(pos: T.Vector3) {
   for (const one of loaded) {
     if (one.wanted || !one.area.inside.some(box => box.distanceToPoint(pos) < reach)) continue
-    one.wanted = true
-    // Phones and middling cards take the half size copy. ?<name>map= names another for comparison (dev only).
-    const url = (import.meta.env.DEV && new URLSearchParams(location.search).get(one.area.name + 'map'))
-      || one.files['./area-light/' + one.area.name + (tier === 'high' ? '-light.webp' : '-light-1024.webp')]
-    sceneImage(url).then(image => {
-      one.map.dispose()
-      one.map.image = image
-      one.map.needsUpdate = true
-    }).catch(() => { one.wanted = false })
+    fetchLight(one)
   }
+}
+
+// Fetches the light of every place, for a page that writes the finished street into files (engine/ready-made/).
+export const allAreaLight = () => Promise.all(loaded.map(fetchLight))
+
+function fetchLight(one: (typeof loaded)[0]) {
+  one.wanted = true
+  // Phones and middling cards take the half size copy. ?<name>map= names another for comparison (dev only).
+  const url = (import.meta.env.DEV && new URLSearchParams(location.search).get(one.area.name + 'map'))
+    || one.files['./area-light/' + one.area.name + (tier === 'high' ? '-light.webp' : '-light-1024.webp')]
+  return sceneImage(url).then(image => {
+    one.map.dispose()
+    one.map.image = image
+    one.map.needsUpdate = true
+  }).catch(() => { one.wanted = false })
 }
 
 const label = (mesh: T.Object3D) => {

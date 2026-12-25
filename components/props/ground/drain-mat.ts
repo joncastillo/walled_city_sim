@@ -1,13 +1,12 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { lampSmears, puddle } from './index'
 
-// A stamped drain mat (P26): a pale plate pierced by rows of slots with pressed-up lips, a stud between
-// each pair, worn unevenly. Water shows black in the holes. Metres, centred, floor at y = 0.
-
-const THICK = .009
+// A stamped drain mat (P26): one pressed sheet, pierced by rows of slots whose edges are punched up into
+// lips, a domed stud between each pair, a raised stiffening bead and a turned-down edge. Silt lies round
+// every raised part and the tops are rubbed bright. Water shows black in the holes. Metres, centred,
+// floor at y = 0.
 
 function grime(seed: number) {
   return canvasMap(768, 480, c => {
@@ -32,57 +31,172 @@ function grime(seed: number) {
   })
 }
 
+const TOP = .009
+
+// Points round a rounded rectangle, anticlockwise seen from above. Every call with the same counts gives
+// matching points, so two outlines can be joined into a band.
+function outline(cx: number, cz: number, hw: number, hd: number, radius: number, bend: number, along = 1) {
+  const points: [number, number][] = []
+  const corners = [[1, -1], [-1, -1], [-1, 1], [1, 1]]
+  for (let q = 0; q < 4; q++) {
+    for (let i = 0; i <= bend; i++) {
+      const a = (q + i / bend) * Math.PI / 2
+      points.push([cx + corners[q][0] * (hw - radius) + Math.cos(a) * radius, cz + corners[q][1] * (hd - radius) - Math.sin(a) * radius])
+    }
+    // Extra points on the straight side that follows, so a long edge can bend with the sheet.
+    const next = corners[(q + 1) % 4], end = (q + 1) * Math.PI / 2
+    const [fx, fz] = points[points.length - 1]
+    const tx = cx + next[0] * (hw - radius) + Math.cos(end) * radius, tz = cz + next[1] * (hd - radius) - Math.sin(end) * radius
+    for (let i = 1; i < along; i++) points.push([fx + (tx - fx) * i / along, fz + (tz - fz) * i / along])
+  }
+  return points
+}
+
+// Collects the sheet as one indexed surface. The vertex tone darkens silted feet and brightens rubbed tops.
+function sheet() {
+  const at: number[] = [], tone: number[] = [], index: number[] = []
+  const flats: number[] = []
+  const add = (points: [number, number][], y: number | ((i: number) => number), shade: number, rust = 0) => points.map(([x, z], i) => {
+    at.push(x, typeof y === 'number' ? y : y(i), z)
+    tone.push(shade, shade * (.985 - rust * .3), shade * (.955 - rust * .55))
+    return at.length / 3 - 1
+  })
+  // Joins an outer loop to the loop inside it; the face looks up, or into the hole where it goes down.
+  const band = (outer: number[], inner: number[]) => outer.forEach((a, i) => {
+    const j = (i + 1) % outer.length
+    index.push(a, outer[j], inner[i], inner[i], outer[j], inner[j])
+  })
+  // The flat of the sheet: everything inside the contour except the holes.
+  const flat = (contour: [number, number][], holes: [number, number][][]) => {
+    const flatten = (loop: [number, number][]) => loop.map(([x, z]) => new T.Vector2(x, -z))
+    const faces = T.ShapeUtils.triangulateShape(flatten(contour), holes.map(flatten))
+    const ids = add([contour, ...holes].flat(), TOP, 1)
+    flats.push(...ids)
+    for (const [a, b, c] of faces) {
+      const [p, q, s] = [a, b, c].map(i => ids[i] * 3)
+      const up = (at[q + 2] - at[p + 2]) * (at[s] - at[p]) - (at[q] - at[p]) * (at[s + 2] - at[p + 2])
+      index.push(ids[a], ids[up > 0 ? b : c], ids[up > 0 ? c : b])
+    }
+  }
+  return { at, tone, index, flats, add, band, flat }
+}
+
 export function drainMat(wide = .9, long = .55, seed = 61) {
   const g = new T.Group(), r = random(seed)
   const cols = Math.round(wide / .068), rows = Math.round(long / .05)
   const cw = (wide - .04) / cols, ch = (long - .036) / rows
-  const rounded = (path: T.Path, x: number, y: number, w: number, h: number, c: number) => {
-    path.moveTo(x + c, y); path.lineTo(x + w - c, y); path.quadraticCurveTo(x + w, y, x + w, y + c)
-    path.lineTo(x + w, y + h - c); path.quadraticCurveTo(x + w, y + h, x + w - c, y + h)
-    path.lineTo(x + c, y + h); path.quadraticCurveTo(x, y + h, x, y + h - c)
-    path.lineTo(x, y + c); path.quadraticCurveTo(x, y, x + c, y)
-    return path
-  }
-  const plate = rounded(new T.Shape(), -wide / 2, -long / 2, wide, long, .03) as T.Shape
-  const lips: T.BufferGeometry[] = [], studs: T.BufferGeometry[] = []
   const slot = [cw * .34, ch * .56]
+  const skinned = sheet(), holes: [number, number][][] = []
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x = -wide / 2 + .02 + i * cw + cw * .12, z = -long / 2 + .018 + j * ch + (ch - slot[1]) / 2
-    // Trodden most toward the middle; a silted slot here and there shows no hole.
-    const trod = Math.max(0, 1 - Math.hypot((x + .08) / wide, z / long) * 2.4)
-    const silted = r() < .07
-    if (!silted) plate.holes.push(rounded(new T.Path(), x, z, slot[0], slot[1], .004))
-    const lip = rounded(new T.Shape(), x - .0045, z - .0045, slot[0] + .009, slot[1] + .009, .007) as T.Shape
-    lip.holes.push(rounded(new T.Path(), x, z, slot[0], slot[1], .004))
-    const high = .0045 * (1 - trod * .75) * (.6 + r() * .6)
-    const raised = new T.ExtrudeGeometry(lip, { depth: high, bevelEnabled: true, bevelSize: .0014, bevelThickness: .0014, bevelOffset: -.0014, bevelSegments: 1, curveSegments: 3 })
-    lips.push(raised.translate(0, 0, -THICK - high))
-    if (r() < .1) continue
-    const size = cw * (.14 + r() * .08), up = .004 + r() * .007 * (1 - trod * .7)
-    const stud = new T.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(size, up, size * (1 + r() * .45))
-    studs.push(stud.rotateY((r() - .5) * .5).translate(x + slot[0] + (cw - slot[0]) * .52 + (r() - .5) * .006, THICK, -(z + slot[1] / 2 + (r() - .5) * .008)).toNonIndexed())
+    const mx = x + slot[0] / 2, mz = z + slot[1] / 2
+    // Trodden most toward the middle, where the lips are beaten low and rubbed brightest.
+    const trod = Math.max(0, 1 - Math.hypot((mx + .08) / wide, mz / long) * 2.4)
+    const silted = r() < .09
+    const high = .007 * (1 - trod * .55) * (.7 + r() * .45)
+    // One side of a lip is often trodden over or left proud by the punch.
+    const lean = r() * Math.PI * 2, bent = .15 + r() * .35
+    const loop = (off: number) => outline(mx, mz, slot[0] / 2 + off, slot[1] / 2 + off, .0035 + Math.max(0, off) * .7, 3)
+    const foot = loop(.0082)
+    const crest = (part: number) => {
+      const torn = foot.map(() => .86 + r() * .28)
+      return (k: number) => TOP + high * part * torn[k] * (1 + bent * Math.cos(k / torn.length * Math.PI * 2 - lean))
+    }
+    holes.push(foot)
+    // Most crests are rubbed to bright metal; the rest have rusted where the punch broke the coating.
+    const rust = r() < .2 ? .5 + r() * .5 : 0
+    const gleam = rust ? 1.05 : 1.65 + trod * .45 + r() * .25
+    const rings = [
+      skinned.add(foot, TOP, 1),
+      skinned.add(loop(.0062), TOP + .0002, .42 + r() * .2),
+      skinned.add(loop(.0042), TOP + high * .3, .72),
+      skinned.add(loop(.0028), crest(.82), .9, rust),
+      skinned.add(loop(.0017), crest(1), gleam, rust),
+      skinned.add(loop(.0005), crest(.98), gleam * .9, rust),
+      skinned.add(loop(-.0001), crest(.76), .5, rust),
+    ]
+    if (silted) {
+      // Mud and grit pack the slot nearly to the top.
+      rings.push(skinned.add(loop(-.0006), TOP - .0006, .2))
+      const middle = skinned.add(loop(-.0006).map(() => [mx, mz] as [number, number]), TOP + .0006, .34)
+      rings.push(middle)
+    } else rings.push(skinned.add(loop(0), TOP - .0052, .1))
+    for (let k = 1; k < rings.length; k++) skinned.band(rings[k - 1], rings[k])
+
+    if (r() < .08) continue
+    const sx = x + slot[0] + (cw - slot[0]) / 2 + (r() - .5) * .0016, sz = mz + (r() - .5) * .006
+    const size = Math.min(.0086, cw * (.11 + r() * .03)), deep = size * (1 + r() * .35), up = (.0035 + r() * .0035) * (1 - trod * .6)
+    const round = (k: number) => outline(sx, sz, size * k, deep * k, size * k * .96, 4)
+    const base = round(1.3)
+    holes.push(base)
+    const boss = [
+      skinned.add(base, TOP, 1),
+      skinned.add(round(1.08), TOP + .0002, .46 + r() * .2),
+      skinned.add(round(.9), TOP + up * .55, .86),
+      skinned.add(round(.58), TOP + up * .92, 1.1 + trod * .2),
+      skinned.add(round(.1), TOP + up, 1.3 + trod * .35),
+    ]
+    for (let k = 1; k < boss.length; k++) skinned.band(boss[k - 1], boss[k])
+    const tip = skinned.add([[sx, sz]], TOP + up, 1.3 + trod * .35)[0]
+    boss[4].forEach((a, k) => skinned.index.push(a, boss[4][(k + 1) % boss[4].length], tip))
   }
-  const face = new T.ExtrudeGeometry(plate, { depth: THICK, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -THICK)
-  // Shapes are drawn in X and floor Z; turning by +90 degrees lays them down with the extrusion upward.
-  const flat = mergeGeometries([face, ...lips]).rotateX(Math.PI / 2)
-  const heads = mergeGeometries(studs)
-  heads.scale(1, 1, 1)
-  const all = mergeGeometries([flat, heads])
-  const p = all.attributes.position, uv = all.attributes.uv
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i)
-    uv.setXY(i, x / wide + .5, .5 - z / long)
-    // Bowed by use, one corner kicked up.
-    const lift = Math.max(0, x / wide + z / long - .62) ** 2 * .12 + Math.sin(x * 9 + 1) * Math.sin(z * 11) * .0015
-    p.setY(i, p.getY(i) + lift + .003)
+  // Turned-down edge, then the pressed bead that stiffens the sheet.
+  const inset = (by: number) => outline(0, 0, wide / 2 - by, long / 2 - by, .032 - by, 5, 14)
+  // Its cut edge reaches down to the floor the mat is laid on, 4 mm below the origin's height.
+  const border = [[0, -.0038, .45], [.0012, TOP - .0006, .95], [.0028, TOP, 1.18], [.0062, TOP + .0002, .55],
+    [.0082, TOP + .0028, 1.02], [.0108, TOP + .0034, 1.3], [.0134, TOP + .0026, .96], [.0156, TOP + .0002, .5], [.0172, TOP, 1]]
+    .map(([by, y, shade]) => skinned.add(inset(by), y, shade))
+  for (let k = 1; k < border.length; k++) skinned.band(border[k - 1], border[k])
+  skinned.flat(inset(.0172), holes)
+  // Grit caught on the flat, thickest on the silted side; none of it lies across a slot or a stud.
+  const taken = holes.map(loop => {
+    const xs = loop.map(p => p[0]), zs = loop.map(p => p[1])
+    return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+  })
+  for (let i = 0, laid = 0; i < 3000 && laid < 150; i++) {
+    const x = (r() - .5) * (wide - .044), z = (r() - .5) * (long - .044), size = .0008 + r() ** 3 * .0028
+    if (r() > .25 + .75 * T.MathUtils.smoothstep(-x / wide + z / long * .6, -.3, .4)) continue
+    if (taken.some(([x0, x1, z0, z1]) => x > x0 - size && x < x1 + size && z > z0 - size && z < z1 + size)) continue
+    const turn = r() * 6, shade = .22 + r() * .5 + (r() < .08 ? 1 : 0)
+    const foot = skinned.add([0, 1, 2, 3, 4].map(k => {
+      const a = turn + k / 5 * Math.PI * 2, far = size * (.6 + r() * .4)
+      return [x + Math.cos(a) * far, z - Math.sin(a) * far] as [number, number]
+    }), TOP + .0001, shade * .8, .4)
+    const tip = skinned.add([[x, z]], TOP + size * (.45 + r() * .4), shade, .4)[0]
+    foot.forEach((a, k) => skinned.index.push(a, foot[(k + 1) % 5], tip))
+    laid++
   }
+
+  const all = new T.BufferGeometry(), uv: number[] = []
+  const at = skinned.at, tone = skinned.tone
+  // Bowed by use, one corner kicked up. The sheet never dips into the wet gap under it.
+  const lift = (x: number, z: number) => Math.max(0, x / wide + z / long - .62) ** 2 * .12 + Math.sin(x * 9 + 1) * Math.sin(z * 11) * .0012 + .0015
+  for (let i = 0; i < at.length; i += 3) {
+    const x = at[i], z = at[i + 2]
+    uv.push(x / wide + .5, .5 - z / long)
+    at[i + 1] += lift(x, z)
+    // Silt washes toward the low side and dulls whatever stands there.
+    const damp = 1 - .34 * T.MathUtils.smoothstep(-x / wide + z / long * .6 + Math.sin(x * 23 + z * 17) * .09, .18, .6)
+    for (let k = 0; k < 3; k++) tone[i + k] *= damp
+  }
+  all.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  all.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  all.setAttribute('color', new T.Float32BufferAttribute(tone, 3))
+  all.setIndex(skinned.index)
   all.computeVertexNormals()
+  // The flat is cut into long slivers between the holes; give it the true slope of the bow so none shows.
+  const normal = all.attributes.normal, up = new T.Vector3()
+  for (const i of skinned.flats) {
+    const x = at[i * 3], z = at[i * 3 + 2], e = .001
+    up.set((lift(x - e, z) - lift(x + e, z)) / (2 * e), 1, (lift(x, z - e) - lift(x, z + e)) / (2 * e)).normalize()
+    normal.setXYZ(i, up.x, up.y, up.z)
+  }
   const skin = grime(seed)
-  const mat = new T.Mesh(all, new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: 1.5, roughness: .36, metalness: .35, envMap: lampSmears(), envMapIntensity: .3 }))
+  const mat = new T.Mesh(all, new T.MeshStandardMaterial({ map: skin, vertexColors: true, bumpMap: skin, bumpScale: 1.5, roughness: .4, metalness: .35, envMap: lampSmears(), envMapIntensity: .3 }))
   mat.castShadow = mat.receiveShadow = true
   g.add(mat)
   // The sodden gap under it.
-  const under = new T.Mesh(new T.PlaneGeometry(wide - .012, long - .012).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#0b0a07', roughness: .1, metalness: .3 }))
+  const under = new T.Mesh(new T.PlaneGeometry(wide - .02, long - .02).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#0b0a07', roughness: .1, metalness: .3 }))
   under.position.y = .0028
   g.add(under)
   for (const [x, z, w, d] of [[-.34, .5, .3, .18], [.2, .52, .36, .16], [-.52, -.1, .14, .3]]) {

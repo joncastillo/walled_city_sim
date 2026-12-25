@@ -17,6 +17,10 @@ export function runsDay(crew: T.Object3D, day: Day) {
   crew.userData.day = day
   days.push(crew)
 }
+// Their place is taken out of the scene.
+export function endDays(root: T.Object3D) {
+  root.traverse(one => { if (days.includes(one)) days.splice(days.indexOf(one), 1) })
+}
 
 // Where a hand works: a point, the way its fingers and palm face as the person sees them, and how closed it is.
 // A null is a hand left to the take.

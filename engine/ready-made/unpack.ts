@@ -1,0 +1,146 @@
+import * as T from 'three'
+import { forgetPicture, pictureAt } from '../view-pictures'
+import { gunzipSync } from 'three/addons/libs/fflate.module.js'
+import { isPacked } from '../packed-models'
+import { letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
+import { finishes, type FinishName } from './finishes'
+import { uniformNamed } from './live-uniforms'
+import { readValues, setValues } from './values'
+
+// Reads a finished part of the world (pack.ts). Nothing is built, painted or merged here: the numbers go to the
+// graphics card straight from the file, so a phone needs little more memory than what it then shows.
+
+// Not with the browser's own unpacking: Safari hands that out in blocks of 16 KB and is slow to take them back. After 400
+// pieces they came to 400 MB, on 2026-12-26. This writes into one list of the right size.
+export const unzipped = (data: ArrayBuffer) => isPacked(data) ? gunzipSync(new Uint8Array(data)).buffer as ArrayBuffer : data
+
+export async function unpack(data: ArrayBuffer): Promise<T.Group> {
+  const file = unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
+  if (found !== letters) throw Error('Not a finished part of the world')
+  const contents: Contents = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, length)))
+  const base = 8 + length
+  // Each list is a copy: a view would hold the whole file in memory for as long as one shape of it is still read.
+  const list = ([kind, start, count]: Numbers) => new lists[kind](file, base + start, count).slice()
+  const corners = ({ numbers, size, normalized, half }: Corners) => {
+    const Kind = half ? T.Float16BufferAttribute : T.BufferAttribute
+    // Float16BufferAttribute copies what it is given.
+    const one = new Kind(half ? 0 as never : list(numbers), size, normalized)
+    if (half) Object.assign(one, { array: list(numbers), count: numbers[2] / size })
+    return one
+  }
+
+  const shapes = contents.shapes.map(({ corners: all, order, groups }) => {
+    const shape = new T.BufferGeometry()
+    for (const name in all) shape.setAttribute(name, corners(all[name]))
+    if (order) shape.setIndex(new T.BufferAttribute(list(order), 1))
+    for (const group of groups ?? []) shape.addGroup(...group)
+    return shape
+  })
+
+  const textures: T.Texture[] = [], names: string[] = []
+  for (const { picture, values } of contents.textures) {
+    const from = contents.pictures[picture], name = ('file' in from ? from.file : from.hash) + JSON.stringify(values)
+    let one = shared.get(name)
+    if (!one) shared.set(name, one = { users: 0, texture: textureOf(from, values) })
+    one.users++
+    names.push(name)
+    textures.push(await one.texture)
+  }
+  async function textureOf(from: Picture, { flipY, ...values }: Values) {
+    // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
+    const over = !!flipY && 'bytes' in from
+    const texture = 'file' in from ? pictureAt(from.key, from.file) : new T.Texture()
+    setValues(texture, values, { texture: number => textures[number], live })
+    texture.flipY = !!flipY && !over
+    // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
+    if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
+    if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
+    else if ('bytes' in from) texture.source = await decoded(from, over, new Uint8Array(file, base + from.start, from.bytes))
+    texture.needsUpdate = true
+    return texture
+  }
+  const reader = { texture: (number: number) => textures[number], live }
+
+  const materials = contents.finishes.map(({ type, values, shader, uniforms, notes }: Finish) => {
+    const material: T.Material = finishes[type as FinishName].make()
+    setValues(material, values, reader)
+    if (notes) material.userData = readValues(notes, reader)
+    if (shader !== undefined) {
+      const { key, vertex, fragment } = contents.shaders[shader]
+      const own: Record<string, T.IUniform> = {}
+      for (const [name, value] of Object.entries(uniforms ?? {})) {
+        const isLive = value !== null && typeof value === 'object' && 'live' in value
+        own[name] = isLive ? live(value.live) : { value: readValues({ value }, reader).value }
+      }
+      material.customProgramCacheKey = () => key
+      material.onBeforeCompile = made => {
+        made.vertexShader = vertex
+        made.fragmentShader = fragment
+        Object.assign(made.uniforms, own)
+      }
+    }
+    return material
+  })
+
+  const nodes: T.Object3D[] = []
+  for (const from of contents.nodes) {
+    const one = make(from)
+    nodes.push(one)
+    if (from.name) one.name = from.name
+    if (from.matrix) {
+      one.matrix.fromArray(from.matrix)
+      one.matrix.decompose(one.position, one.quaternion, one.scale)
+    }
+    if (from.still) one.matrixAutoUpdate = false
+    if (from.hidden) one.visible = false
+    if (from.shadows) [one.castShadow, one.receiveShadow] = from.shadows
+    if (from.order) one.renderOrder = from.order
+    if (from.layers) one.layers.mask = from.layers
+    if (from.notes) one.userData = readValues(from.notes, reader)
+    if ('partsOwner' in one.userData) one.userData.partsOwner = one.uuid
+    nodes[from.parent]?.add(one)
+  }
+  function make(from: Node) {
+    if (from.type === 'Group') return new T.Group()
+    if (from.type === 'PointLight' || from.type === 'SpotLight') {
+      const lamp = new T[from.type]()
+      setValues(lamp, from.values!, reader)
+      return lamp
+    }
+    const shape = shapes[from.shape!]
+    const finish = Array.isArray(from.finish) ? from.finish.map(one => materials[one]) : materials[from.finish!]
+    if (from.type === 'Mesh') return new T.Mesh(shape, finish)
+    const { numbers, size } = from.copies!, copies = new T.InstancedMesh(shape, finish, numbers[2] / size)
+    copies.instanceMatrix = new T.InstancedBufferAttribute(list(numbers), size)
+    if (from.tints) copies.instanceColor = new T.InstancedBufferAttribute(list(from.tints.numbers), from.tints.size)
+    return copies
+  }
+  held.set(nodes[0], names)
+  return nodes[0] as T.Group
+}
+
+function live(name: string): T.IUniform {
+  const uniform = uniformNamed(name)
+  if (!uniform) throw Error('No live uniform is called ' + name)
+  return uniform
+}
+
+// Files that hold the same picture show one texture, which is sent to the graphics card once. Its points are given back
+// after that, so a second texture of the same points would come out black.
+const shared = new Map<string, { users: number, texture: Promise<T.Texture> }>(), held = new WeakMap<T.Object3D, string[]>()
+
+// For a part that was taken out of the scene. It is read from its file again when it returns.
+export function forget(root: T.Object3D) {
+  for (const name of held.get(root) ?? []) {
+    const one = shared.get(name)!
+    if (--one.users) continue
+    shared.delete(name)
+    one.texture.then(texture => { texture.dispose(); forgetPicture(texture) })
+  }
+  held.delete(root)
+}
+
+async function decoded(from: Extract<Picture, { bytes: number }>, over: boolean, bytes: Uint8Array<ArrayBuffer>) {
+  return new T.Source(await createImageBitmap(new Blob([bytes], { type: from.type }),
+    { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+}

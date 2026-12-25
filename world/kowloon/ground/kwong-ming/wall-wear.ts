@@ -7,29 +7,56 @@ import { crack, repair, spall } from '../../../../components/architecture/wall-d
 import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { dampCourse, dampStain } from '../../../../components/architecture/wall-decay/damp-course'
+import { wornBlock } from '../../../../components/architecture/worn-stone'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 // Where each lane wall has failed. All damage is invented; positions keep clear of fittings.
 // u runs right as seen from the lane and v up, in metres from the middle of the face.
 
-// The postman's recesses: a cast lintel over each steel door, a damp course and lifted coat.
+// The postman's recesses: a damp course broken at the foot, its tide mark, lifted coat and cracks.
 export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: number, index: number) {
   const inward = side < 0 ? '+x' : '-x', half = length / 2, seed = (side < 0 ? 310 : 340) + index * 7
-  const tint = '#565048'
-  plinth(piece, inward, -half + .006, half - .006, -1.615, .19, seed, tint)
-  if (length < .4) return
+  // Coats bared in this shade are duller than in the open lane, and the sooted west pier duller still.
+  const tint = side < 0 ? '#8f897d' : '#b4ada0', foot = .006 - piece.position.y
+  const own = piece.material, from = g.children.length
+  // The course stops short of the door's cast jamb. u runs toward +z on the east wall and -z on the west.
+  const door = (index ? -1 : 1) * side, start = -half + (door < 0 ? .082 : .006), end = half - (door > 0 ? .082 : .006)
+  dampStain(piece, inward, { from: start, to: end, foot, height: .48, seed: seed + 4 })
+  dampCourse(piece, inward, { from: start, to: end, foot, height: .2, seed: seed + 5, tint })
   // The west bay's far piece carries the door number: leave its upper coat whole.
-  if (side > 0 || index) spall(piece, inward, { u: (index ? -.12 : .1) * side, v: .98, w: Math.min(.36, length * .45), h: .24, seed: seed + 1, tint }, .012)
-  spall(piece, inward, { u: (index ? .1 : -.14) * side, v: -1.12, w: Math.min(.46, length * .5), h: .3, seed: seed + 2, tint }, .01)
+  if (side > 0 || index) spall(piece, inward, { u: (index ? -.12 : .1) * side, v: .98, w: Math.min(.36, length * .45), h: .24, seed: seed + 1, tint }, .008)
+  // Low on the west pier the render has already fallen to the blockwork (postman.ts).
+  if (side > 0) spall(piece, inward, { u: index ? .1 : -.06, v: -.94, w: Math.min(.4, length * .5), h: .26, seed: seed + 2, tint }, .008)
   crack(piece, inward, [(index ? .2 : -.18) * side, 1.55], [(index ? .02 : .04) * side, .92], seed + 3)
+  // Settlement runs up and away from the corner of the door head.
+  const head = door * (half - .03)
+  crack(piece, inward, [head, .84], [head - door * Math.min(.34, length * .4), 1.34], seed + 8, .005)
+  // The patches take as much of their own colour as the wall behind them does, or they stand out black.
+  for (const part of g.children.slice(from) as T.Mesh[]) {
+    tag(part, 'lane-recess-wall')
+    shadeLift(part, .09, part.material === own ? side < 0 && index > 0 : true)
+  }
 }
 
+// Round each steel door: a cast lintel and jambs, chipped at their arrises. Given a `finish`, as on the west wall,
+// they are a painted steel surround instead, straight and shallow behind the latch keeper (west-doorway.ts).
 export function recessLintel(g: T.Group, face: number, side: number, door: number, finish?: T.Material) {
   const cast = finish ?? wallFinish('cement', 95, '#847e72', 1.3)
-  const head = tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
-  shadeLift(head, .11)
-  for (const z of [-.49, .49])
-    shadeLift(tag(box(g, [face - side * .008, 1.16, door + z], [.016, 2.29, .07], cast), 'lane-recess-wall'), .11)
+  const part = (deep: number, high: number, wide: number, y: number, z: number, seed: number,
+    segments: [number, number, number]) => {
+    const x = face - side * (deep / 2 + .001)
+    let mesh: T.Mesh
+    if (finish) mesh = box(g, [x, y, z], [deep, high, wide], finish)
+    else {
+      mesh = wornBlock(deep, high, wide, cast, seed, deep * .35, segments, deep * .3)
+      mesh.position.set(x, y, z)
+      g.add(mesh)
+    }
+    shadeLift(tag(mesh, 'lane-recess-wall'), .11)
+  }
+  part(finish ? .027 : .03, .15, 1.08, 2.377, door, 73, [2, 10, 64])
+  for (const [i, z] of [-.501, .501].entries())
+    part(finish ? .014 : .026, 2.28, .07, 1.159, door + z, 83 + i, [2, 120, 6])
 }
 
 // The blind east end of the north junction, faced straight on from the lane.

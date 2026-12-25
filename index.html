@@ -140,7 +140,6 @@
           <option value="off">Nearby photos off</option>
         </select>
         <button type="button" id="feedback-open">Feedback and bugs</button>
-        <button type="button" id="debug-send" title="Sends the steps of this visit and the names of your device and browser to the owner">Send debug info</button>
         <button type="button" id="locations-open">Locations</button>
         <a href="?area=lane" hidden>Original version</a>
         <a href="?preview=block" hidden>Experimental version</a>
@@ -187,7 +186,7 @@
     <script type="module">
       import { allowStartup } from './engine/startup-recovery.ts'
       import { beginVisit, loadStep } from './engine/debug-trail.ts'
-      import { sendButton, sendOnClick, showLastStop } from './engine/debug-send.ts'
+      import { sendButton, showLastStop } from './engine/debug-send.ts'
       const status = document.querySelector('#startup')
       // A retry loads the game's files under fresh addresses, and one of them can then load this launcher a
       // second time. Only the first one may start the game: two games in one page break each other.
@@ -195,7 +194,6 @@
       window.kowloonLaunched = true
       // Notes on this visit start before anything heavy loads, so a visit the phone stops can be read on the next one.
       beginVisit()
-      if (first) sendOnClick(document.querySelector('#debug-send'))
       // Shows where the last visit stopped, also on the screen that waits for a tap.
       function startAllowed() {
         const allowed = allowStartup(status)

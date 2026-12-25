@@ -1,3 +1,4 @@
+import { alive } from '../../../../engine/ready-made/alive'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { crossHead } from '../../../../components/plumbing/bib-tap'
@@ -47,7 +48,8 @@ export function fallingStream(mouth: T.Vector3, floor: number) {
 
 // Both taps use the same turn, falling water, and ripples at the impact point.
 // floor is the surface the water strikes. Give vessel, its radius, when that is water standing in a bucket.
-export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:number, open:boolean, vessel = 0) {
+export const runningWater = alive('running-water', (scene:T.Object3D, at:T.Vector3, end:T.Vector3, floor:number, open:boolean,
+  vessel:number = 0) => {
   const basin = floor > .1 && !vessel
   const name = basin ? 'lane-basin-tap' : 'tap'
   const handle = new T.Group()
@@ -98,4 +100,4 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   update(0)
   handle.name = basin ? 'basin-tap' : 'street-tap'
   handle.userData = { update, toggle:()=>{open=!open}, isOpen:()=>open }
-}
+}, { always: true })

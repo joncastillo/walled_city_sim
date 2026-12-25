@@ -1,6 +1,7 @@
 import * as T from 'three'
 // The node tests load this file by itself, so the file name is written out in full.
 import { sentToCard } from './three-internals.ts'
+import { making } from './quality.ts'
 
 // Keeps the pictures of a scene within what a phone's memory holds. 'fitTextures' shrinks every picture above a
 // limit once the scene is built, and on the lightest setting swaps surface detail maps for one flat pixel.
@@ -26,6 +27,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
   const seen = new Set<T.Material>()
   let nextPass = 0
   return (time: number) => {
+    if (making) return
     if (!pending.length) {
       if (time < nextPass) return
       pending.push(scene)
@@ -97,7 +99,7 @@ export function fitTextures(scene: T.Object3D, limit = 512, safe = false, paintL
       }
     }
   })
-  if (limit <= 512 && typeof HTMLCanvasElement !== 'undefined') releaseStaticCanvases(seen)
+  if (!making && limit <= 512 && typeof HTMLCanvasElement !== 'undefined') releaseStaticCanvases(seen)
 }
 
 // Release the drawing surface only after WebGL has copied every pixel.

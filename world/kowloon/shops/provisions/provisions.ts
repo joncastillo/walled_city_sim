@@ -26,6 +26,9 @@ import { chipString } from './shelf-prices'
 //<mung-beans
 import { beanSack } from './bean-sack'
 //mung-beans>
+//<dried-shrimp
+import { shrimpSpill } from '../shared/dried-shrimp'
+//dried-shrimp>
 import { sections } from '../shared/said'
 import { hungRail } from './hung-rail'
 //<coil-boxes
@@ -170,6 +173,15 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
       }
       if(rows>2 && row===2 && seed!==1){
         dryGoods(g,y+.039/2,seed)
+        //<dried-shrimp
+        // Spilt on the floor in front, clear of the mung bean sack and the tea's slatted board.
+        g.updateMatrix()
+        const at=new T.Vector3()
+        shrimpSpill(g,seed*10+(yaw>0?1:0),(sx,sz)=>{
+          at.set(sx,0,sz).applyMatrix4(g.matrix)
+          return Math.hypot(at.x-3.17,at.z-.53)>.19 && !(at.x>2.4 && at.x<2.97 && at.z>.41 && at.z<.6)
+        })
+        //dried-shrimp>
         stocked('shop-dried-shrimp')
         continue
       }

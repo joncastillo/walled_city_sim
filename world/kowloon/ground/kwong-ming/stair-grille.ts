@@ -103,39 +103,152 @@ export function stairGrille(o: T.Object3D, seed: number) {
 }
 
 // The steel drum P24 shows standing in front of the grille. Kept separate, so a doorway can be left clear.
+export const drumSize = { radius: .17, high: 1.25, reach: .181 }
+
 export function grilleDrum(o: T.Object3D, x: number, z: number) {
-  const radius = .17, high = 1.25
-  const map = canvasMap(256, 512, c => {
-    const r = random(71)
-    c.fillStyle = '#7c3650'; c.fillRect(0, 0, 256, 512)
-    for (let i = 0; i < 240; i++) {
-      const x = r() * 256, y = r() * 512, R = 5 + r() * r() * 46, g = c.createRadialGradient(x, y, 0, x, y, R)
-      g.addColorStop(0, ['rgba(36,12,42,.55)', 'rgba(168,66,54,.5)', 'rgba(188,150,190,.3)'][i % 3]); g.addColorStop(1, 'rgba(90,40,70,0)')
-      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
-    }
-    for (let i = 0; i < 1800; i++) { c.fillStyle = i % 2 ? 'rgba(22,6,20,.55)' : 'rgba(206,150,170,.35)'; c.fillRect(r() * 256, r() * 512, 2, 2 + r() * 4) }
-  })
-  const skin = new T.MeshStandardMaterial({ map, roughness: .46, metalness: .35, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
+  const { radius, high } = drumSize
+  const { map, rough, relief } = drumPaint(71)
+  const skin = new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, bumpMap: relief, bumpScale: 1.5,
+    metalness: .35, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
   // The side, turned in one piece: rolled chimes at head and foot and two swaged hoops.
-  const side: [number, number][] = [[radius - .012, 0], [radius + .008, .006], [radius + .008, .022], [radius - .002, .032]]
-  for (const v of [.34, .67]) side.push([radius - .002, high * v - .03], [radius + .011, high * v - .012], [radius + .003, high * v], [radius + .011, high * v + .012], [radius - .002, high * v + .03])
-  side.push([radius - .002, high - .032], [radius + .009, high - .02], [radius + .009, high - .004], [radius - .002, high], [radius - .012, high - .004], [radius - .016, high - .022])
-  const body = new T.Mesh(new T.LatheGeometry(side.map(([a, b]) => new T.Vector2(a, b)), 36), skin)
-  // One knock has pushed the wall in above the lower hoop.
-  const p = body.geometry.attributes.position
+  const profile: [number, number][] = [[radius - .012, 0], [radius + .008, .006], [radius + .008, .022], [radius - .002, .032]]
+  for (const v of [.34, .67]) profile.push([radius - .002, high * v - .03], [radius + .011, high * v - .012], [radius + .003, high * v], [radius + .011, high * v + .012], [radius - .002, high * v + .03])
+  profile.push([radius - .002, high - .032], [radius + .009, high - .02], [radius + .009, high - .004], [radius - .002, high], [radius - .012, high - .004], [radius - .016, high - .022])
+  // The long straight runs are divided, so that a knock has something to push in.
+  const side = profile.flatMap(([a, b], i) => {
+    const next = profile[i + 1]
+    if (!next) return [new T.Vector2(a, b)]
+    const n = Math.max(1, Math.ceil(Math.abs(next[1] - b) / .025))
+    return Array.from({ length: n }, (_, k) => new T.Vector2(a + (next[0] - a) * k / n, b + (next[1] - b) * k / n))
+  })
+  // The turning starts at the back, where its join is out of sight.
+  const body = new T.Mesh(new T.LatheGeometry(side, 72, Math.PI), skin)
+  const p = body.geometry.attributes.position, uv = body.geometry.attributes.uv
+  // Each knock: its bearing, height, half width in radians, half height and depth.
+  const knocks = [[.55, .6, .6, .17, .032], [-.35, 1.05, .3, .07, .009], [1, .13, .4, .08, .012]]
   for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getX(i), p.getZ(i)), dent = .02 * Math.max(0, 1 - ((a - .5) / .5) ** 2 - ((p.getY(i) - .58) / .14) ** 2)
-    if (dent) p.setXYZ(i, p.getX(i) * (1 - dent / radius), p.getY(i), p.getZ(i) * (1 - dent / radius))
+    const a = Math.atan2(p.getX(i), p.getZ(i)), y = p.getY(i)
+    // The sheet is painted by true height, not by the step along the profile.
+    uv.setY(i, y / high)
+    let dent = 0
+    for (const [bearing, at, wide, tall, deep] of knocks) dent += deep * Math.max(0, 1 - ((a - bearing) / wide) ** 2 - ((y - at) / tall) ** 2)
+    if (dent) p.setXYZ(i, p.getX(i) * (1 - dent / radius), y, p.getZ(i) * (1 - dent / radius))
   }
   body.geometry.computeVertexNormals()
   body.position.set(x, 0, z)
   o.add(body)
-  const lid = new T.Mesh(new T.CircleGeometry(radius - .014, 36).rotateX(-Math.PI / 2), skin)
+  const top = drumLid(73)
+  const lid = new T.Mesh(new T.CircleGeometry(radius - .0162, 72).rotateX(-Math.PI / 2),
+    new T.MeshStandardMaterial({ map: top, bumpMap: top, bumpScale: 1, roughness: .7, metalness: .3 }))
   lid.position.set(x, high - .022, z)
   o.add(lid)
+  // A large and a small bung: a pressed collar on the lid and a flat-sided plug screwed into it.
   for (const [dx, dz, r] of [[-.08, .04, .028], [.09, -.02, .017]]) {
-    const bung = new T.Mesh(new T.CylinderGeometry(r, r, .012, 8), steel)
-    bung.position.set(x + dx, high - .018, z + dz)
-    o.add(bung)
+    for (const [wide, tall, up, sides] of [[r, .006, .0031, 20], [r * .62, .006, .0092, 6]]) {
+      const bung = new T.Mesh(new T.CylinderGeometry(wide * .92, wide, tall, sides), steel)
+      bung.position.set(x + dx, high - .022 + up, z + dz)
+      o.add(bung)
+    }
   }
+}
+
+// Old maroon enamel on the drum: colour, shine and relief painted from the same marks. Across is once round the
+// drum (1.07 m), down is its full height.
+function drumPaint(seed: number) {
+  const w = 1024, h = 1024, r = random(seed)
+  const row = (y: number) => (1 - y / drumSize.high) * h
+  const sheets = [0, 1, 2].map(() => Object.assign(document.createElement('canvas'), { width: w, height: h }))
+  const [colour, shine, height] = sheets.map(c => c.getContext('2d')!)
+  colour.fillStyle = '#86364c'; colour.fillRect(0, 0, w, h)
+  shine.fillStyle = '#6e6e6e'; shine.fillRect(0, 0, w, h)
+  height.fillStyle = '#808080'; height.fillRect(0, 0, w, h)
+  const blot = (c: CanvasRenderingContext2D, x: number, y: number, R: number, tone: string) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, R)
+    g.addColorStop(0, 'rgba(' + tone + ')'); g.addColorStop(1, 'rgba(' + tone.replace(/[^,]+$/, '0') + ')')
+    c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+  }
+  // Paint faded and darkened unevenly.
+  for (let i = 0; i < 260; i++) blot(colour, r() * w, r() * h, 12 + r() * r() * 130, ['38,10,30,.5', '170,74,62,.4', '186,146,160,.26'][i % 3])
+  // Enamel flaked to rust: thickest at the hoops, the chimes and the foot.
+  const lines = [.015, .425, .838, 1.235]
+  const flake = (x: number, y: number, size: number) => {
+    const shape = Array.from({ length: 13 }, (_, k) => { const a = k / 13 * Math.PI * 2, d = size * (.35 + r() * .9); return [x + Math.cos(a) * d, y + Math.sin(a) * d * .75] })
+    for (const [c, tone, dy] of [[colour, 'rgba(206,150,138,.8)', 1.8], [colour, ['#7e401c', '#a05c28', '#4a281c'][Math.floor(r() * 3)], 0],
+      [shine, '#f0f0f0', 0], [height, '#585858', 0]] as const) {
+      c.fillStyle = tone; c.beginPath()
+      for (const [px, py] of shape) c.lineTo(px, py + dy)
+      c.fill()
+    }
+    for (let i = 0; i < size; i++) {
+      colour.fillStyle = i % 2 ? 'rgba(36,16,10,.8)' : 'rgba(182,100,46,.8)'
+      colour.fillRect(x + (r() - .5) * size * 1.4, y + (r() - .5) * size, 1.5 + r() * 2, 1.5 + r() * 2)
+    }
+  }
+  for (let i = 0; i < 150; i++) flake(r() * w, row(lines[i % 4]) + (r() - .5) * 30, 3 + r() * r() * 22)
+  for (let i = 0; i < 34; i++) flake(r() * w, r() * h, 4 + r() * r() * 38)
+  for (let i = 0; i < 70; i++) flake(r() * w, row(r() * r() * .2), 3 + r() * r() * 22)
+  // Rain has carried the rust down from the rim and both hoops.
+  for (let i = 0; i < 90; i++) {
+    const x = r() * w, y = row(lines[1 + i % 3]) + 6, long = 25 + r() * r() * 230, run = colour.createLinearGradient(0, y, 0, y + long)
+    run.addColorStop(0, 'rgba(150,76,34,.75)'); run.addColorStop(1, 'rgba(120,60,30,0)')
+    colour.fillStyle = run; colour.fillRect(x, y, 1.5 + r() * r() * 9, long)
+  }
+  // Scrapes from barrows and carried loads, bright where they reached bare steel.
+  for (let i = 0; i < 80; i++) {
+    const x = r() * w, y = row(.3 + r() * .55), long = 12 + r() * r() * 110, fall = (r() - .35) * .4
+    for (const [c, tone] of [[colour, i % 3 ? 'rgba(196,150,150,.55)' : 'rgba(178,170,160,.8)'], [height, '#6a6a6a']] as const) {
+      c.strokeStyle = tone; c.lineWidth = .8 + r() * 1.6
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + long, y + long * fall); c.stroke()
+    }
+  }
+  // Hoop crests rubbed bare, and the welded seam down one side.
+  for (let i = 0; i < 180; i++) {
+    colour.fillStyle = ['rgba(160,148,138,.7)', 'rgba(94,44,24,.8)'][i % 2]
+    colour.fillRect(r() * w, row(lines[1 + i % 2] + (r() < .5 ? .012 : -.012)), 4 + r() * 22, 2 + r() * 2)
+  }
+  for (const [c, tone, x, wide] of [[height, '#b8b8b8', 190, 5], [colour, 'rgba(28,8,18,.6)', 196, 3], [colour, 'rgba(178,118,112,.5)', 189, 2]] as const) {
+    c.fillStyle = tone; c.fillRect(x, 0, wide, h)
+  }
+  // Grey dust settled on the ledges, lane mud splashed up the foot.
+  for (const y of [.047, .455, .868]) for (let i = 0; i < 70; i++) blot(colour, r() * w, row(y - .006) + r() * 4, 3 + r() * 9, '154,140,124,.34')
+  for (let i = 0; i < 2600; i++) {
+    const x = r() * w, y = row(r() * r() * r() * .32), size = 1 + r() * r() * 6
+    colour.fillStyle = i % 3 ? 'rgba(64,50,38,.75)' : 'rgba(150,132,108,.6)'; colour.fillRect(x, y, size, size * .8)
+    shine.fillStyle = '#e0e0e0'; shine.fillRect(x, y, size, size * .8)
+  }
+  for (let i = 0; i < 7000; i++) {
+    colour.fillStyle = i % 2 ? 'rgba(20,6,16,.5)' : 'rgba(206,150,160,.3)'
+    colour.fillRect(r() * w, r() * h, 1 + r() * 1.5, 1 + r() * 2.5)
+  }
+  const [map, rough, relief] = sheets.map((sheet, i) => {
+    const texture = canvasMap(w, h, c => c.drawImage(sheet, 0, 0))
+    if (i) texture.colorSpace = T.NoColorSpace
+    return texture
+  })
+  return { map, rough, relief }
+}
+
+// The head of the drum: dust, the tide marks of rain that stood there and rust round the rim.
+function drumLid(seed: number) {
+  return canvasMap(384, 384, c => {
+    const r = random(seed)
+    c.fillStyle = '#74334a'; c.fillRect(0, 0, 384, 384)
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 384, y = r() * 384, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, ['rgba(150,128,106,.55)', 'rgba(42,16,22,.6)', 'rgba(132,66,30,.6)'][i % 3]); g.addColorStop(1, 'rgba(116,66,50,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (const [R, x] of [[96, 214], [62, 226], [128, 204]]) {
+      c.strokeStyle = 'rgba(186,166,136,.16)'; c.lineWidth = 3 + r() * 7
+      c.beginPath()
+      for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 2, d = R * (1 + .07 * Math.sin(a * 5 + R)); c.lineTo(x + Math.cos(a) * d, 200 + Math.sin(a) * d * .85) }
+      c.stroke()
+    }
+    c.strokeStyle = 'rgba(112,54,24,.85)'; c.lineWidth = 20
+    c.beginPath(); c.arc(192, 192, 182, 0, Math.PI * 2); c.stroke()
+    for (let i = 0; i < 3000; i++) {
+      c.fillStyle = ['rgba(28,14,12,.6)', 'rgba(176,160,138,.5)', 'rgba(150,80,36,.55)'][i % 3]
+      c.fillRect(r() * 384, r() * 384, 1 + r() * r() * 5, 1 + r() * r() * 4)
+    }
+  })
 }

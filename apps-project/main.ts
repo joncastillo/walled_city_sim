@@ -4,12 +4,13 @@ import { arrivals } from '../engine/arrivals'
 import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
 import { entities, forgetParts } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
-import { bareUpstairs, configureTextures, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
+import { bareUpstairs, configureTextures, making, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
 import { dropSentBatches, releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { picturesAhead } from '../engine/send-pictures'
 import { shareBuffers } from '../engine/shared-buffers'
 import { freeAtOnce } from '../engine/free-memory'
+import { limitShaders } from '../engine/old-shaders'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
@@ -23,6 +24,7 @@ import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { frameLimit, frameSetting } from '../engine/frame-limit'
 import { viewScale } from '../engine/view-scale'
+import { waitingGame } from './waiting'
 import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from '../engine/loading-steps'
 import { sendButton } from '../engine/debug-send'
 import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
@@ -42,6 +44,8 @@ const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
 // Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
 // ?free=later leaves finished lists to the browser, to compare.
+// ?shaders=keep never gives one back, to compare.
+if (safe && new URLSearchParams(location.search).get('shaders') !== 'keep') limitShaders(renderer, 300)
 freeAtOnce(safe && new URLSearchParams(location.search).get('free') !== 'later')
 if (safe && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
@@ -56,7 +60,7 @@ function describeForDebug() {
   weighWith(building => sceneWeight(scene, ...(building ? [building] : [])))
   // The screen that says so (engine/quality.ts) is written first, so the button that sends the notes goes under it.
   canvas.addEventListener('webglcontextlost', () => {
-    loadStep('the graphics card dropped the game')
+    loadStep('the graphics were lost')
     document.querySelector('#startup')!.append(sendButton())
   })
 }
@@ -88,7 +92,8 @@ if (adjustable && !fallback) {
   if (!choice) {
     try { choice = localStorage.getItem('resolution') } catch { /* Optional. */ }
   }
-  if (choice === 'sharp') {
+  // The sharper view unless the player chose the other one.
+  if (choice !== 'auto') {
     resolution.value = 'sharp'
     adaptive = phoneScale(false, true)
   }
@@ -172,7 +177,7 @@ export async function start() {
   // A desktop at High with full loading finishes them all on the loading screen, so no frame of play pays for one.
   // ?paint=later is the old way.
   const paintFirst = tier === 'high' && !mobile && loadMode === 'full' && query.get('paint') !== 'later'
-  if (!mode && !query.has('studyCapture') && !paintFirst) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
+  if (!mode && !query.has('studyCapture') && !paintFirst && !making) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
   // ?parts keeps the records for a script that studies the scene of a phone.
   if (safe && !mode && !query.has('studyCapture') && !query.has('parts')) forgetParts()
   // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the
@@ -191,14 +196,23 @@ export async function start() {
     ...(bareUpstairs ? [] : [{ id: 'walls', name: 'Painting walls' }]),
     { id: 'street', name: 'Building the street' },
     ...(safe || mobile ? [] : [{ id: 'shaders', name: 'Building shaders' }]),
-    ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics card' }] : []),
+    ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics' }] : []),
     ...(picturesInView() ? [{ id: 'pictures', name: 'Pictures in view' }] : []),
   ])
+  if (played) waitingGame(document.querySelector<HTMLElement>('#startup')!)
   // The street's own code asks for its first files as it loads, so count from here.
   if (played) stepFiles(T.DefaultLoadingManager, 'parts', textureTiers())
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
   viewDrawnToScreen(!cinematic)
+  // The lens brightens the night on High (engine/lens.ts). A phone has no lens, and its screen is small, so there the
+  // renderer lifts the dark parts. This curve lifts the dark most and lamps hardly.
+  if (safe && query.get('bright') !== 'off') {
+    renderer.toneMapping = T.ReinhardToneMapping
+    renderer.toneMappingExposure = Number(query.get('bright')) || 3.2
+    // Few lamps reach indoors there, so what they miss would be black.
+    scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
+  }
   const { draw, warm, target } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera),
@@ -312,7 +326,7 @@ export async function start() {
   // A computer builds every shader on the loading screen, so no frame of play waits for one.
   // A phone builds only those of the first view, further down, to avoid a spike at the start.
   if (!safe && !mobile) {
-    stepBegin('shaders', 'handing the shaders to the graphics card')
+    stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
     // The far road is built now and not during play. It must be before the shaders are handed over: its painting
     // reads pixels back from the card, and each reading would wait behind every shader.
@@ -336,7 +350,7 @@ export async function start() {
   // with other work would take minutes, and what is left goes during play as before. ?card=all takes all
   // the time it needs and ?card=later is the old way, to compare.
   if (sendFirst) {
-    progress(97, 'Sending the street to the graphics card...')
+    progress(97, 'Getting the street ready to draw...')
     stepBegin('card', 'sending what is nearest first')
     await new Promise(resolve => setTimeout(resolve, 16))
     const began = performance.now(), forMs = query.get('card') === 'all' ? Infinity : 12000
@@ -362,7 +376,7 @@ export async function start() {
     if (query.has('stats')) Object.assign(window, { kowloonUntried: untried })
   }
   if (safe && !mode && !query.has('studyCapture')) {
-    stepBegin('card', 'sending what is in view to the graphics card')
+    stepBegin('card', 'getting what you can see ready to draw')
     let most = 0
     await prepareView(renderer, scene, camera, (value, message) => {
       progress(value, message)

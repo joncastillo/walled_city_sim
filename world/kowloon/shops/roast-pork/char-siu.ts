@@ -6,7 +6,7 @@ import { sections } from '../shared/said'
 import * as T from 'three'
 import { drumOven, gasCylinder, waterDrum } from '../../../../components/props/drum'
 import { cleaver } from '../../../../components/props/pork/cuts'
-import { carcass } from '../../../../components/props/pork'
+import { carcass, spreader } from '../../../../components/props/pork'
 import { box, light, random, rod, wire } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 import { aged } from '../../../../materials/oxidation'
@@ -24,7 +24,7 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   const maps = import.meta.glob<string>('../../../../components/props/pork/textures/*.webp', { eager: true, query: '?url', import: 'default' })
   const { x, west, east } = porkShop, face = street.south, deep = 3.5, back = face + 3.8 + deep, r = random(77)
   const said = sections(g)
-  const floor = pbrFinish(maps, 'prop-butcher-floor', { envMapIntensity: .9 }), wall = painted('oldhall', '#8d8672', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
+  const floor = pbrFinish(maps, 'prop-butcher-floor', { envMapIntensity: .9 }), wall = painted('oldhall', '#8d8672', 2), iron = aged('#4e4b42'), steel = aged('#9a9d96')
   floor.userData.grain = 3
   box(g, [x, -.042, face + 1.9 + deep / 2], [2.89, .084, 3.8 + deep], floor)
   box(g, [x, 1.25, back + .05], [east - west, 2.5, .1], wall)
@@ -75,7 +75,11 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
     pig.rotation.y = Math.PI / 2 + (r() - .5) * .3
     pig.scale.setScalar(size)
     g.add(pig)
-    wire(g, [[hang, 2.2, beside + dz], [hang, 2.07, beside + dz]], .006, dark)
+    // A loop over the rail, clear of its skin, and a link down to the spreader.
+    const loop = new T.Mesh(new T.TorusGeometry(.027, .0045, 8, 24), steel)
+    loop.position.set(hang, 2.2, beside + dz)
+    g.add(loop)
+    rod(g, [hang, 2.173, beside + dz], [hang, pig.position.y + spreader * size, beside + dz], .0045, steel, 8)
   }
   said('shop-pig-carcass')
   // Drum roasting oven with its lid and pipe.

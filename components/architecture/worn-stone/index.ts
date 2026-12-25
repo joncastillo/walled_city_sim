@@ -58,9 +58,11 @@ export function wornConcrete(seed: number, base: string, crack?: [number, number
 }
 
 // A block of worn stone or concrete with round, chipped arrises, centred on the origin.
-export function wornBlock(width: number, height: number, depth: number, material: T.Material, seed: number, chip = .012) {
+// Give `round` less than half the thinnest side, and more `segments` along a long one.
+export function wornBlock(width: number, height: number, depth: number, material: T.Material, seed: number, chip = .012,
+  segments: [number, number, number] = [14, 6, 14], round = .014) {
   const r = random(seed)
-  const geometry = new T.BoxGeometry(width, height, depth, 14, 6, 14), p = geometry.attributes.position, uv = geometry.attributes.uv
+  const geometry = new T.BoxGeometry(width, height, depth, ...segments), p = geometry.attributes.position, uv = geometry.attributes.uv
   const half = [width / 2, height / 2, depth / 2]
   const bites = Array.from({ length: 9 }, () => ({ at: half.map(h => (r() < .5 ? -h : h) * (r() < .7 ? 1 : r())), size: .03 + r() * .06 }))
   const v = new T.Vector3()
@@ -68,14 +70,14 @@ export function wornBlock(width: number, height: number, depth: number, material
     v.fromBufferAttribute(p, i)
     const at = v.toArray()
     // Rounded arrises: pull each point onto a box with a small radius, then knock pieces out.
-    const round = .014, core = at.map((n, a) => T.MathUtils.clamp(n, -half[a] + round, half[a] - round))
+    const core = at.map((n, a) => T.MathUtils.clamp(n, -half[a] + round, half[a] - round))
     const out = new T.Vector3(...at.map((n, a) => n - core[a]) as [number, number, number])
     if (out.length() > round) out.setLength(round)
     v.set(core[0] + out.x, core[1] + out.y, core[2] + out.z)
     let bite = 0
     for (const b of bites) bite = Math.max(bite, chip * Math.max(0, 1 - Math.hypot(...at.map((n, a) => n - b.at[a])) / b.size))
     // Points that share a place move together, so the block stays closed.
-    const lump = (k: number) => Math.sin(at[0] * k + at[1] * k * 1.7 + at[2] * k * 2.3) * .002
+    const lump = (k: number) => Math.sin(at[0] * k + at[1] * k * 1.7 + at[2] * k * 2.3) * Math.min(.002, round / 6)
     v.x += lump(71) - Math.sign(at[0]) * bite; v.y += lump(53) - Math.sign(at[1]) * bite; v.z += lump(89) - Math.sign(at[2]) * bite
     p.setXYZ(i, v.x, v.y, v.z)
     // The picture is laid by size, so small and large faces wear alike.

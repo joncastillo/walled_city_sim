@@ -11,6 +11,9 @@ export let lightGraphics = false
 // the address tries the fitted rooms there.
 export let bareUpstairs = false
 export let paintLimit = 192
+// ?make: this page writes the finished street into files (engine/ready-made/), so it builds all of it and keeps
+// every picture.
+export const making = typeof location !== 'undefined' && new URLSearchParams(location.search).has('make')
 export function appleMobile(device: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) {
   return /iPhone|iPod|iPad/.test(device.userAgent) ||
     (/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1)
@@ -83,8 +86,8 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'
   // No iPhone or iPad holds Mid or High today: the page is closed while the street is built, twice in a row before
-  // the fallback steps in. There a Mid or High saved in the menu earlier is not followed, and the menu greys both
-  // out. ?textures= in the address still tries one.
+  // the fallback steps in. There a Mid or High saved in the menu earlier is not followed, and there is no
+  // menu. ?textures= in the address still tries one.
   const held = appleMobile(navigator) && !valid(url.searchParams.get('textures'))
   const saved = chosenTextures()
   const preference = held && saved !== 'low' ? null : saved
@@ -95,18 +98,20 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const requested = valid(preference) ? preference : auto
   tier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   const ios = tier === 'low' && appleMobile(navigator)
-  lightGraphics = safe || ios
-  bareUpstairs = lightGraphics && appleMobile(navigator) && !url.searchParams.has('fitted')
+  // Any phone or tablet on Low loads the street that was made ahead (engine/ready-made/): building it takes about 3,000 MB.
+  lightGraphics = safe || ios || tier === 'low' && smallTouchDevice()
+  bareUpstairs = lightGraphics && appleMobile(navigator) && !url.searchParams.has('fitted') && !making
   paintLimit = ios ? (safe ? 96 : 144) : 192
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
-  const chosen = valid(preference) && requested === tier ? preference : 'auto'
+  const chosen = !held && valid(preference) && requested === tier ? preference : 'auto'
   select.value = safe ? 'auto' : chosen
   select.options[0].textContent = safe ? 'Lighter graphics' : ios ? 'Adaptive graphics' : requested !== tier
     ? 'Fallback textures (' + tier + ')'
     : 'Auto textures (' + auto + ')'
   select.dataset.active = tier
-  if (held) for (const option of select.options) option.disabled = option.value === 'mid' || option.value === 'high'
+  // Low is the same there as the automatic choice, so there is no menu.
+  select.hidden = held
   select.onchange = () => {
     if (!confirm('Changing textures restarts the game. Restart now?')) {
       select.value = safe ? 'auto' : chosen

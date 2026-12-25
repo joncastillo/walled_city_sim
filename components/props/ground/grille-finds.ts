@@ -2,7 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { wad } from './index'
+import { noise, wad } from './index'
 import { slipper } from '../roof/slipper'
 
 // The things that can be named among the rubbish on a catching grille (P32): spread newspaper, film bags,
@@ -30,7 +30,7 @@ export function grilleFinds(area: number, seed: number, at: (x: number, z: numbe
     g.add(o)
   }
   const prints = [0, 1].map(i => new T.MeshStandardMaterial({ map: newsprint(seed + i), roughness: .85, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: newsprint(seed + i), emissiveIntensity: .11 }))
-  for (let i = 0; i < Math.round(area * 3.6); i++) {
+  for (let i = 0; i < Math.round(area * 2); i++) {
     const w = .16 + r() * .14, geo = new T.PlaneGeometry(w, w * .72, 10, 8).rotateX(-Math.PI / 2), p = geo.attributes.position
     for (let k = 0; k < p.count; k++) {
       const x = p.getX(k), z = p.getZ(k)
@@ -40,15 +40,24 @@ export function grilleFinds(area: number, seed: number, at: (x: number, z: numbe
     geo.computeVertexNormals()
     put(new T.Mesh(geo, prints[i % 2]), .018 + r() * .05)
   }
-  for (let i = 0; i < Math.round(area * 3); i++) {
+  for (let i = 0; i < Math.round(area * 2); i++) {
     const clear = i % 3 !== 0
     put(wad(.045 + r() * .045, ['#e4e6e2', '#c24a3a', '#d9d8d0', '#5f86b0'][i % 4], seed * 3 + i, clear), .02 + r() * .06)
   }
   // Broken foam packing, the palest thing up there.
-  const foam = new T.MeshStandardMaterial({ color: '#dedcd2', roughness: .9, emissive: '#4a4a46' })
-  const lumps = Array.from({ length: 4 }, (_, k) => new T.DodecahedronGeometry(1, 0).scale(1.6, .55 + k * .1, 1))
-  for (let i = 0; i < Math.round(area * 14); i++) {
-    const s = .01 + r() ** 2 * .042, bit = new T.Mesh(lumps[i % 4].clone().scale(s, s, s), foam)
+  const foam = new T.MeshStandardMaterial({ color: '#cfccc0', roughness: .95, emissive: '#302f2b', flatShading: true })
+  // Snapped pieces: a slab with its corners knocked off unevenly.
+  const lumps = Array.from({ length: 4 }, (_, k) => {
+    const geo = new T.BoxGeometry(2.6, .7 + k * .12, 1.7, 3, 2, 3), p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = .62 + .6 * noise(x * 2.3 + y * 3 + k * 7, z * 2.9 - y)
+      p.setXYZ(i, x * n, y * n, z * n)
+    }
+    geo.computeVertexNormals()
+    return geo
+  })
+  for (let i = 0; i < Math.round(area * 6); i++) {
+    const s = .01 + r() ** 2 * .03, bit = new T.Mesh(lumps[i % 4].clone().scale(s, s, s), foam)
     put(bit, .025 + r() * .05)
     bit.rotation.x = r() - .5
   }

@@ -12,7 +12,7 @@ import { stair } from './plan'
 export { aerials } from './aerials'
 export { eighthFittings } from './eighth-fittings'
 // Study captures light the room under the camera.
-export { switchRooms } from './switching'
+export { lightRooms, switchRooms } from './switching'
 import { lamps, lampGlass } from './lamps'
 import { fittedLamps } from './lights'
 import { lampPower, lightRooms, switchRooms } from './switching'

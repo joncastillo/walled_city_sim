@@ -68,9 +68,10 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
       -body.rotation.y + .07 * lead, -body.rotation.z * .85 + bank * .6, 'YXZ')
     // Her neck stands up from the shoulders and the head balances on it. With the neck left at rest it leaned
     // forward and the head hung in front of her chest. In a run the neck shares the look ahead with the head.
-    neck.rotation.x=.3+.05*run
-    head.rotation.y=.065*Math.sin(time*1.4)-torso.rotation.y*.75
-    head.rotation.x=-.214+.055*run+.018*Math.sin(2*angle)*weight
+    // All three turns are set: a talk (game/dialogue/chat.ts) turns both as well, and the tilt it left added up every
+    // frame until her head hung off her shoulders.
+    neck.rotation.set(.3+.05*run,0,0)
+    head.rotation.set(-.214+.055*run+.018*Math.sin(2*angle)*weight,.065*Math.sin(time*1.4)-torso.rotation.y*.75,0)
     torso.scale.setScalar(1+.004*Math.sin(2.1*time))
     if(pack){
       pack.rotation.z=-.038*drive-.021

@@ -54,6 +54,8 @@ export function northAt(x: number, z: number, r: number) {
   if (z <= firstTurn && z >= lastTurn) return Math.abs(offset) < 1.55 - r && !insideLot(x, z, r)
   // The stair grille and its drum stand out from the left wall.
   if (Math.abs(z - northExit + 7) < 0.36 + r && offset < -0.78 + r) return false
+  // The drum is round and stands further out than the grille's jambs (lane-surfaces.ts).
+  if (Math.hypot(z - northExit + 6.75, offset + 0.765) < 0.181 + r) return false
   if (Math.abs(z - northExit + 5.55) < 0.35 + r && offset < -0.67 + r) return false
   if (z > northExit - 3 - r && z < northExit + r && offset < -0.86 + r) return false
   // The steps beside the folding gate stand out from the right wall.

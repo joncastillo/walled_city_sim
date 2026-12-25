@@ -28,14 +28,16 @@ export function surroundings(scene:T.Scene) {
     const size = Math.abs(normal.x) > .7 ? new V(.08,height,width) : new V(width,height,.08)
     add(id,id.startsWith('poster') ? 'Read poster' : 'Read sign',at,size,{read:label,view:normal.multiplyScalar(distance)})
   }
-  const get = (name:string) => scene.getObjectByName(name)!
+  // A street from finished files (engine/ready-made/) holds these as still shapes with no name, so nothing answers a touch.
+  const get = (name:string) => scene.getObjectByName(name)
   const tap = get('street-tap'), sink = get('basin-tap')
-  add('tap',()=>tap.userData.isOpen()?'Close running tap':'Open tap',tap.position,new V(.28,.42,.25),
+  if (tap) add('tap',()=>tap.userData.isOpen()?'Close running tap':'Open tap',tap.position,new V(.28,.42,.25),
     {touch:tap.userData.toggle,view:new V(.12,.26,-.53),automatic:true})
-  add('sink',()=>sink.userData.isOpen()?'Turn off basin tap':'Run basin tap',sink.position,new V(.86,.55,.83),
+  if (sink) add('sink',()=>sink.userData.isOpen()?'Turn off basin tap':'Run basin tap',sink.position,new V(.86,.55,.83),
     {touch:sink.userData.toggle,view:new V(-.65,.33,-.16)})
-  const cans = ['A','B','C'].map(id=>{
+  const cans = ['A','B','C'].flatMap(id=>{
     const model = get('can-'+id)
+    if (!model) return []
     let knock = 0
     add(model.name,'Knock on the water can',model.position.clone().add(new V(0,.24,0)),new V(.4,.52,.4),
       {touch:()=>{knock=1},view:new V(-.04,.24,-.63)})
@@ -56,18 +58,36 @@ export function surroundings(scene:T.Scene) {
   add('bicycle','Look at the bicycles',new V(bikeShop.x,1.15,passage.north+bend(bikeShop.x)-.54),new V(2.35,2,.95))
   for (let i=0;i<3;i++) {
     const towel = get('wash-towel-'+i)
-    add('towel','Brush the towel',towel.position.clone().add(new V(0,-.49,0)),new V(.14,.65,.41),
+    if (towel) add('towel','Brush the towel',towel.position.clone().add(new V(0,-.49,0)),new V(.14,.65,.41),
       {touch:()=>towel.userData.flick?.(),view:new V(-.56,-.11,-.04)})
   }
   const room = 'Repair stall'
-  const rotor = get('bench-fan').getObjectByName('fan-rotor')!
+  const repair = repairBench(get,add,room)
+  add('clock','Check the clocks',new V(3.41,2,-5.3),new V(2.42,1.02,.16),{room})
+  // Nothing is left to read or touch on the cleared lot.
+  const standing = items.filter(({ at }) => !(at.x < cleared.east && at.z > cleared.north && at.z < cleared.south))
+  return {
+    items: standing,
+    update(dt:number) {
+      tap?.userData.update(dt)
+      sink?.userData.update(dt)
+      for (const tick of cans) tick(dt)
+      repair?.(dt)
+    },
+  }
+}
+
+// What works on the repairer's bench: a fan, a lamp and a test set.
+function repairBench(get:(name:string)=>T.Object3D | undefined,
+  add:(id:string,label:Interest['label'],at:T.Vector3,size:T.Vector3,options:Partial<Interest>)=>void, room:string) {
+  const bench = get('bench-fan'), rotor = bench?.getObjectByName('fan-rotor'), lamp = get('bench-lamp'), beam = get('bench-beam')
+  const tv = get('test-screen') as T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial> | undefined
+  if (!bench || !rotor || !lamp || !beam || !tv) return
   let fan = false, speed = 0
-  add('fan',()=>fan?'Stop fan':'Start fan',get('bench-fan').localToWorld(new V(0,.19,0)),new V(.42,.4,.25),
+  add('fan',()=>fan?'Stop fan':'Start fan',bench.localToWorld(new V(0,.19,0)),new V(.42,.4,.25),
     {room,touch:()=>{fan=!fan},view:new V(-.08,.25,-.57)})
-  const lamp = get('bench-lamp'), beam = get('bench-beam')
   add('lamp',()=>lamp.visible?'Switch lamp off':'Switch lamp on',lamp.localToWorld(new V(-.16,.36,.28)),new V(.23,.43,.29),
     {room,touch:()=>{beam.visible=lamp.visible=!lamp.visible},view:new V(-.08,.12,.58)})
-  const tv = get('test-screen') as T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>
   const snowy = tv.material.map!
   const bars = document.createElement('canvas')
   bars.width=140
@@ -83,18 +103,9 @@ export function surroundings(scene:T.Scene) {
   snowy.wrapT = T.RepeatWrapping
   add('tv','Tune the test set',tv.getWorldPosition(new V()),new V(.55,.42,.45),
     {room,touch:()=>{tv.material.map=tv.material.map===snowy ? pattern : snowy},view:new V(-.43,.14,.45)})
-  add('clock','Check the clocks',new V(3.41,2,-5.3),new V(2.42,1.02,.16),{room})
-  // Nothing is left to read or touch on the cleared lot.
-  const standing = items.filter(({ at }) => !(at.x < cleared.east && at.z > cleared.north && at.z < cleared.south))
-  return {
-    items: standing,
-    update(dt:number) {
-      tap.userData.update(dt)
-      sink.userData.update(dt)
-      for (const tick of cans) tick(dt)
-      speed = T.MathUtils.damp(speed,fan ? 17 : 0,fan ? 3 : 1.5,dt)
-      rotor.rotation.z -= speed*dt
-      snowy.offset.y = (snowy.offset.y+dt*3.1)%1
-    },
+  return (dt:number) => {
+    speed = T.MathUtils.damp(speed,fan ? 17 : 0,fan ? 3 : 1.5,dt)
+    rotor.rotation.z -= speed*dt
+    snowy.offset.y = (snowy.offset.y+dt*3.1)%1
   }
 }

@@ -85,14 +85,41 @@ export function netBalls(count = 3, seed = 1) {
   return g
 }
 
+let tinPlate: T.Material | undefined
+
+// Tinplate gone dull, with rust freckles that gather into patches.
+function tarnished() {
+  return tinPlate ??= new T.MeshStandardMaterial({ roughness: .42, metalness: .65, envMapIntensity: .8, map: canvasMap(512, 64, c => {
+    const r = random(541)
+    c.fillStyle = '#aaa595'
+    c.fillRect(0, 0, 512, 64)
+    for (let i = 0; i < 500; i++) { c.fillStyle = r() < .5 ? '#4e473a38' : '#e6e1d030'; c.fillRect(r() * 512, r() * 64, 2 + r() * 18, 1) }
+    for (let patch = 0; patch < 13; patch++) {
+      const x = r() * 512, y = r() * 64
+      for (let i = 0; i < 38; i++) {
+        c.fillStyle = ['#7a4520b0', '#9a5f2a90', '#4a2a1690'][i % 3]
+        c.beginPath(); c.arc(x + (r() - .5) * r() * 60, y + (r() - .5) * 30, .5 + r() * 2.4, 0, 7); c.fill()
+      }
+    }
+  }) })
+}
+
 // Shopkeepers kept change in a tin hauled on a string.
 export function moneyTin(drop = .5) {
   const g = new T.Group()
   rod(g, [0, 0, 0], [0, -drop, 0], .002, '#c3b48f', 5)
   wire(g, [[-.07, -drop - .108, 0], [-.04, -drop - .02, 0], [0, -drop, 0], [.04, -drop - .02, 0], [.07, -drop - .108, 0]], .0022, '#8d8a80')
+  // The cord is knotted round the top of the handle, and the handle's ends are turned down outside the ears.
+  const knot = new T.Mesh(new T.SphereGeometry(.0052, 10, 8), new T.MeshLambertMaterial({ color: '#b5a57e' }))
+  knot.position.y = -drop
+  g.add(knot)
+  for (const s of [-1, 1]) {
+    wire(g, [[s * .07, -drop - .108, 0], [s * .0732, -drop - .112, 0], [s * .0736, -drop - .125, 0]], .0022, '#8d8a80')
+  }
   // An old milk-powder tin: the label wraps it with one diamond toward the front (-Z) and one behind.
   const y = -drop - .18, label = pictureMaterial(pictures, 'money-tin', .08, { roughness: .42, metalness: .25 })
-  const bare = new T.MeshStandardMaterial({ color: '#a9a493', roughness: .34, metalness: .75, envMapIntensity: .8 })
+  const bare = tarnished()
+  const coinSilver = new T.MeshStandardMaterial({ color: '#a9a493', roughness: .34, metalness: .75, envMapIntensity: .8 })
   const inside = new T.MeshStandardMaterial({ color: '#6c665a', roughness: .55, metalness: .6, side: T.BackSide })
   const wall = new T.CylinderGeometry(.065, .065, .18, 40, 8, true), at = wall.attributes.position
   // One knock in its side from years of swinging into the shelves.
@@ -120,7 +147,7 @@ export function moneyTin(drop = .5) {
   rod(g, [0, y + .03, 0], [0, y + .062, 0], .061, '#4c4232', 24)
   for (let i = 0; i < 46; i++) {
     const a = r() * 6.3, d = Math.sqrt(r()) * .049
-    const coin = new T.Mesh(new T.CylinderGeometry(.011, .011, .0022, 12), r() < .5 ? brass : bare)
+    const coin = new T.Mesh(new T.CylinderGeometry(.011, .011, .0022, 12), r() < .5 ? brass : coinSilver)
     coin.position.set(Math.cos(a) * d, y + .063 + r() * .012, Math.sin(a) * d)
     coin.rotation.set((r() - .5) * .9, 0, (r() - .5) * .9)
     g.add(coin)

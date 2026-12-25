@@ -14,6 +14,11 @@ import { picturesOf, shadersOf, standIn, type Shader } from './three-internals'
 // into, as a shader depends on it.
 type Arrival = { object: T.Object3D, parts: T.Object3D[], shaders: Set<Shader>, pictures?: T.Texture[] }
 
+function standsIn(object: T.Object3D, group: T.Object3D) {
+  for (let one: T.Object3D | null = object; one; one = one.parent) if (one === group) return true
+  return false
+}
+
 // Milliseconds of each frame to spend on this. One shader can take longer than that by itself.
 const share = 5
 
@@ -74,6 +79,8 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
   // True while something still has to be handed over.
   return () => {
     for (const object of group.children) if (!known.has(object)) takeIn(object)
+    // What was taken away again before its turn does not wait here any longer, or it would keep all its memory.
+    for (let i = waiting.length - 1; i >= 0; i--) if (!standsIn(waiting[i].object, group)) waiting.splice(i, 1)
     const until = performance.now() + share
     while (waiting.length && performance.now() < until) {
       // One wearer of each reflection picture goes before the rest, alone.

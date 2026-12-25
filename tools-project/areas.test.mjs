@@ -129,3 +129,29 @@ test('the shell and the inside of a storey are built apart', () => {
   assert.deepEqual(kept('shell'), ['wall 2'])
   assert.deepEqual(kept('inside'), ['bed 2'])
 })
+
+test('the nearest areas are named before their turn, and those far off are not', () => {
+  const spot = x => ({ id: 'at-' + x, mb: 1, near: 4, spare: true, away: from => Math.abs(from - x) })
+  const heard = []
+  const ahead = areasAhead({ now: [], later: [6, 1, 20].map(spot), left: 10, room: 10, build: () => new Promise(() => {}),
+    drop() {}, failed() {}, soon: areas => heard.push(areas.map(area => area.id)) })
+  ahead.update({ x: 0, z: 0 }, 0)
+  ahead.update({ x: 0, z: 0 }, 100)
+  assert.deepEqual(heard, [['at-1', 'at-6']])
+})
+
+test('what is in front of her takes the place of what is behind her, and is not pushed out again', async () => {
+  const thing = (id, x) => ({ id, mb: 6, near: 4, spare: true, away: () => 0, behind: at => (x - at.x) * at.faceX < 0 })
+  const left = thing('left', -2), right = thing('right', 2), dropped = []
+  const ahead = areasAhead({ now: [left], later: [right], left: 4, room: 10, build: async () => {}, drop: area => dropped.push(area.id), failed() {} })
+  const look = async (faceX, time) => {
+    ahead.update({ x: 0, z: 0, faceX, faceZ: 0 }, time)
+    await new Promise(resolve => setTimeout(resolve))
+  }
+  await look(-1, 0)
+  assert.deepEqual(ahead.standing(), ['left'])
+  await look(1, 10)
+  await look(1, 20)
+  assert.deepEqual(ahead.standing(), ['right'])
+  assert.deepEqual(dropped, ['left'])
+})

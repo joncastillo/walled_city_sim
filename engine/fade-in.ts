@@ -4,7 +4,7 @@ import { mixNext, plain } from './three-internals.ts'
 // Lets a solid mesh come in over a moment and not all at once. The usual way, making its material transparent, builds
 // another shader for it. Here the graphics card itself mixes the finished colour with what is already drawn, so the
 // shader stays the same. A mesh that is transparent anyway, or that has a draw hook of its own, just shows.
-const lasts = 450
+const lasts = 900
 const coming = new WeakSet<T.Object3D>()
 
 export function fadeIn(mesh: T.Mesh) {
