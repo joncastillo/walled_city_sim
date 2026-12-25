@@ -22,7 +22,7 @@ import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
-import { grilleDrum, grilleOpening, stairWell } from './stair-grille'
+import { drumSize, grilleDrum, grilleOpening, stairWell } from './stair-grille'
 import { grilleIron } from './grille-iron'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
@@ -698,6 +698,97 @@ function tornStrip(wide: number, long: number, r: () => number) {
   return g
 }
 
+// One jamb of the stair grille: blockwork under a skin of render with real holes broken through it, so the lip
+// of each break stands above what it shows. 'side' is -1 or 1, 'inner' the half width of the opening. Each hole
+// is [x, y, width, height].
+function renderedJamb(o: T.Group, side: number, inner: number, high: number, paint: Paint, holes: number[][], seed: number) {
+  const wide = .27, depth = .16, skin = .012, middle = side * (inner + wide / 2), r = random(seed)
+  const core = depth - skin - .0006
+  box(o, [middle - side * .006, high / 2, core / 2], [wide - .012, high, core], '#453d48')
+  const face = new T.Shape()
+  // The free edge of the render is knocked about; the edge against the ironwork stays true.
+  const points: [number, number][] = [[side * inner, 0]]
+  for (let i = 0; i <= 40; i++) points.push([side * (inner + wide - (i % 40 ? r() * r() * .011 : 0)), i / 40 * high])
+  points.push([side * inner, high])
+  if (side < 0) points.reverse()
+  points.forEach(([x, y], i) => face[i ? 'lineTo' : 'moveTo'](x, y))
+  for (const [x, y, w, h] of holes) {
+    const hole = new T.Path()
+    for (let k = 0; k < 26; k++) {
+      const a = -k / 26 * Math.PI * 2, far = (k % 2 ? .78 : .86) + r() * .14
+      // Squarer than an oval, as render breaks along its courses.
+      const cx = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .7, cy = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** .7
+      hole[k ? 'lineTo' : 'moveTo'](x + cx * w / 2 * far, y + cy * h / 2 * far)
+    }
+    face.holes.push(hole)
+  }
+  const cut = new T.ExtrudeGeometry(face, { depth: skin, bevelEnabled: false }).translate(0, 0, depth - skin)
+  const at = cut.attributes.position, uv = cut.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) - middle) / wide + .5, at.getY(i) / high)
+  const map = canvasMap(Math.round(wide * 900), Math.round(high * 900), c => {
+    const W = c.canvas.width, H = c.canvas.height, q = random(seed + 1)
+    paint(c, W, H, random(seed))
+    // Cracks wander on from each break, thinning as they go.
+    for (const [x, y, w, h] of holes) for (let n = 0; n < 4; n++) {
+      let angle = n * Math.PI / 2 + .5 + q() * .6
+      let px = ((x + Math.cos(angle) * w * .4 - middle) / wide + .5) * W, py = (1 - (y + Math.sin(angle) * h * .4) / high) * H
+      for (let k = 0; k < 9; k++) {
+        c.strokeStyle = 'rgba(8,4,8,.85)'; c.lineWidth = 2.6 * (1 - k / 10)
+        c.beginPath(); c.moveTo(px, py)
+        angle += (q() - .5) * 1.1
+        c.lineTo(px += Math.cos(angle) * (6 + q() * 9), py -= Math.sin(angle) * (6 + q() * 9)); c.stroke()
+      }
+    }
+  })
+  // The painted face and the broken edges are separate meshes, so weathering reaches both.
+  const finish = [new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .85 }),
+    new T.MeshStandardMaterial({ color: '#54484e', roughness: .95 })]
+  cut.groups.forEach((group, n) => {
+    const part = new T.BufferGeometry()
+    for (const [name, a] of Object.entries(cut.attributes)) part.setAttribute(name, new T.BufferAttribute(
+      a.array.slice(group.start * a.itemSize, (group.start + group.count) * a.itemSize), a.itemSize))
+    o.add(new T.Mesh(part, finish[group.materialIndex ?? n]))
+  })
+  // Behind each break: coursed block in grey mortar, gritty and uneven in tone.
+  for (const [x, y, w, h] of holes) {
+    const block = canvasMap(Math.round(w * 900), Math.round(h * 900), c => {
+      const W = c.canvas.width, H = c.canvas.height, q = random(seed + Math.round(y * 100))
+      c.fillStyle = '#6e6664'; c.fillRect(0, 0, W, H)
+      for (let row = 0, top = -q() * 40; top < H; row++, top += 58) for (let left = -(row % 2) * 90 - q() * 30; left < W; left += 182) {
+        c.fillStyle = ['#59342e', '#4a2e33', '#634034', '#403134'][Math.floor(q() * 4)]
+        c.fillRect(left + 4, top + 4, 172, 48)
+      }
+      for (let i = 0; i < W * H / 14; i++) {
+        c.fillStyle = ['rgba(24,16,20,.55)', 'rgba(188,172,160,.4)', 'rgba(70,54,46,.5)'][i % 3]
+        c.fillRect(q() * W, q() * H, 1 + q() * q() * 5, 1 + q() * q() * 4)
+      }
+      // The upper lip shades what lies under it.
+      const under = c.createLinearGradient(0, 0, 0, H * .45)
+      under.addColorStop(0, 'rgba(8,4,8,.7)'); under.addColorStop(1, 'rgba(8,4,8,0)')
+      c.fillStyle = under; c.fillRect(0, 0, W, H)
+    })
+    const back = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: block, bumpMap: block, bumpScale: 3, roughness: .95 }))
+    back.position.set(x, y, core + .0003)
+    o.add(back)
+  }
+}
+
+// The dark that gathers under something round standing on the floor, at x and z, never reaching back past 'wall'.
+function contactShade(o: T.Group, x: number, z: number, radius: number, wall: number) {
+  const reach = radius * 1.5, deep = z + reach - wall
+  const map = canvasMap(256, 256, c => {
+    const px = 256 / (reach * 2), pz = 256 / deep
+    c.scale(px / pz, 1)
+    const g = c.createRadialGradient(reach * pz, (z - wall) * pz, radius * .8 * pz, reach * pz, (z - wall) * pz, reach * pz)
+    g.addColorStop(0, 'rgba(6,5,4,.85)'); g.addColorStop(.35, 'rgba(6,5,4,.4)'); g.addColorStop(1, 'rgba(6,5,4,0)')
+    c.fillStyle = g; c.fillRect(0, 0, reach * 2 * pz, 256)
+  })
+  const shade = new T.Mesh(new T.PlaneGeometry(reach * 2, deep), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+  shade.rotation.x = -Math.PI / 2
+  shade.position.set(x, .0016, wall + deep / 2)
+  o.add(shade)
+}
+
 // The foot of a stair seen through an iron grille, with a steel drum before it (P24). The well behind is
 // pressed shallow so it stands on the passage wall.
 function grilleBay(o: T.Group) {
@@ -734,31 +825,37 @@ function grilleBay(o: T.Group) {
     knot.position.set(x, top, plane + .0102 + size); knot.scale.y = .7; o.add(knot)
   }
   wire(o, [[-.272, h - .05, plane + .0145], [-.1, h - .075, plane + .016], [.12, h - .04, plane + .0145], [.27, h - .09, plane + .0145]], .0035, '#1a141c')
-  // Rendered jambs and a head close the sides of the well.
-  for (const x of [-1, 1]) slab(o, .27, h + .1, .16, x * (w / 2 + .13), (h + .1) / 2, .08, '#453d48', grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'))
+  // Rendered jambs and a head close the sides of the well. Render has broken off the jambs at barrow height and
+  // above, down to the block behind, and the frame lugs bleed rust down them.
+  for (const x of [-1, 1]) renderedJamb(o, x, w / 2, h + .1,
+    grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'),
+    x < 0 ? [[-.45, .42, .15, .34], [-.4, 1.58, .09, .15]] : [[.43, .9, .14, .24], [.43, .42, .15, .27]], 246 + x)
   slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
   // Render has broken off the jambs at barrow height and above, and the frame lugs bleed rust down them.
-  for (const [x, y, wide, tall, seed] of [[-w / 2 - .17, .42, .17, .34, 246], [-w / 2 - .09, 1.5, .1, .16, 247], [w / 2 + .15, .9, .15, .24, 248], [w / 2 + .1, .16, .2, .26, 249]]) {
-    const broken = patch('stairplaster', wide, tall, seed, '#6c6068', y)
-    broken.position.set(x, y, .1615)
-    o.add(broken)
-  }
   for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) {
     const long = .14 + r() * .1
     box(o, [s * (w / 2 + .038), y - .018 - long / 2, .1621], [.006 + r() * .008, long, .0008], '#4e2a22')
   }
+  // The drum stands round and whole, just clear of the jamb and the lugs behind it.
+  const drumX = -w / 2 - .02, drumZ = .177 + drumSize.reach
   const drum = new T.Group()
-  grilleDrum(drum, 0, 0)
-  drum.scale.z = .55
-  // Clear of the jamb and the lugs behind it.
-  drum.position.set(-w / 2 - .02, 0, .272)
+  grilleDrum(drum, drumX, drumZ)
   o.add(drum)
-  footShade(o, .52, -w / 2 - .02, .006, .3, .2)
+  contactShade(o, drumX, drumZ, drumSize.reach, .172)
   footShade(o, w + .46, 0, .004, .26, .15)
-  // Grit and flakes of render swept against the sill and round the drum's foot.
-  for (let i = 0; i < 60; i++) box(o, [-w / 2 - .22 + r() * (w + .5), .006 + r() * .006, .187 + r() * r() * .18], [.008 + r() * .026, .006 + r() * .01, .008 + r() * .02], ['#4a4248', '#2c242a', '#6a6264', '#3a2a24'][i % 4]).rotation.y = r() * 3
+  // Grit, flakes of render and crumbs of block swept against the sill and round the drum's foot.
+  const chips = ['#383238', '#211b20', '#4c4648', '#402620'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, flatShading: true }))
+  for (let i = 0; i < 90; i++) {
+    const x = -w / 2 - .22 + r() * (w + .5), z = .187 + r() * r() * .2, size = .003 + r() * r() * .012
+    if (Math.hypot(x - drumX, z - drumZ) < drumSize.reach + size) continue
+    const chip = new T.Mesh(new T.DodecahedronGeometry(size, 0), chips[i % 4])
+    chip.scale.set(1.3, .45, 1)
+    // Resting on the floor: no corner of a squashed, turned chip reaches further down than this.
+    chip.position.set(x, size * .46, z); chip.rotation.y = r() * 3
+    o.add(chip)
+  }
   // The well takes little light and the drum is a deep, stained maroon.
-  for (const [group, tone, glow] of [[well, .7, .7], [drum, .2, .3]] as const) group.traverse(part => {
+  for (const [group, tone, glow] of [[well, .7, .7], [drum, .38, .45]] as const) group.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
     if (!mesh.isMesh || !m?.color) return
     const dim = m.clone(); dim.color.multiplyScalar(tone); if (dim.emissiveMap) dim.emissiveIntensity *= glow; mesh.material = dim
