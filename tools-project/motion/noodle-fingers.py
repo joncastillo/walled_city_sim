@@ -1,4 +1,4 @@
-"""Separate fingers for the noodle workshop's helper and child, whose own .glb files have one-piece hands.
+"""Separate fingers for the noodle workshop's three people, whose own .glb files have one-piece hands.
 The files are not touched: this writes noodle-fingers.json beside the day, and noodle-fingers.ts splits the hands
 with it when they load.
 
@@ -22,7 +22,8 @@ from rocketbox import JOINTS, NAMES, Avatar
 home = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
 SHOPS = ROOT / 'world/kowloon/studies/shops'
 FILES = {'helper': ('noodle2/helper-woman.glb', 'Female_Adult_03', 'helperCloth'),
-         'child': ('noodle2-child/child.glb', 'Female_Child_01', 'childHands')}
+         'child': ('noodle2-child/child.glb', 'Female_Child_01', 'childHands'),
+         'maker': ('noodle2/maker.glb', 'Male_Adult_08', 'porterLimbs')}
 NEW = [f'{part}{n}' for n in (1, 2, 3, 4) for part in ('grip', 'tips', 'ends')] + ['thumb0', 'thumb1', 'thumb2']
 KINDS = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 SIZES = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}

@@ -1,14 +1,15 @@
-// Separate fingers for the workshop's helper and child, whose .glb files have one-piece hands. Adds the finger joints
+// Separate fingers for the workshop's three people, whose own .glb files have one-piece hands. Adds the finger joints
 // of components/characters/people/skeleton.ts to a loaded rig and moves the hand's skin onto them, so hand.ts works
-// on these two as it does on the shared people. The numbers come from tools-project/motion/noodle-fingers.py.
+// on them as it does on the shared people. The numbers come from tools-project/motion/noodle-fingers.py.
 import * as T from 'three'
 import made from './noodle-fingers.json'
 
 type Made = { names: string[], joints: Record<string, number[]>, points: number[][] }
-const data = made as unknown as Record<'helper' | 'child', Made>
+type Who = 'helper' | 'child' | 'maker'
+const data = made as unknown as Record<Who, Made>
 
 // Add the joints to the rig under root (bones named <who>_<joint>). Returns them in the order of the data's names.
-export function fingerBones(root: T.Object3D, who: 'helper' | 'child') {
+export function fingerBones(root: T.Object3D, who: Exclude<Who, 'maker'>) {
   const { names, joints } = data[who]
   root.updateMatrixWorld(true)
   const find = (joint: string) => root.getObjectByName(who + '_' + joint) as T.Bone
@@ -26,9 +27,9 @@ export function fingerBones(root: T.Object3D, who: 'helper' | 'child') {
   })
 }
 
-// Move a mesh's hand skin onto the fingers. joints are the mesh's joint names (without the figure's prefix), to which
-// the finger names are added; the new list is returned. A mesh with no hand is left as it is.
-export function fingerSkin(geometry: T.BufferGeometry, joints: string[], who: 'helper' | 'child'): string[] {
+// Move a mesh's hand skin onto the fingers. joints are the mesh's joint names (without the figure's prefix); any
+// finger names it lacks are added, and the new list is returned. A mesh with no hand is left as it is.
+export function fingerSkin(geometry: T.BufferGeometry, joints: string[], who: Who): string[] {
   const { names, points } = data[who]
   const at = geometry.attributes.position, index = geometry.attributes.skinIndex, weight = geometry.attributes.skinWeight
   const cell = (x: number, y: number, z: number) => x + ',' + y + ',' + z
@@ -47,7 +48,8 @@ export function fingerSkin(geometry: T.BufferGeometry, joints: string[], who: 'h
       }
     return best
   }
-  const all = [...joints, ...names]
+  const all = [...joints, ...names.filter(name => !joints.includes(name))]
+  const slot = names.map(name => all.indexOf(name))
   const hand = joints.map(j => /^(hand|grip|tips|ends|thumb)[LR]$/.test(j) ? j.slice(-1) : '')
   if (!hand.some(Boolean)) return joints
   const newIndex = new Uint16Array(index.count * 4), newWeight = new Float32Array(index.count * 4)
@@ -67,7 +69,7 @@ export function fingerSkin(geometry: T.BufferGeometry, joints: string[], who: 'h
         if (!names[row[k]].endsWith(side)) continue
         const take = Math.min(left, row[k + 1] / 1000)
         left -= take
-        shares.set(joints.length + row[k], take)
+        shares.set(slot[row[k]], take)
       }
       if (left > .001) {
         const palm = joints.indexOf('hand' + side)

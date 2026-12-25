@@ -25,4 +25,6 @@ export const drinking = (t: number) => ({
   lift: ease((t - 1) / .9) * ease((3.7 - t) / .8),
   tip: ease((t - 1.8) / .4) * ease((3 - t) / .4),
   held: t > .95 && t < 3.72,
+  // The fingers close round it before it is lifted and open again once it is down.
+  grip: ease((t - .62) / .33) * ease((4.05 - t) / .33),
 })

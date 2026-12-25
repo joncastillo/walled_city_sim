@@ -6,6 +6,7 @@ import { living } from './live'
 import { dough, wood } from './things'
 import { lookAt, type Clip } from '../people/clip'
 import { handTurn, holdOf, palmOf } from '../people/pose'
+import { HAND_SHAPES, alive, change, idle, mixShapes, opened, pinch, pinched, type HandShape } from './fingers'
 import { ease, handAct, holdAt, inHand, newHold, placeHand, set, type Act, type HandKey, type Hold, type Vec } from './hands'
 import type { Side } from '../people/skeleton'
 import type { PersonName } from '../people'
@@ -21,6 +22,20 @@ const ball = (r: number, material: T.Material, flat = 1) => {
   m.scale.y = flat
   return m
 }
+
+// Hand shapes at given seconds of a round, each eased into the next.
+type Shapes = [number, HandShape][]
+const shapeAt = (keys: Shapes, t: number) => {
+  let i = 0
+  while (i < keys.length - 2 && t >= keys[i + 1][0]) i++
+  const [t0, a] = keys[i], [t1, b] = keys[i + 1]
+  return mixShapes(a, b, ease((t - t0) / (t1 - t0)))
+}
+const talkingHand: HandShape = { ...mixShapes(HAND_SHAPES.rest, HAND_SHAPES.flat, .65), spread: .14 }
+const easy = mixShapes(HAND_SHAPES.rest, HAND_SHAPES.flat, .45)
+// Fingers laid out to carry a wrapper, and hooked over the edge of the dough.
+const carrying = mixShapes(HAND_SHAPES.flat, HAND_SHAPES.flatCarry, .7)
+const hooked: HandShape = { ...mixShapes(HAND_SHAPES.wrapThick, HAND_SHAPES.wrapThick, 0), index: [.45, .95, .6], middle: [.5, 1, .65], ring: [.55, 1.05, .65], little: [.6, 1.1, .7] }
 
 // Everyone at the benches, so that two side by side can find each other. Which stretch of bench each is on also
 // sets when they run their part of the loop.
@@ -108,7 +123,10 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
     let right: HandKey[] = [], left: HandKey[] = []
     const rest = { at: new T.Vector3(), turn: new T.Quaternion() }
     const spreadTilt = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), palmOf('R').multiplyScalar(.6).add(new T.Vector3(0, -.8, 0)).normalize())
-    const reachOfTip = new T.Vector3(0, -.12, 0).applyQuaternion(spreadTilt).add(holdOf('R'))
+    // The stem is pinched like a spoon's, between the thumb and the first two fingers.
+    const stem = pinch(self, 'R', .019, true)
+    const nipAt = self.jointsIn('R', 'thumb', stem)[3].clone().lerp(self.jointsIn('R', 'index', stem)[3], .5)
+    const reachOfTip = new T.Vector3(0, -.12, 0).applyQuaternion(spreadTilt).add(nipAt)
     // Lay out the seat once the piece has been stood in its room.
     function layOut() {
       const at = g.position.x.toFixed(2) + ',' + g.position.z.toFixed(2)
@@ -153,7 +171,8 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       ]
       rest.turn.copy(handTurn('R', new T.Vector3(...scoopF), new T.Vector3(...scoopP)))
       // g's space faces the other way from the model's.
-      rest.at.set(-inBowl[0], inBowl[1], -inBowl[2])
+      rest.at.copy(nipAt).sub(holdOf('R')).applyQuaternion(handTurn('R', new T.Vector3(...scoopF), new T.Vector3(...scoopP))).add(new T.Vector3(...inBowl))
+      rest.at.set(-rest.at.x, rest.at.y, -rest.at.z)
       rest.turn.premultiply(new T.Quaternion(0, 1, 0, 0)).multiply(spreadTilt)
       bowl.visible = !place.shared
       bowl.position.set(B[0], B[1] - .036, B[2])
@@ -162,6 +181,10 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       tray.position.set(0, (place.tray ?? 0) - .0075, .31)
     }
 
+    // The two pinches that seal a dumpling, and the one that peels a wrapper off the stack.
+    const sealR = pinch(self, 'R', .016, true), sealL = pinch(self, 'L', .016, true), peel = pinch(self, 'L', .009)
+    const rightShapes: Shapes = [[0, stem], [1.62, stem], [1.86, opened(sealR)], [2.12, sealR], [2.95, sealR], [3.18, opened(sealR)], [3.45, stem], [ROUND, stem]]
+    const leftShapes: Shapes = [[0, peel], [.3, peel], [.62, carrying], [1.8, carrying], [1.98, opened(sealL)], [2.12, sealL], [2.7, sealL], [2.95, opened(sealL)], [3.35, opened(peel)], [ROUND, peel]]
     const holdR = newHold(), holdL = newHold()
     const L = new T.Vector3(), R = new T.Vector3(), tip = new T.Vector3(), mid = new T.Vector3(), put = new T.Vector3()
     const q = new T.Quaternion(), upright = new T.Quaternion(), yUp = new T.Vector3(0, 1, 0), normal = new T.Vector3()
@@ -207,8 +230,8 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
         // The shoulders go a little way with the reach.
         bones.torso.rotateY((from + (to - from) * ease((u - a) / (b - a))) * .25 * working)
       }
-      self.close('L', .25)
-      self.close('R', .25)
+      // How hard the seam is being squeezed.
+      let squeezing = 0
       if (working) {
         holdAt(left, u, holdL)
         holdAt(right, u, holdR)
@@ -216,6 +239,7 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
         const smear = ease((u - 1.1) / .1) * ease((1.5 - u) / .1)
         holdR.at.x += .006 * Math.sin((u - 1.1) * 40) * smear
         const squeeze = u > 2.15 && u < 2.7 ? Math.max(0, Math.sin((u - 2.15) / .55 * Math.PI * 3)) : 0
+        squeezing = squeeze
         holdL.at.x += .007 * squeeze
         holdR.at.x -= .007 * squeeze
         // Set down where the next one goes.
@@ -227,10 +251,19 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
         holdR.at.z += (home[2] - slotted[2]) * down
         placeHand(self, 'L', holdL, working, .45)
         placeHand(self, 'R', holdR, working, .45)
-        self.close('L', .25 + (holdL.close + .18 * squeeze - .25) * working)
-        self.close('R', .25 + (holdR.close + .18 * squeeze - .25) * working)
       }
       self.update(time, dt, beat === 'chat' ? .55 : .1)
+      for (const side of ['L', 'R'] as const) {
+        const phase = offset * 3 + (side === 'L' ? 2 : 0)
+        let shape = talking || beat === 'chat' && turned > .5 ? alive(talkingHand, time * 2.4, phase, 2.2) : alive(easy, time, phase)
+        if (working) {
+          let work = shapeAt(side === 'L' ? leftShapes : rightShapes, u)
+          // The ends close a little further with each squeeze.
+          if (squeezing) work = mixShapes(work, pinch(self, side, .01, true), squeezing)
+          shape = change(shape, work, working)
+        }
+        self.shape(side, shape)
+      }
       if (turned) {
         self.model.updateMatrixWorld(true)
         lookAt(self, other, turned)
@@ -241,7 +274,7 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
 
       // The spreader: in the hand while it scoops and spreads, leaning in the bowl otherwise.
       if (on && (u < 1.8 || u > 3.45)) {
-        inHand(self, g, 'R', spreader.position)
+        pinched(self, g, 'R', spreader.position)
         bones.handR.getWorldQuaternion(spreader.quaternion)
         spreader.quaternion.premultiply(g.getWorldQuaternion(upright).invert()).multiply(spreadTilt)
       } else {
@@ -251,7 +284,7 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       spreader.updateMatrix()
       tip.set(0, -.12, 0).applyMatrix4(spreader.matrix)
 
-      inHand(self, g, 'L', L, 0, .008)
+      inHand(self, g, 'L', L, 0, .018)
       inHand(self, g, 'R', R, 0, .004)
       mid.lerpVectors(L, R, .5).y += .012
       // On the left palm from the stack to the pinch, then between both hands.
@@ -264,6 +297,13 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       const met = ease((u - 1.82) / .3)
       wrapper.position.lerp(mid, met)
       wrapper.quaternion.slerp(q.identity(), met)
+      // Once between the fingers it hangs from them by its seam.
+      pinched(self, g, 'L', put)
+      pinched(self, g, 'R', mine)
+      put.lerp(mine, .5).y -= .03
+      const gathered = ease((u - 1.98) / .2)
+      wrapper.position.lerp(put, gathered)
+      mid.lerp(put, gathered)
       const fold = ease((u - 2.08) / .42) * 1.42
       halves[0].rotation.x = fold
       halves[1].rotation.x = -fold
@@ -277,7 +317,8 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
 
       parcel.visible = working > .5 && u >= 2.55 && u < 3.1
       parcel.position.copy(mid)
-      parcel.position.lerp(put.copy(R).setY(R.y - .004), ease((u - 2.7) / .15))
+      pinched(self, g, 'R', put).y -= .018
+      parcel.position.lerp(put, ease((u - 2.7) / .15))
       const slot = place.done[total % place.done.length]
       parcel.position.lerp(put.set(slot[0], slot[1] + .018, slot[2]), ease((u - 2.98) / .12))
 
@@ -335,6 +376,19 @@ function kneader() {
     const x = side === 'L' ? -1 : 1
     set(out, [x * .15, BENCH + .022, -.31], [-x * .3, -.08, -.95], [0, -1, .05], .14)
   }
+  // The fingers: flat on the push and hooked on the way back, hooked over the edge to fold, rubbing flour out of a
+  // pinch, and loose otherwise.
+  const fingersFor = (name: string, side: Side, held: number, time: number): HandShape => {
+    const phase = side === 'L' ? 2 : 0
+    if (name.startsWith('knead') || name === 'dust' && side === 'L') {
+      const back = name === 'dust' ? 0 : stroke(held, side === 'L' ? 0 : 1.9).back
+      return mixShapes(carrying, hooked, .15 + .7 * back)
+    }
+    if (name === 'fold') return mixShapes(carrying, hooked, .55 + .45 * Math.sin(Math.PI * ease(((held % 1) - .25) / .45)))
+    if (name === 'dust') return mixShapes(pinch(self, 'R', .014, true), easy, .25 + .25 * Math.sin(held * 17))
+    if (name === 'brow' && side === 'R') return alive(HAND_SHAPES.rest, time, phase)
+    return alive(easy, time, phase)
+  }
   const act: Act = (beat, side, held, hold, out) => {
     const x = side === 'L' ? -1 : 1
     if (beat.startsWith('knead')) onDough(side, Math.min(held, hold), side === 'L' ? 0 : 1.9, out)
@@ -375,9 +429,11 @@ function kneader() {
     for (const side of ['L', 'R'] as const) {
       const weight = handAct(cook.beats, now, side, act, holds[side])
       placeHand(self, side, holds[side], weight, .7)
-      self.close(side, holds[side].close)
     }
     self.update(time, dt, now.beat === 'look' ? .5 : 0)
+    const earlier = cook.beats[(now.index + cook.beats.length - 1) % cook.beats.length]
+    for (const side of ['L', 'R'] as const)
+      self.shape(side, change(fingersFor(earlier.name, side, earlier.hold, time), fingersFor(now.beat, side, Math.max(0, held), time), ease(now.t / now.travel)))
     if (now.beat === 'look' && now.t > now.travel) face({ aa: .25 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9) })
     g.updateMatrixWorld(true)
     inHand(self, g, 'R', R, .05)
@@ -411,6 +467,10 @@ function packer() {
   g.add(held, laid, hat)
   const holds = { L: newHold(), R: newHold() }
   const top = new T.Vector3(), turn = new T.Quaternion(), upright = new T.Quaternion(), a = new T.Vector3()
+  // The fingers round a bun: open coming down on it, closed to its size, open again as it is left.
+  const ballAt = holdOf('R').addScaledVector(palmOf('R'), .022)
+  ballAt.y -= .004
+  const round = self.wrap('R', p => p.distanceTo(ballAt) - .035)
   // Positions are in model space, where their right hand is towards +x and ahead is -z.
   const act: Act = (beat, side, t, hold, out) => {
     if (side === 'L') {
@@ -443,9 +503,16 @@ function packer() {
     for (const side of ['L', 'R'] as const) {
       const weight = handAct(pack.beats, now, side, act, holds[side])
       placeHand(self, side, holds[side], weight, .6)
-      self.close(side, weight > .01 ? holds[side].close : .25)
     }
     self.update(time, dt, 0)
+    const held0 = Math.max(0, now.t - now.travel), going = ease(now.t / now.travel)
+    const open = opened(round)
+    self.shape('R', now.beat === 'take' ? mixShapes(change(alive(easy, time), open, going), round, ease((held0 - now.hold * .3) / (now.hold * .5)))
+      : now.beat === 'view' ? alive(round, time * 3, 0, .2)
+      : now.beat === 'put' ? mixShapes(round, open, ease((held0 - now.hold * .55) / (now.hold * .4)))
+      : change(open, alive(easy, time), going))
+    // The other hand hooks its fingers over the crate's rim.
+    self.shape('L', now.beat === 'ease' ? idle(time, 2) : alive(mixShapes(carrying, hooked, .5), time, 2, .5))
     g.updateMatrixWorld(true)
     const t = now.t - now.travel
     held.visible = now.beat === 'view' || now.beat === 'take' && t > now.hold * .7 || now.beat === 'put' && t < now.hold * .6

@@ -103,5 +103,7 @@ joints; a new export already has them. It needs each body avatar's `<Avatar>/<Av
     blender -b --python-exit-code 1 -P components/characters/people/fingers.py -- .local/rocketbox [--check]
 
 tools-project/motion/hands-stage.html shows the whole cast under plain light for close looks at hands and faces.
-The noodle shop's own models (helper-woman.glb, maker.glb, child.glb) still have one-piece hands; hand.ts falls
-back to closing the whole hand for them.
+The noodle shop's own models (helper-woman.glb, maker.glb, child.glb) have one-piece hands in their files. They
+are split as they load (world/kowloon/studies/shops/noodle-fingers.ts) from noodle-fingers.json, which
+tools-project/motion/noodle-fingers.py makes from the same Rocketbox avatars. Run it again after rebuilding one of
+those models: blender -b -P tools-project/motion/noodle-fingers.py -- .local/rocketbox

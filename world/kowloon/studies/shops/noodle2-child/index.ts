@@ -127,7 +127,7 @@ export function toddler() {
   const fingers = fingersOf(bones, curl)
   return {
     model, bones, curl,
-    shape: fingers.shape, finger: fingers.finger, thumb: fingers.thumb, tip: fingers.tip, wrap: fingers.wrap, fingerTo: fingers.fingerTo,
+    shape: fingers.shape, finger: fingers.finger, thumb: fingers.thumb, tip: fingers.tip, wrap: fingers.wrap, fingerTo: fingers.fingerTo, jointsIn: fingers.jointsIn,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
     // Zero is an open hand and one is a fist.
     close(side: Side, amount: number) {
