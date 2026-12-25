@@ -1,7 +1,6 @@
 import { about, tag } from '../../../../engine/tag'
-import { clothesPeg } from '../../../../components/household/clothes-peg'
-import { wash } from './washing'
 import { inner, stair } from './plan'
+import { roofLine } from './washing'
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -36,25 +35,8 @@ function yagi(g: T.Group, top: number, count: number, index: number) {
     [.03, top - .36, .02], [.033, 2.4, 0], [.095, 1.57, .049], [.04, .84, 0]], .009)
 }
 
-function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag: number) {
-  const line = (t: number): XYZ => [a + (b - a) * t, y - 4 * sag * t * (1 - t), z]
-  about(g, 'home-roof-washing-line', () => { wire(g, [line(0), line(.25), line(.5), line(.75), line(1)], .0045, '#928567') })
-  const taken = z > 0 ? wash(g, a, b, z, (x: number) => line((x - a) / (b - a))[1]) : []
-  for (const t of [.12, .19, .22, .54, .86]) {
-    const [px, py, pz] = line(t)
-    if (taken.some(([from, to]) => px > from && px < to)) continue
-    const peg = clothesPeg(px * 7 + z + t)
-    peg.position.set(px, py, pz)
-    // Left empty, a peg leans and twists on its own.
-    peg.rotation.set(Math.sin(t * 40 + a) * .35, 0, Math.sin(t * 22) * .24 + Math.atan(-4 * sag * (1 - 2 * t) / (b - a)))
-    g.add(tag(peg, 'home-clothes-pegs'))
-  }
-  for (const x of [a, b]) about(g, 'home-roof-washing-line', () => {
-    rod(g, [x, y - .05, z], [x, y + .03, z], .011, aged('#55514a'), 8)
-  })
-}
-
-export function aerials(g: T.Group, height: number) {
+// Floor props only where the lines hang over this building's own roof.
+export function aerials(g: T.Group, height: number, propped = false) {
   // Laid out over a longer roof; squeezed here on to this one.
   const across = (x: number) => inner.west + .15 + (x + 49) * (inner.east - inner.west - .3) / 8.48
   const along = (z: number) => inner.north + .2 + (z + 5.6) * (inner.south - inner.north - .4) / 9
@@ -85,8 +67,9 @@ export function aerials(g: T.Group, height: number) {
       })
     }
   })
-  clothesline(rack, across(-48.68), across(-46.91), along(-5.6), 2.86, .14)
-  clothesline(rack, across(-46.91), across(-43.75), along(-5.6), 2.71, .19)
-  clothesline(rack, across(-47.67), across(-45.41), along(3.4), 2.68, .12)
-  clothesline(rack, across(-45.41), across(-41.03), along(3.4), 3.02, .26)
+  roofLine(rack, across(-48.68), across(-46.91), along(-5.6), 2.86, .14)
+  roofLine(rack, across(-46.91), across(-43.75), along(-5.6), 2.71, .19)
+  roofLine(rack, across(-47.67), across(-45.41), along(3.4), 2.68, .12)
+  // The washing line's prop stands in the gap between the shirt and the trousers.
+  roofLine(rack, across(-45.41), across(-41.03), along(3.4), 3.02, .26, propped ? { at: .222, lift: .07 } : undefined)
 }

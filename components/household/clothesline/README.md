@@ -12,3 +12,5 @@ widths are read from the meshes. Characters push nearby cloth aside, and a
 broad wall or cupboard beside it limits the swing. This is an approximation:
 folds do not collide with each other, and a body is treated as a cylinder.
 `node tools-project/check-fabric.mjs` checks it.
+
+[cord.ts](cord.ts) has a twisted line, its knot round a post and a forked bamboo prop.
