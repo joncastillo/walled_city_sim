@@ -66,6 +66,7 @@ import { loadSignFont } from '../world/kowloon/north-block/photo-signs'
 import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/shops/barber/plan'
+import { loadHairdresser } from '../world/kowloon/shops/barber'
 import { loadAreaLight } from '../engine/lighting/area-light'
 import { mid, streetPoint } from '../world/kowloon/survey/south'
 import { releaseBatches } from '../engine/release-geometry'
@@ -109,9 +110,9 @@ export async function explore(
   progress(38, 'Loading workshop characters...')
   stepFiles(T.DefaultLoadingManager, 'people', textureTiers())
   if (low || lightGraphics) {
-    for (const load of [loadHelperWoman, loadMaker, loadToddler, loadRotaryPhone]) await load()
+    for (const load of [loadHelperWoman, loadMaker, loadHairdresser, loadToddler, loadRotaryPhone]) await load()
     await loadPeople(true)
-  } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
+  } else await Promise.all([loadHelperWoman(), loadMaker(), loadHairdresser(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
   // The doctors' rooms are the only place that needs them here, and the bare building has no rooms.
