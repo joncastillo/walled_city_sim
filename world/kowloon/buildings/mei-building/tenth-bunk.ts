@@ -46,7 +46,7 @@ function fitOut(g: T.Group) {
   sandals(g, 3.0, .82, -Math.PI / 2 - .2, '#a4484a')
 
   // The washroom box: its door, and a broom in the angle.
-  doorFrame(wn, .24, .96, 2.05, '#5d6b58')
+  doorFrame(wn, .24, .96, 2.05, '#5d6b58', 'none')
   broomAt(ww, .14)
 
   // South: the high window over the lower bunk.

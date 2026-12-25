@@ -65,6 +65,7 @@ import { treadParts, wearTiles } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
+import { tenthToilet } from './tenth-toilets'
 import { roofFittings } from './roof-fittings'
 import { familyFinish } from './family-finish'
 
@@ -334,7 +335,16 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         span(mid - toiletDoor / 2, mid + toiletDoor / 2, t.north, t.north + .05, floor + doorHead, high, inside)
         // The door stands open inside, hung on the west jamb.
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiDoor(g, floor)
-        else modelled(n, t, 'door', () => openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor))
+        else {
+          const standIn = () => openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor)
+          // 10/F has no light bake and the modelled door glared there: it takes its own (tenth-toilets.ts).
+          if (fitted.rooms && n === 10) {
+            const at = g.children.length
+            standIn()
+            for (const o of g.children.slice(at)) if (o instanceof T.Mesh) o.material = unseen
+            tenthToilet(g, t, floor, i)
+          } else modelled(n, t, 'door', standIn)
+        }
         // Mei's has its own tiles, sink and ledge, from the photograph.
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiWashroom(g, floor, high)
         else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))
