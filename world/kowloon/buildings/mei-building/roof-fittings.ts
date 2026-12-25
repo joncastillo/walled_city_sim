@@ -4,7 +4,6 @@ import { about } from '../../../../engine/tag'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { stain, type Facing } from '../../../../materials/stains'
-import { roofSkin } from '../../../../components/props/roof/skin'
 import { waterTank } from '../../../../components/architecture/rooftop'
 import { steelDoor } from '../../../../components/architecture/steel-door'
 import { potPlant } from '../../../../components/household/balcony-things'
@@ -15,10 +14,11 @@ import { bambooPole } from '../../../../components/props/bamboo-pole'
 import { contact } from '../../../../components/props/rubbish/contact'
 import { brokenBrick, crushedCan, leafBlade, loosePage } from '../../../../components/props/rubbish/scraps'
 import { wovenBasket } from '../../../../components/props/rubbish/spoil'
+import { stairHead } from './stair-head'
 import { floorY, inner, stair, stairDoor, top } from './plan'
 import { gardenBeds, roofGarden } from './roof-garden'
 
-// Mei's roof in 1989: the patched deck, the stair head with its door and water tank, parapet wear and what the
+// Mei's roof in 1989: the litter on the deck, the stair head with its door and water tank, parapet wear and what the
 // households keep up here. All of it is inferred from rooftop views of the Walled City; no photo shows this lot.
 // Appended after the building and kept out of the light bake, which counts the plain boxes under it.
 export function roofFittings(parent: T.Group) {
@@ -41,14 +41,8 @@ export function roofFittings(parent: T.Group) {
   }
 
   about(g, 'home-roof-floor', () => {
+    // The deck itself is the screed in upper-fittings.ts; these lie on it.
     const wide = inner.east - inner.west, long = inner.south - inner.north
-    const cx = (inner.west + inner.east) / 2, cz = (inner.north + inner.south) / 2
-    // Open over the flights inside the stair head.
-    const deck = roofSkin(wide, long, 389, [[-wide / 2, wide / 2, head.south - cz, long / 2], [-wide / 2, head.west - cx, -long / 2, head.south - cz],
-      [stair.entry - cx, wide / 2, -long / 2, head.south - cz]], .3)
-    // Greyed with soot: the deck's own material, so other roofs keep their pale screed.
-    ;((deck.children[0] as T.Mesh).material as T.MeshStandardMaterial).color.set('#c2b9a6')
-    place(deck, cx, cz, 0, .002)
     // Litter the wind has banked against the walls.
     const spot = (): [number, number] => {
       const side = Math.floor(r() * 4), along = r(), off = .07 + r() * r() * .3
@@ -121,10 +115,6 @@ export function roofFittings(parent: T.Group) {
       for (const h of [.35, 1.35, 2.3]) rod(g, [rung, y + h, z], [head.west, y + h, z], .009, iron, 6)
     }
     for (let h = .34; h < 2.6; h += .3) rod(g, [rung, y + h, -2.75], [rung, y + h, -2.37], .01, iron, 8)
-    // Lime runs and soot down the stair head's face.
-    for (let i = 0; i < 9; i++) stain(g, 'run', [head.west + .25 + i * .34 + r() * .12, head.top - .42 - r() * .06, head.south + .003 + i * .0002],
-      [.2 + r() * .25, .7 + r() * .12], 'z+', i % 3 ? '#3d3b30' : '#6a4a30', .6)
-    for (let x = head.west + .35; x < stairDoor.from - .4; x += .62) stain(g, 'smudge', [x, y + .16, head.south + .004], [.85, .38], 'z+', '#28301e', .8)
     // A fuse and aerial splitter box with its leads.
     box(g, [-4.05, y + 1.52, head.south + .04], [.26, .32, .08], aged('#56604f'))
     box(g, [-4.05, y + 1.52, head.south + .083], [.21, .27, .006], aged('#6b7563'))
@@ -201,6 +191,8 @@ export function roofFittings(parent: T.Group) {
 
   // The potted garden along the west parapet.
   about(g, 'home-roof-garden', () => { place(roofGarden(), inner.west, 0) })
+
+  stairHead(g, head.west, head.south, y, head.top)
 
   g.traverse(o => { o.userData.excludeFromBake = true })
 }

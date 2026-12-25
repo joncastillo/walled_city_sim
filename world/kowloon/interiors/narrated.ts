@@ -71,7 +71,7 @@ const same: Record<string, string[]> = {
   'room-sewbench': ['swsewbench'],
   'room-cuttingtable': ['swcuttingtable'],
   'room-drawers': ['swdrawers'],
-  'room-cupboard': ['swcupboard'],
+  'room-cupboard': ['orcupboard', 'swcupboard'],
   'room-sacks': ['swsacks'],
   'room-tubelight': ['swtubelight'],
   'room-tubshelf': ['tubstack', 'dtubshelf', 'dtubshelfsmall'],

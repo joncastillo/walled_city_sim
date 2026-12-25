@@ -28,8 +28,8 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
     contact.rotation.x = -Math.PI/2
     contact.position.y = .006
     model.add(contact)
-    roadFilm(model, i ? { length: 4.3, side: .854, low: .4, high: .82, wheels: [-1.42, 1.39], wheel: .39 }
-      : { length: 9.9, side: 1.244, low: .45, high: 1.15, wheels: [-3.3, 3.3], wheel: .66 }, 40 + i)
+    // The cars carry their road film in their own paint.
+    if (!i) roadFilm(model, { length: 9.9, side: 1.244, low: .45, high: 1.15, wheels: [-3.3, 3.3], wheel: .66 }, 40)
   }
   const cars = [[0,1,3,2,1],[2,3,1,2,3]].flatMap((types,lane) =>
     types.map((type,i) => {

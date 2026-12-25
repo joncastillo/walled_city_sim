@@ -30,7 +30,7 @@ import { slatCrate } from '../../../../../components/props/slat-crate'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
   distantStreet(g)
-  const cab = taxi(undefined, false, true)
+  const cab = taxi(undefined, true)
   cab.position.set(parked.x, 0, parked.z)
   cab.rotation.y = Math.PI
   g.add(tag(cab, 'road-taxi-parked'))
