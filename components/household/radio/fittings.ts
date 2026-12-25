@@ -25,20 +25,17 @@ export function aerial(g: T.Group, x: number, y: number, z: number, lean: number
   rod(g, at(1), at(1.025), .0034, bright(), 8)
 }
 
-// A leather wrist strap between two lugs, sagging onto the top of the case. flat lays it down on the top,
-// as it lies when something is stood on the set.
-export function strap(g: T.Group, width: number, top: number, flat = false) {
+// A leather wrist strap between two lugs, sagging onto the top of the case.
+export function strap(g: T.Group, width: number, top: number) {
   for (const s of [-1, 1]) box(g, [s * width / 2, top + .004, 0], [.012, .012, .016], bright())
-  const up = flat ? 0 : 1, out = flat ? 2.6 : 1
-  const points: [number, number, number][] = [[-width / 2, top + .007, 0], [-width * .32, top + .007 + .017 * up, .004 * out], [0, top + .007 + .021 * up, .006 * out], [width * .32, top + .007 + .017 * up, .004 * out], [width / 2, top + .007, 0]]
+  const points: [number, number, number][] = [[-width / 2, top + .007, 0], [-width * .32, top + .024, .004], [0, top + .028, .006], [width * .32, top + .024, .004], [width / 2, top + .007, 0]]
   for (const z of [-.004, .004]) wire(g, points.map(([x, y, at]) => [x, y, at + z] as [number, number, number]), .0042, '#4a3222')
 }
 
-// A square moulded carrying handle with a grip. folded swings it back to lie on the top of the case.
-export function handle(g: T.Group, width: number, top: number, rise: number, color: string, folded = false) {
-  const at = (x: number, up: number): [number, number, number] => folded ? [x, top + .004, -Math.max(up, 0)] : [x, top + up, 0]
-  wire(g, [at(-width / 2, -.008), at(-width / 2, rise * .8), at(-width / 2 + .018, rise), at(width / 2 - .018, rise), at(width / 2, rise * .8), at(width / 2, -.008)], .006, color)
-  rod(g, at(-width * .24, rise), at(width * .24, rise), .0105, dark, 12)
+// A square moulded carrying handle with a grip.
+export function handle(g: T.Group, width: number, top: number, rise: number, color: string) {
+  wire(g, [[-width / 2, top - .008, 0], [-width / 2, top + rise * .8, 0], [-width / 2 + .018, top + rise, 0], [width / 2 - .018, top + rise, 0], [width / 2, top + rise * .8, 0], [width / 2, top - .008, 0]], .006, color)
+  rod(g, [-width * .24, top + rise, 0], [width * .24, top + rise, 0], .0105, dark, 12)
   for (const s of [-1, 1]) box(g, [s * width / 2, top + .002, 0], [.02, .008, .022], bright())
 }
 

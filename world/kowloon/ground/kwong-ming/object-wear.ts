@@ -45,9 +45,7 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-provisions-shutter': [['runs', 0.966, 2.6, 0.7, 1.1, 0.45, -1.5708]],
   'shop-provisions-window': [['runs', 0.966, 0.55, 1.75, 1.05, 0.45, -1.5708]],
   'shop-radio-cassette': [['floor', 21.73, 0.004, 23.02, 0.8, 0.95]],
-  // The wider shade of the five sets on the bench's lower shelf. It lies on the shelf top (y .255), is as deep as each case, no wider than the shelf, turned
-  // with it (mantel, portable, recorder, mantel, recorder) and sits 15 mm back, away from the open front.
-  'shop-radios': [['floor', 2.46, 0.2565, -6.775, 0.5, 0.32, -0.113], ['floor', 2.92, 0.2565, -6.775, 0.416, 0.168, -0.018], ['floor', 3.38, 0.2565, -6.775, 0.56, 0.208, -0.032], ['floor', 3.84, 0.2565, -6.775, 0.5, 0.32, 0.143], ['floor', 4.3, 0.2565, -6.775, 0.56, 0.208, 0.105]],
+  'shop-radios': [['floor', 2.46, 0.262, -6.72, 0.38, 0.26], ['floor', 2.92, 0.262, -6.72, 0.38, 0.26], ['floor', 3.38, 0.262, -6.72, 0.38, 0.26], ['floor', 3.84, 0.262, -6.72, 0.38, 0.26], ['floor', 4.3, 0.262, -6.72, 0.38, 0.26]],
   'shop-repair-bench': [['floor', 3.4, 0.004, -6.7, 2.6, 0.9]],
   'shop-repair-shutter': [['bits', 1.42, 0.007, -6.2, 0.35, 1.2], ['floor', 1.45, 0.006, -6.2, 0.3, 1.3]],
   'shop-repair-stall': [['bits', 2.4, 0.006, -5.9, 0.8, 1.1]],

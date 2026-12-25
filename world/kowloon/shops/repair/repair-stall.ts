@@ -12,7 +12,6 @@ import { flexHank } from './stall-details'
 import type { Condition } from '../../../../materials/condition'
 //repair-stall>
 import { radioTickets } from './stall-details'
-import { seat, stack, stackHeight, stockSet, type StockSet } from './radio-stock'
 //radios>
 import { repairStool } from './repair-stool'
 //repair-stool>
@@ -31,10 +30,12 @@ import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { benchLamp, lampPool } from '../../../../components/household/bench-lamp'
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
 import { snowScreen } from '../../../../components/household/crt/test-screen'
+import { radio, type RadioStyle } from '../../../../components/household/radio'
 import { repairSign, repairSignBack } from './repair-sign'
 import { box, light, paint, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -60,31 +61,22 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
     piece.rotation.y = yaw
     g.add(piece)
   }
-  // Each set takes one draw of r, then its place takes the next, in the order the stall was first laid out.
-  const set = (stowed = false) => stockSet(r, stowed)
+  const set = (): T.Group => {
+    const styles: [RadioStyle, string][] = [['portable', '#2f2f2c'], ['cassette', '#8d8d88'], ['valve', '#5f3a1f'], ['portable', '#9c2f22'], ['cassette', '#33322f'], ['portable', '#cfc6ac']]
+    const [style, color] = styles[Math.floor(r() * styles.length)]
+    const piece = radio(style, color), [wide, deep] = { portable: [.32, .13], cassette: [.47, .17], valve: [.43, .25] }[style]
+    piece.add(contactShadow(wide, deep, .0012))
+    return piece
+  }
   said('shop-repair-stall')
   //<repair-bench
   repairBench(g)
   //repair-bench>
   said('shop-repair-bench')
-  // Five sets on the lower shelf, four of them with a second set stood on top. Those under another are stowed,
-  // and so are the upper four: the bench top is too close over them for an aerial to stand.
-  const waiting: StockSet[] = []
-  for (let i = 0; i < 5; i++) {
-    const under = set(i < 4)
-    put(seat(under), 2.46 + i * .46, .255, -5.02, (r() - .5) * .3)
-    waiting.push(under)
-  }
-  for (let i = 0; i < 4; i++) {
-    const over = set(true)
-    stack(waiting[i], over, .04 - i * .02, -.01, (r() - .5) * .18)
-    waiting.push(over)
-  }
-  // Two more at the end of the bench top, one on the other.
-  const benched = set(true), topmost = set()
-  put(seat(benched), 2.42, .845, -5.08, .15)
-  stack(benched, topmost, .03, -.01, -.2)
-  waiting.push(benched)
+  for (let i = 0; i < 5; i++) put(set(), 2.46 + i * .46, .255, -5.02, (r() - .5) * .3)
+  for (let i = 0; i < 4; i++) put(set(), 2.5 + i * .44, .46 + .02 * (i % 2), -5.06, (r() - .5) * .3)
+  put(set(), 2.42, .845, -5.08, .15)
+  put(set(), 2.46, 1.02, -5.12, -.1)
   said('shop-radios')
   // A set with its back off, in pieces on newspaper.
   //<open-set
@@ -133,13 +125,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
         const x = 5.215 + r() * .015, piece = crt(row * 3 + i, faults[row * 4 + i])
         put(piece, x, y, z, -Math.PI / 2 + (r() - .5) * .05)
         shelved.push({ piece, model: (row * 3 + i) % 4, row, slot: i })
-      } else {
-        // Two radios fill the gap. The second stands on the first where the pair fits under the next board.
-        const under = set(true), x = 5.16 + r() * .05, yaw = (r() - .5) * .3
-        put(seat(under), x, y, z, -Math.PI / 2 + yaw)
-        const over = set(true), nudge = (r() - .5) * .03, turn = (r() - .5) * .2
-        if (stackHeight(under, over) < .445) stack(under, over, nudge, 0, turn)
-      }
+      } else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
     }
   }
   for (const z of [-5.28, -3.12]) box(g, [4.97, 1.25, z], [.05, 2.5, .04], iron)
@@ -157,8 +143,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   // The dividing wall carries spares, belts and coils of wire.
   for (const y of [1.5, 1.86, 2.2]) {
     box(g, [3.25, y, south - .12], [2.6, .025, .23], wood)
-    // Under another board the aerials are pushed home; on the top board they are left out.
-    for (let x = 2.1; x < 4.4; x += .3 + r() * .14) put(seat(set(y < 2)), x, y + .0125, south - .12, Math.PI + (r() - .5) * .25)
+    for (let x = 2.1; x < 4.4; x += .3 + r() * .14) put(set(), x, y + .0125, south - .12, Math.PI + (r() - .5) * .25)
   }
   said('shop-radios')
   for (let i = 0; i < 9; i++) {
@@ -168,7 +153,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
     flexHank(g, i, x, south, size, lay)
   }
   //<radios
-  radioTickets(waiting)
+  radioTickets(g)
   //radios>
   said('shop-wire-coils')
   put(boxFan(.42, undefined, false), 4.6, 0, south - .12, Math.PI)
