@@ -40,6 +40,8 @@ export function mumBook() {
     }
   }
   const geometry = new T.PlaneGeometry(LEAF, DEPTH, STRIPS, 1).rotateX(-Math.PI / 2)
+  // The leaf is bent anew while it turns, so the page has to keep its numbers.
+  geometry.userData.live = true
   const leaf = new T.Mesh(geometry, new T.MeshStandardMaterial({ map: printed(), side: T.DoubleSide, roughness: .85 }))
   leaf.visible = false
   leaf.frustumCulled = false

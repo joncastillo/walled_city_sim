@@ -285,6 +285,13 @@ lighter graphics `meshResidency` in `engine/phone-start.ts` keeps at most 1,400
 keeps their numbers so they can go back, so `releaseGeometry` is called with
 `keep` there. `?meshLimit=N` tries another limit.
 
+On High with full loading `dropSentBatches` drops the page's copy of normals,
+colours and texture positions of merged meshes once they are on the card. No
+number is made smaller, so the picture stays the same. Without it the page came
+close to the browser's memory limit and play stopped for up to 0.1 s at a time
+for the clean-up (2026-12-25). Mark a mesh that is rewritten during play with
+`geometry.userData.live`. `?copies=keep` keeps the copies, to compare.
+
 The wet street draws the scene a second time from below. That pass leaves out
 small and distant things and whatever a wall hides (`reflectGround` in
 `engine/batch-visibility.ts`), and stops a storey above the street. On

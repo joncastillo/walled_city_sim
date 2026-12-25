@@ -40,6 +40,22 @@ test('packing a street group early retains shared buffers and picking data', asy
   assert.ok(position.array.length && g.index.array.length)
 })
 
+test('High drops only what the card holds of merged meshes', async () => {
+  const { dropSentBatches } = await import('../engine/release-geometry.ts')
+  const root = new T.Group(), [merged, single, live] = [0, 0, 0].map(() => new T.Mesh(new T.BoxGeometry()))
+  merged.userData.partsOwner = merged.uuid
+  live.userData.partsOwner = live.uuid
+  live.geometry.userData.live = true
+  root.add(merged, single, live)
+  const { normal, uv, position } = merged.geometry.attributes, before = normal.array
+  dropSentBatches(root)
+  assert.equal(normal.array, before)
+  for (const mesh of [merged, single, live]) for (const attribute of Object.values(mesh.geometry.attributes)) attribute.onUploadCallback()
+  assert.equal(normal.array.length + uv.array.length, 0)
+  assert.ok(normal.count === 24 && position.array.length && merged.geometry.index.array.length)
+  for (const mesh of [single, live]) assert.ok(mesh.geometry.attributes.normal.array.length)
+})
+
 test('offscreen batches return after the pass and reappear on a camera turn', async () => {
   const { batchVisibility } = await import('../engine/batch-visibility.ts')
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(60, 1, .05, 70)

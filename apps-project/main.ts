@@ -5,7 +5,7 @@ import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
 import { entities, forgetParts } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
 import { bareUpstairs, configureTextures, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
-import { releaseGeometry } from '../engine/release-geometry'
+import { dropSentBatches, releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { picturesAhead } from '../engine/send-pictures'
 import { shadersReady } from '../engine/shaders-ready'
@@ -310,6 +310,8 @@ export async function start() {
     // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
     relight?.(camera)
     if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
+    // Everything is built and nothing is on the card yet. ?copies=keep leaves the copies, to compare.
+    if (tier === 'high' && loadMode === 'full' && !query.has('studyCapture') && query.get('copies') !== 'keep') dropSentBatches(scene)
     await warm(scene, (ready, of, what) => {
       progress(96, 'Building shaders...')
       stepCount('shaders', ready, of, what && 'shader for ' + what)
