@@ -108,9 +108,9 @@ export function standpipeLitter(g: T.Group) {
   offcut([-1.62, .022, -.02], [-1.5, .022, .08], .012)
   for (const part of hose(g, [[-.46, .03, -.16], [-.58, .018, -.1], [-.74, .018, -.13], [-.8, .02, -.22], [-.72, .045, -.26], [-.68, .03, -.17], [-.8, .018, -.06], [-.98, .018, -.12]], .0145, '#a58f66')) tag(part, 'lane-hoses')
   // The cut end of a black hose at the front of the slab.
-  for (const part of hose(g, [[-.16, .022, -.72], [-.25, .022, -.75], [-.34, .022, -.82], [-.41, .022, -.87]], .02, '#1c1b19')) tag(part, 'lane-hoses')
+  for (const part of hose(g, [[-.16, .043, -.72], [-.25, .043, -.75], [-.34, .043, -.82], [-.41, .043, -.87]], .02, '#1c1b19')) tag(part, 'lane-hoses')
   const cut = new T.Mesh(new T.CircleGeometry(.0135, 16), dark)
-  cut.position.set(-.4111, .022, -.8708)
+  cut.position.set(-.4111, .043, -.8708)
   cut.rotation.y = Math.atan2(-.07, -.05)
   g.add(cut)
 }

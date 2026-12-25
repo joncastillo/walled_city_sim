@@ -12,6 +12,7 @@ import { clothRag } from '../../../../components/props/rubbish/scraps'
 // in the standpipe's frame: +x is on the left of someone facing it. Everything stays behind local z = -0.1,
 // out of Mei's reach, and clear of the well-water warning's lettering.
 export function standpipeDoorway(g: T.Group) {
+  const standing = g.children.length
   // Two blue crates stacked against the back wall with a red basket on top.
   for (const [y, yaw, tone] of [[0, .02, '#27577f'], [.3, -.03, '#2b628c']] as const) {
     const crate = latticeCrate(.46, .3, .29, tone)
@@ -69,6 +70,9 @@ export function standpipeDoorway(g: T.Group) {
     clothRag(rag, tone, r)
     g.add(rag)
   }
+
+  // All of that stands on the raised floor at this end (standpipe-yard.ts).
+  for (const part of g.children.slice(standing)) part.position.y += .14
 
   // Pale hoses hanging past the warning's edges, and the long olive one running down behind the drum.
   const hang = (points: XYZ[], radius: number, tone: string, joint = 0) => {
