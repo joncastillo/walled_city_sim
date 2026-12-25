@@ -38,12 +38,12 @@ Window 2, the loop:
 
     python -X utf8 tools-project\rented-agents\push_loop.py 30
 
-The loop window stays empty until a round runs. That is normal. The number
-is the minutes between automatic rounds.
+The loop prints one line when it starts, then stays quiet until a round
+runs. The number is the minutes between automatic rounds.
 
 ## Review and merge
 
-1. Open http://127.0.0.1:8791/review
+1. Open http://127.0.0.1:8791
 2. Each card is one patch. It shows the object's original picture and its
    newest picture on record, the helper's words and scores, and what the
    patch changes. There is no picture of the patch's own result: a helper
@@ -71,7 +71,7 @@ The same lines go to `.local\fable-fleet\push.log`.
 ## Merge without reviewing
 
 The file `.local\fable-fleet\merge-mode.json` decides this. The
-"Automatic" switch on http://127.0.0.1:8791 changes the same file.
+"Automatic" switch on http://127.0.0.1:8791/machines changes the same file.
 
 - `{"auto": false}`: the loop merges only what you accepted. This is the
   setting since 2026-12-26.
@@ -85,21 +85,28 @@ Merging puts the work on main. Visitors see it only after a release. See
 [releases](releases.md#everything-in-one-line). Stop the loop first, or
 wait until it is quiet: the bake and the release use the same folder.
 
-## The other page: do not use it for patches
+## The machines page
 
-http://127.0.0.1:8791 without `/review` is the older page. Its buttons
-**Fetch from workers** and **Merge and push** reach each rented machine and
-merge its whole branch. That was the only way before patches (before
-2026-12-25). It is kept for old machine branches and to stop a machine's
-task. For normal work use `/review` only.
+http://127.0.0.1:8791/machines lists the rented machines and what each
+holds, with **Cancel task and stop** for one machine. It merges nothing.
+
+## The old page is gone
+
+Until 2026-12-26 the first page had **Fetch from workers** and **Merge and
+push**. They reached each rented machine and merged its whole branch, which
+was the only way before patches. Every machine is a helper now and sends
+each finished task to the TX2 as a patch, so the page and that step of the
+loop were removed. To save unfinished work from one machine by hand there
+is still `python tools-project\rented-agents\pull.py ID`.
 
 ## When something looks wrong
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | A button seems to do nothing | The loop is not running | Start window 2 |
-| The loop window stays empty | Nothing was asked and automatic is off | Accept patches and press Merge accepted |
-| `FileNotFoundError ... push-loop.pid` | Wrong folder: it has no merge data | Run it in the folder named above |
+| `This checkout has changes of its own. Commit them first.` | The folder has edits that are not committed, for example new light maps after a bake | Stop the loop, run `git status`, commit or put back what it lists, start the loop, press Merge accepted again |
+| The loop prints `started` and nothing more | Nothing was asked and automatic is off | Accept patches and press Merge accepted |
+| `The merge data is missing` | Wrong folder: it has no merge data | Run it in the folder named above |
 | The page says the address is in use | The page runs already | Use the browser tab |
 | `NOT PUSHED, seams fails` | A patch makes two faces overlap | Nothing: the loop takes the round back, halves the batch and tries again until the faulty patch is alone and dropped |
 | `NOT PUSHED` for another check | The whole output is in `.local\fable-fleet\push-fail.txt` | Fix or send the patch back, then press Merge accepted again |

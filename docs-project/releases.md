@@ -110,16 +110,9 @@ address serves patches.
 4. Check and push. Run `npx tsc --noEmit`, look at the result in the game,
    then `git push origin HEAD:main`.
 
-Or use the page, which does steps 1 to 4 with buttons:
-
-    python tools-project/rented-agents/push_loop.py
-    python tools-project/rented-agents/merge_page.py
-
-Open http://127.0.0.1:8791. It shows each machine's steps, files, pictures
-and text difference, with Merge and push for one machine or all. The
-buttons only ask. The push loop merges, runs every check and pushes only
-if all pass, so it must be running. Do not use Git by hand in that checkout
-while the loop runs.
+Steps 1 to 4 are for saving a machine's whole branch by hand. The daily way
+is the review page, which works from single patches: see
+[merge the helpers' patches](merge-patches.md).
 
 Merging puts the work on main. Visitors see it only after a release.
 
