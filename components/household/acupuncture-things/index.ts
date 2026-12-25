@@ -7,6 +7,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { b1Part } from '../../architecture/b1-parts'
+import { paintTubes, type Rub } from './tube-paint'
+import { bedLint, footDrag, footRust, wallRub } from './wear'
 
 type XYZ = [number, number, number]
 type Draw = (c: CanvasRenderingContext2D, r: () => number) => void
@@ -287,16 +289,50 @@ function tableLamp() {
 }
 
 // The furniture modelled in Blender (tools-project/blender/b1/acu.py). The fallback stands in before it has loaded.
-const modelled = (name: string, fallback?: () => T.Object3D) => () => {
+// 'worn' adds what the model leaves out, in the piece's own frame.
+const modelled = (name: string, fallback?: () => T.Object3D, worn?: (g: T.Group) => void) => () => {
   const g = new T.Group()
-  if (!b1Part(g, name) && fallback) g.add(fallback())
+  if (b1Part(g, name)) worn?.(g)
+  else if (fallback) g.add(fallback())
   return g
+}
+
+// Both beds stand with their middle .43 m off the west wall (rooms/acupuncturists-home), so the wall is here.
+const wall = -.43
+// Places from acu.py. The ladder's rungs are trodden bare in the middle, its stiles and the guard rail gripped, and
+// the front rails rubbed by whoever sits on the bed's edge or climbs past.
+const bunkRubs: Rub[] = [
+  ...[0, 1, 2, 3, 4].map((i): Rub => { const y = .26 + i * .27, z = .5 - y * .062; return [[.6, y, z], [.78, y, z], .05, .9] }),
+  [[.56, 1, .44], [.56, 1.6, .4], .035, .55], [[.82, 1, .44], [.82, 1.6, .4], .035, .55],
+  [[.3, 1.66, .38], [.9, 1.66, .38], .035, .6], [[-.5, .3, .38], [.45, .3, .38], .045, .75], [[.45, 1.26, .38], [.9, 1.26, .38], .04, .5],
+]
+function wornBunk(g: T.Group) {
+  paintTubes(g, /^frame/, 'bunk', bunkRubs)
+  footRust(g, [[-.9, -.38], [-.9, .38], [.9, -.38], [.9, .38], [.56, .5], [.82, .5]])
+  bedLint(g, 1.7, wall + .01)
+  wallRub(g, -.88, .35, .42, .42, wall)
+  wallRub(g, -.88, .3, 1.38, .36, wall)
+}
+// The hung bed's front rail is sat on, and its end hoops take hands and thrown clothes.
+function wornHungBed(g: T.Group) {
+  paintTubes(g, /^frame/, 'hungbed', [[[-.6, .42, .37], [.65, .42, .37], .05, .75], [[-.88, .84, -.2], [-.88, .84, .2], .05, .5],
+    [[.88, .68, -.2], [.88, .68, .2], .05, .55]])
+  footRust(g, [[-.88, -.37], [-.88, .37], [.88, -.37], [.88, .37]])
+  bedLint(g, 1.7, wall + .01)
+  wallRub(g, -.86, .3, .56, .4, wall)
+}
+// Feet rest on the folding table's low bar, the legs rub at the pivot, and its rubber feet mark the tiles.
+function wornTable(g: T.Group) {
+  paintTubes(g, /^legenamel/, 'table', [[[-.16, .075, -.171], [.16, .075, -.171], .04, .85], [[-.2, .338, 0], [.2, .338, 0], .03, .5]])
+  footDrag(g, [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]])
 }
 
 export const acupuncturistThings: Record<string, () => T.Object3D> = {
   'acu-herbs': modelled('acu-herbs', herbCabinet), 'acu-fridge': modelled('acu-fridge', oldFridge),
   'acu-chart': modelled('acu-chart', pointChart), 'acu-washing': modelled('acu-pole', clothesPole),
   'acu-curtain': modelled('acu-curtain', bedCurtain), 'acu-lamp': modelled('acu-lamp', tableLamp),
-  ...Object.fromEntries(['stove', 'tv', 'chest', 'hungbed', 'bags', 'tubebunk', 'desk', 'table', 'clock', 'line', 'highshelf',
+  ...Object.fromEntries(['stove', 'tv', 'chest', 'bags', 'desk', 'clock', 'line', 'highshelf',
     'crowd26', 'crowd22', 'crowd18', 'crowd8'].map(name => ['acu-' + name, modelled('acu-' + name)])),
+  'acu-tubebunk': modelled('acu-tubebunk', undefined, wornBunk), 'acu-hungbed': modelled('acu-hungbed', undefined, wornHungBed),
+  'acu-table': modelled('acu-table', undefined, wornTable),
 }
