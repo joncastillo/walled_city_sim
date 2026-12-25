@@ -52,9 +52,9 @@ export function litRoom({ width = .84, high = 2.18, deep = .4, seed = 961, aside
   for (const s of [-1, 1]) sheet(deep, high, [s * (width / 2 - .001), high / 2, -deep / 2], wall(seed + 2 + s), [0, -s * Math.PI / 2, 0])
   sheet(width, deep, [0, high - .001, -deep / 2], tone('#8d8a80', .2), [Math.PI / 2, 0, 0])
   sheet(width, deep, [0, .001, -deep / 2], lit(seed + 5, 256, 128, (c, w, h, q) => {
-    c.fillStyle = '#c49a90'; c.fillRect(0, 0, w, h)
+    c.fillStyle = '#4e4038'; c.fillRect(0, 0, w, h)
     const red = c.createRadialGradient(w * .36, h * .2, 4, w * .36, h * .2, w * .6)
-    red.addColorStop(0, 'rgba(230,40,30,.85)'); red.addColorStop(1, 'rgba(220,120,110,0)')
+    red.addColorStop(0, 'rgba(200,36,24,.8)'); red.addColorStop(1, 'rgba(120,50,40,0)')
     c.fillStyle = red; c.fillRect(0, 0, w, h)
     speck(c, w, h, q, '#2a120e')
   }), [-Math.PI / 2, 0, 0])
@@ -75,7 +75,7 @@ export function litRoom({ width = .84, high = 2.18, deep = .4, seed = 961, aside
   box(things, [-.16, 1.02, back + .06], [.17, .118, .1], tone('#4a4c50', .2, .5, .4))
 
   // Enamel heater hung by a chain, its tap below and two pipes running down behind the shrine.
-  const enamel = tone('#d8d6cc', .4, .25, .1), iron = tone('#3a3836', .15, .4, .7)
+  const enamel = tone('#c4c2b4', .2, .25, .1), iron = tone('#3a3836', .15, .4, .7)
   const body = new T.Mesh(new T.CylinderGeometry(.052, .052, .13, 20), enamel)
   body.position.set(-.2, .9, back + .15); things.add(body)
   for (const [y, rad] of [[.968, .055], [.832, .055]]) {

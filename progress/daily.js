@@ -37,7 +37,7 @@ function list(heading, lines, open) {
 
 function showDay(panel, date, day, usage, enlarge) {
   const head = el('h2', 'mt-5 font-serif text-2xl', title(date))
-  const facts = [day.done.length + ' tasks finished', day.commits.length + ' commits', day.renders + ' renders']
+  const facts = [day.done.length + ' tasks and tries finished', day.commits.length + ' commits', day.renders + ' renders']
   if (usage) facts.push(Math.round(usage.tokens / 1e6) + 'M tokens', money(usage))
   panel.replaceChildren(head, el('p', 'text-sm text-muted', facts.filter(Boolean).join(' / ')))
   if (day.shots.length) {
@@ -48,22 +48,6 @@ function showDay(panel, date, day, usage, enlarge) {
   } else panel.append(el('p', 'mt-3 text-sm text-muted', 'No renders were recorded in the scene database on this day.'))
   if (day.done.length) panel.append(list('Finished tasks', day.done, true))
   if (day.commits.length) panel.append(list('Changes', day.commits, !day.done.length))
-}
-
-function checklist(board) {
-  const box = el('div', 'mb-8')
-  box.append(el('h2', 'font-serif text-2xl', 'Current checklist'),
-    el('p', 'text-sm text-muted', 'From the scene database, ' + board.generated.slice(0, 16).replace('T', ' ') + ' UTC.'))
-  const groups = [['In progress', /^working|^awaiting/], ['Waiting for review', /^provisional|^self/],
-    ['Open', /^open|^queued|^recheck/], ['Blocked', /^blocked/], ['Done', /^done|^verified/]]
-  for (const [name, match] of groups) {
-    const rows = Object.entries(board.checklist).filter(([status]) => match.test(status)).flatMap(([, items]) => items)
-    rows.sort((a, b) => b.date.localeCompare(a.date))
-    const group = list(name, rows.map(row => row.date + ' / ' + row.scene + ' / ' + row.text), name === 'In progress')
-    box.append(group)
-  }
-  box.append(el('h2', 'mt-8 font-serif text-2xl', 'Earlier checklist'))
-  document.querySelector('[data-panel="checklist"]').prepend(box)
 }
 
 function scores(board, enlarge) {
@@ -110,6 +94,5 @@ export async function mountDaily(usage, enlarge) {
     el('p', 'text-sm text-muted', 'Tasks finished and changes made each day (UTC). Select a day.'), chart, panel)
   pick(dates.at(-1))
   chart.scrollLeft = chart.scrollWidth
-  checklist(board)
   scores(board, enlarge)
 }

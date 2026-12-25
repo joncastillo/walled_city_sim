@@ -8,6 +8,7 @@ import { tag } from '../../../../engine/tag'
 import { painted, scan } from '../../../../materials/scans'
 import cornerFloor from '../../../../components/architecture/b1-parts/paint/painted-cornerfloor-color.webp'
 import type { ScanId } from '../../../../materials/scan-catalog'
+import { brothelSouthWall } from './brothel-south-wall'
 import { reliefLight } from './clinic-walls'
 import { floorY } from './plan'
 
@@ -398,5 +399,6 @@ export function brothelSurfaces(parent: T.Object3D) {
     o.userData.excludeFromBake = true
     if (o instanceof T.Mesh) o.material = finishes().get((o.material as T.Material).name) ?? o.material
   })
+  brothelSouthWall(g, name => finishes().get(name))
   parent.add(g)
 }

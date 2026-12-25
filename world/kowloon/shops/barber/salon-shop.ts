@@ -7,7 +7,7 @@ import { hairTuft } from '../../../../components/props/hair-clippings'
 import { doorAircon } from '../../studies/hairdresser/aircon'
 import { layout } from '../../studies/hairdresser/layout'
 import { salonMirror } from '../../studies/hairdresser/mirror'
-import { tiles } from '../../studies/hairdresser/tiles'
+import { capping, tiles } from '../../studies/hairdresser/tiles'
 import { mosaic } from '../../studies/hairdresser/floor'
 import { plasticChair } from '../../../../components/household/plastic-chair'
 import { salonBack } from './salon-back'
@@ -69,6 +69,10 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
     }
     const wall = z + far, front = x + width
     skin(x, x + width, z, z + .004)
+    // The mirror wall's tile is finished with a capping course, seen at both ends of the counter and just above it.
+    const rail = capping(width)
+    rail.position.set(x, .909, z + .004)
+    g.add(rail)
     skin(x, x + .004, z, wall)
     skin(x, x + .7, wall - .004, wall)
     skin(x + 1.45, x + 2.4, wall - .004, wall)

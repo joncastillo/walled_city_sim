@@ -95,7 +95,14 @@ From `public/references/study-5.jpg`. `shops/centre-block.ts` dresses the fifth 
 washing, a drain pipe and brackets. The pieces are in `components/architecture/enclosed-bay`. `shops/right-signs.ts`
 adds the plant, brass side bars, braces and dark awning edge among the copied boards. The photograph's order and
 shapes are copied; widths are squeezed to fit one bay, and depths, colours in shade and which building it was are
-inferred. The board for 德源牙科 is still mostly behind the eating-house board, unlike the photograph.
+inferred. `frontage.ts` calls both (until 2026-12-25 neither was called, so none of it showed). The board
+for 德源牙科 hangs in front of the eating-house board, and the black and gold board sits back behind the skin clinic's
+board, as photographed (`at` in `shops/city4-boards.ts`). The dark awning climbs in front of the low boards.
+
+As of 2026-12-25 `centre-block.ts` and `components/architecture/photo-balconies` are not placed in the game. The
+photograph's upper floors are drawn by `study5-front.ts`, `study5-upper.ts` and `girard-floors.ts`, all called from
+`frontage.ts`. The centre block's projecting glazed bay is in `study5-front.ts`, made with `projectingBay` from
+`components/architecture/enclosed-bay`.
 
 ## Shops and vehicles, 2026-12-24
 

@@ -12,6 +12,13 @@ HERE = ROOT / '.local' / 'fable-fleet'   # private state: queue, assignments, ta
 TOOLS = ROOT / 'tools-project' / 'rented-agents'
 sys.argv = ['fleet', 'none']
 exec((TOOLS / 'fleet.py').read_text().rsplit('cmd = sys.argv', 1)[0])   # machines(), ssh(), start()
+MOST_ON_FABLE = 1
+def on_fable(but):
+    """How many other machines are at work on a Claude Fable job now."""
+    held = load('assign.json')      # a Fable job is kept as a plain list of keys
+    return sum(not idle(m) for m in machines() if m['id'] != but['id'] and isinstance(held.get(str(m['id'])), list))
+
+
 load = lambda name: json.loads((HERE / name).read_text(encoding='utf-8'))
 save = lambda name, value: (HERE / name).write_text(json.dumps(value, indent=1), encoding='utf-8')
 PLACE = lambda m: str(m.get('geolocation') or '').split(',')[0]
@@ -122,13 +129,15 @@ while True:
             if not queue or not idle(machine):
                 continue
             # Fable refines files that other machines changed, so it must start from the newest main.
-            fresh = any(b['model'] == 'fable' for b in queue) and current(machine)
+            # At most one machine runs Claude Fable at a time (owner, 2026-12-25).
+            fresh = any(b['model'] == 'fable' for b in queue) and current(machine) and on_fable(machine) < MOST_ON_FABLE
             # A batch marked "anywhere" does not need the newest main first: it goes to the first idle machine.
             # Its last work could not be merged on the PC (pull.py noted it). When the head it clashed with is on main,
             # it merges main and repairs its own work before it takes anything new.
             if repair(machine):
                 continue
-            batch = next((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), None)
+            # The batch with the highest priority goes first (refine_queue.py sets it: Mei's building, then alley and road).
+            batch = max((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), key=lambda b: b.get('priority', 0), default=None)
             if not batch:
                 # Nothing fits. Have it merge main once, so that its work can be merged here and it can take Fable work.
                 subprocess.run([sys.executable, str(TOOLS / 'fleet.py'), 'keep', str(machine['id'])], cwd=ROOT, capture_output=True, timeout=120)

@@ -289,6 +289,21 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
    the queue. Check them regularly.
 6. Upload no keys, logins or private files. Confirm the machine is destroyed
    when the work ends.
+7. **Delete every key before a machine is destroyed** (owner, 2026-12-25). A
+   rented disk belongs to a stranger's host. Run
+   `tools-project/rented-agents/wipe.sh` on the machine first: it deletes the
+   Claude sign-in folder, the upload key file, any helper key, Git logins,
+   shell history and the work folders, then deletes any file that still holds
+   a token string. `retire.py` and the machine's own idle rule do this
+   themselves. Wipe while the machine runs: a stopped machine cannot be
+   reached and may not start again, so never stop a machine that is to be
+   destroyed. If a machine cannot be reached at all, destroy it and tell the
+   owner, who then revokes the keys it held.
+8. **Keep the bill low.** On 2026-12-25 the bill was about 75% machine time,
+   18% disk and 7% data transfer. A stopped machine still pays for its disk,
+   so use it or destroy it. Rent a small disk (`rent.py` asks for 24 GB; the
+   work uses 6 to 8). Prefer a few long-lived machines: each new one spends
+   15 to 20 paid minutes on setup. At most 6 machines (owner, 2026-12-25).
 
 ## Splitting work across rented agents
 
@@ -341,10 +356,13 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    held there, so the feeder leaves out any that are no longer open when it hands the batch out. Tell the session
    that runs the helpers which title groups you took. Mark them done in the service after the merge.
    **One pass is never enough** (owner, 2026-12-25). `python tools-project/rented-agents/refine_queue.py` puts every
-   object the workers built back into the queue until a checker gives it 90 of 100, or three tries in a row bring
-   no gain; then the best try is kept and the entry says it stalled. The worker of a try first scores what the
-   try before it left, changing nothing, and writes `checked NN` at the end of its status line, so nobody passes
-   its own work. Refining what exists comes before new builds in the queue.
+   object the workers built back into the queue. There is no pass mark: an object is finished only when several
+   tries in a row bring no gain in its check score (3, or 3 to 10 in `.local/fable-fleet/refine-settings.json`);
+   then the best try is kept. The worker of a try first scores what the try before it left, changing nothing, and
+   writes `checked NN` at the end of its status line, so nobody passes its own work. Refining what exists comes
+   before new builds in the queue. Every batch names its model (the Fable zone is Claude Fable's, Building 2 is
+   Astra's, the rest is Claude Sonnet's) and has a priority: Mei's building 2, the alley and the road 1, the rest
+   0. The feeder hands out the highest first.
    **Finished tasks go to the TX2 by themselves.** Each machine runs `send-patches.sh`: within a minute of every
    commit it sends a Git bundle of its unmerged commits to the scene service (`PUT /worker-patches/ID/NAME`, with
    a key that can add patch files and nothing else), and every five minutes its uncommitted edits. `pull.py`
@@ -360,6 +378,9 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    The workers do not post to the review page themselves. `python tools-project/rented-agents/post_progress.py`
    does it from the copies `fleet.py collect` keeps on the PC: one entry per job with the worker's own score out of
    100, its weakest point, what changed and its newest capture. Done means the machine's commits are on origin main.
+   It also sends the newest results, words and scores only, to the contributor service (`PUT news`), where the
+   public progress page shows them under "Work happening now". `report.py` tells the service every few minutes
+   which objects the machines hold (`PUT work/held`), so helpers are not offered the same ones.
    Run it after each collect (the collect loop in `.local/fable-fleet/` does).
    Merge the workers with `python tools-project/rented-agents/pull.py`: it fetches each machine's branch, merges it
    and compiles. A branch that does not compile with main is refused; the worker repairs it itself, because every
@@ -369,6 +390,17 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    `git checkout`; only the [releaser](releases.md#one-releaser) commits them. `push_loop.py 15` does all of this every
    15 minutes and writes `.local/fable-fleet/push.log`. It refuses to push while any file is changed but not
    committed, so commit your own edits at once. After a push, ask the releaser to publish.
+   **Helpers' patches.** A rented machine that runs as a helper sends each finished task to the contributor service
+   as a patch, and the service accepts it at once. Every round starts with
+   `python tools-project/contribute/merge_patches.py --most N`: it reads the patches that are not on main yet
+   (`GET unmerged`), merges up to N of them, and after the push tells the service the commit of each
+   (`POST merged`). N is in `.local/fable-fleet/merge-batch.json`. It doubles, up to 16, after a round that reached
+   main, and halves after a round the seam check stopped: that round's patches are taken back and tried again in
+   smaller groups, and a patch that fails alone is dropped. A patch that does not fit in three rounds is dropped
+   too. The service does not offer an object again until the patch of its last try is merged or dropped, so every
+   try builds on the one before. While patches wait the loop starts the next round at once. After each push
+   `record_tries.py` writes every try and each object's standing into the
+   [scene database](scene-database.md#tries-and-finished-objects).
 9. **Show the machines online.** Keep `python tools-project/rented-agents/dashboard.py` running. It sends the list
    of machines, their cards, sessions and latest notes to the public page
    [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
@@ -396,7 +428,9 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
 14. **Destroy machines that have nothing to do** (owner, 2026-12-25). When the queue is empty the feeder runs
     `python tools-project/rented-agents/retire.py` every four minutes. It destroys a machine only when the machine
     is ready, runs no agent, has no unsaved file, its commits are merged on this PC and its files are backed up.
-    `retire.py --dry` only reports. The rent loop rents nothing while the queue is empty.
+    It deletes the machine's keys first (`wipe.sh`) and leaves a machine it could not wipe.
+    `retire.py --dry` only reports. `retire.py ID ...` backs up, wipes and destroys the named machines whatever
+    the queue holds. The rent loop rents nothing while the queue is empty.
 15. **Motion batches.** A batch in `queue.json` may name its own brief (`"template": "motion-template.md"`) and
     files the machine needs first (`"files": [[local, remote]]`). Motion batches send the MotionBricks model
     (760 MB, once a machine) and use `tasks/motion-template.md`: one group of characters a batch. MotionBricks moves

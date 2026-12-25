@@ -98,6 +98,20 @@ function frame(g: T.Object3D) {
 
 // seat: the height of her stool. reach and high: where her hands work, ahead of her and above the floor. The
 // defaults fit the .62 m bench of packing-wrappers.ts.
+// Her white trousers turned up in a thick fold above her black shoes.
+function turnedCuffs(child: Person) {
+  const cloth = new T.MeshStandardMaterial({ color: '#dcd9d0', roughness: .95, side: T.DoubleSide })
+  for (const side of ['L', 'R'] as const) {
+    const ankle = child.bones[`ankle${side}`], shin = ankle.parent!, long = ankle.position.length(), way = ankle.position.clone().normalize()
+    // A lathe's own +y is turned to run down the shin: the fold swells a little and both edges roll in.
+    const profile = [[.05, -.028], [.059, -.022], [.061, 0], [.06, .022], [.054, .028]].map(([r, y]) => new T.Vector2(r, y))
+    const fold = new T.Mesh(new T.LatheGeometry(profile, 24), cloth)
+    fold.position.copy(way).multiplyScalar(long * .9)
+    fold.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way)
+    shin.add(fold)
+  }
+}
+
 export function wrappingGirl({ seat = .4, reach = .31, high = .725 } = {}) {
   const x = -.07, z = .04
   const { g, self } = figure('mum', 'girl wrapping sweets', .84, { top: '#eeece4', jacket: '#eceae2', bottom: '#e6e4dc', shoes: '#121010' }, x, z, -Math.PI / 2)
@@ -107,6 +121,7 @@ export function wrappingGirl({ seat = .4, reach = .31, high = .725 } = {}) {
   g.updateMatrixWorld(true)
   stripe(self)
   const ankle = bones.ankleL.getWorldPosition(new T.Vector3()).y
+  turnedCuffs(self)
   const piece = new T.Mesh(new T.IcosahedronGeometry(.017, 1), paper)
   piece.scale.set(1.3, .8, 1)
   const bangle = new T.Mesh(new T.TorusGeometry(.029, .0042, 8, 20).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#d8d0c0', roughness: .3 }))

@@ -4,8 +4,9 @@
 
 For each machine: fetch its branch over SSH as refs/workers/ID, merge it, compile, commit. A machine that cannot be
 reached, or that no longer exists, is read from the newest patch it sent to the TX2 by itself (from_tx2.py), so
-finished tasks are never stuck on a machine. --fetch only fetches: nothing is merged. If the plain merge
-conflicts it is tried again taking the worker's side in the conflicting places only. Never merged: changes to Kwong
+finished tasks are never stuck on a machine. --fetch only fetches: nothing is merged. A merge that conflicts is
+left for a hand merge or for the machine's own repair: taking one side in the conflicting places lost the other
+machine's work and doubled calls (2026-12-25). Never merged: changes to Kwong
 Wing, research photos, .claude or AGENTS.md, and Fable zone changes whose commit was not made by Claude Fable.
 
 A merge that does not compile is refused and noted in refused.json with this checkout's head. Once that head is on
@@ -60,15 +61,19 @@ BARRED = re.compile(r'^(world/kowloon/buildings/kwong-wing/(?!lighting/)|docs-pr
 live = {str(machine['id']): machine for machine in machines()}
 sent = from_tx2.held()      # what the machines sent to the TX2 by themselves
 gone = [mid for mid in sent if mid not in live]
-for mid in list(live) + gone:
+# A machine named by hand may be stopped or destroyed: the commits fetched from it earlier are merged all the same.
+kept = [mid for mid in ids if mid not in live and mid not in gone]
+for mid in list(live) + gone + kept:
     machine = live.get(mid, {'id': mid, 'geolocation': 'machine gone, from its patch on the TX2'})
     if (ids and mid not in ids) or mid in on_helper():
         continue
     ref = 'refs/workers/' + mid
-    direct = mid in live and git('fetch', '-q', 'ssh://root@%s:%s/workspace/fable/game' % (machine['ssh_host'], machine['ssh_port']), '+HEAD:' + ref, ok=True)
+    direct = mid in live and live[mid].get('ssh_host') and git('fetch', '-q', 'ssh://root@%s:%s/workspace/fable/game' % (machine['ssh_host'], machine['ssh_port']), '+HEAD:' + ref, ok=True)
     if not direct and not from_tx2.fetch(mid, ref, sent.get(mid, [])):
-        if mid in live: print(mid, 'could not fetch')
-        continue
+        if FETCH_ONLY or not git('rev-parse', '-q', '--verify', ref, ok=True):
+            if mid in live: print(mid, 'could not fetch')
+            continue
+        print(mid, 'not reachable: merging what was fetched from it earlier')
     if FETCH_ONLY:
         print(mid, 'fetched' if direct else 'fetched from its TX2 patch')
         continue
@@ -85,14 +90,11 @@ for mid in list(live) + gone:
         continue
     how = 'merged' if direct else 'merged from its TX2 patch'
     if not git('merge', '--no-ff', '--no-commit', ref, ok=True):
+        left = git('diff', '--name-only', '--diff-filter=U')
         git('merge', '--abort')
-        how = "merged, worker's side kept where both changed"
-        if not git('merge', '--no-ff', '--no-commit', '-X', 'theirs', ref, ok=True):
-            left = git('diff', '--name-only', '--diff-filter=U')
-            git('merge', '--abort')
-            print(mid, 'CONFLICT, the machine will merge main itself:', left.replace('\n', ', ')[:300])
-            note_refused(mid, True)
-            continue
+        print(mid, 'CONFLICT, needs a hand merge or the machine\'s own repair:', left.replace('\n', ', ')[:300])
+        note_refused(mid, True)
+        continue
     touched = git('diff', '--cached', '--name-only', 'HEAD').splitlines()
     bad = [path for path in touched if BARRED.match(path)]
     check = subprocess.run('npx tsc --noEmit', shell=True, cwd=ROOT, capture_output=True, text=True)

@@ -31,7 +31,7 @@ const brush = '"SignBrushShop", "SignBrushEstate", KaiTi, "Microsoft JhengHei", 
 // A run of characters: text, ink, then left, top, right and bottom as parts of the board. A tall run reads downward.
 type Run = [string, string, number, number, number, number]
 type Kind = 'tiles' | 'cola' | 'arrow' | 'lattice' | 'pole' | 'eye' | 'blank'
-type Board = { box: [number, number, number, number], text: Run[], ground?: string, edge?: string, kind?: Kind, read?: boolean }
+type Board = { box: [number, number, number, number], text: Run[], ground?: string, edge?: string, kind?: Kind, read?: boolean, at?: [number, number] }
 
 // Rows from the top, each with its share of the height.
 const rows = (...lines: [string, string, number?][]): Run[] => {
@@ -45,19 +45,18 @@ const all = (text: string, ink: string): Run[] => [[text, ink, .06, .04, .94, .9
 const boards: Board[] = [
   // The upper boards at the west end of the photo.
   { box: [765, 64, 824, 95], text: rows(['\u4e2d\u897f\u8a3a\u6240', red, 2], ['\u6771\u982d\u6751\u905332\u865f\u4e09\u6a13', black]), read: true },
-  { box: [798, 141, 844, 355], ground: night, edge: gold, text: all('\u8b5a\u6a39\u69ae\u7259\u79d1', gold) },
-  { box: [741, 152, 781, 358], kind: 'tiles', text: all('\u897f\u91ab\u9673\u6f22\u826f', black), read: true },
+  { box: [798, 141, 844, 355], ground: night, edge: gold, text: all('\u8b5a\u6a39\u69ae\u7259\u79d1', gold), at: [10.42, 7.14] },
+  { box: [741, 152, 781, 358], kind: 'tiles', text: all('\u897f\u91ab\u9673\u6f22\u826f', black), read: true, at: [11.22, 6.95] },
   { box: [773, 240, 860, 281], text: rows(['\u9ec3\u9d6c\u98db\u91ab\u751f', black]) },
-  { box: [794, 266, 868, 313], text: rows(['\u5bcc\u58eb\u7259\u79d1', black], ['\u80e1\u6e58\u5a66\u79d1', black]) },
-  { box: [832, 306, 905, 330], text: rows(['\u5609\u9e97\u7259\u79d1', black]), read: true },
+  { box: [794, 266, 868, 313], text: rows(['\u5bcc\u58eb\u7259\u79d1', black], ['\u80e1\u6e58\u5a66\u79d1', black]), at: [9.52, 5.98] },
+  { box: [832, 306, 905, 330], text: rows(['\u5609\u9e97\u7259\u79d1', black]), read: true, at: [9.98, 5.54] },
   { box: [811, 181, 927, 243], text: rows(['\u79d1\u5c08\u819a\u76ae\u83ef\u5ef7\u5f35', red, 1.7], ['\u5373\u9a57\u96fb\u91dd\u5168\u5167\u5c3f', red], ['\u77e5\u5b55\u7642\u7078\u79d1\u5152\u6bd2', red], ['35\u865f\u4e8c\u6a13', red, .8]), read: true },
-  { box: [812, 258, 990, 303], edge: black, text: [['\u838a\u5929\u9e97\u7259\u79d1', black, .04, .08, .97, .94], ['\u6c55', black, .38, .1, .43, .3], ['\u982d', black, .6, .1, .65, .3]], read: true },
-  { box: [904, 303, 976, 341], kind: 'blank', text: rows(['\u6771\u65b9\u85e5\u884c', '#8a7c6a']) },
+  { box: [812, 258, 990, 303], edge: black, text: [['\u838a\u5929\u9e97\u7259\u79d1', black, .04, .08, .97, .94], ['\u6c55', black, .38, .1, .43, .3], ['\u9472', black, .6, .1, .65, .3]], read: true },
+  { box: [904, 303, 976, 341], kind: 'blank', text: [['\u9472', '#5a5046', .76, .18, .92, .62]], read: true },
   { box: [843, 329, 913, 363], ground: '#9aa0a6', kind: 'eye', text: [['\u5149\u660e\u8a3a\u6240', '#3c2622', .08, .06, .92, .5], ['\u5c08\u696d\u773c\u79d1\u914d\u93e1\u9a57\u5149', black, .24, .56, .94, .72], ['35\u865f\u4e09\u6a13', black, .32, .76, .72, .94]], read: true },
   { box: [787, 363, 862, 393], text: rows(['\u9673\u5be7\u8a3a\u6240', black, 2], ['\u5167\u79d1\u5152\u79d1\u5916\u79d1\u5a66\u79d1', black, .8], ['\u98a8\u6fd5\u8dcc\u6253\u76ae\u819a\u5404\u75c7\u5c08\u7406', black, .8], ['\u61c9\u8a3a\u6642\u9593\u4e0a\u5348\u4e5d\u6642\u81f3\u4e0b\u5348\u516b\u6642', black, .7]) },
   { box: [836, 405, 866, 446], text: all('\u5f35', black), read: true },
   { box: [937, 424, 998, 438], text: rows(['\u6771\u65b9\u85e5\u623f\u53c3\u8338', black]) },
-  { box: [762, 401, 845, 451], ground: night, edge: '#b9b6ae', text: [['\u79d1\u7259\u6e90\u5fb7', gold, .05, .14, .95, .66], ['32\u865f3\u6a13', gold, .46, .7, .86, .92]], read: true },
   { box: [964, 439, 1000, 475], ground: white, text: [['\u7f85\u69ae', black, .1, .16, .9, .56], ['\u4e2d\u91ab\u5168\u79d1', black, .08, .64, .92, .76], ['\u4e8c\u6a13\u61c9\u8a3a', black, .08, .8, .92, .92]] },
   { box: [874, 439, 963, 473], edge: '#9a7a40', text: rows(['\u79d1\u5c08\u5589\u9f3b\u8033\u819a\u76ae\u83ef\u6bd3\u4f0d', black, 1.6], ['\u5167\u79d1\u5152\u79d1\u5916\u79d1', black], ['35\u865f\u4e8c\u6a13', black]) },
   { box: [879, 380, 948, 414], edge: paper, text: [['\u5bcc\u58eb\u7259\u79d1', black, .03, .06, .76, .48], ['\u80e1\u6e58\u5a66\u79d1', black, .03, .52, .76, .94], ['\u8a3a\u6240', black, .78, .12, .97, .4], ['\u4e09\u6a13', black, .78, .6, .97, .88]], read: true },
@@ -73,6 +72,8 @@ const boards: Board[] = [
   { box: [604, 361, 615, 408], kind: 'pole', text: [] },
   { box: [601, 320, 694, 359], text: [['\u6e2f\u4e5d\u5d87\u6c5f\u798f\u5229\u6703\u4e5d\u9f8d\u5206\u6703', red, .03, .04, .97, .24], ['\u6703\u54e1\u8a3a\u7642\u6240', red, .12, .25, .72, .45], ['\u8a31\u5929\u52f3', red, .16, .48, .66, .95], ['\u897f\u91ab', red, .02, .5, .11, .94], ['\u4e3b\u6301', red, .69, .5, .77, .92], ['\u5167\u5916\u5168\u79d1', red, .79, .3, .87, .94], ['\u5152\u79d1\u5a66\u79d1', red, .89, .26, .97, .94]], read: true },
   { box: [706, 380, 785, 418], ground: '#8c1f17', text: [['\u65b0\u8208\u98ef\u5e97', '#e0b13c', .04, .06, .96, .52], ['\u8857\u574a\u5c0f\u83dc\u6f6e\u5dde\u6253\u51b7', '#e0b13c', .08, .56, .92, .74], ['\u71d2\u5473\u6d77\u9bae\u664f\u665d\u98ef', '#e0b13c', .08, .78, .92, .96]], read: true },
+  // The black and gold board hangs in front of the red eating house's, as in the photo.
+  { box: [762, 401, 845, 451], ground: night, edge: '#b9b6ae', text: [['\u79d1\u7259\u6e90\u5fb7', gold, .05, .14, .95, .66], ['32\u865f3\u6a13', gold, .46, .7, .86, .92]], read: true },
   { box: [694, 443, 785, 470], ground: white, text: rows(['\u99ac\u6176\u8f1d\u7259\u79d1', black]), read: true },
   { box: [643, 416, 694, 440], ground: '#bdbbb4', text: [['\u674e\u660e', black, .08, .12, .66, .9], ['\u91ab\u52d9\u6240', black, .7, .08, .94, .92]] },
   { box: [520, 280, 549, 397], ground: '#c8964a', edge: '#6d4a20', text: all('\u8b5a\u6a39\u8f1d\u7259\u79d1', black), read: true },
@@ -174,6 +175,10 @@ function layout(): Place[] {
     keep(p)
     keep(q)
   }
+  // The few boards whose places among their neighbours matter are hung back where the photo has them after the rest
+  // have been eased: the black and gold one behind the skin clinic's board, its first and last words showing above and
+  // below, and the tall white one of squares beside it.
+  boards.forEach((b, i) => { if (b.at) [placed[i].x, placed[i].y] = b.at })
   // It hangs in front of every earlier board it still overlaps.
   placed.forEach((p, i) => {
     p.layer = 1 + Math.max(-1, ...placed.slice(0, i).map(o => Math.abs(p.x - o.x) < (p.w + o.w) / 2 && Math.abs(p.y - o.y) < (p.h + o.h) / 2 ? o.layer : -1))

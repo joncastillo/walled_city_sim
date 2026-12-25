@@ -22,7 +22,7 @@ function skin(paint: string, seed: number) {
       const x = r() * 512, edge = r() < .7, y = edge ? [4, 82, 174, 250][Math.floor(r() * 4)] + (r() - .5) * 16 : r() * 256
       for (let k = 0; k < 14; k++) {
         const px = x + (r() - .5) * 26, py = y + (r() - .5) * 18, s = 1 + r() * r() * 7
-        c.fillStyle = ['#6b3418', '#8a4a20', '#472313', '#a2692f'][k % 4]
+        c.fillStyle = ['#5c2c15', '#713a1a', '#3a1c10', '#83501f'][k % 4]
         c.beginPath(); c.arc(px, py, s, 0, 7); c.fill()
         bumps.fillStyle = k % 2 ? '#5a5a5a' : '#b0b0b0'; bumps.beginPath(); bumps.arc(px, py, s, 0, 7); bumps.fill()
       }
@@ -56,6 +56,9 @@ export function oilDrum({ radius = .22, height = .62, paint = '#34465a', seed = 
     for (const d of dents) k += d.deep * Math.exp(-((Math.atan2(Math.sin(a - d.a), Math.cos(a - d.a)) * R) ** 2 + (y - d.y) ** 2) / .0036)
     at.setXYZ(i, x * (1 - k / rr), y, z * (1 - k / rr))
   }
+  // Lay the picture by height, not by profile point, so the stencil and rust keep their shape on any drum.
+  const uv = shell.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setY(i, at.getY(i) / h)
   shell.computeVertexNormals()
   g.add(new T.Mesh(shell, material))
   for (const [y, turn] of [[h - .022, -Math.PI / 2], [.012, Math.PI / 2]]) {

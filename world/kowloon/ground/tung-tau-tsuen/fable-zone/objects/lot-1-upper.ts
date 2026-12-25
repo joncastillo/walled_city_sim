@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { zone } from '../plan'
-import { blend, rng } from './lot-1-kit'
-import { aerial, cage, casement, clutter, cooler, garment, hungSheet, leanSheet, pierced, plant, stack, washing, type Set } from './lot-1-fittings'
+import { blend, col, rng } from './lot-1-kit'
+import { aerial, cage, casement, panelDoor, clutter, cooler, garment, hungSheet, leanSheet, pierced, plant, stack, washing, type Set } from './lot-1-fittings'
 
 // Lot 1 above the shop: on each floor a balcony behind a cage of flat iron on the left and a steel window on
 // the right, as on the left of Greg Girard's 1987 photograph of this front (public/references/study-5.jpg).
@@ -20,12 +20,20 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
   // The three floors beside the doctor's board keep flush cages, so the board is seen along the road.
   const style = level < 3 ? level % 2 * 2 : pick
   // The wall itself, 20 cm thick, with the balcony window and the bay window cut through it.
-  const bayWin = [2.27, 2.9, y0 + .95, y0 + 2.15], backWin = [1.28, 1.86, y0 + 1.02, y0 + 2.0]
+  const bayWin = [2.27, 2.9, y0 + .95, y0 + 2.15], backWin = [1.28, 1.86, y0 + 1.02, y0 + 2.0], doorWay = [.33, 1.11, y0, y0 + 2.3]
   // The wall behind the balcony is painted darker: it stands in the shade of the slab above.
   const shade = blend(wall, '#3f3b34', .42)
-  pierced(s.render, 0, B1 + .13, y0, y1, 0, .2, [backWin], shade, { drip: r() })
+  pierced(s.render, 0, B1 + .13, y0, y1, 0, .2, [doorWay, backWin], shade, { drip: r() })
   pierced(s.render, B1 + .13, W, y0, y1, 0, .2, [bayWin], wall, { drip: r() })
-  s.render.span(B0, B1, y1 - .125, y1 - .11, OUT + .01, -.01, blend(wall, '#3f3b34', .55), { drip: r() })
+  // The soffit over the balcony: distempered plaster gone grey, damp and dark toward its outer edge and corners.
+  const under = col(blend(wall, '#3f3b34', .5)), damp = col(blend(wall, '#2c2e26', .78)), mix = new T.Color()
+  s.render.span(B0, B1, y1 - .125, y1 - .11, OUT + .01, -.01, (x, _y, z) => mix.lerpColors(under, damp, Math.min(1, Math.max(0, (-z - .3) / .5) ** 2 + .5 * Math.abs((x - 1.07) / .98) ** 4)), { drip: r() }, [4, 1, 3])
+  // A conduit from the wall to a batten holder and a bare bulb, as every balcony had.
+  const q = rng(level * 97 + 5), bulbX = .5 + q() * 1.1
+  s.iron.rod([bulbX, y1 - .137, -.01], [bulbX, y1 - .137, -.36], .008, '#8f8d84', 5)
+  s.plain.add(new T.CylinderGeometry(.03, .034, .035, 7).translate(bulbX, y1 - .143, -.38), '#e4dfd0')
+  s.plain.add(new T.CylinderGeometry(.014, .016, .035, 6).translate(bulbX, y1 - .177, -.38), '#3a342c')
+  s.plain.add(new T.SphereGeometry(.03, 7, 5).scale(1, 1.25, 1).translate(bulbX, y1 - .225, -.38), '#f2ecd6')
   // Party piers stand a little proud and carry the pipes; the slab edge shows as a band across the front.
   s.render.span(0, B0, y0, y1, -.05, 0, wall, { drip: r() })
   s.render.span(W - .13, W, y0, y1, -.05, 0, wall, { drip: r() })
@@ -45,8 +53,7 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
     s.render.span(B0 - .02, B1 + .02, y0 + .9, y0 + .94, OUT - .025, OUT + .11, blend(paint, '#77726a', .35), { drip: r() })
   }
   for (const x of [B0, B1 - .08]) s.render.span(x, x + .08, y0, y0 + .9, OUT + .09, 0, paint, { drip: r() })
-  s.sheet.face(.72, y0 + .99, -.022, .74, 1.98, s.rect('door'), 0, ['#6f8a74', '#7c6248', '#8a9aa6', '#a0452f'][level % 4])
-  s.plain.span(.33, 1.11, y0, y0 + 2.02, -.02, 0, '#5a5347')
+  panelDoor(s, doorWay[0], doorWay[1], y0, 0, ['#6f8a74', '#7c6248', '#8a9aa6', '#a0452f'][level % 4], q, (['shut', 'gate', 'curtain', 'shut', 'gate'] as const)[level % 5])
   casement(s, backWin[0], backWin[1], backWin[2], backWin[3], 0, r() < .5 ? 'paneCurtain' : 'pane', iron, 2)
 
   const top = y0 + .94
@@ -54,6 +61,7 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
     cage(s, B0 + .02, B1 - .02, top, soffit, OUT + .03, -.02, iron)
     if (style === 2) hungSheet(s, B0 + .05, B1 - .05, top, top + .84, OUT + .052, '#d8d6cc')
     washing(s, [B0 + .1, soffit - .32, OUT + .3], [B1 - .1, soffit - .3, OUT + .3], r, .7)
+    for (const [x, y] of [[B0 + .16, soffit - .32], [B1 - .16, soffit - .3]]) s.iron.rod([x, y, OUT + .3], [x, y1 - .125, OUT + .3], .0025, '#5a5850', 4)
     if (r() < .6) washing(s, [B0 + .15, soffit - .2, OUT - .1], [B1 - .2, soffit - .22, OUT - .1], r, .85)
   } else if (style === 1) {
     // A cage built out past the parapet on angle iron, roofed with a sheet: more room for washing and plants.
@@ -70,14 +78,16 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
     s.iron.rod([B0, top + .1, OUT - .43], [B1, top + .1, OUT - .43], .012, iron, 5)
     washing(s, [B0 + .05, top + .13, OUT - .3], [B1 - .05, top + .14, OUT - .3], r, .9)
     washing(s, [B0 + .2, soffit - .25, OUT + .25], [B1 - .2, soffit - .25, OUT + .25], r, .6)
+    for (const x of [B0 + .26, B1 - .26]) s.iron.rod([x, soffit - .25, OUT + .25], [x, y1 - .125, OUT + .25], .0025, '#5a5850', 4)
     for (let i = 0; i < 2; i++) plant(s, B0 + .3 + r() * 1.3, top, OUT + .05, .22 + r() * .2, r)
   }
 
   clutter(s, B0 + .1, B1 - .1, y0, OUT + .1, -.02, r)
 
   // The bay window: a cooler in some, a small guard of flat iron on others, a hood or sheet over a few.
-  casement(s, bayWin[0], bayWin[1], bayWin[2], bayWin[3], 0, ['pane', 'paneCurtain', 'panePaper', 'paneGlow'][Math.floor(r() * 4)], blend(iron, '#8d8a80', .4))
-  const fit = r()
+  // A bay window with neither cooler nor guard in front of it is often left open on its stay.
+  const bayPane = ['pane', 'paneCurtain', 'panePaper', 'paneGlow'][Math.floor(r() * 4)], fit = r()
+  casement(s, bayWin[0], bayWin[1], bayWin[2], bayWin[3], 0, bayPane, blend(iron, '#8d8a80', .4), 3, undefined, fit >= .78 && q() < .85 ? .5 + q() * .6 : 0)
   if (fit < .27) {
     cooler(s, 2.62, bayWin[2] + .02, 0, blend('#b9b3a0', '#8a7a62', r() * .6))
     // Board fills the rest of the leaf beside the case.

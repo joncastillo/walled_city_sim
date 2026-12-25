@@ -14,6 +14,7 @@ import type { Condition } from '../../../../materials/condition'
 import { radioTickets } from './stall-details'
 //radios>
 import { repairStool } from './repair-stool'
+import { floorScraps } from './floor-scraps'
 //repair-stool>
 import { telephoneCorner } from './telephone-corner'
 //repair-telephone>
@@ -182,6 +183,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   stallLight(g, tube)
   said('shop-tube-light')
   stallWiring(g)
+  floorScraps(g)
   said('shop-repair-stall')
   if (strength) light(loose, [3.35, 2.1, -4.2], '#ffcd88', strength, 4.2)
 }

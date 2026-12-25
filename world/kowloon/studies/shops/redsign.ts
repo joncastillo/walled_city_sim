@@ -1,15 +1,14 @@
 import { T, box, rod, plaster, tube, place, random, canvasMap, light, glow, wire, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
-import { wares, tinStack, cartons, bottle, board, snackStrip } from './wares'
+import { cornerStock } from './redsign-shelves'
 import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
-import { pouch } from './rice-hanging'
 import { paintedPanel } from './redsign-panel'
 import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
 import { sootedRender, landingWall, stairFlight } from './redsign-wall'
-import { storeGoods, stockZones } from './redsign-store'
-import { storeExtras, nextFront } from './redsign-goods'
+import { storeGoods } from './redsign-store'
+import { storeExtras, nextFront, shopLintel, sideRack } from './redsign-goods'
 import { pierFittings } from './redsign-pier'
 import { callBox } from '../../../../components/props/call-box'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -110,11 +109,11 @@ export function redSign(): Shop {
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
-  place(g, callBox('5138', .27, .3, .5), -.085, 1.585, .004)
+  place(g, callBox('5138', .27, .3, .5), -.135, 1.585, .004)
   pierFittings(g)
   said('lane-heung-chai-wall')
   // Grey paper patches pasted over the paint, one across the small column and one between 士 and 多.
-  for (const [x, y, rx, ry, seed, z, tone] of [[.066, 1.74, .03, .08, 1, -.004, '#4c5052'], [.205, 1.8, .048, .07, 2, -.006, '#4c5052'], [-.19, .545, .068, .06, 3, -.005, '#34332f']] as const) {
+  for (const [x, y, rx, ry, seed, z, tone] of [[.178, 1.74, .03, .08, 1, -.004, '#4c5052'], [.205, 1.8, .048, .07, 2, -.006, '#4c5052'], [-.19, .545, .068, .06, 3, -.005, '#34332f']] as const) {
     const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 15 }, (_, i) => {
       const a = i / 15 * Math.PI * 2, k = .7 + q() * .5
       return new T.Vector2(Math.cos(a) * rx * k, Math.sin(a) * ry * k)
@@ -129,10 +128,10 @@ export function redSign(): Shop {
   said('lane-heung-chai-sign')
   // A thick sleeve of pipes sags across the top of the sign and over the store mouth, with sacking above it.
   for (let i = 0; i < 9; i++) {
-    const q = random(i + 3600), y = 2.02 + i * .045, z = .1 + (i % 3) * .08
-    wire(g, [[-.62, y + .28 + q() * .06, z], [.2, y + .08 - q() * .05, z + .04], [1.1, y - .05, z], [2.0, y - .12 - q() * .04, z + .03], [3.0, y - .28, z]], .022 + q() * .026, ['#14120f', '#2a241c', '#1c1c1a', '#35281a'][i % 4])
+    const q = random(i + 3600), y = 2.02 + i * .045, z = .17 + (i % 3) * .06
+    wire(g, [[-.62, 2.46 + i * .028 + q() * .02, z], [.2, 2.33 + i * .038 - q() * .03, z + .04], [1.1, y + .2, z], [2.0, y + .07 - q() * .04, z], [3.0, y - .1, z]], .022 + q() * .026, ['#14120f', '#2a241c', '#1c1c1a', '#35281a'][i % 4])
   }
-  box(g, [2.18, 2.14, .06], [1.6, .46, .03], plaster('#171a1c', 61, 2))
+  shopLintel(g)
   // Loose service pipes and meter leads bunched over the sign and down the pier's edges.
   for (let i = 0; i < 16; i++) {
     const q = random(i + 3300), x = -.62 + (i % 2) * 1.5 + q() * .06, top = 2.7, low = .2 + q() * 1.9
@@ -146,69 +145,29 @@ export function redSign(): Shop {
   // Door post with the shop name cut into black lacquer.
   tag(place(g, namePost(), 1.13, 0, 0), 'lane-heung-chai-post')
   said('lane-heung-chai-wall')
-  // Hanging strips over the store mouth.
+  // The store: white shelving lit by a tube, glass counters and hanging snacks.
   const storeFrom = g.children.length
-  for (let i = 0; i < 12; i++) snackStrip(g, 1.6 + i * .075, 1.55 - (i % 3) * .08, -.1 - (i % 2) * .05, 2 + (i % 2), [wares.snack, wares.candy, wares.soap, wares.maling, wares.fish][i % 5], 3900 + i, 1.5)
-
-  // The store: white shelving lit by a tube, a glass counter and hanging snacks.
   const x0 = 1.3, x1 = 2.95, back = -1.05
-  box(g, [(x0 + x1) / 2, 1.05, back - .05], [x1 - x0, 2.1, .1], plaster('#dde0d0', 71, .7))
-  box(g, [x1 + .05, 1.05, back / 2], [.1, 2.1, -back], plaster('#d2d6c6', 72, .9))
+  // The back wall stays in the shadow of its shelves, so the white boards and the goods stand out.
+  box(g, [(x0 + x1) / 2, 1.05, back - .05], [x1 - x0, 2.1, .1], plaster('#8b8d80', 71, .7))
+  box(g, [x1 + .05, 1.05, back / 2], [.1, 2.1, -back], plaster('#8f9284', 72, .9))
   // The store's other side wall runs from behind the door post to the back.
-  box(g, [x0 - .05, 1.08, (back - .2) / 2], [.1, 2.16, -back - .2], plaster('#c4c8b8', 73, 1.1))
+  box(g, [x0 - .05, 1.08, (back - .2) / 2], [.1, 2.16, -back - .2], plaster('#888b7d', 73, 1.1))
   box(g, [1.01 + (x1 + .1 - 1.01) / 2, 2.43, -.5], [x1 + .1 - 1.01, .54, 1.2], dark)
-  const shelved = g.children.length
-  const stock = [wares.maling, wares.sardine, wares.fish, wares.milk, wares.ovaltine, wares.fruit, wares.soap, wares.candy]
-  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) {
-    board(g, x0, x1, y, back + .1, .2, '#d6dac8', '#cfd2c2')
-    let x = x0 + .04
-    for (let i = 0; x < x1 - .14; i++) {
-      const ware = stock[(row * 3 + i) % stock.length], kind = (row + i) % 4
-      if (kind === 0) { tinStack(g, ware, x, y, back + .12, 3, 2, .024, .05, row * 10 + i); x += .17 }
-      else if (kind === 1) { cartons(g, ware, x, y, back + .12, 3, 2, [.045, .085, .1], row * 10 + i); x += .17 }
-      else if (kind === 2) { for (let j = 0; j < 3; j++) bottle(g, x + .03 + j * .052, y, back + .12, .2, ['#c8d4c0', '#5a2a10', '#d99a2a'][j], ware); x += .18 }
-      else { cartons(g, ware, x, y, back + .12, 2, 3, [.07, .055, .1], row * 10 + i); x += .17 }
-    }
-  }
-  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 35; i++) {
-    const x = x0 + .04 + i * .046, tall = .04 + r() * .09
-    if (r() < .8) box(g, [x, y + tall / 2, back + .05 + r() * .03], [.036, tall, .05], ['#b9402e', '#d8d2bc', '#2e6a4a', '#d0a02c', '#2c5590', '#e4e0d0'][(row * 5 + i) % 6])
-    if (i % 2) cartons(g, stock[(row + i) % stock.length], x - .02, y, back + .18, 1, 1 + (i % 3 === 0 ? 1 : 0), [.04, .035, .05], row * 40 + i)
-  }
-  for (const x of [x0 + .02, 1.92, 2.45, x1 - .02]) box(g, [x, 1.02, back + .2], [.022, 2.04, .016], '#dfe2d2')
-  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 90; i++) {
-    const x = x0 + .03 + r() * (x1 - x0 - .08), h = .025 + r() * .06
-    box(g, [x, y + h / 2, back + .19 + r() * .035], [.018 + r() * .03, h, .012], ['#e4e0d0', '#b9402e', '#d0a02c', '#2e6a4a', '#2c5590', '#d8d2bc', '#c46a7a'][(row * 3 + i) % 7])
-  }
-  // The made-up stock gives way where the photograph's own goods stand.
-  for (const item of g.children.slice(shelved)) {
-    const extent = new T.Box3().setFromObject(item), at = extent.getCenter(new T.Vector3()), across = (at.x - x0) / 2
-    if (extent.max.x - extent.min.x > .5 || extent.max.y - extent.min.y > 1) continue
-    if (stockZones.some(([from, to, shelf, above]) => across > from && across < to && at.y > shelf && at.y < shelf + above)) item.removeFromParent()
-  }
-  // Sunkist cartons on the top shelf and the Coca-Cola chest; the counters and their goods after study-1.
-  cartons(g, wares.sunkist, 1.6, 1.86, back + .15, 4, 1, [.14, .13, .12], 340)
-  storeGoods(g, x0, back)
+  // Shelves, stock, hanging snacks and the bottle tower on the counter. Built in true metres and stretched
+  // twice as wide, as the shop is placed at half width.
+  const shelves = place(g, cornerStock(), x0, 0, 0)
+  shelves.scale.x = 2
+  // The counters and their goods, and the Coca-Cola chest.
+  storeGoods(g, x0)
   storeExtras(g)
+  sideRack(g)
   tag(place(g, colaChest(), 1.43, 0, -.05), 'lane-heung-chai-cola')
   box(g, [1.95, .006, .16], [1.1, .012, .34], '#1f4a78')
-  // Snacks clipped to a hanging frame.
-  const brass = '#d09a2c'
-  rod(g, [1.62, 1.48, -.18], [2.12, 1.48, -.18], .006, brass, 6)
-  rod(g, [1.86, 1.48, -.18], [1.86, 2.14, -.18], .003, brass, 4)
-  rod(g, [2.14, 1.66, -.3], [2.86, 1.66, -.3], .005, brass, 6)
-  for (let i = 0; i < 12; i++) snackStrip(g, 2.16 + i * .06, 1.65, -.3 + (i % 3) * .03, 2 + (i % 4 === 0 ? 1 : 0), [wares.gum, wares.snack, wares.sardine, wares.candy][i % 4], 360 + i, 1.6)
-  for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i, 1.6)
-  // Clear bags of dried goods and sweets knotted up among the strips, no two hung at one height.
-  for (let i = 0; i < 16; i++) {
-    const q = random(i + 3700), x = 1.62 + i * .08 + q() * .03, y = 1.5 + (i % 3) * .11 + q() * .08, z = -.24 - (i % 2) * .09, size = .032 + q() * .022
-    pouch(g, x, y, z, size, size * 2.5, ['#d8d4c4', '#c48a4a', '#a84a38', '#8fa08a'][i % 4], 700 + i)
-    rod(g, [x, y + size * 2.4, z], [x + (q() - .5) * .03, 2.14, z], .0014, '#4a4438', 3)
-  }
   tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
   nextFront(g)
   // The study keeps one lamp, so the store's own tube light is carried on its surfaces.
-  lit(g.children.slice(storeFrom), .24)
+  lit(g.children.slice(storeFrom), .08)
   said('lane-heung-chai-store')
   // A striped plastic tarp slung over the front.
   const tarp = new T.PlaneGeometry(2.7, 1.0, 60, 8), at = tarp.attributes.position

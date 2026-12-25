@@ -22,9 +22,11 @@ import { fingersOf } from './hand'
 export { HAND_SHAPES, mixShapes, rod, block, either, within, type FingerName, type HandShape, type HandShapeName, type Solid } from './hand'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
-export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string,
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string, stringVest?: boolean,
   /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
-  ownSkin?: boolean, shoes?: string }
+  ownSkin?: boolean, shoes?: string,
+  /** Multipliers on the cast's skin and hair pictures, in linear light, to tell figures that share a head apart. */
+  skin?: [number, number, number], hair?: [number, number, number] }
 
 // The Mid files keep the full rig and mesh with smaller embedded face maps.
 function castURL(key: string, file: string) {
@@ -92,6 +94,8 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   if (slot === 'Mouth') copy.color.set('#9a8a88')
   if (slot === 'Top') copy.color.set(clothes.top ?? '#d8d0bd')
   if (slot === 'Bottom') copy.color.set(clothes.bottom ?? '#39383a')
+  if (clothes.skin && (slot === 'Head' || slot === 'Limbs')) copy.color.multiply(new T.Color(...clothes.skin))
+  if (clothes.hair && (slot === 'Hair' || slot === 'Strands')) copy.color.multiply(new T.Color(...clothes.hair))
   if (slot === 'Hair') {
     copy.alphaTest = .012
     copy.transparent = true
@@ -121,6 +125,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     if (part instanceof T.SkinnedMesh && part.material.name.startsWith('Limbs') && part.material.map)
       skinTone = handTone(part.geometry, part.material.map, part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones))
   })
+  // Painted arms and legs take the same tone as the face.
+  if (clothes.skin) (skinTone as T.Color | null)?.multiply(new T.Color(...clothes.skin))
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes, name)
@@ -149,7 +155,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
       let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
-        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots, skinTone) : part.geometry
+        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots, skinTone, clothes.stringVest) : part.geometry
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
         geometry = barePressed(geometry, joints, rest)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))

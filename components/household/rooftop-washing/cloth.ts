@@ -75,7 +75,7 @@ export function overLine(all: T.Object3D, { line, z }: Hang, x: number, wide: nu
   geometry.computeVertexNormals()
   const piece = new T.Group()
   piece.add(new T.Mesh(geometry, material))
-  suspend(piece, wide, drop, .03, breeze)
+  suspend(piece, wide, drop, .03, breeze, 2)
   all.add(piece)
 }
 

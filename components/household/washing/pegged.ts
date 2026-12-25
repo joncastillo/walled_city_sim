@@ -5,11 +5,13 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { suspend } from '../../../engine/cloth'
+import { sheer, type Weave } from '../cloth/sheer'
 import { canvasMap } from '../../../materials/canvas-map'
 import { weave } from '../cloth'
 
 export type Kind = 'sheet' | 'towel' | 'fold' | 'shirt' | 'vest' | 'trousers' | 'shorts' | 'strip' | 'sock' | 'bag'
-export type Cloth = { color?: string, print?: string, fit?: boolean, stripes?: boolean, trim?: string }
+// 'weave' makes a piece see-through: knit, string mesh, crochet or worn thin cotton, in 'color'.
+export type Cloth = { color?: string, print?: string, fit?: boolean, stripes?: boolean, trim?: string, weave?: Weave }
 export type Item = { id: string, kind: Kind, x: number, wide: number, drop: number, cloth: Cloth }
 export type Line = { from: [number, number], to: [number, number], z: number, sag: number, cord?: string, pole?: boolean }
 
@@ -45,7 +47,8 @@ const stripes = () => banded ??= canvasMap(256, 256, c => {
   for (const x of [30, 58, 158, 186]) { c.fillStyle = '#d5d0c4'; c.fillRect(x, 0, 12, 256) }
 })
 
-function material({ color = '#ffffff', print, stripes: striped }: Cloth) {
+function material({ color = '#ffffff', print, stripes: striped, weave: open }: Cloth) {
+  if (open) return sheer(open, color, { shaded: true })
   const key = print ?? color + (striped ? 's' : '')
   let m = made.get(key)
   if (m) return m
@@ -75,6 +78,10 @@ function material({ color = '#ffffff', print, stripes: striped }: Cloth) {
   made.set(key, m)
   return m
 }
+
+// How heavy each kind hangs beside a shirt: wet terry and sheets swing slow and little, thin things quickly.
+const heft: Record<Kind, number> = { sheet: 2, towel: 2.2, fold: 1.5, shirt: 1, vest: .8, trousers: 1.7, shorts: 1.3,
+  strip: .7, sock: 1, bag: .6 }
 
 type Span = (v: number) => number
 type Patch = {
@@ -163,6 +170,8 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
   const built = items.map((item, n) => {
     const d = draft(), phase = r() * 6.3, { x, wide, drop } = item
     const mid = height(x)
+    // Picture tiles for printed cloth; a see-through weave reads its UVs in metres.
+    const unit = item.cloth.weave ? 1 : tile
     // Pegs: a pair for wide pieces, more along a sheet, one for a sock or strip.
     const hold = item.kind === 'shirt' ? wide * .46 : item.kind === 'vest' ? wide * .54 : item.kind === 'bag' ? wide * .6 : wide * .86
     const count = wide < .15 ? 1 : Math.max(2, Math.round(wide / .55) + 1)
@@ -186,7 +195,7 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
           const off = Math.sign(z) * (Math.abs(z) + cordRadius - .0045)
           d.at.push(x + local * (1 - .035 * Math.sin(v * Math.PI)), y, line.z + off + fold)
           if (item.cloth.fit) d.uv.push(local / wide + .5, 1 - v)
-          else d.uv.push((local + phase * .1) / tile, -down / tile)
+          else d.uv.push((local + phase * .1) / unit, -down / unit)
           const edge = i === 0 || i === cols || j === rows
           // Valleys of the folds sit in shade; hems and the last damp inches are darker.
           let tone = (edge ? .72 : .93) + .11 * wave * loose - .1 * Math.max(0, v - .72)
@@ -206,7 +215,7 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
       for (const [dz, up] of turn) for (let i = 0; i <= cols; i++) {
         const local = (i / cols - .5) * wide
         d.at.push(x + local, height(x + local) + up * (cordRadius + .004) - droop(local) * (up < 0 ? 1 : 0), line.z + dz + Math.sign(dz) * (cordRadius - .0045))
-        d.uv.push((local + phase * .1) / tile, up * .02)
+        d.uv.push((local + phase * .1) / unit, up * .02)
         d.shade.push(.96, .96, .96)
       }
       quads(d, base, cols, turn.length - 1)
@@ -215,7 +224,7 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
     mesh.userData.doc = item.id
     mesh.castShadow = mesh.receiveShadow = true
     parent.add(mesh)
-    suspend(mesh, wide, drop, .045, .018)
+    suspend(mesh, wide, drop, .045, .018, heft[item.kind])
     // The bag's black handles, looped up to the pegs.
     if (item.kind === 'bag') for (const s of [-1, 1]) {
       const at = (dx: number, down: number, dz: number) => new T.Vector3(x + dx, height(x + dx) - down, line.z + dz)

@@ -232,7 +232,7 @@ export function packingTable(g: T.Object3D, carton: T.Object3D) {
   pouch(g, .57, TOP, -1.36, .1, .22, '#a89c80', 96)
 
   // Stood by the partition, clear of the bench at the mouth of the bay.
-  basin(g, -1.17, -.5)
+  basin(g, -1.15, -2.3)
   drape(g)
   wallPapers(g)
   wire(g, [[WALL - .05, 2.02, -.9], [WALL - .02, 2.35, -.95]], .003, '#2a241c')

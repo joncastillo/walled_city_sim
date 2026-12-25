@@ -34,7 +34,7 @@ export function towelOverLine(g: T.Object3D, at: number, line: (x: number) => nu
   sheet.userData.excludeFromBake = true
   const hung = new T.Group()
   hung.add(sheet)
-  suspend(hung, width, front, .05, .012)
+  suspend(hung, width, front, .05, .012, 1.9)
   g.add(hung)
   for (const dx of [-.12, .11]) {
     const peg = clothesPeg(at * 17 + dx * 30)

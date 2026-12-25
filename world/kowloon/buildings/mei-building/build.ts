@@ -469,13 +469,13 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
-    // The flights into and out of the family home on 5/F have the modelled rail too, lit live. So does the brush
-    // works' flight, which has a barred balustrade of its own.
+    // The flights into and out of the family home on 5/F and the flight up from 8/F have the modelled rail too, lit
+    // live. So does the brush works' flight, which has a barred balustrade of its own.
     const bare = g.children.length
     let railed = n === 7 || n === 9
-    if (n === 4 || n === 5) about(g, 'home-core-rail', () => { railed = stairRail(g, n) })
-    // 8/F and the flight to the roof have a welded balustrade of their own.
-    if (n === 8 || n === 10) about(g, 'home-core-rail', () => { upperRail(g, n, entry); railed = true })
+    if (n === 4 || n === 5 || n === 8) about(g, 'home-core-rail', () => { railed = stairRail(g, n) })
+    // The flight to the roof has a welded balustrade of its own.
+    if (n === 10) about(g, 'home-core-rail', () => { upperRail(g, n, entry); railed = true })
     for (const part of g.children.slice(bare)) part.traverse(o => { o.userData.excludeFromBake = true })
     if (railed) for (const old of g.children.slice(plain, bare)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
     if (n === 9) brushStair(g)

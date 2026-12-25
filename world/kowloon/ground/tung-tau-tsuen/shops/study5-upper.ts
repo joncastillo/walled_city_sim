@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { barredWindow } from '../../../../../components/architecture/barred-window'
+import { plain } from '../../../../../components/household/cloth/print'
 import { flatCage } from '../../../../../components/architecture/flat-cage'
 import { renderPanel, streaks } from '../../../../../components/architecture/render-panel'
 import { potPlant } from '../../../../../components/household/balcony-things'
@@ -34,8 +35,7 @@ export function study5Upper(g: T.Group) {
     return o
   }
   const group = () => new T.Group()
-  const cloth = new Map<string, T.Material>()
-  const cotton = (c: string) => cloth.get(c) ?? cloth.set(c, new T.MeshStandardMaterial({ color: c, roughness: .95, side: T.DoubleSide })).get(c)!
+  const cotton = (c: string) => plain(c)
   const shirt = shirtShape()
   const garment = (o: T.Object3D, x: number, y: number, z: number, w: number, h: number, c: string, turn = 0) => {
     const m = new T.Mesh(shirt, cotton(c))
@@ -165,6 +165,19 @@ export function study5Upper(g: T.Group) {
   sprig.position.set(-.05, .015, .08)
   rags.add(sprig)
   put('wc-hanging-bits', rags, 14.86, 5.35, bay9 - .077)
+
+  // bl-ladder-frame: a pale painted steel ladder stood off the wall on four stubs.
+  const ladder = group(), pale = aged('#d3d1c6')
+  for (const x of [-.1, .1]) {
+    rod(ladder, [x, -.56, .085], [x, .56, .085], .014, pale, 8)
+    for (const y of [-.46, .46]) {
+      rod(ladder, [x, y, .004], [x, y, .085], .009, iron, 6)
+      box(ladder, [x, y, .006], [.04, .06, .012], iron)
+    }
+  }
+  // Rungs spaced by eye, clear of the name boards' irons that run through between them.
+  for (const y of [-.47, -.29, -.11, .07, .25, .41]) rod(ladder, [-.1, y, .085], [.1, y, .085], .009, pale, 7)
+  put('bl-ladder-frame', ladder, 15.36, 5.32, bay9)
 
   put('jl-window-small-a', barredWindow({ width: .3, height: .41, seed: 63, frame: '#c3bfb0', bars: .09, rails: 1 }), 15.1, 7.45, bay9)
   put('jl-window-small-b', barredWindow({ width: .2, height: .38, seed: 64, frame: '#77705c', bars: .07, rails: 1 }), 15.24, 6.72, bay9)

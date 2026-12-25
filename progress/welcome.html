@@ -10,14 +10,17 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <!-- The front door of kowloon.joncastillo.dev. The Worker serves this page at the bare address, so every link here
-       starts with a slash. It carries the same words and pictures as the Kowloon card on joncastillo.dev: change both together. -->
+       starts with a slash. It carries the same words and pictures as the Kowloon card on joncastillo.dev: change both together.
+       The status and the current priority of that card are notes in the side panel here: see site-notes.js. -->
   <!-- The backdrop was painted with P-H3-Image through tools-project/textures/h3.py on a plain dark grey canvas, seed 27:
        an alley of the Walled City seen from below, with cloth banners, signboards, cables and washing. -->
   <body class="banners bg-ink text-ivory antialiased">
     <header class="border-b border-line">
       <div class="mx-auto flex max-w-[920px] items-center gap-3 px-4 py-4 sm:px-8">
         <span class="font-serif text-lg sm:text-2xl">The City of Darkness</span>
-        <a href="/play" class="plate plate-small ml-auto" style="--paint:#b3261e;--at:260px"><b>Enter</b></a>
+        <!-- Signing in happens on Your contributions. A signed-in person's picture shows here. See home.js. -->
+        <a id="me" href="/progress/contributions.html" class="link ml-auto inline-flex items-center gap-2 text-sm">Sign in</a>
+        <a href="/play" class="plate plate-small" style="--paint:#b3261e;--at:260px"><b>Enter</b></a>
       </div>
     </header>
     <main class="mx-auto max-w-[920px] px-4 pt-6 pb-16 sm:px-8">
@@ -27,8 +30,6 @@
         <p class="max-w-none">I'm creating a digital version of Kowloon Walled City, long known as the City of Darkness, with the help of Claude, ChatGPT and a number of kind folks who donate their AI tokens and CPU/GPU power.</p>
         <p class="max-w-none">It was once the most crowded place on earth. This is a walk through it as it stood in the 1980s, with Mei, a girl who lives there, as your guide.</p>
         <p class="max-w-none">The city builds itself over time. AI agents study old photographs, maps and accounts, model each room, sign and object, score their own work against the references and try again until it holds up. Anyone can take part: lend spare AI tokens so an agent can work on your computer, share photos of the Walled City of Kowloon, or report what looks wrong.</p>
-        <p class="max-w-none">Status, 24 December 2026: agents have been through the first three floors of Mei's apartment building, including the <a href="/?area=lane&amp;start=acupuncture">Acupuncture Clinic</a> on the first floor. They are now building Tung Tau Tsuen Road outside: nine shop tenements, a double-decker bus, a red taxi and a bus stop with its queue.</p>
-        <p class="max-w-none">Current priority: Improving the simulation's performance. The simulation slows down with its many objects, and it needs optimizations and shortcuts, without degrading visual quality, to run reasonably well. In parallel, agents continue refining those objects and aligning the scenes with our reference pictures.</p>
         <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <a href="/play" class="plate items-center text-center" style="--paint:#b3261e;--at:60px"><span lang="zh-Hant">&#20837;&#22478;</span><b>Enter the City of Darkness</b></a>
           <a href="/progress/" class="plate items-center text-center" style="--paint:#1d5a43;--at:330px"><span lang="zh-Hant">&#36914;&#24230;</span><b>See the progress</b></a>
@@ -57,18 +58,25 @@
         </svg>
   </a>
       </div>
-        <div class="mt-4 grid gap-4 sm:grid-cols-3">
-          <div>
-            <a class="plate items-center text-center" style="--paint:#b3261e" href="/progress/contribute.html#tokens"><span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Contribute AI tokens</b></a>
-            <p class="mt-2 text-sm">If you have extra Claude Code or Codex tokens that are about to expire, the unused part can help build the city. The project runs on AI tokens and compute. A small helper takes a task, does it on your computer and sends back the result. You steer it from your page.</p>
+        <!-- The ways to help. Each plate explains itself in a note that shows while the pointer is over it or it has
+             keyboard focus. Tokens are given from Your contributions. A report and a photo open a popup here. -->
+        <div id="help" class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div class="tip">
+            <a class="plate h-full items-center text-center" style="--paint:#b3261e" href="/progress/contributions.html#helper" aria-describedby="tip-tokens"><span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Contribute AI tokens</b></a>
+            <p id="tip-tokens" role="tooltip">If you have extra Claude Code or Codex tokens that are about to expire, the unused part can help build the city. A small helper takes a task, does it on your computer and sends back the result. You sign in and steer it from Your contributions.</p>
           </div>
-          <div>
-            <a class="plate items-center text-center" style="--paint:#3a2a1c;--at:140px" href="/progress/contribute.html#feedback"><span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Report a mistake</b></a>
-            <p class="mt-2 text-sm">Accuracy is a main goal. If you remember how a place looked in 1989, or you find a bug, walk there in the game and press Feedback. Every report is checked before it is used.</p>
+          <div class="tip">
+            <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#3a2a1c;--at:140px" data-opens="report" aria-haspopup="dialog" aria-describedby="tip-report"><span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Report a mistake</b></button>
+            <p id="tip-report" role="tooltip">Accuracy is a main goal. If you remember how a place looked in 1989, or you find a bug, tell us. Every report is checked before it is used.</p>
           </div>
-          <div>
-            <a class="plate items-center text-center" style="--paint:#1f3f73;--at:220px" href="/progress/contribute.html#photos"><span lang="zh-Hant">&#20998;&#20139;&#30456;&#29255;</span><b>Share photos from your family album</b></a>
-            <p class="mt-2 text-sm">Got old pictures of the Walled City, from 1980 to 1989? We'd love to see them. They show us how each room, shop and lane really looked. We hide the faces in any photo we show. Want the people in it to be part of the city too? Just tick "Use faces for the scene". If you'd rather keep a photo off the site, tick "Keep private".</p>
+          <div class="tip">
+            <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#1f3f73;--at:220px" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album"><span lang="zh-Hant">&#20998;&#20139;&#30456;&#29255;</span><b>Share photos from your family album</b></button>
+            <p id="tip-album" role="tooltip">Got old pictures of the Walled City, from 1980 to 1989? They show us how each room, shop and lane really looked. We hide the faces in any photo we show, and photos are private unless you say otherwise.</p>
+          </div>
+          <div class="tip">
+            <!-- Greyed out until the owner has set a way to pay. -->
+            <button type="button" id="plate-give" class="plate h-full w-full items-center text-center" style="--paint:#1d5a43;--at:175px" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled><span lang="zh-Hant">&#25424;&#27454;&#25903;&#25345;</span><b>Keep the servers running</b></button>
+            <p id="tip-give" role="tooltip">Servers and AI models cost money every month. Any amount helps.</p>
           </div>
         </div>
 
@@ -85,14 +93,48 @@
       </section>
       <p class="mt-6 max-w-none text-center text-sm">About the developer: <a href="https://joncastillo.dev/">joncastillo.dev</a></p>
     </main>
-    <script type="module">
-      // The clip moves only while the pointer is over its link, or the link has keyboard focus.
-      const link = document.getElementById('walk'), clip = link.querySelector('video')
-      const play = () => clip.play().catch(() => {}), stop = () => clip.pause()
-      link.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') play() })
-      link.addEventListener('pointerleave', stop)
-      link.addEventListener('focus', play)
-      link.addEventListener('blur', stop)
-    </script>
+    <!-- The popups behind the plates. See home.js. -->
+    <dialog id="report" class="pop" aria-labelledby="report-title">
+      <form id="note" class="flex flex-col gap-2">
+        <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-serif text-2xl">Tell us what we got wrong</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
+        <p class="mt-0 max-w-none text-sm">Accuracy is a main goal. Best: <a href="/play">open the game</a>, walk to the spot and press <b class="text-ivory">Feedback</b> in the controls. It records the place and your position. Or write it here. An AI agent checks every report first. If the report is right, the agent fixes it or queues the work. If it cannot tell, a person decides.</p>
+        <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
+        <input name="place" required aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+        <textarea name="text" required minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+        <select name="basis" required aria-label="How you know" class="min-h-11 rounded border border-line bg-ink p-2 text-base">
+          <option value="lived">I lived there</option>
+          <option value="visited">I visited</option>
+          <option value="researched">I researched it</option>
+          <option value="bug">I found a bug</option>
+        </select>
+        <input name="source" aria-label="Details" placeholder="Years you were there, or your sources" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+        <p role="status" class="mt-0 max-w-none text-sm text-amber"></p>
+        <button class="ghost">Send report</button>
+      </form>
+    </dialog>
+    <dialog id="album" class="pop" aria-labelledby="album-title">
+      <form id="photo" class="flex flex-col gap-2">
+        <div class="flex items-start gap-3"><h2 id="album-title" class="flex-1 font-serif text-2xl">Share photos from your family album</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
+        <p class="mt-0 max-w-none text-sm">Got old pictures of the Walled City, from 1980 to 1989? We'd love to see them. AI rebuilds each room, shop and lane from what people send in, so your photos show it how things really looked.</p>
+        <p class="mt-0 max-w-none text-sm">We hide the faces in any photo we show, and we only recreate the people in it if you say so.</p>
+        <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" class="text-sm" />
+        <textarea name="description" required minlength="20" rows="3" aria-label="What the photo shows" placeholder="What it shows: place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+        <input name="source" required aria-label="Source" placeholder="Who took it and where it came from" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+        <input name="place" aria-label="Place" placeholder="Street, building or shop (optional)" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+        <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="use_faces" value="1" class="mt-1" /> Use faces for the scene. Our workers will try to recreate the people in this photo as characters in the game.</label>
+        <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" checked /> Keep private. Photos are private by default: we only use them to build scenes. Untick this if you'd like yours to appear in our documentation updates and progress reports.</label>
+        <p role="status" class="mt-0 max-w-none text-sm text-amber"></p>
+        <button class="ghost">Send photo</button>
+      </form>
+    </dialog>
+    <dialog id="give" class="pop" aria-labelledby="give-title">
+      <div class="flex items-start gap-3"><h2 id="give-title" class="flex-1 font-serif text-2xl">Keep the servers running</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
+      <p class="max-w-none text-sm">Servers and AI models cost money every month. Any amount helps. Put your username in the payment note so the gift is recorded under your name.</p>
+      <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in so the gift is recorded under your name. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
+      <div id="give-ways" class="mt-3 text-muted"></div>
+    </dialog>
+    <script type="module" src="./home.js"></script>
+    <script type="module" src="./side-panel.js"></script>
   </body>
 </html>

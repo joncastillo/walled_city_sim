@@ -47,6 +47,10 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   // The frame of the doorway and the lit room behind it.
   workshopFrame(g)
   tag(backWorkshop(g), 'lane-back-workshop')
+  // The concrete kerb under the gate, stopping where the raised floor takes over.
+  const kerb = g.children.length
+  box(g,[-.488,.04,.53],[1.528,.08,.325],wall)
+  for (const part of g.children.slice(kerb)) tag(part, 'lane-standpipe-step')
   // The folding gate, pier, raised floor and side window behind the taps, then the floor before them.
   standpipeYard(g)
   standpipeFloor(g)
@@ -191,7 +195,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.54,.028,-.67],[-.9,.028,-.62]],
     [[.98,.7,-.3],[1.02,.2,-.42],[.8,.028,-.6],[.4,.028,-.72],[.1,.028,-.64],[-.3,.028,-.8]],
     [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.028,-.56],[-1.2,.028,-.7]]] as [number,number,number][][])
-    for (const part of hose(g,clearOfBucket(path),.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
+    // Where they cross the foreground slab (standpipe-floor.ts) they lie on top of it.
+    for (const part of hose(g,clearOfBucket(path.map(([x,y,z]): [number, number, number] => [x, x<0 && z<-.55 ? Math.max(y,.047) : y, z])),.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
   const bucket = g.children.length
   standpipeBucket(g)
   for (const part of g.children.slice(bucket)) tag(part, 'lane-standpipe-post')

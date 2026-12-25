@@ -20,8 +20,8 @@ const CHECKS_A_DAY = 5
 // A task that agents handed back this often as failed leaves the queue and waits for the owner.
 const TRIES = 3
 // The helper obeys the person's contributions page. In mode auto it takes the oldest task that fits. In mode manual it
-// takes only the tasks the person picked there. Paused, it takes none. A pick keeps a task for its picker this long.
-const PICK_MINUTES = 30
+// takes only the tasks the person picked there. Paused, it takes none. A person's list of picks holds at most this many.
+const PICKS_MOST = 200
 // A helper counts as running when it last spoke this recently. A running helper says so every minute, so one that
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
@@ -106,9 +106,11 @@ async function visitor(request, env, now) {
   if (found) return found
   // Until the person makes a script key, the stored hash matches no key at all.
   // A new person starts with a budget of a million tokens a week, which they can change.
-  const taken = await env.DB.prepare('select 1 from contributors where name=?').bind(user.username).first()
-  await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,created,user_id) values(?,?,?,1000000,?,?) on conflict do nothing')
-    .bind(crypto.randomUUID(), taken ? user.username + '-' + user.id : user.username, await sha(crypto.randomUUID() + crypto.randomUUID()), now, user.id).run()
+  const taken = await env.DB.prepare('select 1 from contributors where name=?').bind(user.username).first(), id = crypto.randomUUID()
+  const made = await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,created,user_id) values(?,?,?,1000000,?,?) on conflict do nothing')
+    .bind(id, taken ? user.username + '-' + user.id : user.username, await sha(crypto.randomUUID() + crypto.randomUUID()), now, user.id).run()
+  // The service greets a new person in the Welcome room of the chat. The page writes the words of the greeting.
+  if (made.meta.changes) await env.DB.prepare("insert into chat(id,contributor,at,text,channel,auto) values(?,?,?,'joined','welcome',1)").bind(crypto.randomUUID(), id, now).run()
   return env.DB.prepare('select * from contributors where user_id=?').bind(user.id).first()
 }
 
@@ -332,13 +334,13 @@ async function claim(request, env, who, now) {
   await env.DB.prepare('update contributors set seen=?, ready=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify(ready), JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
-  const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40)
-  // Tasks the person picked come first, then rendering before the other kinds, the oldest first. In manual mode only the picks count.
-  // Another worker may take one first, so the next is tried.
-  const first = row => 2 * (row.picker === who.id) + (row.id === wanted)
-  const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || row.picker === who.id)).sort((one, two) => first(two) - first(one))
+  const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40), mine = await picked(env, who)
+  // Tasks the person picked come first, in the order they were picked, then the one the helper asked for, then rendering
+  // before the other kinds, the oldest first. In manual mode only the picks count. Another worker may take one first, so the next is tried.
+  const place = row => mine.includes(row.id) ? mine.indexOf(row.id) : mine.length + (row.id !== wanted)
+  const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
   for (const row of able) {
-    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=?, wanted=null, wanted_at=null where id=? and " + FREE + ' returning id,title,brief,needs,previous,lease_until,note,reviews')
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE + ' returning id,title,brief,needs,previous,lease_until,note,reviews')
       .bind(who.id, until, slot, now, row.id, now).first()
     if (task) return json(task)
   }
@@ -352,12 +354,18 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 // The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
-async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (model=\'\' or model=?) order by ' + BY_KIND + ', created limit 400')
-    .bind(now, ...tools, who.id, who.id, who.use_model || 'sonnet').all()
-  // picker is the person a task is kept for. A task kept for someone else is left out.
-  const since = ago(now, PICK_MINUTES)
-  return results.map(row => ({ ...row, picker: row.wanted_at > since ? row.wanted : null })).filter(row => !row.picker || row.picker === who.id)
+// everyModel lists the tasks of other models too, for the page: each row says which model it is for.
+async function waiting(env, who, now, tools, everyModel = false) {
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
+    .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, who.use_model || 'sonnet').all()
+  return results
+}
+
+// The tasks this person picked on their page, the oldest pick first. A pick stays until the task is done, by anyone,
+// or the person lets it go. Two people may pick the same task: whoever's helper takes it first does it.
+async function picked(env, who) {
+  const { results } = await env.DB.prepare('select task from picks where contributor=? order by at, rowid').bind(who.id).all()
+  return results.map(row => row.task)
 }
 
 // The first few waiting tasks this computer can do, for the person to pick from.
@@ -386,8 +394,13 @@ async function submit(request, env, who, now) {
   const current = form.get('image') ? await keep(env, form.get('image')) : null
   const cost = Math.max(0, Math.min(1e4, Number(form.get('cost')) || 0))
   await env.DB.prepare("update tasks set state='submitted' where id=?").bind(task.id).run()
+  // A task that is done leaves everybody's list of picks.
+  await env.DB.prepare('delete from picks where task=?').bind(task.id).run()
+  // The closing "checked NN" and "score NN" lines are kept even when long words are cut short: the finish rule reads them.
+  const said = String(form.get('summary') || ''), marks = (said.match(/^\s*(checked|score)\b\D{0,12}\d{1,3}\b/gim) || []).slice(-2).map(line => line.trim())
+  const summary = said.length > 1900 && marks.length ? clean(said, 1900) + ' ' + marks.join(' ') : clean(said, 2000)
   if (task.note) await judged(env, now, task.note, verdict, clean(form.get('reason'), 1200))
-  const made = await pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: clean(form.get('summary'), 2000), previous: task.previous, current })
+  const made = await pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: summary, previous: task.previous, current })
   const { id } = await made.clone().json()
   if (task.reviews) await reviewed(env, who, now, id, task.reviews, verdict, clean(form.get('reason'), 1200), model)
   else if (sent && !task.note) await askReview(env, now, id, task, await file.text())
@@ -441,9 +454,12 @@ async function reviewed(env, who, now, mine, id, verdict, reason, model) {
 // A running helper says so every minute, and says goodbye when it stops, so the page knows at once.
 async function alive(request, env, who, now) {
   // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
-  const told = allowance((await request.json().catch(() => ({}))).limits, now)
+  const body = await request.json().catch(() => ({})), told = allowance(body.limits, now), task = clean(body.task, 40)
   await env.DB.prepare('update contributors set seen=?, limits=? where id=?').bind(now, JSON.stringify({ ...read(who.limits), ...told }), who.id).run()
-  return json({})
+  // A helper that names its task in hand hears whether the task is still its own. It is not after the person
+  // cancelled it on their page, and the helper then stops its AI.
+  if (!task) return json({})
+  return json({ held: Boolean(await env.DB.prepare("select 1 from tasks where id=? and contributor=? and state='claimed'").bind(task, who.id).first()) })
 }
 
 // A helper that stops hands back the tasks it held. That does not count against the tasks.
@@ -578,7 +594,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 400').all(),
+    env.DB.prepare("select id, title, needs, model, requires, created, kind, priority from tasks where state='open' order by priority desc, " + BY_KIND + ', created').all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -586,10 +602,14 @@ async function queue(env) {
 // The dashboard on the contributions page: the helper's state, the tasks that wait and the ones being worked on.
 async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
-  const [open, busy] = await Promise.all([
-    waiting(env, who, now, ['claude', 'codex']),
+  // A picked task that is no longer waiting or being worked on was done or closed, so it leaves the list.
+  await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
+  const [open, busy, picks] = await Promise.all([
+    waiting(env, who, now, ['claude', 'codex'], true),
     env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
+    env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
+  const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
   const mine = busy.results.find(row => row.contributor === who.id)
   // An older helper sends no sign of life while its AI works, so a task in its hands counts as running for a while too.
   const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
@@ -602,19 +622,26 @@ async function dashboard(env, who, now) {
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
-    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
-      fits: !who.hardware || fits(machine(read(row.requires)), has) })),
+    // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
+    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
+      fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
+    // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.
+    picks: picks.results.map(row => ({ id: row.id, title: row.title, model: MODEL_NAMES[row.model] || '', by: !held(row) ? '' : row.contributor === who.id ? 'you' : row.shown })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
 }
 
-// The person picks a task on the page, or lets go of it. A picked task is kept for them for a while.
+// The person picks a task on the page, or lets go of it. A pick goes on the person's list and stays until the task is done.
 async function pick(request, env, who, now) {
-  const body = await request.json().catch(() => ({})), on = body.on !== false
-  const done = await env.DB.prepare("update tasks set wanted=?, wanted_at=? where id=? and state='open' and (wanted is null or wanted=? or wanted_at<=?)")
-    .bind(on ? who.id : null, on ? now : null, clean(body.task, 40), who.id, ago(now, PICK_MINUTES)).run()
-  if (!done.meta.changes) fail(409, 'Someone else took that task a moment ago')
-  return json({ task: body.task, picked: on })
+  const body = await request.json().catch(() => ({})), on = body.on !== false, task = clean(body.task, 40)
+  if (!on) await env.DB.prepare('delete from picks where contributor=? and task=?').bind(who.id, task).run()
+  else {
+    if (!await env.DB.prepare("select 1 from tasks where id=? and state in ('open','claimed')").bind(task).first()) fail(409, 'That task was finished a moment ago')
+    const { n } = await env.DB.prepare('select count(*) n from picks where contributor=?').bind(who.id).first()
+    if (n >= PICKS_MOST) fail(400, 'Your list is full. Let a task go first')
+    await env.DB.prepare('insert into picks(contributor,task,at) values(?,?,?) on conflict do nothing').bind(who.id, task, now).run()
+  }
+  return json({ task, picked: on })
 }
 
 // The helper's settings as the page shows them. Until the person chooses, every AI that is ready works, with Claude Sonnet.
@@ -665,16 +692,45 @@ function boardSender(request, env) {
 
 // ---- Real work for helpers. The work board lists every object the project's agents make: it is the project's queue.
 // A helper can improve an object that is not finished, whose note names the code that draws it, and that nobody is
-// on: no project agent holds it and it had no new picture for half a day. Each such object is offered as a rendering
+// on: no project agent holds it and it had no new picture for an hour. Each such object is offered as a rendering
 // task, so helpers pull from the same queue as the project's own agents. Kwong Wing (Building 2), the Fable zone,
 // the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
 // building from the scene records (board.tasks). They are offered the same way.
-const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane']
-const OFFER_AT_ONCE = 400, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+// Every place is offered (owner, 2026-12-25: all objects, with walls, ceilings and buildings). People's faces are not:
+// another session makes them from photographs.
+const NOT_OFFERED = /\b(faces?|people|cast|characters?)\b/i
+// A task with a higher priority is handed out first. Mei's building comes first (owner, 2026-12-25), then the alley
+// and the road, then everything else. The words are looked for in the place and the title of an object.
+const PRIORITIES = [[/mei's building|building 1\b/i, 2], [/shops and alley|kwong ming|tung tau tsuen road/i, 1]]
+const priorityOf = item => (PRIORITIES.find(([words]) => words.test((item.group || '') + ' | ' + (item.title || ''))) || [null, 0])[1]
+// An object with this many tries is left alone even when its tries carry no check score.
+const MOST_TRIES = 12
+// There is no limit on how many offers wait (owner, 2026-12-25). One new board adds at most OFFER_PER_BOARD of them,
+// which is one database batch; the next board adds the next ones.
+// An object is offered again as soon as its last try is settled (merged and accepted, or rejected) and it has had no
+// new picture for QUIET_HOURS: one try is never enough. It stops when the board says the object is finished.
+const OFFER_PER_BOARD = 300, QUIET_HOURS = 1
+// Every task names the model that does it (owner, 2026-12-25): the road beyond the chalk line is Claude Fable's,
+// Building 2 is Astra's (it runs in Codex), everything else is Claude Sonnet's. zone is the rule its brief carries.
+const FABLE = 'claude-fable-5-2', ASTRA = 'astra', TASK_MODELS = [...MODELS, ASTRA]
+const MODEL_NAMES = { haiku: 'Claude Haiku', sonnet: 'Claude Sonnet', opus: 'Claude Opus', [FABLE]: 'Claude Fable', [ASTRA]: 'Astra' }
+const BY_PLACE = [
+  [/^fable zone/i, { needs: 'claude', model: FABLE, zone: 'This object is in the Fable zone, which Claude Fable alone builds: change only files under world/kowloon/ground/tung-tau-tsuen/fable-zone. Never change world/kowloon/buildings/kwong-wing.' }],
+  [/^building 2|kwong wing|building 2 \//i, { needs: 'codex', model: ASTRA, zone: 'This object is in Building 2 (Kwong Wing), which Astra alone builds: change only files under world/kowloon/buildings/kwong-wing. Never change world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
+  [/./, { needs: 'claude', model: 'sonnet', zone: 'Never change world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
+]
+const modelOf = item => BY_PLACE.find(([place]) => place.test((item.group || ' ') + ' | ' + (item.title || '')))[1]
 const NOT_WORK = /worked on now|given to a rented|paused|draft preview|not an object/i
+// What the work board records as the references of an object: the names only, never the private pictures.
+const refsOf = item => {
+  const names = [...new Set((item.refs || []).map(ref => clean(ref.stage || ref.name, 80)).filter(Boolean))]
+  return names.length ? names.map(name => '- ' + name).join('\n') + '\nOpen the ones kept under public/references. Say in your closing words which you used.'
+    : 'None is on record for this object. Look under public/references and in docs-project for what shows it, work from that, and name what you used in your closing words, so it can be put on record.'
+}
 // For an object whose note does not name its code.
 const FIND_CODE = 'The work board does not name the code that draws it. Search world/, components/ and materials/ for its name or its scene tag.'
 const OBJECT = `Improve one part of the game: {TITLE}.
+This task is for {MODEL} only.
 
 WHERE IT IS
 {NOTE}
@@ -682,23 +738,55 @@ WHERE IT IS
 HOW IT SCORES NOW
 {SCORE}
 
+REFERENCES ON RECORD
+{REFS}
+
 WHAT TO DO
 1. Read AGENTS.md, docs-project/plan.md and "One object at a time" in docs-project/scene-workflow.md. The project goals come first: ultra realism up close, accuracy to the Kowloon Walled City in 1989, and modular, readable code.
-2. Open the code named above and improve this one part: its shape and outline, small detail, texture, wear that suits its place, and how it meets the light, the floor and the wall. Judge it close up and from where a walker sees it. Keep shared components working for every other place that uses them.
-3. Work from the code and the project's written notes. You have no scene database, no pictures and no private research photos, so skip those steps. Never invent a recorded fact, shop or sign.
-4. If you can run commands, run "npm ci" when there is no node_modules folder, then check with "npx tsc --noEmit". If you cannot, read your change once more for mistakes. Do not run the full build, the light maps or the seam checks: the project runs them.
+2. CHECK first, and change nothing yet. This object has been worked on before, and the project's rule is: there is no pass mark; an object is refined again and again until several tries in a row bring no gain. You are the checker of the last try. Open the code named above (run the game and look close up if you can) and score what is there out of 100 as a strict stranger: first ultra realism, then accuracy to 1989, then how it sits in its place. 90 means a photograph of it would pass for a real one; game-like shapes, flat colour or drawn-on detail cannot score over 70. Write this score down.
+3. Then improve this one part, starting with its weakest point: its shape and outline, small detail, texture, wear that suits its place, and how it meets the light, the floor and the wall. Judge it close up and from where a walker sees it. Keep shared components working for every other place that uses them.
+4. Work from the code and the project's written notes. You have no scene database, no pictures and no private research photos, so skip those steps. Never invent a recorded fact, shop or sign.
+5. If you can run commands, run "npm ci" when there is no node_modules folder, then check with "npx tsc --noEmit". If you cannot, read your change once more for mistakes. Do not run the full build, the light maps or the seam checks: the project runs them.
 
 RULES
 - Change only TypeScript files under world/, components/ or materials/.
-- Never change world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.
+- {ZONE}
 - Scene code only builds shapes and materials: no network calls, storage, cookies or page scripts.
 
-End with a few plain sentences: what you changed, your own score out of 100, and the worst fault that remains.`
+End with a few plain sentences: what you changed and the worst fault that remains. Then two lines, exactly in this form, with honest numbers:
+checked NN (your check score from step 2, before your work)
+score NN (your own score after your work)`
 
 // The objects the project's own agents hold, one list for each sender that named itself.
 async function heldLists(env) {
   const kept = await env.FILES.get('work/held.json'), stored = kept ? await new Response(kept.body).json() : {}
   return stored.lists || (stored.keys ? { project: stored } : {})
+}
+
+// The objects that are finished for helpers. There is no pass mark: an object is finished when its last tries brought
+// no gain. Each helper ends its words with "checked NN", its check of the try before its own. An object is finished
+// when the newest TRIES checks (the owner's setting, 3 to 10) are no better than the best check before them.
+// A helper's closing words carry two marks: "checked NN", its check of the try before its own, and "score NN", its
+// own score after its work. This reads one of them from the end of the words, or gives null.
+function mark(said, word) {
+  const found = new RegExp(word + '\\D{0,12}(\\d{1,3})\\b', 'i').exec(said || '')
+  return found && +found[1] <= 100 ? +found[1] : null
+}
+
+async function finished(env) {
+  const { tries } = await refineSetting(env), checks = new Map()
+  const { results } = await env.DB.prepare("select t.source, substr(c.text, -260) said from contributions c join tasks t on t.id=c.task where t.source is not null and c.state='accepted' order by c.at").all()
+  for (const row of results) {
+    if (!checks.has(row.source)) checks.set(row.source, [])
+    checks.get(row.source).push(mark(row.said, 'checked'))
+  }
+  const done = new Set()
+  for (const [source, list] of checks) {
+    const scores = list.filter(score => score !== null)
+    const noGain = scores.length > tries && Math.max(...scores.slice(-tries)) <= Math.max(...scores.slice(0, -tries))
+    if (noGain || list.length >= MOST_TRIES) done.add(source)
+  }
+  return done
 }
 
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
@@ -708,32 +796,40 @@ async function offer(env, board, now) {
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
   // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
   const named = item => /Drawn by/.test(item.note || '')
-  const objects = (board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && OFFERED.includes(item.group)
+  const objects = (board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && !NOT_OFFERED.test(item.group || '')
     && !NOT_WORK.test(item.note || '') && !held.has(item.key) && quiet(item))
     .sort((a, b) => named(b) - named(a))
     .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
-  const wanted = new Map([...objects, ...parts])
-  const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
-    .bind(ago(now, OFFER_AGAIN_DAYS * 24 * 60)).all()
+  const over = await finished(env)
+  const wanted = new Map([...objects, ...parts].filter(([source]) => !over.has(source)))
+  const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model, priority from tasks where source is not null and state in ('open','claimed','submitted','stuck')").all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
   const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
-  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
-  const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
-  const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, room))
+  // A try whose patch is not on main yet is still in hand: its object is offered again only when the patch is merged
+  // or dropped, so the next try builds on this one.
+  const { results: unmergedTries } = await env.DB.prepare('select distinct t.source from contributions x join tasks t on t.id=x.task where t.source is not null and ' + AWAITS_MERGE).all()
+  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set([...results, ...unmergedTries].map(row => row.source))
+  // The places that come first are offered first.
+  const fresh = [...wanted].filter(([source]) => !have.has(source)).sort((one, two) => priorityOf(two[1]) - priorityOf(one[1])).slice(0, OFFER_PER_BOARD)
+  // An offer nobody holds that names another model or priority than its place asks for is put right.
+  const tagged = results.filter(row => free(row) && wanted.has(row.source)).map(row => [row, { ...modelOf(wanted.get(row.source)), priority: priorityOf(wanted.get(row.source)) }])
+    .filter(([row, tag]) => row.needs !== tag.needs || row.model !== tag.model || row.priority !== tag.priority).slice(0, OFFER_PER_BOARD)
   // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
   const needs = JSON.stringify(machine({}))
   const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
+    ...tagged.map(([row, tag]) => env.DB.prepare('update tasks set needs=?, model=?, priority=? where id=?').bind(tag.needs, tag.model, tag.priority, row.id)),
     ...fresh.map(([source, item]) => {
       const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
       const score = best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.'
-      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score)
-      return env.DB.prepare("insert into tasks(id,title,brief,previous,created,requires,kind,source) values(?,?,?,?,?,?,'rendering',?)")
-        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), best ? '/api/contribute/shot/' + best.id : null, now, needs, source)
+      const tag = modelOf(item)
+      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', MODEL_NAMES[tag.model]).replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score).replace('{REFS}', () => refsOf(item))
+      return env.DB.prepare("insert into tasks(id,title,brief,needs,model,previous,created,requires,kind,source,priority) values(?,?,?,?,?,?,?,?,'rendering',?,?)")
+        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), tag.needs, tag.model, best ? '/api/contribute/shot/' + best.id : null, now, needs, source, priorityOf(item))
     })]
   if (changes.length) await env.DB.batch(changes)
-  return { offered: fresh.length, withdrawn: gone.length }
+  return { offered: fresh.length, withdrawn: gone.length, tagged: tagged.length }
 }
 
 // What helpers hold or have sent work for, so the project's own agents leave it alone: keys are objects of the work
@@ -782,6 +878,41 @@ async function keepFleet(request, env) {
   return json({ kept: list.machines.length }, 201)
 }
 
+// How many tries in a row may bring no gain before an object is left alone. The owner sets it from 3 to 10
+// (default 3). There is no pass mark: an object is refined until that many tries stop helping. Only the owner reads
+// or sets it; tools-project/rented-agents/refine_queue.py follows it.
+const REFINE_DEFAULT = 3, REFINE_MIN = 3, REFINE_MAX = 10
+async function refineSetting(env) {
+  const found = await env.FILES.get('work/refine-settings.json')
+  const saved = found ? Number((await new Response(found.body).json())?.tries) : REFINE_DEFAULT
+  const tries = Number.isInteger(saved) && saved >= REFINE_MIN && saved <= REFINE_MAX ? saved : REFINE_DEFAULT
+  return { tries, default: REFINE_DEFAULT, min: REFINE_MIN, max: REFINE_MAX }
+}
+async function keepRefineSetting(request, env) {
+  let body
+  try { body = await request.json() } catch { fail(400, 'Send JSON') }
+  const tries = Number(body?.tries)
+  if (!Number.isInteger(tries) || tries < REFINE_MIN || tries > REFINE_MAX) fail(400, 'Send tries as a whole number from 3 to 10')
+  await env.FILES.put('work/refine-settings.json', JSON.stringify({ tries }), { httpMetadata: { contentType: 'application/json' } })
+  return json(await refineSetting(env), 201)
+}
+
+// The newest results of the project's rented machines, for the public progress page: words and scores, no pictures.
+// tools-project/rented-agents/post_progress.py sends the list every few minutes. Anyone may read it.
+async function keepNews(request, env) {
+  const text = await request.text()
+  if (text.length > 120000) fail(400, 'Send less than 120 KB')
+  let list
+  try { list = JSON.parse(text) } catch { fail(400, 'Send JSON') }
+  if (!Array.isArray(list?.items)) fail(400, 'Send { at, items: [...] }')
+  await env.FILES.put('work/news.json', text, { httpMetadata: { contentType: 'application/json' } })
+  return json({ kept: list.items.length }, 201)
+}
+async function news(env) {
+  const found = await env.FILES.get('work/news.json')
+  return new Response(found ? found.body : JSON.stringify({ at: null, items: [] }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } })
+}
+
 async function fleet(env) {
   const found = await env.FILES.get('work/fleet.json')
   if (!found) return json({ at: null, machines: [] }, 200, 'no-store')
@@ -821,6 +952,67 @@ async function release(request, env, who) {
     .bind(+Boolean(body.failed), TRIES, +Boolean(body.failed), clean(body.task, 40), who.id).first()
   if (!done) fail(404, 'You do not hold that task')
   return json({ task: body.task, state: done.state })
+}
+
+// "Cancel task and stop": the task goes back to the queue unfinished, without counting as a failed try, and the helper
+// is paused so it takes no new task. Only the holder of a task may cancel it. A helper names its task. The button on
+// the person's page names none and cancels every task their helper holds. The helper hears of it with its next sign
+// of life (see alive) and stops its AI.
+async function cancelTask(request, env, who, now) {
+  const task = clean((await request.json().catch(() => ({}))).task, 40)
+  const { results: held } = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where contributor=? and state='claimed' and (?='' or id=?) returning id, slot")
+    .bind(who.id, task, task).all()
+  if (!held.length) fail(404, 'You do not hold that task')
+  // Record which helper and which agent slot gave each task up, and when, then pause the helper.
+  // The cancel also shows in the contributions list, so the owner sees who cancelled, which agent, and when.
+  await env.DB.batch([
+    ...held.flatMap(one => [
+      env.DB.prepare('insert into cancels(task,contributor,slot,at) values(?,?,?,?)').bind(one.id, who.id, one.slot, now),
+      env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, one.id, 'Cancelled by a helper, agent slot ' + one.slot)]),
+    env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id)])
+  return json({ task: held[0].id, tasks: held.map(one => one.id), state: 'open', paused: true, helper: who.name, slot: held[0].slot, at: now })
+}
+
+// ---- Patches that are not on main yet. The owner's merge tool (merge_patches.py) reads this list, merges what passes
+// the checks, and says what became of each patch. A patch of the owner's rented machines is accepted as it arrives,
+// so it is listed here until it is merged or dropped. Other people's patches are listed while they wait for review.
+const DROPPED = 'not merged'      // review_by of an accepted patch the merge tool gave up on
+const AWAITS_MERGE = "x.kind='token' and x.patch is not null and x.commit_sha is null and (x.state='pending' or (x.state='accepted' and coalesce(x.review_by,'')!='" + DROPPED + "'))"
+
+async function unmerged(env) {
+  const { results } = await env.DB.prepare('select x.id, x.state, x.at, x.task, x.model, x.tokens, x.cost, x.text, x.patch, x.base, c.name, coalesce(c.nick, c.name) shown, t.title from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where ' + AWAITS_MERGE + ' order by x.at limit 5000').all()
+  return json(results)
+}
+
+// The merge tool says what became of a patch: the commit it reached main with, or why it never will (unfit).
+// Being on main is the acceptance of a patch that waited for review. A dropped patch of a rented machine keeps its
+// tokens, and its object is offered again. A dropped patch of another person stays pending, for the owner to judge.
+async function merged(request, env, now) {
+  const body = await request.json().catch(() => ({}))
+  const row = await env.DB.prepare('select x.* from contributions x where x.id=? and ' + AWAITS_MERGE).bind(clean(body.id, 40)).first()
+  if (!row) fail(404, 'No patch with that ID waits to be merged')
+  const commit = /^[0-9a-f]{40}$/.test(body.commit || '') ? body.commit : null, unfit = clean(body.unfit, 300)
+  if (Boolean(commit) === Boolean(unfit)) fail(400, 'Send commit, the commit it reached main with, or unfit, the reason it never will')
+  if (commit) {
+    if (row.state === 'pending') await settle(env, row, true, now)
+    await env.DB.prepare('update contributions set commit_sha=? where id=?').bind(commit, row.id).run()
+    return json({ id: row.id, state: 'accepted', commit })
+  }
+  await env.DB.prepare('update contributions set review_note=?, review_by=? where id=?').bind(unfit, row.state === 'accepted' ? DROPPED : row.review_by, row.id).run()
+  return json({ id: row.id, state: row.state, unfit })
+}
+
+// Every try at an object of the work board, and whether the object is finished, for the scene records
+// (record_tries.py). merged says where the try's patch is: yes (on main), waiting, or dropped.
+async function tries(env) {
+  const over = await finished(env), objects = new Map()
+  const { results } = await env.DB.prepare("select t.source, t.title, t.model place_model, x.id, x.at, x.model, x.tokens, x.patch, x.commit_sha, x.review_by, coalesce(c.nick, c.name) shown, substr(x.text, -260) said from contributions x join tasks t on t.id=x.task join contributors c on c.id=x.contributor where t.source is not null and x.kind='token' and x.state='accepted' order by x.at").all()
+  for (const row of results) {
+    if (!objects.has(row.source)) objects.set(row.source, { source: row.source, title: row.title.replace(/^Improve /, ''), model: row.place_model || 'sonnet', finished: over.has(row.source), tries: [] })
+    const where = row.commit_sha || !row.patch ? 'yes' : row.review_by === DROPPED ? 'dropped' : 'waiting'
+    objects.get(row.source).tries.push({ id: row.id, at: row.at, by: row.shown, model: row.model, tokens: row.tokens, checked: mark(row.said, 'checked'), score: mark(row.said, 'score'), merged: where })
+  }
+  return json({ ...await refineSetting(env), objects: [...objects.values()] })
 }
 
 // Accept or reject one pending row. Accepted rows count on the boards. False when it was settled already.
@@ -953,11 +1145,12 @@ async function addTask(request, env, now) {
   const kind = KINDS.includes(body.kind) ? body.kind : 'other'
   // A model tag means only a helper set to that model is offered the task, e.g. Fable-zone work for Fable only.
   const model = body.model ? String(body.model) : ''
-  if (model && !MODELS.includes(model)) fail(400, 'Unknown model')
+  if (model && !TASK_MODELS.includes(model)) fail(400, 'Unknown model')
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
-  const id = crypto.randomUUID()
-  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model) values(?,?,?,?,?,?,?,?,?)')
-    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model).run()
+  // priority: 0 to 9, the higher is handed out first.
+  const priority = Math.max(0, Math.min(9, Math.round(Number(body.priority)) || 0)), id = crypto.randomUUID()
+  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model,priority) values(?,?,?,?,?,?,?,?,?,?)')
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model, priority).run()
   return json({ id }, 201)
 }
 
@@ -988,19 +1181,29 @@ async function person(name, env) {
   return json({ name: who.name, ...shown(who), look: who.look, since: who.created, totals: totals.results, models: models.results, work: work.results }, 200, 'public, max-age=60')
 }
 
-// Contributors talk to each other here. Messages show at once, so the owner can hide one or block a person.
-async function chat(env) {
-  const { results } = await env.DB.prepare('select m.id, c.name, ' + WHO + ', c.look, m.at, m.text from chat m join contributors c on c.id=m.contributor where m.hidden=0 and c.blocked=0 order by m.at desc limit 60').all()
-  return json({ messages: results.reverse() })
+// Contributors talk to each other here, in three rooms: one where new people are greeted, one for help and one for
+// anything. Messages show at once, so the owner can hide one or block a person.
+const ROOMS = ['welcome', 'help', 'anything']
+const room = name => ROOMS.includes(name) ? name : 'anything'
+const SAID = ' from chat m join contributors c on c.id=m.contributor where m.hidden=0 and c.blocked=0 '
+// One room's newest messages, and when each room last heard something, so the page can mark a room as unread.
+// auto marks the service's own greeting for a new person.
+async function chat(request, env) {
+  const channel = room(new URL(request.url).searchParams.get('channel'))
+  const [said, newest] = await Promise.all([
+    env.DB.prepare('select m.id, c.name, ' + WHO + ', c.look, m.at, m.text, m.auto' + SAID + 'and m.channel=? order by m.at desc limit 60').bind(channel).all(),
+    env.DB.prepare('select m.channel, max(m.at) at' + SAID + 'group by m.channel').all(),
+  ])
+  return json({ channel, messages: said.results.reverse(), newest: Object.fromEntries(newest.results.map(row => [row.channel, row.at])) })
 }
 
 async function speak(request, env, who, now) {
-  const text = clean((await request.json().catch(() => ({}))).text, 300)
+  const body = await request.json().catch(() => ({})), text = clean(body.text, 300)
   if (!text) fail(400, 'Write a message first')
   await count(env, 'chat:' + who.id + ':' + now.slice(0, 16), 4, 'Slow down a little')
   await count(env, 'chat:' + who.id + ':' + now.slice(0, 10), 100, 'Daily message limit reached')
   const id = crypto.randomUUID()
-  await env.DB.prepare('insert into chat(id,contributor,at,text) values(?,?,?,?)').bind(id, who.id, now, text).run()
+  await env.DB.prepare('insert into chat(id,contributor,at,text,channel) values(?,?,?,?,?)').bind(id, who.id, now, text, room(body.channel)).run()
   return json({ id }, 201)
 }
 
@@ -1042,7 +1245,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (signing) return signing
     if (route === 'POST join') fail(410, 'Sign in on the website first. Then press Connect this computer on your contributions page and run the line it shows')
     if (route === 'GET board') return await board(url, env, now)
-    if (route === 'GET chat') return await chat(env)
+    if (route === 'GET chat') return await chat(request, env)
     if (route === 'POST moderate') return owner(request, env), await moderate(request, env)
     if (request.method === 'GET' && path.startsWith('people/')) return await person(decodeURIComponent(path.slice(7)), env)
     if (request.method === 'GET' && path.startsWith('file/')) return await fileOf(path.slice(5), request, env, now)
@@ -1064,8 +1267,15 @@ export async function contribute(request, env, now = new Date().toISOString()) {
       owner(request, env)
       return json((await env.DB.prepare("select x.*, c.name, coalesce(c.nick, c.name) shown, t.title, t.brief, (select r.id from tasks r where r.reviews=x.id limit 1) crowd_task from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where x.state='pending' order by x.at limit 100").all()).results)
     }
+    if (route === 'GET news') return await news(env)
+    if (route === 'PUT news') return owner(request, env), await keepNews(request, env)
     if (route === 'GET fleet') return await fleet(env)
     if (route === 'PUT fleet') return owner(request, env), await keepFleet(request, env)
+    if (route === 'GET unmerged') return owner(request, env), await unmerged(env)
+    if (route === 'POST merged') return owner(request, env), await merged(request, env, now)
+    if (route === 'GET tries') return owner(request, env), await tries(env)
+    if (route === 'GET refine') return owner(request, env), json(await refineSetting(env))
+    if (route === 'PUT refine') return owner(request, env), await keepRefineSetting(request, env)
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)
     if (route === 'GET work/taken') return boardSender(request, env), await taken(env)
     if (['PUT', 'DELETE'].includes(request.method) && path.startsWith('work/')) return boardSender(request, env), await keepWork(request, env, path.slice(5), now)
@@ -1091,6 +1301,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET flags') return await flags(env, who)
     if (route === 'POST submit') return await submit(request, env, who, now)
     if (route === 'POST release') return await release(request, env, who)
+    if (route === 'POST cancel') return await cancelTask(request, env, who, now)
     if (route === 'POST step') return await step(request, env, who, now)
     if (route === 'POST profile') return await profile(request, env, who, now)
     if (route === 'POST avatar') return await ownPicture(request, env, who, now)

@@ -113,7 +113,7 @@ function renderDraw(c: C2) {
   const top = c.createLinearGradient(0, 0, 0, 90)
   top.addColorStop(0, 'rgba(34,32,26,.55)'); top.addColorStop(.4, 'rgba(48,46,36,.22)'); top.addColorStop(1, 'rgba(48,46,36,0)')
   c.fillStyle = top; c.fillRect(0, 0, s, 90)
-  runs(c, s, 0, 120, 31, 760, '50,42,30', .34)
+  runs(c, s, 0, 74, 31, 760, '50,42,30', .3)
   runs(c, s, 0, 40, 32, 420, '28,34,24', .3)
   runs(c, s, 0, 26, 33, 900, '236,230,214', .22)
   runs(c, s, 0, 14, 34, 520, '120,62,26', .3)
@@ -126,18 +126,37 @@ function renderDraw(c: C2) {
   }
 }
 
-// Painted flat iron, half a metre square: brush marks, chips to bare metal, rust blooming and running.
-function ironDraw(c: C2) {
-  const s = 256, r = rng(19)
-  c.fillStyle = '#cfcdc4'; c.fillRect(0, 0, s, s)
-  for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(40,36,30,' + (.03 + r() * .06) + ')'; c.fillRect(0, r() * s, s, 1 + r() * 2) }
-  blotches(c, s, s, 30, 23, ['rgba(126,62,24,.5)', 'rgba(88,44,20,.42)', 'rgba(160,92,40,.34)', 'rgba(40,34,28,.3)'], .1)
-  for (let i = 0; i < 240; i++) {
-    c.fillStyle = r() < .6 ? 'rgba(92,44,18,' + (.3 + r() * .5) + ')' : 'rgba(34,30,26,.6)'
-    c.fillRect(r() * s, r() * s, 1 + r() * 4, 1 + r() * 3)
+// Painted flat iron, half a metre square (about a millimetre a pixel): faint brush marks, chips of ragged outline
+// down to rusted metal with a lit lip of paint, rust blooming and running from them. With `relief` the same
+// marks are drawn as heights instead (chips sunk, rust blisters raised), for the bump map.
+function ironDraw(c: C2, relief = false) {
+  const s = 512, r = rng(19)
+  c.fillStyle = relief ? '#808080' : '#cfcdc4'; c.fillRect(0, 0, s, s)
+  for (let i = 0; i < 150; i++) {
+    c.fillStyle = relief ? 'rgba(255,255,255,' + r() * .06 + ')' : 'rgba(40,36,30,' + (.012 + r() * .03) + ')'
+    const long = 60 + r() * 300, x = r() * s, y = r() * s
+    if (i % 2) c.fillRect(x, y, long, 1 + r()); else c.fillRect(y, x, 1 + r(), long)
   }
-  runs(c, s, 0, 22, 29, 200, '110,54,22', .3)
-  speckle(c, s, s, 5000, 41, .14, 1.4)
+  blotches(c, s, s, 34, 23, relief ? ['rgba(200,200,200,.3)', 'rgba(170,170,170,.2)'] : ['rgba(126,62,24,.42)', 'rgba(88,44,20,.36)', 'rgba(160,92,40,.3)', 'rgba(40,34,28,.22)'], .09)
+  if (!relief) runs(c, s, 0, 26, 29, 420, '110,54,22', .26)
+  // Chips: a ragged patch where the paint has let go, more of them small than large.
+  // They come in clusters, where a knock or a lap let the wet in, with clean paint between.
+  const nests = Array.from({ length: 9 }, () => [r() * s, r() * s, 20 + r() * 60])
+  for (let i = 0; i < 84; i++) {
+    const nest = nests[i % 9], far = i < 12, x = far ? r() * s : (nest[0] + (r() - .5) * nest[2] * 2 + s) % s, y = far ? r() * s : (nest[1] + (r() - .5) * nest[2] * 2 + s) % s, rad = 1.2 + r() * r() * r() * 13, n = 7 + Math.floor(r() * 4), turn = r() * 6
+    const blob = (grow: number, dx = 0, dy = 0) => {
+      const q = rng(i * 13 + 5)
+      c.beginPath()
+      for (let k = 0; k < n; k++) { const a = turn + k / n * 6.283, d = (rad + grow) * (.55 + q() * .7); c[k ? 'lineTo' : 'moveTo'](x + dx + Math.cos(a) * d * 1.3, y + dy + Math.sin(a) * d) }
+      c.closePath(); c.fill()
+    }
+    if (relief) { c.fillStyle = 'rgba(40,40,40,.8)'; blob(0); continue }
+    c.fillStyle = 'rgba(250,246,236,.5)'; blob(.9, 0, .8)
+    c.fillStyle = 'rgba(88,50,28,' + (.6 + r() * .3) + ')'; blob(0)
+    c.fillStyle = 'rgba(44,28,18,.55)'; blob(-rad * .55, 0, -.4)
+    if (rad > 5) { const g = c.createLinearGradient(0, y, 0, y + rad * 9); g.addColorStop(0, 'rgba(120,58,22,.4)'); g.addColorStop(1, 'rgba(120,58,22,0)'); c.fillStyle = g; c.fillRect(x - rad * .5, y, rad, rad * 9) }
+  }
+  speckle(c, s, s, 9000, 41, relief ? .2 : .1, 1.1)
 }
 
 // A pale grained sheet for everything painted, plastered or moulded; the vertex tint gives the colour.
@@ -214,12 +233,12 @@ function make() {
   // The same sheet at a finer repeat gives the sand its relief.
   const grit = canvasMap(256, 256, c => { c.fillStyle = '#808080'; c.fillRect(0, 0, 256, 256); speckle(c, 256, 256, 9000, 7, .5, 2.2) })
   grit.repeat.set(9, 9)
-  const iron = canvasMap(256, 256, ironDraw), plain = canvasMap(256, 256, plainDraw)
+  const iron = canvasMap(512, 512, c => ironDraw(c)), ironRelief = canvasMap(512, 512, c => ironDraw(c, true)), plain = canvasMap(256, 256, plainDraw)
   const reflection = canvasMap(512, 512, glassDraw)
   reflection.repeat.set(1 / 3.1, 1 / 3.2)
   return {
     render: new T.MeshStandardMaterial({ map: render, bumpMap: grit, bumpScale: .6, roughness: .94, vertexColors: true }),
-    iron: new T.MeshStandardMaterial({ map: iron, roughness: .7, metalness: .25, vertexColors: true }),
+    iron: new T.MeshStandardMaterial({ map: iron, bumpMap: ironRelief, bumpScale: .8, roughness: .7, metalness: .25, vertexColors: true }),
     plain: new T.MeshStandardMaterial({ map: plain, roughness: .82, vertexColors: true }),
     // Shop glass: clear enough to show the goods, with a grey bloom of street dust and the street's own
     // reflection painted in (the scene has nothing for a real one to pick up). The picture spans one shop front.

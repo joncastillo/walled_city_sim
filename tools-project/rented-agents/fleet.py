@@ -10,7 +10,7 @@ See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys 
   fleet.py tx2 [ID ...]        have machines send every finished task to the TX2 by themselves (send-patches.sh);
                                start does this too, so new machines need nothing
 The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
-import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
+import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures, shlex
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # status lines from the machines may hold Chinese text
 HERE = pathlib.Path(__file__).resolve().parent
 STATE = HERE.parents[1] / '.local' / 'fable-fleet'  # task files, assign.json, merged.json and logs: private, never committed
@@ -153,9 +153,22 @@ def tx2(*ids):
     with concurrent.futures.ThreadPoolExecutor(10) as ex:
         for line in ex.map(one, [m for m in machines() if str(m['id']) not in on_helper() and (not ids or str(m['id']) in ids)]): print(line)
 
+# A machine rented before 2026-12-25 destroys itself when idle without deleting its keys first. This puts the wipe
+# script on it and makes its idle rule run the script. It is sent again with every task, because a machine that was
+# stopped and started gets its old idle rule back.
+ARM = r'''grep -q wipe.sh /root/idle_destroy.sh 2>/dev/null && { echo armed already; exit; }
+sed -i 's|^    curl -s -X DELETE|    [ -f /root/wipe.sh ] \&\& bash /root/wipe.sh\n&|' /root/idle_destroy.sh
+pkill -f idle_destroy.sh; nohup bash /root/idle_destroy.sh > /var/log/idle_destroy.log 2>&1 < /dev/null &
+echo armed
+'''
+
+def arm(i):
+    ssh(i, 'cat > /root/wipe.sh', (HERE / 'wipe.sh').read_bytes().replace(b'\r', b''), 60)
+    return ssh(i, 'bash -s', ARM.encode(), 60).stdout.decode('utf8', 'replace').strip()
+
 def start(iid, taskfile, model=MODEL):
     i = next(m for m in machines() if str(m['id']) == str(iid))
-    try: sender(i)
+    try: sender(i); arm(i)
     except Exception: pass      # the task matters more; pull.py still fetches over SSH
     token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
     ssh(i, 'cat > /workspace/fable/task.md', pathlib.Path(taskfile).read_bytes().replace(b'\r', b''), 120)
@@ -234,6 +247,8 @@ def helper(iid, switch='on'):
         return say(ssh(i, 'tmux -L helper kill-server 2>/dev/null; [ -f /workspace/fable/ready.helper ] && mv /workspace/fable/ready.helper /workspace/fable/ready; echo back on the feeder', timeout=60))
     sys.path.insert(0, str(HERE.parent / 'contribute'))
     import owner
+    try: arm(i)
+    except Exception: pass
     # The service names the machine vast-ID-country and gives it a picture and a key of its own.
     country = str(i.get('geolocation') or '').split(',')[-1].strip().lower()[-2:]
     # The nickname is what visitors see. The service keeps the plain name vast-ID-country for its own records.
@@ -245,7 +260,7 @@ def helper(iid, switch='on'):
            'pgrep -f "[c]laude -p" >/dev/null && { echo busy with a batch, not started; exit; }; tmux -L helper ls >/dev/null 2>&1 && { echo already running; exit; }; '
            '[ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.helper; '
            'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
-           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % (made.get('nick') or made['name']))
+           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % shlex.quote(made.get('nick') or made['name']))      # quoted: the name has brackets
     say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'

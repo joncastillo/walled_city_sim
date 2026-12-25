@@ -16,21 +16,17 @@ The script is a worker. It takes one task from the project's queue, lets your ow
 do it in a private copy of the repository, and sends the changes back for the owner to review.
 It reports what this computer has (memory, graphics card, free disk, Blender) so it is only handed work it can do.
 
-There are two ways to fetch the project and send your work. Choose with --send, or when the script asks:
-  direct   Nothing else to install. The script downloads the project's text and code before every task
-           and sends the finished work straight to the project's server.
-  git      For people who use git. The script keeps a git copy in step with the project's main branch,
-           lets the agent settle conflicts, and also pushes a branch named contrib/your-name-taskcode
-           with your own GitHub login when the owner has given you write access.
+Your work is always sent as a patch. The script downloads the project's text and code before every task
+and sends the finished work straight to the project's server. Contributors do not push code.
 
 Your AI login and keys never leave this computer. Nothing is installed and no admin rights are needed.
 The agent may only read and edit files inside that private copy. You see each task before it starts.
-Needs Python 3.8 or newer and Claude Code or Codex already signed in. Git is needed only for --send git.
+Needs Python 3.8 or newer and Claude Code or Codex already signed in. Git is not needed.
 It also needs a key that links it to your account. Sign in on the website, open Your contributions and press
 Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
-import argparse, builtins, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+import argparse, builtins, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
 from pathlib import Path
 from typing import NoReturn
 
@@ -75,6 +71,10 @@ TURN = 0
 # What each AI last said about the person's own allowance: for every window, the percent used and when it starts again.
 # It goes to the person's page with each sign of life, for the dials there.
 LIMITS = {}
+# The task in hand. Each sign of life names it, and the answer says whether it is still this helper's. When the person
+# cancelled it on their page, GIVEN_UP is set and the AI is stopped.
+IN_HAND = {'task': ''}
+GIVEN_UP = threading.Event()
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
@@ -282,13 +282,8 @@ def ask_budget():
 
 
 def ask_send():
-    print('\nHow should the script fetch the project and send your work?'
-          '\n  1  Direct. Nothing else to install. It downloads the project\'s text and code and sends your work to the project\'s server'
-          '\n  2  With git. For people who use git and GitHub. It also pushes a branch when the owner has given you write access')
-    while True:
-        kind = input('Choose 1 or 2 [1]: ').strip() or '1'
-        if kind in ('1', '2'):
-            return 'direct' if kind == '1' else 'git'
+    # Contributors only send patches. There is no choice to make.
+    return 'direct'
 
 
 def budget_from(args):
@@ -339,8 +334,8 @@ def account(args):
     else:
         me = json.loads(SAVED.read_text())
         # Earlier versions called the two ways patch and github.
-        if me.get('send') in ('patch', 'github'):
-            me['send'] = 'direct' if me['send'] == 'patch' else 'git'
+        if me.get('send') in ('patch', 'github', 'git'):
+            me['send'] = 'direct'
     if budget is None and args.command == 'choose':
         budget = ask_budget()
     if budget is not None:
@@ -399,18 +394,20 @@ def git(*args, cwd=None, check=True):
 def fetch(address, wants=None):
     """Read one web address. Says plainly when GitHub cannot be reached or asks to slow down."""
     request = urllib.request.Request(address, headers={'user-agent': 'kowloon-contribute', **({'accept': wants} if wants else {})})
-    for attempt in range(3):
+    # GitHub now and then answers 503 for a moment when many files are asked for at once, so a file is tried six times.
+    last = 5
+    for attempt in range(last + 1):
         try:
             with urllib.request.urlopen(request, timeout=120) as found:
                 return found.read()
         except urllib.error.HTTPError as error:
             if error.code in (403, 429):
                 stop('GitHub asked this computer to slow down. Wait an hour and run again.',
-                     'People who use git can avoid this limit with: python contribute.py --send git')
-            if attempt == 2:
+                     'Run it again later.')
+            if attempt == last:
                 stop('Cannot download the project from GitHub: it answered %s for %s' % (error.code, address))
         except (urllib.error.URLError, OSError) as error:
-            if attempt == 2:
+            if attempt == last:
                 stop('Cannot reach GitHub to download the project: %s' % getattr(error, 'reason', error), 'Check the internet connection and run again.')
         time.sleep(2 + attempt * 4)
     return b''
@@ -433,7 +430,7 @@ def listing(place):
         pass
     tree = json.loads(fetch('https://api.github.com/repos/%s/git/trees/%s?recursive=1' % (place, commit), 'application/vnd.github+json'))
     if tree.get('truncated'):
-        stop('The project has grown too large to download without git.', 'Install git from https://git-scm.com/downloads and run: python contribute.py --send git')
+        stop('The project has grown too large to download in one go.', 'Run it again later, or ask the owner for help.')
     files = {item['path']: item['sha'] for item in tree['tree']
              if item['type'] == 'blob' and item['mode'] != '120000' and item['path'].rsplit('.', 1)[-1].lower() not in HEAVY}
     part = saved.with_name('listing-%s.part' % os.getpid())
@@ -446,7 +443,7 @@ def download():
     """Bring the downloaded copy up to date without git and give the agent a clean folder. Returns the commit it holds."""
     from concurrent.futures import ThreadPoolExecutor
     if not REPO.startswith(GITHUB):
-        stop('Downloading without git works only for a GitHub address. Run: python contribute.py --send git')
+        stop('Check the project address (CONTRIBUTE_REPO), then run again.')
     place = REPO[len(GITHUB):].rstrip('/')
     place = place[:-4] if place.endswith('.git') else place
     commit, files = listing(place)
@@ -460,6 +457,8 @@ def download():
     if wanted:
         print('Downloading %s of the project\'s %s text and code files%s...' % (len(wanted), len(files), '. The first time takes a minute or two' if not held else ''))
 
+    arrived = {}
+
     def get(name):
         data = fetch('https://raw.githubusercontent.com/%s/%s/%s' % (place, commit, urllib.parse.quote(name)))
         if hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() != files[name]:
@@ -467,9 +466,15 @@ def download():
         target = KEPT / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+        arrived[name] = files[name]
         return ''
-    with ThreadPoolExecutor(8) as pool:
-        broken = [name for name in pool.map(get, wanted) if name]
+    try:
+        with ThreadPoolExecutor(8) as pool:
+            broken = [name for name in pool.map(get, wanted) if name]
+    finally:
+        # What arrived is noted at once, so a download that stops halfway does not fetch those files again.
+        if arrived:
+            index.write_text(json.dumps({**held, **arrived}), encoding='utf-8')
     if broken:
         stop('These files did not arrive whole: %s' % ', '.join(broken[:5]), 'Run the script again.')
     for name in held:
@@ -661,20 +666,46 @@ def agent(name, path, prompt, model, minutes, dollars):
         command = [path, 'exec', '--json', '--sandbox', 'workspace-write', '--skip-git-repo-check', '--model', model, '-']
     began = time.time()
     try:
-        done = subprocess.run(command, cwd=str(COPY), input=prompt.encode(), capture_output=True, timeout=minutes * 60)
-    except subprocess.TimeoutExpired:
-        return False, 'The agent ran past %s minutes and was stopped. Add --minutes N to allow longer.' % minutes, model, 0, 0
+        work = subprocess.Popen(command, cwd=str(COPY), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as error:
         return False, 'Cannot start %s: %s' % (TOOLS[name]['program'], error), model, 0, 0
-    out, problems = done.stdout.decode(errors='replace'), done.stderr.decode(errors='replace')
+    # The agent is looked at every few seconds, so a task the person cancelled on their page stops soon.
+    words, late, out, problems = prompt.encode(), False, b'', b''
+    while True:
+        try:
+            out, problems = work.communicate(words, timeout=5)
+            break
+        except subprocess.TimeoutExpired:
+            # The prompt is handed over once. Later looks only wait.
+            words, late = None, time.time() - began > minutes * 60
+            if late or GIVEN_UP.is_set():
+                halt(work)
+                break
+    if GIVEN_UP.is_set():
+        return False, 'The task was cancelled on the contributions page.', model, 0, 0
+    if late:
+        return False, 'The agent ran past %s minutes and was stopped. Add --minutes N to allow longer.' % minutes, model, 0, 0
+    out, problems = out.decode(errors='replace'), problems.decode(errors='replace')
     LOG.write_text(out + '\n' + problems, encoding='utf-8')
     ok, said, used, tokens, cost = read_claude(out) if name == 'claude' else read_codex(out)
     if name == 'codex':
         codex_allowance(out, began)
-    ok = ok and done.returncode == 0
+    ok = ok and work.returncode == 0
     if not ok:
         said = explain(name, model, out + problems) or (said or problems or out).strip()[-600:]
     return ok, said or out[-600:], used or model, tokens, cost
+
+
+def halt(work):
+    """End the agent, and on Windows the programs it started too. Do not wait long for what it still had to say."""
+    if os.name == 'nt':
+        subprocess.run(['taskkill', '/F', '/T', '/PID', str(work.pid)], capture_output=True)
+    else:
+        work.kill()
+    try:
+        work.communicate(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def read_claude(out):
@@ -859,10 +890,16 @@ def one(args, me, have, has):
     tell(me, task, name)
     print('%s is working. A scene task often takes 10 to 30 minutes. Leave this window open.' % label, flush=True)
     quiet = ticking(label)
+    IN_HAND['task'] = task['id']
+    GIVEN_UP.clear()
     try:
         ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, dollars)
     finally:
         quiet()
+        IN_HAND['task'] = ''
+    if GIVEN_UP.is_set():
+        print('This task was cancelled on your contributions page, and the helper is paused there. Press Resume on the page to go on.')
+        return 'cancelled'
     # Tell the page at once what the AI said is left of the person's allowance.
     quietly('alive', me)
     if direct:
@@ -899,7 +936,7 @@ def one(args, me, have, has):
         return 'failed'
     # A tool that reports no count is credited a rough one: four characters a token.
     fields = {'task': task['id'], 'model': used, 'tokens': tokens or max(1, len(said + patch.decode(errors='replace')) // 4), 'cost': '%.4f' % cost,
-              'base': base, 'summary': said[:2000]}
+              'base': base, 'summary': said if len(said) <= 2000 else said[:1780] + '\n...\n' + said[-200:]}      # the closing score lines are at the end
     if checking:
         fields.update(verdict=verdict, reason=reason)
     tell(me, task, 'send')
@@ -940,10 +977,17 @@ def crew(args, count):
 
 
 def quietly(path, me):
-    """A short note to the service that may fail without a word: a sign of life, or a goodbye."""
+    """A short note to the service that may fail without a word: a sign of life, or a goodbye.
+
+    A sign of life names the task in hand. An answer that says the task is no longer this helper's means the person
+    cancelled it on their page, so the AI is told to stop.
+    """
     try:
-        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
-        urllib.request.urlopen(note, timeout=4).close()
+        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS, 'task': IN_HAND['task']}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
+        with urllib.request.urlopen(note, timeout=4) as found:
+            answer = json.loads(found.read() or b'{}')
+        if path == 'alive' and IN_HAND['task'] and answer.get('held') is False:
+            GIVEN_UP.set()
     except Exception:
         pass
 
@@ -1146,7 +1190,7 @@ if __name__ == '__main__':
     parser.add_argument('--weekly-tokens', type=int, help='most tokens to give each week')
     parser.add_argument('--weekly-usd', type=float, help='most US dollars to give each week, counted at list prices')
     parser.add_argument('--no-limit', action='store_true', help='no weekly budget')
-    parser.add_argument('--send', choices=['direct', 'git'], help='direct: no git needed, files are downloaded and work goes to the project server; git: keep a git copy and also push a branch')
+    parser.add_argument('--send', choices=['direct'], help='Work is always sent as a patch to the project server. Contributors do not push code.')
     parser.add_argument('--tasks', type=int, default=1, help='how many tasks to do in this run')
     parser.add_argument('--task', default='', help='the ID of the task to start with; the list the script shows sets this for you')
     parser.add_argument('--agents', type=int, help='with work: how many agents work side by side; 0 lets the script decide from this computer')

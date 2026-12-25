@@ -4,7 +4,7 @@ import { box, rod, wire } from '../../../../../engine/objects'
 import { tier } from '../../../../../engine/quality'
 import { aged } from '../../../../../materials/oxidation'
 import { windowAircons } from '../../../../../components/household/window-aircon'
-import { casement, joistLedge, projectingBay, rackArm, renderPanel, smallWashing, wallAltar } from '../../../../../components/architecture/enclosed-bay'
+import { casement, dryingPole, joistLedge, louvreLeaf, projectingBay, sunEave, rackArm, renderPanel, smallWashing, wallAltar } from '../../../../../components/architecture/enclosed-bay'
 import { bayCenter, bayWidth } from './plan'
 
 // The beige "centre block" of public/references/study-5.jpg: four floors over the eastern bay of the original walk,
@@ -48,10 +48,15 @@ export function centreBlock(g: T.Group, wall: number, floor: (level: number) => 
   for (const u of [.2, 1.6, 2.5]) at(rackArm(.5, .34, u !== 1.6), u, a + .72)
 
   // Lower bay floor: on the left two windows, a tall narrow one, two small red boxes; on the right the screened bay.
-  at(casement(.62, .86, 81), .55, b + 1.14, .026)
+  at(casement(.62, .7, 81), .55, b + .98, .026)
+  // The white cooler over the left window, between the two red boxes.
+  const white = aircons(87, 'clean')
+  white.scale.set(.62, .62, .56)
+  at(white, .6, b + 2.02, .17)
+  for (const s of [-.17, .17]) rod(group, [left + .6 + s, b + 1.74, .03], [left + .6 + s, b + 1.84, .3], .01, aged('#4a3426'), 5)
   at(casement(.17, 1.36, 83, { bars: false }), 1.12, b + .92)
-  at(wallAltar(1), .28, b + 1.78)
-  at(wallAltar(2), .93, b + 2.02)
+  at(wallAltar(1), .14, b + 1.84)
+  at(wallAltar(2), .97, b + 2.02)
   at(projectingBay(1.42, .52, b + .2, b + 2.66, 'screened', 91), 2.02, 0, .024)
   at(joistLedge(1.26, .34), .68, b + .26, .016)
   for (const u of [.25, .72, 1.2]) at(rackArm(.62, .36, u !== .72), u, b + .9)
@@ -92,6 +97,30 @@ export function centreBlock(g: T.Group, wall: number, floor: (level: number) => 
   for (const [y0, y1, u0, u1] of [[d + 2.6, d + 1.3, .25, 1.75], [d + 2.3, d + 1.6, .05, 1.2], [a + 2.5, a + 1.55, .1, 1.35], [a + .55, a + .04, .2, 1.5]]) {
     wire(group, [[left + u0, y0, .05], [left + (u0 + u1) / 2, (y0 + y1) / 2 - .09, .19], [left + u1, y1, .06]], .008, '#171613')
     for (const [u, y] of [[u0, y0], [u1, y1]]) rod(group, [left + u, y, .027], [left + u, y, .06], .012, arm, 6)
+  }
+  // Sun eaves over the upper windows and the shutters folded back from them.
+  at(sunEave(.64, .46, 131), .34, c + 2.27, .026)
+  at(sunEave(.46, .42, 132), .92, c + 2.25, .026)
+  at(sunEave(1.34, .44, 133), .77, a + 2.36, .026)
+  at(sunEave(.68, .44, 134), .45, d + 2.3, .026)
+  at(louvreLeaf(.15, 1.2, -1), .73, c + .9, .026)
+  at(louvreLeaf(.24, 1.2, 1), 2.55, d + .98, .026)
+  // Long poles run out from between the windows, a few things still out on them.
+  const poles: [number, number, number, number, string[]][] = [
+    [.14, a + .52, 1.0, -.08, ['#d9d5c8', '#59636e']], [1.36, a + .46, .9, .22, ['#e4e0d4']],
+    [2.0, a + .58, .75, -.16, []], [1.16, b + .56, .85, -.16, ['#8d9aa0', '#e1ddd0']],
+    [.05, c + .3, .8, -.02, ['#b9aa93']], [.66, c + .44, .95, .14, []], [1.9, d + .62, .8, .18, ['#e4e0d4', '#7a3b34']],
+  ]
+  poles.forEach(([u, y, reach, lean, cloth], i) => at(dryingPole(reach, lean, cloth, 140 + i), u, y))
+  // Thin brackets stepped along the walls, each tied back to the one above.
+  for (const [u, y, pale] of [[.78, a + .5, true], [2.34, a + .66, false], [3.0, a + .6, true], [.6, c + .12, false], [1.0, c + .16, true], [.82, d + .56, false], [1.95, d + .66, true]] as const) {
+    at(rackArm(.56, .32, pale), u, y)
+    rod(group, [left + u, y + .02, .54], [left + u + .14, y + .42, .032], .004, aged('#4c4a43'), 4)
+  }
+  // Slack cables and lines from tie to tie, floor after floor.
+  for (const [y0, y1, u0, u1, z] of [[a + 2.62, a + 2.2, .06, 3.0, .07], [b + 2.6, b + 2.4, .1, 1.2, .06], [c + .2, c + .04, .08, 1.14, .08], [c + 2.56, c + 2.62, .05, 1.1, .055], [d + .5, d + .34, .1, 3.05, .11]]) {
+    wire(group, [[left + u0, y0, z], [left + u0 + (u1 - u0) * .3, (y0 + y1) / 2 - .1, z + .1], [left + u0 + (u1 - u0) * .72, (y0 + y1) / 2 - .07, z + .07], [left + u1, y1, z]], .005, '#1c1b17')
+    for (const [u, y] of [[u0, y0], [u1, y1]]) rod(group, [left + u, y, .027], [left + u, y, z], .009, arm, 5)
   }
   // Two struts set back to the wall under the sixth floor ledge.
   for (const u of [.6, 1.5]) rod(group, [left + u, a + .02, .03], [left + u + .5, a + .5, .2], .016, arm, 6)

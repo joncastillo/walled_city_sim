@@ -15,6 +15,6 @@ export function east(g: T.Object3D) {
   })
   windowFrame(w, small.from, small.to, small.sill, small.head, ['#8c4a3c', '#d8c9a4'])
   // The settee stands under this one, so it has no curtain to fall behind the back.
-  windowFrame(w, large.from, large.to, large.sill, large.head, null)
+  windowFrame(w, large.from, large.to, large.sill, large.head, null, undefined, true)
   switchRun(w, 1.34, 1.36, 2.5)
 }

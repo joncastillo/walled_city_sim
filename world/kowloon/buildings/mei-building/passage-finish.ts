@@ -5,6 +5,7 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { scan } from '../../../../materials/scans'
+import { passageWindow } from './passage-window'
 
 // The passage's inner faces on 1 / F.
 const west = -4.94, east = -1.6, north = -2.03, south = -.53
@@ -146,6 +147,7 @@ export function passageSurfaces(parent: T.Object3D, floor: number, ceiling: numb
     parent.add(mesh)
     return mesh
   }
+  passageWindow(parent, floor, ceiling)
   const paint = (map: T.Texture, color = '#ffffff', roughness = .85, metalness = 0) => new T.MeshStandardMaterial({ map, color, roughness, metalness })
   const tiles = paint(tileMap(), '#a49c8c', .62)
   add(new T.PlaneGeometry(east - west, south - north).rotateX(-Math.PI / 2), tiles, (west + east) / 2, floor + .004, (north + south) / 2)

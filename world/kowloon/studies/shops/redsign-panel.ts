@@ -1,8 +1,8 @@
 import { T, canvasMap, random } from './kit'
 import { artImage } from './art'
 
-// The painted name and address on the P28 pier. The lettering is the redraw of the photograph; the head of the
-// small column, broken in the redraw, is lettered again from the shop's trade, and the wear is inferred.
+// The painted name and address on the P28 pier. The lettering is the flat guide of the photograph's
+// (art/sign-wall.webp); the wear is inferred.
 // Panel coordinates, metres: x -.47 to .84, y .34 to 2.06, with the foot rising to the right.
 const LEFT = -.47, FOOT = .34, WIDE = 1.31, HIGH = 1.72, W = 1024, H = 1344
 const outline: [number, number][] = [[-.47, .345], [-.1, .338], [.28, .342], [.61, .372], [.72, .43], [.84, .6], [.835, 1.3], [.842, 2.058], [.3, 2.052], [-.2, 2.062], [-.468, 2.05], [-.462, 1.2]]
@@ -11,27 +11,16 @@ function paint(lit: boolean) {
   return canvasMap(W, H, c => {
     const r = random(2828), art = artImage('sign-wall') as HTMLImageElement
     const px = (x: number) => (x - LEFT) / WIDE * W, py = (y: number) => (FOOT + HIGH - y) / HIGH * H
-    // The ground runs on a little past the lettering on the left.
-    c.drawImage(art, art.width * .93, 0, art.width * .06, art.height, 0, 0, px(-.38) + 2, H)
-    c.drawImage(art, px(-.38), 0, W - px(-.38), H)
-    // From here the picture's own pixels, 555 x 768.
-    c.save()
-    c.translate(px(-.38), 0)
-    c.scale((W - px(-.38)) / 555, H / 768)
-    // The traced strokes of 杏 stay as the photograph shows them: the call box hangs over the rest. The small
-    // column's head is blank paper first; 香 is then the big column's own 香, smaller, and 煙 is lettered.
-    c.drawImage(art, art.width * .5, art.height * .06, art.width * 82 / 700, art.height * 168 / 900, 176, 22, 86, 184)
-    c.drawImage(art, art.width * 36 / 555, art.height * 244 / 768, art.width * 138 / 555, art.height * 172 / 768, 188, 34, 60, 70)
-    c.fillStyle = '#9c2818'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = '900 62px "KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif'
-    c.fillText('煙', 219, 138)
-    // 士 lost its upright in the trace; it is lettered again on blank paper.
-    c.drawImage(art, art.width * .5, art.height * .06, art.width * 76 / 555, art.height * 78 / 768, 108, 668, 76, 82)
-    c.font = '900 76px "KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif'
-    c.fillText('士', 146, 708)
-    c.restore()
+    // The guide is drawn 768 x 1536 and fills the panel from x -.38. The photograph stands the two left columns
+    // further left than the guide has them, clear of the pipe, so those are set across by the column.
+    const x0 = px(-.38), k = (W - x0) / 768, high = H / 1536
+    const set = (sx: number, wide: number, to: number, drawn = wide) =>
+      c.drawImage(art, sx / 768 * art.width, 0, wide / 768 * art.width, art.height, x0 + to * k, 0, drawn * k, H)
+    // Blank ground first, from the guide's empty top right corner.
+    c.drawImage(art, art.width * .56, 0, art.width * .4, art.height * .27, 0, 0, W, H)
+    set(391, 377, 391)
+    set(0, 290, -42)
+    set(292, 98, 233, 80)
 
     const blob = (x: number, y: number, rx: number, ry: number, colour: string, seed: number, dy = 0) => {
       const s = random(seed)

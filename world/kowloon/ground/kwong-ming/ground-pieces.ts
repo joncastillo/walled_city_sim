@@ -158,8 +158,9 @@ function washClutter() {
     const a = i / 18 * Math.PI * 2
     rod(basket, [Math.cos(a) * .13, .02, Math.sin(a) * .13], [Math.cos(a) * .2, .22, Math.sin(a) * .2], .005, iron, 5)
   }
-  // Right of the can that fills under the end spout.
-  basket.position.set(1.62, 0, -.2)
+  // Right of the can that fills under the end spout, in front of the raised floor (standpipe-yard.ts).
+  basket.position.set(1.63, 0, -.36)
+  basket.scale.setScalar(.8)
   all.add(basket)
   for (let i = 0; i < 9; i++) {
     const x = -1.25 + r() * 2.3, z = -.1 - r() * .1

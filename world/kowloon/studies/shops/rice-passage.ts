@@ -72,13 +72,16 @@ function couplet(text: string, width: number, height: number, seed: number) {
 }
 
 // A panelled leaf in its frame, base at the origin, facing +Z: hinges, lock, hasp and a sill.
-export function door(width: number, height: number, tone: string, seed: number) {
+// framed: false gives the leaf alone, to be hung open in a frame of the caller's.
+export function door(width: number, height: number, tone: string, seed: number, framed = true) {
   const g = new T.Group(), leaf = paintwork(tone, seed), frame = paintwork('#4a463a', seed + 1)
   const iron = aged('#3a342a'), brass = glossy({ color: '#8a7038' }, .45)
   box(g, [0, height / 2, 0], [width, height, .024], leaf)
-  for (const e of [-1, 1]) box(g, [e * (width / 2 + .022), (height + .045) / 2, .012], [.044, height + .045, .05], frame)
-  box(g, [0, height + .022, .012], [width + .088, .044, .054], frame)
-  box(g, [0, .012, .022], [width, .024, .05], plaster('#4c483e', 26, 2))
+  if (framed) {
+    for (const e of [-1, 1]) box(g, [e * (width / 2 + .022), (height + .045) / 2, .012], [.044, height + .045, .05], frame)
+    box(g, [0, height + .022, .012], [width + .088, .044, .054], frame)
+    box(g, [0, .012, .022], [width, .024, .05], plaster('#4c483e', 26, 2))
+  }
   // Raised mouldings round two tall panels and a small top one.
   for (const [y, tall] of [[height * .23, height * .3], [height * .6, height * .34], [height * .88, height * .12]]) {
     const wide = width * .7

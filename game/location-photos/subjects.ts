@@ -12,7 +12,7 @@ const subjects: Record<string, string[]> = {
     'shop-clippers', 'shop-combs', 'shop-barber-cape', 'shop-hand-mirror'],
   'study-10': ['wires', 'lane-wire-knots', 'lane-wire-drops', 'lane-wires-ground', 'lane-drip'],
   'study-13': ['home-aerials', 'road-roof-aerial', 'home-roof-child-tall', 'home-roof-child-small'],
-  'study-14': ['tap', 'can', 'lane-standpipe-post', 'lane-sign-well-water', 'lane-hose-sleeve', 'lane-water-man'],
+  'study-14': ['tap', 'can', 'lane-standpipe-post', 'lane-sign-well-water', 'lane-hose-sleeve', 'lane-water-man', 'lane-standpipe-gate', 'lane-standpipe-pier', 'lane-standpipe-window'],
   'char-siu-carcasses': ['shop-pig-carcass', 'shop-roast-pork', 'shop-chopping-block'],
   moma98: ['shop-dentist-casts', 'shop-dentist-window', 'shop-false-teeth-card', 'shop-dentist-chair',
     'shop-dentist-equipment', 'road-dentist-window', 'road-dentist-cabinet'],

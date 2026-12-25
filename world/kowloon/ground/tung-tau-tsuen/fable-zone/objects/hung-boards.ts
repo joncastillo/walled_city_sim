@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Parts, rng, type P3 } from './lot-1-kit'
 import { atlas, blotches, finishes, letters, runs, speckle, weatherBoard, whiteBoard, type Draw } from './lot-1-paint'
 import { pictured } from './lot-2-paint'
+import { canvasMap } from '../../../../../../materials/canvas-map'
 import bonesetterPicture from '../assets/hung-boards/bonesetter.webp?url'
 import dentistPicture from '../assets/hung-boards/dentist.webp?url'
 import clinicPicture from '../assets/hung-boards/clinic.webp?url'
@@ -92,7 +93,10 @@ function signSheet() {
   const files = [bonesetterPicture, dentistPicture, clinicPicture]
   boards.forEach((b, i) => { const [w, h] = guides[b.name]; cells[b.name] = [0, [0, 348, 658][i], w, h, pictured(files[i], b.paint, again)] })
   const made = atlas(1024, cells, true)
-  return sheet = { material: new T.MeshStandardMaterial({ map: made.map, roughness: .6, vertexColors: true }), rect: made.rect }
+  // Brushed enamel over tin: a fine grain in the bump, laid many times across the sheet of pictures.
+  const grain = canvasMap(128, 128, c => { c.fillStyle = '#808080'; c.fillRect(0, 0, 128, 128); speckle(c, 128, 128, 2600, 531, .45, 2.4); for (let y = 0; y < 128; y += 3) { c.fillStyle = 'rgba(255,255,255,' + (.04 + (y * 7 % 5) * .02) + ')'; c.fillRect(0, y, 128, 1) } })
+  grain.repeat.set(14, 14)
+  return sheet = { material: new T.MeshStandardMaterial({ map: made.map, bumpMap: grain, bumpScale: .5, roughness: .55, vertexColors: true }), rect: made.rect }
 }
 
 // The outrigger: two chords of angle iron, one over the other, laced together with flat bar in a zigzag and
@@ -119,7 +123,22 @@ function hang(iron: Parts, plain: Parts, signs: Parts, rect: ReturnType<typeof a
   const rust = '#5a4030', dark = '#3f3a33', WALL = b.face, spread = b.spread ?? .75, tie = b.tie ?? 1.25, z1 = Math.min(-1.3, WALL - .25), z0 = z1 - b.wide, zc = (z0 + z1) / 2, top = b.foot + b.high, beam = top + (b.rigid ? .03 : .11), top2 = beam + (b.rigid ? .1 : .16) + .02
   // The board: sheet on a timber core, an angle-iron rim, lettered on both faces.
   plain.box(b.x, b.foot + b.high / 2, zc, .034, b.high, b.wide, '#d6d2c4')
-  for (const side of [-1, 1]) signs.face(b.x + side * .019, b.foot + b.high / 2, zc, b.wide - .02, b.high - .02, rect(b.name), side * -Math.PI / 2)
+  // Each face is two tin sheets, not a flat picture: the sheet bellies a millimetre or two between its rows of
+  // nails, the east sheet laps over the west one at the middle seam, and the nail heads stand proud where the
+  // picture shows them weeping rust.
+  const fw = b.wide - .02, fh = b.high - .02
+  for (const side of [-1, 1]) {
+    const tin = new T.PlaneGeometry(fw, fh, 26, 6), at = tin.getAttribute('position')
+    for (let i = 0; i < at.count; i++) {
+      const u = at.getX(i) / fw + .5, v = at.getY(i) / fh + .5, bay = (u - .04) / .115
+      const belly = Math.abs(Math.sin(bay * Math.PI)) * Math.max(0, Math.sin(v * Math.PI)) ** .6, dent = Math.sin(u * 9.1 + b.x * 3 + side) * Math.sin(v * 5.3 + b.x)
+      at.setZ(i, .0006 + belly * .0016 + dent * .0006 + (u > .5 ? .0008 : 0))
+    }
+    tin.computeVertexNormals()
+    signs.add(tin.rotateY(Math.PI + side * -Math.PI / 2).translate(b.x + side * .0182, b.foot + b.high / 2, zc), '#ffffff', { rect: rect(b.name) })
+    for (let u = .04; u < 1; u += .115) for (const v of [9 / guides[b.name][1], 1 - 9 / guides[b.name][1]])
+      iron.add(new T.CylinderGeometry(.0042, .005, .003, 6).rotateZ(Math.PI / 2).translate(b.x + side * .0205, b.foot + .01 + fh * (1 - v), zc + side * (u - .5) * fw), '#4a3324')
+  }
   for (const y of [b.foot - .012, top + .012]) iron.box(b.x, y, zc, .048, .024, b.wide + .05, rust)
   for (const z of [z0 - .012, z1 + .012]) iron.box(b.x, b.foot + b.high / 2, z, .048, b.high + .05, .024, rust)
   // The outrigger and its wall plate; where a window is in the way, the upright that carries them across it.

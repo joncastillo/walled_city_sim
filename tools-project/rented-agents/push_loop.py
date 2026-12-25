@@ -20,6 +20,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 LOG = ROOT / '.local' / 'fable-fleet' / 'push.log'
 WAIT = int(sys.argv[1]) * 60 if len(sys.argv) > 1 else 1200
 MODE, ASKED = LOG.with_name('merge-mode.json'), LOG.with_name('merge-requests.json')
+# How many contributor patches go into one round. It doubles after a round that reached main and halves after one the
+# seam check stopped, so a faulty patch ends up alone in a round and is dropped (see merge_patches.py).
+BATCH, MOST_BATCH = LOG.with_name('merge-batch.json'), 16
 FAILED = LOG.with_name('push-fail.txt')      # the whole output of the check that last failed
 
 
@@ -51,8 +54,13 @@ def merge_main():
     return False
 
 
-def round_(only=()):
-    """Merge the workers (all, or only the machines named), check everything, push."""
+def round_(only=(), people=False):
+    """Merge the contributors' patches and the workers (all, or only the machines named), check everything, push.
+    people: also the patches of contributors who are not the owner's own machines (asked for on the merge page)."""
+    size = max(1, min(MOST_BATCH, int(read(BATCH, {}).get('size', 4))))
+    resize = lambda new: BATCH.write_text(json.dumps({'size': max(1, min(MOST_BATCH, new))}), encoding='utf-8')
+    if not only:
+        say('contributors (up to %d):' % size, ' | '.join(run(sys.executable + ' tools-project/contribute/merge_patches.py --most %d' % size + (' --all' if people else ''), 3600)[1].splitlines())[:700])
     say('workers:', ' | '.join(line[:90] for line in run(sys.executable + ' tools-project/rented-agents/pull.py ' + ' '.join(only), 3600)[1].splitlines() if re.match(r'\d{8} ', line)))
     if not merge_main():
         return
@@ -63,6 +71,14 @@ def round_(only=()):
         code, out = run(command)
         if code:
             FAILED.write_text(out, encoding='utf-8')
+            if name == 'seams' and 'Overlapping' in out:
+                # A contributor's patch that is not on main yet is the likely cause: no check looked at its faces before.
+                # Take those patches back and go round again at once, so the workers' own work still reaches main.
+                taken = run(sys.executable + ' tools-project/contribute/merge_patches.py --take-back "the seam check found overlapping faces with it in (not tested alone)"', 600)[1]
+                say(taken[-80:])
+                resize(size // 2)
+                if not re.search(r': 0 taken back', taken):
+                    ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': 'all', 'at': 'after taking patches back'}]), encoding='utf-8')
             return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*|ERROR: [^\n]*', out) or [out[-300:]])[0][:300], '(all of it: .local/fable-fleet/push-fail.txt)')
     # run() trims its output, so the first line may have lost its leading space: take the name after the status letters.
     dirty = [line.split(None, 1)[1] for line in run('git status --porcelain')[1].splitlines()]
@@ -78,6 +94,14 @@ def round_(only=()):
         return say('NOT PUSHED, main moved and no longer fits')
     code, out = run('git push origin HEAD:refs/heads/main')
     say('PUSHED' if not code else 'push failed', run('git rev-parse --short HEAD')[1], out[-80:] if code else '')
+    if not code:
+        resize(size * 2)
+        # The service learns which contributor patches are on main now, and the scene records every try and score.
+        run(sys.executable + ' tools-project/contribute/merge_patches.py --accept', 600)
+        say('records:', run(sys.executable + ' tools-project/contribute/record_tries.py', 600)[1][-160:])
+        # More patches wait: go round again at once.
+        if not only and len(run(sys.executable + ' tools-project/contribute/merge_patches.py --list', 600)[1].splitlines()) > 0:
+            ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': 'all', 'at': 'more patches wait'}]), encoding='utf-8')
 
 
 def read(path, default):
@@ -92,8 +116,9 @@ while True:
         if asked:
             # What the merge page asked for comes first and at once.
             ASKED.write_text('[]', encoding='utf-8')
-            everything = any(one['ids'] == 'all' for one in asked)
-            round_(() if everything else sorted({mid for one in asked for mid in one['ids']}))
+            people = any(one['ids'] == 'contributors' for one in asked)
+            everything = people or any(one['ids'] == 'all' for one in asked)
+            round_(() if everything else sorted({mid for one in asked for mid in one['ids']}), people)
             last = time.time()
         elif read(MODE, {}).get('auto', True) and time.time() - last >= WAIT:
             round_()

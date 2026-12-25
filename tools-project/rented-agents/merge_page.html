@@ -52,6 +52,8 @@
 <main>
   <h3>Machines at work</h3>
   <div id="work" class="machine"><p class="count">Loading.</p></div>
+  <h3>Contributor patches</h3>
+  <div id="patches" class="machine"><p class="count">Loading.</p></div>
   <h3>Work waiting to be merged</h3>
   <div id="list"><p class="empty">Loading.</p></div>
 </main>
@@ -125,9 +127,23 @@ function machinesAtWork(s) {
   }
 }
 
+// Patches sent through the contributor service. The rented machines' own are merged each round; other people's wait
+// for the button. A patch that could not be merged says why.
+function contributorPatches(s) {
+  const box = $('patches'); box.textContent = ''
+  const row = el('div', 'top')
+  row.append(el('div', 'count', s.patches.accepted + ' on main, ' + s.patches.merged + ' merged here and waiting for the next push, ' + s.patches.left.length + ' could not be merged'))
+  const button = el('button', 'go', 'Merge every waiting patch')
+  button.onclick = () => { if (confirm('Merge the waiting patches of all contributors, run all checks and push to main?')) send('/api/merge', { contributors: true }) }
+  row.append(button)
+  box.append(row)
+  for (const one of s.patches.left) { const line = el('div', 'result'); line.append(el('b', '', one.id + '  ' + one.name), el('span', '', '  ' + one.tokens.toLocaleString() + ' tokens. Left because ' + one.why)); box.append(line) }
+}
+
 function show(s) {
   asked = s.asked
   machinesAtWork(s)
+  contributorPatches(s)
   $('auto').checked = s.auto
   $('fetch').disabled = s.fetching
   $('fetch').textContent = s.fetching ? 'Fetching...' : 'Fetch from workers'
@@ -151,7 +167,7 @@ function show(s) {
     const top = card.querySelector('.top'); top.textContent = ''
     const title = el('div'); const name = el('h2', '', m.name)
     if (m.refused) name.append(el('span', 'tag warn', 'last merge was refused'))
-    if (asked.some(a => a.ids === 'all' || a.ids.includes(m.id))) name.append(el('span', 'tag done', 'merge asked'))
+    if (asked.some(a => a.ids === 'all' || a.ids === 'contributors' || a.ids.includes(m.id))) name.append(el('span', 'tag done', 'merge asked'))
     title.append(name, el('div', 'count', m.count + ' finished step' + (m.count === 1 ? '' : 's') + ', ' + m.files + ' files, ' + m.pictures + ' pictures  |  machine ' + m.id))
     const buttons = el('div')
     const see = el('button', '', open.has(m.id) ? 'Hide difference' : 'Show difference')

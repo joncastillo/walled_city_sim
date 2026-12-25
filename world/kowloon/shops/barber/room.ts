@@ -13,6 +13,7 @@ import { styling } from '../../studies/hairdresser/styling'
 import { sweep } from '../../studies/hairdresser/sweep'
 import { curlerStand } from '../../studies/hairdresser/stand'
 import { salonMirror } from '../../studies/hairdresser/mirror'
+import { mirrorFrame } from '../../studies/hairdresser/mirror-frame'
 import { salonFinishes } from '../../studies/hairdresser/indirect'
 import { settle } from '../shared/settle'
 import { salonRoom as plan } from './plan'
@@ -31,6 +32,7 @@ function mirrorWall() {
     box(g, [back + .025, 1.43, 0], [.05, 1.046, 3.22], aged('#78634a'))
     box(g, [back + .055, 1.43, 0], [.01, .986, 3.16], '#68726c')
     for (const z of [-.53, .53]) box(g, [back + .072, 1.43, z], [.014, .99, .03], nickel).userData.excludeFromBake = true
+    mirrorFrame(g)
   })
   styling(g, client)
   for (const z of chairs) if (z !== client) about(g, 'shop-hood-dryer', () => dryer(g, z))

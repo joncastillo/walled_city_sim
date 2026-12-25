@@ -1,3 +1,4 @@
+import { accessorise, buildFor, idle, lookFor, weather } from '../../../components/characters/street-people'
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { road } from './road-plan'
@@ -92,8 +93,12 @@ export const photoPeople: [string, number, number, number, PersonName, Clothes, 
 // Build one of them. Call settle once the holder stands in the scene, so the pose is taken where the figure is.
 export function photoPerson(name: string) {
   const [, , , , who, clothes, bag] = photoPeople.find(p => p[0] === name)!
-  const body = person(who, clothes), holder = new T.Group()
+  const seed = 80 + photoPeople.findIndex(p => p[0] === name)
+  const body = person(who, { ...clothes, ...lookFor(who, seed) }), holder = new T.Group()
   holder.add(body.model)
+  body.model.scale.set(...buildFor(who, seed))
+  accessorise(body, who, seed)
+  weather(body, seed)
   const bones = body.bones
   if (bag === 'squat') {
     // Down on his heels, knees wide, forearms resting on them.
@@ -135,6 +140,7 @@ export function photoPerson(name: string) {
       carried.quaternion.copy(carried.parent!.getWorldQuaternion(new T.Quaternion()).invert()).multiply(holder.getWorldQuaternion(new T.Quaternion()))
       carried.updateMatrixWorld(true)
     }
+    idle(body, bag === 'squat' ? 'sit' : bag === 'stand' || name === 'road-man-white-shirt' ? 'busy' : 'walk', seed)
   } }
 }
 
