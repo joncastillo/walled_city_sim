@@ -25,14 +25,18 @@ export function westDoorway(g: T.Group, scene: T.Scene) {
   put(creamPillar(north - end, 3.236), 'lane-recess-wall', front + .002, 1.62, (end + north) / 2, Math.PI / 2)
   put(greenStrip(front - back - .006, 3.236), 'lane-recess-wall', (front + back) / 2 - .001, 1.62, end - .002, Math.PI)
 
-  // Inside: a shallow furnished room that lights itself. Its back stands just proud of the bills on the old wall
-  // behind, so nothing of theirs comes through.
-  put(litRoom({ width: .912, high: 1.88, deep: .53 }), 'lane-steel-door', -.9, floor + .002, door, Math.PI / 2)
+  // Inside: the lit room, its things slid a little so they stand clear of the leaf. Its front is just behind the
+  // jambs' face and its back just proud of the bills on the old wall behind, so nothing of theirs comes through.
+  put(litRoom({ width: .91, high: 1.878, deep: .55, aside: .06 }), 'lane-steel-door', front - .01, floor + .003, door, Math.PI / 2)
+  const concrete = new T.MeshStandardMaterial({ color: '#4a443a', roughness: .9 })
+  tag(box(g, [-1.455, floor - .016, door], [.088, .03, .906], concrete), 'lane-steel-door')
+  tag(box(g, [-1.19, 2.312, door], [.6, .012, .906], concrete), 'lane-steel-door')
   light(scene, [-1.14, 1.95, door - .1], '#ffe6c4', .7, 1.9)
 
   // The leaf, hinged on the far jamb and swung right back inside, so nothing stands out into Mei's way and the
   // walker sees past it into the room.
   put(paintedLeaf(.58, 1.84), 'lane-steel-door', -.9, floor + .006, door + .43, 1.5)
+
   // A projecting ledge over the head, and a small latch keeper on the near jamb.
   const frame = new T.MeshStandardMaterial({ color: '#1b1d1d', roughness: .5, metalness: .4 })
   shadeLift(tag(box(g, [front + .018, 2.465, door], [.034, .022, 1.1], frame), 'lane-steel-door'), .1)

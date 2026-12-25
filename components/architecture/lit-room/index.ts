@@ -5,7 +5,8 @@ import { canvasMap } from '../../../materials/canvas-map'
 // A shallow lit room seen through an open doorway (moma96): tiled white wall, a sheet metal hood, an enamel heater
 // on its chain, a red-draped shrine lit from within with a heap of utensils on it, and loose red straps on the floor.
 // It lights itself, so no lamp is added. Faces +z; the origin is on the floor in the middle of the opening, and
-// everything lies behind it. The things stand toward -x, which a walker coming from +x sees into.
+// everything lies behind it. +x is the side the door leaf takes, so the things stand to the other side; `aside`
+// slides them along x where the doorway shows a different part of the room.
 
 type Paint = (c: CanvasRenderingContext2D, w: number, h: number, r: () => number) => void
 
