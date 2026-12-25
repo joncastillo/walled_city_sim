@@ -599,6 +599,16 @@ async function queue(env) {
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
 
+// Every version of the object a task is about, the oldest first, each with its score: the page shows them while a
+// helper works on it. A task that is not about an object of the work board has none.
+async function versions(env, source) {
+  if (!(source || '').startsWith('board:')) return []
+  const found = await env.FILES.get('work/board.json')
+  const item = found && ((await new Response(found.body).json()).items || []).find(item => 'board:' + item.key === source)
+  return (item?.shots || []).map(shot => ({ id: shot.id, score: shot.score ?? null, stage: shot.stage || '', view: shot.view || '', at: shot.at || '', by: shot.by || null, before: Boolean(shot.before), pick: shot.pick || null, issues: shot.issues || null }))
+    .sort((one, two) => one.at.localeCompare(two.at))
+}
+
 // The dashboard on the contributions page: the helper's state, the tasks that wait and the ones being worked on.
 async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
@@ -606,7 +616,7 @@ async function dashboard(env, who, now) {
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
   const [open, busy, picks] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
-    env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
+    env.DB.prepare('select t.id, t.title, t.source, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
     env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
@@ -615,9 +625,10 @@ async function dashboard(env, who, now) {
   const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
+  const before = mine ? await versions(env, mine.source) : []
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
-      doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null,
+      doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },

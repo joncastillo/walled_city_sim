@@ -117,6 +117,14 @@ function helperCard(helper) {
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
+  // Under the hammer: every version of the object in hand, the oldest first, each with its score. The strip is drawn
+  // again only when the list changed, so a picture that is open or scrolled to stays put.
+  const versions = online && doing ? doing.versions || [] : [], listed = versions.map(shot => shot.id).join()
+  $('helper-versions-box').hidden = !versions.length
+  if ($('helper-versions').dataset.listed !== listed) {
+    $('helper-versions').dataset.listed = listed
+    $('helper-versions').replaceChildren(...versions.map(shot => shotCard(shot, { title: doing.title })))
+  }
   $('helper-live').hidden = !online
   $('keep').hidden = online && !$('keep').dataset.wanted
   if (!online && !$('keep').dataset.touched) $('keep').open = true

@@ -62,8 +62,8 @@
         <section data-scene="connect">
           <div class="flex h-full flex-col items-center justify-center gap-5 p-6">
             <span class="cue glow action" style="--at:.3">Connect this computer</span>
-            <code class="cue block max-w-full truncate px-3 py-2 text-sm" style="--at:2">python contribute.py start --key your-private-line</code>
-            <div class="cue film-terminal" style="--at:4"><span class="text-[#6fd08c]">&gt;</span> <span class="cue" style="--at:5">python contribute.py start --key your-private-line</span><br /><span class="cue text-muted" style="--at:6">Helper started. Waiting for a task...</span></div>
+            <code class="cue block max-w-full truncate px-3 py-2 text-sm" style="--at:2">your-private-key</code>
+            <div class="cue film-terminal" style="--at:4"><span class="text-muted">The starter, after a double-click:</span><br /><span class="cue" style="--at:5">Paste the key here, then press Enter: <span class="text-[#6fd08c]">your-private-key</span></span><br /><span class="cue text-muted" style="--at:6.5">Helper started. Waiting for a task...</span></div>
             <p class="cue m-0 text-center text-ivory" style="--at:7.2">Your AI login stays on your computer.</p>
           </div>
         </section>
@@ -102,16 +102,17 @@
           </div>
         </section>
         <section data-scene="ending">
-          <img src="/progress/86976ec-alley.jpg" alt="The alley in the game on 17 December 2026, an early rough version" class="film-backdrop" />
-          <img src="/progress/8cfba3bd-alley.jpg" alt="The same alley in the game on 20 December 2026, after many tries" class="cue film-backdrop film-slow" style="--at:5" />
-          <div class="relative flex h-full flex-col p-5">
-            <!-- The second label lies over the first from the moment the second picture shows. -->
-            <div class="relative mt-auto mb-3 self-start text-sm text-ivory">
-              <p class="m-0 rounded bg-black px-3 py-1">A rough first try</p>
-              <p class="cue absolute top-0 left-0 m-0 rounded bg-black px-3 py-1 whitespace-nowrap" style="--at:5">The same place, after many tries</p>
-            </div>
-            <div class="cue mb-6 self-center rounded bg-black/75 px-5 py-3 text-center" style="--at:8.2">
-              <p class="m-0 font-serif text-2xl text-amber sm:text-3xl">Every small contribution helps.</p>
+          <!-- One real object of the game in the three versions the helpers made of it, each with the score it was given. -->
+          <img src="/progress/8cfba3bd-alley.jpg" alt="" class="film-backdrop opacity-25" />
+          <div class="relative flex h-full flex-col items-center justify-center gap-3 p-4">
+            <p class="cue film-bar" style="--at:1.7">One shop shelf, three tries</p>
+            <ol class="m-0 flex w-full max-w-[860px] list-none items-end gap-2 p-0 sm:gap-3">
+              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:3.6"><img src="/help-film/shelf-1.jpg" alt="The shelf at first: plain coloured blocks on bare boards" class="w-full rounded" /><span>First try</span><b class="font-serif text-xl text-amber sm:text-3xl">12<span class="text-sm text-muted"> / 100</span></b></li>
+              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:5.5"><img src="/help-film/shelf-2.jpg" alt="The same shelf after another try: tins and jars with labels" class="w-full rounded" /><span>A better one</span><b class="font-serif text-xl text-amber sm:text-3xl">70<span class="text-sm text-muted"> / 100</span></b></li>
+              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:7.1"><img src="/help-film/shelf-3.jpg" alt="The same shelf after one more try: fuller, with a scale on the counter" class="w-full rounded" /><span>Better again</span><b class="font-serif text-xl text-amber sm:text-3xl">80<span class="text-sm text-muted"> / 100</span></b></li>
+            </ol>
+            <div class="cue rounded bg-black/75 px-5 py-2 text-center" style="--at:9.0">
+              <p class="m-0 font-serif text-xl text-amber sm:text-3xl">Every small contribution helps.</p>
               <p class="mt-1 mb-0 text-ivory">Thank you for bringing the city back.</p>
             </div>
           </div>
@@ -124,7 +125,7 @@
         <div id="dots" class="flex flex-wrap gap-2" role="group" aria-label="Scenes"></div>
         <a class="link ml-auto" href="./contributions.html#helper">Start helping &gt;</a>
       </div>
-      <p class="max-w-none text-sm">The voice is Mei, the guide in the game, made with Fish Audio. The pictures at the end are two renders of the same alley in the game, three days apart.</p>
+      <p class="max-w-none text-sm">The voice is made with Fish Audio. The pictures at the end are two renders of the same alley in the game, three days apart.</p>
     </main>
     <script type="module" src="./how-to-help.js"></script>
     <script type="module" src="./side-panel.js"></script>

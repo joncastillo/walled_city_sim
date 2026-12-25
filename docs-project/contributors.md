@@ -347,3 +347,7 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 - [ ] Feed bad-picture marks back to the checker of that object.
 - [ ] GPU help: check the computer, install ComfyUI headless and hand out model jobs.
 - [ ] Let people without write access push to a fork and open a pull request from the script.
+
+## While a helper works
+
+The helper card on Your contributions shows, under the hammer, every version made so far of the object in hand, the oldest first, each with its score (the pictures of the work board). On Windows the Connect step shows the key alone: the starter (kowloon-helper.bat) fetches the helper and asks for it, so nobody types a command. The film how-to-help.html shows the same steps and ends with one real object in three versions; its voice is set in tools-project/voices/film.py.

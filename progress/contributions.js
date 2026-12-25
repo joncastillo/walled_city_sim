@@ -164,15 +164,16 @@ $('own-picture').onchange = async event => {
   } catch (error) { say(error.message || 'That file could not be read as a picture.') }
   event.target.value = ''
 }
-// The steps differ by computer. Windows has a starter to double-click. A Mac or Linux takes one line in Terminal
-// that fetches the newest helper into the folder kowloon-helper and starts it.
+// The steps differ by computer. Windows has a starter to double-click: it fetches the newest helper and asks for the
+// key, so the page shows the key alone and nobody types a command. A Mac or Linux takes one line in Terminal that
+// fetches the newest helper into the folder kowloon-helper and starts it with the key.
 let windows = /win/i.test(navigator.platform || navigator.userAgent), key = ''
 function steps() {
   for (const part of document.querySelectorAll('[data-os]')) part.hidden = (part.dataset.os === 'win') !== windows
   $('other-os').textContent = windows ? 'Steps for a Mac or Linux' : 'Steps for Windows'
-  // The whole line, ready to paste, so nobody has to put the pieces together.
-  const start = windows ? 'python contribute.py' : 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py'
-  if (key) $('shown-key').value = start + ' start --key ' + key
+  // On a Mac or Linux the whole line, ready to paste, so nobody has to put the pieces together.
+  const line = 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py start --key '
+  if (key) $('shown-key').value = windows ? key : line + key
 }
 $('other-os').onclick = () => { windows = !windows; steps() }
 steps()
@@ -182,7 +183,7 @@ $('make-key').onclick = async () => {
     key = made.key
     steps()
     $('shown-key').hidden = $('copy-key').hidden = false
-    say('Copy the line now and paste it where you run the helper. It is not shown again.')
+    say(windows ? 'Copy the key now. The starter asks for it. It is not shown again.' : 'Copy the line now and paste it in Terminal. It is not shown again.')
   } catch (error) { say(error.message) }
 }
 $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })

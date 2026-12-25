@@ -323,7 +323,7 @@ def account(args):
         if not args.key and asking:
             print('\nThis computer is not linked to your account yet.\n  1. %s\n  2. %s' % tuple(steps))
         # The website shows a whole line to paste. Its last word is the key.
-        key = args.key or ((input('Paste the line or the key here: ').split() or [''])[-1] if asking else '')
+        key = args.key or ((input('Paste the key here, then press Enter: ').split() or [''])[-1] if asking else '')
         if not key:
             stop('This computer is not linked to your account yet.', *steps, 'Then paste that line here and press Enter.')
         status, found = call('GET', 'me', key)
