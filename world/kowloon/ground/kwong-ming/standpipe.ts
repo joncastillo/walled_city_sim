@@ -16,6 +16,7 @@ import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
 import { standpipeDoorway } from './standpipe-doorway'
 import { standpipeOverhead } from './standpipe-overhead'
+import { standpipeBeam } from './standpipe-beam'
 import { standpipeBundle } from './standpipe-bundle'
 import { standpipeLitter } from './standpipe-litter'
 import { rubble } from '../../../../components/props/worn-stone'
@@ -220,15 +221,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   standpipeBucket(g)
   for (const part of g.children.slice(bucket)) tag(part, 'lane-standpipe-post')
   railDrips(g, [[-.8,.73,-.26],[-.48,.73,-.26],[.31,.73,-.26],[.93,.73,-.26],[-.84,.742,-.306],[.66,.742,-.306]])
-  const high = g.children.length
-  for(let i=0;i<5;i++){
-    const v=1.74+i*.17
-    // They pass over the signs on the right-hand wall.
-    wire(g,[[-2.03,2.72+i*.06,.517],[-1.5,2.55+i*.07,.38],[-.88,v-.123,.23],
-      [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
-  }
-  for (const part of g.children.slice(high)) tag(part, 'wires')
   standpipeDoorway(g)
+  standpipeBeam(g)
   standpipeOverhead(g)
   standpipeBundle(g)
   standpipeLitter(g)

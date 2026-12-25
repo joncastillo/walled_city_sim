@@ -340,6 +340,10 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    Keys that start with `queue/` are open tasks of the [contributor service](contributors.md). They cannot be
    held there, so the feeder leaves out any that are no longer open when it hands the batch out. Tell the session
    that runs the helpers which title groups you took. Mark them done in the service after the merge.
+   The workers do not post to the review page themselves. `python tools-project/rented-agents/post_progress.py`
+   does it from the copies `fleet.py collect` keeps on the PC: one entry per job with the worker's own score out of
+   100, its weakest point, what changed and its newest capture. Done means the machine's commits are on origin main.
+   Run it after each collect (the collect loop in `.local/fable-fleet/` does).
    Merge the workers with `python tools-project/rented-agents/pull.py`: it fetches each machine's branch, merges it
    and compiles. A branch that does not compile with main is refused; the worker repairs it itself, because every
    task starts with "merge main and make it compile" (`tasks/*.md`). Before each push run tsc, check:seams and

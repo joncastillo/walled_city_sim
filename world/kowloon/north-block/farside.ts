@@ -6,6 +6,7 @@ import { tier } from '../../../engine/quality'
 import { concrete, concreteGrain, estateRelief } from './estate-relief'
 import { podiumShops, SHOP_DEPTH } from '../../../components/architecture/podium-shops'
 import { shopUnits } from './estate-units'
+import { podiumFront, podiumWallTile, screenBlocks, slabFront, slabWallTile } from './estate-front'
 import { estate as wholeEstate, estateShops as allShops, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
@@ -228,8 +229,8 @@ function towerTile(seed: number) {
         c.fillStyle = '#3a3f40'; c.fillRect(x + 94, y + 40, 22, 40)
         for (let l = 0; l < 6; l++) { c.fillStyle = '#9aa4a2'; c.fillRect(x + 94, y + 42 + l * 6.5, 22, 2.5) }
         if (r() < .25) { c.fillStyle = '#b9bab2'; c.fillRect(x + 82, y + 86, 20, 15); c.fillStyle = '#5d5f5a'; c.fillRect(x + 84, y + 89, 16, 9) }
-        // Painted washing only where there is no memory for the real poles (road-washing.ts).
-        if (r() < .55 && low) { c.fillStyle = '#6d6a5e'; c.fillRect(x + 12, y + 91, 68, 1.5); for (let n = 1 + Math.floor(r() * 5); n > 0; n--) { c.fillStyle = pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']); c.fillRect(x + 14 + r() * 54, y + 93, 6 + r() * 9, 10 + r() * 18) } }
+        // Painted washing for the light path, which has no memory to spare for garments.
+        if (r() < .55) { c.fillStyle = '#6d6a5e'; c.fillRect(x + 12, y + 91, 68, 1.5); for (let n = 1 + Math.floor(r() * 5); n > 0; n--) { c.fillStyle = pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']); c.fillRect(x + 14 + r() * 54, y + 93, 6 + r() * 9, 10 + r() * 18) } }
         c.fillStyle = 'rgba(40,36,28,.3)'; c.fillRect(x, y + 126, 128, 2)
       }
     }
@@ -237,14 +238,17 @@ function towerTile(seed: number) {
   })
 }
 
-// One storey of a blank end bay: cream wall with a panel of pierced screen blocks.
-function coreTile(seed: number) {
+// One storey of a blank end bay: cream wall, with a panel of pierced screen blocks painted on for the light path. The
+// rest build the screens (estate-front.ts).
+function coreTile(seed: number, painted: boolean) {
   const r = random(seed)
   return wide(128, 128, (c, k) => {
     c.scale(k, k)
     c.fillStyle = '#ddd2b2'; c.fillRect(0, 0, 128, 128)
-    c.fillStyle = '#7f8f7c'; c.fillRect(34, 14, 60, 100)
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { c.fillStyle = '#2c302c'; c.fillRect(37 + i * 10, 17 + j * 10, 5, 5) }
+    if (painted) {
+      c.fillStyle = '#7f8f7c'; c.fillRect(34, 14, 60, 100)
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { c.fillStyle = '#2c302c'; c.fillRect(37 + i * 10, 17 + j * 10, 5, 5) }
+    }
     c.fillStyle = 'rgba(40,36,28,.3)'; c.fillRect(0, 126, 128, 2)
     streak(c, r, 128, 128, 10)
   })
@@ -367,14 +371,16 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   const podiumTop = 6.2, shopTop = 3.2, deckBack = 5, storey = 2.75, bay = 4
   const west = estate[0][0], east = estate[estate.length - 1][1]
   const trim: T.BufferGeometry[] = [], dark: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
+  // Lighter graphics keep flat painted faces; the rest get walls with openings in front of a set back core.
+  const flush = low ? front : front - .56
   const core = face(west, east, 0, shopTop, front - 9, front - SHOP_DEPTH - .03, 3, 3)
-  const flatsFace = [face(west, east, shopTop + .1, podiumTop, front - 9, front, bay * 4, podiumTop - shopTop - .1)]
+  const flatsFace = [face(west, east, shopTop + .1, podiumTop, front - 9, flush, bay * 4, podiumTop - shopTop - .1)]
   const towerFace: T.BufferGeometry[] = [], cores: T.BufferGeometry[] = [], awnings: T.BufferGeometry[] = []
   // The thin canopy over the shops, the deck, its parapet and the rail along it.
   trim.push(slab(west - .2, east + .2, shopTop, shopTop + .1, front - 9, front + .9, 6.4, 6))
   // East of the last joint the podium carries a second floor of flats (Street View frames the owner supplied).
   const step = estate[estate.length - 1][0], upper = podiumTop - shopTop - .1
-  flatsFace.push(face(step, east, podiumTop, podiumTop + upper, front - 9, front, bay * 4, upper))
+  flatsFace.push(face(step, east, podiumTop, podiumTop + upper, front - 9, flush, bay * 4, upper))
   for (const [x0, x1, deck] of [[west, step, podiumTop], [step, east, podiumTop + upper]]) {
     trim.push(slab(x0, x1, deck - .01, deck + .03, front - 9.02, front, 6.4, 6))
     trim.push(slab(x0, x1, deck, deck + .5, front - .2, front + .02, 6.4, 6))
@@ -392,11 +398,16 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   // Canvas awnings over some of the shops, clear of the lamps on the pavement.
   for (let k = 0, cx = west + bay / 2; cx + bay / 2 <= east; cx += bay, k++) if (k * 7 % 5 < 2 && !estateShops.some(([x]) => Math.abs(x - cx) < bay / 2))
     awnings.push(new T.BoxGeometry(bay - .7, .03, 1).rotateX(.35).translate(cx, 2.28, front + .47))
+  // Where the pierced screen blocks of the end bays stand: [x0, x1, foot, storeys, face].
+  const screens: [number, number, number, number, number][] = []
   for (const [x0, x1, floors, back0] of estate) {
     const top = podiumTop + (floors - 2) * storey, z = front - deckBack - back0, end = 2.4
-    towerFace.push(face(x0 + end, x1 - end, podiumTop, top, z - 10, z, 12.8, storey * 4))
+    towerFace.push(face(x0 + end, x1 - end, podiumTop, top, z - 10, low ? z : z - 1, 12.8, storey * 4))
     // A blank end bay at each end of a length, with a column of pierced screen blocks lighting the stair.
-    for (const ex of [x0, x1 - end]) cores.push(face(ex, ex + end, podiumTop, top + .9, z - 10.3, z + .3, end, storey))
+    for (const ex of [x0, x1 - end]) {
+      cores.push(face(ex, ex + end, podiumTop, top + .9, z - 10.3, z + .3, end, storey))
+      if (!low) screens.push([ex + end * 34 / 128, ex + end * 94 / 128, podiumTop, floors - 2, z + .3])
+    }
     trim.push(slab(x0 + end, x1 - end, top, top + .6, z - .2, z, 6.4, 6))
     trim.push(slab(x0 + end, x1 - end, top - .01, top + .03, z - 10.02, z - .2, 6.4, 6))
     // Lift and tank houses on the roof.
@@ -413,17 +424,21 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   // Tung Tau Estate's taller towers behind, toward the east end.
   if (!range?.blockOnly) for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
-  // Window coolers on iron brackets and washing on poles stand out from the flats, so the front is not one flat picture.
+  if (screens.length) root.add(screenBlocks(screens, storey))
+  if (!low) root.add(podiumFront(west, east, step, front, flatsFace), slabFront(estate, front, towerFace))
+
+  // On the light path, window coolers on iron brackets and washing on poles stand out from the flats, so the front
+  // is not one flat picture.
   const kit = random(1986), garments: T.BufferGeometry[][] = [[], [], []]
   for (let x = west; x + bay <= east; x += bay) {
     const pick = kit()
-    if (pick < .45) {
+    if (low && pick < .45) {
       const ax = x + (kit() < .5 ? .75 : bay - .75), ay = shopTop + 1 + kit() * .3
       trim.push(slab(ax - .34, ax + .34, ay, ay + .44, front, front + .3, 6.4, 6))
       dark.push(slab(ax - .28, ax + .28, ay + .06, ay + .38, front + .3, front + .315, 6.4, 6))
       for (const side of [-.28, .25]) dark.push(slab(ax + side, ax + side + .03, ay - .2, ay, front, front + .04, 6.4, 6))
     }
-    if (pick > .3 && pick < .75) {
+    if (low && pick > .3 && pick < .75) {
       const px = x + 1.2 + kit() * 1.2, py = shopTop + 1.15
       dark.push(slab(px, px + .025, py, py + .025, front, front + 1.1, 6.4, 6))
       for (let n = 0, out = .25; out < 1 && n < 3; n++, out += .28) {
@@ -455,9 +470,9 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   // The podium pictures start at the block's west end, so their piers fall on the bay lines.
   const fromWest = (map: T.Texture) => { map.offset.x = ((-west / (bay * 4)) % 1 + 1) % 1; return map }
   root.add(new T.Mesh(core, concrete('#8d8776')))
-  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(concreteGrain(flatsTile(522), 4)))))
-  root.add(new T.Mesh(merge(towerFace), lit(towerTile(523))))
-  root.add(new T.Mesh(merge(cores), lit(coreTile(524))))
+  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(concreteGrain(low ? flatsTile(522) : podiumWallTile(), 4)))))
+  root.add(new T.Mesh(merge(towerFace), lit(low ? towerTile(523) : slabWallTile())))
+  root.add(new T.Mesh(merge(cores), lit(coreTile(524, low))))
   root.add(new T.Mesh(merge(awnings), new T.MeshLambertMaterial({ map: awningCloth(), side: T.DoubleSide })))
   // The boards copied from photographs. Each picture is 4 m by 3.2 m, of which the board is the top.
   for (const [x, which] of estateShops) {
