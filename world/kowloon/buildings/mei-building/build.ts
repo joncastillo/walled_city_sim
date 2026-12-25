@@ -9,6 +9,7 @@ import { ninthFittings } from './ninth-fittings'
 import { neighbourWindow } from './neighbour-windows'
 import { washDress } from './washroom-dress'
 import { dressShower } from './shower-dress'
+import { dumplingSquatPan } from './dumpling-squat-pan'
 import { washroomFittings } from './washroom-fittings'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
@@ -371,6 +372,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           toiletExtras(g, t, floor, n * 2 + i, n > meiFloor)
           washroomFittings(g, { west: t.west + .055, east: t.east - .055, north: t.north + .055, south: t.south - .005 }, floor, n * 2 + i, !seated(floor, t))
         } else washDress(g, t, floor, n * 2 + i, !seated(floor, t))
+        // 6/F is the dumpling works.
+        if (n === 6 && !seated(floor, t)) dumplingSquatPan(g, t, floor)
       }
     })
   }

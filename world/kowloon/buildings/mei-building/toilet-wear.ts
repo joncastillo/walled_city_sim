@@ -188,6 +188,67 @@ const floured = (floor: number) => `
   if (print > .3) wearRough = .95;
 `
 
+// The dumpling works' squat pan: urine scale thickening toward the outlet, a brown tide line where water stands, the
+// flush's rust track from the inlet, crazed glaze and chips through the rim. wc.py sets the pan at z 2.62.
+const scaledPan = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float dx = wearAt.x - (wearAt.x < -5. ? -5.65 : -4.35), dz = wearAt.z - 2.62;
+  float broad = wFbm(wearAt * 24.), fine = wNoise(wearAt * 210.);
+  float scale = 1. - smoothstep(.035, .17, length(vec2(dx * 1.2, (dz - .11) * .75)) + (broad - .5) * .12);
+  float tide = (1. - smoothstep(.0015, .005, abs(h - .066 + (broad - .5) * .014))) * smoothstep(.3, .6, wNoise(wearAt * 37.));
+  float flush = (1. - smoothstep(.006, .045, abs(dx + (wNoise(wearAt * vec3(60., 20., 9.)) - .5) * .035))) * smoothstep(.08, .2, dz) * (.45 + .55 * fine);
+  float craze = (1. - smoothstep(.004, .016, abs(wNoise(wearAt * 48. + 7.) - .5))) * smoothstep(.35, .65, broad);
+  float chip = smoothstep(.69, .71, wFbm(wearAt * 41. + 5.)) * smoothstep(.094, .1, h);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .46, .2), scale * (.65 + .35 * fine));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .11, .035), max(tide * .75, flush * .6));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .44, .3), craze * .6);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.045, .028, .018), chip);
+  wearRough = .09 + .4 * max(scale * broad, tide) + .7 * chip;
+  wearBump = .0005 * scale * fine - .0012 * chip;
+`
+
+// Its step and footrests: grime packed between the ribs, their crowns polished by soles, and flour walked in from the
+// work floor, thickest where the feet come up onto the step.
+const flouredStep = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float cx = wearAt.x < -5. ? -5.65 : -4.35;
+  float rest = step(.091, h) * step(.16, abs(wearAt.x - cx));
+  float crown = rest * smoothstep(.12, .124, h);
+  float grime = rest * (1. - smoothstep(.112, .122, h));
+  vec2 sole = vec2((abs(wearAt.x - cx) - .17) / .06, (wearAt.z - 2.39) / .11);
+  float print = (1. - smoothstep(.7, 1.15, length(sole) + (wFbm(wearAt * 31.) - .5) * .8))
+    * (.55 + .45 * smoothstep(-.3, .3, sin(wearAt.z * 330.))) * smoothstep(.3, .65, wNoise(wearAt * 140.));
+  float dust = smoothstep(.56, .74, wFbm(wearAt * 19. + 4.)) * (1. - smoothstep(2.32, 2.62, wearAt.z));
+  diffuseColor.rgb *= 1. - .55 * grime;
+  diffuseColor.rgb *= 1. + .35 * crown;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .56, .46), max(print * .75, dust * .5) * step(.5, wearUp.y));
+  if (crown > .5) wearRough = .38;
+  if (print > .3) wearRough = .95;
+`
+
+// Its cistern: crazed ware, and on the lid the flour that hangs in the works' air, with one hand's wipe through it.
+const flouredCistern = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float dx = wearAt.x - (wearAt.x < -5. ? -5.65 : -4.35);
+  float craze = 1. - smoothstep(.004, .015, abs(wNoise(wearAt * 36.) - .5));
+  float lid = step(1.595, h) * smoothstep(.6, .9, wearUp.y);
+  float wipe = (1. - smoothstep(.02, .045, abs(wearAt.z - 2.89 - (dx - .1) * .35))) * smoothstep(.02, .07, dx);
+  float dust = lid * smoothstep(.3, .7, wFbm(wearAt * 17.) + (wNoise(wearAt * 260.) - .5) * .35) * (1. - .85 * wipe);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.6, .5, .34), craze * .45);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .62, .52), dust * .85);
+  if (dust > .25) wearRough = .95;
+`
+
+// The pull and the foot of its cord, grey-brown from wet and floury hands.
+const thumbed = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float low = (1. - smoothstep(1.02, 1.2, h)) * step(wearAt.x, (wearAt.x < -5. ? -5.65 : -4.35) - .28);
+  float paste = step(.66, wNoise(wearAt * 190.)) * low;
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .4, .28), low * (.5 + .5 * wFbm(wearAt * 80.)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.58, .54, .44), paste * .7);
+  if (low > .5) wearRough = .5;
+`
+
 // The grate and its flange: orange-brown rust, not the black of the cistern's iron.
 const rustedGrate = `
   float rusty = wFbm(wearAt * 120.);
@@ -279,4 +340,12 @@ export function dressWash(group: T.Object3D, name: string, n: number) {
   }
   // 6/F is the dumpling works. Flour goes on last, over the door's paint.
   if (n === 6 && part === 'door') weather(group, 'flourdoor', floured(floors[n]), m => /wc-door/.test(m))
+  if (n === 6 && part === 'pan') {
+    weather(group, 'scaledpan', scaledPan(floors[n]), m => /wc-pan/.test(m))
+    weather(group, 'flourstep', flouredStep(floors[n]), m => /wc-(plinth|footrest)/.test(m))
+  }
+  if (n === 6 && part === 'cistern') {
+    weather(group, 'flourcistern', flouredCistern(floors[n]), m => /wc-cistern/.test(m))
+    weather(group, 'thumbed', thumbed(floors[n]), m => /wc-(knob|cord)/.test(m))
+  }
 }
