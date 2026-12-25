@@ -3,7 +3,20 @@ import { rod } from '../../../engine/objects'
 import type { Bones, Joint } from './skeleton'
 
 // Cut the vest and hems in the unposed mesh, so their edges follow the skin.
-export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean, bare = false, boots = false, tone?: T.Color | null) {
+// The knotted mesh of a string vest, drawn on the cloth: the holes show the skin under it, which is what a real
+// one does. Past the size of a pixel it fades to the share of skin in the mesh, so it does not crawl.
+const stringMesh = `
+      vec2 knot = vec2(x + cut.z, y * 1.7) / .011;
+      knot = abs(fract(vec2(knot.x + knot.y, knot.x - knot.y)) - .5);
+      float open = smoothstep(.30, .36, .5 - max(knot.x, knot.y));
+      float blur = smoothstep(.25, .8, max(fwidth(x + cut.z), fwidth(y * 1.7)) / .011);
+      open = mix(open, .2, blur);
+      // Each cord is round: darker along its flanks than on its back.
+      diffuseColor.rgb *= mix(.84 + .32 * smoothstep(0., .3, max(knot.x, knot.y)), 1., blur);
+      skin = max(skin, open * step(.5, y));
+`
+
+export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean, bare = false, boots = false, tone?: T.Color | null, string = false) {
   const geometry = source.clone()
   const points = geometry.getAttribute('position')
   const height = shorts ? 1.74 : 1.68
@@ -27,7 +40,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
   material.normalMap = null
   material.roughness = .83
   material.specularIntensity = .18
-  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+(tone?.getHexString() ?? '')
+  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+string+(tone?.getHexString() ?? '')
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'attribute vec3 tailor; varying vec3 cut;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncut = tailor;')
@@ -46,6 +59,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
         : 'vec3(.52,.275,.153) * (.94+.13*diffuseColor.g)'};
       if (y > .55 && seam > 0. && seam < .008) diffuseColor.rgb *= .81;
       ${bare ? 'if (y > .55) skin = 1.0;' : ''}
+      ${string ? stringMesh : ''}
       diffuseColor.rgb = mix(diffuseColor.rgb,flesh,skin);
       ${boots ? 'if (y < .17) diffuseColor.rgb = vec3(.045,.045,.05);' : ''}
     `)

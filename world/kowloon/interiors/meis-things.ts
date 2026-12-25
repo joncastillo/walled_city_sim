@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { random } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
 import { tiedCurtain } from '../../../components/household/tied-curtain'
+import { bedNet, runner } from '../../../components/household/cloth/sheer-shapes'
 import { crowdedWall } from '../../../components/household/crowded-wall'
 import { washing } from '../../../components/household/washing'
 import { memo, worn, printed, cloth, plain, solid, flower, type Draw } from '../../../components/household/cloth/print'
@@ -408,6 +409,8 @@ function meiBunk() {
   bedding(g, length, depth, .34, blanket('rose', '#8e4a50', '#d9b7a2'), 14)
   bedding(g, length, depth, 1.34, blanket('green', '#52685a', '#c2bd93'), 22)
   ladder(g, .12, depth / 2, 1.62)
+  // The lower bunk's mosquito net, hung under the upper one and tied back for the day.
+  about(g, 'home-mosquito-net', () => g.add(bedNet(length - .07, depth - .06, 1.28, .465)))
   about(g, 'home-folded-clothes', () => thrown(g, [length / 2, .58, -depth * .12], .2, '#5d5a52'))
   underBed(g, length, depth)
   return g
@@ -668,6 +671,12 @@ function meiTvStand() {
   tv.scale.setScalar(.86)
   tv.position.set(-.2, 1.135, 0)
   g.add(tag(tv, 'home-tv'))
+  // A crocheted runner keeps the dust off the set, its flap turned just over the front.
+  about(g, 'home-tv', () => {
+    const cover = runner(.3, .31, .014, .12)
+    cover.position.set(-.2, new T.Box3().setFromObject(tv).max.y, -.006)
+    g.add(cover)
+  })
   about(g, 'home-steel-tins', () => {
     const steel = solid('#9a9a8e', .32, .7)
     slab(g, [.34, .035, .34], [.33, .46, 0], plain('#5a3824', .8), .006)

@@ -2,6 +2,7 @@
 // iron grilles, tin awnings, poles and a rusted steel riser. Every part works in the same frame: x to the right as
 // seen from the street, y up from the floor's base, z out from the wall toward the viewer.
 import * as T from 'three'
+import { sheer } from '../../household/cloth/sheer'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { wallFinish } from '../../../materials/wall-finish'
@@ -170,6 +171,8 @@ export function casement(x0: number, x1: number, y0: number, y1: number, frame: 
   for (const k of [.34, .67]) box(g, [mid, y0 + (y1 - y0) * k, .024], [w - .056, .014, .018], iron)
   for (let i = 0; i < lights; i++) if (r() < .35) box(g, [x0 + w * (i + .5) / lights, y0 + (y1 - y0) * (.17 + .33 * Math.floor(r() * 3)), .019],
     [w / lights - .05, (y1 - y0) * .28, .006], sheet(['#c9c3ad', '#8a7458', '#d8d4c4'][i % 3], 1, 0))
+  // Some households hang a net across the lower part, behind the bars (inferred).
+  if (!open && seed % 3 === 0) g.add(lacedPanes(x0 + .034, x1 - .034, y0 + .03, y0 + (y1 - y0) * .64))
   box(g, [mid, y0 - .05, .05], [w + .14, .05, .096], stone)
   box(g, [mid, y1 + .07, .03], [w + .18, .075, .056], stone)
   weeps(g, x0, x1, y0 - .078, .4, .001, seed, 7)
@@ -181,6 +184,27 @@ export function casement(x0: number, x1: number, y0: number, y1: number, frame: 
     for (const y of [-h / 2, -h / 6, h / 6, h / 2]) box(leaf, [-lw / 2, y, 0], [lw - .03, .024, .022], iron)
     box(leaf, [-lw / 2, 0, 0], [lw - .03, h - .03, .004], sheet('#54646c', .15, .6))
     g.add(leaf)
+  }
+  return g
+}
+
+// A net hung flat against the inside of the glass, 2 mm and more clear of it. Its gathers show as bands of shade
+// in the vertex colours, as there is no room between glass and bars for real folds.
+function lacedPanes(x0: number, x1: number, y0: number, y1: number) {
+  const wide = x1 - x0, cols = Math.max(6, Math.round(wide * 40)), hem = Math.min(.05, (y1 - y0) * .2), g = new T.Group()
+  for (const [kind, low, top, deep] of [['lace', y0 + hem, y1, y1 - y0 - hem], ['hem', y0, y0 + hem, .05]] as const) {
+    const geometry = new T.PlaneGeometry(wide, top - low, cols, 1), uv = geometry.getAttribute('uv')
+    const shade = new Float32Array(uv.count * 3)
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i)
+      shade.fill(.82 + .18 * Math.sin(u * wide * 75 + Math.sin(u * 9)), i * 3, i * 3 + 3)
+      uv.setXY(i, u * wide * 1.5, uv.getY(i) * deep)
+    }
+    geometry.setAttribute('color', new T.BufferAttribute(shade, 3))
+    const net = new T.Mesh(geometry, sheer(kind, '#cbc6b2', { shaded: true }))
+    net.position.set((x0 + x1) / 2, (low + top) / 2, .0172)
+    net.userData.excludeFromBake = true
+    g.add(net)
   }
   return g
 }

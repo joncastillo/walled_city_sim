@@ -14,6 +14,9 @@ import { floorY, inner, top } from './plan'
 const c = (color: string): Cloth => ({ color })
 const print = (name: string, fit = false): Cloth => ({ print: 'wash-' + name, fit })
 const navy = c('#2b3048'), black = c('#242327'), white = c('#d8d5ca'), salmon = print('salmon-dots')
+// Knitwear, a crocheted table cover and cotton worn thin: the light comes through these.
+const open = (weave: NonNullable<Cloth['weave']>, color: string): Cloth => ({ weave, color })
+const stringVest = open('string', '#e4e0d4'), worn = open('thin', '#d5cfda')
 
 type Piece = [kind: Kind, x: number, wide: number, drop: number, cloth: Cloth]
 const hung = (pieces: Piece[]): Item[] => pieces.map(([kind, x, wide, drop, cloth]) => ({ id: 'home-roof-laundry', kind, x, wide, drop, cloth }))
@@ -45,14 +48,14 @@ export function roofWashing(parent: T.Group) {
   row(line(2.24, .09), [
     ['shirt', -2.45, .72, .76, print('floral-blue')],
     ['shirt', -3.28, .68, .74, print('mauve')],
-    ['fold', -3.93, .4, .72, c('#6d645b')],
+    ['fold', -3.93, .4, .72, open('knit', '#a2594e')],
     ['shirt', -4.55, .62, .72, print('navy-print')],
     ['trousers', -5.18, .42, .68, print('navy-print')],
     ['vest', -5.7, .42, .5, print('floral-blue')],
   ])
   // The red towel blanket, with a singlet beside it.
   row(line(.14, .09), [
-    ['vest', -2.66, .5, .7, white],
+    ['vest', -2.66, .5, .7, stringVest],
     ['towel', -5.02, 2.6, 1.02, c('#c22a24')],
   ])
   // The salmon sheet, dotted, and a pale pink cloth.
@@ -64,7 +67,7 @@ export function roofWashing(parent: T.Group) {
   // Dark things.
   row(line(-.85, .1), [
     ['shorts', -2.12, .42, .42, c('#b9abc8')],
-    ['shirt', -2.66, .5, .46, black],
+    ['shirt', -2.66, .5, .46, open('knit', '#77806a')],
     ['shorts', -3.12, .34, .38, navy],
     ['fold', -3.55, .42, .5, print('dark-print')],
     ['shorts', -4.02, .42, .42, c('#4d4b50')],
@@ -80,7 +83,7 @@ export function roofWashing(parent: T.Group) {
   row({ from: [joint, high], to: [east, high], z: near, sag: 0, pole: true }, [
     ['bag', -2.02, .62, .56, { color: '#d9a324', trim: '#17140f' }],
     ['bag', -2.7, .38, .44, c('#d6a52a')],
-    ['towel', -3.2, .4, .5, white],
+    ['towel', -3.2, .4, .5, open('crochet', '#e8e2cf')],
     ['shorts', -3.62, .3, .3, c('#c4aeb8')],
     ['strip', -3.9, .1, .52, c('#3d7a72')],
     ['shorts', -4.3, .36, .34, white],
@@ -88,10 +91,10 @@ export function roofWashing(parent: T.Group) {
   row({ from: [west, high], to: [joint, high], z: near, sag: .09 }, [
     ['shorts', -4.86, .3, .3, white],
     ['towel', -5.22, .3, .46, white],
-    ['vest', -5.58, .3, .42, white],
+    ['vest', -5.58, .3, .42, stringVest],
     ['towel', -5.92, .27, .4, c('#cfd0cc')],
     ['fold', -6.3, .38, .5, c('#48464b')],
-    ['sheet', -6.98, .84, .72, c('#d5cfda')],
+    ['sheet', -6.98, .84, .72, worn],
     ['towel', -7.62, .32, .44, white],
     ['towel', -7.98, .3, .38, c('#d9d2c0')],
   ])
