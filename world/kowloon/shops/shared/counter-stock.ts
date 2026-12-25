@@ -25,7 +25,8 @@ export function keeperCounter(g:T.Group,wood:T.Material) {
   //counter>
   said('shop-counter')
   const sign=iceColdSign()
-  sign.position.set(3.02,.5,1.288)
+  // Screwed to the freezer's front, a hair clear of the enamel.
+  sign.position.set(3.02,.5,1.2894)
   sign.rotation.y=Math.PI
   g.add(sign)
   said('shop-sign-ice-cold')
