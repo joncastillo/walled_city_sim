@@ -115,7 +115,7 @@ def merge(everyone):
     if git('status', '--porcelain')[1]:
         sys.exit('This checkout has changes of its own. Commit them first.')
     start = git('rev-parse', 'HEAD')[1]
-    waiting = [row for row in owner.call('GET', 'pending') if row.get('patch') and record.get(row['id'], {}).get('state') not in ('merged', 'accepted')]
+    waiting = [row for row in owner.call('GET', 'pending') if row.get('patch') and record.get(row['id'], {}).get('state') not in ('merged', 'accepted', 'refused')]      # refused: taken back by hand, see its why
     chosen = [row for row in sorted(waiting, key=lambda row: row.get('at') or '') if everyone or OWN_MACHINE.match(row['name'])]
     patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
     left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}
