@@ -1,12 +1,15 @@
 // Fixed surfaces and fittings of the acupuncturist's home, its corner behind the stair and its washroom. No photo
 // shows this home: floor tiles, painted dado and stained ceiling are analogues of period flats
-// (public/references/study-6.jpg, photo U15), and the medicine stock is inferred from the family's trade.
+// (public/references/study-6.jpg, photo U15), and the medicine stock is inferred from the family's trade. The
+// skirting, thresholds, fallen ceiling concrete and where the dirt lies are provisional analogues too.
 // Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'
 import { sheet } from './rooms/meis-home/surfaces'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { texturise } from '../../../../components/architecture/b1-parts/materials'
 import { wallFinish } from './clinic-walls'
+import { ceilingWear, floorWear, homeSkirting } from './acupuncturist-wear'
+import { ceilingSpall } from '../../../../components/architecture/ceiling-spall'
 import { tag } from '../../../../engine/tag'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -106,6 +109,8 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
       const at = (s: number, y: number): [number, number, number] => [a[0] + dx * s + dz * lift, floor + y, a[1] + dz * s - dx * lift]
       const map = (s: number, y: number): [number, number] => [s / wide, y / tall]
       on.quad([at(to, low), at(from, low), at(from, up), at(to, up)], [map(to, low), map(from, low), map(from, up), map(to, up)])
+      // Skirting along every stretch that reaches the floor, so it breaks at the doors and runs under the windows.
+      if (low === 0) homeSkirting(g, [at(from, 0), at(to, 0)], [dz, -dx], Math.abs(to - length) < .001 && convex(b))
     }
     let at = 0
     for (const hole of [...holes].sort((p, q) => p.from - q.from)) {
@@ -122,6 +127,8 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
     on.quad(points.map(([x, z]): [number, number, number] => [x, y, z]), points.map(([x, z]) => uv(x, z)))
   }
   const wallT = .05, outer = { west: wc.west - wallT, north: wc.north - wallT }
+  // The one corner that juts into the room, on the washroom.
+  const convex = ([x, z]: [number, number]) => x === outer.west && z === outer.north
   // The home's floor and ceiling go round the washroom (its own finishes are modelled, see build.ts) in its south-east corner.
   for (const rect of [[home.west, outer.west, home.north, home.south], [outer.west, home.east, home.north, outer.north],
     [corner.west, corner.east, corner.north, corner.south]]) {
@@ -147,6 +154,12 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   face(dado, [corner.east, corner.north], [corner.west, corner.north], h, 3.84, 2.56,
     [{ from: corner.east - cw0.to, to: corner.east - cw0.from, sill: cw0.sill, head: cw0.head }])
   g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado))
+  thresholds(g, floor, home, corner, door, cornerDoor)
+  floorWear(g, floor + lift, home, outer, corner, door)
+  ceilingWear(g, ceiling - lift, home, outer, corner)
+  // Concrete fallen from the slab where the flat above leaks, clear of the beams and the tube.
+  for (const [x, z, w, d, seed] of [[home.west + .66, home.south - .8, .46, .3, 11], [outer.west + .34, outer.north - .34, .3, .22, 23],
+    [corner.east - .62, corner.north + .55, .34, .26, 37]]) ceilingSpall(g, [x, ceiling - lift, z], w, d, finish.ceiling, 2.4, seed)
 
   // The beams and surface wiring, modelled by tools-project/blender/b1/acu-wiring.py.
   part(g, 'acu-wiring', 'wires')
@@ -233,6 +246,23 @@ function sillLife(g: T.Group, floor: number, home: AcupuncturistShell['home'], w
   g.add(damp)
 }
 
+// The boards across the two inside doorways, which the floor tiles stop short of: trodden pale in the middle.
+function thresholds(g: T.Group, floor: number, home: AcupuncturistShell['home'], corner: AcupuncturistShell['corner'],
+  door: AcupuncturistShell['door'], cornerDoor: AcupuncturistShell['cornerDoor']) {
+  const wood = flat('acu-threshold', '#4c301c', .6, 0, 2), worn = flat('acu-threshold-worn', '#83664a', .45)
+  const nail = flat('acu-steel', '#77786f', .35, .8), deep = home.north - corner.south
+  const wide = door.to - door.from, mid = (door.from + door.to) / 2
+  slab(g, [.09, .016, wide], [home.east + .042, floor + .008, mid], wood, .005)
+  slab(g, [.06, .002, wide * .52], [home.east + .042, floor + .0165, mid + .04], worn)
+  const across = cornerDoor.to - cornerDoor.from, centre = (cornerDoor.from + cornerDoor.to) / 2, z = corner.south + deep / 2
+  slab(g, [across, .016, deep], [centre, floor + .008, z], wood, .005)
+  slab(g, [across * .55, .002, deep * .7], [centre - .03, floor + .0165, z], worn)
+  for (const s of [-1, 1]) {
+    for (const [x, at] of [[home.east + .042, mid + s * (wide / 2 - .05)], [centre + s * (across / 2 - .05), z]])
+      add(g, new T.CylinderGeometry(.005, .005, .002, 8), nail, [x, floor + .0168, at])
+  }
+}
+
 // A grocer's wall calendar: a picture head over one month of days, hung from a tin strip.
 function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
   const print = printed('acu-calendar-print', 256, 384, (c, r) => {
@@ -244,11 +274,12 @@ function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
       for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(fx + Math.cos(k) * 14, fy + Math.sin(k) * 14, 13, 8, k, 0, Math.PI * 2); c.fill() }
     }
     c.fillStyle = '#f0d79a'; c.font = 'bold 30px serif'; c.textAlign = 'center'; c.fillText('恭賀新禧', 128, 146)
-    c.fillStyle = '#2c2118'; c.font = 'bold 26px serif'; c.fillText('一九七九年 十二月', 128, 196)
+    c.fillStyle = '#2c2118'; c.font = 'bold 26px serif'; c.fillText('一九八九年 十二月', 128, 196)
     c.font = '18px serif'
     for (const [i, day] of [...'日一二三四五六'].entries()) c.fillText(day, 26 + i * 34, 228)
     for (let d = 1; d <= 31; d++) {
-      const at = d + 5
+      // 1 December 1989 was a Friday.
+      const at = d + 4
       c.fillStyle = at % 7 ? '#2c2118' : '#8f2a20'
       c.fillText(String(d), 26 + (at % 7) * 34, 258 + Math.floor(at / 7) * 27)
     }

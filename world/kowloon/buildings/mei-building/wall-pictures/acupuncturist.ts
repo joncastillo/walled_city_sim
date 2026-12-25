@@ -145,14 +145,7 @@ export const homeCeiling: Wall = (u, v) => {
   for (const [at, strength] of [[.566, .55], [.605, .32], [.65, .22]]) color = mix(color, [98, 70, 40], (1 - smooth(.002, .009, Math.abs(wet - at))) * strength)
   const spot = smooth(.68, .76, fbm(u, v, 190, 190, 173, 3)) * smooth(.58, .68, wet)
   color = mix(color, [66, 68, 52], spot * .6)
-  // The wettest concrete has spalled away from its bars, which rust and stain what is round them.
-  const gone = fbm(u, v, 9, 9, 179, 4) * .7 + wet * .3 + (fbm(u, v, 50, 50, 181, 3) - .5) * .1
-  const hole = smooth(.625, .635, gone), edge = smooth(.605, .625, gone) * (1 - hole)
-  const rib = 1 - smooth(.07, .12, Math.abs(((u * 16 + v * .9) % 1) - .5))
-  color = mix(color, [182, 176, 158], edge * .55)
-  color = mix(color, mix([92, 84, 70], [134, 124, 104], fbm(u, v, 120, 120, 191, 2)), hole)
-  color = mix(color, mix([96, 48, 22], [150, 84, 38], grain), hole * rib)
-  color = mix(color, [52, 44, 32], hole * (1 - smooth(.635, .655, gone)) * .75)
-  const height = .6 + (grain - .5) * .025 - flake * .2 - joint * .1 - crack * .1 + edge * .15 - hole * .45 + hole * rib * .3
+  // No fallen concrete in the picture: it repeats every 2.4 m. The spalls are modelled (components/architecture/ceiling-spall).
+  const height = .6 + (grain - .5) * .025 - flake * .2 - joint * .1 - crack * .1
   return { color: color.map(c => c * (.95 + grain * .1)), height, rough: .94 }
 }
