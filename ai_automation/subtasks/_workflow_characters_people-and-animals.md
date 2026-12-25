@@ -42,39 +42,33 @@ gait and hand contact. Use a species-specific rig for animals.
 
 ## Face and likeness
 
-Every head is made from pictures of that person and fitted to one shared
-face mesh. The shared mesh carries the skeleton, expression shapes, eyes,
-teeth and picture layout, so every head animates the same way. Stock heads
-are not used. The host project lists its tools in its own face guide.
+Each head is the project's rigged base head, reshaped and repainted from
+pictures of that person. The base head keeps its eyes, lids, teeth,
+skeleton and expression shapes, so every face talks and blinks at once.
+The host project's face guide names the base head and the tools.
+
+Work in the order the owner gives. Finish one person before the next.
+Aim for a first scored head within 30 minutes. Record the time taken.
 
 1. Identify the character from the brief. Record the source photos, their
    angles and what is unclear. For fictional people, follow the approved
    design. Vary the cast: age, build, height and looks.
-2. Make identity pictures with P-H3-Image from the reference: front, shaved
-   front, three-quarter, both profiles and back. Use plain backgrounds and
-   soft even light. Keep age, marks and build. Enlarge the shaved front to
-   show pores.
-3. Cut the shaved front cleanly onto white. Make one to three head shapes
-   from it and keep the best. Check that the back of the head is round.
-4. Fit the shared face mesh to the head shape using the face points of the
-   portrait. Check lips close, eyes sit behind the lids, teeth sit behind
-   the lips and the neck joins the body.
-5. Paint the skin from the pictures. The front portrait paints the face.
-   Three-quarter pictures paint the cheeks, temples and jaw. Side and back
-   pictures paint from the ear back. Place face pictures by face points.
-   Even out baked light. Match tones where pictures meet and into the body.
-6. Make a second head shape from the front picture with hair. Keep what
-   stands clear of the shaved head as the hair part. Paint its strands
-   from repainted views. Give long hair chains of points that can move.
+2. Make one sharp front portrait with P-H3-Image from the reference: whole
+   head, even light, plain white background. Keep age, marks and build.
+3. Make one to three head shapes from the portrait. Keep the best.
+4. Reshape the base head to that shape using matching face points. Check
+   the lips close, the eyes sit behind the lids and the neck joins the body.
+5. Paint the skin. The front portrait paints the face. Repainted side and
+   back views paint the rest. Even out baked light and match tones at joins.
+6. Fit a ready-made hair style. Make hair from the pictures only when no
+   style fits.
 7. Set the body to the reference: height, build and skin tone.
-8. Render the expressions: smile, talk, blink, surprise, anger, laugh.
-   Check teeth, tongue, lids and eyes stay in place.
-9. Let the build make the desktop, laptop and phone versions from the one
-   master.
-10. Score each try with the measured face points and a separate scorer.
-    Use the parts and weights below. Show a progress page with the pictures
-    and model tags. Fix the worst fault first. Stop after three tries in a
-    row bring no gain, and keep the best.
+8. Render a smile, talk, blink, surprise, anger and laugh. Check teeth,
+   tongue, lids and eyes stay in place.
+9. Let the build make the desktop, laptop and phone versions.
+10. Score the head with the parts below. Use measured face points and a
+    separate scorer. Ask the scorer three times and average. Show a
+    progress page with pictures, model tags and times.
 
 | Part | Weight |
 | --- | --- |
@@ -86,8 +80,10 @@ are not used. The host project lists its tools in its own face guide.
 | Expressions | 10 |
 | Hair | 10 |
 
-Parts that are not built yet score 0. Show the score on built parts beside
-the total. Score a shaved head against shaved pictures.
+Fix the worst fault first and render only the views it changes. Stop a
+person after two tries in a row bring no gain, and keep the best. A fault
+that every head shares (eyes, lids, teeth, neck join) is fixed once on
+the base head, not on each person.
 
 ## Animals
 
