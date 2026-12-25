@@ -14,6 +14,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { add, flat, grime, jar, printed, slab, turned } from '../../../../components/household/acupuncture-things'
 import { bakedMap, pbrFinish } from '../../../../materials/pbr/maps'
 import { painted } from '../../../../materials/painted'
+import { eastWallFoot, spareTable } from './acupuncturist-east-wall'
 
 const jute = import.meta.glob<string>('../../../../components/props/sack/textures/*.webp', { eager: true, query: '?url', import: 'default' })
 const planks = import.meta.glob<string>('../../../../components/retail/plank-shelf/textures/prop-plank-shelf-v1-*.webp', { eager: true, query: '?url', import: 'default' })
@@ -168,6 +169,10 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-bits-scale', 'room-shelving')
   // Tins, flasks, plank and basket above the set, and anything else still plain.
   texturise(g)
+  // The east wall's foot, broken by the landing door's casing, and the spare table. Added after texturise, which
+  // would otherwise redress the table's shared finishes.
+  eastWallFoot(g, floor, home.east - lift, [[home.north, door.from - .065], [door.to + .065, outer.north]])
+  spareTable(g, floor, home.east - lift, home.north + 3.38)
   cornerLife(g, floor, ceiling, corner)
   southWall(g, { floor, ceiling, west: home.west, east: outer.west, z: home.south, lift, window: win, paint: finish.dado, span: 3.84, tall: 2.56 })
   g.traverse(o => { o.userData.excludeFromBake = true })
@@ -218,11 +223,12 @@ function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
       for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(fx + Math.cos(k) * 14, fy + Math.sin(k) * 14, 13, 8, k, 0, Math.PI * 2); c.fill() }
     }
     c.fillStyle = '#f0d79a'; c.font = 'bold 30px serif'; c.textAlign = 'center'; c.fillText('恭賀新禧', 128, 146)
-    c.fillStyle = '#2c2118'; c.font = 'bold 26px serif'; c.fillText('一九七九年 十二月', 128, 196)
+    c.fillStyle = '#2c2118'; c.font = 'bold 26px serif'; c.fillText('一九八九年 三月', 128, 196)
     c.font = '18px serif'
     for (const [i, day] of [...'日一二三四五六'].entries()) c.fillText(day, 26 + i * 34, 228)
+    // 1 March 1989 was a Wednesday.
     for (let d = 1; d <= 31; d++) {
-      const at = d + 5
+      const at = d + 2
       c.fillStyle = at % 7 ? '#2c2118' : '#8f2a20'
       c.fillText(String(d), 26 + (at % 7) * 34, 258 + Math.floor(at / 7) * 27)
     }
@@ -231,6 +237,14 @@ function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
   add(g, new T.PlaneGeometry(.27, .4, 8, 12).rotateY(-Math.PI / 2), print, [x - .004, y, z])
   slab(g, [.008, .012, .28], [x - .006, y + .205, z], flat('acu-steel', '#77786f', .35, .8))
   add(g, new T.TorusGeometry(.012, .0018, 5, 16).rotateY(Math.PI / 2), flat('acu-steel', '#77786f', .35, .8), [x - .006, y + .222, z])
+  nail(g, [x + .012, y + .232, z], .026)
+}
+
+// A nail driven into the east wall, its flat head standing 'out' metres off it. 'x' is the wall face.
+function nail(g: T.Group, [x, y, z]: [number, number, number], out: number) {
+  const iron = flat('acu-nail', '#4a3c30', .5, .7, 2)
+  add(g, new T.CylinderGeometry(.0022, .0022, out, 6).rotateZ(Math.PI / 2), iron, [x - out / 2, y, z])
+  add(g, new T.CylinderGeometry(.0055, .0055, .002, 10).rotateZ(Math.PI / 2), iron, [x - out, y, z])
 }
 
 // Above the chest on the north wall: the family's photographs, faded to brown, and a crocheted cloth on the chest
@@ -385,7 +399,15 @@ function northWall(g: T.Group, floor: number, { west, east, north }: Acupuncturi
 function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistShell['home']) {
   const wood = flat('stock-wood', '#5a3c22', .75, 0, 2), z = north + 2.55
   slab(g, [.16, .025, .72], [east - .08, floor + 1.55, z], wood)
-  for (const s of [-.3, .3]) slab(g, [.13, .02, .02], [east - .07, floor + 1.525, z + s], flat('acu-steel', '#77786f', .35, .8))
+  // Its two angle brackets: a leg screwed down the wall, an arm under the plank and a strut between them.
+  const steel = flat('acu-steel', '#77786f', .35, .8), from = new T.Vector2(east - .01, floor + 1.42), to = new T.Vector2(east - .12, floor + 1.532)
+  for (const s of [-.3, .3]) {
+    slab(g, [.135, .006, .022], [east - .0725, floor + 1.5345, z + s], steel, .002)
+    slab(g, [.005, .13, .022], [east - .0065, floor + 1.4725, z + s], steel, .002)
+    const strut = add(g, new T.CylinderGeometry(.005, .005, from.distanceTo(to), 8), steel, [(from.x + to.x) / 2, (from.y + to.y) / 2, z + s])
+    strut.rotation.z = Math.atan2(from.x - to.x, to.y - from.y)
+    for (const y of [1.43, 1.515]) add(g, new T.SphereGeometry(.0055, 8, 6), steel, [east - .01, floor + y, z + s])
+  }
   // Vacuum flasks: a painted tin jacket with its flower, a pressed shoulder, the screwed cup on top and a handle.
   const tin = flat('acu-flask-tin', '#8d8b80', .3, .75)
   for (const [i, [body, bloom]] of ([['#8a2a1e', '#e9c46a'], ['#2f625e', '#e58c74'], ['#b7aa80', '#8f3a2c']] as const).entries()) {
@@ -431,6 +453,7 @@ function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistSh
     add(g, new T.TorusGeometry(.015, .0022, 5, 10).rotateX(-a), flat('acu-sieve-binding', '#4d3517', .9), [at[0], at[1] + Math.sin(a) * .14, at[2] + Math.cos(a) * .14])
   }
   add(g, new T.TorusGeometry(.02, .003, 6, 16).rotateY(Math.PI / 2), flat('acu-sieve-binding', '#4d3517', .9), [at[0], at[1] + .168, at[2]])
+  nail(g, [east - .004, at[1] + .186, at[2]], .04)
   // Years of frying: an amber film and soot fanned up the wall behind the stove, with spatters and a few runs.
   const grease = printed('acu-grease', 512, 512, (c, r) => {
     const blot = (x: number, y: number, size: number, ink: string) => {
@@ -450,5 +473,6 @@ function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistSh
     }
   }, .42)
   Object.assign(grease, { transparent: true, depthWrite: false })
-  add(g, new T.PlaneGeometry(.92, .9).rotateY(-Math.PI / 2), grease, [east - .006, floor + 1.22, north + 1.62])
+  // Narrow enough to stop at the door's casing and not hang into the opening.
+  add(g, new T.PlaneGeometry(.82, .9).rotateY(-Math.PI / 2), grease, [east - .006, floor + 1.22, north + 1.68])
 }
