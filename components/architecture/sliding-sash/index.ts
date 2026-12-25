@@ -4,24 +4,28 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { aged } from '../../../materials/oxidation'
 
 let shared: ReturnType<typeof materials> | undefined
 function materials() {
   const r = random(613)
   const paint = new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(256, 256, c => {
     c.fillStyle = '#76897f'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? 'rgba(40,36,24,.16)' : 'rgba(225,228,210,.18)'; c.fillRect(r() * 256, r() * 256, 1 + r() * 3, 12 + r() * 70) }
+    // Brush marks and grain run along u, which box() lays along each member.
+    for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? 'rgba(40,36,24,.16)' : 'rgba(225,228,210,.18)'; c.fillRect(r() * 256, r() * 256, 12 + r() * 70, 1 + r() * 3) }
     // Flakes down to the undercoat and the timber.
     for (let i = 0; i < 70; i++) {
       const x = r() * 256, y = r() * 256, size = 1 + r() * r() * 9
       for (const [grow, tone] of [[1.5, '#b7b29a'], [1, i % 4 ? '#5a432c' : '#2e2318']] as const) {
         c.fillStyle = tone
         c.beginPath()
-        for (let k = 0; k < 8; k++) { const a = k * .785, d = size * grow * (.5 + r() * .6); c.lineTo(x + Math.cos(a) * d * .7, y + Math.sin(a) * d * 1.6) }
+        for (let k = 0; k < 8; k++) { const a = k * .785, d = size * grow * (.5 + r() * .6); c.lineTo(x + Math.cos(a) * d * 1.6, y + Math.sin(a) * d * .7) }
         c.fill()
       }
     }
   }) })
+  // The picture covers half a metre, at the same scale on every rail and stile.
+  paint.userData.grain = .5
   // Grime is drawn into the glass's own alpha: thick in the corners, run by rain and wiped in the middle.
   const glass = (frosted: boolean) => new T.MeshStandardMaterial({ roughness: frosted ? .35 : .07, metalness: .15, transparent: true, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 256, c => {
     c.clearRect(0, 0, 128, 256)
@@ -37,7 +41,9 @@ function materials() {
   }) })
   return {
     paint, clear: glass(false), frosted: glass(true),
-    iron: new T.MeshStandardMaterial({ color: '#4a2e1c', roughness: .75, metalness: .35 }),
+    iron: aged('#4a2e1c'),
+    // Old glazing putty, gone brown and hard.
+    putty: new T.MeshStandardMaterial({ color: '#8f8670', roughness: .9 }),
     tape: new T.MeshStandardMaterial({ color: '#a8874e', roughness: .7 }),
   }
 }
@@ -48,6 +54,13 @@ export function slidingSash(o: T.Object3D, { width = 1.2, height = 1.25, seed = 
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), glass)
     mesh.position.set(x, y, z)
     o.add(mesh)
+  }
+  // A bead of putty round a light, standing on the room side of its glass.
+  const bead = (w: number, h: number, x: number, y: number, z: number) => {
+    for (const s of [-1, 1]) {
+      box(o, [x, y + s * (h / 2 - .003), z + .004], [w, .006, .007], m.putty)
+      box(o, [x + s * (w / 2 - .003), y, z + .004], [.006, h - .012, .007], m.putty)
+    }
   }
   const top = .3, under = height - top, inside = width - .07
   // Outer frame, transom and the two runners.
@@ -60,6 +73,7 @@ export function slidingSash(o: T.Object3D, { width = 1.2, height = 1.25, seed = 
     const x = -inside / 2 + each * (i + .5)
     if (i) box(o, [x - each / 2, under + top / 2, 0], [.026, top - .06, .04], m.paint)
     pane(each - .01, top - .055, x, under + top / 2 - .002, 0, i % 2 ? m.clear : m.frosted)
+    bead(each - (count > 1 ? .026 : 0), top - .06, x, under + top / 2, 0)
   }
   // Sashes: one is slid across its neighbour to let the steam out.
   const open = count > 2 ? 1 : 0, tall = under - .068, y = .047 + tall / 2, wide = each + .022
@@ -70,6 +84,7 @@ export function slidingSash(o: T.Object3D, { width = 1.2, height = 1.25, seed = 
     box(o, [x, y - tall / 2 + .022, z], [wide - .056, .044, .022], m.paint)
     box(o, [x, y + tall / 2 - .015, z], [wide - .056, .03, .022], m.paint)
     pane(wide - .05, tall - .065, x, y + .007, z, i === count - 1 ? m.frosted : m.clear)
+    bead(wide - .056, tall - .074, x, y + .007, z)
     box(o, [x + (i % 2 ? -1 : 1) * (wide / 2 - .016), y, z + .015], [.011, .07, .009], m.iron)
     // A crack held together with brown tape.
     if (i === (open + 1) % count) for (const [turn, long] of [[.72, wide * .66], [-.5, wide * .42]]) {
