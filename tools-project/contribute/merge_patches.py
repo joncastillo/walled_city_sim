@@ -45,13 +45,21 @@ LEFT_ROUNDS = 3      # a patch that did not fit this many rounds is dropped
 # Reasons that no later round can change: the patch is dropped at once.
 NEVER = ('it is not a patch Git can read', 'it changes ', 'it does not fit even the commit')
 # Files that are lists of parts: every room adds a line. When a patch and main both added lines there, both are kept.
-LISTS = ('world/kowloon/buildings/mei-building/build.ts',)
+LISTS = ('world/kowloon/buildings/mei-building/build.ts', 'world/kowloon/ground/kwong-ming/object-wear.ts')
 
 
 def git(*words, data=None, index=None):
     """Run Git here. index names another index file, for work that must not touch this checkout's own."""
     ran = subprocess.run(['git', *words], cwd=ROOT, capture_output=True, input=data, env={**os.environ, 'GIT_INDEX_FILE': str(index)} if index else None)
     return ran.returncode, (ran.stdout + ran.stderr).decode('utf-8', 'replace').strip()
+
+
+def untouched():
+    """Stop when the folder holds uncommitted work, such as a light bake that has just finished. This tool did not
+    make it and must not throw it away. The resets here use --merge or --keep, which also keep such files."""
+    changed = git('status', '--porcelain', '--untracked-files=no')[1]
+    if changed:
+        sys.exit('Stopped: files here changed and are not committed. Commit them, then merge again.\n' + changed[:600])
 
 
 def refusal(row, patch):
@@ -85,9 +93,10 @@ def message(row):
 
 def apply(row, patch):
     """Commit one patch on top of this checkout. Returns the reason when it does not fit."""
+    untouched()
     code, said = git('apply', '--index', '--3way', '--whitespace=nowarn', '-', data=patch)
     if code or git('diff', '--name-only', '--diff-filter=U')[1]:
-        git('reset', '-q', '--hard', 'HEAD')
+        git('reset', '-q', '--merge', 'HEAD')
         return from_its_start(row, patch)
     if not git('diff', '--cached', '--name-only')[1]:
         return 'it changes nothing: the game already has this'
@@ -133,10 +142,10 @@ def from_its_start(row, patch):
         if clash and all(name in LISTS for name in clash) and join_lists(clash):
             return ''
         git('cherry-pick', '--abort')
-        git('reset', '-q', '--hard', 'HEAD')
+        git('reset', '-q', '--merge', 'HEAD')
         return 'it clashes with changes made since: ' + ', '.join(clash)[:200]
     if not git('show', '--name-only', '--format=', 'HEAD')[1]:
-        git('reset', '-q', '--hard', 'HEAD~1')
+        git('reset', '-q', '--keep', 'HEAD~1')
         return 'it changes nothing: the game already has this'
     return ''
 
@@ -196,7 +205,8 @@ def merge(everyone):
         if not bad:
             commits.update(zip([row['id'] for row in reversed(went)], git('log', '--format=%H', '-%d' % len(went))[1].splitlines() if went else []))
             return
-        git('reset', '-q', '--hard', before)
+        untouched()
+        git('reset', '-q', '--keep', before)
         if len(went) == 1:
             left[went[0]['id']] = 'the game does not compile with it: ' + ', '.join(bad)[:160]
             return
