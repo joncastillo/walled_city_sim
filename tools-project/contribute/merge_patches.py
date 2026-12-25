@@ -14,7 +14,7 @@ A patch is left waiting, with the reason, when it changes a closed place (Buildi
 model, research photos, tools or settings), does not fit the files as they are now, or stops the game compiling.
 The record is .local/fable-fleet/contrib.json.
 """
-import json, pathlib, re, subprocess, sys
+import json, os, pathlib, re, subprocess, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import owner
@@ -29,8 +29,9 @@ OWN_MACHINE = re.compile(r'vast-\d+-[a-z]{0,3}$')      # the service gives the o
 MOST_ROUNDS = 3
 
 
-def git(*words, data=None):
-    ran = subprocess.run(['git', *words], cwd=ROOT, capture_output=True, input=data)
+def git(*words, data=None, index=None):
+    """Run Git here. index names another index file, for work that must not touch this checkout's own."""
+    ran = subprocess.run(['git', *words], cwd=ROOT, capture_output=True, input=data, env={**os.environ, 'GIT_INDEX_FILE': str(index)} if index else None)
     return ran.returncode, (ran.stdout + ran.stderr).decode('utf-8', 'replace').strip()
 
 
@@ -68,11 +69,34 @@ def apply(row, patch):
     code, said = git('apply', '--index', '--3way', '--whitespace=nowarn', '-', data=patch)
     if code or git('diff', '--name-only', '--diff-filter=U')[1]:
         git('reset', '-q', '--hard', 'HEAD')
-        return 'it does not fit the files as they are now: ' + said.splitlines()[-1][:160] if said else 'it does not fit the files as they are now'
+        return from_its_start(row, patch)
     if not git('diff', '--cached', '--name-only')[1]:
         return 'it changes nothing: the game already has this'
     code, said = git('commit', '-q', '-m', message(row))
     return said[:200] if code else ''
+
+
+def from_its_start(row, patch):
+    """The files moved on since the patch was made. Commit it on the commit it was made on, in a spare index so this
+    checkout is not touched, then bring that commit here: Git then joins it with what changed since."""
+    start, spare = row.get('base') or '', ROOT / '.local' / 'fable-fleet' / 'patch.index'
+    if not start or git('cat-file', '-e', start + '^{commit}')[0]:
+        return 'it does not fit the files as they are now, and the commit it was made on is not known here'
+    spare.unlink(missing_ok=True)
+    if git('read-tree', start, index=spare)[0] or git('apply', '--cached', '--whitespace=nowarn', '-', data=patch, index=spare)[0]:
+        return 'it does not fit even the commit it was made on'
+    tree = git('write-tree', index=spare)[1]
+    made = git('commit-tree', tree, '-p', start, '-m', message(row))[1]
+    code, said = git('cherry-pick', '--allow-empty', made)
+    if code:
+        clash = git('diff', '--name-only', '--diff-filter=U')[1].split()
+        git('cherry-pick', '--abort')
+        git('reset', '-q', '--hard', 'HEAD')
+        return 'it clashes with changes made since: ' + ', '.join(clash)[:200]
+    if not git('show', '--name-only', '--format=', 'HEAD')[1]:
+        git('reset', '-q', '--hard', 'HEAD~1')
+        return 'it changes nothing: the game already has this'
+    return ''
 
 
 def broken():
@@ -90,9 +114,12 @@ def merge(everyone):
     chosen = [row for row in sorted(waiting, key=lambda row: row.get('at') or '') if everyone or OWN_MACHINE.match(row['name'])]
     patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
     left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}
+    made = {}      # contribution -> the files its commit changed
     for attempt in range(MOST_ROUNDS + 1):
+        if len(git('rev-list', start + '..HEAD')[1].split()) != len(made):
+            sys.exit('Somebody else committed here while the patches were tried. Left as it is; run again.')
         git('reset', '-q', '--hard', start)
-        made = {}      # contribution -> the files its commit changed
+        made = {}
         for row in chosen:
             if left[row['id']]:
                 continue
@@ -106,7 +133,7 @@ def merge(everyone):
         guilty = [key for key, files in made.items() if set(files) & set(bad)] or list(made)
         for key in guilty:
             left[key] = 'the game does not compile with it: ' + ', '.join(bad)[:160]
-        if attempt == MOST_ROUNDS:
+        if attempt == MOST_ROUNDS and len(git('rev-list', start + '..HEAD')[1].split()) == len(made):
             git('reset', '-q', '--hard', start)
             made = {}
     commits = dict(zip(reversed(list(made)), git('log', '--format=%H', '-%d' % len(made))[1].splitlines())) if made else {}

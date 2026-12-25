@@ -354,7 +354,7 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 // everyModel lists the tasks of other models too, for the page: each row says which model it is for.
 async function waiting(env, who, now, tools, everyModel = false) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by ' + BY_KIND + ', created limit ' + OFFER_AT_ONCE)
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by ' + BY_KIND + ', created')
     .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, who.use_model || 'sonnet').all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
@@ -579,7 +579,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, model, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit ' + OFFER_AT_ONCE).all(),
+    env.DB.prepare("select id, title, needs, model, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created').all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -672,8 +672,9 @@ function boardSender(request, env) {
 // the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
 // building from the scene records (board.tasks). They are offered the same way.
 const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane', 'Tung Tau Tsuen Road', 'Fable zone', 'Rented workers', 'Building 2']
-// At most this many offers wait at once, and one new board adds at most OFFER_PER_BOARD of them (one database batch).
-const OFFER_AT_ONCE = 1500, OFFER_PER_BOARD = 300, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+// There is no limit on how many offers wait (owner, 2026-12-25). One new board adds at most OFFER_PER_BOARD of them,
+// which is one database batch; the next board adds the next ones.
+const OFFER_PER_BOARD = 300, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
 // Every task names the model that does it (owner, 2026-12-25): the road beyond the chalk line is Claude Fable's,
 // Building 2 is Astra's (it runs in Codex), everything else is Claude Sonnet's. zone is the rule its brief carries.
 const FABLE = 'claude-fable-5-2', ASTRA = 'astra', TASK_MODELS = [...MODELS, ASTRA]
@@ -734,8 +735,7 @@ async function offer(env, board, now) {
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
   const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
   const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
-  const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
-  const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, Math.min(room, OFFER_PER_BOARD)))
+  const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, OFFER_PER_BOARD)
   // An offer nobody holds that names another model than its place asks for is put right.
   const tagged = results.filter(row => free(row) && wanted.has(row.source)).map(row => [row, modelOf(wanted.get(row.source))]).filter(([row, tag]) => row.needs !== tag.needs || row.model !== tag.model).slice(0, OFFER_PER_BOARD)
   // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
