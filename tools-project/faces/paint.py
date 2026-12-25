@@ -38,7 +38,7 @@ shader.inputs['Subsurface Radius'].default_value = (.9, .35, .2)
 shader.inputs['Subsurface Scale'].default_value = .004
 # Fine relief from bake.py, as bumps on the skin.
 relief = os.path.splitext(skin)[0] + '-relief.png'
-if os.path.exists(relief):
+if os.path.exists(relief) and '--relief' in sys.argv:
     high = nodes.new('ShaderNodeTexImage')
     high.image = bpy.data.images.load(relief)
     high.image.colorspace_settings.name = 'Non-Color'

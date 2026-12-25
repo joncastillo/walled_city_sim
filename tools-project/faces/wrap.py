@@ -185,7 +185,7 @@ where = {int(v): i for i, v in enumerate(head_skin)}
 ear_sides = [np.array([v for v in groups['ears'] if (rest[v, 0] > 0) == left and int(v) in where]) for left in (True, False)]
 # The neck starts further from the photo head than the face does, so it may reach further.
 chin_level = rest[groups['lips'], 2].min() - .045
-further = np.where(rest[head_skin, 2] < chin_level, 2.5, 1.)
+further = np.where(rest[head_skin, 2] < chin_level, 1.3, 1.)
 steps = 30
 gap_before = float(np.median(tree_s.query(shaped[free])[0]))
 for step in range(steps):
@@ -246,8 +246,9 @@ for name in ('helper-l-eye', 'helper-r-eye', 'helper-upper-teeth', 'helper-lower
     # Each part only moves. The photo head was already brought to the template's size, and eyes and teeth
     # are close to one size in everyone. Turning a part shows the back of an eyeball or pushes gums through the lip.
     part = groups[name]
-    print(f'  {name} moved {np.round((shaped[part].mean(0) - rest[part].mean(0)) * 1000, 1).tolist()} mm')
-    shaped[part] = rest[part] - rest[part].mean(0) + shaped[part].mean(0)
+    move = shaped[part].mean(0) - rest[part].mean(0)
+    print(f'  {name} moved {np.round(move * 1000, 1).tolist()} mm')
+    shaped[part] = rest[part] + move
 
 # Seat each eyeball behind its lids: its front touches the photo head's eye surface at the pupil,
 # and any lid skin left inside the ball is pushed out to wrap it.
@@ -271,7 +272,8 @@ if too_far > 0:
     print(f'  teeth moved back {too_far * 1000:.1f} mm')
 
 # Fade back to the template through the neck so the body joins on.
-fade = np.clip((rest[:, 2] - (neck[2] - .005)) / .035, 0, 1)
+fade = np.clip((rest[:, 2] - (neck[2] + .02)) / .05, 0, 1)
+fade = fade * fade * (3 - 2 * fade)
 fade = (fade * fade * (3 - 2 * fade))[:, None]
 fitted = rest + fade * (shaped - rest)
 out.mkdir(parents=True, exist_ok=True)

@@ -138,6 +138,18 @@ share = np.zeros(len(place))
 by_portrait = np.zeros(len(place))
 for kind, path in views:
     picture = np.asarray(Image.open(path).convert('RGB'), float)
+    if kind == 'portrait':
+        # Shine in the photo would be painted on for good, and the game lights the skin itself.
+        # Bright spots are pulled down to the skin's own level and take back its colour.
+        high, wide = picture.shape[:2]
+        patch = picture[int(high * .3):int(high * .6), int(wide * .35):int(wide * .65)].reshape(-1, 3)
+        light = picture.max(2)
+        knee = np.percentile(patch.max(1), 65)
+        over = np.clip(light - knee, 0, None)
+        calmer = np.where(light > knee, knee + over * .3, light)
+        skin_colour = np.median(patch[np.abs(patch.max(1) - knee) < 12], axis=0)
+        mix = (over / (over + 25))[..., None] * (light > knee)[..., None]
+        picture = (picture * (calmer / np.maximum(light, 1))[..., None]) * (1 - mix) + skin_colour / skin_colour.max() * calmer[..., None] * mix
     height, width = picture.shape[:2]
     project, toward = camera(kind, picture)
     # Nearest surface along each line of sight, to leave out skin hidden behind an ear or the nose.
@@ -184,9 +196,22 @@ for kind, path in views:
     layer[drawn] = facing * facing * (3 - 2 * facing)
     cover = np.minimum(layer, ndimage.gaussian_filter(layer, size // 200))[drawn]
     # Later views take the tone of what is already painted where both see the same skin.
-    both_see = (cover > .2) & (share > .2)
+    # The match is local: near each join the new view is shifted to the tone already there, and the shift
+    # carries on smoothly behind the join, so no step in colour is left along it.
+    both_see = (cover > .1) & (share > .1)
     if both_see.sum() > 500:
-        colour *= np.clip((total[both_see].sum(0) / share[both_see].sum()) / colour[both_see].mean(0), .75, 1.3)
+        ratio, weight = np.zeros((size, size, 3)), np.zeros((size, size))
+        ratio[drawn] = np.where(both_see[:, None], np.log(np.maximum(total / np.maximum(share, 1e-6)[:, None], 1) / np.maximum(colour, 1)), 0)
+        weight[drawn] = both_see
+        wide = size // 50
+        ratio = ndimage.gaussian_filter(ratio, (wide, wide, 0)) / np.maximum(ndimage.gaussian_filter(weight, wide), 1e-6)[:, :, None]
+        have = ndimage.gaussian_filter(weight, wide) > .02
+        far, near_have = ndimage.distance_transform_edt(~have, return_indices=True)
+        # Far from any join the view takes one overall shift, so opposite sides of the head end up alike.
+        overall = np.log((total[both_see].sum(0) / share[both_see].sum()) / colour[both_see].mean(0))
+        local = np.exp(-far / (size / 14))[:, :, None]
+        ratio = ndimage.gaussian_filter(ratio[near_have[0], near_have[1]] * local + overall * (1 - local), (wide, wide, 0))
+        colour *= np.exp(np.clip(ratio[drawn], -.4, .4))
     # Earlier views keep what they painted: the face comes from the portrait alone, so features never double.
     cover *= 1 - share
     total += colour * cover[:, None]
@@ -199,10 +224,24 @@ image, cover = np.zeros((size, size, 3)), np.zeros((size, size))
 image[drawn], cover[drawn] = total, share
 known = cover > .05
 result = np.where(known[:, :, None], image / np.maximum(cover, 1e-6)[:, :, None], 0)
-nearest_known = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
-result = result[nearest_known[0], nearest_known[1]]
-soft = ndimage.gaussian_filter(result, (size // 100, size // 100, 0))
-result = np.where(known[:, :, None], result, soft)
+# The fill is a wide soft average, tried at growing widths, so it has no blocks or hard edges.
+step = max(1, size // 1024)
+small_known = known[::step, ::step]
+small = result[::step, ::step] * small_known[:, :, None]
+filled, todo = small.copy(), ~small_known
+for width in (4, 12, 40, 120):
+    spread_colour = ndimage.gaussian_filter(small, (width, width, 0))
+    spread_known = ndimage.gaussian_filter(small_known.astype(float), width)
+    ready = todo & (spread_known > .03)
+    filled[ready] = spread_colour[ready] / spread_known[ready, None]
+    todo &= ~ready
+nearest_known = ndimage.distance_transform_edt(todo, return_distances=False, return_indices=True)
+filled = filled[nearest_known[0], nearest_known[1]]
+soft_known = ndimage.gaussian_filter(small_known.astype(float), 3)[:, :, None]
+filled = ndimage.gaussian_filter(filled, (6, 6, 0)) * (1 - soft_known) + filled * soft_known
+filled = np.asarray(Image.fromarray(np.uint8(np.clip(filled, 0, 255))).resize((size, size), Image.BICUBIC), float)
+edge = ndimage.gaussian_filter(known.astype(float), size // 300)[:, :, None]
+result = np.where(known[:, :, None], result * edge + filled * (1 - edge), filled)
 # Fine relief: how far the photo head's surface stands above or below the fitted mesh, for creases and
 # hollows the mesh is too coarse to hold. Mid grey is level; black to white spans 6 mm.
 shape_file = fit / 'shape.npz'
@@ -216,10 +255,12 @@ if shape_file.exists():
     chosen = pick[drawn]
     distance, nearest = cKDTree(detail['points']).query(place[chosen], workers=-1)
     height = ((detail['points'][nearest] - place[chosen]) * normal[chosen]).sum(1)
-    height[(distance > .005) | ((detail['normals'][nearest] * normal[chosen]).sum(1) < .5)] = 0
+    # Where the mesh was moved off the photo head on purpose the gap is not relief, so it fades out.
+    # Only the front of the face was seen when the photo head was made; its sides are guesses, so they get none.
+    height = np.clip(height, -.003, .003) * np.clip((.006 - distance) / .003, 0, 1) * ((detail['normals'][nearest] * normal[chosen]).sum(1) > .5) * np.clip((-normal[chosen][:, 1] - .35) / .35, 0, 1)
     rows, cols = np.nonzero(pick & drawn)
     small[rows // step, cols // step] = height
-    small = ndimage.gaussian_filter(small, 1)
+    small = ndimage.gaussian_filter(small, 2)
     relief = np.clip(small / .006 + .5, 0, 1)
     Image.fromarray(np.uint16(relief * 65535)).resize((size, size), Image.BICUBIC).save(str(Path(out_path).with_suffix('')) + '-relief.png')
     print('relief spans', np.round(np.percentile(height, [1, 99]) * 1000, 2).tolist(), 'mm')
@@ -235,8 +276,14 @@ if body_path:
     height_map = np.zeros((size, size))
     height_map[drawn] = place[:, 2]
     low = drawn & (height_map < neck_z + .06) & known
-    tone = result[low].mean(0) / under[low].mean(0)
+    # The body takes the tone of the face the portrait painted, which is the truest skin in the picture.
+    face = np.zeros((size, size), bool)
+    face[drawn] = by_portrait > .9
+    tone = np.median(result[face], axis=0) / np.median(under[face], axis=0) if face.sum() > 500 else result[low].mean(0) / under[low].mean(0)
     fade = np.clip((neck_z + .06 - height_map) / .035, 0, 1) * drawn
+    # The head picture also meets the body picture along its lower edge, wherever that runs.
+    to_edge = ndimage.distance_transform_edt(drawn)
+    fade = np.maximum(fade, np.clip(1 - to_edge / (size / 40), 0, 1) * (height_map < neck_z + .14) * drawn)
     fade = (fade * fade * (3 - 2 * fade))[:, :, None]
     result = result * (1 - fade) + under * tone * fade
     Image.fromarray(np.uint8(np.clip(np.asarray(body, float) * tone, 0, 255))).save(str(Path(out_path).with_suffix('')) + '-body.png')
