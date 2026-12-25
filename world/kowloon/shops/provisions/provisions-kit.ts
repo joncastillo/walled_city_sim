@@ -6,6 +6,7 @@ import { snacks } from './provisions-snacks'
 import { abacus } from '../../../../components/props/abacus'
 import { standFan } from '../../../../components/household/stand-fan'
 import { shrine } from '../../../../components/household/shrine'
+import { wallSocket } from '../../../../components/electrical/wall-socket'
 
 // What a shopkeeper keeps at hand: a two pan balance, an abacus and a small table fan. Loose, so out of any baked light.
 export function provisionsKit(g: T.Group) {
@@ -74,12 +75,20 @@ export function provisionsKit(g: T.Group) {
   room.add(altar)
   said('shop-shrine')
 
-  const fan = standFan(.2, '#7f9a86')
-  fan.position.set(3.815, top, 1.4)
+  // It stands wholly on the end of the counter, clear of the cash box, the balance, the jar and the candle.
+  const fan = standFan(.2, '#7f9a86', false)
+  fan.position.set(3.785, top + .0006, 1.43)
   fan.rotation.y = -1.9
-  fan.scale.setScalar(.85)
+  fan.scale.setScalar(.75)
   room.add(fan)
-  // Its flex runs to the back of the counter and drops to the floor behind.
-  wire(room, [[3.83, top + .004, 1.64], [3.81, top + .004, 1.695], [3.81, top - .06, 1.712], [3.8, .4, 1.705], [3.77, .012, 1.73], [3.9, .008, 1.9]], .0038, '#24201c')
+  // One flex from the sleeve in its base, along the counter, down behind and across the floor to a plug on the back wall.
+  fan.updateMatrix()
+  const sleeve = new T.Vector3(0, .013, -.121).applyMatrix4(fan.matrix), lie = top + .0042
+  wire(room, [sleeve.toArray(), [3.871, lie, 1.5], [3.85, lie, 1.6], [3.836, lie, 1.678], [3.833, top - .006, 1.699], [3.83, top - .07, 1.704],
+    [3.815, .4, 1.706], [3.82, .04, 1.725], [3.835, .008, 1.765], [3.86, .0048, 1.84], [3.93, .0062, 2.08], [3.925, .0062, 2.3], [3.908, .03, 2.405], [3.906, .15, 2.415], [3.906, .246, 2.413]], .0038, '#24201c')
+  const socket = wallSocket()
+  socket.position.set(3.9, .3, 2.4392)
+  socket.rotation.y = Math.PI
+  room.add(socket)
   said('shop-table-fan')
 }
