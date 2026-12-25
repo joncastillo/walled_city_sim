@@ -62,6 +62,7 @@ import { enamel, pressed } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
 import { northEdge, southEdge } from '../../survey/map'
 import { paving } from '../../../../materials/wet'
+import { subgrade } from '../../../../materials/subgrade'
 import { noodleShop } from '../../shops/noodle'
 import { crateDetail } from './crate-detail'
 import { litterScrap } from './litter-scrap'
@@ -278,7 +279,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   countWhileBuilding(shell)
   await stage('ground and shop fronts')
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
-  about(shell, 'lane-ground', () => box(shell, [0, -0.23, 0], [112, 0.18, 240], '#151410'))
+  about(shell, 'lane-ground', () => box(shell, [0, -0.23, 0], [112, 0.18, 240], subgrade()))
   const r = random(44),
     iron = '#353b35',
     rust = '#6a3f2b'
