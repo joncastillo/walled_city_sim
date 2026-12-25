@@ -2,8 +2,6 @@ import * as T from 'three'
 import { broom, type BroomKind } from '../../../../components/household/broom'
 import { aged } from '../../../../materials/oxidation'
 import cardUrl from './prints/broom-price.webp'
-import { cartonCard } from '../../../../components/retail/carton-card'
-import { wire } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 
 // Brooms for sale stand head up in a drum inside the window, out of the rain.
@@ -23,54 +21,38 @@ export function broomRack(g: T.Group) {
     stand.rotation.set(leanX, 0, leanZ)
     rack.add(stand)
   }
+  // A torn carton card brushed with the price; a painted picture, clear outside its ragged edge.
+  const map = new T.TextureLoader().load(cardUrl)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  const card = new T.Mesh(new T.PlaneGeometry(.2, .13), new T.MeshLambertMaterial({ map, alphaTest: .5 }))
   //<broom-price
-  // A torn carton card brushed with the price, hung on two strings from twine tied round the drum.
-  // The sign group turns to face the street; inside it +z points straight out from the drum's axis.
-  const sign = new T.Group()
-  sign.rotation.y = Math.PI - .14
-  rack.add(tag(sign, 'shop-broom-price'))
-  // Outer radius of the tapering drum wall at a given height.
-  const radius = (y: number) => T.MathUtils.mapLinear(y, .012, .4, .125, .142)
-  const { card, holes, thick } = cartonCard(cardUrl, .2, .13)
-  // It rests against the tin, so it leans with the taper and hangs a touch crooked.
-  card.position.set(0, .235, radius(.235) + thick / 2 + .0005)
-  card.rotation.set(Math.atan(.017 / .388), 0, .035)
-  card.updateMatrix()
-  sign.add(card)
-
-  const twine = new T.MeshLambertMaterial({ color: '#a98c58' })
-  const loop = (y: number, tube: number, tipX: number, tipZ: number) => {
-    const ring = new T.Mesh(new T.TorusGeometry(radius(y) + tube, tube, 5, 64), twine)
-    ring.rotation.set(Math.PI / 2 + tipX, tipZ, 0)
-    ring.position.y = y
-    sign.add(ring)
-  }
-  // Two turns that have not stayed side by side.
-  const tied = .328
-  loop(tied, .0019, 0, 0)
-  loop(tied + .003, .0017, .012, -.009)
-  // The knot sits off to one side, its two ends hanging.
-  const side = .95, out = radius(tied) + .004
-  const knot: [number, number, number] = [Math.sin(side) * out, tied, Math.cos(side) * out]
-  const lump = new T.Mesh(new T.TorusKnotGeometry(.0042, .0018, 32, 5), twine)
-  lump.position.set(...knot)
-  lump.rotation.y = side
-  sign.add(lump)
-  for (const [turn, drop] of [[-.04, .034], [.05, .024]])
-    wire(sign, [knot, [Math.sin(side + turn) * out, tied - drop * .5, Math.cos(side + turn) * out],
-      [Math.sin(side + turn * 1.6) * (out - .001), tied - drop, Math.cos(side + turn * 1.6) * (out - .001)]], .0012, twine)
-
-  // Each string drops behind the board, comes through its hole and is knotted on the face.
-  for (const [i, hole] of holes.entries()) {
-    const back = hole.clone().add(new T.Vector3(0, 0, -thick / 2 - .0012)).applyMatrix4(card.matrix)
-    const front = hole.clone().add(new T.Vector3(0, 0, thick / 2 + .0016)).applyMatrix4(card.matrix)
-    const reach = radius(tied) + .002, from = new T.Vector3(back.x, tied, Math.sqrt(reach * reach - back.x * back.x))
-    wire(sign, [from.toArray(), from.clone().lerp(back, .6).toArray(), back.toArray(), front.toArray()], .0013, twine)
-    const stop = new T.Mesh(new T.TorusKnotGeometry(.0028, .0014, 32, 5), twine)
-    stop.position.copy(front)
-    sign.add(stop)
-    wire(sign, [front.toArray(), [front.x + (i ? .004 : -.003), front.y - .008, front.z + .001],
-      [front.x + (i ? .005 : -.007), front.y - (i ? .017 : .013), front.z]], .0011, twine)
+  // Tied to the drum with twine; a little of its own colour so it reads in the dim corner.
+  const face = card.material as T.MeshLambertMaterial
+  face.emissive.set('#ffffff'); face.emissiveMap = face.map; face.emissiveIntensity = .08
+  face.color.set('#d6c29c')
+  const twine = new T.Mesh(new T.TorusGeometry(.1465, .0032, 6, 40), new T.MeshLambertMaterial({ color: '#c9ab72' }))
+  twine.rotation.x = Math.PI / 2
+  twine.position.y = .292
+  rack.add(tag(twine, 'shop-broom-price'))
+  for (const s of [-1, 1]) {
+    const knot = new T.Mesh(new T.TorusGeometry(.006, .0018, 6, 12), twine.material)
+    knot.position.set(.02 + s * .084, .292, -.152)
+    rack.add(tag(knot, 'shop-broom-price'))
   }
   //broom-price>
+  // Front and bare back lean the same way, so neither cuts through the other.
+  card.position.set(.02, .24, -.152)
+  card.rotation.set(.04, Math.PI, .03)
+  rack.add(tag(card, 'shop-broom-price'))
+  const backing = new T.Mesh(card.geometry, new T.MeshLambertMaterial({ color: '#8d7450', map, alphaTest: .5 }))
+  backing.position.set(.02, .24, -.1505)
+  backing.rotation.set(.04, 0, -.03)
+  backing.scale.x = -1
+  rack.add(tag(backing, 'shop-broom-price'))
+  for (const s of [-1, 1]) {
+    const string = new T.Mesh(new T.CylinderGeometry(.0016, .0016, .044, 5), twine.material)
+    string.position.set(.02 + s * .084, .29, -.151)
+    rack.add(tag(string, 'shop-broom-price'))
+  }
 }
