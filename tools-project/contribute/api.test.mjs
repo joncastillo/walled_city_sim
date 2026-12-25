@@ -740,6 +740,9 @@ test('a person sees all they sent, with tokens by UTC day', async () => {
   const page = (await call('GET', 'mine', { token })).data
   assert.deepEqual(page.days.map(row => [row.day, row.tokens, row.accepted]), [['2026-12-23', 300, 0], ['2026-12-22', 700, 700]])
   assert.deepEqual([page.sums.day.tokens, page.sums.month.tokens, page.sums.year.tokens, page.sums.all.accepted], [300, 1000, 1000, 700])
+  // The same tokens for each model, which add up to the whole.
+  assert.equal(page.models.reduce((sum, row) => sum + row.tokens, 0), 1000)
+  assert.ok(page.days.every(row => row.model))
   assert.deepEqual(page.work.map(row => [row.title, row.state, row.tokens]), [['B', 'pending', 300], ['A', 'accepted', 700]])
   assert.equal((await call('GET', 'mine')).status, 401)
   // A photo that still waits for review is shown to its sender only.

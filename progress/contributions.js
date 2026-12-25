@@ -99,9 +99,13 @@ function draw(data) {
     return tile
   }))
 
+  // The same figures for each AI model. A token of one model is not worth a token of another, so they are not added up.
+  $('models').replaceChildren()
+  if (data.models.length) row($('models'), ['Model', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
+  for (const one of data.models) row($('models'), [one.model, count(one.tokens), count(one.accepted), dollars(one.usd), count(one.tasks)])
   $('days').replaceChildren()
-  if (data.days.length) row($('days'), ['Day (UTC)', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
-  for (const day of data.days) row($('days'), [day.day, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
+  if (data.days.length) row($('days'), ['Day (UTC)', 'Model', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
+  for (const day of data.days) row($('days'), [day.day, day.model, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
   if (!data.days.length) row($('days'), ['No tokens yet. Start the helper with the steps above.'])
 
   // A line the person opened stays open when the page reads its data again.

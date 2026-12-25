@@ -259,15 +259,22 @@ async function sentBy(env, who, from = 0) {
 // Everything the signed-in person sent, with their tokens by UTC day.
 async function mine(env, who, now) {
   const [days, sent] = await Promise.all([
-    env.DB.prepare("select substr(at,1,10) day, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day order by day desc limit 1000").bind(who.id).all(),
+    // One row for each day and AI model: a token of one model is not worth a token of another, so they are not added up.
+    env.DB.prepare("select substr(at,1,10) day, coalesce(model,'not named') model, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day, model order by day desc, tokens desc limit 2000").bind(who.id).all(),
     sentBy(env, who),
   ])
+  // Everything the person gave with each model, the most first.
+  const models = Object.values(days.results.reduce((all, row) => {
+    const one = all[row.model] ||= { model: row.model, tokens: 0, accepted: 0, usd: 0, tasks: 0 }
+    for (const name of ['tokens', 'accepted', 'usd', 'tasks']) one[name] += row[name] || 0
+    return all
+  }, {})).sort((one, two) => two.tokens - one.tokens)
   const sum = start => days.results.filter(row => row.day.startsWith(start)).reduce((all, row) => {
     for (const name in all) all[name] += row[name]
     return all
   }, { tokens: 0, accepted: 0, usd: 0, tasks: 0 })
   return json({ ...await account(env, who, now), since: who.created, hardware: read(who.hardware),
-    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, days: days.results.slice(0, 60), ...sent })
+    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, models, days: days.results.slice(0, 120), ...sent })
 }
 
 // What every contributor sent on one UTC day, for the owner.
