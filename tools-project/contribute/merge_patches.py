@@ -18,6 +18,8 @@ The list of patches comes from the service (GET unmerged): the patches of the ow
 service accepts as they arrive, and other people's patches that wait for review. The service hears what became of
 each: the commit it reached main with, or that it was dropped, so its object is offered to a helper again.
 
+A patch that breaks the type check is found by putting the round together again without the last patch of each file
+that no longer compiles (MERGE_ATTEMPTS in the environment sets how often, 3 unless set).
 A round takes a few patches (--most N). The seam check and the build look at the whole game, so when they fail the
 push loop takes the round's patches back and halves N: the patches are tried again in smaller groups, and one that
 fails alone is marked bad and dropped. After a round that reached main N doubles again.
@@ -37,7 +39,7 @@ OPEN = ('world/', 'components/', 'materials/', 'engine/', 'engine-project/', 'ap
 CLOSED = ('world/kowloon/buildings/kwong-wing/', 'docs-project/research/photos/')
 FABLE_ZONE = 'world/kowloon/ground/tung-tau-tsuen/fable-zone/'
 OWN_MACHINE = re.compile(r'vast-\d+-[a-z]{0,3}$')      # the service gives the owner's rented machines these names
-MOST_ROUNDS = 3
+MOST_ROUNDS = int(os.environ.get('MERGE_ATTEMPTS', 3))      # how often a round is put together again after a patch broke the type check
 LEFT_ROUNDS = 3      # a patch that did not fit this many rounds is dropped
 # Reasons that no later round can change: the patch is dropped at once.
 NEVER = ('it is not a patch Git can read', 'it changes ', 'it does not fit even the commit')
@@ -181,8 +183,10 @@ def merge(everyone):
         bad = broken() if made else []
         if not bad:
             break
-        # Drop the patches that touch a file which no longer compiles. When none does, the fault cannot be placed: drop all.
-        guilty = [key for key, files in made.items() if set(files) & set(bad)] or list(made)
+        # For each file that no longer compiles, drop the last patch that changed it: the ones before it may be sound,
+        # and the next attempt shows. When no patch changed such a file the fault cannot be placed: drop the newer half.
+        last = {name: key for key, files in made.items() for name in files}
+        guilty = sorted({last[name] for name in bad if name in last}) or list(made)[len(made) // 2:]
         for key in guilty:
             left[key] = 'the game does not compile with it: ' + ', '.join(bad)[:160]
         if attempt == MOST_ROUNDS and len(git('rev-list', start + '..HEAD')[1].split()) == len(made):
