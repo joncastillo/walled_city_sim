@@ -6,7 +6,7 @@ import { clothesPeg, loosePeg } from '../../../../components/household/clothes-p
 import { roofScreed } from '../../../../components/architecture/roof-screed'
 import { pipeBand, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
 import { aged } from '../../../../materials/oxidation'
-import { floorY, inner, lot, stack, stair, stairDoor, top } from './plan'
+import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
 
 // Small fittings and wear for the brush workshop floor and the roof. All are
 // invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
