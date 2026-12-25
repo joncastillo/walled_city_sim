@@ -1,9 +1,10 @@
+import { liveUniform } from '../../../engine/ready-made/live-uniforms'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { wetPatch } from './wet-patch'
 
 // Drops only refract the light around them. Weather sets this level each frame.
-export const rainLight = { value: 1 }
+export const rainLight = liveUniform('rain-light', 1)
 const clearRain = new T.Color('#d1ebf9')
 
 type Bounds = { west: number, east: number, north: number, south: number }

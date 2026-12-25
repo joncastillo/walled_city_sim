@@ -109,7 +109,8 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
 const held = new T.Quaternion(), turn = new T.Quaternion(), above = new T.Quaternion(), none = new T.Quaternion()
 const knuckles = new T.Vector3(), along = new T.Vector3()
 
-export function person(name: PersonName, clothes: Clothes = {}) {
+// own is a file with a head of this figure's own (tools-project/faces/own_head.py): its parts stand in for the cast's.
+export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D) {
   if (!source) throw Error('Call loadPeople before adding a person')
   const original = source.getObjectByName(name)!
   const { bones, rest, curl, inverse } = straighten(original, name)
@@ -127,8 +128,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   })
   // Painted arms and legs take the same tone as the face.
   if (clothes.skin) (skinTone as T.Color | null)?.multiply(new T.Color(...clothes.skin))
-  original.traverse(part => {
-    if (!(part instanceof T.Mesh)) return
+  original.traverse(shared => {
+    if (!(shared instanceof T.Mesh)) return
+    const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
     const look = dress(part.material, clothes, name)
     if (name === 'mei' && part.name === 'meiFringe') airyFringe(look)
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
@@ -150,6 +152,12 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
       look.emissiveMap = look.map
       look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : .09)
+    }
+    // Beside skin painted from a photo, the cast's unlit eyes and teeth read as black holes: give them some fill.
+    if (part !== shared && /^(Eyes|Mouth)/.test(part.material.name)) {
+      const inner = look as T.MeshPhongMaterial
+      inner.emissiveMap = inner.map
+      inner.emissive.set('#ffffff').multiplyScalar(part.material.name.startsWith('Eyes') ? .16 : .3)
     }
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
@@ -173,9 +181,11 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       bones.head.add(mesh)
     }
     mesh.name = part.name
+    const lit = mesh.material as T.MeshPhysicalMaterial, unpainted = lit.map
     const blink = part.morphTargetDictionary?.blink
     const skinned = mesh.material as T.MeshPhysicalMaterial
-    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink)
+    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink, part !== shared)
+    if (part !== shared && lit.emissiveMap === unpainted) lit.emissiveMap = lit.map
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
       mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)

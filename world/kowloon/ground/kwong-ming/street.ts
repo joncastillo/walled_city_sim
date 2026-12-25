@@ -512,8 +512,14 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   }
   settle(shell)
   countWhileBuilding(null)
-  scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
+  scene.add(shell)
+  sky(scene)
+  return conflicts
+}
+
+// What the street stands under, also where it comes from finished files.
+export function sky(scene: T.Scene) {
+  scene.add(new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')
   scene.fog = new T.FogExp2('#334d4d', 0.083)
-  return conflicts
 }

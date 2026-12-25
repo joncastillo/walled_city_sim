@@ -1,3 +1,4 @@
+import { liveUniform } from '../../../engine/ready-made/live-uniforms'
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
@@ -6,7 +7,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { contactShadow } from '../../vehicles/contact-shadow'
 
 // 0 by day, 1 at night. The weather sets it; lamp heads and light pools follow it.
-export const lampLevel = { value: 0 }
+export const lampLevel = liveUniform('lamp-level', 0)
 // Real lights, only so nearby walls and cars take the glow. The weather sets their strength.
 export const lampLights: T.PointLight[] = []
 

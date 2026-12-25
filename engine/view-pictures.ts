@@ -14,7 +14,7 @@ import { sceneImage } from './scene-image'
 declare const __TEXTURE_PREVIEWS__: Record<string, string> | undefined
 
 type Picture = {
-  file: string, state: 'tiny' | 'asked' | 'full'
+  key: string, file: string, state: 'tiny' | 'asked' | 'full'
   tiny: T.Source, wearers: Set<T.Texture>
   // When something wearing it was last near or in view. 0 while no pass has found it on an object.
   last: number
@@ -55,7 +55,7 @@ function tinyCopy(key: string) {
 // colour space on the texture as usual.
 export function pictureInView(key: string, file: string) {
   const map = new T.Texture(tinyCopy(key))
-  const picture: Picture = { file, state: 'tiny', tiny: map.source, wearers: new Set(), last: 0 }
+  const picture: Picture = { key, file, state: 'tiny', tiny: map.source, wearers: new Set(), last: 0 }
   all.add(picture)
   wear(map, picture)
   map.needsUpdate = true
@@ -73,6 +73,20 @@ function wear(map: T.Texture, picture: Picture) {
   }
   if (picture.state !== 'full') map.onUpdate = seen
 }
+
+// A finished part of the world (engine/ready-made/) names such a picture and does not hold it.
+export const pictureAddress = (map: T.Texture) => {
+  const picture = pictures.get(map)
+  return picture && { key: picture.key, file: picture.file }
+}
+const byFile = new Map<string, T.Texture>()
+export function pictureAt(key: string, file: string) {
+  let map = byFile.get(file)
+  if (!map) byFile.set(file, map = pictureInView(key, file))
+  return map.clone()
+}
+// For a texture that is not coming back.
+export function forgetPicture(map: T.Texture) { pictures.get(map)?.wearers.delete(map) }
 
 function seen(map: T.Texture) {
   if (quiet) { glimpsed.add(map); return }
