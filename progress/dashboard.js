@@ -2,7 +2,7 @@
 // and who works on what, and shows the work board: a small picture of every try with its score.
 // See docs-project/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
-import { headerSign, helperArt, helperNow, helperState } from './helper-sign.js'
+import { headerSign } from './helper-sign.js'
 import { portrait } from './portrait.js'
 
 const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -117,7 +117,7 @@ function helperCard(helper) {
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
-  // Under the hammer: every version of the object in hand, the oldest first, each with its score. The strip is drawn
+  // Every version of the object in hand, the oldest first, each with its score. The strip is drawn
   // again only when the list changed, so a picture that is open or scrolled to stays put.
   const versions = online && doing ? doing.versions || [] : [], listed = versions.map(shot => shot.id).join()
   $('helper-versions-box').hidden = !versions.length
@@ -125,16 +125,10 @@ function helperCard(helper) {
     $('helper-versions').dataset.listed = listed
     $('helper-versions').replaceChildren(...versions.map(shot => shotCard(shot, { title: doing.title })))
   }
-  $('helper-live').hidden = !online
+  $('helper-live').hidden = $('show-steps-line').hidden = !online
   $('keep').hidden = online && !$('keep').dataset.wanted
   if (!online && !$('keep').dataset.touched) $('keep').open = true
   if (!online) return
-  // The picture is drawn again only when its state changed, so the hammer does not start over at every reading.
-  if ($('helper-art').dataset.state !== helperState(helper)) {
-    $('helper-art').dataset.state = helperState(helper)
-    $('helper-art').replaceChildren(helperArt(helper, 76))
-  }
-  $('helper-now').textContent = helperNow(helper)
   began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
   $('helper-tokens').textContent = count(helper.tokens)
