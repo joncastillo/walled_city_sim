@@ -21,8 +21,9 @@ export * from './stair-tiles'
 export * from './nosing'
 export * from './workshop-floor'
 export * from './broken-plate'
+export * from './litter'
+import { scrap } from './litter'
 
-type Rand = () => number
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
 export const noise = (x: number, z: number) => {
   const i = Math.floor(x), k = Math.floor(z), u = x - i, v = z - k
@@ -442,127 +443,6 @@ export function wireShelf(wide = .42, long = .34) {
   for (let i = 0; i <= 14; i++) { const x = -wide / 2 + i * wide / 14; rod(g, [x, .012, -long / 2], [x, .012, long / 2], .0033, paint, 6) }
   for (const z of [-long / 2, 0, long / 2]) rod(g, [-wide / 2, .012, z], [wide / 2, .012, z], .007, paint, 8)
   for (const x of [-wide / 2, wide / 2]) rod(g, [x, .012, -long / 2], [x, .012, long / 2], .007, paint, 8)
-  return g
-}
-
-// ---- Litter. Invented wrappers and papers; no real brand or copied print. ----
-
-function sheet(w: number, d: number, crush: number, material: T.Material, r: Rand, cuts = 8) {
-  const geo = new T.PlaneGeometry(w, d, cuts, cuts)
-  geo.rotateX(-Math.PI / 2)
-  const p = geo.attributes.position, s = r() * 40
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i)
-    const fold = Math.abs(noise(x * 26 + s, z * 26) - .5) * 2, big = smooth(noise(x * 13, z * 13 + s), .3, .8)
-    p.setXYZ(i, x * (.66 + .6 * noise(x * 31 + s, z * 31)), .004 + (fold * .6 + big * .9) * crush, z * (.66 + .6 * noise(x * 29, z * 29 + s)))
-  }
-  geo.computeVertexNormals()
-  return new T.Mesh(geo, material)
-}
-
-let skins: Record<'paper' | 'wrapper' | 'film' | 'card', T.Material[]> | undefined
-function litterSkins() {
-  if (skins) return skins
-  const printed = (base: string, ink: string, band: string, seed: number) => new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .42, map: canvasMap(128, 96, c => {
-    const r = random(seed)
-    c.fillStyle = base; c.fillRect(0, 0, 128, 96)
-    c.fillStyle = band; c.fillRect(0, 8 + r() * 14, 128, 18 + r() * 16)
-    c.fillStyle = ink
-    for (let i = 0; i < 26; i++) c.fillRect(8 + r() * 108, 50 + r() * 38, 3 + r() * 16, 2 + r() * 3)
-    c.beginPath(); c.arc(34 + r() * 60, 28, 10 + r() * 8, 0, 7); c.fill()
-    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(40,30,18,.22)'; c.fillRect(r() * 128, r() * 96, 1 + r() * 6, 1 + r() * 4) }
-  }) })
-  const plain = (color: string, roughness: number, opacity = 1) => new T.MeshStandardMaterial({ color, roughness, side: T.DoubleSide, transparent: opacity < 1, opacity, depthWrite: opacity === 1 })
-  return skins = {
-    paper: [plain('#beb292', .78), plain('#94805c', .82), plain('#c8c2ae', .68), plain('#6f6048', .86)].map((m, i) => {
-      // Creases, print too faded to read, and brown water stains; flat facets catch the light like crushed paper.
-    m.flatShading = true
-    m.map = canvasMap(256, 192, c => {
-      const r = random(40 + i)
-      c.fillStyle = '#e8e4da'; c.fillRect(0, 0, 256, 192)
-      for (let k = 0; k < 7; k++) {
-        const x = r() * 256, y = r() * 192, far = 14 + r() * 60, stain = c.createRadialGradient(x, y, far * .6, x, y, far)
-        stain.addColorStop(0, 'rgba(110,84,44,.34)'); stain.addColorStop(1, 'rgba(110,84,44,0)')
-        c.fillStyle = stain; c.fillRect(x - far, y - far, far * 2, far * 2)
-      }
-      c.fillStyle = 'rgba(46,40,34,.42)'
-      for (let row = 0; row < 11; row++) for (let x = 20; x < 230; x += 8 + r() * 30) c.fillRect(x, 24 + row * 13, 6 + r() * 22, 3)
-      for (let k = 0; k < 40; k++) {
-        c.strokeStyle = k % 2 ? 'rgba(70,56,36,.35)' : 'rgba(255,255,250,.55)'; c.lineWidth = 1 + r() * 2
-        const x = r() * 256, y = r() * 192
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 90, y + (r() - .5) * 70); c.stroke()
-      }
-      for (let k = 0; k < 500; k++) { c.fillStyle = 'rgba(30,22,12,.4)'; c.fillRect(r() * 256, r() * 192, 1 + r() * 3, 1 + r() * 2) }
-    })
-      return m
-    }),
-    wrapper: [printed('#d8b62c', '#8c2318', '#f1e3a0', 3), printed('#e4e0d2', '#27507c', '#b23a2a', 5), printed('#5f8a3c', '#f0ead0', '#d8c24a', 8), printed('#a93a63', '#f3dfe6', '#6f2a52', 13)],
-    film: [plain('#b9bdbd', .14, .8), plain('#a88f90', .16, .85), plain('#d6d3c8', .34)],
-    card: [plain('#6e5335', .85), plain('#85694a', .8)],
-  }
-}
-
-// An empty carton, flaps sprung, lying where it was dropped.
-export function carton(size: number, seed: number) {
-  const g = new T.Group(), r = random(seed), skin = new T.MeshStandardMaterial({ color: ['#6e5335', '#85694a', '#57432c'][seed % 3], roughness: .85, side: T.DoubleSide,
-    map: dots('#d0c0a0', ['rgba(60,40,20,.3)', 'rgba(255,240,210,.25)'], seed + 3, 300, 10) })
-  const high = size * (.35 + r() * .4), deep = size * .75
-  const panel = (w: number, h: number, x: number, y: number, z: number, rx: number, ry: number, rz = 0) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), skin); m.position.set(x, y, z); m.rotation.set(rx, ry, rz, 'YXZ'); g.add(m)
-  }
-  panel(size, deep, 0, .006, 0, -Math.PI / 2, 0)
-  for (const s of [-1, 1]) {
-    panel(size, high, 0, high / 2, s * deep / 2, 0, 0)
-    panel(deep, high, s * size / 2, high / 2, 0, 0, Math.PI / 2)
-    panel(size, deep * .4, 0, high + .02, s * deep * (.5 + .12 * r()), -Math.PI / 2 + s * (.3 + r() * .7), 0)
-  }
-  return g
-}
-
-export type Scrap = 'paper' | 'wrapper' | 'film' | 'card' | 'can' | 'bottle' | 'stick' | 'crumbs'
-export function scrap(kind: Scrap, seed: number) {
-  const g = new T.Group(), r = random(seed), s = litterSkins()
-  const one = <V>(list: V[]) => list[Math.floor(r() * list.length)]
-  const metal = (color: string) => new T.MeshStandardMaterial({ color, roughness: .28, metalness: .7 })
-  if (kind === 'paper') g.add(sheet(.09 + r() * .15, .07 + r() * .13, .014 + r() * .042, one(s.paper), r, 5))
-  else if (kind === 'wrapper') g.add(sheet(.1 + r() * .08, .06 + r() * .04, .006 + r() * .012, one(s.wrapper), r))
-  else if (kind === 'film') g.add(sheet(.14 + r() * .14, .12 + r() * .1, .025 + r() * .035, one(s.film), r))
-  else if (kind === 'card') g.add(sheet(.16 + r() * .18, .12 + r() * .12, .004 + r() * .008, one(s.card), r))
-  else if (kind === 'can') {
-    rod(g, [-.055, .032, 0], [.055, .032, 0], .032, metal(one(['#8f2a20', '#aeb2ac', '#2f5c44', '#c29a2c'])), 14)
-    for (const x of [-.058, .058]) rod(g, [x - .003, .032, 0], [x + .003, .032, 0], .03, metal('#8d8f88'), 14)
-  } else if (kind === 'bottle') {
-    const glass = new T.MeshStandardMaterial({ color: one(['#2f5a3c', '#6b4418', '#7c948c']), roughness: .08, metalness: .25, transparent: true, opacity: .85 })
-    rod(g, [-.1, .032, 0], [.045, .032, 0], .032, glass, 14)
-    rod(g, [.045, .032, 0], [.08, .032, 0], .021, glass, 12)
-    rod(g, [.08, .032, 0], [.13, .032, 0], .011, glass, 10)
-    rod(g, [-.06, .032, 0], [.01, .032, 0], .0328, one(s.wrapper), 14)
-  } else if (kind === 'stick') {
-    // A thrown-away chopstick or a split sliver of bamboo, chopstick sized.
-    const half = .05 + r() * .06, thick = .0018 + r() * .0016, tone = one(['#8a6c40', '#948a70', '#5f5138'])
-    const bend = (r() - .5) * .012
-    rod(g, [-half, thick, 0], [0, thick, bend], thick, tone, 6)
-    rod(g, [0, thick, bend], [half, thick, bend * .4], thick * .75, tone, 6)
-  }
-  else for (let i = 0; i < 16; i++) {
-    const bit = new T.Mesh(new T.DodecahedronGeometry(.004 + r() * r() * .016), one([...s.paper, ...s.card]))
-    bit.position.set((r() - .5) * .22, .006, (r() - .5) * .22); bit.rotation.set(r() * 3, r() * 3, r() * 3); bit.scale.y = .45
-    g.add(bit)
-  }
-  return g
-}
-
-// A drift of litter over wide x long metres, thickest toward -X (put that side against a wall).
-export function litterDrift(wide: number, long: number, count: number, seed: number) {
-  const g = new T.Group(), r = random(seed)
-  const kinds: Scrap[] = ['paper', 'paper', 'paper', 'paper', 'wrapper', 'wrapper', 'wrapper', 'film', 'film', 'card', 'stick', 'stick', 'crumbs', 'crumbs', 'crumbs', 'crumbs', 'crumbs', 'crumbs']
-  const rare: Scrap[] = ['can', 'bottle']
-  for (let i = 0; i < count; i++) {
-    const thing = scrap(r() < .04 ? rare[i % 2] : kinds[Math.floor(r() * kinds.length)], seed * 100 + i)
-    thing.position.set(-wide / 2 + r() ** 1.7 * wide, .006 + r() * .006, (r() - .5) * long * (.8 + r() * .2))
-    thing.rotation.y = r() * 6.3
-    g.add(thing)
-  }
   return g
 }
 

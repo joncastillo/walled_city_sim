@@ -300,15 +300,8 @@ export function groundPieces(shell: T.Group) {
   }), piece)
   for (const [i, [side, x, z]] of [[-1, .68, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
 {
-    const drift = ground.litterDrift(.34, 1.15, 48, 11 + i), r = random(400 + i)
-    for (const scrap of drift.children) scrap.scale.setScalar(1.25)
-    // Crumpled paper and bags, the biggest things in the drifts of P23.
-    for (let k = 0; k < 6; k++) {
-      const wad = ground.wad(.025 + r() * .04, ['#a7a59c', '#6f6a5e', '#8b7d62', '#4a4e56'][k % 4], i * 10 + k, k % 4 === 0)
-      wad.position.set(-.14 + r() * r() * .24, .004, (r() - .5) * 1.05)
-      wad.rotation.y = r() * 6
-      drift.add(wad)
-    }
+    // Crumpled paper and bags are the biggest things in the drifts of P23.
+    const drift = ground.litterDrift(.34, 1.15, 48, 11 + i, { size: 1.15, wads: 6 })
     // Each scrap follows the floor under it, which dips and rises along the drift.
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
     put(skyLit(drift), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
