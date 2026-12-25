@@ -573,7 +573,11 @@ test('a rented machine\'s patch is listed until it is merged or dropped, and its
   assert.equal(await offered(), 0)
   assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id } })).status, 400)
   const sha = 'ab'.repeat(20)
+  const stored = (await call('GET', 'unmerged', { token: 'owner-key' })).data[0].patch
+  assert.equal((await call('GET', 'file/' + stored, { token: 'owner-key' })).status, 200)
   assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id, commit: sha } })).data.commit, sha)
+  // Once on main the stored patch is removed.
+  assert.equal((await call('GET', 'file/' + stored, { token: 'owner-key' })).status, 404)
   assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data, [])
   // Once merged the object is offered again. A patch that is dropped frees its object too.
   assert.equal(await offered(), 1)

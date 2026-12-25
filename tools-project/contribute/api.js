@@ -1054,7 +1054,11 @@ async function merged(request, env, now) {
   if (commit) {
     if (row.state === 'pending') await settle(env, row, true, now)
     await env.DB.prepare('update contributions set commit_sha=? where id=?').bind(commit, row.id).run()
-    return json({ id: row.id, state: 'accepted', commit })
+    // Its work is in the history of main now, so the stored patch is removed, unless another try that still waits
+    // sent the very same patch.
+    const shared = await env.DB.prepare('select 1 from contributions where patch=? and id<>? and commit_sha is null').bind(row.patch, row.id).first()
+    if (!shared) await env.FILES.delete(row.patch)
+    return json({ id: row.id, state: 'accepted', commit, removed: !shared })
   }
   await env.DB.prepare('update contributions set review_note=?, review_by=? where id=?').bind(unfit, row.state === 'accepted' ? DROPPED : row.review_by, row.id).run()
   return json({ id: row.id, state: row.state, unfit })
