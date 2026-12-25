@@ -13,11 +13,11 @@ import { hungBed } from '../../../components/household/hung-bed'
 import { bedOverBed } from '../../../components/household/hung-bed/over-bed'
 import { umbrella, umbrellaPeg } from '../../../components/household/umbrella'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
+import { windowBlind } from '../../../components/household/window-blind'
 import { plasticChair } from '../../../components/household/plastic-chair'
 import { plasticDrawers } from '../../../components/household/plastic-drawers'
 import { atticBags, atticHung } from '../../../components/household/attic-bags'
 import { familyWardrobe } from '../ground/kwong-ming/upper/family'
-import { flatDetails } from '../ground/kwong-ming/upper/flat-details'
 import { storage } from '../ground/kwong-ming/upper/storage'
 import { meisThings, meisTableTop, meisPantry } from './meis-things'
 import { washing } from '../../../components/household/washing'
@@ -54,12 +54,6 @@ function meiCage() {
     piece.add(tag(towels, 'home-towels'))
   }
   return piece
-}
-// Adds only those parts of a builder whose narration tag passes.
-function only(g: T.Group, keep: (doc: string) => boolean, build: (g: T.Group) => void) {
-  const all = new T.Group()
-  build(all)
-  for (const part of [...all.children]) if (keep(part.userData.doc)) g.add(part)
 }
 const middle = ([a, b, c, d]: number[]) => [(a + b) / 2, (c + d) / 2]
 const quarter = Math.PI / 2
@@ -112,8 +106,14 @@ export const oldHome: Record<string, () => T.Object3D> = {
   'mei-phone': () => cut(-9.61, 0, .6, quarter, phoneStand, .6),
   'mei-posters': () => cut(-10.11, 0, -.672, 0, g => posters(g)),
   'mei-calendar': () => cut(.07, 0, 2.07, -quarter, g => wallCalendar(g, { x: 0, side: 1, width: 0, y: 0 } as Parameters<typeof wallCalendar>[1], 1)),
-  // The paper blind that hung in the window.
-  'mei-shade': () => cut(-9.005, 0, -5.71, 0, g => only(g, doc => doc === 'home-window-shade', inner => flatDetails(inner, 0))),
+  // The thin cotton blind in the window. The wall face is 0.01 behind the item's origin and the rod 0.024 off it.
+  // The window is 1.2 wide, so the rod is long enough for both hooks to find wall. The shadows are of the bars
+  // build.ts puts across that window.
+  'mei-shade': loose(() => {
+    const g = windowBlind({ reach: .63, stand: .024, bars: [.31, .14, -.03, -.2] })
+    g.position.z = .014
+    return g
+  }, 'home-window-shade', 1.978),
   // The caged balcony outside the window: its back is the outer face of the wall.
   'mei-cage': meiCage,
   'mei-chair': loose(() => plasticChair('#56766c'), 'home-chairs'),
