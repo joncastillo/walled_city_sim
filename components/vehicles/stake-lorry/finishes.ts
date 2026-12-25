@@ -96,7 +96,7 @@ function screenFilm() {
       c.beginPath(); c.arc(x, y, far, -2.85, -.12); c.stroke()
     }
   }))
-  return new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .9 })
+  return new T.MeshStandardMaterial({ map, color: '#8a8a84', transparent: true, depthWrite: false, roughness: .95 })
 }
 
 export function finishes(color: string, number: string, sheet: string): Finishes {
@@ -108,7 +108,7 @@ export function finishes(color: string, number: string, sheet: string): Finishes
   const rope = matte('#a28f68', 1, 0, weave('#c9b98e', 5))
   return {
     paint: skin,
-    lining: matte('#3a3a35', .9),
+    lining: matte('#2b2b27', .9),
     rubber: new T.MeshStandardMaterial({ color: '#151514', roughness: .62, side: T.DoubleSide }),
     gap: matte('#0b0a09', .9),
     satin: gloss({ color: '#83847d', roughness: .38, metalness: .85 }, .8),
@@ -137,9 +137,9 @@ export function finishes(color: string, number: string, sheet: string): Finishes
     doorsign: doorSign(),
     chassis: matte('#4a4640', .72, .35, grain),
     liner: new T.MeshStandardMaterial({ color: '#15130f', roughness: 1, side: T.DoubleSide }),
-    glass: pane({ color: '#000000', opacity: .2, roughness: .03 }, 3.2),
+    glass: pane({ color: '#000000', opacity: .26, roughness: .03 }, 1.5),
     screenfilm: screenFilm(),
-    seat: matte('#4b4238', .55),
+    seat: matte('#332c25', .55),
     towel: matte('#ffffff', 1, 0, upright(canvasMap(64, 64, c => {
       c.fillStyle = '#c9c4b4'; c.fillRect(0, 0, 64, 64)
       c.fillStyle = '#48667a'; for (const y of [8, 16, 46]) c.fillRect(0, y, 64, 4)
