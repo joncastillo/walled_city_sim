@@ -43,7 +43,8 @@ function cut(x: number, y: number, z: number, yaw: number, build: (g: T.Group) =
 }
 // The cage with Mei's towels modelled and pegged, in place of the flat ones.
 function meiCage() {
-  const piece = cut(-9.28, homeY, flat[2] - partition, 0, homeCage)
+  // Building 1's window (rooms/side-home) as the cage sees it, the cage hanging .15 east of the window's middle.
+  const piece = cut(-9.28, homeY, flat[2] - partition, 0, g => homeCage(g, [-.45, .75, .9, 2.15]))
   const towels = new T.Group(), old: T.Mesh[] = []
   if (washing(towels, 'mei-wash-cage')) {
     piece.traverse(o => { if (o instanceof T.Mesh && o.userData.doc === 'home-towels') old.push(o) })

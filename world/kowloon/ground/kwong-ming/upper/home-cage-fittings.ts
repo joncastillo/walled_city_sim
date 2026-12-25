@@ -2,11 +2,14 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { aged } from '../../../../../materials/oxidation'
+import { reclaimed } from '../../../../../materials/reclaimed'
 
 // The ironwork and belongings that make the welded cage read as built and lived in. Same frame as homeCage: the wall is z = 0, out is -z,
 // the floor plate's top is y = .62 and the front bars stand at z = -.79.
 
-export function cageFittings(g: T.Group, metal: T.Material, rail: T.Material) {
+export type Opening = [left: number, right: number, sill: number, head: number]
+
+export function cageFittings(g: T.Group, metal: T.Material, rail: T.Material, opening: Opening) {
   const rust = aged('#7a4b2c')
   const bolt = (x: number, y: number, z: number) => rod(g, [x, y, z], [x, y, z - .012], .009, rust, 6)
   // Flange plates where the frame and its braces are anchored to the wall.
@@ -26,7 +29,8 @@ export function cageFittings(g: T.Group, metal: T.Material, rail: T.Material) {
   const shackle = new T.Mesh(new T.TorusGeometry(.015, .004, 6, 14, Math.PI), aged('#9a9a92'))
   shackle.position.set(.888, 1.41, -.828)
   g.add(shackle)
-  // Hooks that carry the drying pole, and a second thin pole outside the bars.
+  // Hooks that carry the drying pole, each over a flat welded across the side bars, and a second thin pole outside.
+  for (const x of [-1.34, 1.34]) box(g, [x, 1.99, -.455], [.012, .018, .15], metal)
   for (const x of [-1.33, 1.33]) wire(g, [[x, 1.99, -.48], [x, 1.93, -.46], [x, 1.922, -.48], [x, 1.94, -.502]], .004, rust)
   rod(g, [-1.52, 1.035, -.835], [1.47, 1.06, -.835], .013, '#9a8356', 8)
   for (const x of [-1.07, -.13, .2, 1.21]) rod(g, [x, 1.028, -.835], [x, 1.068, -.835], .016, '#4a3a26', 8)
@@ -39,14 +43,14 @@ export function cageFittings(g: T.Group, metal: T.Material, rail: T.Material) {
   lip.rotation.x = Math.PI / 2
   lip.position.set(.75, .694, -.24)
   g.add(lip)
-  const wood = aged('#7b5c3a')
+  const wood = reclaimed(2)
   box(g, [.3, .834, -.2], [.27, .028, .2], wood)
   for (const x of [-.1, .1]) for (const z of [-.06, .06]) rod(g, [.3 + x, .824, -.2 + z], [.3 + x * 1.3, .616, -.2 + z * 1.35], .012, wood, 6)
-  wallStains(g)
+  wallStains(g, opening)
 }
 
 // Shade held under the roof and behind the floor, and rust washed down the wall from every anchor.
-function wallStains(g: T.Group) {
+function wallStains(g: T.Group, [left, right, sill, head]: Opening) {
   const w = 3.1, h = 3, top = 2.4, r = random(131)
   const map = canvasMap(512, 512, c => {
     const x = (m: number) => (m / w + .5) * 512, y = (m: number) => (top - m) / h * 512
@@ -67,6 +71,8 @@ function wallStains(g: T.Group) {
       c.fillStyle = run
       c.fillRect(px, y(ay), 1 + r() * 3.5, length / h * 512)
     }
+    // Nothing is painted over the window: there is no wall there to stain. The canvas runs from the frame's +x.
+    c.clearRect(x(-right), y(head), x(-left) - x(-right), y(sill) - y(head))
   })
   // The plane stands just off the wall and faces out, so its left is the frame's +x.
   const stains = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false }))
