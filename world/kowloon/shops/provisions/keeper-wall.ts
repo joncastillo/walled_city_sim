@@ -5,7 +5,8 @@ import { longjingTin } from './longjing-tin'
 //longjing>
 import { sections } from '../shared/said'
 import * as T from 'three'
-import { boxFan } from '../../../../components/household/box-fan'
+import { boxFan, cordExit } from '../../../../components/household/box-fan'
+import { guardRibbons } from '../../../../components/household/box-fan/ribbons'
 import { cigaretteCase } from '../../../../components/retail/cigarette-case'
 import { plankShelf } from '../../../../components/retail/plank-shelf'
 import { driedJar } from '../../../../components/retail/dried-jar'
@@ -61,25 +62,12 @@ export function keeperWall(g: T.Group) {
   fan.position.set(crate[0], .52, crate[1])
   fan.rotation.y = Math.PI
   g.add(fan)
-  // Red ribbons tied to the guard, to show whether it is turning. The power is off: they hang limp and twisted.
-  for (const [dx, long] of [[-.07, .2], [.047, .26], [.1, .17]]) {
-    const strip = new T.PlaneGeometry(.014, long, 2, 18), at = strip.attributes.position
-    for (let i = 0; i < at.count; i++) {
-      const down = .5 - at.getY(i) / long, x = at.getX(i), turn = down * down * (3.4 + dx * 20)
-      // Twisting more toward the frayed end, and swinging a little aside.
-      at.setX(i, x * Math.cos(turn) + Math.sin(down * 5 + dx * 60) * .009 * down)
-      at.setY(i, at.getY(i) - (down > .99 && Math.abs(x) < .001 ? .014 : 0))
-      at.setZ(i, x * Math.sin(turn) - .03 * down * down + Math.sin(down * 9 + dx * 40) * .006)
-    }
-    strip.computeVertexNormals()
-    const ribbon = new T.Mesh(strip, new T.MeshStandardMaterial({ color: '#a3241c', roughness: .7, side: T.DoubleSide }))
-    ribbon.position.set(crate[0] + dx, .83 - long / 2, crate[1] - .09)
-    g.add(ribbon)
-    // The knot round the wire.
-    box(g, [crate[0] + dx, .831, crate[1] - .09], [.012, .006, .008], '#8f1e18')
-  }
+  // Red ribbons tied to the guard, to show whether it is turning. The power is off: they hang limp.
+  fan.add(guardRibbons(.5, [[.07, .2, 2], [-.047, .26, 1], [-.1, .17, 3]]))
   said('shop-box-fan')
-  wire(g, [[4.3, .6, 2.34], [4.44, .3, 2.4], [4.5, .02, 2.3], [4.6, .3, 2.425], [4.626, .7, 2.428], [4.626, .848, 2.414]], .0045, '#2c2822')
+  // The flex leaves the back of the case, rests on the crate's edge, drops to the floor and climbs to the socket.
+  const [cx, cy, cz] = cordExit(), out: [number, number, number] = [crate[0] - cx, .52 + cy, crate[1] - cz]
+  wire(g, [out, [4.335, .553, 2.33], [4.37, .526, 2.39], [4.42, .47, 2.406], [4.45, .25, 2.408], [4.48, .03, 2.39], [4.52, .006, 2.375], [4.56, .05, 2.395], [4.6, .3, 2.425], [4.626, .7, 2.428], [4.626, .848, 2.414]], .0045, '#2c2822')
   const socket = wallSocket()
   socket.position.set(4.62, .9, 2.44)
   socket.rotation.y = Math.PI

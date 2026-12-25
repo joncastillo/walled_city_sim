@@ -3,6 +3,7 @@ import { box, paint, random, rod, wire, type XYZ } from '../../../engine/objects
 import { canvasMap } from '../../../materials/canvas-map'
 import { badge } from '../crt/case'
 import { casing, enamel } from './casing'
+import { frontDome, frontRim, frontRings, guardRadius, ringRadius } from './guard'
 
 const chrome = new T.MeshStandardMaterial({ color: '#b9bab0', roughness: .34, metalness: .72 })
 const alloy = new T.MeshStandardMaterial({ color: '#7f9aa0', roughness: .38, metalness: .55, side: T.DoubleSide })
@@ -27,7 +28,7 @@ function bladeShape(length: number) {
 function guard(g: T.Group, y: number, radius: number, rim: number, dome: number, rings: number) {
   const z = (d: number) => rim + dome * (1 - (d / radius) ** 2)
   for (let i = 1; i <= rings; i++) {
-    const r = radius * (.22 + .78 * i / rings)
+    const r = ringRadius(radius, i, rings)
     const ring = new T.Mesh(new T.TorusGeometry(r, i === rings ? .0036 : .0017, 5, 48), chrome)
     ring.position.set(0, y, z(r))
     g.add(ring)
@@ -50,14 +51,14 @@ function weather(g: T.Group, size: number, mouth: number) {
       box(g, [s * (half + .0032), y, -.03], [.0006, .0016, .009], paint('#3a372e'))
     }
   }
-  lint ??= new T.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 64, c => {
+  lint ??= new T.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, side: T.DoubleSide, map: canvasMap(256, 128, c => {
     const r = random(517)
-    for (let i = 0; i < 520; i++) {
-      // Matted fibres, thick in the middle of the tuft and thinning to single hairs.
-      const x = 64 + (r() - .5) * r() * 124, y = 40 + (r() - .5) * r() * 46
-      c.strokeStyle = `rgba(${58 + r() * 50 | 0},${50 + r() * 42 | 0},${36 + r() * 30 | 0},${.55 + r() * .45})`
-      c.lineWidth = 1 + r() * 1.4
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 14, y + r() * 9, x + (r() - .5) * 20, y + (r() - .3) * 14); c.stroke()
+    for (let i = 0; i < 1100; i++) {
+      // Matted grey fibres, thick in the middle of the tuft and thinning to single hairs.
+      const x = 128 + (r() - .5) * r() * 248, y = 76 + (r() - .5) * r() * 92, v = 92 + r() * 62 | 0
+      c.strokeStyle = `rgba(${v},${v - 7},${v - 20},${.2 + r() * .42})`
+      c.lineWidth = .7 + r() * 1.1
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 26, y + r() * 14, x + (r() - .5) * 38, y + (r() - .3) * 22); c.stroke()
     }
   }) })
   const r = random(911)
@@ -69,6 +70,57 @@ function weather(g: T.Group, size: number, mouth: number) {
     tuft.rotation.z = a + Math.PI / 2 + (r() - .5) * .3
     g.add(tuft)
   }
+}
+
+const rubber = new T.MeshStandardMaterial({ color: '#1d1c19', roughness: .72 })
+
+// Where the flex leaves the back of the case, in the fan's own space. A location runs its own wire from here.
+export const cordExit = (size = .5): XYZ => [-size * .2, size * .08, -.084]
+
+// The ribbed rubber sleeve that takes the strain off the flex.
+function grommet(g: T.Group, size: number) {
+  const [x, y, z] = cordExit(size)
+  rod(g, [x, y, -.067], [x, y, -.071], .011, rubber, 14)
+  for (let i = 0; i < 3; i++) rod(g, [x, y, -.071 - i * .0045], [x, y, -.0742 - i * .0045], .0078 - i * .001, rubber, 12)
+  rod(g, [x, y, -.07], [x, y, z], .0052, rubber, 10)
+}
+
+// Four pressed tabs screwed over the guard's rim hold it to the case.
+function clips(g: T.Group, size: number, finish: T.Material) {
+  const radius = guardRadius(size)
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a), y = Math.sin(a)
+    const at = (d: number, z: number): XYZ => [x * d, size / 2 + y * d, z]
+    box(g, at(radius + .006, .0742), [.024, .013, .003], finish).rotation.z = a
+    rod(g, at(radius + .011, .0755), at(radius + .011, .0778), .0042, chrome, 10)
+    box(g, at(radius + .011, .078), [.0064, .0012, .0004], paint('#3a372e')).rotation.z = a * 3.1
+  }
+}
+
+// Grey fur that settles on the flat top, with finger wipes round the handle.
+let dust: T.MeshStandardMaterial | undefined
+function topDust(g: T.Group, size: number) {
+  dust ??= new T.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, map: canvasMap(512, 128, c => {
+    c.scale(2, 2)
+    const r = random(1289)
+    for (let i = 0; i < 9000; i++) {
+      // Thickest toward the back, where a cloth seldom reaches.
+      const x = 6 + r() * 244, y = 4 + r() ** 1.7 * 54
+      c.fillStyle = `rgba(${150 + r() * 40 | 0},${138 + r() * 36 | 0},${112 + r() * 30 | 0},${.07 + r() * .2})`
+      c.fillRect(x, y, .5 + r(), .5 + r() * .7)
+    }
+    c.globalCompositeOperation = 'destination-out'
+    c.lineCap = 'round'
+    for (const x of [70, 176, 188]) {
+      c.strokeStyle = 'rgba(0,0,0,.8)'
+      c.lineWidth = 9
+      c.beginPath(); c.moveTo(x, 62); c.quadraticCurveTo(x + 8, 40, x + 22, 30); c.stroke()
+    }
+  }) })
+  const film = new T.Mesh(new T.PlaneGeometry(size * .84, .116), dust)
+  film.rotation.x = -Math.PI / 2
+  film.position.y = size + .0008
+  g.add(film)
 }
 
 // A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it,
@@ -84,7 +136,9 @@ export function boxFan(size = .5, tint = '#8a9477', handle = true) {
   const lip = new T.Mesh(new T.TorusGeometry(mouth + .004, .006, 6, 48), shell)
   lip.position.set(0, half, .068)
   g.add(lip)
-  guard(g, half, mouth + .006, .07, .014, 7)
+  guard(g, half, guardRadius(size), frontRim, frontDome, frontRings)
+  clips(g, size, shell)
+  grommet(g, size)
   guard(g, half, mouth, -.064, -.008, 4)
   // Motor can behind the blades, carried on two flat straps.
   rod(g, [0, half, -.058], [0, half, -.012], size * .11, '#24241f', 20)
@@ -114,12 +168,14 @@ export function boxFan(size = .5, tint = '#8a9477', handle = true) {
     box(g, [kx, ky + size * .016, .0885], [.004, size * .034, .002], '#ddd6bd')
     for (const dx of [-1, 0, 1]) box(g, [kx + dx * size * .048, ky + size * (dx ? .052 : .066), .069], [.006, .006, .001], paint(dx > 0 ? '#9c3024' : '#24231e'))
   }
-  // A carrying handle and two bar feet.
+  // A wire carrying handle. The bar feet come with the case.
   const grip = size * .17
-  for (const s of [-1, 1]) {
-    box(g, [s * half * .66, .006, 0], [.035, .012, .19], '#1b1a15')
-    if (handle) rod(g, [s * grip, size - .008, 0], [s * grip * .85, size + .03, 0], .007, chrome, 10)
+  if (handle) {
+    for (const s of [-1, 1]) rod(g, [s * grip, size - .008, 0], [s * grip * .85, size + .03, 0], .007, chrome, 10)
+    rod(g, [-grip * .85, size + .03, 0], [grip * .85, size + .03, 0], .011, '#1b1a15', 12)
+    // The wire legs turn in riveted bosses.
+    for (const s of [-1, 1]) rod(g, [s * grip, size - .002, 0], [s * grip, size + .004, 0], .012, chrome, 14)
+    topDust(g, size)
   }
-  if (handle) rod(g, [-grip * .85, size + .03, 0], [grip * .85, size + .03, 0], .011, '#1b1a15', 12)
   return g
 }
