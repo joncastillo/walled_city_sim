@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../engine/objects'
-import { aged } from '../../../materials/oxidation'
 import { canvasMap } from '../../../materials/canvas-map'
+import { pebbled } from '../../../materials/pebbled-glass'
 import { roomGlow, wallShade } from '../opening-light'
 
 // Old green paint on steel: chipped to grey primer, with rust bleeding from the chips.
@@ -32,52 +32,27 @@ function paintedSteel(seed: number) {
   return made
 }
 
-// Pebbled obscure glass. The room behind is painted soft, then each pressed dome shows its own shifted piece of it.
-export function pebbled(r: () => number, warm: number, lift: number) {
-  const room = document.createElement('canvas'); room.width = room.height = 256
-  const b = room.getContext('2d')!
-  const sky = b.createLinearGradient(0, 0, 0, 256)
-  sky.addColorStop(0, '#2c3a36'); sky.addColorStop(.55, '#54685f'); sky.addColorStop(1, '#27302a')
-  b.fillStyle = sky; b.fillRect(0, 0, 256, 256)
-  const soft = (x: number, y: number, R: number, tone: string) => {
-    const g = b.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, tone); g.addColorStop(1, 'rgba(60,70,60,0)')
-    b.fillStyle = g; b.fillRect(x - R, y - R, R * 2, R * 2)
-  }
-  // A lamp deep in the room, washing hung up to dry and the bars of a window behind it.
-  soft(60 + r() * 140, 50 + r() * 100, 90 + r() * 60, 'rgba(236,196,120,' + warm + ')')
-  for (let i = 0; i < 3; i++) { const x = r() * 230, y = 40 + r() * 80; b.fillStyle = ['rgba(150,160,170,.45)', 'rgba(122,60,46,.5)', 'rgba(190,184,160,.35)'][i]; b.filter = 'blur(5px)'; b.fillRect(x, y, 24 + r() * 40, 60 + r() * 110); b.filter = 'none' }
-  b.filter = 'blur(3px)'; b.fillStyle = 'rgba(12,16,12,.6)'
-  b.fillRect(40 + r() * 170, 0, 8, 256)
-  b.fillRect(0, 70 + r() * 110, 256, 10); b.filter = 'none'
-  const heights = document.createElement('canvas'); heights.width = heights.height = 256
-  const h = heights.getContext('2d')!
-  h.fillStyle = '#505050'; h.fillRect(0, 0, 256, 256)
-  const map = canvasMap(256, 256, c => {
-    c.drawImage(room, 0, 0)
-    // Obscure glass turns the light behind it milky.
-    c.fillStyle = 'rgba(178,190,186,.46)'; c.fillRect(0, 0, 256, 256)
-    // Crinkled grain pressed into the glass: small ragged facets of uneven size, each bending its own bit of the room.
-    for (let y = 0; y < 262; y += 6.4) for (let x = 0; x < 262; x += 6.4) {
-      const cx = x + (r() - .5) * 6, cy = y + (r() - .5) * 6, R = 2.2 + r() * 2.8, turn = r() * 6.3
-      c.beginPath()
-      for (let k = 0; k < 6; k++) { const a = turn + k * 1.047, d = R * (.65 + r() * .6); c.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d) }
-      c.closePath()
-      const tone = r()
-      c.fillStyle = tone < .3 ? 'rgba(30,40,36,.3)' : tone < .72 ? 'rgba(226,234,228,' + (.1 + r() * .3) + ')' : 'rgba(128,142,136,.22)'
-      c.fill()
-      if (r() < .4) { c.fillStyle = 'rgba(250,252,246,' + (.25 + r() * .45) + ')'; c.fillRect(cx - 1, cy - R * .6, 1 + r(), 1 + r()) }
-      const d = h.createRadialGradient(cx, cy, 0, cx, cy, R * 1.3); d.addColorStop(0, 'rgba(244,244,244,' + (.5 + r() * .5) + ')'); d.addColorStop(1, 'rgba(80,80,80,0)'); h.fillStyle = d; h.fillRect(cx - R * 1.3, cy - R * 1.3, R * 2.6, R * 2.6)
+// Old brown packing tape: torn across at both ends, creased, dusty at the edges.
+function tapeStrip(seed: number) {
+  const r = random(seed)
+  const map = canvasMap(256, 64, c => {
+    c.clearRect(0, 0, 256, 64)
+    c.fillStyle = 'rgba(122,92,48,.82)'; c.beginPath()
+    for (let y = 4; y <= 60; y += 7) c.lineTo(3 + r() * 12, y)
+    for (let y = 60; y >= 4; y -= 7) c.lineTo(253 - r() * 12, y + (r() - .5) * 3)
+    c.fill()
+    c.globalCompositeOperation = 'source-atop'
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 256
+      c.strokeStyle = i % 2 ? 'rgba(214,182,122,.4)' : 'rgba(56,38,16,.4)'; c.lineWidth = .6 + r() * 2
+      c.beginPath(); c.moveTo(x, r() * 30); c.lineTo(x + (r() - .5) * 26, 34 + r() * 30); c.stroke()
     }
-    // Soot settles along the bottom and in the corners; rain leaves pale runs.
-    const low = c.createLinearGradient(0, 150, 0, 256); low.addColorStop(0, 'rgba(46,36,18,0)'); low.addColorStop(1, 'rgba(46,36,18,.78)'); c.fillStyle = low; c.fillRect(0, 150, 256, 106)
-    for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256]]) { const g = c.createRadialGradient(x, y, 0, x, y, 110); g.addColorStop(0, 'rgba(26,22,12,.7)'); g.addColorStop(1, 'rgba(26,22,12,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256) }
-    // Black flecks of fly dirt and soot sit in the hollows, and a film of dust greys the middle.
-    for (let i = 0; i < 230; i++) { c.fillStyle = 'rgba(14,14,10,' + (.3 + r() * .6) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * r() < .5 ? r() * 256 : 150 + r() * 106, .5 + r() ** 3 * 3, .5 + r() ** 3 * 2.4, r() * 3, 0, 7); c.fill() }
-    for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 160, len = 30 + r() * 110, g = c.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, 'rgba(196,196,176,0)'); g.addColorStop(1, 'rgba(196,196,176,.24)'); c.fillStyle = g; c.fillRect(x, y, 1 + r() * 2.5, len) }
+    c.fillStyle = 'rgba(40,30,16,.45)'; c.fillRect(0, 4, 256, 4); c.fillRect(0, 56, 256, 4)
+    for (let i = 0; i < 420; i++) { c.fillStyle = 'rgba(30,24,14,' + r() * .5 + ')'; c.fillRect(r() * 256, r() * 64, 1 + r(), 1 + r()) }
+    c.globalCompositeOperation = 'source-over'
   })
-  const relief = new T.CanvasTexture(heights)
-  return new T.MeshStandardMaterial({ map, bumpMap: relief, bumpScale: 1.3, roughness: .2, metalness: .1,
-    emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lift })
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  return new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .34, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .05 })
 }
 
 // Cement cast in place: mottled and sooty in the pits.
@@ -146,7 +121,6 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   // Iron fittings gone brown, bright only where hands have rubbed them.
   const brassWorn = new T.MeshStandardMaterial({ map: paintedSteel(seed + 2).map, color: '#c29a68', roughness: .36, metalness: .6, emissive: '#2a1c0c', emissiveIntensity: .25 })
   const cement = castCement(seed + 3)
-  const glass = (warm: number, lift: number) => pebbled(r, warm, lift)
   // A rolled steel section: a flat flange with a narrower rib standing off it. Rails sit a little prouder than
   // stiles, so no two faces share a plane where they cross.
   const stile = (p: T.Object3D, x: number, low: number, top: number, z = 0) => {
@@ -158,8 +132,8 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
     box(p, [(left + right) / 2, y, z + .0135], [right - left - .034, .011, .009], steel)
   }
   // A pane set in its bead of old putty.
-  const pane = (p: T.Object3D, x: number, y: number, w: number, h: number, mat: T.Material) => {
-    box(p, [x, y, -.01], [w, h, .008], mat)
+  const pane = (p: T.Object3D, x: number, y: number, w: number, h: number, warm: number, lift: number, crack?: [number, number]) => {
+    box(p, [x, y, -.01], [w, h, .008], pebbled(r, warm, lift, w, h, crack))
     for (const s of [-1, 1]) {
       rod(p, [x + s * (w / 2 - .004), y - h / 2 + .004, -.004], [x + s * (w / 2 - .004), y + h / 2 - .004, -.004], .0055, putty, 6)
       rod(p, [x - w / 2 + .004, y + s * (h / 2 - .004), -.004], [x + w / 2 - .004, y + s * (h / 2 - .004), -.004], .0055, putty, 6)
@@ -168,26 +142,26 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   const upper = new T.Group(); upper.position.y = .425; o.add(upper)
   for (const x of [-.15, .15]) stile(upper, x, 0, height - .413)
   for (const y of [.275, .615, height - .425]) rail(upper, -.163, .163, y)
-  for (const [low, top] of [[0, .275], [.275, .615], [.615, height - .425]]) pane(upper, 0, (low + top) / 2, .27, top - low - .03, glass(.75, .2))
+  for (const [low, top] of [[0, .275], [.275, .615], [.615, height - .425]]) pane(upper, 0, (low + top) / 2, .27, top - low - .03, .75, .2, low === .275 ? [.6, .28] : undefined)
   // The lowest light is wider than the column above it. Its frame beds on the sill.
   const foot = new T.Group(); o.add(foot)
-  pane(foot, -.09, .245, .47, .35, glass(.4, .17))
+  pane(foot, -.09, .245, .47, .35, .4, .17)
   for (const y of [.063, .425]) rail(foot, -.34, .16, y, .006)
   for (const x of [-.335, .155]) stile(foot, x, .047, .42, .002)
   // The frame the open leaf closes into, and the room behind it with two security bars.
   stile(o, -.515, .405, height + .045)
   rail(o, -.533, -.345, .425, .008)
   rail(o, -.533, .17, height + .036, .002)
-  const room = roomGlow(o, .365, height - .39, { x: -.335, y: (height + .43) / 2, z: -.035, seed: seed + 4, tone: [128, 100, 70] }).material
+  const room = roomGlow(o, .365, height - .39, { x: -.335, y: (height + .43) / 2, z: -.035, seed: seed + 4, tone: [128, 100, 70], lampAt: [.3, .4] }).material
   // A lamp is on somewhere inside, so the opening is dim rather than a black hole.
-  room.emissive.set('#ffffff'); room.emissiveMap = room.map; room.emissiveIntensity = .22
-  for (const x of [-.42, -.27]) rod(o, [x, .43, -.02], [x, height + .03, -.02], .007, steel, 8)
+  room.emissive.set('#ffffff'); room.emissiveMap = room.map; room.emissiveIntensity = .55
+  for (const x of [-.472, -.29]) rod(o, [x, .43, -.02], [x, height + .03, -.02], .007, steel, 8)
 
   const leaf = new T.Group(); leaf.position.set(-.175, .46, .01); leaf.rotation.y = open; o.add(leaf)
   const inner = new T.Group(); inner.position.y = -.46; leaf.add(inner)
   for (const x of [-.34, 0]) stile(inner, x, .44, height + .012)
   for (const y of [.46, .76, 1.08, height - .004]) rail(inner, -.345, .005, y)
-  for (const [low, top] of [[.46, .76], [.76, 1.08], [1.08, height - .004]]) pane(inner, -.17, (low + top) / 2, .31, top - low - .028, glass(.2, .11))
+  for (const [low, top] of [[.46, .76], [.76, 1.08], [1.08, height - .004]]) pane(inner, -.17, (low + top) / 2, .31, top - low - .028, .2, .11)
   // Butt hinges on the hung side and a cockspur handle.
   for (const y of [.58, height - .14]) {
     rod(o, [-.175, y - .045, .032], [-.175, y + .045, .032], .01, steel, 10)
@@ -209,9 +183,12 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   rod(o, [.13, .44, .015], [.13, .44, .043], .007, steel, 8)
   // Shade where the frame stands off the wall.
   wallShade(o, .72, height, { x: -.18, y: height / 2 + .02, z: -.042, strength: .55 })
-  // A pane cracked and held with brown tape.
-  const tape = new T.MeshStandardMaterial({ color: '#6e5830', roughness: .35, transparent: true, opacity: .5, depthWrite: false, emissive: '#140e06' })
-  for (const [x, y, turn, len] of [[.03, .93, .68, .17], [-.02, .965, -.5, .08]] as const) box(upper, [x, y - .425, -.0045], [len, .034, .001], tape).rotation.z = turn
+  // The cracked pane is held with two strips of brown tape, one lapped over the other, clear of the glass.
+  for (const [x, y, turn, len, z, mark] of [[.03, .93, .68, .17, -.0054, 4], [-.012, .962, -.5, .085, -.0046, 5]] as const) {
+    const strip = new T.Mesh(new T.PlaneGeometry(len, .036), tapeStrip(seed + mark))
+    strip.position.set(x, y - .425, z); strip.rotation.z = turn
+    upper.add(strip)
+  }
   // A weathered cement sill, sloped to throw water off a drip lip, and a thin lintel over the head.
   moulding(o, -.548, .183, [[-.04, -.028], [.066, -.028], [.072, -.04], [.096, -.036], [.096, .03], [.088, .037], [.03, .047], [-.04, .047]], cement)
   moulding(o, -.548, .183, [[-.04, height + .053], [.04, height + .053], [.046, height + .06], [.046, height + .085], [-.04, height + .108]], cement)

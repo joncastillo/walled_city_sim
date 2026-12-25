@@ -2,12 +2,19 @@ import * as T from 'three'
 import { wire, type XYZ } from '../../../../engine/objects'
 
 // Potted greenery for the road front's cages: folded leaves and plants on arching stems.
-// A pointed leaf of unit length, folded along its midrib.
+// A pointed leaf of unit length: rounded shoulders, folded along its midrib, the tip curling back.
 export const leafBlade = (() => {
+  const half = [[0, -.5, 0], [.2, -.34, .05], [.31, -.1, .09], [.27, .16, .07], [.13, .36, .01], [0, .5, -.07]]
+  const at: number[] = [], uv: number[] = [], index: number[] = []
+  half.forEach(([w, y, z], i) => {
+    const spine = -.04 * Math.max(0, y) * 2
+    for (const [x, up] of [[-w, z], [0, spine - (i === 5 ? .03 : 0)], [w, z]]) { at.push(x, y, up); uv.push(x + .5, y + .5) }
+    if (i) for (const s of [0, 1]) { const p = (i - 1) * 3 + s; index.push(p, p + 1, p + 4, p, p + 4, p + 3) }
+  })
   const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute([0, -.5, 0, .32, -.08, .1, 0, .5, 0, -.32, -.08, .1], 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute([.5, 0, 1, .4, .5, 1, 0, .4], 2))
-  g.setIndex([0, 1, 2, 0, 2, 3])
+  g.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
   g.computeVertexNormals()
   return g
 })()

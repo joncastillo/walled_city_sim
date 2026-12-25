@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../engine/objects'
-import { dots, grit, scrap } from './index'
+import { scrap } from './index'
+import { oldTimber, rustIron, scrapSkin, type Scraps } from './grille-skins'
 import { grilleFinds } from './grille-finds'
 
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
@@ -12,106 +13,142 @@ const noise = (x: number, z: number) => {
 const fbm = (x: number, z: number) => noise(x, z) * .55 + noise(x * 2.3 + 7, z * 2.3 + 3) * .3 + noise(x * 5.1 + 1, z * 5.1 + 9) * .15
 const smooth = T.MathUtils.smoothstep
 
+// The height of the sagging mesh over the floor, so that whatever is left on it can rest there.
+export function grilleHeight(wide: number, long: number, high: number, seed: number) {
+  const span = long / Math.max(1, Math.round(long / .9))
+  return (x: number, z: number) => {
+    const t = ((z + long / 2) / span) % 1
+    // Flat where the beams and edge angles hold it, loose between them.
+    const loose = Math.sin(Math.PI * t), held = Math.min(1, Math.max(0, wide / 2 - Math.abs(x)) * 8)
+    return high - .11 * loose * Math.max(0, 1 - (2 * x / wide) ** 2) + (noise(x * 3 + seed, z * 3) - .5) * .035 * loose * held
+  }
+}
+
 // A wire grille stretched over a courtyard to catch what the flats above throw out (P32). Origin at the
 // courtyard floor; the mesh hangs at `high` between beams that run wall to wall along X. It sags between
 // them, carries clumped rubbish with gaps the light gets through, and drips rags and film underneath.
 export function rubbishGrille(wide: number, long: number, high: number, seed: number, clear: (x: number, z: number) => number = () => 0) {
   const g = new T.Group(), r = random(seed), span = long / Math.max(1, Math.round(long / .9))
-  const yAt = (x: number, z: number) => {
-    const t = ((z + long / 2) / span) % 1
-    return high - .11 * Math.sin(Math.PI * t) * (1 - (2 * x / wide) ** 2) + (noise(x * 3 + seed, z * 3) - .5) * .035
-  }
-  const iron = new T.MeshStandardMaterial({ color: '#6d665a', roughness: .42, metalness: .75, bumpMap: grit(seed, 4), bumpScale: 1 })
-  const at = new T.Object3D(), along = new T.Vector3(1, 0, 0), way = new T.Vector3()
+  const yAt = grilleHeight(wide, long, high, seed)
+  const iron = rustIron(seed)
+  const at = new T.Object3D(), up = new T.Vector3(0, 1, 0), way = new T.Vector3()
   const instanced = (geo: T.BufferGeometry, material: T.Material, count: number, place: (i: number, mesh: T.InstancedMesh) => void) => {
     const mesh = new T.InstancedMesh(geo, material, count)
     for (let i = 0; i < count; i++) { at.rotation.set(0, 0, 0); at.scale.set(1, 1, 1); place(i, mesh); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix) }
     g.add(mesh)
   }
-  // Each wire is short straight pieces laid along the sag.
-  const mesh = (cell: number, alongX: boolean) => {
-    const across = Math.round((alongX ? long : wide) / cell), steps = Math.round((alongX ? wide : long) / cell)
-    const step = (alongX ? wide : long) / steps
-    instanced(new T.BoxGeometry(1, .008, .008), iron, (across + 1) * steps, i => {
-      const line = -(alongX ? long : wide) / 2 + Math.floor(i / steps) * (alongX ? long : wide) / across
-      const from = -(alongX ? wide : long) / 2 + (i % steps) * step, to = from + step
-      const p = alongX ? [from, line] : [line, from], q = alongX ? [to, line] : [line, to]
-      const py = yAt(p[0], p[1]), qy = yAt(q[0], q[1])
+  // Years of loads have pushed the wires out of square. The frame holds the edges.
+  const bent = (x: number, z: number) => {
+    const free = Math.min(1, (wide / 2 - Math.abs(x)) * 8, (long / 2 - Math.abs(z)) * 8)
+    return [x + (noise(x * 4.3 + seed, z * 4.3) - .5) * .034 * free, z + (noise(x * 4.3, z * 4.3 + seed) - .5) * .034 * free]
+  }
+  // Round wire in short straight pieces along the sag. One run lies on top of the other.
+  const radius = .0034
+  const wires = (lines: number, alongX: boolean, thick: number, lift: number, tone: number) => {
+    const run = alongX ? wide : long, spread = alongX ? long : wide
+    const steps = Math.ceil(run / .085), step = run / steps
+    instanced(new T.CylinderGeometry(thick, thick, 1, 6, 1, true), iron, (lines + 1) * steps, (i, m) => {
+      const line = -spread / 2 + Math.floor(i / steps) * spread / lines
+      const from = -run / 2 + (i % steps) * step, to = from + step
+      const p = alongX ? bent(from, line) : bent(line, from), q = alongX ? bent(to, line) : bent(line, to)
+      const py = yAt(p[0], p[1]) + lift, qy = yAt(q[0], q[1]) + lift
       way.set(q[0] - p[0], qy - py, q[1] - p[1])
       at.position.set((p[0] + q[0]) / 2, (py + qy) / 2, (p[1] + q[1]) / 2)
-      at.scale.x = way.length() * 1.04
-      at.quaternion.setFromUnitVectors(along, way.normalize())
+      at.scale.y = way.length() * 1.03
+      at.quaternion.setFromUnitVectors(up, way.normalize())
+      m.setColorAt(i, new T.Color().setScalar(tone * (.7 + .6 * noise(at.position.x * 5 + lines, at.position.z * 5))))
     })
   }
-  mesh(.062, true); mesh(.062, false)
-  // Every few wires a heavier flat bar, rubbed bright on top.
-  const bright = new T.MeshStandardMaterial({ color: '#a9aaa4', roughness: .28, metalness: .85 })
-  for (let x = -wide / 2; x <= wide / 2; x += .248) for (let k = 0; k < 14; k++) {
-    const z = -long / 2 + (k + .5) * long / 14
-    box(g, [x, yAt(x, z) + .006, z], [.012, .006, long / 14 * 1.02], bright)
-  }
-  // Angle-iron beams, edge rails and the struts that carry them off the walls.
+  const cell = .086
+  wires(Math.round(long / cell), true, radius, -radius, .9)
+  wires(Math.round(wide / cell), false, radius, radius, 1)
+  // A heavier rod under every few wires.
+  wires(Math.round(wide / .34), false, .0065, -radius * 2 - .0065, .75)
+  // Angle-iron beams between two edge angles, and the struts that carry them off the walls.
+  // Just under the heavier rods, which rest on the beams.
+  const top = high - .0202
   for (let z = -long / 2; z <= long / 2 + .01; z += span) {
-    box(g, [0, high - .035, z], [wide + .08, .055, .045], iron)
+    box(g, [0, top - .004, z], [wide - .047, .008, .045], iron)
+    box(g, [0, top - .032, z - .018], [wide - .049, .05, .008], iron)
     for (const s of [-1, 1]) {
-      rod(g, [s * wide / 2, high - .5, z], [s * (wide / 2 - .42), high - .06, z], .018, iron, 8)
-      box(g, [s * (wide / 2 + .02), high - .3, z], [.03, .5, .06], iron)
+      rod(g, [s * (wide / 2 + .016), high - .5, z], [s * (wide / 2 - .42), top - .05, z], .016, iron, 8)
+      // A plate on the wall, bolted top and bottom.
+      box(g, [s * (wide / 2 + .02), high - .32, z], [.012, .48, .075], iron)
+      for (const y of [high - .12, high - .53]) rod(g, [s * (wide / 2 + .017), y, z], [s * (wide / 2 + .002), y, z], .014, iron, 6)
     }
   }
-  for (const x of [-wide / 2, wide / 2]) box(g, [x, high - .02, 0], [.045, .05, long], iron)
+  for (const x of [-wide / 2, wide / 2]) {
+    box(g, [x, top - .004, 0], [.045, .008, long + .045], iron)
+    box(g, [x + Math.sign(x) * .018, top - .032, 0], [.008, .05, long + .043], iron)
+  }
 
-  // Rubbish: a few crumpled shapes repeated in many colours, heaped where it has caught.
-  const tints = ['#a8a396', '#6f695e', '#c4c0b4', '#4a3d30', '#5e241f', '#353f4e', '#7e6c6e', '#4f573f', '#8a7026', '#26231f', '#6b5940', '#8f8a7c']
-  const skin = new T.MeshStandardMaterial({ roughness: .68, side: T.DoubleSide, map: dots('#d8d4ca', ['rgba(80,60,30,.35)', 'rgba(20,16,10,.3)', 'rgba(255,255,255,.45)', 'rgba(130,40,30,.3)'], seed + 9, 520, 7) })
+  // Rubbish: torn paper, film and cloth, crumpled and repeated in many colours, heaped where it has caught.
+  const tints: Record<Scraps, string[]> = {
+    paper: ['#ffffff', '#d6c9a4', '#a89572', '#c9cdc4', '#c8a09a', '#8f8a7c'],
+    film: ['#eef2ee', '#9fb8c8', '#c8655a', '#86a082', '#4a4844'],
+    cloth: ['#a39b8b', '#8a7056', '#a8564a', '#6a7c98', '#6e685c', '#b09a5c'],
+  }
+  const skins: Record<Scraps, T.Material> = { paper: scrapSkin('paper', seed + 9), film: scrapSkin('film', seed + 10), cloth: scrapSkin('cloth', seed + 11) }
+  // Rests on its lowest point, so a placed piece does not hang down through the wires.
   const crumple = (flat: number, s: number) => {
-    const geo = new T.PlaneGeometry(1, 1, 7, 7)
+    const geo = new T.PlaneGeometry(1, 1, 9, 9)
     geo.rotateX(-Math.PI / 2)
     const p = geo.attributes.position
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i)
-      p.setXYZ(i, x * (.6 + .8 * noise(x * 3 + s, z * 3)), (noise(x * 4 + s, z * 4) - .5) * flat, z * (.6 + .8 * noise(x * 3, z * 3 + s)))
+      p.setXYZ(i, x * (.75 + .5 * noise(x * 3 + s, z * 3)), (noise(x * 4 + s, z * 4) * .7 + noise(x * 11, z * 11 + s) * .3) * flat, z * (.75 + .5 * noise(x * 3, z * 3 + s)))
     }
+    geo.computeBoundingBox()
+    geo.translate(0, -geo.boundingBox!.min.y, 0)
     geo.computeVertexNormals()
     return geo
   }
   const spot = () => {
     let x = 0, z = 0
-    for (let k = 0; k < 12; k++) { x = (r() - .5) * (wide - .12); z = (r() - .5) * (long - .12); if (fbm(x * 1.5 + seed, z * 1.5) > .5 && r() > clear(x, z)) break }
+    for (let k = 0; k < 12; k++) { x = (r() - .5) * (wide - .24); z = (r() - .5) * (long - .24); if (fbm(x * 1.5 + seed, z * 1.5) > .5 && r() > clear(x, z)) break }
     return [x, z, smooth(fbm(x * 1.5 + seed, z * 1.5), .5, .74)] as const
   }
+  const pick = (kind: Scraps) => new T.Color(tints[kind][Math.floor(r() * tints[kind].length)]).multiplyScalar(.8)
   const area = wide * long
-  for (const [flat, each, size, rise] of [[.16, 34, .15, 1], [.5, 30, .11, 1.2], [.9, 16, .09, 1.5], [.06, 14, .24, .5]]) {
-    instanced(crumple(flat, flat * 37), skin, Math.round(area * each), (i, m) => {
-      const [x, z, heap] = spot(), s = size * (.5 + r())
-      at.position.set(x, yAt(x, z) + .012 + r() * r() * .2 * heap * rise, z)
+  const heaps: [Scraps, number, number, number, number][] = [
+    ['paper', .2, 11, .18, 1], ['paper', .55, 8, .13, 1.3], ['film', .4, 9, .15, 1.2], ['cloth', .3, 9, .17, .8], ['cloth', .7, 5, .12, 1.4]]
+  for (const [kind, flat, each, size, rise] of heaps) {
+    instanced(crumple(flat, flat * 37), skins[kind], Math.round(area * each), (i, m) => {
+      const [x, z, heap] = spot(), s = size * (.55 + r() * .9), tip = (r() - .5) * .4
+      at.position.set(x, yAt(x, z) + radius * 2 + Math.abs(tip) * s * .5 + r() * r() * .15 * heap * rise, z)
       at.scale.setScalar(s)
-      at.rotation.set((r() - .5) * .9, r() * 6.3, (r() - .5) * .9)
-      m.setColorAt(i, new T.Color(tints[Math.floor(r() * tints.length)]).multiplyScalar(.72))
+      at.rotation.set(tip, r() * 6.3, (r() - .5) * .25)
+      m.setColorAt(i, pick(kind))
     })
   }
-  // Rags and torn film caught in the wires and hanging below.
-  const strip = new T.PlaneGeometry(1, 1, 3, 9)
-  const p = strip.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i) - .5, x = p.getX(i)
-    p.setXYZ(i, x * (1 + y * .7) + (noise(y * 7, x * 3) - .5) * .5, y, (noise(y * 5 + 3, x * 4) - .5) * .35)
+  // Rags and torn film caught in the wires and hanging below, pinched where they are held.
+  for (const kind of ['cloth', 'film'] as const) {
+    const strip = new T.PlaneGeometry(1, 1, 4, 10)
+    const p = strip.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) - .5, x = p.getX(i)
+      const hold = Math.min(1, .25 - y * 3)
+      // The torn outline in the skin narrows the ends, so the strip is drawn wider than it shows.
+      p.setXYZ(i, x * 1.3 * hold + (noise(y * 7, x * 3) - .5) * .35, y, Math.sin(x * 9 + y * 5) * .22 + (noise(y * 5 + 3, x * 4) - .5) * .3)
+    }
+    strip.computeVertexNormals()
+    instanced(strip, skins[kind], Math.round(area * 2.5), (i, m) => {
+      const [x, z] = spot()
+      // Most are short scraps; a few trail well down.
+      at.position.set(x, yAt(x, z) - radius * 2, z)
+      at.scale.set(.04 + r() * .08, .07 + r() ** 3 * .42, .07)
+      at.rotation.y = r() * 6.3
+      m.setColorAt(i, pick(kind))
+    })
   }
-  strip.computeVertexNormals()
-  instanced(strip, skin, Math.round(area * 7), (i, m) => {
-    const [x, z] = spot(), long_ = .07 + r() * r() * .5
-    at.position.set(x, yAt(x, z), z)
-    at.scale.set(.025 + r() * .09, long_, .1)
-    at.rotation.y = r() * 6.3
-    m.setColorAt(i, new T.Color(tints[Math.floor(r() * tints.length)]).multiplyScalar(.7))
-  })
   // The bigger things: boards, tins, bottles.
-  const wood = new T.MeshStandardMaterial({ color: '#5a3a24', roughness: .75 })
-  for (let i = 0; i < Math.round(area * 1.2); i++) {
+  const wood = oldTimber(seed + 5)
+  for (let i = 0; i < Math.round(area * .7); i++) {
     const [x, z] = spot()
     const plank = box(g, [x, yAt(x, z) + .07 + r() * .08, z], [.25 + r() * .45, .02, .05 + r() * .14], wood)
     plank.rotation.set((r() - .5) * .25, r() * 6.3, (r() - .5) * .25)
   }
-  for (let i = 0; i < Math.round(area * 3); i++) {
+  for (let i = 0; i < Math.round(area * 2); i++) {
     const [x, z] = spot(), thing = scrap(i % 2 ? 'bottle' : 'can', seed * 7 + i)
     thing.position.set(x, yAt(x, z) + .04 + r() * .06, z); thing.rotation.y = r() * 6.3
     g.add(thing)

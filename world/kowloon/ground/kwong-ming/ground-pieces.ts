@@ -8,7 +8,7 @@ import { random, rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { crossings, halfWidth } from '../../survey/map'
 import { laneHeight } from './grade'
-import { skySlot } from './lane-floor'
+import { dressGlaze, skySlot } from './lane-floor'
 import { newsprint } from '../../../../components/props/street-litter/paper'
 import { noodleBay, repairShift, workshop } from './plan'
 import { center } from './stair-plan'
@@ -54,36 +54,49 @@ function dirt(wide: number, long: number) {
   return g
 }
 
-// Height of the mesh over the lane; the sag between supports is at most 11 cm.
+// The catching grille over the lane and the bigger things left on it, each resting at the mesh's height there.
 function overhead() {
   const all = new T.Group(), r = random(2300), high = 3.2
   // Instanced, so it is left out of batching.
-  // Left bare toward one corner, as P32 shows the grid there.
-  const mesh = ground.rubbishGrille(2.7, 1.5, high, 5, (x, z) => x < -.1 && z < .15 ? .97 : .05)
+  // Left bare toward one side, as P32 shows the open grid there.
+  const mesh = ground.rubbishGrille(2.7, 1.5, high, 5, (x, z) => Math.hypot(x - .66, z + .26) < .27 || x < -.1 && z < .15 ? 1 : x < .1 ? .7 : .05)
   mesh.userData.live = true
   all.add(mesh)
+  const height = ground.grilleHeight(2.7, 1.5, high, 5)
   const at = (piece: T.Object3D, x: number, z: number, up = 0) => {
-    piece.position.set(x, high - .09 * (1 - (x / 1.35) ** 2) + up, z)
+    // .008 clears the upper run of wire.
+    piece.position.set(x, height(x, z) + .008 + up, z)
     piece.rotation.y = r() * 6
     all.add(piece)
   }
-  for (let i = 0; i < 46; i++) at(ground.wad(.025 + r() * .05, ['#2a2018', '#3c2e22', '#1c2026', '#5a5248', '#8d8a80'][i % 5], i + 900), (r() - .5) * 2.4, (r() - .5) * 1.35)
-  for (let i = 0; i < 4; i++) at(ground.litterDrift(.4, .55, 16, 87 + i), [-.85, .7, .95, -.2][i], [-.35, .4, -.45, .5][i], .02)
-  const shelf = ground.wireShelf(.62, .46)
-  at(shelf, -.42, -.28, .07)
+  for (let i = 0; i < 14; i++) at(ground.wad(.025 + r() * .04, ['#6a5644', '#8a7a60', '#59636e', '#77706a', '#a8a498'][i % 5], i + 900), .05 + r() * 1.1, (r() - .5) * 1.2)
+  for (let i = 0; i < 2; i++) at(ground.litterDrift(.4, .55, 12, 87 + i), [.7, .95][i], [.4, -.35][i])
+  // A rack shelf that has been out in the weather.
+  const shelf = ground.wireShelf(.5, .38)
+  shelf.traverse(o => { if (o instanceof T.Mesh) (o.material as T.MeshStandardMaterial).color.set('#8a8474') })
+  at(shelf, -.42, -.28)
   shelf.rotation.y = .5
-  at(new T.Mesh(new T.BoxGeometry(.07, .08, .07), new T.MeshStandardMaterial({ color: '#c99a1c', roughness: .4 })), .12, -.22, .09)
-  at(new T.Mesh(new T.PlaneGeometry(.34, .2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#d9d7cc', roughness: .5 })), .1, .12, .2)
-  const red = new T.MeshStandardMaterial({ color: '#8c2019', roughness: .4, side: T.DoubleSide })
-  const basin = new T.Group(), side = new T.Mesh(new T.CylinderGeometry(.19, .15, .12, 24, 1, true), red), lip = new T.Mesh(new T.TorusGeometry(.19, .012, 6, 28), red)
-  side.position.y = .06
-  lip.position.y = .12
-  lip.rotation.x = Math.PI / 2
-  basin.add(side, lip)
-  at(basin, .62, -.28, .02)
-  const wood = new T.MeshStandardMaterial({ color: '#5a4330', roughness: .8 })
-  for (const [x, z, long] of [[.35, .25, .9], [-.8, .3, .6]]) at(new T.Mesh(new T.BoxGeometry(long, .025, .09), wood), x, z, .05)
+  at(basin(), .66, -.26)
+  const wood = ground.oldTimber(31)
+  for (const [x, z, long] of [[.35, .25, .8], [-.75, .34, .5]]) at(new T.Mesh(new T.BoxGeometry(long, .025, .09), wood), x, z, .04)
   return all
+}
+
+// A red enamel basin thrown out: walls with thickness, a rolled rim, black where the enamel has chipped.
+function basin() {
+  const chipped = canvasMap(512, 128, c => {
+    const r = random(2311)
+    c.fillStyle = '#8c2a20'; c.fillRect(0, 0, 512, 128)
+    for (let i = 0; i < 150; i++) {
+      c.fillStyle = i % 4 ? 'rgba(52,32,22,.45)' : '#17120f'
+      // Most chips are along the rim and the foot.
+      const y = i % 3 === 0 ? r() * 128 : (i % 2 ? 40 : 4) + r() * 10
+      c.beginPath(); c.ellipse(r() * 512, y, 1 + r() * r() * 9, 1 + r() * r() * 5, r() * 3, 0, 7); c.fill()
+    }
+  })
+  const enamel = new T.MeshStandardMaterial({ map: chipped, roughness: .3, metalness: .15, side: T.DoubleSide })
+  const profile = [[0, .006], [.138, .006], [.146, 0], [.158, .006], [.186, .106], [.2, .116], [.202, .124], [.193, .127], [.18, .116], [.151, .018], [0, .016]]
+  return new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 40), enamel)
 }
 
 // Goods standing against the repair stall's partition; z is measured from just north of it.
@@ -209,7 +222,8 @@ export function groundPieces(shell: T.Group) {
     {
       const soak = ground.puddle(wide, long, 61 + i, .4)
       // A wide wet patch scatters the lamp overhead, so it does not show as one hard bright dot.
-      soak.traverse(o => { if (o instanceof T.Mesh) (o.material as T.MeshStandardMaterial).roughness = .16 })
+      // Thin enough that the setts still show through where it laps over them.
+      soak.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { roughness: .16, opacity: .55 }) })
       put(soak, 'lane-pavement', x, .003 + i * .0002, far + z)
     }
   // Black hoses snaking over the plate and the setts, and a brass rod among them (P26, P27).
@@ -223,14 +237,19 @@ export function groundPieces(shell: T.Group) {
   run([[-1.16, .04, -.52], [-.8, .055, -.5], [-.4, .045, -.7], [-.34, .03, -.98]], .007, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
   // A thin grey supply pipe lies down across the plate (P26), and more slack hose over the setts (P27).
   rod(hoses, [-.68, .075, -.1], [-.74, .06, -1.02], .012, new T.MeshStandardMaterial({ color: '#8d9290', roughness: .28, metalness: .7 }))
-  run([[.95, .09, -.16], [.6, .03, -.36], [.2, .034, -.52], [-.08, .03, -.34], [-.4, .03, -.56], [-.7, .02, -.4]], .015, rubber)
-  run([[.05, .09, -.14], [-.02, .03, -.44], [.3, .03, -.66], [.62, .03, -.7], [.98, .02, -.66]], .011, rubber)
+  // It lies slack along the wall side, so the setts and the gully stay in view.
+  const slack = [[.95, .09, -.16], [.8, .05, -.27], [.46, .0215, -.34], [.16, .0215, -.43], [-.1, .0215, -.45], [-.32, .0215, -.54], [-.5, .0215, -.52]]
+  run(slack, .015, rubber)
+  const stopper = new T.Mesh(new T.SphereGeometry(.015, 8, 6), rubber)
+  stopper.position.fromArray(slack[slack.length - 1])
+  hoses.add(stopper)
   put(hoses, 'lane-arrival-floor', 0, 0, far)
 
   // On and beside the black mat (P26): a grey pipe along its back edge, a balled white paper and a
   // plastic slipper left there.
   const beside = new T.Group()
-  rod(beside, [.02, .045, -.87], [1.02, .045, -.93], .019, new T.MeshStandardMaterial({ color: '#8f948e', roughness: .25, metalness: .6 }))
+  // Just clear of the front of the wash floor's kerb.
+  rod(beside, [.02, .045, -.928], [1.02, .045, -.95], .019, new T.MeshStandardMaterial({ color: '#8f948e', roughness: .25, metalness: .6 }))
   const paper = ground.wad(.045, '#d9d8cf', 812)
   paper.position.set(.2, .045, -1.22)
   beside.add(paper)
@@ -251,9 +270,10 @@ export function groundPieces(shell: T.Group) {
   put(beside, 'lane-arrival-floor', 0, 0, far)
 
   // Instanced pieces are marked live, so that batching leaves their instances alone.
-  const drops = ground.droplets(1.7, .7, 180, 4)
+  // Set down so that the beads sit on the faces of the setts, behind the kerb.
+  const drops = ground.droplets(1.7, .6, 140, 4)
   drops.userData.live = true
-  put(drops, 'lane-arrival-floor', 0, .004, far - .55)
+  put(drops, 'lane-arrival-floor', 0, -.019, far - .45)
 
   // Litter in the lane takes the pale of the sky slot, as P23 shows it, and does not turn black at night.
   // The skins are shared with other places, so the lane lights its own copies.
@@ -280,15 +300,8 @@ export function groundPieces(shell: T.Group) {
   }), piece)
   for (const [i, [side, x, z]] of [[-1, .68, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
 {
-    const drift = ground.litterDrift(.34, 1.15, 48, 11 + i), r = random(400 + i)
-    for (const scrap of drift.children) scrap.scale.setScalar(1.25)
-    // Crumpled paper and bags, the biggest things in the drifts of P23.
-    for (let k = 0; k < 6; k++) {
-      const wad = ground.wad(.025 + r() * .04, ['#a7a59c', '#6f6a5e', '#8b7d62', '#4a4e56'][k % 4], i * 10 + k, k % 4 === 0)
-      wad.position.set(-.14 + r() * r() * .24, .004, (r() - .5) * 1.05)
-      wad.rotation.y = r() * 6
-      drift.add(wad)
-    }
+    // Crumpled paper and bags are the biggest things in the drifts of P23.
+    const drift = ground.litterDrift(.34, 1.15, 48, 11 + i, { size: 1.15, wads: 6 })
     // Each scrap follows the floor under it, which dips and rises along the drift.
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
     put(skyLit(drift), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
@@ -419,6 +432,8 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     material.envMapIntensity = shine
   }
   wet(pavement.material, 1.55, .55, .5)
+  // Once the paving has its wet tint, so the glaze over it starts from the same.
+  dressGlaze(shell, pavement)
   // The cement lips of the drain stand wet and pale beside its black water (P22).
   shell.traverse(o => {
     if (o instanceof T.Mesh && docOf(o) === 'lane-gutter' && o.material instanceof T.MeshStandardMaterial && !o.material.transparent) wet(o.material, 1.45, .7, .8)
