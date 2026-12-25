@@ -23,6 +23,7 @@ import { fitted } from './layout'
 import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
 import { dressUpper } from './stair-wear'
 import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
+import { addCapping, addCappingPosts, sweptCapping } from './stair-capping'
 
 const { tread, mid, turn, south } = stair
 type Point = [number, number]
@@ -145,7 +146,9 @@ function flightRail(g: T.Group, n: number, entry: number) {
     else points.push([end + .02, top, zb])
     // The broad red capping of P38, wider than a pipe rail.
     const red = g.children.length
-    if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
+    const swept = sweptCapping(n) && addCapping(g, n)
+    if (swept) dressUpper(g.children[red], 'rail', n)
+    else if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
     for (const part of g.children.slice(red)) handled(part)
     // On the clinic landing the rail swings round from the flight arriving to the flight leaving, over a newel.
     if (n === 7) {
@@ -160,7 +163,7 @@ function flightRail(g: T.Group, n: number, entry: number) {
       g.add(turned, newel)
     }
     const collar = aged('#5a3a2a')
-    for (const [from, to, z, at] of [[entry - .55, head + .3, za, hA], [turn + .42, end - .32, zb, hB]] as const) for (let k = 0; k < 3; k++) {
+    for (const [from, to, z, at] of swept ? [] : [[entry - .55, head + .3, za, hA], [turn + .42, end - .32, zb, hB]] as const) for (let k = 0; k < 3; k++) {
       const x = from + (to - from) * k / 2, a = x - .016, b = x + .016
       rod(g, [a, at(a), z], [b, at(b), z], .037, collar, 14)
     }
@@ -184,6 +187,12 @@ function flightRail(g: T.Group, n: number, entry: number) {
       run(entry, -tread, za, hA, x => low + Math.ceil((entry - x) / tread) * rise + lip)
       run(turn, tread, zb, hB, x => half + Math.ceil((x - turn) / tread) * rise + lip)
       rod(g, [turn - .06, half, mid], [turn - .06, half + up, mid], .022, steel, 8)
+    }
+    if (swept) {
+      const posts = new T.Group()
+      addCappingPosts(posts, n)
+      dressUpper(posts, 'infill', n)
+      g.add(posts)
     }
     // A shirt thrown over the turn of the rail at the first-floor landing (P38), one fall on each face.
     if (!n) b1Part(g, 'towel')
