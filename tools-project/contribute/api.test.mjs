@@ -542,6 +542,42 @@ test('an object is offered again after each try, until the board says it is fini
   assert.deepEqual(await board('Done'), [0, 0])
 })
 
+test('a rented machine\'s patch is listed until it is merged or dropped, and its object waits for that', async () => {
+  const { call, env } = site()
+  env.BACKUP_KEY = 'tx2-key'
+  const machine = (await call('POST', 'machines', { token: 'owner-key', body: { vast_id: '1', country: 'pl' } })).data.key
+  const lamp = { key: 'lamp', title: 'Lamp', group: 'Shops and alley', status: 'Processing', note: 'Drawn by ground/kwong-ming/lamps.ts.', shots: [] }
+  const offered = async () => (await call('PUT', 'work/board', { token: 'tx2-key', body: { items: [lamp], tasks: [] } })).data.offered
+  const send = async () => {
+    const held = (await call('POST', 'claim', { token: machine, body: { tools: ['claude'] } })).data
+    const form = fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', summary: 'Sharper edges.\nchecked 61\nscore 70', patch: new Blob(['diff --git a/a.ts b/a.ts\n']) })
+    return (await call('POST', 'submit', { token: machine, form })).data
+  }
+  assert.equal(await offered(), 1)
+  const first = await send()
+  // The machine is trusted, so its work counts at once. The patch is still to be merged, and the object waits for it.
+  assert.equal(first.state, 'accepted')
+  assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data.map(row => [row.id, row.state, row.name]), [[first.id, 'accepted', 'vast-1-pl']])
+  assert.equal(await offered(), 0)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id } })).status, 400)
+  const sha = 'ab'.repeat(20)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id, commit: sha } })).data.commit, sha)
+  assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data, [])
+  // Once merged the object is offered again. A patch that is dropped frees its object too.
+  assert.equal(await offered(), 1)
+  const second = await send()
+  assert.equal(await offered(), 0)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: second.id, unfit: 'it makes overlapping faces' } })).data.unfit, 'it makes overlapping faces')
+  assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data, [])
+  assert.equal(await offered(), 1)
+  assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: second.id, commit: sha } })).status, 404)
+  // The scene records read every try: who, the two marks, and where its patch is.
+  const told = (await call('GET', 'tries', { token: 'owner-key' })).data
+  assert.deepEqual([told.tries, told.objects.length, told.objects[0].source, told.objects[0].title, told.objects[0].finished], [3, 1, 'board:lamp', 'Lamp (Shops and alley)', false])
+  assert.deepEqual(told.objects[0].tries.map(one => [one.checked, one.score, one.merged, one.model]), [[61, 70, 'yes', 'claude-sonnet-5-6'], [61, 70, 'dropped', 'claude-sonnet-5-6']])
+  assert.equal((await call('GET', 'tries')).status, 401)
+})
+
 test('an object whose last tries brought no gain is finished for helpers', async () => {
   const { call, join, env } = site(), token = await join('Stall_Helper')
   env.BACKUP_KEY = 'tx2-key'

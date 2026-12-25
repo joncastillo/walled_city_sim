@@ -766,13 +766,19 @@ async function heldLists(env) {
 // The objects that are finished for helpers. There is no pass mark: an object is finished when its last tries brought
 // no gain. Each helper ends its words with "checked NN", its check of the try before its own. An object is finished
 // when the newest TRIES checks (the owner's setting, 3 to 10) are no better than the best check before them.
+// A helper's closing words carry two marks: "checked NN", its check of the try before its own, and "score NN", its
+// own score after its work. This reads one of them from the end of the words, or gives null.
+function mark(said, word) {
+  const found = new RegExp(word + '\\D{0,12}(\\d{1,3})\\b', 'i').exec(said || '')
+  return found && +found[1] <= 100 ? +found[1] : null
+}
+
 async function finished(env) {
   const { tries } = await refineSetting(env), checks = new Map()
   const { results } = await env.DB.prepare("select t.source, substr(c.text, -260) said from contributions c join tasks t on t.id=c.task where t.source is not null and c.state='accepted' order by c.at").all()
   for (const row of results) {
-    const found = /checked\D{0,12}(\d{1,3})\b/i.exec(row.said || '')
     if (!checks.has(row.source)) checks.set(row.source, [])
-    checks.get(row.source).push(found && +found[1] <= 100 ? +found[1] : null)
+    checks.get(row.source).push(mark(row.said, 'checked'))
   }
   const done = new Set()
   for (const [source, list] of checks) {
@@ -801,7 +807,10 @@ async function offer(env, board, now) {
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
   const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
-  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
+  // A try whose patch is not on main yet is still in hand: its object is offered again only when the patch is merged
+  // or dropped, so the next try builds on this one.
+  const { results: unmergedTries } = await env.DB.prepare('select distinct t.source from contributions x join tasks t on t.id=x.task where t.source is not null and ' + AWAITS_MERGE).all()
+  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set([...results, ...unmergedTries].map(row => row.source))
   // The places that come first are offered first.
   const fresh = [...wanted].filter(([source]) => !have.has(source)).sort((one, two) => priorityOf(two[1]) - priorityOf(one[1])).slice(0, OFFER_PER_BOARD)
   // An offer nobody holds that names another model or priority than its place asks for is put right.
@@ -962,6 +971,48 @@ async function cancelTask(request, env, who, now) {
       env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, one.id, 'Cancelled by a helper, agent slot ' + one.slot)]),
     env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id)])
   return json({ task: held[0].id, tasks: held.map(one => one.id), state: 'open', paused: true, helper: who.name, slot: held[0].slot, at: now })
+}
+
+// ---- Patches that are not on main yet. The owner's merge tool (merge_patches.py) reads this list, merges what passes
+// the checks, and says what became of each patch. A patch of the owner's rented machines is accepted as it arrives,
+// so it is listed here until it is merged or dropped. Other people's patches are listed while they wait for review.
+const DROPPED = 'not merged'      // review_by of an accepted patch the merge tool gave up on
+const AWAITS_MERGE = "x.kind='token' and x.patch is not null and x.commit_sha is null and (x.state='pending' or (x.state='accepted' and coalesce(x.review_by,'')!='" + DROPPED + "'))"
+
+async function unmerged(env) {
+  const { results } = await env.DB.prepare('select x.id, x.state, x.at, x.task, x.model, x.tokens, x.cost, x.text, x.patch, x.base, c.name, coalesce(c.nick, c.name) shown, t.title from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where ' + AWAITS_MERGE + ' order by x.at limit 5000').all()
+  return json(results)
+}
+
+// The merge tool says what became of a patch: the commit it reached main with, or why it never will (unfit).
+// Being on main is the acceptance of a patch that waited for review. A dropped patch of a rented machine keeps its
+// tokens, and its object is offered again. A dropped patch of another person stays pending, for the owner to judge.
+async function merged(request, env, now) {
+  const body = await request.json().catch(() => ({}))
+  const row = await env.DB.prepare('select x.* from contributions x where x.id=? and ' + AWAITS_MERGE).bind(clean(body.id, 40)).first()
+  if (!row) fail(404, 'No patch with that ID waits to be merged')
+  const commit = /^[0-9a-f]{40}$/.test(body.commit || '') ? body.commit : null, unfit = clean(body.unfit, 300)
+  if (Boolean(commit) === Boolean(unfit)) fail(400, 'Send commit, the commit it reached main with, or unfit, the reason it never will')
+  if (commit) {
+    if (row.state === 'pending') await settle(env, row, true, now)
+    await env.DB.prepare('update contributions set commit_sha=? where id=?').bind(commit, row.id).run()
+    return json({ id: row.id, state: 'accepted', commit })
+  }
+  await env.DB.prepare('update contributions set review_note=?, review_by=? where id=?').bind(unfit, row.state === 'accepted' ? DROPPED : row.review_by, row.id).run()
+  return json({ id: row.id, state: row.state, unfit })
+}
+
+// Every try at an object of the work board, and whether the object is finished, for the scene records
+// (record_tries.py). merged says where the try's patch is: yes (on main), waiting, or dropped.
+async function tries(env) {
+  const over = await finished(env), objects = new Map()
+  const { results } = await env.DB.prepare("select t.source, t.title, t.model place_model, x.id, x.at, x.model, x.tokens, x.patch, x.commit_sha, x.review_by, coalesce(c.nick, c.name) shown, substr(x.text, -260) said from contributions x join tasks t on t.id=x.task join contributors c on c.id=x.contributor where t.source is not null and x.kind='token' and x.state='accepted' order by x.at").all()
+  for (const row of results) {
+    if (!objects.has(row.source)) objects.set(row.source, { source: row.source, title: row.title.replace(/^Improve /, ''), model: row.place_model || 'sonnet', finished: over.has(row.source), tries: [] })
+    const where = row.commit_sha || !row.patch ? 'yes' : row.review_by === DROPPED ? 'dropped' : 'waiting'
+    objects.get(row.source).tries.push({ id: row.id, at: row.at, by: row.shown, model: row.model, tokens: row.tokens, checked: mark(row.said, 'checked'), score: mark(row.said, 'score'), merged: where })
+  }
+  return json({ ...await refineSetting(env), objects: [...objects.values()] })
 }
 
 // Accept or reject one pending row. Accepted rows count on the boards. False when it was settled already.
@@ -1220,6 +1271,9 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'PUT news') return owner(request, env), await keepNews(request, env)
     if (route === 'GET fleet') return await fleet(env)
     if (route === 'PUT fleet') return owner(request, env), await keepFleet(request, env)
+    if (route === 'GET unmerged') return owner(request, env), await unmerged(env)
+    if (route === 'POST merged') return owner(request, env), await merged(request, env, now)
+    if (route === 'GET tries') return owner(request, env), await tries(env)
     if (route === 'GET refine') return owner(request, env), json(await refineSetting(env))
     if (route === 'PUT refine') return owner(request, env), await keepRefineSetting(request, env)
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)

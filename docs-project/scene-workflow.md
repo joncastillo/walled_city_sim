@@ -390,6 +390,17 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    `git checkout`; only the [releaser](releases.md#one-releaser) commits them. `push_loop.py 15` does all of this every
    15 minutes and writes `.local/fable-fleet/push.log`. It refuses to push while any file is changed but not
    committed, so commit your own edits at once. After a push, ask the releaser to publish.
+   **Helpers' patches.** A rented machine that runs as a helper sends each finished task to the contributor service
+   as a patch, and the service accepts it at once. Every round starts with
+   `python tools-project/contribute/merge_patches.py --most N`: it reads the patches that are not on main yet
+   (`GET unmerged`), merges up to N of them, and after the push tells the service the commit of each
+   (`POST merged`). N is in `.local/fable-fleet/merge-batch.json`. It doubles, up to 16, after a round that reached
+   main, and halves after a round the seam check stopped: that round's patches are taken back and tried again in
+   smaller groups, and a patch that fails alone is dropped. A patch that does not fit in three rounds is dropped
+   too. The service does not offer an object again until the patch of its last try is merged or dropped, so every
+   try builds on the one before. While patches wait the loop starts the next round at once. After each push
+   `record_tries.py` writes every try and each object's standing into the
+   [scene database](scene-database.md#tries-and-finished-objects).
 9. **Show the machines online.** Keep `python tools-project/rented-agents/dashboard.py` running. It sends the list
    of machines, their cards, sessions and latest notes to the public page
    [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
