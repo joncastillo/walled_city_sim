@@ -616,7 +616,7 @@ async function dashboard(env, who, now) {
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
   const [open, busy, picks] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
-    env.DB.prepare('select t.id, t.title, t.source, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
+    env.DB.prepare('select t.id, t.title, t.model, t.source, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
     env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
@@ -628,7 +628,7 @@ async function dashboard(env, who, now) {
   const before = mine ? await versions(env, mine.source) : []
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
-      doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
+      doing: mine ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },

@@ -110,7 +110,10 @@ function helperCard(helper) {
     : paused ? 'Paused.'
     : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
   Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
-  Object.assign($('helper-cancel'), { hidden: !doing, onclick: () => change('cancel', {}) })
+  $('helper-controls').hidden = !online
+  // Stop throws away the work on the task in hand, so it asks first. A stopped task counts no tokens: the helper sends
+  // nothing for it.
+  Object.assign($('helper-cancel'), { hidden: !doing, onclick: () => { if (confirm('Stop this task? The work done on it so far is thrown away, and no tokens are counted for it.')) change('cancel', {}) } })
   $('helper-mode').replaceChildren(
     choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
     choice('I pick the tasks', 'Does only the tasks on your list of picked tasks.', mode === 'manual', () => change('helper', { mode: 'manual' })))
@@ -229,23 +232,12 @@ async function ownMachines(listed) {
   $('busy').append(...lines)
 }
 
-// ---- The work board. It has two halves. "Your contributions" is what this person sent, drawn by contributions.js.
-// "All contributors" is every object the project's agents are making: board.json comes from the project's own
-// review records, with pictures of game renders only.
-const HALVES = [['mine', 'Your contributions'], ['all', 'All contributors']]
-const GROUPS = [['Processing', 'Being made'], ['Pending', 'Waiting'], ['Done', 'Done']]
-// items is what has been read of the group that shows, counts is how many objects each group holds, more says whether older ones follow.
-let items = [], counts = {}, more = false, marked = new Set(), marks = {}, showing = 'Processing', half = 'mine', published = false
-
-// The two buttons that switch halves. "All contributors" stays greyed out until the project has published its board.
-function drawHalves() {
-  $('board-who').replaceChildren(...HALVES.map(([key, label]) => {
-    const button = make('button', 'ghost disabled:cursor-not-allowed disabled:opacity-40' + (key === half ? ' border-amber bg-panel text-amber' : ''), label)
-    Object.assign(button, { type: 'button', disabled: key === 'all' && !published, ariaPressed: String(key === half), onclick: () => { half = key; drawHalves() } })
-    return button
-  }))
-  $('board-mine').hidden = half !== 'mine'
-  $('board-all').hidden = half !== 'all'
+// Which pictures this person marked as bad, and how many people marked each. Read once, when the page opens.
+let marked = new Set(), marks = {}
+async function flags() {
+  const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
+  marked = new Set(mine.mine)
+  marks = mine.counts
 }
 
 function shotCard(shot, item) {
@@ -268,64 +260,14 @@ function shotCard(shot, item) {
   return box
 }
 
-function itemRow(item) {
-  const box = make('details'), head = make('summary', 'cursor-pointer px-4 py-2 hover:bg-panel', item.title)
-  const kept = item.shots.find(shot => shot.pick === 'accepted' || shot.pick === 'best')
-  head.append(make('span', 'ml-3 text-sm text-muted', item.group || ''), make('span', 'ml-3 text-sm tabular-nums text-amber', kept ? grade(kept.score) : ''),
-    make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'),
-    make('span', 'ml-3 text-sm text-muted', item.at ? (item.status === 'Done' ? 'done ' : '') + time(item.at) : ''))
-  // The pictures are made when the row is first opened, so a closed row loads none.
-  box.ontoggle = () => {
-    if (!box.open || box.childElementCount > 1) return
-    const strip = make('div', 'flex gap-3 overflow-x-auto border-t border-line p-4')
-    strip.append(...(item.shots.length ? item.shots.map(shot => shotCard(shot, item)) : [make('p', 'mt-0 text-sm text-muted', 'No picture yet.')]))
-    box.append(strip)
-  }
-  box.append(head)
-  return box
-}
-
-// Draw the group that shows. Rows read with "Load next 50" are added below the ones already there, which stay as they are.
-function drawBoard(added) {
-  $('board-tabs').replaceChildren(...GROUPS.map(([status, label]) => {
-    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + (counts[status] || 0) + ')')
-    Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => board(status) })
-    return button
-  }))
-  if (added) $('board-list').append(...added.map(itemRow))
-  else $('board-list').replaceChildren(...items.map(itemRow))
-  if (!items.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
-  Object.assign($('board-more'), { hidden: !more, onclick: () => board(showing, items.length) })
-}
-
-// Read one group of the board: its newest fifty objects, or the fifty after the ones already read.
-async function board(status = showing, from = 0) {
-  try {
-    const data = await call('work?status=' + status + '&from=' + from)
-    items = from ? [...items, ...data.items] : data.items
-    showing = status
-    counts = data.counts
-    more = data.more
-    if (!published) {
-      const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
-      marked = new Set(mine.mine)
-      marks = mine.counts
-      published = true
-      drawHalves()
-    }
-    drawBoard(from ? data.items : null)
-  } catch { /* "All contributors" stays greyed out until the project publishes its board. */ }
-}
-
 export function dashboard(report) {
   say = report
   $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)
-  drawHalves()
+  flags()
   $('zoom-close').onclick = () => $('zoom').close()
   $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }
   refresh()
   setInterval(() => document.hidden || refresh(), 20000)
-  board()
 }

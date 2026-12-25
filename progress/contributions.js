@@ -188,4 +188,20 @@ $('make-key').onclick = async () => {
 }
 $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
 
+// The page in three tabs: the helper, the person's figures, and the tasks. The address names the tab that shows
+// (#helper, #stats or #tasks), so a link can open one and Back returns to the tab before.
+const TABS = ['helper', 'stats', 'tasks']
+function tabs() {
+  const showing = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : TABS[0]
+  for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
+  for (const button of $('tabs').children) {
+    const on = button.dataset.show === showing
+    button.className = 'ghost' + (on ? ' border-amber bg-panel text-amber' : '')
+    button.setAttribute('aria-selected', String(on))
+    button.onclick = () => { location.hash = button.dataset.show }
+  }
+}
+addEventListener('hashchange', tabs)
+tabs()
+
 load()
