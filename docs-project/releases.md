@@ -51,6 +51,56 @@ site is live but the push fails. Merge origin/main and release again.
 A new asset folder or file type must be added to the allow list in
 `tools-project/publish.mjs`, or the release stops at `Unexpected deploy file`.
 
+## Get the rented workers' patches from the TX2 and merge them
+
+Each rented machine sends its finished commits to the TX2 by itself, as a
+Git bundle, within a minute of every commit. Nothing reaches main until
+this PC fetches, checks and merges them. The full account is in the
+[scene workflow](scene-workflow.md), under "Finished tasks go to the TX2 by
+themselves".
+
+Run these from the checkout that holds `.local/fable-fleet` (the fleet's
+private state). Set the scene login first, as in the
+[scene database guide](scene-database.md#connect-a-checkout); only the home
+address serves patches.
+
+1. See what the TX2 holds and fetch each machine's newest bundle. This
+   merges nothing. Each machine becomes `refs/workers/ID`.
+
+       python tools-project/rented-agents/from_tx2.py
+
+2. Look before merging. Compare one machine's work with main:
+
+       git log --oneline origin/main..refs/workers/ID
+       git diff origin/main...refs/workers/ID --stat
+
+3. Merge. All machines, or only the ones named:
+
+       python tools-project/rented-agents/pull.py
+       python tools-project/rented-agents/pull.py ID ID
+
+   It makes a real merge for each machine and compiles. It reads a machine
+   over SSH when it can and from the TX2 bundle when the machine is
+   unreachable or gone. It never merges changes to Kwong Wing, research
+   photos, `.claude` or `AGENTS.md`. A merge that conflicts or does not
+   compile is refused and left for a hand merge.
+
+4. Check and push. Run `npx tsc --noEmit`, look at the result in the game,
+   then `git push origin HEAD:main`.
+
+Or use the page, which does steps 1 to 4 with buttons:
+
+    python tools-project/rented-agents/push_loop.py
+    python tools-project/rented-agents/merge_page.py
+
+Open http://127.0.0.1:8791. It shows each machine's steps, files, pictures
+and text difference, with Merge and push for one machine or all. The
+buttons only ask. The push loop merges, runs every check and pushes only
+if all pass, so it must be running. Do not use Git by hand in that checkout
+while the loop runs.
+
+Merging puts the work on main. Visitors see it only after a release.
+
 ## One releaser
 
 When several sessions work at once, one session publishes for all (owner, 2026-12-24).
