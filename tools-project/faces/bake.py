@@ -220,6 +220,18 @@ for kind, path in views:
         plain = painted_mask & (light > .55 * level) & (light < 1.6 * level)
         # A three-quarter picture shows the cheek hollow side-lit, as a narrow stripe. It only paints the
         # cheek, temple and jaw, where there are no features to lose, so it is evened a second time, finely.
+        # Skin is always redder than it is blue. Pale grey or bluish smears (a repaint flaw over a brow, a
+        # white glint) are given the skin's own colour at their own lightness.
+        warmth = picture[:, :, 0] - picture[:, :, 2]
+        usual = np.median(warmth[plain])
+        flaw = painted_mask & (warmth < .45 * usual) & (light > .8 * level)
+        grey = ndimage.gaussian_filter(flaw.astype(float), 2)[:, :, None]
+        # They take the colour of the good skin around them.
+        good = (plain & ~ndimage.binary_dilation(flaw, iterations=4)).astype(float)
+        around = width * .012
+        near_good = np.maximum(ndimage.gaussian_filter(good, around), 1e-4)[:, :, None]
+        nearby = np.dstack([ndimage.gaussian_filter(picture[:, :, band] * good, around) for band in range(3)]) / near_good
+        picture[:] = picture * (1 - grey) + np.where(near_good > .02, nearby, np.median(picture[plain], 0)) * grey
         passes = [(.05, .75)] if kind == 'portrait' else [(.028, .9), (.012, .8)]
         for of_width, strength in passes:
             wide = width * of_width

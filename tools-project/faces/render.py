@@ -61,15 +61,38 @@ for child in base.children:
     words = [w for w in ('teeth', 'tongue', 'eye') if w in child.name.lower()]
     if child.type != 'MESH' or not words:
         continue
-    wanted = {g.index for g in base.vertex_groups if g.name.startswith('helper-') and words[0] in g.name}
-    helpers = np.array([v.index for v in base.data.vertices if any(g.group in wanted for g in v.groups)])
+    # Lash helpers are left out: they close with the lids, and the eyeball must not.
+    wanted = {g.index: g.name for g in base.vertex_groups if g.name.startswith('helper-') and words[0] in g.name and 'lash' not in g.name}
+    group_of = {v.index: next(g.group for g in v.groups if g.group in wanted) for v in base.data.vertices if any(g.group in wanted for g in v.groups)}
+    helpers = np.array(list(group_of))
     tree = kdtree.KDTree(len(helpers))
     for i, v in enumerate(helpers):
         tree.insert(Vector(basis[v]), i)
     tree.balance()
     to_base = base.matrix_world.inverted() @ child.matrix_world
     home = [v.co.copy() for v in child.data.vertices]
-    near = [[(helpers[i], 1 / max(d, 1e-4)) for _, i, d in tree.find_n(to_base @ co, 4)] for co in home]
+    if words[0] == 'tongue':
+        # The tongue bends, so each point follows the helpers nearest to it.
+        near = [[(helpers[i], 1 / max(d, 1e-4)) for _, i, d in tree.find_n(to_base @ co, 4)] for co in home]
+    else:
+        # Teeth and eyes are hard. Each joined piece (upper teeth, lower teeth, one eye) moves as a whole
+        # with its own helper, or the upper teeth would be dragged down by the jaw.
+        piece = list(range(len(home)))
+        def top(i):
+            while piece[i] != i:
+                piece[i] = piece[piece[i]]
+                i = piece[i]
+            return i
+        for edge in child.data.edges:
+            a, b = top(edge.vertices[0]), top(edge.vertices[1])
+            piece[a] = b
+        votes = {}
+        for i, co in enumerate(home):
+            group = group_of[helpers[tree.find(to_base @ co)[1]]]
+            votes.setdefault(top(i), {}).setdefault(group, 0)
+            votes[top(i)][group] += 1
+        every = {group: [(v, 1) for v, g in group_of.items() if g == group] for group in wanted}
+        near = [every[max(votes[top(i)], key=votes[top(i)].get)] for i in range(len(home))]
     followers.append((child, to_base, home, near))
 def pose(text):
     for block in blocks:
@@ -83,9 +106,11 @@ def pose(text):
             moved += block.value * (read(block) - basis)
     for child, to_base, home, near in followers:
         back = to_base.inverted().to_3x3()
+        known = {}
         for v, co, pairs in zip(child.data.vertices, home, near):
-            shift = sum((Vector(moved[i]) * w for i, w in pairs), Vector()) / sum(w for _, w in pairs)
-            v.co = co + back @ shift
+            if id(pairs) not in known:
+                known[id(pairs)] = sum((Vector(moved[i]) * w for i, w in pairs), Vector()) / sum(w for _, w in pairs)
+            v.co = co + back @ known[id(pairs)]
         child.data.update()
 for name, turn, lift, *face in shots:
     pose(face[0] if face else '')
