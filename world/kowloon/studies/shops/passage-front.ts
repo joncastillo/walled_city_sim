@@ -3,6 +3,7 @@
 // under a stair beside the door. Placed inside the P36 bay; the tenancy is inferred.
 import { T, box, rod, place, random, canvasMap, wire, plaster } from './kit'
 import { artMaterial } from './art'
+import { alleySigns } from './passage-signs'
 import { RIGHT, LEFT, FAR } from './packing-room'
 import { shirtShape } from '../../../../components/household/crowded-wall'
 import { hungRags } from '../../../../components/household/hung-rags'
@@ -68,7 +69,8 @@ function cement(tone: string, seed: number, wet = 1) {
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .88 })
 }
 
-// The pale wall on the right, bellied a little at its foot, with the small framed pane high up.
+// The pale wall on the right, bellied a little at its foot, with the road name, the street plate and the small
+// framed pane high up.
 function greyWall(g: T.Group) {
   const long = 1.82, tall = 2.585, shape = new T.PlaneGeometry(long, tall, 60, 80), at = shape.attributes.position
   for (let i = 0; i < at.count; i++) {
@@ -79,6 +81,8 @@ function greyWall(g: T.Group) {
   shape.computeVertexNormals()
   const z = .7 - long / 2
   place(g, new T.Mesh(shape, cement('#a09e94', 511)), RIGHT - .004, tall / 2, z, -Math.PI / 2)
+  // The render ripples by 2 mm about its plane: what is fixed to it stands clear of the crests.
+  alleySigns(g, RIGHT - .009)
   // The corner where the render stops, chipped.
   const r = random(52)
   for (let y = .65; y < 2.55; y += .1) box(g, [RIGHT - .008, y + .05, .7 - long + .004], [.008 + r() * .006, .098, .012 + r() * .01], matte('#6c6a62'))
