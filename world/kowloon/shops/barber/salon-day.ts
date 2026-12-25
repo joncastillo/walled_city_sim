@@ -17,6 +17,7 @@ import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf } from './salon-manner'
 import { salonTalk } from './salon-talk'
+import { stepsAt, type Step } from './salon-steps'
 import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from '../../../../components/characters/people/pose'
 import walkData from './salon-walks.json'
 
@@ -803,14 +804,19 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (!table) {
       // With the broom the hips stay up, or its handle meets his thigh.
       const soft = name.includes('sweep') ? reachLeg : reachLeg * .985
-      const raw = clip.map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3], soft))
+      // Where the rolling shoes really put the ankles.
+      const under = (r: number[], i: number, reach?: number) => {
+        const { L, R } = stepsAt(clip, i / 30, sole)
+        return need(r[0], r[1], r[2], at(r[4] + L.a, sole + r[6] + L.rise, r[5] + L.b), at(r[7] + R.a, sole + r[9] + R.rise, r[8] + R.b), r[3], reach)
+      }
+      const raw = clip.map((r, i) => under(r, i, soft))
       const wide = (list: number[], n: number, join: (near: number[]) => number) =>
         list.map((_, i) => join(Array.from({ length: n * 2 + 1 }, (_, k) => list[Math.min(list.length - 1, Math.max(0, i + k - n))])))
       const mean = (near: number[]) => near.reduce((sum, x) => sum + x, 0) / near.length
       sinks.set(name, table = wide(wide(wide(raw, 4, near => Math.max(...near)), 5, mean), 3, mean))
       // The stances at either end are not walking: they keep the standing reach. In stride the legs stop just
       // short of straight, where a knee would snap back and forth with the least movement of the hip.
-      const ends = [clip[0], clip[clip.length - 1]].map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3]))
+      const ends = [0, clip.length - 1].map(i => under(clip[i], i))
       table.forEach((x, i) => {
         const near = ease(1 - Math.min(i, table!.length - 1 - i) / 12)
         table![i] = x + (ends[i < table!.length / 2 ? 0 : 1] - x) * near
@@ -852,6 +858,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Feet and body first: the hands' targets are measured from them.
     let a: number, b: number, yaw: number, bob = 0, stride = 0, row: number[] | null = null
     let left = 0, right = 0
+    let steps: { L: Step, R: Step } | null = null
     const clip = beat.to ? walks[beat.station + '-' + beat.to] : null
     if (clip) {
       const f = Math.min(clip.length - 2, Math.floor(t * 30)), s = Math.min(1, t * 30 - f)
@@ -862,6 +869,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       left = -(ankleL.x - origin.x - a) * Math.sin(yaw) - (ankleL.z - origin.z - b) * Math.cos(yaw)
       right = -(ankleR.x - origin.x - a) * Math.sin(yaw) - (ankleR.z - origin.z - b) * Math.cos(yaw)
       stride = ease(Math.min(t, beat.seconds - t) / .6)
+      steps = stepsAt(clip, t, sole)
     } else {
       ({ a, b, yaw } = stance(beat.station))
       const cos = Math.cos(yaw), sin = Math.sin(yaw)
@@ -969,8 +977,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     bones.torso.rotation.y += .45 * twist
     bones.torso.rotation.z += 1.4 * roll - .25 * side
     model.updateMatrixWorld(true)
-    plant(bones, 'L', ankleL, yaw)
-    plant(bones, 'R', ankleR, yaw)
+    for (const [side, ankle] of [['L', ankleL], ['R', ankleR]] as const) {
+      const step = steps?.[side]
+      if (step) ankle.set(ankle.x + step.a, ankle.y + step.rise, ankle.z + step.b)
+      plant(bones, side, ankle, step?.yaw ?? yaw)
+      if (step) bones[`ankle${side}`].quaternion.multiply(flick.setFromAxisAngle(v(1, 0, 0), -step.pitch))
+    }
     // Looking at someone takes over from the work.
     // The lead grows from nothing at the start of an action, or the head would snap.
     const soon = beat.pose ? beat.pose(Math.min(beat.seconds, t + .28 * ease(t / .45))) : pose
