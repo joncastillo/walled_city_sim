@@ -206,7 +206,7 @@ export async function start() {
     : mode === 'broom' ? (await import('../components/household/broom/preview')).preview(scene,camera)
     : mode === 'fan' ? (await import('../components/household/wall-fan/preview')).preview(scene, camera)
     : mode === 'notice' ? (await import('../components/signs/notice/preview')).preview(scene, camera)
-    : mode === 'taxi' ? (await import('../components/vehicles/taxi/preview')).preview(scene, camera)
+    : mode === 'taxi' ? await (await import('../components/vehicles/taxi/preview')).preview(scene, camera)
     : mode === 'staff' ? await (await import('../components/characters/worker/preview')).preview(scene,camera,canvas)
     : mode === 'mei'
       ? await (await import('../components/characters/mei/preview')).preview(scene, camera, canvas)
