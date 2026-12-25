@@ -28,18 +28,23 @@ To use another folder, copy the whole `fable-fleet` folder into its
 
 ## Start
 
-Open two Command Prompt windows in that folder and leave both open.
-
-Window 1, the page:
+Open a Command Prompt window in that folder and leave it open:
 
     python tools-project\rented-agents\merge_page.py
 
-Window 2, the loop:
+That is enough. When you press **Merge accepted** and no loop runs, the
+page starts the loop itself, in the background. Started this way the loop
+merges only what you accepted, and its lines go to
+`.local\fable-fleet\push.log`.
+
+To watch the loop work, start it yourself in a second window before you
+press the button:
 
     python -X utf8 tools-project\rented-agents\push_loop.py 30
 
-The loop prints one line when it starts, then stays quiet until a round
-runs. The number is the minutes between automatic rounds.
+It prints one line when it starts, then stays quiet until a round runs.
+The number is the minutes between automatic rounds. Never run two loops in
+one folder.
 
 ## Review and merge
 
@@ -51,7 +56,8 @@ runs. The number is the minutes between automatic rounds.
 3. Press **Accept**, or **Send back** with a reason. Send back tells the
    service at once and offers the object to a helper again.
 4. Press **Merge accepted**.
-5. Watch window 2. Within 20 seconds a round prints, in this order:
+5. Watch the loop window, or the page's status line. Within 20 seconds a
+   round prints, in this order:
    - `contributors ...`: which patches went in, which were left and why
    - `step: tsc`, `step: modules`, `step: seams`, `step: build`
    - `PUSHED` and the commit, or `NOT PUSHED` and the check that failed
@@ -103,7 +109,7 @@ is still `python tools-project\rented-agents\pull.py ID`.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| A button seems to do nothing | The loop is not running | Start window 2 |
+| A button seems to do nothing | The loop refused the round | Read the last lines of `.local\fable-fleet\push.log` |
 | `This checkout has changes of its own. Commit them first.` | The folder has edits that are not committed, for example new light maps after a bake | Stop the loop, run `git status`, commit or put back what it lists, start the loop, press Merge accepted again |
 | The loop prints `started` and nothing more | Nothing was asked and automatic is off | Accept patches and press Merge accepted |
 | `The merge data is missing` | Wrong folder: it has no merge data | Run it in the folder named above |
@@ -115,4 +121,5 @@ is still `python tools-project\rented-agents\pull.py ID`.
 
 ## Stop
 
-Press Ctrl+C in both windows. A round that is cut off pushes nothing.
+Press Ctrl+C in each window. A loop the page started has no window: end
+it in Task Manager, or leave it, since it only acts on a button. A round that is cut off pushes nothing.
