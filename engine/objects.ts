@@ -156,7 +156,10 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
     // Colours of four numbers cannot be joined with colours of three, so a see-through part goes into a batch of
     // its own and every other part stays solid.
     if (geo.attributes.color?.itemSize === 4) mat = mat.transparent ? mat : seeThrough(mat)
-    const key = mat.uuid + (geo.attributes.color?.itemSize === 4 ? 'sheer' : '') + cell
+    // Shapes can be joined only when they carry the same kinds of data (colours of three or four numbers, a water
+    // surface's own marks), so each mix gets a batch of its own. One odd shape must not stop the whole street.
+    const kinds = Object.keys(geo.attributes).sort().map(name => name + geo.attributes[name].itemSize).join()
+    const key = mat.uuid + kinds + cell
     const bucket: Bucket = buckets.get(key) ?? { mat, list: [], docs: [], parts: [] }
     bucket.list.push(geo)
     for (const part of bakedParts(obj)) bucket.parts.push(part)
