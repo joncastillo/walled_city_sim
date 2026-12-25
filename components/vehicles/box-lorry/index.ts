@@ -6,7 +6,7 @@ import { drips, vehicle } from '../kit'
 import { material, type Livery } from './materials'
 import full from './lorry.glb?url'
 import phone from './lorry-phone.glb?url'
-import signUrl from './art/sign.webp?url'
+import signUrl from './art/box-lorry-sign.png?url'
 
 // An Isuzu Elf of the 1987 pattern with a box body, 5.9 long, 2.05 wide, 2.9 high, modelled in model/ (see README.md).
 // Metres; nose toward +X, centred, tyres standing on y 0. The firm's name and number are invented.
