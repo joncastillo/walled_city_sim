@@ -8,7 +8,8 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { hairCurler } from '../../../../components/props/hair-curler'
 
 function rollers(g: T.Group) {
-  const x = -layout.depth + .19
+  // Far enough out that the tray's rim clears the mirror frame.
+  const x = -layout.depth + .215
   const z = .99
   const rim = [[0, .891], [.12, .891], [.13, .896], [.134, .905], [.138, .957],
     [.142, .959], [.142, .962], [.139, .964], [.136, .962], [.132, .906], [.124, .895], [0, .895]]

@@ -82,3 +82,17 @@ export function tiles(width: number, height: number, floor = false) {
   bumpMap.colorSpace = T.NoColorSpace
   return new T.MeshStandardMaterial({ map: layer(false), bumpMap, bumpScale: .0018, roughness: floor ? .52 : .31 })
 }
+
+// Rounded glazed capping pieces that finish the top of a tile dado, laid along +x from the origin, half let into
+// the wall behind. Set them at the tile's pitch, with a dark joint between. Inferred: study-9 does not show it clearly.
+export function capping(length: number) {
+  const g = new T.Group(), r = random(131), pitch = .155
+  const glazes = ['#cbc3b2', '#c2b9a6', '#b4a88f'].map(color => new T.MeshStandardMaterial({ color, roughness: .28 }))
+  for (let at = 0; at < length - .02; at += pitch) {
+    const long = Math.min(pitch, length - at) - .003
+    const piece = new T.Mesh(new T.CylinderGeometry(.01, .01, long, 10).rotateZ(Math.PI / 2), glazes[r() * 3 | 0])
+    piece.position.x = at + long / 2
+    g.add(piece)
+  }
+  return g
+}
