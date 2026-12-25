@@ -1,14 +1,14 @@
 """The owner's review of the patches helpers sent, for the merge page (merge_page.py, http://127.0.0.1:8791/review).
 
-For each waiting patch the page shows the object's picture on record, the helper's own words and scores, and what
-the patch changes. The owner accepts a patch or sends it back with a reason.
+For each waiting patch the page shows the object's pictures on record (the original and the newest), the helper's
+own words and scores, and what the patch changes. The owner accepts a patch or sends it back with a reason.
 
 - Accept is kept in .local/fable-fleet/review.json. "Merge accepted" asks the push loop (push_loop.py) for a round of
   only those patches (merge_patches.py --reviewed). The round runs every check before anything reaches main.
 - Send back tells the service at once: the patch is closed with the owner's reason, its object is offered to a
   helper again, and that helper's task carries the reason.
 
-A patch has no picture of its result: a helper changes code and renders nothing. So the picture shown is the one on
+A patch has no picture of its result: a helper changes code and renders nothing. So the pictures shown are the ones on
 record from before the patch.
 Pictures and the work board come from the service's store and are kept in .local/fable-fleet/review-cache.
 """
@@ -92,11 +92,15 @@ def number(word, text):
 
 
 def on_record(item):
-    """The picture the project keeps of an object: the picked one, else the newest with a score, else the newest."""
+    """The pictures the project keeps of an object: first the original from before any work, when the board has one,
+    then the newest three. kept marks the one the project counts: the picked one, else the newest with a score."""
     shots = (item or {}).get('shots') or []
     scored = [shot for shot in shots if shot.get('score') is not None]
-    best = next((shot for shot in scored if shot.get('pick')), scored[-1] if scored else shots[-1] if shots else None)
-    return best and {'id': best['id'], 'score': best.get('score'), 'stage': best.get('stage') or '', 'issues': best.get('issues') or ''}
+    kept = next((shot for shot in scored if shot.get('pick')), scored[-1] if scored else shots[-1] if shots else None)
+    original = next((shot for shot in shots if shot.get('before') or (shot.get('stage') or '').lower().startswith('original')), None)
+    shown = [shot for at, shot in enumerate(shots) if shot is original or shot is kept or at >= len(shots) - 3]
+    return [{'id': shot['id'], 'score': shot.get('score'), 'stage': shot.get('stage') or '', 'kept': shot is kept, 'original': shot is original}
+            for shot in sorted(shown, key=lambda shot: shot is not original)]
 
 
 def listing(fresh=False):
@@ -113,7 +117,7 @@ def listing(fresh=False):
                         'at': row.get('at') or '', 'title': re.sub(r'^Improve ', '', row.get('title') or 'No task'), 'object': key,
                         'own': number('score', text), 'checked': number('checked', text), 'said': text[:3000],
                         'why': record.get(row['id'], {}).get('why') or '', 'verdict': said.get('verdict', ''),
-                        'picture': on_record(item), 'status': (item or {}).get('status') or ''})
+                        'pictures': on_record(item), 'status': (item or {}).get('status') or ''})
     return {'patches': patches, **status()}
 
 
