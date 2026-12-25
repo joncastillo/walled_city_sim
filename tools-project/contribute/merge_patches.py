@@ -45,7 +45,7 @@ LEFT_ROUNDS = 3      # a patch that did not fit this many rounds is dropped
 # Reasons that no later round can change: the patch is dropped at once.
 NEVER = ('it is not a patch Git can read', 'it changes ', 'it does not fit even the commit')
 # Files that are lists of parts: every room adds a line. When a patch and main both added lines there, both are kept.
-LISTS = ('world/kowloon/buildings/mei-building/build.ts',)
+LISTS = ('world/kowloon/buildings/mei-building/build.ts', 'world/kowloon/ground/kwong-ming/object-wear.ts')
 
 
 def git(*words, data=None, index=None):
