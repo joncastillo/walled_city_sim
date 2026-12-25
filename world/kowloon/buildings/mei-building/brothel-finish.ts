@@ -3,11 +3,12 @@
 // scans the lane already uses (public/surfaces), tinted to the rooms, with the dado, damp, smoke and pockmarks
 // drawn here. Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'
-import { b1Part } from '../../../../components/architecture/b1-parts'
+import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { tag } from '../../../../engine/tag'
 import { painted, scan } from '../../../../materials/scans'
 import cornerFloor from '../../../../components/architecture/b1-parts/paint/painted-cornerfloor-color.webp'
 import type { ScanId } from '../../../../materials/scan-catalog'
+import { wearBrothel } from './brothel-wear'
 import { reliefLight } from './clinic-walls'
 import { floorY } from './plan'
 
@@ -398,5 +399,7 @@ export function brothelSurfaces(parent: T.Object3D) {
     o.userData.excludeFromBake = true
     if (o instanceof T.Mesh) o.material = finishes().get((o.material as T.Material).name) ?? o.material
   })
+  // The walking check runs without the parts, and has no canvas to draw the shade with.
+  if (hasB1Part('sh2-floor')) wearBrothel(g)
   parent.add(g)
 }
