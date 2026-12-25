@@ -17,6 +17,9 @@ import { railGrip } from '../../../../components/architecture/rail-grip'
 import { newelPost } from '../../../../components/architecture/newel-post'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
+import { upperStair } from './stair-upper'
+import { stairWalls } from './stair-walls'
+import { fitted } from './layout'
 import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
 import { dressUpper } from './stair-wear'
 import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
@@ -38,6 +41,23 @@ function flightPart(g: T.Group, name: string, n: number) {
   lifted.position.y = n > 1 ? floorY(n) - floorY(1) : 0
   dressUpper(lifted, name, n)
   g.add(lifted)
+  return true
+}
+
+// Years of hands: the red is chipped and grimed.
+function handled(part: T.Object3D) {
+  part.traverse(o => {
+    if (o instanceof T.Mesh) for (const m of [o.material].flat() as T.Material[]) artWash(m, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true })
+  })
+}
+
+/** The modelled rail and its bent steel infill alone, for a storey that has no other stair detail. False where the
+ * parts are not loaded. Its foot plates sit in the steps, so it needs nothing under it. */
+export function stairRail(g: T.Group, n: number) {
+  const first = g.children.length
+  if (!flightPart(g, 'rail', n)) return false
+  handled(g.children[first])
+  flightPart(g, 'infill', n)
   return true
 }
 
@@ -99,11 +119,11 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
   })
 
-  stairRail(g, n, entry)
+  flightRail(g, n, entry)
 }
 
-// The red handrail and painted steel infill of storey n, also hung alone on a flight with no other detail.
-export function stairRail(g: T.Group, n: number, entry: number) {
+// The red handrail and painted steel infill of storey n.
+function flightRail(g: T.Group, n: number, entry: number) {
   const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
   const head = entry - 8 * tread, lip = .06
   about(g, 'home-core-rail', () => {
@@ -123,15 +143,12 @@ export function stairRail(g: T.Group, n: number, entry: number) {
     // The broad red capping of P38, wider than a pipe rail.
     const red = g.children.length
     if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
-    // Years of hands: the red is chipped and grimed, and cast collars show where the lengths join.
-    for (const part of g.children.slice(red)) part.traverse(o => {
-      if (o instanceof T.Mesh) for (const m of [o.material].flat() as T.Material[]) artWash(m, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true })
-    })
+    for (const part of g.children.slice(red)) handled(part)
     // On the clinic landing the rail swings round from the flight arriving to the flight leaving, over a newel.
     if (n === 7) {
       const turned = new T.Group(), x = entry + .075
       railGrip(turned, [[entry - .02, low + up + .03, zb], [x - .02, low + up + .032, mid + .032], [x, low + up + .033, mid], [x - .02, low + up + .032, mid - .032], [entry - .02, low + up + .03, za]], .031)
-      turned.traverse(o => { if (o instanceof T.Mesh) artWash(o.material as T.Material, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true }) })
+      handled(turned)
       dressUpper(turned, 'rail', n)
       const newel = newelPost(aged('#4b5546'), up)
       newel.position.set(x - .012, low + .001, mid)
@@ -316,42 +333,11 @@ function stains(seed: number) {
   return new T.MeshBasicMaterial({ map, transparent: true, premultipliedAlpha: true, blending: T.MultiplyBlending, depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide })
 }
 
-// 2/F and 3/F repeat the 1/F landing: its tiles, the pipes and wiring under the ceiling, the doorway's lining and the
-// window frame. All were added after those floors were baked, so they are lit live.
-function upperLandings(g: T.Group) {
-  for (const n of [2, 3]) {
-    const landing = new T.Group(), top = floorY(n + 1) - .2
-    const wide = south - inner.north - .008, deep = inner.east - stair.entry - .004
-    const floor = stairTread(wide, deep, .17, n === 2 ? 0 : 1)
-    floor.position.set(stair.entry, floorY(n) + .001, inner.north + .004 + wide / 2)
-    floor.rotation.y = -Math.PI / 2
-    const tiles = sinkGrout(floor)
-    paint(tiles, { picture: 'stairmosaic', span: .62, mix: .85, mode: 'colour', where: 'step(.5, wearUp.y)',
-      then: 'diffuseColor.rgb *= vec3(.8, .76, .7) * mix(.45, 1.05, smoothstep(.3, .62, wFbm(wearAt * 4.) * .7 + wFbm(wearAt * 17.) * .3));' })
-    landing.add(tag(tiles, 'home-stair-steps'))
-    const hang = (name: string, y: number, finishes: Parameters<typeof photoParts>[1] = {}, doc = 'home-walls') => {
-      const made = tag(new T.Group(), doc)
-      if (!b1Part(made, name)) return
-      photoParts(made, finishes)
-      made.position.y = y
-      if (name === 'landing-pipes') paint(made, { picture: 'stairpipe', span: .7, mix: .85 }, m => /pipe-(paint|iron)/.test(m))
-      if (name === 'landing-frame') paint(made, { picture: 'layerpaint', span: .75, mix: .45 }, m => m === 'frame-paint')
-      landing.add(made)
-    }
-    hang('landing-pipes', top, { ...stairFinishes, 'pipe-paint': ['rusty_metal_02', '#686f74', .9, .06] })
-    hang('landing-wiring', top, { ...stairFinishes, ...wireFinishes })
-    // These two are built from the floor up.
-    hang('landing-frame', floorY(n), {}, 'home-doorframe')
-    hang('landing-window', floorY(n), {}, 'room-window')
-    landing.traverse(o => { o.userData.excludeFromBake = true })
-    g.add(landing)
-  }
-}
-
 // The first-floor landing and the services hung in the well up to it.
 export function stairServices(g: T.Group) {
-  upperLandings(g)
-  const first = floorY(1), second = floorY(2), third = floorY(3), ceiling = second - .2, street = first - .2
+  upperStair(g, wireFinishes)
+  stairWalls(g)
+  const first = floorY(1), ceiling = floorY(2) - .2, street = first - .2
   about(g, 'home-stair-steps', () => {
     // The same small tiles as the steps, with a grooved nosing at the edge over the stair.
     const wide = south - inner.north - .008, deep = inner.east - stair.entry - .004
@@ -526,13 +512,14 @@ export function stairServices(g: T.Group) {
       const peelEdge: Parameters<typeof photoParts>[1] = { 'peel-edge': ['cracked_concrete_wall', '#8f8d85', .95] }
       b1Part(tag(peel, 'home-stair-steps'), 'stair-peel')
       b1Part(peel, 'stair-peel-1')
-      // The 1/F storey's skins again on the two storeys above.
-      for (const storey of [2, 3]) {
+      // The 1/F storey's skins again on the concrete storeys above.
+      const above = fitted.rooms ? [2, 3, 4, 5, 6, 7, 8] : [2, 3]
+      for (const storey of above) {
         const upper = tag(new T.Group(), 'home-stair-steps')
         if (b1Part(upper, 'stair-peel-1')) { upper.position.y = floorY(storey) - floorY(1); photoParts(upper, peelEdge); peel.add(upper) }
       }
       photoParts(peel, peelEdge)
-      const storeys = peel.children.slice(-2)
+      const storeys = peel.children.slice(-above.length)
       // The skin itself wears the same stained render as the walls, so it reads as their paint.
       const skin = withRelief(wallFinish('plaster', 58, '#b9b6aa', .9))
       const older = withRelief(wallFinish('plaster', 59, '#a9a492', .9))
@@ -545,7 +532,7 @@ export function stairServices(g: T.Group) {
       })
       for (const [k, part] of storeys.entries()) dressUpper(part, 'soffit', k + 2)
       // Leak rings and rust creeping out from the walls, soaked through every coat.
-      for (const [k, floor] of [second, third].entries()) {
+      for (const [k, floor] of above.map(floorY).entries()) {
         const stain = new T.Mesh(new T.PlaneGeometry(inner.east - stair.entry, south - inner.north), stains(71 + k))
         stain.rotation.x = Math.PI / 2
         stain.position.set((stair.entry + inner.east) / 2, floor - .2 - .0095, (inner.north + south) / 2)

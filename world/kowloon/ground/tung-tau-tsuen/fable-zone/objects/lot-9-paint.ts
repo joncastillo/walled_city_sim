@@ -1,4 +1,5 @@
 import * as T from 'three'
+import boardPicture from '../assets/lot-9/board.webp?url'
 import { FONT, blot, painted, random, runs, speckle, type Rect } from './lot-9-kit'
 import { penScript } from './lot-9-script'
 
@@ -131,6 +132,15 @@ function words(c: C, text: string, x: number, y: number, px: number, ink: string
   const n = [...text]
   n.forEach((ch, i) => c.fillText(ch, x + (down ? 0 : (i - (n.length - 1) / 2) * px * gap), y + (down ? (i - (n.length - 1) / 2) * px * gap : 0)))
 }
+// The two enamelled boards over the shop front are a picture file, ../assets/lot-9/board.webp: printed lettering and
+// a company's mark are work for a painted picture (docs-project/scene-workflow.md, "Choose the surface"). The file in
+// the repo is the flat guide saved by board-guide.mjs beside it, until the owner's PC repaints it. It lies over the
+// top strip of the sign sheet (both boards side by side); the code below still paints the same boards first, so the
+// sheet is whole while the picture loads.
+const BOARDS: Rect = [0, 0, 1024, 228]
+let boards: HTMLImageElement | undefined
+function layBoards(c: C) { if (boards) c.drawImage(boards, BOARDS[0], BOARDS[1], BOARDS[2], BOARDS[3]) }
+
 function signs(c: C) {
   const r = random(77)
   c.fillStyle = '#7d766a'; c.fillRect(0, 0, 1024, 1024)
@@ -239,6 +249,7 @@ function signs(c: C) {
   { const [x, y, w, h] = sign.calendar
     c.fillStyle = '#b3231b'; c.fillRect(x, y, w, h); c.fillStyle = '#efe9d8'; c.fillRect(x + 50, y + 8, 100, 88)
     c.fillStyle = '#b3231b'; c.font = '700 60px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('14', x + 100, y + 56) }
+  layBoards(c)
 }
 
 // Cloth: the canopy, the striped side sheet, and washing cut out by its own outline. Garments are painted pale and
@@ -315,6 +326,14 @@ function cloth(c: C) {
 }
 
 // One set of materials for the whole lot, made on first use.
+// Fetch the boards' picture once and lay it on the sheet when it arrives.
+function withBoards(m: T.MeshStandardMaterial) {
+  const lay = () => { const sheet = m.map!.image as HTMLCanvasElement, c = sheet.getContext?.('2d'); if (c) { layBoards(c); m.map!.needsUpdate = true } }
+  if (boards) lay()
+  else { const picture = new Image(); picture.onload = () => { boards = picture; lay() }; picture.src = boardPicture }
+  return m
+}
+
 export function paints() {
   const named = <M extends T.Material>(m: M, name: string) => { m.name = 'lot9-' + name; return m }
   const bottle = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .18, metalness: .1, transparent: true, opacity: .82 })
@@ -324,7 +343,7 @@ export function paints() {
     wood: named(painted(256, 256, wood, { tile: .8, rough: .85 }), 'wood'),
     glass: named(painted(128, 128, glassDirt, { tile: 1.1, rough: .16, metal: .35 }), 'glass'),
     stains: named(painted(1024, 1024, stains, { clear: true, rough: 1 }), 'stains'),
-    signs: named(painted(1024, 1024, signs, { lettered: true, rough: .55, metal: .05 }), 'signs'),
+    signs: named(withBoards(painted(1024, 1024, signs, { lettered: true, rough: .55, metal: .05 })), 'signs'),
     cloth: named(painted(1024, 1024, cloth, { cut: true, both: true, rough: .95 }), 'cloth'),
     bottle: named(bottle, 'bottle'),
   }

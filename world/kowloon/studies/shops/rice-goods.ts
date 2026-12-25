@@ -2,7 +2,7 @@
 // cases at the front corner, a top run under the ceiling and carrier bags hung full. P39 shows the
 // crowding and some brands. Packet wording, brackets and bags are inferred.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { T, box, rod, place, random, glassCase, canvasMap, wire } from './kit'
+import { T, box, rod, place, random, glassCase, canvasMap, wire, crinkled } from './kit'
 import { wares, tinStack, cartons, bottle, board, type Ware } from './wares'
 import { art } from './art'
 import { grimy } from './flour-wear'
@@ -117,7 +117,8 @@ export function cornerCases(g: T.Object3D) {
 const films = new Map<string, T.Material>()
 function carrier(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, tone: string, seed: number) {
   let film = films.get(tone)
-  if (!film) films.set(tone, film = new T.MeshStandardMaterial({ color: tone, roughness: .42, transparent: true, opacity: .9, side: T.DoubleSide }))
+  // Thin film creases all over: the folds shade it and catch the lamp in broken glints.
+  if (!film) films.set(tone, film = new T.MeshStandardMaterial({ color: tone, map: crinkled(), bumpMap: crinkled(), bumpScale: 4, roughness: .3, transparent: true, opacity: .86, side: T.DoubleSide }))
   const profile: T.Vector2[] = []
   for (const [a, b] of [[0, 0], [.55, .015], [.86, .07], [1, .2], [.99, .33], [.9, .46], [.72, .58], [.48, .7], [.27, .79], [.12, .85], [.1, .88], [.17, .92]]) profile.push(new T.Vector2(a * radius, b * height))
   const shape = new T.LatheGeometry(new T.SplineCurve(profile).getPoints(30), 48), at = shape.attributes.position
@@ -125,7 +126,8 @@ function carrier(g: T.Object3D, x: number, y: number, z: number, radius: number,
     const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), a = Math.atan2(pz, px), up = py / height
     // Creases deepen towards the knot; the load makes soft lumps below.
     const fold = 1 + (.05 + .22 * up * up) * Math.sin(a * 7 + seed + up * 3) * Math.sin(a * 3 + seed * 2)
-    const lump = 1 + .1 * Math.sin(a * 2 + up * 11 + seed) * (1 - up) + .05 * Math.sin(a * 5 - up * 23)
+    // The load presses its own shapes out through the film.
+    const lump = 1 + .1 * Math.sin(a * 2 + up * 11 + seed) * (1 - up) + .05 * Math.sin(a * 5 - up * 23) + .09 * Math.max(0, Math.sin(a * 6 + up * 17) * Math.sin(a * 4 - up * 29 + seed)) * (1 - up * up)
     at.setXYZ(i, px * fold * lump, py + .012 * Math.sin(a * 4 + seed) * up, pz * fold * lump * .82)
   }
   shape.computeVertexNormals()
@@ -150,8 +152,8 @@ export function crowded(g: T.Object3D, back: number) {
     if (i % 2) bottle(g, x, y, z, .1 + q() * .12, ['#241208', '#2e5a2c', '#c8d4c0', '#8a6a2a'][i % 4], [wares.sauce, wares.soda][i % 2])
     else cartons(g, pick[i / 2 % 8], x - .035, y, z, 1, 1 + (i % 5 === 0 ? 1 : 0), [.05 + q() * .04, .05 + q() * .06, .06], 2200 + i)
   }
-  // Big carrier bags of dry goods hang at the right edge and over the counter.
-  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.2, 1.7, -.5], [1.04, 1.72, -.62], [.9, 1.4, -.55]] as const).entries()) {
+  // Big carrier bags of dry goods hang at the right edge and over the counter, clear of the card (rice-hanging.ts).
+  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.34, 1.66, -.45], [1.1, 1.7, -1.05], [.9, 1.4, -.55]] as const).entries()) {
     const tall = .26 + (i % 3) * .05
     carrier(g, x, y, z, .075 + (i % 2) * .018, tall, ['#d6d3c6', '#b4ae9a', '#c9c5b4'][i % 3], 420 + i)
     rod(g, [x, y + tall, z], [x, 2.6, z], .0025, '#3a352c', 4)

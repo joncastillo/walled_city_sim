@@ -1,6 +1,7 @@
 import { T, box, rod, plaster, tube, place, label, basket, random, light, glow, drum, wire, type Shop } from './kit'
 import { art } from './art'
 import { bag } from './crumple'
+import { carrierBag, wrappedDishes } from './tiffin-bundles'
 import { wallWear, grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { wares, cartons, bottle, board, print } from './wares'
@@ -75,28 +76,6 @@ function flaking(w: number, h: number) {
     }
   })
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .8 }))
-}
-
-// A full white carrier bag: gathered in pleats up to a knot with two loose ears.
-function carrierBag(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, seed: number) {
-  const r = random(seed * 53 + 9)
-  const profile = [[.02, 0], [.78, .03], [1, .2], [.98, .45], [.8, .66], [.46, .8], [.16, .87], [.09, .93]].map(([w, h]) => new T.Vector2(w * radius, h * height))
-  const shape = new T.LatheGeometry(profile, 36), at = shape.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), a = Math.atan2(pz, px), up = py / height
-    const fold = 1 + (.06 + .22 * up) * Math.sin(a * 9 + seed + Math.sin(up * 7)) * Math.sin(Math.min(1, up * 1.15) * Math.PI) + .05 * Math.sin(a * 4 + up * 19 + seed)
-    at.setXYZ(i, px * fold, py + (up > .04 ? .008 * Math.sin(a * 6 + up * 23) : 0), pz * fold)
-  }
-  shape.computeVertexNormals()
-  const film = new T.MeshStandardMaterial({ color: '#d7d8d2', roughness: .24, envMapIntensity: 2, side: T.DoubleSide })
-  const body = place(g, new T.Mesh(shape, film), x, y, z, r() * 6)
-  for (const s of [-1, 1]) {
-    const ear = place(body, new T.Mesh(new T.ConeGeometry(radius * .17, height * .24, 6, 1, true), film), s * radius * .13, height * .98, 0)
-    ear.rotation.z = -s * (.5 + r() * .4)
-    ear.scale.z = .35
-  }
-  place(body, new T.Mesh(new T.TorusKnotGeometry(radius * .08, radius * .045, 32, 6), film), 0, height * .91, 0)
-  return body
 }
 
 // The wet lane carrying on behind the bench: stacked stock, strung washing and a far lamp over a shut door.
@@ -264,12 +243,19 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
     box(g, [-1.9 + q() * 1.7, .004, -.1 - q() * 2.0], [.006 + q() * .035, .005, .005 + q() * .02], ['#14100c', '#5a5040', '#8a8474', '#2a3020'][i % 4]).rotation.y = q() * 3
   }
   // At the far left of the photograph a pan rack stands against the wall with washing hung over it.
-  const tin = glossy({ color: '#8d9496' }, .35)
+  const tin = new T.MeshStandardMaterial({ color: '#8d9496', metalness: .75, roughness: .42 }), rim = new T.MeshStandardMaterial({ color: '#c4c6c0', metalness: .8, roughness: .28 })
   for (const y of [.42, .78, 1.1]) {
     box(g, [-1.82, y, -.95], [.22, .022, .9], reclaimed(1))
     for (let i = 0; i < 7; i++) {
       const q = random(i + 5000 + y * 100)
-      for (let k = 0; k < 1 + i % 3; k++) rod(g, [-1.82, y + .02 + k * .045, -.55 - i * .125], [-1.82, y + .055 + k * .045, -.55 - i * .125], .055 + q() * .02, tin, 14)
+      // Each dish has its rolled lid, set down a little off the one below.
+      const wide = .05 + q() * .018
+      for (let k = 0; k < 1 + i % 3; k++) {
+        const at = -.55 - i * .125 + (q() - .5) * .012, foot = y + .012 + k * .046
+        rod(g, [-1.82, foot, at], [-1.82, foot + .036, at], wide, tin, 20)
+        rod(g, [-1.82, foot + .036, at], [-1.82, foot + .045, at], wide * 1.09, rim, 20)
+      }
+      rod(g, [-1.82, y + .012 + (1 + i % 3) * .046, -.55 - i * .125], [-1.82, y + .026 + (1 + i % 3) * .046, -.55 - i * .125], .012, rim, 10)
     }
   }
   wire(g, [[-1.86, 1.98, -.3], [-1.8, 1.9, -.9], [-1.86, 1.96, -1.6]], .006, '#2f6a5a')
@@ -390,12 +376,8 @@ export function tiffin(): Shop {
   drum(run, .86, .0, .16, .13, .72, wood as T.Material, wood as T.Material)
   stack(run, 1.55, .9, .1, 4, .09)
   box(run, [1.55, .45, .1], [.3, .9, .2], wood)
-  // Wrapped containers, banded with string.
-  const wrap = plaster('#cfccbc', 62, .5)
-  for (const [x, z, n] of [[1.42, .34, 3], [1.62, .3, 2]] as const) for (let i = 0; i < n; i++) {
-    drum(run, x, i * .14, z, .09, .13, wrap, wrap)
-    place(run, new T.Mesh(new T.TorusGeometry(.091, .003, 4, 24), new T.MeshBasicMaterial({ color: '#8d897a' })), x, i * .14 + .065, z).rotation.x = Math.PI / 2
-  }
+  // Wrapped containers waiting to go out.
+  for (const [i, [x, z, n]] of ([[1.42, .34, 3], [1.62, .3, 2]] as const).entries()) wrappedDishes(run, x, 0, z, .09, .125, n, 80 + i)
   // Blue tub under the bench.
   drum(run, .76, 0, .36, .12, .18, glossy({ color: '#1f4f9a' }, .2), glossy({ color: '#163a70' }, .2))
 
@@ -467,18 +449,8 @@ export function tiffin(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(1.06, 2.4), grimy('#24211a', 58, { dirt: 1.4, flour: .15 })), .7, 1.32, -.938)
   // Wrapped containers hang in pairs from the carrier's hands.
   cast(g, (p, x, y, z) => {
-    for (let i = 0; i < 2; i++) {
-      const tier = place(p, new T.Mesh(new T.CylinderGeometry(.11, .118, .135, 28, 4), wrap), x, y - .335 + i * .14, z, i)
-      const at = tier.geometry.attributes.position
-      for (let k = 0; k < at.count; k++) {
-        const belly = 1 + .09 * Math.cos(at.getY(k) / .135 * Math.PI) + .025 * Math.sin(Math.atan2(at.getZ(k), at.getX(k)) * 9 + at.getY(k) * 60)
-        at.setXYZ(k, at.getX(k) * belly, at.getY(k), at.getZ(k) * belly)
-      }
-      tier.geometry.computeVertexNormals()
-    }
-    for (const h of [.34, .2]) place(p, new T.Mesh(new T.TorusGeometry(.112, .004, 4, 28), new T.MeshBasicMaterial({ color: '#6d6a5e' })), x, y - h, z).rotation.x = Math.PI / 2
-    wire(p, [[x - .1, y - .13, z], [x, y, z], [x + .1, y - .13, z]], .004, '#8a8678')
-    bag(p, x, y - .17, z, .085, .1, '#cfcdc2', x > .7 ? 6 : 7)
+    wrappedDishes(p, x, y - .4, z, .108, .13, 2, x > .7 ? 6 : 7)
+    wire(p, [[x - .1, y - .15, z], [x, y, z], [x + .1, y - .15, z]], .004, '#8a8678')
   })
   // Pans hung on the post and a red bag above.
   const iron = aged('#3b3830')

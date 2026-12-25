@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { age, cloth, flat, material, Parts, texture, write, type XYZ } from '../../props/parts'
 import { cotton } from './cotton'
-import { dull, enamel, glass, porcelain, rubber, rust, steel } from './finishes'
+import { dull, enamel, glass, lifted, porcelain, rubber, rust, steel } from './finishes'
 import { bottle } from './instruments'
 
 export function screen() {
@@ -98,13 +98,13 @@ export function bracketBasin() {
     p.bar(dull(), [x, y - .19, .012], [x, y - .058, .1], .006)
     p.box(dull(), [.03, .06, .006], [x, y - .2, .004])
   }
-  p.box(porcelain(), [.34, .22, .012], [0, y + .17, .006], .004)
+  p.box(lifted(porcelain(), .08), [.34, .22, .012], [0, y + .17, .006], .004)
   tap(p, [0, y + .16, .012])
   p.cord(flat('#73766e', .55, .6), [[0, y - .1, .21], [0, y - .22, .2], [0, y - .3, .08], [0, y - .3, 0]], .016)
   p.bar(steel(), [.28, y + .2, .06], [.46, y + .2, .06], .008)
   for (const x of [.28, .46]) p.bar(steel(), [x, y + .2, 0], [x, y + .2, .06], .006)
-  p.add(cotton('#7f9cb0'), cloth(.13, .36, 2, .01), [.37, y + .205, .074])
-  p.add(cotton('#7f9cb0'), cloth(.13, .18, 2, .008), [.37, y + .205, .046])
+  p.add(lifted(cotton('#7f9cb0'), .3), cloth(.13, .36, 2, .01), [.37, y + .205, .074])
+  p.add(lifted(cotton('#7f9cb0'), .3), cloth(.13, .18, 2, .008), [.37, y + .205, .046])
   return p.group()
 }
 

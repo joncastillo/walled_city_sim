@@ -1,6 +1,7 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { flyStrip } from './fly-strip'
+import { hungBags } from '../../../../components/props/hung-bags'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { stain as place, type StainKind, type Facing } from '../../../../materials/stains'
@@ -33,7 +34,7 @@ export function provisionsWear(g: T.Group) {
   stain(room, 'splash', [4.1, .004, 1.7], [.9, .8], 'y+', '#1f1a12', .3)
 
   said('shop-damp')
-  // A calendar from a supplier, a little crooked, and a bundle of red bags on a nail.
+  // A calendar from a supplier, a little crooked, and a wad of red bags on a hook.
   // The supplier's name is invented. October 1989 began on a Sunday.
   const calendar = canvasMap(512, 768, c => {
     c.fillStyle = '#d9cfb4'
@@ -71,23 +72,11 @@ export function provisionsWear(g: T.Group) {
   room.add(sheet)
   box(room, [3.05, 1.03, south - .012], [.018, .018, .012], '#2a2723')
   said('shop-provisions-calendar')
-  // They hang under the tin shelves, on bare wall beside the cigarette case.
-  const bags = new T.Group()
-  bags.position.set(.45, -.4, 0)
+  // The new bags hang by their handles on the bare wall right of the cigarette case, within the keeper's reach.
+  const bags = hungBags()
+  bags.position.set(1.57, 1.98, south)
+  bags.rotation.y = Math.PI
   room.add(bags)
-  // The bags are tied by their handles into one knot, and the knot hangs from a bent nail.
-  rod(bags, [2.2, 1.56, south - .004], [2.2, 1.56, south - .03], .005, '#3a342c', 8)
-  rod(bags, [2.2, 1.56, south - .03], [2.2, 1.556, south - .045], .009, '#4a443a', 8)
-  wire(bags, [[2.2, 1.562, south - .04], [2.2, 1.545, south - .046], [2.2, 1.5, south - .05]], .003, '#a42a22')
-  box(bags, [2.2, 1.495, south - .052], [.03, .02, .025], '#a42a22')
-  for (let i = 0; i < 5; i++) {
-    const dx = (i - 2) * .02 + (r() - .5) * .01
-    const bag = new T.Mesh(new T.SphereGeometry(.045 + r() * .02, 10, 8), new T.MeshStandardMaterial({ color: ['#a42a22', '#b83a2e', '#8f2820'][i % 3], roughness: .5, transparent: true, opacity: .92 }))
-    bag.scale.set(1, 1.4 + r() * .4, .7)
-    bag.position.set(2.2 + dx * 2.2, 1.4 - r() * .04, south - .075 - r() * .03)
-    bags.add(bag)
-    wire(bags, [[2.2, 1.49, south - .052], [2.2 + dx, 1.46, south - .06], [bag.position.x, bag.position.y + .06, bag.position.z]], .0025, '#a42a22')
-  }
   said('shop-red-bags')
   // A cord looped along the wall to a socket, and a sticky fly strip hanging from the ceiling.
   wire(room, [[2.9, 2.5, south - .01], [3.05, 2.38, south - .01], [3.15, 2.46, south - .01], [3.3, 2.2, south - .01], [3.35, 1.6, south - .01], [3.406, 1.3, south - .02], [3.406, 1.248, south - .026]], .005, '#2a2723')

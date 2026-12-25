@@ -16,6 +16,9 @@ versions of the same object exist, keep the better parts of both in one.
 
 ## Rules
 
+- Two faces must never lie in the same plane and overlap (a lip that runs into another lip, a board flush on a wall,
+  a sheet on a sheet). The collector's check rejects it and then nobody's work is published until it is fixed. Where
+  two pieces meet, stop one short of the other or step it back by 2 mm.
 - Before every commit both `npx tsc --noEmit` and `npm run -s check:modules` must pass. The second one enforces which
   folders may import which: read its message and move your code, never weaken the check.
 

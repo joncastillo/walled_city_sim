@@ -1,9 +1,9 @@
 //<jerry-can
-import { jerryWear } from './jerry-wear'
+import { hungTube } from '../../../../../components/household/hung-tube'
+import { jerryCan as fuelCan, oilPatch } from '../../../../../components/props/jerry-can'
 //jerry-can>
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { shopFinish } from '../../../../../materials/shop-finish'
@@ -123,10 +123,10 @@ export function sacks() {
   rod(g, [.37, 0, .34], [.39, .24, .3], .022, shopFinish('rosewood', .7), 8)
   said('shop-biscuit-tin')
   // A fluorescent tube on its batten, high on the left, slung on two wires from above.
-  box(g, [-.55, 1.96, -.12], [.6, .055, .06], '#6a675c')
-  for (const x of [-.8, -.3]) wire(g, [[x, 1.98, -.12], [x + .02, 2.3, -.13], [x, 2.55, -.14]], .003, new T.MeshStandardMaterial({ color: '#2a2620' }))
-  rod(g, [-.81, 1.92, -.1], [-.29, 1.92, -.1], .019, new T.MeshBasicMaterial({ color: '#eef6dc' }), 10)
-  for (const x of [-.825, -.275]) box(g, [x, 1.925, -.1], [.03, .045, .045], '#cfccc0')
+  const tube = hungTube(.6, 1.6, .59)
+  tube.position.set(-.55, 1.96, -.11)
+  tube.rotation.y = Math.PI / 2
+  g.add(tube)
   const glow = new T.PointLight('#e8f4dc', .5, 2, 2)
   glow.position.set(-.55, 1.85, .05)
   g.add(glow)
@@ -135,24 +135,13 @@ export function sacks() {
 }
 
 export function jerryCan() {
-  const g = new T.Group(), can = new T.Group()
-  const paint = grime('#9c2318', '#30100a', 45, 91)
-  const red = new T.MeshStandardMaterial({ map: paint, roughness: .36 })
-  const dark = new T.MeshStandardMaterial({ color: '#6c150f', roughness: .45 })
-  mesh(can, new RoundedBoxGeometry(.23, .37, .17, 4, .032), red, 0, .19, 0)
-  mesh(can, new RoundedBoxGeometry(.2, .05, .14, 3, .022), red, 0, .385, 0)
-  for (let i = 0; i < 6; i++) mesh(can, new RoundedBoxGeometry(.008, .29, .009, 2, .003), dark, -.116, .18, -.06 + i * .024)
-  for (const x of [-.082, .082]) mesh(can, new RoundedBoxGeometry(.01, .3, .008, 2, .003), dark, x, .18, .086)
-  // Wide open neck at the front, the short capped filler behind it.
-  mesh(can, new T.CylinderGeometry(.04, .046, .045, 20), red, .045, .428, .02)
-  mesh(can, new T.TorusGeometry(.033, .009, 8, 22), red, .045, .452, .02).rotation.x = Math.PI / 2
-  mesh(can, new T.CircleGeometry(.028, 20), new T.MeshStandardMaterial({ color: '#1d0806', roughness: .6 }), .045, .452, .02).rotation.x = -Math.PI / 2
-  mesh(can, new T.CylinderGeometry(.03, .033, .055, 16), red, -.045, .435, -.02)
-  mesh(can, new T.SphereGeometry(.032, 16, 8, 0, 7, 0, 1.4), red, -.045, .46, -.02).scale.y = .6
+  const g = new T.Group()
   //<jerry-can
-  jerryWear(can)
+  const can = fuelCan()
+  const oil = oilPatch()
+  oil.position.set(.02, .0085, .01)
+  g.add(oil, can)
   //jerry-can>
-  g.add(can)
   can.userData.doc = 'shop-jerry-can'
   const said = sections(g)
   // Wet glazed tiles with strips of small dark squares, and a mossy stone kerb behind.

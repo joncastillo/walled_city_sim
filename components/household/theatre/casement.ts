@@ -5,13 +5,13 @@
 import * as T from 'three'
 import { age, cloth, flat, material, Parts, texture, type XYZ } from '../../props/parts'
 import { cotton } from './cotton'
-import { dull, enamel, glass, label, porcelain, rust, steel } from './finishes'
+import { dull, enamel, glass, label, lifted, porcelain, rust, steel } from './finishes'
 import { bottle, gauze } from './instruments'
 
 const low = 1.2, high = 1.88, half = .42
 
 // Old green paint over softwood: brush marks, flakes down to the grey wood and hand grime.
-const paint = () => material('or-joinery', () => {
+const paint = () => lifted(material('or-joinery', () => {
   const map = texture(256, 512, 103, (c, r, w, h) => {
     c.fillStyle = '#e9ece4'; c.fillRect(0, 0, w, h)
     for (let x = 0; x < w; x += 3) { c.fillStyle = `rgba(40,56,44,${r() * .16})`; c.fillRect(x, 0, 2, h) }
@@ -24,7 +24,7 @@ const paint = () => material('or-joinery', () => {
     }
   })
   return new T.MeshStandardMaterial({ color: '#7d9a87', map, roughness: .48 })
-})
+}), .2)
 
 // Wired glass: upright reeds, the square wire set inside, dirt settled along the foot and, on one pane, a crack held
 // with a strip of pasted paper. Lit dimly from the stair side.
