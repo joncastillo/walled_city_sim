@@ -112,13 +112,14 @@ function machinesAtWork(s) {
     const name = el('b', '', m.name)
     text.append(name)
     if (m.stopped) text.append(el('span', 'tag warn', 'stopped ' + m.stopped))
-    text.append(el('div', 'what', m.stopped ? 'Takes no task. It destroys itself after 20 idle minutes unless resumed.' : m.task.length ? m.task.join('; ') : 'no task now (' + m.state + ')'))
+    text.append(el('div', 'what', m.helper ? 'Works for the contributor page: ' + (m.task.join('; ') || 'between tasks') : m.stopped ? 'Takes no task. It destroys itself after 20 idle minutes unless resumed.' : m.task.length ? m.task.join('; ') : 'no task now (' + m.state + ')'))
     const button = el('button', m.stopped ? '' : 'stop', m.stopped ? 'Resume' : 'Cancel task and stop')
     button.onclick = async () => {
       if (!m.stopped && !confirm('Stop the agent on ' + m.name + ' now? What it committed is kept. Its unfinished objects go back into the queue.')) return
       button.disabled = true; button.textContent = 'Working...'
       await send(m.stopped ? '/api/resume' : '/api/stop', { id: m.id })
     }
+    button.disabled = m.helper
     row.append(text, button)
     box.append(row)
   }

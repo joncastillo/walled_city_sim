@@ -76,14 +76,15 @@ def at_work():
     if time.time() - rented['at'] > 60:
         try: rented.update(at=time.time(), list=fleet['machines']())
         except Exception: rented['at'] = time.time() - 30
-    assign, names, stopped = read(HERE / 'assign.json', {}), read(HERE / 'names.json', {}), read(STOPPED, {})
+    assign, names, stopped, helpers = read(HERE / 'assign.json', {}), read(HERE / 'names.json', {}), read(STOPPED, {}), fleet['on_helper']()
     found = []
     for one in rented['list']:
         mid = str(one['id'])
         job = assign.get(mid, {})
         job = job if isinstance(job, dict) else {'keys': job}
         found.append({'id': mid, 'name': next((n for k, n in names.items() if k.startswith(mid + ':')), 'vast-' + mid), 'state': one.get('actual_status') or '',
-                      'task': [job.get('titles', {}).get(key, key) for key in job.get('keys', [])][:8], 'stopped': stopped.get(mid, '')})
+                      'task': [job.get('titles', {}).get(key, key) for key in job.get('keys', [])][:8], 'stopped': stopped.get(mid, ''),
+                      'helper': mid in helpers})      # a helper takes its tasks from the contributor page, not from here
     return found
 
 
@@ -112,7 +113,12 @@ def control(mid, stop):
     """Stop the agent on one machine and hold the machine, or give it back to the feeder."""
     one = next((m for m in fleet['machines']() if str(m['id']) == mid), None)
     if not one: return 'no such machine'
-    answer = fleet['ssh'](one, STOP if stop else RESUME, timeout=60).stdout.decode('utf-8', 'replace').strip().splitlines() or ['no answer']
+    if mid in fleet['on_helper'](): return 'it works for the contributor page; stop it there'
+    if stop and one.get('actual_status') != 'running':
+        # It cannot be reached, so nothing runs there to stop: its job is only handed on.
+        answer = ['stopped', 'start unknown']
+    else:
+        answer = fleet['ssh'](one, STOP if stop else RESUME, timeout=60).stdout.decode('utf-8', 'replace').strip().splitlines() or ['no answer']
     said = answer[0]
     if stop and said == 'stopped':
         said += hand_on(mid, {line[10:].strip() for line in answer if line.startswith('finished: ')}, 'start unknown' in answer)
