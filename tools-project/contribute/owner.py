@@ -57,7 +57,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['task', 'tasks', 'feedback', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
-    for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing'):
+    for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'priority', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing'):
         parser.add_argument('--' + flag)
     parser.add_argument('--done', action='store_true')
     args = parser.parse_args()
@@ -68,12 +68,12 @@ if __name__ == '__main__':
         brief = Path(args.brief_file).read_text(encoding='utf-8') if args.brief_file else args.brief
         # The least a contributor's computer must have, so the queue never hands the task to one that cannot do it.
         requires = {'ram': args.ram, 'vram': args.vram, 'disk': args.disk, 'programs': (args.programs or '').split(',')}
-        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'kind': args.kind, 'model': args.model, 'previous': args.previous, 'requires': requires}))
+        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'kind': args.kind, 'model': args.model, 'priority': args.priority, 'previous': args.previous, 'requires': requires}))
     elif args.command == 'tasks':
         found = call('GET', 'tasks')
         print('Tasks by state:', ', '.join('%s %s' % (count, state) for state, count in sorted(found['states'].items())) or 'none')
         for row in found['open']:
-            print('  %s  %-8s %-17s %-10s %s' % (row['id'][:8], row['needs'], row.get('model') or 'any model', row.get('kind') or 'other', row['title']))
+            print('  %s  %-8s %-17s %-10s p%s %s' % (row['id'][:8], row['needs'], row.get('model') or 'any model', row.get('kind') or 'other', row.get('priority') or 0, row['title']))
     elif args.command == 'feedback':
         found = call('GET', 'feedback')
         line = lambda row: '  %s  %-8s %-6s %s%s: %s' % (row['id'][:8], row['triage'] or 'no check', row['category'] or '-', row['place'], ' (%s)' % row['target'] if row['target'] else '', row['text'][:160])
