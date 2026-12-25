@@ -15,6 +15,103 @@ export function storeExtras(g: T.Object3D) {
   for (let i = 0; i < 9; i++) rod(nosing, [-.5 + i * .125, .021, 0], [-.5 + i * .125, .0245, 0], .006, '#6a6c6a', 8)
 }
 
+// The painted board over the mouth of the store: pale grey-blue gloss gone streaked, lit from the tube under
+// it, its lower edge dropping a little towards the post.
+export function shopLintel(g: T.Object3D) {
+  const map = canvasMap(1024, 160, c => {
+    const r = random(2871)
+    c.fillStyle = '#8f9fa6'
+    c.fillRect(0, 0, 1024, 160)
+    const head = c.createLinearGradient(0, 0, 0, 160)
+    head.addColorStop(0, '#10161ab0')
+    head.addColorStop(.6, '#10161a20')
+    head.addColorStop(1, '#e8f4f040')
+    c.fillStyle = head
+    c.fillRect(0, 0, 1024, 160)
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 1024, long = 20 + r() ** 2 * 130, run = c.createLinearGradient(0, 0, 0, long)
+      run.addColorStop(0, i % 4 ? '#2a241c90' : '#6a3a1c90')
+      run.addColorStop(1, '#2a241c00')
+      c.fillStyle = run
+      c.fillRect(x, 0, 2 + r() * 9, long)
+    }
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = i % 3 ? '#1c201c50' : '#d8e0d850'
+      c.fillRect(r() * 1024, r() * 160, 1 + r() ** 3 * 14, 1 + r() ** 3 * 7)
+    }
+  })
+  const paint = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .45, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
+  const shape = new T.Shape([[1.334, 1.93], [2.975, 1.975], [2.975, 2.15], [1.334, 2.15]].map(([x, y]) => new T.Vector2(x, y)))
+  const geometry = new T.ExtrudeGeometry(shape, { depth: .03, bevelEnabled: false })
+  const at = geometry.attributes.position, uv = geometry.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) - 1.334) / 1.641, (at.getY(i) - 1.93) / .22)
+  place(g, new T.Mesh(geometry, paint), 0, 0, .045)
+  // A moulded strip under it and the nails that hold it.
+  const strip = box(g, [2.155, 1.945, .079], [1.63, .02, .01], '#3a4246')
+  strip.rotation.z = .028
+  for (let x = 1.46; x < 2.95; x += .29) rod(g, [x, 2.09, .073], [x, 2.09, .081], .006, '#4a463a', 8)
+}
+
+// The shallow rack on the store's right wall, which a walker coming along the lane sees face on: painted
+// shelves of cartons and tins. Built along the wall, its origin on the wall's face at the back end.
+export function sideRack(g: T.Object3D) {
+  const at = place(g, new T.Group(), 2.946, 0, -.77)
+  at.rotation.y = -Math.PI / 2
+  const timber = plaster('#a8ab9c', 2873, 1.8), r = random(2874)
+  // Each wrapper carries its ware's name, twice round so that a tin shows one whichever way it was set down.
+  const packs = ([['#b98a24', '餅乾'], ['#27477a', '煉奶'], ['#9a2a20', '梅林'], ['#d2cdbb', '白糖'], ['#6a3a1c', '蛋卷'], ['#3f6a52', '藥膏']] as const).map(([ground, ware], n) => {
+    const map = canvasMap(256, 128, c => {
+      const s = random(2875 + n)
+      c.fillStyle = ground
+      c.fillRect(0, 0, 256, 128)
+      for (const x of [64, 192]) {
+        c.fillStyle = n === 3 ? '#8a2a20' : '#e6dfc6'
+        c.fillRect(x - 44, 26, 88, 62)
+        c.fillStyle = n === 3 ? '#e6dfc6' : '#5a1a10'
+        c.font = '900 36px "Noto Serif CJK TC",serif'
+        c.textAlign = 'center'
+        c.textBaseline = 'middle'
+        c.fillText(ware, x, 52)
+        for (let i = 0; i < 16; i++) c.fillRect(x - 36 + i * 4.6, 76, 2 + s() * 2, 4)
+      }
+      c.fillStyle = '#e6dfc690'
+      c.fillRect(0, 10, 256, 4)
+      c.fillRect(0, 108, 256, 4)
+      // Faded, dusty and rubbed at the edges.
+      for (let i = 0; i < 500; i++) {
+        c.fillStyle = i % 3 ? '#2a1c1038' : '#fff6dc38'
+        c.fillRect(s() * 256, s() * 128, 1 + s() * 5, 1 + s() * 2)
+      }
+    })
+    return new T.MeshStandardMaterial({ map, roughness: .45 })
+  })
+  // A box shows one name on the face towards the store: it takes half the wrapper.
+  const boxed = packs.map(material => {
+    const half = material.clone()
+    half.map = material.map!.clone()
+    half.map.repeat.set(.5, 1)
+    return half
+  })
+  for (const x of [.006, .694]) box(at, [x, 1.4, .05], [.012, 1.04, .09], timber)
+  for (const [shelf, y] of [.93, 1.17, 1.41, 1.65, 1.88].entries()) {
+    box(at, [.35, y - .008, .047], [.674, .016, .09], timber)
+    if (y > 1.8) continue
+    for (let x = .02; x < .65;) {
+      const kind = Math.floor(r() * packs.length), w = .04 + r() * .045, h = .055 + r() * .06, many = 1 + Math.floor(r() * 3)
+      for (let i = 0; i < many && x + w < .68; i++, x += w + .003) {
+        if (shelf % 2) {
+          const tin = place(at, new T.Mesh(new T.CylinderGeometry(w / 2, w / 2, h, 14), packs[kind]), x + w / 2, y + h / 2 + .0006, .05)
+          tin.rotation.y = -Math.PI / 2 + (r() - .5) * .7
+          rod(at, [x + w / 2, y + h + .0012, .05], [x + w / 2, y + h + .006, .05], w * .4, '#a8a492', 12)
+        } else {
+          box(at, [x + w / 2, y + h / 2 + .0006, .048], [w, h, .06], boxed[kind]).rotation.y = (r() - .5) * .08
+        }
+      }
+      x += .008
+    }
+  }
+}
+
 // The door post on the far side of the store and the little that shows of the next front.
 export function nextFront(into: T.Object3D) {
   // Set against the lane's end wall, whose face is z = 0: the backs sit just inside it.
