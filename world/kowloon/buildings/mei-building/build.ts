@@ -546,7 +546,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         span(stair.west - .12, inner.east, inner.north, stair.south + .12, y + 2.3, y + 2.42, concrete)
       })
       // The roof objects from the old building: aerials, the lashed mast and the pigeon loft.
-      aerials(g, y)
+      aerials(g, y, false)
       const mast = roofMast()
       mast.position.set(-5.2, y, 1.3)
       mast.rotation.y = Math.PI
@@ -659,5 +659,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
   if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })
+  roofFittings(g)
   return g
 }
