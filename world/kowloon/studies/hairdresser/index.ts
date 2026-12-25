@@ -18,6 +18,7 @@ import { mess } from './mess'
 import { mosaic } from './floor'
 import { hangingTowels } from './hangers'
 import { curlerStand } from './stand'
+import { mirrorFrame } from './mirror-frame'
 
 // 'fitted' gives only the furnishings, for a shop whose building brings its own walls, floor slab and front.
 export function hairdresser(advance=0, fitted=false) {
@@ -66,6 +67,7 @@ export function hairdresser(advance=0, fitted=false) {
   box(g, [-depth + 0.055, 1.43, 0], [0.01, 0.986, 3.16], '#68726c')
   // The mirror is two panes with a chrome strip between them (study-9).
   box(g, [-depth + .072, 1.43, .12], [.014, .99, .03], nickel).userData.excludeFromBake = true
+  mirrorFrame(g)
   said('shop-salon-mirror')
   const tube = hungTube(2.17, 1.6, ceiling - 2.35)
   tube.position.set(-1.84, 2.35, .335)
