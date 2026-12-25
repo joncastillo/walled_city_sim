@@ -4,7 +4,7 @@
 // they pick up are laid over it here. The ledger, abacus and paper are part of the shop model.
 import * as T from 'three'
 import { HAND_SHAPES, mixShapes, person, rod, type HandShape } from '.'
-import { lookAt, player, type Clip } from './clip'
+import { holdAt, lookAt, player, wayBlend, type Clip, type Way, type Ways } from './clip'
 import { palmFan } from './palm-fan'
 import { fingerPlay, idle, inModel, lipsOf, mirrored, pinchOf, placeHand, turnOf, turnRound } from './finger-play'
 import { handTurn, holdOf, palmOf } from './pose'
@@ -13,6 +13,15 @@ import plan from './shopkeeper-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const top = .922
+
+// An idle hand lies palm down: the way its fingers point, the way the palm faces and the height its grip keeps,
+// just clear of the ledger (.94) for the left, the bare counter for the right and the beads of the abacus.
+const flatL: Way = [[.4, -.12, -.9], [.05, -1, .15], .983], flatR: Way = [[-.4, -.12, -.9], [-.05, -1, .15], .966]
+const beads = (x: number): Way => [[.12 * x, -.55, -.83], [0, -.83, .55], .982]
+const rests: Ways = {
+  gaze: { L: flatL, R: flatR }, abacus: { L: beads(1), R: beads(-1) },
+  think: { L: flatL }, cup: { L: flatL }, sip: { L: flatL }, paper: { L: flatL }, fanUp: { L: flatL }, fan: { L: flatL },
+}
 
 const solid = (color: string, roughness = .6) => new T.MeshStandardMaterial({ color, roughness })
 function part(to: T.Object3D, geometry: T.BufferGeometry, material: T.Material, x = 0, y = 0, z = 0) {
@@ -93,13 +102,17 @@ export function wahSingKeeper() {
 
   // The tall sweet jar stands by the right hand: carry the hand up and over it where the forearm would cross it.
   const jar = new T.Vector3(.2, 1.12, -.46), elbow = new T.Vector3(), near = new T.Vector3(), arm = new T.Line3()
-  function overJar(hand: T.Vector3) {
+  let clear = 0
+  function overJar(hand: T.Vector3, dt: number) {
     // The elbow is where the last frame left it; fingers reach a little past the palm.
     self.model.worldToLocal(self.bones.elbowR.getWorldPosition(elbow))
     arm.start.set(elbow.x, jar.y, elbow.z)
     arm.end.set(hand.x, jar.y, hand.z - .03)
     const off = arm.closestPointToPoint(jar, true, near).distanceTo(jar)
-    hand.y += Math.max(0, jar.y + .14 - hand.y) * ease((.16 - off) / .06)
+    // Up and over in one sweep: a hand does not drop the moment it is past.
+    const need = Math.max(0, jar.y + .14 - hand.y) * ease((.16 - off) / .06)
+    clear = Math.max(need, T.MathUtils.damp(clear, need, 9, dt))
+    hand.y += clear
   }
 
   // --- The hands. Shapes are made for the right hand (finger-play.ts mirrors them for the left).
@@ -148,6 +161,7 @@ export function wahSingKeeper() {
   const flatFan = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), upright = new T.Quaternion()
   const tq = new T.Quaternion(), tq2 = new T.Quaternion(), tp = new T.Vector3(), tp2 = new T.Vector3(), tp3 = new T.Vector3()
   const rightAt = new T.Vector3(), leftAt = new T.Vector3()
+  const blend = wayBlend(self.model, rests), flat = new T.Quaternion(), aims = { L: leftAt, R: rightAt }
   const n = beats.length, before = (i: number) => beats[(i + n - 1) % n]
   const writes = (b: typeof beats[number]) => b.pose === 'write' || b.name === 'gaze'
 
@@ -191,9 +205,20 @@ export function wahSingKeeper() {
         on(left, bones.head, -.2, .42, -.04, settled)
         on(hand, bones.head, .2, .42, -.04, settled)
       }
-      overJar(hand)
+      overJar(hand, dt)
       rightAt.copy(hand)
       leftAt.copy(left)
+    }, (now, poles) => {
+      // Lay the idle hands on what is under them. A hand at its work is placed after this, and takes over.
+      const s = ease(now.t / Math.max(.3, now.travel)), last = before(now.index).pose
+      for (const side of ['L', 'R'] as const) {
+        const { y, rest } = blend(last, now.pose, s, side, flat)
+        if (rest <= .001) continue
+        // Small lifts laid on the clip still show over a hand that keeps a height.
+        const clipY = ((plan.poses as Record<string, { L?: number[], R?: number[] }>)[now.pose]?.[side] ?? plan.base[side])[1]
+        tp.copy(aims[side]).setY(y + Math.max(0, aims[side].y - clipY - .004))
+        holdAt(self, side, self.model.localToWorld(tp), flat, rest, poles[side])
+      }
     })
     const i = now.index, t = now.t, beat = beats[i], last = before(i), held = t - now.travel
     // The head runs along each line with the finger, and follows the page across.
@@ -335,7 +360,7 @@ export function wahSingKeeper() {
       const got = counting ? ease((t - 1.15) / .25) : 1 - ease((t - .55) / .2)
       shapeL = mixShapes(mixShapes(shapeL, open, ease(reach * 2)), mixShapes(taking.shape, wadShape, taken), got)
     }
-    const flat = (n: number, out: T.Vector3) => out.set(pile.x + .006 * Math.sin(n * 5), top + .002 + n * .0026, pile.z + .005 * Math.cos(n * 3))
+    const piled = (n: number, out: T.Vector3) => out.set(pile.x + .006 * Math.sin(n * 5), top + .002 + n * .0026, pile.z + .005 * Math.cos(n * 3))
     // The wad as the left hand has it.
     const lie = new T.Vector3(), lay = turnOf(self, 'L', new T.Quaternion()).multiply(noteIn)
     inModel(self, 'L', wadIn, lie)
@@ -348,12 +373,12 @@ export function wahSingKeeper() {
       const reach = ease((t - 1.25) / .5) * ease((now.travel + now.hold - t) / .4)
       // The pinch takes the near end of the top note, carries it over and comes back; then squares up the pile.
       const end = tp2.set(.062, (notes.length - 1 - Math.min(done, notes.length - 1)) * .0026 + .002, 0).applyQuaternion(lay).add(lie)
-      const set = flat(Math.min(done, notes.length - 1), tp3).add(v(.062, .004, 0))
+      const set = piled(Math.min(done, notes.length - 1), tp3).add(v(.062, .004, 0))
       const move = done === 0 ? go : go > 0 ? go : counted > 0 && counted < each * notes.length ? home : 0
       const tidy = ease((counted - each * notes.length) / .35) * ease((now.travel + now.hold - t) / .3)
       rightAt.copy(end).lerp(set, move)
       rightAt.y += .04 * Math.sin(Math.PI * move)
-      rightAt.lerp(flat(notes.length, tp3).add(v(.04, .004, 0)), tidy)
+      rightAt.lerp(piled(notes.length, tp3).add(v(.04, .004, 0)), tidy)
       placeHand(self, 'R', pinch.at, rightAt, dealing, reach, .75)
       shapeR = mixShapes(shapeR, pinch.shape, reach)
       if (done < notes.length && counted >= 0 && u > .3) dealt = notes[done]
@@ -366,7 +391,7 @@ export function wahSingKeeper() {
         inModel(self, 'R', pinch.at, note.position).add(v(-.062, -.002, 0).applyQuaternion(tq.identity().slerp(lay, 1 - go)))
         note.quaternion.slerp(tq.setFromAxisAngle(v(0, 1, 0), .12 * Math.sin(n * 2.3)), go)
       } else if (counting && n < done) {
-        flat(n, note.position).lerp(tp.set(0, (notes.length - 1 - n) * .0026, 0).applyQuaternion(lay).add(lie), swept)
+        piled(n, note.position).lerp(tp.set(0, (notes.length - 1 - n) * .0026, 0).applyQuaternion(lay).add(lie), swept)
         note.quaternion.setFromAxisAngle(v(0, 1, 0), .12 * Math.sin(n * 2.3)).slerp(lay, swept)
       }
       // Lying on the counter until the left hand has them.
