@@ -88,6 +88,17 @@ def even(skin, strength=0.85):
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
+def no_straps(skin):
+    """The stock body paints grey vest straps at the foot of the head's picture: put skin there."""
+    top = int(skin.shape[0] * 0.85)
+    low = skin[top:]
+    grey = (cv2.cvtColor(low, cv2.COLOR_RGB2HSV)[..., 1] < 70).astype(np.uint8)
+    grey = cv2.dilate(grey, np.ones((9, 9), np.uint8))
+    out = skin.copy()
+    out[top:] = cv2.inpaint(low, grey, 6, cv2.INPAINT_TELEA)
+    return out
+
+
 def main(dna_path, maps, cast_path, who, out_path):
     rig = dna.load(dna_path)
     doc, blob = glb.read(cast_path)
@@ -133,9 +144,11 @@ def main(dna_path, maps, cast_path, who, out_path):
         out.doc['materials'].append(entry)
         return len(out.doc['materials']) - 1
 
-    skin_colour = out.picture(who + 'head', even(picture(maps, 'Head_Basecolor_painted', 2048)), 90)
+    skin_colour = out.picture(who + 'head', even(no_straps(picture(maps, 'Head_Basecolor_painted', 2048))), 90)
     relief = picture(maps, 'Head_Normal', 1024).copy()
     relief[..., 1] = 255 - relief[..., 1]                        # Unreal points the green channel the other way
+    # The stock man's creases read far deeper in the game than in the portrait: keep under half of them.
+    relief = np.round(128 + (relief.astype(np.float32) - 128) * [0.4, 0.4, 1.0]).clip(0, 255).astype(np.uint8)
     skin_look = material('Head', skin_colour, {'normalTexture': {'index': out.picture(who + 'relief', relief, 85)}})
     eye_look = material('Eyes', out.picture(who + 'eyes', picture(maps, 'Eyes_Color', 512), 90),
                         {'extras': {'iris': [0.5, 0.5, 0.15, 0.15]}}, 0.2)
