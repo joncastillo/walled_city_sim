@@ -27,7 +27,7 @@ SAYS = {'sonnet': 'Claude Sonnet', 'fable': 'Claude Fable', 'astra': 'Astra'}
 # How many tries in a row may bring no gain before an object is given up as stalled: 3 (the least) to 10. The owner
 # sets it; until the contributor page carries the setting it is read from .local/fable-fleet/refine-settings.json
 # as {"tries": N}.
-try: TRIES_WITHOUT_GAIN = min(10, max(3, int(json.loads((HERE / 'refine-settings.json').read_text())['tries'])))
+try: TRIES_WITHOUT_GAIN = min(10, max(3, int(json.loads((HERE / 'refine-settings.json').read_text(encoding='utf-8'))['tries'])))
 except (OSError, ValueError, KeyError, TypeError): TRIES_WITHOUT_GAIN = 3
 NOT_OBJECTS = ('note', 'the', 'what', 'merge', 'reconcile', 'inventory', 'fold')
 # The owner's order of 2026-12-24: the alley, then the road outside the Fable zone, then the rest.
@@ -55,7 +55,7 @@ def model_of(key):
 
 def tries_from_backups(record):
     """Add every status line not seen before as a try of its object. Returns how many were new."""
-    assign = json.loads(ASSIGN.read_text()) if ASSIGN.exists() else {}
+    assign = json.loads(ASSIGN.read_text(encoding='utf-8')) if ASSIGN.exists() else {}
     new = 0
     for status in sorted(BACKUP.glob('*/latest/out/status.txt')):
         mid = status.parents[2].name
@@ -94,9 +94,9 @@ def judge(item):
 
 def held():
     """Keys that are queued already or with a machine that is still alive."""
-    queue = json.loads(QUEUE.read_text()) if QUEUE.exists() else []
+    queue = json.loads(QUEUE.read_text(encoding='utf-8')) if QUEUE.exists() else []
     keys = {re.sub(r'^refine/', '', key) for batch in queue for key in batch['keys']}
-    assign = json.loads(ASSIGN.read_text()) if ASSIGN.exists() else {}
+    assign = json.loads(ASSIGN.read_text(encoding='utf-8')) if ASSIGN.exists() else {}
     for mid, job in assign.items():
         tars = list((BACKUP / mid).glob('*.tar.gz'))
         if tars and time.time() - max(t.stat().st_mtime for t in tars) < 2400:
@@ -128,7 +128,7 @@ def batches(record, busy):
 
 
 def main():
-    record = json.loads(RECORD.read_text()) if RECORD.exists() else {}
+    record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
     new = tries_from_backups(record)
     for item in record.values():
         judge(item)
@@ -146,7 +146,7 @@ def main():
     astra = [batch for batch in made if batch['model'] == 'astra']
     made = [batch for batch in made if batch['model'] != 'astra']
     if astra:
-        waiting = json.loads(ASTRA.read_text()) if ASTRA.exists() else []
+        waiting = json.loads(ASTRA.read_text(encoding='utf-8')) if ASTRA.exists() else []
         known = {key for batch in waiting for key in batch['keys']}
         ASTRA.write_text(json.dumps(waiting + [batch for batch in astra if not set(batch['keys']) & known], indent=1), encoding='utf-8')
     if made:
