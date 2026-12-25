@@ -6,7 +6,7 @@ import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
 import { paintedPanel } from './redsign-panel'
 import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
-import { sootedRender, landingWall, stairFlight, wallBox, wallUV, paintedLight, warmGlow } from './redsign-wall'
+import { sootedRender, landingWall, stairFlight } from './redsign-wall'
 import { storeGoods } from './redsign-store'
 import { storeExtras, nextFront, shopLintel, sideRack } from './redsign-goods'
 import { pierFittings } from './redsign-pier'
@@ -49,20 +49,15 @@ export function redSign(): Shop {
   // The stair's own dark cheek leans in from the right, stepped against the flight.
   const cheek = new T.Shape([[-.68, 0], [-.68, 2.7], [-.88, 2.7], [-.92, 1.55], [-.84, .95], [-.77, .42], [-.72, 0]].map(([x, y]) => new T.Vector2(x, y)))
   const flank = new T.ExtrudeGeometry(cheek, { depth: .07, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 2 })
-  // It stands just clear of the lowest nosing.
-  wallUV(flank, [0, 0, -.056])
-  place(g, new T.Mesh(flank, sootedRender(2)), 0, 0, -.056)
-  wallBox(g, [-1.48, .66, -1.66], [1.5, 1.32, .08], sootedRender(3))
-  // The stripe of lane light climbs off the top of the flight onto the wall behind the landing.
-  const behind = paintedLight(sootedRender(3).map as T.CanvasTexture, 512, 1024, .9, c => warmGlow(c, 421, 160, s => {
-    const x = -.98 + (s() + s() - 1) * .2, y = 1.36 + s() * s() * .42
-    return [(x + 2.4) / 2.7 * 512, (1 - y / 2.7) * 1024, 7 + s() * 22, .03 + s() * .09]
-  }))
-  wallBox(g, [-1.48, 2.0, -1.66], [1.5, 1.36, .08], behind)
+  const flankUV = flank.attributes.uv
+  for (let i = 0; i < flankUV.count; i++) flankUV.setY(i, flankUV.getY(i) / 2.7)
+  place(g, new T.Mesh(flank, sootedRender(2)), 0, 0, -.09)
+  box(g, [-1.48, .66, -1.66], [1.5, 1.32, .08], sootedRender(3))
+  box(g, [-1.48, 2.0, -1.66], [1.5, 1.36, .08], sootedRender(3))
   // The lamp-lit wall of the photograph is the flight's left side: it is what a walker sees up the stair.
   place(g, landingWall(1.66, 2.6), -2.228, 1.32, -.8, Math.PI / 2)
-  wallBox(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], sootedRender(4))
-  wallBox(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], sootedRender(5))
+  box(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], sootedRender(4))
+  box(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], sootedRender(5))
   // A torn red bill left on the wall the flight climbs to.
   const torn = new T.Shape([[-.09, .02], [-.05, .075], [-.02, .04], [.035, .06], [.05, .005], [.11, -.03], [.03, -.045], [0, -.015], [-.06, -.035]].map(([x, y]) => new T.Vector2(x, y)))
   place(g, new T.Mesh(new T.ShapeGeometry(torn), plaster('#7a2e1e', 2851, 2)), -2.03, 2.4, -1.617).rotation.z = -.4
@@ -78,7 +73,7 @@ export function redSign(): Shop {
   light(lamp, [-.95, .75, -.25], '#ff7a14', 1.5, 1.6)
 
   // The painted panel on its pier, with a call box and a drain pipe over it.
-  wallBox(g, [.23, 1.35, -.18], [1.56, 2.7, .32], sootedRender(6))
+  box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], sootedRender(6))
   // The paint stands narrower and lower than the pier, under the pipes, above a dark splashed plinth.
   const panel = tag(place(g, new T.Group(), 0, .096, 0), 'lane-heung-chai-sign')
   panel.scale.set(1.06, .84, 1)
@@ -86,6 +81,31 @@ export function redSign(): Shop {
   // The whole board leans a little, as the lettering does in the photograph.
   panel.rotation.z = .015
   signPlinth(g)
+  // Lamp light from the lane falls in a broken stripe up the stair treads.
+  // Its edges are soft and broken, where bars, flex and the worn nosings get in the way.
+  const patch = canvasMap(128, 128, c => {
+    const s = random(417)
+    for (let i = 0; i < 260; i++) {
+      const x = 64 + (s() - .5) * (s() * 90), y = 64 + (s() - .5) * 104, reach = 3 + s() ** 2 * 18
+      const bloom = c.createRadialGradient(x, y, 0, x, y, reach)
+      bloom.addColorStop(0, `rgba(255,${104 + s() * 66},18,${.05 + s() * .16})`)
+      bloom.addColorStop(1, 'rgba(255,120,20,0)')
+      c.fillStyle = bloom
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
+    c.globalCompositeOperation = 'destination-out'
+    c.lineCap = 'round'
+    for (let i = 0; i < 5; i++) {
+      c.strokeStyle = `rgba(0,0,0,${.4 + s() * .5})`
+      c.lineWidth = 3 + s() * 7
+      c.beginPath(); c.moveTo(0, s() * 128); c.lineTo(128, s() * 128); c.stroke()
+    }
+  })
+  const stripe = (w: number, h: number, x: number, y: number, z: number, strength: number) => {
+    place(g, new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: patch, opacity: strength, transparent: true, depthWrite: false, blending: T.AdditiveBlending })), x, y, z)
+  }
+  for (let i = 0; i < 6; i++) stripe(.4 - (i % 3) * .06, .24, -1.05 + i * .012 + (i % 2) * .035, i * .22 + .1, -.062 - i * .22, .95 - i * .09)
+  stripe(.42, .42, -.98, 1.47, -1.617, .7)
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
