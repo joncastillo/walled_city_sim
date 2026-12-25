@@ -5,7 +5,6 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { scan } from '../../../../materials/scans'
-import { passageNorthWall } from './passage-north-wall'
 
 // The passage's inner faces on 1 / F.
 const west = -4.94, east = -1.6, north = -2.03, south = -.53
@@ -170,10 +169,7 @@ export function passageSurfaces(parent: T.Object3D, floor: number, ceiling: numb
     add(new T.BoxGeometry(length, .085, .02), skirt, x + out[0] * .008, floor + .043, z + out[1] * .008).rotation.y = facing
   }
   run(-3.77, south, east, south, Math.PI, 0)
-  // The north wall, either side of the stair door's architrave.
   run(west, north, -2.71, north, 0, .7)
-  run(-1.69, north, east, north, 0, .2)
-  passageNorthWall(parent, floor, ceiling, { west, east, north })
   run(east, south, east, north, -Math.PI / 2, 1.3)
 
   // Overhead: two steel conduits and three loose black cables along the north wall, saddled, with their boxes.
