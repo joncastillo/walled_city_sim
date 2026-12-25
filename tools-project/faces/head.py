@@ -1,6 +1,6 @@
 # Clean a shaped head, lay the portrait on it and render it: blender -b -P head.py -- shape.glb portrait.png out-prefix [views-prefix]
 # Give picture paths in full. Without views it also draws the side and back guides for sides.py.
-import bpy, bmesh, math, sys
+import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Vector
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -39,7 +39,10 @@ u = (xs.min() + (co[:, 0] - lo[0]) / (hi[0] - lo[0]) * (xs.max() - xs.min())) / 
 v = (ys.min() + (co[:, 2] - lo[2]) / (hi[2] - lo[2]) * (ys.max() - ys.min())) / h
 colour = px[np.clip((v * h).astype(int), 0, h - 1), np.clip((u * w).astype(int), 0, w - 1)]
 normal = np.array([x.normal[:] for x in m.vertices])
-weight = np.clip((-normal[:, 1] - .2) / .45, 0, 1) * (colour.min(axis=1) < .93)
+lo, hi = co.min(0), co.max(0)
+# High on the head, a pale grey pixel is the soft edge between hair and the white backdrop, not hair or skin.
+edge = lambda c: (co[:, 2] > lo[2] + .66 * (hi[2] - lo[2])) & (c.max(axis=1) - c.min(axis=1) < .12) & (c.mean(axis=1) > .3)
+weight = np.clip((-normal[:, 1] - .2) / .45, 0, 1) * (colour.min(axis=1) < .93) * ~edge(colour)
 # Sides and back take the colour of the nearest well seen places.
 tree = KDTree(int((weight > .9).sum()))
 for i in np.nonzero(weight > .9)[0]:
@@ -83,8 +86,20 @@ for turn, name in zip((1.5708, -1.5708, 3.14159), ('left', 'right', 'back')):
     pic = bpy.data.images.load(views[0] + '-' + name + '.png')
     pw, ph = pic.size
     pp = np.array(pic.pixels[:], np.float32).reshape(ph, pw, 4)[:, :, :3]
+    # The painter can set an ear a little off the shaped one. <views>-ears.json, if present, slides it back:
+    # {"left": [shaped x, shaped y, painted x, painted y], ...} in pixels of the view, from the top left.
+    marks = views[0] + '-ears.json'
+    ear = json.load(open(marks)).get(name) if os.path.exists(marks) else None
+    if ear:
+        y, x = np.mgrid[0:ph, 0:pw]
+        w = np.exp(-((x - ear[0]) ** 2 + (y - ear[1]) ** 2) / (2 * (pw * .12) ** 2))
+        sx = np.clip(np.rint(x + (ear[2] - ear[0]) * w), 0, pw - 1).astype(int)
+        sy = np.clip(np.rint(y + (ear[3] - ear[1]) * w), 0, ph - 1).astype(int)
+        pp = pp[::-1][sy, sx][::-1]
     seen = pp[np.clip((vv * ph).astype(int), 0, ph - 1), np.clip((vu * pw).astype(int), 0, pw - 1)]
     part = np.clip((normal @ d - .1) / .6, 0, 1) * (seen.min(axis=1) < .93) * np.clip(1 - weight * 1.3, 0, 1)
+    # Where the portrait shows dark hair high on the head, a view that painted skin or backdrop there is wrong.
+    part[(co[:, 2] > lo[2] + .6 * (hi[2] - lo[2])) & (colour.mean(axis=1) < .2) & (seen.mean(axis=1) > .3) | edge(seen)] = 0
     uvs = m.uv_layers.new(name=name)
     for loop in m.loops:
         uvs.data[loop.index].uv = (float(vu[loop.vertex_index]), float(vv[loop.vertex_index]))

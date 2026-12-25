@@ -1,7 +1,11 @@
 # MetaHuman characters
 
-The owner chose MetaHuman for all characters on 2026-12-26. This page records
-the route that was tried on the barber and what is still open. The older
+> **Dropped by the owner on 2026-12-26.** Do not use this route. Faces are made
+> as [faces](faces.md) says: Krea for a new face, P-H3-Image to copy a reference.
+> This page is kept as a record.
+
+This page records the MetaHuman route that was tried on the barber and what was
+still open when it was dropped. The older
 routes are in [faces](faces.md). The prompt that starts a session on this work
 is in [the MetaHuman prompt](metahuman-prompt.md).
 
