@@ -286,3 +286,10 @@ Metres.
 left edge, on the right edge tower and on that tower's third floor. They take over the front cells of bays 7 and 8 at the
 second floor up and the east end of bay 9 (`study5Taken`); the cages keep to what is left. Places along the road follow
 the boards' mapping. Heights, sizes, the hidden sides and the casement row and eaves above the third floor are inferred.
+
+## Lowest upper floors at the east end, 2026-12-25
+
+`shops/study5-upper.ts` sets what the study-5 photo list shows on the two lowest floors of bay 9 above the name
+boards: the barred balcony with washing, the shaded recess, ledges, canopy, rags and small windows. The floors beside
+and above are `shops/study5-front.ts`. Positions are read off the photo the way the boards are, then eased to clear
+each other; sizes, depths and backs are inferred.
