@@ -120,6 +120,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | A slotted plastic crate or basket, any size and colour | [lattice-crate](../components/props/lattice-crate/index.ts) |
 | A small old iron water pump with flange and brass valve | [iron-pump](../components/plumbing/iron-pump/index.ts) |
+| A screwed brass gate valve on a pipe along z, weeping lime, with a numbered tag | [gate-valve](../components/plumbing/gate-valve/index.ts), `gateValve({ radius, turn, wheel, number, tag, seed })`. |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
 | A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
 | Rounded furniture parts, varnished timber, chipped painted steel, scuffed vinyl | [worn-kit](../components/household/worn-kit/index.ts) |
