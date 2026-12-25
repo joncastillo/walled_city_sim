@@ -252,8 +252,9 @@ const own = (floor: number): Record<string, Skin[]> => ({
   basin: [[/wc-(enamel|blue)/, enamelChips]],
   ceiling: [[/wc-ceil/, ceilingMould]],
   cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(floor)]],
-  door: [[/wc-door/, handledDoor(floor)]],
-  drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, rustedGrate]],
+  // On 9/F the wear's sharp relief printed black specks up close, and the boards carry enough of their own.
+  door: [[/wc-door/, handledDoor(floor) + (floor === floorY(9) ? 'wearBump = 0.;' : '')]],
+  drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, limescale(floor)]],
   floor: [[/wc-(floor|fillet)/, screed]],
   pan: [[/wc-plinth/, step(floor + .05)]],
   seated: [[/wc-joinery-seat/, varnish(floor + .05)], [/wc-floor/, plinth]],

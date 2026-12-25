@@ -40,11 +40,12 @@ function settle({ self, face }: Living, time: number, dt: number, left: number, 
 }
 
 // A woolly sleeve over one arm, carried on its bones: the shared woman wears a sleeveless top.
-function sleeves({ self }: Living, color: string) {
+export function sleeves({ self }: Living, color: string, short = false) {
   const wool = new T.MeshStandardMaterial({ color, roughness: .95 }), { bones } = self
   const down = new T.Vector3(0, -1, 0)
   for (const side of ['L', 'R'] as const) {
-    for (const [bone, next, top, end] of [[bones[`arm${side}`], bones[`elbow${side}`], .058, .047], [bones[`elbow${side}`], bones[`hand${side}`], .047, .033]] as const) {
+    const parts = [[bones[`arm${side}`], bones[`elbow${side}`], .058, .047], [bones[`elbow${side}`], bones[`hand${side}`], .047, .033]]
+    for (const [bone, next, top, end] of parts.slice(0, short ? 1 : 2) as [T.Bone, T.Bone, number, number][]) {
       const length = next.position.length()
       const tube = new T.Mesh(new T.CylinderGeometry(top, end, length, 12, 1, true), wool)
       tube.position.copy(next.position).multiplyScalar(.5)
@@ -112,9 +113,9 @@ function sweetPacket() {
 
 type Pack = { clip: Clip, hold: Side, gx: number, tray: [number, number], row: [number, number][], basket: [number, number], rest: [number, number][], stack: [number, number] }
 
-function packer(clothes: { top: string, bottom: string }, plan: Pack) {
+export function packer(clothes: { top: string, bottom: string }, plan: Pack, short = false) {
   const { clip, hold } = plan, person = living('mum', clothes, clip), { g, self, motion, run } = person
-  sleeves(person, clothes.top)
+  sleeves(person, clothes.top, short)
   const seat = new T.Group()
   const top = new T.Mesh(new T.BoxGeometry(.28, .05, .24), seatWood)
   top.position.set(0, .4, 0)
@@ -347,7 +348,7 @@ function packer(clothes: { top: string, bottom: string }, plan: Pack) {
   return g
 }
 
-const packs: Record<'a' | 'b', Pack> = {
+export const packs: Record<'a' | 'b', Pack> = {
   a: { clip: packA as Clip, hold: 'L', gx: 0, tray: [.04, .39], row: [[.175, .43], [.147, .5], [.12, .565]], basket: [.36, .12], rest: [[-.19, .22], [.165, .335]], stack: [-.22, .27] },
   b: { clip: packB as Clip, hold: 'R', gx: -.04, tray: [-.1, .39], row: [[.087, .4], [.083, .465], [.079, .53]], basket: [-.36, .12], rest: [[-.25, .25], [.13, .245]], stack: [.3, .29] },
 }

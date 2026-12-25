@@ -58,3 +58,11 @@ the room's flour pass to preserve the dark sides and open finger holes.
 [Export script](../../../../../tools-project/blender/noodle-phone.py)
 uses scene asset `f5f58328725028c5bc129d76`. The base sits at 0.928 m in
 both the study and the playable workshop. Check it from `?area=lane&start=accounts`.
+
+The three `passage-` pictures are not Krea redraws. They are flat guides drawn by `tools-project/shop-view/passage-art.mjs`, waiting to be painted with H3-Image.
+
+| File | What it shows | Photo |
+| --- | --- | --- |
+| passage-carton.webp | Face of the open carton (wording inferred: the photo's print is unreadable) | city2 |
+| passage-yuan.webp | Red brushed characters under the stair (the second one is inferred) | city2 |
+| passage-couplet.webp | Paper slip beside the door (wording inferred) | city2 |

@@ -1,8 +1,8 @@
+import { brushStair } from './brush-stair'
 import { toiletExtras } from './toilet-extras'
 import { slidingSash } from '../../../../components/architecture/sliding-sash'
 import { upperFittings } from './upper-fittings'
-import { brushFloor } from './brush-floor'
-import { brushStair } from './brush-stair'
+import { ninthFittings } from './ninth-fittings'
 import { washDress } from './washroom-dress'
 import { washroomFittings } from './washroom-fittings'
 import { opening as link } from '../../../../components/architecture/workshop-link'
@@ -650,7 +650,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   }
   const brushRooms = floorPlan(9)
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
-  if (fitted.rooms) brushFloor(g)
+  if (hasB1Part('bucket0')) ninthFittings(g)
   if (fitted.rooms) tenthFlats(g)
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })

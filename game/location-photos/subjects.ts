@@ -20,7 +20,7 @@ const subjects: Record<string, string[]> = {
     'road-sign-city4', 'road-belisha-beacon', 'road-keep-left', 'road-tiled-door',
     'road-gutter-paper'],
   blue2: ['home-roof-washing-line', 'home-roof-laundry', 'road-roof-shed'],
-  city2: ['shop-piecework-table', 'shop-wrapping-stools', 'lane-packing'],
+  city2: ['shop-piecework-table', 'shop-wrapping-stools', 'lane-packing', 'lane-passage-corner', 'lane-passage-people'],
   'fish-ball-factory': ['shop-fishball-basket'],
   'barbecue-meat-factory': ['shop-meat-drum', 'shop-roast-pork'],
   blue3: ['shop-wahsing-counter', 'shop-wahsing-shelves', 'shop-wahsing-telephone', 'shop-wahsing-calendar', 'shop-wahsing-clock'],
