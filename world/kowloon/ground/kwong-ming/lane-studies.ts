@@ -285,7 +285,50 @@ function shopPanel(o: T.Group) {
     map: panelMap, color: '#5a5048', roughness: .28, emissive: '#ffd9ac', emissiveMap: panelMap, emissiveIntensity: .24 }))
   face.position.z = .033
   o.add(face)
-  lightboxCase(o, .44, 1.02, .05)
+  // The lead leaves by the back, clears the window head and climbs the wall above through a joint box.
+  // It is shallow enough for the hood to stand within the sign's 8 cm, so flush() leaves its fixings on the posts.
+  lightboxCase(o, .44, 1.02, .034, { worn: true,
+    lead: [[.13, .49, -.006], [.14, .56, -.006], [.168, .6, -.022], [.17, .63, -.052], [.17, .67, -.06]] })
+  panelFixings(o)
+}
+
+// What holds the panel to the two window posts, whose faces are 1 cm behind its back: four bent iron ears with
+// coach screws, rust run down the posts from the lower pair, the joint box for the lead, and rain held under the case.
+function panelFixings(o: T.Group) {
+  const iron = '#4a3a2c', head = '#77604a', post = -.01
+  for (const s of [-1, 1]) for (const y of [-.4, .4]) {
+    box(o, [s * .251, y, post + .002], [.036, .03, .004], iron)
+    box(o, [s * .2375, y, .002], [.004, .03, .024], iron)
+    rod(o, [s * .255, y, post + .004], [s * .255, y, post + .009], .007, head, 6)
+  }
+  const stain = canvasMap(32, 192, c => {
+    const r = random(83)
+    for (let i = 0; i < 26; i++) {
+      const x = 16 + (r() - .5) * r() * 26, long = 30 + r() * r() * 160
+      const run = c.createLinearGradient(0, 0, 0, long)
+      run.addColorStop(0, 'rgba(112,52,18,.6)'); run.addColorStop(1, 'rgba(112,52,18,0)')
+      c.fillStyle = run; c.fillRect(x, 0, 1 + r() * 2.5, long)
+    }
+  })
+  const run = new T.MeshStandardMaterial({ map: stain, roughness: .8, transparent: true, depthWrite: false })
+  for (const s of [-1, 1]) {
+    const mark = new T.Mesh(new T.PlaneGeometry(.022, .14), run)
+    mark.position.set(s * .256, -.485, post + .0006)
+    o.add(mark)
+  }
+  // The joint box on the wall, 7 cm behind the sign's back, and the cable going on up to the porch ceiling.
+  box(o, [.17, .705, -.059], [.07, .075, .022], '#56564c')
+  for (const x of [-.024, .024]) box(o, [.17 + x, .705, -.047], [.008, .008, .003], head)
+  wire(o, [[.17, .74, -.062], [.176, .84, -.064], [.168, .98, -.064]], .006, '#191714')
+  // Beads of rain along the lower edge of the case.
+  const water = new T.MeshPhongMaterial({ color: '#8a9290', transparent: true, opacity: .5, shininess: 120, specular: '#e8d8b8', depthWrite: false })
+  const r = random(37)
+  for (let i = 0; i < 7; i++) {
+    const bead = new T.Mesh(new T.SphereGeometry(.0024 + r() * .0016, 8, 6), water)
+    bead.scale.y = 1.4
+    bead.position.set((i - 3 + r() - .5) * .058, -.5295, .012 + r() * .028)
+    o.add(bead)
+  }
 }
 
 // Stencil-thin brush writing on a grimy wall, set out in the cutout's 615 by 655 pixels.
