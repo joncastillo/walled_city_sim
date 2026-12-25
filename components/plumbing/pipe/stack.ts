@@ -5,15 +5,18 @@ import { rod, wire, box, random } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { painted } from '../../../materials/painted'
 
+// A bell socket for a pipe of this radius: flared throat, a thick bead at the mouth, origin just below the mouth.
+export const bellSocket = (radius: number) => new T.LatheGeometry([[1, -.085], [1.13, -.062], [1.2, .03], [1.38, .038], [1.42, .052], [1.38, .068], [1.18, .07]]
+  .map(([r, y]) => new T.Vector2(radius * r, y)), 24)
+
 // A cast iron soil stack with bell joints and a side branch. Origin at the wall foot, +X away from the wall.
 // Sweep is how far the foot curves along Z before entering the ground. Zero drops it straight in.
 export function wasteStack(height: number, radius: number, sweep: number, tint = '#b9988a') {
   const g = new T.Group(), iron = painted('iron', tint, .55), strap = aged('#33271f'), x = radius + .035
   const turn = sweep < 0 ? -1 : 1
   const lead = new T.MeshStandardMaterial({ color: '#77756c', roughness: .6, metalness: .6 })
-  // A bell socket: flared throat, a thick bead at the mouth and the lead caulked round the spigot.
-  const bell = new T.LatheGeometry([[1, -.085], [1.13, -.062], [1.2, .03], [1.38, .038], [1.42, .052], [1.38, .068], [1.18, .07]]
-    .map(([r, y]) => new T.Vector2(radius * r, y)), 24)
+  // The lead is caulked into the socket round the spigot above.
+  const bell = bellSocket(radius)
   const collar = (y: number) => {
     const hub = new T.Mesh(bell, iron)
     hub.position.set(x, y, 0)

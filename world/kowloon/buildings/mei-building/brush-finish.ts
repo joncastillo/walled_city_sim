@@ -9,12 +9,13 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { outwardCasement } from '../../../../components/architecture/outward-casement'
 import { windowView } from '../../../../components/architecture/window-view'
 import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
+import { soilPipe } from '../../../../components/plumbing/pipe/soil-pipe'
 import { grimyGlass } from './sewing-finish'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import { alcove } from './rooms/alcove'
 import { wholeFloor } from './rooms/whole-floor'
 import { doorHead } from './rooms/module'
-import { blob, crack, grain as grit, hex, level, ragged, relief, skin, slabCeiling, wallFace, type Area, type Face, type Scheme } from './flat-shell'
+import { blob, crack, grain as grit, height, hex, level, ragged, relief, skin, slabCeiling, wallFace, type Area, type Face, type Scheme } from './flat-shell'
 import { inner, stair, toilets, toiletDoor } from './plan'
 import calendar from './brush-prints/calendar.webp'
 import doorPaper from './brush-prints/door-paper.webp'
@@ -218,35 +219,15 @@ function casements(g: T.Object3D, face: Face, finish: T.Material, seed: number) 
   paint(holder, { picture: 'windowglass', span: .5, mix: .85, mode: 'shade' }, name => name === 'sh3-glass')
 }
 
-// The washrooms' soil pipe stands in the slot between them: cast iron with a collar at each joint, rust weeping
-// from the collars onto the render behind.
-function soilPipe(g: T.Object3D, from: number, to: number, north: number) {
+// The washrooms' soil pipe stands in the slot between them, on the render closing its back.
+function soilStack(g: T.Object3D, from: number, to: number, north: number) {
   const mid = (from + to) / 2
   wallFace(g, { from: [to, north + .14], to: [from, north + .14], seed: 9911,
     marks: [{ kind: 'seep', u: (to - from) / 2, h: .5, w: .3, t: 1 }, { kind: 'seep', u: (to - from) / 2, h: 1.7, w: .2, t: .9 }] }, scheme)
-  const iron = new T.MeshStandardMaterial({ map: rusted(), roughness: .62, metalness: .35 })
-  const pipe = (radius: number, y: number, high: number) => {
-    const mesh = new T.Mesh(new T.CylinderGeometry(radius, radius, high, 16), iron)
-    mesh.position.set(mid, y, north + .07)
-    g.add(mesh)
-  }
-  pipe(.033, 1.26, 2.52)
-  for (const y of [.09, .98, 1.87, 2.44]) {
-    pipe(.042, y, .075)
-    box(g, [mid, y - .06, north + .1], [to - from, .022, .06], iron)
-  }
-}
-function rusted() {
-  const r = random(9912)
-  return canvasMap(128, 512, c => {
-    c.fillStyle = '#3d3a35'
-    c.fillRect(0, 0, 128, 512)
-    for (let i = 0; i < 90; i++) blob(c, r() * 128, r() * 512, 4 + r() * 20, 8 + r() * 46, r() < .7 ? '#7a3e1c' : '#8c877a', .3)
-    for (let i = 0; i < 900; i++) {
-      c.fillStyle = hex(r() < .5 ? '#a85a24' : '#14110d', .2 + r() * .5)
-      c.fillRect(r() * 128, r() * 512, 1 + r() * 3, 1 + r() * 4)
-    }
-  })
+  // The wall face stands 4 mm proud of the line it is given; the slab's underside is 4 mm under the room's height.
+  const pipe = soilPipe({ gap: to - from, wall: .066, height: height - .004, seed: 9912 })
+  pipe.position.set(mid, 0, north + .07)
+  g.add(pipe)
 }
 
 // Door linings in old green gloss over timber: jambs and head across the wall's thickness, an architrave on the face.
@@ -353,7 +334,7 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
   for (const face of [east, southEast, southWest]) casing(main, face, gloss)
   for (const [i, face] of [east, southEast, southWest].entries()) casements(main, face, gloss, 9601 + i * 31)
   arrises(main, gloss)
-  soilPipe(main, wash[0].east, wash[1].west, wash[0].north)
+  soilStack(main, wash[0].east, wash[1].west, wash[0].north)
   // The workers' tea on the window sills.
   const stand = (thing: T.Object3D, x: number, y: number, z: number, yaw = 0) => {
     thing.position.set(x, y, z)
