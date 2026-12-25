@@ -331,5 +331,6 @@ export function hungCentre(g: T.Object3D) {
   tag(place(g, blessingCard(), 1.02, 1.875, -.64, -.08), 'shop-rice-blessing')
   rod(g, [.86, 2.052, -.64], [1.6, 2.046, -.64], .006, iron, 5)
   for (const x of [.88, 1.56]) rod(g, [x, 2.049, -.64], [x, 2.02, -.75], .003, iron, 4)
-  rod(g, [1.02, 2.038, -.64], [1.02, 2.052, -.64], .002, iron, 5)
+  // An S hook over the rail and through the card's eye.
+  wire(g, [[1.02, 2.038, -.632], [1.02, 2.0334, -.639], [1.02, 2.036, -.646], [1.02, 2.052, -.648], [1.02, 2.058, -.64], [1.02, 2.053, -.632]], .0012, iron)
 }

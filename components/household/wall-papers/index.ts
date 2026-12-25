@@ -5,6 +5,8 @@ import * as T from 'three'
 import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy } from '../../../materials/shop-reflection'
+import { frameBrass, mouldedFrame } from './frame'
+import { knotTassel, silkCord } from './tassel'
 import fukPicture from './fuk.webp?url'
 import blessingPicture from './blessing.webp?url'
 import slipsPicture from './ink-slips.webp?url'
@@ -108,63 +110,77 @@ export function jossShelf() {
   return g
 }
 
-// Four mitred rails of one moulded section. `steps` run from the outer back edge inwards: [inset, height].
-function rails(w: number, h: number, steps: [number, number][], material: T.Material) {
-  const corners = ([inset, z]: [number, number]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * (w / 2 - inset), y * (h / 2 - inset), z])
-  const points: number[] = [], uv: number[] = []
-  for (let i = 1; i < steps.length; i++) {
-    const a = corners(steps[i - 1]), b = corners(steps[i])
-    for (let s = 0; s < 4; s++) {
-      const n = (s + 1) % 4
-      points.push(...a[s], ...a[n], ...b[n], ...a[s], ...b[n], ...b[s])
-      uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1)
+// What has collected on the card and its pane: paper browned from the edges in, foxing spots, dust lying along the
+// bottom of the glass and one wiped smear.
+let age: T.MeshStandardMaterial | undefined
+function glassGrime() {
+  return age ??= new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, map: canvasMap(256, 344, c => {
+    const r = random(1989)
+    for (const [x, y, dx, dy, reach, tone] of [[0, 0, 1, 0, 30, '74'], [256, 0, -1, 0, 24, '60'], [0, 0, 0, 1, 26, '48'], [0, 344, 0, -1, 64, '90']] as const) {
+      const fade = c.createLinearGradient(x, y, x + dx * reach, y + dy * reach)
+      fade.addColorStop(0, '#6a4618' + tone)
+      fade.addColorStop(1, '#6a461800')
+      c.fillStyle = fade
+      c.fillRect(0, 0, 256, 344)
     }
-  }
-  const shape = new T.BufferGeometry()
-  shape.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  shape.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  shape.computeVertexNormals()
-  return new T.Mesh(shape, material)
+    for (let i = 0; i < 110; i++) {
+      c.fillStyle = i % 3 ? '#7a481c58' : '#4a2a1070'
+      c.beginPath()
+      c.arc(r() * 256, 344 - r() ** 1.7 * 344, .4 + r() ** 3 * 4, 0, 6.3)
+      c.fill()
+    }
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = '#b8a88834'
+      c.fillRect(r() * 256, 344 - r() ** 3 * 46, 1 + r(), 1)
+    }
+    // One wipe of a sleeve has thinned the film.
+    c.filter = 'blur(9px)'
+    c.strokeStyle = '#e8e4d80e'
+    c.lineCap = 'round'
+    c.lineWidth = 30
+    c.beginPath()
+    c.moveTo(150, 250)
+    c.quadraticCurveTo(195, 212, 232, 205)
+    c.stroke()
+  }) })
 }
 
-// A framed calendar card for a family's safety: dark moulded wood with a gilt inner bead, the card behind a pane,
-// hung by a cord from a brass eye with a red knot and tassel below. The origin is the middle of the card.
+// A framed calendar card for a family's safety: dark moulded wood with a beaded brass edge, the card behind a pane,
+// hung by a cord from a brass eye with a red knot and tassel below. The origin is the middle of the card; the eye is
+// centred `h / 2 + .046` above it.
 export function blessingCard() {
   const g = new T.Group(), w = .172, h = .232
-  const wood = glossy({ color: '#4a2a18' }, .3), gilt = glossy({ color: '#b08c40' }, .55)
   const card = new T.Mesh(sheet(w + .008, h + .008, 5, () => 0), printed(blessingPicture, .7))
   g.add(card)
-  g.add(rails(w + .04, h + .04, [[0, -.006], [0, .009], [.003, .014], [.007, .015], [.011, .01], [.015, .008]], wood))
-  g.add(rails(w + .01, h + .01, [[0, .008], [.0015, .012], [.0035, .012], [.005, .003]], gilt))
-  box(g, [0, 0, -.006], [w + .036, h + .036, .004], '#6a5436')
+  g.add(mouldedFrame(w, h))
+  const grime = new T.Mesh(new T.PlaneGeometry(w, h), glassGrime())
+  grime.position.z = .0058
+  g.add(grime)
   const pane = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshPhongMaterial({ color: '#c8d8d4', transparent: true, opacity: .07,
     depthWrite: false, shininess: 120, specular: 0x777777 }))
   pane.position.z = .0065
   g.add(pane)
+  const brass = frameBrass()
   // Brass pins at the mitres.
-  for (const x of [-1, 1]) for (const y of [-1, 1]) rod(g, [x * (w / 2 + .013), y * (h / 2 + .013), .01], [x * (w / 2 + .013), y * (h / 2 + .013), .0165], .0028, gilt, 8)
+  for (const x of [-1, 1]) for (const y of [-1, 1]) rod(g, [x * (w / 2 + .013), y * (h / 2 + .013), .01], [x * (w / 2 + .013), y * (h / 2 + .013), .0165], .0028, brass, 8)
   const top = h / 2 + .02
-  for (const x of [-.066, .066]) rod(g, [x, top - .002, 0], [0, top + .028, 0], .0017, '#2a241c', 5)
-  const eye = new T.Mesh(new T.TorusGeometry(.006, .0016, 6, 14), gilt)
-  eye.position.y = top + .03
-  g.add(eye)
-  const silk = new T.MeshStandardMaterial({ color: '#b0261a', roughness: .45 })
-  rod(g, [0, -top, .004], [0, -top - .026, .006], .0016, silk, 6)
-  // The knot: loops of cord on a square, over a bound tassel head.
-  const knot = -top - .04
-  for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-    const loop = new T.Mesh(new T.TorusGeometry(.008, .0022, 6, 16), silk)
-    loop.position.set(x * .01, knot + y * .01, .006)
-    g.add(loop)
+  const ring = (radius: number, y: number, x = 0, z = 0) => {
+    const m = new T.Mesh(new T.TorusGeometry(radius, .0012, 6, 14), brass)
+    m.position.set(x, y, z)
+    g.add(m)
   }
-  box(g, [0, knot, .006], [.016, .016, .007], silk).rotation.z = Math.PI / 4
-  rod(g, [0, knot - .018, .006], [0, knot - .032, .006], .0062, silk, 10)
-  rod(g, [0, knot - .022, .006], [0, knot - .025, .006], .0068, gilt, 10)
-  const r = random(19)
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.4, d = .005 * Math.sqrt(r())
-    rod(g, [Math.cos(a) * d, knot - .03, .006 + Math.sin(a) * d], [Math.cos(a) * d * 2.4 + (r() - .5) * .003, knot - .084 - r() * .008, .006 + Math.sin(a) * d * 1.6], .0007, silk, 3)
+  // A cord knotted through two screw eyes in the top rail, drawn up to the hanging eye.
+  for (const x of [-.066, .066]) {
+    rod(g, [x, top - .004, 0], [x, top + .002, 0], .0013, brass, 6)
+    ring(.0036, top + .0045, x)
+    g.add(silkCord([[x, top + .0065, 0], [x / 2, top + .0132, 0], [0, top + .021, 0]], .0012))
+    // The knotted end hangs short of the frame.
+    g.add(silkCord([[x, top + .007, 0], [x * 1.06, top + .004, .003], [x * 1.09, top - .004, .006]], .0008))
   }
+  ring(.006, top + .026)
+  const tassel = knotTassel(brass)
+  tassel.position.set(0, -top + .002, .006)
+  g.add(tassel)
   return g
 }
 
