@@ -52,12 +52,12 @@ export function packing(): Shop {
   said('lane-passage-table')
   const { walker, folder, blue } = passagePeople()
   // Each a direct child of the shop, so the bake leaves them out. They face the way atan2(x, z) gives.
-  for (const [who, x, z, yaw] of [[walker, -.93, .16, -.2], [folder, .31, -.64, .6435], [blue, -.82, -1.5, .6435]] as const) {
+  for (const [who, x, z, yaw] of [[walker, -.93, .16, -.2], [folder, .0, -.5, 1.45], [blue, -.82, -1.5, .6435]] as const) {
     who.position.set(x, 0, z)
     who.rotation.y = yaw
     g.add(who)
   }
   said('lane-passage-people')
   floorContact(g)
-  return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
+  return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4], [.22, .7, -1.06, -.6], [.45, .7, -.6, -.14]] }
 }

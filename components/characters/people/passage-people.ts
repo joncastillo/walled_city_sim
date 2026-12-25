@@ -5,6 +5,7 @@ import { living } from '../room-people/live'
 import { packer, packs, sleeves } from './packers'
 import { brightShirt, printed } from './street-clothes'
 import type { Clip } from './clip'
+import { blouse, collar, perm, tuckedWithSneakers } from './passage-dress'
 import type { Person } from '.'
 
 type Point = [number, number, number]
@@ -18,21 +19,6 @@ function held(hips: Point, lean: number, head: [number, number], left: Point, ri
 
 const steel = new T.MeshStandardMaterial({ color: '#b8b8ac', roughness: .28, metalness: .85 })
 const leather = new T.MeshStandardMaterial({ color: '#17130f', roughness: .45 })
-
-// The shirt goes inside the trousers: below the waist the top's cloth is coloured as denim. Call after printed().
-function tuck(model: T.Object3D, waist: number) {
-  model.traverse(o => {
-    if (!(o instanceof T.SkinnedMesh && o.name.endsWith('Top'))) return
-    const material = o.material as T.MeshPhysicalMaterial, before = material.onBeforeCompile, key = material.customProgramCacheKey()
-    material.onBeforeCompile = (shader, renderer) => {
-      before.call(material, shader, renderer)
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-        if (vPrint.y < ${waist.toFixed(3)}) diffuseColor.rgb = vec3(.052, .13, .29);
-        #include <emissivemap_fragment>`)
-    }
-    material.customProgramCacheKey = () => key + '-tuck' + waist
-  })
-}
 
 // A blouse closed to the neck: the woman's own top is cut low, so the skin of the chest is coloured as cloth.
 function buttonUp(model: T.Object3D, color: string) {
@@ -89,7 +75,7 @@ function walker() {
   const { g, self, motion, run } = living('porter', { top: '#e4e4de', bottom: '#4a78ac', shoes: '#e2e0d8' }, clip)
   brightShirt(self)
   printed(self, 'stripe')
-  tuck(self.model, .985)
+  tuckedWithSneakers(self.model)
   // Belt, chest pocket with its pen and a watch, each carried on the bone beneath it.
   motion.apply(0)
   g.updateMatrixWorld(true)
@@ -135,9 +121,11 @@ function walker() {
 function folder() {
   const clip = held([0, .83, 0], .09, [.33, 0], [-.075, .93, -.29], [.085, .93, -.29], [-.1, .09, .02], [.11, .09, -.04])
   const stands = living('mum', { top: '#b4b0c6', bottom: '#4a72ac' }, clip), { g, self, motion, run } = stands
-  sleeves(stands, '#b4b0c6')
-  brightShirt(stands.self)
-  buttonUp(stands.self.model, '#8a86a0')
+  sleeves(stands, '#aaa7bc')
+  buttonUp(stands.self.model, '#aaa7bc')
+  blouse(stands.self.model, '#aaa7bc')
+  perm(stands.self.model, stands.self.head)
+  collar(stands.self.model, stands.self.bones.torso, '#aaa7bc')
   run((time, dt) => {
     motion.apply(time, (_, left, right) => {
       const turn = Math.sin(time * 3.1) * Math.max(0, Math.sin(time * .7) + .5)
