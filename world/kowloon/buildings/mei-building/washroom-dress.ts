@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, glow, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { soapBar } from '../../../../components/household/soap-bar'
 import { washFinishes } from './washroom-finish'
 import { washroomFittings } from './washroom-fittings'
 import { tileDamage } from './washroom-walls'
@@ -13,7 +14,6 @@ const brass = new T.MeshStandardMaterial({ color: '#8a6c3c', roughness: .42, met
 const dark = new T.MeshStandardMaterial({ color: '#14110c', roughness: .3 })
 const wood = new T.MeshStandardMaterial({ color: '#5e4329', roughness: .7 })
 const cement = new T.MeshStandardMaterial({ color: '#4b463a', roughness: .72 })
-const soap = new T.MeshStandardMaterial({ color: '#c99a3c', roughness: .35 })
 const enamel = new T.MeshStandardMaterial({ color: '#cfcab8', roughness: .22 })
 const blue = new T.MeshStandardMaterial({ color: '#27395c', roughness: .3 })
 const china = new T.MeshStandardMaterial({ color: '#c9c1ab', roughness: .4 })
@@ -96,7 +96,10 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
     box(g, [west + .012, sy - .06, sz + s * .12], [.016, .1, .022], wood)
     rod(g, [west + .016, sy - .095, sz + s * .12], [west + .09, sy - .012, sz + s * .12], .007, wood, 6)
   }
-  box(g, [west + .065, sy + .025, sz - .08], [.055, .03, .085], soap)
+  const bar = soapBar(.055, .03, .085)
+  bar.position.set(west + .065, sy + .0245, sz - .08)
+  bar.rotation.y = seed % 5 * .12 - .24
+  g.add(bar)
   rod(g, [west + .068, sy + .01, sz + .07], [west + .068, sy + .108, sz + .07], .036, enamel, 16)
   rod(g, [west + .068, sy + .104, sz + .07], [west + .068, sy + .112, sz + .07], .038, blue, 16)
   rod(g, [west + .06, sy + .03, sz + .07], [west + .03, sy + .2, sz + .1], .006, seed % 2 ? '#9c3a30' : '#3f6a52', 6)
