@@ -9,10 +9,12 @@ import { fittedLamps, floorLamps, type Lamp } from './lights'
 import { roundBulb } from './lamp-glass'
 import { floorPlan, rect } from './layout'
 import { floorY } from './plan'
+import { meiFloor } from './mei-finish'
 import { lampGirth, lampGlassFor } from './switching'
 
 export const lampFinishes: Record<string, PhotoFinish> = {
-  'lamp-flex': ['braid', '#453b2d', .85], 'lamp-holder-white': ['china', '#d4cdb6', .35], 'lamp-brass': ['rusty_metal_02', '#d0a85c', .45, .7],
+  'lamp-flex': ['braid', '#453b2d', .85], 'lamp-bakelite': ['china', '#6b4430', .24],
+  'lamp-holder-white': ['china', '#d4cdb6', .35], 'lamp-brass': ['rusty_metal_02', '#d0a85c', .45, .7],
 }
 
 // 'own' is the glass of a lamp that switching.ts does not work, such as those in Mei's home.
@@ -37,7 +39,7 @@ export function lampFitting(g: T.Object3D, lamp: Lamp, own?: T.MeshBasicMaterial
         const glass = own ?? lampGlassFor(lamp) as T.MeshBasicMaterial
         // Dust and fly specks on the glass.
         if (!glass.map) { glass.map = fine(lamp.kind === 'tube' ? 'tube' : 'glass'); glass.needsUpdate = true }
-        // The 2/F toilet bulbs are seen close.
+        // Toilet bulbs with a glass of their own, or on 2/F and 3/F, are seen close.
         if (lamp.kind === 'bulb' && lamp.place === 'washroom' && (own || y > floorY(2) && y < floorY(4))) roundBulb(glass, lamp.at)
         o.material = glass
       }
@@ -139,8 +141,9 @@ function trough(g: T.Object3D, lamp: Lamp, length: number) {
 // The lamp's lead: stapled flex from its eastern rose across the ceiling and down the wall into a junction box. Inferred.
 let flex: T.MeshStandardMaterial | undefined, bakelite: T.MeshStandardMaterial | undefined
 function lead(g: T.Object3D, lamp: Lamp, from: number) {
-  const [x, y, z] = lamp.at, level = [1, 2, 3, familyFloor].find(n => y > floorY(n) && y < floorY(n + 1))
-  const room = level && floorPlan(level).map(rect).find(a => x > a.west && x < a.east && z > a.north && z < a.south)
+  const [x, y, z] = lamp.at, level = [1, 2, 3, meiFloor, familyFloor].find(n => y > floorY(n) && y < floorY(n + 1))
+  // Mei's tube is turned to run north to south (lamps.ts), so this east-west run does not fit it.
+  const room = level && floorPlan(level).filter(p => p.name !== 'Mei\'s home').map(rect).find(a => x > a.west && x < a.east && z > a.north && z < a.south)
   if (!room) return
   const top = lamp.ceiling - .009, wall = room.east - .012, run = wall - from, clips = Math.max(2, Math.round(run / .38))
   const points = [new T.Vector3(from, top - .006, z)]
@@ -184,18 +187,23 @@ function stem(g: T.Object3D, x: number, from: number, to: number, z: number) {
   }
 }
 
-// The family home on 5/F has its lamps drawn too, with its stair and landing. They stay lit: a large household is
-// up late, and switching.ts only works the rooms up to 2/F. The washroom bulbs are drawn with the toilets.
+// The rooms of Mei's floor and of the family home above have their lamps drawn too: on Mei's floor the landing, the
+// neighbour's flat and the other washroom (Mei's own are in lamps.ts). They stay lit, as switching.ts only works the
+// rooms up to 2/F. Their stair lamps are among the fitted ones, and the family's washroom bulbs are drawn with the toilets.
 const familyFloor = 5
-let tube: T.MeshBasicMaterial | undefined, stairTube: T.MeshBasicMaterial | undefined
+let tube: T.MeshBasicMaterial | undefined, landingTube: T.MeshBasicMaterial | undefined
 
 export function floorFittings(g: T.Object3D) {
   for (const lamp of fittedLamps()) lampFitting(g, lamp)
-  for (const lamp of floorLamps(familyFloor)) {
-    if (lamp.place === 'washroom') continue
-    // A lit room's tube, or a duller low-wattage one on the stair, as switching.ts draws them below.
-    const own = lamp.place === 'room' ? tube ??= new T.MeshBasicMaterial({ color: '#eef4e4' })
-      : stairTube ??= new T.MeshBasicMaterial({ color: '#a9b09c' })
-    lampFitting(g, lamp, own)
+  const landing = rect(floorPlan(meiFloor).find(p => p.name === 'Landing')!)
+  for (const lamp of [...floorLamps(meiFloor), ...floorLamps(familyFloor).filter(l => l.place === 'room')]) {
+    const [x, y, z] = lamp.at
+    if (lamp.place === 'room') {
+      // A lit room's tube, or a duller low-wattage one on Mei's landing, which everyone shares.
+      const shared = y < floorY(familyFloor) && x > landing.west && x < landing.east && z > landing.north && z < landing.south
+      lampFitting(g, lamp, shared ? landingTube ??= new T.MeshBasicMaterial({ color: '#a9b09c' })
+        : tube ??= new T.MeshBasicMaterial({ color: '#eef4e4' }))
+    // A glass to itself, as its round shading is centred on the one bulb.
+    } else if (lamp.place === 'washroom') lampFitting(g, lamp, new T.MeshBasicMaterial({ color: '#ffdfa6' }))
   }
 }

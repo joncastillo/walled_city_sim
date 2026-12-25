@@ -22,6 +22,7 @@ export const neighboursFlat: Fitting = {
     ['crowd8up', 3.35, 3.04, 'e', 0, 0],
     ['homesit', 2.4, 1.75, 'e', 0.3, 0.3],
     ['bottles', 1.0, 0, 'n', 0, 0],
-    ['mei-ceilingfan', 1.7, 1.7, 'n', 0, 0, .12],
+    // South of the ceiling tube, so its stem and blades clear the batten and pull chain.
+    ['mei-ceilingfan', 1.7, 2.3, 'n', 0, 0, .12],
   ],
 }
