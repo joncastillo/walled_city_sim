@@ -1,8 +1,5 @@
-// The pale cement wall on the right of city2 and the render it shares with the pier opposite. The wall turns out from
-// the side of the bay so that it faces someone at the mouth, as in the photograph, with a short return behind it.
-import { T, box, place, random, canvasMap } from './kit'
-import { glossy } from '../../../../materials/shop-reflection'
-import { RIGHT } from './packing-room'
+// The cement render of the pier and ceiling at the mouth of the packing bay (passage-front.ts).
+import { T, random, canvasMap } from './kit'
 
 const W = 768, H = 1024
 type Paint = CanvasRenderingContext2D
@@ -118,49 +115,4 @@ export function cement(tone: string, seed: number, wet = 1) {
   })
   bumpMap.colorSpace = T.NoColorSpace
   return new T.MeshStandardMaterial({ map, bumpMap, bumpScale: 1.6, roughness: .86 })
-}
-
-// In the shop's own x and z: the far corner, where the face meets the side of the bay again, and the near end.
-// The join is far enough in that the wrapping bench at the mouth (lane-studies-goods.ts) stands on the flat part.
-const FLAT = RIGHT - .004, CORNER = new T.Vector2(.22, -1.06), JOIN = new T.Vector2(FLAT, -.14), END = new T.Vector2(FLAT, .7)
-const TALL = 2.585
-
-// One sheet of render along corner, join and end, bellied out low down where the plinth has swollen.
-function face() {
-  const first = CORNER.distanceTo(JOIN), long = first + JOIN.distanceTo(END), shape = new T.PlaneGeometry(long, TALL, 96, 90)
-  const at = shape.attributes.position, uv = shape.attributes.uv
-  const way = JOIN.clone().sub(CORNER).normalize()
-  for (let i = 0; i < at.count; i++) {
-    const s = uv.getX(i) * long, y = at.getY(i) + TALL / 2
-    const p = s < first ? CORNER.clone().addScaledVector(way, s) : new T.Vector2(FLAT, JOIN.y + s - first)
-    // Out from the face, turning smoothly round the join.
-    const turn = T.MathUtils.smoothstep(s, first - .1, first + .1)
-    const out = new T.Vector2(-way.y, way.x).lerp(new T.Vector2(-1, 0), turn).normalize()
-    const belly = y < .62 ? .032 * Math.sin(Math.PI * Math.min(1, y / .62) * .9 + .25) : 0
-    const rough = .0022 * Math.sin(s * 23 + y * 7) * Math.sin(y * 17 - s * 5) + .0014 * Math.sin(s * 61 - y * 37)
-    p.addScaledVector(out, belly + rough)
-    at.setXYZ(i, p.x, y, p.y)
-  }
-  shape.computeVertexNormals()
-  return shape
-}
-
-export function greyWall(g: T.Group) {
-  const skin = cement('#87857e', 511)
-  g.add(new T.Mesh(face(), skin))
-  // The return behind the corner, facing the far end; it stops short of the side wall.
-  const back = RIGHT - .002 - CORNER.x
-  place(g, new T.Mesh(new T.PlaneGeometry(back, TALL), skin), CORNER.x + back / 2, TALL / 2, CORNER.y, Math.PI)
-  // The chipped arris of the corner.
-  const r = random(52), arris = new T.MeshStandardMaterial({ color: '#6c6a62', roughness: .9 })
-  for (let y = .65; y < 2.5; y += .1) {
-    box(g, [CORNER.x + .002, y + .05, CORNER.y + .004], [.01 + r() * .008, .098, .01 + r() * .01], arris).rotation.y = -.4 + r() * .2
-  }
-  // The small framed pane high on the face. Its own group looks out of the wall along +Z.
-  const way = JOIN.clone().sub(CORNER).normalize(), mid = CORNER.clone().addScaledVector(way, .52)
-  const pane = place(g, new T.Group(), mid.x, 2.23, mid.y, Math.atan2(-way.y, way.x))
-  const frame = glossy({ color: '#1c1e1a' }, .2)
-  for (const y of [-.19, .19]) box(pane, [0, y, .022], [.34, .034, .034], frame)
-  for (const x of [-.153, 0, .153]) box(pane, [x, 0, .02], [.028, .346, .03], frame)
-  box(pane, [0, 0, .009], [.3, .35, .006], new T.MeshStandardMaterial({ color: '#3d5a4c', roughness: .12, metalness: .3 }))
 }

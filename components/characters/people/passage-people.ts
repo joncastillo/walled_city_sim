@@ -1,11 +1,11 @@
-// The three of city2 at the mouth of the passage: a young man walking past with his hands behind him, a woman
-// standing at the bench with her work, and another in blue print seated at the low table behind her.
+// Two of city2 at the mouth of the passage: a young man walking past with his hands behind him, and a woman in
+// blue print seated at the low table. The two at the wrapping bench are in wrappers-crew.ts.
 import * as T from 'three'
 import { living } from '../room-people/live'
-import { packer, packs, sleeves } from './packers'
+import { packer, packs } from './packers'
 import { brightShirt, printed } from './street-clothes'
 import type { Clip } from './clip'
-import { blouse, collar, perm, tuckedWithSneakers } from './passage-dress'
+import { tuckedWithSneakers } from './passage-dress'
 import type { Person } from '.'
 
 type Point = [number, number, number]
@@ -117,33 +117,9 @@ function walker() {
   return g
 }
 
-// Standing to the bench, head bent over the piece she turns between her fingers.
-function folder() {
-  const clip = held([0, .83, 0], .09, [.33, 0], [-.075, .93, -.29], [.085, .93, -.29], [-.1, .09, .02], [.11, .09, -.04])
-  const stands = living('mum', { top: '#b4b0c6', bottom: '#4a72ac' }, clip), { g, self, motion, run } = stands
-  sleeves(stands, '#aaa7bc')
-  buttonUp(stands.self.model, '#aaa7bc')
-  blouse(stands.self.model, '#aaa7bc')
-  perm(stands.self.model, stands.self.head)
-  collar(stands.self.model, stands.self.bones.torso, '#aaa7bc')
-  run((time, dt) => {
-    motion.apply(time, (_, left, right) => {
-      const turn = Math.sin(time * 3.1) * Math.max(0, Math.sin(time * .7) + .5)
-      left.y += .008 * turn
-      right.y -= .012 * turn
-      right.x += .012 * Math.sin(time * 2.2)
-    })
-    self.close('L', .6)
-    self.close('R', .65)
-    self.bones.torso.rotateX(.014 * Math.sin(time * 1.3))
-    self.update(time, dt)
-  })
-  return g
-}
-
 export function passagePeople() {
   const blue = packer({ top: '#4a6890', bottom: '#2c3040' }, packs.b, true)
   printed({ model: blue } as unknown as Person, 'floral')
   buttonUp(blue, '#3a5474')
-  return { walker: walker(), folder: folder(), blue }
+  return { walker: walker(), blue }
 }

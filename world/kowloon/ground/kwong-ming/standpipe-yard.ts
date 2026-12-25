@@ -108,9 +108,9 @@ export function standpipeYard(g: T.Group) {
 
   // A pale hose lies on the step, with a grey pipe behind it.
   from = g.children.length
-  hose(g, [[.34, .126, .02], [.52, .126, .1], [.7, .126, .06], [.83, .126, .2], [.82, .126, .42], [.86, .126, .66]], .015, '#b9b7a8')
-  rod(g, [.6, .127, .3], [1.34, .127, .24], .016, new T.MeshStandardMaterial({ color: '#7c827e', roughness: .34, metalness: .65 }))
-  for (const x of [.68, 1.12]) rod(g, [x, .127, .2935 - (x - .6) * .081], [x + .045, .127, .2899 - (x - .6) * .081], .021, '#4d4f4a', 12)
+  hose(g, [[.34, .126, .02], [.47, .126, .1], [.52, .126, .28], [.55, .126, .48], [.72, .126, .56], [.86, .126, .66]], .015, '#b9b7a8')
+  rod(g, [.6, .132, .46], [1.21, .132, .41], .016, new T.MeshStandardMaterial({ color: '#7c827e', roughness: .34, metalness: .65 }))
+  for (const x of [.68, 1.12]) rod(g, [x, .132, .46 - (x - .6) * .082], [x + .045, .132, .4563 - (x - .6) * .082], .021, '#4d4f4a', 12)
   // A dark stoppered bottle stands at the foot of the pier.
   const glaze = new T.MeshStandardMaterial({ color: '#241a12', roughness: .16, metalness: .25 })
   const bottle = new T.Mesh(new T.LatheGeometry([[0, 0], [.038, 0], [.042, .012], [.042, .15], [.034, .18], [.016, .2], [.015, .236], [.019, .24], [.019, .252], [0, .252]].map(([x, y]) => new T.Vector2(x, y)), 20), glaze)

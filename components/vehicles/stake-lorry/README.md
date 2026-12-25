@@ -31,5 +31,5 @@ No period specification sheet was found. Length and width are the footprint the 
 | `index.ts` | the exported function and model loading |
 | `finishes.ts`, `paintwork.ts`, `textures.ts` | every surface, painted in code; `paintwork.ts` is the cab's paint and wear |
 | `model/*.py` | the model. Rebuild: `cd model && blender -b --factory-startup --python build.py` |
-| `stake-lorry.glb`, `stake-lorry-phone.glb` | about 42,000 and 25,000 triangles |
+| `stake-lorry.glb`, `stake-lorry-phone.glb` | about 41,000 and 24,000 triangles |
 | `art/door-sign.webp` | door lettering, white on black, used as a mask. A flat guide until it is painted |

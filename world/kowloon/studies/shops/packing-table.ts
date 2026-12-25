@@ -235,5 +235,5 @@ export function packingTable(g: T.Object3D, carton: T.Object3D) {
   basin(g, -1.17, -.5)
   drape(g)
   wallPapers(g)
-  wire(g, [[WALL - .05, 2.02, -1.16], [WALL - .02, 2.35, -1.2]], .003, '#2a241c')
+  wire(g, [[WALL - .05, 2.02, -.9], [WALL - .02, 2.35, -.95]], .003, '#2a241c')
 }

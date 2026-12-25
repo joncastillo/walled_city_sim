@@ -1,10 +1,10 @@
-// The mouth of the packing bay as city2 shows it: the grey cement wall the bench stands against, the rough pier
+// The mouth of the packing bay as city2 shows it, opposite the plate wall (packing-alley-wall.ts): the rough pier
 // and dark jamb opposite with the things hung and leant there, the open carton, and at the far end the lit wall
 // under a stair beside the door. Placed inside the P36 bay; the tenancy is inferred.
 import { T, box, rod, place, random, canvasMap, wire, plaster } from './kit'
 import { artMaterial } from './art'
+import { cement } from './passage-cement'
 import { RIGHT, LEFT, FAR } from './packing-room'
-import { cement, greyWall } from './passage-wall'
 import { shirtShape } from '../../../../components/household/crowded-wall'
 import { hungRags } from '../../../../components/household/hung-rags'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -200,7 +200,6 @@ function alcove(g: T.Group) {
 }
 
 export function passageFront(g: T.Group) {
-  greyWall(g)
   ceiling(g)
   pier(g)
   clothes(g)

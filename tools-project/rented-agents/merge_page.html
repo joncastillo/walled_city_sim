@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workers' patches</title>
+<style>
+  :root { color-scheme: dark; --ground: #14171a; --card: #1e2327; --line: #333b42; --ink: #e8e6dc; --dim: #9aa3a8; --go: #3f8f5b; --warn: #c9873a; --add: #173d26; --cut: #4a1f1f; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  header { position: sticky; top: 0; background: var(--ground); border-bottom: 1px solid var(--line); padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; z-index: 2; }
+  h1 { font-size: 18px; margin: 0 12px 0 0; }
+  button { font: inherit; color: var(--ink); background: #2a3238; border: 1px solid var(--line); border-radius: 6px; padding: 7px 13px; cursor: pointer; }
+  button.go { background: var(--go); border-color: var(--go); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  label { color: var(--dim); display: flex; gap: 6px; align-items: center; }
+  #round { flex-basis: 100%; color: var(--dim); font-size: 13px; }
+  #round b { color: var(--ink); font-weight: 600; }
+  main { padding: 16px 18px 60px; max-width: 1200px; margin: auto; }
+  .machine { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .machine h2 { font-size: 16px; margin: 0; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .count { color: var(--dim); font-size: 13px; }
+  .tag { font-size: 12px; border-radius: 4px; padding: 1px 7px; background: #2a3238; color: var(--dim); margin-left: 6px; }
+  .tag.warn { background: #3d2c17; color: var(--warn); }
+  .tag.done { background: var(--add); color: #8fd3a5; }
+  ul { margin: 8px 0 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  .result { color: var(--dim); font-size: 13px; }
+  .result b { color: var(--ink); }
+  .files { margin-top: 12px; font: 13px ui-monospace, Consolas, monospace; }
+  .files div { display: flex; gap: 10px; }
+  .plus { color: #8fd3a5; min-width: 44px; text-align: right; } .minus { color: #e09a9a; min-width: 44px; text-align: right; }
+  .pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+  figure { margin: 0; background: #111; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+  figure .pair { display: flex; gap: 4px; } figure img { width: 100%; min-width: 0; flex: 1; object-fit: contain; max-height: 220px; background: #000; }
+  figcaption { font-size: 12px; color: var(--dim); word-break: break-all; margin-top: 4px; }
+  pre { background: #0f1113; border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; max-height: 70vh; font: 12.5px/1.4 ui-monospace, Consolas, monospace; margin: 12px 0 0; }
+  pre span { display: block; white-space: pre; } .a { background: var(--add); } .r { background: var(--cut); } .h { color: #7fb4d8; }
+  .empty { color: var(--dim); padding: 40px 0; text-align: center; }
+  h3 { font-size: 14px; color: var(--dim); margin: 18px 0 8px; font-weight: 600; }
+  .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row .what { color: var(--dim); font-size: 13px; }
+  button.stop { background: #5a2626; border-color: #7a3434; }
+</style>
+<header>
+  <h1>Workers' patches</h1>
+  <button id="fetch">Fetch from workers</button>
+  <button id="all" class="go">Merge and push all</button>
+  <label><input type="checkbox" id="auto"> Merge everything automatically every 30 minutes</label>
+  <div id="round"></div>
+</header>
+<main>
+  <h3>Machines at work</h3>
+  <div id="work" class="machine"><p class="count">Loading.</p></div>
+  <h3>Work waiting to be merged</h3>
+  <div id="list"><p class="empty">Loading.</p></div>
+</main>
+<script>
+const token = '__TOKEN__'
+const $ = id => document.getElementById(id)
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+const open = new Set()      // machines whose difference is showing
+let asked = []
+
+async function send(path, body) {
+  const reply = await fetch(path, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+  if (reply.ok) show(await reply.json())
+}
+
+// The text difference, one line a span, coloured by its first letter. Worker text is never read as HTML.
+function patch(text, cut) {
+  const pre = el('pre')
+  for (const line of text.split('\n')) {
+    const kind = line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('@@') ? 'h' : line[0] === '+' ? 'a' : line[0] === '-' ? 'r' : ''
+    pre.append(el('span', kind, line || ' '))
+  }
+  if (cut) pre.append(el('span', 'h', '... the rest is too long to show here'))
+  return pre
+}
+
+async function difference(card, id) {
+  const box = card.querySelector('.difference')
+  box.textContent = 'Reading the difference.'
+  const d = await (await fetch('/api/difference?id=' + id)).json()
+  box.textContent = ''
+  const files = el('div', 'files')
+  for (const f of d.files) {
+    const row = el('div')
+    row.append(el('span', 'plus', f.added === '-' ? 'file' : '+' + f.added), el('span', 'minus', f.removed === '-' ? '' : '-' + f.removed), el('span', '', f.path + (f.new ? '  (new)' : '')))
+    files.append(row)
+  }
+  const pictures = el('div', 'pictures')
+  for (const f of d.files.filter(f => f.picture).slice(0, 60)) {
+    const figure = el('figure'), pair = el('div', 'pair')
+    for (const side of f.new ? ['after'] : ['before', 'after']) {
+      const img = el('img'); img.loading = 'lazy'; img.alt = side
+      img.src = '/api/picture?id=' + id + '&side=' + side + '&path=' + encodeURIComponent(f.path)
+      pair.append(img)
+    }
+    figure.append(pair, el('figcaption', '', (f.new ? 'new: ' : 'before and after: ') + f.path))
+    pictures.append(figure)
+  }
+  box.append(files, pictures, patch(d.text, d.cut))
+}
+
+// Every rented machine, what it holds, and the button that cancels its task and stops it.
+function machinesAtWork(s) {
+  const box = $('work'); box.textContent = ''
+  if (!s.work.length) box.append(el('p', 'count', 'No rented machine is running.'))
+  for (const m of s.work) {
+    const row = el('div', 'row'), text = el('div')
+    const name = el('b', '', m.name)
+    text.append(name)
+    if (m.stopped) text.append(el('span', 'tag warn', 'stopped ' + m.stopped))
+    text.append(el('div', 'what', m.helper ? 'Works for the contributor page: ' + (m.task.join('; ') || 'between tasks') : m.stopped ? 'Takes no task. It destroys itself after 20 idle minutes unless resumed.' : m.task.length ? m.task.join('; ') : 'no task now (' + m.state + ')'))
+    const button = el('button', m.stopped ? '' : 'stop', m.stopped ? 'Resume' : 'Cancel task and stop')
+    button.onclick = async () => {
+      if (!m.stopped && !confirm('Stop the agent on ' + m.name + ' now? What it committed is kept. Its unfinished objects go back into the queue.')) return
+      button.disabled = true; button.textContent = 'Working...'
+      await send(m.stopped ? '/api/resume' : '/api/stop', { id: m.id })
+    }
+    button.disabled = m.helper
+    row.append(text, button)
+    box.append(row)
+  }
+}
+
+function show(s) {
+  asked = s.asked
+  machinesAtWork(s)
+  $('auto').checked = s.auto
+  $('fetch').disabled = s.fetching
+  $('fetch').textContent = s.fetching ? 'Fetching...' : 'Fetch from workers'
+  const round = $('round')
+  round.textContent = ''
+  round.append(el('b', '', s.busy ? 'A merge is being checked now. ' : asked.length ? 'Waiting to start: ' + asked.length + ' request(s). ' : 'Idle. '),
+    el('span', '', (s.said ? s.said + '  |  ' : '') + (s.busy ? s.now : 'Last result: ' + (s.last || 'none')) + '  |  main is at ' + s.main + (s.ahead !== '0' ? ', ' + s.ahead + ' commits here are not pushed yet' : '') + (s.fetched ? '  |  ' + s.fetched : '')))
+  $('all').disabled = !s.machines.length
+  const list = $('list')
+  const kept = new Map([...list.querySelectorAll('.machine')].map(c => [c.dataset.id, c]))
+  if (!s.machines.length) { list.textContent = ''; list.append(el('p', 'empty', 'Nothing waits: every fetched patch is merged.')); return }
+  list.querySelector('.empty')?.remove()
+  for (const m of s.machines) {
+    let card = kept.get(m.id)
+    kept.delete(m.id)
+    if (!card) {
+      card = el('section', 'machine'); card.dataset.id = m.id
+      card.append(el('div', 'top'), el('ul', 'tasks'), el('div', 'results'), el('div', 'difference'))
+      list.append(card)
+    }
+    const top = card.querySelector('.top'); top.textContent = ''
+    const title = el('div'); const name = el('h2', '', m.name)
+    if (m.refused) name.append(el('span', 'tag warn', 'last merge was refused'))
+    if (asked.some(a => a.ids === 'all' || a.ids.includes(m.id))) name.append(el('span', 'tag done', 'merge asked'))
+    title.append(name, el('div', 'count', m.count + ' finished step' + (m.count === 1 ? '' : 's') + ', ' + m.files + ' files, ' + m.pictures + ' pictures  |  machine ' + m.id))
+    const buttons = el('div')
+    const see = el('button', '', open.has(m.id) ? 'Hide difference' : 'Show difference')
+    see.onclick = () => { if (open.has(m.id)) { open.delete(m.id); card.querySelector('.difference').textContent = ''; see.textContent = 'Show difference' } else { open.add(m.id); see.textContent = 'Hide difference'; difference(card, m.id) } }
+    const merge = el('button', 'go', 'Merge and push'); merge.style.marginLeft = '8px'
+    merge.onclick = () => send('/api/merge', { ids: [m.id] })
+    buttons.append(see, merge)
+    top.append(title, buttons)
+    const tasks = card.querySelector('.tasks'); tasks.textContent = ''
+    for (const t of m.tasks) tasks.append(el('li', '', t))
+    const results = card.querySelector('.results'); results.textContent = ''
+    for (const r of m.results) { const line = el('div', 'result'); line.append(el('b', '', r.key + '  ' + r.score), el('span', '', '  weakest: ' + r.weakest)); results.append(line) }
+  }
+  for (const gone of kept.values()) gone.remove()
+}
+
+async function refresh() { try { show(await (await fetch('/api/state')).json()) } catch { $('round').textContent = 'The page program on this PC is not answering.' } }
+$('fetch').onclick = () => send('/api/fetch')
+$('all').onclick = () => { if (confirm('Merge every machine listed here, run all checks and push to main?')) send('/api/merge', { all: true }) }
+$('auto').onchange = e => send('/api/auto', { auto: e.target.checked })
+refresh(); setInterval(refresh, 15000)
+</script>
+</html>

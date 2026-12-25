@@ -2,7 +2,7 @@
 // any other kind is 'room-' plus its name. The lines are in game/documentary/lines/rooms-*.json.
 const same: Record<string, string[]> = {
   'thing-hung-bed': ['hungbed', 'hungbed2', 'hungbed-flat', 'acu-hungbed', 'mei-hungbed'],
-  'thing-ceiling-fan': ['ceilfan', 'swceilfan', 'mei-ceilingfan', 'clinicFan'],
+  'thing-ceiling-fan': ['ceilfan', 'swceilfan', 'mei-ceilingfan', 'clinicFan', 'surgfan'],
   'thing-sewing-machine': ['machine', 'swmachine'],
   'thing-bird-cage': ['cage'],
   'thing-mahjong': ['mahjong'],
@@ -45,11 +45,11 @@ const same: Record<string, string[]> = {
   'room-needle-cart': ['needleCart'],
   'room-clinic-bits': ['clinicBits'],
   'room-sleeping-loft': ['sleepingLoft'],
-  'room-medcab': ['clinicMedcab', 'surgeryShelf'],
+  'room-medcab': ['clinicMedcab', 'surgeryShelf', 'surgcab'],
   'room-consultdesk': ['clinicDesk'],
-  'room-bodychart': ['meridianChart', 'acu-chart', 'surgeryAnatomy', 'surgeryHealth', 'surgeryEyeChart'],
+  'room-bodychart': ['meridianChart', 'acu-chart', 'surgeryAnatomy', 'surgeryHealth', 'surgeryEyeChart', 'surgchart'],
   'room-xray': ['surgeryViewer'],
-  'room-coat': ['clinicCoat'],
+  'room-coat': ['clinicCoat', 'surgcoat'],
   'room-washstand': ['brwashstand', 'clinicWashstand'],
   'room-wallbasin': ['pedsink', 'orsink', 'orbasin'],
   'room-booth': ['boothwest', 'brothelwork'],
@@ -85,7 +85,10 @@ const same: Record<string, string[]> = {
   'room-oplamp': ['orlamp'],
   'room-trolley': ['ortrolley'],
   'room-trayforceps': ['orforceps'],
-  'room-ivstand': ['ordrip'],
+  'room-ivstand': ['ordrip', 'surgdrip', 'surgdripspare'],
+  // The 7/F clinic's own furnishings (components/household/surgery-things).
+  'room-blankshelf': ['surgshelf'],
+  'room-coil': ['surgcoil'],
   'room-screen': ['brscreen', 'orscreen'],
   'room-wallframes': ['orframes', 'surgeryPapers'],
 }
