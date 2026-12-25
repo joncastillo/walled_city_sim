@@ -33,6 +33,7 @@ import { signBand } from './sign-band'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
 import { study5Cells, study5Front } from './study5-front'
+import { rightSigns } from './right-signs'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -167,6 +168,9 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
+  study5Front(g, cells)
+  // Above the shop beams the storey walls stand .06 behind the shop fronts that wallAt gives.
+  rightSigns(g, x => { const face = wallAt(x); return face == null ? null : face + .06 })
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low, study5Cells)
   stock(g)
