@@ -10,7 +10,7 @@ import { runningWater } from './running-water'
 import { bucketAt, clearOfBucket, railDrips, standpipeBucket } from './standpipe-bucket'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
-import { standpipeWall } from './standpipe-wall'
+import { standpipeWall, stucco } from './standpipe-wall'
 import { standpipePost } from './standpipe-post'
 import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
@@ -57,8 +57,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   back.geometry = cutDoorway(4.14, 3.18, .2)
   box(g,[0,-.063,.45],[4.14,.126,.9],wall)
   // The right-hand side wall is the coarse pinkish render of study-14.
-  const stucco = wallFinish('cement', 97, '#dcc0a6', 1.3)
-  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?stucco:wall))
+  const render = stucco()
+  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?render:wall))
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   standpipeWear(back,sides)
@@ -112,8 +112,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       g.add(clip)
       box(g,[x+.021,.69,-.43],[.009,.012,.011],galv)
     }
+    // Each climbs close by the curtain before it turns for the sleeve, so that it does not cross the signs.
     if (i !== 1) for (const part of hose(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
-      [-.68-i*.025,.06,-.19],[-.7-i*.025,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
+      [-.68-i*.025,.06,-.19],[-.7-i*.025,1.8,-.133],[-.76-i*.025,2.62,-.34],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
   }
   // A rag knotted round the rail, its tail hanging.
   const rag = new T.MeshStandardMaterial({ color: '#a29a84', roughness: 1, side: T.DoubleSide })
@@ -224,7 +225,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
     // They pass over the signs on the right-hand wall.
-    wire(g,[[-2.03,2.72+i*.06,.517],[-1.5,2.55+i*.07,.38],[-.88,v-.123,.23],
+    wire(g,[[-2.03,2.88+i*.022,.517],[-1.6,2.83+i*.033,.42],[-1.25,2.72+i*.045,.32],[-.88,v-.123,.23],
       [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
   }
   for (const part of g.children.slice(high)) tag(part, 'wires')
