@@ -38,6 +38,7 @@ import { oldHome } from './old-home'
 import { meiExtras } from './mei-extras'
 import { clinicProps } from '../../../components/household/clinic-things'
 import { surgeryProps } from '../../../components/household/surgery'
+import { surgeryProps as surgeryThings } from '../../../components/household/surgery-things'
 import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { brothelProps } from '../../../components/household/brothel'
@@ -278,7 +279,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     // What has been modelled afresh needs none of the older prop or the fittings added to it.
     const anew = remade[kind]?.(Math.abs(Math.round(x * 31 + z * 17 + y)))
     const prop = oldHome[kind] ? undefined : draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
-    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? surgeryProps[kind] ?? drawnProps[kind] ?? clinicProps[kind] ?? dumplingThings[kind]
+    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? surgeryProps[kind] ?? surgeryThings[kind] ?? drawnProps[kind] ?? clinicProps[kind] ?? dumplingThings[kind]
     if (!anew && !prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
     if (!anew && !prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.
