@@ -4,7 +4,6 @@ import type { Fitting } from '../module'
 export const acupuncturistsHome: Fitting = {
   name: 'Acupuncturist\'s home',
   items: [
-    // Both beds draw a rub on the west wall .43 m behind their middle (acupuncture-things): move them together with it.
     ['tubebunk', 0.43, 4.1, 'w', 0.8, 1.82, 0, 'acu-tubebunk'],
     ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82, 0, 'acu-hungbed'],
     ['fridge', 0.3, 0.95, 'w', 0.6, 0.6, 0, 'acu-fridge'],
