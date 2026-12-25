@@ -211,7 +211,7 @@ export function snackStrip(g: T.Object3D, x: number, y: number, z: number, count
 }
 
 // A shelf board with a worn lip, from x0 to x1.
-export function board(g: T.Object3D, x0: number, x1: number, y: number, z: number, depth: number, color = '#5b4330') {
+export function board(g: T.Object3D, x0: number, x1: number, y: number, z: number, depth: number, color = '#5b4330', lip = '#8d7a58') {
   box(g, [(x0 + x1) / 2, y - .012, z], [x1 - x0, .024, depth], color)
-  box(g, [(x0 + x1) / 2, y - .012, z + depth / 2 + .004], [x1 - x0, .03, .008], '#8d7a58')
+  box(g, [(x0 + x1) / 2, y - .012, z + depth / 2 + .004], [x1 - x0, .03, .008], lip)
 }

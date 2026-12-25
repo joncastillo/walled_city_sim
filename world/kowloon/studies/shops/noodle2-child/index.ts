@@ -5,6 +5,8 @@ import childURL from './child.glb?url'
 import { glance } from '../../../../../components/characters/people/eyes'
 import { reach, straighten, type Side } from '../../../../../components/characters/people/skeleton'
 import { describe } from '../../../../../engine/entities'
+import { fingersOf } from '../../../../../components/characters/people/hand'
+import { fingerBones, fingerSkin } from '../noodle-fingers'
 
 type Accessor = {
   bufferView?: number, byteOffset?: number, componentType: number, count: number, type: string, normalized?: boolean,
@@ -76,6 +78,7 @@ export function toddler() {
   })
   const source = new T.Group()
   source.add(nodes[json.nodes.findIndex((n: { name: string }) => n.name === 'child_hips')])
+  fingerBones(source, 'child')
   const { bones, curl, inverse } = straighten(source, 'child')
   const model = new T.Group(), faces: T.Mesh[] = []
   describe(model, 'person', 'noodle2-child')
@@ -92,6 +95,7 @@ export function toddler() {
       geometry.setAttribute('skinIndex', attribute(a.JOINTS_0))
       geometry.setAttribute('skinWeight', attribute(a.WEIGHTS_0))
       geometry.setIndex(attribute(part.indices))
+      const fingered: string[] = fingerSkin(geometry, joints, 'child')
       if (part.targets) {
         geometry.morphAttributes.position = part.targets.map((t: { POSITION: number }) => attribute(t.POSITION))
         // Lids need their own normals, or a closed eye keeps the shading of the hollow.
@@ -109,7 +113,7 @@ export function toddler() {
       // The soft fill the other standing figures carry, so the face reads in the dark room.
       if (skin || eye) { look.emissiveMap = map; look.emissive.copy(look.color).multiplyScalar(eye ? .05 : .065) }
       const skinned = new T.SkinnedMesh(geometry, look)
-      skinned.bind(new T.Skeleton(joints.map((j: keyof typeof bones) => bones[j]), joints.map(inverse)), new T.Matrix4())
+      skinned.bind(new T.Skeleton(fingered.map(j => bones[j as keyof typeof bones]), (fingered as (keyof typeof bones)[]).map(inverse)), new T.Matrix4())
       skinned.frustumCulled = false
       const names: string[] | undefined = mesh.extras?.targetNames
       if (part.targets && names) {
@@ -120,8 +124,10 @@ export function toddler() {
       model.add(skinned)
     }
   }
+  const fingers = fingersOf(bones, curl)
   return {
-    model, bones,
+    model, bones, curl,
+    shape: fingers.shape, finger: fingers.finger, thumb: fingers.thumb, tip: fingers.tip, wrap: fingers.wrap, fingerTo: fingers.fingerTo, jointsIn: fingers.jointsIn,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
     // Zero is an open hand and one is a fist.
     close(side: Side, amount: number) {

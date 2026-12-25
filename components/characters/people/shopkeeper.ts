@@ -3,9 +3,11 @@
 // shopkeeper-motion.json (tools-project/motion/gestures.py); the small work of the hands and the things
 // they pick up are laid over it here. The ledger, abacus and paper are part of the shop model.
 import * as T from 'three'
-import { person } from '.'
+import { HAND_SHAPES, mixShapes, person, rod, type HandShape } from '.'
 import { lookAt, player, type Clip } from './clip'
 import { palmFan } from './palm-fan'
+import { fingerPlay, idle, inModel, lipsOf, mirrored, pinchOf, placeHand, turnOf, turnRound } from './finger-play'
+import { handTurn, holdOf, palmOf } from './pose'
 import motion from './shopkeeper-motion.json'
 import plan from './shopkeeper-plan.json'
 
@@ -69,7 +71,7 @@ export function wahSingKeeper() {
   const tints = [solid('#b9605a', .85), solid('#8fa58a', .85)]
   const slip = new T.BoxGeometry(.15, .0025, .078)
   const notes = Array.from({ length: 10 }, (_, i) => part(self.model, slip, tints[i % 2]))
-  const wad = new T.Vector3(-.1, top + .15, -.37), pile = new T.Vector3(.055, top + .035, -.44)
+  const wad = new T.Vector3(-.1, top + .15, -.37), pile = new T.Vector3(-.085, top + .035, -.465)
   const page = newsPage()
   self.model.add(cup, fan, pen, page)
   // Where the fold of the newspaper lies on the counter.
@@ -79,22 +81,15 @@ export function wahSingKeeper() {
   const at = (name: string) => beats.findIndex(x => x.name === name)
   // A little loose change lies in a heap.
   const heap = coins.map((_, i) => new T.Vector3(.012 + .022 * Math.cos(i * 2.4) * Math.sqrt(i / 3), top + .002 + (i % 3) * .002, -.415 + .022 * Math.sin(i * 2.4) * Math.sqrt(i / 3)))
-  const cupAt = new T.Vector3(.055, top, -.405), fanAt = new T.Vector3(-.01, top + .006, -.5), penAt = new T.Vector3(-.2, top + .014, -.47)
-  const p = new T.Vector3(), q = new T.Vector3(), right = new T.Vector3()
+  const cupAt = new T.Vector3(.055, top, -.405), fanAt = new T.Vector3(-.01, top + .012, -.5), penAt = new T.Vector3(-.2, top + .014, -.47)
+  const p = new T.Vector3(), q = new T.Vector3()
   coins.forEach((coin, i) => coin.position.copy(heap[i]))
   let attention = 0
-  const each = (beats[at('count')].hold - 1.4) / notes.length
+  // The dealing waits this long for the pen to be laid down and the wad to be taken up.
+  const lead = .7, each = (beats[at('count')].hold - 1.4 - lead) / notes.length
   // How far over the page is, at so many seconds into the reading.
   const turning = 1.6
   const turned = (held: number) => ease((held - (beats[at('paper')].hold - turning)) / 1.1)
-
-  const lie = new T.Vector3(), facing = new T.Quaternion()
-  // Close the right hand round a thing's upright axis and set the thing there, gripped this far up it.
-  function wrap(thing: T.Object3D, height: number) {
-    lie.set(0, 1, 0).applyQuaternion(thing.quaternion).applyQuaternion(self.model.getWorldQuaternion(facing))
-    self.model.worldToLocal(self.grip('R', lie, thing.position))
-    thing.position.addScaledVector(lie.set(0, 1, 0).applyQuaternion(thing.quaternion), -height)
-  }
 
   // The tall sweet jar stands by the right hand: carry the hand up and over it where the forearm would cross it.
   const jar = new T.Vector3(.2, 1.12, -.46), elbow = new T.Vector3(), near = new T.Vector3(), arm = new T.Line3()
@@ -107,12 +102,60 @@ export function wahSingKeeper() {
     hand.y += Math.max(0, jar.y + .14 - hand.y) * ease((.16 - off) / .06)
   }
 
+  // --- The hands. Shapes are made for the right hand (finger-play.ts mirrors them for the left).
+  const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
+  const play = fingerPlay(self)
+  const open: HandShape = { ...mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .45), thumb: [.45, .45, .05, .1], spread: .08 }
+  // The pen between thumb and first finger, resting on the middle one.
+  const pinch = pinchOf(self, 'R')
+  const tripod = (() => {
+    const apart = self.jointsIn('R', 'thumb', HAND_SHAPES.pinch)[3].sub(self.jointsIn('R', 'index', HAND_SHAPES.pinch)[3]).normalize().multiplyScalar(.008)
+    const two = self.fingerTo('R', 'index', pinch.at.clone().sub(apart), self.fingerTo('R', 'thumb', pinch.at.clone().add(apart), pinch.shape))
+    return self.fingerTo('R', 'middle', pinch.at.clone().addScaledVector(apart, -.8).add(v(0, -.014, 0)), two)
+  })()
+  const round = (out: number, radius: number) => {
+    const at = holdOf('R').addScaledVector(palmOf('R'), out), along = self.curl.R.clone().multiplyScalar(.07)
+    return { at, shape: self.wrap('R', rod(at.clone().sub(along), at.clone().add(along), radius), { from: { ...HAND_SHAPES.flat, thumb: [.7, .3, 0, 0] } }) }
+  }
+  const inCup = round(.043, .033), inFan = round(.016, .012)
+  const reader = self.jointsIn('R', 'index', 'point')[3]
+  // Notes lie on the left palm and out along its flat fingers, with the thumb brought over to hold them down.
+  // The flat fingers make a plane turned a little from the palm the other poses are set by (the little finger
+  // stands higher than the first), so the wad is laid on that plane.
+  const under = v(.98, 0, -.2).normalize()
+  const wadIn = v(0, -.1, -.004).addScaledVector(under, .009)
+  const flatHand: HandShape = { index: [0, 0, 0], middle: [0, 0, 0], ring: [0, 0, 0], little: [0, 0, 0], thumb: [.3, .4, .1, .1], spread: .02 }
+  const wadShape = self.fingerTo('R', 'thumb', mirrored(wadIn.clone().addScaledVector(under, .029).add(v(0, .024, -.028)), 'L'), flatHand)
+  const taking = pinchOf(self, 'L')
+  const noteIn = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(v(0, -1, 0), under, v(0, -1, 0).cross(under)))
+
+  // How each hand is turned for its work, in his own space.
+  const writing = handTurn('R', v(-.3, -.35, -.89).normalize(), v(-.6, -.8, .05).normalize())
+  const penAxis = v(.3, .7, .64).normalize().applyQuaternion(writing.clone().invert())
+  const pointing = handTurn('R', v(-.3, -.5, -.81).normalize(), v(-.1, -.85, .52).normalize())
+  const turningPage = handTurn('R', v(-.35, -.45, -.82).normalize(), v(-.75, -.65, .1).normalize())
+  // The wad's plane uppermost.
+  const holdingWad = handTurn('L', v(.72, .12, -.68).normalize(), v(.05, 1, .15).normalize()).multiply(new T.Quaternion().setFromUnitVectors(under, palmOf('L')))
+  const takingWad = handTurn('L', v(.55, -.55, -.63).normalize(), v(.3, -.75, .6).normalize())
+  const dealing = handTurn('R', v(-.75, -.45, -.48).normalize(), v(-.35, -.85, .4).normalize())
+  const fanLying = turnRound(self, v(0, 0, -1), v(-1, -.15, 0))
+  const fanning = turnRound(self, v(0, 1, .05), v(-.55, 0, .83))
+  const cupping = turnRound(self, v(0, 1, 0), v(-.75, 0, .66))
+
+  const lips = lipsOf(self), upX = v(1, 0, 0)
+  const penRest = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, 1.1)), penLies = v(0, 1, 0).applyQuaternion(penRest)
+  const penPick = penAt.clone().addScaledVector(penLies, -.025)
+  const flatFan = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), upright = new T.Quaternion()
+  const tq = new T.Quaternion(), tq2 = new T.Quaternion(), tp = new T.Vector3(), tp2 = new T.Vector3(), tp3 = new T.Vector3()
+  const rightAt = new T.Vector3(), leftAt = new T.Vector3()
+  const n = beats.length, before = (i: number) => beats[(i + n - 1) % n]
+  const writes = (b: typeof beats[number]) => b.pose === 'write' || b.name === 'gaze'
+
   function update(time: number, dt: number, watcher: T.Vector3) {
     self.model.updateMatrixWorld(true)
     self.model.worldToLocal(p.copy(watcher))
     const near = Math.hypot(p.x, p.z) < 2.8 && p.z < -.3
     attention = T.MathUtils.damp(attention, near ? 1 : 0, 3, dt)
-    let grip = .2, leftGrip = .1
     const now = clip.apply(time, (now, left, hand) => {
       const t = now.t, held = t - now.travel, { bones } = self
       // How fully this step's work is under way.
@@ -126,18 +169,6 @@ export function wahSingKeeper() {
         hand.x += (.1 * Math.min(line / .86, 1) * (1 - back) - .03) * work
         hand.y += (.02 * Math.sin(back * Math.PI) + .0025 * Math.sin(t * 17)) * work
         hand.z += (.006 * Math.sin(t * 11) + .012 * Math.floor(Math.max(0, held) / 2.3)) * work
-        grip = .75
-      }
-      if (now.pose === 'count') {
-        // Notes dealt one at a time off the wad in the left hand on to a pile, then gathered up again.
-        const reach = ease(t / now.travel), u = (Math.max(0, held) / each) % 1
-        const go = held < 0 || held > each * notes.length ? 0 : Math.sin(Math.PI * ease(u))
-        left.lerp(wad, reach)
-        const back = ease((held - each * notes.length) / .7)
-        hand.lerp(q.copy(wad).add(right.set(.055, .02, 0)).lerp(pile, go).lerp(pile, Math.sin(Math.PI * back)), reach)
-        hand.y += .035 * Math.sin(Math.PI * go)
-        leftGrip = .5
-        grip = .45
       }
       if (now.pose === 'abacus') {
         // Flick a few beads, move along a rod, stop to read the sum.
@@ -145,29 +176,11 @@ export function wahSingKeeper() {
         hand.x += (.045 * Math.sin(held * 1.15) + .012 * Math.sin(t * 9) * busy) * work
         hand.z += .022 * Math.sin(t * 12) * busy
         hand.y += .014 * Math.abs(Math.sin(t * 6)) * busy
-        grip = .45
-      }
-      if (now.pose === 'paper') {
-        // A finger under each line of the news, then the page is taken by its edge and turned over.
-        const reading = now.hold - turning, line = (Math.min(Math.max(0, held), reading) / 2.1) % 1
-        const n = Math.floor(Math.min(Math.max(0, held), reading) / 2.1)
-        const rest = 1 - ease((held - reading + .5) / .5)
-        hand.x += (.08 * (ease(line / .85) - ease((line - .85) / .15)) - .02) * work * rest
-        hand.z += .02 * Math.min(n, 2) * work * rest
-        // Out to the page's edge, over in an arc with it, and back to reading.
-        const go = ease((held - reading + .5) / .5) * (1 - ease((held - now.hold + .5) / .5))
-        const over = turned(held)
-        hand.lerp(q.set(fold.x + .12 * Math.cos(over * Math.PI), top + .045 + .1 * Math.sin(over * Math.PI), fold.z + .01), go)
-        grip = .5
       }
       if (now.pose === 'think') {
         on(hand, bones.chin, .02, -.075, .01, settled)
         hand.y += .006 * Math.sin(t * 5) * work
         left.y += .012 * Math.max(0, Math.sin(t * 9)) * work
-        grip = .5
-      }
-      if (now.pose === 'sip') {
-        on(hand, bones.chin, .075, -.04 + .012 * Math.sin(held * 2.4) * work, -.035, settled)
       }
       if (now.pose === 'fan') {
         const wave = Math.sin(t * 9) * work
@@ -177,76 +190,206 @@ export function wahSingKeeper() {
       if (now.pose === 'stretch') {
         on(left, bones.head, -.2, .42, -.04, settled)
         on(hand, bones.head, .2, .42, -.04, settled)
-        leftGrip = grip = .35
       }
       overJar(hand)
+      rightAt.copy(hand)
+      leftAt.copy(left)
     })
-    const i = now.index, t = now.t
+    const i = now.index, t = now.t, beat = beats[i], last = before(i), held = t - now.travel
     // The head runs along each line with the finger, and follows the page across.
     if (now.pose === 'paper') {
-      const held = t - now.travel, reading = now.hold - turning, line = (Math.max(0, held) / 2.1) % 1
+      const reading = now.hold - turning, line = (Math.max(0, held) / 2.1) % 1
       const work = ease(held / .4) * ease((now.travel + now.hold - t) / .4)
       const yaw = held < reading ? .09 - .18 * (ease(line / .85) - ease((line - .85) / .15)) : -.14 + .34 * turned(held)
       self.bones.head.rotateY(yaw * work)
       self.bones.head.rotateX(-.04 * ease(Math.sin(held * 3) * 3) * work)
     }
-    const flip = now.pose === 'paper' ? turned(t - now.travel) : 0
+    self.model.updateMatrixWorld(true)
+    let shapeL = idle(time, 'L', now.pose === 'write' ? .45 : 1), shapeR = idle(time, 'R')
+
+    // The pen: taken up off the ledger for the accounts, and laid back where it was.
+    const inRun = writes(beat), ran = writes(last)
+    let penOn = 0, penHand = 0
+    if (inRun || ran) {
+      // penHand: how far the arm is given to the pen. penOn: how far the pen has left the ledger for the fingers.
+      const begins = inRun && !ran, ends = !inRun && ran
+      penHand = begins ? ease(t / (now.travel * .75)) : ends ? 1 - ease((t - .55) / .4) : 1
+      penOn = begins ? ease((t - now.travel * .9) / .4) : ends ? 1 - ease((t - .05) / .35) : 1
+      const closed = begins ? ease((t - now.travel * .7) / .25) : ends ? 1 - ease((t - .4) / .2) : 1
+      // The nib on the page, lifted clear while the keeper looks up.
+      tp.set(rightAt.x - .005, top + .004 + (beat.name === 'gaze' ? .045 * ease(t / now.travel) * ease((now.travel + now.hold - t) / .5) : Math.max(0, rightAt.y - .97)), rightAt.z - .01)
+      tp.addScaledVector(tp2.copy(penAxis).applyQuaternion(writing), .035)
+      tp.lerpVectors(penPick, tp, penOn)
+      placeHand(self, 'R', pinch.at, tp, writing, penHand, .75)
+      if (penHand > 0) shapeR = mixShapes(mixShapes(shapeR, open, ease(penHand * 2)), tripod, closed)
+    }
+
+    // The cup: hand to it on the counter, up to the lips by its side, and down again.
+    const sipping = i === at('sip'), cupBeat = i === at('cup') || sipping || i === at('cupDown')
+    let cupHeld = false
+    cup.position.copy(cupAt)
+    cup.quaternion.identity()
+    if (cupBeat) {
+      const tip = sipping ? ease((t - now.travel * .9) / .5) * ease((now.travel + now.hold - t) / .4) : 0
+      const lift = sipping ? ease(t / now.travel) : i === at('cupDown') ? 1 - ease(t / now.travel) : 0
+      const reach = i === at('cup') ? ease(t / now.travel) : i === at('cupDown') ? 1 - ease((t - now.travel - .15) / .35) : 1
+      cupHeld = sipping || i === at('cup') && t > now.travel + .12 || i === at('cupDown') && t < now.travel + .15
+      tq.setFromAxisAngle(upX, .55 * tip)
+      // The near edge of the rim comes to the lips.
+      self.model.worldToLocal(self.bones.head.localToWorld(tp2.copy(lips)))
+      tp2.sub(tp3.set(0, .027, .033).applyQuaternion(tq))
+      tp.copy(cupAt).y += .03
+      tp.lerp(tp2, lift)
+      tq2.copy(tq).multiply(cupping)
+      // It comes in open from the side and closes on the wall at the last.
+      tp.addScaledVector(tp3.copy(palmOf('R')).applyQuaternion(cupping), -.045 * (1 - ease((reach - .75) / .25)))
+      tp.y += .07 * Math.sin(Math.PI * Math.min(1, reach / .85))
+      placeHand(self, 'R', inCup.at, tp, tq2, reach, .65 - .2 * lift)
+      const closed = i === at('cup') ? ease((t - now.travel * .9) / .2) : i === at('cupDown') ? 1 - ease((t - now.travel - .08) / .2) : 1
+      shapeR = mixShapes(mixShapes(shapeR, open, ease(reach * 2)), inCup.shape, closed)
+      if (cupHeld) {
+        inModel(self, 'R', inCup.at, tp)
+        turnOf(self, 'R', upright).multiply(tq2.copy(cupping).invert())
+        cup.quaternion.copy(upright)
+        cup.position.copy(tp).sub(tp3.set(0, .03, 0).applyQuaternion(upright))
+        // Off the counter and on to it again without a jump.
+        const off = i === at('cup') ? 1 - ease((t - now.travel - .12) / .25) : i === at('cupDown') ? ease((t - now.travel + .1) / .25) : 0
+        cup.position.lerp(cupAt, off)
+        cup.quaternion.slerp(tq2.identity(), off)
+      }
+    }
+
+    // The fan: taken by its handle where it lies, turned upright in the fist, worked, and put back.
+    const fanBeat = i === at('fanUp') || i === at('fan') || i === at('fanDown')
+    fan.position.copy(fanAt)
+    fan.quaternion.copy(flatFan)
+    if (fanBeat) {
+      const up = i === at('fan') ? ease(t / now.travel) : i === at('fanDown') ? 1 - ease(t / now.travel) : 0
+      const reach = i === at('fanUp') ? ease(t / now.travel) : i === at('fanDown') ? 1 - ease((t - now.travel - .15) / .35) : 1
+      const fanOn = i === at('fan') || i === at('fanUp') && t > now.travel + .12 || i === at('fanDown') && t < now.travel + .15
+      tq.copy(fanLying).slerp(fanning, up)
+      if (i === at('fan')) tq.premultiply(tq2.setFromAxisAngle(upX, .4 * Math.sin(t * 9 - .8) * up * ease((now.travel + now.hold - t) / .4)))
+      tp.copy(rightAt)
+      tp.y += .03
+      tp.lerp(fanAt, 1 - up)
+      tp.y += .05 * Math.sin(Math.PI * Math.min(1, reach))
+      placeHand(self, 'R', inFan.at, tp, tq, reach, .7)
+      const closed = i === at('fanUp') ? ease((t - now.travel * .9) / .2) : i === at('fanDown') ? 1 - ease((t - now.travel - .08) / .2) : 1
+      shapeR = mixShapes(mixShapes(shapeR, open, ease(reach * 2)), inFan.shape, closed)
+      if (fanOn) {
+        inModel(self, 'R', inFan.at, fan.position)
+        turnOf(self, 'R', upright).multiply(tq2.copy(fanning).invert())
+        fan.quaternion.copy(flatFan).slerp(upright, ease(up * 1.3))
+      }
+    }
+
+    // The paper: the tip of the first finger under each line, then the page pinched by its edge and turned over.
+    if (now.pose === 'paper') {
+      const reading = now.hold - turning, along = Math.min(Math.max(0, held), reading)
+      const line = (along / 2.1) % 1, count = Math.min(2, Math.floor(along / 2.1))
+      const go = ease((held - reading + .5) / .5) * (1 - ease((held - now.hold + .5) / .5)), over = turned(held)
+      const reach = ease(t / now.travel) * ease((now.travel + now.hold - t) / .45)
+      tp.set(fold.x + .025 + .085 * (ease(line / .85) - ease((line - .85) / .15)), top + .011, fold.z - .02 + .02 * count)
+      tp2.set(fold.x + .127 * Math.cos(over * Math.PI), top + .009 + .127 * Math.sin(over * Math.PI), fold.z + .045)
+      tp.lerp(tp2, go)
+      tp3.copy(reader).lerp(pinch.at, go)
+      placeHand(self, 'R', tp3, tp, tq.copy(pointing).slerp(turningPage, go), reach, .9)
+      shapeR = mixShapes(shapeR, mixShapes(HAND_SHAPES.point, pinch.shape, go), reach)
+      // The other hand lies easy, holding the sheet down.
+      shapeL = mixShapes(shapeL, HAND_SHAPES.flatCarry, reach)
+    }
+    const flip = now.pose === 'paper' ? turned(held) : 0
     page.visible = flip > 0 && flip < 1
     page.position.copy(fold).y += .004 * Math.sin(flip * Math.PI)
     page.rotation.set(0, 0, flip * Math.PI)
-    // Where the right palm really is, for whatever it is holding.
-    self.bones.handR.getWorldPosition(p)
-    self.bones.elbowR.getWorldPosition(q)
-    right.copy(p).sub(q).setLength(.07).add(p)
-    self.model.worldToLocal(right)
 
-    // The cup leaves the counter once the fingers are round it and goes back the same way.
-    const cupOn = i === at('sip') || i === at('cup') && t > now.travel + .15 || i === at('cupDown') && t < now.travel + .15
-    cup.position.copy(cupOn ? p.copy(right).add(q.set(-.038, -.036, -.012)) : cupAt)
-    cup.rotation.set(i === at('sip') ? .55 * ease((t - now.travel * .9) / .5) * ease((now.travel + now.hold - t) / .4) : 0, 0, 0)
-    const fanOn = i === at('fan') || i === at('fanUp') && t > now.travel + .15 || i === at('fanDown') && t < now.travel + .15
-    if (fanOn) {
-      const up = i === at('fan') ? ease(t / now.travel) : i === at('fanDown') ? 1 - ease(t / now.travel) : 0
-      fan.rotation.set(-Math.PI / 2 * (1 - up) + .5 * Math.sin(t * 9 - .8) * up * (i === at('fan') ? 1 : 0), -.5 * up, -.2 * up)
-      wrap(fan, 0)
-    } else {
-      fan.position.copy(fanAt)
-      fan.rotation.set(-Math.PI / 2, 0, 0)
+    if (now.pose === 'abacus') {
+      // The first two fingers and the thumb flick the beads; the others stay curled out of the way.
+      const busy = ease(held / .4) * ease((now.travel + now.hold - t) / .4) * ease(Math.sin(held * 1.9) * 2 + 1.1)
+      const flick = .3 * Math.sin(t * 12) * busy
+      shapeR = { ...HAND_SHAPES.pinch, index: [.45 + flick, .5 + flick, .3], middle: [.6 - .6 * flick, .7 - .4 * flick, .4], thumb: [.6 + .5 * flick, .2, .2, .25 + .4 * flick] }
     }
-    // The pen is in the hand for the accounts and lies on the ledger otherwise.
-    const writing = now.pose === 'write' && t > now.travel * .7 || i === at('gaze') || now.pose === 'write' && beats[(i + beats.length - 1) % beats.length].name === 'gaze'
-    if (writing) {
-      pen.position.copy(right).add(q.set(-.012, -.005, -.02))
-      pen.rotation.set(.75, 0, -.35)
-    } else {
-      pen.position.copy(penAt)
-      pen.rotation.set(Math.PI / 2, 0, 1.1)
+    if (now.pose === 'think') {
+      // The first finger lies along the chin, tapping.
+      const tap = .12 * Math.max(0, Math.sin(t * 5)) * ease(held / .4) * ease((now.travel + now.hold - t) / .4)
+      shapeR = mixShapes(shapeR, { ...idle(time, 'R', 2), index: [.35 - tap, .55, .35] }, ease(t / now.travel))
     }
-    if (writing) grip = .75
-    if (cupOn) grip = .55
-    if (fanOn) grip = .85
-    // Notes: in the left hand, riding under the right fingers, or lying on the pile.
-    const counting = i === at('count'), held = t - now.travel
-    const done = Math.floor(Math.max(0, held) / each), swept = ease((held - each * notes.length - .35) / .6)
-    self.model.worldToLocal(self.bones.handL.getWorldPosition(q))
-    lie.set(q.x + .045, q.y + .012, q.z - .035)
-    // Taken up off the counter as the count begins, and put down again as the hands move to the abacus.
-    const taken = counting ? ease((t - now.travel * .65) / .4) : i === at('count') + 1 ? 1 - ease(t / .6) : 0
+    if (now.pose === 'stretch') {
+      const wide = ease(t / now.travel) * ease((now.travel + now.hold - t) / .6)
+      const spread: HandShape = { index: [-.12, -.03, 0], middle: [-.08, 0, 0], ring: [-.05, .04, 0], little: [-.03, .08, .02], thumb: [0, .45, -.08, -.1], spread: .25 }
+      shapeL = mixShapes(shapeL, spread, wide)
+      shapeR = mixShapes(shapeR, spread, wide)
+    }
+
+    // Notes: a wad on the left fingers, dealt one at a time by a pinch of the right on to a pile, then swept back.
+    const counting = i === at('count'), leaving = i === at('count') + 1
+    const counted = held - lead
+    const done = Math.floor(Math.max(0, counted) / each), swept = ease((counted - each * notes.length - .35) / .6)
+    // In the left hand: taken up as the count begins, and put down again as the hands move to the abacus.
+    const taken = counting ? ease((t - 1.35) / .45) : leaving ? 1 - ease(t / .55) : 0
+    tp.set(pile.x - .01, top + .02, pile.z)
+    if (counting || leaving) {
+      const reach = counting ? ease((t - .85) / .5) : 1 - ease((t - .7) / .5)
+      tp2.copy(tp).lerp(wad, taken)
+      placeHand(self, 'L', tp3.copy(taking.at).lerp(wadIn, taken), tp2, tq.copy(takingWad).slerp(holdingWad, taken), reach, .8)
+      const got = counting ? ease((t - 1.15) / .25) : 1 - ease((t - .55) / .2)
+      shapeL = mixShapes(mixShapes(shapeL, open, ease(reach * 2)), mixShapes(taking.shape, wadShape, taken), got)
+    }
+    const flat = (n: number, out: T.Vector3) => out.set(pile.x + .006 * Math.sin(n * 5), top + .002 + n * .0026, pile.z + .005 * Math.cos(n * 3))
+    // The wad as the left hand has it.
+    const lie = new T.Vector3(), lay = turnOf(self, 'L', new T.Quaternion()).multiply(noteIn)
+    inModel(self, 'L', wadIn, lie)
+    let dealt: T.Object3D | undefined
+    if (counting) {
+      const u = (Math.max(0, counted) / each) % 1
+      const go = counted < 0 || counted > each * notes.length ? 0 : ease((u - .3) / .55)
+      const home = counted < 0 || counted > each * notes.length ? 0 : 1 - ease(u / .3)
+      // The right comes over once the left has the wad clear of the counter.
+      const reach = ease((t - 1.25) / .5) * ease((now.travel + now.hold - t) / .4)
+      // The pinch takes the near end of the top note, carries it over and comes back; then squares up the pile.
+      const end = tp2.set(.062, (notes.length - 1 - Math.min(done, notes.length - 1)) * .0026 + .002, 0).applyQuaternion(lay).add(lie)
+      const set = flat(Math.min(done, notes.length - 1), tp3).add(v(.062, .004, 0))
+      const move = done === 0 ? go : go > 0 ? go : counted > 0 && counted < each * notes.length ? home : 0
+      const tidy = ease((counted - each * notes.length) / .35) * ease((now.travel + now.hold - t) / .3)
+      rightAt.copy(end).lerp(set, move)
+      rightAt.y += .04 * Math.sin(Math.PI * move)
+      rightAt.lerp(flat(notes.length, tp3).add(v(.04, .004, 0)), tidy)
+      placeHand(self, 'R', pinch.at, rightAt, dealing, reach, .75)
+      shapeR = mixShapes(shapeR, pinch.shape, reach)
+      if (done < notes.length && counted >= 0 && u > .3) dealt = notes[done]
+    }
     notes.forEach((note, n) => {
-      const u = (Math.max(0, held) / each) % 1
-      facing.identity()
-      note.position.copy(lie).y += (notes.length - 1 - n) * .0024
-      if (n < done) note.position.set(pile.x + .006 * Math.sin(n * 5), top + .002 + n * .0024, pile.z + .005 * Math.cos(n * 3)).lerp(p.copy(lie), swept)
-      else if (n === done && held >= 0 && u > .3) note.position.copy(right).add(p.set(-.035, -.02, -.02))
-      note.rotation.set(0, n < done ? .12 * Math.sin(n * 2.3) * (1 - swept) : -.2, 0)
-      if (taken < 1) {
-        note.position.lerp(p.set(pile.x, top + .002 + n * .0024, pile.z), 1 - taken)
-        note.rotation.y *= taken
+      note.position.set(0, (notes.length - 1 - n) * .0026, 0).applyQuaternion(lay).add(lie)
+      note.quaternion.copy(lay)
+      if (note === dealt) {
+        const go = ease(((counted / each) % 1 - .3) / .55)
+        inModel(self, 'R', pinch.at, note.position).add(v(-.062, -.002, 0).applyQuaternion(tq.identity().slerp(lay, 1 - go)))
+        note.quaternion.slerp(tq.setFromAxisAngle(v(0, 1, 0), .12 * Math.sin(n * 2.3)), go)
+      } else if (counting && n < done) {
+        flat(n, note.position).lerp(tp.set(0, (notes.length - 1 - n) * .0026, 0).applyQuaternion(lay).add(lie), swept)
+        note.quaternion.setFromAxisAngle(v(0, 1, 0), .12 * Math.sin(n * 2.3)).slerp(lay, swept)
+      }
+      // Lying on the counter until the left hand has them.
+      const off = counting ? 1 - ease((t - 1.3) / .2) : leaving ? ease((t - .4) / .2) : 1
+      if (off > 0) {
+        note.position.lerp(tp.set(pile.x, top + .002 + n * .0026, pile.z), off)
+        note.quaternion.slerp(tq.identity(), off)
       }
     })
-    self.close('L', leftGrip)
-    self.close('R', grip)
+
+    // The pen lies on the ledger, or goes with the fingers that hold it.
+    pen.position.copy(penAt)
+    pen.quaternion.copy(penRest)
+    play('L', shapeL, dt)
+    play('R', shapeR, dt)
+    if (penOn > 0) {
+      tp.copy(penAxis).applyQuaternion(turnOf(self, 'R', tq))
+      inModel(self, 'R', pinch.at, tp2).addScaledVector(tp, .025)
+      pen.position.lerp(tp2, penOn)
+      pen.quaternion.slerp(tq2.setFromUnitVectors(tp3.set(0, 1, 0), tp), penOn)
+    }
     lookAt(self, watcher, attention * (now.pose === 'sip' ? .3 : .9))
+    if (now.pose === 'sip') self.bones.head.rotateX(.16 * ease((t - now.travel * .9) / .5) * ease((now.travel + now.hold - t) / .4))
     self.update(time, dt, Math.max(attention * .55, i === at('rest') ? .3 : 0))
   }
   return { model: group, person: self, update }

@@ -1,3 +1,4 @@
+import { backWorkshop, cutDoorway, workshopFrame } from './back-workshop'
 import { bibCock, crossHead } from '../../../../components/plumbing/bib-tap'
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { dampStone } from './stone-damp'
@@ -9,8 +10,10 @@ import { runningWater } from './running-water'
 import { bucketAt, clearOfBucket, railDrips, standpipeBucket } from './standpipe-bucket'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
-import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
+import { standpipeWall } from './standpipe-wall'
 import { standpipePost } from './standpipe-post'
+import { standpipePipework } from './standpipe-pipework'
+import { standpipeMan } from './standpipe-man'
 import { standpipeDoorway } from './standpipe-doorway'
 import { standpipeOverhead } from './standpipe-overhead'
 import { standpipeBundle } from './standpipe-bundle'
@@ -19,34 +22,18 @@ import { rubble } from '../../../../components/props/worn-stone'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
-
-function raggedPatch(width: number, height: number, seed: number) {
-  const r = random(seed), points: T.Vector2[] = []
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-  for (let side = 0; side < 4; side++) {
-    const [ax, ay] = corners[side], [bx, by] = corners[(side + 1) % 4]
-    const steps = side % 2 ? 22 : 11
-    for (let i = 0; i < steps; i++) {
-      const t = i / steps, inset = .016 * r() + (r() > .93 ? .025 : 0)
-      points.push(new T.Vector2((ax + (bx - ax) * t) * (width / 2 - inset), (ay + (by - ay) * t) * (height / 2 - inset)))
-    }
-  }
-  return new T.ExtrudeGeometry(new T.Shape(points), { depth: .005, bevelEnabled: true,
-    bevelThickness: .0025, bevelSize: .004, bevelOffset: -.004, bevelSegments: 2 })
-}
 
 // Scuffed blue plastic, pale where it has been knocked and dirty round the foot.
 // Two leaves in an angle-iron frame: a meeting stile, hinges, rivets, a drawn bolt and a padlock.
 function gateFittings(g: T.Group, gate: T.Material) {
   const frame = aged('#4a3b2a'), stud = aged('#8a7a62'), brass = aged('#a8863c')
-  for (const x of [-1.11, .09, .16, 1.35]) box(g,[x,1.243,.67],[.05,2.102,.036],frame)
-  for (const y of [.2,.86,1.62,2.285]) for (const [a,b] of [[-1.11,.09],[.16,1.35]]) {
+  for (const x of [-1.11, .09, .16, 1.13]) box(g,[x,1.243,.67],[.05,2.102,.036],frame)
+  for (const y of [.2,.86,1.62,2.285]) for (const [a,b] of [[-1.11,.09],[.16,1.13]]) {
     box(g,[(a+b)/2,y,.664],[b-a,.062,.022],frame)
     for (let x=a+.06;x<b-.02;x+=.13) rod(g,[x,y,.654],[x,y,.641],.011,stud,8)
   }
-  for (const x of [-1.115,1.355]) for (const y of [.42,1.24,2.06]) {
+  for (const x of [-1.115,1.135]) for (const y of [.42,1.24,2.06]) {
     rod(g,[x,y-.07,.645],[x,y+.07,.645],.019,frame,10)
     box(g,[x+(x<0?.07:-.07),y,.648],[.13,.05,.008],stud)
   }
@@ -66,39 +53,26 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   shell.add(g)
   const wall = wallFinish('cement', 87, '#ada693', 1.16)
   const back=box(g,[0,1.59,.99],[4.14,3.18,.2],wall)
+  // The doorway to the back workshop is cut through the back wall.
+  back.geometry = cutDoorway(4.14, 3.18, .2)
   box(g,[0,-.063,.45],[4.14,.126,.9],wall)
-  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],wall))
+  // The right-hand side wall is the coarse pinkish render of study-14.
+  const stucco = wallFinish('cement', 97, '#dcc0a6', 1.3)
+  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?stucco:wall))
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   standpipeWear(back,sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
-  // P26: the Urban Services warning in red on the plaster beside the taps.
-  // The lettering and limewash carry a little of their own light: under one weak bulb the red is lost on the ochre.
-  const writing = canvasMap(512, 580, c => wellWriting(c)), limewash = canvasMap(512, 1044, c => wellWall(c, 1044))
-  const notice = new T.Mesh(new T.PlaneGeometry(.5,.566), new T.MeshStandardMaterial({ map: writing, transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
-  notice.position.set(1.665,1.75,.875)
-  notice.rotation.y = Math.PI
-  g.add(tag(notice, 'lane-sign-well-water'))
-  // P27: smoke and damp have turned the plaster round the warning ochre.
-  const stain = new T.Mesh(new T.PlaneGeometry(.52,1.06), new T.MeshStandardMaterial({ map: limewash, transparent: true, depthWrite: false, roughness: .95,
-    emissive: '#ffffff', emissiveMap: limewash, emissiveIntensity: .05 }))
-  stain.position.set(1.665,1.66,.876)
-  stain.rotation.y = Math.PI
-  g.add(tag(stain, 'lane-sign-well-water'))
-  // The warning sits on a proud coat of lime render, ragged where the old coat broke away.
-  const render = new T.Mesh(raggedPatch(.53, 1.14, 274), wallFinish('plaster', 89, '#c49b58', 1.25))
-  render.position.set(1.668,1.66,.884)
-  render.rotation.y = Math.PI
-  g.add(tag(render, 'lane-sign-well-water'))
+  standpipeWall(g)
   const gateFrom = g.children.length
   const gate=aged('#544c38')
-  box(g,[.12,1.176,.836],[2.47,2.352,.09],'#292820')
-  for(let i=0;i<23;i++){
+  box(g,[.01,1.176,.836],[2.25,2.352,.09],'#292820')
+  for(let i=0;i<21;i++){
     const strip=box(g,[-1.06+.108*i,1.181,.751],[.115,2.349,.033],gate)
     strip.rotation.y=.41
   }
-  for(const y of [.167,2.32]) box(g,[.123,y,.689],[2.54,.053,.065],gate)
-  box(g,[.13,.04,.53],[2.59,.08,.325],wall)
+  for(const y of [.167,2.32]) box(g,[.013,y,.689],[2.32,.053,.065],gate)
+  box(g,[.02,.04,.53],[2.37,.08,.325],wall)
   gateFittings(g,gate)
   for (const part of g.children.slice(gateFrom)) tag(part, 'lane-standpipe-gate')
   const iron = aged('#8e8774')
@@ -139,12 +113,12 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       box(g,[x+.021,.69,-.43],[.009,.012,.011],galv)
     }
     if (i !== 1) for (const part of hose(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
-      [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
+      [-.68-i*.025,.06,-.19],[-.7-i*.025,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
   }
   // A rag knotted round the rail, its tail hanging.
   const rag = new T.MeshStandardMaterial({ color: '#a29a84', roughness: 1, side: T.DoubleSide })
   const knot = new T.Mesh(new T.TorusKnotGeometry(.027,.014,40,6,2,3),rag)
-  knot.position.set(.5,.765,-.26)
+  knot.position.set(-.405,.765,-.26)
   knot.rotation.y = Math.PI/2
   g.add(knot)
   const tail = new T.PlaneGeometry(.11,.2,8,10), at = tail.attributes.position
@@ -154,9 +128,11 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   }
   tail.computeVertexNormals()
   const hang = new T.Mesh(tail,rag)
-  hang.position.set(.51,.65,-.296)
+  hang.position.set(-.41,.65,-.296)
   g.add(hang)
+  standpipePipework(g, iron)
   for (const part of g.children.slice(taps)) tag(part, 'tap')
+  standpipeMan(g)
   const sleeve = g.children.length
   // Hoses pass through their own sleeve, separate from the overhead pipes.
   hoseSleeve(g,[-1.27,3.17,-1.13])
@@ -164,17 +140,17 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const loops = g.children.length
   const colors = ['#374b46','#925042','#a59872','#405c64','#343432']
   for (let i=0;i<15;i++) {
-    const x = -.87 - rng()*.73
+    const x = -.42 - rng()*.3
     const bottom = .04 + rng()**2*1.19
     const depth = -.06 - rng()*.21
-    hose(g,[[x,3.18,depth],[x-.06,bottom+.21,depth],[x-.21,bottom,depth],
-      [x-.34,bottom+.2,depth],[x-.23,2.18+rng()*.52,depth],
+    hose(g,[[x,3.18,depth],[x-.03,bottom+.21,depth],[x-.08,bottom,depth],
+      [x-.13,bottom+.2,depth],[x-.09,2.18+rng()*.52,depth],
       [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5],{ joint: i%4===1 ? .2 : 0 })
   }
   // A batten holds the curtain of hose off the floor, each run lashed to it with wire and rag.
-  rod(g,[-1.86,2.12,-.3],[-.95,2.16,-.3],.018,'#5a4632',8)
+  rod(g,[-.98,2.12,-.3],[-.26,2.16,-.3],.018,'#5a4632',8)
   for (let i=0;i<9;i++) {
-    const x=-1.8+i*.098+(i%3)*.012
+    const x=-.93+i*.079+(i%3)*.012
     const tie=new T.Mesh(new T.TorusGeometry(.026,.006,6,16),new T.MeshStandardMaterial({color:['#a29a84','#8a3a2a','#6a6a62'][i%3],roughness:.9}))
     tie.position.set(x,2.125+i*.004,-.295)
     tie.rotation.y=Math.PI/2
@@ -216,20 +192,24 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     }
   }
   for (const part of g.children.slice(stones)) tag(part, 'lane-stones')
+  // The curtain hangs close by the post, so the walker sees the right-hand wall past it (study-14).
+  // Low runs beside the post stay clear of its plinth.
+  const clearOfPost = (path: [number, number, number][]) => path.map(([x,y,z]): [number, number, number] =>
+    [y < .9 && z > -.55 && z < .03 ? Math.min(x,-.29) : x, y, z])
   // P26: a curtain of hoses and flex falls behind the taps and lies looped about the floor, with a bucket among them.
   const curtain = g.children.length
   const jackets = ['#2a2724','#35302b','#24211e','#6d5a3e','#8a7556','#7c2a26','#2f3d38','#a8233a']
   const flex = random(261)
   for (let i=0;i<46;i++) {
-    const x = -.5 - flex()*.62, depth = .08 + flex()*.55, foot = -.3 - flex()*.9, sway = (flex()-.5)*.3
+    const x = -.28 - flex()*.4, depth = .08 + flex()*.55, foot = -.3 - flex()*.9, sway = (flex()-.5)*.2
     const radius = .006 + flex()**2*.016, colour = jackets[Math.floor(flex()*flex()*8)]
-    hose(g,clearOfBucket([[x+(flex()-.5)*.25,3.15,depth],[x+sway,2.1+flex()*.3,depth-.04],[x-sway*.7,1.15+flex()*.3,depth-.1],
-      [x+sway*.4,.42+flex()*.25,depth+foot*.25],[x+(flex()-.5)*.35,radius+.012,depth+foot*.5],[x+(flex()-.5)*.6,radius+.006,foot*.55]]),radius,colour,
+    hose(g,clearOfBucket(clearOfPost([[x+(flex()-.5)*.25,3.15,depth],[x+sway,2.1+flex()*.3,depth-.04],[x-sway*.7,1.15+flex()*.3,depth-.1],
+      [x+sway*.4,.42+flex()*.25,depth+foot*.25],[x+(flex()-.5)*.35,radius+.012,depth+foot*.5],[x+(flex()-.5)*.6,radius+.006,foot*.55]])),radius,colour,
       { joint: i%7===3 ? .66 : 0 })
   }
   for (let i=0;i<9;i++) {
-    const x = -.62 + (flex()-.5)*.5, z0 = -.12 + (flex()-.5)*.3, round = .12 + flex()*.16, lift = .012 + flex()*.05
-    hose(g,clearOfBucket([0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number])),.009+flex()*.008,jackets[i%5])
+    const x = -.52 + (flex()-.5)*.5, z0 = -.12 + (flex()-.5)*.3, round = .12 + flex()*.16, lift = .012 + flex()*.05
+    hose(g,clearOfBucket(clearOfPost([0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number]))),.009+flex()*.008,jackets[i%5])
   }
   for (const part of g.children.slice(curtain)) tag(part, 'lane-hoses')
   for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.54,.028,-.67],[-.9,.028,-.62]],
@@ -243,7 +223,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const high = g.children.length
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
-    wire(g,[[-2.03,v,.517],[-1.5,v-.237,.38],[-.88,v-.123,.23],
+    // They pass over the signs on the right-hand wall.
+    wire(g,[[-2.03,2.72+i*.06,.517],[-1.5,2.55+i*.07,.38],[-.88,v-.123,.23],
       [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
   }
   for (const part of g.children.slice(high)) tag(part, 'wires')

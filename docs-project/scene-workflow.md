@@ -384,6 +384,16 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
 16. **Overlapping faces.** Workers cannot run the seam check, so their briefs carry the rule: two faces never lie in
     the same plane and overlap. When the push loop reports "Overlapping faces", fix the named pieces on this PC
     (stop one short or step it back by 2 mm), commit, and the next round pushes.
+17. **Slow shaders.** A finish with many noise calls, or with a floor height written into its shader text, takes
+    the graphics driver minutes to build and slows the start and the seam check (17 minutes on 2026-12-25). The
+    briefs carry the rule: about 10 noise calls at most, positions as uniforms.
+18. **Refused merges.** `pull.py` notes a machine whose work does not compile here in `refused.json`. Once the
+    head it clashed with is on main, the feeder has that machine merge main and repair its own work, and the next
+    pull merges it. A merge can still break the game without a compile error (a dropped lookup line): only a game
+    load shows that, so read the seam check's error text, not only its count.
+19. **Photo build batches.** `build_batches.py NAME` turns a photo's joined list into batches of about fifty
+    entries by place. Queue one batch of a photo first: if the worker answers that the game has no such place,
+    hold the rest (`held-photo.json`). Second tries for batches under 80 are made from the status lines.
 13. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
 
 ## Push and deploy

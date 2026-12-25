@@ -64,6 +64,8 @@ import { paving } from '../../../../materials/wet'
 import { noodleShop } from '../../shops/noodle'
 import { crateDetail } from './crate-detail'
 import { litterScrap } from './litter-scrap'
+import { alleySix } from './alley-six'
+import { alleySixFloor } from './alley-six-floor'
 import { laneDrift } from './lane-drift'
 import { repairShift } from './plan'
 import { repairStall } from '../../shops/repair'
@@ -299,7 +301,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   wallAdverts(shell)
   barriers(shell)
 
-  servicePassage(shell)
+  servicePassage(shell, scene)
   directions(shell,salon.enabled)
   // The second plate's wording is inferred: the workshop sells wholesale and retail.
   const [header, trade] = ([['\u751f\u8a18\u88fd\u9eb5\u5ee0', -2.47], ['\u6279\u767c\u96f6\u552e', -3.53]] as const).map(([text, z], i) => {
@@ -414,6 +416,8 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   await stepNow('buildings around the lane')
   massing(shell, wall, roots)
   tunnels(shell, floor)
+  alleySix(shell, rest)
+  alleySixFloor(shell, rest)
   await early?.now()
   if (lightGraphics) {
     progress?.(68, 'Building apartments...')

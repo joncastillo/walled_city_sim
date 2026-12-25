@@ -81,7 +81,7 @@ const shopPrintBuilt = new RegExp('^assets/(?:' + shopPrint.join('|') + ')-[a-zA
 
 // Printed pictures kept beside the code of Mei's building, the lane and the shop signs (notices, newspapers, sign
 // faces): the bundler names each file after its source. Baked light pictures have their own rules.
-const placeArt = git('ls-files', 'world/kowloon/buildings/mei-building/', 'world/kowloon/ground/kwong-ming/art/', 'world/kowloon/studies/shops/signs-art/').split('\n')
+const placeArt = git('ls-files', 'world/kowloon/buildings/mei-building/', 'world/kowloon/ground/kwong-ming/art/', 'world/kowloon/studies/shops/signs-art/', 'world/kowloon/ground/tung-tau-tsuen/shops/textures/').split('\n')
   .filter(name => name.endsWith('.webp') && !/\/(lighting|area-light)\//.test(name)).map(name => name.split('/').pop().slice(0, -5))
 const placeArtBuilt = new RegExp('^assets/(?:' + placeArt.join('|') + ')-[a-zA-Z0-9_-]{8}\\.webp$')
 

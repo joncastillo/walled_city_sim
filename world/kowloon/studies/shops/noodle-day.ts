@@ -9,6 +9,8 @@ import type { Side } from '../../../../components/characters/people/skeleton'
 import { ease, faceOf, holdOf } from '../../../../components/characters/people/pose'
 import { actor, over, beside, g, UP, v, type Grasp, type Track } from './actor'
 import takes from './noodle-takes.json'
+import { block, HAND_SHAPES, mixShapes, type HandShape, type Solid } from '../../../../components/characters/people/hand'
+import { mixed, shapeAt, shapesFor, SHAPES, type FingerKey } from './noodle-hands'
 import type { Toddler } from './noodle2-child'
 
 export const LOOP = 48
@@ -234,7 +236,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   for (const [t, up, aside] of [[37.1, .22, 0], [37.5, .15, -.02], [37.9, .15, .03], [38.3, .15, -.02], [38.9, .24, 0]]) at('maker', t, onThigh, pat(up, aside))
   at('maker', 39.6, null, null)
   // A moment to himself: two fingers to the cigarette for a long pull on it, then his head goes back to blow out.
-  const lips = () => crew.worldToLocal(maker.bones.chin.localToWorld(v(.01, -.125, -.065)))
+  const lips = () => crew.worldToLocal(maker.bones.chin.localToWorld(v(.01, -.125, -.065))).add(v(-.035, -.005, .09))
   const drag = g(lips, [-.95, .2, -.1], [0, -.2, 1], .72)
   at('maker', 40.35, null, drag)
   at('maker', 40.95, null, drag)
@@ -311,7 +313,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 35.6, null, null)
   // Out where the lane can see her, she wipes her hands down her front and folds them while she watches the child.
   const apron = (s: number, y: number) => g(own('helper', s * .065, y, -.17), [-s * .2, -1, -.1], [0, 0, 1], .1)
-  const folded = (s: number) => g(own('helper', s * .022, .63 + .012 * s, -.19), [-s, -.45, -.2], [-s * .2, 0, 1], .45)
+  const folded = (s: number) => g(own('helper', s * -.022, .63 + .012 * s, -.19 - .012 * s), [-s, -.45, -.2], [-s * .2, 0, 1], .45)
   at('helper', 36.6, null, null)
   for (const [t, y] of [[37.3, .72], [37.7, .57], [38.1, .7], [38.5, .55]]) at('helper', t, apron(-1, y), apron(1, y - .03))
   at('helper', 39.3, folded(-1), folded(1))
@@ -336,7 +338,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }, [0, -.4, -1], [0, -1, 0], grip)
   const each = (t: number, f: (side: Side, s: number) => Grasp) => at('child', t, f('L', -1), f('R', 1))
   // Fingers hooked over the table's left rim; lift raises one hand, to tap.
-  const rim = (side: Side, lift = 0) => touch(side, fixed(v(.335, .9 + lift, side === 'L' ? -1.14 : -.98)), .5)
+  const rim = (side: Side, lift = 0) => touch(side, fixed(v(.362, .928 + lift, side === 'L' ? -1.09 : -.98)), .5)
   const onRim = (t: number) => each(t, side => rim(side))
   onRim(0)
   onRim(1.3)
@@ -398,7 +400,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const knead = (k: number) => (s: number) => touch(s < 0 ? 'L' : 'R', kid(s * (k % 2 ? .006 : .018), .64 + (k % 4 === 1 ? .018 : k % 4 === 3 ? -.018 : 0) * s, -.21 + (k % 2 ? .012 : 0)), k % 2 ? .75 : .45)
   for (let k = 0; k < 20; k++) hands(36.75 + k * .31, knead(k))
   // Rolls it on the edge of the table, to and fro under its palms.
-  const roll = (k: number) => (side: Side, s: number) => touch(side, fixed(ROLL, -.008, .028 + (k % 2 ? -.008 : .004), s * .03 + (k % 2 ? .022 : -.022)), .15)
+  const roll = (k: number) => (side: Side, s: number) => touch(side, fixed(ROLL, -.008, (s > 0 ? .012 : .028) + (k % 2 ? -.008 : .004), s * (s > 0 ? .012 : .03) + (k % 2 ? .022 : -.022)), .15)
   for (let k = 0; k < 6; k++) each(43.7 + k * .36, roll(k))
   each(46.05, (side, s) => touch(side, fixed(ROLL, -.01, .015, s * .03), .7))
   hands(46.45, knead(1))
@@ -408,6 +410,65 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   onRim(LOOP)
   for (const name of ['maker', 'helper', 'child'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
 
+  // ---- the fingers ----
+  // What each hand's fingers do, keyed to the moments its things are taken and let go: they open on the way, close
+  // over about a quarter of a second as the palm arrives, and open again before the hand leaves.
+  const fingers: Record<Name, Record<Side, FingerKey[]>> = { maker: { L: [], R: [] }, helper: { L: [], R: [] }, child: { L: [], R: [] } }
+  const hands_ = (name: Name, ...keys: FingerKey[]) => { fingers[name].L.push(...keys); fingers[name].R.push(...keys) }
+  const one = (name: Name, side: Side, ...keys: FingerKey[]) => fingers[name][side].push(...keys)
+  // The maker: paper, a nest, the folds, the twine and the parcel, twice over.
+  hands_('maker', [0, 'press'])
+  for (const from of [0, 12]) {
+    const tie_ = from ? 16.3 : 4.4
+    hands_('maker', [from + .45, 'take'], [from + .95, 'nest', .25], [from + 2.3, 'take'], [from + 2.55, 'press'])
+    one('maker', 'L', [tie_, 'press'], [tie_ + 2.4, 'pinch'], [tie_ + 3.25, 'flat'])
+    one('maker', 'R', [tie_, 'pinch'], [tie_ + 3.25, 'flat'])
+    hands_('maker', [tie_ + 3.6, 'take'], [tie_ + 3.85, 'parcel', .25], [tie_ + 4.9, 'take'], [tie_ + 5.25, 'loose', .5])
+  }
+  // Nests off her tray, the parcels onto it.
+  hands_('maker', [22.3, 'take'], [22.75, 'nest', .25], [24.45, 'take'], [24.8, 'parcel', .5],
+    [26.3, 'take'], [27, 'loose', .5], [28.5, 'press'])
+  one('maker', 'L', [30.8, 'loose', .5], [34.2, 'flat'], [39.4, 'loose'], [42.4, 'flat'], [46, 'press'])
+  // The scrap, pinched off and held out until the child has it; the ruffle; the cigarette; then as the other hand.
+  one('maker', 'R', [30.8, 'loose', .5], [32.6, 'take'], [32.8, 'pinch', .2], [36.05, 'take'], [36.6, 'loose'],
+    [37, 'take', .25], [37.4, 'loose', .2], [37.8, 'take', .2], [38.2, 'loose', .2], [38.7, 'take'], [39.3, 'loose'],
+    [39.9, 'smoke', .4], [41.35, 'loose', .5], [42.4, 'flat'], [46, 'press'])
+  // The helper: strands, the wound nest, her stretch, the tray, the parcels, her apron and the fresh nests.
+  hands_('helper', [0, 'hook'], [5.3, 'nest'], [6.75, 'take'], [7.15, 'hook'], [8.2, 'loose', .4], [9, 'wide', .5],
+    [10.7, 'loose', .5], [11.15, 'hook'], [14.3, 'take'], [14.9, 'under'], [33.05, 'parcel', .3], [34.75, 'take'], [35.2, 'loose', .4],
+    [36.9, 'flat', .4], [38.7, 'clasp', .5], [44.5, 'loose', .5], [45.8, 'take'], [46.05, 'nest', .2], [47.25, 'take'], [47.5, 'hook'])
+  // The child: hooked on the table, at the ball, fidgeting, at the maker's sleeve and with the dough.
+  hands_('child', [0, 'hook'], [3.6, 'loose', .5])
+  one('child', 'L', [4.6, 'flat'], [8.2, 'loose'])
+  one('child', 'R', [1.45, 'loose', .15], [1.75, 'hook', .15], [2.0, 'loose', .15], [2.3, 'hook', .15], [4.7, 'poke', .4], [8.1, 'loose'])
+  hands_('child', [10.3, 'hook', .4], [12.9, 'loose', .4], [18.2, 'hook', .4], [19.6, 'loose', .5], [21, 'clasp', .4])
+  one('child', 'L', [23.6, 'loose'], [25.3, 'clasp'], [27.3, 'take'], [27.55, 'cloth', .2], [30, 'loose', .4])
+  one('child', 'R', [23.6, 'hook', .2], [24.05, 'loose', .2], [24.3, 'hook', .2], [24.55, 'loose', .2], [24.8, 'hook', .2],
+    [25.3, 'clasp'], [27.3, 'loose'], [30.8, 'take'], [31.1, 'cloth', .2], [32.6, 'take'])
+  hands_('child', [33, 'clasp'], [34.4, 'offer', .4], [36, 'hold', .25])
+  for (let k = 0; k < 20; k++) hands_('child', [36.75 + k * .31, k % 2 ? 'squeeze' : 'hold', .28])
+  hands_('child', [43.4, 'flat', .25], [45.9, 'hold', .2])
+  one('child', 'L', [46.9, 'loose', .4], [47.4, 'hook', .5])
+  one('child', 'R', [46.7, 'pinch', .2], [47.2, 'take', .2], [47.45, 'hook', .5])
+  for (const name of ['maker', 'helper', 'child'] as const) for (const side of ['L', 'R'] as const) fingers[name][side].sort((a, b) => a[0] - b[0])
+  const both_ = (who: Person | Toddler) => ({ L: shapesFor(who, 'L'), R: shapesFor(who, 'R') })
+  const shapes = { maker: both_(maker), helper: both_(helper), child: both_(child) }
+  // Where a thumb and first finger meet, in the crew's metres.
+  const tipA = v(), tipB = v()
+  const pinchOf = (who: Person | Toddler, side: Side) =>
+    crew.worldToLocal(who.tip(side, 'thumb', tipA).add(who.tip(side, 'index', tipB)).multiplyScalar(.5).clone())
+
+  const crewOf = { maker, helper, child }
+  const posed = { maker: {}, helper: {}, child: {} } as Record<Name, Record<Side, HandShape>>
+  // What is in which hand and when, and each thing's real size, in its own space.
+  const soft = block(v(0, .012, 0), v(.05, .018, .05)), ballOf = (radius: number): Solid => p => p.length() - radius
+  const boxed = block(v(0, .0425, 0), v(.074, .043, .084)), board = block(v(0, .009, 0), v(.186, .015, .106))
+  type Hold = { who: Name, side: Side, from: number, to: number, thing: () => T.Object3D, solid: Solid, free: HandShape, fit?: HandShape }
+  const holds: Hold[] = []
+  const holding = (who: Name, sides: Side[], from: number, to: number, thing: () => T.Object3D, solid: Solid, free = SHAPES.nest as HandShape) => {
+    for (const side of sides) holds.push({ who, side, from, to, thing, solid, free })
+  }
+
   // The nest she winds, and the one already drying that it joins.
   const wound = make(props.nest()), dried = make(props.nest())
   dried.position.copy(SPARE)
@@ -416,6 +477,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const ball = make(new T.Group().add(
     new T.Mesh(new T.SphereGeometry(.065, 16, 10), new T.MeshStandardMaterial({ color: '#2f7fb8', roughness: .55 })),
     new T.Mesh(new T.TorusGeometry(.061, .009, 6, 20), new T.MeshStandardMaterial({ color: '#e8e2c8', roughness: .6 }))))
+  ball.name = 'ball'
 
   // ---- where each thing is ----
   type Where = [number, T.Vector3 | [Name, Side | 'both'] | null]
@@ -432,6 +494,21 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   plans.push([treat, [[0, null], [32.9, ['maker', 'R']], [36, ['child', 'both']], [43.7, ROLL], [46.05, ['child', 'both']], [46.7, ['child', 'R']], [47.15, null]]])
   // Two fresh nests from beside the trough, which she lays back on the tray.
   for (const i of [2, 3]) plans[i][1].push([44, null], [44.5, v(-1.4, .745, i === 2 ? -3.34 : -3.18)], [46.2, ['helper', i === 2 ? 'R' : 'L']], [47.2, slot(i === 2 ? -.09 : .09)])
+  for (const from of [0, 12]) holding('maker', ['L', 'R'], from + .95, from + 2.35, () => nests[from ? 1 : 0], soft)
+  holding('maker', ['L'], 22.75, 24.5, () => nests[2], soft)
+  holding('maker', ['R'], 22.75, 24.5, () => nests[3], soft)
+  holding('maker', ['L', 'R'], 8.1, 9.4, () => parcels[0], boxed, SHAPES.parcel)
+  holding('maker', ['L', 'R'], 20.0, 21.3, () => parcels[1], boxed, SHAPES.parcel)
+  holding('maker', ['L'], 25.05, 26.35, () => parcels[0], boxed, SHAPES.parcel)
+  holding('maker', ['R'], 25.05, 26.35, () => parcels[1], boxed, SHAPES.parcel)
+  holding('helper', ['L', 'R'], 5.4, 6.7, () => wound, soft)
+  holding('helper', ['L', 'R'], 14.8, 33.1, () => tray, board, SHAPES.under)
+  holding('helper', ['R'], 33.25, 34.75, () => parcels[0], boxed, SHAPES.parcel)
+  holding('helper', ['L'], 33.25, 34.75, () => parcels[1], boxed, SHAPES.parcel)
+  holding('helper', ['R'], 46.0, 47.3, () => nests[2], soft)
+  holding('helper', ['L'], 46.0, 47.3, () => nests[3], soft)
+  holding('child', ['L', 'R'], 35.9, 36.8, () => treat, ballOf(.027), SHAPES.hold)
+
   // How far the paper's sides are folded over, and whether a sheet is out.
   const folds = (t: number, from: number) => [ease((t - from - 2.75) / .7), ease((t - from - 3.55) / .7)]
 
@@ -538,6 +615,24 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const beside = new T.Vector3(.2 + .05 * Math.sin(clock * 9), 0, -.02).applyAxisAngle(UP, glance.child)
     const childs = g(round('child', beside.x, .87, beside.z), [.55 * Math.sin(clock * 9), 1, -.2], [-Math.sin(glance.child), 0, -Math.cos(glance.child)], .1)
     people.child.arms(t, tracks.child, 0, { side: 'R', grasp: childs, weight: hello * (1 - during(t, 34.4, 47, .4)) }, true)
+    // Fingers, after the arms: each hand's own track, spread open where it waves.
+    for (const [name, who] of [['maker', maker], ['helper', helper], ['child', child]] as const) for (const side of ['L', 'R'] as const) {
+      let pose = shapeAt(shapes[name][side], fingers[name][side], t, clock, side)
+      if (name === 'maker') {
+        if (side === 'R') pose = mixed(pose, SHAPES.wide, thanks)
+        if (waved >= thanks) pose = mixed(pose, side === near('maker') ? SHAPES.wide : SHAPES.loose, waved)
+      } else if (name === 'helper') { if (side === near('helper')) pose = mixed(pose, SHAPES.wide, hello * (1 - during(t, 15, 33.2, .4))) }
+      else if (side === 'R') pose = mixed(pose, SHAPES.wide, hello * (1 - during(t, 34.4, 47, .4)))
+      who.shape(side, pose)
+      posed[name][side] = pose
+    }
+    // A hand that holds a thing closes on it: its fingers go from their track to the shape that fits, over a quarter
+    // of a second, and let go the same way.
+    for (const hold of holds) {
+      const weight = ease((t - hold.from) / .25) * ease((hold.to - t) / .25)
+      if (weight > 0 && hold.fit) crewOf[hold.who].shape(hold.side, mixed(posed[hold.who][hold.side], hold.fit, weight))
+    }
+    crew.updateMatrixWorld(true)
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
     const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 31.4, 39.8), during(t, 42, 45.6))
@@ -623,7 +718,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       const l = crew.worldToLocal(palmAt('helper', 'L')), r = crew.worldToLocal(palmAt('helper', 'R'))
       tray.position.copy(l).add(r).multiplyScalar(.5)
       // The wrists bend only so far, so the palms slope up to it: it sits down among the fingers.
-      tray.position.y -= .014
+      tray.position.y -= .007
       tray.rotation.set(0, Math.atan2(-(l.z - r.z), l.x - r.x), 0)
     } else {
       tray.position.copy(TRAY_HOME)
@@ -639,7 +734,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
         if (where instanceof T.Vector3) thing.position.copy(where).add(v(0, 0, .02 * Math.sin((t - 43.7) * Math.PI / .36) * during(t, 43.7, 45.9, .3)))
         else if (Array.isArray(where)) {
           if (where[0] === 'child') thing.position.copy(where[1] === 'both' ? childCup() : childPalm('R'))
-          else thing.position.copy(crew.worldToLocal(palmAt('maker', 'R'))).add(v(0, -.022, 0))
+          else thing.position.copy(pinchOf(maker, 'R'))
         }
         // Squeezed, it spreads one way and then the other.
         const squeeze = during(t, 36.8, 43.4, .3) * Math.sin((t - 36.75) * Math.PI / .31)
@@ -704,7 +799,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     nests[which ? 1 : 0].scale.set(1 - .08 * second, 1 - .3 * second, 1 - .08 * second)
     // Twine: paid out from his right hand, then one band round the parcel and the other.
     const tying = t - which - 4.4
-    const knot = PAPER.clone().setY(PAPER.y + .088), grip = crew.worldToLocal(palmAt('maker', 'R')), left = crew.worldToLocal(palmAt('maker', 'L'))
+    const knot = PAPER.clone().setY(PAPER.y + .088), grip = pinchOf(maker, 'R'), left = pinchOf(maker, 'L')
     twine[0].visible = tying > 0 && tying < 3.3
     twine[1].visible = tying > 2.5 && tying < 3.3
     if (twine[0].visible) run(twine[0], knot, grip)
@@ -738,12 +833,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // Strands hang from their fingers while they work the trough: they draw out of the dough as the hands lift, sag in
     // loose waves and swing, the lower ones lagging behind.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
-      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 47.5
+      // Draped over her hooked fingers: the hank starts where they are, between the first and the third.
+      const from = crew.worldToLocal(helper.tip(side, 'index', tipA).add(helper.tip(side, 'ring', tipB)).multiplyScalar(.5).clone()), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 47.5
       const hank = strandsIn[i]
       hank.visible = working && from.y > TROUGH.y + .02
       if (!hank.visible) continue
       for (let k = 0; k < STRANDS; k++) {
-        const a = k * 2.4, wide = .012 + .012 * (k % 3), top = v(from.x + Math.cos(a) * wide, from.y, from.z + Math.sin(a) * wide * 1.6)
+        const a = k * 2.4, wide = .006 + .008 * (k % 3), top = v(from.x + Math.cos(a) * wide, from.y, from.z + Math.sin(a) * wide * 1.6)
         // The longest reach back into the trough; a few ends already hang clear of it.
         const long = Math.min(from.y - TROUGH.y + .01, .24 + .09 * ((k * .618) % 1))
         const point = (s: number) => {
@@ -775,6 +871,24 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     }
   }
 
+  // For looking at their hands (tools-project/motion/noodle-stage.ts).
+  crew.userData.people = { maker, helper, child }
+  crew.userData.things = { nests, parcels, tray, treat, wound, ball }
+  // The scrap is held between thumb and first finger, so they close only until they are its width apart.
+  let nip = 1
+  while (nip > 0) {
+    const pose = mixShapes(SHAPES.take, SHAPES.pinch, nip)
+    if (maker.jointsIn('R', 'thumb', pose)[3].distanceTo(maker.jointsIn('R', 'index', pose)[3]) * .99 > .064) break
+    nip -= .02
+  }
+  holds.push({ who: 'maker', side: 'R', from: 32.7, to: 36.2, thing: () => treat, solid: ballOf(.027), free: SHAPES.pinch, fit: mixShapes(SHAPES.take, SHAPES.pinch, nip) })
+  // Fit each hold once, at its middle, on the thing as it then lies in the hand.
+  for (const hold of holds) if (!hold.fit) {
+    seek((hold.from + hold.to) / 2)
+    crew.updateMatrixWorld(true)
+    const who = crewOf[hold.who], hand = who.bones[`hand${hold.side}`], thing = hold.thing(), world = v()
+    hold.fit = who.wrap(hold.side, p => hold.solid(thing.worldToLocal(world.copy(p).applyMatrix4(hand.matrixWorld))), { from: SHAPES.take, most: HAND_SHAPES.wrapThin, free: hold.free })
+  }
   seek(0)
   let time = 0, greet = 0, waited = 0
   return {

@@ -79,6 +79,18 @@ def still_open(batch):
     return {**batch, 'keys': [key for key in batch['keys'] if key not in gone], 'lines': [line for line in batch['lines'] if keep(line)]}
 
 
+
+def repair(machine):
+    """Start the merge-main task on a machine whose work pull.py refused, once the head it clashed with is on main."""
+    clashed = load('refused.json').get(str(machine['id'])) if (HERE / 'refused.json').exists() else None
+    if not clashed or subprocess.run(['git', 'merge-base', '--is-ancestor', clashed, 'origin/main'], cwd=ROOT).returncode:
+        return False
+    save('refused.json', {k: v for k, v in load('refused.json').items() if k != str(machine['id'])})
+    start(str(machine['id']), str(RECONCILE), 'sonnet')
+    print(time.strftime('%H:%M:%S'), machine['id'], 'repair its refused merge against main', flush=True)
+    return True
+
+
 reconciled = {}
 RECONCILE = TOOLS / 'tasks' / 'reconcile-task.md'
 while True:
@@ -88,6 +100,9 @@ while True:
             # Nothing left to hand out: machines that have finished and are backed up are destroyed (owner, 2026-12-25).
             done = subprocess.run([sys.executable, '-I', str(TOOLS / 'retire.py')], cwd=ROOT, capture_output=True, text=True, timeout=3600)
             print(time.strftime('%H:%M:%S'), 'queue empty |', ' | '.join(done.stdout.strip().splitlines())[:600], flush=True)
+            # A machine whose work was refused stays (retire.py keeps it): it repairs its merge even with no queue.
+            for machine in machines():
+                if idle(machine): repair(machine)
             time.sleep(240)
             continue
         assign = load('assign.json')
@@ -99,11 +114,7 @@ while True:
             # A batch marked "anywhere" does not need the newest main first: it goes to the first idle machine.
             # Its last work could not be merged on the PC (pull.py noted it). When the head it clashed with is on main,
             # it merges main and repairs its own work before it takes anything new.
-            clashed = load('refused.json').get(str(machine['id'])) if (HERE / 'refused.json').exists() else None
-            if clashed and subprocess.run(['git', 'merge-base', '--is-ancestor', clashed, 'origin/main'], cwd=ROOT).returncode == 0:
-                save('refused.json', {k: v for k, v in load('refused.json').items() if k != str(machine['id'])})
-                start(str(machine['id']), str(RECONCILE), 'sonnet')
-                print(time.strftime('%H:%M:%S'), machine['id'], 'repair its refused merge against main', flush=True)
+            if repair(machine):
                 continue
             batch = next((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), None)
             if not batch:

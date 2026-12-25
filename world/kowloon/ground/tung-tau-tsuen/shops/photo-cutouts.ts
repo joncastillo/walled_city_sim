@@ -13,7 +13,7 @@ import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-bl
 import { kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
 import { nameStack, photoPerson } from '../../../north-block/road-photo-fittings'
 import { washing } from '../../../north-block/road-washing'
-import { roadFrontLife } from '../../../north-block/road-front-life'
+import { roadFrontLife } from './front-life'
 import { busStop, car, handcart, redLorry } from '../../../north-block/road-vehicles'
 import { absent, kerbParked, road, sharedShift, standing } from './plan'
 

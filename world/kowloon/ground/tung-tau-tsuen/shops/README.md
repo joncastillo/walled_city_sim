@@ -35,3 +35,7 @@ Page 172 shows the receding street at dusk. The private library keys are
 Smaller lettering, individual building depths, floor counts, shop addresses
 and the camera distance are estimates. The sign study does not identify
 the tenants of the playable shops. Keep the original scan on the private TX2.
+
+Seven upper-floor fronts above the dentists' boards follow Girard's 1987 photograph (`public/references/study-5.jpg`):
+`study5-front.ts`. Which bay and floor each takes, and every width, are inferred: the photo's blocks are wider than
+the bays. The red lettering on the small canopy is invented (it cannot be read in the photo).
