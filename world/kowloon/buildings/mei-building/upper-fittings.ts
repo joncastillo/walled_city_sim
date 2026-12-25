@@ -151,7 +151,6 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     const a = stair.west - .12, b = inner.east, c = inner.north, d = stair.south + .12, at = y + 2.445
     box(g, [(a + b) / 2, at, d + .02], [b - a + .08, .05, .05], '#77736a')
     box(g, [a - .02, at, (c + d) / 2], [.05, .046, d - c], '#77736a')
-    for (let i = 0; i < 6; i++) box(g, [a + .2 + rng() * (b - a - .4), y + 2.22 - i % 3 * .05, d + .002], [.02 + rng() * .03, .36 + i % 3 * .1, .003], '#5d5a50')
   })
   // Added after the light was baked, and the bake reads this flag mesh by mesh.
   for (const group of added) group.traverse(o => { o.userData.excludeFromBake = true })

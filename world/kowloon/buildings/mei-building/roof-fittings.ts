@@ -14,6 +14,7 @@ import { bambooPole } from '../../../../components/props/bamboo-pole'
 import { contact } from '../../../../components/props/rubbish/contact'
 import { brokenBrick, crushedCan, leafBlade, loosePage } from '../../../../components/props/rubbish/scraps'
 import { wovenBasket } from '../../../../components/props/rubbish/spoil'
+import { stairHead } from './stair-head'
 import { floorY, inner, stair, stairDoor, top } from './plan'
 
 // Mei's roof in 1989: the litter on the deck, the stair head with its door and water tank, parapet wear and what the
@@ -108,10 +109,6 @@ export function roofFittings(parent: T.Group) {
       for (const h of [.35, 1.35, 2.3]) rod(g, [rung, y + h, z], [head.west, y + h, z], .009, iron, 6)
     }
     for (let h = .34; h < 2.6; h += .3) rod(g, [rung, y + h, -2.75], [rung, y + h, -2.37], .01, iron, 8)
-    // Lime runs and soot down the stair head's face.
-    for (let i = 0; i < 9; i++) stain(g, 'run', [head.west + .25 + i * .34 + r() * .12, head.top - .42 - r() * .06, head.south + .003 + i * .0002],
-      [.2 + r() * .25, .7 + r() * .12], 'z+', i % 3 ? '#3d3b30' : '#6a4a30', .6)
-    for (let x = head.west + .35; x < stairDoor.from - .4; x += .62) stain(g, 'smudge', [x, y + .16, head.south + .004], [.85, .38], 'z+', '#28301e', .8)
     // A fuse and aerial splitter box with its leads.
     box(g, [-4.05, y + 1.52, head.south + .04], [.26, .32, .08], aged('#56604f'))
     box(g, [-4.05, y + 1.52, head.south + .083], [.21, .27, .006], aged('#6b7563'))
@@ -185,6 +182,8 @@ export function roofFittings(parent: T.Group) {
   }
   // Spare drying poles lying along the west parapet.
   for (let i = 0; i < 3; i++) bambooPole(g, [inner.west + .07 + i * .065, y + .03, -1.95 + i * .2], [inner.west + .09 + i * .062, y + .03, .85 + i * .1], .027, { seed: 3 + i, lash: i === 1 ? [.2, .75] : [] })
+
+  stairHead(g, head.west, head.south, y, head.top)
 
   g.traverse(o => { o.userData.excludeFromBake = true })
 }
