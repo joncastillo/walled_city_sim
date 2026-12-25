@@ -43,8 +43,8 @@ export const brushWorkshop: Fitting = {
     ['blankshelf', 0, 2.4, 'w', 0, 0],
     ['blankshelf', 6.75, 4.6, 'e', 0, 0],
     ['cordcoil', 0, 1.55, 'w', 0, 0],
-    // Over the side bench, where no shelf or window hides it.
-    ['cordcoil', 0, 3.45, 'w', 0, 0],
+    // At the north end of the west wall, clear of the shelves, the rate board and the tool board.
+    ['cordcoil', 0, 0.75, 'w', 0, 0],
     ['brushtools', 0, 4.55, 'w', 0, 0],
     ['cupboard', 6.155, 5.08, 's', 0, 0],
     ['wallclock', 6.75, 1.75, 'e', 0, 0],

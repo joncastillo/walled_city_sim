@@ -234,6 +234,31 @@ function frame(g: T.Object3D, from: number, to: number, face: number, back: numb
   box(g, [(from + to) / 2, doorHead + .027, face + out * .017], [to - from - .014, .055, .019], finish)
 }
 
+// The washroom boxes' outer corners: the render rounded over a bead, which also closes the slot where the two
+// faces meet, and below it a painted timber guard against passing crates, a few screws rusted in.
+function arrises(g: T.Object3D, gloss: T.Material) {
+  const render = [new T.MeshStandardMaterial({ color: '#9d9783', roughness: .93 }), new T.MeshStandardMaterial({ color: '#465a4d', roughness: .7 })]
+  const screw = new T.MeshStandardMaterial({ color: '#5a3a24', roughness: .65, metalness: .5 })
+  const bead = (x: number, z: number, low: number, high: number, material: T.Material) => {
+    const mesh = new T.Mesh(new T.CylinderGeometry(.009, .009, high - low, 10), material)
+    mesh.position.set(x, (low + high) / 2, z)
+    g.add(mesh)
+  }
+  for (const [i, w] of wash.entries()) for (const [x, out] of [[w.west, -1], [w.east, 1]] as const) {
+    bead(x + out * .001, w.north - .001, 0, scheme.rail, render[1])
+    bead(x + out * .001, w.north - .001, scheme.rail, 2.515, render[0])
+    // Only the two corners out in the room take a guard; the pair at the slot are out of the way.
+    if ((i === 0) !== (out < 0)) continue
+    box(g, [x - out * .012, .56, w.north - .0115], [.046, 1.12, .009], gloss)
+    box(g, [x + out * .0115, .559, w.north + .011], [.009, 1.118, .04], gloss)
+    for (const y of [.12, .56, 1.02]) {
+      const head = new T.Mesh(new T.SphereGeometry(.0055, 8, 6).scale(1, 1, .5), screw)
+      head.position.set(x - out * .014, y, w.north - .016)
+      g.add(head)
+    }
+  }
+}
+
 // A printed or chalked thing flat on a wall face: 'face' as above, u along it and h up it.
 function hung(g: T.Object3D, url: string, face: Face, u: number, h: number, wide: number, tall: number, tilt = 0) {
   const [ax, az] = face.from, [bx, bz] = face.to, long = Math.hypot(bx - ax, bz - az), x = (bx - ax) / long, z = (bz - az) / long
@@ -299,6 +324,7 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
     frame(main, mid - toiletDoor / 2, mid + toiletDoor / 2, w.north, w.north + .05, gloss)
   }
   for (const face of [east, southEast, southWest]) casing(main, face, gloss)
+  arrises(main, gloss)
   soilPipe(main, wash[0].east, wash[1].west, wash[0].north)
   // The workers' tea on the window sills.
   const stand = (thing: T.Object3D, x: number, y: number, z: number, yaw = 0) => {
