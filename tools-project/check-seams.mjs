@@ -5,8 +5,9 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: f
 let browser
 try {
   await server.listen()
-  // CHROME_ARGS adds start options, such as "--enable-gpu --use-angle=d3d11 --ignore-gpu-blocklist" on a PC with a
-  // graphics card: without them headless Chrome draws on the processor and takes most of its cores.
+  // CHROME_ARGS adds browser start options. Without any, headless Chrome draws on the processor and takes most of
+  // its cores for the whole check (17 minutes on 2026-12-25). "--enable-gpu --use-angle=d3d11 --ignore-gpu-blocklist"
+  // draws on the graphics card, but this check hung twice with them that day, so they are not the default.
   const args = (process.env.CHROME_ARGS || '').split(' ').filter(Boolean)
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args } : { channel: 'chrome', args })
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } })

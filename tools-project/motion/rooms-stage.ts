@@ -1,13 +1,16 @@
 // The altar room's worshippers and the brush makers' bench on their own, well lit, for judging their motion up
 // close at any moment. Benches, stools and mats are plain blocks at the room's heights. Driven by rooms-shot.mjs.
 import * as T from 'three'
-import { loadCrowd, loadPeople } from '../../components/characters/people'
+import { loadClinicCast, loadCrowd, loadPeople } from '../../components/characters/people'
 import { altar } from '../../components/characters/room-people/altar'
 import { brushmakers } from '../../components/characters/room-people/brushes'
+// Through the index: roomPeople.ts and it import each other.
+import { roomPeople } from '../../components/characters/room-people'
 
 async function open() {
-  await loadPeople()
+  await loadPeople(true)
   await loadCrowd()
+  await loadClinicCast()
   const scene = new T.Scene()
   scene.background = new T.Color('#5a5148')
   scene.add(new T.HemisphereLight('#fff6e8', '#6a5a4a', 2))
@@ -47,6 +50,24 @@ async function open() {
   for (const x of [3, 4.45]) block(works, x, .73, .95, 1.45, .045, .6, '#6b4a32')
   for (const [x, z] of [[2.6, .42], [3.25, .42], [4.05, .42], [4.75, .42], [2.05, 1]]) block(works, x, .34, z, .28, .06, .28, '#5a4030')
 
+  // The hand jobs of the dumpling works, the neighbours at home and the two who sit apart.
+  const home = set(80)
+  const spots: [string, () => T.Object3D, number, number, number?][] = [
+    ['sew', roomPeople.seamstress, 0, 0], ['wait', roomPeople.waiting, 1.5, 0],
+    ['sit', roomPeople.homesit, 3, 0, .69], ['sit2', roomPeople.homesit2, 4.5, 0, .69],
+    ['play', roomPeople.homeplay, 6, 0, .735], ['play2', roomPeople.homeplay2, 7.5, 0, .735],
+    ['cook', roomPeople.homecook, 0, 3], ['fold', roomPeople.homefold, 1.8, 3], ['read', roomPeople.homeread, 3.6, 3],
+    ['pinch', roomPeople.pincher1, 3.37, .42, .682], ['pinch2', roomPeople.pincher2, 4.54, .42, .682], ['pinch3', roomPeople.pincher3, 3.97, .42, .682],
+    ['knead', roomPeople.cook2, 6, 3], ['pack', roomPeople.bunpacker, 7.5, 3],
+  ]
+  for (const [key, make, x, z, table] of spots) {
+    place(home, key, make, x, z)
+    if (table) block(home, x, table - .015, z + .45, .6, .028, .4, '#6b4a32')
+  }
+  block(home, 0, .79, .5, .6, .03, .35, '#6b4a32')
+  block(home, 0, .925, 3.45, .7, .02, .4, '#3a3a3a')
+  block(home, 7.5, .83, 3.45, .5, .02, .3, '#8a6a42')
+
   // Cameras as [right of them, up, ahead of them] from the point looked at, the point likewise from their feet.
   const VIEWS = {
     body: [[1.3, .5, 1.3], [0, .75, .15], 36], front: [[0, .45, 1.7], [0, .75, .1], 34], side: [[1.9, .2, .15], [0, .7, .15], 34],
@@ -60,7 +81,31 @@ async function open() {
   } as const
   let clock = 1000000
   performance.now = () => clock
-  function shot(t: number, who: string, view: keyof typeof VIEWS) {
+  // hR, hL: a close look at one hand wherever it is. The last letter picks the side it is seen from.
+  const HANDS: Record<string, number[]> = { f: [0, .1, .34], t: [0, .34, .08], o: [.32, .08, .06], i: [-.32, .08, .06], u: [0, -.22, .25], d: [.2, .22, .22], e: [-.2, .22, .22] }
+  function near(t: number, who: string, view: string) {
+    const g = people[who], side = view[1] as 'L' | 'R', from = HANDS[view[2] ?? 'd'] ?? HANDS.d
+    shot(t, who, 'body')
+    let hand: T.Object3D | undefined
+    g.traverse(o => { if (o.name === 'hand' + side) hand = o })
+    const q = g.getWorldQuaternion(new T.Quaternion())
+    const to = hand!.localToWorld(new T.Vector3(0, -.09, 0))
+    camera.position.copy(to).add(new T.Vector3(side === 'L' ? from[0] : -from[0], from[1], from[2]).applyQuaternion(q))
+    // a: down the thumb's line from the little finger's side, so a grip is seen end on. p: into the palm.
+    if (view[2] === 'a' || view[2] === 'p') {
+      const palm = new T.Vector3(side === 'L' ? .955 : -.955, 0, .3).normalize()
+      const way = view[2] === 'p' ? palm : palm.clone().cross(new T.Vector3(0, -1, 0)).multiplyScalar(side === 'L' ? 1 : -1).normalize()
+      to.copy(hand!.localToWorld(new T.Vector3(0, -.095, 0).addScaledVector(palm, .02)))
+      camera.position.copy(to).add(way.applyQuaternion(hand!.getWorldQuaternion(new T.Quaternion())).multiplyScalar(.32))
+    }
+    camera.lookAt(to)
+    camera.fov = 30
+    camera.updateProjectionMatrix()
+    renderer.render(scene, camera)
+    return renderer.domElement.toDataURL('image/jpeg', .9)
+  }
+  function shot(t: number, who: string, view: keyof typeof VIEWS): string {
+    if (/^h[LR]/.test(view)) return near(t, who, view)
     clock = t * 1000
     const g = people[who], [from, to, fov] = VIEWS[view]
     scene.updateMatrixWorld(true)

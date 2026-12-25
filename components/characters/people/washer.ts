@@ -3,8 +3,12 @@
 // (tools-project/motion/gestures.py); the strokes, the cloth and the greeting are laid over it here.
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
-import { person } from '.'
+import { HAND_SHAPES, mixShapes, person, rod, type HandShape } from '.'
 import { lookAt, player, type Clip } from './clip'
+import { fingerPlay, idle, lipsOf, mirrored, pinchOf } from './finger-play'
+import { gripAt, lay } from './hand-track'
+import { holdOf, palmOf } from './pose'
+import type { Side } from './skeleton'
 import { drinking, mug } from './mug'
 import motion from './washer-motion.json'
 import plan from './washer-plan.json'
@@ -36,10 +40,11 @@ function garment() {
   for (let i = 0; i <= along; i++) for (let j = 0; j <= round; j++) uv.setXY(i * (round + 1) + j, i / along, j / round)
   const span = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3()
   // sag: metres the middle hangs. wide: its width lying flat. drop: how far it hangs below the hands.
-  // roll: 0 is a sheet, 1 a wrung roll with twist turns along it.
+  // roll: 0 is a sheet, 1 a wrung roll with twist turns along it. gather: how far each short end is bunched
+  // into the hand that has it.
   // The loose part follows the hands a moment late.
   const late = new T.Vector3(), trail = new T.Vector3()
-  function shape(a: T.Vector3, b: T.Vector3, sag: number, wide: number, drop: number, roll: number, twist: number, ripple: number, floor: number, dt: number) {
+  function shape(a: T.Vector3, b: T.Vector3, sag: number, wide: number, drop: number, roll: number, twist: number, ripple: number, floor: number, gather: number, dt: number) {
     p.addVectors(a, b).multiplyScalar(.5)
     if (late.distanceTo(p) > .4) late.copy(p)
     late.lerp(p, 1 - Math.exp(-11 * dt))
@@ -48,13 +53,15 @@ function garment() {
     side.crossVectors(span, up).normalize()
     for (let i = 0; i <= along; i++) {
       const u = i / along, hang = Math.sin(Math.PI * u)
+      const bunched = gather * (1 - ease(Math.min(u, 1 - u) / .22)), open = 1 - .96 * bunched
+      const line = a.y + span.y * u
       for (let j = 0; j <= round; j++) {
         const v = j / round - .5, around = 2 * Math.PI * (j / round + twist * u)
         p.copy(a).addScaledVector(span, u)
         p.y -= sag * hang
         // A sheet: folds across it, its lower part hanging from the two pinched corners.
         const fold = Math.sin(19 * u + 4 * v + ripple) * .014
-        p.addScaledVector(side, ((1 - roll) * (v * wide * (1 - drop * 2) + fold * (1 + 2 * drop))))
+        p.addScaledVector(side, open * ((1 - roll) * (v * wide * (1 - drop * 2) + fold * (1 + 2 * drop))))
         p.y -= (1 - roll) * (v + .5) * drop * (.75 + .25 * hang + .06 * Math.sin(13 * u + ripple))
         // A roll: thick in the middle, ridged by the twist.
         const radius = roll * (.026 + .016 * hang) * (1 + .22 * Math.sin(3 * around))
@@ -62,14 +69,15 @@ function garment() {
         p.y += radius * Math.sin(around)
         // The hanging part falls in pleats and swings behind.
         const low = (1 - roll) * (v + .5)
-        p.addScaledVector(side, low * drop * .13 * Math.sin(16 * u + .25 * ripple))
+        p.addScaledVector(side, open * low * drop * .13 * Math.sin(16 * u + .25 * ripple))
         // A flick runs down the loose cloth, wider the further from the hands; its hem hangs unevenly and narrower.
         p.addScaledVector(side, low * low * drop * .11 * Math.sin(7 * v - ripple + 2.5 * u))
         p.addScaledVector(span, low * drop * .22 * (.5 - u))
         p.y -= low * drop * .07 * Math.sin(8 * u + .6) * Math.sin(3.1 * u)
         p.addScaledVector(trail, low * (.6 + 1.4 * drop) + .5 * hang * (1 - roll))
         // What would go below the water bunches on it.
-        if (p.y < floor) p.y = floor + .004 * Math.sin(29 * u + 11 * v)
+        const under = T.MathUtils.lerp(floor, Math.min(floor, line), bunched)
+        if (p.y < under) p.y = under + .004 * Math.sin(29 * u + 11 * v) * (1 - bunched)
         at.setXYZ(i * (round + 1) + j, p.x, p.y, p.z)
       }
     }
@@ -137,8 +145,8 @@ function stool() {
 // A mug of tea on an upturned crate beside the stool, for the rest between loads.
 function tea() {
   const crate = new T.Mesh(new T.BoxGeometry(.2, .3, .2), new T.MeshStandardMaterial({ color: '#8a6238', roughness: .9 }))
-  crate.position.set(.4, .15, -.08)
-  return { crate, mug: mug(), place: new T.Vector3(.4, .347, -.08) }
+  crate.position.set(.335, .15, -.13)
+  return { crate, mug: mug(), place: new T.Vector3(.318, .347, -.136) }
 }
 
 export function washerWoman() {
@@ -150,7 +158,31 @@ export function washerWoman() {
   const splash = water()
   const cup = tea()
   self.model.add(cloth.mesh, stool(), splash.foam, splash.drops, cup.crate, cup.mug)
-  const elbow = new T.Vector3(), mouth = new T.Vector3()
+  // The fingers: round a bunch of wet cloth, round the wrung roll, pinching its corners, round the mug.
+  const play = fingerPlay(self)
+  const open: HandShape = { ...mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .4), thumb: [.5, .35, .05, .1], spread: .08 }
+  const gaping: HandShape = { ...HAND_SHAPES.flat, index: [.1, .2, .1], middle: [.1, .2, .1], ring: [.12, .22, .1], little: [.14, .24, .1], thumb: [.3, .6, 0, 0], spread: .05 }
+  const stretched: HandShape = { index: [-.12, -.04, 0], middle: [-.1, -.02, 0], ring: [-.06, 0, 0], little: [-.04, .03, 0], thumb: [0, .45, -.08, -.1], spread: .24 }
+  // Where each thing's middle lies in the hand joint's own space.
+  const inPalm = (side: Side, out: number) => holdOf(side).addScaledVector(palmOf(side), out)
+  const round = (side: Side, out: number, radius: number, skin = 0) => {
+    const at = inPalm('R', out), along = self.curl.R.clone().multiplyScalar(.09)
+    const shape = self.wrap('R', rod(at.clone().sub(along), at.clone().add(along), radius + skin), { from: { ...HAND_SHAPES.flat, thumb: [.7, .3, 0, 0] } })
+    return { at: mirrored(at.clone(), side), shape }
+  }
+  const sides = ['L', 'R'] as const
+  const held3 = Object.fromEntries(sides.map(side => [side, { bunch: round(side, .006, .014), roll: round(side, .012, .027), pinch: pinchOf(self, side) }])) as
+    Record<Side, { bunch: ReturnType<typeof round>, roll: ReturnType<typeof round>, pinch: ReturnType<typeof pinchOf> }>
+  const cupped = round('R', .046, .042, .005)
+  const lips = lipsOf(self), upright = new T.Quaternion(), tilt = new T.Quaternion(), turned = new T.Vector3(), along = new T.Vector3(1, 0, 0)
+  const half = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)
+  const grasp = { flare: .9, w: 0, at: new T.Vector3(), fingers: new T.Vector3(), palm: new T.Vector3(), curl: 0 }
+  // The right hand's own knuckle line and palm, for turning it to a thing.
+  const knuckle = self.curl.R.clone().normalize(), flat = palmOf('R').projectOnPlane(knuckle).normalize()
+  const palmFrame = new T.Matrix4().makeBasis(flat, knuckle, flat.clone().cross(knuckle)).transpose()
+  const wrist = new T.Matrix4(), want = new T.Vector3(), face = new T.Vector3()
+  const lastA = new T.Vector3(-.1, .5, -.4), lastB = new T.Vector3(.1, .5, -.4), seat = new T.Vector3()
+  let pinching = 0, wringing = 0
   const clip = player(self, motion as Clip, plan)
   const holds = (beat: { pose: string, name: string }) => ['scrub', 'dunk', 'wring', 'shake', 'tap', 'rinse'].includes(beat.pose) || beat.name === 'pick' ||
     // Held on the way from the basin up to the tap and back down.
@@ -216,10 +248,11 @@ export function washerWoman() {
         on(right, bones.kneeR, 0, .045, -.03, settled)
       }
       if (now.pose === 'rest') {
-        const d = drinking(t)
-        // The wrist stays a little behind and outside what the fingers hold.
-        right.lerp(part.set(cup.place.x + .02, cup.place.y + .03, cup.place.z + .075), d.reach)
-        on(right, bones.head, .055, .022, -.152, d.lift)
+        // They lean down and across to the mug, head staying level.
+        const d = drinking(t), lean = d.reach * (1 - d.lift)
+        bones.torso.rotateZ(-.13 * lean)
+        bones.torso.rotateX(-.1 * lean)
+        bones.neck.rotateZ(.07 * lean)
         bones.head.rotateX(.22 * d.tip)
         self.model.updateMatrixWorld(true)
       }
@@ -252,52 +285,126 @@ export function washerWoman() {
         right.z -= .03 * Math.cos(t * 7) * squeeze
         rock(.06 * dip + .09 * squeeze)
       }
-      a.copy(left)
-      b.copy(right)
     })
     const t = now.t
+    // The mug: her hand comes to it from her side, fingers round the front and thumb behind, and takes the rim
+    // to her lips before setting it back where it stood.
     const sip = now.pose === 'rest' ? drinking(t) : null
     cup.mug.position.copy(cup.place)
-    cup.mug.rotation.set(0, 0, 0)
-    if (sip?.held) {
+    cup.mug.quaternion.copy(half)
+    if (sip && sip.reach > 0) {
       self.model.updateMatrixWorld(true)
-      self.model.worldToLocal(self.bones.handR.getWorldPosition(mouth))
-      self.model.worldToLocal(self.bones.elbowR.getWorldPosition(elbow))
-      mouth.addScaledVector(elbow.subVectors(mouth, elbow).normalize(), .075)
-      cup.mug.position.copy(mouth)
-      cup.mug.rotation.x = 1.0 * sip.tip
-      // Raised, it sits in from the palm so the fingers lie beside it.
-      cup.mug.position.x -= .048 * sip.lift
+      tilt.setFromAxisAngle(along, .95 * sip.tip)
+      // Its rim's near edge to her lips.
+      self.model.worldToLocal(self.bones.head.localToWorld(turned.copy(lips)))
+      turned.sub(part.set(0, .046, .044).applyQuaternion(tilt))
+      seat.copy(cup.place).lerp(turned, sip.lift)
+      // The wrist is turned so the knuckles run up the mug's side and the palm faces it from her right.
+      want.set(0, 1, 0).applyQuaternion(tilt)
+      face.set(-.8, 0, .6).applyQuaternion(tilt).projectOnPlane(want).normalize()
+      wrist.makeBasis(face, want, part.crossVectors(face, want))
+      upright.setFromRotationMatrix(wrist.multiply(palmFrame))
+      grasp.fingers.set(0, -1, 0).applyQuaternion(upright)
+      grasp.palm.copy(palmOf('R')).applyQuaternion(upright)
+      // It goes over to the mug's far side, comes down open clear of the rim, and only then closes on the wall.
+      const off = 1 - ease((sip.reach - .8) / .2)
+      grasp.at.copy(cupped.at).sub(holdOf('R')).applyQuaternion(upright).negate().add(seat).addScaledVector(face, -.07 * off)
+      gripAt(self.bones, 'R', self.model, turned)
+      grasp.at.lerpVectors(turned, part.copy(grasp.at), ease(sip.reach / .8))
+      grasp.at.y += .14 * Math.sin(Math.PI * Math.min(1, sip.reach / .82)) ** .6
+      grasp.w = ease(sip.reach / .45)
+      grasp.flare = .9 - .35 * sip.lift
+      lay(self.bones, 'R', grasp, self.model)
+      if (sip.held) {
+        // Held, it goes where the hand really is.
+        const hand = self.bones.handR
+        hand.updateWorldMatrix(true, false)
+        self.model.worldToLocal(hand.localToWorld(part.copy(cupped.at)))
+        hand.getWorldQuaternion(upright).premultiply(self.model.getWorldQuaternion(tilt).invert())
+        cup.mug.position.copy(part)
+        cup.mug.quaternion.setFromUnitVectors(want.copy(self.curl.R).applyQuaternion(upright).normalize(), face.set(0, 1, 0))
+          .invert().multiply(half)
+        // It leaves the crate and settles on it again without a jump.
+        const off = 1 - ease((t - .95) / .2) * ease((3.72 - t) / .2)
+        cup.mug.position.lerp(cup.place, off)
+        cup.mug.quaternion.slerp(half, off)
+      }
     }
     // The cloth is in her hands from the step that lifts it from the basin until the step that leaves it there.
     const before = motion.beats[(now.index + motion.beats.length - 1) % motion.beats.length]
     const holding = holds(motion.beats[now.index]), had = holds(before)
     // She takes it once her hands are down, and it falls when they let go.
     const held = holding ? had ? 1 : ease((t - now.travel * .9) / .25) : had ? 1 - ease(t / .35) : 0
-    if (!holding && had) {
-      // Fall from where the hands were.
-      const row = motion.frames[Math.round(before.start * motion.fps + (before.travel + before.hold) * motion.fps) % motion.frames.length]
-      a.set(row[11], row[12], row[13])
-      b.set(row[14], row[15], row[16])
-    }
-    a.lerp(part.set(basin.x - .1, basin.y, basin.z + .03), 1 - held)
-    b.lerp(part.set(basin.x + .1, basin.y, basin.z - .03), 1 - held)
     const up = held === 1 ? ease((t - now.travel * .5) / .5) : 0
     const rolled = now.pose === 'wring' ? Math.max(up, had && before.pose === 'wring' ? 1 : 0)
       : now.pose === 'rinse' ? squeezed(t - now.travel) : 0
+    // Fingers first, since the cloth goes where they are. Corners are pinched to flick it open, carry it and hang
+    // it under the tap; a bunch of it is kneaded in each fist in the basin; the roll is gripped to wring it.
+    const corners = now.pose === 'shake' || now.pose === 'push' || now.pose === 'tap' || now.pose === 'stand'
+    pinching = dt < .4 ? T.MathUtils.damp(pinching, corners ? 1 : 0, 8, dt) : +corners
+    wringing = dt < .4 ? T.MathUtils.damp(wringing, rolled, 8, dt) : rolled
+    self.model.updateMatrixWorld(true)
+    if (wringing > .02) {
+      // Each wrist turns so the roll lies across its palm.
+      self.bones.handR.getWorldPosition(a).sub(self.bones.handL.getWorldPosition(b)).normalize()
+      for (const side of sides) {
+        const hand = self.bones[`hand${side}`]
+        tilt.copy(hand.quaternion)
+        self.grip(side, a, part)
+        hand.quaternion.slerpQuaternions(tilt, upright.copy(hand.quaternion), .7 * wringing)
+      }
+    }
+    for (const side of sides) {
+      const hold = held3[side], phase = side === 'L' ? 0 : Math.PI, hand = self.bones[`hand${side}`]
+      let shape: HandShape
+      if (holding || had && held > 0) {
+        // Kneading and swilling: the fingers clutch and ease in turn with the stroke.
+        const busy = now.pose === 'scrub' ? 1 : now.pose === 'dunk' || now.pose === 'rinse' ? .6 : 0
+        const clutch = mixShapes(hold.bunch.shape, open, busy * .3 * (.5 + .5 * Math.sin(t * 7 + phase)))
+        shape = mixShapes(mixShapes(clutch, hold.pinch.shape, pinching), hold.roll.shape, wringing)
+        shape = mixShapes(open, shape, held)
+      } else if (now.pose === 'stretch') {
+        shape = mixShapes(idle(time, side), stretched, ease(t / now.travel) * ease((now.travel + now.hold - t) / .5))
+      } else if (now.pose === 'rest' || now.pose === 'look') {
+        // Draped over the knee.
+        shape = idle(time, side, .72)
+      } else shape = idle(time, side)
+      // About to pick the washing up: the hands open for it on the way down.
+      if (holding && !had && held === 0) shape = mixShapes(idle(time, side), open, ease(t / .4))
+      if (side === 'R' && sip && sip.reach > 0) {
+        // Open round the mug as the hand arrives, closed on it just before it lifts, open again as it leaves.
+        const closed = ease((t - .72) / .25) * ease((3.95 - t) / .25)
+        shape = mixShapes(mixShapes(shape, gaping, ease(sip.reach * 2.2)), cupped.shape, closed)
+      }
+      play(side, shape, dt)
+      if (!holding && !had && !(side === 'R' && sip && sip.reach > .1)) hand.rotateX(.06 * Math.sin(time * .9 + phase))
+      hand.updateWorldMatrix(false, true)
+      // Where the cloth is in this hand.
+      part.copy(hold.bunch.at).lerp(hold.pinch.at, pinching).lerp(hold.roll.at, wringing)
+      self.model.worldToLocal(hand.localToWorld(part))
+      ;(side === 'L' ? a : b).copy(part)
+    }
+    if (holding && held === 1) lastA.copy(a), lastB.copy(b)
+    // Falls from where the hands let it go.
+    if (!holding && had) a.copy(lastA), b.copy(lastB)
+    a.lerp(part.set(basin.x - .1, basin.y, basin.z + .03), 1 - held)
+    b.lerp(part.set(basin.x + .1, basin.y, basin.z - .03), 1 - held)
+    // The wrung roll's ends stick out past the fists.
+    if (rolled > 0) {
+      part.subVectors(b, a).setLength(.035 * rolled * held)
+      a.sub(part)
+      b.add(part)
+    }
     const carried = now.pose === 'push' && holding ? held : 0
     const hanging = now.pose === 'shake' ? .55 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : .2 * carried
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
       rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
-      held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05, dt)
+      held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05, held, dt)
     // Foam builds as they scrub and lasts a little; water streams off whatever is lifted out or squeezed.
     const working = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)
     lather = T.MathUtils.damp(lather, now.pose === 'scrub' ? 1 : now.pose === 'dunk' ? .6 : 0, now.pose === 'scrub' ? 2.5 : .7, dt)
     const drip = now.pose === 'wring' || now.pose === 'shake' ? working : now.pose === 'rinse' ? .3 * working + .7 * squeezed(t - now.travel) : now.pose === 'tap' ? .5 * held : 0
     splash.run(time, a, b, lather, drip, basin.y - .005)
-    // Fingers close on the cloth, and open to rest.
-    self.close('L', .25 + .7 * held)
-    self.close('R', Math.max(.25 + .7 * held, sip ? .75 * sip.reach : 0))
     // Somebody stopping by: lift the head to them and smile, hands still busy.
     lookAt(self, watcher, attention)
     // A smile at the look up the street and at a visitor; effort while wringing.

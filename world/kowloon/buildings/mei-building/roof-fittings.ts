@@ -16,6 +16,7 @@ import { contact } from '../../../../components/props/rubbish/contact'
 import { brokenBrick, crushedCan, leafBlade, loosePage } from '../../../../components/props/rubbish/scraps'
 import { wovenBasket } from '../../../../components/props/rubbish/spoil'
 import { floorY, inner, stair, stairDoor, top } from './plan'
+import { gardenBeds, roofGarden } from './roof-garden'
 
 // Mei's roof in 1989: the patched deck, the stair head with its door and water tank, parapet wear and what the
 // households keep up here. All of it is inferred from rooftop views of the Walled City; no photo shows this lot.
@@ -56,8 +57,13 @@ export function roofFittings(parent: T.Group) {
       if (side === 2) return [inner.west + .2 + along * (wide - .4), inner.south - off]
       return [head.west + .1 + along * 3.2, head.south + off]
     }
+    // Litter from the west wall lies in front of the garden, not under its pots.
+    const clear = ([x, z]: [number, number]): [number, number] => {
+      const bed = gardenBeds.filter(([, out, from, to]) => x < inner.west + out + .05 && z > from && z < to)
+      return bed.length ? [x + Math.max(...bed.map(b => b[1])), z] : [x, z]
+    }
     for (let i = 0; i < 46; i++) {
-      const bit = new T.Group(), [x, z] = spot()
+      const bit = new T.Group(), [x, z] = clear(spot())
       if (i < 9) brokenBrick(bit, .08 + r() * .1, i % 3 ? '#8b4f38' : '#77706a', r)
       else if (i < 11) loosePage(bit, r)
       else if (i < 14) { crushedCan(bit, i % 2 ? '#a33a2c' : '#8d9088', r) }
@@ -190,8 +196,11 @@ export function roofFittings(parent: T.Group) {
     const row = i < 5 ? 0 : i < 9 ? 1 : 2, k = i - [0, 5, 9][row]
     box(g, [-7.6 + (k + row * .5) * .1, y + .033 + row * .064, 2.94 + row * .006], [.095, .06, .21], i % 4 ? '#854b37' : '#6f665c').rotation.y = (r() - .5) * .12
   }
-  // Spare drying poles lying along the west parapet.
-  for (let i = 0; i < 3; i++) bambooPole(g, [inner.west + .07 + i * .065, y + .03, -1.95 + i * .2], [inner.west + .09 + i * .062, y + .03, .85 + i * .1], .027, { seed: 3 + i, lash: i === 1 ? [.2, .75] : [] })
+  // Spare drying poles lying along the foot of the south parapet.
+  for (let i = 0; i < 3; i++) bambooPole(g, [-6.45 + i * .1, y + .03, inner.south - .05 - i * .065], [-3.65 + i * .1, y + .03, inner.south - .07 - i * .062], .027, { seed: 3 + i, lash: i === 1 ? [.2, .75] : [] })
+
+  // The potted garden along the west parapet.
+  about(g, 'home-roof-garden', () => { place(roofGarden(), inner.west, 0) })
 
   g.traverse(o => { o.userData.excludeFromBake = true })
 }

@@ -61,6 +61,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Learn where a visit stopped when the phone ended the page, and let the player send it | [debug-trail.ts](../engine/debug-trail.ts) notes each step in storage that outlives the page: call `beginVisit` first and `loadStep` before each heavy step. [debug-send.ts](../engine/debug-send.ts) shows the last visit and posts the report to `/api/debug-report`. |
 | Break, repair, crack or tile a box wall | [wall-decay](../components/architecture/wall-decay/README.md) |
 | Keep a window or front readable in deep shade | [self-light](../components/architecture/self-light/index.ts). `selfLight` gives solid parts a little emissive light. |
+| Shape parts in a corner no lamp reaches | `paintedShade` in [self-light](../components/architecture/self-light/index.ts) paints one soft direction of shade into them. |
+| A flat painted door leaf with latch and foot bolts, or a bare tube clipped to a wall | [painted-leaf](../components/architecture/painted-leaf/index.ts) and [wall-tube](../components/household/wall-tube/index.ts) |
 
 ## Street and shop fittings
 
@@ -79,6 +81,10 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
 | Stand a painted pedestrian railing along a kerb, boarded or plain | [guard-rail](../components/street/guard-rail/index.ts) |
 | Dress a cast figure in a jacket, or finish skin and shoes for close views | [people](../components/characters/people/README.md) |
+| Screw an old painted board flat to a wall | [painted-board](../components/signs/painted-board/index.ts) |
+| Hang a sheet of rusty welded mesh, with a bent corner | [wire-panel](../components/props/wire-panel/index.ts) |
+| Hang a white coat hanger | [coat-hanger](../components/household/coat-hanger/index.ts) |
+| Knot a strip of cloth round an upright pipe | [tied-rag](../components/plumbing/tied-rag/index.ts) |
 | Put a seated or standing figure's hand on a held or set-down thing, and judge a room group's motion up close | [hold.ts](../components/characters/room-people/hold.ts); `node tools-project/motion/rooms-shot.mjs` for pictures and `rooms-jumps.mjs` for pops |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
 | Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |
@@ -91,6 +97,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Nested enamel basins of folded dumplings under gauze; `dumplingShape` | [basin-stack](../components/props/basin-stack/index.ts) |
 | A used carton, taped or open | [carton](../components/props/carton/README.md) |
 | A red steel jerry can and the oil under it | [jerry-can](../components/props/jerry-can/README.md) |
+| A water drum, gas cylinder, drum oven or rusty red oil drum | [drum](../components/props/drum/index.ts) |
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | A slotted plastic crate or basket, any size and colour | [lattice-crate](../components/props/lattice-crate/index.ts) |
 | A small old iron water pump with flange and brass valve | [iron-pump](../components/plumbing/iron-pump/index.ts) |

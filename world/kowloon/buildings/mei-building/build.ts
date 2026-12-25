@@ -1,5 +1,9 @@
+import { roofWashing } from './roof-washing'
+import { brushStair } from './brush-stair'
 import { toiletExtras } from './toilet-extras'
+import { slidingSash } from '../../../../components/architecture/sliding-sash'
 import { upperFittings } from './upper-fittings'
+import { ninthFittings } from './ninth-fittings'
 import { washDress } from './washroom-dress'
 import { washroomFittings } from './washroom-fittings'
 import { opening as link } from '../../../../components/architecture/workshop-link'
@@ -54,6 +58,7 @@ import { treadParts } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
+import { roofFittings } from './roof-fittings'
 import { familyFinish } from './family-finish'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -83,6 +88,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     part(0, width, .04, .012, doorHead - .02, wood)
     for (const [low, top] of [[.14, .84], [1.14, 1.86]]) part(.09, width - .09, .052, low, top, raised)
     part(width - .12, width - .07, .11, .98, 1.04, iron)
+    // Marked so that wall paint passes over the joinery.
+    for (const mesh of g.children.slice(-4)) mesh.userData.leaf = true
   }
   type Hole = { from: number, to: number, sill: number, head: number }
   // An outer wall with its openings. It runs along z on the east face, along x on the north and south.
@@ -136,7 +143,21 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           rod(g, [x, floor + sill, z], [x, floor + head, z], .011, iron, 6)
         } })
       if (floor === floorY(7)) about(g, 'home-window-flat', () => ironwork(side, floor, holes[side]))
+      // The dumpling works' rooms have sliding sashes; its stair window and washroom vents do not.
+      if (floor === floorY(6)) about(g, 'home-window-flat', () => sashes(side, floor, windowsOn(side, rooms)))
       if (floor === floorY(8) && side === 'north') about(g, 'home-window-flat', () => swept(floor))
+    }
+  }
+
+  function sashes(side: 'north' | 'south' | 'east', floor: number, holes: Hole[]) {
+    for (const { from, to, sill, head } of holes) {
+      const window = new T.Group(), mid = (from + to) / 2
+      slidingSash(window, { width: to - from, height: head - sill, seed: Math.round(mid * 10) })
+      if (side === 'east') window.position.set(inner.east + .035, floor + sill, mid)
+      else window.position.set(mid, floor + sill, side === 'north' ? inner.north - .035 : inner.south + .035)
+      window.rotation.y = side === 'east' ? -Math.PI / 2 : side === 'north' ? 0 : Math.PI
+      window.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(window)
     }
   }
 
@@ -423,7 +444,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
-      if (modelledStair(n)) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      if (modelledStair(n) || n === 9) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
     // Where the modelled rail is, it replaces the plain rods, which stay unseen so the light bake's mesh count holds.
     const plain = g.children.length
@@ -433,12 +454,14 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
-    // The flights into and out of the family home on 5/F have the modelled rail too, lit live.
+    // The flights into and out of the family home on 5/F have the modelled rail too, lit live. So does the brush
+    // works' flight, which has a barred balustrade of its own.
     const bare = g.children.length
-    let railed = n === 7
+    let railed = n === 7 || n === 9
     if (n === 4 || n === 5) about(g, 'home-core-rail', () => { railed = stairRail(g, n) })
     for (const part of g.children.slice(bare)) part.traverse(o => { o.userData.excludeFromBake = true })
     if (railed) for (const old of g.children.slice(plain, bare)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    if (n === 9) brushStair(g)
   }
 
   // The stair's own walls: a doorway on to each floor, and a wall behind the half landing.
@@ -629,7 +652,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   }
   const brushRooms = floorPlan(9)
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
+  if (hasB1Part('bucket0')) ninthFittings(g)
   if (fitted.rooms) tenthFlats(g)
+  roofFittings(g)
+  roofWashing(g)
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
   if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })

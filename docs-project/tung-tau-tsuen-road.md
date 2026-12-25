@@ -162,6 +162,14 @@ Scores are from a separate checker (Sonnet 5.6) against those photographs.
 
 Shop names, goods, keepers and where each vehicle stands are invented unless a row above cites a photo.
 
+## Girard's pavement, second pass (2026-12-24)
+
+The entries of the `study-5` photo list for the road, pavement and people were checked against the road. Most were
+already there. Added: a striped passer-by, a furled white and green canvas, a heap of red and black bags by a green
+bin, a red tin, a yellow post, the long dark pole on the handcart and a sack truck for the man in the vest. The code
+is `shops/front-life.ts` and `front-figure.ts` (moved here from `north-block/road-front-life.ts`) and
+`components/props/kerb-things`. The photograph shows each of these in a few pixels, so their detail is inferred.
+
 ## Front lots and alley mouths from the plan (2026-12-24)
 
 The two rows of regular plots on the road now take their widths from the plan's lot lines instead of random widths.

@@ -3,6 +3,7 @@ import { textureURL } from '../../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Person } from '../../../../../components/characters/people'
 import makerURL from './maker.glb?url'
+import { fingerSkin } from '../noodle-fingers'
 
 // The man at the table in noodle_shop_2: head, cap and knit top sculpted in Blender on the shared skeleton.
 // The shared cast files are not changed: each mesh here replaces, or joins, a mesh of one built figure.
@@ -65,6 +66,8 @@ export function wear(who: Person, name: keyof typeof models, base: string) {
       if (at < 0 && weight.getComponent(i, k) > 0) throw Error('Missing joint in ' + src.name)
       index.setComponent(i, k, Math.max(0, at))
     }
+    // These arms came from before the fingers were separated: split them again on the figure's own finger joints.
+    if (key === 'Limbs') fingerSkin(geometry, holder.skeleton.bones.map(b => b.name), 'maker')
     if (target && (key === 'Head' || key === 'Eyes' || key === 'Mouth' || key === 'Strands')) {
       // The head is this figure's own mesh with its own UVs. The stock face materials are painted and shaded
       // (wrinkle and iris maps) for the stock layout, so they are replaced, not reused.
@@ -94,6 +97,7 @@ export function wear(who: Person, name: keyof typeof models, base: string) {
       }
     } else {
       const mesh = new T.SkinnedMesh(geometry, new T.MeshStandardMaterial({ map: material.map, roughness: .95, side: T.DoubleSide }))
+      mesh.name = src.name
       mesh.bind(holder.skeleton, holder.bindMatrix)
       mesh.frustumCulled = false
       if (src.name === 'makerCig') ride(mesh, who)

@@ -6,10 +6,25 @@ import url from './helper-woman.glb?url'
 import { describe } from '../../../../../engine/entities'
 import { glance } from '../../../../../components/characters/people/eyes'
 import { reach, straighten, type Side } from '../../../../../components/characters/people/skeleton'
+import { fingersOf } from '../../../../../components/characters/people/hand'
+import { fingerBones, fingerSkin } from '../noodle-fingers'
 
 let source: T.Group | undefined
 export async function loadHelperWoman() {
-  source ??= (await new GLTFLoader().loadAsync(textureURL('helper-woman.glb', url))).scene
+  if (source) return
+  const loaded = (await new GLTFLoader().loadAsync(textureURL('helper-woman.glb', url))).scene
+  if (!source) fingered(source = loaded)
+}
+
+// Give the loaded file separate fingers.
+function fingered(scene: T.Group) {
+  const original = scene.getObjectByName('helper')!, added = fingerBones(original, 'helper')
+  original.traverse(part => {
+    if (!(part instanceof T.SkinnedMesh)) return
+    const bones = part.skeleton.bones, joints = bones.map(b => b.name.slice('helper_'.length))
+    if (fingerSkin(part.geometry, joints, 'helper').length === joints.length) return
+    part.skeleton = new T.Skeleton([...bones, ...added], [...part.skeleton.boneInverses, ...added.map(() => new T.Matrix4())])
+  })
 }
 
 function dress(material: T.MeshStandardMaterial) {
@@ -62,8 +77,10 @@ export function helperWoman() {
       faces.push(mesh)
     }
   })
+  const fingers = fingersOf(bones, curl)
   return {
-    model, bones, head: bones.chin as T.Object3D,
+    model, bones, curl, head: bones.chin as T.Object3D,
+    shape: fingers.shape, finger: fingers.finger, thumb: fingers.thumb, tip: fingers.tip, wrap: fingers.wrap, fingerTo: fingers.fingerTo, jointsIn: fingers.jointsIn,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
     // Zero is an open hand and one is a fist.
     close(side: Side, amount: number) {

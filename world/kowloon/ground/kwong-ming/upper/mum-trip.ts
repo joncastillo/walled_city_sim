@@ -126,12 +126,14 @@ const fridge = -Math.PI / 2
 turnTo(path[path.length - 1], fridge, .9)
 // The left hand takes the handle and draws the door open, as far as she can follow it.
 hold(left, 0, 'hang'); key(left, clock + .7, 'handle'); key(left, clock + 1.9, 'handle'); key(left, clock + 2.45, 'hang')
-hold(gripL, 0, 0); key(gripL, clock + .45, 0); key(gripL, clock + .85, .8); key(gripL, clock + 1.9, .8); key(gripL, clock + 2.15, 0)
+hold(gripL, 0, 0); key(gripL, clock + .66, 0); key(gripL, clock + 1.0, .8); key(gripL, clock + 1.9, .8); key(gripL, clock + 2.35, 0)
 hold(door, 0, 0); key(door, clock + .85, 0); key(door, clock + 1.85, 1)
+// She stoops to the handle: standing straight, her arm would not reach the bar.
+for (const [list, now, value] of [[lean, -.04, -.32], [crouch, 0, .13]] as const) { key(list, clock, now); key(list, clock + .7, value); key(list, clock + 1.8, value) }
 hold(nod, 0, -.12); key(nod, clock + .6, -.45); key(nod, clock + 1.3, -.25)
 clock += 1.8
-// She bends to see in, and moves a bottle aside.
-hold(lean, .8, -.38); hold(crouch, .8, .13); hold(nod, .8, -.22)
+// She bends to see in, her fingers on the edge of the upper shelf.
+hold(lean, .8, -.5); hold(crouch, .8, .18); hold(nod, .8, -.16)
 hold(right, 0, 'hang'); key(right, clock + 1.2, 'shelf'); key(right, clock + 2.3, 'shelf'); key(right, clock + 3.1, 'hang')
 key(look, clock + .5, 0); key(look, clock + 1.2, .14); key(look, clock + 2.1, -.2); key(look, clock + 2.9, 0)
 hold(gripR, 0, 0); key(gripR, clock + 1.5, .3); key(gripR, clock + 2.2, .3); key(gripR, clock + 2.8, 0)
@@ -140,8 +142,9 @@ hold(lean, .9, -.08); hold(crouch, .9, 0)
 clock += .7
 // She takes the handle again and pushes the door to.
 hold(left, 0, 'hang'); key(left, clock + .6, 'handle'); key(left, clock + 1.65, 'handle'); key(left, clock + 2.2, 'hang')
-hold(gripL, 0, 0); key(gripL, clock + .35, 0); key(gripL, clock + .65, .8); key(gripL, clock + 1.6, .8); key(gripL, clock + 1.85, 0)
+hold(gripL, 0, 0); key(gripL, clock + .56, 0); key(gripL, clock + .9, .8); key(gripL, clock + 1.6, .8); key(gripL, clock + 2.05, 0)
 hold(door, 0, 1); key(door, clock + .65, 1); key(door, clock + 1.6, 0)
+for (const [list, now, value] of [[lean, -.08, -.48], [crouch, 0, .2]] as const) { key(list, clock, now); key(list, clock + .6, value); key(list, clock + 1.65, value); key(list, clock + 2.2, now) }
 hold(nod, .6, -.3)
 clock += 2.2
 turnTo(path[path.length - 1], facing(path[2][0] - path[3][0], path[2][1] - path[3][1]), 1.1)

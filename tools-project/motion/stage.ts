@@ -60,7 +60,7 @@ async function open() {
   const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
   // Close-up cameras that follow the barber: [his right, up, ahead of him] from the thing looked at, and lens angle.
   const CLOSE = { full: [[1.2, .55, .75], 60], front: [[0, .75, 1.3], 58], macro: [[.3, .16, .12], 36], under: [[-.25, -.05, .22], 40], body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36], floor: [[.35, 1.35, .55], 52] } as const
-  type View = keyof typeof VIEWS | keyof typeof CLOSE | 'nape' | 'her' | 'lap' | `${'L' | 'R'}-${string}`
+  type View = keyof typeof VIEWS | keyof typeof CLOSE | 'nape' | 'her' | 'lap' | `${'L' | 'R'}-${string}` | `her-${string}`
   function aim(view: keyof typeof VIEWS | keyof typeof CLOSE | 'nape' | 'her' | 'lap') {
     if (view in VIEWS) {
       const [from, to] = VIEWS[view as keyof typeof VIEWS]
@@ -115,9 +115,19 @@ async function open() {
     // A trailing ! leaves only the barber and what he holds, so nothing stands between the camera and his grip.
     const alone = view.endsWith('!'), hidden = alone ? scene.children.filter(o => o.visible && o !== day.model && !(o as T.Light).isLight) : []
     for (const o of hidden) o.visible = false
+    // her-L-top and the like: close on one of the customer's hands from above or from in front.
+    const hers = /^her-(L|R)-(top|front|side)$/.exec(view)
     const near = /^(L|R)-(palm|back|thumb)(?:-([\d.]+))?!?$/.exec(view)
     if (near) hands(near[1] as 'L' | 'R', near[2] as 'palm', near[3] ? +near[3] : undefined)
-    else aim(view as Exclude<View, `${'L' | 'R'}-${string}`>)
+    else if (hers) {
+      const side = hers[1] as 'L', from = day.client.model
+      const to = day.herHands.bones[`hand${side}`].localToWorld(holdOf(side))
+      const way = hers[2] === 'top' ? new T.Vector3(0, .26, .06) : hers[2] === 'front' ? new T.Vector3(0, .13, -.24) : new T.Vector3(side === 'L' ? -.25 : .25, .08, -.05)
+      camera.fov = 38
+      camera.position.copy(to).add(way.applyQuaternion(from.getWorldQuaternion(new T.Quaternion())))
+      camera.lookAt(to)
+      camera.updateProjectionMatrix()
+    } else aim(view as Exclude<View, `${'L' | 'R'}-${string}` | `her-${string}`>)
     renderer.render(scene, camera)
     for (const o of hidden) o.visible = true
     return renderer.domElement

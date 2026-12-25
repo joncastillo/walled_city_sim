@@ -4,8 +4,10 @@
 // check-up's), rubs their knee and nods off.
 import * as T from 'three'
 import { drinking, mug } from '../people/mug'
-import { inHand, sip as drink, turnHand, wristAct, type Wrist } from './hands'
-import { holdOf, palmRound } from '../people/pose'
+import { sip as drink, turnHand, wristAct, type Wrist } from './hands'
+import { HAND_SHAPES, alive, change, idle, mixShapes, pinch, pinched, type HandShape } from './fingers'
+import { rod as handle } from '../people/hand'
+import { holdOf, palmOf, palmRound } from '../people/pose'
 import type { Side } from '../people/skeleton'
 import { living } from './live'
 import { steel } from './things'
@@ -84,13 +86,25 @@ function seamstress() {
   const draws = (sew as Clip).beats.filter(x => x.name.startsWith('sew'))
   const length = (sew as Clip).frames.length / (sew as Clip).fps
   const from = new T.Vector3(), to = new T.Vector3()
+  // What each hand's fingers do in a beat: the needle and the hem are pinched, the neck rubbed with soft fingers
+  // and the seam smoothed with them laid out flat.
+  const soft = mixShapes(HAND_SHAPES.rest, HAND_SHAPES.flat, .4), laid = mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .15)
+  const sewingPinch = (name: string) => name.startsWith('sew') || name === 'bite' || name === 'inspect'
+  const fingersFor = (name: string, side: Side, time: number): HandShape => {
+    const phase = side === 'L' ? 2.1 : 0
+    // A pinch holds still but for a breath of movement.
+    if (sewingPinch(name)) return alive(pinch(self, side, side === 'R' ? .013 : .009), time, phase, .12)
+    if (name === 'smooth') return alive(laid, time, phase, .3)
+    if (name === 'rub') return alive(side === 'R' ? soft : laid, time, phase, side === 'R' ? 1.6 : .5)
+    return idle(time, phase)
+  }
   // A point on the cloth, a way along the hem (i) and in from it (j).
   const onCloth = (i: number, j: number, out: T.Vector3) => {
     const at = cloth.geometry.getAttribute('position') as T.BufferAttribute, k = Math.min(11, Math.floor(i))
     return out.fromBufferAttribute(at, j * 13 + k).lerp(from.fromBufferAttribute(at, j * 13 + k + 1), i - k)
   }
   const L = new T.Vector3(), R = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
-  const edgeA = new T.Vector3(), edgeB = new T.Vector3()
+  const edgeA = new T.Vector3(), edgeB = new T.Vector3(), edge = new T.Vector3()
   run((time, dt) => {
     let stitching = 0, u = 0
     const now = motion.apply(time, (now, left, right) => {
@@ -135,25 +149,27 @@ function seamstress() {
       }
     })
     const beat = now.beat, sewing = beat.startsWith('sew')
-    const shut = (name: string, right: boolean) => name.startsWith('sew') || name === 'bite' ? right ? .85 : .7 : name === 'inspect' ? .7 : right ? .2 : .15
     const before = (sew as Clip).beats[(now.index + (sew as Clip).beats.length - 1) % (sew as Clip).beats.length].name
     const changing = ease(now.t / now.travel)
-    self.close('L', T.MathUtils.lerp(shut(before, false), shut(beat, false), changing))
-    self.close('R', T.MathUtils.lerp(shut(before, true), shut(beat, true), changing))
     self.update(time, dt)
+    // A hand coming to take up the work again opens on the way to it.
+    const taking = !sewingPinch(before) && sewingPinch(beat) ? .5 : 0
+    const hands = { L: change(fingersFor(before, 'L', time), fingersFor(beat, 'L', time), changing, taking), R: change(fingersFor(before, 'R', time), fingersFor(beat, 'R', time), changing, taking) }
+    self.shape('L', hands.L)
+    self.shape('R', hands.R)
     for (const side of ['L', 'R'] as const) wristAct((sew as Clip).beats, now, self, side, (name, of) => sewingWrists[name]?.[of])
-    drink(self, g, cup, saucer, drinking(beat === 'smooth' ? now.t - .8 : 0), .042, .045)
+    drink(self, g, cup, saucer, drinking(beat === 'smooth' ? now.t - .8 : 0), .042, .045, hands.R)
     g.updateMatrixWorld(true)
     // The hem and the needle are held in the fingers.
-    inHand(self, g, 'L', L, .018)
-    inHand(self, g, 'R', R, .018)
+    pinched(self, g, 'L', L)
+    pinched(self, g, 'R', R)
     // Held by its hem while stitching, spread between both hands to look over, lying on the bench otherwise.
     // Stitching follows on from looking it over or biting the thread, so the edge is still in the fingers then.
     const holding = beat === 'sew4' ? ease(now.t / now.travel) : sewing || beat === 'bite' || beat === 'inspect' ? 1 : 0
     const spread = beat === 'inspect' ? ease(now.t / now.travel) * ease((now.travel + now.hold - now.t) / .6) : 0
     // The edge from the left fingers towards the right of the work; it goes down with the hands.
     const down = beat === 'rub' ? 1 - ease(now.t / 1) : beat === 'sew4' ? ease(now.t / now.travel) : holding
-    edgeA.set(.09, bench + .005, .34).lerp(b.copy(L).add(a.set(.015, -.012, .005)), down)
+    edgeA.set(.09, bench + .005, .34).lerp(L, down)
     // While they bite the thread the far end drops, clear of their right forearm.
     const slack = beat === 'bite' ? ease(now.t / now.travel) * ease((now.travel + now.hold - now.t) / .5) : 0
     edgeB.set(-.19, bench + .005, .36).lerp(b.copy(L).add(a.set(-.25 + .17 * slack, -.03 - .16 * slack, .02 + .07 * slack)).lerp(R, spread), down)
@@ -171,9 +187,11 @@ function seamstress() {
       stitch.position.y += .002
     })
     needle.mesh.visible = line.mesh.visible = sewing && stitching > .3 || beat === 'bite'
-    a.copy(R).add(b.set(.055, -.012, .012))
-    needle.between(R, a)
-    line.between(a, b.copy(L).add(new T.Vector3(-.035, .004, .012)))
+    // The needle stands out of the pinch towards the work, its eye and the thread just behind the fingers.
+    b.set(.055, -.012, .012).normalize()
+    a.copy(R).addScaledVector(b, .042)
+    needle.between(edge.copy(R).addScaledVector(b, -.014), a)
+    line.between(edge, b.copy(L).add(a.set(-.006, .002, .004)))
   })
   return g
 }
@@ -189,9 +207,20 @@ function waiting() {
   const { bones } = self
   // A palm-leaf fan against the heat: worked while watching and resting, lying along the thigh otherwise.
   const fan = palmFan(), chest = new T.Vector3(), thumb = new T.Vector3(), fingers = new T.Vector3()
+  const hold = new T.Quaternion(), upright = new T.Quaternion()
   // How their fingers point with the fan on the thigh, being worked, and with that hand over a cough.
   const idle = new T.Vector3(-.75, -.66, 0), working = new T.Vector3(-.75, 0, -.66), covering = new T.Vector3(-.54, .84, 0)
   g.add(fan)
+  // The fist round the handle, which crosses the palm with the thumb towards the leaf.
+  const across = palmOf('R').cross(new T.Vector3(0, -1, 0)).normalize(), seat = holdOf('R').addScaledVector(palmOf('R'), -.006)
+  const fist = self.wrap('R', handle(seat.clone().addScaledVector(across, -.05), seat.clone().addScaledVector(across, .06), .0095))
+  // The thumb lies along the handle towards the leaf.
+  const grip = self.fingerTo('R', 'thumb', seat.clone().addScaledVector(across, .03).addScaledVector(palmOf('R'), .017), fist)
+  // The free hand: lying easy on the thigh, spread to wave, cupping the knee to rub it.
+  const lying = mixShapes(HAND_SHAPES.rest, HAND_SHAPES.flat, .45)
+  const wave: HandShape = { ...mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .2), spread: .16 }
+  const free = (name: string, time: number) => name === 'greet' ? alive(wave, time, 1, .8)
+    : name === 'knee' ? alive(HAND_SHAPES.bowl, time, 1, 1.3) : name === 'doze' ? alive(HAND_SHAPES.rest, time, 1, .4) : alive(lying, time, 1, .8)
   const fanning = (beat: string, t: number, travel: number, hold: number) =>
     beat === 'watch' || beat === 'rest' ? ease((t - travel * .6) / .8) * ease((travel + hold - t) / .7) : 0
   run((time, dt) => {
@@ -212,10 +241,12 @@ function waiting() {
     const doze = beat === 'doze' ? ease((held - .5) / 3) * ease((now.hold - held) / .35) : 0
     bones.torso.rotateX(.016 * Math.sin(time * 1.4) + .09 * cough + .05 * laugh * Math.sin(time * 12))
     bones.head.rotateX(-.1 * cough - .3 * doze)
-    self.close('L', beat === 'greet' ? .08 : .3)
     const fans = fanning(beat, t, now.travel, now.hold)
-    self.close('R', .75)
     self.update(time, dt, beat === 'greet' ? .8 : laugh)
+    const all = (wait as Clip).beats, before = all[(now.index + all.length - 1) % all.length].name
+    self.shape('L', change(free(before, time), free(beat, time), ease(t / now.travel)))
+    // The fist eases and tightens a little as the fan is worked.
+    self.shape('R', alive(grip, time * 2, 0, fans * .25))
     face({ blink: doze > .3 ? doze : 0, ...cough > .1 || laugh > .1 ? { aa: .5 * Math.max(cough, laugh) } : {} })
     // Upright and rocking while it is worked, flat and pointing ahead once the hand is down with it. It stays out to
     // the side while that hand covers a cough, and until the hand has come away.
@@ -230,8 +261,12 @@ function waiting() {
     fingers.lerpVectors(idle, working, fans).lerp(covering, aside).projectOnPlane(thumb).normalize()
     turnHand(self, 'R', fingers.toArray(), palmRound('R', fingers, thumb).toArray(), 1)
     g.updateMatrixWorld(true)
-    g.worldToLocal(bones.handR.localToWorld(fan.position.copy(holdOf('R'))))
-    fan.position.addScaledVector(thumb.set(0, 1, 0).applyQuaternion(fan.quaternion), -.03)
+    // The handle goes where the fist really is: a wrist at its limit takes the fan with it.
+    bones.handR.getWorldQuaternion(hold).premultiply(g.getWorldQuaternion(upright).invert())
+    thumb.set(0, 1, 0).applyQuaternion(fan.quaternion)
+    fan.quaternion.premultiply(upright.setFromUnitVectors(thumb, fingers.copy(across).applyQuaternion(hold)))
+    g.worldToLocal(bones.handR.localToWorld(fan.position.copy(seat)))
+    fan.position.addScaledVector(fingers, -.012)
   })
   return g
 }

@@ -1,10 +1,11 @@
 import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { person } from '../../../../../components/characters/people'
-import { hand, handTurn, palmRound, plant } from '../../../../../components/characters/people/pose'
+import { hand, handTurn, holdOf, palmRound, plant } from '../../../../../components/characters/people/pose'
 import type { Side } from '../../../../../components/characters/people/skeleton'
 import { homeY, tvSeats } from './plan'
 import { mumBook, OPEN as OPEN_TILT } from './mum-book'
+import { mumHands } from './mum-hands'
 import { mumIdle, type Idle } from './mum-idle'
 import { mumTrip, reading, seatedFeet, trip, type Blend, type HandAt, type Held, type Trip } from './mum-trip'
 
@@ -13,10 +14,8 @@ const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const smooth = (a: number, b: number, t: number) => T.MathUtils.smootherstep(t, a, b)
 // The seat of her chair, and the lift of her ankles above the floor.
 const SEAT = .383
-// Where a hand is to be: its grip point and turn in the world, where the thumb's tip goes, and the elbow.
-type Goal = { at: T.Vector3, turn: T.Quaternion, thumb: T.Vector3 | null, flare: number }
-// The thumb as it hangs, from its joint to its tip.
-const thumbRest = { L: v(.016, -.043, -.015).normalize(), R: v(-.016, -.043, -.015).normalize() }
+// Where a hand is to be: its grip point and turn in the world, and the elbow. mum-hands.ts has the fingers.
+type Goal = { at: T.Vector3, turn: T.Quaternion, flare: number }
 
 // A value that follows another without ever starting or stopping in one frame.
 function follower(stiff: number) {
@@ -48,6 +47,7 @@ export function readingMum(scene: T.Scene) {
   let homeTurn = 0, frame: T.Object3D | null = null
   const book = mumBook()
   model.add(book.group)
+  const hands = mumHands(mum, book)
   const idleStep = mumIdle()
   // The eyes get there first, then the head, then the rest of her.
   const gaze = follower(11), attend = follower(5), settle = follower(3.2)
@@ -69,24 +69,25 @@ export function readingMum(scene: T.Scene) {
   const room = (x: number, y: number, z: number) => v(x, y, z).applyQuaternion(chairQ).normalize()
   const own = (x: number, y: number, z: number) => v(x, y, z).applyQuaternion(modelQ).normalize()
 
-  // Where a hand holds the book: under one half, fingers running in and up, the thumb over the edge onto the page.
+  // Where a hand holds the book: under one half, the palm just clear of the cover and fingers running in and up.
   // In from the edge is 0 at her usual hold and 1 slid to the spine, to carry the weight alone.
   function onBook(side: Side, inward = 0): Goal {
     const sign = side === 'L' ? -1 : 1, half = book.halves[side]
     half.updateWorldMatrix(true, false)
     const x = T.MathUtils.lerp(.084, .042, inward)
-    const at = half.localToWorld(v(sign * x, -.001, .046))
+    const at = half.localToWorld(v(sign * x, -.016, .062))
     const q = half.getWorldQuaternion(new T.Quaternion())
     const fingers = v(-sign * .66, .06, -.75).normalize().applyQuaternion(q), palm = v(0, 1, 0).applyQuaternion(q)
-    const thumb = half.localToWorld(v(sign * T.MathUtils.lerp(.126, .085, inward), inward ? -.012 : .023, .036))
-    const open: Goal = { at, turn: handTurn(side, fingers, palm), thumb, flare: .5 }
+    const open: Goal = { at, turn: handTurn(side, fingers, palm), flare: .5 }
     if (!book.closed) return open
-    // Shut, it rests on the flat of the left hand.
-    if (side === 'L') return open
-    // With the book shut the right hand lies along its top, the thumb down over the side edge, to carry it.
+    // Shut, it rests on the flat of the left hand, turned as far round as that wrist goes easily with it level.
+    if (side === 'L') {
+      const under = v(.3, .3, -.1).normalize().applyQuaternion(q)
+      return between(open, { at, turn: handTurn('L', under, palm), flare: .9 }, smooth(.45, 1, book.closed))
+    }
+    // With the book shut the right hand lies along its top, to carry it.
     const cover = book.group.getWorldQuaternion(new T.Quaternion()), local = (x: number, y: number, z: number) => v(x, y, z).normalize().applyQuaternion(cover)
-    const top: Goal = { at: book.group.localToWorld(v(-.108, .027, .045)), turn: handTurn('R', local(-.1, -.06, -1), local(0, -1, 0)),
-      thumb: book.group.localToWorld(v(-.149, .002, .045)), flare: .5 }
+    const top: Goal = { at: book.group.localToWorld(v(-.108, .036, .045)), turn: handTurn('R', local(-.1, -.06, -1), local(0, -1, 0)), flare: .5 }
     return between(open, top, smooth(.45, 1, book.closed))
   }
   // Two goals mixed, with an arc to carry the hand clear of what lies between.
@@ -95,41 +96,30 @@ export function readingMum(scene: T.Scene) {
     if (mix >= 1) return to
     const at = from.at.clone().lerp(to.at, mix)
     if (arc) at.addScaledVector(arc, Math.sin(Math.PI * mix))
-    const thumbFrom = from.thumb, thumbTo = to.thumb
-    const thumb = thumbFrom && thumbTo ? thumbFrom.clone().lerp(thumbTo, mix) : mix < .5 ? thumbFrom : thumbTo
-    return { at, turn: from.turn.clone().slerp(to.turn, mix), thumb, flare: T.MathUtils.lerp(from.flare, to.flare, mix) }
+    return { at, turn: from.turn.clone().slerp(to.turn, mix), flare: T.MathUtils.lerp(from.flare, to.flare, mix) }
   }
   // The wrist will not take every turn asked of it, so where the finger pads matter the hand is moved, before any
   // mixing with other places, until they are on their mark.
-  function onPads(side: Side, goal: Goal, pad: T.Vector3, weight: number): Goal {
+  function onPads(side: Side, goal: Goal, pad: T.Vector3, weight: number, point: T.Vector3): Goal {
     if (weight <= 0) return goal
     const palm = bones[`hand${side}`], at = goal.at.clone()
     for (let pass = 0; pass < 3; pass++) {
       hand(bones, side, at, goal.turn, goal.flare, true)
       palm.updateWorldMatrix(true, false)
-      const miss = pad.clone().sub(palm.localToWorld(v(side === 'L' ? .018 : -.018, -.15, 0)))
+      const miss = pad.clone().sub(palm.localToWorld(point.clone()))
       at.addScaledVector(miss.clampLength(0, .05), .7 * weight)
     }
     return { ...goal, at }
   }
-  function put(side: Side, goal: Goal, thumbWeight = 1) {
+  function put(side: Side, goal: Goal) {
     hand(bones, side, goal.at, goal.turn, goal.flare, true)
-    const palm = bones[`hand${side}`], thumb = bones[`thumb${side}`]
-    thumb.quaternion.identity()
-    if (!goal.thumb || thumbWeight <= 0) return
-    palm.updateWorldMatrix(true, false)
-    const way = palm.worldToLocal(goal.thumb.clone()).sub(thumb.position).normalize()
-    const turn = new T.Quaternion().setFromUnitVectors(thumbRest[side], way)
-    // A thumb goes only so far from where it lies.
-    const angle = 2 * Math.acos(Math.min(1, Math.abs(turn.w)))
-    thumb.quaternion.slerp(turn, thumbWeight * Math.min(1, 1.1 / Math.max(angle, .001)))
   }
 
   // A hand hanging at her side, swung a little as she steps.
   function hanging(side: Side, forward: number): Goal {
     const sign = side === 'L' ? -1 : 1
     const at = model.localToWorld(v(sign * .235, bones.hips.position.y - .085, -.02 - forward))
-    return { at, turn: handTurn(side, own(0, -1, -.14), own(-sign, 0, .25)), thumb: null, flare: .35 }
+    return { at, turn: handTurn(side, own(0, -1, -.14), own(-sign, 0, .25)).multiply(hands.drift(side)), flare: .35 }
   }
   // Resting on top of her own thigh, just short of the knee.
   function onThigh(side: Side): Goal {
@@ -138,7 +128,7 @@ export function readingMum(scene: T.Scene) {
     const knee = bones[`knee${side}`].getWorldPosition(v()), hip = bones[`hip${side}`].getWorldPosition(v())
     const at = hip.lerp(knee, .66)
     at.y += .083
-    return { at, turn: handTurn(side, own(-sign * .2, -.25, -1), own(0, -1, -.1)), thumb: null, flare: .8 }
+    return { at, turn: handTurn(side, own(-sign * .2, -.25, -1), own(0, -1, -.1)), flare: .8 }
   }
   function handleGoal(): Goal {
     if (!door) return hanging('L', 0)
@@ -146,10 +136,17 @@ export function readingMum(scene: T.Scene) {
     const local = (x: number, y: number, z: number) => v(x, y, z).applyQuaternion(q).normalize()
     // Fingers hooked round the upright bar from the door's free edge, so the arm never has to cross the door.
     const fingers = local(-.9, 0, -.42)
-    return { at: door.localToWorld(v(.485, .8, .085)), turn: handTurn('L', fingers, palmRound('L', fingers, UP)), thumb: door.localToWorld(v(.478, .828, .064)), flare: .5 }
+    const goal = { at: door.localToWorld(v(.485, .8, .085)), turn: handTurn('L', fingers, palmRound('L', fingers, UP)), flare: .5 }
+    // The bar lies across the roots of her fingers, the hand just outside it.
+    return onPads('L', goal, door.localToWorld(v(.473, .8, .106)), 1, mum.jointsIn('L', 'middle', 'flat')[0])
   }
+  // A point inside the fridge, in the stand's own measure (meis-things.ts), found from where its door hangs shut.
+  const inFridge = (x: number, y: number, z: number) =>
+    door!.parent!.localToWorld(v(x + .47, y, z - .185).applyQuaternion(shut).add(door!.position))
   function shelfGoal(): Goal {
-    return { at: place(1.79, .76, -1.68), turn: handTurn('R', room(1, -.25, -.1), room(0, -.3, -1)), thumb: null, flare: .5 }
+    const goal = { at: place(1.79, .76, -1.68), turn: handTurn('R', room(1, -.25, -.1), room(0, -.3, -1)), flare: .5 }
+    // Her first finger over the front edge of the fridge's upper wire shelf (meis-things.ts).
+    return door?.parent ? onPads('R', goal, inFridge(-.04, .876, .17), 1, mum.jointsIn('R', 'index', 'flat')[2]) : goal
   }
   const goalAt = (side: Side, name: HandAt, step: number): Goal =>
     name === 'book' ? onBook(side) : name === 'hang' ? hanging(side, step) : name === 'thigh' ? onThigh(side)
@@ -229,25 +226,32 @@ export function readingMum(scene: T.Scene) {
     return { at, turn }
   }
 
-  // The left hand leaves the book, takes the foot of the leaf, carries it over and comes home.
+  // The left hand leaves the book, takes the foot of the leaf between thumb and forefinger, carries it over and
+  // comes home. ready and grip say what the fingers are doing; above and below are where the two pads go.
   function pageTurn(t: number) {
     const slide = smooth(.05, .55, t) * (1 - smooth(2.35, 2.95, t))
     const over = smooth(.85, 2.2, t)
     const take = smooth(.3, .85, t), back = smooth(2.0, 2.75, t)
     book.turn(t > .84 && t < 2.2 ? Math.max(.001, over) : null)
     const held = onBook('R', slide)
-    // The pinch: finger pads on the leaf's near corner, the thumb under it.
     const corner = book.leafPoint(Math.min(.86, over), .126, new T.Vector2())
     const q = book.group.getWorldQuaternion(new T.Quaternion())
     const dir = (x: number, y: number, z: number) => v(x, y, z).normalize().applyQuaternion(q)
     const fingers = dir(.55, -.22, -.8), roll = -.85 * smooth(.2, .8, over)
     const palm = dir(Math.sin(-roll), -Math.cos(roll), 0)
     const touch = book.group.localToWorld(v(corner.x, corner.y, .062))
-    const pinch: Goal = { at: touch.clone().addScaledVector(fingers, -.062).addScaledVector(dir(0, 1, 0), .006), turn: handTurn('L', fingers, palm), thumb: touch.clone().addScaledVector(dir(0, -1, 0), .008), flare: .6 }
-    const pinched = take * (1 - back), exact = onPads('L', pinch, touch, pinched > 0 ? 1 : 0)
+    const turn = handTurn('L', fingers, palm), point = hands.pinchPoint('L')
+    const pinch: Goal = { at: touch.clone().sub(point.clone().sub(holdOf('L')).applyQuaternion(turn)), turn, flare: .6 }
+    const pinched = take * (1 - back), exact = onPads('L', pinch, touch, pinched > 0 ? 1 : 0, point)
     let goal = between(onBook('L'), exact, take, dir(-.3, 1, .2).multiplyScalar(.035))
     if (back > 0) goal = between(exact, onBook('L'), back, dir(0, 1, .3).multiplyScalar(.05))
-    return { left: goal, right: held, gripL: .28 * pinched, gripR: 0 }
+    return {
+      left: goal, right: held, slide,
+      // Open before the corner is reached, closed over a few frames, and let go as the leaf falls.
+      ready: smooth(.2, .6, t) * (1 - smooth(2.2, 2.75, t)),
+      grip: smooth(.66, .9, t) * (1 - smooth(1.82, 2.08, t)),
+      above: touch.clone().addScaledVector(palm, -.007), below: touch.clone().addScaledVector(palm, .008),
+    }
   }
 
   // The free right hand across to the far side of her neck, or carrying a strand of hair behind her ear. The elbow comes forward and out,
@@ -282,32 +286,42 @@ export function readingMum(scene: T.Scene) {
     palm.updateWorldMatrix(true, false)
     const face = v(-.955, 0, .3).normalize().applyQuaternion(palm.getWorldQuaternion(new T.Quaternion())).projectOnPlane(f).normalize()
     const want = middle.sub(wrist).projectOnPlane(f).normalize()
-    const roll = -Math.atan2(v().crossVectors(face, want).dot(f), face.dot(want))
+    let roll = -Math.atan2(v().crossVectors(face, want).dot(f), face.dot(want))
+    // At her neck this sits near half a turn: take it one way round, or the forearm flips over and back.
+    if (roll > 2.4) roll -= 2 * Math.PI
     const clamped = T.MathUtils.clamp(roll, -2.2, 2.2)
     fore.quaternion.multiply(new T.Quaternion().setFromAxisAngle(UP, clamped * .75))
     palm.quaternion.setFromAxisAngle(UP, clamped * .25)
     for (const [i, joint] of [arm, fore, palm].entries()) joint.quaternion.slerpQuaternions(booked[i], joint.quaternion.clone(), weight)
+    return pad
   }
 
   function atHomeHands(idle: Idle, body: number) {
-    let left = onBook('L'), right = onBook('R'), gripL = 0, gripR = 0, reaching = 0
+    let left = onBook('L'), right = onBook('R'), reaching = 0, slideL = 0
     book.turn(null)
-    if (idle.move === 'page') ({ left, right, gripL, gripR } = pageTurn(idle.t))
+    const page = idle.move === 'page' ? pageTurn(idle.t) : null
+    if (page) ({ left, right } = page)
     if (idle.move === 'neck' || idle.move === 'hair') {
-      const w = smooth(.04, .97, idle.away)
-      left = onBook('L', smooth(0, .5, idle.away))
-      if (w > 0) {
-        reaching = w
-        gripR = w * (idle.move === 'hair' ? .34 : .22 + .09 * Math.sin((idle.t - 1.3) * 7))
-      }
+      slideL = smooth(0, .5, idle.away)
+      left = onBook('L', slideL)
+      reaching = smooth(.04, .97, idle.away)
     }
-    // Now and then a finger stirs on the cover.
-    const stir = Math.max(0, Math.sin(idle.read * 41)) ** 8 * .09 * (1 - body)
     put('L', left)
-    put('R', right, 1 - reaching)
-    if (reaching) touchHead(idle, reaching)
-    mum.close('L', gripL)
-    mum.close('R', gripR + stir)
+    put('R', right)
+    const pad = reaching ? touchHead(idle, reaching) : null
+    // Now and then a finger stirs under the cover.
+    const stir = Math.max(0, Math.sin(idle.read * 41)) ** 8 * (1 - body)
+    const under = hands.onBook('R', page?.slide ?? 0)
+    if (page) {
+      hands.leaf('L', hands.onBook('L', 0), page.ready, page.grip, page.above, page.below)
+    } else hands.pose('L', hands.onBook('L', slideL))
+    if (reaching) {
+      const rub = idle.move === 'neck' ? Math.sin((idle.t - 1.3) * 7) * smooth(1.3, 1.7, idle.t) * (1 - smooth(2.9, 3.3, idle.t)) : 0
+      hands.touch('R', under, idle.move as 'neck' | 'hair', reaching, rub, pad!)
+    } else {
+      const lifted = { ...under, ring: [under.ring[0] - .3 * stir, under.ring[1] - .15 * stir, under.ring[2]] as [number, number, number] }
+      hands.pose('R', lifted)
+    }
   }
 
   function away(time: number, going: Trip) {
@@ -350,12 +364,9 @@ export function readingMum(scene: T.Scene) {
     // Arms swing against the legs.
     const stepping = (feet.L.x - feet.R.x) * Math.sin(going.heading) + (feet.L.z - feet.R.z) * Math.cos(going.heading)
     const swingBy = T.MathUtils.clamp(stepping * .35, -.11, .11) * up
-    const gripped = (b: Blend<HandAt>) => (b.from === 'book' ? 1 - b.mix : 0) + (b.to === 'book' ? b.mix : 0)
-    for (const [side, b, extra, step] of [['L', going.left, going.gripL, swingBy], ['R', going.right, going.gripR, -swingBy]] as const) {
-      const goal = blended(side, b, step)
-      put(side, goal)
-      // Loose fingers, curled as they hang.
-      mum.close(side, extra + .2 * (1 - gripped(b)) * (b.to === 'handle' ? 1 - b.mix : 1))
+    for (const [side, b, grip, step] of [['L', going.left, going.gripL, swingBy], ['R', going.right, going.gripR, -swingBy]] as const) {
+      put(side, blended(side, b, step))
+      hands.trip(side, b, grip, door, inFridge)
     }
   }
   const local = v(), self = v()
@@ -376,6 +387,7 @@ export function readingMum(scene: T.Scene) {
     }
     model.parent!.updateWorldMatrix(true, false)
     model.parent!.getWorldQuaternion(chairQ).multiply(swing.setFromAxisAngle(UP, homeTurn))
+    hands.begin(time, dt)
     // She looks up when someone comes close, and goes back to her book when they step away.
     let clock = model.userData.clock as number
     const seatedNow = clock < reading

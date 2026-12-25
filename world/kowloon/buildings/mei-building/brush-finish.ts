@@ -140,7 +140,9 @@ function screed(g: T.Object3D, area: Area, seed: number, path: [number, number][
     for (let i = 0; i < across * down * 60; i++) blob(c, again() * w, again() * h, 4 + again() * 18, 4 + again() * 18, again() < .5 ? '#000000' : '#ffffff', .22)
     grit(c, w, h, .3)
   })
-  level(g, area, .003, true, skin(map, bump, .72))
+  const finish = skin(map, bump, .72)
+  finish.name = 'brush-screed'
+  level(g, area, .003, true, finish)
 }
 
 // Water that has stood in the slab: brown blooms built from many soft drops, ringed where each wetting dried.

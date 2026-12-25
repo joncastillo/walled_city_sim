@@ -9,10 +9,11 @@ import { random } from '../../../engine/objects'
 // Summer street clothes added to a standing figure before it is posed: printed shirts, shorts with bare legs under
 // a sleeved shirt, and skirts. The cast's clothes are plain, so prints are worked into the shirt's own shader from
 // where each point lies on the unposed body, and stay put on the cloth when the figure moves.
-export type Print = 'plaid' | 'stripe' | 'floral'
+export type Print = 'plaid' | 'stripe' | 'floral' | 'bands'
 const prints: Record<Print, string> = {
   plaid: 'float a = step(.62, fract(q.x * 24.0)), b = step(.62, fract(q.y * 24.0)); diffuseColor.rgb *= 1.0 - .2 * a - .2 * b; diffuseColor.r *= 1.0 - .12 * step(.9, fract(q.y * 8.5));',
   stripe: 'diffuseColor.rgb *= 1.0 - .34 * step(.55, fract(q.x * 46.0));',
+  bands: 'diffuseColor.rgb *= 1.0 - .72 * step(.56, fract(q.y * 19.0));',
   floral: 'vec2 c = vec2(q.x, q.y) * 19.0; c.x += .5 * step(1.0, mod(c.y, 2.0)); vec2 f = fract(c) - .5; float d = length(f) + .12 * sin(atan(f.y, f.x) * 5.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .7, .64), step(d, .3)); diffuseColor.rgb *= 1.0 - .3 * step(d, .09);',
 }
 

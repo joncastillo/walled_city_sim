@@ -27,7 +27,7 @@ export const streetFurniture = [
   { west: 17.55, east: 18.55, north: 11.05, south: 11.9 },
   { west: 9.6, east: 10.6, north: 11.0, south: 11.9 },
   { west: 9.68, east: 10.67, north: 5.1, south: 5.65 },
-  { west: 20.49, east: 22.87, north: 11.08, south: 11.9 },
+  { west: 20.47, east: 21.5, north: 11.08, south: 11.9 },
   { west: 22.89, east: 23.61, north: 11.34, south: 11.9 },
 ].map(b => b.north < 10 ? b : { ...b, north:b.north-setback, south:b.south-setback })
 

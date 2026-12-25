@@ -84,6 +84,18 @@ async function open() {
     renderer.render(scene, camera)
     return renderer.domElement
   }
+  // A close look at one hand: from is the camera's offset from the middle of the palm, in the world.
+  const near = new T.Vector3()
+  function close(time: number, side: 'L' | 'R', from: [number, number, number], fov = 24) {
+    seek(time)
+    mum.person.bones[`hand${side}`].localToWorld(near.set(0, -.09, 0))
+    camera.fov = fov
+    camera.position.set(...from).add(near)
+    camera.lookAt(near)
+    camera.updateProjectionMatrix()
+    renderer.render(scene, camera)
+    return renderer.domElement.toDataURL('image/jpeg', .92)
+  }
   const sheet = document.createElement('canvas')
   function pair(time: number, title: string, views: View[] = ['front', 'side']) {
     sheet.width = 400 * views.length
@@ -98,7 +110,7 @@ async function open() {
     return sheet.toDataURL('image/jpeg', .85)
   }
   Object.assign(window, { stage: {
-    pair, seek, mum, scene, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .92),
+    pair, close, seek, mum, scene, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .92),
     size: (n: number) => renderer.setSize(n, n), visit: (from: number, to: number) => { visit = from < to ? [from, to] : null },
     stay: (on: boolean) => { stay = on },
     name: (_: number) => '', duration: 60,

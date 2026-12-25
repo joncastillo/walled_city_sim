@@ -6,8 +6,10 @@ import { person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
 import { spanner } from '../../../../components/props/cycle-shop'
 import { rag } from '../../../../components/props/cycle-shop/goods'
-import { ease, faceOf, holdOf, palmRound } from '../../../../components/characters/people/pose'
+import { ease, faceOf, handTurn, holdOf, palmRound } from '../../../../components/characters/people/pose'
 import { actor, g, over, runsDay, UP, v, type Grasp, type Track } from '../../studies/shops/actor'
+import { block, type Solid } from '../../../../components/characters/people'
+import { keyPinch, mechanicHands, pinchAt, pinchOf, POSES, RIM, tyreSolid, type Things } from './mechanic-hands'
 import takes from './mechanic-takes.json'
 
 export const LOOP = 48
@@ -105,10 +107,18 @@ export function cycleDay(room: T.Group) {
   const atHome = (up: number, grip: number) => fistOn('R', () => TOOL_HOME.clone().addScaledVector(LIES, -.03).add(v(0, up, 0)), () => v(-1, -.35, 0), () => LIES.clone(), grip)
   const L: Track = [], R: Track = []
   const key = (t: number, left: Grasp, right: Grasp) => { L.push([t, left]); R.push([t, right]) }
-  // The left hand holds the chain stay, out of the wheel's way.
-  const stay = () => g(at(REAR, -.2, .06, .07), [.3, -.5, -1], [0, -1, .2], .8)
+  // The left hand steadies the bike by the near pedal, which rests at the top: the chain stay is past his reach.
+  const PEDAL_TOP = CRANK.clone().add(v(0, THROW, .12))
+  const stay = () => g(at(PEDAL_TOP, 0, .022, 0), [.1, -.5, -1], [0, -1, .1], .7)
+  // A point on the front of a thigh, s of the way from hip to knee, `off` out from the middle of the leg.
+  const thighAt = (side: Side, s: number, off: number) => () => {
+    const a = crew.worldToLocal(self.bones[`hip${side}`].getWorldPosition(v()))
+    const b = crew.worldToLocal(self.bones[`knee${side}`].getWorldPosition(v()))
+    const along = b.clone().sub(a).normalize()
+    return a.lerp(b, s).add(local(v(0, 0, -1)).applyAxisAngle(UP, 2 * mechanic.root[2]).projectOnPlane(along).setLength(off))
+  }
   // The rear wheel's upper tyre, where a hand sends it round or brakes it: dx along it, on its curve.
-  const top = (dx: number, grip = .3) => over('R', at(REAR, dx, Math.sqrt((RADIUS + .02) ** 2 - dx * dx) + .008, .02), grip)
+  const top = (dx: number, grip = .3) => over('R', at(REAR, dx, Math.sqrt((RADIUS + .02) ** 2 - dx * dx) + .016, .02), grip)
   key(0, stay(), top(.02))
   // He winds right up, the hand back by his ear, and sweeps it across the tyre and on past.
   const cocked = g(own(.36, 1.22, -.1), [-.1, .9, -.4], [-.8, 0, -.6], .15)
@@ -118,9 +128,10 @@ export function cycleDay(room: T.Group) {
   key(1.55, stay(), top(-.24))
   key(1.85, stay(), g(own(-.24, 1.08, -.36), [-.9, -.2, -.4], [0, -1, 0], .15))
   // The hand drops to his thigh while he watches it run.
-  key(2.35, stay(), g(own(.18, .72, -.18), [-.2, -1, -.4], [-.3, 0, -1], .7))
-  // Hand on knee, ear to the wheel.
-  const knee = g(own(.17, .62, -.2), [0, -.8, -.6], [-.3, -.5, -.8], .4)
+  // Hand on thigh, ear to the wheel.
+  const knee = g(thighAt('R', .32, .09), [-.1, -1, -.25], [0, -.25, 1], .4)
+  key(2.35, stay(), knee)
+  key(2.85, stay(), knee)
   // To hear the rub he cups a hand behind the ear that is nearest the wheel.
   const cupped = g(() => crew.worldToLocal(self.bones.head.localToWorld(v(.13, .06, .02))), [-.15, 1, .2], [0, 0, -1], .25)
   key(3.6, stay(), cupped)
@@ -131,8 +142,22 @@ export function cycleDay(room: T.Group) {
   const pocket = g(own(.2, .86, -.08), [-.15, -1, -.2], [-1, 0, .1], .75)
   key(8.05, stay(), pocket)
   // Truing: the right hand gives the spoke key short turns, the left pinches the rim.
-  const pinch = g(at(REAR, -.22, .2, .025), [.5, -.2, -1], [1, -.3, 0], .8)
-  const spoke = (a: number) => g(at(REAR, -.02 + a * .016, .278 - a * .01, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85)
+  const yaw = () => mechanic.root[2]
+  // The nipple the key is on, and how far up its grip the thumb and first finger hold it.
+  const NIPPLE = v(REAR.x - .02, REAR.y + .28, REAR.z + .006), GRIP = .055
+  const keyShape = keyPinch(self)
+  const keyHold = pinchAt(self, 'R', keyShape, v(0, -1, 0), v(-.75, -.35, -.55), yaw)
+  // The key's handle swings across as it turns the nipple.
+  const lean = (a: number) => v(Math.sin(a * .45), 0, Math.cos(a * .45))
+  const spoke = (a: number): Grasp => ({
+    // The wrist stops short of the full turn: aim past by what it misses.
+    at: () => keyHold.at(NIPPLE.clone().addScaledVector(lean(a), GRIP).add(v(0, .018, .025))), grip: .85,
+    get f() { return keyHold.f }, get p() { return keyHold.p },
+  })
+  // Thumb on the near face of the rim and two fingers on the far one, reaching in over the tyre.
+  const onRim = v(-.22, .2, 0).setLength(.296).add(REAR)
+  const rimHold = pinchAt(self, 'L', RIM, v(0, 0, -1), v(.7, -.65, -.25), yaw)
+  const pinch: Grasp = { at: () => rimHold.at(onRim), grip: .8, get f() { return rimHold.f }, get p() { return rimHold.p } }
   // Twice he sends the wheel a few spokes on with the flat of his hand, then goes back to the key.
   for (const from of [8.6, 10.9]) {
     for (let i = 0; i < 4; i++) key(from + i * .33, pinch, spoke(i % 2 ? .9 : -.7))
@@ -172,17 +197,18 @@ export function cycleDay(room: T.Group) {
   const held = (y: number, roll: number) => g(own(.2, y, -.36), [-.5, .6, -.6], [-1, roll, 0], 1)
   key(22.45, null, held(1.17, .2)); key(22.95, null, held(1.2, -.5))
   // Each slap comes down from high by his shoulder; the other hand gives under it and shuts on the steel.
-  const caught = (y: number) => g(own(-.07, y, -.3), [0, .1, -1], [0, 1, 0], 1)
+  const caught = (y: number) => g(own(-.07, y, -.318), [0, .1, -1], [0, 1, 0], 1)
   const struck = fist('R', own(.02, 1.07, -.31), [0, -.1, -1], [-.8, -.6, 0]), wound = held(1.34, .3)
-  key(23.3, cup(1.05), wound); key(23.5, cup(1.07), wound)
-  key(23.68, caught(.98), struck); key(23.8, caught(.99), struck)
-  key(24.02, cup(1.07), wound); key(24.12, cup(1.07), wound)
-  key(24.3, caught(.98), struck); key(24.45, caught(.99), struck)
+  key(23.3, cup(1.09), wound); key(23.5, cup(1.11), wound)
+  key(23.68, caught(1.03), struck); key(23.8, caught(1.04), struck)
+  key(24.02, cup(1.11), wound); key(24.12, cup(1.11), wound)
+  key(24.3, caught(1.03), struck); key(24.45, caught(1.04), struck)
   // And walks back to the bike with it laid over his shoulder.
   const shouldered = fist('R', own(.22, 1.34, -.14), [-.1, .94, -.33], [-.1, .33, .94])
   // He taps it on his shoulder twice as he goes, the other thumb hooked in his belt with the elbow out.
   const tapped = fist('R', own(.28, 1.42, -.2), [-.1, .99, -.05], [-.1, .06, 1])
-  const hooked = g(own(-.2, .97, -.08), [.55, -.8, -.2], [.4, 0, 1], .55)
+  const belt = () => crew.worldToLocal(self.bones.hips.getWorldPosition(v())).add(v(-.122, .13, -.075).applyAxisAngle(UP, mechanic.root[2]))
+  const hooked = g(belt, [.55, -.8, -.2], [.4, 0, 1], .55)
   key(24.85, hooked, shouldered)
   key(25.08, hooked, tapped); key(25.28, hooked, shouldered)
   key(25.48, hooked, tapped); key(25.68, hooked, shouldered)
@@ -202,7 +228,7 @@ export function cycleDay(room: T.Group) {
   const onNut = fistOn('R', nutGrip, () => v(-.15, -.2, -1), () => NUT.clone().sub(nutGrip()))
   // Three pulls, a cramp, two more.
   // The free hand pushes off his thigh.
-  const leaning = g(own(-.19, .68, -.19), [.2, -1, -.4], [.3, 0, -1], .8)
+  const leaning = g(thighAt('L', .45, .092), [.15, -1, -.25], [0, -.25, 1], .8)
   key(26.6, leaning, onNut)
   // His braced hand has gone to sleep: he shakes it out hard, blows on it and plants it again.
   const limp = (y: number) => g(own(-.34, y, -.34), [-.1, -1, -.3], [1, 0, 0], .12)
@@ -228,9 +254,9 @@ export function cycleDay(room: T.Group) {
   // Where the near pedal is: it rests at the top and goes round with the cranks.
   const pedalAt = (t: number) => CRANK.clone().add(v(-Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
   // The hand rides the pedal round.
-  const onPedal = over('R', () => pedalAt(now).add(v(0, .025, 0)), .7)
+  const onPedal = over('R', () => pedalAt(now).add(v(0, .016, -.008)), .7)
   // His other hand, with the spanner, rests on his thigh while he stoops.
-  const thigh = fist('L', own(-.27, .68, -.14), [.1, -1, -.25], [0, -.2, -1])
+  const thigh = fist('L', thighAt('L', .62, .09), [.1, -1, -.25], [0, -.2, -1])
   key(36.2, brace(), onPedal)
   key(36.6, thigh, onPedal)
   key(39.4, thigh, onPedal)
@@ -249,10 +275,18 @@ export function cycleDay(room: T.Group) {
   key(44.6, over('L', at(CLOTH_HOME, 0, .1), .8), low(1))
   key(44.95, over('L', at(CLOTH_HOME, 0, .04), .8), low(1))
   // Job done for now: three big claps to knock the dust off his hands, then a hand to his chin over the bike.
-  const clap = (s: number, apart: number) => g(own(s * (.035 + apart), 1.2 + s * apart * .25, -.34), [-s * .35, .35, -1], [-s, 0, 0], .1)
+  const clap = (s: number, apart: number) => g(own(s * (apart - .01), 1.2 + s * apart * .25, -.34), [-s * .06, .35, -1], [-s, 0, 0], .1)
   key(45.45, clap(-1, .2), clap(1, .2))
   for (let i = 0; i < 3; i++) { key(45.65 + i * .34, clap(-1, 0), clap(1, 0)); key(45.83 + i * .34, clap(-1, .17), clap(1, .17)) }
-  const chin = g(own(.04, 1.33, -.28), [-.5, .85, -.1], [0, -.2, 1], .45)
+  // The thumb's tip goes under the point of the chin, wherever the head is bowed to.
+  const CHIN_F = v(-.5, .85, -.1).normalize(), CHIN_P = v(0, -.2, 1).normalize()
+  const thumbTip = self.jointsIn('R', 'thumb', POSES.chin)[3].sub(holdOf('R'))
+  const chin = g(() => {
+    const turned = handTurn('R', CHIN_F, CHIN_P).premultiply(new T.Quaternion().setFromAxisAngle(UP, mechanic.root[2]))
+    return crew.worldToLocal(self.bones.head.localToWorld(v(0, -.022, -.102))).sub(thumbTip.clone().applyQuaternion(turned))
+      // The wrist stops short of the full turn: aim past by what it misses.
+      .add(v(.007, -.064, .034))
+  }, CHIN_F.toArray(), CHIN_P.toArray(), .45)
   key(47.05, null, chin)
   key(47.45, null, chin)
   key(LOOP, stay(), top(.02))
@@ -277,6 +311,20 @@ export function cycleDay(room: T.Group) {
   const during = (t: number, from: number, to: number, soft = .6) => ease((t - from) / soft) * ease((to - t) / soft)
 
   const face = faceOf(self.model)
+  // The near pedal as a solid, and the rag as the wad it is in his hands.
+  const pedalSolid = () => block(pedalAt(now).setZ(CRANK.z + .105), v(.05, .012, .047))
+  const ragSolid = (): Solid => {
+    const c = cloth.position.clone().add(v(0, .022, 0)), back = cloth.quaternion.clone().invert(), q = v()
+    return p => (q.copy(p).sub(c).applyQuaternion(back).divide(v(.045, .026, .037)).length() - 1) * .026
+  }
+  const things: Things = {
+    spanner: () => { tool.updateMatrix(); const back = tool.matrix.clone().invert(), solid = block(v(), v(.155, .0064, .0095)), q = v(); return p => solid(q.copy(p).applyMatrix4(back)) },
+    rag: ragSolid, pedal: pedalSolid, rearTyre: tyreSolid(REAR, .321, .02),
+    rim: { thumb: onRim.clone().add(v(0, 0, .015)), fingers: onRim.clone().add(v(0, 0, -.015)) },
+  }
+  const fingers = mechanicHands(self, crew, things)
+  // Where the key lies in the hand, from how the hand is turned on the nipple.
+  const keyAt = pinchOf(self, 'R', keyShape), keyWay = v(0, 0, 1).applyQuaternion(keyHold.turn.clone().invert())
 
   // greet: 0 to 1, how far he has turned to someone passing, at their point in the shop's metres;
   // since: how long they have been there.
@@ -380,8 +428,9 @@ export function cycleDay(room: T.Group) {
         grip += (.145 - far - grip) * on
       }
       const up = flat.projectOnPlane(along).normalize()
+      // Bedded back against the palm and the roots of the fingers, not out in the air where the grip point is.
       return {
-        at: point.addScaledVector(along, -grip),
+        at: point.addScaledVector(along, -grip).addScaledVector(up, .011),
         turn: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(along, up, along.clone().cross(up))),
       }
     }
@@ -406,12 +455,14 @@ export function cycleDay(room: T.Group) {
     tool.quaternion.copy(spot.turn)
     spokeKey.visible = t >= 8 && t < 13.98
     if (spokeKey.visible) {
-      // Out of the pocket it is pinched upright; on the wheel its foot is on the spoke and it rocks with each turn.
-      const nipple = v(REAR.x - .02, REAR.y + .28, REAR.z + .015), pinched = hold('R')
+      // Between thumb and first finger; on the wheel its foot is on the spoke and it rocks with each turn.
+      const bone = self.bones.handR, pinched = crew.worldToLocal(bone.localToWorld(keyAt.clone()))
+      const turn = crew.getWorldQuaternion(new T.Quaternion()).invert().multiply(bone.getWorldQuaternion(new T.Quaternion()))
+      const carried = keyWay.clone().applyQuaternion(turn)
       const on = during(t, 8.3, 10.05, .3) + during(t, 10.6, 12.35, .3)
-      const lean = pinched.clone().sub(nipple).normalize(), upright = v(0, 1, .3).normalize()
-      spokeKey.quaternion.setFromUnitVectors(UP, upright.lerp(lean, on).normalize())
-      spokeKey.position.copy(pinched).addScaledVector(v(0, 1, 0).applyQuaternion(spokeKey.quaternion), -.055).lerp(nipple, on)
+      const along = carried.lerp(pinched.clone().sub(NIPPLE).normalize(), on).normalize()
+      spokeKey.quaternion.setFromUnitVectors(UP, along)
+      spokeKey.position.copy(pinched).addScaledVector(along, -GRIP)
     }
     // The rag: off the counter into his hands, bunched between the palms, and laid down again.
     const taken = ease((t - 42) / .45) * ease((44.95 - t) / .35)
@@ -422,8 +473,11 @@ export function cycleDay(room: T.Group) {
     cloth.morphTargetInfluences![0] = taken
     cloth.scale.set(1 + .1 * rub, 1 - .15 * rub, 1)
     cloth.rotation.set(.3 * rub, .5 * rub, .4 * rub)
+    // The fingers last: they close on the things where they now are.
+    fingers.pose(t, clock, passer ? greet * Math.max(0, free) * ease((2.7 - since) / .4) : 0)
   }
 
+  fingers.fit(seek)
   seek(0)
   let time = 0, greet = 0, waited = 0
   const eye = new T.Vector3()

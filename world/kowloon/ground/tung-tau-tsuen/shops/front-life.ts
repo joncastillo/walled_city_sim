@@ -1,21 +1,21 @@
 import * as T from 'three'
-import { person, type Clothes, type PersonName } from '../../../components/characters/people'
-import { brightShirt, printed, shorts, skirt, type Print } from '../../../components/characters/people/street-clothes'
-import { contactShadow } from '../../../components/vehicles/contact-shadow'
-import { carrierBag } from '../../../components/household/carrier-bag'
-import { laceCover } from '../../../components/household/lace-cover'
-import { basinStand } from '../../../components/props/basin-stand'
-import { basket } from '../../../components/props/ground'
-import { milkChurn } from '../../../components/props/milk-churn'
-import { bag } from '../../../components/props/rubbish'
-import { slatCrate } from '../../../components/props/slat-crate'
-import { stool } from '../../../components/props/stool'
-import { handcart } from '../../../components/street/handcart'
-import { poleAwning } from '../../../components/street/pole-awning'
-import { aged } from '../../../materials/oxidation'
-import { random } from '../../../engine/objects'
-import { tier } from '../../../engine/quality'
-import { laneBin } from '../ground/south/walk/lane-bins'
+import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
+import { laceCover } from '../../../../../components/household/lace-cover'
+import { basinStand } from '../../../../../components/props/basin-stand'
+import { carton } from '../../../../../components/props/carton'
+import { basket } from '../../../../../components/props/ground'
+import { bagHeap, furledCanvas, redTin, yellowPost } from '../../../../../components/props/kerb-things'
+import { milkChurn } from '../../../../../components/props/milk-churn'
+import { bag } from '../../../../../components/props/rubbish'
+import { slatCrate } from '../../../../../components/props/slat-crate'
+import { stool } from '../../../../../components/props/stool'
+import { handcart, sackTruck } from '../../../../../components/street/handcart'
+import { poleAwning } from '../../../../../components/street/pole-awning'
+import { aged } from '../../../../../materials/oxidation'
+import { random, rod } from '../../../../../engine/objects'
+import { tier } from '../../../../../engine/quality'
+import { laneBin } from '../../south/walk/lane-bins'
+import { figure, type Figure, type Stand } from './front-figure'
 
 // The life on the pavement under the boards, after public/references/city4.jpg and the sharper copy of the same view,
 // public/references/study-5.jpg: thirty-five people and what stands among them. The letters follow the photograph
@@ -31,9 +31,6 @@ import { laneBin } from '../ground/south/walk/lane-bins'
 // stands along this road is invented; so are the poses and colours of those half hidden behind others.
 // Positions are in the standing list of the road's plan.
 
-type Pose = 'walk' | 'walk-r' | 'stand' | 'sit' | 'push' | 'serve'
-type Figure = [id: string, yaw: number, who: PersonName, clothes: Clothes, pose: Pose, extra?: {
-  print?: Print, shorts?: boolean, skirt?: string, size?: number, girth?: number, bag?: string }]
 
 // Facing: 0 looks at the road, PI at the shops, -PI/2 walks east (the photograph's left), PI/2 walks west.
 const east = -Math.PI / 2, west = Math.PI / 2, road = 0, shops = Math.PI
@@ -41,7 +38,7 @@ const white = '#e9e6dc', black = '#1f2024', grey = '#77776f', dark = '#34353b', 
 const own = { ownSkin: true }
 
 export const figures: Figure[] = [
-  ['front-a1', .35, 'clerk', { ...own, top: '#d5cfbd', bottom: grey, rolled: true }, 'stand'],
+  ['front-a1', .35, 'clerk', { ...own, top: '#b08f62', bottom: grey, rolled: true }, 'stand', { bag: '#d9d2bc' }],
   ['front-a2', west - .2, 'barber', { ...own, top: white, bottom: black, rolled: true }, 'stand', { shorts: true }],
   ['front-a3', .5, 'porter', { ...own, top: white, bottom: black, rolled: true }, 'walk', { shorts: true }],
   ['front-a4', .2, 'clerk', { ...own, top: white, bottom: dark, rolled: true }, 'walk-r'],
@@ -60,12 +57,15 @@ export const figures: Figure[] = [
   // The bare back at the cart's handles.
   ['front-b11', west, 'porter', { ...own, top: '#232b3a', bottom: '#232b3a', vest: 'shorts', bare: true }, 'push'],
   ['front-b12', -.15, 'clerk', { ...own, top: white, bottom: dark, rolled: true }, 'stand'],
-  ['front-b13', .3, 'elder', { top: '#2f2f33', bottom: '#2b2a2c' }, 'sit'],
+  ['front-b13', .3, 'elder', { top: '#2f2f33', bottom: '#2b2a2c' }, 'sit', { lean: .42 }],
 
   ['front-c1', -.9, 'patient', { top: '#a83a30', bottom: jeans }, 'walk', { bag: '#d8d4c8' }],
   ['front-c2', .25, 'barber', { ...own, top: white, bottom: dark, rolled: true }, 'stand'],
-  ['front-c3', shops + .12, 'clerk', { ...own, top: white, bottom: '#6f7062', rolled: true }, 'walk'],
-  ['front-c4', shops - .1, 'porter', { ...own, top: white, bottom: '#8d8c86', vest: 'shorts' }, 'walk-r', { bag: '#cbb27a' }],
+  ['front-c3', shops + .12, 'clerk', { ...own, top: white, bottom: '#6f7062', rolled: true, shoes: '#d8d5cc' }, 'walk',
+    { bag: '#c9b98e', bagSize: .5 }],
+  // The man in the vest pushes a sack truck: his hands go to its grips.
+  ['front-c4', shops, 'porter', { ...own, top: white, bottom: '#8d8c86', vest: 'shorts' }, 'walk-r',
+    { hands: [[-.19, 1.02, .42], [.19, 1.02, .42]] }],
   ['front-c5', shops + .3, 'clerk', { ...own, top: '#d99a2b', bottom: dark, rolled: true }, 'walk-r'],
   ['front-c6', shops - .5, 'elder', { top: '#8397ab', bottom: dark }, 'stand'],
   ['front-c7', road - .15, 'keeper', { top: '#9a9c9d', bottom: '#3d3d42' }, 'serve', { print: 'stripe' }],
@@ -81,83 +81,9 @@ export const figures: Figure[] = [
   ['front-e3', shops + .35, 'barber', { ...own, top: '#cdbfc4', bottom: '#b7bcc2', rolled: true }, 'walk', { print: 'stripe', bag: '#a8485a' }],
   ['front-e4', shops + .45, 'porter', { ...own, top: '#e4ddca', bottom: black, rolled: true }, 'walk-r', { print: 'plaid', shorts: true, girth: 1.28 }],
   ['front-e5', west - .7, 'mum', { top: white, bottom: '#31293a', jacket: '#e6e0d8' }, 'stand'],
+  // The one partly seen at the photograph's left edge, in a striped shirt.
+  ['front-a6', west - .9, 'clerk', { ...own, top: '#d9d7cf', bottom: '#27282d', rolled: true }, 'stand', { print: 'bands' }],
 ]
-
-type Stand = (model: T.Object3D, id: string, yaw?: number, y?: number) => T.Object3D
-
-function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand: Stand, n: number) {
-  let body
-  // The clinic's figures are not loaded on every tier; Mum stands in for them.
-  try { body = person(who, clothes) } catch { body = person(who === 'boy' ? 'clerk' : 'mum', clothes) }
-  const holder = new T.Group(), { model, bones } = body
-  holder.add(model)
-  const size = extra.size ?? 1 + (n % 5 - 2) * .013, girth = extra.girth ?? 1
-  model.scale.set(size * girth, size, size * girth * (girth > 1 ? 1.06 : 1))
-  model.updateMatrixWorld(true)
-  const heel = bones.ankleL.getWorldPosition(new T.Vector3()).y / size
-  brightShirt(body)
-  if (extra.print) printed(body, extra.print)
-  if (extra.shorts) shorts(body)
-  if (extra.skirt) skirt(body, extra.skirt)
-  const turnIn = { L: -1.1, R: 1.1 }
-  // Hands hang thumb forward, not palm forward as the rig rests. No two stand quite alike.
-  for (const s of ['L', 'R'] as const) { bones[`elbow${s}`].rotation.y = turnIn[s]; body.close(s, .3) }
-  bones.head.rotation.y = ((n * 37) % 11 - 5) * .055
-  bones.head.rotation.x = -((n * 13) % 5) * .03
-  if (pose === 'walk' || pose === 'walk-r') {
-    const lead = pose === 'walk' ? 'L' : 'R', rear = pose === 'walk' ? 'R' : 'L', sign = pose === 'walk' ? 1 : -1
-    const pace = .72 + (n % 4) * .1
-    bones[`hip${lead}`].rotation.x = .33 * pace; bones[`knee${lead}`].rotation.x = -.13 * pace; bones[`ankle${lead}`].rotation.x = .1 * pace
-    bones[`hip${rear}`].rotation.x = -.2 * pace; bones[`knee${rear}`].rotation.x = -.48 * pace; bones[`ankle${rear}`].rotation.x = -.25 * pace
-    bones[`arm${rear}`].rotation.x = .28 * pace; bones[`elbow${rear}`].rotation.x = .38 * pace
-    bones[`arm${lead}`].rotation.x = -.26 * pace; bones[`elbow${lead}`].rotation.x = .12
-    bones.hips.rotation.y = .08 * sign; bones.torso.rotation.set(-.05, -.14 * sign, 0)
-  } else if (pose === 'sit') {
-    for (const s of ['L', 'R'] as const) {
-      const a = s === 'L' ? -1 : 1
-      bones[`hip${s}`].rotation.set(1.45, 0, a * .12); bones[`knee${s}`].rotation.x = -1.5; bones[`ankle${s}`].rotation.x = .05
-      bones[`arm${s}`].rotation.set(.5, 0, a * .06); bones[`elbow${s}`].rotation.x = .75
-    }
-    bones.torso.rotation.x = -.2; bones.head.rotation.x = -.1
-  } else if (pose === 'push') {
-    for (const s of ['L', 'R'] as const) { bones[`arm${s}`].rotation.x = .62; bones[`elbow${s}`].rotation.x = .3; body.close(s, .85) }
-    bones.torso.rotation.x = -.38; bones.head.rotation.set(.22, 0, 0)
-    bones.hipL.rotation.x = .5; bones.kneeL.rotation.x = -.35; bones.ankleL.rotation.x = -.14
-    bones.hipR.rotation.x = -.2; bones.kneeR.rotation.x = -.2; bones.ankleR.rotation.x = .38
-  } else if (pose === 'serve') {
-    for (const s of ['L', 'R'] as const) { bones[`arm${s}`].rotation.x = .34; bones[`elbow${s}`].rotation.x = .9; body.close(s, .45) }
-    bones.torso.rotation.x = -.14; bones.head.rotation.x = -.22
-  } else {
-    // At ease, the weight on one leg and the other knee soft.
-    const free = n % 2 ? 'L' : 'R', sign = free === 'R' ? 1 : -1
-    bones.hips.rotation.z = .03 * sign; bones.torso.rotation.z = -.03 * sign
-    bones[`hip${free}`].rotation.x = .1; bones[`knee${free}`].rotation.x = -.2; bones[`ankle${free}`].rotation.x = .1
-    bones.armL.rotation.z = -.04; bones.armR.rotation.z = .04; bones.elbowL.rotation.x = .12 + (n % 3) * .12; bones.elbowR.rotation.x = .14
-  }
-  let carried: T.Object3D | undefined
-  if (extra.bag) {
-    carried = carrierBag({ color: extra.bag, size: .82, seed: n + 3 })
-    bones.armR.rotation.set(-.04, 0, .13); bones.elbowR.rotation.x = .08
-    body.close('R', .85)
-    carried.position.set(0, -.075, -.008)
-    bones.handR.add(carried)
-  }
-  stand(holder, id, yaw)
-  // Set the lower sole on the paving.
-  holder.updateMatrixWorld(true)
-  let lowest = Infinity
-  for (const s of ['L', 'R'] as const) for (const z of [.04, -.12])
-    lowest = Math.min(lowest, bones[`ankle${s}`].localToWorld(new T.Vector3(0, -heel, z)).y - holder.getWorldPosition(new T.Vector3()).y)
-  model.position.y -= lowest
-  holder.updateMatrixWorld(true)
-  body.update(0, .5)
-  if (carried) {
-    // The bag hangs plumb, flat beside the leg.
-    carried.quaternion.copy(carried.parent!.getWorldQuaternion(new T.Quaternion()).invert()).multiply(holder.getWorldQuaternion(new T.Quaternion()))
-    carried.rotateY(Math.PI / 2)
-  }
-  if (pose !== 'sit') holder.add(contactShadow(.62, .55))
-}
 
 // A heap of tied white film bags and a sack or two, as lies by the handcart and at the right edge of the photograph.
 function sacks(seed: number, wide: number, deep: number) {
@@ -188,6 +114,8 @@ function loadedCart() {
   const over = basket(.19, .18)
   over.position.set(-.36, .9, -.01)
   over.rotation.z = .2
+  // The long dark pole laid across the far rail, past the handles.
+  rod(g, [-.55, .926, .322], [1.45, .932, .326], .022, new T.MeshStandardMaterial({ color: '#2c2621', roughness: .6, metalness: .25 }), 10)
   g.add(under, over)
   return g
 }
@@ -222,6 +150,21 @@ function things(stand: Stand) {
   put(pair, 'front-crates', .1, [.58, .55])
   // Its wall end stands on the shop front, its poles on the pavement.
   put(poleAwning(), 'front-awning')
+  put(bagHeap(), 'front-red-bags', .1)
+  put(furledCanvas(), 'front-canvas', .7)
+  put(yellowPost(), 'front-post')
+  put(redTin(), 'front-tin', .25)
+  put(loadedTruck(), 'front-truck', Math.PI)
+}
+
+// The vest man's sack truck with a carton stood on its plate. Its load faces -Z.
+function loadedTruck() {
+  const g = sackTruck(false), load = new T.Group(), box = carton(.34, .46, .22, 6)
+  box.position.set(0, .056, -.145)
+  load.add(box)
+  load.rotation.x = .14
+  g.add(load)
+  return g
 }
 
 // stand sets a model at its place in the plan's standing list.

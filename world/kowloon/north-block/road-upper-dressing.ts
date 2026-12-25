@@ -23,7 +23,8 @@ type Cell = { y: number, z: number, bay: number, level: number }
 const tins = ['#7d8078', '#6c5848', '#8a6a4a', '#66766e', '#97948a', '#5e4034']
 const cottons = ['#dedbc8', '#e8e4da', '#b8372c', '#2f4a78', '#33465a', '#d9a73a', '#c98a86', '#6f8a80', '#8a8478', '#e8e4da']
 
-export function upperDressing(g: T.Group, cells: Cell[], low: boolean) {
+// Cells in `taken` have fronts of their own: nothing is added to them.
+export function upperDressing(g: T.Group, cells: Cell[], low: boolean, taken = new Set<string>()) {
   const room = occupancy(g, 2.9)
   const kit = parts(), r = random(7411)
   const passage = [-1, 1].map(side => passageTop(points.length - 1, side))
@@ -179,7 +180,7 @@ export function upperDressing(g: T.Group, cells: Cell[], low: boolean) {
   const faces = new Map<number, number>()
   // A shelf of pots and cages do best low down, where the street can see them.
   for (const c of cells) {
-    if (c.level === 0 && c.y < 3) continue
+    if (c.level === 0 && c.y < 3 || taken.has(c.bay + ':' + c.level)) continue
     const z = covered(c) ? 0 : c.z
     const want = low ? 1 : covered(c) ? 4 : 3
     for (let done = 0, tries = 0; done < want && tries < (low ? 12 : 70); tries++) {

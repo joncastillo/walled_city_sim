@@ -18,8 +18,9 @@ export const dumplingMaker: Fitting = {
     ['cook2', 5.0, 0.8, 's', 0.54, 1.2],
     ['pincher3', 5.7, 4.05, 'e', 0.34, 0.34],
     ['stool', 5.7, 4.05, 'n', 0.3, 0.3],
-    ['tubshelf', 6.75, 3.55, 'e', 0, 0],
-    ['tools', 0, 1.95, 'w', 0, 0],
+    // Between the two east windows, not across one.
+    ['tubshelf', 6.75, 1.82, 'e', 0, 0, 0, 'dtubshelf'],
+    ['tools', 0, 2.3, 'w', 0, 0, 0, 'dtools'],
     // Against the west wall, clear of the door to the corner room behind the stair.
     ['tubstack', 0.28, 1.08, 'w', 0.5, 0.95, 0, 'basinstack'],
     ['bags', 2.2, 0, 'n', 0, 0],
@@ -27,7 +28,7 @@ export const dumplingMaker: Fitting = {
     ['counter', 2.16, 0.28, 'n', 0.76, 0.56],
     ['basinshelf', 3.55, 0, 'n', 0, 0],
     ['kneading', 6.75, 4.4, 'e', 1.3, 1.4],
-    ['trayrack', 0.35, 0, 'n', 0.75, 0.9],
+    ['trayrack', 0.39, 0, 'n', 0.75, 0.9, 0, 'dtrayrack'],
     ['dumplingtable', 5.35, 3.15, 'n', 0.95, 0.6],
     ['stool', 5.05, 2.65, 'n', 0.3, 0.3],
     ['stool', 5.65, 3.65, 'n', 0.3, 0.3],
@@ -35,12 +36,12 @@ export const dumplingMaker: Fitting = {
     ['sacks', 1.4, 4.75, 's', 0.75, 0.45],
     // Back against the east wall, its tap under the sill.
     ['sink', 6.45, 3.2, 'e', 0.46, 0.7, 0, 'washsink'],
-    ['tubshelf', 5.75, 5.08, 's', 0, 0],
-    ['wallclock', 4.65, 0, 'n', 0, 0],
-    ['tools', 4.1, 0, 'n', 0, 0],
+    ['tubshelf', 0.43, 5.08, 's', 0, 0, 0, 'dtubshelfsmall'],
+    ['wallclock', 4.75, 0, 'n', 0, 0, 0, 'dclock'],
+    // The second rail hangs on the side of the east washroom, clear of the basin shelf.
+    ['tools', 4.6, 4.45, 'w', 0, 0, 0, 'dtools'],
     ['gasbottle', 2.0, 0.7, 'n', 0.35, 0.35],
-    // Between the two east windows.
-    ['bags', 6.75, 1.82, 'e', 0, 0],
+    ['bags', 2.1, 4.45, 'e', 0, 0],
     ['ceilfan', 2.6, 2.3, 'n', 0, 0],
     // Under the room's lamp of lights.ts, so the light has a fitting.
     ['tubelight', 3.38, 2.23, 'n', 0, 0, 0, 'roomtube'],
