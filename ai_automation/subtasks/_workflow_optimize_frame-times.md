@@ -14,7 +14,8 @@ Test cold loading separately. Collect counters without recording video.
 - If resolution changes help, profile overdraw, shadows and screen
   effects. Bake static lighting where suitable. Keep moving shadows.
 - For memory pressure, reuse textures, right-size maps and release
-  unused resources. For spikes, inspect shader compilation, allocations
+  unused resources. [Build by floor](_workflow_shared_build-by-floor.md) so far
+  floors take no memory. For spikes, inspect shader compilation, allocations
   and repeated scene traversal. Profile scripts separately from GPU work.
 
 Change one measured cause at a time. Repeat the route on both devices.

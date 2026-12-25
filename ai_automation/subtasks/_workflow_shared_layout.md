@@ -33,6 +33,7 @@ origin and orientation without rescaling. Build only the shell and fixed
 core first. Include floors, exterior and structural walls, openings,
 stairs, landings, toilets and fixed services supported by the evidence.
 Keep movable furnishings out of this module.
+[Build it by floor](_workflow_shared_build-by-floor.md), with a light shell for the distance.
 
 Trace corridors from the entrances to stairs, toilets, exits and room
 doors before dividing the remaining space. Reserve door swings, headroom
