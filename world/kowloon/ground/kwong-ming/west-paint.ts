@@ -19,13 +19,23 @@ function mottle(c: CanvasRenderingContext2D, r: () => number, w: number, h: numb
   }
 }
 
-// Clusters of black mould specks, thickest low down where hands and splashes reach.
+// Clusters of black mould specks, thickest low down where hands and splashes reach. Each cluster has a soft stain
+// under it, and its specks are ragged and thin out from the middle.
 function speckle(c: CanvasRenderingContext2D, r: () => number, w: number, h: number, clusters: number) {
   for (let i = 0; i < clusters; i++) {
     const x = r() * w, y = h * (i % 3 ? 1 - r() * r() : r()), spread = 6 + r() * 30
-    for (let k = 0; k < 34; k++) {
-      c.fillStyle = `rgba(24,20,18,${.25 + r() * .6})`
-      c.beginPath(); c.arc(x + (r() - .5) * spread * 2, y + (r() - .5) * spread * 2.6, .5 + r() * r() * 3.4, 0, 7); c.fill()
+    const stain = c.createRadialGradient(x, y, 0, x, y, spread * 1.5)
+    stain.addColorStop(0, 'rgba(52,44,32,.22)'); stain.addColorStop(1, 'rgba(52,44,32,0)')
+    c.fillStyle = stain; c.fillRect(x - spread * 1.5, y - spread * 1.5, spread * 3, spread * 3)
+    for (let k = 0; k < 60; k++) {
+      const a = r() * Math.PI * 2, d = r() * r() * spread * 1.7, size = .4 + r() * r() * r() * 3.2
+      c.fillStyle = `rgba(24,20,18,${.3 + r() * .6})`
+      c.beginPath()
+      for (let n = 0; n < 6; n++) {
+        const t = n / 6 * Math.PI * 2, far = size * (.4 + r())
+        c.lineTo(x + Math.cos(a) * d + Math.cos(t) * far, y + Math.sin(a) * d * 1.3 + Math.sin(t) * far)
+      }
+      c.fill()
     }
   }
 }
@@ -111,17 +121,4 @@ export function litRender(width: number, height: number, at: [number, number]) {
   skin.emissiveMap = wash
   skin.emissiveIntensity = .5
   return mesh
-}
-
-// The whitewash inside the open door: brightest high up, greasy at the foot.
-export function roomWall(width: number, height: number, seed: number, glow: number) {
-  return face(width, height, glow, (c, w, h) => {
-    const r = random(seed)
-    const g = c.createLinearGradient(0, 0, 0, h)
-    g.addColorStop(0, '#e4e0cc'); g.addColorStop(.55, '#aaa38c'); g.addColorStop(1, '#4f4434')
-    c.fillStyle = g; c.fillRect(0, 0, w, h)
-    mottle(c, r, w, h, 150, 'rgba(96,78,50,.18)', 26)
-    runs(c, r, w, h, 20)
-    speckle(c, r, w, h, 16)
-  })
 }

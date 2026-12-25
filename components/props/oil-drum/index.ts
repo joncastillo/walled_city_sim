@@ -56,6 +56,9 @@ export function oilDrum({ radius = .22, height = .62, paint = '#34465a', seed = 
     for (const d of dents) k += d.deep * Math.exp(-((Math.atan2(Math.sin(a - d.a), Math.cos(a - d.a)) * R) ** 2 + (y - d.y) ** 2) / .0036)
     at.setXYZ(i, x * (1 - k / rr), y, z * (1 - k / rr))
   }
+  // Lay the picture by height, not by profile point, so the stencil and rust keep their shape on any drum.
+  const uv = shell.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setY(i, at.getY(i) / h)
   shell.computeVertexNormals()
   g.add(new T.Mesh(shell, material))
   for (const [y, turn] of [[h - .022, -Math.PI / 2], [.012, Math.PI / 2]]) {
