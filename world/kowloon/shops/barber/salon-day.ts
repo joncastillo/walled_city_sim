@@ -110,7 +110,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   laidScissors.position.copy(tray).y += .002
   const sweeping = broom()
   sweeping.visible = false
-  const lock = hairLock()
+  const lock = hairLock('salon-lock', 5, .007, .006, .09)
+  // The short ends the comb holds off the nape for the blades: finer, more of them and hardly any sag.
+  const napeLock = hairLock('salon-nape-lock', 9, .0022, .0011, .045)
 
   shop.updateMatrixWorld(true)
   const stowedBase = stowed.getWorldPosition(v())
@@ -450,6 +452,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('home')
   walk('behind', 'bow')
   // The comb lifts a little hair at the nape and the scissors cut along it, from behind.
+  // The stretches of the beat in which he is cutting: not while he talks or sits back to look.
+  const CUTS = [[1.9, 3.15], [4, 4.45], [8.65, 9.5]]
+  const cutting = (t: number) => CUTS.some(([from, to]) => t >= from && t <= to)
   const nape = (side: 'L' | 'R', az: number, el: number) => {
     // Far enough out that the blade tips meet the hair and do not sink into it.
     const at = scalp(az, el, side === 'L' ? .075 : .132)
@@ -1198,6 +1203,13 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     }
     strew(now)
     drop(now)
+    napeLock.mesh.visible = beat.name === 'trim the nape' && cutting(t) && (hail < 0 || hail > 3.4)
+    if (napeLock.mesh.visible) {
+      // From the hairline to the middle of the comb's teeth, never drawn out longer than nape hair is.
+      const root = scalp(0, -.72, -.002)()
+      const teeth = held.comb.localToWorld(v(.02, -.012, 0)).sub(root).clampLength(0, .055)
+      napeLock.set(root, teeth.add(root))
+    }
     return { beat: beat.name, index: i, t, walking: !!clip, toolR, toolL, pose }
   }
 
@@ -1221,7 +1233,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   falling.name = 'salon-snips'
   falling.frustumCulled = false
   function drop(now: number) {
-    const t = now - starts[trimming], snipping = t > 2 && t < 4.4 || t > 8.7 && t < 11.3
+    // Each snip is in the air for .55 s after its cut.
+    const t = now - starts[trimming], snipping = CUTS.some(([from, to]) => t >= from && t <= to + .55)
     falling.visible = snipping
     if (!snipping) return
     const root = scalp(0, -.85, .03)()
@@ -1233,7 +1246,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       tuft.position.z += (noise(5 * i + turn) - .2) * .07
       tuft.position.y = Math.max(.01, root.y - 3.6 * age * age)
       tuft.rotation.set(age * 7 + i, i * 2.4, age * 5)
-      tuft.scale.setScalar(.35 + .4 * noise(7 * i + turn))
+      // Only what was cut while the blades were on her hair.
+      tuft.scale.setScalar(cutting(t - age) ? .35 + .4 * noise(7 * i + turn) : 0)
       tuft.updateMatrix()
       falling.setMatrixAt(i, tuft.matrix)
     }
@@ -1858,9 +1872,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     return new T.Mesh(new T.PlaneGeometry(.17, .085), new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
   }
 
-  // A lock of her hair drawn out in three thin strands, from the root on her head to wherever his fingers hold it.
-  function hairLock() {
-    const STRANDS = 5, POINTS = 9
+  // A lock of her hair drawn out in thin strands, from the root on her head to wherever it is held. spread is the
+  // gap between strands at the root, half their half-width, and it sags while shorter than taut.
+  function hairLock(name: string, STRANDS: number, spread: number, half: number, taut: number) {
+    const POINTS = 9
     const geometry = new T.BufferGeometry()
     const position = new T.BufferAttribute(new Float32Array(STRANDS * POINTS * 2 * 3), 3)
     const index: number[] = []
@@ -1871,7 +1886,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     geometry.setAttribute('position', position)
     geometry.setIndex(index)
     const mesh = new T.Mesh(geometry, new T.MeshLambertMaterial({ color: '#2a1d14', side: T.DoubleSide }))
-    mesh.name = 'salon-lock'
+    mesh.name = name
     mesh.frustumCulled = false
     const along = new T.Vector3(), across = new T.Vector3(), point = new T.Vector3(), bend = new T.Vector3()
     return {
@@ -1879,14 +1894,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // From root to tip, sagging while it is slack.
       set(root: T.Vector3, tip: T.Vector3) {
         along.subVectors(tip, root)
-        const slack = Math.max(.004, .09 - along.length())
+        const slack = Math.max(.004, taut - along.length()) * (taut / .09)
         across.crossVectors(along, v(0, 1, 0)).normalize()
         for (let s = 0; s < STRANDS; s++) for (let i = 0; i < POINTS; i++) {
-          const u = i / (POINTS - 1), side = (s - 2) * .007
+          const u = i / (POINTS - 1), side = (s - (STRANDS - 1) / 2) * spread
           bend.copy(across).multiplyScalar(side * (1 - .65 * u))
           point.copy(root).addScaledVector(along, u).add(bend)
-          point.y -= slack * Math.sin(Math.PI * u) * (1 + .12 * s)
-          const wide = .006 * (1 - .5 * u)
+          point.y -= slack * Math.sin(Math.PI * u) * (1 + .48 * s / (STRANDS - 1))
+          const wide = half * (1 - .5 * u)
           for (const [j, e] of [[0, -1], [1, 1]] as const)
             position.setXYZ((s * POINTS + i) * 2 + j, point.x + across.x * wide * e, point.y + wide * e * .5, point.z + across.z * wide * e)
         }
@@ -1952,7 +1967,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   return {
-    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, cuttings, falling], person: self, update, seek, face: perform, beats, starts, duration: loop,
+    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, napeLock.mesh, cuttings, falling], person: self, update, seek, face: perform, beats, starts, duration: loop,
     held, targets: { tray, tea: teaAt, spray: sprayAt, comb: combAt, stowedGrip },
     // Her forearms and the note, for close looks at her fingers.
     herHands: reading.hands, note,
