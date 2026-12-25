@@ -238,7 +238,7 @@ function stairWindow(o: T.Group) {
   }
   // Below the sill the limewash has dropped off the wet foot of the wall, showing grey render.
   for (const [x, y, wide, tall, seed] of [[.16, .4, .36, .24, 507], [.43, .24, .17, .2, 508], [.47, 2.06, .14, .11, 509]]) {
-    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474')
+    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474', y)
     fallen.position.set(x, y, .006)
     o.add(fallen)
   }
@@ -629,7 +629,7 @@ function grilleBay(o: T.Group) {
   slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
   // Render has broken off the jambs at barrow height and above, and the frame lugs bleed rust down them.
   for (const [x, y, wide, tall, seed] of [[-w / 2 - .17, .42, .17, .34, 246], [-w / 2 - .09, 1.5, .1, .16, 247], [w / 2 + .15, .9, .15, .24, 248], [w / 2 + .1, .16, .2, .26, 249]]) {
-    const broken = patch('stairplaster', wide, tall, seed, '#6c6068')
+    const broken = patch('stairplaster', wide, tall, seed, '#6c6068', y)
     broken.position.set(x, y, .1615)
     o.add(broken)
   }
