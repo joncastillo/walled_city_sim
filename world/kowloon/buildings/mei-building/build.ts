@@ -72,6 +72,7 @@ import { roofFittings } from './roof-fittings'
 import { familyFinish } from './family-finish'
 import { landingNorthWall } from './landing-wall'
 import { landingEast } from './landing-east'
+import { neighboursEastWall } from './neighbours-finish'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -620,6 +621,12 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     }
     if (fitted.rooms && n === 3) about(g, 'home-walls', () => sewingSurfaces(g))
     if (fitted.rooms && n === 9) about(g, 'home-walls', () => brushSurfaces(g, y))
+    const next = rooms.find(p => p.name === 'Neighbour\'s flat' && p.room !== alcove)
+    if (fitted.rooms && next) about(g, 'home-walls', () => {
+      const a = rect(next), win = next.room.windows.find(w => w.side === 'east')!, stove = next.z + 1.25
+      neighboursEastWall(g, { x: inner.east, floor: y, ceiling: high, north: a.north, south: a.south, stove,
+        window: { from: a.north + win.from, to: a.north + win.to, sill: win.sill, head: win.head } })
+    })
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
       const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]
