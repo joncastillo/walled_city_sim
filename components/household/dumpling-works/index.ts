@@ -2,6 +2,7 @@
 // the works clock. Each is built in its own frame: its back on z = 0 facing +z, floor at y = 0, so wall pieces carry
 // their own height. All of it is inferred, after the trade rooms of public/references/grand-panorama-1.jpg to 5.
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossEnamel } from '../../../materials/enamel'
@@ -38,6 +39,9 @@ const bamboo = () => skin('works-bamboo', '#b99a5c', { streak: 90, spots: 260, r
 const steel = () => skin('works-steel', '#a9a89e', { streak: 40, spots: 700, spot: '#5a4632', roughness: .34, metalness: .72 })
 const iron = () => skin('works-iron', '#46423a', { spots: 900, spot: '#7a4420', roughness: .5, metalness: .5 })
 const dough = () => skin('works-dough', '#e6dabb', { spots: 260, spot: '#f8f4e6', roughness: .85 })
+// Carbon steel gone grey with use, and pin wood that never quite loses its flour.
+const carbon = () => skin('works-carbon', '#6c6a63', { streak: 50, spots: 900, spot: '#33271c', roughness: .42, metalness: .7 })
+const pinwood = () => skin('works-pinwood', '#a97f4e', { streak: 80, spots: 800, spot: '#eee6d0', roughness: .7 })
 const enamel = () => glossEnamel('#d8d4c4', { chips: 1.3 })
 const blue = () => once('works-blue', () => new T.MeshStandardMaterial({ color: '#2a447a', roughness: .25 }))
 const red = () => skin('works-red', '#9a2c22', { spots: 200, roughness: .25, metalness: .15 })
@@ -102,9 +106,14 @@ function rag(g: T.Group, [x, y, z]: P, wide: number, long: number, stripe: strin
       z + Math.sin(u * 15 + seed + down * 2) * .016 * (1 - .4 * down) * Math.min(1, down * 6)]
   })
 }
+// A tube with its cut ends closed.
+function wire(g: T.Group, points: P[], r: number, material: T.Material, sides = 7) {
+  tube(g, points, r, material, sides)
+  for (const p of [points[0], points[points.length - 1]]) add(g, new T.SphereGeometry(r, sides, 4), material, p)
+}
 // An S hook over a rail, its foot at y - .045.
 const hook = (g: T.Group, x: number, y: number, z: number) =>
-  tube(g, [[x, y - .006, z - .01], [x, y + .012, z - .004], [x, y + .01, z + .011], [x, y - .012, z + .009], [x, y - .032, z - .002], [x, y - .045, z + .008], [x, y - .036, z + .017]], .0022, iron(), 5)
+  wire(g, [[x, y - .006, z - .01], [x, y + .012, z - .004], [x, y + .01, z + .011], [x, y - .012, z + .009], [x, y - .032, z - .002], [x, y - .045, z + .008], [x, y - .036, z + .017]], .0022, iron(), 5)
 
 // ---- Tools ----
 // Each hangs from the hook's foot at (x, y, z).
@@ -119,15 +128,22 @@ function cleaver(g: T.Group, x: number, y: number, z: number) {
   s.holes.push(hole)
   const blade = new T.ExtrudeGeometry(s, { depth: .003, bevelEnabled: true, bevelSize: .0012, bevelThickness: .0012, bevelSegments: 1 })
   blade.attributes.uv.array.forEach((v, i, a) => { (a as Float32Array)[i] = v * 5 })
-  add(g, blade, steel(), [x, y - .12, z - .0015])
+  // The tang runs in line with the spine, so the blade hangs to one side of its handle.
+  add(g, blade, carbon(), [x - .024, y - .12, z - .0015])
+  rod(g, [x, y - .103, z], [x, y - .121, z], .0128, iron())
+  // The edge, bright from the stone.
+  box(g, [.009, .135, .0058], [x - .0592, y - .226, z], steel())
 }
 function ladle(g: T.Group, x: number, y: number, z: number, long: number, r: number) {
   ring(g, .01, .0028, [x, y - .007, z], steel())
-  tube(g, [[x, y - .016, z], [x, y - long * .6, z], [x, y - long + .03, z + .008], [x, y - long, z + .022]], .0055, steel())
-  // The bowl hangs mouth outward.
-  const bowl = new T.SphereGeometry(r, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).rotateX(-Math.PI / 2)
-  add(g, bowl, iron(), [x, y - long - r * .8, z + r])
-  ring(g, r, .003, [x, y - long - r * .8, z + r], steel())
+  wire(g, [[x, y - .016, z], [x, y - long * .6, z + .002], [x, y - long + .03, z + .001], [x, y - long - .006, z]], .0055, steel())
+  // The bowl hangs mouth outward, its rim riveted to the foot of the handle. A shell with an inside and an outside.
+  const at = (radius: number, a: number) => new T.Vector2(Math.max(.001, radius * Math.sin(a)), -radius * Math.cos(a))
+  const turns = Array.from({ length: 9 }, (_, i) => i / 8 * Math.PI / 2)
+  const bowl = new T.LatheGeometry([...turns.map(a => at(r, a)), ...[...turns].reverse().map(a => at(r - .002, a))], 24).rotateX(Math.PI / 2)
+  add(g, bowl, iron(), [x, y - long - r, z])
+  ring(g, r - .001, .0028, [x, y - long - r, z], steel())
+  for (const k of [.008, .02]) add(g, new T.SphereGeometry(.003, 6, 4), iron(), [x, y - long + k - .006, z + .0055])
 }
 function skimmer(g: T.Group, x: number, y: number, z: number) {
   ring(g, .009, .0025, [x, y - .006, z], iron())
@@ -135,17 +151,20 @@ function skimmer(g: T.Group, x: number, y: number, z: number) {
   for (const k of [.05, .12, .19]) ring(g, .0113, .0014, [x, y - k, z], darkwood(), [Math.PI / 2, 0, 0])
   const R = .075, cy = y - .2 - R
   ring(g, R, .004, [x, cy, z], steel())
+  // The handle's ferrule, and the two wires it grips that fork onto the hoop.
+  rod(g, [x, y - .182, z], [x, y - .207, z], .0125, iron())
+  for (const s of [-1, 1]) wire(g, [[x + s * .007, y - .19, z], [x + s * .02, y - .2, z + .003], [x + s * .037, cy + R * .87, z]], .0025, steel(), 5)
   // A net of twisted wire, sagging outward.
-  for (let i = -3; i <= 3; i++) {
-    const off = i * .02, half = Math.sqrt(R * R - off * off), sag = .016 * (1 - (off / R) ** 2)
-    tube(g, [[x + off, cy - half, z], [x + off, cy, z + sag], [x + off, cy + half, z]], .0011, steel(), 4)
-    tube(g, [[x - half, cy + off, z], [x, cy + off, z + sag], [x + half, cy + off, z]], .0011, steel(), 4)
+  for (let i = -4; i <= 4; i++) {
+    const off = i * .0158, half = Math.sqrt(R * R - off * off), sag = .016 * (1 - (off / R) ** 2)
+    tube(g, [[x + off, cy - half, z], [x + off, cy, z + sag], [x + off, cy + half, z]], .0009, steel(), 4)
+    tube(g, [[x - half, cy + off, z], [x, cy + off, z + sag], [x + half, cy + off, z]], .0009, steel(), 4)
   }
 }
 function pin(g: T.Group, x: number, y: number, z: number, long: number) {
   tube(g, [[x - .006, y - .045, z], [x, y, z], [x + .006, y - .045, z]], .0016, cotton('#8a3a30'), 4)
   const half = long / 2
-  lathe(g, [[.001, -half], [.009, -half], [.012, -half * .7], [.0165, 0], [.012, half * .7], [.009, half], [.001, half]], wood(), [x, y - .042 - half, z], 14)
+  lathe(g, [[.001, -half], [.009, -half], [.012, -half * .7], [.0165, 0], [.012, half * .7], [.009, half], [.001, half]], pinwood(), [x, y - .042 - half, z], 18)
 }
 function scraper(g: T.Group, x: number, y: number, z: number) {
   ring(g, .01, .0025, [x, y - .007, z], iron())
@@ -156,35 +175,101 @@ function scraper(g: T.Group, x: number, y: number, z: number) {
 function shears(g: T.Group, x: number, y: number, z: number) {
   for (const s of [-1, 1]) {
     ring(g, .019, .0045, [x + s * .016, y - .02, z + s * .003], iron(), [0, 0, s * .4])
-    tube(g, [[x + s * .012, y - .038, z + s * .003], [x, y - .085, z + s * .003], [x - s * .012, y - .115, z + s * .003]], .0035, iron(), 5)
+    wire(g, [[x + s * .012, y - .038, z + s * .003], [x, y - .085, z + s * .003], [x - s * .012, y - .115, z + s * .003]], .0035, iron(), 5)
     rod(g, [x - s * .01, y - .11, z + s * .002], [x - s * .022, y - .2, z + s * .002], .0075, steel(), 4, .0008)
   }
   ring(g, .004, .002, [x, y - .09, z + .006], steel())
 }
 
-function dtools() {
-  const g = new T.Group(), top = 1.66
-  shade(g, 1.05, .7, [.02, 1.44, .002], '#171209', .7)
-  box(g, [.86, .055, .016], [0, top, .009], darkwood())
-  for (const x of [-.4, .4]) {
-    add(g, new T.SphereGeometry(.007, 8, 6), iron(), [x, top, .018])
-    tube(g, [[x, top, .014], [x, top - .012, .04], [x, top - .02, .055]], .006, iron())
+// What years of hanging tools leave on the paint: their shadow of grime, scuffs where they swing against the wall,
+// rust run down from the screws and grease dripped from the ladles. Metres across and down, centred on the rail.
+const marks = () => once('works-toolmarks', () => new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, map: canvasMap(512, 320, c => {
+  const r = random(613), k = 512 / 1.04
+  const X = (x: number) => 256 + x * k, Y = (y: number) => (1.72 - y) * k
+  const soft = (x: number, y: number, wide: number, tall: number, rgb: string, a: number) => {
+    c.save(); c.translate(X(x), Y(y)); c.scale(wide * k, tall * k)
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+    g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(.55, 'rgba(' + rgb + ',' + a * .6 + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)')
+    c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore()
   }
-  rod(g, [-.43, top - .02, .055], [.43, top - .02, .055], .0075, steel())
-  const at = top - .02
-  const tools: [number, (x: number, y: number) => void][] = [
-    [-.37, (x, y) => ladle(g, x, y, .057, .24, .043)],
-    [-.27, (x, y) => pin(g, x, y, .057, .24)],
-    [-.215, (x, y) => pin(g, x, y, .057, .29)],
-    [-.12, (x, y) => cleaver(g, x, y, .057)],
-    [-.015, (x, y) => scraper(g, x, y, .057)],
-    [.13, (x, y) => skimmer(g, x, y, .057)],
-    [.27, (x, y) => shears(g, x, y, .057)],
-    [.36, (x, y) => ladle(g, x, y, .057, .17, .032)],
+  // Each tool's shadow, a little below it under the ceiling tubes: [x, middle, half width, half height].
+  for (const [x, y, w, h] of [[-.37, 1.42, .025, .17], [-.37, 1.31, .058, .058], [-.27, 1.41, .028, .15], [-.215, 1.39, .028, .17],
+    [-.135, 1.385, .06, .12], [-.015, 1.445, .075, .07], [.13, 1.32, .095, .095], [.13, 1.46, .022, .12], [.255, 1.45, .042, .12], [.335, 1.39, .044, .044], [.42, 1.42, .06, .2]])
+    soft(x + .008, y - .022, w * 1.25, h * 1.15, '30,20,10', .34)
+  // Scuffs where the heavy ends knock: short curved strokes through the paint.
+  c.lineCap = 'round'
+  for (const [x, y] of [[-.37, 1.27], [-.135, 1.29], [-.015, 1.41], [.13, 1.25], [.335, 1.36]])
+    for (let i = 0; i < 16; i++) {
+      const sx = X(x + (r() - .5) * .08), sy = Y(y + (r() - .5) * .05), long = (.008 + r() * .024) * k
+      c.strokeStyle = i % 4 ? 'rgba(58,42,26,' + (.18 + r() * .28) + ')' : 'rgba(222,214,190,' + (.25 + r() * .3) + ')'
+      c.lineWidth = .6 + r() * 1.3
+      c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + long / 2, sy + 2 + r() * 4, sx + long, sy - r() * 3); c.stroke()
+    }
+  // Rust from the two brackets' screws.
+  for (const x of [-.4, .4])
+    for (let i = 0; i < 9; i++) soft(x + (r() - .5) * .012, 1.63 - i * .012 - r() * .01, .007 - i * .0005, .016, '128,66,22', .5 - i * .045)
+  // Grease and dough water flicked off, thickest under the ladles and the skimmer.
+  for (let i = 0; i < 230; i++) {
+    const x = [-.37, .13, .335, -.015][i % 4] + (r() - .5) * .14, y = 1.11 + r() * r() * .3
+    soft(x, y, .0016 + r() * r() * .006, .0016 + r() * r() * .009, i % 7 ? '96,66,30' : '232,224,200', .25 + r() * .4)
+  }
+  // Floury finger marks by the pins, where a hand reaches up.
+  for (let i = 0; i < 40; i++) soft(-.245 + (r() - .5) * .13, 1.35 + (r() - .5) * .16, .006 + r() * .008, .01 + r() * .012, '238,232,212', .12 + r() * .2)
+}) }))
+
+// The wiping cloth, thrown over the rail at (y, z): a short fall behind and a long one in front.
+function towel(g: T.Group, x: number, y: number, z: number) {
+  const R = .0095, back = .1, over = Math.PI * R, front = .33
+  sheet(g, cotton('#35507c'), 14, 40, (u, v) => {
+    const s = (1 - v) * (back + over + front), a = Math.min(Math.PI, Math.max(0, (s - back) / R))
+    const down = s < back ? back - s : Math.max(0, s - back - over), loose = Math.min(1, down * 9)
+    const ahead = s > back + over ? 1 : 0
+    return [x + (u - .5) * .08 * (1 + ahead * .25 * loose) + Math.sin(down * 17) * .004 * ahead,
+      y - (s < back ? down : 0) + Math.sin(a) * R - (ahead ? down + Math.sin(u * 5 + 1) * .007 * loose : 0),
+      z - Math.cos(a) * R + (ahead ? (Math.sin(u * 14 + down * 5) * .007 + .003) * loose : 0)]
+  })
+}
+
+function dtools() {
+  const g = new T.Group(), top = 1.66, at = top - .02
+  shade(g, 1.05, .7, [.02, 1.44, .002], '#171209', .45)
+  add(g, new T.PlaneGeometry(1.04, .65), marks(), [0, 1.395, .003])
+  add(g, new RoundedBoxGeometry(.9, .055, .018, 2, .004), darkwood(), [0, top, .01])
+  // Flour and dust lying on the batten's top edge.
+  shade(g, .84, .016, [-.03, top + .0282, .01], '#d9d2c0', .7, true)
+  for (const x of [-.4, .4]) {
+    // An iron strap bracket, two slotted screws through its plate.
+    add(g, new RoundedBoxGeometry(.022, .05, .004, 2, .0015), iron(), [x, top, .021])
+    for (const [dy, turn] of [[.015, .5], [-.012, 2.1]]) {
+      add(g, new T.SphereGeometry(.0058, 10, 6).scale(1, 1, .5), iron(), [x, top + dy, .023])
+      box(g, [.009, .0013, .001], [x, top + dy, .0261], darkwood(), [0, 0, turn])
+    }
+    wire(g, [[x, top, .02], [x, top - .008, .04], [x, at, .055]], .005, iron())
+    ring(g, .0095, .0028, [x, at, .055], iron(), [0, Math.PI / 2, 0])
+  }
+  rod(g, [-.45, at, .055], [.45, at, .055], .0075, steel())
+  for (const x of [-.45, .45]) add(g, new T.SphereGeometry(.0085, 10, 6), steel(), [x, at, .055])
+  // Put back in a hurry: none hangs quite plumb. [x, lean, tool]
+  const tools: [number, number, (to: T.Group) => void][] = [
+    [-.37, .035, to => ladle(to, 0, 0, .002, .24, .043)],
+    [-.27, -.07, to => pin(to, 0, 0, .002, .24)],
+    [-.215, .02, to => pin(to, 0, 0, .002, .29)],
+    [-.112, -.045, to => cleaver(to, 0, 0, .002)],
+    [-.015, .06, to => scraper(to, 0, 0, .002)],
+    [.13, -.03, to => skimmer(to, 0, 0, .002)],
+    [.255, .08, to => shears(to, 0, 0, .002)],
+    [.335, -.025, to => ladle(to, 0, 0, .002, .17, .032)],
   ]
-  for (const [x, make] of tools) { hook(g, x, at, .055); make(x, at - .045) }
+  for (const [x, lean, make] of tools) {
+    hook(g, x, at, .055)
+    const hung = new T.Group()
+    hung.position.set(x, at - .045, .055)
+    hung.rotation.z = lean
+    make(hung)
+    g.add(hung)
+  }
   // The cloth the hands are wiped on, over the end of the rail.
-  rag(g, [.415, at + .006, .068], .12, .36, '#35507c', 2)
+  towel(g, .415, at, .055)
   return g
 }
 
