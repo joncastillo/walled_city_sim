@@ -11,9 +11,33 @@ function paint() {
   const r = random(197)
   const map = canvasMap(384, 896, c => {
     c.fillStyle = '#262b2c'; c.fillRect(0, 0, 384, 896)
-    for (let i = 0; i < 220; i++) {
-      c.fillStyle = i % 4 ? 'rgba(10,9,8,.3)' : 'rgba(92,100,96,.16)'
-      c.beginPath(); c.ellipse(r() * 384, r() * 896, 4 + r() * 30, 3 + r() * 46, 0, 0, 7); c.fill()
+    // Soft clouds of old grime and faded paint, then dirty water run down from the head.
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 384, y = r() * 896, size = 14 + r() * r() * 110, tone = i % 3 ? '8,8,7' : '96,108,104'
+      const fade = c.createRadialGradient(x, y, 0, x, y, size)
+      fade.addColorStop(0, `rgba(${tone},.26)`); fade.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 46; i++) {
+      const x = r() * 384, y = r() * 500, long = 60 + r() * 320
+      const run = c.createLinearGradient(0, y, 0, y + long)
+      run.addColorStop(0, 'rgba(92,70,44,0)'); run.addColorStop(.2, 'rgba(92,70,44,.3)'); run.addColorStop(1, 'rgba(92,70,44,0)')
+      c.fillStyle = run; c.fillRect(x, y, 1 + r() * 4, long)
+    }
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = i % 3 ? 'rgba(6,6,5,.4)' : 'rgba(150,154,140,.22)'
+      c.fillRect(r() * 384, r() * 896, 1 + r() * 2, 1 + r() * 2)
+    }
+    // Chips down to primer and rust, mostly low and along the latch side.
+    for (let i = 0; i < 70; i++) {
+      const x = i % 2 ? 300 + r() * 80 : r() * 384, y = 896 - r() * r() * 800, size = 1.5 + r() * r() * 11
+      const edge = Array.from({ length: 9 }, (_, k) => {
+        const a = k / 9 * Math.PI * 2, far = size * (.4 + r() * .9)
+        return [x + Math.cos(a) * far, y + Math.sin(a) * far * 1.4]
+      })
+      for (const [drop, colour] of [[1.6, 'rgba(160,162,150,.55)'], [0, i % 3 ? '#4a2c1a' : '#6b6a60']] as const) {
+        c.fillStyle = colour; c.beginPath(); edge.forEach(([u, v]) => c.lineTo(u, v + drop)); c.fill()
+      }
     }
     // Hands have rubbed it pale round the latch; boots and trolleys have scraped the foot.
     for (let i = 0; i < 260; i++) {

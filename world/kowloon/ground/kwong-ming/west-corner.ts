@@ -1,10 +1,9 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { wornBlock, wornConcrete } from '../../../../components/architecture/worn-stone'
 import { box, rod, wire, random, type XYZ } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { paintedShade } from '../../../../components/architecture/self-light'
-import { oilDrum } from '../../../../components/props/drum'
+import { oilDrum } from '../../../../components/props/oil-drum'
 import { postMarking } from '../../../../components/signs/post-marking'
 import { pastedPaper } from '../../../../components/signs/pasted-paper'
 import { aged } from '../../../../materials/oxidation'
@@ -79,20 +78,20 @@ export function westCorner(g: T.Group) {
 
   // Two low ledges of dark stone before the sheet door and the upright.
   add('lane-steps', () => {
-    const stone = wallFinish('cement', 96, '#8f887a', 1)
-    for (const [at, size] of [[[-1.2, .068, end - .39], [.38, .136, .33]], [[-1.19, .142, end - .159], [.32, .14, .1]]] as [XYZ, XYZ][]) {
-      // Arrises worn a little round.
-      const geometry = new RoundedBoxGeometry(...size, 4, .012), p = geometry.attributes.position
-      // Chipped and uneven: points that share a place move together, so no seam opens.
-      for (let i = 0; i < p.count; i++) {
-        const v = new T.Vector3().fromBufferAttribute(p, i), wobble = (k: number) => Math.sin(v.x * k + v.y * k * 1.7 + v.z * k * 2.3) * .006
-        p.setXYZ(i, v.x + wobble(83), v.y + wobble(61) * .5, v.z + wobble(97))
-      }
-      geometry.computeVertexNormals()
-      const step = new T.Mesh(geometry, stone)
+    const stone = wornConcrete(96, '#3e3b35')
+    for (const [i, [at, size]] of ([[[-1.2, .068, end - .39], [.38, .136, .33]], [[-1.19, .107, end - .159], [.32, .214, .1]]] as [XYZ, XYZ][]).entries()) {
+      const step = wornBlock(...size, stone, 961 + i)
       step.position.set(...at)
       g.add(step)
-      paintedShade(step, .6)
+      paintedShade(step, .9)
+    }
+    // Grit washed into the angle at their foot.
+    const grit = new T.IcosahedronGeometry(1, 0), dirt = new T.MeshStandardMaterial({ color: '#1f1b14', roughness: .55, flatShading: true })
+    for (let i = 0; i < 90; i++) {
+      const size = .002 + r() ** 3 * .009, bit = new T.Mesh(grit, dirt)
+      bit.position.set(-.995 + r() ** 2 * .07, size * .3, end - .56 + r() * .34)
+      bit.scale.set(size, size * .6, size * 1.3); bit.rotation.y = r() * 6
+      g.add(bit)
     }
   })
   add('lane-rubbish', () => {
@@ -100,14 +99,15 @@ export function westCorner(g: T.Group) {
     const card = new T.Group()
     box(card, [0, .036, 0], [.008, .072, .104], new T.MeshStandardMaterial({ color: '#d9d5c6', roughness: .6, emissive: '#d9d5c6', emissiveIntensity: .1 }))
     box(card, [.0055, .064, 0], [.003, .014, .102], new T.MeshStandardMaterial({ color: '#9c2a20', roughness: .6 }))
-    card.position.set(-.836, .068, end + .125)
+    card.position.set(-.836, .003, end + .125)
     card.rotation.z = .2
     g.add(card)
   })
 
   // The red drum raised on the crate stack, its pipe turning into the wall.
   add('lane-water-main', () => {
-    const drum = oilDrum(.18, .78, '#4a1d17')
+    // Rusty dark red, its rims raised and the paint flaking.
+    const drum = oilDrum({ radius: .18, height: .762, paint: '#4f1c16', seed: 31 })
     drum.position.set(-1.19, .622, -12.48)
     drum.rotation.y = .6
     g.add(drum)
