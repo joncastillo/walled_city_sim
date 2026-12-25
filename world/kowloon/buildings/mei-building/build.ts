@@ -8,6 +8,7 @@ import { upperFittings } from './upper-fittings'
 import { ninthFittings } from './ninth-fittings'
 import { neighbourWindow } from './neighbour-windows'
 import { washDress } from './washroom-dress'
+import { dressShower } from './shower-dress'
 import { washroomFittings } from './washroom-fittings'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
@@ -349,6 +350,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiWashroom(g, floor, high)
         else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
+        // The dumpling works' cooks wash off the flour and grease here.
+        if (n === 6) about(g, 'shop-shower', () => dressShower(g, t, floor, n * 2 + i))
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => {
           // The tiled rooms' pail stands further back, clear of the open door and the side wall.
