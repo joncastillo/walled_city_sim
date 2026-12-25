@@ -1,7 +1,9 @@
 // The 7/F operating room's own fittings (world/kowloon/buildings/mei-building/rooms/operating-room). Each takes the
 // place of a simpler drawn prop, in that prop's own frame.
 import type * as T from 'three'
-import { bracketBasin, frames, pedestalSink, screen, window } from './fittings'
+import { casement } from './casement'
+import { cupboard } from './cupboard'
+import { bracketBasin, frames, pedestalSink, screen } from './fittings'
 import { cylinder, pedalBin } from './gear'
 import { coatAndApron, dryingGloves } from './garments'
 import { lamp } from './lamp'
@@ -16,9 +18,10 @@ export const theatreProps: Record<string, () => T.Object3D> = {
   orscreen: screen,
   orsink: pedestalSink,
   orbasin: bracketBasin,
-  orwindow: () => window(false),
-  orshelfwindow: () => window(true),
+  orwindow: () => casement(false),
+  orshelfwindow: () => casement(true),
   orframes: frames,
+  orcupboard: cupboard,
   orcylinder: cylinder,
   orbin: pedalBin,
   orcoat: coatAndApron,

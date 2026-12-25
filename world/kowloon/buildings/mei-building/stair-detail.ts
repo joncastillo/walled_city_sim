@@ -14,6 +14,7 @@ import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { sinkGrout } from '../../../../materials/grout'
 import { landingTiles } from './landing-floor'
 import { railGrip } from '../../../../components/architecture/rail-grip'
+import { newelPost } from '../../../../components/architecture/newel-post'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 import { upperStair } from './stair-upper'
@@ -121,6 +122,13 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
   })
 
+  flightRail(g, n, entry)
+}
+
+// The red handrail and painted steel infill of storey n.
+function flightRail(g: T.Group, n: number, entry: number) {
+  const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
+  const head = entry - 8 * tread, lip = .06
   about(g, 'home-core-rail', () => {
     const za = mid - .045, zb = mid + .045, up = .86
     const hA = (x: number) => Math.min(half + up, low + (entry - x) / tread * rise + up + .03)
@@ -139,6 +147,18 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     const red = g.children.length
     if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
     for (const part of g.children.slice(red)) handled(part)
+    // On the clinic landing the rail swings round from the flight arriving to the flight leaving, over a newel.
+    if (n === 7) {
+      const turned = new T.Group(), x = entry + .075
+      railGrip(turned, [[entry - .02, low + up + .03, zb], [x - .02, low + up + .032, mid + .032], [x, low + up + .033, mid], [x - .02, low + up + .032, mid - .032], [entry - .02, low + up + .03, za]], .031)
+      handled(turned)
+      dressUpper(turned, 'rail', n)
+      const newel = newelPost(aged('#4b5546'), up)
+      newel.position.set(x - .012, low + .001, mid)
+      dressUpper(newel, 'infill', n)
+      for (const part of [turned, newel]) part.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(turned, newel)
+    }
     const collar = aged('#5a3a2a')
     for (const [from, to, z, at] of [[entry - .55, head + .3, za, hA], [turn + .42, end - .32, zb, hB]] as const) for (let k = 0; k < 3; k++) {
       const x = from + (to - from) * k / 2, a = x - .016, b = x + .016

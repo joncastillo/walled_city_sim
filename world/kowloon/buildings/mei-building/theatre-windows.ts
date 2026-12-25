@@ -3,7 +3,7 @@
 // inferred; no photo shows this room.
 import * as T from 'three'
 import { cloth, flat, material, Parts, texture, type XYZ } from '../../../../components/props/parts'
-import { cotton } from '../../../../components/household/theatre/fittings'
+import { cotton } from '../../../../components/household/theatre/cotton'
 import { enamel, glass, lifted, rubber } from '../../../../components/household/theatre/finishes'
 import type { theatreRoom } from './theatre-room'
 
