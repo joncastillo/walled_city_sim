@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
-// An iron grille seen into from the lane, with the foot of a stair behind it (the top left of P24).
+// A barred steel window frame seen into from the lane, with the foot of a stair behind it (the top left of P24).
 // It faces +z with the wall face at z = 0 and the floor at y = 0, and is closed on every side behind, so it can
 // stand in an opening of grilleOpening size cut by openWall with open: true. It is not placed in the map yet.
 export const grilleOpening = { w: .56, h: 2 }
@@ -62,38 +62,26 @@ export function stairGrille(o: T.Object3D, seed: number) {
     const x = head[0] + (foot[0] - head[0]) * t, y = head[1] + (foot[1] - head[1]) * t
     rod(o, [x, Math.min(y, .5), -.3], [x, y, -.3], .012, '#231c24')
   }
-  // The grille: thin uprights and a rail in a heavy iron frame, set just inside the wall face.
+  // The window frame: black steel with one slim upright and two cross bars, set just inside the wall face.
   const iron = '#1d1822'
-  for (const x of [-w / 2 + .02, -.02, w / 2 - .12]) box(o, [x + (r() - .5) * .008, h / 2, -.03], [.022, h, .022], iron)
-  for (const y of [1.62, h - .1]) box(o, [0, y, -.022], [w, .045, .024], iron)
-  box(o, [w / 2 - .055, h / 2, -.02], [.11, h, .06], '#2a2130')
-  box(o, [-w / 2 + .01, h / 2, -.02], [.02, h, .05], '#2a2130')
-  box(o, [0, h - .02, -.02], [w, .04, .06], '#2a2130')
-  // Thin round bars between the uprights, threaded through two flat rails and bedded in a sill.
-  for (let x = -w / 2 + .075; x < w / 2 - .14; x += .082) {
-    if (Math.abs(x + .02) < .04) continue
-    rod(o, [x, .03, -.026], [x + (r() - .5) * .008, h - .1, -.026], .0065, '#3a2c2a', 8)
-    for (const y of [.55, 1.14]) box(o, [x, y, -.019], [.02, .03, .012], '#54302a')
-  }
-  for (const y of [.55, 1.14]) box(o, [-.02, y, -.02], [w - .1, .026, .01], '#2e2328')
+  box(o, [-.02, h / 2, -.03], [.026, h, .024], iron)
+  for (const y of [.66, 1.56]) box(o, [0, y, -.022], [w, .046, .026], iron)
+  box(o, [w / 2 - .035, h / 2, -.02], [.07, h, .06], '#2a2130')
+  box(o, [-w / 2 + .014, h / 2, -.02], [.028, h, .05], '#2a2130')
+  box(o, [0, h - .025, -.019], [w, .05, .062], '#2a2130')
   box(o, [-.02, .025, -.005], [w - .08, .05, .06], '#57505a')
-  // A chain slung loosely round two bars, shut with a brass padlock.
-  const hang = new T.CatmullRomCurve3([[-.105, 1.035, -.022], [-.07, .975, -.002], [-.02, .945, .002], [.03, .98, -.002], [.062, 1.045, -.022]].map(v => new T.Vector3(...v)))
-  const ring = new T.TorusGeometry(.0105, .0032, 6, 12).scale(1.45, 1, 1), count = Math.round(hang.getLength() / .022)
-  for (let i = 0; i <= count; i++) {
-    const link = new T.Mesh(ring, steel)
-    link.position.copy(hang.getPointAt(i / count))
-    link.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), hang.getTangentAt(i / count))
-    link.rotateX(i % 2 ? Math.PI / 2 : 0)
-    o.add(link)
-  }
-  box(o, [-.02, .9, .006], [.046, .042, .022], '#8a6a30')
-  const shackle = new T.Mesh(new T.TorusGeometry(.017, .0045, 6, 14, Math.PI), steel)
-  shackle.position.set(-.02, .921, .006)
-  o.add(shackle)
+  // Things put by under the stair, hardly lit: a tea chest, a rolled mat, an enamel basin and offcuts of angle iron.
+  box(o, [.14, .165, -.15], [.27, .3, .2], '#2c2420')
+  for (const y of [.03, .16, .295]) box(o, [.14, y, -.046], [.282, .022, .008], '#3c322a')
+  for (const x of [.01, .27]) box(o, [x, .165, -.044], [.022, .29, .008], '#3c322a')
+  rod(o, [-.2, .02, -.13], [-.15, .58, -.19], .05, '#3b3626', 10)
+  for (const y of [.14, .42]) rod(o, [-.19 + y * .087, y, -.133 - y * .1], [-.188 + y * .087, y + .022, -.135 - y * .1], .053, '#1e1a14', 10)
+  const basin = new T.Mesh(new T.CylinderGeometry(.11, .075, .06, 18, 1, true), new T.MeshStandardMaterial({ color: '#76807c', roughness: .4, side: T.DoubleSide }))
+  basin.position.set(.13, .345, -.15); basin.rotation.z = .06; o.add(basin)
+  for (const [x, lean] of [[-.09, .05], [-.06, -.03], [.02, .08]]) rod(o, [x, .02, -.09], [x + lean, .5 + r() * .12, -.11], .008, '#32222a', 5)
   // Old webs, grey with dust, sag across the corners between the bars.
   const web = new T.LineBasicMaterial({ color: '#8d8a92', transparent: true, opacity: .5 }), threads: number[] = []
-  for (const [cx, cy, reach] of [[-w / 2 + .03, h - .12, .2], [w / 2 - .13, h - .12, .16], [-w / 2 + .03, 1.6, .1], [-.02, 1.14, .09]]) {
+  for (const [cx, cy, reach] of [[-w / 2 + .03, h - .06, .2], [w / 2 - .07, h - .06, .16], [-w / 2 + .03, 1.53, .1], [-.02, .64, .09]]) {
     const inward = cx < 0 ? 1 : -1
     const spokes = Array.from({ length: 6 }, (_, i) => { const a = i / 5 * Math.PI / 2, far = reach * (.6 + r() * .6); return [cx + inward * Math.cos(a) * far, cy - Math.sin(a) * far] })
     for (const [x, y] of spokes) threads.push(cx, cy, -.012, x, y, -.012)
@@ -111,9 +99,9 @@ export function stairGrille(o: T.Object3D, seed: number) {
     box(o, [s * (w / 2 + .018), y, -.008], [.075, .032, .012], '#2a2130')
     rod(o, [s * (w / 2 + .038), y, -.002], [s * (w / 2 + .038), y, .009], .008, steel, 8)
   }
-  for (const x of [-w / 2 + .02, -.02, w / 2 - .12]) for (const y of [.55, 1.14, 1.62]) rod(o, [x, y, -.02], [x, y, -.008], .0065, steel, 8)
+  for (const y of [.66, 1.56]) rod(o, [-.02, y, -.018], [-.02, y, -.004], .0075, steel, 8)
   // Rust at the joints.
-  for (const x of [-w / 2 + .02, -.02, w / 2 - .12]) for (const y of [1.62, h - .1]) box(o, [x, y, -.006], [.03, .05, .006], '#4a2a26')
+  for (const y of [.66, 1.56]) for (const x of [-w / 2 + .04, -.02, w / 2 - .085]) box(o, [x, y, -.007], [.03, .05, .006], '#4a2a26')
 }
 
 // The steel drum P24 shows standing in front of the grille. Kept separate, so a doorway can be left clear.

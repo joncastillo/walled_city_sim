@@ -21,6 +21,8 @@ import { foldingTable } from '../../../components/household/folding-table'
 import { standFan } from '../../../components/household/stand-fan'
 import { shrine } from '../../../components/household/shrine'
 import { basinStack } from '../../../components/props/basin-stack'
+import { workStool } from '../../../components/household/work-stool'
+import { stoveBench } from '../../../components/household/stove-bench'
 import { troughSink } from '../../../components/household/trough-sink'
 import { hungTube } from '../../../components/household/hung-tube'
 import { radio } from '../../../components/household/radio'
@@ -36,6 +38,7 @@ import { oldHome } from './old-home'
 import { meiExtras } from './mei-extras'
 import { clinicProps } from '../../../components/household/clinic-things'
 import { surgeryProps } from '../../../components/household/surgery'
+import { surgeryProps as surgeryThings } from '../../../components/household/surgery-things'
 import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { brothelProps } from '../../../components/household/brothel'
@@ -180,6 +183,9 @@ const kinds: Record<string, () => T.Object3D> = {
   cage: () => group(g => set(g, birdCage(), 2.2)),
   shrine: () => group(g => set(g, shrine(), 1.5)),
   basinstack: () => group(g => { g.userData.doc = narrated('tubstack'); g.add(basinStack()) }),
+  workstool: () => group(g => { g.userData.doc = narrated('stool'); g.add(workStool()) }),
+  stovesteam: () => group(g => { g.userData.doc = narrated('stove'); g.add(stoveBench(true, 2)) }),
+  stovepot: () => group(g => { g.userData.doc = narrated('stove'); g.add(stoveBench(false, 5)) }),
   washsink: () => group(g => { g.userData.doc = narrated('sink'); g.add(troughSink()) }),
   // A lit batten close under a 2.52 m ceiling, long side along x, with its ceiling hooks and the soot above it.
   roomtube: () => group(g => {
@@ -273,7 +279,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     // What has been modelled afresh needs none of the older prop or the fittings added to it.
     const anew = remade[kind]?.(Math.abs(Math.round(x * 31 + z * 17 + y)))
     const prop = oldHome[kind] ? undefined : draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
-    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? surgeryProps[kind] ?? drawnProps[kind] ?? clinicProps[kind] ?? dumplingThings[kind]
+    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? surgeryProps[kind] ?? surgeryThings[kind] ?? drawnProps[kind] ?? clinicProps[kind] ?? dumplingThings[kind]
     if (!anew && !prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
     if (!anew && !prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.

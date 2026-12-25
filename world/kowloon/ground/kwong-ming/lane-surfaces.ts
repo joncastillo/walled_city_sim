@@ -15,7 +15,7 @@ import { roomGlow } from '../../../../components/architecture/opening-light'
 import { hungRags } from '../../../../components/household/hung-rags'
 import { wornSteps } from '../../../../components/architecture/worn-steps'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
-import { gatePost } from '../../../../components/architecture/gate-post'
+import { gatePost, stepFlight } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
@@ -427,6 +427,8 @@ function metalGate(o: T.Group) {
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
   o.add(post)
+  // Outside the squashed group, so the treads keep their depth.
+  const steps = new T.Group(); steps.position.x = post.position.x; stepFlight(steps, 143); o.add(steps)
   gateIronwork(o)
 }
 
@@ -606,7 +608,7 @@ function grilleBay(o: T.Group) {
   veil.position.set(0, h / 2, .139); o.add(veil)
   // Rags and torn wrappings, knotted to the head rail and left to rot.
   const r = random(245)
-  const cloths = ['#4a3040', '#5c3c54', '#6a5460', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .03 * (i % 2) }))
+  const cloths = ['#b8b0a8', '#5c3c54', '#9c9490', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .03 * (i % 2) }))
   for (let i = 0; i < 19; i++) {
     const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .02 - r() * .05
     const rag = new T.Mesh(tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r), cloths[i % 5])
