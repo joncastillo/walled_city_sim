@@ -5,6 +5,7 @@ import { westDoorway } from './west-doorway'
 import { westCorner } from './west-corner'
 import { westLitter } from './west-litter'
 import { recessLintel, recessWear } from './wall-wear'
+import { wornBlock, wornConcrete } from '../../../../components/architecture/worn-stone'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
@@ -86,7 +87,8 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
   const wall=wallFinish('exterior',68,'#aca28f',.89)
   const dark=wallFinish('exterior',29,'#777467',1.04)
   // After moma96: the pier south of the west door is black with old grime, and the door sills are dark wet stone.
-  const sooted=wallFinish('exterior',31,'#68645a',.92), sill=wallFinish('exterior',47,'#46453e',.8)
+  const sooted=wallFinish('exterior',31,'#68645a',.92), sill=wornConcrete(47,'#45433b')
+  const render=wallFinish('cement',47,'#6a665c',1.1)
   const rust=aged('#73583d'), steel=aged('#58615c')
   const black=new T.MeshStandardMaterial({color:'#1d1f1f',roughness:.55,metalness:.3})
   for(const [side,depth,a,b,door] of [[-1,.63,westRecess.start,westRecess.end,westRecess.door],[1,.54,-10.66,-7.1,-9.68]]) {
@@ -99,22 +101,42 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
       shadeLift(piece,.09,side<0&&i>0)
     }
     recessLintel(g,side*(1.5-depth),side,door,side<0?black:undefined)
-    tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
+    shadeLift(tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall'),.09)
+    // A doorstep, its arrises worn round and knocked. `from` and `to` are distances from the middle of the lane.
+    const step = (from: number, to: number, high: number, seed: number) => {
+      const block = wornBlock(to-from,high,.904,sill,seed,.016)
+      block.position.set(side*(from+to)/2,.002+high/2,door)
+      g.add(tag(block, 'lane-steel-door'))
+      shadeLift(block,.09,true)
+      return block
+    }
     // The west door stands open (west-doorway.ts); only its sill is built here.
     if (side < 0) {
-      shadeLift(tag(box(g,[side*1.055,.212,door],[.71,.419,.908],sill), 'lane-steel-door'),.12,true)
+      step(.7,1.41,.419,47)
       continue
     }
+    // The leaf stands on its step, whose top is just under the foot of the door.
+    step(.76,1.184,.213,48)
     const gate=steelDoor(.806,2.06,'gate','#c9c2b0')
     gate.position.set(side*1.16,.22,door)
     gate.rotation.y=-side*Math.PI/2
     g.add(tag(gate, 'lane-steel-door'))
     const frame = g.children.length
-    for (const offset of [-.43,.43])
-      box(g,[side*1.08,1.27,door+offset],[.25,2.08,.054],rust)
-    shadeLift(box(g,[side*1.055,.212,door],[.71,.419,.908],sill),.12,true)
+    // Rendered reveals each side, running back from the face of the wall.
+    for (const offset of [-.4335,.4335])
+      box(g,[side*1.0675,1.256,door+offset],[.225,2.074,.051],render)
     // Solid lining behind the door keeps the recess closed.
-    box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
+    box(g,[side*1.212,1.256,door],[.05,2.074,.912],dark)
+    // An angle iron frame screwed over the edges of the opening, rusted through at the feet.
+    for (const offset of [-.43,.43]) {
+      box(g,[side*.951,1.351,door+offset],[.006,1.884,.046],steel)
+      box(g,[side*.951,.314,door+offset],[.006,.19,.046],rust)
+      for (const y of [.27,.74,1.22,1.7,2.18])
+        rod(g,[side*.948,y,door+offset],[side*.943,y,door+offset],.0075,rust,8)
+    }
+    box(g,[side*.951,2.271,door],[.006,.04,.812],steel)
+    for (const offset of [-.3,0,.3])
+      rod(g,[side*.948,2.271,door+offset],[side*.943,2.271,door+offset],.0075,rust,8)
     for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')
     for (const part of [gate, ...g.children.slice(frame)]) shadeLift(part,.12)
   }
