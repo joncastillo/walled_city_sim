@@ -1,9 +1,9 @@
-"""Rent cheap machines for the Fable-only zone. At most MAX (6, owner 2026-12-25; it was 15) with the label walledcity-fable, each at or under 0.070 USD an hour.
+"""Rent cheap machines for the Fable-only zone. At most MAX (15, owner 2026-12-26; it was 6 on 2026-12-25) with the label walledcity-fable, each at or under 0.070 USD an hour.
 Usage: rent_fable.py [count]
 The disk is DISK GB: the work uses 6 to 8 GB, and a disk is billed by the hour even while the machine is stopped."""
 import json, os, pathlib, sys, urllib.request
 HERE = pathlib.Path(__file__).resolve().parent
-MAX, LABEL, DISK = 6, 'walledcity-fable', 24
+MAX, LABEL, DISK = 15, 'walledcity-fable', 24
 h = {'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI'], 'Content-Type': 'application/json', 'User-Agent': 'vast-client'}
 def call(method, path, body=None):
     r = urllib.request.Request('https://console.vast.ai' + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers=h)

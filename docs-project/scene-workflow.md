@@ -303,7 +303,7 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
    18% disk and 7% data transfer. A stopped machine still pays for its disk,
    so use it or destroy it. Rent a small disk (`rent.py` asks for 24 GB; the
    work uses 6 to 8). Prefer a few long-lived machines: each new one spends
-   15 to 20 paid minutes on setup. At most 6 machines (owner, 2026-12-25).
+   15 to 20 paid minutes on setup. At most 15 machines (owner, 2026-12-26; it was 6 the day before).
 
 ## Splitting work across rented agents
 
