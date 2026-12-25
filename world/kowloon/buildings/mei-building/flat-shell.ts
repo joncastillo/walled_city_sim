@@ -12,6 +12,8 @@ export type Mark = { kind: 'grease' | 'damp' | 'seep' | 'rub' | 'hands' | 'soot'
 export type Face = {
   // Left and right ends of the face as seen by someone looking at it.
   from: Point, to: Point, holes?: Hole[], marks?: Mark[], seed: number,
+  // Wear that belongs to this wall's own fittings, painted last. ppm is pixels to the metre; y runs down from the top.
+  over?: (c: CanvasRenderingContext2D, ppm: number) => void,
 }
 export type Scheme = {
   // The paint above and on the dado, the dado's height, the older coat and the render under it.
@@ -205,6 +207,7 @@ function paintFace(face: Face, scheme: Scheme, length: number) {
     // Round each opening: hands and draughts darken the edges.
     for (const hole of face.holes ?? []) for (const side of hole.u) for (let i = 0; i < 9; i++)
       blob(c, X(side) + (r() - .5) * 40, Y(.8 + r() * .7), 24, 60, '#24170c', .13)
+    face.over?.(c, ppm)
     grain(c, w, h, .13)
   })
   const bump = relief(w, h, c => {
