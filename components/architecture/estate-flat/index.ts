@@ -338,10 +338,10 @@ export function estateFlats(seed = 1) {
     // The sky caught in the panes: paler toward the head, with the slanting bands of old, uneven sheet glass.
     const sky = canvasMap(128, 128, c => {
       const g = c.createLinearGradient(0, 0, 0, 128)
-      g.addColorStop(0, 'rgba(196,214,228,.5)'); g.addColorStop(.55, 'rgba(150,170,182,.2)'); g.addColorStop(1, 'rgba(92,96,88,.24)')
+      g.addColorStop(0, 'rgba(120,140,156,.42)'); g.addColorStop(.55, 'rgba(96,112,124,.18)'); g.addColorStop(1, 'rgba(92,96,88,.24)')
       c.fillStyle = g; c.fillRect(0, 0, 128, 128)
-      for (const [x, w, a] of [[14, 26, .11], [58, 6, .09], [92, 34, .05]]) {
-        c.fillStyle = `rgba(222,232,240,${a})`
+      for (const [x, w, a] of [[14, 26, .05], [58, 6, .04], [92, 34, .025]]) {
+        c.fillStyle = `rgba(190,204,216,${a})`
         c.beginPath(); c.moveTo(x + 46, 0); c.lineTo(x + 46 + w, 0); c.lineTo(x + w, 128); c.lineTo(x, 128); c.fill()
       }
       const grime = c.createLinearGradient(0, 104, 0, 128)

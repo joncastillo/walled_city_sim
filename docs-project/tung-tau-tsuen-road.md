@@ -167,6 +167,15 @@ Scores are from a separate checker (Sonnet 5.6) against those photographs.
 | Market stalls | invented | 30 | Sparse, identical tables |
 | Market people | invented | 27 | Stiff, arms down |
 
+## Estate front in depth (2026-12-25)
+
+The flats over the shops and the slab's lengths are no longer painted on a flat face. `north-block/estate-front.ts`
+builds walls with openings; `components/architecture/estate-flat` builds the recessed steel casements, louvres,
+glass, curtains, balconies with rails, window coolers, sill clutter, washing and stain marks, merged by material. The
+end bays have built screen blocks. Lighter graphics keep the painted front. The balconies (two 3.2 m bays in every
+four), window grilles, curtains, colours and every household's things are invented: no 1989 view of the front is
+close enough to show them. No photograph is used as a texture.
+
 ## Invention
 
 Shop names, goods, keepers and where each vehicle stands are invented unless a row above cites a photo.
