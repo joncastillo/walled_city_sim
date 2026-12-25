@@ -31,7 +31,8 @@ type Pose = {
 // A person posed once, for a caller that moves only small things on them.
 export function figure(p: Pose) {
   const g = new T.Group()
-  const { model, bones, reach, close, shape, tip, wrap, fingerTo, jointsIn, update } = person(p.who, { top: p.top, bottom: p.bottom ?? '#33332f' })
+  const self = person(p.who, { top: p.top, bottom: p.bottom ?? '#33332f' })
+  const { model, bones, reach, close, shape, tip, wrap, fingerTo, jointsIn, update } = self
   model.position.y = p.y ?? 0
   // The cast faces -Z as loaded.
   model.rotation.y = Math.PI
@@ -61,7 +62,7 @@ export function figure(p: Pose) {
     o.frustumCulled = true
   })
   // bones: for the props a caller fits to the pose.
-  return Object.assign(g, { bones, model, reach, close, shape, tip, wrap, fingerTo, jointsIn, update })
+  return Object.assign(g, { self, bones, model, reach, close, shape, tip, wrap, fingerTo, jointsIn, update })
 }
 
 export const roomPeople: Record<string, () => T.Object3D> = {

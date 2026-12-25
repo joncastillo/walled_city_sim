@@ -447,7 +447,10 @@ def doors():
             tube('chrome', [(x, c + .15, -W + .1), (x, d - .2, -W + .1)], .019, 6)
         box('floor', (mid, .40, -W + .24), (b - a - .06, .05, .36))
         box('floor', (mid, .60, -W + .60), (b - a - .06, .05, .34))
-        box('alu', (mid, .431, -W + .075), (b - a - .08, .012, .03))
+        box('alu', (mid, .434, -W + .075), (b - a - .08, .012, .03))
+
+
+HATCHES = (('K', -1.9, -.75, .42, .86), ('K', .35, 1.05, .42, .86), ('L', -2.3, -1.6, .44, .84), ('L', 1.55, 2.35, .44, .84))
 
 
 def mouldings():
@@ -488,10 +491,12 @@ def mouldings():
                     continue
                 if y0 < 2 and (arch_floor(x) > SILL or inside_opening(seg, x, 1.0)):
                     continue
+                if y0 < 2 and y1 < .95 and any(h[0] == seg and h[1] - .01 < x < h[2] + .01 for h in HATCHES):
+                    continue
                 bar('gap', seg, x - .0022, x + .0022, y0, y1, .002, .004)
     # Hatches low on the flanks: battery box, fuel filler and the stair-side locker.
-    for seg, a, b, c, d in (('K', -1.9, -.75, .42, .86), ('K', .35, 1.05, .42, .86), ('L', -2.3, -1.6, .44, .84), ('L', 1.55, 2.35, .44, .84)):
-        for r in ((a, b, c, c + .006), (a, b, d - .006, d), (a, a + .006, c + .006, d - .006), (b - .006, b, c + .006, d - .006)):
+    for seg, a, b, c, d in HATCHES:
+        for r in ((a, b, c, c + .006), (a, b, d - .006, d), (a, a + .006, c + .009, d - .009), (b - .006, b, c + .009, d - .009)):
             bar('gap', seg, *r, .0035, .004)
         for x in (a + .08, b - .08):
             bar('alu', seg, x - .03, x + .03, d - .055, d - .035, .012, .012)
@@ -594,14 +599,14 @@ def running_gear():
 
 def floor_plan(mat, x0, x1, y, half):
     """A floor slab that runs between the wheel wells and only beside them where there is no wheel."""
-    box(mat, ((x0 + x1) / 2, y, 0), (x1 - x0, .05, 1.18))
+    box(mat, ((x0 + x1) / 2, y, 0), (x1 - x0, .05, 1.176))
     gaps = [(a - ARCH_R - .03, a + ARCH_R + .03) for a in AXLES]
     x = x0
     for g0, g1 in gaps + [(x1, x1)]:
         end = min(g0, x1)
         if end - x > .05:
             for s in (-1, 1):
-                box(mat, ((x + end) / 2, y, s * (.59 + half) / 2), (end - x, .05, half - .59))
+                box(mat, ((x + end) / 2, y, s * (.592 + half) / 2), (end - x, .05, half - .592))
         x = max(x, g1)
 
 
@@ -615,7 +620,7 @@ def seat(x, y, z, wide):
     box('seat', (x - .215, y + .70, z), (.085, .50, wide), .028, turn=('Z', .09))
     tube('chrome', [(x - .235, y + .93, z - wide / 2 + .03), (x - .25, y + 1.005, z - wide / 2 + .07),
                     (x - .25, y + 1.005, z + wide / 2 - .07), (x - .235, y + .93, z + wide / 2 - .03)], .014, 5, caps=False)
-    box('under', (x - .02, y + .2, z), (.05, .4, .05))
+    box('under', (x - .02, y + .197, z), (.05, .406, .05))
 
 
 def person(x, y, z, shirt, turn=0.0, standing=False):
@@ -641,8 +646,8 @@ def saloon():
         box('floor', c, s)
     for x in AXLES:
         for s in (-1, 1):
-            box('lining', (x, 1.14, s * .88), (1.34, .06, .54), .02)
-            box('lining', (x, .945, s * .595), (1.34, .36, .02))
+            box('lining', (x, 1.14, s * .88), (1.33, .06, .54), .02)
+            box('lining', (x, .94, s * .595), (1.33, .37, .02))
     # Upper deck: nine rows each side, an aisle between.
     for i in range(9):
         x = -4.35 + i * .96
@@ -663,11 +668,11 @@ def saloon():
         tube('chrome', [(-4.6, y, s), (4.3, y, s)], .015, 6)
     for y in (2.44, 4.30):
         for i in range(6):
-            box('lamp', (-3.8 + i * 1.4, y, 0), (.5, .03, .14), .008)
+            box('lamp', (-3.8 + i * 1.4, y - .004, 0), (.5, .03, .14), .008)
     # Stairs rising forward to aft behind the driver.
     for i in range(8):
         box('floor', (4.0 - i * .22, .86 + i * .21, .66), (.24, .04, .78))
-        box('lining', (3.9 - i * .22, .77 + i * .21, .66), (.03, .17, .78))
+        box('lining', (3.9 - i * .22, .77 + i * .21, .66), (.03, .17, .772))
         box('alu', (4.115 - i * .22, .886 + i * .21, .66), (.02, .008, .76))
     tube('chrome', [(4.2, 1.6, .26), (2.2, 3.4, .26)], .02, 6)
     # The driver's cab on the right: partition, dash, wheel, column and seat.
@@ -689,7 +694,7 @@ def saloon():
     box('seat', (3.99, 1.55, .55), (.09, .62, .48), .035)
     person(4.28, .84, .55, 'uniform')
     box('black', (4.23, 2.145, .55), (.2, .045, .2), .015)   # the driver's cap
-    box('under', (4.3, 1.12, 0), (1.3, .6, .42), .08)        # engine cover beside the driver
+    box('under', (4.3, 1.12, 0), (1.3, .6, .414), .08)        # engine cover beside the driver
     box('floor', (4.45, .74, .0), (1.2, .05, 1.16))
     # A few riders.
     for x, y, z, c in ((-4.3, 2.545, -.78, 'cloth'), (-2.4, 2.545, .8, 'uniform'), (-.5, 2.545, -.55, 'trousers'),
@@ -733,15 +738,15 @@ def front_and_rear():
     fx = lambda z: surf('F', z, 1.0)[0].x
     # Radiator grille: a dark recess, a frame and horizontal slats with two uprights.
     gx = XF + BOW + .004
-    box('gap', (gx - .005, .93, 0), (.04, .62, 1.22))
+    box('gap', (gx - .007, .93, 0), (.036, .62, 1.232))
     for y in (.612, 1.248):
-        box('black', (gx + .022, y, 0), (.05, .035, 1.29), .008)
+        box('black', (gx + .022, y, 0), (.05, .035, 1.30), .008)
     for z in (-.628, .628):
-        box('black', (gx + .022, .93, z), (.05, .60, .035), .008)
+        box('black', (gx + .019, .93, z), (.044, .59, .035), .008)
     for i in range(10):
         box('black', (gx + .026, .66 + i * .06, 0), (.022, .022, 1.2), .004)
     for z in (-.2, .2):
-        box('black', (gx + .042, .93, z), (.012, .60, .03), .003)
+        box('black', (gx + .042, .93, z), (.012, .582, .03), .003)
     revolve('chrome', (gx + .048, 1.16, 0), (1, 0, 0), [(.06, 0), (.055, .012), (.02, .016), (.0, .016)], 14)
     for s in (-1, 1):
         x = fx(s * .87)
@@ -789,7 +794,7 @@ def front_and_rear():
             lamp((XR - .03, y, s * .95), .052, m, n=(-1, 0, 0))
         box('lens_red', (XR - .016, .58, s * .9), (.02, .07, .12), .006)
         box('lens_red', (XR - .015, 2.53, s * .9), (.02, .05, .09), .006)
-    box('black', (XR - .008, .78, 0), (.016, .17, .56), .005)
+    box('black', (XR - .010, .78, 0), (.016, .17, .56), .005)
     plane('letters', (XR - .019, .78, 0), (-1, 0, 0), .50, .13, cell(0, 372, 440, 112))
     box('rubber', (XR - .006, 2.66, 0), (.024, .36, .54), .01)
     plane('blind', (XR - .022, 2.66, 0), (-1, 0, 0), .46, .30, cell(736, 0, 272, 200))
@@ -798,7 +803,7 @@ def front_and_rear():
     tube('red', pts, .072, 8)
     tube('rubber', [p + Vector((p.x + 4.85, 0, p.z)).normalized() * .070 for p in pts], .02, 5)
     # Engine bay flap on the tail.
-    for r in ((-.72, .72, 1.24, 1.246), (-.72, .72, 1.45, 1.456), (-.72, -.714, 1.246, 1.45), (.714, .72, 1.246, 1.45)):
+    for r in ((-.72, .72, 1.24, 1.246), (-.72, .72, 1.45, 1.456), (-.72, -.714, 1.249, 1.447), (.714, .72, 1.249, 1.447)):
         bar('gap', 'B', *r, .0035, .004)
 
 
@@ -810,7 +815,7 @@ def fittings():
         q = [surf(seg, v, y, .006)[0] for v, y in ((a, c), (b, c), (b, d), (a, d))]
         uv = [(1, 0), (0, 0), (0, 1), (1, 1)] if left else [(0, 0), (1, 0), (1, 1), (0, 1)]
         face('advert', q, out=(0, 0, -1 if left else 1), uvs=uv)
-        for r in ((a - .02, b + .02, d, d + .02), (a - .02, b + .02, c - .02, c), (a - .02, a, c, d), (b, b + .02, c, d)):
+        for r in ((a - .02, b + .02, d, d + .02), (a - .02, b + .02, c - .02, c), (a - .02, a, c + .003, d - .003), (b, b + .02, c + .003, d - .003)):
             bar('alu', seg, *r, .012, .012)
     # Fleet number on each flank, side route box by the front door, side repeaters and fuel cap.
     plane('letters', (4.40, 2.90, -W - .006), (0, 0, -1), .34, .085, cell(440, 256, 240, 60))
@@ -819,7 +824,7 @@ def fittings():
     plane('blind', (3.45, 2.66, -W - .02), (0, 0, -1), .44, .29, cell(736, 0, 272, 200))
     for x, y in ((4.93, 1.15), (.0, .62), (-4.9, 1.1)):
         for s in (-1, 1):
-            box('lens_amber', (x, y, s * (W + .012)), (.1, .06, .024), .008)
+            box('lens_amber', (x, y, s * (W + .011)), (.1, .06, .018), .008)
     revolve('black', (.9, .62, W), (0, 0, 1), [(.075, 0), (.07, .02), (.03, .026), (.0, .026)], 14)
     # Roof hatches and vents.
     for x in (-3.2, -.3, 2.4):

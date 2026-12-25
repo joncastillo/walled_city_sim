@@ -1,3 +1,5 @@
+import { study5Edges, study5Taken } from './study5'
+import { study5Upper, study5UpperCells } from './study5-upper'
 import { counter as grocer } from '../../../shops/grocer'
 import { counter as clinic } from '../../../shops/clinic'
 import { counter as herbs } from '../../../shops/herbalist'
@@ -33,7 +35,7 @@ import { signBand } from './sign-band'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
 import { study5Cells, study5Front } from './study5-front'
-import { study5Edges, study5Taken } from './study5'
+import { girardCells, girardFloors } from './girard-floors'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -166,11 +168,15 @@ export function frontage(g: T.Group) {
   roadUnits(g)
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
+  study5Front(g, cells)
+  study5Upper(g)
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
-  study5Edges(g)
+  // The floors read from Girard's photograph (public/references/study-5.jpg).
+  study5Front(g, cells)
+  girardFloors(g, cells)
   cages(g, fronts, cells, low)
-  upperDressing(g, cells, low, study5Cells)
+  upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells]))
   stock(g)
   roadPieces(g, cells)
   roofline(g, cells, low)
@@ -305,7 +311,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => o.userData.hung || String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
-    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level)) continue
+    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level) || girardCells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
@@ -362,6 +368,8 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   }
   // Short links between neighbouring buildings, where no sign hangs.
   for (const side of [-1, 1]) for (const [bay, level] of [[1.5, 6], [3.5, 8]] as const) {
+    // The rusted riser of girard-floors.ts stands where the link between bays 6 and 7 would go.
+    if (side === 1 && bay === 1.5) continue
     const x = side * (gateHalfWidth + (bay + .5) * bayWidth), cell = cells.find(c => c.level === level && Math.abs(c.x - x) < bayWidth)!
     const box3 = new T.Box3(new T.Vector3(x - .7, cell.y, cell.z - 1), new T.Vector3(x + .7, cell.y + 2.2, cell.z))
     if (!signs.some(s => s.intersectsBox(box3))) fronts.link(x, cell.y, cell.z, 1.2, bay * 41 + level)

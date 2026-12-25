@@ -7,7 +7,7 @@ import blackNotice from './black-notice.webp?url'
 // Old painted boards screwed flat to a wall (study-14). Each face is one picture file, painted off this machine.
 // Centred on the origin, facing +z, the back face at -depth / 2.
 const boards = {
-  'wo-hing': { url: woHing, width: .28, height: .88, edge: '#b3ab98' },
+  'wo-hing': { url: woHing, width: .34, height: 1.07, edge: '#b3ab98' },
   side: { url: sideBoard, width: .15, height: .92, edge: '#a89e88' },
   notice: { url: blackNotice, width: .36, height: 1.2, edge: '#6c685c' },
 }

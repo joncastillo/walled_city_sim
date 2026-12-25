@@ -10,42 +10,22 @@ import { runningWater } from './running-water'
 import { bucketAt, clearOfBucket, railDrips, standpipeBucket } from './standpipe-bucket'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
-import { standpipeWall } from './standpipe-wall'
+import { standpipeWall, stucco } from './standpipe-wall'
 import { standpipePost } from './standpipe-post'
 import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
 import { standpipeDoorway } from './standpipe-doorway'
 import { standpipeOverhead } from './standpipe-overhead'
+import { standpipeBeam } from './standpipe-beam'
 import { standpipeBundle } from './standpipe-bundle'
 import { standpipeLitter } from './standpipe-litter'
+import { standpipeYard } from './standpipe-yard'
+import { standpipeFloor } from './standpipe-floor'
 import { rubble } from '../../../../components/props/worn-stone'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
-
-// Scuffed blue plastic, pale where it has been knocked and dirty round the foot.
-// Two leaves in an angle-iron frame: a meeting stile, hinges, rivets, a drawn bolt and a padlock.
-function gateFittings(g: T.Group, gate: T.Material) {
-  const frame = aged('#4a3b2a'), stud = aged('#8a7a62'), brass = aged('#a8863c')
-  for (const x of [-1.11, .09, .16, 1.13]) box(g,[x,1.243,.67],[.05,2.102,.036],frame)
-  for (const y of [.2,.86,1.62,2.285]) for (const [a,b] of [[-1.11,.09],[.16,1.13]]) {
-    box(g,[(a+b)/2,y,.664],[b-a,.062,.022],frame)
-    for (let x=a+.06;x<b-.02;x+=.13) rod(g,[x,y,.654],[x,y,.641],.011,stud,8)
-  }
-  for (const x of [-1.115,1.135]) for (const y of [.42,1.24,2.06]) {
-    rod(g,[x,y-.07,.645],[x,y+.07,.645],.019,frame,10)
-    box(g,[x+(x<0?.07:-.07),y,.648],[.13,.05,.008],stud)
-  }
-  rod(g,[-.16,1.2,.63],[.36,1.2,.63],.013,stud,10)
-  for (const x of [-.1,.06,.3]) box(g,[x,1.2,.64],[.032,.06,.035],frame)
-  rod(g,[.3,1.2,.63],[.3,1.265,.62],.009,stud,8)
-  const shackle = new T.Mesh(new T.TorusGeometry(.028,.007,6,14,Math.PI),stud)
-  shackle.position.set(.37,1.172,.625)
-  g.add(shackle)
-  box(g,[.37,1.132,.625],[.082,.074,.03],brass)
-  rod(g,[.37,1.122,.608],[.37,1.122,.613],.008,gate,8)
-}
 
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
@@ -57,24 +37,19 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   back.geometry = cutDoorway(4.14, 3.18, .2)
   box(g,[0,-.063,.45],[4.14,.126,.9],wall)
   // The right-hand side wall is the coarse pinkish render of study-14.
-  const stucco = wallFinish('cement', 97, '#dcc0a6', 1.3)
-  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?stucco:wall))
+  const render = stucco()
+  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?render:wall))
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   standpipeWear(back,sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   standpipeWall(g)
-  const gateFrom = g.children.length
-  const gate=aged('#544c38')
-  box(g,[.01,1.176,.836],[2.25,2.352,.09],'#292820')
-  for(let i=0;i<21;i++){
-    const strip=box(g,[-1.06+.108*i,1.181,.751],[.115,2.349,.033],gate)
-    strip.rotation.y=.41
-  }
-  for(const y of [.167,2.32]) box(g,[.013,y,.689],[2.32,.053,.065],gate)
-  box(g,[.02,.04,.53],[2.37,.08,.325],wall)
-  gateFittings(g,gate)
-  for (const part of g.children.slice(gateFrom)) tag(part, 'lane-standpipe-gate')
+  // The frame of the doorway and the lit room behind it.
+  workshopFrame(g)
+  tag(backWorkshop(g), 'lane-back-workshop')
+  // The folding gate, pier, raised floor and side window behind the taps, then the floor before them.
+  standpipeYard(g)
+  standpipeFloor(g)
   const iron = aged('#8e8774')
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
   // P26: a squared pale block with rounded shoulders stands between the taps.
@@ -112,8 +87,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       g.add(clip)
       box(g,[x+.021,.69,-.43],[.009,.012,.011],galv)
     }
+    // Each climbs close by the curtain before it turns for the sleeve, so that it does not cross the signs.
     if (i !== 1) for (const part of hose(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
-      [-.68-i*.025,.06,-.19],[-.7-i*.025,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
+      [-.68-i*.025,.06,-.19],[-.7-i*.025,1.8,-.133],[-.76-i*.025,2.62,-.34],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
   }
   // A rag knotted round the rail, its tail hanging.
   const rag = new T.MeshStandardMaterial({ color: '#a29a84', roughness: 1, side: T.DoubleSide })
@@ -224,11 +200,12 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
     // They pass over the signs on the right-hand wall.
-    wire(g,[[-2.03,2.72+i*.06,.517],[-1.5,2.55+i*.07,.38],[-.88,v-.123,.23],
+    wire(g,[[-2.03,2.88+i*.022,.517],[-1.6,2.83+i*.033,.42],[-1.25,2.72+i*.045,.32],[-.88,v-.123,.23],
       [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
   }
   for (const part of g.children.slice(high)) tag(part, 'wires')
   standpipeDoorway(g)
+  standpipeBeam(g)
   standpipeOverhead(g)
   standpipeBundle(g)
   standpipeLitter(g)

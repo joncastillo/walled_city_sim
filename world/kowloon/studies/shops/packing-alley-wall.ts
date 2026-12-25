@@ -3,8 +3,7 @@
 // and a shut door with its hinge and bolt strip. It skins the packing shop's right wall (x = WALL) from the
 // front line back to the door. +z is towards the street. Heights and spacing are read from the photo.
 import { T, box, rod, place, random, canvasMap, wire, glow } from './kit'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { art, artMaterial } from './art'
+import { alleySigns, facing, rounded } from './passage-signs'
 import { aged } from '../../../../materials/oxidation'
 import { glossy } from '../../../../materials/shop-reflection'
 
@@ -65,13 +64,6 @@ function cement(z0: number, z1: number, height: number, base: string, seed: numb
   const map = paint(false)
   return new T.MeshStandardMaterial({ map, bumpMap: paint(true), bumpScale: 1.4, roughness: .88 })
 }
-
-// A flat piece facing into the alley, its picture reading towards the street.
-function facing(g: T.Object3D, w: number, h: number, m: T.Material, x: number, y: number, z: number) {
-  return place(g, new T.Mesh(new T.PlaneGeometry(w, h), m), x, y, z, -Math.PI / 2)
-}
-const rounded = (g: T.Object3D, w: number, h: number, d: number, m: T.Material, x: number, y: number, z: number, edge = .006) =>
-  place(g, new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(edge, w / 3, h / 3, d / 3)), m), x, y, z)
 
 function windows(g: T.Object3D) {
   const frame = aged('#1d1c19'), bar = aged('#2a2622'), y = 2.355, high = .37, near = .6, far = -.54
@@ -194,35 +186,7 @@ export function alleyWall(g: T.Object3D) {
   corner.computeVertexNormals()
   place(g, new T.Mesh(corner, arris), SKIN - .004, 1.19, DOOR.near + .075)
 
-  // 西城路 brushed straight onto the render, and a dab of the same red beside the plate.
-  const red = artMaterial('xicheng-road').clone()
-  red.alphaTest = .35
-  red.roughness = .7
-  facing(g, .42, .14, red, SKIN - .003, 1.74, -.3)
-  facing(g, .016, .02, new T.MeshStandardMaterial({ color: '#8e1f28', roughness: .7 }), SKIN - .003, 1.73, -.04)
-
-  // The enamel plate on four screws, standing a few millimetres off the wall.
-  rounded(g, .008, .325, .52, glossy({ color: '#b9b5a8' }, .3), SKIN - .009, 1.72, .26, .003)
-  const plate = art('xicheng-plate', .516, .322)
-  plate.position.set(SKIN - .0145, 1.72, .26)
-  plate.rotation.y = -Math.PI / 2
-  g.add(plate)
-  for (const y of [-.135, .135]) for (const z of [-.234, .234]) {
-    rod(g, [SKIN - .0145, 1.72 + y, .26 + z], [SKIN - .0185, 1.72 + y, .26 + z], .0085, aged('#4a4038'), 12)
-    box(g, [SKIN - .019, 1.72 + y, .26 + z], [.0012, .0026, .012], '#15110e').rotation.x = .5 + z + y
-  }
-
-  // A small rusty iron box screwed up beside the door: lid, hasp and two ears.
-  const iron = aged('#46301f'), lip = aged('#2e2119'), z = -.585
-  rounded(g, .044, .165, .095, iron, SKIN - .023, 1.55, z, .007)
-  rounded(g, .06, .022, .112, lip, SKIN - .031, 1.646, z, .005)
-  box(g, [SKIN - .048, 1.6, z], [.006, .055, .022], lip)
-  place(g, new T.Mesh(new T.TorusGeometry(.008, .0025, 6, 14), aged('#6a5a46')), SKIN - .054, 1.572, z, Math.PI / 2)
-  box(g, [SKIN - .046, 1.52, z], [.003, .012, .06], '#120c08')
-  for (const y of [1.455, 1.675]) {
-    box(g, [SKIN - .004, y, z], [.004, .024, .02], iron)
-    rod(g, [SKIN - .006, y, z], [SKIN - .01, y, z], .0045, aged('#8a7a62'), 8)
-  }
+  alleySigns(g, SKIN)
 
   windows(g)
   door(g)

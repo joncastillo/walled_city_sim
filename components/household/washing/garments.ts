@@ -5,8 +5,8 @@ import * as T from 'three'
 type Corner = [number, number]
 
 // A strip of cloth between four corners (top left, top right, bottom left, bottom right) with creases down it.
-function panel(out: { at: number[], uv: number[], index: number[] }, [a, b, c, d]: Corner[], folds: number, phase: number, lift = 0) {
-  const across = 8, down = 9, base = out.at.length / 3
+function panel(out: { at: number[], uv: number[], index: number[] }, [a, b, c, d]: Corner[], folds: number, phase: number, lift: number, fine: number) {
+  const across = Math.round(8 * fine), down = Math.round(9 * fine), base = out.at.length / 3
   for (let j = 0; j <= down; j++) {
     const v = j / down
     for (let i = 0; i <= across; i++) {
@@ -26,9 +26,9 @@ function panel(out: { at: number[], uv: number[], index: number[] }, [a, b, c, d
   }
 }
 
-function cloth(panels: [Corner[], number, number, number?][]) {
+function cloth(panels: [Corner[], number, number, number?][], fine: number) {
   const out = { at: [] as number[], uv: [] as number[], index: [] as number[] }
-  for (const [corners, folds, phase, lift] of panels) panel(out, corners, folds, phase, lift)
+  for (const [corners, folds, phase, lift = 0] of panels) panel(out, corners, folds, phase, lift, fine)
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(out.at, 3))
   geometry.setAttribute('uv', new T.Float32BufferAttribute(out.uv, 2))
@@ -38,16 +38,17 @@ function cloth(panels: [Corner[], number, number, number?][]) {
 }
 
 // Body with a waist, and two sleeves falling from the shoulders.
-export const shirtShape = () => cloth([
+// fine under 1 makes a coarser mesh, for washing seen only from across a street.
+export const shirtShape = (fine = 1) => cloth([
   [[[-.27, .47], [.27, .47], [-.25, .02], [.25, .02]], 3, .4],
   [[[-.25, .02], [.25, .02], [-.3, -.5], [.29, -.48]], 3, 1.1],
   [[[-.27, .47], [-.19, .24], [-.5, .12], [-.38, -.04]], 1.5, 2.2, .012],
   [[[.19, .24], [.27, .47], [.36, -.06], [.49, .1]], 1.5, .9, .012],
-])
+], fine)
 
 // A waistband and two legs that fall a little apart.
-export const trousersShape = () => cloth([
+export const trousersShape = (fine = 1) => cloth([
   [[[-.3, .5], [.3, .5], [-.33, .2], [.33, .2]], 3, .2],
   [[[-.33, .2], [-.005, .2], [-.36, -.48], [-.11, -.5]], 2, 1.7],
   [[[.005, .2], [.33, .2], [.1, -.49], [.36, -.5]], 2, 2.8, .008],
-])
+], fine)
