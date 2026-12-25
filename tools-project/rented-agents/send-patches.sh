@@ -8,6 +8,7 @@
 # can add patch files and nothing else. The PC reads them with tools-project/rented-agents/from_tx2.py.
 #   bash send-patches.sh MACHINE_ID
 . /workspace/fable/tx2.env
+echo $$ > /workspace/fable/send-patches.pid      # fleet.py stops the old loop by this before it starts a new one
 id="$1"; sent_head=""; sent_edits=""; round=0
 cd /workspace/fable/game || exit 1
 say() { echo "$(date -u +%H:%M:%S) $*"; }

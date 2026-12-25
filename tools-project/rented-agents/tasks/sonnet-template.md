@@ -16,7 +16,7 @@ versions of the same object exist, keep the better parts of both in one.
 
 ## Rules
 
-- Never write `await` at the top level of a file (outside a function): the release build refuses it. Start loading a model when the file is read, keep the promise, and let the maker fill its group when the model is in (see components/vehicles/minibus/index.ts). Shaders must build fast: a finish that calls a noise function (wFbm, fbm) more than about 10 times takes the
+- Surfaces may mix see-through and solid parts where the real thing does: fabrics above all (silk and satin with their sheen, lace, netting, gauze, open knits, a thin shirt against the light), also dirty glass, wire mesh, torn paper and plastic sheet. Use a cut-out for holes and blend only where the real material is truly translucent. Never write `await` at the top level of a file (outside a function): the release build refuses it. Start loading a model when the file is read, keep the promise, and let the maker fill its group when the model is in (see components/vehicles/minibus/index.ts). Shaders must build fast: a finish that calls a noise function (wFbm, fbm) more than about 10 times takes the
   graphics driver minutes to build. Reuse one noise value for several effects. Never write a floor's height or a
   room's position into the shader text as a number: pass it as a uniform, or every floor gets its own slow shader.
 - Two faces must never lie in the same plane and overlap (a lip that runs into another lip, a board flush on a wall,

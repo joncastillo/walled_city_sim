@@ -137,8 +137,10 @@ def sender(i):
     if not TX2.exists(): return 'no TX2 address on this PC'
     to = json.loads(TX2.read_text())
     ssh(i, 'cat > /workspace/fable/send-patches.sh', (HERE / 'send-patches.sh').read_bytes().replace(b'\r', b''), 60)
-    cmd = ('umask 077; read -r U; read -r K; printf "TX2_URL=%%s\\nTX2_KEY=%%s\\n" "$U" "$K" > /workspace/fable/tx2.env; pkill -f "[s]end-patches.sh"; '
-           'nohup bash /workspace/fable/send-patches.sh %s >> /workspace/fable/send-patches.log 2>&1 & sleep 1; pgrep -f "[s]end-patches.sh" >/dev/null && echo sending || echo NOT sending' % i['id'])
+    # The old loop is stopped by its pid: a pkill by name would also hit this very command.
+    cmd = ('umask 077; read -r U; read -r K; printf "TX2_URL=%%s\\nTX2_KEY=%%s\\n" "$U" "$K" > /workspace/fable/tx2.env; P=/workspace/fable/send-patches.pid; '
+           '[ -f $P ] && kill "$(cat $P)" 2>/dev/null; nohup bash /workspace/fable/send-patches.sh %s >> /workspace/fable/send-patches.log 2>&1 < /dev/null & '
+           'sleep 2; kill -0 "$(cat $P 2>/dev/null)" 2>/dev/null && echo sending || echo NOT sending' % i['id'])
     return ssh(i, cmd, (to['url'] + '\n' + to['key'] + '\n').encode(), 60).stdout.decode('utf8', 'replace').strip()
 
 def tx2(*ids):
