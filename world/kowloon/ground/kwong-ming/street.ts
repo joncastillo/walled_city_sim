@@ -155,6 +155,18 @@ async function batchNamed(shell: T.Group, low: boolean) {
   }
 }
 
+// Only the finished batches have fixed world transforms. Live children such as workers and fans still update normally.
+// A phone also stores where their corners are in half the space.
+function settle(root: T.Object3D) {
+  root.updateMatrixWorld(true)
+  root.traverse(o => {
+    if (!(o instanceof T.Mesh) || o.userData.partsOwner !== o.uuid || o.children.length) return
+    for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
+    if (lightGraphics) packBatchPositions(o)
+    o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false
+  })
+}
+
 // A phone cannot hold the street's 150,000 separate meshes until the end: the page is closed while they are built
 // (docs-project/architecture.md, Loading modes). On lighter graphics each stretch is merged as soon as it stands.
 // Left for the end is whatever a later step still has to find mesh by mesh: the lane, for its light map, and Mei's
@@ -162,7 +174,7 @@ async function batchNamed(shell: T.Group, low: boolean) {
 // every piece that stands clear of it, so one corner does not keep thousands of pieces apart until the end.
 // These stay in one piece: demolish() takes a shop canopy whole, and groundPieces() takes the drain covers off the shell.
 const keptWhole = new Set(['lane-overhang', 'lane-drain-cover'])
-function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean) {
+function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part: T.Object3D) => void) {
   const waiting = [...laneAreas().flatMap(area => area.inside.map(box => box.clone().expandByScalar(.2))),
     new T.Box3(new T.Vector3(cleared.west, -Infinity, cleared.north), new T.Vector3(cleared.east, Infinity, cleared.south))]
   const merged: T.Group[] = [], panels: ReturnType<typeof wallPanels> = []
@@ -204,6 +216,9 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean) {
         shell.add(stretch)
         panels.push(...wallPanels(stretch))
         await batchNamed(stretch, low)
+        // Not left for the end, where it all comes on top of the most the page ever holds.
+        settle(stretch)
+        fit?.(stretch)
         merged.push(stretch)
       }
       seen = shell.children.length
@@ -217,10 +232,11 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean) {
   }
 }
 
-export async function street(scene: T.Scene, low: boolean, progress?: (percent: number, label: string) => void) {
+export async function street(scene: T.Scene, low: boolean, progress?: (percent: number, label: string) => void,
+  fit?: (part: T.Object3D) => void) {
   const shell = new T.Group()
   // ?merge=late keeps the one merge at the end there, to compare.
-  const early = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late' ? mergeAsBuilt(shell, scene, low) : null
+  const early = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late' ? mergeAsBuilt(shell, scene, low, fit) : null
   countWhileBuilding(shell)
   await stage('ground and shop fronts')
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
@@ -452,15 +468,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
       mesh.receiveShadow = true
     })
   }
-  // Only the final baked leaves have fixed world transforms. Live children
-  // such as workers and fans still update normally.
-  shell.updateMatrixWorld(true)
-  shell.traverse(o => {
-    if (!(o instanceof T.Mesh) || o.userData.partsOwner !== o.uuid || o.children.length) return
-    for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
-    if (lightGraphics) packBatchPositions(o)
-    o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false
-  })
+  settle(shell)
   countWhileBuilding(null)
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')

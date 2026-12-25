@@ -116,14 +116,16 @@ export async function explore(
   stepFiles(T.DefaultLoadingManager)
   stepBegin('street')
   if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
-  const conflicts = await street(scene, low, progress)
   // On a phone the large pictures are made smaller as each part stands. All at once, at the end, the page held the
   // large and the small copies together and was closed (iPhone 14 Pro Max, 2026-12-25). The rest gives them back.
+  const fits = lightGraphics && !new URLSearchParams(location.search).has('studyCapture')
   const fitPictures = async () => {
-    if (!lightGraphics || new URLSearchParams(location.search).has('studyCapture')) return
+    if (!fits) return
     fitTextures(scene, 512, true, paintLimit)
     await new Promise(resolve => setTimeout(resolve, 100))
   }
+  const conflicts = await street(scene, low, progress,
+    fits && !new URLSearchParams(location.search).has('fitlate') ? part => fitTextures(part, 512, true, paintLimit) : undefined)
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
