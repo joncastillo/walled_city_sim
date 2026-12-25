@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { lashing, weatheredPost } from '../../../../components/household/rooftop-washing'
 import { washing, type Cloth, type Item, type Kind, type Line } from '../../../../components/household/washing/pegged'
 import { aged } from '../../../../materials/oxidation'
 import { stain } from '../../../../materials/stains'
@@ -8,8 +9,8 @@ import { floorY, inner, top } from './plan'
 
 // Washing day on Mei's roof, after the foreground of public/references/blue2.png. The photograph is not of this
 // lot: its rows, colours and kinds of washing are followed, their places here are invented.
-// The lines run parapet to parapet between posts standing on the two copings, so nothing is planted where Mei
-// walks and every hem clears her head. The rows leave a gap round the lashed mast.
+// The lines run parapet to parapet between posts standing on the two copings, and every hem clears Mei's head.
+// Only the pair of props by the south parapet stands on the deck. The rows leave a gap round the lashed mast.
 
 const c = (color: string): Cloth => ({ color })
 const print = (name: string, fit = false): Cloth => ({ print: 'wash-' + name, fit })
@@ -114,6 +115,12 @@ export function roofWashing(parent: T.Group) {
         box(g, [x, y + rail.high - .02, z], [.052, .035, .052], cement)
       }
     }
+  })
+  // A leaning pair of old props, lashed where they cross, takes the weight of the far pole.
+  about(g, 'home-roof-washing-line', () => {
+    weatheredPost(g, [-3.35, y, 2.93], [-2.865, y + 2.635, 2.611], .028)
+    weatheredPost(g, [-2.45, y, 2.93], [-2.935, y + 2.635, 2.549], .026, true)
+    lashing(g, [-2.9, y + 2.445, 2.605], .054, 6)
   })
   // Drips from the wet wash darken the deck under the near rows.
   about(g, 'home-roof-floor', () => {
