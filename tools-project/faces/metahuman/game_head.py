@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image
 import dna
 import glb
+import hair
 
 OPEN = 0.45                     # how far the jaw opens at the game's full 'aa'; 1 is a shout
 CUT = 1.37                      # metres: nothing below this; the shirt hides the neck well above it
@@ -74,7 +75,7 @@ def picture(folder, name, size, channels=3):
     return np.array(image.resize((size, size), Image.Resampling.LANCZOS))
 
 
-def even(skin, strength=0.7):
+def even(skin, strength=0.85):
     """Flatten broad patches of light and colour, such as a portrait's highlights, and keep pores, moles and hair."""
     small = cv2.cvtColor(cv2.resize(skin, (512, 512), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2LAB).astype(np.float32)
     usual = np.median(small[128:384, 128:384].reshape(-1, 3), 0)
@@ -191,12 +192,28 @@ def main(dna_path, maps, cast_path, who, out_path):
                 prim['targets'].append({'POSITION': out.add(deltas[s][pick], 5126, 'VEC3', True),
                                         'NORMAL': out.add(tilt[pick], 5126, 'VEC3')})
             mesh['extras'] = {'targetNames': list(shapes)}
+        place(name, mesh)
+        print('PART', who + name, len(pick), 'vertices', len(triangles), 'triangles', list(shapes))
+        return rest, point_triangles, n
+
+    def place(name, mesh):
         out.doc['meshes'].append(mesh)
         out.doc['nodes'].append({'name': who + name, 'mesh': len(out.doc['meshes']) - 1, 'skin': 0})
         out.doc['nodes'][0].setdefault('children', []).append(len(out.doc['nodes']) - 1)
-        print('PART', who + name, len(pick), 'vertices', len(triangles), 'triangles', list(shapes))
 
-    part('Head', ['head_lod2_mesh'], skin_look, ['blink', 'aa'])
+    def crop(points, triangles, normal):
+        points, normal, uv, triangles, atlas = hair.build(points, triangles, normal, their_eyes[1])
+        nearest = np.array([np.argmin(((head_points - p) ** 2).sum(1)) for p in points])
+        attributes = {'POSITION': out.add(points, 5126, 'VEC3', True), 'NORMAL': out.add(normal, 5126, 'VEC3'),
+                      'TEXCOORD_0': out.add(uv, 5126, 'VEC2'), 'JOINTS_0': out.add(head_joints[nearest], 5121, 'VEC4'),
+                      'WEIGHTS_0': out.add(head_weights[nearest], 5126, 'VEC4')}
+        look = material('Crop', out.picture(who + 'hair', atlas, 88), {'alphaMode': 'MASK', 'alphaCutoff': 0.5,
+                                                                       'doubleSided': True}, 0.55)
+        prim = {'attributes': attributes, 'indices': out.add(triangles.reshape(-1, 1), 5123, 'SCALAR'), 'material': look}
+        place('Hair', {'primitives': [prim]})
+        print('PART', who + 'Hair', len(points), 'vertices', len(triangles), 'triangles')
+
+    crop(*part('Head', ['head_lod2_mesh'], skin_look, ['blink', 'aa']))
     part('Eyes', ['eyeLeft_lod3_mesh', 'eyeRight_lod3_mesh'], eye_look, [])
     part('Mouth', ['teeth_lod3_mesh'], mouth_look, ['aa'])
     part('Lashes', ['eyelashes_lod1_mesh'], lash_look, ['blink'])

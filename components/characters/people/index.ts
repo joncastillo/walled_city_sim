@@ -96,7 +96,13 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   if (slot === 'Bottom') copy.color.set(clothes.bottom ?? '#39383a')
   if (clothes.skin && (slot === 'Head' || slot === 'Limbs')) copy.color.multiply(new T.Color(...clothes.skin))
   if (clothes.hair && (slot === 'Hair' || slot === 'Strands')) copy.color.multiply(new T.Color(...clothes.hair))
-  if (slot === 'Lashes') { copy.alphaTest = .3; copy.side = T.DoubleSide; copy.specularIntensity = 0 }
+  // Lashes and cropped hair are cut out of their pictures (tools-project/faces/metahuman/game_head.py).
+  if (slot === 'Lashes' || slot === 'Crop') {
+    copy.alphaTest = material.alphaTest
+    copy.side = T.DoubleSide
+    copy.specularIntensity = slot === 'Crop' ? .2 : 0
+    copy.roughness = .6
+  }
   if (slot === 'Hair') {
     copy.alphaTest = .012
     copy.transparent = true
