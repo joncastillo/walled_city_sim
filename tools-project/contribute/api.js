@@ -699,10 +699,41 @@ function boardSender(request, env) {
 // Every place is offered (owner, 2026-12-25: all objects, with walls, ceilings and buildings). People's faces are not:
 // another session makes them from photographs.
 const NOT_OFFERED = /\b(faces?|people|cast|characters?)\b/i
-// A task with a higher priority is handed out first. The alley comes first (owner, 2026-12-25 evening), then Mei's
-// building, then the road, then everything else. The words are looked for in the place and the title of an object.
-const PRIORITIES = [[/shops and alley|kwong ming/i, 3], [/mei's building|building 1\b/i, 2], [/tung tau tsuen road/i, 1]]
-const priorityOf = item => (PRIORITIES.find(([words]) => words.test((item.group || '') + ' | ' + (item.title || ''))) || [null, 0])[1]
+// ---- The order of work. A task with a higher priority is handed out first. The owner sets the rules (PUT priorities,
+// read back with GET priorities), so the order changes without a release. Each rule has words, a pattern looked for
+// in "PLACE | TITLE" without regard to case, and a priority from 0 to 9. The first rule that matches decides. A task
+// that no rule matches has priority 0. Until the owner sets rules, these apply (owner, 2026-12-25 evening): in the
+// alley its walls, windows and facades first, then the rest of the alley, then Mei's building, then the road.
+const ALLEY = '^(shops and alley|kwong ming)[^|]*\\|'
+const PRIORITY_RULES = [
+  // Rooms inside Mei's building and a clock on a wall are not the alley's own walls.
+  { words: ALLEY + '.*(/ wall / meis-building|wall clock)', priority: 3 },
+  { words: ALLEY + '.*\\b(walls?|windows?|facades?|frontages?|shop ?fronts?|shutters?|doors?|grilles?|balcon\\w*|awnings?|plaster|piers?|upper block|covered stretch)\\b', priority: 4 },
+  { words: 'shops and alley|kwong ming', priority: 3 },
+  { words: "mei's building|building 1\\b", priority: 2 },
+  { words: 'tung tau tsuen road', priority: 1 },
+]
+// A function that gives the priority of an object of the work board, by the rules in force.
+async function priorities(env) {
+  const found = await env.FILES.get('work/priorities.json')
+  const rules = (found ? (await new Response(found.body).json()).rules : PRIORITY_RULES).map(rule => [new RegExp(rule.words, 'i'), rule.priority])
+  return item => (rules.find(([words]) => words.test((item.group || '') + ' | ' + (item.title || ''))) || [null, 0])[1]
+}
+async function keepPriorities(request, env) {
+  let body
+  try { body = await request.json() } catch { fail(400, 'Send JSON') }
+  const rules = Array.isArray(body?.rules) ? body.rules : null
+  const sound = rule => typeof rule?.words === 'string' && rule.words && rule.words.length <= 300 && Number.isInteger(rule.priority) && rule.priority >= 0 && rule.priority <= 9
+  if (!rules || rules.length > 40 || !rules.every(sound)) fail(400, 'Send { rules: [{ words, priority }] }: at most 40 rules, words up to 300 characters, priority a whole number from 0 to 9')
+  try { rules.forEach(rule => new RegExp(rule.words, 'i')) } catch (problem) { fail(400, 'A pattern cannot be read: ' + problem.message) }
+  const kept = rules.map(rule => ({ words: rule.words, priority: rule.priority }))
+  await env.FILES.put('work/priorities.json', JSON.stringify({ rules: kept }), { httpMetadata: { contentType: 'application/json' } })
+  return json({ rules: kept }, 201)
+}
+async function readPriorities(env) {
+  const found = await env.FILES.get('work/priorities.json')
+  return json(found ? { ...await new Response(found.body).json(), set: true } : { rules: PRIORITY_RULES, set: false })
+}
 // An object with this many tries is left alone even when its tries carry no check score.
 const MOST_TRIES = 12
 // There is no limit on how many offers wait (owner, 2026-12-25). One new board adds at most OFFER_PER_BOARD of them,
@@ -793,6 +824,7 @@ async function finished(env) {
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
 // object is finished or a project agent has taken it.
 async function offer(env, board, now) {
+  const priorityOf = await priorities(env)
   const held = new Set(Object.values(await heldLists(env)).filter(list => list.until > now).flatMap(list => list.keys))
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
   // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
@@ -1275,6 +1307,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET unmerged') return owner(request, env), await unmerged(env)
     if (route === 'POST merged') return owner(request, env), await merged(request, env, now)
     if (route === 'GET tries') return owner(request, env), await tries(env)
+    if (route === 'GET priorities') return owner(request, env), await readPriorities(env)
+    if (route === 'PUT priorities') return owner(request, env), await keepPriorities(request, env)
     if (route === 'GET refine') return owner(request, env), json(await refineSetting(env))
     if (route === 'PUT refine') return owner(request, env), await keepRefineSetting(request, env)
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)

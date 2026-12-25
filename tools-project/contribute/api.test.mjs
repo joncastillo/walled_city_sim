@@ -485,7 +485,18 @@ test('helpers are offered the unfinished objects of the work board that name the
   const offers = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.needs + ' ' + row.model]))
   assert.deepEqual(await offers(), { kettle: 'claude sonnet', bare: 'claude sonnet', wing: 'codex astra', zone: 'claude claude-fable-5-2', building: 'claude sonnet' })
   // Every offer has a priority: the alley first, then Mei's building, then the road, then the rest.
-  assert.deepEqual(Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority])), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
+  const ranks = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority]))
+  assert.deepEqual(await ranks(), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
+  // The owner sets the order without a release. The next board puts every waiting offer right.
+  assert.equal((await call('GET', 'priorities', { token: 'owner-key' })).data.set, false)
+  assert.equal((await call('PUT', 'priorities', { token: 'owner-key', body: { rules: [{ words: '(', priority: 1 }] } })).status, 400)
+  assert.equal((await call('PUT', 'priorities', { token, body: { rules: [] } })).status, 401)
+  await call('PUT', 'priorities', { token: 'owner-key', body: { rules: [{ words: 'north block', priority: 5 }, { words: 'kettle', priority: 4 }] } })
+  await board(items)
+  assert.deepEqual(await ranks(), { kettle: 4, bare: 5, wing: 0, zone: 0, building: 0 })
+  await env.FILES.delete('work/priorities.json')
+  await board(items)
+  assert.deepEqual(await ranks(), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
   await env.DB.prepare("update tasks set needs='any', model='' where source='board:kettle'").run()
   // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
   assert.deepEqual((({ withdrawn, tagged }) => [withdrawn, tagged])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data), [0, 1])
