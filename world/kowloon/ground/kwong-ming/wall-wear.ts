@@ -50,8 +50,9 @@ export function standpipeWear(back: T.Mesh, sides: T.Mesh[]) {
   crack(back, '-z', [1.52, 1.5], [1.72, .98], 504, .007)
   for (const [i, piece] of sides.entries()) {
     const inward = i ? '-x' : '+x', flip = i ? -1 : 1
-    plinth(piece, inward, -.43, .43, -1.58, .32, 510 + i)
-    // The right-hand wall only chips and pits (study-14); its pits are painted with the render's grime.
+    // The right-hand wall (side 0) only chips, pits and darkens at its foot (study-14): that is painted with the
+    // render's grime. It has no lifted damp course.
+    if (i) plinth(piece, inward, -.43, .43, -1.58, .32, 510 + i)
     if (i) {
       spall(piece, inward, { u: .03 * flip, v: -.86, w: .52, h: .46, seed: 512 + i }, .014)
       spall(piece, inward, { u: -.08 * flip, v: .22 + i * .2, w: .36, h: .42, seed: 514 + i }, .012)

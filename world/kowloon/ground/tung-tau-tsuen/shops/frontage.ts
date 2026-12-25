@@ -1,3 +1,6 @@
+import { girardCells, girardFloors } from './girard-floors'
+import { study5Edges, study5Taken } from './study5'
+import { study5Upper, study5UpperCells } from './study5-upper'
 import { counter as grocer } from '../../../shops/grocer'
 import { counter as clinic } from '../../../shops/clinic'
 import { counter as herbs } from '../../../shops/herbalist'
@@ -166,11 +169,13 @@ export function frontage(g: T.Group) {
   roadUnits(g)
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
+  study5Front(g, cells)
+  study5Upper(g)
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
   study5Fronts(g)
   cages(g, fronts, cells, low)
-  upperDressing(g, cells, low, study5Cells)
+  upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells]))
   stock(g)
   roadPieces(g, cells)
   roofline(g, cells, low)
@@ -306,14 +311,23 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => o.userData.hung || String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
-    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level)) continue
+    if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level) || girardCells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
     // Most households built out over the pipes to meet their neighbour; on some floors the stack is left clear.
     const meets = random(seed + 977)
     for (let i = 0; i < 3; i++) meets()
-    let spans: [number, number][] = [[x - bayWidth / 2 + (meets() < .65 ? .07 : .46), x + bayWidth / 2 - .02]]
+    // Where a photographed piece takes one end of the cell, the household has the rest.
+    let west = x - bayWidth / 2, east = x + bayWidth / 2
+    const claim = study5Taken.get(bay + ':' + level)
+    if (claim) {
+      if (claim[0] > west) east = Math.min(east, claim[0])
+      else west = Math.max(west, claim[1])
+      if (east - west < 1.15) continue
+    }
+    const wide = east - west, mid = (west + east) / 2
+    let spans: [number, number][] = [[west + (meets() < .65 ? .07 : .46), east - .02]]
     const depth = level < 3 ? .66 : .8
     for (const s of signs) {
       if (s.max.y < y - .45 || s.min.y > y + 2.66 || s.max.z < z - depth - .28 || s.min.z > z) continue
@@ -324,11 +338,12 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     // One bay in seven never built out, and some households managed only a small one.
     const caged = (bay === 2 || bay === 3 ? level % 4 !== 3 : roll > .13) && to - from >= 1.15
     if (caged && roll < .2 && to - from > 2.1) { const small = (to - from) * (.6 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
-    const span = { x, y, wall: z, width: bayWidth - .02, seed }
-    if (!caged) { fronts.facade(span); continue }
-    const centre = (from + to) / 2 - x, room = to - from
+    const span = { x: mid, y, wall: z, width: wide - .02, seed }
+    // A narrowed flat has room for a door only: two windows would run into each other.
+    if (!caged) { fronts.facade(span, { door: !!claim }); continue }
+    const centre = (from + to) / 2 - mid, room = to - from
     // The door opens onto the balcony wherever that stretch is.
-    const doorAt = Math.max(-1, Math.min(1, (centre + (pick() - .5) * (room - 1)) / (bayWidth / 2 - .55)))
+    const doorAt = Math.max(-1, Math.min(1, (centre + (pick() - .5) * (room - 1)) / (wide / 2 - .55)))
     fronts.facade(span, { door: true, doorAt })
     fronts.cage(from, to, y, z, seed + 3, depth)
   }
@@ -353,6 +368,8 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   }
   // Short links between neighbouring buildings, where no sign hangs.
   for (const side of [-1, 1]) for (const [bay, level] of [[1.5, 6], [3.5, 8]] as const) {
+    // The rusted riser of girard-floors.ts stands where the link between bays 6 and 7 would go.
+    if (side === 1 && bay === 1.5) continue
     const x = side * (gateHalfWidth + (bay + .5) * bayWidth), cell = cells.find(c => c.level === level && Math.abs(c.x - x) < bayWidth)!
     const box3 = new T.Box3(new T.Vector3(x - .7, cell.y, cell.z - 1), new T.Vector3(x + .7, cell.y + 2.2, cell.z))
     if (!signs.some(s => s.intersectsBox(box3))) fronts.link(x, cell.y, cell.z, 1.2, bay * 41 + level)

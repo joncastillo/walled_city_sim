@@ -1,3 +1,4 @@
+import { upperRail } from './stair-rail-upper'
 import { roofWashing } from './roof-washing'
 import { brushStair } from './brush-stair'
 import { toiletExtras } from './toilet-extras'
@@ -46,12 +47,14 @@ import { floorFittings } from './fittings'
 import { agedPail, dressWash } from './toilet-wear'
 import { dampWell, dressUpper, plasterWell } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
+import { paintTheatreWalls } from './clinic-partitions'
 import { surfaceTheatre } from './theatre-surfaces'
 import { theatreFittings } from './theatre-fittings'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairRail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
+import { stairBills } from './stair-bills'
 import { upperClinicRoom } from './upper-clinic'
 import { upperLanding } from './upper-landing'
 import { passageSurfaces } from './passage-finish'
@@ -471,6 +474,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     const bare = g.children.length
     let railed = n === 7 || n === 9
     if (n === 4 || n === 5) about(g, 'home-core-rail', () => { railed = stairRail(g, n) })
+    // 8/F and the flight to the roof have a welded balustrade of their own.
+    if (n === 8 || n === 10) about(g, 'home-core-rail', () => { upperRail(g, n, entry); railed = true })
     for (const part of g.children.slice(bare)) part.traverse(o => { o.userData.excludeFromBake = true })
     if (railed) for (const old of g.children.slice(plain, bare)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
     if (n === 9) brushStair(g)
@@ -629,7 +634,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   }
   plasterWell(g, concrete)
   for (const n of [2, 3, 4, 5, 6, 7, 8]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
-  if (fitted.rooms) tileTheatre(g, [inside, outer])
+  const theatrePaint = fitted.rooms ? paintTheatreWalls(g, [inside, outer]) : []
+  if (fitted.rooms) tileTheatre(g, [inside, outer, ...theatrePaint])
   if (fitted.rooms) surfaceTheatre(g)
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
@@ -657,6 +663,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) lightMeiFloors(g)
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)
+  if (fitted.rooms) stairBills(g)
   if (fitted.rooms) theatreFittings(g)
   if (fitted.rooms) {
     const rooms = floorPlan(6)
@@ -666,6 +673,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (hasB1Part('bucket0')) ninthFittings(g)
   if (fitted.rooms) tenthFlats(g)
+  if (fitted.rooms) familyFinish(g)
   roofFittings(g)
   roofWashing(g)
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
