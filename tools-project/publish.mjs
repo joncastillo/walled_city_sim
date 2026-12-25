@@ -32,8 +32,8 @@ function checkTree() {
 }
 checkTree()
 const keepReport = manual && process.argv.includes('--keep-public-report')
-// Checks, report (or keeping the old one), build, public board and deploy.
-total = 5
+// Checks, report (or keeping the old one), build, ready-made street, public board and deploy.
+total = 6
 run('npm run check:seams')
 if (!keepReport) run('npm run report')
 run('npm run build')
