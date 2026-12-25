@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { satchel } from './satchel'
 import { gait } from './gait'
+import { walkingHands } from './hands'
 import { person } from '../people'
 import type { XYZ } from '../../../engine/objects'
 
@@ -26,12 +27,12 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
     pack = satchel(back)
   }
   const limbs = [-1, 1].map(s => {
-    const side = s < 0 ? 'L' : 'R'
+    const side = s < 0 ? 'L' as const : 'R' as const
     const arm = bones[`arm${side}`]
-    self.close(side, .32)
-    return { s, arm, elbow: bones[`elbow${side}`], hand: bones[`hand${side}`] }
+    return { side, s, arm, elbow: bones[`elbow${side}`], hand: bones[`hand${side}`] }
   })
   const feet = gait(model, bones, sole)
+  const hands = walkingHands(self)
   // Her trunk rocks on as she starts and stops: a lightly damped spring, and a dip that takes the shock.
   let lean = 0, leanRate = 0, height = stand, bank = 0
   function animate(time: number, dt: number, speed: number) {
@@ -75,7 +76,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
     }
     self.update(time,dt)
     feet.legs(body)
-    for (const { s, arm, elbow, hand } of limbs) {
+    for (const { side, s, arm, elbow, hand } of limbs) {
       // Each arm swings from the shoulder against the leg on its side; the forearm and hand follow behind.
       const swing = s * Math.cos((phase - .03) * Math.PI * 2) * weight
       const after = s * Math.cos((phase - .12) * Math.PI * 2) * weight
@@ -85,7 +86,9 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
       elbow.rotation.x = .24 + .07 * weight + 1.03 * run + (.2 + .2 * run) * after + .03 * sway * s
       hand.rotation.x = .06 * rest - .14 * (swing - after)
       hand.rotation.z = -s * .05
+      // The curl opens as the arm goes back, a moment behind the swing.
+      hands.pose(side, time, dt, T.MathUtils.clamp(-after, 0, 1) * (1 - run), run * weight, rest)
     }
   }
-  return { model, animate, person: self, gait: feet }
+  return { model, animate, person: self, gait: feet, hands }
 }

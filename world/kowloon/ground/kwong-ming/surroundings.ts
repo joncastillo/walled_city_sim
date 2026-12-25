@@ -57,12 +57,12 @@ export function surroundings(scene:T.Scene) {
   for (let i=0;i<3;i++) {
     const towel = get('wash-towel-'+i)
     add('towel','Brush the towel',towel.position.clone().add(new V(0,-.49,0)),new V(.14,.65,.41),
-      {touch:towel.userData.flick,view:new V(-.56,-.11,-.04)})
+      {touch:()=>towel.userData.flick?.(),view:new V(-.56,-.11,-.04)})
   }
   const room = 'Repair stall'
   const rotor = get('bench-fan').getObjectByName('fan-rotor')!
   let fan = false, speed = 0
-  add('fan',()=>fan?'Stop fan':'Start fan',new V(4.6,.61,-3.29),new V(.42,.4,.25),
+  add('fan',()=>fan?'Stop fan':'Start fan',get('bench-fan').localToWorld(new V(0,.19,0)),new V(.42,.4,.25),
     {room,touch:()=>{fan=!fan},view:new V(-.08,.25,-.57)})
   const lamp = get('bench-lamp'), beam = get('bench-beam')
   add('lamp',()=>lamp.visible?'Switch lamp off':'Switch lamp on',lamp.localToWorld(new V(-.16,.36,.28)),new V(.23,.43,.29),
