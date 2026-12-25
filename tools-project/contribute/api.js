@@ -856,6 +856,9 @@ async function offer(env, board, now) {
     .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
   const over = await finished(env)
+  // What the owner said when sending a try back goes to the next helper of that object. The newest word counts.
+  const { results: sentBack } = await env.DB.prepare('select t.source, x.review_note from contributions x join tasks t on t.id=x.task where t.source is not null and x.review_note like ? order by x.at').bind(SENT_BACK + '%').all()
+  const ownerSaid = new Map(sentBack.map(row => [row.source, row.review_note.replace(/[.!?]*$/, '.') + ' Put that right first.']))
   const wanted = new Map([...objects, ...parts].filter(([source]) => !over.has(source)))
   const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model, priority from tasks where source is not null and state in ('open','claimed','submitted','stuck')").all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
@@ -876,7 +879,7 @@ async function offer(env, board, now) {
     ...tagged.map(([row, tag]) => env.DB.prepare('update tasks set needs=?, model=?, priority=? where id=?').bind(tag.needs, tag.model, tag.priority, row.id)),
     ...fresh.map(([source, item]) => {
       const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
-      const score = best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.'
+      const score = (best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.') + (ownerSaid.has(source) ? ' ' + ownerSaid.get(source) : '')
       const tag = modelOf(item)
       const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', MODEL_NAMES[tag.model]).replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score).replace('{REFS}', () => refsOf(item))
       return env.DB.prepare("insert into tasks(id,title,brief,needs,model,previous,created,requires,kind,source,priority) values(?,?,?,?,?,?,?,?,'rendering',?,?)")
@@ -1031,10 +1034,11 @@ async function cancelTask(request, env, who, now) {
 // the checks, and says what became of each patch. A patch of the owner's rented machines is accepted as it arrives,
 // so it is listed here until it is merged or dropped. Other people's patches are listed while they wait for review.
 const DROPPED = 'not merged'      // review_by of an accepted patch the merge tool gave up on
+const SENT_BACK = 'Sent back by the owner: '      // how the note of a try starts that the owner refused on the review page
 const AWAITS_MERGE = "x.kind='token' and x.patch is not null and x.commit_sha is null and (x.state='pending' or (x.state='accepted' and coalesce(x.review_by,'')!='" + DROPPED + "'))"
 
 async function unmerged(env) {
-  const { results } = await env.DB.prepare('select x.id, x.state, x.at, x.task, x.model, x.tokens, x.cost, x.text, x.patch, x.base, c.name, coalesce(c.nick, c.name) shown, t.title from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where ' + AWAITS_MERGE + ' order by x.at limit 5000').all()
+  const { results } = await env.DB.prepare('select x.id, x.state, x.at, x.task, x.model, x.tokens, x.cost, x.text, x.patch, x.base, c.name, coalesce(c.nick, c.name) shown, t.title, t.source from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where ' + AWAITS_MERGE + ' order by x.at limit 5000').all()
   return json(results)
 }
 
@@ -1335,6 +1339,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)
     if (route === 'GET work/taken') return boardSender(request, env), await taken(env)
     if (['PUT', 'DELETE'].includes(request.method) && path.startsWith('work/')) return boardSender(request, env), await keepWork(request, env, path.slice(5), now)
+    // The owner's review page on the PC shows the picture on record beside each patch (rented-agents/review.py).
+    if (request.method === 'GET' && path.startsWith('shot/') && SHOT.test(path.slice(5)) && env.CONTRIBUTE_ADMIN_KEY && bearer(request) === env.CONTRIBUTE_ADMIN_KEY) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     const who = await member(request, env, now)
     if (route === 'GET work') return await workList(url, env)
     if (request.method === 'GET' && SHOT.test(path.replace(/^shot\//, '')) && path.startsWith('shot/')) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')

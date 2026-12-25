@@ -2,6 +2,7 @@
 one machine's work, or all of it.
 
     python tools-project/rented-agents/merge_page.py        then open http://127.0.0.1:8791
+                                                            http://127.0.0.1:8791/review judges single patches (review.py)
 
 The page only asks. The push loop (push_loop.py) is the one program that uses Git in this checkout: it reads
 .local/fable-fleet/merge-requests.json, merges the machines asked for (pull.py), runs every check (tsc, modules,
@@ -16,6 +17,8 @@ It listens on this PC alone (127.0.0.1) and takes commands only from its own pag
 """
 import json, pathlib, re, secrets, subprocess, sys, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import review      # /review: the owner accepts single patches or sends them back
 
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists())
 HERE = ROOT / '.local' / 'fable-fleet'
@@ -173,12 +176,12 @@ def fetch_all():
 class Page(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
 
-    def send(self, status, body, kind='application/json'):
+    def send(self, status, body, kind='application/json', keep=False):
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', kind + ('; charset=utf-8' if kind.startswith('text') or kind.endswith('json') else ''))
         self.send_header('Content-Length', str(len(data)))
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Cache-Control', 'private, max-age=86400' if keep else 'no-store')
         self.end_headers()
         self.wfile.write(data)
 
@@ -190,6 +193,18 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200, (pathlib.Path(__file__).with_name('merge_page.html')).read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/api/state':
             return self.send(200, state())
+        if url.path == '/review':
+            return self.send(200, pathlib.Path(__file__).with_name('merge_review.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path == '/api/review':
+            return self.send(200, review.listing(fresh='fresh' in ask))
+        if url.path == '/api/review/status':
+            return self.send(200, review.status())
+        if url.path == '/api/review/patch':
+            found = review.details(mid) if re.fullmatch(r'[0-9a-f-]{36}', mid) else None
+            return self.send(200 if found else 404, found or {'error': 'no such patch'})
+        if url.path == '/api/review/picture':
+            data = review.picture(mid)
+            return self.send(200 if data else 404, data or b'', 'image/jpeg', keep=bool(data))
         if not re.fullmatch(r'\d{5,12}', mid):
             return self.send(404, {'error': 'no such machine'})
         if url.path == '/api/difference':
@@ -223,6 +238,8 @@ class Page(BaseHTTPRequestHandler):
             try: said = control(mid, self.path == '/api/stop')
             except Exception as problem: said = 'failed: ' + str(problem)[:120]
             return self.send(200, dict(state(), said=mid + ': ' + said))
+        elif self.path.startswith('/api/review/'):
+            return self.send(200, review.command(self.path[12:], body))
         elif self.path == '/api/auto':
             MODE.write_text(json.dumps({'auto': bool(body.get('auto'))}), encoding='utf-8')
         else:
