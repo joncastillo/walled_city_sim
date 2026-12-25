@@ -209,7 +209,8 @@ export function groundPieces(shell: T.Group) {
     {
       const soak = ground.puddle(wide, long, 61 + i, .4)
       // A wide wet patch scatters the lamp overhead, so it does not show as one hard bright dot.
-      soak.traverse(o => { if (o instanceof T.Mesh) (o.material as T.MeshStandardMaterial).roughness = .16 })
+      // Thin enough that the setts still show through where it laps over them.
+      soak.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { roughness: .16, opacity: .55 }) })
       put(soak, 'lane-pavement', x, .003 + i * .0002, far + z)
     }
   // Black hoses snaking over the plate and the setts, and a brass rod among them (P26, P27).
@@ -223,14 +224,19 @@ export function groundPieces(shell: T.Group) {
   run([[-1.16, .04, -.52], [-.8, .055, -.5], [-.4, .045, -.7], [-.34, .03, -.98]], .007, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
   // A thin grey supply pipe lies down across the plate (P26), and more slack hose over the setts (P27).
   rod(hoses, [-.68, .075, -.1], [-.74, .06, -1.02], .012, new T.MeshStandardMaterial({ color: '#8d9290', roughness: .28, metalness: .7 }))
-  run([[.95, .09, -.16], [.6, .03, -.36], [.2, .034, -.52], [-.08, .03, -.34], [-.4, .03, -.56], [-.7, .02, -.4]], .015, rubber)
-  run([[.05, .09, -.14], [-.02, .03, -.44], [.3, .03, -.66], [.62, .03, -.7], [.98, .02, -.66]], .011, rubber)
+  // It lies slack along the wall side, so the setts and the gully stay in view.
+  const slack = [[.95, .09, -.16], [.8, .05, -.27], [.46, .0215, -.34], [.16, .0215, -.43], [-.1, .0215, -.45], [-.32, .0215, -.54], [-.5, .0215, -.52]]
+  run(slack, .015, rubber)
+  const stopper = new T.Mesh(new T.SphereGeometry(.015, 8, 6), rubber)
+  stopper.position.fromArray(slack[slack.length - 1])
+  hoses.add(stopper)
   put(hoses, 'lane-arrival-floor', 0, 0, far)
 
   // On and beside the black mat (P26): a grey pipe along its back edge, a balled white paper and a
   // plastic slipper left there.
   const beside = new T.Group()
-  rod(beside, [.02, .045, -.87], [1.02, .045, -.93], .019, new T.MeshStandardMaterial({ color: '#8f948e', roughness: .25, metalness: .6 }))
+  // Just clear of the front of the wash floor's kerb.
+  rod(beside, [.02, .045, -.928], [1.02, .045, -.95], .019, new T.MeshStandardMaterial({ color: '#8f948e', roughness: .25, metalness: .6 }))
   const paper = ground.wad(.045, '#d9d8cf', 812)
   paper.position.set(.2, .045, -1.22)
   beside.add(paper)
@@ -251,9 +257,10 @@ export function groundPieces(shell: T.Group) {
   put(beside, 'lane-arrival-floor', 0, 0, far)
 
   // Instanced pieces are marked live, so that batching leaves their instances alone.
-  const drops = ground.droplets(1.7, .7, 180, 4)
+  // Set down so that the beads sit on the faces of the setts, behind the kerb.
+  const drops = ground.droplets(1.7, .6, 140, 4)
   drops.userData.live = true
-  put(drops, 'lane-arrival-floor', 0, .004, far - .55)
+  put(drops, 'lane-arrival-floor', 0, -.019, far - .45)
 
   // Litter in the lane takes the pale of the sky slot, as P23 shows it, and does not turn black at night.
   // The skins are shared with other places, so the lane lights its own copies.
