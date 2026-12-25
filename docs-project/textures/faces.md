@@ -1,6 +1,17 @@
 # Review one face
 
-The owner chose MetaHuman for all characters on 2026-12-26; see [MetaHuman characters](metahuman.md). The routes below stay for reference until that route is in the game.
+## How a face is painted
+
+Owner's rule, 2026-12-26:
+
+| The face | Painted with | Steps |
+| --- | --- | --- |
+| A new face: an invented person with no picture to copy | Krea 2 | [A new face](#a-new-face) |
+| A face copied from a reference picture | P-H3-Image | [A head from one reference photo](#a-head-from-one-reference-photo) |
+
+Do not swap them. Every face sits on a Microsoft Rocketbox head (MIT), which
+already talks and blinks. MetaHuman was tried and dropped the same day; its
+[record](metahuman.md) is history, not a route.
 
 Follow the [likeness guide](../../ai_automation/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
 Keep the fictional character recognizable. Use age-appropriate photos,
@@ -32,9 +43,27 @@ Owner's rule, 2026-12-25:
 - Fable zone people are done by Claude Fable agents only. Kwong Wing
   people are done by that building's own model only.
 
-## Choose the tool
+## A new face
 
-1. **Quick route: reshape a game head.** Use this first. A game head
+This is how the first cast was made. Run from the project root with ComfyUI on
+port 8188 and the avatar files in `.local/rocketbox`.
+
+1. Add the person to `PEOPLE` in [people.py](../../components/characters/people/people.py)
+   with a head nobody else wears.
+2. Write the flat guide views:
+   `blender -b -P components/characters/people/people.py -- .local/rocketbox --guide .local/guides --guide-only`
+3. Paint the front guide with
+   `python tools-project/faces/krea.py .local/guides/name.png name-face.webp "who this is"`.
+   The cast used strengths of 0.3 to 0.4. Higher strength moves the features.
+4. Paint the whole unwrapped head the same way at a low strength (0.14 to 0.3)
+   and save it as `name-skin.webp`.
+5. Put both pictures beside `people.py`, rebuild, and
+   [check in the game](#check-in-the-game-before-replacing). If the painting
+   drifted, `align.py` bends it back using `name-marks.json`.
+
+## Copying a face from a reference
+
+1. **Reshape a game head.** Use this first. A game head
    already talks and blinks. The steps are in
    [A head from one reference photo](#a-head-from-one-reference-photo),
    then:
@@ -107,9 +136,7 @@ Owner's rule, 2026-12-25:
 ## Rented workers
 Rented workers do no face work for now. The brief
 [characters-template.md](../../tools-project/rented-agents/tasks/characters-template.md)
-tells them to wait: the MetaHuman steps run only on this PC, and the
-worker part is not proven until the barber's MetaHuman head is in the
-game. Do not queue character batches until that brief is rewritten.
+tells them to wait. Faces are painted on this PC.
 
 ## What to change
 
@@ -185,14 +212,14 @@ hidden helper inferred and the child fictional. Use scene-local files
 and a separate GLB. Skin garments or attach moving pieces to bones under
 a userData.live ancestor before static batching.
 
-## Painting a face
+## Painting tools
 
-Use `tools-project/textures/h3.py` on a front view of the head. To keep
-features in place, ask it to paint the view and keep eyes, nose and mouth
-where they are. If it reframes the face, mark matching points and bend the
-painting with `components/characters/people/align.py`. For a sculpted GLB
-head, `tools-project/textures/glb-face.py` draws the view and bakes the
-painting back into the head's own texture.
+- New face: [krea.py](../../tools-project/faces/krea.py), over the guide views of
+  `people.py`.
+- Copied face: [h3.py](../../tools-project/textures/h3.py), with the reference as
+  its second picture. If it reframes the face, mark matching points and bend the
+  painting with `components/characters/people/align.py`. For a sculpted GLB head,
+  `tools-project/textures/glb-face.py` draws the view and bakes the painting back.
 
 ## A head from one reference photo
 
@@ -204,6 +231,22 @@ with ComfyUI on port 8188.
 1. Crop the face from the reference.
 2. Ask P-H3-Image (`tools-project/textures/h3.py`) for a sharp front portrait
    of that person: whole head with a margin, even light, white background.
+   Then repaint the face alone, cropped close and enlarged to 1536 px, and
+   paste it back in the same place. Without this the skin comes out glossy and
+   smooth, and the head copies it. Even out studio highlights before the edit,
+   because an edit keeps the shine it is given. The prompt that worked
+   (2026-12-26):
+
+       Edit <Picture 1>. Give this man rough weathered skin like a labourer who
+       has worked in the sun for twenty years: many freckles and brown sun spots
+       on the cheeks and nose, large visible pores, deep fine lines across the
+       forehead, crow's feet, creases under the eyes, blotchy uneven tan, black
+       stubble dots. Completely matte, powder dry, no highlight anywhere. Raw
+       close-up photograph on an overcast day. Same face shape, same eyes, nose
+       and mouth positions.
+
+   Change the age and work to suit the person. If a painted ear does not sit on
+   the ear of the mesh, use the stock head's own ear painting, tinted to match.
 3. `python tools-project/faces/cut.py portrait.png name-cut.png`. The
    background must be pure white, or the shape comes out as a slab.
 4. `python tools-project/faces/shape.py name-cut.png name` shapes the head
@@ -214,12 +257,43 @@ with ComfyUI on port 8188.
    the guides.
 7. Run step 5 again with `<full path>/name-v` as a fourth argument. Without the
    painted views the sides and back are smeared or bald.
+8. Line the portrait up with the shape. Run `look.py` on `name3d.blend`, then
+   `blender -b -P tools-project/faces/clay.py -- name3d.blend new.json clay.png`
+   and `python tools-project/faces/line_up.py <folder> name face_landmarker.task`.
+   Use `name-cut-fit.png` in place of `name-cut.png` and repeat step 7. Without
+   this the painted nose can sit below the shaped one and the nose comes out flat.
+
+The salon hairdresser was made this way on 2026-12-25. `own_head.py` copies the
+fitted head into its own file, so only that one person changes. Its marks are in
+[barber-points.json](../../tools-project/faces/barber-points.json).
+
+If a painted side view puts an ear off the shaped one, mark both in
+`<folder>/name-v-ears.json` and run `head.py` again (the format is in the file;
+the hairdresser's are in
+[barber-ears.json](../../tools-project/faces/barber-ears.json)). The game gives
+an own head its own lid colour and a little fill light in the eyes and mouth.
 
 Judge it close up from the front, side and profile.
 
-### Not done yet
+### Finish the game head
 
-These are still renders, not game heads.
+1. `python tools-project/faces/own_head.py fitted.glb own.glb <person>` puts the
+   one head in its own file.
+2. `python tools-project/faces/finish_head.py own.glb <person>` seats the eyes,
+   removes the old owner's tied tail and grows single hair strands from the hair
+   painted on the scalp, as the cast has. Run it once on a fresh `own.glb`.
+
+What a trial on the old resident of 8/F showed (2026-12-26, not in the game):
+
+- H3 cannot paint a flat head map from the plain head layout. It returns a front
+  portrait instead. Given a flat map that already has the features in place (the
+  one `fit.py` makes), it keeps the layout and can repaint parts of it.
+- The pasted side views left the crown patchy. The old head's own hair painting,
+  turned grey, covered it. That step is not yet a tool.
+- Still wrong: hair too thick for a close crop, a hard shelf under the chin, skin
+  too orange and shiny, and a weak side view.
+
+### Not done yet
 
 - **Talking and blinking.** The game moves a face with the `aa` and `blink`
   shapes (`components/characters/people`). The new mesh is one closed surface

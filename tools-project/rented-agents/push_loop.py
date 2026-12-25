@@ -20,6 +20,9 @@ import json, os, pathlib, re, subprocess, sys, time
 from allow_check import refused
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+# No Git hooks for anything this loop starts. In a checkout on branch main the post-commit hook publishes the site,
+# so every merged patch would start a release of its own (it did, on 2026-12-26).
+os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0=os.devnull)
 LOG = ROOT / '.local' / 'fable-fleet' / 'push.log'
 WAIT = int(sys.argv[1]) * 60 if len(sys.argv) > 1 else 1200
 MODE, ASKED = LOG.with_name('merge-mode.json'), LOG.with_name('merge-requests.json')

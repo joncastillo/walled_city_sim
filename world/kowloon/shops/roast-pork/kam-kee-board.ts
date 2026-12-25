@@ -1,11 +1,16 @@
 import * as T from 'three'
 import { artMap } from '../../../../materials/painted'
-import { box, glow, rod } from '../../../../engine/objects'
+import { box, glow } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 import { boardGrime, goosenecks, ironwork } from './kam-kee-fittings'
 import { giltDepth, giltRelief } from './kam-kee-gilt'
+import { boardFrame } from './kam-kee-frame'
+import { lacquerRelief } from './kam-kee-finish'
 
-// A boxed hanging board: its own lettering on both faces, a timber frame with a gilt fillet, a tin rain hood,
+// A baked box keeps its patch of the light map unseen while a modelled part stands in its place.
+const unseen = new T.MeshStandardMaterial({ visible: false })
+
+// A boxed hanging board: its own lettering on both faces, a moulded timber frame with a gilt bead, a tin rain hood,
 // iron straps over the two cantilever bars and two lamps over the street side.
 export function kamKeeBoard(g: T.Group, front: T.Mesh, x: number, y: number, z: number) {
   const w = 1.9, h = .46
@@ -13,6 +18,8 @@ export function kamKeeBoard(g: T.Group, front: T.Mesh, x: number, y: number, z: 
   // One painted face of red lacquer and raised gold, on both sides. The street side also takes the lamps' light.
   const face = artMap('kamkeeboard')
   const lacquer = new T.MeshStandardMaterial({ map: face, roughness: .42, envMapIntensity: .4 })
+  lacquer.bumpMap = lacquerRelief()
+  lacquer.bumpScale = .7
   const lit = lacquer.clone()
   lit.emissive.set('#1c1409')
   lit.emissiveMap = face
@@ -25,18 +32,27 @@ export function kamKeeBoard(g: T.Group, front: T.Mesh, x: number, y: number, z: 
   const gilding = giltRelief(face)
   g.add(gilding(front), gilding(back as T.Mesh))
   box(g, [x, y, z], [w, h, .056], '#5a3a24')
+  // The lane's baked light counts these boxes, so they stay, unseen, under the modelled frame.
   for (const s of [-1, 1]) {
-    box(g, [x, y + s * (h / 2 + .018), z], [w + .08, .038, .09], '#7a1f16')
-    box(g, [x + s * (w / 2 + .02), y, z], [.042, h, .09], '#7a1f16')
-    // The gilt fillet, on both faces, dulled to brass where the leaf has gone.
-    for (const t of [-1, 1]) {
-      rod(g, [x - w / 2, y + s * (h / 2 - .004), z + t * .037], [x + w / 2, y + s * (h / 2 - .004), z + t * .037], .006, '#a8863a', 8)
-      rod(g, [x + s * (w / 2 - .004), y - h / 2, z + t * .037], [x + s * (w / 2 - .004), y + h / 2, z + t * .037], .006, '#a8863a', 8)
-      rod(g, [x + s * (w / 2 + .02), y + t * (h / 2 + .012), z - .046], [x + s * (w / 2 + .02), y + t * (h / 2 + .012), z - .052], .011, '#c9a44a', 10)
-    }
+    box(g, [x, y + s * (h / 2 + .018), z], [w + .08, .038, .09], unseen)
+    box(g, [x + s * (w / 2 + .02), y, z], [.042, h, .09], unseen)
+  }
+  boardFrame(g, x, y, z, w, h)
+  // A domed brass screw at each mitre, on both faces.
+  const brass = new T.MeshStandardMaterial({ color: '#9c7c38', roughness: .38, metalness: .75 })
+  const head = new T.SphereGeometry(.009, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+  for (const s of [-1, 1]) for (const t of [-1, 1]) for (const face of [-1, 1]) {
+    const screw = new T.Mesh(head, brass)
+    screw.position.set(x + s * (w / 2 + .023), y + t * (h / 2 + .023), z + face * .0485)
+    screw.rotation.x = face * Math.PI / 2
+    screw.scale.y = .55
+    const slot = new T.Mesh(new T.BoxGeometry(.012, .0018, .0016), new T.MeshStandardMaterial({ color: '#2a1d0e', roughness: .7 }))
+    slot.position.set(screw.position.x, screw.position.y, z + face * .0535)
+    slot.rotation.z = s * .6 + t * .35
+    g.add(screw, slot)
   }
   // The dirt lies just over the gilding, so it covers letters and lacquer alike.
   boardGrime(g, x, y, z, .031 + giltDepth + .0008, w, h)
-  ironwork(g, x, y, z, w, h)
+  ironwork(g, x, y, z, w, h, unseen)
   goosenecks(g, x, y + h / 2, z, glow('#ffd9a0', 1.5))
 }

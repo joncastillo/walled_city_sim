@@ -34,18 +34,18 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   box(g, [x, 2.8, face + .115], [east - west, .6, .23], wall)
   said('shop-kam-kee')
   const sign = enamel('\u{91d1}\u{8a18}\u{71d2}\u{5473}', 1.9, .46, '#e8d9b0', '#9c1f17', 0, 'KAM KEE ROAST PORK')
-  // Out past the balcony brackets, so nothing crosses its face.
-  sign.position.set(x, 2.8, face - .98)
+  // Out past the balcony brackets, so nothing crosses its face. It hangs below the two bars, clear of its hood.
+  sign.position.set(x, 2.72, face - .98)
   for (const dx of [-.8, .8]) {
-    const bar = new T.Mesh(new T.BoxGeometry(.025, .025, .98), new T.MeshStandardMaterial({ color: '#3f3b36' }))
-    bar.position.set(x + dx, 3.05, face - .49)
+    const bar = new T.Mesh(new T.BoxGeometry(.025, .025, 1), aged('#3f3b36'))
+    bar.position.set(x + dx, 3.05, face - .5)
     g.add(bar)
   }
   sign.rotation.y = Math.PI
   g.add(sign)
   //<kam-kee-sign
   // Raised gold characters on red lacquer: the plane becomes the street face of a boxed board.
-  kamKeeBoard(g, sign, x, 2.8, face - .98)
+  kamKeeBoard(g, sign, x, 2.72, face - .98)
   //kam-kee-sign>
   said('shop-kam-kee-sign')
 

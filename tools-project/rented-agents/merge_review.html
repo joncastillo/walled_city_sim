@@ -113,6 +113,7 @@
     </div>
     <button class="plate" id="accept-all" style="--paint:var(--green)" title="Accept every patch now shown that has no verdict yet"><span lang="zh-Hant">&#20840;&#37096;&#25509;&#21463;</span><b>Accept all shown</b></button>
     <button class="plate" id="merge" style="--paint:var(--red)" title="Check and push the accepted patches to main"><span lang="zh-Hant">&#21512;&#20341;</span><b>Merge accepted</b></button>
+    <button class="plate" id="back-conflicted" disabled style="--paint:var(--brown)" title="Send back every patch the merge left out because it clashes with newer work or does not compile"><span lang="zh-Hant">&#36864;&#22238;</span><b>Send all conflicted back</b></button>
   </div>
   <div class="bar">
     <input id="filter" type="search" placeholder="Filter, for example: lane wall" aria-label="Filter the patches">
@@ -326,6 +327,10 @@ function count() {
 // The line that says what the merging is doing, and the state of the Merge button.
 function standing(found) {
   if (found.sentBack !== undefined) $('n-no').textContent = found.sentBack
+  if (found.conflicted !== undefined) {
+    $('back-conflicted').disabled = !found.conflicted
+    $('back-conflicted').lastChild.textContent = 'Send all conflicted back' + (found.conflicted ? ' (' + found.conflicted + ')' : '')
+  }
   if (found.loop === undefined) return
   asked = Boolean(found.asked)
   $('loop').textContent = found.busy ? found.busy + (asked ? ' Your accepted patches are merged after that.' : '')
@@ -395,7 +400,14 @@ $('accept-all').onclick = async () => {
 $('merge').onclick = async () => {
   if (confirm('Merge the accepted patches? Each round is checked (types, seams, build) before it is pushed to main.')) await send('merge')
 }
+$('back-conflicted').onclick = async () => {
+  if (!confirm('Send every conflicted patch back? Each object is offered to a helper again, with the reason.')) return
+  $('back-conflicted').disabled = true
+  await send('back-conflicted')
+  load(true)
+}
 setInterval(async () => standing(await (await fetch('/api/review/status')).json()), 30000)
+fetch('/api/review/status').then(reply => reply.json()).then(standing)
 load(false)
 </script>
 </html>
