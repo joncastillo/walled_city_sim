@@ -183,10 +183,10 @@ let seen = null
 // The tasks that wait, in their groups. The filter box narrows them: every word typed must be in the task's label or in
 // what the task says. A filter opens every group that has a match.
 function drawQueue(view) {
-  const words = $('queue-filter').value.toLowerCase().split(/\s+/).filter(Boolean)
-  const shown = view.open.filter(task => words.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
+  const typed = $('queue-filter').value.toLowerCase().split(/\s+/).filter(Boolean)
+  const shown = view.open.filter(task => typed.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
   const waits = view.waiting ?? view.open.length
-  $('queue-count').textContent = count(waits) + (waits === 1 ? ' task waits' : ' tasks wait') + (words.length ? ', ' + count(shown.length) + (shown.length === 1 ? ' matches' : ' match') : '')
+  $('queue-count').textContent = count(waits) + (waits === 1 ? ' task waits' : ' tasks wait') + (typed.length ? ', ' + count(shown.length) + (shown.length === 1 ? ' matches' : ' match') : '')
   // A task whose words are open stays open when the list is read again.
   const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
   $('queue').replaceChildren(...KINDS.filter(([kind]) => shown.some(task => task.kind === kind)).map(([kind, name, words]) => {
@@ -202,7 +202,7 @@ function drawQueue(view) {
     group.append(head, grid)
     group.dataset.kind = kind
     // A group starts open when the person picks tasks by hand, or has picked one in it.
-    group.open = words.length > 0 || (groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked)))
+    group.open = typed.length > 0 || (groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked)))
     head.onclick = () => { groupOpen[kind] = !group.open }
     return group
   }))
