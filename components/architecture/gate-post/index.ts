@@ -239,7 +239,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     const m = new T.Mesh(new T.IcosahedronGeometry(.003 + r() * r() * .012, 0), i % 6 ? silt : grit)
     m.position.set(.22 + x, top(x, z) + .006, .27 + z); m.rotation.set(r() * 3, r() * 3, 0); o.add(m)
   }
-  const pebble = new T.Mesh(new T.IcosahedronGeometry(.018, 1), new T.MeshStandardMaterial({ color: '#6e5c3c', roughness: .7 }))
+  const pebble = new T.Mesh(new T.IcosahedronGeometry(.018, 1), new T.MeshStandardMaterial({ color: '#c09a3a', roughness: .6 }))
   pebble.position.set(.17, top(-.05, .02) + .016, .29); pebble.scale.set(1, .6, .8); o.add(pebble)
   // Wet paving: a roughness map leaves pools that mirror the lamps.
   const pools = canvasMap(256, 256, c => {
