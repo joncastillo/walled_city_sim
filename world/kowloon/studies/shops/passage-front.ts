@@ -1,4 +1,4 @@
-// The mouth of the packing bay as city2 shows it: the grey cement wall the bench stands against, the rough pier
+// The mouth of the packing bay as city2 shows it, opposite the plate wall (packing-alley-wall.ts): the rough pier
 // and dark jamb opposite with the things hung and leant there, the open carton, and at the far end the lit wall
 // under a stair beside the door. Placed inside the P36 bay; the tenancy is inferred.
 import { T, box, rod, place, random, canvasMap, wire, plaster } from './kit'
@@ -68,26 +68,6 @@ function cement(tone: string, seed: number, wet = 1) {
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .88 })
 }
 
-// The pale wall on the right, bellied a little at its foot, with the small framed pane high up.
-function greyWall(g: T.Group) {
-  const long = 1.82, tall = 2.585, shape = new T.PlaneGeometry(long, tall, 60, 80), at = shape.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i) + tall / 2
-    const belly = y < .62 ? .03 * Math.sin(Math.PI * Math.min(1, y / .62) * .9 + .25) : 0
-    at.setZ(i, belly + .0022 * Math.sin(x * 23 + y * 7) * Math.sin(y * 17 - x * 5))
-  }
-  shape.computeVertexNormals()
-  const z = .7 - long / 2
-  place(g, new T.Mesh(shape, cement('#a09e94', 511)), RIGHT - .004, tall / 2, z, -Math.PI / 2)
-  // The corner where the render stops, chipped.
-  const r = random(52)
-  for (let y = .65; y < 2.55; y += .1) box(g, [RIGHT - .008, y + .05, .7 - long + .004], [.008 + r() * .006, .098, .012 + r() * .01], matte('#6c6a62'))
-
-  const frame = paint('#1c1e1a'), x = RIGHT - .022, at0 = -.72
-  for (const y of [2.04, 2.42]) box(g, [x, y, at0], [.034, .034, .34], frame)
-  for (const e of [-.153, 0, .153]) box(g, [x, 2.23, at0 + e], [.03, .346, .028], frame)
-  box(g, [RIGHT - .011, 2.23, at0], [.006, .35, .3], new T.MeshStandardMaterial({ color: '#3d5a4c', roughness: .12, metalness: .3 }))
-}
 const paint = (tone: string) => glossy({ color: tone }, .2)
 
 // Grey-green paint on the slab above the right-hand side, cracked.
@@ -269,7 +249,6 @@ function alcove(g: T.Group) {
 }
 
 export function passageFront(g: T.Group) {
-  greyWall(g)
   ceiling(g)
   pier(g)
   clothes(g)
