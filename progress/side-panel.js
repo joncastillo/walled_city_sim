@@ -98,8 +98,18 @@ function nameButton(person, classes) {
 // ---- Being worked on now: how many agents work, and what each last said, as small speech bubbles in the speaker's
 // colour. The newest twenty show, and twenty more each time "Show more" is pressed.
 function workPart() {
-  const headline = make('p', 'mt-0 max-w-none text-sm text-[#9fe0b0]'), list = make('ul', 'mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1')
+  const headline = make('p', 'mt-0 max-w-none text-sm text-[#9fe0b0]'), online = make('ul', 'mt-1 flex flex-wrap gap-1'), list = make('ul', 'mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1')
   let showing = SAID
+  // Who is online: one tiny pill for each helper, with its picture and nickname. A helper that runs several agents
+  // shows how many.
+  function pills(who) {
+    online.hidden = !who.length
+    online.replaceChildren(...who.map(person => {
+      const pill = make('li', 'flex max-w-full items-center gap-1 rounded-full border border-line bg-ink py-px pr-1.5 pl-px text-[10px] leading-4 text-ivory')
+      pill.append(portrait(person.pic, 14), make('span', 'truncate', person.name + (person.agents > 1 ? ' x' + person.agents : '')))
+      return pill
+    }))
+  }
   function bubbles(reports) {
     list.replaceChildren(...reports.slice(0, showing).map(item => {
       const line = make('li', 'flex items-start gap-2'), bubble = make('div', 'min-w-0 rounded-xl rounded-tl-sm bg-ink px-2.5 py-1.5 text-xs ' + (item.done ? 'text-muted' : 'text-ivory'))
@@ -116,13 +126,14 @@ function workPart() {
     list.append(last)
   }
   const one = part('work', 'Being worked on now', async () => {
-    const { agents = 0, reports = [] } = await call('working?2').catch(() => ({}))
+    const { agents = 0, who = [], reports = [] } = await call('working?2').catch(() => ({}))
     headline.textContent = agents === 1 ? '1 AI agent is building the Walled City.' : agents > 0 ? count(agents) + ' AI agents are building the Walled City.' : 'No agent is at work right now. This is what they did last.'
+    pills(who)
     bubbles(reports)
     one.latest = reports[0]?.at || ''
     marks()
   })
-  one.body.append(headline, list)
+  one.body.append(headline, online, list)
   return one
 }
 
