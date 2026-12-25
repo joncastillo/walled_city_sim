@@ -1,5 +1,6 @@
 //<ginger
-import { cutGinger } from './cut-ginger'
+import { cutGinger, gingerLitter } from './cut-ginger'
+import { restingPlace } from './resting'
 //ginger>
 import * as T from 'three'
 import { heap, type Produce } from '../../../../components/retail/produce'
@@ -7,6 +8,7 @@ import { priceCard } from '../../../../components/retail/price-card'
 import { collars, skins, woodWool } from '../../../../components/retail/fruit-packing'
 import { rod } from '../../../../engine/objects'
 import { appleStalks } from './apple-stalks'
+import { bambooSieve, SIEVE_FLOOR } from '../../../../components/retail/bamboo-sieve'
 
 const cards: Partial<Record<Produce, [string, string]>> = {
   apple: ['\u860b\u679c', '3\u500b $2'], pear: ['\u96ea\u68a8', '$1 \u500b'],
@@ -69,29 +71,34 @@ function freshSkin(scan: T.MeshStandardMaterial) {
   return ginger
 }
 
-// Ginger sits on its own bamboo sieve above the sweet potatoes.
+// Ginger sits on its own bamboo sieve above the sweet potatoes. (x, y, z) is where freshStock puts it; the
+// sieve itself is nudged clear of the tray's front, end and corner post, and rests on the capped potatoes.
 export function gingerSieve(g: T.Group, x: number, y: number, z: number, random: () => number) {
-  for (const [radius, up] of [[.098, 0], [.104, .012], [.108, .024]] as const)
-    for (let i = 0; i < 28; i++) {
-      const a = i / 28 * Math.PI * 2, b = (i + 1) / 28 * Math.PI * 2
-      rod(g, [x + Math.cos(a) * radius, y + up, z + Math.sin(a) * radius],
-        [x + Math.cos(b) * radius, y + up, z + Math.sin(b) * radius], .0055, i % 2 ? '#a5854a' : '#8e6d38', 5)
-    }
-  for (let i = -4; i <= 4; i++) {
-    const half = Math.sqrt(.098 ** 2 - (i * .021) ** 2)
-    rod(g, [x + i * .021, y + .002, z - half], [x + i * .021, y + .002, z + half], .0045, '#b29256', 5)
-    rod(g, [x - half, y - .002, z + i * .021], [x + half, y - .002, z + i * .021], .0045, '#9a7a42', 5)
-  }
-  // Hands of ginger laid flat on the mesh, two across the others, warmed to the colour of fresh skin.
-  const from = g.children.length
-  for (const [dx, up, dz] of [[-.052, 0, .012], [-.012, 0, .046], [.038, 0, .03], [-.022, 0, -.022], [-.03, .024, .026], [.014, .022, .014]])
-    heap(g, 'ginger', [x + dx, y + .006 + up, z + dz], [.001, .001], 1, random, .74)
-  for (const piece of g.children.slice(from)) if (piece instanceof T.Mesh) piece.material = freshSkin(piece.material as T.MeshStandardMaterial)
+  const at = new T.Vector3(x - .005, y - .0005, z + .006), radius = .099
+  const bed = restingPlace(at, SIEVE_FLOOR, radius - .007)
   //<ginger
-  cutGinger(g, x, y, z)
+  cutGinger(g, at, SIEVE_FLOOR, bed)
   //ginger>
-  const card = priceCard('\u8591', '$3 \u65a4', .08, .085)
-  card.position.set(x - .06, y, z - .112)
-  card.rotation.set(-.1, Math.PI, 0)
+  // Hands of ginger heaped beside them, each settled where it lies lowest, warmed to the colour of fresh skin.
+  const from = g.children.length
+  for (const [dx, dz] of [[-.042, .012], [.004, .046], [.036, .022], [-.012, -.012], [-.008, .024]])
+    heap(g, 'ginger', [at.x + dx, at.y, at.z + dz], [.001, .001], 1, random, .7)
+  for (const piece of g.children.slice(from)) if (piece instanceof T.Mesh) {
+    piece.material = freshSkin(piece.material as T.MeshStandardMaterial)
+    bed.lay(piece, .03)
+  }
+  //<ginger
+  gingerLitter(g, at, SIEVE_FLOOR, bed)
+  //ginger>
+  // Woven last, so the weave is shaded under what lies on it.
+  const sieve = bambooSieve(radius, 877, bed.shade)
+  sieve.position.copy(at)
+  g.add(sieve)
+  // The price is wired to the front board of the tray, like its neighbour's, clear of the sieve.
+  const card = priceCard('\u8591', '$3 \u65a4', .078, .062)
+  card.position.set(x - .009, y - .022, z - .131)
+  card.rotation.y = Math.PI
   g.add(card)
+  for (const up of [.076, .096])
+    rod(g, [x - .018, y - .022 + up, z - .133], [x, y - .022 + up + .002, z - .133], .0011, '#4a3a2c', 5)
 }
