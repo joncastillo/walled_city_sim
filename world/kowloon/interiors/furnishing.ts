@@ -60,6 +60,30 @@ const legs = (g: T.Group, w: number, d: number, h: number, color: string) => {
 }
 
 // Each piece has its back to -Z. Beds, couches and mats run along X.
+// A lit batten close under a 2.52 m ceiling, long side along x, with its ceiling roses and the soot above it.
+function roomTube(paper: number) {
+  return group(g => {
+    g.userData.doc = 'room-tubelight'
+    const tube = hungTube(1.2, 1.5, .112, { spill: true, paper })
+    tube.rotation.y = Math.PI / 2
+    tube.position.y = 2.408
+    g.add(tube)
+    // A yellowed bakelite rose screwed to the slab at the head of each hanging wire.
+    for (const s of [-1, 1]) {
+      const x = s * .452, z = -s * .012
+      bar(g, [x, 2.504, z], [x, 2.516, z], .024, '#8a7a56')
+      bar(g, [x, 2.497, z], [x, 2.504, z], .009, '#4a4438')
+    }
+    const smoke = new T.Mesh(new T.PlaneGeometry(1.7, .75).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 128, c => {
+      const ring = c.createRadialGradient(64, 64, 4, 64, 64, 62)
+      ring.addColorStop(0, '#160f08a0'); ring.addColorStop(.45, '#2a1c0c55'); ring.addColorStop(1, '#2a1c0c00')
+      c.fillStyle = ring; c.fillRect(0, 0, 128, 128)
+    }) }))
+    // Just under the slab, which is 2.516 above the floor.
+    smoke.position.y = 2.513
+    g.add(smoke)
+  })
+}
 const kinds: Record<string, () => T.Object3D> = {
   ...acupuncturistThings,
   bunk: () => bunkBed(1.8, .8, 2, 3), bed: () => bunkBed(1.8, .8, 1, 5), sofa: () => sofa(1.45),
@@ -185,22 +209,9 @@ const kinds: Record<string, () => T.Object3D> = {
   stovesteam: () => group(g => { g.userData.doc = narrated('stove'); g.add(stoveBench(true, 2)) }),
   stovepot: () => group(g => { g.userData.doc = narrated('stove'); g.add(stoveBench(false, 5)) }),
   washsink: () => group(g => { g.userData.doc = narrated('sink'); g.add(troughSink()) }),
-  // A lit batten close under a 2.52 m ceiling, long side along x, with its ceiling hooks and the soot above it.
-  roomtube: () => group(g => {
-    g.userData.doc = 'room-tubelight'
-    const tube = hungTube(1.2, 1.5, .112)
-    tube.rotation.y = Math.PI / 2
-    tube.position.y = 2.408
-    g.add(tube)
-    for (const s of [-1, 1]) bar(g, [s * .432, 2.508, s * .02], [s * .432, 2.52, s * .02], .016, '#4a4438')
-    const smoke = new T.Mesh(new T.PlaneGeometry(1.8, .75).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 128, c => {
-      const ring = c.createRadialGradient(64, 64, 4, 64, 64, 62)
-      ring.addColorStop(0, '#160f08a0'); ring.addColorStop(.45, '#2a1c0c55'); ring.addColorStop(1, '#2a1c0c00')
-      c.fillStyle = ring; c.fillRect(0, 0, 128, 128)
-    }) }))
-    smoke.position.y = 2.517
-    g.add(smoke)
-  }),
+  // The second is for a tube beside a ceiling fan: its flypaper hangs from the end away from the blades.
+  roomtube: () => roomTube(-1),
+  fantube: () => roomTube(1),
   brushes: () => group(g => {
     g.add(metalBench(1.3, 3))
     for (let i = 0; i < 9; i++) {

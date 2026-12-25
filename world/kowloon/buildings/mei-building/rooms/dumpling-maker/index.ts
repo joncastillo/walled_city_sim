@@ -44,7 +44,7 @@ export const dumplingMaker: Fitting = {
     ['bags', 2.1, 4.45, 'e', 0, 0],
     ['ceilfan', 2.6, 2.3, 'n', 0, 0],
     // Under the room's lamp of lights.ts, so the light has a fitting.
-    ['tubelight', 3.38, 2.23, 'n', 0, 0, 0, 'roomtube'],
+    ['tubelight', 3.38, 2.23, 'n', 0, 0, 0, 'fantube'],
     ['dumplingtable', 2.95, 0.95, 'n', 0.95, 0.6],
     ['dumplingtable', 4.25, 0.95, 'n', 0.95, 0.6],
     ['stool', 2.83, 0.42, 'n', 0.3, 0.3, 0, 'dstool0'],

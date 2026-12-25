@@ -41,10 +41,18 @@ function finishes() {
   }
 }
 
+// The enamel of a channel whose own tube is alight: what spills round it keeps the steel from reading black against
+// a dark ceiling. It counts as part of the lamp, so it goes dull with the glass in daylight.
+let spilled: T.MeshStandardMaterial | undefined
+const litSteel = () => spilled ??= new T.MeshStandardMaterial({ map: maps!.enamel, roughness: .5, metalness: .35,
+  emissive: '#e4dcb4', emissiveMap: maps!.enamel, emissiveIntensity: .3, userData: { lamp: true } })
+
 // The fitting alone, to screw to a wall, arm or ceiling: the channel's back is at y .02 and the tube's axis at y -.038.
-export function batten(length = 1.2, glow = 0, tint = '#dfe8d8') {
+// 'spill' lights the channel from its own tube.
+export function batten(length = 1.2, glow = 0, tint = '#dfe8d8', spill = false) {
   const g = new T.Group()
-  const { steel, grime, holder, brass } = finishes()
+  const { steel: dull, grime, holder, brass } = finishes()
+  const steel = spill ? litSteel() : dull
   const tube = new T.MeshStandardMaterial({ map: maps!.glass, roughness: .25, emissive: tint, emissiveMap: maps!.glass, emissiveIntensity: glow,
     userData: { lamp: true } })
   box(g, [0, .004, 0], [.05, .028, length], steel)
@@ -65,8 +73,9 @@ export function batten(length = 1.2, glow = 0, tint = '#dfe8d8') {
   return g
 }
 
-export function hungTube(length = 1.2, glow = 0, drop = .35) {
-  const g = batten(length, glow)
+// 'paper' is the end the flypaper hangs from: -1 or 1 along Z.
+export function hungTube(length = 1.2, glow = 0, drop = .35, { spill = false, paper: end = -1 } = {}) {
+  const g = batten(length, glow, undefined, spill)
   const { grime, holder, brass } = finishes()
   // Two wires to the ceiling, and the flex leaves one end for the wall.
   for (const s of [-1, 1]) {
@@ -92,7 +101,7 @@ export function hungTube(length = 1.2, glow = 0, drop = .35) {
   }
   curl.computeVertexNormals()
   const fly = new T.Mesh(curl, new T.MeshStandardMaterial({ map: paper, roughness: .2, side: T.DoubleSide }))
-  fly.position.set(-.034, -.155, -length * .4)
+  fly.position.set(-.034, -.155, end * length * .4)
   g.add(fly)
   // Old cobweb strung between the hanging wires and the channel.
   web ??= new T.MeshLambertMaterial({ color: '#8d8a80', transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 128, c => {

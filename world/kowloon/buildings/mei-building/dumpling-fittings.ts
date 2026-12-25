@@ -19,7 +19,7 @@ const floor = floorY(6), slab = floorY(7) - .204
 
 // Steel conduit saddled to the slab, a junction box at each branch, dipping under the beams where it crosses them.
 function wiring(p: Parts) {
-  const steel = flat('#4b4a43', .55, .45), tin = flat('#77735f', .6, .35), flex = flat('#23201b', .7)
+  const steel = flat('#4b4a43', .55, .45), tin = flat('#77735f', .6, .35)
   const up = slab - .012, under = slab - .116
   const run = (...points: XYZ[]) => points.slice(1).forEach((to, i) => {
     const from = points[i], along = new T.Vector3(...to).sub(new T.Vector3(...from)), length = along.length()
@@ -42,16 +42,16 @@ function wiring(p: Parts) {
   run([-2.95, slab - .4, -1.988], [-2.95, up, -1.988], [-2.95, up, -1.2])
   junction(-2.95, -1.2)
   run([-2.95, up, -1.2], [-5.75, up, -1.2])
-  junction(-3.75, -1.2); junction(-5.15, -1.2); junction(-5.75, -1.2)
+  junction(-3.75, -1.2); junction(-5.52, -1.2); junction(-5.75, -1.2)
   run([-3.75, up, -1.2], [-3.75, up, -1.14])
-  run([-5.15, up, -1.2], [-5.15, up, -.96])
   run([-5.75, up, -1.2], [-5.75, up, -.74])
   hop(-5.75, -.74, .24, -.62)
   hop(-2.95, -1.2, .9, -.62)
-  run([-2.95, up, .9], [-3.05, up, 1.14])
-  junction(-3.05, 1.14)
-  // Twisted flex off the last boxes, sagging to the fittings.
-  for (const [x, z] of [[-5.15, -.95], [-3.05, 1.16]]) p.cord(flex, [[x, slab - .03, z], [x + .07, slab - .075, z + .02], [x + .14, slab - .05, z]], .004)
+  // Each tube's own flex climbs from one end of its channel into the last box of its branch.
+  hop(-5.52, -1.2, .19, -.62)
+  junction(-5.52, .19)
+  run([-2.95, up, .9], [-2.95, up, 1.16], [-3.6, up, 1.16])
+  junction(-3.6, 1.16)
 }
 
 // A cast iron grating over the drain, sunk in a cement surround, with a scrap caught on it.

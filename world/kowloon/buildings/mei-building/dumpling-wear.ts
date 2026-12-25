@@ -5,7 +5,7 @@ import { weather } from '../../../../components/architecture/b1-parts/weather'
 // The two fluorescent tubes: a streak along the slab over each and a cool wash on what faces them.
 const tubes = `
   for (int i = 0; i < 2; i++) {
-    vec3 mid = i == 0 ? vec3(-5.15, 18.9, -.93) : vec3(-3.05, 18.9, 1.17);
+    vec3 mid = i == 0 ? vec3(-4.97, 18.9, .2) : vec3(-3.05, 18.9, 1.17);
     vec3 to = mid + vec3(clamp(wearAt.x - mid.x, -.5, .5), 0., 0.) - wearAt;
     float d2 = dot(to, to);
     if (wearUp.y < -.5) wearShine += vec3(.93, .97, 1.) * .1 / (d2 + .09);
