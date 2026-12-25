@@ -5,6 +5,7 @@ import { living } from '../room-people/live'
 import { packer, packs } from './packers'
 import { brightShirt, printed } from './street-clothes'
 import type { Clip } from './clip'
+import { tuckedWithSneakers } from './passage-dress'
 import type { Person } from '.'
 
 type Point = [number, number, number]
@@ -18,21 +19,6 @@ function held(hips: Point, lean: number, head: [number, number], left: Point, ri
 
 const steel = new T.MeshStandardMaterial({ color: '#b8b8ac', roughness: .28, metalness: .85 })
 const leather = new T.MeshStandardMaterial({ color: '#17130f', roughness: .45 })
-
-// The shirt goes inside the trousers: below the waist the top's cloth is coloured as denim. Call after printed().
-function tuck(model: T.Object3D, waist: number) {
-  model.traverse(o => {
-    if (!(o instanceof T.SkinnedMesh && o.name.endsWith('Top'))) return
-    const material = o.material as T.MeshPhysicalMaterial, before = material.onBeforeCompile, key = material.customProgramCacheKey()
-    material.onBeforeCompile = (shader, renderer) => {
-      before.call(material, shader, renderer)
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-        if (vPrint.y < ${waist.toFixed(3)}) diffuseColor.rgb = vec3(.052, .13, .29);
-        #include <emissivemap_fragment>`)
-    }
-    material.customProgramCacheKey = () => key + '-tuck' + waist
-  })
-}
 
 // A blouse closed to the neck: the woman's own top is cut low, so the skin of the chest is coloured as cloth.
 function buttonUp(model: T.Object3D, color: string) {
@@ -89,7 +75,7 @@ function walker() {
   const { g, self, motion, run } = living('porter', { top: '#e4e4de', bottom: '#4a78ac', shoes: '#e2e0d8' }, clip)
   brightShirt(self)
   printed(self, 'stripe')
-  tuck(self.model, .985)
+  tuckedWithSneakers(self.model)
   // Belt, chest pocket with its pen and a watch, each carried on the bone beneath it.
   motion.apply(0)
   g.updateMatrixWorld(true)
