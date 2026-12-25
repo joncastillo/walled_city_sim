@@ -1,0 +1,194 @@
+"""Paint the fitted head's skin picture from several views.
+
+python bake.py template-folder fit-folder out.png size view [view ...]
+A view is  portrait:picture.png  (the front portrait wrap.py used) or  turn:picture.png  where turn is the
+camera's angle in degrees around the head (0 front, 90 the head's left side, 180 back, -90 right side), as
+drawn by paint.py. Earlier views keep the skin they painted; later views fill what is left."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import trimesh
+from PIL import Image
+from scipy import ndimage
+from scipy.signal import fftconvolve
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+
+folder, fit, out_path, size = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4])
+views = [v.split(':', 1) for v in sys.argv[5:]]
+data = np.load(folder / 'template.npz')
+tris, tri_uv, tri_face = data['tris'], data['tri_uv'], data['tri_face']
+groups = json.load(open(folder / 'groups.json'))
+look = json.load(open(folder / 'view.json'))
+fitted = np.load(fit / 'fitted.npy')
+wrap = json.load(open(fit / 'wrap.json'))
+
+# The face and scalp are one patch of the skin picture: the patch that holds the tip of the nose.
+skin = np.zeros(len(fitted), bool)
+skin[groups['body']] = True
+skin[groups['HelperGeometry']] = False
+skin[groups['JointCubes']] = False
+skin_tris = np.nonzero(skin[tris].all(1))[0]
+corner = np.round(tri_uv[skin_tris].reshape(-1, 2) * 1e5).astype(np.int64)
+_, corner = np.unique(corner, axis=0, return_inverse=True)
+corner = corner.reshape(-1, 3)
+n = corner.max() + 1
+joined = coo_matrix((np.ones(len(corner) * 2), (np.r_[corner[:, 0], corner[:, 1]], np.r_[corner[:, 1], corner[:, 2]])), (n, n))
+patch = connected_components(joined, directed=False)[1][corner[:, 0]]
+head_rows = fitted[:, 2] > fitted[groups['joint-head']].mean(0)[2]
+in_patch = np.zeros(len(fitted), bool)
+in_patch[tris[skin_tris]] = True
+nose = np.argmin(np.where(head_rows & in_patch, fitted[:, 1], np.inf))
+head_tris = skin_tris[patch == patch[np.nonzero((tris[skin_tris] == nose).any(1))[0][0]]]
+uv = tri_uv[head_tris]
+lo, hi = uv.reshape(-1, 2).min(0), uv.reshape(-1, 2).max(0)
+window = dict(u0=float(lo[0]), v0=float(lo[1]), u1=float(hi[0]), v1=float(hi[1]), faces=sorted(set(tri_face[head_tris].tolist())))
+
+# Which triangle covers each pixel of the picture, and where in it.
+pixel = (uv - lo) / (hi - lo) * size
+pixel[:, :, 1] = size - pixel[:, :, 1]
+owner = np.full((size, size), -1)
+weights = np.zeros((size, size, 3), np.float32)
+for i, (a, b, c) in enumerate(pixel):
+    x0, x1 = int(max(0, np.floor(min(a[0], b[0], c[0])) - 1)), int(min(size, np.ceil(max(a[0], b[0], c[0])) + 2))
+    y0, y1 = int(max(0, np.floor(min(a[1], b[1], c[1])) - 1)), int(min(size, np.ceil(max(a[1], b[1], c[1])) + 2))
+    area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    if x1 <= x0 or y1 <= y0 or abs(area) < 1e-9:
+        continue
+    ys, xs = np.mgrid[y0:y1, x0:x1] + .5
+    w1 = ((xs - a[0]) * (c[1] - a[1]) - (ys - a[1]) * (c[0] - a[0])) / area
+    w2 = ((b[0] - a[0]) * (ys - a[1]) - (b[1] - a[1]) * (xs - a[0])) / area
+    w0 = 1 - w1 - w2
+    inside = (w0 >= -.02) & (w1 >= -.02) & (w2 >= -.02)
+    owner[y0:y1, x0:x1][inside] = i
+    weights[y0:y1, x0:x1][inside] = np.stack([w0, w1, w2], -1)[inside]
+drawn = owner >= 0
+corners = tris[head_tris][owner[drawn]]
+bary = weights[drawn][:, :, None]
+mesh = trimesh.Trimesh(fitted, tris[skin_tris], process=False)
+place = (fitted[corners] * bary).sum(1)
+normal = (mesh.vertex_normals[corners] * bary).sum(1)
+normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+neck_z = fitted[groups['joint-neck']].mean(0)[2]
+upper = tris[skin_tris][(fitted[tris[skin_tris]][:, :, 2] > neck_z - .12).all(1)]
+samples = trimesh.Trimesh(fitted, upper, process=False).sample(1500000)
+centre = np.array([look['x'], 0, look['z']])
+head_height = float(fitted[in_patch & head_rows][:, 2].max() - fitted[nose][2]) * 2
+
+
+def outline_fit(painted, drawn_mask, head_pixels):
+    """The image model may shift or resize the head it repaints. Try sizes and positions of the drawn head
+    (from its top down to the chin) over the painted picture and keep the best overlap.
+    Returns the scale, a painted pixel, the drawn pixel it matches, and the painted subject's mask."""
+    back = painted[[2, 2, -3], [2, -3, 2]].mean(0)
+    painted_mask = ndimage.binary_opening(np.abs(painted - back).max(2) > 28, iterations=2)
+    rows, cols = np.nonzero(drawn_mask)
+    top, bottom = rows.min(), min(rows.max(), int(rows.min() + head_pixels))
+    left, right = cols[rows < bottom].min(), cols[rows < bottom].max()
+    head = drawn_mask[top:bottom, left:right + 1].astype(float)
+    best = (-np.inf, 1., 0, 0)
+    for small, scales in ((4, np.arange(.7, 1.45, .03)), (2, None)):
+        if scales is None:
+            scales = best[1] + np.arange(-.03, .031, .01)
+        target = ndimage.zoom(painted_mask.astype(float), 1 / small, order=1)
+        for scale in scales:
+            # Inside the head counts for, a band just outside its top and sides counts against.
+            shape = np.pad(ndimage.zoom(head, scale / small, order=1) > .5, ((6, 0), (6, 6)))
+            score = shape * 1. - (ndimage.binary_dilation(shape, iterations=5) & ~shape)
+            if score.shape[0] > target.shape[0] or score.shape[1] > target.shape[1]:
+                continue
+            match = fftconvolve(target, score[::-1, ::-1], mode='valid')
+            y, x = np.unravel_index(match.argmax(), match.shape)
+            if match.max() / shape.sum() > best[0]:
+                best = (match.max() / shape.sum(), float(scale), (y + 6) * small, (x + 6) * small)
+    agreement, scale, y, x = best
+    return scale, np.array([x, y], float), np.array([left, top], float), painted_mask, agreement
+
+
+def camera(kind, picture):
+    """For one view: pixel of each skin point, its depth toward the camera and the view direction."""
+    height, width = picture.shape[:2]
+    if kind == 'portrait':
+        p = wrap['portrait']
+        def project(points):
+            raw = (points - p['shift']) @ np.array(p['turn']) / p['scale']
+            return np.column_stack([(raw[:, 0] - p['mid_x']) / p['per_col'] + p['mid_col'], p['top_row'] + (p['top_z'] - raw[:, 2]) / p['per_row']]), points[:, 1]
+        return project, np.array([0, -1, 0.])
+    angle = np.radians(float(kind))
+    toward = np.array([np.sin(angle), -np.cos(angle), 0])
+    right = np.array([np.cos(angle), np.sin(angle), 0])
+    per_metre = width / look['size']
+    def project(points):
+        rel = points - centre
+        return np.column_stack([width / 2 + rel @ right * per_metre, height / 2 - rel[:, 2] * per_metre]), -(rel @ toward)
+    return project, toward
+
+
+total = np.zeros((len(place), 3))
+share = np.zeros(len(place))
+for kind, path in views:
+    picture = np.asarray(Image.open(path).convert('RGB'), float)
+    height, width = picture.shape[:2]
+    project, toward = camera(kind, picture)
+    # Nearest surface along each line of sight, to leave out skin hidden behind an ear or the nose.
+    at, depth = project(samples)
+    cell = np.round(at).astype(int)
+    ok = (cell[:, 0] >= 0) & (cell[:, 0] < width) & (cell[:, 1] >= 0) & (cell[:, 1] < height)
+    nearest = np.full((height, width), np.inf)
+    np.minimum.at(nearest, (cell[ok, 1], cell[ok, 0]), depth[ok])
+    nearest = ndimage.minimum_filter(nearest, 3)
+    at, depth = project(place)
+    cell = np.round(at).astype(int)
+    ok = (cell[:, 0] >= 1) & (cell[:, 0] < width - 1) & (cell[:, 1] >= 1) & (cell[:, 1] < height - 1)
+    seen = np.zeros(len(place), bool)
+    seen[ok] = depth[ok] < nearest[cell[ok, 1], cell[ok, 0]] + .004
+    if kind != 'portrait':
+        drawn_mask = ndimage.binary_closing(np.isfinite(nearest), iterations=2)
+        scale, anchor_painted, anchor_drawn, painted_mask, agreement = outline_fit(picture, drawn_mask, head_height * width / look['size'])
+        at = (at - anchor_drawn) * scale + anchor_painted
+        print(f'view {kind}: painted head is {scale:.2f} times the drawn one, moved {np.round(anchor_painted - anchor_drawn).tolist()} px, outline agreement {agreement:.2f}')
+        cell = np.round(at).astype(int)
+        ok = (cell[:, 0] >= 1) & (cell[:, 0] < width - 1) & (cell[:, 1] >= 1) & (cell[:, 1] < height - 1)
+        seen &= ok
+    else:
+        back = picture[[2, 2], [2, -3]].mean(0)
+        painted_mask = ndimage.binary_opening(np.abs(picture - back).max(2) > 28, iterations=2)
+    # Skin near the painted outline may carry backdrop colour, so it does not count.
+    inner = ndimage.binary_erosion(painted_mask, iterations=max(3, width // 170))
+    seen[ok] &= inner[cell[ok, 1], cell[ok, 0]]
+    colour = np.zeros((len(place), 3))
+    colour[ok] = ndimage.map_coordinates(picture.transpose(2, 0, 1), [np.repeat(np.arange(3), ok.sum()), np.tile(at[ok, 1], 3), np.tile(at[ok, 0], 3)], order=1).reshape(3, -1).T
+    # A view paints the skin that faces it. Its edge is softened in the skin picture so no hard line shows.
+    # The portrait reaches far round the cheeks, because only it has the features in the right places.
+    # Small holes in what a view sees are closed first, or another view would paint blotches into them.
+    start, span = (.15, .25) if kind == 'portrait' else (.05, .25)
+    sight = np.zeros((size, size), bool)
+    sight[drawn] = seen
+    sight = ndimage.binary_opening(ndimage.binary_closing(sight | ~drawn, iterations=size // 256), iterations=size // 512)
+    facing = np.clip((normal @ toward - start) / span, 0, 1) * sight[drawn]
+    layer = np.zeros((size, size))
+    layer[drawn] = facing * facing * (3 - 2 * facing)
+    cover = np.minimum(layer, ndimage.gaussian_filter(layer, size // 200))[drawn]
+    # Later views take the tone of what is already painted where both see the same skin.
+    both_see = (cover > .2) & (share > .2)
+    if both_see.sum() > 500:
+        colour *= np.clip((total[both_see].sum(0) / share[both_see].sum()) / colour[both_see].mean(0), .75, 1.3)
+    # Earlier views keep what they painted: the face comes from the portrait alone, so features never double.
+    cover *= 1 - share
+    total += colour * cover[:, None]
+    share += cover
+
+# Fill skin no view saw from the skin around it.
+image, cover = np.zeros((size, size, 3)), np.zeros((size, size))
+image[drawn], cover[drawn] = total, share
+known = cover > .05
+result = np.where(known[:, :, None], image / np.maximum(cover, 1e-6)[:, :, None], 0)
+nearest_known = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
+result = result[nearest_known[0], nearest_known[1]]
+soft = ndimage.gaussian_filter(result, (size // 100, size // 100, 0))
+result = np.where(known[:, :, None], result, soft)
+Image.fromarray(np.uint8(np.clip(result, 0, 255))).save(out_path)
+json.dump(window, open(Path(out_path).with_suffix('.json'), 'w'))
+print('painted', out_path, 'skin seen', round(float(known[drawn].mean()), 3), 'window', [round(window[k], 3) for k in ('u0', 'v0', 'u1', 'v1')], 'faces', len(window['faces']))
