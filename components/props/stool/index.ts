@@ -4,6 +4,27 @@ import { fine } from '../../../materials/fine'
 import { scan } from '../../../materials/scans'
 import { aged } from '../../../materials/oxidation'
 
+// The cushion's section from the middle of the seat to under its edge, as [share of the radius, metres].
+const under: [number, number][] = [[0, -.028], [.96, -.028], [1, -.018]]
+const crown: [number, number][] = [[1.01, -.004], [.95, .012], [.7, .02], [.35, .017], [0, .015]]
+
+// Where something lying on the seat rests: 'along' is metres over the vinyl from the middle, running on down
+// past the edge for cloth that hangs over. Gives the distance from the axis, the height against the seat top
+// (the stool's 'height') and the outward normal of the vinyl there.
+export function cushionAt(radius: number, along: number) {
+  const top = crown.map(([r, y]) => [r * radius, y - .02]).reverse()
+  for (let i = 1; i < top.length; i++) {
+    const [r0, y0] = top[i - 1], [r1, y1] = top[i], long = Math.hypot(r1 - r0, y1 - y0)
+    if (along <= long) {
+      const k = along / long
+      return { out: r0 + (r1 - r0) * k, y: y0 + (y1 - y0) * k, normal: [(y0 - y1) / long, (r1 - r0) / long] }
+    }
+    along -= long
+  }
+  const [out, y] = top[top.length - 1]
+  return { out, y: y - along, normal: [1, 0] }
+}
+
 // A shopkeeper's stool: a padded vinyl seat with a studded band on four splayed timber legs.
 // Origin on the floor under the middle. The seat top is at the given height. A cover picture can replace the
 // default mottled one on the vinyl.
@@ -12,8 +33,7 @@ export function stool(wood: T.Material, height = .55, radius = .2, cover: T.Text
   const leather = scan('brown_leather', fine('china'))
   const vinyl = new T.MeshStandardMaterial({ map: cover, normalMap: leather.normalMap, roughnessMap: leather.roughnessMap,
     color: '#ffffff', roughness: .75, metalness: 0, vertexColors: true, envMapIntensity: .25 })
-  const cushion = new T.LatheGeometry([[0, -.028], [radius * .96, -.028], [radius, -.018], [radius * 1.01, -.004],
-    [radius * .95, .012], [radius * .7, .02], [radius * .35, .017], [0, .015]].map(([x, y]) => new T.Vector2(x, y)), 48)
+  const cushion = new T.LatheGeometry([...under, ...crown].map(([x, y]) => new T.Vector2(x * radius, y)), 48)
   // The vinyl has faded and rubbed pale where people sit and on the edge.
   const at = cushion.attributes.position, colors = new Float32Array(at.count * 3)
   const red = new T.Color('#8a3326'), rubbed = new T.Color('#b98a72'), tone = new T.Color()
