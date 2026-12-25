@@ -74,6 +74,7 @@ import { landingNorthWall } from './landing-wall'
 import { landingEast } from './landing-east'
 import { neighboursEastWall } from './neighbours-finish'
 import { southFace } from './south-face'
+import { neighbourWestWall } from './neighbour-west-wall'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -628,6 +629,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       neighboursEastWall(g, { x: inner.east, floor: y, ceiling: high, north: a.north, south: a.south, stove,
         window: { from: a.north + win.from, to: a.north + win.to, sill: win.sill, head: win.head } })
     })
+    const neighbour = rooms.find(p => p.name === 'Neighbour\'s flat')
+    // The eastern washroom takes the flat's south-west corner, so its west wall stops there.
+    if (fitted.rooms && neighbour) about(g, 'home-walls', () => neighbourWestWall(g, rect(neighbour).west, toilets[1].north, rect(neighbour).north, y))
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
       const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]
