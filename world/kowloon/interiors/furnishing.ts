@@ -21,7 +21,6 @@ import { foldingTable } from '../../../components/household/folding-table'
 import { standFan } from '../../../components/household/stand-fan'
 import { shrine } from '../../../components/household/shrine'
 import { basinStack } from '../../../components/props/basin-stack'
-import { workStool } from '../../../components/household/work-stool'
 import { stoveBench } from '../../../components/household/stove-bench'
 import { troughSink } from '../../../components/household/trough-sink'
 import { hungTube } from '../../../components/household/hung-tube'
@@ -183,7 +182,6 @@ const kinds: Record<string, () => T.Object3D> = {
   cage: () => group(g => set(g, birdCage(), 2.2)),
   shrine: () => group(g => set(g, shrine(), 1.5)),
   basinstack: () => group(g => { g.userData.doc = narrated('tubstack'); g.add(basinStack()) }),
-  workstool: () => group(g => { g.userData.doc = narrated('stool'); g.add(workStool()) }),
   stovesteam: () => group(g => { g.userData.doc = narrated('stove'); g.add(stoveBench(true, 2)) }),
   stovepot: () => group(g => { g.userData.doc = narrated('stove'); g.add(stoveBench(false, 5)) }),
   washsink: () => group(g => { g.userData.doc = narrated('sink'); g.add(troughSink()) }),

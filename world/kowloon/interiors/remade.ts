@@ -2,6 +2,7 @@
 // the place of the older prop of the same name and are given nothing further when stood.
 import * as T from 'three'
 import { rod } from '../../../engine/objects'
+import { narrated } from './narrated'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { cordCoil } from '../../../components/props/brush-works/cord-coil'
 import { toolBoard } from '../../../components/props/brush-works/tool-board'
@@ -10,6 +11,15 @@ import { hungTube } from '../../../components/household/hung-tube'
 import { bristleSacks } from '../../../components/props/brush-works/bristle-sacks'
 import { workStool } from '../../../components/props/brush-works/work-stool'
 import { brushWheel } from '../../../components/props/brush-works/wheel'
+import { workStool as kitchenStool } from '../../../components/household/work-stool'
+
+// The dumpling works' seven stools, dstool0 to dstool6; its room module says which stands where.
+const dumplingStools = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['dstool' + i, () => {
+  const g = new T.Group()
+  g.userData.doc = narrated('stool')
+  g.add(kitchenStool(i))
+  return g
+}]))
 
 export const remade: Record<string, (seed: number) => T.Object3D> = {
   brushwheel: brushWheel,
@@ -32,6 +42,7 @@ export const remade: Record<string, (seed: number) => T.Object3D> = {
   brushtools: toolBoard,
   bristlesacks: bristleSacks,
   workstool: workStool,
+  ...dumplingStools,
   // The shared fan, hung just under a 2.52 m ceiling. No two turn at quite the same speed.
   ceilfan: seed => {
     const g = new T.Group(), fan = ceilingFan(.2, seed % 7, 1.6 + seed % 5 * .15)
