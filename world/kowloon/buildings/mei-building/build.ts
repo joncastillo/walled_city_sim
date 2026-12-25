@@ -30,7 +30,6 @@ import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
-import { meisNorthWall } from './rooms/meis-home/north-wall'
 import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
 import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { brothelSurfaces } from './brothel-finish'
@@ -627,7 +626,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         door: { from: gate.north, to: gate.south, head: doorHead },
         window: { from: a.west + win.from, to: a.west + win.to, sill: win.sill, head: win.head },
       })
-      meisNorthWall(g, { east: a.east, end: stair.west - .12, north: a.north, back: stair.south, floor: y, ceiling: high })
     })
   }
   starts.push(g.children.length)

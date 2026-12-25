@@ -38,11 +38,9 @@ export function material(maps: ReturnType<typeof paint>, bump: number, roughness
 }
 
 // The wall picture covers this many metres along and this many up from the floor.
-export const wallSpan = 4, wallTall = 2.56
-// Where the picture starts on the stub of north wall, at its east end.
-export const northStart = 1.9
-export function wallTexel(u: number, v: number): Texel {
-  const x = u * wallSpan, y = v * wallTall
+const span = 4, tall = 2.56
+function wallTexel(u: number, v: number): Texel {
+  const x = u * span, y = v * tall
   const grain = fbm(u, v, 160, 104, 3, 3), cloud = fbm(u, v, 6, 4, 7), blot = fbm(u, v, 14, 9, 11, 5)
   const edge = fbm(u, v, 40, 26, 19, 4)
   // Dusty pink oil paint, uneven where it was touched up.
@@ -183,7 +181,7 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
     const piece = (from: number, to: number, low: number, high: number) => {
       if (to - from < .001 || high - low < .001) return
       const at = (s: number, y: number): V3 => [a[0] + dx * s + dz * lift, floor + y, a[1] + dz * s - dx * lift]
-      const map = (s: number, y: number): [number, number] => [(start + s) / wallSpan, y / wallTall]
+      const map = (s: number, y: number): [number, number] => [(start + s) / span, y / tall]
       walls.quad([at(to, low), at(from, low), at(from, high), at(to, high)], [map(to, low), map(from, low), map(from, high), map(to, high)])
     }
     const h = ceiling - floor
@@ -199,7 +197,7 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
   face([wc.west, south], [wc.west, wc.north], 3.1)
   face([wc.west, wc.north], [east, wc.north], 2.4, { from: wc.doorFrom - wc.west, to: wc.doorTo - wc.west, sill: 0, head: door.head })
   face([east, wc.north], [east, north], .6, { from: wc.north - door.to, to: wc.north - door.from, sill: 0, head: door.head })
-  face([east, north], [room.northFrom, north], northStart)
+  face([east, north], [room.northFrom, north], 1.9)
 
   // Floor and ceiling leave the washroom out.
   for (const [a, b, c, d] of [[west, east, north, wc.north], [west, wc.west, wc.north, south]]) {
