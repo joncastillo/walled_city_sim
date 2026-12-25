@@ -126,6 +126,21 @@ function fill(bus: T.Group) {
 export function doubleDecker() {
   const bus = new T.Group()
   if (source) fill(bus)
-  else loadDoubleDecker().then(() => fill(bus))
+  else fillLater(bus)
   return bus
+}
+
+// The explorer lays its passing traffic before any model has arrived, and copies the bus at once (shops/traffic.ts).
+// Each such bus, and each copy taken of it meanwhile, gets the body when the model is here.
+function fillLater(bus: T.Group) {
+  const waiting = [bus]
+  bus.clone = function (this: T.Group, recursive?: boolean) {
+    const copy = T.Group.prototype.clone.call(this, recursive) as T.Group
+    waiting.push(copy)
+    return copy as T.Group & ReturnType<T.Group['clone']>
+  }
+  loadDoubleDecker().then(() => {
+    waiting.forEach(fill)
+    Reflect.deleteProperty(bus, 'clone')
+  })
 }

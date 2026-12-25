@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 
 // A torn, creased piece of sheet or cloth hanging from its top edge at y = 0, ragged towards the foot.
@@ -19,4 +20,27 @@ export function torn(width: number, height: number, seed: number, material: T.Ma
   }
   geometry.computeVertexNormals()
   return new T.Mesh(geometry, material)
+}
+
+// A screwed-up lump of paper, cloth or thin plastic, resting on its flattened underside at y = 0.
+// A screwed-up lump of paper, cloth or thin plastic, resting on its flattened underside at y = 0. `film` breaks it
+// into many small flat creases with shallow hollows, as thin plastic does.
+export function crumpled(radius: number, seed: number, material: T.Material, squash: number, film = false) {
+  const r = random(seed), geometry = new T.IcosahedronGeometry(radius, film ? 6 : 3), at = geometry.attributes.position
+  const p = new T.Vector3(), phase = r() * 6, depth = film ? .45 : 1
+  const folds = [7, 9.5, 13].map(k => [new T.Vector3(r() - .5, r() - .5, r() - .5).normalize(), k] as const)
+  for (let i = 0; i < at.count; i++) {
+    p.fromBufferAttribute(at, i)
+    const fold = 1 + depth * (.28 * Math.sin(p.x / radius * 4.1 + phase) * Math.sin(p.y / radius * 3.7) + .2 * Math.sin(p.z / radius * 6.3 + p.x / radius * 5))
+    // Creases from the point itself, so faces that share a corner stay joined. Three slanted waves never line up.
+    let crease = 0
+    if (film) for (const [n, k] of folds) crease += .075 * (Math.abs(Math.sin(p.dot(n) / radius * k + phase)) - .64)
+    p.multiplyScalar(fold + crease)
+    at.setXYZ(i, p.x, p.y * squash, p.z)
+  }
+  geometry.computeVertexNormals()
+  // Film rounds over its swells and breaks hard at its folds.
+  const mesh = new T.Mesh(film ? toCreasedNormals(geometry, .5) : geometry, material)
+  mesh.position.y = radius * squash * .85
+  return mesh
 }
