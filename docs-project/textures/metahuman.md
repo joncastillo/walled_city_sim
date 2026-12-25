@@ -49,6 +49,21 @@ folder under `.local/`. Run Unreal steps as:
 10. `render_fbx.py` again with the painted picture, and compare with the
     portrait. `list_shapes.py` lists the face shapes in a head file.
 
+## Run from MH_WORK
+
+On 2026-12-26 all the tools ran on the barber with `MH_WORK` set to
+`.local/mh`, from the shaved shape `shape-white-s1.glb` and the flat-lit
+portrait `bald-front-flat.png`. Times: fit 135 s, rig with shapes 174 s.
+
+- The `portrait.png` in the person's folder is the render of the head shape
+  from `prep_views.py`. The photo portrait is only used by `warp.py`.
+- The exported eye picture is dark brown after `rerig.py`. Pictures made
+  before that step show light eyes.
+- Unreal can crash while it quits after `export_mesh.py`. The FBX files are
+  already written by then, so check `export_mesh.txt`, not the exit code.
+- MediaPipe, OpenCV and SciPy are not in the system Python. Use the face
+  tools' own environment.
+
 ## What was learned
 
 - The head fit returns False with no message unless
@@ -73,7 +88,6 @@ folder under `.local/`. Run Unreal steps as:
 - Hair and 1989 clothes that work in a web game.
 - The side of the head and the ears still carry stock skin.
 - The portrait's highlights are painted in. Use a flat-lit portrait.
-- Check that the dark eyes show in the exported eye picture.
 - Children. No Epic preset exists. Third-party child MetaHumans are listed on
   Fab; price and licence are not confirmed.
 - The MetaHuman licence for a web game outside Unreal is not checked. Check it
