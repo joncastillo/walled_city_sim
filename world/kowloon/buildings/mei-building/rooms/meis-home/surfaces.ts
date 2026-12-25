@@ -250,6 +250,12 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
   for (let y = win.sill + .14; y < win.head - .08; y += .17) rod([win.from, floor + y, south + .035], [win.to, floor + y, south + .035], .008, finish.iron)
   // A cement ledge under it, chipped wood on top.
   part(cx, floor + win.sill - .022, south - .055, w + .12, .035, .115, finish.wood)
+  // A timber casing round the reveal, like the doors'. It was added after the floor's light was baked.
+  const casing = (x: number, y: number, width: number, height: number, front: number, back: number) =>
+    part(x, floor + y, south + (back - front) / 2, width, height, front + back, finish.wood).userData.excludeFromBake = true
+  for (const x of [win.from - .05, win.to + .05]) casing(x, (win.sill + win.head + .016) / 2, .06, h + .026, .03, .002)
+  casing(cx, win.head + .048, w + .18, .066, .036, .0045)
+  casing(cx, win.head + .092, w + .22, .024, .06, .007)
 
   // Door casings: two jambs and a head, proud of the plaster, and a worn threshold.
   const jamb = .065, proud = .026
