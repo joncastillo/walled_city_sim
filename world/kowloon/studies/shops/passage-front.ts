@@ -125,7 +125,7 @@ function pole(g: T.Group) {
 
 // The open carton with its print, standing on a flat white box.
 function carton(g: T.Group) {
-  const at = place(g, new T.Group(), -.19, 0, -.8, .42)
+  const at = place(g, new T.Group(), -.57, 0, -.6, .42)
   const w = .4, d = .3, h = .3, t = .007, lift = .19, card = matte('#8a7048'), print = artMaterial('passage-carton')
   // Each wall of print stands on the floor of card and stops short of its neighbour.
   for (const [x, z, yaw, wide] of [[0, d / 2, 0, w], [0, -d / 2, Math.PI, w], [w / 2, 0, Math.PI / 2, d], [-w / 2, 0, -Math.PI / 2, d]] as const) {
