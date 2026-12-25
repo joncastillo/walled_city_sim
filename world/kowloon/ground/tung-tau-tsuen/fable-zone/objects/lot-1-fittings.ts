@@ -45,7 +45,19 @@ export function casement(s: Set, x0: number, x1: number, y0: number, y1: number,
 export function cooler(s: Set, x: number, y: number, zf: number, tone = '#b9b3a0') {
   const w = .58, h = .37, out = .36
   s.iron.span(x - w / 2, x + w / 2, y, y + h, zf - out, zf + .1, tone)
-  s.sheet.face(x, y + h / 2, zf - out - .003, w - .012, h - .012, s.rect('coolerFront'))
+  // The front is modelled, not painted: a pressed bezel, a sunk grille of tilted louvres over a dark space, three
+  // stiffeners, and a control plate with two knobs and a maker's strip.
+  const zc = zf - out, gx0 = x - w / 2 + .03, gx1 = x + w * .2, gy0 = y + .035, gy1 = y + h - .035, rim = blend(tone, '#e6e2d4', .3)
+  s.iron.span(x - w / 2, x + w / 2, y, y + .03, zc - .014, zc, rim); s.iron.span(x - w / 2, x + w / 2, y + h - .03, y + h, zc - .014, zc, rim)
+  s.iron.span(x - w / 2, gx0, y + .03, y + h - .03, zc - .014, zc, rim); s.iron.span(gx1, x + w / 2, y + .03, y + h - .03, zc - .012, zc, blend(tone, '#77705e', .35))
+  s.plain.span(gx0, gx1, gy0 - .005, gy1 + .005, zc - .002, zc, '#1b1a17')
+  for (let ly = gy0 + .008; ly < gy1 - .004; ly += .021) s.iron.add(new T.BoxGeometry(gx1 - gx0, .004, .017).rotateX(-.6).translate((gx0 + gx1) / 2, ly, zc - .009), blend(rim, '#8a8676', (ly - gy0) / h * -.5 + .5))
+  for (let i = 1; i < 4; i++) s.iron.box(gx0 + (gx1 - gx0) * i / 4, (gy0 + gy1) / 2, zc - .015, .008, gy1 - gy0, .006, rim)
+  for (const ky of [.66, .4]) {
+    s.plain.add(new T.CylinderGeometry(.021, .024, .02, 12).rotateX(Math.PI / 2).translate(x + w * .35, y + h * ky, zc - .022), '#2e2c28')
+    s.plain.box(x + w * .35, y + h * ky + .012, zc - .033, .004, .02, .003, '#d8d4c4')
+  }
+  s.plain.box(x + w * .35, y + h * .17, zc - .014, w * .2, .018, .004, '#d6d2c2')
   for (const side of [-1, 1]) {
     s.sheet.face(x + side * (w / 2 + .003), y + h / 2, zf - out / 2, out - .02, h - .02, s.rect('coolerSide'), side * -Math.PI / 2)
     s.iron.rod([x + side * .22, y - .012, zf - out + .02], [x + side * .22, y - .012, zf], .011, '#5a4a3c', 5)
@@ -86,7 +98,7 @@ export function garment(s: Set, kind: string, x: number, y: number, z: number, t
   const panel = (p: Panel, back: boolean) => {
     const [x0, x1, top0, top1] = p.box, long = back ? p.flap! : 1, y0 = top1 + (top0 - top1) * long, y1 = top1
     const w = (x1 - x0) * sx, h = (y1 - y0) * sy, cx = (x0 + x1) / 2 * sx, foot = y0 * sy, head = y1 * sy, shift = back ? 2.1 : 0
-    const nx = Math.max(2, Math.round(w / .065)), ny = Math.max(2, Math.round(h / .11)), last = Math.abs(foot + high) < .005 || back
+    const nx = Math.max(2, Math.round(w / .078)), ny = Math.max(2, Math.round(h / .11)), last = Math.abs(foot + high) < .005 || back
     const geo = new T.PlaneGeometry(w, h, nx, ny).translate(cx, (foot + head) / 2, 0), at = geo.getAttribute('position'), shades: number[] = []
     for (let i = 0; i < at.count; i++) {
       let px = at.getX(i), py = at.getY(i)
@@ -278,5 +290,61 @@ export function clutter(s: Set, x0: number, x1: number, y: number, zf: number, z
     const x = spot()
     s.plain.add(new T.BoxGeometry(.66, 1.5, .05).rotateX(-.09).translate(x, y + .75, zb - .1), '#77704f')
     for (const dx of [-.33, .33]) s.plain.add(new T.BoxGeometry(.03, 1.56, .06).rotateX(-.09).translate(x + dx, y + .78, zb - .1), '#8a6a44')
+  }
+}
+
+// A panelled timber door in its frame, set back in a wall opening: x0 to x1 and y0 up are the opening, zf the wall
+// face. Jambs and head, a leaf of stiles and rails with two sunk panels, a knob on a plate, hinge knuckles, a
+// cement threshold, and over it a fanlight with glass and iron bars. `gate` draws a folding steel gate half
+// across in front; `curtain` leaves the doorway open behind a cotton door curtain hung on a wire.
+export function panelDoor(s: Set, x0: number, x1: number, y0: number, zf: number, paint: string, r: () => number, kind: 'shut' | 'gate' | 'curtain' = 'shut') {
+  const high = 1.98, head = y0 + high, top = y0 + 2.3, zl = zf + .06, frame = blend(paint, '#5a5347', .25), worn = blend(paint, '#8a7a62', .4)
+  // The dark of the room, and the frame round leaf and fanlight.
+  s.plain.span(x0, x1, y0, top, zf + .185, zf + .19, '#14120f')
+  for (const x of [x0, x1 - .045]) s.plain.span(x, x + .045, y0, top, zf + .03, zf + .12, frame)
+  s.plain.span(x0 + .045, x1 - .045, head, head + .045, zf + .03, zf + .12, frame)
+  s.plain.span(x0 + .045, x1 - .045, top - .04, top, zf + .03, zf + .12, frame)
+  s.render.span(x0, x1, y0, y0 + .035, zf - .03, zf + .12, '#8f8b80', { drip: x0 * .7 })
+  // Fanlight: dusty glass 3 cm behind three bars.
+  s.sheet.face((x0 + x1) / 2, (head + .045 + top - .04) / 2, zl + .03, x1 - x0 - .09, top - head - .085, s.rect(r() < .5 ? 'panePaper' : 'pane'))
+  for (let i = 1; i < 4; i++) s.iron.rod([x0 + (x1 - x0) * i / 4, head + .045, zl], [x0 + (x1 - x0) * i / 4, top - .04, zl], .006, '#4a4038', 4)
+  const l0 = x0 + .05, l1 = x1 - .05, f0 = y0 + .04
+  if (kind === 'curtain') {
+    // A wire across the head and a curtain of washed-out cotton to within a hand of the floor, pushed a little aside.
+    s.iron.rod([l0, head - .06, zl], [l1, head - .06, zl], .003, '#8a8a84', 4)
+    const w = (l1 - l0) * .86, h = high - .3, cloth = new T.PlaneGeometry(w, h, 16, 6), at = cloth.getAttribute('position'), phase = r() * 6, shades: number[] = []
+    for (let i = 0; i < at.count; i++) {
+      const u = at.getX(i) / w + .5, v = .5 - at.getY(i) / h, fold = Math.sin(u * 30 + phase + v * 1.5)
+      at.setXYZ(i, at.getX(i) * (1 - .12 * v) - .03 * v, at.getY(i) + (v > .99 ? Math.sin(u * 17 + phase) * .012 : 0), fold * (.012 + .014 * v))
+      shades.push(.72 + .28 * Math.cos(u * 30 + phase + v * 1.5) * (.5 + .5 * v) - .12 * v)
+    }
+    cloth.computeVertexNormals()
+    let n = 0
+    const base = col(['#b9c4b0', '#c9b9a0', '#a9b4c4', '#c4a9a4'][Math.floor(r() * 4)]), out = new T.Color()
+    s.cloth.add(cloth.rotateY(Math.PI).translate(l0 + w / 2 + .01, head - .07 - h / 2, zl), () => out.copy(base).multiplyScalar(shades[n++]))
+    return
+  }
+  // The leaf: two stiles, three rails, two panels sunk 14 mm, a bead of shade round each.
+  const low = col(worn), full = col(paint), mixed = new T.Color(), kick = (_x: number, y: number) => mixed.lerpColors(low, full, Math.min(1, (y - f0) / .45))
+  for (const x of [l0, l1 - .095]) s.plain.span(x, x + .095, f0, head - .004, zl, zl + .04, kick, undefined, [1, 3, 1])
+  const rails: [number, number][] = [[f0, .2], [f0 + .86, .13], [head - .114, .11]]
+  for (const [y, h] of rails) s.plain.span(l0 + .095, l1 - .095, y, y + h, zl + .001, zl + .039, y === f0 ? worn : paint)
+  for (const [a, b] of [[f0 + .2, f0 + .86], [f0 + .99, head - .114]]) {
+    s.plain.span(l0 + .095, l1 - .095, a, b, zl + .014, zl + .03, blend(paint, '#3a342c', .16))
+    s.plain.span(l0 + .11, l1 - .11, a + .015, b - .015, zl + .009, zl + .014, blend(paint, '#e8e4d8', .08))
+  }
+  // Knob and plate at the latch side, worn bright; three hinge knuckles at the other.
+  s.iron.box(l0 + .05, f0 + .98, zl - .002, .04, .15, .004, '#8a8468')
+  s.iron.rod([l0 + .05, f0 + 1.0, zl - .004], [l0 + .05, f0 + 1.0, zl - .035], .008, '#a89858', 6)
+  s.iron.add(new T.SphereGeometry(.024, 7, 5).scale(1, 1, .7).translate(l0 + .05, f0 + 1.0, zl - .045), '#b8a660')
+  for (const y of [f0 + .2, f0 + 1.0, f0 + 1.72]) s.iron.rod([l1 + .004, y, zl - .004], [l1 + .004, y + .09, zl - .004], .007, '#4a4038', 4)
+  if (kind !== 'gate') return
+  // The folding gate: a top track, uprights of flat iron drawn half across, and the lattice between each pair.
+  const zg = zf + .012, span = (x1 - x0) * (.45 + r() * .2), n = 6, steel = blend('#7a7668', '#6a4a34', r() * .6)
+  s.iron.span(x0, x1, head - .03, head, zg - .012, zg + .012, steel)
+  for (let i = 0; i <= n; i++) {
+    const x = x1 - .03 - span * i / n
+    s.iron.box(x, y0 + high / 2 - .01, zg, .018, high - .09, .005, steel)
+    if (i < n) for (let y = y0 + .16; y < head - .5; y += .44) for (const side of [-1, 1]) s.iron.add(new T.BoxGeometry(Math.hypot(span / n, .34), .012, .003).rotateZ(side * Math.atan2(.34, span / n)).translate(x - span / n / 2, y + .17, zg + side * .007), steel)
   }
 }
