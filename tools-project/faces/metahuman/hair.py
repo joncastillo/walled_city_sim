@@ -9,8 +9,8 @@ from scipy.interpolate import griddata
 
 # A man's short side parting. line is (degrees round from the front, height of the hairline above the eyes in cm).
 SHORT_PARTED = {
-    'line': [(0, 6.6), (25, 6.8), (40, 6.3), (52, 4.6), (62, 3.3), (68, -0.4), (76, 0.6), (84, 1.9), (96, 2.2),
-             (110, 1.5), (120, -0.8), (140, -2.6), (160, -3.6), (180, -3.9)],
+    'line': [(0, 6.6), (25, 6.8), (40, 6.3), (52, 4.6), (62, 3.3), (68, -0.9), (76, -0.5), (84, 0.9), (96, 1.1),
+             (110, 0.4), (120, -1.4), (140, -2.6), (160, -3.6), (180, -3.9)],
     'thick': {'sides': 0.0045, 'top': 0.0135, 'front': 0.006},          # metres
     'parting': -0.028,                                                   # metres left of the middle
     'colour': (20, 16, 14), 'shine': (74, 62, 54), 'grey': 0.015,
