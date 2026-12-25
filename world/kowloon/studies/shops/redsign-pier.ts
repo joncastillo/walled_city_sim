@@ -54,7 +54,7 @@ function corner(g: T.Object3D) {
 function overhead(g: T.Object3D) {
   const slat = new T.MeshStandardMaterial({ color: '#8796a2', roughness: .4, metalness: .55, emissive: '#2c4054', emissiveIntensity: .5 })
   const dark = new T.MeshStandardMaterial({ color: '#14110e', roughness: .7 })
-  for (const [x, y, long, tilt] of [[-.34, 2.5, .62, -.1], [-.3, 2.4, .56, -.14], [-.38, 2.31, .4, -.08], [-.42, 2.14, .2, -.04]]) {
+  for (const [x, y, long, tilt] of [[-.2, 2.31, .6, -.09], [-.22, 2.215, .56, -.12], [-.31, 2.13, .4, -.08], [-.44, 2.06, .2, -.04]]) {
     const bar = place(g, new T.Group(), x, y, .012)
     bar.rotation.z = tilt
     box(bar, [0, 0, 0], [long, .03, .02], slat)

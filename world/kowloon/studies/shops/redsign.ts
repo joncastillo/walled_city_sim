@@ -8,7 +8,7 @@ import { paintedPanel } from './redsign-panel'
 import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
 import { sootedRender, landingWall, stairFlight } from './redsign-wall'
 import { storeGoods } from './redsign-store'
-import { storeExtras, nextFront } from './redsign-goods'
+import { storeExtras, nextFront, shopLintel, sideRack } from './redsign-goods'
 import { pierFittings } from './redsign-pier'
 import { callBox } from '../../../../components/props/call-box'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -109,11 +109,11 @@ export function redSign(): Shop {
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
-  place(g, callBox('5138', .27, .3, .5), -.085, 1.585, .004)
+  place(g, callBox('5138', .27, .3, .5), -.135, 1.585, .004)
   pierFittings(g)
   said('lane-heung-chai-wall')
   // Grey paper patches pasted over the paint, one across the small column and one between 士 and 多.
-  for (const [x, y, rx, ry, seed, z, tone] of [[.066, 1.74, .03, .08, 1, -.004, '#4c5052'], [.205, 1.8, .048, .07, 2, -.006, '#4c5052'], [-.19, .545, .068, .06, 3, -.005, '#34332f']] as const) {
+  for (const [x, y, rx, ry, seed, z, tone] of [[.178, 1.74, .03, .08, 1, -.004, '#4c5052'], [.205, 1.8, .048, .07, 2, -.006, '#4c5052'], [-.19, .545, .068, .06, 3, -.005, '#34332f']] as const) {
     const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 15 }, (_, i) => {
       const a = i / 15 * Math.PI * 2, k = .7 + q() * .5
       return new T.Vector2(Math.cos(a) * rx * k, Math.sin(a) * ry * k)
@@ -128,10 +128,10 @@ export function redSign(): Shop {
   said('lane-heung-chai-sign')
   // A thick sleeve of pipes sags across the top of the sign and over the store mouth, with sacking above it.
   for (let i = 0; i < 9; i++) {
-    const q = random(i + 3600), y = 2.02 + i * .045, z = .1 + (i % 3) * .08
-    wire(g, [[-.62, y + .28 + q() * .06, z], [.2, y + .08 - q() * .05, z + .04], [1.1, y - .05, z], [2.0, y - .12 - q() * .04, z + .03], [3.0, y - .28, z]], .022 + q() * .026, ['#14120f', '#2a241c', '#1c1c1a', '#35281a'][i % 4])
+    const q = random(i + 3600), y = 2.02 + i * .045, z = .17 + (i % 3) * .06
+    wire(g, [[-.62, 2.46 + i * .028 + q() * .02, z], [.2, 2.33 + i * .038 - q() * .03, z + .04], [1.1, y + .2, z], [2.0, y + .07 - q() * .04, z], [3.0, y - .1, z]], .022 + q() * .026, ['#14120f', '#2a241c', '#1c1c1a', '#35281a'][i % 4])
   }
-  box(g, [2.18, 2.14, .06], [1.6, .46, .03], plaster('#171a1c', 61, 2))
+  shopLintel(g)
   // Loose service pipes and meter leads bunched over the sign and down the pier's edges.
   for (let i = 0; i < 16; i++) {
     const q = random(i + 3300), x = -.62 + (i % 2) * 1.5 + q() * .06, top = 2.7, low = .2 + q() * 1.9
@@ -161,6 +161,7 @@ export function redSign(): Shop {
   // The counters and their goods, and the Coca-Cola chest.
   storeGoods(g, x0)
   storeExtras(g)
+  sideRack(g)
   tag(place(g, colaChest(), 1.43, 0, -.05), 'lane-heung-chai-cola')
   box(g, [1.95, .006, .16], [1.1, .012, .34], '#1f4a78')
   tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
