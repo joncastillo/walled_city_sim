@@ -51,8 +51,11 @@ def merge_main():
     return False
 
 
-def round_(only=()):
-    """Merge the workers (all, or only the machines named), check everything, push."""
+def round_(only=(), people=False):
+    """Merge the contributors' patches and the workers (all, or only the machines named), check everything, push.
+    people: also the patches of contributors who are not the owner's own machines (asked for on the merge page)."""
+    if not only:
+        say('contributors:', ' | '.join(run(sys.executable + ' tools-project/contribute/merge_patches.py' + (' --all' if people else ''), 3600)[1].splitlines())[:700])
     say('workers:', ' | '.join(line[:90] for line in run(sys.executable + ' tools-project/rented-agents/pull.py ' + ' '.join(only), 3600)[1].splitlines() if re.match(r'\d{8} ', line)))
     if not merge_main():
         return
@@ -78,6 +81,9 @@ def round_(only=()):
         return say('NOT PUSHED, main moved and no longer fits')
     code, out = run('git push origin HEAD:refs/heads/main')
     say('PUSHED' if not code else 'push failed', run('git rev-parse --short HEAD')[1], out[-80:] if code else '')
+    if not code:
+        # The service learns which contributor patches are on main now.
+        run(sys.executable + ' tools-project/contribute/merge_patches.py --accept', 600)
 
 
 def read(path, default):
@@ -92,8 +98,9 @@ while True:
         if asked:
             # What the merge page asked for comes first and at once.
             ASKED.write_text('[]', encoding='utf-8')
-            everything = any(one['ids'] == 'all' for one in asked)
-            round_(() if everything else sorted({mid for one in asked for mid in one['ids']}))
+            people = any(one['ids'] == 'contributors' for one in asked)
+            everything = people or any(one['ids'] == 'all' for one in asked)
+            round_(() if everything else sorted({mid for one in asked for mid in one['ids']}), people)
             last = time.time()
         elif read(MODE, {}).get('auto', True) and time.time() - last >= WAIT:
             round_()

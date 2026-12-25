@@ -1,0 +1,147 @@
+"""Merge the patches contributors sent into this checkout, one commit each, and tell the service once they are on main.
+
+    python tools-project/contribute/merge_patches.py            merge the waiting patches of the owner's rented machines
+    python tools-project/contribute/merge_patches.py --all      merge every waiting patch (after the owner read them)
+    python tools-project/contribute/merge_patches.py --accept   mark as accepted the ones whose commit is on origin/main
+    python tools-project/contribute/merge_patches.py --list     print what waits and why, and change nothing
+
+Contributors never push code: they send a patch to the service, and this PC merges it. Each commit says who the
+contributor is, which model did the work, the tokens and the cost, the task and the contribution, so the history of
+main shows it. tools-project/rented-agents/push_loop.py runs this at the start of a round and with --accept after a
+push; the round then runs every check before anything reaches main.
+
+A patch is left waiting, with the reason, when it changes a closed place (Building 2, the Fable zone for another
+model, research photos, tools or settings), does not fit the files as they are now, or stops the game compiling.
+The record is .local/fable-fleet/contrib.json.
+"""
+import json, pathlib, re, subprocess, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import owner
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+RECORD = ROOT / '.local' / 'fable-fleet' / 'contrib.json'
+# A patch may change the game and its notes. Never the tools this PC runs, the build, or the project's settings.
+OPEN = ('world/', 'components/', 'materials/', 'engine/', 'engine-project/', 'apps-project/', 'public/', 'docs/', 'docs-project/')
+CLOSED = ('world/kowloon/buildings/kwong-wing/', 'docs-project/research/photos/')
+FABLE_ZONE = 'world/kowloon/ground/tung-tau-tsuen/fable-zone/'
+OWN_MACHINE = re.compile(r'vast-\d+-[a-z]{0,3}$')      # the service gives the owner's rented machines these names
+MOST_ROUNDS = 3
+
+
+def git(*words, data=None):
+    ran = subprocess.run(['git', *words], cwd=ROOT, capture_output=True, input=data)
+    return ran.returncode, (ran.stdout + ran.stderr).decode('utf-8', 'replace').strip()
+
+
+def refusal(row, patch):
+    """Why this patch may not be merged, or nothing. It reads the list of files the patch changes."""
+    code, listed = git('apply', '--numstat', '-', data=patch)
+    files = [line.split('\t')[-1] for line in listed.splitlines() if '\t' in line]
+    if code or not files:
+        return 'it is not a patch Git can read'
+    for name in files:
+        if not name.startswith(OPEN) or name.startswith(CLOSED):
+            return 'it changes ' + name + ', which contributors may not change'
+        if name.startswith(FABLE_ZONE) and 'fable' not in (row.get('model') or ''):
+            return 'it changes the Fable zone and was not made by Claude Fable'
+    return ''
+
+
+def message(row):
+    """The commit text: what was done, then who did it and what it cost."""
+    words = ' '.join((row.get('text') or '').split())
+    usd = (' (about US$%.2f)' % row['cost']) if row.get('cost') else ''
+    return '\n'.join([
+        'Contributor work: ' + (row.get('title') or 'task ' + str(row.get('task'))[:8])[:90], '',
+        'Contributor: %s' % (row.get('shown') or row['name']) + (' (%s)' % row['name'] if row.get('shown') not in (None, row['name']) else ''),
+        'Model: %s' % row.get('model'),
+        'Tokens: %s%s' % (format(row.get('tokens') or 0, ','), usd),
+        'Task: %s' % row.get('task'),
+        'Contribution: %s, sent %s' % (row['id'], (row.get('at') or '')[:16].replace('T', ' ') + ' UTC'),
+        'Sent as a patch and merged on the owner\'s PC.', '',
+        'In the contributor\'s words: ' + words[:600]])
+
+
+def apply(row, patch):
+    """Commit one patch on top of this checkout. Returns the reason when it does not fit."""
+    code, said = git('apply', '--index', '--3way', '--whitespace=nowarn', '-', data=patch)
+    if code or git('diff', '--name-only', '--diff-filter=U')[1]:
+        git('reset', '-q', '--hard', 'HEAD')
+        return 'it does not fit the files as they are now: ' + said.splitlines()[-1][:160] if said else 'it does not fit the files as they are now'
+    if not git('diff', '--cached', '--name-only')[1]:
+        return 'it changes nothing: the game already has this'
+    code, said = git('commit', '-q', '-m', message(row))
+    return said[:200] if code else ''
+
+
+def broken():
+    """The files the type check complains about. Empty when the game compiles."""
+    check = subprocess.run('npx tsc --noEmit', shell=True, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    return sorted({match.group(1).replace('\\', '/') for match in re.finditer(r'^([^\s(]+)\(\d+,\d+\): error', check.stdout, re.M)}) if check.returncode else []
+
+
+def merge(everyone):
+    record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
+    if git('status', '--porcelain')[1]:
+        sys.exit('This checkout has changes of its own. Commit them first.')
+    start = git('rev-parse', 'HEAD')[1]
+    waiting = [row for row in owner.call('GET', 'pending') if row.get('patch') and record.get(row['id'], {}).get('state') not in ('merged', 'accepted')]
+    chosen = [row for row in sorted(waiting, key=lambda row: row.get('at') or '') if everyone or OWN_MACHINE.match(row['name'])]
+    patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
+    left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}
+    for attempt in range(MOST_ROUNDS + 1):
+        git('reset', '-q', '--hard', start)
+        made = {}      # contribution -> the files its commit changed
+        for row in chosen:
+            if left[row['id']]:
+                continue
+            left[row['id']] = apply(row, patches[row['id']])
+            if not left[row['id']]:
+                made[row['id']] = git('show', '--name-only', '--format=', 'HEAD')[1].splitlines()
+        bad = broken() if made else []
+        if not bad:
+            break
+        # Drop the patches that touch a file which no longer compiles. When none does, the fault cannot be placed: drop all.
+        guilty = [key for key, files in made.items() if set(files) & set(bad)] or list(made)
+        for key in guilty:
+            left[key] = 'the game does not compile with it: ' + ', '.join(bad)[:160]
+        if attempt == MOST_ROUNDS:
+            git('reset', '-q', '--hard', start)
+            made = {}
+    commits = dict(zip(reversed(list(made)), git('log', '--format=%H', '-%d' % len(made))[1].splitlines())) if made else {}
+    for row in chosen:
+        key = row['id']
+        record[key] = {'name': row['name'], 'task': row.get('task'), 'tokens': row.get('tokens'), 'at': row.get('at'),
+                       'state': 'merged' if key in commits else 'left', 'commit': commits.get(key), 'why': left[key]}
+    RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
+    others = len(waiting) - len(chosen)
+    print('contributor patches: %d merged, %d left waiting%s' % (len(commits), len(chosen) - len(commits), ', %d of other people wait for the owner' % others if others else ''), flush=True)
+    for row in chosen:
+        if left[row['id']]:
+            print('  left %s %s: %s' % (row['id'][:8], row['name'], left[row['id']]), flush=True)
+
+
+def accept():
+    """Tell the service about every merged patch that has reached main."""
+    record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
+    git('fetch', '-q', 'origin', 'main')
+    done = 0
+    for key, item in record.items():
+        if item['state'] == 'merged' and not git('merge-base', '--is-ancestor', item['commit'], 'origin/main')[0]:
+            owner.call('POST', 'review', {'id': key, 'accept': True, 'completed': None})
+            item['state'], done = 'accepted', done + 1
+    RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
+    print('contributor patches: %d on main and accepted' % done, flush=True)
+
+
+def listing():
+    record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
+    for row in sorted(owner.call('GET', 'pending'), key=lambda row: row.get('at') or ''):
+        if row.get('patch'):
+            item = record.get(row['id'], {})
+            print('%s  %-22s %-18s %9s tokens  %s' % (row['id'][:8], row['name'][:22], (row.get('model') or '')[:18], format(row.get('tokens') or 0, ','), item.get('why') or item.get('state') or 'waits'))
+
+
+if __name__ == '__main__':
+    accept() if '--accept' in sys.argv else listing() if '--list' in sys.argv else merge('--all' in sys.argv)

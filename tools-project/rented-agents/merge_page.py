@@ -129,6 +129,14 @@ def control(mid, stop):
     return said
 
 
+def patches():
+    """The contributors' patches by what became of them (tools-project/contribute/merge_patches.py keeps the record)."""
+    record = read(HERE / 'contrib.json', {})
+    count = lambda state: sum(item['state'] == state for item in record.values())
+    left = [{'id': key[:8], 'name': item['name'], 'tokens': item.get('tokens') or 0, 'why': item.get('why') or ''} for key, item in record.items() if item['state'] == 'left']
+    return {'accepted': count('accepted'), 'merged': count('merged'), 'left': left[:60]}
+
+
 def state():
     log = LOG.read_text(encoding='utf-8', errors='replace').splitlines()[-400:] if LOG.exists() else []
     verdicts = [l for l in log if re.search(r' (PUSHED|NOT PUSHED|nothing new to push|main conflicts)', l)]
@@ -136,7 +144,7 @@ def state():
     busy = bool(log) and not re.search(r' (PUSHED|NOT PUSHED|nothing new to push|main conflicts|push failed)', last)
     return {'machines': machines(), 'auto': read(MODE, {}).get('auto', True), 'asked': read(ASKED, []), 'busy': busy, 'now': last[:200] if busy else '',
             'last': verdicts[-1][:300] if verdicts else '', 'main': git('rev-parse', '--short', 'origin/main'), 'ahead': git('rev-list', '--count', 'origin/main..HEAD'),
-            'fetching': fetching['running'], 'fetched': fetching['said'], 'work': at_work()}
+            'fetching': fetching['running'], 'fetched': fetching['said'], 'work': at_work(), 'patches': patches()}
 
 
 def difference(mid):
@@ -205,7 +213,7 @@ class Page(BaseHTTPRequestHandler):
             if not fetching['running']:
                 threading.Thread(target=fetch_all, daemon=True).start()
         elif self.path == '/api/merge':
-            ids = 'all' if body.get('all') else [str(i) for i in body.get('ids', []) if re.fullmatch(r'\d{5,12}', str(i))]
+            ids = 'contributors' if body.get('contributors') else 'all' if body.get('all') else [str(i) for i in body.get('ids', []) if re.fullmatch(r'\d{5,12}', str(i))]
             if ids:
                 ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': ids, 'at': time.strftime('%H:%M:%S')}]), encoding='utf-8')
         elif self.path in ('/api/stop', '/api/resume'):
