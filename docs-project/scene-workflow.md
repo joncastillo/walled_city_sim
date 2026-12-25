@@ -382,6 +382,14 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    public progress page shows them under "Work happening now". `report.py` tells the service every few minutes
    which objects the machines hold (`PUT work/held`), so helpers are not offered the same ones.
    Run it after each collect (the collect loop in `.local/fable-fleet/` does).
+   **Review single patches.** The same program serves `http://127.0.0.1:8791/review`: one card per waiting patch,
+   grouped by object, with the object's picture on record, the helper's words and scores, and what the patch
+   changes. A patch has no picture of its result, because a helper changes code and renders nothing. **Accept**
+   keeps the verdict in `.local/fable-fleet/review.json`; **Merge accepted** asks the push loop for rounds of only
+   those patches (`merge_patches.py --reviewed`), each checked before it is pushed. **Send back** needs a reason: the
+   service closes the patch, offers its object to a helper again, and that helper's task starts with the reason.
+   The loop can be started from the page; started there it merges only what the page asks for
+   (`tools-project/rented-agents/review.py`).
    Merge the workers with `python tools-project/rented-agents/pull.py`: it fetches each machine's branch, merges it
    and compiles. A branch that does not compile with main is refused; the worker repairs it itself, because every
    task starts with "merge main and make it compile" (`tasks/*.md`). Before each push run tsc, check:seams and
@@ -452,14 +460,6 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
     entries by place. Queue one batch of a photo first: if the worker answers that the game has no such place,
     hold the rest (`held-photo.json`). Second tries for batches under 80 are made from the status lines.
 13. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
-   **Review single patches.** The same program serves `http://127.0.0.1:8791/review`: one card per waiting patch,
-   grouped by object, with the object's picture on record, the helper's words and scores, and what the patch
-   changes. A patch has no picture of its result, because a helper changes code and renders nothing. **Accept**
-   keeps the verdict in `.local/fable-fleet/review.json`; **Merge accepted** asks the push loop for rounds of only
-   those patches (`merge_patches.py --reviewed`), each checked before it is pushed. **Send back** needs a reason: the
-   service closes the patch, offers its object to a helper again, and that helper's task starts with the reason.
-   The loop can be started from the page; started there it merges only what the page asks for
-   (`tools-project/rented-agents/review.py`).
 
 ## Push and deploy
 
