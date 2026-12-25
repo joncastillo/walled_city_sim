@@ -96,6 +96,18 @@ RECONCILE = TOOLS / 'tasks' / 'reconcile-task.md'
 while True:
     try:
         queue = load('queue.json')
+        # Jobs the owner took from machines stopped on the merge page go to the front, and the machines let go of them.
+        handed = HERE / 'requeue.json'
+        back = json.loads(handed.read_text(encoding='utf-8')) if handed.exists() else []
+        if back:
+            handed.write_text('[]', encoding='utf-8')
+            assign = load('assign.json')
+            for job in back:
+                assign.pop(job.pop('from'), None)
+            save('assign.json', assign)
+            queue = back + queue
+            save('queue.json', queue)
+            print(time.strftime('%H:%M:%S'), 'handed on from stopped machines:', ', '.join(key for job in back for key in job['keys'])[:300], flush=True)
         if not queue:
             # Nothing left to hand out: machines that have finished and are backed up are destroyed (owner, 2026-12-25).
             done = subprocess.run([sys.executable, '-I', str(TOOLS / 'retire.py')], cwd=ROOT, capture_output=True, text=True, timeout=3600)

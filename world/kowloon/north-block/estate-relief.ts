@@ -1,11 +1,9 @@
 import * as T from 'three'
-import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { merge, slab } from './farside'
 
-// Depth for the estate podium: piers, sills and hoods round the set-back bays, washing poles, and the gable at the
-// east end. All merged, so the road bend can turn it with the painted faces behind.
+// Depth for the estate podium: piers, sills and hoods round the set-back bays, and the gable at the east end. All merged, so the road bend can turn it with the painted faces behind.
 const low = tier === 'low'
 
 /** Lay the concrete picture's grain and stains over a painted face once it arrives. Metres per canvas width. */
@@ -26,8 +24,8 @@ export function concreteGrain(map: T.CanvasTexture, repeats: number) {
 export const concrete = (color: string) => new T.MeshLambertMaterial({ map: paintedMap('estateconcrete', 'color'), color, emissive: '#ffe6c0', emissiveIntensity: .03 })
 
 export function estateRelief(west: number, east: number, step: number, front: number) {
-  const g = new T.Group(), r = random(1987)
-  const pale: T.BufferGeometry[] = [], shade: T.BufferGeometry[] = [], iron: T.BufferGeometry[] = [], cloth: T.BufferGeometry[][] = [[], [], []], green: T.BufferGeometry[] = []
+  const g = new T.Group()
+  const pale: T.BufferGeometry[] = [], shade: T.BufferGeometry[] = [], iron: T.BufferGeometry[] = []
   // A block standing on the face: from x0 to x1, out from the wall by d.
   const out = (list: T.BufferGeometry[], x0: number, x1: number, y0: number, y1: number, d: number) => list.push(slab(x0, x1, y0, y1, front - .02, front + d, 3, 3))
   for (let x = west; x <= east + .1; x += 4) {
@@ -35,37 +33,17 @@ export function estateRelief(west: number, east: number, step: number, front: nu
     out(shade, x - .24, x + .24, 0, .28, .21)
     out(pale, x - .26, x + .26, 3.3, x >= step ? 9 : 6.18, .2)
   }
-  for (let x = west; x < east - 1; x += 4) {
+  // Whole bays only, so no sill or hood runs on past the east end.
+  for (let x = west; x + 4 <= east + .1; x += 4) {
     for (const base of x >= step ? [3.3, 6.2] : [3.3]) {
       const sill = base + 1.2, head = base + 2.56
       out(pale, x + .34, x + 3.66, sill - .09, sill, .2)
       out(shade, x + .4, x + 3.6, sill - .14, sill - .09, .1)
       out(pale, x + .3, x + 3.7, head, head + .09, .34)
+      // Elsewhere the windows and all that hangs from them are built in depth (estate-front.ts).
+      if (!low) continue
       // Window posts set back inside the bay.
       for (const u of [1.3, 2.0, 2.7]) out(iron, x + u - .025, x + u + .025, sill, head - .04, .05)
-      if (low) continue
-      if (r() < .55) {
-        // Poles pushed out from brackets, with the washing hung across them.
-        const y = sill - .16 - r() * .1
-        for (const u of [.94, 3]) iron.push(slab(x + u - .015, x + u + .015, y - .015, y + .015, front, front + .72, 1, 1))
-        iron.push(slab(x + .8, x + 3.14, y + .01, y + .035, front + .66, front + .685, 1, 1))
-        for (let u = .98; u < 2.8; u += .22 + r() * .3) {
-          const w = .18 + r() * .26, h = .28 + r() * .42
-          const piece = new T.PlaneGeometry(w, h, 3, 2), p = piece.attributes.position
-          for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 30 + u * 9) * .025)
-          piece.computeVertexNormals()
-          cloth[Math.floor(r() * 3)].push(piece.translate(x + u + w / 2, y + .02 - h / 2, front + .7 + r() * .02))
-          u += w
-        }
-      }
-      // Rain has run down from the sill, and some households keep pots on it.
-      for (let i = 0; i < 2; i++) { const u = .5 + ((x * 7 + base * 3 + i * 5) % 13) / 13 * 2.8; out(shade, x + u, x + u + .05 + i * .03, sill - .5 - i * .22, sill - .14, .006) }
-      if ((Math.round(x / 4) + Math.round(base)) % 2) for (let i = 0; i < 3; i++) {
-        const u = x + .55 + i * .24
-        iron.push(new T.CylinderGeometry(.085, .065, .13, 10).translate(u, sill + .065, front + .11))
-        green.push(new T.IcosahedronGeometry(.085 + i % 2 * .03, 0).translate(u, sill + .2, front + .11))
-      }
-      if (r() < .22) { const u = .45 + r() * 2.5; out(pale, x + u, x + u + .55, sill, sill + .36, .34); out(iron, x + u + .06, x + u + .49, sill + .05, sill + .31, .355) }
     }
     // A rainwater pipe down every fourth pier.
     if (Math.round((x - west) / 4) % 4 === 1) {
@@ -89,8 +67,5 @@ export function estateRelief(west: number, east: number, step: number, front: nu
   add(pale, concrete('#e2ddcb'))
   add(shade, concrete('#8e8a7c'))
   add(iron, new T.MeshLambertMaterial({ color: '#4a4c46' }))
-  add(green, new T.MeshLambertMaterial({ color: '#3f5c33', flatShading: true }))
-  const creases = paintedMap('wornenamel', 'color')
-  cloth.forEach((list, i) => add(list, new T.MeshLambertMaterial({ map: creases, color: ['#e2ddd0', '#9a4a40', '#46607e'][i], side: T.DoubleSide })))
   return g
 }

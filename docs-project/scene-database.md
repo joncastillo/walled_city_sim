@@ -91,6 +91,11 @@ vector searches, and blocks an address for 15 minutes after ten wrong
 passwords. Agents must keep using `SCENE_DB_URL`. Never point the tunnel at
 port 8787, which has full access.
 
+One thing can be written through the public address: a rented worker's patch file, with the upload-only key
+`SCENE_WORKER_KEY` from `env` (`PUT /worker-patches/MACHINE/TIME.bundle`, at most 96 MB, the newest 30 of a
+machine kept in `data/worker-patches/`). That key reads nothing, and patches are read back only at the home
+address with the scene login. Without the key in `env` the route refuses everything.
+
 The tunnel runs in `kowloon-tunnel` when `tunnel/config.yml` exists in
 `/mnt/sda/kowloon-db/`. It forwards to `http://kowloon-db:8788`. Keep that
 folder and the public address out of Git. To take the page offline, run

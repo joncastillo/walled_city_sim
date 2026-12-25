@@ -3,12 +3,13 @@ import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { estate, road } from './road-plan'
 import { tone } from './road-kit'
+import { slabBalcony, slabGrid } from './estate-grid'
 
-// Washing poles out of the estate's windows, as P03 shows on every upper floor: bamboo poles seated in iron sockets
+// Washing poles out of the estate's windows (balcony bays hang theirs inside, estate-front.ts), as P03 shows on every upper floor: bamboo poles seated in iron sockets
 // under the sills, with the household's clothes threaded and pegged along them. The sockets follow the slab's facade
 // picture (farside.ts): 3.2 m bays counted from x 0, 2.75 m storeys above the 6.2 m podium, a living room window
 // from 0.3 m to 1.95 m along each bay with its sill 0.82 m above the floor.
-const podiumTop = 6.2, storey = 2.75, bay = 3.2, deckBack = 5, endBay = 2.4
+const { podiumTop, storey, bay, deckBack, endBay } = slabGrid
 
 // The garments on the sheet: width and drop in metres, whether it takes a plain dye (the rest carry their own print).
 const kinds = [
@@ -35,6 +36,8 @@ export function washing(low: boolean, from = -Infinity, to = Infinity) {
     const z = road.estateFront - deckBack - back
     for (let k = Math.ceil((x0 + endBay) / bay); (k + 1) * bay <= x1 - endBay; k++) for (let f = 0; f < floors - 2; f++) {
       const left = k * bay
+      // Lighter graphics keep the flat painted front, which has windows in every bay.
+      if (!low && slabBalcony(k)) continue
       if (left < from || left > to || r() > (low ? .2 : .6)) continue
       const sill = podiumTop + f * storey + .82, count = 1 + Math.floor(r() * (low ? 1.4 : 2.7))
       for (let n = 0; n < count; n++) {

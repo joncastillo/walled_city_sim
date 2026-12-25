@@ -9,6 +9,8 @@ import { paintedPanel } from './redsign-panel'
 import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
 import { sootedRender, landingWall, stairFlight } from './redsign-wall'
 import { storeGoods, stockZones } from './redsign-store'
+import { storeExtras, nextFront } from './redsign-goods'
+import { pierFittings } from './redsign-pier'
 import { callBox } from '../../../../components/props/call-box'
 import { concreteFloor } from '../../../../materials/concrete'
 
@@ -57,6 +59,9 @@ export function redSign(): Shop {
   place(g, landingWall(1.66, 2.6), -2.228, 1.32, -.8, Math.PI / 2)
   box(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], sootedRender(4))
   box(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], sootedRender(5))
+  // A torn red bill left on the wall the flight climbs to.
+  const torn = new T.Shape([[-.09, .02], [-.05, .075], [-.02, .04], [.035, .06], [.05, .005], [.11, -.03], [.03, -.045], [0, -.015], [-.06, -.035]].map(([x, y]) => new T.Vector2(x, y)))
+  place(g, new T.Mesh(new T.ShapeGeometry(torn), plaster('#7a2e1e', 2851, 2)), -2.03, 2.4, -1.617).rotation.z = -.4
   const lamp = new T.Group()
   place(g, lamp, 0, 0, 0)
   // The tube hangs crooked from one end of its rusty hood.
@@ -106,6 +111,7 @@ export function redSign(): Shop {
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
   place(g, callBox('5138', .27, .3, .5), -.085, 1.585, .004)
+  pierFittings(g)
   said('lane-heung-chai-wall')
   // Grey paper patches pasted over the paint, one across the small column and one between 士 and 多.
   for (const [x, y, rx, ry, seed, z, tone] of [[.066, 1.74, .03, .08, 1, -.004, '#4c5052'], [.205, 1.8, .048, .07, 2, -.006, '#4c5052'], [-.19, .545, .068, .06, 3, -.005, '#34332f']] as const) {
@@ -183,6 +189,7 @@ export function redSign(): Shop {
   // Sunkist cartons on the top shelf and the Coca-Cola chest; the counters and their goods after study-1.
   cartons(g, wares.sunkist, 1.6, 1.86, back + .15, 4, 1, [.14, .13, .12], 340)
   storeGoods(g, x0, back)
+  storeExtras(g)
   tag(place(g, colaChest(), 1.43, 0, -.05), 'lane-heung-chai-cola')
   box(g, [1.95, .006, .16], [1.1, .012, .34], '#1f4a78')
   // Snacks clipped to a hanging frame.
@@ -199,6 +206,7 @@ export function redSign(): Shop {
     rod(g, [x, y + size * 2.4, z], [x + (q() - .5) * .03, 2.14, z], .0014, '#4a4438', 3)
   }
   tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
+  nextFront(g)
   // The study keeps one lamp, so the store's own tube light is carried on its surfaces.
   lit(g.children.slice(storeFrom), .24)
   said('lane-heung-chai-store')
