@@ -23,6 +23,10 @@ intent survives, and commit.
 
 ## What to do for one person
 
+First read "Who keeps a face" in docs-project/textures/faces.md. Look at the person's present head in the game. If
+this person is the one who keeps that head, improve it and skip step 1. If another person keeps it, make a new face.
+Say which in your status line.
+
 1. Reshape and repaint a game head to the given shape and portrait (the quick route in docs-project/textures/faces.md).
 2. Give the person their own head file. Never change a head that other people share.
 3. Move the eyeballs, lids, lashes, teeth and tongue with the skin around them.

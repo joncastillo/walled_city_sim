@@ -11,6 +11,25 @@ the rest of the street. Mei is a 12 to 14 year old girl with long black
 hair. Uncle Keung keeps his head. Characters in the Fable zone are not
 part of this work; see [the cast split](../cast-split.md).
 
+## Who keeps a face
+
+Owner's rule, 2026-12-25:
+
+- The present faces stay in the game. Some are good, such as the hawker
+  at the Fable zone stall.
+- A face belongs to one person. Where several people share a head, one
+  of them keeps it and each of the others gets a face of their own.
+  Prefer the person the head was first made for.
+- Uncle Keung, the noodle maker and his two daughters keep their faces
+  as they are. The second Keung figure at the north store gets a face of
+  his own.
+- A kept face is still queued for improvement. Score it in the game
+  first, then fix its worst fault. Never swap it for a worse one.
+- Before making a new face, write in the person's task which head they
+  had and who keeps that head, so no face is used twice.
+- Fable zone people are done by Claude Fable agents only. Kwong Wing
+  people are done by that building's own model only.
+
 ## Choose the tool
 
 1. **Quick route: reshape a game head.** Use this first. A game head
