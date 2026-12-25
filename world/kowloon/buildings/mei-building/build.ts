@@ -73,6 +73,7 @@ import { familyFinish } from './family-finish'
 import { landingNorthWall } from './landing-wall'
 import { landingEast } from './landing-east'
 import { neighboursEastWall } from './neighbours-finish'
+import { southFace } from './south-face'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -696,5 +697,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
   if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })
   if (fitted.rooms) landingEast(g)
+  southFace(g)
   return g
 }
