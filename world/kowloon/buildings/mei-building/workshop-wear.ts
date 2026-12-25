@@ -3,6 +3,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { scan } from '../../../../materials/scans'
+import { stairCasing } from './workshop-doorway'
 import { workshopPapers } from './workshop-papers'
 
 // Old limewash under years of irons, cigarettes and leaks: flakes fallen in ragged patches to the grey screed, brown
@@ -288,6 +289,37 @@ const walls = `
     }
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .16, .14) * (.65 + .7 * fine), cement);
     wearBump += .004 * cement + .0015 * chalk;
+    // Both doorways, the corner room's and the stair's: hands and bundles blacken the wall beside them, the arrises
+    // are knocked to the plaster, and a crack climbs from each head corner towards the slab.
+    vec2 jambs[4]; // x, and the side of it the wall is on
+    jambs[0] = vec2(-7.65, -1.); jambs[1] = vec2(-6.8, 1.); jambs[2] = vec2(-2.65, -1.); jambs[3] = vec2(-1.75, 1.);
+    float post = 9., split = 0.;
+    float jag = (wFbm(wearAt * vec3(11., 9., 11.)) - .5) * .09 + (wNoise(wearAt * 55.) - .5) * .012;
+    for (int i = 0; i < 4; i++) {
+      float beside = (wearAt.x - jambs[i].x) * jambs[i].y;
+      if (h < 2.12) post = min(post, abs(beside));
+      float rise = h - 2.1, width = .0032 * (1. - rise * 1.8);
+      float off = abs(beside - .05 - rise * (i == 1 || i == 2 ? .55 : .85) + jag * smoothstep(0., .08, rise));
+      if (rise > 0. && width > 0.) split = max(split, 1. - smoothstep(width * .4, width, off));
+    }
+    float hands = (1. - smoothstep(.04, .26, post + (wFbm(wearAt * vec3(13., 6., 13.)) - .5) * .2))
+      * smoothstep(.6, .95, h) * (1. - smoothstep(1.4, 1.75, h));
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.4, .32, .22), hands * smoothstep(.25, .7, wFbm(wearAt * 19.)));
+    float knocked = step(.54, wFbm(wearAt * vec3(30., 17., 30.) + 29.)) * (1. - smoothstep(.055, .11, post + ragged * .2)) * (1. - smoothstep(1.2, 2., h));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .22, .14) * (.6 + .8 * fine), knocked);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .022, .014), split * .85);
+    // Round the old switch by the corner door.
+    float smear = 1. - smoothstep(.03, .19, length(vec2(wearAt.x + 7.77, (h - 1.3) * .7)) + ragged * .5);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .34, .23), smear * .85);
+    // Table edges and stool backs have scraped a broken line behind the machine and the bench.
+    float along = max(1. - smoothstep(.3, .45, abs(wearAt.x + 5.15)), 1. - smoothstep(.4, .58, abs(wearAt.x + 3.85)));
+    float scrape = along * (1. - smoothstep(.004, .016, abs(h - .76 - (wFbm(vec3(wearAt.x * 5., 3., 0.)) - .5) * .07)))
+      * smoothstep(.42, .62, wFbm(wearAt * vec3(14., 90., 14.)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .22, .16), scrape * .7);
+    // Shoes and the wet mop along the foot.
+    float scuff = (1. - smoothstep(.07, .3, h + (broad - .5) * .25)) * smoothstep(.45, .62, wNoise(wearAt * vec3(17., 52., 17.)));
+    diffuseColor.rgb *= 1. - .55 * scuff;
+    wearBump -= .004 * knocked + .0025 * split;
   }
   if (south > .5) {
     // The two door posts are caught with shoulders, buckets and wet hands: rubbed to old coats and blackened.
@@ -347,6 +379,7 @@ export function wearWorkshop(shell: T.Object3D) {
     if (window) weather(window, 'sh3-bars-' + along, barred(along), name => name === 'sh3-glass')
   }
   reveals(shell)
+  stairCasing(shell, tubes)
   workshopPapers(shell)
   litter(shell)
 }
