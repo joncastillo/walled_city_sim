@@ -42,10 +42,17 @@ gait and hand contact. Use a species-specific rig for animals.
 
 ## Face and likeness
 
-Each head is the project's rigged base head, reshaped and repainted from
-pictures of that person. The base head keeps its eyes, lids, teeth,
+Each head is the project's rigged base head. The base head keeps its eyes, lids, teeth,
 skeleton and expression shapes, so every face talks and blinks at once.
 The host project's face guide names the base head and the tools.
+
+Which painter to use depends on where the face comes from:
+
+- A new face, with no picture to copy: paint it with Krea over flat guide
+  views of the base head, as the host project's face guide shows. Steps 2 to 5
+  below do not apply.
+- A face copied from a reference: follow all the steps below, painting with
+  P-H3-Image.
 
 Work in the order the owner gives. Finish one person before the next.
 Aim for a first scored head within 30 minutes. Record the time taken.

@@ -1,5 +1,9 @@
 # Prompt for making MetaHuman characters
 
+> **Dropped by the owner on 2026-12-26.** Do not use this route. Faces are made
+> as [faces](faces.md) says: Krea for a new face, P-H3-Image to copy a reference.
+> This page is kept as a record.
+
 Give this to a Claude Code session on the owner's PC. The route it uses is in
 [MetaHuman characters](metahuman.md).
 

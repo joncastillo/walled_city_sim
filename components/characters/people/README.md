@@ -20,7 +20,9 @@ Clothes.jacket puts a loose buttoned jacket (jacket.ts) over any figure. It is m
 
 For figures seen close (finish.ts): Clothes.ownSkin paints rolled forearms, singlet skin and sandalled feet in the figure's own hand colour and presses away leftover collar and sleeve rolls; Clothes.shoes gives leather shoes. Both are opt-in, so other wearers look as before.
 
-Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local image model and show nobody real.
+A new face is painted with Krea; a face copied from a reference picture is painted with P-H3-Image ([face guide](../../../docs-project/textures/faces.md)).
+
+Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current cast paintings were made with Krea and show nobody real.
 
 A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
@@ -48,15 +50,15 @@ Low. Add &wrinkles=off to disable the skin shader including its fill light.
 
 ## Build a face
 
-For a final face, [sculpt a custom head](../../../docs-project/textures/faces.md)
-and export a separate GLB. Reuse compatible skeletons and expressions.
-Use stock faces only for placeholders.
+A new face wears a stock head nobody else wears, painted with Krea. A face
+copied from a reference reshapes a stock head and is painted with P-H3-Image.
+The [face guide](../../../docs-project/textures/faces.md) has both.
 
 The example below exports a guide for the original Mum asset and paints
-an optional skin pass from the project root.
+a skin pass on it from the project root.
 
     blender -b --python-exit-code 1 -P components/characters/people/people.py -- .local/rocketbox --mum --guide .local/guides --guide-only
-    python tools-project/textures/h3.py .local/guides/mum.png --prompt "Edit <Picture 1>. Add natural skin detail to this woman with side-swept black hair. Keep the face, pose, outline and framing."
+    python tools-project/faces/krea.py .local/guides/mum.png .local/guides/mum-face.png "a Hong Kong woman with side-swept black hair, natural skin detail"
 
 Follow the [painting review](../../../docs-project/textures/common.md#check-a-painting).
 Check the mouth, chin and eyelid alignment before projecting the front onto the head.

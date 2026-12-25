@@ -63,7 +63,8 @@ photo-match score and exact placement open until direct evidence appears.
 
 | Surface | Make it with |
 | --- | --- |
-| Posters, lettering, logos, portraits, calendars, printed cloth, bedding | P-H3-Image. Check lettering against the photo. |
+| Posters, lettering, logos, framed portraits, calendars, printed cloth, bedding | P-H3-Image. Check lettering against the photo. |
+| A person's face | [Faces](textures/faces.md): Krea for a new face, P-H3-Image to copy a reference. |
 | Walls, floors, ceilings, plain paint, metal, regular repeats | An existing material in `public/surfaces`, or code |
 | Doors | Both: code for the leaf, P-H3-Image for printed or painted marks |
 | Not sure | Make both. A fresh checker picks blind. Do not ask the owner. |

@@ -6,8 +6,8 @@
 
 Start when the cast, references and layout scale are stable. Work alongside
 REFINE if useful. Follow [people and faces](subtasks/_workflow_characters_people-and-animals.md).
-Reshape and repaint the project's rigged base head from pictures of each
-person. Work in the owner's order, one person at a time. Match body
+Make every face on the project's rigged base head. Paint a new face with Krea;
+copy a face from a reference with P-H3-Image. Work in the owner's order, one person at a time. Match body
 proportions, hair and period clothing. Time and score each try. Stop a
 person after two tries bring no gain.
 Check the desktop, laptop and phone versions.
