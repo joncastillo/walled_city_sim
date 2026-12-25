@@ -1,6 +1,7 @@
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rubble, wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -440,14 +441,13 @@ function metalGate(o: T.Group) {
   gateIronwork(o)
 }
 
-// What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain through the leaves,
+// What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain and padlock,
 // iron saddles over the hoses, and rust bled down from the fixings.
 function gateIronwork(o: T.Group) {
   const r = random(431)
   const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
   const rust = new T.MeshStandardMaterial({ color: '#7a4a2e', roughness: .75, metalness: .25 })
   const steel = new T.MeshStandardMaterial({ color: '#b4b6b4', roughness: .3, metalness: .75 })
-  const brass = new T.MeshStandardMaterial({ color: '#b8904a', roughness: .35, metalness: .7 })
   const lintel = wornSill(.86, .13, .17, 29, stoneFinish('#8f887a', .85))
   lintel.position.set(-.38, 2.36, .06)
   o.add(lintel)
@@ -457,22 +457,7 @@ function gateIronwork(o: T.Group) {
     rod(o, [x, 2.32, .145], [x, 2.32, .154], .009, steel, 8)
     box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
   }
-  // A heavy chain is looped twice through the leaves and closed with a padlock.
-  const link = new T.TorusGeometry(.017, .0048, 6, 12)
-  link.scale(1.35, 1, 1)
-  const chain = new T.CatmullRomCurve3([[-.55, 1.13, .11], [-.47, 1.05, .14], [-.38, 1.01, .15], [-.29, 1.06, .14], [-.23, 1.14, .11]].map(v => new T.Vector3(...v)))
-  for (let i = 0; i <= 17; i++) {
-    const m = new T.Mesh(link, i % 5 ? steel : rust), tangent = chain.getTangent(i / 17)
-    m.position.copy(chain.getPoint(i / 17))
-    m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), tangent)
-    m.rotateX(i % 2 ? Math.PI / 2 : 0)
-    o.add(m)
-  }
-  const shackle = new T.Mesh(new T.TorusGeometry(.026, .007, 8, 16, Math.PI), steel)
-  shackle.position.set(-.38, .965, .157)
-  o.add(shackle)
-  box(o, [-.38, .925, .157], [.072, .08, .03], brass)
-  box(o, [-.38, .925, .1735], [.008, .024, .002], '#1c160e')
+  chainLock(o)
   // Two flat saddles strap the hoses to the wall, each with a screw at either end.
   for (const [y, from, to, z] of [[1.55, .26, .66, .09], [.8, .17, .54, .14]]) {
     box(o, [(from + to) / 2, y, z], [to - from, .032, .012], iron)
@@ -483,6 +468,70 @@ function gateIronwork(o: T.Group) {
     box(o, [from + .02, y - .09, .008], [.007, .15, .001], rust)
   }
   footShade(o, 1.5, -.05, .012, .34, .04)
+}
+
+// A chain from a staple on each outer leaf of the folding gate, the two ends locked together by a padlock. It
+// hangs just clear of the front folds of the leaves, which stand 87 mm off the wall.
+function chainLock(o: T.Group) {
+  const r = random(433)
+  const iron = new T.MeshStandardMaterial({ color: '#3f3b36', roughness: .55, metalness: .65 })
+  // Old zinc gone grey, with rust in patches.
+  const map = canvasMap(128, 64, c => {
+    c.fillStyle = '#8b8982'; c.fillRect(0, 0, 128, 64)
+    for (let i = 0; i < 260; i++) { c.fillStyle = ['rgba(92,48,22,.5)', 'rgba(30,26,22,.45)', 'rgba(196,194,186,.3)'][i % 3]; c.beginPath(); c.arc(r() * 128, r() * 64, .5 + r() * r() * 7, 0, 7); c.fill() }
+  })
+  const zinc = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1, roughness: .48, metalness: .65 })
+  // An oval link of 6 mm wire, 39 mm long. Each passes through the next, turned a quarter.
+  const half = .0085, bend = .0085
+  const oval = new T.CatmullRomCurve3(Array.from({ length: 16 }, (_, k) => {
+    const a = (k + .5) / 16 * Math.PI * 2
+    return new T.Vector3(Math.cos(a) * bend + Math.sign(Math.cos(a)) * half, Math.sin(a) * bend, 0)
+  }), true)
+  const link = new T.TubeGeometry(oval, 20, .0031, 6, true)
+  const lock: [number, number] = [-.408, 1.0]
+  for (const end of [-.558, -.258]) {
+    // The staple: a screwed plate on the fold with a bent loop standing from it.
+    box(o, [end, 1.13, .089], [.026, .046, .004], iron)
+    for (const dy of [-.017, .017]) rod(o, [end, 1.13 + dy, .091], [end, 1.13 + dy, .0935], .0042, iron, 8)
+    const staple = new T.Mesh(new T.TorusGeometry(.011, .0032, 8, 16, Math.PI), iron)
+    staple.rotation.set(0, -Math.PI / 2, -Math.PI / 2)
+    staple.position.set(end, 1.13, .091)
+    o.add(staple)
+    // Slack, so the run sags below the straight line from the staple to the lock.
+    const side = Math.sign(end - lock[0])
+    const run = new T.CatmullRomCurve3([
+      new T.Vector3(end, 1.13, .1),
+      new T.Vector3(end - side * .04, 1.065, .104),
+      new T.Vector3(lock[0] + side * .055, 1.01, .106),
+      new T.Vector3(lock[0] + side * .006, lock[1], .106 + side * .004),
+    ])
+    const count = Math.round(run.getLength() / .0255)
+    for (let i = 0; i <= count; i++) {
+      const m = new T.Mesh(link, zinc)
+      m.position.copy(run.getPointAt(i / count))
+      m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), run.getTangentAt(i / count))
+      m.rotateX((i % 2 ? 1 : -1) * Math.PI / 4)
+      o.add(m)
+    }
+  }
+  // The shackle runs through both end links and down into a worn brass body.
+  const [x, y] = lock, z = .107
+  const bow = new T.CatmullRomCurve3([[-.014, -.03], [-.014, -.012], [-.0105, -.002], [0, .002], [.0105, -.002], [.014, -.012], [.014, -.03]].map(([dx, dy]) => new T.Vector3(x + dx, y + dy, z)))
+  o.add(new T.Mesh(new T.TubeGeometry(bow, 40, .0045, 10), zinc))
+  const skin = canvasMap(128, 128, c => {
+    c.fillStyle = '#9a7a3e'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 300; i++) { c.fillStyle = ['rgba(52,36,16,.18)', 'rgba(70,92,60,.1)', 'rgba(232,204,132,.16)'][i % 3]; c.beginPath(); c.arc(r() * 128, r() * 128, 1 + r() * r() * 11, 0, 7); c.fill() }
+    c.strokeStyle = 'rgba(240,218,160,.55)'; c.lineWidth = 1
+    for (let i = 0; i < 40; i++) { const u = r() * 128, v = r() * 128; c.beginPath(); c.moveTo(u, v); c.lineTo(u + (r() - .5) * 30, v + (r() - .5) * 8); c.stroke() }
+  })
+  const brass = new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: .8, roughness: .4, metalness: .6 })
+  const body = new T.Mesh(new RoundedBoxGeometry(.056, .048, .024, 3, .007), brass)
+  body.position.set(x, y - .048, z)
+  o.add(body)
+  // Pressed face: two rivets and the round key plug with its slot.
+  for (const dx of [-.019, .019]) rod(o, [x + dx, y - .034, z + .011], [x + dx, y - .034, z + .0132], .0028, iron, 8)
+  rod(o, [x, y - .055, z + .011], [x, y - .055, z + .0136], .0085, zinc, 16)
+  box(o, [x, y - .055, z + .0142], [.0022, .01, .001], '#120e0a')
 }
 
 // The broken render doorcase round the lattice: a concrete head, a jamb that the leaf hangs from on two pintles,
