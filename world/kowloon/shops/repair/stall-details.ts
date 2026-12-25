@@ -121,7 +121,7 @@ function finish(color: string, roughness: number, metalness = 0, map?: T.Texture
   return made
 }
 let braid: T.Texture | undefined
-export function braided() {
+function braided() {
   if (braid) return braid
   braid = canvasMap(64, 32, c => {
     c.fillStyle = '#e8e2d4'
