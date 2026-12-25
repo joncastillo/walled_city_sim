@@ -26,12 +26,13 @@ export function useOcclusion(check: Occlusion | null) { hiddenCheck = check }
 // Keep the solid panels before batching removes their individual shapes.
 // Each box stays separate, so gaps between panels remain open.
 const walls = new WeakMap<T.Scene, Panel[]>()
-type Panel = { axis: 'x' | 'y' | 'z', bounds: T.Box3, area: number, score: number }
+export type Panel = { axis: 'x' | 'y' | 'z', bounds: T.Box3, area: number, score: number }
 
 // earlier: the panels of stretches a phone merged before the rest was built (wallPanels).
 export function rememberWalls(scene: T.Scene, shell: T.Group, earlier: Panel[] = []) {
   walls.set(scene, [...earlier, ...wallPanels(shell)])
 }
+export const wallsOf = (scene: T.Scene) => walls.get(scene) ?? []
 
 // The solid box panels under a root that are large enough to hide what stands behind them.
 export function wallPanels(shell: T.Object3D) {

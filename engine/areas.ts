@@ -15,6 +15,8 @@ export type Area = {
   away(x: number, z: number, y: number): number
   // It must stand by the time the player is this near, as it comes into view there.
   near: number
+  // Only something to look at. She can walk there without it, so it is left out where there is no room for it.
+  spare?: true
 }
 export type Spot = { x: number, z: number, y?: number }
 export const awayFrom = (area: Area, at: Spot) => area.away(at.x, at.z, at.y ?? 0)
@@ -76,7 +78,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   const nearest = (areas: A[], at: Spot) => areas.sort((a, b) => awayFrom(a, at) - awayFrom(b, at))
   // Lets go of the farthest ones out of sight until 'mb' fits. Lets go of nothing if that is not enough.
   function makeRoom(mb: number, at: Spot) {
-    const far = nearest(standing.filter(area => awayFrom(area, at) > area.near + 5), at).reverse(), gone: A[] = []
+    const far = nearest(standing.filter(area => awayFrom(area, at) > area.near + (area.spare ? 1 : 5)), at).reverse(), gone: A[] = []
     let free = left
     while (free < mb && far.length) { gone.push(far[0]); free += far.shift()!.mb }
     if (free < mb) return false
@@ -109,7 +111,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     }
   }
   // The area at a spot that does not stand yet.
-  const missing = (at: Spot) => [busy, ...waiting].find(area => area && awayFrom(area, at) <= 0)
+  const missing = (at: Spot) => [busy, ...waiting].find(area => area && !area.spare && awayFrom(area, at) <= 0)
   return {
     missing,
     standing: () => standing.map(area => area.id),
@@ -120,7 +122,10 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       const [next] = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at)
       // One that cannot fit is still built when the player is about to step into it.
       if (next && time - rested < rest && awayFrom(next, at) > 4) return
-      if (next && (makeRoom(next.mb, at) || awayFrom(next, at) < 2)) return start(next)
+      if (next && (makeRoom(next.mb, at) || awayFrom(next, at) < 2 && !next.spare)) return start(next)
+      // A smaller one may still fit.
+      const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at)[0]
+      if (other) return start(other)
       if (next || time - rested < quiet) return
       const [more] = nearest(waiting.filter(area => left - area.mb >= room * margin), at)
       if (more) start(more)

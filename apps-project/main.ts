@@ -4,7 +4,7 @@ import { arrivals } from '../engine/arrivals'
 import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
 import { entities, forgetParts } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
-import { bareUpstairs, configureTextures, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
+import { bareUpstairs, configureTextures, making, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
 import { dropSentBatches, releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { picturesAhead } from '../engine/send-pictures'
@@ -172,7 +172,7 @@ export async function start() {
   // A desktop at High with full loading finishes them all on the loading screen, so no frame of play pays for one.
   // ?paint=later is the old way.
   const paintFirst = tier === 'high' && !mobile && loadMode === 'full' && query.get('paint') !== 'later'
-  if (!mode && !query.has('studyCapture') && !paintFirst) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
+  if (!mode && !query.has('studyCapture') && !paintFirst && !making) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
   // ?parts keeps the records for a script that studies the scene of a phone.
   if (safe && !mode && !query.has('studyCapture') && !query.has('parts')) forgetParts()
   // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the

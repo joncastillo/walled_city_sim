@@ -6,10 +6,14 @@ import { viewSweep } from '../engine/view-sweep'
 import { autoWalk } from '../engine/auto-walk'
 import { letGo } from '../engine/let-go'
 import { areasAhead, planAreas, roomShare, weigh } from '../engine/areas'
-import { areaLimit, builtWhole, phoneRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
-import { bareUpstairs, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
+import { areaLimit, builtWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
+import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers } from '../engine/quality'
+import { reachable } from '../engine/ready-made/spots'
+import { readyWorld, type ReadyArea } from '../engine/ready-made'
+import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
+import { rememberWalls, wallsOf } from '../engine/batch-visibility'
 import { fitTextures } from '../engine/phone-textures'
-import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
+import { leaveBare, lightRooms, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
 import { loadTaxi } from '../components/vehicles/taxi'
@@ -52,7 +56,7 @@ import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
 import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
 import * as T from 'three'
-import { stage, northRoad, storey, street } from '../world/kowloon/ground/kwong-ming/street'
+import { sky, stage, northRoad, storey, street } from '../world/kowloon/ground/kwong-ming/street'
 import { fabricMotion } from '../engine/cloth'
 import { laneRooms, studyArea } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
@@ -70,7 +74,8 @@ import { loadSignFont } from '../world/kowloon/north-block/photo-signs'
 import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/shops/barber/plan'
-import { loadAreaLight } from '../engine/lighting/area-light'
+import { setMeiTime } from '../world/kowloon/mei-light'
+import { allAreaLight, loadAreaLight } from '../engine/lighting/area-light'
 import { mid, streetPoint } from '../world/kowloon/survey/south'
 import { releaseBatches } from '../engine/release-geometry'
 import { laneAreas, laneFiles } from '../world/kowloon/ground/kwong-ming/areas'
@@ -83,12 +88,17 @@ export async function explore(
   progress: (value: number, label: string) => void = () => {},
 ) {
   document.querySelector('main')!.hidden = false
+  const params = new URLSearchParams(location.search)
   announce()
   camera.layers.enable(1)
   // The traffic copies and merges its taxis at once, so their model comes first.
   await loadTaxi()
   const drive = traffic(scene, low)
   hangTowels(scene)
+  // A phone takes the street from the files that the release made ahead. ?ready=off builds it there, to compare.
+  const ready = lightGraphics && !making && !params.has('studyCapture') && !['ready', 'areas'].some(name => params.has(name)) ?
+    await readyWorld() : null
+  const builtBefore = new Set(scene.children)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(group: string, loaders: (() => Promise<unknown>)[]) {
     const width = lightGraphics ? 1 : low ? 2 : loaders.length
@@ -100,26 +110,29 @@ export async function explore(
   }
   // An iPhone cannot hold the fitted rooms of Mei's building: with their part files they are about 580 MB of the
   // page while it loads. Until storeys are built on demand it gets the bare building: walls, floors and stairs.
-  if (bareUpstairs) leaveBare()
-  if (roomsFitted()) paintWallsAhead((done, of) => {
+  // Finished files bring the fitted rooms with them, so there is nothing to paint or load for those.
+  if (bareUpstairs && !ready) leaveBare()
+  const fitRooms = roomsFitted() && !ready
+  if (fitRooms) paintWallsAhead((done, of) => {
     stepCount('walls', done, of)
     if (done === of) stepDone('walls')
   })
   // The part files only dress the fitted rooms and the stairs. The bare building draws its plain stand-ins.
-  await loadGroup('street parts', [loadCushions, ...(roomsFitted() ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
+  await loadGroup('street parts', ready ? [loadSurfaceLight] : [loadCushions, ...(fitRooms ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
   stepFiles(T.DefaultLoadingManager, 'goods', textureTiers())
-  await loadGroup('shop goods', [loadWaterCan, ...(lightGraphics ? [] : [loadSaloon]), loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
+  await loadGroup('shop goods', ready ? [loadPainted, loadVermin, loadSignFont] : [loadWaterCan, ...(lightGraphics ? [] : [loadSaloon]), loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
   progress(38, 'Loading workshop characters...')
   stepFiles(T.DefaultLoadingManager, 'people', textureTiers())
-  if (low || lightGraphics) {
+  if (ready) await loadPeople(true)
+  else if (low || lightGraphics) {
     for (const load of [loadHelperWoman, loadMaker, loadToddler, loadRotaryPhone]) await load()
     await loadPeople(true)
   } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
-  await loadCrowd()
+  if (!ready) await loadCrowd()
   // The doctors' rooms are the only place that needs them here, and the bare building has no rooms.
-  if (roomsFitted()) await loadClinicCast()
+  if (fitRooms) await loadClinicCast()
   progress(65, 'Building the street...')
   stepFiles(T.DefaultLoadingManager)
   stepBegin('street')
@@ -133,16 +146,23 @@ export async function explore(
     await new Promise(resolve => setTimeout(resolve, 100))
   }
   // A phone builds only the areas around the start that it can hold. ?areas=all builds them all, to compare.
-  const params = new URLSearchParams(location.search), start = startAt(params.get('start'))
+  const start = startAt(params.get('start'))
   // Where the feet of someone who starts there are.
   const feet = (at: typeof start) =>
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
-  const byArea = lightGraphics && !params.has('studyCapture') && params.get('areas') !== 'all'
-  const room = byArea ? phoneRoom * roomShare() : Infinity, plan = planAreas(worldAreas, feet(start), room)
+  const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
+  const room = byArea ? (ready ? readyRoom : phoneRoom) * roomShare() : Infinity
+  const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas, feet(start), room)
   const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
-  const first = plan.now.map(area => area.name).join(', ') || 'the lane alone'
+  const first = ready ? plan.now.length + ' finished pieces' : plan.now.map(area => area.name).join(', ') || 'the lane alone'
   if (byArea) loadStep(`areas at the start: ${first}; room for ${Math.round(plan.left)} MB more`)
-  const conflicts = await street(scene, low, progress, fit, !byArea)
+  let conflicts = 0
+  if (ready) {
+    sky(scene)
+    scene.add(await ready.lamps())
+    rememberWalls(scene, new T.Group(), ready.walls)
+    readNotices(scene, ready.notes as WrittenNotice[])
+  } else conflicts = await street(scene, low, progress, fit, !byArea)
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
@@ -153,10 +173,11 @@ export async function explore(
   areaGroup.name = 'later-areas'
   scene.add(areaGroup)
   let southShops: T.Group | undefined
-  const buildArea = async (area: WorldArea) => {
+  const buildArea = async (area: WorldArea | ReadyArea) => {
     loadStep('building ' + area.name)
     let root: T.Group
-    if (area.building && area.storey) root = await storey(area.building, area.storey, low, fit)
+    if ('file' in area) lightRooms(root = await ready!.build(area))
+    else if (area.building && area.storey) root = await storey(area.building, area.storey, low, fit)
     else if (area.id === 'north-road') root = await northRoad(low, fit)
     else if (area.id === 'south-shops') root = await studyArea(low, fit)
     else {
@@ -170,8 +191,9 @@ export async function explore(
     loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB')
   }
   const failed = (area: { name: string }, error: unknown) => console.error(area.name + ' could not be built', error)
-  if (byArea) for (const area of plan.now) {
+  if (byArea) for (const [i, area] of plan.now.entries()) {
     progress(76, 'Building ' + area.name + '...')
+    if (ready) stepCount('street', i, plan.now.length, 'finished pieces')
     await new Promise(resolve => setTimeout(resolve, 0))
     await buildArea(area)
   } else {
@@ -185,13 +207,41 @@ export async function explore(
     const root = roots.get(area.id)
     roots.delete(area.id)
     if (root === southShops) southShops = undefined
-    if (root) letGo(root)
+    if (!root) return
+    letGo(root)
+    if (ready) ready.forget(root)
     loadStep('let go of ' + area.name)
   } })
   await stage()
   releaseB1Parts()
   dropLattices()
   await wallsPainted()
+  const shade = canvasMap(128, 128, (c) => {
+    const g = c.createRadialGradient(64, 64, 3, 64, 64, 64)
+    g.addColorStop(0, '#080402ed')
+    g.addColorStop(1, '#08040200')
+    c.fillStyle = g
+    c.fillRect(0, 0, 128, 128)
+  })
+  if (making) {
+    await allAreaLight()
+    // Phones start at night.
+    setMeiTime(true)
+    // Nothing that moves is added, and the far road is finished now. tools-project/make-ready.mjs waits for this.
+    const road = scene.getObjectByName('fable-zone')
+    while (road?.userData.buildNext?.()) await new Promise(resolve => setTimeout(resolve))
+    const roots = scene.children.filter(child => !builtBefore.has(child)), { make } = await import('../engine/ready-made/make')
+    // The people at work are held as they are after a moment of their day.
+    const { update } = staff(scene, shade)
+    // The barber and his customer are hidden while she is far from them, so their shop comes last.
+    for (const place of ['noodles', 'cycleInside', 'salon']) {
+      const { x, y, z } = feet(startAt(place))
+      for (let i = 1; i < 30; i++) update(i / 10, .1, new T.Vector3(x, y, z))
+    }
+    const spots = reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight })
+    Object.assign(window, { kowloonMake: () => make(roots, wallsOf(scene), writeNotices(scene), spots, text => console.info('making: ' + text)) })
+    return () => {}
+  }
   loadStep('weather, people and the first view')
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
@@ -224,13 +274,6 @@ export async function explore(
   feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
     facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }), { canvas, camera, scene, walker: girl.model, title: objects.title })
   lightFromShops(girl.model)
-  const shade = canvasMap(128, 128, (c) => {
-    const g = c.createRadialGradient(64, 64, 3, 64, 64, 64)
-    g.addColorStop(0, '#080402ed')
-    g.addColorStop(1, '#08040200')
-    c.fillStyle = g
-    c.fillRect(0, 0, 128, 128)
-  })
   const { update: attend } = staff(scene,shade)
   clocks(scene)
   scene.add(objectWear())

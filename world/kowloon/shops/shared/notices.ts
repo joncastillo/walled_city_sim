@@ -9,6 +9,14 @@ export function notice(shell:T.Group, sign:T.Object3D, id:string, label:string, 
   lists.set(shell,list)
 }
 
+// Signs that come from finished files (engine/ready-made/) bring their places in the world along.
+export type WrittenNotice = Omit<Notice, 'at' | 'normal'> & { at:number[], normal:number[] }
+export const writeNotices = (scene:T.Scene): WrittenNotice[] =>
+  notices(scene).map(item => ({ ...item, at:item.at.toArray(), normal:item.normal.toArray() }))
+export const readNotices = (scene:T.Scene, list:WrittenNotice[]) => {
+  lists.set(scene,list.map(item => ({ ...item, at:new T.Vector3(...item.at), normal:new T.Vector3(...item.normal) })))
+}
+
 export function notices(scene:T.Scene) {
   const result: Notice[] = []
   scene.traverse(o => {

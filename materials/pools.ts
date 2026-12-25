@@ -1,7 +1,8 @@
+import { liveUniform } from '../engine/ready-made/live-uniforms'
 import * as T from 'three'
 import { random } from '../engine/objects'
 
-export const rainFilm={value:0}
+export const rainFilm=liveUniform('rain-film',0)
 
 export function depressions(){
   const width=384,height=1152

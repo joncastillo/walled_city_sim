@@ -11,6 +11,9 @@ export let lightGraphics = false
 // the address tries the fitted rooms there.
 export let bareUpstairs = false
 export let paintLimit = 192
+// ?make: this page writes the finished street into files (engine/ready-made/), so it builds all of it and keeps
+// every picture.
+export const making = typeof location !== 'undefined' && new URLSearchParams(location.search).has('make')
 export function appleMobile(device: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) {
   return /iPhone|iPod|iPad/.test(device.userAgent) ||
     (/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1)
@@ -96,7 +99,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   tier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   const ios = tier === 'low' && appleMobile(navigator)
   lightGraphics = safe || ios
-  bareUpstairs = lightGraphics && appleMobile(navigator) && !url.searchParams.has('fitted')
+  bareUpstairs = lightGraphics && appleMobile(navigator) && !url.searchParams.has('fitted') && !making
   paintLimit = ios ? (safe ? 96 : 144) : 192
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)

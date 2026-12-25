@@ -32,6 +32,7 @@ run('npm run check:seams')
 const keepReport = manual && process.argv.includes('--keep-public-report')
 if (!keepReport) run('npm run report')
 run('npm run build')
+run('npm run ready')
 if (keepReport) run('python tools-project/keep_public_report.py')
 run('node tools-project/public-board.mjs')
 
@@ -111,12 +112,13 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/
   const salonStudy = /^salon-lighting\/(index\.html|(baseline|astra|sonnet|fable)\/(motion\.mp4|(approach|threshold|interior|contact|night|mid|low)\.webp))$/
   const detail = /^assets\/(basket|drum|sweets)-[a-zA-Z0-9_-]{8}\.bin$/
+  const ready = /^ready\/(phone\.json|[0-9a-f]{16}\.bin)$/
   const tier = /^tiers\/(mid|low)-[0-9a-f]{20}\.(webp|jpg|glb)$/
   const street = /^assets\/(asphalt|paving)(-normal)?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
   const liveries = /^assets\/(taxi|blue|beige|bus|tenement|asphalt|paving)(-normal)?-?(left|right|front|back|top|[0-3])?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
     const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(repair|water|tap|mother|handoff|alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop|postman|boards|shutter|climb|overlook|drying|line|fourth|fifth|bar|metal|steps|lips|tea|plumbing|treatment|herbs|provisions|clinic|grocer|bicycles|meters|lowerSteps|shopWash|fresh|bounce|accounts|noodles|streetWC|barWC|firstHall|flats|booths|panFlat|stock|shared|joined|sinkCorner|moon|night|keeper|partition|slider|northFeed|southFeed|kitchenette|vent|renter|salon|roadUp|nightWindow)\.(jpg|png)$/
   const photoVoice = photoVoices.has(file.match(/^assets\/([a-z0-9-]+-0-en)-[a-zA-Z0-9_-]+\.mp3$/)?.[1])
-  if (!path.isFile() || !(file === '_headers' || file === 'surfaces/version.json' || file === 'contribute.py' || file === 'kowloon-helper.bat' || /^help-film\/[a-z0-9-]+\.(mp3|jpg)$/.test(file) || file === 'fonts/signs-brush.woff2' || file === 'fonts/signs-brush-shop.woff2' || file === 'fonts/signs-brush-estate.woff2' || file === 'fonts/signs-brush-OFL.txt' || photoVoice || shopArtBuilt.test(file) || wingArtBuilt.test(file) || zoneArtBuilt.test(file) || billArtBuilt.test(file) || componentArtBuilt.test(file) || shopPrintBuilt.test(file) || placeArtBuilt.test(file) || partBuilt.test(file) || vehicleBuilt.test(file) || app.test(file) || detail.test(file) || tier.test(file) || report.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || narration.has(file) || signs.has(file) || /^progress\/studies\/(studies(-[a-z0-9-]+)?\.json|img\/[0-9a-f]{16}\.(jpg|png|webp))$/.test(file) || painted.test(file) || /^progress\/daily\/(days\.json|img\/[0-9a-f]{16}\.webp)$/.test(file) || street.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
+  if (!path.isFile() || !(file === '_headers' || ready.test(file) || file === 'surfaces/version.json' || file === 'contribute.py' || file === 'kowloon-helper.bat' || /^help-film\/[a-z0-9-]+\.(mp3|jpg)$/.test(file) || file === 'fonts/signs-brush.woff2' || file === 'fonts/signs-brush-shop.woff2' || file === 'fonts/signs-brush-estate.woff2' || file === 'fonts/signs-brush-OFL.txt' || photoVoice || shopArtBuilt.test(file) || wingArtBuilt.test(file) || zoneArtBuilt.test(file) || billArtBuilt.test(file) || componentArtBuilt.test(file) || shopPrintBuilt.test(file) || placeArtBuilt.test(file) || partBuilt.test(file) || vehicleBuilt.test(file) || app.test(file) || detail.test(file) || tier.test(file) || report.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || narration.has(file) || signs.has(file) || /^progress\/studies\/(studies(-[a-z0-9-]+)?\.json|img\/[0-9a-f]{16}\.(jpg|png|webp))$/.test(file) || painted.test(file) || /^progress\/daily\/(days\.json|img\/[0-9a-f]{16}\.webp)$/.test(file) || street.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()

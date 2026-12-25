@@ -36,5 +36,8 @@ export const worldAreas: WorldArea[] = [
 // link can start there (tools-project/check-areas.mjs). An iPhone 14 Pro Max (6 GB) closed most loads with 170 of them.
 export const phoneRoom = 130
 
+// The same for a street that was made ahead (engine/ready-made/), where nothing is built on the phone.
+export const readyRoom = 200
+
 // The most that one area may hold. Split a larger one: a phone builds and lets go of a whole area at a time.
 export const areaLimit = 50
