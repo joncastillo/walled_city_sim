@@ -17,7 +17,8 @@ export const objectMarks: Record<string, Mark[]> = {
   'lane-upper-window': [['runs', -1.447, 19.677, -3.15, 0.95, 0.95, 1.5708]],
   'lane-wall-patched': [['runs', 1.475, 2.45, -9.4, 1.1, 1.3, -1.5708], ['runs', 1.475, 2.2, -13.2, 0.9, 1.5, -1.5708], ['runs', 1.475, 2.4, -16.2, 1.0, 1.2, -1.5708]],
   'lane-wall-pier': [['runs', 1.485, 2.1, -2.6, 0.4, 1.5, -1.5708], ['runs', -1.485, 2.1, -2.6, 0.4, 1.5, 1.5708]],
-  'lane-wall-plaster': [['runs', 1.437, 2.5, -5.9, 0.9, 1.2, -1.5708]],
+  // Water from the head of the repair doorway: down both reveals behind the frame, and down the plaster inside the stall.
+  'lane-wall-plaster': [['runs', 1.625, 1.72, -6.827, 0.14, 0.68, 0], ['runs', 1.625, 1.74, -5.603, 0.14, 0.64, 3.1416], ['runs', 1.703, 1.55, -5.3, 0.42, 1.1, 1.5708]],
   'shop-black-telephones': [['floor', 2.22, 0.775, -0.93, 0.78, 0.4]],
   'shop-broom-price': [['floor', 1.43, 0.008, 2.2, 0.46, 0.46]],
   'shop-cigarettes': [['floor', 2.09, 0.8915, 2.36, 0.72, 0.24]],

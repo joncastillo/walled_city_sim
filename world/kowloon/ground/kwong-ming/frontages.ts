@@ -15,7 +15,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
-import { cementWear, paintedWear, patchedWear, stainedWear, tiledStrip, washedWear } from './wall-wear'
+import { cementWear, paintedWear, doorwayWear, patchedWear, stainedWear, tiledStrip, washedWear } from './wall-wear'
 import { repairFrame } from './door-frame'
 import { returnWear } from './pier-wear'
 import { washstand } from './washstand'
@@ -42,6 +42,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   const washed = wallFinish('tile', 94, '#a8b4ad', .48)
   const stained = wallFinish('plaster', 106, '#baa78c', 1.32)
   const patched = wallFinish('cement', 14, '#aca597', .91)
+  let doorPier!: T.Mesh
   for (const [side, a, b, finish, id] of [
     [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
@@ -52,6 +53,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   ] as const)
   {
     const piece = about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
+    if (id === 'lane-wall-plaster') doorPier = piece
     if (id === 'lane-wall-patched') patchedWear(piece)
     if (id === 'lane-wall-stained') stainedWear(piece)
     if (id === 'lane-wall-tiles') tiledStrip(piece)
@@ -70,7 +72,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   // The way into the repair stall, cut through the back of the bay: its north jamb, head and step.
   about(g, 'lane-wall-plaster', () => {
     const [from, to] = repairDoor
-    box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall)
+    doorwayWear(doorPier, box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall))
     box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], wall)
     box(g, [1.6, .039, (from + to) / 2], [.2, .078, to - from], patched)
     repairFrame(g, from, to)

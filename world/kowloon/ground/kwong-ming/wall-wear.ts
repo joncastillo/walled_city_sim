@@ -83,6 +83,32 @@ export function paintedWear(piece: T.Mesh) {
   crack(piece, '+x', [1.02, 2.5 - top], [1.12, 1.6 - top], 534, .006)
 }
 
+// The plaster round the repair stall's doorway: rot at the foot, knocks on the reveals and a crack off the head.
+// The bay and its shut gate hide the middle of the lane face, so only the edges a walker or the stall sees are worked.
+export function doorwayWear(pier: T.Mesh, jamb: T.Mesh) {
+  const tint = '#8d867a', foot = -pier.position.y, step = foot + .078
+  // The narrow strip of lane face left north of the bay.
+  plinth(jamb, '-x', -.084, .022, foot + .004, .26, 600, tint)
+  spall(jamb, '-x', { u: -.036, v: foot + 1.25, w: .06, h: .24, seed: 601, tint }, .008)
+  crack(jamb, '-x', [-.02, foot + 2.55], [-.048, foot + 1.66], 602, .004)
+  // The reveals, clear of the timber frame.
+  plinth(jamb, '+z', -.052, .098, step, .17, 603, tint)
+  spall(jamb, '+z', { u: .022, v: foot + 1.18, w: .09, h: .26, seed: 604, tint }, .008)
+  spall(jamb, '+z', { u: .018, v: foot + .42, w: .09, h: .2, seed: 605, tint }, .009)
+  crack(jamb, '+z', [-.04, foot + 2.09], [.07, foot + 1.68], 606, .004)
+  plinth(pier, '-z', -.098, .052, step, .2, 607, tint)
+  spall(pier, '-z', { u: -.022, v: foot + 1.52, w: .09, h: .3, seed: 608, tint }, .009)
+  spall(pier, '-z', { u: -.026, v: foot + .5, w: .085, h: .22, seed: 609, tint }, .009)
+  crack(pier, '-z', [.04, foot + 2.09], [-.06, foot + 1.82], 610, .004)
+  // Inside the stall, +u runs toward the doorway.
+  plinth(pier, '+x', -.395, .395, foot + .004, .24, 611, tint)
+  spall(pier, '+x', { u: .32, v: foot + 1.1, w: .09, h: .36, seed: 612, tint }, .01)
+  spall(pier, '+x', { u: -.06, v: foot + .56, w: .38, h: .32, seed: 613, tint }, .012)
+  spall(pier, '+x', { u: .08, v: foot + 2.38, w: .3, h: .24, seed: 614, tint }, .01)
+  repair(pier, '+x', { u: -.14, v: foot + 1.55, w: .24, h: .3, seed: 615, tint })
+  crack(pier, '+x', [.395, foot + 2.11], [.1, foot + 2.82], 616, .006)
+}
+
 // The long patched wall: repairs of different ages in the bare stretches between doors and windows.
 export function patchedWear(piece: T.Mesh) {
   const top = piece.position.y, middle = piece.position.z
