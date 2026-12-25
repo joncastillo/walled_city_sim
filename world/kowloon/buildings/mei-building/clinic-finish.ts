@@ -2,6 +2,7 @@
 // mosaic dado under painted plaster, a rough white ceiling) and the worn paint of public/references/study-6.jpg.
 import * as T from 'three'
 import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
+import { clinicNorthWall } from './clinic-north-wall'
 import { joineryBox, joineryFinish, peels, wallFinish } from './clinic-walls'
 import { span, tall, wallTexel } from './wall-pictures/clinic'
 import { painted } from '../../../../materials/scans'
@@ -143,7 +144,8 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
   face([wc.east, wc.north], [wc.east, south], 2.9)
   face([wc.east, south], [east, south], .5, { from: southWindow.from - wc.east, to: southWindow.to - wc.east, sill: southWindow.sill, head: southWindow.head })
   face([east, south], [east, north], 1.3, { from: south - eastWindow.to, to: south - eastWindow.from, sill: eastWindow.sill, head: eastWindow.head })
-  face([east, north], [west, north], 2.2, { from: east - door.to, to: east - door.from, sill: 0, head: door.head })
+  const northStart = 2.2
+  face([east, north], [west, north], northStart, { from: east - door.to, to: east - door.from, sill: 0, head: door.head })
 
   for (const [a, b, c, d] of [[west, east, north, wc.north], [wc.east, east, wc.north, south]]) {
     const y = floor + lift, z = ceiling - lift
@@ -167,6 +169,7 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
   })
   meshes.push(curls.mesh(finish.wall))
   parent.add(...meshes)
+  clinicNorthWall(parent, { west, east, north, floor, ceiling, door, pictureStart: northStart })
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number) => {
     const box = new T.BoxGeometry(w, h, d)
