@@ -10,7 +10,7 @@ A machine is destroyed only when all of this holds. Anything else leaves it alon
 - Its last commit is merged into this checkout (pull.py is run for it first; not while a push round is checking).
 - Its lists, status lines and texture requests were backed up after its agent ended.
 """
-import json, os, pathlib, subprocess, sys, urllib.request
+import json, os, pathlib, re, subprocess, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE = ROOT / '.local' / 'fable-fleet'
@@ -47,7 +47,7 @@ def why_not(machine):
     # A push round that has merged the workers and not yet said PUSHED or NOT PUSHED is checking this checkout:
     # a merge now would be pushed without the seam check.
     log = STATE / 'push.log'
-    if log.exists() and ' workers: ' in (log.read_text(encoding='utf-8', errors='replace').strip().splitlines() or [''])[-1][:20]:
+    if log.exists() and re.search(r' (workers|step): ', (log.read_text(encoding='utf-8', errors='replace').strip().splitlines() or [''])[-1][:20]):
         return 'a push round is checking this checkout'
     pulled = subprocess.run([sys.executable, '-I', str(ROOT / 'tools-project' / 'rented-agents' / 'pull.py'), mid], cwd=ROOT, capture_output=True, text=True, timeout=900)
     if git('merge-base', '--is-ancestor', value('head'), 'HEAD').returncode != 0:

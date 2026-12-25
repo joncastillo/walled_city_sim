@@ -380,6 +380,19 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
   // True if a point on a board's back has a free run to the wall: no earlier board, shop board or awning in the way.
   const clear = (i: number, x: number, y: number) => !standing.some(s => x > s.min.x - .03 && x < s.max.x + .03 && y > s.min.y - .03 && y < s.max.y + .03) && !placed.slice(0, i).some((o) => Math.abs(x - o.x) < o.w / 2 + .045 && Math.abs(y - o.y) < o.h / 2 + .055)
 
+  // What the photograph shows on the wall behind (study5-front.ts, study5-upper.ts). An iron is fixed to the first of
+  // it that its plate meets, so that none runs through a balcony or stops short of the render.
+  const built = g.children.filter(o => o.name.startsWith('study5-') || String(o.userData.doc ?? '').startsWith('road-photo-'))
+  const ray = new T.Raycaster(), ahead = new T.Vector3(0, 0, 1), from = new T.Vector3()
+  const fixing = (px: number, py: number, z: number, wall: number) => {
+    let at = Infinity
+    for (const dx of [-.035, 0, .035]) for (const dy of [-.055, -.028, 0, .028, .055]) {
+      ray.set(from.set(px + dx, py + dy, z), ahead)
+      at = Math.min(at, ray.intersectObjects(built, true)[0]?.point.z ?? Infinity)
+    }
+    return at < wall + .08 ? at - .001 : wall
+  }
+
   // Where each iron runs back to the wall, and each board's face, for whatever else is fitted behind them.
   const arms: [number, number][] = []
   boards.forEach((b, i) => {
@@ -453,8 +466,9 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
       if (places.length < 2 && clear(i, px, py) && (!places.length || Math.abs(places[0][0] - px) > w * .3 || Math.abs(places[0][1] - py) > h * .4)) places.push([px, py])
     }
     for (const [px, py] of places) {
-      const wall = wallAt(px)
-      if (wall == null) continue
+      const flat = wallAt(px)
+      if (flat == null) continue
+      const wall = fixing(px, py, z, flat)
       rod(sign, [px, py, z + .02], [px, py, wall], .011, iron, 5)
       arms.push([px, py])
       box(sign, [px, py, wall - .006], [.07, .11, .012], iron)
@@ -462,7 +476,10 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
       const top = py + .55
       const open = !standing.some(s => px > s.min.x - .03 && px < s.max.x + .03 && top > s.min.y && py < s.max.y)
         && !placed.slice(0, i).some(o => Math.abs(px - o.x) < o.w / 2 + .045 && top > o.y - o.h / 2 && py < o.y + o.h / 2)
-      if (open && rnd() < .5) rod(sign, [px, py, z + .09], [px, py + .28 + rnd() * .25, wall], .004, iron, 4)
+      if (open && rnd() < .5) {
+        const up = py + .28 + rnd() * .25
+        rod(sign, [px, py, z + .09], [px, up, fixing(px, up, z, flat)], .004, iron, 4)
+      }
     }
     if (places.length < 2) {
       const behind = placed.map((o, j) => j).filter(j => j < i && near(i, j)).sort((a, c) => placed[c].layer - placed[a].layer)
@@ -475,7 +492,7 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
           while (!clear(i, px, py) && py < y + 3) py += .05
           rod(sign, [px, y + h / 2, z], [px, py, z], .009, iron, 5)
         }
-        const wall = wallAt(px)
+        const end = wallAt(px), wall = end == null ? null : fixing(px, py, z, end)
         if (wall != null) { rod(sign, [px, py, z + (free ? .02 : 0)], [px, py, wall], .011, iron, 5); arms.push([px, py]) }
       }
       for (const j of behind.slice(0, 2 - places.length)) {

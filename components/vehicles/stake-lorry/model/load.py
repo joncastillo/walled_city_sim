@@ -99,7 +99,7 @@ def tail_load():
     # A coil of spare rope.
     for i in range(5):
         r = .15 - i * .008
-        tube('rope', [V(x + .06 + math.cos(a) * r, DECK + .02 + i * .022 + .006 * math.sin(a * 2 + i), .0 + math.sin(a) * r)
+        tube('rope', [V(x + .06 + math.cos(a) * r, DECK + .02 + i * .022 + .006 * math.sin(a * 2 + i), -.06 + math.sin(a) * r)
                       for a in [2 * math.pi * k / 24 for k in range(24)]], .013, 5, True)
 
 
