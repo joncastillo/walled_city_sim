@@ -2,6 +2,8 @@ import * as T from 'three'
 import { box, rod, wire, random, type XYZ } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { shadeLift } from '../../../../components/architecture/self-light'
+import { crack } from '../../../../components/architecture/wall-decay'
+import { dampCourse } from '../../../../components/architecture/wall-decay/damp-course'
 import { hose } from '../../../../components/plumbing/rubber-hose'
 import { coupling } from '../../../../components/plumbing/pipe-fittings'
 import { tiedRag } from '../../../../components/plumbing/tied-rag'
@@ -97,11 +99,19 @@ export function standpipeWall(g: T.Group) {
   const render = box(g, [middle, 1.775, .878], [wide, 2.45, .02], stucco())
   const base = box(g, [middle, .275, .881], [wide, .548, .018], wallFinish('cement', 98, '#a88e74', 1.15))
   for (const part of [render, base]) shadeLift(part, .09)
+  // The broken damp course along the foot, carried just clear of the grime laid over the wall.
+  for (const part of dampCourse(base, '-z', { from: -.405, to: .405, foot: .002 - base.position.y, height: .27, seed: 501,
+    lift: .0052, tint: '#e6d6c2' })) shadeLift(part, .09)
+  // Settlement cracks: one down from the slab with a branch, one rising out of the damp course.
+  crack(render, '-z', [-.01, 1.21], [.19, .8], 504, .007)
+  crack(render, '-z', [.09, 1.0], [.22, 1.05], 505, .004)
+  crack(base, '-z', [.3, 0], [.27, .27], 506, .004)
   const grime = canvasMap(416, 1512, weather)
-  facing(plane(wide, 3, grime), middle, 1.5, face - .002)
-  // The wall turns toward the lane with the same stains and pits.
+  // Just clear of the render's face (z = .868), which it used to share.
+  facing(plane(wide, 3, grime), middle, 1.5, face - .0025)
+  // The wall turns toward the lane with the same stains and pits, behind the side wall's modelled crack.
   const turned = plane(.84, 3, grime)
-  turned.position.set(right, 1.5, .44)
+  turned.position.set(right - .0008, 1.5, .44)
   turned.rotation.y = Math.PI / 2
   g.add(turned)
   from(start, 'lane-standpipe-wall')

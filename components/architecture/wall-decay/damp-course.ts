@@ -1,0 +1,193 @@
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { face, type Point, type Side } from './face'
+import { bare, broken } from './finishes'
+
+// A wet cement damp course seen close to: an uneven trowelled face with thickness, a ragged top edge, pieces broken
+// out to the rubble behind, algae and black damp at the foot and a salt bloom above it. Damage is invented.
+const tile = .9
+
+// Smooth value noise, so that neighbouring points of an edge move together.
+function noise(x: number, y: number) {
+  const hash = (a: number, b: number) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n) }
+  const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j
+  const s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b)
+  return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, j), hash(i + 1, j), s), T.MathUtils.lerp(hash(i, j + 1), hash(i + 1, j + 1), s), t)
+}
+
+// Draws at x and again one width to each side, so that the tile joins itself.
+const wrapped = (width: number, x: number, draw: (x: number) => void) => { for (const k of [-width, 0, width]) draw(x + k) }
+
+function blot(c: CanvasRenderingContext2D, x: number, y: number, size: number, rgb: string, alpha: number) {
+  const g = c.createRadialGradient(x, y, 0, x, y, size)
+  g.addColorStop(0, `rgba(${rgb},${alpha})`); g.addColorStop(1, `rgba(${rgb},0)`)
+  c.fillStyle = g; c.fillRect(x - size, y - size, size * 2, size * 2)
+}
+
+// The canvas runs one tile along the wall and from the foot (bottom) to the top of the course.
+function paint(c: CanvasRenderingContext2D) {
+  const r = random(1511), { width: W, height: H } = c.canvas
+  c.fillStyle = '#918a7b'; c.fillRect(0, 0, W, H)
+  for (let i = 0; i < 150; i++) {
+    const y = r() * H, size = 8 + r() * 42, light = i % 3 === 0, alpha = .14 + r() * .2
+    wrapped(W, r() * W, x => blot(c, x, y, size, light ? '188,178,156' : '66,55,40', alpha))
+  }
+  for (let i = 0; i < 5200; i++) {
+    c.fillStyle = i % 3 ? `rgba(46,38,28,${.2 + r() * .4})` : `rgba(212,203,184,${.2 + r() * .35})`
+    const size = .7 + r() * r() * 2.6
+    c.fillRect(r() * W, r() * H, size, size)
+  }
+  // Black wet band, its upper edge wandering where the water has crept.
+  for (let x = 0; x < W; x += 2) {
+    const a = x / W * Math.PI * 2
+    const top = H * (.64 + .09 * Math.sin(a * 2 + 1) + .05 * Math.sin(a * 5) + .025 * Math.sin(a * 13) + r() * .02)
+    const g = c.createLinearGradient(0, top, 0, H)
+    g.addColorStop(0, 'rgba(48,38,24,.5)'); g.addColorStop(.12, 'rgba(42,35,23,.34)'); g.addColorStop(1, 'rgba(16,15,9,.8)')
+    c.fillStyle = g; c.fillRect(x, top, 2, H - top)
+    // The salt the water leaves where it dries, crusted along that edge.
+    for (let i = 0; i < 4; i++) {
+      c.fillStyle = `rgba(218,212,196,${r() * r() * .8})`
+      const size = .8 + r() * 2.6
+      c.fillRect(x + r() * 2, top - r() * r() * H * .17, size, size)
+    }
+  }
+  // Algae in the splash, thickest at the floor.
+  for (let i = 0; i < 260; i++) {
+    const y = H - r() * r() * H * .34, size = 2 + r() * 13, alpha = .18 + r() * .32
+    wrapped(W, r() * W, x => blot(c, x, y, size, i % 3 ? '40,52,24' : '12,14,8', alpha))
+  }
+  // Shrinkage cracks running up from the foot and down from the top.
+  for (let i = 0; i < 6; i++) {
+    let x = r() * W, y = i % 2 ? 0 : H
+    const way = i % 2 ? 1 : -1, steps = 6 + Math.floor(r() * 10)
+    const path = [[x, y]]
+    for (let k = 0; k < steps; k++) path.push([x += (r() - .5) * 9, y += way * (4 + r() * 8)])
+    for (const [shift, tone] of [[1.6, 'rgba(206,197,178,.45)'], [0, 'rgba(28,22,14,.8)']] as const) {
+      c.strokeStyle = tone; c.lineWidth = 1.3; c.beginPath()
+      for (const [px, py] of path) c.lineTo(px + shift, py)
+      c.stroke()
+    }
+  }
+}
+
+// Green is read as roughness: dry and matt at the top, glossy where the foot stays wet.
+function gloss(c: CanvasRenderingContext2D) {
+  const r = random(1512), { width: W, height: H } = c.canvas
+  const g = c.createLinearGradient(0, 0, 0, H)
+  g.addColorStop(0, '#f2f2f2'); g.addColorStop(.55, '#dcdcdc'); g.addColorStop(1, '#666666')
+  c.fillStyle = g; c.fillRect(0, 0, W, H)
+  for (let i = 0; i < 50; i++) {
+    const y = H * (.6 + r() * .4), size = 5 + r() * 22
+    wrapped(W, r() * W, x => blot(c, x, y, size, '50,50,50', .5))
+  }
+}
+
+const made = new Map<string, T.MeshStandardMaterial>()
+function cement(tint: string) {
+  let material = made.get(tint)
+  if (material) return material
+  const map = canvasMap(512, 192, paint), rough = canvasMap(256, 96, gloss)
+  rough.colorSpace = T.NoColorSpace
+  material = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughnessMap: rough, roughness: 1, color: tint, vertexColors: true })
+  made.set(tint, material)
+  return material
+}
+
+// from and to run along the face in metres, foot is the floor measured from the middle of the face. lift carries the
+// whole course clear of anything already lying on the wall.
+export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, seed, lift = 0, tint = '#ffffff' }:
+  { from: number, to: number, foot: number, height: number, seed: number, lift?: number, tint?: string }) {
+  const f = face(wall, side), r = random(seed)
+  const nu = Math.max(2, Math.round((to - from) / .013)), nv = Math.max(3, Math.round(height / .013))
+  const du = (to - from) / nu, dv = height / nv
+  // Where pieces have broken away: low knocks and bites out of the top.
+  const holes = Array.from({ length: Math.max(2, Math.round((to - from) * 4)) }, (_, i) => ({
+    u: from + (to - from) * (.08 + .84 * r()), y: height * (i % 2 ? .95 : .15 + .45 * r()),
+    wide: .03 + .06 * r(), high: .025 + .045 * r(),
+  }))
+  const grid = Array.from({ length: nu + 1 }, (_, i) => {
+    const along = from + du * i
+    const top = height * (.86 + .22 * noise(along * 9, seed)) * (noise(along * 27, seed + 5) > .72 ? .8 : 1)
+    return Array.from({ length: nv + 1 }, (_, j) => {
+      const inner = i > 0 && i < nu && j > 0 && j < nv
+      let u = along + (inner ? (r() - .5) * du * .7 : 0)
+      const y = top * j / nv + (inner ? (r() - .5) * dv * .5 : 0)
+      // The two ends are broken off, not sawn.
+      if (i === 0) u += .022 * noise(y * 40, seed + 1)
+      if (i === nu) u -= .022 * noise(y * 40, seed + 2)
+      const ragged = (noise(u * 55, y * 55 + seed) - .5) * 1.3 + (noise(u * 140, y * 140) - .5) * .6
+      const lost = holes.some(h => ((u - h.u) / h.wide) ** 2 + ((y - h.y) / h.high) ** 2 < 1 + ragged)
+      const swell = .65 * noise(u * 17, y * 17 + seed) + .35 * noise(u * 70, y * 70)
+      const out = lift + (j === nv ? .0008 : lost ? .0015 + .002 * noise(u * 90, y * 90) : .01 + .006 * swell - (j === nv - 1 ? .003 : 0))
+      return { point: [u, foot + y, out] as Point, lost }
+    })
+  })
+  type Part = { points: number[], shades: number[] }
+  const part = (): Part => ({ points: [], shades: [] })
+  const sound = part(), edge = part(), inside = part()
+  const put = (list: Part, points: Point[], shades: number[]) => {
+    for (const p of points) list.points.push(...p)
+    list.shades.push(...shades)
+  }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1]
+    for (const corners of [[a, b, c], [a, c, d]]) {
+      const lost = corners.filter(v => v.lost).length
+      const list = lost === 0 ? sound : lost === 3 ? inside : edge
+      // The lip of the top edge catches the light.
+      put(list, corners.map(v => v.point), corners.map(v => v === c || v === d ? (j === nv - 1 ? 1.25 : 1) : 1))
+    }
+  }
+  // The broken ends show the thickness of the coat.
+  const back = lift + .0006
+  for (let j = 0; j < nv; j++) for (const i of [0, nu]) {
+    const a = grid[i][j].point, b = grid[i][j + 1].point
+    const wa: Point = [a[0], a[1], back], wb: Point = [b[0], b[1], back]
+    const corners = i === 0 ? [wa, a, b, wa, b, wb] : [a, wa, wb, a, wb, b]
+    put(edge, corners, [.75, .75, .75, .75, .75, .75])
+  }
+  const meshes: T.Mesh[] = []
+  for (const [list, material] of [[sound, cement(tint)], [edge, broken(tint)], [inside, bare(tint)]] as const) {
+    if (!list.points.length) continue
+    const mesh = f.add(list.points, material, undefined, list.shades)
+    if (list === sound) {
+      const uv = mesh.geometry.attributes.uv
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / tile + seed * .137, (uv.getY(k) - foot) / (height * 1.08))
+    }
+    meshes.push(mesh)
+  }
+  return meshes
+}
+
+// The tide mark the wet leaves on the coat above a course: darkened wall fading upwards under a line of salt.
+export function dampStain(wall: T.Mesh, side: Side, { from, to, foot, height, seed }:
+  { from: number, to: number, foot: number, height: number, seed: number }) {
+  const map = canvasMap(512, 256, c => {
+    const r = random(seed), { width: W, height: H } = c.canvas
+    for (let x = 0; x < W; x += 2) {
+      const top = H * (.12 + .42 * noise(x / 70, seed) + .12 * noise(x / 17, seed + 3))
+      const g = c.createLinearGradient(0, top, 0, H)
+      g.addColorStop(0, 'rgba(62,46,26,0)'); g.addColorStop(.08, 'rgba(62,46,26,.42)'); g.addColorStop(.45, 'rgba(48,40,24,.22)')
+      g.addColorStop(1, 'rgba(24,22,12,.6)')
+      c.fillStyle = g; c.fillRect(x, top, 2, H - top)
+      for (let i = 0; i < 5; i++) {
+        c.fillStyle = `rgba(226,220,204,${r() * r() * .75})`
+        const size = .8 + r() * 3
+        c.fillRect(x + r() * 2, top + (r() - .7) * H * .14, size, size)
+      }
+    }
+    // Fade out at both ends so that no straight edge shows.
+    c.globalCompositeOperation = 'destination-in'
+    const ends = c.createLinearGradient(0, 0, W, 0)
+    ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(.08, '#000'); ends.addColorStop(.92, '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = ends; c.fillRect(0, 0, W, H)
+  })
+  const material = new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .85,
+    polygonOffset: true, polygonOffsetFactor: -1 })
+  const out = .0004, top = foot + height
+  const mesh = face(wall, side).add([from, foot, out, to, foot, out, to, top, out, from, foot, out, to, top, out, from, top, out], material)
+  const uv = mesh.geometry.attributes.uv
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) - from) / (to - from), (uv.getY(k) - foot) / height)
+  return mesh
+}

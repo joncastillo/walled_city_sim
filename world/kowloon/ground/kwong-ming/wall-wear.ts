@@ -6,6 +6,7 @@ import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
 import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
+import { dampCourse, dampStain } from '../../../../components/architecture/wall-decay/damp-course'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 // Where each lane wall has failed. All damage is invented; positions keep clear of fittings.
@@ -44,21 +45,23 @@ export function endWallWear(piece: T.Mesh) {
   crack(piece, '-x', [.25, .62], [.58, .36], 416, .006)
 }
 
-// The washing corner: splash has rotted the foot of all three walls. The gate and warning stay clear.
-export function standpipeWear(back: T.Mesh, sides: T.Mesh[]) {
-  plinth(back, '-z', -1.93, -1.43, -1.585, .3, 501)
-  crack(back, '-z', [1.52, 1.5], [1.72, .98], 504, .007)
-  for (const [i, piece] of sides.entries()) {
-    const inward = i ? '-x' : '+x', flip = i ? -1 : 1
-    // The right-hand wall (side 0) only chips, pits and darkens at its foot (study-14): that is painted with the
-    // render's grime. It has no lifted damp course.
-    if (i) plinth(piece, inward, -.43, .43, -1.58, .32, 510 + i)
-    if (i) {
-      spall(piece, inward, { u: .03 * flip, v: -.86, w: .52, h: .46, seed: 512 + i }, .014)
-      spall(piece, inward, { u: -.08 * flip, v: .22 + i * .2, w: .36, h: .42, seed: 514 + i }, .012)
-    }
-    crack(piece, inward, [.2 * flip, 1.3], [-.02 * flip, .55], 516 + i, .007)
-  }
+// The washing corner's side walls: right (side 0), then left. The back wall's damage is laid on the right-hand
+// render in standpipe-wall.ts, which covers the plaster there; the doorway takes up its left end.
+export function standpipeWear(sides: T.Mesh[]) {
+  const [right, left] = sides
+  // The right-hand wall only chips, pits and darkens at its foot (study-14): that is painted with the render's
+  // grime. It has no lifted damp course.
+  crack(right, '+x', [.2, 1.3], [-.02, .55], 516, .007)
+
+  // The left wall stands on the raised floor (top at .14 m). The course has gone near the mouth, behind the pump.
+  const foot = .141 - left.position.y
+  dampStain(left, '-x', { from: -.43, to: .425, foot, height: .35, seed: 511 })
+  dampCourse(left, '-x', { from: -.21, to: .425, foot, height: .22, seed: 512 })
+  // Lifted coat low down and high up, clear of the patterned window.
+  spall(left, '-x', { u: -.03, v: -.81, w: .4, h: .34, seed: 513 }, .014)
+  spall(left, '-x', { u: .27, v: .51, w: .2, h: .36, seed: 515 }, .012)
+  crack(left, '-x', [.24, 1.39], [.27, .69], 517, .007)
+  crack(left, '-x', [-.03, -.63], [.06, -.43], 518, .004)
 }
 
 // The long cement wall north of the stair door. The sheet door, notices and cable drop keep their places.

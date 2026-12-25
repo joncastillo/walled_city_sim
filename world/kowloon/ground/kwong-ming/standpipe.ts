@@ -41,7 +41,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],side<0?render:wall))
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
-  standpipeWear(back,sides)
+  standpipeWear(sides)
   for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   standpipeWall(g)
   // The frame of the doorway and the lit room behind it.
