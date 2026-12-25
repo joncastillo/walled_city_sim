@@ -66,6 +66,13 @@ def round_(only=(), people=False):
         code, out = run(command)
         if code:
             FAILED.write_text(out, encoding='utf-8')
+            if name == 'seams' and 'Overlapping' in out:
+                # A contributor's patch that is not on main yet is the likely cause: no check looked at its faces before.
+                # Take those patches back and go round again at once, so the workers' own work still reaches main.
+                taken = run(sys.executable + ' tools-project/contribute/merge_patches.py --take-back "the seam check found overlapping faces with it in (not tested alone)"', 600)[1]
+                say(taken[-80:])
+                if not re.search(r': 0 taken back', taken):
+                    ASKED.write_text(json.dumps(read(ASKED, []) + [{'ids': 'all', 'at': 'after taking patches back'}]), encoding='utf-8')
             return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*|ERROR: [^\n]*', out) or [out[-300:]])[0][:300], '(all of it: .local/fable-fleet/push-fail.txt)')
     # run() trims its output, so the first line may have lost its leading space: take the name after the status letters.
     dirty = [line.split(None, 1)[1] for line in run('git status --porcelain')[1].splitlines()]

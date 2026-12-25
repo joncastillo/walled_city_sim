@@ -4,6 +4,8 @@
     python tools-project/contribute/merge_patches.py --all      merge every waiting patch (after the owner read them)
     python tools-project/contribute/merge_patches.py --accept   mark as accepted the ones whose commit is on origin/main
     python tools-project/contribute/merge_patches.py --list     print what waits and why, and change nothing
+    python tools-project/contribute/merge_patches.py --take-back WHY   undo the merged patches that are not on main yet
+    python tools-project/contribute/merge_patches.py --again ID|all    put refused patches back in line for one more try
 
 Contributors never push code: they send a patch to the service, and this PC merges it. Each commit says who the
 contributor is, which model did the work, the tokens and the cost, the task and the contribution, so the history of
@@ -171,6 +173,33 @@ def accept():
     print('contributor patches: %d on main and accepted' % done, flush=True)
 
 
+def take_back(why):
+    """A check of the whole game failed with patches in that are not on main yet. Undo them, newest first, so the
+    workers' own work can still reach main. Each is kept as refused with the reason; --again puts one back in line."""
+    record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
+    git('fetch', '-q', 'origin', 'main')
+    order = git('log', '--format=%H', 'origin/main..HEAD')[1].split()
+    undone = 0
+    for at, key in sorted((order.index(item['commit']), key) for key, item in record.items() if item['state'] == 'merged' and item.get('commit') in order):
+        if git('revert', '--no-edit', order[at])[0]:
+            git('revert', '--abort')
+            continue
+        record[key].update(state='refused', why=why[:300])
+        undone += 1
+    RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
+    print('contributor patches: %d taken back' % undone, flush=True)
+
+
+def again(start):
+    """Put refused patches back in line, to be tried once more: the one whose id starts with start, or all."""
+    record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
+    back = [key for key, item in record.items() if item['state'] == 'refused' and (start == 'all' or key.startswith(start))]
+    for key in back:
+        record[key].update(state='left', why='back in line after it was taken back: ' + (record[key].get('why') or '')[:200])
+    RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
+    print('contributor patches: %d back in line' % len(back), flush=True)
+
+
 def listing():
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
     for row in sorted(owner.call('GET', 'pending'), key=lambda row: row.get('at') or ''):
@@ -180,4 +209,7 @@ def listing():
 
 
 if __name__ == '__main__':
-    accept() if '--accept' in sys.argv else listing() if '--list' in sys.argv else merge('--all' in sys.argv)
+    word = lambda flag: sys.argv[sys.argv.index(flag) + 1]
+    if '--take-back' in sys.argv: take_back(word('--take-back'))
+    elif '--again' in sys.argv: again(word('--again'))
+    else: accept() if '--accept' in sys.argv else listing() if '--list' in sys.argv else merge('--all' in sys.argv)
