@@ -109,14 +109,14 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   }
   slab(-.12, .045, .15, 0, dark)
   slab(.122, .055, .12, -.02, dark)
-  slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#b09389', c => {
+  slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#bca49a', c => {
     const q = random(seed + 9)
     // A figure 7 slapped on with a loaded brush: separate bristle tracks that run dry at the end, and two drips.
     c.lineCap = 'round'
     const stroke = (from: number[], bend: number[], to: number[], wide: number) => {
       for (let i = 0; i < 26; i++) {
         const off = (i / 25 - .5) * wide + (q() - .5) * 3, stop = .7 + q() * .3 - (i % 5 ? 0 : .12)
-        c.strokeStyle = `rgba(${132 + Math.round(q() * 36)},${20 + Math.round(q() * 14)},30,${.55 + q() * .4})`
+        c.strokeStyle = `rgba(${132 + Math.round(q() * 36)},${20 + Math.round(q() * 14)},30,${.4 + q() * .4})`
         c.lineWidth = 2 + q() * 3.5; c.beginPath(); c.moveTo(from[0] + off * .25, from[1] + off)
         for (let t = .1; t <= stop; t += .1) c.lineTo((1 - t) ** 2 * from[0] + 2 * t * (1 - t) * bend[0] + t * t * to[0] + off * t, (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * bend[1] + t * t * to[1] + off * (1 - t))
         c.stroke()
@@ -129,12 +129,12 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     // The render has lifted through the paint since.
     for (let i = 0; i < 160; i++) { c.fillStyle = 'rgba(172,146,138,.7)'; c.fillRect(45 + q() * 130, 540 + q() * 190, 1 + q() * 4, 1 + q() * 3) }
     // Black mould gathers under the head of the wall.
-    for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(28,18,18,' + (.2 + q() * .5) + ')'; c.beginPath(); c.arc(q() * 256, q() * q() * 330, q() * q() * 5, 0, 7); c.fill() }
+    for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(28,18,18,' + (.18 + q() * .45) + ')'; c.beginPath(); c.arc(q() * 256, q() * q() * 330, q() * q() * 3.5, 0, 7); c.fill() }
   }))
   // Mould and old splashes mottle the wall past the post.
   const mould = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .9, map: canvasMap(256, 1024, c => {
     const q = random(seed + 57)
-    for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(30,18,18,' + (.2 + q() * .55) + ')'; c.beginPath(); c.arc(q() * 256, q() * 1024, q() * q() * q() * 9, 0, 7); c.fill() }
+    for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(30,18,18,' + (.15 + q() * .45) + ')'; c.beginPath(); c.arc(q() * 256, q() * 1024, q() * q() * q() * 5.5, 0, 7); c.fill() }
     for (let i = 0; i < 46; i++) { const x = q() * 256, y = q() * 1024, R = 10 + q() * 46, f = c.createRadialGradient(x, y, 0, x, y, R); f.addColorStop(0, i % 2 ? 'rgba(52,30,30,.4)' : 'rgba(225,215,205,.34)'); f.addColorStop(1, 'rgba(100,90,90,0)'); c.fillStyle = f; c.fillRect(x - R, y - R, R * 2, R * 2) }
   }) })
   const marks = new T.Mesh(new T.PlaneGeometry(wall - .02, height), mould); marks.position.set(.13 + wall / 2, height / 2, -.027); o.add(marks)
@@ -174,7 +174,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   const rubber = new T.MeshPhysicalMaterial({ map: skin, bumpMap: skin, bumpScale: .8, roughness: .42, clearcoat: .45, clearcoatRoughness: .3 })
   const tie = new T.MeshStandardMaterial({ color: '#8a8890', roughness: .38, metalness: .75 })
   const paths = [.056, .05, .044].map((radius, k) => {
-    const path = new T.CatmullRomCurve3([[.84 - k * .085, height, .03], [.835 - k * .09, 1.55, .04 + k * .045], [.76 - k * .1, .92, .06 + k * .05], [.6 - k * .085, .38, .09 + k * .035], [.47 - k * .065, .05, .12 + k * .06]].map(p => new T.Vector3(...p)))
+    const path = new T.CatmullRomCurve3([[.84 - k * .085, height, .03], [.835 - k * .09, 1.55, .04 + k * .045], [.76 - k * .1, .92, .06 + k * .05], [.52 - k * .075, .38, .09 + k * .035], [.36 - k * .065, .05, .12 + k * .06]].map(p => new T.Vector3(...p)))
     o.add(new T.Mesh(new T.TubeGeometry(path, 90, radius, 16), rubber))
     return { path, radius }
   })
@@ -258,7 +258,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
 // chipped nosing. The wall face they stand against is at z = 0 and the post at x = 0.
 export function stepFlight(o: T.Object3D, seed: number) {
   const r = random(seed)
-  const face = (s: number, base: string, lines: boolean) => {
+  const face = (s: number, base: string, lines: boolean, nose = false) => {
     const map = canvasMap(256, 256, c => {
       const q = random(s)
       c.fillStyle = base; c.fillRect(0, 0, 256, 256)
@@ -269,10 +269,12 @@ export function stepFlight(o: T.Object3D, seed: number) {
         for (let x = 32; x <= 256; x += 32) c.lineTo(x, y + (q() - .5) * 5)
         c.stroke()
       }
+      // Feet have rubbed the front of a tread pale, unevenly.
+      if (nose) for (let i = 0; i < 700; i++) { const up = q() * q() * 52; c.fillStyle = 'rgba(178,174,170,' + (.5 * (1 - up / 56)) + ')'; c.fillRect(q() * 256, 256 - up, 2 + q() * 9, 1 + q() * 3) }
     })
     return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .62 })
   }
-  const board = face(seed + 1, '#4c464a', true), stone = face(seed + 2, '#37333a', false)
+  const board = face(seed + 1, '#6c6668', true, true), stone = face(seed + 2, '#57545a', false), tread = face(seed + 3, '#646066', false, true)
   // A block with chipped, uneven arrises.
   const block = (w: number, h: number, d: number, x: number, y: number, z: number, m: T.Material, chip: number) => {
     const g = new T.BoxGeometry(w, h, d, 10, 3, 8), v = g.attributes.position, s = random(seed + Math.round(x * 100 + y * 1000))
@@ -289,20 +291,21 @@ export function stepFlight(o: T.Object3D, seed: number) {
     const part = new T.Mesh(g, m); part.position.set(x, y, z); o.add(part)
   }
   // Each step stands on the floor beside the last, all backed against the wall.
-  const flight = [[.47, .11, .33], [.77, .21, .27], [1.03, .3, .21]]
+  const flight = [[.49, .16, .33], [.79, .31, .27], [1.05, .46, .21]]
   flight.forEach(([from, rise, deep], i) => {
-    const w = i < 2 ? flight[i + 1][0] - from - .002 : .26, z = .002 + deep / 2
-    block(w, rise - .022, deep - .018, from + w / 2, (rise - .022) / 2 + .001, z - .008, stone, .012)
+    // Each runs a little way into the next, so no slot shows between them; backs and feet are stepped 2.5 mm.
+    const w = i < 2 ? flight[i + 1][0] - from + .012 : .26, z = .002 + i * .0025 + deep / 2, foot = .001 + i * .0025
+    block(w, rise - .022 - foot, deep - .018, from + w / 2, (rise - .022 + foot) / 2, z - .008, stone, .007)
     // The tread oversails its riser by a finger's width.
-    block(w + .012, .026, deep, from + w / 2 - .006, rise - .01, z, i ? stone : board, .009)
+    block(w + .006, .03, deep, from + w / 2 - .003, rise - .012, z, i ? tread : board, .008)
   })
   // Black water stands in the slot along the foot of the lowest step.
   const slot = new T.Mesh(new T.PlaneGeometry(.05, .34), new T.MeshStandardMaterial({ color: '#09070b', roughness: .08, metalness: .3 }))
-  slot.rotation.x = -Math.PI / 2; slot.position.set(.44, .011, .17); o.add(slot)
+  slot.rotation.x = -Math.PI / 2; slot.position.set(.46, .011, .17); o.add(slot)
   const paper = new T.MeshStandardMaterial({ color: '#d9d5cc', roughness: .8 }), filter = new T.MeshStandardMaterial({ color: '#a8713c', roughness: .8 })
   const end = (from: number, to: number, m: T.Material) => {
     const part = new T.Mesh(new T.CylinderGeometry(.0045, .0045, to - from, 8).rotateZ(Math.PI / 2), m)
-    part.position.set(.86 + (from + to) / 2, .2195, .19); part.rotation.y = .5; o.add(part)
+    part.position.set(.9 + (from + to) / 2, flight[1][1] + .0095, .17); part.rotation.y = .5; o.add(part)
   }
   end(-.026, .014, paper); end(.014, .032, filter)
   // Grit caught in the angle of each step.

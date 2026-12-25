@@ -4,6 +4,7 @@ import * as T from 'three'
 import { rod } from '../../../engine/objects'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { cordCoil } from '../../../components/props/brush-works/cord-coil'
+import { toolBoard } from '../../../components/props/brush-works/tool-board'
 import { cupboard } from '../../../components/props/brush-works/cupboard'
 import { hungTube } from '../../../components/household/hung-tube'
 import { bristleSacks } from '../../../components/props/brush-works/bristle-sacks'
@@ -28,6 +29,7 @@ export const remade: Record<string, (seed: number) => T.Object3D> = {
   },
   cordcoil: cordCoil,
   cupboard,
+  brushtools: toolBoard,
   bristlesacks: bristleSacks,
   workstool: workStool,
   // The shared fan, hung just under a 2.52 m ceiling. No two turn at quite the same speed.

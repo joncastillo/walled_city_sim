@@ -24,9 +24,11 @@ function speckle(c: CanvasRenderingContext2D, r: () => number, w: number, h: num
   }
 }
 
-// Trench repairs, manhole covers, drips under parked cars and grit along both kerbs.
-export function roadWear(g: T.Group, curb: number, farCurb: number, run: number) {
-  oilDrips(g, curb, farCurb, run)
+// Trench repairs, manhole covers, drips under parked cars and grit along both kerbs, east of x `from`. West of it
+// the road wears components/street/road-wear (street-wear.ts).
+export function roadWear(g: T.Group, curb: number, farCurb: number, run: number, from: number) {
+  oilDrips(g, curb, farCurb, run, from)
+  const lay = (...mark: Parameters<typeof decal>) => { if (mark[2] >= from) decal(...mark) }
   const r = random(919)
   const patch = canvasMap(256, 128, c => {
     const edge: [number, number][] = []
@@ -96,17 +98,17 @@ export function roadWear(g: T.Group, curb: number, farCurb: number, run: number)
     }
   })
   for (const [x, z, w, d] of [[-21, -5.1, 3.4, 1.15], [-8.4, -8.6, 2.1, 1.5], [1.8, -5.6, 5.2, .72], [13.5, -9.1, 2.6, 1.3], [22.5, -6, 1.6, 1.1]])
-    decal(g, patch, x, .0004 + .0001 * w, z, w, d, (r() - .5) * .05)
-  for (const [x, z] of [[-17.4, -8.3], [-4.6, -5.3], [9.2, -8.9], [18.8, -4.7]]) decal(g, lid, x, .0014, z, .68, .68, r() * 3)
-  for (const [x, z] of [[-18.5, -9.4], [-6.3, -4.6], [6.9, -4.5], [14.8, -4.6], [2.4, -9.3]]) decal(g, oil, x, .0011, z, 2.1, 1.05, (r() - .5) * .3)
+    lay(g, patch, x, .0004 + .0001 * w, z, w, d, (r() - .5) * .05)
+  for (const [x, z] of [[-17.4, -8.3], [-4.6, -5.3], [9.2, -8.9], [18.8, -4.7]]) lay(g, lid, x, .0014, z, .68, .68, r() * 3)
+  for (const [x, z] of [[-18.5, -9.4], [-6.3, -4.6], [6.9, -4.5], [14.8, -4.6], [2.4, -9.3]]) lay(g, oil, x, .0011, z, 2.1, 1.05, (r() - .5) * .3)
   for (let x = -run / 2 + 2; x < run / 2; x += 4) {
-    decal(g, grit, x, .0008, curb - .19, 4, .38)
-    decal(g, grit, x, .0008, farCurb + .19, 4, .38, Math.PI)
+    lay(g, grit, x, .0008, curb - .19, 4, .38)
+    lay(g, grit, x, .0008, farCurb + .19, 4, .38, Math.PI)
   }
 }
 
 // Sump drips down the middle of each lane and by the parking kerb, with a faint rainbow rim on some.
-function oilDrips(g: T.Group, curb: number, farCurb: number, run: number) {
+function oilDrips(g: T.Group, curb: number, farCurb: number, run: number, from: number) {
   let seed = 7
   const r = () => (seed = seed * 16807 % 2147483647) / 2147483647
   const map = canvasMap(128, 128, c => {
@@ -123,10 +125,11 @@ function oilDrips(g: T.Group, curb: number, farCurb: number, run: number) {
   })
   const finish = new T.MeshPhongMaterial({ map, transparent: true, depthWrite: false, opacity: .48, shininess: 60, specular: '#3a3a38', polygonOffset: true, polygonOffsetFactor: -2 })
   const lane = (curb - farCurb) / 4
-  const drips = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), finish, 70)
+  const count = 16
+  const drips = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), finish, count)
   const at = new T.Object3D()
-  for (let i = 0; i < 70; i++) {
-    at.position.set((r() - .5) * (run - 2), .0045 + i * .00001, farCurb + lane * (i % 2 ? 1 : 3) + (r() - .5) * .5)
+  for (let i = 0; i < count; i++) {
+    at.position.set(from + r() * (run / 2 - 1 - from), .0045 + i * .00001, farCurb + lane * (i % 2 ? 1 : 3) + (r() - .5) * .5)
     at.scale.set(.3 + r() * r() * 1.3, 1, .2 + r() * r() * .6)
     at.rotation.y = (r() - .5) * .5
     at.updateMatrix()
