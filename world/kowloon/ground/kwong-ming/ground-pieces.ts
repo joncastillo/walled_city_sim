@@ -8,7 +8,7 @@ import { random, rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { crossings, halfWidth } from '../../survey/map'
 import { laneHeight } from './grade'
-import { skySlot } from './lane-floor'
+import { dressGlaze, skySlot } from './lane-floor'
 import { newsprint } from '../../../../components/props/street-litter/paper'
 import { noodleBay, repairShift, workshop } from './plan'
 import { center } from './stair-plan'
@@ -432,6 +432,8 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     material.envMapIntensity = shine
   }
   wet(pavement.material, 1.55, .55, .5)
+  // Once the paving has its wet tint, so the glaze over it starts from the same.
+  dressGlaze(shell, pavement)
   // The cement lips of the drain stand wet and pale beside its black water (P22).
   shell.traverse(o => {
     if (o instanceof T.Mesh && docOf(o) === 'lane-gutter' && o.material instanceof T.MeshStandardMaterial && !o.material.transparent) wet(o.material, 1.45, .7, .8)
