@@ -72,12 +72,7 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
         const isLive = value !== null && typeof value === 'object' && 'live' in value
         own[name] = isLive ? live(value.live) : { value: readValues({ value }, reader).value }
       }
-      material.customProgramCacheKey = () => key
-      material.onBeforeCompile = made => {
-        made.vertexShader = vertex
-        made.fragmentShader = fragment
-        Object.assign(made.uniforms, own)
-      }
+      wearShader(material, once(key), once(vertex), once(fragment), own)
     }
     return material
   })
@@ -117,6 +112,25 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
   }
   held.set(nodes[0], names)
   return nodes[0] as T.Group
+}
+
+// Stands by itself and not inside 'unpack': a function made in there keeps everything around it, so each material held the
+// whole file of its part, 136 MB for the 187 parts at the start of the alley (2026-12-26).
+function wearShader(material: T.Material, key: string, vertex: string, fragment: string, own: Record<string, T.IUniform>) {
+  material.customProgramCacheKey = () => key
+  material.onBeforeCompile = made => {
+    made.vertexShader = vertex
+    made.fragmentShader = fragment
+    Object.assign(made.uniforms, own)
+  }
+}
+
+// Many parts bring the same long shader texts. Only one of each is kept.
+const texts = new Map<string, string>()
+function once(text: string) {
+  const known = texts.get(text)
+  if (known === undefined) texts.set(text, text)
+  return known ?? text
 }
 
 function live(name: string): T.IUniform {

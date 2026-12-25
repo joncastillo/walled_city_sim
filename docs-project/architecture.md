@@ -471,8 +471,12 @@ The release works these out for every object by itself.
 On 2026-12-26 a real iPhone lost its graphics on a long run to the main road.
 Shaders of pieces left behind were never given back and had gone from 230 to
 587. Now about 300 are kept (`engine/old-shaders.ts`), and the graphics process
-holds about 250 MB where it held 320 on the same walk. The page itself holds up
-to about 1,700 MB on that walk.
+holds about 250 MB where it held 320 on the same walk.
+
+The page was also closed at 1,598 MB because the whole phone was out of memory
+(its own log says so). Each material held the unpacked file of its piece, as a
+function made inside `unpack` keeps everything around it. Without that the page
+stays near 1,300 MB on the same walk, where it had climbed to 1,940.
 
 A number that shaders read and the game changes must come from
 `liveUniform(name, value)`, or it stays as it was when the files were made.

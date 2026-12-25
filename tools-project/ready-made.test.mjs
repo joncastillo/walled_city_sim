@@ -1,5 +1,7 @@
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import * as T from 'three'
 import { createServer } from 'vite'
 
@@ -83,4 +85,17 @@ test('a wall becomes a thin slab in its colour, a wire becomes nothing, and the 
   assert.equal(blocks.mesh.count, boxes.length, 'they stay while the piece fades in')
   blocks.update(2100, () => 1, 4, () => true)
   assert.equal(blocks.mesh.count, 0)
+})
+
+test('a piece in the scene does not keep its file in memory', async () => {
+  setFlagsFromString('--expose-gc')
+  const clean = runInNewContext('gc'), finish = new T.MeshStandardMaterial()
+  finish.onBeforeCompile = shader => { shader.fragmentShader += '\n// its own' }
+  const packed = await (await pack(new T.Group().add(new T.Mesh(new T.BoxGeometry(), finish)))).file.arrayBuffer()
+  // In a function of its own, so that the test itself does not hold the file either.
+  const read = async () => { const file = packed.slice(0); return [new WeakRef(file), await unpack(file)] }
+  const [file, back] = await read()
+  for (let i = 0; i < 5 && file.deref(); i++) { await new Promise(resolve => setTimeout(resolve, 20)); clean() }
+  assert.equal(file.deref(), undefined)
+  assert.ok(back.children[0].material.customProgramCacheKey())
 })
