@@ -70,6 +70,7 @@ import { tenthFlats } from './tenth-flats'
 import { tenthToilet } from './tenth-toilets'
 import { roofFittings } from './roof-fittings'
 import { familyFinish } from './family-finish'
+import { landingNorthWall } from './landing-wall'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -638,6 +639,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const theatrePaint = fitted.rooms ? paintTheatreWalls(g, [inside, outer]) : []
   if (fitted.rooms) tileTheatre(g, [inside, outer, ...theatrePaint])
   if (fitted.rooms) surfaceTheatre(g)
+  for (const n of [2, 3, 4, 7]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  // After the damp, so its paint lies over the wear on the same wall.
+  if (fitted.rooms) landingNorthWall(g, 4)
+  if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
