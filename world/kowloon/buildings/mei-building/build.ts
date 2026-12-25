@@ -659,6 +659,5 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   // Sheets and fittings of the altar room on 8/F, all outside the light bake.
   if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
   if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })
-  roofFittings(g)
   return g
 }
