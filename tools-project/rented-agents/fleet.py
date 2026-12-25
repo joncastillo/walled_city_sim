@@ -10,7 +10,7 @@ See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys 
   fleet.py tx2 [ID ...]        have machines send every finished task to the TX2 by themselves (send-patches.sh);
                                start does this too, so new machines need nothing
 The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
-import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
+import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures, shlex
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # status lines from the machines may hold Chinese text
 HERE = pathlib.Path(__file__).resolve().parent
 STATE = HERE.parents[1] / '.local' / 'fable-fleet'  # task files, assign.json, merged.json and logs: private, never committed
@@ -260,7 +260,7 @@ def helper(iid, switch='on'):
            'pgrep -f "[c]laude -p" >/dev/null && { echo busy with a batch, not started; exit; }; tmux -L helper ls >/dev/null 2>&1 && { echo already running; exit; }; '
            '[ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.helper; '
            'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
-           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % (made.get('nick') or made['name']))
+           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % shlex.quote(made.get('nick') or made['name']))      # quoted: the name has brackets
     say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
