@@ -78,8 +78,8 @@ function body(k: Kit) {
   iron.add(new T.CylinderGeometry(.07, .07, .03, 12, 1, true).translate(gx, .43, gz), '#8c3a28')
   iron.add(new T.CylinderGeometry(.016, .02, .05, 8).translate(gx, .44, gz), '#b09a50'); iron.rod([gx, .455, gz], [gx + .05, .455, gz], .008, '#b09a50', 6)
   plain.box(-.32, .23, .07, .26, .18, .3, soiled('#b08d5a', .14, .3, .25)); plain.box(-.32, .321, .07, .262, .003, .05, '#c9b88e')
-  // The rubber hose from the bottle out at the back, up the cladding and over the rail to the ring.
-  const hose = new T.CatmullRomCurve3(([[gx + .05, .455, gz], [gx + .1, .44, gz - .12], [gx + .16, .42, Z0 - .03], [gx + .3, .6, Z0 - .022], [POT.x - .22, TOP - .04, Z0 - .024], [POT.x - .12, TOP + .06, Z0 - .02], [POT.x - .08, TOP + .05, Z0 + .06], [POT.x - .05, TOP + .04, POT.z - .1]] as P3[]).map(p => new T.Vector3(...p)))
+  // The rubber hose from the bottle out at the back, up the cladding and over the rail to the burner's tap.
+  const hose = new T.CatmullRomCurve3(([[gx + .05, .455, gz], [gx + .1, .44, gz - .12], [gx + .16, .42, Z0 - .03], [gx + .3, .6, Z0 - .022], [POT.x - .22, TOP - .04, Z0 - .024], [POT.x - .12, TOP + .06, Z0 - .02], [POT.x - .06, TOP + .054, Z0 - .004], [POT.x - .05, TOP + .048, POT.z - .222]] as P3[]).map(p => new T.Vector3(...p)))
   plain.add(new T.TubeGeometry(hose, 40, .007, 6), '#b9622c')
 }
 
@@ -98,19 +98,45 @@ function wheel(k: Kit, x: number, y: number, z: number) {
 // The gas ring, its wind collar and the pot, and the bars over the top with what hangs from them.
 function cooking(k: Kit) {
   const { tin, iron, plain, pics, wood, s, r } = k, { x, z, rad, foot, rim } = POT, y0 = TOP + .012
-  // Ring burner on three feet, a pot stand of bent rod, a soot-black collar of sheet against the wind.
-  iron.add(new T.TorusGeometry(.07, .013, 6, 18).rotateX(Math.PI / 2).translate(x, y0 + .04, z), '#3a3632')
-  iron.add(new T.CylinderGeometry(.02, .03, .04, 8).translate(x, y0 + .02, z), '#3a3632')
-  for (let i = 0; i < 3; i++) { const a = i * 2.094 + .4; iron.rod([x + Math.cos(a) * .07, y0, z + Math.sin(a) * .07], [x + Math.cos(a) * .13, foot, z + Math.sin(a) * .13], .006, '#4a4038', 5); iron.rod([x + Math.cos(a) * .13, foot - .004, z + Math.sin(a) * .13], [x + Math.cos(a) * .02, foot - .004, z + Math.sin(a) * .02], .005, '#4a4038', 5) }
+  // The burner: a cast ring with a row of ports round its top, a mixing tube running out to a brass tap where the
+  // hose is clipped on, three feet, and a pot stand of bent rod.
+  iron.add(new T.TorusGeometry(.07, .013, 10, 32).rotateX(Math.PI / 2).translate(x, y0 + .04, z), '#3a3632')
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; iron.add(new T.CylinderGeometry(.0028, .0028, .003, 5).translate(x + Math.cos(a) * .07, y0 + .0535, z + Math.sin(a) * .07), '#14110f') }
+  iron.add(new T.CylinderGeometry(.02, .03, .04, 12).translate(x, y0 + .02, z), '#3a3632')
+  iron.rod([x - .06, y0 + .036, z - .03], [x - .05, y0 + .036, z - .2], .009, '#45403a', 8)
+  iron.rod([x - .05, y0 + .036, z - .2], [x - .05, y0 + .036, z - .225], .0065, '#9a8648', 8)
+  iron.add(new T.BoxGeometry(.008, .022, .012).translate(x - .05, y0 + .056, z - .212), '#9a8648')
+  iron.add(new T.BoxGeometry(.034, .005, .012).translate(x - .05, y0 + .069, z - .212), '#8a2a22')
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + .4; iron.rod([x + Math.cos(a) * .07, y0, z + Math.sin(a) * .07], [x + Math.cos(a) * .13, foot, z + Math.sin(a) * .13], .006, '#4a4038', 6); iron.rod([x + Math.cos(a) * .13, foot - .004, z + Math.sin(a) * .13], [x + Math.cos(a) * .02, foot - .004, z + Math.sin(a) * .02], .005, '#4a4038', 6) }
+  // A wind collar bent from one strip of sheet: open toward the hawker, a little out of round, its top edge
+  // turned over, soot-black where the flame licks it.
   const sooty: Tint = (_x, y) => col('#a09c92').clone().lerp(col('#4a443c'), T.MathUtils.smoothstep(y, y0, y0 + .08))
-  tin.add(new T.CylinderGeometry(rad + .025, rad + .03, .075, 20, 2, true, .25, 5.8).translate(x, y0 + .0375, z), sooty)
-  tin.add(inside(new T.CylinderGeometry(rad + .023, rad + .028, .075, 20, 2, true, .25, 5.8)).translate(x, y0 + .0375, z), '#3a3530')
-  // The pot: spun aluminium, knocked about, its foot blackened by the flame.
+  const strip = (grow: number) => {
+    const geo = new T.CylinderGeometry(rad + .024 + grow, rad + .03 + grow, .075, 44, 2, true, Math.PI + .42, 5.44), at = geo.attributes.position
+    for (let i = 0; i < at.count; i++) { const a = Math.atan2(at.getZ(i), at.getX(i)), w = 1 + .018 * Math.sin(a * 3 + 1) + .008 * Math.sin(a * 7); at.setXYZ(i, at.getX(i) * w, at.getY(i), at.getZ(i) * w) }
+    geo.computeVertexNormals()
+    return geo
+  }
+  tin.add(strip(0).translate(x, y0 + .0375, z), sooty)
+  tin.add(inside(strip(-.002)).translate(x, y0 + .0375, z), '#3a3530')
+  // The pot: spun aluminium with a rolled rim, knocked about (a flat and two dents), its foot blackened by the flame.
   const burnt: Tint = (_x, y) => col('#2a2622').clone().lerp(col('#d9dbd8'), T.MathUtils.smoothstep(y, foot, foot + .11))
-  tin.add(lathe([[0, foot], [rad - .02, foot], [rad, foot + .02], [rad, rim], [rad + .006, rim + .004], [rad + .006, rim + .008], [rad - .004, rim + .008]], 24).translate(x, 0, z), burnt)
-  tin.add(inside(new T.CylinderGeometry(rad - .004, rad - .004, .1, 24, 1, true)).translate(x, rim - .042, z), '#b9b4a0')
-  for (const side of [-1, 1]) tin.add(new T.TorusGeometry(.03, .006, 5, 10, Math.PI).rotateZ(-side * Math.PI / 2).translate(x + side * (rad + .004), rim - .04, z), '#c9cbc8')
-  pics.add(new T.CircleGeometry(rad - .005, 24).rotateX(-Math.PI / 2).translate(x, rim - .035, z), '#ffffff', { rect: s.rect('curry') })
+  const pot = lathe([[0, foot], [rad - .03, foot], [rad - .012, foot + .004], [rad - .003, foot + .014], [rad, foot + .03], [rad, rim - .006], [rad + .004, rim - .001], [rad + .0075, rim + .004], [rad + .006, rim + .009], [rad, rim + .0105], [rad - .004, rim + .008]], 48), at = pot.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const px = at.getX(i), pz = at.getZ(i), py = at.getY(i), a = Math.atan2(pz, px), up = (py - foot) / (rim - foot)
+    if (up < .1 || up > .9) continue
+    const dent = Math.exp(-(((a - 1.9) / .22) ** 2) - ((up - .45) / .22) ** 2) * .006 + Math.exp(-(((a + 1.1) / .3) ** 2) - ((up - .6) / .3) ** 2) * .004
+    at.setXYZ(i, px * (1 - dent / rad), py, pz * (1 - dent / rad))
+  }
+  pot.computeVertexNormals()
+  tin.add(pot.translate(x, 0, z), burnt)
+  tin.add(inside(new T.CylinderGeometry(rad - .004, rad - .004, .1, 48, 1, true)).translate(x, rim - .042, z), '#b9b4a0')
+  for (const side of [-1, 1]) {
+    // Riveted lugs and their loop handles.
+    tin.add(new T.TorusGeometry(.03, .006, 7, 16, Math.PI).rotateZ(-side * Math.PI / 2).translate(x + side * (rad + .004), rim - .04, z), '#c9cbc8')
+    for (const dy of [-.03, .03]) tin.add(new T.BoxGeometry(.004, .022, .03).translate(x + side * (rad + .002), rim - .04 + dy, z), '#bfc1be')
+  }
+  pics.add(new T.CircleGeometry(rad - .005, 48).rotateX(-Math.PI / 2).translate(x, rim - .035, z), '#ffffff', { rect: s.rect('curry') })
   // The wire ladle's bowl in the sauce.
   iron.add(new T.TorusGeometry(.045, .003, 4, 14).rotateX(Math.PI / 2 - .25).translate(...LADLE), '#b9b6ac')
   // Uprights at the back corners and the bar across them; wire stays keep it square.
