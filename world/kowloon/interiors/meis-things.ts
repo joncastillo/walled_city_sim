@@ -4,8 +4,10 @@
 import * as T from 'three'
 import { suspend } from '../../../engine/cloth'
 import { crt } from '../../../components/household/crt'
+import { fanRotor } from '../../../components/household/wall-fan/rotor'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 import { about, tag } from '../../../engine/tag'
 import { tiedCurtain } from '../../../components/household/tied-curtain'
 import { bedNet, runner } from '../../../components/household/cloth/sheer-shapes'
@@ -691,7 +693,8 @@ function meiTvStand() {
   return g
 }
 
-// The wall fan: a fine chrome cage in two layers round pale translucent blades, with a slotted badge in front.
+// The wall fan, running: a fine chrome cage in two layers round pale translucent blades, with a slotted badge
+// in front, rusted low down.
 function meiFan() {
   const g = new T.Group(), dark = solid('#26292a', .35, .4)
   // Chrome gone spotty and ivory plastic browned by years of cooking smoke.
@@ -704,9 +707,21 @@ function meiFan() {
     c.fillStyle = '#cbc09c'; c.fillRect(0, 0, 128, 128)
     worn(c, r, 128, 128, 2)
   }, .4)
-  const blade = memo('blade', () => new T.MeshStandardMaterial({ color: '#8fb4d2', roughness: .15, metalness: .15, transparent: true, opacity: .72, side: T.DoubleSide }))
+  // Where the paint and plating have failed: brown rust, thick enough to read from the floor.
+  const rust = solid('#6e3514', .85, .2)
+  // Years of smoke and lint have greyed the wall round the plate, darkest above it where the warm air rose.
+  const shadow = memo('fan-wall-grime', () => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .95, map: canvasMap(256, 256, c => {
+    const r = random(977)
+    for (const [x, y, size, alpha] of [[128, 100, 110, .34], [128, 150, 70, .26], [72, 170, 40, .2]]) {
+      const haze = c.createRadialGradient(x, y, 4, x, y, size)
+      haze.addColorStop(0, `rgba(48,36,22,${alpha})`); haze.addColorStop(1, 'rgba(48,36,22,0)')
+      c.fillStyle = haze; c.fillRect(0, 0, 256, 256)
+    }
+    for (let i = 0; i < 240; i++) { c.fillStyle = 'rgba(40,30,18,.28)'; c.fillRect(128 + (r() - .5) * r() * 190, 118 + (r() - .5) * r() * 210, 1 + r(), 1 + r() * 2) }
+  }) }))
   about(g, 'home-wall-fan', () => {
     // The wall plate, its screws and the control box with piano keys, a speed card and a maker's strip.
+    add(g, new T.PlaneGeometry(.58, .66), shadow, [-.04, 1.94, .0015])
     slab(g, [.13, .3, .016], [0, 1.9, .008], dark, .004)
     for (const y of [1.765, 2.035]) add(g, new T.SphereGeometry(.008, 10, 8), chrome, [0, y, .018])
     slab(g, [.11, .26, .065], [0, 1.89, .048], ivory, .016)
@@ -727,10 +742,13 @@ function meiFan() {
     tube(g, [[-.035, 1.765, .045], [-.06, 1.68, .03], [-.13, 1.64, .02], [-.19, 1.7, .03], [-.2, 1.755, .044]], .0048, flex)
     slab(g, [.085, .085, .022], [-.2, 1.77, .011], solid('#2c201a', .3), .006)
     slab(g, [.038, .042, .03], [-.2, 1.766, .036], flex, .008)
-    stick(g, [0, 1.97, .06], [0, 2.1, .2], .022, chrome)
-    // The tilting joint and its thumb screw.
-    stick(g, [-.04, 2.1, .2], [.04, 2.1, .2], .026, ivory)
-    for (const x of [-.046, .046]) add(g, new T.CylinderGeometry(.017, .017, .016, 14).rotateZ(Math.PI / 2), dark, [x, 2.1, .2])
+    // The arm out of the box, the tilting joint under the motor with its thumb screws, and the neck up into it.
+    stick(g, [0, 1.975, .06], [0, 2.035, .2], .019, chrome)
+    stick(g, [-.03, 2.035, .2], [.03, 2.035, .2], .022, ivory)
+    for (const x of [-.036, .036]) add(g, new T.CylinderGeometry(.017, .017, .014, 14).rotateZ(Math.PI / 2), dark, [x, 2.035, .2])
+    stick(g, [0, 2.035, .2], [0, 2.085, .208], .017, ivory)
+    // The motor's lead loops down behind the arm into the top of the box.
+    tube(g, [[.012, 2.13, .122], [.04, 2.085, .085], [.03, 2.04, .055], [.022, 2.015, .05]], .0042, solid('#e0dac6', .5))
     const head = new T.Group()
     head.position.set(0, 2.1, .28)
     head.rotation.x = .3
@@ -758,17 +776,40 @@ function meiFan() {
     }
     for (const [radius, z, gauge] of [[.23, 0, .007], [.23, .035, .004], [.175, .065, .0022], [.11, .082, .0022], [.2, -.04, .0022], [.11, -.06, .0022]])
       add(head, new T.TorusGeometry(radius, gauge, 5, 56), chrome, [0, 0, z])
+    // The rear wires are fixed to a ring on four lugs from the motor.
+    add(head, new T.TorusGeometry(.08, .0045, 6, 32), chrome, [0, 0, -.064])
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4
+      stick(head, [Math.cos(a) * .065, Math.sin(a) * .065, -.064], [Math.cos(a) * .08, Math.sin(a) * .08, -.064], .0045, dark, 6)
+    }
+    // The two halves meet in a band, held by four spring clips that stand out from the rim.
+    add(head, new T.TorusGeometry(.231, .0032, 5, 56), chrome, [0, 0, .018])
+    for (const a of [.55, 2.6, 3.95, 5.5]) {
+      const x = Math.cos(a) * .237, y = Math.sin(a) * .237
+      slab(head, [.007, .024, .046], [x, y, .018], dark, .002).rotation.z = a
+    }
+    const corroded = random(1989)
     for (let i = 0; i < 64; i++) {
       const a = Math.PI * 2 * i / 64, x = Math.cos(a), y = Math.sin(a)
-      tube(head, [[x * .05, y * .05, .09], [x * .15, y * .15, .074], [x * .215, y * .215, .048], [x * .23, y * .23, .018]], .0013, chrome)
+      // Low on the guard, where grease and damp collect, more of the wires have rusted.
+      const rusted = corroded() < (y < -.3 ? .4 : .06)
+      tube(head, [[x * .05, y * .05, .09], [x * .15, y * .15, .074], [x * .215, y * .215, .048], [x * .23, y * .23, .018]], .0013, rusted ? rust : chrome)
       if (i % 2 === 0) tube(head, [[x * .08, y * .08, -.065], [x * .2, y * .2, -.04], [x * .23, y * .23, 0]], .0013, chrome)
+      if (rusted) add(head, new T.SphereGeometry(.0042, 6, 4), rust, [x * .231, y * .231, .018])
     }
-    for (let i = 0; i < 3; i++) {
-      const a = i * Math.PI * 2 / 3, petal = reshape(new T.CircleGeometry(.095, 24), p => {
-        p.set(p.x * 1.12 + .105, p.y * .9 + .018 * Math.sin(p.x * 14), .2 * p.y)
-      })
-      add(head, petal, blade).rotation.z = a
-    }
+    // Patches of rust on the rims: start angle, length, radius, gauge and depth.
+    for (const [from, long, radius, gauge, z] of [[3.75, .42, .23, .0079, 0], [4.55, .2, .23, .0079, 0], [5.25, .5, .23, .0048, .035],
+      [4.15, .3, .23, .0048, .035], [1.2, .14, .23, .0048, .035], [4.7, .65, .175, .0028, .065], [3.5, .3, .231, .0038, .018]])
+      add(head, new T.TorusGeometry(radius, gauge, 6, 12, long), rust, [0, 0, z]).rotation.z = from
+    // Grey dust lies along the top of the motor.
+    const dust = memo('fan-dust', () => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasMap(128, 128, c => {
+      const r = random(311)
+      for (let i = 0; i < 1100; i++) { c.fillStyle = `rgba(112,104,90,${.25 + r() * .5})`; c.fillRect(64 + (r() - .5) * (r() + .4) * 100, r() * 128, 1 + r() * 2, 1 + r() * 2) }
+    }) }))
+    add(head, new T.CylinderGeometry(.0628, .0758, .148, 16, 1, true, Math.PI - .8, 1.6).rotateX(Math.PI / 2), dust, [0, 0, -.09])
+    // The shaft and the running blades.
+    stick(head, [0, 0, -.022], [0, 0, 0], .011, chrome)
+    head.add(fanRotor())
     add(head, new T.CylinderGeometry(.068, .068, .014, 32).rotateX(Math.PI / 2), chrome, [0, 0, .092])
     add(head, new T.CylinderGeometry(.052, .052, .008, 32).rotateX(Math.PI / 2), solid('#8d8a7c', .28, .8), [0, 0, .101])
     for (const radius of [.026, .048, .062]) add(head, new T.TorusGeometry(radius, .0035, 6, 32), chrome, [0, 0, .106])
