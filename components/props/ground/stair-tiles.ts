@@ -7,9 +7,10 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 const SIDE = 30 // one 30 px cell to a tile
 
-export type TileRun = { cols: number, rows: number, seed: number, riser?: boolean, grooves?: boolean }
+// `bare` leaves out the painted footway, for a caller that lays its own worn line step by step.
+export type TileRun = { cols: number, rows: number, seed: number, riser?: boolean, grooves?: boolean, bare?: boolean }
 
-export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { cols, rows, seed, riser }: TileRun) {
+export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { cols, rows, seed, riser, bare }: TileRun) {
   const r = random(seed), cw = w / cols, ch = h / rows
   c.fillStyle = '#39321f'; c.fillRect(0, 0, w, h)
   const tones = ['#948a6c', '#8a8268', '#a2987a', '#7b755f', '#9a8560', '#6f7866']
@@ -34,7 +35,7 @@ export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { 
   for (let i = 0; i < 26; i++) blot(r() * w, r() * h, 20 + r() * 90, 10 + r() * 45, '34,26,10', .2 + r() * .34)
   // The way feet go, off the centre a little.
   const way = w * (.42 + r() * .16)
-  if (!riser) for (let i = 0; i < 7; i++) blot(way + (r() - .5) * w * .18, h * (.55 + r() * .45), w * (.1 + r() * .12), h * (.25 + r() * .3), '196,184,148', .2)
+  if (!riser && !bare) for (let i = 0; i < 7; i++) blot(way + (r() - .5) * w * .18, h * (.55 + r() * .45), w * (.1 + r() * .12), h * (.25 + r() * .3), '196,184,148', .2)
   // Dirt along the back of a tread or the foot of a riser, and up both sides.
   for (let i = 0; i < 46; i++) blot(r() * w, riser ? h - r() * h * .18 : r() * r() * h * .26, 12 + r() * 40, 6 + r() * 20, '18,13,4', .55)
   for (let i = 0; i < 40; i++) blot(i % 2 ? r() ** 2 * w * .1 : w - r() ** 2 * w * .1, r() * h, 12 + r() * 34, 14 + r() * 40, '18,13,4', .6)
@@ -59,12 +60,17 @@ export function tileMap(run: TileRun) {
 // One picture for the modelled flights: four treads of 288 rows over four risers of 160, 1024 wide.
 let atlas: T.Texture | undefined
 export function treadAtlas() {
-  return atlas ??= canvasMap(1024, 1792, c => {
+  if (atlas) return atlas
+  atlas = canvasMap(1024, 1792, c => {
     for (let i = 0; i < 8; i++) {
       const riser = i > 3, high = riser ? 160 : 288, top = riser ? 1152 + (i - 4) * 160 : i * 288
       c.save(); c.translate(0, top); c.beginPath(); c.rect(0, 0, 1024, high); c.clip()
-      paintTiles(c, 1024, high, { cols: 32, rows: riser ? 5 : 9, seed: 310 + i * 7, riser })
+      paintTiles(c, 1024, high, { cols: 32, rows: riser ? 5 : 9, seed: 310 + i * 7, riser, bare: true })
       c.restore()
     }
   })
+  // The steps' UVs count down the picture from its top row. A canvas uploads flipped unless told not to, which
+  // laid the riser strips on the treads and the tread strips on the risers.
+  atlas.flipY = false
+  return atlas
 }

@@ -58,7 +58,7 @@ import { stairBills } from './stair-bills'
 import { upperClinicRoom } from './upper-clinic'
 import { upperLanding } from './upper-landing'
 import { passageSurfaces } from './passage-finish'
-import { treadParts } from './stair-treads'
+import { treadParts, wearTiles } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
@@ -423,6 +423,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         piece.rotation.y = yaw
         if (modelledStair(n)) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
         const laid = sinkGrout(piece)
+        if (modelledStair(n)) wearTiles(laid)
         dressUpper(laid, 'treads', n)
         g.add(laid)
       }

@@ -5,8 +5,9 @@ import { random } from '../../../engine/objects'
 // A cast stone nosing as P22 and P38 show it: a rounded front arris and three raised ribs, laid in short
 // lengths, chipped, polished pale where feet fall. Metres. Runs along X from -wide/2 to wide/2, the front
 // arris at z = 0 facing +Z, the walking surface at y = 0. Added after bakes, so it is lit live.
+// `way` is where along X the feet fall on this step; given, the ribs are also ground down there.
 
-export function stoneNosing(wide: number, seed: number, deep = .056) {
+export function stoneNosing(wide: number, seed: number, deep = .056, way?: number) {
   const r = random(seed), parts: T.BufferGeometry[] = []
   const tone = new T.Color('#b3ac96'), dirt = new T.Color('#3a352a'), worn = new T.Color('#ddd6bd')
   // A rib is a half round bar swept along X with its ends and crown broken here and there.
@@ -18,8 +19,8 @@ export function stoneNosing(wide: number, seed: number, deep = .056) {
       for (let i = 0; i < p.count; i++) {
         const at = x + long / 2 + p.getX(i)
         const chip = Math.max(0, Math.sin(at * 53 + seed + z * 90) * Math.sin(at * 17 + seed * 3) - .55) * 1.8
-        const trod = Math.max(0, 1 - Math.abs(at + wide * .08) / (wide * .34))
-        p.setY(i, p.getY(i) * (1 - chip * (p.getY(i) > 0 ? .9 : 0)))
+        const trod = Math.max(0, 1 - Math.abs(at - (way ?? -wide * .08)) / (wide * .34))
+        p.setY(i, p.getY(i) * (1 - chip * (p.getY(i) > 0 ? .9 : 0)) - (way === undefined || p.getY(i) <= 0 ? 0 : trod * trod * radius * .35))
         c.copy(tone).lerp(worn, trod * .8).lerp(dirt, Math.min(1, chip + Math.max(0, Math.sin(at * 29 + z * 40)) * .3 + (1 - trod) * .25)).multiplyScalar(shade)
         colour.push(c.r, c.g, c.b)
       }

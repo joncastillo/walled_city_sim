@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
+import { walkGlsl } from './stair-treads'
 
 // Red enamel rubbed through on the crown where hands slide: brown primer round dark polished steel, chips on the
 // shoulders, and a dull film of hand grime that breaks up the gloss.
@@ -40,10 +41,9 @@ const soffit = `
 // Treads from a floor's level up: feet have rubbed a paler path up the middle of each flight and ground the arris of
 // every nosing round to bare aggregate, while pale dust and black dirt pack into the backs and ends.
 const treads = (low: number) => `
-  float south = step(-3.15, wearAt.z);
-  float along = mix(-2.75 - wearAt.x, wearAt.x + 4.85, south) / .2625;
+  ${walkGlsl}
   float h = (wearAt.y - mix(${low.toFixed(3)}, ${(low + 1.36).toFixed(3)}, south) - along * .17) / .17;
-  float lane = abs(wearAt.z - mix(-3.67, -2.63, south)) + (wFbm(wearAt * 9.) - .5) * .16;
+  float lane = abs(wearAt.z - walkZ) + (wFbm(wearAt * 9.) - .5) * .16;
   float path = 1. - smoothstep(.08, .34, lane);
   float grit = wNoise(wearAt * 140.), patchy = wFbm(wearAt * 7. + 5.);
   float arris = smoothstep(.78, .93, h + (wFbm(wearAt * 31.) - .5) * .32) * (1. - smoothstep(1.12, 1.25, h));
