@@ -66,47 +66,129 @@ export function fukPaper(side = .19) {
   turned.rotateZ(Math.PI / 4)
   g.add(new T.Mesh(turned, printed(fukPicture)))
   shadow(g, side, side, .009, Math.PI / 4)
-  // Old brown paste has bled out at the three corners still stuck down.
-  const paste = new T.MeshStandardMaterial({ color: '#8d7441', roughness: .5 })
-  for (const [x, y] of [[0, 1], [-1, 0], [1, 0]]) {
-    const blob = new T.Mesh(new T.CircleGeometry(.007, 9), paste)
-    blob.position.set(x * (diagonal / 2 - .006), y * (diagonal / 2 - .006), .0026)
-    blob.scale.set(1, .7, 1)
-    g.add(blob)
+  // Brass drawing pins hold the other three corners, each with a little rust bled into the paper round it.
+  const brass = glossy({ color: '#a98d4a' }, .5)
+  const rust = new T.MeshStandardMaterial({ color: '#4a2412', roughness: .9, transparent: true, opacity: .45, depthWrite: false })
+  // A shallow domed head, its rim on the paper.
+  const head = new T.SphereGeometry(.0064, 18, 5, 0, Math.PI * 2, 0, Math.PI / 3).translate(0, -.0032, 0).rotateX(Math.PI / 2)
+  for (const [x, y, tipX, tipY] of [[0, 1, .08, -.05], [-1, 0, -.04, -.14], [1, 0, .11, .09]]) {
+    const at = [x * (diagonal / 2 - .012), y * (diagonal / 2 - .012)]
+    const stain = new T.Mesh(new T.CircleGeometry(.0074, 14), rust)
+    stain.position.set(at[0] + .0006, at[1] - .0016, .00235)
+    stain.scale.y = 1.2
+    const pin = new T.Mesh(head, brass)
+    pin.position.set(at[0], at[1], .0022)
+    // None was pushed in quite square.
+    pin.rotation.set(tipX, tipY, 0)
+    g.add(stain, pin)
   }
   return g
 }
 
+// The paint and board of the incense shelf, made once.
+let censer: T.Material | undefined, plank: T.Material | undefined, soot: T.Material | undefined
+function shelfPaints() {
+  // A tin painted red with two gold bands: chipped to the metal, rusting from the foot, smoked at the lip.
+  censer ??= glossy({ side: T.DoubleSide, map: canvasMap(256, 96, c => {
+    const r = random(61)
+    c.fillStyle = '#8d2a1e'
+    c.fillRect(0, 0, 256, 96)
+    c.fillStyle = '#b4924c'
+    for (const y of [17, 72]) c.fillRect(0, y, 256, 5)
+    for (let i = 0; i < 110; i++) {
+      const low = i % 3 > 0, x = r() * 256, y = low ? 96 - r() * r() * 30 : r() * 96
+      c.fillStyle = i % 7 ? '#5a2c12b0' : '#aaa290'
+      c.fillRect(x, y, 1 + r() * (low ? 7 : 3), 1 + r() * 3)
+    }
+    const smoke = c.createLinearGradient(0, 0, 0, 30)
+    smoke.addColorStop(0, 'rgba(20,14,8,.75)')
+    smoke.addColorStop(1, 'rgba(20,14,8,0)')
+    c.fillStyle = smoke
+    c.fillRect(0, 0, 256, 30)
+    // The soldered side seam.
+    c.fillStyle = '#2a140c'
+    c.fillRect(126, 0, 2, 96)
+    c.fillStyle = '#c0a890'
+    c.fillRect(128, 0, 1, 96)
+  }) }, .3)
+  // A dark offcut of board: grain, scorch specks and a film of fallen ash round the tin.
+  plank ??= new T.MeshStandardMaterial({ roughness: .75, map: canvasMap(256, 128, c => {
+    const r = random(62)
+    c.fillStyle = '#5b4330'
+    c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = i % 3 ? '#2a1a0c60' : '#9a7a5238'
+      c.fillRect(r() * 256 - 40, r() * 128, 30 + r() * 150, .7 + r() * 2)
+    }
+    for (let i = 0; i < 700; i++) {
+      const near = i % 2, x = near ? 128 + (r() - .5) * r() * 190 : r() * 256, y = r() * 128
+      c.fillStyle = i % 9 ? '#bcb6a650' : '#140c06a0'
+      c.fillRect(x, y, 1 + r() * 2.5, 1 + r() * 2)
+    }
+  }) })
+  // Years of smoke on the wall: widest and faintest at the top.
+  soot ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 256, c => {
+    const r = random(63)
+    for (let i = 0; i < 70; i++) {
+      const up = r(), x = 64 + (r() - .5) * (18 + up * 62), y = 232 - up * 190, reach = 10 + up * 18 + r() * 8
+      const blot = c.createRadialGradient(x, y, 0, x, y, reach)
+      blot.addColorStop(0, 'rgba(14,9,4,' + (.11 * (1 - up * .75)).toFixed(3) + ')')
+      blot.addColorStop(1, 'rgba(14,9,4,0)')
+      c.fillStyle = blot
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
+  }) })
+  return { censer, plank, soot }
+}
+
 // A little bracket shelf with a tin of burnt-down joss sticks, to stand under a lucky paper. Origin at the shelf top.
 export function jossShelf() {
-  const g = new T.Group(), r = random(77)
-  const tin = glossy({ color: '#8d2a1e' }, .4), rim = glossy({ color: '#a89a72' }, .5)
-  const ash = new T.MeshStandardMaterial({ color: '#9a958a', roughness: 1 }), stick = new T.MeshStandardMaterial({ color: '#b08a4a', roughness: .9 })
+  const g = new T.Group(), r = random(77), paint = shelfPaints()
+  const rim = glossy({ color: '#8f8770' }, .5), iron = glossy({ color: '#35302a' }, .25)
+  const ash = new T.MeshStandardMaterial({ color: '#9a958a', roughness: 1 }), paste = new T.MeshStandardMaterial({ color: '#8a6a3a', roughness: 1 })
   const dyed = new T.MeshStandardMaterial({ color: '#a5321f', roughness: .8 })
-  box(g, [0, -.007, .037], [.18, .014, .074], '#5b4330')
+  const smoke = new T.Mesh(new T.PlaneGeometry(.15, .3), paint.soot)
+  smoke.position.set(0, .2, .0004)
+  g.add(smoke)
+  shadow(g, .172, .04, .03)
+  box(g, [0, -.007, .037], [.18, .014, .074], paint.plank)
   for (const x of [-.065, .065]) {
-    rod(g, [x, -.058, .003], [x, -.014, .056], .0035, '#35302a', 6)
-    rod(g, [x, -.064, .003], [x, -.01, .003], .003, '#35302a', 6)
+    rod(g, [x, -.058, .003], [x, -.014, .056], .0035, iron, 6)
+    box(g, [x, -.037, .0022], [.01, .056, .0024], iron)
+    // Screw heads above and below the strut.
+    for (const y of [-.024, -.048]) rod(g, [x, y, .003], [x, y, .0052], .0028, rim, 8)
   }
-  rod(g, [0, 0, .038], [0, .052, .038], .027, tin, 20)
-  for (const y of [.003, .051]) {
-    const ring = new T.Mesh(new T.TorusGeometry(.027, .0022, 6, 24), rim)
+  const wall = new T.Mesh(new T.CylinderGeometry(.027, .027, .052, 28, 1, true), paint.censer)
+  wall.position.set(0, .026, .038)
+  // The seam is turned to one side, as a tin is set down.
+  wall.rotation.y = .7
+  g.add(wall)
+  for (const [y, thick] of [[.0022, .0022], [.006, .0011], [.046, .0011], [.052, .0017]]) {
+    const ring = new T.Mesh(new T.TorusGeometry(.0272, thick, 6, 28), rim)
     ring.position.set(0, y, .038)
     ring.rotation.x = Math.PI / 2
     g.add(ring)
   }
-  const bed = new T.Mesh(new T.CircleGeometry(.025, 20), ash)
-  bed.position.set(0, .0525, .038)
-  bed.rotation.x = -Math.PI / 2
+  // Ash heaped a little in the middle, below the lip.
+  const bed = new T.Mesh(new T.SphereGeometry(.0262, 24, 5, 0, Math.PI * 2, 0, Math.PI / 2), ash)
+  bed.scale.y = .2
+  bed.position.set(0, .043, .038)
   g.add(bed)
-  for (let i = 0; i < 9; i++) {
-    const x = (r() - .5) * .028, z = .038 + (r() - .5) * .024, lean = (r() - .5) * .04, tall = .045 + r() * .06
-    const top: [number, number, number] = [x + lean, .052 + tall, z + (r() - .5) * .02]
-    rod(g, [x, .052, z], [(x + top[0]) / 2, (.052 + top[1]) / 2, (z + top[2]) / 2], .0016, dyed, 5)
-    rod(g, [(x + top[0]) / 2, (.052 + top[1]) / 2, (z + top[2]) / 2], top, .0011, i % 3 ? stick : ash, 5)
+  // Burnt-down sticks: bare red bamboo, a few with some brown paste and its grey ash still on top.
+  for (let i = 0; i < 13; i++) {
+    const x = (r() - .5) * .03, z = .038 + (r() - .5) * .026, tall = .03 + r() * .05
+    const lean = [(r() - .5) * .032, (r() - .5) * .022]
+    const at = (t: number): [number, number, number] => [x + lean[0] * t, .045 + tall * t, z + lean[1] * t]
+    rod(g, at(0), at(1), .0009, dyed, 5)
+    if (i % 3) continue
+    const burnt = 1.25 + r() * .3
+    rod(g, at(1), at(burnt), .0017, paste, 6)
+    rod(g, at(burnt), at(burnt + .1), .0014, ash, 6)
   }
-  // Fallen ash on the board.
-  for (let i = 0; i < 14; i++) box(g, [(r() - .5) * .15, .0008, .012 + r() * .055], [.002 + r() * .006, .0012, .002 + r() * .004], ash)
+  // Fallen ash and two dropped stubs on the board.
+  for (let i = 0; i < 22; i++) box(g, [(r() - .5) * .15, .0006, .012 + r() * .055], [.0015 + r() * .005, .0012, .0015 + r() * .003], ash)
+  rod(g, [.036, .001, .05], [.074, .001, .061], .0009, dyed, 5)
+  rod(g, [-.07, .001, .03], [-.044, .001, .064], .0009, dyed, 5)
   return g
 }
 
