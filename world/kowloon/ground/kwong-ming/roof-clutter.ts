@@ -23,8 +23,8 @@ export function roofClutter(put: (piece: T.Object3D, id: string, x: number, y: n
   const deck = roofSkin(bayWidth - .06, back - front)
   deck.userData.live = true
   put(deck, id, x, y, z + (front + back) / 2)
-  put(sunlounger(), id, x + .1, y, z + 2.65, Math.PI + .3)
-  for (const [i, [dx, dz, yaw]] of [[-.34, 2.02, 2.5], [-.46, 2.0, 2.85]].entries())
+  put(sunlounger(), id, x + .1, y, z + 2.85, Math.PI + .3)
+  for (const [i, [dx, dz, yaw]] of [[-.34, 2.22, 2.5], [-.46, 2.2, 2.85]].entries())
     put(slipper('#8a5a36', i ? -1 : 1), id, x + dx, y, z + dz, yaw)
   const tank = tankTop()
   // Instanced beans are left out of batching.
