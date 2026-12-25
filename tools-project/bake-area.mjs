@@ -9,6 +9,7 @@ import { chromium } from 'playwright'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { step, watchPage } from './build-steps.mjs'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => args.includes(name) ? Number(args[args.indexOf(name) + 1]) : fallback
@@ -33,17 +34,19 @@ function blender() {
   return 'blender'
 }
 
+step(1, 4, 'Loading ' + area + ' in the game')
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
-let browser, data
+let browser, data, stopWatch
 try {
   await server.listen()
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } })
+  stopWatch = watchPage(page)
   await page.addInitScript(name => window.__areaExport = name, area)
-  await page.goto(server.resolvedUrls.local[0] + '?textures=high&start=' + (folders[area] ? 'acupuncture' : 'provisions'), { timeout: 240000 })
-  await page.waitForFunction(() => window.__areaData, null, { timeout: 600000, polling: 500 })
+  await page.goto(server.resolvedUrls.local[0] + '?textures=high&start=' + (folders[area] ? 'acupuncture' : 'provisions'), { timeout: 240000, waitUntil: 'commit' })
+  await page.waitForFunction(() => window.__areaData, null, { timeout: 1500000, polling: 500 })
   data = await page.evaluate(() => JSON.stringify(window.__areaData))
-} finally { await browser?.close(); await server.close() }
+} finally { stopWatch?.(); await browser?.close(); await server.close() }
 const room = resolve(work, 'room.json')
 writeFileSync(room, data)
 const { parts: meshes, lamps } = JSON.parse(data)
@@ -51,9 +54,12 @@ console.log(meshes.length, 'meshes,', meshes.filter(m => m.receives).length, 're
 if (!meshes.some(m => m.shines) && !lamps.length) throw Error('No lit lamp found in the place')
 if (args.includes('--export-only')) process.exit(0)
 
+step(2, 4, 'Baking the light in Blender')
 const light = resolve(work, 'light.exr'), uv = resolve(work, 'uv.bin')
 const start = Date.now()
 execFileSync(blender(), ['-b', '--factory-startup', '--python-exit-code', '1', '-P', 'tools-project/lighting/area_bake.py',
   '--', room, light, uv, String(size), String(samples)], { windowsHide: true, stdio: 'inherit' })
+step(3, 4, 'Packing the light maps')
 execFileSync('python', ['tools-project/lighting/area_pack.py', light.replace(/exr$/, 'npy'), out, work, room, uv, area], { stdio: 'inherit' })
+step(4, 4, 'Done')
 console.log('Baked in', Math.round((Date.now() - start) / 1000), 's')

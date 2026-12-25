@@ -1,10 +1,13 @@
 import { execFileSync } from 'node:child_process'
+import { step } from './build-steps.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim()
 }
+let done = 0, total = 0
 function run(command) {
+  step(++done, total, command)
   execFileSync(command, { shell: true, stdio: 'inherit', env: { ...process.env, CI: 'true' } })
 }
 
@@ -28,8 +31,10 @@ function checkTree() {
     throw Error('Publish requires a clean unchanged main checkout. Retry with npm run release.')
 }
 checkTree()
-run('npm run check:seams')
 const keepReport = manual && process.argv.includes('--keep-public-report')
+// Checks, report (or keeping the old one), build, public board and deploy.
+total = 5
+run('npm run check:seams')
 if (!keepReport) run('npm run report')
 run('npm run build')
 if (keepReport) run('python tools-project/keep_public_report.py')
