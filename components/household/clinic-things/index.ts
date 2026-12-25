@@ -7,6 +7,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { roomProps } from '../room-props'
 import { tradeProps } from '../trade-props'
 import { b1Part } from '../../architecture/b1-parts'
+import { wallChart } from './wall-chart'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 type V3 = [number, number, number]
@@ -118,14 +119,8 @@ const modelled = (part: string, stand?: string) => () => {
   return roomProps.get(stand)?.clone() ?? tradeProps.get(stand)?.clone() ?? g
 }
 
-// The acupoint wall chart, after the photographed one: a back view, half skeleton and half channels, with ear,
-// head, hand and foot insets, on browned paper in a thin metal frame.
-// The framed chart is modelled in Blender (tools-project/blender/b1/bodychart.py); a plain board stands in without it.
-function chart() {
-  const { g, box } = piece()
-  if (!b1Part(g, 'bodychart')) box([0, 1.55, .01], [.474, .898, .02], skin('#d9caa2', .5))
-  return g
-}
+// The acupoint wall chart, after the photographed one (a back view, half skeleton and half channels, with ear,
+// head, hand and foot insets, on browned paper in a thin metal frame) is in wall-chart.ts.
 
 // Where each hung thing sits on the wall: [x, y of its middle, width, height], as modelled by
 // tools-project/blender/b1/clinic-small.py. The nail stands .04 above a frame and .03 above the calendar.
@@ -216,5 +211,5 @@ export const clinicProps: Record<string, () => T.Object3D> = {
   clinicStool: modelled('stool', 'stool'), clinicChair: modelled('swivelchair', 'swivelchair'), clinicWashstand: modelled('washstand', 'washstand'),
   clinicClock: modelled('wallclock', 'wallclock'), clinicFan: modelled('ceilfan', 'ceilfan'),
   clinicEastWindow: modelled('east-window'), clinicSouthWindow: modelled('south-window'),
-  clinicCouch: couch, herbCabinet, clinicMedcab: medcab, needleCart: needleTray, clinicDesk: desk, meridianChart: chart,
+  clinicCouch: couch, herbCabinet, clinicMedcab: medcab, needleCart: needleTray, clinicDesk: desk, meridianChart: wallChart,
 }

@@ -126,13 +126,6 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.SphereGeometry(.07, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), '#4a4034', x, y + .004, z - .012, .95)
     add(new T.TorusGeometry(.069, .008, 5, 24), '#1f1a15', x, y, z - .004, .9)
   },
-  bodychart: ({ add, rod, stain, box, mid, size }) => {
-    const z = box.max.z + .004
-    stain(mid.x + .03, mid.y - .04, box.min.z + .002, size.x * 1.2, size.y * 1.12, '#171209', true)
-    for (const u of [-.43, .43]) for (const v of [-.44, .44]) add(new T.SphereGeometry(.009, 8, 6), '#b08d57', mid.x + size.x * u, mid.y + size.y * v, z, .3)
-    rod([[mid.x - size.x * .43, mid.y + size.y * .44, z], [mid.x, box.max.y + .1, z - .01], [mid.x + size.x * .43, mid.y + size.y * .44, z]], .003, '#8c3a2c')
-    add(new T.CylinderGeometry(.018, .018, .12, 10, 1, true, 0, 4).rotateZ(Math.PI / 2), '#d9caa2', mid.x + size.x * .2, box.min.y + .012, z + .012, .8)
-  },
   blankshelf: ({ add, stain, box, mid, size }) => {
     stain(mid.x, mid.y - .05, box.min.z + .003, size.x * 1.2, size.y * 1.15, '#171209', true)
     for (let i = 0; i < 6; i++) add(new T.PlaneGeometry(.055, .035), i % 3 ? '#d8cfb4' : '#c9907c', mid.x + size.x * ((i % 3) - 1) * .3 + i * .012, box.min.y + size.y * (.22 + .28 * (i % 3)), box.max.z + .004, .9).rotation.z = Math.sin(i * 5) * .15
