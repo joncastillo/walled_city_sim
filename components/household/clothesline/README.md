@@ -12,3 +12,8 @@ widths are read from the meshes. Characters push nearby cloth aside, and a
 broad wall or cupboard beside it limits the swing. This is an approximation:
 folds do not collide with each other, and a body is treated as a cylinder.
 `node tools-project/check-fabric.mjs` checks it.
+
+For open roof or court lines full of washing use `washing(parent, line, items)` from
+[washing/pegged.ts](../washing/pegged.ts). The line gives its ends, sag and whether it is a
+cord or a pole. Each item gives its cut (sheet, shirt, trousers, bag and so on), place, size and
+cloth. It draws the line, the cloth and the pegs, and lets the cloth sway.
