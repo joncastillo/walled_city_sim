@@ -80,6 +80,19 @@ High used 3072 px colour and 2048 px normals. Low used a simpler mesh,
 checks fixed views. Test a speaking mouth and a blink in the actual shop
 before accepting a face. The archive records Chrome checks only.
 
+## Since then
+
+The owner's rule from 26 December: Krea paints a new face, and P-H3-Image copies
+a face from a reference picture. Both go on a Rocketbox head, which already
+talks and blinks. A MetaHuman trial on the barber was dropped the same day.
+
+![The old resident of 8/F: the shared head beside a trial head copied from a portrait](../../public/progress/textures/old-resident-trial.webp)
+
+*Studio renders, 26 December. Left, the head he shares with Uncle Keung. Right,
+a trial head copied from his portrait, with single hair strands. It is not in
+the game yet: the hair is too thick, the chin has a hard edge and the skin is
+too orange.*
+
 [Face review method](../../docs-project/textures/faces.md) /
 [Original texture log](../../progress/index.html#textures) /
 [Next, the street](street.md)

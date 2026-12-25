@@ -29,7 +29,7 @@ versions of the same object exist, keep the better parts of both in one.
 
 - Never edit world/kowloon/buildings/kwong-wing.- Never edit world/kowloon/ground/tung-tau-tsuen/fable-zone: that stretch is closed to every model but Fable.
 - There is no database login on this machine. Skip database steps and say in your status line what still has to be recorded.
-- Never use Krea. Research photos are not on this machine: work from public/references and the code.
+- Never use Krea here (it paints only new faces, on the owner's PC). Research photos are not on this machine: work from public/references and the code.
 - Commit after each finished object on the current branch. Do not push.
 - Check with npx tsc --noEmit and a game screenshot only (docs-project/scene-workflow.md says how to capture; Google
   Chrome and Blender are installed). Do not start the full build, lightmap or seam checks: the collector runs them.
