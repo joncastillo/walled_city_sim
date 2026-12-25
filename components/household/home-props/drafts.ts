@@ -5,11 +5,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { paintedMap } from '../../../materials/painted'
 import { wallBags } from '../hung-bags'
 import { teaTable } from '../folding-table/tea-table'
+import { shoeRack } from '../shoe-rack'
 import url from './home-props-drafts.glb?url'
 import longtableUrl from './room-props-longtable.glb?url'
 
 // Keyed by the name a room module uses. Only drafts that beat the code-built piece in the game are listed.
-const kept = ['almirah', 'studydesk', 'shoerack', 'washtub', 'stool', 'sink', 'oven', 'tv']
+const kept = ['almirah', 'studydesk', 'washtub', 'stool', 'sink', 'oven', 'tv']
 export const draftProps = new Map<string, T.Object3D>()
 
 export async function loadDraftProps(shared: Iterable<T.Object3D>) {
@@ -19,6 +20,7 @@ export async function loadDraftProps(shared: Iterable<T.Object3D>) {
   const own: Record<string, T.Material> = { 'draft-screen': new T.MeshStandardMaterial({ map: paintedMap('zinc', 'color'), color: '#1c262a', roughness: .45 }) }
   draftProps.set('table', teaTable())
   draftProps.set('bags', wallBags())
+  draftProps.set('shoerack', shoeRack())
   const { scene } = await new GLTFLoader().loadAsync(url)
   for (const prop of [...scene.children]) {
     prop.traverse(o => {
