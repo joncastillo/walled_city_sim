@@ -474,6 +474,19 @@ footer {
 .no-subtitles #caption, .no-subtitles #talk, .no-subtitles #chat, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
 #panel { max-height:calc(95dvh - 5% - 108px); overflow-y:auto }
+/* On a phone the settings open right below the gear, wide enough for their words, and what lies there makes way. */
+@media (max-width:600px),(pointer:coarse) {
+  #panel {
+    top: calc(var(--top) + 50px);
+    width: min(230px, calc(100% - var(--left) - var(--right)));
+    max-height: calc(100% - var(--top) - var(--bottom) - 50px);
+  }
+  #panel select { padding-right: 26px; text-overflow: ellipsis }
+  main:has(#controls-toggle[aria-expanded="true"]) :is(#help-city, #inspect, #photo-tray) { visibility: hidden }
+}
+@media (pointer:coarse) and (max-height:500px) {
+  #panel { width: min(440px, calc(100% - var(--left) - var(--right))); grid-template-columns: 1fr 1fr }
+}
 /* A storm's driven rain across the view (apps-project/weather.ts sets how strongly). */
 #storm-veil {
   position: fixed; inset: -10% -20%; pointer-events: none; opacity: 0; transition: opacity .8s;
