@@ -167,6 +167,7 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
+  study5Front(g, cells)
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low, study5Cells)
   stock(g)
