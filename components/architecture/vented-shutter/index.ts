@@ -4,6 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // A closed sheet-steel door with upright ribs, a band of punched vent slots, a head rail and two painted jambs.
 // Stands on y = 0, centred on x, faces +z with its back 3 mm proud of the wall plane. Nothing passes z = .05.
+// Where the wall has flaking plaster the door can `stand` off it: only its jambs then reach back to the wall plane.
 const RIB = .105
 
 function skin(w: number, h: number, seed: number) {
@@ -51,7 +52,7 @@ function skin(w: number, h: number, seed: number) {
   return new T.MeshStandardMaterial({ map, alphaMap: holes, alphaTest: .5, roughness: .52, metalness: .35 })
 }
 
-export function ventedShutter({ width = 1, height = 1.92, seed = 5 } = {}) {
+export function ventedShutter({ width = 1, height = 1.92, seed = 5, stand = 0 } = {}) {
   const g = new T.Group(), r = random(seed + 2), jamb = .062, w = width - jamb * 2, h = height - .07
   const sheet = new T.PlaneGeometry(w, h, Math.round(w / RIB * 12), 6).translate(0, h / 2 + .012, 0)
   const p = sheet.attributes.position
@@ -68,7 +69,7 @@ export function ventedShutter({ width = 1, height = 1.92, seed = 5 } = {}) {
   dark.position.set(0, h / 2 + .012, .005)
   g.add(dark)
   for (const s of [-1, 1]) {
-    box(g, [s * (width - jamb) / 2, (height - .002) / 2, .0245], [jamb, height - .002, .043], '#6d6f6a')
+    box(g, [s * (width - jamb) / 2, (height - .002) / 2, .0245 - stand / 2], [jamb, height - .002, .043 + stand], '#6d6f6a')
     box(g, [s * (w / 2 - .008), h / 2 + .012, .036], [.012, h, .012], '#4a4b46')
     for (let i = 0; i < 6; i++) rod(g, [s * (width - jamb) / 2, .14 + i * (height - .3) / 5, .046], [s * (width - jamb) / 2, .14 + i * (height - .3) / 5, .051], .008, '#55483a', 8)
   }
