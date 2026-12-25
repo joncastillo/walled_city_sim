@@ -12,7 +12,7 @@ import { windowStickers } from '../shared/counter-goods'
 import { windowDisplay } from './window-display'
 import { windowJoinery } from './window-joinery'
 //provisions-window>
-import { dressShelf, dressFoot } from '../../../../components/retail/shelf-dressing'
+import { openCabinet } from '../../../../components/retail/shelf-dressing'
 import { milkPyramid } from './milk-pyramid'
 //milk>
 import { shelfPrice } from './shelf-prices'
@@ -150,19 +150,15 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     parent.add(g)
     const stocked = sections(g)
     const height=rows*.39+.09
-    for(const end of [-.43,.43]) box(g,[0,height/2,end],[.42,height,.05],wood)
-    box(g,[.196,height/2,0],[.026,height,.81],wood)
-    box(g,[0,height-.02,0],[.36,.04,.81],wood)
+    const carcass=openCabinet(g,height,seed*11+(yaw>0?1:0),wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
-    dressFoot(g)
     stocked('shop-shelves')
     //<shelf-tags
     const priced=new Set<string>()
     //shelf-tags>
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
-      box(g,[0,y,0],[.36,.039,.80],wood)
-      dressShelf(g,y,seed*31+row*7+(yaw>0?1:0))
+      carcass.shelf(y,seed*31+row*7+(yaw>0?1:0))
       stocked('shop-shelves')
       if(seed===2 && row===3){
         sundries(g,y+.0195)
@@ -228,6 +224,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         //mung-beans>
       }
     }
+    carcass.settle()
   }
   cabinet(4.86,1.86,0,0,5,2)
   for(let i=0;i<3;i++) cabinet(2.16+i*.94,.171,Math.PI/2,0,6,i+1)
