@@ -6,6 +6,7 @@ import { heap, type Produce } from '../../../../components/retail/produce'
 import { priceCard } from '../../../../components/retail/price-card'
 import { collars, skins, woodWool } from '../../../../components/retail/fruit-packing'
 import { rod } from '../../../../engine/objects'
+import { appleStalks } from './apple-stalks'
 
 const cards: Partial<Record<Produce, [string, string]>> = {
   apple: ['\u860b\u679c', '3\u500b $2'], pear: ['\u96ea\u68a8', '$1 \u500b'],
@@ -18,7 +19,8 @@ export function fruitDress(g: T.Group, kind: Produce, at: [number, number, numbe
   if (kind === 'apple') {
     ripen(fruit)
     woodWool(g, [x, y, z], size, random)
-    collars(g, fruit, random, { color: '#d9a8a0', radius: .041, every: 2 })
+    collars(g, fruit, random, { color: '#d9a8a0', radius: .037, height: .032, every: 2 })
+    appleStalks(g, fruit, at)
   }
   if (kind === 'pear') {
     // Kept inside the slats. The foam nets are fitted to each pear in pears.ts.
