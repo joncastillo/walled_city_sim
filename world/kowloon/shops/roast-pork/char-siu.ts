@@ -1,6 +1,5 @@
 //<kam-kee-sign
 import { hungTube } from '../../../../components/household/hung-tube'
-import { repaint } from '../../../../materials/painted'
 import { kamKeeBoard } from './kam-kee-board'
 //kam-kee-sign>
 import { sections } from '../shared/said'
@@ -45,9 +44,7 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   sign.rotation.y = Math.PI
   g.add(sign)
   //<kam-kee-sign
-  sign.material.side = T.FrontSide
-  // Raised gold characters on red lacquer, painted as one board.
-  repaint(sign, 'kamkee')
+  // Raised gold characters on red lacquer: the plane becomes the street face of a boxed board.
   kamKeeBoard(g, sign, x, 2.8, face - .98)
   //kam-kee-sign>
   said('shop-kam-kee-sign')

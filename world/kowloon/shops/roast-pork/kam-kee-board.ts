@@ -3,6 +3,7 @@ import { artMap } from '../../../../materials/painted'
 import { box, glow, rod } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 import { boardGrime, goosenecks, ironwork } from './kam-kee-fittings'
+import { giltDepth, giltRelief } from './kam-kee-gilt'
 
 // A boxed hanging board: its own lettering on both faces, a timber frame with a gilt fillet, a tin rain hood,
 // iron straps over the two cantilever bars and two lamps over the street side.
@@ -20,6 +21,9 @@ export function kamKeeBoard(g: T.Group, front: T.Mesh, x: number, y: number, z: 
   front.position.set(x, y, z - .031)
   back.position.set(x, y, z + .031)
   g.add(back)
+  // Both faces carry the same relief.
+  const gilding = giltRelief(face)
+  g.add(gilding(front), gilding(back as T.Mesh))
   box(g, [x, y, z], [w, h, .056], '#5a3a24')
   for (const s of [-1, 1]) {
     box(g, [x, y + s * (h / 2 + .018), z], [w + .08, .038, .09], '#7a1f16')
@@ -31,7 +35,8 @@ export function kamKeeBoard(g: T.Group, front: T.Mesh, x: number, y: number, z: 
       rod(g, [x + s * (w / 2 + .02), y + t * (h / 2 + .012), z - .046], [x + s * (w / 2 + .02), y + t * (h / 2 + .012), z - .052], .011, '#c9a44a', 10)
     }
   }
-  boardGrime(g, x, y, z - .0335, w, h)
+  // The dirt lies just over the gilding, so it covers letters and lacquer alike.
+  boardGrime(g, x, y, z, .031 + giltDepth + .0008, w, h)
   ironwork(g, x, y, z, w, h)
   goosenecks(g, x, y + h / 2, z, glow('#ffd9a0', 1.5))
 }

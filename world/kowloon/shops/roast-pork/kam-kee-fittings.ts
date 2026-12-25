@@ -3,7 +3,7 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // Years over the roasting smoke: soot under the hood, grease runs, rust from the studs and paint lifted at the foot.
-export function boardGrime(g: T.Group, x: number, y: number, z: number, w: number, h: number) {
+export function boardGrime(g: T.Group, x: number, y: number, z: number, out: number, w: number, h: number) {
   const r = random(1989)
   const map = canvasMap(1024, 248, c => {
     const soot = c.createLinearGradient(0, 0, 0, 248)
@@ -44,10 +44,14 @@ export function boardGrime(g: T.Group, x: number, y: number, z: number, w: numbe
       c.fillRect(r() * 1024, r() * 248, 1 + r(), 1 + r())
     }
   })
-  const film = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .7 }))
-  film.position.set(x, y, z)
-  film.rotation.y = Math.PI
-  g.add(film)
+  const shape = new T.PlaneGeometry(w, h), skin = new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .7 })
+  // The street face and the shop face, each the other's mirror.
+  for (const s of [-1, 1]) {
+    const film = new T.Mesh(shape, skin)
+    film.position.set(x, y, z + s * out)
+    film.rotation.y = s < 0 ? Math.PI : 0
+    g.add(film)
+  }
 }
 
 // A sheet-tin rain hood pitched both ways, straps over the cantilever bars and a stay from each back to the wall.
