@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { face, grilleIron } from './grille-iron'
 
-// A barred steel window frame seen into from the lane, with the foot of a stair behind it (the top left of P24).
+// A barred steel grille seen into from the lane, with the foot of a stair behind it (the top left of P24).
 // It faces +z with the wall face at z = 0 and the floor at y = 0, and is closed on every side behind, so it can
-// stand in an opening of grilleOpening size cut by openWall with open: true. It is not placed in the map yet.
+// stand in an opening of grilleOpening size cut by openWall with open: true. The lane uses its parts pressed on
+// to a solid wall (lane-surfaces.ts).
 export const grilleOpening = { w: .56, h: 2 }
 const depth = .72
 
@@ -39,69 +41,65 @@ function stairWall(seed: number) {
 
 const steel = new T.MeshStandardMaterial({ color: '#57534c', metalness: .6, roughness: .46 })
 
-export function stairGrille(o: T.Object3D, seed: number) {
+// The closed well behind the grille. Kept apart, so a solid wall can press it shallow without flattening the bars.
+export function stairWell(o: T.Object3D, seed: number) {
   const { w, h } = grilleOpening, r = random(seed), inner = w + .5
-  // The closed well behind: back wall, two sides, ceiling and floor.
+  // Back wall, two sides, ceiling and floor.
   const back = new T.Mesh(new T.PlaneGeometry(inner, h + .1), stairWall(seed + 1))
   back.position.set(0, h / 2, -depth)
   o.add(back)
   for (const s of [-1, 1]) box(o, [s * (inner / 2 + .02), h / 2, -depth / 2 - .02], [.04, h + .1, depth], '#3d3844')
   box(o, [0, h + .07, -depth / 2 - .02], [inner, .04, depth], '#2a2630')
-  box(o, [0, .005, -depth / 2], [inner, .03, depth], '#34303a')
-  // Concrete steps climbing to the left, each with a worn pale nosing.
-  const rise = .17, going = .2
+  box(o, [0, .005, -depth / 2 - .02], [inner, .03, depth], '#34303a')
+  // Concrete steps climbing to the left, each with a worn pale nosing laid on its front edge.
+  const rise = .17, going = .2, start = inner / 2 - .04
+  const concrete = stepConcrete(seed + 2, '#77738a'), worn = stepConcrete(seed + 3, '#b9b4ae')
   for (let i = 0; i < 5; i++) {
-    const x = inner / 2 - (i + .5) * going - .04, top = (i + 1) * rise
-    box(o, [x, top / 2, -.45], [going, top, .46], '#77738a')
-    box(o, [x, top + .008, -.215], [going + .012, .024, .04], '#b9b4ae')
+    const x = start - (i + .5) * going, top = (i + 1) * rise
+    box(o, [x, top / 2, -.45], [going, top, .46], concrete)
+    box(o, [x, top + .0122, -.215], [going - .002, .024, .04], worn)
   }
-  // The handrail falls to the right, on two stanchions.
+  // The handrail falls to the right, on two stanchions that stand on their treads.
   const foot: [number, number, number] = [w / 2 + .1, .68, -.3], head: [number, number, number] = [-w / 2 - .1, 1.34, -.3]
   rod(o, head, foot, .024, '#231c24')
   for (const t of [.25, .8]) {
     const x = head[0] + (foot[0] - head[0]) * t, y = head[1] + (foot[1] - head[1]) * t
-    rod(o, [x, Math.min(y, .5), -.3], [x, y, -.3], .012, '#231c24')
+    rod(o, [x, (Math.floor((start - x) / going) + 1) * rise, -.3], [x, y - .022, -.3], .012, '#231c24')
   }
-  // The window frame: black steel with one slim upright and two cross bars, set just inside the wall face.
-  const iron = '#1d1822'
-  box(o, [-.02, h / 2, -.03], [.026, h, .024], iron)
-  for (const y of [.66, 1.56]) box(o, [0, y, -.022], [w, .046, .026], iron)
-  box(o, [w / 2 - .035, h / 2, -.02], [.07, h, .06], '#2a2130')
-  box(o, [-w / 2 + .014, h / 2, -.02], [.028, h, .05], '#2a2130')
-  box(o, [0, h - .025, -.019], [w, .05, .062], '#2a2130')
-  box(o, [-.02, .025, -.005], [w - .08, .05, .06], '#57505a')
   // Things put by under the stair, hardly lit: a tea chest, a rolled mat, an enamel basin and offcuts of angle iron.
-  box(o, [.14, .165, -.15], [.27, .3, .2], '#2c2420')
-  for (const y of [.03, .16, .295]) box(o, [.14, y, -.046], [.282, .022, .008], '#3c322a')
-  for (const x of [.01, .27]) box(o, [x, .165, -.044], [.022, .29, .008], '#3c322a')
-  rod(o, [-.2, .02, -.13], [-.15, .58, -.19], .05, '#3b3626', 10)
-  for (const y of [.14, .42]) rod(o, [-.19 + y * .087, y, -.133 - y * .1], [-.188 + y * .087, y + .022, -.135 - y * .1], .053, '#1e1a14', 10)
+  box(o, [.14, .165, -.115], [.27, .3, .14], '#2c2420')
+  for (const y of [.03, .16, .295]) box(o, [.14, y, -.0408], [.282, .022, .008], '#3c322a')
+  for (const x of [.01, .27]) box(o, [x, .165, -.04], [.022, .248, .008], '#3c322a')
+  rod(o, [-.2, .02, -.11], [-.15, .58, -.14], .05, '#3b3626', 10)
+  for (const y of [.14, .42]) rod(o, [-.19 + y * .087, y, -.111 - y * .054], [-.188 + y * .087, y + .022, -.112 - y * .054], .053, '#1e1a14', 10)
   const basin = new T.Mesh(new T.CylinderGeometry(.11, .075, .06, 18, 1, true), new T.MeshStandardMaterial({ color: '#76807c', roughness: .4, side: T.DoubleSide }))
-  basin.position.set(.13, .345, -.15); basin.rotation.z = .06; o.add(basin)
+  basin.position.set(.13, .346, -.12); basin.scale.z = .5; o.add(basin)
   for (const [x, lean] of [[-.09, .05], [-.06, -.03], [.02, .08]]) rod(o, [x, .02, -.09], [x + lean, .5 + r() * .12, -.11], .008, '#32222a', 5)
-  // Old webs, grey with dust, sag across the corners between the bars.
-  const web = new T.LineBasicMaterial({ color: '#8d8a92', transparent: true, opacity: .5 }), threads: number[] = []
-  for (const [cx, cy, reach] of [[-w / 2 + .03, h - .06, .2], [w / 2 - .07, h - .06, .16], [-w / 2 + .03, 1.53, .1], [-.02, .64, .09]]) {
-    const inward = cx < 0 ? 1 : -1
-    const spokes = Array.from({ length: 6 }, (_, i) => { const a = i / 5 * Math.PI / 2, far = reach * (.6 + r() * .6); return [cx + inward * Math.cos(a) * far, cy - Math.sin(a) * far] })
-    for (const [x, y] of spokes) threads.push(cx, cy, -.012, x, y, -.012)
-    for (const t of [.35, .6, .85]) for (let i = 0; i < 5; i++) {
-      const [ax, ay] = spokes[i], [bx, by] = spokes[i + 1], k = t + (r() - .5) * .1
-      const mx = cx + ((ax + bx) / 2 - cx) * k, my = cy + ((ay + by) / 2 - cy) * k - .012 * r()
-      threads.push(cx + (ax - cx) * k, cy + (ay - cy) * k, -.012, mx, my, -.012, mx, my, -.012, cx + (bx - cx) * k, cy + (by - cy) * k, -.012)
+}
+
+// Cast concrete: grit, pale aggregate and dirt packed low on each face.
+function stepConcrete(seed: number, base: string) {
+  const map = canvasMap(256, 256, c => {
+    const r = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 3200; i++) {
+      c.fillStyle = ['rgba(34,26,40,.45)', 'rgba(214,208,198,.35)', 'rgba(84,64,52,.35)'][i % 3]
+      c.fillRect(r() * 256, r() * 256, 1 + r() * r() * 6, 1 + r() * r() * 5)
     }
-  }
-  const webs = new T.BufferGeometry()
-  webs.setAttribute('position', new T.Float32BufferAttribute(threads, 3))
-  o.add(new T.LineSegments(webs, web))
-  // Lugs hold the frame to the jambs, a rivet through each rail end.
-  for (const s of [-1, 1]) for (const y of [.18, .84, 1.4, h - .16]) {
-    box(o, [s * (w / 2 + .018), y, -.008], [.075, .032, .012], '#2a2130')
-    rod(o, [s * (w / 2 + .038), y, -.002], [s * (w / 2 + .038), y, .009], .008, steel, 8)
-  }
-  for (const y of [.66, 1.56]) rod(o, [-.02, y, -.018], [-.02, y, -.004], .0075, steel, 8)
-  // Rust at the joints.
-  for (const y of [.66, 1.56]) for (const x of [-w / 2 + .04, -.02, w / 2 - .085]) box(o, [x, y, -.007], [.03, .05, .006], '#4a2a26')
+    const dirt = c.createLinearGradient(0, 120, 0, 256)
+    dirt.addColorStop(0, 'rgba(22,16,26,0)'); dirt.addColorStop(1, 'rgba(22,16,26,.6)')
+    c.fillStyle = dirt; c.fillRect(0, 120, 256, 136)
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .88 })
+}
+
+/** The well with its ironwork at true depth, for an opening cut through a wall. */
+export function stairGrille(o: T.Object3D, seed: number) {
+  stairWell(o, seed)
+  const iron = new T.Group()
+  grilleIron(iron, seed + 4)
+  iron.position.z = -face - .0001
+  o.add(iron)
 }
 
 // The steel drum P24 shows standing in front of the grille. Kept separate, so a doorway can be left clear.

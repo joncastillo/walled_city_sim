@@ -21,7 +21,8 @@ import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
-import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
+import { grilleDrum, grilleOpening, stairWell } from './stair-grille'
+import { grilleIron } from './grille-iron'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
@@ -604,26 +605,38 @@ function tornStrip(wide: number, long: number, r: () => number) {
 // pressed shallow so it stands on the passage wall.
 function grilleBay(o: T.Group) {
   const well = new T.Group()
-  stairGrille(well, 241)
+  stairWell(well, 241)
   well.scale.z = .2
-  well.position.z = .15
+  well.position.z = .144
   o.add(well)
+  // The ironwork keeps its true depth, so the bars stay round.
+  const bars = new T.Group(), plane = .15
+  grilleIron(bars, 243)
+  bars.position.z = plane
+  o.add(bars)
   const { w, h } = grilleOpening
   // The well sinks into dark toward the foot of the stair.
   const fall = canvasMap(64, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(14,8,20,.35)'); g.addColorStop(.18, 'rgba(14,8,20,0)'); g.addColorStop(.5, 'rgba(14,8,20,.12)'); g.addColorStop(.78, 'rgba(14,8,20,.86)'); g.addColorStop(1, 'rgba(14,8,20,.95)'); c.fillStyle = g; c.fillRect(0, 0, 64, 256) })
   const veil = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
-  veil.position.set(0, h / 2, .139); o.add(veil)
+  veil.position.set(0, h / 2, .137); o.add(veil)
   // Rags and torn wrappings, knotted to the head rail and left to rot.
   const r = random(245)
   const cloths = ['#b8b0a8', '#5c3c54', '#9c9490', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .03 * (i % 2) }))
   for (let i = 0; i < 19; i++) {
-    const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .02 - r() * .05
-    const rag = new T.Mesh(tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r), cloths[i % 5])
-    rag.position.set(x, top, .148 + r() * .022); rag.rotation.set((r() - .5) * .15, (r() - .5) * .9, (r() - .5) * .5); o.add(rag)
-    const knot = new T.Mesh(new T.IcosahedronGeometry(.011 + r() * .008, 0), cloths[i % 5])
-    knot.position.set(x, top, .15); knot.scale.y = .7; o.add(knot)
+    const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .032 - r() * .03
+    const cloth = tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r)
+    cloth.rotateY((r() - .5) * .9).rotateZ((r() - .5) * .5)
+    // Where a fold would swing back through the bars it lies flat against them.
+    const points = cloth.attributes.position
+    for (let k = 0; k < points.count; k++) points.setZ(k, Math.max(points.getZ(k), (k % 5) * .0002))
+    cloth.computeVertexNormals()
+    const rag = new T.Mesh(cloth, cloths[i % 5])
+    rag.position.set(x, top, plane + .019 + (i % 3) * .0015); o.add(rag)
+    const size = .011 + r() * .008
+    const knot = new T.Mesh(new T.IcosahedronGeometry(size, 0), cloths[i % 5])
+    knot.position.set(x, top, plane + .0102 + size); knot.scale.y = .7; o.add(knot)
   }
-  wire(o, [[-w / 2, h - .05, .15], [-.1, h - .075, .166], [.12, h - .04, .16], [w / 2, h - .09, .15]], .0035, '#1a141c')
+  wire(o, [[-.272, h - .05, plane + .0145], [-.1, h - .075, plane + .016], [.12, h - .04, plane + .0145], [.27, h - .09, plane + .0145]], .0035, '#1a141c')
   // Rendered jambs and a head close the sides of the well.
   for (const x of [-1, 1]) slab(o, .27, h + .1, .16, x * (w / 2 + .13), (h + .1) / 2, .08, '#453d48', grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'))
   slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
@@ -633,16 +646,20 @@ function grilleBay(o: T.Group) {
     broken.position.set(x, y, .1615)
     o.add(broken)
   }
-  for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) box(o, [s * (w / 2 + .045), y - .09 - r() * .05, .161], [.006 + r() * .008, .14 + r() * .1, .001], '#4e2a22')
+  for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) {
+    const long = .14 + r() * .1
+    box(o, [s * (w / 2 + .038), y - .018 - long / 2, .1621], [.006 + r() * .008, long, .0008], '#4e2a22')
+  }
   const drum = new T.Group()
   grilleDrum(drum, 0, 0)
   drum.scale.z = .55
-  drum.position.set(-w / 2 - .02, 0, .26)
+  // Clear of the jamb and the lugs behind it.
+  drum.position.set(-w / 2 - .02, 0, .272)
   o.add(drum)
   footShade(o, .52, -w / 2 - .02, .006, .3, .2)
   footShade(o, w + .46, 0, .004, .26, .15)
   // Grit and flakes of render swept against the sill and round the drum's foot.
-  for (let i = 0; i < 60; i++) box(o, [-w / 2 - .22 + r() * (w + .5), .006 + r() * .006, .17 + r() * r() * .2], [.008 + r() * .026, .006 + r() * .01, .008 + r() * .02], ['#4a4248', '#2c242a', '#6a6264', '#3a2a24'][i % 4]).rotation.y = r() * 3
+  for (let i = 0; i < 60; i++) box(o, [-w / 2 - .22 + r() * (w + .5), .006 + r() * .006, .187 + r() * r() * .18], [.008 + r() * .026, .006 + r() * .01, .008 + r() * .02], ['#4a4248', '#2c242a', '#6a6264', '#3a2a24'][i % 4]).rotation.y = r() * 3
   // The well takes little light and the drum is a deep, stained maroon.
   for (const [group, tone, glow] of [[well, .7, .7], [drum, .2, .3]] as const) group.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
