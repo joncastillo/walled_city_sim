@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { barredWindow } from '../../../../../components/architecture/barred-window'
+import { plain } from '../../../../../components/household/cloth/print'
 import { flatCage } from '../../../../../components/architecture/flat-cage'
 import { renderPanel, streaks } from '../../../../../components/architecture/render-panel'
 import { potPlant } from '../../../../../components/household/balcony-things'
@@ -34,8 +35,7 @@ export function study5Upper(g: T.Group) {
     return o
   }
   const group = () => new T.Group()
-  const cloth = new Map<string, T.Material>()
-  const cotton = (c: string) => cloth.get(c) ?? cloth.set(c, new T.MeshStandardMaterial({ color: c, roughness: .95, side: T.DoubleSide })).get(c)!
+  const cotton = (c: string) => plain(c)
   const shirt = shirtShape()
   const garment = (o: T.Object3D, x: number, y: number, z: number, w: number, h: number, c: string, turn = 0) => {
     const m = new T.Mesh(shirt, cotton(c))
