@@ -8,13 +8,14 @@ import { motorbike } from '../../../../../components/vehicles/motorbike'
 import { boxLorry as sharedBoxLorry } from '../../../../../components/vehicles/box-lorry'
 import { stakeLorry as sharedStakeLorry } from '../../../../../components/vehicles/stake-lorry'
 import { minibus } from '../../../../../components/vehicles/minibus'
+import { saloon } from '../../../../../components/vehicles/saloon'
 import { estateMarket } from '../../../north-block/estate-market'
 import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-block/road-junction-fittings'
 import { kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
 import { nameStack, photoPerson } from '../../../north-block/road-photo-fittings'
 import { washing } from '../../../north-block/road-washing'
 import { roadFrontLife } from './front-life'
-import { busStop, car, handcart, redLorry } from '../../../north-block/road-vehicles'
+import { busStop, handcart, redLorry } from '../../../north-block/road-vehicles'
 import { absent, kerbParked, road, sharedShift, standing } from './plan'
 import { raisedArmWalker, shirtColour } from './road-walkers'
 import { study5Goods } from './study5-goods'
@@ -38,11 +39,12 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   }
   // Vehicles in the kerb lanes. The shared models of components/vehicles are centred with the nose toward +x; the
   // older ones of the traced block have the rear at the origin and the nose toward -x.
-  const shared: Record<string, () => T.Object3D> = { 'box-lorry': () => sharedBoxLorry(), 'stake-lorry': () => sharedStakeLorry(), minibus: () => minibus() }
-  const makers: Record<string, () => T.Object3D> = {
-    'saloon-silver': () => car('#7d8791'), 'hatchback-blue': () => car('#2f3f58', true),
-    'red-lorry': () => redLorry(), 'saloon-beige': () => car('#b9b29c'), 'hatchback-red': () => car('#7a2a22', true),
+  const shared: Record<string, () => T.Object3D> = {
+    'box-lorry': () => sharedBoxLorry(), 'stake-lorry': () => sharedStakeLorry(), minibus: () => minibus(),
+    'saloon-silver': () => saloon('#7d8791', false, 'CD 4418'), 'hatchback-blue': () => saloon('#2f3f58', true, 'CH 9027'),
+    'saloon-beige': () => saloon('#b9b29c', false, 'AY 2635'), 'hatchback-red': () => saloon('#7a2a22', true, 'DE 7182'),
   }
+  const makers: Record<string, () => T.Object3D> = { 'red-lorry': () => redLorry() }
   for (const v of kerbParked) {
     // A phone gets the two that say most about the period.
     if (low && v.id !== 'minibus' && v.id !== 'box-lorry') continue
