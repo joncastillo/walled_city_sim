@@ -4,6 +4,7 @@ import { fittingDetail } from './fitting-detail'
 import { conditionFor } from '../condition'
 import { dressFigure, dressRoomPiece } from './b1-dressing'
 import { narrated } from './narrated'
+import { remade } from './remade'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { dressB1 } from '../../../components/household/b1-details'
 import { hangPiece } from '../../../components/household/clothesline/pieces'
@@ -19,6 +20,9 @@ import { mahjongTable } from '../../../components/household/mahjong'
 import { foldingTable } from '../../../components/household/folding-table'
 import { standFan } from '../../../components/household/stand-fan'
 import { shrine } from '../../../components/household/shrine'
+import { basinStack } from '../../../components/props/basin-stack'
+import { troughSink } from '../../../components/household/trough-sink'
+import { hungTube } from '../../../components/household/hung-tube'
 import { radio } from '../../../components/household/radio'
 import { birdCage } from '../../../components/household/bird-cage'
 import { roomProps } from '../../../components/household/room-props'
@@ -30,6 +34,7 @@ import { waterCan } from '../../../components/household/water-can'
 import { oldHome } from './old-home'
 import { meiExtras } from './mei-extras'
 import { clinicProps } from '../../../components/household/clinic-things'
+import { surgeryProps as consultingProps } from '../../../components/household/surgery'
 import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { brothelProps } from '../../../components/household/brothel'
@@ -174,6 +179,24 @@ const kinds: Record<string, () => T.Object3D> = {
   washing: () => group(g => set(g, washing(1.6, 4), 2.05)),
   cage: () => group(g => set(g, birdCage(), 2.2)),
   shrine: () => group(g => set(g, shrine(), 1.5)),
+  basinstack: () => group(g => { g.userData.doc = narrated('tubstack'); g.add(basinStack()) }),
+  washsink: () => group(g => { g.userData.doc = narrated('sink'); g.add(troughSink()) }),
+  // A lit batten close under a 2.52 m ceiling, long side along x, with its ceiling hooks and the soot above it.
+  roomtube: () => group(g => {
+    g.userData.doc = 'room-tubelight'
+    const tube = hungTube(1.2, 1.5, .112)
+    tube.rotation.y = Math.PI / 2
+    tube.position.y = 2.408
+    g.add(tube)
+    for (const s of [-1, 1]) bar(g, [s * .432, 2.508, s * .02], [s * .432, 2.52, s * .02], .016, '#4a4438')
+    const smoke = new T.Mesh(new T.PlaneGeometry(1.8, .75).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 128, c => {
+      const ring = c.createRadialGradient(64, 64, 4, 64, 64, 62)
+      ring.addColorStop(0, '#160f08a0'); ring.addColorStop(.45, '#2a1c0c55'); ring.addColorStop(1, '#2a1c0c00')
+      c.fillStyle = ring; c.fillRect(0, 0, 128, 128)
+    }) }))
+    smoke.position.y = 2.517
+    g.add(smoke)
+  }),
   brushes: () => group(g => {
     g.add(metalBench(1.3, 3))
     for (let i = 0; i < 9; i++) {
@@ -247,17 +270,20 @@ function childsThings(piece: T.Object3D) {
 export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
+    // What has been modelled afresh needs none of the older prop or the fittings added to it.
+    const anew = remade[kind]?.(Math.abs(Math.round(x * 31 + z * 17 + y)))
     const prop = oldHome[kind] ? undefined : draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
-    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? surgeryProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
-    if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
-    if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
+    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? surgeryProps[kind] ?? consultingProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
+    if (!anew && !prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
+    if (!anew && !prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.
-    const piece = prop ? prop.clone() : fresh?.() ?? made.get(kind)!.clone()
+    const piece = anew ?? (prop ? prop.clone() : fresh?.() ?? made.get(kind)!.clone())
     meiExtras(kind, piece)
     // The bake moves each geometry into place and merges by material, so no geometry may be shared.
     // People stay out of the bake and keep sharing the cast's geometry.
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })
     piece.userData.furnishing = kind
+    piece.userData.anew = !!anew
     // What a tap on it is narrated as, unless a part inside names itself. See game/documentary/lines/rooms.json.
     piece.userData.doc ??= narrated(kind)
     if (kind === 'tvcabinet') {
@@ -267,11 +293,13 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     if (kind === 'wallclock') numerals(piece)
     if (kind === 'fridge') fridgeFront(piece)
     if (kind === 'examtable') childsThings(piece)
-    dressB1(kind, piece)
-    fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
-    fittingDetail(piece, kind)
+    if (!anew) {
+      dressB1(kind, piece)
+      fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
+      fittingDetail(piece, kind)
+    }
     if (dressed?.has(kind)) {
-      dressRoomPiece(piece, kind)
+      if (!anew) dressRoomPiece(piece, kind)
       dressFigure(parent, kind, x, y + up, z)
     }
     piece.position.set(x, y + up, z)

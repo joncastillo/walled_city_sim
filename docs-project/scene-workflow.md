@@ -369,6 +369,21 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
     Install the best with `paint_requests.py use NAME SEED`, or keep the guide when no seed is better.
 12. **No builds on rented machines.** A trial on 2026-12-25 failed: headless Chrome there has no usable WebGL2
     for the seam check, and Vast bills for the data. `build.py` and `build-server.sh` are not in use.
+13. **Names.** A machine shows as "Vast PLACE (MODEL)", such as "Vast France (Sonnet)". When two or more machines
+    share a place, each of them gets an animal word: "Vast Poland (Sonnet) - Capybara". `fleet.py` keeps the names
+    in `.local/fable-fleet/names.json` so a machine keeps its name.
+14. **Destroy machines that have nothing to do** (owner, 2026-12-25). When the queue is empty the feeder runs
+    `python tools-project/rented-agents/retire.py` every four minutes. It destroys a machine only when the machine
+    is ready, runs no agent, has no unsaved file, its commits are merged on this PC and its files are backed up.
+    `retire.py --dry` only reports. The rent loop rents nothing while the queue is empty.
+15. **Motion batches.** A batch in `queue.json` may name its own brief (`"template": "motion-template.md"`) and
+    files the machine needs first (`"files": [[local, remote]]`). Motion batches send the MotionBricks model
+    (760 MB, once a machine) and use `tasks/motion-template.md`: one group of characters a batch. MotionBricks moves
+    the body only (30 joints, two hand joints a side); fingers and grips are posed in the game. One batch at a
+    time may change the shared hand rig (`components/characters/people/skeleton.ts`, `rocketbox.py`, the model files).
+16. **Overlapping faces.** Workers cannot run the seam check, so their briefs carry the rule: two faces never lie in
+    the same plane and overlap. When the push loop reports "Overlapping faces", fix the named pieces on this PC
+    (stop one short or step it back by 2 mm), commit, and the next round pushes.
 13. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
 
 ## Push and deploy

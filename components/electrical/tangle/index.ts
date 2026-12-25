@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { paint, rod, type XYZ } from '../../../engine/objects'
+import { paint, random, rod, type XYZ } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -11,6 +11,35 @@ function line(g: T.Object3D, points: T.Vector3[], radius: number, color: string,
   // Wires seen from arm's length need a round section and smooth bends; phones keep the light tube.
   const near = round && tier !== 'low'
   g.add(new T.Mesh(new T.TubeGeometry(path, points.length * (near ? 7 : 3), radius, near ? 7 : 4), paint(color)))
+}
+
+// The sheaths on a bundle that comes down within reach: old black rubber, grey and ivory twin flex, faded red.
+const sheaths = ['#24221f', '#2c2a26', '#5e5a4e', '#8a8169', '#6e352a', '#33424a', '#43503c']
+const sheathed = new Map<string, T.MeshStandardMaterial>()
+
+// Dusty, scuffed and crazed plastic with enough shine to catch the lamps.
+function sheath(color: string) {
+  let material = sheathed.get(color)
+  if (!material) {
+    const r = random(sheaths.indexOf(color) * 71 + 13)
+    const map = canvasMap(512, 32, c => {
+      c.fillStyle = color
+      c.fillRect(0, 0, 512, 32)
+      for (let i = 0; i < 420; i++) {
+        c.fillStyle = r() < .6 ? `rgba(150,136,106,${.04 + r() * .14})` : `rgba(10,9,7,${.08 + r() * .22})`
+        c.fillRect(r() * 512, r() * 32, 2 + r() * r() * 70, 1 + r() * 3)
+      }
+      for (let x = r() * 90; x < 512; x += 40 + r() * 160) {
+        c.fillStyle = 'rgba(12,10,8,.3)'
+        c.fillRect(x, r() * 20, 1, 4 + r() * 14)
+      }
+    })
+    map.wrapS = T.RepeatWrapping
+    map.repeat.x = 2
+    material = new T.MeshStandardMaterial({ map, roughness: .38, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .05 })
+    sheathed.set(color, material)
+  }
+  return material
 }
 
 // Hang loose wires between anchors. They skip supports, cross over and sag by their span.
@@ -98,6 +127,10 @@ export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, numb
     wrap.rotation.x = Math.PI / 2
     g.add(wrap)
   }
+  // Its own draws, so the dressing does not shift the rest of the lane's clutter.
+  const extra = random(Math.round((top[0] * 7 + top[2]) * 991) + count)
+  const waist = top[1] - (top[1] - floor) * .34
+  const wires: T.CatmullRomCurve3[] = []
   for (let n = 0; n < count; n++) {
     const points: T.Vector3[] = []
     const push = (y: number, away: number, beside: number) => points.push(new T.Vector3(
@@ -105,6 +138,8 @@ export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, numb
     const lean = (r() - .5) * .16, belly = .03 + r() * .07, drop = top[1] - floor
     push(top[1], 0, lean * .3)
     push(top[1] - drop * .2, belly, lean * .6 + (r() - .5) * .05)
+    // All pass through one clip.
+    push(waist, .02 + (extra() - .5) * .02, (extra() - .5) * .035)
     push(top[1] - drop * (.45 + r() * .1), belly * .6, lean + (r() - .5) * .08)
     const ends = r()
     if (ends < .3) {
@@ -120,14 +155,54 @@ export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, numb
         push(floor + .012 + a * .004 + r() * .008, .06 + size * (1 - Math.cos(angle)) * .7, lean * 1.3 + Math.sin(angle) * size * 1.3)
       }
     }
-    const radius = .005 + r() * .006
-    line(g, points, radius, jackets[Math.floor(r() * jackets.length)], true)
+    const radius = .0055 + r() * .0065
+    const path = new T.CatmullRomCurve3(points, false, 'centripetal'), near = tier !== 'low'
+    wires.push(path)
+    g.add(new T.Mesh(new T.TubeGeometry(path, points.length * (near ? 8 : 3), radius, near ? 7 : 4),
+      sheath(sheaths[Math.floor(r() * sheaths.length)])))
     // A cut end shows its copper.
     if (ends < .3) {
       const end = points.at(-1)!, back = points.at(-2)!, tip = end.clone().sub(back).normalize().multiplyScalar(.024)
       for (let k = -1; k <= 1; k++) rod(g, end.toArray(),
         end.clone().add(tip).add(new T.Vector3(k * .006, Math.abs(k) * .004, k * .004)).toArray(), .0013, '#a4653a', 4)
     }
+  }
+  // The clip: tape round the bundle and a flat iron strap back to a screwed plate on the wall.
+  const yaw = Math.atan2(out[0], out[1])
+  const plate = (away: number, y: number, beside: number, size: XYZ, material: T.Material) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(...size), material)
+    mesh.position.set(...at(away, y, beside))
+    mesh.rotation.y = yaw
+    g.add(mesh)
+  }
+  const band = new T.Mesh(new T.TorusGeometry(.03, .007, 6, 18), tape)
+  band.position.set(...at(.02, waist))
+  band.rotation.x = Math.PI / 2
+  g.add(band)
+  plate(-.09, waist, 0, [.016, .006, .2], steel)
+  plate(-.192, waist, 0, [.07, .09, .008], steel)
+  for (const dy of [-.03, .03]) rod(g, at(-.19, waist + dy), at(-.178, waist + dy), .007, '#8d806a', 8)
+  // Splices wound in whatever tape was to hand.
+  const tapes = ['#161513', '#8a2a1e', '#b8ad8c', '#2f4a63'].map(color => new T.MeshStandardMaterial({ color, roughness: .4 }))
+  for (const path of wires) {
+    if (extra() < .35) continue
+    const t = .2 + extra() * .4, wrap = new T.Mesh(new T.CylinderGeometry(.0135, .0125, .03 + extra() * .04, 9), tapes[Math.floor(extra() * tapes.length)])
+    wrap.position.copy(path.getPointAt(t))
+    wrap.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), path.getTangentAt(t))
+    g.add(wrap)
+  }
+  // A brown bakelite joint box beside the drop, fed by two of the wires.
+  const boxAt = top[1] - (top[1] - floor) * .26, side = extra() < .5 ? -1 : 1
+  const bakelite = new T.MeshStandardMaterial({ color: '#4a2a1a', roughness: .3, emissive: '#1a0d06', emissiveIntensity: .4 })
+  plate(-.19, boxAt, side * .15, [.095, .125, .012], steel)
+  plate(-.16, boxAt, side * .15, [.082, .11, .05], bakelite)
+  plate(-.132, boxAt, side * .15, [.064, .09, .008], bakelite)
+  for (const dy of [-.032, .032]) rod(g, at(-.13, boxAt + dy, side * .15), at(-.124, boxAt + dy, side * .15), .0065, '#a58a55', 8)
+  for (const [k, path] of wires.slice(0, 2).entries()) {
+    const from = path.getPointAt(.1 + k * .07), foot = new T.Vector3(...at(-.15, boxAt + .055, side * (.135 + k * .03)))
+    const mid = from.clone().lerp(foot, .5)
+    mid.y -= .06 + k * .025
+    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([from, mid, foot]), 14, .005, 5), sheath(sheaths[k * 3])))
   }
 }
 

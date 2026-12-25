@@ -16,6 +16,7 @@ import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
 import { doorWriting } from '../../../../components/signs/door-column'
 import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
+import panelFaceUrl from './art/lo-heung-chai.webp?url'
 import { weather } from '../../../../materials/weathering'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
@@ -270,19 +271,20 @@ function board(o: T.Group, w: number, h: number, px: number, seed: number, paint
   for (const x of [-w / 2 + .02, w / 2 - .02]) box(part, [x, h / 2 - .02, depth + .006], [.012, .012, .008], '#55514a')
 }
 
-const panelFace = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => {
-  const g = c.createRadialGradient(60, 300, 20, 150, 420, 560)
-  g.addColorStop(0, '#ff9a22'); g.addColorStop(.42, '#b45514'); g.addColorStop(1, '#2e1006')
-  c.fillStyle = g; c.fillRect(0, 0, W, H)
-  const red = '#8c0d08'
-  ;[...'\u{8001}\u{9999}\u{9f4b}\u{58eb}\u{591a}'].forEach((t, i) => ink(c, t, 106, 104 + i * 180, 148, r, red, 9))
-  ;[...'\u{9999}\u{7159}\u{6c7d}\u{6c34}\u{5564}\u{9152}\u{9ebb}\u{96c0}\u{79df}\u{8cc3}'].forEach((t, i) => ink(c, t, 241, 72 + i * 86, 72, r, red, 3))
-  ;[...'\u{8def}\u{724c}'].forEach((t, i) => ink(c, t, 330, 610 + i * 120, 88, r, red, 5))
-  age(c, W, H, r, 200, 'rgba(50,22,6,.1)')
-}, .03, '#2a130a', 0, .3)
-// The lit panel in its steel case.
+// The lit panel in its steel case. The face is a painted picture: tools-project/signs/guide-lo-heung-chai.mjs.
+let panelMap: T.Texture | undefined
 function shopPanel(o: T.Group) {
-  panelFace(o)
+  if (!panelMap) {
+    panelMap = new T.TextureLoader().load(panelFaceUrl)
+    panelMap.colorSpace = T.SRGBColorSpace
+    panelMap.anisotropy = 8
+  }
+  box(o, [0, 0, .015], [.44, 1.02, .03], '#2a130a')
+  // Acrylic over two tubes: it glows by itself and keeps a soft shine.
+  const face = new T.Mesh(new T.PlaneGeometry(.428, 1.008), new T.MeshStandardMaterial({
+    map: panelMap, color: '#5a5048', roughness: .28, emissive: '#ffd9ac', emissiveMap: panelMap, emissiveIntensity: .24 }))
+  face.position.z = .033
+  o.add(face)
   lightboxCase(o, .44, 1.02, .05)
 }
 
@@ -335,7 +337,8 @@ function letterBoxes(o: T.Group) {
 export const studySpots = {
   notice1: { side: -1, face: 1.5, y: 1.62, z: warningZ, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
-  shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
+  // It hangs on the window posts, clear of their iron corner straps.
+  shopPanel: { side: 1, face: .904, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
   window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true, lift: .12 },

@@ -49,3 +49,14 @@ export function label(words: string, ink: string, paper = '#ded6bc') {
     age(c, r, w, h, .8)
   }) }))
 }
+
+// Upright faces that look away from the lamps get almost no light and read as black holes. A little of their own
+// colour given back keeps them in step with the tiles beside them.
+export function lifted(source: T.Material, share = .16) {
+  return material('or-lifted' + source.uuid + share, () => {
+    const m = (source as T.MeshStandardMaterial).clone()
+    m.emissive.copy(m.color).multiplyScalar(share)
+    m.emissiveMap = m.map
+    return m
+  })
+}

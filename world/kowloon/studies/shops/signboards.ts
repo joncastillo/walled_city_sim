@@ -2,6 +2,8 @@ import { signFixings } from '../../../../components/signs/fixings'
 import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
+import jambUrl from './signs-art/ng-jamb.webp?url'
+import boxUrl from './signs-art/ng-box.webp?url'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
 // Lettering is drawn on canvas; no photograph ships.
@@ -333,22 +335,8 @@ export function jambSign(narrow = false) {
   const g = new T.Group()
   const tall = narrow ? 1.45 : 1.72, boardAt = narrow ? [0, .79] as const : [-.29, .98] as const
   const boxWide = narrow ? .4 : .82
-  const slab = painted(.27, tall, 220, (c, w, h) => {
-    c.fillStyle = '#b9b6aa'
-    c.fillRect(0, 0, w, h)
-    const r = random(9)
-    for (let i = 0; i < 70; i++) {
-      c.strokeStyle = r() < .5 ? '#6f6c6230' : '#e6e3d640'
-      c.lineWidth = 1 + r() * 3
-      c.beginPath()
-      let x = r() * w, y = r() * h
-      c.moveTo(x, y)
-      for (let j = 0; j < 4; j++) c.lineTo(x += (r() - .5) * 60, y += r() * 60)
-      c.stroke()
-    }
-    c.fillStyle = '#1b1a17'
-    for (const [i, ch] of [...'\u5433\u7d39\u660e\u7259\u79d1'].entries()) glyph(c, ch, w / 2, h * .098 + i * h * .172, w * .72, h * .13)
-  }, 77)
+  const wood = picture(jambUrl)
+  const slab = new T.Mesh(new T.PlaneGeometry(.27, tall), new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 1.5, roughness: .7 }))
   box(g, [boardAt[0], boardAt[1], .022], [.3, tall + .04, .044], '#8d897d')
   slab.position.set(boardAt[0], boardAt[1], .0455)
   g.add(slab)
@@ -359,7 +347,7 @@ export function jambSign(narrow = false) {
   top.position.set(narrow ? 0 : .12, narrow ? 2.175 : 2.43, .1)
   g.add(top)
   const [fw, fh] = narrow ? [400, 395] : [620, 300]
-  const face = canvasMap(fw, fh, c => {
+  const face = narrow ? picture(boxUrl) : canvasMap(fw, fh, c => {
     c.fillStyle = '#e4e1d2'
     c.fillRect(0, 0, fw, fh)
     c.fillStyle = '#191714'
@@ -368,7 +356,7 @@ export function jambSign(narrow = false) {
     weather(c, fw, fh, 23, .9)
   })
   box(top, [0, 0, 0], [boxWide + .04, .43, .12], '#8f8b7e')
-  const lit = new T.MeshStandardMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .42, roughness: .4 })
+  const lit = new T.MeshStandardMaterial({ map: face, color: '#8a857a', emissive: '#ffedcb', emissiveMap: face, emissiveIntensity: .26, roughness: .3 })
   const panel = new T.Mesh(new T.PlaneGeometry(boxWide, .395), lit)
   panel.position.z = .0615
   top.add(panel)
@@ -396,6 +384,19 @@ export function jambSign(narrow = false) {
   if (narrow) wire(g, [[-.18, 2.22, .05], [-.21, 2.0, .09], [-.19, 1.7, .05], [-.16, 1.52, .05]], .005)
   else looseFlex(g)
   return g
+}
+
+const pictures = new Map<string, T.Texture>()
+// The dentist's lettering is painted pictures: tools-project/signs/guide-dentist-ng.mjs.
+function picture(url: string) {
+  let map = pictures.get(url)
+  if (!map) {
+    map = new T.TextureLoader().load(url)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+    pictures.set(url, map)
+  }
+  return map
 }
 
 // The lamp over the door: opal glass in a rusted iron cage, leaning out wider at the top, its tube showing

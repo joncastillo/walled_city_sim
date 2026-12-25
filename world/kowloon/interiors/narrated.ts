@@ -43,7 +43,10 @@ const same: Record<string, string[]> = {
   'room-needle-cart': ['needleCart'],
   'room-clinic-bits': ['clinicBits'],
   'room-sleeping-loft': ['sleepingLoft'],
+  'room-medcab': ['clinicMedcab', 'surgeryShelf', 'surgcab'],
   'room-consultdesk': ['clinicDesk'],
+  'room-bodychart': ['meridianChart', 'acu-chart', 'surgeryAnatomy', 'surgeryHealth', 'surgeryEyeChart', 'surgchart'],
+  'room-xray': ['surgeryViewer'],
   'room-coat': ['clinicCoat', 'surgcoat'],
   'room-washstand': ['brwashstand', 'clinicWashstand'],
   'room-wallbasin': ['pedsink', 'orsink', 'orbasin'],
@@ -84,10 +87,8 @@ const same: Record<string, string[]> = {
   // The 7/F clinic's own furnishings (components/household/surgery-things).
   'room-blankshelf': ['surgshelf'],
   'room-coil': ['surgcoil'],
-  'room-medcab': ['surgcab', 'clinicMedcab'],
-  'room-bodychart': ['surgchart', 'meridianChart', 'acu-chart'],
   'room-screen': ['brscreen', 'orscreen'],
-  'room-wallframes': ['orframes'],
+  'room-wallframes': ['orframes', 'surgeryPapers'],
 }
 const shared = new Map(Object.entries(same).flatMap(([id, kinds]) => kinds.map(kind => [kind, id] as const)))
 

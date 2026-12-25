@@ -1,30 +1,34 @@
 import type { Fitting } from '../module'
 
-// The doctor's desk and chair, the case shelf, the body chart, a coat, the couch and the television for those waiting.
+// The doctor's desk and chair, the drug cabinet, the couch and examining table, the stock shelf, the basin with the
+// diploma over it, a film viewer, a beam scale, the printed charts and the television for those waiting.
 export const clinic: Fitting = {
   name: 'Clinic',
   items: [
     // On the washroom block's east face: on the north wall the coat's hem ran into the desk.
-    ['surgcoat', 1.2, 2.78, 'w', 0, 0],
+    ['surgcoat', 1.2, 2.66, 'w', 0, 0],
     ['surgcab', 2.05, 0, 'n', 0, 0],
-    ['consultdesk', 1.75, 0.3, 'n', 1.05, 0.56],
+    ['consultdesk', 1.75, 0.3, 'n', 1.05, 0.56, 0, 'clinicDesk'],
     ['surgchart', 2.76, 0, 'n', 0, 0],
     ['tvlegs', 3.05, 0.0, 'n', 0.55, 0.8],
-    ['stool', 2.98, 0.78, 'n', 0.3, 0.3],
-    ['wallclock', 3.2, 0, 'n', 0, 0],
-    ['couch', 2.4, 3.05, 's', 1.8, 0.75],
+    ['stool', 2.98, 0.78, 'n', 0.3, 0.3, 0, 'clinicStool'],
+    ['wallclock', 3.2, 0, 'n', 0, 0, 0, 'clinicClock'],
+    ['couch', 2.4, 3.05, 's', 1.8, 0.75, 0, 'clinicCouch'],
     ['examtable', 2.35, 1.2, 'n', 0.68, 0.44],
-    ['surgshelf', 3.35, 0.35, 'e', 0, 0],
-    // One by the examining table, clear of the waiting stool, and a spare by the couch.
+    ['surgshelf', 3.35, 0.43, 'e', 0, 0],
+    // One by the examining table, clear of the waiting stool, and a spare between the table and the couch, clear of the beam scale.
     ['surgdrip', 3.06, 1.45, 'n', 0.3, 0.3],
-    ['surgdripspare', 3.06, 2.36, 'n', 0.3, 0.3],
-    ['swivelchair', 2.25, 0.75, 'n', 0.34, 0.34],
-    ['wallframes', 0, 1.3, 'w', 0, 0],
-    ['wallbasin', 0, 1.25, 'w', 0, 0],
-    ['hatchwin', 0.55, 0, 'n', 0, 0],
-    // Between the basin and the washroom block: further north the open door hid it.
-    ['surgcoil', 0, 1.9, 'w', 0, 0],
-    ['xray', 0, 0.95, 'w', 0, 0],
+    ['surgdripspare', 2.5, 2.36, 'n', 0.3, 0.3],
+    ['swivelchair', 2.25, 0.75, 'n', 0.34, 0.34, 0, 'clinicChair'],
+    ['wallframes', 0, 1.75, 'w', 0, 0, 0, 'surgeryPapers'],
+    ['wallbasin', 0, 1.75, 'w', 0, 0, 0, 'orbasin'],
+    ['xray', 0, 0.98, 'w', 0, 0, 0, 'surgeryViewer'],
+    ['weighscale', 3.35, 2.35, 'e', 0.5, 0.36, 0, 'surgeryScale'],
+    ['eyechart', 1.2, 3.24, 'w', 0, 0, 0, 'surgeryEyeChart'],
+    ['healthposter', 2.68, 3.48, 's', 0, 0, 0, 'surgeryHealth'],
+    ['calendar', 3.35, 3.02, 'e', 0, 0, 0, 'surgeryCalendar'],
+    // Between the door's swing and the film viewer: the washroom block takes the west wall from 2.23 on.
+    ['surgcoil', 0, 0.53, 'w', 0, 0],
     ['surgfan', 2.1, 1.1, 'n', 0, 0],
     ['tubelight', 2.4, 2.4, 'n', 0, 0],
     ['doctor', 1.5, 1.15, 'w', 0.4, 0.4],

@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, rod, wire } from '../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
 import { sweetJar } from '../../../../components/props/sweet-jar'
+import { snackPacket } from '../../../../components/retail/snack-packet'
 
 // Many small identical things become one instanced mesh each, to keep draw calls low on phones.
 export function scatter(parent: T.Object3D, geometry: T.BufferGeometry, material: T.MeshStandardMaterial,
@@ -65,16 +66,24 @@ export function snacks(room: T.Group, top: number) {
   const rail = new T.Group()
   rod(rail, [-.4, 0, 0], [.4, 0, 0], .006, '#6a6a64', 8)
   for (const x of [-.4, .4]) rod(rail, [x, 0, 0], [x, 0, -.03], .005, '#6a6a64', 6)
-  const art = ['#d9372b', '#e0a520', '#2f7d4a', '#2d5fa8', '#d9372b', '#e4d9b4', '#e0a520']
-  art.forEach((c, i) => {
-    const x = -.34 + i * .115
+  // Seven across, and under three of them a second packet clipped to the one above, as sellers string them.
+  for (let i = 0; i < 7; i++) {
+    const x = -.34 + i * .114
     wire(rail, [[x, 0, 0], [x + .012, -.012, 0], [x, -.026, .003], [x - .008, -.018, .006]], .0022, '#6a6a64')
-    box(rail, [x, -.035, 0], [.03, .014, .012], '#2a2723')
-    const pack = box(rail, [x, -.13, 0], [.085, .19, .022], new T.MeshStandardMaterial({ color: c, roughness: .45, metalness: .25 }))
-    pack.rotation.z = ((i * 5) % 3 - 1) * .03
-    box(rail, [x, -.225, 0], [.088, .008, .016], '#c9c4b4')
-  })
-  rail.position.set(3.0, 1.95, .36) // On the front edge of the shelves, not among the cartons on them.
+    box(rail, [x, -.033, 0], [.028, .014, .012], '#2a2723')
+    const pack = snackPacket(i * 5 + 1, i + 1)
+    pack.position.set(x, -.036, 0)
+    pack.rotation.set(0, ((i * 3) % 5 - 2) * .07, ((i * 5) % 3 - 1) * .035)
+    rail.add(pack)
+    if (i % 3) continue
+    box(rail, [x, -.211, 0], [.018, .016, .008], '#2a2723')
+    const under = snackPacket(i * 5 + 1, i + 9)
+    under.position.set(x + .003, -.214, 0)
+    under.rotation.set(0, ((i * 2) % 3 - 1) * .12, -.04)
+    rail.add(under)
+  }
+  // On the front edge of the shelves, past the string of chips so neither hides the other.
+  rail.position.set(3.98, 1.95, .37)
   room.add(rail)
   said('shop-snack-packets')
 }

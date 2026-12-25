@@ -1,8 +1,9 @@
-// Two painted boards on iron brackets by the east window, holding the clinic's spare stock: cartons and bottles with
+// Three painted boards on iron brackets by the east window, holding the clinic's spare stock: cartons and bottles with
 // printed labels, paper dose envelopes, an ampoule box, gauze and bandage. Back to the wall at z 0, floor at y 0.
 // The boards and their heights follow the drawn prop it replaces; what stands on them is inferred.
 import * as T from 'three'
 import { flat, Parts, type XYZ } from '../../props/parts'
+import { pressureGauge } from '../surgery'
 import { bottle, carton, painted, shade } from './kit'
 
 const wide = .62, deep = .2, thick = .022, gap = .002
@@ -25,7 +26,7 @@ function envelopes(p: Parts, [x, y, z]: XYZ, n: number) {
 }
 
 export function shelf() {
-  const p = new Parts(), upper = 1.72, lower = 1.35
+  const p = new Parts(), upper = 1.72, lower = 1.35, gaugeBoard = 2.05
   board(p, upper); board(p, lower)
   const z = gap + deep * .55
 
@@ -60,6 +61,10 @@ export function shelf() {
     if (i === 2) p.box(flat('#ddd8c6', 1), [.018, .0015, .04], [x + .012, lower + .0828, z + out + .012], .0005)
   }
   carton(p, [.235, lower, z - .058], [.11, .06, .04], 13, -.08)
+
+  // A third board above, for the pressure gauge in its case: the television stands below.
+  board(p, gaugeBoard)
+  pressureGauge(p, -.1, gaugeBoard)
 
   const g = p.group()
   // Years of dust shadow on the wall, and each board's own shade under it.
