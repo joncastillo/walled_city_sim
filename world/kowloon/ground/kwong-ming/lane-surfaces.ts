@@ -576,34 +576,80 @@ function ironFrames(o: T.Group) {
       const q = random(seed)
       c.fillStyle = colour; c.fillRect(0, 0, 128, 512)
       for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? `rgba(10,10,12,${.12 + q() * .25})` : `rgba(190,196,196,${.08 + q() * .18})`; c.fillRect(q() * 128, q() * 512, 2 + q() * 7, 14 + q() * q() * 140) }
-      for (let i = 0; i < 150; i++) {
-        const x = q() * 128, y = q() * 512, R = 1 + q() * q() * q() * 17
-        for (const [fill, k] of [['#8a5232', 1.5], [i % 3 ? '#3c2014' : '#683418', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1 + q()), q() * .4, 0, 7); c.fill() }
+      // Rust breaks through in ragged patches of many small bites, a stained edge round each. The sheet is stretched
+      // along the pipe, so the bites are drawn squat.
+      for (let i = 0; i < 70; i++) {
+        const x = q() * 128, y = q() * 512, R = 2 + q() * q() * 15
+        const bites = Array.from({ length: 6 + Math.round(R * 2) }, () => [x + (q() - .5) * R * 2.4, y + (q() - .5) * R * 1.5 + (q() - .5) * q() * R * 3, 1 + q() * R * .4])
+        for (const [fill, grow] of [['rgba(138,82,50,.5)', 1.7], [i % 3 ? '#3c2014' : '#5e3018', 1]] as const) {
+          c.fillStyle = fill
+          for (const [bx, by, br] of bites) { c.beginPath(); c.ellipse(bx, by, br * grow, br * grow * .5, 0, 0, 7); c.fill() }
+        }
       }
       for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(8,6,4,.4)' : 'rgba(156,138,112,.3)'; c.fillRect(q() * 128, q() * 512, 1.6, 1.6) }
     })
     map.wrapS = map.wrapT = T.RepeatWrapping
     return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
   }
+  // A screwed socket: a short sleeve with a raised lip at each end.
+  const fitting = stoneFinish('#453a32', .55), clipIron = stoneFinish('#4a3326', .6)
+  const socket = (a: T.Vector3, b: T.Vector3, t: number, radius: number) => {
+    const along = b.clone().sub(a).normalize(), at = a.clone().lerp(b, t)
+    const span = (from: number, to: number, fat: number) => rod(o, at.clone().addScaledVector(along, from).toArray(), at.clone().addScaledVector(along, to).toArray(), radius * fat, fitting, 16)
+    span(-.022, .022, 1.2)
+    for (const s of [-1, 1]) span(s * .022 - .004, s * .022 + .004, 1.34)
+  }
+  const skins = ['#2e353d', '#4a5660', '#6a4434', '#384450'].map((colour, i) => painted(colour, 480 + i))
   for (let i = 0; i < 9; i++) {
     const y = 2.3 + r() * .42, z = .08 + r() * .2
-    rod(o, [-.62 * sx, y + (r() - .5) * .14, z], [.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08], .012 + r() * .018, ['#14181e', '#3c4652', '#5a3426', '#1d2530'][i % 4])
+    const a = new T.Vector3(-.62 * sx, y + (r() - .5) * .14, z), b = new T.Vector3(.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08)
+    const radius = .012 + r() * .018, skin = skins[i % 4]
+    rod(o, a.toArray(), b.toArray(), radius, skin, 16)
+    // A screwed socket at each cut end and one along the run.
+    for (const t of [.012, .3 + (i % 5) * .1, .988]) socket(a, b, t, radius)
   }
   for (let i = 0; i < 22; i++) {
     const x = -.55 + r() * 1.1, y = 2.3 + r() * .4, z = .1 + r() * .18
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
-  // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, painted(colour, 464 + Math.round(x * 20)), 16)
+  // Heavy risers stand proud of the screen, held off the door and screen rails by saddle clips (on the door rails they sit over the rivet heads). The pair over the door
+  // stand clear of its sill on floor flanges; the one by the screen turns back into the sheet below it.
+  const k = door.scale.x, face = (z: number) => door.position.z + z * door.scale.z
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) {
+    const skin = painted(colour, 464 + Math.round(x * 20)), overDoor = x > -.4
+    // The sill comes .12 out from the door's own plane; a flange on the floor must clear it.
+    const z = overDoor ? face(.12) + radius * 1.6 + .003 : .15
+    const a = new T.Vector3(x, overDoor ? .002 : .8, z), b = new T.Vector3(x + (r() - .5) * .05, 2.55 + r() * .2, z + .01)
+    rod(o, a.toArray(), b.toArray(), radius, skin, 20)
+    const along = (y: number) => a.clone().lerp(b, (y - a.y) / (b.y - a.y))
+    for (const y of [1.25, 1.95, 2.4]) socket(a, b, (y - a.y) / (b.y - a.y), radius)
+    if (overDoor) rod(o, [x, .002, z], [x, .022, z], radius * 1.6, clipIron, 16)
+    else {
+      const wall = face(.04)
+      const bend = new T.QuadraticBezierCurve3(a.clone(), new T.Vector3(x, .66, .15), new T.Vector3(x, .62, wall))
+      const elbow = new T.Mesh(new T.TubeGeometry(bend, 16, radius, 20), skin)
+      o.add(elbow)
+      rod(o, [x, .62, wall], [x, .62, wall + .012], radius * 1.7, clipIron, 16)
+    }
+    // Each clip: a strap round the pipe, a stud back to the rail and its screwed foot plate.
+    for (const [y, rail] of overDoor ? [[.82, .047], [1.6, .047], [2.16, .047]] : [[.72, .045], [1.75, .045], [2.25, .045]]) {
+      if (y * k < a.y) continue
+      const at = along(y * k), back = face(rail)
+      const strap = new T.Mesh(new T.TorusGeometry(radius + .003, .004, 8, 24), clipIron)
+      strap.rotation.x = Math.PI / 2
+      strap.position.copy(at)
+      o.add(strap)
+      rod(o, [at.x, at.y, back], [at.x, at.y, at.z - radius - .002], .007, clipIron, 10)
+      box(o, [at.x, at.y, back + .003], [.05, .026, .005], clipIron)
+      for (const s of [-1, 1]) rod(o, [at.x + s * .017, at.y, back + .005], [at.x + s * .017, at.y, back + .009], .0045, '#8a847a', 8)
+    }
+  }
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
-    rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
-  }
-  // Sockets join the lengths and iron saddles hold the risers to the wall.
-  for (const x of [-.5, -.2, -.06]) for (const y of [1.02, 1.7, 2.3]) {
-    rod(o, [x, y - .028, .152], [x, y + .028, .152], .04, '#232b36', 12)
-    box(o, [x, y + .08, .135], [.11, .024, .06], '#3a302a')
-    for (const s of [-1, 1]) box(o, [x + s * .045, y + .08, .168], [.012, .012, .008], '#8a847a')
+    const a = new T.Vector3(-.64 + r() * .5, y, z), b = new T.Vector3(.05 + r() * .58, y + .1 + r() * .34, z - r() * .07)
+    const radius = .008 + r() * .014, skin = skins[i % 3]
+    rod(o, a.toArray(), b.toArray(), radius, skin, 12)
+    for (const t of [.015, .985]) socket(a, b, t, radius)
   }
   // Loose cable loops hang in the gaps and trail down the wall.
   for (let i = 0; i < 30; i++) {
@@ -618,7 +664,7 @@ function ironFrames(o: T.Group) {
     // Two rusty straps pass behind it and are screwed to the post either side, with a wire end left twisted round one.
     const z = sign.position.z - .002
     for (const y of [1.6, 1.3]) {
-      box(o, [.49, y, z], [.22, .022, .004], '#5a3e2a')
+      box(o, [.49, y, z], [.22, .022, .004], clipIron)
       for (const s of [-1, 1]) box(o, [.49 + s * .095, y, z + .003], [.012, .012, .006], '#8a7662')
     }
     wire(o, [[.57, 1.6, z + .006], [.605, 1.55, z + .03], [.585, 1.47, z + .02], [.62, 1.4, z + .012]], .0022, '#6a5a48')
