@@ -37,6 +37,9 @@ const made = new Map<string, T.Material>()
 // What each weathered finish was made from, so a second layer joins the first in one program.
 const layers = new WeakMap<T.Material, { base: T.Material, key: string, glsl: string, uniforms: Record<string, T.Texture> }>()
 
+/** The finish a weathered one was made from, or the finish itself if it has no wear. */
+export const finishUnder = (material: T.Material) => layers.get(material)?.base ?? material
+
 export function weathered<M extends T.Material>(source: M, key: string, glsl: string, uniforms: Record<string, T.Texture> = {}): M {
   const under = layers.get(source)
   if (under) return weathered(under.base as M, under.key + key, under.glsl + '{' + glsl + '}', { ...under.uniforms, ...uniforms })

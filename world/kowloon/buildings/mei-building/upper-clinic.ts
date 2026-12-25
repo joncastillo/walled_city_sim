@@ -33,9 +33,11 @@ export function upperClinicRoom(parent: T.Object3D) {
     holes: [{ u: [wide - south.to, wide - south.from], h: [south.sill, south.head] }],
     marks: [{ kind: 'rub', u: .9, h: .85, w: 1.4, t: .22 }] }
   const washSide: Face = { from: [wcEast, deep], to: [wcEast, wcNorth - .004], seed: 727,
-    marks: [{ kind: 'hands', u: .7, h: .25, w: .9, t: .55 }] }
+    // The shower behind has soaked through the foot of this partition.
+    marks: [{ kind: 'seep', u: .75, h: .32, w: .9, t: .75 }, { kind: 'damp', u: .9, h: .18, w: .45, t: .3 }, { kind: 'hands', u: .7, h: .25, w: .9, t: .55 }] }
   const washFront: Face = { from: [wcEast + .004, wcNorth], to: [0, wcNorth], seed: 733, holes: [{ u: [wcFrom, wcTo], h: [0, doorHead] }],
-    marks: [{ kind: 'hands', u: wcTo + .08, h: 1.1, w: .22, t: .4 }, { kind: 'hands', u: .1, h: .2, w: .3, t: .5 }] }
+    marks: [{ kind: 'hands', u: wcTo + .08, h: 1.1, w: .22, t: .4 }, { kind: 'hands', u: .1, h: .2, w: .3, t: .5 },
+      { kind: 'seep', u: wcTo + .12, h: .22, w: .4, t: .5 }] }
   const west: Face = { from: [0, wcNorth], to: [0, 0], seed: 739,
     marks: [{ kind: 'hands', u: .5, h: .7, w: .5, t: .5 }, { kind: 'grease', u: 1.3, h: 1.0, w: .3, t: .3 }] }
   const area: Area = { size: [wide, deep], rects: [[0, wide, 0, wcNorth], [wcEast, wide, wcNorth, deep]] }
