@@ -231,7 +231,7 @@ UPDATE = ("cd /workspace/fable/game && git fetch -q --depth 1 origin " + BRANCH 
 
 HELPER_RUN = r'''#!/bin/bash
 # The project's contributor helper on a rented machine. The busy mark lives only as long as the helper does:
-# with no task left the helper ends, and 10 idle minutes later the machine destroys itself.
+# with no task left the helper ends, and 20 idle minutes later the machine destroys itself.
 cd /workspace/helper
 ( while true; do touch /workspace/busy; sleep 30; done ) & HB=$!
 trap 'kill $HB 2>/dev/null' EXIT

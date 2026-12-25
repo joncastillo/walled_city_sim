@@ -281,7 +281,7 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
 1. Agree a price cap with the owner before renting. On 2026-12-23 it was
    USD 0.32 an hour for two RTX 3090 cards. Cheap hosts in China are fine.
    Check the download, upload and storage prices too.
-2. Set the machine to destroy itself after 10 minutes idle (owner, 2026-12-26; it was 20).
+2. Set the machine to destroy itself after 20 minutes idle.
 3. Run one Blender bake on each card. Two bakes on one card take about as
    long as running them one after the other.
 4. From China, download models through `hf-mirror.com`.
@@ -322,7 +322,7 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    files, so merges never conflict.
 3. **Rent and set up.** `rent.py N`, then `fleet.py setup`. The checkout leaves out the research
    photos, so workers use only the photos in `public/references`. Machines destroy themselves after
-   10 idle minutes. A machine is ready only when Claude Code and the node modules are in place. If
+   20 idle minutes. A machine is ready only when Claude Code and the node modules are in place. If
    `fleet.py status` shows a machine that never gets ready, read `/workspace/setup.log` on it, remove
    `/workspace/fable/setup.started` and run the setup again.
 4. **Start.** Write one task file per machine in `.local/fable-fleet/task-ID.md` and list its objects
