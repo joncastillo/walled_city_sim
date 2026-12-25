@@ -85,8 +85,7 @@ export function freshStock(g:T.Group,wood:T.Material){
       if(kind!=='choi'){
         said('shop-vegetable-crates')
         const from=g.children.length
-        // The ginger sieve rests on the potatoes, clear of the tray's end wall.
-        if(kind==='potato') potatoHeap(g,x,y+.018,z,{x:.07,z:-.04,radius:.118,under:.082})
+        if(kind==='potato') potatoHeap(g,x,y+.018,z)
         else heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
         // A separate draw sequence, so dressing one tray does not reshuffle the next.
         if(kind==='onion') for(const piece of g.children.slice(from)) repaintPiece(piece,'onionskin')
@@ -112,7 +111,7 @@ export function freshStock(g:T.Group,wood:T.Material){
         }
         //pears>
         said(crop[kind])
-        if(kind==='potato') gingerSieve(g,x+.07,y+.108,z-.04,random(877))
+        if(kind==='potato') gingerSieve(g,x+.085,y+.108,z-.04,random(877))
         said('shop-ginger')
       } else for(let k=0;k<12;k++){
         const bunch=good(g,'choi',[5.25+i*.405+.072*(k%5),y+.05+.05*Math.floor(k/5),z+.1-.02*r()],0,
