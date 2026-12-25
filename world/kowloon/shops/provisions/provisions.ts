@@ -10,6 +10,7 @@ import { teaBricks } from './tea-bricks'
 //tea>
 import { windowStickers } from '../shared/counter-goods'
 import { windowDisplay } from './window-display'
+import { windowJoinery } from './window-joinery'
 //provisions-window>
 import { dressShelf, dressFoot } from '../../../../components/retail/shelf-dressing'
 import { milkPyramid } from './milk-pyramid'
@@ -123,6 +124,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   //<provisions-window
   windowStickers(front)
   windowDisplay(front)
+  windowJoinery(front)
   //provisions-window>
   pane('shop-provisions-window')
   //<provisions-shutter
