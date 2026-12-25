@@ -7,6 +7,17 @@ type XYZ = [number, number, number]
 let leafSkin: T.Material | undefined
 const skin = () => leafSkin ??= new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .75 })
 
+// One blade, a unit long: the stalk, three widths up each edge, the midrib and a drooping tip. Triples are x, y, z.
+const blade: XYZ[] = [[0, 0, 0],
+  [-.17, .2, .06], [0, .22, 0], [.17, .2, .06],
+  [-.26, .46, .075], [0, .49, -.015], [.26, .46, .075],
+  [-.15, .75, .01], [0, .76, -.07], [.15, .75, .01],
+  [0, 1.04, -.19]]
+const faces = [0, 1, 2, 0, 2, 3,
+  1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3,
+  4, 7, 8, 4, 8, 5, 5, 8, 9, 5, 9, 6,
+  7, 10, 8, 8, 10, 9]
+
 // Pointed leaves folded along the midrib, as one mesh.
 function leaves(spots: { at: T.Vector3, size: number, seed: number }[], tones: string[]) {
   const positions: number[] = [], colors: number[] = [], index: number[] = []
@@ -16,15 +27,17 @@ function leaves(spots: { at: T.Vector3, size: number, seed: number }[], tones: s
     for (let i = 0; i < 3; i++) r()
     m.makeRotationFromEuler(new T.Euler(-.9 + r() * 1.8, r() * 6.28, -.6 + r() * 1.2, 'YXZ'))
     c.set(tones[Math.floor(r() * tones.length)]).multiplyScalar(.75 + r() * .5)
-    const base = positions.length / 3
-    // Stalk end, two shoulders, midrib and tip.
-    for (const [x, y, z] of [[0, 0, 0], [-.34, .42, .1], [0, .5, -.02], [.34, .42, .1], [0, 1, -.08]]) {
-      v.set(x * size, y * size, z * size).applyMatrix4(m).add(at)
+    // One leaf in nine has yellowed or dried.
+    if (n % 9 === 4) c.lerp(new T.Color('#8a7438'), .55)
+    const base = positions.length / 3, broad = .85 + r() * .4
+    for (const [x, y, z] of blade) {
+      v.set(x * size * broad, y * size * 1.12, z * size).applyMatrix4(m).add(at)
       positions.push(v.x, v.y, v.z)
-      const shade = x ? 1 : .84
+      // A pale midrib and a darker heel.
+      const shade = (x ? 1 : 1.22) * (.8 + .2 * Math.min(1, y * 2))
       colors.push(c.r * shade, c.g * shade, c.b * shade)
     }
-    for (const t of [0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]) index.push(base + t)
+    for (const t of faces) index.push(base + t)
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))

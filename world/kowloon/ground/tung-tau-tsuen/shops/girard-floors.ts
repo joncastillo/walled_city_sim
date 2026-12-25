@@ -54,7 +54,7 @@ function centre(g: T.Group) {
   // rm-bush-left and gp-creeper: a big olive bush in a high planter, growing out from the balcony.
   g.add(planter(-.02, .5, 1.43, .5, .82, '#8a5a40', false))
   for (const x of [.04, .44]) rod(g, [x, .12, .66], [x, 1.245, .66], .014, aged('#6a5440'), 6)
-  g.add(shrub([.22, 1.38, .68], [.46, .9, .3], 620, 853, olive))
+  g.add(shrub([.22, 1.38, .68], [.46, .9, .3], 840, 853, olive))
   // gp-lower-leaves: trailing below the green ledge.
   // They hang from a rod held out past the roof sheet of the cage below.
   g.add(trailing(-.04, .5, .1, 1.12, .6, 855))
@@ -66,7 +66,7 @@ function centre(g: T.Group) {
   g.add(planter(1.0, 1.5, .94, .5, .7, '#6a5a48'))
   box(g, [1.22, .637, .86], [.6, .024, .19], aged('#4a3c2e'))
   pots(g, .94, 1.5, .649, .86, 3, 9, .9)
-  g.add(shrub([1.22, .92, .62], [.36, 1.0, .34], 760, 859))
+  g.add(shrub([1.22, .92, .62], [.36, 1.0, .34], 1040, 859))
   g.add(trailing(.98, 1.48, .62, .97, .42, 861, ['#3d5a2e', '#4c6a34']))
   g.add(casement(1.0, 1.45, 1.1, 2.1, '#6f8a78', 863, { open: true, lights: 2 }))
 }

@@ -23,12 +23,25 @@ function sheet(color: string, rough = .8, metal = .15) {
   return made
 }
 
-// Thin runs of rust and damp on a face at depth z, hanging from height top. They stand clear of the face.
+let stain: T.Material | undefined
+// Thin runs of rust and damp on a face at depth z, hanging from height top. They stand clear of the face, and fade
+// out toward their feet and edges, so they read as stain and not as anything hung there.
 export function weeps(g: T.Object3D, x0: number, x1: number, top: number, long: number, z: number, seed: number, count = 14) {
-  const r = random(seed)
+  const r = random(seed), tint = new T.Color()
+  stain ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, transparent: true, depthWrite: false })
   for (let i = 0; i < count; i++) {
-    const h = long * (.2 + r() * r() * .8), w = .006 + r() * r() * .03
-    const run = new T.Mesh(new T.PlaneGeometry(w, h, 1, 1), sheet(['#6b4730', '#54402f', '#463f33', '#7a5030'][i % 4], 1, 0))
+    const h = long * (.2 + r() * r() * .8), w = .01 + r() * r() * .045
+    const geo = new T.PlaneGeometry(w, h, 2, 4), at = geo.attributes.position
+    tint.set(['#6b4730', '#54402f', '#463f33', '#7a5030'][i % 4])
+    const colors: number[] = []
+    for (let k = 0; k < at.count; k++) {
+      const down = .5 - at.getY(k) / h, edge = Math.abs(at.getX(k)) > w / 4
+      colors.push(tint.r, tint.g, tint.b, edge ? 0 : .7 * (1 - down) ** .8)
+      // A run wanders as it falls.
+      at.setX(k, at.getX(k) + Math.sin(down * 5 + i) * w * .25 * down)
+    }
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 4))
+    const run = new T.Mesh(geo, stain)
     run.position.set(x0 + w + r() * (x1 - x0 - 2 * w), top - h / 2, z + .0025 + i % 3 * .0004)
     g.add(run)
   }
