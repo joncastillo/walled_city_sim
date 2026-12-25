@@ -4,6 +4,14 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 const shades = new WeakMap<T.Texture, T.MeshBasicMaterial>()
 
+// A new plane covers its whole picture. Keep it to the part 'from' showed, for sheets cut from one painted strip.
+function keepCut(to: T.BufferGeometry, from: T.BufferGeometry) {
+  const was = new T.Box2().setFromPoints(Array.from({ length: from.attributes.uv.count }, (_, i) =>
+    new T.Vector2().fromBufferAttribute(from.attributes.uv as T.BufferAttribute, i)))
+  const size = was.getSize(new T.Vector2()), uv = to.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, was.min.x + uv.getX(i) * size.x, was.min.y + uv.getY(i) * size.y)
+}
+
 /** The shade a lifted sheet throws on the surface behind it, so it sits on the wall instead of floating. It takes
  *  the sheet's own torn outline from its picture. */
 export function sheetShadow(sheet: T.Mesh, width: number, height: number, behind = -.0015) {
@@ -11,6 +19,7 @@ export function sheetShadow(sheet: T.Mesh, width: number, height: number, behind
   let material = shades.get(map)
   if (!material) shades.set(map, material = new T.MeshBasicMaterial({ map, color: '#000000', transparent: true, opacity: .42, alphaTest: .15, depthWrite: false }))
   const shade = new T.Mesh(new T.PlaneGeometry(width * 1.02, height * 1.01), material)
+  keepCut(shade.geometry, sheet.geometry)
   shade.position.set(.006, -.009, behind)
   shade.raycast = () => {}
   sheet.add(shade)
@@ -79,6 +88,7 @@ export function loosen(mesh: T.Mesh, seed: number, curl = .014) {
     at.setZ(i, corner * corner * curl + .0011 * (1 + Math.sin(u * 17 + v * 7 + phase)) + .0007 * (1 + Math.sin(v * 29 + u * 11)))
   }
   geometry.computeVertexNormals()
+  keepCut(geometry, mesh.geometry)
   mesh.geometry.dispose()
   mesh.geometry = geometry
   sheetShadow(mesh, width, height)
