@@ -36,7 +36,7 @@ import { benchLamp, lampPool } from '../../../../components/household/bench-lamp
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
 import { snowScreen } from '../../../../components/household/crt/test-screen'
-import { radio, type RadioStyle } from '../../../../components/household/radio'
+import { radio, radioSizes, radioTop, type RadioStyle } from '../../../../components/household/radio'
 import { repairSign, repairSignBack } from './repair-sign'
 import { box, light, paint, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -62,11 +62,14 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
     piece.rotation.y = yaw
     g.add(piece)
   }
-  const set = (): T.Group => {
+  let made = 0
+  // A stacked set casts a tighter shade, so none of it hangs past the case below.
+  const set = (stacked = false): T.Group => {
     const styles: [RadioStyle, string][] = [['portable', '#2f2f2c'], ['cassette', '#8d8d88'], ['valve', '#5f3a1f'], ['portable', '#9c2f22'], ['cassette', '#33322f'], ['portable', '#cfc6ac']]
     const [style, color] = styles[Math.floor(r() * styles.length)]
-    const piece = radio(style, color), [wide, deep] = { portable: [.32, .13], cassette: [.47, .17], valve: [.43, .25] }[style]
-    piece.add(contactShadow(wide, deep, .0012))
+    const piece = radio(style, color, { stowed: true, worn: true, seed: made++ }), [wide, , deep] = radioSizes[style]
+    piece.add(contactShadow(wide * (stacked ? 1.15 : 1.55), deep * (stacked ? 1.3 : 2.1), .0012))
+    Object.assign(piece.userData, { style, top: radioTop(style) })
     return piece
   }
   said('shop-repair-stall')
@@ -74,10 +77,20 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   repairBench(g)
   //repair-bench>
   said('shop-repair-bench')
-  for (let i = 0; i < 5; i++) put(set(), 2.46 + i * .46, .255, -5.02, (r() - .5) * .3)
-  for (let i = 0; i < 4; i++) put(set(), 2.5 + i * .44, .46 + .02 * (i % 2), -5.06, (r() - .5) * .3)
-  put(set(), 2.42, .845, -5.08, .15)
-  put(set(), 2.46, 1.02, -5.12, -.1)
+  const waiting: T.Group[] = []
+  const stock = (x: number, y: number, z: number, yaw: number, piece: T.Group) => {
+    put(piece, x, y, z, yaw)
+    waiting.push(piece)
+    return piece
+  }
+  // Two rows under the bench, on its lower shelf and the board above it, and two sets stacked on the top.
+  for (let i = 0; i < 5; i++) { const piece = set(); stock(2.46 + i * .46, .255, -5.02, (r() - .5) * .3, piece) }
+  for (let i = 0; i < 4; i++) { const piece = set(); stock(2.5 + i * .44, .505, -5.05, (r() - .5) * .2, piece) }
+  const under = stock(2.42, .845, -5.08, .15, set())
+  stock(2.43, .845 + under.userData.top, -5.09, -.06, set(true))
+  //<radios
+  radioTickets([0, 1, 2, 3, 4, 5, 7, 8, 10].map(i => waiting[i]))
+  //radios>
   said('shop-radios')
   // A set with its back off, in pieces on newspaper.
   //<open-set
@@ -126,7 +139,11 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
         const x = 5.215 + r() * .015, piece = crt(row * 3 + i, faults[row * 4 + i])
         put(piece, x, y, z, -Math.PI / 2 + (r() - .5) * .05)
         shelved.push({ piece, model: (row * 3 + i) % 4, row, slot: i })
-      } else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
+      } else for (let k = 0, rest = 0; k < 2; k++) {
+        const piece = set(k > 0)
+        put(piece, 5.16 + r() * .05, y + rest, z, -Math.PI / 2 + (r() - .5) * .3)
+        rest += piece.userData.top
+      }
     }
   }
   for (const z of [-5.28, -3.12]) box(g, [4.97, 1.25, z], [.05, 2.5, .04], iron)
@@ -144,7 +161,14 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   // The dividing wall carries spares, belts and coils of wire.
   for (const y of [1.5, 1.86, 2.2]) {
     box(g, [3.25, y, south - .12], [2.6, .025, .23], wood)
-    for (let x = 2.1; x < 4.4; x += .3 + r() * .14) put(set(), x, y + .0125, south - .12, Math.PI + (r() - .5) * .25)
+    // Each stands clear of the one before; a set that would pass the end of the board is left out.
+    for (let x = 2.1, edge = 1.95; x < 4.4; x += .3 + r() * .14) {
+      const piece = set(), yaw = Math.PI + (r() - .5) * .25, [wide] = radioSizes[piece.userData.style as RadioStyle]
+      const at = Math.max(x, edge + wide / 2 + .02)
+      if (at + wide / 2 > 4.58) continue
+      put(piece, at, y + .0125, south - .12, yaw)
+      edge = at + wide / 2
+    }
   }
   said('shop-radios')
   for (let i = 0; i < 9; i++) {
@@ -153,9 +177,6 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
     const lay = [r(), r(), r(), r()]
     flexHank(g, i, x, south, size, lay)
   }
-  //<radios
-  radioTickets(g)
-  //radios>
   said('shop-wire-coils')
   put(boxFan(.42, undefined, false), 4.6, 0, south - .12, Math.PI)
   // Its flex trails along the foot of the wall toward the bench.

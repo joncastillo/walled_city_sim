@@ -5,21 +5,22 @@ import { shelfTag } from '../../../../components/retail/shelf-tag'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { pendulumClock } from '../../../../components/household/pendulum-clock'
 import { wallClock } from '../../../../components/household/wall-clock'
+import { radioSizes, type RadioStyle } from '../../../../components/household/radio'
 
 // Each helper dresses one part of the clock, radio and television stall, in the stall's own frame.
 const steel = () => new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
 
-// Each set in for repair carries the customer's tag on a string.
-export function radioTickets(g: T.Group) {
+// Each set in for repair carries the customer's tag on a string, tied round the case and hung down its face.
+export function radioTickets(sets: T.Group[]) {
   const r = random(97)
-  const spots: [number, number, number][] = [[2.46, .41, -4.89], [2.92, .41, -4.89], [3.38, .41, -4.89], [3.84, .41, -4.89], [4.3, .41, -4.89],
-    [2.5, .63, -4.94], [3.38, .63, -4.94], [3.82, .63, -4.94], [2.48, .98, -4.96]]
-  for (const [i, [x, y, z]] of spots.entries()) {
-    wire(g, [[x + .05, y + .01, z - .02], [x + .06, y - .02, z + .006]], .001, '#c9b990')
+  for (const [i, piece] of sets.entries()) {
+    const [wide, high, deep] = radioSizes[piece.userData.style as RadioStyle], front = deep / 2
+    const x = wide * .27, y = high * .42
+    wire(piece, [[x - .012, high - .012, front - .004], [x - .006, high - .004, front + .012], [x, y + .022, front + .02]], .0008, '#c9b990')
     const slip = shelfTag(['\u9673\u5e2b\u5976', '\u963f\u5f37', '\u674e\u751f', '\u4e09\u6a13\u9ec3', '\u5df2\u4fee\u597d'][i % 5], ['$8', '$12', '$5'][i % 3], .062, i % 4 === 3 ? '#d9a09a' : '#e8dab2')
-    slip.position.set(x + .06, y - .036, z + .008)
+    slip.position.set(x, y, front + .021)
     slip.rotation.z = (r() - .5) * .3
-    g.add(slip)
+    piece.add(slip)
   }
 }
 
