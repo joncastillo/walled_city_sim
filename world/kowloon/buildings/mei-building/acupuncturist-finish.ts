@@ -7,6 +7,7 @@ import { sheet } from './rooms/meis-home/surfaces'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { texturise } from '../../../../components/architecture/b1-parts/materials'
 import { wallFinish } from './clinic-walls'
+import { southWall } from './acupuncturist-south-wall'
 import { tag } from '../../../../engine/tag'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -172,7 +173,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   eastWallFoot(g, floor, home.east - lift, [[home.north, door.from - .065], [door.to + .065, outer.north]])
   spareTable(g, floor, home.east - lift, home.north + 3.38)
   cornerLife(g, floor, ceiling, corner)
-  sillLife(g, floor, home, win)
+  southWall(g, { floor, ceiling, west: home.west, east: outer.west, z: home.south, lift, window: win, paint: finish.dado, span: 3.84, tall: 2.56 })
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
@@ -208,34 +209,6 @@ function cornerLife(g: T.Group, floor: number, ceiling: number, corner: Acupunct
     net.rotation.set(0, turn, x < (corner.west + corner.east) / 2 ? Math.PI : Math.PI / 2, 'YXZ')
     g.add(net)
   }
-}
-
-// The window sill: a scallion growing in a tin, the stick that props the casement and the damp run down below.
-function sillLife(g: T.Group, floor: number, home: AcupuncturistShell['home'], win: AcupuncturistShell['window']) {
-  const y = floor + win.sill, z = home.south - .06, x = win.from + .22
-  turned(g, [[0, 0], [.048, 0], [.052, .1], [.046, .1], [.044, .012], [0, .012]], [x, y, z], flat('sill-tin', '#8a8f86', .45, .6))
-  const leaf = flat('sill-leaf', '#4e7a34', .8)
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, lean = .02 + (i % 3) * .018
-    const blade = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(x + Math.cos(a) * .02, y + .07, z + Math.sin(a) * .02),
-      new T.Vector3(x + Math.cos(a) * .03, y + .18, z + Math.sin(a) * .03), new T.Vector3(x + Math.cos(a) * (.04 + lean), y + .2 + (i % 4) * .025, z + Math.sin(a) * lean)), 8, .0042, 5)
-    g.add(new T.Mesh(blade, leaf))
-  }
-  const stick = new T.Mesh(new T.CylinderGeometry(.009, .009, .4, 7).rotateZ(Math.PI / 2), flat('stock-wood', '#5a3c22', .75, 0, 2))
-  stick.position.set(win.to - .3, y + .012, z)
-  stick.rotation.y = .12
-  g.add(stick)
-  const runs = canvasMap(256, 256, c => {
-    const r = random(52)
-    for (let i = 0; i < 20; i++) {
-      const at = 14 + r() * 228, long = 50 + r() * 200, fade = c.createLinearGradient(0, 0, 0, long)
-      fade.addColorStop(0, `rgba(72,52,30,${.3 + r() * .4})`); fade.addColorStop(1, 'rgba(72,52,30,0)')
-      c.fillStyle = fade; c.fillRect(at, 0, 2 + r() * 8, long)
-    }
-  })
-  const damp = new T.Mesh(new T.PlaneGeometry(win.to - win.from, .6).rotateY(Math.PI), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
-  damp.position.set((win.from + win.to) / 2, y - .34, home.south - .012)
-  g.add(damp)
 }
 
 // A grocer's wall calendar: a picture head over one month of days, hung from a tin strip.
