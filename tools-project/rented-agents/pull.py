@@ -60,15 +60,19 @@ BARRED = re.compile(r'^(world/kowloon/buildings/kwong-wing/(?!lighting/)|docs-pr
 live = {str(machine['id']): machine for machine in machines()}
 sent = from_tx2.held()      # what the machines sent to the TX2 by themselves
 gone = [mid for mid in sent if mid not in live]
-for mid in list(live) + gone:
+# A machine named by hand may be stopped or destroyed: the commits fetched from it earlier are merged all the same.
+kept = [mid for mid in ids if mid not in live and mid not in gone]
+for mid in list(live) + gone + kept:
     machine = live.get(mid, {'id': mid, 'geolocation': 'machine gone, from its patch on the TX2'})
     if (ids and mid not in ids) or mid in on_helper():
         continue
     ref = 'refs/workers/' + mid
-    direct = mid in live and git('fetch', '-q', 'ssh://root@%s:%s/workspace/fable/game' % (machine['ssh_host'], machine['ssh_port']), '+HEAD:' + ref, ok=True)
+    direct = mid in live and live[mid].get('ssh_host') and git('fetch', '-q', 'ssh://root@%s:%s/workspace/fable/game' % (machine['ssh_host'], machine['ssh_port']), '+HEAD:' + ref, ok=True)
     if not direct and not from_tx2.fetch(mid, ref, sent.get(mid, [])):
-        if mid in live: print(mid, 'could not fetch')
-        continue
+        if FETCH_ONLY or not git('rev-parse', '-q', '--verify', ref, ok=True):
+            if mid in live: print(mid, 'could not fetch')
+            continue
+        print(mid, 'not reachable: merging what was fetched from it earlier')
     if FETCH_ONLY:
         print(mid, 'fetched' if direct else 'fetched from its TX2 patch')
         continue
