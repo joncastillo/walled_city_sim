@@ -528,9 +528,10 @@ function meiShopping() {
       worn(c, r, 256, 256)
     }, .7)
     const bowl = [[0, 0], [.1, .012], [.17, .05], [.2, .11], [.21, .115], [.195, .125]].map(([a, b]) => new T.Vector2(a, b))
-    add(g, new T.LatheGeometry(bowl, 32).rotateX(Math.PI / 2), rattan, [.62, 1.68, .012])
-    add(g, new T.TorusGeometry(.202, .012, 8, 32), rattan, [.62, 1.68, .128])
-    add(g, new T.LatheGeometry(bowl, 28).rotateX(Math.PI / 2).scale(.62, .62, .7), memo('red-basin', () => new T.MeshStandardMaterial({ color: '#96291f', roughness: .25, side: T.DoubleSide })), [.55, 1.4, .012])
+    // The winnowing tray and basin stand against the wall on the kitchen counter's top shelf, past the bags.
+    add(g, new T.LatheGeometry(bowl, 32).rotateX(Math.PI / 2), rattan, [.88, 1.952, .012])
+    add(g, new T.TorusGeometry(.202, .012, 8, 32), rattan, [.88, 1.952, .128])
+    add(g, new T.LatheGeometry(bowl, 28).rotateX(Math.PI / 2).scale(.62, .62, .7), memo('red-basin', () => new T.MeshStandardMaterial({ color: '#96291f', roughness: .25, side: T.DoubleSide })), [1.27, 1.868, .012])
   })
   return g
 }
@@ -609,6 +610,8 @@ export function meisTableTop(g: T.Group, x: number, z: number, w: number, d: num
 // The dark sideboard of the photo's kitchen corner: a patterned front rail, open shelves of stacked bowls and
 // plates, and bottles, tins, a pot and red boxes crowded on top.
 export function meisPantry(x: number, y: number, z: number) {
+  // Narrow enough to hang between the fridge and the kitchen counter; k draws the things on it closer together.
+  const k = .89, wide = .64 * k, side = wide / 2 - .005
   const g = new T.Group(), wood = plain('#3b2016', .9), white = solid('#d9d5c6', .22), blue = solid('#4a6590', .22), red = solid('#a3271d', .3)
   const rail = printed('sideboard-rail', 512, 64, (c, r) => {
     c.fillStyle = '#5a2b1c'; c.fillRect(0, 0, 512, 64); c.strokeStyle = '#b4845a'; c.lineWidth = 3
@@ -619,24 +622,31 @@ export function meisPantry(x: number, y: number, z: number) {
   const bowl = dish([[0, 0], [.025, 0], [.05, .036], [.046, .036], [.022, .007], [0, .007]])
   const plate = dish([[0, 0], [.05, 0], [.072, .012], [.068, .012], [.046, .004], [0, .004]])
   about(g, 'home-steel-tins', () => {
-    for (const lift of [0, -.15, -.29]) slab(g, [.64, .022, .22], [x, y + lift, z], wood, .004)
-    slab(g, [.64, .065, .014], [x, y - .04, z + .106], rail, .003)
-    for (const side of [-.315, .315]) slab(g, [.022, .31, .22], [x + side, y - .145, z], wood, .004)
+    for (const lift of [0, -.15, -.29]) slab(g, [wide, .022, .22], [x, y + lift, z], wood, .004)
+    slab(g, [wide, .065, .014], [x, y - .04, z + .106], rail, .003)
+    for (const end of [-side, side]) slab(g, [.022, .31, .22], [x + end, y - .145, z], wood, .004)
+    // Two iron angle brackets carry it off the floor.
+    const iron = solid('#2c2824', .55, .5)
+    for (const end of [-.21, .21]) {
+      slab(g, [.022, .13, .004], [x + end, y - .366, z - .106], iron, .001)
+      slab(g, [.022, .004, .17], [x + end, y - .303, z - .023], iron, .001)
+      stick(g, [x + end, y - .42, z - .104], [x + end, y - .306, z + .045], .004, iron)
+    }
     for (const [dx, count, shape, color] of [[-.22, 4, bowl, white], [-.1, 5, plate, white], [.05, 3, bowl, blue], [.18, 4, bowl, white]] as const)
-      for (const lift of [-.138, -.278]) for (let i = 0; i < count - (lift < -.2 ? 1 : 0); i++) add(g, shape, color, [x + dx + (lift < -.2 ? .04 : 0), y + lift + i * .014, z + .03])
+      for (const lift of [-.138, -.278]) for (let i = 0; i < count - (lift < -.2 ? 1 : 0); i++) add(g, shape, color, [x + dx * k + (lift < -.2 ? .035 : 0), y + lift + i * .014, z + .03])
     for (let i = 0; i < 2; i++) {
-      slab(g, [.19, .07, .15], [x - .21, y + .048 + i * .092, z], red, .024)
-      slab(g, [.2, .018, .16], [x - .21, y + .089 + i * .092, z], solid('#b9382a', .3), .008)
+      slab(g, [.19, .07, .15], [x - .21 * k, y + .048 + i * .092, z], red, .024)
+      slab(g, [.2, .018, .16], [x - .21 * k, y + .089 + i * .092, z], solid('#b9382a', .3), .008)
     }
     for (const [dx, dz, turn] of [[-.07, -.02, 1], [-.005, .05, 2.6], [.055, -.05, 4]]) {
       const bottled = new T.Group()
       bottle(bottled, 0, 0, turn)
-      bottled.position.set(x + dx, y + .011, z + dz)
+      bottled.position.set(x + dx * k, y + .011, z + dz)
       g.add(bottled)
     }
     for (const [dx, dz, radius, high, color] of [[.11, .04, .03, .1, '#c9c4ae'], [.12, -.05, .037, .16, '#8c7a44'], [.04, .07, .024, .07, '#7a8a70'], [-.11, .07, .022, .055, '#d5cfbd']] as const)
-      tin(g, x + dx, y + .011, z + dz, radius, high, solid(color, .25, .2), 0)
-    add(g, dish([[0, 0], [.062, 0], [.07, .09], [.062, .1], [.02, .12], [.018, .135], [0, .137]]), solid('#b9bab2', .25, .6), [x + .23, y + .011, z])
+      tin(g, x + dx * k, y + .011, z + dz, radius, high, solid(color, .25, .2), 0)
+    add(g, dish([[0, 0], [.062, 0], [.07, .09], [.062, .1], [.02, .12], [.018, .135], [0, .137]]), solid('#b9bab2', .25, .6), [x + .23 * k, y + .011, z])
   })
   return g
 }

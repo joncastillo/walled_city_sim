@@ -100,13 +100,14 @@ export const oldHome: Record<string, () => T.Object3D> = {
   }, .8),
   // The set that stood on the kitchen shelf is now the one on the fridge.
   // Its small fridge is left out too: the family's one fridge is under the television.
-  'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => {
+  // Cut about the counter's middle, as the room places it, with its back parts just proud of the plaster.
+  'mei-kitchen': () => cut(-11.056, 0, -3.975, quarter, g => {
     kitchenCounter(g, g, 0)
     g.getObjectByName('kitchen-set')?.removeFromParent()
     const fridge: T.Object3D[] = []
     g.traverse(o => { if (o.userData.doc === 'home-fridge') fridge.push(o) })
     for (const part of fridge) part.removeFromParent()
-  }).add(meisPantry(-.4, 1.32, -.07)),
+  }).add(meisPantry(-.724, 1.24, -.064)),
   'mei-phone': () => cut(-9.61, 0, .6, quarter, phoneStand, .6),
   'mei-posters': () => cut(-10.11, 0, -.672, 0, g => posters(g)),
   'mei-calendar': () => cut(.07, 0, 2.07, -quarter, g => wallCalendar(g, { x: 0, side: 1, width: 0, y: 0 } as Parameters<typeof wallCalendar>[1], 1)),

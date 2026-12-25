@@ -4,7 +4,8 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
-import { printed, solid, plain, worn } from '../cloth/print'
+import { memo, printed, cloth, solid, plain, worn } from '../cloth/print'
+import { canvasMap } from '../../../materials/canvas-map'
 import { basket } from '../../street/market-stall/stock'
 
 type XYZ = [number, number, number]
@@ -94,21 +95,125 @@ export function gasCylinder() {
   return g
 }
 
-// A round-bottomed iron wok, black inside from years of oil, rusty outside where the flame misses, with a
-// wooden handle and a lifting ear. Its bottom is at y = 0 and the handle points to +X.
+// The wok's skin, laid along its turned profile: the top half of the picture is the inside, from the middle of
+// the bowl (top edge) out to the rim, and the bottom half is the outside, from the rim down to the middle.
+const wokSkin = () => memo('wok-skin', () => {
+  const paint = (rough: boolean) => canvasMap(256, 256, c => {
+    const r = random(771)
+    const band = c.createLinearGradient(0, 0, 0, 256)
+    const stops: [number, string, string][] = rough
+      ? [[0, '#4c4c4c', ''], [.18, '#585858', ''], [.34, '#707070', ''], [.5, '#8c8c8c', ''], [.6, '#c4c4c4', ''], [1, '#d8d8d8', '']]
+      : [[0, '#81776a', ''], [.11, '#6c5d4c', ''], [.22, '#4a3626', ''], [.36, '#2e241d', ''], [.49, '#3a2a20', ''], [.56, '#6a4028', ''], [.72, '#3b2a20', ''], [.85, '#181513', ''], [1, '#100e0d', '']]
+    for (const [at, colour] of stops) band.addColorStop(at, colour)
+    c.fillStyle = band; c.fillRect(0, 0, 256, 256)
+    // Baked oil and, outside, rust where the flame misses.
+    for (let i = 0; i < 520; i++) {
+      const x = r() * 256, y = r() * 256, outside = y > 133
+      c.fillStyle = rough ? 'rgba(' + (i % 2 ? '40,40,40' : '210,210,210') + ',.22)'
+        : outside ? (i % 3 ? 'rgba(148,78,36,.32)' : 'rgba(12,9,7,.45)') : (i % 3 ? 'rgba(22,12,6,.3)' : 'rgba(176,112,52,.24)')
+      c.beginPath(); c.ellipse(x, y, 1 + r() * r() * 9, .6 + r() * r() * 4, 0, 0, 7); c.fill()
+    }
+    // The shovel's strokes: up and down the sides, and round the bottom.
+    for (let i = 0; i < 150; i++) {
+      c.fillStyle = rough ? 'rgba(30,30,30,.3)' : 'rgba(196,184,164,' + (.08 + r() * .16) + ')'
+      if (i % 3) c.fillRect(r() * 256, r() * r() * 90, .8, 6 + r() * 30)
+      else c.fillRect(r() * 256, r() * 70, 8 + r() * 40, .8)
+    }
+  })
+  const map = paint(false), roughnessMap = paint(true)
+  roughnessMap.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({ map, roughnessMap, roughness: 1, metalness: .38, side: T.DoubleSide })
+})
+
+// A round-bottomed iron wok, its bottom scraped to brown-grey and its sides dark with years of oil, rusty outside
+// where the flame misses, with a riveted wooden handle and a lifting ear. Its bottom is at y = 0 and the handle
+// points to +X.
 export function wok() {
-  const g = new T.Group()
-  const iron = printed('wok-iron', 256, 256, (c, r) => {
-    c.fillStyle = '#22201e'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 700; i++) { c.fillStyle = i % 4 ? 'rgba(5,4,3,.5)' : 'rgba(128,78,40,.35)'; c.beginPath(); c.arc(r() * 256, r() * 256, .5 + r() * r() * 7, 0, 7); c.fill() }
-    for (let y = 0; y < 256; y += 9) { c.fillStyle = 'rgba(150,140,125,.07)'; c.fillRect(0, y + r() * 4, 256, 1) }
-  }, .34)
-  Object.assign(iron, { metalness: .55 })
-  add(g, turned([[0, 0], [.055, .004], [.11, .028], [.15, .066], [.172, .102], [.178, .106], [.168, .105], [.146, .07], [.106, .033], [.052, .01], [0, .006]], 40), iron)
-  add(g, flatRing(.174, .0035), iron, [0, .105, 0])
-  tube(g, [[.165, .092, 0], [.215, .11, 0]], .011, iron)
+  const g = new T.Group(), iron = wokSkin(), bare = solid('#6f675c', .34, .6), dark = solid('#2a241f', .45, .55)
+  add(g, turned([[0, 0], [.055, .004], [.11, .028], [.15, .066], [.172, .102], [.178, .106], [.168, .105], [.146, .07], [.106, .033], [.052, .01], [0, .006]], 48), iron)
+  // The rim is handled and knocked bright.
+  add(g, flatRing(.174, .0035), bare, [0, .105, 0])
+  // A skin of oil left in the bottom.
+  add(g, new T.CircleGeometry(.036, 32).rotateX(-Math.PI / 2),
+    new T.MeshStandardMaterial({ color: '#7a5418', transparent: true, opacity: .3, roughness: .05, metalness: .2, depthWrite: false }), [.006, .0085, -.004])
+  for (const z of [-.012, .012]) add(g, new T.SphereGeometry(.0045, 10, 8), bare, [.1575, .089, z])
+  tube(g, [[.165, .092, 0], [.215, .11, 0]], .011, dark)
   tube(g, [[.21, .108, 0], [.315, .142, 0]], .016, wood())
-  add(g, new T.TorusGeometry(.036, .0065, 8, 18, Math.PI).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), iron, [-.17, .1, 0])
+  add(g, new T.CylinderGeometry(.0175, .0175, .014, 14).rotateZ(-1.26), dark, [.217, .11, 0])
+  add(g, new T.SphereGeometry(.016, 12, 8), wood(), [.315, .142, 0])
+  add(g, new T.TorusGeometry(.036, .0065, 8, 18, Math.PI).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), dark, [-.17, .1, 0])
+  return g
+}
+
+// Thin aluminium sheet tacked over a counter board, its front edge turned down. Its top is 3 mm above y = 0 and
+// its front faces +Z. 'flameAt' and 'waterAt' are where the stove and the basin stand, from 0 to 1 along it.
+export function worktop(width: number, depth: number, flameAt = .25, waterAt = .75) {
+  const g = new T.Group(), w = 768, h = Math.round(w * depth / width)
+  const skin = memo('worktop' + [width, depth, flameAt, waterAt].join(), () => {
+    const map = canvasMap(w, h, c => {
+      const r = random(419)
+      c.fillStyle = '#a3a39a'; c.fillRect(0, 0, w, h)
+      for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(232,232,222,.3)' : 'rgba(62,58,50,.2)'; c.fillRect(r() * w, r() * h, 3 + r() * r() * 60, 1) }
+      const stain = (x: number, y: number, size: number, colour: string) => {
+        const fade = c.createRadialGradient(x, y, 0, x, y, size)
+        fade.addColorStop(0, 'rgba(' + colour + ',.5)'); fade.addColorStop(1, 'rgba(' + colour + ',0)')
+        c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+      }
+      // Grease and spilt sauce round the stove, and dirt packed against the wall.
+      for (let i = 0; i < 60; i++) stain(flameAt * w + (r() - .5) * 330, r() * h, 5 + r() * r() * 46, i % 4 ? '96,62,18' : '48,26,10')
+      for (let x = 0; x < w; x += 14) stain(x, r() * 8, 12 + r() * 22, '50,38,22')
+      // Rings left by wet pots and bowls.
+      c.lineWidth = 2.2
+      for (let i = 0; i < 9; i++) { c.strokeStyle = 'rgba(214,218,206,' + (.25 + r() * .35) + ')'; c.beginPath(); c.arc(waterAt * w + (r() - .5) * 280, r() * h, 16 + r() * 36, r() * 6, r() * 6 + 4); c.stroke() }
+      // Cuts from the cleaver in the middle, and the front edge rubbed bright.
+      c.lineWidth = 1
+      for (let i = 0; i < 70; i++) { const x = w * .5 + (r() - .5) * 190, y = h * .62 + (r() - .5) * h * .5; c.strokeStyle = 'rgba(48,44,38,.55)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 8 + r() * 26, y + (r() - .5) * 8); c.stroke() }
+      c.fillStyle = 'rgba(236,234,222,.4)'; c.fillRect(0, h - 9, w, 9)
+      worn(c, r, w, h, .7)
+    })
+    return new T.MeshStandardMaterial({ map, roughness: .42, metalness: .55 })
+  })
+  slab(g, [width, .003, depth], [0, .0015, 0], skin, .001)
+  slab(g, [width, .036, .003], [0, -.015, depth / 2 - .0015], skin, .001)
+  const tack = solid('#4d4a42', .45, .7)
+  for (let i = 0; i < 7; i++) add(g, new T.SphereGeometry(.0042, 8, 6), tack, [(i / 6 - .5) * (width - .04), -.022, depth / 2])
+  return g
+}
+
+// A grubby checked cloth thrown over a front edge. The edge is at the origin, the counter behind it at -Z.
+export function teaCloth() {
+  const weave = cloth('tea-cloth', 128, 256, (c, r) => {
+    c.fillStyle = '#c9c1a9'; c.fillRect(0, 0, 128, 256)
+    c.fillStyle = 'rgba(58,86,120,.55)'
+    for (let x = 14; x < 128; x += 36) c.fillRect(x, 0, 7, 256)
+    for (let y = 10; y < 256; y += 36) c.fillRect(0, y, 128, 5)
+    worn(c, r, 128, 256, 3)
+  }, .25)
+  const path = new T.CatmullRomCurve3([[0, .005, -.075], [0, .006, -.025], [0, .006, .002], [0, -.008, .008], [0, -.08, .007], [0, -.17, .009]].map(p => new T.Vector3(...p as XYZ)))
+  const geometry = new T.PlaneGeometry(.1, 1, 16, 32), at = geometry.attributes.position, uv = geometry.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const t = 1 - uv.getY(i), u = at.getX(i), point = path.getPoint(t), hang = T.MathUtils.smoothstep(t, .42, 1)
+    at.setXYZ(i, u * (1 - hang * .14) + hang * .006, point.y + hang * u * .12, point.z + hang * (.005 + .004 * Math.sin(u * 150)))
+  }
+  geometry.computeVertexNormals()
+  const g = new T.Group()
+  add(g, geometry, weave)
+  return g
+}
+
+// The dirt that splashes and mops leave up the foot of a leg or board: a fading film facing +Z, from y = 0.
+export function footGrime(width: number, height = .16) {
+  const film = memo('foot-grime', () => {
+    const map = canvasMap(128, 64, c => {
+      const r = random(97), fade = c.createLinearGradient(0, 0, 0, 64)
+      fade.addColorStop(0, 'rgba(36,26,16,0)'); fade.addColorStop(.6, 'rgba(36,26,16,.28)'); fade.addColorStop(1, 'rgba(24,18,12,.75)')
+      c.fillStyle = fade; c.fillRect(0, 0, 128, 64)
+      for (let i = 0; i < 160; i++) { c.fillStyle = 'rgba(30,20,10,' + (.2 + r() * .4) + ')'; c.beginPath(); c.arc(r() * 128, 64 - r() * r() * 52, .5 + r() * 2, 0, 7); c.fill() }
+    })
+    return new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .8 })
+  })
+  const g = new T.Group()
+  add(g, new T.PlaneGeometry(width, height), film, [0, height / 2, 0])
   return g
 }
 
