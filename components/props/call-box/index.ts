@@ -67,6 +67,9 @@ export function callBox(number = '5138', width = .21, height = .36, drop = .17) 
   const front = deep + back * 2
   add(slab(outline(width * .76, height * .84), .006, .004, face), 0, 0, front)
   add(new T.Mesh(new T.PlaneGeometry(width * .74, width * .74 * 448 / 256), lettering(number)), 0, 0, front + .0105).castShadow = false
+  // The small round maker's badge above the lettering.
+  add(new T.Mesh(new T.CylinderGeometry(width * .09, width * .09, .004, 18).rotateX(Math.PI / 2), steel), 0, height * .33, front + .012)
+  add(new T.Mesh(new T.TorusGeometry(width * .062, .0016, 6, 18), bake), 0, height * .33, front + .0142)
   for (const y of [height * .462, -height * .462]) add(new T.Mesh(new T.CylinderGeometry(.006, .006, .006, 10).rotateX(Math.PI / 2), steel), 0, y, front)
   // A strap eye on top, the cord it hangs by and the line that loops away beside it.
   add(new T.Mesh(new T.TorusGeometry(.012, .0032, 8, 16), steel), 0, height / 2 + .01, deep / 2)

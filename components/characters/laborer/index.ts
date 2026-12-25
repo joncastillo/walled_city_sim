@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { person, type Clothes, type PersonName } from '../people'
+import { person, mixShapes, HAND_SHAPES, type Clothes, type PersonName } from '../people'
+import { loose } from '../people/holds'
 import { routine, type Action } from '../routine'
 
 const wave = (t: number, speed: number, size: number) => Math.sin(t * speed) * size
@@ -65,6 +66,7 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
   }
   const eye = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3()
   let greeting = 0, near = false, listening = false
+  const held = { L: 0, R: 0 }
   function update(t: number, dt: number, target: T.Vector3) {
     model.worldToLocal(eye.copy(target))
     const close = eye.lengthSq() < 2.2 ** 2
@@ -83,8 +85,11 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
     model.updateMatrixWorld(true)
     self.reach('L', model.localToWorld(left.copy(pose.left)))
     self.reach('R', model.localToWorld(right.copy(pose.right)))
-    self.close('L', pose.gripLeft)
-    self.close('R', pose.gripRight)
+    // From a loose hand towards a fist round a handle as the action grips harder, eased so none snaps shut.
+    for (const [side, amount, seed] of [['L', pose.gripLeft, 3], ['R', pose.gripRight, 9]] as const) {
+      held[side] = T.MathUtils.damp(held[side], amount, 7, Math.min(dt, .5))
+      self.shape(side, mixShapes(loose(seed, t), HAND_SHAPES.wrapThin, held[side]))
+    }
     self.update(t, dt)
   }
   return { name, model, person:self, update, attend(on:boolean) { listening = on } }

@@ -3,6 +3,7 @@ import { loadPeople, person } from '../../../../components/characters/people'
 import { bag, canvasMap, random, T, box, rod, glow, type Shop } from './kit'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { bale, broom, dryHeap, mound } from './spill-fill'
+import { idle } from '../../../../components/characters/people/holds'
 
 // P07: a road-side provisions shop with its stock out on the pavement. Sizes are read against the car beside it.
 // The goods stand within GOODS_DEPTH of the front line, so the pavement stays open.
@@ -257,7 +258,9 @@ export function spillStudy(): Shop {
   shade.position.set(.25, 1.15, -.55)
   g.add(shade)
   // The keeper sits back among the stock, seen from the chest up (study only).
-  const { model, bones } = person('barber', { top: '#3d5f8f', bottom: '#2c2d33' })
+  const keeper = person('barber', { top: '#3d5f8f', bottom: '#2c2d33' })
+  const { model, bones } = keeper
+  for (const side of ['L', 'R'] as const) idle(keeper, side, 17)
   bones.head.rotation.x = -.15
   model.position.set(.98, -.3, -.3)
   model.rotation.y = Math.PI - .35

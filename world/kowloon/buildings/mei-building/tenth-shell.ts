@@ -1,6 +1,7 @@
 // What a 10/F household declares for its own shell, in room metres.
 import type * as T from 'three'
-import type { Area, Face, Floor, Point, Scheme } from './flat-shell'
+import type { Floor } from './flat-floor'
+import type { Area, Face, Point, Scheme } from './flat-shell'
 
 export type Shell = {
   faces: Face[], scheme: Scheme, area: Area, floor: Floor,

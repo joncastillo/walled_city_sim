@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, paint } from '../../../engine/objects'
-import { person, type PersonName } from '../people'
+import { person, mixShapes, HAND_SHAPES, type HandShape, type PersonName } from '../people'
+import { between, loose, pinch } from '../people/holds'
 import { routine, type Action } from '../routine'
 
 const wave = (t: number, speed: number, size: number) => Math.sin(t * speed) * size
@@ -80,15 +81,31 @@ export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58), name
     }
   }
   const tool = new T.Group()
-  tool.position.set(0, -.1, -.02)
   bones.handR.add(tool)
-  if (seated) rod(tool, [0, .01, .03], [0, -.06, -.07], .004, '#1b3037', 7)
-  else {
-    box(tool, [0, -.03, -.03], [.006, .15, .011], paint('#382c23'))
-    for (let i = 0; i < 18; i++) box(tool, [0, -.1 + i * .008, -.046], [.003, .0028, .024], paint('#382c23'))
+  // The pen or comb is pinched between thumb and first finger, and hung from where the tips really meet.
+  const hold = pinch(self, 'R', seated ? .011 : .009), at = between(self, 'R', hold)
+  const index = self.jointsIn('R', 'index', hold), little = self.jointsIn('R', 'little', hold)
+  const thumbward = index[0].clone().sub(little[0]).normalize()
+  if (seated) {
+    // The barrel runs back over the hollow between thumb and first finger; the nib stands clear of the tips.
+    const web = index[0].clone().addScaledVector(thumbward, .016)
+    const along = at.clone().sub(web).normalize()
+    rod(tool, at.clone().addScaledVector(along, -.095).toArray(), at.clone().addScaledVector(along, .022).toArray(), .004, '#1b3037', 9)
+    rod(tool, at.clone().addScaledVector(along, .022).toArray(), at.clone().addScaledVector(along, .034).toArray(), .0015, '#c8b068', 6)
+    // The middle finger lies under the barrel.
+    Object.assign(hold, self.fingerTo('R', 'middle', at.clone().addScaledVector(along, -.008), hold))
+  } else {
+    // Held by the end of its back, the teeth hanging the way the fingers point.
+    const comb = new T.Group(), teeth = new T.Vector3(0, -1, 0).projectOnPlane(thumbward).normalize()
+    comb.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(teeth, thumbward), thumbward, teeth.clone().negate()))
+    comb.position.copy(at)
+    tool.add(comb)
+    box(comb, [0, .058, 0], [.006, .15, .011], paint('#382c23'))
+    for (let i = 0; i < 17; i++) box(comb, [0, .002 + i * .008, -.016], [.003, .0028, .024], paint('#382c23'))
   }
 
   const eye = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3()
+  let shown = loose(1)
   let attending = false, greeting = 0, close = false
   const talk: Action = { name: 'talk', seconds: [1, 1], pose(t, p) {
     // Open the right hand on some phrases and let it settle between them.
@@ -123,8 +140,19 @@ export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58), name
     model.updateMatrixWorld(true)
     self.reach('L', model.localToWorld(left.copy(pose.left)))
     self.reach('R', model.localToWorld(right.copy(pose.right)))
-    self.close('L', pose.gripLeft)
-    self.close('R', pose.gripRight)
+    // The working hand keeps its pinch. The other follows the action: flat on the page, picking at notes or a
+    // curl of hair, spread in a stretch, and otherwise loose.
+    const doing = attending ? 'talk' : day.doing, resting = loose(seated ? 6 : 2, t)
+    const flat = mixShapes(HAND_SHAPES.flat, resting, .4)
+    const other: HandShape = doing === 'write' || doing === 'watch' ? flat
+      : doing === 'count' ? mixShapes(resting, HAND_SHAPES.pinch, .8 + .2 * Math.sin(t * 5))
+      : doing === 'roll' ? mixShapes(resting, HAND_SHAPES.pinch, .65 + .15 * Math.sin(t * 3.1))
+      : doing === 'comb' || doing === 'wipe' ? flat
+      : doing === 'stretch' ? { ...HAND_SHAPES.flat, spread: .12 }
+      : mixShapes(resting, HAND_SHAPES.wrapThin, pose.gripLeft * .35)
+    shown = mixShapes(shown, other, 1 - Math.exp(-7 * Math.min(dt, .5)))
+    self.shape('L', shown)
+    self.shape('R', hold)
     self.update(t, dt)
   }
   return { model, update, person: self, attend(on: boolean) { attending = on } }
