@@ -3,12 +3,13 @@
 import type * as T from 'three'
 import { casement } from './casement'
 import { cupboard } from './cupboard'
+import { drip } from './drip-bottle'
 import { bracketBasin, frames, pedestalSink, screen } from './fittings'
 import { cylinder, pedalBin } from './gear'
 import { coatAndApron, dryingGloves } from './garments'
 import { lamp } from './lamp'
 import { linenShelves, mopBucket, steriliserTable } from './scullery'
-import { drip, forcepsTray, trolley } from './trolley'
+import { forcepsTray, trolley } from './trolley'
 
 export const theatreProps: Record<string, () => T.Object3D> = {
   orlamp: lamp,
