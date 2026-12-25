@@ -2,20 +2,17 @@ import * as T from 'three'
 import { person } from '../../../../components/characters/people'
 import { handTurn, plant } from '../../../../components/characters/people/pose'
 import { waterCan } from '../../../../components/household/water-can'
-import { wallFinish } from '../../../../materials/wall-finish'
-import { box, random } from '../../../../engine/objects'
+import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { tag } from '../../../../engine/tag'
 import { runsDay } from '../../studies/shops/actor'
 
 // study-14: an older man at the standpipe, leaning on the rail with one foot up on the kerb behind it, a red can in
 // his far hand. Positions are in the standpipe's frame. The rail is at z -0.26 and Mei cannot walk behind it.
-const kerb = { from: .3, to: 1.32, front: .08, back: .362, high: .13 }
+// The top of the raised floor behind the rail (standpipe-yard.ts).
+const step = .11
 
 export function standpipeMan(g: T.Group) {
-  const step = box(g, [(kerb.from + kerb.to) / 2, kerb.high / 2, (kerb.front + kerb.back) / 2],
-    [kerb.to - kerb.from, kerb.high, kerb.back - kerb.front], wallFinish('cement', 97, '#8f897c', 1.5))
-  tag(step, 'lane-standpipe-wall')
   const who = person('porter', { top: '#3a201c', bottom: '#232226', jacket: '#3d201b', vest: 'trousers', ownSkin: true })
   const { model, bones } = who
   // Facing along the rail toward the post, turned a little to the lane.
@@ -56,16 +53,16 @@ export function standpipeMan(g: T.Group) {
   const heading = new T.Quaternion(), at = new T.Vector3(), elbow = new T.Vector3(), way = new T.Vector3()
   function update(time: number, dt: number) {
     const breath = Math.sin(time * 1.5)
-    bones.hips.position.y = stood - .085
+    bones.hips.position.y = stood + .025
     bones.torso.rotation.set(-.42 + breath * .008, 0, 0)
     bones.neck.rotation.x = .12
     bones.head.rotation.set(.04, Math.sin(time * .23) * .06, 0)
     model.updateMatrixWorld(true)
     model.getWorldQuaternion(heading)
     const turned = g.getWorldQuaternion(new T.Quaternion())
-    // The camera side foot is back on the floor, the far one forward and up on the kerb.
-    plant(bones, 'R', world(1.04, ankle, -.07, at), yaw)
-    plant(bones, 'L', world(.6, kerb.high + ankle, .19, at), yaw + .15)
+    // Both feet are up on the raised floor: the camera side one back, the far one forward.
+    plant(bones, 'R', world(1.04, step + ankle, -.07, at), yaw)
+    plant(bones, 'L', world(.6, step + ankle, .19, at), yaw + .15)
     model.updateMatrixWorld(true)
     // His near hand turns the tap; the far one holds the can up behind the rail.
     for (const [side, spot, fingers, palm, shut] of [

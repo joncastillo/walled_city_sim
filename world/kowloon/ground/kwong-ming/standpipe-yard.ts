@@ -12,7 +12,7 @@ import { wallFinish } from '../../../../materials/wall-finish'
 
 // study-14, behind the taps: the folding gate, the pier and barred slot beside it, the raised floor, and at
 // the screen's left the patterned window with its hoses. All in the standpipe's own frame: +x is the
-// viewer's left and +z runs away from the lane. Raised work starts at z = -.19, behind where Mei walks.
+// viewer's left and +z runs away from the lane. Raised work starts at z = -.15, behind where Mei walks.
 export function standpipeYard(g: T.Group) {
   const add = (from: number, id: string) => { for (const part of g.children.slice(from)) tag(part, id) }
   let from = g.children.length
@@ -81,7 +81,7 @@ export function standpipeYard(g: T.Group) {
     g.add(m)
     return m
   }
-  shadeLift(slab(.757, .956, .11, .25, .88, concrete), .07)
+  shadeLift(slab(.757, .956, .11, .27, .84, concrete), .07)
   // Grime-black concrete under a skin of water: blotched, with grit showing through.
   const grime = canvasMap(256, 256, c => {
     const q = random(144)
@@ -94,7 +94,8 @@ export function standpipeYard(g: T.Group) {
     for (let i = 0; i < 500; i++) { c.fillStyle = i % 3 ? 'rgba(160,152,132,.22)' : 'rgba(0,0,0,.6)'; c.fillRect(q() * 256, q() * 256, 1 + q() * 2, 1 + q() * 2) }
   })
   const wet = new T.MeshStandardMaterial({ map: grime, bumpMap: grime, bumpScale: 2.5, roughness: .2, metalness: .25, emissive: '#ffffff', emissiveMap: grime, emissiveIntensity: .06 })
-  slab(1.59, .7, .14, .25, .88, wet)
+  // It runs back to the wall at this end, under the stacked crates.
+  slab(1.59, .7, .14, .3675, 1.035, wet)
   const r = random(142)
   for (let i = 0; i < 42; i++) {
     const crumb = wad(.006 + r() * r() * .012, ['#8b8474', '#5c5446', '#aaa391'][i % 3], i + 7)
@@ -103,14 +104,14 @@ export function standpipeYard(g: T.Group) {
   }
   // The nosing is chipped pale where feet and pails knock it.
   const chip = new T.MeshStandardMaterial({ color: '#9c968a', roughness: .85 })
-  for (let i = 0; i < 26; i++) box(g, [.31 + r() * .87, .107 - r() * .012, -.19], [.008 + r() * .04, .004 + r() * .007, .004], chip)
+  for (let i = 0; i < 26; i++) box(g, [.31 + r() * .87, .107 - r() * .012, -.15], [.008 + r() * .04, .004 + r() * .007, .004], chip)
   add(from, 'lane-standpipe-step')
 
   // A pale hose lies on the step, with a grey pipe behind it.
   from = g.children.length
-  hose(g, [[.34, .126, .02], [.52, .126, .1], [.7, .126, .06], [.83, .126, .2], [.82, .126, .42], [.86, .126, .66]], .015, '#b9b7a8')
-  rod(g, [.6, .127, .3], [1.34, .127, .24], .016, new T.MeshStandardMaterial({ color: '#7c827e', roughness: .34, metalness: .65 }))
-  for (const x of [.68, 1.12]) rod(g, [x, .127, .2935 - (x - .6) * .081], [x + .045, .127, .2899 - (x - .6) * .081], .021, '#4d4f4a', 12)
+  hose(g, [[.34, .126, .36], [.52, .126, .43], [.7, .126, .38], [.83, .126, .45], [.82, .126, .55], [.86, .126, .66]], .015, '#b9b7a8')
+  rod(g, [.6, .127, .52], [1.22, .127, .47], .016, new T.MeshStandardMaterial({ color: '#7c827e', roughness: .34, metalness: .65 }))
+  for (const x of [.68, 1.1]) rod(g, [x, .127, .52 - (x - .6) * .081], [x + .045, .127, .5164 - (x - .6) * .081], .021, '#4d4f4a', 12)
   // A dark stoppered bottle stands at the foot of the pier.
   const glaze = new T.MeshStandardMaterial({ color: '#241a12', roughness: .16, metalness: .25 })
   const bottle = new T.Mesh(new T.LatheGeometry([[0, 0], [.038, 0], [.042, .012], [.042, .15], [.034, .18], [.016, .2], [.015, .236], [.019, .24], [.019, .252], [0, .252]].map(([x, y]) => new T.Vector2(x, y)), 20), glaze)
@@ -118,7 +119,7 @@ export function standpipeYard(g: T.Group) {
   g.add(bottle)
   // Thin brown and black pipes run over the wet ledge.
   for (const [i, colour] of ['#4a3222', '#1d1b18', '#5a3b26'].entries())
-    hose(g, [[1.26, .153 + i * .001, -.12 + i * .07], [1.5, .154, -.08 + i * .08], [1.72, .153, -.14 + i * .06], [1.92, .155, -.05 + i * .09]], .012 + i * .002, colour)
+    hose(g, [[1.26, .153 + i * .001, -.02 + i * .06], [1.38, .154, .0 + i * .06], [1.5, .153, -.03 + i * .06], [1.62, .155, -.01 + i * .06]], .012 + i * .002, colour)
   add(from, 'lane-hoses')
 
   // The patterned window on the side wall at the doorway end.
