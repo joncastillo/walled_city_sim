@@ -47,8 +47,10 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Send pictures to the graphics card before they come into view | [send-pictures.ts](../engine/send-pictures.ts). `picturesAhead` sends those near the player, nearest first: `now` on the loading screen, `frame` once a frame of play. Leave it off on phones, as it keeps more pictures on the card. |
 | Unload storeys or distant parts and crossfade between scenes | [load-zones.ts](../engine/load-zones.ts) with the setting in [load-mode.ts](../engine/load-mode.ts). Supply zone boxes that stop inside the walls. |
 | Play a recorded voice or a short sound | [voice.ts](../engine/voice.ts) |
-| Make hanging cloth sway and give way to characters: garments, curtains, towels, sheets, valances | [cloth.ts](../engine/cloth.ts). Call `suspend` on cloth meshes, or `drape` on a prop with a filter for its cloth; the game calls `fabricMotion` once after batching. Modelled props are listed by material in [pieces.ts](../components/household/clothesline/pieces.ts). `?cloth=off` compares without it. Each cloth mesh gets a box that holds all its motion (`geometry.userData.boxHoldsMotion`), so it is hidden behind walls like still meshes. If you change how far cloth can swing, keep `boxTheMotion` true to it. |
+| Broken render showing brick, trowelled cement repairs | [render-wear](../components/architecture/render-wear/README.md) |
+| Make hanging cloth sway and give way to characters: garments, curtains, towels, sheets, valances | [cloth.ts](../engine/cloth.ts). Washing pegged to a line is in [line-wash](../components/household/line-wash/README.md). Call `suspend` on cloth meshes, or `drape` on a prop with a filter for its cloth; the game calls `fabricMotion` once after batching. Modelled props are listed by material in [pieces.ts](../components/household/clothesline/pieces.ts). `?cloth=off` compares without it. Each cloth mesh gets a box that holds all its motion (`geometry.userData.boxHoldsMotion`), so it is hidden behind walls like still meshes. If you change how far cloth can swing, keep `boxTheMotion` true to it. |
 | Paint a printed cloth under the cotton weave, or hang modelled washing | [print.ts](../components/household/cloth/print.ts) for `printed`, `cloth` and `plain`; [washing](../components/household/washing/index.ts) dresses the Blender garments of `tools-project/blender/b1/mei-wash.py` in them. |
+| Hang a day's washing on open lines: sheets thrown over, pegged garments cut to outline, pegs, sagging lines and weathered posts | [rooftop-washing](../components/household/rooftop-washing/index.ts): `sagging` and `washLine`, `overLine`, `cutCloth` with the outlines in `garments.ts`, `pegs`. Mei's roof places it in `mei-building/roof-washing.ts`. |
 | What stands and hangs on a caged balcony: potted plants, drying peel, crate, mop, dried sausage | [balcony-things](../components/household/balcony-things/index.ts). |
 | Upper-floor front of a tenement: enclosed balconies, casements, scroll grilles, netting, awnings, poles, rusted riser, leafy shrubs and wire baskets | [front-floor](../components/architecture/front-floor/index.ts) and [plants](../components/architecture/front-floor/plants.ts); placed by [girard-floors](../world/kowloon/ground/tung-tau-tsuen/shops/girard-floors.ts). |
 | Tenement cooking things: one-ring stove, gas cylinder, wok, enamel basin and urn, dry-goods jars, tiled splashback, utensil rail, greens | [cooking-things](../components/household/cooking-things/index.ts). |
@@ -71,6 +73,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | --- | --- |
 | Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
 | Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| Stand a tiled gas stove bench with a steamer or stock pot | [stove-bench](../components/household/stove-bench/index.ts) |
+| Stand a round turned hardwood stool | [work-stool](../components/household/work-stool/index.ts) |
 | Stand a terrazzo washing sink with its tap, waste and cloth | [trough-sink](../components/household/trough-sink/index.ts) |
 | Stand a gooseneck work lamp with a switchable bulb on a bench | [bench-lamp](../components/household/bench-lamp/index.ts) |
 | Add a shallow nailed market tray to heap produce in | [tray-crate](../components/props/tray-crate/index.ts) |
@@ -88,8 +92,10 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Knot a strip of cloth round an upright pipe | [tied-rag](../components/plumbing/tied-rag/index.ts) |
 | Put a seated or standing figure's hand on a held or set-down thing, and judge a room group's motion up close | [hold.ts](../components/characters/room-people/hold.ts); `node tools-project/motion/rooms-shot.mjs` for pictures and `rooms-jumps.mjs` for pops |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
+| Paste a spread of doctors' and tradesmen's bills on a wall | [bill-wall](../components/signs/bill-wall/index.ts) |
 | Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
+| Sling a rack of pipes overhead that cross without passing through one another, with rags, tape and torn card caught on it | [overhead-rack](../components/plumbing/overhead-rack/index.ts) |
 
 ## Props worth reusing
 

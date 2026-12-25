@@ -139,7 +139,7 @@ export function theatreFittings(parent: T.Object3D) {
   scrubShelf(p, east, floor + 1.5, z(2))
   p.bar(iron(), [east, floor + 2.14, z(2.6)], [east - .016, floor + 2.145, z(2.6)], .004)
   for (const s of [-.11, .11]) p.cord(flat('#3a342c', .8), [[east - .014, floor + 2.145, z(2.6)], [east - .008, floor + 2.11, z(2.6) + s]], .0012)
-  supply(p, west, floor, ceiling, z(.16), [z(1.2), z(4.7)])
+  supply(p, west, floor, ceiling, z(.66), [z(1.2), z(4.6)])
   irrigator(p, x(.42), floor + 1.93, room.main.south)
   const g = p.group()
   g.add(...theatreWindows(room))

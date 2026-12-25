@@ -72,6 +72,10 @@ public/references/study-14 adds the man at the taps, the spouts, legs and hoses 
 workshop behind a doorway left of the gate. The gate is narrower to make room for that doorway, and the well warning
 is on the east side wall. The room's size and depth, and the faces of both people, are inferred.
 
+The overhead follows the top of the same photo: a rack of runs from the left wall into the hose fall
+(`standpipe-overhead.ts`), and the rendered beam with its wrapped, broken conduit over the gate (`standpipe-beam.ts`).
+Depths and hidden joints are inferred.
+
 Photo 483510113 shows notices on a rough wall next to finished shop surfaces. Cement patches, reused notice wording and positions are inferred. Photo 481080824 shows painted lettering, not proof of widespread graffiti.
 
 [TANK](https://tank.tv/magazine/issue-102/features/mirror-mirror) describes

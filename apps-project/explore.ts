@@ -8,6 +8,7 @@ import { fitTextures } from '../engine/phone-textures'
 import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
+import { loadTaxi } from '../components/vehicles/taxi'
 import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
 import { chat } from '../game/dialogue/chat'
@@ -26,6 +27,7 @@ import { vermin } from '../world/kowloon/ground/kwong-ming/vermin'
 import { loadClinicCast, loadCrowd, loadPeople } from '../components/characters/people'
 import { crew, work } from '../components/characters/laborer'
 import { loadGoods } from '../components/retail/goods'
+import { loadSaloon } from '../components/vehicles/saloon'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
 import { loadArt } from '../world/kowloon/studies/shops/art'
@@ -79,6 +81,8 @@ export async function explore(
   document.querySelector('main')!.hidden = false
   announce()
   camera.layers.enable(1)
+  // The traffic copies and merges its taxis at once, so their model comes first.
+  await loadTaxi()
   const drive = traffic(scene, low)
   hangTowels(scene)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
@@ -101,7 +105,7 @@ export async function explore(
   await loadGroup('street parts', [loadCushions, ...(roomsFitted() ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
   stepFiles(T.DefaultLoadingManager, 'goods', textureTiers())
-  await loadGroup('shop goods', [loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
+  await loadGroup('shop goods', [loadWaterCan, ...(lightGraphics ? [] : [loadSaloon]), loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
   progress(38, 'Loading workshop characters...')
   stepFiles(T.DefaultLoadingManager, 'people', textureTiers())
   if (low || lightGraphics) {

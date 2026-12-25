@@ -22,8 +22,10 @@ function cut(c: CanvasRenderingContext2D, text: string, x: number, y: number, r:
   }
 }
 
+const pictures = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
+
 // The jamb beside a folding gate and the stretch of wall past it: a rendered post scratched with numbers, a drain
-// pipe, a red daub, thick cables and the silt banked at the foot (P24, right). It faces +z, stands on y = 0 and
+// pipes, a red daub, thick cables, the sand banked at the foot and the steps beside it (P24 and moma96, right). It faces +z, stands on y = 0 and
 // the post is centred on x = 0; the wall runs to the right.
 export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, ground = true }: { height?: number, wall?: number, seed?: number, ground?: boolean } = {}) {
   const r = random(seed)
@@ -51,7 +53,20 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     o.add(part)
   }
   const dark = new T.MeshStandardMaterial({ color: '#160f14', roughness: .8 })
-  slab(0, .2, .14, 0, render(seed + 1, '#83604a', c => {
+  slab(0, .2, .14, 0, render(seed + 1, '#82592f', c => {
+    const u = random(seed + 12)
+    for (let i = 0; i < 34; i++) {
+      const x = u() * 256, y = u() * 1024, R = 8 + u() * u() * 60, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, i % 3 ? 'rgba(122,58,20,.42)' : 'rgba(176,132,70,.34)'); g.addColorStop(1, 'rgba(120,80,40,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (let i = 0; i < 60; i++) { const x = u() * 256, y = u() * 900, f = c.createLinearGradient(0, y, 0, y + 130); f.addColorStop(0, 'rgba(70,30,14,.4)'); f.addColorStop(1, 'rgba(70,30,14,0)'); c.fillStyle = f; c.fillRect(x, y, 1 + u() * 3, 130) }
+    // Faint chalk marks in a column, long past reading.
+    c.strokeStyle = 'rgba(226,212,180,.5)'; c.lineWidth = 2.5; c.lineCap = 'round'
+    for (let k = 0; k < 7; k++) for (let i = 0; i < 4; i++) {
+      const x = 96 + u() * 50, y = 420 + k * 46 + u() * 30
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + u() * 30 - 8, y + u() * 12, x + u() * 34 - 10, y + u() * 30 - 8); c.stroke()
+    }
     // Numbers cut in with a nail: a dark groove with a pale torn lip.
     c.lineCap = 'round'; c.lineJoin = 'round'
     for (const [dx, dy, tone, wide] of [[2, 3, 'rgba(226,200,170,.55)', 4], [0, 0, 'rgba(34,18,14,.85)', 3.5]] as const) {
@@ -63,10 +78,10 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     const q = random(seed + 7)
     for (let i = 0; i < 16; i++) { const x = 40 + q() * 170, y = 260 + q() * 190; c.beginPath(); c.moveTo(x, y); c.lineTo(x + q() * 60 - 20, y + q() * 40 - 10); c.stroke() }
     // Long scores from crates and barrows, pale where they cut through the paint.
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 26; i++) {
       const x = q() * 256, y = 300 + q() * 640, long = 20 + q() * q() * 220, lean = (q() - .5) * 30
       c.lineWidth = 1 + q() * 2.5
-      for (const [dx, tone] of [[0, 'rgba(232,212,182,.55)'], [2.5, 'rgba(30,16,12,.45)']] as const) { c.strokeStyle = tone; c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx + lean, y + long); c.stroke() }
+      for (const [dx, tone] of [[0, 'rgba(232,212,182,.55)'], [2.5, 'rgba(30,16,12,.45)']] as const) { c.strokeStyle = tone.replace(/[\d.]+\)$/, a => String(parseFloat(a) * .6) + ')'); c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx + lean, y + long); c.stroke() }
     }
     // Paint flaked away to grey render, each scar shadowed along its top.
     for (let i = 0; i < 16; i++) {
@@ -94,7 +109,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   }
   slab(-.12, .045, .15, 0, dark)
   slab(.122, .055, .12, -.02, dark)
-  slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#a8908a', c => {
+  slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#b09389', c => {
     const q = random(seed + 9)
     // A figure 7 slapped on with a loaded brush: separate bristle tracks that run dry at the end, and two drips.
     c.lineCap = 'round'
@@ -113,6 +128,8 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     for (const [x, y, long] of [[66, 586, 54], [101, 712, 36]]) { c.fillRect(x, y, 4, long); c.beginPath(); c.arc(x + 2, y + long, 4.5, 0, 7); c.fill() }
     // The render has lifted through the paint since.
     for (let i = 0; i < 160; i++) { c.fillStyle = 'rgba(172,146,138,.7)'; c.fillRect(45 + q() * 130, 540 + q() * 190, 1 + q() * 4, 1 + q() * 3) }
+    // Black mould gathers under the head of the wall.
+    for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(28,18,18,' + (.2 + q() * .5) + ')'; c.beginPath(); c.arc(q() * 256, q() * q() * 330, q() * q() * 5, 0, 7); c.fill() }
   }))
   // Mould and old splashes mottle the wall past the post.
   const mould = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .9, map: canvasMap(256, 1024, c => {
@@ -121,46 +138,68 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     for (let i = 0; i < 46; i++) { const x = q() * 256, y = q() * 1024, R = 10 + q() * 46, f = c.createRadialGradient(x, y, 0, x, y, R); f.addColorStop(0, i % 2 ? 'rgba(52,30,30,.4)' : 'rgba(225,215,205,.34)'); f.addColorStop(1, 'rgba(100,90,90,0)'); c.fillStyle = f; c.fillRect(x - R, y - R, R * 2, R * 2) }
   }) })
   const marks = new T.Mesh(new T.PlaneGeometry(wall - .02, height), mould); marks.position.set(.13 + wall / 2, height / 2, -.027); o.add(marks)
-  // Drain pipe with its clip and the wider socket near the floor.
-  const pipe = new T.MeshStandardMaterial({ color: '#5a5c66', roughness: .4, metalness: .5 })
-  const run = (from: number, to: number, radius: number) => {
-    const m = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 14), pipe)
-    m.position.set(.2, (from + to) / 2, .02)
-    o.add(m)
+  // Two pipes down the wall: a black one and, in front, a grey one that drops through a cone joint into a fat
+  // drain at the foot. One bright clip holds both.
+  const pipe = new T.MeshStandardMaterial({ color: '#686b76', roughness: .34, metalness: .5 })
+  const black = new T.MeshStandardMaterial({ color: '#17151a', roughness: .42, metalness: .35 })
+  const drain = new T.MeshStandardMaterial({ color: '#33333a', roughness: .5, metalness: .4 })
+  const run = (x: number, from: number, to: number, radius: number, m: T.Material, z = .025, top = radius) => {
+    const part = new T.Mesh(new T.CylinderGeometry(top, radius, to - from, 16), m)
+    part.position.set(x, (from + to) / 2, z)
+    o.add(part)
   }
-  run(.3, height, .022); run(.2, .52, .045); run(.5, .55, .056); run(1.21, 1.235, .034)
-  // Cables as glossy rubber hose, so each one carries its own line of light: moulded ribs, dust and old splashes.
+  run(.163, .12, height, .019, black, .006)
+  run(.215, .56, height, .024, pipe)
+  run(.215, .465, .565, .052, pipe, .028, .027)
+  run(.215, .1, .465, .052, drain, .028)
+  for (const [y, radius] of [[.467, .056], [.1, .058], [2.04, .029]]) run(.215, y - .012, y + .012, radius, pipe, .028)
+  const clip = new T.MeshStandardMaterial({ color: '#c4c6cc', roughness: .28, metalness: .8 })
+  run(.215, 1.497, 1.523, .0275, clip)
+  for (const [x, w] of [[.19, .09], [.253, .03]]) {
+    const ear = new T.Mesh(new T.BoxGeometry(w, .016, .008), clip)
+    ear.position.set(x, 1.51, x > .22 ? .02 : .0185); o.add(ear)
+  }
+  for (const x of [.14, .262]) rod(o, [x, 1.51, .018], [x, 1.51, .03], .007, clip, 8)
+  // Very thick rubber cables, smooth and black, dulled with dust toward the floor, sweeping down behind the steps.
   const skin = canvasMap(1024, 64, c => {
     const q = random(seed + 63)
-    c.fillStyle = '#1c161a'; c.fillRect(0, 0, 1024, 64)
-    for (let x = 0; x < 1024; x += 9) { c.fillStyle = 'rgba(4,2,4,.7)'; c.fillRect(x, 0, 3, 64); c.fillStyle = 'rgba(96,86,92,.22)'; c.fillRect(x + 3, 0, 2, 64) }
-    for (let i = 0; i < 1500; i++) { const x = 1024 * (1 - q() ** 2.2); c.fillStyle = `rgba(128,106,86,${.1 + q() * .3})`; c.fillRect(x, q() * 64, 1 + q() * q() * 22, 1 + q() * 2) }
-    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(150,140,128,.35)'; c.fillRect(q() * 1024, q() * 64, 6 + q() * 30, 1.5) }
+    c.fillStyle = '#17131a'; c.fillRect(0, 0, 1024, 64)
+    // Faint mould lines run along the sheath.
+    for (const y of [9, 24, 41, 53]) { c.fillStyle = 'rgba(92,82,96,.16)'; c.fillRect(0, y, 1024, 2) }
+    for (let i = 0; i < 5000; i++) { const x = 1024 * (1 - q() ** 2.2); c.fillStyle = `rgba(122,104,90,${.05 + q() * .15})`; c.fillRect(x, q() * 64, 1 + q() * q() * 4, 1) }
+    for (let i = 0; i < 30; i++) { c.fillStyle = 'rgba(150,140,130,.14)'; c.fillRect(q() * 1024, q() * 64, 4 + q() * 24, 1) }
   })
   skin.wrapS = T.RepeatWrapping
   // Along the tube u runs from the head to the floor, so the dust thickens at the far end.
-  const rubber = new T.MeshPhysicalMaterial({ map: skin, bumpMap: skin, bumpScale: 1.4, roughness: .34, clearcoat: .7, clearcoatRoughness: .28 })
-  const tape = new T.MeshStandardMaterial({ color: '#4f4330', roughness: .6 })
-  const tie = new T.MeshStandardMaterial({ color: '#8a8478', roughness: .4, metalness: .75 })
-  for (const [k, radius] of [.05, .044, .036].entries()) {
-    const path = new T.CatmullRomCurve3([[.74 - k * .095, height, .02], [.73 - k * .1, 1.5, .03 + k * .05], [.62 - k * .13, .78, .06 + k * .05], [.42 - k * .1, .3, .1 + k * .02], [.26 - k * .05, .05, .14 + k * .08]].map(p => new T.Vector3(...p)))
-    o.add(new T.Mesh(new T.TubeGeometry(path, 90, radius, 14), rubber))
-    const collar = (t: number, r: number, thick: number, m: T.Material) => {
-      const ring = new T.Mesh(new T.CylinderGeometry(r, r, thick, 14, 1, true), m)
-      ring.position.copy(path.getPointAt(t))
-      ring.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), path.getTangentAt(t))
-      o.add(ring)
-    }
-    // A taped repair on each hose at its own height, and twisted wire binding where they were tidied once.
-    const at = .2 + k * .17
-    for (let i = 0; i < 4; i++) collar(at + i * .011, radius + .0022 - (i % 2) * .0008, .026, tape)
-    for (const t of [.12, .47]) { collar(t + k * .008, radius + .003, .006, tie); collar(t + k * .008 + .006, radius + .0028, .004, tie) }
+  const rubber = new T.MeshPhysicalMaterial({ map: skin, bumpMap: skin, bumpScale: .8, roughness: .42, clearcoat: .45, clearcoatRoughness: .3 })
+  const tie = new T.MeshStandardMaterial({ color: '#8a8890', roughness: .38, metalness: .75 })
+  const paths = [.056, .05, .044].map((radius, k) => {
+    const path = new T.CatmullRomCurve3([[.84 - k * .085, height, .03], [.835 - k * .09, 1.55, .04 + k * .045], [.76 - k * .1, .92, .06 + k * .05], [.6 - k * .085, .38, .09 + k * .035], [.47 - k * .065, .05, .12 + k * .06]].map(p => new T.Vector3(...p)))
+    o.add(new T.Mesh(new T.TubeGeometry(path, 90, radius, 16), rubber))
+    return { path, radius }
+  })
+  // A dull clamp grips the run near the head, screwed to the wall on both sides.
+  for (const { path, radius } of paths) {
+    let t = 0
+    while (t < 1 && path.getPointAt(t).y > height - .2) t += .005
+    const band = new T.Mesh(new T.CylinderGeometry(radius + .004, radius + .004, .034, 16, 1, true), tie)
+    band.position.copy(path.getPointAt(t))
+    band.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), path.getTangentAt(t))
+    o.add(band)
+  }
+  for (const x of [.58, .91]) {
+    const lug = new T.Mesh(new T.BoxGeometry(.04, .034, .012), tie)
+    lug.position.set(x, height - .2, -.022); o.add(lug)
+    rod(o, [x, height - .2, -.018], [x, height - .2, -.006], .008, tie, 8)
   }
   // Rusted nail heads stand proud of the post, and a split has opened beside the lower one.
   for (const [x, y] of [[-.06, 2.08], [.05, 1.62], [-.045, .96], [.06, .58]]) {
     rod(o, [x, y, .07], [x, y, .077], .008, new T.MeshStandardMaterial({ color: '#4a2e22', roughness: .5, metalness: .6 }), 8)
   }
-  rod(o, [.22, .46, .02], [.4, .36, .03], .016, '#5a3a2c')
+  const batten = new T.Mesh(new T.BoxGeometry(.25, .034, .014), new T.MeshStandardMaterial({ color: '#6e4026', roughness: .8 }))
+  batten.position.set(.33, .475, .012); batten.rotation.z = -.52; o.add(batten)
+  const tan = new T.Mesh(new T.BoxGeometry(.3, height - .02, .09), render(seed + 3, '#6c5644'))
+  tan.position.set(.13 + wall + .152, (height - .02) / 2, -.087); o.add(tan)
   // Water stains run down from the head of the wall and the post.
   const stain = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .9, map: canvasMap(512, 1024, c => {
     const q = random(seed + 31)
@@ -171,27 +210,37 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     const head = c.createLinearGradient(0, 0, 0, 420); head.addColorStop(0, 'rgba(12,6,10,.8)'); head.addColorStop(1, 'rgba(12,6,10,0)'); c.fillStyle = head; c.fillRect(0, 0, 512, 420)
   }) })
   for (const [x, w, z] of [[0, .2, .0715], [.13 + wall / 2, wall, -.029]]) { const m = new T.Mesh(new T.PlaneGeometry(w, height), stain); m.position.set(x, height / 2, z); o.add(m) }
-  // A torn yellow label near the head and the white clip on the pipe.
-  const label = new T.MeshStandardMaterial({ color: '#d8b830', roughness: .8 })
-  for (const [x, y, w, h, turn] of [[.235, 2.25, .06, .085, .15], [.19, 2.2, .035, .04, -.4]]) { const m = new T.Mesh(new T.PlaneGeometry(w, h), label); m.position.set(x, y, .046); m.rotation.z = turn; o.add(m) }
-  rod(o, [.165, 1.22, .05], [.235, 1.22, .05], .008, new T.MeshStandardMaterial({ color: '#d8d8de', roughness: .5 }), 6)
+  // A torn charm paper stuck by the pipes, a scrap of older red paper under its edge.
+  const map = new T.TextureLoader().load(pictures['./textures/charm-paper.webp'])
+  map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8
+  const sheet = (w: number, h: number, x: number, y: number, z: number, turn: number, m: T.Material) => {
+    const g = new T.PlaneGeometry(w, h, 4, 6), v = g.attributes.position
+    // The pasted middle lies flat and the free corners lift.
+    for (let i = 0; i < v.count; i++) v.setZ(i, ((v.getX(i) / w) ** 2 * (v.getY(i) / h) ** 2) * .12)
+    g.computeVertexNormals()
+    const part = new T.Mesh(g, m); part.position.set(x, y, z); part.rotation.z = turn; o.add(part)
+  }
+  sheet(.1, .17, .305, 2.09, -.023, -.09, new T.MeshStandardMaterial({ map, alphaTest: .5, roughness: .85 }))
+  sheet(.04, .085, .247, 2.075, -.021, .22, new T.MeshStandardMaterial({ color: '#631c1a', roughness: .85, side: T.DoubleSide }))
   if (!ground) return
-  // Silt banked against the foot as one lumpy heap, then grit over it.
-  const silt = new T.MeshStandardMaterial({ color: '#3a302c', roughness: .75 })
-  const heap = new T.PlaneGeometry(.72, .46, 48, 32).rotateX(-Math.PI / 2), p = heap.attributes.position
+  // Olive brown sand and grit banked against the foot of the pipes, then loose stones over it.
+  const silt = new T.MeshStandardMaterial({ color: '#4a4230', roughness: .9 })
+  const heap = new T.PlaneGeometry(.62, .42, 48, 32).rotateX(-Math.PI / 2), p = heap.attributes.position
+  const top = (x: number, z: number) => .13 * Math.max(0, 1 - Math.hypot(x / .31, (z + .2) / .4))
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), lump = Math.sin(x * 47 + z * 31) * Math.sin(x * 19 - z * 53)
-    const h = Math.max(0, 1 - Math.hypot(x / .36, (z + .23) / .44))
-    p.setY(i, h * .2 + (h > 0 ? lump * .018 + (r() - .5) * .012 : 0))
+    const x = p.getX(i), z = p.getZ(i), lump = Math.sin(x * 47 + z * 31) * Math.sin(x * 19 - z * 53), h = top(x, z)
+    p.setY(i, h + (h > 0 ? lump * .012 + (r() - .5) * .01 : 0))
   }
   heap.computeVertexNormals()
-  const bank = new T.Mesh(heap, silt); bank.position.set(.24, .004, .29); o.add(bank)
-  const grit = new T.MeshStandardMaterial({ color: '#6a5a4a', roughness: .6 })
-  for (let i = 0; i < 180; i++) {
-    const x = .24 + (r() - .5) * .66, z = .08 + r() * .44, h = Math.max(0, 1 - Math.hypot((x - .24) / .36, (z - .06) / .44))
-    const m = new T.Mesh(new T.IcosahedronGeometry(.004 + r() * r() * .016, 0), i % 7 ? silt : grit)
-    m.position.set(x, h * .2 + .006, z); m.rotation.set(r() * 3, r() * 3, 0); o.add(m)
+  const bank = new T.Mesh(heap, silt); bank.position.set(.22, .004, .27); o.add(bank)
+  const grit = new T.MeshStandardMaterial({ color: '#7c6c50', roughness: .7 })
+  for (let i = 0; i < 220; i++) {
+    const x = (r() - .5) * .56, z = -.2 + r() * .4
+    const m = new T.Mesh(new T.IcosahedronGeometry(.003 + r() * r() * .012, 0), i % 6 ? silt : grit)
+    m.position.set(.22 + x, top(x, z) + .006, .27 + z); m.rotation.set(r() * 3, r() * 3, 0); o.add(m)
   }
+  const pebble = new T.Mesh(new T.IcosahedronGeometry(.018, 1), new T.MeshStandardMaterial({ color: '#c09a3a', roughness: .6 }))
+  pebble.position.set(.17, top(-.05, .02) + .016, .29); pebble.scale.set(1, .6, .8); o.add(pebble)
   // Wet paving: a roughness map leaves pools that mirror the lamps.
   const pools = canvasMap(256, 256, c => {
     const q = random(seed + 41); c.fillStyle = '#8c8c8c'; c.fillRect(0, 0, 256, 256)
@@ -203,7 +252,64 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   paving.computeVertexNormals()
   const wet = new T.Mesh(paving, new T.MeshStandardMaterial({ color: '#3a3836', roughness: .75, roughnessMap: pools, metalness: .25, transparent: true, opacity: .55, depthWrite: false }))
   wet.position.set(-.2, .008, .44); o.add(wet)
-  // A worn stone step stands against the wall past the hoses.
-  const stone = new T.MeshStandardMaterial({ color: '#4a4448', roughness: .8 })
-  for (const [x, y, z, w, h, d, turn] of [[.68, .09, .14, .3, .18, .3, .05], [.5, .035, .42, .36, .07, .16, -.09]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, d, 6, 2, 4), stone), v = m.geometry.attributes.position; for (let i = 0; i < v.count; i++) v.setXYZ(i, v.getX(i) + (r() - .5) * .014, v.getY(i) + (r() - .5) * .016, v.getZ(i) + (r() - .5) * .016); m.geometry.computeVertexNormals(); m.position.set(x, y, z); m.rotation.y = turn; o.add(m) }
+}
+
+// Three worn steps climbing along the wall past the gate post, the lowest faced with scored boards, each with a
+// chipped nosing. The wall face they stand against is at z = 0 and the post at x = 0.
+export function stepFlight(o: T.Object3D, seed: number) {
+  const r = random(seed)
+  const face = (s: number, base: string, lines: boolean) => {
+    const map = canvasMap(256, 256, c => {
+      const q = random(s)
+      c.fillStyle = base; c.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 90; i++) { const x = q() * 256, y = q() * 256, R = 4 + q() * q() * 44, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(18,14,20,.4)' : 'rgba(196,190,200,.2)'); g.addColorStop(1, 'rgba(90,86,96,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+      for (let i = 0; i < 3000; i++) { c.fillStyle = i % 2 ? 'rgba(14,10,16,.45)' : 'rgba(200,194,206,.18)'; c.fillRect(q() * 256, q() * 256, 1.5, 1.5) }
+      if (lines) for (let y = 8; y < 256; y += 13 + q() * 7) {
+        c.strokeStyle = 'rgba(22,16,20,.6)'; c.lineWidth = 1 + q() * 2; c.beginPath(); c.moveTo(0, y)
+        for (let x = 32; x <= 256; x += 32) c.lineTo(x, y + (q() - .5) * 5)
+        c.stroke()
+      }
+    })
+    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .62 })
+  }
+  const board = face(seed + 1, '#4c464a', true), stone = face(seed + 2, '#37333a', false)
+  // A block with chipped, uneven arrises.
+  const block = (w: number, h: number, d: number, x: number, y: number, z: number, m: T.Material, chip: number) => {
+    const g = new T.BoxGeometry(w, h, d, 10, 3, 8), v = g.attributes.position, s = random(seed + Math.round(x * 100 + y * 1000))
+    const bites = new Map<string, number>()
+    for (let i = 0; i < v.count; i++) {
+      const at = [v.getX(i), v.getY(i), v.getZ(i)], edges = [w, h, d].filter((size, a) => Math.abs(at[a]) > size / 2 - 1e-6).length
+      if (edges < 2) continue
+      // Shared corners move together, so the block stays closed.
+      const key = at.map(n => n.toFixed(4)).join()
+      if (!bites.has(key)) bites.set(key, chip * s() * s())
+      v.setXYZ(i, ...at.map((n, a) => n - Math.sign(n) * bites.get(key)!) as [number, number, number])
+    }
+    g.computeVertexNormals()
+    const part = new T.Mesh(g, m); part.position.set(x, y, z); o.add(part)
+  }
+  // Each step stands on the floor beside the last, all backed against the wall.
+  const flight = [[.47, .11, .33], [.77, .21, .27], [1.03, .3, .21]]
+  flight.forEach(([from, rise, deep], i) => {
+    const w = i < 2 ? flight[i + 1][0] - from - .002 : .26, z = .002 + deep / 2
+    block(w, rise - .022, deep - .018, from + w / 2, (rise - .022) / 2 + .001, z - .008, stone, .012)
+    // The tread oversails its riser by a finger's width.
+    block(w + .012, .026, deep, from + w / 2 - .006, rise - .01, z, i ? stone : board, .009)
+  })
+  // Black water stands in the slot along the foot of the lowest step.
+  const slot = new T.Mesh(new T.PlaneGeometry(.05, .34), new T.MeshStandardMaterial({ color: '#09070b', roughness: .08, metalness: .3 }))
+  slot.rotation.x = -Math.PI / 2; slot.position.set(.44, .011, .17); o.add(slot)
+  const paper = new T.MeshStandardMaterial({ color: '#d9d5cc', roughness: .8 }), filter = new T.MeshStandardMaterial({ color: '#a8713c', roughness: .8 })
+  const end = (from: number, to: number, m: T.Material) => {
+    const part = new T.Mesh(new T.CylinderGeometry(.0045, .0045, to - from, 8).rotateZ(Math.PI / 2), m)
+    part.position.set(.86 + (from + to) / 2, .2195, .19); part.rotation.y = .5; o.add(part)
+  }
+  end(-.026, .014, paper); end(.014, .032, filter)
+  // Grit caught in the angle of each step.
+  const crumb = new T.MeshStandardMaterial({ color: '#6a5c4c', roughness: .8 })
+  for (let i = 0; i < 50; i++) {
+    const [from, rise, deep] = flight[i % 3]
+    const m = new T.Mesh(new T.IcosahedronGeometry(.002 + r() * r() * .007, 0), crumb)
+    m.position.set(from + .02 + r() * .2, rise + .006, .012 + r() * r() * deep * .6); o.add(m)
+  }
 }

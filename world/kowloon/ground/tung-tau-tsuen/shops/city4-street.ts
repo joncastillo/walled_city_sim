@@ -53,4 +53,16 @@ function gutterPaper(g: T.Group) {
     bit.rotation.y = r() * 3
     tag(bit, 'road-gutter-paper')
   }
+  // West of the gate study-5 shows the same: a broken white line of scraps along the kerb, clear of the two gullies.
+  const gullies = [-14.6, -9.6]
+  for (let i = 0; i < 170; i++) {
+    // Gathered in drifts, not spread evenly.
+    const x = [-15.3, -13.2, -10.6, -8.1, -6.2, -5.2][i % 6] + (r() - .5) * (.6 + r() * 1.6)
+    if (gullies.some(at => Math.abs(x - at) < .42)) continue
+    const sheet = new T.Mesh(shapes[i % 4], sheets[i % 4])
+    sheet.position.set(x, .005 + r() * .006, -3.47 - r() * r() * .45)
+    sheet.rotation.y = r() * 6.3
+    sheet.scale.setScalar(.3 + r() * .6)
+    g.add(tag(sheet, 'road-gutter-paper'))
+  }
 }
