@@ -1,49 +1,144 @@
 // A painted wall cupboard with two glazed doors on iron brackets, the everyday stock showing behind the glass and
-// tied bundles stored on top. .71 wide, .3 deep, from 1.36 to 2.16 m up the wall; back at z = 0. Inferred.
+// tied bundles stored on top, shut by butt hinges, a hasp and a padlock. .71 wide, .31 deep, from 1.31 to 2.16 m up
+// the wall; back at z = 0. Inferred.
 import * as T from 'three'
 import { parts, type Finish, type Parts, type XYZ } from './kit'
 
 const low = 1.5, high = 1.95, half = .34, deep = .27, board = .018
+// The doors' front face, their thickness, the top of the cornice and the height of the hasp about the middle.
+const front = deep + .0265, thick = .022, crown = high + .038, latch = -.062
 
-function carcass({ box, rod, shade }: Parts) {
+// A thin irregular flake facing +z: paint knocked off to the wood, or a run of rust.
+function flake({ add, rng }: Parts, name: Finish, wide: number, tall: number, at: (x: number, y: number) => XYZ, turn: XYZ = [0, 0, 0]) {
+  const points = Array.from({ length: 9 }, (_, i) => {
+    const a = i / 9 * Math.PI * 2, r = .55 + rng() * .45
+    return new T.Vector2(Math.cos(a) * wide / 2 * r, Math.sin(a) * tall / 2 * r)
+  })
+  add(name, new T.ShapeGeometry(new T.Shape(points)).rotateY(turn[1]).translate(...at(0, 0)))
+}
+
+// The board under the carcass, cut in shallow scallops.
+function apron({ add }: Parts) {
+  const shape = new T.Shape(), wide = half - board, step = wide * 2 / 7
+  shape.moveTo(-wide, 0)
+  shape.lineTo(-wide, -.016)
+  for (let i = 0; i < 7; i++) shape.quadraticCurveTo(-wide + step * (i + .5), -.05, -wide + step * (i + 1), -.016)
+  shape.lineTo(wide, 0)
+  add('paint', new T.ExtrudeGeometry(shape, { depth: .012, bevelEnabled: false, curveSegments: 8 }).translate(0, low, deep - .012))
+}
+
+function carcass(p: Parts) {
+  const { box, rod, shade, rng } = p
   const mid = (low + high) / 2, tall = high - low
-  shade(1.02, .9, [.05, mid - .1, .002])
+  // The wall's face stands .004 in front of z = 0. Narrow enough to stop at the window beside the brush works' one.
+  shade(.8, .9, [0, mid - .1, .0055])
   for (const s of [-1, 1]) box('paint', [board, tall, deep], [s * (half - board / 2), mid, deep / 2 + .004])
   const span = half * 2 - board * 2 - .001
   box('wood', [span, board, deep - .012], [0, low + board / 2 + .001, deep / 2])
   box('wood', [span, board, deep - .012], [0, high - board / 2 - .001, deep / 2])
   box('darkwood', [span, tall - board * 2 - .004, .008], [0, mid, .012], undefined, 0)
   box('wood', [span - .004, .012, deep - .06], [0, mid - .02, deep / 2 - .01], undefined, 0)
-  // Cornice and a scalloped valance under the bottom board.
-  box('paint', [half * 2 + .03, .028, deep + .035], [0, high + .016, deep / 2 + .012], undefined, .008)
-  box('paint', [half * 2 + .012, .014, deep + .012], [0, high - .006 + .037, deep / 2 + .008])
-  for (let i = 0; i < 9; i++) rod('paint', [-.32 + i * .08, low - .004, deep - .016], [-.32 + i * .08, low - .004, deep + .002], .022, 10)
+  // Newspaper laid on the shelf, one corner curled over its edge.
+  box('paper', [.56, .001, deep - .048], [.01, mid - .0133, deep / 2 - .015], [0, .012, 0], 0)
+  box('paper', [.13, .022, .001], [-.17, mid - .024, deep - .039], [-.12, 0, .05], 0)
+  // A stepped cornice, its back against the wall, and the scalloped apron.
+  box('paint', [half * 2 + .024, .016, deep + .034], [0, high + .008, (deep + .034) / 2 + .002], undefined, .006)
+  box('paint', [half * 2 + .044, .022, deep + .048], [0, crown - .011, (deep + .048) / 2 + .002], undefined, .008)
+  apron(p)
   for (const s of [-1, 1]) {
     const x = s * .28
-    box('iron', [.022, .2, .006], [x, low - .11, .006], undefined, 0)
-    box('iron', [.022, .006, .2], [x, low - .007, .11], undefined, 0)
-    rod('iron', [x, low - .19, .012], [x, low - .012, .2], .006, 6)
+    box('iron', [.022, .2, .006], [x, low - .1, .006], undefined, 0)
+    box('iron', [.022, .006, .2], [x, low - .002, .11], undefined, 0)
+    rod('iron', [x, low - .19, .012], [x, low - .006, .2], .006, 6)
     for (const y of [.04, .17]) rod('rust', [x, low - y, .009], [x, low - y, .014], .006, 8)
+    // Rust washed down the limewash from the lower screw.
+    flake(p, 'rust', .009, .07 + rng() * .03, () => [x + .002, low - .225, .0058])
   }
 }
 
+// Where a point on a door lands: x from the hinge towards the middle, y about the middle, z out from the front face.
+function swing(side: -1 | 1, open: number) {
+  const turn = side * open, cos = Math.cos(turn), sin = Math.sin(turn), hx = side * half, hy = (low + high) / 2
+  const at = (x: number, y: number, z = 0): XYZ => [hx - side * x * cos + z * sin, hy + y, front + side * x * sin + z * cos]
+  return { at, rot: [0, turn, 0] as XYZ }
+}
+
+// A slotted screw head standing out from the face at 'a' towards 'b'.
+function screw({ rod, box }: Parts, a: XYZ, b: XYZ, rot: XYZ, slant: number) {
+  rod('iron', a, b, .0036, 8)
+  box('black', [.0056, .0011, .0005], b, [0, rot[1], slant], 0)
+}
+
 // A door hung on its outer edge, swung out by 'open' radians.
-function door({ add, box, glass, rod, place }: Parts, side: -1 | 1, open: number) {
-  const wide = half - .006, tall = high - low - .008, rail = .042, hinge: XYZ = [side * (half - .002), (low + high) / 2, deep + .014]
-  const turn = side * open, cos = Math.cos(turn), sin = Math.sin(turn)
-  // x is measured from the hinge towards the middle.
-  const at = (x: number, y: number, z = 0): XYZ => [hinge[0] - side * x * cos + z * sin, hinge[1] + y, hinge[2] + side * x * sin + z * cos]
-  const rot: XYZ = [0, turn, 0]
-  for (const x of [rail / 2, wide - rail / 2]) box('paint', [rail, tall, .022], at(x, 0), rot)
-  for (const y of [-1, 1]) box('paint', [wide - rail * 2 - .001, rail, .02], at(wide / 2, y * (tall - rail) / 2), rot)
-  box('paint', [wide - rail * 2, .014, .014], at(wide / 2, .03), rot, 0)
-  glass([wide - rail * 2 + .008, tall - rail * 2 + .008, .003], at(wide / 2, 0, -.004), rot)
-  for (const y of [-.14, .14]) {
-    box('iron', [.03, .05, .004], at(.02, y, .013), rot, 0)
-    rod('iron', at(.002, y - .03, .014), at(.002, y + .03, .014), .006, 8)
+function door(p: Parts, side: -1 | 1, open: number) {
+  const { add, box, glass, rod, place, rng } = p
+  const wide = half - .0015, tall = high - low - .008, rail = .042, { at, rot } = swing(side, open)
+  const inner = wide - rail * 2
+  for (const x of [rail / 2, wide - rail / 2]) box('paint', [rail, tall, thick], at(x, 0, -thick / 2), rot)
+  for (const y of [-1, 1]) box('paint', [inner - .001, rail, thick - .002], at(wide / 2, y * (tall - rail) / 2, -thick / 2), rot)
+  box('paint', [inner, .014, .014], at(wide / 2, .03, -.008), rot, 0)
+  glass([inner + .008, tall - rail * 2 + .008, .003], at(wide / 2, 0, -.016), rot)
+  // The bead that holds each pane, set back from the frame.
+  for (const [from, to] of [[-tall / 2 + rail, .023], [.037, tall / 2 - rail]]) {
+    for (const x of [rail + .004, wide - rail - .004]) box('paint', [.008, to - from, .007], at(x, (from + to) / 2, -.008), rot, .002)
+    for (const y of [from + .004, to - .004]) box('paint', [inner - .016, .008, .007], at(wide / 2, y, -.008), rot, .002)
   }
-  add('brass', place(new T.SphereGeometry(.013, 12, 8), at(wide - rail / 2, -.035, .022)))
-  rod('brass', at(wide - rail / 2, -.035, .01), at(wide - rail / 2, -.035, .022), .005, 8)
+  // Two butt hinges: a leaf turned down the carcass side, one on the stile and a knuckle of three at the corner.
+  for (const y of [-.145, .145]) {
+    box('iron', [.002, .05, .046], [side * (half + .001), (low + high) / 2 + y, front - .024], undefined, 0)
+    box('iron', [.02, .05, .002], at(.0115, y, .001), rot, 0)
+    for (const k of [-1, 0, 1]) rod('iron', at(0, y + k * .0172 - .008, .003), at(0, y + k * .0172 + .008, .003), .0048, 10)
+    for (const end of [-1, 1]) rod('iron', at(0, y + end * .0252, .003), at(0, y + end * .031, .003), .0032, 8, .001)
+    for (const [dx, dy] of [[.012, -.016], [.016, 0], [.012, .016]]) screw(p, at(dx, y + dy, .002), at(dx, y + dy, .0032), rot, rng() * 3)
+    for (const dy of [-.015, .015]) {
+      const z = front - .034
+      rod('iron', [side * (half + .002), (low + high) / 2 + y + dy, z], [side * (half + .0034), (low + high) / 2 + y + dy, z], .0036, 8)
+    }
+    // Rust bled into the paint under the leaf.
+    flake(p, 'rust', .008, .038, () => at(.01, y - .042, .0004), rot)
+  }
+  // A turned brass knob on its rose.
+  const knob = wide - rail / 2
+  rod('brass', at(knob, -.15, 0), at(knob, -.15, .003), .011, 14)
+  rod('brass', at(knob, -.15, .003), at(knob, -.15, .016), .0045, 10)
+  add('brass', place(new T.SphereGeometry(.012, 14, 10).scale(1, 1, .75), at(knob, -.15, .021), rot))
+  // Paint worn to the wood where fingers catch, and knocks along the foot and the meeting edge.
+  flake(p, 'wood', .017, .026, () => at(knob - .002, -.124, .0003), rot)
+  for (let i = 0; i < 4; i++) flake(p, 'wood', .008 + rng() * .018, .004 + rng() * .007, () => at(.03 + rng() * (wide - .05), -tall / 2 + .006 + rng() * .006, .0004), rot)
+  for (let i = 0; i < 3; i++) flake(p, 'wood', .004 + rng() * .004, .012 + rng() * .03, () => at(wide - .005, (rng() - .5) * tall * .8, .0005), rot)
+}
+
+// The staple on the left door, the hinged strap on the right and the padlock: locked when the doors are shut, else
+// left hooked open on the staple with the strap hanging clear.
+function hasp(p: Parts, open: number) {
+  const { box, rod, tube } = p
+  const wide = half - .0015, left = swing(-1, 0), right = swing(1, open), y = latch, eye = wide - .02
+  const z0 = left.at(eye, y)[2], x0 = left.at(eye, y)[0]
+  // Staple: its plate, two screws and the bent loop.
+  box('iron', [.02, .04, .002], [x0, (low + high) / 2 + y, z0 + .001], undefined, 0)
+  for (const dy of [-.014, .014]) screw(p, left.at(eye, y + dy, .002), left.at(eye, y + dy, .0034), left.rot, dy * 90)
+  const loop = (dy: number, dz: number): XYZ => [x0, (low + high) / 2 + y + dy, z0 + dz]
+  tube('steel', [loop(.008, .001), loop(.008, .011), loop(.004, .015), loop(-.004, .015), loop(-.008, .011), loop(-.008, .001)], .0022, 6)
+  // The strap's fixed leaf and knuckle on the right door.
+  const pin = wide - .014
+  box('iron', [.024, .03, .002], right.at(pin - .015, y, .001), right.rot, 0)
+  rod('iron', right.at(pin, y - .016, .0035), right.at(pin, y + .016, .0035), .0042, 10)
+  for (const dy of [-.009, .009]) screw(p, right.at(pin - .019, y + dy, .002), right.at(pin - .019, y + dy, .0034), right.rot, dy * 130)
+  // The flap, slotted to pass over the staple. Open, it stands a little off the door.
+  const lift = open ? .5 : 0, reach = (d: number, dy: number) => right.at(pin + d * Math.cos(lift), y + dy, .004 + d * Math.sin(lift))
+  const flapTurn: XYZ = [0, right.rot[1] + lift, 0]
+  for (const dy of [-.0115, .0115]) box('iron', [.048, .007, .0022], reach(.024, dy), flapTurn, 0)
+  for (const [d, long] of [[.012, .024], [.046, .005]]) box('iron', [long, .03, .0022], reach(d, 0), flapTurn, .001)
+
+  // Padlock: a steel shackle through the staple and a brass body hanging from it.
+  const hang = (dx: number, dy: number, dz = .0095): XYZ => [x0 + dx, (low + high) / 2 + y + dy, z0 + dz]
+  const free = open ? .009 : 0
+  tube('steel', [hang(-.009, -.024), hang(-.009, -.008), hang(-.0065, -.0015), hang(0, .001), hang(.0065, -.0015),
+    hang(.009, -.008), hang(.009, -.024 + free)], .0027, 8)
+  box('brass', [.036, .03, .013], hang(0, -.037), undefined, .005)
+  box('brass', [.0368, .004, .0138], hang(0, -.047), undefined, .001)
+  rod('black', hang(0, -.035, .016), hang(0, -.035, .0164), .0033, 10)
+  box('black', [.0018, .008, .0004], hang(0, -.04, .0162), undefined, 0)
 }
 
 function jar({ lathe, rod }: Parts, x: number, y: number, z: number, r: number, tall: number, fill: Finish, lid: Finish) {
@@ -74,13 +169,13 @@ function stock(p: Parts) {
     tube('white', [[x + .033, floor + .058, .15], [x + .058, floor + .047, .15], [x + .033, floor + .016, .15]], .004)
   }
   // A thermos and a bundle of order slips.
-  lathe('red', [[0, 0], [.048, 0], [.05, .012], [.046, .02], [.046, .15], [.028, .17], [0, .17]], [.12, floor, .11], 18)
-  rod('tin', [.12, floor + .168, .11], [.12, floor + .196, .11], .024, 14)
+  lathe('red', [[0, 0], [.044, 0], [.046, .012], [.042, .02], [.042, .132], [.026, .148], [0, .148]], [.12, floor, .11], 18)
+  rod('tin', [.12, floor + .146, .11], [.12, floor + .172, .11], .022, 14)
   for (let i = 0; i < 7; i++) box('paper', [.09, .004, .13], [.25, floor + .003 + i * .0045, .12], [0, (rng() - .5) * .2, 0], 0)
 }
 
 function onTop({ box, rod, ball, tube }: Parts) {
-  const top = high + .045
+  const top = crown
   // A biscuit tin, a brown paper parcel tied crosswise and a knotted cloth bundle.
   box('rust', [.2, .14, .19], [-.22, top + .07, .14], [0, .08, 0], .01)
   box('tin', [.208, .022, .198], [-.22, top + .151, .14], [0, .08, 0], .006)
@@ -90,14 +185,14 @@ function onTop({ box, rod, ball, tube }: Parts) {
   ball('cloth', .085, [.255, top + .058, .14], [1.05, .68, 1])
   ball('cloth', .022, [.255, top + .12, .14], [1, .8, 1])
   for (const s of [-1, 1]) rod('cloth', [.255, top + .118, .14], [.255 + s * .06, top + .15, .15], .012, 8, .003)
-  tube('cord', [[.1, top + .112, .24], [.12, top + .03, .275], [.11, top - .03, .29]], .0018, 4)
+  tube('cord', [[.1, top + .112, .24], [.11, top + .045, .295], [.12, top + .003, .323], [.11, top - .045, .325]], .0018, 4)
 }
 
 export function cupboard(seed = 1) {
   const p = parts(seed)
   carcass(p); stock(p); onTop(p)
-  door(p, -1, 0)
-  // Which door has been left ajar differs from room to room.
-  door(p, 1, seed % 3 ? .42 : 0)
+  // Whether the right door has been left unlocked and ajar differs from room to room.
+  const ajar = seed % 3 ? .42 : 0
+  door(p, -1, 0); door(p, 1, ajar); hasp(p, ajar)
   return p.build('wall-cupboard')
 }
