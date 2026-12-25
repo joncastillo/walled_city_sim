@@ -3,44 +3,77 @@
 // period clinics. Back on z 0, centred on x, heights above the floor built in.
 import * as T from 'three'
 import { flat, Parts, type XYZ } from '../../props/parts'
-import { dull, enamel, glass, label, rubber, rust, steel } from './finishes'
+import { board as plank, oldPaint, overlay } from './cupboard-finish'
+import { dull, glass, label, lifted, rubber, rust, steel } from './finishes'
 import { bottle, gauze, kidneyDish, swabJar } from './instruments'
 
 const wide = .72, deep = .25, low = 1.46, high = 1.98, board = .022
 
+// A slotted iron screw head on a face looking into the room.
+function screw(p: Parts, [x, y, z]: XYZ, turn: number) {
+  p.add(dull(), new T.CylinderGeometry(.0038, .0045, .0024, 10).rotateX(Math.PI / 2), [x, y, z + .001])
+  p.add(rubber(), new T.PlaneGeometry(.0065, .0011).rotateZ(turn), [x, y, z + .0024])
+}
+
 export function cupboard() {
-  const p = new Parts(), paint = enamel('#c9cbb8'), edge = enamel('#aeb5a2'), brass = flat('#8d7538', .42, .75)
+  const p = new Parts(), paint = oldPaint('#c9cbb8'), edge = oldPaint('#aeb5a2'), brass = lifted(flat('#8d7538', .42, .75), .2)
   const half = wide / 2, mid = (low + high) / 2, inner = low + board, shelf = low + .25
 
-  // The case: boarded back, sides, floor, one shelf and a top that oversails as a plain cornice.
-  p.box(edge, [wide - board, high - low, .012], [0, mid, .008], .002)
-  for (const x of [-half + board / 2, half - board / 2]) p.box(paint, [board, high - low, deep], [x, mid, deep / 2], .004)
-  p.box(paint, [wide, board, deep], [0, low + board / 2, deep / 2], .004)
-  p.box(paint, [wide - board * 2, .014, deep - .035], [0, shelf, deep / 2 - .01], .002)
-  p.box(paint, [wide, board, deep], [0, high - board / 2, deep / 2], .004)
-  p.box(edge, [wide + .045, .02, deep + .032], [0, high + .01, (deep + .032) / 2], .007)
-  p.box(edge, [wide + .02, .014, deep + .012], [0, low - .006, (deep + .012) / 2], .005)
-
-  // Two framed doors on butt hinges; reeded glazing bar across each, a knob apiece and the hasp that locks them.
-  const door = wide / 2 - .004, front = deep + .009, stile = .036
+  // The case: boarded back, sides, floor, one shelf and a top under a stepped cornice.
+  plank(p, edge, [wide - board, high - low, .012], [0, mid, .008], .002)
+  for (const x of [-half + board / 2, half - board / 2]) plank(p, paint, [board, high - low, deep], [x, mid, deep / 2])
+  plank(p, paint, [wide, board, deep], [0, low + board / 2, deep / 2])
+  plank(p, paint, [wide - board * 2, .014, deep - .035], [0, shelf, deep / 2 - .01], .002)
+  plank(p, paint, [wide, board, deep], [0, high - board / 2, deep / 2])
+  plank(p, paint, [wide + .018, .009, deep + .016], [0, high + .0045, (deep + .016) / 2], .004)
+  plank(p, edge, [wide + .048, .011, deep + .034], [0, high + .0145, (deep + .034) / 2], .0045)
+  plank(p, edge, [wide + .02, .014, deep + .012], [0, low - .006, (deep + .012) / 2], .005)
+  // A planted moulding frames a panel on each end, seen from along the wall.
   for (const s of [-1, 1]) {
-    const x = s * (door / 2 + .002)
-    for (const side of [-1, 1]) p.box(paint, [stile, high - low - .048, .018], [x + side * (door - stile) / 2, mid, front], .004)
-    for (const [y, tall] of [[low + .044, .04], [high - .04, .032]]) p.box(paint, [door - stile * 2, tall, .018], [x, y, front], .004)
-    p.box(edge, [door - stile * 2, .009, .012], [x, shelf + .006, front], .002)
-    p.add(glass('#d6e6de', .13), new T.PlaneGeometry(door - stile * 1.7, high - low - .09), [x, mid, front - .002])
+    const x = s * (half + .0015)
+    for (const z of [.045, deep - .04]) plank(p, edge, [.005, high - low - .09, .014], [x, mid, z], .002)
+    for (const y of [low + .05, high - .05]) plank(p, edge, [.005, .014, deep - .099], [x, y, (deep + .005) / 2], .002)
+  }
+
+  // Two framed doors on butt hinges, the panes held in beads; a glazing bar across each and a turned knob apiece.
+  const door = wide / 2 - .004, front = deep + .009, stile = .036
+  const paneLow = low + .064, paneHigh = high - .056
+  for (const s of [-1, 1]) {
+    const x = s * (door / 2 + .002), open = door - stile * 2
+    for (const side of [-1, 1]) plank(p, paint, [stile, high - low - .048, .018], [x + side * (door - stile) / 2, mid, front], .004)
+    for (const [y, tall] of [[low + .044, .04], [high - .04, .032]]) plank(p, paint, [open, tall, .018], [x, y, front], .004)
+    for (const side of [-1, 1]) plank(p, edge, [.006, paneHigh - paneLow, .008], [x + side * (open / 2 - .003), (paneLow + paneHigh) / 2, front + .002], .0025)
+    for (const y of [paneLow + .003, paneHigh - .003]) plank(p, edge, [open - .012, .006, .008], [x, y, front + .002], .0025)
+    plank(p, edge, [open, .009, .012], [x, shelf + .006, front], .002)
+    p.add(glass('#d6e6de', .1), new T.PlaneGeometry(door - stile * 1.7, high - low - .09), [x, mid, front - .002])
     for (const y of [low + .11, high - .1]) {
       p.bar(dull(), [s * (half - .002), y - .03, front + .01], [s * (half - .002), y + .03, front + .01], .0055)
-      for (const dy of [-.018, .018]) p.ball(rust(), [.007, .007, .005], [s * (half - .016), y + dy, front + .01], 6)
+      for (const dy of [-.01, .01]) p.add(rubber(), new T.TorusGeometry(.0056, .0007, 4, 12).rotateX(Math.PI / 2), [s * (half - .002), y + dy, front + .01])
+      // The leaf of the hinge let into the stile, with its two screws.
+      p.box(dull(), [.02, .05, .002], [s * (half - .017), y, front + .0095], .0008)
+      for (const dy of [-.015, .015]) screw(p, [s * (half - .017), y + dy, front + .0105], dy * 60 + s)
     }
-    p.ball(brass, [.022, .022, .022], [s * .03, mid + .035, front + .022], 12)
-    p.bar(brass, [s * .03, mid + .035, front + .006], [s * .03, mid + .035, front + .018], .005)
-    p.box(dull(), [.05, .022, .004], [s * .026, mid - .02, front + .011], .001)
+    // Rose and knob, turned in one profile.
+    const knob = [[0, 0], [.012, 0], [.012, .0025], [.0055, .005], [.0048, .011], [.0105, .016], [.0115, .021], [.0085, .025], [0, .0265]]
+    p.add(brass, new T.LatheGeometry(knob.map(([r, h]) => new T.Vector2(r, h)), 20).rotateX(Math.PI / 2), [s * .03, mid + .035, front + .009])
   }
-  p.add(dull(), new T.TorusGeometry(.009, .0028, 6, 14), [0, mid - .025, front + .018])
-  p.add(steel(), new T.TorusGeometry(.012, .0035, 8, 18, Math.PI), [0, mid - .044, front + .022])
-  p.box(brass, [.036, .038, .018], [0, mid - .064, front + .022], .005)
-  p.box(rubber(), [.005, .012, .002], [0, mid - .066, front + .0315], .001)
+
+  // Hasp and padlock: the strap hinged on the left door, shut over the staple on the right one.
+  const lock = .022, plate = mid - .022, iron = front + .009
+  p.box(dull(), [.03, .026, .003], [-.022, plate, iron + .0015], .001)
+  for (const y of [-.007, .007]) screw(p, [-.026, plate + y, iron + .003], y * 90)
+  p.bar(dull(), [-.006, plate - .013, iron + .004], [-.006, plate + .013, iron + .004], .0034)
+  p.box(dull(), [.04, .02, .003], [.012, plate, iron + .005], .0012)
+  p.add(rubber(), new T.PlaneGeometry(.007, .016), [lock, plate, iron + .0067])
+  p.add(steel(), new T.TorusGeometry(.0072, .0022, 6, 14).rotateY(Math.PI / 2), [lock, plate, iron + .009])
+  // The shackle hangs through the staple; the body below it, with rivets and keyway.
+  const nose = iron + .012
+  p.add(steel(), new T.TorusGeometry(.0105, .0032, 8, 18, Math.PI), [lock, plate - .014, nose])
+  for (const x of [-.0105, .0105]) p.bar(steel(), [lock + x, plate - .03, nose], [lock + x, plate - .014, nose], .0032)
+  p.box(brass, [.036, .034, .016], [lock, plate - .045, nose], .006)
+  p.add(rubber(), new T.CircleGeometry(.0036, 12), [lock, plate - .044, nose + .0082])
+  p.add(rubber(), new T.PlaneGeometry(.0026, .009), [lock, plate - .05, nose + .0082])
+  for (const x of [-.012, .012]) p.ball(dull(), [.0036, .0036, .002], [lock + x, plate - .033, nose + .008], 8)
 
   // Lower shelf: the round dressing drum with its band of vents, a stacked linen, a kidney dish and an instrument tin.
   const drum: XYZ = [-.225, inner, .125]
@@ -67,12 +100,15 @@ export function cupboard() {
     p.add(flat('#bdb7a0', 1), new T.TorusGeometry(.013, .0035, 6, 16), [x, up + .029 + y, .166])
   }
 
-  // Angle-iron brackets screwed to the wall, rusting at the screws.
+  // Angle-iron brackets screwed to the wall, a welded diagonal under each, rusting at the screws.
   for (const x of [-.27, .27]) {
     p.box(dull(), [.028, .2, .006], [x, low - .113, .004], .001)
     p.box(dull(), [.028, .006, .2], [x, low - .016, .1], .001)
     p.bar(dull(), [x, low - .19, .008], [x, low - .022, .178], .0065)
-    for (const y of [low - .045, low - .19]) p.ball(rust(), [.015, .015, .012], [x, y, .009], 8)
+    for (const y of [low - .045, low - .178]) {
+      p.add(rust(), new T.CylinderGeometry(.0075, .0085, .005, 6).rotateX(Math.PI / 2), [x, y, .0095])
+      p.add(rubber(), new T.PlaneGeometry(.01, .0018).rotateZ(x * 4 + y * 9), [x, y, .0122])
+    }
   }
 
   // Put away on top: two cartons and a bundle of washed linen knotted in a cloth.
@@ -90,5 +126,16 @@ export function cupboard() {
     p.box(tape, [.012, .004, .207], [x, top + .134, .12], .001)
   }
   p.cord(tape, [[.2, top + .134, .17], [.23, top + .15, .2], [.255, top + .137, .222], [.262, top + .09, .228]], .0035)
-  return p.group()
+  const g = p.group()
+  // Grime round the knobs and hasp, rust run from the hinges and bracket screws, dust on the panes.
+  const face = front + .0096
+  for (const s of [-1, 1]) {
+    overlay(g, 'hands', .036, .15, [s * .02, mid - .005, face])
+    overlay(g, 'rust', .026, .07, [s * (half - .017), low + .062, face + .0012])
+    overlay(g, 'dust', door - stile * 2 - .012, paneHigh - paneLow - .012, [s * (door / 2 + .002), (paneLow + paneHigh) / 2, front - .0012])
+    overlay(g, 'rust', .05, .17, [s * .27, low - .265, .0018])
+  }
+  // The shade the case and its brackets throw on the wall, falling below the lamps.
+  overlay(g, 'shade', wide + .11, high - low + .2, [0, mid - .065, .001])
+  return g
 }
