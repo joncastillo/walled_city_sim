@@ -75,6 +75,7 @@ import { landingEast } from './landing-east'
 import { neighboursEastWall } from './neighbours-finish'
 import { southFace } from './south-face'
 import { neighbourWestWall } from './neighbour-west-wall'
+import { westFace } from './west-face'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -679,6 +680,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     span(-1.7, -1.5, -6, lot.north - .002, 2.564, 3.4, outer)
     span(-1.7, -1.5, lot.south + .002, 4, 0, 3.4, outer)
   })
+  westFace(g)
   if (fitted.rooms) lightMeiFloors(g)
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)
