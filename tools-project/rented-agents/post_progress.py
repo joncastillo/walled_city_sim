@@ -5,7 +5,7 @@
 
 It reads the copies that `fleet.py collect` keeps on this PC (D:/dev/vast-backup/fable/ID/latest/out/status.txt, one
 line per job: KEY | score | weakest | changed) and .local/fable-fleet/assign.json (what each machine holds now).
-Status is honest: Done only when a checker gave the object 90 (refine_queue.py) and the machine's commits are on
+Status is honest: Done only when more tries stopped bringing gain (refine_queue.py) and the machine's commits are on
 origin/main; Processing while it is still being refined or a live machine holds the work; Pending when the machine is gone and its work is not merged. Every line is posted once
 (.local/fable-fleet/posted.json), and once more when its status changes. Scores are the worker's own judgement and the note says so.
 """
@@ -88,15 +88,15 @@ def events():
             number = re.match(r'\d+', told_score)
             score = int(number.group()) if number and int(number.group()) <= 100 and not key.startswith('inventory/') else None
             refined = record.get(re.sub(r'^refine/|\s*\(refined\)$', '', key), {})
-            good = refined.get('state') == 'done'      # a checker gave it 90 (refine_queue.py)
-            state = ('Done' if good else 'Pending' if refined.get('state') == 'stalled' else 'Processing') if merged else 'Processing' if alive else 'Pending' if fetched else None
+            good = refined.get('state') in ('done', 'stalled')      # the last tries brought no gain (refine_queue.py)
+            state = ('Done' if good else 'Processing') if merged else 'Processing' if alive else 'Pending' if fetched else None
             if not first:
                 if posted[uid] not in STATES: posted[uid] = state      # ledgers written before states were kept
                 if posted[uid] == state: continue
                 uid += '-' + str(state).lower()      # the work has moved on, for example it reached main: say so once
                 if uid in posted: continue
-            rule = ' Try %d; best check score %s. It is refined until a checker gives 90, or three tries bring no gain.' % (len(refined.get('tries', [])), refined.get('best') or 'none yet')
-            if refined.get('state') == 'stalled': rule = ' Stalled: three tries without gain, best check score %s; the best try is kept.' % refined.get('best')
+            rule = ' Try %d; best check score %s. There is no pass mark: it is refined until several tries in a row bring no gain.' % (len(refined.get('tries', [])), refined.get('best') or 'none yet')
+            if good: rule = ' Finished: the last tries brought no gain. Best check score %s; the best try is kept.' % refined.get('best')
             if good: rule = ' A checker gave it %s of 100.' % refined.get('best')
             why = rule if merged else ' Not on main yet.' + rule if alive else ' The machine is gone; its work is saved on the PC but not merged.' if fetched else ' The machine is gone and its merge was not recorded here.'
             note = ('%s, Claude %s.%s %sWeakest: %s. Changed: %s' % (who, model.capitalize(), why, 'Own score %d of 100 (no independent checker). ' % score if score is not None else '', weakest, changed))[:600]

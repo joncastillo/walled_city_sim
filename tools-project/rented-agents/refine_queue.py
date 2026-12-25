@@ -1,25 +1,29 @@
-"""Keeps every object the rented workers built in the queue until it is good enough (owner's rule, 2026-12-25):
-an object is finished only when a checker gives it 90 of 100, or when three tries in a row bring no gain (the
-number of tries is a setting, 3 to 10).
+"""Keeps every object the rented workers built in the queue until more work stops helping (owner's rule, 2026-12-25):
+there is no pass mark. An object is refined again and again, so that it can reach 99, and is left alone only when
+some tries in a row bring no gain in its check score (3 tries, or the owner's setting of 3 to 10). The best try is kept.
 
     python tools-project/rented-agents/refine_queue.py [--dry]
 
 It reads the workers' status lines that `fleet.py collect` keeps on this PC (one line per object and try:
 KEY | own score | weakest | changed | checked NN). "checked NN" is the score the worker gave, before it changed
-anything, to what the try before it left: the worker of a try is the checker of the last one, so nobody passes its
+anything, to what the try before it left: the worker of a try is the checker of the last one, so nobody scores its
 own work. Every object that is not finished and not already queued or held by a machine is put into
 .local/fable-fleet/queue.json again, in the groups one machine first built them in, the alley first, then the road, then
 Mei's building. The record of tries is .local/fable-fleet/refine.json; post_progress.py shows it on the review page.
-Fable zone objects go to Claude Fable only.
+
+Every task names the model that does it (owner, 2026-12-25): objects beyond the chalk line (the Fable zone) are
+Claude Fable's, Building 2 (Kwong Wing) is Astra's, everything else is Claude Sonnet's. The rented machines run
+Sonnet and Fable. Astra tasks are kept apart in .local/fable-fleet/astra-queue.json for an Astra session.
 """
 import hashlib, json, pathlib, re, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT / '.local' / 'fable-fleet'
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
-RECORD, QUEUE, ASSIGN = HERE / 'refine.json', HERE / 'queue.json', HERE / 'assign.json'
+RECORD, QUEUE, ASSIGN, ASTRA = HERE / 'refine.json', HERE / 'queue.json', HERE / 'assign.json', HERE / 'astra-queue.json'
 ZONE = ROOT / 'world' / 'kowloon' / 'ground' / 'tung-tau-tsuen' / 'fable-zone' / 'objects'
-PASS, MOST_IN_BATCH = 90, 6
+MOST_IN_BATCH = 6
+SAYS = {'sonnet': 'Claude Sonnet', 'fable': 'Claude Fable', 'astra': 'Astra'}
 # How many tries in a row may bring no gain before an object is given up as stalled: 3 (the least) to 10. The owner
 # sets it; until the contributor page carries the setting it is read from .local/fable-fleet/refine-settings.json
 # as {"tries": N}.
@@ -29,15 +33,24 @@ NOT_OBJECTS = ('note', 'the', 'what', 'merge', 'reconcile', 'inventory', 'fold')
 # The owner's order of 2026-12-24: the alley, then the road outside the Fable zone, then the rest.
 ORDER = (('lane-', 'shop-lane', 'street-'), ('ttt-', 'city3/', 'city4/', 'vehicle/', 'street/', 'photo/study-', 'cloth/'), ('queue/', 'b1-'))
 
-INTRO = """These are refine jobs. Every object below is already in the game, on main; one or more workers built it and gave it their own score. The owner's rule: an object is finished only when a checker gives it 90 of 100, or when __TRIES__ tries in a row bring no gain. You are the checker of the last try and the maker of the next one.
+INTRO = """These are refine jobs. Every object below is already in the game, on main; one or more workers built it and gave it their own score. The owner's rule: there is no pass mark. An object is refined again and again, towards 99, and is left alone only when __TRIES__ tries in a row bring no gain in its check score. You are the checker of the last try and the maker of the next one. This job is for __MODEL__ only.
 First run `git fetch -q origin main && git merge --no-edit origin/main`. Then, for each object in turn:
-1. CHECK, and change nothing yet. Find it in the game and look at it close up (1 to 2 m, then 30 cm), lit well: judge shape and surface, not darkness. Put it beside its reference where one exists (the photo in public/references the notes name, else what the real thing looked like in Hong Kong in 1989). Score it out of 100 as a strict stranger who did not build it: first ultra realism (a real shape with curvature, thickness and small parts; real materials whose texture holds at 30 cm; wear where hands, feet and weather reach it, heavy decay only inside the walled city), then accuracy to the reference, then fit (it sits on its surface with a contact shadow, nothing passes through anything). 90 means a photograph of it would pass for a real one at a glance. Game-like shapes, flat colour, drawn-on detail or a clean plastic look cannot score over 70. Write this score down.
-2. If your check is 90 or more, change nothing and say so.
-3. Otherwise improve it, starting with the weakest point of the last try and of your own check. Surfaces may mix see-through and solid parts where the real thing does: fabrics above all (silk and satin with their sheen, lace, netting, gauze, open knits, a thin shirt against the light), also dirty glass, wire mesh, torn paper and plastic sheet. Use a cut-out for holes and blend only where the real material is truly translucent. Model shape in Blender (a Hunyuan draft only for a new organic shape, then Blender), ask for painted pictures through a texture request, and use code for placement and material settings. Keep what is already good.
+1. CHECK, and change nothing yet. Find it in the game and look at it close up (1 to 2 m, then 30 cm), lit well: judge shape and surface, not darkness. Put it beside its reference where one exists (the photo in public/references the notes name, else what the real thing looked like in Hong Kong in 1989). Score it out of 100 as a strict stranger who did not build it: first ultra realism (a real shape with curvature, thickness and small parts; real materials whose texture holds at 30 cm; wear where hands, feet and weather reach it, heavy decay only inside the walled city), then accuracy to the reference, then fit (it sits on its surface with a contact shadow, nothing passes through anything). 90 means a photograph of it would pass for a real one at a glance; 99 means it still does at 30 cm, side by side with the reference. Game-like shapes, flat colour, drawn-on detail or a clean plastic look cannot score over 70. Write this score down.
+2. IMPROVE it, whatever the score, starting with the weakest point of the last try and of your own check. Surfaces may mix see-through and solid parts where the real thing does: fabrics above all (silk and satin with their sheen, lace, netting, gauze, open knits, a thin shirt against the light), also dirty glass, wire mesh, torn paper and plastic sheet. Use a cut-out for holes and blend only where the real material is truly translucent. Model shape in Blender (a Hunyuan draft only for a new organic shape, then Blender), ask for painted pictures through a texture request, and use code for placement and material settings. Keep what is already good.
+3. Compare before and after in pictures from the same spot. If your change does not look better, take it back. If you honestly find nothing that would make it better, change nothing and say so.
 4. Commit after every object, with its KEY in the message, so each finished object is sent on by itself.
 5. One status line per object, exactly: KEY | your own score after your work | weakest point now | what changed | checked NN
-   where NN is your check score from step 1. Keep the KEY as given. Do not round a score up to reach 90.
+   where NN is your check score from step 1. Keep the KEY as given. Score honestly: a lower score than the last checker gave is fine, and a score is never raised to look like gain.
 Rules: never edit world/kowloon/buildings/kwong-wing; __ZONE__; never work in north-block; nothing may pass through another thing and no two faces may share a plane and overlap; Mei's walking routes stay clear; keep the game fast (no top-level await, at most about 10 noise calls in a finish, a few draws per object)."""
+
+
+def model_of(key):
+    """The model an object belongs to: Fable beyond the chalk line, Astra in Building 2, Sonnet everywhere else."""
+    if (ZONE / (key.split()[0] + '.ts')).exists() or key.startswith('fable-zone'):
+        return 'fable'
+    if re.search(r'kwong-wing|building-2|\bkw2\b', key):
+        return 'astra'
+    return 'sonnet'
 
 
 def tries_from_backups(record):
@@ -56,7 +69,7 @@ def tries_from_backups(record):
             key = re.sub(r'^refine/|\s*\(refined\)$', '', given)
             seen = hashlib.sha1((mid + line).encode()).hexdigest()[:12]
             item = record.setdefault(key, {'title': titles.get(given) or titles.get(key) or key.replace('/', ' / '), 'tries': [], 'state': 'open',
-                                           'model': 'fable' if (ZONE / (key.split()[0] + '.ts')).exists() else 'sonnet'})
+                                           'model': model_of(key)})
             if 'group' not in item:
                 # One machine built these one after another, so they share files and go back out together.
                 # Fable zone objects have groups of their own: only Claude Fable works there.
@@ -72,15 +85,11 @@ def tries_from_backups(record):
 
 
 def judge(item):
-    """Set the object's state from the checks made so far: done at 90, stalled after three tries without gain."""
+    """Set the object's state from the checks made so far: done when the last tries brought no gain, else open."""
     checks = [t['checked'] for t in item['tries'] if t['checked'] is not None]
     item['best'] = max(checks) if checks else None
-    if checks and checks[-1] >= PASS:
-        item['state'] = 'done'
-    elif len(checks) > TRIES_WITHOUT_GAIN and max(checks[-TRIES_WITHOUT_GAIN:]) <= max(checks[:-TRIES_WITHOUT_GAIN]):
-        item['state'] = 'stalled'
-    else:
-        item['state'] = 'open'
+    no_gain = len(checks) > TRIES_WITHOUT_GAIN and max(checks[-TRIES_WITHOUT_GAIN:]) <= max(checks[:-TRIES_WITHOUT_GAIN])
+    item['state'] = 'done' if no_gain else 'open'
 
 
 def held():
@@ -107,7 +116,7 @@ def batches(record, busy):
             continue      # its batch is still out; objects of one group share files
         model = record[keys[0]]['model']
         zone = 'work only inside the Fable zone (world/kowloon/ground/tung-tau-tsuen/fable-zone)' if model == 'fable' else 'never edit the Fable zone east of x 17.26'
-        lines = [INTRO.replace('__ZONE__', zone).replace('__TRIES__', str(TRIES_WITHOUT_GAIN))]
+        lines = [INTRO.replace('__ZONE__', zone).replace('__TRIES__', str(TRIES_WITHOUT_GAIN)).replace('__MODEL__', SAYS[model])]
         for key in keys:
             item, last = record[key], record[key]['tries'][-1]
             checks = [t['checked'] for t in item['tries'] if t['checked'] is not None]
@@ -126,12 +135,20 @@ def main():
     busy, queue = held()
     made = batches(record, busy)
     count = lambda state: sum(item['state'] == state for item in record.values())
-    print(time.strftime('%H:%M:%S'), 'objects %d: done %d, stalled %d, open %d | new tries %d | batches added %d (%d objects)' % (
-        len(record), count('done'), count('stalled'), count('open'), new, len(made), sum(len(b['keys']) for b in made)), flush=True)
+    models = ', '.join('%s %d' % (name, sum(item['model'] == name for item in record.values())) for name in SAYS)
+    print(time.strftime('%H:%M:%S'), 'objects %d (%s): done %d, open %d | new tries %d | batches added %d (%d objects)' % (
+        len(record), models, count('done'), count('open'), new, len(made), sum(len(b['keys']) for b in made)), flush=True)
     if '--dry' in sys.argv:
         for batch in made: print(batch['model'], batch['refine'], len(batch['keys']), batch['keys'][0])
         return
     RECORD.write_text(json.dumps(record, indent=0), encoding='utf-8')
+    # Astra's tasks wait in a file of their own: the rented machines run Claude and must never take them.
+    astra = [batch for batch in made if batch['model'] == 'astra']
+    made = [batch for batch in made if batch['model'] != 'astra']
+    if astra:
+        waiting = json.loads(ASTRA.read_text()) if ASTRA.exists() else []
+        known = {key for batch in waiting for key in batch['keys']}
+        ASTRA.write_text(json.dumps(waiting + [batch for batch in astra if not set(batch['keys']) & known], indent=1), encoding='utf-8')
     if made:
         # Refining what exists comes before building new things: new photo builds wait behind these.
         first_new = next((n for n, batch in enumerate(queue) if batch['keys'][0].startswith('photo/')), len(queue))

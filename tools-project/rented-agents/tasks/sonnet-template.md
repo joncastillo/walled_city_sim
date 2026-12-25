@@ -45,7 +45,8 @@ versions of the same object exist, keep the better parts of both in one.
 - After each object append one line to /workspace/fable/out/status.txt:
   <key> | <your score out of 100> | <worst remaining fault> | <what you changed and what is still to record>
   In a refine job end the line with ` | checked NN`: the score you gave, before you changed anything, to what the
-  last try left. An object is finished only when a checker gives it 90, so never leave this out and never round up.
+  last try left. There is no pass mark: an object is refined until several tries in a row bring no gain, so never leave this out
+  and never raise a score to look like gain.
 - Never stop early and never write a closing summary while objects remain. When all are done, exit.
 
 ## Objects, in this order

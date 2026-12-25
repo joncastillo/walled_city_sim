@@ -75,6 +75,7 @@ Do not run the full build, the seam check or lightmap tools: the collector runs 
 - After each object append one line to /workspace/fable/out/status.txt:
   <name> | <your score out of 100> | <worst remaining fault> | <what is invented>
   In a refine job end the line with ` | checked NN`: the score you gave, before you changed anything, to what the
-  last try left. An object is finished only when a checker gives it 90, so never leave this out and never round up.
+  last try left. There is no pass mark: an object is refined until several tries in a row bring no gain, so never leave this out
+  and never raise a score to look like gain.
 - Never stop early and never write a closing summary while objects remain. When all are done, do another refinement
   round on your lowest score, then exit.
