@@ -14,3 +14,5 @@ and sticky rice are picture files (`textures/rice-strip-*.webp`); other names ar
 runs and tone differences are vertex colours over the shared plank scan.
 
 The crate named Lion King gets the beer label in `textures/prop-beer-label.webp` (a drawn guide until painted). The soft drink crate holds waisted pop bottles with `textures/prop-soda-label.webp`.
+Its bottles are clear glass over a separate drink. A `pockets` string (`beerCrate(color, name, true, pockets)`)
+marks each of the 24 places full (F), returned empty (E) or bare (-); the location chooses it.

@@ -129,7 +129,9 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
 }
 
 // A moulded plastic crate of 24 bottles, stacking every .25 m on its four corner posts. Base at the origin, front +Z.
-export function beerCrate(color: string, name: string, filled = true) {
+// `pockets` fills a soft drink crate row by row from -Z, six to a row from -X: F a full capped bottle, E a returned
+// empty without its cork, - nothing. Pockets left off the end are full.
+export function beerCrate(color: string, name: string, filled = true, pockets = '') {
   const g = new T.Group(), w = .42, d = .29, wall = .212, thick = .009
   const shell = shellFor(color)
   const part = (geo: T.BufferGeometry, x: number, y: number, z: number, yaw = 0) => {
@@ -168,7 +170,7 @@ export function beerCrate(color: string, name: string, filled = true) {
   }) }))
   sign.position.set(0, .062, d / 2 + .0012)
   g.add(sign)
-  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g) : bottles(g, name)
+  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g, pockets) : bottles(g, name)
   return g
 }
 
@@ -214,23 +216,67 @@ function shellFor(color: string) {
   return found
 }
 
-// Returnable pop bottles for a soft drinks crate: waisted, mostly orange with some cola and lime, a gap of clear
-// glass in the neck, crown corks and the bottler's paper band.
-let pop: T.BufferGeometry[] | undefined, popGlass: T.Material | undefined, popLabel: T.Material | undefined
-function popBottles(g: T.Group) {
-  pop ??= ['#c9620c', '#2a0f06', '#6e8a1c'].map(liquid => {
-    const shape = new T.LatheGeometry([[0, .004], [.022, 0], [.027, .006], [.029, .022], [.027, .052], [.0236, .088], [.027, .12],
-      [.029, .14], [.0285, .16], [.022, .178], [.014, .196], [.0118, .214], [.0117, .2145], [.0112, .236], [.0137, .238], [.0137, .245],
-      [.011, .247], [0, .247]].map(([a, b]) => new T.Vector2(a, b)), 18)
-    const at = shape.attributes.position, shade = new Float32Array(at.count * 3), wet = new T.Color(liquid), dry = new T.Color('#8fa596')
-    for (let i = 0; i < at.count; i++) (at.getY(i) < .21425 ? wet : dry).toArray(shade, i * 3)
-    shape.setAttribute('color', new T.BufferAttribute(shade, 3))
-    return shape
+// Returnable pop bottles for a soft drinks crate: waisted and fluted, mostly orange with some cola and lime, the
+// drink seen through the glass, a clear gap in the neck, crown corks and the bottler's paper band.
+let popShell: T.BufferGeometry | undefined, popDrinks: T.BufferGeometry[] | undefined, popDregs: T.BufferGeometry[] | undefined
+let popGlass: T.Material | undefined, popDrink: T.Material | undefined, popLabel: T.Material | undefined
+const popFlavours = ['#c9620c', '#2a0f06', '#6e8a1c']
+
+function painted(shape: T.BufferGeometry, colour: (y: number) => T.Color) {
+  const at = shape.attributes.position, shade = new Float32Array(at.count * 3)
+  for (let i = 0; i < at.count; i++) colour(at.getY(i)).toArray(shade, i * 3)
+  shape.setAttribute('color', new T.BufferAttribute(shade, 3))
+  return shape
+}
+const turned = (profile: number[][], sides: number) => new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), sides)
+
+// The bottle's glass, open at the mouth. Twelve flutes run round the lower body, and years of knocking against its
+// neighbours have rubbed a milky ring at the shoulder and the heel.
+function popBottle() {
+  const sides = 24, profile = [[0, .004], [.022, 0], [.027, .006], [.0284, .012], [.0288, .016], [.029, .022], [.027, .052],
+    [.0236, .088], [.027, .12], [.0288, .134], [.029, .14], [.0289, .146], [.0285, .16], [.022, .178], [.014, .196],
+    [.0118, .214], [.0112, .236], [.0137, .238], [.0137, .245], [.0118, .247], [.0092, .2465], [.0088, .232]]
+  const shape = turned(profile, sides), at = shape.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const y = at.getY(i), side = Math.floor(i / profile.length)
+    if (y > .02 && y < .1 && side % 2) at.setXYZ(i, at.getX(i) * .955, y, at.getZ(i) * .955)
+  }
+  shape.computeVertexNormals()
+  // The first and last columns are one line on the bottle, so they share their normals.
+  const normal = shape.attributes.normal, n = new T.Vector3(), m = new T.Vector3()
+  for (let j = 0; j < profile.length; j++) {
+    const last = sides * profile.length + j
+    n.fromBufferAttribute(normal, j).add(m.fromBufferAttribute(normal, last)).normalize()
+    normal.setXYZ(j, n.x, n.y, n.z)
+    normal.setXYZ(last, n.x, n.y, n.z)
+  }
+  const clear = new T.Color('#2f4a40'), rubbed = new T.Color('#9aa59c')
+  return painted(shape, y => (y > .133 && y < .147) || (y > .011 && y < .017) ? rubbed : clear)
+}
+
+function popBottles(g: T.Group, pockets: string) {
+  popShell ??= popBottle()
+  popDrinks ??= popFlavours.map(colour => {
+    const wet = new T.Color(colour)
+    return painted(turned([[0, .007], [.022, .006], [.025, .012], [.0264, .022], [.0247, .052], [.0214, .088], [.0248, .12],
+      [.0266, .14], [.0262, .16], [.02, .178], [.012, .196], [.0098, .213], [0, .2125]], 18), () => wet)
+  })
+  // The last mouthful left in a returned bottle.
+  popDregs ??= popFlavours.map(colour => {
+    const stale = new T.Color(colour).multiplyScalar(.6)
+    return painted(turned([[0, .006], [.022, .005], [.0245, .0095], [0, .009]], 18), () => stale)
   })
   if (!popGlass) {
-    const made = glossy({ color: '#ffffff', shininess: 90 }, .18).clone() as T.MeshPhongMaterial
+    // The glass adds its own glints to what lies behind it and dims that only a little.
+    const made = glossy({ color: '#ffffff', shininess: 110, specular: '#b4b4aa', opacity: .24, transparent: true, depthWrite: false,
+      combine: T.AddOperation, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }, .2)
     made.vertexColors = true
     popGlass = made
+  }
+  if (!popDrink) {
+    const made = glossy({ color: '#ffffff', shininess: 40 }, .05)
+    made.vertexColors = true
+    popDrink = made
   }
   if (!popLabel) {
     const file = 'prop-soda-label.webp', map = new T.TextureLoader().load(textureURL(file, maps['./textures/' + file]))
@@ -239,11 +285,16 @@ function popBottles(g: T.Group) {
     popLabel = new T.MeshStandardMaterial({ map, roughness: .7 })
   }
   cap ??= crownCork()
-  const glass: T.BufferGeometry[] = [], paper: T.BufferGeometry[] = [], corks: T.BufferGeometry[][] = [[], [], []]
+  const glass: T.BufferGeometry[] = [], drink: T.BufferGeometry[] = [], paper: T.BufferGeometry[] = [], corks: T.BufferGeometry[][] = [[], [], []]
   for (let i = 0; i < 24; i++) {
-    const x = (i % 6 - 2.5) * .066, z = (Math.floor(i / 6) - 1.5) * .066, flavour = [0, 0, 0, 1, 0, 2, 1, 0][(i * 5) % 8]
-    glass.push(pop[flavour].clone().translate(x, .016, z))
-    corks[flavour].push(cap.clone().rotateY(i * 2.4).translate(x, .26, z))
+    const held = pockets[i] ?? 'F'
+    if (held === '-') continue
+    // Each bottle has a little play in its pocket.
+    const x = (i % 6 - 2.5) * .066 + Math.sin(i * 7.3) * .0016, z = (Math.floor(i / 6) - 1.5) * .066 + Math.cos(i * 4.1) * .0016
+    const flavour = [0, 0, 0, 1, 0, 2, 1, 0][(i * 5) % 8]
+    glass.push(popShell.clone().rotateY(i * 1.3).translate(x, .016, z))
+    drink.push((held === 'E' ? popDregs : popDrinks)[flavour].clone().translate(x, .016, z))
+    if (held !== 'E') corks[flavour].push(cap.clone().rotateY(i * 2.4).translate(x, .26, z))
     if (Math.abs(i % 6 - 2.5) > 2 || Math.abs(Math.floor(i / 6) - 1.5) > 1)
       paper.push(new T.CylinderGeometry(.0294, .0294, .034, 20, 1, true, i * 1.7).translate(x, .158, z))
   }
@@ -252,11 +303,12 @@ function popBottles(g: T.Group) {
     g.add(new T.Mesh(mergeGeometries(parts), material))
     parts.forEach(one => one.dispose())
   }
-  lay(glass, popGlass)
+  lay(drink, popDrink)
   lay(paper, popLabel)
   lay(corks[0], flat('#c4661a', 60))
   lay(corks[1], flat('#a82a1e', 60))
   lay(corks[2], flat('#cfcab8', 60))
+  lay(glass, popGlass)
 }
 
 // A crown cork: a domed top over a crimped skirt.

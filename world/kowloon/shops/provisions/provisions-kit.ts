@@ -1,6 +1,7 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { artMap } from '../../../../materials/painted'
+import { reclaimed } from '../../../../materials/reclaimed'
 import { box, rod, wire } from '../../../../engine/objects'
 import { snacks } from './provisions-snacks'
 import { abacus } from '../../../../components/props/abacus'
@@ -39,7 +40,10 @@ export function provisionsKit(g: T.Group) {
   room.add(scale)
 
   said('shop-balance')
-  // An opened biscuit tin at the counter's front edge, its lid laid by and the biscuits in rows.
+  // A plywood offcut laid across the corks of the soft drink crate beside the counter, to give the tin a flat seat.
+  // The corks stand at .769; the outer column and rows of bottles stay in sight.
+  box(room, [4.19, .775, 1.64], [.34, .012, .19], reclaimed(1)).rotation.y = .035
+  // An opened biscuit tin on the board, its lid laid by and the biscuits in rows.
   const tin = new T.MeshStandardMaterial({ color: '#8f2f22', roughness: .35, metalness: .55 }), bake = new T.MeshStandardMaterial({ color: '#c49250', roughness: .85 })
   const open = new T.Group()
   box(open, [0, .004, 0], [.17, .008, .12], tin)
@@ -56,7 +60,7 @@ export function provisionsKit(g: T.Group) {
   art.position.set(.155, .0106, .01)
   art.rotation.y = .25
   open.add(art)
-  open.position.set(4.14, .768, 1.64)
+  open.position.set(4.14, .781, 1.64)
   room.add(open)
   said('shop-biscuits')
   // A small one, to fit the strip between the account slips and the counter's edge.

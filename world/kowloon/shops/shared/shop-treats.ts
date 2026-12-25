@@ -47,7 +47,8 @@ export function shopTreats(g: T.Group) {
   said('shop-rice-glutinous')
   const crates: [string, string, boolean][] = [['#1f5a3c', '\u{7345}\u{738b}', true], ['#1f5a3c', '\u{7345}\u{738b}', true], ['#b3271e', '\u{6c7d}\u{6c34}', true]]
   for (const [i, [color, name, full]] of crates.entries()) {
-    put(beerCrate(color, name, full), 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
+    // On the top crate the returns go back where a bottle was sold, along the side and ends the tin's board leaves open.
+    put(beerCrate(color, name, full, i === 2 ? 'FFEFFEFFFFF-FFFFFEEFF-FF' : ''), 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
     said(i < 2 ? 'shop-beer-crate' : 'shop-soda-crate')
   }
 }
