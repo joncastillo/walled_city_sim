@@ -31,6 +31,7 @@
           <li><b>2. Start the helper</b>A small program on your computer. Your AI login stays there.</li>
           <li><b>3. Watch it build</b>It takes a task, your AI does it, and the result comes to us. Close the helper to stop.</li>
         </ol>
+        <p class="max-w-none text-sm"><a class="ghost inline-flex items-center" href="./how-to-help.html">Watch how it works (1 minute, with sound)</a></p>
       </section>
       <section id="signin" class="mt-6 max-w-[680px] rounded border border-line p-4" hidden></section>
 
@@ -50,6 +51,8 @@
               <h2 class="font-serif text-2xl">Your helper</h2>
               <p id="helper-state" class="mt-1" role="status"></p>
             </div>
+            <!-- Shows while the helper holds a task: gives the task back unfinished and pauses the helper. -->
+            <button id="helper-cancel" type="button" class="ghost" title="Gives the task back unfinished and pauses the helper. The AI on your computer stops within a minute." hidden>Cancel task and stop</button>
             <button id="helper-pause" type="button" class="action min-w-28">Pause</button>
           </div>
           <div id="helper-mode" class="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="How the helper takes tasks"></div>
@@ -92,8 +95,8 @@
               <input id="shown-key" readonly hidden aria-label="The line to copy" class="min-h-11 min-w-0 flex-1 basis-80 rounded border border-line bg-ink p-2 font-mono text-sm" />
               <button id="copy-key" type="button" class="ghost" hidden>Copy</button>
             </div>
-            <!-- The short film that shows these steps. Greyed out until the film is made. -->
-            <p class="max-w-none text-sm"><button type="button" class="ghost cursor-not-allowed opacity-40" disabled>Watch how it works</button></p>
+            <!-- The short film that shows these steps: how-to-help.html. -->
+            <p class="max-w-none text-sm"><a class="ghost inline-flex items-center" href="./how-to-help.html">Watch how it works (1 minute, with sound)</a></p>
             <p class="max-w-none text-sm">Keep the line private, like a password. Stuck? Type <code data-os="win">python contribute.py check</code><code data-os="mac" hidden>cd ~/kowloon-helper &amp;&amp; python3 contribute.py check</code>
               <!-- The steps suit the computer the page is opened on. This shows the other set. -->
               <button id="other-os" type="button" class="link ml-2"></button></p>

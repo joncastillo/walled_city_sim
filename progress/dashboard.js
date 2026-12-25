@@ -110,6 +110,7 @@ function helperCard(helper) {
     : paused ? 'Paused.'
     : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
   Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
+  Object.assign($('helper-cancel'), { hidden: !doing, onclick: () => change('cancel', {}) })
   $('helper-mode').replaceChildren(
     choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
     choice('I pick the tasks', 'Does only the tasks on your list of picked tasks.', mode === 'manual', () => change('helper', { mode: 'manual' })))

@@ -19,6 +19,12 @@ Ensure the recordings exist before timing. The older VoxCPM2 fallback can synthe
 
 These are public library IDs. The identities of the original speakers are unverified.
 
+## Record the film for new contributors
+
+The short film at `progress/how-to-help.html` plays one clip per scene. The words are in `progress/how-to-help.json`.
+After changing them run `python tools-project/voices/film.py` from the repository root. It records only changed lines,
+in Mei's voice, into `public/help-film/`.
+
 ## Record documentary lines
 
 From the repository root, run `python tools-project/voices/documentary.py --en <id>`

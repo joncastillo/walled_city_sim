@@ -454,9 +454,12 @@ async function reviewed(env, who, now, mine, id, verdict, reason, model) {
 // A running helper says so every minute, and says goodbye when it stops, so the page knows at once.
 async function alive(request, env, who, now) {
   // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
-  const told = allowance((await request.json().catch(() => ({}))).limits, now)
+  const body = await request.json().catch(() => ({})), told = allowance(body.limits, now), task = clean(body.task, 40)
   await env.DB.prepare('update contributors set seen=?, limits=? where id=?').bind(now, JSON.stringify({ ...read(who.limits), ...told }), who.id).run()
-  return json({})
+  // A helper that names its task in hand hears whether the task is still its own. It is not after the person
+  // cancelled it on their page, and the helper then stops its AI.
+  if (!task) return json({})
+  return json({ held: Boolean(await env.DB.prepare("select 1 from tasks where id=? and contributor=? and state='claimed'").bind(task, who.id).first()) })
 }
 
 // A helper that stops hands back the tasks it held. That does not count against the tasks.
@@ -942,20 +945,23 @@ async function release(request, env, who) {
   return json({ task: body.task, state: done.state })
 }
 
-// A helper cancels its own task and stops: the task goes back to the queue unfinished, without counting as a failed try,
-// and the helper is paused so it takes no new task. Only the holder of the task may cancel it.
+// "Cancel task and stop": the task goes back to the queue unfinished, without counting as a failed try, and the helper
+// is paused so it takes no new task. Only the holder of a task may cancel it. A helper names its task. The button on
+// the person's page names none and cancels every task their helper holds. The helper hears of it with its next sign
+// of life (see alive) and stops its AI.
 async function cancelTask(request, env, who, now) {
-  const body = await request.json().catch(() => ({}))
-  const held = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where id=? and contributor=? and state='claimed' returning id, slot")
-    .bind(clean(body.task, 40), who.id).first()
-  if (!held) fail(404, 'You do not hold that task')
-  // Record which helper and which agent slot gave the task up, and when, then pause the helper.
+  const task = clean((await request.json().catch(() => ({}))).task, 40)
+  const { results: held } = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where contributor=? and state='claimed' and (?='' or id=?) returning id, slot")
+    .bind(who.id, task, task).all()
+  if (!held.length) fail(404, 'You do not hold that task')
+  // Record which helper and which agent slot gave each task up, and when, then pause the helper.
+  // The cancel also shows in the contributions list, so the owner sees who cancelled, which agent, and when.
   await env.DB.batch([
-    env.DB.prepare('insert into cancels(task,contributor,slot,at) values(?,?,?,?)').bind(held.id, who.id, held.slot, now),
-    // The cancel also shows in the contributions list, so the owner sees who cancelled, which agent, and when.
-    env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, held.id, 'Cancelled by a helper, agent slot ' + held.slot),
+    ...held.flatMap(one => [
+      env.DB.prepare('insert into cancels(task,contributor,slot,at) values(?,?,?,?)').bind(one.id, who.id, one.slot, now),
+      env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, one.id, 'Cancelled by a helper, agent slot ' + one.slot)]),
     env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id)])
-  return json({ task: held.id, state: 'open', paused: true, helper: who.name, slot: held.slot, at: now })
+  return json({ task: held[0].id, tasks: held.map(one => one.id), state: 'open', paused: true, helper: who.name, slot: held[0].slot, at: now })
 }
 
 // Accept or reject one pending row. Accepted rows count on the boards. False when it was settled already.

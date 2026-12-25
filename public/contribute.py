@@ -26,7 +26,7 @@ It also needs a key that links it to your account. Sign in on the website, open 
 Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
-import argparse, builtins, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+import argparse, builtins, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
 from pathlib import Path
 from typing import NoReturn
 
@@ -71,6 +71,10 @@ TURN = 0
 # What each AI last said about the person's own allowance: for every window, the percent used and when it starts again.
 # It goes to the person's page with each sign of life, for the dials there.
 LIMITS = {}
+# The task in hand. Each sign of life names it, and the answer says whether it is still this helper's. When the person
+# cancelled it on their page, GIVEN_UP is set and the AI is stopped.
+IN_HAND = {'task': ''}
+GIVEN_UP = threading.Event()
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
@@ -662,20 +666,46 @@ def agent(name, path, prompt, model, minutes, dollars):
         command = [path, 'exec', '--json', '--sandbox', 'workspace-write', '--skip-git-repo-check', '--model', model, '-']
     began = time.time()
     try:
-        done = subprocess.run(command, cwd=str(COPY), input=prompt.encode(), capture_output=True, timeout=minutes * 60)
-    except subprocess.TimeoutExpired:
-        return False, 'The agent ran past %s minutes and was stopped. Add --minutes N to allow longer.' % minutes, model, 0, 0
+        work = subprocess.Popen(command, cwd=str(COPY), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as error:
         return False, 'Cannot start %s: %s' % (TOOLS[name]['program'], error), model, 0, 0
-    out, problems = done.stdout.decode(errors='replace'), done.stderr.decode(errors='replace')
+    # The agent is looked at every few seconds, so a task the person cancelled on their page stops soon.
+    words, late, out, problems = prompt.encode(), False, b'', b''
+    while True:
+        try:
+            out, problems = work.communicate(words, timeout=5)
+            break
+        except subprocess.TimeoutExpired:
+            # The prompt is handed over once. Later looks only wait.
+            words, late = None, time.time() - began > minutes * 60
+            if late or GIVEN_UP.is_set():
+                halt(work)
+                break
+    if GIVEN_UP.is_set():
+        return False, 'The task was cancelled on the contributions page.', model, 0, 0
+    if late:
+        return False, 'The agent ran past %s minutes and was stopped. Add --minutes N to allow longer.' % minutes, model, 0, 0
+    out, problems = out.decode(errors='replace'), problems.decode(errors='replace')
     LOG.write_text(out + '\n' + problems, encoding='utf-8')
     ok, said, used, tokens, cost = read_claude(out) if name == 'claude' else read_codex(out)
     if name == 'codex':
         codex_allowance(out, began)
-    ok = ok and done.returncode == 0
+    ok = ok and work.returncode == 0
     if not ok:
         said = explain(name, model, out + problems) or (said or problems or out).strip()[-600:]
     return ok, said or out[-600:], used or model, tokens, cost
+
+
+def halt(work):
+    """End the agent, and on Windows the programs it started too. Do not wait long for what it still had to say."""
+    if os.name == 'nt':
+        subprocess.run(['taskkill', '/F', '/T', '/PID', str(work.pid)], capture_output=True)
+    else:
+        work.kill()
+    try:
+        work.communicate(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def read_claude(out):
@@ -860,10 +890,16 @@ def one(args, me, have, has):
     tell(me, task, name)
     print('%s is working. A scene task often takes 10 to 30 minutes. Leave this window open.' % label, flush=True)
     quiet = ticking(label)
+    IN_HAND['task'] = task['id']
+    GIVEN_UP.clear()
     try:
         ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, dollars)
     finally:
         quiet()
+        IN_HAND['task'] = ''
+    if GIVEN_UP.is_set():
+        print('This task was cancelled on your contributions page, and the helper is paused there. Press Resume on the page to go on.')
+        return 'cancelled'
     # Tell the page at once what the AI said is left of the person's allowance.
     quietly('alive', me)
     if direct:
@@ -941,10 +977,17 @@ def crew(args, count):
 
 
 def quietly(path, me):
-    """A short note to the service that may fail without a word: a sign of life, or a goodbye."""
+    """A short note to the service that may fail without a word: a sign of life, or a goodbye.
+
+    A sign of life names the task in hand. An answer that says the task is no longer this helper's means the person
+    cancelled it on their page, so the AI is told to stop.
+    """
     try:
-        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
-        urllib.request.urlopen(note, timeout=4).close()
+        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS, 'task': IN_HAND['task']}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
+        with urllib.request.urlopen(note, timeout=4) as found:
+            answer = json.loads(found.read() or b'{}')
+        if path == 'alive' and IN_HAND['task'] and answer.get('held') is False:
+            GIVEN_UP.set()
     except Exception:
         pass
 

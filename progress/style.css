@@ -76,6 +76,30 @@
   .tip > [role="tooltip"] { @apply pointer-events-none absolute bottom-full left-1/2 z-20 mt-0 mb-2 hidden w-64 max-w-[80vw] -translate-x-1/2 rounded border border-line bg-ink p-3 text-left text-sm leading-snug text-ivory;
     box-shadow: 0 6px 18px #000c; }
   .tip:hover > [role="tooltip"], .tip:focus-within > [role="tooltip"] { @apply block; }
+  /* The short film for new contributors (how-to-help.html). One scene shows at a time. Inside the scene that is on, a
+     "cue" appears --at seconds after the scene starts, and a "glow" then pulses. Pausing the film pauses them. */
+  .film { @apply relative aspect-video w-full overflow-hidden rounded-lg border border-line bg-panel; }
+  .film > section { @apply absolute inset-0 hidden; }
+  .film > section.on { @apply block; }
+  .film-backdrop { @apply absolute inset-0 h-full w-full object-cover; }
+  .film-card { @apply flex flex-col items-center gap-2 rounded border border-line bg-ink p-4 text-center text-sm text-ivory; }
+  .film-big { @apply font-serif text-4xl text-amber; }
+  .film-bar { @apply m-0 rounded-full border border-line bg-ink px-4 py-1 text-sm text-ivory; }
+  .film-terminal { @apply w-full max-w-[640px] rounded border border-line bg-black p-4 font-mono text-sm text-ivory; }
+  .film-dot { @apply size-3 rounded-full bg-line hover:bg-muted; }
+  .film-dot[aria-current="true"] { @apply bg-amber; }
+  .film .cue { opacity: 0; }
+  .film .on .cue { animation: film-in 0.6s ease-out calc(var(--at) * 1s) forwards; }
+  .film .on .cue.opacity-50 { animation-name: film-in-dim; }
+  .film .on .cue.film-slow { animation-duration: 2.4s; }
+  .film .on .glow { animation: film-in 0.6s ease-out calc(var(--at) * 1s) forwards, film-glow 1.4s ease-in-out calc(var(--at) * 1s + 0.6s) 3; }
+  .film .on .film-drift { animation: film-drift 12s ease-out forwards; }
+  .film.paused * { animation-play-state: paused !important; }
+  @keyframes film-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes film-in-dim { from { opacity: 0; } to { opacity: 0.5; } }
+  @keyframes film-glow { 50% { box-shadow: 0 0 0 6px #f2f2f255; } }
+  @keyframes film-drift { from { transform: scale(1); } to { transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .film .on .cue, .film .on .glow { animation-duration: 0.01s; } .film .on .film-drift { animation: none; } }
   /* Steps as a flowchart: boxes in a row with an arrow from each to the next. On a narrow screen the boxes stack and
      the arrows point down. */
   .flow { @apply mt-3 flex flex-col gap-7 text-sm text-muted lg:flex-row lg:gap-8; }

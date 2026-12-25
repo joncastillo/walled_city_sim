@@ -586,7 +586,14 @@ test('a helper cancels its task and stops: the task waits again and the helper i
   assert.deepEqual([done.state, done.paused], ['open', true])
   assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.wait, 'paused')
   // It did not count as a failed try, and the next helper gets it.
-  assert.equal((await call('POST', 'claim', { token: other, body: { tools: ['claude'] } })).data.id, held.id)
+  const next = (await call('POST', 'claim', { token: other, body: { tools: ['claude'] } })).data
+  assert.equal(next.id, held.id)
+  // The button on the person's page names no task. The helper hears of the cancel with its next sign of life.
+  assert.deepEqual((await call('POST', 'alive', { token: other, body: { task: next.id } })).data, { held: true })
+  assert.deepEqual((await call('POST', 'cancel', { token: other, body: {} })).data.tasks, [next.id])
+  assert.deepEqual((await call('POST', 'alive', { token: other, body: { task: next.id } })).data, { held: false })
+  assert.deepEqual((await call('POST', 'alive', { token: other, body: {} })).data, {})
+  assert.equal((await call('POST', 'cancel', { token: other, body: {} })).status, 404)
 })
 
 test('the work board is sent with a key and shown to signed-in people only', async () => {
