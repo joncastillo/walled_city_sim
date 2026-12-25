@@ -157,6 +157,8 @@ const skins: Record<number, Record<string, string>> = {
   6: { rail: clinicRail, infill: clinicInfill },
   7: { rail: clinicRail, infill: clinicInfill, soffit, treads: treads(19.2), wall: wall(19.2) },
   8: { rail, infill, soffit, treads: treads(21.92), wall: wall(21.92) },
+  // The brush works' floor has a balustrade and slabs of its own (brush-stair.ts): only its tiles are worn here.
+  9: { treads: treads(24.64) },
 }
 
 export function dressUpper(part: T.Object3D, name: string, n: number) {

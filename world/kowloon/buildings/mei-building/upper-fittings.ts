@@ -1,3 +1,4 @@
+import { brassNosings } from '../../../../components/architecture/brass-nosing'
 import { stoneFinish } from '../../../../components/props/worn-stone'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
@@ -36,7 +37,7 @@ function pegTin(g: T.Group, x: number, y: number, z: number) {
 }
 
 export function upperFittings(parent: T.Group, sills: Sill[]) {
-  const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', wood = '#5b4330'
+  const iron = '#3a342e', rust = '#6a432b', wood = '#5b4330'
   const added: T.Group[] = []
   const storey = (n: number) => {
     const g = new T.Group()
@@ -48,11 +49,15 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
   // The brush floor: brass nosings on the stair, a skirting and a surface conduit on the west wall, window sills.
   {
     const n = 9, g = storey(n), y = floorY(n), h = floorY(n + 1) - y, rise = h / 16
+    // Each angle covers the front edge of its tiles or plank. The lane is where feet have worn the flight.
     about(g, 'home-core-steps', () => {
-      for (let i = 0; i < 8; i++) {
-        box(g, [stair.entry - i * stair.tread - .012, y + (i + 1) * rise + .022, (inner.north + stair.mid - .05) / 2], [.026, .008, stair.mid - .15 - inner.north], brass)
-        box(g, [stair.turn + i * stair.tread + .012, y + h / 2 + (i + 1) * rise + .022, (stair.mid + .05 + stair.south) / 2], [.026, .008, stair.south - stair.mid - .15], brass)
-      }
+      const low = (inner.north + stair.mid - .05) / 2, high = (stair.mid + .05 + stair.south) / 2
+      g.add(brassNosings(Array.from({ length: 8 }, (_, i) => [
+        { at: [stair.entry - i * stair.tread + .0148, y + (i + 1) * rise + .0045, low] as [number, number, number], yaw: Math.PI / 2,
+          long: .912 - (i * 5 % 3) * .007, seed: 9100 + i, trod: low + 3.67, seat: .0015 },
+        { at: [stair.turn + i * stair.tread - .011, y + h / 2 + (i + 1) * rise + .019, high] as [number, number, number], yaw: -Math.PI / 2,
+          long: .876 - (i * 7 % 3) * .008, seed: 9200 + i, trod: -2.63 - high, seat: .001 },
+      ]).flat()))
     })
     about(g, 'home-core-rail', () => {
       for (const [x, at, z] of [[stair.entry, y + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid + .09], [stair.entry, y + h + .9, stair.mid + .09]])

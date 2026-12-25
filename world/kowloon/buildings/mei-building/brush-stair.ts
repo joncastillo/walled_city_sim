@@ -152,12 +152,18 @@ function render(g: T.Group) {
   }
 }
 
-// Toes have knocked and blacked the plank flight's risers, low down.
+// Toes have knocked and blacked the risers of both flights, low down: tiled below the turn, rendered above it.
 function kicks({ box, rng }: Parts) {
-  const z = (mid + .05 + stair.south) / 2, wide = stair.south - mid - .068
-  for (let i = 0; i < 8; i++) for (let k = 0; k < 7; k++) {
+  const tiled = (inner.north + mid - .05) / 2, plank = (mid + .05 + stair.south) / 2
+  // Each face's x, the way it looks, its foot and its middle across the flight.
+  const faces = Array.from({ length: 8 }, (_, i) => [
+    [turn + i * t - .0102, -1, half + i * rise, plank],
+    [entry - i * t + .0087, 1, low + i * rise, tiled],
+  ]).flat()
+  const wide = stair.south - mid - .068
+  for (const [x, way, foot, z] of faces) for (let k = 0; k < 7; k++) {
     box(k % 3 ? 'iron' : 'dust', [.0012, .003 + rng() * .006, .012 + rng() * .04],
-      [turn + i * t - .0102 - k * .0001, half + i * rise + .014 + rng() * rng() * .07, z + (rng() - .5) * (wide - .14)],
+      [x + way * k * .0001, foot + .014 + rng() * rng() * .07, z + (rng() - .5) * (wide - .14)],
       [(rng() - .5) * .9, 0, 0], 0)
   }
 }
