@@ -108,7 +108,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   laidScissors.children[0].rotation.x = 0
   laidScissors.rotation.set(0, .6, 0)
   laidScissors.position.copy(tray).y += .002
-  const sweeping = broom()
+  const sweeping = broom(79, 'grass', '#1c130d')
   sweeping.visible = false
   const lock = hairLock('salon-lock', 5, .007, .006, .09)
   // The short ends the comb holds off the nape for the blades: finer, more of them and hardly any sag.
