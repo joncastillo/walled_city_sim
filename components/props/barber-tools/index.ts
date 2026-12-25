@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { rod, wire } from '../../../engine/objects'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { random, rod, wire } from '../../../engine/objects'
 import { shopFinish } from '../../../materials/shop-finish'
 
 // The hand tools of a small salon. Each lies on y = 0 with its length along x.
@@ -47,17 +48,67 @@ export const combFinish = (tint: 'black' | 'tortoise' | 'amber' | 'red') => tint
   : tint === 'amber' ? shopFinish('manila', .22, 0, '#ffc445', .15)
   : tint === 'red' ? shopFinish('rosewood', .2, 0, '#ff6a55', .15) : shopFinish('manila', .2, 0, '#8a5526', .15)
 
-/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x. */
-export function comb(material: T.Material, length = .19, width = .034, thick = .004) {
+/** A tooth running along +z from the spine: thick at the root, thinned to a rounded point, centred on height y. */
+function combTooth(x: number, wide: number, deep: number, from: number, to: number, y: number) {
+  const reach = to - from
+  // Sections along the tooth, each a diamond with flattened faces: [z, half width, half depth].
+  const sections = [[from, .5, .5], [from + reach * .55, .43, .36], [to - reach * .1, .3, .2], [to, .06, .05]]
+    .map(([z, w, d]) => [[1, 0], [.55, 1], [-.55, 1], [-1, 0], [-.55, -1], [.55, -1]]
+      .map(([u, v]) => new T.Vector3(x + u * wide * w, y + v * deep * d, z)))
+  const points: number[] = [], uvs: number[] = []
+  const face = (...corners: T.Vector3[]) => {
+    for (const c of corners) { points.push(c.x, c.y, c.z); uvs.push(c.x, -c.z) }
+  }
+  for (let i = 1; i < sections.length; i++) for (let k = 0; k < 6; k++) {
+    const a = sections[i - 1][k], b = sections[i - 1][(k + 1) % 6], c = sections[i][(k + 1) % 6], d = sections[i][k]
+    face(a, b, c)
+    face(a, c, d)
+  }
+  const end = sections[sections.length - 1]
+  for (let k = 1; k < 5; k++) face(end[0], end[k], end[k + 1])
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x.
+ *  hairs is how many cut hairs are still caught in the teeth. */
+export function comb(material: T.Material, length = .19, width = .034, thick = .004, hairs = 0) {
   const g = new T.Group(), half = length / 2, root = -width * .08, tip = width / 2
-  const outline: [number, number][] = [[-half, root], [-half, -width / 2 + .004], [-half + .004, -width / 2], [half - .004, -width / 2], [half, -width / 2 + .004], [half, tip - .002]]
-  for (let x = half - .007; x > -half + .006;) {
-    const pitch = x > 0 ? .0062 : .0038, tooth = pitch * .55
-    outline.push([x + .003, tip - .002], [x + .003 - tooth * .25, tip], [x + .003 - tooth * .75, tip], [x + .003 - tooth, tip - .003], [x + .003 - tooth, root], [x + .003 - pitch, root], [x + .003 - pitch, tip - .003])
+  // The spine: a rounded back, dropping at each end into the guard tooth.
+  const back = -width / 2, guard = .0042, turn = .006
+  const shape = new T.Shape()
+  shape.moveTo(-half, -root)
+  shape.lineTo(-half, -(back + turn))
+  shape.quadraticCurveTo(-half, -back, -half + turn, -back)
+  shape.lineTo(half - turn, -back)
+  shape.quadraticCurveTo(half, -back, half, -(back + turn))
+  shape.lineTo(half, -root)
+  const bevel = thick * .3
+  const spine = new T.ExtrudeGeometry(shape, { depth: thick - bevel * 2, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 8 })
+  spine.rotateX(-Math.PI / 2)
+  spine.translate(0, bevel, 0)
+  const parts: T.BufferGeometry[] = [spine]
+  // The stout end teeth that guard the rest.
+  const start = root - .0008
+  for (const s of [-1, 1]) parts.push(combTooth(s * (half - guard / 2), guard, thick * .92, start, tip, thick / 2))
+  const inner = half - guard - .0007
+  for (let x = inner; x > -inner + .001;) {
+    const pitch = x > 0 ? .0056 : .0034
+    parts.push(combTooth(x - pitch * .3, pitch * .56, thick * .72, start, tip - .0004, thick / 2))
     x -= pitch
   }
-  outline.push([-half + .004, tip])
-  g.add(slab(outline, thick, material, thick * .2))
+  g.add(new T.Mesh(mergeGeometries(parts)!, material))
+  parts.forEach(part => part.dispose())
+  const q = random(1931)
+  for (let i = 0; i < hairs; i++) {
+    // Each lies over a few teeth near the root and trails off past the tips.
+    const x = (q() - .5) * length * .7, z = root + (tip - root) * (.1 + .35 * q()), lean = q() < .5 ? -1 : 1
+    wire(g, [[x, thick * .5, z], [x + lean * .006, thick + .0004, z + .002], [x + lean * .014, thick + .001 + .002 * q(), z + .008 * q()],
+      [x + lean * (.018 + .012 * q()), thick * .6, tip + .006 * q()]], .00011, '#15100c')
+  }
   return g
 }
 

@@ -31,7 +31,7 @@ function tools() {
   const make = (build: (g: T.Group) => void) => { const g = new T.Group(); build(g); return g }
   // The shop's own combs and scissors, stood up so the teeth and rings hang as the hand holds them.
   const dressing = () => {
-    const one = barberComb(combFinish('black'), .175, .032)
+    const one = barberComb(combFinish('black'), .175, .032, .004, 5)
     one.rotation.x = Math.PI / 2
     return one
   }

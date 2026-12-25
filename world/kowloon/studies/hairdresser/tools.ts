@@ -15,7 +15,7 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
   said('shop-scissors')
   // Two combs and a clipper with its cord.
   for (const [i, z] of [[0, .52], [1, .585]] as const) {
-    const one = comb(combFinish(i ? 'tortoise' : 'black'), .175 - i * .02, .032 + i * .006)
+    const one = comb(combFinish(i ? 'tortoise' : 'black'), .175 - i * .02, .032 + i * .006, .004, i ? 0 : 5)
     if (!i) one.name = 'salon-comb'
     put(one, [x + .02 - i * .02, top, z], .12 - i * .3)
   }

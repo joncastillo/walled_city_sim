@@ -88,7 +88,7 @@ export function barberSalon(root: T.Group, room: T.Group, { x, z, tx, tz, side, 
     taken = true
     reflect(renderer, scene, camera, geometry, material, group)
   }
-  pane.layers.set(0) // The block camera draws only layer 0.
+  pane.traverse(o => o.layers.set(0)) // The block camera draws only layer 0.
   mirrors.add(pane)
   room.add(barber.model, client.model)
 
