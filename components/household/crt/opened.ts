@@ -30,6 +30,11 @@ export function openedSet() {
     for (const y of [base + wall + .012, base + h - wall - .012]) box(g, [s * (w / 2 - wall - .014), y, d / 2 - .03], [.022, .022, .03], inside)
   }
   for (const y of [base + wall + .001, base + h - wall - .001]) box(g, [0, y, 0], [w - wall * 2, .002, d - .012], inside)
+  // The rebate the back sat in: a strip of bare ply round the opening, inside the finished edge.
+  for (const s of [-1, 1]) {
+    box(g, [0, base + h / 2 + s * (h / 2 - wall + .0025), d / 2 + .0002], [w - wall * 2 + .01, .005, .0012], inside)
+    box(g, [s * (w / 2 - wall + .0025), base + h / 2, d / 2 + .0002], [.005, h - wall * 2, .0012], inside)
+  }
   // Brass screw bosses that held the back.
   const brass = new T.MeshStandardMaterial({ color: '#a8843c', roughness: .4, metalness: .85 })
   for (const x of [-w / 2 + .022, w / 2 - .022]) for (const y of [base + .024, base + h - .024]) {
