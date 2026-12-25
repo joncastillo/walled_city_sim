@@ -57,7 +57,7 @@ function fitOut(g: T.Group) {
   for (const [u, turn, seed] of [[.45, .02, 13], [.93, -.03, 14], [1.4, .015, 15]] as const) sheet(s, u, .9, .45, .56, turn, papers.newsprint(seed), .025)
 
   // The washroom box: its door, the hat by it, and a broom behind.
-  doorFrame(wn, .24, .96, 2.05, '#5d6b58', 'none')
+  doorFrame(wn, .24, .96, 2.05, '#5d6b58')
   hat(wn, 1.08, 1.72)
   broomAt(we, 1.1)
 

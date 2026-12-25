@@ -77,15 +77,14 @@ const iron = () => finish('#37312b', .5, .6)
 const brass = () => finish('#a4843f', .35, .8)
 
 // Architraves round a doorway, its sill worn pale, and two hinges on one jamb.
-export function doorFrame(w: T.Object3D, a: number, b: number, head = 2.05, paintColour = '#4d5f4c', hinge: 'left' | 'right' | 'none' = 'left') {
+export function doorFrame(w: T.Object3D, a: number, b: number, head = 2.05, paintColour = '#4d5f4c', hinge: 'left' | 'right' = 'left') {
   const paint = finish(paintColour, .5, 0, 'wood')
   for (const x of [a - .03, b + .03]) block(w, [x, head / 2, .008], [.065, head, .026], paint)
   block(w, [(a + b) / 2, head + .033, .009], [b - a + .128, .068, .03], paint)
   // A hair short of the opening, so its ends hide in the jambs and share no face with a leaf standing open.
   block(w, [(a + b) / 2, .008, 0], [b - a - .004, .016, .05], finish('#77705f', .8, 0, 'wood'))
   const x = hinge === 'left' ? a + .008 : b - .008
-  // A door hung on the far side of the wall shows no hinges here.
-  for (const y of hinge === 'none' ? [] : [.28, 1.72]) {
+  for (const y of [.28, 1.72]) {
     block(w, [x, y, .012], [.022, .095, .006], iron())
     bar(w, [x, y - .055, .017], [x, y + .055, .017], .007, iron())
   }
