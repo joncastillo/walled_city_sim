@@ -5,6 +5,7 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { wallFinish } from '../../../materials/wall-finish'
+import { plain } from '../../household/cloth/print'
 
 type XYZ = [number, number, number]
 const concrete = new Map<string, T.Material>()
@@ -155,7 +156,7 @@ export function hung(x: number, y: number, z: number, w: number, h: number, colo
     p.setXYZ(i, p.getX(i) * (1 - .12 * v), p.getY(i) + (v > .9 ? Math.sin(u * 9 + phase) * .02 : 0), Math.sin(u * 14 + phase) * .022 * (.3 + v))
   }
   geo.computeVertexNormals()
-  const m = new T.Mesh(geo, sheet(color, .95, 0))
+  const m = new T.Mesh(geo, plain(color))
   m.position.set(x, y - h / 2, z)
   return m
 }
