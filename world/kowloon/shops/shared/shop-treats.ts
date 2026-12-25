@@ -26,7 +26,8 @@ export function shopTreats(g: T.Group) {
   said('shop-net-balls')
   put(pinwheels(), 3.6, 2.5, 1.52, Math.PI)
   said('shop-pinwheels')
-  put(moneyTin(.28), 3.04, 2.5, 1.5)
+  // The tin's cord starts at the pulley's sheave, which hangs just under the rail.
+  put(moneyTin(.23), 3.04, 2.45, 1.5)
   //<money-tin
   moneyPulley(g)
   //money-tin>
