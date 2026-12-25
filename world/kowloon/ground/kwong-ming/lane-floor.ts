@@ -70,8 +70,13 @@ function grit(seed: number) {
 function lump(g: T.Group, material: T.Material, x: number, z: number, w: number, h: number, d: number, seed: number) {
   const geo = mergeVertices(new T.IcosahedronGeometry(1, w > .1 ? (lightGraphics ? 5 : 12) : (lightGraphics ? 1 : 2)).deleteAttribute('normal').deleteAttribute('uv'))
   const p = geo.attributes.position
+  // Flat breaks: whatever stands past one of these planes is cut back onto it, so a lump has faces and arrises.
+  const r = random(Math.round(seed * 100) + 7), at = new T.Vector3()
+  const breaks = Array.from({ length: 6 }, () => ({ n: new T.Vector3(r() - .5, r() * .5, r() - .5).normalize(), far: .5 + r() * .3 }))
   for (let i = 0; i < p.count; i++) {
-    const a = p.getX(i), b = p.getY(i), c = p.getZ(i)
+    at.fromBufferAttribute(p, i)
+    for (const { n, far } of breaks) at.addScaledVector(n, -Math.max(0, at.dot(n) - far))
+    const { x: a, y: b, z: c } = at
     const k = .65 + .55 * fbm(a * 2.2 + seed * 3, c * 2.2 + b) + .14 * noise(a * 9 + seed, c * 9 - b * 7)
     p.setXYZ(i, a * k * w, Math.min(b, .3 + .25 * noise(a * 5, c * 5 + seed)) * k * h, c * k * d)
   }
@@ -190,7 +195,7 @@ function ribbed(g: T.Group) {
 
 export function laneFloor(g: T.Group) {
   const iron = new T.MeshStandardMaterial({ color: '#34342f', roughness: .34, metalness: .75 })
-  const slab = new T.MeshStandardMaterial({ color: '#b4b0a4', roughness: .55,
+  const slab = new T.MeshStandardMaterial({ color: '#b4b0a4', roughness: .55, flatShading: true,
     bumpMap: grit(19), bumpScale: 1.4,
     map: speckle('#575349', ['#45423a', '#6b6658', '#3f3c34', '#605b4c'], 57, 5000) })
 
@@ -222,7 +227,7 @@ export function laneFloor(g: T.Group) {
   for (const part of g.children.slice(cover)) tag(part, 'lane-drain-cover')
   const broken = g.children.length
   const r = random(73)
-  const ledge = new T.MeshStandardMaterial({ color: '#b0ab9c', roughness: .5, metalness: .04, bumpMap: grit(29), bumpScale: 2.5,
+  const ledge = new T.MeshStandardMaterial({ color: '#b0ab9c', roughness: .5, flatShading: true,metalness: .04, bumpMap: grit(29), bumpScale: 2.5,
     map: speckle('#6a655a', ['#47433a', '#857f70', '#35322b'], 67, 2600) })
   // Broken slab heaved up at the near edge and along the walls.
   lump(g, slab, -.62, -1.55, .27, .085, .2, 1.3)
