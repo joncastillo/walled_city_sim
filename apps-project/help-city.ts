@@ -3,7 +3,9 @@
 // the seal opens it again. The browser remembers which.
 const moves = ['tilt', 'hop', 'pulse', 'turn', 'glow']
 const lines = [
-  'These walls will not build themselves!',
+  'Remember this place? Help us bring it back!',
+  'Every wall here was built by someone like you!',
+  'Got a spare hour? Help us raise a wall!',
   'Old photo in a drawer? We need it!',
   'Lived there? Tell us what we got wrong!',
   'Your spare AI tokens and computer can lay bricks!',

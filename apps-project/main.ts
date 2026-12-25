@@ -23,6 +23,7 @@ import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { frameLimit, frameSetting } from '../engine/frame-limit'
 import { viewScale } from '../engine/view-scale'
+import { waitingGame } from './waiting'
 import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from '../engine/loading-steps'
 import { sendButton } from '../engine/debug-send'
 import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
@@ -56,7 +57,7 @@ function describeForDebug() {
   weighWith(building => sceneWeight(scene, ...(building ? [building] : [])))
   // The screen that says so (engine/quality.ts) is written first, so the button that sends the notes goes under it.
   canvas.addEventListener('webglcontextlost', () => {
-    loadStep('the graphics card dropped the game')
+    loadStep('the graphics were lost')
     document.querySelector('#startup')!.append(sendButton())
   })
 }
@@ -194,11 +195,18 @@ export async function start() {
     ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics' }] : []),
     ...(picturesInView() ? [{ id: 'pictures', name: 'Pictures in view' }] : []),
   ])
+  if (played) waitingGame(document.querySelector<HTMLElement>('#startup')!)
   // The street's own code asks for its first files as it loads, so count from here.
   if (played) stepFiles(T.DefaultLoadingManager, 'parts', textureTiers())
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
   viewDrawnToScreen(!cinematic)
+  // The lens brightens the night on High (engine/lens.ts). A phone has no lens, and its screen is small, so there the
+  // renderer lifts the dark parts. This curve lifts the dark most and lamps hardly.
+  if (safe && query.get('bright') !== 'off') {
+    renderer.toneMapping = T.ReinhardToneMapping
+    renderer.toneMappingExposure = Number(query.get('bright')) || 3.2
+  }
   const { draw, warm, target } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera),
@@ -312,7 +320,7 @@ export async function start() {
   // A computer builds every shader on the loading screen, so no frame of play waits for one.
   // A phone builds only those of the first view, further down, to avoid a spike at the start.
   if (!safe && !mobile) {
-    stepBegin('shaders', 'handing the shaders to the graphics card')
+    stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
     // The far road is built now and not during play. It must be before the shaders are handed over: its painting
     // reads pixels back from the card, and each reading would wait behind every shader.
@@ -336,7 +344,7 @@ export async function start() {
   // with other work would take minutes, and what is left goes during play as before. ?card=all takes all
   // the time it needs and ?card=later is the old way, to compare.
   if (sendFirst) {
-    progress(97, 'Sending the street to the graphics card...')
+    progress(97, 'Getting the street ready to draw...')
     stepBegin('card', 'sending what is nearest first')
     await new Promise(resolve => setTimeout(resolve, 16))
     const began = performance.now(), forMs = query.get('card') === 'all' ? Infinity : 12000
@@ -362,7 +370,7 @@ export async function start() {
     if (query.has('stats')) Object.assign(window, { kowloonUntried: untried })
   }
   if (safe && !mode && !query.has('studyCapture')) {
-    stepBegin('card', 'sending what is in view to the graphics card')
+    stepBegin('card', 'getting what you can see ready to draw')
     let most = 0
     await prepareView(renderer, scene, camera, (value, message) => {
       progress(value, message)

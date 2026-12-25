@@ -9,7 +9,6 @@ one stopped and send the notes to the owner.
 - When the last visit was stopped by the phone or browser, the loading
   screen lists its last steps with a **Send debug info** button. The same
   list shows on the screen that asks to try lighter graphics again.
-- The settings panel always has a **Send debug info** button.
 - A screen where the game has stopped has the button too: a load that failed
   ("... Retry"), no WebGL 2, and the screen that asks before trying again.
 - After sending, the button shows a short report name such as `7f3a9c21`.

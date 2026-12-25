@@ -86,8 +86,8 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'
   // No iPhone or iPad holds Mid or High today: the page is closed while the street is built, twice in a row before
-  // the fallback steps in. There a Mid or High saved in the menu earlier is not followed, and the menu offers
-  // the automatic choice alone. ?textures= in the address still tries one.
+  // the fallback steps in. There a Mid or High saved in the menu earlier is not followed, and there is no
+  // menu. ?textures= in the address still tries one.
   const held = appleMobile(navigator) && !valid(url.searchParams.get('textures'))
   const saved = chosenTextures()
   const preference = held && saved !== 'low' ? null : saved
@@ -110,8 +110,8 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     ? 'Fallback textures (' + tier + ')'
     : 'Auto textures (' + auto + ')'
   select.dataset.active = tier
-  // Low is the same there as the automatic choice, so nothing is left to choose.
-  if (held) for (const option of select.options) option.hidden = option.disabled = option.value !== 'auto'
+  // Low is the same there as the automatic choice, so there is no menu.
+  select.hidden = held
   select.onchange = () => {
     if (!confirm('Changing textures restarts the game. Restart now?')) {
       select.value = safe ? 'auto' : chosen
