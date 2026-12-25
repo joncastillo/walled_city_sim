@@ -6,14 +6,26 @@ especially for Mei. Check who owns shared rig files before editing.
 
 ## Choose the tool
 
-1. **Blender first.** Sculpt a custom head from the approved references.
-   Rocketbox faces are placeholders. Reuse compatible skeletons and motion.
-   Keep the high-resolution master separate from the game mesh. High
-   uses 3072 px face colour and 2048 px head normals.
-2. **P-H3-Image if needed.** If skin detail is missing in the dialogue view,
-   export a matched guide
-   from the same head. Keep shape changes in Blender.
-3. **Independent review.** Send matched angles and a short turn, blink
+1. **Photo-made head on the shared face mesh.** Follow the likeness guide
+   with the tools in [tools-project/faces](../../tools-project/faces). Each
+   tool explains its arguments at the top of its file. Uncle Keung keeps
+   his existing head.
+
+   | Step | Tool |
+   | --- | --- |
+   | Shared face mesh, once | `template.py`, then `template_data.py` |
+   | Identity pictures | `tools-project/textures/h3.py` |
+   | Clean cut onto white | `matte.py` |
+   | Fit the mesh to a head shape | `wrap.py`, then `apply.py` |
+   | Paint the skin | `bake.py`, then `paint.py` |
+   | Hair part | `hair.py`, `hair_build.py`, `hair_paint.py` |
+   | Lit pictures and expressions | `render.py` |
+   | Measured likeness | `likeness.py` |
+   | Hair and cloth motion | [worn.ts](../../engine/worn.ts) |
+
+   The barber is the first head made this way. The game does not load
+   these heads yet, and the three device versions are not built.
+2. **Independent review.** Send matched angles and a short turn, blink
    and speech clip. Record the sources, best version, checker feedback
    and any painting settings in the CHARACTERS review.
 
