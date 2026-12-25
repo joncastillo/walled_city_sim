@@ -10,10 +10,12 @@ export type ScreedPlan = {
   outlet: [number, number]
 }
 export type ScreedMaps = { colour: HTMLCanvasElement, height: HTMLCanvasElement, rough: HTMLCanvasElement }
+// A strip of tarred cloth laid over a bay joint: its two ragged edges as [x, z], point for point.
+export type Strip = { left: [number, number][], right: [number, number][] }
 
 const scale = 280
 
-export function paintScreed({ bounds: [west, east, north, south], walls, outlet }: ScreedPlan, seed: number): ScreedMaps {
+export function paintScreed({ bounds: [west, east, north, south], walls, outlet }: ScreedPlan, seed: number): ScreedMaps & { strips: Strip[] } {
   const r = random(seed), wide = east - west, deep = south - north
   const sheet = (fill: string) => {
     const canvas = document.createElement('canvas')
@@ -139,14 +141,87 @@ export function paintScreed({ bounds: [west, east, north, south], walls, outlet 
       line(path, .008, '#2c2c2c', height)
     }
   }
-  // Bay joints filled with bitumen.
-  const joints: [number, number][][] = []
-  for (let x = west + 2.2; x < east - .8; x += 2.3) joints.push(Array.from({ length: 24 }, (_, i) => [x + (r() - .5) * .012, north + i / 23 * deep]))
-  joints.push(Array.from({ length: 30 }, (_, i) => [west + i / 29 * wide, north + deep * .66 + (r() - .5) * .012]))
-  for (const joint of joints) {
-    line(joint, .05, 'rgba(70,60,46,.2)')
-    line(joint, .016, 'rgba(46,40,32,.7)')
-    line(joint, .018, '#404040', height)
+  // Bay joints sealed with strips of cloth bedded in bitumen, laid in lengths and patched over the years.
+  const strips: Strip[] = []
+  const strip = (x0: number, z0: number, x1: number, z1: number, half: number) => {
+    const long = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / long, uz = (z1 - z0) / long
+    const count = Math.ceil(long / .06), phase = r() * 6.3
+    const left: [number, number][] = [], right: [number, number][] = []
+    for (let i = 0; i <= count; i++) {
+      const s = i / count * long, drift = Math.sin(s * 2.1 + phase) * .012
+      for (const [edge, side] of [[left, 1], [right, -1]] as const) {
+        const off = drift + side * half * (.86 + r() * .28)
+        edge.push([x0 + ux * s - uz * off, z0 + uz * s + ux * off])
+      }
+    }
+    strips.push({ left, right })
+  }
+  for (let x = west + 2.2; x < east - .8; x += 2.3) strip(x, north, x, south, .055)
+  strip(west, north + deep * .66, east, north + deep * .66, .062)
+  const outline = (c: CanvasRenderingContext2D, { left, right }: Strip) => {
+    c.beginPath()
+    for (const p of left) c.lineTo(...p)
+    for (let i = right.length - 1; i >= 0; i--) c.lineTo(...right[i])
+    c.closePath()
+  }
+  for (const tape of strips) {
+    const { left, right } = tape
+    // The bitumen that squeezed out past the cloth.
+    outline(colour, tape)
+    colour.strokeStyle = 'rgba(30,25,19,.55)'
+    colour.lineWidth = .03
+    colour.stroke()
+    colour.fillStyle = '#3b3731'
+    colour.fill()
+    outline(height, tape)
+    height.fillStyle = '#a4a4a4'
+    height.fill()
+    outline(rough, tape)
+    rough.fillStyle = '#969696'
+    rough.fill()
+    for (let i = 0; i < left.length - 1; i++) {
+      const at = (t: number, s: number): [number, number] => {
+        const x = left[i][0] + (right[i][0] - left[i][0]) * t, z = left[i][1] + (right[i][1] - left[i][1]) * t
+        const nx = left[i + 1][0] + (right[i + 1][0] - left[i + 1][0]) * t, nz = left[i + 1][1] + (right[i + 1][1] - left[i + 1][1]) * t
+        return [x + (nx - x) * s, z + (nz - z) * s]
+      }
+      // Sun-greyed crown, the weave showing through, grit caught in the soft tar and crazing across it.
+      const [mx, mz] = at(.5, .5)
+      blot(colour, mx, mz, .045, '128,118,100', .12 + r() * .22)
+      for (let k = 0; k < 9; k++) {
+        const [x, z] = at(r(), r())
+        colour.fillStyle = k % 3 ? 'rgba(165,153,128,.45)' : 'rgba(14,12,9,.6)'
+        colour.fillRect(x, z, .003 + r() * .006, .003 + r() * .005)
+      }
+      for (const t of [.2, .4, .6, .8]) line([at(t, 0), at(t, 1)], .0025, 'rgba(150,138,114,.14)', height)
+      if (r() < .45) {
+        const craze: [number, number][] = [at(.08 + r() * .2, r()), at(.35 + r() * .3, r()), at(.72 + r() * .2, r())]
+        line(craze, .0035, 'rgba(12,10,8,.8)')
+        line(craze, .005, '#565656', height)
+      }
+    }
+    // Where an edge has let go it shows as a dark slot with dry dust beside it.
+    for (let i = 2; i < left.length - 6; i += 9 + Math.floor(r() * 14)) {
+      const edge = (r() < .5 ? left : right).slice(i, i + 3 + Math.floor(r() * 3))
+      line(edge, .026, 'rgba(180,166,136,.26)')
+      line(edge, .009, 'rgba(10,8,6,.85)')
+      line(edge, .012, '#383838', height)
+    }
+  }
+  // Newer black dabs where a strip has leaked and been brushed again.
+  for (let i = 0; i < 9; i++) {
+    const tape = strips[i % strips.length], j = Math.floor(r() * tape.left.length)
+    const x = (tape.left[j][0] + tape.right[j][0]) / 2, z = (tape.left[j][1] + tape.right[j][1]) / 2, k = 300 + i
+    const rx = .04 + r() * .08, rz = .035 + r() * .06
+    colour.fillStyle = 'rgba(21,19,16,.82)'
+    ragged(colour, x, z, rx, rz, k)
+    rough.fillStyle = '#646464'
+    ragged(rough, x, z, rx, rz, k)
+    for (let drop = 0; drop < 7; drop++) {
+      colour.beginPath()
+      colour.arc(x + (r() - .5) * .42, z + (r() - .5) * .42, .003 + r() * .009, 0, Math.PI * 2)
+      colour.fill()
+    }
   }
   // Rings left where water stands and dries, round the outlet and in two hollows.
   for (const [x, z, size] of [[outlet[0], outlet[1] - .15, .62], [west + wide * .34, north + deep * .55, .5], [west + wide * .76, north + deep * .8, .42]]) {
@@ -161,6 +236,17 @@ export function paintScreed({ bounds: [west, east, north, south], walls, outlet 
       line(edge, .045, `rgba(176,162,130,${.07 - ring * .015})`)
       line(edge, .012, `rgba(176,162,130,${.09 - ring * .02})`)
     }
+  }
+  // Silt tongues left by rain running to the outlet, thicker and darker the nearer they are to it.
+  for (let i = 0; i < 110; i++) {
+    const a = r() * Math.PI * 2, out = .12 + r() ** 1.5 * 1.5
+    const x = outlet[0] + Math.cos(a) * out, z = outlet[1] + Math.sin(a) * out
+    const long = .05 + r() * .18, bend = (r() - .5) * .05
+    const path: [number, number][] = [[x, z],
+      [x - Math.cos(a) * long / 2 - Math.sin(a) * bend, z - Math.sin(a) * long / 2 + Math.cos(a) * bend],
+      [x - Math.cos(a) * long, z - Math.sin(a) * long]]
+    const near = 1 - out / 1.7
+    line(path, .008 + r() * .016, i % 3 ? `rgba(56,45,30,${.14 + near * .3})` : `rgba(178,161,126,${.1 + near * .16})`)
   }
   // Rust where tins and pots have stood.
   for (let i = 0; i < 7; i++) {
@@ -184,7 +270,7 @@ export function paintScreed({ bounds: [west, east, north, south], walls, outlet 
   }
   grain(colour.canvas, r, .2)
   grain(height.canvas, r, .34)
-  return { colour: colour.canvas, height: height.canvas, rough: rough.canvas }
+  return { colour: colour.canvas, height: height.canvas, rough: rough.canvas, strips }
 }
 
 // Sand and mottle over everything already painted, so that repairs and tar share the screed's surface.

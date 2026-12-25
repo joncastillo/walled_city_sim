@@ -122,7 +122,7 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     g.add(screed)
   })
   about(g, 'shop-drainpipe', () => {
-    const outlet = roofOutlet(.105)
+    const outlet = roofOutlet(.105, .17)
     outlet.position.set(stack.x, y + .002, inner.south - .17)
     g.add(outlet)
     // Bands back to the parapet, a stay down on to the coping (its top is at y + 1.056), a tarred repair above that,
