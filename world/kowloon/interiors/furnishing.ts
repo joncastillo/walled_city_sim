@@ -41,6 +41,7 @@ import { surgeryProps } from '../../../components/household/surgery'
 import { surgeryProps as surgeryThings } from '../../../components/household/surgery-things'
 import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
+import { highRack } from '../../../components/household/crowded-wall/high-rack'
 import { brothelProps } from '../../../components/household/brothel'
 import { sewingProps } from '../../../components/household/sewing'
 import { altarProps } from '../../../components/household/altar'
@@ -99,7 +100,7 @@ const kinds: Record<string, () => T.Object3D> = {
     ([['up', 'upper'], ['rail', 'rail']] as const).map(([suffix, rows]) => [`crowd${n}${suffix}`, () => crowdedWall(+n / 10, seed, rows)]))),
   crowd8: () => crowdedWall(.8, 11), crowd10: () => crowdedWall(1, 23), crowd14: () => crowdedWall(1.4, 37),
   crowd18: () => crowdedWall(1.8, 41), crowd22: () => crowdedWall(2.2, 53), crowd26: () => crowdedWall(2.6, 67),
-  tvchest: () => tvChest(),
+  tvchest: () => tvChest(), highrack: () => highRack(),
   shelving: () => shelving(.9, 3), shelving2: () => shelving(.8, 1), wallart: () => wallArt(), slash: () => slashMirror(),
   bottles: () => hungBottles(), oven: () => oven(), purpledress: () => hungDress(),
   sitter: () => resident('keeper', { top: '#d8d0bd', bottom: '#4a4650' }, true),

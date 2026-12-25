@@ -18,7 +18,8 @@ export const neighboursFlat: Fitting = {
     ['clothespole', 1.6, 0.9, 'n', 0, 0],
     ['washing', 2.35, 1.05, 'n', 0, 0],
     ['crowd22up', 0, 1.12, 'w', 0, 0],
-    ['crowd8rail', 3.35, 0.45, 'e', 0, 0],
+    // Over the east window, clear of the cupboards' stacked cases so the room can see it.
+    ['highrack', 3.35, 1.55, 'e', 0, 0],
     ['crowd8up', 3.35, 3.04, 'e', 0, 0],
     ['homesit', 2.4, 1.75, 'e', 0.3, 0.3],
     ['bottles', 1.0, 0, 'n', 0, 0],

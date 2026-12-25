@@ -11,7 +11,7 @@ const same: Record<string, string[]> = {
   'home-washer': ['washer'],
   'room-tubebunk': ['tubebunk2', 'acu-tubebunk'],
   'room-crowd': [...['8', '10', '14', '18', '22', '26'].flatMap(n => [`crowd${n}up`, `crowd${n}rail`]), 'crowd8', 'crowd10', 'crowd14', 'crowd18', 'crowd22', 'crowd26', 'acu-crowd8', 'acu-crowd18', 'acu-crowd22',
-    'acu-crowd26', 'mei-crowd8', 'mei-crowd22', 'mei-crowd26', ...['8', '18', '22', '26'].flatMap(n => [`mei-crowd${n}up`, `mei-crowd${n}rail`]), 'mei-attic-hung', 'hungwall'],
+    'acu-crowd26', 'mei-crowd8', 'mei-crowd22', 'mei-crowd26', ...['8', '18', '22', '26'].flatMap(n => [`mei-crowd${n}up`, `mei-crowd${n}rail`]), 'mei-attic-hung', 'hungwall', 'highrack'],
   'room-bedcurtain': ['acu-curtain'],
   'room-clothespole': ['acu-washing'],
   'room-washing': ['acu-line'],
