@@ -1,19 +1,6 @@
 import * as T from 'three'
-import { box, rod } from '../../../../engine/objects'
-import { reclaimed } from '../../../../materials/reclaimed'
+import { box } from '../../../../engine/objects'
 import { doorway, type Placed } from './layout'
-import { stair } from './plan'
-
-// Offcuts laid across the last concrete flight in lieu of the tiled stair finish.
-export function plankSteps(g: T.Group, y: number, rise: number, lastHalf = false) {
-  const t = stair.tread
-  for (let i = lastHalf ? 8 : 0; i < 16; i++) {
-    const x = i < 8 ? stair.entry - (i + .5) * t : stair.turn + (i - 7.5) * t
-    const z = stair.mid + (i < 8 ? -.59 : .53), h = y + (i + 1) * rise
-    box(g, [x, h + .009, z], [t - .007, .018, i < 8 ? .78 : .92], reclaimed(i))
-    for (const side of [-1, 1]) rod(g, [x, h + .018, z + side * .32], [x, h + .021, z + side * .32], .009, '#4d382d', 6)
-  }
-}
 
 // Nothing here is seen: these are the boxes the storey's baked light was made from. tenth-landing draws the landing.
 const unseen = new T.MeshStandardMaterial({ visible: false })

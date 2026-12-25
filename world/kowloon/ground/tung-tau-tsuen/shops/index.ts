@@ -16,6 +16,7 @@ import { distantStreet } from './distance'
 import { roadWear } from './roadwork'
 import { streetWear, wornEast } from './street-wear'
 import { parked, railings, road, sharedShift, stalls } from './plan'
+import { stallKitchenware } from './stall-kitchenware'
 import { farSide } from '../../../north-block/farside'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { kerb } from '../../../../../components/street/kerb'
@@ -180,6 +181,7 @@ function streetStalls(g: T.Group) {
       table.add(basin)
     }
     g.add(tag(table, 'road-stall-' + (i + 1)))
+    if (i === 1) about(g, 'road-stall-2', () => { stallKitchenware(g) })
     const r = random(682 + i * 31)
     for (let j = 0; j < 4; j++) {
       const xx = x + (j - 1.5) * w * 0.22

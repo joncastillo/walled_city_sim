@@ -33,4 +33,4 @@ Invented: the firm (Wing Lee Transport), its telephone number, the plate, the co
 | `lorry-phone.glb` | About 23,000 triangles, for lighter graphics |
 | `paint.ts` | Cab, box, windscreen dirt and plates, drawn in metres to match the model's UVs |
 | `materials.ts` | One material for each name in the model |
-| `art/sign.webp` | The firm's lettering on a white ground, multiplied onto the box. A flat guide until it is painted |
+| `art/box-lorry-sign.png` | The firm's lettering on a white ground, multiplied onto the box. A flat guide until it is painted |

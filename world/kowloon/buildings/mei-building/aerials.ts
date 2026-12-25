@@ -1,7 +1,8 @@
 import { about, tag } from '../../../../engine/tag'
 import { inner, stair } from './plan'
+import { roofLine } from './washing'
 import * as T from 'three'
-import { box, rod, wire, type XYZ } from '../../../../engine/objects'
+import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 
 // The arrangement is inferred from Greg Girard's Children on Rooftop, 1989 (M+ 2018.2).
@@ -32,20 +33,6 @@ function yagi(g: T.Group, top: number, count: number, index: number) {
   box(boom, [-.264, -.024, 0], [.087, .072, .091], '#393632')
   wire(g, [[-.264, top - .041, 0], [-.27, top - .38, .02], [-.12, top - .51, .1],
     [.03, top - .36, .02], [.033, 2.4, 0], [.095, 1.57, .049], [.04, .84, 0]], .009)
-}
-
-function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag: number) {
-  const line = (t: number): XYZ => [a + (b - a) * t, y - 4 * sag * t * (1 - t), z]
-  about(g, 'home-roof-washing-line', () => { wire(g, [line(0), line(.25), line(.5), line(.75), line(1)], .007, '#928567') })
-  for (const t of [.12, .19, .22, .54, .86]) {
-    const peg = tag(box(g, line(t), [.017, .074, .024], t < .2 ? '#a15d46' : '#927d60'), 'home-clothes-pegs')
-    peg.rotation.z = Math.sin(t * 22) * .24
-    const [px, py, pz] = line(t)
-    about(g, 'home-clothes-pegs', () => { rod(g, [px - .011, py + .012, pz], [px + .011, py + .012, pz], .0035, aged('#8b8c84'), 6) })
-  }
-  for (const x of [a, b]) about(g, 'home-roof-washing-line', () => {
-    rod(g, [x, y - .05, z], [x, y + .03, z], .011, aged('#55514a'), 8)
-  })
 }
 
 // `southLines` is off where the roof hangs its own washing at that end.
@@ -80,10 +67,10 @@ export function aerials(g: T.Group, height: number, southLines = true) {
       })
     }
   })
-  clothesline(rack, across(-48.68), across(-46.91), along(-5.6), 2.86, .14)
-  clothesline(rack, across(-46.91), across(-43.75), along(-5.6), 2.71, .19)
+  roofLine(rack, across(-48.68), across(-46.91), along(-5.6), 2.86, .14)
+  roofLine(rack, across(-46.91), across(-43.75), along(-5.6), 2.71, .19)
   if (southLines) {
-    clothesline(rack, across(-47.67), across(-45.41), along(3.4), 2.68, .12)
-    clothesline(rack, across(-45.41), across(-41.03), along(3.4), 3.02, .26)
+    roofLine(rack, across(-47.67), across(-45.41), along(3.4), 2.68, .12)
+    roofLine(rack, across(-45.41), across(-41.03), along(3.4), 3.02, .26)
   }
 }

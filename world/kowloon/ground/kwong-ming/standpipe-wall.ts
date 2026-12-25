@@ -15,7 +15,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 // The right-hand wall of the standpipe as study-14 shows it: the strip of the back wall beside the gate, with its
-// boards, the mesh and hose hung in front of them, the pipes at its corner and the Urban Services warning.
+// boards, the mesh and hose hung in front of them and the pipes at its corner, and the side wall with the warning.
 // Everything is in the standpipe's own frame: the plaster faces -z, and screen right is -x.
 const left = -1.117, right = -1.943, face = .87
 
@@ -52,14 +52,30 @@ function weather(c: CanvasRenderingContext2D) {
   }
   const line = (from: number[], to: number[], n: number) => Array.from({ length: n + 1 }, (_, i) =>
     at(from[0] + (to[0] - from[0]) * i / n + (r() - .5) * .012, from[1] + (to[1] - from[1]) * i / n))
-  // The hairline that curves down between the two warning columns.
-  crack(line([-1.87, 1.66], [-1.846, 1.52], 7).concat(line([-1.846, 1.52], [-1.865, 1.4], 6)), 1.4)
   crack(line([-1.68, 2.75], [-1.82, 2.3], 14), .8)
   // Pits with a lit lower lip, gathered above the warning and low down.
   for (const [x, y, n, spread] of [[-1.84, 1.93, 22, .09], [-1.82, .4, 46, .16], [-1.3, .25, 16, .12]]) for (let i = 0; i < n; i++) {
     const [u, v] = at(x + (r() - .5) * spread, y + (r() - .5) * spread), size = .8 + r() * r() * 5
     c.fillStyle = 'rgba(236,228,212,.75)'; c.beginPath(); c.ellipse(u, v + size * .5, size, size * .65, 0, 0, 7); c.fill()
     c.fillStyle = i % 4 ? 'rgba(46,35,25,.75)' : 'rgba(228,220,204,.85)'; c.beginPath(); c.ellipse(u, v, size, size * .62, r(), 0, 7); c.fill()
+  }
+}
+
+// The coarse pink-grey render of the right-hand wall: grimy in patches, not blackened, with a heavy grain.
+export function stucco() {
+  const finish = wallFinish('cement', 97, '#dcc0a6', .5)
+  finish.normalScale.set(2.4, 2.4)
+  return finish
+}
+
+// The government's warning in red, read from the right, with the hairline that curves down between two columns.
+function warning(c: CanvasRenderingContext2D) {
+  wellColumns(c, [[1, 188, 46], [2, 114, 90], [3, 40, 130]])
+  const r = random(1403), path: [number, number][] = [[156, 62], [149, 104], [145, 150], [147, 196], [158, 232], [162, 262]]
+  for (const [d, tone, wide] of [[2.2, 'rgba(236,224,204,.7)', 1.2], [0, 'rgba(46,34,24,.9)', 1.8]] as const) {
+    c.strokeStyle = tone; c.lineWidth = wide; c.beginPath()
+    for (const [x, y] of path) c.lineTo(x + d + (r() - .5) * 4, y)
+    c.stroke()
   }
 }
 
@@ -78,7 +94,7 @@ export function standpipeWall(g: T.Group) {
   let start = g.children.length
   const wide = left - right, middle = (left + right) / 2
   // 2 mm clear of the plane that the lintel slab's end face lies in (z = .89): they overlapped at the top.
-  const render = box(g, [middle, 1.775, .878], [wide, 2.45, .02], wallFinish('cement', 97, '#dcc0a6', 1.3))
+  const render = box(g, [middle, 1.775, .878], [wide, 2.45, .02], stucco())
   const base = box(g, [middle, .275, .881], [wide, .548, .018], wallFinish('cement', 98, '#a88e74', 1.15))
   for (const part of [render, base]) shadeLift(part, .09)
   const grime = canvasMap(416, 1512, weather)
@@ -91,25 +107,30 @@ export function standpipeWall(g: T.Group) {
   from(start, 'lane-standpipe-wall')
 
   // The boards: the furnishing company's sign, a second half behind the pipes and the weathered notice under both.
+  // They stand towards the corner, clear of the hose fall as seen from the lane.
   const back = face - .004 - boardDepth / 2
-  for (const [name, x, y, id] of [['wo-hing', -1.432, 2.215, 'lane-standpipe-sign'], ['side', -1.2, 1.99, 'lane-standpipe-side-sign'],
-    ['notice', -1.443, 1.155, 'lane-standpipe-notice']] as const) tag(facing(paintedBoard(name), x, y, back), id)
+  for (const [name, x, y, id] of [['wo-hing', -1.63, 2.39, 'lane-standpipe-sign'], ['side', -1.34, 2.2, 'lane-standpipe-side-sign'],
+    ['notice', -1.63, 1.155, 'lane-standpipe-notice']] as const) tag(facing(paintedBoard(name), x, y, back), id)
 
-  // The warning painted straight onto the plaster, round the corner from its first column.
-  const red = canvasMap(256, 780, c => wellColumns(c, [[3, 42, 250], [2, 134, 92], [1, 214, 78]]))
-  const lit = { map: red, depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: red, emissiveIntensity: .07 }
-  tag(facing(plane(.25, .76, red, lit), -1.818, 1.315, face - .004), 'lane-sign-well-water')
+  // The warning painted straight onto the plaster of the side wall, beside the mesh. It keeps to the deep end of the
+  // wall: the corner pipe and the gate post at the mouth hide the rest from the lane.
+  const red = canvasMap(230, 520, warning)
+  const lettering = plane(.36, .81, red, { depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: red, emissiveIntensity: .07 })
+  lettering.position.set(right + .002, 1.55, .668)
+  lettering.rotation.y = Math.PI / 2
+  g.add(tag(lettering, 'lane-sign-well-water'))
+  // "This well water", the start of the sentence, stands off towards the mouth, where the photograph's frame ends.
   const first = canvasMap(128, 380, c => wellColumns(c, [[0, 64, 60]], 94))
-  const corner = plane(.11, .33, first, { ...lit, map: first, emissiveMap: first })
-  corner.position.set(right + .003, 1.53, .8)
-  corner.rotation.y = Math.PI / 2
-  g.add(tag(corner, 'lane-sign-well-water'))
+  const opening = plane(.11, .33, first, { depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: first, emissiveIntensity: .07 })
+  opening.position.set(right + .002, 1.73, .425)
+  opening.rotation.y = Math.PI / 2
+  g.add(tag(opening, 'lane-sign-well-water'))
 
   // Welded mesh hung in front of the boards, wired at its top corners, with a hose ring, a hanger and its cord.
   start = g.children.length
-  facing(wirePanel(.5, .72, { bend: .045 }), -1.435, 1.55, .818)
+  facing(wirePanel(.56, .88, { bend: .045 }), -1.62, 1.58, .818)
   facing(wirePanel(.24, .55, { pitch: .045, upright: .045 }), -1.265, .295, .842)
-  for (const [x, y] of [[-1.2, 1.9], [-1.665, 1.9]]) {
+  for (const [x, y] of [[-1.36, 2.01], [-1.88, 2.01]]) {
     wire(g, [[x, y - .012, .808], [x + .006, y + .012, .808], [x - .004, y + .034, .84], [x, y + .04, face - .002]], .0022, '#57504a')
     rod(g, [x, y + .04, face - .02], [x, y + .04, face], .004, aged('#5c4a3a'), 8)
     for (let i = 0; i < 3; i++) {
@@ -122,7 +143,7 @@ export function standpipeWall(g: T.Group) {
   // A short chain at the outer corner.
   for (let i = 0; i < 6; i++) {
     const link = new T.Mesh(new T.TorusGeometry(.008, .0018, 5, 10), aged('#57504a'))
-    link.position.set(-1.678 - Math.sin(i * .7) * .003, 1.885 - i * .0125, .796)
+    link.position.set(-1.892 - Math.sin(i * .7) * .003, 1.995 - i * .0125, .796)
     link.rotation.y = i % 2 ? Math.PI / 2 : 0
     g.add(link)
   }
@@ -131,29 +152,30 @@ export function standpipeWall(g: T.Group) {
   // A white plastic bottle pushed in behind the mesh.
   const bottle = new T.Mesh(new T.LatheGeometry([[0, 0], [.036, .004], [.042, .02], [.042, .13], [.03, .16], [.013, .172], [.013, .19], [0, .192]]
     .map(([x, y]) => new T.Vector2(x, y)), 20), new T.MeshStandardMaterial({ color: '#cfccbe', roughness: .35 }))
-  bottle.scale.z = .42
+  bottle.scale.z = .27
   bottle.rotation.z = -.2
-  bottle.position.set(-1.44, 1.52, .844)
+  bottle.position.set(-1.45, 1.76, .8375)
   g.add(tag(bottle, 'lane-standpipe-bottle'))
 
   start = g.children.length
   const hanger = coatHanger(.27)
   hanger.rotation.z = .08
-  facing(hanger, -1.685, 1.79, .786)
-  wire(g, [[-1.71, 1.64, .78], [-1.722, 1.46, .788], [-1.712, 1.24, .794], [-1.728, 1.02, .79]], .0034, '#cdc7b2')
-  rod(g, [-1.728, 1.025, .79], [-1.731, .968, .79], .011, '#d9d5c6', 12)
-  rod(g, [-1.731, .968, .79], [-1.732, .945, .79], .007, '#bcb6a4', 10)
+  facing(hanger, -1.79, 1.92, .8)
+  wire(g, [[-1.815, 1.77, .799], [-1.84, 1.55, .802], [-1.825, 1.25, .8], [-1.842, 1.02, .795]], .0034, '#cdc7b2')
+  rod(g, [-1.842, 1.025, .795], [-1.845, .968, .795], .011, '#d9d5c6', 12)
+  rod(g, [-1.845, .968, .795], [-1.846, .945, .795], .007, '#bcb6a4', 10)
   from(start, 'lane-standpipe-hanger')
 
   // The dark rubber: a tall arch slung from a ring on the mesh and a second run falling from it to the floor.
   start = g.children.length
   const ring = new T.Mesh(new T.TorusGeometry(.036, .007, 8, 26), aged('#3a3835'))
-  ring.position.set(-1.425, 1.868, .792)
+  ring.position.set(-1.61, 1.978, .792)
   g.add(ring)
-  wire(g, [[-1.425, 1.9, .793], [-1.421, 1.93, .806], [-1.425, 1.945, .812]], .002, '#57504a')
-  hose(g, [[-1.2, .02, .4], [-1.31, .3, .58], [-1.325, 1.05, .72], [-1.36, 1.66, .77], [-1.425, 1.84, .775], [-1.52, 1.67, .77],
-    [-1.575, 1.05, .745], [-1.56, .45, .66], [-1.5, .06, .5], [-1.36, .02, .34]], .0175, '#3b3d3b', { joint: 0 })
-  hose(g, [[-1.36, 1.85, .79], [-1.56, 1.7, .726], [-1.74, 1.25, .71], [-1.8, .72, .66], [-1.74, .24, .5], [-1.56, .02, .3], [-1.28, .02, .22]],
+  wire(g, [[-1.61, 2.01, .793], [-1.606, 2.025, .806], [-1.61, 2.022, .818]], .002, '#57504a')
+  hose(g, [[-1.22, .02, .4], [-1.38, .3, .58], [-1.44, 1.05, .72], [-1.47, 1.66, .772], [-1.525, 1.89, .775], [-1.61, 1.955, .775], [-1.7, 1.89, .772],
+    [-1.765, 1.64, .766], [-1.775, 1.1, .745], [-1.73, .45, .66], [-1.6, .06, .5], [-1.4, .02, .34]], .0175, '#3b3d3b', { joint: 0 })
+  // The second run hangs from the same ring, behind the first where they cross.
+  hose(g, [[-1.615, 1.95, .794], [-1.65, 1.78, .735], [-1.74, 1.25, .71], [-1.8, .72, .66], [-1.74, .24, .5], [-1.56, .02, .3], [-1.28, .02, .22]],
     .016, '#2f302e')
   from(start, 'lane-hoses')
 
