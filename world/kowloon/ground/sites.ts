@@ -13,7 +13,7 @@ import { loadBarberProps, salonShop } from '../shops/barber'
 import { loadTradeDrafts } from '../../../components/household/trade-drafts'
 import { stand } from '../interiors/furnishing'
 import { applyMeiLight, loadMeiLight } from '../mei-light'
-import { detailHome } from '../../../components/interiors/home-details'
+import { detailHome, putAwayStoveSoot } from '../../../components/interiors/home-details'
 import { placeHome } from '../../../components/interiors/home-places'
 import { paintWorks, wearHome } from '../../../components/interiors/home-wear'
 import { meterBank } from './kwong-ming/electrical'
@@ -101,6 +101,7 @@ export const sites = defineSites([
       await stepNow("Mei's building: home details")
       for (const [, pieces] of homes) detailHome(pieces)
       for (const [y, , home] of homes) if (home === 'family') placeHome(root, y)
+      for (const [y, , home] of homes) if (home === 'dumplings') putAwayStoveSoot(root, y)
       eighthFittings(root, fitted)
       // The meter bank, one meter for each of the building's units.
       const meters = new T.Group()
