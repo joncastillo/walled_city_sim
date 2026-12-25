@@ -17,7 +17,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { hold } from '../../../../../materials/painted'
 import { bayCenter, bayWidth, beamY } from './plan'
 import { city4Place } from '../../../north-block/road-city4-boards'
-import greyBox from './pictures/study5-grey-box.png?url'
+import greyBox from '../../../../../components/signs/grey-box/study5-grey-box.webp?url'
 
 // The upper front that public/references/study-5.jpg shows above its wall of name boards. Across the road an x is read
 // off the photograph the way the boards under it are placed (road-city4-boards.ts), and a height the same way, then
@@ -343,7 +343,7 @@ export function study5Upper(g: T.Group) {
   picture.colorSpace = T.SRGBColorSpace
   picture.anisotropy = 4
   skin.map = picture
-  hold(sceneImage(textureURL('study5-grey-box.png', greyBox)).then(image => { picture.image = image; picture.needsUpdate = true }))
+  hold(sceneImage(textureURL('study5-grey-box.webp', greyBox)).then(image => { picture.image = image; picture.needsUpdate = true }))
   const painted = new T.Mesh(new T.PlaneGeometry(.256, .816), skin)
   painted.position.z = .0675
   panel.add(painted)
