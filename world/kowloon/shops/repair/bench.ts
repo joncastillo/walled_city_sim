@@ -52,11 +52,6 @@ export function repairBench(g: T.Group) {
     z += .56 * share
   }
 
-  // A second board on two bearers carries the upper row of sets, an iron strip stiffening its front.
-  box(g, [3.4, .496, -5.05], [2.36, .018, .3], wood)
-  for (const x of [2.24, 4.56]) box(g, [x, .472, -4.97], [.03, .03, .58], iron)
-  box(g, [3.4, .484, -4.904], [2.34, .006, .012], iron)
-
   // Drawers: a dark gap round each front, a brass cup pull, a keyhole and a paper label.
   for (const [x, name] of [[2.78, '\u96f6\u4ef6'], [3.98, '\u5de5\u5177']] as const) {
     box(g, [x, .736, -4.67], [.99, .116, .012], '#120c07')

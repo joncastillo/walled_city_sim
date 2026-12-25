@@ -32,24 +32,6 @@ export function strap(g: T.Group, width: number, top: number) {
   for (const z of [-.004, .004]) wire(g, points.map(([x, y, at]) => [x, y, at + z] as [number, number, number]), .0042, '#4a3222')
 }
 
-// The same three fittings put away, as sets stand in stock: the aerial pushed home, the strap and handle let fall.
-export function stowedAerial(g: T.Group, x: number, y: number, z: number, length: number) {
-  rod(g, [x, y, z], [x - .012, y, z], .0055, bright(), 8)
-  rod(g, [x, y, z], [x - length, y, z], .003, bright(), 8)
-  rod(g, [x - length, y, z], [x - length - .008, y, z], .0034, bright(), 8)
-}
-
-export function stowedStrap(g: T.Group, width: number, top: number) {
-  for (const s of [-1, 1]) box(g, [s * width / 2, top + .002, 0], [.012, .006, .016], bright())
-  wire(g, [[-width / 2, top + .0045, 0], [-width * .3, top + .004, -.022], [width * .08, top + .004, -.012], [width * .32, top + .004, -.024], [width / 2, top + .0045, 0]], .0038, '#4a3222')
-}
-
-export function stowedHandle(g: T.Group, width: number, top: number, reach: number, color: string) {
-  const y = top + .0055
-  wire(g, [[-width / 2, y, 0], [-width / 2, y, -reach * .8], [-width / 2 + .018, y, -reach], [width / 2 - .018, y, -reach], [width / 2, y, -reach * .8], [width / 2, y, 0]], .0045, color)
-  for (const s of [-1, 1]) box(g, [s * width / 2, top + .002, 0], [.02, .006, .022], bright())
-}
-
 // A square moulded carrying handle with a grip.
 export function handle(g: T.Group, width: number, top: number, rise: number, color: string) {
   wire(g, [[-width / 2, top - .008, 0], [-width / 2, top + rise * .8, 0], [-width / 2 + .018, top + rise, 0], [width / 2 - .018, top + rise, 0], [width / 2, top + rise * .8, 0], [width / 2, top - .008, 0]], .006, color)
