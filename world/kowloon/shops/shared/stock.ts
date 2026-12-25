@@ -208,9 +208,13 @@ export function bottleRow(g:T.Group,y:number,seed:number) {
     const tall=.93+.08*(((Math.floor(i/3)+seed)%4)%3)
     if(r()<.07) continue
     const bottle=sauceBottle(kind,seed*11+i)
-    bottle.position.set(-.1+.014*(r()-.5),y,(i-4)*.087)
+    // The base stands just clear of the board. The holder undoes a narrowed cabinet's squeeze, so bottles stay round.
+    const stand=new T.Group()
+    stand.position.set(-.1+.014*(r()-.5),y-.0001,(i-4)*.087)
+    stand.scale.x=1/g.scale.x
     bottle.rotation.y=-Math.PI/2+.5*(r()-.5)
     bottle.scale.set(1.1,tall,1.1)
-    g.add(bottle)
+    stand.add(bottle)
+    g.add(stand)
   }
 }

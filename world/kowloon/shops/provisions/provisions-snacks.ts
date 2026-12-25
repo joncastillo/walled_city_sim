@@ -95,8 +95,9 @@ export function snacks(room: T.Group, top: number) {
     under.rotation.set(0, ((i * 2) % 3 - 1) * .12, -.04)
     rail.add(under)
   }
-  // On the front edge of the shelves, past the string of chips so neither hides the other.
-  rail.position.set(3.98, 1.95, .37)
+  // On the front edge of the shelves, past the string of chips so neither hides the other. Low enough that
+  // the labels of the sauce bottles on the shelf above show from the aisle.
+  rail.position.set(3.98, 1.86, .37)
   room.add(rail)
   said('shop-snack-packets')
 }
