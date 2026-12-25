@@ -172,9 +172,7 @@ export function frontage(g: T.Group) {
   study5Upper(g)
   u01Boards(g, wallAt)
   signBand(g, wallAt, city4Boards(g, wallAt))
-  // The floors read from Girard's photograph (public/references/study-5.jpg).
   study5Front(g, cells)
-  girardFloors(g, cells)
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low, new Set([...study5Cells, ...girardCells]))
   stock(g)
