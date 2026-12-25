@@ -1,52 +1,25 @@
-// The 1 / F passage from the stair door to the two homes: a trodden tile floor, a painted dado, the conduit and
-// wiring run overhead, the meters and their fuse cutouts, pasted bills and what is left standing in a corner.
+// The 1 / F passage from the stair door to the two homes: a painted dado, the conduit and wiring run overhead, the
+// meters and their fuse cutouts, the shrine and what is left standing in a corner. Its floor and ceiling are in
+// passage-slabs.ts; its sills, mats and water pipes in passage-services.ts.
 // No photo shows this passage; all of it is inferred from other stairs of the city (P38, U15).
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { scan } from '../../../../materials/scans'
+import { doorway, floorPlan } from './layout'
+import { stairDoor } from './plan'
+import { passageSlabs, type Passage } from './passage-slabs'
+import { passageServices } from './passage-services'
 
 // The passage's inner faces on 1 / F.
 const west = -4.94, east = -1.6, north = -2.03, south = -.53
-
-function tileMap() {
-  // 3.34 m by 1.5 m of 100 mm cement tiles, speckled, trodden pale down the middle and black at the edges.
-  return canvasMap(1336, 600, c => {
-    const r = random(4127)
-    for (let i = 0; i < 34; i++) for (let j = 0; j < 15; j++) {
-      const broken = r() < .025, red = (i + j) % 2 === 0
-      const base = broken ? [96, 90, 78] : red ? [112, 70, 56] : [132, 124, 102], k = .82 + r() * .3
-      c.fillStyle = `rgb(${base[0] * k},${base[1] * k},${base[2] * k})`
-      c.fillRect(i * 40 + 1, j * 40 + 1, 38, 38)
-      if (!broken && r() < .14) {
-        c.strokeStyle = 'rgba(25,18,12,.75)'
-        c.lineWidth = 1.5
-        c.beginPath()
-        c.moveTo(i * 40 + r() * 40, j * 40 + 1)
-        c.lineTo(i * 40 + 10 + r() * 20, j * 40 + 14 + r() * 12)
-        c.lineTo(i * 40 + r() * 40, j * 40 + 39)
-        c.stroke()
-      }
-    }
-    for (let i = 0; i < 9000; i++) {
-      c.fillStyle = r() < .3 ? `rgba(225,215,190,${r() * .3})` : `rgba(28,20,12,${r() * .5})`
-      c.fillRect(r() * 1336, r() * 600, 1 + r() * 3, 1 + r() * 3)
-    }
-    for (const [y, way] of [[0, 1], [600, -1]]) {
-      const grime = c.createLinearGradient(0, y, 0, y + way * 130)
-      grime.addColorStop(0, 'rgba(20,14,8,.85)')
-      grime.addColorStop(1, 'rgba(20,14,8,0)')
-      c.fillStyle = grime
-      c.fillRect(0, Math.min(y, y + way * 130), 1336, 130)
-    }
-    for (let i = 0; i < 70; i++) {
-      const x = r() * 1336, y = r() * 600, size = 12 + r() * 60, stain = c.createRadialGradient(x, y, 0, x, y, size)
-      stain.addColorStop(0, `rgba(30,22,12,${.15 + r() * .35})`)
-      stain.addColorStop(1, 'rgba(30,22,12,0)')
-      c.fillStyle = stain
-      c.fillRect(x - size, y - size, size * 2, size * 2)
-    }
-  })
+// The doors to the stair and the two homes, and the window at the street end.
+function openings() {
+  const [landing, front, side] = floorPlan(1), a = doorway(front), b = doorway(side), [window] = landing.room.windows
+  return {
+    stairDoor, frontDoor: { from: a.west, to: a.east }, sideDoor: { from: b.north, to: b.south },
+    window: { from: landing.z + window.from, to: landing.z + window.to },
+  }
 }
 
 // 2 m of green gloss dado, .88 high: knocked through to the render low down, hand-darkened at the top.
@@ -147,8 +120,9 @@ export function passageSurfaces(parent: T.Object3D, floor: number, ceiling: numb
     return mesh
   }
   const paint = (map: T.Texture, color = '#ffffff', roughness = .85, metalness = 0) => new T.MeshStandardMaterial({ map, color, roughness, metalness })
-  const tiles = paint(tileMap(), '#a49c8c', .62)
-  add(new T.PlaneGeometry(east - west, south - north).rotateX(-Math.PI / 2), tiles, (west + east) / 2, floor + .004, (north + south) / 2)
+  const doors = openings(), at: Passage = { west, east, north, south, floor, ceiling, ...doors }
+  passageSlabs(add, at)
+  passageServices(add, at)
 
   const rust = new T.MeshStandardMaterial({ ...scan('rusty_metal_02'), color: '#9a9284', roughness: .6, metalness: .5 })
   const wood = new T.MeshStandardMaterial({ ...scan('wood_table_001'), color: '#c9a988', roughness: .75 })
@@ -171,6 +145,11 @@ export function passageSurfaces(parent: T.Object3D, floor: number, ceiling: numb
   run(-3.77, south, east, south, Math.PI, 0)
   run(west, north, -2.71, north, 0, .7)
   run(east, south, east, north, -Math.PI / 2, 1.3)
+  // The short returns beside the two home doors, so the dado and skirting do not stop bare at a jamb.
+  const clear = .03
+  run(west, south, doors.frontDoor.from - clear, south, Math.PI, .2)
+  run(west, doors.sideDoor.from - clear, west, north, Math.PI / 2, .4)
+  run(west, south, west, doors.sideDoor.to + clear, Math.PI / 2, 1.1)
 
   // Overhead: two steel conduits and three loose black cables along the north wall, saddled, with their boxes.
   const black = new T.MeshStandardMaterial({ color: '#201c18', roughness: .65 })
