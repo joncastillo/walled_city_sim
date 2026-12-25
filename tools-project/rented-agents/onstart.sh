@@ -1,5 +1,5 @@
 #!/bin/bash
-# Destroys this instance after 20 minutes with both GPUs idle and nothing marked busy. Armed at boot.
+# Destroys this instance after 10 minutes with both GPUs idle and nothing marked busy. Armed at boot.
 # Before it destroys, it deletes the keys, sign-in and work folders (/root/wipe.sh; rent.py puts wipe.sh in here).
 # __WIPE__
 cat > /root/idle_destroy.sh <<'EOF'
@@ -13,8 +13,8 @@ while true; do
   if [ "${UTIL:-0}" -gt 5 ]; then LAST=$NOW; fi
   # Setup work (downloads, installs) touches this file while it runs.
   if [ -f /workspace/busy ] && [ $((NOW - $(stat -c %Y /workspace/busy))) -lt 90 ]; then LAST=$NOW; fi
-  if [ $((NOW - LAST)) -gt 1200 ]; then
-    echo "$(date) idle 20 min, destroying $CONTAINER_ID"
+  if [ $((NOW - LAST)) -gt 600 ]; then
+    echo "$(date) idle 10 min, destroying $CONTAINER_ID"
     [ -f /root/wipe.sh ] && bash /root/wipe.sh
     curl -s -X DELETE -H "Authorization: Bearer $CONTAINER_API_KEY" https://console.vast.ai/api/v0/instances/$CONTAINER_ID/
     sleep 30
