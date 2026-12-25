@@ -179,6 +179,25 @@ async function refresh() {
     return line
   }))
   if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
+  ownMachines(new Set(view.working.map(row => row.shown))).catch(() => {})
+}
+
+// The project's own rented machines take their jobs from its batch queue, not from the tasks above, so the task list
+// does not know them. The shared "who is at work" answer does. One line for each machine that reports now, with the
+// newest thing it said it is doing. A machine already listed as holding a task is left out.
+async function ownMachines(listed) {
+  const crew = await (await fetch('/api/contribute/working')).json()
+  const lines = crew.who.filter(one => !one.pic && !listed.has(one.name)).map(one => {
+    const said = crew.reports.find(report => report.source === one.name)
+    const line = make('li', 'flex items-start gap-2 text-muted own-machine')
+    line.append(portrait(one.name, 28), make('span', '', one.name + (said && !said.done ? ' is working on ' + said.doing + ', since ' + time(said.at) : ' is between tasks')))
+    return line
+  })
+  if (!lines.length) return
+  // The list may have been drawn again while the answer was on its way: drop the lines of an earlier answer.
+  $('busy').querySelectorAll('.own-machine').forEach(line => line.remove())
+  if (!listed.size) $('busy').replaceChildren()
+  $('busy').append(...lines)
 }
 
 // ---- The work board. It has two halves. "Your contributions" is what this person sent, drawn by contributions.js.

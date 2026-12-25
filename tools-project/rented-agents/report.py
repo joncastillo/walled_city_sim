@@ -22,7 +22,7 @@ while True:
     except Exception as e: print(e, flush=True); time.sleep(60); continue
     for i in found:
         mid = str(i['id'])
-        if mid not in assign: continue
+        if mid not in assign or mid in on_helper(): continue      # a helper is listed by the contributor service under its own name
         job = assign[mid]
         queue = isinstance(job, dict)
         keys = job['keys'] if queue else job
