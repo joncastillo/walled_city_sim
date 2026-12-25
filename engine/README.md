@@ -45,6 +45,8 @@ Drawing less
 - static-batch.ts: merges still geometry and keeps the triangle order that picking needs.
 - mobile-lights.ts: keeps the number of lamps fixed, lighting those that matter most to the player.
 - reflection-format.ts: stores a reflection the way the screen is stored, so both use one shader.
+- areas.ts: picks the areas a phone can hold before anything is built, then builds and lets go of areas during play.
+- let-go.ts: takes a finished part out of the scene and gives its memory back.
 - load-mode.ts, load-zones.ts: the loading setting, and unloading by zone or by distance with a crossfade.
 - stream-detail.ts: fetches fine geometry near the player and frees it again.
 
@@ -54,11 +56,12 @@ Loading
 - shader-words.ts: says in plain words what a shader draws, for the loading screen.
 - first-draws.ts: draws one object for each shader ahead of play, so the first sight of it does not wait.
 - arrivals.ts: holds back an object built during play until its shaders are ready.
+- fade-in.ts: lets a solid mesh come in over a moment, with the same shader.
 - send-all.ts: sends pictures and meshes to the graphics card on the loading screen.
 - send-pictures.ts: sends the pictures near the player to the card before they come into view, a little a frame.
 - view-pictures.ts: fetches a surface's picture only when the player gets to see it.
 - lazy-maps.ts: pictures painted in code, small first and in full near the player.
-- packed-models.ts: loads 3D model files that the build packed.
+- packed-models.ts: loads 3D model files that the build packed, and tries a failed download again.
 - scene-image.ts: fetches a picture, and tries once more when a new release has just gone out.
 
 Phones and memory
@@ -67,6 +70,9 @@ Phones and memory
 - phone-textures.ts: shrinks pictures to a phone's limit and closes copies the page no longer needs.
 - phone-scale.ts, view-scale.ts: automatic resolution, for phones and for computers.
 - frame-limit.ts: draws no more frames than are worth their heat.
+- free-memory.ts: gives the memory of a finished list back at once, on a phone.
+- auto-walk.ts: walks between places by itself, to test a phone with nobody holding it (`?walk=`).
+- shared-buffers.ts: on lighter graphics puts many small lists of numbers into a few large buffers on the card.
 - release-geometry.ts: stores mesh numbers smaller and drops the page's copy once the card has its own. High only drops, and only from merged meshes (`dropSentBatches`).
 - startup-recovery.ts: starts lighter after the browser ended the page.
 
@@ -76,6 +82,7 @@ Building scenes
 - round.ts: rounds the low-sided tins, bottles and jars inside a merged mesh.
 - cloth.ts: hanging cloth that sways and gives way to people.
 - sites.ts: buildings and their street in one frame of metres.
+- storeys.ts: builds a tall building a storey at a time for a phone: its shell always, each inside as an area.
 - tag.ts, entities.ts: what an object is, for narration, picking and tools.
 - check-seams.ts: counts overlapping box faces, which flicker.
 

@@ -22,7 +22,7 @@
   {
     "id": "connect",
     "expression": "friendly and clear",
-    "say": "Press Connect this computer, and copy the line it shows. Start the starter and paste the line. That is all. Your AI login stays on your computer."
+    "say": "Press Connect this computer, and copy the key it shows. Then double-click the starter and paste the key. That is all. Your AI login stays on your computer."
   },
   {
     "id": "watch",
@@ -42,6 +42,6 @@
   {
     "id": "ending",
     "expression": "warm and grateful",
-    "say": "Every small contribution helps. Look: this is a rough first try. And this is the same place after many tries. Thank you for bringing the city back."
+    "say": "Every small contribution helps. Look at this shop shelf: a rough first try, then a better one, then better again. Thank you for bringing the city back."
   }
 ]

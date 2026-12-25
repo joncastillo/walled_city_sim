@@ -9,6 +9,12 @@ T.PointLight.prototype.dispatchEvent = function (this: T.PointLight, event: { ty
   T.EventDispatcher.prototype.dispatchEvent.call(this, event as never)
 } as typeof T.PointLight.prototype.dispatchEvent
 
+// Lamps of a place that is taken out of the scene again.
+const gone = new Set<T.Object3D>()
+export function forgetLamps(root: T.Object3D) {
+  root.traverse(one => { if (one instanceof T.PointLight) { newcomers.delete(one); gone.add(one) } })
+}
+
 // A fixed light count avoids recompiling materials when crossing a doorway.
 export function mobileLights(scene: T.Scene, limit = 9) {
   const sources: { light: T.PointLight, score: number }[] = []
@@ -42,6 +48,10 @@ export function mobileLights(scene: T.Scene, limit = 9) {
   const focus = new T.Vector3()
   return (camera:T.Camera) => {
     if (newcomers.size) takeIn()
+    if (gone.size) {
+      for (let i = sources.length - 1; i >= 0; i--) if (gone.has(sources[i].light)) sources.splice(i, 1)
+      gone.clear()
+    }
     camera.getWorldDirection(forward)
     focus.copy(forward).multiplyScalar(1.85).add(camera.position)
     for (const source of sources) {
@@ -55,6 +65,7 @@ export function mobileLights(scene: T.Scene, limit = 9) {
     }
     sources.sort((a,b) => b.score-a.score)
     for (const [i, lamp] of pool.entries()) {
+      if (!sources[i]) { lamp.intensity = 0; continue }
       const {light,score} = sources[i]
       light.getWorldPosition(lamp.position)
       lamp.color.copy(light.color)

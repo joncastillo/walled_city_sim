@@ -87,3 +87,13 @@ test('with a camera the farthest meshes come off first', () => {
   keep.sweep(scene, 9000, undefined, camera)
   assert.deepEqual([near.freed(), far.freed()], [0, 1])
 })
+
+test('a mesh that was looked at but never sent does not count as held', () => {
+  const scene = new T.Scene(), sent = mesh(scene), behind = Array.from({ length: 50 }, () => mesh(scene))
+  const keep = meshResidency(1)
+  keep.saw(sent.m, 0)
+  for (const one of behind) keep.saw(one.m, 0, false)
+  assert.equal(keep.sweep(scene, 9000), 0)
+  assert.equal(scene.userData.heldMeshes, 1)
+  assert.equal(sent.freed(), 0)
+})

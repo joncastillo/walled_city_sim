@@ -259,15 +259,22 @@ async function sentBy(env, who, from = 0) {
 // Everything the signed-in person sent, with their tokens by UTC day.
 async function mine(env, who, now) {
   const [days, sent] = await Promise.all([
-    env.DB.prepare("select substr(at,1,10) day, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day order by day desc limit 1000").bind(who.id).all(),
+    // One row for each day and AI model: a token of one model is not worth a token of another, so they are not added up.
+    env.DB.prepare("select substr(at,1,10) day, coalesce(model,'not named') model, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day, model order by day desc, tokens desc limit 2000").bind(who.id).all(),
     sentBy(env, who),
   ])
+  // Everything the person gave with each model, the most first.
+  const models = Object.values(days.results.reduce((all, row) => {
+    const one = all[row.model] ||= { model: row.model, tokens: 0, accepted: 0, usd: 0, tasks: 0 }
+    for (const name of ['tokens', 'accepted', 'usd', 'tasks']) one[name] += row[name] || 0
+    return all
+  }, {})).sort((one, two) => two.tokens - one.tokens)
   const sum = start => days.results.filter(row => row.day.startsWith(start)).reduce((all, row) => {
     for (const name in all) all[name] += row[name]
     return all
   }, { tokens: 0, accepted: 0, usd: 0, tasks: 0 })
   return json({ ...await account(env, who, now), since: who.created, hardware: read(who.hardware),
-    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, days: days.results.slice(0, 60), ...sent })
+    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, models, days: days.results.slice(0, 120), ...sent })
 }
 
 // What every contributor sent on one UTC day, for the owner.
@@ -599,6 +606,16 @@ async function queue(env) {
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
 
+// Every version of the object a task is about, the oldest first, each with its score: the page shows them while a
+// helper works on it. A task that is not about an object of the work board has none.
+async function versions(env, source) {
+  if (!(source || '').startsWith('board:')) return []
+  const found = await env.FILES.get('work/board.json')
+  const item = found && ((await new Response(found.body).json()).items || []).find(item => 'board:' + item.key === source)
+  return (item?.shots || []).map(shot => ({ id: shot.id, score: shot.score ?? null, stage: shot.stage || '', view: shot.view || '', at: shot.at || '', by: shot.by || null, before: Boolean(shot.before), pick: shot.pick || null, issues: shot.issues || null }))
+    .sort((one, two) => one.at.localeCompare(two.at))
+}
+
 // The dashboard on the contributions page: the helper's state, the tasks that wait and the ones being worked on.
 async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
@@ -606,7 +623,7 @@ async function dashboard(env, who, now) {
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
   const [open, busy, picks] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
-    env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
+    env.DB.prepare('select t.id, t.title, t.model, t.source, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
     env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
@@ -615,14 +632,18 @@ async function dashboard(env, who, now) {
   const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
+  const before = mine ? await versions(env, mine.source) : []
+  const total = await env.DB.prepare("select count(*) n from tasks where state='open'").first()
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
-      doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null,
+      doing: mine ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
     // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
+    // How many tasks wait in all. The list below holds the ones this page shows.
+    waiting: total?.n ?? open.length,
     open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
       fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
     // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.

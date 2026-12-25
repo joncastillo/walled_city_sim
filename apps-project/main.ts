@@ -8,6 +8,8 @@ import { bareUpstairs, configureTextures, startsLow, tier, lightGraphics, paintL
 import { dropSentBatches, releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { picturesAhead } from '../engine/send-pictures'
+import { shareBuffers } from '../engine/shared-buffers'
+import { freeAtOnce } from '../engine/free-memory'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
@@ -38,6 +40,10 @@ const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering && !starts
 renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('stats')
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
+// Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
+// ?free=later leaves finished lists to the browser, to compare.
+freeAtOnce(safe && new URLSearchParams(location.search).get('free') !== 'later')
+if (safe && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 // On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.
 Object.assign(globalThis, { __lampBuffer: tier !== 'low' && !mobile && new URLSearchParams(location.search).get('lamps') !== 'each' })
@@ -199,7 +205,7 @@ export async function start() {
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, world, camera, null, told), target: null }
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
-  // 7,182 meshes and 775 MB on the card, and an iPhone closed the page. Without what walls hide it is 1,856 and 300 MB.
+  // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs-project/architecture.md).
   // ?occlusion=on tries it on Low elsewhere, where it is not yet proven.
   const hide = query.get('occlusion')
   if (hide === 'on' || ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
@@ -234,8 +240,8 @@ export async function start() {
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
   const arrive = farRoad && arrivals(renderer, scene, camera, farRoad, target, sendFirst)
-  const laterShops = scene.getObjectByName('later-shops')
-  const arriveShops = laterShops && arrivals(renderer, scene, camera, laterShops, target, sendFirst)
+  const laterAreas = scene.getObjectByName('later-areas')
+  const arriveAreas = laterAreas && arrivals(renderer, scene, camera, laterAreas, target, sendFirst)
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
   // ?ahead=off sends a picture only when it first comes into view, to compare.
   const ahead = sendFirst && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera) : null
@@ -260,7 +266,7 @@ export async function start() {
     stream()
     pictures?.(ms)
     arrive?.()
-    arriveShops?.()
+    arriveAreas?.()
     untried?.whenStill(ms, tryOut)
     ahead?.frame(ms)
     draw(scene)
@@ -280,10 +286,9 @@ export async function start() {
   }
   await prepare(82, 'Making pictures smaller for this phone...')
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
-  if (laterShops) laterShops.userData.fit = (shop: T.Object3D) => fitTextures(shop, 512, safe, paintLimit)
   mark('resize')
   // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
-  const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1100 : 1400)) : 0
+  const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
   await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
   await prepare(86, 'Working out what is in view...')

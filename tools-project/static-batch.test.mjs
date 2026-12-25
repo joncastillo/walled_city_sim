@@ -111,3 +111,13 @@ test('solid walls hide only fully covered objects and preserve the doorway', asy
   camera.updateMatrixWorld()
   assert.equal(visible(-1,-6),true)
 })
+
+test('a finished shape merges with a new one, and stays as it was', async () => {
+  const { releaseGeometry } = await import('../engine/release-geometry.ts')
+  const done = new T.BoxGeometry(), fresh = new T.BoxGeometry(), plain = [...fresh.attributes.normal.array]
+  releaseGeometry(new T.Group().add(new T.Mesh(done)))
+  assert.ok(done.attributes.normal.array instanceof Int16Array)
+  const merged = mergeStatic([done, fresh])
+  assert.deepEqual([...merged.attributes.normal.array].map(v => +v.toFixed(3) + 0), [...plain, ...plain].map(v => v + 0))
+  assert.ok(done.attributes.normal.array instanceof Int16Array)
+})

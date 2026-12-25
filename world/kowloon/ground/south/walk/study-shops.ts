@@ -77,12 +77,11 @@ export async function studyShops(low: boolean) {
 }
 
 // Builds the shops one after another into a group that may already be in the scene, with a rest after each.
-export async function studyShopsInto(out: T.Group, low: boolean, rest = 0) {
+export async function studyShopsInto(out: T.Group, low: boolean, rest = 0, fit?: (shop: T.Object3D) => void) {
   for (const spot of spots) {
     const one = await fitted([spot], low)
     releaseBatches(one)
-    // The game fits pictures to the phone once, before play. What comes later is fitted here.
-    out.userData.fit?.(one)
+    fit?.(one)
     out.add(one)
     await new Promise(resolve => setTimeout(resolve, rest))
   }

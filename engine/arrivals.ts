@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fadeIn } from './fade-in'
 import { drawnLike, firstToReflect } from './shaders-ready'
 import { canSend, sendPicture } from './send-pictures'
 import { picturesOf, shadersOf, standIn, type Shader } from './three-internals'
@@ -94,6 +95,7 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
         if (canSend(renderer, picture)) sendPicture(renderer, picture)
         continue
       }
+      object.traverse(one => { if ((one as T.Mesh).isMesh) fadeIn(one as T.Mesh) })
       object.visible = true
       waiting.shift()
     }

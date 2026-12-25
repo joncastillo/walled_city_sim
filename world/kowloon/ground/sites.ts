@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { tag } from '../../../engine/tag'
-import { bareUpstairs } from '../../../engine/quality'
 import { building, eighthFittings, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
 import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { loadStep } from '../../../engine/debug-trail'
@@ -8,7 +7,7 @@ import { storeLikeScreen } from '../../../engine/reflection-format'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { stepNow } from '../../../engine/loading-steps'
 import { kwongWing } from '../buildings/kwong-wing'
-import { bays, floorY, openFlat, top } from '../buildings/kwong-wing/site'
+import { storeyPart, type Storeyed } from '../../../engine/storeys'
 import { loadBarberProps, salonShop } from '../shops/barber'
 import { loadTradeDrafts } from '../../../components/household/trade-drafts'
 import { stand } from '../interiors/furnishing'
@@ -116,46 +115,35 @@ export const sites = defineSites([
   },
 ])
 
-// What stays in every flat of Kwong Wing: the structure.
-const wingStructure = /^wing-(walls|stair|roof|lamp|pole|pipes)$/
-// What stands this near the street wall stays as well, because it shows at the windows from the lane.
-const atWindows = .6
+// Its files are the benchmark that compares models, so its mirrors are matched to the screen from here.
+const matchMirrors = (root: T.Object3D) => root.traverse(object => { if (object instanceof Reflector) storeLikeScreen(object) })
 
-// Takes out what stands in the flats of Kwong Wing that keep their doors closed, above the first storey of flats.
-// Nobody can walk into those, so nothing a player can reach changes. The corridors, the flats that stand open and
-// the outer face stay whole. It is done here, after the building is built, because the building's own files are
-// not to change: Kwong Wing is the benchmark that compares models.
-function emptyClosedFlats(root: T.Group) {
-  const { lot } = kwongWing
-  // The building names a spot in a flat differently from the corridor along its back.
-  const inFlat = (x: number, z: number, y: number) => kwongWing.place(x, z, y) !== kwongWing.place(lot.west + .2, z, y)
-  const bounds = new T.Box3()
-  let pieces = 0
-  root.updateMatrixWorld(true)
-  for (const piece of [...root.children]) {
-    if (wingStructure.test(piece.userData.doc ?? '') || bounds.setFromObject(piece).isEmpty()) continue
-    let storey = top - 1
-    while (storey > 1 && floorY(storey) > bounds.min.y + .05) storey--
-    const bay = bays.findIndex(([north, south]) => bounds.min.z > north && bounds.max.z < south)
-    if (storey < 2 || bay < 0 || openFlat(storey, bay) || bounds.max.y > floorY(storey + 1)) continue
-    if (bounds.max.x > lot.east - atWindows || !inFlat(bounds.min.x, (bounds.min.z + bounds.max.z) / 2, floorY(storey))) continue
-    root.remove(piece)
-    pieces++
-  }
-  loadStep('street: Kwong Wing closed flats left empty, ' + pieces + ' pieces out')
+// The inside of one storey, for a building that stands without it.
+export function storeyInside(building: Storeyed, n: number) {
+  const inside = storeyPart(building, n, 'inside')
+  matchMirrors(inside)
+  return inside
 }
 
-export function mountSites(shell: T.Group, scene: T.Scene, low: boolean) {
+// With 'byStorey' only the shell of a building goes up here, a storey at a time. 'stood' is called after each, to merge
+// what stands so far before the next one is made.
+export function mountSites(shell: T.Group, scene: T.Scene, low: boolean, byStorey = false, stood?: () => Promise<void>) {
   const roots = new Map<string, T.Group>()
   return async (phase: 'standing' | 'cleared') => {
     for (const site of sites) {
       if (site.phase !== phase) continue
       if (roots.has(site.id)) throw Error('Already mounted ' + site.id)
-      const root = await site.build(shell, scene, low)
-      if (site.id === 'kwong-wing') {
-        if (bareUpstairs) emptyClosedFlats(root)
-        // Its own files are not to change, so its mirrors are matched to the screen from here.
-        root.traverse(object => { if (object instanceof Reflector) storeLikeScreen(object) })
+      let root: T.Group | undefined
+      if (byStorey && site.storeys) for (let n = 1; n <= site.storeys.top; n++) {
+        const part = storeyPart(site.storeys, n, 'shell')
+        matchMirrors(part)
+        shell.add(root = part)
+        loadStep('street: shell of ' + site.storeys.name + ', storey ' + n)
+        await stood?.()
+      }
+      if (!root) {
+        root = await site.build(shell, scene, low)
+        if (site.id === 'kwong-wing') matchMirrors(root)
       }
       root.userData.building = site.id
       root.userData.lot = site.lotId

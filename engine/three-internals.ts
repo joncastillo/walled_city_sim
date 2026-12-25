@@ -54,3 +54,18 @@ export function markAsScreen(target: T.WebGLRenderTarget) {
   Object.assign(target, { isXRRenderTarget: true })
   return true
 }
+
+// Mixes the next solid object with what is already drawn: 'share' of its own colour, 1 is all of it. Three.js sets a
+// solid material by asking for no mixing, and does nothing if it noted mixing as off. So it is told the way of mixing
+// and then that it is off, and the card is switched behind its back. Call 'plain' after the object is drawn.
+export function mixNext(renderer: T.WebGLRenderer, share: number) {
+  const { state } = renderer, gl = renderer.getContext()
+  // The type list leaves out the last arguments, the fixed colour and its share.
+  const setBlending = state.setBlending as unknown as (...how: unknown[]) => void
+  setBlending(T.CustomBlending, T.AddEquation, T.ConstantAlphaFactor, T.OneMinusConstantAlphaFactor,
+    T.AddEquation, T.ConstantAlphaFactor, T.OneMinusConstantAlphaFactor, black, share)
+  setBlending(T.NoBlending)
+  gl.enable(gl.BLEND)
+}
+export const plain = (renderer: T.WebGLRenderer) => renderer.getContext().disable(renderer.getContext().BLEND)
+const black = new T.Color(0)

@@ -22,3 +22,19 @@ test('a damaged packed file reports an error once and never loads', async () => 
   await new Promise(done => new GLTFLoader().parse(damaged, '', () => assert.fail('loaded'), () => { errors++; done() }))
   assert.equal(errors, 1)
 })
+
+test('a download that fails is tried again before anyone hears of it', async t => {
+  const real = globalThis.fetch
+  t.after(() => { globalThis.fetch = real; delete globalThis.ProgressEvent; delete globalThis.self })
+  // Two things of a browser that the loader reads.
+  globalThis.self ??= globalThis
+  globalThis.ProgressEvent ??= class extends Event {}
+  let asked = 0
+  globalThis.fetch = async () => {
+    if (++asked < 2) throw new TypeError('Failed to fetch')
+    return new Response(plain)
+  }
+  const { scene } = await new GLTFLoader().loadAsync('http://localhost/stool.glb')
+  assert.equal(asked, 2)
+  assert.ok(scene.children.length)
+})

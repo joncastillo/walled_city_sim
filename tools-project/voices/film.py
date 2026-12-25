@@ -1,4 +1,4 @@
-"""Record the narration of the short film for new contributors with Fish Audio, in Mei's voice.
+"""Record the narration of the short film for new contributors with Fish Audio, in the voice the owner chose.
 Needs APIKEY_FISH_AUDIO and ffmpeg. Run from the repository root: python tools-project/voices/film.py [folder].
 The words are in progress/how-to-help.json. Only changed lines are recorded. The clips go to public/help-film/."""
 import hashlib
@@ -11,8 +11,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-# The narrator of the game: a public library voice, as in documentary.py.
-VOICE = '83c19893c4974594839bd2d101b1fd66'
+# A Fish Audio library voice the owner chose for this film (2026-12-25). The game's narrator is another voice.
+VOICE = '5860c08729ef4623a05addbf5fa543ec'
 MODELS = ['s3-pro-free', 's2.1-pro-free']
 lines = Path('progress/how-to-help.json')
 clips = Path(sys.argv[1] if len(sys.argv) > 1 else 'public/help-film')

@@ -251,7 +251,7 @@ lighter graphics:
 
 - While the South Street shops were fitted. `study-shops.ts` wrote out every corner of
   every triangle; with shared corners its shapes went from 105 MB to 53 MB. The four
-  shops now come one at a time, once the player walks towards them (`later-shops`).
+  shops now come one at a time during play, as an area of their own (see [Areas](#areas-on-lighter-graphics)).
 - While the graphics were prepared. Every large picture was made smaller at once, so the
   page held both copies. This now happens as each part stands (`fitPictures` in
   `apps-project/explore.ts`), and that step holds 201 MB of pictures in place of 327 MB.
@@ -263,20 +263,38 @@ lighter graphics:
 - By the barber's, looking up the lane. Everything in that direction counts as in view, so
   7,182 meshes and 775 MB went to the card. Lighter graphics now skips what walls hide, as
   High does: 1,856 meshes and about 300 MB at that spot in the simulator.
+- On the turn into the lane, again. The beam over the lane's south end had since been taken
+  away, so the whole lane was in view: 4,000 meshes and 490 MB. Two causes were found.
+  Walls stored in the packed form did not count as cover, and most of a phone's walls are.
+  And Safari gives each buffer on the card at least 16 KB, however little is in it.
+  `engine/shared-buffers.ts` now puts small ones together. The same view, 3,600 meshes,
+  takes 217 MB (449 MB with `?buffers=own`). The pictures are the same.
+- While the lane pieces were built, with 503 MB of shapes and 238 MB of pictures. Shapes
+  are now packed and pictures made smaller as each stretch stands, not at the end.
+  The page's peak went from 957 MB to between 852 and 924 MB in the simulator.
 
-This is not finished. Before the last change the phone loaded twice out of two, in 43 s and
-49 s, and once walked the whole road and back for over three minutes. With it, play was
-smoother, but the page closed once two seconds after play began and once while loading.
-It runs at 15 to 40 frames a second. Pictures have no limit of their own yet.
+On an iPhone 14 Pro Max that same day the page held 1,316 MB while the roadside was built,
+with 438 MB of shapes and pictures in it. The simulator showed about 850 MB, so do not
+trust it for the peak. Most of the rest was shapes the merges were done with, which Safari
+had not cleared away yet. Mei's lot is now merged as soon as her building stands, which
+takes the pieces before the last merge from 63,000 to 50,000. Each merge also gives its
+finished lists back at once (`engine/free-memory.ts`; `?free=later` to compare).
+How much that saves on the phone has not been measured yet.
 
-On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
-their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):
-3,602 pieces above the first storey of flats. Nobody can walk into those flats. The
-corridors, the flats that stand open, the walls, stairs and lamps, the outer face and
-what stands at the street windows stay. On the phone profile the peak went from
-2,115 MB to 1,947 MB and the settled page from 1,889 MB to 1,570 MB; the measure
-varies by about 100 MB between runs while the PC does other work. A load step names
-the count in the phone's debug report. `?fitted` brings the flats back.
+Merging in stretches also had a fault: a merge moves the shapes it is given, and later
+copies of the same shape then started from the wrong place. On phones that put some fans,
+stools, pegs and washing machines of Kwong Wing in the wrong spot. The merges there now
+work on copies (`copies` of `batch`), and the street is the same as with one last merge.
+
+In play an iPhone went from 869 to 1,501 pictures on the card within two and a half
+minutes and was then closed. Pictures have no limit of their own yet.
+`?walk=` lets a phone walk a route by itself (`engine/auto-walk.ts`), to test this.
+
+On lighter graphics an iPhone or iPad gets Kwong Wing a storey at a time (see
+[Areas on lighter graphics](#areas-on-lighter-graphics)). Built whole it makes about
+519 MB of shapes before they are merged. What stands in the flats that keep their
+doors closed is left out: nobody can walk in there. What stands at the street windows
+stays.
 
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
@@ -415,6 +433,63 @@ new maps.
 Files under `assets/` and `tiers/` carry a hash of their content in their name. `public/_headers` tells browsers
 to keep them for a year, so a return visit fetches only the page and the files that changed. Every other file is
 asked about again on each visit. The host packs text files in transit but not model files (`.glb`).
+
+## Areas on lighter graphics
+
+Lighter graphics builds only the areas around the start that fit the phone.
+`world/kowloon/areas.ts` lists each area with its size in megabytes of
+shapes, how far away a spot is, and how near the player must be before it is
+built. The lane, the shell of Kwong Wing and all of Mei's building are always
+built.
+
+A building is split by storey (`engine/storeys.ts`). Its outer walls, slabs and
+roof always stand. The inside of each storey is an area, and height counts in
+how far away it is. `ground/sites.ts` names the `storeys` of a building, and its
+areas follow from that. Mei's building has none yet, so `npm run check:areas`
+reports it.
+
+- Before anything is built, `planAreas` takes the area the start stands in
+  and near ones that fit `phoneRoom`.
+- During play `areasAhead` builds the next area as the player comes near.
+  Far ones are let go if it needs the room. She waits at the edge of an area
+  that does not stand yet.
+- With nothing else to do it also builds the nearest areas that still fit,
+  and leaves a fifth of the room free.
+- Each time the page was closed, the room halves on that phone (`area-room`
+  in its storage). It does not grow back by itself.
+- New meshes fade in (`engine/fade-in.ts`).
+- A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
+
+No area may be larger than `areaLimit` (50 MB). The sizes are measured:
+`npm run check:areas -- --write` saves them in `world/kowloon/area-sizes.json`.
+
+To add a large place, build it as one group, list it there and add it to
+`buildArea` in `apps-project/explore.ts`. Then run a build and
+`npm run check:areas`. It builds each area as a phone does. It fails when one
+is larger than stated or than the limit, or when the areas at any start need
+more than `phoneRoom`. Split the area then. `?areas=all` builds everything, to compare.
+The load steps name each area and its size.
+
+`phoneRoom` is an estimate: 130 MB, where an iPhone 14 Pro Max closed most
+loads with 170 MB of areas beside the lane. No phone has confirmed it yet.
+
+### What fills the phone's memory
+
+Measured on 2026-12-25 with the phone version in the Mac's own web view, which
+counts memory as the iPhone does (about 1,550 MB in play, 1,615 MB on an iPhone
+14 Pro Max shortly before it closed the page):
+
+- After all downloads the page holds about 360 MB. Building the street adds the rest.
+- While it builds, the page peaks near 3,000 MB, mostly short-lived objects. Chrome counts
+  about 200 MB of objects in use at the start of play, but Safari's engine keeps about 700 MB
+  for them. With the scene taken apart about 600 MB still stays.
+- Clearing up more often does not help: the peak went from 2,964 to 2,852 MB.
+- Pictures and shapes on the graphics card count as the page's memory, 300 to 400 MB.
+- The scene has 22,800 meshes and 10,100 materials, of which about 3,800 meshes are
+  drawn near the start. 20,000 small meshes alone cost about 90 MB.
+
+So smaller areas alone do not keep a phone's page open. The street has to arrive
+already built.
 
 ## Phone recovery
 
