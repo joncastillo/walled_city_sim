@@ -28,7 +28,7 @@ def face_points(path):
         found = finder.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
     if not found.face_landmarks:
         raise SystemExit(f'No face found in {path}')
-    return np.array([[p.x * rgb.shape[1], p.y * rgb.shape[0]] for p in found.face_landmarks[0]])[:468]
+    return np.array([[p.x * rgb.shape[1], p.y * rgb.shape[0]] for p in found.face_landmarks[0]])
 
 
 def front_depth(points, lo, hi, n=1024):
@@ -103,12 +103,13 @@ normals_s = target.face_normals[face_s]
 
 # Face points on the template's front picture and on the portrait, lifted onto each surface.
 size, pixels = view['size'], view['pixels']
-p_t = face_points(folder / 'template-front.png')
+p_t = face_points(folder / 'template-front.png')[:468]
 xz_t = np.column_stack([view['x'] + (p_t[:, 0] / pixels - .5) * size, view['z'] - (p_t[:, 1] / pixels - .5) * size])
 lo_t, hi_t = samples_t.min(0), samples_t.max(0)
 marks_t, hit_t = lift(xz_t, front_depth(samples_t, lo_t, hi_t), lo_t, hi_t)
 
 p_s = face_points(portrait)
+pupils, p_s = p_s[[468, 473]], p_s[:468]
 subject = np.asarray(Image.open(portrait).convert('RGB')).min(2) < 245
 rows = np.nonzero(subject.sum(1) > 5)[0]
 top, bottom = rows[0], rows[-1]
@@ -122,7 +123,9 @@ mid_x = (high[:, 0].min() + high[:, 0].max()) / 2
 per_col = (high[:, 0].max() - high[:, 0].min()) / (cols[-1] - cols[0])
 print('portrait rows', int(top), int(bottom), 'ear columns', int(cols[0]), int(cols[-1]), 'width against height scale', round(float(per_col / per_row), 3))
 xz_s = np.column_stack([mid_x + (p_s[:, 0] - (cols[0] + cols[-1]) / 2) * per_col, hi_s[2] - (p_s[:, 1] - top) * per_row])
-marks_s, hit_s = lift(xz_s, front_depth(samples_s, lo_s, hi_s), lo_s, hi_s)
+depth_s = front_depth(samples_s, lo_s, hi_s)
+marks_s, hit_s = lift(xz_s, depth_s, lo_s, hi_s)
+pupils = lift(np.column_stack([mid_x + (pupils[:, 0] - (cols[0] + cols[-1]) / 2) * per_col, hi_s[2] - (pupils[:, 1] - top) * per_row]), depth_s, lo_s, hi_s)[0]
 
 # Bring the photo head into the template's place and size.
 both = hit_t & hit_s
@@ -133,7 +136,7 @@ for _ in range(3):
     place = lambda p: scale * p @ turn.T + shift
     miss = np.linalg.norm(place(marks_s) - marks_t, axis=1)
     both &= miss < max(.006, 3 * np.median(miss[both]))
-samples_s, marks_s, normals_s = place(samples_s), place(marks_s), normals_s @ turn.T
+samples_s, marks_s, pupils, normals_s = place(samples_s), place(marks_s), place(pupils), normals_s @ turn.T
 print('face points used', int(both.sum()), 'scale', round(float(scale), 4))
 
 # Skull matches: the same directions from the middle of the head reach both surfaces.
@@ -177,6 +180,12 @@ link = sp.coo_matrix((np.ones(len(skin_edges) * 2), (np.r_[skin_edges[:, 0], ski
 link = link + sp.identity(count)
 spread = sp.diags(1 / np.asarray(link.sum(1)).ravel()) @ link
 tree_s = cKDTree(samples_s)
+# Thin parts tear when every point is pulled on its own, so each ear moves as one piece.
+where = {int(v): i for i, v in enumerate(head_skin)}
+ear_sides = [np.array([v for v in groups['ears'] if (rest[v, 0] > 0) == left and int(v) in where]) for left in (True, False)]
+# The neck starts further from the photo head than the face does, so it may reach further.
+chin_level = rest[groups['lips'], 2].min() - .045
+further = np.where(rest[head_skin, 2] < chin_level, 2.5, 1.)
 steps = 30
 gap_before = float(np.median(tree_s.query(shaped[free])[0]))
 for step in range(steps):
@@ -185,15 +194,45 @@ for step in range(steps):
     normal = trimesh.Trimesh(shaped, skin_tris, process=False).vertex_normals
     distance, nearest = tree_s.query(shaped[head_skin])
     agree = (normals_s[nearest] * normal[head_skin]).sum(1) > .4
-    use = (distance < reach_limit) & agree & free[head_skin]
+    use = (distance < reach_limit * further) & agree & free[head_skin]
     pull, trust = np.zeros((count, 3)), np.zeros(count)
     pull[head_skin[use]] = samples_s[nearest[use]] - shaped[head_skin[use]]
     trust[head_skin[use]] = 1
+    for ear in ear_sides:
+        at = np.array([where[int(v)] for v in ear])
+        if use[at].sum() > 30:
+            s, r, move = similarity(shaped[ear[use[at]]], samples_s[nearest[at[use[at]]]])
+            pull[ear] = s * shaped[ear] @ r.T + move - shaped[ear]
+            trust[ear] = 1
     for _ in range(rounds):
         pull, trust = spread @ pull, spread @ trust
     pull = np.where(trust[:, None] > .02, pull / np.maximum(trust, 1e-6)[:, None], 0)
     shaped[head_skin] += .7 * pull[head_skin]
 gap_after = float(np.median(tree_s.query(shaped[free])[0]))
+
+# Close the lips. The photo head's mouth is one crease, so the underside of the upper lip and the top of
+# the lower lip meet halfway wherever a gap is left between them.
+normal = trimesh.Trimesh(shaped, skin_tris, process=False).vertex_normals
+lips = groups['lips']
+front = shaped[lips, 1] < shaped[lips, 1].min() + .014
+under, over = lips[front & (normal[lips, 2] < -.35)], lips[front & (normal[lips, 2] > .35)]
+closing = np.zeros((count, 3))
+if len(under) and len(over):
+    _, mate = cKDTree(shaped[over][:, :2]).query(shaped[under][:, :2])
+    gap = shaped[under, 2] - shaped[over[mate], 2]
+    closing[under[gap > 0], 2] = -gap[gap > 0] / 2 - .0004
+    _, mate = cKDTree(shaped[under][:, :2]).query(shaped[over][:, :2])
+    gap = shaped[under[mate], 2] - shaped[over, 2]
+    closing[over[gap > 0], 2] = gap[gap > 0] / 2 + .0004
+    fixed = closing[:, 2] != 0
+    in_lips = np.zeros(count)
+    in_lips[lips] = 1
+    eased = closing.copy()
+    for _ in range(3):
+        eased = (spread @ eased) * in_lips[:, None]
+        eased[fixed] = closing[fixed]
+    shaped += eased
+    print('lips closed at', int(fixed.sum()), 'points, widest gap', round(float(np.abs(closing[:, 2]).max() * 2000), 2), 'mm')
 
 # Helper parts follow the skin near them. Eyes, teeth and tongue keep their own shape.
 bent = rest.copy()
@@ -204,21 +243,48 @@ distance, near = tree_skin.query(rest[others], k=6)
 weight = 1 / np.maximum(distance, 1e-4)
 shaped[others] = bent[others] + ((shaped - bent)[head_skin][near] * weight[:, :, None]).sum(1) / weight.sum(1)[:, None]
 for name in ('helper-l-eye', 'helper-r-eye', 'helper-upper-teeth', 'helper-lower-teeth', 'helper-tongue'):
+    # Each part only moves. The photo head was already brought to the template's size, and eyes and teeth
+    # are close to one size in everyone. Turning a part shows the back of an eyeball or pushes gums through the lip.
     part = groups[name]
-    s, r, move = similarity(rest[part], shaped[part])
-    shaped[part] = s * rest[part] @ r.T + move
+    print(f'  {name} moved {np.round((shaped[part].mean(0) - rest[part].mean(0)) * 1000, 1).tolist()} mm')
+    shaped[part] = rest[part] - rest[part].mean(0) + shaped[part].mean(0)
+
+# Seat each eyeball behind its lids: its front touches the photo head's eye surface at the pupil,
+# and any lid skin left inside the ball is pushed out to wrap it.
+for name in ('helper-l-eye', 'helper-r-eye'):
+    part = groups[name]
+    ball = shaped[part].mean(0)
+    radius = np.median(np.linalg.norm(rest[part] - rest[part].mean(0), axis=1))
+    pupil = min(pupils, key=lambda p: abs(p[0] - ball[0]))
+    seat = np.array([pupil[0], pupil[1] + radius, pupil[2]])
+    shaped[part] += seat - ball
+    reach = np.linalg.norm(shaped[head_skin] - seat, axis=1)
+    inside = head_skin[reach < radius + .0006]
+    shaped[inside] = seat + (shaped[inside] - seat) / reach[reach < radius + .0006][:, None] * (radius + .0006)
+    print(f'  {name}: seated {np.round((seat - ball) * 1000, 1).tolist()} mm from where the skin carried it, radius {radius * 1000:.1f} mm, {len(inside)} lid points pushed out')
+# Teeth stay behind the lips.
+lip_front = shaped[lips, 1].min()
+teeth = np.concatenate([groups['helper-upper-teeth'], groups['helper-lower-teeth']])
+too_far = lip_front + .005 - shaped[teeth, 1].min()
+if too_far > 0:
+    shaped[teeth, 1] += too_far
+    print(f'  teeth moved back {too_far * 1000:.1f} mm')
 
 # Fade back to the template through the neck so the body joins on.
-fade = np.clip((rest[:, 2] - (neck[2] + .02)) / .05, 0, 1)
+fade = np.clip((rest[:, 2] - (neck[2] - .005)) / .035, 0, 1)
 fade = (fade * fade * (3 - 2 * fade))[:, None]
 fitted = rest + fade * (shaped - rest)
 out.mkdir(parents=True, exist_ok=True)
 np.save(out / 'fitted.npy', fitted)
+# Hidden skin that should be dark: inside the nostrils and mouth, not the neck under the jaw.
+chin_z = fitted[lips, 2].min() - .04
+np.savez_compressed(out / 'shape.npz', points=samples_s.astype(np.float32), normals=normals_s.astype(np.float32))
+np.save(out / 'inner.npy', inner & (fitted[:, 2] > chin_z) & (fitted[:, 1] < centre[1] - .03))
 report = dict(face_points=int(both.sum()), skull_points=int(good.sum()), scale=float(scale),
               gap_before_mm=round(gap_before * 1000, 2), gap_after_mm=round(gap_after * 1000, 2), free_verts=int(free.sum()))
 # How a fitted point maps to a portrait pixel: undo the placing, then scale across and down.
 report['portrait'] = dict(scale=float(scale), turn=turn.tolist(), shift=shift.tolist(), mid_x=float(mid_x), mid_col=float((cols[0] + cols[-1]) / 2),
-                          per_col=float(per_col), top_row=float(top), top_z=float(hi_s[2]), per_row=float(per_row))
+                          per_col=float(per_col), top_row=float(top), top_z=float(hi_s[2]), per_row=float(per_row), width=int(subject.shape[1]))
 json.dump(report, open(out / 'wrap.json', 'w'), indent=1)
 # Pictures of the face points, to check by eye that both sets sit on the same features.
 for name, path, points in (('template', folder / 'template-front.png', p_t), ('portrait', portrait, p_s)):

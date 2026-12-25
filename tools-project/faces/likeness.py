@@ -33,6 +33,7 @@ laid = (b - cb) @ turn.T * (s.sum() / ((b - cb) ** 2).sum()) + ca
 eyes_apart = np.linalg.norm(a[33] - a[263])
 miss = np.linalg.norm(laid - a, axis=1) / eyes_apart
 parts = {name: round(float(miss[index].mean()) * 100, 1) for name, index in PARTS.items()}
-# No miss scores 100. A mean miss of a tenth of the distance between the eyes scores 0.
-score = round(float(np.clip(1 - np.mean(list(parts.values())) / 10, 0, 1)) * 100, 1)
+# No miss scores 100. A mean miss of 6 percent of the distance between the eyes scores 0.
+# The stock template scores about 63 against any face, so only scores well above that show a match.
+score = round(float(np.clip(1 - np.mean(list(parts.values())) / 6, 0, 1)) * 100, 1)
 print(json.dumps(dict(score=score, miss_percent_of_eye_distance=parts)))

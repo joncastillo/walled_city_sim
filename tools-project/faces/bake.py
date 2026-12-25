@@ -1,9 +1,11 @@
 """Paint the fitted head's skin picture from several views.
 
-python bake.py template-folder fit-folder out.png size view [view ...]
+python bake.py template-folder fit-folder out.png size [--body skin.png] view [view ...]
 A view is  portrait:picture.png  (the front portrait wrap.py used) or  turn:picture.png  where turn is the
 camera's angle in degrees around the head (0 front, 90 the head's left side, 180 back, -90 right side), as
-drawn by paint.py. Earlier views keep the skin they painted; later views fill what is left."""
+drawn by paint.py. Earlier views keep the skin they painted; later views fill what is left.
+--body is the body's own skin picture in the same layout. Its tone is matched to the head and written beside
+out.png as out-body.png, and the head fades into it down the neck so no join shows."""
 import json
 import sys
 from pathlib import Path
@@ -17,7 +19,9 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 folder, fit, out_path, size = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4])
-views = [v.split(':', 1) for v in sys.argv[5:]]
+rest_args = sys.argv[5:]
+body_path = rest_args.pop(rest_args.index('--body') + 1) if '--body' in rest_args else None
+views = [v.split(':', 1) for v in rest_args if v != '--body']
 data = np.load(folder / 'template.npz')
 tris, tri_uv, tri_face = data['tris'], data['tri_uv'], data['tri_face']
 groups = json.load(open(folder / 'groups.json'))
@@ -75,6 +79,7 @@ neck_z = fitted[groups['joint-neck']].mean(0)[2]
 upper = tris[skin_tris][(fitted[tris[skin_tris]][:, :, 2] > neck_z - .12).all(1)]
 samples = trimesh.Trimesh(fitted, upper, process=False).sample(1500000)
 centre = np.array([look['x'], 0, look['z']])
+ear_front = fitted[groups['ears'], 1].min()
 head_height = float(fitted[in_patch & head_rows][:, 2].max() - fitted[nose][2]) * 2
 
 
@@ -83,7 +88,7 @@ def outline_fit(painted, drawn_mask, head_pixels):
     (from its top down to the chin) over the painted picture and keep the best overlap.
     Returns the scale, a painted pixel, the drawn pixel it matches, and the painted subject's mask."""
     back = painted[[2, 2, -3], [2, -3, 2]].mean(0)
-    painted_mask = ndimage.binary_opening(np.abs(painted - back).max(2) > 28, iterations=2)
+    painted_mask = ndimage.binary_fill_holes(ndimage.binary_opening(np.abs(painted - back).max(2) > 28, iterations=2))
     rows, cols = np.nonzero(drawn_mask)
     top, bottom = rows.min(), min(rows.max(), int(rows.min() + head_pixels))
     left, right = cols[rows < bottom].min(), cols[rows < bottom].max()
@@ -114,7 +119,9 @@ def camera(kind, picture):
         p = wrap['portrait']
         def project(points):
             raw = (points - p['shift']) @ np.array(p['turn']) / p['scale']
-            return np.column_stack([(raw[:, 0] - p['mid_x']) / p['per_col'] + p['mid_col'], p['top_row'] + (p['top_z'] - raw[:, 2]) / p['per_row']]), points[:, 1]
+            at = np.column_stack([(raw[:, 0] - p['mid_x']) / p['per_col'] + p['mid_col'], p['top_row'] + (p['top_z'] - raw[:, 2]) / p['per_row']])
+            # The portrait may be a sharper copy of the one the fit used.
+            return at * (width / p.get('width', 1024)), points[:, 1]
         return project, np.array([0, -1, 0.])
     angle = np.radians(float(kind))
     toward = np.array([np.sin(angle), -np.cos(angle), 0])
@@ -128,6 +135,7 @@ def camera(kind, picture):
 
 total = np.zeros((len(place), 3))
 share = np.zeros(len(place))
+by_portrait = np.zeros(len(place))
 for kind, path in views:
     picture = np.asarray(Image.open(path).convert('RGB'), float)
     height, width = picture.shape[:2]
@@ -154,7 +162,8 @@ for kind, path in views:
         seen &= ok
     else:
         back = picture[[2, 2], [2, -3]].mean(0)
-        painted_mask = ndimage.binary_opening(np.abs(picture - back).max(2) > 28, iterations=2)
+        # Grey brow hairs can match the backdrop, so holes inside the head are filled.
+        painted_mask = ndimage.binary_fill_holes(ndimage.binary_opening(np.abs(picture - back).max(2) > 28, iterations=2))
     # Skin near the painted outline may carry backdrop colour, so it does not count.
     inner = ndimage.binary_erosion(painted_mask, iterations=max(3, width // 170))
     seen[ok] &= inner[cell[ok, 1], cell[ok, 0]]
@@ -168,6 +177,9 @@ for kind, path in views:
     sight[drawn] = seen
     sight = ndimage.binary_opening(ndimage.binary_closing(sight | ~drawn, iterations=size // 256), iterations=size // 512)
     facing = np.clip((normal @ toward - start) / span, 0, 1) * sight[drawn]
+    if kind != 'portrait' and abs(float(kind)) < 135:
+        # Side pictures never line up with the face exactly, so they only paint from the ear back.
+        facing *= np.clip((place[:, 1] - (ear_front - .03)) / .02, 0, 1)
     layer = np.zeros((size, size))
     layer[drawn] = facing * facing * (3 - 2 * facing)
     cover = np.minimum(layer, ndimage.gaussian_filter(layer, size // 200))[drawn]
@@ -179,6 +191,8 @@ for kind, path in views:
     cover *= 1 - share
     total += colour * cover[:, None]
     share += cover
+    if kind == 'portrait':
+        by_portrait = share.copy()
 
 # Fill skin no view saw from the skin around it.
 image, cover = np.zeros((size, size, 3)), np.zeros((size, size))
@@ -189,6 +203,44 @@ nearest_known = ndimage.distance_transform_edt(~known, return_distances=False, r
 result = result[nearest_known[0], nearest_known[1]]
 soft = ndimage.gaussian_filter(result, (size // 100, size // 100, 0))
 result = np.where(known[:, :, None], result, soft)
+# Fine relief: how far the photo head's surface stands above or below the fitted mesh, for creases and
+# hollows the mesh is too coarse to hold. Mid grey is level; black to white spans 6 mm.
+shape_file = fit / 'shape.npz'
+if shape_file.exists():
+    from scipy.spatial import cKDTree
+    detail = np.load(shape_file)
+    step = max(1, size // 2048)
+    small = np.zeros((size // step, size // step))
+    pick = np.zeros((size, size), bool)
+    pick[::step, ::step] = True
+    chosen = pick[drawn]
+    distance, nearest = cKDTree(detail['points']).query(place[chosen], workers=-1)
+    height = ((detail['points'][nearest] - place[chosen]) * normal[chosen]).sum(1)
+    height[(distance > .005) | ((detail['normals'][nearest] * normal[chosen]).sum(1) < .5)] = 0
+    rows, cols = np.nonzero(pick & drawn)
+    small[rows // step, cols // step] = height
+    small = ndimage.gaussian_filter(small, 1)
+    relief = np.clip(small / .006 + .5, 0, 1)
+    Image.fromarray(np.uint16(relief * 65535)).resize((size, size), Image.BICUBIC).save(str(Path(out_path).with_suffix('')) + '-relief.png')
+    print('relief spans', np.round(np.percentile(height, [1, 99]) * 1000, 2).tolist(), 'mm')
+
+# Skin hidden inside the nostrils and mouth is dark.
+inside = np.zeros((size, size))
+inside[drawn] = (np.load(fit / 'inner.npy')[corners] * weights[drawn]).sum(1) * (1 - by_portrait)
+result *= 1 - .8 * ndimage.gaussian_filter(inside, 2)[:, :, None]
+if body_path:
+    body = Image.open(body_path).convert('RGB')
+    box = (window['u0'] * body.width, (1 - window['v1']) * body.height, window['u1'] * body.width, (1 - window['v0']) * body.height)
+    under = np.asarray(body.resize((size, size), Image.LANCZOS, box=box), float)
+    height_map = np.zeros((size, size))
+    height_map[drawn] = place[:, 2]
+    low = drawn & (height_map < neck_z + .06) & known
+    tone = result[low].mean(0) / under[low].mean(0)
+    fade = np.clip((neck_z + .06 - height_map) / .035, 0, 1) * drawn
+    fade = (fade * fade * (3 - 2 * fade))[:, :, None]
+    result = result * (1 - fade) + under * tone * fade
+    Image.fromarray(np.uint8(np.clip(np.asarray(body, float) * tone, 0, 255))).save(str(Path(out_path).with_suffix('')) + '-body.png')
+    print('body tone times', tone.round(3).tolist())
 Image.fromarray(np.uint8(np.clip(result, 0, 255))).save(out_path)
 json.dump(window, open(Path(out_path).with_suffix('.json'), 'w'))
 print('painted', out_path, 'skin seen', round(float(known[drawn].mean()), 3), 'window', [round(window[k], 3) for k in ('u0', 'v0', 'u1', 'v1')], 'faces', len(window['faces']))
