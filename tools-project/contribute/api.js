@@ -352,9 +352,10 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 // The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
-async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (model=\'\' or model=?) order by ' + BY_KIND + ', created limit 400')
-    .bind(now, ...tools, who.id, who.id, who.use_model || 'sonnet').all()
+// everyModel lists the tasks of other models too, for the page: each row says which model it is for.
+async function waiting(env, who, now, tools, everyModel = false) {
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by ' + BY_KIND + ', created limit ' + OFFER_AT_ONCE)
+    .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, who.use_model || 'sonnet').all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
   return results.map(row => ({ ...row, picker: row.wanted_at > since ? row.wanted : null })).filter(row => !row.picker || row.picker === who.id)
@@ -578,7 +579,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 400').all(),
+    env.DB.prepare("select id, title, needs, model, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit ' + OFFER_AT_ONCE).all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -587,7 +588,7 @@ async function queue(env) {
 async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
   const [open, busy] = await Promise.all([
-    waiting(env, who, now, ['claude', 'codex']),
+    waiting(env, who, now, ['claude', 'codex'], true),
     env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
   ])
   const mine = busy.results.find(row => row.contributor === who.id)
@@ -602,8 +603,9 @@ async function dashboard(env, who, now) {
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
-    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
-      fits: !who.hardware || fits(machine(read(row.requires)), has) })),
+    // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
+    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
+      fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
 }
@@ -669,12 +671,24 @@ function boardSender(request, env) {
 // task, so helpers pull from the same queue as the project's own agents. Kwong Wing (Building 2), the Fable zone,
 // the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
 // building from the scene records (board.tasks). They are offered the same way.
-const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane']
-const OFFER_AT_ONCE = 400, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane', 'Tung Tau Tsuen Road', 'Fable zone', 'Rented workers', 'Building 2']
+// At most this many offers wait at once, and one new board adds at most OFFER_PER_BOARD of them (one database batch).
+const OFFER_AT_ONCE = 1500, OFFER_PER_BOARD = 300, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+// Every task names the model that does it (owner, 2026-12-25): the road beyond the chalk line is Claude Fable's,
+// Building 2 is Astra's (it runs in Codex), everything else is Claude Sonnet's. zone is the rule its brief carries.
+const FABLE = 'claude-fable-5-2', ASTRA = 'astra', TASK_MODELS = [...MODELS, ASTRA]
+const MODEL_NAMES = { haiku: 'Claude Haiku', sonnet: 'Claude Sonnet', opus: 'Claude Opus', [FABLE]: 'Claude Fable', [ASTRA]: 'Astra' }
+const BY_PLACE = [
+  [/^fable zone/i, { needs: 'claude', model: FABLE, zone: 'This object is in the Fable zone, which Claude Fable alone builds: change only files under world/kowloon/ground/tung-tau-tsuen/fable-zone. Never change world/kowloon/buildings/kwong-wing.' }],
+  [/^building 2|kwong wing/i, { needs: 'codex', model: ASTRA, zone: 'This object is in Building 2 (Kwong Wing), which Astra alone builds: change only files under world/kowloon/buildings/kwong-wing. Never change world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
+  [/./, { needs: 'claude', model: 'sonnet', zone: 'Never change world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
+]
+const modelOf = item => BY_PLACE.find(([place]) => place.test(item.group || ' '))[1]
 const NOT_WORK = /worked on now|given to a rented|paused|draft preview|not an object/i
 // For an object whose note does not name its code.
 const FIND_CODE = 'The work board does not name the code that draws it. Search world/, components/ and materials/ for its name or its scene tag.'
 const OBJECT = `Improve one part of the game: {TITLE}.
+This task is for {MODEL} only.
 
 WHERE IT IS
 {NOTE}
@@ -690,7 +704,7 @@ WHAT TO DO
 
 RULES
 - Change only TypeScript files under world/, components/ or materials/.
-- Never change world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.
+- {ZONE}
 - Scene code only builds shapes and materials: no network calls, storage, cookies or page scripts.
 
 End with a few plain sentences: what you changed, your own score out of 100, and the worst fault that remains.`
@@ -714,26 +728,30 @@ async function offer(env, board, now) {
     .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
   const wanted = new Map([...objects, ...parts])
-  const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
+  const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
     .bind(ago(now, OFFER_AGAIN_DAYS * 24 * 60)).all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
   const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
   const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
   const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
-  const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, room))
+  const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, Math.min(room, OFFER_PER_BOARD)))
+  // An offer nobody holds that names another model than its place asks for is put right.
+  const tagged = results.filter(row => free(row) && wanted.has(row.source)).map(row => [row, modelOf(wanted.get(row.source))]).filter(([row, tag]) => row.needs !== tag.needs || row.model !== tag.model).slice(0, OFFER_PER_BOARD)
   // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
   const needs = JSON.stringify(machine({}))
   const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
+    ...tagged.map(([row, tag]) => env.DB.prepare('update tasks set needs=?, model=? where id=?').bind(tag.needs, tag.model, row.id)),
     ...fresh.map(([source, item]) => {
       const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
       const score = best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.'
-      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score)
-      return env.DB.prepare("insert into tasks(id,title,brief,previous,created,requires,kind,source) values(?,?,?,?,?,?,'rendering',?)")
-        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), best ? '/api/contribute/shot/' + best.id : null, now, needs, source)
+      const tag = modelOf(item)
+      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', MODEL_NAMES[tag.model]).replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score)
+      return env.DB.prepare("insert into tasks(id,title,brief,needs,model,previous,created,requires,kind,source) values(?,?,?,?,?,?,?,?,'rendering',?)")
+        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), tag.needs, tag.model, best ? '/api/contribute/shot/' + best.id : null, now, needs, source)
     })]
   if (changes.length) await env.DB.batch(changes)
-  return { offered: fresh.length, withdrawn: gone.length }
+  return { offered: fresh.length, withdrawn: gone.length, tagged: tagged.length }
 }
 
 // What helpers hold or have sent work for, so the project's own agents leave it alone: keys are objects of the work
@@ -782,6 +800,25 @@ async function keepFleet(request, env) {
   return json({ kept: list.machines.length }, 201)
 }
 
+// How many tries in a row may bring no gain before an object is left alone. The owner sets it from 3 to 10
+// (default 3). There is no pass mark: an object is refined until that many tries stop helping. Only the owner reads
+// or sets it; tools-project/rented-agents/refine_queue.py follows it.
+const REFINE_DEFAULT = 3, REFINE_MIN = 3, REFINE_MAX = 10
+async function refineSetting(env) {
+  const found = await env.FILES.get('work/refine-settings.json')
+  const saved = found ? Number((await new Response(found.body).json())?.tries) : REFINE_DEFAULT
+  const tries = Number.isInteger(saved) && saved >= REFINE_MIN && saved <= REFINE_MAX ? saved : REFINE_DEFAULT
+  return { tries, default: REFINE_DEFAULT, min: REFINE_MIN, max: REFINE_MAX }
+}
+async function keepRefineSetting(request, env) {
+  let body
+  try { body = await request.json() } catch { fail(400, 'Send JSON') }
+  const tries = Number(body?.tries)
+  if (!Number.isInteger(tries) || tries < REFINE_MIN || tries > REFINE_MAX) fail(400, 'Send tries as a whole number from 3 to 10')
+  await env.FILES.put('work/refine-settings.json', JSON.stringify({ tries }), { httpMetadata: { contentType: 'application/json' } })
+  return json(await refineSetting(env), 201)
+}
+
 async function fleet(env) {
   const found = await env.FILES.get('work/fleet.json')
   if (!found) return json({ at: null, machines: [] }, 200, 'no-store')
@@ -821,6 +858,22 @@ async function release(request, env, who) {
     .bind(+Boolean(body.failed), TRIES, +Boolean(body.failed), clean(body.task, 40), who.id).first()
   if (!done) fail(404, 'You do not hold that task')
   return json({ task: body.task, state: done.state })
+}
+
+// A helper cancels its own task and stops: the task goes back to the queue unfinished, without counting as a failed try,
+// and the helper is paused so it takes no new task. Only the holder of the task may cancel it.
+async function cancelTask(request, env, who, now) {
+  const body = await request.json().catch(() => ({}))
+  const held = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where id=? and contributor=? and state='claimed' returning id, slot")
+    .bind(clean(body.task, 40), who.id).first()
+  if (!held) fail(404, 'You do not hold that task')
+  // Record which helper and which agent slot gave the task up, and when, then pause the helper.
+  await env.DB.batch([
+    env.DB.prepare('insert into cancels(task,contributor,slot,at) values(?,?,?,?)').bind(held.id, who.id, held.slot, now),
+    // The cancel also shows in the contributions list, so the owner sees who cancelled, which agent, and when.
+    env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, held.id, 'Cancelled by a helper, agent slot ' + held.slot),
+    env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id)])
+  return json({ task: held.id, state: 'open', paused: true, helper: who.name, slot: held.slot, at: now })
 }
 
 // Accept or reject one pending row. Accepted rows count on the boards. False when it was settled already.
@@ -953,7 +1006,7 @@ async function addTask(request, env, now) {
   const kind = KINDS.includes(body.kind) ? body.kind : 'other'
   // A model tag means only a helper set to that model is offered the task, e.g. Fable-zone work for Fable only.
   const model = body.model ? String(body.model) : ''
-  if (model && !MODELS.includes(model)) fail(400, 'Unknown model')
+  if (model && !TASK_MODELS.includes(model)) fail(400, 'Unknown model')
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
   const id = crypto.randomUUID()
   await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model) values(?,?,?,?,?,?,?,?,?)')
@@ -1066,6 +1119,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     }
     if (route === 'GET fleet') return await fleet(env)
     if (route === 'PUT fleet') return owner(request, env), await keepFleet(request, env)
+    if (route === 'GET refine') return owner(request, env), json(await refineSetting(env))
+    if (route === 'PUT refine') return owner(request, env), await keepRefineSetting(request, env)
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)
     if (route === 'GET work/taken') return boardSender(request, env), await taken(env)
     if (['PUT', 'DELETE'].includes(request.method) && path.startsWith('work/')) return boardSender(request, env), await keepWork(request, env, path.slice(5), now)
@@ -1091,6 +1146,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET flags') return await flags(env, who)
     if (route === 'POST submit') return await submit(request, env, who, now)
     if (route === 'POST release') return await release(request, env, who)
+    if (route === 'POST cancel') return await cancelTask(request, env, who, now)
     if (route === 'POST step') return await step(request, env, who, now)
     if (route === 'POST profile') return await profile(request, env, who, now)
     if (route === 'POST avatar') return await ownPicture(request, env, who, now)

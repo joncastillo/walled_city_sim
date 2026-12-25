@@ -94,3 +94,8 @@ CREATE TABLE IF NOT EXISTS flags(shot TEXT NOT NULL, contributor TEXT NOT NULL R
 CREATE TABLE IF NOT EXISTS chat(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors, at TEXT NOT NULL,
   text TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS chat_at ON chat(hidden, at);
+
+-- A helper's cancelled task: who gave it up, which agent slot, and when.
+CREATE TABLE IF NOT EXISTS cancels(id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL REFERENCES tasks,
+  contributor TEXT NOT NULL REFERENCES contributors, slot INTEGER NOT NULL, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS cancels_at ON cancels(at);

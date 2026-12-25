@@ -134,13 +134,17 @@ function helperCard(helper) {
 }
 
 function taskCard(task, mode) {
-  const box = make('article', 'flex flex-col gap-2 rounded border p-4 ' + (task.picked ? 'border-amber' : 'border-line') + (task.fits ? '' : ' opacity-50'))
+  // A task for another model than the helper is set to is dimmed and cannot be picked.
+  const can = task.fits && task.yours !== false
+  const box = make('article', 'flex flex-col gap-2 rounded border p-4 ' + (task.picked ? 'border-amber' : 'border-line') + (can ? '' : ' opacity-50'))
   const more = make('details', 'm-0 text-sm text-muted'), button = make('button', task.picked ? 'ghost self-start' : 'action self-start',
     task.picked ? 'Picked. Let it go' : mode === 'manual' ? 'Do this one' : 'Do this one next')
   more.append(make('summary', 'cursor-pointer', 'What the task says'), make('p', 'mt-2 whitespace-pre-wrap break-words', task.brief + (task.brief.length >= 600 ? '...' : '')))
-  Object.assign(button, { type: 'button', disabled: !task.fits, onclick: () => change('pick', { task: task.id, on: !task.picked }) })
+  Object.assign(button, { type: 'button', disabled: !can, onclick: () => change('pick', { task: task.id, on: !task.picked }) })
   box.append(make('h3', 'text-ivory', task.title))
-  if (task.needs !== 'any') box.append(make('p', 'mt-0 text-xs text-muted', 'For ' + (task.needs === 'claude' ? 'Claude Code' : 'Codex') + ' only'))
+  if (task.model) box.append(make('p', 'mt-0 text-xs text-amber', 'Model: ' + task.model))
+  else if (task.needs !== 'any') box.append(make('p', 'mt-0 text-xs text-muted', 'For ' + (task.needs === 'claude' ? 'Claude Code' : 'Codex') + ' only'))
+  if (task.yours === false) box.append(make('p', 'mt-0 text-xs text-muted', 'Your helper is set to another model.'))
   if (!task.fits) box.append(make('p', 'mt-0 text-xs text-muted', 'Needs more than your computer has.'))
   box.append(more, button)
   return box

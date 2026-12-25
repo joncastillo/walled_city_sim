@@ -73,7 +73,7 @@ if __name__ == '__main__':
         found = call('GET', 'tasks')
         print('Tasks by state:', ', '.join('%s %s' % (count, state) for state, count in sorted(found['states'].items())) or 'none')
         for row in found['open']:
-            print('  %s  %-8s %-10s %s' % (row['id'][:8], row['needs'], row.get('kind') or 'other', row['title']))
+            print('  %s  %-8s %-17s %-10s %s' % (row['id'][:8], row['needs'], row.get('model') or 'any model', row.get('kind') or 'other', row['title']))
     elif args.command == 'feedback':
         found = call('GET', 'feedback')
         line = lambda row: '  %s  %-8s %-6s %s%s: %s' % (row['id'][:8], row['triage'] or 'no check', row['category'] or '-', row['place'], ' (%s)' % row['target'] if row['target'] else '', row['text'][:160])
