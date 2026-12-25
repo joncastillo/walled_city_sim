@@ -33,7 +33,7 @@ export function outwardCasement(wide: number, high: number, look: CasementLook, 
     // Hung on the side nearer the jamb, so an open leaf swings clear of its neighbours.
     const side = i < leaves / 2 ? -1 : 1, pivot = new T.Group()
     pivot.position.set(left + span / 2 + side * w / 2, 0, -.012)
-    if (i === open) pivot.rotation.y = -side * .75
+    if (i === open) pivot.rotation.y = -side * 1.2
     pivot.position.z += i === open ? -.006 : .012
     sash(pivot, -side * w / 2, w, .041, transom - .062, 2, i === patched ? 1 : -1)
     g.add(pivot)

@@ -7,6 +7,7 @@ import { box, random, rod } from '../../../../engine/objects'
 import { enamelMug, flask, hungSmock } from '../../../../components/household/rest-corner'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { outwardCasement } from '../../../../components/architecture/outward-casement'
+import { windowView } from '../../../../components/architecture/window-view'
 import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
 import { grimyGlass } from './sewing-finish'
 import { opening as link } from '../../../../components/architecture/workshop-link'
@@ -196,16 +197,19 @@ function casing(g: T.Object3D, face: Face, finish: T.Material) {
   g.add(holder)
 }
 
-// The workshop's casements, out past the window bars: green paint, sooty pressed glass, a card over a lost pane.
+// The workshop's casements, out past the window bars: green paint, sooty pressed glass, a card over a lost pane,
+// and behind them the block across the way.
 function casements(g: T.Object3D, face: Face, finish: T.Material, seed: number) {
   const [ax, az] = face.from, [bx, bz] = face.to, long = Math.hypot(bx - ax, bz - az), x = (bx - ax) / long, z = (bz - az) / long
   const holder = new T.Group()
   holder.position.set(ax, 0, az)
   holder.rotation.y = Math.atan2(-z, x)
-  const look = { paint: finish, glass: grimyGlass(), iron: new T.MeshStandardMaterial({ color: '#3b3129', roughness: .55, metalness: .5 }),
+  const view = windowView()
+  const look = { paint: finish, glass: view.glaze(grimyGlass()), iron: new T.MeshStandardMaterial({ color: '#3b3129', roughness: .55, metalness: .5 }),
     putty: new T.MeshStandardMaterial({ color: '#6f6a55', roughness: .9 }), patch: new T.MeshStandardMaterial({ color: '#8a7350', roughness: .95 }) }
   for (const [i, { u: [from, to], h: [low, high] }] of (face.holes ?? []).entries()) {
     const made = outwardCasement(to - from, high - low, look, seed + i * 7)
+    made.add(view.card(to - from, high - low))
     made.position.set((from + to) / 2, low, -.119)
     holder.add(made)
   }
