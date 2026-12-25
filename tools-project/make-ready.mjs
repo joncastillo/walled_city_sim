@@ -12,7 +12,8 @@ const dist = process.argv[2] ?? 'dist', folder = dist + '/ready', began = Date.n
 const said = what => console.log(((Date.now() - began) / 1000).toFixed(0) + ' s: ' + what)
 const server = await preview({ build: { outDir: dist }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 const args = (process.env.CHROME_ARGS || (process.platform === 'darwin' ? '--use-angle=metal' : '')).split(' ').filter(Boolean)
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args } : { channel: 'chrome', args })
+const path = process.env.CHROMIUM_PATH
+const browser = await chromium.launch(path ? { executablePath: path, args } : { channel: 'chrome', args })
 try {
   const { defaultBrowserType, ...phone } = devices['iPhone 14 Pro Max']
   const page = await browser.newPage(phone), errors = []
@@ -53,7 +54,8 @@ try {
   writeFileSync(folder + '/phone.json', JSON.stringify(world))
   if (errors.length) throw Error('The page stopped: ' + errors[0])
   const mb = world.pieces.reduce((sum, piece) => sum + piece.mb, 0), meshes = world.pieces.reduce((sum, piece) => sum + piece.meshes, 0)
-  said(`${world.pieces.length} pieces, ${mb.toFixed(0)} MB, ${(sent / 1e6).toFixed(0)} MB to download, ${meshes} meshes, in ${readdirSync(folder).length} files`)
+  said(`${world.pieces.length} pieces, ${mb.toFixed(0)} MB, ` +
+    `${(sent / 1e6).toFixed(0)} MB to download, ${meshes} meshes, in ${readdirSync(folder).length} files`)
   console.log(JSON.stringify(report, null, 1))
 } finally {
   await browser.close()

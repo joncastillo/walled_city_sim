@@ -37,7 +37,11 @@ export const worldAreas: WorldArea[] = [
 export const phoneRoom = 130
 
 // The same for a street that was made ahead (engine/ready-made/), where nothing is built on the phone.
-export const readyRoom = 200
+export const readyRoom = 150
+
+// Things there that the game finds by name and moves: they are kept whole.
+export const keptWhole = ['can-A', 'can-B', 'can-C', 'bench-fan', 'bench-lamp', 'bench-beam', 'test-screen',
+  'salon-spray', 'salon-comb', 'salon-broom']
 
 // The most that one area may hold. Split a larger one: a phone builds and lets go of a whole area at a time.
 export const areaLimit = 50

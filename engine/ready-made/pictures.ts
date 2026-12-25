@@ -15,7 +15,8 @@ export async function pictureName(source: T.Source) {
   let name = names.get(source)
   if (!name) {
     const image = source.data as Image, { width, height } = image
-    const points = 'data' in image && image.data ? new Uint8Array(image.data.buffer as ArrayBuffer, image.data.byteOffset, image.data.byteLength)
+    const points = 'data' in image && image.data
+      ? new Uint8Array(image.data.buffer as ArrayBuffer, image.data.byteOffset, image.data.byteLength)
       : drawn(image).context.getImageData(0, 0, width, height).data
     const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', points as BufferSource))
     name = width + 'x' + height + '-' + Array.from(sum.subarray(0, 12), one => one.toString(16).padStart(2, '0')).join('')

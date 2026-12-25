@@ -1,0 +1,64 @@
+import test, { after } from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { createServer } from 'vite'
+
+const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, define: { __TEXTURE_PREVIEWS__: '{}' },
+  server: { middlewareMode: true, watch: null, hmr: false }, logLevel: 'error', appType: 'custom' })
+after(() => server.close())
+const load = name => server.ssrLoadModule('/engine/ready-made/' + name + '.ts')
+const { stillsOf } = await load('still'), { partsOf } = await load('parts'), { divide } = await load('divide')
+const { reachable } = await load('spots'), { pack } = await load('pack'), { unpack } = await load('unpack')
+const { liveUniform } = await load('live-uniforms')
+
+test('a wall is cut into parts that hold every triangle once', () => {
+  const wall = new T.Mesh(new T.PlaneGeometry(10, 3, 40, 12), new T.MeshStandardMaterial())
+  wall.position.set(3, 1, 2)
+  const [still] = [...stillsOf(wall, () => {})], parts = partsOf(still)
+  assert.ok(parts.length > 2)
+  const faces = parts.flatMap(part => [...part.faces]).sort((a, b) => a - b)
+  assert.deepEqual(faces, Array.from({ length: 40 * 12 * 2 }, (_, i) => i))
+  // It is held in metres of the world.
+  still.shape.computeBoundingBox()
+  assert.equal(still.shape.boundingBox.max.x, 8)
+})
+
+test('a part that is seen goes into one piece, and one that is not seen is left out', () => {
+  const wall = new T.Mesh(new T.PlaneGeometry(40, 3, 160, 40), new T.MeshStandardMaterial())
+  const parts = partsOf([...stillsOf(wall, () => {})][0])
+  const seen = parts.map((_, i) => i ? Uint32Array.of(1 << i % 2) : new Uint32Array())
+  const placed = divide({ parts, seen, words: 1, share: new Float64Array(parts.length) }, 2).flat().sort((a, b) => a - b)
+  assert.deepEqual(placed, parts.map((_, i) => i).slice(1))
+})
+
+test('she reaches the room beyond the door and nothing behind the wall', () => {
+  const open = (x, z) => Math.abs(z) < 4 && (x > -4 && x < -.2 || x > .2 && x < 4 || Math.abs(x) <= .2 && Math.abs(z) < .6)
+  const spots = reachable([{ x: -3, y: 0, z: 0 }], { open, height: () => 0 })
+  assert.ok(spots.some(({ x }) => x > 3))
+  assert.ok(spots.every(({ x, z }) => open(x, z)))
+})
+
+test('a piece comes back from its file as it was, with the uniforms that the game changes', async () => {
+  const wet = liveUniform('test-wet', .5), root = new T.Group()
+  const finish = new T.MeshStandardMaterial({ color: '#804020', roughness: .3 })
+  finish.onBeforeCompile = shader => {
+    shader.uniforms.wet = wet
+    shader.fragmentShader = 'uniform float wet;\n' + shader.fragmentShader
+  }
+  const box = new T.Mesh(new T.BoxGeometry(1, 2, 3), finish), lamp = new T.PointLight('#ff8800', 2, 5)
+  box.name = 'can'
+  box.position.set(1, 2, 3)
+  box.renderOrder = 4
+  root.add(box, lamp)
+  const back = await unpack(await (await pack(root)).file.arrayBuffer()), [mesh, light] = back.children
+  assert.equal(mesh.name, 'can')
+  assert.equal(mesh.renderOrder, 4)
+  assert.deepEqual(mesh.position.toArray(), [1, 2, 3])
+  assert.deepEqual([...mesh.geometry.attributes.position.array], [...box.geometry.attributes.position.array])
+  assert.equal(mesh.material.color.getHexString(), '804020')
+  assert.equal(mesh.material.roughness, .3)
+  assert.equal(light.distance, 5)
+  const shader = { vertexShader: '', fragmentShader: '', uniforms: {} }
+  mesh.material.onBeforeCompile(shader)
+  assert.equal(shader.uniforms.wet, wet)
+})

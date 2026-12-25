@@ -1,3 +1,4 @@
+import { alive } from '../../../../engine/ready-made/alive'
 import { batten } from '../../../../components/household/hung-tube'
 import { paintedMap } from '../../../../materials/painted'
 // noodle_shop_2: the workshop as it was before the 2026-12-21 run, kept apart for benchmarking. Change only this copy.
@@ -265,7 +266,7 @@ function soil(model: T.Object3D, colour: string, seed: number) {
   })
 }
 
-function cast(shop: T.Group) {
+const cast = alive('noodle-crew', (shop: T.Group) => {
   // The three and what they handle move together, out of the room's bake.
   const g = new T.Group()
   g.name = 'noodle-crew'
@@ -333,7 +334,7 @@ function cast(shop: T.Group) {
     part.boundingSphere = room.clone().applyMatrix4(part.matrixWorld.clone().invert())
     part.frustumCulled = true
   })
-}
+}, { load: () => Promise.all([loadCrowd(), loadHelperWoman(), loadMaker(), loadToddler()]) })
 
 // A sleeve or trouser leg that bends smoothly through its joints and narrows towards the end.
 function limb(points: T.Vector3[], radius: (t: number) => number, material: T.Material) {

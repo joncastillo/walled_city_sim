@@ -18,7 +18,8 @@ function numberOf(thing: object) {
 
 function pictureKey(map: T.Texture) {
   if (map.isRenderTargetTexture) return 'own' + numberOf(map)
-  return [pictureAddress(map)?.file ?? numberOf(map.source), map.mapping, map.channel, map.wrapS, map.wrapT, map.magFilter, map.minFilter, map.anisotropy, map.format,
+  return [pictureAddress(map)?.file ?? numberOf(map.source), map.mapping, map.channel, map.wrapS, map.wrapT,
+    map.magFilter, map.minFilter, map.anisotropy, map.format,
     map.type, map.colorSpace, map.flipY, map.generateMipmaps, map.premultiplyAlpha, map.rotation, map.repeat.x, map.repeat.y,
     map.offset.x, map.offset.y, map.center.x, map.center.y].join()
 }
@@ -70,7 +71,8 @@ export function finishSharer() {
     let answer = answers.get(material)
     if (answer) return answer
     answer = { material: first(wordsOf(material), () => material) }
-    const lit = material instanceof T.MeshStandardMaterial || material instanceof T.MeshLambertMaterial || material instanceof T.MeshPhongMaterial
+    const lit = material instanceof T.MeshStandardMaterial
+      || material instanceof T.MeshLambertMaterial || material instanceof T.MeshPhongMaterial
     if (lit && !material.vertexColors && !material.userData.lamp && material.onBeforeCompile === plainCompile) {
       answer.colour = material.color
       answer.white = first('white|' + wordsOf(material, 'color'), () => {

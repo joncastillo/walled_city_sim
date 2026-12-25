@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Area } from '../areas'
 import type { Panel } from '../batch-visibility'
+import { bringAlive, type Alive } from './alive'
 import { forget, unpack } from './unpack'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
@@ -9,8 +10,9 @@ import { forget, unpack } from './unpack'
 export type Listed = { file: string, mb: number, box: number[], meshes: number, seen: number[] }
 // 'notes' is for the game itself, such as what the signs say.
 // 'spots' are places to stand, three numbers each, and 'seen' says from which of them a piece is in sight.
-export type World = { notes: unknown, spots: number[], lamps: string, pieces: Listed[], walls: (string | number)[][] }
-export type ReadyArea = Area & { name: string, file: string }
+export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[],
+  walls: (string | number)[][] }
+export type ReadyArea = Area & { name: string } & ({ file: string } | { alive: Alive })
 
 const folder = '/ready/'
 async function piece(file: string): Promise<T.Group> {
@@ -22,12 +24,15 @@ async function piece(file: string): Promise<T.Group> {
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
 // camera follows up to 2 m behind.
 const soon = 4
+// People at work come at this distance, as they stand still beyond it in any case. The nearest half of the way counts as
+// no distance, so that they come before scenery where there is not room for all.
+const inCompany = 15, beside = 8
 
 export async function readyWorld() {
   // A release without these files builds the street as before.
   const answer = await fetch(folder + 'phone.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
-  const { notes, spots, lamps, pieces, walls }: World = await answer.json()
+  const { notes, spots, lamps, kept, alive, pieces, walls }: World = await answer.json()
   const areas = pieces.map(({ file, mb, seen }, i): ReadyArea => {
     const from: number[] = []
     for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) from.push(3 * (seen[k] + n))
@@ -41,10 +46,14 @@ export async function readyWorld() {
       return away = Math.sqrt(least)
     } }
   })
+  for (const [i, one] of alive.entries()) if (!one.always) areas.push({ id: 'alive-' + i, name: one.name, alive: one, mb: one.mb,
+    near: inCompany - beside, spare: true,
+    away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
   return {
     areas, notes,
-    lamps: () => piece(lamps),
-    build: (area: ReadyArea) => piece(area.file),
+    // What the game looks for by name before play begins.
+    first: async () => [await piece(lamps), await piece(kept), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
+    build: (area: ReadyArea) => 'file' in area ? piece(area.file) : bringAlive(area.alive),
     // After letGo: what it held is read from the file again when it returns.
     forget,
     walls: walls.map(([axis, area, ...box]): Panel => ({ axis: axis as Panel['axis'], area: area as number, score: 0,

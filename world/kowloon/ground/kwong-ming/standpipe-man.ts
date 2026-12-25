@@ -1,7 +1,8 @@
+import { alive } from '../../../../engine/ready-made/alive'
 import * as T from 'three'
-import { person } from '../../../../components/characters/people'
+import { loadCrowd, person } from '../../../../components/characters/people'
 import { handTurn, plant } from '../../../../components/characters/people/pose'
-import { waterCan } from '../../../../components/household/water-can'
+import { loadWaterCan, waterCan } from '../../../../components/household/water-can'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { tag } from '../../../../engine/tag'
@@ -102,7 +103,7 @@ function shortHair(head: T.SkinnedMesh) {
   head.parent!.add(hair)
 }
 
-export function standpipeMan(g: T.Group) {
+export const standpipeMan = alive('standpipe-man', (g: T.Group) => {
   // The oldest of the cast, his white hair darkened: the man in the print is lined and grey, not yet white.
   const who = person('elder', { top: '#2b1a16', bottom: '#1d1c1f', jacket: '#331d18', vest: 'trousers', ownSkin: true })
   const { model, bones } = who
@@ -198,4 +199,4 @@ export function standpipeMan(g: T.Group) {
   }
   update(0, .1)
   runsDay(model, { duration: 1, seek: () => 'water', update })
-}
+}, { load: () => Promise.all([loadCrowd(), loadWaterCan()]) })

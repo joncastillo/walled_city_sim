@@ -6,7 +6,7 @@ import { viewSweep } from '../engine/view-sweep'
 import { autoWalk } from '../engine/auto-walk'
 import { letGo } from '../engine/let-go'
 import { areasAhead, planAreas, roomShare, weigh } from '../engine/areas'
-import { areaLimit, builtWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
+import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers } from '../engine/quality'
 import { reachable } from '../engine/ready-made/spots'
 import { readyWorld, type ReadyArea } from '../engine/ready-made'
@@ -24,6 +24,7 @@ import { feedback } from './feedback'
 import { working } from './working'
 import { announce } from '../game/dialogue/language'
 import { staff } from '../world/kowloon/ground/kwong-ming/staff'
+import { endDays } from '../world/kowloon/studies/shops/actor'
 import { clocks } from '../world/kowloon/ground/kwong-ming/clocks'
 import { powerCut } from '../world/kowloon/ground/kwong-ming/power-cut'
 import { keung } from '../world/kowloon/ground/kwong-ming/keung'
@@ -159,7 +160,8 @@ export async function explore(
   let conflicts = 0
   if (ready) {
     sky(scene)
-    scene.add(await ready.lamps())
+    // Running water stands in the scene itself, as the game reads where it is.
+    for (const root of await ready.first()) for (const one of [...root.children]) scene.attach(one)
     rememberWalls(scene, new T.Group(), ready.walls)
     readNotices(scene, ready.notes as WrittenNotice[])
   } else conflicts = await street(scene, low, progress, fit, !byArea)
@@ -176,7 +178,10 @@ export async function explore(
   const buildArea = async (area: WorldArea | ReadyArea) => {
     loadStep('building ' + area.name)
     let root: T.Group
-    if ('file' in area) lightRooms(root = await ready!.build(area))
+    if ('file' in area || 'alive' in area) {
+      lightRooms(root = await ready!.build(area))
+      if ('alive' in area) fit?.(root)
+    }
     else if (area.building && area.storey) root = await storey(area.building, area.storey, low, fit)
     else if (area.id === 'north-road') root = await northRoad(low, fit)
     else if (area.id === 'south-shops') root = await studyArea(low, fit)
@@ -195,7 +200,11 @@ export async function explore(
     progress(76, 'Building ' + area.name + '...')
     if (ready) stepCount('street', i, plan.now.length, 'finished pieces')
     await new Promise(resolve => setTimeout(resolve, 0))
-    await buildArea(area)
+    // Without one of the finished pieces she can still walk there.
+    await buildArea(area).catch(error => {
+      if (!('spare' in area)) throw error
+      failed(area, error)
+    })
   } else {
     await stage('South Street shops')
     southShops = await laneRooms(scene, low)
@@ -208,6 +217,7 @@ export async function explore(
     roots.delete(area.id)
     if (root === southShops) southShops = undefined
     if (!root) return
+    endDays(root)
     letGo(root)
     if (ready) ready.forget(root)
     loadStep('let go of ' + area.name)
@@ -231,15 +241,10 @@ export async function explore(
     const road = scene.getObjectByName('fable-zone')
     while (road?.userData.buildNext?.()) await new Promise(resolve => setTimeout(resolve))
     const roots = scene.children.filter(child => !builtBefore.has(child)), { make } = await import('../engine/ready-made/make')
-    // The people at work are held as they are after a moment of their day.
-    const { update } = staff(scene, shade)
-    // The barber and his customer are hidden while she is far from them, so their shop comes last.
-    for (const place of ['noodles', 'cycleInside', 'salon']) {
-      const { x, y, z } = feet(startAt(place))
-      for (let i = 1; i < 30; i++) update(i / 10, .1, new T.Vector3(x, y, z))
-    }
     const spots = reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight })
-    Object.assign(window, { kowloonMake: () => make(roots, wallsOf(scene), writeNotices(scene), spots, text => console.info('making: ' + text)) })
+    const kept = keptWhole.flatMap(name => scene.getObjectByName(name) ?? [])
+    Object.assign(window, { kowloonMake: () =>
+      make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text)) })
     return () => {}
   }
   loadStep('weather, people and the first view')

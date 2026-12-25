@@ -4,7 +4,7 @@ import { packBatchPositions, releaseGeometry } from '../release-geometry'
 import { finishName } from './finishes'
 import { finishSharer, type Shared } from './same-finish'
 import { samePictures } from './pictures'
-import type { Spot } from '../auto-walk'
+import type { Stand } from './spots'
 import { divide } from './divide'
 import { bytesOf, partsOf, taken, type Part } from './parts'
 import { lookAround } from './sight'
@@ -13,7 +13,7 @@ import type { Still } from './still'
 // Cuts still shapes into pieces of the world by where they are seen from, and merges each piece as far as it goes.
 export type Piece = { root: T.Group, box: T.Box3, seen: number[] }
 
-export async function piecesOf(stills: Still[], spots: Spot[], said?: (text: string) => void) {
+export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: string) => void) {
   const pictures = await samePictures(new Set(stills.map(still => still.material))), share = finishSharer()
   const odd = new Map<string, number>()
   const parts = stills.filter(({ material, shape }) => {
@@ -35,7 +35,8 @@ export async function piecesOf(stills: Still[], spots: Spot[], said?: (text: str
   function* pieces(): Generator<Piece> {
     for (const group of groups) {
       const all = new Set<number>()
-      for (const i of group) for (const [w, bits] of sight.seen[i].entries()) for (let s = 0; s < 32; s++) if (bits >>> s & 1) all.add(w * 32 + s)
+      for (const i of group) for (const [w, bits] of sight.seen[i].entries())
+        for (let s = 0; s < 32; s++) if (bits >>> s & 1) all.add(w * 32 + s)
       yield { ...merged(group.map(i => parts[i]), share), seen: [...all].sort((a, b) => a - b) }
     }
   }

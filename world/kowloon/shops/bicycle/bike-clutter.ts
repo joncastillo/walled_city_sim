@@ -1,3 +1,5 @@
+import { loadCrowd } from '../../../../components/characters/people'
+import { alive } from '../../../../engine/ready-made/alive'
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -58,12 +60,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
     said('shop-price-' + price)
   }
   // A customer's bicycle upside down on its saddle, with the mechanic bent over it.
-  const repair = bicycle('#2d2f31', false)
-  repair.position.set(.04, .97, 2.12)
-  repair.rotation.set(0, 0, Math.PI)
-  repair.name = 'cycle-repair'
-  repair.userData.live = true
-  g.add(repair)
+  g.add(repairBike())
   under(g, .04, 2.12, 1.5, .5)
   said('bicycle')
   // On the floor around him.
@@ -194,6 +191,16 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
 }
 
 // Call after cycleClutter: he works on its upturned bicycle.
-export function cycleMechanic(g: T.Group) {
+export const cycleMechanic = alive('cycle-mechanic', (g: T.Group) => {
+  if (!g.getObjectByName('cycle-repair')) g.add(repairBike())
   cycleDay(g)
+}, { load: loadCrowd })
+
+function repairBike() {
+  const repair = bicycle('#2d2f31', false)
+  repair.position.set(.04, .97, 2.12)
+  repair.rotation.set(0, 0, Math.PI)
+  repair.name = 'cycle-repair'
+  repair.userData.live = true
+  return repair
 }

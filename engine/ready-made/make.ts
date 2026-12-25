@@ -1,14 +1,20 @@
 import * as T from 'three'
-import type { Spot } from '../auto-walk'
+import type { Stand } from './spots'
 import type { Panel } from '../batch-visibility'
 import { pack } from './pack'
 import { piecesOf } from './pieces'
 import { stillsOf, type Still } from './still'
+import { weigh } from '../areas'
+import { takeAlive } from './alive'
 import type { Listed, World } from './index'
 
 // Writes all that was built into files: lamps and still things. tools-project/make-ready.mjs opens the finished game
-// with ?make, calls this and saves the files beside the game.
-export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, spots: Spot[], said?: (text: string) => void) {
+// with ?make, calls this and saves the files beside the game. 'kept' stay whole and keep their names, as the game moves
+// them by itself.
+export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, spots: Stand[], kept: T.Object3D[],
+  said?: (text: string) => void) {
+  const alive = takeAlive(weigh), whole = new T.Group()
+  for (const one of kept) whole.attach(one)
   const lamps = new T.Group(), left = new Map<string, number>(), lost = new Set<string>()
   const missed = (what: string) => { left.set(what, (left.get(what) ?? 0) + 1) }
   const stills = roots.flatMap(root => [...stillsOf(root, one => {
@@ -34,9 +40,15 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
     const { name, mb, meshes } = await write(root)
     listed.push({ file: name, mb: round(mb), box: [...box.min.toArray(), ...box.max.toArray()].map(round), meshes, seen: ranges(seen) })
   }
-  const world: World = { notes, spots: spots.flatMap(({ x, y, z }) => [x, y, z].map(round)), lamps: (await write(lamps)).name, pieces: listed,
-    walls: walls.map(({ axis, bounds, area }) => [axis, area, ...bounds.min.toArray(), ...bounds.max.toArray()]) }
-  return { world, files, report: { ...found, stills: stills.length, lamps: lamps.children.length, heavy, pictures, left: Object.fromEntries(left), notes: [...lost] } }
+  const world: World = {
+    notes, spots: spots.flatMap(({ x, y, z }) => [x, y, z].map(round)),
+    lamps: (await write(lamps)).name, kept: (await write(whole)).name, alive, pieces: listed,
+    walls: walls.map(({ axis, bounds, area }) => [axis, area, ...bounds.min.toArray(), ...bounds.max.toArray()]),
+  }
+  const report = { ...found, stills: stills.length, lamps: lamps.children.length,
+    alive: alive.map(({ name, mb }) => name + ' ' + round(mb)), heavy, pictures,
+    left: Object.fromEntries(left), notes: [...lost] }
+  return { world, files, report }
 }
 // 1, 2, 3, 7 is kept as 1, 3, 7, 1: where a run starts and how long it is.
 function ranges(list: number[]) {
@@ -54,7 +66,8 @@ function lamp(from: T.PointLight | T.SpotLight) {
   Object.assign(one, { intensity: from.intensity, distance: from.distance, decay: from.decay })
   if (one instanceof T.SpotLight && from instanceof T.SpotLight) Object.assign(one, { angle: from.angle, penumbra: from.penumbra })
   from.getWorldPosition(one.position)
-  one.userData = Object.fromEntries(Object.entries(from.userData).filter(([, value]) => typeof value !== 'function' && typeof value !== 'object'))
+  const plain = Object.entries(from.userData).filter(([, value]) => typeof value !== 'function' && typeof value !== 'object')
+  one.userData = Object.fromEntries(plain)
   return one
 }
 
@@ -62,7 +75,8 @@ function lamp(from: T.PointLight | T.SpotLight) {
 function weights(stills: Still[]) {
   const sums = new Map<string, [mb: number, thousands: number, count: number]>()
   for (const { shape, names } of stills) {
-    const faces = shape.index!.count / 3, each = Object.values(shape.attributes).reduce((sum, list) => sum + list.array.length * 2, faces * 6)
+    const faces = shape.index!.count / 3
+    const each = Object.values(shape.attributes).reduce((sum, list) => sum + list.array.length * 2, faces * 6)
     let from = 0
     for (const { id = '?', end } of names) {
       const sum = sums.get(id) ?? [0, 0, 0], share = (end - from) / faces

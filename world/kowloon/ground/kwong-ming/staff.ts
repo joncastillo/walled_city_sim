@@ -16,7 +16,8 @@ export function staff(scene:T.Scene,shade:T.Texture){
     return plane
   }
   // The hairdresser in Mei's building and the customer in the chair.
-  const salon=scene.getObjectByName('salon-ground-floor')
+  // A street from finished files (engine/ready-made/) has no room by that name, only what he takes in his hands.
+  const salon=scene.getObjectByName('salon-ground-floor') ?? (scene.getObjectByName('salon-spray') && scene)
   const day=salon ? salonDay(building.shop,salon,tier==='low',building.shopPost) : null
   if(day){
     const {model,client,extras}=day

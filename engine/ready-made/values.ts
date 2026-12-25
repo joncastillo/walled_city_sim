@@ -58,7 +58,9 @@ export function readValue(value: Value, reader: Reader): unknown {
   if (value === null || typeof value !== 'object') return value
   if (Array.isArray(value)) return value.map(one => readValue(one, reader))
   if ('set' in value && value.set === 'none') return undefined
-  if ('set' in value) return value.set === 'number' ? value.to[0] * Infinity || NaN : new sets[value.set as SetName]().fromArray(value.to as never)
+  if ('set' in value) return value.set === 'number'
+    ? value.to[0] * Infinity || NaN
+    : new sets[value.set as SetName]().fromArray(value.to as never)
   if ('texture' in value) return reader.texture(value.texture)
   if ('values' in value) return readValues(value.values, reader)
   return reader.live(value.live)

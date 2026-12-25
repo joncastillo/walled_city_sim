@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Spot } from '../auto-walk'
+import type { Stand } from './spots'
 import { taken, type Part } from './parts'
 
 // Finds out from which spots each part of the world can be seen, by looking round from every one of them. Each part is
@@ -15,7 +15,7 @@ const least = 9
 // Grilles, glass and cut-out pictures: something behind them shows.
 const seeThrough = (m: T.Material) => m.transparent || m.alphaTest > 0 || !!(m as T.MeshStandardMaterial).alphaMap
 
-export async function lookAround(parts: Part[], spots: Spot[], said: (text: string) => void = () => {}): Promise<Sight> {
+export async function lookAround(parts: Part[], spots: Stand[], said: (text: string) => void = () => {}): Promise<Sight> {
   const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }), scene = new T.Scene()
   renderer.autoClear = false
   const target = new T.WebGLRenderTarget(size, size, { colorSpace: T.NoColorSpace, generateMipmaps: false })
@@ -28,10 +28,12 @@ export async function lookAround(parts: Part[], spots: Spot[], said: (text: stri
   const seen = parts.map(() => new Uint32Array(0)), pixels = new Uint32Array(size * size), bytes = new Uint8Array(pixels.buffer)
   const counts = new Uint32Array(parts.length + 1), share = new Float64Array(parts.length)
   const turns = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]
-  for (const [number, { x, y, z }] of spots.entries()) {
-    camera.position.set(x, y + eyes, z)
+  for (const [number, spot] of spots.entries()) {
     counts.fill(0)
-    for (const [dx, dy, dz] of turns) {
+    for (const { x, y, z } of [spot, ...spot.around]) for (const [dx, dy, dz] of turns) {
+      // The floor and the ceiling look the same from beside it.
+      if (dy && (x !== spot.x || z !== spot.z)) continue
+      camera.position.set(x, y + eyes, z)
       camera.up.set(0, dy ? 0 : 1, dy ? 1 : 0)
       camera.lookAt(x + dx, y + eyes + dy, z + dz)
       renderer.setRenderTarget(target)
@@ -78,7 +80,8 @@ function paint(side: T.Side, pass: number) {
   let made = paints.get(key)
   // The number of the part goes into the picture as it is, byte by byte.
   if (!made) paints.set(key, made = new T.ShaderMaterial({ side, depthWrite: !pass, glslVersion: T.GLSL3,
-    vertexShader: 'in vec4 part; flat out vec4 number; void main() { number = part; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+    vertexShader: 'in vec4 part; flat out vec4 number;' +
+      'void main() { number = part; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
     fragmentShader: 'flat in vec4 number; layout(location = 0) out vec4 shown; void main() { shown = number; }' }))
   return made
 }

@@ -48,7 +48,8 @@ Drawing less
 - areas.ts: picks the areas a phone can hold before anything is built, then builds and lets go of areas during play.
 - ready-made/: the world as finished pieces, made at a release and loaded by phones. make.ts writes them: still.ts
   holds everything still, spots.ts finds where she can walk, sight.ts what is seen from there, divide.ts which parts go
-  together, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game.
+  together, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
+  brings what moves.
 - let-go.ts: takes a finished part out of the scene and gives its memory back.
 - load-mode.ts, load-zones.ts: the loading setting, and unloading by zone or by distance with a crossfade.
 - stream-detail.ts: fetches fine geometry near the player and frees it again.

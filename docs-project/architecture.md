@@ -434,6 +434,46 @@ Files under `assets/` and `tiers/` carry a hash of their content in their name. 
 to keep them for a year, so a return visit fetches only the page and the files that changed. Every other file is
 asked about again on each visit. The host packs text files in transit but not model files (`.glb`).
 
+## The street made ahead for phones
+
+A phone cannot build the street: the page then holds about 3,000 MB, and an
+iPhone closes it near 1,600. So `npm run ready` builds it once, in the finished
+game opened with `?make`, and writes it to `dist/ready` (`engine/ready-made/`).
+Lighter graphics then loads those files and builds nothing.
+
+1. Every mesh becomes a still shape in metres of the world, cut into parts of
+   at most 2.5 m.
+2. The maker walks everywhere she can go, from every start in the game, about
+   1.6 m between spots.
+3. At each spot, and from two places beside it, the graphics card draws the
+   number of each part all round.
+   Parts that are never seen are left out: more than half of them.
+4. Parts seen from the same spots are merged into one piece. Pieces that share
+   pictures share one copy.
+5. The phone loads the pieces that are seen from within 4 m of her, up to
+   `readyRoom` megabytes, and lets go of those behind her. They are areas like
+   the ones below, so they fade in.
+
+What moves is not in the pieces. Things that the game finds by name are kept
+whole (`keptWhole` in `world/kowloon/areas.ts`). People at work and running
+water are built by their own code: wrap the builder in `alive`
+(`engine/ready-made/alive.ts`), and the phone calls it when she is near. Other
+movement stands still on a phone. The report at the end of `npm run ready`
+lists what was left out.
+
+A number that shaders read and the game changes must come from
+`liveUniform(name, value)`, or it stays as it was when the files were made.
+
+On 2026-12-26 a web view on a Mac that counts memory as an iPhone does walked
+from the alley up to the clinic. The page peaked between 1,265 and 1,550 MB in
+eight runs and settled near 1,260. No real iPhone has been measured yet. Before
+the pieces were unzipped by our own code (`engine/ready-made/unpack.ts`) it
+peaked near 1,900.
+
+New scenery needs no list and no measuring: it is cut and placed by itself at
+the next release. `?ready=off` builds the street on the phone, to compare. A
+site without the files does the same.
+
 ## Areas on lighter graphics
 
 Lighter graphics builds only the areas around the start that fit the phone.

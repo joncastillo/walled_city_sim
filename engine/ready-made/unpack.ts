@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { forgetPicture, pictureAt } from '../view-pictures'
-import { plainModel } from '../packed-models'
+import { gunzipSync } from 'three/addons/libs/fflate.module.js'
+import { isPacked } from '../packed-models'
 import { letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
@@ -10,11 +11,14 @@ import { readValues, setValues } from './values'
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
 export async function unpack(data: ArrayBuffer): Promise<T.Group> {
-  const file = await plainModel(data), [found, length] = new Uint32Array(file, 0, 2)
+  // Not with the browser's own unpacking: Safari hands that out in blocks of 16 KB and is slow to take them back. After 400
+  // pieces they came to 400 MB, on 2026-12-26. This writes into one list of the right size.
+  const file = isPacked(data) ? gunzipSync(new Uint8Array(data)).buffer as ArrayBuffer : data, [found, length] = new Uint32Array(file, 0, 2)
   if (found !== letters) throw Error('Not a finished part of the world')
   const contents: Contents = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, length)))
   const base = 8 + length
-  const list = ([kind, start, count]: Numbers) => new lists[kind](file, base + start, count)
+  // Each list is a copy: a view would hold the whole file in memory for as long as one shape of it is still read.
+  const list = ([kind, start, count]: Numbers) => new lists[kind](file, base + start, count).slice()
   const corners = ({ numbers, size, normalized, half }: Corners) => {
     const Kind = half ? T.Float16BufferAttribute : T.BufferAttribute
     // Float16BufferAttribute copies what it is given.
@@ -43,12 +47,12 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
     const over = !!flipY && 'bytes' in from
-    const texture = 'file' in from ? pictureAt(from.key, from.file) : 'numbers' in from ? new T.DataTexture() : new T.Texture()
+    const texture = 'file' in from ? pictureAt(from.key, from.file) : new T.Texture()
     setValues(texture, values, { texture: number => textures[number], live })
     texture.flipY = !!flipY && !over
-    // Rows of plain numbers have no gaps, whatever their length.
-    if ('numbers' in from) texture.unpackAlignment = 1
-    if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers).slice(), width: from.width, height: from.height })
+    // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
+    if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
+    if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
     else if ('bytes' in from) texture.source = await decoded(from, over, new Uint8Array(file, base + from.start, from.bytes))
     texture.needsUpdate = true
     return texture
@@ -63,7 +67,8 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
       const { key, vertex, fragment } = contents.shaders[shader]
       const own: Record<string, T.IUniform> = {}
       for (const [name, value] of Object.entries(uniforms ?? {})) {
-        own[name] = value !== null && typeof value === 'object' && 'live' in value ? live(value.live) : { value: readValues({ value }, reader).value }
+        const isLive = value !== null && typeof value === 'object' && 'live' in value
+        own[name] = isLive ? live(value.live) : { value: readValues({ value }, reader).value }
       }
       material.customProgramCacheKey = () => key
       material.onBeforeCompile = made => {
@@ -100,7 +105,8 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
       setValues(lamp, from.values!, reader)
       return lamp
     }
-    const shape = shapes[from.shape!], finish = Array.isArray(from.finish) ? from.finish.map(one => materials[one]) : materials[from.finish!]
+    const shape = shapes[from.shape!]
+    const finish = Array.isArray(from.finish) ? from.finish.map(one => materials[one]) : materials[from.finish!]
     if (from.type === 'Mesh') return new T.Mesh(shape, finish)
     const { numbers, size } = from.copies!, copies = new T.InstancedMesh(shape, finish, numbers[2] / size)
     copies.instanceMatrix = new T.InstancedBufferAttribute(list(numbers), size)
