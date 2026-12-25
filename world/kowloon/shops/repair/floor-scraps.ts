@@ -1,18 +1,29 @@
 import type * as T from 'three'
 import { tier } from '../../../../engine/quality'
-import { benchSweepings } from '../../../../components/props/bench-sweepings'
+import { benchSweepings, type Foot } from '../../../../components/props/bench-sweepings'
 
 // The sweepings on the stall floor, in the stall's frame: most under the bench where nobody's broom reaches,
 // a thinner trail kicked out toward the way in. Inferred from the trade; no source shows this floor.
+
+// The bench's foot plates (bench.ts) and the stool's four legs (repair-stool.ts): [x, z, radius].
+const feet: Foot[] = [
+  ...[2.24, 3.4, 4.56].flatMap(x => [-5.26, -4.68].map((z): Foot => [x, z, .058])),
+  ...[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]): Foot =>
+    [3.2 + .132 * (a * Math.cos(.5) + b * Math.sin(.5)), -4.38 + .132 * (b * Math.cos(.5) - a * Math.sin(.5)), .025]),
+]
+
 export function floorScraps(g: T.Group) {
-  // Just above the lane's concrete, which lies 3 mm over the stall's own slab.
-  const floor = .0033
-  for (const [x, z, wide, deep, count, seed, yaw] of [
+  // Just above the face of the wet concrete: workshopFloor lies 2 mm up in a piece the lane sets 3 mm up.
+  const floor = .0051
+  for (const [layer, [x, z, wide, deep, count, seed, yaw]] of [
     [3.35, -4.93, 2.0, .55, 210, 911, 0],
     [2.5, -4.3, 1.0, .8, 130, 377, 0],
     [2.08, -4.05, .45, .8, 40, 613, -.25],
-  ]) {
-    const patch = benchSweepings(wide, deep, tier === 'low' ? count >> 1 : count, seed)
+  ].entries()) {
+    // Carry the feet into the patch's own turned frame.
+    const near = feet.map(([fx, fz, radius]): Foot => [
+      (fx - x) * Math.cos(yaw) - (fz - z) * Math.sin(yaw), (fx - x) * Math.sin(yaw) + (fz - z) * Math.cos(yaw), radius])
+    const patch = benchSweepings(wide, deep, tier === 'low' ? count >> 1 : count, seed, near, layer)
     patch.position.set(x, floor, z)
     patch.rotation.y = yaw
     g.add(patch)
