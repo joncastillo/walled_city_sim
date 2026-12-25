@@ -69,7 +69,7 @@ function hang(g: T.Object3D, [x, y, z]: XYZ, width: number, drop: number, materi
   const holder = new T.Group()
   holder.add(sheet)
   g.add(holder)
-  suspend(holder, width, drop, .05)
+  suspend(holder, width, drop, .05, .02, 1.5)
   return sheet
 }
 

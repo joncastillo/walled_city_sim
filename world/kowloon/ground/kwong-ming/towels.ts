@@ -156,7 +156,7 @@ export function hangTowels(scene: T.Scene) {
       wire(cloth as unknown as T.Group, [[x, at.y, at.z], [x + (r() - .5) * .006, at.y - .007 - r() * .016, at.z + (r() - .5) * .006]], .0009, thread)
     }
     // Swings in the breeze and when brushed; a tap flicks it (engine/cloth.ts).
-    suspend(cloth, width, length, .075, .014)
+    suspend(cloth, width, length, .075, .014, 1.9)
   })
   // A wooden peg holds the middle towel against the draught.
   for (const s of [-1, 1]) {

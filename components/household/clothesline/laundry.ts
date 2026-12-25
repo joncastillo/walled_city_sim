@@ -133,7 +133,7 @@ export function hangingLaundry(group: T.Object3D, kind: string, seed: number, de
     const draw = [.41, -.18, .63][seed % 3]
     const drape = strip(group, 1.12, 1.575, [3, 6, 0][seed % 3], false, draw)
     drape.position.y = top - .024
-    if (detail) suspend(drape, 1.12, 1.575, .035, .016)
+    if (detail) suspend(drape, 1.12, 1.575, .035, .016, 1.5)
     for (let i = 0; i <= 10; i++) {
       const ring = new T.Mesh(new T.TorusGeometry(.017, .002, 5, 14), metal)
       ring.rotation.y = Math.PI / 2
