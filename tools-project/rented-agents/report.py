@@ -7,6 +7,8 @@ root = tools.parents[1]
 here = root / '.local' / 'fable-fleet'
 sys.argv = ['x', 'none']
 exec((tools / 'fleet.py').read_text().rsplit("cmd = sys.argv", 1)[0])
+sys.path.insert(0, str(root / 'tools-project' / 'contribute'))
+import owner      # the owner key is read on this PC and never printed
 plain = {'lot-1': "the dentist's tenement", 'lot-2': 'the noodle shop tenement', 'lot-3': 'the hardware shop tenement', 'lot-4': 'the herbal tea tenement',
          'lot-5': 'the watch kiosk tenement', 'lot-6': 'the rice shop tenement', 'lot-7': "the barber's tenement", 'lot-8': 'the provisions store tenement',
          'lot-9': 'the Coca-Cola corner store', 'hung-boards': 'the hung name boards', 'boarded-railings': 'the kerb railings', 'junction-signals': 'the traffic signals',
@@ -45,5 +47,11 @@ while True:
             on[name] = doing; post(name, doing)
         elif name in on:
             on.pop(name); post(name, ', '.join(say(k) for k in keys[-3:]) + where, True)
-    print(time.strftime('%T'), len(on), 'working', flush=True)
+    # Tell the contributor service which objects the rented machines hold, so helpers are not offered the same ones
+    # (two queues gave out the same rooms on 2026-12-25 and 41 patches clashed). The list lasts an hour and is sent anew
+    # every round. An object is on the work board under its own key or as worker/KEY.
+    bare = [key.replace('refine/', '', 1) for job in assign.values() for key in (job['keys'] if isinstance(job, dict) else job)]
+    try: held = owner.call('PUT', 'work/held', {'from': 'rented-machines', 'hours': 1, 'keys': sorted(set(bare + ['worker/' + key for key in bare]))})
+    except (Exception, SystemExit) as problem: held = 'not sent: ' + str(problem)[:80]
+    print(time.strftime('%T'), len(on), 'working,', len(set(bare)), 'objects held,', held, flush=True)
     time.sleep(210)

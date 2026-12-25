@@ -169,10 +169,16 @@ The project's own agents also work on reports, as the [feedback stage](../ai_aut
 The work board is the project's own queue: every object its agents make. Helpers pull from it. Each time `board.py` sends the board, the service offers the objects a helper can do as **rendering** tasks, which are handed out before every other kind. An object is offered when all of these hold:
 
 - It is not finished. When its note names the code that draws it ("Drawn by ..."), the task says so and it is offered first. When not, the task tells the helper to search the scene code for its name or scene tag.
-- It is in Shops and alley, Building 1, Mei's building or Kwong Ming lane. Kwong Wing (Building 2), the Fable zone, the road and people are never offered.
-- Nobody is on it: it had no new picture for 12 hours, its note does not say it is being worked on, given to a rented machine or paused, and no project agent holds it.
+- It is in any place of the board except people's faces, which another session makes from photographs (owner, 2026-12-25: all objects, with walls, ceilings and buildings). Each task names its model: the Fable zone is for Claude Fable, Kwong Wing (Building 2) for Astra, everything else for Claude Sonnet. A helper is handed only tasks of its model.
+- Nobody is on it: it had no new picture for an hour, its last task is settled, its note does not say it is being worked on, given to a rented machine or paused, and no project agent holds it.
 
-The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. At most 400 offers are open at once. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
+The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. There is no limit on how many offers wait.
+
+**No pass mark, and one try is never enough.** An object is offered again as soon as its last try is settled. The task tells the helper to check first and change nothing, then improve, and to end with two lines: `checked NN` (its score of the try before) and `score NN` (its own). An object is finished for helpers when the newest tries brought no gain: the last 3 checks (the owner may set 3 to 10 with `PUT refine`) are no better than the best check before them, or it has had 12 tries.
+
+**Priority.** Every task has a priority and the highest is handed out first: Mei's building 2, the alley and the road 1, everything else 0. `owner.py task` takes `priority` 0 to 9 for a task added by hand.
+
+**References.** The task lists what the board has on record as the object's references, by name only. When nothing is on record it says so and asks the helper to name what it worked from. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
 
 So that a helper and a project agent never take the same object:
 
