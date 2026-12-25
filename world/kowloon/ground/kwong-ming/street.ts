@@ -471,7 +471,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   groundPieces(shell)
   demolish(shell)
   await stepNow('buildings around the lane')
-  massing(shell, wall, roots)
+  massing(shell, roots)
   tunnels(shell, floor)
   alleySix(shell, rest)
   alleySixFloor(shell, rest)
