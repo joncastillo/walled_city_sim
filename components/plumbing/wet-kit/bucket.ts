@@ -44,7 +44,8 @@ function skin(inside: boolean) {
       }
     }
   })
-  return new T.MeshStandardMaterial({ map, roughness: .34, side: T.DoubleSide })
+  // Named for the ageing laid on a pail long in use; 'fresh' keeps a room's general soiling off it.
+  return new T.MeshStandardMaterial({ map, roughness: .34, side: T.DoubleSide, name: 'pail-plastic', userData: { fresh: true } })
 }
 
 function wetFloor() {
@@ -72,8 +73,8 @@ function wetFloor() {
 
 const finishes = () => ({
   outer: skin(false), inner: skin(true), wet: wetFloor(),
-  trim: new T.MeshStandardMaterial({ color: '#a8382a', roughness: .32 }),
-  scoop: new T.MeshStandardMaterial({ color: '#3c6c9c', roughness: .3, side: T.DoubleSide }),
+  trim: new T.MeshStandardMaterial({ color: '#a8382a', roughness: .32, name: 'pail-plastic', userData: { fresh: true } }),
+  scoop: new T.MeshStandardMaterial({ color: '#3c6c9c', roughness: .3, side: T.DoubleSide, userData: { fresh: true } }),
   steel: new T.MeshStandardMaterial({ color: '#8d8c82', roughness: .4, metalness: .75 }),
   grip: new T.MeshStandardMaterial({ color: '#d8d0ba', roughness: .5 }),
   water: new T.MeshStandardMaterial({ color: '#8fb4b6', transparent: true, opacity: .24, roughness: .02, metalness: .3, depthWrite: false }),

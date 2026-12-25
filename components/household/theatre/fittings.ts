@@ -1,25 +1,14 @@
-// What stands and hangs round the walls: the folding screen, pedestal and bracket basins, the wired-glass windows
-// with their half curtains, and the framed papers. Each has its back on z 0 (the screen is centred on it).
+// What stands and hangs round the walls: the folding screen, pedestal and bracket basins and the framed papers. Each has its back on z 0 (the screen is centred on it).
 import * as T from 'three'
 import { age, cloth, flat, material, Parts, texture, write, type XYZ } from '../../props/parts'
-import { dull, enamel, glass, label, lifted, porcelain, rubber, rust, steel } from './finishes'
-import { bottle, gauze } from './instruments'
-
-// Unbleached cotton, limp and water stained, gathered on a rod at head and foot.
-export const cotton = (colour: string) => material('or-cotton' + colour, () => new T.MeshStandardMaterial({ color: colour, roughness: .96, side: T.DoubleSide, map: texture(512, 512, 83, (c, r, w, h) => {
-  c.fillStyle = '#f4f2ea'; c.fillRect(0, 0, w, h)
-  for (let i = 0; i < w; i += 3) { c.fillStyle = `rgba(70,60,40,${r() * .12})`; c.fillRect(i, 0, 1, h); c.fillRect(0, i, w, 1) }
-  const foot = c.createLinearGradient(0, h * .7, 0, h)
-  foot.addColorStop(0, 'rgba(110,84,44,0)'); foot.addColorStop(1, 'rgba(110,84,44,.42)')
-  c.fillStyle = foot; c.fillRect(0, h * .7, w, h * .3)
-  for (let i = 0; i < 6; i++) { c.strokeStyle = 'rgba(130,96,50,.28)'; c.lineWidth = 2; c.beginPath(); c.ellipse(r() * w, h * (.4 + r() * .6), 8 + r() * 30, 6 + r() * 18, r(), 0, 7); c.stroke() }
-  age(c, r, w, h, .45)
-}) }))
+import { cotton } from './cotton'
+import { dull, enamel, glass, lifted, porcelain, rubber, rust, steel } from './finishes'
+import { bottle } from './instruments'
 
 export function screen() {
   const p = new Parts()
-  // Three leaves in a shallow zigzag.
-  const hinges: [number, number][] = [[-.65, -.06], [-.217, .06], [.217, -.06], [.65, .06]]
+  // Three leaves folded up like a concertina, as it is put away between patients.
+  const hinges: [number, number][] = [[-.3, -.2], [-.1, .2], [.1, -.2], [.3, .2]]
   for (let i = 0; i < 3; i++) {
     const [x0, z0] = hinges[i], [x1, z1] = hinges[i + 1], wide = Math.hypot(x1 - x0, z1 - z0), turn = -Math.atan2(z1 - z0, x1 - x0)
     const mid = (x0 + x1) / 2, deep = (z0 + z1) / 2
@@ -40,8 +29,9 @@ export function screen() {
     p.add(cotton(i === 1 ? '#d6d6c6' : '#cbcfc0'), sheet.rotateY(turn), [mid, 1.665, deep])
   }
   // A towel thrown over the end leaf.
-  p.add(cotton('#b9a58c'), cloth(.2, .42, 2, .012).rotateY(-.27), [.43, 1.71, .022])
-  p.add(cotton('#b9a58c'), cloth(.2, .2, 2, .008).rotateY(-.27), [.43, 1.71, -.022])
+  const [[ax, az], [bx, bz]] = hinges.slice(2), lean = -Math.atan2(bz - az, bx - ax)
+  for (const [side, long, fold] of [[1, .42, .012], [-1, .2, .008]]) p.add(cotton('#b9a58c'), cloth(.2, long, 2, fold).rotateY(lean),
+    [(ax + bx) / 2 + side * Math.sin(lean) * .022, 1.71, (az + bz) / 2 + side * Math.cos(lean) * .022])
   return p.group()
 }
 
@@ -115,50 +105,6 @@ export function bracketBasin() {
   for (const x of [.28, .46]) p.bar(steel(), [x, y + .2, 0], [x, y + .2, .06], .006)
   p.add(lifted(cotton('#7f9cb0'), .3), cloth(.13, .36, 2, .01), [.37, y + .205, .074])
   p.add(lifted(cotton('#7f9cb0'), .3), cloth(.13, .18, 2, .008), [.37, y + .205, .046])
-  return p.group()
-}
-
-// Reeded glass with its square wire mesh, lit dimly from the stair side.
-const wired = () => material('or-wired', () => new T.MeshStandardMaterial({ roughness: .22, metalness: .1, emissive: '#26302c', map: texture(256, 320, 89, (c, r, w, h) => {
-  c.fillStyle = '#7d928c'; c.fillRect(0, 0, w, h)
-  for (let x = 0; x < w; x += 9) { c.fillStyle = 'rgba(230,240,230,.2)'; c.fillRect(x, 0, 3, h); c.fillStyle = 'rgba(20,34,30,.18)'; c.fillRect(x + 5, 0, 3, h) }
-  c.strokeStyle = 'rgba(32,38,34,.5)'; c.lineWidth = 1.5
-  for (let k = -h; k < w + h; k += 26) {
-    c.beginPath(); c.moveTo(k, 0); c.lineTo(k + h, h); c.stroke()
-    c.beginPath(); c.moveTo(k, 0); c.lineTo(k - h, h); c.stroke()
-  }
-  age(c, r, w, h, 1.2)
-}) }))
-
-// A casement high on the wall with a half curtain on a wire, and above it the shelf of stored dressings.
-export function window(shelf: boolean) {
-  const p = new Parts(), low = 1.2, high = 1.88, half = .42
-  const wood = lifted(flat('#5f776a', .45), .2)
-  p.add(wired(), new T.PlaneGeometry(half * 2 - .06, high - low - .06), [0, (low + high) / 2, .008])
-  for (const x of [-half, 0, half]) p.box(wood, [x ? .05 : .045, high - low, .045], [x, (low + high) / 2, .024])
-  for (const y of [low, high]) p.box(wood, [half * 2 + .05, .05, .045], [0, y, .024])
-  p.box(wood, [half * 2 + .12, .03, .08], [0, low - .035, .04], .008)
-  for (const x of [-.07, .07]) {
-    p.box(flat('#8d7538', .4, .75), [.014, .07, .008], [x, 1.52, .05])
-    p.add(flat('#8d7538', .4, .75), new T.TorusGeometry(.016, .004, 6, 16), [x, 1.5, .058])
-  }
-  p.bar(steel(), [-half - .03, 1.91, .07], [half + .03, 1.91, .07], .0035)
-  p.add(cotton('#7e9a8c'), cloth(.46, .56, 6, .018), [-.2, 1.9, .075])
-  for (let i = 0; i < 7; i++) p.add(steel(), new T.TorusGeometry(.011, .0022, 5, 14).rotateY(Math.PI / 2), [-.42 + i * .073, 1.906, .072])
-  if (shelf) {
-    p.box(flat('#6e4a30', .6), [.98, .025, .22], [0, 2.02, .11])
-    for (const x of [-.4, .4]) { p.box(dull(), [.018, .14, .006], [x, 1.945, .004]); p.bar(dull(), [x, 1.89, .006], [x, 2.008, .18], .006) }
-    const stack: [number, number, number, number, string][] = [[-.34, .2, .13, .15, '紗布'], [-.12, .18, .17, .14, '脫脂棉'], [-.33, .17, .09, .13, '針筒'], [.14, .26, .09, .18, '繃帶'], [.13, .24, .07, .17, '手套']]
-    let under: Record<number, number> = {}
-    for (const [x, w, h, d, words] of stack) {
-      const column = Math.round(x * 3), y = under[column] ?? 2.0325
-      under[column] = y + h
-      p.box(flat(words.length > 2 ? '#c9c2a8' : '#b89a6a', .9), [w, h, d], [x, y + h / 2, .11], .006)
-      p.add(label(words, '#8e2a20'), new T.PlaneGeometry(w * .7, h * .62), [x, y + h / 2, .11 + d / 2 + .001])
-    }
-    gauze(p, [.38, 2.033, .11], 8, .15)
-    under = {}
-  }
   return p.group()
 }
 

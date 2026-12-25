@@ -5,13 +5,13 @@ import { aged } from '../../../materials/oxidation'
 
 // A shop's canvas awning run out from the front on thin steel poles stood on the pavement, with a slanting stay to
 // each. Metres. Origin on the floor at the wall under the middle; the awning reaches out toward -Z.
-export function poleAwning({ width = 1.9, out = 1.15, high = 2.65, low = 2.2, seed = 5 } = {}) {
+export function poleAwning({ width = 1.9, out = 1.15, high = 3.05, low = 2.25, seed = 5 } = {}) {
   const g = new T.Group(), r = random(seed), iron = aged('#6a675c')
   const cloth = new T.MeshStandardMaterial({ roughness: .94, side: T.DoubleSide, map: canvasMap(512, 256, c => {
     const q = random(seed * 31 + 7)
-    c.fillStyle = '#93908a'; c.fillRect(0, 0, 512, 256)
-    // Faded ticking stripes running down the slope.
-    for (let x = 0; x < 512; x += 46) { c.fillStyle = 'rgba(214,208,192,.55)'; c.fillRect(x, 0, 17, 256); c.fillStyle = 'rgba(58,66,78,.35)'; c.fillRect(x + 26, 0, 5, 256) }
+    // Old grey-tan canvas, its seams sewn down the slope, as the long awning of public/references/study-5.jpg.
+    c.fillStyle = '#9b9180'; c.fillRect(0, 0, 512, 256)
+    for (let x = 0; x < 512; x += 102) { c.fillStyle = 'rgba(206,198,178,.4)'; c.fillRect(x, 0, 46, 256); c.fillStyle = 'rgba(58,48,34,.45)'; c.fillRect(x + 49, 0, 3, 256) }
     for (let i = 0; i < 512; i += 3) { c.fillStyle = 'rgba(30,26,20,.13)'; c.fillRect(i, 0, 1, 256); c.fillRect(0, i, 512, 1) }
     // Soot and rain runs, heaviest along the sagging foot, and two patches.
     for (let i = 0; i < 90; i++) {
@@ -53,6 +53,8 @@ export function poleAwning({ width = 1.9, out = 1.15, high = 2.65, low = 2.2, se
     rod(g, [x, high - .02, -.02], [x, low - .012, -out], .011, iron, 8)
     rod(g, [x, 1.15, -.03], [x + s * .012, 1.85, -out], .01, iron, 8)
     box(g, [x, 1.15, -.012], [.06, .09, .022], iron)
+    // A second prop braces each pole to the arm, clear over the heads of those passing.
+    rod(g, [x + s * .008, low - .42, -out], [x, low + (high - low) * .44 - .08, -out * .56], .009, iron, 8)
     // Tie strings at the front corners.
     wire(g, [[x, low, -out - .016], [x + s * .025, low - .09, -out - .02], [x + s * .012, low - .21, -out - .015]], .0028, '#b7ac8c')
   }

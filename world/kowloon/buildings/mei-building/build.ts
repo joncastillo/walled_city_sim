@@ -546,7 +546,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         span(stair.west - .12, inner.east, inner.north, stair.south + .12, y + 2.3, y + 2.42, concrete)
       })
       // The roof objects from the old building: aerials, the lashed mast and the pigeon loft.
-      aerials(g, y)
+      aerials(g, y, false)
       const mast = roofMast()
       mast.position.set(-5.2, y, 1.3)
       mast.rotation.y = Math.PI

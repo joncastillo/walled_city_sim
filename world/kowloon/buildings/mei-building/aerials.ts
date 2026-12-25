@@ -48,7 +48,8 @@ function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag
   })
 }
 
-export function aerials(g: T.Group, height: number) {
+// `southLines` is off where the roof hangs its own washing at that end.
+export function aerials(g: T.Group, height: number, southLines = true) {
   // Laid out over a longer roof; squeezed here on to this one.
   const across = (x: number) => inner.west + .15 + (x + 49) * (inner.east - inner.west - .3) / 8.48
   const along = (z: number) => inner.north + .2 + (z + 5.6) * (inner.south - inner.north - .4) / 9
@@ -81,6 +82,8 @@ export function aerials(g: T.Group, height: number) {
   })
   clothesline(rack, across(-48.68), across(-46.91), along(-5.6), 2.86, .14)
   clothesline(rack, across(-46.91), across(-43.75), along(-5.6), 2.71, .19)
-  clothesline(rack, across(-47.67), across(-45.41), along(3.4), 2.68, .12)
-  clothesline(rack, across(-45.41), across(-41.03), along(3.4), 3.02, .26)
+  if (southLines) {
+    clothesline(rack, across(-47.67), across(-45.41), along(3.4), 2.68, .12)
+    clothesline(rack, across(-45.41), across(-41.03), along(3.4), 3.02, .26)
+  }
 }

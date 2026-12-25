@@ -3,7 +3,7 @@ const subjects: Record<string, string[]> = {
   'study-0': ['pipe', 'lane-pipe-bundle', 'lane-supply-pipes', 'lane-water-main', 'lane-passage-pipes', 'road-passage-pipes'],
   'study-1': ['lane-heung-chai-wall', 'stairs', 'wing-street-door', 'wing-stair', 'home-stair-steps', 'home-core-steps', 'home-stair-handrail', 'lane-stair-threshold', 'lane-stair-mosaic'],
   'study-4': ['lane-chalk-number', 'poster-ratbait', 'poster-door-ratbait', 'poster-cabinet-ratbait'],
-  'study-5': ['road-sign-tung-tau-tsuen-road', ...Array.from({length: 24}, (_, i) => 'road-sign-' + i)],
+  'study-5': ['road-sign-tung-tau-tsuen-road', 'road-photo-balcony', 'road-photo-windows', 'road-photo-white-front', ...Array.from({length: 24}, (_, i) => 'road-sign-' + i)],
   'study-6': ['home-bed', 'home-rear-bed', 'home-bedding-roll', 'thing-hung-bed', 'room-tubebunk', 'room-mei-bed', 'room-mei-bunk'],
   'study-7': ['shop-account-books', 'shop-black-telephones', 'shop-abacus'],
   'study-8': ['shop-noodle-roller', 'shop-noodle-mixer', 'shop-noodle-cutter', 'shop-dough-trough', 'shop-noodle-trays',

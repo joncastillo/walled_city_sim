@@ -370,3 +370,15 @@ export function detailHome(pieces: T.Object3D[]) {
     piece.updateMatrixWorld(true)
   }
 }
+
+/** The dumpling works' stoves stand against a wall that carries its own soot, so the patch pasted behind them is put
+ * away. Call after the baked light: by then the patches are merged, and hiding one leaves the bake's meshes matched. */
+export function putAwayStoveSoot(root: T.Object3D, floor: number) {
+  const box = new T.Box3()
+  root.traverse(o => {
+    if (!(o instanceof T.Mesh) || o.parent?.userData.doc !== 'room-stove' || Array.isArray(o.material)) return
+    if ((o.material as T.MeshLambertMaterial).color?.getHexString() !== '14100c') return
+    box.setFromObject(o)
+    if (box.min.y > floor && box.max.y < floor + 2.6) o.material = unseen
+  })
+}
