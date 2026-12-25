@@ -5,6 +5,7 @@ import { almirah } from '../../../components/household/almirah'
 import { rod } from '../../../engine/objects'
 import { narrated } from './narrated'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
+import { coilSpring } from '../../../components/props/coil-spring'
 import { cordCoil } from '../../../components/props/brush-works/cord-coil'
 import { toolBoard } from '../../../components/props/brush-works/tool-board'
 import { cupboard } from '../../../components/props/brush-works/cupboard'
@@ -40,6 +41,7 @@ export const remade: Record<string, (seed: number) => T.Object3D> = {
     return g
   },
   cordcoil: cordCoil,
+  coil: coilSpring,
   cupboard,
   brushtools: toolBoard,
   bristlesacks: bristleSacks,
