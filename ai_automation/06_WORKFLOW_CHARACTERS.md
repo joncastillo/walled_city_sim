@@ -6,9 +6,10 @@
 
 Start when the cast, references and layout scale are stable. Work alongside
 REFINE if useful. Follow [people and faces](subtasks/_workflow_characters_people-and-animals.md).
-Make each head from pictures of that person and fit it to the shared face
-mesh. Do not use stock heads. Match body proportions, hair and period
-clothing. Score each try and stop after three tries bring no gain.
+Reshape and repaint the project's rigged base head from pictures of each
+person. Work in the owner's order, one person at a time. Match body
+proportions, hair and period clothing. Time and score each try. Stop a
+person after two tries bring no gain.
 Check the desktop, laptop and phone versions.
 
 Read the previous grades and fix the largest defect first. Compare the

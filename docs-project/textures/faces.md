@@ -4,32 +4,49 @@ Follow the [likeness guide](../../ai_automation/subtasks/_workflow_characters_pe
 Keep the fictional character recognizable. Use age-appropriate photos,
 especially for Mei. Check who owns shared rig files before editing.
 
+## Order of work
+
+Owner's order on 2026-12-25: Mei first, then the people in the alley, then
+the rest of the street. Mei is a 12 to 14 year old girl with long black
+hair. Uncle Keung keeps his head. Characters in the Fable zone are not
+part of this work; see [the cast split](../cast-split.md).
+
 ## Choose the tool
 
-1. **Photo-made head on the shared face mesh.** Follow the likeness guide
-   with the tools in [tools-project/faces](../../tools-project/faces). Each
-   tool explains its arguments at the top of its file. Uncle Keung keeps
-   his existing head.
+1. **Quick route: reshape a game head.** Use this first. A game head
+   already talks and blinks. The steps are in
+   [A head from one reference photo](#a-head-from-one-reference-photo),
+   then:
 
-   | Step | Tool |
+   | Step | Tool in [tools-project/faces](../../tools-project/faces) |
    | --- | --- |
-   | Shared face mesh, once | `template.py`, then `template_data.py` |
-   | Identity pictures | `tools-project/textures/h3.py` |
+   | Front and side views of both heads | `look.py` |
+   | Matching face points | `marks.py` |
+   | Reshape and repaint the game head | `fit.py` |
+   | Measured likeness, from two front pictures | `likeness.py` |
+
+   Each tool explains its arguments at the top of its file. The noodle
+   maker was made this way. Before the first face, ask the owner once
+   whether reshaping an existing cast head is allowed, because stock
+   heads were ruled out on 2026-12-25.
+
+   The second route below is slower. It was tried on the barber. It
+   scored 46.8 of 100 at best and took many hours. Its fit and portrait
+   skin worked. Its rebuilt hair, eyes, lids and teeth did not. Borrow
+   from it only when the quick route falls short:
+
+   | Need | Tool |
+   | --- | --- |
+   | A closer fit to the head shape | `wrap.py`, then `apply.py` |
+   | Skin from several pictures with evened light | `bake.py`, then `paint.py` |
    | Clean cut onto white | `matte.py` |
-   | Fit the mesh to a head shape | `wrap.py`, then `apply.py` |
-   | Paint the skin | `bake.py`, then `paint.py` |
-   | Hair part | `hair.py`, `hair_build.py`, `hair_paint.py` |
-   | Lit pictures and expressions | `render.py` |
-   | Measured likeness | `likeness.py` |
+   | Its shared face mesh, once | `template.py`, then `template_data.py` |
+   | Hair cut from a second head shape | `hair.py`, `hair_build.py`, `hair_paint.py` |
+   | Lit pictures and expressions of its mesh | `render.py` |
    | Hair and cloth motion | [worn.ts](../../engine/worn.ts) |
 
-   The barber is the first head made this way. It scored 46.8 of 100 at
-   best and took far longer than Uncle Keung's head. The fit (`wrap.py`)
-   and the portrait skin (`bake.py`) worked. The rebuilt hair, eyes, lids
-   and teeth did not. Next trial: a finished base head with only the fit
-   and the portrait skin applied. `hair_cards.py` scored worse than the
-   plain hair cap and is not used. The game does not load these heads
-   yet, and the three device versions are not built.
+   `hair_cards.py` scored worse than the plain hair cap and is not used.
+   The barber head is not loaded by the game.
 2. **Independent review.** Send matched angles and a short turn, blink
    and speech clip. Record the sources, best version, checker feedback
    and any painting settings in the CHARACTERS review.
@@ -146,8 +163,8 @@ These are still renders, not game heads.
 
 - **Talking and blinking.** The game moves a face with the `aa` and `blink`
   shapes (`components/characters/people`). The new mesh is one closed surface
-  with a painted mouth, so it has neither. The plan, not yet tried: fit a
-  Rocketbox head, which already has both shapes, to the new shape and bake the
-  colour onto its own layout.
+  with a painted mouth, so it has neither. `fit.py` reshapes a game head,
+  which has both shapes, to the new head and repaints it; see
+  [Choose the tool](#choose-the-tool).
 - Join the head to the body, and size the textures for desktop and phone.
 - Hair is lumpy where the hairstyle is complex.
