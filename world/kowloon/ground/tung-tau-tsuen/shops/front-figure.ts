@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../../../components/characters/people'
 import { brightShirt, printed, shorts, skirt, type Print } from '../../../../../components/characters/people/street-clothes'
+import { accessorise, buildFor, idle, lookFor, weather } from '../../../../../components/characters/street-people'
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 import { carrierBag } from '../../../../../components/household/carrier-bag'
 
@@ -14,20 +15,35 @@ export type Figure = [id: string, yaw: number, who: PersonName, clothes: Clothes
   hands?: [number, number, number][] }]
 export type Stand = (model: T.Object3D, id: string, yaw?: number, y?: number) => T.Object3D
 
+// Summer prints for figures the photograph shows too small to tell: most shirts of the day were plain.
+const prints: Partial<Record<PersonName, (Print | undefined)[]>> = {
+  clerk: [undefined, undefined, undefined, undefined, 'plaid'],
+  barber: [undefined, undefined, 'plaid'],
+  mum: ['floral', undefined, 'floral'],
+  patient: [undefined, 'floral', 'stripe', 'floral'],
+}
+
 export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand: Stand, n: number) {
   let body
+  // Each figure its own tone of skin and hair; the shared heads are few.
+  const seed = n + 1
+  clothes = { ...clothes, ...lookFor(who, seed) }
   // The clinic's figures are not loaded on every tier; Mum stands in for them.
   try { body = person(who, clothes) } catch { body = person(who === 'boy' ? 'clerk' : 'mum', clothes) }
   const holder = new T.Group(), { model, bones } = body
   holder.add(model)
-  const size = extra.size ?? 1 + (n % 5 - 2) * .013, girth = extra.girth ?? 1
-  model.scale.set(size * girth, size, size * girth * (girth > 1 ? 1.06 : 1))
+  const [wide, high, deep] = buildFor(who, seed), girth = extra.girth ?? 1
+  const size = extra.size ?? (pose === 'sit' ? 1 : high), broad = girth === 1 ? wide / high : girth
+  model.scale.set(size * broad, size, size * (girth === 1 ? deep / high : girth * 1.06))
+  accessorise(body, who, seed)
   model.updateMatrixWorld(true)
   const heel = bones.ankleL.getWorldPosition(new T.Vector3()).y / size
   brightShirt(body)
-  if (extra.print) printed(body, extra.print)
+  const print = extra.print ?? prints[who]?.[n % 7]
+  if (print && !clothes.vest && !clothes.jacket) printed(body, print)
   if (extra.shorts) shorts(body)
   if (extra.skirt) skirt(body, extra.skirt)
+  weather(body, seed)
   const turnIn = { L: -1.1, R: 1.1 }
   // Hands hang thumb forward, not palm forward as the rig rests. No two stand quite alike.
   for (const s of ['L', 'R'] as const) { bones[`elbow${s}`].rotation.y = turnIn[s]; body.close(s, .3) }
@@ -92,4 +108,5 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
     carried.rotateY(Math.PI / 2)
   }
   if (pose !== 'sit') holder.add(contactShadow(.62, .55))
+  idle(body, pose === 'sit' ? 'sit' : extra.hands || pose === 'push' || pose === 'serve' ? 'busy' : pose === 'stand' && !carried ? 'stand' : 'walk', seed)
 }

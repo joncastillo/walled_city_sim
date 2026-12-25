@@ -69,14 +69,14 @@ export function dressFor(man: Person, wear: Wear[], seed: number) {
       // A face towel round the neck, both ends down the chest.
       const g = new T.Group(), y = head.y - .02
       const m = cloth('towel', '#d8d2c0', c => { c.fillStyle = '#a8443a'; c.fillRect(0, 196, 256, 14); c.fillRect(0, 220, 256, 6) })
-      g.add(new T.Mesh(new T.TorusGeometry(.072, .019, 8, 28).rotateX(Math.PI / 2 - .25).scale(1.05, 1, 1).translate(0, y, .012), m))
+      g.add(new T.Mesh(new T.TorusGeometry(.066, .009, 6, 28).rotateX(Math.PI / 2 - .25).scale(1.05, 1.5, 1).translate(0, y - .012, .008), m))
       for (const s of [-1, 1]) {
-        const tail = new T.PlaneGeometry(.075, .26, 4, 8), p = tail.attributes.position
-        for (let i = 0; i < p.count; i++) { const down = .5 - p.getY(i) / .26; p.setZ(i, -Math.sin(down * 2.2) * .055 + .006 * Math.sin(p.getX(i) * 140 + down * 7)) }
+        const tail = new T.PlaneGeometry(.052, .22, 4, 8), p = tail.attributes.position
+        for (let i = 0; i < p.count; i++) { const down = .5 - p.getY(i) / .22; p.setX(i, p.getX(i) * (.6 + .4 * down)); p.setZ(i, -Math.sin(down * 2.2) * .055 + .006 * Math.sin(p.getX(i) * 140 + down * 7)) }
         tail.computeVertexNormals()
         const end = new T.Mesh(tail, m)
-        end.position.set(s * .062, y - .14, -.092)
-        end.rotation.z = s * .05
+        end.position.set(s * .052, y - .13, -.09)
+        end.rotation.z = s * (.11 + .04 * r())
         g.add(end)
       }
       put(bones.torso, g)
@@ -99,7 +99,7 @@ export function dressFor(man: Person, wear: Wear[], seed: number) {
       g.add(flap)
       put(bones.hips, g)
     } else {
-      const band = new T.Mesh(new T.TorusGeometry(.031, .006, 6, 20).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#8d8f8a', roughness: .3, metalness: .8 }))
+      const band = new T.Mesh(new T.TorusGeometry(.029, .0045, 6, 20).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#8d8f8a', roughness: .3, metalness: .8 }))
       band.position.copy(at(bones.handL)).y += .02
       put(bones.elbowL, band)
     }
