@@ -1,63 +1,82 @@
 import * as T from 'three'
-import { random } from '../../../engine/objects'
-import { drips, finish, lettering, rubber, vehicle, type Vehicle } from '../kit'
-import { boxBody } from '../kit/box-body'
-import { lorryCab, lorryFrame } from '../kit/cab'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { lightGraphics } from '../../../engine/quality'
+import { contactShadow } from '../contact-shadow'
+import { drips, vehicle } from '../kit'
+import { material, type Livery } from './materials'
+import full from './lorry.glb?url'
+import phone from './lorry-phone.glb?url'
+import signUrl from './art/sign.webp?url'
 
-// A 1980s box delivery lorry, 5.9 long, 2.05 wide, 2.9 high: ribbed van body with a rear roll door.
-// The firm's name is invented.
-export function boxLorry(color = '#35604f', number = 'BM 6184') {
-  const v = vehicle(), nose = 2.95, rear = -2.95
-  const { back } = lorryCab(v, color, nose, number)
-  const axle = -1.75, front = back - .1
-  lorryFrame(v, rear, back + .5, axle, number)
-  boxBody(v, rear, front, '#cfc9b4', 'box' + color, (c, w, h) => {
-    c.fillStyle = '#8d2118'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.font = '900 ' + h * .5 + 'px "SignBrush","Noto Serif CJK TC",serif'
-    c.fillText('\u6c38\u5229\u904b\u8f38', w / 2, h * .34)
-    c.font = 'bold ' + h * .19 + 'px Arial'
-    c.fillText('WING LEE TRANSPORT CO.', w / 2, h * .72)
-    c.fillStyle = '#274433'
-    c.fillText('TEL 3-824617', w / 2, h * .91)
-  })
-  const mid = (front + rear) / 2, long = front - rear
-  for (const s of [-1, 1]) {
-    wear(v, mid, s, long)
-    // A lamp and flap hanger behind the rear wheels.
-    v.box(rubber(), axle - .56, .62, s * .76, .06, .08, .5, .01)
+// An Isuzu Elf of the 1987 pattern with a box body, 5.9 long, 2.05 wide, 2.9 high, modelled in model/ (see README.md).
+// Metres; nose toward +X, centred, tyres standing on y 0. The firm's name and number are invented.
+
+// Road dust on everything low that has no painted picture, held in the corners of the geometry. A corner's colour
+// multiplies the material's, so it is the share that turns the material's colour toward the dust's.
+function dust(g: T.BufferGeometry, base: T.Color, strength: number) {
+  const p = g.attributes.position, color = new Float32Array(p.count * 3), road = new T.Color('#6a5a42')
+  for (let i = 0; i < p.count; i++) {
+    const low = 1 - T.MathUtils.smoothstep(p.getY(i), .05, .95)
+    const k = low * strength * (.45 + .2 * Math.sin(p.getX(i) * 7.3 + p.getZ(i) * 11.7))
+    color.set([1 + (road.r / Math.max(base.r, .004) - 1) * k, 1 + (road.g / Math.max(base.g, .004) - 1) * k,
+      1 + (road.b / Math.max(base.b, .004) - 1) * k], i * 3)
   }
-  drips(v, nose - .9, .1, .6)
-  drips(v, -.1, -.05, .34)
-  return v.done(6.1, 2.1)
+  g.setAttribute('color', new T.BufferAttribute(color, 3))
 }
 
-// Years of loading on the side panels: rust weeping from the top rail, scrapes where it has brushed walls and
-// posts, road dust thrown up from below and a patch over one old hole.
-function wear(v: Vehicle, mid: number, s: number, long: number) {
-  lettering(v, 'boxwear' + s, mid, 1.84, s * 1.0365, long - .14, 1.84, s > 0 ? 0 : Math.PI, (c, w, h) => {
-    const r = random(s > 0 ? 71 : 72)
-    for (let i = 0; i < 46; i++) {
-      const x = r() * w, y = r() < .7 ? r() * h * .05 : h * (.3 + r() * .55), long = h * (.05 + r() * r() * .4)
-      const run = c.createLinearGradient(0, y, 0, y + long)
-      run.addColorStop(0, 'rgba(116,58,24,' + (.25 + r() * .45) + ')'); run.addColorStop(1, 'rgba(116,58,24,0)')
-      c.fillStyle = run; c.fillRect(x, y, 1.5 + r() * 5, long)
-    }
-    c.lineCap = 'round'
-    for (let i = 0; i < 70; i++) {
-      const x = r() * w, y = h * (.55 + r() * .4), across = 8 + r() * r() * 110
-      c.strokeStyle = i % 3 ? 'rgba(70,66,58,.35)' : 'rgba(120,70,40,.45)'; c.lineWidth = .7 + r() * 1.8
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + across, y + (r() - .5) * 9); c.stroke()
-    }
-    const dust = c.createLinearGradient(0, h, 0, h * .58)
-    dust.addColorStop(0, 'rgba(92,76,52,.55)'); dust.addColorStop(1, 'rgba(92,76,52,0)')
-    c.fillStyle = dust; c.fillRect(0, h * .58, w, h * .42)
-    for (let i = 0; i < 1100; i++) {
-      c.fillStyle = 'rgba(78,62,42,' + (.15 + r() * .35) + ')'
-      c.fillRect(r() * w, h - r() * r() * h * .5, 1 + r() * r() * 5, 1 + r() * 3)
-    }
-    const px = w * (s > 0 ? .8 : .12), py = h * .62
-    c.fillStyle = 'rgba(190,186,172,.9)'; c.fillRect(px, py, w * .07, h * .14)
-    c.fillStyle = 'rgba(60,56,48,.8)'
-    for (const [dx, dy] of [[.06, .08], [.94, .08], [.06, .92], [.94, .92]]) c.fillRect(px + dx * w * .07 - 2, py + dy * h * .14 - 2, 4, 4)
-  })
+const painted = new Set(['cab', 'boxr', 'boxl', 'boxm', 'plate_f', 'plate_r', 'film'])
+type Part = { name: string, geometry: T.BufferGeometry }
+
+// Both files are read before the street is built, so boxLorry() stays an ordinary call.
+async function load(): Promise<{ parts: Part[], sign?: CanvasImageSource }> {
+  try {
+    const [gltf, sign] = await Promise.all([new GLTFLoader().loadAsync(lightGraphics ? phone : full),
+      new T.ImageLoader().loadAsync(signUrl)])
+    const parts: Part[] = []
+    // The dusted materials are the same for every livery.
+    const plain: Livery = { cab: '#35604f', box: '#d3cdb8', number: 'BM 6184', sign }
+    gltf.scene.updateMatrixWorld(true)
+    gltf.scene.traverse(one => {
+      const mesh = one as T.Mesh
+      if (!mesh.isMesh) return
+      const geometry = mesh.geometry.applyMatrix4(mesh.matrixWorld)
+      const name = (mesh.material as T.Material).name
+      if (!painted.has(name)) {
+        const own = material(name, plain) as T.MeshStandardMaterial
+        // Black rubber shows dust far sooner than paint does, so it takes much less.
+        if (own.vertexColors) dust(geometry, own.color, name === 'tyre' || name === 'rubber' ? .22 : .85)
+      }
+      parts.push({ name, geometry })
+    })
+    return { parts, sign }
+  } catch (error) {
+    // Without its model the street still loads; only the lorry is missing.
+    console.error('box lorry model', error)
+    return { parts: [] }
+  }
+}
+const model = await load()
+
+export function boxLorry(color = '#35604f', number = 'BM 6184') {
+  const root = new T.Group()
+  const livery: Livery = { cab: color, box: '#d3cdb8', number, sign: model.sign }
+  for (const { name, geometry } of model.parts) {
+    const mesh = new T.Mesh(geometry, material(name, livery))
+    mesh.name = 'lorry-' + name
+    if (name === 'film' || name === 'glass' || name === 'screen' || name === 'lens') mesh.renderOrder = name === 'film' ? 2 : 1
+    root.add(mesh)
+  }
+  // Oil under the engine and the back axle, the long shade of the body and a darker touch where each tyre stands.
+  const oil = vehicle()
+  drips(oil, 2.05, .1, .6)
+  drips(oil, -1.4, -.05, .34)
+  const stains = oil.done(0, 0, false)
+  stains.position.y = .002
+  root.add(stains, contactShadow(6.1 * 1.22, 2.1 * 1.5))
+  for (const x of [1.86, -1.5]) for (const z of [-.8, .8]) {
+    const touch = contactShadow(.62, x > 0 ? .4 : .7, .008)
+    touch.position.set(x, .008, z)
+    root.add(touch)
+  }
+  return root
 }
