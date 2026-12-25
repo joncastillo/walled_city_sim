@@ -303,15 +303,18 @@ export async function start() {
   if (!safe && !mobile) {
     stepBegin('shaders', 'handing the shaders to the graphics card')
     await stepsDrawn()
+    // The far road is built now and not during play. It must be before the shaders are handed over: its painting
+    // reads pixels back from the card, and each reading would wait behind every shader.
+    const builtFrom = performance.now(), buildNext = loadMode === 'full' ? farRoad?.userData.buildNext : undefined
+    while (buildNext?.()) await new Promise(resolve => setTimeout(resolve))
+    // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
+    relight?.(camera)
+    if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
     await warm(scene, (ready, of, what) => {
       progress(96, 'Building shaders...')
       stepCount('shaders', ready, of, what && 'shader for ' + what)
-      // The page has nothing else to do while the card builds, so the far road is built now and not during play.
-      if (loadMode === 'full') farRoad?.userData.buildNext?.()
     })
-    // A new lamp joins the fixed number of lamps first, or every shader would be built again for one more.
-    relight?.(camera)
-    // Then what was built meanwhile is handed over. Its shaders are not waited for: each object shows when it is ready.
+    // Models of the far road that arrived meanwhile. Their shaders are not waited for: each object shows when it is ready.
     while (arrive?.()) await new Promise(resolve => setTimeout(resolve))
     if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
   }
