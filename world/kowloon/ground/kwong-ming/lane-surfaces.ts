@@ -317,8 +317,6 @@ function named(g: T.Object3D, ids: Record<string, string>) {
 
 function sheetDoor(o: T.Group) {
   fitted(o, .6, 2.2, .08, g => ribbedDoor(g, { gap: false }))
-  // Damp dirt darkens the paving just clear of the sill and posts.
-  footShade(o, .62, 0, .005, .15, .067)
 }
 
 function panelDoor(o: T.Group) {
