@@ -6,6 +6,9 @@ import { packingTable } from './packing-table'
 import { floorContact } from './contact'
 import { packingRoom, RIGHT, LEFT } from './packing-room'
 import { passageFront } from './passage-front'
+import { alleyWall } from './packing-alley-wall'
+import { wrappingBench } from './packing-wrappers'
+import { wrappersCrew } from '../../../../components/characters/people/wrappers-crew'
 import { passageTable } from './passage-table'
 import { passagePeople } from '../../../../components/characters/people/passage-people'
 import { wrappingGirl } from '../../../../components/characters/people/wrappers-crew'
@@ -46,14 +49,19 @@ export function packing(): Shop {
   said('lane-packing-people')
   passageFront(g)
   said('lane-passage-corner')
+  // city2's right-hand side: the plate wall, the wrapping bench and the two at it.
+  alleyWall(g)
+  wrappingBench(g)
+  g.add(...wrappersCrew())
+  said('shop-wrapping-stools')
   const table = passageTable()
   table.position.set(-.596, 0, -1.168)
   table.rotation.y = .6435
   g.add(table)
   said('lane-passage-table')
-  const { walker, folder, blue } = passagePeople()
+  const { walker, blue } = passagePeople()
   // Each a direct child of the shop, so the bake leaves them out. They face the way atan2(x, z) gives.
-  for (const [who, x, z, yaw] of [[walker, -.93, .16, -.2], [folder, .31, -.64, .6435], [blue, -.82, -1.5, .6435]] as const) {
+  for (const [who, x, z, yaw] of [[walker, -.93, .16, -.2], [blue, -.82, -1.5, .6435]] as const) {
     who.position.set(x, 0, z)
     who.rotation.y = yaw
     g.add(who)

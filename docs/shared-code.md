@@ -66,6 +66,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Keep a window or front readable in deep shade | [self-light](../components/architecture/self-light/index.ts). `selfLight` gives solid parts a little emissive light. |
 | Shape parts in a corner no lamp reaches | `paintedShade` in [self-light](../components/architecture/self-light/index.ts) paints one soft direction of shade into them. |
 | A flat painted door leaf with latch and foot bolts, or a bare tube clipped to a wall | [painted-leaf](../components/architecture/painted-leaf/index.ts) and [wall-tube](../components/household/wall-tube/index.ts) |
+| A lit room seen through an open door, or a tall barred opening onto the space under a stair | [lit-room](../components/architecture/lit-room/index.ts) and [barred-opening](../components/architecture/barred-opening/index.ts) |
 
 ## Street and shop fittings
 
