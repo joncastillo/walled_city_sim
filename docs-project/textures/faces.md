@@ -33,8 +33,14 @@ part of this work; see [the cast split](../cast-split.md).
    branch `faces/barber-quick`) matched the photo from the side. From
    the front it had black eye sockets, flat grey closed lids, no teeth
    in the open mouth and a hair smear on the forehead, though its
-   likeness score rose from 63.6 to 68.9. So after `fit.py`, always run
-   the [in-game check](#check-in-the-game-before-replacing). A fault that
+   likeness score rose from 63.6 to 68.9. A second round found the
+   causes. The eyes and teeth were in place but unlit, as on the present
+   cast heads; a head with its own file now gets a little fill light.
+   The lids took one flat colour; they now copy the cheek skin. After
+   that round the front beat the present head and the side did not:
+   smudged ears, blotches at the temple, sideburn and jaw, and creases
+   so strong that he looked gaunt and painted. So after `fit.py`, always
+   run the [in-game check](#check-in-the-game-before-replacing). A fault that
    comes from the tools is fixed in the tools, once, for every person.
 
    Give a person their own head file, as the salon barber and the noodle
@@ -70,9 +76,12 @@ part of this work; see [the cast split](../cast-split.md).
 3. Look at both. The eyes must show whites and irises. Closed lids must
    match the skin beside them. Teeth must show in the open mouth. No
    hair colour on the skin, no gap at the neck.
-4. Merge to main only when the new head looks better from the front
+4. Add the side view to both sets. Check the ears, temples, sideburns
+   and jaw for smudges and blotches, and that folds in the skin are no
+   stronger than in the reference.
+5. Merge to main only when the new head looks better from the front
    and the side. Otherwise keep it on a branch and fix the worst fault.
-5. Put both sets of pictures on the review page.
+6. Put both sets of pictures on the review page.
 
 ## Rented workers
 
