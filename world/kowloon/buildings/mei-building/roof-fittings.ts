@@ -15,6 +15,7 @@ import { bambooPole } from '../../../../components/props/bamboo-pole'
 import { contact } from '../../../../components/props/rubbish/contact'
 import { brokenBrick, crushedCan, leafBlade, loosePage } from '../../../../components/props/rubbish/scraps'
 import { wovenBasket } from '../../../../components/props/rubbish/spoil'
+import { roofWashing } from './roof-washing'
 import { floorY, inner, stair, stairDoor, top } from './plan'
 
 // Mei's roof in 1989: the patched deck, the stair head with its door and water tank, parapet wear and what the
@@ -168,6 +169,8 @@ export function roofFittings(parent: T.Group) {
   }
   place(tray, crate[0], crate[2], 0, .386)
   shade(crate[0], crate[2], .55, .45)
+
+  roofWashing(g, y)
 
   // South-east corner: washing day under the lines.
   place(pail('#b0493c', .17, .26), -1.79, 2.84, 2.1)
