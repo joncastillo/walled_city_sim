@@ -3,6 +3,7 @@ import { box, random, rod, wire } from '../../../../../engine/objects'
 import { about, tag } from '../../../../../engine/tag'
 import { tier } from '../../../../../engine/quality'
 import { canvasMap } from '../../../../../materials/canvas-map'
+import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { barredBalcony, paintedSteel } from '../../../../../components/architecture/barred-balcony'
 import { enclosedBalcony } from '../../../../../components/architecture/enclosed-balcony'
@@ -158,18 +159,59 @@ function cagedBalcony(o: T.Group) {
   // A pale cloth over the front rail.
   garment(o, -.45, 1.08, d + .02, .24, .86, '#c4b59a', 'trousers')
   box(o, [-.45, 1.094, d], [.25, .022, .066], flat('#c4b59a', .95))
-  // The side cage at the right end: what has no other place to go.
-  for (const x of [.6, 1.0]) rod(o, [x, .122, .5], [x, 2.4, .5], .012, flat('#55605a', .6, .5), 6)
-  for (const y of [.72, 1.34, 1.9]) box(o, [.8, y, .26], [.44, .022, .48], flat('#59645c', .7, .4))
-  for (let i = 0; i < 12; i++) {
-    const shelf = [.122, .731, 1.351, 1.911][i % 4], bw = .07 + r() * .045, bh = .09 + r() * .22
-    box(o, [.66 + (i % 3) * .13, shelf + bh / 2, .16 + r() * .2], [bw, bh, .14 + r() * .12],
-      flat(['#8a7a5a', '#a89a78', '#4a6a78', '#7a3a2a', '#b8b4a4', '#5a5248'][Math.floor(r() * 6)], .9))
-  }
-  // The green sheet at the foot of the end cage.
-  box(o, [.78, .66, d + .016], [.46, .9, .012], paintedSteel('#5e9a76'))
-  for (const y of [.25, 1.07]) for (const x of [.59, .97]) rod(o, [x, y, d + .022], [x, y, d + .03], .01, flat('#4a3426', .6, .6), 6)
+  sideCage(o, d)
   drip(o, mid, -.07, w * .9, .5, .07)
+}
+
+// The narrow cage that stands out further than its neighbour at the right end (wc-cage, ll-side-cage): pale green
+// bars, orange-brown boards filling the lower part and the back above, a white tube capping it (wc-cage-roof) and a
+// pale blue enamel plate hung inside (wc-blue-item). d is the main cage's depth.
+function sideCage(o: T.Group, d: number) {
+  const x0 = .57, x1 = 1.04, back = d + .03, front = d + .17, mid = (x0 + x1) / 2
+  const green = paintedSteel('#a3c0a2'), white = flat('#d9d7cc', .5, .3), iron = flat('#4a3426', .7, .55)
+  const boards = ['#7a4a2c', '#875634', '#6a3f27', '#7d5030']
+  box(o, [mid, .09, (back + front) / 2 - .002], [x1 - x0 + .02, .06, front - back + .03], flat('#59645c', .75, .3))
+  for (const x of [x0 + .05, x1 - .05]) rod(o, [x, -.2, .014], [x, .058, front - .03], .012, iron, 6)
+  // Upright boards, each cut and faded on its own, with the gaps between them.
+  const r = random(761)
+  for (const [y0, y1, z] of [[.14, .86, front - .03], [1.5, 2.12, back + .012]] as const)
+    for (let i = 0; i < 6; i++) {
+      const top = y1 - r() * .03
+      box(o, [x0 + .035 + i * .08, (y0 + top) / 2, z + r() * .004], [.074, top - y0, .014], aged(boards[Math.floor(r() * 4)]))
+    }
+  for (const y of [.22, .76]) box(o, [mid, y, front - .016], [x1 - x0 - .03, .028, .008], flat('#6d3a22', .85))
+  for (let i = 0; i <= 7; i++) {
+    const x = x0 + (x1 - x0) * i / 7
+    rod(o, [x, .12, front], [x, 2.22, front], i % 7 ? .007 : .014, green, 7)
+  }
+  for (const x of [x0, x1]) {
+    rod(o, [x, .12, back + .06], [x, 2.22, back + .06], .007, green, 7)
+    for (const y of [.14, .9, 1.48, 2.2]) rod(o, [x, y, .014], [x, y, front], .009, green, 6)
+  }
+  for (const y of [.14, .9, 1.48, 2.2]) box(o, [mid, y, front + .009], [x1 - x0 + .02, .026, .01], green)
+  // The white capping tube, a little proud on all sides.
+  const top = 2.27
+  rod(o, [x0 - .025, top, front + .03], [x1 + .025, top, front + .03], .022, white, 10)
+  for (const x of [x0 - .01, x1 + .01]) {
+    rod(o, [x, top, front + .03], [x, top + .02, .014], .018, white, 8)
+    rod(o, [x, 2.2, front], [x, top, front + .03], .01, white, 6)
+  }
+  // The plate hangs by a string from the middle rail, its rim and well catching the light.
+  const enamel = flat('#a9c4d2', .28, .1), py = 1.2, pz = front - .045
+  for (const [radius, depth, z] of [[.088, .012, 0], [.058, .008, .0095]] as const) {
+    const disc = new T.Mesh(new T.CylinderGeometry(radius, radius, depth, 20), enamel)
+    disc.rotation.x = Math.PI / 2
+    disc.position.set(mid + .02, py, pz + z)
+    o.add(disc)
+  }
+  const rim = new T.Mesh(new T.TorusGeometry(.086, .006, 6, 24), flat('#4f6a86', .3, .2))
+  rim.position.set(mid + .02, py, pz + .008)
+  o.add(rim)
+  wire(o, [[mid + .02, py + .086, pz], [mid + .02, 1.34, pz + .02], [mid + .02, 1.48, front]], .0028, '#55483a')
+  // Stored things on the floor behind the boards' top.
+  for (let i = 0; i < 3; i++) box(o, [x0 + .11 + i * .13, .12 + .48 + i % 2 * .06, back + .05], [.1, .96 + i % 2 * .12, .06],
+    aged(['#6e5f46', '#4f4a3e', '#8f8a7a'][i]))
+  drip(o, mid + .06, .06, x1 - x0, .3, front + .019)
 }
 
 function upperBalcony(o: T.Group) {

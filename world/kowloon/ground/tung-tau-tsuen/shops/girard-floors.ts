@@ -195,7 +195,23 @@ export function girardFloors(g: T.Group, cells: Cell[]) {
   on(7, 5, cornerUpper)
   on(7, 6, tower)
   // ll-long-pole-upper: a long pale pole tied across the left tower, clear of its cages.
-  on(9, 4, p => p.add(pole([-1.575, .1, 1.14], [1.575, .2, 1.14], .024, '#cfc9b4')))
+  on(9, 4, p => {
+    p.add(pole([-1.575, .1, 1.14], [1.575, .2, 1.14], .024, '#cfc9b4'))
+    for (const [x, y] of [[-1.25, .11], [1.25, .19]]) {
+      rod(p, [x, .08, .7], [x, y, 1.14], .007, aged('#4a3f34'), 5)
+      box(p, [x, y, 1.14], [.03, .062, .062], aged('#4a3f34'))
+    }
+  })
+  // ll-long-pole-lower and jl-pole: a second long pole under the upper balcony's edge, and a short white one
+  // crossing below its right end. Each is lashed to the slab by two ties.
+  on(9, 3, p => {
+    const tie = aged('#4a3f34')
+    p.add(pole([-1.575, .03, 1.14], [.86, .09, 1.14], .022, '#cfc9b4'), pole([.9, -.1, 1.2], [1.555, .04, 1.2], .026, '#e2dfd2'))
+    for (const [x, y, z] of [[-1.3, .037, 1.14], [.6, .084, 1.14], [1.0, -.079, 1.2], [1.45, .018, 1.2]]) {
+      rod(p, [x, .06, .9], [x, y, z], .007, tie, 5)
+      box(p, [x, y, z], [.03, .062, .062], tie)
+    }
+  })
   // nx-rusty-shaft: up the right tower, from the fourth floor shown to under the seventh, ahead of its pipes.
   on(7, 4, p => p.add(riser(1.1, 1.52, .02, 8.0, .22, .5, 771)))
   // cables-general and cables-right: thin black runs sagging between arms at the bay edges, outside every cage.
