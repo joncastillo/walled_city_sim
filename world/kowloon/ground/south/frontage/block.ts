@@ -7,7 +7,7 @@ import { painted } from '../../../../../materials/painted'
 import { shanty, waterTank } from '../../../../../components/architecture/rooftop'
 import { enamel } from '../../../../../components/signs/enamel'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { dressBlock, type Flat } from './block-dressing'
+import { dressBlock, type Flat, type Roof } from './block-dressing'
 
 // Boards for clinics, dentists, herbalists and tea rooms. Their textures are shared by every copy.
 const boards = [
@@ -61,7 +61,7 @@ export function block() {
   // Each tenant painted their own front: cream, pale green, ochre, blue-grey and old pink, as in city4.
   const finishes = ['#b9ad8c','#6f9478','#b09064','#7d909a','#a98678']
     .map((tint,i)=>wallFinish('exterior',25+i,tint,.65+i*.09))
-  const flats: Flat[] = []
+  const flats: Flat[] = [], roofs: Roof[] = []
   for (let col = 0; col < 7; col++) {
     const height = [10, 11, 12, 10, 13, 13, 10][col],
       x = (col - 3) * 3.4
@@ -92,7 +92,7 @@ export function block() {
           box(bay, [sx, 2.1 + scrap() * .5, .045], [sw, sh, .035], sheets)
         }
         const w = 1.24+r()*.94, dx = r()*.45-.22
-        flats[flats.length - 1].window = { dx, width: w }
+        flats[flats.length - 1].window = { dx, width: w, finish }
         box(bay,[dx,1.61,.032],[w,1.37,.085],'#202322')
         for (let j=0;j<3;j++) {
           const center = dx + (j-1)*w/3
@@ -106,6 +106,7 @@ export function block() {
     const roof = height * 2.9
     box(facade, [x, roof, depth - 1.73], [3.4, 0.28, 5.9], finishes[2])
     box(facade, [x, roof / 2, depth - 2.4], [3.4, roof, 4.38], finishes[0])
+    roofs.push({ x, y: roof + .14, z: depth, finish: finishes[col % 5] })
     if (col % 2 === 0 || r() > .4) {
       const tank = waterTank(col * 13 + 5)
       tank.scale.setScalar(1.25)
@@ -131,7 +132,15 @@ export function block() {
       facade.add(board)
       rod(facade, [board.position.x, board.position.y + .6, depth + .05], [board.position.x, board.position.y + .6, board.position.z], .012, '#2a2926', 5)
     }
+    // The rain stack: a hopper at the roof, a socket joint each storey and a strap holding it to the wall.
     rod(facade, [x + 1.66, 0, depth + 0.18], [x + 1.66, roof, depth + 0.18], 0.069, '#735446')
+    box(facade, [x + 1.59, roof - .26, depth + .18], [.21, .24, .22], '#5e463b')
+    for (let floor = 0; floor < height; floor++) {
+      const at = floor * 2.9
+      rod(facade, [x + 1.66, at + .24, depth + .18], [x + 1.66, at + .36, depth + .18], .084, '#5e463b', 8)
+      box(facade, [x + 1.66, at + 1.55, depth + .18], [.17, .035, .16], '#332f29')
+      box(facade, [x + 1.66, at + 1.55, depth + .06], [.035, .035, .12], '#332f29')
+    }
     for (let a = 0; a < 3; a++) {
       const px = x + r() * 3 - 1.5,
         y = roof + 0.85 + r() * 2.67,
@@ -156,6 +165,6 @@ export function block() {
   }
   const plants = new T.Mesh(mergeGeometries(pots)!, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
   facade.add(plants)
-  dressBlock(facade, flats, cement)
+  dressBlock(facade, flats, roofs, cement)
   return facade
 }

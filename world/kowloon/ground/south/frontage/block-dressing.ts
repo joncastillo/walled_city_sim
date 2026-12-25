@@ -1,5 +1,6 @@
 // What has gathered on the far block since it went up: floor lips, rain stains, air conditioners, drain branches,
-// slack cables and rooms with the light on. Placement and colours are inferred from the street photographs.
+// slack cables, rooms with the light on, window surrounds, roof parapets and pipe fixings. Placement and colours
+// are inferred from the street photographs.
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { windowAircons } from '../../../../../components/household/window-aircon'
@@ -7,7 +8,36 @@ import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
 
 // One flat of the block: its centre, the floor it stands on, the face of its wall, and whether it is a plain repair.
-export type Flat = { x: number, y: number, z: number, patched: boolean, window?: { dx: number, width: number } }
+export type Flat = { x: number, y: number, z: number, patched: boolean,
+  window?: { dx: number, width: number, finish: T.Material } }
+// One column's roof: its centre, the top of its roof slab, the face of its wall, and its paint.
+export type Roof = { x: number, y: number, z: number, finish: T.Material }
+
+// Jambs and head standing proud of the glass, so the window sits back in the wall, and the thin painted frame.
+function windowSurround(g: T.Group, x: number, y: number, z: number, width: number, finish: T.Material) {
+  for (const side of [-1, 1]) box(g, [x + side * (width / 2 + .035), y + 1.625, z + .065], [.07, 1.34, .13], finish)
+  box(g, [x, y + 2.34, z + .075], [width + .2, .09, .15], finish)
+  for (const side of [-1, 1]) box(g, [x + side * width / 6, y + 1.61, z + .11], [.035, 1.33, .03], '#777766')
+  box(g, [x, y + .975, z + .11], [width, .045, .03], '#777766')
+}
+
+// The thin concrete hood over a window, tipped to throw the rain clear.
+function windowHood(g: T.Group, x: number, y: number, z: number, width: number, concrete: T.Material) {
+  box(g, [x, y + 2.415, z + .17], [width + .34, .05, .36], concrete).rotation.x = .12
+}
+
+// The parapet round the front of a roof, its coping, and the deck's overflow spout.
+function parapet(g: T.Group, { x, y, z, finish }: Roof, concrete: T.Material) {
+  const front = z + 1.15, back = z - 2.6
+  box(g, [x, y + .37, front], [3.36, .74, .11], finish)
+  box(g, [x, y + .765, front], [3.38, .06, .18], concrete)
+  for (const side of [-1, 1]) {
+    const at = x + side * 1.625, length = front - .055 - back
+    box(g, [at, y + .37, back + length / 2], [.11, .74, length], finish)
+    box(g, [at, y + .765, back + (length - .035) / 2], [.14, .06, length - .035], concrete)
+  }
+  rod(g, [x + 1.34, y + .06, front - .02], [x + 1.34, y + .025, front + .2], .035, '#4d5450', 6)
+}
 
 // The welded window cage a family bolts out from a bare wall, with its tin lid and whatever is stood in it.
 function windowCage(g: T.Group, r: () => number, x: number, y: number, z: number, width: number) {
@@ -88,16 +118,25 @@ function quarter(width: number, height: number, strip: number, x: number, y: num
   return plane.translate(x, y, z)
 }
 
-export function dressBlock(g: T.Group, flats: Flat[], concrete: T.Material) {
-  const r = random(8123)
+export function dressBlock(g: T.Group, flats: Flat[], roofs: Roof[], concrete: T.Material) {
+  const r = random(8123), hood = random(6121), runs = random(2939)
   const stains: T.BufferGeometry[] = [], rooms: T.BufferGeometry[] = []
   const aircon = windowAircons(true)
   const pipe = '#4d5450', rust = '#6a4330', cable = '#161713'
+  for (const roof of roofs) {
+    parapet(g, roof, concrete)
+    // Rain runs off the coping and, darker, from under the spout.
+    const tall = .45 + runs() * .25
+    stains.push(quarter(3.2, tall, runs() < .6 ? 0 : 3, roof.x, roof.y + .735 - tall / 2, roof.z + 1.208))
+    // The slab is .28 thick; the green run stops at its lower edge.
+    stains.push(quarter(.3, .28, 2, roof.x + 1.34, roof.y - .14, roof.z + 1.224))
+  }
   for (const [i, flat] of flats.entries()) {
     const { x, y, z, patched } = flat
+    let cooled = false
     // The floor slab shows its edge, and the rain runs off it down the storey below.
     box(g, [x, y - .03, z + .02], [3.4, .15, .1], concrete)
-    if (y > 0) stains.push(quarter(3.3, .7 + r() * 1.5, r() < .55 ? 0 : r() < .5 ? 2 : 3, x, 0, z + .074))
+    if (y > 0) stains.push(quarter(3.3, .7 + r() * 1.5, r() < .55 ? 0 : r() < .5 ? 2 : 3, x, 0, z + .004))
     if (y > 0) {
       const last = stains[stains.length - 1]
       last.computeBoundingBox()
@@ -107,29 +146,33 @@ export function dressBlock(g: T.Group, flats: Flat[], concrete: T.Material) {
     for (const side of [-1, 1]) if (r() < .5)
       stains.push(quarter(.26, 1 + r() * 1.3, r() < .6 ? 1 : 0, x + side * 1.55, y + 1.5 + r() * .4, z + .006))
     if (r() < .2) {
+      cooled = true
       const unit = aircon(i * 37 + 5, r() < .5 ? 'dirty' : 'used')
       unit.scale.set(.82, .82, .7)
       const ax = x + (r() < .5 ? -1 : 1) * (.55 + r() * .5), ay = y + (patched ? 2.45 : 2.27)
       unit.position.set(ax, ay, z + .29)
       g.add(unit)
       for (const dx of [-.24, .24]) rod(g, [ax + dx, ay - .46, z + .01], [ax + dx, ay - .21, z + .36], .012, rust, 4)
-      stains.push(quarter(.5, 1.5, 1, ax, ay - .96, z + .077))
+      stains.push(quarter(.5, 1.5, 1, ax, ay - .96, z + .005))
     }
     // A waste pipe joins the stack at the right of the column.
     if (r() < .38) {
       const at = y + .34 + r() * .3, from = x + .2 + r() * .9
       rod(g, [from, at + .08, z + .09], [x + 1.66, at, z + .16], .036, r() < .5 ? pipe : rust, 6)
       rod(g, [from, at + .08, z + .09], [from, at + .42, z + .05], .036, pipe, 6)
-      stains.push(quarter(.34, .9, 2, from, at - .4, z + .078))
+      stains.push(quarter(.34, .9, 2, from, at - .4, z + .005))
     }
     if (!patched && r() < .3) {
       const bay = Math.floor(r() * 4)
       rooms.push(quarter(.6, 1.18, Math.floor(r() * 4), x + (bay - 1.5) * .69, y + 1.22, z + .108))
     }
     if (flat.window) {
-      const { dx, width } = flat.window
+      const { dx, width, finish } = flat.window
+      windowSurround(g, x + dx, y, z, width, finish)
       if (r() < .35) rooms.push(quarter(width / 3 - .07, 1.22, Math.floor(r() * 4), x + dx + (i % 3 - 1) * width / 3, y + 1.6, z + .097))
+      // A cage brings its own tin lid; an air conditioner leaves no room for a hood.
       if (r() < .65) windowCage(g, r, x + dx, y, z, width)
+      else if (!cooled && hood() < .75) windowHood(g, x + dx, y, z, width, concrete)
     }
     if (r() < .24) {
       // A slack run of television or power cable to the next flat or two.
