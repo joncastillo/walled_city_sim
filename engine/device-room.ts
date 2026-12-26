@@ -5,8 +5,10 @@
 // Past the known room it goes only while the device shows that it has strength to spare: a minute of play with the room full
 // and nearly every frame on time. Then the room grows there and then, by a quarter at a time. A slower phone never gets
 // that far. What was too much once is not tried again.
+// A steady 30 frames a second is enough up to 'tested' while the phone draws its sharp view. An iPhone 14 Pro Max does that,
+// and walked the street with this share on 2026-12-27. More than that takes 60.
 const key = 'area-room', least = .5, step = .1, long = 5 * 60_000
-const grow = 1.25, minute = 60_000, onTime = 24, nearly = .9, half = .5, stepsAVisit = 3
+const grow = 1.25, tested = 2, minute = 60_000, onTime = 24, steady = 36, nearly = .9, half = .5, stepsAVisit = 3
 // Below half, hardly anything but plain boxes is left, and the page as a whole saves little: it holds about 1,000 MB anyway.
 // What was learned with another 'use' is forgotten. Raise it when the game comes to need much less memory than before, or
 // phones stay short of room because of faults that are gone. 2: two leaks were closed on 2026-12-26.
@@ -43,16 +45,19 @@ export function moreRoom() {
   save({ share: next, held: Math.max(held, share), broke: broke === Infinity ? undefined : broke })
 }
 
-// Call every frame with the time and whether the room is about full. After five minutes of that the next visit gets back a
-// step of what a closed page took. Only one step a visit, as only this share has been tried.
+// Call every frame with the time, whether the room is about full, and whether the view is drawn sharp. After five minutes
+// with the room full the next visit gets back a step of what a closed page took. Only one step a visit, as only this share
+// has been tried.
 // 'resize' hears the new share when the room may grow during play, up to 'most', and when it must go back because most
 // frames came late after that.
 export function learnRoom(most = 1, resize?: (share: number) => void) {
-  let played = 0, last = 0, done = false, good = 0, looked = 0, steps = 0
+  let played = 0, last = 0, done = false, steps = 0
+  // Milliseconds since the last look, and how many of them were at 60 frames a second, or at 30.
+  let looked = 0, good = 0, fair = 0
   // From a visit that ended before its minute was over.
   const known = learned()
   if (known.trying) save({ ...known, trying: undefined })
-  function strong() {
+  function strong(most: number) {
     const { share, held = 0, broke = Infinity, trying } = learned(), now = trying ?? share
     const kept = { share: now, held: Math.max(held, now), broke: broke === Infinity ? undefined : broke }
     const next = Math.min(most, now * grow)
@@ -68,7 +73,7 @@ export function learnRoom(most = 1, resize?: (share: number) => void) {
     save({ ...now, trying: undefined })
     resize!(now.share)
   }
-  return (time: number, full: boolean) => {
+  return (time: number, full: boolean, sharp = false) => {
     const gap = time - last
     last = time
     // A long gap is a hidden page, which says nothing.
@@ -77,10 +82,12 @@ export function learnRoom(most = 1, resize?: (share: number) => void) {
     if (resize) {
       looked += gap
       if (gap <= onTime) good += gap
+      if (gap <= (sharp ? steady : onTime)) fair += gap
       if (looked >= minute) {
-        if (good >= looked * nearly) strong()
-        else if (good < looked * half) weak()
-        looked = good = 0
+        if (good >= looked * nearly) strong(most)
+        else if (fair >= looked * nearly) strong(Math.min(most, tested))
+        else if (fair < looked * half) weak()
+        looked = good = fair = 0
       }
     }
     if (done || played < long) return

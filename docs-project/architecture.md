@@ -555,7 +555,8 @@ reports it.
   less memory, so that phones forget limits from older versions.
 - A phone with strength to spare gets more than `readyRoom`, up to the whole
   street. After a minute with the room full and nine frames in ten on time, the
-  room grows by a quarter during play, at most three times a visit. It goes
+  room grows by a quarter during play, at most three times a visit. On time is
+  60 a second, or 30 in the sharp view up to twice `readyRoom`. It goes
   back if most frames come late after that. A share is kept once it has lasted
   a minute, and one that closed the page is not tried again. An iPhone 14 Pro
   Max walked the street with 300 MB on 2026-12-27; the page took 1,470 MB, and

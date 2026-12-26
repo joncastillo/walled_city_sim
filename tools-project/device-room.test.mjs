@@ -118,3 +118,13 @@ test('where frames come late after it grew, the room goes back and is not tried 
   assert.equal(heard.length, 2)
   near(roomShare(), 1)
 })
+
+test('a steady 30 frames a second in the sharp view is enough up to the share that was tested', () => {
+  const heard = [], learn = learnRoom(8, share => heard.push(share)), again = learnRoom(8, share => heard.push(share))
+  const play = (learn, from, count) => { let t = from; for (; t <= from + count * 60_000; t += 33) learn(t, true, true); return t }
+  play(learn, 0, 12)
+  assert.deepEqual(heard, [1.25, 1.25 ** 2, 1.25 ** 3])
+  play(again, 0, 12)
+  assert.equal(heard.length, 3)
+  near(roomShare(), 1.25 ** 3)
+})

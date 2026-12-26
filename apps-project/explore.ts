@@ -367,7 +367,7 @@ export async function explore(
     camera.getWorldDirection(looks)
     const flat = Math.hypot(looks.x, looks.z) || 1, at = { x: pos.x, y: pos.y, z: pos.z, faceX: looks.x / flat, faceZ: looks.z / flat }
     ahead.update(at, performance.now())
-    learn?.(performance.now(), ahead.full())
+    learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => !!roots.get(id)?.visible)
     updateFloors(pos.y)
     attend(time,dt,pos)

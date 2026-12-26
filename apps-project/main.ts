@@ -275,6 +275,7 @@ export async function start() {
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
       setRatio(Math.min(devicePixelRatio, adaptive.ratio), adaptive.maxPixels)
+    scene.userData.sharpView = !!adaptive && adaptive.ratio >= 2
     if (viewScaling && previous && viewScaling.sample(document.hidden ? 0 : ms - previous, scriptMs, pace.frameMs))
       setRatio(fullRatio * viewScaling.share, fullPixels * viewScaling.share ** 2)
     measure?.begin()
