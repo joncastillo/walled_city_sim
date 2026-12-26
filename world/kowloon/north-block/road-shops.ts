@@ -66,7 +66,7 @@ export function roadShops(scene: T.Scene, root: T.Group, blockers: Block[], free
     const [name, make, who, clothes, turn, raised] = fronts[trade], front = new T.Group()
     make(kit(front), bay.w)
     // The keeper stands at the open end of the display, turned a little toward the goods.
-    const keeper = person(who, clothes)
+    const keeper = person(who, { ...clothes, face: name === 'road-shop-grocer' ? 'north-shop-grocer' : name.replace('road-', 'north-') + '-keeper' })
     keeper.model.position.set(bay.w / 2 - .28, .09, .6)
     keeper.model.rotation.y = Math.PI + turn
     keeper.bones.elbowL.rotation.x = .25

@@ -1,0 +1,90 @@
+// A face that belongs to one person: a picture for the head and the moved points of head, eyes and mouth, made by
+// tools-project/faces/pack.py. Both are fetched when the camera first comes close, so people never visited cost
+// nothing. Low graphics keeps the cast's heads.
+import * as T from 'three'
+import { tier } from '../../../engine/quality'
+import { closableLids } from './lids'
+import seats from '../faces/seats.json'
+
+const pictures = import.meta.glob('../faces/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const points = import.meta.glob('../faces/*.bin', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+// Metres. Further off a face is a few pixels, and the cast's own will do.
+const NEAR = 6
+const loading = new Map<string, Promise<readonly [T.Texture, Float32Array]>>()
+
+function load(id: string) {
+  let found = loading.get(id)
+  if (!found) {
+    found = Promise.all([
+      new T.TextureLoader().loadAsync(pictures[`../faces/face-${id}.webp`]).then(map => {
+        // Below high graphics the picture is halved: a quarter of the memory.
+        if (tier !== 'high') {
+          const small = document.createElement('canvas')
+          small.width = small.height = 512
+          small.getContext('2d')!.drawImage(map.image as CanvasImageSource, 0, 0, 512, 512)
+          map.image = small
+        }
+        map.flipY = false
+        map.colorSpace = T.SRGBColorSpace
+        map.anisotropy = 4
+        return map
+      }),
+      fetch(points[`../faces/face-${id}.bin`]).then(answer => answer.arrayBuffer()).then(data => new Float32Array(data)),
+    ])
+    loading.set(id, found)
+  }
+  return found
+}
+
+// The person placed by one piece of furniture in Mei's building: seats.json names them by kind and place.
+export function seatFace(kind: string, x: number, z: number, y: number, piece: T.Object3D) {
+  // Placed as the building places them, floor by floor (tools-project/faces/seats.mjs writes the list).
+  const named = seats as Record<string, string>
+  const id = named[`${kind}@${x.toFixed(2)},${z.toFixed(2)}@${Math.round(y)}`]
+  if (!id) return
+  const found: Partial<Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>> = {}
+  piece.traverse(part => {
+    const slot = /(Head|Eyes|Mouth)$/.exec(part.name)?.[1] as 'Head' | 'Eyes' | 'Mouth' | undefined
+    if (slot && part instanceof T.Mesh) found[slot] = part
+  })
+  if (found.Head && found.Eyes && found.Mouth) wearFace(id, found as Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>)
+}
+
+// Give the head, eyes and mouth of one figure its own face. The parts are those of one cast figure.
+export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>) {
+  if (tier === 'low' || !pictures[`../faces/face-${id}.webp`]) return
+  parts.Head.userData.face = id
+  let asked = false, frames = 0, since = 0, last = 0
+  const here = new T.Vector3(), eye = new T.Vector3()
+  // The head may already move its owner as it is drawn (room-people/live.ts): that goes on.
+  const before = parts.Head.onBeforeRender
+  parts.Head.onBeforeRender = (...drawn) => {
+    before.apply(parts.Head, drawn)
+    // Only people close by: the whole building is drawn once at start-up, from far off.
+    if (asked || eye.setFromMatrixPosition(drawn[2].matrixWorld).distanceTo(parts.Head.getWorldPosition(here)) > NEAR) return
+    // And only once they stay in view: warming up the graphics draws every room close up, once or twice.
+    const now = performance.now()
+    if (now - last > 500) { frames = 0; since = now }
+    last = now
+    if (++frames < 20 || now - since < 1000) return
+    asked = true
+    void load(id).then(([map, moved]) => {
+      const meshes = [parts.Head, parts.Eyes, parts.Mouth]
+      // A lighter copy of the cast has other points: it takes the picture and keeps its own shape.
+      if (meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count * 3, 0) === moved.length) {
+        let at = 0
+        for (const mesh of meshes) {
+          const geometry = mesh.geometry.clone(), count = geometry.attributes.position.count * 3
+          geometry.setAttribute('position', new T.BufferAttribute(moved.slice(at, at += count), 3))
+          mesh.geometry = geometry
+        }
+      }
+      const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
+      const blink = parts.Head.morphTargetDictionary?.blink
+      const shown = blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
+      if (look.emissiveMap === look.map) look.emissiveMap = shown
+      look.map = shown
+      look.map.userData.tierSized = true
+    })
+  }
+}

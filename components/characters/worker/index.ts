@@ -61,9 +61,9 @@ const keeperDay: Action[] = [
   } },
 ]
 
-export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58), name: PersonName = seated ? 'keeper' : 'barber') {
+export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58), name: PersonName = seated ? 'keeper' : 'barber', face?: string) {
   const self = person(name,
-    seated ? { top: '#6f8b80', bottom: '#4a4650' } : { top: '#e6dfcf', bottom: '#37353a', rolled: true })
+    seated ? { top: '#6f8b80', bottom: '#4a4650', face } : { top: '#e6dfcf', bottom: '#37353a', rolled: true, face })
   const { model, bones } = self
   const day = routine(seated ? keeperDay : barberDay(work))
   const height = bones.hips.position.y, hips = seated ? .665 : height - .012

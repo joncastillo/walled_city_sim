@@ -114,7 +114,7 @@ function turnedCuffs(child: Person) {
 
 export function wrappingGirl({ seat = .4, reach = .31, high = .725 } = {}) {
   const x = -.07, z = .04
-  const { g, self } = figure('mum', 'girl wrapping sweets', .84, { top: '#eeece4', jacket: '#eceae2', bottom: '#e6e4dc', shoes: '#121010' }, x, z, -Math.PI / 2)
+  const { g, self } = figure('mum', 'girl wrapping sweets', .84, { top: '#eeece4', jacket: '#eceae2', bottom: '#e6e4dc', shoes: '#121010', face: 'wrapping-girl' }, x, z, -Math.PI / 2)
   const { bones } = self, { at, turn, yaw } = frame(g)
   // A child's head is large for the body.
   bones.head.scale.setScalar(1.09)
@@ -157,7 +157,7 @@ export function wrappingGirl({ seat = .4, reach = .31, high = .725 } = {}) {
 
 function woman() {
   const x = -.01, z = -.72
-  const { g, self } = figure('clerk', 'woman wrapping sweets', .98, { jacket: '#aeadce', bottom: '#34508c', shoes: '#1a1614' }, x, z, -2.0)
+  const { g, self } = figure('clerk', 'woman wrapping sweets', .98, { jacket: '#aeadce', bottom: '#34508c', shoes: '#1a1614', face: 'wrapping-woman' }, x, z, -2.0)
   const { bones } = self, { at, turn } = frame(g)
   perm(bones.head)
   const piece = new T.Mesh(new T.IcosahedronGeometry(.018, 1), paper)

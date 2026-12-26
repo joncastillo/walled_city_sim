@@ -74,9 +74,10 @@ function drapeOver(geometry:T.BufferGeometry,balls:{at:T.Vector3,r:number}[],ove
 }
 
 // Seated silhouette under a cape, with feet on a 22 cm footplate.
-export function customer(){
+// face: another customer's (components/characters/faces), for the second salon.
+export function customer(face?:string){
   const model=new T.Group()
-  const self=person('customer', {}, ownHeads.customer)
+  const self=person('customer', { face }, face ? undefined : ownHeads.customer)
   const {head:neck,chin}=self.bones
   const cloth='#b68c8a'
   for(const s of [-1,1]){

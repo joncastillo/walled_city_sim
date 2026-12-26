@@ -27,7 +27,7 @@ export const tobaccoFigures = () => loadPeople()
 
 // The child sitting up on the freezer lid, one knee drawn up to look at it.
 function sitter(g: T.Group) {
-  const child = person('mei', { top: '#d8d4c4', bottom: '#b88a68' })
+  const child = person('mei', { top: '#d8d4c4', bottom: '#b88a68', face: 'tobacco-child' })
   child.model.scale.setScalar(.82)
   child.model.position.set(-.48, .44, -.93)
   child.model.rotation.y = Math.PI + .55

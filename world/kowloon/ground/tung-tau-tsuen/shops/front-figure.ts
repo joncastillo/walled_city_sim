@@ -29,7 +29,8 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   const seed = n + 1
   clothes = { ...clothes, ...lookFor(who, seed) }
   // The clinic's figures are not loaded on every tier; Mum stands in for them.
-  try { body = person(who, clothes) } catch { body = person(who === 'boy' ? 'clerk' : 'mum', clothes) }
+  // Their own face (components/characters/faces); a stand-in body keeps the cast's.
+  try { body = person(who, { ...clothes, face: 'street-' + id }) } catch { body = person(who === 'boy' ? 'clerk' : 'mum', clothes) }
   const holder = new T.Group(), { model, bones } = body
   holder.add(model)
   const [wide, high, deep] = buildFor(who, seed), girth = extra.girth ?? 1

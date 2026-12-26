@@ -130,7 +130,7 @@ export function cornerStore(w: number) {
     else { const b = k.add(new T.SphereGeometry(.13, 12, 8).scale(1, 1.5, .5), bag, x, 2.0, 1.0); b.rotation.y = i * .7 }
   }
   // The keeper, on a stool between cooler and crates.
-  const keeper = person('keeper', { top: '#d7d3c6', bottom: '#3a3a40', vest: 'trousers' })
+  const keeper = person('keeper', { top: '#d7d3c6', bottom: '#3a3a40', vest: 'trousers', face: 'north-corner-store-keeper' })
   keeper.model.position.set(.72, .09, .34); keeper.model.rotation.y = Math.PI - .3
   keeper.bones.elbowR.rotation.x = .3; keeper.bones.elbowL.rotation.x = .18
   g.add(keeper.model)

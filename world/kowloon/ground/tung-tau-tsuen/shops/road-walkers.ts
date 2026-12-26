@@ -7,7 +7,7 @@ import { contactShadow } from '../../../../../components/vehicles/contact-shadow
 // dark purple trousers, one forearm raised. The face is the project's cast. Feet on y 0, facing -Z.
 export function raisedArmWalker() {
   const seed = 71
-  const body = person('porter', { ownSkin: true, vest: 'trousers', top: '#e8e5dc', bottom: '#33283d', ...lookFor('porter', seed) })
+  const body = person('porter', { ownSkin: true, vest: 'trousers', top: '#e8e5dc', bottom: '#33283d', ...lookFor('porter', seed), face: 'street-raised-arm-walker' })
   const holder = new T.Group(), { model, bones } = body
   holder.add(model)
   model.scale.setScalar(.97)

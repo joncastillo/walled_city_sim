@@ -31,7 +31,7 @@ function follower(stiff: number) {
 }
 
 export function readingMum(scene: T.Scene) {
-  const mum = person('mum', { top: '#9aa59f', bottom: '#3f4047' })
+  const mum = person('mum', { top: '#9aa59f', bottom: '#3f4047', face: 'mei-mum' })
   const { model, bones } = mum
   const [a,b,c,d] = tvSeats[0]
   model.position.set((a+b)/2, homeY, (c+d)/2)
