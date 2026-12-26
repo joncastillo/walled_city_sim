@@ -2,7 +2,10 @@ import * as T from 'three'
 
 // Joins many pieces that share a look into one list of points, in world metres. A piece is a mesh, one of the copies
 // of a repeated mesh, or the part of a mesh that one of its materials covers.
-export type Piece = { geometry: T.BufferGeometry, matrix: T.Matrix4, start: number, count: number }
+export type Piece = {
+  geometry: T.BufferGeometry, matrix: T.Matrix4, start: number, count: number,
+  tint?: T.Color, vertexColors?: boolean,
+}
 export type Shape = {
   position: Float32Array, normal: Float32Array, uv?: Float32Array, lightUv?: Float32Array, color?: Float32Array, index: Uint32Array,
   min: number[], max: number[],
@@ -60,9 +63,16 @@ export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean, li
           lightUv[n * 2 + 1] = want.light!.flip ? 1 - fromLight.getY(v) : fromLight.getY(v)
         }
         if (color) {
-          color[n * 4 + 3] = 1
-          if (fromColor) for (let i = 0; i < fromColor.itemSize; i++) color[n * 4 + i] = fromColor.getComponent(v, i)
-          else color.fill(1, n * 4, n * 4 + 3)
+          const at = n * 4
+          color.fill(1, at, at + 4)
+          if (fromColor && piece.vertexColors !== false) {
+            for (let i = 0; i < Math.min(4, fromColor.itemSize); i++) color[at + i] = fromColor.getComponent(v, i)
+          }
+          if (piece.tint) {
+            color[at] *= piece.tint.r
+            color[at + 1] *= piece.tint.g
+            color[at + 2] *= piece.tint.b
+          }
         }
       }
       const inTriangle = k % 3

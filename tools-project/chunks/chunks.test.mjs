@@ -93,6 +93,28 @@ test('a room lamp is listed at full power while the game has it off', () => {
   assert.equal(second.fill, true)
 })
 
+test('instance tints survive the static export and multiply enabled vertex colours', () => {
+  const geometry = new T.BoxGeometry(1, 1, 1)
+  const colors = new Float32Array(geometry.attributes.position.count * 3)
+  for (let i = 0; i < colors.length; i += 3) colors.set([.5, .25, .75], i)
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
+  for (const vertexColors of [false, true]) {
+    const root = new T.Group()
+    const instances = new T.InstancedMesh(geometry, new T.MeshStandardMaterial({ vertexColors }), 2)
+    instances.setMatrixAt(0, new T.Matrix4().makeTranslation(1, 0, 0))
+    instances.setMatrixAt(1, new T.Matrix4().makeTranslation(3, 0, 0))
+    instances.setColorAt(0, new T.Color(.25, .5, 1))
+    instances.setColorAt(1, new T.Color(1, .25, .5))
+    root.add(instances)
+    const groups = [...collect(root, 8).get('0_0_0').groups.values()]
+    assert.equal(groups.length, 1)
+    assert.equal(groups[0].look.vertexColors, true)
+    const shape = merge(groups[0].pieces, { color: true })
+    assert.deepEqual([...shape.color.slice(0, 4)], vertexColors ? [.125, .125, .75, 1] : [.25, .5, 1, 1])
+    assert.deepEqual([...shape.color.slice(96, 100)], vertexColors ? [.5, .0625, .375, 1] : [1, .25, .5, 1])
+  }
+})
+
 test('the scene is sorted into cubes, by look, without people or view-dependent objects', () => {
   const root = new T.Group(), paint = new T.MeshStandardMaterial({ color: '#804020' }), box = new T.BoxGeometry(1, 1, 1)
   const add = (x, more = {}) => root.add(Object.assign(new T.Mesh(box, paint), more)).children.at(-1).position.set(x, .5, 0)

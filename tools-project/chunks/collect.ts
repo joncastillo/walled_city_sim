@@ -12,14 +12,17 @@ type Any = Record<string, any>
 
 export function collect(root: T.Object3D, size: number, keep: (centre: T.Vector3) => boolean = () => true) {
   const cells = new Map<string, Cell>(), box = new T.Box3(), centre = new T.Vector3(), looks = new Map<T.Material, [Look, string] | null>()
-  function lookFor(material: T.Material) {
-    if (!looks.has(material)) {
+  const tintedLooks = new Map<T.Material, [Look, string] | null>()
+  function lookFor(material: T.Material, tinted: boolean) {
+    const known = tinted ? tintedLooks : looks
+    if (!known.has(material)) {
       const look = lookOf(material)
-      looks.set(material, look ? [look, lookKey(look, pictureId)] : null)
+      if (look && tinted) look.vertexColors = true
+      known.set(material, look ? [look, lookKey(look, pictureId)] : null)
     }
-    return looks.get(material)
+    return known.get(material)
   }
-  function place(mesh: T.Mesh, matrix: T.Matrix4) {
+  function place(mesh: T.Mesh, matrix: T.Matrix4, tint?: T.Color) {
     const geometry = mesh.geometry, all = geometry.index ? geometry.index.count : geometry.attributes.position.count
     if (!geometry.boundingBox) geometry.computeBoundingBox()
     box.copy(geometry.boundingBox!).applyMatrix4(matrix).getCenter(centre)
@@ -29,13 +32,14 @@ export function collect(root: T.Object3D, size: number, keep: (centre: T.Vector3
     const cell = cells.get(id)!, materials = [mesh.material].flat(), range = geometry.drawRange
     const spans = Array.isArray(mesh.material) && geometry.groups.length ? geometry.groups : [{ start: 0, count: all, materialIndex: 0 }]
     for (const span of spans) {
-      const found = materials[span.materialIndex ?? 0] && lookFor(materials[span.materialIndex ?? 0])
+      const material = materials[span.materialIndex ?? 0]
+      const found = material && lookFor(material, !!tint)
       if (!found) continue
       const start = Math.max(span.start, range.start), end = Math.min(span.start + span.count, range.start + range.count, all)
       const count = Math.floor((end - start) / 3) * 3
       if (count <= 0) continue
       if (!cell.groups.has(found[1])) cell.groups.set(found[1], { look: found[0], pieces: [] })
-      cell.groups.get(found[1])!.pieces.push({ geometry, matrix, start, count })
+      cell.groups.get(found[1])!.pieces.push({ geometry, matrix, start, count, tint, vertexColors: material.vertexColors })
       cell.triangles += count / 3
     }
   }
@@ -48,7 +52,9 @@ export function collect(root: T.Object3D, size: number, keep: (centre: T.Vector3
       else for (let i = 0; i < mesh.count; i++) {
         const copy = new T.Matrix4()
         mesh.getMatrixAt(i, copy)
-        place(mesh, copy.premultiply(mesh.matrixWorld))
+        const tint = mesh.instanceColor ? new T.Color() : undefined
+        if (tint) mesh.getColorAt(i, tint)
+        place(mesh, copy.premultiply(mesh.matrixWorld), tint)
       }
     }
     for (const child of node.children) walk(child)
