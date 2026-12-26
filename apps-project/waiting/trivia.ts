@@ -33,5 +33,5 @@ export const questions: Question[] = [
   { ask: 'How big was a typical flat?', answers: ['23 square metres', '230 square metres', 'A football pitch', 'Yes'],
     fact: 'About 23 square metres, so people added balconies and rooftop rooms.' },
   { ask: 'What barely reached the bottom alleys?', answers: ['Sunlight', 'Noodles', 'Gossip', 'Gravity'],
-    fact: 'The buildings stood so close that lamps burned down there all day.' },
+    fact: 'The buildings stood so close that some alleys had fluorescent lamps instead.' },
 ]
