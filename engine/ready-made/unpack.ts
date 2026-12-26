@@ -65,7 +65,10 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
     const look = apart ? String(made++) : JSON.stringify([finish, finish.shader !== undefined && contents.shaders[finish.shader].key],
       (key, value) => key === 'shader' ? undefined : typeof value?.texture === 'number' ? names[value.texture] : value)
     let one = alike.get(look)
-    if (!one) alike.set(look, one = { users: 0, material: materialOf(finish) })
+    if (!one) {
+      alike.set(look, one = { users: 0, material: materialOf(finish) })
+      worn.add(one.material)
+    }
     one.users++
     looks.push(look)
     return one.material
@@ -153,6 +156,9 @@ function live(name: string): T.IUniform {
 const shared = new Map<string, { users: number, texture: Promise<T.Texture> }>()
 // Materials by all that is said of them in the files. One goes with its last part, as its pictures do.
 const alike = new Map<string, { users: number, material: T.Material }>()
+// Those that a part still wears, also one that is ready but not in the scene yet.
+const worn = new Set<T.Material>()
+export const isWorn = (material: T.Material) => worn.has(material)
 const held = new WeakMap<T.Object3D, { names: string[], looks: string[] }>()
 const apart = new URLSearchParams(globalThis.location?.search).get('finishes') === 'own'
 let made = 0
@@ -161,7 +167,9 @@ let made = 0
 export function forget(root: T.Object3D) {
   for (const look of held.get(root)?.looks ?? []) {
     const one = alike.get(look)!
-    if (!--one.users) alike.delete(look)
+    if (--one.users) continue
+    alike.delete(look)
+    worn.delete(one.material)
   }
   for (const name of held.get(root)?.names ?? []) {
     const one = shared.get(name)!

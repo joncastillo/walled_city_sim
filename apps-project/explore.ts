@@ -236,7 +236,7 @@ export async function explore(
     if (ready) {
       ready.forget(root)
       if ('file' in area) emptyShapes(root)
-      leaveShaders(root)
+      leaveShaders(root, ready.isWorn)
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })

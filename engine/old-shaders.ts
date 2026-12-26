@@ -15,10 +15,13 @@ export function limitShaders(to: T.WebGLRenderer, most: number) {
   limit = most
 }
 
-// Call with a part that has left the scene for good. Only for materials that nothing else wears.
-export function leaveShaders(root: T.Object3D) {
+// Call with a part that has left the scene for good. 'worn' says which materials another part still wears. Those stay as
+// they are: the alley's floor went navy each time a piece with the same finish was let go (2026-12-26).
+export function leaveShaders(root: T.Object3D, worn: (material: T.Material) => boolean = () => false) {
   if (!renderer || limit === Infinity) return
-  root.traverse(one => { for (const material of [(one as T.Mesh).material ?? []].flat()) waiting.add(material) })
+  root.traverse(one => {
+    for (const material of [(one as T.Mesh).material ?? []].flat()) if (!worn(material)) waiting.add(material)
+  })
   // Only the shader is worth keeping, and not the pictures.
   for (const material of [...waiting].reverse()) {
     if (stripped.has(material)) break

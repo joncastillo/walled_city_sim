@@ -5,7 +5,7 @@ import { emptyShapes } from '../let-go'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
 import { simpleStreet } from './simple'
-import { forget, unpack } from './unpack'
+import { forget, isWorn, unpack } from './unpack'
 import { unzipped } from './unzip'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
@@ -142,7 +142,7 @@ export async function readyWorld() {
     },
     build: (area: ReadyArea) => 'file' in area ? piece(area.file) : bringAlive(area.alive),
     // After letGo: what it held is read from the file again when it returns.
-    forget,
+    forget, isWorn,
     walls: walls.map(([axis, area, ...box]): Panel => ({ axis: axis as Panel['axis'], area: area as number, score: 0,
       bounds: new T.Box3(new T.Vector3().fromArray(box as number[]), new T.Vector3().fromArray(box as number[], 3)) })),
   }
