@@ -14,7 +14,7 @@ const post = (answer: Answer) =>
 
 // Mean see-through of small patches: one clear point in 200 still shows.
 function clear(image: ImageBitmap) {
-  const small = new OffscreenCanvas(64, 64), pen = small.getContext('2d', { willReadFrequently: true })!
+  const pen = clean(64, 64)
   pen.imageSmoothingQuality = 'high'
   pen.drawImage(image, 0, 0, 64, 64)
   const { data } = pen.getImageData(0, 0, 64, 64)
@@ -27,11 +27,23 @@ async function fetched(file: string) {
   if (!answer.ok) throw Error(file + ' ' + answer.status)
   return answer.blob()
 }
+// One sheet for all, as the browser is slow to clear up canvases.
+let sheet: OffscreenCanvasRenderingContext2D | undefined
+function clean(wide: number, high: number) {
+  sheet ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
+  sheet.canvas.width = wide
+  sheet.canvas.height = high
+  return sheet
+}
 const points = (image: ImageBitmap) => {
-  const pen = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })!
+  const pen = clean(image.width, image.height)
   pen.drawImage(image, 0, 0)
   return new Uint8Array(pen.getImageData(0, 0, image.width, image.height).data.buffer)
 }
+
+// Points as they are take eight times the room of blocks, so a see-through painting gets this many at most. The chalked
+// words on the road have 512 x 142.
+const mostPlain = 80000
 
 async function squeeze({ file, over }: Order) {
   const own = typeof file !== 'string', blob = own ? file : await fetched(file), levels: Level[] = []
@@ -41,7 +53,9 @@ async function squeeze({ file, over }: Order) {
     const plain = clear(whole)
     if (plain && !own) return null
     // Sides are whole blocks of 4 points, and halve without a rest down to one block.
-    let width = Math.max(4, Math.round(whole.width / 4) * 4), height = Math.max(4, Math.round(whole.height / 4) * 4)
+    const part = plain ? Math.min(1, Math.sqrt(mostPlain / (whole.width * whole.height))) : 1
+    const side = (long: number) => Math.max(4, Math.round(long * part / 4) * 4)
+    let width = side(whole.width), height = side(whole.height)
     for (;;) {
       const wide = Math.ceil(width / 4) * 4, high = Math.ceil(height / 4) * 4
       const same = wide === whole.width && high === whole.height

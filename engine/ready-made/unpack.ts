@@ -57,11 +57,7 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
     // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
     if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
     if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
-    else if ('bytes' in from) {
-      const blob = new Blob([new Uint8Array(file, base + from.start, from.bytes)], { type: from.type }), small = () => decoded(blob, from.size, over)
-      texture.source = await small()
-      if (Math.max(...from.size) > far) ownPicture(texture, blob, over, small)
-    }
+    else if ('bytes' in from) await paint(texture, new Uint8Array(file, base + from.start, from.bytes), from.type, from.size, over)
     texture.needsUpdate = true
     return texture
   }
@@ -181,6 +177,16 @@ export function forget(root: T.Object3D) {
   held.delete(root)
 }
 
+// Also by itself, for the same reason as wearShader: held inside 'unpack', every painting kept the whole file of its part, and
+// an iPhone went from 1,280 to 2,080 MB on one walk (2026-12-26).
+async function paint(texture: T.Texture, bytes: Uint8Array<ArrayBuffer>, type: string, size: [number, number], over: boolean) {
+  const blob = new Blob([bytes], { type })
+  texture.source = await decoded(blob, size, over)
+  if (Math.max(...size) > far) keepOwn(texture, blob, size, over)
+}
+function keepOwn(texture: T.Texture, blob: Blob, size: [number, number], over: boolean) {
+  ownPicture(texture, blob, over, () => decoded(blob, size, over))
+}
 async function decoded(blob: Blob, [wide, high]: [number, number], over: boolean) {
   const part = Math.min(1, far / Math.max(wide, high)), side = (long: number) => Math.max(1, Math.round(long * part))
   return new T.Source(await createImageBitmap(blob, { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none',

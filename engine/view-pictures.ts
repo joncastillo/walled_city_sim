@@ -102,7 +102,11 @@ export function pictureAt(key: string, file: string) {
 export function forgetPicture(map: T.Texture) {
   const picture = pictures.get(map)
   picture?.wearers.delete(map)
-  if (picture?.own && !picture.wearers.size) { all.delete(picture); blunt.delete(picture) }
+  if (!picture?.own || picture.wearers.size) return
+  all.delete(picture)
+  blunt.delete(picture)
+  picture.levels = undefined
+  shut(map.source)
 }
 // A painting that is there already, small. It gets all its points while she is near.
 export function ownPicture(map: T.Texture, blob: Blob, over: boolean, small: () => Promise<T.Source>) {
@@ -111,10 +115,16 @@ export function ownPicture(map: T.Texture, blob: Blob, over: boolean, small: () 
   all.add(picture)
   wear(map, picture)
 }
+// The browser sees no need to clear up unpacked pictures by itself for a long while.
+function shut(source: T.Source) {
+  const image = source.data as unknown
+  if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close()
+}
 async function shrink(picture: Picture) {
   picture.last = 0
   const source = await picture.own!.small().catch(() => null)
   if (!source) return
+  if (!picture.wearers.size) return shut(source)
   dress(picture, source, 'full')
   picture.tried = false
 }
@@ -174,12 +184,12 @@ function sharpenNext() {
   if (!file || !map) return
   sharpening = true
   sharpLevels(file, own ? own.over : turnedOver(map)).then(levels => {
-    sharpening = false
-    if (levels && picture.state === 'full') {
+    if (levels && picture.state === 'full' && picture.wearers.size) {
       picture.levels = levels
       arrived.push({ picture, image: null })
     }
-    sharpenNext()
+    // Squeezing works on the same chip as drawing.
+    setTimeout(() => { sharpening = false; sharpenNext() }, 80)
   })
 }
 
@@ -190,11 +200,20 @@ function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full' | 'sha
   if (state === 'tiny') { picture.tried = false; blunt.delete(picture) }
   for (const map of picture.wearers) {
     map.dispose()
+    if (picture.own && map.source !== source) shut(map.source)
     map.source = source
     wearLevels(map, picture.levels ?? null)
-    map.onUpdate = state === 'tiny' ? seen : null
+    map.onUpdate = state === 'tiny' ? seen : state === 'sharp' && picture.own && picture.wearers.size === 1 ? sent : null
     map.needsUpdate = true
   }
+}
+
+// The graphics card has it now. A painting is not copied to other textures, so its points need not stay here too.
+function sent(map: T.Texture) {
+  map.onUpdate = null
+  map.mipmaps = []
+  const picture = pictures.get(map)
+  if (picture) picture.levels = undefined
 }
 
 function show(pixels: number) {
@@ -249,7 +268,7 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
           sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)
           away = Math.max(0, sphere.distanceToPoint(eye))
         }
-        if (away < near) { ask(picture); askSharper(picture, away) }
+        if (away < near) { ask(picture); if (coloured.has(name)) askSharper(picture, away) }
         else if (away < far || view.intersectsSphere(sphere)) picture.last = performance.now()
       }
     } while (waiting.length && performance.now() < until)
@@ -262,6 +281,8 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
       }
   }
 }
+// Relief and shine stay as they are on a phone: beside a sharp colour nobody misses their finest points.
+const coloured = new Set(['map', 'emissiveMap', 'alphaMap'])
 const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap']
 
 // Behind the loading screen: wait for what the first view asked for, but not longer than 'forMs'.
