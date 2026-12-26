@@ -9,14 +9,12 @@ import { slipper } from '../../../../components/props/roof/slipper'
 import { roofSkin } from '../../../../components/props/roof/skin'
 import { gate } from '../tung-tau-tsuen/approach/plan'
 import { roofScenery } from './roof-place'
-import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
+import { bayWidth, road } from '../tung-tau-tsuen/shops/plan'
+import { studyRoof, studyTank } from './roof-study-plan'
 
 // Loose things studied from two rooftop photographs (a sunlounger and a water tank top with drying beans; a
 // patched roof) on the tallest road front, and the rubbish heaped at the road kerb in the Girard Road view.
 // The road front roofs are seen, not walked. Copies no pixels.
-
-// The roof of the eastern front's second bay.
-export const studyRoof = { x: gate.x + gateHalfWidth + 1.5 * bayWidth, y: roofTop(6) - .008, z: gate.z, front: .5, back: 5.3 }
 
 export function roofClutter(put: (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void) {
   const { x, y, z, front, back } = studyRoof, id = 'road-roof-shed'
@@ -29,7 +27,7 @@ export function roofClutter(put: (piece: T.Object3D, id: string, x: number, y: n
   const tank = tankTop()
   // Instanced beans are left out of batching.
   tank.userData.live = true
-  put(tank, id, x + .55, y, z + 4.3, Math.PI - .2)
+  put(tank, id, x + studyTank.x, y, z + studyTank.z, studyTank.yaw)
   // Grit and paper blown toward the edges.
   const blown = new T.Group(), r = random(531)
   for (let i = 0; i < 70; i++) {

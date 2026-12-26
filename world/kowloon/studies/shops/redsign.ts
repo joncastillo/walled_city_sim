@@ -6,7 +6,7 @@ import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
 import { paintedPanel } from './redsign-panel'
 import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
-import { sootedRender, landingWall, stairFlight, wallBox, wallUV, paintedLight, warmGlow } from './redsign-wall'
+import { sootedRender, landingWall, stairFlight, stairHead, wallBox, wallUV } from './redsign-wall'
 import { storeGoods } from './redsign-store'
 import { storeExtras, nextFront, shopLintel, sideRack } from './redsign-goods'
 import { pierFittings } from './redsign-pier'
@@ -44,25 +44,34 @@ export function redSign(): Shop {
   floor.color.set('#5e574c')
   box(g, [.15, -.04, -.7], [4.9, .08, 1.4], floor)
 
-  // Stair recess: six steps up to a landing under a lamp.
+  // Stair recess: the flight climbs under a lamp to a dark doorway.
   stairFlight(g)
+  stairHead(g)
   // The stair's own dark cheek leans in from the right, stepped against the flight.
   const cheek = new T.Shape([[-.68, 0], [-.68, 2.7], [-.88, 2.7], [-.92, 1.55], [-.84, .95], [-.77, .42], [-.72, 0]].map(([x, y]) => new T.Vector2(x, y)))
   const flank = new T.ExtrudeGeometry(cheek, { depth: .07, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 2 })
   // It stands just clear of the lowest nosing.
   wallUV(flank, [0, 0, -.056])
   place(g, new T.Mesh(flank, sootedRender(2)), 0, 0, -.056)
-  wallBox(g, [-1.48, .66, -1.66], [1.5, 1.32, .08], sootedRender(3))
-  // The stripe of lane light climbs off the top of the flight onto the wall behind the landing.
-  const behind = paintedLight(sootedRender(3).map as T.CanvasTexture, 512, 1024, .9, c => warmGlow(c, 421, 160, s => {
-    const x = -.98 + (s() + s() - 1) * .2, y = 1.36 + s() * s() * .42
-    return [(x + 2.4) / 2.7 * 512, (1 - y / 2.7) * 1024, 7 + s() * 22, .03 + s() * .09]
-  }))
-  wallBox(g, [-1.48, 2.0, -1.66], [1.5, 1.36, .08], behind)
+  // The back wall reaches the right-hand wall, so no slot shows past the steps.
+  wallBox(g, [-1.46, .66, -1.66], [1.54, 1.32, .08], sootedRender(3))
+  wallBox(g, [-1.46, 2.0, -1.66], [1.54, 1.36, .08], sootedRender(3))
   // The lamp-lit wall of the photograph is the flight's left side: it is what a walker sees up the stair.
   place(g, landingWall(1.66, 2.6), -2.228, 1.32, -.8, Math.PI / 2)
   wallBox(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], sootedRender(4))
-  wallBox(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], sootedRender(5))
+  wallBox(g, [-.62, 1.35, -.8045], [.14, 2.7, 1.629], sootedRender(5))
+  // Two leads climb the blue wall beside the flight, sagging between their clips.
+  const slope = (z: number) => 1.02 - z * .95
+  for (const [lift, radius, colour] of [[0, .0055, '#24211b'], [.045, .0035, '#5a5244']] as const) {
+    const run = [-.04, -.3, -.56, -.83, -1.1, -1.36, -1.6]
+    wire(g, run.flatMap((z, i): [number, number, number][] => i ? [[-2.214, slope((z + run[i - 1]) / 2) + lift - .03 - .022 * Math.sin(i * 2.7 + lift * 40), (z + run[i - 1]) / 2], [-2.216, slope(z) + lift, z]] : [[-2.216, slope(z) + lift, z]]), radius, colour)
+    for (const z of run.slice(1, -1)) box(g, [-2.214, slope(z) + lift, z], [.022, .028, .016], '#57534a')
+  }
+  // The box they come out of, by the mouth of the stair.
+  const boxY = slope(-.04) + .025, case_ = plaster('#8a8678', 95, 2.4)
+  box(g, [-2.208, boxY, -.03], [.034, .12, .085], case_)
+  box(g, [-2.188, boxY, -.03], [.006, .108, .073], case_)
+  for (const y of [-.042, .042]) rod(g, [-2.185, boxY + y, -.03], [-2.181, boxY + y, -.03], .006, '#2a241c', 8)
   // A torn red bill left on the wall the flight climbs to.
   const torn = new T.Shape([[-.09, .02], [-.05, .075], [-.02, .04], [.035, .06], [.05, .005], [.11, -.03], [.03, -.045], [0, -.015], [-.06, -.035]].map(([x, y]) => new T.Vector2(x, y)))
   place(g, new T.Mesh(new T.ShapeGeometry(torn), plaster('#7a2e1e', 2851, 2)), -2.03, 2.4, -1.617).rotation.z = -.4

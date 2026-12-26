@@ -7,12 +7,12 @@ import * as T from 'three'
 // 2. A mesh with many triangles gets a tree of its own triangles, so a ray does not test them all.
 // 3. A loose mesh or a person out of the ray's reach is left out before Three does any work on it.
 //    A large loose mesh gets a tree too, once it has stayed put for a while.
-// 4. Trees for the large meshes near a place can be built ahead of time, a little each frame, so the
-//    first ray to reach such a mesh does not have to wait for its tree.
+// 4. Trees are built a little each frame, for the large meshes near a place and for those a ray has asked about.
+//    No ray waits for a tree. Until it is ready, a rough list of boxes is made in its place, which takes a moment.
 //
 // Use: const cast = pickIndex(meshes), then cast(raycaster) for each ray. For several rays in a row, with
 // nothing moving in between, cast.still(() => { ... }) measures the loose meshes once for all of them.
-// Optionally call cast.buildAhead(place, milliseconds) every frame.
+// Call cast.buildAhead(place, milliseconds) every frame. Without it the rough lists are used for good.
 
 // Three's own triangle test for a plain mesh. Only meshes tested this way take the short cuts in 2 and 3.
 const threeRaycast = T.Mesh.prototype.raycast
@@ -81,7 +81,7 @@ type TriangleTree = State & {
 }
 // Null: the mesh was looked at and gets no tree.
 const trees = new WeakMap<T.Mesh, TriangleTree | null>()
-const corner = new T.Vector3()
+const corner = new T.Vector3(), box = new T.Box3()
 
 const cornerCount = (geometry: T.BufferGeometry) =>
   geometry.index ? geometry.index.count : geometry.attributes.position?.count ?? 0
@@ -110,22 +110,37 @@ function stillFits(state: State, mesh: T.Mesh) {
 const mayUseTree = (mesh: T.Mesh) => mesh.raycast === threeRaycast && !Array.isArray(mesh.material)
 const isLarge = (mesh: T.Mesh) => mayUseTree(mesh) && cornerCount(mesh.geometry) >= worthATree * 3
 
-// The boxes, in the world, of the triangles from 'from' up to 'to'. Triangle t has its lowest x, y, z in
-// lows[t * 3] to lows[t * 3 + 2] and its highest in highs.
-function boxTriangles(mesh: T.Mesh, from: number, to: number, lows: Float64Array, highs: Float64Array) {
-  const position = mesh.geometry.attributes.position as T.BufferAttribute, index = mesh.geometry.index
+// The boxes, in the world, of the triangles from 'from' up to 'to'. Box b holds the triangles from b * perBox on, and
+// has its lowest x, y, z in lows[b * 3] to lows[b * 3 + 2] and its highest in highs.
+function boxTriangles(mesh: T.Mesh, from: number, to: number, lows: Float64Array, highs: Float64Array, perBox = 1) {
+  const position = mesh.geometry.attributes.position as T.BufferAttribute, order = mesh.geometry.index?.array
+  // Read from the list itself where it holds plain numbers. That is many times quicker for a large mesh.
+  const plain = position.isBufferAttribute && position.itemSize === 3 && !position.normalized ? position.array : null
+  const m = mesh.matrixWorld.elements
   for (let t = from; t < to; t++) {
+    const box = Math.floor(t / perBox) * 3
     for (let k = 0; k < 3; k++) {
-      const vertex = index ? index.getX(t * 3 + k) : t * 3 + k
-      corner.fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld)
-      lows[t * 3] = Math.min(lows[t * 3], corner.x - slack)
-      lows[t * 3 + 1] = Math.min(lows[t * 3 + 1], corner.y - slack)
-      lows[t * 3 + 2] = Math.min(lows[t * 3 + 2], corner.z - slack)
-      highs[t * 3] = Math.max(highs[t * 3], corner.x + slack)
-      highs[t * 3 + 1] = Math.max(highs[t * 3 + 1], corner.y + slack)
-      highs[t * 3 + 2] = Math.max(highs[t * 3 + 2], corner.z + slack)
+      const vertex = order ? order[t * 3 + k] : t * 3 + k
+      if (plain) corner.set(plain[vertex * 3], plain[vertex * 3 + 1], plain[vertex * 3 + 2])
+      else corner.fromBufferAttribute(position, vertex)
+      const x = m[0] * corner.x + m[4] * corner.y + m[8] * corner.z + m[12]
+      const y = m[1] * corner.x + m[5] * corner.y + m[9] * corner.z + m[13]
+      const z = m[2] * corner.x + m[6] * corner.y + m[10] * corner.z + m[14]
+      if (x - slack < lows[box]) lows[box] = x - slack
+      if (y - slack < lows[box + 1]) lows[box + 1] = y - slack
+      if (z - slack < lows[box + 2]) lows[box + 2] = z - slack
+      if (x + slack > highs[box]) highs[box] = x + slack
+      if (y + slack > highs[box + 1]) highs[box + 1] = y + slack
+      if (z + slack > highs[box + 2]) highs[box + 2] = z + slack
     }
   }
+}
+
+// Leave unusual shapes to Three: ones that morph, and draw ranges or groups that do not start on a triangle.
+// Small ones are not worth a tree.
+function getsNoTree(geometry: T.BufferGeometry) {
+  return !geometry.attributes.position || !!geometry.morphAttributes.position || geometry.drawRange.start % 3 !== 0 ||
+    geometry.groups.some(group => group.start % 3 !== 0) || Math.floor(cornerCount(geometry) / 3) < worthATree
 }
 
 // Building the tree of a mesh with half a million triangles takes long enough to be felt as a pause. So the
@@ -136,10 +151,7 @@ type TreeSteps = Generator<void, TriangleTree | null, void>
 
 function* buildTreeInSteps(mesh: T.Mesh): TreeSteps {
   const geometry = mesh.geometry, triangleCount = Math.floor(cornerCount(geometry) / 3)
-  // Leave unusual shapes to Three: ones that morph, and draw ranges or groups that do not start on a triangle.
-  const unusual = !geometry.attributes.position || !!geometry.morphAttributes.position ||
-    geometry.drawRange.start % 3 !== 0 || geometry.groups.some(group => group.start % 3 !== 0)
-  if (unusual || triangleCount < worthATree) return null
+  if (getsNoTree(geometry)) return null
   // Noted before the work starts. If the mesh changes while its tree is being built, the tree no longer
   // fits this state and is not used.
   const builtFrom = stateOf(mesh)
@@ -162,12 +174,13 @@ function* buildTreeInSteps(mesh: T.Mesh): TreeSteps {
   const low = [0, 0, 0], high = [0, 0, 0], middleLow = [0, 0, 0], middleHigh = [0, 0, 0]
   const measure = (from: number, to: number) => {
     for (let i = from; i < to; i++) {
-      const t = triangles[i]
+      const t = triangles[i] * 3
       for (let axis = 0; axis < 3; axis++) {
-        low[axis] = Math.min(low[axis], lows[t * 3 + axis])
-        high[axis] = Math.max(high[axis], highs[t * 3 + axis])
-        middleLow[axis] = Math.min(middleLow[axis], middle(t, axis))
-        middleHigh[axis] = Math.max(middleHigh[axis], middle(t, axis))
+        const lowest = lows[t + axis], highest = highs[t + axis], between = lowest + highest
+        if (lowest < low[axis]) low[axis] = lowest
+        if (highest > high[axis]) high[axis] = highest
+        if (between < middleLow[axis]) middleLow[axis] = between
+        if (between > middleHigh[axis]) middleHigh[axis] = between
       }
     }
   }
@@ -212,28 +225,43 @@ function* buildTreeInSteps(mesh: T.Mesh): TreeSteps {
   return { ...builtFrom, bounds, first, count, triangles }
 }
 
-function finish(steps: TreeSteps) {
-  let step = steps.next()
-  while (!step.done) step = steps.next()
-  return step.value
+// What buildAhead(), at the end of this file, is working on: the tree of a mesh, or its rough boxes.
+let underWay: { mesh: T.Mesh, steps: TreeSteps } | { mesh: null, steps: ReturnType<typeof boxBlocksInSteps> } | null = null
+
+// The large mesh that a ray reached last without finding its tree. Its tree is built next.
+let askedFor: T.Mesh | null = null
+
+// The mesh's tree. Null: it gets none. Undefined: it is not ready, and is built as soon as buildAhead gets to it.
+function treeFor(mesh: T.Mesh) {
+  const tree = trees.get(mesh)
+  if (tree === null || (tree && stillFits(tree, mesh))) return tree
+  if (getsNoTree(mesh.geometry)) { trees.set(mesh, null); return null }
+  askedFor = mesh
+  return undefined
 }
 
-// The one tree being built ahead of time, by buildAhead() at the end of this file.
-let underWay: { mesh: T.Mesh, steps: TreeSteps } | null = null
+// Until a tree is ready: one box round every 'blockSize' triangles, in the order of the mesh's list. Neighbours in that
+// list mostly lie together, as a merged mesh holds one part after another. Building a whole tree on the spot
+// stopped the game for up to 1.5 s on the stairs (2026-12-27). This takes a few hundredths of that.
+const blockSize = 128
+type Blocks = State & { lows: Float64Array, highs: Float64Array }
+const roughly = new WeakMap<T.Mesh, Blocks>()
 
-// The mesh's tree, for a ray that needs it now. A tree that is not ready is finished or built on the spot,
-// and built again if the mesh has changed.
-function treeFor(mesh: T.Mesh) {
-  let tree = trees.get(mesh)
-  if (tree && !stillFits(tree, mesh)) tree = undefined
-  if (tree !== undefined) return tree
-  if (underWay?.mesh === mesh) {
-    tree = finish(underWay.steps)
-    underWay = null
+const hasBlocks = (mesh: T.Mesh) => { const had = roughly.get(mesh); return !!had && stillFits(had, mesh) }
+
+function* boxBlocksInSteps(mesh: T.Mesh): Generator<void, void, void> {
+  const triangleCount = Math.floor(cornerCount(mesh.geometry) / 3), size = Math.ceil(triangleCount / blockSize) * 3
+  const blocks = { ...stateOf(mesh), lows: new Float64Array(size).fill(Infinity), highs: new Float64Array(size).fill(-Infinity) }
+  for (let from = 0; from < triangleCount; from += stepSize) {
+    boxTriangles(mesh, from, Math.min(triangleCount, from + stepSize), blocks.lows, blocks.highs, blockSize)
+    yield
   }
-  if (tree === undefined || (tree && !stillFits(tree, mesh))) tree = finish(buildTreeInSteps(mesh))
-  trees.set(mesh, tree)
-  return tree
+  roughly.set(mesh, blocks)
+}
+
+function blocksFor(mesh: T.Mesh) {
+  if (!hasBlocks(mesh)) for (const _ of boxBlocksInSteps(mesh));
+  return roughly.get(mesh)!
 }
 
 // Lists, in 'nearRay', the triangles in every leaf whose box the ray crosses before its end.
@@ -266,23 +294,17 @@ function collectTrianglesNearRay(tree: TriangleTree, ray: T.Ray, far: number) {
 
 // Lets Three test only the triangles near the ray. Three gets one run of neighbouring triangles at a time,
 // through the mesh's draw range, lowest first, so its hits come out in the order it would have found them.
-function castThroughTree(mesh: T.Mesh, tree: TriangleTree, caster: T.Raycaster, hits: T.Intersection[]) {
-  collectTrianglesNearRay(tree, caster.ray, caster.far)
-  if (!nearRay.length) return
-  nearRay.sort((a, b) => a - b)
+// 'runs' holds the first triangle of each run and the one after its last.
+const runs: number[] = []
+function castRuns(mesh: T.Mesh, caster: T.Raycaster, hits: T.Intersection[]) {
   const range = mesh.geometry.drawRange, wholeStart = range.start, wholeCount = range.count
   try {
-    for (let i = 0; i < nearRay.length;) {
-      // Testing a few triangles in between costs less than another call.
-      let last = i
-      while (last + 1 < nearRay.length && nearRay[last + 1] - nearRay[last] <= oneRun) last++
-      const from = Math.max(wholeStart, nearRay[i] * 3), to = Math.min(wholeStart + wholeCount, nearRay[last] * 3 + 3)
-      if (to > from) {
-        range.start = from
-        range.count = to - from
-        threeRaycast.call(mesh, caster, hits)
-      }
-      i = last + 1
+    for (let i = 0; i < runs.length; i += 2) {
+      const from = Math.max(wholeStart, runs[i] * 3), to = Math.min(wholeStart + wholeCount, runs[i + 1] * 3)
+      if (to <= from) continue
+      range.start = from
+      range.count = to - from
+      threeRaycast.call(mesh, caster, hits)
     }
   } finally {
     range.start = wholeStart
@@ -290,9 +312,43 @@ function castThroughTree(mesh: T.Mesh, tree: TriangleTree, caster: T.Raycaster, 
   }
 }
 
+function castThroughTree(mesh: T.Mesh, tree: TriangleTree, caster: T.Raycaster, hits: T.Intersection[]) {
+  collectTrianglesNearRay(tree, caster.ray, caster.far)
+  nearRay.sort((a, b) => a - b)
+  runs.length = 0
+  for (const triangle of nearRay) {
+    // Testing a few triangles in between costs less than another call.
+    if (runs.length && triangle - runs[runs.length - 1] < oneRun) runs[runs.length - 1] = triangle + 1
+    else runs.push(triangle, triangle + 1)
+  }
+  castRuns(mesh, caster, hits)
+}
+
+function castThroughBlocks(mesh: T.Mesh, { lows, highs }: Blocks, caster: T.Raycaster, hits: T.Intersection[]) {
+  const last = Math.floor(cornerCount(mesh.geometry) / 3)
+  runs.length = 0
+  for (let b = 0; b < lows.length; b += 3) {
+    box.min.set(lows[b], lows[b + 1], lows[b + 2])
+    box.max.set(highs[b], highs[b + 1], highs[b + 2])
+    if (!boxWithinReach(caster.ray, box, caster.far)) continue
+    const from = b / 3 * blockSize, to = Math.min(last, from + blockSize)
+    if (runs[runs.length - 1] === from) runs[runs.length - 1] = to
+    else runs.push(from, to)
+  }
+  castRuns(mesh, caster, hits)
+}
+
+// The same hits as mesh.raycast(caster, hits), for a mesh that may have a tree.
+function castLarge(mesh: T.Mesh, caster: T.Raycaster, hits: T.Intersection[]) {
+  const tree = treeFor(mesh)
+  if (tree) castThroughTree(mesh, tree, caster, hits)
+  else if (tree === null) mesh.raycast(caster, hits)
+  else castThroughBlocks(mesh, blocksFor(mesh), caster, hits)
+}
+
 // ---- 3. Loose meshes ----
 
-const ball = new T.Sphere(), box = new T.Box3(), point = new T.Vector3()
+const ball = new T.Sphere(), point = new T.Vector3()
 
 // Three tests every triangle of a person whose rough ball the ray's line crosses, and places each corner by
 // its bones first. Leave out people past the end of the ray or outside its path. Their box is a closer fit
@@ -362,6 +418,8 @@ function atRest(mesh: T.Mesh, now: number) {
 
 // Trees are built ahead for large meshes this near the given place, in metres, nearest first.
 const aheadRadius = 9
+// Rough boxes take far less work, so they are made for a wider ring, and first.
+const roughRadius = 25
 // When nothing near needs a tree, look again after this many milliseconds.
 const lookAgainAfter = 250
 
@@ -395,16 +453,14 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
       // A person near the ray gets a closer look before Three places every corner by its bones.
       if (mesh instanceof T.SkinnedMesh && !personWithinReach(mesh, caster)) continue
       if (!mesh.layers.test(caster.layers)) continue
-      const tree = largeLoose.has(mesh) && atRest(mesh, now) ? treeFor(mesh) : null
-      if (tree) castThroughTree(mesh, tree, caster, hits)
+      if (largeLoose.has(mesh) && atRest(mesh, now)) castLarge(mesh, caster, hits)
       else mesh.raycast(caster, hits)
     }
     fixedNearRay.length = 0
     visitFixed(caster.ray, caster.far, fixedNearRay)
     for (const mesh of fixedNearRay) {
       if (!mesh.layers.test(caster.layers)) continue
-      const tree = mayUseTree(mesh) ? treeFor(mesh) : null
-      if (tree) castThroughTree(mesh, tree, caster, hits)
+      if (mayUseTree(mesh)) castLarge(mesh, caster, hits)
       else mesh.raycast(caster, hits)
     }
     return hits.sort((a, b) => a.distance - b.distance)
@@ -418,8 +474,24 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
     try { return work() } finally { nothingMoves = false }
   }
 
-  // The nearest large mesh within 'aheadRadius' of 'near' that could use a tree and has none.
-  function nextToBuild(near: T.Vector3, now: number) {
+  // The nearest large fixed mesh within 'roughRadius' that a ray would find with neither a tree nor rough boxes.
+  function nextToBox(near: T.Vector3) {
+    let nearest: T.Mesh | null = null, distance = roughRadius
+    for (const { mesh, bounds } of waiting) {
+      const away = bounds.distanceToPoint(near)
+      if (away >= distance || trees.get(mesh) !== undefined || hasBlocks(mesh) || getsNoTree(mesh.geometry)) continue
+      nearest = mesh
+      distance = away
+    }
+    return nearest
+  }
+
+  // The mesh a ray asked about, or else the nearest large one within 'aheadRadius' of 'near' that has no tree yet.
+  function nextToBuild(near: T.Vector3 | null, now: number) {
+    const asked = askedFor
+    askedFor = null
+    if (asked && treeFor(asked) === undefined) { askedFor = null; return asked }
+    if (!near) return null
     let nearest: T.Mesh | null = null, distance = aheadRadius
     waiting = waiting.filter(item => trees.get(item.mesh) === undefined)
     for (const item of waiting) {
@@ -436,23 +508,27 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
   }
 
   // Spends up to 'forMs' milliseconds on trees for large meshes near 'near'. Call it every frame: the first
-  // ray to reach a large mesh then finds its tree ready instead of pausing the game to build it.
+  // ray to reach a large mesh then mostly finds its tree ready. With null for 'near' it only builds what rays asked
+  // about, which takes the least memory.
   // Returns false when no mesh near needs a tree.
   let lookAgainAt = -Infinity
-  function buildAhead(near: T.Vector3, forMs: number) {
+  function buildAhead(near: T.Vector3 | null, forMs: number) {
     const stopAt = clock() + forMs
     do {
       if (!underWay) {
         const now = clock()
-        if (now < lookAgainAt) return false
-        const mesh = nextToBuild(near, now)
-        if (!mesh) { lookAgainAt = now + lookAgainAfter; return false }
-        underWay = { mesh, steps: buildTreeInSteps(mesh) }
+        if (now < lookAgainAt && !askedFor) return false
+        const toBox = near && !askedFor ? nextToBox(near) : null, mesh = toBox ? null : nextToBuild(near, now)
+        if (toBox) underWay = { mesh: null, steps: boxBlocksInSteps(toBox) }
+        else if (mesh) underWay = { mesh, steps: buildTreeInSteps(mesh) }
+        else { lookAgainAt = now + lookAgainAfter; return false }
       }
+      if (!underWay.mesh) { if (underWay.steps.next().done) underWay = null; continue }
       const step = underWay.steps.next()
       if (!step.done) continue
       // A tree for a mesh that changed while it was being built is thrown away.
       if (!step.value || stillFits(step.value, underWay.mesh)) trees.set(underWay.mesh, step.value)
+      roughly.delete(underWay.mesh)
       underWay = null
     } while (clock() < stopAt)
     return true

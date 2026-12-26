@@ -38,7 +38,7 @@ export function daylight(scene: T.Scene, low: boolean) {
   scene.add(southRain)
   const rain = rainfall(southRain, low ? 160 : 540, { ...street, north: street.north+1, south: street.south-1 })
   const southSun = streetPoint(16,mid)
-  const roadside = rainfall(scene, low ? 1500 : 3200, {
+  const roadside = rainfall(scene, 3200, {
     west: gate.x + road.west, east: gate.x + road.east,
     north: gate.z + road.farCurb, south: gate.z + road.curb,
   })

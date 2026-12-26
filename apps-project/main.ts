@@ -1,6 +1,7 @@
 import '../materials/grain'
-import { prepareView, warmShaders } from '../engine/phone-start'
+import { prepareView, soonSeen, warmShaders } from '../engine/phone-start'
 import { arrivals } from '../engine/arrivals'
+import { hideCovered } from '../engine/hide-covered'
 import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
 import { entities, forgetParts } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
@@ -11,12 +12,18 @@ import { picturesAhead } from '../engine/send-pictures'
 import { shareBuffers } from '../engine/shared-buffers'
 import { freeAtOnce } from '../engine/free-memory'
 import { limitShaders } from '../engine/old-shaders'
+import { shaderWait } from '../engine/shader-wait'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
 import { restScene } from '../engine/still-scene'
+import { shareShapes } from '../engine/shared-shapes'
+import { drawByShader } from '../engine/draw-order'
+import { drawsSlices } from '../engine/three-internals'
+import { shareFinishes } from '../engine/ready-made/same-finish'
 import { fetchPicturesInView, pictureInfo, picturesArrived, picturesAround, picturesInView, withoutFetching } from '../engine/view-pictures'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
+import { freeSparePictures } from '../engine/spare-pictures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
 import { helpCity } from './help-city'
@@ -171,6 +178,8 @@ export async function start() {
   progress(5, 'Loading street assets...')
   mark('code')
   const query = new URLSearchParams(location.search)
+  // For the test that times a walk (tools-project/speed-walk.mjs).
+  if (query.has('stats')) Object.assign(window, { kowloonView: { renderer, scene, camera } })
   // The original lane is the default. The traced north block opens with ?preview=block.
   const mode = query.get('preview')
   // Room finishes painted in code start small and are finished near the player. Captures get them in full.
@@ -217,7 +226,8 @@ export async function start() {
   const { draw, warm, target } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera),
-        warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, world, camera, null, told), target: null }
+        warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void, wanted?: (object: T.Object3D) => boolean) =>
+          shadersReady(renderer, world, camera, null, told, wanted), target: null }
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
   // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs-project/architecture.md).
@@ -261,7 +271,9 @@ export async function start() {
   const arriveAreas = laterAreas && arrivals(renderer, scene, camera, laterAreas, target, sendFirst)
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
   // ?ahead=off sends a picture only when it first comes into view, to compare.
-  const ahead = sendFirst && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera) : null
+  // A weaker computer gets what is closest, and less of it a frame.
+  const near = tier === 'high' ? undefined : { range: 14, pixelsAFrame: 3e5 }
+  const ahead = !safe && !mode && cardNow && loadMode === 'full' && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera, near) : null
   let untried: ReturnType<typeof firstDraws> | null = null
   // Shaders are tried out in the picture that the scene is drawn into, as each is built for that one.
   const tryOut = (work: () => void) => withoutFetching(() => {
@@ -271,7 +283,8 @@ export async function start() {
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
-      setRatio(Math.min(devicePixelRatio, adaptive.ratio))
+      setRatio(Math.min(devicePixelRatio, adaptive.ratio), adaptive.maxPixels)
+    scene.userData.sharpView = !!adaptive && adaptive.ratio >= 2
     if (viewScaling && previous && viewScaling.sample(document.hidden ? 0 : ms - previous, scriptMs, pace.frameMs))
       setRatio(fullRatio * viewScaling.share, fullPixels * viewScaling.share ** 2)
     measure?.begin()
@@ -308,7 +321,28 @@ export async function start() {
   const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
   await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
+  // The far road is built now and not during play: before the shaders are handed over, as its painting reads pixels back
+  // from the card and each reading would wait behind every shader, and before the scene is looked over for what walls
+  // hide, or nothing on it would ever be hidden.
+  if (!safe && !mobile && loadMode === 'full') {
+    const builtFrom = performance.now(), buildNext = farRoad?.userData.buildNext
+    while (buildNext?.()) await new Promise(resolve => setTimeout(resolve))
+    // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
+    relight?.(camera)
+    if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
+  }
+  // Still things that look alike then go to the card together, on every device that builds the city itself. A phone or
+  // tablet loads finished pieces, which are merged already. ?shapes=own sends each by itself, to compare.
+  if (!mode && !safe && loadMode === 'full' && !query.has('studyCapture') && query.get('shapes') !== 'own' && drawsSlices(renderer)) {
+    const from = performance.now()
+    if (query.get('looks') === 'shared') Object.assign(window, { kowloonLooks: shareFinishes(scene) })
+    const found = shareShapes(scene)
+    if (query.has('stats')) Object.assign(window, { kowloonShapes: { ...found, ms: Math.round(performance.now() - from) } })
+  }
   await prepare(86, 'Working out what is in view...')
+  // The finished pieces of a phone are only what is seen from near her, so there is hardly anything to skip. On a Mac the
+  // check took 7 to 15 ms a frame and left out nothing (2026-12-26). ?occlusion=on keeps it, to compare.
+  if (scene.userData.readyMade && hide !== 'on') useOcclusion(null)
   if (!mode) batchVisibility(scene, camera)
   // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
   const streaming = !mode && loadMode !== 'full' && !query.has('studyCapture')
@@ -331,19 +365,19 @@ export async function start() {
   if (!safe && !mobile) {
     stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
-    // The far road is built now and not during play. It must be before the shaders are handed over: its painting
-    // reads pixels back from the card, and each reading would wait behind every shader.
-    const builtFrom = performance.now(), buildNext = loadMode === 'full' ? farRoad?.userData.buildNext : undefined
-    while (buildNext?.()) await new Promise(resolve => setTimeout(resolve))
-    // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
-    relight?.(camera)
-    if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
     // Everything is built and nothing is on the card yet. ?copies=keep leaves the copies, to compare.
-    if (tier === 'high' && loadMode === 'full' && !query.has('studyCapture') && query.get('copies') !== 'keep') dropSentBatches(scene)
+    if (loadMode === 'full' && !query.has('studyCapture') && query.get('copies') !== 'keep') {
+      // Mid has done this already, in smaller numbers (releaseGeometry).
+      if (tier === 'high') dropSentBatches(scene)
+      const freed = freeSparePictures(renderer, scene)
+      if (query.has('stats')) Object.assign(window, { kowloonFreed: freed })
+    }
     await warm(scene, (ready, of, what) => {
       progress(96, 'Building shaders...')
       stepCount('shaders', ready, of, what && 'shader for ' + what)
     })
+    // ?order=age is Three.js's own order, to compare.
+    if (played && query.get('order') !== 'age') drawByShader(renderer, scene)
     // Models of the far road that arrived meanwhile. Their shaders are not waited for: each object shows when it is ready.
     while (arrive?.()) await new Promise(resolve => setTimeout(resolve))
     if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
@@ -380,16 +414,29 @@ export async function start() {
   }
   if (safe && !mode && !query.has('studyCapture')) {
     stepBegin('card', 'getting what you can see ready to draw')
+    // The shaders of what she sees and of what is near are handed over together, as the card builds them side by side. One
+    // view after another built them one at a time, and those around the corner only when she got there. The rest is built
+    // when it comes into view (engine/shader-wait.ts), as all of them would take a phone a minute longer.
+    const waits = query.get('shaderwait') !== 'off', near = Number(query.get('near') ?? 6)
+    if (waits) await warm(scene, (ready, of, what) => {
+      progress(88, 'Building shaders...')
+      stepCount('card', ready, of, what && 'shader for ' + what)
+    }, soonSeen(camera, near))
     let most = 0
-    await prepareView(renderer, scene, camera, (value, message) => {
+    const sent = await prepareView(renderer, scene, camera, (value, message) => {
       progress(value, message)
       // How many objects of the first view still wait. Known once the first pass has been drawn.
       const left = Number(scene.userData.waitingMeshes) || 0
       most = Math.max(most, left)
       if (most) stepCount('card', most - left, most)
     }, fallback ? 48 : 72,
-      () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit)
+      () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit,
+      waits ? shaderWait(scene, camera) : undefined)
     if (most) stepCount('card', most, most)
+    // ?covered=draw draws what stands behind walls as well, to compare.
+    if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') hideCovered(scene, camera, laterAreas, sent)
+    // Those that are near but behind her are used once too, as the card finishes its half of the work only then.
+    if (waits) await firstDraws(renderer, scene, camera, soonSeen(camera, near)).some(15000, tryOut)
     if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {
       progress(98, 'Preparing alley materials...')
       const { starts } = await import('../world/kowloon/starts')

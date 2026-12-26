@@ -394,6 +394,11 @@ hides nothing where she turned out to be elsewhere. It is off, as an iPhone 14
 Pro Max was no quicker with it (2026-12-26): there most of a frame goes to the
 2,000 things that it draws. It can hide a moving object for one frame.
 
+A phone that loads the finished pieces of the street does not ask at all. Those
+pieces are only what is seen from near her, so the check left out nothing at
+the places where it was compared, and cost 7 to 15 ms a frame in the iPhone
+simulator (2026-12-26). `?occlusion=on` brings it back, to compare.
+
 Hanging cloth is judged like any other mesh, on every graphics setting. Its
 points move, so the cloth code states a box that holds every place they can
 reach and marks the geometry with `userData.boxHoldsMotion`
@@ -447,7 +452,8 @@ asked about again on each visit. The host packs text files in transit but not mo
 A phone cannot build the street: the page then holds about 3,000 MB, and an
 iPhone closes it near 1,600. So `npm run ready` builds it once, in the finished
 game opened with `?make`, and writes it to `dist/ready` (`engine/ready-made/`).
-Lighter graphics then loads those files and builds nothing.
+Lighter graphics then loads those files and builds nothing. Where this comes in
+a release is in [how the game is built](build.md).
 
 1. Every mesh becomes a still shape in metres of the world, cut into parts of
    at most 2.5 m.
@@ -458,7 +464,9 @@ Lighter graphics then loads those files and builds nothing.
    Parts that are never seen are left out: more than half of them.
 4. Parts seen from the same spots are merged into one piece. Pieces that share
    pictures share one copy.
-5. The phone loads the pieces that are seen from within 4 m of her, up to
+5. Detail finer than a point of the phone's screen, from the nearest spot that
+   sees it, is left out (`engine/ready-made/trim.ts`).
+6. The phone loads the pieces that are seen from within 4 m of her, up to
    `readyRoom` megabytes, and lets go of those behind her. They are areas like
    the ones below, so they fade in.
 
@@ -469,12 +477,23 @@ water are built by their own code: wrap the builder in `alive`
 movement stands still on a phone. The report at the end of `npm run ready`
 lists what was left out.
 
-A phone holds 150 MB of pieces. Near Uncle Keung's shop 192 MB are in sight
+A phone starts with 150 MB of pieces. Near Uncle Keung's shop 192 MB are in sight
 from one spot, so his shelves never came. Now a piece wholly behind her counts
 as 3 m farther, and one she will see clearly later makes way for one she sees
 now (`engine/areas.ts`). What still does not fit, or has not arrived, shows as
 plain boxes in its own colours (`engine/ready-made/rough.ts` and `blocks.ts`).
 The release works these out for every object by itself.
+
+### Detail too fine to see
+
+On 2026-12-27 trimming took the pieces from 29.6 to 21.5 million triangles, from
+1,163 to 1,043 MB and from 760 to 687 MB to download. The same views with and
+without it differed by at most 0.3% of the picture in two rooms.
+
+Lighter copies for far away, swapped in as she walks, were measured and not
+built. What she sees from one spot holds about 36 MB on average, and the pieces
+in sight mostly start within a metre of her. They could halve the triangles again
+if a phone turns out to be held up by those, but would save little memory.
 
 ### The simple street
 
@@ -541,14 +560,26 @@ reports it.
   Far ones are let go if it needs the room. She waits at the edge of an area
   that does not stand yet.
 - With nothing else to do it also builds the nearest areas that still fit,
-  and leaves a fifth of the room free.
+  and leaves a fifth of the room free. Small ones come one after another while
+  frames are on time, and one every 6 s otherwise.
 - Each phone learns its own room (`engine/device-room.ts`, `area-room` in its
   storage). After a closed page or lost graphics it goes back to what lasted
   before, or to half, and never lower: with an eighth the street was mostly
   plain boxes. Five minutes of play with the room full gives a tenth back on
   the next visit, up to `readyRoom`. Raise `use` there once the game needs much
-  less memory, so that phones forget limits from older versions. An iPhone 14 Pro Max lost its
-  graphics with 200 and 300 MB. `?room=200` tries a room by hand.
+  less memory, so that phones forget limits from older versions.
+- A phone with strength to spare gets more than `readyRoom`, up to the whole
+  street. After a minute with the room full and nine frames in ten on time, the
+  room grows by a quarter during play, at most three times a visit. On time is
+  60 a second, or 30 in the sharp view up to twice `readyRoom`. It goes
+  back if most frames come late after that. A share is kept once it has lasted
+  a minute, and one that closed the page is not tried again. The next visit
+  starts with `readyRoom` and gets the rest back in quick steps while frames
+  are on time. On 2026-12-27 an iPhone 14 Pro Max walked the street with
+  `?room=300`; the page took 1,470 MB, and iOS closes it near 1,600. Another
+  walk with all of 293 MB given at once lost its graphics after 19 s.
+- The sharper view goes past twice the page's points, to 2.5 and 3, only while
+  nearly every frame is on time (`engine/phone-scale.ts`).
 - Busy spots want more finished pieces than fit. What looks large from where
   she stands comes first (`looksSmall` in `engine/ready-made/index.ts`), and
   the rest stay plain boxes.
@@ -558,6 +589,10 @@ reports it.
   pictures of a piece are unpacked at once. One after another they took a
   frame each, so plain boxes stayed until she stood in front of them.
 - Cars fade with distance and at the ends of the road (`engine/fade-by.ts`).
+- Finished pieces hold their paintings (signs, chalk, stains) with up to 512
+  points a side. A phone unpacks 128 and gets the rest, squeezed, within 7 m
+  (`ownPicture` in `engine/view-pictures.ts`). They used to be cut to 96, and no
+  sign could be read. Relief and shine maps load on phones too, when in view.
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 
 No area may be larger than `areaLimit` (50 MB). The sizes are measured:

@@ -15,6 +15,7 @@
     "catalogue:props": "node tools-project/visual-review/household.mjs",
     "review:progress": "python tools-project/visual-review/progress.py",
     "ready": "node tools-project/make-ready.mjs",
+    "speed": "vite build --minify false --outDir .local/dist-new && node tools-project/speed-walk.mjs .local/dist-new",
     "check:areas": "node tools-project/check-areas.mjs",
     "check:worn": "node --experimental-strip-types tools/check-worn.mjs",
     "check:building": "node tools-project/check-building.mjs",

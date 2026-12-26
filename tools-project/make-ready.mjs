@@ -1,6 +1,6 @@
 // node tools-project/make-ready.mjs [dist] : opens the finished build as a phone, lets it build the whole street, and
 // writes that into dist/ready as pieces that a phone loads instead of building anything (engine/ready-made/).
-// CHROMIUM_PATH names the browser, as in the other checks.
+// CHROMIUM_PATH names the browser, as in the other checks. MAKE adds to the address: '&trim=off' keeps every triangle.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
@@ -19,7 +19,7 @@ try {
   const page = await browser.newPage(phone), errors = []
   page.on('console', message => { if (message.text().startsWith('making: ')) said(message.text().slice(8)) })
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/play?safe=1&make', { waitUntil: 'commit' })
+  await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/play?safe=1&make' + (process.env.MAKE ?? ''), { waitUntil: 'commit' })
   const failed = new Promise((_, stop) => page.on('console', message => {
     if (message.type() === 'error' && !message.text().startsWith('Failed to load')) stop(Error('The page stopped: ' + message.text()))
   }))

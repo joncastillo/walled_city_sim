@@ -21,8 +21,8 @@ Three.js calls `scene.onBeforeRender` before every view it draws: the player's v
 street's reflection. Several files put their own step there and keep the step that was there before. The game
 sets them up in this order, and each new one runs outside the ones before it:
 
-1. materials/wet.ts `paving`, while the street is built: draws the wet street's reflection
-   before the view starts, so the view does not stop halfway to draw it.
+1. mirrors-ahead.ts `mirrorsAhead`, while the street is built (materials/wet.ts `paving`): draws the wet street's
+   reflection and the mirrors before the view starts, so the view does not stop halfway to draw them.
 2. batch-visibility.ts `batchVisibility`: leaves out what cannot show. It asks the graphics card before the
    earlier step runs, and judges the answers after it.
 3. phone-start.ts `prepareView`, on the loading screen: holds back meshes that have not been sent to the
@@ -44,16 +44,20 @@ Drawing less
 - late-answers.ts: takes those answers a frame or two later, so that the processor does not wait for the card.
 - still-scene.ts: stops placing parts that do not move, and hands Three.js flat lists of what to draw.
 - static-batch.ts: merges still geometry and keeps the triangle order that picking needs.
+- spare-pictures.ts: on a computer, gives back the page's copy of a painted picture once the graphics card has it.
+- draw-order.ts: draws solid things with the same shader after each other, which costs the processor less.
+- shared-shapes.ts: puts the shapes of still meshes into shared lists, so those that look alike are drawn in one call.
 - mobile-lights.ts: keeps the number of lamps fixed, lighting those that matter most to the player.
+- mirrors-ahead.ts: draws each mirror just before the view that shows it, so that materials are not checked again.
 - reflection-format.ts: stores a reflection the way the screen is stored, so both use one shader.
-- device-room.ts: learns from one visit to the next how much of the world this phone can hold.
+- device-room.ts: learns how much of the world this phone can hold, from one visit to the next and during play.
 - areas.ts: picks the areas a phone can hold before anything is built, then builds and lets go of areas during play.
 - ready-made/: the world as finished pieces, made at a release and loaded by phones. make.ts writes them: still.ts
   holds everything still, spots.ts finds where she can walk, sight.ts what is seen from there, divide.ts which parts go
-  together, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
+  together, trim.ts leaves out detail too fine to see, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
   brings what moves. simple.ts shows a simple street with one picture until a piece arrives, and rough.ts and
   blocks.ts plain boxes where a release has no simple street.
-- squeezed-picture.ts: packs pictures into the graphics card's own format while the game loads, an eighth of the memory.
+- squeezed-picture.ts: packs pictures into the graphics card's own format while the game loads, an eighth of the memory. It first draws two known pictures, and is off where they come out wrong.
 - let-go.ts: takes a finished part out of the scene and gives its memory back. old-shaders.ts does so for its shaders.
 - load-mode.ts, load-zones.ts: the loading setting, and unloading by zone or by distance with a crossfade.
 - stream-detail.ts: fetches fine geometry near the player and frees it again.
@@ -64,6 +68,9 @@ Loading
 - shader-words.ts: says in plain words what a shader draws, for the loading screen.
 - first-draws.ts: draws one object for each shader ahead of play, so the first sight of it does not wait.
 - arrivals.ts: holds back an object built during play until its shaders are ready.
+- shader-wait.ts: the same for what stood there already but comes into view for the first time, on a phone.
+- hide-covered.ts: on a phone, leaves out of the view what stands behind solid surfaces, for pieces that arrive in play.
+- cover-picture.ts: the small picture of distances it asks. It knows nothing of the scene.
 - fade-in.ts: lets a solid mesh come in over a moment, with the same shader.
 - fade-by.ts: shows a moving thing at any strength, such as a car that drives out of reach.
 - send-all.ts: sends pictures and meshes to the graphics card on the loading screen.

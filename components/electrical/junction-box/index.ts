@@ -6,7 +6,8 @@ import { random, rod, wire } from '../../../engine/objects'
 
 // A painted iron junction box in metres, centred on the origin. The screwed cover faces +z; the back is at -d/2.
 // Cable glands leave the two short ends; `tails` adds loose flex drooping from the lower edge.
-export function junctionBox(w: number, h: number, d: number, { tone = '#5d6254', seed = 4, tails = 0 } = {}) {
+// `label: false` leaves the cover plain, where nothing records what was written on it.
+export function junctionBox(w: number, h: number, d: number, { tone = '#5d6254', seed = 4, tails = 0, label: marked = true } = {}) {
   const g = new T.Group(), r = random(seed)
   const body = aged(tone), rim = aged('#77715f'), rust = aged('#73482c')
   const slab = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: T.Material) => {
@@ -35,7 +36,7 @@ export function junctionBox(w: number, h: number, d: number, { tone = '#5d6254',
   const long = Math.min(w, h * 1.6)
   const label = new T.Mesh(new T.PlaneGeometry(long * .42, long * .21), new T.MeshStandardMaterial({ map, roughness: .6 }))
   label.position.set(0, 0, d * .5 + .001); label.rotation.z = (r() - .5) * .07
-  g.add(label)
+  if (marked) g.add(label)
   // Glands with their locknuts on both ends.
   const gland = Math.min(h, d) * .14
   for (const side of [-1, 1]) for (const k of [-.22, .22]) {

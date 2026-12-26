@@ -63,8 +63,33 @@ const tileWear = `
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .235, .17) * (.75 + .5 * grit), rubbed * .5);
   float scuff = path * (1. - flatTop) * smoothstep(.62, .75, wNoise(wearAt * vec3(45., 160., 45.)));
   diffuseColor.rgb *= 1. - .5 * scuff;
-  wearRough = mix(.6, .36, rubbed);
+  // Each tile is bedded by hand, its face a little proud of the joint and leaning its own way, so the glaze catches
+  // the lamp tile by tile. The joints stay matte. The relief fades out where a tile is only a few pixels across.
+  vec2 cell = fract(laid / 32.), edge = min(cell, 1. - cell) * 32.;
+  float face = smoothstep(1., 4.5, min(edge.x, edge.y)) * (1. - mend);
+  vec2 lean = vec2(wHash(own + 11.), wHash(own + 53.)) - .5;
+  float near = 1. - smoothstep(3., 9., fwidth(laid.x) + fwidth(laid.y));
+  wearBump += face * (.0006 + dot(cell - .5, lean) * .0018) * near;
+  // Old glaze keeps its colour under the grime; the dim well was washing every tile to the same brown.
+  float tone = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+  diffuseColor.rgb = max(mix(vec3(tone), diffuseColor.rgb, mix(1., 1.18, face * (1. - rubbed))), 0.) * mix(1., 1.1, face);
+  float glaze = mix(.26, .62, wHash(own + 5.) * .6 + patchy * .4);
+  wearRough = mix(.92, mix(glaze, .36, rubbed), face);
   wearRough = mix(wearRough, .9, max(mend, scuff));
+  // What the eye takes for a ruled grid is every joint showing alike. Pale dust has filled some runs of them, a
+  // greasy film lies over tiles and joints together where no foot clears it, and here and there the bed has cracked
+  // clean across the step.
+  float silt = (1. - face) * (1. - mend) * smoothstep(.46, .66, wFbm(wearAt * 13. + 71.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .145, .1) * (.6 + .8 * grit), silt * .8);
+  float film = smoothstep(.47, .66, wFbm(wearAt * vec3(6.5, 9., 6.5) + storey * 3.) + (grit - .5) * .12) * (1. - rubbed);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.062, .048, .028) * (.7 + .6 * grit), film * .68);
+  wearRough = mix(wearRough, .85, film);
+  float pick = wHash(vec3(stepNo, south, storey) + 5.);
+  float run = wearAt.z - walkZ - (pick - .775) * 1.6 + (wFbm(wearAt * 17.) - .5) * .12 + (wNoise(wearAt * 70.) - .5) * .012;
+  float crack = step(.55, pick) * (1. - smoothstep(.001, .0028, abs(run)));
+  diffuseColor.rgb *= 1. - .75 * crack;
+  wearBump -= crack * .0008;
+  wearRough = mix(wearRough, .95, crack);
 `
 
 /** Gives a modelled step's tread and riser their own wear. Run after the grout is sunk, which copies materials. */
@@ -98,7 +123,7 @@ export function treadParts(piece: T.Group, wide: number, at: number) {
   const south = piece.rotation.y < 0
   const along = (south ? piece.position.x - stair.turn : stair.entry - piece.position.x) / stair.tread
   const step = T.MathUtils.clamp(Math.floor(along + .12), 0, 7)
-  const edge = stoneNosing(wide, at * 13 + 5, undefined, -walkLine(step, south))
+  const edge = stoneNosing(wide, at * 13 + 5, undefined, -walkLine(step, south), true)
   edge.position.y = .004
   piece.add(edge)
 }

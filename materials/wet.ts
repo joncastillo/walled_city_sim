@@ -5,6 +5,7 @@ import { depressions, rainOnConcrete, rainFilm } from './pools'
 import { concreteFloor } from './concrete'
 import { reflectGround } from '../engine/batch-visibility'
 import { storeLikeScreen } from '../engine/reflection-format'
+import { drawAhead, mirrorsAhead } from '../engine/mirrors-ahead'
 
 // How far the water's shader reads from the mirrored point, as a share of the reflection's picture:
 // the relief bends the ray by up to half of 'bend' times 1.15, and the blur adds up to 1.24 times 'soften'.
@@ -75,11 +76,7 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   mirror.name='pavement-reflection'
   reflectGround(mirror as typeof mirror & { camera: T.Camera }, 26, .45, filmSpread)
   scene.add(mirror)
-  const before = scene.onBeforeRender
-  scene.onBeforeRender = function (...args) {
-    if (mirror.visible && mirror.parent) mirror.userData.ahead(args[0], scene, args[2])
-    before.apply(this, args)
-  }
+  mirrorsAhead(scene)
   return floor
 }
 
@@ -122,30 +119,13 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
      gl_FragColor=vec4(reflected,min(.56,fresnel)*coverage);`,
     )
   storeLikeScreen(mirror)
-  const reflect = mirror.onBeforeRender
-  function draw(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
-    // The view being drawn has just placed every object. Do not walk the whole scene a second time.
-    const placing = scene.matrixWorldAutoUpdate
-    scene.matrixWorldAutoUpdate = false
-    try { (reflect as (...view: unknown[]) => void).call(mirror, renderer, scene, camera) } finally { scene.matrixWorldAutoUpdate = placing }
-  }
-  // Drawn from inside the view, the reflection has its own list of lights, and Three then checks every
-  // material again in both passes of every frame. So a view that showed the water last frame gets its
-  // reflection drawn first, before the view starts. Only the first frame draws it from inside.
-  let wanted: T.Camera | null = null, ready: T.Camera | null = null
-  mirror.userData.ahead = (renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) => {
-    ready = null
-    if (wanted !== camera) return
-    wanted = null
-    draw(renderer, scene, camera)
-    ready = camera
-  }
-  mirror.onBeforeRender = function (renderer, scene, camera) {
-    if (ready !== camera) draw(renderer, scene as T.Scene, camera)
-    ready = null
-    wanted = camera
-    this.userData.reflectedCamera = camera.uuid
-    this.userData.reflectedAt = renderer.info.render.frame
+  drawAhead(mirror)
+  const show = mirror.onBeforeRender
+  mirror.onBeforeRender = function (...args) {
+    show.apply(this, args)
+    // Other water on the ground reads this picture too (impact-film.ts), if it is of this view.
+    this.userData.reflectedCamera = args[2].uuid
+    this.userData.reflectedAt = args[0].info.render.frame
   }
   return mirror
 }

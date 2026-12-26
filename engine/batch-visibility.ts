@@ -1,5 +1,7 @@
 import * as T from 'three'
 import type { Occlusion } from './occlusion-cull'
+import type { Slice } from './shared-shapes'
+import { drawAhead } from './mirrors-ahead.ts'
 
 // Leaves out, for each view that is drawn, the objects that cannot show in it. The picture does not change.
 // Three.js only tests an object's ball against the edge of the picture. This file tests boxes, and knows more:
@@ -134,9 +136,10 @@ function wallVisibility(scene: T.Scene) {
 
 // A reflection only needs geometry visible through the physical pane.
 // Do not use walls behind the pane to occlude the reflected view.
-const panes = new WeakMap<T.Camera,T.Mesh>()
+const panes = new WeakMap<T.Camera,T.Mesh>(), paneList: T.Mesh[] = []
 export function reflectThrough(pane: T.Mesh & { camera: T.Camera }) {
   panes.set(pane.camera,pane)
+  paneList.push(pane)
 }
 
 // A wet street mirrors the scene from below. Its picture is small and blurred, so it leaves out small
@@ -327,6 +330,9 @@ function takeStock(scene: T.Scene, cull: Occlusion | null): Stock {
     if (cull && onTop(o)) stock.unasked++
     const ownBox = () => o instanceof T.InstancedMesh ? o.boundingBox : o.geometry.boundingBox
     stock.batchSlots.push(asked ? cull.add(o, still ?? ownBox) : NaN)
+    // A long mesh with a slice of a shared shape is also asked about piece by piece.
+    const pieces = asked && still && (o as T.Mesh & { slice?: Slice }).slice?.pieces
+    if (pieces) for (const [i, one] of pieces.boxes.entries()) { const slot = cull.add(o, one); if (!i) pieces.slot = slot }
     // A still, solid batch with large surfaces also serves as cover for what stands behind it.
     if (asked && still) cull.cover(o, scene, still)
   })
@@ -343,10 +349,9 @@ type Looker = { mesh: T.Mesh, spread: T.Vector2, slot: number }
 function wetStrips(scene: T.Scene, cull: Occlusion | null) {
   const strips = new Map<Ground, Strip>(), lookers: Looker[] = []
   if (!cull) return { strips, lookers }
-  const within = (o: T.Object3D) => { let top = o; while (top.parent) top = top.parent; return top === scene }
   for (const ground of groundList) {
     const mesh = ground.mirror
-    if (!ground.spread || !within(mesh)) continue
+    if (!ground.spread || !within(scene, mesh)) continue
     mesh.updateWorldMatrix(true, false)
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
     const whole = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld), size = whole.getSize(new T.Vector3())
@@ -360,11 +365,28 @@ function wetStrips(scene: T.Scene, cull: Occlusion | null) {
     }
     strips.set(ground, { whole, parts, seen: new T.Box3(), fresh: false, shown: -1 })
   }
-  for (const other of readers) if (within(other.mesh)) {
+  for (const other of readers) if (within(scene, other.mesh)) {
     if (!other.mesh.geometry.boundingBox) other.mesh.geometry.computeBoundingBox()
     lookers.push({ ...other, slot: cull.add(other.mesh, () => other.mesh.geometry.boundingBox) })
   }
   return { strips, lookers }
+}
+
+// A mirror draws the whole scene once more. It is asked about like anything else, so that one behind a wall does not.
+type Glass = { mesh: T.Mesh, slot: number }
+function mirrorPanes(scene: T.Scene, cull: Occlusion | null) {
+  const glasses: Glass[] = []
+  if (cull) for (const mesh of paneList) {
+    if (!within(scene, mesh)) continue
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+    glasses.push({ mesh, slot: cull.add(mesh, () => mesh.geometry.boundingBox) })
+  }
+  return glasses
+}
+function within(scene: T.Scene, object: T.Object3D) {
+  let top = object
+  while (top.parent) top = top.parent
+  return top === scene
 }
 
 // ---- Before each view ----
@@ -380,7 +402,8 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   const panels = wallVisibility(scene), reflection = reflectionView(), room = roomView(scene)
   const cull = hiddenCheck
   const { detail, levels, casters, actors, actorSlots, batches, batchSlots, fixed, cloth, unasked } = takeStock(scene, cull)
-  const { strips, lookers } = wetStrips(scene, cull)
+  for (const pane of paneList) drawAhead(pane)
+  const { strips, lookers } = wetStrips(scene, cull), glasses = mirrorPanes(scene, cull)
   // Every reader must be known here, or the strips are not used.
   const known = lookers.length === readers.length ? readers.length : -1
   scene.userData.wallGround = () =>
@@ -400,6 +423,16 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
       for (let i = 0; i < list.length; i++) list[i] = Number.isNaN(list[i]) ? -1 : cull.slot(list[i])
     for (const strip of strips.values()) for (const part of strip.parts) part.slot = cull.slot(part.slot)
     for (const looker of lookers) looker.slot = cull.slot(looker.slot)
+    for (const glass of glasses) glass.slot = cull.slot(glass.slot)
+  }
+
+  // The pieces of each long mesh that the card is asked about, in the order of 'batches'.
+  const pieces = batches.map(mesh => { const own = (mesh as T.Mesh & { slice?: Slice }).slice?.pieces; return own && own.slot >= 0 ? own : null })
+  function noPieceInSight(i: number, answers: Answers) {
+    const own = pieces[i]
+    if (!own) return 0
+    for (let k = 0; k < own.ends.length; k++) if (!answers[(own.slot + k) * 4]) return 0
+    return answers[own.slot * 4]
   }
 
   // Kept between views, so that a view makes no new objects.
@@ -548,7 +581,8 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     mark: boolean, report?: Report) {
     let count = 0
     for (let i = 0; i < batches.length; i++) {
-      const slot = batchSlots[i], asked = !!answers && slot >= 0, why = asked ? answers![slot * 4] : 0
+      const slot = batchSlots[i], asked = !!answers && slot >= 0
+      const why = asked ? answers![slot * 4] || noPieceInSight(i, answers!) : 0
       if (mark && why) {
         marks[i] = 1
         marked = true
@@ -574,7 +608,14 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   }
 
   const before = scene.onBeforeRender, after = scene.onAfterRender
+  // The renderer leaves out the pieces of a long mesh by the answers for the view it is drawing (tools/three-patch.ts).
+  // A mirror is drawn in the middle of another view, whose answers count again after it.
+  type Pieced = { pieceAnswers?: Answers | null }
+  const answersBefore: (Answers | null)[] = []
   scene.onBeforeRender = function (...args) {
+    const pieced = args[0] as unknown as Pieced | undefined
+    answersBefore.push(pieced?.pieceAnswers ?? null)
+    if (pieced) pieced.pieceAnswers = null
     restore()
     // The loading screen draws one frame with nothing left out, to send every mesh to the graphics card
     // before play (engine/send-all.ts).
@@ -623,13 +664,16 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     // A test can ask which objects were left out and why, to check that none of them would have shown.
     const report = scene.userData.onWalled as Report | undefined
     let walled = answers ? hideActorsByAnswer(answers, camera, report) : 0
+    if (answers && !ground) for (const { mesh, slot } of glasses) if (mesh.visible && answers[slot * 4]) hide(mesh)
     const mark = !!scene.userData.flatLists && !report && !scene.userData.onHidden
     walled += judgeBatches(camera, answers, inside, ground, mark, report)
     if (camera === player) scene.userData.walled = walled
+    if (pieced) pieced.pieceAnswers = answers
     // A test can ask for everything this view leaves out.
     ;(scene.userData.onHidden as ((camera: T.Camera, hidden: T.Mesh[]) => void) | undefined)?.(camera, hidden)
   }
   scene.onAfterRender = function (...args) {
+    if (args[0]) (args[0] as unknown as Pieced).pieceAnswers = answersBefore.pop() ?? null
     restore()
     after.apply(this, args)
   }

@@ -34,8 +34,9 @@ export function fadeIn(mesh: T.Mesh) {
   mesh.onAfterRender = renderer => {
     plain(renderer)
     if (performance.now() - from < lasts) return
-    mesh.onBeforeRender = own.onBeforeRender
-    mesh.onAfterRender = own.onAfterRender
+    // Taken off again, not set to nothing: a mesh with a step of its own is drawn by itself (engine/shared-shapes.ts).
+    delete (mesh as Partial<T.Mesh>).onBeforeRender
+    delete (mesh as Partial<T.Mesh>).onAfterRender
     mesh.renderOrder = order
     coming.delete(mesh)
   }

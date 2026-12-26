@@ -4,7 +4,7 @@ The cast includes seven whole bodies and a seated customer's head and neck. The 
 
 skeleton.ts straightens the rig so limbs hang down at zero rotation. ../routine.ts drifts between short actions of uneven length.
 
-The people are adapted from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), used under the MIT license in LICENSE-rocketbox.md. people.py mixes heads, bodies and hair, ages Uncle Keung and gives Mei a child's proportions.
+The people are adapted from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), used under the MIT license in LICENSE-rocketbox.md. people.py mixes heads, bodies and hair, ages Uncle Keung and gives Mei a child's proportions, her own face shape, eyes and long hair.
 
 To rebuild, put each avatar's facial FBX and textures in one folder per avatar, then run:
 
@@ -20,7 +20,7 @@ Clothes.jacket puts a loose buttoned jacket (jacket.ts) over any figure. It is m
 
 For figures seen close (finish.ts): Clothes.ownSkin paints rolled forearms, singlet skin and sandalled feet in the figure's own hand colour and presses away leftover collar and sleeve rolls; Clothes.shoes gives leather shoes. Both are opt-in, so other wearers look as before.
 
-A new face is painted with Krea; a face copied from a reference picture is painted with P-H3-Image ([face guide](../../../docs-project/textures/faces.md)).
+A new face is painted with Krea; a face with a reference picture is made as a portrait head ([face guide](../../../docs-project/textures/faces.md)).
 
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current cast paintings were made with Krea and show nobody real.
 
@@ -51,7 +51,7 @@ Low. Add &wrinkles=off to disable the skin shader including its fill light.
 ## Build a face
 
 A new face wears a stock head nobody else wears, painted with Krea. A face
-copied from a reference reshapes a stock head and is painted with P-H3-Image.
+with a reference picture is made as a portrait head.
 The [face guide](../../../docs-project/textures/faces.md) has both.
 
 The example below exports a guide for the original Mum asset and paints

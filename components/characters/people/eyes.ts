@@ -4,7 +4,7 @@ import { portrait } from './portrait'
 import type { PersonName } from './index'
 
 export function eyes(map: T.Texture | null, sweet = 0) {
-  const eye = glossy({ map, color: '#d0d1d3', shininess: 260, specular: '#73787b' }, 0.045)
+  const eye = glossy({ map, color: '#d0d1d3', shininess: 260, specular: sweet ? '#24262a' : '#73787b' }, 0.045)
   const gaze = new T.Vector2()
   eye.userData.gaze = gaze
   // A closed lid lies almost on the eyeball. Keep the pupil from showing through it.
@@ -35,7 +35,7 @@ export function eyes(map: T.Texture | null, sweet = 0) {
       pigment = mix(pigment,vec3(lum),white*.7);
       diffuseColor.rgb *= pigment * (1. + .45*centre);
     `,
-      ).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(catchlight) * .5 * sweet;')
+      ).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(catchlight) * .22 * sweet;')
   }
   return eye
 }

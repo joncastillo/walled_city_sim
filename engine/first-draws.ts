@@ -15,8 +15,9 @@ type Kind = { stand: T.Object3D, away: number, shaders: Shader[] }
 // A shader the card is still building would hold up the page until it is done.
 const built = (kind: Kind) => kind.shaders.every(shader => shader.isReady())
 
-export function firstDraws(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
-  const waiting = kinds(renderer, scene, camera), lamps: T.Light[] = []
+// 'wanted' leaves out what is not to be tried.
+export function firstDraws(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, wanted?: (object: T.Object3D) => boolean) {
+  const waiting = kinds(renderer, scene, camera, wanted), lamps: T.Light[] = []
   scene.traverse(object => { if ((object as T.Light).isLight) lamps.push(object as T.Light) })
   const lit = (lamp: T.Object3D) => {
     for (let o: T.Object3D | null = lamp; o; o = o.parent) if (!o.visible) return false
@@ -73,12 +74,12 @@ export function firstDraws(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
 }
 
 // The nearest object for each shader and way of drawing it. The shaders must have been built.
-function kinds(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
+function kinds(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, wanted: (object: T.Object3D) => boolean = () => true) {
   const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), place = new T.Vector3()
   const nearest = new Map<string, { mesh: T.Mesh, away: number, shaders: Shader[] }>()
   scene.traverse(object => {
     const mesh = object as T.Mesh
-    if (!mesh.isMesh || !mesh.geometry.attributes.position) return
+    if (!mesh.isMesh || !mesh.geometry.attributes.position || !wanted(mesh)) return
     let like = ''
     for (const material of [mesh.material].flat()) {
       const shaders = shadersOf(renderer, material)

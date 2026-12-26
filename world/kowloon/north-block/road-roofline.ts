@@ -12,6 +12,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { wallFinish } from '../../../materials/wall-finish'
 import { cageFronts } from '../../../components/architecture/cage-balcony'
 import { bayCenter, bayWidth, gateHalfWidth, roofTop } from '../ground/tung-tau-tsuen/shops/plan'
+import { studyKept } from '../ground/kwong-ming/roof-study-plan'
 import { passageReach, passageTop } from '../ground/tung-tau-tsuen/approach/upper-faces'
 import { points } from '../ground/tung-tau-tsuen/approach/plan'
 import { occupancy, parts, type Parts, type Room } from './road-roof-kit'
@@ -26,7 +27,8 @@ const bays = [
   { high: .4, finish: 3, hut: 'tin', tank: true },
   { high: .9, finish: 0, hut: '', tank: true },
   { high: .5, finish: 4, hut: 'brick', tank: false, words: true },
-  { high: .3, finish: 3, hut: 'tin', tank: true },
+  // Its tank is the cast one studied from the rooftop photograph (kwong-ming/roof-clutter.ts).
+  { high: .3, finish: 3, hut: 'tin', tank: false },
   { high: .78, finish: 2, hut: 'brick', tank: false },
   { high: .2, finish: 1, hut: 'tin', tank: true },
   { high: .95, finish: 0, hut: 'brick', tank: false },
@@ -45,6 +47,9 @@ export function roofline(g: T.Group, cells: { z: number, bay: number, level: num
     const [a, b] = [side * gateHalfWidth, side * passageReach].sort((p, q) => p - q)
     room.take(room.box(a, 0, 0, b, passage[k], 6.4))
   }
+  // Keep the studied things' ground on bay 6 free, to above head height.
+  for (const [x0, x1, z0, z1] of studyKept)
+    room.take(room.box(bayCenter(6) + x0, roofTop(6) - .02, z0, bayCenter(6) + x1, roofTop(6) + 1.3, z1))
   const renders = ['#a39e8c', '#8e9a8c', '#b7a68a', '#97938a', '#c4bba4'].map((tint, i) => wallFinish(i % 2 ? 'cement' : 'exterior', 140 + i * 9, tint))
   const lines = cageFronts({ low })
   const heads: XYZ[] = []

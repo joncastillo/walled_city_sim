@@ -10,7 +10,9 @@ const server = await createServer({ configFile: false, optimizeDeps: { noDiscove
 after(() => server.close())
 const load = name => server.ssrLoadModule('/engine/ready-made/' + name + '.ts')
 const { stillsOf } = await load('still'), { partsOf } = await load('parts'), { divide } = await load('divide')
-const { reachable } = await load('spots'), { pack } = await load('pack'), { forget, unpack } = await load('unpack')
+const { reachable } = await load('spots'), { pack } = await load('pack'), { forget, isWorn, unpack } = await load('unpack')
+const { leaveShaders, limitShaders } = await server.ssrLoadModule('/engine/old-shaders.ts')
+const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
 
 test('a wall is cut into parts that hold every triangle once', () => {
@@ -23,6 +25,47 @@ test('a wall is cut into parts that hold every triangle once', () => {
   // It is held in metres of the world.
   still.shape.computeBoundingBox()
   assert.equal(still.shape.boundingBox.max.x, 8)
+})
+
+test('detail too fine to see goes, and the outline, the names and the picture on it stay', async () => {
+  const trim = await trimmer(), flat = new T.Mesh(new T.PlaneGeometry(1, 1, 20, 20), new T.MeshStandardMaterial())
+  const [still] = [...stillsOf(flat, () => {})]
+  still.names = [{ id: 'left', end: 400 }, { id: 'right', end: 800 }]
+  const [part] = partsOf(still), { shape, ends } = trim(part, 0)
+  assert.ok(ends[1] < 200 && ends[0] > 0 && ends[0] < ends[1])
+  assert.equal(shape.index.count, ends[1] * 3)
+  shape.computeBoundingBox()
+  assert.deepEqual(shape.boundingBox.getSize(new T.Vector3()).toArray(), [1, 1, 0])
+  const { position, uv } = shape.attributes
+  for (let i = 0; i < position.count; i++) assert.ok(Math.abs(position.getX(i) + .5 - uv.getX(i)) < 1e-6)
+})
+
+test('a surface without a picture, shading or a proper place for them is trimmed too', async () => {
+  const trim = await trimmer()
+  for (const change of [
+    shape => { shape.deleteAttribute('uv'); shape.deleteAttribute('normal') },
+    shape => shape.attributes.uv.array.fill(NaN),
+    shape => shape.attributes.uv.array.fill(.5),
+  ]) {
+    const flat = new T.Mesh(new T.PlaneGeometry(1, 1, 20, 20), new T.MeshStandardMaterial())
+    change(flat.geometry)
+    const [part] = partsOf([...stillsOf(flat, () => {})][0])
+    assert.ok(trim(part, 0).ends[0] >= 2)
+  }
+})
+
+test('a ball keeps more triangles near by than far away, and never strays by more than a point', async () => {
+  const trim = await trimmer(), ball = new T.Mesh(new T.SphereGeometry(.2, 200, 100), new T.MeshStandardMaterial())
+  const [part] = partsOf([...stillsOf(ball, () => {})][0])
+  const near = trim(part, 0), far = trim(part, 20)
+  assert.ok(near.ends[0] < part.faces.length / 2 && far.ends[0] < near.ends[0] * .7)
+  const at = new T.Vector3(), { shape } = near, corner = k => new T.Vector3().fromBufferAttribute(shape.attributes.position, shape.index.getX(k))
+  for (let i = 0; i < shape.index.count; i += 3) {
+    const middle = at.set(0, 0, 0).add(corner(i)).add(corner(i + 1)).add(corner(i + 2)).divideScalar(3)
+    assert.ok(middle.length() > .2 - .0015)
+  }
+  const spot = { x: -5, y: -1.5, z: 0, around: [] }
+  assert.ok(Math.abs(nearest({ parts: [part], seen: [Uint32Array.of(1)] }, [spot])[0] - 4.8) < .01)
 })
 
 test('a part that is seen goes into one piece, and one that is not seen is left out', () => {
@@ -85,6 +128,31 @@ test('a wall becomes a thin slab in its colour, a wire becomes nothing, and the 
   assert.equal(blocks.mesh.count, boxes.length, 'they stay while the piece fades in')
   blocks.update(2100, () => 1, 4, () => true)
   assert.equal(blocks.mesh.count, 0)
+})
+
+test('a piece that leaves does not take the pictures off another that wears the same finish', async () => {
+  const map = new T.DataTexture(new Uint8Array(16).fill(90), 2, 2)
+  const box = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ map }))
+  const file = await (await pack(new T.Group().add(box))).file.arrayBuffer()
+  const one = await unpack(file.slice(0)), two = await unpack(file.slice(0)), { material } = two.children[0]
+  limitShaders({ info: { programs: [] } }, 100)
+  const leave = root => { forget(root); leaveShaders(root, isWorn) }
+  leave(one)
+  assert.ok(material.map)
+  leave(two)
+  assert.equal(material.map, null)
+})
+
+test('where more plain boxes are wanted than fit, the floor comes before small things', () => {
+  const box = (low, high) => ({ low, high, area: 1, colour: [.5, .5, .5], light: 0 })
+  const crumb = box([0, 0, 0], [.1, .1, .1]), floor = box([0, -.1, 0], [4, 0, 4])
+  const many = [...Array(13000).fill(crumb), floor]
+  const { mesh, update } = plainBlocks(writeBoxes(many).buffer, [{ boxes: many.length }]), place = new T.Matrix4()
+  update(0, () => 1, 4, () => false)
+  assert.ok(mesh.count < many.length)
+  mesh.getMatrixAt(0, place)
+  assert.deepEqual(new T.Vector3().setFromMatrixScale(place).toArray().map(Math.round), [4, 0, 4])
+  assert.deepEqual(new T.Vector3().setFromMatrixPosition(place).toArray().map(v => Math.round(v * 100) / 100), [2, -.05, 2])
 })
 
 test('a piece in the scene does not keep its file in memory', async () => {

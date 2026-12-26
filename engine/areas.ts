@@ -75,13 +75,16 @@ const clearly = 1.7, between = 600
 // So the wait goes by how much is swapped: small things wait less, and what she already sees waits a third as long. On the
 // same walk that brought 109 pieces in 20 s and not 75, for a peak of 1,361 MB (2026-12-26).
 const least = .15, inSight = 1
+// Milliseconds between two frames, on the whole, that leave time for more than what is needed.
+const easy = 36
 export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000 }: {
   now: readonly A[], later: readonly A[], left: number, room: number,
   build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void,
   soon?: (areas: A[]) => void, pause?: number,
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>()
-  let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity
+  let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
+  let last = -Infinity, pace = 0
   const nearest = (areas: A[], at: Spot) => {
     const far = new Map(areas.map(area => [area, until(area, at)]))
     return areas.sort((a, b) => far.get(a)! - far.get(b)!)
@@ -98,13 +101,19 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     while (free < mb && far.length) { gone.push(far[0]); free += far.shift()!.mb }
     if (free < mb) return false
     if (gone.some(one => awayFrom(one, at) <= one.near + (one.spare ? 1 : 5)) && Number.isFinite(time)) swapped = time
-    for (const area of gone) {
-      standing.splice(standing.indexOf(area), 1)
-      waiting.push(area)
-      left += area.mb
-      drop(area)
-    }
+    gone.forEach(letGoOf)
     return true
+  }
+  function letGoOf(area: A) {
+    standing.splice(standing.indexOf(area), 1)
+    waiting.push(area)
+    left += area.mb
+    drop(area)
+  }
+  // The room became smaller. One a frame, what she will see last and does not stand near.
+  function release(at: Spot) {
+    const last = nearest(standing.filter(one => awayFrom(one, at) > one.near + (one.spare ? 1 : 5) || one.spare), at).at(-1)
+    if (last) letGoOf(last)
   }
   function start(area: A) {
     waiting.splice(waiting.indexOf(area), 1)
@@ -131,14 +140,22 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   return {
     missing,
     standing: () => standing.map(area => area.id),
+    // The device turned out to hold more, or less. What is near comes, and what is far goes, with the next updates.
+    resize(to: number) {
+      left += to - room
+      room = to
+    },
     // As much stands as usually does: the margin and a little more is free.
     full: () => left < room * (margin + .05),
     // Call every frame with where the player stands and the time in milliseconds.
     update(at: Spot, time: number) {
+      if (time - last < 1000) pace += (time - last - pace) * .05
+      last = time
       if (soon && time - told > 250) {
         told = time
         soon(nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at).slice(0, likely))
       }
+      if (left < 0 && !busy) release(at)
       if (busy || !waiting.length) return
       if (rested < 0) rested = time
       const [next] = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at)
@@ -148,9 +165,13 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       // A smaller one may still fit.
       const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at)[0]
       if (other) return start(other)
-      if (next || time - rested < quiet) return
+      // A small one needs less rest before it, while frames come on time. A piece came every 6 s, so boxes stayed boxes
+      // while she stood still (2026-12-27).
+      const soonest = pace < easy ? least : 1
+      if (next || time - rested < quiet * soonest || time < lookAgain) return
       const [more] = nearest(waiting.filter(area => left - area.mb >= room * margin), at)
-      if (more) start(more)
+      if (more && time - rested >= quiet * Math.min(1, soonest + more.mb)) start(more)
+      else lookAgain = time + 500
     },
     // Builds one by name, for a check.
     async build(id: string) {

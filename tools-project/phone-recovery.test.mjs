@@ -141,6 +141,35 @@ test('first-use draws are bounded on both startup and turns, with no permanent c
   assert.ok(!draw().some(Boolean))
 })
 
+test('in play nothing is drawn before its shaders are built, and what is built does not wait for the rest', () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(70,1,.035,70), able = new Set()
+  const meshes = [3,2,1].map(size => {
+    const mesh = new T.Mesh(new T.BoxGeometry(size,size,size))
+    mesh.position.z = -10
+    scene.add(mesh)
+    return mesh
+  })
+  scene.updateMatrixWorld()
+  let playing = false
+  limitUploads(scene,camera,1,undefined,0,()=>playing,(renderer,wanted)=>wanted.filter(mesh=>able.has(mesh)))
+  function draw() {
+    scene.onBeforeRender(null,scene,camera)
+    const drawn = meshes.map(m => m.layers.mask !== 0)
+    scene.onAfterRender(null,scene,camera)
+    assert.ok(meshes.every(m => m.layers.mask === 1))
+    return drawn
+  }
+  // On the loading screen it draws them all the same.
+  assert.deepEqual(draw(),[true,false,false])
+  playing = true
+  assert.deepEqual(draw(),[true,false,false])
+  assert.equal(scene.userData.waitingMeshes,2)
+  able.add(meshes[2])
+  assert.deepEqual(draw(),[true,false,true])
+  able.add(meshes[1])
+  assert.deepEqual(draw(),[true,true,true])
+})
+
 test('compact normals keep their direction and leave pick geometry unchanged', async () => {
   const { releaseGeometry } = await import('../engine/release-geometry.ts')
   const mesh = new T.Mesh(new T.SphereGeometry())
@@ -311,6 +340,47 @@ test('sharper view protects detail under load and scales up at a steady 30 fps',
   assert.equal(scale.ratio,2)
 })
 
+test('only a phone that keeps its frames on time gets the two sharpest steps', () => {
+  const run = (scale, seconds, frame) => { for (let past = 0; past < seconds * 1000;) { const ms = frame(scale.ratio); past += ms; scale.sample(ms) } }
+  const strong = phoneScale(false, true), usual = phoneScale(false, true), edge = phoneScale(false, true)
+  run(strong, 60, () => 16.7)
+  assert.equal(strong.ratio, 3)
+  assert.ok(strong.maxPixels > 3.5e6)
+  run(usual, 120, () => 25)
+  assert.equal(usual.ratio, 2)
+  assert.equal(usual.maxPixels, 1500000)
+  // One that is quick enough only below: it comes down again, and tries less and less often.
+  let high = 0, tries = 0, before = 2
+  for (let past = 0; past < 600000;) {
+    const ms = edge.ratio > 2 ? 26 : 16.7
+    past += ms
+    edge.sample(ms)
+    if (edge.ratio > 2) high += ms
+    if (edge.ratio > 2 && before === 2) tries++
+    before = edge.ratio
+  }
+  assert.ok(tries >= 2 && tries < 9, tries + ' tries')
+  assert.ok(high < 60000, 'too large for ' + high)
+})
+
+test('a sharper view comes back while something else makes frames late, and not while its size does', () => {
+  // Frames of many objects take as long at every size. They vary, so a second at a smaller size can seem quicker.
+  const objects = phoneScale(false, true), pixels = phoneScale(false, true)
+  let seed = 7, lucky = 0
+  const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const share = (scale, time, frame) => {
+    let sharp = 0
+    for (let past = 0; past < time;) { const ms = frame(scale.ratio); past += ms; if (scale.ratio >= 1.5) sharp += ms; scale.sample(ms) }
+    return sharp / time
+  }
+  share(objects, 1100, () => 60)
+  share(objects, 1100, () => 50)
+  assert.equal(objects.ratio, 1.25)
+  lucky = share(objects, 120000, () => 42 + chance() * 16)
+  assert.ok(lucky > .8, 'sharp for ' + lucky)
+  assert.ok(share(pixels, 120000, ratio => 40 * ratio) < .15)
+})
+
 test('an interrupted walk retries with lighter graphics and stops a second reload', () => {
   const store = new Map([['walking-graphics','low']])
   const status = {replaceChildren(message, link) { this.message = message; this.link = link }}
@@ -362,8 +432,12 @@ test('the sharp view returns when a smaller picture is no quicker, and tries aga
   assert.equal(small(2),19)
   assert.equal(scale.ratio,1.5)
   assert.equal(small(28),0)
-  assert.ok(small(5) > 0)
-  assert.equal(scale.ratio,1.5)
+  // As frames take as long at any size, it has gone up to the sharpest. Later it tries a smaller one again.
+  assert.equal(scale.ratio,2)
+  let less = 0
+  for (let i=0;i<35*20;i++) { scale.sample(50); if (scale.ratio < 2) less++ }
+  assert.ok(less > 0 && less < 60, less + ' frames')
+  assert.equal(scale.ratio,2)
 })
 
 test('compact skin weights stay readable for picking after upload', async () => {

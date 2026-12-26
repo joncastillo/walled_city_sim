@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { shaderWords } from './shader-words'
-import { allShaders, shadersOf, standIn } from './three-internals'
+import { allShaders, shadersOf, standIn, type Shader } from './three-internals'
 
 // Builds every shader a scene needs before play, and waits until the graphics card has finished them.
 //
@@ -42,11 +42,11 @@ export function firstToReflect(object: T.Object3D, seen: Set<T.Texture>) {
 }
 
 // One object for each pair of material and way of drawing it. Those that must go first are at the start.
-function oneOfEach(scene: T.Object3D) {
+function oneOfEach(scene: T.Object3D, wanted: (object: T.Object3D) => boolean = () => true) {
   const chosen: T.Object3D[] = [], first: T.Object3D[] = [], seen = new Set<string>(), reflections = new Set<T.Texture>()
   scene.traverse(object => {
     const drawn = object as T.Mesh
-    if (!drawn.material || !drawn.geometry) return
+    if (!drawn.material || !drawn.geometry || !wanted(object)) return
     const like = drawnLike(drawn)
     let fresh = false
     for (const material of [drawn.material].flat()) {
@@ -63,11 +63,13 @@ function oneOfEach(scene: T.Object3D) {
 
 // 'target' is what the scene is drawn into, as a shader depends on it. 'told' hears how many shaders are
 // ready and what the next one is for, for a loading screen. Resolves with the number of shaders.
+// 'wanted' says which objects count, where not all have to be ready (a phone builds four or five shaders a second).
 export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void) {
+  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void,
+  wanted?: (object: T.Object3D) => boolean) {
   // A list for Three to walk. The objects stay where they are in the scene.
   const kinds = new T.Group()
-  kinds.children = oneOfEach(scene)
+  kinds.children = oneOfEach(scene, wanted)
   const before = renderer.getRenderTarget()
   renderer.setRenderTarget(target)
   renderer.compile(kinds, camera, scene)
@@ -84,7 +86,22 @@ export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, ca
     // One that nothing uses any more has been thrown away, and would never be ready.
     while (ready < shaders.length && (!shaders[ready].usedTimes || shaders[ready].isReady())) ready++
     told?.(ready, shaders.length, words.get(shaders[Math.min(ready, shaders.length - 1)]) ?? '')
-    if (ready === shaders.length) return ready
+    if (ready === shaders.length) break
     await new Promise(resolve => setTimeout(resolve, 30))
+  }
+  await readSettings(shaders)
+  return ready
+}
+
+// The page reads a shader's settings from the card at its first use. In play each question waits behind what the card is
+// drawing: at the alley corner 60 of them held one frame on Mid for 1.9 of its 2.5 s (2026-12-27). Now the card is idle.
+export async function readSettings(shaders: Iterable<Shader>, sliceMs = 12) {
+  let from = performance.now()
+  for (const shader of shaders) {
+    if (!shader.usedTimes) continue
+    shader.getUniforms()
+    if (performance.now() - from < sliceMs) continue
+    await new Promise(resolve => setTimeout(resolve))
+    from = performance.now()
   }
 }

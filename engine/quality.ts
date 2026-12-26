@@ -100,10 +100,12 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const requested = valid(preference) ? preference : auto
   tier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   const ios = tier === 'low' && appleMobile(navigator)
-  // Any phone or tablet on Low loads the street that was made ahead (engine/ready-made/): building it takes about 3,000 MB.
-  lightGraphics = safe || ios || tier === 'low' && smallTouchDevice()
+  // Every phone, tablet and laptop on Low loads the street that was made ahead (engine/ready-made/): building it takes
+  // about 3,000 MB and several minutes. ?low=built lets a laptop build it, to compare.
+  lightGraphics = safe || ios || tier === 'low' && (smallTouchDevice() || url.searchParams.get('low') !== 'built')
   bareUpstairs = lightGraphics && appleMobile(navigator) && !url.searchParams.has('fitted') && !making
-  paintLimit = ios ? (safe ? 96 : 144) : 192
+  // The street that is made ahead for phones is opened with 'safe', but keeps its paintings as they are sharp enough to read.
+  paintLimit = making ? 512 : ios ? (safe ? 96 : 144) : 192
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
   const chosen = !held && valid(preference) && requested === tier ? preference : 'auto'

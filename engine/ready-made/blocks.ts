@@ -5,7 +5,9 @@ import type { simpleStreet } from './simple'
 
 // Plain boxes that stand where a finished piece has not arrived yet, so that the street does not have holes that suddenly fill.
 // rough.ts worked them out when the files were made. All of them are one drawing.
-const most = 8000, numbers = 8
+// Floors and walls come first, as up to 23,000 boxes are wanted in the alley. Cut off in no order, she walked over a hole
+// with litter on it (2026-12-26). A surface counts as large from this many square metres.
+const most = 12000, numbers = 8, large = .1
 // Pieces a little farther off than those that get loaded have them too.
 const beyond = 2
 // A piece fades in over its boxes (engine/fade-in.ts), and then they go.
@@ -16,6 +18,11 @@ const beside = .02, under = .3
 export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaited<ReturnType<typeof simpleStreet>>) {
   const all = new Int16Array(file), from: number[] = [0]
   for (const { boxes = 0 } of pieces) from.push(from[from.length - 1] + boxes)
+  const isLarge = new Uint8Array(from[from.length - 1])
+  for (let i = 0; i < isLarge.length; i++) {
+    const [a, b] = [0, 1, 2].map(n => (all[i * numbers + n + 3] - all[i * numbers + n]) / 100).sort((x, y) => y - x)
+    if (a * b >= large) isLarge[i] = 1
+  }
   const material = new T.MeshLambertMaterial()
   // The light that a piece has baked in.
   material.onBeforeCompile = shader => {
@@ -40,21 +47,30 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
   // It changes all the time, so nothing keeps a box of it, and nobody can tap it.
   mesh.userData.live = mesh.geometry.userData.live = true
   mesh.raycast = () => {}
-  const place = new T.Matrix4(), colour = new T.Color(), standing = new Map<number, number>()
-  let shown = '', next = 0
+  const colour = new T.Color(), standing = new Map<number, number>(), places = mesh.instanceMatrix.array
+  let shown = '', next = 0, count = 0
 
-  function fill(list: number[]) {
-    let count = 0
-    simple?.fill(list)
-    for (const piece of list) if (!simple?.has(piece)) for (let i = from[piece]; i < from[piece + 1] && count < most; i++) {
-      const at = i * numbers, low = (n: number) => all[at + n] / 100
-      const long = (n: number) => Math.max(.01, (all[at + n + 3] - all[at + n]) / 100)
-      place.makeScale(long(0), long(1), long(2)).setPosition(low(0) + long(0) / 2, low(1) + long(1) / 2, low(2) + long(2) / 2)
-      mesh.setMatrixAt(count, place)
-      back.setX(count, standing.has(piece) ? under : beside)
-      glow.setX(count, 4 * ((all[at + 7] & 255) / 255) ** 2)
-      mesh.setColorAt(count++, colour.setHex((all[at + 6] & 0xffff) << 8 | all[at + 7] >> 8 & 255))
+  function put(i: number, behind: number) {
+    const at = i * numbers, to = count * 16
+    for (let n = 0; n < 3; n++) {
+      const long = Math.max(.01, (all[at + n + 3] - all[at + n]) / 100)
+      places[to + n * 5] = long
+      places[to + 12 + n] = all[at + n] / 100 + long / 2
     }
+    places[to + 15] = 1
+    back.setX(count, behind)
+    glow.setX(count, 4 * ((all[at + 7] & 255) / 255) ** 2)
+    mesh.setColorAt(count++, colour.setHex((all[at + 6] & 0xffff) << 8 | all[at + 7] >> 8 & 255))
+  }
+  function fill(list: number[]) {
+    count = 0
+    simple?.fill(list)
+    const plain = list.filter(piece => !simple?.has(piece)), missing = plain.filter(piece => !standing.has(piece))
+    for (const size of [1, 0]) for (const piece of missing)
+      for (let i = from[piece]; i < from[piece + 1] && count < most; i++) if (isLarge[i] === size) put(i, beside)
+    // Behind a piece that is there already and only fades in.
+    for (const piece of plain) if (standing.has(piece))
+      for (let i = from[piece]; i < from[piece + 1] && count < most; i++) put(i, under)
     mesh.count = count
     for (const list of [mesh.instanceMatrix, mesh.instanceColor!, glow, back]) {
       list.clearUpdateRanges()

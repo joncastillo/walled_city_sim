@@ -42,17 +42,14 @@ gait and hand contact. Use a species-specific rig for animals.
 
 ## Face and likeness
 
-Each head is the project's rigged base head. The base head keeps its eyes, lids, teeth,
-skeleton and expression shapes, so every face talks and blinks at once.
-The host project's face guide names the base head and the tools.
-
-Which painter to use depends on where the face comes from:
+There are two ways to make a face. The host project's face guide names the
+base head and the tools.
 
 - A new face, with no picture to copy: paint it with Krea over flat guide
-  views of the base head, as the host project's face guide shows. Steps 2 to 5
-  below do not apply.
-- A face copied from a reference: follow all the steps below, painting with
-  P-H3-Image.
+  views of the project's rigged base head. That head already talks and blinks.
+- A face with a reference picture: make a portrait head. Its 3D shape comes
+  from the picture, and the picture is laid on it. Follow the steps below.
+  Talking and blinking must be added before it goes into the game.
 
 Work in the order the owner gives. Finish one person before the next.
 Aim for a first scored head within 30 minutes. Record the time taken.
@@ -60,23 +57,18 @@ Aim for a first scored head within 30 minutes. Record the time taken.
 1. Identify the character from the brief. Record the source photos, their
    angles and what is unclear. For fictional people, follow the approved
    design. Vary the cast: age, build, height and looks.
-2. Make one sharp front portrait with P-H3-Image from the reference: whole
-   head, even light, plain white background. Keep age, marks and build.
-   Ask for soft, shadowless light: shadows and deep folds in the portrait
-   get painted onto the skin and make the face look older and thinner.
-3. Make one to three head shapes from the portrait. Keep the best.
-4. Reshape the base head to that shape using matching face points. The
-   eyeballs, lids, lashes, teeth and tongue are separate pieces: move
-   each with the skin around it. Then check the lips close, the whites
-   and irises show, the closed lids have the colour of the skin beside
-   them, the teeth show when the mouth opens and the neck joins the body.
-5. Paint the skin. The front portrait paints the face. Repainted side and
-   back views paint the rest. Even out baked light and match tones at joins.
-6. Fit a ready-made hair style. Make hair from the pictures only when no
-   style fits.
+2. Take one sharp front picture of the person, in soft, shadowless light on a
+   plain background. Shadows and deep folds get painted onto the skin and make
+   the face look older and thinner.
+3. Make a copy with the hair pulled back and shape the head from it. Make one
+   to three shapes and keep the best.
+4. Fit the shape to the picture in small smooth steps. Check the grey head
+   from the front, 45 degrees and the side after each change.
+5. Lay the picture onto the face. Paint the sides and back to match.
+6. Make hair that holds from every side.
 7. Set the body to the reference: height, build and skin tone.
-8. Render a smile, talk, blink, surprise, anger and laugh. Check teeth,
-   tongue, lids and eyes stay in place.
+8. Add talking and blinking. Render a smile, talk, blink, surprise, anger and
+   laugh. Check teeth, lids and eyes stay in place.
 9. Let the build make the desktop, laptop and phone versions.
 10. Look at the head in the game before scoring: front, the photo's
     angle, a blink and an open mouth, at talking distance. Capture the

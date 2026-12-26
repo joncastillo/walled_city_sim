@@ -134,8 +134,9 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
   function forget() { underWay = null }
   // Call every frame with a few milliseconds to spare. Large meshes near the walker get their triangle index
   // ahead of time, so the first sight line to reach one does not pause the game to build it.
-  function prepareAhead(forMs: number) {
-    cast.buildAhead(feet.setFromMatrixPosition(walker.matrixWorld), forMs)
+  // With 'asked' only those that a sight line has reached already, which takes less memory.
+  function prepareAhead(forMs: number, asked = false) {
+    cast.buildAhead(asked ? null : feet.setFromMatrixPosition(walker.matrixWorld), forMs)
   }
   return { around, forget, intersections, prepareAhead, pick(ray: T.Raycaster) { prepare(); return seen(ray) } }
 }

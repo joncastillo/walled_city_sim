@@ -170,7 +170,7 @@ export async function pack(root: T.Object3D, quality = .92): Promise<Packed> {
     const { data } = source, hash = names[i], file = files[i]
     let picture = placed.get(hash)
     if (!picture) {
-      picture = file ? { hash, start: add(file), bytes: file.size, type: file.type }
+      picture = file ? { hash, start: add(file), bytes: file.size, type: file.type, size: [data.width, data.height] }
         : { hash, numbers: numbers(data.data), width: data.width, height: data.height }
       placed.set(hash, picture)
     }

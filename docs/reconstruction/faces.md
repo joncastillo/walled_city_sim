@@ -53,7 +53,7 @@ left her jaw and cheek shape unchanged. That pass was self-reviewed.
 | Keung | [Front](../../components/characters/people/keeper-face.webp) | [Skin](../../components/characters/people/keeper-skin.webp) | Whole head 0.16 |
 | Barber | [Front](../../components/characters/people/barber-face.webp) | [Skin](../../components/characters/people/barber-skin.webp) | Unknown |
 | Customer | [Front](../../components/characters/people/customer-face.webp) | [Skin](../../components/characters/people/customer-skin.webp) | Unknown |
-| Mei | [Front](../../components/characters/people/mei-face.webp) | [Skin](../../components/characters/people/mei-skin.webp) | Unknown |
+| Mei | [Front](../../components/characters/people/mei-face.webp) | None | 11 / 0.55 |
 | Mum | [Front](../../components/characters/people/mum-face.webp) | [Skin](../../components/characters/people/mum-skin.webp) | 465 / 0.32 |
 | Porter | [Front](../../components/characters/people/porter-face.webp) | [Skin](../../components/characters/people/porter-skin.webp) | 466 / 0.40 |
 | Clerk | [Front](../../components/characters/people/clerk-face.webp) | [Skin](../../components/characters/people/clerk-skin.webp) | 467 / 0.37 |
@@ -82,16 +82,8 @@ before accepting a face. The archive records Chrome checks only.
 
 ## Since then
 
-The owner's rule from 26 December: Krea paints a new face, and P-H3-Image copies
-a face from a reference picture. Both go on a Rocketbox head, which already
-talks and blinks. A MetaHuman trial on the barber was dropped the same day.
-
-![The old resident of 8/F: the shared head beside a trial head copied from a portrait](../../public/progress/textures/old-resident-trial.webp)
-
-*Studio renders, 26 December. Left, the head he shares with Uncle Keung. Right,
-a trial head copied from his portrait, with single hair strands. It is not in
-the game yet: the hair is too thick, the chin has a hard edge and the skin is
-too orange.*
+The owner's rule from 26 December: Krea paints a new face. A face with a
+reference picture gets its own 3D shape, with the picture laid on it.
 
 [Face review method](../../docs-project/textures/faces.md) /
 [Original texture log](../../progress/index.html#textures) /

@@ -140,7 +140,7 @@ def find(name):
     return None
 
 
-def call(method, path, token=None, body=None, files=None):
+def call(method, path, token=None, body=None, files=None, may_fail=False):
     """One request to the contributor service. Returns the status and the answer."""
     headers, data = {'user-agent': 'kowloon-contribute/2'}, None
     if token:
@@ -165,7 +165,7 @@ def call(method, path, token=None, body=None, files=None):
             answer = json.load(error)
         except ValueError:
             answer = {'error': 'The site answered %s' % error.code}
-        if error.code == 401 and token:
+        if error.code == 401 and token and not may_fail:
             stop('Cannot sign in to %s: the key that links this computer to your account was not accepted.' % SITE,
                  'Get a new one: sign in at %s/progress/contributions.html and press "Connect this computer".' % SITE,
                  'Then run: python contribute.py --key YOUR_KEY')
@@ -326,6 +326,17 @@ def save(me):
 def account(args):
     """The saved account. Its key is made on the website and stays in your home folder."""
     asking, budget = sys.stdin.isatty() and not args.yes, budget_from(args)
+    # A saved key the site no longer takes is asked for again here, in the same window.
+    typing = sys.stdin.isatty() and not SLOT
+    old = args.key or (json.loads(SAVED.read_text())['token'] if SAVED.exists() else '')
+    refused = bool(old) and typing and call('GET', 'me', old, may_fail=True)[0] == 401
+    while refused:
+        print('\nThe key that links this computer to your account was not accepted.'
+              '\n  1. Sign in at %s/progress/contributions.html\n  2. Press "Connect this computer" there and copy the line it shows.' % SITE)
+        args.key = (input('Paste the new key here, then press Enter (or just Enter to stop): ').split() or [''])[-1]
+        if not args.key:
+            stop('No key was given.')
+        refused = call('GET', 'me', args.key, may_fail=True)[0] == 401
     if args.key or not SAVED.exists():
         steps = ['Sign in at %s/progress/contributions.html' % SITE, 'Press "Connect this computer" there and copy the line it shows.']
         if not args.key and asking:
@@ -370,7 +381,8 @@ def choose(args, me):
             if name not in ready:
                 print('Skipping %s. %s' % (TOOLS[name]['label'], found[name][1]))
         for name in ready:
-            if name not in before:
+            # An agent the helper started keeps quiet: the person has already answered.
+            if name not in before and not SLOT:
                 print('%s is ready on this computer too. To use it as well, run: python contribute.py choose' % TOOLS[name]['label'])
         return {name: found[name][0] for name in before if name in ready}
     elif not ready:
