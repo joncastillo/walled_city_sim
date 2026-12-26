@@ -664,16 +664,31 @@ function ironFrames(o: T.Group) {
   }
   const skins = ['#2e353d', '#4a5660', '#6a4434', '#384450'].map((colour, i) => painted(colour, 480 + i))
   for (let i = 0; i < 9; i++) {
-    const y = 2.3 + r() * .42, z = .08 + r() * .2
+    const y = 2.3 + r() * .42, z = .14 + r() * .14
     const a = new T.Vector3(-.62 * sx, y + (r() - .5) * .14, z), b = new T.Vector3(.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08)
     const radius = .012 + r() * .018, skin = skins[i % 4]
     rod(o, a.toArray(), b.toArray(), radius, skin, 16)
+    // A saddle and stud hold each end of the run off a strut on the wall.
+    for (const x of [-.56, .56]) {
+      const at = a.clone().lerp(b, (x - a.x) / (b.x - a.x))
+      const strap = new T.Mesh(new T.TorusGeometry(radius + .003, .004, 8, 24), clipIron)
+      strap.rotation.y = Math.PI / 2
+      strap.position.copy(at)
+      o.add(strap)
+      rod(o, [x, at.y, .012], [x, at.y, at.z - radius - .002], .007, clipIron, 10)
+    }
     // A screwed socket at each cut end and one along the run.
     for (const t of [.012, .3 + (i % 5) * .1, .988]) socket(a, b, t, radius)
   }
+  // A cable comes out of the wall, except over the post, which stands proud of it: there it hangs in front.
+  const root = (x: number, z: number) => x > .12 && x < .46 ? z : .012
+  for (const x of [-.56, .56]) {
+    box(o, [x, 2.52, .008], [.034, .52, .008], clipIron)
+    for (const y of [2.28, 2.76]) rod(o, [x, y, .012], [x, y, .017], .008, '#6e655a', 8)
+  }
   for (let i = 0; i < 22; i++) {
     const x = -.55 + r() * 1.1, y = 2.3 + r() * .4, z = .1 + r() * .18
-    wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
+    wire(o, [[x, y + .18, root(x, z)], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
   // Heavy risers stand proud of the screen, held off the door and screen rails by saddle clips (on the door rails they sit over the rivet heads). The pair over the door
   // stand clear of its sill on floor flanges; the one by the screen turns back into the sheet below it.
@@ -717,7 +732,7 @@ function ironFrames(o: T.Group) {
   // Loose cable loops hang in the gaps and trail down the wall.
   for (let i = 0; i < 30; i++) {
     const x = -.66 + r() * 1.3, y = 2.34 + r() * .5, z = .12 + r() * .2, drop = .08 + r() * r() * .5, span = (r() - .5) * .5
-    wire(o, [[x, y + .1, z], [x + span * .5, y - drop, z + .04], [x + span, y + (r() - .3) * .2, z - .03]], .0028 + r() * .0035, i % 5 ? '#090b0f' : '#6a6f74')
+    wire(o, [[x, y + .1, root(x, z)], [x + span * .5, y - drop, z + .04], [x + span, y + (r() - .3) * .2, root(x + span, z)]], .0028 + r() * .0035, i % 5 ? '#090b0f' : '#6a6f74')
   }
   // The plate the narration reads, fixed to the post.
   about(o, 'lane-sign-keep-clear', () => {
