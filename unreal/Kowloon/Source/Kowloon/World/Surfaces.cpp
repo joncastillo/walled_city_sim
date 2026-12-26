@@ -42,6 +42,10 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 	const TSharedRef<FWait> Wait = MakeShared<FWait>();
 	// The export is made at night, with every bulb and sign lit. By day they are switched off here.
 	const bool bNight = FParse::Param(FCommandLine::Get(), TEXT("Night"));
+	// The web game lights the lane with a few moving lights and lets lamp glass merely look bright. Here the glass is
+	// the light: it has to glow this many times brighter to light the lane by itself. -LampGlow=TIMES tries another.
+	float LampGlow = 20.f;
+	FParse::Value(FCommandLine::Get(), TEXT("LampGlow="), LampGlow);
 	Wait->Then = MoveTemp(Then);
 	for (const FGlbLook& Look : File->Looks)
 	{
@@ -49,7 +53,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		Wait->Made.Emplace(Surface);
 		Surface->SetVectorParameterValue(TEXT("Tint"), Look.Colour);
 		const bool bDark = Look.bLamp && !bNight;
-		Surface->SetVectorParameterValue(TEXT("Glow"), bDark ? FLinearColor::Black : Look.Glow);
+		Surface->SetVectorParameterValue(TEXT("Glow"), bDark ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
 		Surface->SetScalarParameterValue(TEXT("Roughness"), Look.Roughness);
 		Surface->SetScalarParameterValue(TEXT("Metalness"), Look.Metalness);
 		Surface->SetScalarParameterValue(TEXT("Cutoff"), Look.Cutoff);
