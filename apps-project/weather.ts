@@ -82,7 +82,7 @@ export function weather(scene: T.Scene, low: boolean) {
     veil.style.opacity = String(Math.min(1, out * 1.15))
     // Leaks and run-off stop when the city is baked dry.
     scene.userData.dry = hot
-    fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill : 1.35) + lightning * 2)
+    fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill * (1 - lane) : 1.35) + lightning * 2)
     const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.1, .95 * look.dayExposure, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure

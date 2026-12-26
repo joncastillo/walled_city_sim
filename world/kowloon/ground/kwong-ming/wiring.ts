@@ -1,7 +1,7 @@
 import { tag } from '../../../../engine/tag'
 import { cableEnds, northBox, southBox, trunkX, trunkY } from './end-runs'
 import * as T from 'three'
-import { rod, wire, type XYZ } from '../../../../engine/objects'
+import { random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { roofSheet } from '../../../../components/architecture/roof-sheet'
 import { carry } from '../../../../components/architecture/roof-sheet/shelf'
@@ -32,6 +32,32 @@ export function feeds(g: T.Group, side: number, z: number, x: number) {
   }
 }
 
+// The sheet by the stair approach, in the open stretch between two runs of hung pipes, where the water comes off
+// the roofs. It has its own random run and is lit live, so neither the other things here nor the baked light move.
+function runOffSheet(g: T.Group, jute: T.Material) {
+  const r = random(733), width = .72, length = 2.2, x = -.42, y = 2.62, mid = -1.7
+  const sheet = roofSheet(width, length, '#a3a8a5', r)
+  sheet.position.set(x, y, mid)
+  sheet.rotation.set(.02, .05, -.06)
+  carry(sheet, width, length)
+  const made: T.Object3D[] = [sheet]
+  for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    const at = mid + end * length * .34, edge = x + side * width * .44
+    made.push(wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge, 3.32, at + end * .05]], .004, jute))
+  }
+  g.add(tag(sheet, 'lane-cable-shelf'))
+  for (const part of made) {
+    tag(part, 'lane-cable-shelf')
+    part.traverse(o => { o.userData.excludeFromBake = true })
+  }
+  sheet.updateMatrix()
+  const at = sheet.geometry.attributes.position, uv = sheet.geometry.attributes.uv
+  dripEdge.length = 0
+  // The first column of the plane is its west edge; take every row of it.
+  for (let i = 0; i < at.count; i++) if (uv.getX(i) < -width / 1.8 + 1e-3)
+    dripEdge.push(new T.Vector3().fromBufferAttribute(at, i).applyMatrix4(sheet.matrix).toArray())
+}
+
 export function wiring(g: T.Group, r: () => number) {
   const steel = aged('#56594e')
   const jackets = ['#2e2c20', '#201e1a', '#3e3029', '#1b2625', '#716956']
@@ -45,7 +71,6 @@ export function wiring(g: T.Group, r: () => number) {
   // Scrap roofing sheets hang from the rails as rough shelves for the cables.
   const shelves: { x: number, y: number, from: number, to: number }[] = []
   const shelfEnd = -10.6
-  dripEdge.length = 0
   for (let z = 7.1; z > -11.2;) {
     const full = 1.15 + r() * 1.05, width = .55 + r() * .3
     // The sheets stop short of the hung pipes and cables, which they hid from below. The photographs of
@@ -59,13 +84,6 @@ export function wiring(g: T.Group, r: () => number) {
       carry(sheet, width, length)
       g.add(tag(sheet, 'lane-cable-shelf'))
     }
-    if (kept && !dripEdge.length && mid > -2.5 && mid < -.5) {
-      sheet.updateMatrix()
-      const at = sheet.geometry.attributes.position
-      // The first column of the plane is its west edge; take every row of it.
-      for (let i = 0; i < at.count; i++) if (sheet.geometry.attributes.uv.getX(i) < -width / 1.8 + 1e-3)
-        dripEdge.push(new T.Vector3().fromBufferAttribute(at, i).applyMatrix4(sheet.matrix).toArray())
-    }
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
       const at = mid + end * length * (.3 + r() * .12), edge = x + side * width * .44
       const tie = tag(wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge + (r() - .5) * .1, 3.32, at + (r() - .5) * .16]], .004, jute), 'lane-cable-shelf')
@@ -74,6 +92,7 @@ export function wiring(g: T.Group, r: () => number) {
     if (kept) shelves.push({ x, y, from: z, to: z - length })
     z -= full + (r() < .35 ? -.12 : .1 + r() * .75)
   }
+  runOffSheet(g, jute)
   // Only the noodle sign and fixture branches cross to the opposite wall.
   wire(g,[[-trunkX,trunkY,-1.95],[.28,2.64,-1.96],[.91,2.395,-1.95]],.014)
   for(const z of [5.02])

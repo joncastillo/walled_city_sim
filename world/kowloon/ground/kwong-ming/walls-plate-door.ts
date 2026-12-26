@@ -49,116 +49,215 @@ function chalk(c: CanvasRenderingContext2D, r: () => number, p: number[], wide: 
   }
 }
 
-// One ragged patch of fine flakes, in canvas pixels.
-function crust(c: CanvasRenderingContext2D, q: () => number, x: number, y: number, R: number, tones: string[], n = R * 14) {
+// A figure written in one sweep has no corners: each is cut twice over.
+function rounded(p: number[]) {
+  for (let pass = 0; pass < 2; pass++) {
+    const out = [p[0], p[1]]
+    for (let i = 0; i + 3 < p.length; i += 2) for (const t of [.25, .75]) out.push(p[i] + (p[i + 2] - p[i]) * t, p[i + 1] + (p[i + 3] - p[i + 1]) * t)
+    out.push(p[p.length - 2], p[p.length - 1])
+    p = out
+  }
+  return p
+}
+
+// A torn outline round x, y: lobed, then ragged at a finer scale.
+function ragged(q: () => number, x: number, y: number, R: number) {
+  const n = Math.round(Math.min(60, 14 + R * 2)), a3 = q() * 6.3, a7 = q() * 6.3
+  return Array.from({ length: n }, (_, i): [number, number] => {
+    const a = i / n * Math.PI * 2, d = R * (1 + .2 * Math.sin(a * 2 + a3) + .1 * Math.sin(a * 5 + a7) + (q() - .5) * .42)
+    return [x + Math.cos(a) * d, y + Math.sin(a) * d * .8]
+  })
+}
+
+function trace(c: CanvasRenderingContext2D, edge: [number, number][], dx = 0, dy = 0) {
+  c.beginPath()
+  for (const [x, y] of edge) c.lineTo(x + dx, y + dy)
+  c.closePath()
+}
+
+function dot(c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, fill: string, turn = 0) {
+  c.fillStyle = fill
+  c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2); c.fill()
+}
+
+const RUST = ['rgba(116,66,36,.75)', 'rgba(72,42,28,.8)', 'rgba(142,92,54,.5)', 'rgba(40,26,20,.65)']
+
+// Loose rust bloom: fine round grains, dense at the heart and thinning out.
+function freckle(c: CanvasRenderingContext2D, q: () => number, x: number, y: number, R: number, n = R * 7) {
   for (let k = 0; k < n; k++) {
-    const a = q() * 6.3, d = Math.sqrt(q()) * R * (1 + .6 * Math.sin(a * 3 + x) + .3 * Math.sin(a * 7 + y))
-    c.fillStyle = tones[k % tones.length]
-    c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * .75, 1 + q() * 2.4, 1 + q() * 2.8)
+    const a = q() * 6.3, d = q() * R * 1.5, size = .5 + q() * q() * 1.8
+    dot(c, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, size, size * (.6 + q() * .5), RUST[k % RUST.length])
   }
 }
 
-const RUST = ['rgba(132,68,32,.7)', 'rgba(82,44,26,.75)', 'rgba(164,98,48,.45)', 'rgba(48,28,20,.6)']
+// A flake of paint gone: the primer shows round the lip, pitted rust inside, the lower edge catching light.
+// The outline goes to `sunk`, so the height map can set the same shape below the paint.
+function chip(c: CanvasRenderingContext2D, sunk: [number, number][][], q: () => number, x: number, y: number, R: number) {
+  const edge = ragged(q, x, y, R), core = ragged(q, x, y + R * .08, R * .7)
+  trace(c, edge, 0, 1.4); c.fillStyle = 'rgba(176,160,136,.45)'; c.fill()
+  trace(c, edge); c.fillStyle = 'rgba(112,94,76,.95)'; c.fill()
+  c.save(); trace(c, edge); c.clip()
+  trace(c, edge, 0, 2.2); c.strokeStyle = 'rgba(16,10,6,.6)'; c.lineWidth = 2.4; c.stroke()
+  trace(c, core); c.fillStyle = 'rgba(78,46,30,.94)'; c.fill()
+  for (let k = 0; k < Math.min(260, R * R * .7); k++) {
+    const a = q() * 6.3, d = Math.sqrt(q()) * R
+    dot(c, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, .5 + q() * 1.5, .5 + q(), RUST[k % RUST.length])
+  }
+  c.restore()
+  sunk.push(edge)
+}
+
+// A run of rusty water: it wanders a little, thins and fades.
+function run(c: CanvasRenderingContext2D, q: () => number, x: number, y: number, long: number, wide: number, alpha: number) {
+  const g = c.createLinearGradient(0, y, 0, y + long)
+  g.addColorStop(0, 'rgba(112,62,32,' + alpha + ')'); g.addColorStop(.35, 'rgba(112,62,32,' + alpha * .6 + ')'); g.addColorStop(1, 'rgba(112,62,32,0)')
+  c.strokeStyle = g; c.lineCap = 'round'
+  for (const [w, shift] of [[wide * 2.2, 0], [wide, q() - .5]]) {
+    c.lineWidth = w
+    c.beginPath(); c.moveTo(x + shift, y)
+    c.bezierCurveTo(x + (q() - .5) * 5, y + long * .3, x + (q() - .5) * 7, y + long * .65, x + (q() - .5) * 6, y + long)
+    c.stroke()
+  }
+}
+
+// The rivets along each flat bar, shared by the heads and by the rust that weeps from them.
+const RIVETS = [-.38, -.19, 0, .19, .38]
 
 // The whole plate's paint as one sheet: chalked old paint, chips to primer and rust, runs below every weld,
-// street splash at the foot and bare steel where hands go round the lock. The second map holds its roughness.
+// street splash at the foot and bare steel where hands go round the lock. Its height and its roughness go beside it.
 function plateFinish() {
-  const W = 512, H = 1288, sx = W / CLEAR, sy = H / (HEAD - FOOT)
+  const W = 768, H = 1932, sx = W / CLEAR, sy = H / (HEAD - FOOT)
   const px = (x: number) => (x + CLEAR / 2) * sx, py = (y: number) => (HEAD - y) * sy
   const rough: [number, number, number, number][] = []   // x, y, radius, grey: dark is smooth
+  const sunk: [number, number][][] = []
   const map = canvasMap(W, H, c => {
     const q = random(4111)
-    c.fillStyle = '#665e54'; c.fillRect(0, 0, W, H)
+    c.fillStyle = '#716a5d'; c.fillRect(0, 0, W, H)
     // Broad fading: the old coat chalks pale in some places and holds its dark green-brown in others.
-    for (let i = 0; i < 150; i++) {
-      const x = q() * W, y = q() * H, R = 30 + q() * q() * 130, tone = ['132,124,108', '52,54,44', '104,82,64', '40,34,30'][i % 4]
+    for (let i = 0; i < 170; i++) {
+      const x = q() * W, y = q() * H, R = 40 + q() * q() * 200, tone = ['148,142,122', '66,72,56', '114,94,74', '48,42,36'][i % 4]
       const g = c.createRadialGradient(x, y, 0, x, y, R)
-      g.addColorStop(0, 'rgba(' + tone + ',' + (.12 + q() * .22) + ')'); g.addColorStop(1, 'rgba(' + tone + ',0)')
+      g.addColorStop(0, 'rgba(' + tone + ',' + (.14 + q() * .24) + ')'); g.addColorStop(1, 'rgba(' + tone + ',0)')
       c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
     }
-    for (let i = 0; i < 26000; i++) {
-      c.fillStyle = q() < .5 ? 'rgba(20,16,12,' + q() * .28 + ')' : 'rgba(176,166,146,' + q() * .16 + ')'
-      c.fillRect(q() * W, q() * H, 1 + q() * 2, 1 + q() * 3)
+    // The grain of brushed paint and the dust stuck in it.
+    for (let i = 0; i < 24000; i++) {
+      const x = q() * W, y = q() * H, size = .5 + q() * q() * 1.7
+      dot(c, x, y, size, size * (1 + q()), q() < .55 ? 'rgba(24,20,14,' + q() * .26 + ')' : 'rgba(184,176,152,' + q() * .17 + ')')
     }
-    // Rain tracks down the paint.
-    for (let i = 0; i < 90; i++) {
-      const x = q() * W, y = q() * H, long = 50 + q() * 260, g = c.createLinearGradient(0, y, 0, y + long)
-      const tone = q() < .65 ? '24,18,14' : '150,140,120'
-      g.addColorStop(0, 'rgba(' + tone + ',' + (.12 + q() * .22) + ')'); g.addColorStop(1, 'rgba(' + tone + ',0)')
-      c.fillStyle = g; c.fillRect(x, y, 1 + q() * q() * 7, long)
+    // Rain tracks down the paint, soft at both sides.
+    for (let i = 0; i < 110; i++) {
+      const x = q() * W, y = q() * H, long = 70 + q() * 380, g = c.createLinearGradient(0, y, 0, y + long)
+      const tone = q() < .65 ? '30,24,18' : '164,156,134'
+      g.addColorStop(0, 'rgba(' + tone + ',0)'); g.addColorStop(.2, 'rgba(' + tone + ',' + (.08 + q() * .16) + ')'); g.addColorStop(1, 'rgba(' + tone + ',0)')
+      c.strokeStyle = g; c.lineWidth = 2 + q() * q() * 12; c.lineCap = 'round'
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (q() - .5) * 9, y + long / 2, x + (q() - .5) * 8, y + long); c.stroke()
     }
-    // Chips: primer round the lip, rust inside, most of them low down.
-    for (let i = 0; i < 90; i++) {
-      const x = q() * W, y = i < 55 ? H - q() * q() * H * .45 : q() * H, R = 2 + q() * q() * q() * 24
-      crust(c, q, x, y, R * 1.35, ['rgba(150,128,106,.8)', 'rgba(116,70,50,.7)'], R * 9)
-      crust(c, q, x, y, R, RUST)
-      rough.push([x, y, R, 250])
+    // Chips, most of them small and low down.
+    for (let i = 0; i < 110; i++) {
+      const x = q() * W, y = i < 76 ? H - q() * q() * H * .42 : q() * H, R = 2 + q() * q() * q() * 22
+      chip(c, sunk, q, x, y, R)
+      if (R > 9) freckle(c, q, x + (q() - .5) * R * 2, y + R, R * .7)
+      rough.push([x, y, R, 245])
     }
     // Rust creeps out from every weld line and bleeds down from it.
-    for (const [low, high] of PANELS) for (let i = 0; i < 60; i++) {
-      const under = i < 34, x = q() * W, y = under ? py(high) + q() * q() * 20 : py(low) - q() * q() * 26, R = 1.5 + q() * q() * 9
-      crust(c, q, x, y, R, RUST)
-      rough.push([x, y, R, 250])
-      if (under && q() < .45) {
-        const long = 24 + q() * q() * 190, g = c.createLinearGradient(0, y, 0, y + long)
-        g.addColorStop(0, 'rgba(126,66,30,.55)'); g.addColorStop(1, 'rgba(126,66,30,0)')
-        c.fillStyle = g; c.fillRect(x, y, 1 + q() * 3.5, long)
-      }
+    for (const [low, high] of PANELS) for (let i = 0; i < 46; i++) {
+      const under = i < 28, x = q() * W, y = under ? py(high) + q() * q() * 22 : py(low) - q() * q() * 28, R = 2 + q() * q() * 11
+      if (i % 3) freckle(c, q, x, y, R); else chip(c, sunk, q, x, y, R)
+      rough.push([x, y, R, 245])
+      if (under && q() < .5) run(c, q, x, y, 30 + q() * q() * 260, 1 + q() * q() * 6, .2 + q() * .3)
+    }
+    // Each rivet weeps down the plate below its bar.
+    for (const bar of BARS.slice(1)) for (const x of RIVETS) {
+      if (q() < .25) continue
+      const y = py(bar - BAR / 2) + 2
+      run(c, q, px(x) + (q() - .5) * 8, y, 40 + q() * 150, 1.5 + q() * 3, .35 + q() * .3)
+      freckle(c, q, px(x), y + 3, 3 + q() * 6)
+    }
+    // Dirt held in the angle where the plate meets each bar.
+    for (const [low, high] of PANELS) for (const [from, to] of [[py(high), py(high) + 20], [py(low), py(low) - 14]]) {
+      const g = c.createLinearGradient(0, from, 0, to)
+      g.addColorStop(0, 'rgba(18,12,8,.6)'); g.addColorStop(1, 'rgba(18,12,8,0)')
+      c.fillStyle = g; c.fillRect(0, Math.min(from, to), W, Math.abs(to - from))
     }
     // Splash and silt off the lane, thickest at the foot with a tide line above it.
-    for (let i = 0; i < 2400; i++) {
-      const up = q() * q() * .38
-      c.fillStyle = 'rgba(' + (i % 3 ? '112,96,72' : '44,34,24') + ',' + (.14 + q() * .4) * (1 - up) + ')'
-      c.beginPath(); c.arc(q() * W, py(FOOT + up), .6 + q() * q() * 7 * (1 - up * 2), 0, 7); c.fill()
+    for (let i = 0; i < 3200; i++) {
+      const up = q() * q() * .38, size = .8 + q() * q() * 8 * (1 - up * 2)
+      dot(c, q() * W, py(FOOT + up), Math.max(.6, size * .8), Math.max(.6, size), 'rgba(' + (i % 3 ? '118,104,80' : '48,38,28') + ',' + (.1 + q() * .36) * (1 - up) + ')')
     }
+    const tide = py(FOOT + .23)
+    c.strokeStyle = 'rgba(150,136,108,.28)'; c.lineWidth = 3
+    c.beginPath()
+    for (let x = 0; x <= W; x += 12) c.lineTo(x, tide + Math.sin(x / 57) * 9 + (q() - .5) * 8)
+    c.stroke()
     // Hands: a dark greasy cloud round the lock, steel rubbed bright beside it and key scratches.
     const hx = px(.34), hy = py(1.08)
-    const greasy = c.createRadialGradient(hx, hy, 8, hx, hy, 120)
-    greasy.addColorStop(0, 'rgba(26,18,12,.7)'); greasy.addColorStop(1, 'rgba(26,18,12,0)')
-    c.fillStyle = greasy; c.fillRect(hx - 120, hy - 120, 240, 240)
-    crust(c, q, hx - 18, hy + 38, 30, ['rgba(150,142,128,.35)', 'rgba(118,106,92,.3)'], 500)
-    rough.push([hx - 18, hy + 38, 36, 90])
-    c.lineWidth = 1
-    for (let i = 0; i < 70; i++) {
-      const near = i < 40, x = near ? hx + (q() - .5) * 90 : q() * W, y = near ? hy + q() * 90 : q() * H, a = q() * 6.3, long = 5 + q() * q() * 50
-      c.strokeStyle = 'rgba(188,176,156,' + (.15 + q() * .4) + ')'
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * long * .5, y + Math.sin(a) * long * .5 + 3, x + Math.cos(a) * long, y + Math.sin(a) * long); c.stroke()
+    const greasy = c.createRadialGradient(hx, hy, 12, hx, hy, 180)
+    greasy.addColorStop(0, 'rgba(28,20,12,.66)'); greasy.addColorStop(1, 'rgba(28,20,12,0)')
+    c.fillStyle = greasy; c.fillRect(hx - 180, hy - 180, 360, 360)
+    for (let i = 0; i < 260; i++) dot(c, hx - 30 + (q() - .5) * q() * 120, hy + 58 + (q() - .5) * q() * 120, 1 + q() * 5, .6 + q() * 2, 'rgba(150,143,128,' + (.08 + q() * .2) + ')', -.5 + q() * .4)
+    rough.push([hx - 27, hy + 57, 52, 90])
+    c.lineWidth = 1.1
+    for (let i = 0; i < 56; i++) {
+      const near = i < 30, x = near ? hx + (q() - .5) * 80 : q() * W, y = near ? hy + 20 + q() * 80 : q() * H, a = near ? 1.1 + q() * .9 : q() * 6.3, long = near ? 6 + q() * q() * 26 : 8 + q() * q() * 75
+      c.strokeStyle = 'rgba(190,180,160,' + (.1 + q() * .26) + ')'
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * long * .5, y + Math.sin(a) * long * .5 + 4, x + Math.cos(a) * long, y + Math.sin(a) * long); c.stroke()
     }
   })
+  // Height: brush ridges in the paint, and every flake sunk and pitted.
+  const relief = canvasMap(W / 2, H / 2, c => {
+    const q = random(4115)
+    c.fillStyle = '#909090'; c.fillRect(0, 0, W / 2, H / 2)
+    for (let i = 0; i < 3000; i++) { c.fillStyle = q() < .5 ? '#878787' : '#989898'; c.fillRect(q() * W / 2, q() * H / 2, 1, 2 + q() * 6) }
+    c.scale(.5, .5)
+    for (const edge of sunk) {
+      trace(c, edge); c.fillStyle = '#5c5c5c'; c.fill()
+      for (let k = 2; k < edge.length; k += 4) dot(c, (edge[k][0] + edge[0][0]) / 2, (edge[k][1] + edge[0][1]) / 2, 1.5 + q() * 2, 1.5 + q() * 2, q() < .5 ? '#444444' : '#747474')
+    }
+  })
+  relief.colorSpace = T.NoColorSpace
   const gloss = canvasMap(W / 2, H / 2, c => {
     const q = random(4112)
-    c.fillStyle = 'rgb(160,160,160)'; c.fillRect(0, 0, W / 2, H / 2)
-    for (let i = 0; i < 2000; i++) { const v = 120 + q() * 100 | 0; c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.5)'; c.fillRect(q() * W / 2, q() * H / 2, 2 + q() * 8, 2 + q() * 14) }
-    for (const [x, y, R, v] of rough) { c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; c.beginPath(); c.arc(x / 2, y / 2, R / 2, 0, 7); c.fill() }
+    c.fillStyle = 'rgb(164,164,164)'; c.fillRect(0, 0, W / 2, H / 2)
+    for (let i = 0; i < 2600; i++) { const v = 120 + q() * 100 | 0; dot(c, q() * W / 2, q() * H / 2, 1 + q() * 5, 2 + q() * 9, 'rgba(' + v + ',' + v + ',' + v + ',.5)') }
+    for (const [x, y, R, v] of rough) dot(c, x / 2, y / 2, R / 2, R * .4, 'rgb(' + v + ',' + v + ',' + v + ')')
   })
   gloss.colorSpace = T.NoColorSpace
-  return new T.MeshStandardMaterial({ map, roughnessMap: gloss, roughness: 1, bumpMap: map, bumpScale: .6, metalness: .2, envMapIntensity: .35 })
+  return new T.MeshStandardMaterial({ map, roughnessMap: gloss, roughness: 1, bumpMap: relief, bumpScale: 1.6, metalness: .2, envMapIntensity: .35 })
 }
 
-// Flat bar stock: rust-brown paint, the top arris rubbed through in broken stretches, scale along the lower one.
+// Flat bar stock: the upper two thirds of its picture is the face, rust-brown paint rubbed thin in soft patches;
+// the lower third is for the ledge on top, where black dust lies.
 function barFinish() {
-  const map = canvasMap(1024, 64, c => {
+  const map = canvasMap(1024, 96, c => {
     const q = random(4113)
-    c.fillStyle = '#655a50'; c.fillRect(0, 0, 1024, 64)
-    for (let i = 0; i < 5000; i++) { c.fillStyle = q() < .55 ? 'rgba(22,16,12,' + q() * .4 + ')' : 'rgba(156,138,116,' + q() * .25 + ')'; c.fillRect(q() * 1024, q() * 64, 1 + q() * 7, 1 + q() * 3) }
-    for (let i = 0; i < 70; i++) crust(c, q, q() * 1024, i % 3 ? 52 + q() * 12 : q() * 64, 2 + q() * q() * 16, RUST)
-    for (let i = 0; i < 46; i++) {
-      const x = q() * 1024, long = 6 + q() * q() * 70
-      for (let k = 0; k < long; k += 2) { c.fillStyle = 'rgba(160,146,126,' + (.2 + q() * .45) + ')'; c.fillRect(x + k, q() * q() * 9, 2 + q() * 2, 1 + q() * 3) }
-    }
+    c.fillStyle = '#665d50'; c.fillRect(0, 0, 1024, 64)
+    for (let i = 0; i < 2600; i++) dot(c, q() * 1024, q() * 64, .6 + q() * 3, .5 + q() * 1.4, q() < .55 ? 'rgba(24,18,12,' + q() * .4 + ')' : 'rgba(158,142,120,' + q() * .24 + ')')
+    for (let i = 0; i < 34; i++) dot(c, q() * 1024, q() * q() * 16, 8 + q() * q() * 46, 1.5 + q() * 4, 'rgba(146,132,112,' + (.08 + q() * .16) + ')')
+    for (let i = 0; i < 46; i++) freckle(c, q, q() * 1024, i % 3 ? 52 + q() * 10 : 6 + q() * 52, 2 + q() * q() * 11)
+    c.fillStyle = '#2c261f'; c.fillRect(0, 64, 1024, 32)
+    for (let i = 0; i < 1400; i++) dot(c, q() * 1024, 66 + q() * 30, .6 + q() * 3, .6 + q() * 2, q() < .7 ? 'rgba(92,80,62,' + q() * .5 + ')' : 'rgba(10,8,6,.6)')
   })
-  return new T.MeshStandardMaterial({ map, roughness: .66, bumpMap: map, bumpScale: .5, metalness: .25, envMapIntensity: .35 })
+  return new T.MeshStandardMaterial({ map, roughness: .76, bumpMap: map, bumpScale: .5, metalness: .2, envMapIntensity: .35 })
 }
 
-// A length of bar from z to z + deep, its arrises eased and its edges a little out of true.
-function strip(o: T.Object3D, at: XYZ, long: number, wide: number, deep: number, upright: boolean, seed: number, material: T.Material) {
-  const q = random(seed), b = .0018, n = Math.max(2, Math.round(long / .07))
+// A length of bar from z to z + deep, its arrises eased by b and its edges out of true by `wobble`. A material
+// with a grain is mapped at true scale; the bar finish keeps its face and its dusty ledge apart.
+function strip(o: T.Object3D, at: XYZ, long: number, wide: number, deep: number, upright: boolean, seed: number, material: T.Material, b = .0022, wobble = .0018) {
+  const q = random(seed), n = Math.max(2, Math.round(long / .07))
   const side = (sign: number) => Array.from({ length: n + 1 }, (_, i) =>
-    new T.Vector2(sign * ((long - b * 2) * (i / n - .5)), sign * (wide / 2 - b - (i && i < n ? q() * .0018 : 0))))
+    new T.Vector2(sign * ((long - b * 2) * (i / n - .5)), sign * (wide / 2 - b - (i && i < n ? q() * wobble : 0))))
   const g = new T.ExtrudeGeometry(new T.Shape([...side(-1), ...side(1)]),
     { depth: deep - b * 2, bevelThickness: b, bevelSize: b, bevelSegments: 2 })
-  const p = g.attributes.position, uv = g.attributes.uv, from = q()
-  for (let i = 0; i < p.count; i++) uv.setXY(i, from + p.getX(i) / .9, (p.getY(i) + p.getZ(i)) / wide + .5)
+  const p = g.attributes.position, uv = g.attributes.uv, normal = g.attributes.normal, from = q(), tile = material.userData.grain
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    if (tile) uv.setXY(i, from + x / tile, (y + z) / tile)
+    else if (!upright && normal.getY(i) > .6) uv.setXY(i, from + x / .9, .04 + .24 * Math.min(1, Math.max(0, z / deep)))
+    // The other sides run through the depth of the picture, or one row of it would be drawn out into stripes.
+    else if (Math.abs(normal.getY(i)) > .6) uv.setXY(i, from + x / .9, .4 + .5 * Math.min(1, Math.max(0, z / deep)))
+    else uv.setXY(i, from + x / .9, .36 + .62 * Math.min(1, Math.max(0, y / wide + .5)))
+  }
   const m = new T.Mesh(g, material)
   m.position.set(at[0], at[1], at[2] + b)
   if (upright) m.rotation.z = Math.PI / 2
@@ -210,11 +309,12 @@ export function plateDoor() {
   for (const [i, x] of [-.45, .45].entries()) strip(o, [x, 1.16, .024], 2.28, .045, .021, true, 4120 + i, bar)
   for (const [i, y] of BARS.entries()) {
     strip(o, [0, y, .024], CLEAR, BAR, .02, false, 4130 + i, bar)
-    for (let x = -.38; x < .4; x += .19) rivet(o, x, y - .002, .044, angle)
+    for (const [k, x] of RIVETS.entries()) rivet(o, x + Math.sin(i * 7 + k * 3) * .004, y - .002 + Math.sin(i * 5 + k * 11) * .002, .044, angle)
   }
   // The frame: two posts and the head between them, none sharing a face.
-  for (const [x, w] of [[-.56, .16], [.53, .1]]) box(o, [x, 1.2, .032], [w, 2.4, .064], jamb)
-  box(o, [0, 2.37, .032], [.96, .12, .064], jamb)
+  // Their arrises are rendered round and knocked out of true.
+  for (const [i, [x, w]] of [[-.56, .16], [.53, .1]].entries()) strip(o, [x, 1.2, 0], 2.4, w, .064, true, 4140 + i, jamb, .007, .006)
+  strip(o, [0, 2.37, 0], .96, .12, .064, false, 4142, jamb, .007, .005)
   // A round conduit and a thin cable run down the near post, clear of the step.
   rod(o, [-.56, .02, .09], [-.56, 2.56, .09], .024, angle)
   wire(o, Array.from({ length: 9 }, (_, i): XYZ => [-.505 + [0, .006, -.004, .002, -.007, .004, .007, -.003, 0][i], .02 + i * .2975, .0715]), .006, '#38332c')
@@ -225,25 +325,30 @@ export function plateDoor() {
     box(o, [-.444, y, .0468], [.024, .11, .003], angle)
     for (const k of [-1, 0, 1]) rod(o, [-.4645, y + k * .04 - .018, .0575], [-.4645, y + k * .04 + .018, .0575], .0115, angle, 12)
   }
-  // Latch and hasp on the side away from the hinges, with a brass padlock through the staple.
-  const steel = new T.MeshStandardMaterial({ color: '#7d776a', roughness: .5, metalness: .6 })
-  box(o, [.34, 1.08, .0348], [.14, .05, .011], angle)
-  for (const x of [.31, .37]) rod(o, [x, 1.08, .0403], [x, 1.08, .066], .007, steel)
-  rod(o, [.31, 1.08, .066], [.37, 1.08, .066], .007, steel)
-  for (const x of [.28, .4]) rivet(o, x, 1.08, .0403, angle)
+  // Latch and hasp on the side away from the hinges: a staple stands out of the strap, and the padlock's shackle
+  // passes through it.
+  const steel = new T.MeshStandardMaterial({ color: '#777063', roughness: .55, metalness: .6 })
+  box(o, [.34, 1.08, .0348], [.15, .045, .011], angle)
+  for (const x of [.285, .395]) rivet(o, x, 1.08, .0403, angle)
+  const staple = new T.Mesh(new T.TorusGeometry(.0165, .0045, 8, 16, Math.PI), steel)
+  staple.rotation.set(Math.PI / 2, 0, Math.PI / 2, 'ZYX')
+  staple.position.set(.34, 1.08, .0404)
   const brass = new T.MeshStandardMaterial({ color: '#8d7038', roughness: .48, metalness: .8 })
-  const shackle = new T.Mesh(new T.TorusGeometry(.022, .006, 8, 18), brass)
-  shackle.position.set(.34, 1.047, .068)
+  const arch = Array.from({ length: 13 }, (_, i) => new T.Vector3(-Math.cos(i / 12 * Math.PI) * .018, Math.sin(i / 12 * Math.PI) * .018, 0))
+  const shackle = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-.018, -.026, 0), ...arch, new T.Vector3(.018, -.026, 0)]), 40, .005, 10), steel)
+  shackle.position.set(.34, 1.058, .0463)
   const lock = new T.Mesh(new T.ExtrudeGeometry(new T.Shape([
-    new T.Vector2(-.026, .026), new T.Vector2(.026, .026), new T.Vector2(.029, -.012), new T.Vector2(.016, -.028),
-    new T.Vector2(-.016, -.028), new T.Vector2(-.029, -.012)]), { depth: .02, bevelThickness: .004, bevelSize: .003, bevelSegments: 2 }), brass)
-  lock.position.set(.34, .998, .06)
-  o.add(shackle, lock)
-  box(o, [.34, .987, .0848], [.005, .017, .0016], '#15110c')
+    new T.Vector2(-.027, .024), new T.Vector2(.027, .024), new T.Vector2(.03, -.012), new T.Vector2(.018, -.027),
+    new T.Vector2(0, -.031), new T.Vector2(-.018, -.027), new T.Vector2(-.03, -.012)]), { depth: .02, bevelThickness: .004, bevelSize: .003, bevelSegments: 3 }), brass)
+  lock.position.set(.34, 1.012, .0365)
+  o.add(staple, shackle, lock)
+  // The keyway in its raised boss.
+  rod(o, [.34, 1, .0603], [.34, 1, .0622], .009, brass, 14)
+  box(o, [.34, 1, .0632], [.003, .011, .0012], '#15110c')
   // A welded gusset stiffens each corner of the leaf.
   for (const [x, y, turn] of [[-.42, .11, 0], [.42, .11, 1], [.42, 2.25, 2], [-.42, 2.25, 3]]) {
-    const gusset = new T.Mesh(new T.ExtrudeGeometry(new T.Shape([new T.Vector2(0, 0), new T.Vector2(.13, 0), new T.Vector2(0, .13)]), { depth: .005, bevelEnabled: false }), angle)
-    gusset.position.set(x, y, .0452)
+    const gusset = new T.Mesh(new T.ExtrudeGeometry(new T.Shape([new T.Vector2(0, 0), new T.Vector2(.13, 0), new T.Vector2(0, .13)]), { depth: .003, bevelThickness: .0012, bevelSize: .0012, bevelSegments: 2 }), angle)
+    gusset.position.set(x, y, .0463)
     gusset.rotation.z = turn * Math.PI / 2
     o.add(gusset)
     rivet(o, x + [1, -1, -1, 1][turn] * .032, y + [1, 1, -1, -1][turn] * .032, .0502, angle)
@@ -258,11 +363,16 @@ export function plateDoor() {
   // The collector's chalk: a flat number over two more, then months counted off in five-stroke characters.
   decal(o, -.27, 1.95, .26, .44, 520, 880, .0012, c => {
     const r = random(4101)
+    // An earlier figure wiped off with a sleeve.
+    for (let i = 0; i < 90; i++) dot(c, 250 + (r() - .5) * 260 * r(), 720 + (r() - .5) * 110, 14 + r() * 46, 3 + r() * 9, 'rgba(204,202,188,' + (.015 + r() * .04) + ')', -.12)
     const glyph: Record<string, number[][]> = {
       '0': [[30, 4, 8, 22, 4, 62, 16, 94, 40, 96, 52, 66, 52, 26, 30, 4]], '1': [[12, 22, 34, 4, 30, 96]], '2': [[8, 22, 26, 4, 48, 14, 46, 38, 6, 94, 54, 90]],
       '4': [[40, 4, 4, 66, 58, 62], [42, 34, 38, 98]], '6': [[42, 4, 14, 36, 6, 76, 24, 96, 48, 84, 44, 58, 24, 52, 10, 66]],
     }
-    const write = (text: string, x: number, y: number, k: number) => [...text].forEach((ch, i) => { for (const line of glyph[ch]) chalk(c, r, line.map((v, n) => n % 2 ? y + v * k : x + (i * 68 + v) * k), 11) })
+    const write = (text: string, x: number, y: number, k: number) => [...text].forEach((ch, i) => { for (const line of glyph[ch]) {
+      const at = line.map((v, n) => (n % 2 ? y + v * k : x + (i * 68 + v) * k) + (r() - .5) * 7)
+      chalk(c, r, '026'.includes(ch) ? rounded(at) : at, 11)
+    } })
     write('2', 206, 40, 1.45)
     chalk(c, r, [110, 224, 250, 214, 400, 202], 10)
     write('46', 168, 262, 1.45)
@@ -291,7 +401,14 @@ export function plateDoor() {
       c.fillStyle = tone; trace(2, 3); c.fill()
       c.save(); trace(0, 0); c.clip()
       c.fillStyle = 'rgba(44,32,24,.6)'
-      for (let y = 64; y < 620; y += 34) for (let x = 60; x < 420; x += 28) if (r() < .75) for (let k = 0; k < 4; k++) c.fillRect(x + r() * 14, y + r() * 16, 3 + r() * 12, 2 + r() * 3)
+      // Columns of small characters, washed past reading.
+      c.strokeStyle = 'rgba(44,32,24,.42)'; c.lineCap = 'round'
+      for (let x = 66; x < 420; x += 44) for (let y = 70; y < 620; y += 30) for (let k = 0; k < 6; k++) {
+        const ax = x + r() * 20, ay = y + r() * 20, flat = k % 2 === 0
+        c.lineWidth = 1.4 + r() * 2.2
+        c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(ax + (flat ? 6 : -2), ay + (flat ? -1 : 5), ax + (flat ? 5 + r() * 9 : (r() - .5) * 9), ay + (flat ? r() * 2 : 5 + r() * 8)); c.stroke()
+      }
+      c.fillStyle = 'rgba(44,32,24,.6)'
       for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(96,66,34,' + r() * .3 + ')'; c.fillRect(r() * 480, r() * 680, 2 + r() * 20, 2 + r() * 9) }
       c.restore()
     }

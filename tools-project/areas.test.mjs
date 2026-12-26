@@ -152,3 +152,11 @@ test('what is in front of her takes the place of what is behind her, and is not 
   assert.deepEqual(ahead.standing(), ['right'])
   assert.deepEqual(dropped, ['left'])
 })
+
+test('where not all fits, what looks large comes first', async () => {
+  const thing = (id, small) => ({ id, mb: 1, near: 4, spare: true, away: () => 1, small: () => small })
+  const { at } = world([thing('cup', 3), thing('person', 0)], 0, 1)
+  assert.equal(await at(1, 3), '')
+  const plan = planAreas([thing('cup', 3), thing('person', 0)], { x: 0, z: 0 }, 1)
+  assert.deepEqual(names(plan.now), ['person'])
+})

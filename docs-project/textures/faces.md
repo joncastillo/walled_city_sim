@@ -9,6 +9,8 @@ Owner's rule, 2026-12-26:
 | A new face: an invented person with no picture to copy | Krea 2 | [A new face](#a-new-face) |
 | A face copied from a reference picture | P-H3-Image | [A head from one reference photo](#a-head-from-one-reference-photo) |
 
+Ask for good-looking people in every prompt that makes a person (owner, 2026-12-26).
+
 Do not swap them. Every face sits on a Microsoft Rocketbox head (MIT), which
 already talks and blinks. MetaHuman was tried and dropped the same day; its
 [record](metahuman.md) is history, not a route.

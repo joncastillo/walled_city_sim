@@ -88,11 +88,14 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
       // Everything is handed over first, so that the card can build the shaders of many objects side by side.
       const fresh = waiting.find(arrival => arrival.parts.length)
       if (fresh) { handOver(fresh.parts, fresh.shaders); continue }
-      const arrival = waiting[0], { object, shaders } = arrival
+      // The first whose next shader is built, so that a slow one holds up only what wears it.
+      const unused = (arrival: Arrival) => [...arrival.shaders].find(shader => !used.has(shader))
+      const arrival = waiting.find(one => unused(one)?.isReady() ?? true)
+      if (!arrival) break
+      const { object } = arrival
       // The first use of a shader reads its settings from the graphics card, so do that here too, one by one.
-      const next = [...shaders].find(shader => !used.has(shader))
+      const next = unused(arrival)
       if (next) {
-        if (!next.isReady()) break
         next.getUniforms()
         used.add(next)
         continue
@@ -104,7 +107,7 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
       }
       object.traverse(one => { if ((one as T.Mesh).isMesh) fadeIn(one as T.Mesh) })
       object.visible = true
-      waiting.shift()
+      waiting.splice(waiting.indexOf(arrival), 1)
     }
     return waiting.some(arrival => arrival.parts.length)
   }

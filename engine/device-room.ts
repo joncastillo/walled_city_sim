@@ -3,21 +3,23 @@
 // next: a closed page takes room away, and a visit that filled the room and lasted gives a little back.
 // It never goes past the known room. On 2026-12-26 that phone lost its graphics within a minute of play with 200 MB and
 // with 300 MB, one run each, and held 150 MB on the same walk.
-const key = 'area-room', least = .125, most = 1, step = .1, long = 5 * 60_000
+const key = 'area-room', least = .5, most = 1, step = .1, long = 5 * 60_000
+// Below half, hardly anything but plain boxes is left, and the page as a whole saves little: it holds about 1,000 MB anyway.
+// What was learned with another 'use' is forgotten. Raise it when the game comes to need much less memory than before, or
+// phones stay short of room because of faults that are gone. 2: two leaks were closed on 2026-12-26.
+const use = 2
 // 'held' is the largest share that lasted, and 'broke' the share the page was last closed with.
-type Learned = { share: number, held?: number, broke?: number }
+type Learned = { share: number, held?: number, broke?: number, use?: number }
 
 function learned(): Learned {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
-    // It was only a number before 2026-12-26.
-    const known: Learned = typeof saved === 'number' ? { share: saved } : saved
-    if (known?.share > 0) return { ...known, share: Math.min(most, Math.max(least, known.share)) }
+    const known: Learned | null = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (known?.use === use && known.share > 0) return { ...known, share: Math.min(most, Math.max(least, known.share)) }
   } catch { /* Storage can be blocked. */ }
   return { share: 1 }
 }
 function save(known: Learned) {
-  try { localStorage.setItem(key, JSON.stringify(known)) } catch { /* Optional. */ }
+  try { localStorage.setItem(key, JSON.stringify({ ...known, use })) } catch { /* Optional. */ }
 }
 
 export const roomShare = () => learned().share

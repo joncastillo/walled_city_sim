@@ -1,139 +1,118 @@
-// Quick draw. A cowboy who fell through time stands in an alley, and trouble comes from one side or from the front. Swipe away
-// from a barrel, or tap to fire at an outlaw, before the time runs out. Each one that goes well leaves less time.
-const wide = 300, high = 190, ground = 160, swipe = 28, lives = 3
-type Move = 'left' | 'right' | 'fire'
-const calls: Record<Move, string> = { left: '\u2190 SWIPE LEFT', right: 'SWIPE RIGHT \u2192', fire: 'TAP TO FIRE!' }
-const moves: Move[] = ['left', 'right', 'fire']
-const allowed = (score: number) => Math.max(.75, 2 - score * .07)
+import { barrel, duel, middle, type Event } from './duel'
+
+// Quick draw. A cowboy who fell through time stands in an alley. Swipe to jump over the barrels, tap to fire at the outlaws.
+// It gets faster with every point (duel.ts).
+const wide = 300, high = 190, ground = 160, swipe = 14
 
 export function cowboy(box: HTMLElement, say: (words: string) => void) {
   const stage = document.createElement('canvas'), pen = stage.getContext('2d')!
   stage.width = wide * 2
   stage.height = high * 2
   stage.setAttribute('role', 'img')
-  stage.setAttribute('aria-label', 'A cowboy who ducks and fires')
+  stage.setAttribute('aria-label', 'A cowboy who jumps over barrels and fires')
   pen.scale(2, 2)
   box.append(stage)
-  let call: Move = 'fire', left = 0, act: Move | 'hit' | '' = '', acting = 0, rest = 1.2, score = 0, best = 0, hearts = lives
-  let frame = 0, last = 0, from: { x: number, y: number } | null = null, steps = 0
+  let frame = 0, last = 0, now = 0, from: { x: number, y: number } | null = null
+  const at: Partial<Record<Event, number>> = {}, done = { over: 0, shot: 0 }
+  const since = (event: Event) => now - (at[event] ?? -9)
+  const { state, jump, fire, play } = duel(event => {
+    at[event] = now
+    if (event === 'over' || event === 'shot') done[event]++
+    if (event === 'down') say('Down in the dust! Best ' + state.best)
+    else if (event !== 'jump') say('Score ' + state.score + '   Best ' + state.best + '   Lives ' + state.lives)
+  })
 
-  function tell() { say('Score ' + score + '   Best ' + best + '   Lives ' + hearts) }
-  function next() {
-    call = moves[Math.floor(Math.random() * moves.length)]
-    left = allowed(score)
-  }
-  function answer(move: Move) {
-    if (rest > 0 || !left) return
-    const good = move === call
-    act = good ? move : 'hit'
-    acting = .45
-    left = 0
-    rest = .6
-    if (good) best = Math.max(best, ++score)
-    else if (!--hearts) {
-      say('Down in the dust! Score ' + score + ', best ' + best)
-      score = 0
-      hearts = lives
-      rest = 2
-      return
-    }
-    tell()
-  }
   const down = (event: PointerEvent) => { from = { x: event.clientX, y: event.clientY } }
   // A swipe counts as soon as it is long enough, and a touch that ends without one is a shot.
   const move = (event: PointerEvent) => {
-    if (!from || Math.abs(event.clientX - from.x) < swipe) return
-    answer(event.clientX < from.x ? 'left' : 'right')
+    if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) < swipe) return
+    jump()
     from = null
   }
   const up = () => {
-    if (from) answer('fire')
+    if (from) fire()
     from = null
   }
   const cancel = () => { from = null }
   const key = (event: KeyboardEvent) => {
-    const chosen = ({ ArrowLeft: 'left', ArrowRight: 'right', ' ': 'fire' } as Record<string, Move>)[event.key]
-    if (chosen) { event.preventDefault(); answer(chosen) }
+    if (!/^(Arrow(Up|Left|Right)| )$/.test(event.key)) return
+    event.preventDefault()
+    if (event.key === ' ') fire()
+    else if (!event.repeat) jump()
   }
 
   const fill = (colour: string, x: number, y: number, w: number, h: number) => { pen.fillStyle = colour; pen.fillRect(x, y, w, h) }
-  // 'aim' is 0 with the arm down and 1 with it out.
-  function man(x: number, coat: string, hat: string, facing: number, lean: number, aim: number) {
+  const disc = (colour: string, x: number, y: number, r: number) => {
+    pen.fillStyle = colour
+    pen.beginPath()
+    pen.arc(x, y, Math.max(0, r), 0, 7)
+    pen.fill()
+  }
+  // 'aim' is 0 with the arm down and 1 with it out. 'tuck' pulls his knees up.
+  function man(x: number, y: number, coat: string, hat: string, facing: number, lean: number, aim: number, tuck = 0) {
     pen.save()
-    pen.translate(x, ground)
+    pen.translate(x, y)
     pen.rotate(lean)
     pen.scale(facing, 1)
-    const stride = Math.sin(steps * 5) * 1
-    fill('#26343f', -7, -24, 6, 24)
-    fill('#2c3d4a', 1, -24, 6, 24)
-    fill(coat, -9, -48 + stride, 18, 27)
-    fill('#c8322b', -6, -50 + stride, 12, 4)
-    fill('#c99a6b', -5, -60 + stride, 11, 11)
-    fill(hat, -13, -62 + stride, 27, 3)
-    fill(hat, -6, -69 + stride, 13, 8)
-    pen.translate(5, -43 + stride)
+    fill('#26343f', -7 - tuck * 3, -24, 6, 24 - tuck * 10)
+    fill('#2c3d4a', 1 + tuck * 5, -24 - tuck * 3, 6, 24 - tuck * 11)
+    fill(coat, -9, -48, 18, 27)
+    fill('#c8322b', -6, -50, 12, 4)
+    fill('#c99a6b', -5, -60, 11, 11)
+    fill(hat, -13, -62 - tuck * 4, 27, 3)
+    fill(hat, -6, -69 - tuck * 4, 13, 8)
+    pen.translate(5, -43)
     pen.rotate((1 - aim) * 1.25)
     fill(coat, 0, -3, 17, 6)
     fill('#9aa0a4', 17, -4, 11, 3)
     pen.restore()
   }
   function draw() {
-    fill('#0d1216', 0, 0, wide, high)
+    pen.save()
+    if (since('hit') < .2 || since('down') < .3) pen.translate(Math.sin(now * 90) * 4, 0)
+    fill('#0d1216', -5, 0, wide + 10, high)
     for (let i = 0; i < 6; i++) fill(i % 2 ? '#161c20' : '#12181b', i * 52 - 6, 20 + (i * 23) % 30, 50, high)
     for (let i = 0; i < 9; i++) fill('#ffc56e55', 14 + i * 33, 48 + (i * 37) % 60, 7, 9)
-    fill('#2a2520', 0, ground, wide, high - ground)
-    const part = left ? 1 - left / allowed(score) : 0, done = acting > 0 ? 1 - acting / .45 : 1
-    const swing = Math.sin(Math.min(1, done) * Math.PI)
-    const lean = act === 'left' ? -swing : act === 'right' ? swing : act === 'hit' ? -swing * .5 : 0
-    if (left && call === 'fire' || act === 'fire') {
-      pen.globalAlpha = act === 'fire' ? 1 - done : Math.min(1, part * 5)
-      man(240, '#4b3b63', '#17131f', -1, act === 'fire' ? done * 1.3 : 0, part)
+    fill('#2a2520', -5, ground, wide + 10, high - ground)
+    for (const one of state.outlaws) {
+      const fall = one.shot === undefined ? 0 : (one.age - one.shot) / .35
+      pen.globalAlpha = Math.min(1, one.age * 9) * (1 - fall)
+      man(middle + one.side * 115, ground, '#4b3b63', '#17131f', -one.side, -one.side * -fall * 1.4, Math.min(1, one.age / one.time))
       pen.globalAlpha = 1
-    } else if (left) {
-      // A barrel rolls in from the side to get away from.
-      const x = call === 'left' ? wide + 15 - part * 120 : -15 + part * 120
+    }
+    for (const one of state.barrels) {
       pen.save()
-      pen.translate(x, ground - 14)
-      pen.rotate((call === 'left' ? -1 : 1) * part * 12)
-      pen.fillStyle = '#7a4a24'
-      pen.beginPath()
-      pen.arc(0, 0, 14, 0, 7)
-      pen.fill()
-      fill('#b9b2a4', -14, -2, 28, 4)
+      pen.translate(one.x, ground - barrel)
+      for (let i = 1; i < 4; i++) fill('#b9a98a' + (50 - i * 12), -one.way * (barrel + i * 9), i * 4 - 9, 8, 2)
+      pen.rotate(one.x / barrel)
+      disc('#7a4a24', 0, 0, barrel)
+      disc('#935c30', 0, 0, barrel - 4)
+      fill('#b9b2a4', -barrel, -2, barrel * 2, 4)
       pen.restore()
     }
-    man(150 + lean * 42, '#8a5a2b', '#5d3a1a', call === 'right' && left ? -1 : 1, lean * .5, act === 'fire' ? swing : 0)
-    if (act === 'fire' && done < .5) {
-      pen.fillStyle = '#ffe9a8'
-      pen.beginPath()
-      pen.arc(188, ground - 44, 9 - done * 12, 0, 7)
-      pen.fill()
-      fill('#ffe9a8', 192, ground - 45, 40, 1.5)
+    const aim = Math.max(0, 1 - since('shot') / .25), { height, facing } = state
+    fill('#0006', middle - 13 + height / 8, ground + 1, 26 - height / 4, 3)
+    man(middle, ground - height, '#8a5a2b', '#5d3a1a', facing, height / 50 * .12 * facing, aim, Math.min(1, height / 25))
+    if (aim > .5) {
+      disc('#ffe9a8', middle + facing * 36, ground - height - 42, aim * 9)
+      fill('#ffe9a8', facing > 0 ? middle + 38 : 40, ground - 44, 72, 1.5)
     }
-    if (act === 'hit' && acting > 0) fill('#c8322b55', 0, 0, wide, high)
-    if (!left) return
+    if (since('hit') < .25) fill('#c8322b55', -5, 0, wide + 10, high)
+    pen.restore()
+    // Says what to do until each has been done twice.
+    const barrels = state.barrels.some(one => !one.over), drawn = state.outlaws.some(one => one.shot === undefined)
+    const words = barrels && done.over < 2 ? 'SWIPE TO JUMP!' : drawn && done.shot < 2 ? 'TAP TO FIRE!' : ''
     pen.textAlign = 'center'
     pen.font = 'bold 20px system-ui, sans-serif'
-    pen.fillStyle = call === 'fire' ? '#ff6a4d' : '#ffdf9c'
-    pen.fillText(calls[call], wide / 2, 28)
-    fill('#3b352a', 60, 38, 180, 4)
-    fill('#ffae5c', 60, 38, 180 * (1 - part), 4)
+    pen.fillStyle = barrels ? '#ffdf9c' : '#ff6a4d'
+    if (words) pen.fillText(words, wide / 2, 28)
   }
-  function step(now: number) {
+  function step(time: number) {
     frame = requestAnimationFrame(step)
-    // A long gap between two frames counts as a short one, so a busy page never costs a life.
-    const time = Math.min(1 / 30, Math.max(0, now - last) / 1000)
-    last = now
-    steps += time
-    acting = Math.max(0, acting - time)
-    if (!acting) act = ''
-    if (rest > 0) {
-      rest -= time
-      if (rest <= 0) { next(); tell() }
-    } else if ((left -= time) <= 0) {
-      left = .001
-      answer(call === 'fire' ? 'left' : 'fire')
-    }
+    const passed = Math.max(0, time - last) / 1000
+    last = time
+    now += Math.min(.1, passed)
+    play(passed)
     draw()
   }
   addEventListener('pointerdown', down)
@@ -141,8 +120,8 @@ export function cowboy(box: HTMLElement, say: (words: string) => void) {
   addEventListener('pointerup', up)
   addEventListener('pointercancel', cancel)
   addEventListener('keydown', key)
-  say('Quick draw! Swipe away from trouble, tap to fire.')
-  frame = requestAnimationFrame(now => { last = now; step(now) })
+  say('Swipe to jump the barrels, tap to fire!')
+  frame = requestAnimationFrame(time => { last = time; step(time) })
   return () => {
     cancelAnimationFrame(frame)
     removeEventListener('pointerdown', down)

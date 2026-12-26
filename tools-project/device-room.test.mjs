@@ -10,16 +10,15 @@ beforeEach(() => {
 })
 afterEach(() => { delete globalThis.localStorage })
 
-test('the room halves after a closed page, down to an eighth', () => {
+test('the room halves after a closed page, down to half', () => {
   near(roomShare(), 1)
   lessRoom()
-  near(roomShare(), .5)
   for (let i = 0; i < 5; i++) lessRoom()
-  near(roomShare(), .125)
+  near(roomShare(), .5)
 })
 
 test('good visits give the room back, but never more than is known to fit', () => {
-  store.set('area-room', '{"share":0.5}')
+  store.set('area-room', '{"share":0.5,"use":2}')
   moreRoom()
   near(roomShare(), .6)
   for (let i = 0; i < 20; i++) moreRoom()
@@ -39,12 +38,12 @@ test('after a closed page it stays below what was too much', () => {
   near(roomShare(), .6)
   // What lasted once can still be too much another day.
   lessRoom()
-  near(roomShare(), .3)
+  near(roomShare(), .5)
 })
 
 test('only a long visit with the room full counts, and only once', () => {
   const play = (learn, from, minutes, full) => { for (let t = from; t <= from + minutes * 60_000; t += 100) learn(t, full) }
-  store.set('area-room', '0.5')
+  store.set('area-room', '{"share":0.5,"use":2}')
   play(learnRoom(), 0, 20, false)
   near(roomShare(), .5)
   const learn = learnRoom()
@@ -55,7 +54,9 @@ test('only a long visit with the room full counts, and only once', () => {
   near(roomShare(), .6)
 })
 
-test('the number an older version saved still counts', () => {
-  store.set('area-room', '0.25')
-  near(roomShare(), .25)
+test('what a leaking version learned is forgotten', () => {
+  for (const old of ['0.25', '{"share":0.125,"broke":0.25}']) {
+    store.set('area-room', old)
+    near(roomShare(), 1)
+  }
 })
