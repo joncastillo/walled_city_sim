@@ -203,6 +203,7 @@ export async function start() {
     }
   }
   const activeRenderer = native?.gpu ?? renderer
+  if (native) scene.userData.nativeWebGPU = true
   if (query.has('stats')) Object.assign(window, {
     kowloonView: { renderer: activeRenderer, scene, camera },
     kowloonBackend: native ? 'WebGPU' : 'WebGL',
@@ -557,12 +558,12 @@ export async function start() {
           try {
             frame(now)
             failedFrames = 0
+            if (comparison && query.has('stats')) canvas.dispatchEvent(new Event('comparison-frame'))
           } catch (error) {
             frameFailed(error)
           }
           scriptMs = performance.now() - from
           frameDrawn()
-          if (comparison && query.has('stats')) canvas.dispatchEvent(new Event('comparison-frame'))
         })
         bar.value = 100
         ready()

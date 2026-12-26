@@ -19,7 +19,7 @@ try {
   for (const engine of engines) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
     const errors = new Set()
-    const note = message => { if (errors.size < 20) errors.add(message.slice(0, 500)) }
+    const note = message => { if (errors.size < 20) errors.add(message.slice(0, 1000)) }
     page.on('pageerror', error => note(error.message))
     page.on('console', message => { if (message.type() === 'error') note(message.text()) })
     const result = report[engine] = { views: [], diagnostic: true }
@@ -63,7 +63,19 @@ try {
       })
       for (const [name, view] of views) {
         console.log(engine + ' ' + name)
-        await page.evaluate(({ x, y, z, yaw, pitch }) => {
+        const drawn = await page.evaluate(({ x, y, z, yaw, pitch }) => {
+          const canvas = document.querySelector('canvas')
+          const drawn = new Promise(resolve => {
+            const timer = setTimeout(() => {
+              canvas.removeEventListener('comparison-frame', complete)
+              resolve(false)
+            }, 15000)
+            function complete() {
+              clearTimeout(timer)
+              resolve(true)
+            }
+            canvas.addEventListener('comparison-frame', complete, { once: true })
+          })
           const { walker } = window.kowloonView.scene.userData
           walker.position.set(x, y - 1.6, z)
           walker.rotation.y = yaw
@@ -71,7 +83,12 @@ try {
             camera.position.set(x, y, z)
             camera.rotation.set(pitch, yaw, 0, 'YXZ')
           }
+          return drawn
         }, view)
+        if (!drawn) {
+          result.views.push({ name, error: 'No completed frames for this view.' })
+          continue
+        }
         await page.waitForTimeout(5000)
         await page.locator('canvas').first().screenshot({ path: output + '/' + engine + '-' + name + '.png' })
         const sample = await page.evaluate(() => new Promise((resolve, reject) => {
@@ -113,4 +130,6 @@ try {
   await browser.close()
 }
 console.log(JSON.stringify(report, null, 2))
-if (Object.values(report).some(result => result.error || result.errors.length)) process.exitCode = 1
+if (Object.values(report).some(result => result.error || result.errors.length || result.views.some(view => view.error))) {
+  process.exitCode = 1
+}

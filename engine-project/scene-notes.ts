@@ -7,6 +7,8 @@ type Post = { x: number, z: number, r: number }
 
 declare module '../engine/scene-notes' {
   interface SceneNotes {
+    // The app sets this for native WebGPU. Road traffic chooses how to fade its vehicles.
+    nativeWebGPU?: boolean
     // apps-project/explore.ts writes the player's model. apps-project/main.ts and capture tools read it.
     walker?: T.Object3D
     // apps-project/weather.ts writes true in hot, dry weather. The lane's leaks read it and stop dripping.

@@ -57,7 +57,12 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       return
     }
     alignVertices(geometry)
-    gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
+    try {
+      gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
+    } catch (error) {
+      const name = object.name || object.parent?.name || object.type
+      throw Error(`WebGPU draw failed for ${name} (${material.name || material.type}): ${String(error)}`, { cause: error })
+    }
   })
   async function compile(scene: Scene, camera: PerspectiveCamera) {
     scene.traverse(object => {

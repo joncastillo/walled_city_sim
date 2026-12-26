@@ -38,7 +38,7 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
       car.rotation.y = lane ? Math.PI : 0
       car.position.set((i*17+24+lane*9)%85-42.5,0,lane ? lanes[1] : lanes[0])
       group.add(car)
-      return { car, fade: fadeBy(car), lane, direction: lane ? -1 : 1, half: type ? 2.34 : 5.23 }
+      return { car, fade: fadeBy(car, scene.userData.nativeWebGPU === true), lane, direction: lane ? -1 : 1, half: type ? 2.34 : 5.23 }
     }))
   const speeds = [5.8,4.7]
   // How far the cars are drawn, and over how many metres they fade, there and at the ends of the road. 'shown' is all of
