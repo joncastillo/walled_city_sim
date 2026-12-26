@@ -10,6 +10,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // knows where it goes in a map. Studied from the P22, blue lane and rubbish lane photographs.
 
 export * from './wash-floor'
+export * from './slack-hose'
 export * from './wet-mat'
 export * from './rubble'
 export * from './drain-mat'
@@ -407,15 +408,16 @@ export function brokenSlab(wide: number, long: number, high: number, seed: numbe
 
 // Bright beads of water and grit that catch the light on a wet floor.
 export function droplets(wide: number, long: number, count: number, seed: number) {
-  const r = random(seed), mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0),
-    new T.MeshStandardMaterial({ color: '#c9ccc8', roughness: .06, metalness: .85 }), count)
+  const r = random(seed), mesh = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5),
+    new T.MeshStandardMaterial({ color: '#8d8978', roughness: .03, metalness: .6, transparent: true, depthWrite: false, opacity: .55, envMap: lampSmears(), envMapIntensity: 1.5 }), count)
   const at = new T.Object3D()
   for (let i = 0; i < count; i++) {
     // Clustered where the water lies.
     let x = 0, z = 0
     for (let k = 0; k < 6; k++) { x = (r() - .5) * wide; z = (r() - .5) * long; if (fbm(x * 3 + seed, z * 2) > .54) break }
-    const s = .0028 + r() * r() * .007
-    at.position.set(x, .024 + r() * .006, z); at.scale.set(s, s * .4, s); at.rotation.y = r() * 6; at.updateMatrix()
+    const s = .0018 + r() * r() * .0045
+    // Every bead's middle lies at the one level, so that each shows as a low dome on the floor under it.
+    at.position.set(x, .0244, z); at.scale.set(s, s * .4, s); at.rotation.y = r() * 6; at.updateMatrix()
     mesh.setMatrixAt(i, at.matrix)
   }
   const g = new T.Group(); g.add(mesh)

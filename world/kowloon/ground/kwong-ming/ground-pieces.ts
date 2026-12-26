@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as ground from '../../../../components/props/ground'
 import { tag, docOf } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -179,8 +180,11 @@ function washClutter() {
     const x = -1.25 + r() * 2.3, z = -.1 - r() * .1
     rod(all, [x, .02 + r() * .05, z], [x + (r() - .5) * .6, .02 + r() * .09, z - r() * .16], .008 + r() * .012, i % 2 ? rust : iron, 6)
   }
-  const plank = new T.Mesh(new T.BoxGeometry(.75, .07, .11), new T.MeshStandardMaterial({ color: '#2a1c12', roughness: .28, metalness: .2 }))
-  plank.position.set(-.55, .04, -.34)
+  // A sodden offcut with eased, knocked edges, its grain dark with water.
+  const sodden = ground.oldTimber(2701)
+  sodden.color.set('#8c7860'); sodden.roughness = .45
+  const plank = new T.Mesh(new RoundedBoxGeometry(.75, .068, .11, 2, .008), sodden)
+  plank.position.set(-.55, .0405, -.34)
   plank.rotation.y = .18
   all.add(plank)
   const basin = ground.washBasin(.27)
@@ -222,27 +226,22 @@ export function groundPieces(shell: T.Group) {
     {
       const soak = ground.puddle(wide, long, 61 + i, .4)
       // A wide wet patch scatters the lamp overhead, so it does not show as one hard bright dot.
-      // Thin enough that the setts still show through where it laps over them.
-      soak.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { roughness: .16, opacity: .55 }) })
+      // Thin enough that the setts still show through where it laps over them: the last two lie mostly on them.
+      soak.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { roughness: .16, opacity: i < 2 ? .55 : .3 }) })
       put(soak, 'lane-pavement', x, .003 + i * .0002, far + z)
     }
   // Black hoses snaking over the plate and the setts, and a brass rod among them (P26, P27).
   const hoses = new T.Group()
-  const rubber = new T.MeshStandardMaterial({ color: '#0c0d0e', roughness: .28, metalness: .25 })
-  const run = (points: number[][], radius: number, material: T.Material) =>
-    hoses.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([x, y, z]) => new T.Vector3(x, y, z))), 60, radius, 8), material))
-  run([[-.92, .09, -.14], [-.88, .04, -.4], [-.82, .044, -.6], [-.9, .046, -.82], [-.86, .042, -1.04]], .02, rubber)
-  run([[-.56, .1, -.14], [-.62, .042, -.42], [-.52, .042, -.66], [-.56, .042, -.92], [-.3, .04, -1.0]], .018, rubber)
-  run([[-1.14, .03, -.7], [-.86, .06, -.62], [-.56, .065, -.58], [-.34, .02, -.5]], .012, rubber)
-  run([[-1.16, .04, -.52], [-.8, .055, -.5], [-.4, .045, -.7], [-.34, .03, -.98]], .007, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
+  const rubber = ground.hoseRubber(17)
+  const run = (points: number[][], radius: number, material: T.Material) => hoses.add(ground.slackHose(points, radius, material))
+  run([[-.92, .09, -.14], [-.88, .03, -.4], [-.82, .019, -.6], [-.9, .019, -.82], [-.86, .019, -1.04]], .013, rubber)
+  run([[-.56, .1, -.14], [-.62, .03, -.42], [-.52, .018, -.66], [-.56, .018, -.92], [-.3, .018, -1.0]], .012, rubber)
+  run([[-1.14, .016, -.7], [-.86, .041, -.63], [-.54, .041, -.61], [-.4, .015, -.66]], .009, rubber)
+  run([[-1.16, .013, -.76], [-.86, .042, -.77], [-.52, .04, -.76], [-.36, .013, -.93]], .006, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
   // A thin grey supply pipe lies down across the plate (P26), and more slack hose over the setts (P27).
   rod(hoses, [-.68, .075, -.1], [-.74, .06, -1.02], .012, new T.MeshStandardMaterial({ color: '#8d9290', roughness: .28, metalness: .7 }))
   // It lies slack along the wall side, so the setts and the gully stay in view.
-  const slack = [[.95, .09, -.16], [.8, .05, -.27], [.46, .0215, -.34], [.16, .0215, -.43], [-.1, .0215, -.45], [-.32, .0215, -.54], [-.5, .0215, -.52]]
-  run(slack, .015, rubber)
-  const stopper = new T.Mesh(new T.SphereGeometry(.015, 8, 6), rubber)
-  stopper.position.fromArray(slack[slack.length - 1])
-  hoses.add(stopper)
+  run([[.95, .09, -.16], [.8, .04, -.27], [.46, .017, -.34], [.16, .017, -.43], [-.1, .017, -.45], [-.32, .017, -.54], [-.5, .017, -.52]], .011, rubber)
   put(hoses, 'lane-arrival-floor', 0, 0, far)
 
   // On and beside the black mat (P26): a grey pipe along its back edge, a balled white paper and a
@@ -273,7 +272,7 @@ export function groundPieces(shell: T.Group) {
   // Set down so that the beads sit on the faces of the setts, behind the kerb.
   const drops = ground.droplets(1.7, .6, 140, 4)
   drops.userData.live = true
-  put(drops, 'lane-arrival-floor', 0, -.019, far - .45)
+  put(drops, 'lane-arrival-floor', 0, -.0202, far - .45)
 
   // Litter in the lane takes the pale of the sky slot, as P23 shows it, and does not turn black at night.
   // The skins are shared with other places, so the lane lights its own copies.
