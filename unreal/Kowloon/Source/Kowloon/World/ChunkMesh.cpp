@@ -5,6 +5,31 @@
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshAttributes.h"
 
+TArray<FLampSpot> ChunkMesh::LampSpots(const FGlbFile& File)
+{
+	// The glass of all lamps of one look comes as one part, so its points are sorted into cubes of a metre, and each
+	// cube that holds glass gets one light in the middle of that glass. A long tube gets one for each metre.
+	struct FSum { FVector Total = FVector::ZeroVector; int32 Count = 0; FLinearColor Colour; };
+	TMap<FIntVector, FSum> Cubes;
+	for (const FGlbPart& Part : File.Parts)
+	{
+		if (!File.Looks.IsValidIndex(Part.Look) || !File.Looks[Part.Look].bLamp) continue;
+		const FLinearColor Glow = File.Looks[Part.Look].Glow;
+		const float Brightest = Glow.GetMax();
+		for (const FVector3f& Point : Part.Points)
+		{
+			FSum& Sum = Cubes.FindOrAdd(FIntVector(FMath::FloorToInt(Point.X), FMath::FloorToInt(Point.Y), FMath::FloorToInt(Point.Z)));
+			Sum.Total += FVector(KowloonUnits::PointToUnreal(Point));
+			Sum.Count++;
+			// Glass that glows through a picture has no colour of its own here, so it counts as warm white.
+			Sum.Colour = Brightest > 0.f ? Glow * (1.f / Brightest) : FLinearColor(1.f, .86f, .68f);
+		}
+	}
+	TArray<FLampSpot> Spots;
+	for (const TPair<FIntVector, FSum>& Cube : Cubes) Spots.Add({ Cube.Value.Total / Cube.Value.Count, Cube.Value.Colour });
+	return Spots;
+}
+
 FName ChunkMesh::SlotName(int32 Look)
 {
 	return FName(TEXT("Look"), Look + 1);

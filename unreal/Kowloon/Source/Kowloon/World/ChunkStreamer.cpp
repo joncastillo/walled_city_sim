@@ -6,6 +6,7 @@
 #include "World/Surfaces.h"
 #include "Kowloon.h"
 #include "Async/Async.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
@@ -28,6 +29,8 @@ void AChunkStreamer::BeginPlay()
 	GConfig->GetString(TEXT("Kowloon"), TEXT("ChunkServer"), Server, GGameIni);
 	FParse::Value(FCommandLine::Get(), TEXT("ChunkServer="), Server);
 	if (!Server.EndsWith(TEXT("/"))) Server += TEXT("/");
+	bNight = FParse::Param(FCommandLine::Get(), TEXT("Night"));
+	FParse::Value(FCommandLine::Get(), TEXT("LampLight="), LampLight);
 	Pictures = NewObject<UPictureStore>(this);
 	Pictures->Server = Server;
 
@@ -102,30 +105,33 @@ void AChunkStreamer::Bring(int32 Index)
 		if (!Self.IsValid()) return;
 		if (!bOk) return Self->Failed(Index, TEXT("it did not arrive"));
 		// Reading a chunk and working out its tangents takes too long for a frame, so it happens off the game thread.
-		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Self, Index, Bytes]()
+		const bool bLamps = Self->bNight;
+		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Self, Index, Bytes, bLamps]()
 		{
 			const TSharedRef<FGlbFile> File = MakeShared<FGlbFile>();
 			FString Why;
 			const TSharedPtr<FMeshDescription> Shape = ReadGlb(Bytes, *File, Why) ? ChunkMesh::Describe(*File) : nullptr;
-			AsyncTask(ENamedThreads::GameThread, [Self, Index, File, Shape, Why]()
+			FSpots Lamps;
+			if (Shape.IsValid() && bLamps) Lamps = ChunkMesh::LampSpots(*File);
+			AsyncTask(ENamedThreads::GameThread, [Self, Index, File, Shape, Lamps, Why]()
 			{
-				if (Self.IsValid()) Self->Described(Index, File, Shape, Why);
+				if (Self.IsValid()) Self->Described(Index, File, Shape, Lamps, Why);
 			});
 		});
 	});
 }
 
-void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FString& Why)
+void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FSpots& Lamps, const FString& Why)
 {
 	if (!Shape.IsValid()) return Failed(Index, Why);
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
-	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape](const TArray<UMaterialInterface*>& Made)
+	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps](const TArray<UMaterialInterface*>& Made)
 	{
-		if (Self.IsValid()) Self->Stand(Index, *Shape, Made);
+		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, Made);
 	});
 }
 
-void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const TArray<UMaterialInterface*>& Surfaces)
+void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TArray<UMaterialInterface*>& Surfaces)
 {
 	UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
 	Piece->SetMobility(EComponentMobility::Static);
@@ -133,6 +139,20 @@ void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const TAr
 	Piece->SetCollisionProfileName(TEXT("BlockAll"));
 	Piece->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
 	Piece->RegisterComponent();
+	// The lights hang on the chunk, so they go when it goes.
+	for (const FLampSpot& Spot : Lamps)
+	{
+		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetIntensityUnits(ELightUnits::Candelas);
+		Lamp->SetIntensity(LampLight);
+		Lamp->SetLightColor(Spot.Colour);
+		Lamp->SetAttenuationRadius(LampReach);
+		Lamp->SetSourceRadius(4.f);
+		Lamp->AttachToComponent(Piece, FAttachmentTransformRules::KeepRelativeTransform);
+		Lamp->RegisterComponent();
+		Lamp->SetWorldLocation(Spot.At);
+	}
 	Standing[Index] = Piece;
 	States[Index] = EState::Here;
 	Coming--;
@@ -140,7 +160,13 @@ void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const TAr
 
 void AChunkStreamer::Drop(int32 Index)
 {
-	if (Standing[Index]) Standing[Index]->DestroyComponent();
+	if (Standing[Index])
+	{
+		TArray<USceneComponent*> Hung;
+		Standing[Index]->GetChildrenComponents(false, Hung);
+		for (USceneComponent* One : Hung) One->DestroyComponent();
+		Standing[Index]->DestroyComponent();
+	}
 	Standing[Index] = nullptr;
 	States[Index] = EState::Away;
 }

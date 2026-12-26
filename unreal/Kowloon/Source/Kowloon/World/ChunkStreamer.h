@@ -38,6 +38,13 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Chunks")
 	int32 AtOnce = 3;
 
+	// Candela of the light at each lamp by night, and how far it reaches in centimetres. -LampLight=CANDELA tries another.
+	UPROPERTY(EditAnywhere, Category = "Chunks")
+	float LampLight = 25.f;
+
+	UPROPERTY(EditAnywhere, Category = "Chunks")
+	float LampReach = 900.f;
+
 	DECLARE_MULTICAST_DELEGATE_OneParam(FListRead, const FChunkList&);
 	FListRead OnListRead;
 	FSimpleMulticastDelegate OnStartReady;
@@ -50,8 +57,9 @@ private:
 
 	void Bring(int32 Index);
 	using FShape = TSharedPtr<FMeshDescription>;
-	void Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FString& Why);
-	void Stand(int32 Index, const FMeshDescription& Shape, const TArray<UMaterialInterface*>& Surfaces);
+	using FSpots = TArray<struct FLampSpot>;
+	void Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FSpots& Lamps, const FString& Why);
+	void Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TArray<UMaterialInterface*>& Surfaces);
 	void Drop(int32 Index);
 	void Failed(int32 Index, const FString& Why);
 	FVector Viewer() const;
@@ -62,6 +70,7 @@ private:
 	int32 Coming = 0;
 	bool bListRead = false;
 	bool bStartReady = false;
+	bool bNight = false;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> Standing;
