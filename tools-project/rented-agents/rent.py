@@ -12,7 +12,7 @@ have = call('GET', '/api/v1/instances/').get('instances', [])
 mine = [i for i in have if i.get('label') == LABEL]
 want = min(int(sys.argv[1]) if len(sys.argv) > 1 else MAX, MAX) - len(mine)
 used = {i.get('machine_id') for i in have}
-bad = {150266, 160359, 155970, 154065, 161055}  # hosts the other session found unusable
+bad = {150266, 160359, 155970, 154065, 161055, 157761}  # hosts the other session found unusable
 wipe = "cat > /root/wipe.sh <<'WIPE'\n" + (HERE / 'wipe.sh').read_text().replace('\r', '') + 'WIPE'
 onstart = (HERE / 'onstart.sh').read_text().replace('\r', '').replace('# __WIPE__', wipe)
 q = {'rentable': {'eq': True}, 'num_gpus': {'eq': 1}, 'cpu_ram': {'gte': 15000}, 'cpu_cores_effective': {'gte': 6}, 'gpu_ram': {'gte': 7500},

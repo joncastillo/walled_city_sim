@@ -36,11 +36,13 @@ def nickname(i, model):
     """The name a machine shows to visitors. A machine alone in its place and model has the plain name, such as
     "Vast Bulgaria (Sonnet)". Where a place has two or more, each has a random word after it: "Vast Poland (Sonnet) - Aardvark"
     and "Vast Poland (Sonnet) - Okapi". A name with a word is kept for as long as the machine lives."""
-    import random
+    import random, unicodedata
     names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
     before = dict(names)
     key = '%s:%s' % (i['id'], model.lower())
-    base = 'Vast %s (%s)' % (str(i.get('geolocation') or i['id']).split(',')[0], model.title())
+    # The service takes plain letters only: "Turkiye", not the accented spelling.
+    place = unicodedata.normalize('NFKD', str(i.get('geolocation') or i['id']).split(',')[0]).encode('ascii', 'ignore').decode()
+    base = 'Vast %s (%s)' % (place, model.title())
     def worded():
         return next(name for name in (base + ' - ' + word for word in random.sample(WORDS, len(WORDS))) if name not in names.values())
     shared = [k for k, name in names.items() if k != key and (name == base or name.startswith(base + ' - '))]
