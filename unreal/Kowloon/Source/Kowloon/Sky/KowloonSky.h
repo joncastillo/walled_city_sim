@@ -43,7 +43,7 @@ public:
 
 	// Stops of brightness added to what the camera chooses by itself. -Exposure=STOPS on the command line overrides both.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float DayExposure = 1.5f;
+	float DayExposure = -.5f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float NightExposure = -2.f;
