@@ -4,6 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { Chunk } from '../../engine/chunk-stream'
 import { openAt, walkingHeight } from '../../world/kowloon/navigation'
 import { fitCanvas, walkWithKeys } from '../chunk-world/walk'
+import { pictureCount, sharedPictures } from './shared-pictures'
 
 // A trial: the alley from the exported chunks, drawn by WebGL or by WebGPU, to see what a change would gain.
 // Open /apps-project/webgpu-alley/ on the dev server. Everything but the renderer is the same in both.
@@ -34,8 +35,8 @@ const still: T.Object3D = bundled ? new BundleGroup() : new T.Group()
 scene.add(still)
 
 // The alley runs along z, from the arch at its south end past the barber, Uncle Keung and the noodle maker, with the
-// first floors of the buildings on it.
-const inAlley = ([x, y, z]: number[]) => (x === -1 || x === 0) && (y === 0 || y === 1) && z >= -3 && z <= 0
+// first floors of the buildings on it. The paving lies just under nought, so it is in the layer below.
+const inAlley = ([x, y, z]: number[]) => (x === -1 || x === 0) && y >= -1 && y <= 1 && z >= -3 && z <= 0
 const world: World = await (await fetch(server + 'manifest.json')).json()
 const chunks = world.chunks.filter(chunk => inAlley(chunk.id.split('_').map(Number)))
 const lamps = world.lamps.filter(({ at: [x, y, z], fill, strength }) =>
@@ -61,12 +62,21 @@ async function takeBakedLight({ scene, parser }: GLTF) {
   bakedLooks += looks.size
 }
 
+// Keeps pictures sharp on floors and walls seen at a slant, as the game does. A chunk file has no word for it.
+function sharpen(model: T.Object3D) {
+  model.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    for (const map of Object.values(part.material)) if (map instanceof T.Texture) map.anisotropy = 8
+  })
+}
+
 let bakedLooks = 0
-const loader = new GLTFLoader(), began = performance.now(), mixers: T.AnimationMixer[] = []
+const loader = new GLTFLoader().register(sharedPictures), began = performance.now(), mixers: T.AnimationMixer[] = []
 for (const [i, chunk] of chunks.entries()) {
   note.textContent = 'Loading piece ' + (i + 1) + ' of ' + chunks.length
   const made = await loader.loadAsync(server + chunk.file)
   if (params.get('bake') !== 'off') await takeBakedLight(made)
+  sharpen(made.scene)
   still.add(made.scene)
 }
 const list = params.get('people') === 'off' ? undefined : await fetch(server + 'people/list.json').catch(() => undefined)
@@ -74,6 +84,7 @@ const names: string[] = list?.ok ? await list.json() : []
 for (const [i, name] of names.entries()) {
   note.textContent = 'Loading person ' + (i + 1) + ' of ' + names.length
   const made = await loader.loadAsync(server + 'people/' + name)
+  sharpen(made.scene)
   scene.add(made.scene)
   const mixer = new T.AnimationMixer(made.scene)
   for (const clip of made.animations) mixer.clipAction(clip).play()
@@ -98,7 +109,7 @@ const at = (list: number[], share: number) => +sorted(list)[Math.min(list.length
 
 function report({ gaps, work }: Tally) {
   const total = gaps.reduce((sum, gap) => sum + gap, 0)
-  return { engine, bundled, bakedLooks, people: names.length, size: [canvas.width, canvas.height],
+  return { engine, bundled, bakedLooks, ...pictureCount(), people: names.length, size: [canvas.width, canvas.height],
     loadSeconds: +loadSeconds.toFixed(1), shaderSeconds: +shaderSeconds.toFixed(1),
     frames: gaps.length, perSecond: +(gaps.length * 1000 / total).toFixed(1), middle: at(gaps, .5), slowestHundredth: at(gaps, .99),
     slowest: at(gaps, 1), workMiddle: at(work, .5), workSlowestHundredth: at(work, .99) }
