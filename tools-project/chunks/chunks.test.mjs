@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
-import { lightPlacing, lookOf } from './look.ts'
-import { greyShade } from './pictures.ts'
+import { lightPlacing, lookOf, placing } from './look.ts'
+import { greyShade, opacityPicture } from './pictures.ts'
 import { lightsOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
@@ -70,6 +70,21 @@ test('a shade kept in red comes out as grey', () => {
   greyShade(pixels)
   assert.equal(pixels[0], pixels[1])
   assert.ok(Math.abs(((pixels[0] / 255 + .055) / 1.055) ** 2.4 * 1.7 - 1) < .02)
+})
+test('the alley puddle exports its basin mask and native reflective surface', () => {
+  const mask = new T.Texture()
+  const material = new T.ShaderMaterial({ uniforms: { grit: { value: mask } } })
+  material.userData.chunkWaterTiles = 4
+  const look = lookOf(material)
+  assert.equal(look.alpha, 'BLEND')
+  assert.equal(look.maps.color, mask)
+  assert.equal(placing(look).matrix[4], .25)
+  const pixels = new Uint8ClampedArray([130, 0, 0, 255, 170, 0, 0, 255])
+  opacityPicture(pixels, true)
+  assert.deepEqual([...pixels], [255, 255, 255, 0, 255, 255, 255, 255])
+  const maskPixel = new Uint8ClampedArray([50, 123, 200, 255])
+  opacityPicture(maskPixel, false)
+  assert.deepEqual([...maskPixel], [255, 255, 255, 123])
 })
 test('baked light keeps its own coordinates and strength', () => {
   const map = new T.Texture(), wall = new T.PlaneGeometry(1, 1)

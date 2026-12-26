@@ -45,7 +45,10 @@ export function collect(root: T.Object3D, size: number, keep: (centre: T.Vector3
   }
   function walk(node: T.Object3D) {
     const kind = node.userData.entity?.kind
-    if (!node.visible || node.userData.movedInDraw || kind === 'person' || kind === 'animal') return
+    const material = (node as T.Mesh).material
+    const water = material && !Array.isArray(material) && material.userData.chunkWaterTiles > 0
+    // A reflector is hidden while the lane is dry or the player is upstairs. The Unreal client still needs its surface.
+    if ((!node.visible && !water) || node.userData.movedInDraw || kind === 'person' || kind === 'animal') return
     const mesh = node as T.Mesh & Any
     if (mesh.isMesh && !mesh.isSkinnedMesh && mesh.geometry?.attributes.position) {
       if (!mesh.isInstancedMesh) place(mesh, mesh.matrixWorld)

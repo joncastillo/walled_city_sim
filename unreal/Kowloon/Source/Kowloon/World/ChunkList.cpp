@@ -57,6 +57,19 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		Lamp.bFill = From->GetBoolField(TEXT("fill"));
 		From->TryGetBoolField(TEXT("room"), Lamp.bRoom);
 	}
+	const TArray<TSharedPtr<FJsonValue>>* Rain = nullptr;
+	if (Root->TryGetArrayField(TEXT("rain"), Rain)) for (const TSharedPtr<FJsonValue>& One : *Rain)
+	{
+		const TSharedPtr<FJsonObject> From = One->AsObject();
+		if (!From.IsValid()) continue;
+		FChunkRain& Strip = Out.Rain.AddDefaulted_GetRef();
+		Strip.At = PlaceIn(From, TEXT("at"));
+		Strip.East = PlaceIn(From, TEXT("east")) - Strip.At;
+		Strip.South = PlaceIn(From, TEXT("south")) - Strip.At;
+		Strip.Count = FMath::Clamp((int32)From->GetNumberField(TEXT("count")), 0, 10000);
+		Strip.Height = From->GetNumberField(TEXT("height")) * 100.f;
+		From->TryGetBoolField(TEXT("sheltered"), Strip.bSheltered);
+	}
 	const TSharedPtr<FJsonObject>* Sun = nullptr, * Start = nullptr;
 	if (Root->TryGetObjectField(TEXT("sun"), Sun))
 	{

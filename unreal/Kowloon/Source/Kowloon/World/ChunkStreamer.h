@@ -62,7 +62,7 @@ private:
 	using FShape = TSharedPtr<FMeshDescription>;
 	using FSpots = TArray<struct FLampSpot>;
 	void Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FSpots& Lamps, const FString& Why);
-	void Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TArray<UMaterialInterface*>& Surfaces);
+	void Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces);
 	void Drop(int32 Index);
 	void Failed(int32 Index, const FString& Why);
 	FVector Viewer() const;

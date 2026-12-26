@@ -2,14 +2,19 @@
 #include "World/ChunkList.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Misc/CommandLine.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 
 AKowloonSky::AKowloonSky()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Sky"));
 	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
 	Sun->SetupAttachment(RootComponent);
@@ -30,10 +35,15 @@ AKowloonSky::AKowloonSky()
 	Grade = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Grade"));
 	Grade->SetupAttachment(RootComponent);
 	Grade->bUnbound = true;
+	Grade->Settings.bOverride_LumenFrontLayerTranslucencyReflections = true;
+	Grade->Settings.LumenFrontLayerTranslucencyReflections = true;
+	RainLines = CreateDefaultSubobject<ULineBatchComponent>(TEXT("Rain"));
+	RainLines->SetupAttachment(RootComponent);
 }
 
 void AKowloonSky::Light(const FChunkList& List, bool bNight)
 {
+	SetRain(List);
 	// An afternoon sun from the south-west until the list names one.
 	const FVector Travel = List.bHasSun ? List.SunTravel : FVector(-.4, -.5, -.76).GetSafeNormal();
 	Sun->SetWorldRotation(Travel.Rotation());
@@ -67,4 +77,56 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 		Lamp->SetWorldLocation(From.At);
 		Lamps.Add(Lamp);
 	}
+}
+
+void AKowloonSky::SetRain(const FChunkList& List)
+{
+	RainDrops.Reset();
+	RainLines->Flush();
+	float Amount = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : 0.f;
+	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Amount);
+	Amount = FMath::Clamp(Amount, 0.f, 1.f);
+	FRandomStream Random(5489);
+	for (const FChunkRain& Strip : List.Rain)
+	{
+		const int32 Count = FMath::CeilToInt(Amount * Strip.Count);
+		if (Strip.Height <= 0.f) continue;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const double East = Strip.bSheltered ? .24 : Random.GetFraction();
+			const double South = Strip.bSheltered ? .995 : Random.GetFraction();
+			const float Fall = Strip.bSheltered ? FMath::Sqrt(2.f * Strip.Height / 981.f) : Strip.Height / Random.FRandRange(670.f, 980.f);
+			const FVector Drift = Strip.East.GetSafeNormal() * FMath::Min(Strip.East.Length() * (1.0 - East), (65 + 230 * Amount) * Fall)
+				* (Strip.bSheltered ? .045 : 1.0);
+			RainDrops.Add({ Strip.At + East * Strip.East + South * Strip.South, Drift, Strip.Height, Fall,
+				Random.GetFraction(), Strip.bSheltered });
+		}
+	}
+	SetActorTickEnabled(!RainDrops.IsEmpty());
+}
+
+void AKowloonSky::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Player || !Player->PlayerCameraManager) return;
+	const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
+	RainClock += Seconds;
+	TArray<FBatchedLine> Streaks;
+	for (const FRainDrop& Drop : RainDrops)
+	{
+		if (FVector::DistSquaredXY(Eye, Drop.Ground) > FMath::Square(1600.0)) continue;
+		const double Period = Drop.Fall + .13 + (Drop.bSheltered ? .5 : 0.0);
+		const double Age = FMath::Fmod(RainClock + Period * Drop.Offset, Period);
+		if (Age >= Drop.Fall) continue;
+		const auto At = [&Drop](double Progress)
+		{
+			const double Height = Drop.Height * (1.0 - (Drop.bSheltered ? FMath::Square(Progress) : Progress));
+			return Drop.Ground + Progress * Drop.Drift + FVector(0, 0, Height);
+		};
+		const double Tail = FMath::Max(0.0, Age - (.011 + Drop.Offset * .009));
+		Streaks.Emplace(At(Age / Drop.Fall), At(Tail / Drop.Fall), FLinearColor(.24f, .31f, .37f), -1.f, 0.f, SDPG_World);
+	}
+	RainLines->Flush();
+	RainLines->DrawLines(Streaks);
 }

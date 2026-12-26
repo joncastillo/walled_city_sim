@@ -118,7 +118,7 @@ def surface(name, blend, two_sided):
     output(where_pictured(turned, '', number('HasNormalPicture', 0.0), flat), '', P.MP_NORMAL)
 
     if blend == unreal.BlendMode.BLEND_TRANSLUCENT:
-        material.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
+        material.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
         output(opacity, '', P.MP_OPACITY)
     if blend == unreal.BlendMode.BLEND_MASKED:
         # Unreal cuts at a third. Shifting the opacity moves the cut to the chunk's own number.

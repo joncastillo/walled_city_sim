@@ -36,6 +36,9 @@ world metres: no node moves them. Numbers are 32-bit. Pictures are named by addr
 A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and `extras.lamp` marks a bulb or sign.
 A surface with an authored lightmap has `extras.light` with the texture index and gain. Its coordinates are in
 `TEXCOORD_1`. Unreal displays this baked diffuse light where it is available. `-NoWebBakes` turns it off for comparisons.
+The main alley reflector exports its original basin mask as the opacity of a thin, reflective water surface.
+`extras.noCollision` keeps that surface out of walking collision. The manifest also records rain areas for Unreal's
+`-Rain` mode, which animates falling streaks in those areas.
 
 `manifest.json`:
 
@@ -50,7 +53,7 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 ## Left out for now
 
 - People, animals and objects that are moved while drawing, such as the flyover. Sprites, lines and points.
-- Wear and dirt that a patched shader paints, bump maps and reflection maps.
+- Wear and dirt that a patched shader paints, bump maps, the web reflection camera and its live ripple effects.
 - Pictures are plain PNG, and shapes are not packed. A full export is many GB.
 
 ## Unreal game

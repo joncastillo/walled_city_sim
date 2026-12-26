@@ -1,7 +1,7 @@
 import type * as T from 'three'
 
 // What a surface looks like, in the words of a glTF material. Surfaces with the same look share one material in a
-// chunk. Wear painted by a patched shader, bump maps, light maps and reflections are left out: see docs-project/chunks.md.
+// chunk. Wear painted by a patched shader, bump maps and the web reflection camera are left out.
 export type Look = {
   // Linear red, green, blue, then opacity.
   color: number[]
@@ -19,6 +19,9 @@ export type Look = {
   lamp: boolean
   // The colour picture is no colour: its red holds the shade, with one stored as mid grey (b1-parts/materials.ts).
   shade: boolean
+  // For a puddle, the red basin map supplies the opacity of a native reflective surface.
+  waterTiles?: number
+  alphaOnly?: boolean
   maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, emissive?: T.Texture, light?: T.Texture }
   // How strongly the baked light map is drawn.
   lightGain: number
@@ -35,6 +38,14 @@ const fromShine = (shine: number) => Math.min(1, Math.max(.2, Math.sqrt(2 / (shi
 
 export function lookOf(material: T.Material): Look | undefined {
   const m = material as Any
+  if (m.visible && m.isShaderMaterial && m.userData.chunkWaterTiles > 0 && m.uniforms.grit?.value) {
+    return {
+      color: [.014, .016, .018, .56], emissive: [0, 0, 0], roughness: .025, metalness: 0,
+      alpha: 'BLEND', cutoff: .5, doubleSided: false, unlit: false, vertexColors: false,
+      lamp: false, shade: false, waterTiles: m.userData.chunkWaterTiles,
+      maps: { color: m.uniforms.grit.value }, lightGain: 0,
+    }
+  }
   if (m.isShaderMaterial || !m.visible || !m.color || m.opacity === 0) return
   const strength = m.emissiveIntensity ?? 1
   const shade = !!m.userData.shadeInRed && !!m.map
@@ -42,6 +53,7 @@ export function lookOf(material: T.Material): Look | undefined {
     // A picture holds nothing above one, so a shade is stored darker and the colour makes up for it.
     color: [...m.color.toArray().map((v: number) => shade ? v * brightest : v), m.transparent ? m.opacity : 1].map(round),
     shade,
+    alphaOnly: !m.map && !!m.alphaMap,
     emissive: m.emissive ? m.emissive.toArray().map((v: number) => round(v * strength)) : [0, 0, 0],
     roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
     metalness: round(m.isMeshStandardMaterial ? m.metalness : 0),
@@ -52,7 +64,7 @@ export function lookOf(material: T.Material): Look | undefined {
     unlit: !!m.isMeshBasicMaterial,
     vertexColors: !!m.vertexColors,
     lamp: !!m.userData.lamp,
-    maps: { color: m.map || undefined, normal: m.normalMap || undefined, rough: m.roughnessMap || m.metalnessMap || undefined,
+    maps: { color: m.map || m.alphaMap || undefined, normal: m.normalMap || undefined, rough: m.roughnessMap || m.metalnessMap || undefined,
       emissive: m.emissiveMap || undefined, light: m.lightMap || undefined },
     lightGain: m.lightMap ? round(m.lightMapIntensity ?? 1) : 0,
   }
@@ -65,6 +77,7 @@ export const leadMap = (look: Look) => look.maps.color || look.maps.normal || lo
 export function placing(look: Look) {
   const map = leadMap(look)
   if (!map) return
+  if (look.waterTiles) return { matrix: [1, 0, 0, 0, 1 / look.waterTiles, 0, 0, 0, 1], flip: map.flipY }
   if (map.matrixAutoUpdate) map.updateMatrix()
   return { matrix: map.matrix.elements.map(round), flip: map.flipY }
 }

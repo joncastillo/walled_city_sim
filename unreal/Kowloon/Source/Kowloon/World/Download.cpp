@@ -35,7 +35,7 @@ void FetchAsset(const FString& Address, const FString& Revision, TFunction<void(
 	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Address, Path, Then = MoveTemp(Then)]() mutable
 	{
 		TArray<uint8> Bytes;
-		if (FFileHelper::LoadFileToArray(Bytes, *Path) && !Bytes.IsEmpty())
+		if (IFileManager::Get().FileExists(*Path) && FFileHelper::LoadFileToArray(Bytes, *Path) && !Bytes.IsEmpty())
 		{
 			AsyncTask(ENamedThreads::GameThread, [Bytes = MoveTemp(Bytes), Then = MoveTemp(Then)]() { Then(true, Bytes); });
 			return;

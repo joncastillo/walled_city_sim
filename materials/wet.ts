@@ -90,6 +90,7 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
     clipBias: 0.002,
   })
   const mat = mirror.material as T.ShaderMaterial
+  mat.userData.chunkWaterTiles = tiles
   mat.transparent = true
   mat.depthWrite = false
   mat.uniforms.grit = { value: mask }

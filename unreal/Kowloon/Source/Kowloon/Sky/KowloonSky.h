@@ -9,6 +9,7 @@ class UDirectionalLightComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 class UExponentialHeightFogComponent;
+class ULineBatchComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
 
@@ -24,6 +25,7 @@ public:
 
 	// Sets the sun and places the lamps from the server's list.
 	void Light(const FChunkList& List, bool bNight);
+	virtual void Tick(float Seconds) override;
 
 	// Lux, on the scale of Unreal's templates.
 	UPROPERTY(EditAnywhere, Category = "Sky")
@@ -52,6 +54,19 @@ public:
 	float NightExposure = -2.f;
 
 private:
+	void SetRain(const FChunkList& List);
+	struct FRainDrop
+	{
+		FVector Ground, Drift;
+		float Height, Fall, Offset;
+		bool bSheltered;
+	};
+	TArray<FRainDrop> RainDrops;
+	double RainClock = 0.0;
+
+	UPROPERTY()
+	TObjectPtr<ULineBatchComponent> RainLines;
+
 	UPROPERTY()
 	TObjectPtr<UDirectionalLightComponent> Sun;
 

@@ -158,17 +158,19 @@ void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& Fi
 {
 	if (!Shape.IsValid()) return Failed(Index, Why);
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
-	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps](const TArray<UMaterialInterface*>& Made)
+	TBitArray<> NoCollision;
+	for (const FGlbLook& Look : File->Looks) NoCollision.Add(Look.bNoCollision);
+	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps, NoCollision = MoveTemp(NoCollision)](const TArray<UMaterialInterface*>& Made)
 	{
-		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, Made);
+		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, NoCollision, Made);
 	});
 }
 
-void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TArray<UMaterialInterface*>& Surfaces)
+void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
 {
 	UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
 	Piece->SetMobility(EComponentMobility::Static);
-	Piece->SetStaticMesh(ChunkMesh::Build(this, Shape, Surfaces));
+	Piece->SetStaticMesh(ChunkMesh::Build(this, Shape, NoCollision, Surfaces));
 	Piece->SetCollisionProfileName(TEXT("BlockAll"));
 	Piece->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
 	Piece->RegisterComponent();

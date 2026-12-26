@@ -27,6 +27,7 @@ struct FGlbLook
 	bool bUnlit = false;
 	// A bulb, tube or neon sign.
 	bool bLamp = false;
+	bool bNoCollision = false;
 	// Places in FGlbFile::Pictures, or -1 for none.
 	int32 ColourPicture = -1;
 	int32 NormalPicture = -1;

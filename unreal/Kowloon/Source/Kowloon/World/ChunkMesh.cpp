@@ -1,4 +1,5 @@
 #include "World/ChunkMesh.h"
+#include "StaticMeshResources.h"
 #include "World/GlbFile.h"
 #include "World/WorldUnits.h"
 #include "Engine/StaticMesh.h"
@@ -130,7 +131,7 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 	return Shape;
 }
 
-UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, const TArray<UMaterialInterface*>& Surfaces)
+UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
 {
 	UStaticMesh* Mesh = NewObject<UStaticMesh>(Owner, NAME_None, RF_Transient);
 	// The walker stands on the same triangles that are drawn, so the processor needs to keep them.
@@ -144,6 +145,10 @@ UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, con
 	How.bFastBuild = true;
 	How.bAllowCpuAccess = true;
 	Mesh->BuildFromMeshDescriptions({ &Shape }, How);
+	for (FStaticMeshSection& Section : Mesh->GetRenderData()->LODResources[0].Sections)
+	{
+		if (NoCollision.IsValidIndex(Section.MaterialIndex) && NoCollision[Section.MaterialIndex]) Section.bEnableCollision = false;
+	}
 
 	if (UBodySetup* Body = Mesh->GetBodySetup())
 	{

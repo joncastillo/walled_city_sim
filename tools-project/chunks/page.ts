@@ -3,8 +3,8 @@ import { collect, type Cell } from './collect.ts'
 import { writeGlb, type Part } from './glb.ts'
 import { leadMap, lightPlacing, placing, type Look } from './look.ts'
 import { merge } from './merge.ts'
-import { hex, pictureFile, type Save } from './pictures.ts'
-import { lightsOf } from './lights.ts'
+import { hex, pictureFile, type PictureKind, type Save } from './pictures.ts'
+import { lightsOf, rainOf } from './lights.ts'
 
 // Writes the standing scene out as chunks: one binary glTF file for each cube of the world, the pictures they share,
 // and a list that says where each chunk is. See docs-project/chunks.md for the format.
@@ -23,8 +23,8 @@ const wrap = (mode: number) => mode === 1000 ? REPEAT : mode === 1002 ? 33648 : 
 // The glTF words for the looks of one chunk, with the pictures, samplers and textures they point at.
 async function describe(looks: Look[], save: Save) {
   const images: { uri: string }[] = [], samplers: { wrapS: number, wrapT: number }[] = [], textures: object[] = []
-  async function texture(map?: T.Texture, shade = false) {
-    const name = map && await pictureFile(map, save, shade)
+  async function texture(map?: T.Texture, kind: PictureKind = 'plain') {
+    const name = map && await pictureFile(map, save, kind)
     if (!map || !name) return
     const uri = '../pictures/' + name, wrapS = wrap(map.wrapS), wrapT = wrap(map.wrapT)
     let image = images.findIndex(one => one.uri === uri), sampler = samplers.findIndex(one => one.wrapS === wrapS && one.wrapT === wrapT)
@@ -35,8 +35,9 @@ async function describe(looks: Look[], save: Save) {
   const materials = []
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
+    const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.alphaOnly ? 'alpha' : 'plain'
     const [baseColorTexture, normalTexture, metallicRoughnessTexture, emissiveTexture] =
-      [await texture(look.maps.color, look.shade), await texture(look.maps.normal),
+      [await texture(look.maps.color, kind), await texture(look.maps.normal),
         await texture(look.maps.rough), await texture(look.maps.emissive)]
     // glTF has no word for baked light, so it goes in the extras.
     const lightTexture = await texture(look.maps.light), light = lightTexture && { ...lightTexture, texCoord: 1, gain: look.lightGain }
@@ -47,7 +48,8 @@ async function describe(looks: Look[], save: Save) {
       alphaMode: look.alpha, ...(look.alpha === 'MASK' ? { alphaCutoff: look.cutoff } : {}), doubleSided: look.doubleSided,
       extensions: { ...(glow > 1 ? { KHR_materials_emissive_strength: { emissiveStrength: glow } } : {}),
         ...(look.unlit ? { KHR_materials_unlit: {} } : {}) },
-      ...(look.lamp || light ? { extras: { ...(look.lamp ? { lamp: true } : {}), ...(light ? { light } : {}) } } : {}),
+      ...(look.lamp || light || look.waterTiles ? { extras: { ...(look.lamp ? { lamp: true } : {}), ...(light ? { light } : {}),
+        ...(look.waterTiles ? { noCollision: true } : {}) } } : {}),
     })
   }
   return { materials, images, samplers, textures, extensionsUsed: ['KHR_materials_emissive_strength', 'KHR_materials_unlit'] }
@@ -82,5 +84,5 @@ export async function exportWorld(root: T.Object3D, { cell, save, around, note =
     chunks.push(await writeCell(one, save))
     note(chunks.length + '/' + cells.length + ' ' + one.id + ' ' + one.triangles)
   }
-  return { version: 1, units: 'metres, y up, right-handed, as glTF', cell, chunks, ...lightsOf(root) }
+  return { version: 1, units: 'metres, y up, right-handed, as glTF', cell, chunks, ...lightsOf(root), rain: rainOf(root) }
 }
