@@ -88,12 +88,6 @@ void AKowloonWalker::BeginPlay()
 	Bind(Keys, ViewAction, EKeys::V);
 	Bind(Keys, ViewAction, EKeys::Gamepad_RightThumbstick);
 
-	const APlayerController* Player = Cast<APlayerController>(GetController());
-	const ULocalPlayer* Local = Player ? Player->GetLocalPlayer() : nullptr;
-	if (UEnhancedInputLocalPlayerSubsystem* Input = Local ? Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr)
-	{
-		Input->AddMappingContext(Keys, 0);
-	}
 	// The actions did not exist yet when the engine first asked for the bindings.
 	if (InputComponent) SetupPlayerInputComponent(InputComponent);
 }
@@ -103,6 +97,13 @@ void AKowloonWalker::SetupPlayerInputComponent(UInputComponent* Input)
 	Super::SetupPlayerInputComponent(Input);
 	UEnhancedInputComponent* Bound = Cast<UEnhancedInputComponent>(Input);
 	if (!Bound || !MoveAction) return;
+	// The keys are handed over here and not at the start of play: she has no controller yet then, so they went nowhere
+	// and she could not move (2026-12-27).
+	const APlayerController* Player = Cast<APlayerController>(GetController());
+	const ULocalPlayer* Local = Player ? Player->GetLocalPlayer() : nullptr;
+	UEnhancedInputLocalPlayerSubsystem* Hands = Local ? Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (Hands && !Hands->HasMappingContext(Keys)) Hands->AddMappingContext(Keys, 0);
+	Bound->ClearActionBindings();
 	Bound->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AKowloonWalker::Move);
 	Bound->BindAction(LookAction, ETriggerEvent::Triggered, this, &AKowloonWalker::Look);
 	Bound->BindAction(RunAction, ETriggerEvent::Started, this, &AKowloonWalker::Run);
