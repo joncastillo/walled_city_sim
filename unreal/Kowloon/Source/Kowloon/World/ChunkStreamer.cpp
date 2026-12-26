@@ -41,6 +41,7 @@ void AChunkStreamer::BeginPlay()
 		DropBeyond = LoadWithin * 1.25f;
 		StartWithin = FMath::Min(StartWithin, LoadWithin);
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("Preload"))) StartWithin = LoadWithin;
 	Pictures = NewObject<UPictureStore>(this);
 	Pictures->Server = Server;
 
@@ -53,8 +54,8 @@ void AChunkStreamer::BeginPlay()
 		{
 			UE_LOG(LogKowloon, Error, TEXT("No chunk list at %smanifest.json. Is the chunk server running?"), *Self->Server);
 			// Without the list there is only an empty sky, so the player is told why.
-			const FString Help = TEXT("No world: nothing answers at ") + Self->Server + TEXT(". Start it with: node tools-project/chunks/serve.mjs");
-			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Help);
+			Self->StartupError = TEXT("Could not load the map from ") + Self->Server;
+			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Self->StartupError);
 			return;
 		}
 		// -At=X,Y,Z,YAW,PITCH starts her elsewhere, in the web game's metres and radians, so that both can show one view.
@@ -86,6 +87,13 @@ int32 AChunkStreamer::StandingCount() const
 	return States.FilterByPredicate([](EState State) { return State == EState::Here; }).Num();
 }
 
+FText AChunkStreamer::StartupStatus() const
+{
+	if (!StartupError.IsEmpty()) return FText::FromString(StartupError);
+	if (!bListRead || StartupTotal == 0) return NSLOCTEXT("Kowloon", "ReadingMap", "Reading the map...");
+	return FText::Format(NSLOCTEXT("Kowloon", "BuildingStreets", "Preparing nearby streets ({0} / {1})"), StartupSettled, StartupTotal);
+}
+
 void AChunkStreamer::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
@@ -93,7 +101,7 @@ void AChunkStreamer::Tick(float Seconds)
 	const FVector From = Viewer();
 	int32 Nearest = INDEX_NONE;
 	double NearestAway = LoadWithin;
-	bool bStartStands = true;
+	if (!bStartReady) StartupSettled = StartupTotal = 0;
 	for (int32 i = 0; i < States.Num(); i++)
 	{
 		const double Away = FMath::Sqrt(Chunks.Chunks[i].Box.ComputeSquaredDistanceToPoint(From));
@@ -103,13 +111,16 @@ void AChunkStreamer::Tick(float Seconds)
 			Nearest = i;
 			NearestAway = Away;
 		}
-		const bool bSettled = States[i] == EState::Here || States[i] == EState::Failed;
-		if (!bSettled && FMath::Sqrt(Chunks.Chunks[i].Box.ComputeSquaredDistanceToPoint(Chunks.Start)) < StartWithin) bStartStands = false;
+		if (!bStartReady && Away < StartWithin)
+		{
+			++StartupTotal;
+			if (States[i] == EState::Here || States[i] == EState::Failed) ++StartupSettled;
+		}
 	}
 	bBusy = Nearest != INDEX_NONE || Coming > 0;
 	// One new chunk a frame, the nearest first.
 	if (Nearest != INDEX_NONE && Coming < AtOnce) Bring(Nearest);
-	if (bStartStands && !bStartReady)
+	if (!bStartReady && StartupSettled == StartupTotal)
 	{
 		bStartReady = true;
 		OnStartReady.Broadcast();

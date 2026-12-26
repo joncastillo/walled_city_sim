@@ -17,18 +17,18 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 5. Run `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
 
 The full export uses the original textures and static geometry, including the street,
-upper floors and rooftops. The exported day or night bakes can be sampled on meshes
-that have them. Unreal's ray-traced lighting is the default. Use `-WebBakes` to inspect
-the exported diffuse light on those surfaces.
+upper floors and rooftops. Unreal uses the original baked diffuse lighting on
+surfaces that have lightmaps, alongside its ray-traced lighting.
 
 | Option | Does |
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
-| `-WebBakes` | Uses the exported lightmap for diffuse light where the surface has one |
+| `-NoWebBakes` | Disables the exported lightmaps for a ray tracing comparison |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
 | `-At=X,Y,Z,YAW,PITCH` | Starts at another place, in the web game's metres and radians |
 | `-FirstPerson` | Starts in first person |
 | `-Within=METRES` | Loads the world this near the player (60 if left out) |
+| `-Preload` | Keeps the loading screen up until all chunks within the initial streaming radius are ready |
 | `-LampsOff` | Switches every lamp and sign off |
 | `-LampLight=CANDELA` | Sets how strong the light at each lamp is by night (10 if left out) |
 | `-LampGlow=TIMES` | Sets how much brighter lamp glass glows by night (20 if left out) |

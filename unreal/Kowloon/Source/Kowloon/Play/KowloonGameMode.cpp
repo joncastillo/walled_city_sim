@@ -4,11 +4,15 @@
 #include "World/ChunkList.h"
 #include "World/ChunkStreamer.h"
 #include "Kowloon.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "UnrealClient.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Styling/CoreStyle.h"
 
 AKowloonGameMode::AKowloonGameMode()
 {
@@ -22,6 +26,7 @@ void AKowloonGameMode::StartPlay()
 	const bool bNight = FParse::Param(FCommandLine::Get(), TEXT("Night"));
 	Sky = GetWorld()->SpawnActor<AKowloonSky>();
 	Streamer = GetWorld()->SpawnActor<AChunkStreamer>();
+	ShowLoadingScreen();
 	Streamer->OnListRead.AddWeakLambda(this, [this, bNight](const FChunkList& List)
 	{
 		Start = List.Start;
@@ -41,6 +46,44 @@ void AKowloonGameMode::StartPlay()
 	}
 }
 
+void AKowloonGameMode::ShowLoadingScreen()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (!Viewport) return;
+	const TWeakObjectPtr<AChunkStreamer> Loading(Streamer);
+	LoadingScreen = SNew(SBorder)
+		.BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+		.BorderBackgroundColor(FLinearColor(0.015f, 0.017f, 0.022f))
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(STextBlock)
+			.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 22))
+			.ColorAndOpacity(FLinearColor::White)
+			.Text_Lambda([Loading]()
+			{
+				return Loading.IsValid() ? Loading->StartupStatus() : FText::GetEmpty();
+			})
+		];
+	Viewport->AddViewportWidgetContent(LoadingScreen.ToSharedRef(), 100);
+}
+
+void AKowloonGameMode::HideLoadingScreen()
+{
+	if (!LoadingScreen.IsValid()) return;
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+	{
+		Viewport->RemoveViewportWidgetContent(LoadingScreen.ToSharedRef());
+	}
+	LoadingScreen.Reset();
+}
+
+void AKowloonGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	HideLoadingScreen();
+	Super::EndPlay(EndPlayReason);
+}
+
 void AKowloonGameMode::Arrive()
 {
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -50,6 +93,7 @@ void AKowloonGameMode::Arrive()
 	AKowloonWalker* Walker = Player ? Cast<AKowloonWalker>(Player->GetPawn()) : nullptr;
 	if (Walker) Walker->Arrive(Start, StartYaw + Turn, StartPitch);
 	if (Player) Player->SetInputMode(FInputModeGameOnly());
+	HideLoadingScreen();
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	bWalking = !Ahead.IsEmpty();
 	if (ShotFile.IsEmpty()) return;

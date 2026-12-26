@@ -6,6 +6,7 @@
 
 class AChunkStreamer;
 class AKowloonSky;
+class SWidget;
 
 // Starts the game on an empty map: makes the sky and the chunk streamer, and lets the player walk once the ground
 // near the start has arrived. -Night on the command line starts at night with the lamps lit.
@@ -20,10 +21,13 @@ class AKowloonGameMode : public AGameModeBase
 public:
 	AKowloonGameMode();
 	virtual void StartPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float Seconds) override;
 
 private:
 	void Arrive();
+	void ShowLoadingScreen();
+	void HideLoadingScreen();
 	void StepWalk(float Seconds);
 	void TellFrames();
 
@@ -32,6 +36,7 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AKowloonSky> Sky;
+	TSharedPtr<SWidget> LoadingScreen;
 
 	FVector Start = FVector::ZeroVector;
 	float StartYaw = 0.f;

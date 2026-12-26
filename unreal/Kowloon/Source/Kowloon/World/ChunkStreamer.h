@@ -50,6 +50,7 @@ public:
 	FSimpleMulticastDelegate OnStartReady;
 
 	bool IsStartReady() const { return bStartReady; }
+	FText StartupStatus() const;
 	int32 StandingCount() const;
 	// True while a chunk that the player is near enough to see is still on its way.
 	bool IsBusy() const { return bBusy; }
@@ -70,6 +71,9 @@ private:
 	FChunkList Chunks;
 	TArray<EState> States;
 	int32 Coming = 0;
+	int32 StartupTotal = 0;
+	int32 StartupSettled = 0;
+	FString StartupError;
 	bool bListRead = false;
 	bool bStartReady = false;
 	bool bBusy = true;

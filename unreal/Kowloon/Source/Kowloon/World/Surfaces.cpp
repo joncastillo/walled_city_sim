@@ -42,7 +42,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 	const TSharedRef<FWait> Wait = MakeShared<FWait>();
 	// The export is made at night, with every bulb and sign lit. They stay lit by day, as in the covered lanes.
 	const bool bNight = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
-	const bool bUseWebBakes = FParse::Param(FCommandLine::Get(), TEXT("WebBakes"));
+	const bool bUseWebBakes = !FParse::Param(FCommandLine::Get(), TEXT("NoWebBakes"));
 	// The web game lights the lane with a few moving lights and lets lamp glass merely look bright. Here the glass is
 	// the light: it has to glow this many times brighter to light the lane by itself. -LampGlow=TIMES tries another.
 	float LampGlow = 20.f;
