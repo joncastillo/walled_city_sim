@@ -13,7 +13,7 @@ export function benchDrawers(g: T.Group, wood: T.Material, end: T.Material) {
     const long = .222 + open, mid = -4.668 + open - long / 2
     for (const s of [-1, 1]) box(g, [x + s * .462, .736, mid], [.012, .092, long], end)
     box(g, [x, .692, mid], [.912, .008, long - .004], end)
-    box(g, [x, .736, mid - long / 2 + .005], [.912, .084, .01], end)
+    box(g, [x, .736, mid - long / 2 + .005], [.91, .084, .01], end)
 
     box(g, [x, .736, -4.67], [.99, .116, .012], '#120c07')
     const z = -4.66 + open

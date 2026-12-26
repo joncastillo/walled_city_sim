@@ -99,7 +99,7 @@ function socket(g: T.Group, { face, floor, ceiling, east }: SouthWall) {
   const low = y + .045, joint = floor + 1.93
   for (const [a, b, off] of [[low, joint - .001, 0], [joint + .001, ceiling - .004, .0012]]) {
     plate(.019, b - a, .012, ivory, [x + off, (a + b) / 2, face - .006], .002)
-    put(g, new T.BoxGeometry(.0012, b - a, .001), aged, [x + off - .006, (a + b) / 2, face - .0123], false)
+    put(g, new T.BoxGeometry(.0012, b - a - .002, .001), aged, [x + off - .006, (a + b) / 2, face - .0123], false)
     for (let h = a + .12; h < b - .05; h += .41) put(g, new T.SphereGeometry(.0026, 8, 6), steel, [x + off + .002, h, face - .012])
   }
   plate(.026, .022, .014, aged, [x, low + .008, face - .007])
