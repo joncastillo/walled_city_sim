@@ -110,7 +110,7 @@ const extras: Record<string, Extra> = {
   'lane-wall-patched': put => {
     // Trowelled repairs with ragged edges, no two the same size or mix, so the wall stops reading as a grid.
     const r = random(6173)
-    for (const [y, z, w, h, color] of [[1.9, -9.9, .42, .6, '#6f6a60'], [.7, -11.2, .7, .34, '#59544b'], [2.2, -11.9, .3, .26, '#817b6e'], [1.2, -12.6, .2, .52, '#4e4a43'], [.55, -14.8, .5, .4, '#6a645a'], [1.75, -15.3, .34, .22, '#575249']] as const) {
+    for (const [y, z, w, h, color] of [[1.9, -9.9, .42, .6, '#6f6a60'], [2.2, -11.9, .3, .26, '#817b6e'], [1.2, -12.6, .2, .52, '#4e4a43'], [.55, -14.8, .5, .4, '#6a645a'], [1.75, -15.3, .34, .22, '#575249']] as const) {
       const edge = Array.from({ length: 19 }, (_, i) => {
         const a = i / 19 * Math.PI * 2, far = .72 + r() * .42
         return new T.Vector2(Math.cos(a) * w / 2 * far, Math.sin(a) * h / 2 * far)
