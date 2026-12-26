@@ -37,20 +37,22 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
     return shape
   })
 
-  const textures: T.Texture[] = [], names: string[] = []
+  // All at once: a busy phone may take a frame to answer for each, and a part has up to dozens (2026-12-26).
+  const names: string[] = [], coming: Promise<T.Texture>[] = []
   for (const { picture, values } of contents.textures) {
     const from = contents.pictures[picture], name = ('file' in from ? from.file : from.hash) + JSON.stringify(values)
     let one = shared.get(name)
     if (!one) shared.set(name, one = { users: 0, texture: textureOf(from, values) })
     one.users++
     names.push(name)
-    textures.push(await one.texture)
+    coming.push(one.texture)
   }
+  const textures = await Promise.all(coming)
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
     const over = !!flipY && 'bytes' in from
     const texture = 'file' in from ? pictureAt(from.key, from.file) : new T.Texture()
-    setValues(texture, values, { texture: number => textures[number], live })
+    setValues(texture, values, { texture: () => { throw Error('A picture cannot hold a picture') }, live })
     texture.flipY = !!flipY && !over
     // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
     if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })

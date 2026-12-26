@@ -5,6 +5,8 @@ import { wetPatch } from './wet-patch'
 
 // Drops only refract the light around them. Weather sets this level each frame.
 export const rainLight = liveUniform('rain-light', 1)
+// Drops are a point wide, so by night they need more than the light around them to be seen at all.
+export const leastLight = { value: 0 }
 const clearRain = new T.Color('#d1ebf9')
 
 type Bounds = { west: number, east: number, north: number, south: number }
@@ -38,7 +40,7 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     wet?.(dt, amount)
     drops.visible = amount > 0
     if (!drops.visible) return
-    material.color.copy(clearRain).multiplyScalar(rainLight.value)
+    material.color.copy(clearRain).multiplyScalar(Math.max(rainLight.value, leastLight.value))
     material.opacity = (sheltered ? .29 : .18) + .2 * amount
     const gale = T.MathUtils.smoothstep(amount, .38, .62)
     material.opacity += .2 * gale

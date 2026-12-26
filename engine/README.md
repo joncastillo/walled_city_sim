@@ -65,6 +65,7 @@ Loading
 - first-draws.ts: draws one object for each shader ahead of play, so the first sight of it does not wait.
 - arrivals.ts: holds back an object built during play until its shaders are ready.
 - fade-in.ts: lets a solid mesh come in over a moment, with the same shader.
+- fade-by.ts: shows a moving thing at any strength, such as a car that drives out of reach.
 - send-all.ts: sends pictures and meshes to the graphics card on the loading screen.
 - send-pictures.ts: sends the pictures near the player to the card before they come into view, a little a frame.
 - view-pictures.ts: fetches a surface's picture only when the player gets to see it.

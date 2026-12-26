@@ -2,6 +2,7 @@ import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { batch } from '../../../../../engine/objects'
+import { fadeBy } from '../../../../../engine/fade-by'
 import { doubleDecker } from '../../../../../components/vehicles/double-decker'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { roadFilm } from '../../../../../components/vehicles/road-film'
@@ -37,9 +38,13 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
       car.rotation.y = lane ? Math.PI : 0
       car.position.set((i*17+24+lane*9)%85-42.5,0,lane ? lanes[1] : lanes[0])
       group.add(car)
-      return { car, lane, direction: lane ? -1 : 1, half: type ? 2.34 : 5.23 }
+      return { car, fade: fadeBy(car), lane, direction: lane ? -1 : 1, half: type ? 2.34 : 5.23 }
     }))
   const speeds = [5.8,4.7]
+  // How far the cars are drawn, and over how many metres they fade, there and at the ends of the road. 'shown' is all of
+  // them together, for when she comes to the road or leaves it.
+  const reach = low ? 23 : 52, fades = low ? 6 : 9, end = 42.5
+  let shown = always ? 1 : 0
   function clear(x:number,z:number) {
     return !group.visible || cars.every(({car,half}) =>
       Math.abs(z-gate.z-car.position.z) > (half>3 ? 1.49 : 1.14) ||
@@ -47,7 +52,9 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
   }
   function update(dt: number, pos: T.Vector3) {
     const x = pos.x-gate.x, z = pos.z-gate.z
-    group.visible = always || z < 9 || onRoof(pos.y)
+    const near = always || z < 9 || onRoof(pos.y)
+    shown = T.MathUtils.clamp(shown + (near ? dt : -dt), 0, 1)
+    group.visible = shown > 0
     if (!group.visible) return
     for (const lane of [0,1]) {
       const crossing = cars.some(c => {
@@ -56,10 +63,11 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
       })
       speeds[lane] = T.MathUtils.damp(speeds[lane], crossing ? 0 : lane ? 4.7 : 5.8, crossing ? 9 : 1.5, dt)
     }
-    for (const {car,lane,direction} of cars) {
+    for (const {car,fade,lane,direction} of cars) {
       car.position.x += speeds[lane]*dt*direction
-      if (car.position.x*direction>42.5) car.position.x -= direction*85
-      car.visible = Math.abs(car.position.x-x)<(low ? 23 : 52)
+      if (car.position.x*direction>end) car.position.x -= direction*2*end
+      const left = Math.min(reach-Math.abs(car.position.x-x), end-Math.abs(car.position.x))
+      fade(shown * T.MathUtils.clamp(left/fades, 0, 1))
     }
   }
   return {update,clear}

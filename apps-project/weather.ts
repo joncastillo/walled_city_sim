@@ -1,4 +1,4 @@
-import { rainLight } from '../components/weather/rain'
+import { leastLight, rainLight } from '../components/weather/rain'
 import { look } from '../engine-project/lighting/look'
 import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
@@ -87,6 +87,7 @@ export function weather(scene: T.Scene, low: boolean) {
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure
     rainLight.value = night ? .02 + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
+    leastLight.value = night ? .7 : 0
     const target=T.MathUtils.smoothstep(rain*k,0,.33)
     rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,
       target>rainFilm.value ? .9 : .12,Math.max(0,time-previous))

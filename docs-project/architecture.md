@@ -553,6 +553,10 @@ reports it.
   she stands comes first (`looksSmall` in `engine/ready-made/index.ts`), and
   the rest stay plain boxes.
 - New meshes fade in (`engine/fade-in.ts`).
+- The next three finished pieces are put together before their turn, and all
+  pictures of a piece are unpacked at once. One after another they took a
+  frame each, so plain boxes stayed until she stood in front of them.
+- Cars fade with distance and at the ends of the road (`engine/fade-by.ts`).
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 
 No area may be larger than `areaLimit` (50 MB). The sizes are measured:

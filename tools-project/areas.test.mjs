@@ -160,3 +160,18 @@ test('where not all fits, what looks large comes first', async () => {
   const plan = planAreas([thing('cup', 3), thing('person', 0)], { x: 0, z: 0 }, 1)
   assert.deepEqual(names(plan.now), ['person'])
 })
+
+test('a small thing is swapped in sooner than a large one', async () => {
+  const swaps = async mb => {
+    const thing = (id, behind) => ({ id, mb, near: 4, spare: true, away: () => 0, behind: () => behind })
+    const dropped = [], ahead = areasAhead({ now: [thing('a', true), thing('b', true)], later: [thing('c', false), thing('d', false)],
+      left: 0, room: 2 * mb, build: async () => {}, drop: area => dropped.push(area.id), failed() {} })
+    for (const time of [1000, 1100]) {
+      ahead.update({ x: 0, z: 0 }, time)
+      await new Promise(resolve => setTimeout(resolve))
+    }
+    return dropped.length
+  }
+  assert.equal(await swaps(.2), 2)
+  assert.equal(await swaps(3), 1)
+})
