@@ -2,7 +2,8 @@
 // a fixed route, and says how smooth it was, which code ran in each freeze, and how many drawn things could be seen.
 //
 // Build with names kept, or the freezes list one-letter functions: npx vite build --minify false --outDir .local/dist-new
-// It waits until the card has room and rests, as another program there would spoil the numbers. --now does not wait.
+// It waits until the card has had room and rest for five minutes: another program there would spoil the numbers, and a
+// film made in many shots leaves the card for a minute or two between them. --now does not wait.
 // The report goes to .local/speed/ as well, one file a run, to compare.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -23,7 +24,7 @@ function card() {
   return { free, busy }
 }
 async function waitForCard() {
-  for (let calm = 0, told = 0; calm < 4; await pause(10000)) {
+  for (let calm = 0, told = 0; calm < 30; await pause(10000)) {
     const { free, busy } = card()
     calm = free >= roomMB && busy <= restful ? calm + 1 : 0
     if (!calm && Date.now() - told > 600000) { said('waiting for the card: ' + free + ' MB free, ' + busy + '% busy'); told = Date.now() }
