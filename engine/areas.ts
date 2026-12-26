@@ -69,8 +69,9 @@ export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: n
 const margin = .2, rest = 2500, quiet = 6000, tries = 3
 // 'soon' hears which areas are likely next, the nearest first, so that their files can be on the way already.
 const likely = 12, sooner = 3
-// Metres, and milliseconds between two such swaps. Each one costs memory for a while, as the browser clears up late.
-const clearly = 1.7, between = 150
+// Metres, and milliseconds between two such swaps. Each one costs memory for a while, as the browser clears up late:
+// with 150 ms an iPhone 14 Pro Max reached 1,513 MB on a walk that took 1,422 MB before (2026-12-26).
+const clearly = 1.7, between = 600
 export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000 }: {
   now: readonly A[], later: readonly A[], left: number, room: number,
   build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void,
