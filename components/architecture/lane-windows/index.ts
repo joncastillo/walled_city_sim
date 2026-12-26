@@ -2,10 +2,10 @@ import * as T from 'three'
 import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roomGlow, wallShade } from '../opening-light'
-import { block, brokenMargin, lump, reveal, splinter } from './decay'
+import { brokenMargin, lump, reveal, splinter } from './decay'
 import { timberCasement } from './timber'
 import { louvreWindow } from './louvre'
-import { stoneFinish } from '../../props/worn-stone'
+import { grilleWindow } from './grille'
 
 // The studied windows resized to the four openings the lane's wall windows use now, so they can be swapped in.
 // Like windowUnit with no recess: built facing +z, centred on the opening, set on a solid wall with nothing
@@ -30,8 +30,6 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   if (kind === 'grille') wallShade(o, w + j * 2, h + j * 2)
   at(0, 0, .006, w, h, .008, dark)
   if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
-  // The sides of the reveal, in shadow.
-  if (kind !== 'barred') for (const s of [-1, 1]) if (kind !== 'shutter') { at(s * (w / 2 - .007), 0, .06, .012, h, .1, dark); at(0, s * (h / 2 - .007), .06, w - .026, .012, .1, dark) }
     if (kind === 'barred') {
     const wood = worn('#2e2318'), iron = worn('#453428'), lit = worn('#6e5f42'), paper = worn('#827c6c')
     // The left half stands open and black; close-set timber slats, some broken, fill the right.
@@ -118,52 +116,6 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
       }
     }
     for (const s of [-1, 1]) wire(o, [[-w / 2 - .12, h / 2 + .12 + s * .03, .14], [0, h / 2 - .02 + s * .05, .16], [w / 2 + .12, h / 2 - .14 + s * .04, .13]], .0045, '#15110e')
-  } else if (kind === 'grille') {
-    // P33: a fine close mesh in a thin iron frame, rough stone to one side and a drain pipe with a rusty box to the other.
-    const frame = worn('#1e1e1c'), mesh = worn('#4a4944'), stone = worn('#504e48'), pipe = worn('#6f6c64'), rust = worn('#4a4038')
-    for (const s of [-1, 1]) { at(s * (w / 2 - .016), 0, .075, .032, h, .022, frame); at(0, s * (h / 2 - .016), .075, w, .032, .022, frame) }
-    for (let x = -w / 2 + .045; x < w / 2 - .03; x += .034) bar([x, -h / 2, .068], [x + (r() - .5) * .006, h / 2, .068], .0011, mesh)
-    for (let y = -h / 2 + .04; y < h / 2 - .03; y += .022) bar([-w / 2, y, .071], [w / 2, y + (r() - .5) * .006, .071], .0017, mesh)
-    at(-w * .12, 0, .072, .012, h, .008, frame)
-    // Rough stone blocks, no two the same, run up the left side past the frame.
-    const jamb = new T.Shape(), top = h / 2 + .2, edge = -w / 2 - .012
-    jamb.moveTo(edge, -top - .1); jamb.lineTo(edge, top)
-    for (let y = top; y > -top - .1; y -= .018 + r() * .03) jamb.lineTo(-w / 2 - .125 - r() * .022, y)
-    o.add(new T.Mesh(new T.ExtrudeGeometry(jamb, { depth: .06, bevelEnabled: true, bevelSize: .006, bevelThickness: .008, bevelSegments: 1 }), worn('#3a3730')))
-    const hewn = ['#565046', '#444038', '#625a4a', '#3a3832'].map(tone => stoneFinish(tone, .95))
-    for (let y = -top - .05; y < top;) {
-      const tall = Math.min(.07 + r() * .08, top - y + .02), long = .12 + r() * .055
-      // A course is one long stone or two short ones, the mortar raked back between them.
-      const split = r() < .4 ? .35 + r() * .3 : 1
-      for (const [from, to] of split < 1 ? [[0, split], [split, 1]] : [[0, 1]]) {
-        const wide = (to - from) * long - .009
-        block(o, [edge - from * long - wide / 2, y + tall / 2, .078 + r() * .012], [wide, tall - .01, .046 + r() * .02], hewn[Math.floor(r() * 4)], r)
-      }
-      y += tall
-    }
-    // Grit and mortar crumbs sit on the ledges of the lower courses.
-    for (let i = 0; i < 26; i++) { const size = .004 + r() * r() * .012; lump(o, [edge - r() * .12, -top + r() * r() * top * 1.4, .112 + r() * .006], [size, size * .7, size], hewn[i % 4], r) }
-    // Flakes of old paint and rust blisters stand along the angle frame.
-    const chip = worn('#8a8880'), blister = worn('#5a3018')
-    for (let i = 0; i < 70; i++) {
-      const side = i % 2 ? 1 : -1, size = .003 + r() * r() * .012
-      const on: [number, number, number] = i % 3 ? [side * (w / 2 - .016 + (r() - .5) * .024), (r() - .5) * h, .087] : [(r() - .5) * w, side * (h / 2 - .016 + (r() - .5) * .024), .087]
-      lump(o, on, [size, size * (1 + r()), size * .35], i % 5 < 2 ? chip : blister, r)
-    }
-    at(0, h / 2 + .012, .1, w + .03, .022, .05, stone); at(-.01, -h / 2 - .06, .1, w + .1, .1, .1, stone).rotation.z = -.04
-    const px = w / 2 + .085
-    bar([px, -h / 2 - .2, .08], [px, h * .28, .08], .045, pipe); bar([px - .012, h * .28, .08], [px - .012, h / 2 + .22, .08], .034, pipe)
-    for (const y of [-h * .3, h * .28, h * .34]) at(px - .004, y, .09, .12, .026, .09, rust)
-    // The box of fuses fixed beside the mesh, with its leads.
-    at(w / 2 + .045, -h * .08, .13, .11, .13, .09, rust); at(w / 2 + .045, -h * .08 + .075, .135, .14, .018, .11, frame)
-    for (const [x, y] of [[.02, -.01], [.05, .02], [.08, 0]]) { at(w / 2 + x, -h * .08 + y, .178, .016, .04, .008, pipe); wire(o, [[w / 2 + x, -h * .14 + y, .17], [w / 2 + x + .02, -h * .3, .15], [px, -h * .42 + y, .13]], .004, '#141210') }
-    const crumple = new T.Shape()
-    ;[[.26, -.14], [.4, -.17], [.36, -.23], [.45, -.29], [.34, -.33], [.4, -.4], [.24, -.38], [.28, -.3], [.17, -.27], [.3, -.21]].forEach(([x, y], i) => crumple[i ? 'lineTo' : 'moveTo'](x * w, y * h))
-    const heap = new T.Mesh(new T.ShapeGeometry(crumple), worn('#605a4a')); heap.position.z = .03; o.add(heap)
-    for (let i = 0; i < 40; i++) at(w * (.3 + (r() - .5) * .18), h * (-.27 + (r() - .5) * .22), .033, .004 + r() * .012, .01 + r() * .03, .002, worn(i % 3 ? '#827b68' : '#3c392f')).rotation.z = r() * 3
-    // A wide collar on the pipe, and a wire basket hung under the box.
-    at(px - .012, h * .33, .085, .11, .045, .09, frame); at(px - .012, h * .33 + .026, .085, .13, .012, .1, mesh)
-    for (let x = -.05; x <= .05; x += .02) bar([w / 2 + .045 + x, -h * .2, .17], [w / 2 + .045 + x, -h * .36, .15], .0022, mesh)
-    for (const y of [-.2, -.28, -.36]) bar([w / 2 - .005, y * h, y < -.3 ? .152 : .17], [w / 2 + .095, y * h, y < -.3 ? .152 : .17], .0026, mesh)
-  } else louvreWindow(o, w, h, r)
+  } else if (kind === 'grille') grilleWindow(o, w, h, r)
+  else louvreWindow(o, w, h, r)
 }
