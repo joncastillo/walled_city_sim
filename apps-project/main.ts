@@ -353,8 +353,9 @@ export async function start() {
     stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
     // Everything is built and nothing is on the card yet. ?copies=keep leaves the copies, to compare.
-    if (tier === 'high' && loadMode === 'full' && !query.has('studyCapture') && query.get('copies') !== 'keep') {
-      dropSentBatches(scene)
+    if (loadMode === 'full' && !query.has('studyCapture') && query.get('copies') !== 'keep') {
+      // Mid has done this already, in smaller numbers (releaseGeometry).
+      if (tier === 'high') dropSentBatches(scene)
       const freed = freeSparePictures(renderer, scene)
       if (query.has('stats')) Object.assign(window, { kowloonFreed: freed })
     }
