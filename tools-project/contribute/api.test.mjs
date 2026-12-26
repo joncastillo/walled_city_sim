@@ -964,3 +964,15 @@ test('what the owner says when sending a try back reaches the next helper, and t
   assert.equal((await call('GET', name)).status, 401)
   assert.notEqual((await call('GET', name, { token: 'owner-key' })).status, 401)
 })
+
+test('a helper at its AI limit says so on the page, and keeps its task past the usual time', async () => {
+  const { call, join } = site(), token = await join('Limit_Helper')
+  await call('POST', 'helper', { token, body: { beyond_weekly: true } })
+  assert.equal((await call('GET', 'me', { token })).data.beyond_weekly, true)
+  const resets = Math.floor(Date.now() / 1000) + 3 * 86400
+  await call('POST', 'alive', { token, body: { limit: { kind: 'week', resets } } })
+  const seen = (await call('GET', 'queue', { token })).data.limited
+  assert.deepEqual(seen.map(one => [one.kind, one.yours]), [['week', true]])
+  await call('POST', 'alive', { token, body: { limit: { kind: '', resets: 0 } } })
+  assert.deepEqual((await call('GET', 'queue', { token })).data.limited, [])
+})

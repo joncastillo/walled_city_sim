@@ -2,7 +2,7 @@
 // and who works on what, and shows the work board: a small picture of every try with its score.
 // See docs-project/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
-import { headerSign } from './helper-sign.js'
+import { headerSign, limitWords } from './helper-sign.js'
 import { portrait } from './portrait.js'
 
 const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -44,7 +44,7 @@ function pills(label, options, chosen, act) {
 const AI_NAMES = { claude: 'Claude Code', codex: 'Codex' }
 function helperSettings(helper) {
   // Drawn again only after a change, so a number being typed is not wiped by the next reading.
-  const state = JSON.stringify([helper.tools, helper.model, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready])
+  const state = JSON.stringify([helper.tools, helper.model, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready, helper.beyond_weekly])
   if ($('helper-settings').dataset.state === state) return
   $('helper-settings').dataset.state = state
   const set = body => change('helper', body), missing = tool => Boolean(helper.ready) && !helper.ready.includes(tool)
@@ -61,7 +61,16 @@ function helperSettings(helper) {
     pills('Claude model', helper.models.map(model => [model, model[0].toUpperCase() + model.slice(1), missing('claude')]), helper.model, model => set({ model })),
     limits,
     pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Nothing']), helper.reserve, reserve => set({ reserve })),
+    beyondWeekly(helper, set),
     make('p', 'mt-0 max-w-none text-sm', 'The helper rests when your AI has less than that share of its own allowance left. Changes apply from the next task.'))
+}
+
+// What happens at the weekly limit of the person's AI. A 5-hour limit is waited out when it resets within the hour.
+function beyondWeekly(helper, set) {
+  const box = Object.assign(make('input'), { type: 'checkbox', checked: helper.beyond_weekly, onchange: () => set({ beyond_weekly: box.checked }) })
+  const label = make('label', 'flex items-start gap-2 text-sm')
+  label.append(box, make('span', '', 'Use beyond weekly limits (wait to reset). The helper sits idle until Claude or Codex answers again. Unticked, it stops and hands its task back, and a rented machine is destroyed.'))
+  return label
 }
 
 // A dial with a needle: how much of the person's own AI allowance is left. Red is nearly empty, green is plenty.
@@ -105,7 +114,8 @@ function helperCard(helper) {
   const { mode, paused, online, lost, doing } = helper
   const light = lost ? 'animate-pulse bg-[#ff6b5e]' : paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
-  $('helper-state').textContent = lost ? 'Lost its connection. "' + doing.title + '" is kept for ' + helper.keeps + ' more minutes. Check the internet on that computer.'
+  const own = helper.limit
+  $('helper-state').textContent = own ? limitWords(own) : lost ? 'Lost its connection. "' + doing.title + '" is kept for ' + helper.keeps + ' more minutes. Check the internet on that computer.'
     : doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
@@ -216,6 +226,7 @@ function drawQueue(view) {
     return line
   }))
   if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
+  $('busy').append(...(view.limited || []).filter(one => !one.yours).map(one => make('li', 'text-amber', one.shown + ': ' + limitWords(one))))
   ownMachines(new Set(view.working.map(row => row.shown))).catch(() => {})
 }
 
@@ -223,6 +234,7 @@ async function refresh() {
   let view
   try { view = await call('queue') } catch { return }
   helperCard(view.helper)
+  view.helper.limit = (view.limited || []).find(one => one.yours)
   headerSign($('helper-sign'), view.helper)
   picksList(view.picks || [], view.helper.mode)
   seen = view

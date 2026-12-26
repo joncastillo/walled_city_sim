@@ -32,7 +32,7 @@ const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 19
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
-const STEPS = { files: 'getting the project files', claude: 'Claude is at work', codex: 'Codex is at work', check: 'fitting the work to the newest version', send: 'sending the result' }
+const STEPS = { files: 'getting the project files', claude: 'Claude is at work', codex: 'Codex is at work', check: 'fitting the work to the newest version', send: 'sending the result', session_limit: 'waiting for the 5-hour AI limit to reset', week_limit: 'waiting for the weekly AI limit to reset' }
 // How a contributor shows to others: the nickname when there is one, and the chosen picture or a cartoon made from the record.
 // colour is the colour the person chose for their speech bubbles, or empty for the colour of their cartoon.
 const WHO = "coalesce(nullif(c.nick,''), c.name) shown, case when c.avatar<>'' then c.avatar else 'face:'||substr(c.id,1,8) end pic, coalesce(c.colour,'') colour"
@@ -242,8 +242,8 @@ async function used(env, who, now) {
 }
 
 async function account(env, who, now) {
-  const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, nick: who.nick || '', trusted: Boolean(who.trusted), ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
+  const [spent, coins, rules] = await Promise.all([used(env, who, now), purse(env, who), limitRules(env, who)])
+  return { name: who.name, nick: who.nick || '', trusted: Boolean(who.trusted), ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, beyond_weekly: Boolean(rules.beyond_weekly), used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
 }
 
 // Lists on the page come fifty rows at a time, the newest first. "Load next 50" asks for the rows after those.
@@ -460,11 +460,33 @@ async function reviewed(env, who, now, mine, id, verdict, reason, model) {
   if (!done.meta.changes) await settle(env, await env.DB.prepare('select * from contributions where id=?').bind(mine).first(), true, now)
 }
 
+// The limit columns came with migrations/2026-12-27-ai-limits.sql. A database without them serves everything else as
+// before, so a release that runs ahead of the migration breaks nothing.
+const missing = instead => error => { if (!/no such column/i.test(error.message)) throw error; return instead }
+// Whether a helper waits out a weekly AI limit. The owner's rented machines have no page of their own, so they follow
+// the box on the owner's account.
+async function limitRules(env, who) {
+  const owners = who.trusted && await env.DB.prepare('select beyond_weekly from contributors where owner=1 limit 1').first().catch(missing(null))
+  return { beyond_weekly: Boolean((owners || who).beyond_weekly) }
+}
+// The limit a helper says it has hit, and until when. An empty kind clears it.
+function hit(sent, now) {
+  if (!sent || !['', 'session', 'week'].includes(sent.kind)) return null
+  if (!sent.kind) return ['', null]
+  const resets = Number(sent.resets) * 1000, at = resets > Date.parse(now) && resets < Date.parse(now) + 8 * 864e5 ? resets : Date.parse(now) + 36e5
+  return [sent.kind, new Date(at).toISOString()]
+}
+
 // A running helper says so every minute, and says goodbye when it stops, so the page knows at once.
 async function alive(request, env, who, now) {
   // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
   const body = await request.json().catch(() => ({})), told = allowance(body.limits, now), task = clean(body.task, 40)
   await env.DB.prepare('update contributors set seen=?, limits=? where id=?').bind(now, JSON.stringify({ ...read(who.limits), ...told }), who.id).run()
+  const limit = hit(body.limit, now)
+  if (limit && (limit[0] || who.limit_kind)) await env.DB.prepare('update contributors set limit_kind=?, limit_until=? where id=?').bind(...limit, who.id).run().catch(missing())
+  // A task held through a limit stays with its helper past the usual lease, until an hour after the reset.
+  if (limit?.[0] && task) await env.DB.prepare("update tasks set lease_until=max(lease_until, ?) where id=? and contributor=? and state='claimed'")
+    .bind(new Date(Date.parse(limit[1]) + 36e5).toISOString(), task, who.id).run()
   // A helper that names its task in hand hears whether the task is still its own. It is not after the person
   // cancelled it on their page, and the helper then stops its AI.
   if (!task) return json({})
@@ -639,6 +661,9 @@ async function dashboard(env, who, now) {
   const lost = !online && Boolean(mine && who.session && who.session_at) && keeps > 0
   const before = mine && (online || lost) ? await versions(env, mine.source) : []
   const total = await env.DB.prepare("select count(*) n from tasks where state='open'").first()
+  // Helpers that wait for, or stopped at, their AI's usage limit: this person's, and for the owner the rented machines.
+  const { results: stopped } = await env.DB.prepare('select ' + WHO + ', c.id, c.limit_kind kind, c.limit_until until from contributors c where c.limit_until>? and (c.id=? or (?=1 and c.trusted=1)) limit 30')
+    .bind(now, who.id, who.owner ? 1 : 0).all().catch(missing({ results: [] }))
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       lost, keeps: lost ? keeps : 0,
@@ -650,6 +675,7 @@ async function dashboard(env, who, now) {
     // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
     // How many tasks wait in all. The list below holds the ones this page shows.
     waiting: total?.n ?? open.length,
+    limited: stopped.map(row => ({ shown: row.shown, yours: row.id === who.id, kind: row.kind, until: row.until })),
     open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
       fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
     // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.
@@ -672,7 +698,7 @@ async function pick(request, env, who, now) {
 }
 
 // The helper's settings as the page shows them. Until the person chooses, every AI that is ready works, with Claude Sonnet.
-const settings = who => ({ tools: who.use_tools || 'both', model: who.use_model || 'sonnet', reserve: who.reserve || 0, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, models: MODELS, reserves: RESERVES })
+const settings = who => ({ beyond_weekly: Boolean(who.beyond_weekly), tools: who.use_tools || 'both', model: who.use_model || 'sonnet', reserve: who.reserve || 0, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, models: MODELS, reserves: RESERVES })
 
 // The switches on the page: take tasks automatically or only the picked ones, pause, which AI works and with which
 // model, the weekly limit, and how much of the person's own allowance to leave alone. The helper reads them before each task.
@@ -682,9 +708,11 @@ async function helper(request, env, who) {
   const use_tools = [...AI, 'both'].includes(body.tools) ? body.tools : who.use_tools, use_model = MODELS.includes(body.model) ? body.model : who.use_model
   const reserve = RESERVES.includes(body.reserve) ? body.reserve : who.reserve || 0
   const [weekly_cap, weekly_usd] = 'weekly_cap' in body || 'weekly_usd' in body ? budget(body) : [who.weekly_cap, who.weekly_usd]
+  const beyond_weekly = typeof body.beyond_weekly === 'boolean' ? +body.beyond_weekly : who.beyond_weekly || 0
   await env.DB.prepare('update contributors set mode=?, paused=?, use_tools=?, use_model=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')
     .bind(mode, paused, use_tools ?? null, use_model ?? null, reserve, weekly_cap, weekly_usd, who.id).run()
-  return json({ mode, paused: Boolean(paused), ...settings({ use_tools, use_model, reserve, weekly_cap, weekly_usd }) })
+  await env.DB.prepare('update contributors set beyond_weekly=? where id=?').bind(beyond_weekly, who.id).run().catch(missing())
+  return json({ mode, paused: Boolean(paused), ...settings({ use_tools, use_model, reserve, weekly_cap, weekly_usd, beyond_weekly }) })
 }
 
 // A person may mark a picture on the work board as a bad generation, and take the mark back.
