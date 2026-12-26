@@ -166,7 +166,16 @@ aside > * {
 @keyframes host-steam { from { opacity: .3 } to { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { #startup .host * { animation: none !important } }
 #startup .waiting-words { margin: .6rem auto 0; padding: 0; border: 0; color: #bdb7a5; font-size: 13px; text-align: center }
-@media (max-height: 500px) { #startup .waiting, #startup .waiting-words { display: none } }
+/* A phone on its side has no room below, so the game stands beside the steps. */
+@media (max-height: 500px) and (max-width: 699px) { #startup .waiting, #startup .waiting-words { display: none } }
+@media (max-height: 500px) and (min-width: 700px) {
+  #startup:has(.waiting) {
+    --side: max(24px, env(safe-area-inset-right));
+    padding-left: max(24px, env(safe-area-inset-left)); padding-right: calc(326px + var(--side)) }
+  #startup .waiting { position: absolute; top: 44px; right: var(--side); width: 300px; margin: 0 }
+  #startup .waiting-words { position: absolute; right: var(--side); bottom: 24px; width: 300px; margin: 0 }
+  #startup .waiting canvas { width: auto; max-width: 100%; max-height: calc(100vh - 110px); margin: 0 auto }
+}
 #startup .step-status { min-height: 1.4em; max-width: 420px; margin: 1rem auto 0; padding: 0; border: 0; overflow: hidden; color: #d8d2c0; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 /* Where the last visit stopped, with the button that sends the notes (engine/debug-send.ts). */
 #last-stop { margin-top: 1.4rem; font-size: 13px; color: #d8d2c0; }
