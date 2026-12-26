@@ -1,6 +1,8 @@
 import { shadeLift } from '../../../../components/architecture/self-light'
-import type * as T from 'three'
-import { box, rod, wire } from '../../../../engine/objects'
+import * as T from 'three'
+import { weeps } from '../../../../components/architecture/front-floor'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
@@ -27,9 +29,11 @@ export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: numb
   dampStain(piece, inward, { from: start, to: end, foot, height: .48, seed: seed + 4 })
   dampCourse(piece, inward, { from: start, to: end, foot, height: .2, seed: seed + 5, tint })
   // The west bay's far piece carries the door number: leave its upper coat whole.
-  if (side > 0 || index) spall(piece, inward, { u: (index ? -.12 : .1) * side, v: .98, w: Math.min(.36, length * .45), h: .24, seed: seed + 1, tint }, .008)
-  // Low on the west pier the render has already fallen to the blockwork (postman.ts).
-  if (side > 0) spall(piece, inward, { u: index ? .1 : -.06, v: -.94, w: Math.min(.4, length * .5), h: .26, seed: seed + 2, tint }, .008)
+  if (side < 0 && index) spall(piece, inward, { u: .12, v: .98, w: Math.min(.36, length * .45), h: .24, seed: seed + 1, tint }, .008)
+  // The east bay has lost its coat in two places that do not match: high on the long piece clear of the cabinet,
+  // low on the narrow one. Low on the west pier the render has already fallen to the blockwork (postman.ts).
+  if (side > 0) spall(piece, inward, index ? { u: -.42, v: .66, w: .5, h: .27, seed: seed + 1, tint }
+    : { u: -.05, v: -.66, w: .24, h: .46, seed: seed + 2, tint }, .008)
   crack(piece, inward, [(index ? .2 : -.18) * side, 1.55], [(index ? .02 : .04) * side, .92], seed + 3)
   // Settlement runs up and away from the corner of the door head.
   const head = door * (half - .03)
@@ -39,6 +43,31 @@ export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: numb
     tag(part, 'lane-recess-wall')
     shadeLift(part, .09, part.material === own ? side < 0 && index > 0 : true)
   }
+}
+
+// Water and hands on the east recess: rust and damp run from under the ends of the lintel and from the cabinet's
+// brackets, and the wall beside the latch is greased dark where people have leant to work the padlock.
+export function eastMarks(g: T.Group) {
+  const wall = new T.Group()
+  wall.position.x = .96
+  wall.rotation.y = -Math.PI / 2
+  // Local +x runs toward +z along the wall, +z out into the lane.
+  weeps(wall, -10.24, -10.1, 2.3, 1.25, 0, 61, 11, .3)
+  weeps(wall, -9.13, -8.9, 2.3, 1.5, 0, 71, 8, .3)
+  weeps(wall, -8.9, -8.1, 3.2, .65, 0, 63, 16, .3)
+  const grease = new T.MeshStandardMaterial({ map: canvasMap(128, 256, c => {
+    const r = random(64)
+    for (let i = 0; i < 170; i++) {
+      const x = 64 + (r() - .5) * 96, y = 128 + (r() - .5) * r() * 220, size = 4 + r() * 16
+      const fade = c.createRadialGradient(x, y, 0, x, y, size)
+      fade.addColorStop(0, `rgba(30,22,14,${.03 + r() * .06})`); fade.addColorStop(1, 'rgba(30,22,14,0)')
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+  }), transparent: true, depthWrite: false, roughness: .45 })
+  const smear = new T.Mesh(new T.PlaneGeometry(.2, .72), grease)
+  smear.position.set(-9.04, 1.22, .0012)
+  wall.add(smear)
+  g.add(tag(wall, 'lane-recess-wall'))
 }
 
 // Round each steel door: a cast lintel and jambs, chipped at their arrises. Given a `finish`, as on the west wall,
