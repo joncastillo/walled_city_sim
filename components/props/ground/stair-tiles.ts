@@ -30,8 +30,12 @@ export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { 
     const mid = (x + .5) * cw, down = (y + .5) * ch + at, [dx, dy] = layWarp(mid, down)
     const tw = cw - 2.4 - r() * 1.4, th = ch - 2.4 - r() * 1.4
     const lost = r() < .025 || Math.hypot(x - mend[0], (y - mend[1]) * 1.3) < 1.7 * r() + .4
+    // Tiles came stuck in sheets of eight, and no layer butted two sheets quite true: a joint pinched here, gaping
+    // there. Kept under 2 px so a shader still finds the tile with layGlsl alone.
+    const sheet = Math.floor((x + 3) / 8) * 17.3 + Math.floor((y + at / ch + 5) / 8) * 41.7 + seed
+    const slipX = Math.sin(sheet * 12.99) * 1.9, slipY = Math.sin(sheet * 7.23) * 1.9
     c.save()
-    c.translate(mid + dx, down - at + dy)
+    c.translate(mid + dx + slipX, down - at + dy + slipY)
     // Each tile follows its row, then sits a touch askew of it.
     c.rotate(Math.atan((layWarp(mid + 8, down)[1] - layWarp(mid - 8, down)[1]) / 16) * .8 + (r() - .5) * .05)
     // Cut and pressed by hand: no two outlines or corners match.
@@ -76,11 +80,11 @@ export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { 
   const way = w * (.42 + r() * .16)
   if (!riser && !bare) for (let i = 0; i < 7; i++) blot(way + (r() - .5) * w * .18, h * (.55 + r() * .45), w * (.1 + r() * .12), h * (.25 + r() * .3), '196,184,148', .2)
   // Dirt along the back of a tread or the foot of a riser, and up both sides.
-  for (let i = 0; i < 46; i++) blot(r() * w, riser ? h - r() * h * .18 : r() * r() * h * .26, 12 + r() * 40, 6 + r() * 20, '18,13,4', .4)
+  for (let i = 0; i < 46; i++) blot(r() * w, riser ? h - r() * h * .18 : r() * r() * h * .26, 12 + r() * 40, 6 + r() * 20, '18,13,4', riser ? .3 : .4)
   for (let i = 0; i < 40; i++) blot(i % 2 ? r() ** 2 * w * .1 : w - r() ** 2 * w * .1, r() * h, 12 + r() * 34, 14 + r() * 40, '18,13,4', .45)
   for (let i = 0; i < w * h / 260; i++) { c.fillStyle = i % 4 ? `rgba(22,16,6,${.2 + r() * .4})` : 'rgba(216,206,172,.4)'; c.fillRect(r() * w, r() * h, 1 + r() ** 3 * 5, 1 + r() ** 3 * 3) }
   // Water run off the edge of a riser.
-  if (riser) for (let i = 0; i < 16; i++) blot(r() * w, r() * h * .4, 3 + r() * 9, 20 + r() * h, '24,20,8', .5)
+  if (riser) for (let i = 0; i < 16; i++) blot(r() * w, r() * h * .4, 3 + r() * 9, 20 + r() * h, '24,20,8', .34)
 }
 
 export function tileMap(run: TileRun) {

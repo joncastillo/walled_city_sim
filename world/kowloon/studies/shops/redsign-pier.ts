@@ -30,7 +30,21 @@ function poleEnds(g: T.Object3D) {
 
 // The pier's lane side: a broken edge of render, the post at the stair corner and what hangs on it.
 function corner(g: T.Object3D) {
-  const pale = plaster('#4c4740', 2862, 1.6), timber = new T.MeshStandardMaterial({ color: '#0f0d0c', roughness: .65 })
+  const pale = plaster('#4c4740', 2862, 1.6)
+  // Old black paint on the post, split along the grain and rubbed through to the wood.
+  const grain = canvasMap(128, 512, c => {
+    const q = random(2864)
+    c.fillStyle = '#15110e'
+    c.fillRect(0, 0, 128, 512)
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = i % 3 ? '#020101a0' : '#5a463060'
+      c.fillRect(q() * 128, q() * 512, 1 + q() * 3, 8 + q() ** 2 * 120)
+    }
+  })
+  // The extruded face takes its UVs from its own metres.
+  grain.repeat.set(6, .75)
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  const timber = new T.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: 2.5, roughness: .8 })
   const iron = new T.MeshStandardMaterial({ color: '#7a7a70', roughness: .4, metalness: .7 })
   // The lip where the render has come away: a thin wavy line of its pale backing.
   const r = random(2863), left: [number, number][] = [], right: [number, number][] = []

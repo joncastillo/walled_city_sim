@@ -2,8 +2,11 @@
 // shop bay opposite, cables slung between them and a joint that weeps. Inferred; no reference shows this stretch.
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
-import { coupling, servicePaint, stopcock } from '../../../../components/plumbing/pipe-fittings'
+import { junctionBox } from '../../../../components/electrical/junction-box'
+import { coupling, stopcock } from '../../../../components/plumbing/pipe-fittings'
+import { limeCrust, wallPatch } from '../../../../components/plumbing/made-good'
 import { aged } from '../../../../materials/oxidation'
+import { cableSheath, limePlaster, pipePaint, sawnTimber, settleDust, waterMark } from '../../../../materials/service-finishes'
 import { stain } from '../../../../materials/stains'
 import { projections } from './plan'
 
@@ -20,24 +23,6 @@ const stand = .022
 
 const off = (wall: Wall, d: number) => wall.face + wall.out * d
 
-// An irregular lump of mortar, lime or crust.
-function lump(g: T.Object3D, at: XYZ, size: XYZ, material: T.Material, seed: number) {
-  const r = random(seed), geometry = new T.IcosahedronGeometry(1, 1)
-  const p = geometry.attributes.position, v = new T.Vector3()
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i)
-    // Shared corners are listed once per face: move them by where they are, or the faces part.
-    v.multiplyScalar(1 + .22 * Math.sin(v.x * 7 + seed) * Math.sin(v.y * 9 + v.z * 5))
-    p.setXYZ(i, v.x, v.y, v.z)
-  }
-  geometry.computeVertexNormals()
-  const mesh = new T.Mesh(geometry, material)
-  mesh.position.set(...at)
-  mesh.scale.set(...size)
-  mesh.rotation.x = r() * 6
-  g.add(mesh)
-}
-
 // A pipe along z that bends back into the wall at both ends, each entry made good with a rough dab of mortar.
 function run(g: T.Object3D, wall: Wall, y: number, radius: number, from: number, to: number, material: T.Material,
   mortar: T.Material) {
@@ -47,12 +32,13 @@ function run(g: T.Object3D, wall: Wall, y: number, radius: number, from: number,
     const path = new T.QuadraticBezierCurve3(new T.Vector3(x, y, end + way * bend), new T.Vector3(x, y, end),
       new T.Vector3(off(wall, .004), y, end))
     const elbow = new T.TubeGeometry(path, 10, radius, 12)
-    const uv = elbow.attributes.uv
-    for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * .25)
+    // Match the scale and grain of the straight length.
+    const uv = elbow.attributes.uv, long = path.getLength() / material.userData.grain
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * long + i * .37, uv.getY(k) * .25)
     g.add(new T.Mesh(elbow, material))
     // The socket where the bend was screwed on.
     rod(g, [x, y, end + way * (bend - .012)], [x, y, end + way * (bend + .016)], radius * 1.18, material, 14)
-    lump(g, [off(wall, .007), y, end], [.007, radius * 2, radius * 2.2], mortar, 31 + i + Math.round(y * 100))
+    g.add(wallPatch([wall.face, y, end], wall.out, radius * 3, radius * 4, .008, mortar, 31 + i + Math.round(y * 100)))
   }
 }
 
@@ -78,63 +64,62 @@ function fixing(g: T.Object3D, wall: Wall, z: number, pipes: (readonly [y: numbe
       rod(g, [off(wall, stand + .003), y + s * (r + .007), z], [off(wall, stand + .007), y + s * (r + .007), z], .0038, screw, 6)
     }
   }
-  // Rust run down the wall from the block.
-  stain(g, 'run', [off(wall, .0012), low - long / 2 + .006, z + .006], [.05, long], wall.out > 0 ? 'x+' : 'x-', '#5a3018', .65)
+  // Rust washed down the wall from the block.
+  waterMark(g, 'rust', [off(wall, .0012), low + .006, z + .006], .06, long, wall.out)
 }
 
 // A joint that has been bound with rag and wire, furred with lime, and still drips.
 function weep(g: T.Object3D, x: number, y: number, z: number, radius: number) {
-  const rag = new T.MeshStandardMaterial({ color: '#6d6552', roughness: 1, side: T.DoubleSide })
+  const rag = limePlaster('#6d6450').clone()
+  rag.side = T.DoubleSide
   const binding = aged('#4a3a2a')
-  const salt = new T.MeshStandardMaterial({ color: '#b9b7a2', roughness: .95 })
-  const green = new T.MeshStandardMaterial({ color: '#5d7464', roughness: .85 })
+  const salt = limePlaster('#b9b59c'), green = limePlaster('#66745a')
   const water = new T.MeshStandardMaterial({ color: '#c9d4d2', roughness: .03, metalness: .2, transparent: true, opacity: .62 })
-  const wrap = new T.CylinderGeometry(radius * 1.45, radius * 1.45, .058, 18, 6, true)
+  const wrap = new T.CylinderGeometry(radius * 1.45, radius * 1.45, .058, 22, 10, true)
   const p = wrap.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getZ(i), p.getX(i)), swell = 1 + .09 * Math.sin(a * 5 + p.getY(i) * 160)
-    p.setXYZ(i, p.getX(i) * swell, p.getY(i), p.getZ(i) * swell)
+    const a = Math.atan2(p.getZ(i), p.getX(i)), h = p.getY(i)
+    // Folds wound on a slant, pinched at both ends.
+    const swell = (1 + .09 * Math.sin(a * 2 + h * 330) + .05 * Math.sin(a * 6 - h * 140)) * (1 - (h / .029) ** 4 * .14)
+    p.setXYZ(i, p.getX(i) * swell, h + .004 * Math.sin(a * 3) * Math.sign(h), p.getZ(i) * swell)
   }
   wrap.computeVertexNormals()
   const cloth = new T.Mesh(wrap, rag)
   cloth.rotation.x = Math.PI / 2
   cloth.position.set(x, y, z + .052)
   g.add(cloth)
-  for (let i = 0; i < 4; i++) {
-    const turn = new T.Mesh(new T.TorusGeometry(radius * 1.57, .0022, 5, 22), binding)
-    turn.position.set(x, y, z + .031 + i * .012)
-    turn.rotation.y = (i % 2 ? 1 : -1) * .14
+  for (let i = 0; i < 6; i++) {
+    const turn = new T.Mesh(new T.TorusGeometry(radius * 1.55, .0018, 5, 22), binding)
+    turn.position.set(x, y, z + .034 + i * .0065 + (i > 2 ? .006 : 0))
+    turn.rotation.set((i % 3 - 1) * .06, (i % 2 ? 1 : -1) * .12, 0)
     g.add(turn)
   }
+  // The twisted ends of the wire.
+  wire(g, [[x + radius * 1.55, y, z + .05], [x + radius * 2, y + .006, z + .054], [x + radius * 2.05, y + .016, z + .05]], .0014, binding)
   // The loose end of the rag, heavy with water, clear of the small pipe below.
-  const tail = new T.PlaneGeometry(.03, .1, 3, 8), q = tail.attributes.position
+  const tail = new T.PlaneGeometry(.03, .1, 5, 14), q = tail.attributes.position, r = random(83)
   for (let i = 0; i < q.count; i++) {
-    const v = .5 - q.getY(i) / .1
-    q.setXYZ(i, q.getX(i) * (1 - v * .55), q.getY(i) - .05, Math.sin(q.getX(i) * 210 + v * 5) * .006)
+    const v = .5 - q.getY(i) / .1, frayed = v > .99 ? r() * .014 : 0
+    q.setXYZ(i, q.getX(i) * (1 - v * .55), q.getY(i) - .05 + frayed, Math.sin(q.getX(i) * 210 + v * 9) * .006)
   }
   tail.computeVertexNormals()
   const end = new T.Mesh(tail, rag)
   end.position.set(x + radius * 1.6, y - radius * .2, z + .055)
   end.rotation.y = Math.PI / 2
   g.add(end)
-  for (const [i, [dx, dz, size]] of ([[0, -.026, .011], [.012, -.006, .008], [-.01, .012, .007], [.006, .024, .009]] as const).entries())
-    lump(g, [x + dx, y - radius * 1.24, z + dz], [size, size * .65, size], i % 2 ? green : salt, 80 + i)
-  // Lime hanging in a short spike, and the drop gathering on it.
-  const spike = new T.Mesh(new T.ConeGeometry(.0045, .022, 7), salt)
-  spike.rotation.x = Math.PI
-  spike.position.set(x, y - radius * 1.24 - .014, z - .026)
-  g.add(spike)
-  const drop = new T.Mesh(new T.SphereGeometry(.0052, 10, 8), water)
+  g.add(limeCrust([x, y, z], radius * 1.2, .07, radius * 1.2 + .022, [salt, green], 80))
+  const drop = new T.Mesh(new T.SphereGeometry(.0046, 10, 8), water)
   drop.scale.y = 1.45
-  drop.position.set(x, y - radius * 1.24 - .031, z - .026)
+  // Hanging from the longest spike.
+  drop.position.set(x, y - radius * 1.2 - .0275, z - .021)
   drop.userData.excludeFromBake = true
   g.add(drop)
 }
 
-// A few cables tied into one slack bundle from a reel insulator on each wall.
+// A few cables twisted loosely together and lashed, slung from a reel insulator on each wall.
 function bundle(g: T.Object3D, insulator: Insulator, z: number, sag: number, seed: number) {
-  const r = random(seed), block = aged('#4b3b2a'), tape = aged('#2a2622')
-  const twine = new T.MeshStandardMaterial({ color: '#8b7f62', roughness: 1 })
+  const r = random(seed), block = sawnTimber(), tape = cableSheath('#4a4740')
+  const twine = limePlaster('#8b7f62')
   const ends = [{ wall: west, y: 2.56, z }, { wall: east, y: 2.5, z: z + .05 }]
   for (const e of ends) {
     box(g, [off(e.wall, .006), e.y, e.z], [.01, .09, .055], block)
@@ -142,45 +127,56 @@ function bundle(g: T.Object3D, insulator: Insulator, z: number, sag: number, see
   }
   const from = new T.Vector3(off(west, .078), ends[0].y, ends[0].z), to = new T.Vector3(off(east, .078), ends[1].y, ends[1].z)
   const along = (t: number, drop: number) => from.clone().lerp(to, t).setY(T.MathUtils.lerp(from.y, to.y, t) - 4 * drop * t * (1 - t))
-  const thin = seed % 2 ? '#6d2c22' : '#8c877a'
-  for (const [k, [radius, colour]] of ([[.0095, '#1a1917'], [.0065, '#2b2622'], [.0042, thin]] as const).entries()) {
-    const points: XYZ[] = []
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10, loose = Math.sin(t * Math.PI)
-      const at = along(t, sag + k * .006)
-      points.push([at.x, at.y - k * .011 * loose + (r() - .5) * .008 * loose, at.z + (k - 1) * .011 * loose + (r() - .5) * .012 * loose])
+  const thin = seed % 2 ? '#7a352a' : '#96907f'
+  const turns = 2.6 + r()
+  for (const [k, [radius, colour]] of ([[.0095, '#34322e'], [.0065, '#48413a'], [.0042, thin]] as const).entries()) {
+    const points: XYZ[] = [], phase = k * Math.PI * 2 / 3 + r() * .4
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24, loose = Math.sin(t * Math.PI), at = along(t, sag + .006)
+      // Each winds round the others, drawn in where the bundle meets the insulators.
+      const lay = phase + t * turns * Math.PI * 2, out = .0098 * Math.min(1, loose * 2.5)
+      points.push([at.x, at.y + Math.sin(lay) * out + (r() - .5) * .003 * loose, at.z + Math.cos(lay) * out + (r() - .5) * .003 * loose])
     }
-    wire(g, points, radius, colour)
+    wire(g, points, radius, cableSheath(colour))
   }
+  // A later run thrown over after, hanging slacker than the rest.
+  const late: XYZ[] = []
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14, at = along(t, sag + .045)
+    late.push([at.x, at.y + (r() - .5) * .007 * Math.sin(t * Math.PI), at.z + .016 * Math.sin(t * Math.PI) + (r() - .5) * .006])
+  }
+  wire(g, late, .0034, cableSheath(seed % 2 ? '#77786c' : '#2c4440'))
   for (const [t, material] of [[.22 + r() * .08, tape], [.66 + r() * .1, twine]] as const) {
     const at = along(t, sag + .006)
-    at.y -= .011 * Math.sin(t * Math.PI)
-    const tie = new T.Mesh(new T.CylinderGeometry(.021, .021, .022, 10, 1, true), material)
-    tie.rotation.z = Math.PI / 2
-    tie.position.copy(at)
-    g.add(tie)
-    wire(g, [[at.x, at.y - .019, at.z], [at.x + .006, at.y - .05, at.z + .01], [at.x - .008, at.y - .08, at.z + .004]], .002, material)
+    for (let i = 0; i < 5; i++) {
+      const turn = new T.Mesh(new T.TorusGeometry(.0212, .0022, 5, 18), material)
+      turn.rotation.set((r() - .5) * .16, Math.PI / 2 + (r() - .5) * .16, 0)
+      turn.position.copy(along(t + (i - 2) * .0018, sag + .006))
+      g.add(turn)
+    }
+    wire(g, [[at.x, at.y - .021, at.z], [at.x + .006, at.y - .05, at.z + .01], [at.x - .008, at.y - .08, at.z + .004]], .0017, material)
   }
 }
 
 export function coverCServices(g: T.Object3D, insulator: Insulator) {
-  const painted = servicePaint('#56655c'), primer = servicePaint('#7a4632'), grey = servicePaint('#77766c', .04)
-  const mortar = new T.MeshStandardMaterial({ color: '#8a867a', roughness: 1 })
-  const timber = aged('#54412c'), tin = aged('#77746a'), screw = aged('#6b4a30')
+  const painted = pipePaint('#566a60'), primer = pipePaint('#7c4a36'), grey = pipePaint('#76766c')
+  const mortar = limePlaster()
+  const timber = sawnTimber(), tin = aged('#96938a'), screw = aged('#80583a')
 
   // West, above the brushed characters (their top is at 2.26 m): a water main and a smaller line under it.
   const main = { y: 2.49, radius: .026 }, small = { y: 2.4, radius: .015 }
   const x = off(west, stand + main.radius)
   run(g, west, main.y, main.radius, 4.64, 6.04, painted, mortar)
   run(g, west, small.y, small.radius, 4.69, 5.97, primer, mortar)
-  for (const z of [4.8, 5.3, 5.8]) fixing(g, west, z, [[main.y, main.radius], [small.y, small.radius]], timber, tin, screw)
+  // The first block stands clear of the insulator block beside it.
+  for (const z of [4.855, 5.3, 5.8]) fixing(g, west, z, [[main.y, main.radius], [small.y, small.radius]], timber, tin, screw)
   stopcock(g, [x, main.y, 4.99], 'z', main.radius * .9)
   coupling(g, [x, main.y, 5.52], 'z', main.radius, aged('#66503a'))
   weep(g, x, main.y, 5.52, main.radius)
-  // Wet and green on the wall under the joint. It stops above the lettering.
-  stain(g, 'run', [off(west, .0016), 2.37, 5.5], [.13, .18], 'x+', '#27251b', .75)
-  stain(g, 'run', [off(west, .0021), 2.365, 5.53], [.055, .16], 'x+', '#47532f', .7)
-  stain(g, 'smudge', [off(west, .0026), 2.47, 5.5], [.3, .2], 'x+', '#1f2118', .6)
+  // Wet, lime and green on the wall under the joint. They stop above the lettering.
+  waterMark(g, 'wet', [off(west, .0016), 2.5, 5.51], .26, .22, west.out)
+  waterMark(g, 'moss', [off(west, .0021), 2.47, 5.535], .12, .19, west.out)
+  waterMark(g, 'lime', [off(west, .0026), 2.47, 5.505], .1, .19, west.out)
 
   // East, on the head of the shop bay: one pipe, a conduit below it and a tin joint box with its flex.
   const pipe = { y: 2.335, radius: .022 }, conduit = { y: 2.285, radius: .009 }
@@ -188,13 +184,15 @@ export function coverCServices(g: T.Object3D, insulator: Insulator) {
   run(g, east, conduit.y, conduit.radius, 4.8, 5.98, tin, mortar)
   for (const z of [4.9, 5.44, 5.93]) fixing(g, east, z, [[pipe.y, pipe.radius], [conduit.y, conduit.radius]], timber, tin, screw)
   coupling(g, [off(east, stand + pipe.radius), pipe.y, 5.68], 'z', pipe.radius, aged('#5e5546'))
-  box(g, [off(east, .018), 2.415, 5.2], [.032, .08, .11], servicePaint('#5b6258', .04))
-  box(g, [off(east, .036), 2.415, 5.2], [.006, .068, .096], tin)
-  for (const dz of [-.038, .038]) rod(g, [off(east, .039), 2.415, 5.2 + dz], [off(east, .044), 2.415, 5.2 + dz], .004, screw, 6)
-  wire(g, [[off(east, .02), 2.45, 5.2], [off(east, .018), 2.49, 5.32], [off(east, .03), 2.475, 5.5], [off(east, .078), 2.5, 5.67]], .0055, '#1b1a17')
+  const joint = junctionBox(.11, .08, .036, { tone: '#6c7468', seed: 9, label: false })
+  joint.position.set(off(east, .02), 2.415, 5.2)
+  joint.rotation.y = east.out * Math.PI / 2
+  g.add(joint)
+  wire(g, [[off(east, .02), 2.45, 5.2], [off(east, .018), 2.49, 5.32], [off(east, .03), 2.475, 5.5], [off(east, .078), 2.5, 5.67]], .0055, cableSheath('#34322e'))
   stain(g, 'smudge', [off(east, .0014), 2.33, 5.3], [1.1, .24], 'x-', '#242019', .5)
 
   // Slung under the pipes that run through the middle of the stretch (tunnels.ts), and clear of its lamp.
   bundle(g, insulator, 4.76, .095, 46)
   bundle(g, insulator, 5.62, .11, 57)
+  settleDust(g)
 }

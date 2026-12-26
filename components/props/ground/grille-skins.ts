@@ -43,17 +43,31 @@ function torn(c: Ctx, r: Rand, size: number) {
 }
 
 export type Scraps = 'paper' | 'film' | 'cloth'
+type Skin = Scraps | 'mulch'
 
 // Thin things pass some of the sky through, so from the lane their undersides are not black.
-export function scrapSkin(kind: Scraps, seed: number) {
+export function scrapSkin(kind: Skin, seed: number) {
   const map = canvasMap(256, 256, c => {
     const r = random(seed)
     torn(c, r, 256)
-    c.fillStyle = { paper: '#cdc6b0', film: '#d4d6d0', cloth: '#b4aea2' }[kind]
+    c.fillStyle = { paper: '#c2b99f', film: '#c4c6bd', cloth: '#a8a294', mulch: '#3d362a' }[kind]
     c.fillRect(0, 0, 256, 256)
     // A few broad water stains and some grime; many small dots would read as a pattern.
     blots(c, r, 256, 256, 7, 130, '120,92,50')
     blots(c, r, 256, 256, 5, 34, '48,38,26')
+    // Dirt worked into the torn edge, where it has lain in the run-off.
+    const rim = c.createRadialGradient(128, 128, 60, 128, 128, 122)
+    rim.addColorStop(0, 'rgba(52,40,26,0)'); rim.addColorStop(1, 'rgba(52,40,26,.5)')
+    c.fillStyle = rim; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(34,26,16,.45)'; c.fillRect(r() * 256, r() * 256, 1 + r() * r() * 4, 1 + r() * r() * 3) }
+    if (kind === 'mulch') {
+      // Matted fibre, straw and flakes of pulp.
+      for (let i = 0; i < 700; i++) {
+        const x = r() * 256, y = r() * 256, a = r() * 7, far = 5 + r() * 26
+        c.strokeStyle = ['rgba(20,15,9,.7)', 'rgba(118,100,68,.6)', 'rgba(150,142,120,.45)'][i % 3]; c.lineWidth = 1 + r() * 2
+        c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * far, y + Math.sin(a) * far, x + Math.cos(a + .7) * far * 1.7, y + Math.sin(a + .7) * far * 1.7); c.stroke()
+      }
+    }
     if (kind === 'paper') {
       // Columns of print, too faded and soaked to read.
       c.fillStyle = 'rgba(48,42,34,.24)'
@@ -61,7 +75,7 @@ export function scrapSkin(kind: Scraps, seed: number) {
     }
     if (kind === 'cloth') {
       for (let i = 0; i < 256; i += 3) { c.fillStyle = 'rgba(30,26,20,.22)'; c.fillRect(i, 0, 1, 256); c.fillRect(0, i, 256, 1) }
-    } else {
+    } else if (kind !== 'mulch') {
       // Creases: a shadowed side and a lit side.
       c.lineWidth = kind === 'film' ? 3 : 1.5
       for (let i = 0; i < 34; i++) {
@@ -74,10 +88,10 @@ export function scrapSkin(kind: Scraps, seed: number) {
     }
     // Small holes worn or torn through.
     c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(50 + r() * 156, 50 + r() * 156, 2 + r() * 9, 2 + r() * 5, r() * 3, 0, 7); c.fill() }
+    for (let i = 0; i < (kind === 'mulch' ? 46 : 4); i++) { c.beginPath(); c.ellipse(50 + r() * 156, 50 + r() * 156, 2 + r() * 9, 2 + r() * 5, r() * 3, 0, 7); c.fill() }
   })
-  const glow = { paper: .13, film: .1, cloth: .06 }[kind]
-  return new T.MeshStandardMaterial({ map, alphaTest: .5, side: T.DoubleSide, roughness: kind === 'film' ? .27 : .82, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow })
+  const glow = { paper: .09, film: .07, cloth: .04, mulch: .02 }[kind]
+  return new T.MeshStandardMaterial({ map, alphaTest: .5, side: T.DoubleSide, roughness: kind === 'film' ? .3 : kind === 'mulch' ? .6 : .82, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow })
 }
 
 // Weathered offcut timber: long grain, splits from the ends and old nail stains.

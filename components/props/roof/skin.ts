@@ -24,6 +24,9 @@ const MENDS: Mend[] = [
   { x: .14, z: .29, a: .17, b: .13, turn: .3, tone: [172, 166, 153], rough: 235, high: 48 },
 ]
 
+// Where the upper width of felt ends on the lower: across the sheet, p, how far down it, q.
+const lapAt = (i: number) => (noise(i * .8, 3) - .5) * .045 + .06
+
 function paint(wide: number, long: number, size: number, seed: number, tarred: number) {
   const w = size, h = Math.min(size * 2, Math.round(size * long / wide))
   const colour = new ImageData(w, h), relief = new ImageData(w, h), shine = new ImageData(w, h)
@@ -44,15 +47,17 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
     const pond = fbm(x * .95 + 3, z * .95 + 11) + ragged * .09
     blend(c, damp, smooth(pond, .52, .6) * .7)
     for (const [level, much] of [[.53, .75], [.585, .45]]) {
-      const rim = Math.max(0, 1 - Math.abs(pond - level) / .009) * much * smooth(noise(x * 3, z * 3), .2, .7)
+      // A tide mark is a soft smear that breaks up, not a line round the whole pool.
+      const rim = Math.max(0, 1 - Math.abs(pond - level + grain * .012) / .016) * much * .8 * smooth(noise(x * 7, z * 7), .34, .72)
       blend(c, [98, 82, 60], rim)
     }
     // The old tar coat, flaked away in ragged islands down to the grain of the screed.
     const coat = fbm(x * .8 + 14, z * .62 + 2) + ragged * .22 + grain * .035
-    const black = smooth(coat, .584, .62) * tarred
+    // Its edges wear thin first, leaving tar in the pits of the screed all round each island.
+    const black = Math.max(smooth(coat + fine * .02, .578, .63), smooth(coat, .52, .6) * smooth(noise(x * 55, z * 55), .6, .78) * .75) * tarred
     // Dust lies on the coat in drifts and it has crazed thin, so it is never one black.
     blend(c, tar, black * (.62 + .34 * smooth(fbm(x * 5 + 2, z * 5 + 9), .36, .6)))
-    blend(c, [132, 112, 88], Math.max(0, 1 - Math.abs(coat - .583) / .014) * .45 * tarred)
+    blend(c, [132, 112, 88], Math.max(0, 1 - Math.abs(coat - .574) / .018) * .3 * smooth(noise(x * 11, z * 11), .3, .7) * tarred)
     high += black * 14; rough -= black * 50
     // Mildew in clusters of small spots, thickest where water lies.
     // Read on turned and bent axes, so that the spots do not line up.
@@ -66,21 +71,33 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
       const d = Math.hypot(Math.max(ex, 0), Math.max(ez, 0)) + Math.min(Math.max(ex, ez), 0) - .09 +
         (noise(p * 6 + m.b * 50, q * 6) - .5) * .085 + ragged * .06 + grain * .012
       if (d > .05) continue
-      const inside = 1 - smooth(d, -.004, .004)
-      // Trowel or roller drags a little along the patch; dust settles on it unevenly.
-      const drag = noise(p * 4 + m.a * 90, q * 26) - .5, dust = smooth(fbm(p * 3 + 8, q * 3), .42, .7)
-      for (let n = 0; n < 3; n++) c[n] += (m.tone[n] * (1 + drag * .1 + grain * .14) + dust * 16 - c[n]) * inside
-      // The joint round it has opened and holds black dirt; its own edge stands proud.
-      const joint = Math.max(0, 1 - Math.abs(d - .006) / .009)
-      blend(c, [50, 45, 38], joint * .82)
-      high += inside * (m.high + Math.max(0, 1 - Math.abs(d + .018) / .018) * 12 + drag * 8) - joint * 26
+      const felt = m.rough < 200
+      // Felt is cut with a knife; cement is feathered out thin by the trowel and breaks up at its edge.
+      const inside = felt ? 1 - smooth(d, -.003, .003) : 1 - smooth(d + fine * .012 + (noise(x * 38, z * 38) - .5) * .022, -.012, .008)
+      const dust = smooth(fbm(p * 3 + 8, q * 3), .42, .7)
+      // Cement keeps the arcs of the trowel; felt keeps the creases it was trodden down with and its mineral grit.
+      const arc = Math.sin(Math.hypot(p - m.a * 1.5, q + m.b * 1.2) * 95 + noise(p * 5, q * 5) * 7) * smooth(noise(p * 6 + 3, q * 6), .35, .75)
+      const crease = felt ? Math.max(0, 1 - Math.abs(noise(p * 4 + 9, q * 11) - .5) / .035) * smooth(noise(p * 3, q * 3 + 4), .45, .7) : 0
+      const stroke = felt ? crease * 22 + (fine > .45 ? 22 : 0) + grain * 6 : arc * 5 + grain * 20 + fine * 14
+      // The upper width of felt is newer by a little and still has more of its grit.
+      const upper = felt && q < lapAt((p / (m.a * 1.94) + .5) * 12) - .012 ? 13 : 0
+      for (let n = 0; n < 3; n++) c[n] += (m.tone[n] + upper + stroke + dust * (felt ? 24 : 12) - c[n]) * inside
+      // The joint has opened in places and holds black dirt; elsewhere the two are still tight.
+      const open = smooth(noise(x * 8 + m.b * 9, z * 8), .32, .68)
+      const joint = Math.max(0, 1 - Math.abs(d - .005 - grain * .006) / (.004 + open * .008)) * open
+      blend(c, [50, 45, 38], joint * .75)
+      // Water creeps under the edge and leaves a damp, dirty collar on the old screed.
+      blend(c, felt ? [30, 28, 26] : [92, 82, 66], (1 - inside) * (1 - smooth(d, .004, .045)) * (felt ? .7 * smooth(noise(x * 15, z * 15), .42, .66) : .25))
+      high += inside * (m.high + Math.max(0, 1 - Math.abs(d + .016) / .016) * 14 + (felt ? crease * 30 : arc * 7)) - joint * 26
       rough += (m.rough - rough) * inside
       // Rain has ponded over old work and new alike.
       blend(c, [96, 86, 66], inside * smooth(pond, .5, .62) * .34)
     }
     // Silt washed to the edges, thick in the corners.
     const corner = (1 - smooth(wide / 2 - Math.abs(x), 0, .5)) * (1 - smooth(long / 2 - Math.abs(z), 0, .5))
-    const banked = smooth(1 - edge / .26 + ragged * 1.5 + corner * .7, .1, 1)
+    // It drifts: deep along one stretch of an edge, hardly any along the next.
+    const reach = .07 + smooth(fbm(x * 1.3 + 31, z * 1.3 + 17), .34, .68) * .34
+    const banked = smooth(1 - edge / reach + ragged * 1.3 + fine * .35 + corner * .7, .05, 1.05)
     blend(c, silt, banked * .82)
     high += banked * (20 + grain * 40); rough += (248 - rough) * banked
     const tone = 1 + grain * .13 + fine * .15
@@ -113,7 +130,7 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
   // Two long cracks someone has run hot tar along.
   const sealed = [walk(-wide * .46, long * .04, -.12, 36), walk(wide * .08, -long * .47, 1.75, 30)]
   const dots = Array.from({ length: Math.round(wide * long * 650) }, () => ({ x: (r() - .5) * wide, z: (r() - .5) * long, s: .0018 + r() ** 4 * .0055, k: r(), turn: r() * 3 }))
-  const sweeps = Array.from({ length: 70 }, () => ({ x: (r() - .5) * wide, z: (r() - .5) * long, turn: .5 + (r() - .5) * 1.4 }))
+  const sweeps = Array.from({ length: Math.round(wide * long * 14) }, () => ({ x: (r() - .5) * wide, z: (r() - .5) * long, turn: r() * 6.3 }))
   const drops = Array.from({ length: 14 }, () => ({ x: (r() - .5) * wide, z: (r() - .5) * long, s: .006 + r() * .012 }))
 
   const draw = (image: ImageData, kind: 'colour' | 'relief' | 'shine') => (g: CanvasRenderingContext2D) => {
@@ -132,20 +149,35 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
         kind === 'relief' ? (d.k < .45 ? 'rgba(40,40,40,.45)' : 'rgba(215,215,215,.45)') : 'rgba(205,205,205,.3)'
       dot(d.x, d.z, d.s, d.s * (.5 + d.k * .5), d.turn, style)
     }
-    // Short scratches where a stiff broom has dragged grit, a few bristles at a time.
-    if (kind === 'colour') for (const s of sweeps) for (let n = 0; n < 6; n++) {
-      const x = s.x - Math.sin(s.turn) * n * .012, z = s.z + Math.cos(s.turn) * n * .012, len = .09 + (n * 37 % 7) * .012
-      line([[x, z], [x + Math.cos(s.turn) * len, z + Math.sin(s.turn) * len]], .002, n % 2 ? 'rgba(70,62,50,.13)' : 'rgba(205,198,180,.13)')
+    // Single scratches where things have been dragged and grit ground under a sole, every which way.
+    if (kind !== 'shine') for (const [i, s] of sweeps.entries()) {
+      const len = .012 + noise(i * 2.3, 5) * .06, bend = noise(i * 1.7, 11) - .5
+      const x = s.x + Math.cos(s.turn) * len, z = s.z + Math.sin(s.turn) * len
+      line([[s.x, s.z], [(s.x + x) / 2 - Math.sin(s.turn) * bend * .02, (s.z + z) / 2 + Math.cos(s.turn) * bend * .02], [x, z]], .0018,
+        kind === 'relief' ? 'rgba(60,60,60,.4)' : i % 3 ? 'rgba(212,205,188,.3)' : 'rgba(66,58,46,.3)')
     }
     // The felt went on in two widths: the upper laps the lower, stuck down with a smear of bitumen.
     const felt = mends[1], lap = (p: number, q: number): [number, number] => [felt.x + p * felt.cos - q * felt.sin, felt.z + p * felt.sin + q * felt.cos]
-    const seam = Array.from({ length: 13 }, (_, i) => lap((i / 12 - .5) * felt.a * 1.94, (noise(i * .8, 3) - .5) * .045 + .06))
-    if (kind === 'colour') { line(seam, .03, 'rgba(14,13,12,.5)'); line(seam.map(([x, z]) => [x, z - .017]), .004, 'rgba(150,142,128,.55)') }
-    if (kind === 'relief') { line(seam, .03, 'rgba(225,225,225,.55)'); line(seam.map(([x, z]) => [x, z + .017]), .004, 'rgb(60,60,60)') }
-    if (kind === 'shine') line(seam, .034, 'rgb(105,105,105)')
-    for (const { path, width } of cracks) {
-      if (kind === 'colour') { line(path, width * 3, 'rgba(78,68,52,.22)'); line(path, width, 'rgba(38,33,27,.82)') }
-      if (kind === 'relief') line(path, width * 1.3, 'rgb(48,48,48)')
+    const seam = Array.from({ length: 13 }, (_, i) => lap((i / 12 - .5) * felt.a * 1.94, lapAt(i)))
+    // The bitumen has squeezed out unevenly along the lap, and the upper sheet's edge throws a thin shade.
+    for (let i = 1; i < seam.length; i++) {
+      const part = seam.slice(i - 1, i + 1), ooze = .008 + noise(i * .9, 17) * .03
+      if (kind === 'colour') { line(part, ooze * 1.7, 'rgba(22,20,18,.28)'); line(part, ooze, 'rgba(18,16,15,.62)') }
+      if (kind === 'relief') line(part, ooze, 'rgba(185,185,185,.45)')
+      if (kind === 'shine') line(part, ooze, 'rgb(112,112,112)')
+    }
+    const lip = seam.map(([x, z]) => [x, z - .012] as [number, number])
+    if (kind === 'colour') line(lip, .003, 'rgba(8,7,6,.4)')
+    if (kind === 'relief') { line(lip, .004, 'rgba(70,70,70,.5)'); line(seam.map(([x, z]) => [x, z - .009]), .011, 'rgba(180,180,180,.3)') }
+    // A crack gapes and closes along its length, dies to a hair at its ends, and is silted pale in places.
+    for (const [k, { path, width }] of cracks.entries()) for (let i = 1; i < path.length; i++) {
+      const part = path.slice(i - 1, i + 1), end = Math.min(1, Math.min(i, path.length - i) / 4)
+      const gape = width * (.25 + noise(i * .6, k * 3.7) * 1.5) * (.35 + end * .65), full = noise(i * .35 + 9, k * 1.9)
+      if (kind === 'colour') {
+        line(part, gape * 3.2, `rgba(84,73,56,${.08 + full * .14})`)
+        line(part, gape, full > .68 ? 'rgba(118,104,80,.75)' : 'rgba(34,29,24,.88)')
+      }
+      if (kind === 'relief') line(part, gape * 1.4, full > .68 ? 'rgb(92,92,92)' : 'rgb(42,42,42)')
     }
     for (const path of sealed) for (let i = 1; i < path.length; i++) {
       // Poured by hand from a tin: the ribbon swells and thins, dies away at its ends and has dulled with dust.
@@ -176,16 +208,32 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
   return { map, bump, rough }
 }
 
-// A broken crumb of grit: a solid of twenty faces with each corner pushed in or out.
-function crumb(seed: number) {
-  const g = new T.IcosahedronGeometry(1, 0), at = g.attributes.position
+// A broken lump of screed, brick or tar: a rough solid cut across by a few flat fractures.
+function crumb(seed: number, detail: number) {
+  const g = new T.IcosahedronGeometry(1, detail), at = g.attributes.position, v = new T.Vector3(), r = random(seed * 97 + 5)
+  const cuts = Array.from({ length: 5 }, () => ({ n: new T.Vector3(r() - .5, r() - .5, r() - .5).normalize(), far: .42 + r() * .35 }))
   for (let i = 0; i < at.count; i++) {
     // The same corner comes up once for each face that meets there, so its push is read from where it is.
-    const x = at.getX(i), y = at.getY(i), z = at.getZ(i), k = .55 + noise(x * 3.7 + seed * 11, y * 3.1 + z * 5.3) * .9
-    at.setXYZ(i, x * k, y * k, z * k)
+    v.fromBufferAttribute(at, i)
+    v.multiplyScalar(.7 + noise(v.x * 2.9 + seed * 11, v.y * 2.3 + v.z * 4.1) * .75)
+    for (const cut of cuts) { const over = v.dot(cut.n) - cut.far; if (over > 0) v.addScaledVector(cut.n, -over) }
+    at.setXYZ(i, v.x, v.y, v.z)
   }
   g.computeVertexNormals()
   return g
+}
+
+// The grain of a broken face: sand, small stones and pits. Near white, so that each lump keeps its own colour.
+function grainMap() {
+  return canvasMap(128, 128, c => {
+    const r = random(911)
+    c.fillStyle = '#d6d2ca'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 1700; i++) {
+      c.fillStyle = ['#f4f1ea', '#aaa396', '#6f685d', '#c2b29c'][Math.floor(r() * 4)]
+      c.globalAlpha = .35 + r() * .5
+      c.beginPath(); c.arc(r() * 128, r() * 128, .5 + r() ** 3 * 3, 0, 6.3); c.fill()
+    }
+  })
 }
 
 // 'tarred' weakens the black stains below 1. 'areas' limits the deck to rectangles [x0, x1, z0, z1] in the same centred metres, to leave a stair opening.
@@ -203,23 +251,43 @@ export function roofSkin(wide: number, long: number, seed = 531, areas: [number,
   const deck = new T.Mesh(geo, new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.4, roughnessMap: rough, roughness: 1 }))
   deck.receiveShadow = true
   all.add(deck)
-  // Loose grit and broken cement: thick in the gutters and corners, thinning fast toward the middle, in little drifts.
-  const stones: T.BufferGeometry[][] = [[], [], []]
-  const shapes = [1, 2, 3, 4, 5].map(crumb)
+  // Loose grit and broken cement: thick in the gutters and corners, thinning fast toward the middle, in little drifts,
+  // with a thin scatter of small stuff over the whole deck.
+  const stones: T.BufferGeometry[] = []
+  const rough3 = [1, 2, 3, 4, 5, 6, 7].map(n => crumb(n, 1)), small = [1, 2, 3, 4, 5].map(n => crumb(n + 20, 0))
+  // Screed, dark tarry dirt, old mortar, and now and then red brick.
+  const tones = ['#7c7364', '#4f483d', '#a39b8b', '#645b4d', '#8d8373', '#8f5c45'].map(tone => new T.Color(tone))
+  const lay = (x: number, z: number, s: number, pale = 1) => {
+    const shape = s > .008 ? rough3[Math.floor(r() * 7)] : small[Math.floor(r() * 5)]
+    const g = shape.clone().scale(s * (.8 + r() * .7), s * (.35 + r() * .3), s * (.7 + r() * .6)).rotateY(r() * 6)
+    // It beds a little way into the silt and never below the deck's own thickness.
+    g.computeBoundingBox()
+    g.translate(x, -g.boundingBox!.min.y - .0015, z)
+    const tone = tones[r() < .04 ? 5 : Math.floor(r() * 5)], light = (.8 + r() * .4) * pale
+    const colour = new Float32Array(g.attributes.position.count * 3)
+    for (let i = 0; i < colour.length; i += 3) colour.set([tone.r * light, tone.g * light, tone.b * light], i)
+    g.setAttribute('color', new T.BufferAttribute(colour, 3))
+    stones.push(g)
+  }
   let drift = 0, side = 0, along = 0
-  for (let i = 0; i < (tier === 'low' ? 600 : 1900); i++) {
+  for (let i = 0; i < (tier === 'low' ? 600 : 2200); i++) {
     if (drift-- <= 0) { drift = 4 + Math.floor(r() * 22); side = Math.floor(r() * 4); along = r() - .5 }
-    const near = along + (r() - .5) * .09, off = .012 + r() ** 3 * .22, s = .003 + r() ** 5 * .02
+    const near = along + (r() - .5) * .09, off = .012 + r() ** 3 * .22, s = .0025 + r() ** 6 * .019
     const x = side < 2 ? (side ? 1 : -1) * (wide / 2 - off) : near * wide
     const z = side < 2 ? near * long : (side === 2 ? 1 : -1) * (long / 2 - off)
-    if (Math.abs(x) > wide / 2 - .012 || Math.abs(z) > long / 2 - .012 || open(x, z)) continue
-    stones[i % 11 === 0 ? 2 : i % 2].push(shapes[i % 5].clone().scale(s * (.8 + r() * .7), s * .5, s * (.7 + r() * .6)).rotateY(r() * 6).translate(x, s * .24, z))
+    if (Math.abs(x) > wide / 2 - .03 || Math.abs(z) > long / 2 - .03 || open(x, z)) continue
+    lay(x, z, s)
   }
-  for (const [i, tone] of ['#3b362e', '#6a6254', '#8f887a'].entries())
-    if (stones[i].length) {
-      const heap = new T.Mesh(mergeGeometries(stones[i]), new T.MeshStandardMaterial({ color: tone, roughness: .97 }))
-      heap.castShadow = heap.receiveShadow = true
-      all.add(heap)
-    }
+  // Out in the open it is mostly pale grit off the screed itself.
+  for (let i = 0; i < (tier === 'low' ? 150 : 700); i++) {
+    const x = (r() - .5) * (wide - .08), z = (r() - .5) * (long - .08)
+    if (!open(x, z)) lay(x, z, .0016 + r() ** 4 * .006, 1.3)
+  }
+  if (stones.length) {
+    const grain = grainMap()
+    const heap = new T.Mesh(mergeGeometries(stones), new T.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: .97 }))
+    heap.castShadow = heap.receiveShadow = true
+    all.add(heap)
+  }
   return all
 }
