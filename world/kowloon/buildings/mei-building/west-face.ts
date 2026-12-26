@@ -82,8 +82,9 @@ export function westFace(parent: T.Object3D) {
 
     // The slab's edge, poured in lengths that do not quite meet.
     if (n) {
-      let z = lot.north
-      for (const [i, end] of [-1.9 + r() * .5, .7 + r() * .6, lot.south].entries()) {
+      // Stopped just short of the corners, so its ends do not lie in the plane of the columns' ends.
+      let z = lot.north + .004
+      for (const [i, end] of [-1.9 + r() * .5, .7 + r() * .6, lot.south - .004].entries()) {
         slip(g, z, end - (i < 2 ? .008 : 0), low - .2 - r() * .018, low + r() * .008, off.slab + r() * .01, slab)
         z = end
       }
@@ -121,13 +122,6 @@ export function westFace(parent: T.Object3D) {
     }
 
     if (n === top) {
-      // A cement coping on the parapet, cracked into lengths.
-      for (let z = lot.north; z < lot.south - .01;) {
-        const end = lot.south - z < 1.7 ? lot.south : z + .9 + r() * .6
-        const from = west - .045, to = inner.west + .008
-        box(g, [(from + to) / 2, high + .025 + r() * .003, (z + end) / 2], [to - from, .05, end - z - .009], slab)
-        z = end
-      }
       // Bars left standing out of the columns, for a storey that was not built.
       for (const [a, b] of columns) for (const z of [a + .05, b - .05]) {
         const x = west + .07, bend: [number, number, number] = [x + (r() - .5) * .05, high + .18 + r() * .1, z + (r() - .5) * .05]
