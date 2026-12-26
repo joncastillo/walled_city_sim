@@ -386,6 +386,15 @@ to 23 ms, measured by switching it on and off inside one page while other jobs
 kept the computer busy. A later step the same day took that spot's view from
 about 1,200 draws to 770 and its reflection from 1,170 to 1,000.
 
+Reading the answer in the same frame makes the processor wait until the card
+has finished. In a test of the phone's game on a Mac that took 8.5 of the 20 ms
+a frame. So a phone takes the answers a frame or two later
+(`engine/late-answers.ts`): it asks for the place where she will be by then, and
+checks the edges of the picture again when it uses them. On a 24 s walk with
+5.3 million answers, 81 hid something that the exact check would have drawn,
+each for one frame, before a fix to how moving objects are checked. `?late=off`
+goes back to waiting, and `?late=on` tries it on a computer.
+
 Hanging cloth is judged like any other mesh, on every graphics setting. Its
 points move, so the cloth code states a box that holds every place they can
 reach and marks the geometry with `userData.boxHoldsMotion`

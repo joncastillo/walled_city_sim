@@ -41,6 +41,7 @@ replace the hook outright with a step that places the camera, and are not meant 
 Drawing less
 - batch-visibility.ts: leaves out, for each view, what rooms, walls and the edge of the picture hide.
 - occlusion-cull.ts: asks the graphics card which objects are wholly behind large still surfaces.
+- late-answers.ts: takes those answers a frame or two later, so that the processor does not wait for the card.
 - still-scene.ts: stops placing parts that do not move, and hands Three.js flat lists of what to draw.
 - static-batch.ts: merges still geometry and keeps the triangle order that picking needs.
 - mobile-lights.ts: keeps the number of lamps fixed, lighting those that matter most to the player.
