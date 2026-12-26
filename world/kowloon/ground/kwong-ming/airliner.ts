@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { random } from '../../../../engine/objects'
+import { tier } from '../../../../engine/quality'
 import { bake, block, mottled, stick, vec } from './roof-kit'
 
 // P53: a Cathay Pacific 747-200 with gear and flaps down, in the livery of 1989: white over the green cheatline,
 // bare grey belly, green fin with two white bands and the Union flag. Nose toward -X, hull axis at y = 0,
-// about 70 m long. Built at full size; the placing code shrinks it.
+// about 70 m long. Built at full size (airliner-flight.ts flies it).
 
 // Extrusions come without an index, and parts merged by material need one.
 const indexed = (geo: T.BufferGeometry) => geo.setIndex([...Array(geo.attributes.position.count).keys()])
@@ -41,9 +42,10 @@ function hull() {
 
 // The hull's paint: x runs nose to tail, y once round from the crown down the near side.
 function livery() {
-  // Drawn at 4096 by 1024 and held at half that: it never fills more of the screen.
-  return canvasMap(2048, 512, c => {
-    c.scale(.5, .5)
+  // On High it is kept as large as it is drawn, as the plane passes close over the roofs.
+  const size = tier === 'high' ? 1 : .5
+  return canvasMap(4096 * size, 1024 * size, c => {
+    c.scale(size, size)
     const r = random(531)
     const x = (s: number) => s / LONG * 4096, y = (deg: number) => deg / 360 * 1024
     c.fillStyle = white; c.fillRect(0, 0, 4096, 1024)

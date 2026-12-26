@@ -4,6 +4,7 @@ import { gate } from '../tung-tau-tsuen/approach/plan'
 import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
 import { estateSlabs, lionRidge, redCapTowers, whiteTowers } from './distant-view'
 import { airliner } from './airliner'
+import { flyOver } from './airliner-flight'
 import { rooftopSign } from '../../../../components/signs/rooftop-sign'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
@@ -21,27 +22,6 @@ const roofAt = (bay: number) => ({
   x: gate.x + (bay < 5 ? -1 : 1) * (gateHalfWidth + (bay % 5 + .5) * bayWidth),
   y: roofTop(bay) - .008,
 })
-
-// The airliner crosses the road on its way down to Kai Tak, once every twenty seconds or so.
-function approach(plane: T.Group) {
-  const run = new T.Group(), clock = new T.Mesh(new T.BoxGeometry(.01, .01, .01), new T.MeshBasicMaterial({ visible: false }))
-  plane.scale.setScalar(.3)
-  run.add(plane)
-  clock.frustumCulled = false
-  clock.material.visible = true
-  clock.material.colorWrite = false
-  clock.material.depthWrite = false
-  clock.onBeforeRender = () => {
-    const t = performance.now() / 1000 % 22
-    plane.position.set(110 - t * 11, -t * .25, 0)
-    plane.updateMatrixWorld()
-  }
-  run.add(clock)
-  run.userData.live = true
-  // The plane moves while the frame is drawn, so the game must not test where it stood before.
-  run.userData.movedInDraw = true
-  return run
-}
 
 export function roofScenery(put: Put) {
   const on = (piece: T.Object3D, bay: number, z: number, yaw = 0) => {
@@ -83,5 +63,5 @@ export function roofScenery(put: Put) {
   view(whiteTowers({ hill: false }), .34, -1, 5, -50)
   // Tall enough that the white towers stand under it.
   view(lionRidge(), .22, 0, 10, -55)
-  put(approach(airliner()), 'road-estate', gate.x, 52, gate.z - 24)
+  put(flyOver(airliner()), 'road-estate', 0, 0, 0)
 }
