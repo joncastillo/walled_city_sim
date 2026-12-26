@@ -262,7 +262,9 @@ export async function start() {
   const arriveAreas = laterAreas && arrivals(renderer, scene, camera, laterAreas, target, sendFirst)
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
   // ?ahead=off sends a picture only when it first comes into view, to compare.
-  const ahead = sendFirst && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera) : null
+  // A weaker computer gets what is closest, and less of it a frame.
+  const near = tier === 'high' ? undefined : { range: 14, pixelsAFrame: 3e5 }
+  const ahead = !safe && !mode && cardNow && loadMode === 'full' && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera, near) : null
   let untried: ReturnType<typeof firstDraws> | null = null
   // Shaders are tried out in the picture that the scene is drawn into, as each is built for that one.
   const tryOut = (work: () => void) => withoutFetching(() => {
@@ -312,16 +314,16 @@ export async function start() {
   // The far road is built now and not during play: before the shaders are handed over, as its painting reads pixels back
   // from the card and each reading would wait behind every shader, and before the scene is looked over for what walls
   // hide, or nothing on it would ever be hidden.
-  const wholeCity = !safe && !mobile && loadMode === 'full'
-  if (wholeCity) {
+  if (!safe && !mobile && loadMode === 'full') {
     const builtFrom = performance.now(), buildNext = farRoad?.userData.buildNext
     while (buildNext?.()) await new Promise(resolve => setTimeout(resolve))
     // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
     relight?.(camera)
     if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
   }
-  // Still things that look alike then go to the card together. ?shapes=own sends each by itself, to compare.
-  if (!mode && wholeCity && !query.has('studyCapture') && query.get('shapes') !== 'own' && drawsSlices(renderer)) {
+  // Still things that look alike then go to the card together, on every device that builds the city itself. A phone or
+  // tablet loads finished pieces, which are merged already. ?shapes=own sends each by itself, to compare.
+  if (!mode && !safe && loadMode === 'full' && !query.has('studyCapture') && query.get('shapes') !== 'own' && drawsSlices(renderer)) {
     const from = performance.now()
     if (query.get('looks') === 'shared') Object.assign(window, { kowloonLooks: shareFinishes(scene) })
     const found = shareShapes(scene)

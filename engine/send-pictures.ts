@@ -15,10 +15,11 @@ import { isTiny } from './view-pictures'
 // 'send' returns how much went, in pixels.
 type Waiting = { away: number, send: () => number }
 
-// Pixels sent in one frame, and milliseconds spent looking for more.
-const pixelsAFrame = 1e6, lookMs = .5
+// Milliseconds spent looking for more in one frame.
+const lookMs = .5
 
-export function picturesAhead(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, range = 40) {
+// 'range' is in metres, and 'pixelsAFrame' is how much may go in one frame.
+export function picturesAhead(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, { range = 40, pixelsAFrame = 1e6 } = {}) {
   const eye = new T.Vector3(), place = new T.Vector3()
   // The walk over the scene: what is still to visit, and what it has found so far.
   const toVisit: T.Object3D[] = [], found = new Map<T.Texture, number>(), looked = new Set<T.Material>()
