@@ -22,7 +22,10 @@ CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL 
   -- What the person set for the helper on their page: use_tools is claude, codex or both, use_model the Claude model,
   -- reserve the share of their own AI allowance, in percent, that the helper leaves untouched.
   -- ready lists the AI tools the helper found on the computer. limits is what those tools last said is used of the allowance.
-  use_tools TEXT, use_model TEXT, reserve INTEGER NOT NULL DEFAULT 0, ready TEXT, limits TEXT);
+  use_tools TEXT, use_model TEXT, reserve INTEGER NOT NULL DEFAULT 0, ready TEXT, limits TEXT,
+  -- The AI usage limit a helper has hit (session or week) and until when. beyond_weekly: the box that says to wait
+  -- out a weekly limit. owner: 1 only for the owner's account, set by hand; rented machines follow its box.
+  beyond_weekly INTEGER NOT NULL DEFAULT 0, limit_kind TEXT, limit_until TEXT, owner INTEGER NOT NULL DEFAULT 0);
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 -- previous is an image address from before the work. needs is any, claude or codex.

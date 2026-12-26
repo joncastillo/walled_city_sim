@@ -53,7 +53,7 @@ left her jaw and cheek shape unchanged. That pass was self-reviewed.
 | Keung | [Front](../../components/characters/people/keeper-face.webp) | [Skin](../../components/characters/people/keeper-skin.webp) | Whole head 0.16 |
 | Barber | [Front](../../components/characters/people/barber-face.webp) | [Skin](../../components/characters/people/barber-skin.webp) | Unknown |
 | Customer | [Front](../../components/characters/people/customer-face.webp) | [Skin](../../components/characters/people/customer-skin.webp) | Unknown |
-| Mei | [Front](../../components/characters/people/mei-face.webp) | [Skin](../../components/characters/people/mei-skin.webp) | Unknown |
+| Mei | [Front](../../components/characters/people/mei-face.webp) | None | 11 / 0.55 |
 | Mum | [Front](../../components/characters/people/mum-face.webp) | [Skin](../../components/characters/people/mum-skin.webp) | 465 / 0.32 |
 | Porter | [Front](../../components/characters/people/porter-face.webp) | [Skin](../../components/characters/people/porter-skin.webp) | 466 / 0.40 |
 | Clerk | [Front](../../components/characters/people/clerk-face.webp) | [Skin](../../components/characters/people/clerk-skin.webp) | 467 / 0.37 |

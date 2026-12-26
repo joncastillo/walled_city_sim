@@ -354,3 +354,15 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 The helper card on Your contributions has the running time, the tokens given and the allowance dials in its top row (the hammer that shows a helper at work is the one in the page header), and below that every version made so far of the object in hand, the oldest first, each with its score (the pictures of the work board). On Windows the Connect step shows the key alone: the starter (kowloon-helper.bat) fetches the helper and asks for it, so nobody types a command. The film how-to-help.html shows the same steps and ends with one real object in three versions; its voice is set in tools-project/voices/film.py.
 
 Your contributions is in three tabs: Your helper (the helper card and the computer), Stats (tokens given, tokens by day, and what the person sent) and Tasks (picked, waiting, and being worked on now). The address names the tab (`#stats`). The project's whole work board is no longer on this page. Pause and Stop sit in the page header beside the hammer while a helper is connected, and the sign there names the model of the task in hand ("Sonnet helper at work"). Stop asks first: the work on the task in hand is thrown away and no tokens are counted for it, because the helper sends nothing for a stopped task.
+
+## AI usage limits
+
+The helper reads Claude Code's `/usage` page (it costs no tokens) before each task and when a task fails.
+
+- 5-hour limit, reset within one hour: wait, try again 2 minutes after the reset, and resume the same session.
+- 5-hour limit, reset later: hand the task back and stop.
+- Weekly limit with "Use beyond weekly limits" ticked: wait, then resume. Unticked: hand the task back and stop.
+- A rented machine that stops for a limit wipes its keys and destroys itself.
+
+Add the columns once with `migrations/2026-12-27-ai-limits.sql`. Rented machines follow the box of the account marked
+`owner` (`update contributors set owner=1 where name='...'`, set once by hand).

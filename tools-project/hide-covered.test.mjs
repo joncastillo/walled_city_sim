@@ -23,6 +23,11 @@ function street({ finish = {}, sent = () => true } = {}) {
   hideCovered(scene, camera, group, sent)
   scene.userData.showCovered = false
   const look = (from = camera) => {
+    // It learns new things for a moment in each frame, and a busy computer needs a few frames for them.
+    for (let i = 0; i < 5; i++) {
+      scene.onBeforeRender(renderer, scene, from, null)
+      scene.onAfterRender(renderer, scene, from)
+    }
     scene.onBeforeRender(renderer, scene, from, null)
     const out = []
     scene.traverse(o => { if (o.isMesh && !o.layers.mask) out.push(o.name) })

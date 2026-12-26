@@ -147,71 +147,160 @@ def dark_haired(own, donor):
 
 
 def fringe(size=1024):
-    """Soft cut hair over the forehead in the head texture's layout, with four loose locks in the lower half."""
+    """Wispy bangs: separate tapered locks of fine strands, longer at the sides."""
     x, y = grid(np.zeros((size, size, 4), dtype=np.float32))
     rng = np.random.default_rng(13)
-    lanes = (x + (x - .5) * (y - .1) * .5) * size
-    fine, lock = rng.random(size * 2), rng.random(size // 8)
-    strand = fine[np.clip(lanes, 0, size * 2 - 1).astype(int)]
-    clump = np.interp(lanes / 11, np.arange(len(lock)), lock)
-    # Thin wisps end at different heights, longest at the temples.
-    end = .206 + 1.4 * (x - .5) ** 2 + (clump - .5) * .018 + (strand - .5) * .014 + .006 * np.sin(48 * x)
-    shade = .012 + .085 * strand + .05 * clump + .04 * np.exp(-((y - .14) / .022) ** 2)
-    alpha = (1 - soft(y, end - .024, end + .009)) * (1 - soft(np.abs(x - .5), .15, .17)) * soft(y, .05, .1)
-    alpha *= 1 - .9 * (strand < .22) * soft(y, .17, .2)
+    alpha, shade = np.zeros_like(x), np.zeros_like(x)
+    top = .05
+    for n in range(430):
+        clumped = rng.random() < .72
+        at = rng.choice([.362, .39, .42, .455, .49, .515, .55, .585, .615, .64]) + rng.normal(0, .006) if clumped else rng.uniform(.34, .66)
+        end = .218 + 2.6 * (at - .5) ** 2 + rng.normal(0, .016)
+        sweep = (at - .47) * .1 + rng.normal(0, .008)
+        t = np.clip((y - top) / (end - top), 0, 1)
+        path = at - sweep + sweep * t ** 1.6 + .004 * np.sin(t * 5 + n)
+        thick = (.0019 + .0011 * rng.random()) * (1 - .65 * t ** 2)
+        col = np.abs(x - .5) < .2
+        hair = np.zeros_like(x)
+        hair[col] = np.clip(1 - np.abs(x[col] - path[col]) / thick[col], 0, 1)
+        hair *= (y > top) & (y < end)
+        hair *= 1 - soft(t, .85, 1) * .35
+        tone = .018 + .07 * rng.random()
+        shade = np.where(hair > alpha, tone, shade)
+        alpha = np.maximum(alpha, np.clip(hair * 1.7, 0, 1))
+    # solid at the roots, so the crown does not show skin
+    roots = (1 - soft(y + .5 * (x - .5) ** 2 + .05 * (rng.random(size * 2)[np.clip(x * size, 0, size * 2 - 1).astype(int)] - .5), .11, .185)) * (1 - soft(np.abs(x - .5), .13, .155))
+    shade = np.where(roots > alpha, .02 + .04 * rng.random(size * 2)[np.clip(x * size * 2, 0, size * 2 - 1).astype(int)], shade)
+    alpha = np.maximum(alpha, roots) * soft(y, .05, .1) * (1 - soft(np.abs(x - .5) + .25 * (y - .2).clip(0), .112, .128))
+    out = np.empty((size, size, 4), dtype=np.float32)
+    lock = rng.random(size // 8)
     across, down = (x * 4) % 1 - .5, (y - .5) * 2
+    strand = rng.random(size * 2)[np.clip(x * size, 0, size * 2 - 1).astype(int)]
     width = .46 * (1 - soft(down, .45, 1.02) * .8) * (.8 + .2 * soft(down, 0, .12))
     locks = (1 - soft(np.abs(across + .05 * np.sin(down * 5)), width - .06, width)) * (strand > .2 + .25 * soft(down, .5, 1))
     low = y >= .5
     alpha = np.where(low, locks * (1 - soft(down, .9 + .1 * strand, 1)) * soft(down, .02 + .2 * strand, .1 + .22 * strand), alpha)
-    shade = np.where(low, .035 + .06 * strand + .03 * np.exp(-((down - .25) / .12) ** 2), shade)
-    out = np.empty((size, size, 4), dtype=np.float32)
+    shade = np.where(low, .035 + .06 * strand, shade)
     out[:, :, :3] = shade[:, :, None] * np.array([1, .86, .79])
     out[:, :, 3] = alpha
     return out
 
 
-def side_locks(head, look, place, root):
-    """Loose hair hanging in front of each ear."""
+def reshape(head, amount=1.0):
+    """Draw the stock child's face toward the chosen picture: narrower cheeks and jaw, shorter chin."""
+    eyes = (head.bones['REye'] + head.bones['LEye']) / 2
+    io = np.linalg.norm(head.bones['REye'] - head.bones['LEye'])
+    lip = head.bones['MBottomLip'][2]
+    p = head.points
+    x, z = p[:, 0] - eyes[0], p[:, 2].copy()
+    chin = lip - .45 * io
+    # nothing moves below the chin, so the neck still meets the collar
+    live = soft(z, chin - .55 * io, chin - .05 * io)
+    a, d = np.abs(x), .14 * io
+    k = 1 - amount * np.interp(z, [chin, lip, eyes[2] - .5 * io, eyes[2], eyes[2] + .7 * io, eyes[2] + 1.6 * io],
+                               [.35, .35, .34, .28, .1, 0])
+    x0 = np.interp(z, [chin, lip, eyes[2] - .5 * io, eyes[2]], [.22, .3, .5, .66]) * io
+    narrowed = a - (1 - k) * d * np.logaddexp(0, (a - x0) / d) + (1 - k) * d * np.logaddexp(0, -x0 / d)
+    p[:, 0] = eyes[0] + np.sign(x) * (a + (narrowed - a) * live)
+    # front of the face only
+    front = soft(-p[:, 1], -head.joint('head')[1], -head.joint('head')[1] + .05)
+    mouth = np.exp(-((z - (lip + .08 * io)) / (.2 * io)) ** 2) * np.exp(-(x / (.55 * io)) ** 4)
+    p[:, 0] -= (p[:, 0] - eyes[0]) * .08 * amount * mouth * front
+    # the chin comes up, the nose goes down a little
+    raise_ = np.interp(z, [chin - .5 * io, chin, lip - .05 * io, lip + .1 * io], [0, 1, .15, 0])
+    p[:, 2] += amount * .17 * io * raise_ * front
+    nose = np.exp(-((z - (eyes[2] - .68 * io)) / (.24 * io)) ** 2) * np.exp(-(x / (.42 * io)) ** 4)
+    p[:, 2] -= amount * .025 * io * nose * front
+    p[:, 2] -= amount * .32 * io * soft(z, chin - 1.5 * io, chin - .1 * io)
+
+
+def long_hair(head, body, place, root):
+    """Long loose hair: three shells of fine strands hanging from the crown to below the shoulders."""
     from mathutils.bvhtree import BVHTree
-    skin = [f for kind, f, _ in head.faces if kind == 'head']
-    tree = BVHTree.FromPolygons([tuple(v) for v in head.points], skin)
-    eye, lip = head.bones['LEye'], head.bones['MBottomLip']
-    unit = eye[2] - lip[2]
+    rng = np.random.default_rng(5)
+    tails = loose_tails(head)
+    trees = [BVHTree.FromPolygons([tuple(v) for v in head.points], [f for kind, f, _ in head.faces if kind == 'head' and f[0] not in tails]),
+             BVHTree.FromPolygons([tuple(v) for v in body.points], [f for kind, f, _ in body.faces if kind == 'body'])]
+    skull = head.joint('head') + np.array([0, .01, .06])
+    top, chin = head.points[:, 2].max(), head.bones['MBottomLip'][2]
+    eye = head.bones['LEye'][2]
+    bottom = chin - .24
+    rows, cols = 60, 96
     points, faces, uvs = [], [], []
-
-    def surface_at(side, y, z):
-        hit = tree.ray_cast((side * .3, y, z), (-side, 0, 0))[0]
-        return abs(hit[0]) if hit else 0
-
-    for side in (-1, 1):
-        for n, (back, drop, wide) in enumerate(((.62, .95, .3), (.8, 1.3, .34))):
-            start, rows, cols = len(points), 12, 5
-            top, low = eye[1] + unit * back, eye[1] + unit * (back - .02)
-            temple = surface_at(side, top, eye[2] + unit * .75)
-            jaw = surface_at(side, low, lip[2] + unit * .2)
-            for j in range(rows):
-                t = j / (rows - 1)
-                z = eye[2] + unit * (.85 - (drop + .85) * t)
-                for i in range(cols):
-                    s = i / (cols - 1) - .5
-                    y = top + (low - top) * t + unit * s * wide * (1 - .3 * t)
-                    # Hang from the temple, curve over the cheek and swing free below it.
-                    out = temple + (jaw - temple) * t + unit * (.03 + .1 * math.sin(math.pi * min(1, t * 1.15)) + .035 * (1 - 4 * s * s))
-                    points.append((side * max(out, surface_at(side, y, z) + unit * .025), y, z))
-                    uvs.append(((n + (0 if side < 0 else 2) + .5 + s) / 4, .5 - t * .5))
-            for j in range(rows - 1):
-                for i in range(cols - 1):
-                    a = start + j * cols + i
-                    faces.append([a, a + 1, a + cols + 1, a + cols])
-    mesh = bpy.data.meshes.new('meiLocks')
+    size = 1024
+    x, y = grid(np.zeros((size, size, 4), dtype=np.float32))
+    for layer, offset in enumerate((.002, .006, .011)):
+        start = len(points)
+        radius = np.zeros((rows, cols))
+        for j in range(rows):
+            t = j / (rows - 1)
+            z = top - .004 + (bottom - top) * t ** 1.3
+            # the opening for the face: narrow at the parting, widest at the cheeks, closing over the shoulders
+            open_ = np.interp(z, [bottom, chin - .05, chin + .03, eye, eye + .032, eye + .058, eye + .08, top], [42, 50, 58, 56, 50, 40, 27, 8])
+            open_ = np.radians(open_ + 3 * (layer - 1))
+            for i in range(cols):
+                th = open_ + (2 * np.pi - 2 * open_) * i / (cols - 1)
+                way = np.array([np.sin(th), -np.cos(th), 0])
+                eyeline = np.array([skull[0], skull[1], min(z, top - .006)])
+                reach = 0
+                for n_, tree in enumerate(trees):
+                    hit = tree.ray_cast(tuple(eyeline + way * .14), tuple(-way), .14)[0]
+                    if hit is not None:
+                        reach = max(reach, .14 - np.linalg.norm(np.array(hit) - (eyeline + way * .14)) + .01 * n_)
+                reach = min(reach + offset, .112)
+                if j:
+                    reach = max(reach, radius[j - 1, i] - .0012)
+                else:
+                    reach *= .5
+                radius[j, i] = reach
+        for _ in range(8):
+            radius[1:-1] = np.maximum(radius[1:-1], (radius[:-2] + radius[2:] + radius[1:-1] * 2) / 4)
+            radius[:, 1:-1] = np.maximum(radius[:, 1:-1], (radius[:, :-2] + radius[:, 2:]) / 2)
+        for j in range(rows):
+            t = j / (rows - 1)
+            z = top - .004 + (bottom - top) * t ** 1.3
+            open_ = np.radians(np.interp(z, [bottom, chin - .05, chin + .03, eye, eye + .032, eye + .058, eye + .08, top], [42, 50, 58, 56, 50, 40, 27, 8]) + 3 * (layer - 1))
+            for i in range(cols):
+                th = open_ + (2 * np.pi - 2 * open_) * i / (cols - 1)
+                r = radius[j, i] + (.0035 * np.sin(i * .55 + layer * 2 + j * .2) + .002 * np.sin(i * 1.7 + j * .11)) * t ** .7
+                points.append((skull[0] + np.sin(th) * r, skull[1] - np.cos(th) * r, z))
+                u = i / (cols - 1)
+                uvs.append(((layer + .004 + .992 * u) / 3, 1 - t))
+        for j in range(rows - 1):
+            for i in range(cols - 1):
+                a = start + j * cols + i
+                faces.append([a, a + 1, a + cols + 1, a + cols])
+    # Strand picture: one third of the width for each shell, inner shells fuller.
+    fine = rng.random(size)
+    lock = rng.random(size)
+    wave = x * size + 3.5 * np.sin(y * 9 + x * 40) * y
+    column = np.clip(wave, 0, size - 1).astype(int)
+    strand = fine[column]
+    clump = np.interp(wave / 9, np.arange(size), lock)
+    shell = np.minimum((x * 3).astype(int), 2)
+    end = .76 + .22 * clump + .16 * (strand - .5)
+    alpha = (y < end).astype(np.float32)
+    alpha *= 1 - (strand < np.array([.02, .1, .24])[shell]) * soft(y, .12, .35)
+    alpha *= 1 - (clump < .3) * soft(y, .55, .8) * (shell > 1)
+    across = (x * 3) % 1
+    edge = np.minimum(across, 1 - across) / .992
+    wisp = rng.random(size)[np.clip((wave * 1.7).astype(int) % size, 0, size - 1)]
+    alpha *= 1 - (wisp < .75 * (1 - soft(edge, 0, .09)))
+    alpha *= soft(across, 0, .03 + .05 * np.clip(y * 2, 0, 1)) * (1 - soft(across, .92, .995))
+    broad = np.interp(wave / 34, np.arange(size), rng.random(size))
+    shade = .016 + .07 * strand ** 2 + .045 * broad + .02 * clump + .11 * np.exp(-((y - .15 - .04 * broad) / .045) ** 2) * (.3 + .7 * strand)
+    out = np.empty((size, size, 4), dtype=np.float32)
+    out[:, :, :3] = shade[:, :, None] * np.array([1, .86, .79])
+    out[:, :, 3] = alpha
+    look = material('Hair', to_image('meilong', out, size), None, True, .6)
+    mesh = bpy.data.meshes.new('meiLong')
     mesh.from_pydata([tuple(v) for v in place(np.array(points))], [], faces)
-    layer = mesh.uv_layers.new(name='UVMap')
+    layer_ = mesh.uv_layers.new(name='UVMap')
     for loop in mesh.loops:
-        layer.data[loop.index].uv = uvs[loop.vertex_index]
+        layer_.data[loop.index].uv = uvs[loop.vertex_index]
     mesh.polygons.foreach_set('use_smooth', [True] * len(faces))
     mesh.materials.append(look)
-    obj = bpy.data.objects.new('meiLocks', mesh)
+    obj = bpy.data.objects.new('meiLong', mesh)
     bpy.context.collection.objects.link(obj)
     obj.parent = root
     obj.vertex_groups.new(name='mei_head').add(list(range(len(points))), 1, 'REPLACE')
@@ -327,9 +416,9 @@ def wrapped(name, picture):
     return out
 
 
-def painted_eye(picture):
+def painted_eye(picture, own='eye'):
     """Swap the bright stock eyeball for the painted one."""
-    eye = bpy.data.images.load(str(Path(__file__).with_name('eye.webp')))
+    eye = bpy.data.images.load(str(Path(__file__).with_name(own + '.webp')))
     w, h = eye.size
     pixels = np.empty(w * h * 4, dtype=np.float32)
     eye.pixels.foreach_get(pixels)
@@ -508,7 +597,7 @@ def unprinted(pixels):
 # Resting eyelid closure, lip alignment in guide heights and strand length in metres.
 portraits = {
     'keeper': (.20, .008, .012), 'barber': (.115, .003, .017),
-    'customer': (.105, .004, .013), 'mei': (.065, 0, .010),
+    'customer': (.105, .004, .013), 'mei': (-.055, 0, .010),
     'mum': (.105, .002, .018), 'porter': (.115, .003, .016),
     'clerk': (.13, .002, .019), 'elder': (.18, .004, .011),
     'surgeon': (.14, .004, .011), 'patient': (.105, .003, .015), 'nurse': (.12, .002, .016), 'boy': (.07, 0, .008),
@@ -565,7 +654,7 @@ for name, who in PEOPLE.items():
     bpy.ops.object.mode_set(mode='OBJECT')
 
     # Uncle Keung has short hair, so drop the long tail.
-    parts, tails = {}, loose_tails(head) if name == 'keeper' else set()
+    parts, tails = {}, loose_tails(head) if name in ('keeper', 'mei') else set()
     collar = head.joint('neck')[2] - .01
     for kind, f, t in head.faces:
         if kind == 'body':
@@ -583,11 +672,34 @@ for name, who in PEOPLE.items():
             continue
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
-    picture = painted_eye(picture)
+    picture = painted_eye(picture, 'mei-eye' if name == 'mei' else 'eye')
     # Subtract the resting closure from the blink target to avoid overclosing.
     head.points += lid * head.move(*SHAPES['blink'])
     if name == 'mei':
         relief = flat_forehead(relief)
+        reshape(head)
+        gx, gy = grid(picture)
+        pale = (gy < .215) & (np.abs(gx - .5) < .2) & (picture[:, :, 1] > picture[:, :, 2] * 1.12) & (picture[:, :, 0] > .45)
+        keep = soft(gy + .5 * (gx - .5) ** 2, .13, .17)
+        top = (gy < .175) & (np.abs(gx - .5) < .2)
+        skin_tone = cheek(picture)
+        picture[top, :3] = picture[top, :3] * keep[top][:, None] + np.array([.07, .055, .05]) * (1 - keep[top])[:, None]
+        # orange cast round the eyes back to the cheek's own colour, keeping light and shade
+        around = sum(1 - soft(np.hypot((gx - at) / .075, (gy - .278) / .05), .5, 1.1) for at in (.43, .57))
+        inner = sum(1 - soft(np.hypot((gx - at) / .036, (gy - .287) / .016), .8, 1.1) for at in (.43, .57))
+        weight = np.clip(around - inner, 0, 1)[:, :, None] * .75
+        rgb = picture[:, :, :3]
+        lum = rgb.mean(axis=2, keepdims=True)
+        picture[:, :, :3] = rgb * (1 - weight) + np.clip(lum * skin_tone / skin_tone.mean() * 1.03, 0, 1) * weight
+        # thin mesh lines left on the temples
+        high = picture[:, :, :3].copy()
+        for axis in (0, 1):
+            high = np.maximum.reduce([np.roll(high, s, axis) for s in range(-4, 5)])
+        low = high
+        for axis in (0, 1):
+            low = np.minimum.reduce([np.roll(low, s, axis) for s in range(-4, 5)])
+        side = (soft(np.abs(gx - .5), .092, .11) * (1 - soft(np.abs(gx - .5), .19, .22)) * soft(gy, .2, .23) * (1 - soft(gy, .38, .42)))[:, :, None]
+        picture[:, :, :3] = picture[:, :, :3] * (1 - side) + low * side
     # Keep painted pigment out of the tangent normals. The shader adds pores and folds.
     bumps = to_image(name + 'headbumps', relief, 1024 if PHONE else 2048, True)
     face = to_image(name + 'head', picture, picture.shape[0])
@@ -612,8 +724,8 @@ for name, who in PEOPLE.items():
         hair = material('Hair', to_image('meifringe', fringe(), 1024), None, True, .6)
         build(name, 'Fringe', hair, head, over, place, root, False)
         head.points = saved
-        side_locks(head, hair, place, root)
-    print('STRANDS', name, grow(name, head, picture, place, root, 1650 if PHONE or '--clinic' in args else 3800, hair_length))
+        long_hair(head, body, place, root)
+    print('STRANDS', name, grow(name, head, picture, place, root, 500 if name == 'mei' else 1650 if PHONE or '--clinic' in args else 3800, hair_length))
     if who['body']:
         cloth = to_image(name + 'body', dyeable({'boy': unprinted, 'patient': socked}.get(name, lambda p: p)(body.image('body')), [who['top'], who['bottom']], skin), 1024)
         folds = to_image(name + 'folds', body.image('body', 'normal'), 1024, True)

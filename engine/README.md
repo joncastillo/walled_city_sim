@@ -54,7 +54,7 @@ Drawing less
 - areas.ts: picks the areas a phone can hold before anything is built, then builds and lets go of areas during play.
 - ready-made/: the world as finished pieces, made at a release and loaded by phones. make.ts writes them: still.ts
   holds everything still, spots.ts finds where she can walk, sight.ts what is seen from there, divide.ts which parts go
-  together, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
+  together, trim.ts leaves out detail too fine to see, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
   brings what moves. simple.ts shows a simple street with one picture until a piece arrives, and rough.ts and
   blocks.ts plain boxes where a release has no simple street.
 - squeezed-picture.ts: packs pictures into the graphics card's own format while the game loads, an eighth of the memory. It first draws two known pictures, and is off where they come out wrong.

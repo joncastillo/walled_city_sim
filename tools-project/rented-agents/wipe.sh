@@ -7,7 +7,7 @@ for f in /workspace/fable/tx2.env /workspace/helper/*.env /root/.claude.json /ro
   [ -f "$f" ] && { shred -u "$f" 2>/dev/null || rm -f "$f"; }
 done
 find /workspace/claude-fable /root/.claude /workspace/helper -type f 2>/dev/null | head -5000 | xargs -r -d '\n' shred -u 2>/dev/null
-rm -rf /workspace/claude-fable /root/.claude /workspace/helper /workspace/fable /workspace/out /root/.gitconfig /root/.config/gh /root/.cache /tmp/claude* /tmp/*.md 2>/dev/null
+rm -rf /workspace/claude-fable /root/.claude /workspace/helper /workspace/fable /root/.kowloon-contribute /workspace/out /root/.gitconfig /root/.config/gh /root/.cache /tmp/claude* /tmp/*.md 2>/dev/null
 # Any file that still holds a token string is deleted too.
 found=$(timeout 100 grep -rIlE "sk-ant-[a-z0-9]+-[A-Za-z0-9_-]{30,}" /workspace /root /tmp 2>/dev/null | grep -v "^/root/wipe.sh$")
 n=0; [ -n "$found" ] && { n=$(echo "$found" | wc -l); echo "$found" | xargs -r -d '\n' shred -u 2>/dev/null; }

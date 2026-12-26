@@ -6,7 +6,6 @@ import { barePressed, handTone, leatherShoes } from './finish'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../engine/quality'
-import meiHead from '../mei/mei-head.glb?url'
 import customerHead from '../worker/customer-head.glb?url'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -65,14 +64,10 @@ export async function loadClinicCast() {
 }
 
 // Heads made from one person's own reference picture. Only that person is given one; others built from the same
-// cast figure keep the cast's head.
-export const ownHeads: { mei?: T.Group, customer?: T.Group } = {}
+// cast figure keep the cast's head. Mei's head is painted on the cast figure itself (people.py).
+export const ownHeads: { customer?: T.Group } = {}
 async function loadOwnHeads(loader: GLTFLoader) {
-  const [mei, client] = await Promise.all([
-    ownHeads.mei ?? loader.loadAsync(textureURL('mei-head.glb', meiHead)).then(asset => asset.scene),
-    ownHeads.customer ?? loader.loadAsync(textureURL('customer-head.glb', customerHead)).then(asset => asset.scene),
-  ])
-  Object.assign(ownHeads, { mei, customer: client })
+  ownHeads.customer ??= (await loader.loadAsync(textureURL('customer-head.glb', customerHead))).scene
 }
 
 const wind = { value: 0 }
@@ -85,16 +80,6 @@ function breeze(material: T.Material) {
   }
 }
 
-// A lighter fringe for Mei: strands thin out towards the tips and a soft gap opens just left of centre.
-function airyFringe(material: T.Material) {
-  material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      float tipFade = smoothstep(.07,.23,vMapUv.y);
-      float strand = fract(sin(floor(vMapUv.x * 520.) * 91.7) * 4375.5);
-      float gap = (1. - smoothstep(.0,.045,abs(vMapUv.x - .445))) * smoothstep(.1,.2,vMapUv.y);
-      diffuseColor.a *= (1. - tipFade * .55 * step(strand,.55)) * (1. - gap * .7) * (1. - .25 * tipFade);`)
-  }
-}
 
 function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   // Blender numbers repeated names, such as Hair.001.
@@ -104,7 +89,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
-  if (slot === 'Head') { copy.color.set(name === 'mei' ? '#e8dcd4' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
+  if (slot === 'Head') { copy.color.set(name === 'mei' ? '#b9b095' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
   // Uncle Keung's hands are seen close by candle light: keep them the tone of his face.
   if (slot === 'Limbs' && name === 'keeper') { copy.color.set('#c6b2a6'); copy.specularIntensity = .2 }
@@ -147,11 +132,17 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   if (clothes.skin) (skinTone as T.Color | null)?.multiply(new T.Color(...clothes.skin))
   original.traverse(shared => {
     if (!(shared instanceof T.Mesh)) return
-    // Mei's own head brings its own long hair, so the cast's fringe and side locks stay off.
-    if (own && /^mei(Fringe|Locks)$/.test(shared.name)) return
     const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
     const look = dress(part.material, clothes, name)
-    if (name === 'mei' && part.name === 'meiFringe') airyFringe(look)
+    // Cut-out strands: sorted by depth, so layers of long hair never show the wrong one on top.
+    if (name === 'mei' && part.name === 'meiLong' && look instanceof T.MeshPhysicalMaterial) {
+      look.transparent = false
+      look.depthWrite = true
+      look.alphaTest = .5
+      look.alphaToCoverage = true
+      look.specularIntensity = .1
+      look.roughness = .6
+    }
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
@@ -163,7 +154,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
       look.specularIntensity = cloth ? .12 : .21
-      if (!cloth) look.color.set('#c9bfaf')
+      if (!cloth) look.color.set('#a19781')
       else look.roughness = .86
     }
     // Stationary characters retain their soft reflected fill.

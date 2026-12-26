@@ -74,6 +74,28 @@ head and keeps only a 1024 px picture and the moved points (about 0.14 MB), in `
 - Render every new face on a head before keeping it: the flat picture hides white patches, stripes and dark necks.
 - Then check in the game that it arrives. A studio render does not test which seat gets which face.
 
+### Mei
+
+Made this way on 2026-12-27, on Rocketbox's Female_Child_01. The picture
+alone was not enough for a likeness; these were also needed:
+
+- Guide: paint the blond hairline dark and remove the doubled brows. Add
+  grain, then strengths 0.55 to 0.68 give a photograph, not a painting.
+- Painting: take the painted fringe off the forehead, draw soft brows and
+  take out some yellow before aligning.
+- No `mei-skin.webp`. The old whole-head painting left mesh lines.
+- `reshape` in people.py narrows the cheeks and jaw and shortens the chin.
+  Compare face widths and heights with the chosen picture, not by eye.
+- `mei-eye.webp` is her own hazel eye. `long_hair` hangs her hair and
+  `fringe` draws her bangs. Her skin colour is set in index.ts.
+- Speech and blink come from the cast head. Check both after any shape change.
+
+The one-off painting scripts are not in git; they are in `.local/mei7` of the
+`faces_metahuman_sonnet` worktree.
+
+Open: the hair does not move in the wind, shows thin gaps at the shoulders
+and looks flat; the hairline corners are soft wedges.
+
 ### Rebuild the cast
 
 These commands maintain the existing Rocketbox assets. Export custom heads
@@ -90,7 +112,8 @@ For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds s
 
 ## A face with a reference picture
 
-Owner's choice, 2026-12-26. Tried on Mei only. Nothing is in the game.
+Owner's choice, 2026-12-26. Tried on Mei only, then dropped for her: she is
+made as [a new face](#mei). Nothing from this trial is in the game.
 
 | View | State |
 | --- | --- |
