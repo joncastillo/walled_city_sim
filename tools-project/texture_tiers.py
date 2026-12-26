@@ -115,6 +115,12 @@ def generate():
                 if path.suffix == '.glb' and target.stat().st_size == len(original) and target.read_bytes() == original:
                     continue
                 variants[tier] = target.name
+            # A phone shows this one near the player (engine/sharp-pictures.ts). The original is small enough as it is.
+            if 'low' in variants and 'mid' not in variants and path.suffix != '.glb':
+                target = cache / f'sharp-{sha256(original).hexdigest()[:20]}{path.suffix}'
+                if not target.exists():
+                    target.write_bytes(original)
+                variants['sharp'] = target.name
             files[key] = variants
     return files
 

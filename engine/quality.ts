@@ -3,7 +3,7 @@
 // The lighter choices for phones (lightGraphics, bareUpstairs, paintLimit) are set here too.
 import { lessRoom } from './device-room.ts'
 
-declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low', string>>>
+declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low'|'sharp', string>>>
 export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
 export let desktopHigh = false

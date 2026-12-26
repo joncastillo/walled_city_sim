@@ -301,7 +301,11 @@ test('sharper view protects detail under load and scales up at a steady 30 fps',
   const scale = phoneScale(false,true)
   assert.equal(scale.ratio,1.5)
   assert.equal(scale.maxPixels,1500000)
-  for (let i=0;i<50;i++) scale.sample(80)
+  // Frames that are quicker at the smaller size keep it.
+  const run = time => { for (let past=0;past<time;) { const ms = 40*scale.ratio; past += ms; scale.sample(ms) } }
+  run(1100)
+  assert.equal(scale.ratio,1.25)
+  run(3000)
   assert.equal(scale.ratio,1.25)
   for (let i=0;i<400;i++) scale.sample(33.3)
   assert.equal(scale.ratio,2)
@@ -347,8 +351,19 @@ test('resolution waits for uploads before increasing but can still fall', () => 
   const scale = phoneScale(false,true)
   for (let i=0;i<300;i++) scale.sample(20,true)
   assert.equal(scale.ratio,1.5)
-  for (let i=0;i<50;i++) scale.sample(50,true)
+  for (let i=0;i<20;i++) scale.sample(50,true)
   assert.equal(scale.ratio,1.25)
+})
+
+test('the sharp view returns when a smaller picture is no quicker, and tries again later', () => {
+  const scale = phoneScale(false,true)
+  const small = seconds => { let n = 0; for (let i=0;i<seconds*20;i++) { scale.sample(50); if (scale.ratio === 1.25) n++ } return n }
+  assert.equal(small(1),1)
+  assert.equal(small(2),19)
+  assert.equal(scale.ratio,1.5)
+  assert.equal(small(28),0)
+  assert.ok(small(5) > 0)
+  assert.equal(scale.ratio,1.5)
 })
 
 test('compact skin weights stay readable for picking after upload', async () => {

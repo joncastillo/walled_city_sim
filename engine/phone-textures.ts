@@ -65,8 +65,9 @@ export function fitTextures(scene: T.Object3D, limit = 512, safe = false, paintL
       materials.add(skin)
       if (safe && skin instanceof T.MeshStandardMaterial) {
         // Custom shaders still reference their samplers even on a phone.
-        if (skin.normalMap) skin.normalMap = fallbackMap('normal')
-        if (skin.roughnessMap) skin.roughnessMap = fallbackMap('rough')
+        // Those that are fetched when seen take little room (sharp-pictures.ts), so they stay.
+        if (skin.normalMap && !skin.normalMap.userData.inView) skin.normalMap = fallbackMap('normal')
+        if (skin.roughnessMap && !skin.roughnessMap.userData.inView) skin.roughnessMap = fallbackMap('rough')
         skin.bumpMap = null
       }
       for (const value of Object.values(skin)) {

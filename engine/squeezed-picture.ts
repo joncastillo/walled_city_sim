@@ -81,8 +81,10 @@ void main() {
 const cover = `#version 300 es
 void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }`
 
-function chip() {
-  const gl = document.createElement('canvas').getContext('webgl2', { antialias: false, depth: false })
+// Null where the graphics card does not know the format. Works in a worker as well.
+export function squeezer() {
+  const sheet = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas')
+  const gl = (sheet as HTMLCanvasElement).getContext('webgl2', { antialias: false, depth: false })
   // A card without this format cannot draw from the blocks.
   if (!gl?.getExtension('WEBGL_compressed_texture_etc')) return null
   // three.js is not used for the squeezing: a context of its own is thrown away with all that it held.
@@ -120,7 +122,7 @@ function chip() {
 // One picture from strips that lie under each other. Sides are whole blocks of 4 points. One strip at a time is held in full.
 // Gives null where the graphics card does not know the format.
 export async function squeezedPictures(lists: string[][], spaces: T.ColorSpace[]) {
-  const own = chip()
+  const own = squeezer()
   if (!own) return null
   const out: T.CompressedTexture[] = []
   for (const [i, strips] of lists.entries()) {

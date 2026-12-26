@@ -181,8 +181,9 @@ export async function start() {
   // ?parts keeps the records for a script that studies the scene of a phone.
   if (safe && !mode && !query.has('studyCapture') && !query.has('parts')) forgetParts()
   // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the
-  // loading screen, to compare.
-  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512)
+  // loading screen, to compare. On a phone those near the player get sharper ones; ?sharp=off leaves them.
+  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') 
+    fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512, safe && query.get('sharp') !== 'off')
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
