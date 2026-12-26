@@ -45,8 +45,8 @@ WebGPU at `/?engine=webgpu&textures=high&loading=full` on a desktop. It uses
 the original source assets and checked-in bakes. The separate chunk-based
 alley and Unreal clients use the [exported world](chunks.md).
 
-The native trial ports the High lens, baked diffuse lighting, sky, and some
-shop and building material effects. Remaining GLSL materials and shader
+The native trial ports the High lens, baked diffuse lighting, sky, street
+wear and some shop and building material effects. Remaining GLSL materials and shader
 patches still need to be ported. The trial skips remaining GLSL-only draws
 and counts them. Scene assets are shared, but
 the current native preview has visible gaps and is not a quality-matched port.

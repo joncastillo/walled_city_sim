@@ -1,4 +1,5 @@
 import type { MeshStandardMaterial } from 'three'
+import { groundWear, wallWear } from './native-lane-wear'
 import type { MeshStandardNodeMaterial, NodeMaterial } from 'three/webgpu'
 import {
   Fn, attribute, cameraProjectionMatrix, float, materialEmissive, materialOpacity, materialReference, mix,
@@ -48,7 +49,12 @@ function steam(node: NodeMaterial) {
 }
 
 export function nativeMaterial(node: NodeMaterial, material: MeshStandardMaterial) {
-  if (material.customProgramCacheKey() === 'stove-steam') steam(node)
+  const key = material.customProgramCacheKey()
+  if (key === 'stove-steam') steam(node)
+  if ('roughnessNode' in node) {
+    if (key.includes('lane-ground')) groundWear(node as MeshStandardNodeMaterial)
+    if (key.includes('lane-walls')) wallWear(node as MeshStandardNodeMaterial)
+  }
   if (material.userData.glowInColour && 'emissiveNode' in node) {
     const lit = node as MeshStandardNodeMaterial
     lit.emissiveNode = Fn(({ object }) => {

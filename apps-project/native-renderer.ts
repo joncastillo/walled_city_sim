@@ -102,7 +102,7 @@ export function materialCoverage(scene: Scene) {
       continue
     }
     if (material.onBeforeCompile === stockHook) continue
-    let key = material.customProgramCacheKey().replace(/-surface-bake$/, '')
+    let key = material.customProgramCacheKey().replace(/-surface-bake$/, '').replace(/lane-(?:ground|walls)$/, '')
     if (material.userData.glowInColour) key = key.replace(/^glow-in-colour/, '')
     if (key === stockHook.toString() || key === 'stove-steam' ||
         (material.userData.libraryWear && /^b1-library-[\w-]+$/.test(key))) continue
