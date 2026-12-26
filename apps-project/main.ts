@@ -496,7 +496,7 @@ export async function start() {
     if (query.has('stats')) Object.assign(window, { kowloonPictures: pictureInfo })
   }
   // What does not move is not worked out again each frame. ?rest=off works everything out, to compare.
-  if (!native && !matchedDraw && !mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene)
+  if (!matchedDraw && !mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene, !native)
   progress(99, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.
