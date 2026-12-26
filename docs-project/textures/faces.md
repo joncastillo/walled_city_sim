@@ -346,3 +346,51 @@ What a trial on the old resident of 8/F showed (2026-12-26, not in the game):
   [Choose the tool](#choose-the-tool).
 - Join the head to the body, and size the textures for desktop and phone.
 - Hair is lumpy where the hairstyle is complex.
+
+## A child's head from a chosen portrait (Mei trial, 2026-12-26)
+
+Preview only. Nothing is in the game. The owner has not accepted the face.
+
+### Two approaches
+
+| | Stock head, repainted | Portrait head |
+|---|---|---|
+| Shape | The game's head, pushed to match face points seen from the front | The 3D head Hunyuan3D made from the portrait |
+| Depth of nose, lids, lips, cheeks | Mostly the stock head's | Taken from the portrait |
+| Blink and talk | Kept | Lost; must be rebuilt |
+| Owner's verdict | "looks like an alien, our approach isnt working" | "way better but doesnt look like her still"; looks older |
+
+### What the trial showed
+
+- A small distance between face points (under 1% of eye spacing) does not mean a
+  likeness. It only measures where points sit from the front.
+- Judge the face large, beside the portrait, in the game's shader. Small pictures
+  and a flat preview hid bad eyes, lips and ears.
+- On the stock head, moving points one by one made ragged lids and parted lips.
+  Smooth moves over the stock head's own detail fixed both.
+- Painting the eyes onto the stock eyeball lost the lid fold and gave a blank
+  stare. The portrait head keeps them.
+- Eye size drives age. In the portrait head the eye openings came out 17% less
+  open and 6% narrower than in the chosen picture, and the face looked older.
+  Measure both before showing a child's face.
+- A depth map baked from the shape made creases under the eyes. Pores only was
+  clean. The game does not read a separate shine map.
+- Long hair as bare strands looks like wire. See-through locks look better, but
+  are still a flat black mass with a jagged fringe.
+- The old head scale for Mei, `bones.head.scale.set(.955, 1, .975)` in
+  [people/index.ts](../../components/characters/people/index.ts), narrows any new
+  head. Remove it when a new head goes in.
+- Own hair with see-through texture needs `dress()` in the same file to keep
+  `alphaTest`.
+
+### Still to do
+
+1. Open and enlarge the eyes to the chosen picture, then ask the owner.
+2. Give the portrait head blinking and talking.
+3. Paint the sides, clean the neck join, improve the hair.
+4. Put it in the game and check it there. Then the child's clothes of 1989-90.
+
+The trial scripts and pictures are private, in `.local/mei4` and `.local/mei5` of
+the `faces_metahuman_sonnet` worktree. They are not in git, so deleting that
+worktree loses them. A rigged child head bought or made elsewhere (for example
+with MakeHuman) is the other route the owner raised; none has been tried.
