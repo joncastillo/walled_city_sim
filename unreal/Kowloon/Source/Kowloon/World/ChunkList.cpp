@@ -33,6 +33,7 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid()) return false;
 	const TArray<TSharedPtr<FJsonValue>>* Chunks = nullptr, * Lamps = nullptr;
 	if (!Root->TryGetArrayField(TEXT("chunks"), Chunks)) return false;
+	Root->TryGetStringField(TEXT("assetRevision"), Out.AssetRevision);
 	for (const TSharedPtr<FJsonValue>& One : *Chunks)
 	{
 		const TSharedPtr<FJsonObject> From = One->AsObject();

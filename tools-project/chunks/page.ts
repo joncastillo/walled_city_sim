@@ -3,7 +3,7 @@ import { collect, type Cell } from './collect.ts'
 import { writeGlb, type Part } from './glb.ts'
 import { leadMap, lightPlacing, placing, type Look } from './look.ts'
 import { merge } from './merge.ts'
-import { pictureFile, type Save } from './pictures.ts'
+import { hex, pictureFile, type Save } from './pictures.ts'
 import { lightsOf } from './lights.ts'
 
 // Writes the standing scene out as chunks: one binary glTF file for each cube of the world, the pictures they share,
@@ -63,7 +63,9 @@ async function writeCell(cell: Cell, save: Save) {
     }
     return { shape, material }
   })
-  const bytes = writeGlb(parts, await describe(groups.map(group => group.look), save)), file = 'chunks/' + cell.id + '.glb'
+  const bytes = writeGlb(parts, await describe(groups.map(group => group.look), save))
+  const hash = hex(await crypto.subtle.digest('SHA-256', bytes as BufferSource))
+  const file = 'chunks/' + cell.id + '-' + hash + '.glb'
   await save(file, bytes)
   return { id: cell.id, file, bytes: bytes.length, triangles: cell.triangles, box: [min, max] }
 }

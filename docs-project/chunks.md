@@ -25,7 +25,7 @@ Run the tests with `node --experimental-strip-types --test tools-project/chunks/
 | File | Holds |
 | --- | --- |
 | `manifest.json` | The list of chunks, the lamps, the sun and the start |
-| `chunks/X_Y_Z.glb` | Everything that stands still in one cube of the world |
+| `chunks/X_Y_Z-HASH.glb` | Everything that stands still in one cube of the world, named after its contents |
 | `pictures/HASH.png` | One picture, named after its contents and shared by chunks |
 
 Units are metres with y up, as in the web game and in glTF. The world is cut into cubes of 8 m. A thing belongs
@@ -35,12 +35,12 @@ A chunk is a binary glTF 2.0 file with one mesh. Each part of the mesh is one lo
 world metres: no node moves them. Numbers are 32-bit. Pictures are named by address (`../pictures/HASH.png`).
 A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and `extras.lamp` marks a bulb or sign.
 A surface with an authored lightmap has `extras.light` with the texture index and gain. Its coordinates are in
-`TEXCOORD_1`. In Unreal, `-WebBakes` displays this baked diffuse light where it is available.
+`TEXCOORD_1`. Unreal displays this baked diffuse light where it is available. `-NoWebBakes` turns it off for comparisons.
 
 `manifest.json`:
 
-    { "version": 1, "cell": 8,
-      "chunks": [{ "id": "0_0_-1", "file": "chunks/0_0_-1.glb", "bytes": 1, "triangles": 1, "box": [[x, y, z], [x, y, z]] }],
+    { "version": 1, "assetRevision": "SHA-256 of the manifest before adding this field", "cell": 8,
+      "chunks": [{ "id": "0_0_-1", "file": "chunks/0_0_-1-HASH.glb", "bytes": 1, "triangles": 1, "box": [[x, y, z], [x, y, z]] }],
       "lamps": [{ "at": [x, y, z], "color": [r, g, b], "strength": candela, "reach": metres, "fill": false, "room": true }],
       "sun": { "at": [x, y, z], "toward": [x, y, z], "color": [r, g, b], "strength": 1 },
       "start": { "at": [x, y, z], "yaw": radians } }
@@ -51,7 +51,6 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 
 - People, animals and objects that are moved while drawing, such as the flyover. Sprites, lines and points.
 - Wear and dirt that a patched shader paints, bump maps and reflection maps.
-- A tint given to one copy of a repeated mesh.
 - Pictures are plain PNG, and shapes are not packed. A full export is many GB.
 
 ## Unreal game
@@ -59,3 +58,7 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 The project is in `unreal/Kowloon/`. It has no map and no models of its own. On an empty map it makes a sky, reads
 `manifest.json` from the server named in `Config/DefaultGame.ini`, and keeps the chunks within 60 m of the player
 standing. See [the Unreal notes](../unreal/Kowloon/README.md) to build and run it.
+
+Unreal checks the server's manifest when entering the map. It stores the downloaded GLBs and pictures in
+`Saved/ChunkCache` by asset revision. The next visit reads cached files from disk. A new revision fetches the files
+it needs again. Unreal still builds render and collision data from those files when it loads a chunk.

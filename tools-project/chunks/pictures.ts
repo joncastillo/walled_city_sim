@@ -37,7 +37,7 @@ export function greyShade(pixels: Uint8ClampedArray) {
   }
 }
 
-const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
+export const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
 const files = new Map<string, Promise<string | undefined>>(), saved = new Set<string>()
 
 // The file name of a map's picture under pictures/, saving it first if this is its first use.

@@ -58,6 +58,7 @@ void AChunkStreamer::BeginPlay()
 			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Self->StartupError);
 			return;
 		}
+		Self->Pictures->AssetRevision = Self->Chunks.AssetRevision;
 		// -At=X,Y,Z,YAW,PITCH starts her elsewhere, in the web game's metres and radians, so that both can show one view.
 		FString Place;
 		TArray<FString> Numbers;
@@ -132,7 +133,7 @@ void AChunkStreamer::Bring(int32 Index)
 	States[Index] = EState::Coming;
 	Coming++;
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
-	FetchFile(Server + Chunks.Chunks[Index].File, [Self, Index](bool bOk, const TArray<uint8>& Bytes)
+	FetchAsset(Server + Chunks.Chunks[Index].File, Chunks.AssetRevision, [Self, Index](bool bOk, const TArray<uint8>& Bytes)
 	{
 		if (!Self.IsValid()) return;
 		if (!bOk) return Self->Failed(Index, TEXT("it did not arrive"));

@@ -4,13 +4,25 @@
 import { chromium } from 'playwright'
 import { build } from 'esbuild'
 import { createServer } from 'node:http'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const options = Object.fromEntries(process.argv.slice(2).map(word => word.replace(/^--/, '').split('=')))
 const { out = '.local/chunks/world', host = '9333', cell = '8', start = 'arrival', radius } = options
 const here = dirname(fileURLToPath(import.meta.url)), folder = resolve(out)
+
+async function publish(path, contents) {
+  const staging = path + '.' + randomUUID() + '.tmp'
+  await mkdir(dirname(path), { recursive: true })
+  try {
+    await writeFile(staging, contents)
+    await rename(staging, path)
+  } finally {
+    await rm(staging, { force: true })
+  }
+}
 
 // The page sends each finished file here. Only plain names under the output folder are taken.
 const plain = /^(chunks|pictures)\/[\w.-]+$/
@@ -20,9 +32,13 @@ const inbox = createServer(async (request, answer) => {
   if (request.method !== 'POST' || !plain.test(name)) return answer.writeHead(400).end()
   const parts = []
   for await (const part of request) parts.push(part)
-  await mkdir(dirname(join(folder, name)), { recursive: true })
-  await writeFile(join(folder, name), Buffer.concat(parts))
-  answer.writeHead(200).end()
+  try {
+    await publish(join(folder, name), Buffer.concat(parts))
+    answer.writeHead(200).end()
+  } catch (error) {
+    console.error('Could not publish ' + name, error)
+    answer.writeHead(500).end()
+  }
 })
 await new Promise(done => inbox.listen(0, '127.0.0.1', done))
 const saveTo = 'http://127.0.0.1:' + inbox.address().port + '/'
@@ -43,9 +59,9 @@ try {
     if (line) console.log(line)
   }, 5000)
   const world = await page.evaluate(request => window.__chunks.run(request), { cell: Number(cell), around, start, saveTo })
-  clearInterval(told)
-  await mkdir(folder, { recursive: true })
-  await writeFile(join(folder, 'manifest.json'), JSON.stringify(world))
+    .finally(() => clearInterval(told))
+  const assetRevision = createHash('sha256').update(JSON.stringify(world)).digest('hex')
+  await publish(join(folder, 'manifest.json'), JSON.stringify({ ...world, assetRevision }))
   const megabytes = Math.round(world.chunks.reduce((sum, chunk) => sum + chunk.bytes, 0) / 2 ** 20)
   console.log(world.chunks.length + ' chunks, ' + megabytes + ' MB of shapes, ' + world.lamps.length + ' lamps, in ' +
     Math.round((Date.now() - began) / 1000) + ' s, written to ' + folder)

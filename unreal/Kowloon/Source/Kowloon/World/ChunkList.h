@@ -28,6 +28,7 @@ struct FChunkLamp
 
 struct FChunkList
 {
+	FString AssetRevision;
 	TArray<FChunkEntry> Chunks;
 	TArray<FChunkLamp> Lamps;
 	bool bHasSun = false;
