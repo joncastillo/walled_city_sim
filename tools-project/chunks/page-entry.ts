@@ -21,7 +21,7 @@ export async function run({ cell, around, start, saveTo }: Request) {
   const notes: string[] = []
   page.__chunkNotes = notes
   const save = async (name: string, bytes: Uint8Array) => {
-    const answer = await fetch(saveTo + '?name=' + encodeURIComponent(name), { method: 'POST', body: bytes })
+    const answer = await fetch(saveTo + '?name=' + encodeURIComponent(name), { method: 'POST', body: new Blob([bytes as BlobPart]) })
     if (!answer.ok) throw Error('Could not save ' + name)
   }
   // The game's own list of places to start from. Its address is kept in a variable so the bundler leaves it alone.
