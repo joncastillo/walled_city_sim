@@ -44,6 +44,21 @@ export function piercedPlate(thick: number) {
   return new T.ExtrudeGeometry(plate, { depth: thick, bevelEnabled: false, curveSegments: lightGraphics ? 3 : 5 })
 }
 
+// The raised moulding round each square: a narrow frame standing just proud of the plate and clear of the cuts.
+export function piercedBeads() {
+  const frames = Array.from({ length: headCells }, (_, k) => {
+    const rect = <P extends T.Path>(path: P, x: number, y: number, to: number, up: number) => {
+      path.moveTo(x, y); path.lineTo(to, y); path.lineTo(to, up); path.lineTo(x, up); path.closePath()
+      return path
+    }
+    const low = cell * k
+    const frame = rect(new T.Shape(), 7, low + 5, headWide - 7, low + cell - 5)
+    frame.holes.push(rect(new T.Path(), 12.5, low + 10.5, headWide - 12.5, low + cell - 10.5))
+    return frame
+  })
+  return new T.ExtrudeGeometry(frames, { depth: .0022, bevelEnabled: false })
+}
+
 // The pressed square round each star, and the paint rubbed thin and rusted at the lips of the cuts. The
 // context is scaled by the caller to the panel's own units (the pattern is the same either way up).
 export function headPaint(c: CanvasRenderingContext2D, r: () => number) {
