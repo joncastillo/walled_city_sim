@@ -329,6 +329,8 @@ function footShade(o: T.Group, wide: number, x: number, y: number, out: number, 
     ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(.12, '#000'); ends.addColorStop(.88, '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)')
     c.fillStyle = ends; c.fillRect(0, 0, 256, 64)
   })
+  // Without this the dark top row is filtered into the outer edge and draws a line across the paving.
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
   const shade = new T.Mesh(new T.PlaneGeometry(wide, out), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
   shade.rotation.x = -Math.PI / 2
   shade.position.set(x, y, z + out / 2)
@@ -456,6 +458,7 @@ function lattice(o: T.Group) {
 
 function shutter(o: T.Group) {
   named(fitted(o, 1.24, 2.5, .12, g => rollerShutter(g, { width: .66, height: 1.86, gate: .2, compact: true })), { sign: 'lane-sign-world-dental', board: 'lane-sign-chan-dentist' })
+  footShade(o, 1.12, 0, .006, .2, .03)
 }
 
 // The folding gate and the post with its drain pipe, side by side as in the photo.
