@@ -1,0 +1,59 @@
+# World in chunks
+
+This branch is a fork that adds a second client: an Unreal Engine 5.8 game with ray tracing. Both clients are meant
+to fetch the same world from a server, piece by piece, as the player walks.
+
+The web game builds the world in TypeScript when the page opens. An export step writes that world out once, as files.
+
+    web game (TypeScript)  --export-->  chunk files  --server-->  Unreal game
+                                                              \->  web client (not built yet)
+
+## Make and serve the chunks
+
+1. Start a dev server: `npx vite --port 5391 --strictPort`.
+2. Build the scene once and keep it open: `node tools-project/chunks/host.mjs http://127.0.0.1:5391`.
+   It prints "ready" after about nine minutes. It uses the graphics card and several GB of memory.
+3. Export: `node tools-project/chunks/export.mjs --radius=40`. Leave out `--radius` for the whole world.
+   `--start=NAME` picks a start from `world/kowloon/starts.ts` (`arrival` if left out).
+4. Serve: `node tools-project/chunks/serve.mjs`. The world is then at `http://127.0.0.1:5392/`.
+
+The files go to `.local/chunks/world/`. They are large and are not kept in Git.
+Run the tests with `node --experimental-strip-types --test tools-project/chunks/chunks.test.mjs`.
+
+## Format
+
+| File | Holds |
+| --- | --- |
+| `manifest.json` | The list of chunks, the lamps, the sun and the start |
+| `chunks/X_Y_Z.glb` | Everything that stands still in one cube of the world |
+| `pictures/HASH.png` | One picture, named after its contents and shared by chunks |
+
+Units are metres with y up, as in the web game and in glTF. The world is cut into cubes of 8 m. A thing belongs
+to the cube that holds the middle of its box, so a chunk's `box` in the list can reach past its cube.
+
+A chunk is a binary glTF 2.0 file with one mesh. Each part of the mesh is one look (material). Points are already in
+world metres: no node moves them. Numbers are 32-bit. Pictures are named by address (`../pictures/HASH.png`).
+A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and `extras.lamp` marks a bulb or sign.
+
+`manifest.json`:
+
+    { "version": 1, "cell": 8,
+      "chunks": [{ "id": "0_0_-1", "file": "chunks/0_0_-1.glb", "bytes": 1, "triangles": 1, "box": [[x, y, z], [x, y, z]] }],
+      "lamps": [{ "at": [x, y, z], "color": [r, g, b], "strength": candela, "reach": metres, "fill": false }],
+      "sun": { "at": [x, y, z], "toward": [x, y, z], "color": [r, g, b], "strength": 1 },
+      "start": { "at": [x, y, z], "yaw": radians } }
+
+Colours are linear. `fill` marks a lamp that stands in for sky light in the web game.
+
+## Left out for now
+
+- People, animals and anything else the game marks as live. Sprites, lines and points.
+- Wear and dirt that a patched shader paints, bump maps, baked light maps and reflection maps.
+- A tint given to one copy of a repeated mesh.
+- Pictures are plain PNG, and shapes are not packed. A full export is many GB.
+
+## Unreal game
+
+The project is in `unreal/Kowloon/`. It has no map and no models of its own. On an empty map it makes a sky, reads
+`manifest.json` from the server named in `Config/DefaultGame.ini`, and keeps the chunks within 60 m of the player
+standing. See [the Unreal notes](../unreal/Kowloon/README.md) to build and run it.

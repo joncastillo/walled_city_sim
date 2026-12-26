@@ -1,0 +1,82 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { collect } from './collect.ts'
+import { lookOf } from './look.ts'
+import { merge } from './merge.ts'
+import { writeGlb } from './glb.ts'
+
+const whole = (geometry, matrix = new T.Matrix4()) => ({ geometry, matrix, start: 0, count: geometry.index.count })
+
+test('pieces are joined in world metres and share corners', () => {
+  const plane = new T.PlaneGeometry(2, 2), moved = new T.Matrix4().makeTranslation(10, 0, 0)
+  const shape = merge([whole(plane), whole(plane, moved)], {})
+  assert.equal(shape.position.length / 3, 8)
+  assert.equal(shape.index.length, 12)
+  assert.deepEqual(shape.min, [-1, -1, 0])
+  assert.deepEqual(shape.max, [11, 1, 0])
+  assert.equal(shape.uv, undefined)
+})
+
+test('a mirrored piece is listed the other way round', () => {
+  const plane = new T.PlaneGeometry(2, 2), mirror = new T.Matrix4().makeScale(-1, 1, 1)
+  const plain = merge([whole(plane)], {}), turned = merge([whole(plane, mirror)], {})
+  assert.deepEqual([...turned.index.slice(0, 3)], [plain.index[0], plain.index[2], plain.index[1]])
+  // Its face still looks the same way: a mirror across x leaves a normal along z alone.
+  assert.equal(turned.normal[2], 1)
+})
+
+test('a flipped picture has its texture coordinates turned over', () => {
+  const plane = new T.PlaneGeometry(2, 2), same = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+  const kept = merge([whole(plane)], { uv: { matrix: same, flip: false } })
+  const turned = merge([whole(plane)], { uv: { matrix: same, flip: true } })
+  assert.equal(turned.uv[1], 1 - kept.uv[1])
+  const twice = merge([whole(plane)], { uv: { matrix: [2, 0, 0, 0, 2, 0, 0, 0, 1], flip: false } })
+  assert.equal(Math.max(...twice.uv), 2)
+})
+
+test('a chunk file is valid binary glTF', () => {
+  const shape = merge([whole(new T.BoxGeometry(1, 1, 1))], {}), file = writeGlb([{ shape, material: 0 }], { materials: [{}] })
+  const view = new DataView(file.buffer), words = view.getUint32(12, true)
+  assert.equal(view.getUint32(0, true), 0x46546c67)
+  assert.equal(view.getUint32(8, true), file.length)
+  assert.equal(words % 4, 0)
+  const json = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + words)))
+  assert.equal(json.accessors[0].count, 24)
+  assert.equal(json.buffers[0].byteLength, view.getUint32(20 + words, true))
+  assert.equal(file.length, 28 + words + json.buffers[0].byteLength)
+})
+
+test('looks come out in glTF words', () => {
+  const glass = lookOf(new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5 }))
+  assert.equal(glass.unlit, true)
+  assert.equal(glass.alpha, 'BLEND')
+  assert.equal(glass.color[3], .5)
+  const bright = { emissive: '#ffffff', emissiveIntensity: 3 }
+  const leaf = lookOf(new T.MeshStandardMaterial({ alphaTest: .4, transparent: true, side: T.DoubleSide, ...bright }))
+  assert.equal(leaf.alpha, 'MASK')
+  assert.equal(leaf.doubleSided, true)
+  assert.deepEqual(leaf.emissive, [3, 3, 3])
+  assert.equal(lookOf(new T.ShaderMaterial()), undefined)
+})
+
+test('the scene is sorted into cubes, by look, without what is live or hidden', () => {
+  const root = new T.Group(), paint = new T.MeshStandardMaterial({ color: '#804020' }), box = new T.BoxGeometry(1, 1, 1)
+  const add = (x, more = {}) => root.add(Object.assign(new T.Mesh(box, paint), more)).children.at(-1).position.set(x, .5, 0)
+  add(1)
+  add(2)
+  add(20)
+  add(3, { visible: false })
+  add(4)
+  root.children.at(-1).userData.live = true
+  const copies = new T.InstancedMesh(box, paint, 2)
+  copies.setMatrixAt(0, new T.Matrix4().makeTranslation(5, .5, 0))
+  copies.setMatrixAt(1, new T.Matrix4().makeTranslation(21, .5, 0))
+  root.add(copies)
+  const cells = collect(root, 8)
+  assert.deepEqual([...cells.keys()].sort(), ['0_0_0', '2_0_0'])
+  const near = cells.get('0_0_0')
+  assert.equal(near.groups.size, 1)
+  assert.equal([...near.groups.values()][0].pieces.length, 3)
+  assert.equal(near.triangles, 36)
+})

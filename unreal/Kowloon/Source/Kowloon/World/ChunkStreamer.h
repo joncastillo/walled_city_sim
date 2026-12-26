@@ -1,0 +1,71 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "World/ChunkList.h"
+#include "ChunkStreamer.generated.h"
+
+struct FGlbFile;
+struct FMeshDescription;
+class UMaterialInterface;
+class UPictureStore;
+class UStaticMeshComponent;
+
+// Keeps the part of the world near the player standing. It reads the server's list of chunks, fetches the ones that
+// come within reach and lets go of the ones left behind.
+UCLASS()
+class AChunkStreamer : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AChunkStreamer();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Seconds) override;
+
+	// Centimetres from the player to the nearest side of a chunk's box.
+	UPROPERTY(EditAnywhere, Category = "Chunks")
+	float LoadWithin = 6000.f;
+
+	UPROPERTY(EditAnywhere, Category = "Chunks")
+	float DropBeyond = 7500.f;
+
+	// The player is let go once every chunk this near the start stands, so that there is ground to stand on.
+	UPROPERTY(EditAnywhere, Category = "Chunks")
+	float StartWithin = 1200.f;
+
+	// How many chunks may be on the way at the same time.
+	UPROPERTY(EditAnywhere, Category = "Chunks")
+	int32 AtOnce = 3;
+
+	DECLARE_MULTICAST_DELEGATE_OneParam(FListRead, const FChunkList&);
+	FListRead OnListRead;
+	FSimpleMulticastDelegate OnStartReady;
+
+	bool IsStartReady() const { return bStartReady; }
+	int32 StandingCount() const;
+
+private:
+	enum class EState : uint8 { Away, Coming, Here, Failed };
+
+	void Bring(int32 Index);
+	using FShape = TSharedPtr<FMeshDescription>;
+	void Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FString& Why);
+	void Stand(int32 Index, const FMeshDescription& Shape, const TArray<UMaterialInterface*>& Surfaces);
+	void Drop(int32 Index);
+	void Failed(int32 Index, const FString& Why);
+	FVector Viewer() const;
+
+	FString Server;
+	FChunkList Chunks;
+	TArray<EState> States;
+	int32 Coming = 0;
+	bool bListRead = false;
+	bool bStartReady = false;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> Standing;
+
+	UPROPERTY()
+	TObjectPtr<UPictureStore> Pictures;
+};

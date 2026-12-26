@@ -1,0 +1,30 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UObject/Object.h"
+#include "PictureStore.generated.h"
+
+class UTexture2D;
+
+// Fetches the pictures chunks point at and keeps one texture for each, however many chunks use it.
+UCLASS()
+class UPictureStore : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	// The server's root, ending in a slash.
+	FString Server;
+
+	// Calls 'Then' on the game thread with the texture, or with null when the picture could not be had.
+	// 'bColour' says the picture holds colours for the eye; shapes and roughness are kept as plain numbers.
+	void Want(const FString& Address, bool bColour, bool bRepeat, TFunction<void(UTexture2D*)> Then);
+
+private:
+	void Arrived(const FString& Key, UTexture2D* Picture);
+
+	UPROPERTY()
+	TMap<FString, TObjectPtr<UTexture2D>> Ready;
+
+	TMap<FString, TArray<TFunction<void(UTexture2D*)>>> Waiting;
+};
