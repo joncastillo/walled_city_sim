@@ -26,8 +26,9 @@ const PICKS_MOST = 200
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
 // An older helper sends no sign of life. A task in its hands counts as running this long after its last step.
-// A newer helper that fell silent this long was cut off without a goodbye, and its tasks go back to the queue.
-const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 15
+// A newer helper that fell silent this long was cut off or has stopped, and its tasks go back to the queue. The
+// time lets a person whose computer restarted or lost power start the helper again and keep the task.
+const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 19
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
@@ -469,12 +470,11 @@ async function alive(request, env, who, now) {
   return json({ held: Boolean(await env.DB.prepare("select 1 from tasks where id=? and contributor=? and state='claimed'").bind(task, who.id).first()) })
 }
 
-// A helper that stops hands back the tasks it held. That does not count against the tasks.
-async function bye(env, who) {
-  await env.DB.batch([
-    env.DB.prepare('update contributors set seen=null, session=null, session_at=null where id=?').bind(who.id),
-    env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where contributor=? and state='claimed'").bind(who.id),
-  ])
+// A helper that stops shows as stopped at once, but keeps its task: closing the window and restarting the computer
+// send the same goodbye. Its last sign of life is put just far enough back, so the task goes to someone else
+// after SILENT_MINUTES less that, 15 minutes. The Stop button on the page hands it back at once.
+async function bye(env, who, now) {
+  await env.DB.prepare('update contributors set seen=? where id=?').bind(ago(now, ONLINE_MINUTES + 1), who.id).run()
   return json({})
 }
 
@@ -1357,7 +1357,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
     if (route === 'POST alive') return await alive(request, env, who, now)
-    if (route === 'POST bye') return await bye(env, who)
+    if (route === 'POST bye') return await bye(env, who, now)
     if (route === 'POST claim') return await claim(request, env, who, now)
     if (route === 'POST choices') return await choices(request, env, who, now)
     if (route === 'GET queue') return await dashboard(env, who, now)

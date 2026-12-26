@@ -88,6 +88,15 @@
   .film-terminal { @apply w-full max-w-[640px] rounded border border-line bg-black p-4 font-mono text-sm text-ivory; }
   .film-dot { @apply size-3 rounded-full bg-line hover:bg-muted; }
   .film-dot[aria-current="true"] { @apply bg-amber; }
+  /* A phone is too narrow for a wide frame: the scene gets a taller one, so that nothing is cut off at the top or
+     bottom. The steps sit two by two there, without arrows. */
+  @media (max-width: 40rem) {
+    .film { aspect-ratio: 3 / 4; }
+  }
+  @media (max-width: 64rem) {
+    .film .flow { @apply mt-0 grid grid-cols-2 gap-2; }
+    .film .flow > li::before { display: none; }
+  }
   .film .cue { opacity: 0; }
   .film .on .cue { animation: film-in 0.6s ease-out calc(var(--at) * 1s) forwards; }
   .film .on .cue.opacity-50 { animation-name: film-in-dim; }
