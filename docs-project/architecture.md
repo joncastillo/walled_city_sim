@@ -552,7 +552,8 @@ reports it.
 - Busy spots want more finished pieces than fit. What looks large from where
   she stands comes first (`looksSmall` in `engine/ready-made/index.ts`), and
   the rest stay plain boxes.
-- New meshes fade in (`engine/fade-in.ts`).
+- New small things fade in (`engine/fade-in.ts`). Walls and other broad things show
+  at once, so that nobody sees through them.
 - The next three finished pieces are put together before their turn, and all
   pictures of a piece are unpacked at once. One after another they took a
   frame each, so plain boxes stayed until she stood in front of them.
