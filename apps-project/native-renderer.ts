@@ -98,7 +98,8 @@ export function materialCoverage(scene: Scene) {
     if (material.onBeforeCompile === stockHook) continue
     let key = material.customProgramCacheKey().replace(/-surface-bake$/, '')
     if (material.userData.glowInColour) key = key.replace(/^glow-in-colour/, '')
-    if (key === stockHook.toString() || (material.userData.libraryWear && /^b1-library-[\w-]+$/.test(key))) continue
+    if (key === stockHook.toString() || key === 'stove-steam' ||
+        (material.userData.libraryWear && /^b1-library-[\w-]+$/.test(key))) continue
     patched++
     count(key.length < 90 ? key : material.name || material.type + ' shader patch')
   }

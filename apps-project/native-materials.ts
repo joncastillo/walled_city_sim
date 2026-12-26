@@ -1,8 +1,9 @@
 import type { MeshStandardMaterial } from 'three'
 import type { MeshStandardNodeMaterial, NodeMaterial } from 'three/webgpu'
 import {
-  Fn, float, materialEmissive, materialReference, mix, normalWorldGeometry, positionWorld,
-  texture, varyingProperty, vec3, vec4, vertexColor, wgsl, wgslFn,
+  Fn, attribute, cameraProjectionMatrix, float, materialEmissive, materialOpacity, materialReference, mix,
+  modelViewMatrix, normalWorldGeometry, positionLocal, positionWorld, texture, uniform, varying, varyingProperty,
+  vec2, vec3, vec4, vertexColor, wgsl, wgslFn,
 } from 'three/tsl'
 
 const libraryHash = wgsl(`
@@ -26,7 +27,28 @@ fn libraryNoise(p: vec3f) -> f32 {
 
 type LibraryWear = { scan: boolean, mean: number, wear: number, soil: number, dirt: number, chipped: boolean }
 
+function steam(node: NodeMaterial) {
+  const time = uniform(0).onRenderUpdate(() => performance.now() / 1000 % 3600)
+  const puff = attribute('puff', 'vec3'), seed = puff.z
+  const life = time.mul(.3).mul(seed.mul(7.3).fract().mul(.4).add(.8)).add(seed).fract()
+  node.vertexNode = Fn(() => {
+    const swayX = time.mul(.9).add(seed.mul(31)).add(life.mul(4)).sin().mul(.045)
+    const swayZ = time.mul(.7).add(seed.mul(17)).add(life.mul(3)).cos().mul(.035)
+    const x = swayX.add(seed.mul(13.1).fract().sub(.5).mul(.08))
+    const y = seed.mul(3.7).fract().mul(.14).add(.24)
+    const z = swayZ.add(seed.mul(9.7).fract().sub(.5).mul(.05))
+    const view = modelViewMatrix.mul(vec4(positionLocal.add(vec3(x, y, z).mul(life)), 1))
+    const roll = seed.mul(6.283).add(life.mul(seed.mul(5.1).fract().sub(.5)).mul(3))
+    const rotated = vec2(roll.cos().mul(puff.x).sub(roll.sin().mul(puff.y)),
+      roll.sin().mul(puff.x).add(roll.cos().mul(puff.y)))
+    return cameraProjectionMatrix.mul(vec4(view.xy.add(rotated.mul(life.mul(.062).add(.022))), view.zw))
+  })()
+  const fade = life.smoothstep(0, .14).mul(float(1).sub(life.smoothstep(.3, 1)))
+  node.opacityNode = materialOpacity.mul(varying(fade))
+}
+
 export function nativeMaterial(node: NodeMaterial, material: MeshStandardMaterial) {
+  if (material.customProgramCacheKey() === 'stove-steam') steam(node)
   if (material.userData.glowInColour && 'emissiveNode' in node) {
     const lit = node as MeshStandardNodeMaterial
     lit.emissiveNode = Fn(({ object }) => {
