@@ -25,6 +25,7 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 | `-LampGlow=TIMES` | Sets how much brighter lamp glass glows by night (20 if left out) |
 | `-Exposure=STOPS` | Makes the picture brighter or darker than the camera would choose |
 | `-Turn=DEGREES` | Faces another way at the start |
+| `-Walk=X,Z;X,Z` | Walks her along these points, logs the frame times, then quits |
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |
 
 Walk with WASD, look with the mouse, run with Shift, jump with Space, and press V for third person.

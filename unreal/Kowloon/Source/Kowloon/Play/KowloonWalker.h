@@ -29,6 +29,9 @@ public:
 	// Puts her feet at the start and lets her walk. Until then she hangs still, as there is no ground yet.
 	void Arrive(const FVector& Feet, float Yaw, float Pitch = 0.f);
 
+	// Walks and turns toward a point on the ground for one frame. Returns true once she is there.
+	bool StepToward(const FVector2D& Point, float Seconds);
+
 	// Centimetres a second.
 	UPROPERTY(EditAnywhere, Category = "Walker")
 	float WalkSpeed = 150.f;

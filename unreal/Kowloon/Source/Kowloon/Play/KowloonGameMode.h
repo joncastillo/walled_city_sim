@@ -10,7 +10,8 @@ class AKowloonSky;
 // Starts the game on an empty map: makes the sky and the chunk streamer, and lets the player walk once the ground
 // near the start has arrived. -Night on the command line starts at night with the lamps lit.
 // For checks, -Shot=FILE saves a picture once the chunks in reach stand, or -ShotAfter=SECONDS after
-// she arrives (60 if left out), and then quits.
+// she arrives (60 if left out), and then quits. -Walk=X,Z;X,Z sends her along those points instead, once the chunks
+// stand, writes how long the frames took to the log, and quits.
 UCLASS()
 class AKowloonGameMode : public AGameModeBase
 {
@@ -23,6 +24,8 @@ public:
 
 private:
 	void Arrive();
+	void StepWalk(float Seconds);
+	void TellFrames();
 
 	UPROPERTY()
 	TObjectPtr<AChunkStreamer> Streamer;
@@ -37,4 +40,11 @@ private:
 	// Seconds until the picture is taken, then until the game quits. Negative while not counting.
 	float ShotIn = -1.f;
 	float QuitIn = -1.f;
+
+	// The points still ahead on a -Walk, and what each frame of it took in milliseconds.
+	TArray<FVector2D> Ahead;
+	TArray<float> Frames;
+	bool bWalking = false;
+	// Seconds until the walk sets off, which gives the traced light time to settle.
+	float SetOffIn = 4.f;
 };

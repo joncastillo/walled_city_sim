@@ -165,6 +165,18 @@ void AKowloonWalker::Arrive(const FVector& Feet, float Yaw, float Pitch)
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 }
 
+bool AKowloonWalker::StepToward(const FVector2D& Point, float Seconds)
+{
+	const FVector2D Way = Point - FVector2D(GetActorLocation());
+	// Turning early rounds off the bends.
+	if (Way.Size() < 60.f) return true;
+	const FRotator Now = GetControlRotation();
+	const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+	if (AController* Mind = GetController()) Mind->SetControlRotation(FMath::RInterpTo(Now, FRotator(Now.Pitch, Yaw, 0), Seconds, 1.5f));
+	AddMovementInput(FVector(Way.GetSafeNormal(), 0.f));
+	return false;
+}
+
 void AKowloonWalker::Move(const FInputActionValue& Value)
 {
 	const FVector2D Push = Value.Get<FVector2D>();
