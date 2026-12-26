@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { forgetPicture, pictureAt } from '../view-pictures'
+import { forgetPicture, ownPicture, pictureAt } from '../view-pictures'
 import { gunzipSync } from 'three/addons/libs/fflate.module.js'
 import { isPacked } from '../packed-models'
-import { letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
+import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
 import { readValues, setValues } from './values'
@@ -57,7 +57,11 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
     // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
     if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
     if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
-    else if ('bytes' in from) texture.source = await decoded(from, over, new Uint8Array(file, base + from.start, from.bytes))
+    else if ('bytes' in from) {
+      const blob = new Blob([new Uint8Array(file, base + from.start, from.bytes)], { type: from.type }), small = () => decoded(blob, from.size, over)
+      texture.source = await small()
+      if (Math.max(...from.size) > far) ownPicture(texture, blob, over, small)
+    }
     texture.needsUpdate = true
     return texture
   }
@@ -177,7 +181,8 @@ export function forget(root: T.Object3D) {
   held.delete(root)
 }
 
-async function decoded(from: Extract<Picture, { bytes: number }>, over: boolean, bytes: Uint8Array<ArrayBuffer>) {
-  return new T.Source(await createImageBitmap(new Blob([bytes], { type: from.type }),
-    { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+async function decoded(blob: Blob, [wide, high]: [number, number], over: boolean) {
+  const part = Math.min(1, far / Math.max(wide, high)), side = (long: number) => Math.max(1, Math.round(long * part))
+  return new T.Source(await createImageBitmap(blob, { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none', ...part < 1 && { resizeWidth: side(wide), resizeHeight: side(high), resizeQuality: 'high' } }))
 }

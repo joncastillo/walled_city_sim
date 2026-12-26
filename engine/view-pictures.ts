@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { textureURL } from './quality'
 import { sceneImage } from './scene-image'
-import { sharpLevels, sharperFile, turnedOver, wearLevels } from './sharp-pictures'
-import type { Level } from './squeeze-worker'
+import { canSharpen, sharpLevels, sharperFile, turnedOver, wearLevels, type Levels } from './sharp-pictures'
 
 // Downloads a surface's picture only when the player gets to see it.
 //
@@ -19,8 +18,10 @@ declare const __TEXTURE_PREVIEWS__: Record<string, string> | undefined
 type Picture = {
   key: string, file: string, state: 'tiny' | 'asked' | 'full' | 'sharp'
   // Squeezed, once it was near enough. 'tried' is one that has no sharper picture, or is on its way to it.
-  levels?: Level[], tried?: boolean
+  levels?: Levels, tried?: boolean
   tiny: T.Source, wearers: Set<T.Texture>
+  // A painting that came inside a finished piece, whether it is turned over, and how to get its small copy again.
+  own?: { blob: Blob, over: boolean, small: () => Promise<T.Source> }
   // When something wearing it was last near or in view. 0 while no pass has found it on an object.
   last: number
 }
@@ -98,7 +99,25 @@ export function pictureAt(key: string, file: string) {
   return map.clone()
 }
 // For a texture that is not coming back.
-export function forgetPicture(map: T.Texture) { pictures.get(map)?.wearers.delete(map) }
+export function forgetPicture(map: T.Texture) {
+  const picture = pictures.get(map)
+  picture?.wearers.delete(map)
+  if (picture?.own && !picture.wearers.size) { all.delete(picture); blunt.delete(picture) }
+}
+// A painting that is there already, small. It gets all its points while she is near.
+export function ownPicture(map: T.Texture, blob: Blob, over: boolean, small: () => Promise<T.Source>) {
+  if (!sharpen) return
+  const picture: Picture = { key: '', file: '', state: 'full', tiny: map.source, wearers: new Set(), last: 0, own: { blob, over, small } }
+  all.add(picture)
+  wear(map, picture)
+}
+async function shrink(picture: Picture) {
+  picture.last = 0
+  const source = await picture.own!.small().catch(() => null)
+  if (!source) return
+  dress(picture, source, 'full')
+  picture.tried = false
+}
 
 function seen(map: T.Texture) {
   if (quiet) { glimpsed.add(map); return }
@@ -143,18 +162,18 @@ const blunt = new Map<Picture, number>()
 let sharpening = false
 function askSharper(picture: Picture, away: number) {
   if (!sharpen || picture.state !== 'full' || picture.tried) return
-  if (!sharperFile(picture.key)) picture.tried = true
+  if (picture.own ? !canSharpen() : !sharperFile(picture.key)) picture.tried = true
   else blunt.set(picture, Math.min(away, blunt.get(picture) ?? Infinity))
   sharpenNext()
 }
 function sharpenNext() {
   if (sharpening || !blunt.size) return
-  const [picture] = [...blunt].reduce((a, b) => b[1] < a[1] ? b : a), [map] = picture.wearers, file = sharperFile(picture.key)
+  const [picture] = [...blunt].reduce((a, b) => b[1] < a[1] ? b : a), [map] = picture.wearers, { own } = picture, file = own?.blob ?? sharperFile(picture.key)
   blunt.delete(picture)
   picture.tried = true
   if (!file || !map) return
   sharpening = true
-  sharpLevels(file, turnedOver(map)).then(levels => {
+  sharpLevels(file, own ? own.over : turnedOver(map)).then(levels => {
     sharpening = false
     if (levels && picture.state === 'full') {
       picture.levels = levels
@@ -237,7 +256,10 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
     if (waiting.length) return
     nextPass = now + 250
     for (const picture of all)
-      if ((picture.state === 'full' || picture.state === 'sharp') && picture.last && performance.now() - picture.last > keepMs) dress(picture, picture.tiny, 'tiny')
+      if ((picture.state === 'full' || picture.state === 'sharp') && picture.last && performance.now() - picture.last > keepMs) {
+        if (!picture.own) dress(picture, picture.tiny, 'tiny')
+        else if (picture.state === 'sharp') void shrink(picture)
+      }
   }
 }
 const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap']

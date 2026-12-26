@@ -44,7 +44,7 @@ function ready(map: T.Texture, file: string, color: boolean) {
 }
 
 export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal' | 'rough') {
-  if (lightGraphics && kind !== 'color') return fallbackMap(kind)
+  if (lightGraphics && !picturesInView() && kind !== 'color') return fallbackMap(kind)
   const file = name + '-' + kind
   if (!maps.has(file)) maps.set(file, worn(file, kind === 'color'))
   return maps.get(file)!

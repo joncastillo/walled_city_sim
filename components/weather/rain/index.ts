@@ -41,7 +41,7 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     drops.visible = amount > 0
     if (!drops.visible) return
     material.color.copy(clearRain).multiplyScalar(Math.max(rainLight.value, leastLight.value))
-    material.opacity = (sheltered ? .29 : .18) + .2 * amount
+    material.opacity = (sheltered ? .29 : .18) + .2 * amount + (sheltered ? 0 : .3 * leastLight.value)
     const gale = T.MathUtils.smoothstep(amount, .38, .62)
     material.opacity += .2 * gale
     const n = Math.min(paths.length, Math.ceil(count * amount * (1 + 3.6 * gale)))
