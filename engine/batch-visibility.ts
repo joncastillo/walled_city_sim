@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Occlusion } from './occlusion-cull'
 import type { Slice } from './shared-shapes'
+import { drawAhead } from './mirrors-ahead.ts'
 
 // Leaves out, for each view that is drawn, the objects that cannot show in it. The picture does not change.
 // Three.js only tests an object's ball against the edge of the picture. This file tests boxes, and knows more:
@@ -401,6 +402,7 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   const panels = wallVisibility(scene), reflection = reflectionView(), room = roomView(scene)
   const cull = hiddenCheck
   const { detail, levels, casters, actors, actorSlots, batches, batchSlots, fixed, cloth, unasked } = takeStock(scene, cull)
+  for (const pane of paneList) drawAhead(pane)
   const { strips, lookers } = wetStrips(scene, cull), glasses = mirrorPanes(scene, cull)
   // Every reader must be known here, or the strips are not used.
   const known = lookers.length === readers.length ? readers.length : -1

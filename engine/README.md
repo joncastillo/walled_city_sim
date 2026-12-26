@@ -21,8 +21,8 @@ Three.js calls `scene.onBeforeRender` before every view it draws: the player's v
 street's reflection. Several files put their own step there and keep the step that was there before. The game
 sets them up in this order, and each new one runs outside the ones before it:
 
-1. materials/wet.ts `paving`, while the street is built: draws the wet street's reflection
-   before the view starts, so the view does not stop halfway to draw it.
+1. mirrors-ahead.ts `mirrorsAhead`, while the street is built (materials/wet.ts `paving`): draws the wet street's
+   reflection and the mirrors before the view starts, so the view does not stop halfway to draw them.
 2. batch-visibility.ts `batchVisibility`: leaves out what cannot show. It asks the graphics card before the
    earlier step runs, and judges the answers after it.
 3. phone-start.ts `prepareView`, on the loading screen: holds back meshes that have not been sent to the
@@ -48,6 +48,7 @@ Drawing less
 - draw-order.ts: draws solid things with the same shader after each other, which costs the processor less.
 - shared-shapes.ts: puts the shapes of still meshes into shared lists, so those that look alike are drawn in one call.
 - mobile-lights.ts: keeps the number of lamps fixed, lighting those that matter most to the player.
+- mirrors-ahead.ts: draws each mirror just before the view that shows it, so that materials are not checked again.
 - reflection-format.ts: stores a reflection the way the screen is stored, so both use one shader.
 - device-room.ts: learns from one visit to the next how much of the world this phone can hold.
 - areas.ts: picks the areas a phone can hold before anything is built, then builds and lets go of areas during play.
