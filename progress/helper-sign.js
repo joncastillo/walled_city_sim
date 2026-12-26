@@ -7,12 +7,15 @@ const ART = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
   '<g class="hammer" stroke="currentColor" stroke-linecap="round"><path d="M6 24L19 11" stroke-width="3"/>' +
   '<rect x="14" y="7" width="12" height="6" rx="1.5" transform="rotate(45 20 10)" fill="currentColor" stroke="none"/></g>' +
   '<path class="spark" d="M29 20l2-2M30 23h2M27 18l1-3" stroke="#ffc17d" stroke-width="1.5" stroke-linecap="round"/>' +
-  '<circle class="lamp" cx="27.5" cy="5" r="3" fill="#6fd08c"/></svg>'
+  '<circle class="lamp" cx="27.5" cy="5" r="3" fill="#6fd08c"/>' +
+  // A broken link, shown only while the helper has lost its connection.
+  '<g class="cut" stroke="#ff6b5e" stroke-width="2.2" stroke-linecap="round"><path d="M3 9l4-4a3 3 0 014 4l-1 1M9 13l-1 1a3 3 0 01-4-4M3 3l12 12"/></g></svg>'
 
-export const helperState = helper => helper.paused ? 'resting' : helper.doing ? 'tapping' : 'waiting'
+export const helperState = helper => helper.lost ? 'lost' : helper.paused ? 'resting' : helper.doing ? 'tapping' : 'waiting'
 
 // What the helper is doing right now, for the line under the picture.
 export function helperNow(helper) {
+  if (helper.lost) return 'Lost its connection'
   if (helper.paused) return 'Paused'
   if (!helper.doing) return 'Waiting for a task'
   // The step comes in words such as 'Claude is at work'. An old helper does not send one.
@@ -28,14 +31,14 @@ export function helperArt(helper, size) {
 
 // The sign in the page header. It shows only while a helper is connected.
 export function headerSign(holder, helper) {
-  holder.hidden = !helper.online
-  if (!helper.online) return
+  holder.hidden = !helper.online && !helper.lost
+  if (holder.hidden) return
   // The model the task in hand is for, as the task names it: Sonnet, Astra or Fable.
   const model = helper.doing?.model ? helper.doing.model[0].toUpperCase() + helper.doing.model.slice(1) + ' helper' : 'Helper'
-  const words = helper.paused ? 'Your helper is connected and paused' : helper.doing ? model + ' at work on: ' + helper.doing.title : 'Your helper is connected and waiting for a task'
+  const words = helper.lost ? 'Your helper lost its connection. Its task is kept for it for ' + helper.keeps + ' minutes.' : helper.paused ? 'Your helper is connected and paused' : helper.doing ? model + ' at work on: ' + helper.doing.title : 'Your helper is connected and waiting for a task'
   // The picture is drawn again only when something changed, so the hammer does not start over at every reading.
   if (holder.dataset.words === words) return
   holder.dataset.words = words
   Object.assign(holder, { title: words, ariaLabel: words })
-  holder.replaceChildren(helperArt(helper, 30), make('span', 'hidden sm:inline', helper.paused ? 'Helper paused' : helper.doing ? model + ' at work' : 'Helper connected'))
+  holder.replaceChildren(helperArt(helper, 30), make('span', 'hidden sm:inline', helper.lost ? 'Helper disconnected' : helper.paused ? 'Helper paused' : helper.doing ? model + ' at work' : 'Helper connected'))
 }

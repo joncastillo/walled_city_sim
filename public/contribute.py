@@ -76,6 +76,8 @@ LIMITS = {}
 IN_HAND = {'task': ''}
 GIVEN_UP = threading.Event()
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
+# Finished work waits here until the site has it. SEND_MINUTES is how long a run keeps trying before it moves on.
+OUTBOX, SEND_MINUTES = HOME / 'outbox', 20
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
 Pictures, models and sound files are not in this copy, so do not look for them.
@@ -843,9 +845,46 @@ def tell(me, task, step):
         pass
 
 
+def deliver(me, task, minutes=0):
+    """Send saved work. While the network or the site is down it tries again for up to 'minutes', then leaves the work
+    saved: the next run sends it first. True when the site has it."""
+    patch, note = OUTBOX / (task + '.patch'), OUTBOX / (task + '.json')
+    until = time.time() + minutes * 60
+    while True:
+        try:
+            body = patch.read_bytes()
+            status, sent = call('POST', 'submit', me['token'], json.loads(note.read_text(encoding='utf-8')), {'patch': ('work.patch', body)} if body.strip() else {})
+            trouble = sent.get('error', '') if status == 429 or status >= 500 else ''
+        except Trouble as problem:
+            status, sent, trouble = 0, {}, str(problem).strip()
+            if not minutes:
+                raise
+        except FileNotFoundError:
+            return True      # another agent of this computer sent it
+        if status == 201:
+            patch.unlink(missing_ok=True)
+            note.unlink(missing_ok=True)
+            return True
+        if not trouble:
+            # The site refuses it, for example because someone else has the task now. Keep the work out of the way.
+            for one_file in (patch, note):
+                if one_file.exists():
+                    one_file.replace(one_file.with_name(one_file.name + '.refused'))
+            print('The work could not be sent: %s\nIt is kept in %s' % (sent.get('error'), OUTBOX))
+            return False
+        if time.time() >= until:
+            print('Still cannot send the work: %s\nIt is saved in %s and goes out first next time.' % (trouble, OUTBOX))
+            return False
+        print('Cannot send the work yet: %s\nIt is saved. Trying again in 30 seconds.' % trouble, flush=True)
+        time.sleep(30)
+
+
 def one(args, me, have, has):
     """Take one task and do it. Returns done, none (nothing to take), declined or failed."""
     global SAID
+    for note in sorted(OUTBOX.glob('*.json')):
+        if deliver(me, note.stem):
+            print('Sent the work saved from before. Thank you.')
     status, mine = call('GET', 'me', me['token'])
     mine = mine if status == 200 else {}
     TRUST['on'] = isinstance(mine, dict) and mine.get('trusted') is True
@@ -951,9 +990,12 @@ def one(args, me, have, has):
     link = push(branch) if not direct and patch.strip() else ''
     if link:
         fields['link'] = link
-    status, sent = call('POST', 'submit', me['token'], fields, {'patch': ('work.patch', patch)} if patch.strip() else {})
-    if status != 201:
-        stop('The work could not be sent: ' + sent['error'])
+    # The work is on disk before it is sent, so no network fault and no restart can lose it.
+    OUTBOX.mkdir(parents=True, exist_ok=True)
+    (OUTBOX / (task['id'] + '.patch')).write_bytes(patch)
+    (OUTBOX / (task['id'] + '.json')).write_text(json.dumps(fields), encoding='utf-8')
+    if not deliver(me, task['id'], SEND_MINUTES):
+        return 'failed'
     print('%s: %s tokens from %s, about US$%.2f at list prices. Thank you.' % ('Verdict sent (%s)' % verdict if checking else 'Sent for review', format(fields['tokens'], ','), used, cost))
     return 'done'
 
