@@ -7,6 +7,7 @@
 #include "Kowloon.h"
 #include "Async/Async.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -38,6 +39,9 @@ void AChunkStreamer::BeginPlay()
 		if (!bOk || !ReadChunkList(FString(Text.Length(), Text.Get()), Self->Chunks))
 		{
 			UE_LOG(LogKowloon, Error, TEXT("No chunk list at %smanifest.json. Is the chunk server running?"), *Self->Server);
+			// Without the list there is only an empty sky, so the player is told why.
+			const FString Help = TEXT("No world: nothing answers at ") + Self->Server + TEXT(". Start it with: node tools-project/chunks/serve.mjs");
+			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Help);
 			return;
 		}
 		Self->States.Init(EState::Away, Self->Chunks.Chunks.Num());

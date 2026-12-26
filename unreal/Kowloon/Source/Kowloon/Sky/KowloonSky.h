@@ -10,6 +10,7 @@ class USkyAtmosphereComponent;
 class USkyLightComponent;
 class UExponentialHeightFogComponent;
 class UPointLightComponent;
+class UPostProcessComponent;
 
 // The sun, the sky and the lamps. By day the sun and sky light the city and the lamps are off, as in the web game.
 // By night a faint moon stands in for the sun and every lamp from the chunk list is lit.
@@ -35,6 +36,13 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float LampGain = 1.f;
 
+	// Stops of brightness added to what the camera chooses by itself. -Exposure=STOPS on the command line overrides both.
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float DayExposure = 1.5f;
+
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float NightExposure = 0.f;
+
 private:
 	UPROPERTY()
 	TObjectPtr<UDirectionalLightComponent> Sun;
@@ -50,4 +58,8 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> Lamps;
+
+	// Applies to the whole world, not to a box.
+	UPROPERTY()
+	TObjectPtr<UPostProcessComponent> Grade;
 };

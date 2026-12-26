@@ -3,6 +3,8 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Misc/CommandLine.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 
@@ -24,6 +26,9 @@ AKowloonSky::AKowloonSky()
 	Haze = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Haze"));
 	Haze->SetupAttachment(RootComponent);
 	Haze->SetFogDensity(.004f);
+	Grade = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Grade"));
+	Grade->SetupAttachment(RootComponent);
+	Grade->bUnbound = true;
 }
 
 void AKowloonSky::Light(const FChunkList& List, bool bNight)
@@ -33,6 +38,11 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	Sun->SetWorldRotation(Travel.Rotation());
 	Sun->SetIntensity(bNight ? MoonStrength : SunStrength);
 	Sun->SetLightColor(bNight ? FLinearColor(.62f, .72f, 1.f) : FLinearColor(1.f, .96f, .88f));
+
+	float Exposure = bNight ? NightExposure : DayExposure;
+	FParse::Value(FCommandLine::Get(), TEXT("Exposure="), Exposure);
+	Grade->Settings.bOverride_AutoExposureBias = true;
+	Grade->Settings.AutoExposureBias = Exposure;
 
 	for (UPointLightComponent* Old : Lamps) if (Old) Old->DestroyComponent();
 	Lamps.Reset();

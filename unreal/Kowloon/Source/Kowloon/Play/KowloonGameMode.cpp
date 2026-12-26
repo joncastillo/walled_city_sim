@@ -34,7 +34,10 @@ void AKowloonGameMode::StartPlay()
 void AKowloonGameMode::Arrive()
 {
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
-	if (AKowloonWalker* Walker = Player ? Cast<AKowloonWalker>(Player->GetPawn()) : nullptr) Walker->Arrive(Start, StartYaw);
+	// -Turn=DEGREES faces her another way at the start, for pictures of more than one view.
+	float Turn = 0.f;
+	FParse::Value(FCommandLine::Get(), TEXT("Turn="), Turn);
+	if (AKowloonWalker* Walker = Player ? Cast<AKowloonWalker>(Player->GetPawn()) : nullptr) Walker->Arrive(Start, StartYaw + Turn);
 	if (Player) Player->SetInputMode(FInputModeGameOnly());
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	if (ShotFile.IsEmpty()) return;

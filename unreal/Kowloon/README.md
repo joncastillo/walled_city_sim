@@ -17,6 +17,8 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
+| `-Exposure=STOPS` | Makes the picture brighter or darker than the camera would choose |
+| `-Turn=DEGREES` | Faces another way at the start |
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |
 
 Walk with WASD, look with the mouse, run with Shift, jump with Space, and press V for third person.
