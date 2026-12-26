@@ -61,7 +61,19 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
   }
   const reader = { texture: (number: number) => textures[number], live }
 
-  const materials = contents.finishes.map(({ type, values, shader, uniforms, notes }: Finish) => {
+  // The same finish in many parts is one material: the renderer sets up a frame's materials one by one, and 2,300 things in
+  // the alley had 1,800 of them where 1,060 differ. '?finishes=own' gives each part its own again, to compare.
+  const looks: string[] = []
+  const materials = contents.finishes.map(finish => {
+    const look = apart ? String(made++) : JSON.stringify([finish, finish.shader !== undefined && contents.shaders[finish.shader].key],
+      (key, value) => key === 'shader' ? undefined : typeof value?.texture === 'number' ? names[value.texture] : value)
+    let one = alike.get(look)
+    if (!one) alike.set(look, one = { users: 0, material: materialOf(finish) })
+    one.users++
+    looks.push(look)
+    return one.material
+  })
+  function materialOf({ type, values, shader, uniforms, notes }: Finish) {
     const material: T.Material = finishes[type as FinishName].make()
     setValues(material, values, reader)
     if (notes) material.userData = readValues(notes, reader)
@@ -75,7 +87,7 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
       wearShader(material, once(key), once(vertex), once(fragment), own)
     }
     return material
-  })
+  }
 
   const nodes: T.Object3D[] = []
   for (const from of contents.nodes) {
@@ -110,7 +122,7 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
     if (from.tints) copies.instanceColor = new T.InstancedBufferAttribute(list(from.tints.numbers), from.tints.size)
     return copies
   }
-  held.set(nodes[0], names)
+  held.set(nodes[0], { names, looks })
   return nodes[0] as T.Group
 }
 
@@ -141,11 +153,20 @@ function live(name: string): T.IUniform {
 
 // Files that hold the same picture show one texture, which is sent to the graphics card once. Its points are given back
 // after that, so a second texture of the same points would come out black.
-const shared = new Map<string, { users: number, texture: Promise<T.Texture> }>(), held = new WeakMap<T.Object3D, string[]>()
+const shared = new Map<string, { users: number, texture: Promise<T.Texture> }>()
+// Materials by all that is said of them in the files. One goes with its last part, as its pictures do.
+const alike = new Map<string, { users: number, material: T.Material }>()
+const held = new WeakMap<T.Object3D, { names: string[], looks: string[] }>()
+const apart = new URLSearchParams(globalThis.location?.search).get('finishes') === 'own'
+let made = 0
 
 // For a part that was taken out of the scene. It is read from its file again when it returns.
 export function forget(root: T.Object3D) {
-  for (const name of held.get(root) ?? []) {
+  for (const look of held.get(root)?.looks ?? []) {
+    const one = alike.get(look)!
+    if (!--one.users) alike.delete(look)
+  }
+  for (const name of held.get(root)?.names ?? []) {
     const one = shared.get(name)!
     if (--one.users) continue
     shared.delete(name)
