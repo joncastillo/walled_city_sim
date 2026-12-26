@@ -11,6 +11,9 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { patch, tinSheet, type PatchKind } from './wall-patches'
 import { aged } from '../../../../materials/oxidation'
 import { halfWidth, laneStart } from '../../survey/map'
+import { street } from '../../survey/south'
+import { passageTips } from '../south/walk/plan'
+import { doorHead, doorWidth, houseDoors } from './residential-front'
 
 type Kind = PatchKind | 'iron'
 let count = 0
@@ -149,47 +152,90 @@ export function passageWalls(g: T.Group) {
     [-1, 2.1, 1.7, 'hollowblock', .9, 1.3, '#cfc6b8'], [-1, 3.3, .45, 'iron', 1.1, .85, '#8d857a'],
     [-1, 4.3, 2.35, 'oldhall', 1.0, .9, '#b9ae98'], [-1, 5.5, 1.15, 'stairplaster', 1.2, 1.5, '#a9a294'],
     [-1, 6.7, 2.55, 'hollowblock', .75, .7, '#b7a793'], [-1, 7.7, .6, 'lanefloor', 1.0, 1.0, '#b9b0a2'],
-    [-1, 8.4, 1.9, 'plaster', .8, 1.2, '#8f8676'], [1, 1.95, .8, 'gate', .6, 1.2, '#9c9288'],
+    [-1, 8.4, 1.9, 'plaster', .8, 1.2, '#8f8676'], [1, 1.95, .98, 'gate', .6, 1.2, '#9c9288'],
     [1, 3.9, 2.0, 'stairplaster', .9, 1.0, '#97907e'], [1, 4.55, .5, 'hollowblock', .8, .85, '#c4bbae'],
     [1, 5.7, 1.45, 'oldhall', 1.1, 1.7, '#c2b7a0'], [1, 8.15, 2.3, 'iron', .9, .8, '#b0a595'],
-    [1, 8.4, .55, 'plaster', .7, .9, '#7e776a'],
+    [1, 8.4, .82, 'plaster', .7, .9, '#7e776a'],
   ]
   const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
-  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(
-    kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : kind === 'hollowblock' ? bareBlock(width * .8, height * .8, 31 + i) : patch(kind, width, height, 31 + i * 17, tint, y),
-    kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
-  // Plaster that has dropped off lies crumbled along the foot of the wall under its patch.
-  scars.forEach(([side, x, , kind, width, , tint], i) => {
-    if (kind === 'iron' || kind === 'hollowblock' || !clear(side, x)) return
-    const bits = random(511 + i * 13), crumbs = new T.MeshStandardMaterial({ color: tint, roughness: .97, flatShading: true })
-    const stone = new T.DodecahedronGeometry(1, 0)
-    for (let k = 0; k < 16; k++) {
-      const size = k < 3 ? .022 + bits() * .022 : .005 + bits() * .012
+  // Each broken patch, with its outline, for the fallen pieces and cracks that belong to it.
+  const broken: { side: number, x: number, y: number, width: number, tint: string, rim: T.Vector2[] }[] = []
+  scars.forEach(([side, x, y, kind, width, height, tint], i) => {
+    if (!clear(side, x)) return
+    const scar = kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : kind === 'hollowblock' ? bareBlock(width * .8, height * .8, 31 + i) : patch(kind, width, height, 31 + i * 17, tint, y)
+    hang(tag(scar, kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y)
+    if (kind !== 'iron' && kind !== 'hollowblock') broken.push({ side, x, y, width, tint, rim: scar.userData.rim })
+  })
+  // The south wall is a house front: two doorways, and a skirting standing proud of its foot.
+  const doors = houseDoors(2.07, street.west, false)
+  const open = (side: number, x: number, y: number) =>
+    side > 0 && (y < .34 || (y < doorHead + .1 && doors.some(at => Math.abs(x - at) < doorWidth / 2 + .02)))
+  // Plaster that has dropped off lies crumbled along the foot of the wall under its patch: thin broken pieces,
+  // resting on the floor clear of the wall and the pipes.
+  const standing = [[-1, 2.45], [-1, 3.85], [-1, 3.98], [-1, 7.45], [1, 1.93]], lying: T.Box3[] = []
+  broken.forEach(({ side, x, width, tint }, i) => {
+    const bits = random(511 + i * 13)
+    const crumbs = new T.MeshStandardMaterial({ color: new T.Color(tint).multiplyScalar(.62), roughness: .97, flatShading: true })
+    for (let k = 0; k < 26; k++) {
+      const size = k < 3 ? .02 + bits() * .022 : .004 + bits() ** 2 * .013
+      const stone = new T.DodecahedronGeometry(size, 0), spot = stone.attributes.position
+      // Push the corners about, the same way wherever faces share one, so the piece stays closed.
+      const skew = bits() * 9
+      for (let v = 0; v < spot.count; v++) {
+        const by = 1 + .45 * Math.sin((spot.getX(v) * 3 + spot.getY(v) * 5 + spot.getZ(v) * 7) / size + skew)
+        spot.setXYZ(v, spot.getX(v) * by * 1.3, spot.getY(v) * by * .4, spot.getZ(v) * by)
+      }
+      stone.rotateX((bits() - .5) * .4).rotateY(bits() * 6.3).rotateZ((bits() - .5) * .4)
+      stone.computeVertexNormals()
+      stone.computeBoundingBox()
+      const bounds = stone.boundingBox!, at = x + (bits() - .5) * width * .85
+      const away = (side < 0 ? .006 : .024) + (side < 0 ? -bounds.min.z : bounds.max.z) + bits() ** 2 * .1
+      const lay = new T.Vector3(at, .0008 - bounds.min.y, side < 0 ? north + away : south - away)
+      // None lies against a pipe, under a heap of rubbish or through another piece.
+      if (standing.some(([wall, pipe]) => wall === side && Math.abs(pipe - at) < .13)) continue
+      if (passageTips.some(tip => tip.side === side && Math.abs(tip.x - at) < tip.length / 2 + .04)) continue
+      const room = bounds.clone().translate(lay)
+      if (lying.some(other => other.intersectsBox(room))) continue
+      lying.push(room)
       const crumb = new T.Mesh(stone, crumbs)
-      crumb.scale.set(size * (1 + bits()), size * .45, size * (.7 + bits()))
-      crumb.position.set(x + (bits() - .5) * width * .8, size * .3, side < 0 ? north + .012 + bits() ** 2 * .11 : south - .012 - bits() ** 2 * .11)
-      crumb.rotation.set((bits() - .5) * .5, bits() * 3, (bits() - .5) * .5)
+      crumb.position.copy(lay)
       g.add(tag(crumb, 'lane-patch-plaster'))
     }
   })
-  // Fine cracks run on from each broken patch into the coat round it.
-  const split = new T.MeshBasicMaterial({ color: '#241d14', transparent: true, opacity: .6, depthWrite: false })
-  scars.forEach(([side, x, y, kind, width, height], i) => {
-    if (kind === 'iron' || kind === 'hollowblock' || !clear(side, x)) return
-    const at = random(733 + i * 19)
-    for (let k = 0; k < 5; k++) {
-      let angle = k * 1.26 + at(), px = x + Math.cos(angle) * width * .36, py = y + Math.sin(angle) * height * .36
-      for (let n = 0; n < 8; n++) {
-        angle += (at() - .5) * 1.3
-        const long = .035 + at() * .045, nx = px + Math.cos(angle) * long, ny = py + Math.sin(angle) * long
-        const crack = new T.Mesh(new T.PlaneGeometry(long * 1.08, .0055 * (1 - n / 9)), split)
-        crack.position.set((px + nx) / 2, (py + ny) / 2, side < 0 ? north + .0025 : south - .0025)
-        crack.rotation.set(0, side < 0 ? 0 : Math.PI, side < 0 ? angle : Math.PI - angle)
-        if (ny > .02) g.add(tag(crack, 'lane-patch-plaster'))
-        px = nx
-        py = ny
+  // Cracks run on from corners of each break into the coat round it: one unbroken line, wandering, forking and
+  // thinning to nothing.
+  const split = new T.MeshBasicMaterial({ color: '#241d14', transparent: true, opacity: .68, depthWrite: false, side: T.DoubleSide })
+  broken.forEach(({ side, x, y, rim }, i) => {
+    const at = random(733 + i * 19), points: number[] = []
+    // A patch on the south wall is turned round, so its own left is the world's right.
+    const turn = side < 0 ? 1 : -1, z = side < 0 ? north + .0022 : south - .0022
+    const crack = (px: number, py: number, heading: number, steps: number, thick: number) => {
+      let angle = heading, last: number[] | undefined
+      for (let n = 0; n <= steps; n++) {
+        const half = thick * (1 - n / steps) + .00012
+        const ox = -Math.sin(angle) * half, oy = Math.cos(angle) * half
+        const here = [px - ox, py - oy, px + ox, py + oy]
+        if (open(side, px, py)) break
+        if (last) {
+          const [a, b, c, d] = last, [e, f, h, j] = here
+          points.push(a, b, z, e, f, z, h, j, z, a, b, z, h, j, z, c, d, z)
+        }
+        last = here
+        angle += (at() - .5) * 1.1 + (heading - angle) * .3
+        const long = .012 + at() * .024
+        px += Math.cos(angle) * long
+        py += Math.sin(angle) * long
+        if (py < .03) break
+        if (n === Math.floor(steps * .4) && thick > .0016) crack(px, py, angle + (at() < .5 ? .8 : -.8), Math.floor(steps * .45), thick * .5)
       }
     }
+    for (let k = 0; k < 4; k++) {
+      const from = rim[Math.floor((k + at() * .7) / 4 * rim.length)]
+      crack(x + turn * from.x, y + from.y, Math.atan2(from.y, turn * from.x) + (at() - .5) * .9, 9 + Math.floor(at() * 10), .0017 + at() * .0012)
+    }
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.add(tag(new T.Mesh(geometry, split), 'lane-patch-plaster'))
   })
   // [side, x, height, sheets, step along the wall] for each pasted cluster. The first stands clear of the pipe at 2.45.
   const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4, .215], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
