@@ -1,6 +1,7 @@
 import '../materials/grain'
-import { prepareView, warmShaders } from '../engine/phone-start'
+import { prepareView, soonSeen, warmShaders } from '../engine/phone-start'
 import { arrivals } from '../engine/arrivals'
+import { hideCovered } from '../engine/hide-covered'
 import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
 import { entities, forgetParts } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
@@ -11,6 +12,7 @@ import { picturesAhead } from '../engine/send-pictures'
 import { shareBuffers } from '../engine/shared-buffers'
 import { freeAtOnce } from '../engine/free-memory'
 import { limitShaders } from '../engine/old-shaders'
+import { shaderWait } from '../engine/shader-wait'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
@@ -217,7 +219,8 @@ export async function start() {
   const { draw, warm, target } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera),
-        warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, world, camera, null, told), target: null }
+        warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void, wanted?: (object: T.Object3D) => boolean) =>
+          shadersReady(renderer, world, camera, null, told, wanted), target: null }
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
   // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs-project/architecture.md).
@@ -271,7 +274,8 @@ export async function start() {
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
-      setRatio(Math.min(devicePixelRatio, adaptive.ratio))
+      setRatio(Math.min(devicePixelRatio, adaptive.ratio), adaptive.maxPixels)
+    scene.userData.sharpView = !!adaptive && adaptive.ratio >= 2
     if (viewScaling && previous && viewScaling.sample(document.hidden ? 0 : ms - previous, scriptMs, pace.frameMs))
       setRatio(fullRatio * viewScaling.share, fullPixels * viewScaling.share ** 2)
     measure?.begin()
@@ -383,16 +387,29 @@ export async function start() {
   }
   if (safe && !mode && !query.has('studyCapture')) {
     stepBegin('card', 'getting what you can see ready to draw')
+    // The shaders of what she sees and of what is near are handed over together, as the card builds them side by side. One
+    // view after another built them one at a time, and those around the corner only when she got there. The rest is built
+    // when it comes into view (engine/shader-wait.ts), as all of them would take a phone a minute longer.
+    const waits = query.get('shaderwait') !== 'off', near = Number(query.get('near') ?? 6)
+    if (waits) await warm(scene, (ready, of, what) => {
+      progress(88, 'Building shaders...')
+      stepCount('card', ready, of, what && 'shader for ' + what)
+    }, soonSeen(camera, near))
     let most = 0
-    await prepareView(renderer, scene, camera, (value, message) => {
+    const sent = await prepareView(renderer, scene, camera, (value, message) => {
       progress(value, message)
       // How many objects of the first view still wait. Known once the first pass has been drawn.
       const left = Number(scene.userData.waitingMeshes) || 0
       most = Math.max(most, left)
       if (most) stepCount('card', most - left, most)
     }, fallback ? 48 : 72,
-      () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit)
+      () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit,
+      waits ? shaderWait(scene, camera) : undefined)
     if (most) stepCount('card', most, most)
+    // ?covered=draw draws what stands behind walls as well, to compare.
+    if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') hideCovered(scene, camera, laterAreas, sent)
+    // Those that are near but behind her are used once too, as the card finishes its half of the work only then.
+    if (waits) await firstDraws(renderer, scene, camera, soonSeen(camera, near)).some(15000, tryOut)
     if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {
       progress(98, 'Preparing alley materials...')
       const { starts } = await import('../world/kowloon/starts')

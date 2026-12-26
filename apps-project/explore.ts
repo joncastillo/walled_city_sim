@@ -156,7 +156,8 @@ export async function explore(
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
-  const usual = ready ? readyRoom * roomShare() : phoneRoom * Math.min(1, roomShare())
+  // A strong phone gets the rest of its room during play (learnRoom).
+  const usual = (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || usual : Infinity
   const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
     { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }, room)
@@ -240,7 +241,10 @@ export async function explore(
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })
-  const learn = ready && !params.has('room') ? learnRoom() : undefined
+  const learn = ready && !params.has('room') ? learnRoom(ready.areas.reduce((sum, area) => sum + area.mb, 0) / readyRoom, share => {
+    ahead.resize(readyRoom * share)
+    loadStep('how frames keep up: room for ' + Math.round(readyRoom * share) + ' MB')
+  }) : undefined
   await stage()
   releaseB1Parts()
   dropLattices()
@@ -364,7 +368,7 @@ export async function explore(
     camera.getWorldDirection(looks)
     const flat = Math.hypot(looks.x, looks.z) || 1, at = { x: pos.x, y: pos.y, z: pos.z, faceX: looks.x / flat, faceZ: looks.z / flat }
     ahead.update(at, performance.now())
-    learn?.(performance.now(), ahead.full())
+    learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => !!roots.get(id)?.visible)
     updateFloors(pos.y)
     attend(time,dt,pos)

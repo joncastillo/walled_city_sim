@@ -17,6 +17,14 @@ export interface SceneNotes {
   // The app sets this when the scene came as finished pieces (ready-made/).
   readyMade?: boolean
 
+  // hide-covered.ts writes what it did in the last view, for tests and measuring tools. They set 'showCovered':
+  // true draws everything, false never lets the check rest.
+  coveredInfo?: { pieces: number, judged: number, hidden: number, covers: number, ms: number }
+  showCovered?: boolean
+
+  // main.ts: whether a phone draws at least two points for each of the page's. The app reads it to judge the phone's strength.
+  sharpView?: boolean
+
   // phone-start.ts: how many meshes still wait to be sent to the graphics card, and how many it has let go of
   // again. load-zones.ts and the app read the first, to hold back other work while meshes are waiting.
   waitingMeshes?: number

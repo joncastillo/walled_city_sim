@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { fadeIn } from './fade-in.ts'
+import type { ShaderWait } from './shader-wait.ts'
 import { treeChanges } from './still-scene.ts'
 
 // Spread first-use uploads across frames. Keep the largest surfaces first,
 // including walls that hid other parts of the street during visibility tests.
+// With 'waits', nothing is drawn in play before its shaders are built (shader-wait.ts).
 export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, playBudget?: () => number, meshLimit = 0,
-  playing?: () => boolean) {
+  playing?: () => boolean, waits?: ShaderWait) {
   const admit = uploadBudget()
   const seen = new WeakSet<T.Mesh>()
   // A mesh taken off the graphics card waits its turn again when it comes back into view.
@@ -46,7 +48,13 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
       const looks = new Map(pending.map(mesh => [mesh, radius(mesh) / Math.max(1, meshDistance(mesh, camera))]))
       pending.sort((a,b) => looks.get(b)! - looks.get(a)!)
     }
-    admitted = admit(pending, count, (count <= 24 ? 2 : count <= 40 ? 3 : 6) * 1024 * 1024)
+    const able = waits && playing?.() && pending.length ? waits(args[0], pending) : pending
+    // Those that can be drawn first, each group in the order it had.
+    if (able.length < pending.length) {
+      const first = new Set(able), rest = pending.filter(mesh => !first.has(mesh))
+      pending.splice(0, pending.length, ...able, ...rest)
+    }
+    admitted = admit(able, count, (count <= 24 ? 2 : count <= 40 ? 3 : 6) * 1024 * 1024)
     scene.userData.waitingMeshes = pending.length - admitted
     for (let i = 0; i < pending.length; i++) {
       const mesh = pending[i]
@@ -68,13 +76,15 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
     if (args[2] === camera) restore()
     after.apply(this, args)
   }
+  // Whether the graphics card holds a mesh.
+  return (mesh: T.Mesh) => seen.has(mesh)
 }
 
-// Keep startup covered until the entire initial view has been submitted.
+// Keep startup covered until the entire initial view has been submitted. Gives what limitUploads gives.
 export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number, meshLimit = 0) {
+  progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number, meshLimit = 0, waits?: ShaderWait) {
   let ready = false
-  limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget, meshLimit, () => ready)
+  const sent = limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget, meshLimit, () => ready, waits)
   const scissor = renderer.getScissor(new T.Vector4())
   const enabled = renderer.getScissorTest()
   let pass = 0
@@ -91,6 +101,7 @@ export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, cam
     renderer.setScissor(scissor)
     renderer.setScissorTest(enabled)
   }
+  return sent
 }
 
 // How far the near side of a mesh is from the camera. A mesh without a known size counts as near.
@@ -100,6 +111,19 @@ function meshDistance(mesh: T.Mesh, camera: T.Camera) {
   if (!sphere) return 0
   middle.copy(sphere.center).applyMatrix4(mesh.matrixWorld)
   return Math.max(0, middle.distanceTo(camera.position) - sphere.radius * mesh.matrixWorld.getMaxScaleOnAxis())
+}
+
+// Whether a mesh is in the camera's view or at most so many metres from it, whichever way she looks.
+export function soonSeen(camera: T.Camera, metres: number) {
+  camera.updateMatrixWorld()
+  const view = new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+  return (object: T.Object3D) => {
+    const mesh = object as T.Mesh
+    if (!mesh.isMesh || !object.frustumCulled) return true
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
+    return meshDistance(mesh, camera) < metres || view.intersectsObject(mesh)
+  }
 }
 
 // Every mesh on the graphics card costs a phone far more than its numbers: about 130 KB each was
