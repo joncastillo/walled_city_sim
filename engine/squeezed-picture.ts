@@ -78,13 +78,16 @@ void main() {
   bytes = vec4((at.x & 1) == 0 ? head : tail) / 255.;
 }`
 
+const cover = `#version 300 es
+void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }`
+
 function chip() {
   const gl = document.createElement('canvas').getContext('webgl2', { antialias: false, depth: false })
-  if (!gl) return null
+  // A card without this format cannot draw from the blocks.
+  if (!gl?.getExtension('WEBGL_compressed_texture_etc')) return null
   // three.js is not used for the squeezing: a context of its own is thrown away with all that it held.
   const program = gl.createProgram()!
-  for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es
-void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }`], [gl.FRAGMENT_SHADER, shader]] as const) {
+  for (const [kind, text] of [[gl.VERTEX_SHADER, cover], [gl.FRAGMENT_SHADER, shader]] as const) {
     const part = gl.createShader(kind)!
     gl.shaderSource(part, text)
     gl.compileShader(part)
@@ -114,9 +117,8 @@ void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ?
   }
 }
 
-export const squeezes = (gl: WebGL2RenderingContext) => !!gl.getExtension('WEBGL_compressed_texture_etc')
-
 // One picture from strips that lie under each other. Sides are whole blocks of 4 points. One strip at a time is held in full.
+// Gives null where the graphics card does not know the format.
 export async function squeezedPictures(lists: string[][], spaces: T.ColorSpace[]) {
   const own = chip()
   if (!own) return null

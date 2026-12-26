@@ -45,12 +45,15 @@ function behind([x0, , z0, x1, , z1]: number[], { x, z, faceX = 0, faceZ = 0 }: 
   return ahead < -.5
 }
 
+// How far a box is from her eyes.
+export const toBox = ([x0, y0, z0, x1, y1, z1]: number[], { x, z, y = 0 }: Spot) =>
+  Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y - 1.4, y + 1.4 - y1, 0), Math.max(z0 - z, z - z1, 0))
+
 // Where a street has more than fits, what looks small waits. Something half as long as it is far away counts in full, such
 // as a person at 3 m. A piece she is about to bump into always does.
 const large = .5, waits = 3
-export function looksSmall([x0, y0, z0, x1, y1, z1]: number[], { x, z, y = 0 }: Spot) {
-  const out = (from: number, to: number, at: number) => Math.max(from - at, 0, at - to)
-  const far = Math.hypot(out(x0, x1, x), out(y0, y1, y + 1.4), out(z0, z1, z))
+export function looksSmall(box: number[], at: Spot) {
+  const [x0, y0, z0, x1, y1, z1] = box, far = toBox(box, at)
   return waits * Math.max(0, 1 - Math.hypot(x1 - x0, y1 - y0, z1 - z0) / Math.max(.01, far) / large)
 }
 
@@ -59,36 +62,42 @@ export async function readyWorld() {
   const answer = await fetch(folder + 'phone.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
   const { notes, spots, lamps, kept, alive, pieces, walls, blocks }: World = await answer.json()
+  const params = new URLSearchParams(location.search)
+  // ?simple=off goes back to the boxes, to compare.
+  const simple = params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
+  // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
+  const reach = Number(params.get('reach')) || Infinity, inView: ((at: Spot) => number)[] = []
   const areas = pieces.map(({ file, mb, seen, box }, i): ReadyArea => {
     const from: number[] = []
     for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) from.push(3 * (seen[k] + n))
     // Asked for every piece whenever she moves, so it is worked out again only after a step.
     let was = [NaN, 0, 0], away = 0
+    const own = simple?.has(i)
+    inView[i] = ({ x, z, y = 0 }) => view(x, z, y)
     return { id: 'piece-' + i, name: 'the street', file, mb, near: soon, spare: true, 
-      behind: at => behind(box, at), small: at => looksSmall(box, at), away(x, z, y) {
+      behind: at => behind(box, at), small: at => looksSmall(box, at),
+      away: (x, z, y) => view(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
+    function view(x: number, z: number, y: number) {
       if (Math.abs(x - was[0]) + Math.abs(z - was[1]) + Math.abs(y - was[2]) < .3) return away
       was = [x, z, y]
       let least = Infinity
       for (const at of from) least = Math.min(least, (spots[at] - x) ** 2 + (spots[at + 2] - z) ** 2 + 4 * (spots[at + 1] - y) ** 2)
       return away = Math.sqrt(least)
-    } }
+    }
   })
   for (const [i, one] of alive.entries()) if (!one.always) areas.push({ id: 'alive-' + i, name: one.name, alive: one, mb: one.mb,
     near: inCompany - beside, spare: true,
     away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
   // Without them the street still works.
   // ?boxes=off leaves them out, to compare.
-  const wanted = blocks && new URLSearchParams(location.search).get('boxes') !== 'off'
-  // ?simple=off goes back to the boxes, to compare.
-  const simple = new URLSearchParams(location.search).get('simple') === 'off' ? null
-    : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
+  const wanted = blocks && params.get('boxes') !== 'off'
   const rough = wanted ? await download(blocks).then(file => plainBlocks(unzipped(file), pieces, simple)).catch(() => null) : null
   return {
     areas, notes,
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
-      rough?.update(time, i => awayFrom(areas[i], at), soon, i => visible(areas[i].id))
+      rough?.update(time, i => inView[i](at), soon, i => visible(areas[i].id))
     },
     // What the game looks for by name before play begins.
     first: async () => [await piece(lamps), await piece(kept), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],

@@ -468,6 +468,26 @@ now (`engine/areas.ts`). What still does not fit, or has not arrived, shows as
 plain boxes in its own colours (`engine/ready-made/rough.ts` and `blocks.ts`).
 The release works these out for every object by itself.
 
+### The simple street
+
+Plain boxes do not look like a street. `tools-project/make-simple.mjs` makes
+one that does from the finished pieces, for every object by itself:
+
+1. Each piece is simplified to at most 4 cm from the real surface and cut into
+   flat patches.
+2. From every spot she can reach, the graphics card draws the number of each
+   patch. Patches that are never seen are left out.
+3. Each patch is photographed straight on, once by even light and once in the
+   dark for the baked light. A patch that is always far away gets fewer points.
+4. All photographs go on one large picture, which the phone packs into its
+   graphics card's own format (`engine/squeezed-picture.ts`).
+
+On 2026-12-26 it took 25.8 million triangles to 261,000, drawn as one object,
+with 10 MB to download. A piece is drawn from it until the real one has faded
+in. `?simple=off` shows the boxes instead, and `?reach=6` keeps pieces simple
+that are more than 6 m from her. Reflections are not painted on, as they move
+with her.
+
 On 2026-12-26 a real iPhone lost its graphics on a long run to the main road.
 Shaders of pieces left behind were never given back and had gone from 230 to
 587. Now about 300 are kept (`engine/old-shaders.ts`), and the graphics process

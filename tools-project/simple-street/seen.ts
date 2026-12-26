@@ -6,7 +6,8 @@ const size = 512, height = 1.5, least = 2
 const renderer = new T.WebGLRenderer({ antialias: false }), scene = new T.Scene(), camera = new T.PerspectiveCamera(90, 1, .05, 120)
 const target = new T.WebGLRenderTarget(size, size, { minFilter: T.NearestFilter, magFilter: T.NearestFilter })
 const material = new T.ShaderMaterial({
-  vertexShader: 'attribute vec4 name; varying vec4 shown; void main() { shown = name; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  vertexShader: `attribute vec4 name; varying vec4 shown;
+    void main() { shown = name; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
   fragmentShader: 'varying vec4 shown; void main() { gl_FragColor = shown; }',
 })
 const middles: T.Box3[] = []

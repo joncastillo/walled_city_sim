@@ -34,7 +34,8 @@ function ownPictures(material: T.Material) {
 async function wholePictures(root: T.Object3D) {
   const waiting: Promise<void>[] = []
   root.traverse(object => {
-    for (const material of [(object as T.Mesh).material ?? []].flat()) for (const map of [...Object.values(material), ...ownPictures(material)]) {
+    const materials = [(object as T.Mesh).material ?? []].flat()
+    for (const map of materials.flatMap(one => [...Object.values(one), ...ownPictures(one)])) {
       if (!(map instanceof T.Texture) || !isTiny(map)) continue
       const { file } = pictureAddress(map)!
       if (!images.has(file)) images.set(file, sceneImage(file).then(image => new T.Source(image)))
@@ -49,7 +50,10 @@ type Placed = { patch: Patch, x: number, y: number, w: number, h: number }
 function arranged(patches: Patch[], fine: (patch: Patch) => number): { wide: number, high: number, placed: Placed[] } {
   const list = patches.map(patch => {
     // Whole blocks of 4 points, as squeezed pictures mix what shares a block (engine/squeezed-picture.ts).
-    const size = (n: 'x' | 'y') => Math.ceil((Math.min(most, Math.max(1, Math.ceil((patch.high[n] - patch.low[n]) * fine(patch)))) + 2 * rim) / 4) * 4
+    const size = (n: 'x' | 'y') => {
+      const points = Math.min(most, Math.max(1, (patch.high[n] - patch.low[n]) * fine(patch)))
+      return Math.ceil((points + 2 * rim) / 4) * 4
+    }
     return { patch, x: 0, y: 0, w: size('x'), h: size('y') }
   }).sort((a, b) => b.h - a.h)
   const widest = Math.max(...list.map(one => one.w))
@@ -188,7 +192,8 @@ export async function bakePiece(file: string, fine: number, near: number[]) {
   for (const one of placed) for (const shot of [bright, dark]) filled(shot, wide, one)
   const colours = new Uint8Array(wide * high * 4), glow = new Uint8Array(wide * high * 4), one = new T.Color()
   for (let i = 0; i < wide * high * 4; i += 4) {
-    one.setRGB(...[0, 1, 2].map(n => Math.min(1, Math.max(0, bright[i + n] - dark[i + n]))) as [number, number, number]).convertLinearToSRGB()
+    const [r, g, b] = [0, 1, 2].map(n => Math.min(1, Math.max(0, bright[i + n] - dark[i + n])))
+    one.setRGB(r, g, b).convertLinearToSRGB()
     colours.set([one.r * 255, one.g * 255, one.b * 255, 255], i)
     // The baked light goes up to 4, in finer steps where it is dark.
     for (let n = 0; n < 3; n++) glow[i + n] = Math.sqrt(Math.min(1, dark[i + n] / 4)) * 255
