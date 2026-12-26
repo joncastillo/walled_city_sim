@@ -106,6 +106,10 @@ def stop(*lines) -> NoReturn:
     sys.exit(('\n' + '\n'.join(lines)).replace('python contribute.py', RUN))
 
 
+class Trouble(SystemExit):
+    """The site or the line to it failed for now. One command ends with the message; a long run waits and tries again."""
+
+
 def trust_the_mac_list():
     """Python from python.org on a Mac comes without its list of trusted sites, so every request would fail.
 
@@ -167,7 +171,9 @@ def call(method, path, token=None, body=None, files=None):
             stop('Cannot sign in to %s: %s.' % (SITE, answer.get('error', 'this account is blocked')))
         return error.code, answer
     except (urllib.error.URLError, OSError) as error:
-        stop('Cannot reach %s: %s' % (SITE, getattr(error, 'reason', error)), 'Check your internet connection and try again.')
+        raise Trouble('\nCannot reach %s: %s\nCheck your internet connection and try again.' % (SITE, getattr(error, 'reason', error)))
+    except ValueError:
+        raise Trouble('\n%s gave an answer that could not be read.' % SITE)
 
 
 def probe(name):
@@ -869,6 +875,8 @@ def one(args, me, have, has):
     if status == 409:
         print('\n%s. Thank you. Change it with: python contribute.py choose' % task['error'])
         return 'full'
+    if status == 429 or status >= 500:
+        raise Trouble('\nCannot take a task: ' + task['error'])
     if status != 200:
         stop('Cannot take a task: ' + task['error'])
     SAID = ''
@@ -1115,9 +1123,21 @@ def run(args):
         return crew(args, team)
     # A long task must not look abandoned: after 15 silent minutes the service gives it to someone else.
     stay_in_touch(me, goodbye=False)
-    count = failed = 0
+    count = failed = empty = 0
     while forever or count < args.tasks:
-        result = one(args, me, have, has)
+        try:
+            result = one(args, me, have, has)
+        except Trouble as trouble:
+            if not forever:
+                raise
+            print('%s\nTrying again in a minute.' % trouble, flush=True)
+            time.sleep(60)
+            continue
+        # "Nothing for you" can be a passing answer, so a run that stops on an empty queue asks three times first.
+        empty = empty + 1 if result == 'none' else 0
+        if 0 < empty < 3 and forever and args.stop_when_empty:
+            time.sleep(120)
+            continue
         if result in ('none', 'wait') and forever and not args.stop_when_empty:
             print('Checking again in %s minutes. Press Ctrl+C to stop.' % (WAIT // 60))
             time.sleep(WAIT)
