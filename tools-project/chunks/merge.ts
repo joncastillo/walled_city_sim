@@ -4,11 +4,13 @@ import * as T from 'three'
 // of a repeated mesh, or the part of a mesh that one of its materials covers.
 export type Piece = { geometry: T.BufferGeometry, matrix: T.Matrix4, start: number, count: number }
 export type Shape = {
-  position: Float32Array, normal: Float32Array, uv?: Float32Array, color?: Float32Array, index: Uint32Array,
+  position: Float32Array, normal: Float32Array, uv?: Float32Array, lightUv?: Float32Array, color?: Float32Array, index: Uint32Array,
   min: number[], max: number[],
 }
 // 'matrix' is the nine numbers of a Three Matrix3. 'flip' turns the picture the right way up for glTF.
 export type Placing = { matrix: number[], flip: boolean }
+// Where a light map lies: the name of its own coordinates, and whether they start at the other edge in glTF.
+export type LightPlacing = { from: string, flip: boolean }
 
 // The corners a piece draws, in drawing order.
 export function cornersOf({ geometry, start, count }: Piece) {
@@ -16,7 +18,7 @@ export function cornersOf({ geometry, start, count }: Piece) {
   return (k: number) => index ? index.getX(start + k) : start + k
 }
 
-export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean }): Shape {
+export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean, light?: LightPlacing }): Shape {
   let most = 0, corners = 0
   for (const piece of pieces) {
     most += Math.min(piece.geometry.attributes.position.count, piece.count)
@@ -24,11 +26,13 @@ export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean }):
   }
   const position = new Float32Array(most * 3), normal = new Float32Array(most * 3), index = new Uint32Array(corners)
   const uv = want.uv && new Float32Array(most * 2), color = want.color ? new Float32Array(most * 4) : undefined
+  const lightUv = want.light && new Float32Array(most * 2)
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
   const p = new T.Vector3(), turn = new T.Matrix3(), m = want.uv?.matrix
   let points = 0, written = 0
   for (const piece of pieces) {
     const { position: from, normal: fromNormal, uv: fromUv, color: fromColor } = piece.geometry.attributes
+    const fromLight = want.light && piece.geometry.attributes[want.light.from]
     const corner = cornersOf(piece), seen = new Int32Array(from.count).fill(-1)
     turn.getNormalMatrix(piece.matrix)
     // A mirrored piece shows its back, so its triangles are listed the other way round.
@@ -51,6 +55,10 @@ export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean }):
           uv[n * 2] = across
           uv[n * 2 + 1] = want.uv!.flip ? 1 - up : up
         }
+        if (lightUv && fromLight) {
+          lightUv[n * 2] = fromLight.getX(v)
+          lightUv[n * 2 + 1] = want.light!.flip ? 1 - fromLight.getY(v) : fromLight.getY(v)
+        }
         if (color) {
           color[n * 4 + 3] = 1
           if (fromColor) for (let i = 0; i < fromColor.itemSize; i++) color[n * 4 + i] = fromColor.getComponent(v, i)
@@ -63,5 +71,6 @@ export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean }):
     written += piece.count
   }
   return { position: position.slice(0, points * 3), normal: normal.slice(0, points * 3), uv: uv?.slice(0, points * 2),
+    lightUv: lightUv?.slice(0, points * 2),
     color: color?.slice(0, points * 4), index, min, max }
 }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { chunkStream, type Chunk } from '../../engine/chunk-stream'
+import { fitCanvas, walkWithKeys } from './walk'
 
 // A plain web client for the world in chunks: it fetches the same files as the Unreal game and draws what is near.
 // It is a check on the export and the start of the web side of the fork, not the full game: no people, no story and
@@ -23,7 +24,7 @@ if (world.sun) {
   sun.position.fromArray(world.sun.at)
   sun.target.position.fromArray(world.sun.toward)
 }
-camera.rotation.order = 'YXZ'
+const walk = walkWithKeys(camera, canvas)
 camera.position.fromArray(world.start.at).y += eyeHeight
 camera.rotation.y = world.start.yaw
 
@@ -45,29 +46,12 @@ const stream = chunkStream<T.Object3D>({
   },
 })
 
-const held = new Set<string>()
-addEventListener('keydown', event => held.add(event.code))
-addEventListener('keyup', event => held.delete(event.code))
-canvas.addEventListener('click', () => canvas.requestPointerLock())
-addEventListener('mousemove', event => {
-  if (document.pointerLockElement !== canvas) return
-  camera.rotation.y -= event.movementX * .002
-  camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - event.movementY * .002, -1.5, 1.5)
-})
-const push = (forward: string, back: string) => Number(held.has(forward)) - Number(held.has(back))
-
 let last = performance.now()
 renderer.setAnimationLoop(now => {
-  const seconds = Math.min(.1, (now - last) / 1000), speed = held.has('ShiftLeft') ? 9 : 2.5
+  walk(Math.min(.1, (now - last) / 1000))
   last = now
-  const step = new T.Vector3(push('KeyD', 'KeyA'), 0, push('KeyS', 'KeyW')).applyEuler(new T.Euler(0, camera.rotation.y, 0))
-  camera.position.addScaledVector(step.setY(push('KeyE', 'KeyQ')), speed * seconds)
   stream.update(camera.position.toArray())
-  if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
-    camera.aspect = canvas.clientWidth / canvas.clientHeight
-    camera.updateProjectionMatrix()
-  }
+  fitCanvas(camera, canvas, (width, height) => renderer.setSize(width, height, false))
   renderer.render(scene, camera)
   note.textContent = stream.count() + ' of ' + world.chunks.length + ' chunks standing'
 })

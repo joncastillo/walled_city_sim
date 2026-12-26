@@ -9,8 +9,8 @@ const options = Object.fromEntries(process.argv.slice(2).map(word => word.replac
 const { out = '.local/chunks/world', port = '5392' } = options
 const folder = resolve(out)
 const kinds = { '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png' }
-// Only the list and plain names under chunks/ and pictures/ are served.
-const plain = /^\/(manifest\.json|(chunks|pictures)\/[\w.-]+)$/
+// Only the list and plain names under chunks/, pictures/ and people/ are served.
+const plain = /^\/(manifest\.json|(chunks|pictures|people)\/[\w.-]+)$/
 
 createServer(async (request, answer) => {
   const path = new URL(request.url, 'http://x').pathname

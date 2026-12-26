@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { loadPeople } from '../../components/characters/people'
+import { asText, writable } from './people-file'
 import { mei } from '../../components/characters/mei'
 
 const step = 1 / 120, perSample = 4
@@ -11,30 +12,6 @@ type Take = { name: string, speed: number, seconds: number }
 const takes: Take[] = [
   { name: 'Idle', speed: 0, seconds: 8 }, { name: 'Walk', speed: 1.3, seconds: 0 }, { name: 'Run', speed: 3.4, seconds: 0 },
 ]
-
-const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'bumpMap', 'specularMap'] as const
-
-// The writer stops at a picture it cannot read. Pictures still on the way get a few seconds; the rest are left off.
-async function writable(model: T.Object3D) {
-  // Several parts share a look, so a slot may already have been emptied.
-  const ready = (picture: T.Texture | null) => {
-    if (!picture) return true
-    const image = picture.image as { width?: number, data?: unknown } | null
-    return !!image && !image.data && (image.width ?? 0) > 0 && !(picture as T.CompressedTexture).isCompressedTexture
-  }
-  const found: { look: Record<string, T.Texture | null>, slot: string, name: string }[] = []
-  model.traverse(part => {
-    if (!(part instanceof T.Mesh)) return
-    for (const look of [part.material].flat()) for (const slot of slots) {
-      const picture = (look as unknown as Record<string, T.Texture | null>)[slot]
-      if (picture) found.push({ look: look as unknown as Record<string, T.Texture | null>, slot, name: look.name + '.' + slot })
-    }
-  })
-  for (let wait = 0; wait < 50 && found.some(one => !ready(one.look[one.slot])); wait++) await new Promise(done => setTimeout(done, 100))
-  const dropped: string[] = []
-  for (const one of found) if (!ready(one.look[one.slot])) { one.look[one.slot] = null; dropped.push(one.name) }
-  return [...new Set(dropped)]
-}
 
 export async function record() {
   await loadPeople()
@@ -81,11 +58,6 @@ export async function record() {
   })
   const dropped = await writable(girl.model)
   const file = await new GLTFExporter().parseAsync(scene, { binary: true, animations: clips }) as ArrayBuffer
-  const text = await new Promise<string>(done => {
-    const reader = new FileReader()
-    reader.onload = () => done(String(reader.result))
-    reader.readAsDataURL(new Blob([file]))
-  })
   const lengths = clips.map(clip => clip.name + ' ' + clip.duration.toFixed(2) + ' s')
-  return { dropped, file: text.slice(text.indexOf(',') + 1), bones: bones.length, clips: lengths }
+  return { dropped, file: await asText(file), bones: bones.length, clips: lengths }
 }

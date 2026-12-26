@@ -25,6 +25,7 @@ export function writeGlb(parts: Part[], extras: Extras): Uint8Array {
       POSITION: add(shape.position, 'VEC3', POINTS, { min: shape.min, max: shape.max }),
       NORMAL: add(shape.normal, 'VEC3', POINTS),
       ...(shape.uv ? { TEXCOORD_0: add(shape.uv, 'VEC2', POINTS) } : {}),
+      ...(shape.lightUv ? { TEXCOORD_1: add(shape.lightUv, 'VEC2', POINTS) } : {}),
       ...(shape.color ? { COLOR_0: add(shape.color, 'VEC4', POINTS) } : {}),
     },
     indices: add(shape.index, 'SCALAR', CORNERS),

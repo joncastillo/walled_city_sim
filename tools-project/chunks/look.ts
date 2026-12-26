@@ -19,7 +19,9 @@ export type Look = {
   lamp: boolean
   // The colour picture is no colour: its red holds the shade, with one stored as mid grey (b1-parts/materials.ts).
   shade: boolean
-  maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, emissive?: T.Texture }
+  maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, emissive?: T.Texture, light?: T.Texture }
+  // How strongly the baked light map is drawn.
+  lightGain: number
 }
 
 type Any = Record<string, any>
@@ -51,7 +53,8 @@ export function lookOf(material: T.Material): Look | undefined {
     vertexColors: !!m.vertexColors,
     lamp: !!m.userData.lamp,
     maps: { color: m.map || undefined, normal: m.normalMap || undefined, rough: m.roughnessMap || m.metalnessMap || undefined,
-      emissive: m.emissiveMap || undefined },
+      emissive: m.emissiveMap || undefined, light: m.lightMap || undefined },
+    lightGain: m.lightMap ? round(m.lightMapIntensity ?? 1) : 0,
   }
 }
 
@@ -64,6 +67,11 @@ export function placing(look: Look) {
   if (!map) return
   if (map.matrixAutoUpdate) map.updateMatrix()
   return { matrix: map.matrix.elements.map(round), flip: map.flipY }
+}
+
+// Which coordinates the light map lies by. Three counts them from nought: uv, uv1, uv2.
+export function lightPlacing({ maps: { light } }: Look) {
+  return light && { from: light.channel ? 'uv' + light.channel : 'uv', flip: light.flipY }
 }
 
 // The same text for the same look. 'pictureId' names the picture behind a map.

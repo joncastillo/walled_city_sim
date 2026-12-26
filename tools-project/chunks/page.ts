@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { collect, type Cell } from './collect.ts'
 import { writeGlb, type Part } from './glb.ts'
-import { leadMap, placing, type Look } from './look.ts'
+import { leadMap, lightPlacing, placing, type Look } from './look.ts'
 import { merge } from './merge.ts'
 import { pictureFile, type Save } from './pictures.ts'
 import { lightsOf } from './lights.ts'
@@ -38,6 +38,8 @@ async function describe(looks: Look[], save: Save) {
     const [baseColorTexture, normalTexture, metallicRoughnessTexture, emissiveTexture] =
       [await texture(look.maps.color, look.shade), await texture(look.maps.normal),
         await texture(look.maps.rough), await texture(look.maps.emissive)]
+    // glTF has no word for baked light, so it goes in the extras.
+    const lightTexture = await texture(look.maps.light), light = lightTexture && { ...lightTexture, texCoord: 1, gain: look.lightGain }
     materials.push({
       pbrMetallicRoughness: { baseColorFactor: look.color, metallicFactor: look.metalness, roughnessFactor: look.roughness,
         baseColorTexture, metallicRoughnessTexture },
@@ -45,7 +47,7 @@ async function describe(looks: Look[], save: Save) {
       alphaMode: look.alpha, ...(look.alpha === 'MASK' ? { alphaCutoff: look.cutoff } : {}), doubleSided: look.doubleSided,
       extensions: { ...(glow > 1 ? { KHR_materials_emissive_strength: { emissiveStrength: glow } } : {}),
         ...(look.unlit ? { KHR_materials_unlit: {} } : {}) },
-      ...(look.lamp ? { extras: { lamp: true } } : {}),
+      ...(look.lamp || light ? { extras: { ...(look.lamp ? { lamp: true } : {}), ...(light ? { light } : {}) } } : {}),
     })
   }
   return { materials, images, samplers, textures, extensionsUsed: ['KHR_materials_emissive_strength', 'KHR_materials_unlit'] }
@@ -54,7 +56,7 @@ async function describe(looks: Look[], save: Save) {
 async function writeCell(cell: Cell, save: Save) {
   const groups = [...cell.groups.values()], min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
   const parts: Part[] = groups.map(({ look, pieces }, material) => {
-    const shape = merge(pieces, { uv: leadMap(look) ? placing(look) : undefined, color: look.vertexColors })
+    const shape = merge(pieces, { uv: leadMap(look) ? placing(look) : undefined, color: look.vertexColors, light: lightPlacing(look) })
     for (let i = 0; i < 3; i++) {
       min[i] = Math.min(min[i], shape.min[i])
       max[i] = Math.max(max[i], shape.max[i])

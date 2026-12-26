@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
-import { lookOf } from './look.ts'
+import { lightPlacing, lookOf } from './look.ts'
 import { greyShade } from './pictures.ts'
 import { lightsOf } from './lights.ts'
 import { merge } from './merge.ts'
@@ -70,6 +70,17 @@ test('a shade kept in red comes out as grey', () => {
   greyShade(pixels)
   assert.equal(pixels[0], pixels[1])
   assert.ok(Math.abs(((pixels[0] / 255 + .055) / 1.055) ** 2.4 * 1.7 - 1) < .02)
+})
+test('baked light keeps its own coordinates and strength', () => {
+  const map = new T.Texture(), wall = new T.PlaneGeometry(1, 1)
+  map.channel = 1
+  wall.setAttribute('uv1', new T.BufferAttribute(new Float32Array([0, .25, 1, .25, 0, .75, 1, .75]), 2))
+  const look = lookOf(new T.MeshStandardMaterial({ lightMap: map, lightMapIntensity: 2.5 })), light = lightPlacing(look)
+  assert.equal(look.lightGain, 2.5)
+  assert.deepEqual(light, { from: 'uv1', flip: true })
+  const { lightUv, position } = merge([whole(wall)], { light })
+  // The top edge had .25 and glTF counts from the other side.
+  for (let i = 0; i < 4; i++) assert.equal(lightUv[i * 2 + 1], position[i * 3 + 1] > 0 ? .75 : .25)
 })
 test('a room lamp is listed at full power while the game has it off', () => {
   const root = new T.Scene(), lamp = new T.PointLight('#ffffff', 0), sky = new T.PointLight('#ffffff', 2)
