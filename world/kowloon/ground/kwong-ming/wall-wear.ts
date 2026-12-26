@@ -7,6 +7,8 @@ import { crack, repair, spall } from '../../../../components/architecture/wall-d
 import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { dampCourse, dampStain } from '../../../../components/architecture/wall-decay/damp-course'
+import { fallenCoat, fineCrack } from '../../../../components/architecture/wall-decay/close-up'
+import { crumbs } from './standpipe-crumbs'
 import { wornBlock } from '../../../../components/architecture/worn-stone'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -78,17 +80,19 @@ export function standpipeWear(sides: T.Mesh[]) {
   const [right, left] = sides
   // The right-hand wall only chips, pits and darkens at its foot (study-14): that is painted with the render's
   // grime. It has no lifted damp course.
-  crack(right, '+x', [.2, 1.3], [-.02, .55], 516, .007)
+  fineCrack(right, '+x', [.2, 1.3], [-.02, .55], 516, .0045)
 
   // The left wall stands on the raised floor (top at .14 m). The course has gone near the mouth, behind the pump.
   const foot = .141 - left.position.y
   dampStain(left, '-x', { from: -.43, to: .425, foot, height: .35, seed: 511 })
-  dampCourse(left, '-x', { from: -.21, to: .425, foot, height: .22, seed: 512 })
+  dampCourse(left, '-x', { from: -.21, to: .425, foot, height: .22, seed: 512, tint: '#cfc6b8', closeUp: true })
+  // The wall's face is at x 1.945, and the raised floor under it at .14 m.
+  crumbs(left.parent!, { from: [1.912, .3], to: [1.912, .77], out: [-1, 0], floor: .141, seed: 514 })
   // Lifted coat low down and high up, clear of the patterned window.
-  spall(left, '-x', { u: -.03, v: -.81, w: .4, h: .34, seed: 513 }, .014)
-  spall(left, '-x', { u: .27, v: .51, w: .2, h: .36, seed: 515 }, .012)
-  crack(left, '-x', [.24, 1.39], [.27, .69], 517, .007)
-  crack(left, '-x', [-.03, -.63], [.06, -.43], 518, .004)
+  fallenCoat(left, '-x', { u: -.03, v: -.81, w: .4, h: .34, seed: 513 }, .013)
+  fallenCoat(left, '-x', { u: .25, v: .51, w: .2, h: .36, seed: 515 }, .011)
+  fineCrack(left, '-x', [.24, 1.39], [.27, .72], 517, .0045)
+  fineCrack(left, '-x', [-.02, -.6], [.08, -.36], 518, .003)
 }
 
 // The long cement wall north of the stair door. The sheet door, notices and cable drop keep their places.
