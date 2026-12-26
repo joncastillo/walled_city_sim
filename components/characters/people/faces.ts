@@ -10,7 +10,17 @@ const pictures = import.meta.glob('../faces/*.webp', { eager: true, query: '?url
 const points = import.meta.glob('../faces/*.bin', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 // Metres. Further off a face is a few pixels, and the cast's own will do.
 const NEAR = 6
-const loading = new Map<string, Promise<readonly [T.Texture, Float32Array]>>()
+const loading = new Map<string, Promise<readonly [T.Texture, Float32Array, T.Texture | null]>>()
+
+// The person's own creases and pores as surface relief, where one has been made.
+async function relief(id: string) {
+  const url = pictures[`../faces/face-${id}-n.webp`]
+  if (!url || tier !== 'high') return null
+  const map = await new T.TextureLoader().loadAsync(url)
+  map.flipY = false
+  map.anisotropy = 4
+  return map
+}
 
 function load(id: string) {
   let found = loading.get(id)
@@ -30,6 +40,7 @@ function load(id: string) {
         return map
       }),
       fetch(points[`../faces/face-${id}.bin`]).then(answer => answer.arrayBuffer()).then(data => new Float32Array(data)),
+      relief(id),
     ])
     loading.set(id, found)
   }
@@ -68,7 +79,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     last = now
     if (++frames < 20 || now - since < 1000) return
     asked = true
-    void load(id).then(([map, moved]) => {
+    void load(id).then(([map, moved, bumps]) => {
       const meshes = [parts.Head, parts.Eyes, parts.Mouth]
       // A lighter copy of the cast has other points: it takes the picture and keeps its own shape.
       if (meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count * 3, 0) === moved.length) {
@@ -84,6 +95,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
       const shown = blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
       if (look.emissiveMap === look.map) look.emissiveMap = shown
       look.map = shown
+      if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
       look.map.userData.tierSized = true
     })
   }
