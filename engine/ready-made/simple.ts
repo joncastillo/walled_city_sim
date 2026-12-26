@@ -22,10 +22,13 @@ export async function simpleStreet(files: (string | undefined)[]) {
   shape.setAttribute('uv', new T.BufferAttribute(new Uint16Array(data, corners * 8, corners * 2), 2, true))
   const all = new Uint32Array(data, corners * 12), order = new T.BufferAttribute(new Uint32Array(all.length), 1)
   shape.setIndex(order.setUsage(T.DynamicDrawUsage))
-  // Set back a little in depth, as the piece itself has its surfaces in the same place.
-  const material = new T.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: light, flatShading: true,
-    polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 })
+  const material = new T.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: light, flatShading: true })
   material.onBeforeCompile = shader => {
+    // Its surfaces lie up to 4 cm from the real ones. Where both are drawn while a piece fades in, they would flicker in
+    // a chequered pattern, so these count as this much farther away, in metres.
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 behind = projectionMatrix * vec4(mvPosition.xyz * (1. + .15 / max(.15, length(mvPosition.xyz))), 1.);
+      gl_Position.z = behind.z / behind.w * gl_Position.w;`)
     // The light goes up to 4, in finer steps where it is dark.
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
       'vec3 baked = texture2D(emissiveMap, vEmissiveMapUv).rgb; totalEmissiveRadiance = 4. * baked * baked;')
