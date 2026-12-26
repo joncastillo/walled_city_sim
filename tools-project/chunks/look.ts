@@ -17,11 +17,16 @@ export type Look = {
   vertexColors: boolean
   // A bulb, tube or neon sign. The game switches these off by day.
   lamp: boolean
+  // The colour picture is no colour: its red holds the shade, with one stored as mid grey (b1-parts/materials.ts).
+  shade: boolean
   maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, emissive?: T.Texture }
 }
 
 type Any = Record<string, any>
 const round = (n: number) => Math.round(n * 1000) / 1000
+
+// The lightest shade that the finish's own shader allows.
+export const brightest = 1.7
 
 // Three's shininess as a roughness. A default Phong surface (30) comes out at a quarter.
 const fromShine = (shine: number) => Math.min(1, Math.max(.2, Math.sqrt(2 / (shine + 2))))
@@ -30,8 +35,11 @@ export function lookOf(material: T.Material): Look | undefined {
   const m = material as Any
   if (m.isShaderMaterial || !m.visible || !m.color || m.opacity === 0) return
   const strength = m.emissiveIntensity ?? 1
+  const shade = !!m.userData.shadeInRed && !!m.map
   return {
-    color: [...m.color.toArray(), m.transparent ? m.opacity : 1].map(round),
+    // A picture holds nothing above one, so a shade is stored darker and the colour makes up for it.
+    color: [...m.color.toArray().map((v: number) => shade ? v * brightest : v), m.transparent ? m.opacity : 1].map(round),
+    shade,
     emissive: m.emissive ? m.emissive.toArray().map((v: number) => round(v * strength)) : [0, 0, 0],
     roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
     metalness: round(m.isMeshStandardMaterial ? m.metalness : 0),

@@ -22,6 +22,8 @@ struct FChunkLamp
 	float Reach = 0.f;
 	// Stands in for sky light in the web game. A ray traced sky does that job here.
 	bool bFill = false;
+	// The fitting of a room or a stair, which the web game shows with bounced light painted around it.
+	bool bRoom = false;
 };
 
 struct FChunkList

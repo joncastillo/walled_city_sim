@@ -139,6 +139,8 @@ function finish(source: T.MeshStandardMaterial, kind: string) {
     m.map = own.map
     m.normalMap = own.normalMap
     m.roughnessMap = own.map
+    // For the chunk export, which cannot run the shader below.
+    m.userData.shadeInRed = true
   }
   m.normalScale.set(s.bump, s.bump)
   const mean = s.scan ? s.mean ?? 1 : .216 // a made tile stores one as mid grey

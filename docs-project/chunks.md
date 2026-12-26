@@ -39,7 +39,7 @@ A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and 
 
     { "version": 1, "cell": 8,
       "chunks": [{ "id": "0_0_-1", "file": "chunks/0_0_-1.glb", "bytes": 1, "triangles": 1, "box": [[x, y, z], [x, y, z]] }],
-      "lamps": [{ "at": [x, y, z], "color": [r, g, b], "strength": candela, "reach": metres, "fill": false }],
+      "lamps": [{ "at": [x, y, z], "color": [r, g, b], "strength": candela, "reach": metres, "fill": false, "room": true }],
       "sun": { "at": [x, y, z], "toward": [x, y, z], "color": [r, g, b], "strength": 1 },
       "start": { "at": [x, y, z], "yaw": radians } }
 

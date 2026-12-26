@@ -19,9 +19,12 @@ export function lightsOf(root: T.Object3D) {
     const common = { at: at.toArray().map(round), color: light.color.toArray().map(round), strength: round(light.intensity) }
     if (light.isDirectionalLight) sun = { ...common, toward: light.target.getWorldPosition(to).toArray().map(round) }
     if (!light.isPointLight && !light.isSpotLight) return
-    // Lights that stand in for the sky by day are marked, so a client with real sky light can leave them out.
-    const fill = !!(light.userData.daylight || light.userData.sky || light.userData.pool)
-    lamps.push({ ...common, reach: round(light.distance), fill, lit,
+    // Lights that stand in for the sky or for bounced light are marked, so a client that has both can leave them out.
+    // 'daylight' marks window light, but also room lamps that burn by day; those name their full power (2026-12-27).
+    const room = light.userData.power !== undefined
+    const fill = !room && !!(light.userData.daylight || light.userData.sky || light.userData.pool)
+    if (room) common.strength = round(light.userData.power)
+    lamps.push({ ...common, reach: round(light.distance), fill, lit, room,
       ...(light.isSpotLight ? { toward: light.target.getWorldPosition(to).toArray().map(round), angle: round(light.angle) } : {}) })
   })
   return { lamps, sun }

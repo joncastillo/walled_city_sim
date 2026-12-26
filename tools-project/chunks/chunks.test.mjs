@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
 import { lookOf } from './look.ts'
+import { greyShade } from './pictures.ts'
+import { lightsOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
 
@@ -58,6 +60,26 @@ test('looks come out in glTF words', () => {
   assert.equal(leaf.doubleSided, true)
   assert.deepEqual(leaf.emissive, [3, 3, 3])
   assert.equal(lookOf(new T.ShaderMaterial()), undefined)
+})
+test('a shade kept in red comes out as grey', () => {
+  const enamel = new T.MeshStandardMaterial({ map: new T.Texture() })
+  enamel.userData.shadeInRed = true
+  assert.deepEqual(lookOf(enamel).color, [1.7, 1.7, 1.7, 1])
+  // Mid grey stands for one, whatever roughness the green holds.
+  const pixels = new Uint8ClampedArray([128, 255, 128, 255])
+  greyShade(pixels)
+  assert.equal(pixels[0], pixels[1])
+  assert.ok(Math.abs(((pixels[0] / 255 + .055) / 1.055) ** 2.4 * 1.7 - 1) < .02)
+})
+test('a room lamp is listed at full power while the game has it off', () => {
+  const root = new T.Scene(), lamp = new T.PointLight('#ffffff', 0), sky = new T.PointLight('#ffffff', 2)
+  lamp.visible = false
+  lamp.userData = { daylight: true, power: 1.4 }
+  sky.userData.daylight = true
+  root.add(lamp, sky)
+  const [first, second] = lightsOf(root).lamps
+  assert.deepEqual([first.strength, first.room, first.fill], [1.4, true, false])
+  assert.equal(second.fill, true)
 })
 
 test('the scene is sorted into cubes, by look, without people or what is hidden', () => {

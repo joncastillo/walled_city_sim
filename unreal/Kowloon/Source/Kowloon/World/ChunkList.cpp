@@ -54,6 +54,7 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		Lamp.Strength = From->GetNumberField(TEXT("strength"));
 		Lamp.Reach = From->GetNumberField(TEXT("reach")) * 100.0;
 		Lamp.bFill = From->GetBoolField(TEXT("fill"));
+		From->TryGetBoolField(TEXT("room"), Lamp.bRoom);
 	}
 	const TSharedPtr<FJsonObject>* Sun = nullptr, * Start = nullptr;
 	if (Root->TryGetObjectField(TEXT("sun"), Sun))

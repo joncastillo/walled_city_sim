@@ -55,9 +55,9 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
-		Lamp->SetIntensity(From.Strength * LampGain);
+		Lamp->SetIntensity(From.Strength * (From.bRoom ? RoomGain : LampGain));
 		Lamp->SetLightColor(From.Colour);
-		Lamp->SetAttenuationRadius(From.Reach > 0.f ? From.Reach : 1500.f);
+		Lamp->SetAttenuationRadius(From.bRoom || From.Reach <= 0.f ? 1500.f : From.Reach);
 		// A bulb has a size, which softens the shadow it casts.
 		Lamp->SetSourceRadius(3.f);
 		Lamp->SetCastShadows(true);

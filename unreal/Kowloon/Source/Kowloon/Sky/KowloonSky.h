@@ -37,12 +37,16 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float LampGain = 1.f;
 
+	// The same for the lamps of rooms and stairs, whose light in the web game is mostly painted on the walls.
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float RoomGain = 8.f;
+
 	// Stops of brightness added to what the camera chooses by itself. -Exposure=STOPS on the command line overrides both.
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float DayExposure = 1.5f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float NightExposure = 0.f;
+	float NightExposure = -2.f;
 
 private:
 	UPROPERTY()

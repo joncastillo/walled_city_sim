@@ -40,7 +40,7 @@ public:
 
 	// Candela of the light at each lamp by night, and how far it reaches in centimetres. -LampLight=CANDELA tries another.
 	UPROPERTY(EditAnywhere, Category = "Chunks")
-	float LampLight = 15.f;
+	float LampLight = 10.f;
 
 	UPROPERTY(EditAnywhere, Category = "Chunks")
 	float LampReach = 2500.f;

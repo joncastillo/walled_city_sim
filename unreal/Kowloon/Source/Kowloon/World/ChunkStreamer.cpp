@@ -33,6 +33,14 @@ void AChunkStreamer::BeginPlay()
 	// The covered lanes had their lamps on all day, so lamps are lit by day too. -LampsOff shows the place without.
 	bNight = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
 	FParse::Value(FCommandLine::Get(), TEXT("LampLight="), LampLight);
+	// -Within=METRES loads less of the world, for a quick look at one room.
+	float Metres = 0.f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Within="), Metres) && Metres > 0.f)
+	{
+		LoadWithin = Metres * 100.f;
+		DropBeyond = LoadWithin * 1.25f;
+		StartWithin = FMath::Min(StartWithin, LoadWithin);
+	}
 	Pictures = NewObject<UPictureStore>(this);
 	Pictures->Server = Server;
 

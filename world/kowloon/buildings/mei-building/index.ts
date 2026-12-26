@@ -76,20 +76,24 @@ export const building = {
     const fixed = (fitted.rooms ? fittedLamps() : []).map(fitting => {
       const { at: [x, y, z], kind } = fitting, bulb = kind === 'bulb'
       const one = light(scene, [x, y - .25, z], bulb ? '#ffd9a8' : '#e2ecdc', lampPower(fitting), bulb ? 3 : 4)
-      // These burn by day too, so the daylight switch leaves them alone.
+      // These burn by day too, so the daylight switch leaves them alone. The chunk export reads their full power,
+      // as a room's lamps are off until the viewer walks in.
       one.userData.daylight = true
+      one.userData.power = one.intensity
       return { one, power: one.intensity }
     })
     // The 8/F and 10/F tubes, which nothing switches.
     for (const { at: [x, y, z] } of fitted.rooms ? [...eighthLamps, ...tenthLamps] : []) {
       const one = light(scene, [x, y - .25, z], '#e2ecdc', 1.5, 4)
       one.userData.daylight = true
+      one.userData.power = one.intensity
       fixed.push({ one, power: one.intensity })
     }
     // The 10/F landing's bulb, shared and always on.
     if (fitted.rooms) {
       const [x, y, z] = landingLamp, one = light(scene, [x, y - .12, z], '#ffd9a8', 1.15, 4)
       one.userData.daylight = true
+      one.userData.power = one.intensity
       fixed.push({ one, power: one.intensity })
     }
     const rest: [number, number, number] = [-4.5, 2.3, 0]

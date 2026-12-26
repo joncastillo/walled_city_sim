@@ -23,8 +23,8 @@ const wrap = (mode: number) => mode === 1000 ? REPEAT : mode === 1002 ? 33648 : 
 // The glTF words for the looks of one chunk, with the pictures, samplers and textures they point at.
 async function describe(looks: Look[], save: Save) {
   const images: { uri: string }[] = [], samplers: { wrapS: number, wrapT: number }[] = [], textures: object[] = []
-  async function texture(map?: T.Texture) {
-    const name = map && await pictureFile(map, save)
+  async function texture(map?: T.Texture, shade = false) {
+    const name = map && await pictureFile(map, save, shade)
     if (!map || !name) return
     const uri = '../pictures/' + name, wrapS = wrap(map.wrapS), wrapT = wrap(map.wrapT)
     let image = images.findIndex(one => one.uri === uri), sampler = samplers.findIndex(one => one.wrapS === wrapS && one.wrapT === wrapT)
@@ -36,7 +36,8 @@ async function describe(looks: Look[], save: Save) {
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
     const [baseColorTexture, normalTexture, metallicRoughnessTexture, emissiveTexture] =
-      [await texture(look.maps.color), await texture(look.maps.normal), await texture(look.maps.rough), await texture(look.maps.emissive)]
+      [await texture(look.maps.color, look.shade), await texture(look.maps.normal),
+        await texture(look.maps.rough), await texture(look.maps.emissive)]
     materials.push({
       pbrMetallicRoughness: { baseColorFactor: look.color, metallicFactor: look.metalness, roughnessFactor: look.roughness,
         baseColorTexture, metallicRoughnessTexture },
