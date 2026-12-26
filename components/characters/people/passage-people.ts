@@ -72,7 +72,7 @@ function waistBelt(model: T.Object3D, y: number) {
 // Mid-step, the left heel up behind, hands clasped at the small of the back, looking off to the right.
 function walker() {
   const clip = held([0, .845, 0], .05, [.04, -.55], [-.055, .93, .175], [.04, .9, .18], [-.11, .2, .27], [.1, .09, -.14])
-  const { g, self, motion, run } = living('porter', { top: '#e4e4de', bottom: '#4a78ac', shoes: '#e2e0d8' }, clip)
+  const { g, self, motion, run } = living('porter', { top: '#e4e4de', bottom: '#4a78ac', shoes: '#e2e0d8', face: 'passage-walker' }, clip)
   brightShirt(self)
   printed(self, 'stripe')
   tuckedWithSneakers(self.model)
@@ -120,7 +120,7 @@ function walker() {
 // In the back workshop, low on a stool with their back to the passage, busy at something on their lap.
 export function backWorker() {
   const clip = held([0, .47, 0], .22, [.3, .1], [-.09, .6, -.27], [.09, .6, -.27], [-.12, .09, -.34], [.12, .09, -.3])
-  const sits = living('mum', { top: '#d2a018', bottom: '#a87c9c' }, clip), { g, self, motion, run } = sits
+  const sits = living('mum', { top: '#d2a018', bottom: '#a87c9c', face: 'passage-back-worker' }, clip), { g, self, motion, run } = sits
   sleeves(sits, '#d2a018', true)
   brightShirt(self)
   buttonUp(self.model, '#d2a018')
@@ -138,7 +138,7 @@ export function backWorker() {
 }
 
 export function passagePeople() {
-  const blue = packer({ top: '#4a6890', bottom: '#2c3040' }, packs.b, true)
+  const blue = packer({ top: '#4a6890', bottom: '#2c3040', face: 'passage-table-woman' }, packs.b, true)
   printed({ model: blue } as unknown as Person, 'floral')
   buttonUp(blue, '#3a5474')
   return { walker: walker(), blue }

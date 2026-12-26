@@ -105,7 +105,7 @@ function shortHair(head: T.SkinnedMesh) {
 
 export const standpipeMan = alive('standpipe-man', (g: T.Group) => {
   // The oldest of the cast, his white hair darkened: the man in the print is lined and grey, not yet white.
-  const who = person('elder', { top: '#2b1a16', bottom: '#1d1c1f', jacket: '#331d18', vest: 'trousers', ownSkin: true })
+  const who = person('elder', { top: '#2b1a16', bottom: '#1d1c1f', jacket: '#331d18', vest: 'trousers', ownSkin: true, face: 'lane-water-man' })
   const { model, bones } = who
   // Facing along the rail toward the post, turned a little to the lane.
   const yaw = Math.PI / 2 - .2

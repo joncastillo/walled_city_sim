@@ -113,7 +113,7 @@ function sweetPacket() {
 
 type Pack = { clip: Clip, hold: Side, gx: number, tray: [number, number], row: [number, number][], basket: [number, number], rest: [number, number][], stack: [number, number] }
 
-export function packer(clothes: { top: string, bottom: string }, plan: Pack, short = false) {
+export function packer(clothes: { top: string, bottom: string, face?: string }, plan: Pack, short = false) {
   const { clip, hold } = plan, person = living('mum', clothes, clip), { g, self, motion, run } = person
   sleeves(person, clothes.top, short)
   const seat = new T.Group()
@@ -359,8 +359,8 @@ const CLIMB: Record<string, [number, number]> = {
   reach: [1.45, 1.4], feel: [1.45, 1.4], hail: [1.45, 1.4], leave: [1.42, 1.36], down1: [1.42, 1.3], down2: [1.35, 1.2], down3: [1.2, 1.12], release: [1.2, 1.12],
 }
 
-function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R') {
-  const person = living(who, { top, bottom: '#23211e' }, clip), { g, self, motion, run } = person
+function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R', face: string) {
+  const person = living(who, { top, bottom: '#23211e', face }, clip), { g, self, motion, run } = person
   // Hands on the ladder: the clip brings the body, these put each grip on a rail or the bundle.
   const keys: Record<Side, Grip[]> = { L: [], R: [] }
   const duration = clip.frames.length / clip.fps
@@ -471,7 +471,8 @@ const here = new T.Vector3(), there = new T.Vector3(), meet = new T.Vector3(), u
 
 // The two by the ladder, who pass a delivery slip between them.
 function talkers() {
-  const first = talker('porter', '#1c1c22', ladderA as Clip, 'L'), second = talker('elder', '#a89678', ladderB as Clip, 'R')
+  const first = talker('porter', '#1c1c22', ladderA as Clip, 'L', 'packing-ladder-young'),
+    second = talker('elder', '#a89678', ladderB as Clip, 'R', 'packing-ladder-elder')
   const slip = new T.Group()
   slip.add(new T.Mesh(new T.BoxGeometry(.085, .003, .115), paper))
   for (let i = 0; i < 4; i++) {
@@ -534,7 +535,7 @@ function sack() {
 }
 
 function stooped() {
-  const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676' }, stoop as Clip, 0, stoopPlan), { g, self, motion, run } = person
+  const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676', face: 'packing-sack-man' }, stoop as Clip, 0, stoopPlan), { g, self, motion, run } = person
   const clip = stoop as Clip, duration = clip.frames.length / clip.fps
   // A low crate under the pile brings the top sack up to their hands.
   const crate = new T.Mesh(new T.BoxGeometry(.54, .19, .3), seatWood)
@@ -784,8 +785,8 @@ function at(piece: T.Object3D, x: number, z: number, yaw: number) {
 
 export function packingCrew() {
   return [
-    at(packer({ top: '#8f989c', bottom: '#23252a' }, packs.a), -.2, -1.72, -2),
-    at(packer({ top: '#3d2436', bottom: '#1d1d22' }, packs.b), -.18, -2.22, -1.6),
+    at(packer({ top: '#8f989c', bottom: '#23252a', face: 'packing-woman-a' }, packs.a), -.2, -1.72, -2),
+    at(packer({ top: '#3d2436', bottom: '#1d1d22', face: 'packing-woman-b' }, packs.b), -.18, -2.22, -1.6),
     at(stooped(), .02, -3.3, .12),
     ...talkers(),
   ]
