@@ -119,8 +119,9 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 			const uint32 Most = (uint32)Part.Points.Num();
 			// A triangle that names a corner twice has no face, and the mesh tools refuse it.
 			if (A >= Most || B >= Most || C >= Most || A == B || B == C || A == C) continue;
-			// Mirroring the axes turned every triangle to face the other way; listing it backwards turns it back.
-			Shape->CreateTriangle(Group, { Made[A], Made[C], Made[B] });
+			// glTF fronts run anticlockwise and Unreal's clockwise. Swapping two axes mirrors the shape, which turns one
+			// into the other, so the corners keep their order. Listed backwards, every surface showed its back (2026-12-26).
+			Shape->CreateTriangle(Group, { Made[A], Made[B], Made[C] });
 		}
 	}
 	return Shape;

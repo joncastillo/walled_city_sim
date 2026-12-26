@@ -29,7 +29,8 @@ void AChunkStreamer::BeginPlay()
 	GConfig->GetString(TEXT("Kowloon"), TEXT("ChunkServer"), Server, GGameIni);
 	FParse::Value(FCommandLine::Get(), TEXT("ChunkServer="), Server);
 	if (!Server.EndsWith(TEXT("/"))) Server += TEXT("/");
-	bNight = FParse::Param(FCommandLine::Get(), TEXT("Night"));
+	// The covered lanes had their lamps on all day, so lamps are lit by day too. -LampsOff shows the place without.
+	bNight = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
 	FParse::Value(FCommandLine::Get(), TEXT("LampLight="), LampLight);
 	Pictures = NewObject<UPictureStore>(this);
 	Pictures->Server = Server;

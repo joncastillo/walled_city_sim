@@ -17,6 +17,7 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
+| `-LampsOff` | Switches every lamp and sign off |
 | `-LampLight=CANDELA` | Sets how strong the light at each lamp is by night (150 if left out) |
 | `-LampGlow=TIMES` | Sets how much brighter lamp glass glows by night (20 if left out) |
 | `-Exposure=STOPS` | Makes the picture brighter or darker than the camera would choose |
