@@ -186,6 +186,9 @@ export function settleDust(root: T.Object3D) {
   root.traverse(part => {
     const mesh = part as T.Mesh
     if (!mesh.isMesh || !(mesh.material as T.Material).vertexColors) return
+    // A part handed over without normals gets them here; one with no points at all has nothing to tint.
+    if (!mesh.geometry.attributes.position) return
+    if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals()
     const n = mesh.geometry.attributes.normal, colours = new Float32Array(n.count * 3)
     turn.getNormalMatrix(mesh.matrixWorld)
     for (let i = 0; i < n.count; i++) {
