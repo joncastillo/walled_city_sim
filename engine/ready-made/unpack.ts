@@ -1,21 +1,16 @@
 import * as T from 'three'
 import { forgetPicture, ownPicture, pictureAt } from '../view-pictures'
-import { gunzipSync } from 'three/addons/libs/fflate.module.js'
-import { isPacked } from '../packed-models'
 import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
+import { unzipped } from './unzip'
 import { readValues, setValues } from './values'
 
 // Reads a finished part of the world (pack.ts). Nothing is built, painted or merged here: the numbers go to the
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
-// Not with the browser's own unpacking: Safari hands that out in blocks of 16 KB and is slow to take them back. After 400
-// pieces they came to 400 MB, on 2026-12-26. This writes into one list of the right size.
-export const unzipped = (data: ArrayBuffer) => isPacked(data) ? gunzipSync(new Uint8Array(data)).buffer as ArrayBuffer : data
-
 export async function unpack(data: ArrayBuffer): Promise<T.Group> {
-  const file = unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
+  const file = await unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
   if (found !== letters) throw Error('Not a finished part of the world')
   const contents: Contents = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, length)))
   const base = 8 + length

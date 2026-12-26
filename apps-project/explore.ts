@@ -10,7 +10,7 @@ import { learnRoom, roomShare } from '../engine/device-room'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers } from '../engine/quality'
 import { reachable } from '../engine/ready-made/spots'
-import { readyWorld, type ReadyArea } from '../engine/ready-made'
+import { neverMoves, readyWorld, type ReadyArea } from '../engine/ready-made'
 import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
 import { rememberWalls, wallsOf } from '../engine/batch-visibility'
 import { fitTextures } from '../engine/phone-textures'
@@ -165,6 +165,7 @@ export async function explore(
   if (byArea) loadStep(`areas at the start: ${first}; room for ${Math.round(plan.left)} MB more`)
   let conflicts = 0
   if (ready) {
+    scene.userData.readyMade = true
     sky(scene)
     // Running water stands in the scene itself, as the game reads where it is.
     for (const root of await ready.first()) for (const one of [...root.children]) scene.attach(one)
@@ -200,6 +201,7 @@ export async function explore(
       fit?.(root)
     }
     areaGroup.add(root)
+    if ('file' in area) neverMoves(root)
     roots.set(area.id, root)
     sizes[area.id] = weigh(root)
     loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB', !('file' in area))
@@ -229,7 +231,8 @@ export async function explore(
     if (root === southShops) southShops = undefined
     if (!root) return
     endDays(root)
-    letGo(root)
+    // The finished pieces count who shows each picture (forget).
+    letGo(root, !!ready && 'file' in area)
     if (ready) {
       ready.forget(root)
       if ('file' in area) emptyShapes(root)

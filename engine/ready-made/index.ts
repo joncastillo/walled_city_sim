@@ -5,7 +5,8 @@ import { emptyShapes } from '../let-go'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
 import { simpleStreet } from './simple'
-import { forget, unpack, unzipped } from './unpack'
+import { forget, unpack } from './unpack'
+import { unzipped } from './unzip'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
 // holds about 3,000 MB, and an iPhone closes it near 1,600 (docs-project/architecture.md). Here it only loads the
@@ -79,6 +80,13 @@ export function looksSmall(box: number[], at: Spot) {
   return waits * Math.max(0, 1 - Math.hypot(x1 - x0, y1 - y0, z1 - z0) / Math.max(.01, far) / large)
 }
 
+// For a finished piece that has just been put in the scene. Nothing works out its place again, and sight lines find it
+// in a tree of still things (engine/pick-index.ts).
+export function neverMoves(root: T.Object3D) {
+  root.updateWorldMatrix(true, true)
+  root.traverse(one => { if (!one.matrixAutoUpdate) one.matrixWorldAutoUpdate = false })
+}
+
 export async function readyWorld() {
   // A release without these files builds the street as before.
   const answer = await fetch(folder + 'phone.json').catch(() => null)
@@ -113,7 +121,7 @@ export async function readyWorld() {
   // Without them the street still works.
   // ?boxes=off leaves them out, to compare.
   const wanted = blocks && params.get('boxes') !== 'off'
-  const rough = wanted ? await download(blocks).then(file => plainBlocks(unzipped(file), pieces, simple)).catch(() => null) : null
+  const rough = wanted ? await download(blocks).then(unzipped).then(file => plainBlocks(file, pieces, simple)).catch(() => null) : null
   return {
     areas, notes,
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.

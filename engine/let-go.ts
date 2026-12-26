@@ -3,14 +3,15 @@ import { forgetLamps } from './mobile-lights'
 
 // Takes a finished part of the world out again and gives its memory back. It has to be built anew to return.
 // Its materials stay, as other places may use them and their shaders are ready for when it comes back. A picture goes
-// off the graphics card only if nothing else in the scene shows it and the page can send it again.
-export function letGo(root: T.Object3D) {
+// off the graphics card only if nothing else in the scene shows it and the page can send it again. Finding that out means
+// going through the whole scene, 40 ms on a phone, so it is left out for a part that counts its own pictures ('counted').
+export function letGo(root: T.Object3D, counted = false) {
   let scene: T.Object3D = root
   while (scene.parent) scene = scene.parent
   forgetLamps(root)
   root.removeFromParent()
-  const elsewhere = picturesOf(scene)
-  for (const picture of picturesOf(root))
+  const elsewhere = counted ? null : picturesOf(scene)
+  if (elsewhere) for (const picture of picturesOf(root))
     if (!elsewhere.has(picture) && !picture.onUpdate && !picture.userData.staticCanvas && !picture.userData.repaint) picture.dispose()
   root.traverse(one => {
     const mesh = one as T.SkinnedMesh

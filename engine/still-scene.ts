@@ -15,14 +15,34 @@ import * as T from 'three'
 // Counts every change to who is inside whom, so that the lists are made again only when needed.
 let changes = 0
 let watching = false
+// Who was changed since the last look, so that only the parts they stand in are placed again. A phone's street changes
+// every second as she walks, and each time all of it was placed anew for half a second (2026-12-26).
+// Each scene has its own notes. Too many and it is told that anything may have changed.
+type Notes = { touched: Set<T.Object3D>, all: boolean }
+const notebooks: Notes[] = [], most = 5000
+function touch(parent: T.Object3D, objects: T.Object3D[] = parent.children) {
+  changes++
+  for (const notes of notebooks) {
+    if (notes.touched.size > most) { notes.all = true; notes.touched.clear() }
+    if (notes.all) continue
+    notes.touched.add(parent)
+    for (const one of objects) notes.touched.add(one)
+  }
+}
 function watchTree() {
   if (watching) return
   watching = true
   const own = T.Object3D.prototype, { add, remove, clear, attach } = own
-  own.add = function (...objects) { changes++; return add.apply(this, objects) }
-  own.remove = function (...objects) { changes++; return remove.apply(this, objects) }
-  own.clear = function () { changes++; return clear.call(this) }
-  own.attach = function (object) { changes++; return attach.call(this, object) }
+  own.add = function (...objects) { touch(this, objects); return add.apply(this, objects) }
+  own.remove = function (...objects) { touch(this, objects); return remove.apply(this, objects) }
+  own.clear = function () { touch(this); return clear.call(this) }
+  own.attach = function (object) { touch(this, [object]); return attach.call(this, object) }
+}
+
+// The count itself, for others who keep a list of what is in the scene.
+export function treeChanges() {
+  watchTree()
+  return changes
 }
 
 // Objects in one resting part, at most. Frames between two looks at the same part, and still looks before it rests.
@@ -63,19 +83,29 @@ function sumUp(o: T.Object3D): number {
 
 export function restScene(scene: T.Scene) {
   watchTree()
+  const notes: Notes = { touched: new Set(), all: true }
+  notebooks.push(notes)
   let stems: Stem[] = [], parts: { part: Part, stem: number }[] = [], placedAt = -1, frame = 0
   function split() {
     placedAt = changes
     resting.version++
     stems = [{ node: scene, parent: -1 }]
     parts = []
+    const woken = new Set<Part>()
+    for (const one of notes.touched) for (let o: T.Object3D | null = one; o; o = o.parent) {
+      const part = known.get(o)
+      if (part) woken.add(part)
+    }
+    const all = notes.all
+    notes.touched.clear()
+    notes.all = false
     const size = (o: T.Object3D): number => { let n = 1; for (const child of o.children) n += size(child); return n }
     for (let s = 0; s < stems.length; s++) for (const child of stems[s].node.children) {
       if (plain(child) && size(child) > partSize) { stems.push({ node: child, parent: s }); continue }
       let part = known.get(child)
       if (!part) known.set(child, part = { root: child, resting: false, still: 0, sum: NaN, x: 0, y: 0, z: 0, turn: 0, shown: true, placedAt: 0 })
       // Something may have been put into it.
-      part.resting = false
+      if (all || woken.has(part)) { part.resting = false; part.still = 0 }
       parts.push({ part, stem: s })
     }
   }

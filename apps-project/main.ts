@@ -309,6 +309,9 @@ export async function start() {
   await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
   await prepare(86, 'Working out what is in view...')
+  // The finished pieces of a phone are only what is seen from near her, so there is hardly anything to skip. On a Mac the
+  // check took 7 to 15 ms a frame and left out nothing (2026-12-26). ?occlusion=on keeps it, to compare.
+  if (scene.userData.readyMade && hide !== 'on') useOcclusion(null)
   if (!mode) batchVisibility(scene, camera)
   // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
   const streaming = !mode && loadMode !== 'full' && !query.has('studyCapture')
