@@ -2,7 +2,7 @@ import * as T from 'three'
 import { satchel } from './satchel'
 import { gait } from './gait'
 import { walkingHands } from './hands'
-import { ownHeads, person } from '../people'
+import { person } from '../people'
 import type { XYZ } from '../../../engine/objects'
 
 const red = '#9d3a32', blue = '#303d48'
@@ -31,7 +31,7 @@ function childBuild(model: T.Object3D, bones: ReturnType<typeof person>['bones']
 }
 // Feet at the origin, facing -Z. The hips carry the gait.
 export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
-  const self = person('mei', { top: shirt, bottom: shorts }, ownHeads.mei)
+  const self = person('mei', { top: shirt, bottom: shorts })
   const { model, bones } = self
   const { hips: body, torso, neck, head } = bones
   childBuild(model, bones)

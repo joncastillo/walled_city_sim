@@ -1,6 +1,6 @@
 # Mei
 
-Fictional childhood stand-in, approximately 1.31 m tall, facing local -Z. The satchel, pigtails and clothing are invented. No claim of period accuracy. Run `npm run dev`, open `/?preview=mei` and orbit to inspect the gait. Call `mei()` and pass elapsed seconds, frame seconds and metres per second to `animate`.
+Fictional childhood stand-in, approximately 1.31 m tall, facing local -Z. The satchel, long hair and clothing are invented. No claim of period accuracy. Run `npm run dev`, open `/?preview=mei` and orbit to inspect the gait. Call `mei()` and pass elapsed seconds, frame seconds and metres per second to `animate`.
 
 gait.ts holds each planted shoe on a point in the world and lets the hips travel over it, so feet do not
 slide at any speed or on turns. Move and turn the model first, then call animate. The measured movement sets

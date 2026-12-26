@@ -111,13 +111,13 @@ def project(head, picture, path, child=False, lip=0, fade_neck=False):
     iris[:int(tall * .17), int(wide * .2):int(wide * .36)] = True
     iris &= picture[:, :, 0] > picture[:, :, 2] * 1.3
     if child:
-        out[iris, :3] *= .42
+        out[iris, :3] *= .85
     # Children's brows are fine, but they must still read from across a room.
     py, px = np.mgrid[0:h, 0:w]
     grey = paint.mean(axis=2)
     for at in (.385, .605) if child else ():
         near = np.clip(1.6 - np.hypot((px / w - at) / .075, (1 - py / h - .345) / .022) * 1.1, 0, 1)
-        paint *= (1 - .75 * near * np.clip((np.median(grey[near > .3]) * 1.06 - grey) * 7, 0, 1))[:, :, None]
+        paint *= (1 - .12 * near * np.clip((np.median(grey[near > .3]) * 1.06 - grey) * 7, 0, 1))[:, :, None]
     away = np.clip((np.abs(paint - paint[4, 4]).max(axis=2) - .04) / .04, 0, 1)
     # Pull the edge in so no backdrop grey reaches the skin.
     for _ in range(4):
