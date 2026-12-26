@@ -385,7 +385,8 @@ Preview only. Nothing is in the game. The owner has not accepted the face.
 
 ### Still to do
 
-1. Open and enlarge the eyes to the chosen picture, then ask the owner.
+1. The eyes are now opened and enlarged to within 3% of the chosen picture,
+   measured on the render. The owner has not judged this yet.
 2. Give the portrait head blinking and talking.
 3. Paint the sides, clean the neck join, improve the hair.
 4. Put it in the game and check it there. Then the child's clothes of 1989-90.
