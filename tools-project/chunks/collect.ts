@@ -4,7 +4,7 @@ import { pictureId } from './pictures.ts'
 import type { Piece } from './merge.ts'
 
 // Sorts everything that stands still in the scene into cubes of 'size' metres, and within a cube by look.
-// People and animals are left out: a chunk holds only what stands still. The game's own 'live' mark is no guide to
+// People, animals and objects positioned while drawing are left out. The game's own 'live' mark is no guide to
 // that: it means 'do not merge', and caged balconies and whole ready-made blocks carry it (2026-12-27).
 export type Group = { look: Look, pieces: Piece[] }
 export type Cell = { id: string, at: number[], groups: Map<string, Group>, triangles: number }
@@ -41,7 +41,7 @@ export function collect(root: T.Object3D, size: number, keep: (centre: T.Vector3
   }
   function walk(node: T.Object3D) {
     const kind = node.userData.entity?.kind
-    if (!node.visible || kind === 'person' || kind === 'animal') return
+    if (!node.visible || node.userData.movedInDraw || kind === 'person' || kind === 'animal') return
     const mesh = node as T.Mesh & Any
     if (mesh.isMesh && !mesh.isSkinnedMesh && mesh.geometry?.attributes.position) {
       if (!mesh.isInstancedMesh) place(mesh, mesh.matrixWorld)

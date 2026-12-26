@@ -49,7 +49,7 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 
 ## Left out for now
 
-- People, animals and anything else the game marks as live. Sprites, lines and points.
+- People, animals and objects that are moved while drawing, such as the flyover. Sprites, lines and points.
 - Wear and dirt that a patched shader paints, bump maps and reflection maps.
 - A tint given to one copy of a repeated mesh.
 - Pictures are plain PNG, and shapes are not packed. A full export is many GB.

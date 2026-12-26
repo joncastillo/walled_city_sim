@@ -93,7 +93,7 @@ test('a room lamp is listed at full power while the game has it off', () => {
   assert.equal(second.fill, true)
 })
 
-test('the scene is sorted into cubes, by look, without people or what is hidden', () => {
+test('the scene is sorted into cubes, by look, without people or view-dependent objects', () => {
   const root = new T.Group(), paint = new T.MeshStandardMaterial({ color: '#804020' }), box = new T.BoxGeometry(1, 1, 1)
   const add = (x, more = {}) => root.add(Object.assign(new T.Mesh(box, paint), more)).children.at(-1).position.set(x, .5, 0)
   add(1)
@@ -106,6 +106,10 @@ test('the scene is sorted into cubes, by look, without people or what is hidden'
   copies.setMatrixAt(0, new T.Matrix4().makeTranslation(5, .5, 0))
   copies.setMatrixAt(1, new T.Matrix4().makeTranslation(21, .5, 0))
   root.add(copies)
+  const inFlight = new T.Group()
+  inFlight.userData.movedInDraw = true
+  inFlight.add(new T.Mesh(box, paint))
+  root.add(inFlight)
   const cells = collect(root, 8)
   assert.deepEqual([...cells.keys()].sort(), ['0_0_0', '2_0_0'])
   const near = cells.get('0_0_0')
