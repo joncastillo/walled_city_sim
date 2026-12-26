@@ -3,8 +3,8 @@
 //
 // A frame is often late for other reasons than its size, such as many things to draw. So the sharp view tries: if frames
 // are not quicker at the smaller size it goes back, and for a while it stays there. And while frames stay late it tries a
-// step up now and then, and keeps it unless frames get slower: a lucky second once left a phone blurry for a whole walk.
-const holdFor = 30000, helps = .93, tryAfter = 5000, tryAgain = 20000
+// step up, less often each time it fails, and keeps it unless frames get slower: a lucky second once left a phone blurry for a whole walk.
+const holdFor = 30000, helps = .93, tryAfter = 5000, longest = 40000
 export function phoneScale(recovery: boolean, sharp = false) {
   const steps = sharp ? [1.25, 1.5, 1.75, 2] : [.8, .9, 1, 1.125, 1.25]
   let level = sharp || recovery ? 1 : 2
@@ -31,7 +31,7 @@ export function phoneScale(recovery: boolean, sharp = false) {
         const slower = mean > tried / helps
         if (slower) level--
         else hold = holdFor
-        wait = slower ? tryAgain : tryAfter
+        wait = slower ? Math.min(longest, wait * 2) : tryAfter
         tried = late = 0
       } else if (sharp && late > wait && level < steps.length - 1) {
         level++
