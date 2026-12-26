@@ -79,7 +79,9 @@ function trimmed(part: Part, away: number): Trimmed {
   if (!sum) return { shape, ends: runs.map(([, to]) => to) }
   left.forEach((list, i) => index.set(list, (ends[i] * 3) - list.length))
   shape.setIndex(new T.BufferAttribute(index, 1))
-  return { shape: taken({ still: { ...part.still, shape }, faces: Uint32Array.from({ length: sum }, (_, i) => i), middle: part.middle }), ends }
+  // Without the corners that no triangle uses any more.
+  const every = Uint32Array.from({ length: sum }, (_, i) => i)
+  return { shape: taken({ ...part, still: { ...part.still, shape }, faces: every }), ends }
 }
 
 // How many metres of the surface one unit of its picture covers.
