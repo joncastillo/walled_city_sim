@@ -110,6 +110,7 @@ Light
   from the player's place and time of day; the default is 1.5. Do not measure it from the view, or the light
   will change as the camera turns.
 - webgpu-lens.ts: the native WebGPU trial's port of the High lens and contact shading.
+- webgpu-vertices.ts: aligns narrow vertex attributes for WebGPU without changing their values.
 - floor-light.ts, scene-floor-light.ts: a floor's baked light picture, small first and in full when near.
 - lighting/day-sources.ts: wrap window lights and unlit panes in fromSky(), then call daySources(scene) after
   building the scene to fade them for night.

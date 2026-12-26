@@ -1,8 +1,9 @@
-import { Material, type ShaderMaterial, type MeshStandardMaterial, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
+import { Line, Material, Mesh, Points, type ShaderMaterial, type MeshStandardMaterial, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type NodeMaterial } from 'three/webgpu'
 import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
 import { nativeMaterial } from './native-materials'
 import { nativeClouds } from './native-clouds'
+import { webgpuVertices } from '../engine/webgpu-vertices'
 import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
 
 export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean) {
@@ -46,6 +47,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     return node
   }
   const omitted = new Set<Material>()
+  const alignVertices = webgpuVertices()
   const supported = (material: Material) => material.userData.nativeClouds ||
     ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
   gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Parameters<typeof gpu.renderObject>[7], pass?: string | null) => {
@@ -54,9 +56,13 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       omitted.add(material)
       return
     }
+    alignVertices(geometry)
     gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
   })
   async function compile(scene: Scene, camera: PerspectiveCamera) {
+    scene.traverse(object => {
+      if (object instanceof Mesh || object instanceof Line || object instanceof Points) alignVertices(object.geometry)
+    })
     const hidden: Material[] = []
     for (const material of sceneMaterials(scene)) {
       if (supported(material) || !material.visible) continue

@@ -3,7 +3,9 @@
 import { chromium } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 
-const [base = 'http://127.0.0.1:5396', mode = 'full'] = process.argv.slice(2)
+const [base = 'http://127.0.0.1:5396', mode = 'full', selected] = process.argv.slice(2)
+const engines = selected ? [selected] : ['webgl', 'webgpu']
+if (engines.some(engine => engine !== 'webgl' && engine !== 'webgpu')) throw Error('Use webgl or webgpu as an engine.')
 if (!['direct', 'full'].includes(mode)) throw Error('Use full or direct comparison mode.')
 const output = '.local/renderer-comparison/' + mode
 await mkdir(output, { recursive: true })
@@ -14,7 +16,7 @@ const browser = await chromium.launch({
 const round = value => +value.toFixed(2)
 const report = {}
 try {
-  for (const engine of ['webgl', 'webgpu']) {
+  for (const engine of engines) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
     const errors = new Set()
     const note = message => { if (errors.size < 20) errors.add(message.slice(0, 500)) }
@@ -103,7 +105,8 @@ try {
       clearInterval(progress)
       result.errors = [...errors]
       await page.close()
-      await writeFile(output + '/report.json', JSON.stringify(report, null, 2))
+      const filename = selected ? 'report-' + selected + '.json' : 'report.json'
+      await writeFile(output + '/' + filename, JSON.stringify(report, null, 2))
     }
   }
 } finally {
