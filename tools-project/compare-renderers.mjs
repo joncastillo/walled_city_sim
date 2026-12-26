@@ -27,13 +27,19 @@ try {
       frames: 'screen', bake: 'on', arealight: 'on',
     })
     const began = performance.now()
+    let lastStage = ''
+    const progress = setInterval(async () => {
+      const stage = await page.locator('#startup span').first().textContent({ timeout: 1000 }).catch(() => null)
+      if (stage && stage !== lastStage) console.log(engine + ' ' + stage)
+      lastStage = stage ?? ''
+    }, 10000)
     try {
       console.log('Starting ' + engine)
       await page.goto(url.href, { waitUntil: 'commit' })
       const startup = await page.waitForFunction(() => {
         const status = document.querySelector('#startup')
         if (!status) return
-        if (status.querySelector('a') && !status.hidden) return { error: status.textContent }
+        if (status.dataset.rendererError || (status.querySelector('a') && !status.hidden)) return { error: status.textContent }
         if (status.hidden && window.kowloonBackend) return { backend: window.kowloonBackend, tier: document.querySelector('#textures').dataset.active }
       }, null, { timeout: 900000, polling: 500 }).then(handle => handle.jsonValue())
       if (startup.error || startup.backend?.toLowerCase() !== engine || startup.tier !== 'high') {
@@ -94,13 +100,14 @@ try {
     } catch (error) {
       result.error = String(error)
     } finally {
+      clearInterval(progress)
       result.errors = [...errors]
       await page.close()
+      await writeFile(output + '/report.json', JSON.stringify(report, null, 2))
     }
   }
 } finally {
   await browser.close()
-  await writeFile(output + '/report.json', JSON.stringify(report, null, 2))
 }
 console.log(JSON.stringify(report, null, 2))
 if (Object.values(report).some(result => result.error || result.errors.length)) process.exitCode = 1

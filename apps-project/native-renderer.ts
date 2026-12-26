@@ -1,6 +1,8 @@
-import { Material, type MeshStandardMaterial, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
+import { Material, type ShaderMaterial, type MeshStandardMaterial, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type NodeMaterial } from 'three/webgpu'
 import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
+import { nativeMaterial } from './native-materials'
+import { nativeClouds } from './native-clouds'
 import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
 
 export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean) {
@@ -16,13 +18,17 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     const startup = document.querySelector<HTMLElement>('#startup')!
     startup.hidden = false
     startup.textContent = 'WebGPU device lost. ' + info.message
+    startup.dataset.rendererError = info.message || 'Device lost'
   }
   gpu.shadowMap.type = PCFShadowMap
   const convert = gpu.library.fromMaterial.bind(gpu.library)
   gpu.library.fromMaterial = material => {
+    if (material.userData.nativeClouds) return nativeClouds(material as ShaderMaterial)
     const node = convert(material) as NodeMaterial | null
     const baked = material as MeshStandardMaterial
-    if (!node || !baked.lightMap || !material.customProgramCacheKey().endsWith('-surface-bake')) return node
+    if (!node) return node
+    nativeMaterial(node, baked)
+    if (!baked.lightMap || !material.customProgramCacheKey().endsWith('-surface-bake')) return node
     const lightingModel = node.setupLightingModel.bind(node)
     node.setupLightingModel = () => {
       const model = lightingModel()
@@ -40,7 +46,8 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     return node
   }
   const omitted = new Set<Material>()
-  const supported = (material: Material) => ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
+  const supported = (material: Material) => material.userData.nativeClouds ||
+    ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
   gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Parameters<typeof gpu.renderObject>[7], pass?: string | null) => {
     // GLSL materials can have WebGL-only callbacks, including reflector passes.
     if (!supported(material)) {

@@ -55,6 +55,7 @@ export function cloudCover(scene:T.Scene) {
         #include <colorspace_fragment>
       }`,
   })
+  material.userData.nativeClouds = true
   const dome=new T.Mesh(new T.SphereGeometry(1,24,12),material)
   dome.frustumCulled=false
   dome.renderOrder=900
