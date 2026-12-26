@@ -47,7 +47,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Let someone at work or a running tap move on a phone too | [alive.ts](../engine/ready-made/alive.ts). Wrap the function that builds it: `const worker = alive('name', (group, ...) => { ... })`. |
 | Change a number in shaders while the game runs | [live-uniforms.ts](../engine/ready-made/live-uniforms.ts). `liveUniform(name, value)` gives it a name, so finished pieces find it too. |
 | Show plain boxes until a finished piece arrives | [rough.ts](../engine/ready-made/rough.ts) works them out for everything when the pieces are made, and [blocks.ts](../engine/ready-made/blocks.ts) shows them. Nothing to add for a new object. |
-| Add a small game to the loading screen | [waiting/](../apps-project/waiting/index.ts). Write a function that fills a box on the page and add it to the list. One is picked at random. |
+| Add a small game to the loading screen | [waiting/](../apps-project/waiting/index.ts). Write a function that fills a box on the page and add it to the list. Quiz questions go in [trivia.ts](../apps-project/waiting/trivia.ts) and its hosts in [hosts.ts](../apps-project/waiting/hosts.ts). They come in random order. |
 | Take a finished place out of the scene again | [let-go.ts](../engine/let-go.ts). `letGo(root)` gives back its shapes, lamps and pictures that nothing else shows. |
 | Let a mesh fade in without another shader | [fade-in.ts](../engine/fade-in.ts). Call `fadeIn(mesh)` when it is first shown. |
 | Give back the memory of a list nothing reads again | [free-memory.ts](../engine/free-memory.ts). `free` it. This only does something on a phone, and only for a list nobody else holds. |

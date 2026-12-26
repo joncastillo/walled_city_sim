@@ -1,0 +1,52 @@
+// The questions of the quiz (quiz.ts). The first answer is the right one; they are mixed up on the screen.
+// They are meant to be hard: each wrong answer must be believable, and about as long as the right one. The jokes are the
+// hosts' (hosts.ts), and never about the people who lived there.
+// 'fact' must be true and checked, as it is what a player remembers. Checked on 2026-12-26 against Wikipedia's
+// "Kowloon Walled City" and "Kowloon Walled City Park".
+export type Question = { ask: string, answers: string[], fact: string }
+
+export const questions: Question[] = [
+  { ask: 'How many people lived in the walled city in 1898?', answers: ['About 700', 'About 70', 'About 7,000', 'About 17,000'],
+    fact: 'Roughly 700. By 1987 it was about 33,000.' },
+  { ask: 'In which year did the site become a coastal fort?', answers: ['1847', '1810', '1868', '1898'],
+    fact: '1847, a few years after Hong Kong Island went to Britain.' },
+  { ask: 'Which trade did the first outpost here keep watch over?', answers: ['Salt', 'Tea', 'Silk', 'Porcelain'],
+    fact: 'Salt. The outpost dates back to the Song dynasty.' },
+  { ask: 'How many municipal pipes brought water to the whole city?', answers: ['8', '3', '21', '46'],
+    fact: 'Only eight. More water came from wells.' },
+  { ask: 'How much ground did the walled city cover?', answers: ['2.6 hectares', '1.1 hectares', '6.8 hectares', '12 hectares'],
+    fact: '2.6 hectares, or about six and a half acres.' },
+  { ask: 'How far away was Kai Tak Airport?', answers: ['800 metres', '300 metres', '2 kilometres', '4 kilometres'],
+    fact: '800 metres. That is why no building went above 14 storeys.' },
+  { ask: 'How big was a typical flat?', answers: ['23 square metres', '9 square metres', '37 square metres', '52 square metres'],
+    fact: '23 square metres. Caged balconies and rooftop rooms added a little more.' },
+  { ask: 'What was the 1987 density, in people per square kilometre?', answers: ['1.25 million', '125,000', '480,000', '3.9 million'],
+    fact: 'About 1,255,000, the most crowded spot in the world.' },
+  { ask: 'When was the plan to tear the city down announced?', answers: ['January 1987', 'June 1984', 'March 1990', 'July 1992'],
+    fact: '14 January 1987. The last residents left in 1992.' },
+  { ask: 'How much was paid out in compensation?', answers: ['HK$2.7 billion', 'HK$270 million', 'HK$900 million', 'HK$8.2 billion'],
+    fact: 'HK$2.7 billion, shared by about 33,000 residents and the businesses.' },
+  { ask: 'By 1940, what stood here besides the yamen and one house?', answers: ['A school', 'A temple', 'A barracks', 'A market'],
+    fact: 'A school. Nearly everything else had been pulled down.' },
+  { ask: 'What did a church open inside the old yamen?',
+    answers: ["An old people's home", 'A printing house', 'A hospital ward', 'A soup kitchen'],
+    fact: "Holy Trinity Church ran an old people's home there." },
+  { ask: 'What year are the two cannons at the yamen from?', answers: ['1802', '1741', '1847', '1899'],
+    fact: '1802, so they are older than the fort itself.' },
+  { ask: 'How many halls make up the yamen building?', answers: ['Three', 'Two', 'Five', 'Seven'],
+    fact: 'Three. It still stands in the middle of the park.' },
+  { ask: 'Which settlement next door was cleared in 1985?',
+    answers: ['Sai Tau Tsuen', 'Nga Tsin Wai Tsuen', 'Tiu Keng Leng', 'Tai Hang Tung'],
+    fact: 'Sai Tau Tsuen, which became Carpenter Road Park.' },
+  { ask: 'Which gate was dug up and made a declared monument?',
+    answers: ['The South Gate', 'The North Gate', 'The East Gate', 'The West Gate'],
+    fact: 'The South Gate, once the main way in. It was declared a monument in 1996.' },
+  { ask: 'When did the park on the site open?', answers: ['December 1995', 'April 1994', 'July 1997', 'October 1999'],
+    fact: 'December 1995, less than two years after the last building fell.' },
+  { ask: 'Which 1992 film without a story shows the real city?', answers: ['Baraka', 'Koyaanisqatsi', 'Samsara', 'Powaqqatsi'],
+    fact: 'Baraka, filmed shortly before the city came down.' },
+  { ask: 'Which film blew up real parts of the empty city?', answers: ['Crime Story', 'Hard Boiled', 'Police Story', 'City on Fire'],
+    fact: 'Crime Story, from 1993, with Jackie Chan.' },
+  { ask: 'Which film held a fighting tournament in the walled city?', answers: ['Bloodsport', 'Kickboxer', 'Enter the Dragon', 'Lionheart'],
+    fact: 'Bloodsport, from 1988, with Jean-Claude Van Damme.' },
+]

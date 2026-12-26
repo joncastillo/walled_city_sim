@@ -4,7 +4,7 @@ const faces = [
 ]
 const shownFor = 800
 
-export function cards(box: HTMLElement, say: (words: string) => void) {
+export function cards(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
   let open: HTMLButtonElement[] = [], left = 0, turns = 0, timer = 0
   function close() {
     clearTimeout(timer)
@@ -34,8 +34,7 @@ export function cards(box: HTMLElement, say: (words: string) => void) {
     say('Two signs for ' + faces[Number(card.dataset.face)][1] + '!')
     open = []
     if (--left) return
-    say('All found in ' + turns + ' turns. Dealing again...')
-    timer = window.setTimeout(deal, 2500)
+    over('All found in ' + turns + ' turns!')
   }
   function deal() {
     const deck = [...faces, ...faces].map((_, i) => i % faces.length)

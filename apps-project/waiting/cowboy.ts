@@ -4,7 +4,7 @@ import { barrel, duel, middle, type Event } from './duel'
 // It gets faster with every point (duel.ts).
 const wide = 300, high = 190, ground = 160, swipe = 14
 
-export function cowboy(box: HTMLElement, say: (words: string) => void) {
+export function cowboy(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
   const stage = document.createElement('canvas'), pen = stage.getContext('2d')!
   stage.width = wide * 2
   stage.height = high * 2
@@ -18,7 +18,7 @@ export function cowboy(box: HTMLElement, say: (words: string) => void) {
   const { state, jump, fire, play } = duel(event => {
     at[event] = now
     if (event === 'over' || event === 'shot') done[event]++
-    if (event === 'down') say('Down in the dust! Best ' + state.best)
+    if (event === 'down') over('Down in the dust! Best ' + state.best + '.')
     else if (event !== 'jump') say('Score ' + state.score + '   Best ' + state.best + '   Lives ' + state.lives)
   })
 
