@@ -6,10 +6,11 @@ import { finishSharer, type Shared } from './same-finish'
 import { samePictures } from './pictures'
 import type { Stand } from './spots'
 import { divide } from './divide'
-import { bytesOf, partsOf, taken, type Part } from './parts'
+import { bytesOf, partsOf, type Part } from './parts'
 import { lookAround } from './sight'
 import type { Still } from './still'
 import { roughOf, writeBoxes } from './rough'
+import { nearest, trimmer, type Trimmed } from './trim'
 
 // Cuts still shapes into pieces of the world by where they are seen from, and merges each piece as far as it goes.
 export type Piece = { root: T.Group, box: T.Box3, seen: number[], boxes: Int16Array }
@@ -31,25 +32,31 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
   groups.sort((a, b) => worth.get(b)! - worth.get(a)!)
   said?.(groups.length + ' pieces')
   const weigh = (list: Part[]) => Math.round(list.reduce((sum, part) => sum + bytesOf(part), 0) / 2 ** 20)
+  const away = nearest(sight, spots), trim = await trimmer(), triangles = { before: 0, after: 0 }
   const found = { spots: spots.length, parts: parts.length, unseen: sight.seen.filter(list => !list.length).length,
-    mb: weigh(parts), unseenMb: weigh(parts.filter((_, i) => !sight.seen[i].length)) }
+    triangles, mb: weigh(parts), unseenMb: weigh(parts.filter((_, i) => !sight.seen[i].length)) }
   function* pieces(): Generator<Piece> {
     for (const group of groups) {
       const all = new Set<number>()
       for (const i of group) for (const [w, bits] of sight.seen[i].entries())
         for (let s = 0; s < 32; s++) if (bits >>> s & 1) all.add(w * 32 + s)
-      const list = group.map(i => parts[i])
-      yield { ...merged(list, share), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
+      const list = group.map(i => parts[i]), shapes = group.map(i => trim(parts[i], away[i]))
+      for (const [i, { ends }] of shapes.entries()) {
+        triangles.before += list[i].faces.length
+        triangles.after += ends.at(-1) ?? 0
+      }
+      yield { ...merged(list, shapes, share), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
     }
   }
   return { pieces, pictures, odd, found }
 }
 
-function merged(parts: Part[], share: (material: T.Material) => Shared) {
-  type Bucket = Shared & { shapes: T.BufferGeometry[], colours: (T.Color | undefined)[], parts: Part[] }
+function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material) => Shared) {
+  type Bucket = Shared & { shapes: T.BufferGeometry[], colours: (T.Color | undefined)[], parts: Part[], ends: number[][] }
   const buckets = new Map<string, Bucket>(), root = new T.Group(), box = new T.Box3()
-  for (const part of parts) {
-    const { still } = part, shared = share(still.material), shape = taken(part)
+  for (const [i, part] of parts.entries()) {
+    const { still } = part, shared = share(still.material), { shape, ends } = trimmed[i]
+    if (!shape.index!.count) continue
     if (!(still.material as T.MeshStandardMaterial).vertexColors) shape.deleteAttribute('color')
     else if (!shape.attributes.color) paint(shape, new T.Color(1, 1, 1))
     const lists = Object.keys(shape.attributes).sort().map(name => name + shape.attributes[name].itemSize).join()
@@ -57,12 +64,13 @@ function merged(parts: Part[], share: (material: T.Material) => Shared) {
     const alone = still.material.transparent ? buckets.size : ''
     const key = [(shared.white ?? shared.material).uuid, lists, still.cast, still.receive, still.order, still.layers, alone].join()
     let bucket = buckets.get(key)
-    if (!bucket) buckets.set(key, bucket = { ...shared, shapes: [], colours: [], parts: [] })
+    if (!bucket) buckets.set(key, bucket = { ...shared, shapes: [], colours: [], parts: [], ends: [] })
     bucket.shapes.push(shape)
     bucket.colours.push(shared.colour)
     bucket.parts.push(part)
+    bucket.ends.push(ends)
   }
-  for (const { material, white, shapes, colours, parts: from } of buckets.values()) {
+  for (const { material, white, shapes, colours, parts: from, ends } of buckets.values()) {
     const mixed = white && colours.some(colour => !colour!.equals(colours[0]!))
     if (mixed) shapes.forEach((shape, i) => paint(shape, colours[i]!))
     const mesh = new T.Mesh(mergeStatic(shapes), mixed ? white : material), { cast, receive, order, layers } = from[0].still
@@ -70,7 +78,7 @@ function merged(parts: Part[], share: (material: T.Material) => Shared) {
     mesh.receiveShadow = receive
     mesh.renderOrder = order
     mesh.layers.mask = layers
-    mesh.userData.docs = names(from, shapes)
+    mesh.userData.docs = names(from, shapes, ends)
     mesh.userData.partsOwner = mesh.uuid
     mesh.geometry.computeBoundingBox()
     box.union(mesh.geometry.boundingBox!)
@@ -89,16 +97,16 @@ function paint(shape: T.BufferGeometry, colour: T.Color) {
 }
 
 // The names along the triangles of a merged shape (engine/tag.ts), and the middle of what each name stands for.
-function names(parts: Part[], shapes: T.BufferGeometry[]) {
+function names(parts: Part[], shapes: T.BufferGeometry[], ends: number[][]) {
   const out: [number, string | undefined, T.Vector3, string[] | undefined][] = [], at = new T.Vector3()
   let end = 0
-  for (const [i, { still, faces }] of parts.entries()) {
+  for (const [i, { still }] of parts.entries()) {
     const points = shapes[i].attributes.position, order = shapes[i].index!.array
     let from = 0
-    for (const name of still.names) {
+    for (const [n, name] of still.names.entries()) {
       let to = from
       const box = new T.Box3()
-      while (to < faces.length && faces[to] < name.end) {
+      while (to < ends[i][n]) {
         for (let k = 0; k < 3; k++) box.expandByPoint(at.fromBufferAttribute(points, order[to * 3 + k]))
         to++
       }
@@ -108,7 +116,7 @@ function names(parts: Part[], shapes: T.BufferGeometry[]) {
       else before[0] = end + to
       from = to
     }
-    end += faces.length
+    end += ends[i].at(-1) ?? 0
   }
   return out
 }

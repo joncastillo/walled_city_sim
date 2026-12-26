@@ -452,7 +452,8 @@ asked about again on each visit. The host packs text files in transit but not mo
 A phone cannot build the street: the page then holds about 3,000 MB, and an
 iPhone closes it near 1,600. So `npm run ready` builds it once, in the finished
 game opened with `?make`, and writes it to `dist/ready` (`engine/ready-made/`).
-Lighter graphics then loads those files and builds nothing.
+Lighter graphics then loads those files and builds nothing. Where this comes in
+a release is in [how the game is built](build.md).
 
 1. Every mesh becomes a still shape in metres of the world, cut into parts of
    at most 2.5 m.
@@ -463,7 +464,9 @@ Lighter graphics then loads those files and builds nothing.
    Parts that are never seen are left out: more than half of them.
 4. Parts seen from the same spots are merged into one piece. Pieces that share
    pictures share one copy.
-5. The phone loads the pieces that are seen from within 4 m of her, up to
+5. Detail finer than a point of the phone's screen, from the nearest spot that
+   sees it, is left out (`engine/ready-made/trim.ts`).
+6. The phone loads the pieces that are seen from within 4 m of her, up to
    `readyRoom` megabytes, and lets go of those behind her. They are areas like
    the ones below, so they fade in.
 
@@ -480,6 +483,17 @@ as 3 m farther, and one she will see clearly later makes way for one she sees
 now (`engine/areas.ts`). What still does not fit, or has not arrived, shows as
 plain boxes in its own colours (`engine/ready-made/rough.ts` and `blocks.ts`).
 The release works these out for every object by itself.
+
+### Detail too fine to see
+
+On 2026-12-27 trimming took the pieces from 29.6 to 21.5 million triangles, from
+1,163 to 1,043 MB and from 760 to 687 MB to download. The same views with and
+without it differed by at most 0.3% of the picture in two rooms.
+
+Lighter copies for far away, swapped in as she walks, were measured and not
+built. What she sees from one spot holds about 36 MB on average, and the pieces
+in sight mostly start within a metre of her. They could halve the triangles again
+if a phone turns out to be held up by those, but would save little memory.
 
 ### The simple street
 

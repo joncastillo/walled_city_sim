@@ -1,5 +1,7 @@
 # Publish Kowloon
 
+What each step of a build makes is in [how the game is built](build.md).
+
 1. Merge origin/main, then run `npm run build` on your feature branch. It rebakes every stale room. Commit the changed lightmaps and their JSON as their own commit. The release stops on a dirty tree.
 2. Merge into a clean main checkout with Chrome, authenticated Wrangler and the local usage and release history. Keep account data and raw logs out of Git and `dist/`.
 3. The release also runs `npm run ready`, about five minutes. It needs Chrome and about 8 GB of free memory, and
