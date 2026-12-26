@@ -53,6 +53,7 @@ export function seatFace(kind: string, x: number, z: number, y: number, piece: T
 // Give the head, eyes and mouth of one figure its own face. The parts are those of one cast figure.
 export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>) {
   if (tier === 'low' || !pictures[`../faces/face-${id}.webp`]) return
+  parts.Head.userData.face = id
   let asked = false, frames = 0, since = 0, last = 0
   const here = new T.Vector3(), eye = new T.Vector3()
   // The head may already move its owner as it is drawn (room-people/live.ts): that goes on.

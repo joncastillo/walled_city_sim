@@ -20,7 +20,12 @@ export function onDraw(g: T.Object3D, tick: (time: number, dt: number) => void) 
   step(0)
   last = -1
   for (const skin of skins) {
-    skin.onBeforeRender = () => step(performance.now() / 1000)
+    // Anything already done as this skin is drawn goes on: a person's own face is fetched there (people/faces.ts).
+    const before = skin.onBeforeRender
+    skin.onBeforeRender = (...drawn) => {
+      before.apply(skin, drawn)
+      step(performance.now() / 1000)
+    }
     skin.skeleton.update()
     skin.computeBoundingSphere()
     // Room for arms that reach further than in the first pose.
