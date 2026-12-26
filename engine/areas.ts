@@ -81,7 +81,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   soon?: (areas: A[]) => void, pause?: number,
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>()
-  let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity
+  let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
   const nearest = (areas: A[], at: Spot) => {
     const far = new Map(areas.map(area => [area, until(area, at)]))
     return areas.sort((a, b) => far.get(a)! - far.get(b)!)
@@ -160,9 +160,12 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       // A smaller one may still fit.
       const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at)[0]
       if (other) return start(other)
-      if (next || time - rested < quiet) return
+      // A small one needs less rest before it. A piece came every 6 s, so boxes stayed boxes while she stood still
+      // (2026-12-27).
+      if (next || time - rested < quiet * least || time < lookAgain) return
       const [more] = nearest(waiting.filter(area => left - area.mb >= room * margin), at)
-      if (more) start(more)
+      if (more && time - rested >= quiet * Math.min(1, least + more.mb)) start(more)
+      else lookAgain = time + 500
     },
     // Builds one by name, for a check.
     async build(id: string) {

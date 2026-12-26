@@ -186,3 +186,12 @@ test('more room brings what was left out, and less room lets go of what she will
   assert.equal(await at(0, 8), '-c -b')
   assert.deepEqual(ahead.standing(), ['a'])
 })
+
+test('while she stands still small pieces come one after another, and large ones after a rest', async () => {
+  const { at } = world([strip('here', -1, 1, 1, 5), ...[.1, .1, .1].map((mb, i) => strip('small' + i, 50 + i, 60 + i, mb, 5)),
+    strip('large', 80, 90, 20, 5)], 0, 100, { time: 100 })
+  // 5 s for the three small ones, and 6 s more for the large one.
+  assert.equal(await at(0, 60), '+small0 +small1 +small2')
+  assert.equal(await at(0, 30), '')
+  assert.equal(await at(0, 40), '+large')
+})
