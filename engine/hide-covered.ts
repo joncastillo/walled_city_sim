@@ -29,19 +29,25 @@ const solid = (one: T.Material) => {
 }
 const onTop = (m: T.Material) => !m.depthTest
 
-// The large triangles of a solid mesh, placed in the world, nine numbers each.
+// The large triangles of a solid mesh, placed in the world, nine numbers each. A walk brings millions of triangles and a few
+// thousand are large, so the small ones are passed over in the mesh's own numbers.
+const spot = new T.Vector3()
 export function largeSurfaces(mesh: T.Mesh, least = large) {
-  const { index, attributes: { position }, drawRange } = mesh.geometry, corners: number[] = [], e = mesh.matrixWorld.elements
-  const to = Math.min(index ? index.count : position.count, drawRange.start + drawRange.count), p = new Float64Array(9)
-  const turned = mesh.matrixWorld.determinant() < 0
+  const { index, attributes: { position }, drawRange } = mesh.geometry, corners: number[] = [], { matrixWorld } = mesh
+  if (!(position instanceof T.BufferAttribute)) return new Float32Array(0)
+  const to = Math.min(index ? index.count : position.count, drawRange.start + drawRange.count)
+  const raw = position.array, list = index?.array, turned = matrixWorld.determinant() < 0
+  // One of the mesh's own numbers is at most this many metres.
+  const unit = matrixWorld.getMaxScaleOnAxis() * (position.normalized ? T.MathUtils.denormalize(1, raw as Int16Array) : 1)
+  const enough = (least * 2 / unit ** 2) ** 2 * .999
   for (let i = drawRange.start; i + 2 < to; i += 3) {
-    for (let k = 0; k < 3; k++) {
-      const at = index ? index.getX(i + k) : i + k, x = position.getX(at), y = position.getY(at), z = position.getZ(at)
-      for (let n = 0; n < 3; n++) p[k * 3 + n] = e[n] * x + e[4 + n] * y + e[8 + n] * z + e[12 + n]
-    }
-    const ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2]
-    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 < least) continue
-    for (const k of turned ? [0, 6, 3] : [0, 3, 6]) corners.push(p[k], p[k + 1], p[k + 2])
+    const a = (list ? list[i] : i) * 3, b = (list ? list[i + 1] : i + 1) * 3, c = (list ? list[i + 2] : i + 2) * 3
+    const ax = raw[a], ay = raw[a + 1], az = raw[a + 2]
+    const ux = raw[b] - ax, uy = raw[b + 1] - ay, uz = raw[b + 2] - az, vx = raw[c] - ax, vy = raw[c + 1] - ay, vz = raw[c + 2] - az
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx
+    if (x * x + y * y + z * z < enough) continue
+    for (const corner of turned ? [a, c, b] : [a, b, c])
+      corners.push(...spot.fromBufferAttribute(position, corner / 3).applyMatrix4(matrixWorld).toArray())
   }
   return Float32Array.from(corners)
 }
@@ -90,6 +96,9 @@ function takeIn(root: T.Object3D): Piece {
     all.expandByPoint(middle.set(box[0] + box[3], box[1] + box[4], box[2] + box[5]))
     piece.still.push({ mesh, box })
     if (many.isInstancedMesh || !finishes.every(solid)) return
+    // No triangle in a box is larger than this.
+    const [, second, first] = box.slice(3).sort()
+    if (first * second * 4 * .87 < large) return
     const corners = largeSurfaces(mesh)
     if (corners.length) piece.covers.push({ mesh, corners, twoSided: finishes.some(finish => finish.side === T.DoubleSide) })
   })

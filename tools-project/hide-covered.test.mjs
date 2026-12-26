@@ -108,3 +108,23 @@ test('a mirrored wall keeps its front', () => {
     assert.ok(b.sub(a).cross(c.sub(a)).z > 0)
   }
 })
+
+test('only the large triangles are taken, also from packed and scaled shapes', () => {
+  const g = new T.PlaneGeometry(1, 1), other = new T.PlaneGeometry(.3, .3)
+  other.translate(2, 0, 0)
+  const both = [g, other].map(one => one.toNonIndexed().attributes.position.array), corners = Float32Array.from([...both[0], ...both[1]])
+  const plain = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(corners, 3)))
+  const packed = new T.Mesh(new T.BufferGeometry().setAttribute('position',
+    new T.BufferAttribute(Int16Array.from(corners, v => Math.round(v * 4096)), 3, true)))
+  packed.scale.setScalar(32767 / 4096)
+  for (const mesh of [plain, packed]) {
+    mesh.position.set(0, 1, -4)
+    mesh.updateMatrixWorld()
+    const found = largeSurfaces(mesh)
+    assert.equal(found.length, 18)
+    for (let i = 0; i < 18; i++) assert.ok(Math.abs(found[i] - corners[i] - [0, 1, -4][i % 3]) < .001)
+  }
+  plain.scale.setScalar(3)
+  plain.updateMatrixWorld()
+  assert.equal(largeSurfaces(plain).length, 36)
+})
