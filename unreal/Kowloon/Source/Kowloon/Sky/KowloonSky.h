@@ -31,7 +31,10 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	// Bright for a moon: it stands for the glow of the city around the walls, which keeps the night from going black.
-	float MoonStrength = 1.5f;
+	float MoonStrength = .75f;
+
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float NightSkyStrength = .7f;
 
 	// Candela in Unreal for one candela in the web game.
 	UPROPERTY(EditAnywhere, Category = "Sky")
