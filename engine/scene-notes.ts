@@ -14,6 +14,9 @@ export interface SceneNotes {
   // it and uses 1.5 when it is not set.
   exposure?: number
 
+  // The app sets this when the scene came as finished pieces (ready-made/).
+  readyMade?: boolean
+
   // phone-start.ts: how many meshes still wait to be sent to the graphics card, and how many it has let go of
   // again. load-zones.ts and the app read the first, to hold back other work while meshes are waiting.
   waitingMeshes?: number

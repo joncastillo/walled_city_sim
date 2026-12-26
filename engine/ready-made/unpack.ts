@@ -1,21 +1,16 @@
 import * as T from 'three'
 import { forgetPicture, ownPicture, pictureAt } from '../view-pictures'
-import { gunzipSync } from 'three/addons/libs/fflate.module.js'
-import { isPacked } from '../packed-models'
 import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
+import { unzipped } from './unzip'
 import { readValues, setValues } from './values'
 
 // Reads a finished part of the world (pack.ts). Nothing is built, painted or merged here: the numbers go to the
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
-// Not with the browser's own unpacking: Safari hands that out in blocks of 16 KB and is slow to take them back. After 400
-// pieces they came to 400 MB, on 2026-12-26. This writes into one list of the right size.
-export const unzipped = (data: ArrayBuffer) => isPacked(data) ? gunzipSync(new Uint8Array(data)).buffer as ArrayBuffer : data
-
 export async function unpack(data: ArrayBuffer): Promise<T.Group> {
-  const file = unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
+  const file = await unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
   if (found !== letters) throw Error('Not a finished part of the world')
   const contents: Contents = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, length)))
   const base = 8 + length
@@ -70,7 +65,10 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
     const look = apart ? String(made++) : JSON.stringify([finish, finish.shader !== undefined && contents.shaders[finish.shader].key],
       (key, value) => key === 'shader' ? undefined : typeof value?.texture === 'number' ? names[value.texture] : value)
     let one = alike.get(look)
-    if (!one) alike.set(look, one = { users: 0, material: materialOf(finish) })
+    if (!one) {
+      alike.set(look, one = { users: 0, material: materialOf(finish) })
+      worn.add(one.material)
+    }
     one.users++
     looks.push(look)
     return one.material
@@ -158,6 +156,9 @@ function live(name: string): T.IUniform {
 const shared = new Map<string, { users: number, texture: Promise<T.Texture> }>()
 // Materials by all that is said of them in the files. One goes with its last part, as its pictures do.
 const alike = new Map<string, { users: number, material: T.Material }>()
+// Those that a part still wears, also one that is ready but not in the scene yet.
+const worn = new Set<T.Material>()
+export const isWorn = (material: T.Material) => worn.has(material)
 const held = new WeakMap<T.Object3D, { names: string[], looks: string[] }>()
 const apart = new URLSearchParams(globalThis.location?.search).get('finishes') === 'own'
 let made = 0
@@ -166,7 +167,9 @@ let made = 0
 export function forget(root: T.Object3D) {
   for (const look of held.get(root)?.looks ?? []) {
     const one = alike.get(look)!
-    if (!--one.users) alike.delete(look)
+    if (--one.users) continue
+    alike.delete(look)
+    worn.delete(one.material)
   }
   for (const name of held.get(root)?.names ?? []) {
     const one = shared.get(name)!

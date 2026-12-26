@@ -394,6 +394,11 @@ hides nothing where she turned out to be elsewhere. It is off, as an iPhone 14
 Pro Max was no quicker with it (2026-12-26): there most of a frame goes to the
 2,000 things that it draws. It can hide a moving object for one frame.
 
+A phone that loads the finished pieces of the street does not ask at all. Those
+pieces are only what is seen from near her, so the check left out nothing at
+the places where it was compared, and cost 7 to 15 ms a frame in the iPhone
+simulator (2026-12-26). `?occlusion=on` brings it back, to compare.
+
 Hanging cloth is judged like any other mesh, on every graphics setting. Its
 points move, so the cloth code states a box that holds every place they can
 reach and marks the geometry with `userData.boxHoldsMotion`

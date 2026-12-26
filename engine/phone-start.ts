@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { fadeIn } from './fade-in.ts'
+import { treeChanges } from './still-scene.ts'
 
 // Spread first-use uploads across frames. Keep the largest surfaces first,
 // including walls that hid other parts of the street during visibility tests.
@@ -8,8 +9,17 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
   const admit = uploadBudget()
   const seen = new WeakSet<T.Mesh>()
   // A mesh taken off the graphics card waits its turn again when it comes back into view.
-  const retire = textureResidency(meshLimit ? meshResidency(meshLimit, mesh => seen.delete(mesh)) : undefined)
+  const retire = textureResidency(meshLimit ? meshResidency(meshLimit, mesh => { seen.delete(mesh); unseen.push(mesh) }) : undefined)
   const pending: T.Mesh[] = []
+  // What was not drawn yet, listed anew when something joins or leaves the scene. Going through all of the scene on
+  // every frame took a twelfth of the script time on a walk (2026-12-26).
+  let unseen: T.Mesh[] = [], listed = -1
+  function listUnseen() {
+    listed = treeChanges()
+    unseen = []
+    scene.traverse(o => { if (o instanceof T.Mesh && !seen.has(o)) unseen.push(o) })
+  }
+  const shown = (o: T.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true }
   const masks: number[] = []
   const view = new T.Frustum()
   const before = scene.onBeforeRender, after = scene.onAfterRender
@@ -26,10 +36,8 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
     before.apply(this, args)
     if (args[2] !== camera) return
     view.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    scene.traverseVisible(o => {
-      if (o instanceof T.Mesh && !seen.has(o) && o.layers.test(camera.layers) &&
-          (!o.frustumCulled || view.intersectsObject(o))) pending.push(o)
-    })
+    if (listed !== treeChanges()) listUnseen()
+    for (const o of unseen) if (o.layers.test(camera.layers) && shown(o) && (!o.frustumCulled || view.intersectsObject(o))) pending.push(o)
     if (typeof HTMLImageElement !== 'undefined') retire(scene,camera,view,performance.now(),args[0])
     // After startup avoid submitting an entire block of new meshes on a turn.
     const count = Math.min(budget, playBudget?.() ?? budget)
@@ -54,6 +62,7 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
         mesh.layers.mask = 0
       }
     }
+    if (admitted) unseen = unseen.filter(mesh => !seen.has(mesh))
   }
   scene.onAfterRender = function (...args) {
     if (args[2] === camera) restore()

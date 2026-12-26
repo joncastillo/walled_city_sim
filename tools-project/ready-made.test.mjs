@@ -10,7 +10,8 @@ const server = await createServer({ configFile: false, optimizeDeps: { noDiscove
 after(() => server.close())
 const load = name => server.ssrLoadModule('/engine/ready-made/' + name + '.ts')
 const { stillsOf } = await load('still'), { partsOf } = await load('parts'), { divide } = await load('divide')
-const { reachable } = await load('spots'), { pack } = await load('pack'), { forget, unpack } = await load('unpack')
+const { reachable } = await load('spots'), { pack } = await load('pack'), { forget, isWorn, unpack } = await load('unpack')
+const { leaveShaders, limitShaders } = await server.ssrLoadModule('/engine/old-shaders.ts')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
 
 test('a wall is cut into parts that hold every triangle once', () => {
@@ -85,6 +86,31 @@ test('a wall becomes a thin slab in its colour, a wire becomes nothing, and the 
   assert.equal(blocks.mesh.count, boxes.length, 'they stay while the piece fades in')
   blocks.update(2100, () => 1, 4, () => true)
   assert.equal(blocks.mesh.count, 0)
+})
+
+test('a piece that leaves does not take the pictures off another that wears the same finish', async () => {
+  const map = new T.DataTexture(new Uint8Array(16).fill(90), 2, 2)
+  const box = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ map }))
+  const file = await (await pack(new T.Group().add(box))).file.arrayBuffer()
+  const one = await unpack(file.slice(0)), two = await unpack(file.slice(0)), { material } = two.children[0]
+  limitShaders({ info: { programs: [] } }, 100)
+  const leave = root => { forget(root); leaveShaders(root, isWorn) }
+  leave(one)
+  assert.ok(material.map)
+  leave(two)
+  assert.equal(material.map, null)
+})
+
+test('where more plain boxes are wanted than fit, the floor comes before small things', () => {
+  const box = (low, high) => ({ low, high, area: 1, colour: [.5, .5, .5], light: 0 })
+  const crumb = box([0, 0, 0], [.1, .1, .1]), floor = box([0, -.1, 0], [4, 0, 4])
+  const many = [...Array(13000).fill(crumb), floor]
+  const { mesh, update } = plainBlocks(writeBoxes(many).buffer, [{ boxes: many.length }]), place = new T.Matrix4()
+  update(0, () => 1, 4, () => false)
+  assert.ok(mesh.count < many.length)
+  mesh.getMatrixAt(0, place)
+  assert.deepEqual(new T.Vector3().setFromMatrixScale(place).toArray().map(Math.round), [4, 0, 4])
+  assert.deepEqual(new T.Vector3().setFromMatrixPosition(place).toArray().map(v => Math.round(v * 100) / 100), [2, -.05, 2])
 })
 
 test('a piece in the scene does not keep its file in memory', async () => {

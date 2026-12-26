@@ -311,6 +311,24 @@ test('sharper view protects detail under load and scales up at a steady 30 fps',
   assert.equal(scale.ratio,2)
 })
 
+test('a sharper view comes back while something else makes frames late, and not while its size does', () => {
+  // Frames of many objects take as long at every size. They vary, so a second at a smaller size can seem quicker.
+  const objects = phoneScale(false, true), pixels = phoneScale(false, true)
+  let seed = 7, lucky = 0
+  const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const share = (scale, time, frame) => {
+    let sharp = 0
+    for (let past = 0; past < time;) { const ms = frame(scale.ratio); past += ms; if (scale.ratio >= 1.5) sharp += ms; scale.sample(ms) }
+    return sharp / time
+  }
+  share(objects, 1100, () => 60)
+  share(objects, 1100, () => 50)
+  assert.equal(objects.ratio, 1.25)
+  lucky = share(objects, 120000, () => 42 + chance() * 16)
+  assert.ok(lucky > .8, 'sharp for ' + lucky)
+  assert.ok(share(pixels, 120000, ratio => 40 * ratio) < .15)
+})
+
 test('an interrupted walk retries with lighter graphics and stops a second reload', () => {
   const store = new Map([['walking-graphics','low']])
   const status = {replaceChildren(message, link) { this.message = message; this.link = link }}
@@ -362,8 +380,12 @@ test('the sharp view returns when a smaller picture is no quicker, and tries aga
   assert.equal(small(2),19)
   assert.equal(scale.ratio,1.5)
   assert.equal(small(28),0)
-  assert.ok(small(5) > 0)
-  assert.equal(scale.ratio,1.5)
+  // As frames take as long at any size, it has gone up to the sharpest. Later it tries a smaller one again.
+  assert.equal(scale.ratio,2)
+  let less = 0
+  for (let i=0;i<35*20;i++) { scale.sample(50); if (scale.ratio < 2) less++ }
+  assert.ok(less > 0 && less < 60, less + ' frames')
+  assert.equal(scale.ratio,2)
 })
 
 test('compact skin weights stay readable for picking after upload', async () => {
