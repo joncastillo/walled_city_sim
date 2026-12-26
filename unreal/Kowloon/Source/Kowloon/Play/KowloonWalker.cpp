@@ -1,9 +1,10 @@
 #include "Play/KowloonWalker.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/StaticMeshComponent.h"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/LocalPlayer.h"
-#include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -12,7 +13,7 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
-#include "UObject/ConstructorHelpers.h"
+#include "Misc/CommandLine.h"
 
 namespace
 {
@@ -20,6 +21,17 @@ namespace
 	const float HalfHeight = 75.f, Radius = 22.f, EyeAboveMiddle = 65.f;
 
 	// Sends a key to one direction of a two-way action. Keys push along x unless turned, and forwards unless reversed.
+	// Her clips were recorded at these speeds, in centimetres a second (tools-project/chunks/mei-entry.ts).
+	const float WalkRecorded = 130.f, RunRecorded = 340.f;
+	const TCHAR* MeiFolder = TEXT("/Game/People/Mei/mei/SkeletalMeshes/");
+	const TCHAR* MeiParts[] = { TEXT("meiBottom"), TEXT("meiTop"), TEXT("meiLimbs"), TEXT("meiHead"), TEXT("meiEyes"), TEXT("meiMouth"),
+		TEXT("meiStrands") };
+
+	template <class T> T* MeiFile(const TCHAR* Name)
+	{
+		return LoadObject<T>(nullptr, *FString::Printf(TEXT("%s%s.%s"), MeiFolder, Name, Name));
+	}
+
 	void Bind(UInputMappingContext* Keys, UInputAction* Action, FKey Key, bool bAlongY = false, bool bReversed = false)
 	{
 		FEnhancedActionKeyMapping& Mapping = Keys->MapKey(Action, Key);
@@ -51,20 +63,48 @@ AKowloonWalker::AKowloonWalker()
 	Eye->SetupAttachment(Boom);
 	Eye->SetFieldOfView(80.f);
 
-	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
-	Body->SetupAttachment(RootComponent);
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	if (Cylinder.Succeeded()) Body->SetStaticMesh(Cylinder.Object);
-	// The engine's cylinder is one metre across and one metre tall.
-	Body->SetRelativeScale3D(FVector(Radius * 2 / 100, Radius * 2 / 100, HalfHeight * 2 / 100));
-	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Body->SetVisibility(false);
+	// Her model stands with its feet at its origin and faces glTF's -Z. -MeiYaw=DEGREES turns it, to find the right way.
+	float Facing = 90.f;
+	FParse::Value(FCommandLine::Get(), TEXT("MeiYaw="), Facing);
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -HalfHeight), FRotator(0, Facing, 0));
+	for (const TCHAR* Name : MeiParts)
+	{
+		USkeletalMeshComponent* Part = Parts.IsEmpty() ? GetMesh() : CreateDefaultSubobject<USkeletalMeshComponent>(FName(Name));
+		if (Part != GetMesh()) Part->SetupAttachment(GetMesh());
+		Part->SetSkeletalMesh(MeiFile<USkeletalMesh>(Name));
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Parts.Add(Part);
+	}
+	IdleClip = MeiFile<UAnimSequence>(TEXT("meiIdle"));
+	WalkClip = MeiFile<UAnimSequence>(TEXT("meiWalk"));
+	RunClip = MeiFile<UAnimSequence>(TEXT("meiRun"));
+}
+
+void AKowloonWalker::ShowBody()
+{
+	Boom->TargetArmLength = bThirdPerson ? BehindHer : 0.f;
+	// In first person her own head would fill the view.
+	for (USkeletalMeshComponent* Part : Parts) Part->SetVisibility(bThirdPerson);
+}
+
+void AKowloonWalker::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	const float Speed = GetVelocity().Size2D();
+	UAnimSequence* Wanted = Speed < 10.f ? IdleClip : Speed < (WalkSpeed + RunSpeed) / 2 ? WalkClip : RunClip;
+	if (!Wanted) return;
+	if (Wanted != Playing) GetMesh()->PlayAnimation(Playing = Wanted, true);
+	// The clip keeps step with the ground, so her feet slide as little as a recorded walk allows.
+	const float Recorded = Wanted == WalkClip ? WalkRecorded : Wanted == RunClip ? RunRecorded : 0.f;
+	GetMesh()->SetPlayRate(Recorded > 0.f ? FMath::Clamp(Speed / Recorded, .6f, 1.5f) : 1.f);
 }
 
 void AKowloonWalker::BeginPlay()
 {
 	Super::BeginPlay();
 	GetCharacterMovement()->SetMovementMode(MOVE_None);
+	for (USkeletalMeshComponent* Part : Parts) if (Part != GetMesh()) Part->SetLeaderPoseComponent(GetMesh());
+	ShowBody();
 
 	MoveAction = NewObject<UInputAction>(this);
 	MoveAction->ValueType = EInputActionValueType::Axis2D;
@@ -144,6 +184,5 @@ void AKowloonWalker::Run(const FInputActionValue& Value)
 void AKowloonWalker::ChangeView()
 {
 	bThirdPerson = !bThirdPerson;
-	Boom->TargetArmLength = bThirdPerson ? BehindHer : 0.f;
-	Body->SetVisibility(bThirdPerson);
+	ShowBody();
 }

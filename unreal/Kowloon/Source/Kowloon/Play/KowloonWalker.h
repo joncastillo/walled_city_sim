@@ -9,6 +9,8 @@ class USpringArmComponent;
 class UStaticMeshComponent;
 class UInputAction;
 class UInputMappingContext;
+class UAnimSequence;
+class USkeletalMeshComponent;
 struct FInputActionValue;
 
 // The player. Walks with WASD or the left stick, looks with the mouse or the right stick, runs with Shift and
@@ -21,6 +23,7 @@ class AKowloonWalker : public ACharacter
 public:
 	AKowloonWalker();
 	virtual void BeginPlay() override;
+	virtual void Tick(float Seconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 	// Puts her feet at the start and lets her walk. Until then she hangs still, as there is no ground yet.
@@ -35,7 +38,7 @@ public:
 
 	// How far behind her the camera sits in third person.
 	UPROPERTY(EditAnywhere, Category = "Walker")
-	float BehindHer = 260.f;
+	float BehindHer = 190.f;
 
 private:
 	void Move(const FInputActionValue& Value);
@@ -49,9 +52,21 @@ private:
 	UPROPERTY()
 	TObjectPtr<UCameraComponent> Eye;
 
-	// Stands in for her body in third person until the game's own people are brought over.
+	// Mei's body comes in parts that share one skeleton (Tools/import_mei.py). The first leads and the rest follow it.
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> Body;
+	TArray<TObjectPtr<USkeletalMeshComponent>> Parts;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> IdleClip;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> WalkClip;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> RunClip;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> Playing;
 
 	UPROPERTY()
 	TObjectPtr<UInputMappingContext> Keys;
@@ -71,5 +86,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UInputAction> ViewAction;
 
-	bool bThirdPerson = false;
+	void ShowBody();
+
+	bool bThirdPerson = true;
 };
