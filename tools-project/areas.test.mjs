@@ -175,3 +175,14 @@ test('a small thing is swapped in sooner than a large one', async () => {
   assert.equal(await swaps(.2), 2)
   assert.equal(await swaps(3), 1)
 })
+
+test('more room brings what was left out, and less room lets go of what she will see last', async () => {
+  const spare = (id, from) => ({ ...strip(id, from, from + 1, 40, 60), spare: true })
+  const { ahead, at } = world([spare('a', 2), spare('b', 10), spare('c', 20)], 0, 100)
+  assert.equal(await at(0, 8), '')
+  ahead.resize(150)
+  assert.equal(await at(0, 8), '+c')
+  ahead.resize(60)
+  assert.equal(await at(0, 8), '-c -b')
+  assert.deepEqual(ahead.standing(), ['a'])
+})

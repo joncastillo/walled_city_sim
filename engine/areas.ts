@@ -98,13 +98,19 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     while (free < mb && far.length) { gone.push(far[0]); free += far.shift()!.mb }
     if (free < mb) return false
     if (gone.some(one => awayFrom(one, at) <= one.near + (one.spare ? 1 : 5)) && Number.isFinite(time)) swapped = time
-    for (const area of gone) {
-      standing.splice(standing.indexOf(area), 1)
-      waiting.push(area)
-      left += area.mb
-      drop(area)
-    }
+    gone.forEach(letGoOf)
     return true
+  }
+  function letGoOf(area: A) {
+    standing.splice(standing.indexOf(area), 1)
+    waiting.push(area)
+    left += area.mb
+    drop(area)
+  }
+  // The room became smaller. One a frame, what she will see last and does not stand near.
+  function release(at: Spot) {
+    const last = nearest(standing.filter(one => awayFrom(one, at) > one.near + (one.spare ? 1 : 5) || one.spare), at).at(-1)
+    if (last) letGoOf(last)
   }
   function start(area: A) {
     waiting.splice(waiting.indexOf(area), 1)
@@ -131,6 +137,11 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   return {
     missing,
     standing: () => standing.map(area => area.id),
+    // The device turned out to hold more, or less. What is near comes, and what is far goes, with the next updates.
+    resize(to: number) {
+      left += to - room
+      room = to
+    },
     // As much stands as usually does: the margin and a little more is free.
     full: () => left < room * (margin + .05),
     // Call every frame with where the player stands and the time in milliseconds.
@@ -139,6 +150,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
         told = time
         soon(nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at).slice(0, likely))
       }
+      if (left < 0 && !busy) release(at)
       if (busy || !waiting.length) return
       if (rested < 0) rested = time
       const [next] = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at)

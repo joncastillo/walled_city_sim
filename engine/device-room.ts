@@ -1,20 +1,24 @@
 // How much of a growing world this phone holds, as a share of the room that is known to fit an iPhone 14 Pro Max.
 // A browser tells neither how much memory is free nor how much the page uses, so it is learned from one visit to the
 // next: a closed page takes room away, and a visit that filled the room and lasted gives a little back.
-// It never goes past the known room. On 2026-12-26 that phone lost its graphics within a minute of play with 200 MB and
-// with 300 MB, one run each, and held 150 MB on the same walk.
-const key = 'area-room', least = .5, most = 1, step = .1, long = 5 * 60_000
+//
+// Past the known room it goes only while the device shows that it has strength to spare: a minute of play with the room full
+// and nearly every frame on time. Then the room grows there and then, by a quarter at a time. A slower phone never gets
+// that far. What was too much once is not tried again.
+const key = 'area-room', least = .5, step = .1, long = 5 * 60_000
+const grow = 1.25, minute = 60_000, onTime = 24, nearly = .9, half = .5, stepsAVisit = 3
 // Below half, hardly anything but plain boxes is left, and the page as a whole saves little: it holds about 1,000 MB anyway.
 // What was learned with another 'use' is forgotten. Raise it when the game comes to need much less memory than before, or
 // phones stay short of room because of faults that are gone. 2: two leaks were closed on 2026-12-26.
 const use = 2
-// 'held' is the largest share that lasted, and 'broke' the share the page was last closed with.
-type Learned = { share: number, held?: number, broke?: number, use?: number }
+// 'held' is the largest share that lasted, and 'broke' the share the page was last closed with. 'trying' is a larger share
+// that has not lasted a minute yet.
+type Learned = { share: number, held?: number, broke?: number, trying?: number, use?: number }
 
 function learned(): Learned {
   try {
     const known: Learned | null = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (known?.use === use && known.share > 0) return { ...known, share: Math.min(most, Math.max(least, known.share)) }
+    if (known?.use === use && known.share > 0) return { ...known, share: Math.max(least, known.share) }
   } catch { /* Storage can be blocked. */ }
   return { share: 1 }
 }
@@ -26,7 +30,8 @@ export const roomShare = () => learned().share
 
 // The page was closed. Goes back to what lasted before, or to half if this was no more than that.
 export function lessRoom() {
-  const { share, held } = learned()
+  const { share, held, trying } = learned()
+  if (trying) return save({ share, held, broke: trying })
   const back = held && held < share ? held : Math.max(least, share / 2)
   save({ share: back, held: back === held ? held : undefined, broke: share })
 }
@@ -34,20 +39,52 @@ export function lessRoom() {
 export function moreRoom() {
   const { share, held = 0, broke = Infinity } = learned()
   // Stays a step below what was too much. A phone that was halved can still climb back to there.
-  const next = Math.max(share, Math.min(most, share + step, broke - step))
+  const next = Math.max(share, Math.min(1, share + step, broke - step))
   save({ share: next, held: Math.max(held, share), broke: broke === Infinity ? undefined : broke })
 }
 
-// Call every frame with the time and whether the room is about full. After five minutes of that the next visit gets more.
-// Only one step a visit, as only this share has been tried.
-export function learnRoom() {
-  let played = 0, last = 0, done = false
+// Call every frame with the time and whether the room is about full. After five minutes of that the next visit gets back a
+// step of what a closed page took. Only one step a visit, as only this share has been tried.
+// 'resize' hears the new share when the room may grow during play, up to 'most', and when it must go back because most
+// frames came late after that.
+export function learnRoom(most = 1, resize?: (share: number) => void) {
+  let played = 0, last = 0, done = false, good = 0, looked = 0, steps = 0
+  // From a visit that ended before its minute was over.
+  const known = learned()
+  if (known.trying) save({ ...known, trying: undefined })
+  function strong() {
+    const { share, held = 0, broke = Infinity, trying } = learned(), now = trying ?? share
+    const kept = { share: now, held: Math.max(held, now), broke: broke === Infinity ? undefined : broke }
+    const next = Math.min(most, now * grow)
+    if (now < 1 || steps >= stepsAVisit || next < now + step / 2 || next > broke - step) return save(kept)
+    steps++
+    save({ ...kept, trying: next })
+    resize!(next)
+  }
+  function weak() {
+    const now = learned()
+    if (!now.trying) return
+    steps = stepsAVisit
+    save({ ...now, trying: undefined })
+    resize!(now.share)
+  }
   return (time: number, full: boolean) => {
-    // A long gap is a hidden page, which says nothing.
-    if (full && time - last < 1000) played += time - last
+    const gap = time - last
     last = time
+    // A long gap is a hidden page, which says nothing.
+    if (!full || gap >= 1000) return
+    played += gap
+    if (resize) {
+      looked += gap
+      if (gap <= onTime) good += gap
+      if (looked >= minute) {
+        if (good >= looked * nearly) strong()
+        else if (good < looked * half) weak()
+        looked = good = 0
+      }
+    }
     if (done || played < long) return
     done = true
-    moreRoom()
+    if (!learned().trying) moreRoom()
   }
 }

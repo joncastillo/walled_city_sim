@@ -240,7 +240,10 @@ export async function explore(
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })
-  const learn = ready && !params.has('room') ? learnRoom() : undefined
+  const learn = ready && !params.has('room') ? learnRoom(ready.areas.reduce((sum, area) => sum + area.mb, 0) / readyRoom, share => {
+    ahead.resize(readyRoom * share)
+    loadStep('how frames keep up: room for ' + Math.round(readyRoom * share) + ' MB')
+  }) : undefined
   await stage()
   releaseB1Parts()
   dropLattices()

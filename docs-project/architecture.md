@@ -474,7 +474,7 @@ water are built by their own code: wrap the builder in `alive`
 movement stands still on a phone. The report at the end of `npm run ready`
 lists what was left out.
 
-A phone holds 150 MB of pieces. Near Uncle Keung's shop 192 MB are in sight
+A phone starts with 150 MB of pieces. Near Uncle Keung's shop 192 MB are in sight
 from one spot, so his shelves never came. Now a piece wholly behind her counts
 as 3 m farther, and one she will see clearly later makes way for one she sees
 now (`engine/areas.ts`). What still does not fit, or has not arrived, shows as
@@ -552,8 +552,16 @@ reports it.
   before, or to half, and never lower: with an eighth the street was mostly
   plain boxes. Five minutes of play with the room full gives a tenth back on
   the next visit, up to `readyRoom`. Raise `use` there once the game needs much
-  less memory, so that phones forget limits from older versions. An iPhone 14 Pro Max lost its
-  graphics with 200 and 300 MB. `?room=200` tries a room by hand.
+  less memory, so that phones forget limits from older versions.
+- A phone with strength to spare gets more than `readyRoom`, up to the whole
+  street. After a minute with the room full and nine frames in ten on time, the
+  room grows by a quarter during play, at most three times a visit. It goes
+  back if most frames come late after that. A share is kept once it has lasted
+  a minute, and one that closed the page is not tried again. An iPhone 14 Pro
+  Max walked the street with 300 MB on 2026-12-27; the page took 1,470 MB, and
+  iOS closes it near 1,600. `?room=300` tries a room by hand.
+- The sharper view goes past twice the page's points, to 2.5 and 3, only while
+  nearly every frame is on time (`engine/phone-scale.ts`).
 - Busy spots want more finished pieces than fit. What looks large from where
   she stands comes first (`looksSmall` in `engine/ready-made/index.ts`), and
   the rest stay plain boxes.
