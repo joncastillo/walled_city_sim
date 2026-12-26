@@ -15,9 +15,9 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
   const nearby = nearbyObjects(scene, camera, mei, s => !!(s.id && narration.near(s.id)) || references(s).some(photos.has), 2.3,
     s => !!(s.id && narration.reads(s.id)))
   let delay = 0
-  // Milliseconds a frame for indexing large meshes near Mei ahead of her sight lines. Phones skip it: the
-  // indexes take memory, and there they are built only for meshes a sight line really reaches.
-  const aheadMs = matchMedia('(pointer:coarse)').matches ? 0 : 1.5
+  // Milliseconds a frame for indexing large meshes near Mei ahead of her sight lines. The indexes take memory, so on
+  // a phone they are built only for meshes a sight line really reaches.
+  const phone = matchMedia('(pointer:coarse)').matches, aheadMs = phone ? .5 : 1.5
   return {
     narration, intersections: nearby.intersections,
     get open() { return photos.open },
@@ -28,7 +28,7 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
     },
     update(dt: number, busy = false) {
       narration.update(dt)
-      if (aheadMs) nearby.prepareAhead(aheadMs)
+      nearby.prepareAhead(aheadMs, phone)
       // What someone is saying to Mei comes before anything she would remark on.
       if (busy || chatting()) { photos.update([]); delay = 0; nearby.forget(); return }
       // A look around starts every .3 s and takes a few frames. Its answer comes on the frame it ends.
