@@ -94,7 +94,7 @@ export const photoPeople: [string, number, number, number, PersonName, Clothes, 
 export function photoPerson(name: string) {
   const [, , , , who, clothes, bag] = photoPeople.find(p => p[0] === name)!
   const seed = 80 + photoPeople.findIndex(p => p[0] === name)
-  const body = person(who, { ...clothes, ...lookFor(who, seed) }), holder = new T.Group()
+  const body = person(who, { ...clothes, ...lookFor(who, seed), face: name.replace('road-', 'street-') }), holder = new T.Group()
   holder.add(body.model)
   body.model.scale.set(...buildFor(who, seed))
   accessorise(body, who, seed)
