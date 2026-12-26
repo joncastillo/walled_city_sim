@@ -86,3 +86,17 @@ export function finishSharer() {
     return answer
   }
 }
+
+// The same in a running game, for the still things that the static batcher has merged and frozen: those that look the
+// same get one material between them, so that they can be drawn in one call (engine/shared-shapes.ts).
+export function shareFinishes(root: T.Object3D) {
+  const share = finishSharer(), before = new Set<T.Material>(), after = new Set<T.Material>(), from = performance.now()
+  root.traverse(object => {
+    const mesh = object as T.Mesh
+    if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.matrixWorldAutoUpdate || mesh.userData.partsOwner !== mesh.uuid) return
+    before.add(mesh.material)
+    if (!mesh.material.userData.lamp) mesh.material = share(mesh.material).material
+    after.add(mesh.material as T.Material)
+  })
+  return { before: before.size, after: after.size, ms: Math.round(performance.now() - from) }
+}

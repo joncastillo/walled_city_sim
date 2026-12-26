@@ -15,8 +15,12 @@ import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
 import { restScene } from '../engine/still-scene'
+import { shareShapes } from '../engine/shared-shapes'
+import { drawsSlices } from '../engine/three-internals'
+import { shareFinishes } from '../engine/ready-made/same-finish'
 import { fetchPicturesInView, pictureInfo, picturesArrived, picturesAround, picturesInView, withoutFetching } from '../engine/view-pictures'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
+import { freeSparePictures } from '../engine/spare-pictures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
 import { helpCity } from './help-city'
@@ -305,6 +309,24 @@ export async function start() {
   const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
   await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
+  // The far road is built now and not during play: before the shaders are handed over, as its painting reads pixels back
+  // from the card and each reading would wait behind every shader, and before the scene is looked over for what walls
+  // hide, or nothing on it would ever be hidden.
+  const wholeCity = !safe && !mobile && loadMode === 'full'
+  if (wholeCity) {
+    const builtFrom = performance.now(), buildNext = farRoad?.userData.buildNext
+    while (buildNext?.()) await new Promise(resolve => setTimeout(resolve))
+    // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
+    relight?.(camera)
+    if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
+  }
+  // Still things that look alike then go to the card together. ?shapes=own sends each by itself, to compare.
+  if (!mode && wholeCity && !query.has('studyCapture') && query.get('shapes') !== 'own' && drawsSlices(renderer)) {
+    const from = performance.now()
+    if (query.get('looks') === 'shared') Object.assign(window, { kowloonLooks: shareFinishes(scene) })
+    const found = shareShapes(scene)
+    if (query.has('stats')) Object.assign(window, { kowloonShapes: { ...found, ms: Math.round(performance.now() - from) } })
+  }
   await prepare(86, 'Working out what is in view...')
   if (!mode) batchVisibility(scene, camera)
   // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
@@ -328,15 +350,12 @@ export async function start() {
   if (!safe && !mobile) {
     stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
-    // The far road is built now and not during play. It must be before the shaders are handed over: its painting
-    // reads pixels back from the card, and each reading would wait behind every shader.
-    const builtFrom = performance.now(), buildNext = loadMode === 'full' ? farRoad?.userData.buildNext : undefined
-    while (buildNext?.()) await new Promise(resolve => setTimeout(resolve))
-    // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
-    relight?.(camera)
-    if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
     // Everything is built and nothing is on the card yet. ?copies=keep leaves the copies, to compare.
-    if (tier === 'high' && loadMode === 'full' && !query.has('studyCapture') && query.get('copies') !== 'keep') dropSentBatches(scene)
+    if (tier === 'high' && loadMode === 'full' && !query.has('studyCapture') && query.get('copies') !== 'keep') {
+      dropSentBatches(scene)
+      const freed = freeSparePictures(renderer, scene)
+      if (query.has('stats')) Object.assign(window, { kowloonFreed: freed })
+    }
     await warm(scene, (ready, of, what) => {
       progress(96, 'Building shaders...')
       stepCount('shaders', ready, of, what && 'shader for ' + what)

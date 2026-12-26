@@ -17,6 +17,11 @@
 // lamps from one shared buffer instead (a "uniform block"), and the numbers are sent once per pass.
 // The game switches it on for computers (apps-project/main.ts). ?lamps=each is the old way, to compare.
 //
+// 3. Still things that look alike in one call.
+// engine/shared-shapes.ts puts the shapes of still meshes into shared lists. Here Three.js draws a mesh from its slice
+// of such a list, and draws neighbours in the sorted order together where material and list are the same.
+// globalThis.__drawAlone = true draws each by itself again, to compare in a running game.
+//
 // The build fails if the Three.js text no longer matches, so an upgrade cannot drop the change silently.
 import type { Plugin } from 'vite'
 
@@ -106,6 +111,73 @@ const edits: Edit[] = [
   addAfter('A graphics card that was lost has lost the buffer too.',
     '_isContextLost = false;\n\n' + tabs(3) + 'const infoAutoReset = info.autoReset;\n',
     tabs(3) + '_lampBuffer = null;\n' + tabs(3) + '_lampsSent = - 1;\n'),
+
+  addBefore('Tells the game that this renderer can draw slices of shared shapes (engine/shared-shapes.ts).',
+    'this.renderBufferDirect = function ( camera, scene, geometry, material, object, group ) {\n',
+    'this.drawsSlices = true;\n\n' + tabs(2)),
+
+  addBefore('Lets the game send a shared shape before anything shows it (engine/send-pictures.ts).',
+    'this.drawsSlices = true;\n',
+    [
+      'this.sendShape = function ( mesh ) {',
+      '\t// Nothing may be set up for drawing meanwhile, or the list of triangles would end up in that set-up.',
+      '\tbindingStates.reset();',
+      '\tobjects.update( mesh );',
+      '\tattributes.update( mesh.slice.shape.index, _gl.ELEMENT_ARRAY_BUFFER );',
+      '};',
+    ].join('\n' + tabs(2)) + '\n\n' + tabs(2)),
+
+  replace('A mesh with a slice is drawn from its shared shape, so that is what goes to the card.',
+    'const geometry = object.geometry;\n' + tabs(2) + 'const buffergeometry = geometries.get( object, geometry );\n',
+    'const geometry = object.slice !== undefined ? object.slice.shape : object.geometry;\n' + tabs(2) +
+      'const buffergeometry = geometries.get( object, geometry );\n'),
+
+  addBefore('Of the shared shape, only its own triangles.',
+    'const drawCount = drawEnd - drawStart;\n',
+    'if ( object.slice !== undefined ) {\n\n' + tabs(4) + 'drawStart = object.slice.start;\n' +
+      tabs(4) + 'drawEnd = drawStart + object.slice.count;\n\n' + tabs(3) + '}\n\n' + tabs(3)),
+
+  replace('Or its own and those of the neighbours that go with it, in one call.',
+    'if ( object.isBatchedMesh ) {\n\n' + tabs(4) + 'if ( object._multiDrawInstances !== null ) {\n',
+    'if ( _slices > 1 ) {\n\n' + tabs(4) + 'renderer.renderMultiDraw( _sliceStarts, _sliceCounts, _slices );\n\n' +
+      tabs(3) + '} else if ( object.isBatchedMesh ) {\n\n' + tabs(4) + 'if ( object._multiDrawInstances !== null ) {\n'),
+
+  addBefore('Collects the neighbours in the sorted list that can go in the same call, and returns the last of them.',
+    'function renderObjects( renderList, scene, camera ) {\n',
+    [
+      'let _slices = 0, _sliceStarts = new Int32Array( 256 ), _sliceCounts = new Int32Array( 256 );',
+      'function gatherSlices( renderList, first ) {',
+      '\tconst { object, material } = renderList[ first ], { kin, shape } = object.slice;',
+      '\tif ( material.transparent === true || Object.hasOwn( object, "onBeforeRender" ) || globalThis.__drawAlone === true ) return first;',
+      '\tconst bytes = shape.index.array.BYTES_PER_ELEMENT;',
+      '\tlet last = first, end = - 1;',
+      '\tfor ( ; last < renderList.length; last ++ ) {',
+      '\t\tconst item = renderList[ last ], slice = item.object.slice;',
+      '\t\t// One with a draw step of its own, such as a mesh that fades in, goes by itself.',
+      '\t\tif ( slice === undefined || slice.kin !== kin || item.material !== material || Object.hasOwn( item.object, "onBeforeRender" ) ) break;',
+      '\t\t// One that follows straight on lengthens the piece before it.',
+      '\t\tif ( slice.start === end ) _sliceCounts[ _slices - 1 ] += slice.count;',
+      '\t\telse {',
+      '\t\t\tif ( _slices === _sliceStarts.length ) {',
+      '\t\t\t\tconst starts = _sliceStarts, counts = _sliceCounts;',
+      '\t\t\t\t_sliceStarts = new Int32Array( _slices * 2 );',
+      '\t\t\t\t_sliceCounts = new Int32Array( _slices * 2 );',
+      '\t\t\t\t_sliceStarts.set( starts );',
+      '\t\t\t\t_sliceCounts.set( counts );',
+      '\t\t\t}',
+      '\t\t\t_sliceStarts[ _slices ] = slice.start * bytes;',
+      '\t\t\t_sliceCounts[ _slices ++ ] = slice.count;',
+      '\t\t}',
+      '\t\tend = slice.start + slice.count;',
+      '\t}',
+      '\treturn last - 1;',
+      '}',
+    ].join('\n' + tabs(2)) + '\n\n' + tabs(2)),
+
+  replace('Draw each such group once.',
+    'if ( object.layers.test( camera.layers ) ) {\n\n' + tabs(5) + 'renderObject( object, scene, camera, geometry, material, group );\n',
+    'if ( object.layers.test( camera.layers ) ) {\n\n' + tabs(5) + 'if ( object.slice !== undefined ) i = gatherSlices( renderList, i );\n' +
+      tabs(5) + 'renderObject( object, scene, camera, geometry, material, group );\n' + tabs(5) + '_slices = 0;\n'),
 ]
 
 const isThreeJs = (id: string) => /[\\/]three[\\/]build[\\/]three\.module\.js$/.test(id.split('?')[0])

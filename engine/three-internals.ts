@@ -69,3 +69,10 @@ export function mixNext(renderer: T.WebGLRenderer, share: number) {
 }
 export const plain = (renderer: T.WebGLRenderer) => renderer.getContext().disable(renderer.getContext().BLEND)
 const black = new T.Color(0)
+
+// True in a finished build, where tools/three-patch.ts has taught the renderer to draw slices of shared shapes
+// (engine/shared-shapes.ts), and only where the card can draw many pieces in one call.
+export const drawsSlices = (renderer: T.WebGLRenderer) =>
+  !!(renderer as { drawsSlices?: boolean }).drawsSlices && !!renderer.getContext().getExtension('WEBGL_multi_draw')
+// Sends the shared shape of a mesh to the card before anything shows it.
+export const sendShape = (renderer: T.WebGLRenderer, mesh: T.Mesh) => (renderer as unknown as { sendShape(mesh: T.Mesh): void }).sendShape(mesh)
