@@ -186,18 +186,24 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     for (const k of [0, 1]) add(g, new T.CylinderGeometry(.018, .018, .055, 12), skin('#e6e3d6', .95), [x - .03 + k * .042, top + .019, z - .07], [Math.PI / 2, 0, .2])
     add(g, new T.CylinderGeometry(.022, .022, .085, 12), skin('#5a3212', .15, .2), [x + .04, top + .043, z - .03])
   },
+  // A small potted plant standing on the sill board. The latches and stays are modelled with the window.
   clinicEastWindow(g) {
-    const b = extent(g), size = b.getSize(new T.Vector3()), mid = b.getCenter(new T.Vector3())
-    const brass = skin('#8d7538', .4, .75), along = size.x > size.z
-    const at = (u: number, y: number, out: number): V => along ? [mid.x + u, y, b.max.z + out] : [b.max.x + out, y, mid.z + u]
-    const span = along ? size.x : size.z
-    for (const u of [-.04, .04]) {
-      ball(g, .011, brass, at(u, mid.y, .006))
-      box(g, [.008, .06, .008], brass, at(u, mid.y - .03, .008))
+    const b = extent(g)
+    if (b.isEmpty()) return
+    const size = b.getSize(new T.Vector3()), mid = b.getCenter(new T.Vector3())
+    const along = size.x > size.z
+    // The board's top is .052 above the foot of the apron under it; its nose is the window's front.
+    const sill = b.min.y + .052, span = along ? size.x : size.z
+    const at = (u: number, y: number, v: number): V => along ? [mid.x + u, y, b.max.z - .05 + v] : [b.max.x - .05 + v, y, mid.z + u]
+    const clay = skin('#8a4a30', .8)
+    add(g, new T.CylinderGeometry(.038, .028, .066, 14), clay, at(span * .08, sill + .033, 0))
+    ring(g, .037, .004, clay, at(span * .08, sill + .064, 0))
+    add(g, new T.CylinderGeometry(.033, .033, .004, 14), skin('#2e2016', 1), at(span * .08, sill + .066, 0))
+    for (let k = 0; k < 9; k++) {
+      const u = span * .08 + Math.cos(k * 2.4) * .024, v = Math.sin(k * 2.4) * .018, y = sill + .08 + (k % 3) * .012
+      tube(g, [at(span * .08, sill + .064, 0), at(u, y, v)], .0014, skin('#4a5a28', .9))
+      add(g, new T.SphereGeometry(.017, 8, 5), skin('#3f5a2c', .8), at(u, y, v), [Math.sin(k) * .4, k, Math.cos(k) * .4]).scale.set(1, .3, .65)
     }
-    for (const side of [-1, 1]) tube(g, [at(side * span * .36, b.min.y + .1, .002), at(side * span * .2, b.min.y + .06, .03)], .005, brass)
-    add(g, new T.CylinderGeometry(.04, .03, .07, 12), skin('#8a4a30', .8), at(span * .28, b.min.y + .06, .035))
-    for (let k = 0; k < 9; k++) add(g, new T.SphereGeometry(.022, 6, 4), skin('#3f5a2c', .9), at(span * .28 + Math.cos(k * 2.4) * .03, b.min.y + .11 + (k % 3) * .015, .035 + Math.sin(k * 2.4) * .02)).scale.set(1, .35, .8)
   },
   attendant(g) {
     add(g, new T.CylinderGeometry(.13, .145, .055, 24), skin('#7a2a20', .95), [-.27, .028, .08])
