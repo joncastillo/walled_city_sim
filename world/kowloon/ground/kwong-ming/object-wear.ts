@@ -2,10 +2,11 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { windowWashing } from './window-washing'
+import { paintHeadLeak } from './head-leak'
 
 // Small decals that seat one object each: contact shade under and behind it, runs below it, wet at its foot
 // and crumbs around it. Every entry is keyed by the object's tag. Placement is measured in the game; the wear is inferred.
-type Kind = 'floor' | 'wall' | 'runs' | 'wet' | 'bits' | 'hair'
+type Kind = 'floor' | 'wall' | 'runs' | 'wet' | 'bits' | 'hair' | 'leak'
 // [kind, x, y, z, width, height or depth, yaw of the face that wall pictures look along]
 export type Mark = [Kind, number, number, number, number, number, number?]
 export const objectMarks: Record<string, Mark[]> = {
@@ -18,7 +19,7 @@ export const objectMarks: Record<string, Mark[]> = {
   'lane-wall-patched': [['runs', 1.475, 2.45, -9.4, 1.1, 1.3, -1.5708], ['runs', 1.475, 2.2, -13.2, 0.9, 1.5, -1.5708], ['runs', 1.475, 2.4, -16.2, 1.0, 1.2, -1.5708]],
   'lane-wall-pier': [['runs', 1.485, 2.1, -2.6, 0.4, 1.5, -1.5708], ['runs', -1.485, 2.1, -2.6, 0.4, 1.5, 1.5708]],
   // Water from the head of the repair doorway: down both reveals behind the frame, and down the plaster inside the stall.
-  'lane-wall-plaster': [['runs', 1.625, 1.72, -6.827, 0.14, 0.68, 0], ['runs', 1.625, 1.74, -5.603, 0.14, 0.64, 3.1416], ['runs', 1.703, 1.55, -5.3, 0.42, 1.1, 1.5708]],
+  'lane-wall-plaster': [['leak', 1.62, 1.72, -6.827, 0.11, 0.68, 0], ['leak', 1.62, 1.74, -5.603, 0.11, 0.64, 3.1416], ['leak', 1.703, 1.55, -5.3, 0.42, 1.1, 1.5708]],
   'shop-black-telephones': [['floor', 2.22, 0.775, -0.93, 0.78, 0.4]],
   'shop-broom-price': [['floor', 1.43, 0.008, 2.2, 0.46, 0.46]],
   'shop-cigarettes': [['floor', 2.09, 0.8915, 2.36, 0.72, 0.24]],
@@ -67,7 +68,8 @@ export function markMaterial(kind: Kind) {
       const tone = i % 3 ? '38,26,14' : '112,52,18'
       fall.addColorStop(0, `rgba(${tone},.82)`); fall.addColorStop(1, `rgba(${tone},0)`)
       c.fillStyle = fall; c.fillRect(x, 0, wide, long)
-    } else if (look === 'wet') for (let i = 0; i < 26; i++) {
+    } else if (look === 'leak') paintHeadLeak(c, r)
+    else if (look === 'wet') for (let i = 0; i < 26; i++) {
       c.fillStyle = `rgba(12,14,12,${.3 + r() * .4})`
       c.beginPath(); c.ellipse(128 + (r() - .5) * 150, 128 + (r() - .5) * 150, 8 + r() * 42, 6 + r() * 30, r() * 3, 0, 7); c.fill()
     } else if (look === 'hair') for (let i = 0; i < 260; i++) {
@@ -87,7 +89,7 @@ export function markMaterial(kind: Kind) {
   found = look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
     : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 })
     // Stains take the wall's own light: unlit rust glows in a shaded corner. Contact shade stays unlit.
-    : look === 'runs' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
+    : look === 'runs' || look === 'leak' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
   made.set(look, found)
   return found
 }
@@ -133,7 +135,7 @@ export function objectWear() {
   for (const [id, marks] of Object.entries(objectMarks)) for (const [kind, x, y, z, w, h, yaw = 0] of marks) {
     const mark = new T.Mesh(plane, markMaterial(kind))
     mark.position.set(x, y, z)
-    if (kind === 'wall' || kind === 'runs') mark.rotation.y = yaw
+    if (kind === 'wall' || kind === 'runs' || kind === 'leak') mark.rotation.y = yaw
     else mark.rotation.set(-Math.PI / 2, 0, yaw)
     mark.scale.set(w, h, 1)
     mark.userData.doc = id

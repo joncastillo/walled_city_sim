@@ -4,6 +4,7 @@ import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
+import { brokenArris } from '../../../../components/architecture/wall-decay/arris'
 import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { dampCourse, dampStain } from '../../../../components/architecture/wall-decay/damp-course'
@@ -119,27 +120,34 @@ export function paintedWear(piece: T.Mesh) {
 
 // The plaster round the repair stall's doorway: rot at the foot, knocks on the reveals and a crack off the head.
 // The bay and its shut gate hide the middle of the lane face, so only the edges a walker or the stall sees are worked.
-export function doorwayWear(pier: T.Mesh, jamb: T.Mesh) {
+export function doorwayWear(pier: T.Mesh, jamb: T.Mesh, head: T.Mesh) {
   const tint = '#8d867a', foot = -pier.position.y, step = foot + .078
+  // The stall-side edges of the opening, the outline seen from the lane. Knocks start above the damp course.
+  // Broken corners are paler than the older falls on the faces: they are knocked afresh.
+  const fresh = '#cbc3b4'
+  const low = foot + .32, high = foot + 2.06, half = (head.geometry as T.BoxGeometry).parameters.depth / 2
+  brokenArris(jamb, ['+z', '+x'], { from: low, to: high, seed: 620, tint: fresh })
+  brokenArris(pier, ['-z', '+x'], { from: low, to: high, seed: 621, tint: fresh })
+  brokenArris(head, ['-y', '+x'], { from: -half + .01, to: half - .01, seed: 622, tint: fresh })
   // The narrow strip of lane face left north of the bay.
   plinth(jamb, '-x', -.084, .022, foot + .004, .26, 600, tint)
   spall(jamb, '-x', { u: -.036, v: foot + 1.25, w: .06, h: .24, seed: 601, tint }, .008)
   crack(jamb, '-x', [-.02, foot + 2.55], [-.048, foot + 1.66], 602, .004)
   // The reveals, clear of the timber frame.
   plinth(jamb, '+z', -.052, .098, step, .17, 603, tint)
-  spall(jamb, '+z', { u: .022, v: foot + 1.18, w: .09, h: .26, seed: 604, tint }, .008)
-  spall(jamb, '+z', { u: .018, v: foot + .42, w: .09, h: .2, seed: 605, tint }, .009)
+  spall(jamb, '+z', { u: 0, v: foot + 1.18, w: .09, h: .26, seed: 604, tint }, .008)
+  spall(jamb, '+z', { u: 0, v: foot + .42, w: .09, h: .2, seed: 605, tint }, .009)
   crack(jamb, '+z', [-.04, foot + 2.09], [.07, foot + 1.68], 606, .004)
   plinth(pier, '-z', -.098, .052, step, .2, 607, tint)
-  spall(pier, '-z', { u: -.022, v: foot + 1.52, w: .09, h: .3, seed: 608, tint }, .009)
-  spall(pier, '-z', { u: -.026, v: foot + .5, w: .085, h: .22, seed: 609, tint }, .009)
+  spall(pier, '-z', { u: 0, v: foot + 1.18, w: .09, h: .3, seed: 608, tint }, .009)
+  spall(pier, '-z', { u: 0, v: foot + .5, w: .085, h: .22, seed: 609, tint }, .009)
   crack(pier, '-z', [.04, foot + 2.09], [-.06, foot + 1.82], 610, .004)
   // Inside the stall, +u runs toward the doorway.
   plinth(pier, '+x', -.395, .395, foot + .004, .24, 611, tint)
-  spall(pier, '+x', { u: .32, v: foot + 1.1, w: .09, h: .36, seed: 612, tint }, .01)
+  spall(pier, '+x', { u: .3, v: foot + .8, w: .09, h: .36, seed: 612, tint }, .01)
   spall(pier, '+x', { u: -.06, v: foot + .56, w: .38, h: .32, seed: 613, tint }, .012)
   spall(pier, '+x', { u: .08, v: foot + 2.38, w: .3, h: .24, seed: 614, tint }, .01)
-  repair(pier, '+x', { u: -.14, v: foot + 1.55, w: .24, h: .3, seed: 615, tint })
+  repair(pier, '+x', { u: -.25, v: foot + 1.55, w: .24, h: .3, seed: 615, tint })
   crack(pier, '+x', [.395, foot + 2.11], [.1, foot + 2.82], 616, .006)
 }
 
