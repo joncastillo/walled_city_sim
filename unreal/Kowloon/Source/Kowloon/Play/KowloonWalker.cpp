@@ -1,4 +1,5 @@
 #include "Play/KowloonWalker.h"
+#include "Kowloon.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Animation/AnimSequence.h"
@@ -136,7 +137,9 @@ void AKowloonWalker::SetupPlayerInputComponent(UInputComponent* Input)
 {
 	Super::SetupPlayerInputComponent(Input);
 	UEnhancedInputComponent* Bound = Cast<UEnhancedInputComponent>(Input);
+	if (!Bound) UE_LOG(LogKowloon, Error, TEXT("The keys cannot be set up: Config/DefaultInput.ini must name the Enhanced Input classes."));
 	if (!Bound || !MoveAction) return;
+	UE_LOG(LogKowloon, Log, TEXT("The keys are set up."));
 	// The keys are handed over here and not at the start of play: she has no controller yet then, so they went nowhere
 	// and she could not move (2026-12-27).
 	const APlayerController* Player = Cast<APlayerController>(GetController());
