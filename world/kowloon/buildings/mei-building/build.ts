@@ -569,8 +569,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // 10/F is the tenants' own storey on the old roof; Mei tells its story instead of the plain wall lines.
     about(g, n === 10 ? 'home-roof-extension' : 'home-walls', () => {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
-      // From the slab's underside, as the shell is, or a slot the depth of the slab is left round the well.
-      well(y - .2, high, y)
+      well(y, high, y)
       partitions(y, high, y, rooms)
       if (n === 10 && fitted.rooms) roofTenements(g, y, rooms)
       lavatories(y, toilets, n)
