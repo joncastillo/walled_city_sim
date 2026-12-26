@@ -340,7 +340,6 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 
 ## To do
 
-- [ ] Read the Anthropic and OpenAI terms on lending subscription usage.
 - [ ] Add payment methods to `CONTRIBUTE_GIVE`.
 - [ ] Give the Worker the Google client ID and secret, and add the redirect address to the Google client.
 - [ ] Add a captcha to making an account before inviting many people.
