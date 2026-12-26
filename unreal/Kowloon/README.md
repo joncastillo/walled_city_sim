@@ -10,12 +10,21 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 1. Build: `Engine/Build/BatchFiles/Build.bat KowloonEditor Win64 Development -project=PATH/Kowloon.uproject`.
 2. Make the parent materials once, and again after changing the script:
    `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/make_surfaces.py`.
-3. Start the chunk server: `node tools-project/chunks/serve.mjs`.
-4. Run: `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
+3. Export the original map from the full-quality web scene. Start the host with
+   `node tools-project/chunks/host.mjs http://127.0.0.1:5396` and wait for `ready`.
+   Then run `node tools-project/chunks/export.mjs --out=.local/chunks/unreal-original`.
+4. Start the chunk server with `node tools-project/chunks/serve.mjs --out=.local/chunks/unreal-original`.
+5. Run `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
+
+The full export uses the original textures and static geometry, including the street,
+upper floors and rooftops. The exported day or night bakes can be sampled on meshes
+that have them. Unreal's ray-traced lighting is the default. Use `-WebBakes` to inspect
+the exported diffuse light on those surfaces.
 
 | Option | Does |
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
+| `-WebBakes` | Uses the exported lightmap for diffuse light where the surface has one |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
 | `-At=X,Y,Z,YAW,PITCH` | Starts at another place, in the web game's metres and radians |
 | `-FirstPerson` | Starts in first person |

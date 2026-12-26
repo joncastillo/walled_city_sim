@@ -34,6 +34,8 @@ to the cube that holds the middle of its box, so a chunk's `box` in the list can
 A chunk is a binary glTF 2.0 file with one mesh. Each part of the mesh is one look (material). Points are already in
 world metres: no node moves them. Numbers are 32-bit. Pictures are named by address (`../pictures/HASH.png`).
 A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and `extras.lamp` marks a bulb or sign.
+A surface with an authored lightmap has `extras.light` with the texture index and gain. Its coordinates are in
+`TEXCOORD_1`. In Unreal, `-WebBakes` displays this baked diffuse light where it is available.
 
 `manifest.json`:
 
@@ -48,7 +50,7 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 ## Left out for now
 
 - People, animals and anything else the game marks as live. Sprites, lines and points.
-- Wear and dirt that a patched shader paints, bump maps, baked light maps and reflection maps.
+- Wear and dirt that a patched shader paints, bump maps and reflection maps.
 - A tint given to one copy of a repeated mesh.
 - Pictures are plain PNG, and shapes are not packed. A full export is many GB.
 

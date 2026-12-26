@@ -42,6 +42,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 	const TSharedRef<FWait> Wait = MakeShared<FWait>();
 	// The export is made at night, with every bulb and sign lit. They stay lit by day, as in the covered lanes.
 	const bool bNight = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
+	const bool bUseWebBakes = FParse::Param(FCommandLine::Get(), TEXT("WebBakes"));
 	// The web game lights the lane with a few moving lights and lets lamp glass merely look bright. Here the glass is
 	// the light: it has to glow this many times brighter to light the lane by itself. -LampGlow=TIMES tries another.
 	float LampGlow = 20.f;
@@ -81,6 +82,11 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		Ask(Look.GlowPicture, TEXT("GlowPicture"), TEXT("HasGlowPicture"), true);
 		Ask(Look.NormalPicture, TEXT("NormalPicture"), TEXT("HasNormalPicture"), false);
 		Ask(Look.RoughPicture, TEXT("RoughPicture"), TEXT("HasRoughPicture"), false);
+		if (bUseWebBakes && Look.BakedGain > 0.f)
+		{
+			Surface->SetScalarParameterValue(TEXT("BakedGain"), Look.BakedGain * UE_INV_PI);
+			Ask(Look.BakedPicture, TEXT("BakedPicture"), TEXT("HasBakedPicture"), true);
+		}
 	}
 	// The count started at one so that pictures which arrive at once cannot finish the wait early.
 	Wait->OneDone();

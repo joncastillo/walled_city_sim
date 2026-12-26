@@ -32,6 +32,8 @@ struct FGlbLook
 	int32 NormalPicture = -1;
 	int32 RoughPicture = -1;
 	int32 GlowPicture = -1;
+	int32 BakedPicture = -1;
+	float BakedGain = 0.f;
 };
 
 // The triangles of one look. Points are in metres as written; Uvs and Colours are empty when the look needs none.
@@ -40,6 +42,7 @@ struct FGlbPart
 	TArray<FVector3f> Points;
 	TArray<FVector3f> Normals;
 	TArray<FVector2f> Uvs;
+	TArray<FVector2f> BakedUvs;
 	TArray<FVector4f> Colours;
 	TArray<uint32> Corners;
 	int32 Look = 0;

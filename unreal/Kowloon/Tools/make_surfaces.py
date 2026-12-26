@@ -8,6 +8,7 @@ A chunk's look sets these by name (see Source/Kowloon/World/Surfaces.cpp):
     Roughness, Metalness, Cutoff   numbers
     Unlit                          1 shows the colour as it is, whatever the light
     ColourPicture, GlowPicture, NormalPicture, RoughPicture   with HasColourPicture and so on set to 1
+    BakedPicture, HasBakedPicture, BakedGain   optional diffuse lighting from the web scene, using UV1
 """
 import unreal
 
@@ -82,15 +83,24 @@ def surface(name, blend, two_sided):
     opacity = join(unreal.MaterialExpressionMultiply, tint, where_pictured(colour_picture, 'A', has_colour, one), a_pin='A')
 
     unlit = number('Unlit', 0.0)
+    has_bake = number('HasBakedPicture', 0.0)
+    replace_diffuse = join(unreal.MaterialExpressionMax, unlit, has_bake)
     lit = node(unreal.MaterialExpressionOneMinus)
-    wire(unlit, '', lit, '')
+    wire(replace_diffuse, '', lit, '')
     output(join(unreal.MaterialExpressionMultiply, shown, lit), '', P.MP_BASE_COLOR)
 
     glow = colour('Glow', unreal.LinearColor(0, 0, 0, 1))
     glow_picture = picture('GlowPicture', WHITE, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
     glowing = join(unreal.MaterialExpressionMultiply, glow, where_pictured(glow_picture, 'RGB', number('HasGlowPicture', 0.0), one))
     own_colour = join(unreal.MaterialExpressionMultiply, shown, unlit)
-    output(join(unreal.MaterialExpressionAdd, glowing, own_colour), '', P.MP_EMISSIVE_COLOR)
+    bake = picture('BakedPicture', WHITE, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    bake_uv = node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=1)
+    wire(bake_uv, '', bake, 'UVs')
+    scale = join(unreal.MaterialExpressionMultiply, has_bake, number('BakedGain', 0.0))
+    irradiance = join(unreal.MaterialExpressionMultiply, bake, scale, a_pin='RGB')
+    baked_diffuse = join(unreal.MaterialExpressionMultiply, shown, irradiance)
+    emission = join(unreal.MaterialExpressionAdd, glowing, own_colour)
+    output(join(unreal.MaterialExpressionAdd, emission, baked_diffuse), '', P.MP_EMISSIVE_COLOR)
 
     # glTF keeps roughness in the green part of this picture and metalness in the blue part.
     rough_picture = picture('RoughPicture', WHITE, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)

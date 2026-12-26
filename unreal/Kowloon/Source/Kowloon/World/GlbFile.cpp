@@ -76,6 +76,9 @@ namespace
 		Look.RoughPicture = PictureOf(Surface, TEXT("metallicRoughnessTexture"));
 		Look.NormalPicture = PictureOf(In, TEXT("normalTexture"));
 		Look.GlowPicture = PictureOf(In, TEXT("emissiveTexture"));
+		const FJson Baked = Child(Child(In, TEXT("extras")), TEXT("light"));
+		Look.BakedPicture = (int32)Number(Baked, TEXT("index"), -1);
+		Look.BakedGain = Number(Baked, TEXT("gain"), 0);
 		return Look;
 	}
 
@@ -133,6 +136,7 @@ bool ReadGlb(TConstArrayView<uint8> Bytes, FGlbFile& Out, FString& Why)
 			&& Copy(Root, (int32)Number(Primitive, TEXT("indices"), -1), Block, Part.Corners);
 		if (!bShape || Part.Normals.Num() != Part.Points.Num()) { Why = TEXT("a part does not fit the file"); return false; }
 		Copy(Root, (int32)Number(Lists, TEXT("TEXCOORD_0"), -1), Block, Part.Uvs);
+		Copy(Root, (int32)Number(Lists, TEXT("TEXCOORD_1"), -1), Block, Part.BakedUvs);
 		Copy(Root, (int32)Number(Lists, TEXT("COLOR_0"), -1), Block, Part.Colours);
 	}
 	return true;

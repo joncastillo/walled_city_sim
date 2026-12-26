@@ -94,6 +94,8 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 	TVertexAttributesRef<FVector3f> Places = Lists.GetVertexPositions();
 	TVertexInstanceAttributesRef<FVector3f> Normals = Lists.GetVertexInstanceNormals();
 	TVertexInstanceAttributesRef<FVector2f> Uvs = Lists.GetVertexInstanceUVs();
+	const bool bBakedUvs = File.Parts.ContainsByPredicate([](const FGlbPart& Part) { return !Part.BakedUvs.IsEmpty(); });
+	if (bBakedUvs) Uvs.SetNumChannels(2);
 	TVertexInstanceAttributesRef<FVector4f> Colours = Lists.GetVertexInstanceColors();
 	TPolygonGroupAttributesRef<FName> Slots = Lists.GetPolygonGroupMaterialSlotNames();
 
@@ -110,6 +112,7 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 			const FVertexInstanceID Corner = Made[i] = Shape->CreateVertexInstance(Point);
 			Normals[Corner] = KowloonUnits::DirectionToUnreal(Part.Normals[i]);
 			Uvs.Set(Corner, 0, Part.Uvs.IsValidIndex(i) ? Part.Uvs[i] : FVector2f::ZeroVector);
+			if (bBakedUvs) Uvs.Set(Corner, 1, Part.BakedUvs.IsValidIndex(i) ? Part.BakedUvs[i] : FVector2f::ZeroVector);
 			Colours[Corner] = Part.Colours.IsValidIndex(i) ? Part.Colours[i] : FVector4f(1, 1, 1, 1);
 		}
 		Tangents(Part, Lists.GetVertexInstanceTangents(), Lists.GetVertexInstanceBinormalSigns(), Made);
