@@ -4,6 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { wallShade } from '../opening-light'
 import { selfLight } from '../self-light'
 import { frontageDoor } from './door'
+import { paintedMember, pasted, tiledWall, type Sheet } from './finish'
 import { officeView } from './room'
 
 // A tiled frontage with a wide barred window, its name painted over it, pasted notices below and a narrow
@@ -28,8 +29,12 @@ function notice(c: CanvasRenderingContext2D, W: number, H: number, q: () => numb
     const end = H - em * (1 + q() * 3.5)
     for (let y = size * 1.4 + em; y < end; y += em * 1.08) c.fillText(words[Math.floor(q() * words.length)], x, y)
   }
-  c.strokeStyle = 'rgba(164,38,26,.75)'; c.lineWidth = 2
-  c.strokeRect(W * .1, H - em * 3, em * 2, em * 2)
+  // The chop: red ink, unevenly taken, with the characters left pale.
+  const chop = em * (1.7 + q() * .5), cx = W * (.08 + q() * .1), cy = H - chop - em
+  c.fillStyle = 'rgba(160,36,24,.72)'; c.fillRect(cx, cy, chop, chop)
+  c.fillStyle = 'rgba(232,214,190,.85)'; c.font = 'bold ' + chop * .42 + 'px ' + han
+  ;[...'\u8857\u574a\u4e4b\u5370'].forEach((t, k) => c.fillText(t, cx + chop * (k < 2 ? .72 : .28), cy + chop * (k % 2 ? .72 : .28)))
+  for (let k = 0; k < 24; k++) { c.fillStyle = 'rgba(228,218,196,.55)'; c.fillRect(cx + q() * chop, cy + q() * chop, 1 + q() * 2, 1) }
   // Damp has crept up from the foot, and tape holds the corners.
   const damp = c.createLinearGradient(0, H * .6, 0, H); damp.addColorStop(0, 'rgba(120,92,48,0)'); damp.addColorStop(1, 'rgba(120,92,48,.45)')
   c.fillStyle = damp; c.fillRect(0, H * .6, W, H * .4)
@@ -41,35 +46,21 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
   // Compact narrows the front to 1.4 m for a short stretch of wall; heights stay.
   const wide = compact ? 1.4 : 2, shift = compact ? -.3 : 0
   const r = random(seed)
-  const sheet = (w: number, h: number, paint: (c: CanvasRenderingContext2D, W: number, H: number, q: () => number) => void, s: number) => {
-    const map = canvasMap(Math.round(w * 400), Math.round(h * 400), c => {
-      const q = random(s)
-      paint(c, c.canvas.width, c.canvas.height, q)
-      for (let i = 0; i < w * h * 900; i++) { c.fillStyle = q() < .5 ? 'rgba(96,74,48,.16)' : 'rgba(255,250,234,.2)'; c.fillRect(q() * c.canvas.width, q() * c.canvas.height, 1 + q() * 3, 1 + q() * 3) }
-    })
-    return new T.MeshStandardMaterial({ map, roughness: .7 })
-  }
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
     part.position.set(x, y, z)
     o.add(part)
   }
-  const paper = (x: number, y: number, z: number, w: number, h: number, m: T.Material) => {
-    const part = new T.Mesh(new T.PlaneGeometry(w, h), m)
+  const member = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, s: number, grain = false) => {
+    const part = paintedMember(w, h, d, color, seed + s, grain)
     part.position.set(x, y, z)
     o.add(part)
   }
   const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .7 })
-  const tiles = sheet(wide, 2.1, (c, W, H, q) => {
-    c.fillStyle = '#ded7c4'; c.fillRect(0, 0, W, H)
-    for (let y = 0; y < H; y += 24) for (let x = 0; x < W; x += 24) { c.fillStyle = 'rgba(' + (q() < .5 ? '255,252,238' : '150,136,108') + ',' + q() * .22 + ')'; c.fillRect(x, y, 23, 23) }
-    c.strokeStyle = 'rgba(128,116,94,.4)'; c.lineWidth = 1.5
-    for (let y = 0; y < H; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke() }
-    for (let x = 0; x < W; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke() }
-    c.fillStyle = '#3a241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 118px ' + han
+  o.add(tiledWall(wide, 2.1, -.02, .08, seed, (c, W, H) => {
+    c.fillStyle = '#3a241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + H * .14 + 'px ' + han
     ;[...name].forEach((t, i) => c.fillText(t, W * (compact ? .2 + i * .3 : .3 + i * .24), H * (compact ? .11 : .075)))
-  }, seed)
-  slab(0, 1.05, -.06, wide, 2.1, .08, tiles)
+  }))
   const left = compact ? -.69 : -.98, right = compact ? .24 : .48, low = compact ? 1.04 : .76, high = compact ? 1.66 : 1.74, x = (left + right) / 2, w = right - left
   wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0195, strength: .5 })
   // Old gloss paint on the ironwork, chipped to red lead and scale, rusting hardest at the welded foot.
@@ -87,13 +78,14 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
   const bars = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .48, metalness: .35 })
   for (let at = left + .03; at < right; at += compact ? .058 : .066) { rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], compact ? .0075 : .0105, '#8c7a66'); (o.children.at(-1) as T.Mesh).material = bars }
   for (const y of compact ? [low + .01, high - .01] : [low + .01, low + .5, high - .01]) slab(x, y, .042, w, compact ? .02 : .028, .016, bars)
-  for (const at of compact ? [left, right] : [left, x, right]) slab(at, (low + high) / 2, .025, .03, high - low, .08, flat('#9a8a76'))
-  slab(x, low - .03, .04, w + .06, .045, .1, flat('#b8ae98'))
-  slab(x, high + .025, .03, w + .06, .045, .1, flat('#bcb29c'))
+  // Sill, head and posts meet: the posts are let a hair into both, so no two faces share a plane.
+  const sillTop = low - .0083, headFoot = high + .0033
+  for (const [i, at] of (compact ? [left, right] : [left, x, right]).entries()) member(at, (sillTop + headFoot) / 2, .025, .03, headFoot - sillTop, .08, '#8f806a', 50 + i, true)
+  member(x, sillTop - .0225, .04, w + .06, .045, .1, '#aea48c', 54)
+  member(x, headFoot + .0225, .03, w + .06, .045, .1, '#b0a690', 55)
   // A sliding timber sash stands just behind the ironwork, one half pushed over the other.
-  const timber = flat('#4a3a28')
-  for (const y of [low + .022, high - .022]) slab(x, y, -.004, w, .026, .014, timber)
-  for (const [at, z] of [[left + w * .36, -.001], [left + w * .41, -.008], [left + .014, -.004], [right - .014, -.004]]) slab(at, (low + high) / 2, z, .022, high - low, .01, timber)
+  for (const y of [low + .022, high - .022]) member(x, y, -.004, w, .026, .014, '#4a3a28', 56)
+  for (const [at, z] of [[left + w * .36, -.001], [left + w * .41, -.008], [left + .014, -.004], [right - .014, -.004]]) member(at, (low + high) / 2, z, .022, high - low, .01, '#4a3a28', 57, true)
   // Years of kitchen smoke and dust on the panes, silted along the bottom and in the corners, with old wipe marks.
   const film = canvasMap(512, 256, c => {
     const q = random(seed + 45)
@@ -125,24 +117,38 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     const run = new T.Mesh(new T.PlaneGeometry(w, h), stain)
     run.position.set(x, y, z); o.add(run)
   }
-  // Notices pasted under the sill.
+  // Notices pasted under the sill, each later one lying over those before it.
   const notices: [number, number, number, number][] = [[-.83, .42, .2, .46], [-.6, .46, .22, .38], [-.3, .45, .3, .42], [.02, .5, .2, .3], [.31, .56, .2, .4]]
-  notices.forEach(([nx, ny, nw, nh], i) => {
-    paper(compact ? Math.max(nx * .68 - .1, nw / 2 - .69) : nx, ny, -.019 + i * .0003, nw, nh, sheet(nw, nh, (c, W, H, q) => notice(c, W, H, q, i), seed + 4 + i))
-  })
+  const sheets: Sheet[] = notices.map(([nx, ny, nw, nh]) => ({ x: compact ? Math.max(nx * .68 - .1, nw / 2 - .68) : nx, y: ny, w: nw, h: nh, turn: (r() - .5) * .05 }))
   if (compact) {
-    // Printed sheets crowd the tiles under the sill, with a row of red seals by the door.
+    // Printed sheets crowd the tiles under the sill.
     for (let i = 0; i < 16; i++) {
       const nw = .07 + r() * .14, nh = .06 + r() * .16
-      paper(Math.max(-.6 + r() * .74, nw / 2 - .69), .96 - nh / 2 - r() * r() * .46, -.0174 + i * .00025, nw, nh, sheet(nw, nh, (c, W, H, q) => notice(c, W, H, q, i + 3), seed + 30 + i))
+      sheets.push({ x: Math.max(-.6 + r() * .74, nw / 2 - .68), y: .96 - nh / 2 - r() * r() * .46, w: nw, h: nh, turn: (r() - .5) * .14 })
     }
+  }
+  const card: Sheet = { x: .232, y: .88, w: .06, h: .2, turn: .02 }
+  sheets.forEach((s, i) => {
+    const z = i < 5 ? -.019 + i * .0003 : -.0174 + (i - 5) * .00025
+    o.add(pasted(s, z, compact ? [...sheets.slice(i + 1), card] : sheets.slice(i + 1), low - .22, seed + 4 + i, (c, W, H, q) => notice(c, W, H, q, i < 5 ? i : i - 2)))
+  })
+  if (compact) {
     // A card with four red seals is stuck to the pier between window and door.
-    slab(.232, .88, .012, .06, .2, .004, flat('#e8e2d4'))
-    for (let k = 0; k < 4; k++) slab(.232, .96 - k * .022, .016, .016, .016, .002, flat('#a0342a'))
-    for (let k = 0; k < 5; k++) slab(.232, .86 - k * .02, .016, .035 + r() * .015, .005, .001, flat('#5a4a40'))
-    rod(o, [left, low + (high - low) * .52, .056], [right, low + (high - low) * .5, .056], .011, '#8d8a80', 8); (o.children.at(-1) as T.Mesh).material = bars
-    // Weld beads where it is tacked to each upright.
-    for (let bx = left + .03; bx < right; bx += .058) slab(bx, low + (high - low) * .51, .05, .017, .017 + r() * .006, .014, flat(r() < .5 ? '#4a2c1a' : '#5c5046'))
+    o.add(pasted(card, -.0122, [], 0, seed + 60, (c, W, H, q) => {
+      c.fillStyle = '#e4ddc8'; c.fillRect(0, 0, W, H)
+      c.textAlign = 'center'; c.textBaseline = 'middle'
+      for (let k = 0; k < 4; k++) { c.fillStyle = 'rgba(158,44,32,.85)'; c.fillRect(W * .32, H * (.05 + k * .11), W * .36, W * .36) }
+      c.fillStyle = '#322820'; c.font = 'bold ' + W * .3 + 'px ' + han
+      ;[...'\u8857\u574a\u798f\u5229\u6703'].forEach((t, k) => c.fillText(t, W / 2 + (q() - .5), H * (.54 + k * .095)))
+    }))
+    const rail = low + (high - low) * .51
+    rod(o, [left, rail + (high - low) * .01, .0482], [right, rail - (high - low) * .01, .0482], .011, '#8d8a80', 8); (o.children.at(-1) as T.Mesh).material = bars
+    // A weld bead where the rail is tacked to each upright.
+    const bead = new T.SphereGeometry(.0085, 8, 6)
+    for (let bx = left + .03; bx < right; bx += .058) {
+      const weld = new T.Mesh(bead, bars)
+      weld.position.set(bx, rail + (r() - .5) * .006, .039); weld.scale.set(1, .85 + r() * .4, .75); o.add(weld)
+    }
   }
   const first = o.children.length
   frontageDoor(o, { x: .77 + shift, text: door, seed: seed + 12, paint: compact ? '#8b9180' : '#96998a', iron: bars })
