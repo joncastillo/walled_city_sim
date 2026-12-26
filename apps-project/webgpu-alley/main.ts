@@ -17,10 +17,21 @@ type World = { chunks: Chunk[], lamps: Lamp[] }
 
 const params = new URLSearchParams(location.search), server = params.get('server') ?? 'http://127.0.0.1:5393/'
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, note = document.querySelector<HTMLElement>('#note')!
+// Says on the page why it stopped, as a black picture tells nothing.
+let stopped = false
+function stop(reason: string) {
+  if (!stopped) note.textContent = 'This page stopped: ' + reason + '\nReload to try again, or add ?engine=webgl to the address.'
+  stopped = true
+}
+addEventListener('error', event => stop(event.message))
+addEventListener('unhandledrejection', event => stop(String(event.reason?.message ?? event.reason)))
+canvas.addEventListener('webglcontextlost', () => stop('the graphics card took its memory back'))
+
 const wanted = params.get('engine') === 'webgl' ? 'webgl' : 'webgpu'
 const gpu = wanted === 'webgpu' ? new WebGPURenderer({ canvas, antialias: true }) : undefined
 const renderer = gpu ?? new T.WebGLRenderer({ canvas, antialias: true })
 await gpu?.init()
+if (gpu) gpu.onDeviceLost = info => stop('the graphics card let go of the page (' + info.message + ')')
 // Without WebGPU in the browser, Three quietly draws with WebGL instead.
 const engine = !gpu ? 'WebGL' : 'isWebGPUBackend' in gpu.backend ? 'WebGPU' : 'WebGL, as this browser has no WebGPU'
 renderer.toneMapping = T.ACESFilmicToneMapping
@@ -137,7 +148,7 @@ renderer.setAnimationLoop((now: number) => {
       tally = undefined
     }
   }
-  if (now - shown < 500) return
+  if (stopped || now - shown < 500) return
   shown = now
   const way = engine + (bundled ? ', recorded draw calls' : '')
   note.textContent = way + '\n' + Math.round(1000 / gap) + ' frames a second, ' + work.toFixed(1) + ' ms of processor work a frame'
