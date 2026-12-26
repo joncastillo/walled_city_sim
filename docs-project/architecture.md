@@ -546,7 +546,8 @@ reports it.
   Far ones are let go if it needs the room. She waits at the edge of an area
   that does not stand yet.
 - With nothing else to do it also builds the nearest areas that still fit,
-  and leaves a fifth of the room free.
+  and leaves a fifth of the room free. Small ones come one after another while
+  frames are on time, and one every 6 s otherwise.
 - Each phone learns its own room (`engine/device-room.ts`, `area-room` in its
   storage). After a closed page or lost graphics it goes back to what lasted
   before, or to half, and never lower: with an eighth the street was mostly
@@ -558,9 +559,11 @@ reports it.
   room grows by a quarter during play, at most three times a visit. On time is
   60 a second, or 30 in the sharp view up to twice `readyRoom`. It goes
   back if most frames come late after that. A share is kept once it has lasted
-  a minute, and one that closed the page is not tried again. An iPhone 14 Pro
-  Max walked the street with 300 MB on 2026-12-27; the page took 1,470 MB, and
-  iOS closes it near 1,600. `?room=300` tries a room by hand.
+  a minute, and one that closed the page is not tried again. The next visit
+  starts with `readyRoom` and gets the rest back in quick steps while frames
+  are on time. On 2026-12-27 an iPhone 14 Pro Max walked the street with
+  `?room=300`; the page took 1,470 MB, and iOS closes it near 1,600. Another
+  walk with all of 293 MB given at once lost its graphics after 19 s.
 - The sharper view goes past twice the page's points, to 2.5 and 3, only while
   nearly every frame is on time (`engine/phone-scale.ts`).
 - Busy spots want more finished pieces than fit. What looks large from where

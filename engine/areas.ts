@@ -75,6 +75,8 @@ const clearly = 1.7, between = 600
 // So the wait goes by how much is swapped: small things wait less, and what she already sees waits a third as long. On the
 // same walk that brought 109 pieces in 20 s and not 75, for a peak of 1,361 MB (2026-12-26).
 const least = .15, inSight = 1
+// Milliseconds between two frames, on the whole, that leave time for more than what is needed.
+const easy = 36
 export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000 }: {
   now: readonly A[], later: readonly A[], left: number, room: number,
   build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void,
@@ -82,6 +84,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>()
   let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
+  let last = -Infinity, pace = 0
   const nearest = (areas: A[], at: Spot) => {
     const far = new Map(areas.map(area => [area, until(area, at)]))
     return areas.sort((a, b) => far.get(a)! - far.get(b)!)
@@ -146,6 +149,8 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     full: () => left < room * (margin + .05),
     // Call every frame with where the player stands and the time in milliseconds.
     update(at: Spot, time: number) {
+      if (time - last < 1000) pace += (time - last - pace) * .05
+      last = time
       if (soon && time - told > 250) {
         told = time
         soon(nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at).slice(0, likely))
@@ -160,11 +165,12 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       // A smaller one may still fit.
       const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at)[0]
       if (other) return start(other)
-      // A small one needs less rest before it. A piece came every 6 s, so boxes stayed boxes while she stood still
-      // (2026-12-27).
-      if (next || time - rested < quiet * least || time < lookAgain) return
+      // A small one needs less rest before it, while frames come on time. A piece came every 6 s, so boxes stayed boxes
+      // while she stood still (2026-12-27).
+      const soonest = pace < easy ? least : 1
+      if (next || time - rested < quiet * soonest || time < lookAgain) return
       const [more] = nearest(waiting.filter(area => left - area.mb >= room * margin), at)
-      if (more && time - rested >= quiet * Math.min(1, least + more.mb)) start(more)
+      if (more && time - rested >= quiet * Math.min(1, soonest + more.mb)) start(more)
       else lookAgain = time + 500
     },
     // Builds one by name, for a check.
