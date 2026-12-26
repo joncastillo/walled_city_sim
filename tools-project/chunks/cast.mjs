@@ -1,12 +1,22 @@
 // Writes animated characters and a list of their GLBs. --all includes the full scene and writes placements for Unreal.
-// node tools-project/chunks/cast.mjs URL [FOLDER] [TEXTURES] [--all]
+// node tools-project/chunks/cast.mjs URL [FOLDER] [TEXTURES] [--all] [--resume]
 // URL is a local dev server. FOLDER is where the models go (.local/chunks/world/people if left out). It takes minutes.
 import { chromium } from 'playwright'
-import { appendFile, mkdir, writeFile } from 'node:fs/promises'
+import { access, appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-const args = process.argv.slice(2), all = args.includes('--all')
-const [origin, out = '.local/chunks/world/people', textures = 'high'] = args.filter(arg => arg !== '--all')
+const args = process.argv.slice(2), all = args.includes('--all'), resume = args.includes('--resume')
+const [origin, out = '.local/chunks/world/people', textures = 'high'] = args.filter(arg => !['--all', '--resume'].includes(arg))
+if (resume && !all) throw Error('--resume requires --all')
+const progress = join(resolve(out), 'cast-progress.jsonl')
+const previous = new Map()
+const assetName = /^[a-z0-9_-]+$/
+if (resume) for (const line of (await readFile(progress, 'utf8')).split('\n')) {
+  if (!line.trim()) continue
+  const entry = JSON.parse(line)
+  if (!assetName.test(entry.file)) throw Error('Invalid asset name in the saved cast: ' + entry.file)
+  if (await access(join(resolve(out), entry.file + '.glb')).then(() => true, () => false)) previous.set(entry.file, entry)
+}
 const url = new URL('/', origin), seconds = 10
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw Error('Use a local server')
 // Keep the painted texture canvases until glTF has written them. Normal play frees them after GPU upload.
@@ -23,22 +33,32 @@ try {
   await page.waitForFunction(() => window.__scene && document.querySelector('#startup')?.checkVisibility() === false, null,
     { timeout: 1200000, polling: 1000 })
   await mkdir(resolve(out), { recursive: true })
-  const progress = join(resolve(out), 'cast-progress.jsonl')
-  await writeFile(progress, '')
+  if (!resume) await writeFile(progress, '')
+  let paused = false
   await page.exposeFunction('writeCastMember', async ({ data, samples, dropped, ...member }) => {
+    if (!paused) {
+      // Pose sampling has finished. Keep the dedicated export page from drawing while it writes the files.
+      await page.evaluate(() => { window.requestAnimationFrame = () => 0 })
+      paused = true
+    }
     const { file, bones } = member
-    if (!/^[a-z0-9_-]+$/.test(file)) throw Error('Invalid asset name: ' + file)
+    if (!assetName.test(file)) throw Error('Invalid asset name: ' + file)
     const bytes = Buffer.from(data, 'base64')
     await writeFile(join(resolve(out), file + '.glb'), bytes)
-    await appendFile(progress, JSON.stringify(member) + '\n')
+    await appendFile(progress, JSON.stringify({ ...member, dropped }) + '\n')
     console.log(file + ': ' + (bytes.length / 1e6).toFixed(1) + ' MB, ' + bones + ' bones, ' + samples + ' samples' +
       (dropped.length ? ', pictures left off: ' + dropped.join(', ') : ''))
   })
-  const made = await page.evaluate(async ([box, player, seconds, all]) =>
+  const made = await page.evaluate(async ([box, player, seconds, all, completed]) =>
     (await import('/tools-project/chunks/cast-entry.ts')).recordCast(window.__scene, box, player, seconds, all,
-      member => window.writeCastMember(member)), [box, player, seconds, all])
-  if (all) await writeFile(join(resolve(out), 'cast.json'), JSON.stringify(made))
-  await writeFile(join(resolve(out), 'list.json'), JSON.stringify(made.map(({ file }) => file + '.glb')))
+      member => window.writeCastMember(member), completed), [box, player, seconds, all, [...previous.keys()]])
+  const files = [...previous.values(), ...made.files]
+  if (all) await writeFile(join(resolve(out), 'cast.json'), JSON.stringify(files))
+  await writeFile(join(resolve(out), 'list.json'), JSON.stringify(files.map(({ file }) => file + '.glb')))
+  if (made.failed.length) {
+    for (const { file, error } of made.failed) console.error(file + ': ' + error)
+    process.exitCode = 1
+  }
 } finally {
   await browser.close()
 }

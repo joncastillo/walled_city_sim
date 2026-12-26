@@ -32,19 +32,18 @@ export async function writable(model: T.Object3D) {
       let snapshot: T.Texture | null = null
       if (ready(picture)) {
         const image = picture.image
-        if (image.data) snapshot = picture
-        else {
-          // The live game can recycle a texture canvas while glTF is writing another part of the body.
-          const copy = document.createElement('canvas')
-          copy.width = image.width
-          copy.height = image.height
-          try {
-            copy.getContext('2d')!.drawImage(image, 0, 0)
-            snapshot = picture.clone()
-            snapshot.source = new T.Source(copy)
-          } catch {
-            // An image being replaced has no readable pixels. Record the loss with the other missing images.
-          }
+        // The live game can recycle a canvas during export. The glTF channel packer also needs images it can draw.
+        const copy = document.createElement('canvas')
+        copy.width = image.width
+        copy.height = image.height
+        try {
+          const context = copy.getContext('2d')!
+          if (image.data) context.putImageData(new ImageData(new Uint8ClampedArray(image.data), copy.width, copy.height), 0, 0)
+          else context.drawImage(image, 0, 0)
+          snapshot = picture.clone()
+          snapshot.source = new T.Source(copy)
+        } catch {
+          // An image being replaced has no readable pixels. Record the loss with the other missing images.
         }
       }
       snapshots.set(picture, snapshot)

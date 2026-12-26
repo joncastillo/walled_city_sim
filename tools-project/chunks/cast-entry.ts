@@ -25,12 +25,13 @@ type Member = { file: string, name: string, at: number[], rotation: number[], sc
 type Saved = Member & { dropped: string[], data: string, samples: number }
 
 export async function recordCast(scene: T.Scene, box: Box | null, player: number[] | undefined, seconds: number,
-  local: boolean, save: (member: Saved) => Promise<void>) {
+  local: boolean, save: (member: Saved) => Promise<void>, completed: string[] = []) {
   scene.updateMatrixWorld(true)
   // The player is the Mei who stands at the start.
   const [px, pz] = player ?? [Infinity, Infinity]
   const close = (node: T.Object3D) => Math.hypot(node.matrixWorld.elements[12] - px, node.matrixWorld.elements[14] - pz) < .3
   const named = new Map<string, number>()
+  const already = new Set(completed)
   const people = everyone(scene, box).filter(node => !(node.userData.entity.name === 'mei' && close(node))).map(node => {
     const label = node.userData.entity.name as string
     const name = label.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'person'
@@ -47,13 +48,15 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
     for (let parent: T.Object3D | null = node; parent && visible; parent = parent.parent) visible = parent.visible
     return { file, label, node, parts, at, rotation, scale, visible,
       rows: parts.map(() => ({ p: [] as number[], q: [] as number[], s: [] as number[] })) }
-  })
+  }).filter(member => !already.has(member.file))
+  if (!people.length) return { files: [], failed: [] }
   const times: number[] = [], began = performance.now()
   await new Promise<void>(done => {
     const sample = () => {
       const now = (performance.now() - began) / 1000
-      if (!times.length || now - times[times.length - 1] > 1 / 31) {
-        times.push(now)
+      const frame = Math.floor(now * 30) / 30
+      if (!times.length || frame > times[times.length - 1]) {
+        times.push(frame)
         for (const { parts, rows } of people) parts.forEach((part, i) => {
           rows[i].p.push(...part.position.toArray())
           rows[i].q.push(...part.quaternion.toArray())
@@ -65,7 +68,7 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
     }
     requestAnimationFrame(sample)
   })
-  const files = []
+  const files: Member[] = [], failed: { file: string, error: string }[] = []
   for (const { file, label, node, at, rotation, scale, parts, rows, visible } of people) {
     const stage = new T.Scene(), actor = clone(node), bones: T.Bone[] = []
     actor.traverse(part => {
@@ -87,10 +90,16 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
     ])
     const dropped = await writable(actor)
     const animations = tracks.length ? [new T.AnimationClip('Work', -1, tracks)] : []
-    const made = await new GLTFExporter().parseAsync(stage, { binary: true, animations }) as ArrayBuffer
     const member: Member = { file, name: label, at: at.toArray(), rotation: rotation.toArray(), scale: scale.toArray(), bones: parts.length, visible }
+    let made: ArrayBuffer
+    try {
+      made = await new GLTFExporter().parseAsync(stage, { binary: true, animations }) as ArrayBuffer
+    } catch (error) {
+      failed.push({ file, error: String(error) })
+      continue
+    }
     await save({ ...member, dropped, data: await asText(made), samples: times.length })
     files.push(member)
   }
-  return files
+  return { files, failed }
 }

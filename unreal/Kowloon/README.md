@@ -46,6 +46,7 @@ Walk with WASD, look with the mouse, run with Shift, jump with Space, and press 
 Mei's own rig and idle, walk and run clips are in `Content/People/Mei`.
 To record the other characters with the original rigs, run
 `node tools-project/chunks/cast.mjs http://127.0.0.1:5396 .local/chunks/unreal-cast high --all`.
+Add `--resume` to reuse completed files from an interrupted capture of the same scene.
 Run `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/import_cast.py` to import
 the cast level. Its characters loop the recorded poses from the web scene. Their web AI, conversations and
 full animation state machines still need an Unreal implementation.

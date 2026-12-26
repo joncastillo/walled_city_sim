@@ -1,4 +1,5 @@
 """Import the recorded city cast after running tools-project/chunks/cast.mjs with --all."""
+from hashlib import file_digest
 import json
 import os
 from pathlib import Path
@@ -20,9 +21,13 @@ for member in members:
     model = source / (name + '.glb')
     if not re.fullmatch(r'[a-z0-9_-]+', name) or not model.is_file():
         raise RuntimeError('Invalid cast file ' + name)
+    with model.open('rb') as data:
+        revision = file_digest(data, 'sha256').hexdigest()[:12]
     task = unreal.AssetImportTask()
     task.filename = str(model)
-    task.destination_path = '/Game/People/Cast/' + name.replace('_', '_u').replace('-', '_d')
+    folder = name.replace('_', '_u').replace('-', '_d')
+    # Interchange cannot replace a skeletal asset with a different bone hierarchy in the same package.
+    task.destination_path = '/Game/People/Cast/' + folder + '/v' + revision
     task.automated = True
     task.replace_existing = True
     task.save = True
