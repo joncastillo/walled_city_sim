@@ -544,8 +544,6 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const window = ([geometry, material]: [T.BufferGeometry, T.Material]): [T.BufferGeometry, T.Material, string] => [geometry, material, 'road-upper-windows']
     const shapes: Record<Kind, [T.BufferGeometry, T.Material, string]> = {
       glass: window(band.glass), glass2: window(band.glass2), room: window(band.room), curtain: window(band.curtain), crock: window(band.crock),
-      room2: window(band.room2), stone: window(band.stone), timber: window(band.timber), tube: window(band.tube),
-      flask: window(band.flask), basin: window(band.basin), bowls: window(band.bowls), canister: window(band.canister), carton: window(band.carton),
       rod: window(band.rod), sheet: window(band.sheet), sheet2: window(band.sheet2), rust: window(band.rust), run: window(band.run),
       seep: window(band.seep), tin: window(band.tin),
       hung: [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-upper-windows'],
@@ -581,7 +579,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       mesh.computeBoundingSphere()
       mesh.userData.doc = doc
       mesh.userData.live = true
-      mesh.castShadow = (kind === 'iron' || kind === 'bar' || kind === 'tin' || kind === 'stone') && !low
+      mesh.castShadow = (kind === 'iron' || kind === 'bar') && !low
       mesh.receiveShadow = !low
       group.add(mesh)
     }

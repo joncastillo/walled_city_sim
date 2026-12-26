@@ -1,13 +1,11 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { goodsShapes, type GoodsKind } from './band-goods'
-import { concreteShape, roomLining, sheetPaint, timberPaint } from './band-surfaces'
 
 // The glazed window band over a painted sheet-metal parapet (P44). It is a shallow box built out from the wall:
 // a room lining at the back, household things behind window bars, then old glass in timber casements, so an open
 // or missing light shows real depth. All distances `out` are measured from the wall face toward the street.
-export type BandKind = GoodsKind | 'pane' | 'glass' | 'glass2' | 'room' | 'room2' | 'curtain' | 'stone' | 'timber' | 'tube' | 'hung' | 'rod' | 'sheet' | 'sheet2' | 'rust' | 'run' | 'seep' | 'tin' | 'front' | 'cloth'
+export type BandKind = 'pane' | 'glass' | 'glass2' | 'room' | 'curtain' | 'crock' | 'hung' | 'rod' | 'sheet' | 'sheet2' | 'rust' | 'run' | 'seep' | 'tin' | 'front' | 'cloth'
 
 export type BandPut = (kind: BandKind, color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx?: number, ry?: number, rz?: number) => void
 
@@ -37,13 +35,11 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
   const open = low ? -1 : 1 + Math.floor(r() * (columns - 2))
   const cx = (i: number) => -w / 2 + (i + .5) * cw
 
-  // Some households have the tube on, even by day: little sky reaches in.
-  const lit = !low && r() < .45
-  flat(lit ? 'room2' : 'room', pick(['#ffffff', '#dfe8e0', '#f2e2cc']), 0, foot + h / 2, .006, w, h)
+  flat('room', pick(['#8a7e6a', '#6f7a70', '#857464']), 0, foot + h / 2, .006, w, h)
   // Concrete jambs, head and a drip sill; their faces and ends are all stepped so none lie together.
-  for (const s of [-1, 1]) at('stone', '#8d877a', s * (w / 2 + .03), foot + h / 2, .116, h, .06, .228, 0, 0, s * Math.PI / 2)
-  at('stone', '#a29c8e', 0, head + .03, .119, w + .13, .06, .234)
-  at('stone', '#a29c8e', 0, foot - .03, .136, w + .14, .06, .268)
+  for (const s of [-1, 1]) at('front', '#8d877a', s * (w / 2 + .03), foot + h / 2, .116, .06, h, .228)
+  at('front', '#9a9486', 0, head + .03, .119, w + .13, .06, .234)
+  at('front', '#9a9486', 0, foot - .03, .136, w + .14, .06, .268)
 
   // Glass, or what has replaced it. Old panes never sit quite true, so each catches the sky differently.
   for (let i = 0; i < columns; i++) for (let k = 0; k < 3; k++) {
@@ -57,20 +53,20 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
   }
 
   // Posts between the casements, rails across them, and each sash's own stiles.
-  for (let i = 0; i <= columns; i += 2) at('timber', frame, -w / 2 + i * cw, foot + h / 2, .192, .042, h, .03)
+  for (let i = 0; i <= columns; i += 2) at('front', frame, -w / 2 + i * cw, foot + h / 2, .192, .042, h, .03)
   for (const [k, py] of rows.entries()) {
     const spans = k === 1 && !low ? [[-w / 2, -w / 2 + open * cw], [-w / 2 + (open + 1) * cw, w / 2]] : [[-w / 2, w / 2]]
-    for (const [a, b] of spans) at('timber', frame, (a + b) / 2, k === 0 ? py + .019 : k === 3 ? py - .019 : py, .193, b - a, k === 2 ? .044 : .038, .031)
+    for (const [a, b] of spans) at('front', frame, (a + b) / 2, k === 0 ? py + .019 : k === 3 ? py - .019 : py, .193, b - a, k === 2 ? .044 : .038, .031)
   }
   for (let i = 0; i < columns; i++) {
-    if (low) { if (i % 2) at('timber', frame, -w / 2 + i * cw, foot + h / 2, .19, .024, h, .016); continue }
+    if (low) { if (i % 2) at('front', frame, -w / 2 + i * cw, foot + h / 2, .19, .024, h, .016); continue }
     for (let k = 0; k < 3; k++) {
       if (i === open && k < 2) continue
       const py = (rows[k] + rows[k + 1]) / 2, ph = rows[k + 1] - rows[k]
-      for (const s of [-1, 1]) at('timber', frame, cx(i) + s * (cw / 2 - .02), py, .19, .022, ph - .03, .016)
-      for (const s of [-1, 1]) at('timber', frame, cx(i), py + s * (ph / 2 - .028), .1895, cw - .05, .022, .015)
+      for (const s of [-1, 1]) at('front', frame, cx(i) + s * (cw / 2 - .02), py, .19, .022, ph - .03, .016)
+      for (const s of [-1, 1]) at('front', frame, cx(i), py + s * (ph / 2 - .028), .1895, cw - .05, .022, .015)
       // A glazing bar across the two tall rows.
-      if (k < 2) at('timber', frame, cx(i), py + (r() - .5) * .008, .185, cw - .05, .012, .006)
+      if (k < 2) at('front', frame, cx(i), py + (r() - .5) * .008, .185, cw - .05, .012, .006)
     }
     if (i !== open && i % 2 === 0) at('front', '#3c332a', cx(i) + cw / 2 - .02, foot + h * .34, .206, .014, .07, .014, 0, 0, r() < .3 ? .9 : 0)
   }
@@ -81,8 +77,8 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
     const hx = -w / 2 + open * cw + .022, hz = .225
     const on = (kind: BandKind, c: string, along: number, py: number, off: number, sx: number, sy: number, sz: number) =>
       at(kind, c, hx + Math.cos(turn) * along - Math.sin(turn) * off, py, hz + Math.sin(turn) * along + Math.cos(turn) * off, sx, sy, sz, 0, turn)
-    for (const along of [.014, leaf - .014]) on('timber', frame, along, mid, 0, .028, tall, .026)
-    for (const [py, high] of [[mid - tall / 2 + .018, .036], [mid, .014], [mid + tall / 2 - .016, .032]]) on('timber', frame, leaf / 2, py, 0, leaf - .056, high, .022)
+    for (const along of [.014, leaf - .014]) on('front', frame, along, mid, 0, .028, tall, .026)
+    for (const [py, high] of [[mid - tall / 2 + .018, .036], [mid, .014], [mid + tall / 2 - .016, .032]]) on('front', frame, leaf / 2, py, 0, leaf - .056, high, .022)
     for (const s of [-1, 1]) on('glass', tint, leaf / 2, mid + s * tall / 4, 0, leaf - .052, tall / 2 - .04, .004)
     for (const s of [-1, 1]) on('front', '#3c2e24', .002, mid + s * tall * .38, .018, .022, .06, .012)
     on('front', '#3c332a', leaf - .014, mid, .022, .016, .07, .016)
@@ -92,45 +88,26 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
     at('front', '#4a3a2c', (endX + fromX) / 2, foot + .034, (endOut + .235) / 2, .01, .01, long, 0, Math.atan2(endX - fromX, .235 - endOut))
 
     // Inside: a shelf of jars, clothes on hangers, curtains drawn part across and things stood along the sill.
-    // Jars, tins, bowls and flasks stood side by side, no two the same size.
-    const goods = (from: number, to: number, base: number) => {
-      for (let px = from + .02; ;) {
-        const kind = pick(['crock', 'crock', 'canister', 'bowls', 'flask'] as const)
-        const wide = kind === 'flask' ? .085 : kind === 'bowls' ? .09 + r() * .02 : .055 + r() * .045
-        const high = kind === 'flask' ? .18 + r() * .04 : kind === 'bowls' ? .075 : kind === 'canister' ? .08 + r() * .07 : .07 + r() * .09
-        if (px + wide > to - .02) break
-        const tone = kind === 'bowls' ? '#cfd2cc' : kind === 'flask' ? pick(['#b5332a', '#3f7a66', '#3d6ea0', '#c98a86']) : pick(['#b9b4a2', '#8c5a40', '#4a6a52', '#46688c', '#9a3a2e', '#8a7a52'])
-        // Printed faces are turned to the street.
-        const turn = kind === 'canister' ? Math.PI + (r() - .5) * .35 : kind === 'flask' ? (r() - .5) * 1.2 : r() * 6.3
-        at(kind, dim(tone, .8), px + wide / 2, base + high / 2, .062, wide, high, kind === 'canister' ? wide * .8 : wide, 0, turn)
-        px += wide + .012 + r() * r() * .09
+    const crocks = (from: number, to: number, base: number) => {
+      for (let px = from + .04; px < to - .04; px += .085 + r() * .06) {
+        const size = .06 + r() * .08, thick = .045 + r() * .03
+        at('crock', dim(pick(['#c9c6b8', '#a86448', '#4a6a52', '#3d6ea0', '#b5332a', '#d8d2c4', '#8a7a52']), .7), px, base + size / 2, .065, thick, size, thick, 0, r() * 6.3)
       }
     }
     const shelf = (mid: number, wide: number, py: number) => {
-      at('timber', dim('#8a6c48'), mid, py, .058, wide, .022, .084)
+      at('front', dim('#8a6c48'), mid, py, .058, wide, .022, .084)
       for (const s of [-1, 1]) at('front', dim('#5a4630'), mid + s * wide * .4, py - .04, .04, .018, .058, .05)
-      goods(mid - wide / 2, mid + wide / 2, py + .011)
+      crocks(mid - wide / 2, mid + wide / 2, py + .011)
     }
     const garment = (mid: number, top: number, high: number) => {
       at('rod', dim('#a89466'), mid, top + .012, .09, .006, .25, .006, 0, 0, Math.PI / 2)
       at('rod', dim('#77766a'), mid, top + .045, .09, .004, .065, .004)
       flat('hung', dim(pick(cloths), .7), mid, top - high / 2, .09, .25, high, .7)
     }
-    // What the open light shows: washing on a hanger, a shelf of crockery, the basin hung below it, a flask on
-    // the floor of the bay, and a towel over the sill.
     const ox = cx(open)
     shelf(ox, cw * .92, foot + h * .3)
     garment(ox, foot + h * .8, h * .3)
-    const basin = Math.min(.24, cw * .8, h * .3 - .09)
-    at('basin', dim(pick(['#e4e2d8', '#c8d8cc', '#d8b8b0'])), ox - cw * .08, foot + .012 + basin / 2, .038, basin, .055, basin, -Math.PI / 2)
-    at('flask', dim(pick(['#b5332a', '#3f7a66', '#3d6ea0'])), ox + cw * .3, foot + .12, .108, .09, .235, .09, 0, -.5)
-    flat('curtain', dim(pick(['#d8d2c0', '#c98a86', '#7f9aa8'])), ox - cw * .2, foot + .075, .136, cw * .3, .14, .5)
-    if (lit) {
-      // The tube in its tray, under the head of the bay.
-      const tx = ox + (open < columns / 2 ? cw * .7 : -cw * .7)
-      at('front', '#8a887c', tx, head - .022, .08, .66, .022, .05)
-      at('tube', '#fff4dc', tx, head - .045, .08, .016, .6, .016, 0, 0, Math.PI / 2)
-    }
+    crocks(ox - cw / 2, ox + cw / 2, foot + .002)
     for (let i = 0; i < columns; i += 2) {
       const mid = -w / 2 + (i + 1) * cw, mine = Math.abs(mid - ox) < cw * 1.5
       if (r() < .62) {
@@ -149,7 +126,7 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
       let top = foot
       for (let k = 0, n = Math.floor(r() * 3); k < n; k++) {
         const high = .04 + r() * .07
-        at('carton', dim(pick(['#b08a5c', '#a88a60', '#c2a478', '#8a6c48', ...cloths])), mid + (r() - .5) * .04, top + high / 2, .062, cw * (.9 + r() * .7), high - .004, .09, 0, (r() - .5) * .07)
+        at('front', dim(pick([...cloths, '#8a6c48', '#a88a60'])), mid + (r() - .5) * .04, top + high / 2, .055, cw * (.9 + r() * .7), high - .004, .09, 0, (r() - .5) * .12)
         top += high
       }
     }
@@ -197,22 +174,6 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
     const drop = Math.min(.45, low0 - .05 - y)
     if (drop > .1) flat('seep', '#ffffff', (r() - .5) * .1, low0 - .03 - drop / 2, .005, w * (r() < .5 ? -1 : 1), drop)
   }
-  if (!low) {
-    // A telephone or power flex tacked along the parapet, sagging between its clips.
-    const clips = 4, cy = deep - .07 - r() * .08
-    // Each span hangs by its own amount from clips put in by eye.
-    const slack = Array.from({ length: clips + 1 }, () => .008 + r() * .045), rise = Array.from({ length: clips + 1 }, () => (r() - .5) * .04)
-    const point = (k: number) => {
-      const span = Math.min(clips - 1, Math.floor(k / 6)), t = k / 6 - span
-      return [-w / 2 + .04 + (w - .08) * k / (clips * 6), cy + rise[span] * (1 - t) + rise[span + 1] * t - Math.sin(t * Math.PI) * slack[span]] as const
-    }
-    for (let k = 0; k < clips * 6; k++) {
-      const [ax, ay] = point(k), [zx, zy] = point(k + 1)
-      at('rod', '#1e1d1a', (ax + zx) / 2, (ay + zy) / 2, .19, .006, Math.hypot(zx - ax, zy - ay) + .002, .006, 0, 0, -Math.atan2(zx - ax, zy - ay))
-    }
-    for (let k = 0; k <= clips; k++) { const [px, py] = point(k * 6); at('front', '#8a8676', px, py, .19, .018, .022, .012) }
-  }
-
   at('front', '#4a3a2e', 0, low0 - .019, .096, w + .12, .036, .188)
   for (const s of [-.46, 0, .46]) {
     at('front', '#3a2c22', s * w, low0 - .125, .086, .024, .024, .22, .86)
@@ -250,6 +211,44 @@ export function bandShapes(low: boolean, grime: T.Texture) {
   })
   const glazed = (seed: number) => standard({ map: glass(seed), roughness: .12, metalness: .25, transparent: true, opacity: .46, depthWrite: false })
 
+  // The lining of the room behind: stained limewash, darker up under the head, with the shapes of furniture.
+  const lining = canvasMap(512, 256, c => {
+    const q = random(207)
+    c.fillStyle = '#948c7c'; c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 90; i++) { const x = q() * 512, y = q() * 256, R = 8 + q() * 40, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, q() < .6 ? 'rgba(40,32,22,.3)' : 'rgba(220,214,194,.22)'); g.addColorStop(1, 'rgba(60,52,40,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    for (let i = 0; i < 7; i++) {
+      const x = i * 74 + q() * 30, wide = 26 + q() * 44, top = 60 + q() * 120
+      c.fillStyle = ['#3a2e22', '#4a3a2a', '#2c2c28'][i % 3]; c.fillRect(x, top, wide, 256 - top)
+      c.fillStyle = 'rgba(190,170,130,.2)'; for (let y = top + 6; y < 250; y += 22) c.fillRect(x + 3, y, wide - 6, 2)
+    }
+    const shade = c.createLinearGradient(0, 0, 0, 256)
+    shade.addColorStop(0, 'rgba(8,6,4,.85)'); shade.addColorStop(.45, 'rgba(8,6,4,.35)'); shade.addColorStop(1, 'rgba(8,6,4,.15)')
+    c.fillStyle = shade; c.fillRect(0, 0, 512, 256)
+  })
+
+  // Painted sheet: chalked paint, rust eating up from the foot and out of the fixings, weeping below each patch.
+  const sheeting = (seed: number) => canvasMap(256, 256, c => {
+    const q = random(seed)
+    c.fillStyle = '#e9e7e0'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 110; i++) { const x = q() * 256, y = q() * 256, R = 6 + q() * q() * 50, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(96,100,88,.16)' : 'rgba(255,255,250,.4)'); g.addColorStop(1, 'rgba(180,180,170,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(58,50,38,' + (.08 + q() * .16) + ')'; c.fillRect(q() * 256, q() * 180, .6 + q() * 2, 14 + q() * 90) }
+    const flakes = ['rgba(128,68,32,.85)', 'rgba(82,44,26,.85)', 'rgba(166,98,48,.6)']
+    for (let i = 0; i < 17; i++) {
+      const foot = i < 11, x = q() * 256, y = foot ? 256 - q() * q() * 40 : q() * 190, R = foot ? 5 + q() * q() * 24 : 2 + q() * q() * 12
+      const run = c.createLinearGradient(0, y, 0, y + 16 + R * 4); run.addColorStop(0, 'rgba(146,84,40,.42)'); run.addColorStop(1, 'rgba(146,84,40,0)')
+      c.fillStyle = run; c.fillRect(x - R * .35, y, R * .7, 16 + R * 4)
+      // Each patch is several ragged lobes strung sideways, pale where the paint has lifted round them.
+      for (let lobe = 0, n = 2 + Math.floor(q() * 4); lobe < n; lobe++) {
+        const lx = x + (q() - .5) * R * 2.6, ly = y + (q() - .5) * R * .9, size = R * (.25 + q() * .6)
+        for (let k = 0; k < size * size * 1.6 + 14; k++) {
+          const a = q() * 6.3, d = Math.pow(q(), .7) * size * (1 + .45 * Math.sin(a * 3 + lobe) + .3 * Math.sin(a * 7 + i))
+          c.fillStyle = q() < .1 ? 'rgba(224,206,168,.6)' : flakes[k % 3]
+          c.fillRect(lx + Math.cos(a) * d * 1.3, ly + Math.sin(a) * d * .75, .6 + q() * 1.5, .6 + q() * 1.5)
+        }
+      }
+    }
+    for (let i = 0; i < 26; i++) { c.fillStyle = i % 2 ? 'rgba(255,252,236,.5)' : 'rgba(96,58,36,.45)'; c.fillRect(q() * 256, q() * 256, 3 + q() * q() * 30, .8) }
+  })
   // A thin sheet knocked about: shallow dents and a slack belly.
   const dented = (seed: number) => {
     const q = random(seed), g = new T.PlaneGeometry(1, 1, low ? 1 : 20, low ? 1 : 14), p = g.attributes.position
@@ -264,7 +263,7 @@ export function bandShapes(low: boolean, grime: T.Texture) {
     return g
   }
   const sheet = (seed: number): [T.BufferGeometry, T.Material] => {
-    const map = sheetPaint(seed)
+    const map = sheeting(seed)
     return [dented(seed + 5), standard({ map, bumpMap: map, bumpScale: .6, roughness: .55, metalness: .25 })]
   }
 
@@ -298,7 +297,7 @@ export function bandShapes(low: boolean, grime: T.Texture) {
   })
 
   // Corrugated tin, its lip bent and nibbled; it falls one unit over its reach, from the wall at the top.
-  const tin = new T.PlaneGeometry(1, 1, low ? 40 : 360, 4)
+  const tin = new T.PlaneGeometry(1, 1, low ? 40 : 200, 4)
   {
     const at = tin.attributes.position, q = random(58), bent = Array.from({ length: 14 }, () => q())
     for (let i = 0; i < at.count; i++) {
@@ -317,16 +316,15 @@ export function bandShapes(low: boolean, grime: T.Texture) {
     p.setXYZ(i, x * (1 - .12 * Math.sin(fall * Math.PI) * fall), y + (y < -.49 ? Math.sin(x * 17) * .018 : 0), Math.sin(x * 38 + Math.sin(y * 4)) * (.012 + fall * .008) + Math.sin(x * 11) * .004)
   }
   curtain.computeVertexNormals()
+  // Jars, tins and bottles: a shouldered body with a neck and lid.
+  const crock = new T.LatheGeometry([[0, -.5], [.42, -.5], [.5, -.42], [.5, .14], [.42, .27], [.22, .33], [.22, .43], [.29, .45], [.29, .5], [0, .5]].map(([a, b]) => new T.Vector2(a, b)), low ? 6 : 12)
+
   return {
     glass: [cube, glazed(61)] as [T.BufferGeometry, T.Material],
     glass2: [cube, glazed(62)] as [T.BufferGeometry, T.Material],
-    ...goodsShapes(low),
-    room: [new T.PlaneGeometry(1, 1), roomLining(207, false)] as [T.BufferGeometry, T.Material],
-    room2: [new T.PlaneGeometry(1, 1), roomLining(419, true)] as [T.BufferGeometry, T.Material],
-    stone: concreteShape(low),
-    timber: [cube, timberPaint()] as [T.BufferGeometry, T.Material],
-    tube: [new T.CylinderGeometry(.5, .5, 1, 8), standard({ emissive: new T.Color('#fff0d0'), emissiveIntensity: 1.6 })] as [T.BufferGeometry, T.Material],
+    room: [new T.PlaneGeometry(1, 1), standard({ map: lining, roughness: .95 })] as [T.BufferGeometry, T.Material],
     curtain: [curtain, standard({ map: grime, side: T.DoubleSide })] as [T.BufferGeometry, T.Material],
+    crock: [crock, standard({ roughness: .35 })] as [T.BufferGeometry, T.Material],
     rod: [new T.CylinderGeometry(.5, .5, 1, low ? 4 : 7), standard({ map: grime, metalness: .3, roughness: .6 })] as [T.BufferGeometry, T.Material],
     sheet: sheet(441),
     sheet2: sheet(442),
