@@ -17,7 +17,6 @@ export const objectMarks: Record<string, Mark[]> = {
   'lane-lit-window': [['runs', -1.375, 17.25, -4.4, 0.95, 0.9, 1.5708]],
   'lane-overhang': [['wet', 0.15, 0.012, -5.0, 1.0, 1.6], ['wet', -0.3, 0.013, 1.5, 0.8, 1.2]],
   'lane-wall-patched': [['runs', 1.475, 2.45, -9.4, 1.1, 1.3, -1.5708], ['runs', 1.475, 2.2, -13.2, 0.9, 1.5, -1.5708], ['runs', 1.475, 2.4, -16.2, 1.0, 1.2, -1.5708]],
-  'lane-wall-pier': [['runs', 1.485, 2.1, -2.6, 0.4, 1.5, -1.5708], ['runs', -1.485, 2.1, -2.6, 0.4, 1.5, 1.5708]],
   // Water from the head of the repair doorway: down both reveals behind the frame, and down the plaster inside the stall.
   'lane-wall-plaster': [['leak', 1.62, 1.72, -6.827, 0.11, 0.68, 0], ['leak', 1.62, 1.74, -5.603, 0.11, 0.64, 3.1416], ['leak', 1.703, 1.55, -5.3, 0.42, 1.1, 1.5708]],
   'shop-black-telephones': [['floor', 2.22, 0.775, -0.93, 0.78, 0.4]],
@@ -97,18 +96,6 @@ export function markMaterial(kind: Kind) {
 // Solid pieces added where a flat mark was not enough. Each is tagged with the object it belongs to.
 type Extra = (put: (geo: T.BufferGeometry, finish: string | T.Material, x: number, y: number, z: number) => T.Mesh) => void
 const extras: Record<string, Extra> = {
-  'lane-wall-pier': put => {
-    // An iron strap bolted round each pier over the cracked cover, holding the lane's cables.
-    for (const side of [-1, 1]) {
-      const x = side * 1.5
-      put(new T.BoxGeometry(.214, .045, .198), '#4a2e1e', x, 1.78, -2.6)
-      for (const dz of [-.06, .06]) put(new T.SphereGeometry(.014, 8, 6), '#7a5a40', x - side * .11, 1.78, -2.6 + dz)
-      for (const [dz, color] of [[-.035, '#171614'], [.0, '#3a3a36'], [.03, '#171614']] as const) {
-        const run = new T.CatmullRomCurve3([[0, 2.5, dz], [-side * .014, 1.78, dz], [-side * .004, 1.3, dz * 1.6], [0, .9, dz * 2.2]].map(([u, v, w]) => new T.Vector3(u, v, w)))
-        put(new T.TubeGeometry(run, 20, .008, 5), color, x - side * .118, 0, -2.6)
-      }
-    }
-  },
   'lane-wall-patched': put => {
     // Trowelled repairs with ragged edges, no two the same size or mix, so the wall stops reading as a grid.
     const r = random(6173)
