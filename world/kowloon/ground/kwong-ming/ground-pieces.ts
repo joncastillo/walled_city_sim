@@ -368,35 +368,46 @@ function brokenCorner() {
   plate.position.y = -.006
   plate.rotation.z = .045
   all.add(plate)
-  for (let i = 0; i < 40; i++) {
-    const s = .006 + r() * r() * .022, along = r() - .5, side = r() < .5 ? -1 : 1
-    const chip = ground.lump(s, s * .7, s * (.7 + r()), 960 + i, chips)
-    chip.position.set(i % 3 ? side * (.135 + r() * r() * .025) : along * .28, 0, i % 3 ? along * .5 : side * (.25 + r() * r() * .08))
+  const cover = ground.footprint([plate])
+  for (let i = 0; i < 60; i++) {
+    const s = .004 + r() * r() * .022, along = r() - .5, side = r() < .5 ? -1 : 1
+    const x = i % 3 ? side * (.13 + r() * r() * .07) : along * .28, z = i % 3 ? along * .5 : side * (.23 + r() * r() * .1)
+    if (cover.under(x, z, s * 1.2) !== undefined) continue
+    const chip = ground.shard(s, s * .7, s * (.6 + r() * .4), 960 + i, chips)
+    chip.position.set(x, -.0015, z)
     chip.rotation.y = r() * 6
     all.add(chip)
   }
   return all
 }
 
-// Balls of white paper and a trodden sheet of newspaper left on a slab (P24), each resting on what is under it.
-function paperOn(slab: T.Group, under: T.Mesh[], wide: number, long: number, seed: number) {
-  const r = random(seed), ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0)
-  slab.updateMatrixWorld(true)
-  // The height of the slabs, or the floor, below a point given in the slab's own frame.
-  const top = (x: number, z: number) => {
-    const from = slab.localToWorld(new T.Vector3(x, 1, z))
-    ray.set(from, down)
-    const hit = ray.intersectObjects(under, false)[0]
-    return hit ? slab.worldToLocal(hit.point).y : .004
+// Folds a smooth wad into the sharp creases of screwed-up paper.
+function crease(geometry: T.BufferGeometry, seed: number) {
+  const p = geometry.attributes.position, at = new T.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i)
+    const fold = Math.abs(ground.noise(at.x * 55 + at.y * 30 + seed, at.z * 55 - at.y * 35) - .5)
+    at.x *= .93 + fold * .25; at.z *= .93 + fold * .25
+    if (at.y > 0) at.y *= .85 + fold * .6
+    p.setXYZ(i, at.x, at.y, at.z)
   }
+  geometry.computeVertexNormals()
+}
+
+// Balls of grimy paper and a trodden sheet of newspaper left on a slab (P24), each resting on what is under it.
+function paperOn(slab: T.Group, cover: ReturnType<typeof ground.footprint>, wide: number, long: number, seed: number) {
+  const r = random(seed)
+  // The height of the slabs, or the floor, below a point given in the slab's own frame.
+  const top = (x: number, z: number) => cover.under(x, z) ?? .004
   // Two lie on the slab and one has rolled off beside it.
   for (let k = 0; k < 3; k++) {
     const x = -wide * (k < 2 ? .14 + r() * .24 : .58), z = (k - 1) * long * .24 + r() * .06
-    const ball = ground.wad(.05 - k * .009, k ? '#dbd8cc' : '#c6c0ae', seed + k)
+    const ball = ground.wad(.036 - k * .006, k ? '#98958a' : '#857f6f', seed + k)
+    ball.traverse(o => { if (o instanceof T.Mesh) crease(o.geometry, seed + k) })
     ball.position.set(x, top(x, z), z)
     ball.rotation.y = r() * 6
     // Stiff paper keeps its creases and stands higher than a soft bag.
-    ball.scale.y = 1.7
+    ball.scale.y = 2
     ball.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { flatShading: true, envMap: skySlot(), envMapIntensity: .5 }) })
     slab.add(ball)
   }
@@ -458,43 +469,82 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   // Stained, pitted and wet in patches, the broken faces showing their stones (P24).
   const { slab: old, chips: rubble } = ground.brokenConcrete(skySlot())
 
-  // Heaved plates lying askew in the walkway (P24), each a thick snapped one with a thinner piece slumped beside
-  // it. Under seven centimetres, so Mei steps over them.
-  for (const [i, [x, z, wide, long, yaw]] of [[.12, 5.1, .66, .6, .3], [-.2, 3.0, .72, .7, -.22], [.2, 1.9, .5, .72, .42], [-.1, .45, .78, .8, .12], [.16, -.62, .46, .55, -.35], [-.1, -5.9, .56, .68, .2]].entries()) {
+  // Heaved plates lying askew in the walkway (P24), big and small and unevenly spaced, most of them a thick
+  // snapped one with a thinner piece slumped beside it. Under eight centimetres, so Mei steps over them.
+  // Each row: x, z, width, length, turn, thickness, and the thinner piece's share of the width, shift and turn.
+  const heaved = [
+    [.08, 5.08, .84, .72, .3, .076, .72, .1, -.16], [-.03, 3.05, .82, .8, -.2, .052, .94, -.04, .07],
+    [.24, 2.02, .46, .62, .5, .042, .55, .1, .3], [-.07, .32, .94, .88, .1, .06, .8, -.09, -.1],
+    [.22, -.68, .4, .5, -.5, .038, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .048, .7, .08, .2],
+  ]
+  for (const [i, [x, z, wide, long, yaw, high, share, shift, turn]] of heaved.entries()) {
     const slab = new T.Group(), r = random(610 + i)
     slab.position.set(x, .001, z)
     slab.rotation.y = yaw
     // The first is the thick block of P24, heaved clear of the floor along its near edge.
     const block = i === 0
-    const plate = new T.Mesh(ground.brokenPlate(wide, long * .68, block ? .074 : .048, 140 + i), old)
+    const plate = new T.Mesh(ground.brokenPlate(wide, long * .68, high, 140 + i), old)
     plate.position.set(0, block ? .006 : -.004, -long * .14)
     plate.rotation.set(block ? -.07 : (i % 2 ? 1 : -1) * .035, 0, (i % 3 - 1) * .04)
-    const flat = new T.Mesh(ground.brokenPlate(wide * .9, long * .4, .022, 170 + i), old)
-    // Set clear of the thick piece's broken end, so the two never run into each other.
-    flat.position.set((r() - .5) * .14, -.004, long * .43)
-    flat.rotation.set(-.02, (r() - .5) * .14, (r() - .5) * .04)
-    slab.add(plate, flat)
-    // Lumps broken off, packed in the joint between the two and strewn round the edges.
-    for (let c = 0; c < 46; c++) {
-      const s = .008 + r() * r() * .034, joint = c < 20
-      const chunk = ground.lump(s, s * .7, s * (.7 + r()), 700 + i * 60 + c, rubble)
-      chunk.position.set(joint ? (r() - .5) * wide : Math.sign(r() - .5) * wide * (.48 + r() * r() * .2), 0, joint ? long * .2 + (r() - .5) * .07 : (r() - .5) * long * 1.1)
+    const parts = [plate]
+    slab.add(plate)
+    if (share) {
+      const flat = new T.Mesh(ground.brokenPlate(wide * share, long * .4, .022, 170 + i), old)
+      flat.position.set(shift, -.004, long * .43)
+      flat.rotation.set(-.02, turn, (r() - .5) * .04)
+      // Slid away from the thick piece until a finger's width is clear between them.
+      const thick = ground.footprint([plate]), p = flat.geometry.attributes.position, at = new T.Vector3()
+      const runsInto = () => {
+        flat.updateMatrix()
+        for (let k = 0; k < p.count; k += 7) {
+          at.fromBufferAttribute(p, k).applyMatrix4(flat.matrix)
+          if (thick.under(at.x, at.z, .012) !== undefined) return true
+        }
+        return false
+      }
+      while (runsInto()) flat.position.z += .01
+      parts.push(flat)
+      slab.add(flat)
+    }
+    // Fragments broken off: packed along the breaks and heaped at a few spots round the edges, a few large
+    // and many small, none running into a slab or each other.
+    const cover = ground.footprint(parts), placed: [number, number, number][] = []
+    const heaps = Array.from({ length: 4 }, (_, n) => [(n % 2 ? 1 : -1) * wide * (.4 + r() * .1), (r() - .45) * long])
+    for (let c = 0; c < 130; c++) {
+      const s = .004 + r() * r() * r() * .03, joint = c < 60
+      const heap = heaps[c % 4]
+      const cx = joint ? (r() - .5) * wide : heap[0] + (r() - .5) * r() * .3
+      const cz = joint ? long * .22 + (r() - .5) * .14 : heap[1] + (r() - .5) * r() * .36
+      if (cover.under(cx, cz, s * 1.2) !== undefined || placed.some(([px, pz, ps]) => Math.hypot(cx - px, cz - pz) < (s + ps) * 1.15)) continue
+      placed.push([cx, cz, s])
+      const chunk = ground.shard(s, s * (.45 + r() * .5), s * (.6 + r() * .4), 700 + i * 130 + c, rubble)
+      chunk.position.set(cx, -.0015, cz)
       chunk.rotation.y = r() * 6
-      chunk.geometry = chunk.geometry.clone()
       slab.add(chunk)
+    }
+    // Grit left lying on top.
+    for (let c = 0; c < 40; c++) {
+      const s = .0025 + r() * r() * .006, cx = (r() - .5) * wide, cz = (r() - .5) * long
+      const y = cover.under(cx, cz, s * 1.5)
+      if (y === undefined || y < .012) continue
+      const bit = ground.shard(s, s * .7, s, 2400 + i * 50 + c, rubble)
+      bit.position.set(cx, y, cz)
+      bit.rotation.y = r() * 6
+      slab.add(bit)
     }
     // Water lying against the low side.
     const pool = ground.puddle(wide * 1.1, long * .42, 230 + i, .5)
     pool.position.set((r() - .5) * .2, .003, long * .46)
     slab.add(pool)
-    // The block stands on the lumps that broke out from under it.
+    // The block stands on the lumps that broke out from under it, wedged below its raised edge.
     if (block) for (let c = 0; c < 9; c++) {
-      const chunk = ground.lump(.02 + r() * .025, .02 + r() * .012, .018 + r() * .02, 880 + c, rubble)
-      chunk.position.set((c / 8 - .5) * wide * .86, .002, plate.position.z + long * .34 + (r() - .3) * .04)
-      chunk.geometry = chunk.geometry.clone()
+      const tall = .012 + r() * .005
+      const chunk = ground.shard(.018 + r() * .02, tall, .014 + r() * .012, 880 + c, rubble)
+      chunk.position.set((c / 8 - .5) * wide * .74, .001, plate.position.z + long * .3 + (r() - .5) * .02)
+      chunk.rotation.y = r() * 6
       slab.add(chunk)
     }
-    if (i === 0 || i === 2 || i === 5) paperOn(slab, [plate, flat], wide, long, 940 + i * 10)
+    if (i === 0 || i === 2 || i === 5) paperOn(slab, cover, wide, long, 940 + i * 10)
     shell.add(tag(slab, 'lane-broken-slab'))
   }
 }
