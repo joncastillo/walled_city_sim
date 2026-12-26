@@ -3,6 +3,7 @@ import { awayFrom, type Area, type Spot } from '../areas'
 import type { Panel } from '../batch-visibility'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
+import { simpleStreet } from './simple'
 import { forget, unpack, unzipped } from './unpack'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
@@ -78,11 +79,14 @@ export async function readyWorld() {
   // Without them the street still works.
   // ?boxes=off leaves them out, to compare.
   const wanted = blocks && new URLSearchParams(location.search).get('boxes') !== 'off'
-  const rough = wanted ? await download(blocks).then(file => plainBlocks(unzipped(file), pieces)).catch(() => null) : null
+  // ?simple=off goes back to the boxes, to compare.
+  const simple = new URLSearchParams(location.search).get('simple') === 'off' ? null
+    : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
+  const rough = wanted ? await download(blocks).then(file => plainBlocks(unzipped(file), pieces, simple)).catch(() => null) : null
   return {
     areas, notes,
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
-    boxes: rough?.mesh,
+    boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
       rough?.update(time, i => awayFrom(areas[i], at), soon, i => visible(areas[i].id))
     },

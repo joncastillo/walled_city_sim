@@ -1,0 +1,88 @@
+// node tools-project/make-simple.mjs [dist] : makes the simple street from the finished pieces in dist/ready.
+import { build } from 'esbuild'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+
+const dist = process.argv[2] ?? 'dist', only = process.env.NEAR?.split(',').map(Number), fine = +(process.env.FINE ?? 24), began = Date.now()
+const said = what => console.log(((Date.now() - began) / 1000).toFixed(0) + ' s: ' + what)
+const bundled = async name => (await build({ entryPoints: ['tools-project/simple-street/' + name], bundle: true, write: false, format: 'iife',
+  define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.BASE_URL': '"/"' } })).outputFiles[0].text
+const world = JSON.parse(readFileSync(dist + '/ready/phone.json', 'utf8'))
+// NEAR=x,z,r takes only what is seen from within r metres of a place, for a trial.
+const near = i => { const [x, z, r] = only; return Math.hypot(world.spots[i * 3] - x, world.spots[i * 3 + 2] - z) < r && world.spots[i * 3 + 1] < 1.5 }
+const wanted = ({ seen }) => { for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) if (near(seen[k] + n)) return true }
+const eyes = world.spots.filter((_, k) => !only || near(Math.floor(k / 3)))
+const pieces = only ? world.pieces.filter(wanted) : world.pieces
+const server = await preview({ build: { outDir: dist }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
+try {
+  const address = 'http://127.0.0.1:' + server.httpServer.address().port
+  const opened = async name => {
+    const page = await browser.newPage()
+    page.on('pageerror', error => said('error: ' + error.message))
+    page.on('console', message => { if (/error|warning/.test(message.type())) said(message.text().slice(0, 300)) })
+    await page.route('**/blank', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }))
+    await page.goto(address + '/blank')
+    await page.addScriptTag({ content: await bundled(name) })
+    return page
+  }
+  const pages = await Promise.all(Array.from({ length: 4 }, () => opened('bake.ts'))), look = await opened('seen.ts')
+  const waiting = [...pieces], shapes = new Map(), made = new Map()
+  // A page keeps the shapes it made, so it also paints them.
+  const own = await Promise.all(pages.map(async page => {
+    const mine = []
+    for (let one = waiting.shift(); one; one = waiting.shift()) {
+      const { points, owners, order, patches, before } = await page.evaluate(file => shapePiece(file), one.file)
+      const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
+      shapes.set(one.file, { first, patches, before })
+      mine.push(one.file)
+    }
+    return mine
+  }))
+  said(shapes.size + ' shapes')
+  const nears = await look.evaluate(eyes => nearest(eyes), eyes)
+  await look.close()
+  said(`looked round from ${eyes.length / 3} places: ${nears.filter(Boolean).length} of ${nears.length} patches are seen`)
+  await Promise.all(pages.map(async (page, i) => {
+    for (const file of own[i]) {
+      const { first, patches } = shapes.get(file)
+      made.set(file, await page.evaluate(all => bakePiece(...all), [file, fine, nears.slice(first, first + patches)]))
+    }
+    await page.close()
+  }))
+  const all = pieces.map(one => made.get(one.file)), sum = of => all.reduce((n, one) => n + (of(one) ?? 0), 0)
+  said(`${all.length} pieces, ${[...shapes.values()].reduce((n, one) => n + one.before, 0)} triangles became ${sum(one => one.order?.length / 3 || 0)}, ` +
+    `${sum(one => one.points?.length / 3 || 0)} corners, ${(sum(one => one.wide * one.high) / 2 ** 20).toFixed(1)} million points of picture`)
+  if (process.env.WHY) for (const one of [...all].sort((a, b) => b.wide * b.high - a.wide * a.high).slice(0, 12))
+    said([one.file, one.wide, one.high, one.patches].join(' '))
+  mkdirSync(dist + '/simple', { recursive: true })
+  const full = all.filter(one => one.wide), page = await opened('join.ts')
+  const { places, high } = await page.evaluate(sizes => window.rows(sizes), full.map(one => [one.wide, one.high]))
+  await page.evaluate(high => startJoin(high), high)
+  const points = [], spots = [], order = [], ranges = {}
+  for (const [i, one] of full.entries()) {
+    const [x, y] = places[i], start = points.length / 4
+    await page.evaluate(([one, x, y]) => window.join(one, x, y), [{ wide: one.wide, high: one.high, colours: one.colours, glow: one.glow }, x, y])
+    for (let k = 0; k < one.points.length; k += 3) points.push(one.points[k], one.points[k + 1], one.points[k + 2], 0)
+    for (let k = 0; k < one.places.length; k += 2)
+      spots.push(Math.round((x + one.places[k]) / 4096 * 65535), Math.round((y + one.places[k + 1]) / high * 65535))
+    ranges[one.file] = [order.length, one.order.length]
+    for (const n of one.order) order.push(start + n)
+  }
+  const strips = await page.evaluate(() => joined()), names = {}, file = Buffer.concat([new Int16Array(points), new Uint16Array(spots), new Uint32Array(order)]
+    .map(list => Buffer.from(list.buffer)))
+  writeFileSync(dist + '/simple/street.bin', file)
+  let load = file.length
+  for (const kind of ['colours', 'glow']) names[kind] = strips[kind].map((text, i) => {
+    const name = `${kind}-${i}.webp`, data = Buffer.from(text, 'base64')
+    writeFileSync(dist + '/simple/' + name, data)
+    load += data.length
+    return name
+  })
+  writeFileSync(dist + '/simple/street.json', JSON.stringify({ file: 'street.bin', ...names, corners: points.length / 4, pieces: ranges }))
+  said(`shapes ${(file.length / 2 ** 20).toFixed(1)} MB, pictures 4096 x ${high}, in all ${(load / 2 ** 20).toFixed(1)} MB to download`)
+} finally {
+  await browser.close()
+  await server.close()
+}

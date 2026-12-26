@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Listed } from './index'
+import type { simpleStreet } from './simple'
 
 // Plain boxes that stand where a finished piece has not arrived yet, so that the street does not have holes that suddenly fill.
 // rough.ts worked them out when the files were made. All of them are one drawing.
@@ -9,7 +10,7 @@ const beyond = 2
 // A piece fades in over its boxes (engine/fade-in.ts), and then they go.
 const fades = 1000
 
-export function plainBlocks(file: ArrayBuffer, pieces: Listed[]) {
+export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaited<ReturnType<typeof simpleStreet>>) {
   const all = new Int16Array(file), from: number[] = [0]
   for (const { boxes = 0 } of pieces) from.push(from[from.length - 1] + boxes)
   // Set back a little in depth, as the piece itself has its surfaces in the same place.
@@ -39,7 +40,8 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[]) {
 
   function fill(list: number[]) {
     let count = 0
-    for (const piece of list) for (let i = from[piece]; i < from[piece + 1] && count < most; i++) {
+    simple?.fill(list)
+    for (const piece of list) if (!simple?.has(piece)) for (let i = from[piece]; i < from[piece + 1] && count < most; i++) {
       const at = i * numbers, low = (n: number) => all[at + n] / 100
       const long = (n: number) => Math.max(.01, (all[at + n + 3] - all[at + n]) / 100)
       place.makeScale(long(0), long(1), long(2)).setPosition(low(0) + long(0) / 2, low(1) + long(1) / 2, low(2) + long(2) / 2)

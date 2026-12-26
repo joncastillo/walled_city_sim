@@ -171,6 +171,7 @@ export async function explore(
     rememberWalls(scene, new T.Group(), ready.walls)
     readNotices(scene, ready.notes as WrittenNotice[])
     if (ready.boxes) scene.add(ready.boxes)
+    if (ready.simple) scene.add(ready.simple)
   } else conflicts = await street(scene, low, progress, fit, !byArea)
   loadStep('street: smaller pictures')
   await fitPictures()
