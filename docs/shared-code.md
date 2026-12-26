@@ -57,6 +57,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Fade a moving object by distance | [fade-by.ts](../engine/fade-by.ts). `fadeBy(object)` gives a function that takes a strength from 0 to 1. |
 | Give back the memory of a list nothing reads again | [free-memory.ts](../engine/free-memory.ts). `free` it. This only does something on a phone, and only for a list nobody else holds. |
 | Merge meshes while more is still built from the same shapes | `batch` in [objects.ts](../engine/objects.ts) with `copies` set. Without it the merge moves the shapes themselves, and later copies start from the wrong place. |
+| Time a walk on this computer, and see which code ran in each freeze | `npm run speed` ([speed-walk.mjs](../tools-project/speed-walk.mjs)). It waits until the graphics card is free. |
 | Walk her through places by herself, to test a device | [auto-walk.ts](../engine/auto-walk.ts). Open the game with `?walk=` and location names, such as `?start=alley&walk=meiDoor,meiStair,acupuncture`. |
 | Stop placing and listing objects that do not move | [still-scene.ts](../engine/still-scene.ts). Call `restScene` last, after other hooks into the scene. |
 | Tell another file something through `scene.userData` | List the note in [scene-notes.ts](../engine/scene-notes.ts), or in the project's own `engine-project/scene-notes.ts`. A note that is not listed does not compile. |

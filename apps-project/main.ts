@@ -178,6 +178,8 @@ export async function start() {
   progress(5, 'Loading street assets...')
   mark('code')
   const query = new URLSearchParams(location.search)
+  // For the test that times a walk (tools-project/speed-walk.mjs).
+  if (query.has('stats')) Object.assign(window, { kowloonView: { renderer, scene, camera } })
   // The original lane is the default. The traced north block opens with ?preview=block.
   const mode = query.get('preview')
   // Room finishes painted in code start small and are finished near the player. Captures get them in full.
