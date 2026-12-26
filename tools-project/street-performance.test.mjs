@@ -166,9 +166,10 @@ test('a triangle index built ahead in steps, or for a loose mesh at rest, gives 
   const here = new T.Vector3()
   assert.equal(ahead.buildAhead(here, 1), true)
   assert.equal(ahead.buildAhead(here, 1), true)
-  // A ray that arrives while the index is half built finishes it and gets the right hits.
+  // A ray that arrives while the index is half built does not wait for it, and gets the right hits.
   rays(all, ahead, 'half built')
   assert.ok(used.narrowed > 0)
+  while (ahead.buildAhead(here, 1));
   // The mesh 60 m away is not built ahead from here, and is from beside it.
   assert.equal(ahead.buildAhead(here, 1), false)
   now += 1000
