@@ -3,18 +3,11 @@ import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { face, type Point, type Side } from './face'
 import { bare, broken } from './finishes'
+import { noise } from './noise'
 
 // A wet cement damp course seen close to: an uneven trowelled face with thickness, a ragged top edge, pieces broken
 // out to the rubble behind, algae and black damp at the foot and a salt bloom above it. Damage is invented.
 const tile = .9
-
-// Smooth value noise, so that neighbouring points of an edge move together.
-function noise(x: number, y: number) {
-  const hash = (a: number, b: number) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n) }
-  const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j
-  const s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b)
-  return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, j), hash(i + 1, j), s), T.MathUtils.lerp(hash(i, j + 1), hash(i + 1, j + 1), s), t)
-}
 
 // Draws at x and again one width to each side, so that the tile joins itself.
 const wrapped = (width: number, x: number, draw: (x: number) => void) => { for (const k of [-width, 0, width]) draw(x + k) }
@@ -26,7 +19,7 @@ function blot(c: CanvasRenderingContext2D, x: number, y: number, size: number, r
 }
 
 // The canvas runs one tile along the wall and from the foot (bottom) to the top of the course.
-function paint(c: CanvasRenderingContext2D) {
+function paint(c: CanvasRenderingContext2D, soft = false) {
   const r = random(1511), { width: W, height: H } = c.canvas
   c.fillStyle = '#918a7b'; c.fillRect(0, 0, W, H)
   for (let i = 0; i < 150; i++) {
@@ -38,8 +31,19 @@ function paint(c: CanvasRenderingContext2D) {
     const size = .7 + r() * r() * 2.6
     c.fillRect(r() * W, r() * H, size, size)
   }
-  // Black wet band, its upper edge wandering where the water has crept.
-  for (let x = 0; x < W; x += 2) {
+  // Black wet band, its upper edge wandering where the water has crept. Seen close, it has no line to it: the wet
+  // fades up through the grain in tongues and blots.
+  for (let x = 0; soft && x < W; x += 2) {
+    const top = H * (.34 + .34 * noise(x / 37, 3) + .12 * noise(x / 9, 8))
+    const g = c.createLinearGradient(0, top, 0, H)
+    g.addColorStop(0, 'rgba(44,34,22,0)'); g.addColorStop(.45, 'rgba(42,35,23,.4)'); g.addColorStop(1, 'rgba(16,15,9,.8)')
+    c.fillStyle = g; c.fillRect(x, top, 2, H - top)
+  }
+  if (soft) for (let i = 0; i < 420; i++) {
+    const y = H * (.36 + .5 * r()), size = 2 + r() * r() * 17, pale = i % 5 === 0
+    wrapped(W, r() * W, x => blot(c, x, y, size, pale ? '176,166,142' : '34,30,18', .12 + r() * .25))
+  }
+  for (let x = 0; !soft && x < W; x += 2) {
     const a = x / W * Math.PI * 2
     const top = H * (.64 + .09 * Math.sin(a * 2 + 1) + .05 * Math.sin(a * 5) + .025 * Math.sin(a * 13) + r() * .02)
     const g = c.createLinearGradient(0, top, 0, H)
@@ -58,7 +62,8 @@ function paint(c: CanvasRenderingContext2D) {
     wrapped(W, r() * W, x => blot(c, x, y, size, i % 3 ? '40,52,24' : '12,14,8', alpha))
   }
   // Shrinkage cracks running up from the foot and down from the top.
-  for (let i = 0; i < 6; i++) {
+  // Close up, a painted line reads as drawn on, so that face goes without.
+  for (let i = 0; i < (soft ? 0 : 6); i++) {
     let x = r() * W, y = i % 2 ? 0 : H
     const way = i % 2 ? 1 : -1, steps = 6 + Math.floor(r() * 10)
     const path = [[x, y]]
@@ -84,31 +89,40 @@ function gloss(c: CanvasRenderingContext2D) {
 }
 
 const made = new Map<string, T.MeshStandardMaterial>()
-function cement(tint: string) {
-  let material = made.get(tint)
+function cement(tint: string, soft: boolean) {
+  const key = tint + soft
+  let material = made.get(key)
   if (material) return material
-  const map = canvasMap(512, 192, paint), rough = canvasMap(256, 96, gloss)
+  const map = canvasMap(512, 192, c => paint(c, soft)), rough = canvasMap(256, 96, gloss)
   rough.colorSpace = T.NoColorSpace
   material = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughnessMap: rough, roughness: 1, color: tint, vertexColors: true })
-  made.set(tint, material)
+  made.set(key, material)
   return material
 }
 
 // from and to run along the face in metres, foot is the floor measured from the middle of the face. lift carries the
-// whole course clear of anything already lying on the wall.
-export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, seed, lift = 0, tint = '#ffffff' }:
-  { from: number, to: number, foot: number, height: number, seed: number, lift?: number, tint?: string }) {
+// whole course clear of anything already lying on the wall. closeUp is for a face a walker stands against: the top
+// breaks in steps and runs out at the ends, more has fallen, and the holes are shaded under their upper edges.
+export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, seed, lift = 0, tint = '#ffffff', closeUp = false }:
+  { from: number, to: number, foot: number, height: number, seed: number, lift?: number, tint?: string, closeUp?: boolean }) {
   const f = face(wall, side), r = random(seed)
   const nu = Math.max(2, Math.round((to - from) / .013)), nv = Math.max(3, Math.round(height / .013))
   const du = (to - from) / nu, dv = height / nv
   // Where pieces have broken away: low knocks and bites out of the top.
-  const holes = Array.from({ length: Math.max(2, Math.round((to - from) * 4)) }, (_, i) => ({
+  const holes = Array.from({ length: Math.max(2, Math.round((to - from) * (closeUp ? 5 : 4))) }, (_, i) => ({
     u: from + (to - from) * (.08 + .84 * r()), y: height * (i % 2 ? .95 : .15 + .45 * r()),
     wide: .03 + .06 * r(), high: .025 + .045 * r(),
   }))
   const grid = Array.from({ length: nu + 1 }, (_, i) => {
     const along = from + du * i
-    const top = height * (.86 + .22 * noise(along * 9, seed)) * (noise(along * 27, seed + 5) > .72 ? .8 : 1)
+    let top = height * (.86 + .22 * noise(along * 9, seed)) * (noise(along * 27, seed + 5) > .72 ? .8 : 1)
+    if (closeUp) {
+      // Whole lengths have come off along the trowel joints, leaving steps with rough lips.
+      const fallen = T.MathUtils.smoothstep(noise(along * 7, seed + 9), .5, .58)
+      const end = T.MathUtils.smoothstep(Math.min(along - from, to - along) + .03 * noise(along * 40, seed), 0, .11)
+      top = height * (.78 + .26 * noise(along * 6, seed) + .2 * (noise(along * 24, seed + 5) - .5)
+        + .09 * (noise(along * 75, seed + 6) - .5) - .36 * fallen) * (.4 + .6 * end)
+    }
     return Array.from({ length: nv + 1 }, (_, j) => {
       const inner = i > 0 && i < nu && j > 0 && j < nv
       let u = along + (inner ? (r() - .5) * du * .7 : 0)
@@ -116,7 +130,8 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
       // The two ends are broken off, not sawn.
       if (i === 0) u += .022 * noise(y * 40, seed + 1)
       if (i === nu) u -= .022 * noise(y * 40, seed + 2)
-      const ragged = (noise(u * 55, y * 55 + seed) - .5) * 1.3 + (noise(u * 140, y * 140) - .5) * .6
+      // Close up the fine term would leave a scatter of single shards, so the break keeps to larger bites.
+      const ragged = (noise(u * 55, y * 55 + seed) - .5) * (closeUp ? .9 : 1.3) + (noise(u * 140, y * 140) - .5) * (closeUp ? .12 : .6)
       const lost = holes.some(h => ((u - h.u) / h.wide) ** 2 + ((y - h.y) / h.high) ** 2 < 1 + ragged)
       const swell = .65 * noise(u * 17, y * 17 + seed) + .35 * noise(u * 70, y * 70)
       const out = lift + (j === nv ? .0008 : lost ? .0015 + .002 * noise(u * 90, y * 90) : .01 + .006 * swell - (j === nv - 1 ? .003 : 0))
@@ -130,13 +145,24 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
     for (const p of points) list.points.push(...p)
     list.shades.push(...shades)
   }
+  // Under the upper edge of a break the bed is in shadow. The sound lip below one catches the light.
+  const shadow = new Map<object, number>()
+  if (closeUp) for (const column of grid) column.forEach((v, j) => {
+    const above = [1, 2, 3].find(k => column[j + k] && !column[j + k].lost)
+    shadow.set(v, v.lost ? (above ? .45 + .15 * above : .95) : column[j + 1]?.lost ? 1.08 : .96 + .1 * noise(v.point[0] * 30, v.point[1] * 30))
+  })
+  const shadeOf = (v: object) => shadow.get(v) ?? 1
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
     const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1]
     for (const corners of [[a, b, c], [a, c, d]]) {
       const lost = corners.filter(v => v.lost).length
-      const list = lost === 0 ? sound : lost === 3 ? inside : edge
+      // Close up, a triangle that is mostly gone shows the bed, so only a narrow broken face stays pale.
+      const list = lost === 0 ? sound : lost === 3 || (closeUp && lost === 2) ? inside : edge
       // The lip of the top edge catches the light.
-      put(list, corners.map(v => v.point), corners.map(v => v === c || v === d ? (j === nv - 1 ? 1.25 : 1) : 1))
+      // Close up, the broken face is dulled so that its small facets do not glint like torn paper.
+      const dull = list === edge ? .7 : 1
+      put(list, corners.map(v => v.point), closeUp ? corners.map(v => shadeOf(v) * dull)
+        : corners.map(v => v === c || v === d ? (j === nv - 1 ? 1.25 : 1) : 1))
     }
   }
   // The broken ends show the thickness of the coat.
@@ -148,7 +174,7 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
     put(edge, corners, [.75, .75, .75, .75, .75, .75])
   }
   const meshes: T.Mesh[] = []
-  for (const [list, material] of [[sound, cement(tint)], [edge, broken(tint)], [inside, bare(tint)]] as const) {
+  for (const [list, material] of [[sound, cement(tint, closeUp)], [edge, broken(tint)], [inside, bare(tint)]] as const) {
     if (!list.points.length) continue
     const mesh = f.add(list.points, material, undefined, list.shades)
     if (list === sound) {

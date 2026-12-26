@@ -3,6 +3,7 @@ import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { tag } from '../../../engine/tag'
 import { postedNotice, tapes, tear } from './posted'
+import { stairViewMaterial } from '../stair-view'
 
 // A green steel stairwell window: meshed upper lights over solid panels, a pasted notice, a drain pipe beside it
 // and a slack cable under the sill (P38). It faces +z. The window's foot is at y = 0 and it is centred on x = 0.
@@ -21,7 +22,7 @@ function paint(seed: number, base: string, w: number, h: number, dirt = 1, mark?
   return new T.MeshStandardMaterial({ map, roughness: .8 })
 }
 
-export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, fixings = false, backed = false }: { width?: number, height?: number, seed?: number, fixings?: boolean, backed?: boolean } = {}) {
+export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, fixings = false, backed = false, stair = false }: { width?: number, height?: number, seed?: number, fixings?: boolean, backed?: boolean, stair?: boolean } = {}) {
   const r = random(seed)
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -68,7 +69,8 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
     for (const from of [128, 256]) { const g = c.createLinearGradient(0, from - 52, 0, from); g.addColorStop(0, 'rgba(70,52,28,0)'); g.addColorStop(1, 'rgba(70,52,28,.75)'); c.fillStyle = g; c.fillRect(0, from - 52, 256, 52) }
     for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(52,38,20,${q() * .6})`; c.beginPath(); c.arc(q() * 256, q() * 256, q() * q() * 2.6, 0, 7); c.fill() }
   })
-  const behind = new T.MeshBasicMaterial({ map: glow })
+  // `stair` looks on into a stairwell; without it the lights show a plain warm glow.
+  const behind = stair ? stairViewMaterial(width, height - mid, glow) : new T.MeshBasicMaterial({ map: glow })
   slab(0, (mid + height) / 2, -.04, width, height - mid, .004, behind)
   slab(0, mid / 2, -.01, width, mid, .012, green)
   // Right hand column is closed below the top row.
@@ -79,8 +81,27 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
     for (let y = y0; y <= y1; y += .021) rod(o, [x0, y, -.01], [x1, y, -.01], .0022, '#4a4434')
     for (const child of o.children.slice(-Math.ceil((x1 - x0) / .021 + (y1 - y0) / .021))) (child as T.Mesh).material = mesh
   }
+  // Years of knocks: with `stair` the screen is bellied and kinked out of square instead of ruled straight.
+  const dent = (from: number) => {
+    for (const child of o.children.slice(from)) {
+      const part = child as T.Mesh, old = part.geometry as T.CylinderGeometry
+      const long = old.parameters.height
+      part.geometry = new T.CylinderGeometry(.0022, .0022, long, 6, Math.ceil(long / .03), true).applyQuaternion(part.quaternion).translate(part.position.x, part.position.y, part.position.z)
+      part.position.set(0, 0, 0); part.quaternion.identity()
+      const at = part.geometry.attributes.position
+      for (let i = 0; i < at.count; i++) {
+        const x = at.getX(i), y = at.getY(i)
+        const bent = (cx: number, cy: number, reach: number) => Math.max(0, 1 - Math.hypot((x - cx) / reach, (y - cy) / reach)) ** 2
+        const push = bent(left + width * .7, height * .86, .12) + bent(left + width * .14, height * .6, .1)
+        at.setXYZ(i, x + Math.sin(y * 31 + x * 7) * .0016 + push * .012, y + Math.sin(x * 27 + y * 11) * .0016 - push * .016, at.getZ(i) + push * .009)
+      }
+      part.geometry.computeVertexNormals()
+    }
+  }
+  const screened = o.children.length
   screen(left, width / 2, high, height)
   screen(left, split, mid, high)
+  if (stair) dent(screened)
   // Window guards behind the lower mesh.
   for (let x = left + .08; x < split - .04; x += .1) slab(x, (mid + high) / 2, -.02, .012, high - mid, .008, frame)
   for (const y of [mid + .09, mid + .17]) slab((left + split) / 2, y, -.018, split - left, .012, .008, frame)

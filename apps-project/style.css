@@ -139,7 +139,7 @@ aside > * {
   position: static; display: block; box-sizing: border-box; width: 100%; height: auto; border: 1px solid #ffe9cc24; border-radius: 3px;
 }
 /* A finger anywhere plays, so it does not scroll. */
-#startup:has(.pong), #startup:has(.cowboy) { touch-action: none }
+#startup:has(.pong), #startup:has(.cowboy) { touch-action: none; user-select: none; -webkit-user-select: none }
 #startup .waiting-words { margin: .6rem auto 0; padding: 0; border: 0; color: #bdb7a5; font-size: 13px; text-align: center }
 @media (max-height: 500px) { #startup .waiting, #startup .waiting-words { display: none } }
 #startup .step-status { min-height: 1.4em; max-width: 420px; margin: 1rem auto 0; padding: 0; border: 0; overflow: hidden; color: #d8d2c0; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }

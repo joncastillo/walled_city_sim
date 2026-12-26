@@ -516,9 +516,14 @@ reports it.
   and leaves a fifth of the room free.
 - Each phone learns its own room (`engine/device-room.ts`, `area-room` in its
   storage). After a closed page or lost graphics it goes back to what lasted
-  before, or to half. Five minutes of play with the room full gives a tenth
-  back on the next visit, up to `readyRoom`. An iPhone 14 Pro Max lost its
+  before, or to half, and never lower: with an eighth the street was mostly
+  plain boxes. Five minutes of play with the room full gives a tenth back on
+  the next visit, up to `readyRoom`. Raise `use` there once the game needs much
+  less memory, so that phones forget limits from older versions. An iPhone 14 Pro Max lost its
   graphics with 200 and 300 MB. `?room=200` tries a room by hand.
+- Busy spots want more finished pieces than fit. What looks large from where
+  she stands comes first (`looksSmall` in `engine/ready-made/index.ts`), and
+  the rest stay plain boxes.
 - New meshes fade in (`engine/fade-in.ts`).
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 

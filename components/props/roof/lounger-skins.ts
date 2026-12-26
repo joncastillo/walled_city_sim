@@ -46,13 +46,15 @@ export function canvasCloth(sleeve: number, hem: number) {
       // Hair oil where the head lies, then the faint grime of shoulders, seat and heels.
       for (const [at, wide, high, dark] of [[.14, 90, 100, .28], [.34, 150, 130, .13], [.46, 130, 150, .2], [.87, 70, 90, .18]])
         for (let i = 0; i < 26; i++) blot(c, at * W + (r() - .5) * wide * 1.6, H / 2 + (r() - .5) * high * 1.6, 14 + r() * 46, `58,34,20,${(dark * (.3 + r() * .5)).toFixed(2)}`)
-      // Rain tide marks: a thin brown line round a paler middle.
+      // Rain tide marks: a soft brown edge round a paler middle, broken into specks.
       for (let i = 0; i < 9; i++) {
         const x = r() * W, y = r() * H, far = 18 + r() * 44
-        c.strokeStyle = `rgba(92,62,34,${.16 + r() * .2})`; c.lineWidth = 1.5 + r() * 2
-        c.beginPath()
-        for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2, d = far * (.78 + r() * .34); c.lineTo(x + Math.cos(a) * d * 1.3, y + Math.sin(a) * d) }
-        c.closePath(); c.stroke()
+        blot(c, x, y, far * .9, '214,178,150,.14')
+        for (let k = 0; k < 190; k++) {
+          const a = r() * Math.PI * 2, d = far * (.86 + .12 * Math.sin(a * 3 + i) + .06 * Math.sin(a * 7 + i * 2) + (r() - .5) * .24)
+          c.fillStyle = `rgba(78,48,24,${(.03 + r() * .07).toFixed(2)})`
+          c.beginPath(); c.arc(x + Math.cos(a) * d * 1.3, y + Math.sin(a) * d, .8 + r() * 2.2, 0, 7); c.fill()
+        }
       }
       // Mildew along the folds by the rails.
       for (let i = 0; i < 700; i++) {

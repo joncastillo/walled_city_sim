@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, rod, wire, random, type XYZ } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { shadeLift } from '../../../../components/architecture/self-light'
-import { crack } from '../../../../components/architecture/wall-decay'
+import { fineCrack } from '../../../../components/architecture/wall-decay/close-up'
 import { dampCourse } from '../../../../components/architecture/wall-decay/damp-course'
 import { hose } from '../../../../components/plumbing/rubber-hose'
 import { coupling } from '../../../../components/plumbing/pipe-fittings'
@@ -10,6 +10,7 @@ import { tiedRag } from '../../../../components/plumbing/tied-rag'
 import { coatHanger } from '../../../../components/household/coat-hanger'
 import { wirePanel } from '../../../../components/props/wire-panel'
 import { rubble } from '../../../../components/props/worn-stone'
+import { crumbs } from './standpipe-crumbs'
 import { boardDepth, paintedBoard } from '../../../../components/signs/painted-board'
 import { wellColumns } from '../../../../components/signs/well-notice'
 import { aged } from '../../../../materials/oxidation'
@@ -101,11 +102,14 @@ export function standpipeWall(g: T.Group) {
   for (const part of [render, base]) shadeLift(part, .09)
   // The broken damp course along the foot, carried just clear of the grime laid over the wall.
   for (const part of dampCourse(base, '-z', { from: -.405, to: .405, foot: .002 - base.position.y, height: .27, seed: 501,
-    lift: .0052, tint: '#e6d6c2' })) shadeLift(part, .09)
+    lift: .0052, tint: '#c3b6a4', closeUp: true })) shadeLift(part, .09)
+  // What has broken off it lies along its foot, clear of the coat's face.
+  crumbs(g, { from: [right + .24, .835], to: [left - .03, .835], out: [0, -1], floor: 0, seed: 502 })
   // Settlement cracks: one down from the slab with a branch, one rising out of the damp course.
-  crack(render, '-z', [-.01, 1.21], [.19, .8], 504, .007)
-  crack(render, '-z', [.09, 1.0], [.22, 1.05], 505, .004)
-  crack(base, '-z', [.3, 0], [.27, .27], 506, .004)
+  fineCrack(render, '-z', [-.01, 1.22], [.19, .66], 504, .0045)
+  fineCrack(render, '-z', [.09, 1.0], [.25, 1.06], 505, .0024)
+  // The base's face lies behind the grime laid over the wall, so this one is carried in front of it.
+  fineCrack(base, '-z', [.3, -.02], [.25, .27], 506, .003, .0052)
   const grime = canvasMap(416, 1512, weather)
   // Just clear of the render's face (z = .868), which it used to share.
   facing(plane(wide, 3, grime), middle, 1.5, face - .0025)

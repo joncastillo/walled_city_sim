@@ -7,6 +7,8 @@ import { lightGraphics } from '../engine/quality'
 // grit, angular chips of old concrete and a few crumbs of brick or tile bedded in it. No source shows this
 // layer, so all of it is inferred. It stays dark, so that a fine crack above still reads as a shadowed joint.
 const tile = 2.4 // metres covered by one copy of the maps
+// The band of heights, in metres, that the parallax march reads: the floor of the deepest hollow and the top of the fill.
+const floorAt = -.012, topAt = .026
 
 type RGB = [number, number, number]
 
@@ -109,9 +111,9 @@ function fill(size: number) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x
     const shade = Math.max(.35, Math.min(1.2, 1 + (height[i] - mean[i]) * 110))
-    const damp = T.MathUtils.smoothstep(water(x, y) + ragged(x, y) * .5 + crumb(x, y) * .12, .02, .3)
+    const damp = T.MathUtils.smoothstep(water(x, y) + ragged(x, y) * .5 + crumb(x, y) * .12, .08, .4)
     const pool = damp * (1 - T.MathUtils.smoothstep(height[i], -.002, .006))
-    for (let k = 0; k < 3; k++) colour[i * 3 + k] *= shade * (1 - damp * .22 - pool * .08)
+    for (let k = 0; k < 3; k++) colour[i * 3 + k] *= shade * (1 - damp * .18)
     rough[i] = T.MathUtils.lerp(.96 - damp * .3, .16, pool)
     // Standing water is level.
     height[i] = T.MathUtils.lerp(height[i], -.001, pool * .85)
@@ -143,29 +145,87 @@ const scatter = `
     f = f * f * (3. - 2. * f);
     return mix(mix(siltHash(i), siltHash(i + vec2(1, 0)), f.x), mix(siltHash(i + vec2(0, 1)), siltHash(i + vec2(1, 1)), f.x), f.y);
   }
+  // Derivatives come from the unshifted place, so that the parallax step does not upset the choice of mip.
   vec4 scattered(sampler2D sheet, vec2 at) {
     float k = siltNoise(at * 1.3) * 8.;
     float n = floor(k);
-    vec2 dx = dFdx(at), dy = dFdy(at);
+    vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv);
     return mix(textureGrad(sheet, at + sin(vec2(3., 7.) * n), dx, dy),
       textureGrad(sheet, at + sin(vec2(3., 7.) * (n + 1.)), dx, dy), smoothstep(.4, .6, fract(k)));
   }
 `
 
+// The plane itself is flat, so the view ray is followed down into the height field: near stones then stand in
+// front of what lies behind them and hide it. It fades out where a walker could no longer tell.
+const parallax = `
+  vec2 siltShift = vec2(0);
+  float siltNear = 1. - smoothstep(3., 6., length(vViewPosition));
+  if (siltNear > 0.) {
+    vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+    vec3 face = normalize(cross(q0, q1));
+    vec3 across = cross(q1, face), along = cross(face, q0);
+    vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv);
+    float det = dot(q0, across);
+    vec3 gradU = (across * s0.x + along * s1.x) / det, gradV = (across * s0.y + along * s1.y) / det;
+    vec3 eye = normalize(vViewPosition);
+    // How far the ray travels across the maps while it sinks through the whole band.
+    vec3 run = -eye / max(dot(eye, face), .25) * ${(topAt - floorAt).toFixed(4)} * siltNear;
+    vec2 reach = vec2(dot(gradU, run), dot(gradV, run));
+    // The surface drawn is the mean level, so the march starts above it.
+    float level = ${(topAt / (topAt - floorAt)).toFixed(4)};
+    vec2 start = -reach * level;
+    float depth = 0., before = 0., gap = 0.;
+    for (int i = 0; i <= 16; i++) {
+      depth = float(i) / 16.;
+      gap = 1. - scattered(roughnessMap, vMapUv + start + reach * depth).r - depth;
+      if (gap <= 0.) break;
+      before = gap;
+    }
+    // Between the last two steps.
+    depth -= gap < 0. ? gap / (gap - before) / 16. : 0.;
+    siltShift = start + reach * depth;
+  }
+`
+
+// Sand and fine grit below the size of a texel, worked out where it is seen and faded before it can shimmer.
+const sand = `
+  float siltGrain(vec2 at, float cell) {
+    vec2 p = at * ${tile.toFixed(2)} / cell;
+    float fade = 1. - smoothstep(.35, 1., max(length(dFdx(p)), length(dFdy(p))));
+    return (siltNoise(mod(p, 289.)) - .5) * fade;
+  }
+`
+
 function unrepeated(material: T.MeshStandardMaterial) {
-  material.customProgramCacheKey = () => 'subgrade-scattered'
+  material.customProgramCacheKey = () => 'subgrade-parallax'
   material.onBeforeCompile = shader => {
     const swap = (chunk: 'map_fragment' | 'roughnessmap_fragment' | 'normal_fragment_maps', sheet: string, at: string) => {
       shader.fragmentShader = shader.fragmentShader.replace(`#include <${chunk}>`,
-        T.ShaderChunk[chunk].replaceAll(`texture2D( ${sheet}, ${at} )`, `scattered( ${sheet}, ${at} )`))
+        T.ShaderChunk[chunk].replaceAll(`texture2D( ${sheet}, ${at} )`, `scattered( ${sheet}, ${at} + siltShift )`))
     }
     swap('map_fragment', 'map', 'vMapUv')
     swap('roughnessmap_fragment', 'roughnessMap', 'vRoughnessMapUv')
     swap('normal_fragment_maps', 'normalMap', 'vNormalMapUv')
     // Whole areas lie darker or drier than their neighbours.
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + scatter)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= .75 + .5 * siltNoise(vMapUv * .83 + 5.);')
+      // The maps' varyings and samplers are declared by here.
+      .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + scatter + sand)
+      .replace('void main() {', 'void main() {\n' + parallax)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb *= .75 + .5 * siltNoise(vMapUv * .83 + 5.);
+        // Gritty in some patches and washed smooth in others.
+        float siltSand = (siltGrain(vMapUv + siltShift, .006) * .6 + siltGrain(vMapUv + siltShift, .0022))
+          * mix(.25, 1., smoothstep(.35, .7, siltNoise((vMapUv + siltShift) * 11.)));
+        diffuseColor.rgb *= 1. + siltSand * .6;`)
+      // The grains stand up to the light too, except under water, which lies level over them.
+      .replace('#include <lights_physical_fragment>', `{
+          float rise = siltSand * .0015 * smoothstep(.3, .7, roughnessFactor);
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(rise) * r1 + dFdy(rise) * r2));
+        }
+        #include <lights_physical_fragment>`)
   }
 }
 
@@ -188,7 +248,8 @@ export function subgrade() {
     const k = 127.5 / Math.hypot(u, v, 1)
     return [127.5 + u * k, 127.5 + v * k, 127.5 + k]
   })
-  const gloss = paint(size, i => [rough[i] * 255, rough[i] * 255, rough[i] * 255])
+  // Shine in green, where Three reads it, and height in red for the parallax.
+  const gloss = paint(size, i => [T.MathUtils.clamp((height[i] - floorAt) / (topAt - floorAt), 0, 1) * 255, rough[i] * 255, 0])
   normal.colorSpace = gloss.colorSpace = T.NoColorSpace
   made.normalMap = normal
   made.roughnessMap = gloss

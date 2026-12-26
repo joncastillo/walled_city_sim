@@ -4,7 +4,7 @@ import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
 import { autoWalk } from '../engine/auto-walk'
-import { letGo } from '../engine/let-go'
+import { emptyShapes, letGo } from '../engine/let-go'
 import { areasAhead, planAreas, weigh } from '../engine/areas'
 import { learnRoom, roomShare } from '../engine/device-room'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
@@ -231,6 +231,7 @@ export async function explore(
     letGo(root)
     if (ready) {
       ready.forget(root)
+      if ('file' in area) emptyShapes(root)
       leaveShaders(root)
     }
     loadStep('let go of ' + area.name, !('file' in area))

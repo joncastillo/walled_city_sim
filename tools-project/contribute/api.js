@@ -26,8 +26,9 @@ const PICKS_MOST = 200
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
 // An older helper sends no sign of life. A task in its hands counts as running this long after its last step.
-// A newer helper that fell silent this long was cut off without a goodbye, and its tasks go back to the queue.
-const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 15
+// A newer helper that fell silent this long was cut off or has stopped, and its tasks go back to the queue. The
+// time lets a person whose computer restarted or lost power start the helper again and keep the task.
+const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 19
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
@@ -327,10 +328,6 @@ async function claim(request, env, who, now) {
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
   if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
-  // Agents working side by side each claim under their own slot, so each holds its own task.
-  const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
-  const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until,note,reviews from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
-  if (held) return json(held)
   const has = machine(body.hardware)
   // A helper names its run, so the page can show how long this run has lasted and what it gave.
   // One that sends no name starts a new run after an hour of silence.
@@ -339,6 +336,10 @@ async function claim(request, env, who, now) {
   // ready is every AI the helper found on the computer, also one the page has switched off.
   const ready = AI.filter(tool => (body.ready || body.tools || []).includes(tool))
   await env.DB.prepare('update contributors set seen=?, ready=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify(ready), JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
+  // Agents working side by side each claim under their own slot, so each holds its own task.
+  const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
+  const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until,note,reviews from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
+  if (held) return json(held)
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40), mine = await picked(env, who)
@@ -384,7 +385,8 @@ async function choices(request, env, who, now) {
 
 async function submit(request, env, who, now) {
   const form = await request.formData()
-  const task = await env.DB.prepare("select * from tasks where id=? and contributor=? and state='claimed'").bind(clean(form.get('task'), 40), who.id).first()
+  const task = await env.DB.prepare("select * from tasks where id=? and (state='open' or (state='claimed' and contributor=?))").bind(clean(form.get('task'), 40), who.id).first()
+  // A task that is open again was freed after a long silence. Work saved through a network fault is still taken.
   if (!task) fail(404, 'Claim the task first')
   const tokens = Math.floor(Number(form.get('tokens'))), model = clean(form.get('model'), 60), link = clean(form.get('link'), 300)
   if (!(tokens > 0) || tokens > 2e9 || !model) fail(400, 'Report the model and the tokens used')
@@ -469,12 +471,12 @@ async function alive(request, env, who, now) {
   return json({ held: Boolean(await env.DB.prepare("select 1 from tasks where id=? and contributor=? and state='claimed'").bind(task, who.id).first()) })
 }
 
-// A helper that stops hands back the tasks it held. That does not count against the tasks.
-async function bye(env, who) {
-  await env.DB.batch([
-    env.DB.prepare('update contributors set seen=null, session=null, session_at=null where id=?').bind(who.id),
-    env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where contributor=? and state='claimed'").bind(who.id),
-  ])
+// A helper that stops shows as stopped at once, but keeps its task: closing the window and restarting the computer
+// send the same goodbye. Its last sign of life is put just far enough back, so the task goes to someone else
+// after SILENT_MINUTES less that, 15 minutes. The Stop button on the page hands it back at once.
+async function bye(env, who, now) {
+  // session_at empty marks a goodbye: the page shows such a helper as stopped, not as having lost its connection.
+  await env.DB.prepare('update contributors set seen=?, session_at=null where id=?').bind(ago(now, ONLINE_MINUTES + 1), who.id).run()
   return json({})
 }
 
@@ -632,11 +634,15 @@ async function dashboard(env, who, now) {
   const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
-  const before = mine ? await versions(env, mine.source) : []
+  // Lost: it holds a task, went silent without a goodbye, and the task is still kept for it.
+  const keeps = Math.ceil(SILENT_MINUTES - (Date.parse(now) - Date.parse(who.seen || 0)) / 6e4)
+  const lost = !online && Boolean(mine && who.session && who.session_at) && keeps > 0
+  const before = mine && (online || lost) ? await versions(env, mine.source) : []
   const total = await env.DB.prepare("select count(*) n from tasks where state='open'").first()
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
-      doing: mine ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
+      lost, keeps: lost ? keeps : 0,
+      doing: mine && (online || lost) ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
@@ -1357,7 +1363,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
     if (route === 'POST alive') return await alive(request, env, who, now)
-    if (route === 'POST bye') return await bye(env, who)
+    if (route === 'POST bye') return await bye(env, who, now)
     if (route === 'POST claim') return await claim(request, env, who, now)
     if (route === 'POST choices') return await choices(request, env, who, now)
     if (route === 'GET queue') return await dashboard(env, who, now)

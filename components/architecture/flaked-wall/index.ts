@@ -2,7 +2,7 @@ import * as T from 'three'
 import { pastedPaper } from '../../signs/pasted-paper'
 import { random } from '../../../engine/objects'
 import { fuseBox } from '../../electrical/fuse-box'
-import { canvasMap } from '../../../materials/canvas-map'
+import { peeledCoats } from './peeled-coats'
 import { liftedFlakes } from './flakes'
 import { tornPaper } from './torn-paper'
 import { hungBunch } from './hung-bunch'
@@ -12,56 +12,22 @@ import { aged } from '../../../materials/oxidation'
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
 export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {}) {
   const r = random(seed)
-  const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + seed) * 43758.5453; return s - Math.floor(s) }
-  const noise = (x: number, y: number) => {
-    const i = Math.floor(x), k = Math.floor(y), u = x - i, v = y - k, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
-    return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
-  }
-  const fbm = (x: number, y: number) => noise(x, y) * .5 + noise(x * 2.3, y * 2.3) * .27 + noise(x * 5.1, y * 5.1) * .15 + noise(x * 12, y * 12) * .08
-  const W = 512, H = 742, S = 2
-  // Which coat shows at a point of the 512 wide layout: 2 the cream top coat, 1 the old green one, 0 bare render.
-  const coat = (x: number, y: number) => {
-    // Paint breaks along clean, wandering edges with a few chips, not grain by grain.
-    const wander = (noise(x / 9, y / 9) - .5) * .08 + (noise(x / 3, y / 3) - .5) * .025
-    if (fbm(x / 62 + 31, y / 80 + 7) + wander < .3 + .2 * Math.exp(-(((x / W - .48) / .2) ** 2 + ((y / H - .38) / .13) ** 2))) return 0
-    return fbm(x / 80 + 9, y / 118) + wander < .46 ? 1 : 2
-  }
-  // The photograph is black and white; cream over green over cement render is inferred from the lane's other walls.
-  const tones = [[84, 72, 60], [116, 134, 116], [188, 184, 162]]
-  const map = canvasMap(W * S, H * S, c => {
-    const img = c.createImageData(W * S, H * S)
-    const levels = new Uint8Array(W * S * H * S)
-    for (let py = 0; py < H * S; py++) for (let px = 0; px < W * S; px++) levels[py * W * S + px] = coat(px / S, py / S)
-    const at = (px: number, py: number) => levels[Math.max(0, Math.min(H * S - 1, py)) * W * S + Math.max(0, Math.min(W * S - 1, px))]
-    for (let py = 0; py < H * S; py++) for (let px = 0; px < W * S; px++) {
-      const x = px / S, y = py / S, i = (py * W * S + px) * 4, fine = noise(x / 1.6, y / 1.6) * .6 + noise(x / 6, y / 6) * .4, level = levels[py * W * S + px]
-      // Each coat stands proud of the one under it: a lit torn lip below a flake, a shadow under one above.
-      let lit = 1
-      if (at(px, py - 3) > level) lit = .6
-      else if (at(px, py - 7) > level) lit = .82
-      else if (at(px, py + 2) < level) lit = 1.18
-      const soot = 1 - .3 * Math.max(0, noise(x / 11, y / 160) - .55) * 2 - .25 * Math.max(0, y / H - .72)
-      const damp = Math.max(0, fbm(x / 70 + 5, y / 90) - .52) * 1.6
-      const grain = (fine - .5) * (level ? 16 : 30) + (fbm(x / 90, y / 120) - .5) * 44 + (level ? 0 : (fbm(x / 14, y / 14) - .5) * 34)
-      for (let k = 0; k < 3; k++) img.data[i + k] = (tones[level][k] + grain) * lit * soot * (1 - damp * [.12, .2, .42][k])
-      img.data[i + 3] = 255
-    }
-    c.putImageData(img, 0, 0)
-    // Take the pixel steps off the broken edges.
-    c.filter = 'blur(1px)'; c.drawImage(c.canvas, 0, 0); c.filter = 'none'
-    c.scale(S, S)
+  const coats = peeledCoats(o, { wide: 1, tall: 1.45, seed })
+  // Marks are laid out on a sheet 512 wide.
+  const W = 512, H = 742
+  coats.build(W, (c, level) => {
     const q = random(seed + 1)
     // Old brush writing still shows faintly high up and down the left, too far gone to read: common characters,
     // then rubbed through in short strokes.
     const brushed = '\u5927\u4eba\u4e2d\u4e0a\u751f\u5730\u4f5c\u51fa\u5e74\u6210\u5206\u4e3b\u6709\u548c\u4f86\u6703'
     c.font = 'bold 21px "KaiTi", "DFKai-SB", "Noto Serif CJK TC", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    for (const [x0, y0, cols, rows] of [[250, 34, 5, 6], [120, 150, 3, 9]] as const) for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
+    if (level) for (const [x0, y0, cols, rows] of [[250, 34, 5, 6], [120, 150, 3, 9]] as const) for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
       if (q() < .2) continue
       const x = x0 + cx * 24 + (q() - .5) * 4, y = y0 + cy * 23 + (q() - .5) * 4
       c.fillStyle = 'rgba(42,38,32,' + (.22 + q() * .34) + ')'
       c.fillText(brushed[Math.floor(q() * brushed.length)], x, y)
       for (let k = 0; k < 26; k++) {
-        c.fillStyle = 'rgba(128,140,118,.32)'; c.beginPath()
+        c.fillStyle = level === 2 ? 'rgba(160,154,132,.45)' : 'rgba(86,102,84,.45)'; c.beginPath()
         c.ellipse(x - 12 + q() * 24, y - 12 + q() * 24, .6 + q() * q() * 4, .6 + q() * 2.5, q() * 3, 0, 7); c.fill()
       }
     }
@@ -78,9 +44,7 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
       c.fillStyle = '#211d18'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill()
     }
   })
-  const wall = new T.Mesh(new T.PlaneGeometry(1, 1.45), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .92 }))
-  o.add(wall)
-  const pasted = tornPaper(o, seed + 4)
+  const pasted = tornPaper(o, seed + 4, coats.height)
   // The newest bills still stand off the wall, buckled and torn. Their trades are those of the lane; the numbers
   // are invented.
   const q = random(seed + 2)
@@ -111,7 +75,11 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     o.add(bill)
   }
   // Flakes curl off thickest round the ragged middle, along the damp foot and beside the post.
-  liftedFlakes(o, [[-.26, -.45, .06, .36, 14], [-.02, -.665, .48, .05, 22], [-.245, .2, .05, .4, 9]], seed + 3, ['#bcb7a2', '#a9a48f', '#78887a'])
+  const loose = new T.Group()
+  // Clear of the top coat.
+  loose.position.z = .0033
+  o.add(loose)
+  liftedFlakes(loose, [[-.26, -.45, .06, .36, 14], [-.02, -.665, .48, .05, 22], [-.245, .2, .05, .4, 9]], seed + 3, ['#bcb7a2', '#a9a48f', '#78887a'])
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -132,9 +100,11 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   }
   const post = aged('#55534e'), dark = aged('#24221f'), pale = aged('#a9a69c'), pipe = aged('#6e6c66'), rust = mat('#55382a', .8)
   // Door post and latch at the left.
-  slab(-.46, 0, .02, .09, 1.44, .04, dark)
-  bar(-.385, .017, .035, -.72, .72, pale)
-  slab(-.33, 0, .012, .05, 1.44, .022, post)
+  // The frame and the conduit beside it stop under the vent's sill; a head closes the frame.
+  slab(-.46, -.175, .02, .09, 1.09, .04, dark)
+  bar(-.385, .017, .035, -.72, .371, pale)
+  slab(-.33, -.175, .012, .05, 1.09, .022, post)
+  slab(-.405, .388, .028, .2, .034, .056, dark)
   slab(-.45, -.33, .05, .055, .16, .03, pale); slab(-.45, -.36, .072, .02, .06, .012, dark)
   // Pipes, fuse boxes and the panel at the right.
   // The drain pipe runs clear of the boxes; the conduit stops at them and starts again below.

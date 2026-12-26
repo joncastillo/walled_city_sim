@@ -279,7 +279,8 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   countWhileBuilding(shell)
   await stage('ground and shop fronts')
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
-  about(shell, 'lane-ground', () => box(shell, [0, -0.23, 0], [112, 0.18, 240], subgrade()))
+  // Drawn after the floors over it, so that its parallax march runs only where it can be seen.
+  about(shell, 'lane-ground', () => { box(shell, [0, -0.23, 0], [112, 0.18, 240], subgrade()).renderOrder = 1 })
   const r = random(44),
     iron = '#353b35',
     rust = '#6a3f2b'

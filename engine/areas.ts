@@ -19,13 +19,15 @@ export type Area = {
   spare?: true
   // Whether all of it is behind her. It then comes later and goes sooner than what is in front.
   behind?(at: Spot): boolean
+  // How many metres farther it counts because it looks small from there. What fills her view comes first.
+  small?(at: Spot): number
 }
 // 'faceX, faceZ' is the way she looks, one metre long.
 export type Spot = { x: number, z: number, y?: number, faceX?: number, faceZ?: number }
 export const awayFrom = (area: Area, at: Spot) => area.away(at.x, at.z, at.y ?? 0)
 // How soon she will see it, as a distance: what is behind her counts as this many metres farther.
 const turning = 3
-const until = (area: Area, at: Spot) => awayFrom(area, at) + (area.behind?.(at) ? turning : 0)
+const until = (area: Area, at: Spot) => awayFrom(area, at) + (area.behind?.(at) ? turning : 0) + (area.small?.(at) ?? 0)
 
 // Megabytes of shapes under a root.
 export function weigh(root: Object3D) {
@@ -67,7 +69,8 @@ export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: n
 const margin = .2, rest = 2500, quiet = 6000, tries = 3
 // 'soon' hears which areas are likely next, the nearest first, so that their files can be on the way already.
 const likely = 12, sooner = 3
-// Metres, and milliseconds between two such swaps. Each one costs memory for a while, as the browser clears up late.
+// Metres, and milliseconds between two such swaps. Each one costs memory for a while, as the browser clears up late:
+// with 150 ms an iPhone 14 Pro Max reached 1,513 MB on a walk that took 1,422 MB before (2026-12-26).
 const clearly = 1.7, between = 600
 export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000 }: {
   now: readonly A[], later: readonly A[], left: number, room: number,

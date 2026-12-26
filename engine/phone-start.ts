@@ -100,7 +100,8 @@ function meshDistance(mesh: T.Mesh, camera: T.Camera) {
 export function meshResidency(limit: number, forget: (mesh: T.Mesh) => void = () => {}) {
   const held = new Map<T.BufferGeometry, { last: number, meshes: Set<T.Mesh> }>()
   // Two meshes can share one list of numbers. Taking it off the card for one would break the other.
-  const sharers = new Map<T.BufferAttribute, number>(), known = new WeakSet<T.BufferGeometry>()
+  // Weak, so that shapes which left the street can go: this once kept all of them, 77 MB after a minute's walk.
+  const sharers = new WeakMap<T.BufferAttribute, number>(), known = new WeakSet<T.BufferGeometry>()
   const lists = (g: T.BufferGeometry) => [g.index, ...Object.values(g.attributes)].filter(a => a) as T.BufferAttribute[]
   function learn(g: T.BufferGeometry) {
     if (known.has(g)) return

@@ -72,8 +72,9 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   // The way into the repair stall, cut through the back of the bay: its north jamb, head and step.
   about(g, 'lane-wall-plaster', () => {
     const [from, to] = repairDoor
-    doorwayWear(doorPier, box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall))
-    box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], wall)
+    const jamb = box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall)
+    const head = box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], wall)
+    doorwayWear(doorPier, jamb, head)
     box(g, [1.6, .039, (from + to) / 2], [.2, .078, to - from], patched)
     repairFrame(g, from, to)
   })
