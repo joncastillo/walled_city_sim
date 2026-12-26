@@ -1,13 +1,14 @@
 // Builds the game once in a hidden Chrome and keeps it open, so that export.mjs can read the scene many times.
-// node tools-project/chunks/host.mjs URL [PORT]
-// URL is a local dev server. PORT is where Chrome listens for export.mjs (9333 if left out). Stop it with Ctrl+C.
+// node tools-project/chunks/host.mjs URL [PORT] [TIME]
+// URL is a local dev server. PORT is where Chrome listens for export.mjs (9333 if left out). TIME is day or night
+// (night if left out: only then are the lamps and signs lit, and a client can still switch them off). Stop it with Ctrl+C.
 import { chromium } from 'playwright'
 
-const [origin, port = '9333'] = process.argv.slice(2)
+const [origin, port = '9333', time = 'night'] = process.argv.slice(2)
 const url = new URL('/', origin)
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw Error('Use a local server')
 // The same full build the capture tools use: every picture painted, nothing left for later.
-url.search = new URLSearchParams({ time: 'day', textures: 'high', story: 'off', studyCapture: '1', area: 'lane' })
+url.search = new URLSearchParams({ time, textures: 'high', story: 'off', studyCapture: '1', area: 'lane' })
 
 // Chrome draws on the processor unless told otherwise, and that slows every other program on this PC.
 const card = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist']

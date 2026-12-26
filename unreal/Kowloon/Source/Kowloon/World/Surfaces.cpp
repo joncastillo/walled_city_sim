@@ -5,6 +5,7 @@
 #include "Engine/Texture2D.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
 #include "UObject/StrongObjectPtr.h"
 
 namespace
@@ -39,17 +40,22 @@ namespace
 void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPictureStore& Pictures, FMade Then)
 {
 	const TSharedRef<FWait> Wait = MakeShared<FWait>();
+	// The export is made at night, with every bulb and sign lit. By day they are switched off here.
+	const bool bNight = FParse::Param(FCommandLine::Get(), TEXT("Night"));
 	Wait->Then = MoveTemp(Then);
 	for (const FGlbLook& Look : File->Looks)
 	{
 		UMaterialInstanceDynamic* Surface = UMaterialInstanceDynamic::Create(Parent(Look), Owner);
 		Wait->Made.Emplace(Surface);
 		Surface->SetVectorParameterValue(TEXT("Tint"), Look.Colour);
-		Surface->SetVectorParameterValue(TEXT("Glow"), Look.Glow);
+		const bool bDark = Look.bLamp && !bNight;
+		Surface->SetVectorParameterValue(TEXT("Glow"), bDark ? FLinearColor::Black : Look.Glow);
 		Surface->SetScalarParameterValue(TEXT("Roughness"), Look.Roughness);
 		Surface->SetScalarParameterValue(TEXT("Metalness"), Look.Metalness);
 		Surface->SetScalarParameterValue(TEXT("Cutoff"), Look.Cutoff);
-		Surface->SetScalarParameterValue(TEXT("Unlit"), Look.bUnlit ? 1.f : 0.f);
+		// Only a lit lamp shows its own colour whatever the light. The web game draws other things that way too, with
+		// their shading painted on; under traced light they would glow, so here they are lit like any surface.
+		Surface->SetScalarParameterValue(TEXT("Unlit"), Look.bUnlit && Look.bLamp && bNight ? 1.f : 0.f);
 		const auto Ask = [&](int32 Picture, const TCHAR* Slot, const TCHAR* Switch, bool bColour)
 		{
 			if (!File->Pictures.IsValidIndex(Picture) || File->Pictures[Picture].Address.IsEmpty()) return;
