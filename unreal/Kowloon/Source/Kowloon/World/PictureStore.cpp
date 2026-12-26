@@ -9,8 +9,9 @@
 
 namespace
 {
-	// The picture and each half-size copy of it down to one pixel, so that it stays calm in the distance.
-	// Returns nothing for a file that is not a picture. Safe on any thread.
+	// The picture at full size. Half-size copies for the distance are not made yet: adding them by hand tripped the
+	// graphics card's size checks (2026-12-26), so far surfaces can shimmer. Returns nothing for a file that is not a
+	// picture. Safe on any thread.
 	TArray<FImage> Unpack(const TArray<uint8>& Bytes, bool bColour)
 	{
 		TArray<FImage> Sizes;
@@ -20,13 +21,6 @@ namespace
 		// Numbers such as a surface's slope must be averaged as they are, not as colours for the eye.
 		Full.GammaSpace = bColour ? EGammaSpace::sRGB : EGammaSpace::Linear;
 		Sizes.Add(MoveTemp(Full));
-		while (Sizes.Last().SizeX > 1 || Sizes.Last().SizeY > 1)
-		{
-			const FImage& From = Sizes.Last();
-			FImage Half;
-			FImageCore::ResizeImageAllocDest(From, Half, FMath::Max(1, From.SizeX / 2), FMath::Max(1, From.SizeY / 2), From.Format, From.GammaSpace);
-			Sizes.Add(MoveTemp(Half));
-		}
 		return Sizes;
 	}
 
@@ -34,14 +28,8 @@ namespace
 	{
 		UTexture2D* Picture = UTexture2D::CreateTransient(Sizes[0].SizeX, Sizes[0].SizeY, PF_B8G8R8A8, NAME_None, Sizes[0].RawData);
 		if (!Picture) return nullptr;
-		for (int32 i = 1; i < Sizes.Num(); i++)
-		{
-			FTexture2DMipMap* Smaller = new FTexture2DMipMap(Sizes[i].SizeX, Sizes[i].SizeY, 1);
-			Picture->GetPlatformData()->Mips.Add(Smaller);
-			Smaller->BulkData.Lock(LOCK_READ_WRITE);
-			FMemory::Memcpy(Smaller->BulkData.Realloc(Sizes[i].RawData.Num()), Sizes[i].RawData.GetData(), Sizes[i].RawData.Num());
-			Smaller->BulkData.Unlock();
-		}
+		// All of it stays on the card: the engine has no file to bring smaller copies back from.
+		Picture->NeverStream = true;
 		Picture->SRGB = bColour;
 		Picture->AddressX = Picture->AddressY = bRepeat ? TA_Wrap : TA_Clamp;
 		Picture->UpdateResource();

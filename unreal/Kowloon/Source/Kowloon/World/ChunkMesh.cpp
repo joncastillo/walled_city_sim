@@ -4,11 +4,51 @@
 #include "Engine/StaticMesh.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshAttributes.h"
-#include "StaticMeshOperations.h"
 
 FName ChunkMesh::SlotName(int32 Look)
 {
 	return FName(TEXT("Look"), Look + 1);
+}
+
+namespace
+{
+	// The way each picture runs across the surface at every point, which a normal picture needs to lean the right way.
+	// Each triangle adds the direction its texture coordinates grow in; a point takes the sum of its triangles.
+	// The engine's own tool for this stopped on some chunks (2026-12-26), so it is done here.
+	void Tangents(const FGlbPart& Part, TVertexInstanceAttributesRef<FVector3f> Along, TVertexInstanceAttributesRef<float> Side,
+		const TArray<FVertexInstanceID>& Made)
+	{
+		const int32 Count = Part.Points.Num();
+		TArray<FVector3f> Across, Down;
+		Across.SetNumZeroed(Count);
+		Down.SetNumZeroed(Count);
+		for (int32 i = 0; Part.Uvs.Num() == Count && i + 2 < Part.Corners.Num(); i += 3)
+		{
+			const uint32 A = Part.Corners[i], B = Part.Corners[i + 1], C = Part.Corners[i + 2];
+			if (A >= (uint32)Count || B >= (uint32)Count || C >= (uint32)Count) continue;
+			const FVector3f Edge1 = KowloonUnits::DirectionToUnreal(Part.Points[B] - Part.Points[A]);
+			const FVector3f Edge2 = KowloonUnits::DirectionToUnreal(Part.Points[C] - Part.Points[A]);
+			const FVector2f Uv1 = Part.Uvs[B] - Part.Uvs[A], Uv2 = Part.Uvs[C] - Part.Uvs[A];
+			const float Area = Uv1.X * Uv2.Y - Uv2.X * Uv1.Y;
+			if (FMath::IsNearlyZero(Area, 1e-12f)) continue;
+			const FVector3f U = (Edge1 * Uv2.Y - Edge2 * Uv1.Y) / Area, V = (Edge2 * Uv1.X - Edge1 * Uv2.X) / Area;
+			for (const uint32 Corner : { A, B, C })
+			{
+				Across[Corner] += U;
+				Down[Corner] += V;
+			}
+		}
+		for (int32 i = 0; i < Count; i++)
+		{
+			const FVector3f Normal = KowloonUnits::DirectionToUnreal(Part.Normals[i]);
+			FVector3f Tangent = (Across[i] - Normal * FVector3f::DotProduct(Normal, Across[i])).GetSafeNormal();
+			// A point with no texture coordinates still needs some direction that lies in its surface.
+			const FVector3f Other = FMath::Abs(Normal.Z) < .9f ? FVector3f::UpVector : FVector3f::ForwardVector;
+			if (Tangent.IsNearlyZero()) Tangent = FVector3f::CrossProduct(Normal, Other).GetSafeNormal();
+			Along[Made[i]] = Tangent;
+			Side[Made[i]] = FVector3f::DotProduct(FVector3f::CrossProduct(Normal, Tangent), Down[i]) < 0.f ? -1.f : 1.f;
+		}
+	}
 }
 
 TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
@@ -47,6 +87,7 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 			Uvs.Set(Corner, 0, Part.Uvs.IsValidIndex(i) ? Part.Uvs[i] : FVector2f::ZeroVector);
 			Colours[Corner] = Part.Colours.IsValidIndex(i) ? Part.Colours[i] : FVector4f(1, 1, 1, 1);
 		}
+		Tangents(Part, Lists.GetVertexInstanceTangents(), Lists.GetVertexInstanceBinormalSigns(), Made);
 		for (int32 i = 0; i + 2 < Part.Corners.Num(); i += 3)
 		{
 			const uint32 A = Part.Corners[i], B = Part.Corners[i + 1], C = Part.Corners[i + 2];
@@ -57,8 +98,6 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 			Shape->CreateTriangle(Group, { Made[A], Made[C], Made[B] });
 		}
 	}
-	FStaticMeshOperations::ComputeTriangleTangentsAndNormals(*Shape);
-	FStaticMeshOperations::ComputeTangentsAndNormals(*Shape, EComputeNTBsFlags::Tangents);
 	return Shape;
 }
 
