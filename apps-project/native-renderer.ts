@@ -86,13 +86,23 @@ function sceneMaterials(scene: Scene) {
 export function materialCoverage(scene: Scene) {
   const materials = sceneMaterials(scene)
   let baked = 0, glsl = 0, patched = 0
+  const unfinished = new Map<string, number>()
+  const count = (key: string) => unfinished.set(key, (unfinished.get(key) ?? 0) + 1)
   for (const material of materials) {
-    const key = material.customProgramCacheKey()
     if ((material as MeshStandardMaterial).lightMap) baked++
-    if ('isShaderMaterial' in material) glsl++
-    else if (material.onBeforeCompile !== stockHook && key !== stockHook.toString() + '-surface-bake') patched++
+    if ('isShaderMaterial' in material) {
+      glsl++
+      if (!material.userData.nativeClouds) count(material.name || material.type)
+      continue
+    }
+    if (material.onBeforeCompile === stockHook) continue
+    let key = material.customProgramCacheKey().replace(/-surface-bake$/, '')
+    if (material.userData.glowInColour) key = key.replace(/^glow-in-colour/, '')
+    if (key === stockHook.toString() || (material.userData.libraryWear && /^b1-library-[\w-]+$/.test(key))) continue
+    patched++
+    count(key.length < 90 ? key : material.name || material.type + ' shader patch')
   }
-  return { materials: materials.size, baked, glsl, patched }
+  return { materials: materials.size, baked, glsl, patched, unfinished: Object.fromEntries(unfinished) }
 }
 
 // A shared direct draw mode for initial backend measurements. The original High
