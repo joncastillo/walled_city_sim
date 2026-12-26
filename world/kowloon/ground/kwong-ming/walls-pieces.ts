@@ -511,7 +511,7 @@ export function lanePieces(g: T.Group) {
   const z = 1.35
   const door = plateDoor()
   weather(door, { grime: .8, wet: .4 })
-  shadeLift(door, .24, true)
+  shadeLift(door, .16, true)
   door.position.set(-1.446, 0, z)
   door.rotation.y = Math.PI / 2
   g.add(tag(door, 'lane-door'))
