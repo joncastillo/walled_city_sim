@@ -82,11 +82,20 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   await page.addInitScript(recorder)
   said('loading ' + dist)
-  const began = Date.now()
+  const began = Date.now(), steps = []
   await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/play?stats&walk=' + route, { waitUntil: 'commit' })
+  // What the loading screen says, and when it said it first.
+  const watch = setInterval(() => page.evaluate(() => document.querySelector('#startup span')?.textContent).then(text => {
+    if (text && text !== steps.at(-1)?.text) steps.push({ text, at: Math.round((Date.now() - began) / 1000) })
+  }, () => {}), 500)
   await page.waitForFunction(() => window.kowloonView?.scene.userData.walker && (document.querySelector('#startup')?.checkVisibility() ?? false) === false,
     null, { timeout: 1200000, polling: 250 })
-  const report = { dist, when: new Date().toISOString(), loadSeconds: Math.round((Date.now() - began) / 1000), cardAtStart: card() }
+  clearInterval(watch)
+  const report = { dist, when: new Date().toISOString(), loadSeconds: Math.round((Date.now() - began) / 1000), cardAtStart: card(),
+    // How long each step showed, in seconds, and the times the game took of its own steps.
+    loading: steps.map(({ text, at }, i) => [text, (steps[i + 1]?.at ?? Math.round((Date.now() - began) / 1000)) - at]),
+    game: await page.evaluate(() => Object.fromEntries(['kowloonShapes', 'kowloonFreed', 'kowloonFarRoadMs', 'kowloonShaderMs', 'kowloonSent']
+      .map(name => [name, window[name]]))) }
   said('loaded in ' + report.loadSeconds + ' s, walking')
 
   const cdp = await page.context().newCDPSession(page)
@@ -128,6 +137,8 @@ try {
   const out = '.local/speed/' + report.when.slice(0, 16).replace(/[:T]/g, '-')
   writeFileSync(out + '.json', JSON.stringify(report, null, 1))
   writeFileSync(out + '.cpuprofile', JSON.stringify(profile))
+  for (const [text, seconds] of report.loading) if (seconds) console.log(String(seconds).padStart(5) + ' s  ' + text)
+  console.log(JSON.stringify(report.game))
   console.table(report.places)
   for (const freeze of report.freezes) console.log(freeze.script + ' ms at ' + freeze.place + '\n  itself: ' + freeze.own.join(', ') + '\n  within: ' + freeze.within.join(', '))
   for (const [name, count] of Object.entries(report.seen)) console.log(name + ': ' + Object.entries(count).map(([view, { drawn, seen }]) => view + ' ' + seen + ' seen of ' + drawn + ' drawn').join(', '))
