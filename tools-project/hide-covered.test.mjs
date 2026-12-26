@@ -96,7 +96,8 @@ test('where nothing is covered the check rests for a while, and then tries again
   for (let i = 0; i < 200; i++) box('far ' + i, 0, -8, .4, 1)
   assert.deepEqual(look(), [])
   await new Promise(done => setTimeout(done, 1050))
-  assert.equal(look().length, 200)
+  // New pieces are taken in for 2 ms a frame, so a busy computer needs a few frames for all.
+  assert.equal(Math.max(...[1, 2, 3, 4].map(() => look().length)), 200)
 })
 
 test('a mirrored wall keeps its front', () => {
