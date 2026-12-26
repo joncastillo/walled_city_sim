@@ -29,9 +29,10 @@ test('one who chops all the food and no cracker never loses, and it speeds up', 
   }
 })
 
-test('doing nothing loses after three pieces, once', () => {
-  const { heard, state } = run(5, () => {}, 20)
-  assert.deepEqual(heard, ['miss', 'miss', 'miss', 'down'])
+test('the game waits for the first chop, and then three missed pieces lose it, once', () => {
+  assert.deepEqual(run(5, () => {}, 20).heard, [])
+  const { heard, state } = run(5, game => { if (!game.state.score) cutAll(() => true)(game) }, 20)
+  assert.deepEqual(heard.filter(one => one !== 'chop'), ['miss', 'miss', 'miss', 'down'])
   assert.equal(state.lives, 0)
 })
 

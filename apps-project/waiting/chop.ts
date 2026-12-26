@@ -1,6 +1,6 @@
 // The rules of the kitchen game (kitchen.ts), without a screen, so that a test can play them (tools-project/chop.test.mjs).
 // Food is thrown up over the wok. A stroke through it chops it. Food that falls back whole costs a life, and so does
-// a stroke through a firecracker. It gets faster with every point.
+// a stroke through a firecracker. Nothing counts before the first chop, as the player may still be looking around. It gets faster with every point.
 export const wide = 300, high = 230
 export const foods = ['fishball', 'carrot', 'greens', 'mushroom', 'daikon'] as const
 export type Kind = typeof foods[number] | 'cracker'
@@ -67,7 +67,7 @@ export function chop(tell: (event: Event, thing?: Thing) => void, random: () => 
       thing.turn += thing.spin * time
       if (thing.y < high + 30 || thing.vy < 0) continue
       state.things.splice(state.things.indexOf(thing), 1)
-      if (!ended && thing.cut === undefined && thing.kind !== 'cracker') lose('miss', thing)
+      if (!ended && state.score && thing.cut === undefined && thing.kind !== 'cracker') lose('miss', thing)
     }
   }
   return { state, stroke, play }
