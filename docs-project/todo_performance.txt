@@ -39,3 +39,31 @@ What could cut it, biggest first:
 
 Tools: node tools-project/measure-phone-memory.mjs
 Rule: speed and memory work must not change the picture.
+
+
+Desktop loading, High, RTX 4090 (measured 2026-12-27)
+
+A normal load took 453 s: building the street 234, shaders 101, preparing
+graphics 83, sending to the card 23, the rest 12.
+
+- Garbage collection is the largest cost found. A trace of one load showed
+  1,396 full collections, 187 s of the main thread and up to 2 s each. Most
+  that were looked at say "external memory pressure": number lists and
+  canvases made and thrown away. The trace made that load slower (695 s).
+- Waiting for shaders took 82 s, merging about 50 s and sharing shapes 27 s
+  (another load, 668 s with the profiler).
+
+Next: find which code makes the lists that are thrown away, by noting the
+caller once in every 8 MB made. Then reuse or avoid them in the engine. This
+needs no scene changes and no new downloads. It has not been tried yet.
+
+Ready-made pieces for High were looked into and not started:
+- What stands still is 43 million triangles and about 2.7 GB of shapes, so
+  the files would be a very large download.
+- Only five builders are marked for the loader to bring to life (alive.ts).
+  The other people, mirrors and moving things would need marks in scene
+  files, and the owner wants speed work in the engine and the build only.
+
+Smoothness: a look at a large shape no longer stops the game to index it.
+The longest pauses left are waits for the card (readPixels), up to 1 s. The
+PC may have been in use during that run, so repeat it: npm run speed
