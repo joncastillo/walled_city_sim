@@ -104,6 +104,7 @@ void AKowloonWalker::BeginPlay()
 {
 	Super::BeginPlay();
 	GetCharacterMovement()->SetMovementMode(MOVE_None);
+	if (FParse::Param(FCommandLine::Get(), TEXT("FirstPerson"))) bThirdPerson = false;
 	for (USkeletalMeshComponent* Part : Parts) if (Part != GetMesh()) Part->SetLeaderPoseComponent(GetMesh());
 	ShowBody();
 
@@ -156,11 +157,11 @@ void AKowloonWalker::SetupPlayerInputComponent(UInputComponent* Input)
 	Bound->BindAction(ViewAction, ETriggerEvent::Started, this, &AKowloonWalker::ChangeView);
 }
 
-void AKowloonWalker::Arrive(const FVector& Feet, float Yaw)
+void AKowloonWalker::Arrive(const FVector& Feet, float Yaw, float Pitch)
 {
 	// A hand's width above the ground, so that she settles onto it and does not start inside it.
 	SetActorLocation(Feet + FVector(0, 0, HalfHeight + 10.f));
-	if (AController* Mind = GetController()) Mind->SetControlRotation(FRotator(0, Yaw, 0));
+	if (AController* Mind = GetController()) Mind->SetControlRotation(FRotator(Pitch, Yaw, 0));
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 }
 

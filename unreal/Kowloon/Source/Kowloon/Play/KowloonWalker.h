@@ -27,7 +27,7 @@ public:
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 	// Puts her feet at the start and lets her walk. Until then she hangs still, as there is no ground yet.
-	void Arrive(const FVector& Feet, float Yaw);
+	void Arrive(const FVector& Feet, float Yaw, float Pitch = 0.f);
 
 	// Centimetres a second.
 	UPROPERTY(EditAnywhere, Category = "Walker")

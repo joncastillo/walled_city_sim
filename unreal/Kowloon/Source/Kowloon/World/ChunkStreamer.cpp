@@ -4,6 +4,7 @@
 #include "World/GlbFile.h"
 #include "World/PictureStore.h"
 #include "World/Surfaces.h"
+#include "World/WorldUnits.h"
 #include "Kowloon.h"
 #include "Async/Async.h"
 #include "Components/PointLightComponent.h"
@@ -48,6 +49,16 @@ void AChunkStreamer::BeginPlay()
 			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Help);
 			return;
 		}
+		// -At=X,Y,Z,YAW,PITCH starts her elsewhere, in the web game's metres and radians, so that both can show one view.
+		FString Place;
+		TArray<FString> Numbers;
+		if (FParse::Value(FCommandLine::Get(), TEXT("At="), Place, false) && Place.ParseIntoArray(Numbers, TEXT(",")) >= 4)
+		{
+			Self->Chunks.Start = KowloonUnits::ToUnreal(FCString::Atod(*Numbers[0]), FCString::Atod(*Numbers[1]), FCString::Atod(*Numbers[2]));
+			Self->Chunks.StartYaw = -90.f - FMath::RadiansToDegrees(FCString::Atof(*Numbers[3]));
+			// The web game counts looking up as negative.
+			if (Numbers.Num() > 4) Self->Chunks.StartPitch = -FMath::RadiansToDegrees(FCString::Atof(*Numbers[4]));
+		}
 		Self->States.Init(EState::Away, Self->Chunks.Chunks.Num());
 		Self->Standing.SetNum(Self->Chunks.Chunks.Num());
 		Self->bListRead = true;
@@ -87,6 +98,7 @@ void AChunkStreamer::Tick(float Seconds)
 		const bool bSettled = States[i] == EState::Here || States[i] == EState::Failed;
 		if (!bSettled && FMath::Sqrt(Chunks.Chunks[i].Box.ComputeSquaredDistanceToPoint(Chunks.Start)) < StartWithin) bStartStands = false;
 	}
+	bBusy = Nearest != INDEX_NONE || Coming > 0;
 	// One new chunk a frame, the nearest first.
 	if (Nearest != INDEX_NONE && Coming < AtOnce) Bring(Nearest);
 	if (bStartStands && !bStartReady)

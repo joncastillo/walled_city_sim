@@ -40,7 +40,7 @@ public:
 
 	// Candela of the light at each lamp by night, and how far it reaches in centimetres. -LampLight=CANDELA tries another.
 	UPROPERTY(EditAnywhere, Category = "Chunks")
-	float LampLight = 150.f;
+	float LampLight = 15.f;
 
 	UPROPERTY(EditAnywhere, Category = "Chunks")
 	float LampReach = 2500.f;
@@ -51,6 +51,8 @@ public:
 
 	bool IsStartReady() const { return bStartReady; }
 	int32 StandingCount() const;
+	// True while a chunk that the player is near enough to see is still on its way.
+	bool IsBusy() const { return bBusy; }
 
 private:
 	enum class EState : uint8 { Away, Coming, Here, Failed };
@@ -70,6 +72,7 @@ private:
 	int32 Coming = 0;
 	bool bListRead = false;
 	bool bStartReady = false;
+	bool bBusy = true;
 	bool bNight = false;
 
 	UPROPERTY()

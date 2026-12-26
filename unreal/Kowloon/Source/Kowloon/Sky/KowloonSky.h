@@ -42,7 +42,7 @@ public:
 	float DayExposure = 1.5f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float NightExposure = 1.f;
+	float NightExposure = 0.f;
 
 private:
 	UPROPERTY()

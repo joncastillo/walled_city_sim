@@ -60,7 +60,7 @@ test('looks come out in glTF words', () => {
   assert.equal(lookOf(new T.ShaderMaterial()), undefined)
 })
 
-test('the scene is sorted into cubes, by look, without what is live or hidden', () => {
+test('the scene is sorted into cubes, by look, without people or what is hidden', () => {
   const root = new T.Group(), paint = new T.MeshStandardMaterial({ color: '#804020' }), box = new T.BoxGeometry(1, 1, 1)
   const add = (x, more = {}) => root.add(Object.assign(new T.Mesh(box, paint), more)).children.at(-1).position.set(x, .5, 0)
   add(1)
@@ -68,7 +68,7 @@ test('the scene is sorted into cubes, by look, without what is live or hidden', 
   add(20)
   add(3, { visible: false })
   add(4)
-  root.children.at(-1).userData.live = true
+  root.children.at(-1).userData.entity = { kind: 'person', name: 'someone' }
   const copies = new T.InstancedMesh(box, paint, 2)
   copies.setMatrixAt(0, new T.Matrix4().makeTranslation(5, .5, 0))
   copies.setMatrixAt(1, new T.Matrix4().makeTranslation(21, .5, 0))

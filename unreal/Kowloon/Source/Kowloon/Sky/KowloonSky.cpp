@@ -47,7 +47,8 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 
 	for (UPointLightComponent* Old : Lamps) if (Old) Old->DestroyComponent();
 	Lamps.Reset();
-	if (!bNight) return;
+	// Lamps are lit by day too, as in the covered lanes (see ChunkStreamer.cpp).
+	if (FParse::Param(FCommandLine::Get(), TEXT("LampsOff"))) return;
 	for (const FChunkLamp& From : List.Lamps)
 	{
 		if (From.bFill || From.Strength <= 0.f) continue;

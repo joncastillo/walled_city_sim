@@ -34,6 +34,7 @@ struct FChunkList
 	// Where the player's feet start, and the way they face in degrees.
 	FVector Start = FVector::ZeroVector;
 	float StartYaw = 0.f;
+	float StartPitch = 0.f;
 };
 
 bool ReadChunkList(const FString& Json, FChunkList& Out);

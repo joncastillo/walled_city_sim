@@ -25,6 +25,7 @@ void AKowloonGameMode::StartPlay()
 	{
 		Start = List.Start;
 		StartYaw = List.StartYaw;
+		StartPitch = List.StartPitch;
 		Sky->Light(List, bNight);
 	});
 	Streamer->OnStartReady.AddUObject(this, &AKowloonGameMode::Arrive);
@@ -37,17 +38,19 @@ void AKowloonGameMode::Arrive()
 	// -Turn=DEGREES faces her another way at the start, for pictures of more than one view.
 	float Turn = 0.f;
 	FParse::Value(FCommandLine::Get(), TEXT("Turn="), Turn);
-	if (AKowloonWalker* Walker = Player ? Cast<AKowloonWalker>(Player->GetPawn()) : nullptr) Walker->Arrive(Start, StartYaw + Turn);
+	if (AKowloonWalker* Walker = Player ? Cast<AKowloonWalker>(Player->GetPawn()) : nullptr) Walker->Arrive(Start, StartYaw + Turn, StartPitch);
 	if (Player) Player->SetInputMode(FInputModeGameOnly());
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	if (ShotFile.IsEmpty()) return;
-	ShotIn = 10.f;
+	ShotIn = 60.f;
 	FParse::Value(FCommandLine::Get(), TEXT("ShotAfter="), ShotIn);
 }
 
 void AKowloonGameMode::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	// Everything stands: a few seconds more let the traced light settle.
+	if (ShotIn > 4.f && !Streamer->IsBusy()) ShotIn = 4.f;
 	if (ShotIn >= 0.f && (ShotIn -= Seconds) < 0.f)
 	{
 		FScreenshotRequest::RequestScreenshot(ShotFile, false, false);
