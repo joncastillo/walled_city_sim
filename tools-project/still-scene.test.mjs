@@ -44,6 +44,24 @@ test('an object added later is placed in its first frame', () => {
   assert.equal(x(late), 4)
 })
 
+test('the rest of the scene goes on resting when an object is added or taken out', () => {
+  const scene = new T.Scene(), group = new T.Group(), other = new T.Group(), mesh = solid(), later = solid()
+  group.add(mesh)
+  scene.add(group, other)
+  restScene(scene)
+  frames(scene, 60)
+  assert.equal(scene.userData.restInfo().resting, 2)
+  other.add(later)
+  frames(scene, 1)
+  assert.equal(scene.userData.restInfo().resting, 1)
+  frames(scene, 60)
+  other.remove(later)
+  scene.add(later)
+  later.position.x = 7
+  frames(scene, 1)
+  assert.equal(x(later), 7)
+})
+
 test('a view lists what is switched on, once each, and then puts the tree back', () => {
   const scene = new T.Scene(), shown = new T.Group(), hidden = new T.Group()
   const parent = solid(), child = solid(), off = solid(), away = solid(), lamp = new T.PointLight()

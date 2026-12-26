@@ -10,7 +10,7 @@ import { learnRoom, roomShare } from '../engine/device-room'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers } from '../engine/quality'
 import { reachable } from '../engine/ready-made/spots'
-import { readyWorld, type ReadyArea } from '../engine/ready-made'
+import { neverMoves, readyWorld, type ReadyArea } from '../engine/ready-made'
 import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
 import { rememberWalls, wallsOf } from '../engine/batch-visibility'
 import { fitTextures } from '../engine/phone-textures'
@@ -156,7 +156,8 @@ export async function explore(
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
-  const usual = ready ? readyRoom * roomShare() : phoneRoom * Math.min(1, roomShare())
+  // A strong phone gets the rest of its room during play (learnRoom).
+  const usual = (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || usual : Infinity
   const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
     { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }, room)
@@ -165,6 +166,7 @@ export async function explore(
   if (byArea) loadStep(`areas at the start: ${first}; room for ${Math.round(plan.left)} MB more`)
   let conflicts = 0
   if (ready) {
+    scene.userData.readyMade = true
     sky(scene)
     // Running water stands in the scene itself, as the game reads where it is.
     for (const root of await ready.first()) for (const one of [...root.children]) scene.attach(one)
@@ -200,6 +202,7 @@ export async function explore(
       fit?.(root)
     }
     areaGroup.add(root)
+    if ('file' in area) neverMoves(root)
     roots.set(area.id, root)
     sizes[area.id] = weigh(root)
     loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB', !('file' in area))
@@ -229,15 +232,19 @@ export async function explore(
     if (root === southShops) southShops = undefined
     if (!root) return
     endDays(root)
-    letGo(root)
+    // The finished pieces count who shows each picture (forget).
+    letGo(root, !!ready && 'file' in area)
     if (ready) {
       ready.forget(root)
       if ('file' in area) emptyShapes(root)
-      leaveShaders(root)
+      leaveShaders(root, ready.isWorn)
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })
-  const learn = ready && !params.has('room') ? learnRoom() : undefined
+  const learn = ready && !params.has('room') ? learnRoom(ready.areas.reduce((sum, area) => sum + area.mb, 0) / readyRoom, share => {
+    ahead.resize(readyRoom * share)
+    loadStep('how frames keep up: room for ' + Math.round(readyRoom * share) + ' MB')
+  }) : undefined
   await stage()
   releaseB1Parts()
   dropLattices()
@@ -361,7 +368,7 @@ export async function explore(
     camera.getWorldDirection(looks)
     const flat = Math.hypot(looks.x, looks.z) || 1, at = { x: pos.x, y: pos.y, z: pos.z, faceX: looks.x / flat, faceZ: looks.z / flat }
     ahead.update(at, performance.now())
-    learn?.(performance.now(), ahead.full())
+    learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => !!roots.get(id)?.visible)
     updateFloors(pos.y)
     attend(time,dt,pos)

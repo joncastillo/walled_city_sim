@@ -1,7 +1,7 @@
 import { squeezer } from './squeezed-picture'
 
 // Fetches a picture and squeezes it with all its smaller sizes, away from the page's own thread, so no frame waits.
-// sharp-pictures.ts asks. The answer has no levels where the graphics card does not know the format. These blocks
+// sharp-pictures.ts asks. The answer has no levels where the graphics card does not know the format or draws it wrong. These blocks
 // cannot hold see-through points, so a painting that has some comes as it is, and a file gets no levels.
 export type Level = { data: Uint8Array<ArrayBuffer>, width: number, height: number }
 export type Order = { number: number, file: string | Blob, over: boolean }
