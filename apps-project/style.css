@@ -122,12 +122,6 @@ aside > * {
   position: static; transform: none; min-width: 0; padding: 0; border: 1px solid #3b352a; border-radius: 1px;
   background: #0b0d0e; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-#startup .waiting.windows {
-  display: grid; grid-template-columns: repeat(9, 1fr); gap: 7px; padding: 12px;
-  background: #15130f; border: 1px solid #ffe9cc24; border-radius: 3px;
-}
-#startup .windows button { height: 26px; transition: background .25s, box-shadow .25s }
-#startup .windows button[aria-pressed="true"] { background: var(--lamp); box-shadow: 0 0 9px var(--lamp) }
 #startup .waiting.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
 #startup .cards button {
   height: 54px; border: 1px solid #7a2b20; border-radius: 4px; font: 28px serif;
@@ -135,11 +129,11 @@ aside > * {
 }
 #startup .cards button.up { background: #efe4c8; color: #8a1f14; -webkit-text-fill-color: #8a1f14 }
 #startup .cards button.found { background: #ffcf93 }
-#startup .pong canvas, #startup .cowboy canvas {
+#startup .pong canvas, #startup .cowboy canvas, #startup .kitchen canvas {
   position: static; display: block; box-sizing: border-box; width: 100%; height: auto; border: 1px solid #ffe9cc24; border-radius: 3px;
 }
 /* A finger anywhere plays, so it does not scroll. */
-#startup:has(.pong), #startup:has(.cowboy) { touch-action: none; user-select: none; -webkit-user-select: none }
+#startup:has(.pong), #startup:has(.cowboy), #startup:has(.kitchen) { touch-action: none; user-select: none; -webkit-user-select: none }
 #startup .waiting.quiz { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; max-width: 340px }
 #startup .quiz .host { width: 96px; height: 96px }
 #startup .quiz svg { position: static; display: block; width: 100%; height: 100%; overflow: visible }

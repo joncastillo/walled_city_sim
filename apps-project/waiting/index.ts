@@ -1,8 +1,8 @@
 import { cards } from './cards'
 import { cowboy } from './cowboy'
+import { kitchen } from './kitchen'
 import { pong } from './pong'
 import { mixed, quiz } from './quiz'
-import { windows } from './windows'
 
 // Something to do on the loading screen: small games in a random order. When one is lost or finished, the next begins.
 // The games are plain page elements, as loading needs all the memory and most of the time.
@@ -11,7 +11,7 @@ import { windows } from './windows'
 // 'over' with its last words when it is lost or finished, and returns a function that stops it. Take a touch at
 // 'pointerdown': a click comes late while the page is busy.
 export type WaitingGame = (box: HTMLElement, say: (words: string) => void, over: (words: string) => void) => () => void
-const games: Record<string, WaitingGame> = { windows, cards, pong, cowboy, quiz }
+const games: Record<string, WaitingGame> = { kitchen, cards, pong, cowboy, quiz }
 // Time to read the last words.
 const pause = 2600
 
