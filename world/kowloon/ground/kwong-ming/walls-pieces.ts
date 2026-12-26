@@ -68,16 +68,16 @@ function lumps(seed: number) {
 function brokenFinish() {
   const map = canvasMap(256, 256, c => {
     const q = random(4611)
-    c.fillStyle = '#bcaa88'; c.fillRect(0, 0, 256, 256)
+    c.fillStyle = '#a99d86'; c.fillRect(0, 0, 256, 256)
     // Coarse stone in the mix, each with a shadowed side, then sand and pits.
-    for (let i = 0; i < 260; i++) {
-      const x = q() * 256, y = q() * 256, a = 2 + q() * q() * 12, b = a * (.5 + q() * .5), turn = q() * 3
-      for (const [dy, fill] of [[2, 'rgba(36,28,18,.6)'], [0, ['#8c8474', '#cfc4a8', '#6e6454', '#a49478'][i % 4]]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y + dy, a, b, turn, 0, 7); c.fill() }
+    for (let i = 0; i < 420; i++) {
+      const x = q() * 256, y = q() * 256, a = 1.5 + q() * q() * 8, b = a * (.5 + q() * .5), turn = q() * 3
+      for (const [dy, fill] of [[1.6, 'rgba(36,28,18,.5)'], [0, ['#948c7c', '#bdb298', '#7a705f', '#a2957c'][i % 4]]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y + dy, a, b, turn, 0, 7); c.fill() }
     }
     for (let i = 0; i < 3000; i++) { c.fillStyle = i % 2 ? 'rgba(40,30,18,.45)' : 'rgba(240,232,206,.35)'; c.fillRect(q() * 256, q() * 256, 1 + q() * 2, 1 + q() * 2) }
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, vertexColors: true, roughness: 1 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, vertexColors: true, roughness: 1 })
 }
 
 function barFinish(seed: number) {
@@ -97,17 +97,18 @@ function slabEdge(o: T.Object3D, y: number, seed: number, render: T.Material, br
   const breaks = Array.from({ length: 4 }, (_, i) => {
     const b = .03 + q() * .042, low = i === seed % 4 || q() < .2
     // Uneven in length and spacing: the rust does not work at one rate along a bar.
-    return { x: -half + (i + .1 + q() * .8) * wide / 4, y: low ? foot + b * .45 : -.175 + q() * .045, a: .05 + q() ** 2 * .23, b, deep: .032 + q() * .016 }
+    return { x: -half + (i + .1 + q() * .8) * wide / 4, y: low ? foot + b * .45 : -.175 + q() * .045, a: .05 + q() ** 2 * .23, b, deep: .043 + q() * .013 }
   })
   const chips = Array.from({ length: 2 }, (_, i) => ({ x: -half + (i + .2 + q() * .6) * half, y: step, a: .025 + q() * .05, b: .022, deep: .022 }))
   const hollow = (x: number, v: number, list: typeof breaks) => {
     let depth = 0
     for (const p of list) {
       const d = Math.hypot((x - p.x) / p.a, (v - p.y) / p.b) + noise(x, v, .045) * .9 + noise(x, v, .016) * .45
-      if (d < 1) depth = Math.max(depth, p.deep * T.MathUtils.smoothstep(1 - d, 0, .22) * (1 + noise(x, v, .026) * .7 + noise(x, v, .011) * .35))
+      if (d < 1) depth = Math.max(depth, p.deep * T.MathUtils.smoothstep(1 - d, 0, .13) * (1 + noise(x, v, .03) * .3 + noise(x, v, .012) * .12))
     }
     return depth
   }
+  const every = [...breaks, ...chips]
   const cell = tier === 'low' ? .022 : .011
   const columns = Math.round(wide / cell)
   const run = (from: number, to: number) => { const n = Math.max(2, Math.round((to - from) / cell)); return Array.from({ length: n + 1 }, (_, i) => from + (to - from) * i / n) }
@@ -128,8 +129,13 @@ function slabEdge(o: T.Object3D, y: number, seed: number, render: T.Material, br
   const push = (s: ReturnType<typeof sheet>, p: Point, u: number, w: number, lift = 0) => {
     s.at.push(p.x, y + p.v, p.z + lift); s.uv.push(u, w)
     // Light falls off into the hollow, and rust from the bars has soaked into its floor.
-    tint.setScalar(1 - Math.min(.5, p.depth * 9)).lerp(rust, T.MathUtils.clamp((noise(p.x, p.v, .06) + .12) * 1.6, 0, .75))
+    tint.setScalar(1 - Math.min(.45, p.depth * 8)).lerp(rust, T.MathUtils.clamp((noise(p.x, p.v, .06) + .08) * 1.4, 0, .6))
     if (p.depth < .004) tint.setRGB(1.05, 1.02, .96)
+    else {
+      // The overhanging top edge shades what lies under it; the bottom edge is a fresh pale fracture that catches the sky.
+      if (!hollow(p.x, p.v + .016, every)) tint.multiplyScalar(.6)
+      else if (!hollow(p.x, p.v - .012, every)) tint.multiplyScalar(1.3)
+    }
     s.color.push(tint.r, tint.g, tint.b)
   }
   const quad = (a: Point, b: Point, c: Point, d: Point, front: boolean) => {
@@ -201,6 +207,22 @@ function slabRuns(seed: number, breaks: { x: number, y: number, a: number, b: nu
       for (let n = 0; n < 3; n++) trickle(x + (q() - .5) * 14, n ? py(SLAB.step) : 0, long * (.4 + q() * .6), 1.5 + q() * 4, '118,58,22', .7)
     }
     for (const p of breaks) {
+      const cx = px(p.x), cy = py(p.y), rx = p.a * W / (half * 2), ry = p.b * H / (top - foot)
+      c.save(); c.translate(cx, cy); c.scale(rx * 1.45, ry * 1.8)
+      const halo = c.createRadialGradient(0, 0, .45, 0, 0, 1)
+      halo.addColorStop(0, 'rgba(116,62,24,.6)'); halo.addColorStop(.6, 'rgba(132,88,44,.3)'); halo.addColorStop(1, 'rgba(132,88,44,0)')
+      c.fillStyle = halo; c.fillRect(-1, -1, 2, 2); c.restore()
+      // The edge of the cover that is still hanging on has lifted: a broken dark line with a pale lip below it.
+      for (const [dy, tone] of [[0, 'rgba(40,28,14,.75)'], [2.5, 'rgba(240,230,200,.6)']] as const) {
+        const e = random(Math.round(cx * 13))
+        c.strokeStyle = tone; c.lineWidth = 2; c.beginPath()
+        for (let n = 0; n <= 28; n++) {
+          const turn = n / 28 * Math.PI * 2, out = 1.02 + e() * .28
+          const x = cx + Math.cos(turn) * rx * out, v = cy + Math.sin(turn) * ry * out + dy
+          if (n && e() < .72) c.lineTo(x, v); else c.moveTo(x, v)
+        }
+        c.stroke()
+      }
       for (let n = 0; n < 9; n++) trickle(px(p.x) + (q() - .5) * p.a * 500, py(p.y - p.b * .7), 30 + q() * 80, 2 + q() * 6, '108,50,18', .65)
       // The crack that will take the next piece runs on from each end, forking once.
       for (const s of [-1, 1]) {
@@ -216,29 +238,86 @@ function slabRuns(seed: number, breaks: { x: number, y: number, a: number, b: nu
   })
 }
 
+// A pointed blade one unit long, folded along its midrib and drooping at the tip.
+function leafShape() {
+  const g = new T.BufferGeometry()
+  const at = [0, 0, 0, -.28, .3, .08, 0, .35, 0, .28, .3, .08, -.23, .68, .04, 0, .7, -.04, .23, .68, .04, 0, 1, -.2]
+  g.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(at.filter((_, i) => i % 3 < 2), 2))
+  g.setIndex([0, 2, 1, 0, 3, 2, 1, 2, 5, 1, 5, 4, 2, 3, 6, 2, 6, 5, 4, 5, 7, 5, 6, 7])
+  g.computeVertexNormals()
+  return g
+}
+
 // Two floors of an open stair landing: cast slabs, a pale pier, the underside of the flight above and X-braced rail (P46).
 export function stairLandings() {
   const o = new T.Group()
   const slab = scanned('cracked_concrete_wall', '#e4d8b4', 1.3)
   const pier = new T.MeshStandardMaterial({ map: painted('plaster').map, color: '#fff8e0', emissive: '#807a60', emissiveIntensity: .14, roughness: .95 })
-  const soffit = new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(256, 256, c => {
+  const cast = canvasMap(512, 512, c => {
     const q = random(4603)
-    c.fillStyle = '#c8b27c'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 90; i++) { const x = q() * 256, y = q() * 256, R = 6 + q() * q() * 60, s = c.createRadialGradient(x, y, 0, x, y, R); s.addColorStop(0, i % 3 ? 'rgba(96,76,40,.22)' : 'rgba(240,226,180,.3)'); s.addColorStop(1, 'rgba(150,130,80,0)'); c.fillStyle = s; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    for (let i = 0; i < 2200; i++) { c.fillStyle = i % 2 ? 'rgba(60,48,26,.25)' : 'rgba(250,240,205,.3)'; c.fillRect(q() * 256, q() * 256, 1.5, 1.5) }
-  }) })
-  const coat = canvasMap(64, 512, c => {
-    const q = random(4604)
-    c.fillStyle = '#c4bd92'; c.fillRect(0, 0, 64, 512)
-    for (let i = 0; i < 140; i++) {
-      const x = q() * 64, y = q() * 512, R = 1 + q() * q() * 9
-      for (const [fill, k] of [['#8c5a30', 1.5], [i % 3 ? '#4c2a14' : '#66391a', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1 + q() * 2), 0, 0, 7); c.fill() }
+    c.fillStyle = '#b9a57a'; c.fillRect(0, 0, 512, 512)
+    // Damp blotches, repeated over the edges so that the tile has no join.
+    for (let i = 0; i < 110; i++) {
+      const x = q() * 512, y = q() * 512, R = 8 + q() * q() * 90, tone = i % 3 ? 'rgba(84,66,34,.26)' : 'rgba(232,218,176,.28)'
+      for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) {
+        const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, R)
+        g.addColorStop(0, tone); g.addColorStop(1, 'rgba(150,130,80,0)'); c.fillStyle = g; c.fillRect(x + dx - R, y + dy - R, R * 2, R * 2)
+      }
     }
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(56,42,20,.45)' : 'rgba(240,232,196,.3)'; c.fillRect(q() * 64, q() * 512, 1.5, 1 + q() * 7) }
+    // Ragged islands of old limewash, each lifting from its lower edge.
+    for (let i = 0; i < 9; i++) {
+      const x = 80 + q() * 352, y = 60 + q() * 392, broad = 16 + q() * q() * 110
+      const dabs = Array.from({ length: Math.round(broad) }, () => [x + (q() - .5) * broad, y + (q() - .5) * broad * .5, 1 + q() * q() * 9] as const)
+      for (const [dy, fill] of [[2, 'rgba(48,36,18,.45)'], [0, '#c9bb90']] as const) {
+        c.fillStyle = fill; c.beginPath()
+        for (const [u, v, R] of dabs) { c.moveTo(u + R, v + dy); c.arc(u, v + dy, R, 0, 7) }
+        c.fill()
+      }
+    }
+    // Marks left by the boards of the formwork.
+    for (let y = 30; y < 512; y += 96) for (let x = 0; x < 512; x += 4) {
+      c.fillStyle = 'rgba(66,50,26,' + (.2 + q() * .35) + ')'; c.fillRect(x, y + (q() - .5) * 2, 4, 1.5)
+      c.fillStyle = 'rgba(240,228,190,.3)'; c.fillRect(x, y + 2.5, 4, 1)
+    }
+    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(52,40,20,.22)' : 'rgba(250,240,205,.18)'; c.fillRect(q() * 512, q() * 512, 1 + q() * 1.5, 1 + q() * 1.5) }
+  })
+  cast.wrapS = cast.wrapT = T.RepeatWrapping
+  const soffit = new T.MeshStandardMaterial({ roughness: .95, map: cast, bumpMap: cast, bumpScale: 1.2 })
+  soffit.userData.grain = 1
+  const coat = canvasMap(256, 256, c => {
+    const q = random(4604)
+    c.fillStyle = '#a8a185'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 1400; i++) { c.fillStyle = ['rgba(92,80,52,.3)', 'rgba(212,204,170,.35)', 'rgba(138,92,46,.28)'][i % 3]; c.fillRect(q() * 256, q() * 256, 2 + q() * 9, 1 + q() * 4) }
+    // Rust breaks through in clusters of small pits, each with a stained margin.
+    for (let i = 0; i < 150; i++) {
+      const x = q() * 256, y = q() * 256, spread = 2 + q() ** 3 * 34
+      for (let k = 0; k < 3 + spread / 2; k++) {
+        const u = x + (q() - .5) * spread * 1.8, v = y + (q() - .5) * spread, R = .5 + q() * q() * 2.4
+        for (const [fill, grow] of [['rgba(150,94,44,.5)', 1.9], [['#5a3218', '#74401c', '#3a2212'][k % 3], 1]] as const) { c.fillStyle = fill; c.beginPath(); c.arc(u, v, R * grow, 0, 7); c.fill() }
+      }
+    }
   })
   coat.wrapS = coat.wrapT = T.RepeatWrapping
-  const rail = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .55, metalness: .3 })
-  const step = new T.MeshStandardMaterial({ map: painted('barecement').map, color: '#c8bc9c', emissive: '#6a6048', emissiveIntensity: .16, roughness: .95 })
+  const rail = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .6, metalness: .3 })
+  rail.userData.grain = .8
+  // Treads and risers share one worn concrete: trodden grit, pits and blotches of damp, at true scale.
+  const trodden = canvasMap(256, 256, c => {
+    const q = random(4605)
+    c.fillStyle = '#c4baa0'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 70; i++) {
+      const x = q() * 256, y = q() * 256, R = 6 + q() * q() * 44, tone = i % 3 ? 'rgba(66,54,30,.24)' : 'rgba(236,228,200,.28)'
+      for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
+        const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, R)
+        g.addColorStop(0, tone); g.addColorStop(1, 'rgba(150,136,100,0)'); c.fillStyle = g; c.fillRect(x + dx - R, y + dy - R, R * 2, R * 2)
+      }
+    }
+    for (let i = 0; i < 2400; i++) { c.fillStyle = i % 2 ? 'rgba(60,48,28,.3)' : 'rgba(240,232,204,.28)'; c.beginPath(); c.arc(q() * 256, q() * 256, .5 + q() * q() * 2.2, 0, 7); c.fill() }
+  })
+  trodden.wrapS = trodden.wrapT = T.RepeatWrapping
+  const step = new T.MeshStandardMaterial({ map: trodden, bumpMap: trodden, bumpScale: 1, color: '#d8ceb0', emissive: '#6a6048', emissiveIntensity: .1, roughness: .95 })
+  const riser = new T.MeshStandardMaterial({ map: trodden, bumpMap: trodden, bumpScale: 1, color: '#a8a088', emissive: '#56503c', emissiveIntensity: .12, roughness: .95 })
+  step.userData.grain = riser.userData.grain = .6
   const pipeFinish = scanned('rusty_metal_02', '#c0b890', .5)
   const inner = canvasMap(256, 320, c => {
     const g = c.createLinearGradient(0, 0, 256, 320); g.addColorStop(0, '#2a241a'); g.addColorStop(.55, '#0d0c0a'); g.addColorStop(1, '#25221a')
@@ -251,6 +330,10 @@ export function stairLandings() {
   const dark = new T.MeshStandardMaterial({ map: inner, roughness: 1 })
   const r = random(4602)
   const broken = brokenFinish()
+  const bare = broken.clone()
+  bare.vertexColors = false
+  const hole = new T.MeshStandardMaterial({ color: '#3a3222', roughness: 1 })
+  const nosing = new T.MeshStandardMaterial({ map: painted('barecement').map, color: '#948a70', roughness: .7 })
   const cap = (y: number) => {
     // The core stands back from the skin that slabEdge() lays over its front.
     const back = SLAB.core
@@ -267,7 +350,21 @@ export function stairLandings() {
     back.position.set(.1, y + 1.19, .012); o.add(back)
     box(o, [-1.16, y + 1.18, .08], [.34, 2.36, .16], pier)
     // Broken render shows darker coarse fill along the pier and slab.
-    for (let k = 0; k < 24; k++) box(o, [-1.3 + r() * .28, y + r() * 2.3, .161], [.012 + r() * .03, .015 + r() * r() * .08, .004], ['#5c5440', '#8a8066', '#3c3628'][k % 3]).rotation.z = (r() - .5) * .8
+    // One to a band up the pier, so that no two breaks lie over each other. The shadow shows along the top edge.
+    for (let k = 0; k < 13; k++) {
+      const x = -1.27 + r() * .22, up = y + .1 + k * .168, wide = .014 + r() * r() * .045, tall = .014 + r() * .044
+      const rim = Array.from({ length: 13 }, (_, i) => {
+        const turn = i / 13 * Math.PI * 2, out = .55 + r() * .45
+        return new T.Vector2(Math.cos(turn) * wide * out, Math.sin(turn) * tall * out)
+      })
+      const g = new T.ShapeGeometry(new T.Shape(rim))
+      const { uv } = g.attributes
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / .3 + k * .37, uv.getY(i) / .3)
+      const shade = new T.Mesh(g, hole), floor = new T.Mesh(g, bare)
+      shade.position.set(x, up + .004, .1608); floor.position.set(x, up - .001, .1618)
+      floor.scale.setScalar(.92)
+      o.add(shade, floor)
+    }
     for (const x of [-1.27, -1.21]) wire(o, [[x, y, .19], [x + .03, y + .8, .2], [x - .02, y + 1.6, .19], [x + .01, y + 2.38, .2]], .009, '#6e6a44')
     box(o, [1.27, y + 1.18, .08], [.13, 2.36, .16], pier)
     stains(o, [-1.16, y + 1.18, .163], .33, 2.3, 4620 + level, ['88,66,36', '40,34,24'], 34, .5)
@@ -285,13 +382,33 @@ export function stairLandings() {
     stains(flight, [0, .1, .043], .96, 1.2, 4630 + level, ['70,52,28', '30,24,16', '200,180,130'], 14, .4)
     // Soot gathers where the underside meets the wall below.
     decal(flight, [0, -.4, .046], .93, .68, 64, 64, c => { const s = c.createLinearGradient(0, 0, 0, 64); s.addColorStop(0, 'rgba(24,18,10,0)'); s.addColorStop(.6, 'rgba(24,18,10,.7)'); s.addColorStop(1, 'rgba(14,10,6,.97)'); c.fillStyle = s; c.beginPath(); c.moveTo(0, 0); c.lineTo(62, 0); c.lineTo(64, 56); c.lineTo(20, 64); c.quadraticCurveTo(4, 52, 0, 30); c.fill() })
+    const conduit: XYZ[] = [[-.3, .72, .057], [-.3, .42, .057], [-.29, .12, .057], [-.24, -.08, .057], [.02, -.12, .057], [.34, -.15, .057]]
+    wire(flight, conduit, .007, pipeFinish)
+    for (const [x, v] of [[-.3, .57], [-.295, .27]] as const) {
+      const saddle = new T.Mesh(new T.TorusGeometry(.0095, .0025, 4, 8, Math.PI), pipeFinish)
+      saddle.position.set(x, v, .057); saddle.rotation.x = Math.PI / 2
+      flight.add(saddle)
+    }
     o.add(flight)
     box(o, [.72, y + 1.2, .02], [.76, 2.34, .012], painted('plaster', '#6e6856', 1.2))
     box(o, [.9, y + 1.66, .03], [.3, 1.3, .012], '#14120e')
+    for (const x of [.737, 1.063]) box(o, [x, y + 1.71, .046], [.026, 1.21, .018], soffit)
+    box(o, [.9, y + 2.33, .046], [.352, .03, .018], soffit)
+    for (let i = 0; i < 4; i++) rod(o, [.792 + i * .072, y + 1.1, .045], [.792 + i * .072, y + 2.315, .045], .0045, rail, 6)
+    for (const h of [1.14, 1.72, 2.26]) box(o, [.9, y + h, .0525], [.3, .016, .004], rail)
     // The next flight climbs behind the rail on the right.
     for (let i = 0; i < 8; i++) {
       box(o, [.72, y + .07 + i * .14, .3 - i * .033], [.74, .035, .08], step)
-      box(o, [.72, y + i * .07 + .005, .27 - i * .033], [.74, i * .14 + .1, .02], new T.MeshStandardMaterial({ map: painted('stairplaster').map, color: '#a8a088', emissive: '#56503c', emissiveIntensity: .2, roughness: .95 }))
+      // The front arris is trodden dark, and broken away for a short length on each step.
+      const gap = .45 + r() * .45, front = .3434 - i * .033, edge = y + .082 + i * .14
+      box(o, [(.35 + gap) / 2, edge, front], [gap - .35, .006, .006], nosing)
+      box(o, [(gap + .05 + 1.09) / 2, edge + .002, front], [1.04 - gap, .005, .006], nosing)
+      box(o, [.72, y + i * .07 + .005, .27 - i * .033], [.74, i * .14 + .1, .02], riser)
+    }
+    rod(o, [1.035, y + .84, .34], [1.035, y + 1.9, .085], .016, rail)
+    for (const i of [1, 4, 6]) {
+      const z = .3 - i * .033
+      rod(o, [1.035, y + .089 + i * .14, z], [1.035, y + .84 + (.34 - z) / .255 * 1.06, z], .009, rail, 8)
     }
     for (const [x, rad] of [[.2, .022], [.27, .012], [.31, .016]]) rod(o, [x, y, .06], [x, y + 2.38, .06], rad, pipeFinish)
     // A pale door post and a second dim doorway stand in the dark, with conduit down the right of the well.
@@ -302,7 +419,11 @@ export function stairLandings() {
     // Rail: top and foot, round bars, crossed flats in alternate panels.
     const z = .74, lo = y + .09, hi = y + 1.1
     for (const h of [lo, hi]) box(o, [0, h, z], [2.66, .035, .035], rail)
-    for (let i = 0; i <= 20; i++) rod(o, [-1.31 + i * .131, y, z], [-1.31 + i * .131, hi, z], i % 4 ? .009 : .016, rail, 8)
+    for (let i = 0; i <= 20; i++) {
+      const x = -1.31 + i * .131, thick = i % 4 ? .009 : .016
+      rod(o, [x, y, z], [x, hi, z], thick, rail, 8)
+      rod(o, [x, y + .006, z], [x, y + .014 + r() * .005, z], thick + .006, rail, 10)
+    }
     for (let i = 1; i < 20; i += 4) {
       const a = -1.31 + i * .131, b = a + .262
       rod(o, [a, lo, z + .012], [b, hi - .02, z + .012], .006, rail, 6)
@@ -313,13 +434,30 @@ export function stairLandings() {
   cap(5.44)
   // The roof of the stack is a potted garden behind its own rail.
   const clay = painted('barecement', '#b0603c', .4)
+  const soil = new T.MeshStandardMaterial({ map: painted('barecement').map, color: '#3a2c1c', roughness: 1 })
+  const greens = ['#4d6428', '#64762e', '#36501f', '#7a8038'].map(color => new T.MeshStandardMaterial({ color, map: painted('plaster').map, roughness: .65, side: T.DoubleSide }))
+  const leaf = leafShape()
   for (let i = 0; i < 11; i++) {
-    const x = -1.2 + i * .235 + (r() - .5) * .05, h = .13 + r() * .1
-    const pot = new T.Mesh(new T.CylinderGeometry(.085, .062, h, 12), clay)
+    const x = -1.2 + i * .235 + (r() - .5) * .05, h = .13 + r() * .1, mouth = 5.44 + h + .006
+    const pot = new T.Mesh(new T.CylinderGeometry(.085, .062, h, 14), clay)
     pot.position.set(x, 5.44 + h / 2 + .006, .6); o.add(pot)
-    for (let k = 0; k < 26; k++) {
-      const leaf = box(o, [x + (r() - .5) * .24, 5.44 + h + r() * r() * .42, .6 + (r() - .5) * .18], [.02 + r() * .05, .008, .03 + r() * .03], ['#4d6428', '#64762e', '#36501f', '#7a8038'][k % 4])
-      leaf.rotation.set(r() * 3, r() * 3, r() * 3)
+    const lip = new T.Mesh(new T.TorusGeometry(.082, .008, 6, 16), clay)
+    lip.position.set(x, mouth, .6); lip.rotation.x = Math.PI / 2; o.add(lip)
+    const bed = new T.Mesh(new T.CircleGeometry(.074, 14), soil)
+    bed.position.set(x, mouth + .002, .6); bed.rotation.x = -Math.PI / 2; o.add(bed)
+    // A few stems, each with leaves set along it.
+    for (let s = 0; s < 5; s++) {
+      const tip = new T.Vector3(x + (r() - .5) * .2, mouth + .08 + r() * r() * .34, .6 + (r() - .5) * .13)
+      const root = new T.Vector3(x + (r() - .5) * .06, mouth, .6 + (r() - .5) * .05)
+      const bend = root.clone().lerp(tip, .5).add(new T.Vector3(0, .04, 0))
+      wire(o, [root.toArray(), bend.toArray(), tip.toArray()], .0025, greens[2])
+      for (let k = 0; k < 7; k++) {
+        const blade = new T.Mesh(leaf, greens[(s + k + i) % 4])
+        blade.position.copy(k < 4 ? root.clone().lerp(bend, .3 + k * .23) : bend.clone().lerp(tip, (k - 3) / 3))
+        blade.scale.setScalar(.04 + r() * .035)
+        blade.rotation.set(-.9 + r() * .9, r() * 6.3, (r() - .5) * 1.4, 'YXZ')
+        o.add(blade)
+      }
     }
   }
   for (const h of [5.52, 6.45]) box(o, [0, h, .75], [2.66, .028, .028], rail)

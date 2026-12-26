@@ -1,0 +1,210 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { random } from '../../../engine/objects'
+import { lightGraphics } from '../../../engine/quality'
+
+// An old glazed mosaic as hands set it and years left it (after P22), in real relief: each tile has its own rounded
+// edge, seat and tilt. Sheets of tiles lie out of line with each other, a crack splits the tiles it crosses, some are
+// lost to the mortar, one place is made good with odd tiles and another with cement. Metres. X runs from the front
+// edge (-deep / 2) to the back (deep / 2), Z across. The bed is at y = 0. `bed` draws the mortar under the tiles
+// on a canvas whose left edge is the front and whose top is -Z.
+
+export type MosaicPlan = {
+  deep: number, wide: number, seed: number
+  front: number, back: number // bare strips left at the front (a nosing) and the back (a sill)
+}
+
+const tones = ['#c2bda8', '#aaac9c', '#cbc3aa', '#8b958f', '#a38e6e', '#687a8e', '#54281f', '#2e353a']
+const pitch = .0322
+
+// Smooth value noise, 0 to 1.
+const hash = (x: number, z: number) => { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n) }
+function noise(x: number, z: number) {
+  const i = Math.floor(x), k = Math.floor(z), ease = (t: number) => t * t * (3 - 2 * t), a = ease(x - i), b = ease(z - k)
+  return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
+}
+
+// Where the damage lies, shared by the tiles and the bed under them.
+function damage({ deep, wide }: MosaicPlan) {
+  // The crack wanders from the front edge to the back.
+  const crack = (x: number) => -wide * .085 + x * .2 + (noise(x * 14, 3) - .5) * .07 + (noise(x * 55, 9) - .5) * .018
+  const ragged = (x: number, z: number, at: [number, number], far: number, seed: number) =>
+    Math.hypot(x - at[0], z - at[1]) < far * (.55 + .9 * noise(x * 28 + seed, z * 28 - seed))
+  const lost = (x: number, z: number) => ragged(x, z, [deep * .12, -wide * .24], .075, 4)
+  const odd = (x: number, z: number) => ragged(x, z, [-deep * .14, wide * .23], .11, 17)
+  const mendAt: [number, number] = [deep * .2, -wide * .37]
+  const mendEdge = (a: number) => .068 * (.7 + .6 * noise(Math.cos(a) * 2.4 + 5, Math.sin(a) * 2.4 + 5))
+  return { crack, lost, odd, mendAt, mendEdge }
+}
+
+// Feet go in from the lane a little off the middle; dirt packs at the ends and the back.
+const trodden = (z: number, wide: number) => Math.max(0, 1 - Math.abs(z - wide * .05) / (wide * .3))
+function filth(x: number, z: number, { deep, wide }: MosaicPlan) {
+  const ends = Math.max(0, 1 - (wide / 2 - Math.abs(z)) / .2), back = Math.max(0, 1 - (deep / 2 - x) / .24)
+  const cloud = Math.max(0, noise(x * 9 + 2, z * 9) * .65 + noise(x * 31, z * 31) * .35 - .47) * 1.5
+  return Math.min(.82, ends * ends * .65 + back * back * .6 + cloud * (1 - trodden(z, wide) * .6))
+}
+
+type Point = [number, number]
+
+// The part of a convex outline on one side of the line z = at + slope * (x - from).
+function cut(outline: Point[], side: number, from: number, at: number, slope: number) {
+  const out: Point[] = [], over = ([x, z]: Point) => side * (z - at - slope * (x - from))
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length], p = over(a), q = over(b)
+    if (p >= 0) out.push(a)
+    if (p >= 0 !== q >= 0) out.push([a[0] + (b[0] - a[0]) * p / (p - q), a[1] + (b[1] - a[1]) * p / (p - q)])
+  }
+  return out
+}
+
+// One tile or piece of one: a skirt down into the joint, a rounded glazed arris and a top that is not quite level.
+function tile(outline: Point[], high: number, tilt: Point, colour: T.Color, grime: number, seed: number) {
+  const n = outline.length, cx = outline.reduce((s, p) => s + p[0], 0) / n, cz = outline.reduce((s, p) => s + p[1], 0) / n
+  // Rings from the joint inward: how far in (metres), how high (share of the tile), how much dirt sticks.
+  const rings = lightGraphics ? [[0, .15, .7], [.0011, 1, .1]] : [[0, .15, .8], [.0003, .68, .45], [.0012, .95, .12], [.003, 1, 0]]
+  const position: number[] = [], colours: number[] = [], index: number[] = [], dirt = new T.Color('#2f2a1c'), c = new T.Color()
+  const push = (x: number, z: number, share: number, stain: number) => {
+    position.push(x, .0004 + (high + (x - cx) * tilt[0] + (z - cz) * tilt[1]) * share, z)
+    c.copy(colour).lerp(dirt, Math.min(.92, stain + grime * (.7 + .6 * noise(x * 160 + seed, z * 160))))
+    c.multiplyScalar(.9 + .2 * noise(x * 90, z * 90 + seed))
+    colours.push(c.r, c.g, c.b)
+  }
+  for (const [inset, share, stain] of rings) for (const [x, z] of outline) {
+    const far = Math.hypot(x - cx, z - cz), k = far ? Math.max(.2, 1 - inset * 1.3 / far) : 1
+    push(cx + (x - cx) * k, cz + (z - cz) * k, share, stain)
+  }
+  push(cx, cz, 1, 0)
+  for (let ring = 0; ring < rings.length - 1; ring++) for (let i = 0; i < n; i++) {
+    const a = ring * n + i, b = ring * n + (i + 1) % n
+    index.push(a, a + n, b, b, a + n, b + n)
+  }
+  const top = (rings.length - 1) * n
+  for (let i = 0; i < n; i++) index.push(top + i, rings.length * n, top + (i + 1) % n)
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return geo
+}
+
+export function laidMosaic(plan: MosaicPlan) {
+  const { deep, wide, seed, front, back } = plan, r = random(seed), harm = damage(plan)
+  const from = -deep / 2 + front, cols = Math.floor((deep - front - back) / pitch), rows = Math.floor((wide - .004) / pitch)
+  const dx = (deep - front - back) / cols, dz = (wide - .004) / rows
+  const glazed: T.BufferGeometry[] = [], scuffed: T.BufferGeometry[] = []
+  for (let i = 0; i < cols; i++) for (let k = 0; k < rows; k++) {
+    // Each pasted sheet of tiles sits a little off from the next, and turns a little.
+    const sheet = Math.floor(i / 9) * 7 + Math.floor((k + 4) / 9) * 3
+    const sx = (i % 9 - 4) * dx, sz = ((k + 4) % 9 - 4) * dz, turn = (hash(sheet, 2) - .5) * .034
+    // The setter's lines wander. A line bends as a whole, so its joints stay open.
+    const gx = from + (i + .5) * dx, gz = -wide / 2 + .002 + (k + .5) * dz
+    let x = gx + (noise(gz * 5.5, 1) - .5) * .02 + (hash(sheet, 5) - .5) * .0028 - sz * turn + (r() - .5) * .0016
+    let z = gz + (noise(gx * 7, 6) - .5) * .016 + (hash(sheet, 8) - .5) * .0028 + sx * turn + (r() - .5) * .0016
+    const patch = harm.odd(x, z), mend = Math.atan2(z - harm.mendAt[1], x - harm.mendAt[0])
+    const roll = r(), pick = r(), yaw = turn + (r() - .5) * (patch ? .26 : .07), half = .0122 + r() * .0012
+    const shade = r(), high = .0024 + r() * .0012, tilt: Point = [(r() - .5) * .07, (r() - .5) * .07], broken = r()
+    if (Math.hypot(x - harm.mendAt[0], z - harm.mendAt[1]) < harm.mendEdge(mend) + .02) continue
+    if (harm.lost(x, z) || roll < .012) continue
+    // Mostly pale, a scatter of dark ones. The odd tiles are whatever came to hand.
+    const colour = new T.Color(patch ? ['#8a4434', '#96573e', '#743429', '#8a4434', '#b0a68b', '#5d7268'][Math.floor(pick * 6)]
+      : tones[Math.floor(pick * (shade < .86 ? 5 : 8))]).multiplyScalar(.72 + r() * .34)
+    // Glaze crazed and stained brown in clouds; scoured pale where the feet go.
+    colour.lerp(new T.Color('#6b5530'), Math.max(0, noise(x * 13, z * 13 + 8) - .42) * 1.1)
+    colour.lerp(new T.Color('#d4cdb6'), trodden(z, wide) * noise(x * 40, z * 40) * .3)
+    const size = patch ? half * .93 : half, clip = .0018 + r() * .0012
+    const cos = Math.cos(yaw), sin = Math.sin(yaw)
+    // A square with its corners eased; now and then one corner is knocked right off.
+    const knocked = broken < .08 ? Math.floor(broken * 50) : -1
+    let outline: Point[] = []
+    for (const [q, [u, v]] of ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as Point[]).entries()) {
+      const bite = q === knocked ? .008 + r() * .007 : clip
+      // Order the two points of each corner so the outline runs one way round.
+      const along: Point = [u * (size - bite), v * size], across: Point = [u * size, v * (size - bite)]
+      for (const [a, b] of q % 2 ? [along, across] : [across, along]) outline.push([
+        T.MathUtils.clamp(x + a * cos - b * sin, from, deep / 2 - back),
+        T.MathUtils.clamp(z + a * sin + b * cos, -wide / 2 + .002, wide / 2 - .002)])
+    }
+    // Tiles at the edges are cut to fit; a sliver is left to the mortar.
+    const span = (axis: 0 | 1) => Math.max(...outline.map(p => p[axis])) - Math.min(...outline.map(p => p[axis]))
+    if (span(0) < .007 || span(1) < .007) continue
+    const grime = filth(x, z, plan), worn = r() < trodden(z, wide) * .75 + grime * .5
+    const add = (shape: Point[], lift: number) => (worn ? scuffed : glazed).push(tile(shape, lift, tilt, colour, grime, i * 61 + k))
+    // The crack runs on through the tiles in its way and leaves the two halves at different heights.
+    const at = harm.crack(x), slope = (harm.crack(x + .012) - harm.crack(x - .012)) / .024
+    if (Math.abs(z - at) < size * (1 + Math.abs(slope))) {
+      for (const side of [-1, 1]) {
+        const piece = cut(outline, side, x, at + side * .0022, slope)
+        if (piece.length > 2) add(piece, side > 0 ? high : high * .6)
+      }
+    } else add(outline, high)
+  }
+  const g = new T.Group()
+  for (const [parts, roughness] of [[glazed, .2], [scuffed, .48]] as const) {
+    if (!parts.length) continue
+    const m = new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true, color: '#e6e4d8', roughness, metalness: .06 }))
+    m.receiveShadow = true
+    g.add(m)
+  }
+  g.add(cementMend(plan))
+  g.traverse(o => { o.userData.excludeFromBake = true })
+  return g
+}
+
+// Cement trowelled into a hole and left proud: a ragged edge feathering down to the bed, a lumpy gritty face.
+function cementMend(plan: MosaicPlan) {
+  const { mendAt, mendEdge } = damage(plan), around = 44, rings = 9
+  const position: number[] = [], colours: number[] = [], index: number[] = [], c = new T.Color()
+  for (let j = 0; j <= rings; j++) for (let i = 0; i < around; i++) {
+    const a = i / around * Math.PI * 2, share = j / rings, far = mendEdge(a) * Math.max(.02, share)
+    const x = T.MathUtils.clamp(mendAt[0] + Math.cos(a) * far, -plan.deep / 2 + plan.front, plan.deep / 2 - plan.back)
+    const z = T.MathUtils.clamp(mendAt[1] + Math.sin(a) * far, -plan.wide / 2 + .002, plan.wide / 2 - .002)
+    const lumps = noise(x * 70, z * 70) * .6 + noise(x * 260, z * 260) * .4
+    position.push(x, .0004 + (1 - share ** 3) * (.0022 + lumps * .0022), z)
+    c.set('#6d675a').multiplyScalar(.45 + lumps * 1.05 - filth(x, z, plan) * .4)
+    colours.push(c.r, c.g, c.b)
+  }
+  for (let j = 0; j < rings; j++) for (let i = 0; i < around; i++) {
+    const a = j * around + i, b = j * around + (i + 1) % around
+    index.push(a, b, a + around, b, b + around, a + around)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .72 }))
+  m.receiveShadow = true
+  return m
+}
+
+// The mortar under the tiles, seen in the joints, the crack and where tiles are gone; and the cast stone of the front
+// strip, under the nosing's ribs.
+export function mosaicBed(c: CanvasRenderingContext2D, w: number, h: number, plan: MosaicPlan) {
+  const { deep, wide, seed, front } = plan, r = random(seed + 1), { crack } = damage(plan)
+  const px = (x: number) => (x + deep / 2) / deep * w, py = (z: number) => (z + wide / 2) / wide * h
+  c.fillStyle = '#625b48'; c.fillRect(0, 0, w, h)
+  c.fillStyle = '#8f8a7b'; c.fillRect(0, 0, front / deep * w, h)
+  // Sand in the mix.
+  for (let i = 0; i < w * h / 14; i++) {
+    c.fillStyle = r() < .55 ? `rgba(30,25,14,${.15 + r() * .4})` : `rgba(178,168,142,${.1 + r() * .35})`
+    const s = .7 + r() * r() * 2.6
+    c.fillRect(r() * w, r() * h, s, s)
+  }
+  // Dirt packed where the mop and the feet do not reach, as on the tiles.
+  for (let x = -deep / 2; x < deep / 2; x += .012) for (let z = -wide / 2; z < wide / 2; z += .012) {
+    c.fillStyle = `rgba(24,19,9,${filth(x + .006, z + .006, plan) * .7})`
+    c.fillRect(px(x), py(z), px(x + .012) - px(x) + .5, py(z + .012) - py(z) + .5)
+  }
+  // Black dirt lies in the grooves between the nosing's ribs.
+  for (const at of [.0185, .0318, .045, .058]) for (let z = -wide / 2; z < wide / 2; z += .01) {
+    c.fillStyle = `rgba(22,18,9,${.35 + noise(z * 23, at * 900) * .55})`
+    c.fillRect(px(-deep / 2 + at - .0028), py(z), .0056 / deep * w, .0105 / wide * h)
+  }
+  c.strokeStyle = '#17130a'; c.lineJoin = 'round'
+  for (let x = -deep / 2; x < deep / 2; x += .008) {
+    c.lineWidth = (.002 + noise(x * 40, 1) * .0035) / wide * h
+    c.beginPath(); c.moveTo(px(x), py(crack(x))); c.lineTo(px(x + .009), py(crack(x + .009))); c.stroke()
+  }
+}

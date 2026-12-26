@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -6,10 +7,17 @@ import { canvasMap } from '../../../materials/canvas-map'
 // post at the near end. It faces +z, stands on y = 0 and is centred on x = 0.
 export type FoldingGate = { width?: number, height?: number, leaves?: number, seed?: number, band?: boolean }
 
-// One face of a pleat: old paint over steel, rubbed pale at the fold, rusty and dark at the foot.
-function skin(seed: number, tone: string, holes: Hole[] = [], height = 1) {
-  return canvasMap(64, 1024, c => {
+// Where the hinge straps cross the leaves, as fractions of the height.
+const STRAPS = [.09, .44, .66, .93]
+
+// One face of a pleat: old paint over steel, rubbed pale at the fold, rusty and dark at the foot. A `valley`
+// (0 for the left edge, 1 for the right) gives the finer sheet of a gate seen close up: shade only in the inner
+// fold, since the shape of the leaf does the rest, with paint worn and chipped along the outer one.
+function skin(seed: number, tone: string, holes: Hole[] = [], height = 1, valley?: 0 | 1) {
+  const fine = valley === undefined ? 1 : 2
+  return canvasMap(64 * fine, 1024 * fine, c => {
     const r = random(seed)
+    c.scale(fine, fine)
     c.fillStyle = tone; c.fillRect(0, 0, 64, 1024)
     for (let i = 0; i < 46; i++) {
       const x = r() * 64, y = r() * 1024, R = 6 + r() * r() * 60, g = c.createRadialGradient(x, y, 0, x, y, R)
@@ -19,8 +27,9 @@ function skin(seed: number, tone: string, holes: Hole[] = [], height = 1) {
     for (let i = 0; i < 34; i++) { c.fillStyle = i % 3 ? 'rgba(10,12,18,.3)' : 'rgba(200,205,220,.2)'; c.fillRect(r() * 64, r() * 1024, 1 + r() * 2, 8 + r() * r() * 70) }
     for (let i = 0; i < 160; i++) { c.fillStyle = i % 2 ? 'rgba(8,8,12,.4)' : 'rgba(215,215,225,.22)'; c.fillRect(r() * 64, r() * 1024, 1.5, 1.5) }
     // Each face is rolled: a dark hollow, then a rubbed ridge.
-    const roll = c.createLinearGradient(0, 0, 64, 0)
-    roll.addColorStop(0, 'rgba(4,5,8,.7)'); roll.addColorStop(.3, 'rgba(4,5,8,.15)'); roll.addColorStop(.72, 'rgba(214,220,234,.32)'); roll.addColorStop(.86, 'rgba(214,220,234,.05)'); roll.addColorStop(1, 'rgba(4,5,8,.55)')
+    const roll = valley === undefined ? c.createLinearGradient(0, 0, 64, 0) : c.createLinearGradient(valley * 64, 0, 64 - valley * 64, 0)
+    if (valley === undefined) { roll.addColorStop(0, 'rgba(4,5,8,.7)'); roll.addColorStop(.3, 'rgba(4,5,8,.15)'); roll.addColorStop(.72, 'rgba(214,220,234,.32)'); roll.addColorStop(.86, 'rgba(214,220,234,.05)'); roll.addColorStop(1, 'rgba(4,5,8,.55)') }
+    else { roll.addColorStop(0, 'rgba(4,5,8,.48)'); roll.addColorStop(.28, 'rgba(4,5,8,.1)'); roll.addColorStop(.6, 'rgba(4,5,8,0)'); roll.addColorStop(1, 'rgba(214,220,234,.14)') }
     c.fillStyle = roll; c.fillRect(0, 0, 64, 1024)
     // Grime rubbed in by hands and years, heavier low down.
     for (let i = 0; i < 380; i++) { const y = 1024 * Math.sqrt(r()); c.fillStyle = 'rgba(6,5,6,' + (.1 + r() * .35) + ')'; c.fillRect(r() * 64, y, 1 + r() * 1.6, 4 + r() * r() * 50) }
@@ -34,7 +43,42 @@ function skin(seed: number, tone: string, holes: Hole[] = [], height = 1) {
       run.addColorStop(0, 'rgba(92,44,18,' + (.25 + r() * .5) + ')'); run.addColorStop(1, 'rgba(92,44,18,0)')
       c.fillStyle = run; c.fillRect(x - 2 + r() * 2, under - 3, 2 + r() * 5, long)
     }
+    if (valley !== undefined) wornPaint(c, r, 64 - valley * 64, valley ? 1 : -1)
   })
+}
+
+// Close wear on a 64 by 1024 face whose outer fold is at `edge`, with `inward` pointing onto the face.
+function wornPaint(c: CanvasRenderingContext2D, r: () => number, edge: number, inward: number) {
+  const patch = (x: number, y: number, wide: number, long: number, tone: string) => {
+    c.fillStyle = tone; c.beginPath()
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, d = .5 + r() * .7; c.lineTo(x + Math.cos(a) * wide * d, y + Math.sin(a) * long * d) }
+    c.fill()
+  }
+  // Rust weeps from under each hinge strap.
+  for (const v of STRAPS) for (let i = 0; i < 14; i++) {
+    const x = r() * 64, y = (1 - v) * 1024 + 4 + r() * 4, long = 8 + r() * r() * 70, run = c.createLinearGradient(0, y, 0, y + long)
+    run.addColorStop(0, 'rgba(104,50,20,' + (.2 + r() * .45) + ')'); run.addColorStop(1, 'rgba(104,50,20,0)')
+    c.fillStyle = run; c.fillRect(x, y, .7 + r() * 2.2, long)
+  }
+  // Paint chipped down to brown steel, thick low down and along the fold, each chip lit on its lower lip.
+  for (let i = 0; i < 90; i++) {
+    const x = i % 2 ? edge + inward * r() * r() * 14 : r() * 64, y = 1024 * (i % 3 ? Math.sqrt(r()) : r()), wide = .6 + r() * r() * 4, long = wide * (.6 + r())
+    patch(x, y + .9, wide, long, 'rgba(208,212,222,.45)')
+    patch(x, y, wide, long, i % 4 ? 'rgba(70,38,24,.85)' : 'rgba(30,24,24,.85)')
+  }
+  // The outer fold is rubbed to bare steel in broken lengths, brightest where hands drag the gate.
+  for (let y = 0; y < 1024; y += 6 + r() * 22) {
+    const hand = Math.exp(-(((y - 570) / 110) ** 2))
+    c.fillStyle = `rgba(226,228,234,${.1 + r() * .3 + hand * .4})`
+    c.fillRect(edge + inward * (r() * 1.5) - 1, y, 1.4 + r() * 2 + hand * 3, 4 + r() * 18)
+  }
+  // Fine scratches, mostly across, where barrows and crates have brushed by.
+  c.lineWidth = .45
+  for (let i = 0; i < 120; i++) {
+    const x = r() * 64, y = 1024 * (i % 2 ? r() : .55 + r() * .4), a = (r() - .5) * .9, long = 3 + r() * r() * 26
+    c.strokeStyle = i % 3 ? 'rgba(214,218,226,.2)' : 'rgba(12,10,12,.35)'
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * long, y + Math.sin(a) * long); c.stroke()
+  }
 }
 
 // Ornament pierced through the leaf: square cells, each a pinwheel of holes round a ring.
@@ -65,20 +109,28 @@ function stamped(columns: number, top: number): Hole[] {
 
 // One face of a leaf as rolled sheet, `span` wide, with holes cut right through it. Each hole has the raised lip
 // and turned-in edge a punch leaves. The face stands on y = 0, centred on x = 0, and swells toward +z.
-function rolled(span: number, height: number, roll: number, columns: number, holes: Hole[], seed: number) {
+function rolled(span: number, height: number, roll: number, columns: number, holes: Hole[], seed: number, dented = false) {
   const q = random(seed)
   const at: number[] = [], normal: number[] = [], uv: number[] = [], color: number[] = [], index: number[] = []
+  // Old knocks, all pushed inward, below the punched head.
+  const knocks = Array.from({ length: dented ? 3 : 0 }, () => ({ y: .22 + q() * 1.05, long: .035 + q() * .07, deep: .0015 + q() * .0035 }))
   const vertex = (u: number, y: number, proud = 0, tone = [1, 1, 1], tip = [0, 0]) => {
-    const slope = roll * Math.PI * Math.cos(Math.PI * u) / span, n = new T.Vector3(tip[0] - slope, tip[1], 1).normalize()
-    at.push((u - .5) * span, y, roll * Math.sin(Math.PI * u) + proud)
+    let dent = 0, fall = 0
+    for (const k of knocks) { const d = k.deep * Math.exp(-(((y - k.y) / k.long) ** 2)); dent -= d; fall += d * 2 * (y - k.y) / k.long ** 2 }
+    const slope = roll * Math.PI * Math.cos(Math.PI * u) / span, n = new T.Vector3(tip[0] - slope, tip[1] - fall, 1).normalize()
+    at.push((u - .5) * span, y, roll * Math.sin(Math.PI * u) + proud + dent)
     normal.push(n.x, n.y, n.z); uv.push(u, y / height); color.push(...tone)
     return at.length / 3 - 1
   }
   const plain = (from: number, to: number, low: number, high: number) => {
     if (high - low < 1e-5) return
-    for (let i = 0; i < 4; i++) {
+    // Cut at the same heights in every column, so dented neighbours still meet.
+    const cuts = [low]
+    if (dented) for (let y = .025; y < high - .002; y += .025) if (y > low + .002) cuts.push(y)
+    cuts.push(high)
+    for (let j = 1; j < cuts.length; j++) for (let i = 0; i < 4; i++) {
       const u = from + (to - from) * i / 4, v = from + (to - from) * (i + 1) / 4
-      const a = vertex(u, low), b = vertex(v, low), c = vertex(v, high), d = vertex(u, high)
+      const a = vertex(u, cuts[j - 1]), b = vertex(v, cuts[j - 1]), c = vertex(v, cuts[j]), d = vertex(u, cuts[j])
       index.push(a, b, c, a, c, d)
     }
   }
@@ -128,6 +180,7 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
   const punch = (map: T.Texture) => Object.assign(steel(map), { vertexColors: true, side: T.DoubleSide })
   const flowers = new T.MeshStandardMaterial({ map: rosettes(5), alphaTest: .5, roughness: .5, metalness: .3 })
   const dark = '#15161b', edge = '#4a4e58'
+  const bead = band ? steel(skin(seed + 60, '#666a74', [], height, 0)) : edge
   // Each leaf is a broad face turned a little one way and a narrow one turned back.
   for (let i = 0; i < leaves; i++) {
     const x = -width / 2 + i * pitch
@@ -136,14 +189,16 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
       let m: T.Mesh
       if (band) {
         const holes = stamped(columns, top), s = seed + 90 + i * 2 + columns
-        const map = skin(s, columns === 2 ? '#55575e' : '#34363c', holes, height)
-        m = new T.Mesh(rolled(span, height, columns === 2 ? .006 : .004, columns, holes, s), punch(map))
+        // The broad face has its inner fold on the left, the narrow one on the right.
+        const map = skin(s, columns === 2 ? '#55575e' : '#41444b', holes, height, turn < 0 ? 0 : 1)
+        m = new T.Mesh(rolled(span, height, columns === 2 ? .006 : .004, columns, holes, s, true), punch(map))
       } else m = new T.Mesh(new T.PlaneGeometry(span, height), finish)
       m.position.set(at, band ? 0 : height / 2, z)
       m.rotation.y = turn * Math.atan2(fold, w)
       o.add(m)
     }
-    rod(o, [x + pitch * .62, .03, fold / 2], [x + pitch * .62, height, fold / 2], .006, edge)
+    // Seen close up the fold is a rolled bead of the same worn steel.
+    rod(o, [x + pitch * .62, .03, fold / 2], [x + pitch * .62, height, fold / 2], band ? .0045 : .006, bead)
     rod(o, [x, .03, -fold / 2], [x, height, -fold / 2], .008, dark)
     // Pierced head, on the broad face and lying with it.
     if (!band) {
@@ -153,19 +208,40 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
       o.add(panel)
     }
     // Rivets on the fold at three heights.
-    for (const v of [.18, .52, .83]) box(o, [x + pitch * .62, height * v, fold / 2 + .006], [.012, .012, .008], '#8b8f9c')
+    for (const v of [.18, .52, .83]) {
+      if (!band) { box(o, [x + pitch * .62, height * v, fold / 2 + .006], [.012, .012, .008], '#8b8f9c'); continue }
+      const rivet = new T.Mesh(new T.SphereGeometry(.0068, 12, 8), bead as T.Material)
+      rivet.position.set(x + pitch * .62, height * v, fold / 2 + .0035); rivet.scale.z = .6
+      o.add(rivet)
+    }
   }
   // Hinge straps pin neighbouring leaves together across every other fold, with a stud at each end.
   const strap = new T.MeshStandardMaterial({ color: '#5d626d', roughness: .42, metalness: .6 })
-  const stud = new T.SphereGeometry(.009, 8, 6)
-  for (let i = 1; i < leaves; i += 2) for (const v of [.09, .44, .66, .93]) {
+  const stud = new T.SphereGeometry(.009, 12, 8)
+  // Pitted, rusting iron for the fittings of the punched gate.
+  let pitted: T.MeshStandardMaterial = strap
+  if (band) {
+    const rusting = canvasMap(128, 64, c => {
+      const q = random(seed + 50)
+      c.fillStyle = '#4c4f57'; c.fillRect(0, 0, 128, 64)
+      // Rust gathers toward the riveted ends; the rest is fine pitting.
+      for (let i = 0; i < 90; i++) { const x = q() < .5 ? q() * q() * 44 : 128 - q() * q() * 44; c.fillStyle = 'rgba(104,54,26,' + (.15 + q() * .35) + ')'; c.beginPath(); c.arc(x, q() * 64, 1 + q() * q() * 9, 0, 7); c.fill() }
+      for (let i = 0; i < 500; i++) { c.fillStyle = i % 2 ? 'rgba(16,14,16,.35)' : 'rgba(168,172,184,.2)'; c.fillRect(q() * 128, q() * 64, 1 + q() * 2, 1 + q() * 2) }
+    })
+    pitted = new T.MeshStandardMaterial({ map: rusting, bumpMap: rusting, bumpScale: 1.2, roughness: .5, metalness: .55 })
+  }
+  for (let i = 1; i < leaves; i += 2) for (const v of STRAPS) {
     const x = -width / 2 + i * pitch, y = height * v + (r() - .5) * .012
-    const plate = new T.Mesh(new T.BoxGeometry(pitch * .66, .028, .007), strap)
+    // Flat bar with eased corners, never quite level; on the punched gate it is pitted and rusting.
+    const plate = new T.Mesh(band ? new RoundedBoxGeometry(pitch * .66, .028, .007, 2, .003) : new T.BoxGeometry(pitch * .66, .028, .007), band ? pitted : strap)
     plate.position.set(x, y, fold / 2 + .007)
+    if (band) plate.rotation.z = (r() - .5) * .07
     o.add(plate)
     for (const s of [-1, 1]) {
       const head = new T.Mesh(stud, strap)
-      head.position.set(x + s * pitch * .26, y, fold / 2 + .012)
+      head.position.set(x + s * pitch * .26, y + s * pitch * .26 * plate.rotation.z, fold / 2 + (band ? .0105 : .012))
+      // Peened rivet heads are low domes, not balls.
+      if (band) { head.material = pitted; head.scale.set(.85, .85, .5) }
       o.add(head)
     }
   }
@@ -174,6 +250,15 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
     const m = new T.Mesh(new T.PlaneGeometry(width, (ROWS + 1) * ROW), hollow)
     m.position.set(0, top - ROWS * ROW / 2 - ROW / 4, -fold / 2 - .012)
     o.add(m)
+  }
+  // Each leaf hangs from a pin in the head track and runs on a small shoe in the sill.
+  if (band) for (let i = 0; i < leaves; i++) {
+    const x = -width / 2 + i * pitch + pitch * .62
+    for (const y of [.0375 + .011, height - .019]) {
+      const shoe = new T.Mesh(new RoundedBoxGeometry(.017, .022, .012, 2, .004), pitted)
+      shoe.position.set(x, y, fold / 2 + .008)
+      o.add(shoe)
+    }
   }
   // Head track and sill.
   box(o, [0, height + .03, 0], [width + .1, .07, .12], dark)

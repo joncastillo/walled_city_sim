@@ -4,7 +4,8 @@ import { westRecess } from './plan'
 import { westDoorway } from './west-doorway'
 import { westCorner } from './west-corner'
 import { westLitter } from './west-litter'
-import { recessLintel, recessWear } from './wall-wear'
+import { eastMarks, recessLintel, recessWear } from './wall-wear'
+import { angleFrame } from '../../../../components/architecture/angle-frame'
 import { wornBlock, wornConcrete } from '../../../../components/architecture/worn-stone'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
@@ -101,7 +102,8 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
       shadeLift(piece,.09,side<0&&i>0)
     }
     recessLintel(g,side*(1.5-depth),side,door,side<0?black:undefined)
-    shadeLift(tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall'),.09)
+    // The head takes its own wall's finish, or it shows as a pale panel over the door.
+    shadeLift(tag(box(g,[x,2.77,door],[depth,.95,.92],side<0?wall:dark), 'lane-recess-wall'),.09)
     // A doorstep, its arrises worn round and knocked. `from` and `to` are distances from the middle of the lane.
     const step = (from: number, to: number, high: number, seed: number) => {
       const block = wornBlock(to-from,high,.904,sill,seed,.016)
@@ -128,18 +130,14 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
     // Solid lining behind the door keeps the recess closed.
     box(g,[side*1.212,1.256,door],[.05,2.074,.912],dark)
     // An angle iron frame screwed over the edges of the opening, rusted through at the feet.
-    for (const offset of [-.43,.43]) {
-      box(g,[side*.951,1.351,door+offset],[.006,1.884,.046],steel)
-      box(g,[side*.951,.314,door+offset],[.006,.19,.046],rust)
-      for (const y of [.27,.74,1.22,1.7,2.18])
-        rod(g,[side*.948,y,door+offset],[side*.943,y,door+offset],.0075,rust,8)
-    }
-    box(g,[side*.951,2.271,door],[.006,.04,.812],steel)
-    for (const offset of [-.3,0,.3])
-      rod(g,[side*.948,2.271,door+offset],[side*.943,2.271,door+offset],.0075,rust,8)
+    const iron=angleFrame({ opening:.804, foot:.219, head:2.251, seed:4 })
+    iron.position.set(side*.954,0,door)
+    iron.rotation.y=-side*Math.PI/2
+    g.add(iron)
     for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')
     for (const part of [gate, ...g.children.slice(frame)]) shadeLift(part,.12)
   }
+  eastMarks(g)
   westDoorway(g, scene)
   westCorner(g)
   westLitter(g)

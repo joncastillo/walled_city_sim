@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { rod } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { lampSmears } from '../ground'
@@ -55,8 +54,11 @@ function sling(curve: T.CatmullRomCurve3) {
     const slack = (1 - inner * inner) * held
     // It bellies most where a body has lain, and puckers toward the rails.
     const sag = slack * (.03 + .045 * Math.exp(-(((t - .42) / .22) ** 2)))
-    const creases = Math.sin(t * 46 + inner * 5) * .007 * Math.abs(inner) * slack + Math.sin(t * 13 - inner * 8) * .004 * slack
-    lift += creases - sag
+    const creases = Math.sin(t * 46 + inner * 5) * .009 * Math.abs(inner) * slack + Math.sin(t * 13 - inner * 8) * .004 * slack
+    // Short gathers where the cloth is drawn over each end bar, strongest toward the middle of the bar.
+    const gather = Math.sin(inner * 23 + Math.sin(inner * 7) * 2) * .0032 * (1 - inner * inner)
+      * T.MathUtils.smoothstep(flat, 0, .025) * (1 - held) * T.MathUtils.smoothstep(1 - flat, 0, .025)
+    lift += creases + gather - sag
     const past = i < end ? (end - i) / end : i > NX + end ? (i - NX - end) / end : 0
     if (past) {
       const a = past * Math.PI * 1.35
@@ -108,17 +110,26 @@ export function sunlounger() {
     bent(all, [[-.5, .42, z], [-.34, .022, z * 1.07], [.12, .022, z * 1.07], [-.04, .31, z]], .0145, alloy)
     bent(all, [[.62, .42, z], [.74, .022, z * 1.05], [.44, .022, z * 1.05], [.36, .41, z]], .0125, alloy)
     // The stay, riveted to the head of one leg and across the outside of the other.
-    rod(all, [-.5, .42, z + out * .024], [.054, .14, z + out * .034], .007, alloy, 8)
-    rod(all, [-.5, .42, z], [-.5, .42, z + out * .03], .004, steel, 8)
+    // Every pivot sits down its leg, clear of the canvas sleeve.
+    rod(all, [-.481, .374, z + out * .024], [.054, .14, z + out * .034], .007, alloy, 8)
+    rod(all, [-.481, .374, z], [-.481, .374, z + out * .03], .004, steel, 8)
     rod(all, [.054, .14, z + out * .012], [.054, .14, z + out * .041], .004, steel, 8)
-    rivet(-.5, .42, z + out * .03, out)
+    rivet(-.481, .374, z + out * .03, out)
     rivet(.054, .14, z + out * .041, out)
-    for (const [x, y] of [[-.04, .31], [.62, .42], [.36, .41]]) rivet(x, y, z + out * .015, out)
+    for (const [x, y] of [[-.018, .271], [.633, .377], [.369, .366]]) rivet(x, y, z + out * .017, out)
     // Flat wooden arm, slanting up toward the head, on two alloy struts.
-    const arm = add(new T.CapsuleGeometry(.024, .55, 6, 14).rotateZ(Math.PI / 2).scale(1, .6, 1.25), wood, -.3, .525, z * 1.13)
+    const arm = add(armBoard(), wood, -.3, .525, z * 1.13)
     arm.rotation.z = -.35
+    // A slotted screw over each strut, its head just proud of the wood.
+    for (const [at, turn] of [[-.25, .5], [.243, -.9]]) {
+      const head = new T.Mesh(new T.CylinderGeometry(.0062, .0066, .0022, 12), steel)
+      head.position.set(at, .0102, 0)
+      const slot = new T.Mesh(new T.BoxGeometry(.0095, .0006, .0014), rubber)
+      slot.position.set(at, .0116, 0); slot.rotation.y = turn
+      arm.add(head, slot)
+    }
     bent(all, [[-.54, .605, z * 1.12], [-.6, .52, z * 1.02]], .009, alloy)
-    bent(all, [[-.07, .43, z * 1.12], [-.04, .31, z * 1.02]], .009, alloy)
+    bent(all, [[-.07, .43, z * 1.12], [-.018, .271, z + out * .022]], .009, alloy)
     // Ribbed rubber shoes sleeved on the floor tubes, each with its own patch of shade.
     for (const [x, k] of [[-.265, 1.07], [.045, 1.07], [.69, 1.05], [.49, 1.05]]) {
       const shoe = new T.LatheGeometry([[.0135, -.032], [.019, -.03], [.0208, -.024], [.0208, -.009], [.0188, -.006], [.0188, .006], [.0208, .009], [.0208, .024], [.019, .03], [.0135, .032]].map(([a, b]) => new T.Vector2(a, b)), 14)
@@ -136,50 +147,106 @@ export function sunlounger() {
   }
   bent(all, [[-.86, .72, -HALF], [-.94, .8, -HALF + .06], [-.94, .8, HALF - .06], [-.86, .72, HALF]], .0145, alloy)
   bent(all, [[.86, .46, -HALF], [.93, .47, -HALF + .06], [.93, .47, HALF - .06], [.86, .46, HALF]], .0135, alloy)
-  for (const x of [-.34, .74]) rod(all, [x, .022, -HALF * 1.06], [x, .022, HALF * 1.06], .011, alloy, 10)
+  for (const [x, k] of [[-.2, 1.07], [.59, 1.05]]) rod(all, [x, .022, -HALF * k], [x, .022, HALF * k], .011, alloy, 10)
   all.add(hung())
   all.add(contact(1.5, .72, .55, [0, .0047, 0]))
   return all
 }
 
+// A flat hardwood arm board, rounded at both ends with its edges eased. The grain runs along X.
+function armBoard(long = .6, wide = .062, thick = .018) {
+  const r = wide / 2, half = long / 2 - r, ease = .004
+  const s = new T.Shape()
+  s.absarc(half, 0, r - ease, -Math.PI / 2, Math.PI / 2, false)
+  s.absarc(-half, 0, r - ease, Math.PI / 2, Math.PI * 1.5, false)
+  s.closePath()
+  const geo = new T.ExtrudeGeometry(s, { depth: thick - ease * 2, bevelSize: ease, bevelThickness: ease, bevelSegments: 3, curveSegments: 14 })
+  geo.translate(0, 0, -(thick / 2 - ease)).rotateX(-Math.PI / 2)
+  const p = geo.attributes.position, uv = geo.attributes.uv
+  // The edges take their grain from the height as well, so it does not smear down them.
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getZ(i) + p.getY(i)) / wide + .5, p.getX(i) / long + .5)
+  return geo
+}
+
 // The towel thrown over the head rail: a short fall toward the seat, a long one behind, gathered into folds.
 function hung() {
-  const g = new T.Group(), wide = .3, back = .2, front = .46
-  const geo = new T.PlaneGeometry(wide, back + front, 36, 48), p = geo.attributes.position
+  const g = new T.Group(), wide = .3, back = .2, front = .46, thick = .0046
+  const NX = tier === 'low' ? 30 : 60, NY = tier === 'low' ? 40 : 80
+  const sheet = new T.PlaneGeometry(wide, back + front, NX, NY), p = sheet.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), s = front - (p.getY(i) + (back + front) / 2) // below 0 on the seat side
     const r = .019, over = r * Math.PI / 2, drop = Math.max(0, Math.abs(s) - over), a = Math.min(Math.abs(s), over) / r
     const side = s < 0 ? 1 : -1, hang = Math.min(1, drop * 6)
-    // Folds wander as they fall and open out toward the hem.
-    const fold = (Math.sin(x * 55 + 1 + drop * 5) * .012 + Math.sin(x * 118 - drop * 9) * .004) * hang * (.6 + drop * 1.6)
+    // Broad soft folds that wander as they fall and open out toward the hem.
+    const fold = (Math.sin(x * 48 + 1 + drop * 4) * .01 + Math.sin(x * 93 - drop * 7) * .0022) * hang * (.5 + drop * 1.5)
     // One corner hangs lower than the other.
-    const skew = (x / wide) * .035 * hang * (side < 0 ? 1 : -1)
-    p.setXYZ(i, side * (Math.sin(a) * r + fold + drop * .03), Math.cos(a) * r - drop - skew, x * (1 - Math.min(drop, .3) * .45) + Math.sin(drop * 14 + x * 20) * .006 * hang)
+    const skew = (x / wide) * .03 * hang * (side < 0 ? 1 : -1)
+    p.setXYZ(i, side * (Math.sin(a) * r + fold + hang * .007 + drop * .03), Math.cos(a) * r - drop - skew, x * (1 - Math.min(drop, .3) * .4) + Math.sin(drop * 11 + x * 18) * .005 * hang)
   }
-  geo.computeVertexNormals()
+  sheet.computeVertexNormals()
   const { map, bump } = towelCloth()
-  const cloth = new T.Mesh(geo, new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.4, roughness: .95, side: T.DoubleSide }))
+  const cloth = new T.Mesh(thickened(sheet, NX, NY, thick), new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.2, roughness: .96 }))
   cloth.castShadow = cloth.receiveShadow = true
   g.add(cloth)
-  // Wooden spring pegs: two jaws astride the rail and the wire coil that closes them.
+  // Wooden spring pegs: two shaped jaws astride the rail and the wire spring that closes them.
   const wood = new T.MeshStandardMaterial({ color: '#a98a5c', roughness: .7 })
   const wire = new T.MeshStandardMaterial({ color: '#6d6a62', roughness: .4, metalness: .8 })
-  const jaw = new RoundedBoxGeometry(.007, .076, .011, 2, .002)
-  for (const [z, lean] of [[-.085, -.12], [.095, .09]]) {
+  // One half in side view, its flat face at x 0: a narrow jaw, the seat for the spring and a tapered grip.
+  const half = new T.Shape([[0, -.037], [.0045, -.037], [.0072, -.02], [.0072, .004], [.004, .0085], [.004, .0135], [.0072, .018], [.0046, .038], [.0012, .038], [0, .03]].map(([x, y]) => new T.Vector2(x, y)))
+  const jaw = new T.ExtrudeGeometry(half, { depth: .0092, bevelSize: .0006, bevelThickness: .0006, bevelSegments: 1 }).translate(0, 0, -.0046)
+  for (const [z, lean, turn] of [[-.085, -.12, .1], [.095, .09, -.16]]) {
     const peg = new T.Group()
     for (const s of [-1, 1]) {
-      const half = new T.Mesh(jaw, wood)
-      half.position.set(s * .016, .025, 0); half.rotation.z = s * .27
-      half.castShadow = true
-      peg.add(half)
+      const piece = new T.Mesh(jaw, wood)
+      piece.position.set(s * .0134, .03, 0); piece.rotation.set(0, s > 0 ? 0 : Math.PI, s * .275)
+      piece.castShadow = true
+      peg.add(piece)
+      // The spring's legs lie along the outer faces.
+      rod(peg, [s * .0175, .043, .0058], [s * .0229, .023, .0058], .001, wire, 6)
+      rod(peg, [s * .0175, .043, -.0058], [s * .0175, .043, .0058], .001, wire, 6)
     }
-    const coil = new T.Mesh(new T.TorusGeometry(.0065, .0016, 6, 14), wire)
-    coil.position.set(0, .037, .0065)
-    rod(peg, [-.014, .037, .0065], [.014, .037, .0065], .0013, wire, 6)
-    peg.add(coil)
-    peg.position.z = z; peg.rotation.x = lean
+    // Its coil, wound round a pin between the halves.
+    for (let turnAt = 0; turnAt < 3; turnAt++) {
+      const coil = new T.Mesh(new T.TorusGeometry(.0055, .0009, 6, 16), wire)
+      coil.position.set(0, .043, -.0026 + turnAt * .0026)
+      peg.add(coil)
+    }
+    rod(peg, [-.0175, .043, -.0058], [.0175, .043, -.0058], .001, wire, 6)
+    peg.position.z = z; peg.rotation.set(lean, turn, 0)
     g.add(peg)
   }
   g.position.set(-.94, .8, .02)
   return g
+}
+
+// Gives a sheet its thickness: two faces half of it to either side and a band round the four edges.
+function thickened(sheet: T.PlaneGeometry, nx: number, ny: number, thick: number) {
+  const p = sheet.attributes.position, n = sheet.attributes.normal, uv = sheet.attributes.uv
+  const at: number[] = [], st: number[] = [], index: number[] = [], count = p.count
+  for (const way of [1, -1]) for (let i = 0; i < count; i++) {
+    const k = way * thick / 2
+    at.push(p.getX(i) + n.getX(i) * k, p.getY(i) + n.getY(i) * k, p.getZ(i) + n.getZ(i) * k)
+    st.push(uv.getX(i), uv.getY(i))
+  }
+  const face = sheet.index!.array
+  for (let i = 0; i < face.length; i += 3) {
+    index.push(face[i], face[i + 1], face[i + 2])
+    index.push(face[i] + count, face[i + 2] + count, face[i + 1] + count)
+  }
+  // Round the outline: along the first row, down the last column, back along the last row, up the first.
+  const rim: number[] = [], row = nx + 1
+  for (let i = 0; i < nx; i++) rim.push(i)
+  for (let j = 0; j < ny; j++) rim.push(j * row + nx)
+  for (let i = nx; i > 0; i--) rim.push(ny * row + i)
+  for (let j = ny; j > 0; j--) rim.push(j * row)
+  rim.forEach((a, i) => {
+    const b = rim[(i + 1) % rim.length]
+    index.push(a, a + count, b, b, a + count, b + count)
+  })
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(st, 2))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return geo
 }

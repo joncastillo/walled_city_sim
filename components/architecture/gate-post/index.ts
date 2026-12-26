@@ -101,11 +101,20 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     const long = .03 + q() * .1, run = new T.Mesh(new T.PlaneGeometry(.005 + q() * .004, long), weep)
     run.position.set(x, y - long / 2 - .004, .0708); o.add(run)
   }
-  // Splintered bites out of the leading edges, deepest at barrow height.
+  // Ragged chips knocked from the leading edges, deepest at barrow height: each lies flat on the face, showing
+  // dull timber-brown ground inside a darker broken rim.
+  const core = new T.MeshStandardMaterial({ color: '#6e5038', roughness: .95 })
+  const rim = new T.MeshStandardMaterial({ color: '#3a2316', roughness: .9 })
   for (let i = 0; i < 34; i++) {
-    const bite = new T.Mesh(new T.TetrahedronGeometry(.006 + q() * q() * .014, 0), i % 3 ? dark : nail)
-    bite.position.set((i % 2 ? .099 : -.099), .1 + q() * q() * (height - .2), .066)
-    bite.scale.set(.6, 1.8 + q() * 2, .5); bite.rotation.set(q(), q(), q() * .6); o.add(bite)
+    const wide = .004 + q() * q() * .008, long = wide * (1.4 + q() * 2.2), side = i % 2 ? 1 : -1
+    const y = .1 + q() * q() * (height - .2), ragged = Array.from({ length: 9 }, () => .5 + q() * .5)
+    for (const [k, z, m] of [[1, .0719, rim], [.8, .0723, core]] as const) {
+      if (m === core && i % 3 === 0) continue
+      const shape = new T.Shape(ragged.map((d, n) => new T.Vector2(Math.cos(n / 9 * Math.PI * 2) * wide * d * k, Math.sin(n / 9 * Math.PI * 2) * long * d * k)))
+      const chip = new T.Mesh(new T.ShapeGeometry(shape), m)
+      // Overlapping chips are stepped apart so no two share a plane.
+      chip.position.set(side * (.0995 - wide), y, z + i * .000008); o.add(chip)
+    }
   }
   slab(-.12, .045, .15, 0, dark)
   slab(.122, .055, .12, -.02, dark)
@@ -250,7 +259,16 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   const paving = new T.PlaneGeometry(1.9, .9, 90, 44).rotateX(-Math.PI / 2), v = paving.attributes.position
   for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i); v.setY(i, Math.sin(x * 23 + z * 17) * Math.sin(x * 9 - z * 29) * .006 + (r() - .5) * .004) }
   paving.computeVertexNormals()
-  const wet = new T.Mesh(paving, new T.MeshStandardMaterial({ color: '#3a3836', roughness: .75, roughnessMap: pools, metalness: .25, transparent: true, opacity: .55, depthWrite: false }))
+  // The damp dies away in ragged blots, so no straight edge shows on the floor.
+  const fade = canvasMap(256, 128, c => {
+    const q = random(seed + 43); c.fillStyle = '#000'; c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 260; i++) {
+      const x = 40 + q() * 176, y = 30 + q() * 68, R = 8 + q() * 20, f = c.createRadialGradient(x, y, 0, x, y, R)
+      f.addColorStop(0, 'rgba(255,255,255,.5)'); f.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = f; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+  })
+  fade.colorSpace = T.NoColorSpace
+  const wet = new T.Mesh(paving, new T.MeshStandardMaterial({ color: '#3a3836', roughness: .75, roughnessMap: pools, alphaMap: fade, metalness: .25, transparent: true, opacity: .6, depthWrite: false }))
   wet.position.set(-.2, .008, .44); o.add(wet)
 }
 

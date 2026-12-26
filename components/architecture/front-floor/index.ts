@@ -27,8 +27,9 @@ function sheet(color: string, rough = .8, metal = .15) {
 
 let stain: T.Material | undefined
 // Thin runs of rust and damp on a face at depth z, hanging from height top. They stand clear of the face, and fade
-// out toward their feet and edges, so they read as stain and not as anything hung there.
-export function weeps(g: T.Object3D, x0: number, x1: number, top: number, long: number, z: number, seed: number, count = 14) {
+// out toward their feet and edges, so they read as stain and not as anything hung there. `soft` also fades in that
+// share of each run at its head, for a run that starts in the open rather than under a sill or ledge.
+export function weeps(g: T.Object3D, x0: number, x1: number, top: number, long: number, z: number, seed: number, count = 14, soft = 0) {
   const r = random(seed), tint = new T.Color()
   stain ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, transparent: true, depthWrite: false })
   for (let i = 0; i < count; i++) {
@@ -38,7 +39,7 @@ export function weeps(g: T.Object3D, x0: number, x1: number, top: number, long: 
     const colors: number[] = []
     for (let k = 0; k < at.count; k++) {
       const down = .5 - at.getY(k) / h, edge = Math.abs(at.getX(k)) > w / 4
-      colors.push(tint.r, tint.g, tint.b, edge ? 0 : .7 * (1 - down) ** .8)
+      colors.push(tint.r, tint.g, tint.b, edge ? 0 : .7 * (1 - down) ** .8 * (soft ? Math.min(1, down / soft) : 1))
       // A run wanders as it falls.
       at.setX(k, at.getX(k) + Math.sin(down * 5 + i) * w * .25 * down)
     }

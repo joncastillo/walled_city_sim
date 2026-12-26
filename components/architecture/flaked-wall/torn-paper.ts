@@ -56,10 +56,12 @@ function ragged(r: () => number, deep: number) {
   return (t: number) => deep * (at(coarse, t) * 1.3 + at(fine, t) * .3 + (bite < .4 ? Math.max(0, 1 - Math.abs(t - where) * 6) * 2 : 0))
 }
 
-export function tornPaper(o: T.Object3D, seed: number) {
+// 'ground' is how high the wall itself stands at a point.
+export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: number) => number = () => 0) {
   const r = random(seed), STEP = .0009, CELL = .006, COLS = 200, ROWS = 260
   // How high the pasted layers already stand, so each new sheet goes over them and none pass through.
   const stack = new Float32Array(COLS * ROWS)
+  for (let k = 0; k < ROWS; k++) for (let i = 0; i < COLS; i++) stack[k * COLS + i] = ground((i - COLS / 2) * CELL, (k - ROWS / 2) * CELL)
   const cell = (x: number, y: number) => [Math.round(x / CELL) + COLS / 2, Math.round(y / CELL) + ROWS / 2] as const
   const reach = (x: number, y: number, radius: number, raise?: number) => {
     const [i, k] = cell(x, y), n = Math.ceil(radius / CELL)

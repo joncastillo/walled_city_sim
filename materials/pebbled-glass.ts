@@ -79,7 +79,7 @@ function backRoom(r: () => number, warm: number) {
 }
 
 // Dirt on the lane face of one pane. The same marks are drawn in their own tones for colour and in white for dullness.
-function dirt(w: number, h: number, seed: number) {
+function dirt(w: number, h: number, seed: number, silt: number) {
   const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h
   const c = canvas.getContext('2d')!
   let s = seed
@@ -95,7 +95,7 @@ function dirt(w: number, h: number, seed: number) {
   const left = foul * (.03 + r() * r() * .4), right = foul * (.03 + r() * r() * .4)
   for (let i = 0; i < 150; i++) {
     const t = r(), deep = (left + (right - left) * t) * h
-    blot(t * w, h - r() * r() * deep, 5 + r() * w * .1, '34,27,14', (.14 + r() * .34) * (.4 + foul * .6))
+    blot(t * w, h - r() * r() * deep, 5 + r() * w * .1, '34,27,14', (.14 + r() * .34) * (.4 + foul * .6) * silt)
   }
   // Grime that a cloth never reaches, along the putty and into the corners.
   for (let i = 0; i < 150; i++) {
@@ -129,14 +129,14 @@ function dirt(w: number, h: number, seed: number) {
 }
 
 /** One pane, of the given size in metres. `warm` is the lamp behind it, `lift` its own light. A crack runs through
- *  the point given as fractions of the pane from its top left corner. */
-export function pebbled(r: () => number, warm: number, lift: number, width = .27, height = .3, crack?: [number, number]) {
+ *  the point given as fractions of the pane from its top left corner. `silt` scales the grime banked along the foot. */
+export function pebbled(r: () => number, warm: number, lift: number, width = .27, height = .3, crack?: [number, number], silt = 1) {
   const field = crinkles()
   const ox = Math.floor(r() * SIZE), oy = Math.floor(r() * SIZE)
   const W = Math.min(448, Math.round(width * 900)), H = Math.min(448, Math.round(height * 900))
   const room = backRoom(r, warm)
   const seed = Math.floor(r() * 4294967296)
-  const marks = dirt(W, H, seed)
+  const marks = dirt(W, H, seed, silt)
   const map = canvasMap(W, H, c => {
     const image = c.createImageData(W, H)
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

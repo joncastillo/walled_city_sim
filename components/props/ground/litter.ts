@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../engine/objects'
 import { lightGraphics } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
-import { noise, stone, wad } from '.'
+import { noise, stone } from '.'
 
 // Litter: folded paper, crimped wrappers, film, torn card, dented tins, bottles and grit, and the drifts they
 // lie in. Invented wrappers and papers; no real brand or copied print. Metres, floor at y = 0.
@@ -15,11 +15,13 @@ type Lie = 'soft' | 'hard' | 'loose'
 
 // ---- Sheets ----
 
-type Fold = { cuts?: number, crumple: number, folds: number, lift: number, torn?: number, crimp?: boolean }
+type Fold = { cuts?: number, crumple: number, folds: number, lift: number, torn?: number, crimp?: boolean, creases?: number, relief?: number }
 
 // A sheet w by d, its edges torn, ridged where it was crushed and turned up along straight folds. The folds
-// turn the paper about a line without stretching it, so flaps stand off the floor as real ones do.
-export function crumpledSheet(w: number, d: number, r: Rand, { cuts = 10, crumple, folds, lift, torn = .2, crimp = false }: Fold) {
+// turn the paper about a line without stretching it, so flaps stand off the floor as real ones do. `creases`
+// bends it back and forth along lines right across it, as a sheet that was balled up and has half opened;
+// it is then pressed down to stand no higher than `relief`.
+export function crumpledSheet(w: number, d: number, r: Rand, { cuts = 10, crumple, folds, lift, torn = .2, crimp = false, creases = 0, relief = .03 }: Fold) {
   const n = lightGraphics ? Math.max(4, Math.round(cuts * .6)) : cuts
   const geo = new T.PlaneGeometry(1, 1, n, n)
   geo.rotateX(-Math.PI / 2)
@@ -46,6 +48,22 @@ export function crumpledSheet(w: number, d: number, r: Rand, { cuts = 10, crumpl
     y = y * crumple * .55 + (noise(x * 70 + s, z * 70) - .5) * crumple * .3
     if (seal) y = y * .2 + (Math.round((v + .5) * n) % 2) * .0022
     p.setXYZ(i, x, y, z)
+  }
+  for (let f = 0; f < creases; f++) {
+    const a = r() * Math.PI, nx = Math.cos(a), nz = Math.sin(a), at = (r() - .5) * .7 * Math.min(w, d)
+    const turn = (f % 2 ? 1 : -1) * (.3 + r() * .65), c = Math.cos(turn), q = Math.sin(turn)
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), over = x * nx + z * nz - at
+      if (over <= 0) continue
+      const move = over * c - y * q - over
+      p.setXYZ(i, x + nx * move, over * q + y * c, z + nz * move)
+    }
+  }
+  if (creases) {
+    let low = Infinity, top = -Infinity
+    for (let i = 0; i < p.count; i++) { low = Math.min(low, p.getY(i)); top = Math.max(top, p.getY(i)) }
+    const press = Math.min(1, relief / (top - low))
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * press)
   }
   for (let f = 0; f < folds; f++) {
     const a = r() * Math.PI * 2, nx = Math.cos(a), nz = Math.sin(a), at = (.12 + r() * .22) * Math.min(w, d)
@@ -114,6 +132,17 @@ function soil(c: CanvasRenderingContext2D, w: number, h: number, r: Rand) {
     }
   }
   for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(32,24,14,${.15 + r() * .4})`; c.fillRect(r() * w, r() * h, .6 + r() * r() * 3, .6 + r() * r() * 2) }
+  // Soaked in from the floor: the whole print is dulled, then mud is trodden on in patches with spatter round them.
+  c.fillStyle = 'rgba(104,90,66,.2)'; c.fillRect(0, 0, w, h)
+  for (let k = 0; k < 7; k++) {
+    const x = r() * w, y = r() * h, far = 14 + r() * r() * 60, mud = c.createRadialGradient(x, y, 0, x, y, far)
+    mud.addColorStop(0, 'rgba(52,40,24,.6)'); mud.addColorStop(.6, 'rgba(58,45,28,.3)'); mud.addColorStop(1, 'rgba(58,45,28,0)')
+    c.fillStyle = mud; c.fillRect(x - far, y - far, far * 2, far * 2)
+    for (let j = 0; j < 22; j++) {
+      c.fillStyle = 'rgba(46,35,20,.32)'
+      c.beginPath(); c.arc(x + (r() - .5) * far * 2.4, y + (r() - .5) * far * 1.6, .4 + r() * r() * 2, 0, 7); c.fill()
+    }
+  }
 }
 
 function newsSkin(base: string, seed: number) {
@@ -151,8 +180,8 @@ function kraft(base: string, seed: number) {
     const r = random(seed)
     c.fillStyle = base; c.fillRect(0, 0, 256, 192)
     // The flutes show through the soaked liner.
-    for (let x = 0; x < 256; x += 9) { c.fillStyle = 'rgba(40,24,8,.16)'; c.fillRect(x, 0, 4, 192) }
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(40,26,10,.3)' : 'rgba(230,205,160,.25)'; c.fillRect(r() * 256, r() * 192, 1 + r() * 6, 1) }
+    for (let x = 0; x < 256; x += 9) { c.fillStyle = 'rgba(40,24,8,.07)'; c.fillRect(x, 0, 4, 192) }
+    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(40,26,10,.18)' : 'rgba(230,205,160,.14)'; c.fillRect(r() * 256, r() * 192, 1 + r() * 3, 1) }
     c.fillStyle = 'rgba(196,168,104,.55)'; c.fillRect(0, 70 + r() * 40, 256, 24)
     c.strokeStyle = 'rgba(120,34,24,.55)'; c.lineWidth = 5; c.strokeRect(36, 28, 90, 44)
     c.fillStyle = 'rgba(40,30,20,.5)'
@@ -176,6 +205,19 @@ function wrinkles() {
   return map
 }
 
+// Colour and roughness for a muddied gloss surface: clean where the map is pale and shiny, matt where caked.
+function muddy(seed: number) {
+  const paint = (clean: string, caked: string) => canvasMap(128, 128, c => {
+    const r = random(seed)
+    c.fillStyle = clean; c.fillRect(0, 0, 128, 128)
+    c.fillStyle = caked
+    for (let i = 0; i < 420; i++) { c.beginPath(); c.arc(r() * 128, r() ** 1.6 * 128, .5 + r() * r() * r() * 13, 0, 7); c.fill() }
+  })
+  const roughnessMap = paint('#2c2c2c', 'rgba(225,225,225,.6)')
+  roughnessMap.colorSpace = T.NoColorSpace
+  return { map: paint('#ffffff', 'rgba(150,122,84,.55)'), roughnessMap, roughness: 1 }
+}
+
 let skins: ReturnType<typeof makeSkins> | undefined
 function makeSkins() {
   // Flat facets, so every crease catches the light sharply.
@@ -189,7 +231,7 @@ function makeSkins() {
   return {
     paper: [['#a39a82', .66], ['#86734f', .7], ['#aba799', .58], ['#645539', .72]].map(([base, rough], i) => lit({ map: newsSkin(base as string, 40 + i), roughness: rough as number })),
     wrapper: printed.map(map => lit({ map, roughness: .34, metalness: .12, bumpMap: bump, bumpScale: .8 })),
-    film: [film('#b9bdbd', .12, .55), film('#a88f90', .16, .72), film('#c9c6ba', .28, 1)],
+    film: [film('#b9bdbd', .12, .55), film('#a88f90', .16, .72), film('#aaa697', .34, 1)],
     card: [lit({ map: kraft('#705537', 71), roughness: .86 }), lit({ map: kraft('#8a6e4a', 72), roughness: .8 })],
     cardEdge: lit({ roughness: .9, map: canvasMap(64, 16, c => {
       c.fillStyle = '#4a3720'; c.fillRect(0, 0, 64, 16)
@@ -203,7 +245,8 @@ function makeSkins() {
       c.fillStyle = '#d8d8d2'; c.fillRect(0, 0, 128, 128)
       for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(120,62,24,.4)' : 'rgba(40,34,26,.35)'; c.beginPath(); c.arc(r() * 128, r() * 128, .5 + r() * r() * 9, 0, 7); c.fill() }
     }) }),
-    glass: ['#2f5a3c', '#6b4418', '#7c948c'].map(color => new T.MeshStandardMaterial({ color, roughness: .07, metalness: .25, transparent: true, opacity: .78 })),
+    // Bottles off the floor: a film of dried mud dulls the glass in patches.
+    glass: ['#4a6250', '#6b4a24', '#8a968c'].map((color, i) => new T.MeshStandardMaterial({ color, metalness: .15, transparent: true, opacity: .84, ...muddy(91 + i) })),
     grit: [stone('#aaa492', .75, 31), stone('#7c735f', .6, 33)],
     bamboo: ['#8a6c40', '#948a70', '#5f5138'].map(color => new T.MeshStandardMaterial({ color, roughness: .7 })),
     butt: new T.MeshStandardMaterial({ color: '#bcb6a4', roughness: .85 }),
@@ -236,6 +279,58 @@ function laid(geo: T.BufferGeometry) {
 
 const lathe = (profile: number[][], sides: number) => new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), sides)
 
+// A ball of paper or a slumped bag: a sphere crushed in from many sides, so that it is all flat facets
+// meeting in sharp creases, then left to settle on its flat. Its underside rests on y = 0.
+function crushed(size: number, r: Rand, squat: number) {
+  let geo: T.BufferGeometry = new T.IcosahedronGeometry(size, lightGraphics ? 3 : 6)
+  geo.deleteAttribute('normal')
+  geo = mergeVertices(geo)
+  const p = geo.attributes.position, v = new T.Vector3()
+  const presses = Array.from({ length: 16 }, () => ({ n: new T.Vector3(r() - .5, r() - .5, r() - .5).normalize(), at: size * (.42 + r() * .45), deep: 1 + r() * .5 }))
+  const long = 1 + r() * .5, s = r() * 50
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    for (const { n, at, deep } of presses) {
+      const past = v.dot(n) - at
+      if (past > 0) v.addScaledVector(n, -past * deep)
+    }
+    v.multiplyScalar(1 + (noise(v.x / size * 3 + s, (v.y - v.z) / size * 3) - .5) * .35)
+    p.setXYZ(i, v.x * long, v.y * squat, v.z)
+  }
+  geo.computeBoundingBox()
+  geo.translate(0, .001 - geo.boundingBox!.min.y, 0)
+  geo.computeVertexNormals()
+  return geo
+}
+
+export function paperBall(size: number, seed: number) {
+  const g = new T.Group(), r = random(seed), papers = litterSkins().paper
+  g.add(new T.Mesh(crushed(size, r, .55 + r() * .3), papers[Math.floor(r() * papers.length)]))
+  g.userData.lie = 'loose' satisfies Lie
+  return g
+}
+
+const bagSkins = new Map<string, T.MeshStandardMaterial>()
+// A thin plastic carrier, slumped, its two handles knotted and lying out to one side.
+export function carrierBag(size: number, seed: number, tint: string) {
+  const g = new T.Group(), r = random(seed)
+  let skin = bagSkins.get(tint)
+  if (!skin) {
+    skin = litterSkins().film[2].clone()
+    skin.color.set(tint); skin.roughness = .34
+    bagSkins.set(tint, skin)
+  }
+  g.add(new T.Mesh(crushed(size, r, .5 + r() * .2), skin))
+  const turn = r() * 6.3
+  for (const side of [-1, 1]) {
+    const tail = crumpledSheet(size * 1.3, size * .42, r, { cuts: 7, crumple: .008, folds: 1, lift: .012, torn: .15, creases: 3, relief: size * .35 })
+    tail.rotateY(turn + side * .4).translate(Math.cos(turn + side * .4) * size * 1.2, size * .12, -Math.sin(turn + side * .4) * size * 1.2)
+    g.add(new T.Mesh(tail, skin))
+  }
+  g.userData.lie = 'loose' satisfies Lie
+  return g
+}
+
 export type Scrap = 'paper' | 'wrapper' | 'film' | 'card' | 'can' | 'bottle' | 'stick' | 'crumbs'
 export function scrap(kind: Scrap, seed: number) {
   const g = new T.Group(), r = random(seed), s = litterSkins()
@@ -243,11 +338,11 @@ export function scrap(kind: Scrap, seed: number) {
   const add = (geo: T.BufferGeometry, material: T.Material) => g.add(new T.Mesh(geo, material))
   // Grit has no `lie`: it stays on the floor, under whatever falls on it.
   if (kind !== 'crumbs') g.userData.lie = (kind === 'can' || kind === 'bottle' ? 'hard' : kind === 'stick' ? 'loose' : 'soft') satisfies Lie
-  if (kind === 'paper') add(crumpledSheet(.1 + r() * .15, .08 + r() * .12, r, { crumple: .007 + r() * .014, folds: 1 + Math.floor(r() * 3), lift: .012 + r() * r() * .045 }), one(s.paper))
-  else if (kind === 'wrapper') add(crumpledSheet(.11 + r() * .07, .065 + r() * .035, r, { crumple: .006 + r() * .009, folds: 1 + Math.floor(r() * 2), lift: .008 + r() * .022, torn: .05, crimp: true }), one(s.wrapper))
-  else if (kind === 'film') add(crumpledSheet(.14 + r() * .14, .11 + r() * .1, r, { crumple: .014 + r() * .016, folds: 3, lift: .015 + r() * .03, torn: .3 }), one(s.film))
+  if (kind === 'paper') add(crumpledSheet(.11 + r() * .16, .09 + r() * .13, r, { cuts: 14, crumple: .008 + r() * .012, folds: 1 + Math.floor(r() * 3), lift: .012 + r() * r() * .045, creases: 4 + Math.floor(r() * 5), relief: .012 + r() * r() * .05 }), one(s.paper))
+  else if (kind === 'wrapper') add(crumpledSheet(.11 + r() * .07, .065 + r() * .035, r, { crumple: .006 + r() * .009, folds: 1 + Math.floor(r() * 2), lift: .008 + r() * .022, torn: .05, crimp: true, creases: 2 + Math.floor(r() * 3), relief: .01 + r() * .018 }), one(s.wrapper))
+  else if (kind === 'film') add(crumpledSheet(.14 + r() * .14, .11 + r() * .1, r, { crumple: .014 + r() * .016, folds: 3, lift: .012 + r() * .018, torn: .14, creases: 6, relief: .014 + r() * .022 }), one(s.film))
   else if (kind === 'card') {
-    const { face, edge } = slabOf(crumpledSheet(.15 + r() * .18, .11 + r() * .12, r, { cuts: 7, crumple: .003, folds: 1, lift: .006 + r() * .016, torn: .16 }), .0042)
+    const { face, edge } = slabOf(crumpledSheet(.15 + r() * .18, .11 + r() * .12, r, { cuts: 7, crumple: .003, folds: 1, lift: .006 + r() * .016, torn: .16, creases: 2, relief: .006 + r() * .012 }), .0042)
     add(face, one(s.card))
     add(edge, s.cardEdge)
   } else if (kind === 'can') {
@@ -366,7 +461,7 @@ export function settle(pile: T.Group, high = .045) {
 }
 
 // A drift of litter over wide x long metres, thickest toward -X (put that side against a wall). `size` scales
-// every piece; `wads` adds that many balls of paper and bags in these tints.
+// every piece; `wads` adds that many balls of paper and carrier bags, the bags in these tints.
 export function litterDrift(wide: number, long: number, count: number, seed: number, { size = 1, wads = 0, tints = ['#837f72', '#5f5a4c', '#76684c', '#424750'] } = {}) {
   const g = new T.Group(), r = random(seed)
   const kinds: Scrap[] = ['paper', 'paper', 'paper', 'paper', 'paper', 'wrapper', 'wrapper', 'wrapper', 'film', 'film', 'card', 'stick', 'stick', 'crumbs', 'crumbs', 'crumbs', 'crumbs', 'crumbs']
@@ -385,9 +480,8 @@ export function litterDrift(wide: number, long: number, count: number, seed: num
   pieces.sort((a, b) => Number(b.userData.lie === 'hard') - Number(a.userData.lie === 'hard'))
   for (const thing of pieces) place(thing, -wide / 2 + r() ** 1.7 * wide, (r() - .5) * long * (.8 + r() * .2), .001)
   for (let k = 0; k < wads; k++) {
-    const ball = wad(.022 + r() * .032, tints[k % tints.length], seed * 10 + k, k % 4 === 0)
-    ball.userData.lie = 'loose' satisfies Lie
-    ball.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { flatShading: true }) })
+    const size = .024 + r() * .026
+    const ball = k % 3 ? paperBall(size, seed * 10 + k) : carrierBag(size * 1.25, seed * 10 + k, tints[k % tints.length])
     place(ball, -wide / 2 + .05 + r() * r() * wide * .7, (r() - .5) * long * .9, .001)
   }
   return settle(g)

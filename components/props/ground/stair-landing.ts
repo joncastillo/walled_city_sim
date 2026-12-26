@@ -3,13 +3,13 @@ import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { lump, stone } from './index'
 import { stoneNosing } from './nosing'
+import { laidMosaic, mosaicBed } from './laid-mosaic'
 
 // The foot of a stair in a doorway, not part of the road (P22): a raised mosaic landing with a grooved
 // stone nosing toward the lane, a dark sill, and the next mosaic tread behind. Origin on the floor at the
 // middle of the front edge; the stair climbs toward +X and its width runs along Z.
 // Pass full = false for the landing alone, without the sill and the tread above it.
-// 'laid' draws the tiles as hands set them and years left them: sheets out of line with each other, no two tiles
-// quite square, some lost to the mortar and a patch made good with whatever came to hand.
+// 'laid' sets the tiles one by one in relief, worn, cracked and mended (laid-mosaic.ts).
 export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true, laid = false) {
   const g = new T.Group()
   const mosaic = (cols: number, rows: number, nosing: number, seed: number) => {
@@ -19,46 +19,7 @@ export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true, l
       c.fillStyle = '#57523f'; c.fillRect(0, 0, w, h)
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         c.fillStyle = tones[Math.floor(r() * (r() < .84 ? 5 : 8))]
-        if (!laid) { c.fillRect(nosing + x * 24 + 2 + r(), y * 24 + 2 + r(), 20, 20); continue }
-        // Each pasted sheet of tiles sits a little off from the next, and wanders along its run.
-        const sheet = Math.floor(x / 9) * 7 + Math.floor(y / 9) * 3
-        const at = [nosing + x * 24 + 12 + 3.2 * Math.sin(sheet * 2.3) + 1.6 * Math.sin(y * .7 + sheet) + (r() - .5) * 3,
-          y * 24 + 12 + 3.2 * Math.cos(sheet * 1.7) + 1.6 * Math.sin(x * .55 + sheet) + (r() - .5) * 3]
-        const lost = r() < .022 || Math.hypot(x - cols * .62, (y - rows * .3) * 1.4) < 2.6 + r() * 1.2
-        const patched = Math.hypot(x - cols * .3, y - rows * .72) < 3.4 + r()
-        // A gap shows the cement bed, filled out to its neighbours.
-        if (lost) { c.fillStyle = r() < .5 ? '#77705d' : '#645d4b'; c.fillRect(at[0] - 13, at[1] - 13, 26, 26); continue }
-        if (patched) c.fillStyle = ['#7d4436', '#8e5a44', '#6f3c30'][Math.floor(r() * 3)]
-        c.save()
-        c.translate(at[0], at[1])
-        c.rotate((r() - .5) * (patched ? .24 : .1))
-        const half = 9 + r() * 1.6
-        c.beginPath()
-        // A corner knocked off here and there.
-        const bite = r() < .12 ? 5 + r() * 7 : 0
-        c.moveTo(-half + bite, -half); c.lineTo(half, -half); c.lineTo(half, half); c.lineTo(-half, half); c.lineTo(-half, -half + bite); c.closePath()
-        c.fill()
-        if (r() < .06) { c.strokeStyle = '#3c3627'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-half, (r() - .5) * half); c.lineTo(half, (r() - .5) * half); c.stroke() }
-        c.restore()
-      }
-      // Years of feet: a rubbed pale way through from the door, dirt packed along every edge, old mop streaks.
-      if (laid) {
-        const way = c.createLinearGradient(0, 0, 0, h)
-        for (const [at, a] of [[0, .45], [.16, .14], [.3, 0], [.42, 0], [.55, -.16], [.68, 0], [.86, .18], [1, .5]]) way.addColorStop(at, a < 0 ? `rgba(196,186,158,${-a})` : `rgba(24,19,9,${a})`)
-        c.fillStyle = way; c.fillRect(nosing, 0, w - nosing, h)
-        const back = c.createLinearGradient(w, 0, w * .72, 0)
-        back.addColorStop(0, 'rgba(22,18,8,.75)'); back.addColorStop(1, 'rgba(22,18,8,0)')
-        c.fillStyle = back; c.fillRect(nosing, 0, w - nosing, h)
-        // A crack run across the bed, and a cement mend with a ragged edge.
-        c.strokeStyle = 'rgba(20,16,8,.8)'; c.lineWidth = 2.4; c.beginPath()
-        let cy = h * .42
-        c.moveTo(nosing, cy)
-        for (let x = nosing; x < w; x += 14) c.lineTo(x, cy += (r() - .45) * 22)
-        c.stroke()
-        c.fillStyle = '#7b7462'; c.beginPath()
-        for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, far = 34 + r() * 26; c.lineTo(w * .72 + Math.cos(a) * far, h * .2 + Math.sin(a) * far * 1.4) }
-        c.fill()
-        for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${r() < .5 ? '60,52,36' : '170,162,140'},.6)`; c.fillRect(w * .72 + (r() - .5) * 90, h * .2 + (r() - .5) * 120, 2, 2) }
+        c.fillRect(nosing + x * 24 + 2 + r(), y * 24 + 2 + r(), 20, 20)
       }
       if (nosing) {
         c.fillStyle = '#98958a'; c.fillRect(0, 0, nosing, h)
@@ -70,24 +31,37 @@ export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true, l
   }
   const tiled = (face: T.Texture) => new T.MeshStandardMaterial({ map: face, color: '#e6e4d8', bumpMap: face, bumpScale: 1.5, roughness: .24, metalness: .08 })
   const body = stone('#55503f', .34, 31), rows = Math.round(wide / .032)
+  // The laid landing keeps the same two meshes, which the floor's light bake counts; its top shows the mortar bed.
+  const bed = (d: number, seed: number) => ({ deep: d, wide, seed, front: .06, back: .033 })
   const tread = (x: number, y: number, d: number, nosing: number, seed: number) => {
     box(g, [x + d / 2, y / 2 - .005, 0], [d, y, wide], body)
-    const top = new T.Mesh(new T.PlaneGeometry(d, wide), tiled(mosaic(Math.round((d - (nosing ? .06 : 0)) / .032), rows, nosing, seed)))
+    const cols = Math.round((d - (nosing ? .06 : 0)) / .032)
+    const face = laid && nosing ? canvasMap(nosing + cols * 24, rows * 24, c => mosaicBed(c, nosing + cols * 24, rows * 24, bed(d, seed))) : mosaic(cols, rows, nosing, seed)
+    const material = tiled(face)
+    if (laid && nosing) material.roughness = .7
+    const top = new T.Mesh(new T.PlaneGeometry(d, wide), material)
     top.rotation.x = -Math.PI / 2; top.position.set(x + d / 2, y + .001, 0)
     g.add(top)
+    if (!laid || !nosing) return
+    const tiles = laidMosaic(bed(d, seed))
+    tiles.position.set(x + d / 2, y + .001, 0)
+    g.add(tiles)
   }
   tread(0, rise, deep, 56, 211)
   // The nosing faces the lane, -X.
-  const edge = stoneNosing(wide, 57)
+  // Feet grind the ribs down where they also dull the tiles.
+  const edge = stoneNosing(wide, 57, undefined, laid ? wide * .05 : undefined)
   edge.rotation.y = -Math.PI / 2
   edge.position.set(.002, rise + .002, 0)
+  // Old stone at a street door, greyed by wet shoes.
+  if (laid) edge.traverse(o => { if (o instanceof T.Mesh) o.material.color.set('#b7b09e') })
   g.add(edge)
   if (laid) {
     // Grit and crumbs swept into the back and the two ends.
     const r = random(83), crumbs = new T.Group(), dirt = new T.MeshStandardMaterial({ color: '#4a4334', roughness: .75 })
     for (let i = 0; i < 220; i++) {
-      const s = .003 + r() ** 3 * .013, end = i % 3, bit = lump(s, s * .7, s, 900 + i % 40, dirt)
-      bit.position.set(end ? .07 + r() * (deep - .08) : deep - r() ** 2 * .07, rise, end ? (end === 1 ? 1 : -1) * (wide / 2 - r() ** 2 * .09) : (r() - .5) * wide)
+      const s = .0015 + r() ** 3 * .008, end = i % 3, bit = lump(s, s * .7, s, 900 + i % 40, dirt)
+      bit.position.set(end ? .07 + r() * (deep - .11) : deep - .038 - r() ** 2 * .06, rise + .0035, end ? (end === 1 ? 1 : -1) * (wide / 2 - r() ** 2 * .09) : (r() - .5) * wide)
       crumbs.add(bit)
     }
     crumbs.traverse(o => { o.userData.excludeFromBake = true })

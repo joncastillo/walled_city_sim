@@ -2,7 +2,8 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { headHigh, headPaint, headWide, piercedPlate } from './pierced-head'
+import { headHigh, headPaint, headWide, piercedBeads, piercedPlate } from './pierced-head'
+import { gateLock } from './gate-lock'
 
 // A pleated steel gate that folds sideways along a top rail, with a band of cut diamonds along the head
 // (study-14: the gate behind the standpipe; study-4: the shuttered doors). Same frame as rollerShutter:
@@ -71,7 +72,7 @@ function leafPaint(count: number, p10: boolean, head: number) {
     }
     // Thrown-up mud and rot at the foot.
     const foot = c.createLinearGradient(0, high * .72, 0, high)
-    foot.addColorStop(0, 'rgba(40,24,12,0)'); foot.addColorStop(.7, 'rgba(52,30,14,.55)'); foot.addColorStop(1, 'rgba(16,10,6,.92)')
+    foot.addColorStop(0, 'rgba(40,24,12,0)'); foot.addColorStop(.7, p10 ? 'rgba(96,66,40,.42)' : 'rgba(52,30,14,.55)'); foot.addColorStop(1, p10 ? 'rgba(62,46,32,.82)' : 'rgba(16,10,6,.92)')
     c.fillStyle = foot; c.fillRect(0, high * .72, wide * count, high * .28)
     for (let k = 0; k < 2600; k++) {
       const up = r() * r() * r()
@@ -146,7 +147,11 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   const acrossZ = (i: number, t: number) => z - span / 2 + folded * (i + t) / count
   const depthX = (i: number, t: number, d: number) => x0 - side * (out(i, t) + d)
   const pos: number[] = [], uv: number[] = [], shade: number[] = [], idx: number[] = []
-  const strip = (i: number, points: Point[], from: number, to: number) => points.forEach(([t, d, tone], k) => {
+  // On the P10 gate the back of each fold sits in its own shadow and neighbouring leaves turn to the light
+  // differently, so the zigzag reads from straight on.
+  const fold = (i: number, t: number) => p10 ? (.5 + .65 * out(i, t) / swing) * (i % 2 ? .78 : 1.16) : 1
+  const strip = (i: number, points: Point[], from: number, to: number) => points.forEach(([t, d, press], k) => {
+    const tone = press * fold(i, t)
     const zz = acrossZ(i, t), xx = depthX(i, t, d)
     pos.push(xx, from, zz, xx, to, zz)
     uv.push((i + t) / count, (from - lo) / (hi - lo), (i + t) / count, (to - lo) / (hi - lo))
@@ -175,21 +180,26 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   const roll = new T.MeshStandardMaterial({ color: '#46494c', roughness: .44, metalness: .5 })
   if (p10) {
     // The stars are cut through the head of every leaf, so the dark of the shop shows in them.
-    const thick = .0025, plate = piercedPlate(thick)
+    const thick = .0025, plate = piercedPlate(thick), beads = piercedBeads()
     for (let i = 0; i < count; i++) {
-      const face = plate.clone(), p = face.attributes.position, st = face.attributes.uv, tone = new Float32Array(p.count * 3).fill(1)
-      for (let k = 0; k < p.count; k++) {
-        const t = .1 + .8 * p.getX(k) / headWide, y = neck + (hi - neck) * p.getY(k) / headHigh
-        st.setXY(k, (i + t) / count, (y - lo) / (hi - lo))
-        p.setXYZ(k, depthX(i, t, .015 - thick + p.getZ(k)), y, acrossZ(i, t))
+      // The cut plate, then the raised moulding pressed round each square of it.
+      for (const [shape, back] of [[plate, .015 - thick], [beads, .0154]] as const) {
+        const face = shape.clone(), p = face.attributes.position, st = face.attributes.uv, tones = new Float32Array(p.count * 3)
+        for (let k = 0; k < p.count; k++) {
+          const t = .1 + .8 * p.getX(k) / headWide, y = neck + (hi - neck) * p.getY(k) / headHigh
+          st.setXY(k, (i + t) / count, (y - lo) / (hi - lo))
+          tones.fill(fold(i, t), k * 3, k * 3 + 3)
+          p.setXYZ(k, depthX(i, t, back + p.getZ(k)), y, acrossZ(i, t))
+        }
+        face.setAttribute('color', new T.BufferAttribute(tones, 3))
+        face.computeVertexNormals()
+        g.add(new T.Mesh(face, enamel))
       }
-      face.setAttribute('color', new T.BufferAttribute(tone, 3))
-      face.computeVertexNormals()
-      g.add(new T.Mesh(face, enamel))
       // A pressed lip closes the step between the beaded leaf and the flat head.
       rod(g, [depthX(i, .08, .0125), neck, acrossZ(i, .08)], [depthX(i, .92, .0125), neck, acrossZ(i, .92)], .004, roll, 8)
     }
     plate.dispose()
+    beads.dispose()
   } else {
     // The other gates have one raised flower plate over another down the head of each leaf.
     const rosettes = piercedPlates(4)
@@ -225,6 +235,13 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   if (!p10) box(g, [x0 - side * .004, height - .255, z], [.04, .022, span + .02], dark)
   box(g, [x0, .026, z], [.046, .052, width - .04], dark)
   for (const e of [-1, 1]) box(g, [x0 + side * .012, height / 2, z + e * (width / 2 - .02)], [.072, height, .04], dark)
+  if (p10) {
+    // The jambs and head track are folded angle, not solid bar: a rubbed lip stands on each, and the track
+    // hangs a flange over the heads of the leaves.
+    for (const e of [-1, 1]) box(g, [x0 - side * .0272, height / 2, z + e * (width / 2 - .036)], [.006, height - .15, .006], roll)
+    box(g, [x0 - side * .04, height - .067, z], [.021, .006, width - .085], dark)
+    box(g, [x0 - side * .0485, height - .0765, z], [.004, .012, width - .085], roll)
+  }
   // Oil, grit and scraps lie along the runner where nobody can sweep.
   const spill = canvasMap(64, 512, c => {
     const r = random(318)
@@ -233,7 +250,13 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
       blot.addColorStop(0, 'rgba(16,11,6,.5)'); blot.addColorStop(1, 'rgba(16,11,6,0)')
       c.fillStyle = blot; c.fillRect(x - size, y - size, size * 2, size * 2)
     }
-    for (let i = 0; i < 46; i++) { c.fillStyle = ['#8d8168', '#6b4a2c', '#b9b29c', '#4c5236'][i % 4]; c.fillRect(32 + (r() - .5) * 24, 16 + r() * 480, 1 + r() * 5, 1 + r() * 4) }
+    for (let i = 0; i < 46; i++) {
+      c.fillStyle = (p10 ? ['#5c5342', '#4e3622', '#78715f', '#3a3e2a'] : ['#8d8168', '#6b4a2c', '#b9b29c', '#4c5236'])[i % 4]
+      const x = 32 + (r() - .5) * 24, y = 16 + r() * 480, w = 1 + r() * 5, h = 1 + r() * 4
+      if (!p10) { c.fillRect(x, y, w, h); continue }
+      // Torn scraps, not tidy squares.
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y + h * r()); c.lineTo(x + w * r(), y + h); c.lineTo(x - w * .3 * r(), y + h * r()); c.fill()
+    }
   })
   const runner = new T.Mesh(new T.PlaneGeometry(.26, width), new T.MeshStandardMaterial({ map: spill, transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }))
   runner.rotation.x = -Math.PI / 2
@@ -241,32 +264,15 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   g.add(runner)
   // Rivet heads fix the frame: down both jambs and along the head and foot.
   const rivet = new T.SphereGeometry(.0085, 8, 6)
-  const fix = (y: number, zz: number, x: number) => { const head = new T.Mesh(rivet, steel); head.position.set(x, y, zz); g.add(head) }
+  const fix = (y: number, zz: number, x: number) => { const head = new T.Mesh(rivet, p10 ? roll : steel); head.position.set(x, y, zz); g.add(head) }
   for (const e of [-1, 1]) for (let y = .16; y < height - .1; y += .23) fix(y, z + e * (width / 2 - .02), x0 - side * .025)
   for (let k = 0; k <= 6; k++) for (const [y, out] of [[height - .04, .03], [.026, .024]]) fix(y, z - width / 2 + .06 + (width - .12) * k / 6, x0 - side * out)
   // Rollers on the head rail and a latch bar at the leading edge.
   for (let k = 0; k < 4; k++) rod(g, [x0, height - .04, z - span / 2 + folded * (k + .5) / 4], [x0 + side * .01, height - .04, z - span / 2 + folded * (k + .5) / 4], .012, steel, 10)
   const edge = z - span / 2 + folded
   if (p10) {
-    // Lock bar with keeps and a padlocked hasp on the leading leaves.
-    const bar = aged('#3c3e3a'), bright = new T.MeshStandardMaterial({ color: '#c6cbd6', roughness: .3, metalness: .7 }), x = x0 - side * .048, zz = z - span / 2 + .2
-    rod(g, [x, .32, zz], [x, 1.2, zz], .011, bar, 8)
-    for (const y of [.36, .62, .88, 1.14]) box(g, [x + side * .012, y, zz], [.03, .035, .05], bar)
-    const screw = (y: number, at: number) => rod(g, [x - side * .011, y, at], [x - side * .016, y, at], .0055, steel, 8)
-    box(g, [x, 1.25, zz - .02], [.024, .05, .13], bar)
-    for (const dz of [-.07, .03]) screw(1.25, zz + dz)
-    // Knobs and the hasp are rubbed bright by hands.
-    for (const [y, len] of [[1.25, .1], [.88, .06], [.55, .05]]) rod(g, [x - side * .03, y, zz - len / 2], [x - side * .03, y, zz + len / 2], .009, bright, 8)
-    box(g, [x - side * .012, 1.2, zz + .02], [.022, .06, .045], bar)
-    // A brass padlock hangs through the hasp.
-    const brass = new T.MeshStandardMaterial({ color: '#8d7538', roughness: .42, metalness: .75 })
-    const shackle = new T.Mesh(new T.TorusGeometry(.019, .0045, 8, 16, Math.PI), bright)
-    shackle.position.set(x - side * .034, 1.135, zz + .02)
-    shackle.rotation.y = Math.PI / 2
-    g.add(shackle)
-    for (const dz of [-.019, .019]) rod(g, [x - side * .034, 1.105, zz + .02 + dz], [x - side * .034, 1.137, zz + .02 + dz], .0045, bright, 8)
-    box(g, [x - side * .034, 1.078, zz + .02], [.022, .058, .056], brass)
-    rod(g, [x - side * .045, 1.07, zz + .02], [x - side * .046, 1.07, zz + .02], .0055, '#17140f', 10)
+    // Drop bolt, hasp and padlock on the leading leaves.
+    gateLock(g, side, x0, z - span / 2 + .2)
     // Each leaf is rolled round at its outer fold, so it catches a line of light.
     for (let i = 1; i < count; i += 2)
       rod(g, [x0 - side * swing, lo, z - span / 2 + folded * i / count], [x0 - side * swing, neck - .006, z - span / 2 + folded * i / count], .0085, roll, 10)
@@ -278,7 +284,7 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
       run.rotation.y = -side * Math.PI / 2
       run.position.set(x0 - side * (swing + .0095), neck - .008 - long / 2, z - span / 2 + folded * i / count + (r() - .5) * leaf * .5)
       g.add(run)
-      if (i % 2) for (const y of [.2, .98, neck - .06]) rod(g, [x0 - side * (swing + .008), y, z - span / 2 + folded * i / count], [x0 - side * (swing + .0125), y, z - span / 2 + folded * i / count], .0055, steel, 8)
+      if (i % 2) for (const y of [.2, .98, neck - .06]) rod(g, [x0 - side * (swing + .008), y, z - span / 2 + folded * i / count], [x0 - side * (swing + .0125), y, z - span / 2 + folded * i / count], .0055, roll, 8)
     }
     // The dirt banked along the bottom track.
     const grit = new T.MeshStandardMaterial({ color: '#4a3e32', roughness: .95 }), crumb = new T.IcosahedronGeometry(1, 0)

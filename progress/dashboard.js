@@ -102,10 +102,11 @@ function clock() {
 }
 
 function helperCard(helper) {
-  const { mode, paused, online, doing } = helper
-  const light = paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
+  const { mode, paused, online, lost, doing } = helper
+  const light = lost ? 'animate-pulse bg-[#ff6b5e]' : paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
-  $('helper-state').textContent = doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
+  $('helper-state').textContent = lost ? 'Lost its connection. "' + doing.title + '" is kept for ' + helper.keeps + ' more minutes. Check the internet on that computer.'
+    : doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
     : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'

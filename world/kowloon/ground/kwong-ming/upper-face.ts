@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { railPosts } from './parapet'
 
 // What stands proud of an added storey, in an edge's frame: x along the face, -z out, y from the first floor.
 // close: the face stands over the lane, so it gets the fine parts as well.
@@ -82,17 +83,70 @@ export function outshoots(edge: T.Group, x: number, y: number, seed: number) {
   }
 }
 
-// Bedding thrown over the roof rail to air.
+// Faded stripes and checks of bought bedding, pale enough to take each piece's own colour, with its creases.
+let weave: T.Texture | undefined
+const bedding = new Map<string, T.MeshStandardMaterial>()
+function cloth(colour: string) {
+  weave ??= canvasMap(256, 256, c => {
+    const r = random(695)
+    c.fillStyle = '#e4e0d6'
+    c.fillRect(0, 0, 256, 256)
+    for (let x = 0; x < 256; x += 32) {
+      c.fillStyle = 'rgba(70,64,58,.2)'
+      c.fillRect(x, 0, 10, 256)
+      c.fillRect(x + 17, 0, 2, 256)
+      c.fillStyle = 'rgba(70,64,58,.13)'
+      c.fillRect(0, x + 6, 256, 7)
+    }
+    for (let i = 0; i < 5000; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(40,34,28,.1)' : 'rgba(255,252,244,.14)'
+      c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1)
+    }
+  })
+  if (!bedding.has(colour))
+    bedding.set(colour, new T.MeshStandardMaterial({ color: colour, map: weave, roughness: 1, side: T.DoubleSide }))
+  return bedding.get(colour)!
+}
+
+// Bedding thrown over the roof rail to air, each piece between two posts. It wraps the top pipe and falls in
+// folds that deepen toward an uneven hem, longer on the roof side than over the lane.
 export function airing(edge: T.Group, length: number, height: number, seed: number) {
-  const r = random(690 + seed)
-  for (let x = .5 + r(); x < length - .7; x += 1.2 + r() * 2) {
+  const r = random(690 + seed), posts = railPosts(length)
+  for (let k = 0; k < posts.length - 1; k++) {
+    const room = posts[k + 1] - posts[k] - .12
+    if (r() < .45 || room < .3) continue
+    const wide = Math.min(room, .34 + r() * .5), x = posts[k] + .06 + r() * (room - wide)
     // Nothing hangs longer than .62, so it stops short of the coping under the rail.
-    const wide = .3 + r() * .5, drop = Math.min(.62, .35 + r() * .5), colour = cloths[Math.floor(r() * cloths.length)]
-    for (const [z, long] of [[.1, drop], [.018, drop * .7]] as const)
-      for (let k = 0; k < 5; k++)
-        tag(box(edge, [x + (k + .5) * wide / 5, height + 1.13 - (long - (k % 3) * .04) / 2, z + (k % 2) * .014],
-          [wide / 5 + .004, long - (k % 3) * .04, .007], colour), 'lane-upper-wall')
-    tag(box(edge, [x + wide / 2, height + 1.135, .06], [wide, .02, .1], colour), 'lane-upper-wall')
+    const drop = Math.min(.62, .36 + r() * .5), short = drop * (.55 + r() * .25)
+    const phase = r() * 6.3, folds = 2 + r() * 3, skew = (r() - .5) * .05
+    const across = 20, down = 12, turn = 6, rows = down * 2 + turn
+    const position: number[] = [], uv: number[] = [], index: number[] = []
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= across; i++) {
+      const u = i / across
+      // 0 to down climbs the roof side, then round the pipe, then down over the lane.
+      const lane = j > down + turn
+      const fall = j < down ? 1 - j / down : lane ? (j - down - turn) / down : 0
+      const long = lane ? short : drop
+      const over = Math.PI * T.MathUtils.clamp((j - down) / turn, 0, 1)
+      const wave = Math.sin(u * folds * Math.PI * 2 + phase + (lane ? 2 : 0))
+      const hang = fall * (long + skew * (u - .5) * 2 + Math.sin(u * 7 + phase) * .014)
+      const out = fall ? (lane ? -1 : 1) * fall * (.012 + wave * .014) : 0
+      const px = x + u * wide + (.5 - u) * fall * .05 * wide + wave * fall * .008
+      const py = height + 1.12 + Math.sin(over) * .018 - hang
+      const pz = .06 + Math.cos(over) * .019 + out + (fall ? (lane ? -1 : 1) * Math.min(1, fall * 3) * .016 : 0)
+      position.push(px, py, pz)
+      uv.push(u * wide / .5, (j <= down ? -hang : j >= down + turn ? hang + .06 : over * .019) / .5)
+      if (i && j) {
+        const at = j * (across + 1) + i
+        index.push(at - across - 2, at - across - 1, at, at - across - 2, at, at - 1)
+      }
+    }
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    geometry.setIndex(index)
+    geometry.computeVertexNormals()
+    edge.add(tag(new T.Mesh(geometry, cloth(cloths[Math.floor(r() * cloths.length)])), 'lane-upper-wall'))
   }
 }
 

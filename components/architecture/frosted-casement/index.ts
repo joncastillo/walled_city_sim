@@ -15,11 +15,11 @@ function paintedSteel(seed: number) {
         g.addColorStop(0, tone); g.addColorStop(1, 'rgba(90,80,50,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
       }
     }
-    bloom('rgba(34,40,28,.5)', 60, 34); bloom('rgba(120,132,108,.3)', 40, 24); bloom('rgba(128,66,26,.62)', 46, 17)
+    bloom('rgba(34,40,28,.5)', 60, 34); bloom('rgba(120,132,108,.3)', 40, 24); bloom('rgba(128,66,26,.62)', 46, 17); bloom('rgba(158,166,148,.34)', 34, 15)
     // Ragged chips, mostly rust, a few down to dull primer.
     for (let i = 0; i < 300; i++) {
       const x = r() * 256, y = r() * 256, R = .4 + r() ** 4 * 3
-      c.fillStyle = i % 9 ? 'rgba(98,52,24,.8)' : 'rgba(132,134,118,.7)'; c.beginPath()
+      c.fillStyle = i % 4 ? 'rgba(98,52,24,.8)' : 'rgba(146,146,128,.75)'; c.beginPath()
       for (let k = 0; k < 7; k++) { const a = k * .9, d = R * (.35 + r()); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 1.5) }
       c.fill()
     }
@@ -85,6 +85,11 @@ function moulding(o: T.Object3D, x0: number, x1: number, section: [number, numbe
     if (z > back + .001) at.setXYZ(i, x, y - wave * .0018 - chip * .003, z - wave * .0025 - chip * .007)
   }
   geometry.computeVertexNormals()
+  const { uv, normal } = geometry.attributes
+  for (let i = 0; i < uv.count; i++) {
+    if (Math.abs(normal.getX(i)) > .7) uv.setXY(i, at.getZ(i), at.getY(i))
+    else uv.setXY(i, at.getX(i), at.getY(i) - at.getZ(i))
+  }
   const m = new T.Mesh(geometry, material)
   o.add(m)
   return m
@@ -94,15 +99,26 @@ function moulding(o: T.Object3D, x0: number, x1: number, section: [number, numbe
 function sillRuns(o: T.Object3D, x: number, top: number, w: number, h: number, z: number, seed: number) {
   const r = random(seed)
   const map = canvasMap(256, 256, c => {
+    // Water finds its own way down rough render: each trail wanders, thins, and leaves its silt in broken patches.
     const run = (at: number, wide: number, long: number, tone: string, strength: number) => {
-      const g = c.createLinearGradient(0, 0, 0, long)
-      g.addColorStop(0, 'rgba(' + tone + ',' + strength + ')'); g.addColorStop(1, 'rgba(' + tone + ',0)')
-      c.fillStyle = g; c.beginPath(); c.moveTo(at - wide, 0); c.lineTo(at + wide, 0); c.lineTo(at + wide * .35 + r() * 5, long); c.lineTo(at - wide * .35, long); c.fill()
+      let x = at
+      for (let y = 0; y < long; y += 3) {
+        const left = 1 - y / long
+        x += (r() - .5) * 2.2
+        c.fillStyle = 'rgba(' + tone + ',' + strength * left * (.45 + r() * .55) + ')'
+        c.beginPath(); c.ellipse(x + (r() - .5) * wide * .5, y, Math.max(.5, wide * (.35 + left * .65) * (.6 + r() * .6)), 2.6 + r() * 2, 0, 0, 7); c.fill()
+      }
     }
-    c.filter = 'blur(2px)'
-    for (let i = 0; i < 46; i++) run(12 + r() * 232, 1 + r() * 6, 30 + r() * r() * 200, '20,17,10', .18 + r() * .3)
-    run(20, 9, 230, '22,18,10', .6); run(236, 8, 200, '22,18,10', .55)
-    run(176, 5, 250, '104,52,20', .75); run(181, 2, 190, '140,74,28', .7)
+    c.filter = 'blur(1px)'
+    for (let i = 0; i < 90; i++) run(14 + r() * 228, .6 + r() * r() * 4, 16 + r() ** 3 * 200, '22,19,11', .12 + r() * .28)
+    // The soaked, mouldy line just under the drip.
+    for (let i = 0; i < 420; i++) {
+      c.fillStyle = 'rgba(24,23,13,' + (.08 + r() * .22) + ')'; c.beginPath()
+      c.ellipse(14 + r() * 228, r() * r() * 34, 1 + r() * 4, 1 + r() * 3, 0, 0, 7); c.fill()
+    }
+    // Heavier at the sill's ends, where the water gathers, and rust from the drain hole.
+    run(22, 5, 215, '22,18,10', .5); run(233, 4, 180, '22,18,10', .46)
+    run(176, 3.5, 240, '106,52,20', .7); run(180, 1.6, 170, '146,78,30', .65)
     c.filter = 'none'
   })
   map.wrapS = map.wrapT = T.ClampToEdgeWrapping
@@ -111,8 +127,9 @@ function sillRuns(o: T.Object3D, x: number, top: number, w: number, h: number, z
   o.add(m)
 }
 
-// A steel casement with pebbled glass: one fixed light of four panes and one leaf swung out to its left.
-// The fixed light is centred on x = 0; the bottom of the frame sits on y = 0.
+// A steel casement with pebbled glass: a fixed column of three panes, one leaf swung out to its left and, under
+// both, a low light across the whole width, split into a narrow and a wide pane.
+// The fixed column is centred on x = 0; the bottom of the frame sits on y = 0.
 // Nothing reaches behind z = -.043, so the wall may stand just behind that.
 export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed = 9 } = {}) {
   const r = random(seed)
@@ -132,8 +149,8 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
     box(p, [(left + right) / 2, y, z + .0135], [right - left - .034, .011, .009], steel)
   }
   // A pane set in its bead of old putty.
-  const pane = (p: T.Object3D, x: number, y: number, w: number, h: number, warm: number, lift: number, crack?: [number, number]) => {
-    box(p, [x, y, -.01], [w, h, .008], pebbled(r, warm, lift, w, h, crack))
+  const pane = (p: T.Object3D, x: number, y: number, w: number, h: number, warm: number, lift: number, silt: number, crack?: [number, number]) => {
+    box(p, [x, y, -.01], [w, h, .008], pebbled(r, warm, lift, w, h, crack, silt))
     for (const s of [-1, 1]) {
       rod(p, [x + s * (w / 2 - .004), y - h / 2 + .004, -.004], [x + s * (w / 2 - .004), y + h / 2 - .004, -.004], .0055, putty, 6)
       rod(p, [x - w / 2 + .004, y + s * (h / 2 - .004), -.004], [x + w / 2 - .004, y + s * (h / 2 - .004), -.004], .0055, putty, 6)
@@ -142,15 +159,16 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   const upper = new T.Group(); upper.position.y = .425; o.add(upper)
   for (const x of [-.15, .15]) stile(upper, x, 0, height - .413)
   for (const y of [.275, .615, height - .425]) rail(upper, -.163, .163, y)
-  for (const [low, top] of [[0, .275], [.275, .615], [.615, height - .425]]) pane(upper, 0, (low + top) / 2, .27, top - low - .03, .75, .2, low === .275 ? [.6, .28] : undefined)
-  // The lowest light is wider than the column above it. Its frame beds on the sill.
+  for (const [low, top, silt] of [[0, .275, .55], [.275, .615, .3], [.615, height - .425, .12]]) pane(upper, 0, (low + top) / 2, .27, top - low - .03, .75, .2, silt, low === .275 ? [.6, .28] : undefined)
+  // The lowest lights run the whole width, under both the column and the open leaf. Their frame beds on the sill.
   const foot = new T.Group(); o.add(foot)
-  pane(foot, -.09, .245, .47, .35, .4, .17)
-  for (const y of [.063, .425]) rail(foot, -.34, .16, y, .006)
+  pane(foot, -.09, .245, .47, .35, .4, .17, .7)
+  pane(foot, -.425, .245, .15, .35, .15, .09, .4)
+  for (const y of [.063, .425]) rail(foot, -.533, .16, y, .006)
   for (const x of [-.335, .155]) stile(foot, x, .047, .42, .002)
-  // The frame the open leaf closes into, and the room behind it with two security bars.
-  stile(o, -.515, .405, height + .045)
-  rail(o, -.533, -.345, .425, .008)
+  // One jamb from the sill to the head carries the frame the open leaf closes into.
+  stile(o, -.515, .047, height + .045)
+  // The room behind the leaf, with two security bars.
   rail(o, -.533, .17, height + .036, .002)
   const room = roomGlow(o, .365, height - .39, { x: -.335, y: (height + .43) / 2, z: -.035, seed: seed + 4, tone: [128, 100, 70], lampAt: [.3, .4] }).material
   // A lamp is on somewhere inside, so the opening is dim rather than a black hole.
@@ -161,7 +179,7 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   const inner = new T.Group(); inner.position.y = -.46; leaf.add(inner)
   for (const x of [-.34, 0]) stile(inner, x, .44, height + .012)
   for (const y of [.46, .76, 1.08, height - .004]) rail(inner, -.345, .005, y)
-  for (const [low, top] of [[.46, .76], [.76, 1.08], [1.08, height - .004]]) pane(inner, -.17, (low + top) / 2, .31, top - low - .028, .2, .11)
+  for (const [low, top] of [[.46, .76], [.76, 1.08], [1.08, height - .004]]) pane(inner, -.17, (low + top) / 2, .31, top - low - .028, .2, .11, low < .5 ? .45 : .2)
   // Butt hinges on the hung side and a cockspur handle.
   for (const y of [.58, height - .14]) {
     rod(o, [-.175, y - .045, .032], [-.175, y + .045, .032], .01, steel, 10)
@@ -179,7 +197,8 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   rod(o, [arm.x, .465, arm.z], [arm.x, .492, arm.z], .006, steel, 8)
   // A cord from the handle of the open leaf, sagging across the fixed light to an eye on the frame.
   const hook = onLeaf(-.323, .886, .058)
-  wire(o, [[hook.x, hook.y, hook.z], [(hook.x + .13) / 2, .6, .12], [.13, .44, .038]], .0032, brassWorn)
+  const twine = new T.MeshStandardMaterial({ color: '#8a7d62', roughness: .96, emissive: '#8a7d62', emissiveIntensity: .03 })
+  wire(o, [[hook.x, hook.y, hook.z], [(hook.x + .13) / 2, .6, .12], [.13, .44, .038]], .002, twine)
   rod(o, [.13, .44, .015], [.13, .44, .043], .007, steel, 8)
   // Shade where the frame stands off the wall.
   wallShade(o, .72, height, { x: -.18, y: height / 2 + .02, z: -.042, strength: .55 })

@@ -11,9 +11,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-# A Fish Audio library voice the owner chose for this film (2026-12-25). The game's narrator is another voice.
-VOICE = '5860c08729ef4623a05addbf5fa543ec'
-MODELS = ['s3-pro-free', 's2.1-pro-free']
+# A Fish Audio library voice the owner chose for this film and the demo video (2026-12-26). The game's narrator is
+# another voice. The free models are gone, so this uses paid credit.
+VOICE = '9321f32f19dd4ff290b3d19317802d9e'
+MODELS = ['s3-pro']
 lines = Path('progress/how-to-help.json')
 clips = Path(sys.argv[1] if len(sys.argv) > 1 else 'public/help-film')
 work = Path('.local/tmp/help-film')

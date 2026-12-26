@@ -4,13 +4,16 @@ import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // The narrow framed and panelled door of the frontage: painted timber in a painted frame on a worn sill,
-// a welcome on red paper, butt hinges, a knob and keyplate, and an iron-barred vent over the head.
+// raised panels, a tin kick sheet, a cockled welcome on red paper, butt hinges, a knob and keyplate, a hasp
+// and padlock, and a low iron-barred vent over the head.
 // It faces +z, stands on y = 0 and is centred on x. All sizes are invented.
 const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
 
-const LEAF = .31, FOOT = .034, TOP = 1.532
+const LEAF = .31, FOOT = .034, TOP = 1.6
 // Leaf-local edges: hinge stile, lock stile, and the bottom, lock and top rails.
-const HINGE = -LEAF / 2 + .042, LOCK = LEAF / 2 - .056, BOTTOM = .15, RAIL = [.7, .805], HEAD = 1.462
+const HINGE = -LEAF / 2 + .042, LOCK = LEAF / 2 - .056, BOTTOM = .15, RAIL = [.7, .805], HEAD = 1.53
+// The kick sheet stops short of the lower panel's moulding and the lowest hinge.
+const KICK = .136
 const PANELS = [[BOTTOM, RAIL[0]], [RAIL[1], HEAD]]
 const KNOB = { x: LEAF / 2 - .03, y: .775 }
 
@@ -26,9 +29,10 @@ function blot(c: Ctx, x: number, y: number, rx: number, ry: number, rgb: string,
 
 // A flake: an older coat round the edge and bare wood within.
 function chip(c: Ctx, x: number, y: number, size: number, q: () => number) {
-  for (const [fill, k] of [['#b9ad8c', 1.5], [q() < .5 ? '#5a4330' : '#786044', 1]] as const) {
+  const edge = Array.from({ length: 13 }, () => .25 + q() * q() * 1.5)
+  for (const [fill, k, dx] of [['#a39a7c', 1.25, 0], [q() < .5 ? '#4e3a2a' : '#6c563c', 1, size * .12]] as const) {
     c.fillStyle = fill; c.beginPath()
-    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, R = size * k * (.5 + q() * .7); c.lineTo(x + Math.cos(a) * R * .7, y + Math.sin(a) * R * 1.4) }
+    edge.forEach((e, i) => { const a = i / edge.length * 6.283, R = size * k * e; c.lineTo(x + dx + Math.cos(a) * R * .5, y + Math.sin(a) * R * 2) })
     c.fill()
   }
 }
@@ -55,6 +59,22 @@ function leafPaint(base: string, seed: number) {
     for (const [y0, y1] of [[FOOT, BOTTOM], RAIL, [HEAD, TOP]]) {
       c.fillStyle = base; c.globalAlpha = .55; c.fillRect(px(HINGE), py(y1), (LOCK - HINGE) * S, (y1 - y0) * S); c.globalAlpha = 1
       streaks(HINGE, LOCK, y0, y1, true, 90)
+    }
+    // Scraps of earlier years' strips stay pasted round this year's, bleached to pink and grey.
+    for (let i = 0; i < 26; i++) {
+      const top = i < 9, x = px((HINGE + LOCK) / 2 - .007 + (top ? (q() - .5) * .12 : (q() < .5 ? -1 : 1) * (.062 + q() * .01)))
+      const y = py(top ? (RAIL[1] + HEAD) / 2 + .298 + q() * .018 : RAIL[1] + .05 + q() * .58)
+      c.fillStyle = q() < .6 ? 'rgba(148,96,80,.42)' : 'rgba(174,168,142,.36)'; c.beginPath()
+      for (let k = 0; k < 6; k++) c.lineTo(x + Math.cos(k) * (2 + q() * 6), y + Math.sin(k) * (3 + q() * 12))
+      c.fill()
+    }
+    // Old gloss has crazed where the sun and the mop reach it.
+    c.strokeStyle = 'rgba(30,28,18,.38)'; c.lineWidth = .7
+    for (let i = 0; i < 260; i++) {
+      let x = q() * W, y = i % 3 ? py(FOOT + q() * q() * .6) : q() * H
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 3; k++) c.lineTo(x += (q() - .5) * 11, y += (q() - .3) * 9)
+      c.stroke()
     }
     // Grime lines the foot of every moulding, where no cloth reaches.
     c.strokeStyle = 'rgba(30,26,16,.5)'; c.lineWidth = 3
@@ -83,7 +103,7 @@ function leafPaint(base: string, seed: number) {
     }
     for (let i = 0; i < 60; i++) chip(c, q() * W, py(FOOT + q() * q() * q() * .15), .8 + q() * q() * q() * 7, q)
     for (let i = 0; i < 22; i++) chip(c, px(i % 2 ? -LEAF / 2 + q() * .012 : LEAF / 2 - q() * .012), py(FOOT + q() * 1.45), 1 + q() * 4.5, q)
-    for (let i = 0; i < 2600; i++) { c.fillStyle = 'rgba(28,24,14,' + q() * .5 + ')'; c.fillRect(q() * W, q() * H, 1.4, 1.4) }
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(28,24,14,' + q() * .4 + ')'; c.fillRect(q() * W, q() * H, 1.4, 1.4) }
   })
 }
 
@@ -99,7 +119,24 @@ function couplet(text: string, w: number, h: number, seed: number) {
     for (let i = 0; i < 1400; i++) { c.fillStyle = i % 2 ? 'rgba(246,214,176,.25)' : 'rgba(70,22,14,.25)'; c.fillRect(q() * W, q() * H, 1 + q() * 2, 1) }
     const step = (H - 66) / text.length, size = Math.min(W * .72, step * .92)
     c.fillStyle = 'rgba(26,16,12,.93)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + size + 'px ' + han
-    ;[...text].forEach((t, i) => c.fillText(t, W / 2, 22 + step * (i + .5)))
+    ;[...text].forEach((t, i) => {
+      c.save(); c.translate(W / 2 + (q() - .5) * W * .08, 22 + step * (i + .5) + (q() - .5) * 8)
+      c.rotate((q() - .5) * .09); c.scale(.93 + q() * .14, .93 + q() * .12)
+      c.fillText(t, 0, 0)
+      // A loaded brush laps the edges unevenly.
+      c.globalAlpha = .45; c.fillText(t, q() * 3 - 1.5, q() * 3 - 1.5); c.restore()
+    })
+    // The dry brush and years of weather have broken up the black.
+    for (let i = 0; i < 520; i++) { c.fillStyle = i % 3 ? 'rgba(170,68,52,.55)' : 'rgba(214,160,128,.35)'; c.fillRect(W * .12 + q() * W * .76, q() * H, .8 + q(), 2 + q() * 9) }
+    // The top has bleached where daylight falls down the lane.
+    const bleach = c.createLinearGradient(0, 0, 0, H * .55); bleach.addColorStop(0, 'rgba(226,176,150,.42)'); bleach.addColorStop(1, 'rgba(226,176,150,0)')
+    c.fillStyle = bleach; c.fillRect(0, 0, W, H * .55)
+    // Short broken creases where the paper took the paste badly.
+    for (let i = 0; i < 16; i++) {
+      let x = q() * W, y = q() * H
+      const pts = [[x, y], ...[0, 1, 2].map(() => [x += 8 + q() * 16, y += (q() - .5) * 14])]
+      for (const [ink, d] of [['rgba(248,206,180,.22)', 0], ['rgba(50,12,8,.2)', 2]] as const) { c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); for (const [px, py] of pts) c.lineTo(px, py + d); c.stroke() }
+    }
     // Paste has browned the corners and water has run down from the top edge.
     for (const [x, y] of [[0, 0], [W, 0], [0, H - 30], [W, H - 30]]) blot(c, x, y, 34, 34, '96,66,34', .7)
     for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(232,206,170,.07)'; c.fillRect(q() * W, 0, 3 + q() * 9, 60 + q() * H * .6) }
@@ -163,6 +200,44 @@ function moulding(x0: number, x1: number, y0: number, y1: number, wide: number, 
   return g
 }
 
+// A raised and fielded panel: a flat centre with four bevels falling to the thin edge.
+function field(x0: number, x1: number, y0: number, y1: number) {
+  const bevel = .018, back = .0022, front = .0085
+  const ring = (d: number, z: number) => [[x0 + d, y0 + d, z], [x1 - d, y0 + d, z], [x1 - d, y1 - d, z], [x0 + d, y1 - d, z]]
+  const out = ring(0, back), top = ring(bevel, front)
+  const faces = [...[0, 1, 2, 3].map(i => [out[i], out[(i + 1) % 4], top[(i + 1) % 4], top[i]]), top]
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(faces.flat(2), 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(new Array(faces.length * 8).fill(0), 2))
+  g.setIndex(faces.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map(n => i * 4 + n)))
+  g.computeVertexNormals()
+  return g
+}
+
+// Pasted paper: it ripples between the dabs of paste, and one lower corner has let go and curled out.
+function cockled(w: number, h: number, seed: number) {
+  const q = random(seed), g = new T.PlaneGeometry(w, h, 8, 36), at = g.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i) / w + .5, v = at.getY(i) / h + .5
+    const curl = Math.max(0, 1 - Math.hypot((1 - u) * w, v * h) / .11)
+    at.setZ(i, .0006 + Math.sin(v * 41 + u * 3) * .0006 + q() * .0007 + curl * curl * .017)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+// Zinc sheet nailed over the foot against mop water: dull, dented, rusting from the lower edge.
+function tin(seed: number) {
+  return canvasMap(256, 96, c => {
+    const q = random(seed)
+    c.fillStyle = '#9a9e96'; c.fillRect(0, 0, 256, 96)
+    for (let i = 0; i < 60; i++) blot(c, q() * 256, q() * 96, 4 + q() * 30, 3 + q() * 18, i % 2 ? '46,48,44' : '176,180,170', .45)
+    for (let i = 0; i < 70; i++) blot(c, q() * 256, 96 - q() * q() * q() * 70, 2 + q() * 13, 2 + q() * 9, i % 2 ? '110,58,26' : '64,34,18', .85)
+    c.lineWidth = .8
+    for (let i = 0; i < 80; i++) { const x = q() * 256, y = q() * 96; c.strokeStyle = i % 2 ? 'rgba(220,222,212,.35)' : 'rgba(24,22,16,.4)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (q() - .5) * 40, y + (q() - .5) * 8); c.stroke() }
+  })
+}
+
 export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x: number, text: string, seed: number, paint: string, iron: T.Material }) {
   const painted = (map: T.Texture, rough = .55) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: rough })
   const add = (geometry: T.BufferGeometry, material: T.Material) => {
@@ -181,7 +256,7 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
   }
 
   // Dark in the joint between leaf and frame.
-  add(block(-.16, .16, 0, 1.54, -.0195, -.0185), dark(seed + 1))
+  add(block(-.16, .16, 0, TOP + .008, -.0195, -.0185), dark(seed + 1))
 
   // The leaf: thin panels set back in stiles and rails, each bordered by a moulding.
   const woodwork = [
@@ -189,7 +264,8 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
     block(-LEAF / 2, HINGE, FOOT, TOP, .002, .012),
     block(LOCK, LEAF / 2, FOOT, TOP, .002, .012),
     ...[[FOOT, BOTTOM], RAIL, [HEAD, TOP]].map(([y0, y1]) => block(HINGE, LOCK, y0, y1, .002, .012)),
-    ...PANELS.map(([y0, y1]) => moulding(HINGE, LOCK, y0, y1, .02, .0025, .012)),
+    ...PANELS.map(([y0, y1]) => moulding(HINGE, LOCK, y0, y1, .02, .0025, .0155)),
+    ...PANELS.map(([y0, y1]) => field(HINGE + .024, LOCK - .024, y0 + .024, y1 - .024)),
   ]
   // One projection over the whole leaf.
   for (const g of woodwork) {
@@ -200,17 +276,17 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
 
   const strip = .132, high = .6
   const paper = couplet(text, strip, high, seed + 2)
-  const sheet = add(new T.PlaneGeometry(strip, high), new T.MeshStandardMaterial({ map: paper, alphaTest: .5, roughness: .9 }))
-  sheet.position.set(x + (HINGE + LOCK) / 2, (RAIL[1] + HEAD) / 2, .0042)
+  const sheet = add(cockled(strip, high, seed + 9), new T.MeshStandardMaterial({ map: paper, alphaTest: .5, roughness: .9, side: T.DoubleSide }))
+  sheet.position.set(x + (HINGE + LOCK) / 2, (RAIL[1] + HEAD) / 2, .0092)
   sheet.rotation.z = -.012
 
   // Jambs and head, with a stop bead standing proud of each.
   join([
     ...[-1, 1].flatMap(s => [
-      block(s * .18 - .0225, s * .18 + .0225, 0, 1.56, -.015, .03),
-      block(s * .188 - .012, s * .188 + .012, 0, 1.56, .03, .037),
+      block(s * .18 - .0225, s * .18 + .0225, 0, TOP + .028, -.015, .03),
+      block(s * .188 - .012, s * .188 + .012, 0, TOP + .028, .03, .037),
     ]),
-    block(-.205, .205, 1.535, 1.585, -.015, .035),
+    block(-.205, .205, TOP + .003, TOP + .048, -.015, .035),
   ], painted(timberPaint('#8a8a76', seed + 3), .6))
 
   // A stone sill, its nosing polished by feet and its ends left gritty.
@@ -224,7 +300,7 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
 
   // Three butt hinges, each a plate on the stile and a knuckle at the joint.
   const plates: T.BufferGeometry[] = []
-  for (const y of [.2, .752, 1.34]) {
+  for (const y of [.2, .752, 1.4]) {
     plates.push(block(-LEAF / 2, -LEAF / 2 + .024, y - .045, y + .045, .012, .0135))
     for (const u of [.007, .018]) for (const v of [-.028, 0, .028]) plates.push(block(-LEAF / 2 + u - .0022, -LEAF / 2 + u + .0022, y + v - .0022, y + v + .0022, .0135, .0148))
     for (const k of [-1, 0, 1]) bar([-LEAF / 2 - .002, y + k * .031 - .0145, .016], [-LEAF / 2 - .002, y + k * .031 + .0145, .016], .0075, iron)
@@ -244,10 +320,34 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
   ], dark(seed + 6))
 
   // The vent over the head stays clear of the name painted above it.
-  add(block(-.15, .15, 1.59, 1.705, -.02, -.008), dark(seed + 7))
-  for (let k = 0; k < 6; k++) bar([-.125 + k * .05, 1.59, .004], [-.125 + k * .05, 1.71, .004], .006, iron, 8)
+  add(block(-.15, .15, 1.654, 1.712, -.02, -.008), dark(seed + 7))
+  for (let k = 0; k < 6; k++) bar([-.125 + k * .05, 1.656, .004], [-.125 + k * .05, 1.71, .004], .006, iron, 8)
   join([
-    block(-.17, .17, 1.585, 1.598, -.015, .016), block(-.17, .17, 1.702, 1.718, -.015, .016),
-    block(-.17, -.148, 1.598, 1.702, -.015, .012), block(.148, .17, 1.598, 1.702, -.015, .012),
+    block(-.17, .17, 1.65, 1.661, -.015, .016), block(-.17, .17, 1.706, 1.717, -.015, .016),
+    block(-.17, -.148, 1.661, 1.706, -.015, .012), block(.148, .17, 1.661, 1.706, -.015, .012),
   ], painted(timberPaint('#6e6e5e', seed + 8), .6))
+
+  // The kick sheet: a dented skin just proud of the bottom rail, held by a row of nails.
+  const skin = new T.PlaneGeometry(LEAF - .006, KICK - FOOT - .006, 24, 8), dent = random(seed + 10)
+  for (let k = 0; k < skin.attributes.position.count; k++) skin.attributes.position.setZ(k, dent() * .0014)
+  skin.computeVertexNormals()
+  const zinc = tin(seed + 11)
+  add(skin, new T.MeshStandardMaterial({ map: zinc, bumpMap: zinc, bumpScale: 1.5, metalness: .3, roughness: .45 })).position.set(x, (FOOT + KICK) / 2 + .001, .0128)
+  join([-.14, -.07, 0, .07, .14].flatMap(u => [FOOT + .014, KICK - .012].map(v =>
+    new T.SphereGeometry(.0036, 8, 6).scale(1, 1, .6).translate(u, v, .0148))), iron)
+
+  // A hasp bent over the joint onto the jamb, with a brass padlock left hanging open-faced to the lane.
+  const at = .94
+  join([
+    block(.108, .15, at - .014, at + .014, .0124, .0146),
+    block(.1497, .153, at - .012, at + .012, .0127, .033),
+    block(.1527, .174, at - .012, at + .012, .0308, .0334),
+    ...[.117, .137].map(u => new T.SphereGeometry(.0035, 8, 6).translate(u, at, .0148)),
+  ], iron)
+  const steel = new T.MeshStandardMaterial({ map: tin(seed + 13), metalness: .75, roughness: .35 })
+  add(new T.TorusGeometry(.0085, .0022, 8, 16), iron).position.set(x + .165, at - .002, .0357)
+  add(new T.TorusGeometry(.011, .003, 8, 16, Math.PI), steel).position.set(x + .165, at - .025, .0425)
+  for (const u of [-.011, .011]) bar([.165 + u, at - .04, .0425], [.165 + u, at - .025, .0425], .003, steel, 8)
+  add(block(.148, .182, at - .074, at - .04, .0385, .0485), brass)
+  add(new T.CircleGeometry(.003, 8).translate(.165, at - .06, .0488), dark(seed + 14))
 }

@@ -19,25 +19,6 @@ export function lump(o: T.Object3D, at: readonly [number, number, number], size:
   return m
 }
 
-// A roughly squared stone as it is laid: corners knocked off and every face hewn unevenly.
-export function block(o: T.Object3D, at: readonly [number, number, number], size: readonly [number, number, number], material: T.Material, r: () => number) {
-  const g = new T.BoxGeometry(...size, 3, 3, 2), p = g.attributes.position, moved = new Map<string, number[]>()
-  for (let i = 0; i < p.count; i++) {
-    const v = [p.getX(i), p.getY(i), p.getZ(i)], key = v.map(n => n.toFixed(4)).join()
-    let to = moved.get(key)
-    if (!to) {
-      // The more faces meet at a point, the further it has been knocked back.
-      const edges = v.filter((n, k) => Math.abs(n) > size[k] * .49).length
-      moved.set(key, to = v.map((n, k) => n * (1 - Math.max(0, edges - 1) * .1 * r()) + (r() - .5) * size[k] * .11))
-    }
-    p.setXYZ(i, to[0], to[1], to[2])
-  }
-  g.computeVertexNormals()
-  const m = new T.Mesh(g, material)
-  m.position.set(...at)
-  o.add(m)
-}
-
 type Point = { p: number[], c: T.Color }
 
 // A finish for broken render: its own middle tone, with each corner's colour given as a share of it. selfLight

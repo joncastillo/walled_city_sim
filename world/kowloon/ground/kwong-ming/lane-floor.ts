@@ -123,14 +123,17 @@ function water(x: number, z: number) {
   const reach = T.MathUtils.smoothstep(
     Math.min(.95 - Math.abs(x), -1 - z, z + 5.2) - fbm(x * 1.7 + 31, z * 1.3 + 17) * .6, -.05, .35)
   // Broad pools drawn out along the fall of the road, broken by the grit standing out of them.
-  const v = z + 5.2, n = fbm(x * 5.5 + 5, v * 2.1) + .3 * noise(x * 26, v * 19) - .15
+  const v = z + 5.2, n = fbm(x * 5.5 + 5, v * 2.1) + .3 * noise(x * 26, v * 19) + .12 * noise(x * 57 + 1, v * 49) - .21
   const middle = 1 - T.MathUtils.smoothstep(Math.abs(x - .12), .2, .62)
-  return (1 - T.MathUtils.smoothstep(n - middle * .13, .34, .47)) * (.35 + .65 * middle) * reach
+  const pool = (1 - T.MathUtils.smoothstep(n - middle * .13, .34, .47)) * (.35 + .65 * middle)
+  // Concrete stays dark and damp for a hand or two round each pool.
+  const damp = .3 * (1 - T.MathUtils.smoothstep(n - middle * .13, .36, .68))
+  return Math.max(pool, damp) * reach
 }
 
-// A lumpy glaze of wet grit and crumbled concrete over the old slab, as in P22. It dips under the floor
-// wherever there is the gutter, the cover or the plate. Its colours only shade the paving's own finish, which
-// dressGlaze() gives it, and are 1 where it runs out.
+// A lumpy glaze of wet grit and crumbled concrete over the old slab, as in P22. Its heights are the lift over the
+// paving, which dressGlaze() lays it on: just under it where the gutter and cover are and where it runs out. Its
+// colours only shade the paving's own finish, and are 1 where it runs out.
 function wetCrust(g: T.Group) {
   const density = lightGraphics ? 25 : 100
   const geo = new T.PlaneGeometry(1.9, 4.2, Math.round(1.9 * density), Math.round(4.2 * density))
@@ -141,7 +144,6 @@ function wetCrust(g: T.Group) {
     const gutter = -.2 + .016 * Math.sin((-1.45 - z) / .28 * 1.3) + (-1.45 - z) / .28 * .005
     const clear = T.MathUtils.smoothstep(Math.abs(x - gutter), .08, .12)
       * T.MathUtils.smoothstep(Math.hypot(x - .27, z + 2.75), .245, .3)
-      * (x > .46 && x < .88 && z > -2.76 && z < -1.64 ? 0 : 1)
     // More crumbled toward the walls and the near broken edge.
     const rough = Math.min(1, T.MathUtils.smoothstep(Math.abs(x), .35, .8) + T.MathUtils.smoothstep(z, -2, -1.4))
     const edge = glazed(x, z)
@@ -153,7 +155,8 @@ function wetCrust(g: T.Group) {
     const wet = water(x, z) * clear
     // Water stands level, so the grit under a pool hardly breaks its face.
     const lumps = (humps * (.012 + .016 * rough) + bumps * bumps * (.014 + .014 * rough)) * full + crumbs * .006
-    p.setY(i, -.006 - (1 - edge) * .14 + patch * (.0075 + .004 * full + lumps * (1 - .7 * wet)))
+    const laid = T.MathUtils.smoothstep(Math.max(edge, wet), 0, .12) * clear
+    p.setY(i, -.006 + .0075 * laid + patch * (.004 * full + lumps * (1 - .7 * wet)))
     let tone = T.MathUtils.lerp(.72, 1.28, T.MathUtils.smoothstep(fbm(x * 4.3, z * 2.7) * .8 + noise(x * 70, z * 70) * .25, .42, .72))
     // Feet and water have scoured the middle of the road pale; black silt lies along the drain.
     const trodden = 1 - T.MathUtils.smoothstep(Math.abs(x - .16) + (fbm(x * 5, z * 3) - .5) * .35, .18, .6)
@@ -176,45 +179,72 @@ function wetCrust(g: T.Group) {
   g.add(m)
 }
 
-// Gives the glaze the finish of the paving under it, in the same places on the road: its concrete, repairs,
-// grime, rain and baked light run straight across the join. Only the water tells them apart, darkening the
-// concrete, smoothing it and throwing back more of the sky.
+// The height of the paving under a point of the road, read off the same triangles as it is drawn with.
+function slabHeight(pavement: T.Mesh) {
+  const { width, height, widthSegments: across, heightSegments: along } = (pavement.geometry as T.PlaneGeometry).parameters
+  const p = pavement.geometry.attributes.position, row = across + 1
+  return (x: number, z: number) => {
+    const s = T.MathUtils.clamp((x - pavement.position.x + width / 2) / width * across, 0, across - 1e-6)
+    const t = T.MathUtils.clamp((height / 2 - (pavement.position.z - z)) / height * along, 0, along - 1e-6)
+    const i = Math.floor(s), k = Math.floor(t), u = s - i, v = t - k, a = i + row * k
+    // The pits are the plane's own Z, which lies upward once it is turned flat.
+    return u + v <= 1
+      ? p.getZ(a) * (1 - u - v) + p.getZ(a + 1) * u + p.getZ(a + row) * v
+      : p.getZ(a + row + 1) * (u + v - 1) + p.getZ(a + row) * (1 - u) + p.getZ(a + 1) * (1 - v)
+  }
+}
+
+// Lays the glaze on the paving and gives it the paving's own finish, in the same places on the road: its concrete,
+// repairs, grime, rain, reflections and baked light run straight across the join, so dry glaze cannot be told from
+// slab. Only water tells them apart: it fills the deeper pits level, darkens the concrete, lies flat and throws back
+// the sky slot.
 export function dressGlaze(shell: T.Object3D, pavement: T.Mesh) {
   const paving = pavement.material as T.MeshStandardMaterial
+  const slab = slabHeight(pavement)
   shell.traverse(o => {
     if (!(o instanceof T.Mesh) || !o.userData.wetGlaze) return
-    const position = o.geometry.attributes.position
+    const position = o.geometry.attributes.position, wetness = o.geometry.attributes.wetness
     const uv = new Float32Array(position.count * 2), light = new Float32Array(position.count * 2)
     for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i), z = position.getZ(i)
+      const x = position.getX(i), z = position.getZ(i), lift = position.getY(i)
+      const under = slab(x, z), laid = T.MathUtils.smoothstep(lift, -.006, .0015)
+      // Water and silt stand in any pit deeper than a centimetre, up to one level.
+      const bed = T.MathUtils.lerp(under, Math.max(under, -.01), laid)
+      position.setY(i, bed + lift)
+      wetness.setX(i, Math.max(wetness.getX(i), .9 * laid * T.MathUtils.smoothstep(bed - under, .001, .008)))
       // The same mappings as paving() and pavementLight().
       uv.set([(x + 1.5) / 3, (southEdge - z) / 3], i * 2)
       light.set([.5 + x / 3, .5 - z / 14], i * 2)
     }
     o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
     o.geometry.setAttribute('uv1', new T.BufferAttribute(light, 2))
+    o.geometry.computeVertexNormals()
 
     const material = cloneFinish(paving)
     material.vertexColors = true
-    material.envMap = skySlot()
     // It has had its share of the wet lane's tint already, through the paving.
     material.userData.ownWet = true
     const prepare = paving.onBeforeCompile, key = paving.customProgramCacheKey()
     material.customProgramCacheKey = () => key + '-wet-glaze'
     material.onBeforeCompile = (shader, renderer) => {
       prepare.call(material, shader, renderer)
+      shader.uniforms.slotMap = { value: skySlot() }
       shader.vertexShader = 'attribute float wetness; varying float glazeWet;\n' + shader.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n glazeWet = wetness;')
       // Before the lane's grime, so silt and dust still lie dull on the water.
-      shader.fragmentShader = 'varying float glazeWet;\n' + shader.fragmentShader
+      shader.fragmentShader = 'varying float glazeWet; uniform sampler2D slotMap;\n' + shader.fragmentShader
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-          diffuseColor.rgb *= 1. - .42 * glazeWet;
+          diffuseColor.rgb *= 1. - .52 * glazeWet;
           roughnessFactor = mix(roughnessFactor, .08, glazeWet);`)
-        .replace('#include <emissivemap_fragment>', `normal = normalize(mix(normal, nonPerturbedNormal, glazeWet * .85));
+        // A film follows the grit; a pool lies level over it.
+        .replace('#include <emissivemap_fragment>', `normal = normalize(mix(normal, nonPerturbedNormal, glazeWet * .7));
+          normal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), glazeWet * glazeWet * .92));
           #include <emissivemap_fragment>`)
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-          #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-            radiance *= 1. + 1.2 * glazeWet;
+          #if defined( RE_IndirectSpecular )
+            vec3 thrown = normalize((vec4(reflect(-geometryViewDir, geometryNormal), 0.) * viewMatrix).xyz);
+            // The sky slot, a little warmed by the walls it passes between.
+            radiance = mix(radiance, texture2D(slotMap, equirectUv(thrown)).rgb * vec3(.66, .62, .55), glazeWet);
           #endif`)
     }
     o.material = material
@@ -268,7 +298,7 @@ export function laneFloor(g: T.Group) {
   for (const part of g.children.slice(cover)) tag(part, 'lane-drain-cover')
   const broken = g.children.length
   const r = random(73)
-  const ledge = new T.MeshStandardMaterial({ color: '#b0ab9c', roughness: .5, flatShading: true,metalness: .04, bumpMap: grit(29), bumpScale: 2.5,
+  const ledge = new T.MeshStandardMaterial({ color: '#b0ab9c', roughness: .34, metalness: .04, bumpMap: grit(29), bumpScale: 2.5,
     map: speckle('#6a655a', ['#47433a', '#857f70', '#35322b'], 67, 2600) })
   // Broken slab heaved up at the near edge and along the walls.
   lump(g, slab, -.62, -1.55, .27, .085, .2, 1.3)
@@ -281,12 +311,31 @@ export function laneFloor(g: T.Group) {
     lump(g, slab, x, z, s, s * .7, s * 1.2, i)
   }
 
-  // A ragged concrete lip where the slab breaks off, across the near edge and along the right of the plate.
-  for (let i = 0; i < 14; i++) lump(g, slab, -.14 + i * .075 + r() * .02, -1.55 + r() * .06, .055 + r() * .03, .045 + r() * .025, .06 + r() * .03, i * 1.7)
-  for (let i = 0; i < 9; i++) lump(g, slab, .9 + r() * .03, -1.75 - i * .12, .06, .06 + r() * .03, .09, i * 2.3)
-  // The thick wet ledge the near slab ends in, and the raised shoulder outside the plate.
-  for (let i = 0; i < 8; i++) lump(g, ledge, -.1 + i * .15 + r() * .03, -1.6 + r() * .04, .13, .06 + r() * .015, .09, i * 3.1)
-  for (let i = 0; i < 6; i++) lump(g, ledge, .93 + r() * .03, -1.8 - i * .2, .09, .1 + r() * .03, .15, i * 1.3)
+  // A ragged concrete lip where the slab breaks off across the near edge: pieces of unlike size, some close
+  // packed and some with a gap between them.
+  for (let x = -.14, i = 0; x < .9; i++) {
+    const w = .028 + r() * r() * .075
+    lump(g, slab, x + w / 2, -1.55 + (r() - .5) * .11, w, .022 + r() * r() * .06, w * (.7 + r() * .7), i * 1.7)
+    x += w * (.9 + r() * r() * 1.8)
+  }
+  // The thick wet ledge the near slab ends in, worn round by feet and water.
+  for (let x = -.1, i = 0; x < .95; i++) {
+    const w = .07 + r() * .12
+    lump(g, ledge, x + w / 2, -1.61 + (r() - .5) * .07, w, .035 + r() * .035, .06 + r() * .05, i * 3.1)
+    x += w * (1.25 + r() * .9)
+  }
+  // Broken render and mortar fallen along the east wall foot, in heaps with bare floor between.
+  for (const [z, n] of [[-1.85, 9], [-2.42, 4], [-3.55, 12], [-4.3, 6]]) for (let i = 0; i < n; i++) {
+    const s = .009 + r() * r() * (i ? .036 : .06)
+    lump(g, slab, .87 + r() * r() * .08 - (i % 4 ? 0 : .06), z + (r() - .5) * (r() + .2) * .32, s, s * (.55 + r() * .5), s * (.8 + r() * .8), z * 7 + i * 1.3)
+  }
+  // The far end of the gutter chokes under silt and broken mortar, so it does not stop on a sawn line.
+  for (let i = 0; i < 26; i++) {
+    const s = .01 + r() * r() * (i < 5 ? .05 : .025)
+    lump(g, slab, -.14 + (r() - .5) * .17, -4.81 + (r() - .5) * r() * .3, s, s * (i < 5 ? .6 : .9), s * (.8 + r() * .7), 40 + i * 1.7)
+    // The first few lie heaped on the lips, the rest are trodden into them.
+    g.children[g.children.length - 1].position.y = i < 10 ? .012 : .002
+  }
   for (const part of g.children.slice(broken)) tag(part, 'lane-broken-slab')
   about(g, 'lane-wet-grit', () => wetCrust(g))
   about(g, 'lane-ribbed-sheet', () => ribbed(g))

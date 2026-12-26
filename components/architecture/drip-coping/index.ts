@@ -26,13 +26,17 @@ export type CopingOptions = {
   mitre?: 'start' | 'end',
   // A stretch, in metres from the start, where the nose has broken away and left its rusty bar bare.
   spall?: [number, number],
+  // How far the back edge reaches from the wall face over the roof, for a thicker parapet.
+  back?: number,
 }
 
 // The joints between the cast lengths are listed in userData.joints, for the streaks of water that leaves by them.
-export function dripCoping(long: number, seed: number, { mitre, spall }: CopingOptions = {}) {
+export function dripCoping(long: number, seed: number, { mitre, spall, back = .12 }: CopingOptions = {}) {
   const r = random(seed), group = new T.Group(), joints: number[] = []
   const position: number[] = [], uv: number[] = [], color: number[] = []
-  const profile = section.map(([z, y]) => new T.Vector2(z, y))
+  // The three back corners move with the back edge.
+  const shape = section.map(([z, y, shade]): [number, number, string] => [z <= -.1 ? z + .12 - back : z, y, shade])
+  const profile = shape.map(([z, y]) => new T.Vector2(z, y))
   const caps = T.ShapeUtils.triangulateShape(profile, [])
   const along = [0]
   for (let i = 1; i < profile.length; i++) along.push(along[i - 1] + profile[i].distanceTo(profile[i - 1]))
@@ -60,7 +64,7 @@ export function dripCoping(long: number, seed: number, { mitre, spall }: CopingO
       const broken = !!spall && x > spall[0] && x < spall[1]
       const bite = broken ? .036 + r() * .014 : r() < .12 ? .007 + r() * .013 : r() * .0025
       const moss = r()
-      return section.map(([z, y, shade], j): Corner => {
+      return shape.map(([z, y, shade], j): Corner => {
         let out = z, up = y + lift
         if (j >= 3 && j <= 10) out += proud
         if (nose.includes(j)) {

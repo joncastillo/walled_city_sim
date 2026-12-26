@@ -37,7 +37,7 @@
   {
     "id": "stop",
     "expression": "calm and reassuring",
-    "say": "To stop, press Pause, or simply close the helper. You are always in charge, and you can set a weekly limit."
+    "say": "To stop, press Stop on your page, or just close the helper window. You are always in charge, and you can set a weekly limit."
   },
   {
     "id": "ending",

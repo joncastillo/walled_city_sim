@@ -9,8 +9,10 @@ import { chalkCode } from '../../signs/chalk-writing'
 // It faces +z, stands on y = 0; the door is centred on x = 0 and the screen lies to its left.
 export type LouvreDoor = { height?: number, door?: number, screen?: number, seed?: number }
 
-// Blue-green paint over iron, rust bleeding through in streaks.
+// Blue-green paint over iron: rust breaks through in ragged islands, an orange stain creeps round each and runs
+// down below it. A second sheet holds the relief (red) and the shine (green): paint lips up, rust sits low and dull.
 function iron(seed: number, base: string, rust = 1, w = 256, h = 512, mark?: (c: CanvasRenderingContext2D) => void) {
+  const mask = new Uint8ClampedArray(w * h * 4)
   const map = canvasMap(w, h, c => {
     const r = random(seed)
     c.fillStyle = base; c.fillRect(0, 0, w, h)
@@ -21,20 +23,86 @@ function iron(seed: number, base: string, rust = 1, w = 256, h = 512, mark?: (c:
     }
     for (let i = 0; i < 70; i++) { c.fillStyle = i % 3 ? 'rgba(8,8,10,.3)' : 'rgba(140,66,28,' + r() * .5 * rust + ')'; c.fillRect(r() * w, r() * h, 1 + r() * 4, 10 + r() * r() * h * .3) }
     for (let i = 0; i < w * h / 160; i++) { c.fillStyle = i % 2 ? 'rgba(6,6,8,.45)' : 'rgba(180,205,215,.2)'; c.fillRect(r() * w, r() * h, 1.5, 1.5) }
-    // Rust islands with hard, ragged edges, cut from layered value noise, and paler paint lifting round them.
     const grid = Array.from({ length: 41 * 41 }, () => r())
     const noise = (x: number, y: number) => { const xi = Math.floor(x) % 40, yi = Math.floor(y) % 40, fx = x % 1, fy = y % 1, a = grid[yi * 41 + xi], b = grid[yi * 41 + xi + 1], d = grid[(yi + 1) * 41 + xi], e = grid[(yi + 1) * 41 + xi + 1]; return (a + (b - a) * fx) * (1 - fy) + (d + (e - d) * fx) * fy }
-    const px = c.getImageData(0, 0, w, h)
+    const px = c.getImageData(0, 0, w, h), run = new Float32Array(w)
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const n = noise(x / 34, y / 58) * .62 + noise(x / 9, y / 13) * .26 + noise(x / 3, y / 3) * .12, i = (y * w + x) * 4
-      const cut = .66 - .1 * rust * (y / h)
-      if (n > cut) { const deep = Math.min(1, (n - cut) * 9); const pit = (r() - .5) * 34; px.data[i] = 112 - deep * 52 + pit; px.data[i + 1] = 54 - deep * 28 + pit * .6; px.data[i + 2] = 30 - deep * 14 + pit * .3 }
-      else if (n > cut - .035) { const k = (n - cut + .035) / .035, chip = r(); px.data[i] += 40 * k * chip; px.data[i + 1] += 30 * k * chip; px.data[i + 2] += 18 * k * chip }
+      const cut = .675 - .1 * rust * (y / h)
+      let high = 150 + (r() - .5) * 14, shine = 118 + noise(x / 17, y / 23) * 50
+      if (n > cut) {
+        const deep = Math.min(1, (n - cut) * 9), pit = (r() - .5) * 46, hot = Math.max(0, noise(x / 5, y / 5) - .55) * 2
+        px.data[i] = 132 - deep * 68 + hot * 50 + pit; px.data[i + 1] = 70 - deep * 38 + hot * 20 + pit * .6; px.data[i + 2] = 36 - deep * 18 + pit * .3
+        high = 92 + pit * 1.6 + hot * 40; shine = 240
+        run[x] = Math.min(1, run[x] + .09)
+      } else {
+        const halo = Math.max(0, (n - cut + .07) / .07)
+        // A run thins as it falls, and only some columns carry it far.
+        run[x] *= .965 + .03 * noise(x / 2.5, 7.5)
+        const stain = Math.min(.8, halo * halo * .75 + run[x] * noise(x / 3.5, y / 90) * .7) * Math.min(1, rust)
+        px.data[i] += (138 - px.data[i]) * stain; px.data[i + 1] += (80 - px.data[i + 1]) * stain; px.data[i + 2] += (40 - px.data[i + 2]) * stain
+        // Paint lifts in a pale lip just short of the break.
+        if (n > cut - .022) { const chip = 20 + r() * 34; px.data[i] += chip; px.data[i + 1] += chip; px.data[i + 2] += chip * .8; high = 225 }
+      }
+      mask[i] = high; mask[i + 1] = shine; mask[i + 3] = 255
     }
     c.putImageData(px, 0, 0)
     mark?.(c)
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .55, metalness: .35 })
+  const data = canvasMap(w, h, c => {
+    const sheet = c.createImageData(w, h)
+    sheet.data.set(mask)
+    c.putImageData(sheet, 0, 0)
+  })
+  data.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({ map, bumpMap: data, bumpScale: 2.2, roughnessMap: data, roughness: 1, metalness: .25 })
+}
+
+// Cast concrete that repeats without a seam: every blot is drawn again across the edges of the sheet.
+function concrete(seed: number) {
+  const map = canvasMap(512, 512, c => {
+    const r = random(seed)
+    c.fillStyle = '#8b857a'; c.fillRect(0, 0, 512, 512)
+    const wrap = (x: number, y: number, R: number, draw: (x: number, y: number) => void) => {
+      for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) if (x + dx > -R && x + dx < 512 + R && y + dy > -R && y + dy < 512 + R) draw(x + dx, y + dy)
+    }
+    const blot = (colour: string, x: number, y: number, R: number) => wrap(x, y, R, (x, y) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, colour); g.addColorStop(1, 'rgba(90,82,70,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    })
+    for (let i = 0; i < 110; i++) blot(['rgba(42,34,24,.34)', 'rgba(188,180,162,.28)', 'rgba(70,74,60,.24)'][i % 3], r() * 512, r() * 512, 8 + r() * r() * 110)
+    for (let i = 0; i < 9000; i++) { c.fillStyle = ['rgba(30,26,20,.45)', 'rgba(226,220,204,.3)', 'rgba(96,78,58,.4)'][i % 3]; c.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2) }
+    // Blow holes left in the casting.
+    for (let i = 0; i < 260; i++) {
+      const x = r() * 512, y = r() * 512, R = .8 + r() * r() * r() * 7
+      wrap(x, y, R + 2, (x, y) => {
+        c.fillStyle = 'rgba(214,206,188,.55)'; c.beginPath(); c.ellipse(x, y + R * .45, R, R * .8, 0, 0, 7); c.fill()
+        c.fillStyle = 'rgba(32,26,18,.8)'; c.beginPath(); c.ellipse(x, y, R, R * .75, 0, 0, 7); c.fill()
+      })
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.4, roughness: .9 })
+}
+
+// A cast post with its corners knocked off: the arrises are bitten back unevenly, more at barrow height.
+function post(o: T.Object3D, at: [number, number, number], [w, h, d]: [number, number, number], finish: T.Material, seed: number) {
+  const r = random(seed)
+  const geometry = new T.BoxGeometry(w, h, d, 19, 180, 16), p = geometry.attributes.position, n = geometry.attributes.normal, uv = geometry.attributes.uv
+  const bites = Array.from({ length: 26 }, (_, i) => [i % 4, (i < 14 ? r() * .45 - .5 : r() - .5) * h, .02 + r() * .07, .006 + r() * .016])
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const corner = (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)
+    let cut = .004 + .0015 * Math.sin(y * 71 + corner * 2) + .001 * Math.sin(y * 193 + corner)
+    for (const [c, by, long, deep] of bites) if (c === corner) cut += deep * Math.max(0, 1 - Math.abs(y - by) / long) * (.75 + .25 * Math.sin(y * 260 + c))
+    const reach = cut * 1.6, near = Math.max(0, 1 - Math.max(w / 2 - Math.abs(x), d / 2 - Math.abs(z)) / reach)
+    const ax = Math.abs(n.getX(i)), az = Math.abs(n.getZ(i))
+    uv.setXY(i, (ax > .5 ? z + .31 : x + at[0]) / .5, (Math.abs(n.getY(i)) > .5 && az < .5 ? z : y + at[1]) / .5)
+    p.setXYZ(i, x - Math.sign(x) * cut * near, y, z - Math.sign(z) * cut * near)
+  }
+  geometry.computeVertexNormals()
+  const m = new T.Mesh(geometry, finish)
+  m.position.set(...at)
+  o.add(m)
 }
 
 export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = .8, seed = 31 }: LouvreDoor = {}) {
@@ -62,18 +130,33 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
     }
     return m
   }
-  const frame = iron(seed, '#44667a', .6), slat = iron(seed + 1, '#5c8694', .2, 1024, 64), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
+  const frame = iron(seed, '#44667a', .6), slat = iron(seed + 1, '#5c8694', .2, 512, 128), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
   // Door: stiles, rails, two banks of blades over a black backing and the chalked panel between them.
   slab([0, height / 2, -.05], [door, height, .02], dark)
-  for (const s of [-1, 1]) slab([s * (door / 2 - .035), height / 2, 0], [.07, height, .07], frame, [.3, 1])
-  for (const y of [.05, .82, 1.6, height - .04]) slab([0, y, 0], [door, .09, .072], frame, [.9, .1])
-  for (const [from, to] of [[.11, .77], [1.66, height - .1]]) {
-    const n = Math.round((to - from) / .095)
-    for (let i = 0; i < n; i++) {
-      const blade = slab([(r() - .5) * .006, from + (i + .5) * (to - from) / n, .002], [door - .12, .088, .016], slat, [.34, 1])
-      blade.position.z = .024
-      blade.rotation.set(-.62 + (r() - .5) * .14, 0, (r() - .5) * .02)
+  for (const s of [-1, 1]) slab([s * (door / 2 - .035), (height + .03) / 2, 0], [.07, height - .03, .07], frame, [.3, 1])
+  for (const y of [.076, .82, 1.6, height - .04]) slab([0, y, 0], [door, y < .1 ? .088 : .09, .072], frame, [.9, .1])
+  // Each blade is one pressed strip, its lower edge rolled outward, none hung quite true and some knocked in.
+  const profile = [[.044, 0], [.036, .001], [-.033, 0], [-.042, .003], [-.0455, .009], [-.042, .013]]
+  const section = new T.Shape([...profile.map(([y, z]) => new T.Vector2(z + .0025, y)), ...[...profile].reverse().map(([y, z]) => new T.Vector2(z - .0025, y))])
+  const blade = (y: number) => {
+    const long = door - .125, geometry = new T.ExtrudeGeometry(section, { depth: long, steps: 24, bevelEnabled: false })
+    geometry.rotateY(-Math.PI / 2).translate(long / 2, 0, 0)
+    const p = geometry.attributes.position, uv = geometry.attributes.uv, u = r() * .6, v = r() * .2
+    const at = (r() - .5) * long, dent = r() < .35 ? .006 + r() * .007 : .0012, sag = r() * .003
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), h = p.getY(i), middle = 1 - (2 * x / long) ** 2
+      uv.setXY(i, u + (x / long + .5) * .4, v + (h / .09 + .5) * .75)
+      p.setXYZ(i, x, h - sag * middle, p.getZ(i) - dent * Math.exp(-(((x - at) / .04) ** 2)) * Math.max(0, .5 - h / .09))
     }
+    geometry.computeVertexNormals()
+    const m = new T.Mesh(geometry, slat)
+    m.position.set((r() - .5) * .006, y, .022)
+    m.rotation.set(-.62 + (r() - .5) * .16, 0, (r() - .5) * .025)
+    o.add(m)
+  }
+  for (const [from, to] of [[.125, .77], [1.66, height - .1]]) {
+    const n = Math.round((to - from) / .095)
+    for (let i = 0; i < n; i++) blade(from + (i + .5) * (to - from) / n)
   }
   slab([0, 1.21, -.008], [door - .12, .7, .03], iron(seed + 2, '#3a5868', .5, 256, 384, c => {
     const q = random(seed + 71)
@@ -91,12 +174,26 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   knob.position.set(-door / 2 + .19, 1.245, .058)
   o.add(knob)
   // The concrete post the door shuts against, and the screen beside it.
-  const stone = stoneFinish('#8d8779', .85)
-  cast([door / 2 + .13, height / 2 + .2, .02], [.19, height + .4, .16], stone)
+  post(o, [door / 2 + .13, height / 2 + .2, .02], [.19, height + .4, .16], concrete(seed + 21), seed + 23)
+  // Steel jambs close the slots either side of the leaf: the hinges hang on one, the hasp and latch on the other.
+  slab([door / 2 + .018, (height + .1) / 2, .001], [.031, height + .098, .062], frame, [.12, 1])
+  slab([-door / 2 - .0135, (height + .1) / 2, -.001], [.022, height + .098, .062], frame, [.1, 1])
+  // A barred vent fills the head between the leaf and the lintel.
+  slab([0, height + .052, -.05], [door, .094, .016], dark)
+  slab([0, height + .018, .002], [door, .022, .05], frame, [.9, .04])
+  slab([0, height + .086, .002], [door, .024, .05], frame, [.9, .04])
+  const vent = iron(seed + 11, '#4a4540', 1.3, 64, 128)
+  for (let x = -door / 2 + .04; x < door / 2 - .02; x += .055) rod(o, [x, height + .02, .004], [x + (r() - .5) * .008, height + .085, .004], .0065, vent, 10)
   const left = -door / 2 - screen - .06, right = -door / 2 - .06
   slab([(left + right) / 2, height / 2, -.09], [screen, height, .02], dark)
   for (const x of [left, right]) slab([x, (height + .098) / 2, .03], [.07, height + .098, .07], frame, [.3, 1])
-  for (let x = left + .09, i = 0; x < right - .05; x += .085, i++) rod(o, [x, .7, .005], [x + (r() - .5) * .012, height + .1, .005], i % 4 ? .012 : .022, i % 3 ? '#66757a' : '#8a5238')
+  const barPaint = iron(seed + 12, '#66757a', .8, 64, 512), barRusted = iron(seed + 13, '#6a5148', 1.8, 64, 512)
+  for (let x = left + .09, i = 0; x < right - .05; x += .085, i++) {
+    const radius = i % 4 ? .012 : .022, lean = (r() - .5) * .012
+    rod(o, [x, .7, .005], [x + lean, height + .097, .005], radius, i % 3 ? barPaint : barRusted, 14)
+    // A weld collar where each bar passes the middle rail and the foot of the screen.
+    for (const y of [.748, 1.722]) rod(o, [x + lean * (y - .7) / (height - .6), y - .006, .005], [x + lean * (y - .7) / (height - .6), y + .006, .005], radius + .004, barRusted, 14)
+  }
   for (const y of [.72, 1.75, height + .05]) slab([(left + right) / 2, y, .03], [screen, .045, .03], frame, [.9, .06])
   // A small shutter grid behind the bars, and the chalked plate under them.
   for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.34, .022, .02], slat, [.4, .4])
@@ -106,11 +203,12 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   // An orange bloom runs down the jamb past the upper louvres.
   const bloom = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .8, map: canvasMap(64, 512, c => {
     const q = random(seed + 61)
-    for (let i = 0; i < 70; i++) { const x = 32 + (q() - .5) * 34, y = q() * q() * 470, R = 4 + q() * 20, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(140,66,32,.5)' : 'rgba(176,112,66,.35)'); g.addColorStop(1, 'rgba(120,50,20,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    for (let i = 0; i < 70; i++) { const x = 32 + (q() - .5) * 26, y = q() * q() * 470, R = Math.min(4 + q() * 20, x, 64 - x), g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(140,66,32,.5)' : 'rgba(176,112,66,.35)'); g.addColorStop(1, 'rgba(120,50,20,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
   }) })
-  const jamb = new T.Mesh(new T.PlaneGeometry(.1, 1.2), bloom); jamb.position.set(door / 2 - .02, height - .68, .042); o.add(jamb)
+  const jamb = new T.Mesh(new T.PlaneGeometry(.066, 1.2), bloom); jamb.position.set(door / 2 - .035, height - .68, .0378); o.add(jamb)
   // Rust blooms down the middle of the screen, and dirt and scraps gather at the threshold.
-  rod(o, [left + .28, .76, .04], [left + .28, 1.45, .04], .026, '#4a2014')
+  rod(o, [left + .28, .76, .04], [left + .28, 1.45, .04], .026, barRusted, 16)
+  for (const y of [.79, 1.42]) slab([left + .28, y, .036], [.076, .022, .046], rusty, [.5, .1])
   // Grit, broken render and torn paper trodden against the foot of the screen.
   const grit = [stoneFinish('#3a3026', .9), stoneFinish('#6f6b60', .85)]
   const scrap = new T.MeshStandardMaterial({ color: '#8f8a76', roughness: .9, side: T.DoubleSide })
@@ -137,18 +235,41 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   for (const x of [-door / 2 + .004, -door / 2 + .066, door / 2 - .066, door / 2 - .004, left + .032, right + .032]) {
     for (let y = .1 + r() * .2; y < height - .2; y += .2 + r() * .45) edge(x, y, x < -door / 2 ? .068 : .037, .006, .05 + r() * .22)
   }
-  for (const y of [.093, .863, 1.643]) for (let x = -door / 2 + .08; x < door / 2 - .1; x += .12 + r() * .1) edge(x + .04, y, .037, .03 + r() * .07, .006)
-  for (const [from, to] of [[.11, .77], [1.66, height - .1]]) {
+  for (const y of [.117, .863, 1.643]) for (let x = -door / 2 + .08; x < door / 2 - .1; x += .12 + r() * .1) edge(x + .04, y, .037, .03 + r() * .07, .006)
+  for (const [from, to] of [[.125, .77], [1.66, height - .1]]) {
     const n = Math.round((to - from) / .095)
     for (let i = 0; i < n; i++) {
       const y = from + (i + .5) * (to - from) / n, long = (door - .14) * (.35 + r() * .65)
       edge((r() - .5) * (door - .14 - long), y - .035, .05, long, .006)
     }
   }
+  // Paint lifts in curled flakes where the wet gets under it: thickest at the foot, a few about the lock.
+  const skin = new T.MeshStandardMaterial({ color: '#35586c', roughness: .55, metalness: .25, side: T.DoubleSide })
+  const under = new T.MeshStandardMaterial({ color: '#6a4a38', roughness: .85, side: T.DoubleSide })
+  const flake = (x: number, y: number, z: number) => {
+    const size = .003 + r() * r() * .012, geometry = new T.CircleGeometry(size, 11), p = geometry.attributes.position
+    const curl = size * (.3 + r() * .6), narrow = .35 + r() * .4
+    // Torn edges: every other corner is bitten in.
+    for (let i = 1; i < p.count - 1; i++) {
+      const k = (i % 2 ? .45 : .9) + r() * .5, px = p.getX(i) * k * narrow, py = p.getY(i) * k
+      p.setXYZ(i, px, py, curl * Math.max(0, -py / size) ** 2)
+    }
+    // The last vertex of a circle repeats the first.
+    p.setXYZ(p.count - 1, p.getX(1), p.getY(1), p.getZ(1))
+    geometry.computeVertexNormals()
+    const m = new T.Mesh(geometry, r() < .4 ? under : skin)
+    m.position.set(x, y, z + r() * .0006)
+    m.rotation.z = (r() - .5) * 1.1
+    o.add(m)
+  }
+  for (let i = 0; i < 46; i++) flake(left + .06 + r() * (screen - .12), .04 + r() * r() * .4, .0412)
+  for (let i = 0; i < 14; i++) flake((r() - .3) * (door - .18), .88 + r() * r() * .2, .0082)
+  for (let i = 0; i < 18; i++) flake((i % 2 ? -1 : 1) * (door / 2 - .035) + (r() - .5) * .034, .15 + r() * r() * .6, .0362)
   // Rivet heads at the joints, two butt hinges on the post side, and a hasp with its padlock.
-  for (const y of [.05, .82, 1.6, height - .04]) for (const x of [-door / 2 + .035, -.09, .09, door / 2 - .035]) rod(o, [x, y, .034], [x, y, .046], .011, rubbed, 8)
+  for (const y of [.076, .82, 1.6, height - .04]) for (const x of [-door / 2 + .035, -.09, .09, door / 2 - .035]) rod(o, [x, y, .034], [x, y, .046], .011, rubbed, 8)
+  const hingeIron = iron(seed + 14, '#56666c', .9, 64, 64)
   for (const y of [.42, height - .4]) {
-    for (const k of [-1, 0, 1]) rod(o, [door / 2 + .004, y + k * .045 - .02, .045], [door / 2 + .004, y + k * .045 + .02, .045], .016, k ? '#6a7478' : '#8a5a40', 10)
+    for (const k of [-1, 0, 1]) rod(o, [door / 2 + .004, y + k * .045 - .02, .045], [door / 2 + .004, y + k * .045 + .02, .045], .016, k ? hingeIron : rusty, 12)
     edge(door / 2 - .04, y, .039, .07, .09)
   }
   slab([-door / 2 + .02, 1.02, .042], [.14, .034, .008], rubbed)
@@ -159,10 +280,10 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   rod(o, [-door / 2 + .065, .952, .068], [-door / 2 + .065, .952, .071], .007, dark, 10)
   // A cast lintel over both leaves, and a granite sill worn hollow in the doorway.
   const end = door / 2 + .033, span = end - (left - .035), mid = (end + left - .035) / 2
-  const lintel = wornSill(span, .13, .15, seed + 5, stoneFinish('#948d7e', .85))
+  const lintel = wornSill(span, .13, .15, seed + 5, concrete(seed + 25))
   lintel.position.set(mid, height + .1, .02)
   o.add(lintel)
-  const sill = wornSill(door + .1, .07, .15, seed + 7, stoneFinish('#86817a', .6))
+  const sill = wornSill(door + .1, .028, .15, seed + 7, stoneFinish('#86817a', .6))
   sill.rotation.y = Math.PI
   sill.position.set(0, 0, .045)
   o.add(sill)

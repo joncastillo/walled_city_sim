@@ -77,7 +77,13 @@ function printed() {
     c.fillText('\u{661f}\u{5cf6}\u{65e5}\u{5831}', 56, 38)
     c.fillRect(12, 46, 232, 3)
     for (let x = 16; x < 240; x += 46) for (let y = 58; y < 182; y += 6) c.fillRect(x, y, 26 + (x * y) % 14, 2)
+    // The press photograph: a coarse screen of grey dots, darker low down, not a solid block.
+    c.fillStyle = '#a8a08a'
     c.fillRect(108, 62, 90, 54)
+    c.fillStyle = '#4a453a'
+    for (let y = 64; y < 115; y += 4) for (let x = 110; x < 197; x += 4) {
+      c.beginPath(); c.arc(x + (y % 8) / 4, y, .5 + 1.5 * Math.abs(Math.sin(x * .07 + y * .11) * Math.sin(x * .031 - y * .05)) + (y - 62) * .008, 0, 7); c.fill()
+    }
   }) })
 }
 

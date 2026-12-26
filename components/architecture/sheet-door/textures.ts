@@ -1,0 +1,194 @@
+import { NoColorSpace } from 'three'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// The painted surfaces of the sheet door: its pressed zinc facing, its black-painted timber and its old iron.
+
+type Brush = CanvasRenderingContext2D
+type Rand = () => number
+
+// How many ribs are pressed into the facing.
+export const RIBS = 15
+
+// A soft-edged blot, drawn taller than wide where `tall` is more than one.
+function blot(c: Brush, x: number, y: number, radius: number, tone: string, alpha: number, tall = 1) {
+  c.save(); c.translate(x, y); c.scale(1, tall)
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, radius)
+  g.addColorStop(0, `rgba(${tone},${alpha})`); g.addColorStop(1, `rgba(${tone},0)`)
+  c.fillStyle = g; c.fillRect(-radius, -radius, radius * 2, radius * 2)
+  c.restore()
+}
+
+// A ragged patch, for flaked paint and lost zinc.
+function flake(c: Brush, q: Rand, x: number, y: number, w: number, h: number, fill: string) {
+  c.fillStyle = fill
+  c.beginPath()
+  for (let k = 0; k < 11; k++) {
+    const a = k / 11 * Math.PI * 2, out = .45 + q() * .75
+    c.lineTo(x + Math.cos(a) * w * out, y + Math.sin(a) * h * out)
+  }
+  c.fill()
+}
+
+// Old galvanised sheet. Across the canvas is across the leaf, so grime keeps to the grooves and wear to the crests.
+export function zinc(seed: number, height: number, foot: number, straps: number[]) {
+  const W = 512, H = 2048, pitch = W / RIBS, at = (y: number) => H * (1 - (y - foot) / (height - foot))
+  // Where old oxide has bloomed through the zinc: the colour and the gloss map share these.
+  const b = random(seed + 90)
+  const blooms = Array.from({ length: 34 }, (_, i) => {
+    const x = b() * W, y = i < 16 ? H * (1 - b() * b() * .3) : i < 24 ? at(straps[i % straps.length] - .05 - b() * .12) : b() * H
+    const reach = 10 + b() * b() * 70
+    return Array.from({ length: 90 }, () => {
+      const a = b() * Math.PI * 2, out = b() ** .7 * reach
+      return [x + Math.cos(a) * out, y + Math.sin(a) * out * (.5 + b()), 1 + (1 - out / reach) * b() * 9] as const
+    })
+  })
+  const colour = canvasMap(W, H, c => {
+    const q = random(seed)
+    c.fillStyle = '#8d918a'; c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 900; i++) flake(c, q, q() * W, q() * H, 5 + q() * 20, 5 + q() * 20, i % 2 ? 'rgba(196,202,196,.17)' : 'rgba(70,76,76,.18)')
+    // The crystal spangle of hot-dipped zinc, dulled but not gone.
+    for (let i = 0; i < 2600; i++) flake(c, q, q() * W, q() * H, 3 + q() * 9, 2 + q() * 4, i % 2 ? `rgba(206,212,208,${.05 + q() * .14})` : `rgba(62,68,70,${.05 + q() * .14})`)
+    // Each rib has weathered a little differently; the groove beside it holds black dirt.
+    for (let i = 0; i < RIBS; i++) {
+      const x = i * pitch
+      c.fillStyle = `rgba(${q() < .5 ? '40,38,32' : '190,192,184'},${q() * .13})`; c.fillRect(x, 0, pitch, H)
+      // Dirt lies in the groove, but no two grooves hold it alike: some are nearly washed clean.
+      const held = .25 + q() * .95
+      for (const [from, wide, alpha] of [[.73, .25, .34 * held], [.8, .12, .45 * held]]) {
+        const edge: [number, number, number][] = []
+        for (let y = 0; y <= H + 64; y += 64) edge.push([y, x + pitch * (from + (q() - .5) * .14), pitch * wide * (.45 + q())])
+        c.fillStyle = `rgba(20,18,14,${alpha})`; c.beginPath()
+        for (const [y, left] of edge) c.lineTo(left, y)
+        for (let k = edge.length - 1; k >= 0; k--) c.lineTo(edge[k][1] + edge[k][2], edge[k][0])
+        c.fill()
+      }
+      // Rubbed lengths of bright metal along the crest.
+      for (let k = 0; k < 14; k++) {
+        const at = x + pitch * (.3 + q() * .12), y = q() * H, long = 20 + q() * 90, g = c.createLinearGradient(0, y, 0, y + long)
+        g.addColorStop(0, 'rgba(214,218,210,0)'); g.addColorStop(.5, `rgba(214,218,210,${.15 + q() * .3})`); g.addColorStop(1, 'rgba(214,218,210,0)')
+        c.fillStyle = g; c.fillRect(at, y, 1.5 + q() * 3, long)
+      }
+    }
+    // White bloom and soot in broad, unequal clouds.
+    for (let i = 0; i < 40; i++) blot(c, q() * W, q() * H, 30 + q() * 110, '206,208,198', .08 + q() * .16, 1.6)
+    for (let i = 0; i < 46; i++) blot(c, q() * W, q() * H, 24 + q() * q() * 170, '30,26,20', .12 + q() * .34, 2.2)
+    blot(c, W * .86, at(1.02), 130, '36,28,18', .72, 1.7)
+    blot(c, W * .8, at(1.4), 90, '40,32,22', .4, 1.5)
+    for (const bloom of blooms) bloom.forEach(([x, y, size], i) => {
+      c.fillStyle = ['rgba(108,58,28,.5)', 'rgba(66,38,22,.55)', 'rgba(140,86,44,.34)'][i % 3]
+      flake(c, q, x, y, size, size * .8, c.fillStyle as string)
+    })
+    // Where water has splashed up from the paving and dried, a ragged pale tide line.
+    for (let x = 0; x < W; x += 5) blot(c, x, at(.31 + Math.sin(x * .021) * .025 + Math.sin(x * .07) * .01), 7 + q() * 9, '168,156,132', .2 + q() * .2, .5)
+    // Rust weeps from the straps and their screws.
+    for (const y of straps) for (let i = 0; i < 46; i++) {
+      const x = q() * W, from = at(y - .028), long = 18 + q() * q() * q() * 440, g = c.createLinearGradient(0, from, 0, from + long)
+      g.addColorStop(0, `rgba(112,54,20,${.5 + q() * .4})`); g.addColorStop(1, 'rgba(128,72,32,0)')
+      c.fillStyle = g; c.fillRect(x, from, 1.5 + q() * q() * 9, long)
+      if (i % 5 === 0) blot(c, x, at(y + .03), 8 + q() * 16, '104,52,20', .75)
+    }
+    // The foot has rotted: solid rust with an uneven edge, then freckles above it and thrown mud.
+    for (let x = 0; x < W; x += 7) {
+      const reach = 40 + q() * 100 + (x > W * .55 ? q() * 90 : 0)
+      flake(c, q, x, H, 9, reach, 'rgba(96,48,20,.82)')
+      flake(c, q, x, H, 7, reach * (.3 + q() * .3), 'rgba(42,22,12,.85)')
+    }
+    for (let i = 0; i < 2400; i++) {
+      const up = q() * q() * q()
+      c.fillStyle = ['rgba(124,66,28,.72)', 'rgba(48,32,18,.66)', 'rgba(132,116,90,.5)'][i % 3]
+      c.beginPath(); c.arc(q() * W, H * (1 - up * .34), .6 + q() * q() * 5 * (1 - up), 0, 7); c.fill()
+    }
+    // Knocks and scrapes from loads carried past, mostly slanting.
+    for (let i = 0; i < 90; i++) {
+      const x = q() * W, y = H * (.38 + q() * .5), dx = (q() - .5) * 90, dy = (q() - .5) * 34
+      c.strokeStyle = i % 3 ? 'rgba(206,208,200,.42)' : 'rgba(30,24,18,.6)'; c.lineWidth = .6 + q() * 1.6
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y + dy); c.stroke()
+    }
+    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(14,12,8,.45)' : 'rgba(220,222,214,.2)'; c.fillRect(q() * W, q() * H, 1.5, 1.5) }
+  })
+  // Green is roughness and blue is metalness: rubbed zinc catches the light, rust and soot stay dead.
+  const gloss = canvasMap(W / 2, H / 2, c => {
+    const q = random(seed + 91)
+    c.scale(.5, .5)
+    c.fillStyle = 'rgb(0,128,150)'; c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 2000; i++) flake(c, q, q() * W, q() * H, 4 + q() * 12, 3 + q() * 7, i % 2 ? 'rgba(0,80,190,.3)' : 'rgba(0,178,100,.3)')
+    for (let i = 0; i < 70; i++) blot(c, q() * W, q() * H, 30 + q() * 100, '0,205,40', .25 + q() * .45, 2)
+    for (let i = 0; i < RIBS; i++) for (let k = 0; k < 5; k++) blot(c, (i + .36) * pitch, q() * H, 5 + q() * 5, '0,70,215', .8, 4 + q() * 9)
+    for (const bloom of blooms) for (const [x, y, size] of bloom) flake(c, q, x, y, size, size * .8, 'rgba(0,225,35,.6)')
+    const foot = c.createLinearGradient(0, at(.34), 0, at(.05))
+    foot.addColorStop(0, 'rgba(0,228,30,0)'); foot.addColorStop(1, 'rgba(0,228,30,.95)')
+    c.fillStyle = foot; c.fillRect(0, at(.34), W, H - at(.34))
+  })
+  gloss.colorSpace = NoColorSpace
+  return { colour, gloss }
+}
+
+// Old black paint over softwood. Colour and height are drawn from the same strokes, so bare wood sits below the
+// paint around it, a lifted lip stands above it and every split is cut in.
+export function timber(seed: number) {
+  const W = 256, H = 2048
+  const paint = (relief: boolean) => canvasMap(W * 2, H, c => {
+    c.scale(2, 1) // twice as fine across the grain, where a face is narrow
+    const q = random(seed)
+    const ink = (colour: string, height: string) => relief ? height : colour
+    c.fillStyle = ink('#33332c', '#a8a8a8'); c.fillRect(0, 0, W, H)
+    // Brush drag and raised grain under the paint.
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = i % 2 ? ink('rgba(8,8,6,.3)', 'rgba(70,70,70,.22)') : ink('rgba(112,110,96,.12)', 'rgba(205,205,205,.2)')
+      c.fillRect(q() * W, q() * H, .8 + q() * 2, 30 + q() * q() * 300)
+    }
+    // Chalky fading and soot in broad clouds.
+    for (let i = 0; i < 120; i++) blot(c, q() * W, q() * H, 14 + q() * 80, ink(i % 2 ? '10,9,7' : '132,128,112', '168,168,168'), .2 + q() * .34, 2.4)
+    // Paint comes away in ragged islands that run with the grain, thickest at the foot, the hand and the arrises.
+    for (let n = 0; n < 96; n++) {
+      let x = n % 3 ? (q() < .5 ? q() * 60 : W - q() * 60) : q() * W
+      let y = n % 4 === 0 ? H * (.46 + (q() - .5) * .2) : n % 4 === 1 ? H * (1 - q() * q() * .24) : q() * H
+      const size = 2 + q() * q() * 9
+      const crumbs = Array.from({ length: 8 + Math.floor(q() * q() * 64) }, () => {
+        x += (q() - .5) * size * 1.5; y += (q() - .5) * size * 5
+        return [x, y, size * (.35 + q() * .65), size * (.8 + q() * 2.2)] as const
+      })
+      const island = (dx: number, dy: number, fill: string) => {
+        const same = random(seed + n * 7)
+        for (const [cx, cy, w, h] of crumbs) flake(c, same, cx + dx, cy + dy, w, h, fill)
+      }
+      island(-1.2, -1.6, ink('#6d6b5c', '#d4d4d4'))
+      island(1, 1.4, ink('#11100c', '#505050'))
+      island(0, 0, ink(['#6a6456', '#776e5d', '#58544a', '#4a4e40'][n % 4], '#6c6c6c'))
+      // Weathered grain shows inside the bare patch.
+      for (const [cx, cy, w, h] of crumbs) for (let k = 0; k < 3; k++) {
+        c.fillStyle = k ? ink('rgba(34,28,20,.6)', 'rgba(40,40,40,.6)') : ink('rgba(156,146,124,.4)', 'rgba(150,150,150,.5)')
+        c.fillRect(cx + (q() - .5) * w * 1.4, cy - h * .6, .7 + q(), h * (.5 + q() * .8))
+      }
+    }
+    // Greasy rub where the post has been gripped.
+    if (!relief) { blot(c, W * .7, H * .5, 110, '120,98,70', .26, 2.6); blot(c, W * .25, H * .44, 70, '10,8,5', .4, 2.2) }
+    // Checks opening down the grain.
+    for (let i = 0; i < 22; i++) {
+      let x = q() * W, y = q() * H
+      const wide = .8 + q() * q() * 3.4
+      c.strokeStyle = ink('rgba(3,3,2,.92)', '#141414'); c.lineWidth = wide; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 9; k++) c.lineTo(x += (q() - .5) * 6, y += 8 + q() * 24)
+      c.stroke()
+    }
+    const damp = c.createLinearGradient(0, H * .84, 0, H)
+    damp.addColorStop(0, 'rgba(30,26,16,0)'); damp.addColorStop(1, 'rgba(14,12,6,.85)')
+    if (!relief) { c.fillStyle = damp; c.fillRect(0, H * .84, W, H * .16) }
+    for (let i = 0; i < 1600; i++) { c.fillStyle = i % 3 ? ink('rgba(130,108,76,.3)', 'rgba(190,190,190,.4)') : ink('rgba(4,4,3,.55)', 'rgba(40,40,40,.4)'); c.fillRect(q() * W, H * (1 - q() * q() * .2), 1 + q() * 3, 1 + q() * 3) }
+    for (let i = 0; i < 2200; i++) { c.fillStyle = i % 2 ? ink('rgba(4,4,3,.45)', 'rgba(60,60,60,.4)') : ink('rgba(176,166,142,.16)', 'rgba(215,215,215,.3)'); c.fillRect(q() * W, q() * H, 1.4, 1.4) }
+  })
+  const bump = paint(true)
+  bump.colorSpace = NoColorSpace
+  return { colour: paint(false), bump }
+}
+
+// Rusty, sooted iron for straps, hinges, hasp and nails.
+export function iron(seed: number) {
+  return canvasMap(256, 256, c => {
+    const q = random(seed)
+    c.fillStyle = '#4c4a43'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 130; i++) blot(c, q() * 256, q() * 256, 5 + q() * q() * 46, ['116,60,26', '22,18,12', '138,136,122', '82,40,18'][i % 4], .35 + q() * .5)
+    for (let i = 0; i < 2200; i++) { c.fillStyle = i % 2 ? 'rgba(10,8,5,.5)' : 'rgba(176,124,78,.35)'; c.fillRect(q() * 256, q() * 256, 1.5, 1.5) }
+  })
+}

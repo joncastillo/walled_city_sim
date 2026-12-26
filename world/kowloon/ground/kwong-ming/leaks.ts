@@ -124,8 +124,9 @@ export function leaks(scene: T.Scene) {
   // One worn coupling near the stair approach.
   const joint = waterRuns[2]
   source(joint.x, joint.y - 1.28 * joint.radius, -12 + couplingAt(7), 5, false, undefined, true)
-  // On the bare stretch between the two east windows, under the covered way. The drip falls from the broken pipe.
-  const mouth = seep(scene, 1, -15)
+  // In the corner between the postman's recess and the barred window of the neighbours' door, the one stretch of
+  // the north east wall that nothing covers. The drip falls from the broken pipe.
+  const mouth = seep(scene, 1, -10.98)
   source(mouth.x, mouth.y, mouth.z, 2.4, true)
   // Heavy run-off along one side of the cable sheet: many quick drops, one long wet patch under them.
   const runoff = waterFilm(glass.clone())

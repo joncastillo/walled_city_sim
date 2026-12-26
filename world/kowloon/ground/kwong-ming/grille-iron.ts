@@ -119,7 +119,7 @@ export function grilleIron(o: T.Object3D, seed: number) {
   }
   const webs = new T.BufferGeometry()
   webs.setAttribute('position', new T.Float32BufferAttribute(threads, 3))
-  o.add(new T.LineSegments(webs, new T.LineBasicMaterial({ color: '#8d8a92', transparent: true, opacity: .5 })))
+  o.add(new T.LineSegments(webs, new T.LineBasicMaterial({ color: '#77737c', transparent: true, opacity: .24, depthWrite: false })))
 }
 
 // A chain looped round the upright and the bar beside it, its slack to the front, shut with a brass padlock.

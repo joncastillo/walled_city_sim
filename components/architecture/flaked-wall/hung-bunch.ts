@@ -2,7 +2,7 @@ import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random, rod, wire } from '../../../engine/objects'
 
-// Things left hanging on one nail: creased cloths, a hank of cord with loose ends and a tin on a string. The nail
+// Things left hanging on one nail: creased cloths, a hank of twine with loose ends and a tin on a string. The nail
 // runs from the wall (z = 0) out to (x, y, z); everything hangs from its head, at most 'long' metres down.
 export function hungBunch(o: T.Object3D, [x, y, z]: readonly [number, number, number], long: number, seed: number) {
   const r = random(seed)
@@ -12,7 +12,6 @@ export function hungBunch(o: T.Object3D, [x, y, z]: readonly [number, number, nu
     for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(40,30,18,' + (.08 + r() * .2) + ')'; c.beginPath(); c.ellipse(r() * 128, r() * 128, 2 + r() * 15, 3 + r() * 22, 0, 0, 7); c.fill() }
   })
   const cloth = (color: string) => new T.MeshStandardMaterial({ map: weave, bumpMap: weave, bumpScale: .8, color, roughness: 1, side: T.DoubleSide })
-  const cord = new T.MeshStandardMaterial({ color: '#4c4538', roughness: .95 })
   rod(o, [x, y, 0], [x, y, z + .008], .0035, '#4a3426', 8)
   rod(o, [x, y, z + .008], [x, y, z + .011], .006, '#5a4030', 8)
 
@@ -33,20 +32,38 @@ export function hungBunch(o: T.Object3D, [x, y, z]: readonly [number, number, nu
   rag(.026, .001, .055, long * .68, cloth('#47505a'))
   rag(-.002, .013, .044, long * .5, cloth('#8a7f68'))
 
-  // The hank: uneven turns of cord bound at the neck.
-  const tube = (points: T.Vector3[], radius: number, closed = false) =>
-    o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, closed), 40, radius, 5, closed), cord))
-  for (let k = 0; k < 6; k++) {
-    const wide = .012 + r() * .012, drop = long * (.45 + r() * .3), dz = .018 + k * .0017
-    tube(Array.from({ length: 9 }, (_, i) => {
-      const a = i / 9 * Math.PI * 2, t = (1 - Math.cos(a)) / 2
-      return new T.Vector3(x + .02 + Math.sin(a) * wide * (.35 + t) + (r() - .5) * .006, y - .006 - t * drop, z + dz + (r() - .5) * .002)
-    }), .0019, true)
+  // A hank of twine: many turns lying against one another, drawn in at the neck and filling out into a heavy bight,
+  // with a few turns strayed from the rest.
+  const tube = (points: T.Vector3[], radius: number, material: T.Material, closed = false, steps = 40) =>
+    o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, closed), steps, radius, 5, closed), material))
+  const faded = new T.MeshStandardMaterial({ color: '#8a7a5c', roughness: 1 }), old = new T.MeshStandardMaterial({ color: '#6b5c42', roughness: 1 })
+  const hx = x + .024, length = long * .66, wide = Math.min(.021, long * .15)
+  for (let k = 0; k < 22; k++) {
+    const stray = k % 9 === 4 ? 1.35 : 1
+    const across = wide * (.3 + r() * .7) * stray, drop = length * (.86 + r() * .14) * (stray > 1 ? 1.08 : 1)
+    const dz = .019 + r() * .012, lean = (r() - .5) * .008
+    tube(Array.from({ length: 12 }, (_, i) => {
+      const a = i / 12 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), t = (1 - Math.sign(c) * Math.abs(c) ** .75) / 2
+      // Narrow under the nail, full two thirds down, round at the foot.
+      const full = .12 + T.MathUtils.smoothstep(t, .08, .65)
+      return new T.Vector3(hx + Math.sign(s) * Math.abs(s) ** .65 * across * full + lean * t, y - .006 - t * drop, z + dz + Math.cos(a) * .0022)
+    }), .0017, k % 3 ? faded : old, true)
   }
-  for (let k = 0; k < 3; k++) rod(o, [x + .008, y - .022 - k * .005, z + .031], [x + .034, y - .025 - k * .005, z + .031], .0024, cord, 6)
+  // The neck is served tight with the tail of the twine, and the hank hangs from a short becket on the nail.
+  const neck = y - .006 - length * .17
+  tube(Array.from({ length: 81 }, (_, i) => {
+    const t = i / 80, a = t * Math.PI * 16
+    return new T.Vector3(hx + Math.sin(a) * (wide * .34 + .002), neck - t * .013, z + .025 + Math.cos(a) * .0095)
+  }), .0018, old, false, 160)
+  tube([new T.Vector3(hx - .002, y - .012, z + .024), new T.Vector3(x + .009, y + .007, z + .017), new T.Vector3(x - .002, y + .002, z + .012)], .0019, faded)
+  // Loose ends, each with a knot and a frayed tail.
   for (let k = 0; k < 3; k++) {
-    const sway = (r() - .5) * .05, drop = long * (.65 + r() * .35), front = z + .022 + k * .003
-    wire(o, [[x, y - .004, front], [x + sway * .3, y - drop * .4, front], [x + sway, y - drop * .7, front], [x + sway * .8, y - drop, front]], .0014, '#3d372c')
+    const sway = (r() - .5) * .04, drop = long * (.65 + r() * .35), front = z + .035 + k * .0035, from = hx + (k - 1) * .006
+    const end = new T.Vector3(from + sway, y - drop, front)
+    wire(o, [[from, neck - .012, front - .002], [from + sway * .2, y - drop * .5, front], [from + sway * .9, y - drop * .8, front + .001], [end.x, end.y, end.z]], .0015, old)
+    const knot = new T.Mesh(new T.SphereGeometry(.0032, 8, 6), old)
+    knot.position.copy(end); o.add(knot)
+    for (let f = -1; f <= 1; f++) rod(o, [end.x, end.y - .002, end.z], [end.x + f * .004 + (r() - .5) * .003, end.y - .013 - r() * .006, end.z], .0006, faded, 4)
   }
 
   // A dented tin slung by its wire handle.

@@ -84,23 +84,43 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
   }
 }
 
-// A dark cloth knotted to the head of the shutter, hanging in folds.
+// A work cloth knotted to the gate head: two tails of different lengths, gathered at the knot, hanging in folds
+// with torn hems. The weave is faded along the ridges, so it does not read as a black cut-out.
 function knottedRag(o: T.Object3D, x: number, y: number, z: number) {
-  const g = new T.PlaneGeometry(.11, .34, 16, 20)
-  const p = g.attributes.position, uv = g.attributes.uv
-  for (let i = 0; i < p.count; i++) {
-    const u = uv.getX(i) - .5, drop = 1 - uv.getY(i)
-    const spread = .3 + .7 * Math.sin(Math.min(1, drop * 1.5) * Math.PI / 2) - .35 * drop * drop
-    p.setXYZ(i, u * .11 * spread + .018 * drop * drop, -drop * (.34 - .09 * Math.abs(Math.sin(u * 8 + 1))), .012 * spread * Math.sin(u * 24 + drop * 3))
+  const weave = grime(91, '#4a4b47', 128, 256, 1.2, c => {
+    const q = random(92)
+    for (let i = 0; i < 128; i += 3) { c.fillStyle = i % 2 ? 'rgba(20,18,14,.28)' : 'rgba(176,170,150,.16)'; c.fillRect(i, 0, 1, 256) }
+    for (let i = 0; i < 256; i += 3) { c.fillStyle = 'rgba(24,20,16,.2)'; c.fillRect(0, i, 128, 1) }
+    for (let i = 0; i < 9; i++) {
+      const at = q() * 128, fade = c.createLinearGradient(at - 9, 0, at + 9, 0)
+      fade.addColorStop(0, 'rgba(150,142,120,0)'); fade.addColorStop(.5, 'rgba(150,142,120,.3)'); fade.addColorStop(1, 'rgba(150,142,120,0)')
+      c.fillStyle = fade; c.fillRect(at - 9, q() * 100, 18, 80 + q() * 150)
+    }
+  })
+  const cloth = new T.MeshStandardMaterial({ map: weave, bumpMap: weave, bumpScale: .3, roughness: 1, side: T.DoubleSide })
+  // Each tail: offset, length, width, depth and where its folds start. They hang one behind the other.
+  for (const [dx, length, wide, dz, phase] of [[.012, .34, .12, .007, .4], [-.022, .25, .085, -.008, 2.3]]) {
+    const g = new T.PlaneGeometry(wide, length, 20, 24), p = g.attributes.position, uv = g.attributes.uv, r = random(Math.round(length * 100))
+    const torn = Array.from({ length: 21 }, (_, i) => r() * .03 + (i % 7 === 3 ? .035 : 0))
+    for (let i = 0; i < p.count; i++) {
+      const col = i % 21, u = uv.getX(i) - .5, drop = 1 - uv.getY(i)
+      const spread = .22 + .78 * Math.sin(Math.min(1, drop * 1.6) * Math.PI / 2) - .28 * drop * drop
+      p.setXYZ(i, u * wide * spread + dx * Math.min(1, drop * 2.5) + .006 * Math.sin(drop * 7 + phase),
+        -drop * (length - torn[col]), dz + .0065 * spread * Math.sin(u * 17 + drop * 2.5 + phase))
+    }
+    g.computeVertexNormals()
+    const tail = new T.Mesh(g, cloth)
+    tail.position.set(x, y, z)
+    o.add(tail)
   }
-  g.computeVertexNormals()
-  const cloth = new T.MeshStandardMaterial({ map: grime(91, '#2b2926', 128, 256), roughness: 1, side: T.DoubleSide })
-  const hung = new T.Mesh(g, cloth)
-  hung.position.set(x, y, z)
-  const knot = new T.Mesh(new T.IcosahedronGeometry(.022, 1), cloth)
-  knot.scale.set(1.1, .8, .8)
-  knot.position.set(x, y, z)
-  o.add(hung, knot)
+  // The knot is two turns of the same cloth round the bar.
+  for (const [dy, tilt, radius] of [[.006, .35, .017], [-.008, -.45, .014]]) {
+    const turn = new T.Mesh(new T.TorusGeometry(radius, .0095, 8, 16), cloth)
+    turn.position.set(x, y + dy, z)
+    turn.rotation.set(.5, 0, tilt)
+    turn.scale.z = .8
+    o.add(turn)
+  }
 }
 
 // A plain painted block. The shared colour finish of box() is too dark for pale street paint.
@@ -148,9 +168,23 @@ function guides(o: T.Object3D, width: number, height: number, seed: number) {
     for (const y of screws) {
       const v = (1 - y / height) * 1024, run = c.createLinearGradient(0, v, 0, v + 70)
       run.addColorStop(0, 'rgba(110,56,22,.85)'); run.addColorStop(1, 'rgba(110,56,22,0)')
-      c.fillStyle = run; c.fillRect(20 + q() * 12, v - 6, 10 + q() * 14, 76)
+      // The run wanders and thins to a point below the screw.
+      const x = 26 + q() * 12, wide = 4 + q() * 7
+      c.fillStyle = run; c.beginPath(); c.moveTo(x - wide, v - 3); c.lineTo(x, v - 9); c.lineTo(x + wide, v - 2)
+      for (let k = 1; k <= 7; k++) c.lineTo(x + wide * (1 - k / 7) * (.5 + q()), v + k * 10)
+      for (let k = 6; k >= 0; k--) c.lineTo(x - wide * (1 - k / 7) * (.5 + q()), v + k * 10)
+      c.fill()
     }
-    for (let i = 0; i < 160; i++) { c.fillStyle = i % 3 ? 'rgba(94,54,30,.7)' : 'rgba(58,50,40,.6)'; c.fillRect(q() < .5 ? q() * 8 : 56 + q() * 8, q() * 1024, 2 + q() * 9, 2 + q() * q() * 30) }
+    for (let i = 0; i < 110; i++) {
+      const x = q() < .5 ? q() * q() * 22 : 64 - q() * q() * 22, y = q() * 1024, R = 1 + q() * q() * 9
+      c.fillStyle = i % 3 ? 'rgba(94,54,30,.7)' : 'rgba(58,50,40,.6)'; c.beginPath()
+      for (let a = 0; a < 13; a++) { const d = R * (.3 + q()); c.lineTo(x + Math.cos(a * .483) * d, y + Math.sin(a * .483) * d * 1.8) }
+      c.fill()
+      if (i % 4) continue
+      const run = c.createLinearGradient(0, y, 0, y + R * 8)
+      run.addColorStop(0, 'rgba(104,56,24,.45)'); run.addColorStop(1, 'rgba(104,56,24,0)')
+      c.fillStyle = run; c.fillRect(x - R * .3, y, R * .6, R * 8)
+    }
   }), roughness: .55, metalness: .3 })
   const jamb = runs('#c6c3b6', 61), steel = runs('#8d8b82', 63)
   const iron = new T.MeshStandardMaterial({ color: '#4a4238', roughness: .45, metalness: .7 })
@@ -339,7 +373,7 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     })
     stripedFlap(o, stripes, left + .25, height + .45, .146)
     rod(o, [left + .17, height + .452, .14], [left + .33, height + .448, .14], .006, '#3a3026', 8)
-    knottedRag(o, -width / 2 - .02, height + .04, .13)
+    knottedRag(o, -width / 2 - .035, height + .02, .13)
     ironmongery(o, width, seed)
     // Someone has pasted a removal man's bill on the curtain, and it has been half torn off again.
     const bill = pastedPaper(.15, .2, seed + 12, '#c6a65c', c => {
@@ -358,19 +392,24 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
       o.add(stud)
     }
     // Loose wire curls off the gate head, and the pull and hasp show dark on the bars.
-    wire(o, [[left + .2, height + .12, .13], [left + .28, height - .06, .14], [left + .25, height - .24, .14], [left + .3, height - .34, .135], [left + .25, height - .4, .14]], .004, '#2b2a27')
+    // A length of tie wire, kinked by hand, hangs from the head; its end is twisted back on itself.
+    wire(o, [[left + .27, height + .1, .108], [left + .305, height + .01, .134], [left + .332, height - .07, .134], [left + .318, height - .15, .14], [left + .322, height - .25, .137],
+      [left + .348, height - .31, .14], [left + .338, height - .345, .136], [left + .322, height - .33, .141], [left + .332, height - .3, .144]], .0021, '#4a3a2c')
     const lock = new T.Mesh(new RoundedBoxGeometry(.046, .1, .022, 3, .009), new T.MeshStandardMaterial({ map: grime(seed + 14, '#47423a', 64, 128, 2), roughness: .42, metalness: .65 }))
     lock.position.set(left + gate + .02, height * .48, .12)
     o.add(lock)
     keyPlate(o, left + gate + .02, height * .465, .1325, .012)
-    rod(o, [left + gate - .02, height * .5, .137], [left + gate + .056, height * .5, .137], .006, '#3a362e')
-    for (const x of [left + gate - .02, left + gate + .056]) rod(o, [x, height * .5, .137], [x, height * .485, .137], .006, '#3a362e')
+    rod(o, [left + gate - .02, height * .5, .137], [left + gate + .056, height * .5, .137], .006, '#5a4c3c')
+    for (const x of [left + gate - .02, left + gate + .056]) rod(o, [x, height * .5, .137], [x, height * .485, .137], .006, '#5a4c3c')
     // Corrugated sheet roofs the frontage.
     o.add(corrugatedSheet(-.62, .62, height + .5, .02, .22, .05,
       new T.MeshStandardMaterial({ map: grime(seed + 8, '#77736a', 512, 128, 2.4), roughness: .55, metalness: .45 }), { seed: seed + 8 }))
     // The lane under the slabs gets almost no sky, so the front carries a little light of its own, and the
     // painted boards more, as pale paint does beside dirty iron.
     awningBrackets(o, height)
+    gateJamb(o, left - .022, top, seed)
+    awningFrame(o, height)
+    footGrit(o, width, seed)
     // Short iron stays hold each board off the wall.
     for (const [x, y, z] of [[-.14, .36, .11], [.48, .36, .11], [-.14, .15, .11], [.48, .15, .11], [-.6, .37, .116], [-.38, .37, .116], [width / 2 + .15, .6 - height, .07], [width / 2 + .15, -.5, .07]]) rod(o, [x, height + y, -.004], [x, height + y, z], .007, '#3a3026', 8)
     selfLight(o, .035)
@@ -384,6 +423,51 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   for (let i = 0; i < 9; i++) slab(o, [-width / 2 - .18, height + .42 + i * .1, .09], [.55, .04, .02], i % 2 ? '#e2ded0' : '#2b2a27').rotation.z = .5
   painted(o, board, .2, height * .68, width / 2 + .17, height * .6, .1, '#181614', seed + 4)
   box(o, [width / 2 + .17, height / 2, -.01], [.26, height, .06], grimeMaterial(seed + 5, '#a5a294'))
+}
+
+// The fixed end of the gate: a rusted channel from paving to top rail, screwed back to the wall by flat lugs.
+function gateJamb(o: T.Object3D, x: number, top: number, seed: number) {
+  const steel = new T.MeshStandardMaterial({ map: grime(seed + 41, '#5c554a', 64, 1024, 2.6), roughness: .55, metalness: .5 })
+  const post = new T.Mesh(new RoundedBoxGeometry(.018, top + .016, .022, 2, .004), steel)
+  post.position.set(x, .006 + (top + .016) / 2, .085)
+  o.add(post)
+  for (const y of [.18, top * .5, top - .14]) {
+    const lugs: [[number, number, number], [number, number, number]][] = [[[x, y, .0405], [.008, .034, .067]], [[x - .012, y, .004], [.036, .05, .006]]]
+    for (const [at, size] of lugs) {
+      const lug = new T.Mesh(new T.BoxGeometry(...size), steel)
+      lug.position.set(...at)
+      o.add(lug)
+    }
+    rod(o, [x - .022, y, .006], [x - .022, y, .012], .006, '#2c241d', 8)
+  }
+}
+
+// The sheet roof rests on a weathered timber batten at its eave and is flashed to the wall at its back.
+function awningFrame(o: T.Object3D, height: number) {
+  const timber = new T.MeshStandardMaterial({ map: grime(77, '#5a4835', 512, 32, 2), roughness: .9 })
+  const batten = new T.Mesh(new RoundedBoxGeometry(1.2, .022, .026, 2, .005), timber)
+  batten.position.set(0, height + .447, .188)
+  const flashing = new T.Mesh(new RoundedBoxGeometry(1.22, .038, .012, 2, .004),
+    new T.MeshStandardMaterial({ map: grime(78, '#5e5346', 512, 32, 2.6), roughness: .65, metalness: .4 }))
+  flashing.position.set(0, height + .525, .006)
+  o.add(batten, flashing)
+  for (let x = -.55; x <= .56; x += .22) rod(o, [x, height + .537, .012], [x, height + .537, .017], .005, '#2c241d', 8)
+}
+
+// Grit, crumbs of render and a few scraps that the broom leaves lying against the sill and the gate track.
+function footGrit(o: T.Object3D, width: number, seed: number) {
+  const r = random(seed + 51)
+  const tones = ['#4d463b', '#6b6354', '#35302a', '#77705f'].map(color => new T.MeshStandardMaterial({ color, roughness: 1 }))
+  const stone = new T.IcosahedronGeometry(1, 0)
+  for (let i = 0; i < 90; i++) {
+    const size = .003 + r() * r() * r() * .014, m = new T.Mesh(stone, tones[i % 4])
+    // Thickest against the sill and in the corners.
+    const x = i % 3 ? (r() - .5) * (width + .5) : (r() < .5 ? -1 : 1) * (width / 2 - r() * r() * .12)
+    m.scale.set(size * (1 + r()), size * .55, size)
+    m.position.set(x, size * .5 + .001, .122 + r() * r() * .07)
+    m.rotation.y = r() * 3
+    o.add(m)
+  }
 }
 
 // The bottom rail with its lift handles, floor hasp and padlock.

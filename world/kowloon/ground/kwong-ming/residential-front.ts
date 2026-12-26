@@ -6,6 +6,13 @@ import { box, rod } from '../../../../engine/objects'
 import { skirting } from '../../../../components/architecture/skirting'
 import { wallFinish } from '../../../../materials/wall-finish'
 
+// Where the house doors stand in a front: each frame's middle, along the wall.
+export const doorWidth = 1.02, doorHead = 2.44
+export function houseDoors(left: number, right: number, west: boolean) {
+  const count = west ? 1 : 2, span = (right-left)/count
+  return Array.from({ length: count }, (_, i) => left + span*i + (west ? span-.86 : i ? 1.36 : .78))
+}
+
 export function residentialFront(g: T.Group, left: number, right: number, z: number, west: boolean, finish?: T.Material) {
   const plaster = finish ?? wallFinish('paint', west ? 34 : 69, west ? '#a6bdb2' : '#d8c496', west ? .38 : .59)
   const wood = west ? '#4d5648' : '#663e2c'
@@ -34,7 +41,7 @@ export function residentialFront(g: T.Group, left: number, right: number, z: num
   const span = (right-left)/count
   for (let i=0; i<count; i++) {
     const a = left + span*i
-    const x = a + (west ? span-.86 : i ? 1.36 : .78)
+    const x = houseDoors(left, right, west)[i]
     wall(a, x-.51, 0, 3.2)
     wall(x+.51, a+span, 0, 3.2)
     wall(x-.51, x+.51, 2.44, 3.2)

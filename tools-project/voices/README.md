@@ -23,7 +23,7 @@ These are public library IDs. The identities of the original speakers are unveri
 
 The short film at `progress/how-to-help.html` plays one clip per scene. The words are in `progress/how-to-help.json`.
 After changing them run `python tools-project/voices/film.py` from the repository root. It records only changed lines,
-in Mei's voice, into `public/help-film/`.
+in the narrator voice set in the script, into `public/help-film/`.
 
 ## Record documentary lines
 
