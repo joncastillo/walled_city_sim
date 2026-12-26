@@ -1,0 +1,72 @@
+"""Import the recorded city cast after running tools-project/chunks/cast.mjs with --all."""
+import json
+import os
+from pathlib import Path
+import re
+
+import unreal
+
+stage = '/Game/People/CastStage'
+default = Path(unreal.Paths.project_dir()).resolve().parents[1] / '.local' / 'chunks' / 'unreal-cast'
+source = Path(os.environ.get('KOWLOON_CAST', str(default)))
+members = json.loads((source / 'cast.json').read_text(encoding='utf-8'))
+if not members:
+    raise RuntimeError('The exported cast is empty.')
+
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+tasks = []
+for member in members:
+    name = member['file']
+    model = source / (name + '.glb')
+    if not re.fullmatch(r'[a-z0-9_-]+', name) or not model.is_file():
+        raise RuntimeError('Invalid cast file ' + name)
+    task = unreal.AssetImportTask()
+    task.filename = str(model)
+    task.destination_path = '/Game/People/Cast/' + name.replace('_', '_u').replace('-', '_d')
+    task.automated = True
+    task.replace_existing = True
+    task.save = True
+    tools.import_asset_tasks([task])
+    tasks.append(task)
+
+editor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+world = unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+for member, task in zip(members, tasks, strict=True):
+    objects = task.get_objects()
+    animations = {anim.get_editor_property('skeleton').get_path_name(): anim for anim in objects if isinstance(anim, unreal.AnimSequence)}
+    x, y, z = member['at']
+    location = unreal.Vector(100 * x, 100 * z, 100 * y)
+    qx, qy, qz, qw = member.get('rotation', [0, 0, 0, 1])
+    rotation = unreal.Quat(-qx, -qz, -qy, qw).rotator()
+    sx, sy, sz = member.get('scale', [1, 1, 1])
+    scale = unreal.Vector(sx, sz, sy)
+    parts = [mesh for mesh in objects if isinstance(mesh, unreal.SkeletalMesh)]
+    props = [mesh for mesh in objects if isinstance(mesh, unreal.StaticMesh)]
+    if not parts and not props:
+        raise RuntimeError('No meshes imported from ' + member['file'])
+    if member['bones'] and not animations:
+        raise RuntimeError('No animation imported from ' + member['file'])
+    if not member.get('visible', True):
+        continue
+    for mesh in parts:
+        actor = editor.spawn_actor_from_class(unreal.SkeletalMeshActor, location, rotation)
+        actor.set_actor_scale3d(scale)
+        actor.set_actor_label(member['name'] + ' / ' + mesh.get_name())
+        component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+        component.set_skeletal_mesh_asset(mesh)
+        component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        component.set_editor_property('visibility_based_anim_tick_option', unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED)
+        animation = animations.get(mesh.get_editor_property('skeleton').get_path_name())
+        if animation:
+            component.override_animation_data(animation, True, True)
+    for mesh in props:
+        actor = editor.spawn_actor_from_class(unreal.StaticMeshActor, location, rotation)
+        actor.set_actor_scale3d(scale)
+        actor.set_actor_label(member['name'] + ' / ' + mesh.get_name())
+        component = actor.get_component_by_class(unreal.StaticMeshComponent)
+        component.set_static_mesh(mesh)
+        component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+
+if not unreal.EditorLoadingAndSavingUtils.save_map(world, stage):
+    raise RuntimeError('Could not save ' + stage)
+unreal.log('Saved recordings of %d characters in %s' % (len(members), stage))

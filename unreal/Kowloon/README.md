@@ -23,7 +23,9 @@ surfaces that have lightmaps, alongside its ray-traced lighting.
 | Option | Does |
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
+| `-Rain` or `-Rain=0.6` | Shows rain in the exported areas. The number sets intensity from 0 to 1 |
 | `-NoWebBakes` | Disables the exported lightmaps for a ray tracing comparison |
+| `-NoCast` | Omits the imported cast level, if present |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
 | `-At=X,Y,Z,YAW,PITCH` | Starts at another place, in the web game's metres and radians |
 | `-FirstPerson` | Starts in first person |
@@ -38,6 +40,15 @@ surfaces that have lightmaps, alongside its ray-traced lighting.
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |
 
 Walk with WASD, look with the mouse, run with Shift, jump with Space, and press V for third person.
+
+## Import the cast
+
+Mei's own rig and idle, walk and run clips are in `Content/People/Mei`.
+To record the other characters with the original rigs, run
+`node tools-project/chunks/cast.mjs http://127.0.0.1:5396 .local/chunks/unreal-cast high --all`.
+Run `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/import_cast.py` to import
+the cast level. Its characters loop the recorded poses from the web scene. Their web AI, conversations and
+full animation state machines still need an Unreal implementation.
 
 ## Where things are
 

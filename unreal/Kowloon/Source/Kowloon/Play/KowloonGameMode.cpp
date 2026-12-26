@@ -5,10 +5,12 @@
 #include "World/ChunkStreamer.h"
 #include "Kowloon.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
 #include "UnrealClient.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
@@ -93,6 +95,12 @@ void AKowloonGameMode::Arrive()
 	AKowloonWalker* Walker = Player ? Cast<AKowloonWalker>(Player->GetPawn()) : nullptr;
 	if (Walker) Walker->Arrive(Start, StartYaw + Turn, StartPitch);
 	if (Player) Player->SetInputMode(FInputModeGameOnly());
+	const FString CastStage = TEXT("/Game/People/CastStage");
+	if (!FParse::Param(FCommandLine::Get(), TEXT("NoCast")) && FPackageName::DoesPackageExist(CastStage))
+	{
+		bool bFound = false;
+		ULevelStreamingDynamic::LoadLevelInstance(GetWorld(), CastStage, FVector::ZeroVector, FRotator::ZeroRotator, bFound);
+	}
 	HideLoadingScreen();
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	bWalking = !Ahead.IsEmpty();
