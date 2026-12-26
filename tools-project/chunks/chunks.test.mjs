@@ -4,7 +4,7 @@ import * as T from 'three'
 import { collect } from './collect.ts'
 import { lightPlacing, lookOf, placing } from './look.ts'
 import { greyShade, opacityPicture } from './pictures.ts'
-import { lightsOf } from './lights.ts'
+import { lightsOf, rainOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
 
@@ -85,6 +85,16 @@ test('the alley puddle exports its basin mask and native reflective surface', ()
   const maskPixel = new Uint8ClampedArray([50, 123, 200, 255])
   opacityPicture(maskPixel, false)
   assert.deepEqual([...maskPixel], [255, 255, 255, 123])
+})
+test('rain areas keep their world placement while the web weather is clear', () => {
+  const scene = new T.Scene(), roof = new T.Group(), rain = new T.LineSegments()
+  roof.position.set(10, 5, 20)
+  roof.rotation.y = Math.PI / 2
+  rain.visible = false
+  rain.userData.chunkRain = { west: -1, east: 1, north: -2, south: 1, height: 10, count: 12, sheltered: false }
+  roof.add(rain)
+  scene.add(roof)
+  assert.deepEqual(rainOf(scene), [{ at: [8, 5, 21], east: [8, 5, 19], south: [11, 5, 21], height: 10, count: 12, sheltered: false }])
 })
 test('baked light keeps its own coordinates and strength', () => {
   const map = new T.Texture(), wall = new T.PlaneGeometry(1, 1)
