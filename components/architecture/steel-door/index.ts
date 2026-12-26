@@ -4,21 +4,71 @@ import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { aged } from '../../../materials/oxidation'
 import { painted } from '../../../materials/painted'
+import { sheetSkin } from './sheet-skin'
 import { doorSkin } from './skin'
 
-const patched = new WeakMap<T.MeshStandardMaterial, T.MeshStandardMaterial>()
+// Unlit, so an opening reads as the dark room behind it and not as a painted panel.
+const hollow = new T.MeshBasicMaterial({ color: '#070605' })
 
 // Origin at the foot of the door, front faces +Z. Sizes in metres. Nothing reaches past the leaf's width.
 export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 'teal', tint = '#ffffff') {
   const g = new T.Group()
   const rails = [.026, height * .36, height * .7, height - .026], hinges = [.24, height / 2, height - .24]
   const lock = height * .49, side = width / 2 - .1, grip = height * .58, vent = height * .87, post = height * .61
-  const skin = doorSkin(finish, tint, { width, height, rails, hinges, vent, box: post, grip, lock, side })
+  const kw = width - .11, low = .062, top = height * .235, vw = width * .5
+  // Where the coat has lifted: on open sheet only, clear of the rails and fittings, and mostly low down.
+  const loose = random(Math.round(width * 613 + height * 331))
+  const scabs: [number, number, number][] = []
+  for (let i = 0; i < 400 && scabs.length < 16; i++) {
+    const r = .009 + loose() ** 2 * .02, x = (loose() - .5) * (width - .17), y = top + .03 + loose() ** 1.7 * (height - top - .09)
+    const near = (at: number, half: number) => Math.abs(y - at) < half + r * 1.4
+    if (rails.some(at => near(at, .03)) || near(vent, .09) || near(height * .755, .03)) continue
+    if (near(post, .095) && x - r < .07 && x + r > -.21) continue
+    if (x + r > side - .14 && (near(lock - .02, .06) || near(grip, .12))) continue
+    if (scabs.some(([a, b, c]) => Math.hypot(x - a, y - b) < r + c + .02)) continue
+    scabs.push([x, y, r])
+  }
+  const skin = doorSkin(finish, tint, { width, height, rails, hinges, vent, box: post, grip, lock, side, scabs })
   // Rivets are painted over with the door, a shade darker where dirt lodges.
   const edge = painted(finish, '#' + new T.Color(tint).multiplyScalar(.8).getHexString(), .7), iron = painted('iron', '#ffffff', .4), brass = aged('#9a8148')
-  const rust = aged('#5b4333'), stud = aged('#6a655a'), dark = '#0f0d0b'
+  const rust = aged('#5b4333'), stud = aged('#6a655a'), dark = '#0f0d0b', flake = painted(finish, tint, .7)
   const next = random(Math.round(width * 1000 + height * 100))
-  box(g, [0, height / 2, 0], [width, height, .034], skin)
+  // The leaf, its vent cut right through and its foot eaten ragged where it stands in the wet.
+  const sheet = new T.Shape()
+  sheet.moveTo(-width / 2, height)
+  for (let i = 0; i <= 26; i++) sheet.lineTo(-width / 2 + width * i / 26, i % 26 ? .004 + next() ** 3 * .022 : .006)
+  sheet.lineTo(width / 2, height)
+  const slot = new T.Path()
+  slot.moveTo(-vw / 2, vent - .064); slot.lineTo(vw / 2, vent - .064); slot.lineTo(vw / 2, vent + .064); slot.lineTo(-vw / 2, vent + .064)
+  sheet.holes.push(slot)
+  const leaf = new T.ExtrudeGeometry(sheet, { depth: .034, bevelEnabled: false }).translate(0, 0, -.017)
+  const spread = leaf.attributes.uv, corner = leaf.attributes.position
+  const facing = leaf.attributes.normal
+  for (let i = 0; i < spread.count; i++) {
+    // The cut edges take their paint across the thickness, so it does not smear.
+    const x = corner.getX(i), y = corner.getY(i), z = corner.getZ(i), flat = Math.abs(facing.getZ(i)) > .5
+    const upright = Math.abs(facing.getX(i)) > Math.abs(facing.getY(i))
+    spread.setXY(i, (flat || !upright ? x : z) / width + .5, (flat || upright ? y : z + height / 2) / height)
+  }
+  g.add(new T.Mesh(leaf, skin))
+  const shade = new T.Mesh(new T.PlaneGeometry(vw - .002, .126), hollow)
+  shade.position.set(0, vent, -.0155)
+  g.add(shade)
+
+  // Curls of dead paint, still held along the top and standing off below.
+  for (const [x, y, r] of scabs) {
+    const at = [x, y - r * .1, .0176], reach = r * (.55 + loose() * .3)
+    for (let i = 0; i <= 6; i++) {
+      const a = Math.PI * (1 + i / 6), far = reach * (i % 6 ? .5 + loose() * .7 : 1), hang = -Math.sin(a)
+      at.push(x + Math.cos(a) * far, y - r * .1 - hang * far, .0176 + hang * (.002 + loose() * .006))
+    }
+    const curl = new T.BufferGeometry()
+    curl.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+    curl.setAttribute('uv', new T.Float32BufferAttribute(at.filter((_, i) => i % 3 < 2).map(v => v / .7), 2))
+    curl.setIndex([...Array(6)].flatMap((_, i) => [0, i + 1, i + 2]))
+    curl.computeVertexNormals()
+    g.add(new T.Mesh(curl, flake))
+  }
 
   // A bar or plate with eased edges, so each catches a thin line of light.
   // Parts in the door's own coat take their paint from where they sit on the leaf, so wear runs across them.
@@ -50,7 +100,11 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
 
   // Angle iron welded round the sheet, with two cross rails; the foot rail has rusted through its paint.
   const stile = width / 2 - .021
-  for (const s of [-1, 1]) bar([s * stile, height / 2, .025], [.042, height, .018], skin, .004)
+  // Their feet have rotted back by different amounts.
+  for (const s of [-1, 1]) {
+    const foot = s < 0 ? .008 : .021
+    bar([s * stile, (height + foot) / 2, .025], [.042, height - foot, .018], skin, .004)
+  }
   for (const [i, y] of rails.entries()) {
     bar([0, y, .024], [width - .0848, .046, .016], i ? skin : rust, .0035)
     // A lumpy weld run at each end of the rail.
@@ -103,11 +157,14 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
     .map(([y, z]) => new T.Vector3(side, grip + y, z)))
   g.add(new T.Mesh(new T.TubeGeometry(pull, 24, .0085, tier === 'low' ? 6 : 10), stud))
 
-  // Sheet letter box: a folded case with a slot, its hinged flap and four screws.
-  const tin = aged('#8f9086')
-  bar([-.07, post, .0446], [.25, .17, .0548], tin, .006)
-  box(g, [-.07, post + .034, .0724], [.17, .016, .0006], dark)
-  bar([-.07, post + .049, .0752], [.184, .013, .0046], tin, .0015).rotation.x = -.42
+  // Sheet letter box: a folded case of bare, rusting sheet with a slot, its flap hung askew and four screws.
+  const tin = sheetSkin('tin')
+  const shell = new T.Mesh(new RoundedBoxGeometry(.25, .17, .0548, 2, .006), tin)
+  shell.position.set(-.07, post, .0446)
+  g.add(shell)
+  box(g, [-.07, post + .034, .0724], [.17, .016, .0006], hollow)
+  const flap = bar([-.07, post + .047, .0768], [.184, .017, .0022], tin, .001)
+  flap.rotation.set(-.42, 0, -.018)
   rod(g, [-.162, post + .056, .0748], [.022, post + .056, .0748], .0032, iron, 8)
   // A card holder under the slot, the card long since faded.
   bar([-.07, post - .028, .073], [.092, .046, .0016], brass, .0006)
@@ -119,30 +176,36 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
   rod(g, [0, height * .755, .022], [0, height * .755, .026], .0095, brass, 14)
   rod(g, [0, height * .755, .0261], [0, height * .755, .0265], .0055, dark, 12)
 
-  // Kick plate: a patch of thinner sheet screwed on, its top corner bent and its foot rotted ragged.
-  const kw = width - .11, low = .062, top = height * .235
-  const shape = new T.Shape()
-  shape.moveTo(-kw / 2, top - .004)
-  shape.lineTo(kw * .34, top)
-  shape.lineTo(kw / 2, top - .022)
-  for (let i = 0; i <= 18; i++) shape.lineTo(kw / 2 - kw * i / 18, low + next() * next() * .045)
-  const patch = new T.ExtrudeGeometry(shape, { depth: .0032, bevelEnabled: false })
-  const at = patch.attributes.uv, spot = patch.attributes.position
-  // The patch is a later, rustier sheet: the coat from higher up, turned about and browned, at true scale.
-  for (let i = 0; i < at.count; i++) at.setXY(i, .5 - spot.getX(i) / width, spot.getY(i) / height + .44)
-  let rusted = patched.get(skin)
-  if (!rusted) patched.set(skin, rusted = Object.assign(skin.clone(), { color: new T.Color('#b48a6e') }))
-  const kick = new T.Mesh(patch, rusted)
-  kick.position.z = .0174
-  g.add(kick)
+  // Kick plate: a later patch of bare sheet, buckled by boots, one top corner sprung and its foot rotted ragged.
+  const kh = top - low
+  const dents = [[-.17, .2, .05], [.12, .16, .075], [.25, .31, .045]]
+  const bulge = (x: number, y: number) => {
+    let z = .0026 * Math.exp(-((x - kw / 2) ** 2 + (y - top) ** 2) / .006)
+    for (const [dx, dy, r] of dents) z += .0032 * Math.exp(-((x - dx) ** 2 + (y - dy) ** 2) / (r * r))
+    return z
+  }
+  const patch = new T.BoxGeometry(kw, kh, .0022, 28, 16, 1)
+  const spot = patch.attributes.position
+  const teeth = [...Array(29)].map(() => next() * next() * .022)
+  const drawn = patch.attributes.uv
+  for (let i = 0; i < spot.count; i++) {
+    const x = spot.getX(i), v = spot.getY(i) / kh + .5
+    const foot = teeth[Math.round((x / kw + .5) * 28)]
+    const head = top - Math.max(0, x / kw - .34) * .13
+    // Only the lowest rows follow the rotted edge.
+    const y = low + foot * (1 - v) ** 5 + v * (head - low)
+    drawn.setXY(i, x / kw + .5, (y - low) / kh)
+    spot.setXYZ(i, x, y, .0187 + spot.getZ(i) + bulge(x, y))
+  }
+  patch.computeVertexNormals()
+  g.add(new T.Mesh(patch, sheetSkin('kick')))
   for (const x of [-.46, -.15, .16, .46]) {
-    head(x * kw, top - .032, .0206, .0058, rust)
-    if (Math.abs(x) > .2) head(x * kw, height * .12, .0206, .0058, rust)
+    const up = top - .032, down = height * .12
+    head(x * kw, up, .0197 + bulge(x * kw, up), .0058, rust)
+    if (Math.abs(x) > .2) head(x * kw, down, .0197 + bulge(x * kw, down), .0058, rust)
   }
 
-  // Barred vent: a dark opening in a flat-bar surround.
-  const vw = width * .5
-  box(g, [0, vent, .0176], [vw, .13, .001], dark)
+  // Barred vent: the opening in a flat-bar surround.
   for (const s of [-1, 1]) {
     bar([0, vent + s * .073, .0262], [vw + .036, .018, .018], skin)
     bar([s * (vw / 2 + .009), vent, .0245], [.018, .127, .0146], skin)

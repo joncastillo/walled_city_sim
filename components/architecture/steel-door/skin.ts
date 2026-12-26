@@ -7,7 +7,7 @@ import { onceLoaded } from '../../../materials/painted'
 // The door sheet's own paint and wear, drawn once for each finish and tint. The wear is invented.
 // Positions are in metres from the foot and the middle of the leaf, so it follows the fittings.
 export type Finish = 'teal' | 'gate'
-export type Fittings = { width: number; height: number; rails: number[]; hinges: number[]; vent: number; box: number; grip: number; lock: number; side: number }
+export type Fittings = { width: number; height: number; rails: number[]; hinges: number[]; vent: number; box: number; grip: number; lock: number; side: number; scabs: [number, number, number][] }
 
 const coats: Record<Finish, string> = { teal: '#56796f', gate: '#8d8b80' }
 const made = new Map<string, T.MeshStandardMaterial>()
@@ -40,12 +40,16 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       }
       on.fill()
     }
+    // Paint breaks away in clumps of small flakes: an old primer at the rim, then mottled rust.
     const chip = (mx: number, my: number, size: number) => {
-      const cx = x(mx), cy = y(my), radius = size * ppm, seed = Math.floor(next() * 1e6)
-      ragged(c, cx, cy + radius * .18, radius * 1.3, seed, 'rgba(196,188,168,.5)')
-      ragged(c, cx, cy, radius, seed, next() < .5 ? '#5c3720' : '#3d2a1e')
-      ragged(c, cx, cy, radius * .5, seed + 1, 'rgba(146,82,38,.7)')
-      ragged(r, cx, cy, radius, seed, 'rgb(96,232,0)')
+      const cx = x(mx), cy = y(my), radius = size * ppm, seed = Math.floor(next() * 1e6), spot = random(seed)
+      const bits = [...Array(7)].map((_, i) => [cx + (spot() - .5) * radius * 2.2, cy + (spot() - .5) * radius * 1.6, radius * (i ? .2 + spot() * .45 : .8)])
+      bits.forEach(([bx, by, br], i) => ragged(c, bx, by + br * .12, br * 1.14, seed + i, 'rgba(172,156,126,.38)'))
+      bits.forEach(([bx, by, br], i) => {
+        ragged(c, bx, by, br, seed + i, i % 2 ? '#4e2f1d' : '#3b291d')
+        ragged(r, bx, by, br, seed + i, 'rgb(96,232,0)')
+      })
+      for (let i = 0; i < 9; i++) ragged(c, cx + (spot() - .5) * radius, cy + (spot() - .5) * radius, radius * (.08 + spot() * .2), seed + 20 + i, 'rgba(154,86,38,.65)')
     }
     const run = (mx: number, top: number, long: number, wide: number, a: number) => {
       const g = c.createLinearGradient(0, y(top), 0, y(top - long))
@@ -94,6 +98,11 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       const mx = anywhere(), my = next() * fit.height, size = .002 + next() ** 3 * .014
       chip(mx, my, size)
       if (size > .008) run(mx, my - size, .05 + next() * .12, size * .7, .5)
+    }
+    // Bare rust where a curl of paint has pulled away.
+    for (const [mx, my, size] of fit.scabs) {
+      chip(mx, my - size * .15, size * .75)
+      run(mx, my - size * .7, .04 + next() * .12, size * .6, .45)
     }
     // Years of hands round the pull and the lock, and keys scraping past the padlock.
     blot(c, x(fit.side), y(fit.grip), .09 * ppm, .17 * ppm, '30,24,16', .5)
