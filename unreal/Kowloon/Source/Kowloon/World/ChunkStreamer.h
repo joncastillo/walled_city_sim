@@ -40,10 +40,10 @@ public:
 
 	// Candela of the light at each lamp by night, and how far it reaches in centimetres. -LampLight=CANDELA tries another.
 	UPROPERTY(EditAnywhere, Category = "Chunks")
-	float LampLight = 25.f;
+	float LampLight = 150.f;
 
 	UPROPERTY(EditAnywhere, Category = "Chunks")
-	float LampReach = 900.f;
+	float LampReach = 2500.f;
 
 	DECLARE_MULTICAST_DELEGATE_OneParam(FListRead, const FChunkList&);
 	FListRead OnListRead;

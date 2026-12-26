@@ -25,7 +25,8 @@ AKowloonSky::AKowloonSky()
 	SkyLight->bRealTimeCapture = true;
 	Haze = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Haze"));
 	Haze->SetupAttachment(RootComponent);
-	Haze->SetFogDensity(.004f);
+	// Thin: thicker haze filled the covered lanes with blue (2026-12-26).
+	Haze->SetFogDensity(.0006f);
 	Grade = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Grade"));
 	Grade->SetupAttachment(RootComponent);
 	Grade->bUnbound = true;
