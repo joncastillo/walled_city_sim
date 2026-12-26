@@ -24,6 +24,39 @@ function everyone(scene: T.Object3D, box: Box | null) {
 type Member = { file: string, name: string, at: number[], rotation: number[], scale: number[], bones: number, visible: boolean }
 type Saved = Member & { dropped: string[], data: string, samples: number }
 
+// Unreal's glTF asset importer cannot read EXT_mesh_gpu_instancing. Keep those parts as ordinary placed meshes.
+function expandInstances(actor: T.Object3D) {
+  const meshes: T.InstancedMesh[] = []
+  actor.traverse(part => { if (part instanceof T.InstancedMesh) meshes.push(part) })
+  const tint = new T.Color(), local = new T.Matrix4()
+  for (const original of meshes) {
+    const parent = original.parent
+    if (!parent) continue
+    const group = new T.Group().copy(original, false)
+    for (let index = 0; index < original.count; index++) {
+      original.getMatrixAt(index, local)
+      // A zero-scale instance is hidden in Three. Its matrix has no meaningful rotation to export.
+      if (local.getMaxScaleOnAxis() === 0) continue
+      let material = original.material
+      if (original.instanceColor) {
+        original.getColorAt(index, tint)
+        const painted = (look: T.Material) => {
+          const copy = look.clone()
+          if ('color' in copy && copy.color instanceof T.Color) copy.color.multiply(tint)
+          return copy
+        }
+        material = Array.isArray(material) ? material.map(painted) : painted(material)
+      }
+      const mesh = new T.Mesh(original.geometry, material)
+      local.decompose(mesh.position, mesh.quaternion, mesh.scale)
+      group.add(mesh)
+    }
+    for (const child of original.children.slice()) group.add(child)
+    parent.add(group)
+    original.removeFromParent()
+  }
+}
+
 export async function recordCast(scene: T.Scene, box: Box | null, player: number[] | undefined, seconds: number,
   local: boolean, save: (member: Saved) => Promise<void>, completed: string[] = []) {
   scene.updateMatrixWorld(true)
@@ -81,6 +114,7 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
       actor.quaternion.identity()
       actor.scale.setScalar(1)
       actor.visible = true
+      expandInstances(actor)
     }
     stage.add(actor)
     const tracks = bones.flatMap((part, i) => [
