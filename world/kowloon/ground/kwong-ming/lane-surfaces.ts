@@ -496,12 +496,19 @@ function gateIronwork(o: T.Group) {
   const r = random(431)
   const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
   const rust = new T.MeshStandardMaterial({ color: '#7a4a2e', roughness: .75, metalness: .25 })
-  const steel = new T.MeshStandardMaterial({ color: '#b4b6b4', roughness: .3, metalness: .75 })
+  const steel = new T.MeshStandardMaterial({ color: '#6f706a', roughness: .46, metalness: .7 })
+  // The head bar is scaled and blotched, with old black paint left in places.
+  const scale = canvasMap(512, 32, c => {
+    const q = random(437)
+    c.fillStyle = '#6b4330'; c.fillRect(0, 0, 512, 32)
+    for (let i = 0; i < 500; i++) { c.fillStyle = ['rgba(38,22,16,.6)', 'rgba(150,82,38,.45)', 'rgba(28,28,30,.55)', 'rgba(150,132,116,.25)'][i % 4]; c.beginPath(); c.arc(q() * 512, q() * 32, .5 + q() * q() * 9, 0, 7); c.fill() }
+  })
+  const bar = new T.MeshStandardMaterial({ map: scale, bumpMap: scale, bumpScale: 1.5, roughness: .72, metalness: .3 })
   const lintel = wornSill(.86, .13, .17, 29, stoneFinish('#8f887a', .85))
   lintel.position.set(-.38, 2.36, .06)
   o.add(lintel)
   box(o, [-.4, 2.305, .11], [.66, .1, .07], iron)
-  rod(o, [-.73, 2.255, .145], [-.07, 2.255, .145], .012, rust)
+  rod(o, [-.73, 2.255, .145], [-.07, 2.255, .145], .012, bar)
   for (let x = -.69; x < -.08; x += .115) {
     rod(o, [x, 2.32, .145], [x, 2.32, .154], .009, steel, 8)
     box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
