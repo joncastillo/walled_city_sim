@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shareShapes } from '../engine/shared-shapes.ts'
+import { gather } from '../tools/three-patch.ts'
 
 // A still mesh as the static batcher leaves it.
 function still(geometry, material, x = 0) {
@@ -66,4 +68,54 @@ test('Different shadows or places in the world never go in one call', () => {
   scene.add(plain, shaded, moved)
   shareShapes(scene)
   assert.equal(new Set([plain, shaded, moved].map(mesh => mesh.slice.kin)).size, 3)
+})
+
+// The step that Three.js gets in a finished build. Returns the triangles that go to the card, and where the list goes on.
+const gathered = new Function('list', 'first', 'answers', gather +
+  '; const last = gatherSlices(list, first, answers); return { last, starts: [..._sliceStarts.slice(0, _slices)], counts: [..._sliceCounts.slice(0, _slices)] }')
+function sent(list, first, answers) {
+  const { last, starts, counts } = gathered(list, first, answers), { shape } = list[first].object.slice
+  return { last, calls: starts.length, corners: starts.flatMap((start, i) => corners(shape, start / shape.index.array.BYTES_PER_ELEMENT, counts[i])) }
+}
+
+test('Neighbours in one call bring every triangle of each, in order', () => {
+  const scene = new T.Scene(), wood = new T.MeshStandardMaterial(), tin = new T.MeshStandardMaterial()
+  const meshes = [1, 3, 5, 7].map((x, i) => still(new T.BoxGeometry(1, 1 + i, 1), i < 3 ? wood : tin, x))
+  scene.add(...meshes)
+  const before = meshes.map(mesh => corners(mesh.geometry))
+  shareShapes(scene)
+  for (const order of [[0, 1, 2, 3], [2, 0, 1, 3], [0, 2, 3, 1]]) {
+    const list = order.map(i => ({ object: meshes[i], material: meshes[i].material }))
+    for (let first = 0; first < list.length;) {
+      const { last, corners } = sent(list, first)
+      assert.deepEqual(corners, order.slice(first, last + 1).flatMap(i => before[i]))
+      first = last + 1
+    }
+  }
+})
+
+test('Of a long mesh only the pieces in sight go to the card', () => {
+  const scene = new T.Scene(), wood = new T.MeshStandardMaterial(), parts = [0, 4, 8, 12].map(x => new T.SphereGeometry(.4, 8, 6).translate(x, 0, 0))
+  const mesh = still(mergeGeometries(parts), wood)
+  scene.add(mesh)
+  const all = corners(mesh.geometry)
+  shareShapes(scene)
+  const { pieces } = mesh.slice
+  assert.equal(pieces.ends.at(-1), mesh.slice.count)
+  assert.equal(pieces.boxes.length, 4)
+  // Every corner lies in the box of its piece.
+  const at = new T.Vector3()
+  for (let i = 0, piece = 0; i < mesh.slice.count; i++) {
+    if (i === pieces.ends[piece]) piece++
+    assert.ok(pieces.boxes[piece].containsPoint(at.fromBufferAttribute(mesh.geometry.attributes.position, mesh.geometry.index.getX(i))))
+  }
+  const list = [{ object: mesh, material: wood }]
+  assert.deepEqual(sent(list, 0).corners, all)
+  pieces.slot = 2
+  const each = all.length / 4, answers = new Uint8Array(24)
+  assert.deepEqual(sent(list, 0, answers).corners, all)
+  answers[3 * 4] = 1
+  assert.deepEqual(sent(list, 0, answers).corners, [...all.slice(0, each), ...all.slice(each * 2)])
+  answers.fill(1)
+  assert.deepEqual(sent(list, 0, answers).corners, [])
 })

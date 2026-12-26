@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Occlusion } from './occlusion-cull'
+import type { Slice } from './shared-shapes'
 
 // Leaves out, for each view that is drawn, the objects that cannot show in it. The picture does not change.
 // Three.js only tests an object's ball against the edge of the picture. This file tests boxes, and knows more:
@@ -328,6 +329,9 @@ function takeStock(scene: T.Scene, cull: Occlusion | null): Stock {
     if (cull && onTop(o)) stock.unasked++
     const ownBox = () => o instanceof T.InstancedMesh ? o.boundingBox : o.geometry.boundingBox
     stock.batchSlots.push(asked ? cull.add(o, still ?? ownBox) : NaN)
+    // A long mesh with a slice of a shared shape is also asked about piece by piece.
+    const pieces = asked && still && (o as T.Mesh & { slice?: Slice }).slice?.pieces
+    if (pieces) for (const [i, one] of pieces.boxes.entries()) { const slot = cull.add(o, one); if (!i) pieces.slot = slot }
     // A still, solid batch with large surfaces also serves as cover for what stands behind it.
     if (asked && still) cull.cover(o, scene, still)
   })
@@ -418,6 +422,15 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     for (const strip of strips.values()) for (const part of strip.parts) part.slot = cull.slot(part.slot)
     for (const looker of lookers) looker.slot = cull.slot(looker.slot)
     for (const glass of glasses) glass.slot = cull.slot(glass.slot)
+  }
+
+  // The pieces of each long mesh that the card is asked about, in the order of 'batches'.
+  const pieces = batches.map(mesh => { const own = (mesh as T.Mesh & { slice?: Slice }).slice?.pieces; return own && own.slot >= 0 ? own : null })
+  function noPieceInSight(i: number, answers: Answers) {
+    const own = pieces[i]
+    if (!own) return 0
+    for (let k = 0; k < own.ends.length; k++) if (!answers[(own.slot + k) * 4]) return 0
+    return answers[own.slot * 4]
   }
 
   // Kept between views, so that a view makes no new objects.
@@ -566,7 +579,8 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     mark: boolean, report?: Report) {
     let count = 0
     for (let i = 0; i < batches.length; i++) {
-      const slot = batchSlots[i], asked = !!answers && slot >= 0, why = asked ? answers![slot * 4] : 0
+      const slot = batchSlots[i], asked = !!answers && slot >= 0
+      const why = asked ? answers![slot * 4] || noPieceInSight(i, answers!) : 0
       if (mark && why) {
         marks[i] = 1
         marked = true
@@ -592,7 +606,14 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   }
 
   const before = scene.onBeforeRender, after = scene.onAfterRender
+  // The renderer leaves out the pieces of a long mesh by the answers for the view it is drawing (tools/three-patch.ts).
+  // A mirror is drawn in the middle of another view, whose answers count again after it.
+  type Pieced = { pieceAnswers?: Answers | null }
+  const answersBefore: (Answers | null)[] = []
   scene.onBeforeRender = function (...args) {
+    const pieced = args[0] as unknown as Pieced | undefined
+    answersBefore.push(pieced?.pieceAnswers ?? null)
+    if (pieced) pieced.pieceAnswers = null
     restore()
     // The loading screen draws one frame with nothing left out, to send every mesh to the graphics card
     // before play (engine/send-all.ts).
@@ -645,10 +666,12 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     const mark = !!scene.userData.flatLists && !report && !scene.userData.onHidden
     walled += judgeBatches(camera, answers, inside, ground, mark, report)
     if (camera === player) scene.userData.walled = walled
+    if (pieced) pieced.pieceAnswers = answers
     // A test can ask for everything this view leaves out.
     ;(scene.userData.onHidden as ((camera: T.Camera, hidden: T.Mesh[]) => void) | undefined)?.(camera, hidden)
   }
   scene.onAfterRender = function (...args) {
+    if (args[0]) (args[0] as unknown as Pieced).pieceAnswers = answersBefore.pop() ?? null
     restore()
     after.apply(this, args)
   }

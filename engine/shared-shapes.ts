@@ -18,7 +18,12 @@ export type Slice = {
   shape: T.BufferGeometry, start: number, count: number
   // Meshes with the same number may be drawn in one call: same shared shape, same place in the world, same shadows.
   kin: number
+  // A long mesh is hidden piece by piece. Without 'pieces' it is all or nothing.
+  pieces?: Pieces
 }
+// Where in the mesh's own triangles each piece ends, and its box in the world. The boxes are asked about in a row
+// (engine/batch-visibility.ts), and 'slot' is the place of the first one's answer, or -1 when they were not asked about.
+export type Pieces = { ends: number[], boxes: T.Box3[], slot: number }
 type Sliced = T.Mesh & { slice?: Slice, boundingSphere?: T.Sphere | null }
 
 // The most corner points in one shared shape. It is sent whole when the first of its meshes is drawn, so a very
@@ -87,6 +92,37 @@ export function shareShapes(root: T.Object3D) {
   return found
 }
 
+// The batcher merges what stands up to 16 metres apart, and such a mesh is nearly always partly in sight: in the alley
+// the wet ground then mirrored 3,942 things that hardly showed. It wrote the things down one after another, so
+// triangles that follow each other lie close together, and a run of them makes a piece about this long.
+const pieceSize = 2.5, mostPieces = 48, fewest = 32
+export function piecesOf(mesh: T.Mesh): Pieces | undefined {
+  const { geometry, matrixWorld } = mesh, { position } = geometry.attributes, order = geometry.index!.array
+  const size = geometry.boundingBox!.getSize(new T.Vector3()).multiplyScalar(matrixWorld.getMaxScaleOnAxis())
+  if (Math.max(size.x, size.y, size.z) < pieceSize * 1.5 || order.length < fewest * 6) return
+  for (let long = pieceSize; ; long *= 1.6) {
+    const ends: number[] = [], boxes: T.Box3[] = [], corner = new T.Vector3(), face = new T.Box3(), both = new T.Box3()
+    let box = new T.Box3(), from = 0
+    for (let i = 0; i < order.length; i += 3) {
+      face.makeEmpty()
+      for (let k = 0; k < 3; k++) face.expandByPoint(corner.fromBufferAttribute(position, order[i + k]).applyMatrix4(matrixWorld))
+      both.copy(box).union(face).getSize(size)
+      if (i - from >= fewest * 3 && Math.max(size.x, size.y, size.z) > long) {
+        ends.push(i)
+        boxes.push(box)
+        box = new T.Box3()
+        from = i
+      }
+      box.union(face)
+    }
+    ends.push(order.length)
+    boxes.push(box)
+    if (ends.length === 1) return
+    // A little larger, as the boxes of whole meshes are.
+    if (ends.length <= mostPieces) { for (const one of boxes) one.expandByScalar(.02); return { ends, boxes, slot: -1 } }
+  }
+}
+
 let lastKin = 0
 function join(meshes: T.Mesh[], geometries: T.BufferGeometry[], points: number) {
   const shape = new T.BufferGeometry(), lists = geometries[0].attributes
@@ -120,12 +156,14 @@ function join(meshes: T.Mesh[], geometries: T.BufferGeometry[], points: number) 
     for (const name of Object.keys(lists)) geometry.setAttribute(name, shape.attributes[name])
     geometry.setIndex(new T.BufferAttribute(order.subarray(start, start + count), 1))
   }
-  const kin = new Map<string, number>()
+  const kin = new Map<string, number>(), cut = new Map<string, Pieces | undefined>()
   for (const mesh of meshes as Sliced[]) {
     const key = [mesh.receiveShadow, ...mesh.matrixWorld.elements].join()
     let number = kin.get(key)
     if (!number) kin.set(key, number = ++lastKin)
-    mesh.slice = { shape, ...places.get(mesh.geometry)!, kin: number }
+    const place = mesh.geometry.id + ' ' + key, pieces = cut.has(place) ? cut.get(place) : piecesOf(mesh)
+    cut.set(place, pieces)
+    mesh.slice = { shape, ...places.get(mesh.geometry)!, kin: number, ...pieces && { pieces: { ...pieces } } }
     // Three.js sorts and hides by the ball of the shape it draws, which would be the shared one.
     mesh.boundingSphere = mesh.geometry.boundingSphere
   }
