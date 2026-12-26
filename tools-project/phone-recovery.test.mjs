@@ -141,6 +141,35 @@ test('first-use draws are bounded on both startup and turns, with no permanent c
   assert.ok(!draw().some(Boolean))
 })
 
+test('in play nothing is drawn before its shaders are built, and what is built does not wait for the rest', () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(70,1,.035,70), able = new Set()
+  const meshes = [3,2,1].map(size => {
+    const mesh = new T.Mesh(new T.BoxGeometry(size,size,size))
+    mesh.position.z = -10
+    scene.add(mesh)
+    return mesh
+  })
+  scene.updateMatrixWorld()
+  let playing = false
+  limitUploads(scene,camera,1,undefined,0,()=>playing,(renderer,wanted)=>wanted.filter(mesh=>able.has(mesh)))
+  function draw() {
+    scene.onBeforeRender(null,scene,camera)
+    const drawn = meshes.map(m => m.layers.mask !== 0)
+    scene.onAfterRender(null,scene,camera)
+    assert.ok(meshes.every(m => m.layers.mask === 1))
+    return drawn
+  }
+  // On the loading screen it draws them all the same.
+  assert.deepEqual(draw(),[true,false,false])
+  playing = true
+  assert.deepEqual(draw(),[true,false,false])
+  assert.equal(scene.userData.waitingMeshes,2)
+  able.add(meshes[2])
+  assert.deepEqual(draw(),[true,false,true])
+  able.add(meshes[1])
+  assert.deepEqual(draw(),[true,true,true])
+})
+
 test('compact normals keep their direction and leave pick geometry unchanged', async () => {
   const { releaseGeometry } = await import('../engine/release-geometry.ts')
   const mesh = new T.Mesh(new T.SphereGeometry())

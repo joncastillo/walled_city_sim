@@ -42,11 +42,11 @@ export function firstToReflect(object: T.Object3D, seen: Set<T.Texture>) {
 }
 
 // One object for each pair of material and way of drawing it. Those that must go first are at the start.
-function oneOfEach(scene: T.Object3D) {
+function oneOfEach(scene: T.Object3D, wanted: (object: T.Object3D) => boolean = () => true) {
   const chosen: T.Object3D[] = [], first: T.Object3D[] = [], seen = new Set<string>(), reflections = new Set<T.Texture>()
   scene.traverse(object => {
     const drawn = object as T.Mesh
-    if (!drawn.material || !drawn.geometry) return
+    if (!drawn.material || !drawn.geometry || !wanted(object)) return
     const like = drawnLike(drawn)
     let fresh = false
     for (const material of [drawn.material].flat()) {
@@ -63,11 +63,13 @@ function oneOfEach(scene: T.Object3D) {
 
 // 'target' is what the scene is drawn into, as a shader depends on it. 'told' hears how many shaders are
 // ready and what the next one is for, for a loading screen. Resolves with the number of shaders.
+// 'wanted' says which objects count, where not all have to be ready (a phone builds four or five shaders a second).
 export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void) {
+  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void,
+  wanted?: (object: T.Object3D) => boolean) {
   // A list for Three to walk. The objects stay where they are in the scene.
   const kinds = new T.Group()
-  kinds.children = oneOfEach(scene)
+  kinds.children = oneOfEach(scene, wanted)
   const before = renderer.getRenderTarget()
   renderer.setRenderTarget(target)
   renderer.compile(kinds, camera, scene)
