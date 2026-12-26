@@ -28,7 +28,8 @@ type Foot = {
 }
 
 export function gait(model: T.Object3D, bones: Bones, sole: number) {
-  const thigh = bones.kneeL.position.length(), shin = bones.ankleL.position.length()
+  // Legs scaled for her build are shorter than the bones measure, and step shorter.
+  const leg = bones.hipL.scale.y, thigh = bones.kneeL.position.length() * leg, shin = bones.ankleL.position.length() * leg
   const span = thigh + shin - .002
   const feet: Foot[] = [-1, 1].map(side => ({
     side, t: 0, swing: false, timed: false, u: 0, t0: 0, dur: .2,
@@ -119,7 +120,7 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
     const moving = raw > .06
     pace.go = smooth((pace.speed - .02) / .8)
     pace.run = T.MathUtils.smoothstep(pace.speed, 1.9, 3.1)
-    pace.stride = T.MathUtils.lerp(Math.min(.95, .56 + .22 * pace.speed), 1.8, pace.run)
+    pace.stride = leg * T.MathUtils.lerp(Math.min(.95, .56 + .22 * pace.speed), 1.8, pace.run)
     pace.support = T.MathUtils.lerp(.6, .31, pace.run)
     const { stride, support, run, go } = pace
     const reach = support * stride * .5 * Math.min(1, pace.speed / .35)

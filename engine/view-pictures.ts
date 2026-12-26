@@ -1,5 +1,8 @@
 import * as T from 'three'
+import { textureURL } from './quality'
 import { sceneImage } from './scene-image'
+import { sharpLevels, sharperFile, turnedOver, wearLevels } from './sharp-pictures'
+import type { Level } from './squeeze-worker'
 
 // Downloads a surface's picture only when the player gets to see it.
 //
@@ -14,28 +17,31 @@ import { sceneImage } from './scene-image'
 declare const __TEXTURE_PREVIEWS__: Record<string, string> | undefined
 
 type Picture = {
-  key: string, file: string, state: 'tiny' | 'asked' | 'full'
+  key: string, file: string, state: 'tiny' | 'asked' | 'full' | 'sharp'
+  // Squeezed, once it was near enough. 'tried' is one that has no sharper picture, or is on its way to it.
+  levels?: Level[], tried?: boolean
   tiny: T.Source, wearers: Set<T.Texture>
   // When something wearing it was last near or in view. 0 while no pass has found it on an object.
   last: number
 }
 const pictures = new WeakMap<T.Texture, Picture>(), all = new Set<Picture>()
-const asked: Picture[] = [], arrived: { picture: Picture, image: HTMLImageElement | HTMLCanvasElement }[] = []
-let on = false, largest = Infinity, fetching = 0, quiet = false
+const asked: Picture[] = [], arrived: { picture: Picture, image: HTMLImageElement | HTMLCanvasElement | null }[] = []
+let on = false, sharpen = false, largest = Infinity, fetching = 0, quiet = false
 const glimpsed = new Set<T.Texture>()
 // Downloads at the same time, and pixels handed to the graphics card in one frame.
 const together = 6, pixelsAFrame = 1.5e6
 
 export const picturesInView = () => on
 // 'limit' caps the longest side of a picture, as fitTextures does for those there from the start.
-export function fetchPicturesInView(limit = Infinity) { on = true; largest = limit }
+// 'sharp' swaps the pictures near the player for squeezed ones with more points (sharp-pictures.ts).
+export function fetchPicturesInView(limit = Infinity, sharp = false) { on = true; largest = limit; sharpen = sharp }
 
 export const pictureInfo = () => {
-  const count = { tiny: 0, asked: 0, full: 0 }
+  const count = { tiny: 0, asked: 0, full: 0, sharp: 0 }
   for (const picture of all) count[picture.state]++
   return count
 }
-export const isTiny = (map: T.Texture) => { const picture = pictures.get(map); return !!picture && picture.state !== 'full' }
+export const isTiny = (map: T.Texture) => { const picture = pictures.get(map); return !!picture && (picture.state === 'tiny' || picture.state === 'asked') }
 
 function tinyCopy(key: string) {
   const canvas = document.createElement('canvas')
@@ -55,6 +61,8 @@ function tinyCopy(key: string) {
 // colour space on the texture as usual.
 export function pictureInView(key: string, file: string) {
   const map = new T.Texture(tinyCopy(key))
+  // Its size on a phone is seen to here (phone-textures.ts leaves it).
+  map.userData.inView = true
   const picture: Picture = { key, file, state: 'tiny', tiny: map.source, wearers: new Set(), last: 0 }
   all.add(picture)
   wear(map, picture)
@@ -68,10 +76,11 @@ function wear(map: T.Texture, picture: Picture) {
   pictures.set(map, picture)
   map.clone = function (this: T.Texture) {
     const copy = T.Texture.prototype.clone.call(this) as T.Texture
+    wearLevels(copy, picture.state === 'sharp' ? picture.levels! : null)
     wear(copy, picture)
     return copy
   }
-  if (picture.state !== 'full') map.onUpdate = seen
+  if (picture.state === 'tiny' || picture.state === 'asked') map.onUpdate = seen
 }
 
 // A finished part of the world (engine/ready-made/) names such a picture and does not hold it.
@@ -81,6 +90,9 @@ export const pictureAddress = (map: T.Texture) => {
 }
 const byFile = new Map<string, T.Texture>()
 export function pictureAt(key: string, file: string) {
+  // A smaller copy has another name once the script that makes them changes, and a finished part can be older than that.
+  const size = /^\/tiers\/(low|mid)-/.exec(file)?.[1] as 'low' | 'mid' | undefined
+  if (size) file = textureURL(key, file, size)
   let map = byFile.get(file)
   if (!map) byFile.set(file, map = pictureInView(key, file))
   return map.clone()
@@ -126,13 +138,42 @@ async function fetchOne(picture: Picture) {
   arrived.push({ picture, image: small })
 }
 
+// Those near the player that have a sharper picture, with how far away they are. One is fetched at a time, the nearest first.
+const blunt = new Map<Picture, number>()
+let sharpening = false
+function askSharper(picture: Picture, away: number) {
+  if (!sharpen || picture.state !== 'full' || picture.tried) return
+  if (!sharperFile(picture.key)) picture.tried = true
+  else blunt.set(picture, Math.min(away, blunt.get(picture) ?? Infinity))
+  sharpenNext()
+}
+function sharpenNext() {
+  if (sharpening || !blunt.size) return
+  const [picture] = [...blunt].reduce((a, b) => b[1] < a[1] ? b : a), [map] = picture.wearers, file = sharperFile(picture.key)
+  blunt.delete(picture)
+  picture.tried = true
+  if (!file || !map) return
+  sharpening = true
+  sharpLevels(file, turnedOver(map)).then(levels => {
+    sharpening = false
+    if (levels && picture.state === 'full') {
+      picture.levels = levels
+      arrived.push({ picture, image: null })
+    }
+    sharpenNext()
+  })
+}
+
 // A picture of another size needs a new place on the card, so give each wearer a new source and let the old one go.
-function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full') {
+function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full' | 'sharp') {
   picture.state = state
+  if (state !== 'sharp') picture.levels = undefined
+  if (state === 'tiny') { picture.tried = false; blunt.delete(picture) }
   for (const map of picture.wearers) {
     map.dispose()
     map.source = source
-    map.onUpdate = state === 'full' ? null : seen
+    wearLevels(map, picture.levels ?? null)
+    map.onUpdate = state === 'tiny' ? seen : null
     map.needsUpdate = true
   }
 }
@@ -140,8 +181,14 @@ function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full') {
 function show(pixels: number) {
   while (arrived.length && pixels > 0) {
     const { picture, image } = arrived.shift()!
-    pixels -= image.width * image.height
-    dress(picture, new T.Source(image), 'full')
+    if (image) {
+      pixels -= image.width * image.height
+      dress(picture, new T.Source(image), 'full')
+    } else if (picture.state === 'full' && picture.levels) {
+      const { width, height } = picture.levels[0]
+      pixels -= width * height
+      dress(picture, new T.Source({ width, height }), 'sharp')
+    }
   }
 }
 
@@ -183,14 +230,14 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
           sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)
           away = Math.max(0, sphere.distanceToPoint(eye))
         }
-        if (away < near) ask(picture)
+        if (away < near) { ask(picture); askSharper(picture, away) }
         else if (away < far || view.intersectsSphere(sphere)) picture.last = performance.now()
       }
     } while (waiting.length && performance.now() < until)
     if (waiting.length) return
     nextPass = now + 250
     for (const picture of all)
-      if (picture.state === 'full' && picture.last && performance.now() - picture.last > keepMs) dress(picture, picture.tiny, 'tiny')
+      if ((picture.state === 'full' || picture.state === 'sharp') && picture.last && performance.now() - picture.last > keepMs) dress(picture, picture.tiny, 'tiny')
   }
 }
 const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap']

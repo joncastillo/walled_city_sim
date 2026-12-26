@@ -2,7 +2,7 @@
 const across = 9, down = 4, every = 2600
 const lamps = ['#ffc56e', '#ffdf9c', '#ffae5c', '#d9efe0']
 
-export function windows(box: HTMLElement, say: (words: string) => void) {
+export function windows(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
   const lit = new Set<HTMLButtonElement>()
   const panes = Array.from({ length: across * down }, (_, i) => {
     const pane = document.createElement('button')
@@ -15,8 +15,8 @@ export function windows(box: HTMLElement, say: (words: string) => void) {
   function turn(pane: HTMLButtonElement, on: boolean) {
     lit[on ? 'add' : 'delete'](pane)
     pane.setAttribute('aria-pressed', String(on))
-    say(!lit.size ? 'Blackout! Tap the windows to light them.'
-      : lit.size === panes.length ? 'The whole block is lit!' : lit.size + ' of ' + panes.length + ' homes have light')
+    if (lit.size === panes.length) over('The whole block is lit!')
+    else say(lit.size ? lit.size + ' of ' + panes.length + ' homes have light' : 'Blackout! Tap the windows to light them.')
   }
   for (const pane of panes) {
     turn(pane, false)

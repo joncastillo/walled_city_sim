@@ -1,8 +1,8 @@
 // Pong against the house. Slide a finger or the mouse anywhere on the screen to move the lower bat. The ball waits when the page is busy:
-// a long gap between two frames counts as a short one, so a stutter never loses a point.
-const wide = 300, high = 190, bat = 54, thick = 6, ball = 7, longest = 1 / 30, startSpeed = 120
+// a long gap between two frames counts as a short one, so a stutter never loses a point. Three points to the house end it.
+const wide = 300, high = 190, bat = 54, thick = 6, ball = 7, longest = 1 / 30, startSpeed = 120, most = 3
 
-export function pong(box: HTMLElement, say: (words: string) => void) {
+export function pong(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
   const court = document.createElement('canvas'), pen = court.getContext('2d')!
   court.width = wide * 2
   court.height = high * 2
@@ -40,6 +40,7 @@ export function pong(box: HTMLElement, say: (words: string) => void) {
       else lost++
       serve(y < 0 ? 1 : -1)
       score()
+      if (lost === most) over('The house wins, ' + most + ' to ' + won + '.')
     }
     pen.fillStyle = '#0b0d0e'
     pen.fillRect(0, 0, wide, high)

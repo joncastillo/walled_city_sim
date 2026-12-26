@@ -41,6 +41,7 @@ replace the hook outright with a step that places the camera, and are not meant 
 Drawing less
 - batch-visibility.ts: leaves out, for each view, what rooms, walls and the edge of the picture hide.
 - occlusion-cull.ts: asks the graphics card which objects are wholly behind large still surfaces.
+- late-answers.ts: takes those answers a frame or two later, so that the processor does not wait for the card.
 - still-scene.ts: stops placing parts that do not move, and hands Three.js flat lists of what to draw.
 - static-batch.ts: merges still geometry and keeps the triangle order that picking needs.
 - spare-pictures.ts: on a computer, gives back the page's copy of a painted picture once the graphics card has it.
@@ -53,7 +54,9 @@ Drawing less
 - ready-made/: the world as finished pieces, made at a release and loaded by phones. make.ts writes them: still.ts
   holds everything still, spots.ts finds where she can walk, sight.ts what is seen from there, divide.ts which parts go
   together, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
-  brings what moves. rough.ts and blocks.ts show plain boxes until a piece arrives.
+  brings what moves. simple.ts shows a simple street with one picture until a piece arrives, and rough.ts and
+  blocks.ts plain boxes where a release has no simple street.
+- squeezed-picture.ts: packs pictures into the graphics card's own format while the game loads, an eighth of the memory.
 - let-go.ts: takes a finished part out of the scene and gives its memory back. old-shaders.ts does so for its shaders.
 - load-mode.ts, load-zones.ts: the loading setting, and unloading by zone or by distance with a crossfade.
 - stream-detail.ts: fetches fine geometry near the player and frees it again.
@@ -68,6 +71,8 @@ Loading
 - send-all.ts: sends pictures and meshes to the graphics card on the loading screen.
 - send-pictures.ts: sends the pictures near the player to the card before they come into view, a little a frame.
 - view-pictures.ts: fetches a surface's picture only when the player gets to see it.
+- farther.ts: makes a surface count as farther away, so that it does not flicker against another in the same place.
+- sharp-pictures.ts, squeeze-worker.ts: sharper pictures near the player on a phone, squeezed away from the page's thread.
 - lazy-maps.ts: pictures painted in code, small first and in full near the player.
 - packed-models.ts: loads 3D model files that the build packed, and tries a failed download again.
 - scene-image.ts: fetches a picture, and tries once more when a new release has just gone out.

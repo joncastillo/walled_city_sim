@@ -10,7 +10,7 @@ const server = await createServer({ configFile: false, optimizeDeps: { noDiscove
 after(() => server.close())
 const load = name => server.ssrLoadModule('/engine/ready-made/' + name + '.ts')
 const { stillsOf } = await load('still'), { partsOf } = await load('parts'), { divide } = await load('divide')
-const { reachable } = await load('spots'), { pack } = await load('pack'), { unpack } = await load('unpack')
+const { reachable } = await load('spots'), { pack } = await load('pack'), { forget, unpack } = await load('unpack')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
 
 test('a wall is cut into parts that hold every triangle once', () => {
@@ -98,4 +98,21 @@ test('a piece in the scene does not keep its file in memory', async () => {
   for (let i = 0; i < 5 && file.deref(); i++) { await new Promise(resolve => setTimeout(resolve, 20)); clean() }
   assert.equal(file.deref(), undefined)
   assert.ok(back.children[0].material.customProgramCacheKey())
+})
+
+test('the same finish in two pieces is one material, until both are gone', async () => {
+  const file = async color => {
+    const box = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ color, roughness: .4 }))
+    return (await pack(new T.Group().add(box))).file.arrayBuffer()
+  }
+  const [red, blue] = [await file('#aa2010'), await file('#1020aa')], look = root => root.children[0].material
+  const one = await unpack(red.slice(0)), two = await unpack(red.slice(0)), other = await unpack(blue.slice(0)), first = look(one)
+  assert.equal(look(two), first)
+  assert.notEqual(look(other), first)
+  forget(one)
+  const three = await unpack(red.slice(0))
+  assert.equal(look(three), first)
+  forget(two)
+  forget(three)
+  assert.notEqual(look(await unpack(red.slice(0))), first)
 })

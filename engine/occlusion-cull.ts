@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { lateAnswers } from './late-answers'
 import { restOf, resting, type Rest } from './still-scene'
 
 // Skips objects that cannot show, with no change to the picture. Before a view is drawn, the large still
 // surfaces of the scene are drawn alone, depth only, as one mesh. That depth picture is reduced to a small
 // pyramid, and one draw tests every object's box on the graphics card: out of the picture, or wholly behind
 // those surfaces. The answers are read back at once, so they belong to this very frame. Anything unsure is drawn.
+// Reading at once makes the processor wait for the card. With 'late' they come a frame or two later (late-answers.ts).
 
 const levels = 5
 // A triangle this large, in square metres, is worth drawing as cover.
@@ -78,19 +80,20 @@ type Volume = T.Box3 | T.Sphere | null | undefined
 type Cover = { mesh: T.Mesh, root: T.Object3D, geometry: T.BufferGeometry, position: T.BufferAttribute, version: number, start: number, count: number,
   size: number, twoSided: boolean, corners: number[], from: number, chain: number }
 type View = { scene: T.Scene, shape: T.BufferGeometry, index: T.BufferAttribute, flags: Uint8Array, cover: T.WebGLRenderTarget, pyramid: T.WebGLRenderTarget[],
-  result: T.WebGLRenderTarget, width: number, height: number, answers: Uint8Array }
+  result: T.WebGLRenderTarget, width: number, height: number, answers: Uint8Array,
+  late?: ReturnType<typeof lateAnswers> }
 
 export type Occlusion = ReturnType<typeof create>
 let active: Occlusion | null = null
 // Null where the graphics card cannot draw into the number pictures the test needs.
-export function enableOcclusion(renderer: T.WebGLRenderer) {
+export function enableOcclusion(renderer: T.WebGLRenderer, late = false) {
   if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float')) return null
-  return active ??= create(renderer)
+  return active ??= create(renderer, late)
 }
 
 const solid = (m: T.Material) => m.visible && !m.transparent && m.opacity >= 1 && !m.alphaTest && !m.alphaToCoverage && m.depthWrite && m.depthTest && m.colorWrite
 
-function create(renderer: T.WebGLRenderer) {
+function create(renderer: T.WebGLRenderer, late: boolean) {
   const columns = 256
   const fixed: T.Box3[] = []
   // 'part' is the part of the scene it stands in, and 'looked' when its place was last compared (still-scene.ts).
@@ -124,6 +127,7 @@ function create(renderer: T.WebGLRenderer) {
     glslVersion: T.GLSL3, vertexShader: coverVertex, fragmentShader: coverFragment, colorWrite: false, side, uniforms: veil })
   const sides = [coverSide(T.FrontSide), coverSide(T.DoubleSide)]
   const box = new T.Box3(), centre = new T.Vector3(), half = new T.Vector3(), corner = new T.Vector3(), lens = new T.Matrix4()
+  const eye = new T.Vector3(), ahead = new T.Vector3(), step = new T.Matrix4()
 
   function write(slot: number, bounds: T.Box3, grow: number) {
     bounds.getCenter(centre)
@@ -344,6 +348,13 @@ function create(renderer: T.WebGLRenderer) {
       // boxes use the same eye with a plain lens, and what the slant cuts away is cut by height instead.
       if (mirror) { const near = .1, far = 1e5; e[2] = 0; e[6] = 0; e[10] = -(far + near) / (far - near); e[14] = -2 * far * near / (far - near) }
       viewProjection.value.multiplyMatrices(lens, camera.matrixWorldInverse)
+      if (moved) place()
+      const waits = late ? view.late ??= lateAnswers(renderer.getContext() as WebGL2RenderingContext, columns) : undefined
+      waits?.begin(eye.setFromMatrixPosition(camera.matrixWorld), ahead)
+      const settled = waits?.settled(count, viewProjection.value, centres.array, extents.array)
+      if (waits?.busy()) return settled ?? null
+      // Asked for the place where the eye will be: the world moves the other way.
+      if (waits) viewProjection.value.multiply(step.makeTranslation(-ahead.x, -ahead.y, -ahead.z))
       veil.floorY.value = mirror ? mirror.level + .004 : -1e9
       veil.reach.value = mirror ? mirror.reach : 1e9
       if (mirror) veil.viewer.value.copy(mirror.viewer)
@@ -359,7 +370,6 @@ function create(renderer: T.WebGLRenderer) {
         reduce.render(renderer)
         uniforms['level' + i].value = level.texture
       }
-      if (moved) place()
       ;(uniforms.screen.value as T.Vector2).set(width, height)
       uniforms.clip.value = mirror ? 1 : 0
       uniforms.clipY.value = mirror ? mirror.level : 0
@@ -379,10 +389,11 @@ function create(renderer: T.WebGLRenderer) {
       }
       renderer.setRenderTarget(view.result)
       renderer.render(stage, still)
-      renderer.readRenderTargetPixels(view.result, 0, 0, columns, rows, view.answers)
+      if (waits) waits.ask(rows, ahead)
+      else renderer.readRenderTargetPixels(view.result, 0, 0, columns, rows, view.answers)
       renderer.setRenderTarget(target)
       renderer.autoClear = clear
-      return view.answers
+      return waits ? settled ?? null : view.answers
     },
   }
 }

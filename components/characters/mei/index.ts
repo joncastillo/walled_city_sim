@@ -12,12 +12,30 @@ function joint(parent: T.Object3D, ...pos: XYZ) {
   g.position.set(...pos)
   return g
 }
+// The stock body is long in the leg for her age. Shorter legs and arms, a smaller trunk and a larger head make a
+// child of about 1.19 m (owner, 2026-12-26). Each limb is scaled whole, from its top joint, so that its cloth goes
+// with it; the walk reads the legs' scale (gait.ts).
+function childBuild(model: T.Object3D, bones: ReturnType<typeof person>['bones']) {
+  const legs = .8, arms = .88
+  model.updateMatrixWorld(true)
+  const top = model.worldToLocal(bones.hipL.getWorldPosition(new T.Vector3())).y
+  for (const side of ['L', 'R'] as const) {
+    bones[`hip${side}`].scale.setScalar(legs)
+    bones[`arm${side}`].scale.setScalar(arms)
+  }
+  // The feet come back down to the floor.
+  bones.hips.position.y -= top * (1 - legs)
+  bones.torso.scale.multiplyScalar(.95)
+  bones.head.scale.multiplyScalar(1.3)
+  model.updateMatrixWorld(true)
+}
 // Feet at the origin, facing -Z. The hips carry the gait.
 export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
   const self = person('mei', { top: shirt, bottom: shorts }, ownHeads.mei)
   const { model, bones } = self
   const { hips: body, torso, neck, head } = bones
-  const thigh = bones.kneeL.position.length(), shin = bones.ankleL.position.length()
+  childBuild(model, bones)
+  const leg = bones.hipL.scale.y, thigh = bones.kneeL.position.length() * leg, shin = bones.ankleL.position.length() * leg
   const stand = body.position.y + .004
   // Ankle height above the ground, plus the small drop from hips to leg joints.
   const sole = stand - thigh - shin - .002
@@ -72,7 +90,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
     // frame until her head hung off her shoulders.
     neck.rotation.set(.3+.05*run,0,0)
     head.rotation.set(-.214+.055*run+.018*Math.sin(2*angle)*weight,.065*Math.sin(time*1.4)-torso.rotation.y*.75,0)
-    torso.scale.setScalar(1+.004*Math.sin(2.1*time))
+    torso.scale.setScalar(.95*(1+.004*Math.sin(2.1*time)))
     if(pack){
       pack.rotation.z=-.038*drive-.021
       pack.position.y=-.004+(.006+.009*run)*Math.cos(2*angle-.7)*weight

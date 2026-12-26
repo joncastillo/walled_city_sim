@@ -25,7 +25,7 @@ guide=pathlib.Path('.local/pack')/('guide-%s.png'%cast)
 if not guide.exists():
     run('tools-project/faces/front.py',W/'stock.glb',W/'first.glb',cast,os.environ['FACE_GUIDE'],TASK)
     guide.write_bytes((W/'first.glb.stock.png').read_bytes())
-if not (W/'portrait.png').exists(): krea.paint(guide,W/'portrait.png','Unretouched studio photograph of a good-looking person, attractive well-proportioned face, head and shoulders, facing the camera straight on, neutral closed mouth, eyes open and looking at the camera, no glasses, no hat, plain white background, flat even light, matte skin with visible pores. '+desc+', Hong Kong, 1980s.',.82,seed)
+if not (W/'portrait.png').exists(): krea.paint(guide,W/'portrait.png','Unretouched studio photograph of a good-looking person, attractive well-proportioned face, head and shoulders, facing the camera straight on, neutral closed mouth, eyes open and looking at the camera, no glasses, no hat, plain white background, wearing a plain shirt with a collar, flat even light, matte skin with visible pores. '+desc+', Hong Kong, 1980s.',.82,seed)
 run('tools-project/faces/front.py',W/'stock.glb',W/'head.glb',cast,W/'portrait.png',TASK)
 d=(W/'head.glb').read_bytes(); n=struct.unpack('<I',d[12:16])[0]; j=json.loads(d[20:20+n]); b=d[28+n:]
 def prim(part): return j['meshes'][next(x for x in j['nodes'] if x.get('name')==cast+part)['mesh']]['primitives'][0]

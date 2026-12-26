@@ -386,6 +386,14 @@ to 23 ms, measured by switching it on and off inside one page while other jobs
 kept the computer busy. A later step the same day took that spot's view from
 about 1,200 draws to 770 and its reflection from 1,170 to 1,000.
 
+Reading the answer in the same frame makes the processor wait until the card
+has finished. In a test of the phone's game on a Mac that took 8.5 of the 20 ms
+a frame. `?late=on` takes the answers a frame or two later
+(`engine/late-answers.ts`): it asks for the place where she will be by then, and
+hides nothing where she turned out to be elsewhere. It is off, as an iPhone 14
+Pro Max was no quicker with it (2026-12-26): there most of a frame goes to the
+2,000 things that it draws. It can hide a moving object for one frame.
+
 Hanging cloth is judged like any other mesh, on every graphics setting. Its
 points move, so the cloth code states a box that holds every place they can
 reach and marks the geometry with `userData.boxHoldsMotion`
@@ -467,6 +475,26 @@ as 3 m farther, and one she will see clearly later makes way for one she sees
 now (`engine/areas.ts`). What still does not fit, or has not arrived, shows as
 plain boxes in its own colours (`engine/ready-made/rough.ts` and `blocks.ts`).
 The release works these out for every object by itself.
+
+### The simple street
+
+Plain boxes do not look like a street. `tools-project/make-simple.mjs` makes
+one that does from the finished pieces, for every object by itself:
+
+1. Each piece is simplified to at most 4 cm from the real surface and cut into
+   flat patches.
+2. From every spot she can reach, the graphics card draws the number of each
+   patch. Patches that are never seen are left out.
+3. Each patch is photographed straight on, once by even light and once in the
+   dark for the baked light. A patch that is always far away gets fewer points.
+4. All photographs go on one large picture, which the phone packs into its
+   graphics card's own format (`engine/squeezed-picture.ts`).
+
+On 2026-12-26 it took 25.8 million triangles to 261,000, drawn as one object,
+with 10 MB to download. A piece is drawn from it until the real one has faded
+in. `?simple=off` shows the boxes instead, and `?reach=6` keeps pieces simple
+that are more than 6 m from her. Reflections are not painted on, as they move
+with her.
 
 On 2026-12-26 a real iPhone lost its graphics on a long run to the main road.
 Shaders of pieces left behind were never given back and had gone from 230 to

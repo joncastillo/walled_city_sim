@@ -186,8 +186,9 @@ export async function start() {
   // ?parts keeps the records for a script that studies the scene of a phone.
   if (safe && !mode && !query.has('studyCapture') && !query.has('parts')) forgetParts()
   // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the
-  // loading screen, to compare.
-  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512)
+  // loading screen, to compare. On a phone those near the player get sharper ones; ?sharp=off leaves them.
+  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') 
+    fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512, safe && query.get('sharp') !== 'off')
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
@@ -227,7 +228,9 @@ export async function start() {
   // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs-project/architecture.md).
   // ?occlusion=on tries it on Low elsewhere, where it is not yet proven.
   const hide = query.get('occlusion')
-  if (hide === 'on' || ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
+  // ?late=on does not wait for the answers. It doubled the speed on a Mac, but an iPhone 14 Pro Max was no quicker.
+  const late = query.get('late') === 'on'
+  if (hide === 'on' || ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer, late))
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
