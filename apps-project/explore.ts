@@ -156,7 +156,7 @@ export async function explore(
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
-  // A strong phone gets the rest of its room during play. With 293 MB at the start it loaded for 73 s and not for 36.
+  // A strong phone gets the rest of its room during play, as the page takes the most memory while it loads.
   const usual = (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || usual : Infinity
   const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
