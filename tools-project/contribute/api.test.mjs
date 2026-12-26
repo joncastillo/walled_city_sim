@@ -387,14 +387,19 @@ test('the page shows how long this run of the helper has lasted and what it gave
   assert.deepEqual((({ since, tokens }) => [since, tokens])((await call('GET', 'queue', { token, at: at('12') })).data.helper), [at('12'), 0])
 })
 
-test('a helper that says goodbye shows as stopped at once and hands its task back', async () => {
+test('a helper that says goodbye shows as stopped at once and keeps its task for a quarter of an hour', async () => {
   const { call, join } = site(), token = await join('Stop_Owner'), at = minute => '2026-12-23T12:0' + minute + ':00.000Z'
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'One', brief: 'B' } })
   await call('POST', 'claim', { token, at: at(0), body: { tools: ['claude'], session: 'run-a' } })
   assert.equal((await call('GET', 'queue', { token, at: at(0) })).data.helper.online, true)
   assert.equal((await call('POST', 'bye', { token, at: at(0) })).status, 200)
   const view = (await call('GET', 'queue', { token, at: at(0) })).data
-  assert.deepEqual([view.helper.online, view.helper.doing, view.open.length], [false, null, 1])
+  assert.deepEqual([view.helper.online, view.helper.lost, view.helper.doing], [false, false, null])
+  // Back within that time, as after a restart of the computer, it gets the same task again. Nobody else does.
+  const other = await join('Waiting_Helper'), ask = (who, minute) => call('POST', 'claim', { token: who, at: '2026-12-23T12:' + minute + ':00.000Z', body: { tools: ['claude'], session: 'run-' + minute } })
+  assert.equal((await ask(other, '10')).status, 404)
+  assert.equal((await ask(token, '12')).data.title, 'One')
+  await call('POST', 'bye', { token, at: at(0) })
   // A helper that is cut off in the middle of a task counts as stopped three minutes after its last sign of life,
   // and as running again when the next one arrives.
   await call('POST', 'claim', { token, at: at(1), body: { tools: ['claude'], session: 'run-b' } })
@@ -403,6 +408,11 @@ test('a helper that says goodbye shows as stopped at once and hands its task bac
   assert.deepEqual([await online(4), await online(6)], [true, false])
   await call('POST', 'alive', { token, at: at(7) })
   assert.equal(await online(8), true)
+  // Silent without a goodbye with a task in hand, it shows as having lost its connection, with the minutes left.
+  const cut = (await call('GET', 'queue', { token, at: at(9) })).data.helper
+  assert.equal(cut.online, true)
+  const gone = (await call('GET', 'queue', { token, at: '2026-12-23T12:14:00.000Z' })).data.helper
+  assert.deepEqual([gone.lost, gone.keeps, gone.doing.title], [true, 12, 'One'])
   // After a quarter of an hour without a sign of life, the task it held goes to the next helper that asks.
   const next = await join('Next_Helper'), later = minute => '2026-12-23T12:' + minute + ':00.000Z'
   assert.equal((await call('POST', 'claim', { token: next, at: later(30), body: { tools: ['claude'], session: 'run-c' } })).data.title, 'One')

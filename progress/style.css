@@ -88,6 +88,15 @@
   .film-terminal { @apply w-full max-w-[640px] rounded border border-line bg-black p-4 font-mono text-sm text-ivory; }
   .film-dot { @apply size-3 rounded-full bg-line hover:bg-muted; }
   .film-dot[aria-current="true"] { @apply bg-amber; }
+  /* A phone is too narrow for a wide frame: the scene gets a taller one, so that nothing is cut off at the top or
+     bottom. The steps sit two by two there, without arrows. */
+  @media (max-width: 40rem) {
+    .film { aspect-ratio: 3 / 4; }
+  }
+  @media (max-width: 64rem) {
+    .film .flow { @apply mt-0 grid grid-cols-2 gap-2; }
+    .film .flow > li::before { display: none; }
+  }
   .film .cue { opacity: 0; }
   .film .on .cue { animation: film-in 0.6s ease-out calc(var(--at) * 1s) forwards; }
   .film .on .cue.opacity-50 { animation-name: film-in-dim; }
@@ -119,6 +128,11 @@
      the lamp breathes while the helper waits for one, and both rest while it is paused. See helper-sign.js. */
   .helper-art .hammer { transform-origin: 6px 24px; transform: rotate(-20deg); }
   .helper-art .spark { opacity: 0; }
+  .helper-art .cut { display: none; }
+  .helper-art.lost .cut { display: inline; animation: helper-cut 1.2s steps(1) infinite; }
+  .helper-art.lost .hammer { opacity: 0.45; }
+  .helper-art.lost .lamp { fill: #ff6b5e; }
+  @keyframes helper-cut { 50% { opacity: 0.15; } }
   .helper-art.tapping .hammer { animation: helper-tap 0.9s ease-in-out infinite; }
   .helper-art.tapping .spark { animation: helper-spark 0.9s linear infinite; }
   .helper-art.waiting .lamp { animation: helper-lamp 2.4s ease-in-out infinite; }
