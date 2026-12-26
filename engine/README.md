@@ -44,6 +44,7 @@ Drawing less
 - still-scene.ts: stops placing parts that do not move, and hands Three.js flat lists of what to draw.
 - static-batch.ts: merges still geometry and keeps the triangle order that picking needs.
 - spare-pictures.ts: on a computer, gives back the page's copy of a painted picture once the graphics card has it.
+- draw-order.ts: draws solid things with the same shader after each other, which costs the processor less.
 - shared-shapes.ts: puts the shapes of still meshes into shared lists, so those that look alike are drawn in one call.
 - mobile-lights.ts: keeps the number of lamps fixed, lighting those that matter most to the player.
 - reflection-format.ts: stores a reflection the way the screen is stored, so both use one shader.

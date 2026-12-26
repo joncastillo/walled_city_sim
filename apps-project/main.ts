@@ -16,6 +16,7 @@ import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
 import { restScene } from '../engine/still-scene'
 import { shareShapes } from '../engine/shared-shapes'
+import { drawByShader } from '../engine/draw-order'
 import { drawsSlices } from '../engine/three-internals'
 import { shareFinishes } from '../engine/ready-made/same-finish'
 import { fetchPicturesInView, pictureInfo, picturesArrived, picturesAround, picturesInView, withoutFetching } from '../engine/view-pictures'
@@ -363,6 +364,8 @@ export async function start() {
       progress(96, 'Building shaders...')
       stepCount('shaders', ready, of, what && 'shader for ' + what)
     })
+    // ?order=age is Three.js's own order, to compare.
+    if (played && query.get('order') !== 'age') drawByShader(renderer, scene)
     // Models of the far road that arrived meanwhile. Their shaders are not waited for: each object shows when it is ready.
     while (arrive?.()) await new Promise(resolve => setTimeout(resolve))
     if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
