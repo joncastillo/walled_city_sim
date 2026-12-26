@@ -241,6 +241,15 @@ cd /workspace/helper
 ( while true; do touch /workspace/busy; sleep 30; done ) & HB=$!
 trap 'kill $HB 2>/dev/null' EXIT
 python3 contribute.py work --key "$HELPER_KEY" --yes --tool claude --no-limit --send direct --agents 1 --minutes 120 --stop-when-empty 2>&1 | tee -a /workspace/helper/helper.log
+# 75: the weekly limit is reached and the page says not to wait. The machine is wiped and destroyed, outside tmux
+# because the wipe ends tmux.
+[ "${PIPESTATUS[0]}" = 75 ] && setsid nohup bash /root/destroy.sh > /var/log/destroy.log 2>&1 < /dev/null &
+'''
+DESTROY = r'''set -a; . /etc/environment 2>/dev/null; set +a
+ID=${CONTAINER_ID:-$(sed 's/^C\.//' /root/.vast_containerlabel 2>/dev/null)}
+KEY=${CONTAINER_API_KEY:-$(cat /root/.vast_api_key 2>/dev/null)}
+sleep 20; [ -f /root/wipe.sh ] && bash /root/wipe.sh
+curl -s -X DELETE -H "Authorization: Bearer $KEY" https://console.vast.ai/api/v0/instances/$ID/
 '''
 
 def helper(iid, switch='on'):
@@ -259,6 +268,7 @@ def helper(iid, switch='on'):
     # The nickname is what visitors see. The service keeps the plain name vast-ID-country for its own records.
     made = owner.call('POST', 'machines', {'vast_id': str(iid), 'country': country, 'nick': nickname(i, 'sonnet')})
     token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
+    ssh(i, 'cat > /root/destroy.sh', DESTROY.encode(), 60)
     ssh(i, 'mkdir -p /workspace/helper && cat > /workspace/helper/run.sh && chmod +x /workspace/helper/run.sh', HELPER_RUN.encode(), 60)
     # The feeder skips a machine without the ready mark, so the machine never holds a batch and a helper task at once.
     cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; read -r HELPER_KEY; export CLAUDE_CODE_OAUTH_TOKEN HELPER_KEY CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '

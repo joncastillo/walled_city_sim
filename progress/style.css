@@ -128,7 +128,9 @@
      the lamp breathes while the helper waits for one, and both rest while it is paused. See helper-sign.js. */
   .helper-art .hammer { transform-origin: 6px 24px; transform: rotate(-20deg); }
   .helper-art .spark { opacity: 0; }
-  .helper-art .cut { display: none; }
+  .helper-art .cut, .helper-art .glass { display: none; }
+  .helper-art.limit .glass { display: inline; animation: helper-lamp 2.4s ease-in-out infinite; }
+  .helper-art.limit .hammer, .helper-art.limit .spark { display: none; }
   .helper-art.lost .cut { display: inline; animation: helper-cut 1.2s steps(1) infinite; }
   .helper-art.lost .hammer { opacity: 0.45; }
   .helper-art.lost .lamp { fill: #ff6b5e; }

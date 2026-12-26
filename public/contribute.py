@@ -26,7 +26,7 @@ It also needs a key that links it to your account. Sign in on the website, open 
 Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
-import argparse, builtins, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+import argparse, builtins, datetime, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
 from pathlib import Path
 from typing import NoReturn
 
@@ -74,6 +74,15 @@ LIMITS = {}
 # The task in hand. Each sign of life names it, and the answer says whether it is still this helper's. When the person
 # cancelled it on their page, GIVEN_UP is set and the AI is stopped.
 IN_HAND = {'task': ''}
+# The AI's own usage limit while the helper waits for it: kind 'session' (five hours) or 'week', and when it resets.
+LIMIT = {'kind': '', 'resets': 0}
+# Who this helper works for, so a wait for a limit can read the settings on their page.
+ME = {}
+# How the script ends when the weekly limit is reached and the page says not to wait. A rented machine reads it.
+SPENT = 75
+# A 5-hour limit that resets within this many seconds is waited out. A later one ends the run. The retry comes this
+# long after the reset.
+NEAR, AFTER = 3600, 120
 GIVEN_UP = threading.Event()
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 # Finished work waits here until the site has it. SEND_MINUTES is how long a run keeps trying before it moves on.
@@ -667,6 +676,94 @@ def explain(name, model, text):
 # Set from the service's answer to GET me. Only the owner's machine keys are trusted; a person's key never is.
 TRUST = {'on': False}
 
+def claude_usage(path):
+    """Ask Claude Code for its /usage page, which costs no tokens. Returns (kind, percent, reset time) for each window."""
+    try:
+        told = subprocess.run([path, '-p', '/usage'], capture_output=True, stdin=subprocess.DEVNULL, timeout=90,
+                              env=dict(os.environ, TZ='UTC')).stdout.decode(errors='replace')
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    found = []
+    for window, which, used, resets in re.findall(r'Current (session|week)(?: \(([^)]*)\))?: (\d+)% used(?:[^\n]*?resets ([^(\n]+))?', told):
+        found.append((window, which.lower(), int(used), reset_time(resets.strip())))
+    return found
+
+
+def reset_time(words):
+    """'Dec 27, 6:20am', '6pm' or 'Jan 2, 2027, 12pm', read as UTC. 0 when it cannot be read."""
+    found = re.match(r'(?:([A-Z][a-z]{2}) (\d+)(?:, (\d{4}))?(?:,| at) )?(\d+)(?::(\d\d))?\s*([ap]m)', words)
+    if not found:
+        return 0
+    month, day, year, hour, minute, half = found.groups()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    when = now.replace(hour=int(hour) % 12 + (12 if half == 'pm' else 0), minute=int(minute or 0), second=0, microsecond=0)
+    if month:
+        when = when.replace(year=int(year or now.year), month=months.index(month) + 1, day=int(day))
+        if not year and when < now - datetime.timedelta(days=2):
+            when = when.replace(year=now.year + 1)
+    elif when < now:
+        when += datetime.timedelta(days=1)
+    return int(when.timestamp())
+
+
+def limited(name, path, model, failure=''):
+    """Is this AI's own usage limit reached? Returns ('session' or 'week', reset time or 0), or ('', 0)."""
+    if name == 'claude':
+        # A week window for another model does not stop this one.
+        full = [(window, resets) for window, which, used, resets in claude_usage(path)
+                if used >= 100 and (window == 'session' or which in ('', 'all models') or which.split()[0] in model)]
+    else:
+        full = [('week' if one['name'] == 'seven_day' else 'session', one['resets']) for one in LIMITS.get(name, [])
+                if one['used'] >= 100 and one['resets'] > time.time()]
+    if full:
+        # The week outlasts the five hours, so it decides.
+        return max(full, key=lambda one: (one[0] == 'week', one[1]))
+    low = failure.lower()
+    if any(word in low for word in ('usage limit', 'session limit', 'weekly limit', 'hit your limit', 'out of credits')):
+        return ('week' if 'weekly' in low else 'session'), 0
+    return '', 0
+
+
+def hold(name, path, model, kind, resets):
+    """Wait, taking no tasks, until the AI answers again. A 5-hour limit is waited out if it resets within the hour, a
+    weekly one only if the person's page says so. Otherwise the task goes back and the script ends. False means the
+    task was cancelled meanwhile."""
+    began = time.time()
+    while kind:
+        status, mine = call('GET', 'me', ME['token'])
+        # A reset time that cannot be read is tried every 10 minutes, for an hour at most.
+        far = resets - time.time() > NEAR if resets else time.time() - began > NEAR
+        if (kind == 'week' and status == 200 and not mine.get('beyond_weekly')) or (kind == 'session' and far):
+            LIMIT.update(kind=kind, resets=resets)
+            quietly('alive', ME)
+            if IN_HAND['task']:
+                call('POST', 'release', ME['token'], {'task': IN_HAND['task']})
+            print('\nThe weekly limit of %s is reached, so the helper stops. To have it wait for the reset instead, tick that on your page.' % TOOLS[name]['program']
+                  if kind == 'week' else '\nThe 5-hour limit of %s is reached and resets more than an hour from now, so the helper stops.' % TOOLS[name]['program'])
+            sys.exit(SPENT)
+        until = resets + AFTER if resets + AFTER > time.time() else time.time() + 600
+        if (kind, resets) != (LIMIT['kind'], LIMIT['resets']):
+            print('\nThe %s limit of %s is reached. Waiting%s; the work so far is kept.' % ('weekly' if kind == 'week' else '5-hour', TOOLS[name]['program'],
+                  ' until ' + time.strftime('%a %H:%M', time.localtime(resets)) if resets else ''), flush=True)
+        LIMIT.update(kind=kind, resets=resets)
+        quietly('alive', ME)
+        if IN_HAND['task']:
+            tell(ME, {'id': IN_HAND['task']}, kind + '_limit')
+        while time.time() < until:
+            if GIVEN_UP.wait(30):
+                LIMIT.update(kind='', resets=0)
+                return False
+            # A window can reset early, and the box on the page can be cleared, so look again now and then.
+            if time.time() % 600 < 30 and until - time.time() > 600:
+                break
+        kind, resets = limited(name, path, model)
+    LIMIT.update(kind='', resets=0)
+    quietly('alive', ME)
+    print('The limit has reset. Carrying on.', flush=True)
+    return True
+
+
 def agent(name, path, prompt, model, minutes, dollars):
     """Run the agent on the task without a screen. Returns ok, summary, model, tokens used and their API price."""
     if name == 'claude' and TRUST['on']:
@@ -684,13 +781,45 @@ def agent(name, path, prompt, model, minutes, dollars):
     else:
         # The Codex sandbox lets commands write only inside this folder.
         command = [path, 'exec', '--json', '--sandbox', 'workspace-write', '--skip-git-repo-check', '--model', model, '-']
-    began = time.time()
-    try:
-        work = subprocess.Popen(command, cwd=str(COPY), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    except OSError as error:
-        return False, 'Cannot start %s: %s' % (TOOLS[name]['program'], error), model, 0, 0
-    # The agent is looked at every few seconds, so a task the person cancelled on their page stops soon.
-    words, late, out, problems = prompt.encode(), False, b'', b''
+    first, words, session, spent, price = command, prompt, '', 0, 0
+    while True:
+        began = time.time()
+        try:
+            work = subprocess.Popen(command, cwd=str(COPY), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        except OSError as error:
+            return False, 'Cannot start %s: %s' % (TOOLS[name]['program'], error), model, spent, price
+        out, problems, late = listen(work, words.encode(), minutes)
+        if GIVEN_UP.is_set():
+            return False, 'The task was cancelled on the contributions page.', model, spent, price
+        if late:
+            return False, 'The agent ran past %s minutes and was stopped. Add --minutes N to allow longer.' % minutes, model, spent, price
+        out, problems = out.decode(errors='replace'), problems.decode(errors='replace')
+        LOG.write_text(out + '\n' + problems, encoding='utf-8')
+        ok, said, used, tokens, cost = read_claude(out) if name == 'claude' else read_codex(out)
+        if name == 'codex':
+            codex_allowance(out, began)
+        ok = ok and work.returncode == 0
+        spent, price = spent + tokens, price + cost
+        if ok:
+            return ok, said or out[-600:], used or model, spent, price
+        kind, resets = limited(name, path, model, said + problems)
+        if not kind:
+            said = explain(name, model, out + problems) or (said or problems or out).strip()[-600:]
+            return ok, said or out[-600:], used or model, spent, price
+        found = re.search(r'"(?:session_id|thread_id)"\s*:\s*"([0-9a-fA-F-]{36})"', out)
+        session = found.group(1) if found else session
+        if not hold(name, path, model, kind, resets):
+            return False, 'The task was cancelled on the contributions page.', model, spent, price
+        if session:
+            # The same conversation goes on, with everything it had read and changed.
+            words = 'The usage limit has reset. Continue the task where you stopped, and end as the task asked.'
+            command = first + ['--resume', session] if name == 'claude' else first[:-1] + ['resume', session, '-']
+
+
+def listen(work, words, minutes):
+    """Give the agent its words and wait for it. The agent is looked at every few seconds, so a task the person
+    cancelled on their page stops soon. Returns its output, its errors and whether it ran too long."""
+    began, late, out, problems = time.time(), False, b'', b''
     while True:
         try:
             out, problems = work.communicate(words, timeout=5)
@@ -701,19 +830,7 @@ def agent(name, path, prompt, model, minutes, dollars):
             if late or GIVEN_UP.is_set():
                 halt(work)
                 break
-    if GIVEN_UP.is_set():
-        return False, 'The task was cancelled on the contributions page.', model, 0, 0
-    if late:
-        return False, 'The agent ran past %s minutes and was stopped. Add --minutes N to allow longer.' % minutes, model, 0, 0
-    out, problems = out.decode(errors='replace'), problems.decode(errors='replace')
-    LOG.write_text(out + '\n' + problems, encoding='utf-8')
-    ok, said, used, tokens, cost = read_claude(out) if name == 'claude' else read_codex(out)
-    if name == 'codex':
-        codex_allowance(out, began)
-    ok = ok and work.returncode == 0
-    if not ok:
-        said = explain(name, model, out + problems) or (said or problems or out).strip()[-600:]
-    return ok, said or out[-600:], used or model, tokens, cost
+    return out, problems, late
 
 
 def halt(work):
@@ -899,6 +1016,7 @@ def one(args, me, have, has):
             print('Sent the work saved from before. Thank you.')
     status, mine = call('GET', 'me', me['token'])
     mine = mine if status == 200 else {}
+    ME.update(me)
     TRUST['on'] = isinstance(mine, dict) and mine.get('trusted') is True
     dollars = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if mine.get('weekly_usd') else 0
     # The person's page says which AI may work. One that is not ready on this computer cannot, so the ready one works.
@@ -913,6 +1031,11 @@ def one(args, me, have, has):
             print('\n' + waiting)
         SAID = waiting
         return 'wait'
+    # An AI at its own usage limit gets no task: the helper waits here, or stops, as the page says.
+    for one_name in names:
+        kind, resets = limited(one_name, have[one_name], args.model or (mine.get('use_model') if one_name == 'claude' else '') or TOOLS[one_name]['model'])
+        if kind:
+            hold(one_name, have[one_name], args.model or TOOLS[one_name]['model'], kind, resets)
     # The task the person picked from the list is asked for once. After it, tasks come in order.
     status, task = call('POST', 'claim', me['token'], {'tools': names, 'ready': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION})
     args.task = ''
@@ -1045,7 +1168,7 @@ def quietly(path, me):
     cancelled it on their page, so the AI is told to stop.
     """
     try:
-        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS, 'task': IN_HAND['task']}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
+        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS, 'task': IN_HAND['task'], 'limit': LIMIT}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
         with urllib.request.urlopen(note, timeout=4) as found:
             answer = json.loads(found.read() or b'{}')
         if path == 'alive' and IN_HAND['task'] and answer.get('held') is False:
