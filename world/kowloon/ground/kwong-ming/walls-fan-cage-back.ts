@@ -2,7 +2,6 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/painted'
-import { roomDepth } from '../../../../materials/room-depth'
 import { shadeLift } from '../../../../components/architecture/self-light'
 
 // The house wall inside the fan cage: windows with real reveals, frames, glass and curtains, a string course and
@@ -71,8 +70,7 @@ export function cageBack(cage: T.Group, S: number, X: (px: number) => number, Y:
     const x0 = X(win.x), x1 = X(win.x + win.w), top = Y(win.y), foot = Y(win.y + win.h)
     const w = x1 - x0, h = top - foot, cx = (x0 + x1) / 2, cy = (top + foot) / 2
     const map = room(4300 + n, !!win.lamp)
-    const skin = new T.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: win.lamp ? .55 : .2, roughness: 1 })
-    const inside = new T.Mesh(new T.PlaneGeometry(w - .004, h - .004), roomDepth(skin, .9))
+    const inside = new T.Mesh(new T.PlaneGeometry(w - .004, h - .004), new T.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: win.lamp ? .55 : .2, roughness: 1 }))
     inside.position.set(cx, cy, .016); o.add(inside)
     // Reveal: jambs, head and a sill that sheds water. All stay within the opening's width.
     const J = .03
