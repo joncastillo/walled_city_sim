@@ -53,7 +53,7 @@ Drawing less
   together, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
   brings what moves. simple.ts shows a simple street with one picture until a piece arrives, and rough.ts and
   blocks.ts plain boxes where a release has no simple street.
-- squeezed-picture.ts: packs pictures into the graphics card's own format while the game loads, an eighth of the memory.
+- squeezed-picture.ts: packs pictures into the graphics card's own format while the game loads, an eighth of the memory. It first draws two known pictures, and is off where they come out wrong.
 - let-go.ts: takes a finished part out of the scene and gives its memory back. old-shaders.ts does so for its shaders.
 - load-mode.ts, load-zones.ts: the loading setting, and unloading by zone or by distance with a crossfade.
 - stream-detail.ts: fetches fine geometry near the player and frees it again.
