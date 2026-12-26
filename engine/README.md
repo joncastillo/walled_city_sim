@@ -68,6 +68,7 @@ Loading
 - send-all.ts: sends pictures and meshes to the graphics card on the loading screen.
 - send-pictures.ts: sends the pictures near the player to the card before they come into view, a little a frame.
 - view-pictures.ts: fetches a surface's picture only when the player gets to see it.
+- farther.ts: makes a surface count as farther away, so that it does not flicker against another in the same place.
 - sharp-pictures.ts, squeeze-worker.ts: sharper pictures near the player on a phone, squeezed away from the page's thread.
 - lazy-maps.ts: pictures painted in code, small first and in full near the player.
 - packed-models.ts: loads 3D model files that the build packed, and tries a failed download again.

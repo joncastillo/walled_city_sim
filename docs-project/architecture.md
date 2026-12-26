@@ -388,12 +388,11 @@ about 1,200 draws to 770 and its reflection from 1,170 to 1,000.
 
 Reading the answer in the same frame makes the processor wait until the card
 has finished. In a test of the phone's game on a Mac that took 8.5 of the 20 ms
-a frame. So a phone takes the answers a frame or two later
+a frame. `?late=on` takes the answers a frame or two later
 (`engine/late-answers.ts`): it asks for the place where she will be by then, and
-checks the edges of the picture again when it uses them. On a 24 s walk with
-5.3 million answers, 81 hid something that the exact check would have drawn,
-each for one frame, before a fix to how moving objects are checked. `?late=off`
-goes back to waiting, and `?late=on` tries it on a computer.
+hides nothing where she turned out to be elsewhere. It is off, as an iPhone 14
+Pro Max was no quicker with it (2026-12-26): there most of a frame goes to the
+2,000 things that it draws. It can hide a moving object for one frame.
 
 Hanging cloth is judged like any other mesh, on every graphics setting. Its
 points move, so the cloth code states a box that holds every place they can

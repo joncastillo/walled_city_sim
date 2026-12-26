@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { farther } from '../farther'
 import { squeezedPictures } from '../squeezed-picture'
 
 // A simple street that is always there: every piece with few triangles and one picture for all, painted when the files were
@@ -24,11 +25,8 @@ export async function simpleStreet(files: (string | undefined)[]) {
   shape.setIndex(order.setUsage(T.DynamicDrawUsage))
   const material = new T.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: light, flatShading: true })
   material.onBeforeCompile = shader => {
-    // Its surfaces lie up to 4 cm from the real ones. Where both are drawn while a piece fades in, they would flicker in
-    // a chequered pattern, so these count as this much farther away, in metres.
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      vec4 behind = projectionMatrix * vec4(mvPosition.xyz * (1. + .15 / max(.15, length(mvPosition.xyz))), 1.);
-      gl_Position.z = behind.z / behind.w * gl_Position.w;`)
+    // Its surfaces lie up to 4 cm from the real ones, and both are drawn while a piece fades in.
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', farther('.15'))
     // The light goes up to 4, in finer steps where it is dark.
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
       'vec3 baked = texture2D(emissiveMap, vEmissiveMapUv).rgb; totalEmissiveRadiance = 4. * baked * baked;')

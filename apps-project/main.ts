@@ -223,8 +223,8 @@ export async function start() {
   // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs-project/architecture.md).
   // ?occlusion=on tries it on Low elsewhere, where it is not yet proven.
   const hide = query.get('occlusion')
-  // A phone does not wait for the answers, which took two fifths of a frame. ?late=on or off compares.
-  const late = query.has('late') ? query.get('late') === 'on' : safe
+  // ?late=on does not wait for the answers. It doubled the speed on a Mac, but an iPhone 14 Pro Max was no quicker.
+  const late = query.get('late') === 'on'
   if (hide === 'on' || ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer, late))
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)

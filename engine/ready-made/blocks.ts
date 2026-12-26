@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { farther } from '../farther'
 import type { Listed } from './index'
 import type { simpleStreet } from './simple'
 
@@ -9,22 +10,26 @@ const most = 8000, numbers = 8
 const beyond = 2
 // A piece fades in over its boxes (engine/fade-in.ts), and then they go.
 const fades = 1000
+// How far back a box counts, in metres: beside its neighbours, and while its own piece fades in over it.
+const beside = .02, under = .3
 
 export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaited<ReturnType<typeof simpleStreet>>) {
   const all = new Int16Array(file), from: number[] = [0]
   for (const { boxes = 0 } of pieces) from.push(from[from.length - 1] + boxes)
-  // Set back a little in depth, as the piece itself has its surfaces in the same place.
-  const material = new T.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 })
+  const material = new T.MeshLambertMaterial()
   // The light that a piece has baked in.
   material.onBeforeCompile = shader => {
-    shader.vertexShader = 'attribute float glow; varying float boxGlow;\n' +
+    shader.vertexShader = 'attribute float glow, back; varying float boxGlow;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nboxGlow = glow;')
+        .replace('#include <project_vertex>', farther('back'))
     shader.fragmentShader = 'varying float boxGlow;\n' +
       shader.fragmentShader.replace('#include <opaque_fragment>',
         'outgoingLight += diffuseColor.rgb * boxGlow;\n#include <opaque_fragment>')
   }
   const shape = new T.BoxGeometry(1, 1, 1), glow = new T.InstancedBufferAttribute(new Float32Array(most), 1)
+  const back = new T.InstancedBufferAttribute(new Float32Array(most), 1)
   shape.setAttribute('glow', glow.setUsage(T.DynamicDrawUsage))
+  shape.setAttribute('back', back.setUsage(T.DynamicDrawUsage))
   const mesh = new T.InstancedMesh(shape, material, most)
   mesh.name = 'plain-blocks'
   mesh.setColorAt(0, new T.Color())
@@ -46,11 +51,12 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
       const long = (n: number) => Math.max(.01, (all[at + n + 3] - all[at + n]) / 100)
       place.makeScale(long(0), long(1), long(2)).setPosition(low(0) + long(0) / 2, low(1) + long(1) / 2, low(2) + long(2) / 2)
       mesh.setMatrixAt(count, place)
+      back.setX(count, standing.has(piece) ? under : beside)
       glow.setX(count, 4 * ((all[at + 7] & 255) / 255) ** 2)
       mesh.setColorAt(count++, colour.setHex((all[at + 6] & 0xffff) << 8 | all[at + 7] >> 8 & 255))
     }
     mesh.count = count
-    for (const list of [mesh.instanceMatrix, mesh.instanceColor!, glow]) {
+    for (const list of [mesh.instanceMatrix, mesh.instanceColor!, glow, back]) {
       list.clearUpdateRanges()
       list.addUpdateRange(0, count * list.itemSize)
       list.needsUpdate = true
@@ -70,7 +76,7 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
         else if (!standing.has(piece)) standing.set(piece, time)
         if (time - (standing.get(piece) ?? time) < fades) list.push({ piece, far })
       }
-      const pick = list.sort((a, b) => a.far - b.far).map(one => one.piece), key = [...pick].sort((a, b) => a - b).join()
+      const pick = list.sort((a, b) => a.far - b.far).map(one => one.piece), key = [...pick].sort((a, b) => a - b).map(piece => standing.has(piece) ? piece + '+' : piece).join()
       if (key === shown) return
       shown = key
       fill(pick)
