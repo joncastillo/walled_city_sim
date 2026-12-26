@@ -363,17 +363,29 @@ function letterBoxes(o: T.Group) {
     // Rubbed pale where shoulders brush past above the boxes.
     const rub = c.createRadialGradient(34, 190, 4, 34, 190, 110); rub.addColorStop(0, 'rgba(170,170,192,.45)'); rub.addColorStop(1, 'rgba(170,170,192,0)'); c.fillStyle = rub; c.fillRect(0, 70, 128, 240)
   })
-  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
+  // Old render over brick: it lies uneven, never proud of the fixings, and its edge toward the lane is broken.
+  const render = new T.BoxGeometry(.37, 1.7, .012, 14, 70, 1), at = render.attributes.position, q = random(75)
+  const lumps = Array.from({ length: 40 }, () => [(q() - .5) * .37, (q() - .5) * 1.7, .02 + q() * .08, q() * .005])
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i)
+    if (x < -.18) at.setX(i, x + Math.max(0, Math.sin(y * 23) * Math.sin(y * 7.3 + 1)) * .018 + Math.abs(Math.sin(y * 91)) * .004)
+    if (at.getZ(i) > 0) at.setZ(i, at.getZ(i) - lumps.reduce((deep, [cx, cy, R, d]) => Math.max(deep, d * Math.max(0, 1 - Math.hypot(x - cx, y - cy) / R)), 0))
+  }
+  render.computeVertexNormals()
+  const back = new T.Mesh(render, new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
   back.position.set(.03, 0, -.006); o.add(back)
   const set = new T.Group(); set.scale.x = 1.25; o.add(set)
   letterBoxParts(set, { label: '17\u{865f}' })
   // No chalk figure on this jamb.
   set.children.filter(part => part.position.y > .45 && part.position.x < 0).forEach(part => set.remove(part))
   // Years of soot on the steel.
+  const sooted = new Map<T.Material, T.Material>()
   set.traverse(child => {
     const mesh = child as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
     if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
-    const dim = m.clone(); dim.color.multiplyScalar(.9); dim.color.b *= 1.04; mesh.material = dim
+    let dim = sooted.get(m) as T.MeshStandardMaterial | undefined
+    if (!dim) { dim = m.clone(); dim.color.multiplyScalar(.9); dim.color.b *= 1.04; sooted.set(m, dim) }
+    mesh.material = dim
   })
 }
 

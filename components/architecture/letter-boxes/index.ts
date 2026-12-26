@@ -1,6 +1,8 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { dentedHood } from './hood'
 
 // Two hooded steel letter boxes on a wall beside a gate post, the lower one padlocked (P10, left edge).
 // It faces +z with the wall face at z = 0; y = 0 is midway between the boxes and x = 0 their centre.
@@ -28,67 +30,107 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     o.add(part)
     return part
   }
-  const steel = paint(seed, '#7c848c'), dark = new T.MeshStandardMaterial({ color: '#15131c', roughness: .7 }), bright = new T.MeshStandardMaterial({ color: '#c2c4d0', roughness: .35, metalness: .6, emissive: '#c2c4d0', emissiveIntensity: lift * .5 })
-  // The hoods take the weather: grey dust and grit on top, rust breaking out along the folds, rain tracks.
-  // Their folded geometry is mapped in metres, so the sheet repeats every quarter metre or so.
-  const sheet = paint(seed + 3, '#646a6c', c => {
-    const q = random(seed + 13)
-    for (let i = 0; i < 46; i++) {
-      const x = q() * 256, y = q() * 384, R = 3 + q() * q() * 26
-      for (const [fill, k] of [['rgba(128,84,46,.55)', 1.5], [i % 3 ? '#4a2a18' : '#76441f', .8]] as const) {
-        c.fillStyle = fill; c.beginPath()
-        for (let a = 0; a < 9; a++) { const d = R * k * (.5 + q() * .8); c.lineTo(x + Math.cos(a * .7) * d, y + Math.sin(a * .7) * d) }
-        c.fill()
-      }
-      c.fillStyle = 'rgba(112,60,26,.35)'; c.fillRect(x, y, 2 + q() * 4, R * 4)
-    }
-    for (let i = 0; i < 1800; i++) { c.fillStyle = i % 3 ? 'rgba(58,48,34,.6)' : 'rgba(186,174,146,.45)'; c.fillRect(q() * 256, q() * 384, 1 + q() * 3, 1 + q() * 3) }
-  })
-  sheet.map!.wrapS = sheet.map!.wrapT = T.RepeatWrapping
-  sheet.map!.repeat.set(4, 4)
-  sheet.side = T.DoubleSide
+  const steel = paint(seed, '#6c716f'), dark = new T.MeshStandardMaterial({ color: '#15131c', roughness: .7 }), bright = new T.MeshStandardMaterial({ color: '#8d8b86', roughness: .42, metalness: .65, emissive: '#8d8b86', emissiveIntensity: lift * .5 })
   const rusted = new T.MeshStandardMaterial({ color: '#63351c', roughness: .8, metalness: .3, emissive: '#63351c', emissiveIntensity: lift })
-  const box = (y: number, h: number, face: T.Material) => {
-    slab(0, y, .045, .166, h, .09, steel)
-    slab(0, y, .092, .161, h - .008, .004, face)
-    // A hood folded from one sheet: pitched top, a turned-down lip and two closing cheeks.
-    const profile = new T.Shape([[0, .052], [.15, .012], [.15, -.014], [.142, -.014], [.142, .004], [0, .04]].map(([d, up]) => new T.Vector2(d, up)))
-    const hood = new T.Group(); hood.position.set(-.004, y + h / 2 - .004, .004); hood.rotation.z = -.13; o.add(hood)
-    const fold = new T.Mesh(new T.ExtrudeGeometry(profile, { depth: .24, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2 }), sheet)
-    fold.rotation.y = -Math.PI / 2; fold.position.x = .12; hood.add(fold)
-    for (const x of [-.12, .12]) {
-      const cheek = new T.Mesh(new T.ShapeGeometry(new T.Shape([[0, .046], [.15, .006], [.15, -.012], [0, -.02]].map(([d, up]) => new T.Vector2(d, up)))), sheet)
-      cheek.rotation.y = -Math.PI / 2; cheek.position.x = x; hood.add(cheek)
+  const iron = paint(seed + 3, '#57514a', c => {
+    const q = random(seed + 13)
+    for (let i = 0; i < 1400; i++) { c.fillStyle = i % 3 ? 'rgba(104,54,22,.7)' : 'rgba(36,20,12,.7)'; c.fillRect((q() * q() * 300 + i % 4 * 70) % 256, q() * 384, 1 + q() * 4, 1 + q() * 6) }
+  })
+  const add = (geometry: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0) => {
+    const part = new T.Mesh(geometry, m)
+    part.position.set(x, y, z)
+    o.add(part)
+    return part
+  }
+  // A pan-headed screw, its slot turned however it was last driven.
+  const screwHead = (x: number, y: number, z: number, size: number) => {
+    add(new T.CylinderGeometry(size * .8, size, .003, 12).rotateX(Math.PI / 2), r() < .6 ? iron : bright, x, y, z)
+    slab(x, y, z + .0021, size * 1.3, size * .28, .0008, dark).rotation.z = r() * 3
+  }
+  // A door painted by its tenant: thin in places, chipped through primer to rust round the edges and foot.
+  const door = (s: number, base: string, h: number, mark: (c: CanvasRenderingContext2D, q: () => number) => void) => {
+    const map = canvasMap(256, 512, c => {
+      const q = random(s)
+      c.fillStyle = base; c.fillRect(0, 0, 256, 512)
+      const soft = (x: number, y: number, R: number, inner: string) => {
+        const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, inner); g.addColorStop(1, 'rgba(90,84,80,0)')
+        c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+      }
+      for (let i = 0; i < 90; i++) soft(q() * 256, q() * 512, 8 + q() * q() * 90, i % 3 ? 'rgba(14,10,14,.34)' : 'rgba(212,206,196,.17)')
+      // Brush marks left in the coat.
+      for (let i = 0; i < 420; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.09)' : 'rgba(255,245,230,.07)'; c.fillRect(q() * 256, q() * 512, 1 + q() * 2, 10 + q() * 50) }
+      mark(c, q)
+      // A chip is a ragged cluster: pale primer shows first, rust and bare dark steel inside it.
+      const chip = (x: number, y: number, R: number) => {
+        for (const [fill, k, count] of [['rgba(172,164,142,.8)', 1.35, 1], ['#6d3a1c', 1, 1], ['#2b1a14', .5, .5]] as const) {
+          c.fillStyle = fill
+          for (let i = 0; i < R * 3 * count; i++) {
+            const a = q() * 7, d = q() * R * k
+            c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 1.3, .7 + q() * R * .22, 0, 7); c.fill()
+          }
+        }
+      }
+      for (let i = 0; i < 34; i++) chip(i % 2 ? q() * 256 : q() < .5 ? q() * 10 : 256 - q() * 10, q() * 512, 2 + q() * q() * 9)
+      for (let i = 0; i < 12; i++) chip(q() * 256, 512 - q() * q() * 50, 3 + q() * 11)
+      for (let i = 0; i < 4; i++) chip(q() * 256, q() * 512, 2 + q() * 5)
+      for (let i = 0; i < 40; i++) {
+        const x = q() * 256, y = q() * 420, long = 20 + q() * 110, g = c.createLinearGradient(0, y, 0, y + long)
+        g.addColorStop(0, i % 3 ? 'rgba(96,48,18,.6)' : 'rgba(20,14,10,.55)'); g.addColorStop(1, 'rgba(96,48,18,0)')
+        c.fillStyle = g; c.fillRect(x, y, 1 + q() * 3, long)
+      }
+      for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(12,10,14,.45)' : 'rgba(222,214,200,.2)'; c.fillRect(q() * 256, q() * 512, 1.5, 1.5) }
+      // The hood's shade across the head of the door, and splashed dirt at its foot.
+      const shade = c.createLinearGradient(0, 0, 0, 120); shade.addColorStop(0, 'rgba(4,4,6,.75)'); shade.addColorStop(1, 'rgba(4,4,6,0)')
+      c.fillStyle = shade; c.fillRect(0, 0, 256, 120)
+      const foot = c.createLinearGradient(0, 420, 0, 512); foot.addColorStop(0, 'rgba(58,46,30,0)'); foot.addColorStop(1, 'rgba(58,46,30,.7)')
+      c.fillStyle = foot; c.fillRect(0, 420, 256, 92)
+    })
+    const m = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .46, metalness: .25, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lift })
+    // Thin sheet, so it has been pushed in here and there and no longer lies flat.
+    const geometry = new T.BoxGeometry(.152, h - .016, .004, 16, 24, 1), at = geometry.attributes.position
+    const q = random(s + 7), cx = (q() - .5) * .08, cy = (q() - .5) * h * .5
+    for (let i = 0; i < at.count; i++) if (at.getZ(i) > 0) {
+      const x = at.getX(i), y = at.getY(i)
+      at.setZ(i, at.getZ(i) - .0028 * Math.max(0, 1 - Math.hypot(x - cx, y - cy) / .055) + .0012 * Math.sin(x * 34 + s) * Math.sin(y * 23))
     }
-    slab(-.004, y + h / 2 - .014, .158, .246, .007, .007, bright).rotation.z = -.13
-    // The lip is rubbed bright only in places; rust holds along the rest of it.
-    for (let x = -.105; x < .09; x += .055 + r() * .08) slab(x, y + h / 2 - .014 - x * .13, .1622, .006 + r() * r() * .04, .0075, .0012, rusted).rotation.z = -.13
-    // Rubbed pale edges round the face, and four screws.
-    for (const x of [-.081, .081]) slab(x, y, .095, .006, h, .004, bright)
-    slab(0, y - h / 2 + .003, .095, .166, .006, .004, bright)
-    for (const [x, up] of [[-.06, .38], [.06, .38], [-.06, -.4], [.06, -.4]]) { const screw = new T.Mesh(new T.SphereGeometry(.007, 8, 6), bright); screw.position.set(x, y + up * h, .096); o.add(screw) }
+    geometry.computeVertexNormals()
+    return { geometry, m }
   }
-  // Each tenant paints their own door: faded green above, old red oxide below, both chipped back to rust.
-  const chips = (c: CanvasRenderingContext2D, s: number) => {
-    const q = random(s)
-    for (let i = 0; i < 90; i++) {
-      const x = i % 2 ? q() * 256 : (i % 4 ? 256 : 0) + (q() - .5) * 26, y = q() * 384
-      c.fillStyle = i % 3 ? 'rgba(106,54,22,.9)' : 'rgba(168,166,150,.75)'; c.beginPath(); c.ellipse(x, y, 1 + q() * q() * 9, 1 + q() * q() * 14, q(), 0, 7); c.fill()
+  // Brushed characters, rubbed and flaked so the coat under them shows through.
+  const lettering = (c: CanvasRenderingContext2D, q: () => number, text: string, y: number, base: string) => {
+    c.textAlign = 'center'; c.font = 'bold 96px "KaiTi", "DFKai-SB", "Noto Serif CJK TC", serif'
+    // An older coat of the same number shows faintly, a little out of register.
+    c.fillStyle = 'rgba(214,204,172,.18)'; c.fillText(text, 122, y - 9, 214)
+    c.fillStyle = 'rgba(20,16,10,.55)'; c.fillText(text, 132, y + 4, 214)
+    c.fillStyle = '#d8cfb0'; c.fillText(text, 129, y, 214)
+    c.fillStyle = base
+    for (let i = 0; i < 380; i++) { c.beginPath(); c.arc(24 + q() * 210, y - 82 + q() * 92, .4 + q() * q() * 2.8, 0, 7); c.fill() }
+    for (let i = 0; i < 10; i++) c.fillRect(24 + q() * 200, y - 82 + q() * 92, 6 + q() * 26, 1 + q() * 1.6)
+  }
+  const box = (y: number, h: number, coat: ReturnType<typeof door>, s: number) => {
+    add(new RoundedBoxGeometry(.166, h, .09, 2, .006), steel, 0, y, .045)
+    // The dark gap round the door.
+    slab(0, y, .0901, .157, h - .011, .0006, dark)
+    add(coat.geometry, coat.m, 0, y, .0927)
+    const { hood, at } = dentedHood(s, lift)
+    hood.position.set(-.006, y + h / 2 - .004, .004); hood.rotation.z = -.13; o.add(hood)
+    // Two rivets hold the folded ends.
+    for (const x of [-.086, .082]) {
+      const p = at(x).applyEuler(hood.rotation).add(hood.position)
+      add(new T.SphereGeometry(.0055, 8, 6), rusted, p.x, p.y + .004, p.z + .002)
     }
-    for (let i = 0; i < 22; i++) { c.fillStyle = 'rgba(96,48,18,' + (.2 + q() * .3) + ')'; c.fillRect(q() * 256, q() * 384, 2, 14 + q() * 70) }
+    for (const x of [-.066, .066]) for (const up of [.41, -.44]) screwHead(x, y + up * h, .0958, .0068)
   }
-  const lettering = (c: CanvasRenderingContext2D, text: string, y: number) => {
-    c.textAlign = 'center'; c.font = 'bold 82px "KaiTi", "DFKai-SB", "Noto Serif CJK TC", serif'
-    c.fillStyle = 'rgba(20,16,10,.6)'; c.fillText(text, 134, y + 4)
-    c.fillStyle = '#e4dcc0'; c.fillText(text, 130, y)
+  // Each tenant paints their own door: faded green above, old red oxide below.
+  const green = '#56705f', red = '#7e453a'
+  box(.245, .31, door(seed + 1, green, .31, (c, q) => { if (upper) lettering(c, q, upper, 310, green) }), seed + 3)
+  box(-.215, .34, door(seed + 2, red, .34, (c, q) => lettering(c, q, label, 462, red)), seed + 17)
+  // Two squares of holes punched to see whether anything has come, each with its burr.
+  for (const cx of [-.019, .019]) for (const dx of [-.0094, .0094]) for (const dy of [-.012, .012]) {
+    const x = cx + dx + (r() - .5) * .002, y = -.238 + dy + (r() - .5) * .002
+    add(new T.CircleGeometry(.0072, 14), dark, x, y, .0964)
+    add(new T.TorusGeometry(.0076, .0016, 5, 16), iron, x, y, .0964)
   }
-  box(.245, .31, paint(seed + 1, '#5f7a68', c => { chips(c, seed + 11); if (upper) lettering(c, upper, 230) }))
-  box(-.215, .34, paint(seed + 2, '#8a4a40', c => {
-    chips(c, seed + 12)
-    // Four pierced squares to see whether anything has come, and the painted house number.
-    for (const x of [98, 158]) { for (const [dx, dy] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) { c.fillStyle = '#d9c9a8'; c.beginPath(); c.arc(x + dx, 219 + dy, 15, 0, 7); c.fill(); c.fillStyle = '#0d0c14'; c.beginPath(); c.arc(x + dx + 1, 220 + dy, 12, 0, 7); c.fill() } }
-    lettering(c, label, 346)
-  }))
   // Posting slots under riveted brass plates with their sprung flaps.
   const brassed = new T.MeshStandardMaterial({ color: '#b4924e', roughness: .3, metalness: .7, emissive: '#b4924e', emissiveIntensity: lift })
   const slot = (x: number, y: number, w: number) => {
@@ -101,14 +143,39 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
   slot(0, .325, .122)
   slot(.038, -.108, .08)
   // A letter and a folded bill left half posted.
-  const paper = (c: string) => new T.MeshStandardMaterial({ roughness: .8, color: '#c8c4b8', map: canvasMap(128, 64, g => {
-    g.fillStyle = c; g.fillRect(0, 0, 128, 64)
-    g.fillStyle = 'rgba(60,40,30,.55)'
-    for (let i = 0; i < 4; i++) g.fillRect(14, 12 + i * 11, 40 + r() * 60, 2)
-    g.fillStyle = '#8a3b30'; g.fillRect(100, 8, 18, 22)
+  const paper = (c: string) => new T.MeshStandardMaterial({ roughness: .8, color: '#c8c4b8', map: canvasMap(256, 192, g => {
+    g.fillStyle = c; g.fillRect(0, 0, 256, 192)
+    for (let i = 0; i < 40; i++) {
+      const x = r() * 256, y = r() * 192, R = 10 + r() * 50, stain = g.createRadialGradient(x, y, 0, x, y, R)
+      stain.addColorStop(0, 'rgba(118,92,48,.2)'); stain.addColorStop(1, 'rgba(118,92,48,0)')
+      g.fillStyle = stain; g.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    // Lines of handwriting: short joined strokes, not ruled bars.
+    g.strokeStyle = 'rgba(30,34,62,.7)'; g.lineWidth = 2.2
+    for (let line = 0; line < 4; line++) for (let x = 30, end = 120 + r() * 80; x < end; x += 17) {
+      const y = 62 + line * 30
+      g.beginPath(); g.moveTo(x + r() * 8, y - 8 + r() * 5)
+      for (let k = 0; k < 4; k++) g.lineTo(x + r() * 13, y - 8 + r() * 17)
+      g.stroke()
+    }
+    g.fillStyle = '#8a3b30'; g.fillRect(202, 14, 36, 44)
+    g.strokeStyle = 'rgba(40,36,40,.55)'; g.lineWidth = 2
+    for (const R of [18, 24]) { g.beginPath(); g.arc(196, 52, R, 0, 7); g.stroke() }
+    g.fillStyle = 'rgba(70,58,38,.45)'
+    for (let i = 0; i < 500; i++) g.fillRect(r() * 256, r() * 192, 2, 2)
   }) })
-  slab(-.012, .298, .107, .085, .05, .0015, paper('#d9d2bc')).rotation.set(.28, 0, -.09)
-  slab(.047, -.132, .108, .042, .046, .0015, paper('#b9c4c2')).rotation.set(.3, 0, .14)
+  // Damp paper bows and turns up at one corner.
+  const sheetOf = (w: number, h: number, m: T.Material, x: number, y: number, z: number) => {
+    const geometry = new T.BoxGeometry(w, h, .0012, 10, 6, 1), at = geometry.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      const u = at.getX(i) / w, v = at.getY(i) / h
+      at.setZ(i, at.getZ(i) + .0035 * u * u + .007 * Math.max(0, u - v - .5) ** 2 + .001 * Math.sin(u * 9 + v * 4))
+    }
+    geometry.computeVertexNormals()
+    return add(geometry, m, x, y, z)
+  }
+  sheetOf(.085, .05, paper('#d9d2bc'), -.012, .298, .107).rotation.set(.28, 0, -.09)
+  sheetOf(.042, .046, paper('#b9c4c2'), .047, -.132, .108).rotation.set(.3, 0, .14)
   // Card holder for the tenant's flat number, a keyhole, and the hinges of each door.
   slab(0, .205, .0965, .09, .048, .004, brassed)
   const card = new T.Mesh(new T.PlaneGeometry(.076, .036), new T.MeshStandardMaterial({ roughness: .7, map: canvasMap(152, 72, g => {
@@ -116,26 +183,33 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     g.fillStyle = '#26210f'; g.textAlign = 'center'; g.font = 'bold 40px "KaiTi", "Noto Serif CJK TC", serif'; g.fillText('\u4e8c\u6a13 B', 76, 50)
   }) }))
   card.position.set(0, .205, .0992); o.add(card)
-  for (const [x, y] of [[.045, .14], [-.05, -.3]]) {
-    const escutcheon = new T.Mesh(new T.CylinderGeometry(.012, .013, .006, 16).rotateX(Math.PI / 2), brassed)
-    escutcheon.position.set(x, y, .097); o.add(escutcheon)
-    slab(x, y - .002, .1005, .003, .011, .001, dark)
-  }
+  // The upper door keeps a keyhole; the lower one has lost its lock and wears the hasp instead.
+  add(new T.CylinderGeometry(.012, .013, .006, 16).rotateX(Math.PI / 2), brassed, .045, .14, .097)
+  slab(.045, .138, .1005, .003, .011, .001, dark)
   for (const y of [.15, .34, -.13, -.31]) {
-    const knuckle = new T.Mesh(new T.CylinderGeometry(.0055, .0055, .045, 8), bright)
+    const knuckle = new T.Mesh(new T.CylinderGeometry(.0055, .0055, .045, 8), steel)
     knuckle.position.set(-.082, y, .096); o.add(knuckle)
   }
   // Hasp, a short chain and the padlock, down the opening side of the lower door.
-  slab(.072, -.17, .1, .03, .022, .012, bright)
+  // The hasp: a strap screwed to the door, its staple standing out through the first link.
+  add(new RoundedBoxGeometry(.036, .019, .005, 2, .002), steel, .068, -.17, .098)
+  screwHead(.058, -.17, .1018, .0045)
+  add(new T.TorusGeometry(.007, .0026, 6, 12).rotateY(Math.PI / 2), bright, .075, -.172, .104)
   for (let i = 0; i < 4; i++) {
     const link = new T.Mesh(new T.TorusGeometry(.008, .0026, 6, 12), bright)
     link.position.set(.072 + (r() - .5) * .006, -.184 - i * .013, .108)
     link.rotation.y = i % 2 ? 1.3 : 0
     o.add(link)
   }
-  const body = new T.Mesh(new T.CylinderGeometry(.019, .019, .018, 18).rotateX(Math.PI / 2), brassed); body.position.set(.072, -.252, .112); o.add(body)
-  const shackle = new T.Mesh(new T.TorusGeometry(.012, .0036, 6, 14, Math.PI), bright); shackle.position.set(.072, -.236, .112); o.add(shackle)
-  slab(.072, -.256, .122, .004, .01, .002, dark)
+  // The padlock: a cast brass body with a rounded foot, its shackle down through the last link.
+  const lock = new T.Shape()
+  lock.moveTo(-.019, .014); lock.lineTo(.019, .014); lock.lineTo(.019, -.006)
+  lock.bezierCurveTo(.018, -.024, -.018, -.024, -.019, -.006); lock.closePath()
+  add(new T.ExtrudeGeometry(lock, { depth: .011, bevelThickness: .0035, bevelSize: .0025, bevelSegments: 2 }), brassed, .072, -.254, .106)
+  const bow = [[-.011, -.012], [-.011, .006], [0, .018], [.011, .006], [.011, -.012]].map(([x, y]) => new T.Vector3(x, y, 0))
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(bow), 20, .0034, 7), bright, .072, -.232, .112)
+  add(new T.CircleGeometry(.0045, 10), dark, .072, -.258, .1212)
+  slab(.072, -.263, .1216, .0028, .008, .0006, dark)
   // A red rubber band of old circulars tucked behind the hasp.
   slab(-.052, -.112, .104, .036, .09, .006, paper('#c9b98e')).rotation.z = .16
   slab(-.047, -.118, .11, .032, .082, .004, paper('#d6cfbd')).rotation.z = .06
@@ -151,8 +225,12 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     o.add(m)
   }
   for (const [y, h] of [[.245, .31], [-.215, .34]]) {
-    wall(.29, h + .19, .016, y - .03, .0012, c => {
-      c.filter = 'blur(9px)'; c.fillStyle = 'rgba(2,2,5,.72)'; c.fillRect(34, 24, 78, 214); c.fillRect(8, 22, 118, 40); c.filter = 'none'
+    // Canvas pixels for metres on the jamb: the shade follows the box and hood and dies out just below them.
+    const tall = h + .19, px = (x: number) => (x - .016 + .145) / .29 * 128, py = (v: number) => (y - .03 + tall / 2 - v) / tall * 256
+    wall(.29, tall, .016, y - .03, .0012, c => {
+      c.filter = 'blur(6px)'; c.fillStyle = 'rgba(2,2,5,.6)'
+      c.fillRect(px(-.072), py(y + h / 2), px(.096) - px(-.072), py(y - h / 2 - .014) - py(y + h / 2))
+      c.beginPath(); c.moveTo(px(-.12), py(y + h / 2 + .02)); c.lineTo(px(.125), py(y + h / 2 - .012)); c.lineTo(px(.13), py(y + h / 2 - .07)); c.lineTo(px(-.108), py(y + h / 2 - .045)); c.fill()
     })
     wall(.17, .14, 0, y - h / 2 - .07, .0016, (c, q) => {
       for (const x of [14, 30, 98, 112, 56, 70]) {
@@ -162,23 +240,29 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
       }
     })
   }
-  // Rivets hold each hood's folded ends.
-  for (const [y, h] of [[.245, .31], [-.215, .34]]) for (const x of [-.096, .09]) {
-    const rivet = new T.Mesh(new T.SphereGeometry(.0055, 8, 6), bright)
-    rivet.position.set(x, y + h / 2 - .02 - x * .13, .16); o.add(rivet)
-  }
   // A bell lead is stapled down the jamb, slack between the staples.
-  const lead = [[-.135, .72, .012], [-.122, .45, .02], [-.138, .2, .01], [-.118, -.06, .022], [-.134, -.34, .01], [-.108, -.55, .016], [-.128, -.8, .01]]
+  const lead = [[-.135, .72, .012], [-.132, .45, .02], [-.138, .2, .01], [-.132, -.06, .022], [-.134, -.34, .01], [-.108, -.55, .016], [-.128, -.8, .01]]
   o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(lead.map(p => new T.Vector3(...p))), 60, .0055, 7), new T.MeshStandardMaterial({ color: '#6d6a62', roughness: .55 })))
-  for (const [x, y] of [[-.138, .2], [-.134, -.34], [-.122, .45]]) slab(x, y, .016, .022, .008, .008, bright)
-  // Bracket between the boxes, screwed to the jamb, and the drip of paint beneath.
-  slab(0, .02, .016, .05, .13, .012, steel)
-  for (const y of [-.01, .05]) { const screw = new T.Mesh(new T.SphereGeometry(.006, 8, 6), bright); screw.position.set(0, y, .024); o.add(screw) }
-  slab(-.11, .25, .02, .025, .3, .04, dark)
+  for (const [x, y] of [[-.138, .2], [-.134, -.34], [-.132, .45]]) slab(x, y, .016, .022, .008, .008, bright)
+  // A rusted strap between the boxes, screwed to the jamb, a little off plumb.
+  add(new RoundedBoxGeometry(.042, .13, .011, 2, .004), iron, .002, .02, .016).rotation.z = .05
+  screwHead(.004, -.012, .023, .0075); screwHead(0, .05, .023, .0075)
   if (!post) return
-  // The post and lock rail of the gate to the right.
-  slab(.15, 0, -.005, .07, 1.7, .03, dark)
-  slab(.185, 0, .01, .022, 1.7, .04, bright)
-  slab(.225, 0, -.01, .05, 1.7, .03, dark)
-  for (const y of [-.36, -.45, -.56]) { slab(.195, y, .04, .04, .022, .02, dark); slab(.212, y - .02, .045, .012, .03, .012, bright) }
+  // The post and lock rail of the gate to the right: rounded, painted iron with its rivets and bolt keepers.
+  const bar = (x: number, w: number, d: number, z: number, m: T.Material) => {
+    // The paint is laid several times up the length, or it stretches into something like wood grain.
+    const geometry = new RoundedBoxGeometry(w, 1.7, d, 2, .006), uv = geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .4, uv.getY(i) * 7)
+    return add(geometry, m, x, 0, z)
+  }
+  bar(.15, .07, .03, -.005, iron)
+  bar(.185, .022, .04, .01, steel)
+  bar(.225, .05, .03, -.01, iron)
+  for (let y = -.74; y < .8; y += .21) add(new T.SphereGeometry(.0085, 8, 6), rusted, .148 + (r() - .5) * .004, y + r() * .02, .01)
+  for (const y of [-.36, -.45, -.56]) {
+    add(new T.TorusGeometry(.015, .0045, 6, 12, Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2), iron, .198, y, .03)
+    slab(.212, y - .02, .034, .012, .03, .012, rusted)
+  }
+  add(new T.CylinderGeometry(.0058, .0058, .27, 8), bright, .208, -.455, .034)
+  add(new T.SphereGeometry(.011, 8, 6), iron, .208, -.315, .036)
 }
