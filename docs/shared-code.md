@@ -52,6 +52,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Add a small game to the loading screen | [waiting/](../apps-project/waiting/index.ts). Write a function that fills a box on the page and add it to the list. Quiz questions go in [trivia.ts](../apps-project/waiting/trivia.ts) and its hosts in [hosts.ts](../apps-project/waiting/hosts.ts). They come in random order. |
 | Take a finished place out of the scene again | [let-go.ts](../engine/let-go.ts). `letGo(root)` gives back its shapes, lamps and pictures that nothing else shows. |
 | Let a mesh fade in without another shader | [fade-in.ts](../engine/fade-in.ts). Call `fadeIn(mesh)` when it is first shown. |
+| Fade a moving object by distance | [fade-by.ts](../engine/fade-by.ts). `fadeBy(object)` gives a function that takes a strength from 0 to 1. |
 | Give back the memory of a list nothing reads again | [free-memory.ts](../engine/free-memory.ts). `free` it. This only does something on a phone, and only for a list nobody else holds. |
 | Merge meshes while more is still built from the same shapes | `batch` in [objects.ts](../engine/objects.ts) with `copies` set. Without it the merge moves the shapes themselves, and later copies start from the wrong place. |
 | Walk her through places by herself, to test a device | [auto-walk.ts](../engine/auto-walk.ts). Open the game with `?walk=` and location names, such as `?start=alley&walk=meiDoor,meiStair,acupuncture`. |

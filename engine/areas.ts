@@ -72,6 +72,9 @@ const likely = 12, sooner = 3
 // Metres, and milliseconds between two such swaps. Each one costs memory for a while, as the browser clears up late:
 // with 150 ms an iPhone 14 Pro Max reached 1,513 MB on a walk that took 1,422 MB before (2026-12-26).
 const clearly = 1.7, between = 600
+// So the wait goes by how much is swapped: small things wait less, and what she already sees waits a third as long. On the
+// same walk that brought 109 pieces in 20 s and not 75, for a peak of 1,361 MB (2026-12-26).
+const least = .15, inSight = 1
 export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000 }: {
   now: readonly A[], later: readonly A[], left: number, room: number,
   build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void,
@@ -87,9 +90,10 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   // only to look at also makes way for what she will see clearly sooner, so the place she is in comes before the next one.
   // It has to be clearly sooner, or two would keep taking each other's place.
   function makeRoom(area: A, at: Spot, time = swapped + between + 1) {
-    const { mb } = area, limit = until(area, at) + clearly, gone: A[] = []
+    const { mb } = area, soon = until(area, at), limit = soon + clearly, gone: A[] = []
+    const wait = between * Math.min(1, least + mb) / (soon < inSight ? 3 : 1)
     const far = nearest(standing.filter(one => awayFrom(one, at) > one.near + (one.spare ? 1 : 5) ||
-      one.spare && time - swapped > between && until(one, at) > limit), at).reverse()
+      one.spare && time - swapped > wait && until(one, at) > limit), at).reverse()
     let free = left
     while (free < mb && far.length) { gone.push(far[0]); free += far.shift()!.mb }
     if (free < mb) return false

@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { forgetPicture, pictureAt } from '../view-pictures'
+import { forgetPicture, ownPicture, pictureAt } from '../view-pictures'
 import { gunzipSync } from 'three/addons/libs/fflate.module.js'
 import { isPacked } from '../packed-models'
-import { letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
+import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
 import { readValues, setValues } from './values'
@@ -37,25 +37,27 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
     return shape
   })
 
-  const textures: T.Texture[] = [], names: string[] = []
+  // All at once: a busy phone may take a frame to answer for each, and a part has up to dozens (2026-12-26).
+  const names: string[] = [], coming: Promise<T.Texture>[] = []
   for (const { picture, values } of contents.textures) {
     const from = contents.pictures[picture], name = ('file' in from ? from.file : from.hash) + JSON.stringify(values)
     let one = shared.get(name)
     if (!one) shared.set(name, one = { users: 0, texture: textureOf(from, values) })
     one.users++
     names.push(name)
-    textures.push(await one.texture)
+    coming.push(one.texture)
   }
+  const textures = await Promise.all(coming)
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
     const over = !!flipY && 'bytes' in from
     const texture = 'file' in from ? pictureAt(from.key, from.file) : new T.Texture()
-    setValues(texture, values, { texture: number => textures[number], live })
+    setValues(texture, values, { texture: () => { throw Error('A picture cannot hold a picture') }, live })
     texture.flipY = !!flipY && !over
     // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
     if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
     if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
-    else if ('bytes' in from) texture.source = await decoded(from, over, new Uint8Array(file, base + from.start, from.bytes))
+    else if ('bytes' in from) await paint(texture, new Uint8Array(file, base + from.start, from.bytes), from.type, from.size, over)
     texture.needsUpdate = true
     return texture
   }
@@ -175,7 +177,18 @@ export function forget(root: T.Object3D) {
   held.delete(root)
 }
 
-async function decoded(from: Extract<Picture, { bytes: number }>, over: boolean, bytes: Uint8Array<ArrayBuffer>) {
-  return new T.Source(await createImageBitmap(new Blob([bytes], { type: from.type }),
-    { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+// Also by itself, for the same reason as wearShader: held inside 'unpack', every painting kept the whole file of its part, and
+// an iPhone went from 1,280 to 2,080 MB on one walk (2026-12-26).
+async function paint(texture: T.Texture, bytes: Uint8Array<ArrayBuffer>, type: string, size: [number, number], over: boolean) {
+  const blob = new Blob([bytes], { type })
+  texture.source = await decoded(blob, size, over)
+  if (Math.max(...size) > far) keepOwn(texture, blob, size, over)
+}
+function keepOwn(texture: T.Texture, blob: Blob, size: [number, number], over: boolean) {
+  ownPicture(texture, blob, over, () => decoded(blob, size, over))
+}
+async function decoded(blob: Blob, [wide, high]: [number, number], over: boolean) {
+  const part = Math.min(1, far / Math.max(wide, high)), side = (long: number) => Math.max(1, Math.round(long * part))
+  return new T.Source(await createImageBitmap(blob, { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none', ...part < 1 && { resizeWidth: side(wide), resizeHeight: side(high), resizeQuality: 'high' } }))
 }

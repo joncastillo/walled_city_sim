@@ -552,7 +552,16 @@ reports it.
 - Busy spots want more finished pieces than fit. What looks large from where
   she stands comes first (`looksSmall` in `engine/ready-made/index.ts`), and
   the rest stay plain boxes.
-- New meshes fade in (`engine/fade-in.ts`).
+- New small things fade in (`engine/fade-in.ts`). Walls and other broad things show
+  at once, so that nobody sees through them.
+- The next three finished pieces are put together before their turn, and all
+  pictures of a piece are unpacked at once. One after another they took a
+  frame each, so plain boxes stayed until she stood in front of them.
+- Cars fade with distance and at the ends of the road (`engine/fade-by.ts`).
+- Finished pieces hold their paintings (signs, chalk, stains) with up to 512
+  points a side. A phone unpacks 128 and gets the rest, squeezed, within 7 m
+  (`ownPicture` in `engine/view-pictures.ts`). They used to be cut to 96, and no
+  sign could be read. Relief and shine maps load on phones too, when in view.
 - A download that fails is tried again (`engine/packed-models.ts`), and an area that fails up to three times.
 
 No area may be larger than `areaLimit` (50 MB). The sizes are measured:

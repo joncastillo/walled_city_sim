@@ -1,11 +1,11 @@
 import { squeezer } from './squeezed-picture'
 
 // Fetches a picture and squeezes it with all its smaller sizes, away from the page's own thread, so no frame waits.
-// sharp-pictures.ts asks. The answer has no levels where the graphics card does not know the format, or for a picture
-// with see-through points, which these blocks cannot hold.
+// sharp-pictures.ts asks. The answer has no levels where the graphics card does not know the format. These blocks
+// cannot hold see-through points, so a painting that has some comes as it is, and a file gets no levels.
 export type Level = { data: Uint8Array<ArrayBuffer>, width: number, height: number }
-export type Order = { number: number, file: string, over: boolean }
-export type Answer = { number: number, levels: Level[] | null, able: boolean }
+export type Order = { number: number, file: string | Blob, over: boolean }
+export type Answer = { number: number, levels: Level[] | null, able: boolean, plain?: boolean }
 
 let chip: ReturnType<typeof squeezer> | undefined
 const post = (answer: Answer) =>
@@ -14,7 +14,7 @@ const post = (answer: Answer) =>
 
 // Mean see-through of small patches: one clear point in 200 still shows.
 function clear(image: ImageBitmap) {
-  const small = new OffscreenCanvas(64, 64), pen = small.getContext('2d', { willReadFrequently: true })!
+  const pen = clean(64, 64)
   pen.imageSmoothingQuality = 'high'
   pen.drawImage(image, 0, 0, 64, 64)
   const { data } = pen.getImageData(0, 0, 64, 64)
@@ -22,24 +22,48 @@ function clear(image: ImageBitmap) {
   return false
 }
 
-async function squeeze({ file, over }: Order) {
+async function fetched(file: string) {
   const answer = await fetch(file)
   if (!answer.ok) throw Error(file + ' ' + answer.status)
-  const blob = await answer.blob(), levels: Level[] = []
+  return answer.blob()
+}
+// One sheet for all, as the browser is slow to clear up canvases.
+let sheet: OffscreenCanvasRenderingContext2D | undefined
+function clean(wide: number, high: number) {
+  sheet ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
+  sheet.canvas.width = wide
+  sheet.canvas.height = high
+  return sheet
+}
+const points = (image: ImageBitmap) => {
+  const pen = clean(image.width, image.height)
+  pen.drawImage(image, 0, 0)
+  return new Uint8Array(pen.getImageData(0, 0, image.width, image.height).data.buffer)
+}
+
+// Points as they are take eight times the room of blocks, so a see-through painting gets this many at most. The chalked
+// words on the road have 512 x 142.
+const mostPlain = 80000
+
+async function squeeze({ file, over }: Order) {
+  const own = typeof file !== 'string', blob = own ? file : await fetched(file), levels: Level[] = []
   const usual: ImageBitmapOptions = { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }
   const whole = await createImageBitmap(blob, usual)
   try {
-    if (clear(whole)) return null
+    const plain = clear(whole)
+    if (plain && !own) return null
     // Sides are whole blocks of 4 points, and halve without a rest down to one block.
-    let width = Math.max(4, Math.round(whole.width / 4) * 4), height = Math.max(4, Math.round(whole.height / 4) * 4)
+    const part = plain ? Math.min(1, Math.sqrt(mostPlain / (whole.width * whole.height))) : 1
+    const side = (long: number) => Math.max(4, Math.round(long * part / 4) * 4)
+    let width = side(whole.width), height = side(whole.height)
     for (;;) {
       const wide = Math.ceil(width / 4) * 4, high = Math.ceil(height / 4) * 4
       const same = wide === whole.width && high === whole.height
       const image = same ? whole : await createImageBitmap(whole, { ...usual, imageOrientation: 'none',
         resizeWidth: wide, resizeHeight: high, resizeQuality: 'high' })
-      levels.push({ data: chip!.blocks(image), width, height })
+      levels.push({ data: plain ? points(image) : chip!.blocks(image), width: plain ? wide : width, height: plain ? high : height })
       if (!same) image.close()
-      if (width <= 4 || height <= 4) return levels
+      if (width <= 4 || height <= 4) return { levels, plain }
       width >>= 1
       height >>= 1
     }
@@ -51,8 +75,8 @@ let line = Promise.resolve()
 addEventListener('message', ({ data }: MessageEvent<Order>) => {
   line = line.then(async () => {
     if (chip === undefined) try { chip = squeezer() } catch { chip = null }
-    let levels: Level[] | null = null
-    if (chip) try { levels = await squeeze(data) } catch { /* The small picture stays. */ }
-    post({ number: data.number, levels, able: !!chip })
+    let made: { levels: Level[], plain: boolean } | null = null
+    if (chip) try { made = await squeeze(data) } catch { /* The small picture stays. */ }
+    post({ number: data.number, levels: made?.levels ?? null, plain: made?.plain, able: !!chip })
   })
 })

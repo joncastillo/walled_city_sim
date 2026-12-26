@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { awayFrom, type Area, type Spot } from '../areas'
 import type { Panel } from '../batch-visibility'
+import { emptyShapes } from '../let-go'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
 import { simpleStreet } from './simple'
@@ -26,10 +27,31 @@ async function download(file: string) {
 
 // Files asked for before their turn. One that fails is asked for again when its turn comes.
 const coming = new Map<string, Promise<ArrayBuffer | null>>()
+// The next few are put together before their turn, as most of that is waiting for their pictures.
+const early = 3, prepared = new Map<string, Promise<T.Group | null>>()
+let likely: string[] = []
 async function piece(file: string): Promise<T.Group> {
-  const early = coming.get(file)
+  const done = prepared.get(file)
+  prepared.delete(file)
+  likely = likely.filter(one => one !== file)
+  prepare()
+  return await done ?? await together(file)
+}
+async function together(file: string): Promise<T.Group> {
+  const data = coming.get(file)
   coming.delete(file)
-  return unpack(await early ?? await download(file))
+  return unpack(await data ?? await download(file))
+}
+function prepare() {
+  for (const [file, one] of prepared) if (!likely.includes(file)) {
+    prepared.delete(file)
+    void one.then(root => {
+      if (!root) return
+      forget(root)
+      emptyShapes(root)
+    })
+  }
+  for (const file of likely) if (prepared.size < early && !prepared.has(file)) prepared.set(file, together(file).catch(() => null))
 }
 
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
@@ -106,7 +128,9 @@ export async function readyWorld() {
     comeSoon(soon: ReadyArea[]) {
       const files = new Set(soon.flatMap(area => 'file' in area ? area.file : []))
       for (const file of coming.keys()) if (!files.has(file)) coming.delete(file)
-      for (const area of soon) if ('file' in area && !coming.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
+      for (const area of soon) if ('file' in area && !coming.has(area.file) && !prepared.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
+      likely = [...files]
+      prepare()
     },
     build: (area: ReadyArea) => 'file' in area ? piece(area.file) : bringAlive(area.alive),
     // After letGo: what it held is read from the file again when it returns.

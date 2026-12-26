@@ -12,8 +12,8 @@ const textures = new Map<string, T.Texture>()
 const finishes = new Map<string, T.MeshStandardMaterial>()
 
 function bakedTexture(files: MapFiles, name: string, srgb: boolean) {
-  if (lightGraphics && name.endsWith('-normal')) return fallbackMap('normal')
-  if (lightGraphics && name.endsWith('-rough')) return fallbackMap('rough')
+  if (lightGraphics && !picturesInView() && name.endsWith('-normal')) return fallbackMap('normal')
+  if (lightGraphics && !picturesInView() && name.endsWith('-rough')) return fallbackMap('rough')
   const file = name + '.webp'
   const path = Object.keys(files).find(key => key.endsWith('/' + file))
   if (!path) throw Error('Missing baked map ' + file)

@@ -13,10 +13,12 @@ export type Numbers = [kind: ListName, start: number, length: number]
 export type Corners = { numbers: Numbers, size: number, normalized?: true, half?: true }
 export type Shape = { corners: Record<string, Corners>, order?: Numbers, groups?: [start: number, count: number, material: number][] }
 // A picture is known by its contents, so that two files that hold the same one share it on the graphics card.
-export type Picture = { hash: string, start: number, bytes: number, type: string } |
+export type Picture = { hash: string, start: number, bytes: number, type: string, size: [wide: number, high: number] } |
   { hash: string, numbers: Numbers, width: number, height: number } |
   // One that comes with the game and is fetched when it is seen (engine/view-pictures.ts).
   { key: string, file: string }
+// A painting starts with this many points at most along its longer side, and gets all it has when she is near.
+export const far = 128
 export type Values = Record<string, Value>
 export type Value = number | string | boolean | null | Value[] | { set: string, to: number[] } | { texture: number } |
   { live: string } | { values: Values }

@@ -5,6 +5,7 @@ import { pack } from './pack'
 import { piecesOf } from './pieces'
 import { stillsOf, type Still } from './still'
 import { weigh } from '../areas'
+import { far, type Contents } from './format'
 import { takeAlive } from './alive'
 import type { Listed, World } from './index'
 
@@ -36,7 +37,7 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
     const { file, contents, left: out, notes: said } = await pack(root)
     for (const why of out.values()) missed(why)
     for (const note of said) lost.add(note)
-    return { name: await save(file), mb: file.size / 2 ** 20, meshes: contents.nodes.length - 1 }
+    return { name: await save(file), mb: (file.size - spared(contents)) / 2 ** 20, meshes: contents.nodes.length - 1 }
   }
   const listed: Listed[] = [], rough: Int16Array[] = []
   for (const { root, box, seen, boxes } of pieces()) {
@@ -57,6 +58,10 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
     left: Object.fromEntries(left), notes: [...lost] }
   return { world, files, report }
 }
+// Bytes of the paintings that a phone mostly does not unpack, or they would take the room of things that it could show.
+const spared = ({ pictures }: Contents) => [...new Set(pictures)].reduce((sum, one) =>
+  'size' in one ? sum + one.bytes * (1 - Math.min(1, (far / Math.max(...one.size)) ** 2)) : sum, 0)
+
 // 1, 2, 3, 7 is kept as 1, 3, 7, 1: where a run starts and how long it is.
 function ranges(list: number[]) {
   const out: number[] = []

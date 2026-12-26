@@ -26,7 +26,7 @@ export function scan(name: ScanId, base?: T.Texture) {
   const fullFloor = name === 'concrete_floor_worn_001' &&
     new URLSearchParams(location.search).get('paving') === '4k'
   function texture(file: ScanChannel) {
-    if (lightGraphics && file !== 'Diffuse') return fallbackMap(file === 'Rough' ? 'rough' : 'normal')
+    if (lightGraphics && !picturesInView() && file !== 'Diffuse') return fallbackMap(file === 'Rough' ? 'rough' : 'normal')
     const key = 'surfaces/' + scanFile(name, file, desktopHigh, fullFloor)
     const path = textureURL(key, '/'+key)
     const cached = textures.get(path)

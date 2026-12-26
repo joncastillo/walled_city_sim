@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { textureURL } from './quality'
 import { sceneImage } from './scene-image'
-import { sharpLevels, sharperFile, turnedOver, wearLevels } from './sharp-pictures'
-import type { Level } from './squeeze-worker'
+import { canSharpen, sharpLevels, sharperFile, turnedOver, wearLevels, type Levels } from './sharp-pictures'
 
 // Downloads a surface's picture only when the player gets to see it.
 //
@@ -19,8 +18,10 @@ declare const __TEXTURE_PREVIEWS__: Record<string, string> | undefined
 type Picture = {
   key: string, file: string, state: 'tiny' | 'asked' | 'full' | 'sharp'
   // Squeezed, once it was near enough. 'tried' is one that has no sharper picture, or is on its way to it.
-  levels?: Level[], tried?: boolean
+  levels?: Levels, tried?: boolean
   tiny: T.Source, wearers: Set<T.Texture>
+  // A painting that came inside a finished piece, whether it is turned over, and how to get its small copy again.
+  own?: { blob: Blob, over: boolean, small: () => Promise<T.Source> }
   // When something wearing it was last near or in view. 0 while no pass has found it on an object.
   last: number
 }
@@ -98,7 +99,35 @@ export function pictureAt(key: string, file: string) {
   return map.clone()
 }
 // For a texture that is not coming back.
-export function forgetPicture(map: T.Texture) { pictures.get(map)?.wearers.delete(map) }
+export function forgetPicture(map: T.Texture) {
+  const picture = pictures.get(map)
+  picture?.wearers.delete(map)
+  if (!picture?.own || picture.wearers.size) return
+  all.delete(picture)
+  blunt.delete(picture)
+  picture.levels = undefined
+  shut(map.source)
+}
+// A painting that is there already, small. It gets all its points while she is near.
+export function ownPicture(map: T.Texture, blob: Blob, over: boolean, small: () => Promise<T.Source>) {
+  if (!sharpen) return
+  const picture: Picture = { key: '', file: '', state: 'full', tiny: map.source, wearers: new Set(), last: 0, own: { blob, over, small } }
+  all.add(picture)
+  wear(map, picture)
+}
+// The browser sees no need to clear up unpacked pictures by itself for a long while.
+function shut(source: T.Source) {
+  const image = source.data as unknown
+  if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close()
+}
+async function shrink(picture: Picture) {
+  picture.last = 0
+  const source = await picture.own!.small().catch(() => null)
+  if (!source) return
+  if (!picture.wearers.size) return shut(source)
+  dress(picture, source, 'full')
+  picture.tried = false
+}
 
 function seen(map: T.Texture) {
   if (quiet) { glimpsed.add(map); return }
@@ -143,24 +172,24 @@ const blunt = new Map<Picture, number>()
 let sharpening = false
 function askSharper(picture: Picture, away: number) {
   if (!sharpen || picture.state !== 'full' || picture.tried) return
-  if (!sharperFile(picture.key)) picture.tried = true
+  if (picture.own ? !canSharpen() : !sharperFile(picture.key)) picture.tried = true
   else blunt.set(picture, Math.min(away, blunt.get(picture) ?? Infinity))
   sharpenNext()
 }
 function sharpenNext() {
   if (sharpening || !blunt.size) return
-  const [picture] = [...blunt].reduce((a, b) => b[1] < a[1] ? b : a), [map] = picture.wearers, file = sharperFile(picture.key)
+  const [picture] = [...blunt].reduce((a, b) => b[1] < a[1] ? b : a), [map] = picture.wearers, { own } = picture, file = own?.blob ?? sharperFile(picture.key)
   blunt.delete(picture)
   picture.tried = true
   if (!file || !map) return
   sharpening = true
-  sharpLevels(file, turnedOver(map)).then(levels => {
-    sharpening = false
-    if (levels && picture.state === 'full') {
+  sharpLevels(file, own ? own.over : turnedOver(map)).then(levels => {
+    if (levels && picture.state === 'full' && picture.wearers.size) {
       picture.levels = levels
       arrived.push({ picture, image: null })
     }
-    sharpenNext()
+    // Squeezing works on the same chip as drawing.
+    setTimeout(() => { sharpening = false; sharpenNext() }, 80)
   })
 }
 
@@ -171,11 +200,20 @@ function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full' | 'sha
   if (state === 'tiny') { picture.tried = false; blunt.delete(picture) }
   for (const map of picture.wearers) {
     map.dispose()
+    if (picture.own && map.source !== source) shut(map.source)
     map.source = source
     wearLevels(map, picture.levels ?? null)
-    map.onUpdate = state === 'tiny' ? seen : null
+    map.onUpdate = state === 'tiny' ? seen : state === 'sharp' && picture.own && picture.wearers.size === 1 ? sent : null
     map.needsUpdate = true
   }
+}
+
+// The graphics card has it now. A painting is not copied to other textures, so its points need not stay here too.
+function sent(map: T.Texture) {
+  map.onUpdate = null
+  map.mipmaps = []
+  const picture = pictures.get(map)
+  if (picture) picture.levels = undefined
 }
 
 function show(pixels: number) {
@@ -230,16 +268,21 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
           sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)
           away = Math.max(0, sphere.distanceToPoint(eye))
         }
-        if (away < near) { ask(picture); askSharper(picture, away) }
+        if (away < near) { ask(picture); if (coloured.has(name)) askSharper(picture, away) }
         else if (away < far || view.intersectsSphere(sphere)) picture.last = performance.now()
       }
     } while (waiting.length && performance.now() < until)
     if (waiting.length) return
     nextPass = now + 250
     for (const picture of all)
-      if ((picture.state === 'full' || picture.state === 'sharp') && picture.last && performance.now() - picture.last > keepMs) dress(picture, picture.tiny, 'tiny')
+      if ((picture.state === 'full' || picture.state === 'sharp') && picture.last && performance.now() - picture.last > keepMs) {
+        if (!picture.own) dress(picture, picture.tiny, 'tiny')
+        else if (picture.state === 'sharp') void shrink(picture)
+      }
   }
 }
+// Relief and shine stay as they are on a phone: beside a sharp colour nobody misses their finest points.
+const coloured = new Set(['map', 'emissiveMap', 'alphaMap'])
 const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap']
 
 // Behind the loading screen: wait for what the first view asked for, but not longer than 'forMs'.
