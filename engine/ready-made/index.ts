@@ -44,6 +44,15 @@ function behind([x0, , z0, x1, , z1]: number[], { x, z, faceX = 0, faceZ = 0 }: 
   return ahead < -.5
 }
 
+// Where a street has more than fits, what looks small waits. Something half as long as it is far away counts in full, such
+// as a person at 3 m. A piece she is about to bump into always does.
+const large = .5, waits = 3
+export function looksSmall([x0, y0, z0, x1, y1, z1]: number[], { x, z, y = 0 }: Spot) {
+  const out = (from: number, to: number, at: number) => Math.max(from - at, 0, at - to)
+  const far = Math.hypot(out(x0, x1, x), out(y0, y1, y + 1.4), out(z0, z1, z))
+  return waits * Math.max(0, 1 - Math.hypot(x1 - x0, y1 - y0, z1 - z0) / Math.max(.01, far) / large)
+}
+
 export async function readyWorld() {
   // A release without these files builds the street as before.
   const answer = await fetch(folder + 'phone.json').catch(() => null)
@@ -55,7 +64,7 @@ export async function readyWorld() {
     // Asked for every piece whenever she moves, so it is worked out again only after a step.
     let was = [NaN, 0, 0], away = 0
     return { id: 'piece-' + i, name: 'the street', file, mb, near: soon, spare: true, 
-      behind: at => behind(box, at), away(x, z, y) {
+      behind: at => behind(box, at), small: at => looksSmall(box, at), away(x, z, y) {
       if (Math.abs(x - was[0]) + Math.abs(z - was[1]) + Math.abs(y - was[2]) < .3) return away
       was = [x, z, y]
       let least = Infinity

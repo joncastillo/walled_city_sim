@@ -117,6 +117,8 @@ aside > * {
 #startup .steps .now { color: #fffae9; }
 #startup .steps .done { color: #bdb7a5; }
 /* The small games to play while waiting (waiting/index.ts). */
+/* A swipe is for the game, not for the page or its words. */
+#startup:has(.waiting) { touch-action: none; user-select: none; -webkit-user-select: none }
 #startup .waiting { box-sizing: border-box; max-width: 300px; margin: 1.4rem auto 0 }
 #startup .waiting button {
   position: static; transform: none; min-width: 0; padding: 0; border: 1px solid #3b352a; border-radius: 1px;
