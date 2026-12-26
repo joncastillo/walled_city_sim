@@ -858,6 +858,29 @@ function renderedJamb(o: T.Group, side: number, inner: number, high: number, pai
     const back = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: block, bumpMap: block, bumpScale: 3, roughness: .95 }))
     back.position.set(x, y, core + .0003)
     o.add(back)
+    brokenBlocks(o, x, y, w, h, core, seed + Math.round(y * 100))
+  }
+}
+
+// The block that a break lays bare stands out of its mortar: each piece its own thickness, with chipped ends.
+function brokenBlocks(o: T.Group, x: number, y: number, w: number, h: number, core: number, seed: number) {
+  const r = random(seed), course = .032, long = .09
+  const clay = ['#5a342e', '#482b32', '#643e34', '#403236'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, flatShading: true }))
+  // Courses stay inside the break, narrower toward its head and foot.
+  for (let row = 0, top = y - h * .36; top + course <= y + h * .36; row++, top += course) {
+    // The tightest the break gets over this course: its outline is never inside this squared-off oval.
+    const off = Math.max(Math.abs(top - y), Math.abs(top + course - y)) / (h * .39)
+    const half = w * .39 * Math.max(0, 1 - off ** 2.86) ** .35 - .002
+    for (let left = x - half - (row % 2) * long / 2; left < x + half; left += long) {
+      const a = Math.max(left + .003, x - half), b = Math.min(left + long - .003, x + half)
+      if (b - a < .012) continue
+      const face = new T.Shape()
+      face.moveTo(a + r() * .005, top + .003 + r() * .003); face.lineTo(b - r() * .006, top + .003)
+      face.lineTo(b, top + course * .55); face.lineTo(b - r() * .007, top + course - .003)
+      face.lineTo(a + r() * .007, top + course - .003 - r() * .003); face.lineTo(a, top + course * .4)
+      o.add(new T.Mesh(new T.ExtrudeGeometry(face, { depth: .002 + r() * .005, bevelEnabled: false })
+        .translate(0, 0, core + .0006), clay[Math.floor(r() * 4)]))
+    }
   }
 }
 
@@ -892,12 +915,12 @@ function grilleBay(o: T.Group) {
   o.add(bars)
   const { w, h } = grilleOpening
   // The well sinks into dark toward the foot of the stair.
-  const fall = canvasMap(64, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(14,8,20,.35)'); g.addColorStop(.18, 'rgba(14,8,20,0)'); g.addColorStop(.5, 'rgba(14,8,20,.12)'); g.addColorStop(.78, 'rgba(14,8,20,.86)'); g.addColorStop(1, 'rgba(14,8,20,.95)'); c.fillStyle = g; c.fillRect(0, 0, 64, 256) })
+  const fall = canvasMap(64, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(14,8,20,.35)'); g.addColorStop(.18, 'rgba(14,8,20,0)'); g.addColorStop(.52, 'rgba(14,8,20,.1)'); g.addColorStop(.78, 'rgba(14,8,20,.42)'); g.addColorStop(1, 'rgba(14,8,20,.82)'); c.fillStyle = g; c.fillRect(0, 0, 64, 256) })
   const veil = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
   veil.position.set(0, h / 2, .137); o.add(veil)
   // Rags and torn wrappings, knotted to the head rail and left to rot.
   const r = random(245)
-  const cloths = ['#b8b0a8', '#5c3c54', '#9c9490', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .03 * (i % 2) }))
+  const cloths = ['#b8b0a8', '#5c3c54', '#9c9490', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .06 + .04 * (i % 2) }))
   for (let i = 0; i < 19; i++) {
     const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .032 - r() * .03
     const cloth = tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r)

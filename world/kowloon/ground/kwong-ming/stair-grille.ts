@@ -51,46 +51,172 @@ export function stairWell(o: T.Object3D, seed: number) {
   for (const s of [-1, 1]) box(o, [s * (inner / 2 + .02), h / 2, -depth / 2 - .02], [.04, h + .1, depth], '#3d3844')
   box(o, [0, h + .07, -depth / 2 - .02], [inner, .04, depth], '#2a2630')
   box(o, [0, .005, -depth / 2 - .02], [inner, .03, depth], '#34303a')
-  // Concrete steps climbing to the left, each with a worn pale nosing laid on its front edge.
+  // A cast flight climbing to the left, seen from its side: one sawtooth face with a thin chipped tread on each step.
   const rise = .17, going = .2, start = inner / 2 - .04
-  const concrete = stepConcrete(seed + 2, '#77738a'), worn = stepConcrete(seed + 3, '#b9b4ae')
-  for (let i = 0; i < 5; i++) {
-    const x = start - (i + .5) * going, top = (i + 1) * rise
-    box(o, [x, top / 2, -.45], [going, top, .46], concrete)
-    box(o, [x, top + .0122, -.215], [going - .002, .024, .04], worn)
-  }
-  // The handrail falls to the right, on two stanchions that stand on their treads.
+  stairFlight(o, seed + 2, start, rise, going)
+  // The handrail falls to the right, on two stanchions that stand on their treads. Hands have worn its upper side.
   const foot: [number, number, number] = [w / 2 + .1, .68, -.3], head: [number, number, number] = [-w / 2 - .1, 1.34, -.3]
-  rod(o, head, foot, .024, '#231c24')
+  const rail = railPaint(seed + 3)
+  rod(o, head, foot, .024, rail, 16)
   for (const t of [.25, .8]) {
     const x = head[0] + (foot[0] - head[0]) * t, y = head[1] + (foot[1] - head[1]) * t
-    rod(o, [x, (Math.floor((start - x) / going) + 1) * rise, -.3], [x, y - .022, -.3], .012, '#231c24')
+    const tread = (Math.floor((start - x) / going) + 1) * rise + .0244
+    rod(o, [x, tread, -.3], [x, y - .022, -.3], .012, rail, 8)
+    box(o, [x, tread + .004, -.3], [.05, .008, .05], '#2a2024')
+  }
+  // Grit and torn paper left on the treads.
+  const litter = ['#8d857a', '#5a4238', '#a8a49a', '#2c2628'].map(color => new T.MeshStandardMaterial({ color, roughness: 1, flatShading: true }))
+  for (let i = 0; i < 46; i++) {
+    const step = 2 + Math.floor(r() * 3), size = .004 + r() * r() * .012
+    const chip = new T.Mesh(new T.DodecahedronGeometry(size, 0), litter[i % 4])
+    chip.scale.set(1.5, .4, 1)
+    chip.position.set(start - (step + .08 + r() * .84) * going, (step + 1) * rise + .0244 + size * .42, -.232 - r() * .03)
+    chip.rotation.y = r() * 3
+    o.add(chip)
   }
   // Things put by under the stair, hardly lit: a tea chest, a rolled mat, an enamel basin and offcuts of angle iron.
-  box(o, [.14, .165, -.115], [.27, .3, .14], '#2c2420')
+  const chest = chestWood(seed + 4)
+  box(o, [.14, .165, -.115], [.27, .3, .14], chest)
   for (const y of [.03, .16, .295]) box(o, [.14, y, -.0408], [.282, .022, .008], '#3c322a')
   for (const x of [.01, .27]) box(o, [x, .165, -.04], [.022, .248, .008], '#3c322a')
-  rod(o, [-.2, .02, -.11], [-.15, .58, -.14], .05, '#3b3626', 10)
+  rod(o, [-.2, .02, -.11], [-.15, .58, -.14], .05, chest, 14)
   for (const y of [.14, .42]) rod(o, [-.19 + y * .087, y, -.111 - y * .054], [-.188 + y * .087, y + .022, -.112 - y * .054], .053, '#1e1a14', 10)
   const basin = new T.Mesh(new T.CylinderGeometry(.11, .075, .06, 18, 1, true), new T.MeshStandardMaterial({ color: '#76807c', roughness: .4, side: T.DoubleSide }))
   basin.position.set(.13, .346, -.12); basin.scale.z = .5; o.add(basin)
   for (const [x, lean] of [[-.09, .05], [-.06, -.03], [.02, .08]]) rod(o, [x, .02, -.09], [x + lean, .5 + r() * .12, -.11], .008, '#32222a', 5)
 }
 
-// Cast concrete: grit, pale aggregate and dirt packed low on each face.
-function stepConcrete(seed: number, base: string) {
+// The side of the flight and its treads. The face sheet carries the shade under each tread, the water that runs
+// off every step end, broken corners and the dirt packed at the floor.
+function stairFlight(o: T.Object3D, seed: number, start: number, rise: number, going: number) {
+  const steps = 5, wide = steps * going, high = steps * rise, left = start - wide
+  const W = 1024, H = 870
+  const px = (x: number) => (x - left) / wide * W, py = (y: number) => (1 - y / high) * H
+  const map = canvasMap(W, H, c => {
+    const r = random(seed)
+    c.fillStyle = '#706a76'; c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 240; i++) {
+      const x = r() * W, y = r() * H, R = 8 + r() * r() * 90, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, ['rgba(40,30,40,.4)', 'rgba(168,160,150,.3)', 'rgba(94,70,52,.32)'][i % 3]); g.addColorStop(1, 'rgba(90,80,80,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (let i = 0; i < 16000; i++) {
+      c.fillStyle = ['rgba(24,18,28,.6)', 'rgba(216,208,196,.45)', 'rgba(96,70,54,.5)'][i % 3]
+      c.fillRect(r() * W, r() * H, 1 + r() * r() * 5, 1 + r() * r() * 4)
+    }
+    for (let i = 0; i < steps; i++) {
+      const x0 = px(start - (i + 1) * going), x1 = px(start - i * going), y = py((i + 1) * rise)
+      // Shade thrown under the tread above.
+      const under = c.createLinearGradient(0, y, 0, y + 60)
+      under.addColorStop(0, 'rgba(10,6,14,.68)'); under.addColorStop(.35, 'rgba(10,6,14,.36)'); under.addColorStop(1, 'rgba(10,6,14,0)')
+      c.fillStyle = under; c.fillRect(x0, y, x1 - x0, 60)
+      // Dirty water runs off the outer end of the step.
+      for (let k = 0; k < 9; k++) {
+        const x = x1 - 4 - r() * r() * 70, long = 60 + r() * r() * 420, run = c.createLinearGradient(0, y, 0, y + long)
+        run.addColorStop(0, k % 3 ? 'rgba(30,22,24,.7)' : 'rgba(116,72,40,.65)'); run.addColorStop(1, 'rgba(50,40,36,0)')
+        c.fillStyle = run; c.fillRect(x, y + 18, 2 + r() * r() * 10, long)
+      }
+      // The corner knocked off, showing pale stone with a dark lip.
+      for (const [dy, tone] of [[0, 'rgba(20,14,20,.85)'], [4, '#9a938c']] as const) {
+        const q = random(seed + 20 + i)
+        c.fillStyle = tone; c.beginPath(); c.moveTo(x1, y + dy)
+        c.lineTo(x1 - 24 - q() * 34, y + dy); c.lineTo(x1 - 14 - q() * 14, y + 18 + q() * 18 + dy)
+        c.lineTo(x1 - q() * 8, y + 34 + q() * 34 + dy); c.lineTo(x1, y + 44 + dy); c.fill()
+      }
+    }
+    // Two cracks where the flight has settled.
+    for (const [x, y] of [[.42, .34], [.68, .62]]) {
+      let cx = x * W, cy = y * H
+      c.strokeStyle = 'rgba(16,10,16,.8)'
+      for (let k = 0; k < 26; k++) {
+        const nx = cx - 3 - r() * 9, ny = cy + (r() - .2) * 18
+        c.lineWidth = 3 * (1 - k / 30); c.beginPath(); c.moveTo(cx, cy); c.lineTo(nx, ny); c.stroke()
+        cx = nx; cy = ny
+      }
+    }
+    const dirt = c.createLinearGradient(0, H * .66, 0, H)
+    dirt.addColorStop(0, 'rgba(24,16,18,0)'); dirt.addColorStop(1, 'rgba(24,16,18,.7)')
+    c.fillStyle = dirt; c.fillRect(0, H * .66, W, H * .34)
+  })
+  const side = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
+  const shape = new T.Shape()
+  shape.moveTo(start, 0)
+  for (let i = 0; i < steps; i++) { shape.lineTo(start - i * going, (i + 1) * rise); shape.lineTo(start - (i + 1) * going, (i + 1) * rise) }
+  shape.lineTo(left, 0)
+  const body = new T.ExtrudeGeometry(shape, { depth: .46, bevelEnabled: false }).translate(0, 0, -.68)
+  const at = body.attributes.position, uv = body.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) - left) / wide, at.getY(i) / high)
+  o.add(new T.Mesh(body, side))
+
+  // Each tread is a worn screed, rounded at its end and bitten along both arrises.
+  const r = random(seed + 40)
+  const screed = treadPaint(seed + 41)
+  const worn = new T.MeshStandardMaterial({ map: screed, bumpMap: screed, bumpScale: 1.5, roughness: .7, emissive: '#ffffff', emissiveMap: screed, emissiveIntensity: .1 })
+  for (let i = 0; i < steps; i++) {
+    const x0 = start - (i + 1) * going + .004, x1 = start - i * going + .012, y = (i + 1) * rise
+    const lip = new T.Shape(), n = 18
+    lip.moveTo(x0, y + .0004)
+    lip.lineTo(x1 - .006, y + .0004); lip.lineTo(x1, y + .008); lip.lineTo(x1 - .003, y + .018)
+    for (let k = 0; k <= n; k++) {
+      const x = x1 - .01 - k / n * (x1 - .01 - x0)
+      lip.lineTo(x, y + .024 - (r() < .16 ? r() * .009 : r() * .0015))
+    }
+    const tread = new T.ExtrudeGeometry(lip, { depth: .06, bevelEnabled: false }).translate(0, 0, -.248)
+    const p = tread.attributes.position, t = tread.attributes.uv
+    for (let k = 0; k < p.count; k++) t.setXY(k, (p.getX(k) - left) / wide * 3, (p.getY(k) - y) / .024)
+    o.add(new T.Mesh(tread, worn))
+    // Behind the screed lip the rest of the tread runs back to the wall.
+    box(o, [(x0 + x1) / 2 - .008, y + .012, -.45], [going - .012, .0232, .4], worn)
+  }
+}
+
+function treadPaint(seed: number) {
+  return canvasMap(512, 64, c => {
+    const r = random(seed)
+    c.fillStyle = '#8b847e'; c.fillRect(0, 0, 512, 64)
+    for (let i = 0; i < 2400; i++) {
+      c.fillStyle = ['rgba(34,26,36,.55)', 'rgba(228,222,208,.5)', 'rgba(104,74,52,.45)'][i % 3]
+      c.fillRect(r() * 512, r() * 64, 1 + r() * r() * 9, 1 + r() * r() * 5)
+    }
+    // Grime under the lip, the top edge rubbed pale.
+    const low = c.createLinearGradient(0, 12, 0, 64)
+    low.addColorStop(0, 'rgba(26,18,24,0)'); low.addColorStop(1, 'rgba(26,18,24,.75)')
+    c.fillStyle = low; c.fillRect(0, 12, 512, 52)
+    c.fillStyle = 'rgba(214,206,192,.3)'; c.fillRect(0, 0, 512, 7)
+  })
+}
+
+// Thin ply of a tea chest: grain, damp risen from the floor and scuffs.
+function chestWood(seed: number) {
   const map = canvasMap(256, 256, c => {
     const r = random(seed)
-    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 3200; i++) {
-      c.fillStyle = ['rgba(34,26,40,.45)', 'rgba(214,208,198,.35)', 'rgba(84,64,52,.35)'][i % 3]
-      c.fillRect(r() * 256, r() * 256, 1 + r() * r() * 6, 1 + r() * r() * 5)
+    c.fillStyle = '#6a5038'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = ['rgba(40,24,14,.45)', 'rgba(160,128,88,.35)', 'rgba(26,20,22,.3)'][i % 3]
+      c.fillRect(r() * 256, r() * 256, 8 + r() * r() * 90, 1 + r() * 2)
     }
-    const dirt = c.createLinearGradient(0, 120, 0, 256)
-    dirt.addColorStop(0, 'rgba(22,16,26,0)'); dirt.addColorStop(1, 'rgba(22,16,26,.6)')
-    c.fillStyle = dirt; c.fillRect(0, 120, 256, 136)
+    const damp = c.createLinearGradient(0, 130, 0, 256)
+    damp.addColorStop(0, 'rgba(24,16,14,0)'); damp.addColorStop(1, 'rgba(24,16,14,.7)')
+    c.fillStyle = damp; c.fillRect(0, 130, 256, 126)
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .88 })
+  return new T.MeshStandardMaterial({ map, roughness: .9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .1 })
+}
+
+// Black paint on the handrail, rubbed to brown steel along the side that faces out and up.
+function railPaint(seed: number) {
+  const map = canvasMap(128, 512, c => {
+    const r = random(seed)
+    c.fillStyle = '#2b2328'; c.fillRect(0, 0, 128, 512)
+    for (let x = 0; x < 128; x++) {
+      const lit = Math.max(0, Math.cos(x / 128 * Math.PI * 2)) ** 3
+      c.fillStyle = 'rgba(168,140,116,' + lit * .75 + ')'; c.fillRect(x, 0, 1, 512)
+    }
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = i % 3 ? 'rgba(112,58,30,.65)' : 'rgba(14,10,14,.7)'
+      c.fillRect(r() * 128, r() * 512, 1 + r() * 4, 1 + r() * r() * 14)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, metalness: .45, roughness: .42, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .1 })
 }
 
 /** The well with its ironwork at true depth, for an opening cut through a wall. */
@@ -168,7 +294,7 @@ function drumPaint(seed: number) {
     c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
   }
   // Paint faded and darkened unevenly.
-  for (let i = 0; i < 260; i++) blot(colour, r() * w, r() * h, 12 + r() * r() * 130, ['38,10,30,.5', '170,74,62,.4', '186,146,160,.26'][i % 3])
+  for (let i = 0; i < 260; i++) blot(colour, r() * w, r() * h, 12 + r() * r() * 130, ['38,10,30,.36', '170,74,62,.3', '186,146,160,.2'][i % 3])
   // Enamel flaked to rust: thickest at the hoops, the chimes and the foot.
   const lines = [.015, .425, .838, 1.235]
   const flake = (x: number, y: number, size: number) => {
@@ -208,6 +334,31 @@ function drumPaint(seed: number) {
   }
   for (const [c, tone, x, wide] of [[height, '#b8b8b8', 190, 5], [colour, 'rgba(28,8,18,.6)', 196, 3], [colour, 'rgba(178,118,112,.5)', 189, 2]] as const) {
     c.fillStyle = tone; c.fillRect(x, 0, wide, h)
+  }
+  // Old splashes and dried dribbles with hard edges, and the fine crazing of sun-baked enamel.
+  for (let i = 0; i < 46; i++) {
+    const x = r() * w, y = r() * h * .8, long = 14 + r() * r() * 190, thick = 1 + r() * r() * 4
+    colour.fillStyle = ['rgba(202,190,170,.6)', 'rgba(30,14,18,.7)', 'rgba(156,88,40,.7)'][i % 3]
+    colour.fillRect(x, y, thick, long)
+    colour.beginPath(); colour.arc(x + thick / 2, y + long, thick * .9, 0, Math.PI * 2); colour.fill()
+    height.fillStyle = '#909090'; height.fillRect(x, y, thick, long)
+  }
+  for (let i = 0; i < 420; i++) {
+    let x = r() * w, y = r() * h
+    colour.strokeStyle = 'rgba(34,8,18,.4)'; colour.lineWidth = 1
+    colour.beginPath(); colour.moveTo(x, y)
+    for (let k = 0; k < 3; k++) { x += (r() - .5) * 16; y += (r() - .5) * 16; colour.lineTo(x, y) }
+    colour.stroke()
+  }
+  // Small sharp chips down to primer and steel.
+  for (let i = 0; i < 300; i++) {
+    // Most of them where the drum is knocked: the hoops and the foot.
+    const x = r() * w, y = i % 3 ? row(lines[i % 4]) + (r() - .5) * 110 : r() * h, size = 1.5 + r() * r() * 5
+    for (const [tone, grow, dy] of [['rgba(214,170,156,.85)', 1, 1.4], [i % 4 ? '#4c2a1e' : '#8b8680', 1, 0]] as const) {
+      colour.fillStyle = tone; colour.beginPath()
+      colour.moveTo(x - size * grow, y + dy); colour.lineTo(x, y - size * .7 + dy); colour.lineTo(x + size, y + dy + r()); colour.lineTo(x - size * .2, y + size * .8 + dy); colour.fill()
+    }
+    height.fillStyle = '#666666'; height.fillRect(x - size * .7, y - size * .4, size * 1.4, size * .8)
   }
   // Grey dust settled on the ledges, lane mud splashed up the foot.
   for (const y of [.047, .455, .868]) for (let i = 0; i < 70; i++) blot(colour, r() * w, row(y - .006) + r() * 4, 3 + r() * 9, '154,140,124,.34')
