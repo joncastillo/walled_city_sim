@@ -1,0 +1,99 @@
+import { Material, type MeshStandardMaterial, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
+import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type NodeMaterial } from 'three/webgpu'
+import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
+import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
+
+export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean) {
+  if (!navigator.gpu) throw Error('This browser does not expose WebGPU.')
+  const gpu = new WebGPURenderer({ canvas, antialias, powerPreference: 'high-performance' })
+  await gpu.init()
+  if (!('isWebGPUBackend' in gpu.backend)) {
+    gpu.dispose()
+    throw Error('WebGPU initialization failed. This mode requires a native WebGPU backend.')
+  }
+  gpu.onDeviceLost = info => {
+    void gpu.setAnimationLoop(null)
+    const startup = document.querySelector<HTMLElement>('#startup')!
+    startup.hidden = false
+    startup.textContent = 'WebGPU device lost. ' + info.message
+  }
+  gpu.shadowMap.type = PCFShadowMap
+  const convert = gpu.library.fromMaterial.bind(gpu.library)
+  gpu.library.fromMaterial = material => {
+    const node = convert(material) as NodeMaterial | null
+    const baked = material as MeshStandardMaterial
+    if (!node || !baked.lightMap || !material.customProgramCacheKey().endsWith('-surface-bake')) return node
+    const lightingModel = node.setupLightingModel.bind(node)
+    node.setupLightingModel = () => {
+      const model = lightingModel()
+      if (!model) return model
+      const indirect = model.indirect.bind(model)
+      model.indirect = builder => {
+        const { reflectedLight, irradiance, iblIrradiance } = (builder as unknown as { context: LightingContext }).context
+        nodeObject(reflectedLight.directDiffuse).assign(vec3(0))
+        nodeObject(irradiance).assign(materialLightMap)
+        nodeObject(iblIrradiance).assign(vec3(0))
+        indirect(builder)
+      }
+      return model
+    }
+    return node
+  }
+  const omitted = new Set<Material>()
+  const supported = (material: Material) => ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
+  gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Parameters<typeof gpu.renderObject>[7], pass?: string | null) => {
+    // GLSL materials can have WebGL-only callbacks, including reflector passes.
+    if (!supported(material)) {
+      omitted.add(material)
+      return
+    }
+    gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
+  })
+  async function compile(scene: Scene, camera: PerspectiveCamera) {
+    const hidden: Material[] = []
+    for (const material of sceneMaterials(scene)) {
+      if (supported(material) || !material.visible) continue
+      hidden.push(material)
+      material.visible = false
+    }
+    try { await gpu.compileAsync(scene, camera) } finally {
+      for (const material of hidden) material.visible = true
+    }
+  }
+  return { gpu, omitted, compile }
+}
+
+const stockHook = Material.prototype.onBeforeCompile
+
+function sceneMaterials(scene: Scene) {
+  const materials = new Set<Material>()
+  scene.traverse(object => {
+    if (!('material' in object)) return
+    const material = object.material
+    if (Array.isArray(material)) material.forEach(item => materials.add(item))
+    else if (material instanceof Material) materials.add(material)
+  })
+  return materials
+}
+
+export function materialCoverage(scene: Scene) {
+  const materials = sceneMaterials(scene)
+  let baked = 0, glsl = 0, patched = 0
+  for (const material of materials) {
+    const key = material.customProgramCacheKey()
+    if ((material as MeshStandardMaterial).lightMap) baked++
+    if ('isShaderMaterial' in material) glsl++
+    else if (material.onBeforeCompile !== stockHook && key !== stockHook.toString() + '-surface-bake') patched++
+  }
+  return { materials: materials.size, baked, glsl, patched }
+}
+
+// A shared direct draw mode for initial backend measurements. The original High
+// pipeline also has depth-based corner shading and an RGB exposure curve.
+export function directDraw(renderer: WebGPURenderer | WebGLRenderer, camera: PerspectiveCamera) {
+  renderer.toneMapping = ACESFilmicToneMapping
+  return (scene: Scene) => {
+    renderer.toneMappingExposure = scene.userData.exposure ?? 1.5
+    renderer.render(scene, camera)
+  }
+}

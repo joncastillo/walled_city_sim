@@ -38,6 +38,25 @@ hand to look right or to fit a phone, the build is wrong: fix the step.
 To try a change without baking, run `npx vite build` alone. A computer builds the
 street in the browser from these files.
 
+## Original map renderer trial
+
+The `webgpu-original-map` branch can run the original game scene through native
+WebGPU at `/?engine=webgpu&textures=high&loading=full` on a desktop. It uses
+the original source assets and checked-in bakes. The separate chunk-based
+alley and Unreal clients use the [exported world](chunks.md).
+
+The native trial ports the High lens and baked diffuse lighting. Custom GLSL
+materials and shader patches still need to be ported. The trial skips draw
+calls for GLSL-only materials and counts them. Scene assets are shared, but
+the current native preview has visible gaps and is not a quality-matched port.
+
+With the local Vite server running, use
+`node tools-project/compare-renderers.mjs http://127.0.0.1:5396` to record
+load time, frame times, material coverage and fixed views of the alley,
+Tung Tau Tsuen Road, the shops and both rooftops. The script writes to
+`.local/renderer-comparison/`. Treat the results as diagnostic until the
+captures and material coverage match.
+
 ## Step 4: the street for phones
 
 A phone cannot hold the street while it is built. `npm run ready` opens the
