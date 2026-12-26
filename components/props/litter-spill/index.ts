@@ -1,13 +1,14 @@
 import * as T from 'three'
 import { rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { crumpledSheet, scrap, settle, wad, type Scrap } from '../ground'
+import { carrierBag, crumpledSheet, dots, paperBall, scrap, settle, type Scrap } from '../ground'
 import { newsprint } from '../street-litter/paper'
 
-// A spill of rubbish strewn right across an alley and trodden into the wet: sodden pulp under it, then torn
-// paper, wrappers, film, balls of paper, a few tins and bottles, a flat yellow packet and a length of dark pipe.
-// It runs from -wide/2 to wide/2 in x, slanting through `long` in z, and is heaped up at the -X end, which lies
-// toward -z. Each piece lies on those before it; the heap stands about as high as two tins.
+// A spill of rubbish strewn right across an alley and trodden into the wet: sodden pulp and shreds under it, then
+// torn paper, wrappers, film, balls of paper, carrier bags, a few tins and bottles, a flat yellow packet and a
+// length of rusty pipe. It runs from -wide/2 to wide/2 in x, slanting through `long` in z, and is heaped up at
+// the -X end, which lies toward -z. Each piece lies on those before it; the heap stands about a hand high.
+// Strays reach about .1 beyond `wide` and `long`.
 export function litterSpill(wide = 1.2, long = .7, seed = 3) {
   const g = new T.Group(), r = random(seed)
   // Where the band lies at x: a slanting, wandering line.
@@ -33,12 +34,34 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
     new T.MeshStandardMaterial({ color: '#201c15', roughness: .2, metalness: .1, alphaMap: stain, transparent: true, depthWrite: false }))
   add(pulp, 0, 0, .0008, 0)
 
-  // The pipe lies under everything that has blown against it since it was dropped.
-  const iron = new T.MeshStandardMaterial({ color: '#1b1d20', roughness: .34, metalness: .7 })
+  // Shreds trodden flat into the pulp, too small and sodden to tell what they were.
+  const shreds = ['#6d6656', '#8d8775', '#4b3f2c'].map(color => ({ material: new T.MeshStandardMaterial({ color, roughness: .45, side: T.DoubleSide }), points: [] as number[] }))
+  for (let i = 0; i < 520; i++) {
+    const x = (r() - .5) * wide, z = line(x) + (r() - .5) * r() * long * 1.5, size = .004 + r() * r() * .018, turn = r() * 6.3
+    // Each at its own height, so that no two share a plane.
+    const y = .0012 + i * .0000015
+    const corners = Array.from({ length: 4 }, (_, k) => {
+      const at = turn + k * 1.57 + (r() - .5) * .9, far = size * (.45 + r() * .7)
+      return [x + Math.cos(at) * far, y, z - Math.sin(at) * far]
+    })
+    shreds[i % 3].points.push(...[0, 1, 2, 0, 2, 3].flatMap(k => corners[k]))
+  }
+  for (const { material, points } of shreds) {
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    geo.computeVertexNormals()
+    g.add(new T.Mesh(geo, material))
+  }
+
+  // The pipe lies under everything that has blown against it since it was dropped: an off-cut of water pipe,
+  // rusted, with a socket screwed on one end and the other bent where it was wrenched off.
+  const iron = new T.MeshStandardMaterial({ map: dots('#4a4038', ['#6e3f22', '#2b2119', '#8a5a30', '#5c3420'], seed + 4, 900, 7), roughness: .58, metalness: .45 })
   const pipe = new T.Group()
-  const a = wide * .18, b = wide * .52, az = line(a) + long * .52, bz = line(b) + long * .2
-  rod(pipe, [a, .027, az], [b, .027, bz], .022, iron, 14)
-  for (const t of [0, .82]) rod(pipe, [a + (b - a) * t, .027, az + (bz - az) * t], [a + (b - a) * (t + .07), .027, az + (bz - az) * (t + .07)], .027, iron, 14)
+  const a = wide * .14, b = wide * .5, az = line(a) + long * .5, bz = line(b) + long * .2
+  const along = (t: number, off = 0): [number, number, number] => [a + (b - a) * t, .019, az + (bz - az) * t + off]
+  rod(pipe, along(0), along(.8), .015, iron, 14)
+  rod(pipe, along(.8), along(1, .035), .0146, iron, 14)
+  for (const [from, to] of [[0, .09], [.11, .13]]) rod(pipe, along(from), along(to), .0188, iron, 14)
   pipe.userData.lie = 'hard'
   g.add(pipe)
   // Tins and bottles go down first, and the paper lies round them.
@@ -49,24 +72,31 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
 
   const kinds: Scrap[] = ['paper', 'paper', 'paper', 'paper', 'wrapper', 'wrapper', 'film', 'crumbs', 'crumbs', 'crumbs', 'stick', 'card']
   const any = () => kinds[Math.floor(r() * kinds.length)]
-  // Thick along the band, thinning into stray bits on both sides of it.
+  // Thick along the band, thinning into stray bits well to both sides of it.
   for (let i = 0; i < 82; i++) {
     const x = (r() - .5) * wide, z = line(x) + (r() - .5) * r() * long * 1.15
     add(scrap(any(), seed * 200 + i), x, z, .001)
   }
-  // The heap at the far end, kicked together against the side of the alley.
-  const heap = -wide * .34
-  for (let i = 0; i < 44; i++) {
-    const a = r() * 6.3, out = r() * .15, x = heap + Math.cos(a) * out
-    add(scrap(any(), seed * 400 + i), x, line(x) - .03 + Math.sin(a) * out, .001)
+  for (let i = 0; i < 26; i++) {
+    const x = (r() - .5) * wide, z = line(x) + (r() < .5 ? -1 : 1) * long * (.2 + r() * .24)
+    add(scrap(i % 3 ? 'crumbs' : any(), seed * 300 + i), x, z, .001)
   }
-  for (let i = 0; i < 14; i++) {
-    const heaped = i < 6
-    const x = heaped ? heap + (r() - .5) * .24 : (r() - .5) * wide * .9
-    const ball = wad(heaped ? .03 + r() * .018 : .016 + r() * .022, ['#8c8779', '#6e664f', '#969284', '#525a64'][i % 4], seed * 31 + i, i % 4 === 3)
-    ball.userData.lie = 'loose'
-    ball.traverse(o => { if (o instanceof T.Mesh) (o.material as T.MeshStandardMaterial).flatShading = true })
-    add(ball, x, line(x) + (r() - .5) * long * (heaped ? .3 : .6), .001)
+  // The heap at the far end, kicked together against the side of the alley and highest in its middle.
+  const heap = -wide * .34, heapZ = line(heap) - .04
+  for (let i = 0; i < 90; i++) {
+    const a = r() * 6.3, out = r() * .19, x = heap + Math.cos(a) * out
+    add(scrap(any(), seed * 400 + i), x, heapZ + Math.sin(a) * out * 1.15, .001)
+  }
+  const tints = ['#8f8d84', '#6f4f52', '#3f4a58', '#77705c']
+  // Bags and balled paper: the big soft shapes that stand up out of the heap, and a few strays along the band.
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4, out = .02 + i * .026
+    add(carrierBag(.052 - i * .004, seed * 57 + i, tints[i % 4]), heap + Math.cos(a) * out, heapZ + Math.sin(a) * out, .001)
+  }
+  for (let i = 0; i < 26; i++) {
+    const heaped = i < 14
+    const x = heaped ? heap + (r() - .5) * .3 : (r() - .5) * wide * .9
+    add(paperBall(heaped ? .022 + r() * .024 : .014 + r() * .022, seed * 31 + i), x, heaped ? heapZ + (r() - .5) * .3 : line(x) + (r() - .5) * long * .7, .001)
   }
 
   // The yellow packet lying face up apart from the rest, and a white wrapper beside it. The brand is invented.
@@ -76,16 +106,22 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
     c.fillStyle = '#f6e7a8'; c.font = 'bold 44px "KaiTi","Noto Serif CJK TC",serif'; c.textAlign = 'center'
     c.fillText('\u{91d1}\u{9999}\u{8766}\u{689d}', 128, 66)
     c.fillStyle = '#3d6b2c'; c.beginPath(); c.ellipse(70, 118, 38, 24, -.3, 0, 7); c.fill()
+    c.fillStyle = 'rgba(104,90,66,.28)'; c.fillRect(0, 0, 256, 160)
+    for (const [x, y, far] of [[214, 130, 60], [30, 24, 40], [140, 92, 26]]) {
+      const mud = c.createRadialGradient(x, y, 0, x, y, far)
+      mud.addColorStop(0, 'rgba(52,40,24,.7)'); mud.addColorStop(1, 'rgba(52,40,24,0)')
+      c.fillStyle = mud; c.fillRect(x - far, y - far, far * 2, far * 2)
+    }
     for (let i = 0; i < 600; i++) { c.fillStyle = `rgba(50,36,16,${r() * .3})`; c.fillRect(r() * 256, r() * 160, 1 + r() * 7, 1 + r() * 3) }
   })
   const loose = (w: number, d: number, material: T.Material) => {
     const flat = new T.Group()
-    flat.add(new T.Mesh(crumpledSheet(w, d, r, { crumple: .004, folds: 1, lift: .012, torn: .06 }), material))
+    flat.add(new T.Mesh(crumpledSheet(w, d, r, { cuts: 14, crumple: .004, folds: 1, lift: .012, torn: .1, creases: 5, relief: .014 }), material))
     flat.userData.lie = 'soft'
     return flat
   }
   add(loose(.16, .1, new T.MeshStandardMaterial({ map: face, roughness: .3, side: T.DoubleSide })), -wide * .1, line(-wide * .1) + long * .6, .001, .35)
   add(loose(.19, .14, newsprint(1)), wide * .12, line(wide * .12) + long * .3, .001, -.7)
-  settle(g, .065)
+  settle(g, .11)
   return g
 }
