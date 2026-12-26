@@ -31,6 +31,9 @@ for member in members:
 
 editor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 world = unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+missing = []
+placed = 0
+animated = 0
 for member, task in zip(members, tasks, strict=True):
     objects = task.get_objects()
     animations = {anim.get_editor_property('skeleton').get_path_name(): anim for anim in objects if isinstance(anim, unreal.AnimSequence)}
@@ -43,11 +46,14 @@ for member, task in zip(members, tasks, strict=True):
     parts = [mesh for mesh in objects if isinstance(mesh, unreal.SkeletalMesh)]
     props = [mesh for mesh in objects if isinstance(mesh, unreal.StaticMesh)]
     if not parts and not props:
-        raise RuntimeError('No meshes imported from ' + member['file'])
+        missing.append('no meshes for ' + member['file'])
+        continue
     if member['bones'] and not animations:
-        raise RuntimeError('No animation imported from ' + member['file'])
+        missing.append('no animation for ' + member['file'])
     if not member.get('visible', True):
         continue
+    placed += 1
+    plays_animation = False
     for mesh in parts:
         actor = editor.spawn_actor_from_class(unreal.SkeletalMeshActor, location, rotation)
         actor.set_actor_scale3d(scale)
@@ -59,6 +65,7 @@ for member, task in zip(members, tasks, strict=True):
         animation = animations.get(mesh.get_editor_property('skeleton').get_path_name())
         if animation:
             component.override_animation_data(animation, True, True)
+            plays_animation = True
     for mesh in props:
         actor = editor.spawn_actor_from_class(unreal.StaticMeshActor, location, rotation)
         actor.set_actor_scale3d(scale)
@@ -66,7 +73,12 @@ for member, task in zip(members, tasks, strict=True):
         component = actor.get_component_by_class(unreal.StaticMeshComponent)
         component.set_static_mesh(mesh)
         component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    if member['bones'] and animations and not plays_animation:
+        missing.append('no compatible animation for ' + member['file'])
+    animated += int(plays_animation)
 
-if not unreal.EditorLoadingAndSavingUtils.save_map(world, stage):
+if not placed or not unreal.EditorLoadingAndSavingUtils.save_map(world, stage):
     raise RuntimeError('Could not save ' + stage)
-unreal.log('Saved recordings of %d characters in %s' % (len(members), stage))
+unreal.log('Saved recordings of %d characters in %s, %d placed and %d animated' % (len(members), stage, placed, animated))
+if missing:
+    raise RuntimeError('Incomplete cast import: ' + ', '.join(missing))
