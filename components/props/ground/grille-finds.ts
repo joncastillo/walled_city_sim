@@ -4,6 +4,7 @@ import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { noise, wad } from './index'
 import { slipper } from '../roof/slipper'
+import { restOn } from './grille-fit'
 
 // The things that can be named among the rubbish on a catching grille (P32): spread newspaper, film bags,
 // broken foam packing, fruit peel and a lost sandal. Invented print, no real paper or brand.
@@ -20,13 +21,15 @@ function newsprint(seed: number) {
   })
 }
 
-// at(x, z) is the height of the sagging mesh; spot() picks a place where rubbish has caught.
-export function grilleFinds(area: number, seed: number, at: (x: number, z: number) => number, spot: () => readonly [number, number, number]) {
+// at(x, z) is the height of the sagging mesh; spot() picks a place where rubbish has caught; claim() picks one
+// that no other stiff thing has taken.
+export function grilleFinds(area: number, seed: number, at: (x: number, z: number) => number, spot: () => readonly [number, number, number],
+  claim: (length: number, across: number) => readonly [number, number, number] | null) {
   const g = new T.Group(), r = random(seed + 77)
-  const put = (o: T.Object3D, up: number, turn = r() * 6.3) => {
+  // `up` is the gap above the floor of the mesh; the wires and the felt of rot take the first centimetre.
+  const put = (o: T.Object3D, up: number, tip = 0, turn = r() * 6.3) => {
     const [x, z] = spot()
-    o.position.set(x, at(x, z) + up, z)
-    o.rotation.y = turn
+    restOn(o, at, x, z, turn, tip, 0, up)
     g.add(o)
   }
   const prints = [0, 1].map(i => new T.MeshStandardMaterial({ map: newsprint(seed + i), roughness: .85, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: newsprint(seed + i), emissiveIntensity: .11 }))
@@ -38,11 +41,11 @@ export function grilleFinds(area: number, seed: number, at: (x: number, z: numbe
       p.setY(k, Math.abs(x) * .14 + Math.sin(x * 31 + i) * Math.sin(z * 27) * .012 + z * z * 1.4)
     }
     geo.computeVertexNormals()
-    put(new T.Mesh(geo, prints[i % 2]), .018 + r() * .05)
+    put(new T.Mesh(geo, prints[i % 2]), .012 + r() * .025)
   }
   for (let i = 0; i < Math.round(area * 2); i++) {
     const clear = i % 3 !== 0
-    put(wad(.045 + r() * .045, ['#e4e6e2', '#c24a3a', '#d9d8d0', '#5f86b0'][i % 4], seed * 3 + i, clear), .02 + r() * .06)
+    put(wad(.045 + r() * .045, ['#e4e6e2', '#c24a3a', '#d9d8d0', '#5f86b0'][i % 4], seed * 3 + i, clear), .012 + r() * .04)
   }
   // Broken foam packing, the palest thing up there.
   const foam = new T.MeshStandardMaterial({ color: '#cfccc0', roughness: .95, emissive: '#302f2b', flatShading: true })
@@ -58,18 +61,23 @@ export function grilleFinds(area: number, seed: number, at: (x: number, z: numbe
   })
   for (let i = 0; i < Math.round(area * 6); i++) {
     const s = .01 + r() ** 2 * .03, bit = new T.Mesh(lumps[i % 4].clone().scale(s, s, s), foam)
-    put(bit, .025 + r() * .05)
-    bit.rotation.x = r() - .5
+    put(bit, .012 + r() * .04, r() - .5)
   }
   // Orange peel and rind, curled.
-  const peel = new T.MeshStandardMaterial({ color: '#e0831c', roughness: .6, emissive: '#4a2806', side: T.DoubleSide })
+  const peel = new T.MeshStandardMaterial({ color: '#9c6226', roughness: .7, emissive: '#1e1004', side: T.DoubleSide })
   const rind = new T.SphereGeometry(.028, 10, 5, 0, Math.PI * 1.3, .2, 1)
   const curls = mergeGeometries(Array.from({ length: Math.round(area * 4) }, () => {
     const [x, z] = spot()
-    return rind.clone().rotateX(Math.PI + r() - .5).rotateY(r() * 6).translate(x, at(x, z) + .04, z)
+    return rind.clone().rotateX(Math.PI + r() - .5).rotateY(r() * 6).translate(x, at(x, z) + .034, z)
   }))
   g.add(new T.Mesh(curls, peel))
-  put(slipper('#3f7ab0'), .09)
-  put(slipper('#b4503a', -1), .08)
+  for (const [colour, side] of [['#40596a', 1], ['#6e4236', -1]] as const) {
+    const place = claim(.28, .11)
+    if (!place) continue
+    // The sandal's length runs along its Z, a quarter turn from a claimed run.
+    const sandal = slipper(colour, side), [x, z, turn] = place
+    restOn(sandal, at, x, z, turn + Math.PI / 2, 0, 0, .014)
+    g.add(sandal)
+  }
   return g
 }

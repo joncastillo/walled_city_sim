@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as ground from '../../../../components/props/ground'
 import { tag, docOf } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -59,26 +60,29 @@ function overhead() {
   const all = new T.Group(), r = random(2300), high = 3.2
   // Instanced, so it is left out of batching.
   // Left bare toward one side, as P32 shows the open grid there.
-  const mesh = ground.rubbishGrille(2.7, 1.5, high, 5, (x, z) => Math.hypot(x - .66, z + .26) < .27 || x < -.1 && z < .15 ? 1 : x < .1 ? .7 : .05)
+  // Offcuts laid where they do not cross: x, z, length, turn.
+  const boards = [[.35, .25, .8, .15], [-.75, .34, .5, -.35]]
+  // What the basin, the shelf and those boards cover, so that nothing else stiff is put through them.
+  const taken: [number, number, number][] = [[.66, -.26, .22], [-.42, -.28, .3],
+    ...boards.flatMap(([x, z, long, turn]) => [-.4, -.2, 0, .2, .4].map((k): [number, number, number] => [x + Math.cos(turn) * k * long, z - Math.sin(turn) * k * long, .09]))]
+  const mesh = ground.rubbishGrille(2.7, 1.5, high, 5, (x, z) => Math.hypot(x - .66, z + .26) < .27 || x < -.1 && z < .15 ? 1 : x < .1 ? .7 : .05, taken)
   mesh.userData.live = true
   all.add(mesh)
   const height = ground.grilleHeight(2.7, 1.5, high, 5)
-  const at = (piece: T.Object3D, x: number, z: number, up = 0) => {
+  const at = (piece: T.Object3D, x: number, z: number, up = 0, turn = r() * 6) => {
     // .008 clears the upper run of wire.
-    piece.position.set(x, height(x, z) + .008 + up, z)
-    piece.rotation.y = r() * 6
+    ground.restOn(piece, height, x, z, turn, 0, 0, .008 + up)
     all.add(piece)
   }
   for (let i = 0; i < 14; i++) at(ground.wad(.025 + r() * .04, ['#6a5644', '#8a7a60', '#59636e', '#77706a', '#a8a498'][i % 5], i + 900), .05 + r() * 1.1, (r() - .5) * 1.2)
   for (let i = 0; i < 2; i++) at(ground.litterDrift(.4, .55, 12, 87 + i), [.7, .95][i], [.4, -.35][i])
   // A rack shelf that has been out in the weather.
   const shelf = ground.wireShelf(.5, .38)
-  shelf.traverse(o => { if (o instanceof T.Mesh) (o.material as T.MeshStandardMaterial).color.set('#8a8474') })
-  at(shelf, -.42, -.28)
-  shelf.rotation.y = .5
+  shelf.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { color: new T.Color('#62503f'), roughness: .68 }) })
+  at(shelf, -.42, -.28, 0, .5)
   at(basin(), .66, -.26)
   const wood = ground.oldTimber(31)
-  for (const [x, z, long] of [[.35, .25, .8], [-.75, .34, .5]]) at(new T.Mesh(new T.BoxGeometry(long, .025, .09), wood), x, z, .04)
+  for (const [i, [x, z, long, turn]] of boards.entries()) at(new T.Mesh(ground.brokenEnds(long, .025, .09, 37 + i), wood), x, z, .02, turn)
   return all
 }
 
@@ -86,15 +90,26 @@ function overhead() {
 function basin() {
   const chipped = canvasMap(512, 128, c => {
     const r = random(2311)
-    c.fillStyle = '#8c2a20'; c.fillRect(0, 0, 512, 128)
-    for (let i = 0; i < 150; i++) {
-      c.fillStyle = i % 4 ? 'rgba(52,32,22,.45)' : '#17120f'
-      // Most chips are along the rim and the foot.
-      const y = i % 3 === 0 ? r() * 128 : (i % 2 ? 40 : 4) + r() * 10
-      c.beginPath(); c.ellipse(r() * 512, y, 1 + r() * r() * 9, 1 + r() * r() * 5, r() * 3, 0, 7); c.fill()
+    c.fillStyle = '#6f2a20'; c.fillRect(0, 0, 512, 128)
+    const blot = (x: number, y: number, far: number, tone: string, strong: number) => {
+      const soft = c.createRadialGradient(x, y, 0, x, y, far)
+      soft.addColorStop(0, `rgba(${tone},${strong})`); soft.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = soft; c.fillRect(x - far, y - far, far * 2, far * 2)
     }
+    // Faded and filmed with grime.
+    for (let i = 0; i < 90; i++) blot(r() * 512, 40 + r() * 48, 6 + r() * 20, i % 3 ? '46,34,24' : '150,112,92', .2 + r() * .35)
+    // Chips along the rim and the foot, each rusting round a black heart. The rows at the middle of the basin,
+    // top and bottom of the sheet, are left alone: a mark there is drawn out into a ray.
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 512, y = (i % 2 ? 36 : 94) + r() * 18, far = 1 + r() * r() * 7
+      blot(x, y, far * 2.2, '112,58,22', .75)
+      c.fillStyle = '#17120f'; c.beginPath()
+      for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, d = far * (.45 + r() * .75); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * .7) }
+      c.fill()
+    }
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(24,16,10,.45)'; c.fillRect(r() * 512, 12 + r() * 104, 1 + r() * 2, 1 + r() * 2) }
   })
-  const enamel = new T.MeshStandardMaterial({ map: chipped, roughness: .3, metalness: .15, side: T.DoubleSide })
+  const enamel = new T.MeshStandardMaterial({ map: chipped, roughness: .42, metalness: .15, side: T.DoubleSide })
   const profile = [[0, .006], [.138, .006], [.146, 0], [.158, .006], [.186, .106], [.2, .116], [.202, .124], [.193, .127], [.18, .116], [.151, .018], [0, .016]]
   return new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 40), enamel)
 }
@@ -179,8 +194,11 @@ function washClutter() {
     const x = -1.25 + r() * 2.3, z = -.1 - r() * .1
     rod(all, [x, .02 + r() * .05, z], [x + (r() - .5) * .6, .02 + r() * .09, z - r() * .16], .008 + r() * .012, i % 2 ? rust : iron, 6)
   }
-  const plank = new T.Mesh(new T.BoxGeometry(.75, .07, .11), new T.MeshStandardMaterial({ color: '#2a1c12', roughness: .28, metalness: .2 }))
-  plank.position.set(-.55, .04, -.34)
+  // A sodden offcut with eased, knocked edges, its grain dark with water.
+  const sodden = ground.oldTimber(2701)
+  sodden.color.set('#8c7860'); sodden.roughness = .45
+  const plank = new T.Mesh(new RoundedBoxGeometry(.75, .068, .11, 2, .008), sodden)
+  plank.position.set(-.55, .0405, -.34)
   plank.rotation.y = .18
   all.add(plank)
   const basin = ground.washBasin(.27)
@@ -222,27 +240,22 @@ export function groundPieces(shell: T.Group) {
     {
       const soak = ground.puddle(wide, long, 61 + i, .4)
       // A wide wet patch scatters the lamp overhead, so it does not show as one hard bright dot.
-      // Thin enough that the setts still show through where it laps over them.
-      soak.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { roughness: .16, opacity: .55 }) })
+      // Thin enough that the setts still show through where it laps over them: the last two lie mostly on them.
+      soak.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { roughness: .16, opacity: i < 2 ? .55 : .3 }) })
       put(soak, 'lane-pavement', x, .003 + i * .0002, far + z)
     }
   // Black hoses snaking over the plate and the setts, and a brass rod among them (P26, P27).
   const hoses = new T.Group()
-  const rubber = new T.MeshStandardMaterial({ color: '#0c0d0e', roughness: .28, metalness: .25 })
-  const run = (points: number[][], radius: number, material: T.Material) =>
-    hoses.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([x, y, z]) => new T.Vector3(x, y, z))), 60, radius, 8), material))
-  run([[-.92, .09, -.14], [-.88, .04, -.4], [-.82, .044, -.6], [-.9, .046, -.82], [-.86, .042, -1.04]], .02, rubber)
-  run([[-.56, .1, -.14], [-.62, .042, -.42], [-.52, .042, -.66], [-.56, .042, -.92], [-.3, .04, -1.0]], .018, rubber)
-  run([[-1.14, .03, -.7], [-.86, .06, -.62], [-.56, .065, -.58], [-.34, .02, -.5]], .012, rubber)
-  run([[-1.16, .04, -.52], [-.8, .055, -.5], [-.4, .045, -.7], [-.34, .03, -.98]], .007, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
+  const rubber = ground.hoseRubber(17)
+  const run = (points: number[][], radius: number, material: T.Material) => hoses.add(ground.slackHose(points, radius, material))
+  run([[-.92, .09, -.14], [-.88, .03, -.4], [-.82, .019, -.6], [-.9, .019, -.82], [-.86, .019, -1.04]], .013, rubber)
+  run([[-.56, .1, -.14], [-.62, .03, -.42], [-.52, .018, -.66], [-.56, .018, -.92], [-.3, .018, -1.0]], .012, rubber)
+  run([[-1.14, .016, -.7], [-.86, .041, -.63], [-.54, .041, -.61], [-.4, .015, -.66]], .009, rubber)
+  run([[-1.16, .013, -.76], [-.86, .042, -.77], [-.52, .04, -.76], [-.36, .013, -.93]], .006, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
   // A thin grey supply pipe lies down across the plate (P26), and more slack hose over the setts (P27).
   rod(hoses, [-.68, .075, -.1], [-.74, .06, -1.02], .012, new T.MeshStandardMaterial({ color: '#8d9290', roughness: .28, metalness: .7 }))
   // It lies slack along the wall side, so the setts and the gully stay in view.
-  const slack = [[.95, .09, -.16], [.8, .05, -.27], [.46, .0215, -.34], [.16, .0215, -.43], [-.1, .0215, -.45], [-.32, .0215, -.54], [-.5, .0215, -.52]]
-  run(slack, .015, rubber)
-  const stopper = new T.Mesh(new T.SphereGeometry(.015, 8, 6), rubber)
-  stopper.position.fromArray(slack[slack.length - 1])
-  hoses.add(stopper)
+  run([[.95, .09, -.16], [.8, .04, -.27], [.46, .017, -.34], [.16, .017, -.43], [-.1, .017, -.45], [-.32, .017, -.54], [-.5, .017, -.52]], .011, rubber)
   put(hoses, 'lane-arrival-floor', 0, 0, far)
 
   // On and beside the black mat (P26): a grey pipe along its back edge, a balled white paper and a
@@ -273,7 +286,7 @@ export function groundPieces(shell: T.Group) {
   // Set down so that the beads sit on the faces of the setts, behind the kerb.
   const drops = ground.droplets(1.7, .6, 140, 4)
   drops.userData.live = true
-  put(drops, 'lane-arrival-floor', 0, -.019, far - .45)
+  put(drops, 'lane-arrival-floor', 0, -.0202, far - .45)
 
   // Litter in the lane takes the pale of the sky slot, as P23 shows it, and does not turn black at night.
   // The skins are shared with other places, so the lane lights its own copies.

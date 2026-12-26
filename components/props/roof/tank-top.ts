@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { scrap } from '../ground'
@@ -15,6 +16,16 @@ const WIDE = 1.9, DEEP = 1.05, HIGH = .55, LIP = .07
 const ROUND = 2 * (WIDE + DEEP), OVERFLOW = .6
 
 const smooth = T.MathUtils.smoothstep
+
+// Where the pipes run over the top, and where iron stands on it, as [x, z] (and the rust's reach).
+const PIPES_ON_TOP = [
+  [[-.98, -.14], [-.25, -.14], [.02, .4], [.3, .4], [.3, .56]],
+  [[-.62, .56], [-.62, -.43], [.14, -.38]],
+]
+const RUST_FEET = [
+  [-.93, .2, .05], [.93, .3, .05], [.02, .4, .075], [.3, .4, .05], [-.25, -.14, .05], [.14, -.38, .055],
+  [-.45, -.11, .045], [.72, -.06, .06], [.25, -.06, .05], [.71, -.4, .04],
+]
 
 type Press = (draw: (height: CanvasRenderingContext2D) => void) => void
 
@@ -94,15 +105,32 @@ function walls(seed: number) {
     run(spout, 24, h - below, .9, '52,56,24'); run(spout - 2, 10, h - below, .9, '112,62,26')
     c.restore()
     for (let i = 0; i < 7; i++) crack(c, press, r, r() * w, r() < .6 ? 0 : h, r() < .5 ? 1.3 : 1.8, 8 + Math.floor(r() * 18))
-    // Pits and spalls where the sand coat has dropped out.
-    for (let i = 0; i < 500; i++) {
-      const x = r() * w, y = r() * h, s = .6 + r() ** 4 * 6
-      const turn = r() * 3
-      const pit = (on: CanvasRenderingContext2D, ink: string) => { on.fillStyle = ink; on.beginPath(); on.ellipse(x, y, s, s * .6, turn, 0, 7); on.fill() }
-      pit(c, 'rgba(46,40,30,.5)')
-      press(on => pit(on, 'rgba(30,30,30,.7)'))
+    // Pits where the sand coat has dropped out: small ragged holes, each lit along its lower lip.
+    for (let i = 0; i < 420; i++) {
+      const x = r() * w, y = r() * h, size = .7 + r() ** 5 * 7
+      const corners = Array.from({ length: 7 }, (_, k) => {
+        const a = k / 7 * 6.3, far = size * (.35 + r())
+        return [x + Math.cos(a) * far, y + Math.sin(a) * far * .7]
+      })
+      const hole = (on: CanvasRenderingContext2D, ink: string, down = 0) => {
+        on.fillStyle = ink; on.beginPath()
+        for (const [px, py] of corners) on.lineTo(px, py + down)
+        on.fill()
+      }
+      hole(c, 'rgba(208,200,180,.4)', 1.4)
+      hole(c, 'rgba(62,54,40,.55)')
+      press(on => hole(on, 'rgba(40,40,40,.65)'))
     }
   })
+}
+
+// Soft dirt drawn into the top's picture, at places given in the tank's own metres.
+function halo(c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, ink: string, dark: number) {
+  c.save(); c.translate(x, y); c.scale(rx, ry)
+  const fade = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+  fade.addColorStop(0, `rgba(${ink},${dark})`); fade.addColorStop(.55, `rgba(${ink},${dark * .5})`); fade.addColorStop(1, `rgba(${ink},0)`)
+  c.fillStyle = fade; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill()
+  c.restore()
 }
 
 // The cast top: trowelled pale cement, dirty water stains with tide rings, grit and lichen.
@@ -110,11 +138,13 @@ function capTop(seed: number) {
   const w = 1024, h = 576, r = random(seed), per = w / (WIDE + LIP)
   return skinMaps(w, h, (i, j) => {
     const x = i / per, z = j / per, speck = noise(x * 170, z * 170) - .5, trowel = noise(x * 6 + z * 3, z * 38 - x * 9) - .5
-    const wet = fbm(x * 2.4 + seed % 13, z * 2.4) + (noise(x * 17, z * 17) - .5) * .12
-    const stain = smooth(wet, .5, .66), tide = smooth(wet, .46, .5) * (1 - smooth(wet, .5, .55))
+    // Read on bent axes and broken finely, so that the stains keep no round edge.
+    const bx = x + (fbm(x * 7, z * 7) - .5) * .3, bz = z + (fbm(x * 7 + 5, z * 7 + 2) - .5) * .3
+    const wet = fbm(bx * 2.4 + seed % 13, bz * 2.4) + (noise(x * 17, z * 17) - .5) * .1 + (fbm(x * 31, z * 31) - .5) * .16
+    const stain = smooth(wet, .49, .68), tide = smooth(wet, .46, .5) * (1 - smooth(wet, .5, .55))
     const edge = 1 - smooth(Math.min(x, WIDE + LIP - x, z, DEEP + LIP - z) + (fbm(x * 11, z * 11) - .5) * .12, 0, .11)
     const k = .9 + fbm(x * 9, z * 9) * .2 + speck * .16 + trowel * .07
-    const c = [172, 166, 150].map((v, n) => {
+    const c = [168, 161, 144].map((v, n) => {
       let t = v + ([102, 96, 80][n] - v) * Math.min(1, stain * .8 + edge * .6)
       return (t - tide * [20, 26, 34][n]) * k
     })
@@ -123,18 +153,44 @@ function capTop(seed: number) {
     for (let i = 0; i < 4; i++) crack(c, press, r, r() * w, r() < .5 ? 0 : h, r() * 6.3, 14 + Math.floor(r() * 26))
     for (let i = 0; i < 900; i++) {
       c.fillStyle = ['rgba(40,36,28,.55)', 'rgba(214,208,192,.4)', 'rgba(150,148,104,.35)'][i % 3]
-      c.beginPath(); c.arc(r() * w, r() * h, .5 + r() ** 4 * 4.5, 0, 7); c.fill()
+      c.beginPath(); c.arc(r() * w, r() * h, .4 + r() ** 5 * 3.5, 0, 7); c.fill()
     }
+    const px = (x: number) => (x / (WIDE + LIP) + .5) * w, pz = (z: number) => (z / (DEEP + LIP) + .5) * h
+    // The shade and held damp under each pipe run, which no light on the roof reaches.
+    c.lineCap = 'round'
+    for (const run of PIPES_ON_TOP) for (const [wide, dark] of [[.085, .1], [.05, .14], [.028, .2]]) {
+      c.strokeStyle = `rgba(34,28,18,${dark})`; c.lineWidth = wide * per
+      c.beginPath(); for (const [x, z] of run) c.lineTo(px(x), pz(z)); c.stroke()
+    }
+    // Rust washed off the iron wherever it meets the cement, trailing toward the front.
+    for (const [x, z, size] of RUST_FEET) {
+      halo(c, px(x), pz(z), size * per, size * per * .8, '128,70,28', .6)
+      for (let i = 0; i < 6; i++) halo(c, px(x + (r() - .5) * size), pz(z + size * (.4 + r())), (.006 + r() * .012) * per, (.02 + r() * .05) * per, '132,76,32', .3 + r() * .25)
+    }
+    // Dirt caught round the hatch curb and under the sacking.
+    halo(c, px(.48), pz(-.23), .42 * per, .34 * per, '58,46,28', .5)
+    halo(c, px(.55), pz(.2), .34 * per, .23 * per, '50,40,24', .4)
   })
+}
+
+// The raw inside of the cast, dulled by weather: grey paste with its stones.
+function brokenCement() {
+  const skin = skinMaps(64, 64, (i, j) => {
+    const stone = smooth(noise(i * .22, j * .22), .58, .66), grit = noise(i * .8 + 3, j * .8) - .5
+    return [[118, 110, 94].map((v, n) => (v + ([150, 140, 122][n] - v) * stone) * (1 + grit * .4)), 100 + stone * 100 + grit * 80]
+  }, () => {})
+  for (const map of [skin.map!, skin.bumpMap!]) map.repeat.set(30, 3)
+  return skin
 }
 
 // A block with rounded, chipped and slightly crooked sides, its foot flared into a mortar fillet if asked.
 // The walls share one picture and the top has its own. 'band' is the slice of the wall picture the sides use.
 function cast(wide: number, high: number, deep: number, round: number, lumpy: number, wall: T.Material, top: T.Material,
-  { fillet = 0, band = [0, 1], underside = true } = {}) {
+  { fillet = 0, band = [0, 1], underside = true, broken = undefined as T.Vector3 | undefined, raw = top } = {}) {
   const geo = new T.BoxGeometry(wide, high, deep, 72, Math.max(4, Math.round(high * 36)), 40)
   const at = geo.attributes.position, uv = geo.attributes.uv, way = geo.attributes.normal, index = geo.index!
   const p = new T.Vector3(), core = new T.Vector3(), out = new T.Vector3()
+  const fresh = new Set<number>()
   const inner = new T.Vector3(wide / 2 - round, high / 2 - round, deep / 2 - round)
   for (let i = 0; i < at.count; i++) {
     p.fromBufferAttribute(at, i)
@@ -152,6 +208,12 @@ function cast(wide: number, high: number, deep: number, round: number, lumpy: nu
     const wobble = (fbm(p.x * 6 + p.y * 3, p.z * 6 - p.y * 5) - .5) * lumpy
     const chip = arris ? Math.max(0, noise(p.x * 23 + p.y * 17, p.z * 23 + p.y * 11) - .62) * round * 1.3 : 0
     p.copy(core).addScaledVector(out, round + wobble - chip)
+    // A corner knocked off long ago: what stood past a slanting face is gone, and the face left is rough.
+    if (broken) {
+      const inward = broken.clone().setY(0).normalize().negate()
+      const past = .15 + (noise(p.y * 70 + p.x * 34, p.z * 34) - .5) * .06 - p.clone().sub(broken).setY(0).dot(inward)
+      if (past > 0 && p.distanceTo(broken) < .3) { p.addScaledVector(inward, past); fresh.add(i) }
+    }
     if (fillet) {
       const flare = Math.max(0, 1 - (p.y + high / 2) / fillet) ** 2 * fillet * .4
       p.x += out.x * flare; p.z += out.z * flare
@@ -172,28 +234,80 @@ function cast(wide: number, high: number, deep: number, round: number, lumpy: nu
   for (const [faces, material] of [[[0, 1, 4, 5], wall], [underside ? [2, 3] : [2], top]] as const) {
     const part = new T.BufferGeometry()
     for (const [name, values] of Object.entries(geo.attributes)) part.setAttribute(name, values.clone())
-    const list: number[] = []
-    for (const f of faces) for (let i = geo.groups[f].start; i < geo.groups[f].start + geo.groups[f].count; i++) list.push(index.getX(i))
-    part.setIndex(list)
-    const m = new T.Mesh(part, material)
-    m.castShadow = m.receiveShadow = true
-    all.add(m)
+    // Where the corner broke away, the stones of the mix show.
+    const whole: number[] = [], cut: number[] = []
+    for (const f of faces) for (let i = geo.groups[f].start; i < geo.groups[f].start + geo.groups[f].count; i += 3) {
+      const corners = [0, 1, 2].map(k => index.getX(i + k))
+      ;(corners.filter(c => fresh.has(c)).length > 1 ? cut : whole).push(...corners)
+    }
+    for (const [list, finish] of [[whole, material], [cut, raw]] as const) {
+      if (!list.length) continue
+      const piece = part.clone()
+      piece.setIndex(list)
+      const m = new T.Mesh(piece, finish)
+      m.castShadow = m.receiveShadow = true
+      all.add(m)
+    }
   }
   return all
 }
 
-// Iron and zinc that have stood in the weather: a base tone, pits, blooms of rust and a few bare spots.
-function metalSkin(seed: number, base: string, marks: string[], count: number, roughness: number, metalness: number) {
-  const map = canvasMap(256, 256, c => {
-    const r = random(seed)
-    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < count; i++) {
-      c.fillStyle = marks[i % marks.length]
-      const x = r() * 256, y = r() * 256, s = .5 + r() ** 5 * 13
-      for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + (r() - .5) * s * 1.6, y + (r() - .5) * s * 1.6, s * (.25 + r() * .5), 0, 7); c.fill() }
-    }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .6, roughness, metalness })
+// Iron and zinc that have stood in the weather: rust creeps over the old coat in ragged fields, flaked and pitted.
+// The picture repeats without a join, so the noise is read round two circles.
+function metalSkin(seed: number, coat: number[], rust: number[], cover: number, roughness: number, metalness: number) {
+  const size = 256
+  // Noise that comes round again after one picture: the lattice wraps at the number of cells.
+  const cells = (u: number, v: number, f: number, key: number) => {
+    const x = u * f, y = v * f, a = Math.floor(x), b = Math.floor(y), s = x - a, t = y - b
+    const at = (i: number, k: number) => noise((i % f) + key * 17, (k % f) + seed)
+    const sx = s * s * (3 - 2 * s), ty = t * t * (3 - 2 * t)
+    const low = at(a, b) + (at(a + 1, b) - at(a, b)) * sx, high = at(a, b + 1) + (at(a + 1, b + 1) - at(a, b + 1)) * sx
+    return low + (high - low) * ty
+  }
+  const loop = (u: number, v: number, f: number, key = 0) =>
+    cells(u, v, f, key) * .55 + cells(u, v, f * 2, key + 1) * .29 + cells(u, v, f * 5, key + 2) * .16
+  const skin = skinMaps(size, size, (i, j) => {
+    const u = i / size, v = j / size, speck = noise(i * .9 + seed, j * .9) - .5
+    const field = loop(u, v, 5) + (loop(u, v, 23, 3) - .5) * .6
+    const bare = smooth(field, .5 - cover * .12 - .06, .5 - cover * .12 + .05)
+    const old = smooth(loop(u, v, 9, 6), .5, .66), pale = smooth(loop(u, v, 13, 9), .55, .67)
+    const c = coat.map((t, n) => {
+      // A thin brown bloom spreads ahead of the rust itself.
+      t += pale * 16 * (1 - bare)
+      t += (rust[n] * 1.1 - t) * smooth(field, .4 - cover * .12, .56 - cover * .12) * .3
+      const red = rust[n] + ([62, 40, 26][n] - rust[n]) * old
+      return (t + (red - t) * bare) * (1 + speck * .26)
+    })
+    return [c, 128 + bare * 26 + (loop(u, v, 31, 12) - .5) * 80 * (.3 + bare) + speck * 30]
+  }, () => {})
+  skin.roughness = roughness
+  skin.metalness = metalness
+  skin.bumpScale = 1.2
+  return skin
+}
+
+// A screwed socket: a thick sleeve with a bead at each mouth, turned on the Y axis, its picture kept to size.
+function socket(radius: number, long: number) {
+  const h = long / 2, outer = radius * 1.2, bead = radius * 1.32
+  const profile = [[radius * .9, -h], [bead, -h], [bead, -h * .62], [outer, -h * .5], [outer, h * .5], [bead, h * .62], [bead, h], [radius * .9, h]]
+  const geo = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 18).toNonIndexed()
+  geo.computeVertexNormals()
+  const uv = geo.attributes.uv, at = geo.attributes.position
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.PI * 2 * outer / .2, at.getY(i) / .2)
+  return geo
+}
+
+// Coarse jute: uneven threads over and under, thin places, a bleached and dirtied face.
+function jute() {
+  return skinMaps(256, 176, (i, j) => {
+    const warp = i / 4.4 + (noise(i * .03, j * .06) - .5) * 2.4, weft = j / 4.4 + (noise(i * .05 + 9, j * .03) - .5) * 2.4
+    const over = (Math.floor(warp) + Math.floor(weft)) & 1
+    const along = over ? warp : weft, thread = Math.sin((along - Math.floor(along)) * Math.PI)
+    const slub = noise(over ? Math.floor(warp) * 7.3 : i * .09, over ? j * .09 : Math.floor(weft) * 7.3)
+    const dirt = smooth(fbm(i * .022, j * .022), .45, .65)
+    const k = (.66 + thread * .38 + (slub - .5) * .4 + (noise(i * .7, j * .7) - .5) * .22) * (1 - dirt * .2)
+    return [[150, 127, 90].map(v => v * k), 90 + thread * 90 + slub * 30]
+  }, () => {})
 }
 
 export function tankTop(seed = 515) {
@@ -206,15 +320,15 @@ export function tankTop(seed = 515) {
     return m
   }
   const wall = walls(seed), top = capTop(seed + 2)
-  const block = cast(WIDE, HIGH, DEEP, .022, .012, wall, wall, { fillet: .07, underside: false })
+  const block = cast(WIDE, HIGH, DEEP, .022, .012, wall, top, { fillet: .07, underside: false })
   block.position.y = HIGH / 2
-  const cap = cast(WIDE + LIP, .062, DEEP + LIP, .016, .006, wall, top, { band: [.62, .74] })
+  const cap = cast(WIDE + LIP, .062, DEEP + LIP, .016, .006, wall, top, { band: [.62, .74], broken: new T.Vector3(-(WIDE + LIP) / 2, .031, (DEEP + LIP) / 2), raw: brokenCement() })
   cap.position.y = HIGH + .02
   all.add(block, cap)
   const y = HIGH + .053
 
   // The hatch: a low cement curb with the iron plate bolted on it.
-  const iron = metalSkin(44, '#553a2a', ['rgba(132,66,30,.4)', 'rgba(36,22,15,.45)', 'rgba(150,96,56,.25)', 'rgba(94,98,88,.45)'], 500, .7, .25)
+  const iron = metalSkin(44, [86, 84, 74], [106, 62, 34], .65, .72, .25)
   const lid = new T.Group()
   const curb = new T.Mesh(new RoundedBoxGeometry(.58, .03, .46, 2, .008), top)
   curb.position.y = -.002
@@ -231,33 +345,54 @@ export function tankTop(seed = 515) {
   lid.position.set(.48, y + .006, -.23); lid.rotation.y = .06
   all.add(lid)
 
-  // Beans spread on a square of sacking, heaped in the middle and strays all round it.
-  const hessian = canvasMap(256, 256, c => {
-    const s = random(9)
-    c.fillStyle = '#8b7450'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 256; i += 5) { c.fillStyle = 'rgba(46,34,18,.55)'; c.fillRect(i, 0, 2, 256); c.fillRect(0, i, 256, 2) }
-    for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(40,28,14,.3)' : 'rgba(220,200,160,.25)'; c.fillRect(s() * 256, s() * 256, 2 + s() * 14, 1.5) }
-  })
-  const cloth = new T.PlaneGeometry(.52, .34, 28, 20).rotateX(-Math.PI / 2), p = cloth.attributes.position
+  // Beans spread on a square of sacking, heaped unevenly, a few strayed off it.
+  const cloth = new T.PlaneGeometry(.52, .34, 40, 28).rotateX(-Math.PI / 2), p = cloth.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), edge = Math.max(Math.abs(x) / .26, Math.abs(z) / .17)
-    p.setXYZ(i, x * (1 + (noise(z * 19, 3) - .5) * .09 * edge), Math.max(0, noise(x * 14, z * 14) - .45) * .02 * edge, z * (1 + (noise(x * 19, 7) - .5) * .1 * edge))
+    const crease = Math.max(0, noise(x * 17 + z * 9, z * 5 - x * 3) - .55) * .016
+    p.setXYZ(i, x * (1 + (noise(z * 19, 3) - .5) * .12 * edge), crease + Math.max(0, noise(x * 14, z * 14) - .45) * .016 * edge, z * (1 + (noise(x * 19, 7) - .5) * .14 * edge))
   }
   cloth.computeVertexNormals()
-  solid(cloth, new T.MeshStandardMaterial({ map: hessian, roughness: .95, side: T.DoubleSide }), .55, y + .002, .2).rotation.y = -.06
-  const count = 900
-  const bean = new T.InstancedMesh(new T.SphereGeometry(.0085, 8, 6).scale(1.35, .8, 1), new T.MeshStandardMaterial({ roughness: .42 }), count)
+  const sack = jute()
+  sack.side = T.DoubleSide
+  const sacking = solid(cloth, sack, .55, y + .002, .2)
+  sacking.rotation.y = -.06
+  // Threads pulled out of its raw edges.
+  const thread = new T.MeshStandardMaterial({ color: '#8a7652', roughness: .95 })
+  for (let i = 0; i < 90; i++) {
+    const side = i % 4, t = r() - .5, long = .006 + r() * r() * .024, lean = (r() - .5) * .012
+    const ex = side < 2 ? (side ? 1 : -1) * .256 : t * .5, ez = side < 2 ? t * .32 : (side === 2 ? 1 : -1) * .167
+    const dx = side < 2 ? Math.sign(ex) : 0, dz = side < 2 ? 0 : Math.sign(ez)
+    wire(sacking, [[ex, .0012, ez], [ex + dx * long * .6 + dz * lean, .0009, ez + dz * long * .6 + dx * lean], [ex + dx * long, .0006, ez + dz * long]], .0006, thread)
+  }
+  // Each bean is a little flattened, with the pale scar down one side.
+  const seed3 = new T.SphereGeometry(.0078, 10, 8).scale(1.22, .86, 1)
+  const shade: number[] = [], sp = seed3.attributes.position
+  for (let i = 0; i < sp.count; i++) {
+    const scar = sp.getZ(i) > .0062 && Math.abs(sp.getX(i)) < .006
+    shade.push(...(scar ? [.45, .34, .22] : [1, 1, 1]))
+  }
+  seed3.setAttribute('color', new T.Float32BufferAttribute(shade, 3))
+  const count = 950
+  const bean = new T.InstancedMesh(seed3, new T.MeshStandardMaterial({ roughness: .66, vertexColors: true }), count)
   const at = new T.Object3D(), tint = new T.Color()
+  const tones = ['#b69a5c', '#c5ab70', '#a3844a', '#cdb782', '#93763f', '#b0a064']
   for (let i = 0; i < count; i++) {
-    const a = r() * 6.3, far = i < count - 45 ? Math.sqrt(r()) : 1 + r() * .9
+    const a = r() * 6.3, strayed = i >= count - 55
+    // The heap's edge wanders, as a hand left it.
+    const reach = .62 + noise(Math.cos(a) * 2.3 + 4, Math.sin(a) * 2.3) * .8
+    const far = strayed ? 1 + r() * .8 : Math.sqrt(r())
     // Strays stop short of the pipes and the hatch.
-    at.position.set(.55 + Math.cos(a) * far * .2, y + .009 + Math.max(0, 1 - far * far) * r() * .034, T.MathUtils.clamp(.2 + Math.sin(a) * far * .12, .06, .365))
-    at.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
+    at.position.set(Math.min(.9, .55 + Math.cos(a) * far * .2 * reach), y + .0095 + (strayed ? 0 : Math.max(0, 1 - far * far) * r() * .032),
+      T.MathUtils.clamp(.2 + Math.sin(a) * far * .12 * reach, .06, .365))
+    at.rotation.set((r() - .5) * 1.4, r() * 6.3, (r() - .5) * 1.4)
+    at.scale.setScalar(.78 + r() * .34)
     at.updateMatrix()
     bean.setMatrixAt(i, at.matrix)
-    bean.setColorAt(i, tint.set(['#c79b42', '#dcb862', '#a87c30', '#e6c87a', '#7c5a24'][i % 17 === 0 ? 4 : i % 4]))
+    // A few are split, mouldy or dried brown.
+    bean.setColorAt(i, tint.set(r() < .05 ? '#5e4a2a' : tones[Math.floor(r() * tones.length)]))
   }
-  bean.castShadow = true
+  bean.castShadow = bean.receiveShadow = true
   all.add(bean)
 
   // Flakes of fallen render and torn paper, each a ragged outline of its own.
@@ -280,19 +415,47 @@ export function tankTop(seed = 515) {
     all.add(s)
   }
 
-  // A coil of blue nylon cord lying between the pipes, its tail trailing over the front.
-  const blue = new T.MeshStandardMaterial({ color: '#35699c', roughness: .55 })
-  const coil: [number, number, number][] = []
-  for (let i = 0; i <= 56; i++) {
-    const a = i / 56 * Math.PI * 8, far = .085 + Math.sin(i * 1.7) * .014
-    coil.push([-.42 + Math.cos(a) * far * 1.15, y + .007 + i * .0003, .17 + Math.sin(a) * far])
+  // A coil of blue nylon cord dropped between the pipes, its tail trailing over the front and frayed at the end.
+  const lay = canvasMap(64, 64, c => {
+    c.fillStyle = '#3f6890'; c.fillRect(0, 0, 64, 64)
+    c.lineWidth = 7
+    for (let i = -64; i < 128; i += 16) {
+      c.strokeStyle = 'rgba(14,26,44,.45)'; c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 32, 64); c.stroke()
+      c.strokeStyle = 'rgba(170,192,206,.18)'; c.beginPath(); c.moveTo(i + 8, 0); c.lineTo(i + 40, 64); c.stroke()
+    }
+    const s = random(17)
+    for (let i = 0; i < 130; i++) { c.fillStyle = 'rgba(70,62,46,.4)'; c.fillRect(s() * 64, s() * 64, 1 + s() * 5, 1 + s() * 3) }
+  })
+  const blue = new T.MeshStandardMaterial({ map: lay, bumpMap: lay, bumpScale: .6, roughness: .72 })
+  const rope = (points: [number, number, number][], radius: number) => {
+    const path = new T.CatmullRomCurve3(points.map(q => new T.Vector3(...q)))
+    const tube = new T.TubeGeometry(path, points.length * 8, radius, 8), uv = tube.attributes.uv, long = path.getLength()
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * long / .03)
+    solid(tube, blue, 0, 0, 0)
   }
-  wire(all, [...coil, [-.34, y + .02, .3], [-.42, y + .009, .43], [-.44, y + .009, .53], [-.44, y + .006, .568], [-.44, y - .03, .578],
-    [-.44, y - .08, .572], [-.43, .24, .545], [-.46, .03, .6], [-.52, .01, .68]], .0065, blue)
+  const coil: [number, number, number][] = []
+  for (let i = 0; i <= 52; i++) {
+    const a = i / 10.6 * Math.PI * 2, loop = Math.floor(i / 10.6)
+    const far = .072 + noise(i * .31, 5) * .05, cx = -.42 + (noise(loop * 3.7, 1) - .5) * .09, cz = .15 + (noise(loop * 5.1, 8) - .5) * .06
+    coil.push([cx + Math.cos(a) * far * 1.15, y + .0065 + loop * .0026 + noise(i * .8, 2) * .006, cz + Math.sin(a) * far])
+  }
+  rope([...coil, [-.34, y + .02, .3], [-.42, y + .009, .43], [-.44, y + .009, .53], [-.44, y + .006, .568], [-.44, y - .03, .578],
+    [-.44, y - .08, .572], [-.43, .24, .545], [-.455, .05, .59], [-.5, .008, .66], [-.55, .008, .69]], .006)
+  const fray = new T.MeshStandardMaterial({ color: '#5a7894', roughness: .8 })
+  for (let i = 0; i < 9; i++) {
+    const a = 2.7 + (i - 4) * .14 + r() * .1, long = .014 + r() * .02
+    wire(all, [[-.55, .008, .69], [-.55 + Math.cos(a) * long * .6, .005, .69 + Math.sin(a) * long * .6], [-.55 + Math.cos(a) * long, .002, .69 + Math.sin(a) * long]], .0011, fray)
+  }
 
   // Galvanised pipes with rounded bends, sockets and clips, rust at every joint. Both ends run down to the deck.
-  const zinc = metalSkin(61, '#777b7a', ['rgba(170,172,164,.3)', 'rgba(78,80,76,.35)', 'rgba(128,74,36,.4)', 'rgba(60,44,30,.3)'], 420, .7, .4)
-  const brown = metalSkin(62, '#5c3a24', ['rgba(134,72,32,.5)', 'rgba(38,22,14,.45)', 'rgba(108,108,100,.35)'], 500, .75, .2)
+  const zinc = metalSkin(61, [126, 130, 126], [112, 70, 42], -.75, .6, .45)
+  const brown = metalSkin(62, [100, 94, 82], [102, 62, 36], .95, .8, .2)
+  const fitting = (from: T.Vector3, to: T.Vector3, radius: number) => {
+    const way = to.clone().sub(from)
+    const m = solid(socket(radius, way.length()), brown, 0, 0, 0)
+    m.position.copy(from).addScaledVector(way, .5)
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize())
+  }
   const pipe = (points: [number, number, number][], radius: number, material: T.Material, bend = .05) => {
     const path = new T.CurvePath<T.Vector3>(), v = points.map(q => new T.Vector3(...q))
     let from = v[0]
@@ -306,12 +469,12 @@ export function tankTop(seed = 515) {
       // Sockets on the square elbows only; a shallow hop is bent cold.
       if (bend >= .05) for (const end of [a, from]) {
         const way = v[i].clone().sub(end).normalize().multiplyScalar(.013)
-        rod(all, end.clone().sub(way).toArray() as [number, number, number], end.clone().add(way).toArray() as [number, number, number], radius * 1.2, brown, 14)
+        fitting(end.clone().sub(way), end.clone().add(way), radius)
       }
     }
-    const tube = new T.TubeGeometry(path, 160, radius, 14), uv = tube.attributes.uv, long = path.getLength()
+    const tube = new T.TubeGeometry(path, 200, radius, 18), uv = tube.attributes.uv, long = path.getLength()
     // The skin keeps its true size along the run.
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * long / .25)
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * long / .2, uv.getY(i) * Math.PI * 2 * radius / .2)
     solid(tube, material, 0, 0, 0)
   }
   const front = DEEP / 2 + .07, side = WIDE / 2 + .08, over = y + .022, small = y + .013
@@ -322,16 +485,16 @@ export function tankTop(seed = 515) {
   // Where pipes meet the deck, the tank top or each other: collars and a tee.
   const fit = (x: number, from: number, to: number, z: number, radius: number) => rod(all, [x, from, z], [x, to, z], radius, brown, 14)
   fit(-side, .002, .022, -.14, .034); fit(side, .002, .022, front, .034); fit(.02, .002, .022, front, .03); fit(.14, y - .006, small + .017, -.38, .018); fit(-.62, .002, .024, front + .02, .02)
-  rod(all, [.02, over, .37], [.02, over, .43], .027, brown, 14)
+  fitting(new T.Vector3(.02, over, .365), new T.Vector3(.02, over, .435), .022)
   // Stand-off straps hold the riser to the wall.
   for (const h of [.13, .45]) {
     rod(all, [.02, h, DEEP / 2 - .008], [.02, h, front - .014], .007, brown, 8)
     fit(.02, h - .009, h + .009, front, .022)
   }
   // Stop valve with a red wheel on the riser.
-  rod(all, [.02, .24, front], [.02, .32, front], .03, brown, 14)
+  fitting(new T.Vector3(.02, .235, front), new T.Vector3(.02, .325, front), .024)
   rod(all, [.02, .28, front], [.02, .28, front + .06], .009, zinc, 8)
-  const red = metalSkin(63, '#74281c', ['rgba(70,36,20,.6)', 'rgba(150,96,60,.3)'], 260, .65, .15)
+  const red = metalSkin(63, [128, 44, 32], [92, 48, 28], .1, .6, .15)
   solid(new T.TorusGeometry(.042, .007, 10, 32), red, .02, .28, front + .062)
   for (const a of [0, Math.PI / 2]) rod(all, [.02 - Math.cos(a) * .042, .28 - Math.sin(a) * .042, front + .062], [.02 + Math.cos(a) * .042, .28 + Math.sin(a) * .042, front + .062], .005, red, 8)
   // The overflow spout high on the front, dark inside.
@@ -347,9 +510,53 @@ export function tankTop(seed = 515) {
     fit(-.45, y - .002, y + .005, -.14 + s * .034, .009)
   }
   // A washing line strung between two iron stakes set in the top, clear of everything under it.
-  const line = new T.MeshStandardMaterial({ color: '#8a867c', roughness: .6 })
+  const line = new T.MeshStandardMaterial({ color: '#77705f', roughness: .85 })
   fit(-.93, y - .006, y + .25, .2, .008); fit(.93, y - .006, y + .21, .3, .008)
-  wire(all, [[-.93, y + .244, .2], [-.6, y + .16, .19], [-.15, y + .125, .18], [.4, y + .14, .23], [.93, y + .204, .3]], .0028, line)
+  wire(all, [[-.93, y + .244, .2], [-.6, y + .16, .19], [-.15, y + .125, .18], [.4, y + .14, .23], [.93, y + .204, .3]], .0022, line)
+  for (const [x, high, z] of [[-.93, .244, .2], [.93, .204, .3]]) {
+    // Three tight turns and two loose ends.
+    wire(all, Array.from({ length: 25 }, (_, i): [number, number, number] => [x + Math.cos(i * .785) * .0105, y + high - .007 + i * .0005, z + Math.sin(i * .785) * .0105]), .0022, line)
+    for (const s of [-1, 1]) wire(all, [[x, y + high, z + .011], [x + s * .012, y + high - .018, z + .018], [x + s * .017, y + high - .05, z + .016]], .0014, line)
+  }
+  // What broke off the corner lies on the deck below it, trodden small.
+  const rubble = [new T.MeshStandardMaterial({ color: '#6b6557', roughness: .97, flatShading: true }),
+    new T.MeshStandardMaterial({ color: '#847d6e', roughness: .96, flatShading: true })]
+  for (let i = 0; i < 26; i++) {
+    const size = .004 + r() ** 4 * .03
+    const geo = new T.DodecahedronGeometry(size, 0), corner = geo.attributes.position
+    for (let k = 0; k < corner.count; k++) {
+      const x = corner.getX(k), h = corner.getY(k), z = corner.getZ(k), pull = .5 + noise(x * 310 + i * 7, (z + h) * 310) * 1.1
+      corner.setXYZ(k, x * pull * 1.3, h * pull * .45, z * pull)
+    }
+    geo.computeVertexNormals()
+    geo.computeBoundingBox()
+    // Each rests just clear of the deck.
+    solid(geo, rubble[i % 2], -WIDE / 2 - .09 + r() * .34, .001 - geo.boundingBox!.min.y, DEEP / 2 + .09 + r() * r() * .28).rotation.y = r() * 6
+  }
+  joinByMaterial(all)
   all.add(contact(WIDE * 1.2, DEEP * 1.35, .7, [0, .004, 0]))
   return all
+}
+
+// The tank is left out of the scene's batching, so its many small parts are joined here: one mesh per material.
+function joinByMaterial(all: T.Group) {
+  all.updateMatrixWorld(true)
+  const sets = new Map<T.Material, T.Mesh[]>()
+  all.traverse(o => {
+    const m = o as T.Mesh & { isInstancedMesh?: boolean }
+    if (!m.isMesh || m.isInstancedMesh || Array.isArray(m.material) || m.material.transparent || m.geometry.attributes.color) return
+    sets.set(m.material, [...sets.get(m.material) ?? [], m])
+  })
+  for (const [material, meshes] of sets) {
+    if (meshes.length < 2) continue
+    const geos = meshes.map(m => {
+      const from = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, geo = new T.BufferGeometry()
+      for (const name of ['position', 'normal', 'uv']) geo.setAttribute(name, from.attributes[name].clone())
+      return geo.applyMatrix4(m.matrixWorld)
+    })
+    const one = new T.Mesh(mergeGeometries(geos), material)
+    one.castShadow = one.receiveShadow = true
+    for (const m of meshes) m.removeFromParent()
+    all.add(one)
+  }
 }

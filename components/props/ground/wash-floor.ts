@@ -2,20 +2,33 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { lightGraphics } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
-import { dots, fbm, grit, lampSmears, lump, noise, puddle } from './index'
+import { dots, fbm, grit, lampSmears, lump, noise } from './index'
 
-// The wash place under the taps (P27): small wet mosaic setts, each one laid and domed, in a sunk cement
-// bed with a broken patch of repair, a worn cast kerb along the front and a round floor gully.
+// The wash place under the taps (P27): small wet mosaic setts, flat-faced with eased arrises, bedded by
+// the sheet so that each square of them sits a little out of true with the next, in a dirt-filled bed with a
+// broken patch of repair, a worn cast kerb along the front and a round floor gully with water lying about it.
 // Metres, floor at y = 0, front toward -Z, wall toward +Z.
 
-const PITCH = .032
-const BED = .0012, CROWN = .0046 // heights of the cement bed and of a sett's face
+const PITCH = .027, SHEET = 11 // one sett with its joint; setts along the side of a paper-faced sheet
+const BED = .0012, CROWN = .0034 // heights of the cement bed and of a sett's face
+const WATER = .0041 // the level of the standing water, just over the faces
 
 type At = [number, number]
 type Floor = { wide: number, long: number, drain: At, cut: number, patch: At }
 
+// How wet the floor is at a place, 0 dry to 1 under water: round the gully, along the run down from the
+// taps, and in a few low places. The stains, the gloss and the standing water all follow it.
+function wetness({ wide, long, drain }: Floor, seed: number, x: number, z: number) {
+  const near = 1 - Math.min(1, Math.hypot(x - drain[0], z - drain[1]) / .42)
+  const ax = wide * .3 - drain[0], az = long * .3 - drain[1]
+  const t = T.MathUtils.clamp(((x - drain[0]) * ax + (z - drain[1]) * az) / (ax * ax + az * az), 0, 1)
+  const run = 1 - Math.min(1, Math.hypot(x - drain[0] - ax * t, z - drain[1] - az * t) / .2)
+  return T.MathUtils.smoothstep(fbm(x * 4.2 + seed, z * 5.5) + near * .2 + run * .14, .5, .7)
+}
+
 // What has gathered on the floor, painted once over setts and cement alike: canvas top is the front (-Z).
-function grime({ wide, long, drain, cut }: Floor, seed: number) {
+function grime(floor: Floor, seed: number) {
+  const { wide, long, drain, cut } = floor
   const w = 1536, h = Math.round(w * long / wide), k = w / wide
   const r = random(seed), px = (drain[0] / wide + .5) * w, py = (drain[1] / long + .5) * h
   const blot = (c: CanvasRenderingContext2D, x: number, y: number, far: number, tone: string, a: number) => {
@@ -25,7 +38,7 @@ function grime({ wide, long, drain, cut }: Floor, seed: number) {
   }
   const colour = canvasMap(w, h, c => {
     c.fillStyle = '#fff'; c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 90; i++) blot(c, r() * w, r() * h, 20 + r() * 90, '86,66,34', .18 + r() * .22)
+    for (let i = 0; i < 90; i++) blot(c, r() * w, r() * h, 20 + r() * 90, '86,66,34', .1 + r() * .14)
     // Black-green slime in the angle of the wall, and silt banked behind the kerb.
     for (let i = 0; i < 110; i++) blot(c, r() * w, h - r() * r() * h * .28, 10 + r() * 46, '22,34,12', .25 + r() * .35)
     for (let i = 0; i < 70; i++) blot(c, r() * w, r() * r() * h * .12, 6 + r() * 26, '42,30,14', .4 + r() * .35)
@@ -43,25 +56,49 @@ function grime({ wide, long, drain, cut }: Floor, seed: number) {
       for (let i = 1; i <= 16; i++) c.lineTo(T.MathUtils.lerp(px - .46 * k, px, i / 16) + (step() - .5) * 34 * (i < 16 ? 1 : 0), T.MathUtils.lerp(h, py, (i / 16) ** 1.3) + (step() - .5) * 26)
       c.stroke()
     }
-    // Specks, hairs and crazing in the glaze.
-    for (let i = 0; i < 5200; i++) { c.fillStyle = i % 6 ? `rgba(34,24,10,${.2 + r() * .5})` : 'rgba(255,250,230,.55)'; c.fillRect(r() * w, r() * h, 1 + r() * r() * 3, 1 + r() * r() * 3) }
-    c.lineWidth = .8
-    for (let i = 0; i < 420; i++) {
+    // Rust run out from under the old iron along the wall, and lime dried in streaks on the way to the gully.
+    for (let i = 0; i < 26; i++) {
+      let x = r() * w, y = h - r() * .12 * k
+      const far = 2 + r() * 7
+      for (let n = 0; n < 14; n++) blot(c, x += (r() - .5) * 9, y -= r() * 9, far * (1 - n / 18), '128,62,20', .16)
+    }
+    for (let i = 0; i < 46; i++) {
+      const t = r(), x = T.MathUtils.lerp(.8 * w, px, t) + (r() - .5) * 90, y = T.MathUtils.lerp(.8 * h, py, t) + (r() - .5) * 60
+      c.save(); c.translate(x, y); c.rotate(Math.atan2(py - .8 * h, px - .8 * w)); c.scale(3.4, 1)
+      blot(c, 0, 0, 3 + r() * 7, '214,208,184', .1 + r() * .18)
+      c.restore()
+    }
+    // Grit trodden into the glaze and a few hairline cracks in single setts.
+    for (let i = 0; i < 7000; i++) { c.fillStyle = i % 7 ? `rgba(34,24,10,${.15 + r() * .4})` : 'rgba(255,250,230,.4)'; c.fillRect(r() * w, r() * h, .6 + r() * r() * 2, .6 + r() * r() * 2) }
+    c.lineWidth = .7
+    for (let i = 0; i < 110; i++) {
       let x = r() * w, y = r() * h
-      c.strokeStyle = i % 9 ? `rgba(52,38,16,${.2 + r() * .3})` : 'rgba(14,10,6,.7)'
+      const a = r() * 7
+      c.strokeStyle = `rgba(40,28,12,${.2 + r() * .35})`
       c.beginPath(); c.moveTo(x, y)
-      for (let n = 0; n < 3; n++) c.lineTo(x += (r() - .5) * 18, y += (r() - .5) * 18)
+      for (let n = 0; n < 4; n++) c.lineTo(x += Math.cos(a) * 4 + (r() - .5) * 3, y += Math.sin(a) * 4 + (r() - .5) * 3)
       c.stroke()
     }
+    // Wet glaze and joints read a shade deeper than dry, with a faint tide line where a pool has drawn back.
+    const sw = 384, sh = Math.round(sw * long / wide), soaked = document.createElement('canvas')
+    soaked.width = sw; soaked.height = sh
+    const s = soaked.getContext('2d')!, img = s.createImageData(sw, sh)
+    for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) {
+      // Canvas rows run from the front of the floor to the wall.
+      const wet = wetness(floor, seed, (i / sw - .5) * wide, (j / sh - .5) * long)
+      const tide = Math.max(0, 1 - Math.abs(wet - .08) / .07)
+      img.data.set(tide > 0 ? [96, 76, 44, Math.round(tide * 45)] : [20, 16, 8, Math.round(wet * 34)], (j * sw + i) * 4)
+    }
+    s.putImageData(img, 0, 0)
+    c.drawImage(soaked, 0, 0, w, h)
   })
   // Gloss follows the water: a sheet running to the gully, pools in the low places, matt where silt lies.
   const gloss = canvasMap(512, Math.round(512 * long / wide), c => {
     const gw = c.canvas.width, gh = c.canvas.height, img = c.createImageData(gw, gh)
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
       const x = (i / gw - .5) * wide, z = (j / gh - .5) * long
-      const near = 1 - Math.min(1, Math.hypot(x - drain[0], z - drain[1]) / .5)
-      const wet = T.MathUtils.smoothstep(fbm(x * 4 + seed, z * 5) + near * .2, .42, .62)
-      const v = 255 * T.MathUtils.lerp(.3 + .22 * noise(x * 45, z * 45), .06, wet)
+      const wet = wetness(floor, seed, x, z)
+      const v = 255 * T.MathUtils.lerp(.34 + .3 * fbm(x * 30, z * 30), .07, wet)
       img.data.set([v, v, v, 255], (j * gw + i) * 4)
     }
     c.putImageData(img, 0, 0)
@@ -73,45 +110,65 @@ function grime({ wide, long, drain, cut }: Floor, seed: number) {
 // Where the mortar repair lies: under 1 inside its ragged outline.
 const inPatch = ([px, pz]: At, x: number, z: number) => Math.hypot((x - px) / .15, (z - pz) / .11) + (fbm(x * 17, z * 17) - .5) * .9
 
-// Every sett is its own little pillow of glaze, laid by hand: rows wander, some sit low or tipped, a few
-// are chipped or gone, and those at the gully and the kerb are cut to fit.
+// Every sett is a thin square of glazed body with a flat face and an eased arris. They came stuck to paper
+// in sheets, so joints run nearly true within a sheet and step where two meet. Some sit low or tipped, a few
+// are chipped or gone, a run has been made good from another batch, and those at the gully and kerb are cut.
 function setts(floor: Floor, seed: number, kerb: At) {
   const { wide, long, drain, cut, patch } = floor
   const r = random(seed + 3)
-  const position: number[] = [], uv: number[] = [], colour: number[] = [], index: number[] = []
-  const across = lightGraphics ? [-1, -.72, .72, 1] : [-1, -.74, 0, .74, 1]
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], colour: number[] = [], index: number[] = []
+  const across = [-1, -.83, .83, 1] // the arris, then the flat face between
   const n = across.length
   const rows = Math.floor(long / PITCH), cols = Math.floor(wide / PITCH) + 1
-  const tone = new T.Color()
+  const sheets = new Map<number, { x: number, z: number, turn: number }>()
+  const sheetAt = (col: number, row: number) => {
+    const key = Math.floor(col / SHEET) * 100 + Math.floor(row / SHEET)
+    let made = sheets.get(key)
+    if (!made) {
+      const q = random(seed + 500 + key)
+      sheets.set(key, made = { x: (q() - .5) * .0052, z: (q() - .5) * .0052, turn: (q() - .5) * .024 })
+    }
+    return made
+  }
+  const tone = new T.Color(), up = new T.Vector3()
   for (let row = 0; row < rows; row++) {
-    const shift = (r() - .5) * .014
     for (let col = 0; col < cols; col++) {
-      const cx = -wide / 2 + (col + .5) * PITCH + shift + (r() - .5) * .0025
-      const cz = -long / 2 + (row + .5) * PITCH + Math.sin(cx * 4.3 + seed) * .006 + Math.sin(cx * 13 + row) * .0015 + (r() - .5) * .002
-      const half = .0138 + r() * .001, turn = (r() - .5) * .09, pick = r(), lost = r(), chip = r() < .08 ? Math.floor(r() * 4) : -1
-      const sunk = r() < .06 ? .0012 : r() * .0004, tipX = (r() - .5) * .07, tipZ = (r() - .5) * .07
+      const sheet = sheetAt(col, row)
+      // Each sheet turns about its own middle.
+      const fromX = (col % SHEET - SHEET / 2) * PITCH, fromZ = (row % SHEET - SHEET / 2) * PITCH
+      const cx = -wide / 2 + (col + .5) * PITCH + sheet.x - fromZ * sheet.turn + (r() - .5) * .0009
+      const cz = -long / 2 + (row + .5) * PITCH + sheet.z + fromX * sheet.turn + Math.sin(cx * 4.3 + seed) * .004 + (r() - .5) * .0009
+      const half = .0119 + r() * .0003, turn = -sheet.turn + (r() - .5) * .035, pick = r(), lost = r(), chip = r() < .07 ? Math.floor(r() * 4) : -1
+      const sunk = r() < .05 ? .001 : r() * .0003, tipX = (r() - .5) * .04, tipZ = (r() - .5) * .04, fire = r()
       // The open ends break up raggedly; a few have lifted elsewhere.
       const fromEnd = wide / 2 - Math.abs(cx)
-      if (lost < .012 || (fromEnd < .09 && lost < .55 * (1 - fromEnd / .09)) || cx - half < -wide / 2 || cx + half > wide / 2) continue
+      if (lost < .008 || (fromEnd < .09 && lost < .55 * (1 - fromEnd / .09)) || cx - half < -wide / 2 || cx + half > wide / 2 || cz + half > long / 2) continue
       if (Math.hypot(cx - drain[0], cz - drain[1]) < cut + .006 || inPatch(patch, cx, cz) < 1) continue
-      tone.set(pick > .94 ? '#5d7568' : pick > .86 ? '#e6dcb6' : pick < .08 ? '#86603a' : pick < .4 ? '#b39b66' : '#c9b37c').multiplyScalar(.82 + r() * .3)
+      // Mostly one cream body, its firing uneven; ochre, grey-green and brown ones shot through it.
+      tone.set(pick > .955 ? '#697a68' : pick > .9 ? '#8c6a44' : pick > .76 ? '#b09762' : '#c4b48a').multiplyScalar(.9 + fire * .18)
+      if (Math.hypot((cx - wide * .12) / .13, (cz - long * .2) / .09) < .7 + fire * .6) tone.set('#a9b09a').multiplyScalar(.9 + fire * .15)
       const base = position.length / 3, cos = Math.cos(turn), sin = Math.sin(turn)
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const rim = i === 0 || j === 0 || i === n - 1 || j === n - 1
         let u = across[i] * half, v = across[j] * half
         const corner = (i === 0 || i === n - 1) && (j === 0 || j === n - 1)
-        if (corner) { u *= .86; v *= .86 }
+        if (corner) { u *= .93; v *= .93 }
         const chipped = chip >= 0 && i > n / 2 === chip % 2 > 0 && j > n / 2 === chip > 1
-        if (chipped && corner) { u *= .55; v *= .55 }
+        if (chipped && corner) { u *= .6; v *= .6 }
         let x = cx + u * cos - v * sin, z = cz + u * sin + v * cos
         const far = Math.hypot(x - drain[0], z - drain[1])
         if (far < cut) { x = drain[0] + (x - drain[0]) * cut / far; z = drain[1] + (z - drain[1]) * cut / far }
         if (x > kerb[0] - .004 && x < kerb[1] + .004) z = Math.max(z, -long / 2 + .023)
-        const y = rim ? BED : CROWN - sunk + u * tipX * .5 + v * tipZ * .5 + (i === 2 && j === 2 && n === 5 ? .0004 : 0) - (chipped ? .0012 : 0)
+        const y = rim ? BED : CROWN - sunk + u * tipX * .5 + v * tipZ * .5 - (chipped ? .0009 : 0)
         position.push(x, y, z)
+        // The face is left flat to the light and only the arris turns away, so each catches it as one piece.
+        const lean = (k: number) => k === 0 ? -1 : k === n - 1 ? 1 : 0
+        const ou = lean(i), ov = lean(j)
+        up.set((ou * cos - ov * sin) * .9 - (tipX * cos - tipZ * sin) * .5, 1, (ou * sin + ov * cos) * .9 - (tipX * sin + tipZ * cos) * .5).normalize()
+        normal.push(up.x, up.y, up.z)
         uv.push(x / wide + .5, .5 - z / long)
         // The rim is stained by the joint; a chip shows the dull body under the glaze.
-        const shade = rim ? .42 : 1
+        const shade = rim ? .66 : 1
         if (chipped && corner) colour.push(.2, .17, .12)
         else colour.push(tone.r * shade, tone.g * shade, tone.b * shade)
         if (i && j) {
@@ -123,11 +180,41 @@ function setts(floor: Floor, seed: number, kerb: At) {
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geo.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
   geo.setIndex(index)
-  geo.computeVertexNormals()
   return geo
+}
+
+// Water standing over the setts: one level sheet, clear where the floor is dry, cut away round the gully's
+// iron, over the proud repair and at the kerb.
+function water(floor: Floor, seed: number) {
+  const { wide, long, drain, cut, patch } = floor
+  const geo = new T.PlaneGeometry(wide - .1, long - .03, Math.round(wide * 40), Math.round(long * 40))
+  geo.rotateX(-Math.PI / 2).translate(0, WATER, .01)
+  const p = geo.attributes.position, uv = geo.attributes.uv, index = geo.index!.array, keep: number[] = []
+  const clear = (i: number) => Math.hypot(p.getX(i) - drain[0], p.getZ(i) - drain[1]) > cut - .018 && inPatch(patch, p.getX(i), p.getZ(i)) > 1.2
+  for (let i = 0; i < index.length; i += 3)
+    if ([index[i], index[i + 1], index[i + 2]].every(clear)) keep.push(index[i], index[i + 1], index[i + 2])
+  geo.setIndex(keep)
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / wide + .5, .5 - p.getZ(i) / long)
+  const alpha = canvasMap(512, Math.round(512 * long / wide), c => {
+    const w = c.canvas.width, h = c.canvas.height, img = c.createImageData(w, h)
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const x = (i / w - .5) * wide, z = (j / h - .5) * long
+      const depth = T.MathUtils.smoothstep(wetness(floor, seed, x, z), .45, .8)
+      // It fades out before the edges of the sheet, so no straight shore shows.
+      const edge = T.MathUtils.smoothstep(Math.min(wide / 2 - Math.abs(x) - .05, long / 2 - Math.abs(z) - .03), 0, .08)
+      const v = 255 * depth * edge
+      img.data.set([v, v, v, 255], (j * w + i) * 4)
+    }
+    c.putImageData(img, 0, 0)
+  })
+  alpha.colorSpace = T.NoColorSpace
+  // A faint shiver on the surface breaks the reflections up.
+  const ripple = grit(seed + 6, 3)
+  return new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#6b604a', roughness: .03, metalness: .7, bumpMap: ripple, bumpScale: .12, transparent: true, depthWrite: false, opacity: .36, alphaMap: alpha, envMap: lampSmears(), envMapIntensity: 1.7 }))
 }
 
 // A sheet of cement in the floor's own frame: `at` gives each point's place and height for u, v in 0..1.
@@ -246,7 +333,7 @@ export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: At = [wide
   const radius = .11, cut = radius + .04
   const floor: Floor = { wide, long, drain: drainAt, cut, patch: [-wide * .24, long * .06] }
   const { colour, gloss } = grime(floor, seed)
-  const glaze = new T.MeshStandardMaterial({ map: colour, color: '#e9e2d0', vertexColors: true, roughness: 1, roughnessMap: gloss, metalness: .14, envMap: lampSmears(), envMapIntensity: .55, emissive: '#c8b890', emissiveMap: colour, emissiveIntensity: .008 })
+  const glaze = new T.MeshStandardMaterial({ map: colour, color: '#f4eee0', vertexColors: true, roughness: 1, roughnessMap: gloss, metalness: .08, envMap: lampSmears(), envMapIntensity: .95, emissive: '#c8b890', emissiveMap: colour, emissiveIntensity: .008 })
   const mortar = new T.MeshStandardMaterial({ map: colour, vertexColors: true, roughness: .55, metalness: .08, bumpMap: grit(seed + 2, 12), bumpScale: 1.4, envMap: lampSmears(), envMapIntensity: .2 })
   const add = (geo: T.BufferGeometry, material: T.Material) => {
     const m = new T.Mesh(geo, material)
@@ -255,7 +342,7 @@ export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: At = [wide
   }
   add(setts(floor, seed, kerb), glaze)
   // The bed seen in the joints, its open edges crumbled rather than ruled.
-  add(cement(floor, Math.round(wide * 45), Math.round(long * 45), '#655b45', seed, (u, v) => {
+  add(cement(floor, Math.round(wide * 45), Math.round(long * 45), '#665b46', seed, (u, v) => {
     let x = (u - .5) * wide, z = (v - .5) * long
     const end = u === 0 || u === 1
     if (end) x += (fbm(z * 19, seed) - .55) * .09
@@ -273,19 +360,13 @@ export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: At = [wide
   // The cement collar the gully is bedded in.
   add(cement(floor, 56, 3, '#857c68', seed + 4, (u, v) => {
     const a = u * Math.PI * 2, far = T.MathUtils.lerp(radius + .012, cut + .005 + (fbm(Math.cos(a) * 4, Math.sin(a) * 4 + seed) - .5) * .022, v)
-    return [drainAt[0] - Math.cos(a) * far, v > .99 ? BED + .0003 : .0042 + (noise(u * 40, v * 5) - .5) * .001, drainAt[1] + Math.sin(a) * far]
+    // Dished a little below the faces, so that the water stands in it.
+    return [drainAt[0] - Math.cos(a) * far, v > .99 ? BED + .0003 : .0026 + (noise(u * 40, v * 5) - .5) * .0008, drainAt[1] + Math.sin(a) * far]
   }), mortar)
   const drain = floorDrain(radius, seed)
   drain.position.set(drainAt[0], 0, drainAt[1])
   g.add(drain)
   kerbRun(g, kerb[0], kerb[1], -long / 2 - .012, seed + 5)
-  // Water standing in the low places and running from the taps to the drain, thin enough to see the setts through.
-  const r = random(seed + 31)
-  for (let i = 0; i < 7; i++) {
-    const t = i / 7, film = puddle(.08 + r() * .15, .05 + r() * .1, seed + i * 7, 1.4)
-    film.position.set(T.MathUtils.lerp(wide * .34, drainAt[0], t) + (r() - .5) * .12, .0025 + i * .0001, T.MathUtils.lerp(long * .24, drainAt[1], t) + (r() - .5) * .12)
-    film.traverse(o => { if (o instanceof T.Mesh) (o.material as T.MeshStandardMaterial).opacity = .42 })
-    g.add(film)
-  }
+  g.add(water(floor, seed))
   return g
 }
