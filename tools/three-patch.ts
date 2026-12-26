@@ -17,6 +17,11 @@
 // lamps from one shared buffer instead (a "uniform block"), and the numbers are sent once per pass.
 // The game switches it on for computers (apps-project/main.ts). ?lamps=each is the old way, to compare.
 //
+// 3. Still things that look alike in one call.
+// engine/shared-shapes.ts puts the shapes of still meshes into shared lists. Here Three.js draws a mesh from its slice
+// of such a list, and draws neighbours in the sorted order together where material and list are the same.
+// globalThis.__drawAlone = true draws each by itself again, to compare in a running game.
+//
 // The build fails if the Three.js text no longer matches, so an upgrade cannot drop the change silently.
 import type { Plugin } from 'vite'
 
@@ -29,6 +34,48 @@ const replace = (why: string, find: string, put: string): Edit => ({ why, find, 
 // Three.js indents with tabs. These are the indents of the places changed below.
 const tabs = (count: number) => '\t'.repeat(count)
 const compare = 'globalThis.__lampsEverySwitch === true'
+
+// Three.js text that is added whole. 'pieceAnswers' holds the card's answers for the view that is being drawn
+// (engine/batch-visibility.ts), four numbers for each box it was asked about, the first of them 0 when it is to be drawn.
+export const gather = `
+let _slices = 0, _sliceStarts = new Int32Array( 256 ), _sliceCounts = new Int32Array( 256 );
+function addSlice( start, count, bytes ) {
+	// One that follows straight on lengthens the one before it.
+	if ( _slices > 0 && _sliceStarts[ _slices - 1 ] + _sliceCounts[ _slices - 1 ] * bytes === start * bytes ) {
+		_sliceCounts[ _slices - 1 ] += count;
+		return;
+	}
+	if ( _slices === _sliceStarts.length ) {
+		const starts = _sliceStarts, counts = _sliceCounts;
+		_sliceStarts = new Int32Array( _slices * 2 );
+		_sliceCounts = new Int32Array( _slices * 2 );
+		_sliceStarts.set( starts );
+		_sliceCounts.set( counts );
+	}
+	_sliceStarts[ _slices ] = start * bytes;
+	_sliceCounts[ _slices ++ ] = count;
+}
+function gatherSlices( renderList, first, answers ) {
+	const { object, material } = renderList[ first ], { kin, shape } = object.slice;
+	// One with a draw step of its own, such as a mesh that fades in, goes by itself.
+	if ( Object.hasOwn( object, 'onBeforeRender' ) || globalThis.__drawAlone === true ) return first;
+	const bytes = shape.index.array.BYTES_PER_ELEMENT;
+	let last = first;
+	for ( ; last < renderList.length; last ++ ) {
+		const item = renderList[ last ], slice = item.object.slice;
+		// See-through things keep their own turn, but their pieces out of sight are left out as well.
+		if ( last > first && ( material.transparent === true || slice === undefined || slice.kin !== kin ||
+			item.material !== material || Object.hasOwn( item.object, 'onBeforeRender' ) ) ) break;
+		const pieces = slice.pieces;
+		if ( ! answers || pieces === undefined || pieces.slot < 0 ) addSlice( slice.start, slice.count, bytes );
+		else for ( let i = 0, from = 0; i < pieces.ends.length; from = pieces.ends[ i ++ ] )
+			if ( answers[ ( pieces.slot + i ) * 4 ] === 0 ) addSlice( slice.start + from, pieces.ends[ i ] - from, bytes );
+	}
+	// Nothing in sight after all: one empty piece, as none at all would mean the whole mesh.
+	if ( _slices === 0 ) addSlice( object.slice.start, 0, bytes );
+	return last - 1;
+}
+`
 
 const edits: Edit[] = [
   addBefore('The counter.',
@@ -106,6 +153,45 @@ const edits: Edit[] = [
   addAfter('A graphics card that was lost has lost the buffer too.',
     '_isContextLost = false;\n\n' + tabs(3) + 'const infoAutoReset = info.autoReset;\n',
     tabs(3) + '_lampBuffer = null;\n' + tabs(3) + '_lampsSent = - 1;\n'),
+
+  addBefore('Tells the game that this renderer can draw slices of shared shapes (engine/shared-shapes.ts).',
+    'this.renderBufferDirect = function ( camera, scene, geometry, material, object, group ) {\n',
+    'this.drawsSlices = true;\n\n' + tabs(2)),
+
+  addBefore('Lets the game send a shared shape before anything shows it (engine/send-pictures.ts).',
+    'this.drawsSlices = true;\n',
+    [
+      'this.sendShape = function ( mesh ) {',
+      '\t// Nothing may be set up for drawing meanwhile, or the list of triangles would end up in that set-up.',
+      '\tbindingStates.reset();',
+      '\tobjects.update( mesh );',
+      '\tattributes.update( mesh.slice.shape.index, _gl.ELEMENT_ARRAY_BUFFER );',
+      '};',
+    ].join('\n' + tabs(2)) + '\n\n' + tabs(2)),
+
+  replace('A mesh with a slice is drawn from its shared shape, so that is what goes to the card.',
+    'const geometry = object.geometry;\n' + tabs(2) + 'const buffergeometry = geometries.get( object, geometry );\n',
+    'const geometry = object.slice !== undefined ? object.slice.shape : object.geometry;\n' + tabs(2) +
+      'const buffergeometry = geometries.get( object, geometry );\n'),
+
+  addBefore('Of the shared shape, only its own triangles.',
+    'const drawCount = drawEnd - drawStart;\n',
+    'if ( object.slice !== undefined ) {\n\n' + tabs(4) + 'drawStart = object.slice.start;\n' +
+      tabs(4) + 'drawEnd = drawStart + object.slice.count;\n\n' + tabs(3) + '}\n\n' + tabs(3)),
+
+  replace('Or only what was collected: its own pieces in sight, and those of the neighbours that go with it, in one call.',
+    'if ( object.isBatchedMesh ) {\n\n' + tabs(4) + 'if ( object._multiDrawInstances !== null ) {\n',
+    'if ( _slices > 0 ) {\n\n' + tabs(4) + 'renderer.renderMultiDraw( _sliceStarts, _sliceCounts, _slices );\n\n' +
+      tabs(3) + '} else if ( object.isBatchedMesh ) {\n\n' + tabs(4) + 'if ( object._multiDrawInstances !== null ) {\n'),
+
+  addBefore('Collects what goes in one call, and returns the last thing in the sorted list that is part of it.',
+    'function renderObjects( renderList, scene, camera ) {\n',
+    gather.trim().split('\n').join('\n' + tabs(2)) + '\n\n' + tabs(2)),
+
+  replace('Draw each such group once.',
+    'if ( object.layers.test( camera.layers ) ) {\n\n' + tabs(5) + 'renderObject( object, scene, camera, geometry, material, group );\n',
+    'if ( object.layers.test( camera.layers ) ) {\n\n' + tabs(5) + 'if ( object.slice !== undefined ) i = gatherSlices( renderList, i, _this.pieceAnswers );\n' +
+      tabs(5) + 'renderObject( object, scene, camera, geometry, material, group );\n' + tabs(5) + '_slices = 0;\n'),
 ]
 
 const isThreeJs = (id: string) => /[\\/]three[\\/]build[\\/]three\.module\.js$/.test(id.split('?')[0])

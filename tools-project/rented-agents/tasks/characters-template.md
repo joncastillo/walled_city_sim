@@ -1,8 +1,7 @@
 # Task: character faces are on hold for rented workers
 
-Faces are made as docs-project/textures/faces.md says: Krea for a new face, P-H3-Image to copy a reference.
-Both painters run on the owner's PC. The worker part of this is not set up, so this brief waits.
-MetaHuman was dropped on 2026-12-26; do not use it.
+Faces are made as docs-project/textures/faces.md says: Krea for a new face, a portrait head for one with a reference picture.
+Both run on the owner's PC. The worker part of this is not set up, so this brief waits.
 
 ## What to do
 
