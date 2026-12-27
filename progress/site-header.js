@@ -1,9 +1,11 @@
 import './site-header.css'
 import './site-panels.css'
 import './site-transition.js'
-import { art, call, count, make, whoami } from './contributor.js'
+import { art, call, count, make, post, whoami } from './contributor.js'
 import { headerSign } from './helper-sign.js'
+import { bindHelperControls } from './helper-controls.js'
 import { portrait } from './portrait.js'
+import { crossfade } from './view-transition.js'
 
 const header = document.querySelector('[data-site-header]')
 const bar = make('div', 'site-header-bar')
@@ -38,8 +40,18 @@ const sign = Object.assign(make('a', 'inline-flex items-center gap-2 text-sm tex
   href: '/progress/contributions.html#helper', hidden: true,
 })
 const meters = Object.assign(make('div', 'site-header-meters'), { hidden: true })
+const controls = Object.assign(make('div', 'site-header-controls'), { hidden: true })
+const pause = Object.assign(make('button', 'site-header-control'), { type: 'button' })
+const cancel = Object.assign(make('button', 'site-header-control helper-cancel'), { type: 'button' })
+function controlIcon(path, classes) {
+  return art('<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="' + path + '" /></svg>', classes)
+}
+pause.append(controlIcon('M4 3h2v10H4zm6 0h2v10h-2z', 'pause-icon'), controlIcon('M5 3v10l8-5z', 'resume-icon'))
+cancel.append(controlIcon('M4 4h8v8H4z', 'cancel-icon'))
+const trouble = Object.assign(make('output', 'site-header-control-status'), { hidden: true })
+controls.append(pause, cancel, trouble)
 const readings = make('div', 'site-header-readings')
-readings.append(sign, meters)
+readings.append(sign, meters, controls)
 centre.append(readings)
 const account = make('div', 'site-header-account')
 const profile = Object.assign(make('a', 'site-header-profile link', 'Sign in'), { href: '/progress/contributions.html' })
@@ -76,7 +88,7 @@ export function showHeaderAccount(person) {
   if (!person) {
     profile.textContent = 'Sign in'
     profile.setAttribute('aria-label', 'Sign in to contribute')
-    sign.hidden = meters.hidden = true
+    sign.hidden = meters.hidden = controls.hidden = true
     return
   }
   const nickname = make('span', 'site-header-nickname', person.shown || person.name)
@@ -107,14 +119,29 @@ function drawMeters(helper) {
   meters.replaceChildren(...readings)
 }
 
-async function refreshHelper() {
+async function refreshHelper(animate = false) {
   const view = await call('queue')
-  showHeaderHelper({ ...view.helper, limit: view.limited?.find(one => one.yours) })
+  const draw = () => showHeaderHelper({ ...view.helper, limit: view.limited?.find(one => one.yours) })
+  if (animate) await crossfade(draw)
+  else draw()
 }
 
-export function showHeaderHelper(helper) {
+async function changeFromHeader(path, body) {
+  trouble.hidden = true
+  try {
+    await post(path, body)
+    await refreshHelper(true)
+  } catch (error) {
+    trouble.textContent = error.message
+    trouble.hidden = false
+  }
+}
+
+export function showHeaderHelper(helper, change = changeFromHeader) {
   headerSign(sign, helper)
   drawMeters(helper)
+  bindHelperControls(helper, controls, pause, cancel, change)
+  pause.toggleAttribute('data-paused', Boolean(helper.paused))
 }
 
 if (!header.hasAttribute('data-contributors')) {

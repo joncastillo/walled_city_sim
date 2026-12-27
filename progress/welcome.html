@@ -17,16 +17,16 @@
   <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header data-site-home></header>
     <script type="module" src="./site-header.js"></script>
-    <main class="mx-auto max-w-[920px] px-4 pt-6 pb-16 sm:px-8">
+    <main class="w-full px-3 pt-6 pb-16 sm:px-6 xl:px-8">
       <div class="site-panel p-3 text-center sm:p-6">
         <section class="site-card p-4 sm:p-6" aria-labelledby="city-title">
         <h1 id="city-title" class="mt-1">The City of Darkness</h1>
-        <p class="max-w-none">
+        <p class="mx-auto max-w-3xl">
           This is a digital version of Kowloon Walled City, long known as the City of Darkness.
           It's built with Claude, ChatGPT and contributions from people who share their time, AI tokens and computing power.
         </p>
-        <p class="max-w-none">It was once the most crowded place on earth. This is a walk through it as it stood in the 1980s, with Mei, a girl who lives there, as your guide.</p>
-        <p class="max-w-none">
+        <p class="mx-auto max-w-3xl">It was once the most crowded place on earth. This is a walk through it as it stood in the 1980s, with Mei, a girl who lives there, as your guide.</p>
+        <p class="mx-auto max-w-3xl">
           The city grows as AI agents use historical photographs, maps and accounts to model its rooms, signs and everyday objects.
           They compare their work with the references and refine it over time.
         </p>
@@ -35,8 +35,12 @@
         </div>
 
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
-          <a id="walk" href="/play" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">Explore the current version &gt;
-            <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp" loop muted playsinline preload="none" class="aspect-video w-full rounded-lg bg-ink object-cover" aria-label="A first-person walk through the game: the alley, the shops, the salon, the clinic and the home next door"></video></a>
+          <div class="flex flex-col items-center gap-2 text-sm font-semibold">
+            <a href="/play" class="hover:underline">Explore the current version &gt;</a>
+            <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp"
+              autoplay loop muted playsinline controls preload="metadata" class="aspect-video w-full rounded-lg bg-ink object-cover"
+              aria-label="A first-person walk through Kowloon Walled City"></video>
+          </div>
           <a href="/development_log#developer-notes/2026-12-27" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">How it is built &gt;
             <img src="./reconstruction-study.webp" alt="Illustration of a Kowloon tenement scale model and drawings on a workbench" loading="lazy" class="aspect-video w-full rounded-lg bg-ink object-cover" /></a>
         </div>

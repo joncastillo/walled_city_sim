@@ -1,4 +1,5 @@
 import report from './material-results.json'
+import { crossfade } from './view-transition.js'
 
 const byId = id => document.getElementById(id)
 const models = Object.keys(report.models)
@@ -86,22 +87,22 @@ for (const [key,name] of Object.entries({
 })) {
   const button = node('button',name)
   button.value = key
-  button.onclick = () => {shot=key; resize(1); render()}
+  button.onclick = () => crossfade(() => { shot = key; resize(1); render() })
   byId('views').append(button)
 }
 zoom.oninput = () => resize(+zoom.value)
 byId('reset').onclick = () => resize(1)
-byId('baseline').onchange = layout.onchange = render
+byId('baseline').onchange = layout.onchange = () => crossfade(render)
 byId('finding').textContent = report.finding
 for (const [id,model] of Object.entries(report.models)) {
   const article = node('article')
   article.append(node('h3',model.name),node('p',model.method))
   const focus = node('button','Compare original, boards and wear')
-  focus.onclick = () => {
+  focus.onclick = () => crossfade(() => {
     layout.value = id
     render()
     layout.scrollIntoView({block:'start'})
-  }
+  })
   article.append(focus)
   for (const verdict of model.reviews) {
     const details = node('details')

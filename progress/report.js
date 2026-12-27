@@ -6,6 +6,7 @@ import earlierGenerations from './scoring.json'
 import { edition } from './editions'
 import { renderUsage } from './usage'
 import { developerNotes } from './developer-notes'
+import { crossfade } from './view-transition.js'
 import { mountDaily } from './daily'
 import reading from './reading.json'
 import { photos } from './references'
@@ -420,7 +421,7 @@ function archive(builds, showBoard) {
     const pair = Boolean(compare && earlier)
     get('compare').hidden = !earlier
     get('compare').textContent = pair ? 'Single view' : 'Compare'
-    get('compare').onclick = () => { compare = !compare; render() }
+    get('compare').onclick = () => crossfade(() => { compare = !compare; render() })
     get('earlier').hidden = !pair
     get('comparison').classList.toggle('paired', pair)
     function frame(side, source) {
@@ -433,11 +434,11 @@ function archive(builds, showBoard) {
     frame('after', entry)
     if (pair) frame('before', earlier)
   }
-  window.addEventListener('hashchange', () => {
+  window.addEventListener('hashchange', () => crossfade(() => {
     dialog.close()
     render()
     window.scrollTo(0, 0)
-  })
+  }))
   render()
 }
 

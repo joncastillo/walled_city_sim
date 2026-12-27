@@ -1,4 +1,4 @@
-:root {color-scheme:dark; background:#101716; color:#f2eddf; font:16px/1.55 system-ui,sans-serif; --gold:#ecc089; --line:#36433f}
+:root {color-scheme:dark; background:#101716; color:#b8b8b8; font:16px/1.55 system-ui,sans-serif; --gold:#ecc089; --line:#36433f}
 body {margin:0 auto}
 .material-panel {max-width:1920px; padding:clamp(0.75rem,3vw,2rem)}
 .material-card {padding:clamp(0.5rem,2vw,1.5rem)}
@@ -8,7 +8,7 @@ h1,h2,h3 {font:normal 2rem/1.1 Georgia,serif; margin:1.4rem 0 .75rem}
 h1 {font-size:clamp(2.3rem,4.6vw,5rem); margin:.5rem 0; letter-spacing:-.035em}
 .kicker {color:var(--gold); font: .8rem monospace; text-transform:uppercase; letter-spacing:.15em; margin-top:2.6rem}
 .lead,.text {max-width:78ch}
-p {color:#c5cec7}
+p {color:#a9afad}
 .controls {padding:1.25rem 0 .9rem; margin-top:1.6rem; border-top:1px solid var(--line)}
 button,select {background:#1d2926; color:inherit; padding:.45rem .8rem; font:inherit; border:1px solid var(--line); border-radius:4px; cursor:pointer}
 input {accent-color:var(--gold); vertical-align:middle}
