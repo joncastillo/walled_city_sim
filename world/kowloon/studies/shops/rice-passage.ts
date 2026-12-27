@@ -1,6 +1,6 @@
 // The passage that runs on behind the rice store, after P39: wet floor, two doors in the right wall, two
 // more at the far end, hanging scrolls, service pipes and a tube lamp. Door joinery, couplet wording,
-// wall wear and the meter are inferred.
+// wall wear, the litter, the block of wall round the nearer far door and the meter are inferred.
 import { T, box, rod, plaster, place, random, canvasMap, light, glow, wire } from './kit'
 import { limewash } from './rice-room'
 import { tag } from '../../../../engine/tag'
@@ -105,27 +105,55 @@ export function door(width: number, height: number, tone: string, seed: number, 
   return g
 }
 
+// In the dim passage a flake reads as darker bared render with only a low, dull edge.
+const dimFlake = { lip: '#8c877570', rise: '#b4b4b4', core: '#4a4539' }
+
+// Sodden paper trodden into the floor: torn, uneven outlines with a corner or two lifting out of the wet.
+function litter(g: T.Object3D, back: number) {
+  const skins = ['#6e6a5c', '#3c3b32', '#948e7a'].map(color => new T.MeshStandardMaterial({ color, roughness: .55, side: T.DoubleSide }))
+  const q = random(2400)
+  for (let i = 0; i < 46; i++) {
+    const shape = new T.CircleGeometry(1, 7), at = shape.attributes.position
+    const tears = Array.from({ length: 7 }, () => [.55 + q() * .75, q() ** 3 * .002])
+    for (let j = 1; j < at.count; j++) {
+      // The last rim point repeats the first, so it takes the same tear.
+      const [reach, lift] = tears[(j - 1) % 7]
+      at.setXYZ(j, at.getX(j) * reach, at.getY(j) * reach, lift)
+    }
+    const wide = .01 + q() * .032, deep = .008 + q() * .02
+    shape.scale(wide, deep, 1).rotateX(-Math.PI / 2)
+    shape.computeVertexNormals()
+    place(g, new T.Mesh(shape, skins[i % 3]), -.86 + q() * .72, .0035 + i * .00002, back + .25 - q() * 1.55, q() * 6.3)
+  }
+}
+
 export function passage(g: T.Group, back: number) {
   const end = back - 1.7, r = random(23), long = back - end
   const floor = concreteFloor()
   floor.color.set('#2c2a24')
   floor.roughness = .2
   box(g, [-.5, -.04, (back + end) / 2], [.9, .08, long], floor)
-  for (const [i, x] of [-1.01, .01].entries()) box(g, [x, 1.05, (back + end) / 2 - .06], [.12, 2.1, long - .12], limewash(long, '#6c685a', 23 + i, 2.1))
+  for (const [i, x] of [-1.01, .01].entries()) box(g, [x, 1.05, (back + end) / 2 - .06], [.12, 2.1, long - .12], limewash(long, '#6c685a', 23 + i, 2.1, dimFlake))
   box(g, [-.5, 2.16, (back + end) / 2 - .06], [1.14, .12, long - .12], plaster('#24221c', 24, 2))
-  box(g, [-.5, 1.05, end - .06], [1.14, 2.1, .12], limewash(1.14, '#77725f', 29, 2.1))
+  box(g, [-.5, 1.05, end - .06], [1.14, 2.1, .12], limewash(1.14, '#77725f', 29, 2.1, dimFlake))
+  // The nearer far door is set in a block of wall that steps out from the end of the passage.
+  // Its face sits just behind the door frame.
+  const jut = end + .283
+  box(g, [-.734, 1.05, (end + .002 + jut) / 2], [.428, 2.096, jut - end - .002], limewash(.428, '#77725f', 31, 2.1, dimFlake))
 
   for (const [i, z] of [back - .45, back - 1.15].entries())
     place(g, door(.44, 1.8, i ? '#66685a' : '#3e3c30', 61 + i * 5), -.075, 0, z, -Math.PI / 2)
-  // Two doors face down the passage, the nearer one standing proud of the far wall, with a lit lintel.
-  for (const [i, [x, z, h, tone]] of ([[-.74, end + .3, 1.72, '#59564a'], [-.3, end + .02, 1.62, '#2c2a22']] as const).entries()) {
+  // Two doors face down the passage, the nearer one in the wall that steps out, with a lit lintel.
+  for (const [i, [x, z, h, tone]] of ([[-.731, end + .3, 1.72, '#59564a'], [-.3, end + .02, 1.62, '#2c2a22']] as const).entries()) {
     const made = place(g, door(.34, h, tone, 71 + i * 5), x, 0, z)
     for (const [k, e] of [-1, 1].entries()) place(made, couplet(['出入平安', '一帆風順'][(k + i) % 2], .046, .56, 80 + i * 2 + k), e * .192, h * .6, .039)
-    place(made, couplet('合家安康', .24, .066, 90 + i), 0, h + .085, .042)
+    // The head paper is pasted flat on the wall above the frame.
+    place(made, couplet('合家安康', .24, .066, 90 + i), 0, h + .085, (i ? end : jut) - z + .002)
     const luck = place(made, couplet('福', .095, .095, 95 + i), 0, h * .735, .026)
     luck.rotation.z = Math.PI / 4
   }
-  box(g, [-.74, 1.97, end + .36], [.4, .045, .045], glow('#eef0e0', 2.2))
+  box(g, [-.734, 1.97, jut + .011], [.41, .06, .018], '#8a877a')
+  box(g, [-.734, 1.97, jut + .0435], [.38, .045, .045], glow('#eef0e0', 2.2))
   light(g, [-.7, 1.82, end + .55], '#dce4cc', 2.8, 2.6)
   light(g, [-.5, 1.55, back - .15], '#cdd8c8', .9, 1.8)
   // A tube along the right wall lights the doors down the passage, and the wet floor throws it back.
@@ -165,7 +193,7 @@ export function passage(g: T.Group, back: number) {
   const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, long + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })), -.5, .006, (back + end) / 2)
   wet.rotation.x = -Math.PI / 2
   for (let i = 0; i < 60; i++) {
-    const x = -.9 + r() * .8, z = back + .1 - r() * 1.75, w = .02 + r() * .05
+    const x = -.9 + r() * .8, z = back + .1 - r() * 1.5, w = .02 + r() * .05
     place(g, new T.Mesh(new T.DodecahedronGeometry(w * .35), new T.MeshStandardMaterial({ color: ['#3a362c', '#5a5446', '#8a826c'][i % 3], roughness: .35 })), x, .004, z, r() * 3).scale.y = .25
   }
   // Water lies in shallow pools with ragged edges.
@@ -176,8 +204,9 @@ export function passage(g: T.Group, back: number) {
       const a = Math.atan2(at.getY(j), at.getX(j)), k = 1 + .25 * Math.sin(a * 3 + i) + .14 * Math.sin(a * 7 + i * 2)
       at.setXY(j, at.getX(j) * k, at.getY(j) * k)
     }
-    place(g, new T.Mesh(pool, water), -.8 + r() * .56, .0022 + i * .0001, back - r() * 1.6).rotation.x = -Math.PI / 2
+    place(g, new T.Mesh(pool, water), -.75 + r() * .48, .0022 + i * .0001, back - .05 - r() * 1.15).rotation.x = -Math.PI / 2
   }
+  litter(g, back)
 
   // Red-ink paper slips on the wall between the doors, with wooden rods at head and foot, on a nail and twine.
   for (const [n, z, y] of [[0, back - .09, 1.36], [1, back - .8, 1.2], [2, back - 1.56, 1.42]] as const)
@@ -185,8 +214,9 @@ export function passage(g: T.Group, back: number) {
 
   // Bamboo poles stood against the left wall.
   const cane = new T.MeshStandardMaterial({ color: '#6a5a34', roughness: .55 })
-  for (const [y, z] of [[0, -1.02], [0, -1.38]]) {
-    const from = new T.Vector3(-.86, y, back + z), to = new T.Vector3(-.935, 1.62 + z * .2, back + z - .3)
+  // Their heads rest just clear of the wall pipes, short of the far door.
+  for (const [x, z] of [[-.899, -.86], [-.897, -.98]]) {
+    const from = new T.Vector3(-.84, .004, back + z), to = new T.Vector3(x, 1.62 + z * .2, back + z - .3)
     rod(g, from.toArray(), to.toArray(), .018, cane, 12)
     for (let k = 1; k < 5; k++) {
       const node = place(g, new T.Mesh(new T.TorusGeometry(.0185, .0035, 6, 14), cane), 0, 0, 0)
@@ -197,9 +227,11 @@ export function passage(g: T.Group, back: number) {
   // Cables and pipes come out of the wall at the mouth and run on, held by saddles.
   const pipe = aged('#3a352a'), saddle = aged('#5a5648')
   const run = (y0: number, y1: number, radius: number) => {
-    const z0 = back - .08, z1 = end + .04
+    // They turn back into the wall short of the far door frame.
+    const z0 = back - .08, z1 = jut + .09
     rod(g, [-.928, y0, z0], [-.928, y1, z1], radius, pipe, 9)
     rod(g, [-.928, y0, z0], [-.956, y0, z0 + .03], radius, pipe, 9)
+    rod(g, [-.928, y1, z1], [-.956, y1, z1], radius, pipe, 9)
     for (const t of [.12, .5, .88]) box(g, [-.938, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t], [.03, radius * 2 + .012, .016], saddle)
   }
   for (let i = 0; i < 4; i++) run(1.2 + i * .06, 1.5 + i * .07, .008)
