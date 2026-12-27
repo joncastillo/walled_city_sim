@@ -14,7 +14,7 @@ export function nativeConcrete(node: MeshStandardNodeMaterial, source: MeshStand
   const at = uniform(source.map.matrix).mul(vec3(uv(source.map.channel), 1)).xy
   let normal = vec3(node.normalNode ?? materialNormal)
 
-  let brightness = float(1)
+  let brightness = float(1).toFloat()
   if (repairs) {
     const along = at.y.mul(.48)
     const rough = source.roughnessMap ? texture(source.roughnessMap, at.mul(.8)).g.mul(.04) : 0
