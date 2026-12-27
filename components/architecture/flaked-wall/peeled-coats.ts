@@ -52,35 +52,23 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
   const probe = (x: number, y: number) => {
     const wx = x + (noise(x * 70, y * 70) - .5) * .007, wy = y + (noise(x * 70 + 40, y * 70) - .5) * .007
     const i = Math.floor(wx / SIZE), j = Math.floor(wy / SIZE)
-    let first = 1e9, second = 1e9, fi = 0, fj = 0
+    let first = 1e9, fi = 0, fj = 0
     for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
       const [cx, cy] = centre(a, b), d = Math.sqrt((wx - cx) * (wx - cx) + (wy - cy) * (wy - cy))
-      if (d < first) { second = first; first = d; fi = a; fj = b } else if (d < second) second = d
+      if (d < first) { first = d; fi = a; fj = b }
     }
-    // 'seam' rises to 1 on the line between two plates, where paint cracks before it lets go.
-    return { level: plate(fi, fj, SIZE), seam: Math.max(0, 1 - (second - first) / .0017) }
+    return { level: plate(fi, fj, SIZE) }
   }
   // The render stops short of a ruled line at the head of the wall, and above the door frame at its left side.
   const inside = (x: number, y: number) => y < tall / 2 - .004 - noise(x * 22, 3) * .02 - noise(x * 90, 8) * .006
     && (y < .37 || x > -wide / 2 + .003 + noise(y * 22, 5) * .016 + noise(y * 90, 2) * .006)
 
   const PX = 640, W = Math.round(wide * PX), H = Math.round(tall * PX)
-  const levels = new Uint8Array(W * H), seams = new Uint8Array(W * H)
+  const levels = new Uint8Array(W * H)
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-    const found = probe((px + .5) / PX - wide / 2, tall / 2 - (py + .5) / PX)
-    levels[py * W + px] = found.level
-    seams[py * W + px] = found.seam * 255
+    levels[py * W + px] = probe((px + .5) / PX - wide / 2, tall / 2 - (py + .5) / PX).level
   }
   const at = (px: number, py: number) => levels[Math.max(0, Math.min(H - 1, py)) * W + Math.max(0, Math.min(W - 1, px))]
-
-  // How near a point is to a place where the coat at 'level' has gone (-1) or a higher one still holds (1):
-  // 1 close against it, falling to 0 some 5 cm off.
-  const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]
-  const near = (px: number, py: number, level: number, way: 1 | -1) => {
-    for (const [far, strength] of [[7, 1], [17, .65], [30, .35]]) for (const [i, j] of AROUND)
-      if ((at(px + Math.round(i * far), py + Math.round(j * far)) - level) * way > 0) return strength
-    return 0
-  }
 
   // Tone shared by all three coats, so that stains run on across a break.
   // Stains are soft, so they are sampled every fourth pixel.
@@ -138,26 +126,7 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
         if (at(px, py - 2) > level) lit = .5
         else if (at(px, py - 5) > level) lit = .72
         else if (at(px - 2, py) > level || at(px + 2, py) > level) lit = .8
-        let tone = tones[level]
-        const own = levels[n] === level
-        // Scraps of the next coat up that stayed stuck when the rest came away.
-        if (own && level < 2) {
-          // Blended over a narrow band, so a scrap's outline is not stepped by the pixels.
-          const left = (dy: number) => T.MathUtils.smoothstep(fbm(x * 100 + level * 9, (y + dy) * 85), .635, .665)
-          const scrap = left(0)
-          if (scrap && near(px, py, level, 1) > .5) {
-            tone = tone.map((v, k) => T.MathUtils.lerp(v, tones[level + 1][k], scrap))
-            lit *= 1 - .24 * Math.max(0, scrap - left(-.0025))
-          }
-        }
-        // Sound-looking paint beside a break is already crazed along the plates it will lose next.
-        if (own && level && seams[n]) {
-          const strength = near(px, py, level, -1)
-          // Cracks open in short, unequal lengths, not as a closed net.
-          const open = T.MathUtils.smoothstep(noise(x * 75 + 5, y * 75) - (1 - strength) * .3, .42, .72)
-          lit *= 1 - .42 * open * seams[n] / 255
-        }
-        for (let k = 0; k < 3; k++) img.data[n * 4 + k] = (tone[k] + grain) * lit * soil[s + k]
+        for (let k = 0; k < 3; k++) img.data[n * 4 + k] = (tones[level][k] + grain) * lit * soil[s + k]
         img.data[n * 4 + 3] = 255
       }
       c.putImageData(img, 0, 0)

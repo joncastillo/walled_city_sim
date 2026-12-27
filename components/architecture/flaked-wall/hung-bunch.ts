@@ -18,8 +18,7 @@ export function hungBunch(o: T.Object3D, [x, y, z]: readonly [number, number, nu
   // A cloth gathered at the nail and opening into folds, with a frayed, uneven foot.
   const rag = (dx: number, dz: number, wide: number, drop: number, material: T.Material) => {
     const g = new T.PlaneGeometry(1, 1, 16, 18), p = g.attributes.position, phase = r() * 7, folds = 2 + r() * 1.5, lean = (r() - .5) * .035
-    // Smoothed, so the hem hangs in soft points and not in saw teeth.
-    const torn = Array.from({ length: 19 }, () => r()), foot = Array.from({ length: 17 }, (_, i) => (torn[i] + torn[i + 1] * 2 + torn[i + 2]) / 4)
+    const foot = Array.from({ length: 17 }, () => r())
     for (let i = 0; i < p.count; i++) {
       const u = p.getX(i), v = .5 - p.getY(i), open = .14 + .86 * T.MathUtils.smoothstep(v, 0, .55)
       const short = v * v * v * (foot[Math.round((u + .5) * 16)] * .2 + u * .12)
@@ -29,26 +28,15 @@ export function hungBunch(o: T.Object3D, [x, y, z]: readonly [number, number, nu
     g.computeVertexNormals()
     o.add(new T.Mesh(g, material))
   }
-  rag(-.022, -.012, .075, long * .92, cloth('#8c8370'))
-  rag(.026, .001, .055, long * .68, cloth('#65717c'))
-  rag(-.002, .013, .044, long * .5, cloth('#aa9c7e'))
-
-  // The cloths are twisted up into a lumpy knot where they are caught on the nail.
-  const lump = new T.SphereGeometry(.015, 20, 14), skin = lump.attributes.position, v = new T.Vector3()
-  for (let i = 0; i < skin.count; i++) {
-    v.fromBufferAttribute(skin as T.BufferAttribute, i)
-    v.multiplyScalar(1 + .2 * Math.sin(v.x * 520 + v.y * 310) + .16 * Math.sin(v.y * 640 - v.z * 450))
-    skin.setXYZ(i, v.x, v.y * .72, v.z * .7)
-  }
-  lump.computeVertexNormals()
-  const knotted = new T.Mesh(lump, cloth('#7d7463'))
-  knotted.position.set(x - .005, y - .012, z + .002); o.add(knotted)
+  rag(-.022, -.012, .075, long * .92, cloth('#6d665a'))
+  rag(.026, .001, .055, long * .68, cloth('#47505a'))
+  rag(-.002, .013, .044, long * .5, cloth('#8a7f68'))
 
   // A hank of twine: many turns lying against one another, drawn in at the neck and filling out into a heavy bight,
   // with a few turns strayed from the rest.
   const tube = (points: T.Vector3[], radius: number, material: T.Material, closed = false, steps = 40) =>
     o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, closed), steps, radius, 5, closed), material))
-  const faded = new T.MeshStandardMaterial({ color: '#a8956c', roughness: 1 }), old = new T.MeshStandardMaterial({ color: '#86734f', roughness: 1 })
+  const faded = new T.MeshStandardMaterial({ color: '#8a7a5c', roughness: 1 }), old = new T.MeshStandardMaterial({ color: '#6b5c42', roughness: 1 })
   const hx = x + .024, length = long * .66, wide = Math.min(.021, long * .15)
   for (let k = 0; k < 22; k++) {
     const stray = k % 9 === 4 ? 1.35 : 1
@@ -59,7 +47,7 @@ export function hungBunch(o: T.Object3D, [x, y, z]: readonly [number, number, nu
       // Narrow under the nail, full two thirds down, round at the foot.
       const full = .12 + T.MathUtils.smoothstep(t, .08, .65)
       return new T.Vector3(hx + Math.sign(s) * Math.abs(s) ** .65 * across * full + lean * t, y - .006 - t * drop, z + dz + Math.cos(a) * .0022)
-    }), .0023, k % 3 ? faded : old, true)
+    }), .0017, k % 3 ? faded : old, true)
   }
   // The neck is served tight with the tail of the twine, and the hank hangs from a short becket on the nail.
   const neck = y - .006 - length * .17

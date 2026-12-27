@@ -114,12 +114,12 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
     const fibre = edge.p.length / 3, cast = shade.p.length / 3
     ring.forEach(([out, inward]) => {
       const [x, y, z] = spot[out], [ix, iy, iz] = spot[inward]
-      const t = Math.min(.7, (.0002 + r() * r() * .0034) / (Math.hypot(ix - x, iy - y) || 1)), tone = .8 + r() * .2
+      const t = Math.min(.7, (.0004 + r() * r() * .0042) / (Math.hypot(ix - x, iy - y) || 1)), tone = .8 + r() * .2
       const dim = 1 - .5 * T.MathUtils.smoothstep(-y, .15, .65)
       edge.p.push(x, y, z + .0002, T.MathUtils.lerp(x, ix, t), T.MathUtils.lerp(y, iy, t), T.MathUtils.lerp(z, iz, t) + .0002)
       for (let k = 0; k < 2; k++) edge.c.push(.56 * tone * dim, .52 * tone * dim, .42 * tone * dim)
-      shade.p.push(x, y, z - .0004, x + .0012, y - .0024, z - .0005)
-      shade.c.push(0, 0, 0, .42, 0, 0, 0, 0)
+      shade.p.push(x, y, z - .0004, x + .0025, y - .0045, z - .0005)
+      shade.c.push(0, 0, 0, .55, 0, 0, 0, 0)
     })
     for (let n = 0; n < ring.length; n++) {
       const m = (n + 1) % ring.length

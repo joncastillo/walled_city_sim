@@ -5,15 +5,13 @@ import { fuseBox } from '../../electrical/fuse-box'
 import { peeledCoats } from './peeled-coats'
 import { tornPaper } from './torn-paper'
 import { hungBunch } from './hung-bunch'
-import { doorPost } from './door-post'
-import { ironPost } from './iron-post'
-import { cableBoard } from './cable-board'
 import { aged } from '../../../materials/oxidation'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
 export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {}) {
+  const r = random(seed)
   const coats = peeledCoats(o, { wide: 1, tall: 1.45, seed })
   // Marks are laid out on a sheet 512 wide.
   const W = 512, H = 742
@@ -23,17 +21,13 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     // then rubbed through in short strokes.
     const brushed = '\u5927\u4eba\u4e2d\u4e0a\u751f\u5730\u4f5c\u51fa\u5e74\u6210\u5206\u4e3b\u6709\u548c\u4f86\u6703'
     c.font = 'bold 21px "KaiTi", "DFKai-SB", "Noto Serif CJK TC", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    // It was brushed on the cream coat, so it goes wherever that has fallen.
-    if (level === 2) for (const [x0, y0, cols, rows] of [[250, 34, 5, 6], [120, 150, 3, 9]] as const) for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
+    if (level) for (const [x0, y0, cols, rows] of [[250, 34, 5, 6], [120, 150, 3, 9]] as const) for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
       if (q() < .2) continue
-      // By hand: no two characters the same size or quite upright, and each column wanders.
-      const x = x0 + cx * 25 + (q() - .5) * 5 + Math.sin(cy * .9 + cx) * 3, y = y0 + cy * 23 + (q() - .5) * 8
-      c.save(); c.translate(x, y); c.rotate((q() - .5) * .2); c.scale(.82 + q() * .32, .86 + q() * .34)
-      c.fillStyle = 'rgba(42,38,32,' + (.24 + q() * .42) + ')'
-      c.fillText(brushed[Math.floor(q() * brushed.length)], 0, 0)
-      c.restore()
-      for (let k = 0; k < 30; k++) {
-        c.fillStyle = 'rgba(160,154,132,.5)'; c.beginPath()
+      const x = x0 + cx * 24 + (q() - .5) * 4, y = y0 + cy * 23 + (q() - .5) * 4
+      c.fillStyle = 'rgba(42,38,32,' + (.22 + q() * .34) + ')'
+      c.fillText(brushed[Math.floor(q() * brushed.length)], x, y)
+      for (let k = 0; k < 26; k++) {
+        c.fillStyle = level === 2 ? 'rgba(160,154,132,.45)' : 'rgba(86,102,84,.45)'; c.beginPath()
         c.ellipse(x - 12 + q() * 24, y - 12 + q() * 24, .6 + q() * q() * 4, .6 + q() * 2.5, q() * 3, 0, 7); c.fill()
       }
     }
@@ -48,12 +42,10 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     for (const [x, y] of [[132, 520], [150, 180], [352, 130], [344, 590], [160, 640]] as const) {
       const broken = (dx: number, dy: number, size: number, fill: string) => {
         c.fillStyle = fill; c.beginPath()
-        for (let k = 0; k < 24; k++) { const d = size * (.86 + q() * .24); c.lineTo(x + dx + Math.cos(k * .2618) * d, y + dy + Math.sin(k * .2618) * d * .9) }
+        for (let k = 0; k < 11; k++) { const d = size * (.55 + q() * .7); c.lineTo(x + dx + Math.cos(k * .571) * d, y + dy + Math.sin(k * .571) * d * .85) }
         c.fill()
       }
-      broken(0, .8, 5, 'rgba(172,162,140,.45)'); broken(0, 0, 3.4, 'rgba(70,58,44,.85)'); broken(.3, -.6, 1.8, '#241d16')
-      // Crumbs of plaster knocked from the lip.
-      for (let k = 0; k < 14; k++) { c.fillStyle = k % 2 ? 'rgba(186,176,154,.5)' : 'rgba(40,32,22,.45)'; c.fillRect(x + (q() - .5) * 17, y + (q() - .35) * 15, .8 + q() * 1.8, .8 + q() * 1.4) }
+      broken(0, 1, 6.5, 'rgba(168,158,136,.55)'); broken(0, 0, 4.2, 'rgba(56,46,34,.85)'); broken(.5, -.8, 2.2, '#1c1712')
       // Rust weeps from the stump left in the plug.
       const weep = c.createLinearGradient(0, y, 0, y + 30)
       weep.addColorStop(0, 'rgba(104,62,28,.4)'); weep.addColorStop(1, 'rgba(104,62,28,0)')
@@ -111,9 +103,6 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     // Over the older layers, never through them.
     bill.position.set(x, y, pasted(x, y, w, h) + .001 + q() * .001)
     bill.rotation.z = (q() - .5) * .16
-    // Pasted flat: a narrow shade, not that of a card held off the wall.
-    const shade = bill.children[0]
-    shade.position.x = .0018; shade.position.y = -.0028
     o.add(bill)
   }
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
@@ -135,20 +124,23 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     o.add(part)
   }
   const post = aged('#55534e'), dark = aged('#24221f'), pale = aged('#a9a69c'), pipe = aged('#6e6c66'), rust = mat('#55382a', .8)
-  // Door frame and latch at the left.
+  // Door post and latch at the left.
   // The frame and the conduit beside it stop under the vent's sill; a head closes the frame.
-  doorPost(o, seed + 20)
+  slab(-.46, -.175, .02, .09, 1.09, .04, dark)
   bar(-.385, .017, .035, -.72, .371, pale)
+  slab(-.33, -.175, .012, .05, 1.09, .022, post)
+  slab(-.405, .388, .028, .2, .034, .056, dark)
+  slab(-.45, -.33, .05, .055, .16, .03, pale); slab(-.45, -.36, .072, .02, .06, .012, dark)
   // Pipes, fuse boxes and the panel at the right.
   // The drain pipe runs clear of the boxes; the conduit stops at them and starts again below.
-  bar(.2, .022, .042, -.72, .22, pipe); bar(.29, .012, .02, .195, .72, post); bar(.29, .012, .02, -.72, -.2, post)
+  bar(.2, .022, .042, -.72, .22, pipe); bar(.29, .012, .02, .195, .72, dark); bar(.29, .012, .02, -.72, -.2, dark)
   // Sockets at the pipe's joints and the clips that hold it, each with two screw heads.
   for (const y of [.205, -.3, -.68]) bar(.2, .027, .042, y - .022, y + .022, pipe)
   for (const y of [.12, -.45]) {
     slab(.2, y, .068, .06, .016, .006, rust)
     for (const s of [-1, 1]) { slab(.2 + s * .031, y, .035, .008, .016, .062, rust); stud(.2 + s * .022, y, .072, .004, dark) }
   }
-  cableBoard(o, seed + 21)
+  slab(.36, .34, .012, .12, .3, .024, dark); for (const x of [.33, .36, .39]) bar(x, .004, .03, .2, .48, post)
   // A tarred timber board carries the four boxes.
   slab(.33, 0, .008, .19, .36, .014, mat('#2e241b', .85))
   for (const [i, [x, y, w, h]] of [[.28, .1, .075, .14], [.36, .08, .07, .13], [.29, -.07, .08, .14], [.38, -.11, .05, .09]].entries()) {
@@ -156,8 +148,8 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     fuses.position.set(x, y, .05)
     o.add(fuses)
   }
-  ironPost(o, .47, seed + 22)
-  // A second window at the head of the right-hand side.
+  slab(.47, 0, .016, .08, 1.44, .032, aged('#8c8a82'))
+  // A second window at the head of the right-hand side, and rivets down the panel below.
   const grimed = canvasMap(128, 256, c => {
     const q = random(seed + 5), g = c.createLinearGradient(0, 0, 40, 256)
     g.addColorStop(0, '#1d2320'); g.addColorStop(.55, '#343a32'); g.addColorStop(1, '#4a4636')
@@ -171,6 +163,7 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   slab(.43, .55, .036, .13, .28, .008, new T.MeshStandardMaterial({ map: grimed, roughness: .25 }))
   for (const x of [.368, .43, .494]) slab(x, .55, .044, .014, .29, .014, post)
   for (const y of [.405, .53, .695]) slab(.43, y, .046, .145, .016, .016, post)
+  for (let y = -.55; y < .34; y += .085) stud(.47 + (r() - .5) * .006, y, .032, .006 + r() * .002, rust)
   // Cloth, cord and tins hang from nails beside the boxes, in two bunches.
   hungBunch(o, [.4, .31, .072], .11, seed + 11)
   hungBunch(o, [.375, -.23, .072], .2, seed + 12)
