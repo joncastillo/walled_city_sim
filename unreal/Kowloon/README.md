@@ -20,6 +20,24 @@ The full export uses the original textures and static geometry, including the st
 upper floors and rooftops. Unreal uses the original baked diffuse lighting on
 surfaces that have lightmaps, alongside its ray-traced lighting.
 
+## Package the native loaders
+
+Run these from the repository root in a clean checkout. Set `UE_ROOT` if UE 5.8 is installed somewhere
+other than the default path on your build machine. These commands use Unreal Automation Tool and write
+Development packages under `.local/builds/unreal/`. Append `-- --dry-run` to print the packaging plan.
+
+| Command | Build machine | Packages |
+| --- | --- | --- |
+| `npm run build:windows` | Windows | Windows x86-64 and Linux x86-64 |
+| `npm run build:windows-x86` | Windows | Windows x86-64 |
+| `npm run build:linux-x86` | Windows with Epic's matching Linux cross-toolchain | Linux x86-64 |
+| `npm run build:mac` or `npm run build:mac-arm` | Mac with UE 5.8 and Xcode | Apple Silicon arm64 |
+
+The packages contain the Unreal runtime, surface templates and the current Mei pawn assets. The city and
+its baked lightmaps come from the chunk server. Pass `-ChunkServer=ADDRESS` for a server reachable from the
+player's device. NPCs imported into the editor for local previews are excluded by requiring a clean checkout.
+Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is the Linux test baseline.
+
 | Option | Does |
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
