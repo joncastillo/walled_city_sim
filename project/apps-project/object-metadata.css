@@ -1,5 +1,18 @@
 canvas[data-object-target] { cursor: crosshair !important }
 
+#object-metadata-card li button {
+  position: static;
+  transform: none;
+  min-width: 0;
+  padding: .15rem .45rem;
+  border: 1px solid #ffe9cc48;
+  border-radius: .35rem;
+  background: #232627;
+  color: #ffcf93;
+  font: inherit;
+  cursor: pointer;
+}
+
 #object-metadata-toggle {
   position: absolute;
   top: 5%;

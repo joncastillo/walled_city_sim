@@ -337,7 +337,7 @@ export async function explore(
   const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
-  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug)
+  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug, objects.replay)
   objectTap(canvas, camera, ray => {
     if (inspector.active) return inspector.pick(ray)
     if (objects.busy) return
