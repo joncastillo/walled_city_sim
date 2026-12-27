@@ -12,6 +12,7 @@
     python tools-project/contribute/owner.py daily [YYYY-MM-DD]  tokens each contributor sent on one UTC day
     python tools-project/contribute/owner.py get FILE            save a photo or a patch under .local/contribute/
     python tools-project/contribute/owner.py accept ID [--completed URL]
+    python tools-project/contribute/owner.py evidence ID IMAGE  attach a result screenshot to one attempt
     python tools-project/contribute/owner.py reject ID
                                                   review.py does both by itself for work that is words only, with its reasons
     python tools-project/contribute/owner.py gift "Name" DOLLARS [--note TEXT]
@@ -23,7 +24,7 @@
 
 The key comes from CONTRIBUTE_ADMIN_KEY, or from .local/contribute-admin-key.txt in the main checkout.
 """
-import argparse, json, os, subprocess, sys, urllib.error, urllib.request
+import argparse, json, os, subprocess, sys, urllib.error, urllib.request, uuid
 from pathlib import Path
 
 SITE = os.environ.get('CONTRIBUTE_URL', 'https://kowloon.joncastillo.dev').rstrip('/')
@@ -41,11 +42,12 @@ def key():
     sys.exit('Set CONTRIBUTE_ADMIN_KEY or save the key in .local/contribute-admin-key.txt')
 
 
-def call(method, path, body=None, raw=False):
+def call(method, path, body=None, raw=False, content_type='application/json'):
     headers = {'authorization': 'Bearer ' + key(), 'user-agent': 'kowloon-owner/1'}
     data = None
     if body is not None:
-        data, headers['content-type'] = json.dumps(body).encode(), 'application/json'
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        headers['content-type'] = content_type
     try:
         with urllib.request.urlopen(urllib.request.Request(SITE + '/api/contribute/' + path, data, headers, method=method), timeout=120) as found:
             return found.read() if raw else json.load(found)
@@ -55,20 +57,32 @@ def call(method, path, body=None, raw=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['task', 'tasks', 'feedback', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
+    parser.add_argument('command', choices=['task', 'tasks', 'feedback', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'evidence', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
-    for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'priority', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing'):
+    for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'priority', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing', 'object'):
         parser.add_argument('--' + flag)
     parser.add_argument('--done', action='store_true')
     args = parser.parse_args()
     first = args.words[0] if args.words else ''
     if args.command not in ('pending', 'daily', 'tasks', 'pictures', 'feedback') and not first:
         parser.error('This command needs a value. See the examples above.')
-    if args.command == 'task':
+    if args.command == 'evidence':
+        if len(args.words) != 2 or not all(c in '0123456789abcdef-' for c in first):
+            parser.error('Use evidence ID IMAGE with the full contribution ID.')
+        image = Path(args.words[1])
+        if not image.is_file() or image.stat().st_size > 8 * 2 ** 20:
+            parser.error('Choose an existing image up to 8 MB.')
+        marker = uuid.uuid4().hex
+        prefix = ('--%s\r\nContent-Disposition: form-data; name="id"\r\n\r\n%s\r\n'
+                  '--%s\r\nContent-Disposition: form-data; name="image"; filename="result"\r\n'
+                  'Content-Type: application/octet-stream\r\n\r\n') % (marker, first, marker)
+        body = prefix.encode() + image.read_bytes() + ('\r\n--%s--\r\n' % marker).encode()
+        print(call('POST', 'evidence', body, content_type='multipart/form-data; boundary=' + marker))
+    elif args.command == 'task':
         brief = Path(args.brief_file).read_text(encoding='utf-8') if args.brief_file else args.brief
         # The least a contributor's computer must have, so the queue never hands the task to one that cannot do it.
         requires = {'ram': args.ram, 'vram': args.vram, 'disk': args.disk, 'programs': (args.programs or '').split(',')}
-        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'kind': args.kind, 'model': args.model, 'priority': args.priority, 'previous': args.previous, 'requires': requires}))
+        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'kind': args.kind, 'model': args.model, 'priority': args.priority, 'previous': args.previous, 'object': args.object, 'requires': requires}))
     elif args.command == 'tasks':
         found = call('GET', 'tasks')
         print('Tasks by state:', ', '.join('%s %s' % (count, state) for state, count in sorted(found['states'].items())) or 'none')

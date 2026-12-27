@@ -2,7 +2,7 @@
 
 The private review board lists every object the agents make, with a picture of each try and its score.
 This sends that list and the small pictures to the website, where signed-in contributors see them.
-It leaves out every reference photo, book page and source picture: only renders of the game are sent.
+References marked private stay on the review server. Other references are shared separately from scored renders.
 
     python3 board.py          send what is new
     python3 board.py --dry    send nothing; print what would be sent and save the list as board.json here
@@ -22,12 +22,28 @@ NAME = re.compile(r'[0-9a-f]{64}')
 
 # The content names of every photo, photo cutout and library picture in the records. None of them is a game render.
 # It runs inside the database's own container, because the TX2's older SQLite cannot read the records.
-PRIVATE = '''import json, sqlite3
+PHOTO_RECORDS = '''import json, sqlite3
 records = sqlite3.connect('file:/data/scenes.sqlite?mode=ro', uri=True, timeout=60)
 names = set()
 for table in ('photos', 'cutouts', 'library'):
     names.update(row[0] for row in records.execute('select a.hash from ' + table + ' t join assets a on a.id=t.asset') if row[0])
-print(json.dumps(sorted(names)))
+def privacy(table, alias):
+    return alias + '.private' if 'private' in {row[1] for row in records.execute('pragma table_info(' + table + ')')} else '0'
+photo_private = privacy('photos', 'p')
+cutout_private = privacy('cutouts', 'c')
+photos = list(records.execute('select a.hash,p.description,p.source,' + photo_private +
+                              ' from photos p join assets a on a.id=p.asset where a.hash is not null'))
+crops = list(records.execute('select a.hash,pa.hash,c.box,p.source,(' + photo_private + ' or ' + cutout_private +
+                             ') from cutouts c join assets a on a.id=c.asset join photos p on p.id=c.photo ' +
+                             'join assets pa on pa.id=p.asset where a.hash is not null and pa.hash is not null'))
+links = list(records.execute('select r.object, coalesce(ca.hash,pa.hash) from object_references r ' +
+                            'left join cutouts c on c.id=r.cutout left join assets ca on ca.id=c.asset ' +
+                            'left join photos p on p.id=coalesce(c.photo,r.photo) left join assets pa on pa.id=p.asset'))
+links.extend(records.execute('select t.task,a.hash from task_photos t join photos p on p.id=t.photo ' +
+                             'join assets a on a.id=p.asset where a.hash is not null'))
+grades = dict(records.execute("select a.hash,s.score from scores s join assets a on a.id=s.render " +
+                              "where s.kind='checker' and s.score between 0 and 100 order by s.created"))
+print(json.dumps(dict(sources=sorted(names), photos=photos, crops=crops, links=links, grades=grades)))
 '''
 # The open wall and room tasks of Mei's building in the scene records. Helpers are offered them like the objects.
 TASKS = '''import json, sqlite3
@@ -79,20 +95,22 @@ def note_of(item):
     return note if note and not SOURCE.search(note) else None
 
 
-def build(gallery, private):
-    """The list for the page, and where each picture's small copy is. private holds the content names to leave out."""
-    private = set(private) | {name_of(ref.get('src')) for item in gallery for ref in item.get('refs') or []}
-    items, pictures = [], {}
+def build(gallery, sources, grades=None):
+    """The board and its render thumbnails. Keep photographic evidence out of the scored versions."""
+    sources = set(sources) | {name_of(ref.get('src')) for item in gallery for ref in item.get('refs') or []}
+    items, pictures, grades = [], {}, grades or {}
     for item in gallery:
         if UNUSED.search(str(item.get('note') or '')):
             continue
         shots, face = [], FACE.search('%s %s' % (item.get('key'), item.get('title')))
         for shot in item.get('shots') or []:
-            if not public(shot, private) or (face and shot.get('phase') == 'hunyuan'):
+            if not public(shot, sources) or (face and shot.get('phase') == 'hunyuan'):
                 continue
             name, stage, decision = name_of(shot['src']), shot.get('stage') or '', str(shot.get('decision') or '').lower()
             pictures[name] = shot['thumb']
-            shots.append({'id': name, 'view': shot.get('view') or '', 'stage': stage, 'score': percent(shot),
+            recorded = percent(shot)
+            score = round(grades[name], 1) if recorded is None and name in grades else recorded
+            shots.append({'id': name, 'view': shot.get('view') or '', 'stage': stage, 'score': score,
                           'at': shot.get('timestamp') or shot.get('at'), 'by': shot.get('by'),
                           'before': bool(re.match(r'original', stage, re.I) or re.search(r'before', stage, re.I)),
                           'pick': 'accepted' if decision in KEPT else 'rejected' if decision in REJECTED else None,
@@ -105,6 +123,86 @@ def build(gallery, private):
         items.append({'key': item.get('key'), 'title': item.get('title') or item.get('key'), 'group': item.get('group'),
                       'status': item.get('status'), 'note': note_of(item), 'shots': shots})
     return {'made': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'items': items}, pictures
+
+
+def cutout_box(raw):
+    try:
+        box = json.loads(raw) if isinstance(raw, str) else raw
+        x, y, width, height = box
+        if all(type(n) in (int, float) and 0 <= n <= 1 for n in box) and width and height:
+            if x + width <= 1.000001 and y + height <= 1.000001:
+                return [x, y, width, height]
+    except (ValueError, TypeError):
+        pass
+    return None
+
+
+def add_references(board, gallery, records):
+    """Resolve cutouts to the actual parent image and keep each photo's boxes together."""
+    by_key = {item.get('key'): item.get('refs') or [] for item in gallery}
+    photos = {key: (name, source) for key, name, source, _ in records['photos']}
+    crops = {key: (parent, cutout_box(box), source) for key, parent, box, source, _ in records['crops']}
+    blocked = {key for key, _, _, hidden in records['photos'] if hidden}
+    blocked.update(key for key, _, _, _, hidden in records['crops'] if hidden)
+    blocked.update(name_of(ref.get('src')) for refs in by_key.values() for ref in refs if ref.get('private'))
+    links = {}
+    for obj, photo in records['links']:
+        links.setdefault(obj, []).append({'src': photo})
+    files = {}
+    offered_tasks = board.get('tasks') or []
+    for item in board['items'] + offered_tasks:
+        key = item['key'] or ''
+        known = links.get(key, links.get(re.sub(r'^worker/', '', key), []))
+        grouped = {}
+        for ref in by_key.get(key, []) + known:
+            digest = name_of(ref.get('src'))
+            if not digest or digest in blocked:
+                continue
+            parent, box, source = crops.get(digest, (digest, None, None))
+            if parent in blocked:
+                continue
+            name, credit = photos.get(parent, (None, None))
+            label = ' '.join(str(ref.get('stage') or name or 'Reference photo').split())[:160]
+            url = ref.get('source') or source or credit or ''
+            shown = grouped.setdefault(parent, {
+                'id': parent, 'stage': label, 'boxes': [],
+                'source': url if isinstance(url, str) and re.match(r'^https?://', url) else None,
+            })
+            if box and box not in shown['boxes']:
+                shown['boxes'].append(box)
+            # The database stores the full source photo. A gallery-only reference has a thumbnail.
+            files[parent] = None if parent in photos or parent != digest else ref.get('thumb') or ref.get('src')
+        item['refs'] = list(grouped.values())
+    return files
+
+
+def send_references(board, references):
+    have = sent('references')
+    for name in sorted(have - set(references)):
+        call('DELETE', '/ref/' + name)
+    have.intersection_update(references)
+    added = 0
+    for name in sorted(set(references) - have):
+        path = references[name]
+        if path:
+            file = (REVIEW / path).resolve()
+            if REVIEW.resolve() not in file.parents or not file.is_file() or file.stat().st_size > 8 * 2 ** 20:
+                continue
+            data = file.read_bytes()
+        else:
+            # The loop sends only names that came from the database and survived the privacy checks.
+            code = 'import pathlib,sys; p=pathlib.Path("/data/files",sys.argv[1]); ' \
+                   'sys.stdout.buffer.write(p.read_bytes() if p.is_file() and p.stat().st_size <= 8*2**20 else b"")'
+            data = subprocess.check_output(['docker', 'exec', CONTAINER, 'python3', '-c', code, name], timeout=60)
+        if not data or not (data.startswith((b'\xff\xd8', b'\x89PNG')) or data[8:12] == b'WEBP'):
+            continue
+        receipt = call('PUT', '/ref/' + name, data, 'application/octet-stream')
+        if receipt.get('kept') == name:
+            have.add(name)
+            added += 1
+    for item in board['items'] + board.get('tasks', []):
+        item['refs'] = [ref for ref in item['refs'] if ref['id'] in have]
+    return added
 
 
 def call(method, name='', data=None, kind='application/json'):
@@ -126,26 +224,31 @@ def call(method, name='', data=None, kind='application/json'):
     raise SystemExit('%s %s: no answer' % (method, name))
 
 
-def sent():
-    """The pictures the website already has. The saved list is rebuilt from the website when it is missing."""
-    try:
-        return set(json.loads(STATE.read_text()))
-    except (OSError, ValueError):
-        names, cursor = set(), ''
-        while True:
-            found = call('GET', '/sent' + ('?cursor=' + cursor if cursor else ''))
-            names.update(found['shots'])
-            cursor = found['cursor']
-            if not cursor:
-                return names
+def sent(kind='shots'):
+    """Read stored pictures. Check reference storage each time so privacy changes revoke old copies."""
+    if kind == 'shots':
+        try:
+            return set(json.loads(STATE.read_text()))
+        except (OSError, ValueError):
+            pass
+    names, cursor = set(), None
+    while True:
+        query = '?kind=' + kind + ('&cursor=' + cursor if cursor else '')
+        found = call('GET', '/sent' + query)
+        names.update(found[kind])
+        cursor = found['cursor']
+        if not cursor:
+            return names
 
 
 def main():
     gallery = json.loads((REVIEW / 'gallery.json').read_text())
-    private = json.loads(subprocess.check_output(['docker', 'exec', CONTAINER, 'python3', '-c', PRIVATE], timeout=300).decode())
-    board, pictures = build(gallery, private)
+    records = json.loads(subprocess.check_output(['docker', 'exec', CONTAINER, 'python3', '-c', PHOTO_RECORDS], timeout=300).decode())
+    board, pictures = build(gallery, records['sources'], records['grades'])
     tasks = json.loads(subprocess.check_output(['docker', 'exec', CONTAINER, 'python3', '-c', TASKS], timeout=300).decode())
     board['tasks'] = [{'key': key, 'title': words, 'note': DRAWN} for key, words in tasks if words]
+    references = add_references(board, gallery, records)
+    print('%s distinct reference photos on record' % len(references))
     shown, every = len(pictures), len({name_of(shot.get('src')) for item in gallery for shot in item.get('shots') or []} - {None})
     print('%s objects, %s of %s pictures may be shown, %s left out, %s open tasks for helpers' % (len(board['items']), shown, every, every - shown, len(board['tasks'])))
     if '--dry' in sys.argv:
@@ -165,8 +268,9 @@ def main():
     for name in sorted(have - set(pictures)):
         call('DELETE', '/shot/' + name)
     STATE.write_text(json.dumps(sorted(have & set(pictures))))
+    ref_count = send_references(board, references)
     call('PUT', '/board', json.dumps(board).encode())
-    print('Sent %s new pictures and the list' % len(new))
+    print('Sent %s new renders, %s new reference photos and the list' % (len(new), ref_count))
 
 
 if __name__ == '__main__':

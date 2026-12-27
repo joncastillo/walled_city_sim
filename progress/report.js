@@ -354,13 +354,18 @@ function archive(builds) {
 
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
-    const panel = ['photos', 'usage', 'textures', 'scoring'].includes(tab) ? tab : 'timeline'
+    const oldNote = tab === 'photos' ? 'references' : tab === 'textures' ? 'textures' : null
+    const panel = oldNote ? 'developer-notes' : ['developer-notes', 'usage', 'scoring'].includes(tab) ? tab : 'timeline'
+    const note = oldNote || (['references', 'textures'].includes(id) ? id : 'comparison')
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     for (const section of document.querySelectorAll('[data-panel]'))
       section.hidden = section.dataset.panel !== panel
     for (const a of document.querySelectorAll('#tabs a'))
       current(a, a.hash === '#' + panel)
+    for (const section of document.querySelectorAll('[data-note]')) section.hidden = section.dataset.note !== note
+    const noteHash = note === 'comparison' ? '#developer-notes' : '#developer-notes/' + note
+    for (const a of get('developer-notes-nav').querySelectorAll('a')) current(a, a.hash === noteHash)
     for (const [i, a] of [...get('chapters').children].entries())
       current(a, panel === 'timeline' && i === index)
     get('selected').textContent = (panel === 'timeline' && entry ? entry.title : 'Choose a day') + ' +'
@@ -430,16 +435,17 @@ function archive(builds) {
 
 async function load() {
   // A fresh checkout has no local usage records, so fall back to the checked-in totals.
-  const data = await fetch('./summary.json').then(found => found.json()).catch(async () => {
-    renderUsage((await import('./data/usage.json')).default)
-    throw Error('No summary.json')
-  })
-  renderUsage(data)
-  gallery(data.timeline)
-  archive(edition ? [] : data.timeline)
-  get('loading').hidden = true
+  const data = await fetch('./summary.json').then(found => found.ok ? found.json() : null).catch(() => null)
+  const usage = data || (await import('./data/usage.json')).default
+  const timeline = data?.timeline || []
+  renderUsage(usage)
+  if (data) {
+    gallery(timeline)
+    get('loading').hidden = true
+  } else get('loading').textContent = 'Archive unavailable. Milestones are still available.'
+  archive(edition ? [] : timeline)
   // The tracker replaces the older snapshot board when its data is published.
-  await mountDaily(data.days, enlarge)
+  await mountDaily(usage.days, enlarge)
   get('daily').hidden = Boolean(get('tracker').childElementCount)
 }
 load().catch(() => {

@@ -2,6 +2,29 @@
 
 What each step of a build makes is in [how the game is built](build.md).
 
+## Publish the website only
+
+Run `npm run release:site` from the reviewed checkout with Wrangler signed in,
+the local usage logs available, and the scene database login set. It builds the
+welcome and Progress pages into `.local/site-dist`, refreshes Usage and the
+Daily Tracker, and deploys the `joncastillo-kowloon-site` Worker.
+
+- To test the build and package it without uploading, run
+  `npm run release:site -- --dry-run`. On Windows PowerShell, use
+  `npm.cmd run release:site -- --dry-run` to pass the flag through.
+- The website Worker serves the welcome page and `/progress/`. Missing shared
+  assets use the existing `joncastillo-kowloon` Worker. `/play`, game links with
+  query strings, API endpoints, and the game build stay with that Worker.
+- This command leaves `dist/`, the game release marker and Git refs alone.
+  After the first website deploy, run this command to publish changes to the
+  welcome and Progress pages, even when a game release is going out too.
+- Verify the welcome page, Developer Notes and a video after publishing. Check
+  `/play` and a game start link to confirm both still reach the game Worker.
+- This releases `kowloon.joncastillo.dev`. The project card on `joncastillo.dev`
+  is deployed separately from the home website checkout.
+
+## Publish the full game
+
 1. Merge origin/main, then run `npm run build` on your feature branch. It rebakes every stale room. Commit the changed lightmaps and their JSON as their own commit. The release stops on a dirty tree.
 2. Merge into a clean main checkout with Chrome, authenticated Wrangler and the local usage and release history. Keep account data and raw logs out of Git and `dist/`.
 3. The release also runs `npm run ready`, about five minutes. It needs Chrome and about 8 GB of free memory, and
@@ -143,6 +166,10 @@ SHA-256 in `tools-project/public-board.mjs`. Private reviews stay local.
 Fix failed checks before retrying. Cloudflare deploys before the Git push, so a failed push can leave the site ahead of Git. Fetch and reconcile main, then retry from a clean checkout. Never force-push.
 
 Use `npm run report` to preview the [progress report](progress/README.md#add-a-progress-view) locally without deploying.
+
+Every release runs `python tools-project/daily_board.py --release` against the scene database.
+It stages the Daily Tracker under `.local/release-daily` for the upload.
+Set up scene database access on the release machine before publishing.
 
 When the release machine lacks private usage logs, use
 `npm run release -- --keep-public-report`. This preserves the public
