@@ -2,7 +2,6 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { contact } from '../../../../components/props/rubbish/contact'
-import { wornBlock } from '../../../../components/architecture/worn-stone'
 import { bake, block, line, mottled, stick, vec } from './roof-kit'
 
 // P52: two slatted shade frames on teal posts, washing cords, potted plants and stone benches, on their own
@@ -27,68 +26,17 @@ function paint() {
   })
 }
 
-// Weathered plank: grain that wanders and closes round knots, checks with a pale lip, old blue-grey paint flaking
-// off silvered wood.
+// Weathered plank: long grain, splits, the paint worn to grey on top.
 function timber() {
-  return canvasMap(256, 1024, c => {
+  return canvasMap(64, 512, c => {
     const r = random(532)
-    c.fillStyle = '#77736a'; c.fillRect(0, 0, 256, 1024)
-    const knots = Array.from({ length: 5 }, () => [r() * 256, r() * 1024, 7 + r() * 11])
-    const run = (x: number, y: number) => knots.reduce((to, [kx, ky, s]) => {
-      const near = Math.exp(-(((y - ky) / (s * 5)) ** 2)) * Math.exp(-(((x - kx) / (s * 3)) ** 2))
-      return to + (x < kx ? -1 : 1) * s * 1.3 * near
-    }, x + Math.sin(y * .011 + x * .05) * 5)
-    const trace = (x: number, from: number, long: number) => {
-      c.beginPath()
-      for (let y = from; y <= from + long; y += 8) c.lineTo(run(x, y), y)
-      c.stroke()
+    c.fillStyle = '#3e5360'; c.fillRect(0, 0, 64, 512)
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = ['rgba(12,18,22,.35)', 'rgba(150,164,166,.22)', 'rgba(128,112,90,.28)'][i % 3]
+      c.fillRect(r() * 64, r() * 512, .8 + r() * 1.8, 10 + r() * 110)
     }
-    // Flakes of the old paint, longer than they are wide.
-    for (let i = 0; i < 80; i++) {
-      const x = r() * 256, y = r() * 1024, w = 6 + r() * r() * 30, h = w * (6 + r() * 10)
-      c.fillStyle = ['rgba(70,92,104,.55)', 'rgba(84,108,116,.45)', 'rgba(56,74,84,.5)'][i % 3]
-      c.beginPath()
-      for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2, q = .45 + r() * .55; c.lineTo(x + Math.cos(a) * w * q, y + Math.sin(a) * h * q * .5) }
-      c.fill()
-    }
-    for (let x = 2; x < 256; x += 3 + r() * 6) {
-      c.strokeStyle = r() < .7 ? `rgba(30,24,16,${.18 + r() * .35})` : 'rgba(188,180,160,.28)'
-      c.lineWidth = .8 + r() * 2.2
-      trace(x, 0, 1024)
-    }
-    for (const [x, y, s] of knots) {
-      for (let k = 3; k >= 0; k--) {
-        c.fillStyle = k ? 'rgba(50,36,22,.3)' : '#241a10'
-        c.beginPath(); c.ellipse(x, y, s * (.4 + k * .2), s * (.9 + k * .55), 0, 0, 7); c.fill()
-      }
-    }
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 256, y = r() * 1000, long = 20 + r() * r() * 220
-      c.lineWidth = 3.4; c.strokeStyle = 'rgba(196,188,168,.4)'; trace(x + 2, y, long)
-      c.lineWidth = .8 + r() * 2; c.strokeStyle = '#17120c'; trace(x, y, long)
-    }
-    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(14,10,6,.3)' : 'rgba(200,196,180,.18)'; c.fillRect(r() * 256, r() * 1024, 1, 2 + r() * 5) }
+    for (let i = 0; i < 14; i++) { c.fillStyle = '#9a9488a0'; c.beginPath(); c.ellipse(r() * 64, r() * 512, 3 + r() * 10, 8 + r() * 34, 0, 0, 7); c.fill() }
   })
-}
-
-// A plank of its own: ragged arrises, bowed up between its rails, its grain running along it.
-function plank(seed: number, wide: number, thick: number, long: number, material: T.Material) {
-  const r = random(seed), m = wornBlock(wide, thick, long, material, seed, .007, [3, 1, 16], .006)
-  const g = m.geometry, at = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv
-  const u = new Float32Array(at.count * 2), shift = r(), along = r()
-  for (let i = 0; i < at.count; i++) {
-    const across = Math.abs(n.getX(i)) > .7 ? at.getY(i) : at.getX(i)
-    const down = Math.abs(n.getZ(i)) > .7 ? at.getY(i) : at.getZ(i)
-    u.set([across * 4.2 + shift, down / 1.6 + along], i * 2)
-  }
-  uv.array.set(u)
-  const bow = .004 + r() * .005, waver = r() * 6
-  for (let i = 0; i < at.count; i++) {
-    const z = at.getZ(i), t = z / long + .5
-    at.setXYZ(i, at.getX(i) * (1 + Math.sin(z * 9 + waver) * .05), at.getY(i) + bow * Math.max(0, Math.sin(t * Math.PI)), z)
-  }
-  g.computeVertexNormals()
-  return m
 }
 
 // One leaf with its midrib and side veins, in three greens and a yellowing one.
@@ -142,51 +90,22 @@ function cloth(seed: number, base: string, draw: (c: CanvasRenderingContext2D, r
 }
 
 export function pergola(leaves = 170) {
-  // The furniture stands on the tiles, which are bedded on the deck.
-  const root = new T.Group(), ground = new T.Group(), built = new T.Group(), all = new T.Group(), r = random(52)
-  const floor = .012
-  built.position.y = floor
-  root.add(ground, built)
+  const built = new T.Group(), all = new T.Group(), r = random(52)
   const teal = new T.MeshStandardMaterial({ map: paint(), roughness: .6, metalness: .2 })
-  const wood = timber()
-  const slats = ['#ffffff', '#cfd0cc', '#e8dccb'].map(color => new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 2.5, color, roughness: .85 }))
+  const slat = new T.MeshStandardMaterial({ map: timber(), roughness: .8 })
   const stone = mottled(54, '#96948e', '#4e4c46', '#cac8c0', { runs: 14 })
   const mossy = mottled(541, '#77786c', '#2a3620', '#a8a89a', { blots: 420, runs: 26, size: 256 })
   const rust = mottled(518, '#5a382a', '#21130c', '#9a6444', { size: 128, roughness: .65, metalness: .4 })
   const deck = mottled(59, '#66645f', '#2a2a28', '#98968c', { blots: 520, size: 1024 })
   const gap = new T.MeshStandardMaterial({ color: '#2b2a27', roughness: .95 })
-  const grout = mottled(591, '#3a382f', '#1a1c12', '#5e5a4c', { size: 256 })
-  const tiles = ['#6e6b64', '#77726a', '#64635d'].map((tone, i) => mottled(595 + i, tone, '#2e2d27', '#97938a', { blots: 150, size: 256 }))
-  const granite = mottled(596, '#77746c', '#2c2b26', '#a5a196', { blots: 340 })
 
-  // The roof deck laid in square tiles with open joints, butted against the parapets; no two lie quite level.
-  block(ground, .25, -.06, -.3, 6.3, .12, 4.2, grout)
-  const xs = [-2.9, -2.4, -1.8, -1.2, -.6, 0, .6, 1.2, 1.8, 2.4, 3, 3.4], zs = [-2.07, -1.9, -1.3, -.7, -.1, .5, 1.1, 1.7, 1.8]
-  let laid = 0
-  for (let j = 1; j < zs.length; j++) for (let i = 1; i < xs.length; i++) {
-    const walled = zs[j - 1] < 1
-    const x0 = Math.max(xs[i - 1], walled ? -2.716 : -2.9), x1 = Math.min(xs[i], walled ? 3.216 : 3.4)
-    const w = x1 - x0 - .008, d = zs[j] - zs[j - 1] - .008
-    const tile = wornBlock(w, .016, d, tiles[(i * 5 + j * 3 + (r() < .2 ? 1 : 0)) % 3], 600 + laid++, .0035, [3, 1, 3], .006)
-    tile.position.set((x0 + x1) / 2, floor - .008 - r() * .0016, (zs[j - 1] + zs[j]) / 2)
-    ground.add(tile)
-  }
-  // Parapets, capped with worn stones laid end to end.
-  for (const x of [-2.8, 3.3]) {
-    block(ground, x, .45, -.6, .16, .9, 3.2, mossy)
-    for (let k = 0; k < 3; k++) {
-      const cap = wornBlock(.24, .07, 1.022, granite, 720 + k + (x > 0 ? 3 : 0), .008, [4, 2, 14], .012)
-      cap.position.set(x, .93, -2.026 + 1.028 * (k + .5))
-      ground.add(cap)
-    }
-  }
-  block(ground, 0, .45, -2.15, 6.2, .9, .16, mossy)
-  // The back caps run between and over the ends of the side caps.
-  for (let k = 0; k < 6; k++) {
-    const cap = wornBlock(1.045, .07, .24, granite, 730 + k, .008, [14, 2, 4], .012)
-    cap.position.set(-3.15 + 1.05 * (k + .5), .93, -2.15)
-    ground.add(cap)
-  }
+  // The roof deck laid in square tiles, its low parapets capped and stained.
+  block(built, .25, -.06, -.3, 6.3, .12, 4.2, deck)
+  for (let x = -2.4; x < 3.3; x += .6) block(built, x, .001, -.3, .008, .002, 4.2, gap)
+  for (let z = -1.9; z < 1.7; z += .6) block(built, .25, .001, z, 6.3, .002, .008, gap)
+  for (const x of [-2.8, 3.3]) { block(built, x, .45, -.6, .16, .9, 3.2, mossy); block(built, x, .93, -.6, .24, .07, 3.3, stone) }
+  block(built, 0, .45, -2.15, 6.2, .9, .16, mossy)
+  block(built, 0, .93, -2.15, 6.3, .07, .24, stone)
   for (const x of [-1.6, 1.8]) block(built, x, .06, -2.065, .14, .07, .012, gap)
 
   // Posts of pipe set in cement, cross heads, rails, and plank slats that have shifted; one is gone.
@@ -206,17 +125,8 @@ export function pergola(leaves = 170) {
   for (const [from, to, z0, z1] of [[-2.6, .2, -1.55, -.15], [.75, 3.15, -2, -.45]]) {
     let i = 0
     for (let x = from; x <= to; x += .175) if (++i !== 11) {
-      const long = z1 - z0 - r() * .12, board = plank(800 + i + (from > 0 ? 40 : 0), .1, .032, long, slats[Math.floor(r() * 3)])
-      board.position.set(x + (r() - .5) * .025, 2.19 + r() * .008, (z0 + z1) / 2 + (r() - .5) * .1)
-      board.rotation.y = .12 + (r() - .5) * .07
-      built.add(board)
-      // A rusty nail head over each rail.
-      for (const z of [z0 + .08, z1 - .08]) {
-        const dz = z - board.position.z, t = dz / long + .5
-        const nail = new T.Mesh(new T.CylinderGeometry(.007, .008, .012, 7), rust)
-        nail.position.set(board.position.x + dz * Math.tan(board.rotation.y), board.position.y + .017 + .006 * Math.max(0, Math.sin(t * Math.PI)), z)
-        built.add(nail)
-      }
+      const plank = block(built, x + (r() - .5) * .025, 2.19 + r() * .008, (z0 + z1) / 2 + (r() - .5) * .1, .1, .032, z1 - z0 - r() * .12, slat)
+      plank.rotation.y = .12 + (r() - .5) * .07
     }
     for (const z of [z0 + .08, z1 - .08]) block(built, (from + to) / 2, 2.145, z, to - from + .1, .055, .06, teal)
   }
@@ -252,21 +162,18 @@ export function pergola(leaves = 170) {
     for (const s of [-.38, .38]) block(built, at.x + Math.cos(yaw) * wide * s, at.y + .012, at.z - Math.sin(yaw) * wide * s, .016, .07, .034, peg).rotation.y = yaw
   }
 
-  // Benches: a thick dressed slab on two blocks, its arrises rounded and knocked about.
-  for (const [n, [x, z, yaw]] of [[-.95, 1.35, 0], [2.1, -.1, 1.45]].entries()) {
+  // Benches: a thick dressed slab on two blocks, its edges chipped pale.
+  const chip = mottled(542, '#b4b0a6', '#6a665e', '#dcd8d0', { size: 64 })
+  for (const [x, z, yaw] of [[-.95, 1.35, 0], [2.1, -.1, 1.45]]) {
     const seat = new T.Group()
-    const slab = wornBlock(1.3, .095, .36, granite, 740 + n * 7, .016, [30, 4, 10], .018)
-    slab.position.y = .458
-    seat.add(slab)
-    for (const s of [-.45, .45]) {
-      const leg = wornBlock(.14, .43, .3, mossy, 741 + n * 7 + (s > 0 ? 1 : 0), .01, [4, 10, 8], .012)
-      leg.position.set(s, .215, 0)
-      seat.add(leg)
-    }
+    block(seat, 0, .455, 0, 1.3, .085, .36, stone)
+    block(seat, 0, .5, 0, 1.27, .012, .33, chip)
+    for (let i = 0; i < 9; i++) block(seat, (r() - .5) * 1.25, .495, (r() < .5 ? -1 : 1) * .178, .03 + r() * .06, .014, .012, chip)
+    for (const s of [-.45, .45]) block(seat, s, .207, 0, .14, .415, .3, mossy)
     seat.position.set(x, 0, z); seat.rotation.y = yaw
     built.add(seat)
     const shade = contact(all, 1.5, .55)
-    shade.position.set(x, floor + .006, z); shade.rotation.y = yaw
+    shade.position.set(x, .006, z); shade.rotation.y = yaw
   }
 
   // Plants: terracotta, glazed and old paint tins, each with soil, stems and leaves of its own habit.
@@ -288,7 +195,7 @@ export function pergola(leaves = 170) {
     const earth = new T.Mesh(new T.CircleGeometry(rad * .92, 16).rotateX(-Math.PI / 2), soil)
     earth.position.set(x, tall * .93, z)
     built.add(body, earth)
-    contact(all, rad * 3.4, rad * 3.4).position.set(x, floor + .007 + i * .0001, z)
+    contact(all, rad * 3.4, rad * 3.4).position.set(x, .007 + i * .0001, z)
     const high = tall + .15 + r() * .6, shape = kind === 2 ? narrow : i % 2 ? small : broad
     const heads: T.Vector3[] = []
     for (let k = 0; k < (kind === 2 ? 1 : 4); k++) {
@@ -296,27 +203,16 @@ export function pergola(leaves = 170) {
       line(built, vec(x, tall * .9, z), head, -.05, .007, stem)
       heads.push(head)
     }
-    // The same curve the stem is drawn on, so that each twig leaves the wood.
-    const bends = heads.map(head => {
-      const foot = vec(x, tall * .9, z), mid = foot.clone().lerp(head, .5)
-      mid.y += .05
-      return new T.QuadraticBezierCurve3(foot, mid, head)
-    })
     for (let k = 0; k < leaves; k++) {
       const head = heads[k % heads.length], a = r() * 6.3
       // Broad plants hold leaves round the head of each stem and down it; grassy ones fan from the soil.
-      const down = kind === 2 ? 0 : r() * r() * .55, far = kind === 2 ? r() * .04 : Math.sqrt(r()) * .1
+      const down = kind === 2 ? 0 : r() * r() * .55, far = kind === 2 ? r() * .04 : Math.sqrt(r()) * .15
       const at = vec(x, tall, z).lerp(head, 1 - down)
       const one = new T.Mesh(shape, greens[r() < .05 ? 3 : (kind + (k % 7 === 0 ? 1 : 0)) % 3])
       one.position.set(at.x + Math.cos(a) * far, at.y + (r() - .5) * .1, at.z + Math.sin(a) * far)
       one.rotation.set(kind === 2 ? .15 + r() * .9 : .7 + r() * 1.1, Math.PI / 2 - a, 0, 'YXZ')
       one.scale.setScalar((.7 + r() * .55) * (kind === 2 ? 1.5 : 1))
       built.add(one)
-      if (kind !== 2) {
-        // A short stalk, leaving the stem below the leaf so that it rises to it.
-        const from = bends[k % heads.length].getPoint(Math.max(.1, .86 - down))
-        stick(built, from, one.position, .0015, stem, 3)
-      }
     }
   }
   // A creeper over the back parapet, hanging lower here and there.
@@ -350,7 +246,7 @@ export function pergola(leaves = 170) {
   const handle = new T.Mesh(new T.TorusGeometry(.1, .01, 6, 16, Math.PI), tin)
   handle.position.set(1.34, .23, .75)
   built.add(handle)
-  contact(all, .34, .34).position.set(1.35, floor + .008, .75)
-  all.add(bake(root))
+  contact(all, .34, .34).position.set(1.35, .008, .75)
+  all.add(bake(built))
   return all
 }
