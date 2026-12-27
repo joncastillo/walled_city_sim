@@ -1,4 +1,4 @@
-import { cockle, loosen, dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
+import { cockle, loosen, layOver, turnCorner, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { handbill, type Picture } from '../../../../components/signs/handbill'
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
@@ -39,7 +39,7 @@ const names = [['\u767c\u8a18\u6c34\u5589', '\u4f55\u8a18\u901a\u6e20', '\u6c38\
   ['\u9673\u5e2b\u5085\u91ab\u9928', '\u9ec3\u5e2b\u5085\u91ab\u9928', '\u4ec1\u548c\u5802'], ['\u5229\u8a18\u6536\u8cb7', '\u74b0\u5229\u884c', '\u91d1\u5c71\u627e\u63db'], ['\u7f8e\u83ef\u8eca\u8863', '\u4e0a\u6d77\u670d\u88dd', '\u8069\u8a18\u5236\u8863'],
   ['\u548c\u8a18\u642c\u904b', '\u82e6\u529b\u9928', '\u6c5f\u8a18\u9001\u6c34'], ['\u5553\u660e\u88dc\u7fd2\u793e', '\u5fb7\u6210\u591c\u6821', '\u58a8\u9999\u66f8\u9662'], ['\u660c\u8a18\u6c34\u96fb', '\u5149\u660e\u96fb\u5668', '\u96ea\u5c71\u51b7\u6c23'],
   ['\u798f\u5b89\u4ecb\u7d39\u6240', '\u5927\u751f\u81a0\u82b1\u5ee0', '\u65b0\u6a02\u8336\u9910\u5ef3'], ['\u5eb7\u6a02\u7259\u79d1', '\u4ff1\u6a02\u7259\u79d1', '\u5b89\u5fc3\u7259\u79d1']]
-const pictures: Record<number, Picture[]> = { 0: ['drain', 'drain', 'tap'], 4: ['scissors', 'scissors', 'scissors'], 5: ['truck', 'porter', 'drum'] }
+const pictures: Record<number, Picture[]> = { 0: ['drain', 'drain', 'tap'], 3: ['television', 'steelyard', 'watch'], 4: ['scissors', 'scissors', 'scissors'], 5: ['truck', 'porter', 'drum'] }
 
 // The detail line set as two lines: split at its space, with a stock phrase under it when it has none.
 function services(line: string): [string, string] {
@@ -65,7 +65,8 @@ function bill(sheet: number) {
   const map = canvasMap(384, 540, c => {
     c.scale(1.5, 1.5)
     // Ragged edges, sometimes with a corner or the lower half ripped away.
-    const low = r() < .3 ? 250 + r() * 60 : 350
+    // A buyer's sheet is kept whole to its foot, where the telephone number is.
+    const torn = r() < .3 ? 250 + r() * 60 : 350, low = ids[trade] === 'buyer' ? 350 : torn
     c.beginPath()
     c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 40 : 0))
     for (let x = 16; x < 250; x += 8) c.lineTo(x, 4 + r() * 4)
@@ -78,25 +79,42 @@ function bill(sheet: number) {
     // Pale torn fibres round the edge.
     c.strokeStyle = 'rgba(248,240,214,.45)'
     c.lineWidth = 2.4
+    c.setLineDash([13, 6, 3, 9, 22, 4])
     c.stroke()
+    c.setLineDash([])
     c.save()
     c.clip()
     // Each firm lays its sheet out its own way.
+    // The printer lays out the whole canvas itself, so it takes the canvas unscaled; the torn outline still clips it.
+    c.save()
+    c.setTransform(1, 0, 0, 1, 0, 0)
     handbill(c, { firm: names[trade][firm], head, services: services(line), number, picture: pictures[trade]?.[firm],
       layout: firm, paper, ink })
+    c.restore()
     c.textAlign = 'center'
     // Years of damp: faded ink, grime, runs, fly spots, creases, mould and missing patches.
     c.fillStyle = 'rgba(160,145,112,' + (.2 + r() * .25) + ')'
     c.fillRect(0, 0, 256, 360)
+    // A damp mark has a wandering edge, where the water stopped and left its dirt as a thin tide line.
     function blotch(x: number, y: number, size: number, tone: string, strength: number) {
-      const fade = c.createRadialGradient(x, y, 0, x, y, size)
-      fade.addColorStop(0, 'rgba(' + tone + ',' + strength + ')')
-      fade.addColorStop(.7, 'rgba(' + tone + ',' + strength * .5 + ')')
-      fade.addColorStop(1, 'rgba(' + tone + ',0)')
-      c.fillStyle = fade
-      c.fillRect(x - size, y - size, size * 2, size * 2)
+      const phase = r() * 6
+      c.beginPath()
+      for (let k = 0; k < 40; k++) {
+        const a = k / 40 * Math.PI * 2, far = size * (.75 + .18 * Math.sin(a * 3 + phase) + .1 * Math.sin(a * 7 + phase * 2) + .12 * r())
+        c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far * 1.25)
+      }
+      c.closePath()
+      c.fillStyle = 'rgba(' + tone + ',' + strength * .5 + ')'
+      c.fill()
+      // Wide and faint under fine and darker, so the line bleeds into the paper.
+      c.strokeStyle = 'rgba(' + tone + ',' + strength * .2 + ')'
+      c.lineWidth = 5
+      c.stroke()
+      c.strokeStyle = 'rgba(' + tone + ',' + strength * .35 + ')'
+      c.lineWidth = .8
+      c.stroke()
     }
-    for (let i = 0; i < 12; i++) blotch(r() * 256, r() * 360, 16 + r() * 56, r() < .7 ? '112,80,36' : '54,52,32', .16 + r() * .28)
+    for (let i = 0; i < 9; i++) blotch(r() * 256, r() * 360, 10 + r() * 40, r() < .7 ? '112,80,36' : '54,52,32', .18 + r() * .24)
     for (let i = 0; i < 9; i++) {
       const x = r() * 256, top = r() * 160, long = 60 + r() * 220
       const run = c.createLinearGradient(0, top, 0, top + long)
@@ -139,9 +157,9 @@ function bill(sheet: number) {
 
   const mesh = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, bumpMap: cockle(360, seed), bumpScale: .8, transparent: true, alphaTest: .4 }))
   mesh.name = translation
-  loosen(mesh, seed)
+  loosen(mesh, seed, .008, true)
   pasteSmear(mesh, .24, .34, seed)
-  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .01, .55, paper)
+  if ([3, 0, 5, 4].includes(trade)) mesh.userData.loose = { side: r() < .5 ? -1 : 1, size: .026 + r() * .016, paper }
   tag(mesh, 'poster-bill-' + ids[trade])
   return mesh
 }
@@ -249,11 +267,27 @@ export function passageWalls(g: T.Group) {
   // [side, x, height, sheets, step along the wall] for each pasted cluster. The first stands clear of the pipe at 2.45.
   const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4, .215], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0
-  for (const [side, x, y, sheets, step = .17] of clusters) for (let i = 0; i < sheets; i++) {
-    const across = (i % 3) - 1, down = Math.floor(i / 3)
-    const poster = bill(sheet++)
-    hang(poster, side, x + across * .212 + (r() - .5) * .05, y - down * .285 + (r() - .5) * .07, (r() - .5) * .22)
-    notice(g,poster,poster.userData.doc,poster.name,.24,.34)
+  for (const [side, x, y, sheets, step = .17] of clusters) {
+    const cluster = Array.from({ length: sheets }, (_, i) => {
+      const across = (i % 3) - 1, down = Math.floor(i / 3)
+      const poster = bill(sheet++)
+      const place = [x + across * .212 + (r() - .5) * .05, y - down * .285 + (r() - .5) * .07, (r() - .5) * .22] as const
+      return { poster, place }
+    })
+    // The buyer's sticker came round last, so those sheets lie on top with their numbers clear.
+    cluster.sort((a, b) => Number(a.poster.userData.doc === 'poster-bill-buyer') - Number(b.poster.userData.doc === 'poster-bill-buyer'))
+    const posters = cluster.map(({ poster, place }) => {
+      hang(poster, side, ...place)
+      return poster
+    })
+    posters.forEach((poster, i) => {
+      layOver(poster, posters.slice(0, i))
+      notice(g,poster,poster.userData.doc,poster.name,.24,.34)
+    })
+    posters.forEach((poster, i) => {
+      const loose = poster.userData.loose
+      if (loose) turnCorner(poster, loose.side, loose.size, loose.paper, posters.slice(i + 1))
+    })
   }
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
   const pipes = g.children.length
