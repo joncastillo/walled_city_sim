@@ -11,7 +11,7 @@ export function hangings(g: T.Group, x: number, y: number, z: number) {
   shackle.rotation.x = -.35
   g.add(shackle)
   box(g, [x - .032, y - .056, z + .01], [.022, .044, .05], brass)
-  box(g, [x - .0436, y - .064, z + .01], [.001, .012, .0035], '#1a150c')
+  box(g, [x - .043, y - .064, z + .01], [.002, .012, .0035], '#1a150c')
   wire(g, [[x - .022, y - .012, z + .045], [x - .026, y - .12, z + .06], [x - .026, y - .13, z + .078], [x - .022, y - .016, z + .06]], .0016, '#9a3a26')
   rod(g, [x - .026, y - .13, z + .072], [x - .026, y - .175, z + .074], .0036, brass, 8)
   box(g, [x - .026, y - .17, z + .081], [.003, .014, .01], brass)
