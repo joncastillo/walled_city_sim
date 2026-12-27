@@ -114,7 +114,19 @@ export default defineConfig({
     },
   }],
   // A saved file must not restart a game in progress. Refresh to see changes.
-  server: { watch: { ignored: ['.claude', '.local', 'dist'].map(folder => resolve(folder).replaceAll('\\', '/') + '/**') }, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/database/**', '**/.local/daily-*.json', '**/.local/reviews/**', '**/.local/**/browser/**'] }, host: '127.0.0.1', hmr: false },
+  server: {
+    watch: { ignored: ['.claude', '.local', 'dist'].map(folder => resolve(folder).replaceAll('\\', '/') + '/**') },
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/database/**', '**/.local/daily-*.json', '**/.local/reviews/**', '**/.local/**/browser/**'] },
+    host: '127.0.0.1', hmr: false,
+    proxy: {
+      '^/api/contribute/(?:object/[^/?]+|file/[0-9a-f]{32}\\.(?:jpg|png|webp))(?:\\?|$)': {
+        target: 'https://kowloon.joncastillo.dev', changeOrigin: true,
+        configure(proxy) {
+          proxy.on('proxyReq', request => { request.removeHeader('cookie'); request.removeHeader('authorization') })
+        },
+      },
+    },
+  },
   // Worktrees can share node_modules but need separate optimized imports.
   cacheDir: '.local/vite',
   // One Chinese letter makes a browser keep the whole file at two bytes a letter: 36 MB for the street, and not 18.
