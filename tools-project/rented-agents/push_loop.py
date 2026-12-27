@@ -121,8 +121,11 @@ def round_(people=False, reviewed=False, retry_limit=None):
         # The service learns which contributor patches are on main now, and the scene records every try and score.
         run(sys.executable + ' tools-project/contribute/merge_patches.py --accept', 600)
         say('records:', run(sys.executable + ' tools-project/contribute/record_tries.py', 600)[1][-160:])
-        # More patches wait: go round again at once.
-        if len(run(sys.executable + ' tools-project/contribute/merge_patches.py --list' + (' --reviewed' if reviewed else ''), 600)[1].splitlines()) > 0:
+        # After a full reviewed batch, every accepted patch has already had a try.
+        if not reviewed or retry_limit is not None:
+            listed = run(sys.executable + ' tools-project/contribute/merge_patches.py --list' + (' --reviewed' if reviewed else ''), 600)
+            if listed[0] or not listed[1]:
+                return
             ASKED.write_text(json.dumps(read(ASKED, []) + [dict(more, at='more patches wait')]), encoding='utf-8')
 
 
