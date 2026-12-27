@@ -10,12 +10,14 @@
   --color-ivory: #b8b8b8;
   --color-muted: #999999;
   --color-amber: #d6d6d6;
-  --font-serif: Georgia, serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
 }
 
 @layer base {
-  body { color-scheme: dark; }
-  h1 { @apply font-serif text-3xl leading-tight sm:text-5xl; }
+  body { @apply font-sans text-base; color-scheme: dark; }
+  h1 { @apply font-display leading-tight; font-size: clamp(2rem, 1.45rem + 2.2vw, 3.25rem); font-weight: 700; letter-spacing: -0.035em; }
+  h2, h3 { font-weight: 650; letter-spacing: -0.015em; }
   p { @apply mt-3 max-w-[74ch] leading-relaxed text-muted; }
   button, select, summary { @apply cursor-pointer; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-amber; }
@@ -28,7 +30,7 @@
 }
 
 @layer components {
-  .eyebrow { @apply text-xs font-semibold tracking-[0.18em] text-amber uppercase; }
+  .eyebrow { @apply text-xs font-semibold tracking-[0.1em] text-amber uppercase; }
   .action { @apply inline-flex min-h-11 items-center gap-1 rounded border border-[#77604f] px-4 text-sm font-semibold text-[#d3c6b4];
     background: linear-gradient(#0002, #0006), url('/progress/textures/dark-wood-buttons.webp') center / 420px auto repeat, #31241d; }
   .action:hover { border-color: #d2b89a; }
@@ -38,7 +40,7 @@
   .zoom img { @apply aspect-[8/5] w-full object-contain; }
   .totals { @apply my-6 grid gap-3 text-sm text-muted xl:grid-cols-3; }
   .totals div { @apply rounded border border-line p-4; }
-  strong { @apply mt-1 block font-serif text-3xl font-normal text-amber tabular-nums; }
+  strong { @apply mt-1 block font-display text-3xl font-normal text-amber tabular-nums; }
   .scroll { @apply overflow-auto; }
   code { @apply rounded bg-panel px-1.5 py-0.5 text-[0.9em] break-all text-ivory; }
 
@@ -72,7 +74,7 @@
   .film > section.on { @apply block; }
   .film-backdrop { @apply absolute inset-0 h-full w-full object-cover; }
   .film-card { @apply flex flex-col items-center gap-2 rounded border border-line bg-ink p-4 text-center text-sm text-ivory; }
-  .film-big { @apply font-serif text-4xl text-amber; }
+  .film-big { @apply font-display text-4xl text-amber; }
   .film-bar { @apply m-0 rounded-full border border-line bg-ink px-4 py-1 text-sm text-ivory; }
   .film-terminal { @apply w-full max-w-[640px] rounded border border-line bg-black p-4 font-mono text-sm text-ivory; }
   .film-dot { @apply size-3 rounded-full bg-line hover:bg-muted; }

@@ -15,7 +15,7 @@ const MODELS = { fable: 'Claude Fable', sonnet: 'Claude Sonnet', opus: 'Claude O
 function card(machine) {
   const box = make('section', 'site-card p-4'), busy = machine.sessions?.length > 0
   const head = make('div', 'flex flex-wrap items-baseline gap-x-3')
-  head.append(make('h2', 'font-serif text-2xl', machine.place || 'Machine'),
+  head.append(make('h2', 'font-display text-2xl', machine.place || 'Machine'),
     make('span', 'text-sm ' + (busy ? 'text-amber' : 'text-muted'), !machine.reachable ? 'not reachable' : busy ? 'working' : 'idle'),
     make('span', 'ml-auto text-sm text-muted', 'US$' + Number(machine.price || 0).toFixed(3) + ' an hour'))
   box.append(head)

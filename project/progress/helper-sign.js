@@ -58,5 +58,5 @@ export function headerSign(holder, helper) {
   if (holder.dataset.words === words) return
   holder.dataset.words = words
   Object.assign(holder, { title: words, ariaLabel: words })
-  holder.replaceChildren(helperArt(helper, 30))
+  holder.replaceChildren(helperArt(helper, 30), make('span', 'site-header-short-label', 'Helper'))
 }

@@ -44,7 +44,7 @@ let card = null
 function popup() {
   if (card) return card
   const box = make('dialog', 'pop w-[min(760px,94vw)]'), head = make('div', 'flex items-start gap-3'), close = make('button', 'ghost min-h-9 shrink-0', 'Close')
-  card = { box, who: make('h2', 'flex flex-1 flex-wrap items-center gap-2 font-serif text-2xl'), models: make('table', 'mt-3'), work: make('div', 'mt-4 grid max-h-[60vh] gap-4 overflow-y-auto pr-1') }
+  card = { box, who: make('h2', 'flex flex-1 flex-wrap items-center gap-2 font-display text-2xl'), models: make('table', 'mt-3'), work: make('div', 'mt-4 grid max-h-[60vh] gap-4 overflow-y-auto pr-1') }
   const table = make('div', 'scroll')
   table.append(card.models)
   Object.assign(close, { type: 'button', onclick: () => box.close() })

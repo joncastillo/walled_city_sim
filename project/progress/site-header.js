@@ -17,26 +17,26 @@ const landing = header.hasAttribute('data-site-home')
 nav.setAttribute('aria-label', 'Site navigation')
 const links = landing
   ? [
-    ['Progress', '/development_log', 'M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 0v16m3-11h5m-5 4h5'],
-    ['Your Contributions', '/progress/contributions.html#contributions', 'M4 4h16v16H4zM8 9h8m-8 4h3m2 2 2 2 3-4'],
+    ['Progress', 'Dev log', '/development_log', 'M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 0v16m3-11h5m-5 4h5'],
+    ['Your Contributions', 'Work', '/progress/contributions.html#contributions', 'M4 4h16v16H4zM8 9h8m-8 4h3m2 2 2 2 3-4'],
   ]
   : [
-    ['Back', '/', 'm10 6-6 6 6 6M4 12h16'],
-    ['Enter the City', '/play', 'M13 4h7v16h-7m-8-8h10m-4-4 4 4-4 4'],
+    ['Back', 'Back', '/', 'm10 6-6 6 6 6M4 12h16'],
+    ['Enter the City', 'Enter', '/play', 'M13 4h7v16h-7m-8-8h10m-4-4 4 4-4 4'],
   ]
-for (const [label, href, path] of links) {
+for (const [label, short, href, path] of links) {
   const name = href === '/' ? 'Back to Main Page' : label
   const link = Object.assign(make('a', 'plate plate-small header-sign'), { href, title: name, ariaLabel: name })
   const icon = art('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '" /></svg>', 'site-header-nav-icon')
-  link.append(make('b', '', label), icon)
+  link.append(make('b', 'site-header-long-label', label), icon, make('span', 'site-header-short-label', short))
   nav.append(link)
 }
 actions.setAttribute('data-header-news', '')
 actions.append(nav)
 
 const centre = make('div', 'site-header-helper')
-const sign = Object.assign(make('a', 'inline-flex items-center gap-2 text-sm text-muted'), {
+const sign = Object.assign(make('a', 'site-header-helper-link'), {
   href: '/progress/contributions.html#helper', hidden: true,
 })
 const meters = Object.assign(make('div', 'site-header-meters'), { hidden: true })
@@ -46,12 +46,15 @@ const cancel = Object.assign(make('button', 'site-header-control helper-cancel')
 function controlIcon(path, classes) {
   return art('<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="' + path + '" /></svg>', classes)
 }
-pause.append(controlIcon('M4 3h2v10H4zm6 0h2v10h-2z', 'pause-icon'), controlIcon('M5 3v10l8-5z', 'resume-icon'))
-cancel.append(controlIcon('M4 4h8v8H4z', 'cancel-icon'))
+const pauseLabel = make('span', 'site-header-short-label', 'Pause')
+pause.append(controlIcon('M4 3h2v10H4zm6 0h2v10h-2z', 'pause-icon'), controlIcon('M5 3v10l8-5z', 'resume-icon'), pauseLabel)
+cancel.append(controlIcon('M4 4h8v8H4z', 'cancel-icon'), make('span', 'site-header-short-label', 'Stop'))
 const trouble = Object.assign(make('output', 'site-header-control-status'), { hidden: true })
 controls.append(pause, cancel, trouble)
 const readings = make('div', 'site-header-readings')
-readings.append(sign, meters, controls)
+const helperStatus = make('div', 'site-header-helper-status')
+helperStatus.append(sign, meters)
+readings.append(helperStatus, controls)
 centre.append(readings)
 const account = make('div', 'site-header-account')
 const profile = Object.assign(make('a', 'site-header-profile link', 'Sign in'), { href: '/progress/contributions.html' })
@@ -60,17 +63,14 @@ const balance = Object.assign(make('a', 'site-header-balance'), {
   title: 'Contributor Tokens are coupons you can redeem on Your Contributions. Open avatar selection.',
   hidden: true,
 })
-const tokenIcon = make('span', 'site-header-token-icon')
-tokenIcon.setAttribute('aria-hidden', 'true')
+const tokenIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#c89b59"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#79522f"/><path d="M6 15c2-2 4 2 6 0s4 2 6 0m-11 3c2-1 3 1 5 0s3 1 5 0" stroke="#79522f" fill="none" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.3" fill="#151515"/></svg>', 'site-header-token-icon')
 const tokenCount = make('span', 'site-header-token-count')
-const tokenArrow = make('span', 'site-header-token-arrow', '>')
-tokenArrow.setAttribute('aria-hidden', 'true')
-balance.append(tokenIcon, tokenCount, tokenArrow)
+balance.append(tokenIcon, tokenCount)
 const logout = Object.assign(make('button', 'site-header-logout'), {
   type: 'button', ariaLabel: 'Log out', title: 'Log out', hidden: true,
 })
 const logoutStatus = Object.assign(make('output', 'site-header-control-status'), { hidden: true })
-logout.append(art('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h9"/></svg>'), make('b', '', 'Log out'))
+logout.append(art('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h9"/></svg>'), make('b', 'site-header-long-label', 'Log out'), make('span', 'site-header-short-label', 'Log out'))
 logout.onclick = async () => {
   logout.disabled = true
   logoutStatus.hidden = true
@@ -90,6 +90,10 @@ header.classList.add('site-header', 'site-glass')
 header.replaceChildren(bar)
 
 function fitButtons() {
+  if (bar.clientWidth <= 576) {
+    bar.toggleAttribute('data-compact', true)
+    return
+  }
   bar.removeAttribute('data-compact')
   const edge = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight)
   bar.toggleAttribute('data-compact', actions.getBoundingClientRect().right > edge + 0.5)
@@ -158,7 +162,7 @@ async function changeFromHeader(path, body) {
 export function showHeaderHelper(helper, change = changeFromHeader) {
   headerSign(sign, helper)
   drawMeters(helper)
-  bindHelperControls(helper, controls, pause, cancel, change, { showIdleStop: true })
+  pauseLabel.textContent = bindHelperControls(helper, controls, pause, cancel, change, { showIdleStop: true })
   pause.toggleAttribute('data-paused', Boolean(helper.paused))
 }
 

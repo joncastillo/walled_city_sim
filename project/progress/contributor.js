@@ -43,7 +43,7 @@ export function signInBox(box, done, say) {
   const off = ['cursor-not-allowed', 'opacity-40'], google = make('a', 'ghost inline-flex items-center', 'Sign in with Google')
   google.classList.add(...off)
   google.ariaDisabled = 'true'
-  form.append(make('h2', 'w-full font-serif text-xl sm:w-auto sm:pr-2', 'Sign in to contribute'), login, password, make('button', 'action', 'Sign in'), create, google,
+  form.append(make('h2', 'w-full font-display text-xl sm:w-auto sm:pr-2', 'Sign in to contribute'), login, password, make('button', 'action', 'Sign in'), create, google,
     make('p', 'mt-0 w-full text-sm', "One account works here and on the owner's other sites, such as Anzan and MidSentence. A new account needs a username of 3 to 20 letters, digits, - or _ and a password of at least 8 characters."))
   const send = async (path, body, words) => {
     if (!form.reportValidity()) return
@@ -74,7 +74,7 @@ export function afterGoogle(box, done, say) {
     return false
   }
   const form = make('form', FORM), name = Object.assign(input('username', 'text', 'Username', 'username'), { pattern: '[A-Za-z0-9_-]{3,20}' })
-  form.append(make('h2', 'font-serif text-xl', 'Choose a username'),
+  form.append(make('h2', 'font-display text-xl', 'Choose a username'),
     make('p', 'mt-0 text-sm', 'Google told us who you are. Pick the name shown beside your work: 3 to 20 letters, digits, - or _.'), name, make('button', 'action self-start', 'Save'))
   form.onsubmit = async event => {
     event.preventDefault()

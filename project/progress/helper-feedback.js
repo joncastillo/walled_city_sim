@@ -26,7 +26,7 @@ export function helperFeedback(report) {
     deadline = performance.now() + Math.max(0, Date.parse(question.until) - Date.parse(question.now))
     const accuracy = question.stage === 'accuracy'
     const bar = make('div', 'flex flex-wrap items-baseline justify-between gap-2')
-    const title = make('h2', 'font-serif text-2xl text-ivory', accuracy ? 'Do you think this is accurate?' : 'What should change?')
+    const title = make('h2', 'font-display text-2xl text-ivory', accuracy ? 'Do you think this is accurate?' : 'What should change?')
     title.id = 'feedback-question'
     const time = make('span', 'rounded-full border border-line px-3 py-1 text-sm text-amber tabular-nums')
     time.id = 'feedback-time'

@@ -27,7 +27,7 @@ function choice(title, words, chosen, act) {
   const button = make('button', 'min-w-0 rounded border-2 p-2.5 text-left sm:p-3 ' +
     (chosen ? 'border-amber bg-panel' : 'border-line hover:border-muted'))
   Object.assign(button, { type: 'button', ariaPressed: String(chosen), onclick: act })
-  button.append(make('span', 'block font-serif text-base sm:text-lg ' + (chosen ? 'text-amber' : ''), title),
+  button.append(make('span', 'block font-display text-base sm:text-lg ' + (chosen ? 'text-amber' : ''), title),
     make('span', 'mt-1 block text-xs text-muted sm:text-sm', words))
   return button
 }
@@ -108,7 +108,7 @@ function dial(name, reading) {
     + '<circle cx="60" cy="62" r="5" fill="#f4f1ea" /><circle cx="60" cy="62" r="2" fill="#101010" /></svg>'
   // The needle swings from empty to its place, like a meter that is switched on.
   requestAnimationFrame(() => requestAnimationFrame(() => { box.querySelector('.needle').style.transform = 'rotate(' + ((left ?? 0) * 1.8 - 90) + 'deg)' }))
-  box.append(make('div', 'font-serif text-2xl tabular-nums', left === null ? '--' : left + '% left'), make('div', 'eyebrow', AI_NAMES[name]))
+  box.append(make('div', 'font-display text-2xl tabular-nums', left === null ? '--' : left + '% left'), make('div', 'eyebrow', AI_NAMES[name]))
   if (live) box.append(make('div', 'text-sm text-muted', (WINDOWS[live.name] || live.name) + (live.resets && live.left < 100 ? ', new on ' + new Date(live.resets).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : '')))
   box.title = left === null ? 'Shows after the first task ' + AI_NAMES[name] + ' does.' : AI_NAMES[name] + ' said this after its last task.'
   return box
@@ -219,7 +219,7 @@ function drawQueue(view) {
   $('queue').replaceChildren(...KINDS.filter(([kind]) => shown.some(task => task.kind === kind)).map(([kind, name, words]) => {
     const tasks = shown.filter(task => task.kind === kind)
     const group = make('details'), head = make('summary', 'cursor-pointer px-4 py-3 hover:bg-panel'), grid = make('div', 'grid gap-3 border-t border-line p-4 md:grid-cols-2')
-    head.append(make('span', 'font-serif text-xl text-ivory', name), make('span', 'ml-3 text-sm tabular-nums text-amber', tasks.length + (tasks.length === 1 ? ' task' : ' tasks')), make('span', 'ml-3 text-sm text-muted', words))
+    head.append(make('span', 'font-display text-xl text-ivory', name), make('span', 'ml-3 text-sm tabular-nums text-amber', tasks.length + (tasks.length === 1 ? ' task' : ' tasks')), make('span', 'ml-3 text-sm text-muted', words))
     grid.append(...tasks.map(task => {
       const box = taskCard(task, view.helper.mode)
       box.dataset.id = task.id

@@ -252,7 +252,7 @@ function gallery(entries) {
     card.innerHTML = `<button class="zoom"><img loading="lazy" referrerpolicy="no-referrer"
       src="${p.src}" alt="${p.title}"></button>
       <div class="mt-4 text-xs font-medium text-amber">${p.credit} &middot; ${p.year}</div>
-      <h2 class="mt-1 font-serif text-2xl">${p.title}</h2>
+      <h2 class="mt-1 font-display text-2xl">${p.title}</h2>
       <p class="mt-1 text-sm">${p.note}</p>
       <div class="mt-2 flex flex-wrap items-center gap-4 text-sm">
         <a class="link py-3" target="_blank" rel="noopener noreferrer" href="${p.source}">View source &#8599;</a>

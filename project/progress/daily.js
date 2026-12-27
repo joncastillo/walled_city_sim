@@ -90,7 +90,7 @@ function list(heading, lines, open, pageSize) {
 }
 
 function showDay(panel, date, day, usage, enlarge) {
-  const head = el('h2', 'mt-5 font-serif text-2xl', title(date))
+  const head = el('h2', 'mt-5 font-display text-2xl', title(date))
   const facts = [day.done.length + ' tasks and tries finished', day.commits.length + ' commits', day.renders + ' renders']
   if (usage) facts.push(tokenCount(usage.tokens) + ' tokens', money(usage))
   panel.replaceChildren(head, el('p', 'text-sm text-muted', facts.filter(Boolean).join(' / ')))
@@ -155,7 +155,7 @@ function scores(board, enlarge) {
   const content = el('div', 'min-w-0')
   content.append(selected, results, more)
   layout.append(picker, content)
-  box.replaceChildren(el('h2', 'font-serif text-2xl', 'Scoring by date'),
+  box.replaceChildren(el('h2', 'font-display text-2xl', 'Scoring by date'),
     el('p', 'text-sm', 'Choose a date and open a result to see its render and score.'), layout)
   if (!days.length) {
     layout.hidden = true
@@ -229,7 +229,7 @@ export async function mountDaily(usage, enlarge) {
     chart.append(bar)
   }
   const host = get('tracker')
-  host.replaceChildren(el('h2', 'mt-4 font-serif text-2xl', 'Daily tracker'),
+  host.replaceChildren(el('h2', 'mt-4 font-display text-2xl', 'Daily tracker'),
     el('p', 'text-sm text-muted', 'Tasks finished and changes made each day (UTC). Select a day.'), chart, panel)
   if (dates.length) pick(dates.at(-1))
   chart.scrollLeft = chart.scrollWidth

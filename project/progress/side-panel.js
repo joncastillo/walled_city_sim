@@ -152,7 +152,7 @@ function part(name, title, refresh) {
   const one = { name, latest: '', mark: newMark(), body: make('div', 'mt-2'), refresh: () => { if (visible(one) && !document.hidden) refresh?.(one) } }
   const box = make('section', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-center gap-2')
   one.body.id = 'side-' + name
-  one.title = make('h2', 'min-w-0 flex-1 font-serif text-lg')
+  one.title = make('h2', 'min-w-0 flex-1 font-display text-lg')
   disclosure(one.title, title, one.body, next => {
     marks()
     if (next) one.refresh()
@@ -322,7 +322,7 @@ function chatPart() {
 const head = make('div', 'flex shrink-0 items-center gap-2 border-b border-line px-3 py-2')
 const hide = make('button', 'ghost min-h-9 px-3 text-sm', 'Close')
 Object.assign(hide, { type: 'button', ariaLabel: 'Close news and chat', onclick: () => movePanel(false) })
-head.append(make('h2', 'flex-1 font-serif text-xl text-amber', 'News and chat'), hide)
+head.append(make('h2', 'flex-1 font-display text-xl text-amber', 'News and chat'), hide)
 panel.setAttribute('aria-label', 'News, work in progress and chat')
 panel.append(head, panelBody)
 drawNotes()
@@ -331,7 +331,7 @@ Object.assign(tab, {
   onclick: () => movePanel(true),
 })
 tab.setAttribute('aria-controls', panel.id)
-tab.append(tabIcon, tabMark)
+tab.append(tabIcon, make('span', 'site-header-short-label', 'News'), tabMark)
 const headerNews = document.querySelector('[data-header-news]')
 headerNews?.append(tab)
 document.body.append(backdrop, panel)

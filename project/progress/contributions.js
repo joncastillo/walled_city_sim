@@ -170,7 +170,7 @@ function draw(data) {
   showHeaderAccount(data)
   profile = data
   const identity = make('div', 'min-w-0'), name = make('div', 'flex flex-wrap items-center gap-2')
-  name.append(make('span', 'font-serif text-xl break-words sm:text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 20)))
+  name.append(make('span', 'font-display text-xl break-words sm:text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 20)))
   const session = make('div', 'mt-1 flex flex-wrap items-center gap-x-3 gap-y-1')
   session.append(make('span', 'text-xs text-muted', 'Signed in as ' + data.name))
   identity.append(name, session)
@@ -185,7 +185,7 @@ function draw(data) {
 function drawStats(data) {
   $('sums').replaceChildren(...PERIODS.map(([name, label]) => {
     const sum = data.sums[name], tile = make('div', 'rounded border border-line p-3')
-    tile.append(make('div', 'eyebrow', label), make('div', 'mt-1 font-serif text-3xl tabular-nums', count(sum.tokens)),
+    tile.append(make('div', 'eyebrow', label), make('div', 'mt-1 font-display text-3xl tabular-nums', count(sum.tokens)),
       make('div', 'mt-1 text-sm text-muted', count(sum.accepted) + ' accepted'),
       make('div', 'text-sm text-muted', dollars(sum.usd) + ' equivalent API costs'),
       make('div', 'text-sm text-muted', count(sum.tasks) + (sum.tasks === 1 ? ' task' : ' tasks')))
