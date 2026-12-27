@@ -65,6 +65,10 @@
               <div class="min-w-0 flex-1 basis-60">
                 <h2 class="font-serif text-2xl">Your helper</h2>
                 <p id="helper-state" class="mt-1" role="status"></p>
+                <div id="helper-controls" class="mt-2 flex flex-wrap gap-2" hidden>
+                  <button id="helper-pause" type="button" class="ghost min-h-9 px-3 text-sm">Pause</button>
+                  <button id="helper-stop" type="button" class="ghost min-h-9 px-3 text-sm" hidden>Stop</button>
+                </div>
               </div>
               <!-- While a helper runs: how long this run has lasted, what it has given so far, and one dial for each AI
                    that may work (how much of the person's own allowance is left, as that AI last said). The hammer that

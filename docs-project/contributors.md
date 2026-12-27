@@ -395,9 +395,9 @@ The helper card on Your contributions has the running time, the tokens given and
 
 The page has four tabs. Your helper shows the helper and its computer. Stats shows token totals and daily figures.
 Your contributions lists what the person sent and opens directly at `#contributions`. Tasks shows the picked and
-waiting tasks and what is being worked on. Pause and Stop sit in the page header beside the hammer while a helper
-is connected. The sign names the model of the task in hand ("Sonnet helper at work"). Stop asks first, then discards
-the work in hand and counts no tokens for it.
+waiting tasks and what is being worked on. The Your helper card has Pause while a helper is connected and Stop
+while it has a task. The hammer in the page header links to this card and describes the helper's status on hover.
+Stop asks first, then discards the work in hand and counts no tokens for it.
 
 ## AI usage limits
 

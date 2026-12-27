@@ -142,6 +142,14 @@ function helperCard(helper) {
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
     : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
+  $('helper-controls').hidden = !online
+  const pause = $('helper-pause'), stop = $('helper-stop')
+  pause.textContent = paused ? 'Resume' : 'Pause'
+  pause.onclick = () => change('helper', { paused: !paused })
+  stop.hidden = !doing
+  stop.onclick = () => {
+    if (confirm('Stop this task? Its unfinished work is handed back and earns no tokens.')) change('cancel', {})
+  }
   $('helper-mode').replaceChildren(
     choice('Automated', 'Let your helper pick tasks and work through the queue.', mode === 'auto',
       () => change('helper', { mode: 'auto' })),
@@ -252,7 +260,7 @@ async function refresh() {
   }
   view.helper.limit = (view.limited || []).find(one => one.yours)
   helperCard(view.helper)
-  showHeaderHelper(view.helper, change)
+  showHeaderHelper(view.helper)
   picksList(view.picks || [], view.helper.mode)
   seen = view
   drawQueue(view)

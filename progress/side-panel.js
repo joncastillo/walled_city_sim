@@ -256,11 +256,8 @@ drawNotes()
 Object.assign(tab, { type: 'button', onclick: () => { show(!open); if (open) hide.focus() } })
 tab.setAttribute('aria-controls', panel.id)
 tab.append(make('b', '', 'News and chat'), tabMark)
-const headerNav = document.querySelector('[data-header-nav]') || document.querySelector('body > header > div') || document.querySelector('body > header')
-if (headerNav) {
-  headerNav.classList.add('flex-wrap')
-  headerNav.append(tab)
-}
+const headerNews = document.querySelector('[data-header-news]')
+headerNews?.append(tab)
 document.body.append(backdrop, panel)
 const work = workPart(), chat = chatPart()
 show(open)
