@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { fbm, smooth } from '../../../../materials/lattice-noise'
 import { block, mottled, stick, vec } from './roof-kit'
 import { fittings } from './distant-fittings'
 import { ridgeHigh, ridgeHills, ridgeWide } from './lion-ridge'
@@ -213,20 +212,9 @@ export function lionRidge() {
   const { group, height } = ridgeHills()
   all.add(group)
   const wide = ridgeWide, high = ridgeHigh
-  // A bare excavated mound, cut in benches, and the low green spur before it.
-  for (const [x, w, h, tone, cut] of [[-95, 55, 24, '#80705c', 1], [-55, 80, 17, '#2c3c28', 0], [70, 120, 12, '#283624', 0]] as const) {
-    const geo = new T.SphereGeometry(1, 72, 24, 0, Math.PI * 2, 0, 1.6), at = geo.attributes.position
-    for (let i = 0; i < at.count; i++) {
-      const vx = at.getX(i), vy = at.getY(i), vz = at.getZ(i), round = Math.atan2(vz, vx) / (Math.PI * 2) + .5
-      // Uneven ground; the worked face steps up in flats and banks.
-      const rough = 1 + (fbm(round, vy, 18, 5, 615 + w, 3) - .5) * (cut ? .3 : .5)
-      const up = Math.max(0, vy) * 5, step = cut ? (Math.floor(up) + smooth(.55, 1, up % 1)) / 5 : vy
-      // The flats and banks draw in with their own height, so none overhangs the one below.
-      const draw = cut ? Math.sqrt(Math.max(0, 1 - step * step) / Math.max(.001, 1 - vy * vy)) : 1
-      at.setXYZ(i, vx * rough * Math.min(1.6, draw), step * (cut ? 1 : rough), vz * rough * Math.min(1.6, draw))
-    }
-    geo.scale(w, h, 14).computeVertexNormals()
-    const mound = new T.Mesh(geo, mottled(590 + w, tone, '#1c2418', cut ? '#a89880' : '#5c6840', { blots: 900, size: 256 }))
+  // A bare excavated mound and the low green spur before it.
+  for (const [x, w, h, tone] of [[-95, 55, 24, '#a89078'], [-55, 80, 17, '#34482e'], [70, 120, 12, '#2e4230']] as const) {
+    const mound = new T.Mesh(new T.SphereGeometry(1, 40, 12, 0, 7, 0, 1.6).scale(w, h, 14), mottled(590 + w, tone, '#1c2418', '#c4b8a0', { blots: 500, size: 256 }))
     mound.position.set(x, 0, 35)
     all.add(mound)
   }
@@ -236,21 +224,18 @@ export function lionRidge() {
     for (const s of [-1, 1]) stick(all, vec(x + s * 1.6, base, -58), vec(x + s * .25, base + 13, -58), .25, steel)
     for (const k of [6, 9.5, 12.5]) stick(all, vec(x - 2, base + k, -58), vec(x + 2, base + k, -58), .2, steel)
   }
-  // Thin ragged cloud: many small wisps, thickest along the middle and torn at the ends.
-  const puff = canvasMap(512, 64, c => {
+  const puff = canvasMap(256, 64, c => {
     const s = random(587)
-    for (let i = 0; i < 620; i++) {
-      const x = 24 + s() * 464, thick = Math.sin(x / 512 * Math.PI) * (.4 + fbm(x / 512, .5, 9, 1, 616, 3))
-      const rad = 2 + s() * 9 * thick, y = 32 + (s() - .5) * 26 * thick
+    for (let i = 0; i < 160; i++) {
+      const x = 30 + s() * 196, y = 24 + s() * 20, rad = 6 + s() * 16
       const g = c.createRadialGradient(x, y, 0, x, y, rad)
-      g.addColorStop(0, '#f4f0f02c'); g.addColorStop(1, '#f4f0f000')
+      g.addColorStop(0, '#f4ecf04c'); g.addColorStop(1, '#f4ecf000')
       c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2)
     }
   })
-  for (const [x, y, w] of [[-230, 118, 130], [-60, 132, 170], [190, 122, 150], [60, 108, 80]]) {
-    const cloud = new T.Mesh(new T.PlaneGeometry(w * 1.5, w * .11), new T.MeshBasicMaterial({ map: puff, transparent: true, depthWrite: false }))
-    // Each at its own depth, so two that overlap never share a plane.
-    cloud.position.set(x, y, -150 - y * .1)
+  for (const [x, y, w] of [[-230, 118, 190], [-60, 126, 240], [190, 116, 210], [60, 108, 120]]) {
+    const cloud = new T.Mesh(new T.PlaneGeometry(w * 1.5, w * .09), new T.MeshBasicMaterial({ map: puff, transparent: true, depthWrite: false }))
+    cloud.position.set(x, y, -150)
     all.add(cloud)
   }
   // The estates and low roofs that stand before the ridge.
