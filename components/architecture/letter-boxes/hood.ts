@@ -7,7 +7,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // its paint is broken where the dents are.
 const half = .108, reach = .15
 // The fold seen from the side, from the wall to the hem: [out, up].
-const fold = new T.SplineCurve([[0, .052], [.04, .05], [.08, .044], [.116, .033], [.14, .02], [.15, .006], [.1505, -.006], [.149, -.015]]
+const fold = new T.SplineCurve([[0, .056], [.028, .064], [.062, .063], [.095, .054], [.123, .038], [.142, .018], [.151, -.002], [.149, -.018]]
   .map(([d, up]) => new T.Vector2(d, up))).getSpacedPoints(18)
 
 export function dentedHood(seed: number, lift: number) {

@@ -368,24 +368,65 @@ const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => 
 // Two hooded steel letter boxes beside a gate post (P10).
 function letterBoxes(o: T.Group) {
   // The dark rough jamb they are fixed to, then the gate frame to the right.
-  const jamb = canvasMap(128, 768, c => {
+  const jamb = canvasMap(384, 1792, c => {
     const r = random(74)
-    c.fillStyle = '#35343c'; c.fillRect(0, 0, 128, 768)
-    for (let i = 0; i < 1600; i++) { c.fillStyle = i % 3 ? 'rgba(10,9,14,.45)' : 'rgba(150,150,172,.3)'; c.beginPath(); c.ellipse(r() * 128, r() * 768, 1 + r() * r() * 4, 1 + r() * r() * 11, r() * .6 - .3, 0, 7); c.fill() }
-    const dark = c.createLinearGradient(0, 0, 128, 0); dark.addColorStop(0, 'rgba(160,160,184,.28)'); dark.addColorStop(.45, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(4,4,8,.7)'); c.fillStyle = dark; c.fillRect(0, 0, 128, 768)
+    c.fillStyle = '#46434a'; c.fillRect(0, 0, 384, 1792)
+    // A ragged patch: a cloud of small flecks, thick in the middle and breaking up at the edge.
+    const patch = (x: number, y: number, R: number, fill: string, count: number) => {
+      c.fillStyle = fill
+      for (let i = 0; i < count; i++) {
+        const a = r() * 7, d = r() ** .7 * R * (1 + .45 * Math.sin(a * 3 + x) + .25 * Math.sin(a * 7 + y)), size = 1 + r() * r() * R * .16
+        c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * 1.5, size, size * (.6 + r()))
+      }
+    }
+    for (let i = 0; i < 150; i++) patch(r() * 384, r() * 1792, 10 + r() * r() * 60, ['rgba(16,14,16,.2)', 'rgba(132,126,122,.13)', 'rgba(72,60,46,.18)'][i % 3], 260)
+    for (let i = 0; i < 26000; i++) { c.fillStyle = i % 3 ? 'rgba(12,10,12,.5)' : 'rgba(168,162,156,.3)'; c.fillRect(r() * 384, r() * 1792, 1 + r() * r() * 2.5, 1 + r() * r() * 2.5) }
+    // Where the render has dropped off: old red brick and its mortar, with the broken lip shading the top edge.
+    for (const [x, y, R] of [[58, 1330, 34], [300, 1560, 46], [86, 1665, 26], [40, 90, 22]]) {
+      patch(x, y - 5, R, 'rgba(8,6,8,.85)', R * 26)
+      // Brick courses, seen only through the ragged hole: a clip with a crooked outline.
+      c.save(); c.beginPath()
+      for (let k = 0; k < 17; k++) { const a = k / 17 * Math.PI * 2, far = R * (.65 + r() * .5); c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far * 1.25) }
+      c.clip()
+      c.fillStyle = '#5f574d'; c.fillRect(x - R * 1.6, y - R * 2, R * 3.2, R * 4)
+      for (let row = 0, top = y - R * 2; top < y + R * 2; row++, top += 27) for (let left = x - R * 1.6 - (row % 2) * 34; left < x + R * 1.6; left += 68) {
+        c.fillStyle = ['#533027', '#5e382b', '#46291f'][Math.floor(r() * 3)]; c.fillRect(left, top, 63, 22)
+      }
+      patch(x, y, R, 'rgba(22,14,12,.4)', R * 14)
+      c.fillStyle = 'rgba(4,2,4,.7)'; c.fillRect(x - R * 1.6, y - R * 1.3, R * 3.2, R * .45)
+      c.restore()
+      c.fillStyle = 'rgba(132,124,112,.4)'
+      for (let k = 0; k < R; k++) c.fillRect(x + (r() - .5) * R * 1.5, y + R * 1.2 + (r() - .5) * 6, 2 + r() * 3, 1.5)
+    }
+    // Hairline cracks wandering down, and damp runs that leave the wall darker.
+    const walk = (x: number, y: number, long: number, wide: number, fill: string, stray: number) => {
+      c.fillStyle = fill
+      for (let d = 0; d < long; d += 2) { x += (r() - .5) * stray; c.fillRect(x, y + d, wide * (.5 + r() * .8), 2.4) }
+    }
+    for (let i = 0; i < 7; i++) walk(r() * 384, r() * 1600, 70 + r() * 210, 1.2, 'rgba(6,4,6,.75)', 4.5)
+    for (let i = 0; i < 38; i++) walk(r() * 384, r() * 1500, 60 + r() * 320, 2 + r() * 7, i % 4 ? 'rgba(10,8,10,.16)' : 'rgba(112,70,40,.15)', 1.6)
+    const dark = c.createLinearGradient(0, 0, 384, 0); dark.addColorStop(0, 'rgba(160,156,160,.14)'); dark.addColorStop(.45, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(4,4,6,.6)'); c.fillStyle = dark; c.fillRect(0, 0, 384, 1792)
     // Rubbed pale where shoulders brush past above the boxes.
-    const rub = c.createRadialGradient(34, 190, 4, 34, 190, 110); rub.addColorStop(0, 'rgba(170,170,192,.45)'); rub.addColorStop(1, 'rgba(170,170,192,0)'); c.fillStyle = rub; c.fillRect(0, 70, 128, 240)
+    for (let i = 0; i < 40; i++) patch(50 + r() * r() * 150, 320 + r() * 300, 14 + r() * 30, 'rgba(172,166,164,.09)', 150)
+    // Splash and filth rising from the floor.
+    const foot = c.createLinearGradient(0, 1350, 0, 1792); foot.addColorStop(0, 'rgba(30,24,16,0)'); foot.addColorStop(1, 'rgba(30,24,16,.65)'); c.fillStyle = foot; c.fillRect(0, 1350, 384, 442)
   })
   // Old render over brick: it lies uneven, never proud of the fixings, and its edge toward the lane is broken.
-  const render = new T.BoxGeometry(.37, 1.7, .012, 14, 70, 1), at = render.attributes.position, q = random(75)
-  const lumps = Array.from({ length: 40 }, () => [(q() - .5) * .37, (q() - .5) * 1.7, .02 + q() * .08, q() * .005])
+  const render = new T.BoxGeometry(.37, 1.7, .012, 36, 160, 1), at = render.attributes.position, q = random(75)
+  // Unevenness at two sizes, read between the points of a random grid, so no hollow has a round outline.
+  const grid = Array.from({ length: 4096 }, () => q())
+  const rough = (x: number, y: number) => {
+    const i = Math.floor(x), j = Math.floor(y), u = T.MathUtils.smoothstep(x - i, 0, 1), v = T.MathUtils.smoothstep(y - j, 0, 1)
+    const n = (a: number, b: number) => grid[((a & 63) * 64 + (b & 63))]
+    return T.MathUtils.lerp(T.MathUtils.lerp(n(i, j), n(i + 1, j), u), T.MathUtils.lerp(n(i, j + 1), n(i + 1, j + 1), u), v)
+  }
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), y = at.getY(i)
     if (x < -.18) at.setX(i, x + Math.max(0, Math.sin(y * 23) * Math.sin(y * 7.3 + 1)) * .018 + Math.abs(Math.sin(y * 91)) * .004)
-    if (at.getZ(i) > 0) at.setZ(i, at.getZ(i) - lumps.reduce((deep, [cx, cy, R, d]) => Math.max(deep, d * Math.max(0, 1 - Math.hypot(x - cx, y - cy) / R)), 0))
+    if (at.getZ(i) > 0) at.setZ(i, at.getZ(i) - rough(x * 17 + 9, y * 11 + 17) * .0035 - rough(x * 63 + 31, y * 55 + 53) * .0017)
   }
   render.computeVertexNormals()
-  const back = new T.Mesh(render, new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
+  const back = new T.Mesh(render, new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 2.2, roughness: .86, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
   back.position.set(.03, 0, -.006); o.add(back)
   const set = new T.Group(); set.scale.x = 1.25; o.add(set)
   letterBoxParts(set, { label: '17\u{865f}' })
