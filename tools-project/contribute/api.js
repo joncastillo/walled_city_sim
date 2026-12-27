@@ -1,8 +1,9 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
-// Nothing counts until the owner accepts it. See docs-project/contributors.md.
+// Reviewed work and completed attempts count towards contributor totals. See docs-project/contributors.md.
 import { periods, periodOf, weekStart } from './periods.js'
-import { EARNED, SLOTS, items } from './shop.js'
+import { AVATAR_TOKENS, avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
 import { accounts, signedIn } from './accounts.js'
+import { clearQuestions, questionRoute } from './questions.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
 const fail = (status, error) => { throw Object.assign(new Error(error), { status }) }
@@ -49,6 +50,13 @@ const read = text => { try { return JSON.parse(text) || {} } catch { return {} }
 // What the person can set for the helper on their page: which AI works, the Claude model, and the share of their own
 // AI allowance, in percent, that the helper leaves untouched.
 const AI = ['claude', 'codex'], MODELS = ['haiku', 'sonnet', 'opus', 'claude-fable-5-2'], RESERVES = [0, 10, 25, 50]
+const DONATION_MODELS = ['sonnet', 'claude-fable-5-2', 'codex']
+const configuredModels = who => {
+  const stored = read(who.use_models)
+  if (Array.isArray(stored)) return stored.filter(model => DONATION_MODELS.includes(model))
+  const tool = who.use_tools || 'both', claude = who.use_model || 'sonnet'
+  return [...(tool === 'codex' ? [] : [claude]), ...(tool === 'claude' ? [] : ['codex'])]
+}
 // What an AI tool told the helper about the person's own allowance: for each window, the percent used and when it starts again.
 function allowance(sent, now) {
   const kept = {}
@@ -242,8 +250,10 @@ async function used(env, who, now) {
 }
 
 async function account(env, who, now) {
-  const [spent, coins, rules] = await Promise.all([used(env, who, now), purse(env, who), limitRules(env, who)])
-  return { name: who.name, nick: who.nick || '', trusted: Boolean(who.trusted), ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, beyond_weekly: Boolean(rules.beyond_weekly), used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
+  const [spent, coins, rules, earned_tokens] = await Promise.all([
+    used(env, who, now), purse(env, who), limitRules(env, who), avatarPurse(env, who),
+  ])
+  return { name: who.name, nick: who.nick || '', trusted: Boolean(who.trusted), ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', selected_models: Array.isArray(read(who.use_models)) ? configuredModels(who) : null, reserve: who.reserve || 0, beyond_weekly: Boolean(rules.beyond_weekly), used_this_week: spent.tokens, usd_this_week: spent.usd, coins, earned_tokens, colours: COLOURS }
 }
 
 // Lists on the page come fifty rows at a time, the newest first. "Load next 50" asks for the rows after those.
@@ -252,9 +262,19 @@ const start = url => Math.max(0, Math.min(100000, Math.floor(Number(url.searchPa
 
 // What the person sent, in any state, the newest first: fifty rows from a place in the list, and whether more follow.
 async function sentBy(env, who, from = 0) {
-  const { results } = await env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.private,x.anonymize,x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit ? offset ?')
+  const { results } = await env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.outcome,x.private,x.anonymize,x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit ? offset ?')
     .bind(who.id, PAGE + 1, from).all()
-  return { work: results.slice(0, PAGE), more: results.length > PAGE }
+  const rows = results.slice(0, PAGE)
+  const missing = rows.some(row => row.kind === 'token' && mark(row.text, 'checked') === null && row.previous?.startsWith('/api/contribute/shot/'))
+  const board = missing ? await env.FILES.get('work/board.json') : null
+  const prior = new Map(board ? ((await new Response(board.body).json()).items || [])
+    .flatMap(item => (item.shots || []).map(shot => ['/api/contribute/shot/' + shot.id, shot.score])) : [])
+  const work = rows.map(row => ({ ...row,
+    before_score: row.kind === 'token' ? mark(row.text, 'checked') ?? prior.get(row.previous) ?? null : null,
+    result_score: row.kind === 'token' ? mark(row.text, 'score') : null,
+    no_update: row.kind === 'token' && (row.outcome === 'no-update' || row.state === 'rejected' || row.review_by === DROPPED),
+  }))
+  return { work, more: results.length > PAGE }
 }
 
 // Everything the signed-in person sent, with their tokens by UTC day.
@@ -289,18 +309,41 @@ async function daily(url, env, now) {
 async function purse(env, who) {
   const [earned, owned] = await Promise.all([
     env.DB.prepare('select ' + EARNED + " n from totals where period='all' and contributor=?").bind(who.id).first(),
-    env.DB.prepare('select item, price from owned where contributor=?').bind(who.id).all(),
+    env.DB.prepare('select item, price from owned where contributor=? and not ' + AVATAR_OWNED).bind(who.id).all(),
   ])
   const spent = owned.results.reduce((sum, row) => sum + row.price, 0)
   return { earned: earned?.n || 0, spent, left: (earned?.n || 0) - spent, owned: owned.results.map(row => row.item) }
 }
 
+const AVATAR_OWNED = "(item like 'face:%' or item like 'colour:%' or item like 'background:%')"
+const AVATAR_EARNED = "select " + AVATAR_TOKENS + " from contributions where contributor=? and kind='token'"
+
+async function avatarPurse(env, who) {
+  const [earned, owned] = await Promise.all([
+    env.DB.prepare("select (" + AVATAR_EARNED + ") n").bind(who.id).first(),
+    env.DB.prepare('select item,price from owned where contributor=? and ' + AVATAR_OWNED).bind(who.id).all(),
+  ])
+  const spent = owned.results.reduce((sum, item) => sum + item.price, 0)
+  return { earned: earned.n, spent, left: earned.n - spent, owned: owned.results.map(item => item.item) }
+}
+
+async function buyAvatar(env, who, now, name, item) {
+  const done = await env.DB.prepare(`insert into owned(contributor,item,price,at)
+    select ?,?,?,? where (${AVATAR_EARNED}) -
+    coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) >= ?
+    on conflict(contributor,item) do nothing`).bind(who.id, name, item.price, now, who.id, who.id, item.price).run()
+  const balance = await avatarPurse(env, who)
+  if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Earned tokens yet')
+  return json(balance, 201)
+}
+
 async function buy(request, env, who, now) {
   const name = clean((await request.json().catch(() => ({}))).item, 40), item = Object.hasOwn(items, name) && items[name]
+  if (Object.hasOwn(avatarItems, name)) return await buyAvatar(env, who, now, name, avatarItems[name])
   if (!item) fail(404, 'The shop has no such item')
   if (await env.DB.prepare('select 1 from owned where contributor=? and item=?').bind(who.id, name).first()) fail(409, 'You already own it')
   // One statement checks the balance and records the sale, so two quick clicks cannot overspend.
-  const done = await env.DB.prepare('insert into owned(contributor,item,price,at) select ?,?,?,? where coalesce((select ' + EARNED + " from totals where period='all' and contributor=?),0) - coalesce((select sum(price) from owned where contributor=?),0) >= ?")
+  const done = await env.DB.prepare('insert into owned(contributor,item,price,at) select ?,?,?,? where coalesce((select ' + EARNED + " from totals where period='all' and contributor=?),0) - coalesce((select sum(price) from owned where contributor=? and not " + AVATAR_OWNED + "),0) >= ?")
     .bind(who.id, name, item.price, now, who.id, who.id, item.price).run()
   if (!done.meta.changes) fail(402, 'Not enough coins yet')
   return json(await purse(env, who), 201)
@@ -314,6 +357,7 @@ async function wear(request, env, who) {
     if (!Object.hasOwn(items, name) || items[name].slot !== slot || !owned.includes(name)) fail(400, 'Buy it first: ' + clean(name, 40))
     look[slot] = name
   }
+  if (read(who.look).background) look.background = read(who.look).background
   await env.DB.prepare('update contributors set look=? where id=?').bind(JSON.stringify(look), who.id).run()
   return json({ look })
 }
@@ -338,19 +382,25 @@ async function claim(request, env, who, now) {
   await env.DB.prepare('update contributors set seen=?, ready=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify(ready), JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
   // Agents working side by side each claim under their own slot, so each holds its own task.
   const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
-  const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until,note,reviews from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
-  if (held) return json(held)
+  const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
+  if (held) return json({ ...held, interactive: (await picked(env, who)).includes(held.id) })
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
-  const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40), mine = await picked(env, who)
+  const availableModels = Array.isArray(body.models) ? configuredModels(who).filter(model => body.models.includes(model))
+    : [who.use_model || 'sonnet', 'codex']
+  const results = await waiting(env, who, now, tools, false, availableModels), wanted = clean(body.task, 40), mine = await picked(env, who)
   // Tasks the person picked come first, in the order they were picked, then the one the helper asked for, then rendering
   // before the other kinds, the oldest first. In manual mode only the picks count. Another worker may take one first, so the next is tried.
   const place = row => mine.includes(row.id) ? mine.indexOf(row.id) : mine.length + (row.id !== wanted)
   const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
   for (const row of able) {
-    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE + ' returning id,title,brief,needs,previous,lease_until,note,reviews')
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE + ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews')
       .bind(who.id, until, slot, now, row.id, now).first()
-    if (task) return json(task)
+    if (task) {
+      const interactive = mine.includes(task.id)
+      if (interactive) await clearQuestions(env, task.id, who.id).catch(() => {})
+      return json({ ...task, interactive })
+    }
   }
   if (who.mode === 'manual') return json({ error: 'Waiting for you to pick a task on your contributions page', wait: 'pick' }, 404)
   return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
@@ -363,9 +413,11 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 // everyModel lists the tasks of other models too, for the page: each row says which model it is for.
-async function waiting(env, who, now, tools, everyModel = false) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model=\'\' or model=? or (model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
-    .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, who.use_model || 'sonnet').all()
+async function waiting(env, who, now, tools, everyModel = false, models = configuredModels(who)) {
+  const claude = tools.includes('claude') ? models.filter(model => MODELS.includes(model)) : []
+  const codex = +(tools.includes('codex') && models.includes('codex'))
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model in (\'\'' + ',?'.repeat(claude.length) + ') or (? and model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
+    .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, ...claude, codex).all()
   return results
 }
 
@@ -385,7 +437,12 @@ async function choices(request, env, who, now) {
 
 async function submit(request, env, who, now) {
   const form = await request.formData()
-  const task = await env.DB.prepare("select * from tasks where id=? and (state='open' or (state='claimed' and contributor=?))").bind(clean(form.get('task'), 40), who.id).first()
+  const taskId = clean(form.get('task'), 40), noUpdate = form.get('outcome') === 'no-update'
+  if (noUpdate) {
+    const prior = await noUpdateReceipt(env, taskId, who.id)
+    if (prior) return json(prior, 201)
+  }
+  const task = await env.DB.prepare("select * from tasks where id=? and (state='open' or (state='claimed' and contributor=?))").bind(taskId, who.id).first()
   // A task that is open again was freed after a long silence. Work saved through a network fault is still taken.
   if (!task) fail(404, 'Claim the task first')
   const tokens = Math.floor(Number(form.get('tokens'))), model = clean(form.get('model'), 60), link = clean(form.get('link'), 300)
@@ -397,22 +454,28 @@ async function submit(request, env, who, now) {
   if (task.note && !VERDICTS.includes(verdict)) fail(400, 'End the check of a report with a verdict: fixed, right, wrong or unsure')
   if (task.reviews && !['accept', 'refuse'].includes(verdict)) fail(400, 'End the review with a verdict: accept or refuse')
   if (link && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(pull\/\d+|tree\/contrib\/[a-z0-9-]+)$/.test(link)) fail(400, 'Link the GitHub pull request or contrib branch')
-  if ((!(task.note || task.reviews) || verdict === 'fixed') && !link && !sent) fail(400, 'Attach the patch, or link the GitHub pull request or contrib branch')
+  if (noUpdate && (task.note || task.reviews || sent || link)) fail(400, 'Send a no-update result only for a task without a patch')
+  if (!noUpdate && ((!(task.note || task.reviews) || verdict === 'fixed') && !link && !sent)) fail(400, 'Attach the patch, or link the GitHub pull request or contrib branch')
   const base = /^[0-9a-f]{40}$/.test(form.get('base') || '') ? form.get('base') : null
   const patch = sent ? await keepPatch(env, file) : null
   const current = form.get('image') ? await keep(env, form.get('image')) : null
   const cost = Math.max(0, Math.min(1e4, Number(form.get('cost')) || 0))
-  await env.DB.prepare("update tasks set state='submitted' where id=?").bind(task.id).run()
-  // A task that is done leaves everybody's list of picks.
-  await env.DB.prepare('delete from picks where task=?').bind(task.id).run()
   // The closing "checked NN" and "score NN" lines are kept even when long words are cut short: the finish rule reads them.
   const said = String(form.get('summary') || ''), marks = (said.match(/^\s*(checked|score)\b\D{0,12}\d{1,3}\b/gim) || []).slice(-2).map(line => line.trim())
-  const summary = said.length > 1900 && marks.length ? clean(said, 1900) + ' ' + marks.join(' ') : clean(said, 2000)
+  const summary = said.length > 1900 && marks.length ? clean(said, 1900) + '\n' + marks.join('\n') : clean(said, 2000)
+  if (noUpdate) {
+    const receipt = await saveNoUpdate(env, who, task, now, { model, tokens, cost, base, summary, current })
+    await clearQuestions(env, task.id, who.id).catch(() => {})
+    return receipt
+  }
+  await env.DB.prepare("update tasks set state='submitted' where id=?").bind(task.id).run()
+  await env.DB.prepare('delete from picks where task=?').bind(task.id).run()
   if (task.note) await judged(env, now, task.note, verdict, clean(form.get('reason'), 1200))
   const made = await pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: summary, previous: task.previous, current })
   const { id } = await made.clone().json()
   if (task.reviews) await reviewed(env, who, now, id, task.reviews, verdict, clean(form.get('reason'), 1200), model)
   else if (sent && !task.note) await askReview(env, now, id, task, await file.text())
+  await clearQuestions(env, task.id, who.id).catch(() => {})
   return made
 }
 
@@ -481,7 +544,9 @@ function hit(sent, now) {
 async function alive(request, env, who, now) {
   // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
   const body = await request.json().catch(() => ({})), told = allowance(body.limits, now), task = clean(body.task, 40)
-  await env.DB.prepare('update contributors set seen=?, limits=? where id=?').bind(now, JSON.stringify({ ...read(who.limits), ...told }), who.id).run()
+  const ready = Array.isArray(body.ready) ? JSON.stringify(AI.filter(tool => body.ready.includes(tool))) : null
+  await env.DB.prepare('update contributors set seen=?, limits=?, ready=coalesce(?,ready) where id=?')
+    .bind(now, JSON.stringify({ ...read(who.limits), ...told }), ready, who.id).run()
   const limit = hit(body.limit, now)
   if (limit && (limit[0] || who.limit_kind)) await env.DB.prepare('update contributors set limit_kind=?, limit_until=? where id=?').bind(...limit, who.id).run().catch(missing())
   // A task held through a limit stays with its helper past the usual lease, until an hour after the reset.
@@ -583,14 +648,28 @@ async function profile(request, env, who, now) {
   if (body.face !== undefined) {
     const seed = clean(body.face, 20)
     if (seed && !/^[a-z0-9]{1,12}$/.test(seed)) fail(400, 'Choose one of the pictures')
+    const premium = 'face:' + seed
+    if (Object.hasOwn(avatarItems, premium) && !(await avatarPurse(env, who)).owned.includes(premium)) fail(403, 'Buy this avatar first')
     sets.push('avatar=?')
     values.push(seed ? 'face:' + seed : '')
   }
   if (body.colour !== undefined) {
     const colour = clean(body.colour, 7).toLowerCase()
-    if (colour && !COLOURS.includes(colour)) fail(400, 'Choose one of the colours')
+    if (colour && !COLOURS.includes(colour)) {
+      const premium = 'colour:' + colour
+      if (!Object.hasOwn(avatarItems, premium)) fail(400, 'Choose one of the colours')
+      if (!(await avatarPurse(env, who)).owned.includes(premium)) fail(403, 'Buy this colour first')
+    }
     sets.push('colour=?')
     values.push(colour || null)
+  }
+  if (body.background !== undefined) {
+    const background = clean(body.background, 40)
+    const item = Object.hasOwn(backgrounds, background) ? backgrounds[background] : null
+    if (!item) fail(400, 'Choose a background')
+    if (item.price && !(await avatarPurse(env, who)).owned.includes('background:' + background)) fail(403, 'Buy this background first')
+    sets.push("look=json_set(coalesce(look,'{}'),'$.background',?)")
+    values.push(background)
   }
   if (!sets.length) fail(400, 'Nothing to change')
   await count(env, 'profile:' + who.id + ':' + now.slice(0, 10), 30, 'Too many changes today. Try again tomorrow')
@@ -632,6 +711,45 @@ async function queue(env) {
 
 // Every version of the object a task is about, the oldest first, each with its score: the page shows them while a
 // helper works on it. A task that is not about an object of the work board has none.
+const catalogueCache = new WeakMap()
+const objectId = /^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,179}$/
+
+async function publishObjects(request, env) {
+  const bytes = await request.text()
+  if (bytes.length > 8 * 2 ** 20) fail(413, 'The object catalogue is too large')
+  let payload
+  try { payload = JSON.parse(bytes) } catch { fail(400, 'Send an object catalogue') }
+  if (!payload || Array.isArray(payload) || typeof payload !== 'object') fail(400, 'Send a catalogue keyed by object ID')
+  await env.FILES.put('objects/catalogue.json', bytes, { httpMetadata: { contentType: 'application/json' } })
+  catalogueCache.delete(env.FILES)
+  return json({ objects: Object.keys(payload).length }, 201)
+}
+
+async function publicObject(env, part, url) {
+  let id
+  try { id = decodeURIComponent(part) } catch { fail(400, 'Invalid object ID') }
+  if (!objectId.test(id)) fail(400, 'Invalid object ID')
+  let cached = catalogueCache.get(env.FILES)
+  if (!cached || Date.now() >= cached.until) {
+    const snapshot = await env.FILES.get('objects/catalogue.json')
+    const data = snapshot ? await new Response(snapshot.body).json() : {}
+    cached = { data, until: Date.now() + 60000 }
+    catalogueCache.set(env.FILES, cached)
+  }
+  const { data } = cached
+  const row = Object.hasOwn(data, id) ? data[id] : null
+  const key = row?.object || id, language = clean(url.searchParams.get('language'), 8) || 'en'
+  const versions = ['board:' + key, 'task:' + key, 'board:worker/' + key, 'board:' + id, 'task:' + id, 'board:worker/' + id]
+  const { results: contributors } = await env.DB.prepare(`select distinct c.id, ${WHO}
+    from tasks t join contributions x on x.task=t.id join contributors c on c.id=x.contributor
+    where (t.source in (?,?,?,?,?,?) or t.object_key in (?,?)) and x.kind='token' and x.state in ('accepted','rejected') and c.blocked=0
+    order by shown collate nocase, c.id`).bind(...versions, key, id).all()
+  const spoken = row?.languages?.[language] || row?.languages?.en || []
+  return json({ title: row?.title || null, description: row?.description || null,
+    narrations: spoken.filter(item => !item.trigger), triggered: spoken.filter(item => item.trigger),
+    contributors: contributors.map(({ shown, pic, colour }) => ({ shown, pic, colour })) }, 200, 'public, max-age=60')
+}
+
 async function versions(env, source) {
   if (!(source || '').startsWith('board:')) return []
   const found = await env.FILES.get('work/board.json')
@@ -677,7 +795,7 @@ async function dashboard(env, who, now) {
     waiting: total?.n ?? open.length,
     limited: stopped.map(row => ({ shown: row.shown, yours: row.id === who.id, kind: row.kind, until: row.until })),
     open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
-      fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || row.model === ASTRA || row.model === (who.use_model || 'sonnet') })),
+      fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || configuredModels(who).includes(row.model === ASTRA ? 'codex' : row.model) })),
     // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.
     picks: picks.results.map(row => ({ id: row.id, title: row.title, model: MODEL_NAMES[row.model] || '', by: !held(row) ? '' : row.contributor === who.id ? 'you' : row.shown })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
@@ -698,21 +816,26 @@ async function pick(request, env, who, now) {
 }
 
 // The helper's settings as the page shows them. Until the person chooses, every AI that is ready works, with Claude Sonnet.
-const settings = who => ({ beyond_weekly: Boolean(who.beyond_weekly), tools: who.use_tools || 'both', model: who.use_model || 'sonnet', reserve: who.reserve || 0, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, models: MODELS, reserves: RESERVES })
+const settings = who => ({ beyond_weekly: Boolean(who.beyond_weekly), tools: who.use_tools || 'both', model: who.use_model || 'sonnet', reserve: who.reserve || 0, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, selected_models: configuredModels(who), reserves: RESERVES })
 
 // The switches on the page: take tasks automatically or only the picked ones, pause, which AI works and with which
 // model, the weekly limit, and how much of the person's own allowance to leave alone. The helper reads them before each task.
 async function helper(request, env, who) {
   const body = await request.json().catch(() => ({}))
   const mode = ['auto', 'manual'].includes(body.mode) ? body.mode : who.mode, paused = typeof body.paused === 'boolean' ? +body.paused : who.paused
-  const use_tools = [...AI, 'both'].includes(body.tools) ? body.tools : who.use_tools, use_model = MODELS.includes(body.model) ? body.model : who.use_model
+  const chosen = Array.isArray(body.selected_models) ? DONATION_MODELS.filter(model => body.selected_models.includes(model)) : null
+  const claude = chosen?.find(model => model !== 'codex'), codex = chosen?.includes('codex')
+  const use_models = chosen ? JSON.stringify(chosen) : who.use_models
+  const use_tools = chosen ? claude && codex ? 'both' : claude ? 'claude' : codex ? 'codex' : null
+    : [...AI, 'both'].includes(body.tools) ? body.tools : who.use_tools
+  const use_model = chosen ? claude : MODELS.includes(body.model) ? body.model : who.use_model
   const reserve = RESERVES.includes(body.reserve) ? body.reserve : who.reserve || 0
   const [weekly_cap, weekly_usd] = 'weekly_cap' in body || 'weekly_usd' in body ? budget(body) : [who.weekly_cap, who.weekly_usd]
   const beyond_weekly = typeof body.beyond_weekly === 'boolean' ? +body.beyond_weekly : who.beyond_weekly || 0
-  await env.DB.prepare('update contributors set mode=?, paused=?, use_tools=?, use_model=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')
-    .bind(mode, paused, use_tools ?? null, use_model ?? null, reserve, weekly_cap, weekly_usd, who.id).run()
+  await env.DB.prepare('update contributors set mode=?, paused=?, use_tools=?, use_model=?, use_models=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')
+    .bind(mode, paused, use_tools ?? null, use_model ?? null, use_models ?? null, reserve, weekly_cap, weekly_usd, who.id).run()
   await env.DB.prepare('update contributors set beyond_weekly=? where id=?').bind(beyond_weekly, who.id).run().catch(missing())
-  return json({ mode, paused: Boolean(paused), ...settings({ use_tools, use_model, reserve, weekly_cap, weekly_usd, beyond_weekly }) })
+  return json({ mode, paused: Boolean(paused), ...settings({ use_tools, use_model, use_models, reserve, weekly_cap, weekly_usd, beyond_weekly }) })
 }
 
 // A person may mark a picture on the work board as a bad generation, and take the mark back.
@@ -856,7 +979,8 @@ async function heldLists(env) {
 // A helper's closing words carry two marks: "checked NN", its check of the try before its own, and "score NN", its
 // own score after its work. This reads one of them from the end of the words, or gives null.
 function mark(said, word) {
-  const found = new RegExp(word + '\\D{0,12}(\\d{1,3})\\b', 'i').exec(said || '')
+  const exact = [...(said || '').matchAll(new RegExp('^ *' + word + '\\D{0,12}(\\d{1,3})\\b', 'gim'))].at(-1)
+  const found = exact || new RegExp('\\b' + word + '\\D{0,12}(\\d{1,3})\\b', 'i').exec(said || '')
   return found && +found[1] <= 100 ? +found[1] : null
 }
 
@@ -1112,15 +1236,40 @@ async function tries(env) {
 }
 
 // Accept or reject one pending row. Accepted rows count on the boards. False when it was settled already.
+async function noUpdateReceipt(env, task, contributor) {
+  return env.DB.prepare("select id,state from contributions where task=? and contributor=? and outcome='no-update'").bind(task, contributor).first()
+}
+
+async function saveNoUpdate(env, who, task, now, evidence) {
+  const id = crypto.randomUUID()
+  const available = "id=? and (state='open' or (state='claimed' and contributor=?))"
+  const statements = [env.DB.prepare(`insert into contributions
+    (id,contributor,kind,state,at,task,model,tokens,cost,base,text,previous,current,outcome,reviewed)
+    select ?,?,'token','accepted',?,id,?,?,?,?,?,previous,?,'no-update',? from tasks where ` + available)
+    .bind(id, who.id, now, evidence.model, evidence.tokens, evidence.cost, evidence.base, evidence.summary,
+      evidence.current, now, task.id, who.id),
+  env.DB.prepare("update tasks set state='accepted',contributor=?,lease_until=null where id=? and exists (select 1 from contributions where id=?)")
+    .bind(who.id, task.id, id),
+  env.DB.prepare('delete from picks where task=? and exists (select 1 from contributions where id=?)').bind(task.id, id)]
+  for (const period of periods(now)) statements.push(env.DB.prepare(`insert into totals(period,contributor,tokens,tasks)
+    select ?,contributor,tokens,1 from contributions where id=?
+    on conflict(period,contributor) do update set tokens=tokens+excluded.tokens,tasks=tasks+excluded.tasks`).bind(period, id))
+  const [record] = await env.DB.batch(statements)
+  if (record.meta.changes) return json({ id, state: 'accepted' }, 201)
+  const prior = await noUpdateReceipt(env, task.id, who.id)
+  if (prior) return json(prior, 201)
+  fail(409, 'This task was already finished')
+}
+
 async function settle(env, row, accept, now, completed) {
-  const done = await env.DB.prepare("update contributions set state=?, completed=?, reviewed=? where id=? and state='pending'")
+  const done = await env.DB.prepare("update contributions set state=?, completed=coalesce(?,completed), reviewed=? where id=? and state='pending'")
     .bind(accept ? 'accepted' : 'rejected', clean(completed, 300) || null, now, row.id).run()
   if (!done.meta.changes) return false
   const batch = []
   if (row.task) batch.push(env.DB.prepare('update tasks set state=?, contributor=?, lease_until=null where id=?')
     .bind(accept ? 'accepted' : 'open', accept ? row.contributor : null, row.task))
   const add = [row.kind === 'token' ? row.tokens : 0, +(row.kind === 'token'), +(row.kind === 'photo'), +(row.kind === 'note')]
-  if (accept) for (const period of periods(row.at)) batch.push(env.DB.prepare('insert into totals(period,contributor,tokens,tasks,photos,notes) values(?,?,?,?,?,?) on conflict(period,contributor) do update set tokens=tokens+excluded.tokens, tasks=tasks+excluded.tasks, photos=photos+excluded.photos, notes=notes+excluded.notes')
+  if (accept || row.kind === 'token') for (const period of periods(row.at)) batch.push(env.DB.prepare('insert into totals(period,contributor,tokens,tasks,photos,notes) values(?,?,?,?,?,?) on conflict(period,contributor) do update set tokens=tokens+excluded.tokens, tasks=tasks+excluded.tasks, photos=photos+excluded.photos, notes=notes+excluded.notes')
     .bind(period, row.contributor, ...add))
   if (batch.length) await env.DB.batch(batch)
   return true
@@ -1189,6 +1338,15 @@ async function reports(env) {
   return json({ waiting: forOwner.results, decided: decided.results, checking: checking.n, marked: marked.results })
 }
 
+async function attachEvidence(request, env) {
+  const form = await request.formData(), id = clean(form.get('id'), 40)
+  const row = await env.DB.prepare("select id from contributions where id=? and kind='token'").bind(id).first()
+  if (!row) fail(404, 'No token contribution has that ID')
+  const name = await keep(env, form.get('image'))
+  await env.DB.prepare('update contributions set current=? where id=?').bind(name, id).run()
+  return json({ id, current: name }, 201)
+}
+
 async function review(request, env, now) {
   const body = await request.json().catch(() => ({}))
   const row = await env.DB.prepare("select * from contributions where id=? and state='pending'").bind(clean(body.id, 40)).first()
@@ -1245,8 +1403,11 @@ async function addTask(request, env, now) {
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
   // priority: 0 to 9, the higher is handed out first.
   const priority = Math.max(0, Math.min(9, Math.round(Number(body.priority)) || 0)), id = crypto.randomUUID()
-  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model,priority) values(?,?,?,?,?,?,?,?,?,?)')
-    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model, priority).run()
+  const object = clean(body.object, 180)
+  if (object && !objectId.test(object)) fail(400, 'Invalid object ID')
+  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model,priority,object_key) values(?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model, priority,
+      object || null).run()
   return json({ id }, 201)
 }
 
@@ -1313,11 +1474,11 @@ async function moderate(request, env) {
 // Uploaded images stay private until the owner accepts them. Photos and patches stay private for good, as a photo may show faces.
 // A file is named after its content, so the same picture sent twice shares one file. One photo upload of it closes it for every copy.
 async function fileOf(name, request, env, now) {
-  const open = await env.DB.prepare("select 1 from contributions where state='accepted' and (image=? or current=?) and not exists (select 1 from contributions where image=? and kind='photo')").bind(name, name, name).first()
+  const open = await env.DB.prepare("select 1 from contributions where state='accepted' and coalesce(outcome,'')!='no-update' and (image=? or current=? or completed=?) and not exists (select 1 from contributions where image=? and kind='photo')").bind(name, name, name, name).first()
     || await env.DB.prepare('select 1 from contributors where avatar=? and blocked=0').bind(name).first()
   // The sender may look at their own upload before it is accepted.
   const who = !open && await visitor(request, env, now)
-  const sender = who && !who.blocked && (who.avatar_new === name || await env.DB.prepare('select 1 from contributions where contributor=? and (image=? or current=?)').bind(who.id, name, name).first())
+  const sender = who && !who.blocked && (who.avatar_new === name || await env.DB.prepare('select 1 from contributions where contributor=? and (image=? or current=? or completed=?)').bind(who.id, name, name, name).first())
   if (!open && !sender) owner(request, env)
   const found = await env.FILES.get(name)
   if (!found) fail(404, 'No such file')
@@ -1340,6 +1501,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     const signing = await accounts(request, env, path, now)
     if (signing) return signing
     if (route === 'POST join') fail(410, 'Sign in on the website first. Then press Connect this computer on your contributions page and run the line it shows')
+    if (request.method === 'GET' && path.startsWith('object/')) return await publicObject(env, path.slice(7), url)
+    if (route === 'PUT object-catalogue') return owner(request, env), await publishObjects(request, env)
     if (route === 'GET board') return await board(url, env, now)
     if (route === 'GET chat') return await chat(request, env)
     if (route === 'POST moderate') return owner(request, env), await moderate(request, env)
@@ -1350,6 +1513,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
     if (route === 'GET working') return await shared(request, () => working(env, now))
     if (route === 'POST working') return owner(request, env), await report(request, env, now)
+    if (route === 'POST evidence') return owner(request, env), await attachEvidence(request, env)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)
     if (route === 'GET tasks') return owner(request, env), await queue(env)
     if (route === 'GET feedback') return owner(request, env), await reports(env)
@@ -1372,6 +1536,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET tries') return owner(request, env), await tries(env)
     if (route === 'GET priorities') return owner(request, env), await readPriorities(env)
     if (route === 'PUT priorities') return owner(request, env), await keepPriorities(request, env)
+    if (route === 'GET refine-rule') return json({ tries: (await refineSetting(env)).tries }, 200, 'public, max-age=60')
     if (route === 'GET refine') return owner(request, env), json(await refineSetting(env))
     if (route === 'PUT refine') return owner(request, env), await keepRefineSetting(request, env)
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)
@@ -1380,6 +1545,9 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     // The owner's review page on the PC shows the picture on record beside each patch (rented-agents/review.py).
     if (request.method === 'GET' && path.startsWith('shot/') && SHOT.test(path.slice(5)) && env.CONTRIBUTE_ADMIN_KEY && bearer(request) === env.CONTRIBUTE_ADMIN_KEY) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     const who = await member(request, env, now)
+    if (path === 'question' || path.startsWith('question/') || path.startsWith('question-media/')) {
+      return await questionRoute(request, env, who, now, path, json, fail)
+    }
     if (route === 'GET work') return await workList(url, env)
     if (request.method === 'GET' && SHOT.test(path.replace(/^shot\//, '')) && path.startsWith('shot/')) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     if (route === 'POST key') return await scriptKey(env, who)

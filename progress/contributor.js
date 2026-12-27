@@ -50,7 +50,7 @@ export function signInBox(box, done, say) {
     try {
       const found = await post(path, body)
       say(words + found.name + '.')
-      done()
+      done(path === 'account/signup')
     } catch (error) { say(error.message) }
   }
   form.onsubmit = event => { event.preventDefault(); send('account/login', { login: login.value, password: password.value }, 'Signed in as ') }
@@ -81,7 +81,7 @@ export function afterGoogle(box, done, say) {
     try {
       const found = await post('account/google/name', { username: name.value })
       say('Welcome, ' + found.name + '.')
-      done()
+      done(true)
     } catch (error) { say(error.message) }
   }
   box.replaceChildren(form)

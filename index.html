@@ -147,6 +147,20 @@
         <a href="/progress/" target="_blank" rel="noopener">Progress</a>
         <a href="https://www.joncastillo.dev">Main page</a>
         <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">GitHub</a>      </aside>
+      <button id="object-metadata-toggle" type="button" title="Inspect objects" aria-label="Inspect objects"
+        aria-pressed="false" aria-controls="object-metadata-card">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.2"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>
+        </svg>
+      </button>
+      <p id="object-metadata-hint" hidden></p>
+      <section id="object-metadata-card" aria-labelledby="object-metadata-title" hidden>
+        <div>
+          <h2 id="object-metadata-title">Object details</h2>
+          <button type="button" aria-label="Close object details" title="Close object details">&times;</button>
+        </div>
+        <div data-object-body aria-live="polite"></div>
+      </section>
       <div id="help-city"><a href="/#help" target="_blank" rel="noopener"><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="5" fill="#b3261e"/><path d="M4 10h20M4 18h20M14 4v6M9 10v8M19 10v8M14 18v6" stroke="#f3e6c4" stroke-width="1.6" stroke-linecap="round"/></svg><span><b>Help build the city</b><small>Bring back a lost city!</small></span></a><button type="button" class="fold" aria-label="Shrink Help build the city to its icon" title="Shrink"></button><button type="button" class="seal" aria-label="Open Help build the city" title="Help build the city" hidden></button></div>
       <div id="pad"></div>
       <nav id="photo-tray" hidden aria-label="Nearby reference photos"></nav>

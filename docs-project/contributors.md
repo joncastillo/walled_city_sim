@@ -116,6 +116,39 @@ sequenceDiagram
 
 ## Your contributions page
 
+Picked tasks can ask for a draft review. Each of the two questions gives the
+contributor five minutes. The helper shows a screenshot, audio preview, or
+short summary and uses the answers to revise its working copy. It continues
+with its draft after a timeout. The same review works for models, characters,
+audio and other rework. Stop still cancels the task.
+
+A completed visual attempt with no update kept still credits its tokens.
+The helper includes `.local/contribution-result.jpg` from its working copy
+when it exists. For a run that could not make a screenshot, the owner can
+attach its actual capture with
+`python tools-project/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
+The activity shows the before and result images with scores where recorded.
+
+Open **Change** next to your profile to preview and select an avatar, speech
+colour or profile background. Signup shows the free choices. Premium items
+use Earned tokens and remain in your collection after purchase. Sonnet earns
+one Earned token per contributed token. Fable and Astra each earn 1.5.
+The premium stills use P-H3-Image, guided by the project's night WebGL
+capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
+at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
+
+The in-game target button lets players inspect scene objects. Publish the
+public description and narration fields from the private scene database with
+`python tools-project/contribute/publish_objects.py` after the Worker is
+deployed. Use `--dry` to check the number of lookup entries. Set
+`--object OBJECT_ID` when creating a standalone owner task to link its
+contributors to an object. Board tasks keep their existing links.
+
+For an existing contributor database, apply the three migrations named
+`2026-12-27-attempt-evidence.sql`, `2026-12-27-donation-models.sql` and
+`2026-12-27-helper-questions.sql` before deploying the Worker.
+
+
 [contributions.html](../progress/contributions.html) is the signed-in person's own page.
 `python contribute.py page` opens it.
 

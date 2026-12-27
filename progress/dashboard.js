@@ -4,6 +4,7 @@
 import { $, call, count, make, post } from './contributor.js'
 import { headerSign, limitWords } from './helper-sign.js'
 import { portrait } from './portrait.js'
+import { helperFeedback } from './helper-feedback.js'
 
 const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 // Scores show as 0.0% to 100.0% with one decimal. A try without a score says so.
@@ -44,12 +45,26 @@ function pills(label, options, chosen, act) {
 const AI_NAMES = { claude: 'Claude Code', codex: 'Codex' }
 function helperSettings(helper) {
   // Drawn again only after a change, so a number being typed is not wiped by the next reading.
-  const state = JSON.stringify([helper.tools, helper.model, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready, helper.beyond_weekly])
+  const state = JSON.stringify([helper.selected_models, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready, helper.beyond_weekly])
   if ($('helper-settings').dataset.state === state) return
   $('helper-settings').dataset.state = state
-  const set = body => change('helper', body), missing = tool => Boolean(helper.ready) && !helper.ready.includes(tool)
+  const set = body => change('helper', body)
+  const selected = helper.selected_models || []
+  const models = make('div', 'flex flex-wrap items-center gap-2')
+  models.append(make('span', 'w-full text-sm text-muted sm:w-44', 'Which AI to use'))
+  for (const [model, label, tool] of [['sonnet', 'Claude Sonnet', 'claude'], ['claude-fable-5-2', 'Claude Fable', 'claude'], ['codex', 'Codex', 'codex']]) {
+    const on = selected.includes(model), unavailable = Array.isArray(helper.ready) && !helper.ready.includes(tool)
+    const reason = unavailable ? AI_NAMES[tool] + ' was not found or signed in on your helper computer.' : ''
+    const wrap = Object.assign(make('span'), { title: reason })
+    const style = on ? 'border-amber bg-amber font-semibold text-ink' : 'border-line hover:bg-panel'
+    const button = make('button', 'min-h-9 rounded-full border px-3 text-sm ' + style + (unavailable ? ' opacity-40' : ''), label)
+    Object.assign(button, { type: 'button', disabled: unavailable, ariaPressed: String(on), ariaLabel: reason ? label + '. ' + reason : label,
+      onclick: () => set({ selected_models: on ? selected.filter(item => item !== model) : [...selected, model] }) })
+    wrap.append(button)
+    models.append(wrap)
+  }
   const limit = helper.weekly_cap ? 'tokens' : helper.weekly_usd ? 'usd' : 'none'
-  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'Tokens'], ['usd', 'US dollars']], limit, kind =>
+  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'Tokens'], ['usd', 'Equivalent US$']], limit, kind =>
     set({ weekly_cap: kind === 'tokens' ? helper.weekly_cap || 1000000 : 0, weekly_usd: kind === 'usd' ? helper.weekly_usd || 5 : 0 }))
   if (limit !== 'none') {
     const amount = Object.assign(make('input', 'min-h-9 w-32 rounded border border-line bg-ink px-2 text-sm'), { type: 'number', min: 1, value: limit === 'tokens' ? helper.weekly_cap : helper.weekly_usd, ariaLabel: limit === 'tokens' ? 'Tokens each week' : 'US dollars each week' })
@@ -57,10 +72,9 @@ function helperSettings(helper) {
     limits.append(amount, save, make('span', 'text-sm text-muted', 'a week'))
   }
   $('helper-settings').replaceChildren(
-    pills('Which AI works', [['claude', 'Claude Code', missing('claude')], ['codex', 'Codex', missing('codex')], ['both', 'Both, in turns', missing('claude') || missing('codex')]], helper.tools, tools => set({ tools })),
-    pills('Claude model', helper.models.map(model => [model, model[0].toUpperCase() + model.slice(1), missing('claude')]), helper.model, model => set({ model })),
+    models,
     limits,
-    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Nothing']), helper.reserve, reserve => set({ reserve })),
+    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Donate all for this week']), helper.reserve, reserve => set({ reserve })),
     beyondWeekly(helper, set),
     make('p', 'mt-0 max-w-none text-sm', 'The helper rests when your AI has less than that share of its own allowance left. Changes apply from the next task.'))
 }
@@ -289,6 +303,11 @@ function shotCard(shot, item) {
 
 export function dashboard(report) {
   say = report
+  helperFeedback(report)
+  call('refine-rule').then(({ tries }) => {
+    $('refine-rule').textContent = 'Project rule: keep the best version after ' + tries + ' attempts in a row without a better score.'
+    $('refine-rule').hidden = false
+  }).catch(() => {})
   $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)

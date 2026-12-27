@@ -1,0 +1,181 @@
+import * as T from 'three'
+import { docParts, subjectAt } from '../engine/tag'
+import { language } from '../game/dialogue/language'
+import { portrait, tint } from '../progress/portrait.js'
+import './object-metadata.css'
+
+type Hit = T.Intersection<T.Object3D>
+type Target = { hit: Hit, key?: string, name: string, part: number, root: T.Object3D }
+type Line = { text: string, trigger?: string }
+type Contributor = { shown: string, pic: string, colour: string }
+type Metadata = { title: string | null, description: string | null, narrations: Line[], triggered: Line[], contributors: Contributor[] }
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '') {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+
+function bounds(target: Target, box: T.Box3) {
+  const mesh = target.hit.object as T.Mesh, parts = docParts(mesh), hit = target.hit
+  if (target.part === -1 && hit.instanceId == null) return box.setFromObject(target.root)
+  const geometry = mesh.geometry, matrix = mesh.matrixWorld.clone()
+  if (hit.instanceId != null && mesh instanceof T.InstancedMesh) {
+    const instance = new T.Matrix4()
+    mesh.getMatrixAt(hit.instanceId, instance)
+    matrix.multiply(instance)
+  }
+  const start = target.part > 0 ? parts![target.part - 1][0] * 3 : 0
+  const end = target.part >= 0 ? parts![target.part][0] * 3 : (geometry.index ?? geometry.attributes.position).count
+  const vertex = new T.Vector3()
+  box.makeEmpty()
+  for (let at = start; at < end; at++) {
+    mesh.getVertexPosition(geometry.index?.getX(at) ?? at, vertex)
+    box.expandByPoint(vertex.applyMatrix4(matrix))
+  }
+  return box
+}
+
+function describe(hit: Hit, title: (id: string) => string | undefined): Target {
+  const mesh = hit.object, face = hit.faceIndex ?? -1
+  const part = face < 0 ? -1 : docParts(mesh)?.findIndex(([end]) => face < end) ?? -1
+  const subject = subjectAt(mesh, hit.faceIndex ?? undefined)
+  let root = mesh
+  if (part < 0 && hit.instanceId == null) {
+    for (let parent = mesh.parent; parent && !(parent instanceof T.Scene); parent = parent.parent) {
+      if (parent.userData.doc && parent.userData.doc !== subject.id) break
+      if (subject.id && parent.userData.doc === subject.id) { root = parent; break }
+      if (!subject.id && parent.userData.entity?.kind === 'object') { root = parent; break }
+    }
+  }
+  const label = subject.name || root.userData.entity?.name || root.name
+  const key = subject.id || label?.trim().replace(/ +/g, '-').replace(/[^a-zA-Z0-9_./:-]/g, '') || undefined
+  const name = (key && title(key)) || label || key || 'Scene object'
+  return { hit, key, part, root, name }
+}
+
+function showMetadata(body: HTMLElement, data: Metadata) {
+  function lines(title: string, values: Line[]) {
+    const list = element('ul')
+    for (const line of values) list.append(element('li', line.trigger ? line.trigger + ' - ' + line.text : line.text))
+    body.append(element('h3', title), values.length ? list : element('p', 'None recorded.'))
+  }
+  body.replaceChildren(element('h3', 'Description'), element('p', data.description || 'No description recorded.'))
+  lines('Narrations', data.narrations)
+  lines('Triggered narrations', data.triggered)
+  const people = element('div')
+  people.className = 'object-contributors'
+  for (const person of data.contributors) {
+    const pill = element('span'), colour = tint(person)
+    if (colour) pill.style.setProperty('--pill-colour', colour)
+    pill.append(portrait(person.pic, 24), element('span', person.shown))
+    people.append(pill)
+  }
+  body.append(element('h3', 'Contributors'), people.childElementCount ? people : element('p', 'None recorded.'))
+}
+
+export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene,
+  surface: (ray: T.Raycaster) => Hit | undefined, title: (id: string) => string | undefined) {
+  const toggle = document.querySelector<HTMLButtonElement>('#object-metadata-toggle')!
+  const card = document.querySelector<HTMLElement>('#object-metadata-card')!
+  const heading = card.querySelector('h2')!, body = card.querySelector<HTMLElement>('[data-object-body]')!
+  const close = card.querySelector('button')!, hint = document.querySelector<HTMLElement>('#object-metadata-hint')!
+  const ray = new T.Raycaster(), cursor = new T.Vector2(), box = new T.Box3()
+  const outline = new T.Box3Helper(box, 0xffcf93)
+  outline.visible = false
+  outline.renderOrder = 20
+  scene.add(outline)
+  let active = false, hover: Target | undefined, request: AbortController | undefined
+  const lastTransform = new T.Matrix4()
+  let next = 0, over = false, selected: Target | undefined
+
+  function highlight(target?: Target) {
+    const old = hover || selected
+    const same = target && old && target.root === old.root && target.part === old.part && target.hit.instanceId === old.hit.instanceId
+    if (target && (!same || !outline.visible || !lastTransform.equals(target.root.matrixWorld))) {
+      bounds(target, box).expandByScalar(.008)
+      lastTransform.copy(target.root.matrixWorld)
+    }
+    outline.visible = Boolean(target && !box.isEmpty())
+    if (active) hint.textContent = target?.name || 'Point at an object to inspect it'
+  }
+
+  function dismiss(focus = false) {
+    request?.abort()
+    selected = undefined
+    card.hidden = true
+    highlight(hover)
+    if (focus) toggle.focus({ preventScroll: true })
+  }
+
+  function activate(enabled: boolean) {
+    active = enabled
+    toggle.setAttribute('aria-pressed', String(enabled))
+    canvas.toggleAttribute('data-object-target', enabled)
+    hint.hidden = !enabled
+    if (!enabled) { hover = undefined; over = false; dismiss() }
+    else hint.textContent = 'Point at an object to inspect it'
+  }
+
+  async function open(target: Target) {
+    request?.abort()
+    const loading = request = new AbortController()
+    highlight(target)
+    selected = target
+    heading.textContent = target.name
+    card.hidden = false
+    body.textContent = 'Loading object details...'
+    close.focus({ preventScroll: true })
+    if (!target.key) { body.textContent = 'No metadata is recorded for this object.'; return }
+    try {
+      const key = encodeURIComponent(target.key)
+      const url = '/api/contribute/object/' + key + '?language=' + language()
+      const response = await fetch(url, { signal: loading.signal })
+      if (!response.ok) throw new Error('Object details unavailable')
+      const data: Metadata = await response.json()
+      if (loading.signal.aborted) return
+      heading.textContent = data.title || target.name
+      showMetadata(body, data)
+    } catch {
+      if (!loading.signal.aborted) body.textContent = 'Object details could not be loaded.'
+    }
+  }
+
+  function target(ray: T.Raycaster) {
+    const hit = surface(ray)
+    return hit ? describe(hit, title) : undefined
+  }
+
+  toggle.onclick = () => activate(!active)
+  close.onclick = () => dismiss(true)
+  document.querySelector('#controls-toggle')?.addEventListener('click', () => { if (active) activate(false) })
+  window.addEventListener('keydown', event => {
+    if (event.code !== 'Escape' || !active) return
+    if (!card.hidden) dismiss(true)
+    else { activate(false); toggle.focus({ preventScroll: true }) }
+  })
+  canvas.addEventListener('pointermove', event => {
+    if (!active) return
+    const rect = canvas.getBoundingClientRect()
+    cursor.set(2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height)
+    over = !event.buttons && Math.abs(cursor.x) <= 1 && Math.abs(cursor.y) <= 1
+  })
+  canvas.addEventListener('pointerleave', () => { over = false; hover = undefined; highlight(selected) })
+
+  return {
+    get active() { return active },
+    pick(ray: T.Raycaster) {
+      const selected = target(ray)
+      return selected ? () => void open(selected) : undefined
+    },
+    update() {
+      if (!active || !over || performance.now() < next) return
+      next = performance.now() + 125
+      camera.updateMatrixWorld()
+      ray.setFromCamera(cursor, camera)
+      const aimed = target(ray)
+      highlight(aimed || selected)
+      hover = aimed
+    },
+  }
+}

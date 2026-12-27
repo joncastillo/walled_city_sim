@@ -13,7 +13,11 @@ function d1(db) {
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => { const done = db.prepare(sql).run(...args); return { meta: { changes: Number(done.changes), last_row_id: Number(done.lastInsertRowid) } } },
   })
-  return { prepare: sql => make(sql), batch: async list => { for (const item of list) await item.run() } }
+  return { prepare: sql => make(sql), batch: async list => {
+    const results = []
+    for (const item of list) results.push(await item.run())
+    return results
+  } }
 }
 
 function site() {
@@ -199,7 +203,8 @@ test('a lapsed lease returns the task and a rejected one reopens it', async () =
   const [row] = (await call('GET', 'pending', { token: 'owner-key' })).data
   await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: false } })
   assert.equal((await call('POST', 'claim', { token: a, body: { tools: ['codex'] }, at: later })).data.id, held.id)
-  assert.equal((await call('GET', 'board?period=all')).data.rows.length, 0)
+  const [credit] = (await call('GET', 'board?period=all')).data.rows
+  assert.equal(credit.tokens, 5)
 })
 
 test('the script sends a patch, or hands the task back', async () => {
@@ -975,4 +980,102 @@ test('a helper at its AI limit says so on the page, and keeps its task past the 
   assert.deepEqual(seen.map(one => [one.kind, one.yours]), [['week', true]])
   await call('POST', 'alive', { token, body: { limit: { kind: '', resets: 0 } } })
   assert.deepEqual((await call('GET', 'queue', { token })).data.limited, [])
+})
+
+test('completed attempts retain evidence, scores and credit after a submission retry', async () => {
+  const { call, join } = site(), token = await join('Attempt_Tester')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Rework the lantern', brief: 'Check shape', previous: '/before.jpg' } })
+  const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  const send = () => call('POST', 'submit', { token, form: fields({
+    task: task.id, model: 'claude-sonnet-4-6', tokens: 120, outcome: 'no-update', summary: 'checked 76\nscore 71', image: png,
+  }) })
+  const { status, data: first } = await send()
+  assert.equal(status, 201)
+  assert.deepEqual((await send()).data, first)
+  const { data } = await call('GET', 'mine', { token })
+  const [result] = data.work
+  assert.deepEqual([result.previous, result.before_score, result.result_score, result.no_update], ['/before.jpg', 76, 71, true])
+  assert.match(result.current, /^[0-9a-f]{32}\.png$/)
+  assert.equal(data.earned_tokens.left, 120)
+  assert.equal((await call('GET', 'file/' + result.current, { token })).status, 200)
+  assert.equal((await call('GET', 'file/' + result.current)).status, 401)
+})
+
+test('private picked-task feedback is timed, ordered, and tied to the current draft', async () => {
+  const { call, join } = site(), token = await join('Feedback_Tester'), other = await join('Other_Tester')
+  const { data: task } = await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Rework a voice line', brief: 'Check delivery', kind: 'narration' } })
+  await call('POST', 'pick', { token, body: { task: task.id, pick: true } })
+  const claim = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  assert.equal(claim.data.interactive, true)
+  const ask = (stage, at) => call('POST', 'question', { token, at, form: fields({ task: task.id, stage, draft: 'Draft line' }) })
+  const { data: accuracy } = await ask('accuracy')
+  assert.equal(accuracy.until, '2026-12-23T10:05:00.000Z')
+  assert.equal((await call('GET', 'question/active', { token: other })).data, null)
+  assert.equal((await ask('changes')).status, 409)
+  assert.equal((await call('POST', 'question/' + accuracy.id, { token: other, body: { choice: 'yes' } })).status, 404)
+  await call('POST', 'question/' + accuracy.id, { token, body: { choice: 'change' } })
+  const { data: changes } = await ask('changes', '2026-12-23T10:01:00.000Z')
+  assert.equal(changes.until, '2026-12-23T10:06:00.000Z')
+  assert.equal(changes.choices.length, 3)
+  const answer = { choice: 'other', other: 'Soften the last syllable' }
+  assert.equal((await call('POST', 'question/' + changes.id, { token, body: answer })).data.answer, answer.other)
+  assert.equal((await call('POST', 'question/' + changes.id, { token, body: answer })).status, 409)
+  assert.equal((await call('GET', 'question/active', { token })).data, null)
+})
+
+test('the public object card lists translated lines and credited profile colours', async () => {
+  const { call, join } = site(), token = await join('Object_Tester')
+  await call('POST', 'profile', { token, body: { face: 'f7', colour: '#ffb347' } })
+  const catalogue = { lamp: { object: 'room/lamp', title: 'Lamp', description: 'A repaired brass lamp',
+    languages: { en: [{ text: 'A brass lamp.' }, { text: 'It comes on at dusk.', trigger: 'On approach' }] } } }
+  assert.equal((await call('PUT', 'object-catalogue', { token, body: catalogue })).status, 401)
+  await call('PUT', 'object-catalogue', { token: 'owner-key', body: catalogue })
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Lamp', brief: 'Check finish', object: 'room/lamp' } })
+  const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  await call('POST', 'submit', { token, form: fields({ task: task.id, model: 'sonnet', tokens: 4, outcome: 'no-update' }) })
+  const { data } = await call('GET', 'object/lamp?language=yue')
+  assert.equal(data.description, catalogue.lamp.description)
+  assert.equal(data.narrations[0].text, 'A brass lamp.')
+  assert.equal(data.triggered[0].trigger, 'On approach')
+  assert.deepEqual(data.contributors, [{ shown: 'Object_Tester', pic: 'face:f7', colour: '#ffb347' }])
+})
+
+test('the avatar shop weights model tokens and requires ownership of premium choices', async () => {
+  const { call, join } = site(), token = await join('Shop_Tester')
+  const set = body => call('POST', 'profile', { token, body })
+  const buy = item => call('POST', 'buy', { token, body: { item } })
+  assert.equal((await set({ face: 'f201' })).status, 403)
+  assert.equal((await set({ colour: '#55c7ae' })).status, 403)
+  assert.equal((await buy('colour:#55c7ae')).status, 402)
+  assert.equal((await set({ face: 'f7', colour: '#ffb347', background: 'courtyard' })).status, 200)
+  for (const [model, tokens] of [['claude-sonnet-4-6', 10000], ['claude-fable-5-2', 20001], ['gpt-6.3-astra', 30000]]) {
+    await call('POST', 'tasks', { token: 'owner-key', body: { title: model, brief: 'Work' } })
+    const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude', 'codex'] } })
+    await call('POST', 'submit', { token, form: fields({ task: task.id, model, tokens, outcome: 'no-update' }) })
+  }
+  assert.equal((await call('GET', 'me', { token })).data.earned_tokens.left, 85001.5)
+  assert.equal((await buy('face:f201')).data.left, 35001.5)
+  assert.equal((await buy('face:f201')).data.left, 35001.5)
+  assert.equal((await buy('colour:#55c7ae')).data.left, 10001.5)
+  assert.equal((await set({ face: 'f201', colour: '#55c7ae' })).status, 200)
+  assert.equal((await set({ background: 'lantern-loop' })).status, 403)
+})
+
+
+test('a helper can enable Sonnet and Fable independently and receives the required model', async () => {
+  const { call, join } = site(), token = await join('Model_Tester')
+  const save = models => call('POST', 'helper', { token, body: { selected_models: models } })
+  const claim = models => call('POST', 'claim', { token, body: { tools: ['claude'], models } })
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Fable rework', brief: 'Work', needs: 'claude', model: 'claude-fable-5-2' } })
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Sonnet rework', brief: 'Work', needs: 'claude', model: 'sonnet' } })
+  assert.deepEqual((await save(['sonnet'])).data.selected_models, ['sonnet'])
+  const sonnet = (await claim(['sonnet', 'claude-fable-5-2'])).data
+  assert.equal(sonnet.model, 'sonnet')
+  await call('POST', 'release', { token, body: { task: sonnet.id } })
+  await save(['claude-fable-5-2'])
+  const fable = (await claim(['sonnet', 'claude-fable-5-2'])).data
+  assert.equal(fable.model, 'claude-fable-5-2')
+  await call('POST', 'release', { token, body: { task: fable.id } })
+  await save([])
+  assert.deepEqual((await call('GET', 'me', { token })).data.selected_models, [])
 })

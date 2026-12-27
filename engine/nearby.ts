@@ -138,5 +138,5 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
   function prepareAhead(forMs: number, asked = false) {
     cast.buildAhead(asked ? null : feet.setFromMatrixPosition(walker.matrixWorld), forMs)
   }
-  return { around, forget, intersections, prepareAhead, pick(ray: T.Raycaster) { prepare(); return seen(ray) } }
+  return { around, forget, intersections, surface: first, prepareAhead, pick(ray: T.Raycaster) { prepare(); return seen(ray) } }
 }
