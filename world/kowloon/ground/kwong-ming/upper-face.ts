@@ -128,10 +128,16 @@ export function airing(edge: T.Group, length: number, height: number, seed: numb
       const fall = j < down ? 1 - j / down : lane ? (j - down - turn) / down : 0
       const long = lane ? short : drop
       const over = Math.PI * T.MathUtils.clamp((j - down) / turn, 0, 1)
-      const wave = Math.sin(u * folds * Math.PI * 2 + phase + (lane ? 2 : 0))
-      const hang = fall * (long + skew * (u - .5) * 2 + Math.sin(u * 7 + phase) * .014)
-      const out = fall ? (lane ? -1 : 1) * fall * (.012 + wave * .014) : 0
-      const px = x + u * wide + (.5 - u) * fall * .05 * wide + wave * fall * .008
+      const turned = phase + (lane ? 2 : 0)
+      // Broad folds with smaller creases between them.
+      const wave = Math.sin(u * folds * Math.PI * 2 + turned) + .35 * Math.sin(u * folds * 13.7 + turned * 2)
+      // One corner sags lower than the rest; nothing reaches the coping.
+      const corner = Math.pow(skew > 0 ? u : 1 - u, 4) * .035
+      const hang = Math.min(.63, fall * (long + skew * (u - .5) * 2 + Math.sin(u * 7 + phase) * .014 + corner))
+      const out = fall ? (lane ? -1 : 1) * fall * (.016 + wave * .017) : 0
+      // The side hems wander as the cloth falls.
+      const edgeways = Math.abs(u - .5) > .49 ? Math.sin(fall * 9 + turned + u * 4) * .011 : 0
+      const px = x + u * wide + (.5 - u) * fall * .05 * wide + (wave * .008 + edgeways) * fall
       const py = height + 1.12 + Math.sin(over) * .018 - hang
       const pz = .06 + Math.cos(over) * .019 + out + (fall ? (lane ? -1 : 1) * Math.min(1, fall * 3) * .016 : 0)
       position.push(px, py, pz)
