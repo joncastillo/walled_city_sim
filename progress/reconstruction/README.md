@@ -20,6 +20,7 @@ supplied by the Kowloon Walled City Welfare Association and reproduced by
 | [Faces](faces.md) | Six head paintings, eight characters and a candlelight test |
 | [Streets and shops](street.md) | The first alley, shop references, vehicles and water |
 | [Materials and lighting](materials.md) | The asphalt experiment, timber shelves and salon lighting |
+| [Refinement examples](refinement-examples.md) | Renders and scores for clinic paint, paving, a kettle and a stool |
 | [Run archive](runs.md) | Original photos, cutouts, renders, scores and Sonnet contributions |
 
 [![Eight fictional characters in daylight](../../public/progress/textures/cast-front.webp)](faces.md)
