@@ -95,6 +95,7 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
   mat.uniforms.grit = { value: mask }
   mat.uniforms.rainFilm=film
   mat.uniforms.detail = { value: detail }
+  mat.userData.waterFilm = { tiles, bend, soften }
   mat.vertexShader =
     'varying vec2 tile; varying vec3 surfacePoint;\n' +
     mat.vertexShader.replace('void main() {', 'void main() { tile = uv; surfacePoint=(modelMatrix*vec4(position,1.)).xyz;')

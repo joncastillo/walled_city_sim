@@ -4,6 +4,7 @@ import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
 import { nativeMaterial } from './native-materials'
 import { nativeClouds } from './native-clouds'
 import { nativeWetPatch } from './native-wet-patch'
+import { prepareWaterFilms } from './native-water-film'
 import { webgpuVertices } from '../engine/webgpu-vertices'
 import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
 
@@ -80,7 +81,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       for (const material of hidden) material.visible = true
     }
   }
-  return { gpu, omitted, compile }
+  return { gpu, omitted, compile, prepareWaterFilms }
 }
 
 const stockHook = Material.prototype.onBeforeCompile

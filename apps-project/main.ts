@@ -292,6 +292,7 @@ export async function start() {
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
+  native?.prepareWaterFilms(scene)
   progress(80, 'Preparing street graphics...')
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
