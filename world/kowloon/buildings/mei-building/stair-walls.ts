@@ -6,8 +6,6 @@ import { random, rod, wire } from '../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { wallFinish } from '../../../../materials/wall-finish'
-import { brushedNumber } from '../../../../components/signs/brushed-number'
 import { broom } from '../../../../components/household/broom'
 import { mop } from '../../../../components/household/balcony-things'
 import { pail } from '../../../../components/household/pail'
@@ -125,118 +123,6 @@ function rubBand(length: number) {
   return new T.Mesh(new T.PlaneGeometry(length, .42), greasy)
 }
 
-// The grease band beside the north flight, where the hand not on the rail and the shoulder above it find the wall:
-// a brown cloud, clusters of finger marks, long drags up the slope and pale gouges from loads carried past. It is
-// smoother than the render round it, so the stair lamps raise a dull shine on it.
-let polished: T.MeshStandardMaterial | undefined
-function handRub(length: number) {
-  polished ??= new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .34, envMapIntensity: .2,
-    polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(1024, 200, c => {
-      const r = random(1931)
-      const dab = (x: number, y: number, wide: number, high: number, turn: number, style: string) => {
-        c.fillStyle = style
-        c.beginPath()
-        c.ellipse(x, y, wide, high, turn, 0, 7)
-        c.fill()
-      }
-      // The height of the band's middle wanders as people of different sizes pass.
-      const middle = (x: number) => 104 + 11 * Math.sin(x * .011) + 6 * Math.sin(x * .037 + 2)
-      for (let i = 0; i < 190; i++) {
-        const x = 30 + r() * 964, y = middle(x) + (r() - .5) * 68, far = 14 + r() * 34
-        const soft = c.createRadialGradient(x, y, 0, x, y, far)
-        soft.addColorStop(0, `rgba(44,28,12,${.1 + r() * .13})`)
-        soft.addColorStop(1, 'rgba(44,28,12,0)')
-        c.fillStyle = soft
-        c.fillRect(x - far, y - far, far * 2, far * 2)
-      }
-      for (let i = 0; i < 1500; i++) {
-        const x = 20 + r() * 984
-        dab(x, middle(x) + (r() - .5) * r() * 150, 1 + r() * 4, .6 + r() * 2.2, (r() - .5) * .6, `rgba(30,19,8,${.06 + r() * .2})`)
-      }
-      // Fingers trailed along the wall: three or four side by side.
-      for (let i = 0; i < 70; i++) {
-        const x = 30 + r() * 900, y = middle(x) + (r() - .5) * 56, long = 14 + r() * r() * 90, tilt = (r() - .5) * .22
-        c.strokeStyle = `rgba(32,20,8,${.1 + r() * .16})`
-        c.lineCap = 'round'
-        for (let k = 0; k < 3 + (i % 2); k++) {
-          c.lineWidth = 2.5 + r() * 3
-          c.beginPath()
-          c.moveTo(x + r() * 8, y + k * 7)
-          c.quadraticCurveTo(x + long * .5, y + k * 7 + tilt * long * .2, x + long * (.8 + r() * .2), y + k * 7 + tilt * long)
-          c.stroke()
-        }
-      }
-      // Gouges through the grime to the pale render.
-      for (let i = 0; i < 34; i++) {
-        const x = 40 + r() * 940, y = middle(x) + (r() - .5) * 90
-        c.strokeStyle = `rgba(196,184,156,${.25 + r() * .4})`
-        c.lineWidth = .7 + r() * 1.4
-        c.beginPath()
-        c.moveTo(x, y)
-        c.lineTo(x + 6 + r() * r() * 70, y + (r() - .5) * 12)
-        c.stroke()
-      }
-      // It thins away at both ends.
-      c.globalCompositeOperation = 'destination-out'
-      for (const [from, to] of [[0, 110], [1024, 900]]) {
-        const fade = c.createLinearGradient(from, 0, to, 0)
-        fade.addColorStop(0, '#000')
-        fade.addColorStop(1, 'rgba(0,0,0,0)')
-        c.fillStyle = fade
-        c.fillRect(Math.min(from, to), 0, Math.abs(to - from), 200)
-      }
-      c.globalCompositeOperation = 'source-over'
-    }) })
-  return new T.Mesh(new T.PlaneGeometry(length, .5), polished)
-}
-
-/** Where the clips of the k-th raking pipe stand, as x in the building. */
-const clipPlaces = (k: number) => {
-  const places: number[] = []
-  for (let x = stair.turn + .45 + k * .07; x < stair.entry - .3; x += .62) places.push(x)
-  return places
-}
-const pipeRadii = [.021, .012, .016]
-const pipeHeight = (k: number) => 1.34 + k * .085
-
-// The dirt and shade the raking pipes keep on the wall under them, and the rust that has wept from each clip. The
-// sheet lies along the slope, so straight down is drawn leaning by that angle.
-const shades = new Map<number, T.MeshBasicMaterial>()
-function pipeShade(count: number, slope: number, length: number) {
-  let found = shades.get(count)
-  if (!found) shades.set(count, found = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(1024, 192, c => {
-    const r = random(733 + count)
-    const across = 1024 / length, up = 192 / .46, middle = (stair.entry + stair.turn) / 2
-    for (let k = 0; k < count; k++) {
-      const dv = pipeHeight(k) - 1.32, y = 96 - Math.cos(slope) * dv * up + pipeRadii[k] * up
-      const soft = c.createLinearGradient(0, y - 8, 0, y + 16)
-      soft.addColorStop(0, 'rgba(20,14,8,0)')
-      soft.addColorStop(.35, 'rgba(20,14,8,.42)')
-      soft.addColorStop(1, 'rgba(20,14,8,0)')
-      c.fillStyle = soft
-      c.fillRect(34, y - 8, 956, 24)
-      for (const x of clipPlaces(k)) {
-        const u = 512 + ((x - middle) / Math.cos(slope) - Math.sin(slope) * dv) * across
-        for (let i = 0; i < 7; i++) {
-          const from = u + (r() - .5) * 14, long = 12 + r() ** 2 * 62
-          const run = c.createLinearGradient(from, y, from + Math.sin(slope) * long, y + Math.cos(slope) * long)
-          run.addColorStop(0, `rgba(112,52,16,${.3 + r() * .35})`)
-          run.addColorStop(1, 'rgba(112,52,16,0)')
-          c.strokeStyle = run
-          c.lineWidth = 1 + r() * 3.5
-          c.beginPath()
-          c.moveTo(from, y - 4)
-          c.lineTo(from + Math.sin(slope) * long, y + Math.cos(slope) * long)
-          c.stroke()
-        }
-      }
-    }
-  }) }))
-  return new T.Mesh(new T.PlaneGeometry(length, .46), found)
-}
-
-const greyPlastic = new Map<string, T.MeshStandardMaterial>()
-
 // The long wall beside the first flight of each storey: services raking up with the steps, the rub of passing people,
 // the storey painted by the landing and, here and there, a warning.
 function northWall(g: T.Group, n: number) {
@@ -244,88 +130,49 @@ function northWall(g: T.Group, n: number) {
   // The nosing line of the flight, as far as the half landing.
   const run = stair.entry - stair.turn, slope = Math.atan2(h / 2, run), length = Math.hypot(run, h / 2)
   const along = (x: number, above: number) => y + (stair.entry - x) / run * h / 2 + above
-  const middle = (stair.entry + stair.turn) / 2
-  const raking = (mesh: T.Mesh, above: number, out: number) => {
-    mesh.position.set(middle, along(middle, above), face + out)
-    mesh.rotation.z = -slope
-    g.add(mesh)
-  }
-  // Under the bills' lowest scraps (stair-bills.ts), which begin 2.4 mm out.
-  raking(handRub(length + .1), 1.0, .0012)
+  const band = rubBand(length + .1)
+  band.position.set((stair.entry + stair.turn) / 2, along((stair.entry + stair.turn) / 2, 1.02), face + .003)
+  band.rotation.z = -slope
+  g.add(band)
   // The first floor already has its writing and its own pipes there.
   if (n === 1) return
-  const number = brushedNumber(n + '/F', 40 + n)
-  number.position.set(-2.06 - (n % 3) * .07, y + 1.52, face + .004)
+  const number = sign(n - 2, .56)
+  number.position.set(-2.12 - (n % 3) * .08, y + 1.52, face + .004)
   number.rotation.z = (n % 3 - 1) * .03
   g.add(number)
   if (n % 3 === 0) {
     const warning = sign(9 + n / 3 % 2, .52)
-    warning.position.set(-3.6, along(-3.6, .97), face + .007)
+    warning.position.set(-3.6, along(-3.6, 1.02), face + .005)
     g.add(warning)
   }
-  const iron = aged('#4a463c'), galvanised = aged('#7d8078'), tone = n % 2 ? '#5e6b70' : '#8a8577'
-  if (!greyPlastic.has(tone)) greyPlastic.set(tone, new T.MeshStandardMaterial({ color: tone, roughness: .55 }))
-  const plastic = greyPlastic.get(tone)!
-  const part = (geometry: T.BufferGeometry, material: T.Material, x: number, at: number, z: number) => {
-    const mesh = new T.Mesh(geometry, material)
-    mesh.position.set(x, at, z)
-    g.add(mesh)
-    return mesh
-  }
-  const downhill = new T.Vector3(Math.cos(slope), -Math.sin(slope), 0), count = 2 + (n + 1) % 2
-  // Short of the half landing, where the pipes go into the wall.
-  raking(pipeShade(count, slope, length - .4), 1.32, .0045)
-  // Two or three pipes of odd sizes, held off the wall on clips. Each comes out of the wall by the half landing and
-  // bends down into the floor past the foot of the flight, the higher ones further out so that none crosses another.
-  for (const [k, radius] of pipeRadii.slice(0, count).entries()) {
-    const above = pipeHeight(k), z = face + radius + .03, finish = [galvanised, iron, plastic][(k + n) % 3]
-    const on = (x: number, out = z) => new T.Vector3(x, along(x, above), out)
-    const top = stair.turn + .1, drop = stair.entry + .06 + k * .065, bend = .05
-    const corner = on(drop), before = corner.clone().addScaledVector(downhill, -bend), after = new T.Vector3(drop, corner.y - bend, z)
-    const foot = new T.Vector3(drop, y + .004, z)
-    const path = new T.CurvePath<T.Vector3>()
-    path.add(new T.QuadraticBezierCurve3(on(top, face + .001), on(top), on(top + .045)))
-    path.add(new T.LineCurve3(on(top + .045), before))
-    path.add(new T.QuadraticBezierCurve3(before, corner, after))
-    path.add(new T.LineCurve3(after, foot))
-    const long = path.getLength(), tube = new T.TubeGeometry(path, 120, radius, 10)
-    const uv = tube.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * long / .9, uv.getY(i) * radius * 7)
-    part(tube, finish, 0, 0, 0)
-    // Screwed sockets: either side of the lower bend and where two lengths join.
-    const socket = (a: T.Vector3, b: T.Vector3) => rod(g, a.toArray(), b.toArray(), radius + .003, iron, 12)
-    socket(before.clone().addScaledVector(downhill, -.032), before)
-    socket(after, new T.Vector3(drop, after.y - .032, z))
-    const join = on(stair.turn + .8 + k * .25)
-    socket(join.clone().addScaledVector(downhill, -.022), join.clone().addScaledVector(downhill, .022))
-    // Mortar made good round each hole.
-    part(new T.TorusGeometry(radius + .007, .006, 6, 14), wallFinish('cement', 92, '#8d877a', .2), top, along(top, above), face + .0112)
-    part(new T.TorusGeometry(radius + .007, .006, 6, 14).rotateX(Math.PI / 2), wallFinish('cement', 92, '#77736a', .2), drop, y + .011, z)
-    // Each clip: a strap round the pipe on a stud, screwed to the wall through a small plate.
-    const clips = clipPlaces(k).map(x => on(x))
-    clips.push(new T.Vector3(drop, y + .62, z))
-    for (const [i, at] of clips.entries()) {
-      const upright = i === clips.length - 1, axis = upright ? new T.Vector3(0, -1, 0) : downhill
-      const turn = upright ? -Math.PI / 2 : -slope, side = [-Math.sin(turn), Math.cos(turn)]
-      part(new T.TorusGeometry(radius + .0022, .0018, 6, 20), iron, at.x, at.y, at.z).quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), axis)
-      part(new T.BoxGeometry(.02, .03, .003), iron, at.x, at.y, face + .009).rotation.z = turn
-      // Stud and screw heads seat a little into the plate, so no end lies on its face.
-      rod(g, [at.x, at.y, face + .01], [at.x, at.y, at.z - radius - .0022], .0045, iron, 8)
-      for (const s of [-.01, .01]) rod(g, [at.x + side[0] * s, at.y + side[1] * s, face + .01], [at.x + side[0] * s, at.y + side[1] * s, face + .0128], .0028, iron, 6)
+  const iron = aged('#4a463c'), galvanised = aged('#7d8078'), plastic = new T.MeshStandardMaterial({ color: n % 2 ? '#5e6b70' : '#8a8577', roughness: .55 })
+  // Two or three pipes of odd sizes, clipped to the wall, turning up at the foot of the flight.
+  for (const [k, radius] of [.021, .012, .016].slice(0, 2 + (n + 1) % 2).entries()) {
+    const above = 1.34 + k * .085, z = face + radius + .012, finish = [galvanised, iron, plastic][(k + n) % 3]
+    const low: [number, number, number] = [stair.entry - .12, along(stair.entry - .12, above), z]
+    const high: [number, number, number] = [stair.turn + .1, along(stair.turn + .1, above), z]
+    rod(g, low, high, radius, finish, 10)
+    rod(g, low, [low[0] + .07, low[1] - .06, z], radius, finish, 10)
+    rod(g, [low[0] + .07, low[1] - .06, z], [low[0] + .07, y + .03, z], radius, finish, 10)
+    for (const [px, py] of [low, [low[0] + .07, low[1] - .06], high]) {
+      const joint = new T.Mesh(new T.SphereGeometry(radius * 1.35, 10, 8), iron)
+      joint.position.set(px, py, z)
+      g.add(joint)
+    }
+    for (let x = stair.turn + .45 + k * .07; x < stair.entry - .3; x += .62) {
+      const clip = new T.Mesh(new T.BoxGeometry(.022, radius * 3.6, radius * 2 + .014), iron)
+      clip.position.set(x, along(x, above), face + radius + .006)
+      clip.rotation.z = -slope
+      g.add(clip)
     }
   }
-  // A telephone or aerial lead above them, sagging between its staples.
+  // A telephone or aerial lead pinned above them, sagging between its nails.
   const lead: [number, number, number][] = []
   for (let i = 0; i <= 10; i++) {
     const x = stair.entry - .05 - i * (run - .1) / 10
     lead.push([x, along(x, 1.68 - (i % 2) * (.035 + (i + n) % 3 * .012)), face + .012])
   }
   wire(g, lead, .0045, n % 2 ? '#1a1816' : '#77756a')
-  for (let i = 0; i <= 10; i += 2) {
-    const [x, at, z] = lead[i]
-    part(new T.TorusGeometry(.0066, .0012, 4, 10, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2 - slope), iron, x, at, z)
-    for (const s of [-.0066, .0066]) rod(g, [x + Math.sin(slope) * s, at + Math.cos(slope) * s, face + .001], [x + Math.sin(slope) * s, at + Math.cos(slope) * s, z], .0012, iron, 5)
-  }
 }
 
 // Pasted paper cut from a painted sheet: 'from' to 'to' is the part of the sheet's width it takes.
