@@ -28,6 +28,7 @@ import { barRust, latticeLeaf } from '../../../../components/architecture/lattic
 import { splitCane } from '../../../../components/props/split-cane'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
+import { doorwayKnot } from '../../../../components/plumbing/doorway-knot'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { sheetDoor as ribbedDoor } from '../../../../components/architecture/sheet-door'
 
@@ -672,110 +673,27 @@ function latticeSurround(o: T.Group) {
 function ironFrames(o: T.Group) {
   const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
   footShade(o, 1.3, 0, .1, .26)
-  // Pipes and slack wires knot together over the doorway.
-  const r = random(463), sx = 1, rail = door.scale.z * .1
-  // Old paint on the pipework: each riser has its colour, chipped to rust, streaked, with grime on the joints.
-  const painted = (colour: string, seed: number) => {
-    const map = canvasMap(128, 512, c => {
-      const q = random(seed)
-      c.fillStyle = colour; c.fillRect(0, 0, 128, 512)
-      for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? `rgba(10,10,12,${.12 + q() * .25})` : `rgba(190,196,196,${.08 + q() * .18})`; c.fillRect(q() * 128, q() * 512, 2 + q() * 7, 14 + q() * q() * 140) }
-      // Rust breaks through in ragged patches of many small bites, a stained edge round each. The sheet is stretched
-      // along the pipe, so the bites are drawn squat.
-      for (let i = 0; i < 70; i++) {
-        const x = q() * 128, y = q() * 512, R = 2 + q() * q() * 15
-        const bites = Array.from({ length: 6 + Math.round(R * 2) }, () => [x + (q() - .5) * R * 2.4, y + (q() - .5) * R * 1.5 + (q() - .5) * q() * R * 3, 1 + q() * R * .4])
-        for (const [fill, grow] of [['rgba(138,82,50,.5)', 1.7], [i % 3 ? '#3c2014' : '#5e3018', 1]] as const) {
-          c.fillStyle = fill
-          for (const [bx, by, br] of bites) { c.beginPath(); c.ellipse(bx, by, br * grow, br * grow * .5, 0, 0, 7); c.fill() }
-        }
-      }
-      for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(8,6,4,.4)' : 'rgba(156,138,112,.3)'; c.fillRect(q() * 128, q() * 512, 1.6, 1.6) }
-    })
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
-  }
-  // A screwed socket: a short sleeve with a raised lip at each end.
-  const fitting = stoneFinish('#453a32', .55), clipIron = stoneFinish('#4a3326', .6)
-  const socket = (a: T.Vector3, b: T.Vector3, t: number, radius: number) => {
-    const along = b.clone().sub(a).normalize(), at = a.clone().lerp(b, t)
-    const span = (from: number, to: number, fat: number) => rod(o, at.clone().addScaledVector(along, from).toArray(), at.clone().addScaledVector(along, to).toArray(), radius * fat, fitting, 16)
-    span(-.022, .022, 1.2)
-    for (const s of [-1, 1]) span(s * .022 - .004, s * .022 + .004, 1.34)
-  }
-  const skins = ['#2e353d', '#4a5660', '#6a4434', '#384450'].map((colour, i) => painted(colour, 480 + i))
-  for (let i = 0; i < 9; i++) {
-    const y = 2.3 + r() * .42, z = .14 + r() * .14
-    const a = new T.Vector3(-.62 * sx, y + (r() - .5) * .14, z), b = new T.Vector3(.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08)
-    const radius = .012 + r() * .018, skin = skins[i % 4]
-    rod(o, a.toArray(), b.toArray(), radius, skin, 16)
-    // A saddle and stud hold each end of the run off a strut on the wall.
-    for (const x of [-.56, .56]) {
-      const at = a.clone().lerp(b, (x - a.x) / (b.x - a.x))
-      const strap = new T.Mesh(new T.TorusGeometry(radius + .003, .004, 8, 24), clipIron)
-      strap.rotation.y = Math.PI / 2
-      strap.position.copy(at)
-      o.add(strap)
-      rod(o, [x, at.y, .012], [x, at.y, at.z - radius - .002], .007, clipIron, 10)
-    }
-    // A screwed socket at each cut end and one along the run.
-    for (const t of [.012, .3 + (i % 5) * .1, .988]) socket(a, b, t, radius)
-  }
-  // A cable comes out of the wall, except over the post, which stands proud of it: there it hangs in front.
-  const root = (x: number, z: number) => x > .12 && x < .46 ? z : .012
-  for (const x of [-.56, .56]) {
-    box(o, [x, 2.52, .008], [.034, .52, .008], clipIron)
-    for (const y of [2.28, 2.76]) rod(o, [x, y, .012], [x, y, .017], .008, '#6e655a', 8)
-  }
-  for (let i = 0; i < 22; i++) {
-    const x = -.55 + r() * 1.1, y = 2.3 + r() * .4, z = .1 + r() * .18
-    wire(o, [[x, y + .18, root(x, z)], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
-  }
-  // Heavy risers stand proud of the screen, held off the door and screen rails by saddle clips (on the door rails they sit over the rivet heads). The pair over the door
-  // stand clear of its sill on floor flanges; the one by the screen turns back into the sheet below it.
+  // Pipes and slack cables knot together over the doorway. The risers are clipped to the door and screen rails (on
+  // the door rails they sit over the rivet heads): the pair over the door stands clear of its sill, and the one by
+  // the screen turns back into the sheet below it.
   const k = door.scale.x, face = (z: number) => door.position.z + z * door.scale.z
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) {
-    const skin = painted(colour, 464 + Math.round(x * 20)), overDoor = x > -.4
+  const overDoor = (x: number, radius: number, colour: string, top: number) => ({
     // The sill comes .12 out from the door's own plane; a flange on the floor must clear it.
-    const z = overDoor ? face(.12) + radius * 1.6 + .003 : .15
-    const a = new T.Vector3(x, overDoor ? .002 : .8, z), b = new T.Vector3(x + (r() - .5) * .05, 2.55 + r() * .2, z + .01)
-    rod(o, a.toArray(), b.toArray(), radius, skin, 20)
-    const along = (y: number) => a.clone().lerp(b, (y - a.y) / (b.y - a.y))
-    for (const y of [1.25, 1.95, 2.4]) socket(a, b, (y - a.y) / (b.y - a.y), radius)
-    if (overDoor) rod(o, [x, .002, z], [x, .022, z], radius * 1.6, clipIron, 16)
-    else {
-      const wall = face(.04)
-      const bend = new T.QuadraticBezierCurve3(a.clone(), new T.Vector3(x, .66, .15), new T.Vector3(x, .62, wall))
-      const elbow = new T.Mesh(new T.TubeGeometry(bend, 16, radius, 20), skin)
-      o.add(elbow)
-      rod(o, [x, .62, wall], [x, .62, wall + .012], radius * 1.7, clipIron, 16)
-    }
-    // Each clip: a strap round the pipe, a stud back to the rail and its screwed foot plate.
-    for (const [y, rail] of overDoor ? [[.82, .047], [1.6, .047], [2.16, .047]] : [[.72, .045], [1.75, .045], [2.25, .045]]) {
-      if (y * k < a.y) continue
-      const at = along(y * k), back = face(rail)
-      const strap = new T.Mesh(new T.TorusGeometry(radius + .003, .004, 8, 24), clipIron)
-      strap.rotation.x = Math.PI / 2
-      strap.position.copy(at)
-      o.add(strap)
-      rod(o, [at.x, at.y, back], [at.x, at.y, at.z - radius - .002], .007, clipIron, 10)
-      box(o, [at.x, at.y, back + .003], [.05, .026, .005], clipIron)
-      for (const s of [-1, 1]) rod(o, [at.x + s * .017, at.y, back + .005], [at.x + s * .017, at.y, back + .009], .0045, '#8a847a', 8)
-    }
-  }
-  for (let i = 0; i < 10; i++) {
-    const y = 2.46 + r() * .42, z = .1 + r() * .26
-    const a = new T.Vector3(-.64 + r() * .5, y, z), b = new T.Vector3(.05 + r() * .58, y + .1 + r() * .34, z - r() * .07)
-    const radius = .008 + r() * .014, skin = skins[i % 3]
-    rod(o, a.toArray(), b.toArray(), radius, skin, 12)
-    for (const t of [.015, .985]) socket(a, b, t, radius)
-  }
-  // Loose cable loops hang in the gaps and trail down the wall.
-  for (let i = 0; i < 30; i++) {
-    const x = -.66 + r() * 1.3, y = 2.34 + r() * .5, z = .12 + r() * .2, drop = .08 + r() * r() * .5, span = (r() - .5) * .5
-    wire(o, [[x, y + .1, root(x, z)], [x + span * .5, y - drop, z + .04], [x + span, y + (r() - .3) * .2, root(x + span, z)]], .0028 + r() * .0035, i % 5 ? '#090b0f' : '#6a6f74')
-  }
+    x, radius, colour, top, z: face(.12) + radius * 1.6 + .003, foot: 'floor' as const, clips: [.82, 1.6, 2.16].map(y => y * k), rail: face(.047),
+  })
+  const solid = (x0: number, x1: number, top: number, out: number) => new T.Box3(new T.Vector3(x0, 0, 0), new T.Vector3(x1, top, out))
+  o.add(doorwayKnot({
+    risers: [
+      { x: -.5, radius: .026, colour: '#5c6a72', top: 2.6, z: .15, foot: 'wall', clips: [.72, 1.75, 2.25].map(y => y * k), rail: face(.045) },
+      overDoor(-.2, .03, '#48545e', 2.47), overDoor(-.06, .018, '#7a4a34', 2.74),
+    ],
+    // The lintel over both leaves, the post that stands above it, and the plate on the post.
+    solids: [solid(-.6, .4, 2.23, .1), solid(.39, .59, 2.39, .1), solid(.4, .59, 1.72, door.scale.z * .2 + .04)],
+    low: 2.41, left: .62, right: .66,
+    box: [-.675, 2.1], coil: [.49, 2.13, .101],
+  }))
   // The plate the narration reads, fixed to the post.
+  const clipIron = stoneFinish('#4a3326', .6)
   about(o, 'lane-sign-keep-clear', () => {
     const sign = enamelPlate({ text: '\u{8acb}\u{52ff}\u{963b}\u{585e}', number: 'TC2188', width: .15, height: .42, seed: 462 })
     sign.position.set(.49, 1.45, door.scale.z * .2 + .016)
