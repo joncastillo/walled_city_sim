@@ -2,8 +2,40 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
-// Short showers of sparks from a faulty fitting. Origin at the fault, front towards +Z.
-export function sparks(count = 70, seed = 5, drop = 1.7) {
+const step = 1 / 120, steps = 156 // Longest life, 1.25 s, and one exposure past it.
+
+// Where one drop of metal goes, sampled every step: it falls, loses speed to the air, bounces off the floor and
+// off the top or side of anything solid, and comes to rest there.
+function trace(path: Float32Array, from: number, v: T.Vector3, drop: number, solids: T.Box3[]) {
+  const p = new T.Vector3(), next = new T.Vector3()
+  for (let k = 0; k < steps; k++) {
+    p.toArray(path, from + k * 3)
+    v.y -= 9.8 * step
+    v.x *= 1 - 2.2 * step
+    v.z *= 1 - 2.2 * step
+    next.copy(p).addScaledVector(v, step)
+    if (next.y < -drop) land(-drop)
+    for (const box of solids) {
+      if (!box.containsPoint(next)) continue
+      if (p.y >= box.max.y) land(box.max.y)
+      else if (p.y <= box.min.y) { next.y = box.min.y; v.y *= -.3 }
+      else if (p.x <= box.min.x || p.x >= box.max.x) { next.x = p.x; v.x *= -.3 }
+      else if (p.z <= box.min.z || p.z >= box.max.z) { next.z = p.z; v.z *= -.3 }
+    }
+    p.copy(next)
+  }
+  function land(y: number) {
+    next.y = y
+    v.y = v.y < -.5 ? -v.y * .3 : 0
+    const grip = v.y ? .7 : .9
+    v.x *= grip
+    v.z *= grip
+  }
+}
+
+// Short showers of sparks from a faulty fitting. Origin at the fault, front towards +Z. The floor is `drop` below,
+// and `solids` are the things round it, in the same frame, that the hot metal must not pass through.
+export function sparks(count = 70, seed = 5, drop = 1.7, solids: T.Box3[] = []) {
   const g = new T.Group(), r = random(seed)
   // Each spark is a slim spindle of hot metal stretched along its path, with a soft bloom at its head.
   const additive = { transparent: true, blending: T.AdditiveBlending, depthWrite: false }
@@ -53,7 +85,7 @@ export function sparks(count = 70, seed = 5, drop = 1.7) {
     }
   }))
   const arc = new T.Sprite(new T.SpriteMaterial({ map: forks[0], color: new T.Color(2.6, 3, 4.6), blending: T.AdditiveBlending, depthWrite: false }))
-  arc.position.z = .025
+  arc.position.z = .006
   // Smoke is dim and ragged, so it never reads as a light.
   const wisp = canvasMap(64, 128, c => {
     const jitter = random(seed + 31)
@@ -69,35 +101,30 @@ export function sparks(count = 70, seed = 5, drop = 1.7) {
   })
   const smoke = [0, 1, 2, 3].map(() => new T.Sprite(new T.SpriteMaterial({ map: wisp, color: '#77716a', transparent: true, depthWrite: false })))
   const lamp = new T.PointLight('#b9d4ff', 0, 3.4, 1.6)
-  lamp.position.z = .12
+  lamp.position.z = .1
   g.add(streaks, blooms, arc, lamp, ...smoke)
   const thread = smoke.pop()!
   const at = new T.Object3D(), along = new T.Vector3(), tail = new T.Vector3(), up = new T.Vector3(0, 1, 0), tone = new T.Color()
   for (let i = 0; i < count; i++) streaks.setColorAt(i, tone.set(0))
   streaks.visible = blooms.visible = false
-  const bits = Array.from({ length: count }, () => ({ v: new T.Vector3(), life: 0, born: 0 }))
+  const bits = Array.from({ length: count }, () => ({ life: 0, born: 0 }))
+  const paths = new Float32Array(count * steps * 3), v = new T.Vector3(), from = new T.Vector3()
   let next = .8, burst = -9
   function throwBits(time: number) {
     burst = time
-    for (const bit of bits) {
+    for (const [i, bit] of bits.entries()) {
       // Mostly slow droplets that fall, with a few fast ones that fly clear.
       const force = .15 + r() ** 3 * 1.6
-      bit.v.set((r() - .5) * 2 * force, (r() - .35) * 1.5 * force, (.15 + r()) * force)
+      v.set((r() - .5) * 2 * force, (r() - .35) * 1.5 * force, (.15 + r()) * force)
       bit.life = .15 + r() ** 2 * 1.1
       bit.born = time + r() ** 2 * .45
+      trace(paths, i * steps * 3, v, drop, solids)
     }
   }
-  // Height after t seconds, losing most of its speed on each bounce off the floor.
-  function fall(speed: number, t: number) {
-    let y = 0, v = speed, floor = -drop
-    for (let hop = 0; hop < 3; hop++) {
-      const hit = (v + Math.sqrt(v * v + 19.6 * (y - floor))) / 9.8
-      if (t <= hit) return y + v * t - 4.9 * t * t
-      t -= hit
-      v = (9.8 * hit - v) * .3
-      y = floor
-    }
-    return floor
+  // Where spark i was, t seconds after it left the fault.
+  function sample(i: number, t: number, out: T.Vector3) {
+    const k = Math.min(t / step, steps - 1.001), low = Math.floor(k), at = (i * steps + low) * 3
+    return out.fromArray(paths, at).lerp(from.fromArray(paths, at + 3), k - low)
   }
   return {
     model: g,
@@ -123,26 +150,24 @@ export function sparks(count = 70, seed = 5, drop = 1.7) {
       lamp.color.set(crackle ? '#b9d4ff' : '#ffa050')
       // A thin thread of smoke never quite stops rising from the burnt ends.
       const drift = (time * .34) % 1
-      thread.position.set(Math.sin(time * 1.7 + drift * 5) * .014 * drift, .03 + drift * .2, .035)
+      thread.position.set(Math.sin(time * 1.7 + drift * 5) * .014 * drift, .03 + drift * .2, .055)
       thread.scale.set(.025 + drift * .05, .07 + drift * .1, 1)
       thread.material.opacity = .22 * Math.sin(drift * Math.PI)
       for (const [i, puff] of smoke.entries()) {
         const age = since - i * .16
         puff.visible = age > 0 && age < 2
         if (!puff.visible) continue
-        puff.position.set(Math.sin(age * 3 + i) * .03, .04 + age * .2, .04)
+        puff.position.set(Math.sin(age * 3 + i) * .03, .04 + age * .2, .06)
         puff.scale.set(.05 + age * .08, .12 + age * .2, 1)
         puff.material.opacity = .6 * Math.min(1, age * 5) * (1 - age / 2)
       }
       streaks.visible = blooms.visible = since < 1.8
       if (!streaks.visible) return struck
-      for (const [i, { v, life, born }] of bits.entries()) {
+      for (const [i, { life, born }] of bits.entries()) {
         const age = time - born, alive = age > 0 && age < life ? 1 - age / life : 0
         // The head, then where it was one camera exposure earlier.
         for (const [end, point] of [at.position, tail].entries()) {
-          const t = Math.max(0, age - end * .022)
-          const drag = (1 - Math.exp(-2.2 * t)) / 2.2
-          point.set(v.x * drag, fall(v.y, t), v.z * drag)
+          sample(i, Math.max(0, age - end * .022), point)
         }
         const length = along.subVectors(at.position, tail).length()
         heads.setXYZ(i, at.position.x, alive ? at.position.y : -999, at.position.z)
