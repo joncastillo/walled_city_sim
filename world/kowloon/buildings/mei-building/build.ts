@@ -349,8 +349,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           // The tiled rooms' pail stands further back, clear of the open door and the side wall.
           const built = n > 4 && n !== 7 && n !== 10, from = g.children.length
           // Their floor stands 5 cm up (washroom-dress.ts), and the pail stands on the tiles.
-          // Far enough out that the rim and bail clear the west wall's tiles.
-          const x = t.west + .235, foot = floor + (built ? .05 : 0), z = t.south - (built ? .28 : .38)
+          const x = t.west + (built ? .235 : .2), foot = floor + (built ? .05 : 0), z = t.south - (built ? .28 : .38)
           modelled(n, t, 'bucket', () => bucketAndScoop(g, x, foot, z, 0, true))
           if (!built) return
           for (const part of g.children.slice(from)) agedPail(part, foot)

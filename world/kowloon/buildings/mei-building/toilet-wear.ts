@@ -36,16 +36,6 @@ const oldPlastic = (foot: number) => `
   wearRough = clamp(.2 + .3 * fade + .45 * max(scuff, max(lime, grime)), 0., 1.);
 `
 
-// No two pails have had the same years: one floor's or toilet's is bleached by sun on a roof line, another's gone
-// dull and dark. The hue stays red, as the water in them mirrors a red wall.
-const sunned = (floor: number) => `
-  float pick = fract(${(floor * .37).toFixed(3)} + .43 * step(-5., wearAt.x));
-  float bleach = smoothstep(.45, .95, pick);
-  float grey = dot(diffuseColor.rgb, vec3(.35, .5, .15));
-  diffuseColor.rgb = mix(diffuseColor.rgb, grey * vec3(2., 1.25, 1.1), bleach * .45);
-  diffuseColor.rgb *= mix(.7, 1., smoothstep(.1, .4, pick));
-`
-
 /** The same ageing for a pail that is built in code, standing on `floor`. */
 export const agedPail = (pail: T.Object3D, floor: number) => weather(pail, 'pail' + floor.toFixed(2), oldPlastic(floor), name => name === 'pail-plastic')
 
@@ -335,7 +325,7 @@ const own = (floor: number): Record<string, Skin[]> => ({
   shower: [[/wc-(brass|galv|tapred)/, tarnish]],
   vent: [[/wc-(louvre|mortar|reveal\d|newswad|tinpatch)/, sooted]],
   walls: [[/wc-wall/, flaking]],
-  bucket: [[/wc-(plastic|scoop)/, oldPlastic(floor + .05)], [/wc-plastic/, sunned(floor)]],
+  bucket: [[/wc-(plastic|scoop)/, oldPlastic(floor + .05)]],
 })
 // 1/F keeps the Blender parts as they were made.
 const floors: Record<number, number> = Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, floorY(n)]))
