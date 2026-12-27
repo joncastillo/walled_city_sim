@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Phones kill a page that uses too much memory without any error. Keep a note of the last state so the next
-// visit can show it. The note is only written while the page is open and cleared when it is hidden normally.
+// visit can say so and send it. The note is only written while the page is open and cleared when it is hidden normally.
 const key = 'crash-note'
 
 type Note = { running: boolean, at: number, tier: string, x: number, y: number, z: number, calls: number,
@@ -12,12 +12,12 @@ export function crashLog(renderer: T.WebGLRenderer, camera: T.Camera, tier: stri
   try { before = JSON.parse(localStorage.getItem(key) || 'null') } catch { /* Storage can be blocked. */ }
   if (before?.running) {
     const box = document.createElement('div')
-    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:8px 10px;border-radius:6px;' +
-      'background:#000c;color:#eee;font:12px/1.4 monospace;white-space:pre-wrap'
-    box.textContent = 'The last visit ended without closing. Last state (tap to hide):\n' +
-      'tier ' + before.tier + ' at ' + before.x.toFixed(1) + ', ' + before.y.toFixed(1) + ', ' + before.z.toFixed(1) +
-      '\ndraws ' + before.calls + ' triangles ' + before.triangles + '\ngeometries ' + before.geometries +
-      ' textures ' + before.textures + ' programs ' + before.programs
+    // Clear of the walking control. The numbers go with the "Send debug info" button (engine/debug-trail.ts).
+    box.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:99;padding:8px 12px;' +
+      'border-radius:6px;background:#000c;color:#eee;font:14px/1.4 sans-serif;text-align:center'
+    box.setAttribute('role', 'status')
+    box.textContent = 'The browser closed the game, so it started again.'
+    setTimeout(() => box.remove(), 8000)
     box.onclick = () => box.remove()
     document.body.append(box)
   }
