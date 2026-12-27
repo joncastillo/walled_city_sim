@@ -17,14 +17,19 @@ export function showGraphicsSetup(status: HTMLElement) {
     void runGraphicsBenchmark()
     return true
   }
+  if (!test && params.get('graphics') === 'play') {
+    params.delete('graphics')
+    history.replaceState(history.state, '', url.href)
+    return false
+  }
   const mobile = matchMedia('(pointer: coarse)').matches
-  const direct = [...urlKeys, 'make', 'safe', 'stats', 'preview', 'studyCapture', 'render-compare', 'loading']
+  const diagnostic = ['make', 'safe', 'stats', 'preview', 'studyCapture', 'render-compare', 'module-retry', 'asset-retry']
     .some(key => params.has(key))
-  const interrupted = !test && (setup || !direct) && benchmarkResult()?.phase === 'running'
+  const interrupted = !test && (setup || !diagnostic) && benchmarkResult()?.phase === 'running'
   if (interrupted) beginBenchmark()
-  if (!setup && !test && !interrupted && (mobile || direct || previous.size)) {
-    if (!direct) {
-      for (const key of urlKeys) if (previous.has(key)) params.set(key, previous.get(key)!)
+  if (!setup && !test && !interrupted && (mobile || diagnostic)) {
+    if (mobile && !diagnostic) {
+      for (const key of urlKeys) if (!params.has(key) && previous.has(key)) params.set(key, previous.get(key)!)
       history.replaceState(history.state, '', url.href)
     }
     return false
@@ -110,14 +115,14 @@ export function showGraphicsSetup(status: HTMLElement) {
     for (const key of ['resolution', 'frames']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
     for (const [key, value] of selected) next.searchParams.set(key, value)
     if (benchmark) {
-      const ceiling = Number(field('benchmark-limit').value)
-      if (!queueBenchmark(renderer.value === 'webgpu' ? 'webgpu' : 'webgl', tier === 'mid' ? 'mid' : 'high', ceiling)) {
+      if (!queueBenchmark(renderer.value === 'webgpu' ? 'webgpu' : 'webgl', tier === 'mid' ? 'mid' : 'high')) {
         message.textContent = 'This browser has blocked the storage needed to keep benchmark checkpoints.'
         return
       }
       next.searchParams.set(benchmarkParam, 'on')
     } else {
       try { localStorage.setItem(saved, selected.toString()) } catch { /* Optional. */ }
+      next.searchParams.set('graphics', 'play')
     }
     location.replace(next.href)
   }

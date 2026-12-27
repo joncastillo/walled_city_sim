@@ -9,7 +9,7 @@ type Tier = 'mid' | 'high'
 type Outcome = 'ceiling' | 'slow' | 'timeout' | 'device' | 'manual'
 type Run = {
   renderer: Renderer, tier: Tier, phase: 'queued' | 'running' | 'finished' | 'interrupted',
-  ceiling: number, budget: number, confirmed: number, loaded: number, heap: number | null, frame: number | null,
+  budget: number, confirmed: number, loaded: number, heap: number | null, frame: number | null,
   samples: { seconds: number, budget: number, loaded: number, heap: number | null, areas: number }[],
   outcome?: Outcome,
 }
@@ -22,8 +22,8 @@ function save(run: Run) {
   try { localStorage.setItem(key, JSON.stringify(run)); return true } catch { return false }
 }
 
-export function queueBenchmark(renderer: Renderer, tier: Tier, ceiling: number) {
-  return save({ renderer, tier, ceiling, phase: 'queued', budget: 0, confirmed: 0, loaded: 0, heap: null, frame: null, samples: [] })
+export function queueBenchmark(renderer: Renderer, tier: Tier) {
+  return save({ renderer, tier, phase: 'queued', budget: 0, confirmed: 0, loaded: 0, heap: null, frame: null, samples: [] })
 }
 
 export function beginBenchmark() {
@@ -39,7 +39,7 @@ export async function runGraphicsBenchmark() {
   run.samples ??= []
   const panel = document.querySelector<HTMLElement>('#graphics-benchmark-run')!
   const status = panel.querySelector('p')!, canvas = panel.querySelector('canvas')!
-  const stop = panel.querySelector('button')!, ceiling = Math.max(512, Math.min(8192, run.ceiling || 4096))
+  const stop = panel.querySelector('button')!
   let renderer: Pick<WebGLRenderer, 'render' | 'dispose' | 'setSize'> | undefined
   let finished = false, frame = 0
   function finish(outcome: Outcome) {
@@ -76,15 +76,14 @@ export async function runGraphicsBenchmark() {
     const geometryBytes = Object.values(template.attributes).reduce((total, attr) => total + attr.array.byteLength, 0) +
       template.index!.array.byteLength
     const assetBytes = geometryBytes + textureEdge ** 2 * 4
-    let count = 0, started = performance.now(), sampleFrom = started, last = 0, gaps: number[] = [], slow = 0
+    const started = performance.now()
+    let count = 0, sampleFrom = started, last = 0, gaps: number[] = []
     const batch = 128
 
     function grow() {
-      const size = Math.min(batch, Math.floor((ceiling * mib - count * assetBytes) / assetBytes))
-      if (size <= 0) return finish('ceiling')
-      run!.budget = Math.ceil((count + size) * assetBytes / mib)
+      run!.budget = Math.ceil((count + batch) * assetBytes / mib)
       save(run!)
-      for (let added = 0; added < size; added++) {
+      for (let added = 0; added < batch; added++) {
         const i = count++, data = new Uint8Array(textureEdge ** 2 * 4)
         for (let y = 0; y < textureEdge; y++) for (let x = 0; x < textureEdge; x++) {
           const at = 4 * (y * textureEdge + x)
@@ -103,7 +102,7 @@ export async function runGraphicsBenchmark() {
       }
       run!.loaded = Math.ceil(count * assetBytes / mib)
       save(run!)
-      status.textContent = `${count} independent meshes and textures. Estimated allocation: ${run!.loaded} of ${ceiling} MiB.`
+      status.textContent = `${count} independent meshes and textures. Estimated allocation: ${run!.loaded} MiB.`
     }
 
     function draw(time: number) {
@@ -121,13 +120,10 @@ export async function runGraphicsBenchmark() {
           loaded: run!.loaded, heap: run!.heap, areas: count })
         if (run!.samples.length > 120) run!.samples.shift()
         if (run!.frame <= 50) {
-          slow = 0
-          const suggestion = Math.floor(run!.loaded * .8 / 256) * 256
+          const suggestion = Math.min(8192, Math.floor(run!.loaded * .8 / 256) * 256)
           if (suggestion >= 512) run!.confirmed = suggestion
-        } else slow++
+        }
         save(run!)
-        if (slow >= 3) return finish('slow')
-        if (time - started >= 180000) return finish('timeout')
         gaps = []
         sampleFrom = time
         try { grow() } catch { return finish('device') }

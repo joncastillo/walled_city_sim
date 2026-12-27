@@ -94,9 +94,8 @@
       </form>
       <section class="benchmark-options" aria-labelledby="benchmark-heading">
         <h2 id="benchmark-heading">Graphics benchmark</h2>
-        <p>Generate independent copies of meshes and textures in batches. The browser may freeze or crash. If that happens, reopen the game to recover the last stable checkpoint.</p>
+        <p>The test keeps adding independent meshes and textures until you stop it or the renderer fails. The browser may freeze or crash. If it does, reopen the game to recover the last stable checkpoint.</p>
         <p data-benchmark-result role="status" hidden></p>
-        <label class="benchmark-limit">Test ceiling<select name="benchmark-limit" form="graphics-form"><option value="2048">2 GiB</option><option value="4096" selected>4 GiB</option><option value="6144">6 GiB</option><option value="8192">8 GiB</option></select></label>
         <button type="button" data-start-benchmark>Run benchmark</button>
         <button type="button" data-use-benchmark hidden>Use recommended settings</button>
       </section>
