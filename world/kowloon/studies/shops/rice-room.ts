@@ -6,7 +6,9 @@ import { glossy } from '../../../../materials/shop-reflection'
 
 // Limewash over render, width by height in metres: damp climbing from the floor, hand grime, flakes lifted off the
 // worst patches and cracks. The height map gives the flakes and cracks their relief.
-export function limewash(width: number, tone: string, seed: number, height = 2.6) {
+// flake sets the lifted edge of a flaked patch (its colour and relief) and the render bared inside it.
+const paleFlake = { lip: '#e8e2d0b0', rise: '#d8d8d8', core: '#6e685a' }
+export function limewash(width: number, tone: string, seed: number, height = 2.6, flake = paleFlake) {
   const S = 384, W = Math.round(width * S), H = Math.round(height * S)
   const paint = (relief: boolean) => canvasMap(W, H, c => {
     const r = random(seed)
@@ -64,10 +66,10 @@ export function limewash(width: number, tone: string, seed: number, height = 2.6
         c.closePath()
       }
       trace(2.5)
-      c.fillStyle = relief ? '#d8d8d8' : '#e8e2d0b0'
+      c.fillStyle = relief ? flake.rise : flake.lip
       c.fill()
       trace(0)
-      c.fillStyle = relief ? '#404040' : '#6e685a'
+      c.fillStyle = relief ? '#404040' : flake.core
       c.fill()
       c.save()
       c.clip()

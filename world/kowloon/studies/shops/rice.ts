@@ -170,11 +170,7 @@ export function riceStore(): Shop {
   light(g, [.6, 1.4, .2], '#ffc888', .8, 3)
   crowded(g, back)
   said('lane-rice-goods')
-  // Wet litter and seepage down the passage floor, and a drain hose along the left case.
-  for (let i = 0; i < 46; i++) {
-    const q = random(i + 2400)
-    box(g, [-.95 + q() * .95, .008, back + .25 - q() * 1.9], [.02 + q() * .09, .004, .012 + q() * .05], ['#8a887c', '#4a4a42', '#c8c4b4'][i % 3]).rotation.y = q() * 3
-  }
+  // A drain hose along the left case.
   wire(g, [[-1.15, .03, .1], [-.95, .03, -.6], [-.85, .03, -1.5], [-.9, .03, back - .4]], .02, '#2a2a26')
   // The photo's stair side is a thicket of pipes and drooping cable, and the passage doorway catches the lamp.
   for (let i = 0; i < 26; i++) {
