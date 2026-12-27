@@ -166,8 +166,9 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
   for (const part of g.children.slice(cabinet)) tag(part, 'lane-cabinet')
   // The two government sheets on the cabinet door, sized and spaced as in study-4.
   for (const warning of [true,false]) {
-    const sheet=paper(warning, warning ? 52 : 90)
-    sheet.position.set(.764,warning?1.78:1.42,-7.2465)
+    const sheet=paper(warning, warning ? 52 : 90, warning)
+    // The door's face is at -7.247. The rat warning stands 1.8 mm off it, so its paste and shadow are not buried.
+    sheet.position.set(.764,warning?1.78:1.42,warning?-7.2452:-7.2465)
     sheet.rotation.z=warning?.038:-.09
     sheet.scale.setScalar(warning?.7:.8)
     // As much of their own colour as the cabinet paint keeps, so they do not sink into the recess.

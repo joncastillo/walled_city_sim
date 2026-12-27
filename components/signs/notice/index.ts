@@ -3,6 +3,7 @@ import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/surfaces'
 import { cockle, sheetShadow } from '../pasted-paper'
 import { aged } from '../../../materials/oxidation'
+import { curlCorner, pasteSoak, peeledDress, tornFibres } from './pasted'
 
 // A white sheet after months in a wet passage: yellowed margins, foxing, a tide line, runs and fold creases.
 function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
@@ -67,15 +68,16 @@ function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
   }
 }
 
-// The outline: hand cut and nibbled edges, and one foot corner torn away leaving pale fibres.
-function tear(c: CanvasRenderingContext2D, height: number, side: number, r: () => number) {
+// The outline: hand cut and nibbled edges, and one foot corner torn away leaving pale fibres. Without `lip` the
+// pale edge is left to the caller, who gets the line of the tear back.
+function tear(c: CanvasRenderingContext2D, height: number, side: number, r: () => number, lip = true) {
   const x = side < 0 ? 0 : 512, to = side < 0 ? 1 : -1
   const corner = [[0, 66], [13, 52], [17, 39], [34, 36], [41, 19], [59, 12], [66, 0]].map(([a, b]) => [x + to * a, height - b + (r() - .5) * 5])
   c.strokeStyle = 'rgba(255,250,232,.95)'
   c.lineWidth = 6
   c.beginPath()
   for (const [a, b] of corner) c.lineTo(a, b)
-  c.stroke()
+  if (lip) c.stroke()
   c.globalCompositeOperation = 'destination-out'
   c.fillStyle = '#000'
   c.beginPath()
@@ -99,6 +101,7 @@ function tear(c: CanvasRenderingContext2D, height: number, side: number, r: () =
     c.restore()
   }
   c.globalCompositeOperation = 'source-over'
+  return corner
 }
 
 // The paste has let go along one side and at a lower corner. Nothing goes behind z = 0.
@@ -163,20 +166,28 @@ function privateNotice(c: CanvasRenderingContext2D) {
   line(c, 'BLOCK 12 LOK FU', 534, 'bold 29px ' + serif)
 }
 
-// The Urban Services sheet, line for line as it reads in the same photograph.
+// The Urban Services sheet, line for line as it reads in the same photograph. Printed in two passes, so the red
+// sits a little off the black, and the whole block a little askew on the paper.
 function warningNotice(c: CanvasRenderingContext2D) {
+  c.save()
+  c.translate(256, 156); c.rotate(-.007); c.translate(-256, -156)
+  c.filter = 'blur(.45px)'
   line(c, 'URBAN SERVICES DEPARTMENT', 40, 'bold 27px Arial', false, 440)
-  line(c, 'WARNING', 89, 'bold 50px Arial', true)
   line(c, 'POISONOUS RAT-BAIT', 121, 'bold 28px Arial')
   line(c, 'IS BEING LAID IN THIS VICINITY', 149, 'bold 24px Arial', false, 400)
   line(c, '\u5e02\u653f\u7e3d\u7f72', 184, 'bold 25px ' + hei, false, 470, 46)
-  line(c, '\u8b66\u544a', 224, 'bold 35px ' + hei, true, 470, 118)
   line(c, '\u6b64\u5730\u9644\u8fd1\u5df2\u653e\u7f6e', 259, 'bold 25px ' + hei, false, 470, 58)
   line(c, '\u6709\u6bd2\u9f20\u990c', 291, 'bold 25px ' + hei, false, 470, 58)
+  c.translate(1.6, .9)
+  line(c, 'WARNING', 89, 'bold 50px Arial', true)
+  line(c, '\u8b66\u544a', 224, 'bold 35px ' + hei, true, 470, 118)
+  c.restore()
 }
 
-// The seed gives each copy of a notice its own stains, tear and lifted side.
-export function paper(warning: boolean, seed = warning ? 41 : 77) {
+// The seed gives each copy of a notice its own stains, tear and lifted side. `peeled` is for a sheet seen close
+// with nothing else pasted over it: the foot corner that was not torn rolls off the wall, and the sheet carries its
+// own back and contact shadow. Its lowest layer is 0.9 mm behind the origin.
+export function paper(warning: boolean, seed = warning ? 41 : 77, peeled = false) {
   const height = warning ? 312 : 611, side = seed % 2 ? 1 : -1
   const map = canvasMap(768, height * 1.5, (c) => {
     c.scale(1.5, 1.5)
@@ -189,15 +200,21 @@ export function paper(warning: boolean, seed = warning ? 41 : 77) {
       c.fillStyle = 'rgba(222,218,200,.75)'
       c.fillRect(r() * 512, r() * height, .6 + r() * 1.8, .6 + r() * 1.4)
     }
+    // Their own stream, so the stains and tear below fall as they did.
+    if (warning) pasteSoak(c, height, random(seed + 11))
     age(c, height, r)
-    tear(c, height, side, r)
+    const torn = tear(c, height, side, r, !warning)
+    if (warning) tornFibres(c, torn, [side * Math.SQRT1_2, Math.SQRT1_2], random(seed + 13))
   })
+  map.anisotropy = 8
   const [width, tall] = warning ? [.46, .28] : [.29, .346]
-  const plane = new T.PlaneGeometry(width, tall, 20, 20)
+  const plane = new T.PlaneGeometry(width, tall, peeled ? 46 : 20, peeled ? 28 : 20)
   lift(plane, side)
+  if (peeled) curlCorner(plane, -side)
   const sheet = new T.Mesh(plane, new T.MeshStandardMaterial({ map, bumpMap: cockle(height / 2, seed), bumpScale: .9,
-    roughness: .82, side: T.DoubleSide, alphaTest: .5 }))
-  sheetShadow(sheet, width, tall, -.0012)
+    roughness: .82, side: peeled ? T.FrontSide : T.DoubleSide, alphaTest: .5 }))
+  if (peeled) peeledDress(sheet, width, tall, -side)
+  else sheetShadow(sheet, width, tall, -.0012)
   pasteMargin(sheet, width, tall, seed)
   return sheet
 }
