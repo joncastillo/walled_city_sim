@@ -1,10 +1,13 @@
 import * as T from 'three'
-import { Node, type MeshStandardNodeMaterial, type NodeBuilder, type NodeMaterial } from 'three/webgpu'
+import { Node, type LightingModel, type MeshStandardNodeMaterial, type NodeBuilder, type NodeMaterial } from 'three/webgpu'
 import {
   attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, diffuseColor, expression, frontFacing, mat4, materialAlphaTest,
-  modelNormalMatrix, modelViewMatrix, modelWorldMatrix, normalLocal, normalViewGeometry, positionLocal, positionView, screenCoordinate,
+  materialLightMap, modelNormalMatrix, modelViewMatrix, modelWorldMatrix, nodeObject, normalLocal, normalView, normalViewGeometry,
+    positionLocal,
+  positionView, positionViewDirection, screenCoordinate,
   select, varyingProperty, vec3, vec4,
 } from 'three/tsl'
+import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
 import { crossings, PartCall, type Inputs } from './parts.ts'
 import { definesOf, takeApart, type Finish } from './source.ts'
 import { outside, patchedShader, stockOf } from './values.ts'
@@ -59,7 +62,8 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
   const text = { vertex: { parts: finish.vertex, pictures: from.vertex.pictures, crossing, holder: new Node('void') },
     fragment: { parts: finish.fragment, pictures: from.fragment.pictures, crossing, holder: new Node('void') } }
   const camera = { viewMatrix: cameraViewMatrix, cameraPosition }
-  const call = (stage: 'vertex' | 'fragment', part: number, inputs: Inputs) => builder.stack.add(new PartCall(text[stage], part, inputs) as never)
+  const call = (stage: 'vertex' | 'fragment', part: number, inputs: Inputs) => builder.stack.add(new PartCall(text[stage], part,
+    inputs) as never)
 
   const place = node.setupPosition.bind(node)
   node.setupPosition = own => {
@@ -81,7 +85,8 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
   if (finish.places) node.vertexNode = shared('gl_Position', 'vec4')
 
   node.setupDiffuseColor = () => {
-    call('fragment', 0, { ...from.fragment.inputs, ...given, ...camera, gl_FrontFacing: select(frontFacing, 1, 0), gl_FragCoord: vec4(screenCoordinate, 0, 1) })
+    call('fragment', 0, { ...from.fragment.inputs, ...given, ...camera, gl_FrontFacing: select(frontFacing, 1, 0),
+      gl_FragCoord: vec4(screenCoordinate, 0, 1) })
     let colour: Node = shared('diffuseColor', 'vec4')
     if (object.instanceColor) colour = shared('diffuseColor', 'vec4').mul(vec4(varyingProperty('vec3', 'vInstanceColor'), 1))
     diffuseColor.assign(colour)
@@ -94,12 +99,42 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
   if (has(finish, 'totalEmissiveRadiance')) node.emissiveNode = shared('totalEmissiveRadiance', 'vec3')
   if (!finish.fogged) node.fog = false
 
+  const gathered = Object.fromEntries(['directDiffuse', 'indirectDiffuse', 'directSpecular', 'indirectSpecular']
+    // Three.js gathers the light in variables of these names.
+    .map(name => ['reflected_' + name, lit ? expression(name, 'vec3') : vec3(0)]))
+  if (finish.bends || finish.dyes) {
+    const model = node.setupLightingModel.bind(node)
+    node.setupLightingModel = () => {
+      const lamps = model(), indirect = (lamps as LightingModel).indirect.bind(lamps)
+      lamps.indirect = given => {
+        const context = (given as unknown as { context: LightingContext }).context as unknown as Record<string,
+          unknown> & { reflectedLight: object }
+        const arriving = { irradiance: context.irradiance, iblIrradiance: context.iblIrradiance, radiance: context.radiance } as Inputs
+        const back = (values: object, before = '') => {
+          for (const [name, value] of Object.entries(values)) {
+            if (has(finish, before + name)) nodeObject(value as ReturnType<typeof vec3>).assign(shared(before + name, 'vec3'))
+          }
+        }
+        if (finish.bends) {
+          call('fragment', 2, { ...arriving, ...gathered, geometryNormal: normalView, geometryViewDir: positionViewDirection,
+            geometryPosition: positionView,
+            lightMapIrradiance: (source as T.MeshStandardMaterial).lightMap ? materialLightMap : vec3(0) })
+          back(arriving)
+          back(context.reflectedLight, 'reflected_')
+        }
+        indirect(given)
+        if (finish.dyes) {
+          call('fragment', 3, gathered)
+          back(context.reflectedLight, 'reflected_')
+        }
+      }
+      return lamps
+    }
+  }
+
   if (finish.tints) {
     const output = node.setupOutput.bind(node)
     node.setupOutput = (own, light) => {
-      // Three.js gathers the light in variables of these names.
-      const gathered = Object.fromEntries(['directDiffuse', 'indirectDiffuse', 'directSpecular', 'indirectSpecular']
-        .map(name => ['reflected_' + name, lit ? expression(name, 'vec3') : vec3(0)]))
       call('fragment', 1, { outgoingLight: (light as ReturnType<typeof vec4>).xyz, ...gathered })
       return output(own, shared('gl_FragColor', 'vec4').max(0))
     }

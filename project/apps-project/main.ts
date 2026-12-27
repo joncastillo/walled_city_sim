@@ -253,13 +253,13 @@ export async function start() {
     scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
   }
   const direct = matchedDraw ? (await import('./native-renderer')).directDraw(activeRenderer, camera) : null
+  const makeLens = native && !matchedDraw ? await import('../../engine/webgpu-lens') : undefined
   // The street made ahead has no lens on WebGL either, and gets the same curve here.
-  const plainGpu = native && safe ? native.gpu : undefined
-  if (plainGpu) Object.assign(plainGpu, { toneMapping: renderer.toneMapping, toneMappingExposure: renderer.toneMappingExposure })
-  const gpuLens = native && !matchedDraw && !plainGpu ? (await import('../../engine/webgpu-lens')).webgpuLens(native.gpu, camera) : undefined
+  if (native && safe) Object.assign(native.gpu, { toneMapping: renderer.toneMapping, toneMappingExposure: renderer.toneMappingExposure })
+  const gpuLens = native && (safe ? makeLens?.webgpuPlain(native.gpu, camera) : makeLens?.webgpuLens(native.gpu, camera))
   const { draw: webglDraw, warm, target } = cinematic && !direct && !native
     ? (await import('../../engine/lens')).lens(renderer, camera)
-    : { draw: direct ?? ((world: T.Scene) => (plainGpu ?? renderer).render(world, camera)),
+    : { draw: direct ?? ((world: T.Scene) => renderer.render(world, camera)),
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void, wanted?: (object: T.Object3D) => boolean) =>
           shadersReady(renderer, world, camera, null, told, wanted), target: null }
   const draw = gpuLens?.draw ?? webglDraw

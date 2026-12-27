@@ -50,19 +50,16 @@ WebGPU at `/?engine=webgpu&textures=high&loading=full` on a desktop. It uses
 the original source assets and checked-in bakes. The separate chunk-based
 alley and Unreal clients use the [exported world](chunks.md).
 
-The native trial ports the High lens, baked diffuse lighting, sky, street
-wear, the main alley pavement reflection and some shop and building material effects.
-The rain-hit ripples and other mirrors still use WebGL shaders. Remaining GLSL materials and shader
-patches still need to be ported. The trial skips remaining GLSL-only draws
-and counts them. Scene assets are shared, but
-the current native preview has visible gaps and is not a quality-matched port.
+The project's finishes are written once, as patches of the Three.js WebGL shaders
+(`onBeforeCompile`). On WebGPU they are translated the first time they are drawn
+([gpu-shaders](../../engine/gpu-shaders/index.ts)), so a new finish needs no port. The High lens,
+sky, wet ground and water films are ported by hand. Whole shaders of the project's
+own (`ShaderMaterial`) are skipped and counted until they are ported, and so are mirrors.
 
 `?engine=webgpu&textures=low` runs the [street made ahead](#step-4-the-street-for-phones)
-on WebGPU instead, in a finished build with its `ready/` folder. It has the same
-brightness, sharper pictures and stand-in boxes as on WebGL. Its wet ground is dry
-and other patched shaders of the pieces fall back to the plain material, as each
-piece carries WebGL shader text. Things appear at once and do not fade in, and
-what walls hide is drawn as well.
+on WebGPU instead, in a finished build with its `ready/` folder. In the four places
+compared on 2026-12-28 it looked the same as on WebGL. Still missing: things appear
+at once and do not fade in, and what walls hide is drawn as well.
 
 With the local Vite server running, use
 `node tools-project/compare-renderers.mjs http://127.0.0.1:5396` to record

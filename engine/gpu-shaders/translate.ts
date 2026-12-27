@@ -17,7 +17,8 @@ const signs = [['||'], ['^^'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', 
 const precision = ['highp', 'mediump', 'lowp', 'flat', 'smooth']
 
 // 'mains' are pieces of 'main', which become the functions 'part_0', 'part_1' and so on. 'known' are names from outside.
-export function translate(head: string, mains: string[], defines: Defines, known: Record<string, string>, stage: 'vertex' | 'fragment'): Translated {
+export function translate(head: string, mains: string[], defines: Defines, known: Record<string, string>,
+  stage: 'vertex' | 'fragment'): Translated {
   const all = [...preprocess([head, ...mains.map((main, i) => `void part_${i}() {\n${main}\n}`)].join('\n'), defines)]
   const globals = new Map<string, Global & { code: string, start?: string }>(), routines: Routine[] = [], pictures = new Set<string>()
   const helpers = new Set<string>(), done = new Map<Routine, string>(), used = new Set<string>()
@@ -116,7 +117,8 @@ export function translate(head: string, mains: string[], defines: Defines, known
       scope.set(name, { code: out ? `(*${name}_p)` : name + '_', type })
     }
     const body = block()
-    done.set(one, `fn ${one.as}(${inputs.join(', ')})${one.type === 'void' ? '' : ' -> ' + written(one.type)} {\n${copies.join('\n')}\n${body}\n}`);
+    const gives = one.type === 'void' ? '' : ' -> ' + written(one.type)
+    done.set(one, `fn ${one.as}(${inputs.join(', ')})${gives} {\n${copies.join('\n')}\n${body}\n}`);
     ({ at, scopes, before, top, returns } = kept)
   }
 
@@ -221,7 +223,8 @@ export function translate(head: string, mains: string[], defines: Defines, known
     if (peek() === '++' || peek() === '--') { const sign = take(), one = unary(); return `${one.code} ${sign[0]}= ${unit(one.type)};` }
     const left = unary(), sign = peek()
     if (sign === '++' || sign === '--') { take(); return `${left.code} ${sign[0]}= ${unit(left.type)};` }
-    if (!/^([-+*/%]|<<|>>)?=$/.test(sign)) return left.code.includes('(') && !left.code.startsWith('(') ? (left.type === 'void' ? '' : '_ = ') + left.code + ';' : ''
+    if (!/^([-+*/%]|<<|>>)?=$/.test(sign)) return left.code.includes('(') &&
+      !left.code.startsWith('(') ? (left.type === 'void' ? '' : '_ = ') + left.code + ';' : ''
     take()
     let right = expression(left.type)
     if (peek() === '=') throw Error('Two set in one line')
@@ -230,7 +233,8 @@ export function translate(head: string, mains: string[], defines: Defines, known
     // WebGPU sets one part of a vector at a time.
     if (sign !== '=') right = { code: `${left.code} ${sign.slice(0, -1)} ${right.code}`, type: left.type }
     const held = `t${temporary++}`
-    return `let ${held} = ${stretched(right, left.type)};\n` + [...parts[2]].map((part, i) => `${parts[1]}.${part} = ${held}.${'xyzw'[i]};`).join(' ')
+    return `let ${held} = ${stretched(right, left.type)};\n` + [...parts[2]].map((part,
+      i) => `${parts[1]}.${part} = ${held}.${'xyzw'[i]};`).join(' ')
   }
   const unit = (type: string) => single(type) === 'float' ? '1.' : '1'
 
@@ -271,7 +275,8 @@ export function translate(head: string, mains: string[], defines: Defines, known
 
   function unary(): Value {
     if (has('+')) return unary()
-    if (peek() === '-' || peek() === '!' || peek() === '~') { const sign = take(), one = unary(); return { code: `(${sign}${one.code})`, type: one.type } }
+    if (peek() === '-' || peek() === '!' || peek() === '~') { const sign = take(), one = unary(); return { code: `(${sign}${one.code})`,
+      type: one.type } }
     let one = primary()
     for (;;) {
       if (has('.')) one = part(one, take())
@@ -295,7 +300,8 @@ export function translate(head: string, mains: string[], defines: Defines, known
     if (has('(')) { const inside = expression(); take(')'); return { code: `(${inside.code})`, type: inside.type } }
     const one: Token = all[at], name = take()
     if (one.kind === 'number') {
-      if (/^\d+$/.test(name) || /^0[xX]/.test(name) || /[uU]$/.test(name)) return { code: name.toLowerCase(), type: /[uU]$/.test(name) ? 'uint' : 'int' }
+      if (/^\d+$/.test(name) || /^0[xX]/.test(name) || /[uU]$/.test(name)) return { code: name.toLowerCase(),
+        type: /[uU]$/.test(name) ? 'uint' : 'int' }
       return { code: name.replace(/[fF]$/, ''), type: 'float' }
     }
     if (name === 'true' || name === 'false') return { code: name, type: 'bool' }

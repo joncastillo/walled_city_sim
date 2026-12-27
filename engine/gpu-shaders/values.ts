@@ -53,7 +53,9 @@ function uniformOf({ name, type }: Global, material: T.Material): Node {
   const first = valueOf(material, name)
   if (first === undefined) throw Error('No value for ' + name)
   if (Array.isArray(first)) return uniformArray(first as never[], /^\w+/.exec(type)![0])
-  if (typeof first === 'boolean') return (uniform(Number(first)) as unknown as Read).onObjectUpdate(({ material }) => Number(valueOf(material, name)))
+  if (typeof first === 'boolean') {
+    return (uniform(Number(first)) as unknown as Read).onObjectUpdate(({ material }) => Number(valueOf(material, name)))
+  }
   // A copy, as Three.js compares by it. Colours and vectors that are made anew each time would else be one.
   const held = typeof first === 'object' ? (first as T.Color).clone() : first
   return (uniform(held as number) as unknown as Read).onObjectUpdate(({ material }, self) => {

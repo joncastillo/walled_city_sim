@@ -59,7 +59,10 @@ export class PartCall extends Node {
     if (!code.code) {
       const called = new Map(parts.pictures.map(name => [name, String(pictures[name].build(plain, 'property'))]))
       let own = parts.code
-      for (const name of parts.pictures) if (builder.isUnfilterable((pictures[name] as unknown as { value: Texture }).value)) own = sharp(own, name)
+      for (const name of parts.pictures) {
+        const { value } = pictures[name] as unknown as { value: Texture }
+        if (builder.isUnfilterable(value)) own = sharp(own, name)
+      }
       code.code = own.replace(/\$(\w+)\$/g, (_, name: string) => called.get(name)!)
     }
     const line = (text: string) => builder.addLineFlowCode(text, this)

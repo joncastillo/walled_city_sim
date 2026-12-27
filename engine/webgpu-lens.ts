@@ -4,6 +4,23 @@ import { MeshBasicNodeMaterial, PostProcessing, QuadMesh, type Node, type WebGPU
 import { Fn, Loop, float, mat3, mix, nodeObject, screenCoordinate, screenUV, texture, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import { sRGBTransferOETF } from 'three/tsl'
 
+// Without a lens: only the renderer's own brightness curve. The scene goes to a picture of its own first, as with the lens,
+// so that the shaders built on the loading screen are the ones that the game then draws with. Three.js would use another
+// kind of picture by itself, and the first frame stood still for 3.7 s while everything was built again (2026-12-28).
+export function webgpuPlain(renderer: WebGPURenderer, camera: PerspectiveCamera) {
+  const target = new RenderTarget(1, 1, { type: HalfFloatType, samples: 4 }), size = new Vector2()
+  const screen = new PostProcessing(renderer, texture(target.texture, screenUV))
+  function draw(scene: Scene) {
+    renderer.getDrawingBufferSize(size)
+    target.setSize(size.x, size.y)
+    renderer.setRenderTarget(target)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    screen.render()
+  }
+  return { draw, target }
+}
+
 export function webgpuLens(renderer: WebGPURenderer, camera: PerspectiveCamera) {
   const size = uniform(new Vector2(1, 1)), exposure = uniform(1.5)
   const inverseProjection = uniform(camera.projectionMatrixInverse)
