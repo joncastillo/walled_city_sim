@@ -9,7 +9,7 @@ flock -n 9 || { echo "another build is running; waiting for it"; flock 9; }
 cd $B/game || { echo "RESULT fail setup"; exit 2; }
 START=$(date +%s)
 git fetch -q --depth 1 origin "$REF" || { echo "RESULT fail fetch (origin has no $REF: push it first)"; exit 1; }
-git sparse-checkout add --no-cone '!/project/docs-project/research/photos/' || { echo 'RESULT fail sparse-checkout'; exit 1; }
+printf '%s\n' '!/project/docs-project/research/photos/' | git sparse-checkout add --stdin || { echo 'RESULT fail sparse-checkout'; exit 1; }
 git checkout -q -f FETCH_HEAD && git clean -fdq -e node_modules -e dist
 SHA=$(git rev-parse --short=9 HEAD); LOG=$B/results/$SHA.log; : > $LOG
 if [ "$(sha1sum < package-lock.json)" != "$(cat $B/lock.sum 2>/dev/null)" ]; then

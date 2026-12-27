@@ -231,7 +231,8 @@ KEEP = "pkill -f 'touch /workspace/busy' ; nohup sh -c 'sleep 5; n=0; while [ $n
 # Bring the checkout to the newest main (or the branch named in FLEET_BRANCH) and make that the base the patches are
 # counted from. Only for a machine whose commits are all merged: its own commits are left behind.
 BRANCH = os.environ.get('FLEET_BRANCH', 'main')
-UPDATE = ("cd /workspace/fable/game && git sparse-checkout add --no-cone '!/project/docs-project/research/photos/' && git fetch -q --depth 1 origin " + BRANCH + " && git checkout -q -B fable-zone FETCH_HEAD && git tag -f fable-base >/dev/null "
+UPDATE = ("cd /workspace/fable/game && printf '%s\\n' '!/project/docs-project/research/photos/' | git sparse-checkout add --stdin "
+          "&& git fetch -q --depth 1 origin " + BRANCH + " && git checkout -q -B fable-zone FETCH_HEAD && git tag -f fable-base >/dev/null "
           "&& (git diff --quiet HEAD@{1} HEAD -- package-lock.json 2>/dev/null || npm ci --no-audit --no-fund >/dev/null 2>&1); git log -1 --format=%h; ls docs-project/research/photos 2>/dev/null | wc -l")
 
 HELPER_RUN = r'''#!/bin/bash
