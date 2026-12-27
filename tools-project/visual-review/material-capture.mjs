@@ -13,7 +13,7 @@ const root = '.local/reviews/provisions-wood'
 const baseline = path.resolve('../control',root,'A')
 if (stage === 'A') {
   if (branch !== 'bench/material-control' || git('status','--porcelain') ||
-      git('diff','--name-only','ffd2002','--','.',':(exclude)ai_automation')) throw Error('Use the clean control')
+      git('diff','--name-only','ffd2002','--','.',':(exclude)agentic_workflows')) throw Error('Use the clean control')
 } else {
   if (!/^bench\/material-(astra|sonnet|fable)$/.test(branch)) throw Error('Use a model worktree')
   if (!fs.existsSync(path.join(baseline,'low.png'))) throw Error('Capture A first')

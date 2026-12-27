@@ -1,6 +1,6 @@
 # Coordinate the scene
 
-[Run guide](../docs/00_WORKFLOW_how_to_run.txt) | [Start or resume](subtasks/_workflow_shared_run.md)
+[Run guide](../docs/00_WORKFLOW_how_to_run.txt) | [Start or resume](subtasks/_workflow_shared_run.md) | [Workflow rating criteria](subtasks/_workflow_shared_ratings.md)
 
 /goal Continue until all initial scene reference photographs are saturated with cutouts and all required cutouts have been processed, or until the configured budget is reached.
 

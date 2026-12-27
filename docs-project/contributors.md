@@ -212,7 +212,7 @@ Accepted work is committed on top of `origin/main` and pushed, credited to the c
 
 ### Visitor reports
 
-The project's own agents also work on reports, as the [feedback stage](../ai_automation/12_WORKFLOW_FEEDBACK.md) of the scene workflow. `feedback.py pull` files each report as a task in the [scene database](scene-database.md), and `feedback.py close` settles it with a note the visitor can read. The commands are in [the scene settings](scene-workflow.md#visitor-reports).
+The project's own agents also work on reports, as the [feedback stage](../agentic_workflows/12_WORKFLOW_FEEDBACK.md) of the scene workflow. `feedback.py pull` files each report as a task in the [scene database](scene-database.md), and `feedback.py close` settles it with a note the visitor can read. The commands are in [the scene settings](scene-workflow.md#visitor-reports).
 
 - A report is filed once. The service remembers its task in `filed` and whether that task is open in `filed_state`.
 - A report whose fix from a contributor already waits for you is not filed. One you rejected is not filed either, and pull closes its task if it had one.

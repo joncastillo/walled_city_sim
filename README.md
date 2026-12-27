@@ -38,7 +38,7 @@ You can also share reference photos or report a detail that needs correcting.
 4. Light and playtest the combined scene, then check performance across devices.
 
 Read the [illustrated reconstruction guide](progress/reconstruction/) or the
-[full scene workflow](ai_automation/WORKFLOW.md).
+[full scene workflow](agentic_workflows/WORKFLOW.md).
 
 ### Refining the clinic wall
 

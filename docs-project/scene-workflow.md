@@ -1,6 +1,6 @@
 # Kowloon scene settings
 
-Use the [shared workflow](../ai_automation/WORKFLOW.md) and [conventions](../docs/conventions.md).
+Use the [shared workflow](../agentic_workflows/WORKFLOW.md) and [conventions](../docs/conventions.md).
 Start with the [current plan](plan.md) and [original lane brief](original-lane-run.md).
 The north block is paused (2026-12-24) and main work happens on the original scene. Do not take north-block assignments: see the [north-block brief](north-block.md).
 
@@ -16,8 +16,9 @@ ties or losses. Keep its best image. A round limit leaves the rest open.
 
 The TX2 refreshes the page by itself. Confirm the sync time advances. Review a cutout from
 left to right, original first. Preserve every attempt, its recorded time,
-raw score and scale, including rejected versions. Display all grades as
-0.0% to 100.0% with one decimal. Show missing scores as Unscored.
+raw score and scale, including rejected versions. Display the overall rating
+as a whole number from 0 to 100. Show missing ratings as Unscored. See the
+[workflow rating criteria](../agentic_workflows/subtasks/_workflow_shared_ratings.md).
 
 ## One object at a time
 
@@ -35,7 +36,7 @@ look. Fix placeholder shapes and flat surfaces first.
 1. Claim the cutout under its room. Check physical fit first. Search
    by image and text. Save the original, source ID, page, crop and camera.
    For the book use the [private reference index](../tools-project/city-book/README.md).
-2. [Overlay the locked view](../ai_automation/subtasks/_workflow_shared_photo-matching.md).
+2. [Overlay the locked view](../agentic_workflows/subtasks/_workflow_shared_photo-matching.md).
    Check the outline, openings, thickness, fasteners and contact points.
    Measure the worst visible offset. Fix shape in the shared component or
    Blender. For a new model, follow [Hunyuan, then Blender](#hunyuan-then-blender).
@@ -147,7 +148,7 @@ Few objects suit Hunyuan. On Building 1's first floor only sacks did.
 
 ## Before cutouts
 
-Use [Layout](../ai_automation/03_WORKFLOW_LAYOUT.md) within the assigned area.
+Use [Layout](../agentic_workflows/03_WORKFLOW_LAYOUT.md) within the assigned area.
 For the original lane, keep the north passage open to Tung Tau Tsuen Road.
 Check the resident plan against period views. The [map notes](map-block.md)
 describe a different block. Keep their calibration separate from the lane.
@@ -174,7 +175,7 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and
   textures, use the [material guide](textures/common.md). The active Codex or Claude Code
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
-- Use the [room layout guide](../ai_automation/subtasks/_workflow_shared_room-layout.md), [cast notes](../components/characters/people/README.md),
+- Use the [room layout guide](../agentic_workflows/subtasks/_workflow_shared_room-layout.md), [cast notes](../components/characters/people/README.md),
   [face checks](textures/faces.md), [narration guide](../game/documentary/README.md)
   or [bake notes](../engine-project/lighting/README.md) for the asset you are changing.
 
@@ -185,7 +186,7 @@ batch. Check `index SCENE status` before relying on image or text matches.
 For each object, verify the match in the full photo. Record the source,
 component and camera. Mark details without photo support as inferred.
 
-Pass the [scene check](../ai_automation/subtasks/_workflow_shared_checks.md#physical-fit) before object renders.
+Pass the [scene check](../agentic_workflows/subtasks/_workflow_shared_checks.md#physical-fit) before object renders.
 In Kwong Wing, use `npm run audit:props` to find repeats. Compare each
 [design](architecture.md#repeated-objects) with existing photos. Run
 `npm run catalogue:props` to review conditions in `.local/catalogue/variants.html`.
@@ -211,7 +212,7 @@ Run `node tools-project/check-proximity.mjs` to check both.
 
 Visitors send reports from the game's Feedback button and from the
 contribute page. They are kept by the [contributor service](contributors.md#visitor-reports).
-The [feedback stage](../ai_automation/12_WORKFLOW_FEEDBACK.md) works on them in the scene database.
+The [feedback stage](../agentic_workflows/12_WORKFLOW_FEEDBACK.md) works on them in the scene database.
 
     python tools-project/contribute/feedback.py pull
     python tools-project/contribute/feedback.py show ID
@@ -231,7 +232,7 @@ The commands need the owner key and the scene database login.
 
 ## Character likeness
 
-In [CHARACTERS](../ai_automation/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the
+In [CHARACTERS](../agentic_workflows/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the
 cast identity and photo references. Try Blender first and use P-H3-Image
 only where the skin needs more detail. Keep the existing expression channels.
 A contributor photo marked [anonymize](contributors.md#review) is never a likeness reference: do not model a character on a person in it.
@@ -241,12 +242,12 @@ A contributor photo marked [anonymize](contributors.md#review) is never a likene
 Use NVIDIA MotionBricks with the SOMA skeleton for missing body transitions.
 Supply four recent poses and up to four target poses at 30 Hz. Start the
 next segment from the last four played poses. Retarget the result to the
-game rig and [check contacts in play](../ai_automation/subtasks/_workflow_motion_review.md).
+game rig and [check contacts in play](../agentic_workflows/subtasks/_workflow_motion_review.md).
 
 ## Parallel handoff
 
 Claim scene tasks in separate worktrees. Follow the shared
-[handoff rules](../ai_automation/subtasks/_workflow_shared_run.md#handoff).
+[handoff rules](../agentic_workflows/subtasks/_workflow_shared_run.md#handoff).
 Give each maker its own module files. Put pieces two buildings share in
 `components/`. Done means merged to origin main.
 
@@ -275,7 +276,7 @@ Only the coordinator closes an [independently verified review](textures/review.m
 
 For human feedback, open `node tools/visual-review/blind-page.mjs <folder>`.
 Read feedback with `node tools/visual-review/feedback.mjs <folder>` and acknowledge
-the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_automation/subtasks/_workflow_shared_checks.md#use-human-feedback).
+the revision with `--ack <revision>`. Follow the [feedback schedule](../agentic_workflows/subtasks/_workflow_shared_checks.md#use-human-feedback).
 
 ## Rented machines
 
@@ -421,7 +422,7 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
     `cutouts.py sheet NAME` draws the joined boxes over the photo. Then record the list in the
     [scene database](scene-database.md), have a second agent look for what has no box, and queue build batches
     from the entries, worst match first. Shared rule:
-    [list a dense photo tile by tile](../ai_automation/subtasks/_workflow_cutouts_visual-extraction.md#list-a-dense-photo-tile-by-tile).
+    [list a dense photo tile by tile](../agentic_workflows/subtasks/_workflow_cutouts_visual-extraction.md#list-a-dense-photo-tile-by-tile).
 11. **Paint on this PC.** For a surface that [the table](#choose-the-surface) gives to P-H3-Image, the worker
     installs a flat guide as the object's picture and writes `out/texture-requests/NAME.json` (target, prompt,
     reference, used_by). After the collector has run, `python tools-project/rented-agents/paint_requests.py`

@@ -1,7 +1,7 @@
 # Task: make one group of characters move like real people
 
-You are Claude, working alone on a rented machine. Read AGENTS.md, ai_automation/07_WORKFLOW_MOTION.md with its
-subtasks (ai_automation/subtasks/_workflow_motion_generation.md and _workflow_motion_review.md),
+You are Claude, working alone on a rented machine. Read AGENTS.md, agentic_workflows/07_WORKFLOW_MOTION.md with its
+subtasks (agentic_workflows/subtasks/_workflow_motion_generation.md and _workflow_motion_review.md),
 components/characters/people/README.md and docs-project/plan.md (project goals come first: ultra realism up close).
 
 The owner's words, 2026-12-25: "movements are not refined", "holding objects looks unnatural", "do very detailed

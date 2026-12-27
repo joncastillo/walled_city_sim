@@ -19,14 +19,14 @@ Use these examples to judge the whole scene.
 ## Choose a task
 
 Resume the assigned scene task.
-For an [object pass](../../ai_automation/subtasks/_workflow_refine_object-and-material-pass.md#object-realism-pass),
+For an [object pass](../../agentic_workflows/subtasks/_workflow_refine_object-and-material-pass.md#object-realism-pass),
 keep the same owner through modelling, materials and in-game refinement.
 Use the [object](objects.md), [face](faces.md) or [lighting](lighting.md)
 guide for checks and [review.md](review.md) for blind reviews.
 
 ## Coordinated passes (only when explicitly requested)
 
-Follow the [parallel workflow](../../ai_automation/subtasks/_workflow_shared_run.md#parallel-work)
+Follow the [parallel workflow](../../agentic_workflows/subtasks/_workflow_shared_run.md#parallel-work)
 and [Kowloon handoff](../scene-workflow.md#parallel-handoff). Work on
 existing materials while geometry changes elsewhere. Wait for stable UVs
 before a final wrap. Use the review rules for the requested mode.
@@ -125,7 +125,7 @@ Vite runs tools-project/texture_tiers.py to make [Mid and Low](quality.md) from 
 
 ## Run the judge
 
-This section covers formal independent review. For [visual refinement](../../ai_automation/subtasks/_workflow_shared_checks.md#visual-refinement),
+This section covers formal independent review. For [visual refinement](../../agentic_workflows/subtasks/_workflow_shared_checks.md#visual-refinement),
 send matched views to the checker and follow the [Kowloon review instructions](../scene-workflow.md#asset-review).
 Keep the technical checks below. Only an independent pass can establish acceptance.
 

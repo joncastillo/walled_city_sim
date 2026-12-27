@@ -103,6 +103,9 @@ with **every applicable criterion at least 4/5**. Use the project's
 explicit target if different. Keep fixed benchmarks and formal reviews
 on their own rules.
 
+See the [rating tables by workflow](_workflow_shared_ratings.md). Report the
+overall rating as a whole number out of 100.
+
 1. Choose the specialist criteria before editing. For a whole scene,
    use placement, proportions, construction, materials, color, scene
    consistency, lighting and overall likeness. Apply the project's exclusions before scoring. Lock

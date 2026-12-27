@@ -12,7 +12,7 @@ Owner's rule, 2026-12-26:
 There is no other way. Ask for good-looking people in every prompt that makes
 a person (owner, 2026-12-26).
 
-Follow the [likeness guide](../../ai_automation/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
+Follow the [likeness guide](../../agentic_workflows/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
 Keep the fictional character recognizable. Use age-appropriate photos,
 especially for Mei. Check who owns shared rig files before editing.
 

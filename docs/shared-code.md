@@ -45,7 +45,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Keep thousands of small meshes from filling a phone's graphics memory | [shared-buffers.ts](../engine/shared-buffers.ts). Call `shareBuffers` with the WebGL context before anything is sent to the card. |
 | Learn how much a phone can hold | [device-room.ts](../engine/device-room.ts). `roomShare` is the share to use, `lessRoom` and `learnRoom` change it. `memorySetting` is the player's choice of the smallest room. `learnRoom(most, resize)` also lets it grow during play on a device that keeps its frames on time. |
 | Keep a growing world within a phone's memory | [areas.ts](../engine/areas.ts). `planAreas` picks what to build before anything is built, `areasAhead` builds and lets go during play. List the areas with their sizes, as in `world/kowloon/areas.ts`. |
-| Build a tall building a storey at a time | [storeys.ts](../engine/storeys.ts). Give the building a `Storeyed`, as in `world/kowloon/buildings/kwong-wing/storeys.ts`, and name it in `ground/sites.ts`. [The rule](../ai_automation/subtasks/_workflow_shared_build-by-floor.md). |
+| Build a tall building a storey at a time | [storeys.ts](../engine/storeys.ts). Give the building a `Storeyed`, as in `world/kowloon/buildings/kwong-wing/storeys.ts`, and name it in `ground/sites.ts`. [The rule](../agentic_workflows/subtasks/_workflow_shared_build-by-floor.md). |
 | Load a world that a phone cannot build | [ready-made/](../engine/ready-made/index.ts). `npm run ready` opens the finished build, writes everything in it as pieces grouped by where they are seen from, and `readyWorld()` gives them as areas for `planAreas`. [How it works](../docs-project/architecture.md#the-street-made-ahead-for-phones). |
 | Leave out detail too fine to see from anywhere she can stand | [trim.ts](../engine/ready-made/trim.ts) does it to everything when the pieces are made. Nothing to add for a new object. |
 | Let someone at work or a running tap move on a phone too | [alive.ts](../engine/ready-made/alive.ts). Wrap the function that builds it: `const worker = alive('name', (group, ...) => { ... })`. |
@@ -152,7 +152,7 @@ Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies 
 | Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
 | Index cutouts, caption them or find an existing model | [Reference search guide](../tools/reference-search/README.md). `search.py` handles all commands, including loading images, encoding crops and searching captions. |
 | Compare a render with a reference side by side | [compare.py](../tools/realism/compare.py) takes a reference, a render and an output image path. |
-| Plan modular ground, buildings and rooms | [Layout guide](03_LAYOUT_how_to_run.txt) and [plan tracing](../ai_automation/subtasks/_workflow_layout_plan-tracing.md). |
+| Plan modular ground, buildings and rooms | [Layout guide](03_LAYOUT_how_to_run.txt) and [plan tracing](../agentic_workflows/subtasks/_workflow_layout_plan-tracing.md). |
 | Capture static studies | [Batch capture](CAPTURE_how_to_run.txt) reuses the same camera across cutouts. |
 | Grade a cutout | [Checker instructions](SCORING_how_to_review.txt) cover submit, score and completion. |
 | Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
