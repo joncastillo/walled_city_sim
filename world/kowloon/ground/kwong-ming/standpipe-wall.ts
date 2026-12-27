@@ -2,7 +2,6 @@ import * as T from 'three'
 import { box, rod, wire, random, type XYZ } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { shadeLift } from '../../../../components/architecture/self-light'
-import { noise } from '../../../../components/architecture/wall-decay/noise'
 import { fineCrack } from '../../../../components/architecture/wall-decay/close-up'
 import { dampCourse } from '../../../../components/architecture/wall-decay/damp-course'
 import { hose } from '../../../../components/plumbing/rubber-hose'
@@ -11,7 +10,6 @@ import { tiedRag } from '../../../../components/plumbing/tied-rag'
 import { coatHanger } from '../../../../components/household/coat-hanger'
 import { wirePanel } from '../../../../components/props/wire-panel'
 import { rubble } from '../../../../components/props/worn-stone'
-import { grimeMap, type Pits } from './standpipe-grime'
 import { crumbs } from './standpipe-crumbs'
 import { boardDepth, paintedBoard } from '../../../../components/signs/painted-board'
 import { wellColumns } from '../../../../components/signs/well-notice'
@@ -24,21 +22,54 @@ import { wallFinish } from '../../../../materials/wall-finish'
 // Everything is in the standpipe's own frame: the plaster faces -z, and screen right is -x.
 const left = -1.117, right = -1.943, face = .87
 
-// Where the render has been knocked, in metres from the gate end of the wall and above the floor: gathered above
-// the warning and low down.
-const pits: Pits[] = [[.723, 1.93, 34, .09], [.703, .4, 70, .17], [.183, .25, 26, .13]]
-
-// The back wall's upper coat stops short of the floor in a broken edge, not a ruled line: a thin ragged skirt
-// hangs from it over the browner coat, in front of that coat's face and just clear of it.
-function brokenEdge(material: T.Material) {
-  const r = random(1404), shape = new T.Shape(), top = .55
-  shape.moveTo(right + .004, top)
-  shape.lineTo(left - .004, top)
-  for (let x = left - .004; x > right + .004; x -= .007 + r() * .012)
-    shape.lineTo(x, top - .006 - .03 * noise(x * 14, 3) - .012 * noise(x * 60, 9) - .006 * r())
-  const skirt = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .0036, bevelEnabled: false }), material)
-  skirt.position.z = .8682
-  return skirt
+// Grime on the render: soot under the slab, damp off the floor, a crack between the red columns, chips and pits.
+function weather(c: CanvasRenderingContext2D) {
+  const r = random(1402), { width: W, height: H } = c.canvas
+  const at = (x: number, y: number) => [(left - x) / (left - right) * W, (1 - y / 3) * H]
+  const blot = (x: number, y: number, size: number, tone: string, stretch = 1) => {
+    c.save(); c.translate(x, y); c.scale(1, stretch)
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, size)
+    g.addColorStop(0, `rgba(${tone})`); g.addColorStop(1, `rgba(${tone.slice(0, tone.lastIndexOf(','))},0)`)
+    c.fillStyle = g; c.fillRect(-size, -size, size * 2, size * 2); c.restore()
+  }
+  for (let i = 0; i < 90; i++) blot(r() * W, r() * H, 14 + r() * 56, i % 4 ? '92,74,56,.14' : '214,200,180,.16', .6 + r() * 1.6)
+  for (let i = 0; i < 60; i++) blot(r() * W, H - r() * r() * 380, 16 + r() * 50, '58,46,32,.3', .5 + r())
+  for (let i = 0; i < 24; i++) blot(r() * W, r() * r() * 190, 20 + r() * 60, '40,32,22,.3', .5 + r())
+  for (let i = 0; i < 5200; i++) {
+    c.fillStyle = i % 3 ? `rgba(60,46,34,${r() * .4})` : `rgba(236,224,206,${r() * .35})`
+    c.fillRect(r() * W, r() * H, .6 + r() * r() * 3, .6 + r() * r() * 3)
+  }
+  // Damp runs.
+  for (let i = 0; i < 22; i++) {
+    const x = r() * W, y = r() * H * .7, long = 60 + r() * 260
+    const g = c.createLinearGradient(0, y, 0, y + long)
+    g.addColorStop(0, 'rgba(66,48,30,0)'); g.addColorStop(.3, 'rgba(66,48,30,.14)'); g.addColorStop(1, 'rgba(66,48,30,0)')
+    c.fillStyle = g; c.fillRect(x, y, 2 + r() * 9, long)
+  }
+  const crack = (points: number[][], wide: number) => {
+    for (const [d, tone] of [[1.5, 'rgba(232,220,200,.5)'], [0, 'rgba(44,32,22,.85)']] as const) {
+      c.strokeStyle = tone; c.lineWidth = wide; c.beginPath()
+      for (const [x, y] of points) c.lineTo(x + d, y)
+      c.stroke()
+    }
+  }
+  const line = (from: number[], to: number[], n: number) => Array.from({ length: n + 1 }, (_, i) =>
+    at(from[0] + (to[0] - from[0]) * i / n + (r() - .5) * .012, from[1] + (to[1] - from[1]) * i / n))
+  crack(line([-1.68, 2.75], [-1.82, 2.3], 14), .8)
+  // Pits with a lit lower lip, gathered above the warning and low down.
+  for (const [x, y, n, spread] of [[-1.84, 1.93, 22, .09], [-1.82, .4, 46, .16], [-1.3, .25, 16, .12]]) for (let i = 0; i < n; i++) {
+    const [u, v] = at(x + (r() - .5) * spread, y + (r() - .5) * spread), size = .8 + r() * r() * 5
+    // A knock leaves an angular hole: dark inside, with a thin dull lip below where the light falls on it.
+    const rim = Array.from({ length: 7 }, (_, k) => {
+      const a = k / 7 * Math.PI * 2, far = size * (.45 + r() * .9)
+      return [u + Math.cos(a) * far, v + Math.sin(a) * far * .7]
+    })
+    for (const [drop, tone] of [[1.3, 'rgba(206,188,166,.4)'], [0, i % 4 ? 'rgba(46,35,25,.7)' : 'rgba(98,78,58,.7)']] as const) {
+      c.fillStyle = tone; c.beginPath()
+      for (const [px, py] of rim) c.lineTo(px, py + drop)
+      c.fill()
+    }
+  }
 }
 
 // The coarse pink-grey render of the right-hand wall: grimy in patches, not blackened, with a heavy grain.
@@ -87,24 +118,14 @@ export function standpipeWall(g: T.Group) {
   fineCrack(render, '-z', [.09, 1.0], [.25, 1.06], 505, .0024)
   // The base's face lies behind the grime laid over the wall, so this one is carried in front of it.
   fineCrack(base, '-z', [.3, -.02], [.25, .27], 506, .003, .0052)
-  const skirt = brokenEdge(render.material as T.Material)
-  shadeLift(skirt, .09)
-  g.add(skirt)
-  const grime = grimeMap({ seed: 1402, wide, corner: 'right', damp: .45, pits,
-    cracks: [[[.563, 2.75], [.703, 2.3]]] })
+  const grime = canvasMap(416, 1512, weather)
   // Just clear of the render's face (z = .868), which it used to share.
   facing(plane(wide, 3, grime), middle, 1.5, face - .0025)
-  // The wall turns toward the lane with stains of its own, behind the side wall's modelled crack.
-  const turned = plane(.84, 3, grimeMap({ seed: 2203, wide: .84, corner: 'left', damp: .45, pits }))
+  // The wall turns toward the lane with the same stains and pits, behind the side wall's modelled crack.
+  const turned = plane(.84, 3, grime)
   turned.position.set(right - .0008, 1.5, .44)
   turned.rotation.y = Math.PI / 2
   g.add(turned)
-  // The other side wall takes the same damp and soot, thin enough to lie under its lifted coat and tide mark.
-  // It stands on the raised floor (top at .14 m).
-  const across = plane(.84, 2.85, grimeMap({ seed: 3307, wide: .84, high: 2.85, corner: 'right', damp: .34 }))
-  across.position.set(1.9448, .142 + 1.425, .44)
-  across.rotation.y = -Math.PI / 2
-  g.add(across)
   from(start, 'lane-standpipe-wall')
 
   // The boards: the furnishing company's sign, a second half behind the pipes and the weathered notice under both.
