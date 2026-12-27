@@ -1,4 +1,5 @@
-import { leastLight, rainLight } from '../components/weather/rain'
+import { rainLight } from '../components/weather/rain'
+import { surfaceWater } from '../components/weather/rain/surface-water'
 import { look } from '../engine-project/lighting/look'
 import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
@@ -10,12 +11,26 @@ import { salon } from '../world/kowloon/shops/barber/plan'
 import { daylight } from '../world/kowloon/daylight'
 import { lampSwitch } from '../../engine/lighting/lamps'
 import { isClimbing } from '../world/kowloon/navigation'
-import { underCover } from '../world/kowloon/ground/kwong-ming/tunnel-plan'
+import { openGaps, underCover } from '../world/kowloon/ground/kwong-ming/tunnel-plan'
+import { roof } from '../world/kowloon/ground/kwong-ming/upper/ascent'
+import { street } from '../world/kowloon/ground/south/walk/plan'
+import { streetLocal } from '../world/kowloon/survey/south'
 import { wind } from '../../engine/cloth'
 import { windblown } from '../components/weather/windblown'
 
-export function weather(scene: T.Scene, low: boolean, blackHorizon = false) {
+export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
+  surface?: (ray: T.Raycaster) => T.Intersection | undefined) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
+  const gaps = openGaps()
+  const contains = (area: typeof gaps[number], x: number, z: number) =>
+    x >= area.west && x <= area.east && z >= area.north && z <= area.south
+  const water = !low && surface ? surfaceWater(scene, surface, (x, z, y) => {
+    if (y > roof.y - .4) return contains(roof, x, z)
+    if (y > 2.5) return false
+    if (gaps.some(gap => contains(gap, x, z))) return true
+    const local = streetLocal(x, z)
+    return contains(street, local.x, local.z)
+  }) : null
   const pavement = scene.getObjectByName('pavement-reflection')
   const exterior = daylight(scene, low, blackHorizon)
   const lamps = lampSwitch(scene)
@@ -87,8 +102,8 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false) {
     const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.1, .95 * look.dayExposure, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure
-    rainLight.value = night ? .02 + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
-    leastLight.value = night ? 1 : 0
+    rainLight.value = night ? T.MathUtils.lerp(.045, .12, open) + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
+    water?.(previous < 0 ? 0 : T.MathUtils.clamp(time - previous, 0, .1), rain * k, pos)
     const target=T.MathUtils.smoothstep(rain*k,0,.33)
     rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,
       target>rainFilm.value ? .9 : .12,Math.max(0,time-previous))
