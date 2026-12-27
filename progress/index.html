@@ -32,9 +32,8 @@
       <main class="min-w-0 px-4 pt-6 pb-16 sm:px-8 lg:px-12 lg:pt-9">
         <div class="eyebrow">Development log</div>
         <nav id="tabs" class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-line text-sm sm:gap-8 sm:text-base" aria-label="Log sections">
-          <a href="#photos">References</a>
           <a href="#usage">Usage</a>
-          <a href="#textures">Textures</a>
+          <a href="#developer-notes">Developer Notes</a>
           <span aria-hidden="true" class="border-l border-line"></span>
           <a href="#timeline">Progress</a>
           <a href="#scoring">Scoring</a>
@@ -119,79 +118,121 @@
           <div id="strip" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"></div>
           <p class="mt-6 border-t border-line pt-5 text-sm">Game captures from a historical study. Locations, room dimensions and Mei's story include inferred or fictional details.</p>
         </section>
-        <section data-panel="photos" hidden>
-          <h1 class="mt-7">References</h1>
-          <p id="ref-count" aria-live="polite"></p>
-          <div class="mt-4 flex flex-wrap gap-3">
-            <input id="ref-search" type="search" aria-label="Search sources" placeholder="Search streets, subjects, dates" class="min-w-0 flex-1 rounded border border-line bg-panel p-3">
-            <select id="ref-type" aria-label="Reference type" class="rounded border border-line bg-panel p-2">
-              <option value="">All references</option>
-              <option value="image">Photos and plans</option>
-              <option value="text">Reading and albums</option>
-              <option value="Chinese">Chinese sources</option>
-              <option value="Reddit">Reddit</option>
-              <option value="agent">Visual worker inputs</option>
-            </select>
-          </div>
-          <div id="photos" class="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2"></div>
-        </section>
-        <section data-panel="textures" hidden>
-          <p class="mt-6"><a class="link" href="/progress/material-study.html">See the provisions shop timber study &gt;</a></p>
-          <p class="mt-6"><a class="link" href="/progress/compare.html">Compare Sonnet, Fable and Astra on ten objects &gt;</a></p>
-          <h1 class="mt-7">Faces</h1>
-          <p class="mt-3 text-sm text-muted">26 December 2026. Faces are painted in one of two ways. A brand new face, of someone made up, is painted by Krea, the same way the first cast was. A face that has to look like a reference picture is painted by P-H3-Image. Both run on our own computer, and both go on a head from Microsoft Rocketbox that can already talk and blink. We also tried Unreal's MetaHuman and went back to this way.</p>
-          <p class="mt-3 text-sm text-muted">A trial on the old man on the eighth floor. On the left is the head he shares with Uncle Keung. On the right is his own, copied from a portrait, with single strands of hair. It is not in the game yet: the hair is too thick, the chin has a hard edge and the skin is too orange.</p>
-          <a href="/progress/textures/old-resident-trial.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/old-resident-trial.webp" alt="The old resident before and after: a shared head beside his own trial head"></a>
-          <h1 class="mt-7">Texture painting</h1>
-          <p class="mt-3 text-sm text-muted">18 December 2026. Krea 2, running locally, paints the pictures. Claude Sonnet 5.5 writes the prompts, sets the strength, picks results and wraps them onto the models. Higher strength gives Krea more freedom. Tap an image to open it.</p>
-          <h2 class="mt-8">Uncle Keung: whole head map</h2>
-          <p class="text-sm text-muted">Top row is overdone, with cracked skin. In the bottom row 0.16 was chosen.</p>
-          <a href="/progress/textures/keeper-strengths.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-strengths.webp" alt="Six painted head maps of Uncle Keung at rising strength"></a>
-          <p class="mt-5 text-sm text-muted">On the model. The full painting still looked cracked, so half of it is mixed with the old skin.</p>
-          <a href="/progress/textures/keeper-heads.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-heads.webp" alt="Uncle Keung before and after"></a>
-          <h2 class="mt-8">Taxi and private cars</h2>
-          <p class="text-sm text-muted">Each row is the plain model and Krea's painting over it, at strength 0.55. A first try at 0.42 looked like a cartoon.</p>
-          <a href="/progress/textures/taxi.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/taxi.webp" alt="Fifteen painted views of three cars"></a>
-          <h2 class="mt-8">Double decker bus</h2>
-          <p class="text-sm text-muted">Krea cannot write the advert lettering, so the game keeps its own drawn sign over the side.</p>
-          <a href="/progress/textures/bus.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/bus.webp" alt="Five painted views of the bus"></a>
-          <h2 class="mt-8">Tenement facades</h2>
-          <p class="text-sm text-muted">Painted at strength 0.66 over the flat drawn blocks across Tung Tau Tsuen Road.</p>
-          <a href="/progress/textures/facades.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/facades.webp" alt="Four painted tenement facades"></a>
-          <p class="mt-5 text-sm text-muted">A longer prompt naming each material and fitting, painted larger.</p>
-          <a href="/progress/textures/facade-prompts.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/facade-prompts.webp" alt="Old and detailed prompt compared"></a>
-          <h2 class="mt-8">Uncle Keung close up</h2>
-          <p class="text-sm text-muted">Krea's painting on the left, the model rendered close on the right.</p>
-          <a href="/progress/textures/keeper-close.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-close.webp" alt="Painting and model compared"></a>
-          <h2 class="mt-8">Eyes</h2>
-          <p class="text-sm text-muted">The stock eyeball on the left, then Krea at 0.4, 0.5 and 0.6. The first was kept. Below, the model close up and as the game draws it.</p>
-          <a href="/progress/textures/eye-paintings.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/eye-paintings.webp" alt="Four eyeball maps"></a>
-          <a href="/progress/textures/keeper-eyes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-eyes.webp" alt="Uncle Keung with painted eyes"></a>
-          <h2 class="mt-8">Faces for everyone</h2>
-          <p class="text-sm text-muted">Every character now has a whole head painting wrapped over the model. Top row: Uncle Keung, the barber, the customer, Mum. Bottom row: Mei and three spare people, a porter, a clerk and an elder. Judged against the bottom row of the reference sheet with a small script that measures fine detail, skin spots and tone. The customer and Mum now grow hair strands over the flat scalp, and the iris shows its painted brown.</p>
-          <a href="/progress/textures/faces-all.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/faces-all.webp" alt="Eight painted characters"></a>
-          <h2 class="mt-8">Road and pavement</h2>
-          <p class="text-sm text-muted">Painted at strength 0.9 from plain grey noise. Top: two asphalt tiles with tyre wear, tar patches and oil. The first was used. Bottom: two pavement slab tiles. The first was used. Both made seamless and given relief maps. The road is outside the walled city, so no heavy wear was added.</p>
-          <a href="/progress/textures/road-tiles.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-tiles.webp" alt="Asphalt and pavement tiles"></a>
-          <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="Road and pavement in the game"></a>
-          <h2 class="mt-8">Shops</h2>
-          <p class="text-sm text-muted">Kam Kee now runs deep, with a range and big pots at the back, roast pork on a rail and two workers. The cycle shop is cramped, with a mechanic, spanners, a flat tyre, pumps, two priced bicycles and folding gates cut with daisies, after Greg Girard's photographs. The salon has a second chair and steamer.</p>
-          <a href="/progress/textures/kam-kee.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/kam-kee.webp" alt="Kam Kee roast pork"></a>
-          <a href="/progress/textures/cycle-shop.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/cycle-shop.webp" alt="The cycle shop"></a>
-          <a href="/progress/textures/salon.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/salon.webp" alt="The salon with two chairs"></a>
-          <h2 class="mt-8">Object loop, first object: asphalt road. Legacy similarity score 90.5</h2>
-          <p class="text-sm text-muted">Original texture comparison. First reference was the road in Flickr rwp-roger 2350913856, but it is only 218 by 74 pixels. A sharp reference was needed, so the second reference is Poly Haven's Aerial Asphalt 01, a free CC0 photographic scan by Rob Tuytel.</p>
-          <a href="/progress/textures/asphalt-reference.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-reference.webp" alt="The photographic asphalt scan"></a>
-          <ul class="mt-3 text-sm">
-            <li class="py-1">Start: the old tile scores 25.8. Too dark, pebbly like gravel, hard patches.</li>
-            <li class="py-1">Pass 1: six Krea paintings against the small photo. The best score (65) looked like pale concrete. The score was rewarding the blur of the tiny reference, so the sharpness check became one sided and pictures are now compared at equal exposure.</li>
-            <li class="py-1">Pass 2: four Krea paintings from the old tile, lightened. One looks right in the game and scores 55. Not a pass, and the reference was too weak to trust.</li>
-            <li class="py-1">Pass 3: Krea started from the sharp scan, six strengths and seeds. Krea turned it into blocky patches of pebbles (about 65). It could not add wear without losing the real look. A comparison within one scan scored 89.7. That measures similarity to the source.</li>
-            <li class="py-1">Pass 4: the scan itself, whole and already seamless, with a neutral grey tint and soft darker repair patches and polished lanes added in code. The old similarity measure gave 90.5. Krea is not in the final texture. Mapped over 10 metres.</li>
-            <li class="py-1">For this road the scan preserved the aggregate better. The result awaits independent visual review.</li>
-          </ul>
-          <a href="/progress/textures/asphalt-passes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-passes.webp" alt="Asphalt passes"></a>
-          <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="The new road in the game"></a>
+        <section data-panel="developer-notes" hidden>
+          <h1 class="mt-7">Developer Notes</h1>
+          <nav id="developer-notes-nav" class="mt-4 flex flex-wrap gap-2" aria-label="Developer Notes sections">
+            <a class="ghost inline-flex items-center aria-current:border-amber" href="#developer-notes">Renderer comparison</a>
+            <a class="ghost inline-flex items-center aria-current:border-amber" href="#developer-notes/textures">Textures</a>
+            <a class="ghost inline-flex items-center aria-current:border-amber" href="#developer-notes/references">References</a>
+          </nav>
+          <section data-note="comparison">
+            <h2 class="mt-7 font-serif text-2xl">Unreal vs. original WebGL</h2>
+            <p class="text-sm">
+              These night captures show how each build renders the same Kowloon route, from the alley shops to Mei's stairs,
+              the acupuncture clinic, her apartment and the roof. The walkthroughs were captured at 2560 by 1440 and 30 fps
+              in rainy conditions. The players below use smaller copies for the web.
+            </p>
+            <figure class="mt-5">
+              <video class="block w-full rounded bg-black" controls playsinline preload="none"
+                aria-label="Night alley side by side, original WebGL left and Unreal 5.8 right"
+                poster="/progress/renderer-comparison/night-alley-side-by-side.webp"
+                src="/progress/renderer-comparison/night-alley-side-by-side.mp4"></video>
+              <figcaption>
+                Original WebGL on the left, Unreal 5.8 on the right. In this shot the Unreal lamp lights more of the wall,
+                and the WebGL paving reflects a cooler, blue-green light.
+              </figcaption>
+            </figure>
+            <p class="text-sm">In both walkthroughs, the clinic starts at 1:25, Mei's apartment at 2:02, and the roof at 3:03.</p>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <figure>
+                <video class="block aspect-video w-full rounded bg-black" controls playsinline preload="none"
+                  poster="/progress/renderer-comparison/webgl-night-walkthrough.webp"
+                  aria-label="Original WebGL night walkthrough" src="/progress/renderer-comparison/webgl-night-walkthrough.mp4"></video>
+                <figcaption>Original WebGL walkthrough</figcaption>
+              </figure>
+              <figure>
+                <video class="block aspect-video w-full rounded bg-black" controls playsinline preload="none"
+                  poster="/progress/renderer-comparison/unreal-night-walkthrough.webp"
+                  aria-label="Unreal 5.8 night walkthrough" src="/progress/renderer-comparison/unreal-night-walkthrough.mp4"></video>
+                <figcaption>Unreal 5.8 walkthrough</figcaption>
+              </figure>
+            </div>
+            <p class="text-sm">The videos compare the look of the two recorded builds. Load times and in-game frame rates still need a separate benchmark.</p>
+          </section>
+          <section data-note="references" hidden>
+            <h2 class="mt-7 font-serif text-2xl">References</h2>
+            <p id="ref-count" aria-live="polite"></p>
+            <div class="mt-4 flex flex-wrap gap-3">
+              <input id="ref-search" type="search" aria-label="Search sources" placeholder="Search streets, subjects, dates" class="min-w-0 flex-1 rounded border border-line bg-panel p-3">
+              <select id="ref-type" aria-label="Reference type" class="rounded border border-line bg-panel p-2">
+                <option value="">All references</option>
+                <option value="image">Photos and plans</option>
+                <option value="text">Reading and albums</option>
+                <option value="Chinese">Chinese sources</option>
+                <option value="Reddit">Reddit</option>
+                <option value="agent">Visual worker inputs</option>
+              </select>
+            </div>
+            <div id="photos" class="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2"></div>
+          </section>
+          <section data-note="textures" hidden>
+            <p class="mt-6"><a class="link" href="/progress/material-study.html">See the provisions shop timber study &gt;</a></p>
+            <p class="mt-6"><a class="link" href="/progress/compare.html">Compare Sonnet, Fable and Astra on ten objects &gt;</a></p>
+            <h2 class="mt-7 font-serif text-2xl">Faces</h2>
+            <p class="mt-3 text-sm text-muted">26 December 2026. Faces are painted in one of two ways. A brand new face, of someone made up, is painted by Krea, the same way the first cast was. A face that has to look like a reference picture is painted by P-H3-Image. Both run on our own computer, and both go on a head from Microsoft Rocketbox that can already talk and blink. We also tried Unreal's MetaHuman and went back to this way.</p>
+            <p class="mt-3 text-sm text-muted">A trial on the old man on the eighth floor. On the left is the head he shares with Uncle Keung. On the right is his own, copied from a portrait, with single strands of hair. It is not in the game yet: the hair is too thick, the chin has a hard edge and the skin is too orange.</p>
+            <a href="/progress/textures/old-resident-trial.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/old-resident-trial.webp" alt="The old resident before and after: a shared head beside his own trial head"></a>
+            <h2 class="mt-7 font-serif text-2xl">Texture painting</h2>
+            <p class="mt-3 text-sm text-muted">18 December 2026. Krea 2, running locally, paints the pictures. Claude Sonnet 5.5 writes the prompts, sets the strength, picks results and wraps them onto the models. Higher strength gives Krea more freedom. Tap an image to open it.</p>
+            <h2 class="mt-8">Uncle Keung: whole head map</h2>
+            <p class="text-sm text-muted">Top row is overdone, with cracked skin. In the bottom row 0.16 was chosen.</p>
+            <a href="/progress/textures/keeper-strengths.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-strengths.webp" alt="Six painted head maps of Uncle Keung at rising strength"></a>
+            <p class="mt-5 text-sm text-muted">On the model. The full painting still looked cracked, so half of it is mixed with the old skin.</p>
+            <a href="/progress/textures/keeper-heads.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-heads.webp" alt="Uncle Keung before and after"></a>
+            <h2 class="mt-8">Taxi and private cars</h2>
+            <p class="text-sm text-muted">Each row is the plain model and Krea's painting over it, at strength 0.55. A first try at 0.42 looked like a cartoon.</p>
+            <a href="/progress/textures/taxi.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/taxi.webp" alt="Fifteen painted views of three cars"></a>
+            <h2 class="mt-8">Double decker bus</h2>
+            <p class="text-sm text-muted">Krea cannot write the advert lettering, so the game keeps its own drawn sign over the side.</p>
+            <a href="/progress/textures/bus.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/bus.webp" alt="Five painted views of the bus"></a>
+            <h2 class="mt-8">Tenement facades</h2>
+            <p class="text-sm text-muted">Painted at strength 0.66 over the flat drawn blocks across Tung Tau Tsuen Road.</p>
+            <a href="/progress/textures/facades.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/facades.webp" alt="Four painted tenement facades"></a>
+            <p class="mt-5 text-sm text-muted">A longer prompt naming each material and fitting, painted larger.</p>
+            <a href="/progress/textures/facade-prompts.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/facade-prompts.webp" alt="Old and detailed prompt compared"></a>
+            <h2 class="mt-8">Uncle Keung close up</h2>
+            <p class="text-sm text-muted">Krea's painting on the left, the model rendered close on the right.</p>
+            <a href="/progress/textures/keeper-close.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-close.webp" alt="Painting and model compared"></a>
+            <h2 class="mt-8">Eyes</h2>
+            <p class="text-sm text-muted">The stock eyeball on the left, then Krea at 0.4, 0.5 and 0.6. The first was kept. Below, the model close up and as the game draws it.</p>
+            <a href="/progress/textures/eye-paintings.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/eye-paintings.webp" alt="Four eyeball maps"></a>
+            <a href="/progress/textures/keeper-eyes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-eyes.webp" alt="Uncle Keung with painted eyes"></a>
+            <h2 class="mt-8">Faces for everyone</h2>
+            <p class="text-sm text-muted">Every character now has a whole head painting wrapped over the model. Top row: Uncle Keung, the barber, the customer, Mum. Bottom row: Mei and three spare people, a porter, a clerk and an elder. Judged against the bottom row of the reference sheet with a small script that measures fine detail, skin spots and tone. The customer and Mum now grow hair strands over the flat scalp, and the iris shows its painted brown.</p>
+            <a href="/progress/textures/faces-all.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/faces-all.webp" alt="Eight painted characters"></a>
+            <h2 class="mt-8">Road and pavement</h2>
+            <p class="text-sm text-muted">Painted at strength 0.9 from plain grey noise. Top: two asphalt tiles with tyre wear, tar patches and oil. The first was used. Bottom: two pavement slab tiles. The first was used. Both made seamless and given relief maps. The road is outside the walled city, so no heavy wear was added.</p>
+            <a href="/progress/textures/road-tiles.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-tiles.webp" alt="Asphalt and pavement tiles"></a>
+            <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="Road and pavement in the game"></a>
+            <h2 class="mt-8">Shops</h2>
+            <p class="text-sm text-muted">Kam Kee now runs deep, with a range and big pots at the back, roast pork on a rail and two workers. The cycle shop is cramped, with a mechanic, spanners, a flat tyre, pumps, two priced bicycles and folding gates cut with daisies, after Greg Girard's photographs. The salon has a second chair and steamer.</p>
+            <a href="/progress/textures/kam-kee.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/kam-kee.webp" alt="Kam Kee roast pork"></a>
+            <a href="/progress/textures/cycle-shop.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/cycle-shop.webp" alt="The cycle shop"></a>
+            <a href="/progress/textures/salon.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/salon.webp" alt="The salon with two chairs"></a>
+            <h2 class="mt-8">Object loop, first object: asphalt road. Legacy similarity score 90.5</h2>
+            <p class="text-sm text-muted">Original texture comparison. First reference was the road in Flickr rwp-roger 2350913856, but it is only 218 by 74 pixels. A sharp reference was needed, so the second reference is Poly Haven's Aerial Asphalt 01, a free CC0 photographic scan by Rob Tuytel.</p>
+            <a href="/progress/textures/asphalt-reference.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-reference.webp" alt="The photographic asphalt scan"></a>
+            <ul class="mt-3 text-sm">
+              <li class="py-1">Start: the old tile scores 25.8. Too dark, pebbly like gravel, hard patches.</li>
+              <li class="py-1">Pass 1: six Krea paintings against the small photo. The best score (65) looked like pale concrete. The score was rewarding the blur of the tiny reference, so the sharpness check became one sided and pictures are now compared at equal exposure.</li>
+              <li class="py-1">Pass 2: four Krea paintings from the old tile, lightened. One looks right in the game and scores 55. Not a pass, and the reference was too weak to trust.</li>
+              <li class="py-1">Pass 3: Krea started from the sharp scan, six strengths and seeds. Krea turned it into blocky patches of pebbles (about 65). It could not add wear without losing the real look. A comparison within one scan scored 89.7. That measures similarity to the source.</li>
+              <li class="py-1">Pass 4: the scan itself, whole and already seamless, with a neutral grey tint and soft darker repair patches and polished lanes added in code. The old similarity measure gave 90.5. Krea is not in the final texture. Mapped over 10 metres.</li>
+              <li class="py-1">For this road the scan preserved the aggregate better. The result awaits independent visual review.</li>
+            </ul>
+            <a href="/progress/textures/asphalt-passes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-passes.webp" alt="Asphalt passes"></a>
+            <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="The new road in the game"></a>
+          </section>
         </section>
         <section data-panel="scoring" hidden>
           <h1 class="mt-7">Scoring</h1>
