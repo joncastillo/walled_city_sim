@@ -8,6 +8,7 @@ import { weather } from '../../../../materials/weathering'
 import { about, tag } from '../../../../engine/tag'
 import { tier } from '../../../../engine/quality'
 import { shadeLift } from '../../../../components/architecture/self-light'
+import { brokenFace, ragged, rebar, trickle, type Break } from './walls-broken-face'
 import { archedCage } from './walls-arched-cage'
 import { fanCage } from './walls-fan-cage'
 import { plateDoor } from './walls-plate-door'
@@ -54,17 +55,6 @@ function decal(o: T.Object3D, at: XYZ, w: number, h: number, px: number, py: num
 // a ragged outline, a rough floor and the reinforcement standing in it.
 const SLAB = { half: 1.37, core: .72, face: .78, nose: .8, foot: -.27, step: -.035, top: .005 }
 
-// Smooth value noise on the slab face, in metres.
-function lumps(seed: number) {
-  const q = random(seed), grid = Array.from({ length: 256 }, q)
-  const at = (i: number, j: number) => grid[(i * 37 + j * 101) & 255]
-  return (x: number, y: number, size: number) => {
-    const u = x / size + 400, v = y / size + 400, i = Math.floor(u), j = Math.floor(v)
-    const s = (u - i) ** 2 * (3 - 2 * (u - i)), t = (v - j) ** 2 * (3 - 2 * (v - j))
-    return T.MathUtils.lerp(T.MathUtils.lerp(at(i, j), at(i + 1, j), s), T.MathUtils.lerp(at(i, j + 1), at(i + 1, j + 1), s), t) - .5
-  }
-}
-
 function brokenFinish() {
   const map = canvasMap(256, 256, c => {
     const q = random(4611)
@@ -92,7 +82,7 @@ function barFinish(seed: number) {
 
 function slabEdge(o: T.Object3D, y: number, seed: number, render: T.Material, broken: T.Material) {
   const { half, core, face, nose, foot, step, top } = SLAB
-  const q = random(seed), noise = lumps(seed + 1), wide = half * 2
+  const q = random(seed), wide = half * 2
   // Four breaks along the lower bars, one or two of them taking the bottom arris with them; two small chips in the lip.
   const breaks = Array.from({ length: 4 }, (_, i) => {
     const b = .03 + q() * .042, low = i === seed % 4 || q() < .2
@@ -100,86 +90,76 @@ function slabEdge(o: T.Object3D, y: number, seed: number, render: T.Material, br
     return { x: -half + (i + .1 + q() * .8) * wide / 4, y: low ? foot + b * .45 : -.175 + q() * .045, a: .05 + q() ** 2 * .23, b, deep: .043 + q() * .013 }
   })
   const chips = Array.from({ length: 2 }, (_, i) => ({ x: -half + (i + .2 + q() * .6) * half, y: step, a: .025 + q() * .05, b: .022, deep: .022 }))
-  const hollow = (x: number, v: number, list: typeof breaks) => {
-    let depth = 0
-    for (const p of list) {
-      const d = Math.hypot((x - p.x) / p.a, (v - p.y) / p.b) + noise(x, v, .045) * .9 + noise(x, v, .016) * .45
-      if (d < 1) depth = Math.max(depth, p.deep * T.MathUtils.smoothstep(1 - d, 0, .13) * (1 + noise(x, v, .03) * .3 + noise(x, v, .012) * .12))
-    }
-    return depth
-  }
-  const every = [...breaks, ...chips]
-  const cell = tier === 'low' ? .022 : .011
-  const columns = Math.round(wide / cell)
-  const run = (from: number, to: number) => { const n = Math.max(2, Math.round((to - from) / cell)); return Array.from({ length: n + 1 }, (_, i) => from + (to - from) * i / n) }
-  // Rows up the face, then up the lip: the row at the step is there twice, once on each plane.
-  const rows = [...run(foot, step).map(v => [v, face]), ...run(step, top).map(v => [v, nose])]
-  type Point = { x: number, v: number, z: number, depth: number }
-  const grid: Point[][] = rows.map(([row, plane], j) => Array.from({ length: columns + 1 }, (_, i) => {
-    // Points are shaken off the grid so that a break's edge is ragged and not stepped. The arrises stay true.
-    const straight = wide * i / columns - half, inner = rows[j - 1]?.[1] === plane && rows[j + 1]?.[1] === plane
-    const x = straight + (i > 0 && i < columns ? noise(straight, row + j, .007) * cell * 1.1 : 0)
-    const v = row + (inner ? noise(straight + 7, row, .007) * cell * 1.1 : 0), depth = hollow(x, v, plane === face ? breaks : [...breaks, ...chips])
-    // No break in the lip reaches back to the rail posts.
-    return { x, v, z: plane - Math.min(depth, plane === face ? face - core - .004 : .028), depth }
-  }))
-  const sheet = () => ({ at: [] as number[], uv: [] as number[], color: [] as number[] })
-  const sound = sheet(), raw = sheet(), skin = sheet()
-  const tint = new T.Color(), rust = new T.Color('#b0663a')
-  const push = (s: ReturnType<typeof sheet>, p: Point, u: number, w: number, lift = 0) => {
-    s.at.push(p.x, y + p.v, p.z + lift); s.uv.push(u, w)
-    // Light falls off into the hollow, and rust from the bars has soaked into its floor.
-    tint.setScalar(1 - Math.min(.45, p.depth * 8)).lerp(rust, T.MathUtils.clamp((noise(p.x, p.v, .06) + .08) * 1.4, 0, .6))
-    if (p.depth < .004) tint.setRGB(1.05, 1.02, .96)
-    else {
-      // The overhanging top edge shades what lies under it; the bottom edge is a fresh pale fracture that catches the sky.
-      if (!hollow(p.x, p.v + .016, every)) tint.multiplyScalar(.6)
-      else if (!hollow(p.x, p.v - .012, every)) tint.multiplyScalar(1.3)
-    }
-    s.color.push(tint.r, tint.g, tint.b)
-  }
-  const quad = (a: Point, b: Point, c: Point, d: Point, front: boolean) => {
-    // Split along the flatter diagonal, so that the edge of a hollow follows its own line.
-    for (const tri of Math.abs(a.z - c.z) <= Math.abs(b.z - d.z) ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
-      const bare = Math.max(...tri.map(p => p.depth)) > .003
-      // Ends, top and underside take their texture from depth as well, so that nothing smears.
-      for (const p of tri) push(bare ? raw : sound, p, (front ? p.x : p.x + p.z) / (bare ? .3 : 1.3), (front ? p.v : p.v + p.z) / (bare ? .3 : 1.3))
-      // Paint and runs lie on what is left of the face, never across a break.
-      if (front && !bare) for (const p of tri) push(skin, p, (p.x + half) / wide, (p.v - foot) / (top - foot), .0015)
-    }
-  }
-  for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < columns; i++) quad(grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i], true)
-  const back = (p: Point): Point => ({ x: p.x, v: p.v, z: core, depth: 0 })
-  const low = grid[0], high = grid[grid.length - 1]
-  for (let i = 0; i < columns; i++) {
-    quad(back(low[i]), back(low[i + 1]), low[i + 1], low[i], false)
-    quad(high[i], high[i + 1], back(high[i + 1]), back(high[i]), false)
-  }
-  for (let j = 0; j + 1 < rows.length; j++) {
-    quad(back(grid[j][0]), grid[j][0], grid[j + 1][0], back(grid[j + 1][0]), false)
-    quad(grid[j][columns], back(grid[j][columns]), back(grid[j + 1][columns]), grid[j + 1][columns], false)
-  }
-  const add = (s: ReturnType<typeof sheet>, m: T.Material, coloured = false) => {
-    const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(s.at, 3))
-    g.setAttribute('uv', new T.Float32BufferAttribute(s.uv, 2))
-    if (coloured) g.setAttribute('color', new T.Float32BufferAttribute(s.color, 3))
-    g.computeVertexNormals()
-    o.add(new T.Mesh(g, m))
-  }
-  add(sound, render); add(raw, broken, true)
-  add(skin, new T.MeshStandardMaterial({ map: slabRuns(seed + 2, breaks), transparent: true, depthWrite: false, roughness: .9 }))
+  // No break in the lip reaches back to the rail posts.
+  brokenFace(o, [0, y, 0], half, core, [{ from: foot, to: step, z: face, breaks, limit: face - core - .004 },
+    { from: step, to: top, z: nose, breaks: [...breaks, ...chips], limit: .028 }], seed + 1,
+    { sound: render, broken, skin: slabRuns(seed + 2, breaks) })
 
   // Two round bars lie along each break, their ends running on into sound concrete; one has sprung outward. A rusted
   // link crosses behind them.
   const bar = barFinish(seed + 3)
-  for (const p of breaks) {
+  for (const [n, p] of breaks.entries()) {
     const z = face - .019, end = face - .046, from = Math.max(-half + .01, p.x - p.a * 1.2), to = Math.min(half - .01, p.x + p.a * 1.2)
     const v = y + Math.max(p.y, foot + .035)
-    wire(o, [[from, v + .012, end], [p.x - p.a * .4, v + .016, z], [p.x + p.a * .3, v + .013, z + .007], [to, v + .012, end]], .0048, bar)
-    wire(o, [[from, v - .016, end], [p.x, v - .019 + (q() - .5) * .008, z - .004], [to, v - .015, end]], .0042, bar)
+    rebar(o, [[from, v + .012, end], [p.x - p.a * .4, v + .019, z], [p.x + p.a * .3, v + .009, z + .007], [to, v + .014, end]], .0048, bar, seed + n)
+    rebar(o, [[from, v - .016, end], [p.x, v - .022 + (q() - .5) * .012, z - .004], [to, v - .013, end]], .0042, bar, seed + n + 7)
     for (const dx of [-.4, .35]) rod(o, [p.x + dx * p.a, v - .027, z - .017], [p.x + dx * p.a + .006, v + .029, z - .017], .0028, bar, 6)
   }
+}
+
+// A pier with a reinforcing bar up each broken place: the cover has gone over the upright bar and its links, one break
+// taking the outer corner with it. `side` is the way to that corner.
+function brokenPier(o: T.Object3D, x: number, y: number, wide: number, side: number, seed: number, render: T.Material, broken: T.Material) {
+  // The pier stops just under the landing beam. Its outer strip, past the beam's end, carries on up to the slab.
+  const half = wide / 2, high = 2.329, front = .16, core = .118
+  box(o, [x, y + high / 2, core / 2], [wide, high, core], render)
+  const past = Math.abs(x) + half - 1.251
+  box(o, [side * (1.251 + past / 2), y + (high + 2.4495) / 2, front / 2], [past, 2.449 - high, front], render)
+  const q = random(seed)
+  const count = wide > .2 ? 4 : 2
+  const breaks = Array.from({ length: count }, (_, i) => {
+    const corner = i === seed % count, a = Math.min(half * .75, .022 + q() * q() * .075)
+    return { x: corner ? side * half : (q() - .5) * (wide - a * 1.6), y: (i + .2 + q() * .6) * high / count,
+      a, b: .035 + q() * q() * .19, deep: .028 + q() * .01 }
+  })
+  brokenFace(o, [x, y, 0], half, core, [{ from: 0, to: high, z: front, breaks, limit: front - core - .003 }], seed + 1,
+    { sound: render, broken, skin: pierRuns(seed + 2, half, high, breaks), uv: (u, v) => [(u + half) / wide, v / high], rough: .6 })
+  const bar = barFinish(seed + 3)
+  for (const [n, p] of breaks.entries()) {
+    if (p.b < .06) continue
+    const at = x + T.MathUtils.clamp(p.x, -half + .022, half - .022), low = y + Math.max(.01, p.y - p.b * 1.15), up = y + Math.min(high - .01, p.y + p.b * 1.15)
+    rebar(o, [[at, low, core - .006], [at - .004, y + p.y - p.b * .5, front - .02], [at + .005, y + p.y + p.b * .4, front - .017], [at, up, core - .006]], .0052, bar, seed + n)
+    for (let v = p.y - p.b * .5; v < p.y + p.b * .6; v += .085) {
+      const from = x + Math.max(-half + .012, p.x - p.a * .9), to = x + Math.min(half - .012, p.x + p.a * .9)
+      rod(o, [from, y + v, front - .028], [to, y + v + .004, front - .028], .0028, bar, 6)
+    }
+  }
+}
+
+// Damp, runs and rust painted for one whole pier face.
+function pierRuns(seed: number, half: number, high: number, breaks: Break[]) {
+  const H = 1024, W = Math.round(H * half * 2 / high), q = random(seed)
+  const px = (x: number) => (x + half) / (half * 2) * W, py = (v: number) => (1 - v / high) * H
+  return canvasMap(W, H, c => {
+    for (let i = 0; i < W / 2.5; i++) trickle(c, q, q() * W, q() < .3 ? 0 : q() * H, 40 + q() * q() * 420, 1 + q() * q() * 6, i % 3 ? '88,66,36' : '40,34,24', .2)
+    for (let i = 0; i < W * 7; i++) { c.fillStyle = i % 3 ? 'rgba(54,42,22,' + q() * .4 + ')' : 'rgba(246,238,208,' + q() * .3 + ')'; c.beginPath(); c.arc(q() * W, q() * H, .4 + q() * q() * 2.4, 0, 7); c.fill() }
+    // Splash and rising damp at the foot, where the landing floods.
+    const damp = c.createLinearGradient(0, H, 0, H - 150)
+    damp.addColorStop(0, 'rgba(46,38,22,.7)'); damp.addColorStop(1, 'rgba(46,38,22,0)')
+    c.fillStyle = damp; c.fillRect(0, H - 150, W, 150)
+    for (const p of breaks) {
+      const x = px(p.x), v = py(p.y), rx = p.a / (half * 2) * W, ry = p.b / high * H
+      c.fillStyle = 'rgba(128,88,44,.16)'
+      for (const grow of [1.7, 1.45, 1.22]) { ragged(c, q, x, v, rx * grow, ry * grow); c.fill() }
+      for (let n = 0; n < 5; n++) trickle(c, q, x + (q() - .5) * rx * 1.4, v + ry * .8, 40 + q() * 150, 1.5 + q() * 3.5, '112,56,22', .6)
+      // The bar is swelling further than the hole: its crack runs on up and down.
+      for (const s of [-1, 1]) {
+        let cx = x, cy = v + s * ry * .9, width = 2.2
+        c.strokeStyle = 'rgba(52,38,18,.7)'
+        for (let n = 0; n < 14; n++) { c.lineWidth = width *= .92; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx += (q() - .5) * 8, cy += s * (7 + q() * 12)); c.stroke() }
+      }
+    }
+  })
 }
 
 // Dirt, rust weeps from the post feet and hairline cracks along the bars, painted for the whole slab edge.
@@ -187,15 +167,7 @@ function slabRuns(seed: number, breaks: { x: number, y: number, a: number, b: nu
   const W = 2048, H = 205, { half, foot, top } = SLAB, q = random(seed)
   const px = (x: number) => (x + half) / (half * 2) * W, py = (v: number) => (top - v) / (top - foot) * H
   return canvasMap(W, H, c => {
-    // A run wanders and thins as it goes, built from soft overlapping dabs.
-    const trickle = (x: number, y: number, long: number, wide: number, tone: string, strength: number) => {
-      for (let d = 0; d < long && y + d < H; d += 2) {
-        const left = 1 - d / long
-        x += (q() - .5) * 2.4
-        for (const [k, share] of [[2.2, .25], [1, .7]]) { c.fillStyle = 'rgba(' + tone + ',' + strength * share * left * (.6 + q() * .4) + ')'; c.beginPath(); c.ellipse(x, y + d, Math.max(.6, wide * k * (.4 + left * .6)), 2.2, 0, 0, 7); c.fill() }
-      }
-    }
-    for (let i = 0; i < 130; i++) trickle(q() * W, q() < .7 ? py(SLAB.step) : q() * H, 30 + q() * 150, 1 + q() * q() * 9, i % 3 ? '70,56,32' : '34,30,20', .22)
+    for (let i = 0; i < 130; i++) trickle(c, q, q() * W, q() < .7 ? py(SLAB.step) : q() * H, 30 + q() * 150, 1 + q() * q() * 9, i % 3 ? '70,56,32' : '34,30,20', .22)
     for (let i = 0; i < 2600; i++) { c.fillStyle = i % 3 ? 'rgba(54,42,22,' + q() * .4 + ')' : 'rgba(246,238,208,' + q() * .35 + ')'; c.beginPath(); c.arc(q() * W, q() * H, .5 + q() * q() * 3.5, 0, 7); c.fill() }
     // Damp held under the lip.
     const under = c.createLinearGradient(0, py(SLAB.step), 0, py(SLAB.step) + 34)
@@ -204,7 +176,7 @@ function slabRuns(seed: number, breaks: { x: number, y: number, a: number, b: nu
     for (let k = 0; k <= 20; k++) {
       if (q() < .3) continue
       const x = px(-1.31 + k * .131), long = 40 + q() * 150
-      for (let n = 0; n < 3; n++) trickle(x + (q() - .5) * 14, n ? py(SLAB.step) : 0, long * (.4 + q() * .6), 1.5 + q() * 4, '118,58,22', .7)
+      for (let n = 0; n < 3; n++) trickle(c, q, x + (q() - .5) * 14, n ? py(SLAB.step) : 0, long * (.4 + q() * .6), 1.5 + q() * 4, '118,58,22', .7)
     }
     for (const p of breaks) {
       const cx = px(p.x), cy = py(p.y), rx = p.a * W / (half * 2), ry = p.b * H / (top - foot)
@@ -223,7 +195,7 @@ function slabRuns(seed: number, breaks: { x: number, y: number, a: number, b: nu
         }
         c.stroke()
       }
-      for (let n = 0; n < 9; n++) trickle(px(p.x) + (q() - .5) * p.a * 500, py(p.y - p.b * .7), 30 + q() * 80, 2 + q() * 6, '108,50,18', .65)
+      for (let n = 0; n < 9; n++) trickle(c, q, px(p.x) + (q() - .5) * p.a * 500, py(p.y - p.b * .7), 30 + q() * 80, 2 + q() * 6, '108,50,18', .65)
       // The crack that will take the next piece runs on from each end, forking once.
       for (const s of [-1, 1]) {
         let x = px(p.x + s * p.a * .7), v = py(p.y), width = 2
@@ -265,14 +237,13 @@ export function stairLandings() {
         g.addColorStop(0, tone); g.addColorStop(1, 'rgba(150,130,80,0)'); c.fillStyle = g; c.fillRect(x + dx - R, y + dy - R, R * 2, R * 2)
       }
     }
-    // Ragged islands of old limewash, each lifting from its lower edge.
+    // Ragged islands of old limewash, each lifting from its lower edge, with small flakes come away round it.
     for (let i = 0; i < 9; i++) {
-      const x = 80 + q() * 352, y = 60 + q() * 392, broad = 16 + q() * q() * 110
-      const dabs = Array.from({ length: Math.round(broad) }, () => [x + (q() - .5) * broad, y + (q() - .5) * broad * .5, 1 + q() * q() * 9] as const)
-      for (const [dy, fill] of [[2, 'rgba(48,36,18,.45)'], [0, '#c9bb90']] as const) {
-        c.fillStyle = fill; c.beginPath()
-        for (const [u, v, R] of dabs) { c.moveTo(u + R, v + dy); c.arc(u, v + dy, R, 0, 7) }
-        c.fill()
+      const x = 80 + q() * 352, y = 60 + q() * 392, broad = 9 + q() * q() * 56
+      for (let k = 0; k < 7; k++) {
+        const main = k === 0, u = main ? x : x + (q() - .5) * broad * 3.4, v = main ? y : y + (q() - .5) * broad * 2
+        const rx = main ? broad : 1.5 + q() * q() * broad * .3, ry = rx * (.35 + q() * .35), from = Math.floor(q() * 1e6)
+        for (const [dy, fill] of [[2, 'rgba(48,36,18,.45)'], [0, 'rgba(201,187,144,.85)']] as const) { c.fillStyle = fill; ragged(c, random(from), u, v + dy, rx, ry); c.fill() }
       }
     }
     // Marks left by the boards of the formwork.
@@ -285,18 +256,20 @@ export function stairLandings() {
   cast.wrapS = cast.wrapT = T.RepeatWrapping
   const soffit = new T.MeshStandardMaterial({ roughness: .95, map: cast, bumpMap: cast, bumpScale: 1.2 })
   soffit.userData.grain = 1
-  const coat = canvasMap(256, 256, c => {
+  const coat = canvasMap(512, 512, c => {
     const q = random(4604)
-    c.fillStyle = '#a8a185'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 1400; i++) { c.fillStyle = ['rgba(92,80,52,.3)', 'rgba(212,204,170,.35)', 'rgba(138,92,46,.28)'][i % 3]; c.fillRect(q() * 256, q() * 256, 2 + q() * 9, 1 + q() * 4) }
-    // Rust breaks through in clusters of small pits, each with a stained margin.
-    for (let i = 0; i < 150; i++) {
-      const x = q() * 256, y = q() * 256, spread = 2 + q() ** 3 * 34
-      for (let k = 0; k < 3 + spread / 2; k++) {
-        const u = x + (q() - .5) * spread * 1.8, v = y + (q() - .5) * spread, R = .5 + q() * q() * 2.4
-        for (const [fill, grow] of [['rgba(150,94,44,.5)', 1.9], [['#5a3218', '#74401c', '#3a2212'][k % 3], 1]] as const) { c.fillStyle = fill; c.beginPath(); c.arc(u, v, R * grow, 0, 7); c.fill() }
+    c.fillStyle = '#a8a185'; c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 3600; i++) { c.fillStyle = ['rgba(92,80,52,.25)', 'rgba(212,204,170,.3)', 'rgba(138,92,46,.2)'][i % 3]; c.fillRect(q() * 512, q() * 512, 3 + q() * 20, 1 + q() * 4) }
+    // Paint has flaked away in torn strips along the bar; the steel under it is brown, with a pale lifted edge.
+    for (let i = 0; i < 90; i++) {
+      const x = q() * 512, y = q() * 512, rx = 4 + q() ** 3 * 62, ry = 3 + q() * q() * 22, from = Math.floor(q() * 1e6)
+      for (const [fill, grow, dy] of [['rgba(152,96,44,.3)', 1.6, 0], ['rgba(226,218,184,.38)', 1.07, 1.2], [['#5e3519', '#6f421f', '#48301c'][i % 3], 1, 0]] as const) {
+        c.fillStyle = fill
+        for (const dx of [-512, 0, 512]) { ragged(c, random(from), x + dx, y + dy, rx * grow, ry * grow); c.fill() }
       }
+      for (let k = 0; k < rx; k++) { c.fillStyle = ['rgba(168,92,36,.55)', 'rgba(34,18,8,.6)'][k % 2]; c.fillRect(x + (q() - .5) * rx * 1.4, y + (q() - .5) * ry, 1 + q() * 3, 1 + q() * 2) }
     }
+    for (let i = 0; i < 1800; i++) { c.fillStyle = 'rgba(96,52,22,' + (.2 + q() * .6) + ')'; c.fillRect(q() * 512, q() * 512, 1 + q() * q() * 3, 1 + q() * 2) }
   })
   coat.wrapS = coat.wrapT = T.RepeatWrapping
   const rail = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .6, metalness: .3 })
@@ -330,9 +303,6 @@ export function stairLandings() {
   const dark = new T.MeshStandardMaterial({ map: inner, roughness: 1 })
   const r = random(4602)
   const broken = brokenFinish()
-  const bare = broken.clone()
-  bare.vertexColors = false
-  const hole = new T.MeshStandardMaterial({ color: '#3a3222', roughness: 1 })
   const nosing = new T.MeshStandardMaterial({ map: painted('barecement').map, color: '#948a70', roughness: .7 })
   const cap = (y: number) => {
     // The core stands back from the skin that slabEdge() lays over its front.
@@ -348,26 +318,9 @@ export function stairLandings() {
     cap(y)
     const back = new T.Mesh(new T.PlaneGeometry(2.2, 2.34), dark)
     back.position.set(.1, y + 1.19, .012); o.add(back)
-    box(o, [-1.16, y + 1.18, .08], [.34, 2.36, .16], pier)
-    // Broken render shows darker coarse fill along the pier and slab.
-    // One to a band up the pier, so that no two breaks lie over each other. The shadow shows along the top edge.
-    for (let k = 0; k < 13; k++) {
-      const x = -1.27 + r() * .22, up = y + .1 + k * .168, wide = .014 + r() * r() * .045, tall = .014 + r() * .044
-      const rim = Array.from({ length: 13 }, (_, i) => {
-        const turn = i / 13 * Math.PI * 2, out = .55 + r() * .45
-        return new T.Vector2(Math.cos(turn) * wide * out, Math.sin(turn) * tall * out)
-      })
-      const g = new T.ShapeGeometry(new T.Shape(rim))
-      const { uv } = g.attributes
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / .3 + k * .37, uv.getY(i) / .3)
-      const shade = new T.Mesh(g, hole), floor = new T.Mesh(g, bare)
-      shade.position.set(x, up + .004, .1608); floor.position.set(x, up - .001, .1618)
-      floor.scale.setScalar(.92)
-      o.add(shade, floor)
-    }
+    brokenPier(o, -1.16, y, .34, -1, 4620 + level * 5, pier, broken)
     for (const x of [-1.27, -1.21]) wire(o, [[x, y, .19], [x + .03, y + .8, .2], [x - .02, y + 1.6, .19], [x + .01, y + 2.38, .2]], .009, '#6e6a44')
-    box(o, [1.27, y + 1.18, .08], [.13, 2.36, .16], pier)
-    stains(o, [-1.16, y + 1.18, .163], .33, 2.3, 4620 + level, ['88,66,36', '40,34,24'], 34, .5)
+    brokenPier(o, 1.27, y, .13, 1, 4630 + level * 5, pier, broken)
     // The flight above crosses the opening as a broad sloping underside with a dark stringer.
     const flight = new T.Group()
     flight.position.set(-.47, y + 1.72, .36)
@@ -421,7 +374,9 @@ export function stairLandings() {
     for (const h of [lo, hi]) box(o, [0, h, z], [2.66, .035, .035], rail)
     for (let i = 0; i <= 20; i++) {
       const x = -1.31 + i * .131, thick = i % 4 ? .009 : .016
-      rod(o, [x, y, z], [x, hi, z], thick, rail, 8)
+      // Here and there a thin bar has been sprung back toward the landing.
+      if (i === (level ? 14 : 7)) wire(o, [[x, y, z], [x + .012, y + .42, z - .014], [x + .024, y + .6, z - .022], [x + .006, y + .83, z - .009], [x, hi, z]], thick, rail)
+      else rod(o, [x, y, z], [x, hi, z], thick, rail, 8)
       rod(o, [x, y + .006, z], [x, y + .014 + r() * .005, z], thick + .006, rail, 10)
     }
     for (let i = 1; i < 20; i += 4) {
@@ -462,6 +417,17 @@ export function stairLandings() {
   }
   for (const h of [5.52, 6.45]) box(o, [0, h, .75], [2.66, .028, .028], rail)
   for (let i = 0; i <= 20; i++) rod(o, [-1.31 + i * .131, 5.44, .75], [-1.31 + i * .131, 6.45, .75], .008, rail, 6)
+  // Each pair of corner pipes is strapped to the end of every slab: a flat behind them and a clip round each.
+  for (const s of [-1, 1]) for (const h of [-.12, 2.6, 5.32]) {
+    box(o, [s * (SLAB.half + .061), h, .758], [.12, .028, .008], pipeFinish)
+    for (const [dx, rad] of [[0, .026], [.07, .012]]) {
+      const clip = new T.Mesh(new T.TorusGeometry(rad + .004, .004, 4, 12), pipeFinish)
+      clip.position.set(s * (1.4 + dx), h, .79); clip.rotation.x = Math.PI / 2
+      o.add(clip)
+      // The thinner pipe stands off the flat on a packer.
+      if (dx) box(o, [s * (1.4 + dx), h, .766], [.016, .02, .008], pipeFinish)
+    }
+  }
   // Pipes and slack cables climb both outer corners, and an aerial pokes out.
   for (const s of [-1, 1]) {
     for (const [dx, rad] of [[0, .026], [.07, .012]]) rod(o, [s * (1.4 + dx), -.4, .79], [s * (1.4 + dx), 6.5, .79], rad, pipeFinish)
