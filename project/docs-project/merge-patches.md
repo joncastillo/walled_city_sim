@@ -132,3 +132,10 @@ is still `python tools-project\rented-agents\pull.py ID`.
 
 Press Ctrl+C in each window. A loop the page started has no window: end
 it in Task Manager, or leave it, since it only acts on a button. A round that is cut off pushes nothing.
+
+## Rented fleet page
+
+With `merge_page.py` running, http://127.0.0.1:8791/fleet rents machines, picks the model, starts, pauses,
+stops, finishes and destroys them, and sets the auto-destroy timers. The keys stay on this PC. "Restart
+stopped helpers" and "keep N machines" work only while the server runs; both are off until ticked.
+`manage.py` does the same from a terminal.

@@ -22,9 +22,23 @@
   border-radius: 1rem;
   background: rgb(18 20 21 / 76%);
   backdrop-filter: blur(12px);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 26%), 0 18px 44px rgb(0 0 0 / 44%);
 }
 
 .site-card { background: rgb(0 0 0 / 68%); }
+
+@media (max-height: 54rem) {
+  .home-layout {
+    --home-card-bottom-gap: 0.75rem;
+    padding-block-end: var(--home-card-bottom-gap);
+  }
+
+  .home-layout > .site-panel {
+    max-block-size: calc(100dvh - var(--site-header-height) - var(--home-card-top-gap) - var(--home-card-bottom-gap));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
 
 main.site-panel, .log-panel {
   width: calc(100% - clamp(1rem, 3vw, 2rem));

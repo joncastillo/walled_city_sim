@@ -4,6 +4,7 @@
 
 http://127.0.0.1:8791            review single patches, accept them or send them back, merge the accepted (review.py)
 http://127.0.0.1:8791/machines   the rented machines, what each holds, and Cancel task and stop
+http://127.0.0.1:8791/fleet      rent, start, finish and destroy machines (manage.py)
 
 The pages only ask. The push loop (push_loop.py) is the one program that uses Git in this checkout: it reads
 .local/fable-fleet/merge-requests.json, merges the patches asked for, runs every check (tsc, modules, seams, build,
@@ -19,6 +20,7 @@ It listens on this PC alone (127.0.0.1) and takes commands only from its own pag
 import json, pathlib, re, secrets, subprocess, sys, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import manage      # /fleet: rent, start, finish and destroy machines
 import review      # /review: the owner accepts single patches or sends them back
 
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists())
@@ -126,6 +128,45 @@ def state():
             'last': verdicts[-1][:300] if verdicts else '', 'main': git('rev-parse', '--short', 'origin/main'), 'ahead': git('rev-list', '--count', 'origin/main..HEAD'), 'work': at_work(), 'patches': patches()}
 
 
+def manage_fleet(command, body):
+    """Run one manage.py command beside the server: renting and setting up take minutes. Its lines go to manage.log."""
+    if command == 'rent':
+        count = body.get('count')
+        if not isinstance(count, int) or not 1 <= count <= 15:
+            return 'give a number from 1 to 15'
+        words = [str(count)]
+    elif command == 'settings':
+        manage.settings(manage.checked(body))
+        return 'saved'
+    elif command in ('start', 'finish', 'destroy', 'pause', 'resume', 'stop', 'apply'):
+        words = [str(mid) for mid in body.get('ids', []) if re.fullmatch(r'\d{5,12}', str(mid))]
+        if not words:
+            return 'no machine named'
+        if command == 'destroy' and body.get('nowipe'):
+            words.append('--no-wipe')
+    else:
+        return 'no such command'
+    run_manage(command, words)
+    return command + ' started; see the log below'
+
+
+def run_manage(command, words):
+    manage.LOG.parent.mkdir(parents=True, exist_ok=True)
+    with manage.LOG.open('a', encoding='utf-8') as log:
+        return subprocess.Popen([sys.executable, '-u', '-X', 'utf8', str(TOOLS / 'manage.py'), command, *words], cwd=ROOT, stdin=subprocess.DEVNULL,
+                         stdout=log, stderr=log, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+
+
+def keeper():
+    """Every 4 minutes, one `manage.py keep`, never two at a time. It works only while this server runs."""
+    last = None
+    while True:
+        time.sleep(240)
+        s = manage.settings()
+        if (s['restart'] or s['hold']) and (last is None or last.poll() is not None):
+            last = run_manage('keep', [])
+
+
 class Page(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
 
@@ -146,6 +187,11 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200, pathlib.Path(__file__).with_name('merge_review.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/machines':
             return self.send(200, pathlib.Path(__file__).with_name('machines_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path == '/fleet':
+            return self.send(200, pathlib.Path(__file__).with_name('fleet_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path == '/api/fleet':
+            try: return self.send(200, manage.overview())
+            except Exception as problem: return self.send(200, {'error': 'Vast did not answer: ' + str(problem)[:120]})
         if url.path == '/api/state':
             return self.send(200, state())
         if url.path == '/api/review':
@@ -165,6 +211,8 @@ class Page(BaseHTTPRequestHandler):
         if self.headers.get('X-Token') != TOKEN or (origin and origin not in ('http://127.0.0.1:%d' % PORT, 'http://localhost:%d' % PORT)):
             return self.send(403, {'error': 'only this page may send commands'})
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0)) or 0) or b'{}')
+        if self.path.startswith('/api/fleet/'):
+            return self.send(200, {'said': manage_fleet(self.path[11:], body)})
         if self.path in ('/api/stop', '/api/resume'):
             mid = str(body.get('id', ''))
             if not re.fullmatch(r'\d{5,12}', mid):
@@ -183,4 +231,5 @@ class Page(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     print('Open http://127.0.0.1:%d' % PORT, flush=True)
+    threading.Thread(target=keeper, daemon=True).start()
     ThreadingHTTPServer(('127.0.0.1', PORT), Page).serve_forever()
