@@ -11,7 +11,7 @@ shares stories about everyday life in Hong Kong.
 Press **V** to switch views. On phones, choose **Sharper view** in Controls to
 raise the resolution or **Auto resolution** if movement slows down.
 
-![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](project/docs-project/kwong-ming-night.webp)
+![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](project/progress/reconstruction/kwong-ming-night.webp)
 
 ## Project goals
 
@@ -51,7 +51,7 @@ Read the [illustrated reconstruction guide](project/progress/reconstruction/) or
 Two revisions added relief to the peeling paint and depth to the tile grout.
 The wall's blind review score rose from **18.5/40** to **28.5/40**.
 
-![Clinic wall comparison showing the original surface and two revisions from three angles](project/docs-project/clinic-wall-refinement.gif)
+![Clinic wall comparison showing the original surface and two revisions from three angles](project/progress/reconstruction/clinic-wall-refinement.gif)
 
 See the [full renders and scores for the wall, paving, kettle and stool](project/progress/reconstruction/refinement-examples.md).
 
