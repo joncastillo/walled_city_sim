@@ -271,7 +271,7 @@ export async function explore(
     const road = scene.getObjectByName('fable-zone')
     while (road?.userData.buildNext?.()) await new Promise(resolve => setTimeout(resolve))
     const roots = scene.children.filter(child => !builtBefore.has(child)), { make } = await import('../../engine/ready-made/make')
-    const spots = reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight })
+    const spots = tier === 'low' ? reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight }) : []
     const kept = keptWhole.flatMap(name => scene.getObjectByName(name) ?? [])
     Object.assign(window, { kowloonMake: (writeFile?: (name: string, file: Blob) => Promise<void>) =>
       make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text), tier, writeFile) })

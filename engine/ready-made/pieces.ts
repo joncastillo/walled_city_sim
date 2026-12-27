@@ -25,25 +25,20 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
     return false
   }).flatMap(partsOf)
   said?.(parts.length + ' parts')
-  const sight = await lookAround(parts, spots, said)
-  const unseen = parts.filter((_, i) => !sight.seen[i].length)
-  if (!compact) placeUnseen(sight, spots)
-  const groups = divide(sight, spots.length)
-  // Where not everything fits, the pieces that fill the most of the picture for their size come first.
-  const sum = (group: number[], of: (i: number) => number) => group.reduce((all, i) => all + of(i), 0)
-  const worth = new Map(groups.map(group => [group, sum(group, i => sight.share[i]) / sum(group, i => bytesOf(parts[i]))]))
-  groups.sort((a, b) => worth.get(b)! - worth.get(a)!)
+  const sight = compact ? await lookAround(parts, spots, said) : undefined
+  const unseen = sight ? parts.filter((_, i) => !sight.seen[i].length) : []
+  const groups = sight ? visibleGroups(sight, spots.length) : spatialGroups(parts)
   said?.(groups.length + ' pieces')
   const weigh = (list: Part[]) => Math.round(list.reduce((sum, part) => sum + bytesOf(part), 0) / 2 ** 20)
-  const away = nearest(sight, spots), trim = await trimmer(compact ? undefined : true), triangles = { before: 0, after: 0 }
-  const found = { spots: spots.length, parts: parts.length, unseen: unseen.length,
-    triangles, mb: weigh(parts), unseenMb: weigh(unseen) }
+  const away = sight && nearest(sight, spots), trim = await trimmer(compact ? undefined : true), triangles = { before: 0, after: 0 }
+  const found = { grouping: sight ? 'visibility' : 'spatial', spots: spots.length, parts: parts.length, triangles, mb: weigh(parts),
+    ...(sight && { unseen: unseen.length, unseenMb: weigh(unseen) }) }
   function* pieces(): Generator<Piece> {
     for (const group of groups) {
       const all = new Set<number>()
-      for (const i of group) for (const [w, bits] of sight.seen[i].entries())
+      if (sight) for (const i of group) for (const [w, bits] of sight.seen[i].entries())
         for (let s = 0; s < 32; s++) if (bits >>> s & 1) all.add(w * 32 + s)
-      const list = group.map(i => parts[i]), shapes = group.map(i => trim(parts[i], away[i]))
+      const list = group.map(i => parts[i]), shapes = group.map(i => trim(parts[i], away?.[i] ?? 0))
       for (const [i, { ends }] of shapes.entries()) {
         triangles.before += list[i].faces.length
         triangles.after += ends.at(-1) ?? 0
@@ -54,19 +49,31 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
   return { pieces, pictures, odd, found }
 }
 
-// Keep details the sampled camera positions missed. The closest route position will ask for them.
-function placeUnseen({ parts, seen, words }: Sight, spots: Stand[]) {
-  if (!spots.length) return
-  for (const [index, { middle }] of parts.entries()) {
-    if (seen[index].length) continue
-    let nearest = 0, least = Infinity
-    for (const [i, at] of spots.entries()) {
-      const distance = (at.x - middle.x) ** 2 + (at.y + 1.5 - middle.y) ** 2 + (at.z - middle.z) ** 2
-      if (distance < least) { nearest = i; least = distance }
+function visibleGroups(sight: Sight, spots: number) {
+  const groups = divide(sight, spots)
+  // Where not everything fits, prefer the pieces that fill the most of the picture for their size.
+  const sum = (group: number[], of: (i: number) => number) => group.reduce((all, i) => all + of(i), 0)
+  const worth = new Map(groups.map(group => [group, sum(group, i => sight.share[i]) / sum(group, i => bytesOf(sight.parts[i]))]))
+  return groups.sort((a, b) => worth.get(b)! - worth.get(a)!)
+}
+
+// Desktop pieces keep every part. Split a busy cell again so that one file does not hold an entire block.
+export function spatialGroups(parts: Part[]) {
+  const cell = 6, most = 4 * 2 ** 20
+  const groups: number[][] = [], cells = new Map<string, { group: number[], bytes: number }>()
+  for (const [index, part] of parts.entries()) {
+    const key = part.middle.toArray().map(value => Math.floor(value / cell)).join()
+    const bytes = bytesOf(part)
+    let slot = cells.get(key)
+    if (!slot || slot.bytes + bytes > most) {
+      slot = { group: [], bytes: 0 }
+      cells.set(key, slot)
+      groups.push(slot.group)
     }
-    const bits = seen[index] = new Uint32Array(words)
-    bits[nearest >> 5] |= 1 << (nearest & 31)
+    slot.group.push(index)
+    slot.bytes += bytes
   }
+  return groups
 }
 
 function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material) => Shared, compact: boolean) {

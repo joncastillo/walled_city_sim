@@ -19,12 +19,14 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
   for (const one of kept) whole.attach(one)
   const lamps = new T.Group(), left = new Map<string, number>(), lost = new Set<string>()
   const missed = (what: string) => { left.set(what, (left.get(what) ?? 0) + 1) }
+  said?.('collecting static meshes and lamps')
   const stills = roots.flatMap(root => [...stillsOf(root, one => {
     if (one instanceof T.PointLight || one instanceof T.SpotLight) lamps.add(lamp(one))
     else missed(one.type)
   })])
   const heavy = weights(stills)
   const phone = tier === 'low', pictureLimit = phone ? far : tier === 'mid' ? 1024 : Infinity
+  said?.('matching texture copies')
   const { pieces, pictures, odd, found } = await piecesOf(stills, spots, said, phone)
   for (const [type, count] of odd) left.set(type, count)
 

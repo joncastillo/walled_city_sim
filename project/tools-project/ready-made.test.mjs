@@ -15,6 +15,7 @@ const { leaveShaders, limitShaders } = await server.ssrLoadModule('../engine/old
 const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
 const { readyWorld } = await load('index')
+const { spatialGroups } = await load('pieces')
 
 test('desktop tiers select their own finished street and reject a phone manifest', async t => {
   const urls = []
@@ -24,10 +25,13 @@ test('desktop tiers select their own finished street and reject a phone manifest
   t.mock.method(globalThis, 'fetch', async address => {
     urls.push(address)
     const tier = address === '/ready/mid.json' ? 'mid' : undefined
-    return Response.json({ tier, notes: {}, spots: [], lamps: 'lamps', kept: 'kept', alive: [], pieces: [], walls: [] })
+    const pieces = tier ? [{ file: 'mid-0123456789abcdef', mb: 1, box: [0, 0, 0, 2, 3, 2], meshes: 1, seen: [] }] : []
+    return Response.json({ tier, notes: {}, spots: [], lamps: 'lamps', kept: 'kept', alive: [], pieces, walls: [] })
   })
   assert.ok(await readyWorld('low'))
-  assert.ok(await readyWorld('mid'))
+  const mid = await readyWorld('mid')
+  assert.equal(mid.areas[0].away(1, 1, 0), 0)
+  assert.ok(mid.areas[0].away(50, 1, 0) > mid.areas[0].near)
   assert.equal(await readyWorld('high'), null)
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
 })
@@ -62,6 +66,13 @@ test('a desktop export retains even small triangles in a distant part', async ()
   const mesh = new T.Mesh(new T.PlaneGeometry(1, 1, 40, 40), new T.MeshStandardMaterial())
   const [part] = partsOf([...stillsOf(mesh, () => {})][0])
   assert.equal(keep(part, 50).shape.index.count, part.faces.length * 3)
+})
+
+test('desktop chunks assign all parts to cells without a visibility scan', () => {
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial())
+  const [part] = partsOf([...stillsOf(mesh, () => {})][0])
+  const moved = x => ({ ...part, middle: new T.Vector3(x, 0, 0) })
+  assert.deepEqual(spatialGroups([moved(-.1), moved(.1), moved(5.9), moved(6.1)]), [[0], [1, 2], [3]])
 })
 
 test('a surface without a picture, shading or a proper place for them is trimmed too', async () => {

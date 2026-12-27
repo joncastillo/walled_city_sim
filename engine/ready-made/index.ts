@@ -103,7 +103,7 @@ export async function readyWorld(tier: Tier = 'low') {
     ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) }))]
   const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.bin$')
   void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
-  const params = new URLSearchParams(location.search)
+  const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : 22
   // ?simple=off goes back to the boxes, to compare.
   const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
@@ -114,11 +114,12 @@ export async function readyWorld(tier: Tier = 'low') {
     // Asked for every piece whenever she moves, so it is worked out again only after a step.
     let was = [NaN, 0, 0], away = 0
     const own = simple?.has(i)
-    inView[i] = ({ x, z, y = 0 }) => view(x, z, y)
-    return { id: 'piece-' + i, name: 'the street', file, mb, near: soon, spare: true, 
+    inView[i] = ({ x, z, y = 0 }) => distance(x, z, y)
+    return { id: 'piece-' + i, name: 'the street', file, mb, near, spare: true,
       behind: at => behind(box, at), small: at => looksSmall(box, at),
-      away: (x, z, y) => view(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
-    function view(x: number, z: number, y: number) {
+      away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
+    function distance(x: number, z: number, y: number) {
+      if (tier !== 'low') return toBox(box, { x, z, y })
       if (Math.abs(x - was[0]) + Math.abs(z - was[1]) + Math.abs(y - was[2]) < .3) return away
       was = [x, z, y]
       let least = Infinity
@@ -138,7 +139,7 @@ export async function readyWorld(tier: Tier = 'low') {
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
-      rough?.update(time, i => inView[i](at), soon, i => visible(areas[i].id))
+      rough?.update(time, i => inView[i](at), near, i => visible(areas[i].id))
     },
     // What the game looks for by name before play begins.
     first: async () => [await piece(lamps), await piece(kept), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
