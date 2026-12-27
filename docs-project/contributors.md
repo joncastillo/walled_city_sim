@@ -116,7 +116,7 @@ sequenceDiagram
 
 ## Your contributions page
 
-Choosing Interactive opens Tasks. Filter the available tasks by title or description, then pick one for the helper.
+Choosing Interactive shows Tasks below your helper. Filter by title or description, then pick one for the helper.
 Picked tasks can ask for a draft review. Each of the two questions gives the
 contributor five minutes. The helper shows a screenshot, audio preview, or
 short summary and uses the answers to revise its working copy. It continues
@@ -134,6 +134,7 @@ Open **Redeem Contributor Tokens** beside Settings to preview and select an avat
 colour or profile background. Signup shows the free choices. Premium items
 use Contributor Tokens and remain in your collection after redemption. From 28 December 2026 (UTC),
 each 10 contributed tokens earn one coupon, or 1.5 with Fable or Astra. Earlier contributions keep their original rate.
+New Kowloon contributor accounts created from 27 December 2026 (UTC) start with 50,000 tokens, enough for one entry-level premium avatar.
 The premium stills use P-H3-Image, guided by the project's night WebGL
 capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
 at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
@@ -395,9 +396,9 @@ The helper card on Your contributions has the running time, the tokens given and
 
 The page has four tabs. Your helper shows the helper and its computer. Stats shows token totals and daily figures.
 Your contributions lists what the person sent and opens directly at `#contributions`. Tasks shows the picked and
-waiting tasks and what is being worked on. The Your helper card has Pause while a helper is connected and Stop
-while it has a task. The hammer in the page header links to this card and describes the helper's status on hover.
-Stop asks first, then discards the work in hand and counts no tokens for it.
+waiting tasks and what is being worked on. The Your helper card stays visible on both the Helper and Tasks tabs.
+Pause or Resume is available in the card and beside the header hammer while a helper is connected. Discard and cancel
+asks for confirmation, pauses the helper, and hands back the unfinished task without crediting tokens.
 
 ## AI usage limits
 
