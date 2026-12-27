@@ -174,6 +174,7 @@
 }
 .site-header-balance:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .site-header-token-icon { display: inline-flex; flex: none; }
+.site-header-token-compact { display: none; }
 .site-header-meter { gap: 0.25rem; font-size: 0.75rem; white-space: nowrap; }
 .site-header-meter meter { width: 2.75rem; height: 0.65rem; }
 .site-header [hidden] { display: none; }
@@ -218,6 +219,8 @@
 
 @container (max-width: 27rem) {
   .site-header-balance { font-size: 0.75rem; }
+  .site-header-balance[data-condensed] .site-header-token-count { display: none; }
+  .site-header-balance[data-condensed] .site-header-token-compact { display: inline; }
   .site-header-token-icon svg { width: 0.875rem; height: 0.875rem; }
   .site-header-bar:has(.site-header-controls:not([hidden])) .site-header-profile > :not(.site-header-nickname) { display: none; }
 }

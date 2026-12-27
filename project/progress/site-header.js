@@ -60,12 +60,13 @@ const account = make('div', 'site-header-account')
 const profile = Object.assign(make('a', 'site-header-profile link', 'Sign in'), { href: '/progress/contributions.html' })
 const balance = Object.assign(make('a', 'site-header-balance'), {
   href: '/progress/contributions.html#avatars',
-  title: 'Contributor Tokens are coupons you can redeem on Your Contributions. Open avatar selection.',
   hidden: true,
 })
 const tokenIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#c89b59"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#79522f"/><path d="M6 15c2-2 4 2 6 0s4 2 6 0m-11 3c2-1 3 1 5 0s3 1 5 0" stroke="#79522f" fill="none" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.3" fill="#151515"/></svg>', 'site-header-token-icon')
 const tokenCount = make('span', 'site-header-token-count')
-balance.append(tokenIcon, tokenCount)
+const compactTokenCount = make('span', 'site-header-token-compact')
+const formatCompactBalance = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 })
+balance.append(tokenIcon, tokenCount, compactTokenCount)
 const logout = Object.assign(make('button', 'site-header-logout'), {
   type: 'button', ariaLabel: 'Log out', title: 'Log out', hidden: true,
 })
@@ -117,9 +118,13 @@ export function showHeaderAccount(person) {
   nickname.title = nickname.textContent
   profile.replaceChildren(portrait(person.pic, 28), nickname)
   profile.setAttribute('aria-label', nickname.textContent + '. Your contributions')
-  const hasBalance = Number.isFinite(person.earned_tokens?.left)
-  tokenCount.textContent = hasBalance ? count(person.earned_tokens.left) : '-'
+  const tokens = person.earned_tokens?.left, hasBalance = Number.isFinite(tokens)
+  const compact = hasBalance && Math.abs(tokens) >= 1e6
+  tokenCount.textContent = hasBalance ? count(tokens) : '-'
+  compactTokenCount.textContent = compact ? formatCompactBalance.format(tokens) : ''
+  balance.toggleAttribute('data-condensed', compact)
   const description = hasBalance ? tokenCount.textContent + ' Contributor Tokens' : 'Contributor Token balance unavailable'
+  balance.title = description + '. Open avatar selection to redeem Contributor Tokens.'
   balance.setAttribute('aria-label', description + '. Open avatar selection.')
 }
 

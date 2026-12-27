@@ -18,8 +18,9 @@ from approved public studies when neither image is private.
   `npm.cmd run release:site -- --dry-run` to pass the flag through.
 - The website Worker serves the welcome page and `/development_log`. The old
   `/progress/` address redirects to the development log. Missing shared
-  assets use the existing `joncastillo-kowloon` Worker. `/play`, game links with
-  query strings, API endpoints, and the game build stay with that Worker.
+  assets use the existing `joncastillo-kowloon` Worker. The website also
+  serves account balances, token purchases and profile settings. The game
+  Worker serves `/play`, game links with query strings and the other API routes.
 - This command writes the website files to `project/.local/site-dist`.
   After the first website deploy, run this command to publish changes to the
   welcome and Progress pages, even when a game release is going out too.

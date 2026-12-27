@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { contribute } from './api.js'
+import siteWorker from '../site-worker.js'
 import { periods, weekStart } from './periods.js'
-import { AVATAR_RATE_START, AVATAR_WELCOME_START } from './shop.js'
+import { AVATAR_RATE_START } from './shop.js'
 
 // The same calls the service makes on Cloudflare, backed by a local database.
 function d1(db) {
@@ -429,10 +430,10 @@ test('a stopped helper keeps its task for an hour and detects reassignment on re
   assert.deepEqual(reply.data, { held: false, reason: 'reassigned' })
   const form = () => fields({ task: reassigned.id, tokens: 123, model: 'sonnet', link: pr })
   assert.equal((await call('POST', 'submit', { token, at: later(68), form: form() })).status, 404)
-  assert.equal((await call('GET', 'me', { token, at: later(68) })).data.earned_tokens.left, 0)
-  assert.equal((await call('GET', 'me', { token: next, at: later(68) })).data.earned_tokens.left, 0)
+  assert.equal((await call('GET', 'me', { token, at: later(68) })).data.earned_tokens.left, 50000)
+  assert.equal((await call('GET', 'me', { token: next, at: later(68) })).data.earned_tokens.left, 50000)
   assert.equal((await call('POST', 'submit', { token: next, at: later(69), form: form() })).status, 201)
-  assert.equal((await call('GET', 'me', { token: next, at: later(69) })).data.earned_tokens.left, 123)
+  assert.equal((await call('GET', 'me', { token: next, at: later(69) })).data.earned_tokens.left, 50123)
   // An older helper names no run and sends no sign of life. A task in its hands counts as running for ten minutes
   // after its last step, not for as long as it is held.
   const old = await join('Old_Copy')
@@ -1009,7 +1010,7 @@ test('completed attempts retain evidence, scores and credit after a submission r
   const [result] = data.work
   assert.deepEqual([result.previous, result.before_score, result.result_score, result.no_update], ['/before.jpg', 50, 53.6, true])
   assert.match(result.current, /^[0-9a-f]{32}\.png$/)
-  assert.equal(data.earned_tokens.left, 120)
+  assert.equal(data.earned_tokens.left, 50120)
   assert.equal((await call('GET', 'file/' + result.current, { token })).status, 200)
   assert.equal((await call('GET', 'file/' + result.current)).status, 401)
 })
@@ -1059,6 +1060,7 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
   const buy = item => call('POST', 'buy', { token, body: { item } })
   assert.equal((await set({ face: 'f201' })).status, 403)
   assert.equal((await set({ colour: '#55c7ae' })).status, 403)
+  assert.equal((await buy('face:f202')).data.left, 0)
   assert.equal((await buy('colour:#55c7ae')).status, 402)
   assert.equal((await set({ face: 'f7', colour: '#ffb347', background: 'courtyard' })).status, 200)
   for (const [model, tokens] of [['claude-sonnet-4-6', 10000], ['claude-fable-5-2', 20001], ['gpt-6.3-astra', 30000]]) {
@@ -1088,10 +1090,10 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
   assert.equal((await buy('colour:#ffa193')).data.left, 1)
 })
 
-test('new contributors can redeem one entry-level avatar with the one-time signup grant', async () => {
-  const { call } = site(), at = AVATAR_WELCOME_START
+test('existing contributors can redeem one entry-level avatar through the website signup grant', async () => {
+  const { call, env } = site(), at = '2026-12-28T00:00:00.000Z'
   const body = { username: 'Welcome_Tester', password: 'correct horse' }
-  const signup = await call('POST', 'account/signup', { at, body })
+  const signup = await call('POST', 'account/signup', { at: '2026-12-23T10:00:00.000Z', body })
   assert.equal(signup.status, 201)
   const cookie = signup.cookie
   const details = await call('GET', 'mine?summary=1', { cookie, at })
@@ -1099,9 +1101,16 @@ test('new contributors can redeem one entry-level avatar with the one-time signu
   assert.equal(details.data.earned_tokens.welcome, 50000)
   assert.equal('work' in details.data, false)
   assert.ok(details.data.sums)
-  const bought = await call('POST', 'buy', { cookie, at, body: { item: 'face:f201' } })
+  const read = await siteWorker.fetch(new Request('https://x/api/contribute/me', { headers: { cookie } }), { DB: env.DB, ACCOUNTS: env.ACCOUNTS })
+  assert.equal(read.status, 200)
+  assert.equal(read.headers.get('cache-control'), 'no-store')
+  assert.equal((await read.json()).earned_tokens.left, 50000)
+  const bought = await siteWorker.fetch(new Request('https://x/api/contribute/buy', {
+    method: 'POST', headers: { cookie, origin: 'https://x', 'content-type': 'application/json' },
+    body: JSON.stringify({ item: 'face:f201' }),
+  }), { DB: env.DB, ACCOUNTS: env.ACCOUNTS })
   assert.equal(bought.status, 201)
-  assert.equal(bought.data.left, 0)
+  assert.equal((await bought.json()).left, 0)
   assert.equal((await call('POST', 'buy', { cookie, at, body: { item: 'face:f202' } })).status, 402)
   const login = await call('POST', 'account/login', { at, body: { login: body.username, password: body.password } })
   assert.equal((await call('GET', 'me', { cookie: login.cookie, at })).data.earned_tokens.left, 0)

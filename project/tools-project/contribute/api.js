@@ -1,7 +1,7 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs-project/contributors.md.
 import { periods, periodOf, weekStart } from './periods.js'
-import { AVATAR_RATE_START, AVATAR_TOKENS, AVATAR_WELCOME_START, AVATAR_WELCOME_TOKENS,
+import { AVATAR_RATE_START, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
 import { accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
@@ -324,7 +324,8 @@ async function purse(env, who) {
 
 const AVATAR_OWNED = "(item like 'face:%' or item like 'colour:%' or item like 'background:%')"
 const AVATAR_EARNED = "select " + AVATAR_TOKENS + " from contributions where contributor=? and kind='token'"
-const welcomeTokens = who => who.created >= AVATAR_WELCOME_START ? AVATAR_WELCOME_TOKENS : 0
+// A signed-up person gets one basic avatar's worth of tokens. Rented machines use script-only accounts.
+const welcomeTokens = who => who.user_id != null ? AVATAR_WELCOME_TOKENS : 0
 
 async function avatarPurse(env, who) {
   const [earned, owned] = await Promise.all([
@@ -1523,7 +1524,28 @@ function give(env) {
   } catch { return null }
 }
 
+const shopRoutes = new Map([
+  ['GET /api/contribute/me', async (_request, env, who, now) => json(await account(env, who, now))],
+  ['POST /api/contribute/buy', buy],
+  ['POST /api/contribute/profile', profile],
+])
+
+// The website can serve account balances and purchases independently of the game release.
+export async function contributorShop(request, env, now = new Date().toISOString()) {
+  const respond = shopRoutes.get(request.method + ' ' + new URL(request.url).pathname)
+  if (!respond) return null
+  try {
+    if (!env.DB) fail(503, 'The Contributor Token shop is unavailable')
+    return await respond(request, env, await member(request, env, now), now)
+  } catch (error) {
+    if (!error.status) throw error
+    return json({ error: error.message }, error.status)
+  }
+}
+
 export async function contribute(request, env, now = new Date().toISOString()) {
+  const shop = await contributorShop(request, env, now)
+  if (shop) return shop
   const url = new URL(request.url), path = url.pathname.replace('/api/contribute/', ''), route = request.method + ' ' + path
   try {
     if (!env.DB || !env.FILES) fail(503, 'Contributions are not open yet')
@@ -1586,10 +1608,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     }
     if (request.method === 'GET' && SHOT.test(path.replace(/^shot\//, '')) && path.startsWith('shot/')) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     if (route === 'POST key') return await scriptKey(env, who)
-    if (route === 'GET me') return json(await account(env, who, now))
     if (route === 'GET mine') return await mine(env, who, now, url.searchParams.get('summary') === '1')
     if (route === 'GET mine/work') return json(await sentBy(env, who, start(url)))
-    if (route === 'POST buy') return await buy(request, env, who, now)
     if (route === 'POST wear') return await wear(request, env, who)
     if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
@@ -1606,7 +1626,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST release') return await release(request, env, who)
     if (route === 'POST cancel') return await cancelTask(request, env, who, now)
     if (route === 'POST step') return await step(request, env, who, now)
-    if (route === 'POST profile') return await profile(request, env, who, now)
     if (route === 'POST avatar') return await ownPicture(request, env, who, now)
     if (route === 'POST chat') return await speak(request, env, who, now)
     if (route === 'POST agents') {

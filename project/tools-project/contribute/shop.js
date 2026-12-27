@@ -3,7 +3,6 @@
 export const EARNED = 'tokens/10000 + photos*50 + notes*20 + cents'
 // Preserve coupons earned before the new rate, including balances people have already redeemed.
 export const AVATAR_RATE_START = '2026-12-28T00:00:00.000Z'
-export const AVATAR_WELCOME_START = '2026-12-27T00:00:00.000Z'
 export const AVATAR_WELCOME_TOKENS = 50000
 export const AVATAR_TOKENS = `coalesce(sum(tokens * (case when at < '${AVATAR_RATE_START}' then 10 else 1 end) * case
   when lower(model) in ('fable','astra','gpt-6.3-astra') or lower(model) glob 'claude-fable-*' then 3

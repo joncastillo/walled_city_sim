@@ -134,7 +134,7 @@ Open **Redeem Contributor Tokens** beside Settings to preview and select an avat
 colour or profile background. Signup shows the free choices. Premium items
 use Contributor Tokens and remain in your collection after redemption. From 28 December 2026 (UTC),
 each 10 contributed tokens earn one coupon, or 1.5 with Fable or Astra. Earlier contributions keep their original rate.
-New Kowloon contributor accounts created from 27 December 2026 (UTC) start with 50,000 tokens, enough for one entry-level premium avatar.
+Each signed-up contributor gets a one-time credit of 50,000 tokens, enough for one entry-level premium avatar. Existing accounts receive the same credit. Rented worker keys do not receive sign-up credit.
 The premium stills use P-H3-Image, guided by the project's night WebGL
 capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
 at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
