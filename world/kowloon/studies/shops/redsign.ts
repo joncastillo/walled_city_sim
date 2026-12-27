@@ -151,7 +151,7 @@ export function redSign(): Shop {
   storeGoods(g, x0)
   storeExtras(g)
   sideRack(g)
-  tag(place(g, colaChest(), 1.43, 0, -.05), 'lane-heung-chai-cola')
+  tag(place(g, colaChest(), 1.57, 0, -.095), 'lane-heung-chai-cola')
   box(g, [1.95, .006, .16], [1.1, .012, .34], '#1f4a78')
   tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
   nextFront(g)
