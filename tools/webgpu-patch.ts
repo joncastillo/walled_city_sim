@@ -1,4 +1,4 @@
-// Build step that mends pictures in the WebGPU renderer of Three.js. The one for WebGL is tools/three-patch.ts.
+// Mends pictures in the WebGPU renderer of Three.js in both local previews and builds.
 //
 // Three.js works out a shader once for all materials that need the same one, and copies its list of pictures for each
 // thing it draws. When the first of those pictures was disposed, the list lost it, and the next thing with that shader
@@ -24,8 +24,9 @@ const edits = [{
 export function webgpuPictures(): Plugin {
   return {
     name: 'webgpu-pictures',
-    apply: 'build',
     enforce: 'pre',
+    // Transform the same Three.js modules in dev instead of serving an unpatched optimized copy.
+    config: () => ({ optimizeDeps: { exclude: ['three'] } }),
     transform(code, id) {
       if (!/[\\/]three[\\/]build[\\/]three\.webgpu\.js$/.test(id.split('?')[0])) return
       for (const { why, find, put } of edits) {

@@ -4,6 +4,7 @@ dist/
 *.local
 .local/
 /project/public/progress/
+/project/public/ready/
 .wrangler/
 __pycache__/
 /database/

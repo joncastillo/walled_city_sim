@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { publicChecklist } from './tools-project/public-checklist.mjs'
 import { sharedAliases, sharedSource } from './tools-project/shared-source.mjs'
@@ -50,25 +50,30 @@ const buildVersion = (() => {
 })()
 // A short plain-English note on what the team is working on now, written by Claude from the latest commit subjects.
 // Only commit subjects go to the model, never code or private files. If the model is not available, a fixed line is used.
-const whatsNew = (() => {
-  const fallback = 'Work is under way on the city, its people and its places.'
+const defaultNews = 'Work is under way on the city, its people and its places.'
+function releaseNews() {
   try {
     const subjects = execFileSync('git', ['log', '--since=14 days ago', '--format=%s', '-n', '40'], { encoding: 'utf8' }).trim()
     const prompt = 'Below are recent commit messages for a game about Kowloon Walled City in 1989. Write two short plain sentences for visitors saying what the team is working on now. Plain English, no jargon, no names of people, no code. Put the two sentences between <now> and </now>, with no heading, label or other words.\n\n' + subjects
     const text = execFileSync('claude', ['-p', '--model', 'claude-haiku-5-5'], { input: prompt, encoding: 'utf8', timeout: 120000 }).trim()
     // Only what is between the marks is shown, so a heading or a remark from the model never reaches the page.
     const said = /<now>([\s\S]*?)<\/now>/.exec(text)?.[1].replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim()
-    return said && said.length < 400 ? said : fallback
+    return said && said.length < 400 ? said : defaultNews
   } catch {
-    return fallback
+    return defaultNews
   }
-})()
+}
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const buildVersionPlugin = () => ({
-  name: 'build-version',
-  apply: 'build' as const,
-  transformIndexHtml: (html: string) => html.replace(/__BUILD_VERSION__/g, buildVersion).replace(/__WHATS_NEW__/g, escapeHtml(whatsNew)),
-})
+function buildVersionPlugin(): Plugin {
+  let news = defaultNews
+  return {
+    name: 'build-version',
+    configResolved(config) {
+      if (config.command === 'build') news = releaseNews()
+    },
+    transformIndexHtml: html => html.replace(/__BUILD_VERSION__/g, buildVersion).replace(/__WHATS_NEW__/g, escapeHtml(news)),
+  }
+}
 
 export default defineConfig({
   assetsInclude: ['**/noodle2-child/*.glb'],
