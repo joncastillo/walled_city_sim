@@ -56,6 +56,7 @@ import { leaveShaders } from '../engine/old-shaders'
 import { dropLattices } from '../materials/lattice-noise'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
 import { locationsCard } from './locations'
+import { downloadsCard } from './downloads'
 import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
 import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
@@ -348,6 +349,7 @@ export async function explore(
     starts: Object.keys(starts).map(key => ({ key, ...feet(startAt(key)) })),
   } })
   // A place picked on the Locations card: Mei stands there at once, facing the way its link would.
+  if (ready) downloadsCard(ready.files)
   const card = locationsCard(async key => {
     const to = startAt(key)
     const absent = ahead.missing(feet(to))

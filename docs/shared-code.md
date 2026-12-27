@@ -86,6 +86,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Set quality and reduce graphics memory use | [quality.ts](../engine/quality.ts), [phone-textures.ts](../engine/phone-textures.ts) and [mobile-lights.ts](../engine/mobile-lights.ts) |
 | Diagnose a graphics crash | [crash-log.ts](../engine/crash-log.ts) |
 | Go back to where the player stood after the browser closed the page | [last-place.ts](../engine/last-place.ts). `lastPlace` gives the place, `keepPlace` saves it during play. |
+| Keep downloaded files on the device, and let the player remove them | [kept-files.ts](../engine/kept-files.ts). Only for files named by their content. |
 | Keep one copy of the game running on a phone | [one-copy.ts](../engine/one-copy.ts). Await `onlyCopy` before anything heavy loads. |
 | Learn where a visit stopped when the phone ended the page, and let the player send it | [debug-trail.ts](../engine/debug-trail.ts) notes each step in storage that outlives the page: call `beginVisit` first and `loadStep` before each heavy step. [debug-send.ts](../engine/debug-send.ts) shows the last visit and posts the report to `/api/debug-report`. |
 | Break, repair, crack or tile a box wall | [wall-decay](../components/architecture/wall-decay/README.md) |

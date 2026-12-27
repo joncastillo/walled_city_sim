@@ -447,6 +447,11 @@ Files under `assets/` and `tiers/` carry a hash of their content in their name. 
 to keep them for a year, so a return visit fetches only the page and the files that changed. Every other file is
 asked about again on each visit. The host packs text files in transit but not model files (`.glb`).
 
+The files of the street made ahead are also kept by the game itself (`engine/kept-files.ts`). Safari's own store lost
+half of them: an iPhone 14 Pro Max fetched 63 of 126 MB again on its second visit (2026-12-28). "Downloads" in the
+menu lists them by the places of the Locations list and removes what the player ticks. Files of an earlier release go
+by themselves. Safari can also clear them, for example after a week without a visit.
+
 ## The street made ahead for phones
 
 A phone cannot build the street: the page then holds about 3,000 MB, and an

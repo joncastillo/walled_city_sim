@@ -94,6 +94,7 @@ Phones and memory
 - release-geometry.ts: stores mesh numbers smaller and drops the page's copy once the card has its own. High only drops, and only from merged meshes (`dropSentBatches`).
 - startup-recovery.ts: starts lighter after the browser ended the page.
 - last-place.ts: remembers where she stands, so that a closed page opens there again.
+- kept-files.ts: keeps downloaded street files on the device for the next visit.
 - one-copy.ts: on a phone, stops an older copy of the game in another tab and offers to continue there.
 
 Building scenes

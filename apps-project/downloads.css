@@ -1,0 +1,13 @@
+#downloads { box-sizing: border-box; width: min(420px, calc(100% - 24px)); max-height: 82dvh; overflow-y: auto; padding: 18px 20px; border: 0; border-radius: 10px; background: #f7f3e9; color: #242c26; font: 15px/1.45 system-ui; text-shadow: none; pointer-events: auto }
+#downloads::backdrop { background: #05080899 }
+#downloads h2 { margin: 0; font: 26px/1.1 Georgia, serif; color: inherit }
+#downloads p { max-width: none; margin: 8px 0; padding: 0; border: 0; color: #5e635b }
+#downloads p:empty { display: none }
+#downloads label { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid #d6d5c9 }
+#downloads label:first-child { font-weight: 600 }
+#downloads input { width: 20px; height: 20px; margin: 0; accent-color: #174d41 }
+#downloads small { margin-left: auto; font-size: 14px; letter-spacing: 0; text-transform: none; color: #5e635b }
+#downloads .ends { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px }
+#downloads button { position: static; transform: none; width: auto; padding: 9px 16px; border: 1px solid #b9c3b8; border-radius: 5px; background: transparent; color: #205044; font: 600 15px system-ui; cursor: pointer }
+#downloads .remove { border-color: #8b4934; background: #8b4934; color: white }
+#downloads .remove:disabled { opacity: .45; cursor: default }
