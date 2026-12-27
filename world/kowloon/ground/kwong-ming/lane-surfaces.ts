@@ -24,6 +24,7 @@ import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
 import { drumSize, grilleDrum, grilleOpening, stairWell } from './stair-grille'
 import { grilleIron } from './grille-iron'
+import { grilleRags } from './grille-rags'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { splitCane } from '../../../../components/props/split-cane'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
@@ -735,22 +736,10 @@ function flakedBay(o: T.Group) {
   }
 }
 
-// A rag hanging from its top edge at the origin: creased across its width, twisting, and torn ragged at the foot.
-function tornStrip(wide: number, long: number, r: () => number) {
-  const g = new T.PlaneGeometry(wide, long, 4, 6), p = g.attributes.position, seed = r() * 9
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) / wide, v = .5 - p.getY(i) / long
-    const torn = v > .99 ? (r() - .3) * long * .35 : 0
-    p.setXYZ(i, p.getX(i) * (1 - .35 * v + .12 * Math.sin(v * 9 + seed)), -v * long + torn, Math.sin(u * 11 + seed + v * 3) * wide * .22 * (.3 + v))
-  }
-  g.computeVertexNormals()
-  return g
-}
-
 // One jamb of the stair grille: blockwork under a skin of render with real holes broken through it, so the lip
 // of each break stands above what it shows. 'side' is -1 or 1, 'inner' the half width of the opening. Each hole
-// is [x, y, width, height].
-function renderedJamb(o: T.Group, side: number, inner: number, high: number, paint: Paint, holes: number[][], seed: number) {
+// is [x, y, width, height]. 'bleed' lists the heights of the frame lugs, whose rust has run down the render.
+function renderedJamb(o: T.Group, side: number, inner: number, high: number, paint: Paint, holes: number[][], seed: number, bleed: number[]) {
   const wide = .27, depth = .16, skin = .012, middle = side * (inner + wide / 2), r = random(seed)
   const core = depth - skin - .0006
   box(o, [middle - side * .006, high / 2, core / 2], [wide - .012, high, core], '#453d48')
@@ -777,6 +766,22 @@ function renderedJamb(o: T.Group, side: number, inner: number, high: number, pai
   const map = canvasMap(Math.round(wide * 900), Math.round(high * 900), c => {
     const W = c.canvas.width, H = c.canvas.height, q = random(seed + 1)
     paint(c, W, H, random(seed))
+    // Rust bleeds from under each lug: a stain at the head and thin wavering runs that fade out.
+    const b = random(seed + 2)
+    for (const y of bleed) {
+      const x = ((side * (inner + .038) - middle) / wide + .5) * W, top = (1 - (y - .014) / high) * H
+      const stain = c.createRadialGradient(x, top, 0, x, top, 16)
+      stain.addColorStop(0, 'rgba(128,62,30,.85)'); stain.addColorStop(1, 'rgba(128,62,30,0)')
+      c.fillStyle = stain; c.fillRect(x - 16, top - 16, 32, 32)
+      for (let n = 0; n < 7; n++) {
+        let px = x + (b() - .5) * 20, py = top
+        const long = 30 + b() * b() * 190, thick = 1.5 + b() * 5
+        for (let k = 0; k < 14; k++) {
+          c.strokeStyle = 'rgba(' + (n % 3 ? '112,52,26,' : '150,84,40,') + .6 * (1 - k / 14) + ')'; c.lineWidth = thick * (1 - k / 20)
+          c.beginPath(); c.moveTo(px, py); c.lineTo(px += (b() - .5) * 2.4, py += long / 14); c.stroke()
+        }
+      }
+    }
     // Cracks wander on from each break, thinning as they go.
     for (const [x, y, w, h] of holes) for (let n = 0; n < 4; n++) {
       let angle = n * Math.PI / 2 + .5 + q() * .6
@@ -880,34 +885,15 @@ function grilleBay(o: T.Group) {
   const veil = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
   veil.position.set(0, h / 2, .137); o.add(veil)
   // Rags and torn wrappings, knotted to the head rail and left to rot.
+  grilleRags(o, 245, -w * .34, w * .39, h - .034, plane + .019)
   const r = random(245)
-  const cloths = ['#b8b0a8', '#5c3c54', '#9c9490', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .06 + .04 * (i % 2) }))
-  for (let i = 0; i < 19; i++) {
-    const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .032 - r() * .03
-    const cloth = tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r)
-    cloth.rotateY((r() - .5) * .9).rotateZ((r() - .5) * .5)
-    // Where a fold would swing back through the bars it lies flat against them.
-    const points = cloth.attributes.position
-    for (let k = 0; k < points.count; k++) points.setZ(k, Math.max(points.getZ(k), (k % 5) * .0002))
-    cloth.computeVertexNormals()
-    const rag = new T.Mesh(cloth, cloths[i % 5])
-    rag.position.set(x, top, plane + .019 + (i % 3) * .0015); o.add(rag)
-    const size = .011 + r() * .008
-    const knot = new T.Mesh(new T.IcosahedronGeometry(size, 0), cloths[i % 5])
-    knot.position.set(x, top, plane + .0102 + size); knot.scale.y = .7; o.add(knot)
-  }
   wire(o, [[-.272, h - .05, plane + .0145], [-.1, h - .075, plane + .016], [.12, h - .04, plane + .0145], [.27, h - .09, plane + .0145]], .0035, '#1a141c')
   // Rendered jambs and a head close the sides of the well. Render has broken off the jambs at barrow height and
   // above, down to the block behind, and the frame lugs bleed rust down them.
   for (const x of [-1, 1]) renderedJamb(o, x, w / 2, h + .1,
     grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'),
-    x < 0 ? [[-.45, .42, .15, .34], [-.4, 1.58, .09, .15]] : [[.43, .9, .14, .24], [.43, .42, .15, .27]], 246 + x)
+    x < 0 ? [[-.45, .42, .15, .34], [-.4, 1.58, .09, .15]] : [[.43, .9, .14, .24], [.43, .42, .15, .27]], 246 + x, [.84, 1.4, h - .16])
   slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
-  // Render has broken off the jambs at barrow height and above, and the frame lugs bleed rust down them.
-  for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) {
-    const long = .14 + r() * .1
-    box(o, [s * (w / 2 + .038), y - .018 - long / 2, .1621], [.006 + r() * .008, long, .0008], '#4e2a22')
-  }
   // The drum stands round and whole, just clear of the jamb and the lugs behind it.
   const drumX = -w / 2 - .02, drumZ = .177 + drumSize.reach
   const drum = new T.Group()
