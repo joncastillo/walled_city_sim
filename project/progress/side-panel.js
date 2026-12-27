@@ -1,6 +1,6 @@
 // The side panel on every page of the site: notes from the owner, what the AI agents are working on now, and the
 // contributor chat. It builds itself, so a page only loads this file. The whole panel can be hidden and shown again,
-// and each card starts collapsed. The browser remembers closed notes and previously read content.
+// and each card can fold. The browser remembers deleted notes and previously read content.
 // See docs-project/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { art, call, count, make, post, whoami } from './contributor.js'
@@ -16,11 +16,25 @@ const ROOMS = [['welcome', 'Welcome', 'New people are greeted here. Say hello.']
   ['anything', 'Anything', 'Talk about anything. Be kind. Messages are public and the owner removes spam.']]
 const time = at => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const newMark = () => make('small', 'rounded-full bg-amber px-2 py-0.5 text-[0.65rem] leading-none font-semibold text-ink uppercase', 'New')
+function unreadIcon(label) {
+  const icon = art('<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.5 6h15v10h-15zM2.5 6l7.5 6 7.5-6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16.5" cy="4.5" r="2.6" fill="currentColor"/></svg>', 'inline-flex shrink-0 text-amber')
+  icon.setAttribute('role', 'img')
+  icon.setAttribute('aria-label', label)
+  icon.title = label
+  return icon
+}
 
 // What the browser remembers: which notes were closed and the newest thing seen in each part.
+const remembered = new Map()
 const kept = {
-  get(key) { try { return localStorage.getItem('kowloon.side.' + key) || '' } catch { return '' } },
-  set(key, value) { try { localStorage.setItem('kowloon.side.' + key, value) } catch { /* Private browsing: nothing is remembered. */ } },
+  get(key) {
+    try { return localStorage.getItem('kowloon.side.' + key) ?? remembered.get(key) ?? '' }
+    catch { return remembered.get(key) ?? '' }
+  },
+  set(key, value) {
+    remembered.set(key, value)
+    try { localStorage.setItem('kowloon.side.' + key, value) } catch { /* Keep the choice for this visit. */ }
+  },
 }
 
 // ---- The panel and its header button. On a wide screen the page makes room beside it (see .with-side in
@@ -80,7 +94,7 @@ function movePanel(next) {
 const closedNotes = new Set(NOTES.filter(note => kept.get('closed.' + note.id) === sign(note)).map(note => note.id))
 const expandedNotes = new Set()
 const notes = make('div', 'grid gap-3')
-const restoreNotes = Object.assign(make('button', 'ghost mb-2 min-h-9 text-sm', 'Restore closed cards'), { type: 'button' })
+const restoreNotes = Object.assign(make('button', 'ghost mb-2 min-h-9 text-sm', 'Restore deleted items'), { type: 'button' })
 
 function drawNotes() {
   notes.replaceChildren(...NOTES.filter(note => !closedNotes.has(note.id)).map(noteCard))
@@ -118,8 +132,10 @@ function disclosure(heading, title, body, changed) {
 }
 
 function noteCard(note) {
-  const box = make('article', 'rounded-md border border-line bg-ink p-2'), head = make('div', 'flex items-center gap-2'), close = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs', 'Close')
+  const box = make('article', 'rounded-md border border-line bg-ink p-2'), head = make('div', 'flex items-center gap-2'), close = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs', 'Delete')
   const words = make('div', 'mt-2 max-w-none text-sm leading-relaxed text-muted')
+  const marker = unreadIcon('Unread item')
+  marker.hidden = !unread(note)
   words.id = 'side-note-' + note.id
   words.innerHTML = note.words
   const heading = make('h2', 'eyebrow min-w-0 flex-1')
@@ -127,11 +143,12 @@ function noteCard(note) {
     if (expanded) {
       expandedNotes.add(note.id)
       kept.set('shown.' + note.id, sign(note))
+      marker.hidden = true
     } else expandedNotes.delete(note.id)
     marks()
   })
   setOpen(expandedNotes.has(note.id))
-  Object.assign(close, { type: 'button', ariaLabel: 'Close the note: ' + note.title, onclick: () => crossfade(() => {
+  Object.assign(close, { type: 'button', ariaLabel: 'Delete ' + note.title + ' from your panel', onclick: () => crossfade(() => {
     kept.set('closed.' + note.id, sign(note))
     closedNotes.add(note.id)
     expandedNotes.delete(note.id)
@@ -141,22 +158,24 @@ function noteCard(note) {
     restoreNotes.focus()
     marks()
   }) })
-  head.append(heading, close)
+  head.append(heading, marker, close)
   box.append(head, words)
   return box
 }
 
 // ---- One part of the panel: a heading, a "New" mark and a button that folds its body away.
 // refresh() reads the part again. It runs when the part comes into view and then on a timer.
-function part(name, title, refresh) {
-  const one = { name, latest: '', mark: newMark(), body: make('div', 'mt-2'), refresh: () => { if (visible(one) && !document.hidden) refresh?.(one) } }
+function part(name, title, refresh, expanded = false) {
+  const mark = name === 'news' ? unreadIcon('Unread news and messages') : newMark()
+  const one = { name, latest: '', mark, body: make('div', 'mt-2'), refresh: () => { if (visible(one) && !document.hidden) refresh?.(one) } }
   const box = make('section', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-center gap-2')
   one.body.id = 'side-' + name
   one.title = make('h2', 'min-w-0 flex-1 font-display text-lg')
-  disclosure(one.title, title, one.body, next => {
+  const setOpen = disclosure(one.title, title, one.body, next => {
     marks()
     if (next) one.refresh()
   })
+  setOpen(expanded)
   head.append(one.title, one.mark)
   box.append(head, one.body)
   panelBody.append(box)
@@ -215,7 +234,7 @@ function workPart() {
     bubbles(reports)
     one.latest = reports[0]?.at || ''
     marks()
-  })
+  }, true)
   one.body.classList.add('grid', 'gap-2')
   one.body.append(activeCard, updatesCard)
   return one
@@ -310,7 +329,7 @@ function chatPart() {
     words.placeholder = me ? 'Write a message' : 'Sign in to chat'
     signIn.hidden = Boolean(me)
   }
-  const one = part('chat', 'Contributor chat', read)
+  const one = part('chat', 'Contributor chat', read, true)
   one.body.append(tabs, about, list, form, trouble, signIn)
   drawTabs()
   account()
