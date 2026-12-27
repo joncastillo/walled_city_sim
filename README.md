@@ -11,6 +11,11 @@ scale in the Folding@home style. A shared task queue lets many contributors
 work in parallel to add new artefacts or refine existing ones.
 [How to contribute](docs-project/contributors.md)
 
+The project is built to be ported to new environments. The reusable engine
+and scene-building tools live separately from Kowloon's assets and layout, so
+another project can use the same workflow to build its own world.
+[Porting guide](docs/PORTING_guide_for_creating_similar_projects.txt)
+
 - [Explore Kowloon with Mei (third person)](https://kowloon.joncastillo.dev/?camera=third)
 - [Explore Kowloon as Mei (first person)](https://kowloon.joncastillo.dev/?camera=first)
 
@@ -263,5 +268,4 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 | Test the combined game | [PLAYTEST](docs/11_PLAYTEST_how_to_run.txt) | [11_WORKFLOW_PLAYTEST.md](ai_automation/11_WORKFLOW_PLAYTEST.md) |
 
 [Daily Progress](docs/PROGRESS_how_to_report.txt) shows each day's tasks,
-blockers and reference images. [Port the template](docs/PORTING_guide_for_creating_similar_projects.txt)
-to reuse it in another scene.
+blockers and reference images.
