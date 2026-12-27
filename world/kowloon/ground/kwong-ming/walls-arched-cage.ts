@@ -3,7 +3,7 @@ import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/painted'
 import { scan } from '../../../../materials/scans'
-import { clothCut, cutCloth, neckband, overLine, pegs, sagging, seams, sockCut, stripes, topCut, trousersCut, vestCut } from '../../../../components/household/rooftop-washing'
+import { clothCut, cottonFace, cutCloth, neckband, overLine, pegs, sagging, seams, sockCut, stripes, topCut, trousersCut, vestCut } from '../../../../components/household/rooftop-washing'
 import { plain } from '../../../../components/household/cloth/print'
 import { leafBlade, leafFinishes, sprig } from './walls-plants'
 
@@ -49,9 +49,9 @@ function household(o: T.Object3D, r: Random, x0: number, x1: number, y: number) 
 function plaster() {
   return canvasMap(1024, 704, c => {
     const r = random(4304), W = 1024, H = 704
-    c.fillStyle = '#4a4034'; c.fillRect(0, 0, W, H)
-    c.fillStyle = '#26382f'; c.fillRect(0, H * .56, W, H * .44)
-    c.fillStyle = '#6a2c1c'; c.fillRect(0, H * .555, W, 7)
+    c.fillStyle = '#8a8270'; c.fillRect(0, 0, W, H)
+    c.fillStyle = '#4a6456'; c.fillRect(0, H * .56, W, H * .44)
+    c.fillStyle = '#80402c'; c.fillRect(0, H * .555, W, 7)
     for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(220,208,180,.07)' : 'rgba(10,8,6,.1)'; c.fillRect(r() * W, r() * H, 2 + r() * 14, 1 + r() * 3) }
     for (let i = 0; i < 80; i++) {
       const x = r() * W, y = i < 50 ? H * (.75 + r() * .3) : r() * H * .5, s = 20 + r() * r() * 120, g = c.createRadialGradient(x, y, 0, x, y, s)
@@ -63,32 +63,78 @@ function plaster() {
     for (let i = 0; i < 46; i++) {
       const x = r() * W, y = r() * H, s = 4 + r() * r() * 30
       const edge = Array.from({ length: 11 }, (_, k) => [x + Math.cos(k / 11 * 6.28) * s * (.5 + r()), y + Math.sin(k / 11 * 6.28) * s * (.35 + r() * .5)])
-      for (const [dy, tone] of [[2, 'rgba(180,164,130,.6)'], [0, '#2c261e']] as const) { c.fillStyle = tone; c.beginPath(); for (const [px, py] of edge) c.lineTo(px, py + dy); c.fill() }
+      for (const [dy, tone] of [[2, 'rgba(196,186,160,.55)'], [0, '#6c624e']] as const) { c.fillStyle = tone; c.beginPath(); for (const [px, py] of edge) c.lineTo(px, py + dy); c.fill() }
     }
-    c.strokeStyle = 'rgba(8,6,4,.7)'; c.lineWidth = 1.2
+    c.strokeStyle = 'rgba(30,24,16,.55)'; c.lineWidth = 1.1
     for (let i = 0; i < 14; i++) { let x = r() * W, y = r() * H; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 14; k++) c.lineTo(x += (r() - .5) * 26, y += r() * 16); c.stroke() }
   })
 }
 
-// Old boards: long grain, knots, a damp tide at the foot and rust bled from the two rows of nails.
+// Salvaged boards gone grey: wandering grain, splits, the remains of old paint, a damp foot and rust under the
+// nails. The canvas covers the board from y 0 at its foot to TALL at its head.
+const TALL = .7, NAILS = [.14, .42]
 function board(seed: number) {
-  const map = canvasMap(64, 384, c => {
-    const r = random(seed)
-    c.fillStyle = ['#c8a878', '#b89c70', '#d0b488', '#a89068'][seed % 4]; c.fillRect(0, 0, 64, 384)
-    for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? 'rgba(70,44,22,.28)' : 'rgba(240,222,184,.2)'; c.fillRect(r() * 64, r() * 384, 1 + r(), 30 + r() * 160) }
-    for (let i = 0; i < 2; i++) { const x = 10 + r() * 44, y = 60 + r() * 260; c.fillStyle = 'rgba(54,30,14,.75)'; c.beginPath(); c.ellipse(x, y, 3 + r() * 4, 6 + r() * 6, 0, 0, 7); c.fill() }
-    const tide = c.createLinearGradient(0, 384, 0, 250 + r() * 50)
-    tide.addColorStop(0, 'rgba(34,28,16,.85)'); tide.addColorStop(.7, 'rgba(60,46,26,.35)'); tide.addColorStop(1, 'rgba(60,46,26,0)')
-    c.fillStyle = tide; c.fillRect(0, 200, 64, 184)
-    for (const y of [96, 320]) { const run = c.createLinearGradient(0, y, 0, y + 60); run.addColorStop(0, 'rgba(100,44,14,.7)'); run.addColorStop(1, 'rgba(100,44,14,0)'); c.fillStyle = run; c.fillRect(30, y, 4 + r() * 3, 60) }
+  const map = canvasMap(128, 768, c => {
+    const r = random(seed), row = (y: number) => (1 - y / TALL) * 768
+    c.fillStyle = ['#7c6a54', '#6e6254', '#8a7458', '#5e5042', '#7a7064', '#806448'][seed % 6]; c.fillRect(0, 0, 128, 768)
+    for (let i = 0; i < 150; i++) {
+      let x = r() * 128, y = r() * 768
+      c.strokeStyle = i % 4 ? 'rgba(42,30,20,' + (.12 + r() * .3) + ')' : 'rgba(198,184,160,' + (.1 + r() * .2) + ')'
+      c.lineWidth = .6 + r() * 1.8; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 8; k++) c.lineTo(x += (r() - .5) * 4, y += 6 + r() * 30)
+      c.stroke()
+    }
+    // One knot with the grain bent round it.
+    if (seed % 3) {
+      const x = 30 + r() * 68, y = 100 + r() * 500
+      for (let k = 4; k >= 0; k--) { c.strokeStyle = 'rgba(46,30,18,.45)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y, 5 + k * 4, 9 + k * 11, .08, 0, 7); c.stroke() }
+      c.fillStyle = '#33241a'; c.beginPath(); c.ellipse(x, y, 5, 10, .1, 0, 7); c.fill()
+    }
+    // What is left of an earlier coat, peeled in long ragged islands.
+    if (seed % 2) for (let i = 0; i < 260; i++) {
+      const x = 64 + (r() - .5) * r() * 150, y = 120 + r() * r() * 420
+      c.fillStyle = seed % 4 === 1 ? 'rgba(92,122,108,.75)' : 'rgba(150,140,118,.65)'
+      c.beginPath(); c.ellipse(x, y, 1 + r() * 4, 2 + r() * 14, (r() - .5) * .2, 0, 7); c.fill()
+    }
+    for (let i = 0; i < 4; i++) {
+      let x = 8 + r() * 112, y = i < 2 ? 0 : 768 - r() * 160
+      c.strokeStyle = 'rgba(18,12,8,.85)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 6; k++) c.lineTo(x += (r() - .5) * 5, y += 8 + r() * 18)
+      c.stroke()
+    }
+    const tide = c.createLinearGradient(0, 768, 0, row(.2 + r() * .08))
+    tide.addColorStop(0, 'rgba(22,22,14,.92)'); tide.addColorStop(.6, 'rgba(40,36,24,.5)'); tide.addColorStop(1, 'rgba(50,42,28,0)')
+    c.fillStyle = tide; c.fillRect(0, row(.3), 128, 768 - row(.3))
+    for (let i = 0; i < 1100; i++) { const up = r() < .5 ? r() * r() * 220 : r() * 768; c.fillStyle = i % 3 ? 'rgba(20,16,10,.22)' : 'rgba(176,168,144,.14)'; c.fillRect(r() * 128, 768 - up, 1 + r(), 1 + r() * 5) }
+    for (const y of NAILS) {
+      const run = c.createLinearGradient(0, row(y), 0, row(y) + 110)
+      run.addColorStop(0, 'rgba(96,42,14,.8)'); run.addColorStop(1, 'rgba(96,42,14,0)')
+      c.fillStyle = run; c.fillRect(58 + r() * 8, row(y), 4 + r() * 6, 110)
+    }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .94, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .05 })
+}
+
+// One board sawn and split by hand: a slanting or broken head, a rotted foot and eased edges.
+function plank(o: T.Object3D, r: Random, wide: number, high: number, at: XYZ, m: T.Material) {
+  const w = wide / 2, foot = () => r() * r() * .05
+  const head = r() < .3
+    ? [[w, high - r() * .02], [w * .35, high], [w * .1, high - .03 - r() * .05], [-w * .3, high - .012], [-w, high - r() * .015]]
+    : [[w, high - r() * .018], [-w, high - r() * .018]]
+  const outline = [[-w, foot()], [-w * .4, foot()], [w * .15, foot()], [w * .6, foot()], [w, foot()], ...head].map(([x, y]) => new T.Vector2(x, y))
+  const geometry = new T.ExtrudeGeometry(new T.Shape(outline), { depth: .013, steps: 1, bevelThickness: .0025, bevelSize: .0025, bevelOffset: -.0025, bevelSegments: 1 })
+  const p = geometry.attributes.position, uv = geometry.attributes.uv
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / wide + .5 + p.getZ(i) * 4, p.getY(i) / TALL)
+  geometry.translate(0, 0, -.0065)
+  const mesh = new T.Mesh(geometry, m)
+  mesh.position.set(...at); o.add(mesh)
+  return mesh
 }
 
 // The wall of the room behind the bars, with its window, door, lining, cupboard and hung things.
 function room(o: T.Object3D, r: Random) {
   const map = plaster()
-  const back = new T.Mesh(new T.PlaneGeometry(W, 2.06), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, roughness: 1 }))
+  const back = new T.Mesh(new T.PlaneGeometry(W, 2.06), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, roughness: 1, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .06 }))
   back.position.set(0, 1.07, .012); o.add(back)
   const timber = painted('teal', '#6a9a8a', .7), iron = made('#2c2620', .6, .6)
 
@@ -139,14 +185,31 @@ function room(o: T.Object3D, r: Random) {
     for (const h of [.04, .15]) ring(o, [x, y + h, D - .09], rad, .003, enamel[i]).rotation.x = Math.PI / 2
   }
 
-  // The lining boards along the foot, nailed to a batten.
+  // The lining boards along the foot, nailed to a batten: odd widths, open joints, none quite upright.
   const boards = [0, 1, 2, 3, 4, 5].map(k => board(4310 + k))
   box(o, [-.224, .42, D - .11], [1.9, .05, .014], '#3a2a1c')
-  for (let i = 0; i < 17; i++) {
-    const h = .5 + (i > 8 && i < 13 ? .1 : 0) + r() * .05, x = -1.12 + i * .112, z = D - .09 + r() * .008
-    box(o, [x, h / 2 + .045, z], [.102 + r() * .007, h, .018], boards[Math.floor(r() * 6)]).rotation.z = (r() - .5) * .012
-    for (const y of [.14, .42]) rod(o, [x + (r() - .5) * .02, y, z + .009], [x, y, z + .014], .0055, '#4a3424', 6)
+  const nail = made('#3c2418', .6, .6)
+  for (let x = -1.17, i = 0; x < .66; i++) {
+    const wide = Math.min(.722 - x, .066 + r() * .062), h = .46 + (x > -.2 && x < .3 ? .1 : 0) + r() * .11
+    const mid = x + wide / 2, z = D - .088 + r() * .006
+    plank(o, r, wide, h, [mid, .046, z], boards[(i * 5 + Math.floor(r() * 2)) % 6]).rotation.z = (r() - .5) * .008
+    for (const y of NAILS) {
+      const px = mid + (r() - .5) * .022, py = y + .046 + (r() - .5) * .012
+      rod(o, [px, py, z + .0095], [px, py, z + .0125], .0055, nail, 7)
+    }
+    x += wide + .006 + r() * r() * .012
   }
+  // A flattened tin nailed over a gap, rusting from its edges.
+  const tin = new T.MeshStandardMaterial({ ...scan('rusty_metal_02'), color: '#8c8478', roughness: .7, metalness: .35 })
+  const patch = new T.PlaneGeometry(.19, .15, 10, 8), pp = patch.attributes.position
+  for (let i = 0; i < pp.count; i++) {
+    const px = pp.getX(i), py = pp.getY(i)
+    pp.setXYZ(i, px, py, .0022 * Math.sin(px * 70 + py * 25) + .0015 * Math.sin(py * 110))
+  }
+  patch.computeVertexNormals()
+  const mended = new T.Mesh(patch, tin)
+  mended.position.set(-.62, .27, D - .066); mended.rotation.z = .07; o.add(mended)
+  for (const [px, py] of [[-.7, .325], [-.54, .335], [-.7, .205], [-.54, .215]]) rod(o, [px, py, D - .064], [px, py, D - .0605], .005, nail, 7)
 
   // Shelves on iron brackets.
   const wood = painted('sacking', '#6a5038', .5)
@@ -194,20 +257,36 @@ function room(o: T.Object3D, r: Random) {
   rod(o, [.57, 1.45, .04], [.57, 1.465, .056], .006, '#c8c0a8', 8)
 }
 
+// A thin bath towel washed for years: two woven bands near each end, yellowed, its pile rubbed flat in places.
+function towel() {
+  return canvasMap(256, 600, c => {
+    const r = random(4328)
+    c.fillStyle = '#c4b494'; c.fillRect(0, 0, 256, 600)
+    for (const y of [58, 80, 510, 532]) { c.fillStyle = '#8a5a4a'; c.fillRect(0, y, 256, 9) }
+    for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(255,246,224,.2)' : 'rgba(84,64,40,.17)'; c.fillRect(r() * 256, r() * 600, 2, 2) }
+    for (let i = 0; i < 24; i++) {
+      const x = r() * 256, y = r() * 600, s = 14 + r() * 56, g = c.createRadialGradient(x, y, 0, x, y, s)
+      g.addColorStop(0, i % 3 ? 'rgba(116,88,44,.2)' : 'rgba(240,232,212,.24)'); g.addColorStop(1, 'rgba(128,100,60,0)')
+      c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2)
+    }
+  })
+}
+
 // Washing on a bamboo pole tied up to the side rails: each piece cut to its own outline and hung in folds.
 function washing(o: T.Object3D) {
+  const hung = { crease: .028, passes: 4 }
   const z = .4, west = -1.5, east = 1.5, line = sagging(west, east, 1.7, .022)
   wire(o, Array.from({ length: 13 }, (_, i): XYZ => { const x = west + (east - west) * i / 12; return [x, line(x), z] }), .0095, painted('sacking', '#a88a48', .2))
   for (const x of [-1.2, -.4, .3, 1.1]) ring(o, [x, line(x), z], .0105, .0022, made('#5a4424', .8)).rotation.y = Math.PI / 2
   for (const x of [west, east]) wire(o, [[x, 2.066, z], [x * 1.002, 1.85, z], [x, line(x) + .008, z]], .004, '#6a665c')
   const hang = { line, z: z + .004 }
-  cutCloth(o, hang, -1.22, topCut(.46, .62), '#c4948a', 4321, neckband(.46, .62, '#8a5a54'))
-  cutCloth(o, hang, -.76, trousersCut(.3, .76), '#4a5468', 4322, seams(.3, .76, '#1c2030aa'))
-  cutCloth(o, hang, -.51, sockCut(.24, 1), '#b8b0a0', 4323)
-  cutCloth(o, hang, -.35, sockCut(.25, -1), '#b8b0a0', 4324)
-  cutCloth(o, hang, .7, vestCut(.3, .54), '#d8d4c6', 4325, neckband(.3, .54, '#a8a498'))
-  cutCloth(o, hang, 1.32, clothCut(.25, .6), '#b47c70', 4326, stripes(['#e0d0b8', '#7a3428'], .44, .05, .018))
-  overLine(o, { line, z }, 1.01, .29, .68, plain('#c8b898'), 4327, { flap: .3, fold: .03, breeze: .012 })
+  cutCloth(o, hang, -1.22, topCut(.46, .62), '#c4948a', 4321, neckband(.46, .62, '#8a5a54'), hung)
+  cutCloth(o, hang, -.76, trousersCut(.3, .76), '#4a5468', 4322, seams(.3, .76, '#1c2030aa'), hung)
+  cutCloth(o, hang, -.51, sockCut(.24, 1), '#b8b0a0', 4323, undefined, { crease: .006 })
+  cutCloth(o, hang, -.35, sockCut(.25, -1), '#b8b0a0', 4324, undefined, { crease: .006 })
+  cutCloth(o, hang, .7, vestCut(.3, .54), '#d8d4c6', 4325, neckband(.3, .54, '#a8a498'), hung)
+  cutCloth(o, hang, 1.32, clothCut(.25, .6), '#b47c70', 4326, stripes(['#e0d0b8', '#7a3428'], .44, .05, .018), hung)
+  overLine(o, { line, z }, 1.01, .29, .68, cottonFace(towel()), 4327, { flap: .3, fold: .065, breeze: .012 })
   pegs(o, line, z, [-1.31, -1.13, -.87, -.65, -.51, -.35, .62, .78, 1.24, 1.4])
 }
 
