@@ -2,13 +2,13 @@
   isolation: isolate;
 }
 
+/* ImageGen concept illustration of a Kowloon alley at night. */
 .banners::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(rgb(16 12 10 / 58%), rgb(16 12 10 / 58%)),
-    url('./welcome-banners.webp') center / cover no-repeat #101010;
+  background: url('./kowloon-night-alley.webp') center / cover no-repeat #101010;
 }
 
 .site-panel, .site-card {

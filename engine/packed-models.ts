@@ -51,11 +51,14 @@ export const plainModel = async (data: ArrayBuffer) => isPacked(data) ? unpack(d
 // Milliseconds before each new try of a download. A phone can be offline for a moment, and most callers keep what they
 // were first given, so a failure they are told of stays until the page is loaded again.
 const waits = [1000, 3000, 6000]
+// The browser may keep the answer "not found" for a year, like the files themselves (public/_headers): one visit while a
+// release is being uploaded is enough. So each new try asks under a new address.
+const afresh = (url: string) => /^(data|blob):/.test(url) ? url : url + (url.includes('?') ? '&' : '?') + 'again=' + Date.now().toString(36)
 
 export class GLTFLoader extends PlainLoader {
   override load(...[url, onLoad, onProgress, onError]: Parameters<PlainLoader['load']>) {
     let arrived = false, tries = 0
-    const attempt = () => super.load(url, model => { arrived = true; onLoad(model) }, onProgress, error => {
+    const attempt = () => super.load(tries ? afresh(url) : url, model => { arrived = true; onLoad(model) }, onProgress, error => {
       // An error after its arrival comes from the caller.
       if (arrived || tries >= waits.length) return onError?.(error)
       setTimeout(attempt, waits[tries++])

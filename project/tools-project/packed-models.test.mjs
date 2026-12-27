@@ -39,6 +39,17 @@ test('a download that fails is tried again before anyone hears of it', async t =
   assert.ok(scene.children.length)
 })
 
+test('a browser that remembers a file as missing gets it on the next try', async t => {
+  const real = globalThis.fetch
+  t.after(() => { globalThis.fetch = real; delete globalThis.ProgressEvent; delete globalThis.self })
+  globalThis.self ??= globalThis
+  globalThis.ProgressEvent ??= class extends Event {}
+  const address = 'http://localhost/pads.glb'
+  globalThis.fetch = async asked => new URL(asked.url).search ? new Response(plain) : new Response('', { status: 404 })
+  const { scene } = await new GLTFLoader().loadAsync(address)
+  assert.ok(scene.children.length)
+})
+
 test('a packed model is read the same as a plain one, and its body is not copied again', async t => {
   t.after(() => { delete globalThis.self })
   globalThis.self ??= globalThis
