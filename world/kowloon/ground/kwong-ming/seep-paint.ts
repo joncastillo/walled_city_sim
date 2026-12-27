@@ -11,9 +11,6 @@ const BLOOMS = [[1.7, -1, .22], [1.45, 1, .14], [1.08, 1, .36], [.86, -1, .28], 
 // Where the limewash has let go: middle, half width and half height.
 const BALD = [[-.05, 1.54, .048, .085], [.066, 1.02, .034, .06], [-.072, .66, .062, .11], [.032, .46, .03, .045]] as const
 
-// Cracks in the render that the water has found: top, foot, x at each end and a seed for the wander.
-const CRACKS = [[2.17, 1.68, .022, .125, 41], [1.52, 1.17, -.072, -.15, 57], [.93, .63, .05, .112, 73]] as const
-
 type Colour = readonly [number, number, number]
 const { clamp, lerp, smoothstep } = T.MathUtils
 
@@ -78,12 +75,10 @@ export function paintSeep(): Sheet {
 
   for (let row = 0; row < H; row++) {
     const y = (1 - (row + .5) / H) * TOP
-    // The water does not fall plumb: below the stub its course wanders across the face.
-    const drift = (noise(y * 3.1, 4.2) - .5) * .085 * smoothstep(STUB - y, .08, .55)
     const here = runs.filter(run => y <= run.from && y >= run.to - .012).map(run => {
       const gone = (run.from - y) / (run.from - run.to)
       return { ...run,
-        at: run.x + drift + (noise(y * 5, run.id) - .5) * .018 + (noise(y * 43, run.id + 5) - .5) * .005,
+        at: run.x + (noise(y * 5, run.id) - .5) * .018 + (noise(y * 43, run.id + 5) - .5) * .005,
         half: run.wide * (1 - .65 * clamp(gone, 0, 1)) * (.6 + .8 * noise(y * 26, run.id + 9)),
         fade: run.strength * smoothstep(run.from - y, 0, .05) * (1.3 * smoothstep(noise(y * 11, run.id + 2), .12, .85)),
         // The bead of dirt it dried to at its end.
@@ -93,10 +88,8 @@ export function paintSeep(): Sheet {
     const edges = [reach(y, -1), reach(y, 1)]
     for (let col = 0; col < W; col++) {
       const x = ((col + .5) / W - .5) * WIDE, i = row * W + col
-      // Across from the middle of the water's course at this height.
-      const from = x - drift, edge = edges[from < 0 ? 0 : 1]
       // Dry wall well clear of the water stays unpainted, which saves half the work.
-      if (Math.abs(from) - edge > .11 && y > .4) {
+      if (Math.abs(x) - edges[x < 0 ? 0 : 1] > .11 && y > .4) {
         gloss.set([230, 230, 230, 255], i * 4)
         continue
       }
@@ -112,7 +105,7 @@ export function paintSeep(): Sheet {
       const coarse = fbm(x * 24, y * 15), fine = fbm(x * 90, y * 70), grain = noise(x * 520, y * 520)
       // How far inside the damp this point lies; negative outside. Water halts unevenly in the pores.
       const above = Math.max(0, y - STUB + .015)
-      const column = edge - Math.abs(from) +(coarse - .5) * .085 + (fine - .5) * .024 - above * 1.4
+      const column = edges[x < 0 ? 0 : 1] - Math.abs(x) + (coarse - .5) * .085 + (fine - .5) * .024 - above * 1.4
         // Big soft lobes, where porous patches of the render drank more than the rest.
         + (fbm(x * 9 + 71, y * 6.5) - .5) * .13 * smoothstep(STUB - y, .05, .5)
       // Damp rising from the paving, spreading the foot of the stain well past the run.
@@ -125,7 +118,7 @@ export function paintSeep(): Sheet {
       over([128, 101, 56], smoothstep(e, -.05, -.012) * (.08 + .16 * fbm(x * 13 + 40, y * 9)))
       const soak = smoothstep(e, -.006, .012)
       if (soak > 0) {
-        const core = Math.exp(-((from / (.03 + .03 * coarse)) ** 2))
+        const core = Math.exp(-((x / (.03 + .03 * coarse)) ** 2))
         const blotch = fbm(x * 31 + 9, y * 8)
         over([36, 35, 26], soak * clamp(.14 + .34 * blotch + .2 * core + .1 * smoothstep(e, .01, .07), 0, .72))
         rough = lerp(rough, clamp(.88 - .42 * core - .32 * smoothstep(blotch, .48, .72), .42, .9), soak)
@@ -153,19 +146,6 @@ export function paintSeep(): Sheet {
         over([156, 144, 115], smoothstep(pd, -.14, -.02) * (.2 + .45 * fine))
         high = near * .0021
         rough = lerp(rough, .92, near)
-      }
-
-      // Cracked render: a dark fissure with broken lips, damp bleeding out of it and lime weeping along one side.
-      for (const [top, foot, x0, x1, seed] of CRACKS) {
-        if (y > top || y < foot) continue
-        const along = (top - y) / (top - foot)
-        const off = x - lerp(x0, x1, along) - (noise(y * 38, seed) - .5) * .017 - (noise(y * 140, seed + 3) - .5) * .005
-        if (Math.abs(off) > .03) continue
-        const open = Math.min(1, along * 6, (1 - along) * 2.5)
-        over([40, 34, 22], Math.exp(-((off / .012) ** 2)) * open * .3 * (.4 + coarse))
-        over([156, 144, 115], Math.exp(-(((off + .0036) / .002) ** 2)) * open * .6 * fine)
-        over([14, 11, 7], Math.exp(-((off / (.0009 + .0012 * open * fine)) ** 2)) * open * .9)
-        high += Math.exp(-(((Math.abs(off) - .0034) / .002) ** 2)) * open * .0009
       }
 
       // Threads of water, rust and lime down the face.
@@ -202,7 +182,7 @@ export function paintSeep(): Sheet {
       // Salt blooms where the edge dries out: a furred crust in broken patches, never a whole line.
       let bloom = 0
       for (const [by, side, long] of BLOOMS) {
-        if (from * side < 0 || Math.abs(y - by) > long) continue
+        if (x * side < 0 || Math.abs(y - by) > long) continue
         const along = 1 - smoothstep(Math.abs(y - by) / long, .2, .72)
         bloom = Math.max(bloom, along * Math.exp(-(((e + .002) / .021) ** 2)))
       }
