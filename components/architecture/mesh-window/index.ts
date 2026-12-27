@@ -42,7 +42,8 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
     }
     for (let i = 0; i < 120; i++) {
       const x = i % 2 ? q() * 512 : [0, 150, 300, 318, 512][i % 5] + (q() - .5) * 22, y = 512 - q() * q() * 512, R = 1.5 + q() * q() * q() * 16
-      for (const [fill, k] of [['rgba(154,158,124,.8)', 1.45], [i % 3 ? '#54301a' : '#6c4a2a', 1]] as const) {
+      // On the lane window, seen from arm's length, the primer shows only as a thin dull lip.
+      for (const [fill, k] of [[stair ? 'rgba(122,126,98,.4)' : 'rgba(154,158,124,.8)', stair ? 1.22 : 1.45], [i % 3 ? '#54301a' : '#6c4a2a', 1]] as const) {
         c.fillStyle = fill; c.beginPath()
         for (let a = 0; a < 10; a++) { const d = R * k * (.5 + q() * .8); c.lineTo(x + Math.cos(a * .63) * d, y + Math.sin(a * .63) * d) }
         c.fill()
@@ -110,7 +111,11 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   for (const y of [0, height * .27, mid, high, height]) slab(0, y, .014, width + .03, .03, .042, frame)
   // Head hood and the loose lath leaning from it.
   slab(0, height + .05, .06, width + .12, .045, .13, paint(seed + 3, '#8e8d7e', 256, 32))
-  tube([[left + width * .17, height + .04, .08], [left + width * .28, high + .02, .05]], .017, '#d2cfbd')
+  if (stair) leaningLath(o, [left + width * .17, height + .012, .07], [left + width * .28, high + .024, .0405], paint(seed + 7, '#8a7a5e', 64, 256, 1.6, (c, q) => {
+    // Grain along the lath, and the ghost of old whitewash.
+    for (let i = 0; i < 70; i++) { c.fillStyle = i % 4 ? `rgba(52,36,20,${.2 + q() * .4})` : 'rgba(216,208,184,.45)'; c.fillRect(q() * 64, q() * 256, .5 + q() * 1.5, 20 + q() * 120) }
+  }))
+  else tube([[left + width * .17, height + .04, .08], [left + width * .28, high + .02, .05]], .017, '#d2cfbd')
   // Moss and dirt caught along the rails.
   const moss = new T.MeshStandardMaterial({ color: '#3c4228', roughness: 1 })
   for (let i = 0; i < 420; i++) {
@@ -141,9 +146,11 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   const px = left - .17
   tube([[px - .1, height + .3, .05], [px + .07, height + .08, .07], [px + .08, height - .12, .07], [px + .07, height * .62, .06], [px, height * .42, .05], [px - .005, -.3, .05]], .017, '#b7b6aa')
   for (const y of [height - .1, .1]) slab(px + (y > .5 ? .08 : 0), y, .05, .055, .022, .05, frame)
-  tube([[px + .01, -.07, .04], [px + .3, -.1, .045], [left + width * .3, -.075, .03], [split, -.13, .04], [width / 2 + .05, -.1, .03]], .008, '#6a6844')
+  const slack = [[px + .01, -.07, .04], [px + .3, -.1, .045], [left + width * .3, -.075, .03], [split, -.13, .04], [width / 2 + .05, -.1, .03]]
+  tube(slack, .008, stair ? '#3f3d34' : '#6a6844')
   // Cobweb and grime hang in short threads all along the slack cable.
-  for (let i = 0; i < 70; i++) {
+  if (stair) cableFluff(o, slack, .008, seed + 8)
+  else for (let i = 0; i < 70; i++) {
     const k = r(), x = px + .3 + (width / 2 + .05 - px - .3) * k, y = -.1 + Math.sin(k * 6) * .022
     tube([[x, y, .05], [x + (r() - .5) * .03, y - .006 - r() * .03, .048]], .0012 + r() * .002, '#4a4a2e')
   }
@@ -151,6 +158,48 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   const stone = paint(seed + 5, '#cfccbd', 256, 64)
   slab(0, -.035, .01, width + .1, .05, .05, stone)
   slab(left - .035, height / 2, .004, .04, height + .05, .035, stone)
+}
+
+// A thin sawn lath, split at its ends, with its two nail holes.
+function leaningLath(o: T.Object3D, top: [number, number, number], foot: [number, number, number], wood: T.Material) {
+  const a = new T.Vector3(...top), b = new T.Vector3(...foot), long = a.distanceTo(b)
+  const geometry = new T.BoxGeometry(.026, long, .009, 4, 1, 1)
+  const at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const end = Math.sign(at.getY(i))
+    at.setY(i, at.getY(i) + end * Math.sin(at.getX(i) * 610 + end * 2) * .009)
+  }
+  geometry.computeVertexNormals()
+  const lath = new T.Mesh(geometry, wood)
+  lath.position.copy(a).add(b).multiplyScalar(.5)
+  lath.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), a.sub(b).normalize())
+  const hole = new T.MeshStandardMaterial({ color: '#1c130a', roughness: 1 })
+  for (const s of [-1, 1]) {
+    const nail = new T.Mesh(new T.CylinderGeometry(.0028, .0028, .001, 8).rotateX(Math.PI / 2), hole)
+    nail.position.set(.002 * s, s * (long / 2 - .03), .0052)
+    lath.add(nail)
+  }
+  o.add(lath)
+}
+
+// Greasy cobweb on a cable: fine hairs, gathered thickly in a few places, and loops of web slung between them.
+// Every thread starts on the cable's own underside.
+function cableFluff(o: T.Object3D, cable: number[][], radius: number, seed: number) {
+  const r = random(seed)
+  const web = new T.MeshStandardMaterial({ color: '#5c584a', roughness: 1 })
+  const run = new T.CatmullRomCurve3(cable.map(p => new T.Vector3(...p)), false, 'catmullrom', .2)
+  const under = (t: number) => run.getPointAt(Math.min(1, Math.max(0, t))).add(new T.Vector3(0, -radius * .8, 0))
+  const by = (from: T.Vector3, x: number, y: number) => from.clone().add(new T.Vector3(x, y, 0))
+  const hair = (points: T.Vector3[], thick: number) => o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 8, thick, 4), web))
+  const clumps = Array.from({ length: 6 }, () => .25 + r() * .72)
+  for (let i = 0; i < 90; i++) {
+    const from = under(clumps[i % 6] + (r() - .5) * r() * .1), long = .004 + r() * r() * .045, drift = (r() - .5) * .016
+    hair([from, by(from, drift * .3, -long * .6), by(from, drift, -long)], .00025 + r() * r() * .0007)
+  }
+  for (let i = 0; i < 7; i++) {
+    const t = .25 + r() * .6, from = under(t), to = under(t + .05 + r() * .1), sag = .012 + r() * .03
+    hair([from, by(from.clone().lerp(to, .5), 0, -sag), to], .0003)
+  }
 }
 
 // The house committee's notice, written out by hand with a brush pen: no two characters sit quite alike, the

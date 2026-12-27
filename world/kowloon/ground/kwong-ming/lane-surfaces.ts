@@ -54,9 +54,12 @@ function grime(base: string, seed: number, spots = 'rgba(40,30,20,.35)', pale = 
   }
 }
 
-function plate(o: T.Group, w: number, h: number, x: number, y: number, z: number, paint: Paint, seed = 1, rough = .85) {
-  const map = canvasMap(Math.max(64, Math.round(w * 420)), Math.max(64, Math.round(h * 420)), c =>
-    paint(c, c.canvas.width, c.canvas.height, random(seed)))
+// `fine` paints the same picture with that many times as many pixels, for a surface seen from arm's length.
+function plate(o: T.Group, w: number, h: number, x: number, y: number, z: number, paint: Paint, seed = 1, rough = .85, fine = 1) {
+  const map = canvasMap(Math.max(64, Math.round(w * 420 * fine)), Math.max(64, Math.round(h * 420 * fine)), c => {
+    c.scale(fine, fine)
+    paint(c, c.canvas.width / fine, c.canvas.height / fine, random(seed))
+  })
   const m = new T.Mesh(new T.PlaneGeometry(w, h),
     new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: rough, alphaTest: .4 }))
   m.position.set(x, y, z)
@@ -220,7 +223,10 @@ function stairWindow(o: T.Group) {
       for (let k = 0; k < 9; k++) c.lineTo(x += (dx + (r() - .5) * .014) * w, y += (dy + (r() - .5) * .012) * h)
       c.stroke()
     }
-  })
+    // Sand in the render shows through the thin wash, and the brush has left its strokes in it.
+    for (let i = 0; i < 14000; i++) { c.fillStyle = i % 2 ? 'rgba(60,54,40,' + (.06 + r() * .22) + ')' : 'rgba(255,253,240,' + (.15 + r() * .35) + ')'; c.fillRect(r() * w, r() * h, .5 + r(), .5 + r()) }
+    for (let i = 0; i < 260; i++) { c.fillStyle = i % 2 ? 'rgba(90,82,60,.07)' : 'rgba(255,253,244,.16)'; c.fillRect(r() * w, r() * h, 1 + r() * 2, 14 + r() * 46) }
+  }, 1, .9, 2)
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
   meshWindow(window, { width: .72, height: 1.18, fixings: true, stair: true })
@@ -241,7 +247,7 @@ function stairWindow(o: T.Group) {
   }
   // Below the sill the limewash has dropped off the wet foot of the wall, showing grey render.
   for (const [x, y, wide, tall, seed] of [[.16, .4, .36, .24, 507], [.43, .24, .17, .2, 508], [.47, 2.06, .14, .11, 509]]) {
-    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474', y)
+    const fallen = patch('stairplaster', wide, tall, seed, '#b7b0a0', y)
     fallen.position.set(x, y, .006)
     o.add(fallen)
   }
@@ -250,11 +256,14 @@ function stairWindow(o: T.Group) {
   // Coarse sacking and a mustard cloth, bunched on a red iron hook. They hang clear of the conduit and its
   // clips, and ride out over the drain pipe where they cross it.
   const hung = o.children.length
+  const nail: [number, number] = [-.64, 1.43]
   drapedSacking(o, [
-    { at: [-.455, 1.508, .07], wide: .4, long: .96, tone: '#9a8052', gather: .12, hitch: [0, .42, -.6, 1.2], hessian: true },
-    { at: [-.43, 1.498, .088], wide: .26, long: .76, tone: '#827e73', gather: .07, hitch: [1, .3, -.375, 1.37] },
-    { at: [-.47, 1.49, .104], wide: .34, long: .6, tone: '#a8905e', gather: .08, hitch: [1, .8, -.35, 1.17] },
-    { at: [-.45, 1.484, .122], wide: .22, long: .44, tone: '#96722f', gather: .06, hitch: [0, .65, -.53, 1.23], hessian: true },
+    // A sack with its left edge hauled back up to the hook and a grey cloth behind; over them a second sack and
+    // a short mustard rag, each slung from the hook to a nail beside it, so their folds hang in loops.
+    { at: [-.455, 1.508, .07], wide: .46, long: 1, tone: '#9a8052', gather: .13, hitch: [0, .66, -.5, 1.44], hessian: true },
+    { at: [-.43, 1.498, .088], wide: .3, long: .74, tone: '#827e73', gather: .09, hitch: [1, .6, -.43, 1.45] },
+    { at: [-.43, 1.49, .104], wide: .34, long: .5, tone: '#a8905e', gather: .1, swag: nail, hessian: true },
+    { at: [-.44, 1.478, .124], wide: .24, long: .36, tone: '#96722f', gather: .06, hitch: [0, .7, -.625, 1.432] },
   ], (x, y) => {
     // The drain pipe runs down at x = -.31 below the window's head, then cranks to the right.
     const pipe = y < 1.18 ? -.312 : y < 1.42 ? -.312 + (y - 1.18) / .24 * .072 : -.236
@@ -265,6 +274,10 @@ function stairWindow(o: T.Group) {
   const bare = new T.MeshStandardMaterial({ color: '#4b3a2c', metalness: .6, roughness: .45 })
   box(o, [-.455, 1.53, .012], [.036, .09, .008], iron)
   for (const y of [1.5, 1.56]) rod(o, [-.455, y, .016], [-.455, y, .022], .007, bare, 10)
+  // The second nail, bent up, that the looser cloths are caught on.
+  box(o, [nail[0], nail[1], .0015], [.026, .04, .005], '#4b3a2c')
+  rod(o, [nail[0], nail[1], .002], [nail[0], nail[1] + .004, .118], .0055, iron, 8)
+  rod(o, [nail[0], nail[1] + .004, .118], [nail[0], nail[1] + .03, .128], .0045, bare, 8)
   const arm = new T.CatmullRomCurve3([[-.455, 1.535, .016], [-.455, 1.52, .06], [-.455, 1.49, .104], [-.455, 1.482, .14], [-.455, 1.5, .16], [-.455, 1.535, .162]].map(p => new T.Vector3(...p)))
   o.add(new T.Mesh(new T.TubeGeometry(arm, 40, .0065, 10), iron))
   const knob = new T.Mesh(new T.SphereGeometry(.0085, 12, 8), bare)
