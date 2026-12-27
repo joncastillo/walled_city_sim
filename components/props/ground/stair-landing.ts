@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { lump, stone } from './index'
@@ -59,17 +58,14 @@ export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true, l
   g.add(edge)
   if (laid) {
     // Grit and crumbs swept into the back and the two ends.
-    const r = random(83), crumbs: T.BufferGeometry[] = [], dirt = new T.MeshStandardMaterial({ color: '#4a4334', roughness: .75 })
+    const r = random(83), crumbs = new T.Group(), dirt = new T.MeshStandardMaterial({ color: '#4a4334', roughness: .75 })
     for (let i = 0; i < 220; i++) {
       const s = .0015 + r() ** 3 * .008, end = i % 3, bit = lump(s, s * .7, s, 900 + i % 40, dirt)
-      // Kept a grain's width off the walls at the two ends.
-      bit.position.set(end ? .07 + r() * (deep - .11) : deep - .038 - r() ** 2 * .06, rise + .0035, end ? (end === 1 ? 1 : -1) * (wide / 2 - .012 - r() ** 2 * .08) : (r() - .5) * (wide - .025))
-      bit.updateMatrix()
-      crumbs.push(bit.geometry.applyMatrix4(bit.matrix))
+      bit.position.set(end ? .07 + r() * (deep - .11) : deep - .038 - r() ** 2 * .06, rise + .0035, end ? (end === 1 ? 1 : -1) * (wide / 2 - r() ** 2 * .09) : (r() - .5) * wide)
+      crumbs.add(bit)
     }
-    const grit = new T.Mesh(mergeGeometries(crumbs), dirt)
-    grit.userData.excludeFromBake = true
-    g.add(grit)
+    crumbs.traverse(o => { o.userData.excludeFromBake = true })
+    g.add(crumbs)
   }
   if (!full) return g
   // The sill, worn round, and the tread above it.
