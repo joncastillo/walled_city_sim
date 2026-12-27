@@ -83,8 +83,9 @@ export function southFace(parent: T.Group) {
 
   // A thin frame at the outer face, a sill that throws water clear, and the dirt that runs off both its ends.
   function surround(g: T.Group, { from, to, sill, head }: Hole, y: number, finish: T.Material) {
-    for (const [a, b] of [[from - .035, from], [to, to + .035]]) span(g, a, b, y + sill, y + head, -.02, .014, finish)
-    span(g, from - .035, to + .035, y + head, y + head + .045, -.02, .018, finish)
+    // The wall owns the opening faces. The trim starts at the outside face.
+    for (const [a, b] of [[from - .035, from], [to, to + .035]]) span(g, a, b, y + sill, y + head, 0, .014, finish)
+    span(g, from - .035, to + .035, y + head, y + head + .045, 0, .018, finish)
     span(g, from - .06, to + .06, y + sill - .055, y + sill, 0, .075, concrete)
     span(g, from - .05, to + .05, y + sill - .07, y + sill - .055, .058, .072, concrete)
     const long = Math.min(.85, sill)
