@@ -26,8 +26,11 @@ const kept = {
 // style.css). On a phone it lies over the page and starts closed.
 const wide = matchMedia('(min-width: 80rem)')
 let open = wide.matches && kept.get('closed') !== '1'
-const panel = make('aside', 'fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col gap-3 overflow-y-auto border-l border-line bg-ink p-3 text-ivory')
-const tab = make('button', 'fixed right-0 bottom-4 z-40 flex items-center gap-2 rounded-l border border-r-0 border-line bg-ink px-3 py-2 text-sm text-ivory hover:bg-panel xl:top-20 xl:bottom-auto')
+const panel = make('aside', 'site-glass fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col gap-3 overflow-y-auto border-l border-line p-3 text-ivory')
+const tab = make('button', 'site-glass fixed right-0 bottom-4 z-40 flex items-center gap-2 rounded-l border border-r-0 border-line px-3 py-2 text-sm text-ivory hover:bg-panel xl:top-20 xl:bottom-auto')
+const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-black/25 backdrop-blur-sm xl:hidden'), {
+  type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => show(false),
+})
 const tabMark = newMark()
 // Each part tells the newest thing it holds. Its "New" mark shows until the person has had that part open.
 const parts = []
@@ -51,6 +54,7 @@ function show(next) {
   open = next
   if (wide.matches) kept.set('closed', open ? '' : '1')
   panel.hidden = !open
+  backdrop.hidden = !open
   tab.hidden = open
   document.documentElement.classList.toggle('with-side', open)
   marks()
@@ -222,7 +226,7 @@ panel.setAttribute('aria-label', 'News, work in progress and chat')
 panel.append(head, ...NOTES.filter(note => kept.get('closed.' + note.id) !== sign(note)).map(noteCard))
 Object.assign(tab, { type: 'button', onclick: () => show(true) })
 tab.append('News and chat', tabMark)
-document.body.append(panel, tab)
+document.body.append(backdrop, panel, tab)
 const work = workPart(), chat = chatPart()
 show(open)
 setInterval(work.refresh, WORK_MS)

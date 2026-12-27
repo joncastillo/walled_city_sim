@@ -1,0 +1,109 @@
+.site-glass {
+  background: rgb(18 20 21 / 88%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 35;
+  display: block;
+  color: #eae5da;
+  border-bottom: 1px solid rgb(238 226 206 / 18%);
+  view-transition-name: site-header;
+}
+
+.site-header-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem 1rem;
+  max-width: 1480px;
+  min-height: 3.5rem;
+  margin-inline: auto;
+  padding: 0.6rem clamp(0.75rem, 3vw, 2rem);
+}
+
+.site-header-left,
+.site-header-nav,
+.site-header-helper,
+.site-header-meters,
+.site-header-meter,
+.site-header-account {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.site-header-left,
+.site-header-helper {
+  flex-wrap: wrap;
+}
+
+.site-header-title {
+  color: inherit;
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+
+.site-header-nav { font-size: 0.85rem; }
+.site-header-helper { justify-content: center; }
+.site-header-account { justify-self: end; min-width: 0; max-width: 100%; font-size: 0.9rem; }
+.site-header-account img { flex: none; }
+.site-header-nickname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-header-balance { flex: none; color: #efbd83; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.site-header-meter { gap: 0.25rem; font-size: 0.75rem; white-space: nowrap; }
+.site-header-meter meter { width: 2.75rem; height: 0.65rem; }
+.site-header [hidden] { display: none; }
+
+@media (max-width: 63.99rem) {
+  .site-header-bar { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+  .site-header-helper { grid-column: 1 / -1; grid-row: 2; }
+  .site-header-helper:has(> [hidden] + [hidden] + [hidden]) { display: none; }
+}
+
+@media (max-width: 31rem) {
+  .site-header-bar { grid-template-columns: 1fr; }
+  .site-header-account { grid-row: 2; justify-self: start; }
+  .site-header-helper { grid-row: 3; }
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) { animation: page-out 140ms ease-in both; }
+::view-transition-new(root) { animation: page-in 200ms ease-out both; }
+::view-transition-group(site-header) { animation-duration: 180ms; }
+
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* The helper as a small picture: a hammer over a brick, with a lamp. The hammer taps while a task is being done,
+   the lamp breathes while the helper waits for one, and both rest while it is paused. See helper-sign.js. */
+.helper-art .hammer { transform-origin: 6px 24px; transform: rotate(-20deg); }
+.helper-art .spark { opacity: 0; }
+.helper-art .cut, .helper-art .glass { display: none; }
+.helper-art.limit .glass { display: inline; animation: helper-lamp 2.4s ease-in-out infinite; }
+.helper-art.limit .hammer, .helper-art.limit .spark { display: none; }
+.helper-art.lost .cut { display: inline; animation: helper-cut 1.2s steps(1) infinite; }
+.helper-art.lost .hammer { opacity: 0.45; }
+.helper-art.lost .lamp { fill: #ff6b5e; }
+@keyframes helper-cut { 50% { opacity: 0.15; } }
+.helper-art.tapping .hammer { animation: helper-tap 0.9s ease-in-out infinite; }
+.helper-art.tapping .spark { animation: helper-spark 0.9s linear infinite; }
+.helper-art.waiting .lamp { animation: helper-lamp 2.4s ease-in-out infinite; }
+.helper-art.resting .lamp { fill: #777; }
+@keyframes helper-tap { 0%, 100% { transform: rotate(-20deg); } 45%, 55% { transform: rotate(26deg); } }
+@keyframes helper-spark { 0%, 42% { opacity: 0; } 50% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes helper-lamp { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .helper-art.tapping .hammer, .helper-art.tapping .spark, .helper-art.waiting .lamp { animation: none; }
+}

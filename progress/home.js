@@ -1,7 +1,6 @@
 // The welcome page: the popups for a report, a photo and a gift, the person's own link in the header, and the walk clip.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs-project/contributors.md.
 import { $, call, make, post, whoami } from './contributor.js'
-import { portrait } from './portrait.js'
 
 let me = null, methods = null
 
@@ -77,8 +76,6 @@ function give(set = methods) {
 async function account() {
   me = await whoami().catch(() => null)
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
-  if (me) $('me').replaceChildren(portrait(me.pic, 28), make('span', 'hidden sm:inline', me.shown || me.name))
-  $('me').title = me ? 'Your contributions' : 'Sign in on Your contributions'
   give()
 }
 

@@ -10,20 +10,8 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body class="bg-ink text-ivory antialiased">
-    <header class="border-b border-line">
-      <div class="mx-auto flex max-w-[1100px] flex-wrap items-center gap-3 px-4 py-4 sm:px-8">
-        <a href="/" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
-        <a id="helper-sign" href="./contributions.html#helper" class="inline-flex items-center gap-2 text-sm text-muted" hidden></a>
-        <!-- Beside the hammer while a helper is connected: pause it, or stop the task in hand. Stop asks first, because
-             the work done on that task is thrown away and no tokens are counted for it. See helperCard in dashboard.js. -->
-        <span id="helper-controls" class="inline-flex items-center gap-2" hidden>
-          <button id="helper-pause" type="button" class="ghost min-h-9 px-3 text-sm">Pause</button>
-          <button id="helper-cancel" type="button" class="ghost min-h-9 px-3 text-sm" title="Throws away the work on the task in hand, gives the task back and pauses the helper. The AI on your computer stops within a minute." hidden>Stop</button>
-        </span>
-        <a href="/#help" class="link ml-auto">Ways to help</a>
-        <a href="/play" class="action">Play &gt;</a>
-      </div>
-    </header>
+    <header data-site-header data-contributors></header>
+    <script type="module" src="./site-header.js"></script>
     <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
       <h1>Your contributions</h1>
       <p id="status" role="status" class="text-amber"></p>

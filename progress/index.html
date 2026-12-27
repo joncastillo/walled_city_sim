@@ -9,19 +9,8 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body class="bg-ink text-ivory antialiased">
-    <header class="border-b border-line">
-      <div class="mx-auto flex max-w-[1480px] flex-wrap items-center gap-3 px-4 py-4 sm:px-8">
-        <svg aria-hidden="true" viewBox="0 0 36 36" class="size-9 shrink-0 text-amber" fill="none" stroke="currentColor" stroke-width="1.6">
-          <path d="M2 33V12h9v21m0-25h12v25m0-19h10v19M1 33h34M17 8V1m-3 3h6M6 16h2m-2 5h2m-2 5h2m7-13h4m-4 5h4m-4 5h4m-4 5h4m8-10h2m-2 5h2m-2 5h2"/>
-        </svg>
-        <a href="/" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
-        <span id="edition" class="hidden text-muted sm:inline"></span>
-        <nav class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto" aria-label="Site navigation">
-          <a href="/" class="action">&lt; Back to Main Page</a>
-          <a href="/play" class="action">Enter <span class="hidden sm:inline">the city</span> &gt;</a>
-        </nav>
-      </div>
-    </header>
+    <header data-site-header data-edition></header>
+    <script type="module" src="./site-header.js"></script>
     <div class="mx-auto max-w-[1480px] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside class="lg:border-r lg:border-line">
         <div class="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:py-9">

@@ -124,28 +124,6 @@
   .frame > * { @apply m-0 max-w-none border-b border-line last:border-b-0; }
   .frame > p { @apply px-4 py-3; }
 
-  /* The helper as a small picture: a hammer over a brick, with a lamp. The hammer taps while a task is being done,
-     the lamp breathes while the helper waits for one, and both rest while it is paused. See helper-sign.js. */
-  .helper-art .hammer { transform-origin: 6px 24px; transform: rotate(-20deg); }
-  .helper-art .spark { opacity: 0; }
-  .helper-art .cut, .helper-art .glass { display: none; }
-  .helper-art.limit .glass { display: inline; animation: helper-lamp 2.4s ease-in-out infinite; }
-  .helper-art.limit .hammer, .helper-art.limit .spark { display: none; }
-  .helper-art.lost .cut { display: inline; animation: helper-cut 1.2s steps(1) infinite; }
-  .helper-art.lost .hammer { opacity: 0.45; }
-  .helper-art.lost .lamp { fill: #ff6b5e; }
-  @keyframes helper-cut { 50% { opacity: 0.15; } }
-  .helper-art.tapping .hammer { animation: helper-tap 0.9s ease-in-out infinite; }
-  .helper-art.tapping .spark { animation: helper-spark 0.9s linear infinite; }
-  .helper-art.waiting .lamp { animation: helper-lamp 2.4s ease-in-out infinite; }
-  .helper-art.resting .lamp { fill: #777; }
-  @keyframes helper-tap { 0%, 100% { transform: rotate(-20deg); } 45%, 55% { transform: rotate(26deg); } }
-  @keyframes helper-spark { 0%, 42% { opacity: 0; } 50% { opacity: 1; } 80%, 100% { opacity: 0; } }
-  @keyframes helper-lamp { 50% { opacity: 0.3; } }
-  @media (prefers-reduced-motion: reduce) {
-    .helper-art.tapping .hammer, .helper-art.tapping .spark, .helper-art.waiting .lamp { animation: none; }
-  }
-
   /* The welcome page: painted banners over a Walled City alley, fixed behind the page and dimmed so words stay easy to read. */
   .banners::before { content: ""; position: fixed; inset: 0; z-index: -1;
     background: linear-gradient(#10101080, #101010d9), url("./welcome-banners.webp") center / cover no-repeat #101010; }

@@ -5,6 +5,7 @@ import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, si
 import { portrait, square, stored } from './portrait.js'
 import { drawShop, profilePortrait } from './avatar-shop.js'
 import { dashboard } from './dashboard.js'
+import { showHeaderAccount } from './site-header.js'
 
 // Messages show at the top of the page, and inside the settings card while it is open.
 const say = text => { $('status').textContent = $('settings-status').textContent = text }
@@ -82,6 +83,7 @@ function card(item) {
 let older = [], olderMore = null, profile, freeOnly = false
 
 function draw(data) {
+  showHeaderAccount(data)
   const out = make('button', 'ghost', 'Sign out')
   out.onclick = () => signOut().then(load, error => say(error.message))
   profile = data
@@ -154,6 +156,7 @@ async function load(newAccount = false) {
   $('signin').hidden = $('intro').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data) { draw(data); if (newAccount === true) openShop(true) }
+  else showHeaderAccount(null)
   // The dashboard starts once, the first time the person is known to be signed in.
   if (data && !started) { started = true; dashboard(say) }
   // A link that ends in #settings opens the card once.

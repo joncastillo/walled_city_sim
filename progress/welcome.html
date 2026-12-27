@@ -15,14 +15,8 @@
   <!-- The backdrop was painted with P-H3-Image through tools-project/textures/h3.py on a plain dark grey canvas, seed 27:
        an alley of the Walled City seen from below, with cloth banners, signboards, cables and washing. -->
   <body class="banners bg-ink text-ivory antialiased">
-    <header class="border-b border-line">
-      <div class="mx-auto flex max-w-[920px] items-center gap-3 px-4 py-4 sm:px-8">
-        <span class="font-serif text-lg sm:text-2xl">The City of Darkness</span>
-        <!-- Signing in happens on Your contributions. A signed-in person's picture shows here. See home.js. -->
-        <a id="me" href="/progress/contributions.html" class="link ml-auto inline-flex items-center gap-2 text-sm">Sign in</a>
-        <a href="/play" class="plate plate-small" style="--paint:#b3261e;--at:260px"><b>Enter</b></a>
-      </div>
-    </header>
+    <header data-site-header></header>
+    <script type="module" src="./site-header.js"></script>
     <main class="mx-auto max-w-[920px] px-4 pt-6 pb-16 sm:px-8">
       <section class="rounded-2xl border border-line bg-black/75 p-5 text-center backdrop-blur-sm sm:p-6">
         <div class="eyebrow text-muted">Currently building</div>
