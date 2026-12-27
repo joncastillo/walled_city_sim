@@ -40,6 +40,7 @@ void AKowloonGameMode::StartPlay()
 		StartYaw = List.StartYaw;
 		StartPitch = List.StartPitch;
 		Sky->Light(List, bNight);
+		Sky->SetStreamingEdge(Streamer->LoadWithin);
 	});
 	Streamer->OnStartReady.AddUObject(this, &AKowloonGameMode::Arrive);
 	FParse::Value(FCommandLine::Get(), TEXT("Shot="), ShotFile);

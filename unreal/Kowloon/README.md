@@ -31,6 +31,7 @@ surfaces that have lightmaps, alongside its ray-traced lighting.
 | `-FirstPerson` | Starts in first person |
 | `-Within=METRES` | Loads the world this near the player (60 if left out) |
 | `-Preload` | Keeps the loading screen up until all chunks within the initial streaming radius are ready |
+| `-BlackStreamingEdge` | Fades to black at the edge named by `-Within`. For a short-range preview |
 | `-LampsOff` | Switches every lamp and sign off |
 | `-LampLight=CANDELA` | Sets how strong the light at each lamp is by night (10 if left out) |
 | `-LampGlow=TIMES` | Sets how much brighter lamp glass glows by night (20 if left out) |

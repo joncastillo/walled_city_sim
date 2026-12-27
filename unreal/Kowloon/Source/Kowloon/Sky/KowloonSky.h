@@ -25,6 +25,7 @@ public:
 
 	// Sets the sun and places the lamps from the server's list.
 	void Light(const FChunkList& List, bool bNight);
+	void SetStreamingEdge(float Range);
 	virtual void Tick(float Seconds) override;
 
 	// Lux, on the scale of Unreal's templates.

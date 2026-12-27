@@ -1,4 +1,6 @@
 #include "Sky/KowloonSky.h"
+#include "Kowloon.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "World/ChunkList.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -78,6 +80,25 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 		Lamp->SetWorldLocation(From.At);
 		Lamps.Add(Lamp);
 	}
+}
+
+void AKowloonSky::SetStreamingEdge(float Range)
+{
+	if (!FParse::Param(FCommandLine::Get(), TEXT("BlackStreamingEdge"))) return;
+
+	UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr,
+		TEXT("/Game/Surfaces/M_StreamingEdge.M_StreamingEdge"));
+	if (!Parent)
+	{
+		UE_LOG(LogKowloon, Warning, TEXT("The black streaming edge material is missing. Run Tools/make_streaming_edge.py."));
+		return;
+	}
+	UMaterialInstanceDynamic* Mask = UMaterialInstanceDynamic::Create(Parent, this);
+	// Keep most of the playable area clear and hide the last strip before its scenery drops away.
+	Mask->SetScalarParameterValue(TEXT("FadeStart"), Range * .80f);
+	Mask->SetScalarParameterValue(TEXT("FadeEnd"), Range);
+	Grade->Settings.WeightedBlendables.Array.Emplace(1.f, Mask);
+	UE_LOG(LogKowloon, Log, TEXT("Black streaming edge enabled at %.1f metres."), Range / 100.f);
 }
 
 void AKowloonSky::SetRain(const FChunkList& List)
