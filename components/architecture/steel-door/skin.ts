@@ -7,7 +7,7 @@ import { onceLoaded } from '../../../materials/painted'
 // The door sheet's own paint and wear, drawn once for each finish and tint. The wear is invented.
 // Positions are in metres from the foot and the middle of the leaf, so it follows the fittings.
 export type Finish = 'teal' | 'gate'
-export type Fittings = { width: number; height: number; rails: number[]; hinges: number[]; vent: number; box: number; grip: number; lock: number; side: number; scabs: [number, number, number][] }
+export type Fittings = { width: number; height: number; rails: number[]; hinges: number[]; vent: number; box: number; grip: number; lock: number; side: number; scabs: [number, number, number][]; rivets: [number, number, number, number, boolean][] }
 
 const coats: Record<Finish, string> = { teal: '#56796f', gate: '#8d8b80' }
 const made = new Map<string, T.MeshStandardMaterial>()
@@ -18,7 +18,7 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
   const key = [finish, tint, fit.width, fit.height].join()
   const known = made.get(key)
   if (known) return known
-  const w = lightGraphics ? 192 : tier === 'high' ? 448 : 320
+  const w = lightGraphics ? 192 : tier === 'high' ? 576 : 320
   const ppm = w / fit.width, h = Math.round(fit.height * ppm)
   const x = (m: number) => (m + fit.width / 2) * ppm, y = (m: number) => h - m * ppm
 
@@ -52,12 +52,17 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       for (let i = 0; i < 9; i++) ragged(c, cx + (spot() - .5) * radius, cy + (spot() - .5) * radius, radius * (.08 + spot() * .2), seed + 20 + i, 'rgba(154,86,38,.65)')
     }
     const run = (mx: number, top: number, long: number, wide: number, a: number) => {
-      const g = c.createLinearGradient(0, y(top), 0, y(top - long))
-      g.addColorStop(0, `rgba(104,55,24,${a})`); g.addColorStop(.35, `rgba(120,68,30,${a * .55})`); g.addColorStop(1, 'rgba(120,68,30,0)')
-      c.strokeStyle = g; c.lineWidth = wide * ppm; c.lineCap = 'round'; c.beginPath()
-      c.moveTo(x(mx), y(top))
-      c.bezierCurveTo(x(mx + .004), y(top - long * .3), x(mx - .004), y(top - long * .7), x(mx + (next() - .5) * .012), y(top - long))
-      c.stroke()
+      const stroke = (from: number, far: number, thick: number, alpha: number) => {
+        const g = c.createLinearGradient(0, y(top), 0, y(top - far))
+        g.addColorStop(0, `rgba(104,55,24,${alpha})`); g.addColorStop(.35, `rgba(120,68,30,${alpha * .55})`); g.addColorStop(1, 'rgba(120,68,30,0)')
+        c.strokeStyle = g; c.lineWidth = Math.max(.7, thick * ppm); c.lineCap = 'round'; c.beginPath()
+        let at = from
+        c.moveTo(x(at), y(top))
+        for (let k = 1; k <= 7; k++) c.lineTo(x(at += (next() - .5) * .004), y(top - far * k / 7))
+        c.stroke()
+      }
+      stroke(mx, long * .7, wide * 2.4, a * .2)
+      for (let k = 0; k < 3; k++) stroke(mx + (next() - .5) * wide, long * (.35 + next() * .65), wide * (.12 + next() * .28), a * (.5 + next() * .5))
     }
     const half = fit.width / 2, anywhere = () => (next() - .5) * fit.width
 
@@ -99,6 +104,15 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       chip(mx, my, size)
       if (size > .008) run(mx, my - size, .05 + next() * .12, size * .7, .5)
     }
+    // Dirt packed along both edges of each rail, where no cloth reaches.
+    for (const rail of fit.rails) for (const edge of [-.025, .025])
+      for (let i = 0; i < fit.width * 90; i++)
+        blot(c, x(anywhere() * .93), y(rail + edge + (next() - .5) * .003), (.01 + next() * .03) * ppm, (.003 + next() * .004) * ppm, '34,24,14', .12 + next() * .2)
+    // A dark seat round every rivet. Those that have lost their paint bleed down the door.
+    for (const [mx, my, , radius, bare] of fit.rivets) {
+      blot(c, x(mx), y(my - radius * .3), radius * 2.1 * ppm, radius * 2.1 * ppm, bare ? '92,46,20' : '30,24,16', bare ? .85 : .5)
+      if (bare) run(mx, my - radius, .02 + next() ** 2 * .11, radius * .7, .7)
+    }
     // Bare rust where a curl of paint has pulled away.
     for (const [mx, my, size] of fit.scabs) {
       chip(mx, my - size * .15, size * .75)
@@ -117,9 +131,9 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       c.beginPath(); c.moveTo(x(mx), y(my)); c.lineTo(x(mx + (next() - .5) * .05), y(my - next() * .03)); c.stroke()
     }
     // Paint grain and orange peel.
-    for (let i = 0; i < w * h / 26; i++) {
-      c.fillStyle = next() < .5 ? 'rgba(20,18,12,.16)' : 'rgba(230,226,208,.1)'
-      c.fillRect(next() * w, next() * h, 1.5, 1.5)
+    for (let i = 0; i < w * h / 34; i++) {
+      c.fillStyle = next() < .55 ? 'rgba(20,18,12,.11)' : 'rgba(230,226,208,.055)'
+      c.fillRect(next() * w, next() * h, 1, 1)
     }
   }
 
