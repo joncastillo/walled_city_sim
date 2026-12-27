@@ -133,7 +133,7 @@ export function riceStore(): Shop {
 
   // Coils of rope, stacked tins and stained cartons along the foot of the counter and passage mouth.
   for (let i = 0; i < 4; i++) place(g, new T.Mesh(new T.TorusGeometry(.07 - i * .006, .012, 6, 24), grimy('#8a744c', 204, { dirt: 1 })), -1.44, .04 + i * .022, -.2).rotation.x = Math.PI / 2
-  for (const [x, y, z, w, h] of [[-1.5, 1.45, -1.56, .26, .16], [1.5, .0, -.05, .24, .22]] as const) box(g, [x, y + h / 2, z], [w, h, .24], grimy('#97774c', Math.round(w * 700), { carton: true, dirt: 1 })).rotation.y = (r() - .5) * .3
+  for (const [x, y, z, w, h] of [[-1.5, 1.45, -1.56, .26, .16], [1.5, .0, .13, .24, .22]] as const) box(g, [x, y + h / 2, z], [w, h, .24], grimy('#97774c', Math.round(w * 700), { carton: true, dirt: 1 })).rotation.y = (r() - .5) * .3
 
   said('lane-rice-store')
   bottles(g, r)
