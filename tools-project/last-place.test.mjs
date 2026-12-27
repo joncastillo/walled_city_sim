@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test, { beforeEach } from 'node:test'
-import { keepPlace, lastPlace, ranWell } from '../engine/last-place.ts'
+import { keepPlace, lastPlace, ranWell, returnTo } from '../engine/last-place.ts'
 
 const at = { x: 4, y: 3.2, z: 9, yaw: 1, pitch: .2 }
 let store, heard, canvas
@@ -63,4 +63,12 @@ test('blocked or broken storage does not stop the game', () => {
   globalThis.localStorage = { getItem() { throw Error('blocked') }, setItem() { throw Error('blocked') } }
   play(5)
   assert.equal(lastPlace(), null)
+})
+
+test('a tab that stops leaves the place of another tab alone', async () => {
+  play(90, { ...at, x: 50 })
+  await new Promise(resolve => setTimeout(resolve, 5))
+  returnTo(at)
+  heard.pagehide()
+  same(lastPlace())
 })

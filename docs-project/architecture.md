@@ -593,6 +593,10 @@ reports it.
   is saved every 2 s and kept for half an hour, for the same `?start`. A page that
   had run for a minute starts again without asking. After two tries that end
   within a minute the usual start is used. A reload or a link starts afresh.
+- On a phone or tablet only the newest copy of the game runs
+  (`engine/one-copy.ts`). An older tab reloads without the game, keeps her place
+  and shows "Continue here". Safari and the home-screen app cannot see each other,
+  so one of each can still run. Addresses for tests, such as `?walk`, are left out.
 - The sharper view goes past twice the page's points, to 2.5 and 3, only while
   nearly every frame is on time (`engine/phone-scale.ts`).
 - Busy spots want more finished pieces than fit. What looks large from where

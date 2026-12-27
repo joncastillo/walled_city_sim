@@ -205,6 +205,7 @@
     </dialog>
     <script type="module">
       import { allowStartup } from './engine/startup-recovery.ts'
+      import { onlyCopy } from './engine/one-copy.ts'
       import { beginVisit, loadStep } from './engine/debug-trail.ts'
       import { sendButton, showLastStop } from './engine/debug-send.ts'
       const status = document.querySelector('#startup')
@@ -212,61 +213,66 @@
       // second time. Only the first one may start the game: two games in one page break each other.
       const first = !window.kowloonLaunched
       window.kowloonLaunched = true
-      // Notes on this visit start before anything heavy loads, so a visit the phone stops can be read on the next one.
-      beginVisit()
-      // Shows where the last visit stopped, also on the screen that waits for a tap.
-      function startAllowed() {
-        const allowed = allowStartup(status)
-        showLastStop(status)
-        // A screen that will not start the game always offers to send the notes.
-        if (!allowed && !status.querySelector('.send-notes')) status.append(sendButton())
-        return allowed
+      function launch() {
+        // Notes on this visit start before anything heavy loads, so a visit the phone stops can be read on the next one.
+        beginVisit()
+        // Shows where the last visit stopped, also on the screen that waits for a tap.
+        function startAllowed() {
+          const allowed = allowStartup(status)
+          showLastStop(status)
+          // A screen that will not start the game always offers to send the notes.
+          if (!allowed && !status.querySelector('.send-notes')) status.append(sendButton())
+          return allowed
+        }
+        if (first && startAllowed()) import('/apps-project/main.ts')
+          .then(({ start }) => start())
+          .then(() => {
+            if (!status.querySelector('a')) status.hidden = true
+            const url = new URL(location.href)
+            if (url.searchParams.has('module-retry') || url.searchParams.has('asset-retry')) {
+              url.searchParams.delete('asset-retry')
+              url.searchParams.delete('module-retry')
+              history.replaceState(history.state, '', url.href)
+            }
+          })
+          .catch((error) => {
+            console.error(error)
+            if (status.querySelector('a')) return
+            const message = String(error?.message ?? '')
+            if (/failed to (?:open|load) (?:a |the )?module|failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|failed to load module script|unable to preload css/i.test(message)) {
+              const stage = status.querySelector('progress')?.value
+              recoverGameModule(/preload css/i.test(message) ? 'the street styles' :
+                stage ? 'the street module' : 'the graphics module')
+              return
+            }
+            const able = typeof WebGL2RenderingContext !== 'undefined' && !/creating WebGL context/i.test(message)
+            if (!able) {
+              status.replaceChildren('The game could not start. Check WebGL 2 support or close other tabs using 3D graphics.', sendButton())
+              return
+            }
+            const stage = status.querySelector('span')?.textContent || 'Starting the game'
+            // ImageLoader rejects with an Event rather than an Error.
+            const source = error?.target?.currentSrc || error?.target?.src || error?.response?.url
+            const asset = source && new URL(source, location.href)
+            const file = asset && asset.origin === location.origin && asset.protocol !== 'blob:' &&
+              asset.pathname.split('/').pop()
+            const cause = file ? 'Could not load ' + file : message.slice(0, 140) || 'Asset loading stopped'
+            const link = document.createElement('a')
+            link.textContent = 'Retry'
+            const retry = new URL(location.href)
+            retry.searchParams.set('asset-retry', (file || '') + ':' + Date.now().toString(36))
+            link.href = retry.href
+            link.onclick = () => {
+              try { sessionStorage.removeItem('loading-textures') } catch {}
+            }
+            // The settings panel cannot be reached from this screen, so the button that sends the notes is here too.
+            loadStep('load stopped: ' + stage + ' ' + cause)
+            status.replaceChildren(stage + ' ' + cause + '. ', link, sendButton())
+          })
       }
-      if (first && startAllowed()) import('/apps-project/main.ts')
-        .then(({ start }) => start())
-        .then(() => {
-          if (!status.querySelector('a')) status.hidden = true
-          const url = new URL(location.href)
-          if (url.searchParams.has('module-retry') || url.searchParams.has('asset-retry')) {
-            url.searchParams.delete('asset-retry')
-            url.searchParams.delete('module-retry')
-            history.replaceState(history.state, '', url.href)
-          }
-        })
-        .catch((error) => {
-          console.error(error)
-          if (status.querySelector('a')) return
-          const message = String(error?.message ?? '')
-          if (/failed to (?:open|load) (?:a |the )?module|failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|failed to load module script|unable to preload css/i.test(message)) {
-            const stage = status.querySelector('progress')?.value
-            recoverGameModule(/preload css/i.test(message) ? 'the street styles' :
-              stage ? 'the street module' : 'the graphics module')
-            return
-          }
-          const able = typeof WebGL2RenderingContext !== 'undefined' && !/creating WebGL context/i.test(message)
-          if (!able) {
-            status.replaceChildren('The game could not start. Check WebGL 2 support or close other tabs using 3D graphics.', sendButton())
-            return
-          }
-          const stage = status.querySelector('span')?.textContent || 'Starting the game'
-          // ImageLoader rejects with an Event rather than an Error.
-          const source = error?.target?.currentSrc || error?.target?.src || error?.response?.url
-          const asset = source && new URL(source, location.href)
-          const file = asset && asset.origin === location.origin && asset.protocol !== 'blob:' &&
-            asset.pathname.split('/').pop()
-          const cause = file ? 'Could not load ' + file : message.slice(0, 140) || 'Asset loading stopped'
-          const link = document.createElement('a')
-          link.textContent = 'Retry'
-          const retry = new URL(location.href)
-          retry.searchParams.set('asset-retry', (file || '') + ':' + Date.now().toString(36))
-          link.href = retry.href
-          link.onclick = () => {
-            try { sessionStorage.removeItem('loading-textures') } catch {}
-          }
-          // The settings panel cannot be reached from this screen, so the button that sends the notes is here too.
-          loadStep('load stopped: ' + stage + ' ' + cause)
-          status.replaceChildren(stage + ' ' + cause + '. ', link, sendButton())
-        })
+      // On a phone a newer copy of the game stops this one, and this one can wait for a tap.
+      if (first) onlyCopy(status).then(launch)
+      else launch()
     </script>
   </body>
 </html>

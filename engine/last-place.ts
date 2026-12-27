@@ -30,6 +30,15 @@ export function lastPlace(): Place | null {
 // The page was closed after it had run well for a minute, so opening it again by itself cannot go round in circles.
 export const ranWell = () => (kept()?.played ?? 0) >= settled
 
+// For a page that stops itself (engine/one-copy.ts): where she stands now, and how to begin there later.
+let here: Kept | null = null
+export const leftPlace = (): Place | null => here
+export function returnTo({ x, y, z, yaw, pitch }: Place) {
+  const start = new URLSearchParams(location.search).get('start') ?? ''
+  const back: Kept = { x, y, z, yaw, pitch, open: true, at: Date.now(), played: 0, tries: 0, start }
+  try { localStorage.setItem(key, JSON.stringify(back)) } catch { /* The usual start. */ }
+}
+
 // Returns what to call every frame of play. 'canvas' tells when the graphics are lost: she has not left then.
 export function keepPlace(canvas: HTMLCanvasElement) {
   const query = new URLSearchParams(location.search)
@@ -39,6 +48,8 @@ export function keepPlace(canvas: HTMLCanvasElement) {
   canvas.addEventListener('webglcontextlost', () => { lost = true })
   addEventListener('pagehide', () => {
     if (!now || lost) return
+    // Another tab has saved its own place since (engine/one-copy.ts).
+    try { if (JSON.parse(localStorage.getItem(key) ?? 'null')?.at !== now.at) return } catch { /* Not remembered. */ }
     now.open = false
     save()
   })
@@ -51,6 +62,7 @@ export function keepPlace(canvas: HTMLCanvasElement) {
     const { x, y, z, yaw, pitch } = at
     now = { x, y, z, yaw, pitch, open: true, at: Date.now(), played, start: query.get('start') ?? '',
       tries: played < settled ? tries : 0 }
+    here = now
     save()
   }
 }
