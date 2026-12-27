@@ -22,9 +22,57 @@ import stoopPlan from './stoop-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
-const film = new T.MeshStandardMaterial({ color: '#e4ddd2', roughness: .22, transparent: true, opacity: .5, depthWrite: false })
-const filled = new T.MeshStandardMaterial({ color: '#8a3a20', roughness: .45 })
-const card = new T.MeshStandardMaterial({ color: '#f2e6c4', roughness: .85 }), print = new T.MeshStandardMaterial({ color: '#8f1f16', roughness: .8 })
+// Creased cellophane: sharp pale and dark folds, which also give the film its relief.
+const creases = canvasMap(128, 128, c => {
+  c.fillStyle = '#d8d8d8'
+  c.fillRect(0, 0, 128, 128)
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 47) % 128, y = (i * 83 + (i % 5) * 13) % 128
+    c.fillStyle = i % 2 ? '#ffffff70' : '#6a686450'
+    c.beginPath()
+    c.moveTo(x, y)
+    c.lineTo(x + (i * 29) % 31 - 15, y + 8 + (i * 17) % 23)
+    c.lineTo(x + (i * 11) % 13 - 6, y + 6)
+    c.fill()
+  }
+})
+// The fruit packed close: wrinkled pieces, dark between them.
+const pieces = canvasMap(128, 128, c => {
+  c.fillStyle = '#3a1208'
+  c.fillRect(0, 0, 128, 128)
+  for (let i = 0; i < 150; i++) {
+    const x = (i * 53 + (i % 7) * 5) % 128, y = (i * 31 + (i % 11) * 9) % 128
+    c.fillStyle = ['#8a3a20', '#6a2410', '#a04a22', '#52190b'][i % 4]
+    c.beginPath()
+    c.ellipse(x, y, 7 + i % 4, 5 + i % 3, i, 0, 7)
+    c.fill()
+    c.fillStyle = '#ffd8a840'
+    c.fillRect(x - 3, y - 3, 3, 2)
+  }
+})
+// The header card: cream stock with a ruled edge and handling grime; its band carries the trade's word.
+function printed(w: number, h: number, ground: string, ink: string, text: string) {
+  return canvasMap(w, h, c => {
+    c.fillStyle = ground
+    c.fillRect(0, 0, w, h)
+    c.strokeStyle = ink
+    c.lineWidth = 3
+    c.strokeRect(5, 5, w - 10, h - 10)
+    c.fillStyle = ink
+    c.font = `bold ${Math.round(h * .55)}px "KaiTi","Microsoft JhengHei",serif`
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText(text, w / 2, h / 2)
+    for (let i = 0; i < 160; i++) {
+      c.fillStyle = i % 2 ? '#4a341828' : '#fff6e030'
+      c.fillRect((i * 71) % w, (i * 37 + i % 9) % h, 1 + i % 5, 1 + i % 2)
+    }
+  })
+}
+const film = new T.MeshStandardMaterial({ color: '#e4ddd2', map: creases, bumpMap: creases, bumpScale: .8, roughness: .2, transparent: true, opacity: .5, depthWrite: false })
+const filled = new T.MeshStandardMaterial({ map: pieces, bumpMap: pieces, bumpScale: 2.5, roughness: .4 })
+const card = new T.MeshStandardMaterial({ map: printed(256, 112, '#f2e6c4', '#8f1f16', ''), roughness: .85 })
+const print = new T.MeshStandardMaterial({ map: printed(256, 40, '#8f1f16', '#f2e2ac', '\u{6dbc}\u{679c}'), roughness: .8 })
 const seatWood = new T.MeshStandardMaterial({ color: '#6a4a2c', roughness: .85 })
 
 type Living = ReturnType<typeof living>
@@ -91,7 +139,7 @@ function sweetPacket() {
     const flap = new T.Group(), face = new T.Mesh(new T.BoxGeometry(BAG.wide + .006, .032, .0016), card)
     const band = new T.Mesh(new T.BoxGeometry(BAG.wide + .002, .011, .0008), print)
     face.position.y = -.016
-    band.position.set(0, -.016, side * .0024)
+    band.position.set(0, -.016, side * .0013)
     flap.add(face, band)
     flap.userData.side = side
     header.add(flap)
