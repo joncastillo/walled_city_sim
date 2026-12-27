@@ -262,9 +262,9 @@ function stairWindow(o: T.Group) {
   drapedSacking(o, [
     // A sack with its left edge hauled back up to the hook and a grey cloth behind; over them a second sack and
     // a short mustard rag, each slung from the hook to a nail beside it, so their folds hang in loops.
-    { at: [-.455, 1.508, .07], wide: .46, long: 1, tone: '#9a8052', gather: .13, hitch: [0, .66, -.5, 1.44], hessian: true },
+    { at: [-.455, 1.508, .07], wide: .46, long: 1, tone: '#9a8052', gather: .13, hitch: [0, .66, -.5, 1.44], hessian: true, turned: -1 },
     { at: [-.43, 1.498, .088], wide: .3, long: .74, tone: '#827e73', gather: .09, hitch: [1, .6, -.43, 1.45] },
-    { at: [-.43, 1.49, .104], wide: .34, long: .5, tone: '#a8905e', gather: .1, swag: nail, hessian: true },
+    { at: [-.43, 1.49, .104], wide: .34, long: .5, tone: '#8c7a55', gather: .1, swag: nail, hessian: true },
     { at: [-.44, 1.478, .124], wide: .24, long: .36, tone: '#96722f', gather: .06, hitch: [0, .7, -.625, 1.432] },
   ], (x, y) => {
     // The drain pipe runs down at x = -.31 below the window's head, then cranks to the right.
@@ -278,6 +278,7 @@ function stairWindow(o: T.Group) {
   for (const y of [1.5, 1.56]) rod(o, [-.455, y, .016], [-.455, y, .022], .007, bare, 10)
   // The second nail, bent up, that the looser cloths are caught on.
   box(o, [nail[0], nail[1], .0015], [.026, .04, .005], '#4b3a2c')
+  for (const s of [-1, 1]) rod(o, [nail[0], nail[1] + s * .013, .004], [nail[0], nail[1] + s * .013, .008], .0048, bare, 10)
   rod(o, [nail[0], nail[1], .002], [nail[0], nail[1] + .004, .118], .0055, iron, 8)
   rod(o, [nail[0], nail[1] + .004, .118], [nail[0], nail[1] + .03, .128], .0045, bare, 8)
   const arm = new T.CatmullRomCurve3([[-.455, 1.535, .016], [-.455, 1.52, .06], [-.455, 1.49, .104], [-.455, 1.482, .14], [-.455, 1.5, .16], [-.455, 1.535, .162]].map(p => new T.Vector3(...p)))
@@ -289,7 +290,7 @@ function stairWindow(o: T.Group) {
   // Where the wall meets the paving: a soft dark line and the limewash that has dropped there.
   footShade(o, 1.14, 0, .004, .16, .006)
   const fell = random(523)
-  const flakes = ['#b9b6a8', '#8d8474', '#57524a'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, flatShading: true }))
+  const flakes = ['#8f8b7d', '#6b6458', '#443f38'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, flatShading: true }))
   for (let i = 0; i < 70; i++) {
     const size = .004 + fell() * fell() * .014
     const chip = new T.Mesh(new T.DodecahedronGeometry(size, 0), flakes[i % 3])

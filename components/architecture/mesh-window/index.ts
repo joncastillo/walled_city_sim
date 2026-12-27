@@ -59,11 +59,11 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   green.bumpMap = green.map; green.bumpScale = 1.6; green.roughness = .62
   const left = -width / 2, split = left + width * .62
   const mid = height * .5, high = height * .76
-  // Warm light from the stair behind the upper lights.
+  // The film on the upper lights: over a stairwell it is near neutral, on its own it is a plain warm glow.
   const glow = canvasMap(256, 256, c => {
     const q = random(seed + 2)
-    c.fillStyle = '#e2b884'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 26; i++) { const x = q() * 256, y = q() * 256, R = 14 + q() * 60, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(120,66,32,.65)' : 'rgba(255,232,190,.8)'); g.addColorStop(1, 'rgba(180,150,110,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    c.fillStyle = stair ? '#b4b5a2' : '#e2b884'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 26; i++) { const x = q() * 256, y = q() * 256, R = 14 + q() * 60, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? (stair ? 'rgba(84,72,50,.5)' : 'rgba(120,66,32,.65)') : stair ? 'rgba(214,214,194,.45)' : 'rgba(255,232,190,.8)'); g.addColorStop(1, 'rgba(180,150,110,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     // Years of kitchen grease and dust on the glass: run marks, a silted foot and a sheet of card behind one pane.
     c.fillStyle = 'rgba(122,96,60,.55)'; c.fillRect(150, 138, 70, 118)
     for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(74,54,30,${.1 + q() * .28})`; c.fillRect(q() * 256, q() * 200, 1 + q() * 4, 10 + q() * 80) }
@@ -109,6 +109,8 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   for (const x of [left, split, width / 2]) slab(x, height / 2, .012, .032, height, .04, frame)
   for (const x of [left + width * .24, left + width * .78]) slab(x, (high + height) / 2, .006, .016, height - high, .02, frame)
   for (const y of [0, height * .27, mid, high, height]) slab(0, y, .014, width + .03, .03, .042, frame)
+  // Each sheet of iron is held in by a bead, screwed at the corners.
+  if (stair) beads(o, [left, split, width / 2], [0, height * .27, mid, high], frame)
   // Head hood and the loose lath leaning from it.
   slab(0, height + .05, .06, width + .12, .045, .13, paint(seed + 3, '#8e8d7e', 256, 32))
   if (stair) leaningLath(o, [left + width * .17, height + .012, .07], [left + width * .28, high + .024, .0405], paint(seed + 7, '#8a7a5e', 64, 256, 1.6, (c, q) => {
@@ -158,6 +160,28 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   const stone = paint(seed + 5, '#cfccbd', 256, 64)
   slab(0, -.035, .01, width + .1, .05, .05, stone)
   slab(left - .035, height / 2, .004, .04, height + .05, .035, stone)
+}
+
+// Beads round the solid sheets, inside the posts and rails. The right hand column runs one row higher.
+function beads(o: T.Object3D, posts: number[], rails: number[], wood: T.Material) {
+  const screw = new T.MeshStandardMaterial({ color: '#5a3a22', roughness: .6, metalness: .5 })
+  const add = (x: number, y: number, z: number, w: number, h: number) => {
+    const part = new T.Mesh(new T.BoxGeometry(w, h, .008), wood)
+    part.position.set(x, y, z)
+    o.add(part)
+  }
+  for (let column = 0; column < 2; column++) for (let row = 0; row < 2 + column; row++) {
+    const x0 = posts[column] + .0168, x1 = posts[column + 1] - .0168
+    const y0 = rails[row] + .0158, y1 = rails[row + 1] - .0158
+    const z = row === 2 ? .0046 : .0006
+    for (const y of [y0 + .006, y1 - .006]) add((x0 + x1) / 2, y, z, x1 - x0, .012)
+    for (const x of [x0 + .006, x1 - .006]) add(x, (y0 + y1) / 2, z, .012, y1 - y0 - .0244)
+    for (const x of [x0 + .006, x1 - .006]) for (const y of [y0 + .006, y1 - .006]) {
+      const head = new T.Mesh(new T.CylinderGeometry(.0038, .0042, .003, 8).rotateX(Math.PI / 2), screw)
+      head.position.set(x, y, z + .0052)
+      o.add(head)
+    }
+  }
 }
 
 // A thin sawn lath, split at its ends, with its two nail holes.
