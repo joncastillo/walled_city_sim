@@ -1,28 +1,13 @@
 import * as T from 'three'
 import { box, paint, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { badge } from '../crt/case'
+import { blades } from './blades'
 import { casing, enamel } from './casing'
 import { frontDome, frontRim, frontRings, guardRadius, ringRadius } from './guard'
+import { knob, makerPlate } from './plates'
 
 const chrome = new T.MeshStandardMaterial({ color: '#b9bab0', roughness: .34, metalness: .72 })
-const alloy = new T.MeshStandardMaterial({ color: '#7f9aa0', roughness: .38, metalness: .55, side: T.DoubleSide })
 const duct = new T.MeshStandardMaterial({ color: '#34342c', roughness: .7, metalness: .25, side: T.DoubleSide })
-
-// One broad paddle blade, twisted more at the root than at the tip.
-function bladeShape(length: number) {
-  const s = new T.Shape()
-  s.moveTo(length * .16, -length * .08)
-  s.bezierCurveTo(length * .45, -length * .36, length * .95, -length * .34, length, -length * .02)
-  s.bezierCurveTo(length * 1.01, length * .36, length * .6, length * .46, length * .16, length * .09)
-  const geo = new T.ShapeGeometry(s, 10), p = geo.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i)
-    p.setZ(i, y * (.55 - .3 * x / length))
-  }
-  geo.computeVertexNormals()
-  return geo
-}
 
 // A wire guard: rings and spokes that dome from the rim toward the hub.
 function guard(g: T.Group, y: number, radius: number, rim: number, dome: number, rings: number) {
@@ -89,7 +74,8 @@ function grommet(g: T.Group, size: number) {
 function clips(g: T.Group, size: number, finish: T.Material) {
   const radius = guardRadius(size)
   for (let i = 0; i < 4; i++) {
-    const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a), y = Math.sin(a)
+    // Top, sides and bottom, which leaves the lower corners to the two dials.
+    const a = i * Math.PI / 2, x = Math.cos(a), y = Math.sin(a)
     const at = (d: number, z: number): XYZ => [x * d, size / 2 + y * d, z]
     box(g, at(radius + .006, .0742), [.024, .013, .003], finish).rotation.z = a
     rod(g, at(radius + .011, .0755), at(radius + .011, .0778), .0042, chrome, 10)
@@ -147,27 +133,12 @@ export function boxFan(size = .5, tint = '#8a9477', handle = true) {
   rotor.name = 'fan-rotor'
   rotor.position.y = half
   g.add(rotor)
-  const blade = bladeShape(mouth * .93)
-  for (let i = 0; i < 4; i++) {
-    const m = new T.Mesh(blade, alloy)
-    m.rotation.z = i * Math.PI / 2 + .4
-    m.position.z = .014
-    rotor.add(m)
-  }
+  blades(rotor, mouth * .93)
   rod(rotor, [0, 0, -.004], [0, 0, .044], size * .058, '#3a3b35', 20)
   rod(rotor, [0, 0, .044], [0, 0, .056], size * .032, chrome, 16)
-  // Hub medallion on the guard.
-  rod(g, [0, half, .083], [0, half, .089], size * .098, shell, 28)
-  badge(g, 'WING ON', [0, half, .0895], size * .15)
-  // Speed knob with its off, low, high plate in one free corner, the timer in the other.
-  const ky = size * .11
-  for (const s of [-1, 1]) {
-    const kx = s * (half - size * .1)
-    rod(g, [kx, ky, .067], [kx, ky, .071], size * .055, chrome, 24)
-    rod(g, [kx, ky, .071], [kx, ky, .088], size * .036, '#26251f', 18)
-    box(g, [kx, ky + size * .016, .0885], [.004, size * .034, .002], '#ddd6bd')
-    for (const dx of [-1, 0, 1]) box(g, [kx + dx * size * .048, ky + size * (dx ? .052 : .066), .069], [.006, .006, .001], paint(dx > 0 ? '#9c3024' : '#24231e'))
-  }
+  makerPlate(g, size, half, shell)
+  // The speed switch in one free corner, the timer in the other.
+  for (const s of [-1, 1]) knob(g, size, s * (half - size * .11), size * .125, s < 0 ? 'speed' : 'timer')
   // A wire carrying handle. The bar feet come with the case.
   const grip = size * .17
   if (handle) {
