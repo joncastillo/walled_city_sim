@@ -1,5 +1,6 @@
 import type { MeshStandardMaterial } from 'three'
 import { groundWear, wallWear } from './native-lane-wear'
+import { nativeConcrete } from './native-concrete'
 import type { MeshStandardNodeMaterial, NodeMaterial } from 'three/webgpu'
 import {
   Fn, attribute, cameraProjectionMatrix, float, materialEmissive, materialOpacity, materialReference, mix,
@@ -52,6 +53,7 @@ export function nativeMaterial(node: NodeMaterial, material: MeshStandardMateria
   const key = material.customProgramCacheKey()
   if (key === 'stove-steam') steam(node)
   if ('roughnessNode' in node) {
+    nativeConcrete(node as MeshStandardNodeMaterial, material)
     if (key.includes('lane-ground')) groundWear(node as MeshStandardNodeMaterial)
     if (key.includes('lane-walls')) wallWear(node as MeshStandardNodeMaterial)
   }

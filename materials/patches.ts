@@ -3,7 +3,7 @@ import { canvasMap } from './canvas-map'
 import { random } from '../engine/objects'
 
 let repairs:T.Texture | undefined
-function mask(){
+export function concreteRepairMask(){
   if(repairs) return repairs
   const r=random(52)
   repairs=canvasMap(768,1536,c=>{
@@ -51,10 +51,11 @@ function mask(){
 
 export function patchConcrete(mat:T.MeshStandardMaterial){
   const before=mat.onBeforeCompile
+  mat.userData.concreteRepairs = true
   mat.customProgramCacheKey=()=> 'repairs-'+before.toString()
   mat.onBeforeCompile=(shader,renderer)=>{
     before.call(mat,shader,renderer)
-    shader.uniforms.repairs={value:mask()}
+    shader.uniforms.repairs={value:concreteRepairMask()}
     shader.fragmentShader='uniform sampler2D repairs;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
         vec2 course = vMapUv * vec2(.96,.48);
