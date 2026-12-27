@@ -501,7 +501,8 @@ export async function start() {
       await warmShaders(renderer, scene, alley)
     }
   }
-  if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') hideCovered(scene, camera, laterAreas, native.arrivals.sent)
+  if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')
+    hideCovered(scene, camera, laterAreas, native.arrivals.sent, true)
   if (pictures) {
     // Draw the first view behind the loading screen, so that it asks for its pictures, and wait for them.
     progress(98, 'Loading the pictures in view...')

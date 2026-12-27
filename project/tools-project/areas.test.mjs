@@ -50,6 +50,26 @@ test('desktop eviction keeps the visible facade when an out-of-view chunk frees 
   assert.deepEqual(edits, ['-behind', '+arriving'])
 })
 
+test('desktop eviction prefers an older off-camera chunk over a furnishing she just saw', async () => {
+  const spare = (id, priority) => ({ ...strip(id, 6, 8, 40, 60), spare: true, bounds: new Box3(), priority: () => priority })
+  const cabinet = spare('cabinet', 10), older = spare('older', 9), arriving = spare('arriving', 0)
+  const edits = [], ahead = areasAhead({ now: [cabinet, older], later: [arriving], room: 80, left: 0,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail,
+  })
+  ahead.update({ x: 0, z: 0, sees: bounds => bounds === cabinet.bounds }, 0)
+  ahead.update({ x: 0, z: 0, sees: bounds => bounds === arriving.bounds }, 3000)
+  await Promise.resolve()
+  assert.deepEqual(edits, ['-older', '+arriving'])
+})
+
+test('the current floor and walls stay ahead of optional scenery even on a tight budget', () => {
+  const wall = { ...strip('wall', 5, 8, 40, 60), spare: true, essential: () => true }
+  const scenery = { ...strip('scenery', 0, 4, 50, 60), spare: true }
+  const plan = planAreas([scenery, wall], { x: 0, z: 0 }, 50, true)
+  assert.deepEqual(names(plan.now), ['wall'])
+  assert.deepEqual(names(plan.later), ['scenery'])
+})
+
 test('desktop memory grows on steady frames and remembers only completed trials', t => {
   const saved = new Map(), changed = []
   const oldStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')

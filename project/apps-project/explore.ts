@@ -1,12 +1,11 @@
 import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
-import { benchmarkParam, measureGraphics } from './graphics-benchmark'
 import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
 import { emptyShapes, letGo } from '../../engine/let-go'
-import { areasAhead, planAreas, weigh } from '../../engine/areas'
+import { areasAhead, planAreas, weigh, type Spot } from '../../engine/areas'
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
@@ -162,16 +161,18 @@ export async function explore(
   // Where the feet of someone who starts there are.
   const feet = (at: typeof start) =>
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
+  function covered(at: ReturnType<typeof feet>) { return { ...at, ceiling: ceilingAt(at.x, at.z, at.y) } }
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
   // A strong phone gets the rest of its room during play (learnRoom).
   const desktopRoom = tier === 'high' ? 2048 : 1536
   const requestedRoom = Number(params.get('memory-target'))
-  const targetRoom = requestedRoom >= 512 && requestedRoom <= 4096 ? requestedRoom : 0
+  const targetRoom = requestedRoom >= 512 && requestedRoom <= 8192 ? requestedRoom : 0
   const startupRoom = ready && desktopReady ? Math.min(desktopRoom / 2, targetRoom || Infinity) :
     (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || startupRoom : Infinity
-  const startView = { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }
+  const startView = { ...covered(feet(start)), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }
+  let structureAt: Spot = startView, jumpTarget: Spot | undefined
   const startPitch = 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined
   const faceY = -Math.sin(startPitch ?? 0)
   // A starting view aimed at the roofs gets some upper floors before play. Keep most of the budget for the street.
@@ -224,7 +225,10 @@ export async function explore(
       fit?.(root)
     }
     areaGroup.add(root)
-    if ('file' in area) neverMoves(root)
+    if ('file' in area) {
+      neverMoves(root)
+      if (area.essential?.(jumpTarget ?? structureAt)) root.userData.drawTogether = true
+    }
     roots.set(area.id, root)
     sizes[area.id] = weigh(root)
     loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB', !('file' in area))
@@ -249,6 +253,7 @@ export async function explore(
   }
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
     arrivalRest: ready && desktopReady ? 400 : undefined,
+    pollInterval: ready && desktopReady ? 80 : undefined,
     soon: ready ? areas => ready.comeSoon(areas as ReadyArea[]) : undefined, drop(area) {
     const root = roots.get(area.id)
     roots.delete(area.id)
@@ -258,7 +263,7 @@ export async function explore(
     // The finished pieces count who shows each picture (forget).
     letGo(root, !!ready && 'file' in area)
     if (ready) {
-      ready.forget(root)
+      ready.forget(root, !!scene.userData.nativeWebGPU)
       if ('file' in area) emptyShapes(root)
       leaveShaders(root, ready.isWorn)
     }
@@ -371,14 +376,15 @@ export async function explore(
   if (ready) downloadsCard(ready.files)
   const card = locationsCard(async key => {
     const to = startAt(key)
-    const absent = ahead.missing(feet(to))
+    const arrival = covered(feet(to)), absent = ahead.missing(arrival, true)
     if (absent) {
       arriving = 'Building ' + absent.name + '...'
       // The place she stands in may have to go first, so the view goes dark until the next one stands.
       canvas.style.transition = 'opacity .3s'
       canvas.style.opacity = '0'
       await new Promise(resolve => setTimeout(resolve, 320))
-      await ahead.bring(feet(to))
+      jumpTarget = arrival
+      try { await ahead.bring(arrival) } finally { jumpTarget = undefined }
       // Its shaders are made ready after that. The view comes back when it has begun to show.
       setTimeout(() => { arriving = canvas.style.opacity = '' }, 700)
     }
@@ -391,9 +397,8 @@ export async function explore(
   })
   const looks = new T.Vector3()
   let extendStreet = !!ready && desktopReady && !params.has('room')
-  const benchmark = extendStreet && params.get(benchmarkParam) === 'on' ? measureGraphics(desktopRoom, ahead.resize) : null
   const profile = tier + (scene.userData.nativeWebGPU ? '-webgpu' : '-webgl')
-  const fastStreet = extendStreet && !benchmark && !targetRoom ? growDesktopRoom(profile, desktopRoom, 2 * desktopRoom, ahead.resize) : null
+  const fastStreet = extendStreet && !targetRoom ? growDesktopRoom(profile, desktopRoom, 2 * desktopRoom, ahead.resize) : null
   const clip = new T.Matrix4(), view = new T.Frustum()
   const sees = (bounds: T.Box3) => view.intersectsBox(bounds)
   return (time: number, dt: number) => {
@@ -402,17 +407,15 @@ export async function explore(
     const flat = Math.hypot(looks.x, looks.z) || 1
     if (desktopReady) view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem)
     const at = { x: pos.x, y: pos.y, z: pos.z, eyeY: camera.position.y, faceX: looks.x / flat, faceY: looks.y, faceZ: looks.z / flat,
-      sees: desktopReady ? sees : undefined }
+      ceiling: desktopReady ? ceilingAt(pos.x, pos.z, pos.y) : undefined, sees: desktopReady ? sees : undefined }
+    structureAt = at
     if (extendStreet && time > 0) {
       ahead.resize(targetRoom || fastStreet?.initial || desktopRoom)
       extendStreet = false
     }
     const now = performance.now()
     ahead.update(at, now)
-    if (time > 0) {
-      fastStreet?.update(now, ahead.full())
-      benchmark?.(now, ahead.estimatedMb(), ahead.standingCount(), ahead.full())
-    }
+    if (time > 0) fastStreet?.update(now, ahead.full())
     learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => {
       const root = roots.get(id)

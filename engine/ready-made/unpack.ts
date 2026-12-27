@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { forgetPicture, ownPicture, pictureAt } from '../view-pictures'
+import { forgetPicture, ownPicture, pictureAddress, pictureAt } from '../view-pictures'
 import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
 import { keptFile } from '../kept-files'
 import { finishes, type FinishName } from './finishes'
@@ -176,18 +176,23 @@ const apart = new URLSearchParams(globalThis.location?.search).get('finishes') =
 let made = 0
 
 // For a part that was taken out of the scene. It is read from its file again when it returns.
-export function forget(root: T.Object3D) {
+export function forget(root: T.Object3D, disposeMaterials = false) {
   for (const look of held.get(root)?.looks ?? []) {
     const one = alike.get(look)!
     if (--one.users) continue
     alike.delete(look)
     worn.delete(one.material)
+    if (disposeMaterials) one.material.dispose()
   }
   for (const name of held.get(root)?.names ?? []) {
     const one = shared.get(name)!
     if (--one.users) continue
     shared.delete(name)
-    one.texture.then(texture => { texture.dispose(); forgetPicture(texture) })
+    void one.texture.then(texture => {
+      texture.dispose()
+      if (!pictureAddress(texture) && typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap) texture.image.close()
+      forgetPicture(texture)
+    })
   }
   held.delete(root)
 }

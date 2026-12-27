@@ -5,6 +5,7 @@ import { dropKept, keepOnly, keptFile } from '../kept-files'
 import { emptyShapes } from '../let-go'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
+import { structureIndex } from './structure'
 import { simpleStreet } from './simple'
 import { forget, isWorn, unpack } from './unpack'
 import { unzipped } from './unzip'
@@ -131,6 +132,11 @@ export async function readyWorld(tier: Tier = 'low') {
   const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.(?:bin|png)$')
   void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
   const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : desktopReach
+  const boxes = params.get('boxes'), wantsBoxes = tier === 'low' ? boxes !== 'off' : boxes === 'on'
+  const rawBounds = blocks && (tier !== 'low' || wantsBoxes) ? await download(blocks).then(unzipped).catch(() => null) : null
+  const boundsSize = pieces.reduce((length, piece) => length + 16 * (piece.boxes ?? 0), 0)
+  const roughFile = rawBounds?.byteLength === boundsSize ? rawBounds : null
+  const structure = tier !== 'low' && roughFile ? structureIndex(roughFile, pieces) : null
   // ?simple=off goes back to the boxes, to compare.
   const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
@@ -148,6 +154,7 @@ export async function readyWorld(tier: Tier = 'low') {
         bounds: new T.Box3(new T.Vector3().fromArray(box), new T.Vector3().fromArray(box, 3)),
         priority: (at: Spot) => at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at),
       }),
+      ...(structure && { essential: (at: Spot) => structure(at).has(i) }),
       away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
     function distance(x: number, z: number, y: number) {
       if (tier !== 'low') return toBox(box, { x, z, y })
@@ -162,9 +169,7 @@ export async function readyWorld(tier: Tier = 'low') {
     near: inCompany - beside, spare: true,
     away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
   // The phone uses stand-ins while details stream in. On desktop draw the real meshes as they arrive.
-  const boxes = params.get('boxes')
-  const wanted = blocks && (tier === 'low' ? boxes !== 'off' : boxes === 'on')
-  const rough = wanted ? await download(blocks).then(unzipped).then(file => plainBlocks(file, pieces, simple)).catch(() => null) : null
+  const rough = wantsBoxes && roughFile ? plainBlocks(roughFile, pieces, simple) : null
   return {
     areas, notes, files,
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.

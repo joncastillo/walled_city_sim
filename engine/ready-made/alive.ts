@@ -50,6 +50,7 @@ export async function bringAlive({ name, place, given }: Alive) {
   if (!found) throw Error('Nothing builds ' + name)
   await found.load?.()
   const root = new T.Group()
+  root.userData.drawTogether = true
   root.matrix.fromArray(place)
   root.matrix.decompose(root.position, root.quaternion, root.scale)
   root.updateMatrixWorld(true)

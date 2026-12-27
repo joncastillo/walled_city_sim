@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { coverPicture } from './cover-picture.ts'
 import { treeChanges } from './still-scene.ts'
+import { drawsTogether } from './entities.ts'
 
 // Leaves out of the player's view what stands behind solid surfaces, for a street that arrives in pieces while she walks.
 // The picture does not change. The check in occlusion-cull.ts lists its walls once, when play starts, so it knows none of
@@ -109,7 +110,8 @@ function takeIn(root: T.Object3D): Piece {
   return piece
 }
 
-export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: T.Object3D, sent: (mesh: T.Mesh) => boolean) {
+export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: T.Object3D,
+  sent: (mesh: T.Mesh) => boolean, keepActors = false) {
   const pieces = new Map<T.Object3D, Piece>(), hidden: T.Mesh[] = [], masks: number[] = [], lens = new T.Matrix4(), size = new T.Vector2()
   // Everything outside the group, such as the things that hang and swing. It is listed anew now and then, as the rest of the
   // scene hardly changes.
@@ -168,7 +170,7 @@ export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: 
     picture.end()
     // What is beside the view is left to Three.js, which does not draw it either.
     const leaveOut = (mesh: T.Mesh) => {
-      if (!sent(mesh)) return
+      if (!sent(mesh) || keepActors && drawsTogether(mesh)) return
       hidden.push(mesh)
       masks.push(mesh.layers.mask)
       mesh.layers.mask = 0

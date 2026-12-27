@@ -16,6 +16,9 @@ const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
 const { readyWorld, streetAhead } = await load('index')
 const { spatialGroups } = await load('pieces')
+const { describe, drawsTogether, people } = await server.ssrLoadModule('../engine/entities.ts')
+const { letGo } = await server.ssrLoadModule('../engine/let-go.ts')
+const { structureIndex } = await load('structure')
 
 test('desktop tiers select their own finished street and reject a phone manifest', async t => {
   const urls = []
@@ -37,7 +40,7 @@ test('desktop tiers select their own finished street and reject a phone manifest
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
 })
 
-test('desktop skips the box archive unless asked, and the phone still loads it by default', async t => {
+test('desktop uses the bounds archive without drawing boxes, and the phone still draws them by default', async t => {
   const urls = []
   const oldLocation = globalThis.location
   const at = query => { globalThis.location = new URL('http://127.0.0.1/?simple=off' + query) }
@@ -50,13 +53,22 @@ test('desktop skips the box archive unless asked, and the phone still loads it b
   })
   at('')
   assert.equal((await readyWorld('mid')).boxes, undefined)
-  assert.deepEqual(urls, ['/ready/mid.json'])
+  assert.deepEqual(urls, ['/ready/mid.json', '/ready/blocks.bin'])
   assert.ok((await readyWorld('low')).boxes)
   at('&boxes=on')
   assert.ok((await readyWorld('mid')).boxes)
   at('&boxes=off')
   assert.equal((await readyWorld('low')).boxes, undefined)
-  assert.equal(urls.filter(url => url === '/ready/blocks.bin').length, 2)
+  assert.equal(urls.filter(url => url === '/ready/blocks.bin').length, 3)
+})
+
+test('nearby supports come from the original floor and wall chunks', () => {
+  const slab = (low, high) => ({ low, high, area: 1, colour: [0, 0, 0], light: 0 })
+  const boxes = [slab([-1, -.2, -1], [1, 0, 1]), slab([1, 0, -1], [1.1, 2.3, 1]),
+    slab([-1, -3, -1], [1, -2.8, 1]), slab([-1, 2.3, -1], [1, 2.5, 1])]
+  const lookup = structureIndex(writeBoxes(boxes).buffer, boxes.map(() => ({ boxes: 1 })))
+  const used = lookup({ x: 0, y: .01, z: 0, ceiling: 2.3 })
+  assert.deepEqual([...used].sort(), [0, 1, 3])
 })
 
 test('desktop streaming gives the street ahead priority over nearby rooms beside or behind the player', () => {
@@ -217,6 +229,30 @@ test('a piece that leaves does not take the pictures off another that wears the 
   assert.ok(material.map)
   leave(two)
   assert.equal(material.map, null)
+})
+
+test('WebGPU disposes a released finish after its last chunk leaves', async () => {
+  const box = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial())
+  const file = await (await pack(new T.Group().add(box))).file.arrayBuffer()
+  const one = await unpack(file.slice(0)), two = await unpack(file.slice(0)), { material } = two.children[0]
+  let disposed = 0
+  material.addEventListener('dispose', () => { disposed++ })
+  forget(one, true)
+  assert.equal(disposed, 0)
+  forget(two, true)
+  assert.equal(disposed, 1)
+})
+
+test('a streamed person draws with their props and leaves the people list when unloaded', () => {
+  const person = new T.Group(), prop = new T.Mesh(new T.BoxGeometry())
+  const chunk = new T.Group().add(person)
+  new T.Scene().add(chunk)
+  person.add(prop)
+  describe(person, 'person', 'Test person')
+  assert.equal(drawsTogether(prop), true)
+  assert.equal(people.has(person), true)
+  letGo(chunk)
+  assert.equal(people.has(person), false)
 })
 
 test('where more plain boxes are wanted than fit, the floor comes before small things', () => {

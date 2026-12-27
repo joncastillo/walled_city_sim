@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { forgetLamps } from './mobile-lights'
+import { people } from './entities'
 
 // Takes a finished part of the world out again and gives its memory back. It has to be built anew to return.
 // Its materials stay, as other places may use them and their shaders are ready for when it comes back. A picture goes
@@ -14,6 +15,7 @@ export function letGo(root: T.Object3D, counted = false) {
   if (elsewhere) for (const picture of picturesOf(root))
     if (!elsewhere.has(picture) && !picture.onUpdate && !picture.userData.staticCanvas && !picture.userData.repaint) picture.dispose()
   root.traverse(one => {
+    if (one.userData.entity?.kind === 'person') people.delete(one)
     const mesh = one as T.SkinnedMesh
     mesh.geometry?.dispose()
     if (mesh.isSkinnedMesh) mesh.skeleton.dispose()

@@ -2,6 +2,7 @@ import type { Object3D } from 'three'
 import type { WebGPURenderer } from 'three/webgpu'
 import { fadeIn } from './fade-in.ts'
 import { handOver } from './three-internals.ts'
+import { drawsTogether } from './entities.ts'
 
 // Keeps play on WebGPU from standing still when something is drawn for the first time. Its shader is written and handed
 // to the graphics card, a few milliseconds of each frame, and it stays out of the picture until the card has built it.
@@ -21,7 +22,7 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
   // Whether to draw 'object' now. 'draw' is the renderer's own way to draw it.
   function may(object: Object3D, material: object, draw: () => void) {
     if (has(ready, object, material)) return true
-    if (!playing) {
+    if (!playing || drawsTogether(object)) {
       add(ready, object, material)
       return true
     }
