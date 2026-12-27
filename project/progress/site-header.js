@@ -24,16 +24,18 @@ const links = landing
     ['Back', 'Back', '/', 'm10 6-6 6 6 6M4 12h16'],
     ['Enter the City', 'Enter', '/play', 'M13 4h7v16h-7m-8-8h10m-4-4 4 4-4 4'],
   ]
+function navigationIcon(path) {
+  return art('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '" /></svg>', 'site-header-nav-icon')
+}
+
 for (const [label, short, href, path] of links) {
   const name = href === '/' ? 'Back to Main Page' : label
   const link = Object.assign(make('a', 'plate plate-small header-sign'), { href, title: name, ariaLabel: name })
-  const icon = art('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '" /></svg>', 'site-header-nav-icon')
-  link.append(make('b', 'site-header-long-label', label), icon, make('span', 'site-header-short-label', short))
+  link.append(make('b', 'site-header-long-label', label), navigationIcon(path), make('span', 'site-header-short-label', short))
   nav.append(link)
 }
 actions.setAttribute('data-header-news', '')
-actions.append(nav)
 
 const centre = make('div', 'site-header-helper')
 const sign = Object.assign(make('a', 'site-header-helper-link'), {
@@ -67,11 +69,12 @@ const tokenCount = make('span', 'site-header-token-count')
 const compactTokenCount = make('span', 'site-header-token-compact')
 const formatCompactBalance = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 })
 balance.append(tokenIcon, tokenCount, compactTokenCount)
-const logout = Object.assign(make('button', 'site-header-logout'), {
+const logout = Object.assign(make('button', 'plate plate-small header-sign'), {
   type: 'button', ariaLabel: 'Log out', title: 'Log out', hidden: true,
 })
 const logoutStatus = Object.assign(make('output', 'site-header-control-status'), { hidden: true })
-logout.append(art('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h9"/></svg>'), make('b', 'site-header-long-label', 'Log out'), make('span', 'site-header-short-label', 'Log out'))
+logout.append(make('b', 'site-header-long-label', 'Log out'), navigationIcon('M10 4H4v16h6m4-12 4 4-4 4m-5-4h9'),
+  make('span', 'site-header-short-label', 'Log out'))
 logout.onclick = async () => {
   logout.disabled = true
   logoutStatus.hidden = true
@@ -84,7 +87,8 @@ logout.onclick = async () => {
     logout.disabled = false
   }
 }
-account.append(profile, balance, logout, logoutStatus)
+account.append(profile, balance)
+actions.append(nav, logout, logoutStatus)
 left.append(home, account)
 bar.append(left, centre, actions)
 header.classList.add('site-header', 'site-glass')
