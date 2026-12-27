@@ -13,6 +13,7 @@ import { riceFreezers } from './rice-freezer'
 import { wallGoods, cornerCases, crowded } from './rice-goods'
 import { hungGoods, hungCentre, pouch } from './rice-hanging'
 import { wares, cartons, jar, bottle, board, print } from './wares'
+import { bag } from './crumple'
 import { grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { glossy } from '../../../../materials/shop-reflection'
@@ -127,8 +128,8 @@ export function riceStore(): Shop {
     }
   })
   place(g, new T.Mesh(new T.PlaneGeometry(2.1, 2.55), new T.MeshStandardMaterial({ map: damp, transparent: true, depthWrite: false, roughness: .9 })), -1.646, 1.28, -1.07, Math.PI / 2)
-  // Draws once spent on loose film here (now folded sacks, rice-sacks.ts), kept so later goods stay put.
-  for (let i = 0; i < 36; i++) r()
+  // Sheets of film and a cloth heaped under the printed bags and along the left cases.
+  for (let i = 0; i < 9; i++) bag(g, .72 + r() * .7, .02, -.5 - r() * .2, .13 + r() * .06, .2 + r() * .14, ['#6e685a', '#4a453a', '#8f897a'][i % 3], 300 + i)
 
   // Coils of rope, stacked tins and stained cartons along the foot of the counter and passage mouth.
   for (let i = 0; i < 4; i++) place(g, new T.Mesh(new T.TorusGeometry(.07 - i * .006, .012, 6, 24), grimy('#8a744c', 204, { dirt: 1 })), -1.44, .04 + i * .022, -.2).rotation.x = Math.PI / 2
