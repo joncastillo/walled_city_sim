@@ -495,6 +495,15 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   }
   for (const site of sites) site.register?.(scene)
   rememberWalls(scene, shell, early?.panels)
+  if (import.meta.env.DEV) {
+    const inspection = (window as Window & {
+      __inspectRoomGeometry?: (buildings: Map<string, T.Group>) => void
+    }).__inspectRoomGeometry
+    if (inspection) {
+      inspection(roots)
+      return 0
+    }
+  }
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   // Before the meshes are merged; the lane's lamps still hang in the scene and the shell.
   await stage('lane light')
