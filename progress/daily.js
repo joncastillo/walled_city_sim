@@ -1,6 +1,7 @@
 // The day-by-day board: a bar per day. Picking a day shows its events and game renders.
 import { tokenCount } from './usage.js'
 import { publicStudies } from './studies.js'
+import { crossfade } from './view-transition.js'
 
 const get = id => document.getElementById(id)
 const base = import.meta.env.DEV ? '/progress/data/daily/' : '/progress/daily/'
@@ -161,7 +162,9 @@ function scores(board, enlarge) {
     const button = el('button', '', title(day))
     button.type = 'button'
     button.dataset.date = day
-    button.onclick = () => { date = day; shown = pageSize; render() }
+    button.onclick = () => {
+      if (date !== day) crossfade(() => { date = day; shown = pageSize; render() })
+    }
     dates.append(button)
   }
 
@@ -218,7 +221,7 @@ export async function mountDaily(usage, enlarge) {
     const column = el('span', 'block w-full rounded-t bg-amber')
     column.style.height = Math.max(4, Math.round(110 * activity(date) / most)) + 'px'
     bar.append(el('span', '', activity(date)), column, el('span', 'whitespace-nowrap', title(date).replace(/ \d{4}$/, '')))
-    bar.onclick = () => pick(date)
+    bar.onclick = () => crossfade(() => pick(date))
     chart.append(bar)
   }
   const host = get('tracker')

@@ -94,11 +94,3 @@ call('info').then(({ give: set }) => {
   give(set)
   oldLink()
 }).catch(() => {})
-
-// The clip moves only while the pointer is over its link, or the link has keyboard focus.
-const link = $('walk'), clip = link.querySelector('video')
-const play = () => clip.play().catch(() => {}), stop = () => clip.pause()
-link.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') play() })
-link.addEventListener('pointerleave', stop)
-link.addEventListener('focus', play)
-link.addEventListener('blur', stop)

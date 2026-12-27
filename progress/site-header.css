@@ -8,7 +8,7 @@
   inset-block-start: 0;
   z-index: 35;
   display: block;
-  color: #eae5da;
+  color: #bdbdbd;
   border-bottom: 1px solid rgb(238 226 206 / 18%);
   container-type: inline-size;
   view-transition-name: site-header;
@@ -31,6 +31,7 @@
 .site-header-nav,
 .site-header-helper,
 .site-header-readings,
+.site-header-controls,
 .site-header-meters,
 .site-header-meter,
 .site-header-profile,
@@ -63,7 +64,7 @@
   border: 2px solid #77604f;
   border-radius: 3px;
   background: linear-gradient(#0002, #0006), url('/progress/textures/dark-wood-buttons.webp') center / 420px auto repeat, #31241d;
-  color: #f4e3cb;
+  color: #d3c6b4;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -87,6 +88,39 @@
 }
 .site-header-helper { flex: 1 0 auto; justify-content: center; }
 .site-header-helper:has(.site-header-readings > a[hidden] + .site-header-meters[hidden]) { display: none; }
+.site-header-controls { position: relative; gap: 0.25rem; }
+.site-header-control {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #756451;
+  border-radius: 0.25rem;
+  background: #251e17;
+  color: #d3c6b4;
+  cursor: pointer;
+}
+.site-header-control:hover { border-color: currentColor; }
+.helper-cancel { border-color: #ac524c; background: #431915; color: #ffc1b8; }
+.helper-cancel:hover { border-color: #ffc1b8; background: #63221b; }
+.site-header-control .resume-icon,
+.site-header-control[data-paused] .pause-icon { display: none; }
+.site-header-control[data-paused] .resume-icon { display: inline-flex; }
+.site-header-control-status {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  width: 12rem;
+  padding: 0.5rem;
+  border: 1px solid #ac524c;
+  border-radius: 0.25rem;
+  background: #251310;
+  color: #ffc1b8;
+  font-size: 0.8rem;
+}
+#helper { view-transition-name: helper-card; }
 .site-header-account, .site-header-profile { min-width: 0; max-width: 100%; font-size: 0.9rem; white-space: nowrap; }
 .site-header-profile img, .site-header-profile svg { flex: none; max-width: 1.75rem; }
 .site-header-nickname { min-width: 0; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
@@ -129,11 +163,14 @@
   .site-header-left, .site-header-account, .site-header-profile, .site-header-actions,
   .site-header-nav, .site-header-readings { gap: 0.25rem; }
   .site-header-meters { flex-direction: column; align-items: flex-end; gap: 0.15rem; }
+  .site-header-controls { flex-direction: column; gap: 0.15rem; }
+  .site-header-control { width: 1.75rem; height: 1.75rem; }
   .site-header-meter { gap: 0.15rem; font-size: 0.625rem; line-height: 1.2; }
   .site-header-meter meter { width: 1.3rem; }
 }
 
 @container (max-width: 24rem) {
+  .site-header-bar:has(.site-header-controls:not([hidden])) .site-header-profile :is(img, svg) { display: none; }
   .site-header-meter-name, .site-header-meter meter {
     position: absolute;
     width: 1px;
@@ -148,10 +185,56 @@
 
 ::view-transition-old(root) { animation: page-out 180ms ease both; }
 ::view-transition-new(root) { animation: page-in 180ms ease both; }
-::view-transition-group(site-header) { animation-duration: 180ms; }
+::view-transition-group(site-header), ::view-transition-group(helper-card) { animation-duration: 180ms; }
+
+[data-slide-news] #news-and-chat-panel { view-transition-name: news-panel; }
+[data-slide-news] .site-header-left { view-transition-name: news-header-left; }
+[data-slide-news] .site-header-helper { view-transition-name: news-header-helper; }
+[data-slide-news] .site-header-actions { view-transition-name: news-header-actions; }
+[data-slide-news] .news-toggle { view-transition-name: news-toggle; }
+[data-slide-news] :is(.log-panel, main:not(.log-panel main)) { view-transition-name: news-content; }
+
+::view-transition-old(news-panel) { animation: news-out 220ms ease both; }
+::view-transition-new(news-panel) { animation: news-in 220ms ease both; }
+::view-transition-old(news-toggle) { animation: page-out 180ms ease both; }
+::view-transition-new(news-toggle) { animation: page-in 180ms ease both; }
+
+[data-slide-news]::view-transition-group(*) { animation-duration: 220ms; animation-timing-function: ease; }
+[data-slide-news]::view-transition-old(news-header-left),
+[data-slide-news]::view-transition-old(news-header-helper),
+[data-slide-news]::view-transition-old(news-header-actions),
+[data-slide-news]::view-transition-old(news-content) { animation: none; opacity: 0; }
+[data-slide-news]::view-transition-new(news-header-left),
+[data-slide-news]::view-transition-new(news-header-helper),
+[data-slide-news]::view-transition-new(news-header-actions),
+[data-slide-news]::view-transition-new(news-content) { animation: none; }
+
+@keyframes news-out { to { transform: translateX(100%); } }
+@keyframes news-in { from { transform: translateX(100%); } }
 
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    opacity: 0;
+    transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+  dialog[open] { opacity: 1; }
+  dialog::backdrop {
+    opacity: 0;
+    transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+  dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    dialog[open], dialog[open]::backdrop { opacity: 0; }
+  }
+  details::details-content {
+    opacity: 0;
+    transition: opacity 180ms ease, content-visibility 180ms allow-discrete;
+  }
+  details[open]::details-content { opacity: 1; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -159,8 +242,7 @@
   ::view-transition-new(*) { animation: none !important; }
 }
 
-/* The helper as a small picture: a hammer over a brick, with a lamp. The hammer taps while a task is being done,
-   the lamp breathes while the helper waits for one, and both rest while it is paused. See helper-sign.js. */
+/* The hammer taps while working and rests on the brick when paused. The lamp pulses while waiting. */
 .helper-art .hammer { transform-origin: 6px 24px; transform: rotate(-20deg); }
 .helper-art .spark { opacity: 0; }
 .helper-art .cut, .helper-art .glass { display: none; }
@@ -173,10 +255,12 @@
 .helper-art.tapping .hammer { animation: helper-tap 0.9s ease-in-out infinite; }
 .helper-art.tapping .spark { animation: helper-spark 0.9s linear infinite; }
 .helper-art.waiting .lamp { animation: helper-lamp 2.4s ease-in-out infinite; }
-.helper-art.resting .lamp { fill: #777; }
+.helper-art.resting .hammer { transform: translateY(-7px) rotate(45deg); }
+.helper-art.resting .lamp { fill: #d9ae71; }
 @keyframes helper-tap { 0%, 100% { transform: rotate(-20deg); } 45%, 55% { transform: rotate(26deg); } }
 @keyframes helper-spark { 0%, 42% { opacity: 0; } 50% { opacity: 1; } 80%, 100% { opacity: 0; } }
 @keyframes helper-lamp { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
-  .helper-art.tapping .hammer, .helper-art.tapping .spark, .helper-art.waiting .lamp { animation: none; }
+  .helper-art.tapping .hammer, .helper-art.tapping .spark, .helper-art.waiting .lamp,
+  .helper-art.limit .glass, .helper-art.lost .cut { animation: none; }
 }

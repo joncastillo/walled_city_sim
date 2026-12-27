@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { contribute } from './api.js'
 import { periods, weekStart } from './periods.js'
-import { AVATAR_RATE_START } from './shop.js'
+import { AVATAR_RATE_START, AVATAR_WELCOME_START } from './shop.js'
 
 // The same calls the service makes on Cloudflare, backed by a local database.
 function d1(db) {
@@ -1086,6 +1086,25 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
   assert.equal((await buy('colour:#ffa193')).status, 402)
   await newContribution('claude-fable-5-2', 3330)
   assert.equal((await buy('colour:#ffa193')).data.left, 1)
+})
+
+test('new contributors can redeem one entry-level avatar with the one-time signup grant', async () => {
+  const { call } = site(), at = AVATAR_WELCOME_START
+  const body = { username: 'Welcome_Tester', password: 'correct horse' }
+  const signup = await call('POST', 'account/signup', { at, body })
+  assert.equal(signup.status, 201)
+  const cookie = signup.cookie
+  const details = await call('GET', 'mine?summary=1', { cookie, at })
+  assert.equal(details.data.earned_tokens.left, 50000)
+  assert.equal(details.data.earned_tokens.welcome, 50000)
+  assert.equal('work' in details.data, false)
+  assert.ok(details.data.sums)
+  const bought = await call('POST', 'buy', { cookie, at, body: { item: 'face:f201' } })
+  assert.equal(bought.status, 201)
+  assert.equal(bought.data.left, 0)
+  assert.equal((await call('POST', 'buy', { cookie, at, body: { item: 'face:f202' } })).status, 402)
+  const login = await call('POST', 'account/login', { at, body: { login: body.username, password: body.password } })
+  assert.equal((await call('GET', 'me', { cookie: login.cookie, at })).data.earned_tokens.left, 0)
 })
 
 

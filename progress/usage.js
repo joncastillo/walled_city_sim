@@ -1,3 +1,5 @@
+import { crossfade } from './view-transition.js'
+
 const get = (id) => document.getElementById(id)
 export function tokenCount(tokens) {
   if (tokens < 1e6) return tokens.toLocaleString('en-US', { maximumFractionDigits: 0 })
@@ -88,7 +90,7 @@ function dayChart(days) {
     column.style.height = (day.tokens / (4 * tick)) * 100 + '%'
     meter.append(column)
     bar.append(meter, chartNode('span', 'block py-1', shortDay.format(new Date(date + 'T00:00:00Z'))))
-    bar.onclick = () => pick(bar)
+    bar.onclick = () => crossfade(() => pick(bar))
     plot.append(bar)
   }
   pick(plot.lastElementChild)
@@ -120,10 +122,10 @@ export function renderUsage(data) {
 }
 
 const view = get('usage-view')
-view.onclick = () => {
+view.onclick = () => crossfade(() => {
   const tables = get('usage-tables'), showTables = tables.hidden
   tables.hidden = !showTables
   get('usage-graph').hidden = showTables
   view.textContent = showTables ? 'Show usage chart' : 'Show usage tables'
   view.setAttribute('aria-expanded', String(showTables))
-}
+})

@@ -1,4 +1,5 @@
 import data from './compare-data.json'
+import { crossfade } from './view-transition.js'
 
 const root = document.getElementById('root')
 const el = (tag, attrs = {}, ...kids) => {
@@ -60,10 +61,10 @@ for (const o of data.objects) {
   })
   for (const f of ['all',...frames]) {
     const button = el('button',{'aria-pressed':String(f==='all')},f)
-    button.onclick = () => {
+    button.onclick = () => crossfade(() => {
       for (const b of strip.children) b.setAttribute('aria-pressed',String(b===button))
       groups.forEach((g,i)=>{ g.hidden = f!=='all' && frames[i]!==f })
-    }
+    })
     strip.append(button)
   }
   for (const m of models) {

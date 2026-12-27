@@ -8,6 +8,7 @@ import { openPerson } from './person-card.js'
 import { portrait, tint, tinted } from './portrait.js'
 import { NOTES } from './site-notes.js'
 import { said } from '../apps-project/said.ts'
+import { crossfade } from './view-transition.js'
 
 const WORK_MS = 60000, CHAT_MS = 20000, SAID = 20
 // The chat rooms: the name the service knows, the word on the tab and what the room is for.
@@ -30,13 +31,12 @@ const panel = Object.assign(make('aside', 'site-glass fixed top-0 right-0 z-40 f
   { id: 'news-and-chat-panel' })
 const panelBody = make('div', 'flex min-h-0 flex-1 flex-col items-stretch gap-3 overflow-y-auto overscroll-contain p-3')
 const tab = make('button', 'plate plate-small header-sign news-toggle')
-const tabLabel = make('b', '', 'News and chat')
 const tabIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H9l-6 4V4zM7 8h10M7 12h6" /></svg>')
 tab.style.setProperty('--paint', '#1f3f73')
 tab.style.setProperty('--at', '350px')
-const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-black/25 backdrop-blur-sm xl:hidden'), {
-  type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => { show(false); tab.focus() },
+const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-black/25 xl:hidden'), {
+  type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => movePanel(false),
 })
 const tabMark = newMark()
 // Each part tells the newest thing it holds. Its "New" mark shows until the person has had that part open.
@@ -62,10 +62,18 @@ function show(next) {
   if (wide.matches) kept.set('closed', open ? '' : '1')
   panel.hidden = backdrop.hidden = !open
   tab.setAttribute('aria-expanded', String(open))
-  tabLabel.hidden = !open
+  tab.hidden = open
   document.documentElement.classList.toggle('with-side', open)
   marks()
   if (open) for (const one of parts) one.refresh()
+}
+
+function movePanel(next) {
+  return crossfade(() => {
+    show(next)
+    if (next) hide.focus()
+    else tab.focus()
+  }, { slideNews: true })
 }
 
 // ---- The owner's notes. A closed note can be restored and comes back when its words change.
@@ -79,19 +87,19 @@ function drawNotes() {
   restoreNotes.hidden = !closedNotes.size
 }
 
-restoreNotes.onclick = () => {
+restoreNotes.onclick = () => crossfade(() => {
   for (const id of closedNotes) kept.set('closed.' + id, '')
   closedNotes.clear()
   drawNotes()
   marks()
   notes.querySelector('h2')?.focus()
-}
+})
 
 function noteCard(note) {
   const box = make('article', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-start gap-2'), close = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs', 'Close')
   const words = make('div', 'mt-2 max-w-none text-sm leading-relaxed text-muted')
   words.innerHTML = note.words
-  Object.assign(close, { type: 'button', ariaLabel: 'Close the note: ' + note.title, onclick: () => {
+  Object.assign(close, { type: 'button', ariaLabel: 'Close the note: ' + note.title, onclick: () => crossfade(() => {
     kept.set('closed.' + note.id, sign(note))
     closedNotes.add(note.id)
     box.remove()
@@ -99,7 +107,7 @@ function noteCard(note) {
     restoreNotes.hidden = false
     restoreNotes.focus()
     marks()
-  } })
+  }) })
   head.append(Object.assign(make('h2', 'eyebrow flex-1 pt-2', note.title), { tabIndex: -1 }), close)
   box.append(head, words)
   return box
@@ -115,7 +123,7 @@ function part(name, title, refresh) {
     Object.assign(fold, { type: 'button', textContent: one.body.hidden ? 'Show' : 'Hide', ariaExpanded: String(!one.body.hidden) })
     marks()
   }
-  fold.onclick = () => { kept.set('fold.' + name, one.body.hidden ? '' : '1'); draw(); one.refresh() }
+  fold.onclick = () => crossfade(() => { kept.set('fold.' + name, one.body.hidden ? '' : '1'); draw(); one.refresh() })
   one.title = make('h2', 'flex-1 font-serif text-lg', title)
   head.append(one.title, one.mark, fold)
   box.append(head, one.body)
@@ -177,6 +185,7 @@ function workPart() {
 // ---- The contributor chat, in three rooms. A room with something unread has a dot on its tab.
 function chatPart() {
   let me = null, room = ROOMS.some(([id]) => id === kept.get('room')) ? kept.get('room') : 'anything', heard = ''
+  let drawnRoom = room
   const tabs = make('div', 'flex gap-1'), about = make('p', 'mt-2 max-w-none text-xs'), list = make('div', 'mt-2 flex max-h-80 min-h-24 flex-col items-start gap-2 overflow-y-auto pr-1')
   const form = make('form', 'mt-2 flex gap-2'), words = make('input', 'min-h-10 min-w-0 flex-1 rounded border border-line bg-ink p-2 text-sm'), send = make('button', 'ghost min-h-10', 'Send')
   const signIn = Object.assign(make('a', 'link mt-2 block text-xs', 'Sign in on Your contributions to chat'), { href: '/progress/contributions.html' }), trouble = make('p', 'mt-1 max-w-none text-xs text-amber')
@@ -206,7 +215,13 @@ function chatPart() {
   function drawTabs(newest = {}) {
     tabs.replaceChildren(...ROOMS.map(([id, label]) => {
       const button = make('button', 'ghost min-h-8 flex-1 px-2 text-xs' + (id === room ? ' border-amber bg-ink text-amber' : ''), label)
-      Object.assign(button, { type: 'button', ariaSelected: String(id === room), onclick: () => { room = id; kept.set('room', id); heard = ''; drawTabs(newest); read() } })
+      Object.assign(button, { type: 'button', ariaSelected: String(id === room), onclick: () => {
+        if (id === room) return
+        room = id
+        kept.set('room', id)
+        heard = ''
+        read()
+      } })
       button.setAttribute('role', 'tab')
       if (id !== room && (newest[id] || '') > kept.get('room.' + id)) button.append(make('span', 'ml-1.5 inline-block size-2 rounded-full bg-amber align-middle'))
       return button
@@ -215,17 +230,30 @@ function chatPart() {
   }
 
   async function read() {
-    const data = await call('chat?channel=' + room).catch(() => null)
-    if (!data || data.channel !== room) return
-    const last = data.messages.at(-1)
-    if (last) kept.set('room.' + room, last.at)
-    drawTabs(data.newest)
-    one.latest = Object.values(data.newest || {}).sort().at(-1) || ''
-    marks()
-    if ((last?.id || 'none') === heard) return
-    heard = last?.id || 'none'
-    list.replaceChildren(...(data.messages.length ? data.messages.map(line) : [make('p', 'mt-0 text-sm', 'Nobody has said anything here yet.')]))
-    list.scrollTop = list.scrollHeight
+    const requested = room, data = await call('chat?channel=' + requested).catch(() => null)
+    if (requested !== room || (data && data.channel !== room)) return
+    const switched = drawnRoom !== requested
+    if (!data && !switched) return
+    const draw = () => {
+      if (requested !== room) return
+      drawTabs(data?.newest)
+      if (!data) {
+        list.replaceChildren(make('p', 'mt-0 text-sm', 'This chat room could not be loaded.'))
+        return
+      }
+      const last = data.messages.at(-1)
+      if (last) kept.set('room.' + room, last.at)
+      one.latest = Object.values(data.newest || {}).sort().at(-1) || ''
+      marks()
+      if ((last?.id || 'none') === heard) return
+      heard = last?.id || 'none'
+      const rows = data.messages.length ? data.messages.map(line) : [make('p', 'mt-0 text-sm', 'Nobody has said anything here yet.')]
+      list.replaceChildren(...rows)
+      list.scrollTop = list.scrollHeight
+    }
+    drawnRoom = requested
+    if (switched) crossfade(draw)
+    else draw()
   }
 
   form.onsubmit = async event => {
@@ -254,7 +282,7 @@ function chatPart() {
 // ---- Put it together.
 const head = make('div', 'flex shrink-0 items-center gap-2 border-b border-line px-3 py-2')
 const hide = make('button', 'ghost min-h-9 px-3 text-sm', 'Close')
-Object.assign(hide, { type: 'button', ariaLabel: 'Close news and chat', onclick: () => { show(false); tab.focus() } })
+Object.assign(hide, { type: 'button', ariaLabel: 'Close news and chat', onclick: () => movePanel(false) })
 head.append(make('h2', 'flex-1 font-serif text-xl text-amber', 'News and chat'), hide)
 panel.setAttribute('aria-label', 'News, work in progress and chat')
 panelBody.append(restoreNotes, notes)
@@ -262,10 +290,10 @@ panel.append(head, panelBody)
 drawNotes()
 Object.assign(tab, {
   type: 'button', title: 'News and chat', ariaLabel: 'News and chat',
-  onclick: () => { show(!open); if (open) hide.focus() },
+  onclick: () => movePanel(true),
 })
 tab.setAttribute('aria-controls', panel.id)
-tab.append(tabIcon, tabLabel, tabMark)
+tab.append(tabIcon, tabMark)
 const headerNews = document.querySelector('[data-header-news]')
 headerNews?.append(tab)
 document.body.append(backdrop, panel)

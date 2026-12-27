@@ -1,7 +1,8 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs-project/contributors.md.
 import { periods, periodOf, weekStart } from './periods.js'
-import { AVATAR_RATE_START, AVATAR_TOKENS, avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
+import { AVATAR_RATE_START, AVATAR_TOKENS, AVATAR_WELCOME_START, AVATAR_WELCOME_TOKENS,
+  avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
 import { accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
 import { objectEvidence } from './evidence.js'
@@ -284,11 +285,11 @@ async function sentBy(env, who, from = 0) {
 }
 
 // Everything the signed-in person sent, with their tokens by UTC day.
-async function mine(env, who, now) {
+async function mine(env, who, now, summaryOnly) {
   const [days, sent] = await Promise.all([
     // One row for each day and AI model: a token of one model is not worth a token of another, so they are not added up.
     env.DB.prepare("select substr(at,1,10) day, coalesce(model,'not named') model, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day, model order by day desc, tokens desc limit 2000").bind(who.id).all(),
-    sentBy(env, who),
+    summaryOnly ? {} : sentBy(env, who),
   ])
   // Everything the person gave with each model, the most first.
   const models = Object.values(days.results.reduce((all, row) => {
@@ -323,6 +324,7 @@ async function purse(env, who) {
 
 const AVATAR_OWNED = "(item like 'face:%' or item like 'colour:%' or item like 'background:%')"
 const AVATAR_EARNED = "select " + AVATAR_TOKENS + " from contributions where contributor=? and kind='token'"
+const welcomeTokens = who => who.created >= AVATAR_WELCOME_START ? AVATAR_WELCOME_TOKENS : 0
 
 async function avatarPurse(env, who) {
   const [earned, owned] = await Promise.all([
@@ -330,14 +332,15 @@ async function avatarPurse(env, who) {
     env.DB.prepare('select item,price from owned where contributor=? and ' + AVATAR_OWNED).bind(who.id).all(),
   ])
   const spent = owned.results.reduce((sum, item) => sum + item.price, 0)
-  return { earned: earned.n, spent, left: earned.n - spent, owned: owned.results.map(item => item.item), rate_since: AVATAR_RATE_START }
+  const welcome = welcomeTokens(who), total = earned.n + welcome
+  return { earned: total, spent, left: total - spent, welcome, owned: owned.results.map(item => item.item), rate_since: AVATAR_RATE_START }
 }
 
 async function buyAvatar(env, who, now, name, item) {
   const done = await env.DB.prepare(`insert into owned(contributor,item,price,at)
-    select ?,?,?,? where (${AVATAR_EARNED}) -
+    select ?,?,?,? where (${AVATAR_EARNED}) + ? -
     coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) >= ?
-    on conflict(contributor,item) do nothing`).bind(who.id, name, item.price, now, who.id, who.id, item.price).run()
+    on conflict(contributor,item) do nothing`).bind(who.id, name, item.price, now, who.id, welcomeTokens(who), who.id, item.price).run()
   const balance = await avatarPurse(env, who)
   if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Contributor Tokens yet')
   return json(balance, 201)
@@ -1584,7 +1587,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (request.method === 'GET' && SHOT.test(path.replace(/^shot\//, '')) && path.startsWith('shot/')) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     if (route === 'POST key') return await scriptKey(env, who)
     if (route === 'GET me') return json(await account(env, who, now))
-    if (route === 'GET mine') return await mine(env, who, now)
+    if (route === 'GET mine') return await mine(env, who, now, url.searchParams.get('summary') === '1')
     if (route === 'GET mine/work') return json(await sentBy(env, who, start(url)))
     if (route === 'POST buy') return await buy(request, env, who, now)
     if (route === 'POST wear') return await wear(request, env, who)

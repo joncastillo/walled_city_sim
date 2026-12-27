@@ -6,6 +6,8 @@ import { limitWords } from './helper-sign.js'
 import { showHeaderHelper } from './site-header.js'
 import { portrait } from './portrait.js'
 import { helperFeedback } from './helper-feedback.js'
+import { bindHelperControls } from './helper-controls.js'
+import { crossfade } from './view-transition.js'
 
 const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 const grade = score => score == null ? 'Not scored yet' : score + ' / 100'
@@ -20,21 +22,15 @@ const groupOpen = {}
 
 // A big button that is one of several choices. The chosen one is lit.
 function choice(title, words, chosen, act) {
-  const button = make('button', 'rounded border-2 p-4 text-left ' + (chosen ? 'border-amber bg-panel' : 'border-line hover:border-muted'))
+  const button = make('button', 'min-w-0 rounded border-2 p-2.5 text-left sm:p-3 ' +
+    (chosen ? 'border-amber bg-panel' : 'border-line hover:border-muted'))
   Object.assign(button, { type: 'button', ariaPressed: String(chosen), onclick: act })
-  button.append(make('span', 'block font-serif text-xl ' + (chosen ? 'text-amber' : ''), title), make('span', 'mt-1 block text-sm text-muted', words))
+  button.append(make('span', 'block font-serif text-base sm:text-lg ' + (chosen ? 'text-amber' : ''), title),
+    make('span', 'mt-1 block text-xs text-muted sm:text-sm', words))
   return button
 }
 
-const change = (path, body) => post(path, body).then(refresh, error => say(error.message))
-
-async function openInteractive() {
-  try {
-    await post('helper', { mode: 'manual' })
-    location.hash = 'tasks'
-    await refresh()
-  } catch (error) { say(error.message) }
-}
+const change = (path, body, animate = false) => post(path, body).then(() => refresh(animate), error => say(error.message))
 
 // A row of small buttons where one is chosen. A choice that cannot work yet is dimmed and cannot be pressed.
 function pills(label, options, chosen, act) {
@@ -134,6 +130,8 @@ function clock() {
 
 function helperCard(helper) {
   const { mode, paused, online, lost, doing } = helper
+  const card = $('helper'), changedMode = card.dataset.mode !== mode
+  card.dataset.mode = mode
   const light = lost ? 'animate-pulse bg-[#ff6b5e]' : paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
   const own = helper.limit
@@ -142,26 +140,21 @@ function helperCard(helper) {
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
     : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
-  $('helper-controls').hidden = !online
-  const pause = $('helper-pause'), stop = $('helper-stop')
-  pause.textContent = paused ? 'Resume' : 'Pause'
-  pause.onclick = () => change('helper', { paused: !paused })
-  stop.hidden = !doing
-  stop.onclick = () => {
-    if (confirm('Stop this task? Its unfinished work is handed back and earns no tokens.')) change('cancel', {})
-  }
+  const pause = $('helper-pause')
+  pause.textContent = bindHelperControls(helper, $('helper-controls'), pause, $('helper-stop'), change)
   $('helper-mode').replaceChildren(
-    choice('Automated', 'Let your helper pick tasks and work through the queue.', mode === 'auto',
-      () => change('helper', { mode: 'auto' })),
-    choice('Interactive', 'Pick what to improve, review drafts, and guide the next revision.', mode === 'manual',
-      openInteractive))
+    choice('Automated', 'Your helper picks tasks from the queue.', mode === 'auto',
+      () => change('helper', { mode: 'auto' }, true)),
+    choice('Interactive', 'Pick tasks and guide revisions.', mode === 'manual',
+      () => change('helper', { mode: 'manual' }, true)))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
   drawEvidence(online || lost ? doing : null)
   $('helper-live').hidden = $('show-steps-line').hidden = !online
   $('keep').hidden = online && !$('keep').dataset.wanted
-  if (!online && !$('keep').dataset.touched) $('keep').open = true
+  if (!online && !$('keep').dataset.touched) $('keep').open = mode !== 'manual'
+  if (changedMode) card.dispatchEvent(new Event('helper-mode'))
   if (!online) return
   began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
@@ -252,18 +245,22 @@ function drawQueue(view) {
   ownMachines(new Set(view.working.map(row => row.shown))).catch(() => {})
 }
 
-async function refresh() {
+async function refresh(animate = false) {
   let view
   try { view = await call('queue') } catch {
     $('queue-hint').textContent = 'Tasks could not be loaded. The page will try again shortly.'
     return
   }
   view.helper.limit = (view.limited || []).find(one => one.yours)
-  helperCard(view.helper)
-  showHeaderHelper(view.helper)
-  picksList(view.picks || [], view.helper.mode)
-  seen = view
-  drawQueue(view)
+  const draw = () => {
+    helperCard(view.helper)
+    showHeaderHelper(view.helper, change)
+    picksList(view.picks || [], view.helper.mode)
+    seen = view
+    drawQueue(view)
+  }
+  if (animate === true) await crossfade(draw)
+  else draw()
 }
 
 // The project's own rented machines take their jobs from its batch queue, not from the tasks above, so the task list

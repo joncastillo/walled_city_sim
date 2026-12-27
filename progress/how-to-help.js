@@ -3,6 +3,7 @@
 // moment the scene starts, so pausing the voice pauses them too.
 import { $, make } from './contributor.js'
 import SCENES from './how-to-help.json'
+import { crossfade } from './view-transition.js'
 
 const GAP_MS = 700
 const film = $('film'), voice = new Audio(), parts = Object.fromEntries([...film.children].map(part => [part.dataset.scene, part]))
@@ -31,24 +32,26 @@ function show(index) {
   draw()
 }
 
+const changeScene = index => crossfade(() => show(index))
+
 // After a line ends the next scene follows. The last scene stays on the screen.
 voice.onended = () => {
-  if (at + 1 < SCENES.length) waiting = setTimeout(() => show(at + 1), GAP_MS)
+  if (at + 1 < SCENES.length) waiting = setTimeout(() => changeScene(at + 1), GAP_MS)
   else { playing = false; draw() }
 }
 
 $('play').onclick = () => {
   if (!started) return show(opening)
-  if (!playing && voice.ended) return show(at + 1 < SCENES.length ? at + 1 : 0)
+  if (!playing && voice.ended) return changeScene(at + 1 < SCENES.length ? at + 1 : 0)
   playing = !playing
   if (playing) voice.play()
   else { voice.pause(); clearTimeout(waiting) }
   draw()
 }
-$('again').onclick = () => show(0)
+$('again').onclick = () => changeScene(0)
 $('dots').replaceChildren(...SCENES.map((scene, index) => {
   const dot = make('button', 'film-dot')
-  Object.assign(dot, { type: 'button', ariaLabel: 'Scene ' + (index + 1) + ' of ' + SCENES.length, title: scene.say, onclick: () => show(index) })
+  Object.assign(dot, { type: 'button', ariaLabel: 'Scene ' + (index + 1) + ' of ' + SCENES.length, title: scene.say, onclick: () => changeScene(index) })
   return dot
 }))
 // Before Play is pressed the opening scene shows. A link can name another scene to open at: how-to-help.html?scene=4.

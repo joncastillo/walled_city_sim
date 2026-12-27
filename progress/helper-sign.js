@@ -1,5 +1,4 @@
-// The helper as a small picture: a hammer over a brick, with a lamp. The hammer taps while a task is being done,
-// the lamp breathes while the helper waits for one, and both rest while it is paused. The moves are in style.css.
+// The helper uses a hammer with a lamp. The resting pose and animations are in site-header.css.
 import { make } from './contributor.js'
 
 const ART = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
@@ -17,13 +16,20 @@ const ART = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
 export const limitWords = limit => (limit.kind === 'week' ? 'Weekly limit reached' : 'Token limit reached') + '. Resets ' +
   new Date(limit.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
-export const helperState = helper => helper.limit ? 'limit' : helper.lost ? 'lost' : helper.paused ? 'resting' : helper.doing ? 'tapping' : 'waiting'
+export function helperState(helper) {
+  if (helper.online && helper.paused) return 'resting'
+  if (helper.limit) return 'limit'
+  if (helper.lost) return 'lost'
+  if (helper.paused) return 'resting'
+  return helper.doing ? 'tapping' : 'waiting'
+}
 
 // What the helper is doing right now, for the line under the picture.
 export function helperNow(helper) {
-  if (helper.limit) return limitWords(helper.limit)
-  if (helper.lost) return 'Lost its connection'
-  if (helper.paused) return 'Paused'
+  const state = helperState(helper)
+  if (state === 'limit') return limitWords(helper.limit)
+  if (state === 'lost') return 'Lost its connection'
+  if (state === 'resting') return 'Paused'
   if (!helper.doing) return 'Waiting for a task'
   // The step comes in words such as 'Claude is at work'. An old helper does not send one.
   const { title, step } = helper.doing
@@ -36,13 +42,18 @@ export function helperArt(helper, size) {
   return art
 }
 
-// The sign in the page header. It shows only while a helper is connected.
+// The header sign also shows when a helper loses its connection or hits a usage limit.
 export function headerSign(holder, helper) {
   holder.hidden = !helper.online && !helper.lost && !helper.limit
   if (holder.hidden) return
   // The model the task in hand is for, as the task names it: Sonnet, Astra or Fable.
   const model = helper.doing?.model ? helper.doing.model[0].toUpperCase() + helper.doing.model.slice(1) + ' helper' : 'Helper'
-  const words = helper.limit ? limitWords(helper.limit) : helper.lost ? 'Your helper lost its connection. Its task is kept for it for ' + helper.keeps + ' minutes.' : helper.paused ? 'Your helper is connected and paused' : helper.doing ? model + ' at work on: ' + helper.doing.title : 'Your helper is connected and waiting for a task'
+  const state = helperState(helper)
+  const words = state === 'limit' ? limitWords(helper.limit)
+    : state === 'lost' ? 'Your helper lost its connection. Its task is kept for it for ' + helper.keeps + ' minutes.'
+    : state === 'resting' ? 'Your helper is connected and paused'
+    : state === 'tapping' ? model + ' at work on: ' + helper.doing.title
+    : 'Your helper is connected and waiting for a task'
   // The picture is drawn again only when something changed, so the hammer does not start over at every reading.
   if (holder.dataset.words === words) return
   holder.dataset.words = words

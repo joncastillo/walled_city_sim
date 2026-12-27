@@ -7,9 +7,9 @@
   --color-ink: #101010;
   --color-panel: #1c1c1c;
   --color-line: #393939;
-  --color-ivory: #c6c6c6;
-  --color-muted: #a8a8a8;
-  --color-amber: #f2f2f2;
+  --color-ivory: #b8b8b8;
+  --color-muted: #999999;
+  --color-amber: #d6d6d6;
   --font-serif: Georgia, serif;
 }
 
@@ -29,7 +29,9 @@
 
 @layer components {
   .eyebrow { @apply text-xs font-semibold tracking-[0.18em] text-amber uppercase; }
-  .action { @apply inline-flex min-h-11 items-center gap-1 rounded bg-amber px-4 text-sm font-semibold text-ink hover:bg-ivory; }
+  .action { @apply inline-flex min-h-11 items-center gap-1 rounded border border-[#77604f] px-4 text-sm font-semibold text-[#d3c6b4];
+    background: linear-gradient(#0002, #0006), url('/progress/textures/dark-wood-buttons.webp') center / 420px auto repeat, #31241d; }
+  .action:hover { border-color: #d2b89a; }
   .link { @apply text-amber underline-offset-4 hover:underline; }
   .ghost { @apply min-h-11 rounded border border-line px-3 text-sm hover:bg-panel; }
   .zoom { @apply block w-full cursor-zoom-in overflow-hidden rounded bg-panel; }
@@ -44,7 +46,7 @@
   .stamp { @apply -rotate-3 text-[#e5322d]; }
   .stamp-open { @apply rotate-2 text-[#5b9bd8]; }
   .plate { @apply flex min-h-24 flex-col items-start justify-between gap-2 rounded-[3px] border-2 px-4 pt-5 pb-3 text-left;
-    border-color: color-mix(in srgb, var(--paint, #806549) 50%, #b09780); color: #f4e3cb; box-shadow: 3px 3px 0 #0009;
+    border-color: color-mix(in srgb, var(--paint, #806549) 50%, #b09780); color: #d3c6b4; box-shadow: 3px 3px 0 #0009;
     background: linear-gradient(#0002, #0006), url('/progress/textures/dark-wood-buttons.webp') var(--at, 0px) center / 420px auto repeat, #31241d; }
   .plate-small { @apply min-h-0 flex-row items-center gap-3 px-5 py-2 text-center; }
   .plate-small span { @apply text-xl sm:text-2xl; }
@@ -148,7 +150,7 @@
 #viewer img { cursor:zoom-in; }
 #viewer img.actual { max-height:none; max-width:none; width:auto; cursor:zoom-out; }
 
-#tabs { @apply max-sm:grid max-sm:grid-cols-4 max-sm:text-center max-sm:gap-x-1 max-sm:text-xs; }
+#tabs:not(.contributions-tabs) { @apply max-sm:grid max-sm:grid-cols-4 max-sm:text-center max-sm:gap-x-1 max-sm:text-xs; }
 #score-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #score-totals div { @apply max-sm:p-2; }
 #notes .zoom img { aspect-ratio: 16/9; }
