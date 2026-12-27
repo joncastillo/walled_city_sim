@@ -135,12 +135,12 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
     sheet(-.085 + col * .16 + (r() - .5) * .08, .31 - row * .19 + (r() - .5) * .07, .12 + r() * .11, .13 + r() * .11, [1, 6, 0, 4, 6, 1, 3, 4][row * 2 + col])
   for (let i = 0; i < 13; i++) sheet(-.02 + (r() - .5) * .34, .03 + (r() - .5) * .66, .05 + r() * .11, .05 + r() * .12, (i * 3 + 1) % 8, i % 5 === 2 ? .012 : 0)
   // Where bills were ripped hardest, a crowd of small leftovers from every layer.
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 14; i++) {
     const a = r() * 7, d = Math.sqrt(r())
-    sheet(Math.cos(a) * d * .13 - .005, .1 + Math.sin(a) * d * .15, .012 + r() * r() * .055, .01 + r() * r() * .06, [6, 6, 1, 4, 0, 2, 6, 7][i % 8], i % 11 === 3 ? .008 : 0)
+    sheet(Math.cos(a) * d * .13 - .005, .1 + Math.sin(a) * d * .15, .03 + r() * r() * .07, .028 + r() * r() * .08, [6, 6, 1, 4, 0, 2, 6, 7][i % 8], i % 11 === 3 ? .008 : 0)
   }
   // Stray ends clinging low and by the fittings.
-  for (let i = 0; i < 22; i++) sheet((r() - .5) * .42, -.38 - r() * .24, .012 + r() * .04, .012 + r() * .05, (i * 5) % 8)
+  for (let i = 0; i < 11; i++) sheet((r() - .5) * .42, -.38 - r() * .24, .025 + r() * .06, .02 + r() * .07, [6, 1, 0, 6, 4][i % 5])
 
   const mesh = (data: { p: number[]; uv?: number[]; c: number[]; i: number[] }, size: number, material: T.Material) => {
     const g = new T.BufferGeometry()
