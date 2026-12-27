@@ -6,11 +6,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { sharedAliases, sharedSource, sourcePath } from './shared-source.mjs'
 
 const args = process.argv.slice(2)
 const refresh = args.includes('--refresh')
 const plan = args.includes('--plan')
-const [target, binary] = args.filter(arg => !['--refresh', '--plan'].includes(arg))
+const [room, binary] = args.filter(arg => !['--refresh', '--plan'].includes(arg))
+const target = room?.replaceAll('\\', '/').replace(/^project\//, '')
 if (refresh && (!target || !existsSync(join(target, 'bake-scene.ts')))) {
   throw Error('--refresh requires one room folder containing bake-scene.ts')
 }
@@ -45,13 +47,14 @@ print('Bake backend', chosen or 'CPU')
 `], {stdio:'inherit'})
   process.exit(0)
 }
-const rooms = target ? [target.replaceAll('\\','/')] : readdirSync('world', { recursive:true, encoding:'utf8' })
+const rooms = target ? [target] : readdirSync('world', { recursive:true, encoding:'utf8' })
   .map(file => file.replaceAll('\\','/')).filter(file => file.endsWith('/bake-scene.ts'))
   .map(file => 'world/' + file.slice(0, -'/bake-scene.ts'.length))
 const recipe = ['engine/lighting/surface_bake.py','tools/pack_surfaces.py']
+const diskPath = path => /^(engine|apps|tools)\/|^package(?:-lock)?\.json$/.test(path) && !existsSync(path) ? '../' + path : path
 const hash = data => createHash('sha256').update(data).digest('hex')
 const fingerprint = (files, panels = true) => hash(JSON.stringify(files.map(path => {
-  const bytes = readFileSync(path)
+  const bytes = readFileSync(diskPath(path))
   if (!path.endsWith('.py')) return [path, hash(bytes)]
   let code = bytes.toString().replaceAll('\r\n','\n')
   // Keep the source digest for scenes that do not use the optional lighting block.
@@ -67,9 +70,9 @@ async function exportRoom(folder, page, deps) {
   page.on('response', response => {
     const url = new URL(response.url())
     if (response.status() >= 400) errors.push(url.pathname)
-    const path = decodeURIComponent(url.pathname.slice(1))
+    const path = sourcePath(url)
     if (url.searchParams.has('url') || /^(node_modules|@|\.local)|surface-light\.(json|webp)$/.test(path)) return
-    if (path && existsSync(path)) deps.add(path)
+    if (path && existsSync(diskPath(path))) deps.add(path)
     else if (path && existsSync('public/'+path)) deps.add('public/'+path)
   })
   await page.goto(server.resolvedUrls.local[0] + 'package.json')
@@ -121,9 +124,9 @@ function render(folder, data, source) {
     const input = join(temp, 'room.json'), output = join(temp, 'light.npy')
     writeFileSync(input, JSON.stringify(data))
     console.log('Baking', folder)
-    execFileSync(findBlender(), ['-b','--factory-startup','--python-exit-code','1','-P',recipe[0],'--',input,output],
+    execFileSync(findBlender(), ['-b','--factory-startup','--python-exit-code','1','-P',diskPath(recipe[0]),'--',input,output],
       {windowsHide:true, stdio:'inherit'})
-    execFileSync('python', [recipe[1], output, temp, data.key], {stdio:'inherit'})
+    execFileSync('python', [diskPath(recipe[1]), output, temp, data.key], {stdio:'inherit'})
     if (existsSync(folder+'/filter_light.py')) {
       execFileSync('python', [folder+'/filter_light.py', temp], {stdio:'inherit'})
     }
@@ -158,7 +161,7 @@ try {
     if (!server) {
       // Export scene inputs even if a previous bake is absent or corrupt.
       server = await createServer({configFile:false,cacheDir:cache+'/vite', optimizeDeps:{noDiscovery:true,include:['three','three/addons/loaders/GLTFLoader.js']},
-        plugins:[{
+        resolve:{alias:sharedAliases}, plugins:[sharedSource(),{
           name:'omit-lightmap-outputs', enforce:'pre',
           resolveId(id) {
             if (/\/surface-light\.(json|webp\?url)$/.test(id)) return '\0bake-output'
@@ -169,7 +172,7 @@ try {
       await server.listen()
       browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
     }
-    const deps = new Set([...recipe,...outputs,'tools-project/bake-surfaces.mjs','package-lock.json',folder+'/bake-scene.ts'])
+    const deps = new Set([...recipe,...outputs,'tools-project/bake-surfaces.mjs','tools-project/shared-source.mjs','package-lock.json',folder+'/bake-scene.ts'])
     if (existsSync(folder+'/filter_light.py')) deps.add(folder+'/filter_light.py')
     const page = await browser.newPage()
     const data = await exportRoom(folder,page,deps)

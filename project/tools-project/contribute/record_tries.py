@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT.parent / 'tools' / 'workflow'))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import owner, service  # noqa: E402
 
-FLEET = ROOT / '.local' / 'fable-fleet' / 'refine.json'
+FLEET = ROOT.parent / '.local' / 'fable-fleet' / 'refine.json'
 SAYS = {'sonnet': 'Claude Sonnet', 'fable': 'Claude Fable', 'claude-fable-5-2': 'Claude Fable', 'astra': 'Astra', 'opus': 'Claude Opus', 'haiku': 'Claude Haiku'}
 # One name for an object, whichever list it comes from: the service calls it board:worker/NAME, the fleet NAME.
 name_of = lambda source: re.sub(r'^(board:|task:)', '', source).replace('worker/', '', 1)

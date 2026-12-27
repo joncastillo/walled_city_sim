@@ -23,17 +23,19 @@ RUNNER = Path(__file__).with_suffix(".mjs")
 
 def revision():
     # Index object IDs cover clean files. Hash only dirty and new files on disk.
-    paths = "apps apps-project components engine engine-project game materials public world index.html package-lock.json vite.config.ts tools-project/realism/study.mjs".split()
+    host = "apps-project components engine-project game materials public world index.html vite.config.ts tools-project/shared-source.mjs tools-project/realism/study.mjs".split()
+    paths = ["apps", "engine", "package-lock.json", *("project/" + path for path in host)]
+    repo = ROOT.parent
 
     def git(*args):
-        return subprocess.check_output(["git", *args, "-z", "--", *paths], cwd=ROOT)
+        return subprocess.check_output(["git", *args, "-z", "--", *paths], cwd=repo)
 
     result = hashlib.sha256(git("ls-files", "--stage"))
     dirty = git("diff-files", "--name-only") + git(
         "ls-files", "--others", "--exclude-standard"
     )
     for name in sorted(set(dirty.split(b"\0")) - {b""}):
-        path = ROOT / os.fsdecode(name)
+        path = repo / os.fsdecode(name)
         result.update(name + b"\0")
         result.update(storage.digest(path).encode() if path.is_file() else b"missing")
     result.update(Path(__file__).read_bytes())

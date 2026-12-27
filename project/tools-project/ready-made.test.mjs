@@ -8,10 +8,10 @@ import { createServer } from 'vite'
 const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, define: { __TEXTURE_PREVIEWS__: '{}' },
   server: { middlewareMode: true, watch: null, hmr: false }, logLevel: 'error', appType: 'custom' })
 after(() => server.close())
-const load = name => server.ssrLoadModule('/engine/ready-made/' + name + '.ts')
+const load = name => server.ssrLoadModule('../engine/ready-made/' + name + '.ts')
 const { stillsOf } = await load('still'), { partsOf } = await load('parts'), { divide } = await load('divide')
 const { reachable } = await load('spots'), { pack } = await load('pack'), { forget, isWorn, unpack } = await load('unpack')
-const { leaveShaders, limitShaders } = await server.ssrLoadModule('/engine/old-shaders.ts')
+const { leaveShaders, limitShaders } = await server.ssrLoadModule('../engine/old-shaders.ts')
 const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
 

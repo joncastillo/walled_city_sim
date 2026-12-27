@@ -28,6 +28,8 @@ class PhoneModels(unittest.TestCase):
                    *root.glob('world/kowloon/shops/shared/original/*.glb'),
                    *root.glob('components/retail/*/*.glb')]
         for path in sources:
+            if path.stem.endswith(('-phone', '-mid')):
+                continue  # Prebuilt variants are not sources for the generator.
             with self.subTest(path.name):
                 original, full = unpack(path)
                 variant = files[path.name].get('low')

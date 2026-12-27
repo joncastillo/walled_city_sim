@@ -2,9 +2,11 @@
 // Ignore placement and orientation. Keep relative transforms and surface colours.
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
+import { sharedSource } from './shared-source.mjs'
 
 const server = await createServer({
   configFile: false, logLevel: 'error',
+  plugins: [sharedSource()],
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true, include: ['three', 'three/addons/loaders/GLTFLoader.js'] },
 })

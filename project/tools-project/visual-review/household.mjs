@@ -5,7 +5,14 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
 const report = JSON.parse(execFileSync(process.execPath, ['tools-project/repeated-props.mjs'], {encoding:'utf8'}))
-const server = await createServer({ server: {host:'127.0.0.1',port:0,hmr:false,watch:null}, logLevel:'error' })
+const server = await createServer({
+  server: {host:'127.0.0.1',port:0,hmr:false,watch:null}, logLevel:'error',
+  plugins: [{
+    name: 'catalogue-three',
+    resolveId(id) { if (id === '/catalogue-three.js') return '\0catalogue-three' },
+    load(id) { if (id === '\0catalogue-three') return "export * from 'three'" },
+  }],
+})
 let browser
 try {
   await server.listen()
@@ -22,7 +29,7 @@ try {
     const { crt } = await import('/components/household/crt/index.ts')
     const { windowAircons } = await import('/components/household/window-aircon/index.ts')
     const { utensilRail } = await import('/components/household/utensil-rail/index.ts')
-    const T = await import('/node_modules/.vite/deps/three.js')
+    const T = await import('/catalogue-three.js')
     await (await import('/materials/painted.ts')).loadPainted()
     const ac = windowAircons(false)
     const renderer = new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true})

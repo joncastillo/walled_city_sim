@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null } })
 try {
-  const { suspend, fabricMotion } = await vite.ssrLoadModule('/engine/cloth.ts')
+  const { suspend, fabricMotion } = await vite.ssrLoadModule('../engine/cloth.ts')
   globalThis.window = {}
   for (const low of [true, false]) {
     const scene = new T.Scene(), player = new T.Group()

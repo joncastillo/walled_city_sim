@@ -4,7 +4,7 @@ import test from 'node:test'
 import * as T from 'three'
 import { checkedWith, markAsScreen, standIn } from '../../engine/three-internals.ts'
 
-const source = readFileSync('node_modules/three/build/three.module.js', 'utf8')
+const source = readFileSync(new URL(import.meta.resolve('three')), 'utf8')
 
 test('the Three.js release is the one the internals were read against', () => {
   assert.equal(T.REVISION, checkedWith,

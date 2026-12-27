@@ -236,7 +236,7 @@ async function check(env, who, now, id, note) {
     note.tx === null ? '' : 'They pointed at ' + JSON.stringify(note.target || 'a spot') + ' at ' + at('tx', 'ty', 'tz') + '.',
     'Report: ' + JSON.stringify(note.text),
     '',
-    '1. Find the thing in the project. Scenes and objects are under world/, what Mei says is under game/documentary/lines/, and how the game behaves is under apps-project/ and engine/.',
+    '1. Find the thing in the project. Scenes and objects are under project/world/, what Mei says is under project/game/documentary/lines/, and how the game behaves is under project/apps-project/ and engine/.',
     '2. Check the claim against the project files, docs-project/plan.md and the research notes.',
     '3. If the report is right and you can fix it by changing files here, fix it. Keep the change small.',
     '4. End your answer with one of these four lines, then one or two sentences that say why:',

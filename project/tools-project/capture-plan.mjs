@@ -93,6 +93,7 @@ const rules = [
 export function capturePlan(last, head) {
   if (!last || !/^[a-f0-9]{40}$/.test(last)) return []
   const changed = execFileSync('git', ['diff', '--name-only', last, head], { encoding: 'utf8' }).split('\n')
+    .map(file => file.replace(/^project\//, ''))
   const result = new Set()
   if (changed.some(file => /^(game\/stories\/observations\/|apps-project\/surroundings\.)|\/(standpipe|running-water)\.ts$/.test(file))) {
     result.add('water')

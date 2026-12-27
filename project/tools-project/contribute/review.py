@@ -28,12 +28,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from owner import call
 
+REPO = Path(__file__).resolve().parents[3]
 # Files a contributor's patch may change and still be accepted without the owner: Mei's lines, which are words only.
-SAFE = re.compile(r'^game/documentary/lines/[a-z-]+\.json$')
+SAFE = re.compile(r'^(?:project/)?game/documentary/lines/[a-z-]+\.json$')
 # Scene code a helper may change for an object of the work board, the places closed to everyone outside, and what
 # scene code rarely needs: a reach for the network, the browser's storage or a page script.
-SCENE = re.compile(r'^(world|components|materials)/[\w./-]+\.ts$')
-CLOSED = re.compile(r'^world/kowloon/(buildings/kwong-wing|ground/tung-tau-tsuen/fable-zone)/')
+SCENE = re.compile(r'^(?:project/)?(world|components|materials)/[\w./-]+\.ts$')
+CLOSED = re.compile(r'^(?:project/)?world/kowloon/(buildings/kwong-wing|ground/tung-tau-tsuen/fable-zone)/')
 REACH = re.compile(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|localStorage|sessionStorage|indexedDB|cookie|postMessage|innerHTML|navigator|location)\b|\bFunction\s*\(|\bimport\s*\(|https?://')
 # The keys every new line must have, and the other languages a line may carry.
 KEYS, MORE = ['expression', 'en', 'yue', 'tl', 'source'], ['de', 'fr', 'es', 'hi']
@@ -76,7 +77,7 @@ Each check is one short plain sentence about what you found."""
 
 def git(*words, data=None, index=None):
     """Run git. With index, it works on that scratch index file and leaves the checkout's own index alone."""
-    return subprocess.run(['git', *words], input=data, capture_output=True, env=dict(os.environ, GIT_INDEX_FILE=index) if index else None)
+    return subprocess.run(['git', *words], cwd=REPO, input=data, capture_output=True, env=dict(os.environ, GIT_INDEX_FILE=index) if index else None)
 
 
 def said(done):
@@ -201,7 +202,12 @@ def judge(row, args):
         if problem:
             return 'refuse', problem, None, None
         try:
-            before, text = json.loads(git('show', 'origin/main:' + files[0]).stdout), git('show', tree + ':' + files[0]).stdout.decode()
+            name = files[0]
+            original = git('show', 'origin/main:' + name)
+            if original.returncode and not name.startswith('project/'):
+                name = 'project/' + name
+                original = git('show', 'origin/main:' + name)
+            before, text = json.loads(original.stdout), git('show', tree + ':' + name).stdout.decode()
             problems, facts, entry, added = shape(before, json.loads(text), wanted and wanted.group(1))
         except (ValueError, KeyError, TypeError, AttributeError):
             return 'refuse', 'Rules checked: after the change, %s is no longer a list of entries that the game can read.' % files[0], None, None

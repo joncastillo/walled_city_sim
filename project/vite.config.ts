@@ -8,13 +8,11 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { publicChecklist } from './tools-project/public-checklist.mjs'
+import { sharedAliases, sharedSource } from './tools-project/shared-source.mjs'
 
-const repository = fileURLToPath(new URL('../', import.meta.url))
-const sharedSource = /^(?:\/(?:apps|engine)\/|\/package\.json(?:\?|$))/
 
 // Compile the independent South Street displays before Vite resolves asset URLs.
 mkdirSync('.local/street-detail', { recursive: true })
@@ -74,8 +72,8 @@ const buildVersionPlugin = () => ({
 export default defineConfig({
   assetsInclude: ['**/noodle2-child/*.glb'],
   define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __TEXTURE_PREVIEWS__: JSON.stringify(previews), __SURFACE_HASHES__: JSON.stringify(hashes) },
-  resolve: { alias: { '/apps': resolve(repository, 'apps'), '/engine': resolve(repository, 'engine') } },
-  plugins: [scoring(), tailwindcss(), lampsOnce(), packModels(), plainCode(), buildVersionPlugin(), {
+  resolve: { alias: sharedAliases },
+  plugins: [sharedSource(), scoring(), tailwindcss(), lampsOnce(), packModels(), plainCode(), buildVersionPlugin(), {
     name: 'game-retry',
     apply: 'build',
     transformIndexHtml: {
@@ -94,9 +92,7 @@ export default defineConfig({
     configureServer(server) {
       // Saved study manifests can still link to photos under the old docs path.
       server.middlewares.use((req, _res, next) => {
-        if (req.url && sharedSource.test(req.url))
-          req.url = '/@fs/' + repository.replaceAll('\\', '/') + req.url.slice(1)
-        else if (req.url?.startsWith('/docs/research/photos/'))
+        if (req.url?.startsWith('/docs/research/photos/'))
           req.url = req.url.replace('/docs/research/photos/', '/docs-project/research/photos/')
         next()
       })
