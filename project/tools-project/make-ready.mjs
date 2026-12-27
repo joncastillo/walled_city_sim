@@ -48,15 +48,16 @@ try {
   said('the street stands')
   mkdirSync(folder, { recursive: true })
   const prefix = phoneExport ? '' : tier + '-'
-  const pieceName = new RegExp('^' + prefix + '[a-f0-9]{16}$')
+  const pieceName = new RegExp('^' + prefix + '[a-f0-9]{16}' + (phoneExport ? '' : '(?:\\.png)?') + '$')
   const saved = new Set()
   let sent = 0
   // Write each piece as it is made so the desktop export need only hold one chunk's bytes at a time.
   await page.exposeFunction('saveReadyPiece', async (name, text) => {
     if (!pieceName.test(name)) throw Error('Invalid piece name: ' + name)
     if (saved.has(name)) return
-    const packed = await press(Buffer.from(text, 'base64'))
-    publish(name + '.bin', packed)
+    const image = name.endsWith('.png'), bytes = Buffer.from(text, 'base64')
+    const packed = image ? bytes : await press(bytes)
+    publish(image ? name : name + '.bin', packed)
     sent += packed.length
     saved.add(name)
     if (saved.size % 100 === 0) said(saved.size + ' pieces saved')

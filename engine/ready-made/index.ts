@@ -18,7 +18,7 @@ export type Listed = { file: string, mb: number, box: number[], meshes: number, 
 // 'notes' is for the game itself, such as what the signs say.
 // 'spots' are places to stand, three numbers each, and 'seen' says from which of them a piece is in sight.
 export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[], blocks?: string,
-  walls: (string | number)[][], tier?: Tier }
+  walls: (string | number)[][], tier?: Tier, textures?: string[] }
 export type ReadyArea = Area & { name: string } & ({ file: string } | { alive: Alive })
 
 const folder = '/ready/'
@@ -97,11 +97,12 @@ export async function readyWorld(tier: Tier = 'low') {
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
   const world: World = await answer.json()
   if ((world.tier ?? 'low') !== tier) return null
-  const { notes, spots, lamps, kept, alive, pieces, walls, blocks } = world
+  const { notes, spots, lamps, kept, alive, pieces, walls, blocks, textures = [] } = world
   // Every file there is, with the box around it where it has one place.
   const files = [...pieces.map(({ file, box }) => ({ address: address(file), box })),
-    ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) }))]
-  const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.bin$')
+    ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) })),
+    ...textures.map(file => ({ address: folder + file }))]
+  const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.(?:bin|png)$')
   void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
   const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : 22
   // ?simple=off goes back to the boxes, to compare.

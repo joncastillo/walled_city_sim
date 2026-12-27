@@ -67,7 +67,8 @@ things fade in once their shader is built, and what walls hide is not drawn.
 
 Desktop Mid and High can use their own prebuilt exports. After the web build, run
 `npm run ready -- --tier=mid` or `npm run ready -- --tier=high` from the checkout root.
-Both group the world into spatial chunks, preserve mesh detail, and write painted textures as PNG. Mid uses its usual
+Both group the world into spatial chunks, preserve mesh detail, and share painted
+textures as content-named PNG files. Mid uses its usual
 texture tier and High keeps the encoded texture dimensions on load. The output
 uses separate manifests and content names, so the phone cache stays available.
 Open `/?engine=webgpu&textures=mid&ready=on` or

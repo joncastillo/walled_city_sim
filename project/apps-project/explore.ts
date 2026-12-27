@@ -164,7 +164,8 @@ export async function explore(
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
   // A strong phone gets the rest of its room during play (learnRoom).
-  const usual = (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
+  const budget = ready ? desktopReady ? 512 : readyRoom : phoneRoom
+  const usual = budget * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || usual : Infinity
   const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
     { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }, room)
@@ -248,7 +249,7 @@ export async function explore(
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })
-  const learn = ready && !params.has('room') ? learnRoom(ready.areas.reduce((sum, area) => sum + area.mb, 0) / readyRoom, share => {
+  const learn = ready && !desktopReady && !params.has('room') ? learnRoom(ready.areas.reduce((sum, area) => sum + area.mb, 0) / readyRoom, share => {
     ahead.resize(readyRoom * share)
     loadStep('how frames keep up: room for ' + Math.round(readyRoom * share) + ' MB')
   }) : undefined

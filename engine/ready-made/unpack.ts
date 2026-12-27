@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { forgetPicture, ownPicture, pictureAt } from '../view-pictures'
 import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
+import { keptFile } from '../kept-files'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
 import { unzipped } from './unzip'
@@ -37,7 +38,13 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far): Promise<T.G
   for (const { picture, values } of contents.textures) {
     const from = contents.pictures[picture], name = pictureLimit + ':' + ('file' in from ? from.file : from.hash) + JSON.stringify(values)
     let one = shared.get(name)
-    if (!one) shared.set(name, one = { users: 0, texture: textureOf(from, values) })
+    if (!one) {
+      const texture = textureOf(from, values).catch(error => {
+        shared.delete(name)
+        throw error
+      })
+      shared.set(name, one = { users: 0, texture })
+    }
     one.users++
     names.push(name)
     coming.push(one.texture)
@@ -45,7 +52,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far): Promise<T.G
   const textures = await Promise.all(coming)
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
-    const over = !!flipY && 'bytes' in from
+    const over = !!flipY && ('bytes' in from || 'ready' in from)
     const texture = 'file' in from ? pictureAt(from.key, from.file) : new T.Texture()
     setValues(texture, values, { texture: () => { throw Error('A picture cannot hold a picture') }, live })
     texture.flipY = !!flipY && !over
@@ -53,6 +60,11 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far): Promise<T.G
     if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
     if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
     else if ('bytes' in from) await paint(texture, new Uint8Array(file, base + from.start, from.bytes), from.type, from.size, over, pictureLimit)
+    else if ('ready' in from) {
+      if (!/^(?:mid|high)-[0-9a-f]{16}\.png$/.test(from.ready)) throw Error('Invalid prebuilt picture name')
+      const bytes = await keptFile('/ready/' + from.ready)
+      await paint(texture, new Uint8Array(bytes), 'image/png', from.size, over, pictureLimit)
+    }
     texture.needsUpdate = true
     return texture
   }

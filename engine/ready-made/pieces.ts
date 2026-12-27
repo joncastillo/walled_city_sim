@@ -16,7 +16,9 @@ import { nearest, trimmer, type Trimmed } from './trim'
 export type Piece = { root: T.Group, box: T.Box3, seen: number[], boxes: Int16Array }
 
 export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: string) => void, compact = true) {
-  const pictures = await samePictures(new Set(stills.map(still => still.material))), share = finishSharer()
+  // Desktop maps are hashed as their chunks are written, so the whole set need not be read back first.
+  const pictures = compact ? await samePictures(new Set(stills.map(still => still.material))) : undefined
+  const share = finishSharer()
   const odd = new Map<string, number>()
   const parts = stills.filter(({ material, shape }) => {
     if (!shape.index!.count) return false
@@ -44,6 +46,7 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
         triangles.after += ends.at(-1) ?? 0
       }
       yield { ...merged(list, shapes, share, compact), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
+      if (!compact) for (const i of group) delete parts[i]
     }
   }
   return { pieces, pictures, odd, found }
