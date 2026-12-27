@@ -92,7 +92,7 @@ function timberSheet(W: number, H: number, paint: string, seed: number, bare = .
   const tinted = (tone: string) => { const [s, t] = sheetOf(W, H); t.drawImage(skin, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = tone; t.fillRect(0, 0, W, H); return s }
   c.drawImage(wood, 0, 0)
   c.drawImage(tinted('rgba(18,12,10,.75)'), 2, 3)
-  c.globalAlpha = .55; c.drawImage(tinted('#b3a9a4'), -1, -1); c.globalAlpha = 1
+  c.drawImage(tinted('#d8d0cc'), -1, -1)
   c.drawImage(skin, 0, 0)
   b.fillStyle = '#4c4c4c'; b.fillRect(0, 0, W, H)
   b.globalAlpha = .35; b.filter = 'grayscale(1) contrast(1.8)'; b.drawImage(wood, 0, 0); b.filter = 'none'; b.globalAlpha = 1
@@ -112,16 +112,6 @@ function timberSheet(W: number, H: number, paint: string, seed: number, bare = .
     g.addColorStop(0, 'rgba(34,24,18,' + (.12 + r() * .25) + ')'); g.addColorStop(1, 'rgba(34,24,18,0)')
     c.fillStyle = g; c.fillRect(x, y, 1 + r() * r() * 9, long)
   }
-  // Fly dirt and soot, round and very fine, gathered in drifts.
-  for (let i = 0; i < W * H / 260; i++) {
-    const x = r() * W, y = r() * H
-    c.fillStyle = 'rgba(30,22,16,' + (.1 + r() * r() * .5) + ')'; c.beginPath(); c.arc(x, y, .5 + r() ** 4 * 2.6, 0, 7); c.fill()
-  }
-  for (let i = 0; i < W * H / 9000; i++) {
-    const x = r() * W, y = r() * H, R = 14 + r() * 46, g = c.createRadialGradient(x, y, 0, x, y, R)
-    g.addColorStop(0, 'rgba(46,34,22,' + (.04 + r() * .13) + ')'); g.addColorStop(1, 'rgba(46,34,22,0)')
-    c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
-  }
   return { colour, relief }
 }
 
@@ -133,10 +123,7 @@ function fitted(colour: HTMLCanvasElement, relief: HTMLCanvasElement, x0: number
     return map
   }
   const bumpMap = fit(relief); bumpMap.colorSpace = T.NoColorSpace
-  const material = new T.MeshStandardMaterial({ map: fit(colour), bumpMap, bumpScale: 2.2, roughness: .86 })
-  // Its wear is painted in: the lane's blocky grit would only speckle it.
-  material.userData.weathered = true
-  return material
+  return new T.MeshStandardMaterial({ map: fit(colour), bumpMap, bumpScale: 2.2, roughness: .86 })
 }
 
 const shapeOf = (pts: Point[]) => new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)))
@@ -219,33 +206,6 @@ function puttyRun(o: T.Object3D, from: Point, to: Point, into: Point, material: 
   g.setAttribute('uv', new T.Float32BufferAttribute(v.filter((_, i) => i % 3 !== 2).map(n => n * 9), 2))
   g.computeVertexNormals()
   o.add(new T.Mesh(g, material))
-}
-
-// Pieces of window glass on a sill top at y: flat, 2 mm thick, sharp cornered, nearly clear on the face and green
-// along the snapped edges, each with one edge catching the light. Returns where they lie, as [x, z, reach].
-function fallenGlass(o: T.Object3D, y: number, r: Random) {
-  const face = new T.MeshStandardMaterial({ color: '#1d2b27', roughness: .04, metalness: .4, transparent: true, opacity: .42, depthWrite: false })
-  const side = new T.MeshStandardMaterial({ color: '#2f4a41', roughness: .12, metalness: .35, transparent: true, opacity: .85 })
-  const lit = new T.MeshStandardMaterial({ color: '#7f968c', roughness: .15, metalness: .5 })
-  for (const m of [face, side, lit]) m.userData.weathered = true
-  const lain: [number, number, number][] = []
-  for (const [x, z, size] of [[-.035, .09, .03], [.028, .098, .017], [.058, .083, .011], [-.082, .1, .012], [.002, .08, .007], [-.215, .092, .019], [-.176, .104, .008], [.09, .102, .006]]) {
-    const turn = r() * 6, n = 3 + (r() * 3 | 0)
-    const pts = Array.from({ length: n }, (_, k) => {
-      const a = turn + (k + r() * .6) / n * Math.PI * 2, d = size * (k ? .35 + r() * .55 : 1)
-      return new T.Vector2(Math.cos(a) * d, -Math.sin(a) * d * .65)
-    })
-    const g = new T.ExtrudeGeometry(new T.Shape(pts), { depth: .002, bevelEnabled: false })
-    const m = new T.Mesh(g, [face, side])
-    m.rotation.x = -Math.PI / 2
-    m.position.set(x, y + .0006, z)
-    o.add(m)
-    // Shape y runs back to front once laid flat.
-    const k = r() * n | 0, [p, q] = [pts[k], pts[(k + 1) % n]]
-    rod(o, [x + p.x, y + .0029, z - p.y], [x + q.x, y + .0029, z - q.y], .00028, lit, 5)
-    lain.push([x, z, size])
-  }
-  return lain
 }
 
 // The broken edge of the glass itself: a thin uneven glint along each fracture, lying just proud of the sheet.
@@ -357,7 +317,7 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
       const head = new T.Mesh(new T.SphereGeometry(.0075, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), rust)
       head.rotation.x = Math.PI / 2; head.scale.y = .55; head.position.set(mid - s * .02, y, .1202); o.add(head)
     }
-    solid(o, shapeOf(outline), .006, .12, fitted(colour, relief, x0, x1, foot, top), .007)
+    solid(o, shapeOf(outline), .006, .12, fitted(colour, relief, x0, x1, foot, top), .004)
     // Curls of paint still hanging on by one edge.
     const curl = new T.MeshStandardMaterial({ color: '#a2979a', roughness: .85, side: T.DoubleSide })
     for (let i = 0; i < 14; i++) {
@@ -394,16 +354,27 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
   // Fibres standing out of the split.
   const fibre = plain('#6e5c4c')
   for (let i = 0; i < 9; i++) splinter(o, [lx - .05 - r() * .06, ly + .013 + r() * .006, .1485], .014 + r() * .03, -Math.PI / 2 + (r() - .5) * .25, fibre)
-  // Slivers of the lost panes lie where they fell, then grit and flakes of paint round them, none through another.
-  const fallen = fallenGlass(o, -hh, random(seed + 57))
-  const grit = [plain('#584a40'), plain('#6d6260'), plain('#342b24')]
+  // Grit and fallen flakes lie on the sill and the head.
+  const grit = [plain('#665a50'), plain('#7d7371'), plain('#3c332c')]
   for (let i = 0; i < 90; i++) {
-    const size = .002 + r() ** 3 * .008, onHead = i > 64
-    const x = (r() - .5) * (ix * 2 - .04), z = onHead ? .06 + r() * .04 : .078 + r() * .032
-    if (!onHead && fallen.some(([fx, fz, reach]) => Math.hypot(x - fx, z - fz) < reach + size)) continue
-    lump(o, [x, (onHead ? hh + .09 : -hh) + size * .34, z], [size * 1.5, size * .45, size], grit[i % 3], r)
+    const size = .003 + r() * r() * .009, onHead = i > 64
+    lump(o, [(r() - .5) * (ix * 2 - .04), (onHead ? hh + .09 : -hh) + size * .5, onHead ? .06 + r() * .04 : .097 + r() * .011], [size * 1.5, size * .6, size], grit[i % 3], r)
   }
 
+  // Slivers of the lost panes lie where they fell, behind the grit: thin, dark and glassy, one edge catching light.
+  const shard = new T.MeshStandardMaterial({ color: '#506860', roughness: .06, metalness: .35, transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide })
+  const shardEdge = new T.MeshStandardMaterial({ color: '#8ca69a', roughness: .1, metalness: .3 })
+  shard.userData.weathered = shardEdge.userData.weathered = true
+  for (let i = 0; i < 9; i++) {
+    const x = (i < 6 ? -.02 : -.2) + (r() - .5) * .13, z = .081 + (r() - .5) * .004, size = .006 + r() * .007, turn = r() * 6, y = -hh + .0012 + r() * .001
+    const tips = [0, 2.2 + r() * .7, 3.9 + r() * .9].map((a, k): [number, number, number] =>
+      [x + Math.cos(a + turn) * size * (k ? .5 + r() * .5 : 1.5), y + (k === 1 ? r() * .002 : 0), z + Math.sin(a + turn) * size * .7])
+    const g = new T.BufferGeometry().setFromPoints(tips.map(p => new T.Vector3(...p)))
+    g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2))
+    g.computeVertexNormals()
+    o.add(new T.Mesh(g, shard))
+    bar(tips[0], tips[1], .00055, shardEdge)
+  }
   innerCurtain(o, -ix + .006, -.035, hh - .03, h * .66, .029, rust, random(seed + 41))
 
   // ---- The casement: one joined sash with nine lights, sagged a little on its hinges. ----
@@ -580,8 +551,8 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
   cloth.computeVertexNormals()
   const weave = canvasMap(64, 192, c => {
     c.fillStyle = '#4f5a57'; c.fillRect(0, 0, 64, 192)
-    for (let y = 0; y < 192; y += 3) { c.fillStyle = 'rgba(14,16,16,.16)'; c.fillRect(0, y, 64, 1) }
-    for (let x = 0; x < 64; x += 3) { c.fillStyle = 'rgba(176,184,176,.06)'; c.fillRect(x, 0, 1, 192) }
+    for (let y = 0; y < 192; y += 3) { c.fillStyle = 'rgba(14,16,16,.3)'; c.fillRect(0, y, 64, 1) }
+    for (let x = 0; x < 64; x += 3) { c.fillStyle = 'rgba(176,184,176,.14)'; c.fillRect(x, 0, 1, 192) }
     for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(48,34,22,' + r() * .4 + ')'; c.beginPath(); c.ellipse(r() * 64, 192 - r() * r() * 190, 2 + r() * 12, 3 + r() * 16, 0, 0, 7); c.fill() }
   })
   const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ map: weave, bumpMap: weave, roughness: 1, side: T.DoubleSide }))
