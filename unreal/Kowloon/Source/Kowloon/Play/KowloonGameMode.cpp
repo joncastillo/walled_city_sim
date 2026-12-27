@@ -109,13 +109,14 @@ void AKowloonGameMode::Arrive()
 	if (Walker) Walker->Arrive(Start, StartYaw + Turn, StartPitch);
 	if (Player) Player->SetInputMode(FInputModeGameOnly());
 	const FString CastStage = TEXT("/Game/People/CastStage");
+	ULevelStreamingDynamic* Cast = nullptr;
 	if (!FParse::Param(FCommandLine::Get(), TEXT("NoCast")) && FPackageName::DoesPackageExist(CastStage))
 	{
 		bool bFound = false;
-		ULevelStreamingDynamic::LoadLevelInstance(GetWorld(), CastStage, FVector::ZeroVector, FRotator::ZeroRotator, bFound);
+		Cast = ULevelStreamingDynamic::LoadLevelInstance(GetWorld(), CastStage, FVector::ZeroVector, FRotator::ZeroRotator, bFound);
 	}
 	HideLoadingScreen();
-	if (Walkthrough && Player) Walkthrough->Start(*Player);
+	if (Walkthrough && Player) Walkthrough->Start(*Player, Cast);
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	bWalking = !Ahead.IsEmpty();
 	if (ShotFile.IsEmpty()) return;

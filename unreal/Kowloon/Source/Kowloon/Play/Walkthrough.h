@@ -6,6 +6,7 @@
 class ACameraActor;
 class AChunkStreamer;
 class APlayerController;
+class ULevelStreamingDynamic;
 
 // Records the shared WebGL and Unreal route, one native frame at a time.
 class FWalkthrough
@@ -13,7 +14,7 @@ class FWalkthrough
 public:
 	~FWalkthrough();
 	bool Read(const FString& Timeline, const FString& Output);
-	void Start(APlayerController& Player);
+	void Start(APlayerController& Player, ULevelStreamingDynamic* InCastLevel);
 	void Tick(const AChunkStreamer& Streamer);
 
 private:
@@ -38,6 +39,7 @@ private:
 	FString Output;
 	TWeakObjectPtr<APlayerController> Player;
 	TWeakObjectPtr<ACameraActor> Camera;
+	TWeakObjectPtr<ULevelStreamingDynamic> CastLevel;
 	TSharedRef<FFiles, ESPMode::ThreadSafe> Files = MakeShared<FFiles, ESPMode::ThreadSafe>();
 	FDelegateHandle CaptureHandle;
 	int32 Rate = 30;

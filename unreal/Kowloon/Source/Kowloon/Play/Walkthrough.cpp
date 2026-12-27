@@ -8,6 +8,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -49,9 +50,10 @@ bool FWalkthrough::Read(const FString& Timeline, const FString& Into)
 	return IFileManager::Get().DirectoryExists(*Output) || IFileManager::Get().MakeDirectory(*Output, true);
 }
 
-void FWalkthrough::Start(APlayerController& Controller)
+void FWalkthrough::Start(APlayerController& Controller, ULevelStreamingDynamic* InCastLevel)
 {
 	Player = &Controller;
+	CastLevel = InCastLevel;
 	Camera = Controller.GetWorld()->SpawnActor<ACameraActor>();
 	if (!Camera.IsValid())
 	{
@@ -91,6 +93,15 @@ void FWalkthrough::MoveTo(const FView& View)
 void FWalkthrough::Tick(const AChunkStreamer& Streamer)
 {
 	if (!Player.IsValid() || !Camera.IsValid() || bRequested) return;
+	if (const ULevelStreamingDynamic* Cast = CastLevel.Get(); Cast && !Cast->IsLevelVisible())
+	{
+		if (Cast->GetLevelStreamingState() == ELevelStreamingState::FailedToLoad)
+		{
+			UE_LOG(LogKowloon, Error, TEXT("Could not load the walkthrough cast."));
+			FPlatformMisc::RequestExitWithStatus(false, 1);
+		}
+		return;
+	}
 	if (Files->Failed || Next == Views.Num())
 	{
 		if (Files->Writing > 0) return;
