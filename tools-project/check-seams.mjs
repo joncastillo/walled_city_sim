@@ -1,8 +1,11 @@
 import { chromium, devices } from 'playwright'
 import { createServer } from 'vite'
+import { watchPage } from './build-steps.mjs'
 
+const startupTimeout = Number(process.env.SEAM_START_TIMEOUT_MS ?? 360000)
+if (!Number.isInteger(startupTimeout) || startupTimeout <= 0) throw Error('SEAM_START_TIMEOUT_MS must be a positive integer')
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
-let browser
+let browser, stopWatch
 try {
   await server.listen()
   // CHROME_ARGS adds browser start options. Without any, headless Chrome draws on the processor and takes most of
@@ -11,6 +14,7 @@ try {
   const args = (process.env.CHROME_ARGS || '').split(' ').filter(Boolean)
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args } : { channel: 'chrome', args })
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } })
+  stopWatch = watchPage(page, 30000)
   const errors = new Set()
   page.on('pageerror', (error) => errors.add(error.message))
   page.on('console', (msg) => {
@@ -24,13 +28,13 @@ try {
   page.on('framenavigated', frame => { if (frame === page.mainFrame()) loads++ })
   const marks = () => page.evaluate(() => ({ wing: document.documentElement.dataset.wingChecked, seams: document.querySelector('canvas')?.dataset.seams }))
   // When the game never gets ready, say what it printed: a part that breaks at start shows nowhere else.
-  await page.waitForSelector('canvas[data-seams]', { timeout: 360000 }).catch(problem => {
+  await page.waitForSelector('canvas[data-seams]', { timeout: startupTimeout }).catch(problem => {
     throw Error('ERROR: the game did not start: ' + ([...errors].join(' | ').slice(0, 1500) || problem.message))
   })
   let found = await marks()
   if (found.seams === undefined) {
     console.log('The canvas went away after it was ready (' + loads + ' page loads). Waiting for it again.')
-    await page.waitForSelector('canvas[data-seams]', { timeout: 360000 })
+    await page.waitForSelector('canvas[data-seams]', { timeout: startupTimeout })
     found = await marks()
   }
   if (found.wing !== 'true') throw Error(found.wing || 'Missing building alignment check')
@@ -202,21 +206,24 @@ try {
       if (mesh.geometry !== far) throw Error('Detail stayed loaded after leaving')
     }
   })
+  stopWatch()
   await page.close()
   // Phones merge geometry differently, so start the game as a phone too.
   const phone = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined })
   const small = await phone.newPage()
+  stopWatch = watchPage(small, 30000)
   small.on('pageerror', (error) => errors.add('Phone: ' + error.message))
   small.on('console', (msg) => { if (msg.type() === 'error') errors.add('Phone: ' + msg.text()) })
   await small.goto(server.resolvedUrls.local[0] + '?area=lane', { waitUntil: 'commit', timeout: 150000 })
   await small.waitForFunction(() => {
     const status = document.querySelector('#startup')
     return status.hidden || status.textContent.includes('could not start')
-  }, null, { timeout: 360000 })
+  }, null, { timeout: startupTimeout })
   if (!(await small.evaluate(() => document.querySelector('#startup').hidden))) errors.add('Phone: the game did not start')
   if (errors.size) throw new Error([...errors].join('\n'))
   console.log('No exposed overlaps detected on the compact map.')
 } finally {
+  stopWatch?.()
   await browser?.close()
   await server.close()
 }
