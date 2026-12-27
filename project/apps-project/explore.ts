@@ -2,6 +2,7 @@ import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { showGpuMemory } from './graphics-setup'
+import { streamingTarget } from './graphics-benchmark'
 import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
@@ -168,7 +169,8 @@ export async function explore(
   // A strong phone gets the rest of its room during play (learnRoom).
   const desktopRoom = tier === 'high' ? 2048 : 1536
   const requestedRoom = Number(params.get('memory-target'))
-  const targetRoom = requestedRoom >= 512 && requestedRoom <= 8192 ? requestedRoom : 0
+  const renderer = scene.userData.nativeWebGPU ? 'webgpu' : 'webgl'
+  const targetRoom = streamingTarget(requestedRoom, renderer, tier)
   const startupRoom = ready && desktopReady ? Math.min(desktopRoom / 2, targetRoom || Infinity) :
     (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || startupRoom : Infinity
@@ -398,7 +400,7 @@ export async function explore(
   })
   const looks = new T.Vector3()
   let extendStreet = !!ready && desktopReady && !params.has('room')
-  const profile = tier + (scene.userData.nativeWebGPU ? '-webgpu' : '-webgl')
+  const profile = tier + '-' + renderer
   let memoryLimit = room
   const resizeStreet = (budget: number) => { ahead.resize(budget); showGpuMemory(budget, memoryLimit) }
   const fastStreet = extendStreet && !targetRoom ? growDesktopRoom(profile, desktopRoom, 2 * desktopRoom, resizeStreet) : null

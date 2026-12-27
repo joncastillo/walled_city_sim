@@ -18,6 +18,18 @@ export function benchmarkResult(): Run | null {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') } catch { return null }
 }
 
+export function recommendedStreamingBudget(stableMiB: number) {
+  return Math.floor(stableMiB * .8 / 256) * 256
+}
+
+export function streamingTarget(requested: number, renderer: Renderer, tier: string) {
+  const run = benchmarkResult()
+  const matched = run?.renderer === renderer && run.tier === tier &&
+    (run.phase === 'finished' || run.phase === 'interrupted') && Number.isSafeInteger(run.confirmed)
+  const limit = matched ? Math.max(8192, run.confirmed) : 8192
+  return Number.isSafeInteger(requested) && requested >= 512 && requested <= limit ? requested : 0
+}
+
 function save(run: Run) {
   try { localStorage.setItem(key, JSON.stringify(run)); return true } catch { return false }
 }
@@ -120,7 +132,7 @@ export async function runGraphicsBenchmark() {
           loaded: run!.loaded, heap: run!.heap, areas: count })
         if (run!.samples.length > 120) run!.samples.shift()
         if (run!.frame <= 50) {
-          const suggestion = Math.min(8192, Math.floor(run!.loaded * .8 / 256) * 256)
+          const suggestion = recommendedStreamingBudget(run!.loaded)
           if (suggestion >= 512) run!.confirmed = suggestion
         }
         save(run!)

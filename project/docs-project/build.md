@@ -84,7 +84,8 @@ a match for the original game.
 Open `/play?graphics=setup` for the pre-load settings and graphics benchmark.
 The benchmark generates independent meshes and textures in batches and saves
 checkpoints as allocation rises. Reopen the page if the browser crashes. The
-suggested streaming budget leaves room beyond the measured assets. The report
+suggested streaming budget leaves a 20 percent reserve and can exceed the
+manual presets for the tested renderer and texture quality. The report
 distinguishes estimated asset memory from the JavaScript heap when available.
 
 With the local Vite server running, use
