@@ -1,82 +1,15 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { fbm, smooth } from '../../../../materials/lattice-noise'
 import { yagiAerial } from '../../../../components/electrical/yagi-aerial'
 import { potPlant } from '../../../../components/household/balcony-things'
 import { puddle, scrap, type Scrap } from '../../../../components/props/ground'
 import { contact } from '../../../../components/props/rubbish/contact'
 import { bake, block, line, mottled, stick, vec } from './roof-kit'
+import { castBlock, masonry } from './roof-masonry'
 
 // P51: a rendered roof hut with black runs, a slab roof, a lit green window, two steps and litter,
 // between a low parapet with a welded cage and a tall wet wall. Stands on y = 0, faces +Z.
-
-// Cement render painted for one wall of w by h metres: rain runs from the top, black mould rising from the
-// deck, later patches, places where it has dropped off the brick, and cracks.
-function render(seed: number, w: number, h: number, tone = [128, 130, 122]) {
-  const per = 160, wide = Math.round(w * per), tall = Math.round(h * per)
-  const map = canvasMap(wide, tall, c => {
-    const r = random(seed), image = c.createImageData(wide, tall)
-    for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) {
-      const u = x / per, v = (tall - y) / per
-      const soot = smooth(.42, .72, fbm(u / 4, v / 4, 9, 9, seed, 4))
-      const rise = smooth(.75, .05, v + (fbm(u / 4, v / 4, 17, 17, seed + 1, 3) - .5) * 1.1)
-      const run = smooth(.5, .72, fbm(u / 4, v / 16, 44, 6, seed + 2, 3)) * smooth(h * .1, h, v)
-      const grit = fbm(u / 2, v / 2, 90, 90, seed + 3, 2) - .5
-      const dirt = Math.min(1, soot * .55 + rise * .8 + run * .75)
-      const green = rise * .6
-      const at = (y * wide + x) * 4
-      image.data[at] = tone[0] * (1 - dirt * .78) + grit * 46 - green * 10
-      image.data[at + 1] = tone[1] * (1 - dirt * .76) + grit * 46
-      image.data[at + 2] = tone[2] * (1 - dirt * .76) + grit * 44 - green * 8
-      image.data[at + 3] = 255
-    }
-    c.putImageData(image, 0, 0)
-    // Patches of newer mortar over old breaks, feathered at their edges.
-    c.filter = 'blur(3px)'
-    for (let i = 0; i < w * h * .7; i++) {
-      c.fillStyle = 'rgba(172,168,154,' + (.16 + r() * .22) + ')'
-      const x = r() * wide, y = r() * tall, s = (.07 + r() * .2) * per
-      c.beginPath()
-      for (let k = 0; k < 17; k++) c.lineTo(x + Math.cos(k * .37) * s * (.7 + r() * .6), y + Math.sin(k * .37) * s * (.5 + r() * .5))
-      c.fill()
-    }
-    c.filter = 'none'
-    // Render fallen away, showing the brick courses under it.
-    for (let i = 0; i < Math.ceil(w * h * .45); i++) {
-      const x = r() * wide, y = tall * (.25 + r() * .75), s = (.08 + r() * .16) * per
-      c.save()
-      c.beginPath()
-      for (let k = 0; k < 11; k++) c.lineTo(x + Math.cos(k * .571) * s * (.6 + r() * .7), y + Math.sin(k * .571) * s * (.4 + r() * .6))
-      c.closePath(); c.save(); c.clip()
-      c.fillStyle = '#6c675e'; c.fillRect(x - s * 2, y - s * 2, s * 4, s * 4)
-      const course = .068 * per, long = .21 * per
-      for (let row = -6; row < 6; row++) for (let col = -5; col < 5; col++) {
-        c.fillStyle = ['#7a3e2c', '#8c4a32', '#5e3226', '#94603e'][Math.floor(r() * 4)]
-        c.fillRect(x + col * long + (row & 1) * long / 2, y + row * course, long - 2.5, course - 2.5)
-      }
-      // Grime has settled on the brick, and the lip of the render shades its top edge.
-      c.fillStyle = 'rgba(30,30,24,.35)'; c.fillRect(x - s * 2, y - s * 2, s * 4, s * 4)
-      c.restore()
-      c.strokeStyle = 'rgba(20,18,14,.5)'; c.lineWidth = 1.5; c.stroke()
-      c.restore()
-    }
-    c.strokeStyle = 'rgba(16,16,14,.75)'
-    for (let i = 0; i < w * h * 2.4; i++) {
-      let x = r() * wide, y = r() * tall
-      c.lineWidth = .5 + r() * .9
-      c.beginPath(); c.moveTo(x, y)
-      for (let k = 0; k < 7; k++) c.lineTo(x += (r() - .5) * 20, y += r() * 17)
-      c.stroke()
-    }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: .9 })
-}
-
-// A wall standing on y0, its own skin painted to its size.
-function wall(p: T.Object3D, seed: number, x: number, y0: number, z: number, w: number, h: number, d: number) {
-  return block(p, x, y0 + h / 2, z, w, h, d, render(seed, Math.max(w, d), h))
-}
 
 // The room seen through the window: green distemper over a darker dado, a tube lamp, a calendar, a shelf of
 // bottles and a shirt on a hanger.
@@ -116,29 +49,39 @@ function roomPicture() {
   })
 }
 
+// The face of a kWh meter: the counter wheels in their slot and the turning disc under them.
+function meterFace() {
+  const map = canvasMap(140, 90, c => {
+    c.fillStyle = '#b9b6a4'; c.fillRect(0, 0, 140, 90)
+    c.fillStyle = '#1c1b18'; c.fillRect(24, 14, 92, 24)
+    c.fillStyle = '#d8d4c4'; c.font = '18px monospace'; c.textAlign = 'center'
+    for (const [i, digit] of [...'04827'].entries()) c.fillText(digit, 36 + i * 17, 32)
+    c.fillStyle = '#8c8c86'; c.fillRect(18, 54, 104, 9)
+    c.fillStyle = '#a02a20'; c.fillRect(64, 54, 8, 9)
+    c.fillStyle = '#4a4840'; c.fillRect(30, 72, 80, 3); c.fillRect(46, 79, 48, 3)
+    c.fillStyle = 'rgba(70,56,32,.3)'; c.fillRect(0, 0, 140, 90)
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .25 })
+}
+
 export function roofHut() {
   const all = new T.Group(), built = new T.Group(), r = random(51)
   const green = mottled(513, '#2e564a', '#12241e', '#769688', { size: 128, roughness: .55 })
   const rust = mottled(518, '#5a382a', '#21130c', '#9a6444', { size: 128, roughness: .65, metalness: .4 })
   const dark = mottled(11, '#2b2a28', '#0e0d0c', '#6d5a46', { size: 128, roughness: .55, metalness: .6 })
-  const concrete = mottled(512, '#74766e', '#24261f', '#aaa89c', { blots: 420, runs: 24, size: 256 })
-  const worn = mottled(531, '#9a978c', '#4a483f', '#c6c2b4', { size: 128 })
+  const concrete = mottled(512, '#77786f', '#4c4e45', '#94928a', { blots: 900, size: 512, roughness: .93 })
+  const worn = mottled(531, '#8a877c', '#46443b', '#aeaa9c', { blots: 520, size: 512, roughness: .9 })
   const brick = mottled(18, '#8a5240', '#46261c', '#b47c64', { size: 64 })
   const tar = mottled(532, '#32322f', '#141412', '#62605a', { size: 256, roughness: .95 })
   const black = new T.MeshStandardMaterial({ color: '#111214', roughness: .55 })
 
-  // Wall round the window, x -1.2..1.2; the opening is -.45..0.75 by .85..2.2.
-  wall(built, 511, -.825, 0, 0, .75, 2.7, .2)
-  wall(built, 521, .975, 0, 0, .45, 2.7, .2)
-  wall(built, 522, .15, 0, 0, 1.2, .85, .2)
-  wall(built, 523, .15, 2.2, 0, 1.2, .5, .2)
-  for (const s of [-1.1, 1.1]) wall(built, 524 + s, s, 0, -.55, .2, 2.7, .9)
-  wall(built, 525, 0, 0, -1.05, 2.4, 2.7, .1)
+  // The hut: one render over brick all round, broken through where damp has got behind it.
+  masonry(built, 511, [-1.2, 1.2], [-1.1, .1], 2.7, { opening: { x0: -.45, x1: .75, y0: .85, y1: 2.2 } })
 
   // The slab roof with its tar felt and drip edge, held down with bricks and a sheet of iron.
-  block(built, 0, 2.8, -.2, 2.75, .2, 1.3, concrete)
+  castBlock(built, 2, 0, 2.8, -.2, 2.75, .2, 1.3, concrete)
   block(built, 0, 2.915, -.2, 2.66, .03, 1.22, tar)
-  block(built, 0, 2.69, .43, 2.75, .045, .05, worn)
+  castBlock(built, 3, 0, 2.677, .43, 2.75, .045, .05, worn)
   for (const [x, z] of [[-1.2, .25], [-.45, .32], [1.15, .1], [1.05, -.7]]) block(built, x, 2.965, z, .22, .07, .1, brick).rotation.y = r() * 3
   const tin = mottled(533, '#80807a', '#54301c', '#c0c0b8', { size: 128, roughness: .45, metalness: .5 })
   const sheet = new T.PlaneGeometry(.9, .7, 72, 1).rotateX(-Math.PI / 2), sp = sheet.attributes.position
@@ -161,7 +104,7 @@ export function roofHut() {
   block(built, .15, .84, -.31, 1.2, .02, .42, reveal)
 
   // Timber frame, a sill that sheds water and two casements: one shut, one swung out.
-  block(built, .15, .865, .1, 1.34, .06, .2, worn)
+  castBlock(built, 4, .15, .865, .1, 1.34, .06, .2, worn)
   for (const y of [.91, 2.17]) block(built, .15, y, .09, 1.22, .06, .07, green)
   for (const x of [-.43, .15, .73]) block(built, x, 1.54, .09, .055, 1.3, .07, green)
   block(built, -.14, 1.82, .09, .53, .035, .05, green)
@@ -189,7 +132,7 @@ export function roofHut() {
   for (const y of [1.0, 1.5, 2.08]) block(built, .15, y, .165, 1.24, .022, .008, rust)
 
   // A barred slit in the side wall, lit from the same room.
-  block(built, 1.21, 1.6, -.3, .02, 1.1, .3, reveal)
+  block(built, 1.212, 1.6, -.3, .02, 1.1, .3, reveal)
   for (const y of [1.05, 1.6, 2.15]) block(built, 1.225, y, -.3, .03, .045, .34, green)
   for (const z of [-.45, -.3, -.15]) block(built, 1.225, 1.6, z, .03, 1.1, .025, green)
 
@@ -198,21 +141,24 @@ export function roofHut() {
   stick(built, vec(-1.05, .2, .17), vec(-1.05, 2.72, .17), .045, pipe, 10)
   stick(built, vec(-1.05, .2, .17), vec(-1.0, .08, .3), .045, pipe, 10)
   for (const y of [.5, 1.4, 2.35]) block(built, -1.05, y, .14, .13, .035, .08, rust)
-  // Meter box and the lead that runs to it.
-  block(built, -.78, 1.72, .14, .26, .32, .08, mottled(536, '#6c706a', '#3a2418', '#a4a89c', { size: 64 }))
-  block(built, -.78, 1.76, .185, .15, .1, .01, black)
+  // Meter box and the lead that runs to it: a dusty case, a lid lip and the dial behind its little window.
+  castBlock(built, 5, -.78, 1.72, .142, .26, .32, .08, mottled(536, '#5c605a', '#2e1c12', '#8c9086', { size: 256, roughness: .6, metalness: .3 }))
+  block(built, -.78, 1.892, .147, .29, .02, .1, rust)
+  block(built, -.78, 1.76, .1845, .16, .11, .006, black)
+  const dial = new T.Mesh(new T.PlaneGeometry(.14, .09), meterFace())
+  dial.position.set(-.78, 1.76, .189)
+  built.add(dial)
+  for (const [x, y] of [[-.88, 1.59], [-.68, 1.59], [-.78, 1.66]]) stick(built, vec(x, y, .178), vec(x, y, .188), .009, dark, 8)
   line(built, vec(-.78, 1.88, .16), vec(-.5, 2.68, .14), -.03, .008, black)
   line(built, vec(-.72, 1.56, .16), vec(-.45, 2.24, .12), .12, .007, black)
 
-  // Two steps under the window, their edges rubbed pale.
-  block(built, .48, .13, .45, .8, .26, .62, concrete)
-  block(built, .42, .36, .28, .72, .2, .36, concrete)
-  block(built, .48, .262, .745, .82, .025, .05, worn)
-  block(built, .42, .462, .45, .74, .025, .05, worn)
+  // Two cast steps under the window, their edges knocked and rubbed pale.
+  castBlock(built, 6, .48, .13, .45, .8, .26, .62, concrete)
+  castBlock(built, 7, .42, .36, .28, .72, .2, .36, concrete)
 
   // Parapet to the left under its coping, with the welded cage built out on top.
-  wall(built, 515, -2.0, 0, .35, 1.6, 1.1, .22)
-  block(built, -2.0, 1.125, .35, 1.68, .05, .3, worn)
+  masonry(built, 515, [-2.8, -1.2], [.24, .46], 1.1)
+  castBlock(built, 8, -2.0, 1.125, .35, 1.68, .05, .3, worn)
   for (const x of [-2.8, -1.22]) for (const z of [.02, .5]) stick(built, vec(x, 1.1, z), vec(x, 2.08, z), .022, rust, 6)
   for (let x = -2.66; x < -1.26; x += .145) {
     stick(built, vec(x, 1.15, .5), vec(x, 2.05, .5), .009, rust, 5)
@@ -225,21 +171,48 @@ export function roofHut() {
   block(built, -2.01, 1.16, .26, 1.56, .025, .5, mottled(537, '#6a5438', '#2e2114', '#9a8260', { size: 128 }))
   // A gas cylinder and a lidded tin kept inside it.
   const red = mottled(538, '#8a3020', '#3a120a', '#b85038', { size: 64, roughness: .45 })
-  const can = new T.Mesh(new T.CylinderGeometry(.13, .13, .46, 16), red)
-  can.position.set(-2.55, 1.4, .24)
-  const shoulder = new T.Mesh(new T.SphereGeometry(.13, 16, 6, 0, 7, 0, 1.57).scale(1, .55, 1), red)
-  shoulder.position.set(-2.55, 1.63, .24)
-  const collar = new T.Mesh(new T.TorusGeometry(.06, .014, 5, 14).rotateX(Math.PI / 2), dark)
-  collar.position.set(-2.55, 1.73, .24)
-  built.add(can, shoulder, collar)
-  block(built, -1.5, 1.3, .2, .24, .26, .2, mottled(539, '#c4c0b8', '#76726a', '#ece8e0', { size: 64 }))
+  const cylinder = (radius: number, high: number, y: number, material: T.Material, open = false) => {
+    const m = new T.Mesh(new T.CylinderGeometry(radius, radius, high, 20, 1, open), material)
+    m.position.set(-2.55, y, .24)
+    built.add(m)
+  }
+  const ring = (radius: number, thick: number, x: number, y: number, z: number, material: T.Material) => {
+    const m = new T.Mesh(new T.TorusGeometry(radius, thick, 6, 24).rotateX(Math.PI / 2), material)
+    m.position.set(x, y, z)
+    built.add(m)
+  }
+  // Foot ring, welded seam, domed shoulder, valve and the open guard round it, and the hose to indoors.
+  cylinder(.11, .04, 1.19, dark, true)
+  cylinder(.13, .4, 1.41, red)
+  ring(.13, .006, -2.55, 1.42, .24, red)
+  for (const [y, flip] of [[1.61, 1], [1.21, -1]]) {
+    const dome = new T.Mesh(new T.SphereGeometry(.13, 20, 6, 0, 7, 0, 1.57).scale(1, .5 * flip, 1), red)
+    dome.position.set(-2.55, y, .24)
+    // The lower end is dished in under the foot ring and never seen.
+    if (flip > 0) built.add(dome)
+  }
+  cylinder(.022, .07, 1.7, dark)
+  block(built, -2.52, 1.715, .24, .05, .025, .025, dark)
+  for (const s of [-1, 1]) stick(built, vec(-2.55, 1.65, .24 + s * .07), vec(-2.55, 1.75, .24 + s * .07), .007, red, 6)
+  ring(.07, .009, -2.55, 1.753, .24, red)
+  line(built, vec(-2.495, 1.715, .24), vec(-1.203, 1.62, .05), .34, .009, black)
+  // A round biscuit tin, its paint rubbed to the metal, with a lid that overhangs it.
+  const enamel = mottled(539, '#8e8a7a', '#4c3020', '#bab8ac', { size: 128, roughness: .45, metalness: .45 })
+  const body = new T.Mesh(new T.CylinderGeometry(.13, .128, .23, 24), enamel)
+  body.position.set(-1.5, 1.2875, .24)
+  built.add(body)
+  const cap = new T.Mesh(new T.CylinderGeometry(.138, .138, .035, 24), enamel)
+  cap.position.set(-1.5, 1.42, .24)
+  built.add(cap)
+  for (const y of [1.195, 1.405]) ring(.131, .005, -1.5, y, .24, enamel)
 
   // Walls to the right: a low one and two tall wet ones.
-  wall(built, 541, 1.72, 0, -.2, .95, 1.1, .2)
-  block(built, 1.72, 1.12, -.2, .99, .045, .26, worn)
-  wall(built, 542, 1.8, 0, -.9, 1.0, 2.0, .2)
-  wall(built, 543, 2.6, 0, .2, .2, 2.3, 1.5)
-  block(built, 2.6, 2.32, .2, .26, .045, 1.56, worn)
+  masonry(built, 541, [1.245, 2.195], [-.3, -.1], 1.1)
+  castBlock(built, 9, 1.74, 1.12, -.2, .97, .045, .26, worn)
+  masonry(built, 542, [1.3, 2.3], [-1, -.8], 2.0, { tone: [118, 120, 112] })
+  castBlock(built, 10, 1.8, 2.02, -.9, 1.04, .045, .25, worn)
+  masonry(built, 543, [2.5, 2.7], [-.55, .95], 2.3, { tone: [124, 122, 114] })
+  castBlock(built, 11, 2.6, 2.32, .2, .26, .045, 1.56, worn)
 
   // Welded frames on the slab for aerials and washing: uneven, some bent over.
   for (let i = 0; i <= 10; i++) {
