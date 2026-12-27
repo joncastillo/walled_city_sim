@@ -109,8 +109,15 @@ export function redSign(): Shop {
   place(g, callBox('5138', .27, .3, .5), -.135, 1.585, .004)
   pierFittings(g)
   said('lane-heung-chai-wall')
-  // Set out from the paint, so its back clears the uneven face.
-  place(g, darkStrip(), .52, 1.6, -.005)
+  // Grey paper patches pasted over the paint, one across the small column and one between 士 and 多.
+  for (const [x, y, rx, ry, seed, z, tone] of [[.178, 1.74, .03, .08, 1, -.004, '#4c5052'], [.205, 1.8, .048, .07, 2, -.006, '#4c5052'], [-.19, .545, .068, .06, 3, -.005, '#34332f']] as const) {
+    const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 15 }, (_, i) => {
+      const a = i / 15 * Math.PI * 2, k = .7 + q() * .5
+      return new T.Vector2(Math.cos(a) * rx * k, Math.sin(a) * ry * k)
+    }))
+    place(panel, new T.Mesh(new T.ShapeGeometry(shape), plaster(tone, 90 + seed, 2)), x, y, z)
+  }
+  place(g, darkStrip(), .52, 1.6, -.012)
   signPole(g, .16, .055)
   signHead(g)
   for (let i = 0; i < 7; i++) wire(g, [[-2.3, 2.62 - i * .02, .04 + i * .02], [-.6 + i * .12, 2.14 + r() * .24, .08], [.9, 2.42 - r() * .2, .06], [2.6, 2.56 - i * .03, .1]], .006 + (i % 3) * .004, '#14120f')
