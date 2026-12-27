@@ -1,61 +1,114 @@
 import * as T from 'three'
 import { random, rod, type XYZ } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
+import { backLight } from '../../../materials/back-light'
 import { canvasMap } from '../../../materials/canvas-map'
 
-// Shrubs grown leaf by leaf: tapering wood, forked twice, with cupped leaves set along the twigs.
+// Shrubs grown leaf by leaf: tapering wood, forked twice, with cupped leaves set along the twigs. A leaf's front is
+// its upper face, dark and a little glossy; its back is paler and dull; light from behind comes through it.
 
 const skins = new Map<string, T.MeshStandardMaterial>()
 function leafSkin(tone: string, vein: string, seed: number) {
-  let material = skins.get(tone)
+  let material = skins.get(tone + vein)
   if (!material) {
     const r = random(seed)
-    material = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .62, map: canvasMap(64, 64, c => {
+    material = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .5, vertexColors: true, map: canvasMap(128, 128, c => {
       c.fillStyle = tone
-      c.fillRect(0, 0, 64, 64)
-      for (let i = 0; i < 90; i++) {
-        c.fillStyle = r() < .5 ? 'rgba(15,30,8,.14)' : 'rgba(200,215,140,.1)'
-        c.fillRect(r() * 64, r() * 64, 2 + r() * 5, 2 + r() * 5)
+      c.fillRect(0, 0, 128, 128)
+      for (let i = 0; i < 260; i++) {
+        c.fillStyle = r() < .55 ? 'rgba(15,30,8,.14)' : 'rgba(190,212,120,.09)'
+        c.fillRect(r() * 128, r() * 128, 2 + r() * 8, 2 + r() * 8)
       }
+      // The midrib, and side veins running from it up towards the tip.
       c.strokeStyle = vein
-      c.globalAlpha = .5
-      c.lineWidth = 2
-      c.beginPath(); c.moveTo(32, 0); c.lineTo(32, 64); c.stroke()
-      c.lineWidth = .8
-      for (let y = 6; y < 58; y += 9) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(32, y); c.lineTo(32 + s * 26, y + 13); c.stroke() }
+      c.globalAlpha = .45
+      c.lineWidth = 3
+      c.beginPath(); c.moveTo(64, 0); c.lineTo(64, 128); c.stroke()
+      c.lineWidth = 1.2
+      for (let y = 30; y < 124; y += 16) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64, y); c.quadraticCurveTo(64 + s * 28, y - 8, 64 + s * 56, y - 28); c.stroke() }
       c.globalAlpha = 1
-      // City dust on the upper leaves.
-      c.fillStyle = 'rgba(150,135,105,.12)'
-      c.fillRect(0, 0, 64, 64)
+      // City dust, and a few eaten or scorched spots.
+      for (let i = 0; i < 200; i++) { c.fillStyle = 'rgba(160,145,112,.2)'; c.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1 + r() * 2) }
+      for (let i = 0; i < 5; i++) { c.fillStyle = 'rgba(96,66,26,.5)'; c.beginPath(); c.arc(r() * 128, r() * 128, 1 + r() * 3, 0, 7); c.fill() }
     }) })
-    skins.set(tone, material)
+    material.onBeforeCompile = shader => {
+      shader.uniforms.through = { value: new T.Vector3(.8, .95, .3) }
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n\tif ( ! gl_FrontFacing ) diffuseColor.rgb = diffuseColor.rgb * 1.6 + vec3( .025, .032, .008 );')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\tif ( ! gl_FrontFacing ) roughnessFactor = .85;')
+        .replace('#include <lights_physical_pars_fragment>', backLight('vec3'))
+    }
+    material.customProgramCacheKey = () => 'leaf'
+    skins.set(tone + vein, material)
   }
   return material
 }
 
-export type Species = { tones: [string, string][], long: number, wide: number }
-export const banyan: Species = { tones: [['#3d5c2a', '#8ea05c'], ['#4f7032', '#a2b468'], ['#2f4a26', '#72874c']], long: .082, wide: .046 }
-export const hibiscus: Species = { tones: [['#4a6c30', '#98ac62'], ['#63813a', '#b4c272'], ['#8a8438', '#c4b468']], long: .07, wide: .048 }
-export const cypress: Species = { tones: [['#2c4734', '#5c7a58'], ['#3b5a40', '#6e8c64']], long: .062, wide: .017 }
-export const privet: Species = { tones: [['#567a34', '#a8bc6c'], ['#3f6030', '#90a860']], long: .05, wide: .03 }
+// An outline is rows of [how far along, half the width there], both as shares of the leaf's length and width.
+type Outline = [number, number][]
+export type Species = { tones: [string, string][], long: number, wide: number, outline: Outline, upright?: boolean }
+export const banyan: Species = { tones: [['#39562a', '#829458'], ['#486a2e', '#94a862'], ['#2b4424', '#667c44']], long: .082, wide: .046,
+  outline: [[0, .03], [.2, .33], [.5, .5], [.76, .38], [.9, .13], [1, .008]] }
+// Toothed round its edge.
+export const hibiscus: Species = { tones: [['#416228', '#869c54'], ['#557232', '#9cac62'], ['#807a32', '#b0a258']], long: .07, wide: .048,
+  outline: [[0, .03], [.16, .36], [.3, .48], [.37, .4], [.52, .5], [.59, .37], [.72, .34], [.77, .23], [1, .008]] }
+// Flat notched sprays that stand upright and face out.
+export const cypress: Species = { tones: [['#2a4232', '#4e6a4a'], ['#37523a', '#607c56']], long: .064, wide: .024, upright: true,
+  outline: [[0, .08], [.2, .5], [.3, .14], [.48, .44], [.58, .12], [.74, .32], [.84, .09], [1, .008]] }
+export const privet: Species = { tones: [['#4c6c2e', '#96aa5e'], ['#38562a', '#7e9654']], long: .05, wide: .03,
+  outline: [[0, .04], [.24, .42], [.55, .5], [.82, .33], [1, .015]] }
 
-// One leaf lies along +Y from its stalk, folded a little on the midrib with its tip curled back.
-const blade = (() => {
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute([
-    0, 0, 0, -.46, .3, .11, 0, .34, 0, .46, .3, .11, -.38, .68, .08, 0, .68, -.01, .38, .68, .08, 0, 1, -.12], 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute([.5, 0, .04, .3, .5, .34, .96, .3, .12, .68, .5, .68, .88, .68, .5, 1], 2))
-  g.setIndex([0, 2, 1, 0, 3, 2, 1, 2, 5, 1, 5, 4, 2, 3, 6, 2, 6, 5, 4, 5, 7, 5, 6, 7])
-  g.computeVertexNormals()
+const plain: Outline = [[0, .03], [.3, .46], [.7, .38], [1, .008]]
+const blades = new Map<Outline, T.BufferGeometry>()
+// One leaf lies along +Y from its stalk, its upper face to +Z, folded on the midrib with its tip curled back.
+function blade(species: Species) {
+  // Phones take the plain outline.
+  const outline = tier === 'low' ? plain : species.outline
+  let g = blades.get(outline)
+  if (!g) {
+    const position: number[] = [], uv: number[] = [], index: number[] = []
+    for (const [t, half] of outline) for (const s of [-1, 0, 1]) {
+      position.push(s * half, t, Math.abs(s) * half * .24 - .16 * t * t)
+      uv.push(.5 + s * half, t)
+    }
+    for (let i = 0; i < outline.length - 1; i++) for (const k of [0, 1]) {
+      const a = i * 3 + k
+      index.push(a, a + 1, a + 4, a, a + 4, a + 3)
+    }
+    g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    g.setIndex(index)
+    g.computeVertexNormals()
+    blades.set(outline, g)
+  }
   return g
-})()
+}
+
+// A copy of the leaf in place, lighter or darker and yellower or bluer than its neighbours.
+function shaded(species: Species, matrix: T.Matrix4, light: number, warm: number) {
+  const g = blade(species).clone().applyMatrix4(matrix), count = g.attributes.position.count
+  const colour = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) colour.set([light * (1 + warm), light, light * (1 - warm)], i * 3)
+  g.setAttribute('color', new T.BufferAttribute(colour, 3))
+  return g
+}
 
 const UP = new T.Vector3(0, 1, 0)
+
+// A dry leaf lying face up or face down on a floor at y = 0, its lowest point 'clear' above it.
+export function fallenLeaf(p: T.Object3D, species: Species, tone: [string, string], x: number, z: number, yaw: number, long: number, clear: number, over: boolean) {
+  const turn = new T.Euler(over ? Math.PI / 2 : -Math.PI / 2, yaw, 0, 'YXZ')
+  const matrix = new T.Matrix4().makeRotationFromEuler(turn).scale(new T.Vector3(long * species.wide / species.long, long, long * .6))
+  const g = shaded(species, matrix, .85 + (x * 37 % 1) * .2, .08)
+  g.computeBoundingBox()
+  g.translate(x, clear - g.boundingBox!.min.y, z)
+  p.add(new T.Mesh(g, leafSkin(...tone, 52)))
+}
 
 // A crown of leaves filling an ellipsoid round 'at', on limbs that rise from 'from'.
 export function crown(p: T.Object3D, species: Species, bark: T.Material, from: XYZ, at: XYZ, wide: number, high: number, twigs: number, seed: number) {
   const r = random(seed), base = new T.Vector3(...from), centre = new T.Vector3(...at)
-  const leaves: T.Matrix4[][] = species.tones.map(() => [])
-  const q = new T.Quaternion(), roll = new T.Quaternion()
   const limbs = Array.from({ length: 5 }, (_, i) => {
     const a = i * 2.4 + r()
     const end = centre.clone().add(new T.Vector3(Math.cos(a) * wide * .5, (i / 4 - .5) * high * .9, Math.sin(a) * wide * .5))
@@ -73,16 +126,21 @@ export function crown(p: T.Object3D, species: Species, bark: T.Material, from: X
     rod(p, start.toArray(), end.toArray(), .0028, bark, 4)
     const out = end.clone().sub(centre).normalize()
     for (let k = 0; k < 9; k++) {
-      const stalk = start.clone().lerp(end, .5 + k / 16 + r() * .08)
-      const face = out.clone().add(new T.Vector3(r() - .5, r() - .55, r() - .5).multiplyScalar(1.9)).normalize()
-      q.setFromUnitVectors(UP, face).multiply(roll.setFromAxisAngle(UP, r() * 6.3))
+      const stalk = start.clone().lerp(end, Math.min(1, .5 + k / 16 + r() * .08))
+      // Which way the leaf grows, then which way its upper face turns: to the sky, or outward on an upright spray.
+      const along = new T.Vector3(r() - .5, r() - .5, r() - .5).multiplyScalar(species.upright ? .8 : 1.6).add(out)
+      along.y += species.upright ? 1.2 : -.35
+      along.normalize()
+      const face = (species.upright ? out.clone() : UP.clone().addScaledVector(out, .4))
+        .add(new T.Vector3(r() - .5, 0, r() - .5).multiplyScalar(1.3))
+      face.addScaledVector(along, -face.dot(along)).normalize()
       const size = .7 + r() * .55
+      const matrix = new T.Matrix4().makeBasis(along.clone().cross(face), along, face)
+        .scale(new T.Vector3(species.wide * size, species.long * size, species.long * size * .5)).setPosition(stalk)
       const tone = r() < .06 ? species.tones.length - 1 : Math.floor(r() * Math.max(1, species.tones.length - 1))
-      leaves[tone].push(new T.Matrix4().compose(stalk, q, new T.Vector3(species.wide * size, species.long * size, species.long * size * .5)))
+      // Leaves deep in the crown are shaded by the ones outside them.
+      const light = (.62 + .4 * Math.min(1, depth)) * (.9 + r() * .22)
+      p.add(new T.Mesh(shaded(species, matrix, light, (r() - .5) * .22), leafSkin(...species.tones[tone], seed + tone)))
     }
   }
-  species.tones.forEach(([tone, vein], i) => {
-    const material = leafSkin(tone, vein, seed + i)
-    for (const matrix of leaves[i]) p.add(new T.Mesh(blade.clone().applyMatrix4(matrix), material))
-  })
 }
