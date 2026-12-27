@@ -4,8 +4,12 @@
 #include "World/ChunkList.h"
 #include "World/ChunkStreamer.h"
 #include "Kowloon.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/Level.h"
 #include "Engine/LevelStreamingDynamic.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
@@ -28,6 +32,7 @@ void AKowloonGameMode::StartPlay()
 	const bool bNight = FParse::Param(FCommandLine::Get(), TEXT("Night"));
 	Sky = GetWorld()->SpawnActor<AKowloonSky>();
 	Streamer = GetWorld()->SpawnActor<AChunkStreamer>();
+	AddTickPrerequisiteActor(Streamer);
 	ShowLoadingScreen();
 	Streamer->OnListRead.AddWeakLambda(this, [this, bNight](const FChunkList& List)
 	{
@@ -109,14 +114,14 @@ void AKowloonGameMode::Arrive()
 	if (Walker) Walker->Arrive(Start, StartYaw + Turn, StartPitch);
 	if (Player) Player->SetInputMode(FInputModeGameOnly());
 	const FString CastStage = TEXT("/Game/People/CastStage");
-	ULevelStreamingDynamic* Cast = nullptr;
 	if (!FParse::Param(FCommandLine::Get(), TEXT("NoCast")) && FPackageName::DoesPackageExist(CastStage))
 	{
 		bool bFound = false;
-		Cast = ULevelStreamingDynamic::LoadLevelInstance(GetWorld(), CastStage, FVector::ZeroVector, FRotator::ZeroRotator, bFound);
+		CastLevel = ULevelStreamingDynamic::LoadLevelInstance(GetWorld(), CastStage, FVector::ZeroVector, FRotator::ZeroRotator, bFound);
+		if (CastLevel) CastLevel->OnLevelShown.AddDynamic(this, &AKowloonGameMode::UpdateCastVisibility);
 	}
 	HideLoadingScreen();
-	if (Walkthrough && Player) Walkthrough->Start(*Player, Cast);
+	if (Walkthrough && Player) Walkthrough->Start(*Player, CastLevel);
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	bWalking = !Ahead.IsEmpty();
 	if (ShotFile.IsEmpty()) return;
@@ -128,6 +133,7 @@ void AKowloonGameMode::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	if (Walkthrough && Streamer) Walkthrough->Tick(*Streamer);
+	UpdateCastVisibility();
 	if (bWalking) StepWalk(Seconds);
 	// Everything stands: a few seconds more let the traced light settle.
 	if (ShotIn > 4.f && !Streamer->IsBusy()) ShotIn = 4.f;
@@ -138,6 +144,25 @@ void AKowloonGameMode::Tick(float Seconds)
 		QuitIn = 3.f;
 	}
 	if (QuitIn >= 0.f && (QuitIn -= Seconds) < 0.f) FPlatformMisc::RequestExit(false);
+}
+
+void AKowloonGameMode::UpdateCastVisibility()
+{
+	const ULevel* Level = CastLevel ? CastLevel->GetLoadedLevel() : nullptr;
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Level || !Streamer || !Player || !Player->PlayerCameraManager) return;
+	const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
+
+	// All mesh parts of an imported character share the same placement.
+	TMap<FVector, bool> VisibleAt;
+	for (AActor* Part : Level->Actors)
+	{
+		if (!Part || (!Part->IsA<ASkeletalMeshActor>() && !Part->IsA<AStaticMeshActor>())) continue;
+		const FVector At = Part->GetActorLocation();
+		const bool* Known = VisibleAt.Find(At);
+		const bool bVisible = Known ? *Known : VisibleAt.Add(At, Streamer->CanShowCastAt(Eye, At));
+		if (Part->IsHidden() == bVisible) Part->SetActorHiddenInGame(!bVisible);
+	}
 }
 
 void AKowloonGameMode::StepWalk(float Seconds)

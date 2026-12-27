@@ -88,6 +88,24 @@ int32 AChunkStreamer::StandingCount() const
 	return States.FilterByPredicate([](EState State) { return State == EState::Here; }).Num();
 }
 
+bool AChunkStreamer::CanShowCastAt(const FVector& Eye, const FVector& Feet) const
+{
+	const FVector Middle = Feet + FVector(0, 0, 85);
+	if (!bStartReady || FVector::DistSquared(Eye, Middle) >= FMath::Square(LoadWithin)) return false;
+
+	// Wait for any possible occluder between the eye and the cast point, even inside the draw distance.
+	const FVector Direction = Middle - Eye;
+	const FBox Support = FBox::BuildAABB(Feet, FVector(75, 75, 65));
+	for (int32 Index = 0; Index < States.Num(); ++Index)
+	{
+		if (States[Index] == EState::Here) continue;
+		const FBox& Bounds = Chunks.Chunks[Index].Box;
+		if (Bounds.Intersect(Support)) return false;
+		if (FMath::LineBoxIntersection(Bounds.ExpandBy(FVector(35, 35, 85)), Eye, Middle, Direction)) return false;
+	}
+	return true;
+}
+
 FText AChunkStreamer::StartupStatus() const
 {
 	if (!StartupError.IsEmpty()) return FText::FromString(StartupError);

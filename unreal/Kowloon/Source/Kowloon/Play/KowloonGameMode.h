@@ -8,6 +8,7 @@
 class AChunkStreamer;
 class AKowloonSky;
 class SWidget;
+class ULevelStreamingDynamic;
 
 // Starts the game on an empty map: makes the sky and the chunk streamer, and lets the player walk once the ground
 // near the start has arrived. -Night on the command line starts at night with the lamps lit.
@@ -30,6 +31,8 @@ private:
 	void ShowLoadingScreen();
 	void HideLoadingScreen();
 	void StepWalk(float Seconds);
+	UFUNCTION()
+	void UpdateCastVisibility();
 	void TellFrames();
 
 	UPROPERTY()
@@ -37,6 +40,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AKowloonSky> Sky;
+
+	UPROPERTY()
+	TObjectPtr<ULevelStreamingDynamic> CastLevel;
 	TSharedPtr<SWidget> LoadingScreen;
 	TUniquePtr<FWalkthrough> Walkthrough;
 
