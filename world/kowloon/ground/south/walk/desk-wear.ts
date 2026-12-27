@@ -54,27 +54,6 @@ export function deskExtras(g: T.Group) {
   wire(g, [[-.03, .726, .16], [-.07, .722, .12], [-.04, .72, .05]], .0012, '#c9b990')
 }
 
-// Scissors, a tally slip and an enamel mug beside the wrapping.
-export function pieceExtras(g: T.Group) {
-  const h = .66, steel = new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
-  for (const s of [-1, 1]) {
-    rod(g, [.34, h + .008, .19], [.43, h + .008, .19 + s * .022], .0045, steel, 8)
-    const loop = new T.Mesh(new T.TorusGeometry(.019, .0048, 7, 20), new T.MeshStandardMaterial({ color: '#1c1a18', roughness: .5 }))
-    loop.rotation.x = Math.PI / 2
-    loop.position.set(.323, h + .008, .19 - s * .02)
-    g.add(loop)
-    rod(g, [.34, h + .008, .19], [.329, h + .008, .19 - s * .014], .0045, steel, 8)
-  }
-  const mug = new T.MeshStandardMaterial({ color: '#e4e0d0', roughness: .25 })
-  rod(g, [-.41, h, .14], [-.41, h + .085, .14], .036, mug, 22)
-  rod(g, [-.41, h + .083, .14], [-.41, h + .088, .14], .0375, '#2a4a8a', 22)
-  rod(g, [-.41, h + .086, .14], [-.41, h + .089, .14], .031, '#4a2a12', 22)
-  wire(g, [[-.444, h + .068, .14], [-.466, h + .052, .14], [-.444, h + .026, .14]], .0052, mug)
-  box(g, [-.29, h + .003, .2], [.085, .003, .12], '#e0d6b4').rotation.y = .24
-  const r = random(64)
-  for (let i = 0; i < 16; i++) box(g, [-.305 + (i % 4) * .016, h + .0052, .165 + Math.floor(i / 4) * .022], [.003, .001, .015], '#2a2420').rotation.y = .24 + (r() - .5) * .3
-}
-
 // Two cassettes out of their cases, one with a loop of tape pulled loose.
 export function looseTapes(g: T.Group) {
   const spots = [[.21, .048, .17, .5], [-.15, .05, .2, -.7]]
