@@ -2,8 +2,8 @@ import type { Material, MeshStandardMaterial } from 'three'
 import type { MeshStandardNodeMaterial, NodeMaterial } from 'three/webgpu'
 import { Fn, attribute, cameraProjectionMatrix, diffuseColor, float, positionView, texture, varying, vec4 } from 'three/tsl'
 
-// The street made ahead (engine/ready-made/) on WebGPU. Its pieces carry their WebGL shader as text, which cannot run
-// here. What stands in for them until they arrive is drawn the same as there.
+// The street made ahead (engine/ready-made/) on WebGPU. Its finishes are translated like all others
+// (engine/gpu-shaders/). What stands in for a piece until it arrives is drawn here the same as on WebGL.
 const standsIn = (material: Material) => material.userData.standIn as 'boxes' | 'street' | undefined
 
 // As engine/farther.ts: drawn where it is, but hidden by anything up to 'metres' behind it.
@@ -28,21 +28,4 @@ export function nativeStandIn(node: NodeMaterial, material: Material) {
     const baked = texture((material as MeshStandardMaterial).emissiveMap!).rgb
     lit.emissiveNode = baked.mul(baked).mul(4)
   }
-}
-
-// Whether a finish takes its light from the bake alone (engine/lighting/surface-bake.ts). A piece of the street has
-// another key, so its shader text tells.
-const known = new WeakMap<Material, boolean>()
-export function onlyBaked(material: Material) {
-  if (!(material as MeshStandardMaterial).lightMap) return false
-  const key = material.customProgramCacheKey()
-  if (key.endsWith('-surface-bake')) return true
-  if (!key.startsWith('ready-')) return false
-  let is = known.get(material)
-  if (is === undefined) {
-    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' }
-    material.onBeforeCompile(shader as never, undefined as never)
-    known.set(material, is = shader.fragmentShader.includes('irradiance = lightMapIrradiance'))
-  }
-  return is
 }

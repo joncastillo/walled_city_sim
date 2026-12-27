@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { WebGPURenderer } from 'three/webgpu'
 
 // Every place where the engine uses a part of Three.js that its documentation does not promise. Three.js may
 // change any of them in an upgrade without saying so, and the game would then go wrong without an error.
@@ -58,10 +59,11 @@ export function markAsScreen(target: T.WebGLRenderTarget) {
 // Mixes the next solid object with what is already drawn: 'share' of its own colour, 1 is all of it. Three.js sets a
 // solid material by asking for no mixing, and does nothing if it noted mixing as off. So it is told the way of mixing
 // and then that it is off, and the card is switched behind its back. Call 'plain' after the object is drawn.
-// The WebGPU renderer has no such switch: there a thing shows at once.
+// The WebGPU renderer has no such switch. tools/webgpu-patch.ts teaches it 'mixShare' in a finished build; without that a
+// thing shows at once.
 const isGpu = (renderer: object) => 'isWebGPURenderer' in renderer
 export function mixNext(renderer: T.WebGLRenderer, share: number) {
-  if (isGpu(renderer)) return
+  if (isGpu(renderer)) return void Object.assign((renderer as unknown as WebGPURenderer).backend, { mixShare: share })
   const { state } = renderer, gl = renderer.getContext()
   // The type list leaves out the last arguments, the fixed colour and its share.
   const setBlending = state.setBlending as unknown as (...how: unknown[]) => void
@@ -71,7 +73,8 @@ export function mixNext(renderer: T.WebGLRenderer, share: number) {
   gl.enable(gl.BLEND)
 }
 export function plain(renderer: T.WebGLRenderer) {
-  if (!isGpu(renderer)) renderer.getContext().disable(renderer.getContext().BLEND)
+  if (isGpu(renderer)) Object.assign((renderer as unknown as WebGPURenderer).backend, { mixShare: 1 })
+  else renderer.getContext().disable(renderer.getContext().BLEND)
 }
 const black = new T.Color(0)
 
@@ -81,3 +84,13 @@ export const drawsSlices = (renderer: T.WebGLRenderer) =>
   !!(renderer as { drawsSlices?: boolean }).drawsSlices && !!renderer.getContext().getExtension('WEBGL_multi_draw')
 // Sends the shared shape of a mesh to the card before anything shows it.
 export const sendShape = (renderer: T.WebGLRenderer, mesh: T.Mesh) => (renderer as unknown as { sendShape(mesh: T.Mesh): void }).sendShape(mesh)
+
+// Lets the WebGPU renderer get everything ready that 'draw' needs, without drawing it. The answer comes when the card has
+// built the shaders. Three.js does this only for a whole scene, and then with the fog and the lamps of another one.
+export function handOver(renderer: WebGPURenderer, draw: () => void) {
+  const own = renderer as unknown as Record<'_handleObjectFunction' | '_createObjectPipeline' | '_compilationPromises', unknown>
+  const { _handleObjectFunction: how, _compilationPromises: before } = own, building: Promise<void>[] = []
+  Object.assign(own, { _handleObjectFunction: own._createObjectPipeline, _compilationPromises: building })
+  try { draw() } finally { Object.assign(own, { _handleObjectFunction: how, _compilationPromises: before }) }
+  return Promise.all(building)
+}

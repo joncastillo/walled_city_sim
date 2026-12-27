@@ -1,13 +1,13 @@
-import { Line, Material, Mesh, Points, type ShaderMaterial, type MeshStandardMaterial, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
+import { Line, Material, Mesh, Points } from 'three'
+import type { MeshStandardMaterial, PerspectiveCamera, Scene, ShaderMaterial, WebGLRenderer } from 'three'
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type MeshStandardNodeMaterial, type NodeMaterial } from 'three/webgpu'
-import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
-import { nativeMaterial } from './native-materials'
-import { nativeStandIn, onlyBaked } from './native-ready'
+import { nativeStandIn } from './native-ready'
 import { nativeClouds } from './native-clouds'
 import { isWetPatch, nativeWetPatch } from './native-wet-patch'
 import { prepareWaterFilms } from './native-water-film'
+import { isPatched, untranslated, wearPatch } from '../../engine/gpu-shaders'
+import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
-import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
 
 export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean) {
   if (!navigator.gpu) throw Error('This browser does not expose WebGPU.')
@@ -29,41 +29,28 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
   gpu.library.fromMaterial = material => {
     if (material.userData.nativeClouds) return nativeClouds(material as ShaderMaterial)
     const node = convert(material) as NodeMaterial | null
-    const baked = material as MeshStandardMaterial
     if (!node) return node
     if (isWetPatch(material)) return nativeWetPatch(material, node as MeshStandardNodeMaterial)
-    nativeMaterial(node, baked)
     nativeStandIn(node, material)
-    if (!onlyBaked(material)) return node
-    const lightingModel = node.setupLightingModel.bind(node)
-    node.setupLightingModel = () => {
-      const model = lightingModel()
-      if (!model) return model
-      const indirect = model.indirect.bind(model)
-      model.indirect = builder => {
-        const { reflectedLight, irradiance, iblIrradiance } = (builder as unknown as { context: LightingContext }).context
-        nodeObject(reflectedLight.directDiffuse).assign(vec3(0))
-        nodeObject(irradiance).assign(materialLightMap)
-        nodeObject(iblIrradiance).assign(vec3(0))
-        indirect(builder)
-      }
-      return model
-    }
+    if (isPatched(material) && !material.userData.standIn) wearPatch(node, material)
     return node
   }
   const omitted = new Set<Material>()
-  const alignVertices = webgpuVertices()
+  const alignVertices = webgpuVertices(), arrivals = webgpuArrivals(gpu)
   const supported = (material: Material) => material.userData.nativeClouds ||
     ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
-  gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Parameters<typeof gpu.renderObject>[7], pass?: string | null) => {
+  type Clip = Parameters<typeof gpu.renderObject>[7]
+  gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Clip, pass?: string | null) => {
     // GLSL materials can have WebGL-only callbacks, including reflector passes.
     if (!supported(material)) {
       omitted.add(material)
       return
     }
     alignVertices(geometry)
+    const draw = () => gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
     try {
-      gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
+      // Shadows are drawn with one plain finish for all.
+      if (scene.overrideMaterial || arrivals.may(object, material, draw)) draw()
     } catch (error) {
       const name = object.name || object.parent?.name || object.type
       throw Error(`WebGPU draw failed for ${name} (${material.name || material.type}): ${String(error)}`, { cause: error })
@@ -83,10 +70,8 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       for (const material of hidden) material.visible = true
     }
   }
-  return { gpu, omitted, compile, prepareWaterFilms }
+  return { gpu, omitted, untranslated, compile, prepareWaterFilms, arrivals }
 }
-
-const stockHook = Material.prototype.onBeforeCompile
 
 function sceneMaterials(scene: Scene) {
   const materials = new Set<Material>()
@@ -103,24 +88,15 @@ export function materialCoverage(scene: Scene) {
   const materials = sceneMaterials(scene)
   let baked = 0, glsl = 0, patched = 0
   const unfinished = new Map<string, number>()
-  const count = (key: string) => unfinished.set(key, (unfinished.get(key) ?? 0) + 1)
   for (const material of materials) {
     if ((material as MeshStandardMaterial).lightMap) baked++
-    if ('isShaderMaterial' in material) {
-      glsl++
-      if (!material.userData.nativeClouds) count(material.name || material.type)
-      continue
-    }
-    if (material.onBeforeCompile === stockHook || isWetPatch(material)) continue
-    let key = material.customProgramCacheKey().replace(/-surface-bake$/, '').replace(/lane-(?:ground|walls)$/, '')
-    if (material.userData.glowInColour) key = key.replace(/^glow-in-colour/, '')
-    if (key === stockHook.toString() || key === 'stove-steam' ||
-        (material.userData.rainConcrete?.shine === 0 && key === 'wet-concrete0') ||
-        (material.userData.concreteRepairs && key === 'repairs-' + stockHook.toString()) ||
-        (material.userData.libraryWear && /^b1-library-[\w-]+$/.test(key))) continue
-    patched++
-    count(key.length < 90 ? key : material.name || material.type + ' shader patch')
+    if (isPatched(material)) patched++
+    if (!('isShaderMaterial' in material)) continue
+    glsl++
+    const key = material.name || material.type
+    if (!material.userData.nativeClouds) unfinished.set(key, (unfinished.get(key) ?? 0) + 1)
   }
+  for (const [name, why] of untranslated) unfinished.set(name + ': ' + why, 1)
   return { materials: materials.size, baked, glsl, patched, unfinished: Object.fromEntries(unfinished) }
 }
 

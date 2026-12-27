@@ -209,7 +209,7 @@ export async function start() {
   if (native) scene.userData.nativeWebGPU = true
   if (query.has('stats')) Object.assign(window, {
     kowloonView: { renderer: activeRenderer, scene, camera },
-    kowloonBackend: native ? 'WebGPU' : 'WebGL',
+    kowloonBackend: native ? 'WebGPU' : 'WebGL', kowloonUntranslated: native?.untranslated,
   })
   // Room finishes painted in code start small and are finished near the player. Captures get them in full.
   // A desktop at High with full loading finishes them all on the loading screen, so no frame of play pays for one.
@@ -253,7 +253,10 @@ export async function start() {
     scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
   }
   const direct = matchedDraw ? (await import('./native-renderer')).directDraw(activeRenderer, camera) : null
-  const gpuLens = native && !matchedDraw ? (await import('../../engine/webgpu-lens')).webgpuLens(native.gpu, camera) : undefined
+  const makeLens = native && !matchedDraw ? await import('../../engine/webgpu-lens') : undefined
+  // The street made ahead has no lens on WebGL either, and gets the same curve here.
+  if (native && safe) Object.assign(native.gpu, { toneMapping: renderer.toneMapping, toneMappingExposure: renderer.toneMappingExposure })
+  const gpuLens = native && (safe ? makeLens?.webgpuPlain(native.gpu, camera) : makeLens?.webgpuLens(native.gpu, camera))
   const { draw: webglDraw, warm, target } = cinematic && !direct && !native
     ? (await import('../../engine/lens')).lens(renderer, camera)
     : { draw: direct ?? ((world: T.Scene) => renderer.render(world, camera)),
@@ -294,6 +297,8 @@ export async function start() {
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
   native?.prepareWaterFilms(scene)
+  // The plain boxes stay until what replaces them can be drawn.
+  if (native) scene.userData.waits = native.arrivals.waits
   progress(80, 'Preparing street graphics...')
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
@@ -490,6 +495,7 @@ export async function start() {
       await warmShaders(renderer, scene, alley)
     }
   }
+  if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') hideCovered(scene, camera, laterAreas, native.arrivals.sent)
   if (pictures) {
     // Draw the first view behind the loading screen, so that it asks for its pictures, and wait for them.
     progress(98, 'Loading the pictures in view...')
@@ -571,6 +577,7 @@ export async function start() {
         })
         bar.value = 100
         ready()
+        if (native && query.get('wait') !== 'off') native.arrivals.play()
         loadStep('first frame')
         setInterval(() => { if (!document.hidden) playStep(playState()) }, 5000)
         if (mobile) {

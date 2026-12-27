@@ -30,6 +30,9 @@ export interface SceneNotes {
   waitingMeshes?: number
   heldMeshes?: number
 
+  // webgpu-arrivals.ts: whether a part of an object was just left out of the picture, as its shader is not built yet.
+  waits?: (object: T.Object3D) => boolean
+
   // send-all.ts sets this for the one frame that sends every mesh to the graphics card. batch-visibility.ts
   // then leaves nothing out.
   nothingHidden?: boolean
