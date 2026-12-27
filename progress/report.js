@@ -430,16 +430,17 @@ function archive(builds) {
 
 async function load() {
   // A fresh checkout has no local usage records, so fall back to the checked-in totals.
-  const data = await fetch('./summary.json').then(found => found.json()).catch(async () => {
-    renderUsage((await import('./data/usage.json')).default)
-    throw Error('No summary.json')
-  })
-  renderUsage(data)
-  gallery(data.timeline)
-  archive(edition ? [] : data.timeline)
-  get('loading').hidden = true
+  const data = await fetch('./summary.json').then(found => found.ok ? found.json() : null).catch(() => null)
+  const usage = data || (await import('./data/usage.json')).default
+  const timeline = data?.timeline || []
+  renderUsage(usage)
+  if (data) {
+    gallery(timeline)
+    get('loading').hidden = true
+  } else get('loading').textContent = 'Archive unavailable. Milestones are still available.'
+  archive(edition ? [] : timeline)
   // The tracker replaces the older snapshot board when its data is published.
-  await mountDaily(data.days, enlarge)
+  await mountDaily(usage.days, enlarge)
   get('daily').hidden = Boolean(get('tracker').childElementCount)
 }
 load().catch(() => {

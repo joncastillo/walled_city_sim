@@ -230,14 +230,19 @@
               <th>Cache reads</th>
               <th>Output</th>
               <th>Total tokens</th>
-              <th>Est. USD</th>
+              <th>Equivalent API price (USD)</th>
             </tr>
           </thead>
           <tbody id="models"></tbody>
         </table>
       </div>
-      <details open>
-        <summary>Usage by UTC day</summary>
+      <section class="mt-6" aria-labelledby="usage-day-title">
+        <h2 id="usage-day-title" class="font-serif text-2xl">Usage by UTC day</h2>
+        <div id="usage-day-chart"></div>
+      </section>
+      <details>
+        <summary>Daily totals and costs</summary>
+        <div class="scroll">
         <table>
           <thead>
             <tr>
@@ -252,10 +257,11 @@
           </thead>
           <tbody id="days"></tbody>
         </table>
+        </div>
       </details>
       <p>
         Active time merges overlapping agents and providers and skips gaps over five minutes.
-        Each token is counted once. Estimates apply standard
+        Each token is counted once. Equivalent API prices use standard
         <a href="https://developers.openai.com/api/docs/pricing/">OpenAI</a> and
         <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> API rates
         from 17 December 2026. They are not subscription charges. Tool fees are excluded.
