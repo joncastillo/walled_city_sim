@@ -74,17 +74,18 @@ uses separate manifests and content names, so the phone cache stays available.
 Open `/?engine=webgpu&textures=mid&ready=on` or
 `/?engine=webgpu&textures=high&ready=on` to test them. Add
 `--from=http://127.0.0.1:5424` to export from a local development server.
-Desktop draws real geometry as chunks arrive. Use `?boxes=on` to inspect
-the phone-style stand-ins on desktop.
+Desktop draws real geometry as chunks arrive. The bounds index gives nearby
+floor and wall chunks priority. Use `?boxes=on` to inspect the phone-style
+stand-ins on desktop.
 Use the same ready option with WebGL to compare the two renderers. Check the
 character list and the export's omissions before treating the streamed world as
 a match for the original game.
 
 Open `/play?graphics=setup` for the pre-load settings and graphics benchmark.
-The benchmark runs a prebuilt street and saves the last stable budget before
-trying the next step. Reopen the page if the browser crashes. A timed-out or
-interrupted trial is not a recommendation. The report distinguishes estimated
-asset memory from the JavaScript heap when the browser exposes the latter.
+The benchmark generates independent meshes and textures in batches and saves
+checkpoints as allocation rises. Reopen the page if the browser crashes. The
+suggested streaming budget leaves room beyond the measured assets. The report
+distinguishes estimated asset memory from the JavaScript heap when available.
 
 With the local Vite server running, use
 `node tools-project/compare-renderers.mjs http://127.0.0.1:5396` to record

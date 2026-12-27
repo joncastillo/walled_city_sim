@@ -80,12 +80,12 @@
     <div id="startup" class="game-cover-card" role="status"><span>Loading Kwong Ming Street...</span><progress aria-label="Street loading progress" max="100"></progress></div>
     <section id="graphics-setup" class="game-cover-card" aria-labelledby="graphics-heading" hidden>
       <h1 id="graphics-heading">Graphics settings</h1>
-      <form>
+      <form id="graphics-form">
         <div class="graphics-options">
           <label>Renderer<select name="engine"><option value="webgl">WebGL</option><option value="webgpu">WebGPU</option></select></label>
           <label>Texture quality<select name="textures"><option value="auto">Auto</option><option value="low">Low</option><option value="mid">Mid</option><option value="high">Ultra</option></select></label>
           <label>World assets<select name="ready"><option value="off">Build the scene</option><option value="on">Stream prebuilt assets</option></select></label>
-          <label>Streaming memory<select name="room"><option value="auto">Auto</option><option value="1024">1 GiB</option><option value="1536">1.5 GiB</option><option value="2048">2 GiB</option><option value="3072">3 GiB</option><option value="4096">4 GiB</option></select></label>
+          <label>Streaming memory<select name="room"><option value="auto">Auto</option><option value="1024">1 GiB</option><option value="1536">1.5 GiB</option><option value="2048">2 GiB</option><option value="3072">3 GiB</option><option value="4096">4 GiB</option><option value="6144">6 GiB</option><option value="8192">8 GiB</option></select></label>
           <label>Render resolution<select name="resolution"><option value="auto">Auto</option><option value="sharp">Full</option></select></label>
           <label>Frame rate<select name="frames"><option value="auto">Auto</option><option value="cool">30 FPS</option><option value="screen">Screen refresh rate</option></select></label>
         </div>
@@ -94,11 +94,18 @@
       </form>
       <section class="benchmark-options" aria-labelledby="benchmark-heading">
         <h2 id="benchmark-heading">Graphics benchmark</h2>
-        <p>Run the live scene with more geometry at each step. The browser may freeze or crash. If that happens, reopen the game to see the last stable settings.</p>
+        <p>Generate independent copies of meshes and textures in batches. The browser may freeze or crash. If that happens, reopen the game to recover the last stable checkpoint.</p>
         <p data-benchmark-result role="status" hidden></p>
+        <label class="benchmark-limit">Test ceiling<select name="benchmark-limit" form="graphics-form"><option value="2048">2 GiB</option><option value="4096" selected>4 GiB</option><option value="6144">6 GiB</option><option value="8192">8 GiB</option></select></label>
         <button type="button" data-start-benchmark>Run benchmark</button>
         <button type="button" data-use-benchmark hidden>Use recommended settings</button>
       </section>
+    </section>
+    <section id="graphics-benchmark-run" class="game-cover-card" aria-labelledby="graphics-run-heading" hidden>
+      <h1 id="graphics-run-heading">Running graphics benchmark</h1>
+      <p role="status">Preparing generated assets...</p>
+      <canvas aria-label="Generated benchmark objects"></canvas>
+      <button type="button">Finish benchmark</button>
     </section>
     <noscript>Enable JavaScript to visit Kwong Ming Street.</noscript>
     <main hidden>

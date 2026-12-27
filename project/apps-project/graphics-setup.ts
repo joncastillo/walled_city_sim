@@ -1,4 +1,4 @@
-import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark } from './graphics-benchmark'
+import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGraphicsBenchmark } from './graphics-benchmark'
 
 const saved = 'kowloon-graphics-setup-v1'
 const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames'] as const
@@ -12,7 +12,11 @@ export function showGraphicsSetup(status: HTMLElement) {
   const url = new URL(location.href), params = url.searchParams
   const setup = params.get('graphics') === 'setup', previous = readSaved()
   const test = params.get(benchmarkParam) === 'on'
-  if (test && beginBenchmark()) return false
+  if (test && beginBenchmark()) {
+    status.hidden = true
+    void runGraphicsBenchmark()
+    return true
+  }
   const mobile = matchMedia('(pointer: coarse)').matches
   const direct = [...urlKeys, 'make', 'safe', 'stats', 'preview', 'studyCapture', 'render-compare', 'loading']
     .some(key => params.has(key))
@@ -47,11 +51,14 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (value !== null && [...select.options].some(option => option.value === value && !option.disabled)) select.value = value
   }
   if (report?.phase === 'finished' || report?.phase === 'interrupted') {
-    const result = report.confirmed ? `Last stable budget: ${report.confirmed} MiB.` : 'No stable budget was recorded.'
-    const latest = report.budget ? ` Last trial: ${report.budget} MiB. Estimated assets: ${report.loaded} MiB.` : ''
+    const result = report.confirmed ? `Recommended streaming budget: ${report.confirmed} MiB.` : 'No stable budget was recorded.'
+    const latest = report.budget ? ` Last trial: ${report.budget} MiB. Estimated loaded assets: ${report.loaded} MiB.` : ''
     const heap = report.heap === null ? '' : ` JS heap: ${report.heap} MiB.`
     const frame = report.frame === null ? '' : ` 95th-percentile frame: ${report.frame} ms.`
-    summary.textContent = (report.phase === 'interrupted' ? 'The benchmark was interrupted. ' : '') + result + latest + heap + frame
+    const reason = report.phase === 'interrupted' ? 'The benchmark was interrupted. ' :
+      report.outcome === 'ceiling' ? 'The test reached its selected ceiling. Capacity may be higher. ' :
+      report.outcome === 'slow' ? 'The test stopped after several slow batches. ' : ''
+    summary.textContent = reason + result + latest + heap + frame
     summary.hidden = false
     if (report.confirmed && (report.renderer === 'webgl' || webgpu)) {
       useBest.hidden = false
@@ -88,7 +95,7 @@ export function showGraphicsSetup(status: HTMLElement) {
       message.textContent = 'Choose Low, High, or prebuilt desktop assets for WebGPU.'
       return
     }
-    if (streamed) {
+    if (streamed && !benchmark) {
       const manifest = await fetch('/ready/' + tier + '.json', { method: 'HEAD' }).catch(() => null)
       if (!manifest?.ok || !manifest.headers.get('content-type')?.includes('json')) {
         message.textContent = 'This quality tier has no prebuilt desktop assets on this server.'
@@ -103,12 +110,12 @@ export function showGraphicsSetup(status: HTMLElement) {
     for (const key of ['resolution', 'frames']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
     for (const [key, value] of selected) next.searchParams.set(key, value)
     if (benchmark) {
-      if (!queueBenchmark(renderer.value === 'webgpu' ? 'webgpu' : 'webgl', tier === 'mid' ? 'mid' : 'high')) {
+      const ceiling = Number(field('benchmark-limit').value)
+      if (!queueBenchmark(renderer.value === 'webgpu' ? 'webgpu' : 'webgl', tier === 'mid' ? 'mid' : 'high', ceiling)) {
         message.textContent = 'This browser has blocked the storage needed to keep benchmark checkpoints.'
         return
       }
       next.searchParams.set(benchmarkParam, 'on')
-      next.searchParams.set('start', 'road')
     } else {
       try { localStorage.setItem(saved, selected.toString()) } catch { /* Optional. */ }
     }
