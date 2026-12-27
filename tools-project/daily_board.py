@@ -182,4 +182,6 @@ def main():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--release']:
+        OUT = root / '.local/release-daily'
     main()

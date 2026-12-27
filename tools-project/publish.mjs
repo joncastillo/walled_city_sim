@@ -32,14 +32,15 @@ function checkTree() {
 }
 checkTree()
 const keepReport = manual && process.argv.includes('--keep-public-report')
-// Checks, report (or keeping the old one), build, ready-made street, public board and deploy.
-total = 6
+// Refresh the public board from the scene database on every release.
+total = 7
 run('npm run check:seams')
 if (!keepReport) run('npm run report')
+run('python tools-project/daily_board.py --release')
 run('npm run build')
 run('npm run ready')
 if (keepReport) run('python tools-project/keep_public_report.py')
-run('node tools-project/public-board.mjs')
+run('node tools-project/public-board.mjs --release')
 
 const comparisons = new Set(git('ls-files', 'public/progress/compare/', 'public/progress/wood/').split('\n')
   .filter(name => /^public\/progress\/compare\/(?:[1-9]|10)\/[a-z0-9-]+\.webp$/.test(name) ||

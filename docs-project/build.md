@@ -71,10 +71,11 @@ pieces. It is not part of a release yet.
 
 1. `npm run check:seams`
 2. `npm run report`
-3. `npm run build`
-4. `npm run ready`
-5. The public board (`tools-project/public-board.mjs`)
-6. A check that `dist/` holds only files on its list, then the upload
+3. `python tools-project/daily_board.py --release` refreshes the Daily Tracker from the scene database
+4. `npm run build`
+5. `npm run ready`
+6. The public board (`tools-project/public-board.mjs`)
+7. A check that `dist/` holds only files on its list, then the upload
 
 ## Try a build
 

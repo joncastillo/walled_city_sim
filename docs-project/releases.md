@@ -144,6 +144,10 @@ Fix failed checks before retrying. Cloudflare deploys before the Git push, so a 
 
 Use `npm run report` to preview the [progress report](progress/README.md#add-a-progress-view) locally without deploying.
 
+Every release runs `python tools-project/daily_board.py --release` against the scene database.
+It stages the Daily Tracker under `.local/release-daily` for the upload.
+Set up scene database access on the release machine before publishing.
+
 When the release machine lacks private usage logs, use
 `npm run release -- --keep-public-report`. This preserves the public
 summary and its original date. Missing history images stop the release.

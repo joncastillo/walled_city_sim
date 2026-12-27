@@ -23,12 +23,14 @@ function image(path) {
   return '/progress/studies/' + match[1]
 }
 // The daily board holds game renders only; tools-project/daily_board.py writes it.
-mkdirSync('dist/progress/daily/img', { recursive: true })
-if (existsSync('progress/data/daily/days.json')) {
-  copyFileSync('progress/data/daily/days.json', 'dist/progress/daily/days.json')
-  for (const name of readdirSync('progress/data/daily/img')) {
+const release = process.argv.includes('--release')
+const daily = release ? '.local/release-daily' : 'progress/data/daily'
+if (release || existsSync(daily + '/days.json')) {
+  mkdirSync('dist/progress/daily/img', { recursive: true })
+  copyFileSync(daily + '/days.json', 'dist/progress/daily/days.json')
+  for (const name of readdirSync(daily + '/img')) {
     if (!/^[0-9a-f]{16}\.webp$/.test(name)) throw Error('Unexpected daily picture ' + name)
-    copyFileSync('progress/data/daily/img/' + name, 'dist/progress/daily/img/' + name)
+    copyFileSync(daily + '/img/' + name, 'dist/progress/daily/img/' + name)
   }
 }
 mkdirSync(out + '/img', { recursive: true })
