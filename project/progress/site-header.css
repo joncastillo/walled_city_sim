@@ -66,15 +66,14 @@
   gap: 0.4rem;
   height: var(--header-button-height);
   padding: 0.35rem 0.65rem;
-  border: 2px solid #77604f;
-  border-radius: 3px;
+  border: 2px solid transparent;
+  box-shadow: none;
   background: linear-gradient(#0002, #0006), url('/progress/textures/dark-wood-buttons.webp') center / 420px auto repeat, #31241d;
   color: #d3c6b4;
   text-decoration: none;
   white-space: nowrap;
 }
 .site-header .header-sign b { font-size: 0.8125rem; letter-spacing: normal; text-transform: none; }
-.site-header .header-sign:hover, .site-header .header-sign[aria-expanded="true"] { border-color: #d2b89a; }
 .site-header .news-toggle[aria-expanded="false"] {
   position: relative;
   justify-content: center;
@@ -109,15 +108,13 @@
   width: var(--header-button-width);
   height: var(--header-button-height);
   padding: 0;
-  border: 1px solid #756451;
-  border-radius: 0.25rem;
+  border: 1px solid transparent;
   background: #251e17;
   color: #d3c6b4;
   cursor: pointer;
 }
-.site-header-control:hover { border-color: currentColor; }
 .helper-cancel { border-color: #ac524c; background: #431915; color: #ffc1b8; }
-.helper-cancel:hover { border-color: #ffc1b8; background: #63221b; }
+.helper-cancel:hover:not(:disabled) { border-color: #ffc1b8; background: #63221b; }
 .site-header-control .resume-icon,
 .site-header-control[data-paused] .pause-icon { display: none; }
 .site-header-control[data-paused] .resume-icon { display: inline-flex; }
@@ -146,14 +143,20 @@
   height: var(--header-button-height);
   min-width: var(--header-button-width);
   padding: 0.2rem 0.45rem;
-  border: 1px solid #756451;
-  border-radius: 0.25rem;
+  border: 1px solid transparent;
   background: #251e17;
   color: #d3c6b4;
   font-size: 0.8125rem;
   cursor: pointer;
 }
-.site-header-logout:hover { border-color: currentColor; }
+.site-header :is(.header-sign, .site-header-control, .site-header-logout, .site-header-helper-link) {
+  border-color: transparent;
+  border-radius: 0.625rem;
+}
+.site-header :is(.header-sign, .site-header-control, .site-header-logout, .site-header-helper-link):not(:disabled):is(:hover, :focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
 .site-header-control:disabled { opacity: 0.55; cursor: default; }
 .site-header-profile img, .site-header-profile svg { flex: none; max-width: 1.75rem; }
 .site-header-nickname { min-width: 0; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
