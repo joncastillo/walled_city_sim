@@ -27,6 +27,19 @@
 
 .site-card { background: rgb(0 0 0 / 68%); }
 
+@media (max-height: 54rem) {
+  .home-layout {
+    --home-card-bottom-gap: 0.75rem;
+    padding-block-end: var(--home-card-bottom-gap);
+  }
+
+  .home-layout > .site-panel {
+    max-block-size: calc(100dvh - var(--site-header-height) - var(--home-card-top-gap) - var(--home-card-bottom-gap));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+
 main.site-panel, .log-panel {
   width: calc(100% - clamp(1rem, 3vw, 2rem));
   margin-block: 1rem 2rem;
