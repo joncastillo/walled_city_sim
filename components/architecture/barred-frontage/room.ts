@@ -5,6 +5,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // The association's office behind the frontage window, by one tube: a red banner, framed certificates, a clock and
 // shelves of files, a desk with two round-backed chairs behind it. It is one flat sheet with no lamp: each point
 // follows the line of sight into a virtual box, so the walls, floor, desk and chairs shift as the walker moves.
+// The desk pedestals and the file cabinet have sides as well as fronts, so a slanting look finds them solid.
 // All of it is invented.
 const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
 
@@ -14,11 +15,13 @@ const X0 = -.14, X1 = 1.14, Y0 = -.5, Y1 = 1.12
 const DEEP = .5
 // Where the tube hangs and the desk and chairs stand, as parts of that depth, and the height of the desk top.
 const TUBE = .24, FRONT = .34, BACK = .46, CHAIRS = .68, TOP = .2
+// The cabinet stands out from the back wall: where its front is, and its sides and ends in window measures.
+const CAB = .76, CAB_L = .77, CAB_R = 1.1, CAB_LOW = .06, CAB_HIGH = .92
 
 type Ctx = CanvasRenderingContext2D
 const CW = 384, CH = 320
 
-// Six pictures on one sheet: back wall, desk front, chairs; side wall, boards, ceiling.
+// Six pictures on one sheet: back wall, desk front, chairs and cabinet; side wall, boards, ceiling.
 function pictures(seed: number) {
   return canvasMap(CW * 3, CH * 2, c => {
     const q = random(seed)
@@ -70,24 +73,8 @@ function pictures(seed: number) {
       // A printed calendar under it.
       rect(.645, .735, .38, .62, '#c9bfa4'); rect(.645, .735, .53, .62, '#8c3a2a')
       for (let i = 0; i < 30; i++) rect(.654 + (i % 6) * .0125, .661 + (i % 6) * .0125, .49 - Math.floor(i / 6) * .022, .502 - Math.floor(i / 6) * .022, 'rgba(40,30,20,.65)')
-      // A tall open cabinet of files: leaning, uneven, labelled, with gaps.
-      rect(.77, 1.1, .06, .92, '#2c1d10'); rect(.785, 1.085, .075, .9, '#140e08')
-      for (let row = 0; row < 4; row++) {
-        const foot = .085 + row * .205
-        for (let u = .79; u < 1.06;) {
-          const w = .016 + q() * .024, h = .11 + q() * .06, lean = q() < .12 ? (q() - .5) * .5 : (q() - .5) * .05
-          if (q() > .1) {
-            c.save(); c.translate(X(u + w / 2), Y(foot)); c.rotate(lean)
-            const W = w * CW / (X1 - X0), H = h * CH / (Y1 - Y0)
-            c.fillStyle = ['#7a6c48', '#41544a', '#7e4a34', '#a0946e', '#343d50', '#6a5a3a'][Math.floor(q() * 6)]; c.fillRect(-W / 2, -H, W - 1, H)
-            c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(W / 2 - 3, -H, 2, H)
-            c.fillStyle = 'rgba(214,206,176,.75)'; c.fillRect(-W * .3, -H * .72, W * .5, H * .2)
-            c.restore()
-          }
-          u += w + .003
-        }
-        rect(.785, 1.085, foot - .022, foot, '#4a321c'); rect(.785, 1.085, foot - .004, foot, 'rgba(230,200,150,.25)')
-      }
+      // The shadow the cabinet throws on the wall round it.
+      rect(CAB_L - .025, X1, Y0, CAB_HIGH - .03, 'rgba(14,12,6,.4)')
       // The tube's wiring runs down to a switch.
       c.strokeStyle = 'rgba(20,18,12,.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(.6), Y(Y1)); c.lineTo(X(.605), Y(.5)); c.stroke(); rect(.59, .62, .44, .5, '#c2bca6')
       speck(2200)
@@ -121,6 +108,24 @@ function pictures(seed: number) {
         for (const d of [-.016, .016]) { c.beginPath(); c.moveTo(X(u + d), Y(.4)); c.lineTo(X(u + d * .6), Y(.02)); c.stroke() }
         rect(u - .09, u + .09, 0, .045, '#321d0e')
         c.strokeStyle = 'rgba(214,170,112,.35)'; c.lineWidth = 2; bend(.09, .508)
+      }
+      // A tall open cabinet of files: leaning, uneven, labelled, with gaps.
+      rect(.77, 1.1, .06, .92, '#2c1d10'); rect(.785, 1.085, .075, .9, '#140e08')
+      for (let row = 0; row < 4; row++) {
+        const foot = .085 + row * .205
+        for (let u = .79; u < 1.06;) {
+          const w = .016 + q() * .024, h = .11 + q() * .06, lean = q() < .12 ? (q() - .5) * .5 : (q() - .5) * .05
+          if (q() > .1) {
+            c.save(); c.translate(X(u + w / 2), Y(foot)); c.rotate(lean)
+            const W = w * CW / (X1 - X0), H = h * CH / (Y1 - Y0)
+            c.fillStyle = ['#7a6c48', '#41544a', '#7e4a34', '#a0946e', '#343d50', '#6a5a3a'][Math.floor(q() * 6)]; c.fillRect(-W / 2, -H, W - 1, H)
+            c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(W / 2 - 3, -H, 2, H)
+            c.fillStyle = 'rgba(214,206,176,.75)'; c.fillRect(-W * .3, -H * .72, W * .5, H * .2)
+            c.restore()
+          }
+          u += w + .003
+        }
+        rect(.785, 1.085, foot - .022, foot, '#4a321c'); rect(.785, 1.085, foot - .004, foot, 'rgba(230,200,150,.25)')
       }
     })
 
@@ -202,11 +207,26 @@ const march = `
     vec2 edge = min(norm, 1. - norm) * size;
     float near = t < 1. ? (reach.x < reach.y ? min(edge.y, (1. - t) * .7) : min(edge.x, (1. - t) * .7)) : min(edge.x, edge.y);
     seenLight = mix(.5, 1., smoothstep(0., .22, near));
+    // A side of something solid: where the line of sight crosses u between two depths and two heights. The
+    // boards, darkened, serve for its old timber.
+    #define SIDE(u, deepFrom, deepTo, vLow, vHigh, shade) { \
+      float s = (u - from.x) / slide.x, v = from.y + slide.y * s; \
+      if (s > deepFrom && s < min(t, deepTo) && v > vLow && v < vHigh) { \
+        col = 1.; row = 1.; at = vec2((s - deepFrom) / (deepTo - deepFrom) * .5, v); t = s; seenLight = shade; } }
+    // The cabinet: its front, then the one side that faces the eye.
+    vec2 p = (from + slide * ${CAB} - low) / size;
+    vec2 q = from + slide * ${CAB};
+    if (${CAB} < t && q.x > ${CAB_L} && q.x < ${CAB_R} && q.y > ${CAB_LOW} && q.y < ${CAB_HIGH}) { col = 2.; row = 0.; at = p; t = ${CAB}; seenLight = .92; }
+    if (slide.x > 0.) SIDE(${CAB_L}, ${CAB}, 1., ${CAB_LOW}, ${CAB_HIGH}, .55)
     // The chairs, then the desk in front of them, then its top: each nearer one covers what is behind.
-    vec2 p = (from + slide * ${CHAIRS} - low) / size;
-    if (${CHAIRS} < t && p == clamp(p, 0., 1.) && textureGrad(map, roomCell(p, 2., 0.), dux / 4., duy / 4.).a > .5) { col = 2.; row = 0.; at = p; t = ${CHAIRS}; seenLight = .8; }
+    p = (from + slide * ${CHAIRS} - low) / size;
+    q = from + slide * ${CHAIRS};
+    if (${CHAIRS} < t && q.x < ${CAB_L} - .02 && p == clamp(p, 0., 1.) && textureGrad(map, roomCell(p, 2., 0.), dux / 4., duy / 4.).a > .5) { col = 2.; row = 0.; at = p; t = ${CHAIRS}; seenLight = .8; }
     p = (from + slide * ${FRONT} - low) / size;
     if (${FRONT} < t && p == clamp(p, 0., 1.) && textureGrad(map, roomCell(p, 1., 0.), dux / 4., duy / 4.).a > .5) { col = 1.; row = 0.; at = p; t = ${FRONT}; seenLight = .9; }
+    // The two drawer pedestals run back under the top: whichever cheek faces the eye.
+    if (slide.x > 0.) { SIDE(.09, ${FRONT}, ${BACK}, ${Y0}, ${TOP - .05}, .6) SIDE(.51, ${FRONT}, ${BACK}, ${Y0}, ${TOP - .05}, .4) }
+    else { SIDE(.27, ${FRONT}, ${BACK}, ${Y0}, ${TOP - .05}, .4) SIDE(.69, ${FRONT}, ${BACK}, ${Y0}, ${TOP - .05}, .6) }
     float top = (${TOP} - from.y) / slide.y;
     float across = from.x + slide.x * top;
     if (slide.y < 0. && top > ${FRONT} && top < min(t, ${BACK}) && across > .07 && across < .71) {

@@ -8,6 +8,7 @@ import { concreteFloor } from '../../../../materials/concrete'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
+import { rushMat, floorLitter, MAT_TOP } from './packing-litter'
 
 export const RIGHT = .7, LEFT = -1.45, FAR = -4.6
 
@@ -42,67 +43,61 @@ function cartonFace(tone: string, seed: number, front: boolean) {
   }) })
 }
 
-// A crumpled scrap: a small squashed ball of creased paper or wrapper.
-function crumple(seed: number) {
-  const r = random(seed), shape = new T.IcosahedronGeometry(1, 1), at = shape.attributes.position
-  const push = new Map<string, number>()
-  for (let i = 0; i < at.count; i++) {
-    const key = [at.getX(i), at.getY(i), at.getZ(i)].map(v => v.toFixed(2)).join()
-    if (!push.has(key)) push.set(key, .55 + r() * .8)
-    const k = push.get(key)!
-    at.setXYZ(i, at.getX(i) * k, at.getY(i) * k * .42, at.getZ(i) * k)
-  }
-  shape.computeVertexNormals()
-  return shape
-}
-
-// Plaited rush matting: over and under in two straws, frayed and blackened where it has been walked on.
-function matting() {
-  const map = canvasMap(512, 512, c => {
-    const r = random(46)
-    c.fillStyle = '#4a4028'
-    c.fillRect(0, 0, 512, 512)
-    for (let y = 0; y < 512; y += 16) for (let x = 0; x < 512; x += 16) {
-      const across = ((x + y) / 16) % 2
-      for (let k = 2; k < 16; k += 4) {
-        c.fillStyle = ['#8a7a4c', '#776a40', '#968654', '#63573a'][Math.floor(r() * 4)]
-        if (across) c.fillRect(x, y + k, 16, 3)
-        else c.fillRect(x + k, y, 3, 16)
+// The limewash over the boards, seen above them: browned by cooking smoke under the ceiling, streaked where the
+// floor above leaks, and patched with newer render. Inferred.
+function smokedWash(length: number) {
+  const wash = limewash(length, '#6f6858', 37), under = wash.map!.image as HTMLCanvasElement
+  wash.map = canvasMap(under.width, under.height, c => {
+    const r = random(371), W = c.canvas.width, H = c.canvas.height, m = H / 2.6
+    c.drawImage(under, 0, 0, W, H)
+    // Newer render trowelled over old holes, paler or greyer than the wash round it, with a hard ragged edge.
+    for (let i = 0; i < 11; i++) {
+      const x = r() * W, y = m * (.25 + r() * .7), rx = m * (.07 + r() * .16), ry = m * (.05 + r() * .11)
+      c.fillStyle = ['#a49c8890', '#4c483e90', '#8c887c90'][i % 3]
+      c.beginPath()
+      for (let k = 0; k < 14; k++) {
+        const a = k / 14 * Math.PI * 2, d = .7 + r() * .45
+        c.lineTo(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d)
+      }
+      c.fill()
+    }
+    const smoke = c.createLinearGradient(0, 0, 0, m * .75)
+    smoke.addColorStop(0, '#140c04e0')
+    smoke.addColorStop(.45, '#2a1a0880')
+    smoke.addColorStop(1, '#2a1a0800')
+    c.fillStyle = smoke
+    c.fillRect(0, 0, W, m * .75)
+    // Leaks: a brown edge round a paler run.
+    for (let i = 0; i < 34; i++) {
+      const x = r() * W, long = m * (.2 + r() * .9), wide = m * (.008 + r() * .035)
+      for (const [dx, w, tone] of [[0, wide, '#3a220c'], [wide * .2, wide * .6, '#8a7450']] as const) {
+        const run = c.createLinearGradient(0, 0, 0, long)
+        run.addColorStop(0, tone + '70')
+        run.addColorStop(.85, tone + '34')
+        run.addColorStop(1, tone + '00')
+        c.fillStyle = run
+        c.fillRect(x + dx, 0, w, long)
       }
     }
-    for (let i = 0; i < 60; i++) {
-      const x = r() * 512, y = r() * 512, reach = 10 + r() ** 2 * 80
-      const dirt = c.createRadialGradient(x, y, 0, x, y, reach)
-      dirt.addColorStop(0, '#0e0a06b0')
-      dirt.addColorStop(1, '#0e0a0600')
-      c.fillStyle = dirt
-      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
-    }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .85 })
+  return wash
 }
 
-function litter(g: T.Object3D) {
-  const r = random(2500), shapes = [crumple(1), crumple(2), crumple(3)], at = new T.Object3D(), tone = new T.Color()
-  const paper = new T.MeshStandardMaterial({ roughness: .8, flatShading: true })
-  const each = 70
-  shapes.forEach((shape, k) => {
-    const heap = new T.InstancedMesh(shape, paper, each)
-    for (let i = 0; i < each; i++) {
-      // Most of it has been kicked against the two walls.
-      const edge = r() < .65, side = r() < .6
-      const x = edge ? (side ? LEFT + .04 + r() ** 2 * .3 : RIGHT - .08 - r() ** 2 * .18) : LEFT + .1 + r() * 1.9
-      const size = .008 + r() ** 3 * .028
-      at.position.set(x, size * .28, -.15 - r() * 3.6)
-      at.rotation.set((r() - .5) * .4, r() * 6.3, (r() - .5) * .4)
-      at.scale.setScalar(size)
-      at.updateMatrix()
-      heap.setMatrixAt(i, at.matrix)
-      heap.setColorAt(i, tone.set(['#8a8672', '#55503f', '#3a3426', '#a8a290', '#7a4a2c', '#4a5a34', '#6a6250'][(i + k * 2) % 7]))
-    }
-    heap.raycast = () => {}
-    g.add(heap)
-  })
+// A cable run high on the wall: porcelain cleats, a second slack lead and a round junction box.
+function wiring(g: T.Object3D) {
+  const porcelain = glossy({ color: '#c8c2ac' }, .35), black = glossy({ color: '#17130e' }, .2)
+  const x = LEFT + .014, sag = (z: number) => 2.45 + .012 * Math.sin(z * 2.9)
+  const run: [number, number, number][] = []
+  for (let z = -.3; z > -3.81; z -= .175) run.push([x, sag(z) - (Math.round((-.3 - z) / .175) % 3 ? .014 : 0), z])
+  wire(g, run, .0055, black)
+  for (let i = 0; i < run.length; i += 3) {
+    const [, y, z] = run[i]
+    box(g, [LEFT + .006, y, z], [.01, .024, .05], porcelain)
+    for (const dz of [-.017, .017]) rod(g, [LEFT + .011, y, z + dz], [LEFT + .022, y, z + dz], .0045, aged('#4a3a2c'), 6)
+  }
+  rod(g, [LEFT + .002, 2.45, -2.4], [LEFT + .03, 2.45, -2.4], .042, glossy({ color: '#2a1c12' }, .4), 20)
+  rod(g, [LEFT + .03, 2.45, -2.4], [LEFT + .036, 2.45, -2.4], .028, porcelain, 20)
+  wire(g, [[x, 2.42, -2.4], [LEFT + .02, 2.2, -2.36], [LEFT + .012, 2.02, -2.43], [LEFT + .014, 1.86, -2.4]], .0045, black)
 }
 
 // The dark wall: a partition of old upright boards on two battens, patched with tin and a torn bill.
@@ -165,23 +160,23 @@ export function packingRoom(g: T.Group) {
   const long = -FAR + .8, mid = FAR / 2 + .3
   box(g, [(LEFT + RIGHT) / 2, -.05, mid], [RIGHT - LEFT + .2, .1, long], floor)
   box(g, [RIGHT + .06, 1.3, mid], [.12, 2.6, long], limewash(long, '#aaa595', 36))
-  box(g, [LEFT - .06, 1.3, mid], [.12, 2.6, long], limewash(long, '#2e271d', 37))
+  box(g, [LEFT - .06, 1.3, mid], [.12, 2.6, long], smokedWash(long))
+  wiring(g)
   box(g, [(LEFT + RIGHT) / 2, 2.62, mid], [RIGHT - LEFT + .2, .06, long], plaster('#1c1a14', 39, 2))
   partition(g)
   ladder(g)
 
   // The mat down the middle, a timber box, the basket and the litter.
-  const mat = box(g, [-.5, .004, -1.75], [.72, .006, 1.7], matting())
-  mat.rotation.y = .03
+  g.add(rushMat())
   box(g, [-1.2, .16, -1.9], [.3, .32, .34], reclaimed(5))
   for (const y of [.03, .29]) box(g, [-1.045, y, -1.9], [.012, .035, .35], reclaimed(1))
   place(g, basket(.2, .3), -1.15, 0, -3.5)
-  // A basket on a low box beside each packer's stool, for the finished bags.
-  for (const [x, z] of [[-.243, -1.338], [-.043, -2.58]]) {
-    box(g, [x, .092, z], [.19, .18, .19], reclaimed(1))
-    place(g, basket(.11, .17), x, .184, z)
+  // A basket on a low box beside each packer's stool, for the finished bags. The first stands on the mat.
+  for (const [x, z, foot] of [[-.243, -1.338, MAT_TOP], [-.043, -2.58, .002]]) {
+    box(g, [x, foot + .09, z], [.19, .18, .19], reclaimed(1))
+    place(g, basket(.11, .17), x, foot + .182, z)
   }
-  litter(g)
+  floorLitter(g)
 
   // A pale pipe down the right wall on saddles, and the old cable along it.
   const pipe = glossy({ color: '#b4b0a0' }, .25)
@@ -197,12 +192,14 @@ export function packingRoom(g: T.Group) {
     const side = cartonFace(tone, 371 + i, false)
     return [side, side, side, side, cartonFace(tone, 371 + i, true), side]
   })
+  // Three stacks side by side, each turned a little, with a finger of air so that no two cut into each other.
   for (let i = 0; i < 9; i++) {
-    const carton = box(g, [.22 + (i % 3) * .16 + (r() - .5) * .02, .13 + Math.floor(i / 3) * .262, -3.9 - r() * .12 - (i % 3) * .05], [.15 + r() * .012, .258, .3], '#9a7a4a')
-    ;(carton as T.Mesh).material = cards[(i + Math.floor(i / 3)) % 3]
-    carton.rotation.y = (r() - .5) * .2
+    const column = i % 3, level = Math.floor(i / 3)
+    const carton = box(g, [.2 + column * .178 + (r() - .5) * .008, .13 + level * .2585, -3.9 - r() * .12 - column * .05], [.15 + r() * .012, .258, .3], '#9a7a4a')
+    ;(carton as T.Mesh).material = cards[(i + level) % 3]
+    carton.rotation.y = (r() - .5) * .07
   }
-  bag(g, .3, .79, -3.9, .12, .24, '#8d2f2a', 77)
+  bag(g, .31, .777, -3.96, .11, .22, '#8d2f2a', 77)
 
   // The bare bulb at the far end in its bakelite holder.
   wire(g, [[.05, 2.6, -3.55], [.065, 2.2, -3.55], [.05, 1.86, -3.55]], .004, '#17130e')

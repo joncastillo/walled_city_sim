@@ -3,6 +3,7 @@ import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { ngBoxFace, ngJambFace } from './ng-signs'
+import { opalLamp, opalLampSize } from '../../../../components/signs/opal-lamp'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
 // Lettering is drawn on canvas; no photograph ships.
@@ -353,10 +354,12 @@ export function jambSign(narrow = false) {
   top.add(panel)
   signFixings(top, { w: boxWide, h: .395, z: .0618, frame: .022, tone: '#6a665a', seed: 81, glow: .1 })
   // Two iron arms carry the box off the wall, each braced from below.
-  for (const x of [-boxWide * .44, boxWide * .44]) {
+  // The narrow box's arms stand wide enough for their braces to pass outside the lamp below.
+  const armAt = narrow ? .205 : boxWide * .44
+  for (const x of [-armAt, armAt]) {
     rod(top, [x, .14, -.11], [x, .14, -.055], .014, '#4a3a2c')
-    rod(top, [x, -.34, -.098], [x, -.22, .045], .009, '#4a3a2c')
-    box(top, [x, -.34, -.098], [.05, .08, .012], '#4a3a2c')
+    rod(top, [x, -.34, -.09], [x, -.22, .045], .009, '#4a3a2c')
+    box(top, [x, -.34, -.093], [.05, .08, .012], '#4a3a2c')
   }
   if (narrow) lightboxCase(top, boxWide, .395, .062)
   else box(top, [0, -.23, .005], [.89, .03, .14], '#4e4a41')
@@ -369,8 +372,11 @@ export function jambSign(narrow = false) {
   }
   lampTrough(g, narrow)
   // A knot of loose flex hanging beside the lamp. The narrow pier keeps only one short lead.
-  if (narrow) wire(g, [[-.18, 2.22, .05], [-.21, 2.0, .09], [-.19, 1.7, .05], [-.16, 1.52, .05]], .005)
-  else looseFlex(g)
+  if (narrow) {
+    wire(g, [[-.228, 2.12, .05], [-.24, 2.0, .035], [-.232, 1.74, .022], [-.205, 1.52, .016]], .005)
+    // It ends in a small round box screwed to the wall.
+    rod(g, [-.205, 1.515, .002], [-.205, 1.515, .024], .022, '#4a4338', 16)
+  } else looseFlex(g)
   return g
 }
 
@@ -384,58 +390,24 @@ function thread(g: T.Group, x: number, y: number, z: number, len: number) {
   g.add(bead)
 }
 
-// The lamp over the door: opal glass in a rusted iron cage, leaning out wider at the top, its tube showing
-// through as a bright band and a season of grime and dead flies settled in the bottom.
+// The lamp over the door: an opal shade in a rusted iron frame (components/signs/opal-lamp), leaning out wider
+// at the top, its tube showing through and a season of grime and dead flies settled in the bottom.
 function lampTrough(g: T.Group, narrow: boolean) {
-  const [top, foot, high, y] = narrow ? [.25, .18, .36, 1.74] : [.25, .18, .72, 1.66], x = narrow ? 0 : .07
-  const face = canvasMap(1024, 256, c => {
-    const r = random(47)
-    for (let side = 0; side < 4; side++) {
-      const x0 = side * 256
-      c.fillStyle = '#9c9478'; c.fillRect(x0, 0, 256, 256)
-      const glow = c.createRadialGradient(x0 + 128, 108, 8, x0 + 128, 118, 170)
-      glow.addColorStop(0, '#fff6d8'); glow.addColorStop(.45, '#e8dcb4'); glow.addColorStop(1, '#8a8064')
-      c.fillStyle = glow; c.fillRect(x0, 0, 256, 256)
-      c.fillStyle = 'rgba(255,252,232,.55)'; c.fillRect(x0 + 34, 92, 188, 22)
-      const silt = c.createLinearGradient(0, 170, 0, 256)
-      silt.addColorStop(0, 'rgba(70,52,28,0)'); silt.addColorStop(1, 'rgba(58,42,22,.85)')
-      c.fillStyle = silt; c.fillRect(x0, 170, 256, 86)
-    }
-    for (let i = 0; i < 46; i++) { c.fillStyle = 'rgba(32,24,14,.75)'; c.beginPath(); c.ellipse(r() * 1024, 248 - r() ** 3 * 90, 1.5 + r() * 4, 1 + r() * 2.5, r() * 3, 0, 7); c.fill() }
-    for (let i = 0; i < 34; i++) {
-      const u = r() * 1024, long = 20 + r() * 150, run = c.createLinearGradient(0, 0, 0, long)
-      run.addColorStop(0, i % 3 ? 'rgba(112,62,26,.6)' : 'rgba(60,48,30,.5)'); run.addColorStop(1, 'rgba(112,62,26,0)')
-      c.fillStyle = run; c.fillRect(u, 0, 1.5 + r() * 6, long)
-    }
-    // A crack across the front pane.
-    c.strokeStyle = 'rgba(50,40,26,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(20, 40)
-    for (let i = 1; i < 9; i++) c.lineTo(20 + i * 17 + r() * 14, 40 + i * 19 + r() * 16)
-    c.stroke()
-  })
-  const glass = new T.MeshStandardMaterial({ map: face, emissive: '#ffe9c0', emissiveMap: face, emissiveIntensity: .42, roughness: .22 })
-  const tin = new T.MeshStandardMaterial({ color: '#4a4034', roughness: .6, metalness: .45 })
-  const trough = new T.Mesh(new T.CylinderGeometry(top, foot, high, 4, 1).rotateY(Math.PI / 4), [glass, tin, tin])
-  trough.scale.set(1, 1, .8)
-  trough.position.set(x, y, .14)
-  g.add(trough)
-  // Angle iron down each corner and round both rims, and a lip for the rain to drip from.
-  const corner = (i: number, up: boolean): [number, number, number] => {
-    const reach = (up ? top : foot) * Math.SQRT1_2
-    return [x + (i === 1 || i === 2 ? 1 : -1) * reach, y + (up ? .5 : -.5) * high, .14 + (i < 2 ? 1 : -1) * reach * .8]
-  }
-  for (let i = 0; i < 4; i++) {
-    rod(g, corner(i, false), corner(i, true), .007, '#453627', 6)
-    for (const up of [false, true]) rod(g, corner(i, up), corner((i + 1) % 4, up), up ? .011 : .009, '#453627', 6)
-  }
-  box(g, [x, y + high / 2 + .014, .14], [top * 1.5, .016, top * 1.22], '#554a3a')
+  const size = { top: .25, foot: .18, high: narrow ? .36 : .72 }, x = narrow ? 0 : .07, y = narrow ? 1.74 : 1.66
+  // Far enough out that the back of the frame clears the wall.
+  const z = .158
+  const lamp = opalLamp({ ...size, wall: z })
+  lamp.position.set(x, y, z)
+  g.add(lamp)
+  const { wide, lip, crown } = opalLampSize(size)
   if (narrow) {
-    // Just proud of the top rim, clear of the glass that slopes back below it.
+    // Off the cap's drip lip, just in front of it.
     const r = random(31)
-    for (let i = 0; i < 6; i++) thread(g, x + (-.45 + r() * .9) * top, y + high / 2 - .009, .14 + top * .61 - .001, .012 + r() ** 2 * .08)
+    for (let i = 0; i < 6; i++) thread(g, x + (-.85 + r() * 1.7) * wide, y + lip.y, z + lip.z, .012 + r() ** 2 * .08)
   }
-  // It hangs from the box above on two flats.
-  for (const side of [-1, 1]) box(g, [x + side * top * .5, y + high / 2 + .06, .09], [.02, .1, .012], '#453627')
-  if (!narrow) box(g, [x, 2.1, .09], [.52, .16, .18], new T.MeshStandardMaterial({ color: '#77736a', roughness: .95 }))
+  // It hangs from the box, or the block under it, on two short flats.
+  for (const side of [-1, 1]) box(g, [x + side * wide * .35, y + crown + .0049, .09], [.02, .0098, .012], '#453627')
+  if (!narrow) box(g, [x, 2.135, .091], [.52, .15, .18], new T.MeshStandardMaterial({ color: '#77736a', roughness: .95 }))
 }
 
 function looseFlex(g: T.Group) {

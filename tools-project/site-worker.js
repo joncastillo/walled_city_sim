@@ -54,10 +54,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     const welcome = url.pathname === '/' && !url.search
-    const sitePath = url.pathname === '/progress' || url.pathname.startsWith('/progress/') || url.pathname.startsWith('/site-assets/')
+    const log = url.pathname === '/development_log'
+    const moved = ['/progress', '/progress/', '/progress/index.html', '/development_log/'].includes(url.pathname)
+    const sitePath = log || moved || url.pathname.startsWith('/progress/') || url.pathname.startsWith('/site-assets/')
     if ((request.method !== 'GET' && request.method !== 'HEAD') || (!welcome && !sitePath)) return env.GAME.fetch(request)
+    if (moved) return Response.redirect(new URL('/development_log' + url.search, url), 308)
     const video = url.pathname.startsWith('/progress/renderer-comparison/') && url.pathname.endsWith('.mp4')
-    let asset = welcome ? new Request(new URL('/progress/welcome', url), request) : request
+    const page = welcome ? '/progress/welcome' : log ? '/progress/' : null
+    let asset = page ? new Request(new URL(page, url), request) : request
     if (video && request.headers.has('range')) {
       const headers = new Headers(request.headers)
       headers.delete('range')

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
@@ -32,13 +33,13 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
     if (level === undefined) {
       const x = (i + .5) * size, y = (j + .5) * size
       const damp = .09 * T.MathUtils.smoothstep(-y, .3, .72) + .1 * Math.exp(-(((x + .02) / .2) ** 2 + ((y - .17) / .15) ** 2))
-      const own = (hash(i, j, 3) - .5) * .1
-      level = fbm(x * 7.5 + 9, y * 5.5) + own - damp > .4 ? 2 : fbm(x * 9 + 31, y * 7 + 7) + own * .7 - damp * .7 > .31 ? 1 : 0
+      const own = (hash(i, j, 3) - .5) * .045
+      level = fbm(x * 5.5 + 9, y * 4) + own - damp > .4 ? 2 : fbm(x * 6.5 + 31, y * 5 + 7) + own * .7 - damp * .7 > .31 ? 1 : 0
       losses.set(key, level)
     }
     return level
   }
-  // The coat showing at a point, and how far that point is from the crack between its plate and the next.
+  // The coat showing at a point.
   const SIZE = .022
   // Each plate's centre, worked out once.
   const centres = new Map<number, [number, number]>()
@@ -51,28 +52,21 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
   const probe = (x: number, y: number) => {
     const wx = x + (noise(x * 70, y * 70) - .5) * .007, wy = y + (noise(x * 70 + 40, y * 70) - .5) * .007
     const i = Math.floor(wx / SIZE), j = Math.floor(wy / SIZE)
-    let first = 1e9, second = 1e9, fi = 0, fj = 0, si = 0, sj = 0
+    let first = 1e9, fi = 0, fj = 0
     for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
       const [cx, cy] = centre(a, b), d = Math.sqrt((wx - cx) * (wx - cx) + (wy - cy) * (wy - cy))
-      if (d < first) { second = first; si = fi; sj = fj; first = d; fi = a; fj = b } else if (d < second) { second = d; si = a; sj = b }
+      if (d < first) { first = d; fi = a; fj = b }
     }
-    const level = plate(fi, fj, SIZE)
-    return { level, edge: second - first, next: plate(si, sj, SIZE) }
+    return { level: plate(fi, fj, SIZE) }
   }
   // The render stops short of a ruled line at the head of the wall, and above the door frame at its left side.
   const inside = (x: number, y: number) => y < tall / 2 - .004 - noise(x * 22, 3) * .02 - noise(x * 90, 8) * .006
     && (y < .37 || x > -wide / 2 + .003 + noise(y * 22, 5) * .016 + noise(y * 90, 2) * .006)
 
   const PX = 640, W = Math.round(wide * PX), H = Math.round(tall * PX)
-  const levels = new Uint8Array(W * H), cracked = new Float32Array(W * H)
+  const levels = new Uint8Array(W * H)
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-    const at = probe((px + .5) / PX - wide / 2, tall / 2 - (py + .5) / PX), n = py * W + px
-    levels[n] = at.level
-    // Cracks have opened round plates that are about to follow their neighbours.
-    const x = px / PX, y = py / PX
-    // Hairlines, only here and there, fading out along their length.
-    const open = Math.max(T.MathUtils.smoothstep(noise(x * 17, y * 17), .5, .7) * (at.next < at.level ? 1 : 0), T.MathUtils.smoothstep(noise(x * 9 + 4, y * 9), .76, .86))
-    cracked[n] = open * (1 - T.MathUtils.smoothstep(at.edge, .0002, .0013))
+    levels[py * W + px] = probe((px + .5) / PX - wide / 2, tall / 2 - (py + .5) / PX).level
   }
   const at = (px: number, py: number) => levels[Math.max(0, Math.min(H - 1, py)) * W + Math.max(0, Math.min(W - 1, px))]
 
@@ -90,25 +84,53 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
   }
 
   // The photograph is black and white; cream over green over cement render is inferred from the lane's other walls.
-  const tones = [[92, 82, 68], [86, 102, 84], [160, 154, 132]]
+  const tones = [[118, 109, 93], [86, 102, 84], [160, 154, 132]]
+  // A few cracks run on from the breaks into the sound paint, forking and thinning to nothing.
+  const cracks = (c: CanvasRenderingContext2D, level: number) => {
+    const q = random(seed + 40 + level)
+    const walk = (x: number, y: number, angle: number, steps: number, width: number) => {
+      for (let k = 0; k < steps; k++) {
+        angle += (q() - .5) * .9
+        const nx = x + Math.cos(angle) * 5, ny = y + Math.sin(angle) * 5
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || at(Math.round(nx), Math.round(ny)) !== level) return
+        const fade = 1 - k / steps
+        c.lineWidth = width * fade * .8 + .25
+        c.strokeStyle = 'rgba(38,32,22,' + (.15 + .38 * fade) + ')'
+        c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke()
+        if (width > 1 && q() < .08) walk(nx, ny, angle + (q() < .5 ? -1 : 1), steps - k >> 1, width * .6)
+        x = nx; y = ny
+      }
+    }
+    for (let found = 0, tries = 0; found < 26 && tries < 40000; tries++) {
+      const x = Math.floor(q() * W), y = Math.floor(q() * H)
+      if (at(x, y) !== level) continue
+      // Which way the break lies from here.
+      const from = [[-3, 0], [3, 0], [0, -3], [0, 3]].find(([i, j]) => at(x + i, y + j) < level)
+      if (!from) continue
+      found++
+      walk(x, y, Math.atan2(-from[1], -from[0]), 8 + Math.floor(q() * q() * 30), 1.7)
+    }
+  }
   const coatMap = (level: number, mark: (c: CanvasRenderingContext2D) => void) => {
     const map = canvasMap(W, H, c => {
       const img = c.createImageData(W, H)
       for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
         const n = py * W + px, x = px / PX, y = py / PX, s = (Math.floor(py / STEP) * sw + Math.floor(px / STEP)) * 3
         // Render is sandy; paint carries only the drag of the brush.
+        // The render also carries the sweeps of the float that laid it, and darker damp blooms.
         const grain = level ? (noise(x * 500, y * 90) - .5) * 9 + (noise(x * 45, y * 45) - .5) * 10
-          : (noise(x * 330, y * 330) - .5) * 34 + (noise(x * 90, y * 90) - .5) * 24
+          : (noise(x * 330, y * 330) - .5) * 17 + (noise(x * 90, y * 90) - .5) * 13
+            + (noise(x * 14 + y * 9, y * 60) - .5) * 17 + (fbm(x * 11, y * 11) - .5) * 44
         let lit = 1
         // Shadow under the lip of a higher coat, deepest close against it.
         if (at(px, py - 2) > level) lit = .5
         else if (at(px, py - 5) > level) lit = .72
         else if (at(px - 2, py) > level || at(px + 2, py) > level) lit = .8
-        if (level && levels[n] === level) lit *= 1 - .42 * cracked[n]
         for (let k = 0; k < 3; k++) img.data[n * 4 + k] = (tones[level][k] + grain) * lit * soil[s + k]
         img.data[n * 4 + 3] = 255
       }
       c.putImageData(img, 0, 0)
+      if (level) cracks(c, level)
       mark(c)
     })
     map.wrapS = map.wrapT = T.ClampToEdgeWrapping
@@ -121,10 +143,68 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
   // How far the broken edge of a coat has sprung at a point.
   const sprung = (x: number, y: number) => CURL * T.MathUtils.smoothstep(noise(x * 28 + 17, y * 28), .42, .8)
 
+  // How high the curled rims stand, in cells of 5 mm, so that what is pasted on later clears them.
+  const rims = new Map<number, number>(), cellKey = (i: number, j: number) => (i + 1000) * 4000 + j + 1000
+  const rimHeight = (x: number, y: number) => {
+    const i = Math.round(x / .005), j = Math.round(y / .005)
+    let top = 0
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) top = Math.max(top, rims.get(cellKey(i + a, j + b)) ?? 0)
+    return top
+  }
+  type Rim = { x: number, y: number, h: number, nx: number, ny: number }
+
+  // Along stretches of each break the paint has let go and curls out over the bare coat: a ragged tongue that
+  // starts at the edge and lifts as it goes. Neighbouring pieces of edge share their points, so it runs on unbroken.
+  const curl = (segments: [Rim, Rim][], level: number, map: T.Texture) => {
+    const points: number[] = [], uvs: number[] = []
+    const corners = new Map<string, Rim>(), key = (p: Rim) => Math.round(p.x * 1e5) + ':' + Math.round(p.y * 1e5)
+    for (const [p, q] of segments) {
+      const dx = q.x - p.x, dy = q.y - p.y, long = Math.hypot(dx, dy)
+      if (long < 1e-6) continue
+      for (const end of [p, q]) {
+        let c = corners.get(key(end))
+        if (!c) corners.set(key(end), c = { ...end, nx: 0, ny: 0 })
+        c.nx += dy / long; c.ny -= dx / long
+      }
+    }
+    const strip = (p: Rim) => {
+      const c = corners.get(key(p))!, long = Math.hypot(c.nx, c.ny) || 1, nx = c.nx / long, ny = c.ny / long
+      let reach = .0085 * T.MathUtils.smoothstep(noise(c.x * 30 + 7 * level, c.y * 30), .46, .76) * (.65 + .7 * noise(c.x * 260, c.y * 260))
+      // Only where there is bare wall to curl over.
+      const clear = (d: number) => inside(c.x + nx * d, c.y + ny * d) && probe(c.x + nx * d, c.y + ny * d).level < level
+      if (!clear(.004) || !clear(reach + .003)) reach = 0
+      const along = [0, .5, 1].map(t => {
+        const x = p.x + nx * reach * t, y = p.y + ny * reach * t, h = p.h + reach * .6 * t * t
+        const k = cellKey(Math.round(x / .005), Math.round(y / .005))
+        if (reach) rims.set(k, Math.max(rims.get(k) ?? 0, h))
+        // The picture is taken just inside the edge, clear of the shadow painted outside it.
+        return { x, y, h, u: (p.x - nx * .004 * (1 - t)) / wide + .5, v: (p.y - ny * .004 * (1 - t)) / tall + .5 }
+      })
+      return { reach, along }
+    }
+    for (const [p, q] of segments) {
+      const a = strip(p), b = strip(q)
+      if (!a.reach && !b.reach) continue
+      for (let k = 0; k < 2; k++) {
+        const quad = [a.along[k], a.along[k + 1], b.along[k + 1], a.along[k], b.along[k + 1], b.along[k]]
+        for (const v of quad) { points.push(v.x, v.y, v.h); uvs.push(v.u, v.v) }
+      }
+    }
+    if (!points.length) return
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+    // Shared points are welded, so the curl catches the light as one rounded surface and not as facets.
+    const welded = mergeVertices(g, 1e-6)
+    g.dispose()
+    welded.computeVertexNormals()
+    o.add(new T.Mesh(welded, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .5, roughness: .75, side: T.DoubleSide, userData: { weathered: true } })))
+  }
+
   // One skin covering wherever 'has' holds, standing 'z' off the render, its broken edge dropping to 'under'.
-  const skin = (has: (x: number, y: number) => boolean, z: number, under: number, curls: boolean, face: T.Material, lip: T.Material | undefined) => {
+  const skin = (has: (x: number, y: number) => boolean, z: number, under: number, curls: boolean, face: T.MeshStandardMaterial, lip: T.Material | undefined) => {
     const points: number[] = [], uvs: number[] = [], index: number[] = [], sides: number[] = []
-    const made = new Map<string, number>(), sound: number[] = []
+    const made = new Map<string, number>(), sound: number[] = [], breaks: [Rim, Rim][] = []
     // A sprung point of the edge never serves as a corner of the flat sheet, even where the two fall together.
     const vertex = (x: number, y: number, h: number) => {
       const key = Math.round(x * 1e5) + ':' + Math.round(y * 1e5) + ':' + Math.round(h * 1e6)
@@ -174,6 +254,7 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
           const q = ring[(k + 1) % ring.length]
           // A lip as thick as the coat; where it has sprung, the gap behind it is left open.
           if (!p.cut || !q.cut) return
+          breaks.push([{ ...p, nx: 0, ny: 0 }, { ...q, nx: 0, ny: 0 }])
           const back = (h: number) => Math.max(under, h - (z - under) - .0004)
           sides.push(p.x, p.y, p.h, p.x, p.y, back(p.h), q.x, q.y, back(q.h), p.x, p.y, p.h, q.x, q.y, back(q.h), q.x, q.y, q.h)
         })
@@ -194,13 +275,14 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
       edge.computeVertexNormals()
       o.add(new T.Mesh(edge, lip))
     }
+    if (curls) curl(breaks, z === RISE[2] ? 2 : 1, face.map!)
   }
 
   return {
     // The greatest height the wall can have at a point, for things pasted over it.
     height: (x: number, y: number) => {
       const { level } = probe(x, y)
-      return RISE[level] + (level ? sprung(x, y) : 0)
+      return Math.max(RISE[level] + (level ? sprung(x, y) : 0), rimHeight(x, y))
     },
     // Paints and builds the three skins. 'mark' draws writing, splashes and holes over each; its layout is 'layout' wide.
     build(layout: number, mark: (c: CanvasRenderingContext2D, level: number) => void) {

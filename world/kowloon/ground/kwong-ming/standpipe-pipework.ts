@@ -71,7 +71,7 @@ export function standpipePipework(g: T.Group, steel: T.Material) {
     g.add(head)
   }
   // Wire twisted round the rail where a joint has been nursed.
-  wire(g, Array.from({ length: 60 }, (_, i) => [.14 + i * .0016 + .21, y + Math.cos(i * .9) * .031, z + Math.sin(i * .9) * .031] as [number, number, number]), .0022, '#6a6458')
+  wire(g, Array.from({ length: 60 }, (_, i) => [.452 + i * .0016, y + Math.cos(i * .9) * .031, z + Math.sin(i * .9) * .031] as [number, number, number]), .0022, '#6a6458')
   // The can under the left spout, cap off, filling.
   const can = waterCan('#a9281d', '', .07)
   const caps: T.Object3D[] = []

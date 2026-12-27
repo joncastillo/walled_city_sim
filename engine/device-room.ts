@@ -28,10 +28,27 @@ function save(known: Learned) {
   try { localStorage.setItem(key, JSON.stringify({ ...known, use })) } catch { /* Optional. */ }
 }
 
-export const roomShare = () => learned().share
+// The player's own choice in the menu. 'safer' keeps the smallest room, and nothing is learned from such a visit.
+const choice = 'memory-use'
+let safer = typeof location !== 'undefined' && new URLSearchParams(location.search).get('memory') === 'safer'
+try { safer ||= localStorage.getItem(choice) === 'safer' } catch { /* Automatic. */ }
+
+// The menu remembers the choice. During play it applies at once.
+export function memorySetting(select: HTMLSelectElement) {
+  select.hidden = false
+  select.value = safer ? 'safer' : 'auto'
+  select.onchange = () => chooseMemory(select.value === 'safer')
+}
+export function chooseMemory(less: boolean) {
+  safer = less
+  try { localStorage.setItem(choice, less ? 'safer' : 'auto') } catch { /* Not remembered. */ }
+}
+
+export const roomShare = () => safer ? least : learned().share
 
 // The page was closed. Goes back to what lasted before, or to half if this was no more than that.
 export function lessRoom() {
+  if (safer) return
   const { share, held, trying } = learned()
   if (trying) return save({ share, held, broke: trying })
   const back = held && held < share ? held : Math.max(least, share / 2)
@@ -60,7 +77,7 @@ export function learnRoom(most = 1, resize?: (share: number) => void) {
   const known = learned()
   if (known.trying) save({ ...known, trying: undefined })
   // The share in this visit, and the one that is known to last.
-  let now = Math.min(1, known.share), aim = known.share
+  let now = Math.min(1, known.share), aim = known.share, less = false
   const to = (share: number) => resize!(now = share)
   function strong(most: number) {
     if (now < aim) return to(Math.min(aim, now * grow))
@@ -80,11 +97,22 @@ export function learnRoom(most = 1, resize?: (share: number) => void) {
     if (trying) save(kept)
     to(trying ? kept.share : 1)
   }
+  // The menu was used. A larger share that was being tried has not proved itself, so it is forgotten.
+  function chosen() {
+    less = safer
+    const { trying, ...kept } = learned()
+    if (trying) save(kept)
+    now = Math.min(1, kept.share)
+    aim = kept.share
+    played = looked = good = fair = 0
+    resize?.(less ? least : now)
+  }
   return (time: number, full: boolean, sharp = false) => {
+    if (safer !== less) chosen()
     const gap = time - last
     last = time
     // A long gap is a hidden page, which says nothing.
-    if (!full || gap >= 1000) return
+    if (less || !full || gap >= 1000) return
     played += gap
     if (resize) {
       looked += gap

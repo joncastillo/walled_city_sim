@@ -83,7 +83,7 @@ def build_map(folder):
         source = Path("public/references") / name
         if not (refs / name).exists():
             shutil.copyfile(source, refs / name)
-    guide = Path("docs/reconstruction/kwong-wing")
+    guide = Path("progress/reconstruction/kwong-wing")
     shutil.copyfile(guide / "footprint.svg", folder / "footprint.svg")
     plan = (guide / "index.html").read_text().replace("../../../public/references/", "references/")
     plan = plan.replace("<!-- review links -->", (

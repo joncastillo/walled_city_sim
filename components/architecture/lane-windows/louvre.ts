@@ -4,6 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import { tier } from '../../../engine/quality'
 import { wallShade } from '../opening-light'
+import { lump } from './decay'
 
 // U14: a closed dark louvre set in a broken skim coat, a conduit bent over it, leads slung across its foot and a
 // chipped pier to the right. Built facing +z like the other lane windows; the plaster face stands at `face`.
@@ -41,10 +42,21 @@ function sheath(base: string, r: () => number) {
 // The mauve-grey skim: broad damp and pale blotches under a fine sandy grain, on a canvas of any size.
 function skimGround(c: CanvasRenderingContext2D, W: number, H: number, r: () => number) {
   const share = W * H / (512 * 640)
-  c.fillStyle = '#958a8b'; c.fillRect(0, 0, W, H)
+  c.fillStyle = '#9d928c'; c.fillRect(0, 0, W, H)
   const blot = (x: number, y: number, R: number, color: string) => { const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, color); g.addColorStop(1, 'rgba(120,108,112,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
   for (let i = 0; i < 520 * share; i++) blot(r() * W, r() * H, 5 + r() * r() * 80, i % 3 ? 'rgba(52,42,46,.15)' : 'rgba(204,192,186,.17)')
-  for (let i = 0; i < 9000 * share; i++) { c.fillStyle = i % 2 ? 'rgba(38,30,32,.34)' : 'rgba(224,214,208,.28)'; c.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2) }
+  // Sand in the lime, fine and faint, with a few open pits lit along their lower lips.
+  for (let i = 0; i < 9000 * share; i++) { c.fillStyle = i % 2 ? 'rgba(38,30,32,.18)' : 'rgba(224,214,208,.14)'; c.beginPath(); c.arc(r() * W, r() * H, .4 + r() * r() * 1.3, 0, 7); c.fill() }
+  for (let i = 0; i < 110 * share; i++) {
+    const x = r() * W, y = r() * H, R = .8 + r() * r() * 3.2
+    c.fillStyle = 'rgba(232,222,212,.3)'; c.beginPath(); c.ellipse(x, y + R * .5, R, R * .7, 0, 0, 7); c.fill()
+    c.fillStyle = 'rgba(34,26,28,.6)'; c.beginPath(); c.ellipse(x, y, R, R * .7, 0, 0, 7); c.fill()
+  }
+  // Long curved sweeps left by the float.
+  for (let i = 0; i < 70 * share; i++) {
+    c.strokeStyle = i % 2 ? 'rgba(226,214,204,.1)' : 'rgba(44,34,38,.1)'; c.lineWidth = 2 + r() * 9
+    c.beginPath(); c.arc(r() * W, r() * H, 30 + r() * 90, r() * 6, r() * 6 + .5 + r()); c.stroke()
+  }
 }
 
 // What lies under the skim: sandy brown-grey bedding with grit, and courses of thin brick showing through it.
@@ -70,31 +82,62 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const bar = (a: [number, number, number], b: [number, number, number], radius: number, m: T.Material, sides = 8) => rod(o, a, b, radius, m, sides)
   const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .95 })
   const old = (color: string) => new T.MeshStandardMaterial({ bumpMap: paintedMap('wornenamel', 'color'), color, roughness: .8 })
-  const slats = ['#362c33', '#40353a', '#2f272f', '#453b3d'].map(tone => paint(tone, r)), frame = paint('#2c232a', r)
+  const slats = ['#463b42', '#52464a', '#3d343c', '#584c4c'].map(tone => paint(tone, r)), frame = paint('#2c232a', r)
 
-  // The skim coat: its edge wanders, with a few larger bites where pieces have dropped off.
-  const x0 = -w / 2 - .27, x1 = w / 2 + .1, y0 = -h / 2 - .25, y1 = h / 2 + .28, edge: [number, number][] = []
-  for (const [ax, ay, bx, by] of [[x0, y0, x1, y0 + .02], [x1, y0 + .02, x1, y1], [x1, y1, x0 + .02, y1 - .02], [x0 + .02, y1 - .02, x0, y0]]) {
-    const long = Math.hypot(bx - ax, by - ay), n = Math.ceil(long / .022), nx = -(by - ay) / long, ny = (bx - ax) / long
+  // The skim coat has no straight side: it has let go in broad scallops and small snapped bites, most at the
+  // corners and along the foot. The right side runs behind the pier and stays whole.
+  const x0 = -w / 2 - .31, x1 = w / 2 + .1, y0 = -h / 2 - .25, y1 = h / 2 + .28, edge: [number, number][] = []
+  // Where pieces of the face have dropped out, as centre and half sizes.
+  const holes = [[-w / 2 - .11, -h / 2 - .07, .056, .062], [-w / 2 - .157, .02, .022, .062], [-w * .2, h / 2 + .095, .064, .029], [w * .27, -h / 2 - .12, .078, .036]]
+  // How far each point of the old outline has fallen back towards the opening.
+  const fallen = (long: number, deep: number) => {
+    const knots = [r() * deep]
+    for (let d = 0; d < long;) { const span = .05 + r() * .12; knots.push(r() < .3 ? r() * .15 * deep : r() * deep); d += span }
+    return (d: number) => { const k = d / long * (knots.length - 1), i = Math.min(knots.length - 2, Math.floor(k)); return T.MathUtils.lerp(knots[i], knots[i + 1], T.MathUtils.smoothstep(k - i, 0, 1)) }
+  }
+  for (const [ax, ay, bx, by, deep] of [[x0, y0, x1, y0, .085], [x1, y0, x1, y1, 0], [x1, y1, x0, y1, .09], [x0, y1, x0, y0, .11]]) {
+    const long = Math.hypot(bx - ax, by - ay), n = Math.ceil(long / .018), back = fallen(long, deep)
     let bite = 0
     for (let i = 0; i < n; i++) {
-      if (r() < .05) bite = .018 + r() * .03
-      const k = (r() - .5) * .014 + bite
-      bite *= .6
-      edge.push([ax + (bx - ax) * i / n + nx * k, ay + (by - ay) * i / n + ny * k])
+      let x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n
+      if (deep) {
+        if (r() < .045) bite = .01 + r() * .022
+        const pull = back(long * i / n) + (r() - .5) * .006 + bite
+        bite *= .55
+        const tx = Math.max(-w / 2, Math.min(w / 2, x)) - x, ty = Math.max(-h / 2, Math.min(h / 2, y)) - y, far = Math.hypot(tx, ty)
+        x += tx / far * pull; y += ty / far * pull
+        // Both left corners have broken off on a slant.
+        const corner = y > 0 ? .17 : .23, cut = corner - (x - x0) - (y > 0 ? y1 - y : y - y0)
+        if (cut > 0 && x < 0) { x += cut * .5; y -= Math.sign(y) * cut * .5 }
+        // It still holds where the slung lead is saddled to it.
+        if (y > -.2 && y < h / 2 + .2) x = Math.min(x, -w / 2 - .256)
+        // The break passes round the places where pieces have dropped out of the face.
+        for (const [cx, cy, rx, ry] of holes) {
+          const near = Math.hypot((x - cx) / (rx + .055), (y - cy) / (ry + .055))
+          if (near < 1) { x = cx + (x - cx) / near; y = cy + (y - cy) / near }
+        }
+      }
+      edge.push([x, y])
     }
   }
   // It breaks down to the wall in two uneven steps rather than standing as a cut board.
   let wide = .035
   const rings = edge.map(([x, y]) => {
-    wide = Math.max(.018, Math.min(.07, wide + (r() - .5) * .018))
-    const ring = (d: number, z: number) => [Math.max(x0 + d, Math.min(x1 - d, x)), Math.max(y0 + d, Math.min(y1 - d, y)), z]
-    return [[x, y, .0015], ring(wide * .36, .025 + r() * .009), ring(wide + .012, face)]
+    wide = Math.max(.014, Math.min(.05, wide + (r() - .5) * .016))
+    const tx = Math.max(-w / 2 - .03, Math.min(w / 2, x)) - x, ty = Math.max(-h / 2 - .03, Math.min(h / 2 + .03, y)) - y, far = Math.hypot(tx, ty) || 1
+    const ring = (d: number, z: number) => [x + tx / far * d, y + ty / far * d, z]
+    return [[x, y, .0015], ring(wide * .3, .026 + r() * .012), ring(wide * .75 + .006, face)]
   })
   // Painted to the skin itself: blotches, cracks from the corners, patched render and the damp below the sill.
   const field = canvasMap(512, 640, c => {
     const px = (x: number) => (x - x0) / (x1 - x0) * 512, py = (y: number) => (y1 - y) / (y1 - y0) * 640
     skimGround(c, 512, 640, r)
+    c.lineJoin = 'round'
+    for (const [wide, tone] of [[34, .1], [18, .14], [7, .22]]) {
+      c.strokeStyle = 'rgba(48,36,30,' + tone + ')'; c.lineWidth = wide; c.beginPath()
+      for (const [x, y] of edge) c.lineTo(px(x), py(y))
+      c.closePath(); c.stroke()
+    }
     c.strokeStyle = 'rgba(22,16,22,.75)'
     for (const [sx, sy, dx, dy] of [[-w / 2, h / 2, -1, 1], [w / 2, -h / 2, .4, -1], [-w / 2, -h / 2, -1, -.6], [w * .1, h / 2, .2, 1]]) {
       let x = px(sx), y = py(sy)
@@ -130,19 +173,21 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     g.computeVertexNormals()
     o.add(new T.Mesh(g, m))
   }
-  const broken: number[] = []
+  // The lower step is the bedding the skim was laid on; the upper is the skim's own snapped edge.
+  const steps: number[][] = [[], []]
   rings.forEach((_, i) => {
     const a = i * 3, b = (i + 1) % rings.length * 3
-    for (const k of [0, 1]) broken.push(a + k, b + k, b + k + 1, a + k, b + k + 1, a + k + 1)
+    for (const k of [0, 1]) steps[k].push(a + k, b + k, b + k + 1, a + k, b + k + 1, a + k + 1)
   })
-  surface(rings.flat(), under, broken)
+  const coarse = bedding(r)
+  surface(rings.flat(), coarse, steps[0])
+  surface(rings.flat(), under, steps[1])
   const inner = rings.map(p => new T.Vector2(p[2][0], p[2][1])).filter((p, i, all) => p.distanceTo(all[(i + 1) % all.length]) > 1e-5)
   const skin = new T.Shape(inner), hw = w / 2 + .001, hh = h / 2 + .001
   skin.holes.push(new T.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new T.Vector2(x * hw, y * hh))))
   // Places where the skim and its bedding have dropped away: ragged holes through the plate, each with a broken
   // edge and a rough floor still clear of the wall. They keep off the conduit, the leads and their saddles.
-  const coarse = bedding(r)
-  for (const [cx, cy, rx, ry] of [[-w / 2 - .11, -h / 2 - .07, .056, .062], [-w / 2 - .157, .02, .022, .062], [-w * .2, h / 2 + .095, .064, .029], [w * .27, -h / 2 - .12, .078, .036]]) {
+  for (const [cx, cy, rx, ry] of holes) {
     const n = 30, rim = Array.from({ length: n }, (_, i) => {
       const a = i / n * Math.PI * 2, k = .68 + r() * .2 + .12 * Math.sin(a * 3 + cx * 40)
       return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]
@@ -171,7 +216,7 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   at(0, 0, .02, w, h, .01, flat('#181216'))
 
   // Each slat's lower lip is rubbed to a paler, broken edge.
-  const rubbed = [flat('#776a6c'), flat('#5e5258'), flat('#7a6452')], dust = flat('#66564c')
+  const rubbed = [flat('#685c5e'), flat('#544950'), flat('#69564a')], dust = flat('#66564c')
   for (let y = -h / 2 + .03, k = 0; y < h / 2 - .02; y += .034, k++) {
     // Each half is its own blade, a little out of true; one on the right has slipped its end.
     for (const s of [-1, 1]) {
@@ -189,9 +234,9 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
       const board = new T.Mesh(g, m)
       board.position.z = .034; board.rotation.x = tilt; blade.add(board)
       for (let x = -long / 2 + .004; x < long / 2 - .02;) {
-        const run = Math.min(long / 2 - .004 - x, .02 + r() * r() * .12)
-        if (r() < .72) box(blade, [x + run / 2, -.0105, .0425], [run, .0022 + r() * .0016, .0026], rubbed[Math.floor(r() * 3)])
-        x += run + .004 + r() * .012
+        const run = Math.min(long / 2 - .004 - x, .02 + r() * r() * .1)
+        if (r() < .3) box(blade, [x + run / 2, -.0105, .0425], [run, .0012 + r() * .0014, .0022], rubbed[Math.floor(r() * 3)])
+        x += run + .01 + r() * .04
       }
       if (r() < .5) box(blade, [(r() - .5) * w * .2, .0096, .037], [.02 + r() * .07, .0016, .006], dust)
     }
@@ -210,7 +255,7 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   at(rx, ry + .022, .0515, .018, .028, .004, hinge)
   bar([rx, ry + .022, .034], [rx, ry + .022, .062], .0035, screw)
   const ring = new T.Mesh(new T.TorusGeometry(.022, .0038, 8, 24), screw); ring.position.set(rx, ry, .06); o.add(ring)
-  at(0, -h / 2 - .03, .075, w + .09, .026, .07, paint('#51464b', r)).rotation.x = .12
+  sill(o, w, h, paint('#51464b', r), r)
 
   pier(o, w, h, coarse, r)
   // The shade under the sill stops short of the pier.
@@ -238,10 +283,15 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     }
   }
   // The bundle slung across the foot, both ends of each run turning back into the wall.
+  const ends: [number, number][] = []
   for (let i = 0; i < 6; i++) {
     const y = -h * .48 - i * .022 + r() * .03
-    wire(o, [[-w / 2 - .35, y + .02, .016], [-w / 2 - .3, y + r() * .04, .09], [-w / 2, y - r() * .03, .14 + r() * .02], [w * .05, y - .02 + r() * .03, .15], [w / 2 + .05, y + i * .018, .16], [w / 2 + .3, y + .14 - i * .02, .15], [w / 2 + .35, y + .15 - i * .02, .016]], .005 + r() * .007, [black, black, grey, black, brown, grey][i])
+    ends.push([-w / 2 - .322, y + .02], [w / 2 + .35, y + .15 - i * .02])
+    wire(o, [[-w / 2 - .322, y + .02, .016], [-w / 2 - .285, y + r() * .04, .09], [-w / 2, y - r() * .03, .14 + r() * .02], [w * .05, y - .02 + r() * .03, .15], [w / 2 + .05, y + i * .018, .16], [w / 2 + .3, y + .14 - i * .02, .15], [w / 2 + .35, y + .15 - i * .02, .016]], .005 + r() * .007, [black, black, grey, black, brown, grey][i])
   }
+  // Where the runs turn into the wall each hole has been daubed round with mortar.
+  const daub = new T.MeshStandardMaterial({ color: '#584e47', bumpMap: paintedMap('wornenamel', 'color'), roughness: .97, flatShading: true })
+  for (const [x, y] of ends) lump(o, [x, y, .013], [.027, .027, .01], daub, r)
   const lead = old('#2a2428')
   at(-w * .12, -h * .52, .13, .05, .09, .05, lead)
   wire(o, [[-w * .12, -h * .6, .175], [w * .3, -h * .48, .178], [w / 2 + .3, -h * .28, .175], [w / 2 + .36, -h * .26, .016]], .009, grey)
@@ -249,6 +299,22 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     const x = -w / 2 - .25 + r() * .2, y = -h * .5 - r() * .08
     wire(o, [[x, y, .12], [x + .05 + r() * .06, y + (r() - .5) * .1, .17], [x + .12 + r() * .08, y - r() * .07, .13]], .003 + r() * .005, i % 3 ? black : brown)
   }
+}
+
+// The timber sill: its front arris rubbed round and split, a few pieces gone from the edge.
+function sill(o: T.Object3D, w: number, h: number, m: T.Material, r: () => number) {
+  const long = w + .09, g = new T.BoxGeometry(long, .026, .07, 48, 2, 4), p = g.attributes.position
+  const bites = Array.from({ length: 7 }, () => [(r() - .5) * long, .008 + r() * .026, .005 + r() * .012])
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i)
+    if (p.getZ(i) < .034) continue
+    const bite = bites.reduce((deep, [at, half, d]) => Math.max(deep, d * Math.max(0, 1 - Math.abs(x - at) / half)), 0)
+    p.setZ(i, p.getZ(i) - bite - (y > .012 ? .005 : 0) - Math.abs(Math.sin(x * 140)) * .0012)
+    if (y > 0) p.setY(i, y - bite * .5 - .002)
+  }
+  g.computeVertexNormals()
+  const board = new T.Mesh(g, m)
+  board.position.set(0, -h / 2 - .03, .075); board.rotation.x = .12; o.add(board)
 }
 
 // The pier that stands out to the right: rendered by hand, so its sides wander and swell. Its arrises are worn
@@ -277,9 +343,11 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
 
   // Smooth unevenness along the height, -1 to 1.
   const wander = (y: number, phase: number) => Math.sin(y * 7.3 + phase) * .55 + Math.sin(y * 19 + phase * 2.7) * .3 + Math.sin(y * 53 + phase * 5.1) * .15
+  // The outer side leans and hollows where the render was laid thin, so it never stands as a ruled line.
+  const edgeAt = (y: number) => half + wander(y, 4) * .007 - Math.max(0, wander(y * .43, 2.2)) * .026 - Math.max(0, y) * .022
   // A point of the cross section at 'u' metres round it from the left foot of the pier, with the way out of it.
   const section = (u: number, y: number) => {
-    const left = -half + wander(y, 1) * .007, right = half + wander(y, 4) * .007, face = front - .003 + wander(y, 2) * .003
+    const left = -half + wander(y, 1) * .007, right = edgeAt(y), face = front - .003 + wander(y, 2) * .003
     const round = [.016 + wander(y, 3) * .007, .018 + wander(y, 6) * .008]
     const runs = [face - round[0] - back, round[0] * Math.PI / 2, right - left - round[0] - round[1], round[1] * Math.PI / 2, face - round[1] - back]
     let k = 0, t = u * runs.reduce((a, b) => a + b) / .46
@@ -293,7 +361,7 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
   }
   // The breaks: where round the section and how high, their half sizes and depth. Most take an arris.
   const breaks = [[.12, .33, .05, .085, .016], [.13, -.2, .03, .052, .011], [.33, .06, .046, .11, .015], [.34, -.46, .062, .09, .019],
-    [.11, -.55, .048, .058, .014], [.24, -.33, .042, .034, .009], [.33, .47, .028, .038, .01], [.12, .55, .022, .03, .009]]
+    [.11, -.55, .048, .058, .014], [.34, .31, .06, .075, .046], [.36, -.14, .048, .04, .03], [.11, .2, .032, .07, .024], [.24, -.33, .042, .034, .009], [.33, .47, .028, .038, .01], [.12, .55, .022, .03, .009]]
   const across = low ? 48 : 84, up = low ? 100 : 210
   const points: number[] = [], uv: number[] = [], bare: number[] = []
   for (let j = 0; j <= up; j++) for (let i = 0; i <= across; i++) {
@@ -310,7 +378,7 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
       // On the flat front the face is pushed in. A corner snaps off along a slanting plane instead, so the
       // surface never folds over itself round the arris.
       if (bu > .16 && bu < .28) { deep = Math.max(deep, d * sink); continue }
-      const way = bu < .23 ? -1 : 1, corner = way * half + wander(y, way < 0 ? 1 : 4) * .007
+      const way = bu < .23 ? -1 : 1, corner = way < 0 ? -half + wander(y, 1) * .007 : edgeAt(y)
       const over = ((x - corner) * way + (z - front + .003)) * Math.SQRT1_2 + (d + .006) * sink
       if (over > cut) { cut = over; nx = way * Math.SQRT1_2; nz = Math.SQRT1_2 }
     }

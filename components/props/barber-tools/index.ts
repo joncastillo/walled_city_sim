@@ -48,66 +48,139 @@ export const combFinish = (tint: 'black' | 'tortoise' | 'amber' | 'red') => tint
   : tint === 'amber' ? shopFinish('manila', .22, 0, '#ffc445', .15)
   : tint === 'red' ? shopFinish('rosewood', .2, 0, '#ff6a55', .15) : shopFinish('manila', .2, 0, '#8a5526', .15)
 
-/** A tooth running along +z from the spine: thick at the root, thinned to a rounded point, centred on height y. */
-function combTooth(x: number, wide: number, deep: number, from: number, to: number, y: number) {
-  const reach = to - from
-  // Sections along the tooth, each a diamond with flattened faces: [z, half width, half depth].
-  const sections = [[from, .5, .5], [from + reach * .55, .43, .36], [to - reach * .1, .3, .2], [to, .06, .05]]
-    .map(([z, w, d]) => [[1, 0], [.55, 1], [-.55, 1], [-1, 0], [-.55, -1], [.55, -1]]
-      .map(([u, v]) => new T.Vector3(x + u * wide * w, y + v * deep * d, z)))
-  const points: number[] = [], uvs: number[] = []
-  const face = (...corners: T.Vector3[]) => {
-    for (const c of corners) { points.push(c.x, c.y, c.z); uvs.push(c.x, -c.z) }
+// How far the comb's lowest face stands above y = 0, so it never shares the plane of what it lies on.
+const CLEAR = .00015
+
+/** Points [x, y, z] joined into a smooth indexed skin. rows run along the loft, each the same number of points. */
+function loft(rows: number[][][]) {
+  const points: number[] = [], index: number[] = [], wide = rows[0].length
+  for (const row of rows) for (const p of row) points.push(...p)
+  for (let i = 1; i < rows.length; i++) for (let k = 0; k < wide - 1; k++) {
+    const a = (i - 1) * wide + k, d = i * wide + k
+    index.push(a, a + 1, d + 1, a, d + 1, d)
   }
-  for (let i = 1; i < sections.length; i++) for (let k = 0; k < 6; k++) {
-    const a = sections[i - 1][k], b = sections[i - 1][(k + 1) % 6], c = sections[i][(k + 1) % 6], d = sections[i][k]
-    face(a, b, c)
-    face(a, c, d)
-  }
-  const end = sections[sections.length - 1]
-  for (let k = 1; k < 5; k++) face(end[0], end[k], end[k + 1])
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  geometry.setIndex(index)
   geometry.computeVertexNormals()
+  // A ring ends on the point it began on: share the two normals so no seam shows.
+  const normal = geometry.attributes.normal, n = new T.Vector3()
+  for (let i = 0; i < rows.length; i++) {
+    const a = i * wide, b = a + wide - 1
+    if (rows[i][0].some((v, k) => Math.abs(v - rows[i][wide - 1][k]) > 1e-7)) continue
+    n.fromBufferAttribute(normal, a).add(new T.Vector3().fromBufferAttribute(normal, b)).normalize()
+    normal.setXYZ(a, n.x, n.y, n.z)
+    normal.setXYZ(b, n.x, n.y, n.z)
+  }
   return geometry
 }
 
-/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x.
- *  hairs is how many cut hairs are still caught in the teeth. */
+/** A tooth running along +z out of the spine, centred on height y. Its root flares into a rounded gap,
+ *  it thins evenly towards the point and the point is blunted so it does not scratch the scalp. */
+function combTooth(x: number, wide: number, flare: number, deep: number, from: number, to: number, y: number) {
+  const reach = to - from
+  // [z, width, depth]
+  const sections = [[from, flare, .72], [from + .0008, flare * .98, .72], [from + .0013, wide * 1.12, .71],
+    [from + .0022, wide, .69], [from + reach * .55, wide * .82, .55], [to - .0016, wide * .6, .4],
+    [to - .0005, wide * .42, .29], [to, wide * .02, .01]]
+  const ring = [[1, -.3], [1, .3], [.5, 1], [-.5, 1], [-1, .3], [-1, -.3], [-.5, -1], [.5, -1], [1, -.3]]
+  return loft(sections.map(([z, w, d]) => ring.map(([u, v]) => [x + u * w / 2, y + v * deep * d / 2, z])))
+}
+
+/** The spine: a rolled bead along the back, thinning to the tooth roots, gently arched with rounded ends. */
+function combSpine(length: number, width: number, thick: number, root: number) {
+  const half = length / 2, turn = .0065
+  // [share of the way from the roots to the back, share of the full thickness]
+  const section = [[0, .74], [.3, .76], [.52, .8], [.6, .98], [.7, 1], [.86, .96], [.95, .74], [1, .34]]
+  const stations: number[] = []
+  for (const u of [0, .03, .1, .22, .4, .65, 1]) stations.push(-half + turn * u, half - turn * u)
+  for (let i = 1; i < 64; i++) stations.push(-half + turn + (length - turn * 2) * i / 64)
+  stations.sort((a, b) => a - b)
+  const rows = stations.map(x => {
+    const end = Math.max(0, Math.abs(x) - (half - turn)) / turn
+    const arched = -width / 2 * (1 - .1 * (x / half) ** 2)
+    const back = arched + turn * (1 - Math.sqrt(Math.max(0, 1 - end * end)))
+    const at = ([u, h]: number[], s: number) => [x, thick / 2 + s * h * thick / 2 * (1 - .5 * end ** 3 * u), root + (back - root) * u]
+    // Underside from the roots to the back, then over the top to the roots again.
+    return [...section.map(p => at(p, -1)), ...[...section].reverse().map(p => at(p, 1))]
+  })
+  // The face between the teeth and the two ends have vertices of their own, so their edges stay crisp.
+  const face = loft(rows.map(row => [row[row.length - 1], row[0]]))
+  const ends = [rows[0], rows[rows.length - 1]].map((row, side) => {
+    const mid = row.reduce((sum, p) => [sum[0] + p[0] / row.length, sum[1] + p[1] / row.length, sum[2] + p[2] / row.length], [0, 0, 0])
+    const geometry = new T.BufferGeometry(), index: number[] = []
+    geometry.setAttribute('position', new T.Float32BufferAttribute([...row, mid].flat(), 3))
+    for (let k = 0; k < row.length; k++) {
+      const a = k, b = (k + 1) % row.length
+      index.push(row.length, side ? a : b, side ? b : a)
+    }
+    geometry.setIndex(index)
+    geometry.computeVertexNormals()
+    return geometry
+  })
+  return [loft(rows), face, ...ends]
+}
+
+// A used comb is not one even colour: pomade and scurf dull the tooth roots, fingers leave the spine patchy,
+// and tortoiseshell celluloid is clouded right through. Painted per point over the finish.
+const worn = new Map<T.Material, T.Material>()
+
+function combWear(geometry: T.BufferGeometry, material: T.Material, length: number, root: number) {
+  const p = geometry.attributes.position, colour: number[] = [], uv: number[] = []
+  const tint = (material as T.MeshStandardMaterial).color
+  const dark = !!tint && tint.r * .21 + tint.g * .72 + tint.b * .07 < .03
+  // What the residue does to the finish: greys a black comb, browns a pale one.
+  const film = dark ? [13, 11.5, 9] : [.72, .62, .45]
+  const clouded = material === combFinish('tortoise')
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    uv.push(x, -z)
+    const patch = .5 + .3 * Math.sin(x * 190 + Math.sin(x * 71) * 3) + .2 * Math.sin(x * 830 + z * 610 + y * 900)
+    const near = Math.max(0, 1 - Math.abs(z - root - .0012) / .0048)
+    // More of it at the coarse end, which does the dressing.
+    const amount = Math.min(1, near * patch * patch * (x > 0 ? 1.25 : .8) + .07 * patch * (1 - Math.abs(x) * 2 / length))
+    const blot = clouded ? Math.max(.35, 1 + .85 * Math.sin(x * 260 + Math.sin(z * 420) * 2) * Math.sin(z * 330 + x * 140)) : 1
+    for (const f of film) colour.push(blot * (1 + (f - 1) * amount))
+  }
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+}
+
+/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x and it
+ *  rests just clear of y = 0. hairs is how many cut hairs are still caught in the teeth. */
 export function comb(material: T.Material, length = .19, width = .034, thick = .004, hairs = 0) {
   const g = new T.Group(), half = length / 2, root = -width * .08, tip = width / 2
-  // The spine: a rounded back, dropping at each end into the guard tooth.
-  const back = -width / 2, guard = .0042, turn = .006
-  const shape = new T.Shape()
-  shape.moveTo(-half, -root)
-  shape.lineTo(-half, -(back + turn))
-  shape.quadraticCurveTo(-half, -back, -half + turn, -back)
-  shape.lineTo(half - turn, -back)
-  shape.quadraticCurveTo(half, -back, half, -(back + turn))
-  shape.lineTo(half, -root)
-  const bevel = thick * .3
-  const spine = new T.ExtrudeGeometry(shape, { depth: thick - bevel * 2, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 8 })
-  spine.rotateX(-Math.PI / 2)
-  spine.translate(0, bevel, 0)
-  const parts: T.BufferGeometry[] = [spine]
-  // The stout end teeth that guard the rest.
+  const guard = .0042
+  const parts = combSpine(length, width, thick, root)
+  // Each tooth starts just inside the spine.
   const start = root - .0008
-  for (const s of [-1, 1]) parts.push(combTooth(s * (half - guard / 2), guard, thick * .92, start, tip, thick / 2))
+  // The stout end teeth that guard the rest, a hair's breadth inside the ends of the spine.
+  for (const s of [-1, 1]) parts.push(combTooth(s * (half - guard / 2 - .0001), guard, guard, thick * .94, start, tip, thick / 2))
   const inner = half - guard - .0007
   for (let x = inner; x > -inner + .001;) {
     const pitch = x > 0 ? .0056 : .0034
-    parts.push(combTooth(x - pitch * .3, pitch * .56, thick * .72, start, tip - .0004, thick / 2))
+    parts.push(combTooth(x - pitch * .3, pitch * .54, pitch * .8, thick * .92, start, tip - .0004, thick / 2))
     x -= pitch
   }
-  g.add(new T.Mesh(mergeGeometries(parts)!, material))
+  const geometry = mergeGeometries(parts)!
   parts.forEach(part => part.dispose())
+  combWear(geometry, material, length, root)
+  geometry.translate(0, CLEAR, 0)
+  if (!worn.has(material)) {
+    const own = material.clone() as T.MeshStandardMaterial
+    own.vertexColors = true
+    worn.set(material, own)
+  }
+  g.add(new T.Mesh(geometry, worn.get(material)!))
   const q = random(1931)
   for (let i = 0; i < hairs; i++) {
-    // Each lies over a few teeth near the root and trails off past the tips.
-    const x = (q() - .5) * length * .7, z = root + (tip - root) * (.1 + .35 * q()), lean = q() < .5 ? -1 : 1
-    wire(g, [[x, thick * .5, z], [x + lean * .006, thick + .0004, z + .002], [x + lean * .014, thick + .001 + .002 * q(), z + .008 * q()],
-      [x + lean * (.018 + .012 * q()), thick * .6, tip + .006 * q()]], .00011, '#15100c')
+    // Each lies across a few teeth near the root, slips off them and ends on whatever the comb lies on.
+    const x = (q() - .5) * length * .7, z = root + (tip - root) * (.15 + .3 * q()), lean = q() < .5 ? -1 : 1
+    // The top of the teeth here, and the hair's own radius above it.
+    const on = CLEAR + thick * .84, far = .009 + .009 * q(), bend = (q() - .5) * .004
+    wire(g, [[x, on, z], [x + lean * .004, on + .0001, z + .0015 + bend], [x + lean * far * .65, on, z + .004],
+      [x + lean * far, thick * .45, z + .006 + bend], [x + lean * (far + .004), .0004, z + .008 + q() * .003],
+      [x + lean * (far + .009 + .006 * q()), .0003, tip + .001 + bend / 2]], .00008, '#15100c')
   }
   return g
 }

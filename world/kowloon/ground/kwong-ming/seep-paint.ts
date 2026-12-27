@@ -26,6 +26,18 @@ function noise(x: number, y: number) {
 }
 const fbm = (x: number, y: number) => noise(x, y) * .57 + noise(x * 2.3 + 17, y * 2.3 + 5) * .29 + noise(x * 5.1 + 3, y * 5.1 + 29) * .14
 
+// How far inside a patch of fallen limewash a point lies, ragged at the rim: positive is bare, negative is coat.
+export function bald(x: number, y: number) {
+  let most = -9
+  for (const [cx, cy, wide, tall] of BALD) {
+    if (Math.abs(x - cx) > wide * 2.2 || Math.abs(y - cy) > tall * 2) continue
+    most = Math.max(most, 1 - Math.hypot((x - cx) / wide, (y - cy) / tall)
+      + (fbm(x * 55, y * 45) - .5) * 1.3 + (noise(x * 170, y * 170) - .5) * .3)
+  }
+  return most
+}
+export const patches = BALD
+
 // How far the damp has crept to each side at a height. It leans, and bulges where the render is porous.
 export function reach(y: number, side: number) {
   const down = clamp((STUB - y) / STUB, 0, 1), phase = side * 2.3, near = Math.min(1, down * 4)
@@ -77,7 +89,7 @@ export function paintSeep(): Sheet {
     for (let col = 0; col < W; col++) {
       const x = ((col + .5) / W - .5) * WIDE, i = row * W + col
       // Dry wall well clear of the water stays unpainted, which saves half the work.
-      if (Math.abs(x) - edges[x < 0 ? 0 : 1] > .11) {
+      if (Math.abs(x) - edges[x < 0 ? 0 : 1] > .11 && y > .4) {
         gloss.set([230, 230, 230, 255], i * 4)
         continue
       }
@@ -93,7 +105,14 @@ export function paintSeep(): Sheet {
       const coarse = fbm(x * 24, y * 15), fine = fbm(x * 90, y * 70), grain = noise(x * 520, y * 520)
       // How far inside the damp this point lies; negative outside. Water halts unevenly in the pores.
       const above = Math.max(0, y - STUB + .015)
-      const e = edges[x < 0 ? 0 : 1] - Math.abs(x) + (coarse - .5) * .085 + (fine - .5) * .024 - above * 1.4
+      const column = edges[x < 0 ? 0 : 1] - Math.abs(x) + (coarse - .5) * .085 + (fine - .5) * .024 - above * 1.4
+        // Big soft lobes, where porous patches of the render drank more than the rest.
+        + (fbm(x * 9 + 71, y * 6.5) - .5) * .13 * smoothstep(STUB - y, .05, .5)
+      // Damp rising from the paving, spreading the foot of the stain well past the run.
+      // Highest under the drip, sinking away raggedly to each side.
+      const climb = (.08 + .2 * fbm(x * 13 + 23, 3.1)) * Math.max(0, 1 - (x / .25) ** 2) + .07 * Math.exp(-((x / .1) ** 2))
+      const rising = (climb - y) * .55 + (coarse - .5) * .06 + (fine - .5) * .03 - smoothstep(Math.abs(x), .17, .25) * .09
+      const e = Math.max(column, rising)
 
       // An older, wider wetting left the coat yellowed; the live one is dark, mottled and darkest down its core.
       over([128, 101, 56], smoothstep(e, -.05, -.012) * (.08 + .16 * fbm(x * 13 + 40, y * 9)))
@@ -110,26 +129,23 @@ export function paintSeep(): Sheet {
       over([112, 55, 20], smear * (.15 + .75 * smoothstep(fbm(x * 140, y * 5), .35, .7)))
       rough = lerp(rough, .9, smear)
 
-      // The limewash has blistered and dropped where it stayed wet.
-      for (const [cx, cy, wide, tall] of BALD) {
-        if (Math.abs(x - cx) > wide * 2.2 || Math.abs(y - cy) > tall * 2) continue
-        const pd = 1 - Math.hypot((x - cx) / wide, (y - cy) / tall) + (fbm(x * 55, y * 45) - .5) * 1.3 + (noise(x * 170, y * 170) - .5) * .3
-        if (pd > 0) {
-          // Sandy grey render, shaded under the overhanging upper lip.
-          const sand = (grain - .5) * 70 + (fine - .5) * 46
-          const shade = y > cy ? 1 - .55 * (1 - smoothstep(pd, 0, .3)) : 1
-          over([(104 + sand) * shade, (97 + sand) * shade, (80 + sand) * shade], .96)
-          rough = .95
-          high = grain * .0007
-        } else if (pd > -.34) {
-          // The loose edge of the coat curls off the wall, most where it hangs over the hole.
-          const lip = 1 - Math.abs(pd + .07) / .27
-          if (lip <= 0) continue
-          const curl = y > cy ? 1 : .55
-          over([158, 148, 122], smoothstep(lip, 0, .7) * (.35 + .3 * fine))
-          high = Math.max(high, lip * curl * .0042)
-          rough = .92
-        }
+      // The limewash has blistered and dropped where it stayed wet, baring damp sandy render.
+      const pd = bald(x, y)
+      if (pd > 0) {
+        const sand = (grain - .5) * 30 + (fine - .5) * 22 + (coarse - .5) * 26
+        // Grit and small stones standing in the mortar.
+        const stone = smoothstep(noise(x * 140 + 31, y * 140), .66, .82)
+        // The coat above throws its shadow on the render just under it.
+        const shade = 1 - .4 * (1 - smoothstep((bald(x, y + .005) + bald(x, y + .011)) / 2, -.2, .35))
+        over([(88 + sand + stone * 34) * shade, (78 + sand + stone * 30) * shade, (61 + sand + stone * 22) * shade], .94)
+        rough = .93
+        high = grain * .0005 + stone * .0012
+      } else if (pd > -.3) {
+        // The coat still on stands a little proud, with a thin broken edge of old lime showing.
+        const near = smoothstep(pd, -.3, -.04)
+        over([156, 144, 115], smoothstep(pd, -.14, -.02) * (.2 + .45 * fine))
+        high = near * .0021
+        rough = lerp(rough, .92, near)
       }
 
       // Threads of water, rust and lime down the face.
@@ -173,11 +189,17 @@ export function paintSeep(): Sheet {
       if (bloom > 0) {
         const crust = clamp(bloom * smoothstep(fbm(x * 75, y * 60), .3, .68) * 1.5, 0, 1)
         const tooth = smoothstep(noise(x * 300, y * 300) * .6 + grain * .4, .34, .72)
-        over([168 + grain * 50, 162 + grain * 50, 142 + grain * 48], crust * (.2 + .72 * tooth) + bloom * .12)
+        // Dirty white, clumped: some stretches thick, most only a haze.
+        const thick = smoothstep(fbm(x * 28 + 13, y * 21), .34, .68)
+        over([136 + grain * 40, 129 + grain * 40, 108 + grain * 38], crust * tooth * (.18 + .62 * thick) + bloom * .14)
         salts[i] = crust
         rough = lerp(rough, 1, crust)
         high += crust * (.0004 + tooth * .0014)
       }
+
+      // Mud splashed up off the paving by the drip, in scattered drops.
+      const splashed = (1 - smoothstep(y, .04, .36)) * smoothstep(noise(x * 140 + 3, y * 105) * .7 + noise(x * 330, y * 330) * .3, .68, .77)
+      over([38, 31, 21], splashed * .7)
 
       // Nothing ends on the edge of the sheet.
       alpha *= clamp((WIDE / 2 - Math.abs(x)) / .018, 0, 1)

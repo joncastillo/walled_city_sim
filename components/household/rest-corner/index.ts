@@ -1,6 +1,7 @@
 // A shop worker's rest corner: a folding canvas cot with its bedding, and the few things kept beside it.
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossEnamel } from '../../../materials/enamel'
@@ -116,30 +117,91 @@ export function campBed(width = .62, length = 1.8) {
   return g
 }
 
-// A painted vacuum flask with its loop handle. Origin under its foot.
+// The flask's printed tinplate: peonies on red, gilt lines, and the paint rubbed to metal at both ends. One sheet for all.
+let flaskPrint: T.MeshStandardMaterial | undefined
+function flaskPaint() {
+  return flaskPrint ??= new T.MeshStandardMaterial({ roughness: .3, metalness: .15, map: canvasMap(1024, 512, c => {
+    const r = random(1958)
+    const oval = (x: number, y: number, rx: number, ry: number, turn: number, color: string) => {
+      c.fillStyle = color
+      c.beginPath()
+      c.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2)
+      c.fill()
+    }
+    c.fillStyle = '#9c2a25'
+    c.fillRect(0, 0, 1024, 512)
+    // A bloom on each side: rings of ruffled petals, paler toward the heart, over pointed leaves and their veins.
+    for (const x of [256, 768]) {
+      for (const [dx, dy, turn] of [[-118, 70, .5], [112, 82, -.4], [96, -92, .9], [-92, -104, -.8], [8, 150, 1.5]]) {
+        oval(x + dx, 250 + dy, 66, 27, turn, '#2f5a38')
+        c.strokeStyle = '#9fb56a'
+        c.lineWidth = 2.5
+        c.beginPath()
+        c.moveTo(x + dx - Math.cos(turn) * 60, 250 + dy - Math.sin(turn) * 60)
+        c.lineTo(x + dx + Math.cos(turn) * 60, 250 + dy + Math.sin(turn) * 60)
+        c.stroke()
+      }
+      for (const [count, reach, size, color, edge] of [[11, 76, 42, '#d9707c', '#f0b9b6'], [9, 50, 35, '#e79497', '#f8d6cc'], [7, 27, 27, '#f1bcb4', '#fbeadc']] as const)
+        for (let i = 0; i < count; i++) {
+          const a = i / count * Math.PI * 2 + reach + (r() - .5) * .2, px = x + Math.cos(a) * reach, py = 250 + Math.sin(a) * reach
+          oval(px, py, size, size * .74, a, edge)
+          oval(px - Math.cos(a) * 6, py - Math.sin(a) * 6, size * .84, size * .58, a, color)
+        }
+      oval(x, 250, 19, 17, 0, '#a8323c')
+      for (let i = 0; i < 34; i++) oval(x + (r() - .5) * 28, 250 + (r() - .5) * 26, 2.6, 2.6, 0, '#f2c84a')
+    }
+    // Gilt lines top and bottom.
+    c.fillStyle = '#c9a24a'
+    for (const y of [22, 40, 468, 486]) c.fillRect(0, y, 1024, y === 22 || y === 486 ? 8 : 3)
+    // The folded seam down the back.
+    c.fillStyle = 'rgba(40,8,6,.5)'
+    c.fillRect(0, 0, 4, 512)
+    c.fillStyle = 'rgba(255,214,190,.35)'
+    c.fillRect(4, 0, 3, 512)
+    // Years of wet hands: scratches, a dulled patch by the handle and chips down to the tin along the ends.
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = i % 2 ? 'rgba(255,226,206,.2)' : 'rgba(38,14,8,.22)'
+      c.fillRect(r() * 1024, r() * 512, 2 + r() * r() * 34, 1.2)
+    }
+    for (let i = 0; i < 110; i++) {
+      const x = r() * 1024, y = i % 2 ? r() ** 3 * 46 : 512 - r() ** 3 * 56, w = 1.5 + r() * r() * 9
+      oval(x, y, w + 1.5, w * .6 + 1.5, r() * 3, '#5a2c1c')
+      oval(x, y, w * .7, w * .4, r() * 3, '#8d8a80')
+    }
+  }) })
+}
+
+// A painted vacuum flask: ribbed foot, printed body, tin shoulder, cup lid and a strap handle riveted to two bands.
+// Origin under its foot, the handle toward +X.
 export function flask() {
   const g = new T.Group()
-  const turned = (points: number[][]) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), 28)
-  const paint = new T.MeshStandardMaterial({ roughness: .32, map: canvasMap(512, 256, c => {
-    c.fillStyle = '#a62c2c'
-    c.fillRect(0, 0, 512, 256)
-    for (const x of [96, 352]) for (let k = 0; k < 3; k++) {
-      c.fillStyle = k % 2 ? '#e7b9b0' : '#efe3c8'
-      for (let p = 0; p < 7; p++) {
-        c.beginPath()
-        c.ellipse(x + k * 34 + Math.cos(p * .9) * 16, 120 + k * 22 - (k % 2) * 50 + Math.sin(p * .9) * 16, 15, 8, p * .9, 0, 7)
-        c.fill()
-      }
+  const turned = (points: number[][], sides = 40) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), sides)
+  const steel = plain('#b9bbb2', .34, .75), grip = plain('#e6dcc0', .38)
+  const metal: T.BufferGeometry[] = [
+    // The foot, with its rolled beads and the shadowed step under the print.
+    turned([[0, 0], [.065, 0], [.0695, .003], [.0705, .009], [.068, .013], [.068, .018], [.0705, .022], [.0705, .027], [.067, .031], [.0655, .034]]),
+    // The shoulder draws in to the neck.
+    turned([[.0655, .268], [.0695, .271], [.0695, .278], [.067, .281], [.066, .295], [.06, .308], [.049, .318], [.04, .322], [.04, .334], [.047, .336], [.047, .341], [.043, .343]]),
+    // The lid that serves as a cup, with its turned grooves and crowned top.
+    turned([[.043, .343], [.046, .345], [.046, .353], [.0445, .355], [.0445, .358], [.046, .36], [.0445, .386], [.043, .392], [.037, .395], [.016, .397], [.012, .401], [0, .402]]),
+  ]
+  // Two clamping bands, each with the ears the handle is riveted through.
+  for (const y of [.072, .25]) {
+    metal.push(turned([[.0662, y - .009], [.068, y - .007], [.068, y + .007], [.0662, y + .009]]))
+    for (const z of [-.0125, .0125]) {
+      metal.push(new T.BoxGeometry(.017, .02, .003).translate(.0745, y, z))
+      metal.push(new T.SphereGeometry(.0038, 8, 6).translate(.077, y, z * 1.18))
     }
-    c.fillStyle = '#d5b45a'
-    c.fillRect(0, 14, 512, 8)
-    c.fillRect(0, 232, 512, 8)
-  }) })
-  const steel = plain('#b9bbb2', .34, .75)
-  put(g, turned([[0, 0], [.066, 0], [.07, .012], [.07, .03]]), steel, 0, 0, 0)
-  put(g, new T.CylinderGeometry(.066, .066, .24, 28, 1, true), paint, 0, .15, 0)
-  put(g, turned([[.07, .27], [.068, .29], [.042, .32], [.036, .34], [.046, .345], [.046, .39], [.02, .402], [0, .402]]), steel, 0, 0, 0)
-  put(g, new T.TorusGeometry(.085, .007, 8, 24, Math.PI), steel, .062, .18, 0).rotation.z = -Math.PI / 2
+  }
+  // A flat bent strap, wider than it is thick.
+  const bend = new T.CatmullRomCurve3([[.074, .072], [.094, .075], [.11, .095], [.114, .16], [.11, .228], [.094, .247], [.074, .25]]
+    .map(([x, y]) => new T.Vector3(x, y, 0)))
+  metal.push(new T.TubeGeometry(bend, 40, .0042, 10).scale(1, 1, 2.6))
+  g.add(new T.Mesh(mergeGeometries(metal)!, steel))
+  metal.forEach(part => part.dispose())
+  // A moulded sleeve where the hand goes.
+  put(g, turned([[.0045, -.047], [.0075, -.044], [.0082, 0], [.0075, .044], [.0045, .047]], 16).scale(1, 1, 1.75), grip, .1138, .161, 0)
+  put(g, new T.CylinderGeometry(.0655, .0655, .234, 48, 1, true), flaskPaint(), 0, .151, 0)
   return g
 }
 

@@ -94,7 +94,7 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
       at.setZ(i, at.getZ(i) - .0028 * Math.max(0, 1 - Math.hypot(x - cx, y - cy) / .055) + .0012 * Math.sin(x * 34 + s) * Math.sin(y * 23))
     }
     geometry.computeVertexNormals()
-    return { geometry, m }
+    return { geometry, m, tone: base }
   }
   // Brushed characters, rubbed and flaked so the coat under them shows through.
   const lettering = (c: CanvasRenderingContext2D, q: () => number, text: string, y: number, base: string) => {
@@ -106,6 +106,12 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     c.fillStyle = base
     for (let i = 0; i < 380; i++) { c.beginPath(); c.arc(24 + q() * 210, y - 82 + q() * 92, .4 + q() * q() * 2.8, 0, 7); c.fill() }
     for (let i = 0; i < 10; i++) c.fillRect(24 + q() * 200, y - 82 + q() * 92, 6 + q() * 26, 1 + q() * 1.6)
+    // Whole patches of the strokes have come away, ragged, with rust showing in some.
+    for (let i = 0; i < 9; i++) {
+      const px = 36 + q() * 190, py = y - 74 + q() * 78
+      c.fillStyle = i % 3 ? base : '#5a3019'
+      for (let k = 0; k < 26; k++) c.fillRect(px + (q() - .5) * q() * 24, py + (q() - .5) * q() * 20, 1 + q() * 3, 1 + q() * 3)
+    }
   }
   const box = (y: number, h: number, coat: ReturnType<typeof door>, s: number) => {
     add(new RoundedBoxGeometry(.166, h, .09, 2, .006), steel, 0, y, .045)
@@ -120,19 +126,58 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
       add(new T.SphereGeometry(.0055, 8, 6), rusted, p.x, p.y + .004, p.z + .002)
     }
     for (const x of [-.066, .066]) for (const up of [.41, -.44]) screwHead(x, y + up * h, .0958, .0068)
+    // Flakes of the coat standing off the rusted foot of the door, each curling up from one edge, with the
+    // bare rusted patch it has come away from beside it.
+    const tone = new T.Color(coat.tone).multiplyScalar(.55)
+    const q = random(s + 31), skin = new T.MeshStandardMaterial({ color: tone, roughness: .6, side: T.DoubleSide, emissive: tone, emissiveIntensity: lift })
+    for (let i = 0; i < 9; i++) {
+      const R = .0028 + q() * .0045, n = 9
+      const flake = new T.ShapeGeometry(new T.Shape(Array.from({ length: n }, (_, k) => {
+        const a = k / n * Math.PI * 2, far = R * (.45 + q() * .8)
+        return new T.Vector2(Math.cos(a) * far, Math.sin(a) * far * .7)
+      })))
+      const bare = flake.clone(), at = flake.attributes.position
+      for (let k = 0; k < at.count; k++) at.setZ(k, Math.max(0, -at.getY(k) / R) ** 2 * .0032)
+      flake.computeVertexNormals()
+      const x = (i % 2 ? -1 : 1) * (.012 + q() * .04), up = y - h / 2 + .012 + q() * q() * .06, turn = (q() - .5) * 2.4
+      add(bare, rusted, x, up, .096).rotation.z = turn
+      add(flake, skin, x + (q() - .5) * R * .7, up + R * .5, .0968).rotation.z = turn
+    }
   }
   // Each tenant paints their own door: faded green above, old red oxide below.
   const green = '#56705f', red = '#7e453a'
   box(.245, .31, door(seed + 1, green, .31, (c, q) => { if (upper) lettering(c, q, upper, 310, green) }), seed + 3)
   box(-.215, .34, door(seed + 2, red, .34, (c, q) => lettering(c, q, label, 462, red)), seed + 17)
-  // Two squares of holes punched to see whether anything has come, each with its burr.
+  // Two squares of holes punched to see whether anything has come: each one torn a little differently, its
+  // edge dragged out into a ragged burr.
   for (const cx of [-.019, .019]) for (const dx of [-.0094, .0094]) for (const dy of [-.012, .012]) {
-    const x = cx + dx + (r() - .5) * .002, y = -.238 + dy + (r() - .5) * .002
-    add(new T.CircleGeometry(.0072, 14), dark, x, y, .0964)
-    add(new T.TorusGeometry(.0076, .0016, 5, 16), iron, x, y, .0964)
+    const x = cx + dx + (r() - .5) * .0028, y = -.238 + dy + (r() - .5) * .0028
+    const n = 14, rim = Array.from({ length: n }, () => .0056 + r() * .0017)
+    const hole = new T.Shape(rim.map((R, i) => new T.Vector2(Math.cos(i / n * Math.PI * 2) * R, Math.sin(i / n * Math.PI * 2) * R)))
+    add(new T.ShapeGeometry(hole), dark, x, y, .0962)
+    const burr = new T.TorusGeometry(1, .17, 5, n), at = burr.attributes.position, tall = .0006 + r() * .0016
+    for (let i = 0; i < at.count; i++) {
+      const u = i % (n + 1) % n, R = rim[u] * (Math.hypot(at.getX(i), at.getY(i)) + .06)
+      const a = u / n * Math.PI * 2
+      at.setXYZ(i, Math.cos(a) * R, Math.sin(a) * R, at.getZ(i) * .0055 + Math.max(0, at.getZ(i)) * tall * 3 * ((u * 5) % 3) / 2)
+    }
+    burr.computeVertexNormals()
+    add(burr, iron, x, y, .0962)
   }
   // Posting slots under riveted brass plates with their sprung flaps.
-  const brassed = new T.MeshStandardMaterial({ color: '#b4924e', roughness: .3, metalness: .7, emissive: '#b4924e', emissiveIntensity: lift })
+  const tarnish = canvasMap(128, 128, c => {
+    const q = random(seed + 29)
+    c.fillStyle = '#8a7040'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 90; i++) {
+      const x = q() * 128, y = q() * 128, R = 3 + q() * q() * 30, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, ['rgba(40,28,16,.6)', 'rgba(58,44,24,.55)', 'rgba(178,150,92,.4)', 'rgba(62,92,70,.45)'][i % 4]); g.addColorStop(1, 'rgba(80,64,36,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(30,20,10,.5)' : 'rgba(214,190,130,.35)'; c.fillRect(q() * 128, q() * 128, 1, 1) }
+    c.strokeStyle = 'rgba(206,182,126,.4)'; c.lineWidth = .7
+    for (let i = 0; i < 30; i++) { const x = q() * 128, y = q() * 128; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 4 + q() * 20, y + (q() - .5) * 7); c.stroke() }
+  })
+  const brassed = new T.MeshStandardMaterial({ map: tarnish, bumpMap: tarnish, bumpScale: .5, roughness: .48, metalness: .6, emissive: '#ffffff', emissiveMap: tarnish, emissiveIntensity: lift })
   const slot = (x: number, y: number, w: number) => {
     slab(x, y, .0965, w, .032, .005, brassed)
     slab(x, y + .002, .0995, w - .018, .009, .002, dark)
@@ -150,17 +195,28 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
       stain.addColorStop(0, 'rgba(118,92,48,.2)'); stain.addColorStop(1, 'rgba(118,92,48,0)')
       g.fillStyle = stain; g.fillRect(x - R, y - R, R * 2, R * 2)
     }
-    // Lines of handwriting: short joined strokes, not ruled bars.
-    g.strokeStyle = 'rgba(30,34,62,.7)'; g.lineWidth = 2.2
-    for (let line = 0; line < 4; line++) for (let x = 30, end = 120 + r() * 80; x < end; x += 17) {
-      const y = 62 + line * 30
-      g.beginPath(); g.moveTo(x + r() * 8, y - 8 + r() * 5)
-      for (let k = 0; k < 4; k++) g.lineTo(x + r() * 13, y - 8 + r() * 17)
-      g.stroke()
+    // Brush and ball-pen writing in columns: square characters of crossing strokes, too small and hurried to read.
+    g.strokeStyle = 'rgba(28,32,58,.78)'; g.lineCap = 'round'
+    for (const [x, top, size, count] of [[158, 38, 15, 7], [112, 30, 25, 5], [70, 76, 14, 6]]) for (let i = 0; i < count; i++) {
+      const y = top + i * size * 1.08 + r() * 2
+      for (let k = 0; k < 8; k++) {
+        const flat = k % 2 === 0, from = x + r() * size * .5 - size * .1, down = y + r() * size * .8
+        g.lineWidth = .8 + r() * size * .07; g.beginPath(); g.moveTo(from, down)
+        g.quadraticCurveTo(from + (flat ? size * .25 : (r() - .5) * 4), down + (flat ? (r() - .5) * 3 : size * .2),
+          from + (flat ? size * (.3 + r() * .35) : (r() - .5) * size * .6), down + (flat ? (r() - .6) * 3 : size * (.2 + r() * .3)))
+        g.stroke()
+      }
     }
-    g.fillStyle = '#8a3b30'; g.fillRect(202, 14, 36, 44)
+    // A perforated stamp under its round postmark.
+    g.fillStyle = '#d8d0bc'; g.fillRect(200, 12, 40, 48)
+    g.fillStyle = c; for (let i = 0; i <= 40; i += 8) for (const [px, py] of [[200 + i, 12], [200 + i, 60]]) { g.beginPath(); g.arc(px, py, 2.6, 0, 7); g.fill() }
+    for (let i = 8; i < 48; i += 8) for (const px of [200, 240]) { g.beginPath(); g.arc(px, 12 + i, 2.6, 0, 7); g.fill() }
+    g.fillStyle = '#80392f'; g.fillRect(205, 17, 30, 38)
+    g.fillStyle = 'rgba(224,206,180,.5)'; g.beginPath(); g.ellipse(220, 34, 8, 11, 0, 0, 7); g.fill()
     g.strokeStyle = 'rgba(40,36,40,.55)'; g.lineWidth = 2
-    for (const R of [18, 24]) { g.beginPath(); g.arc(196, 52, R, 0, 7); g.stroke() }
+    for (const R of [18, 24]) { g.beginPath(); g.arc(196, 52, R, .3, 5.6); g.stroke() }
+    // The fold it took going in.
+    g.fillStyle = 'rgba(60,46,28,.2)'; g.fillRect(0, 128, 256, 3); g.fillStyle = 'rgba(255,250,232,.25)'; g.fillRect(0, 131, 256, 2)
     g.fillStyle = 'rgba(70,58,38,.45)'
     for (let i = 0; i < 500; i++) g.fillRect(r() * 256, r() * 192, 2, 2)
   }) })
@@ -233,10 +289,16 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
       c.beginPath(); c.moveTo(px(-.12), py(y + h / 2 + .02)); c.lineTo(px(.125), py(y + h / 2 - .012)); c.lineTo(px(.13), py(y + h / 2 - .07)); c.lineTo(px(-.108), py(y + h / 2 - .045)); c.fill()
     })
     wall(.17, .14, 0, y - h / 2 - .07, .0016, (c, q) => {
-      for (const x of [14, 30, 98, 112, 56, 70]) {
-        const long = 60 + q() * 190, g = c.createLinearGradient(0, 0, 0, long)
-        g.addColorStop(0, 'rgba(146,82,38,.85)'); g.addColorStop(1, 'rgba(146,82,38,0)')
-        c.fillStyle = g; c.fillRect(x + q() * 8, 0, 2 + q() * 5, long)
+      for (const x of [13, 22, 31, 74, 103, 114]) {
+        let at = x + q() * 8, wide = 2.5 + q() * 6
+        const long = 70 + q() * q() * 180, bloom = c.createRadialGradient(at, 0, 0, at, 0, 8 + q() * 12)
+        bloom.addColorStop(0, 'rgba(120,62,26,.7)'); bloom.addColorStop(1, 'rgba(120,62,26,0)')
+        c.fillStyle = bloom; c.fillRect(at - 22, 0, 44, 22)
+        for (let d = 0; d < long; d += 3) {
+          at += (q() - .5) * 1.8; wide = Math.max(.8, wide * (.975 + q() * .035))
+          c.fillStyle = 'rgba(' + (q() < .3 ? '88,40,14' : '160,86,36') + ',' + (.9 * (1 - d / long) * (.5 + q() * .5)).toFixed(3) + ')'
+          c.fillRect(at - wide / 2, d, wide * (.6 + q() * .5), 3.4)
+        }
       }
     })
   }
@@ -245,8 +307,8 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
   o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(lead.map(p => new T.Vector3(...p))), 60, .0055, 7), new T.MeshStandardMaterial({ color: '#6d6a62', roughness: .55 })))
   for (const [x, y] of [[-.138, .2], [-.134, -.34], [-.132, .45]]) slab(x, y, .016, .022, .008, .008, bright)
   // A rusted strap between the boxes, screwed to the jamb, a little off plumb.
-  add(new RoundedBoxGeometry(.042, .13, .011, 2, .004), iron, .002, .02, .016).rotation.z = .05
-  screwHead(.004, -.012, .023, .0075); screwHead(0, .05, .023, .0075)
+  add(new RoundedBoxGeometry(.042, .06, .011, 2, .004), iron, .002, .055, .016).rotation.z = .05
+  screwHead(.003, .04, .023, .0075); screwHead(0, .072, .023, .0075)
   if (!post) return
   // The post and lock rail of the gate to the right: rounded, painted iron with its rivets and bolt keepers.
   const bar = (x: number, w: number, d: number, z: number, m: T.Material) => {

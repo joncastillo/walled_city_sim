@@ -27,6 +27,8 @@ function rimAngles(count: number) {
   })
 }
 
+const tapZ = 3.69
+
 function basinGeometry() {
   const profile = [
     [0.016, 0.016, 0.572], [0.166, 0.280, 0.572], [0.198, 0.332, 0.595],
@@ -56,8 +58,12 @@ function basinGeometry() {
       const z = Math.sin(theta)
       const rim = Math.max(0, 1 - Math.abs(row - 7) / 3)
       const wear = rim * (0.002 * Math.sin(7 * theta) + 0.001 * Math.cos(13 * theta))
-      position.push(1.24 + dx * Math.sign(x) * Math.abs(x) ** exponent, y + wear,
-        3.52 + dz * Math.sign(z) * Math.abs(z) ** exponent)
+      const out = dx * Math.sign(x) * Math.abs(x) ** exponent, along = dz * Math.sign(z) * Math.abs(z) ** exponent
+      // A cast ledge stands in from the wall side rim to seat the tap: the inner lip and upper bowl swell under it.
+      const ledge = x > .7 ? 1 - T.MathUtils.smoothstep(Math.abs(3.52 + along - tapZ), .045, .075) : 0
+      const [inX, inY] = row === 9 ? [.136, .817] : row > 8 && row < 9 ? [T.MathUtils.lerp(out, .136, row - 8), T.MathUtils.lerp(y, .817, row - 8)]
+        : row > 9 && row < 10 ? [T.MathUtils.lerp(.136, .158, row - 9), T.MathUtils.lerp(.817, .73, row - 9)] : row === 10 ? [.158, .73] : [out, y]
+      position.push(1.24 + T.MathUtils.lerp(out, inX, ledge), T.MathUtils.lerp(y, inY, ledge) + wear, 3.52 + along)
       uv.push(i / width, row / (profile.length - 1))
       if (i === width || line === rows - 1) continue
       const a = line * stride + i
@@ -100,22 +106,31 @@ export function washstand(g: T.Group, scene:T.Scene) {
     [1.371, 0.359, 3.52], [1.381, 0.411, 3.52], [1.499, 0.411, 3.52]], 0.023, iron)
   rod(g, [1.43, 0.411, 3.52], [1.486, 0.411, 3.52], 0.032, iron)
 
-  const tapZ = 3.69
   swanTap(g, [1.43, .815, tapZ])
   runningWater(scene,new T.Vector3(1.43,1.006,tapZ),new T.Vector3(1.204,.904,tapZ),.692,false)
   rod(g, [1.449, 0.083, tapZ], [1.449, 0.812, tapZ], 0.013, iron)
   // The rubber plug on its bead chain, and a worn bar of laundry soap on the deck.
   const bead = new T.SphereGeometry(.0048, 8, 6), steel = new T.MeshStandardMaterial({ color: '#b8b8b0', metalness: .85, roughness: .3 })
-  const chain = new T.CatmullRomCurve3([[1.41, .822, 3.62], [1.375, .835, 3.6], [1.335, .76, 3.58], [1.3, .69, 3.57], [1.27, .665, 3.55]].map(p => new T.Vector3(...p)))
-  for (const at of chain.getPoints(34)) {
+  // It is made fast to a stud on the rim, lies over the lip and down the bowl to the plug beside the waste.
+  rod(g, [1.466, .828, 3.6], [1.466, .842, 3.6], .006, brass)
+  const chain = new T.CatmullRomCurve3([[1.466, .84, 3.6], [1.441, .834, 3.598], [1.425, .812, 3.595], [1.413, .76, 3.59],
+    [1.402, .697, 3.585], [1.377, .669, 3.58], [1.34, .648, 3.572], [1.305, .638, 3.565], [1.282, .647, 3.558]].map(p => new T.Vector3(...p)), false, 'centripetal')
+  for (const at of chain.getSpacedPoints(34)) {
     const link = new T.Mesh(bead, steel)
     link.position.copy(at)
     g.add(link)
   }
-  rod(g, [1.27, .645, 3.55], [1.268, .662, 3.55], .026, '#1c1a18', 16)
-  const soap = new T.Mesh(new RoundedBoxGeometry(.055, .028, .095, 3, .012), new T.MeshStandardMaterial({ color: '#c99d42', roughness: .32 }))
-  soap.position.set(1.43, .839, 3.47)
-  soap.rotation.y = .4
+  rod(g, [1.277, .632, 3.557], [1.277, .644, 3.557], .022, '#1c1a18', 16)
+  // A dry bar of laundry soap, hollowed by use, lying along the wall side of the rim.
+  const cake = new RoundedBoxGeometry(.046, .028, .095, 4, .01)
+  const corners = cake.attributes.position
+  for (let i = 0; i < corners.count; i++) {
+    const y = corners.getY(i), along = corners.getZ(i) / .0475
+    if (y > 0) corners.setY(i, y * (.62 + .38 * along * along))
+  }
+  const soap = new T.Mesh(cake, new T.MeshStandardMaterial({ color: '#b98f45', roughness: .42 }))
+  soap.position.set(1.466, .8475, 3.47)
+  soap.rotation.y = .07
   g.add(soap)
   washstandFittings(g, 1.5, iron)
   said('sink')

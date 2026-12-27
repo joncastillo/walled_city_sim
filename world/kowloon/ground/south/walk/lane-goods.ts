@@ -1,5 +1,6 @@
 import { markMaterial } from '../../kwong-ming/object-wear'
-import { filmHandle, vestBagShape } from './carrier-bag'
+import { filmHandle, mouthEdge, vestBagShape } from './carrier-bag'
+import { newsRoll, scallions } from './bag-shopping'
 import { fanCarton } from './fan-carton'
 import { paintedMap } from '../../../../../materials/painted'
 import { sections } from '../../../shops/shared/said'
@@ -76,26 +77,6 @@ function gather(g: T.Group, material: T.MeshStandardMaterial, x: number, neck: n
   mesh(g, frill, thin, x, neck - .006, z)
 }
 
-// Spring onions bought on the way home, their tops leaning forward out of the mouth of the bag.
-function scallions(g: T.Group, x: number, y: number, z: number, seed: number) {
-  const r = random(seed * 97)
-  for (let i = 0; i < 7; i++) {
-    const lean = -.07 + i * .012 + (r() - .5) * .02, top = .09 + r() * .08, from = x + (i - 3) * .0028
-    wire(g, [[from, y - .08, z], [from + lean * .15, y + .01, z + .022], [from + lean, y + top, z + .075 + r() * .04]], .0038, i % 3 ? '#4f7a32' : '#6f9440')
-    wire(g, [[from, y - .1, z], [from, y - .03, z + .006], [from + lean * .15, y + .002, z + .02]], .0052, '#d8ddc4')
-  }
-}
-
-function newsRoll(g: T.Group, x: number, y: number, z: number) {
-  const print = map(256, 128, (c, r) => {
-    c.fillStyle = '#cfc5a6'
-    c.fillRect(0, 0, 256, 128)
-    c.fillStyle = '#38332a'
-    for (let row = 8; row < 128; row += 7) for (let col = 6; col < 250; col += 5) if (r() < .72) c.fillRect(col, row, 3, 3 + (row < 24 ? 8 : 0))
-  }, 19)
-  const roll = mesh(g, new T.CylinderGeometry(.027, .02, .16, 14, 1, true), new T.MeshStandardMaterial({ map: print, roughness: .9, side: T.DoubleSide }), x, y, z)
-  roll.rotation.set(.5, 0, -.14)
-}
 // Oranges showing through the thin red bag.
 function oranges(g: T.Group, x: number, y: number, z: number) {
   const peel = new T.MeshStandardMaterial({ color: '#c9701a', roughness: .55, emissive: '#3a1c04' })
@@ -238,16 +219,18 @@ export function carrierBags() {
   // The grocer's printed carrier: its mouth gapes round the shopping and both handles go over the hook.
   // 'neck' is where the hook holds it (the bottom of the hook); the mouth hangs a handle's length below.
   const lee = (x: number, neck: number, z: number) => {
-    const skin = { bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .3, side: T.DoubleSide, vertexColors: true }
+    const skin = { bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .37, side: T.DoubleSide, vertexColors: true }
     const printed = new T.MeshStandardMaterial({ map: artMap('bagleeman'), ...skin })
     const plain = new T.MeshStandardMaterial({ color: '#c8b985', ...skin })
     const rim = neck - .08
-    mesh(g, vestBagShape(.265, .235, .17, .07, 12), printed, x, rim, z)
+    const body = vestBagShape(.265, .235, .17, .07, 12)
+    mesh(g, mouthEdge(body), plain, x, rim, z)
+    mesh(g, body, printed, x, rim, z)
     // Up from each side of the mouth, over the hook and a short way down the far side.
     for (const s of [-1, 1]) {
       const lift = s * .0075
       mesh(g, filmHandle([[s * .07, -.094, 0], [s * .068, -.058, s * .002], [s * .034, -.018, lift], [s * .009, .0075, lift],
-        [-s * .005, .008, lift], [-s * .016, -.01, lift * 1.4], [-s * .022, -.038 - s * .006, lift * 1.8]], .052, .012, s * 1.1), plain, x, neck, z)
+        [-s * .005, .008, lift], [-s * .016, -.01, lift * 1.4], [-s * .022, -.038 - s * .006, lift * 1.8]], .054, .019, s * 1.1), plain, x, neck, z)
     }
     // This hook turns front to back, so the two handles lie across the bottom of it.
     wire(g, [[x, neck + .115, z - .022], [x, neck + .022, z - .022], [x, neck - .003, z - .017], [x, neck - .005, z], [x, neck - .003, z + .017], [x, neck + .018, z + .023]], .005, steel)
@@ -258,7 +241,7 @@ export function carrierBags() {
   oranges(g, .2, 1.183, .31)
   said('shop-bag-red')
   lee(-.072, 1.665, .42)
-  scallions(g, -.104, 1.585, .42, 5)
+  scallions(g, -.102, 1.585, .412, 5)
   newsRoll(g, -.052, 1.578, .43)
   said('shop-bag-lee-man')
   bag(-.12, 1.22, .33, .42, .31, plastic({ map: print('#c2ae68', 'WING LOK', 15), transparent: true, opacity: .95 }), 21)

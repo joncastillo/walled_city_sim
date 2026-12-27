@@ -15,6 +15,7 @@ import { salonDoors } from './salon-doors'
 import { salonPlaces } from './salon-places'
 import { flask } from '../../../../components/household/rest-corner'
 import { saucer } from '../../../../components/props/toiletries'
+import { contact } from '../../../../components/props/roof/contact'
 
 // The hairdresser in the shop on the ground floor of Mei's building: the furnishings from the study, turned so the
 // mirror runs along the stair wall, with painted walls over a tiled base as in Greg Girard's 1989 photograph.
@@ -52,11 +53,15 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
   // His tea things on the counter: the flask the hot water comes in, and the saucer his glass stands on.
   about(g, 'shop-salon-counter', () => {
     const [a, , b] = salonPlaces.tea, dish = saucer(), water = flask()
-    dish.position.set(x + a, .905, z + b)
-    water.position.set(x + a - .1, .892, z + b - .12)
+    // The counter's top: the shelf of the study, raised with it off the floor.
+    const top = .891 + study.position.y
+    dish.position.set(x + a, top + .0008, z + b)
+    water.position.set(x + a - .1, top + .0008, z + b - .108)
     water.rotation.y = -.5
     water.scale.setScalar(.86)
-    g.add(dish, water)
+    // Each sits in its own soft shade, as the other things on the counter do.
+    g.add(dish, water, contact(.17, .17, .6, [dish.position.x, top + .0004, dish.position.z]),
+      contact(.19, .19, .7, [water.position.x, top + .0003, water.position.z]))
   })
 
   const paint = wallFinish('paint', 41, '#b9a46a', .34)

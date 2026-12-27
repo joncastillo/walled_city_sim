@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { hewnStone, noise } from './hewn'
+import { hangingPaper } from './paper'
 
 // P33: a fine close mesh in a thin iron frame, rough stone to one side and a drain pipe with a rusty box to the other.
 // Built facing +z on a solid wall: nothing here reaches behind z = .002.
@@ -58,48 +59,8 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   for (let x = -w / 2 + .045; x < w / 2 - .03; x += .034) strand(x, -top + .02, x + (r() - .5) * .004, top - .02, .0688, .0011)
   for (let y = -top + .04; y < top - .03; y += .022) strand(-w / 2 + .02, y, w / 2 - .02, y + (r() - .5) * .004, .0711, .0016)
 
-  // Old paper gone soft behind the mesh: creased, torn at the edges, browned and water marked.
-  const sheetPaint = (base: string) => new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide, map: canvasMap(256, 256, c => {
-    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 40; i++) {
-      const x = r() * 256, y = r() * 256, s = 10 + r() * 60, g = c.createRadialGradient(x, y, s * .3, x, y, s)
-      g.addColorStop(0, 'rgba(70,46,20,.16)'); g.addColorStop(.85, 'rgba(52,32,14,.3)'); g.addColorStop(1, 'rgba(52,32,14,0)')
-      c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2)
-    }
-    for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(30,20,10,.18)' : 'rgba(220,210,180,.1)'; c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1) }
-    // Print too faded and soaked to read: broken grey rules, no words.
-    for (let y = 22; y < 236; y += 13) for (let x = 24; x < 226; x += 9 + r() * 12) { c.fillStyle = 'rgba(40,34,28,' + (.12 + r() * .28) + ')'; c.fillRect(x, y + r() * 2, 4 + r() * 9, 3) }
-    const low = c.createLinearGradient(0, 130, 0, 256); low.addColorStop(0, 'rgba(30,20,10,0)'); low.addColorStop(1, 'rgba(30,20,10,.65)')
-    c.fillStyle = low; c.fillRect(0, 130, 256, 126)
-  }) })
-  // A torn sheet hung from its head: width and length, where its head is, and how far it swings.
-  const hung = (x: number, y: number, wide: number, long: number, lean: number, seed: number, tone: string) => {
-    const g = new T.PlaneGeometry(wide, long, 14, 22), p = g.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) / wide, v = .5 - p.getY(i) / long
-      // Ragged outline: the sides wander in and the foot is torn away on a slant.
-      const px = u * wide * (1 - .35 * noise(v * 7, u > 0 ? 3 : 9, seed) - .2 * v) + lean * v * v * long
-      const py = -v * long * (1 - .4 * v ** 6 * noise(u * 9, 1, seed + 4))
-      const crease = (noise(u * 5, v * 7, seed) - .5) * .016 + (noise(u * 14, v * 18, seed + 1) - .5) * .005
-      // Pinned flat at the head, bellying and curling away lower down.
-      p.setXYZ(i, px, py, T.MathUtils.clamp(crease * Math.min(1, v * 4) - .022 * Math.sin(v * 2.4) + .012 * u * u * v * 4, -.034, .006))
-    }
-    g.computeVertexNormals()
-    add(g, sheetPaint(tone), x, y, .06)
-    rod(o, [x - .012, y - .004, .0645], [x + .012, y + .002, .0715], .0012, steel, 5)
-  }
-  hung(w * .26, -h * .1, .12, .27, -.12, 5, '#968b70')
-  hung(w * .11, -h * .22, .075, .17, .2, 23, '#7a735e')
-  // What has dropped off lies crumpled on the foot of the reveal.
-  for (let i = 0; i < 4; i++) {
-    const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position, size = .022 + r() * .016
-    for (let k = 0; k < p.count; k++) {
-      const x = p.getX(k), y = p.getY(k), z = p.getZ(k), f = .55 + noise(x * 2.4 + i * 5, y * 2.4, z * 2.4) * .9
-      p.setXYZ(k, x * f * size * 1.5, Math.max(-.35, y * f) * size * .7, z * f * .018)
-    }
-    g.computeVertexNormals()
-    add(g, sheetPaint(i % 2 ? '#857b62' : '#686350'), w * (.04 + i * .09), -top + .014 + size * .25, .04)
-  }
+  // Old paper still wired up behind the mesh, and what has dropped from it onto the foot of the reveal.
+  hangingPaper(o, w, h, r, steel, dent)
 
   // The stone jamb: rough courses, long and short, bedded in mortar that feathers out over the wall.
   const edge = -w / 2 - .012, foot = -top - .2, head = top + .2
@@ -116,8 +77,10 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     add(hewnStone(x1 - x0, y1 - y0, z1 - z0, r() * 97, rough), m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
   for (const { y, tall, long } of courses) {
     const split = r() < .35 && long > .13 ? .4 + r() * .25 : 1
-    for (const [from, to] of split < 1 ? [[0, split], [split, 1]] : [[0, 1]])
-      set(edge - to * long, edge - from * long - (from ? .011 : 0), y + .003, y + tall - .003, .022, .092 + r() * .028, tones[Math.floor(r() * 4)])
+    for (const [from, to] of split < 1 ? [[0, split], [split, 1]] : [[0, 1]]) {
+      const stone = set(edge - to * long, edge - from * long - (from ? .011 : 0), y + .003, y + tall - .003, .022, .09 + r() * .022, tones[Math.floor(r() * 4)], 1)
+      outOfSquare(stone.geometry, r() * 97)
+    }
   }
   // How far the stones reach at height y, eased between courses.
   const reach = (y: number) => {
@@ -126,23 +89,27 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     if (k <= 0) return mid[k ? mid.length - 1 : 0][1]
     return T.MathUtils.lerp(mid[k - 1][1], mid[k][1], (y - mid[k - 1][0]) / (mid[k][0] - mid[k - 1][0]))
   }
-  const bed = new T.PlaneGeometry(1, 1, 12, 130), p = bed.attributes.position, uv = bed.attributes.uv
+  const bed = new T.PlaneGeometry(1, 1, 26, 130), p = bed.attributes.position, uv = bed.attributes.uv
+  // The mortar fills the joints to a little behind the stone faces. Its first column is the return beside the
+  // frame, which turns back to the wall so that no slot shows behind the stones.
+  const inner = -w / 2 - .0015
   for (let i = 0; i < p.count; i++) {
-    const u = .5 - p.getX(i), v = p.getY(i) + .5, y = T.MathUtils.lerp(foot - .055, head + .055, v)
+    const column = 26 - i % 27, u = Math.max(0, column - 1) / 25, v = p.getY(i) + .5, y = T.MathUtils.lerp(foot - .055, head + .055, v)
     const ends = Math.min(1, v / .07, (1 - v) / .07)
     const out = (reach(y) + .014 + (noise(y * 23, 2, 8) - .5) * .06 + (noise(y * 80, 5, 8) - .5) * .018) * (.1 + .9 * ends)
-    const x = edge - u * Math.max(.012, out)
-    // Thick under the stones, thinning to a skin at its broken edge.
-    const thick = .004 + .036 * Math.min(1, (1 - u) * 2.6) * ends + (noise(x * 55, y * 55, 4) - .5) * .01 * (1 - u) * ends
-    p.setXYZ(i, x, y, Math.max(.0042, thick))
-    uv.setXY(i, x / .3, y / .3)
+    const x = inner - u * Math.max(.012, out + edge - inner)
+    // Full between the stones, thinning to a skin at its broken edge.
+    const full = .004 + .066 * T.MathUtils.smoothstep((1 - u) * 2.2, 0, 1) * ends
+    const thick = full + ((noise(x * 55, y * 55, 4) - .5) * .012 + (noise(x * 170, y * 170, 6) - .5) * .005) * (1 - u) * ends
+    p.setXYZ(i, x, y, column ? Math.max(.0042, thick) : .0042)
+    uv.setXY(i, (column ? x : x + thick) / .3, y / .3)
   }
   bed.computeVertexNormals()
-  add(bed, stoneSkin('#6e675a', 77), 0, 0, 0)
-  // Grit caught on the ledges of the lower courses.
-  for (const { y, long } of courses.slice(0, 6)) for (let i = 0; i < 7; i++) {
-    const size = .003 + r() * r() * .006
-    add(hewnStone(size * 1.5, size, size, r() * 50), tones[i % 4], edge - r() * long * .9, y + .004, .096 + r() * .008)
+  add(bed, stoneSkin('#7d7565', 77), 0, 0, 0)
+  // Crumbs of mortar and grit caught in the lower joints.
+  for (const { y, long } of courses.slice(1, 7)) for (let i = 0; i < 7; i++) {
+    const size = .004 + r() * r() * .007
+    add(hewnStone(size * 1.5, size, size, r() * 50), tones[i % 4], edge - r() * long * .55, y, .072 + r() * .006)
   }
 
   // A dressed stone head and a heavy sill, weathered as rough as the jamb and built out from the wall.
@@ -151,7 +118,7 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   set(edge + .004, -.008, -top - .098, -top - .003, .004, .146, dressed, .35)
   set(-.004, w / 2 + .034, -top - .104, -top - .006, .004, .139, dressed, .35)
   // Mortar raked back in the sill's one joint.
-  plate(-.006, -top - .054, .066, .02, .08, .124, stoneSkin('#6e675a', 77))
+  plate(-.006, -top - .054, .066, .02, .08, .124, stoneSkin('#7d7565', 77))
 
   // The drain pipe comes out of the wall above and goes back into it below, held by strapped clips.
   const px = w / 2 + .085, pz = .08
@@ -213,6 +180,20 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     const [x, y] = i % 3 ? [side * (w / 2 - .016 + (r() - .5) * .022), (r() - .5) * h * .96] : [(r() - .5) * (w - .08), side * (top - .016 + (r() - .5) * .022)]
     add(hewnStone(size, size * (1 + r()), size * .25, i), i % 5 < 2 ? flake : blister, x, y, .0862)
   }
+}
+
+// Pulls a stone's corners and sides in unevenly, so that no two are the same shape. Inward only: it stays
+// inside the box it was cut for.
+function outOfSquare(g: T.BufferGeometry, seed: number) {
+  g.computeBoundingBox()
+  const size = g.boundingBox!.getSize(new T.Vector3()), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), u = x / size.x, v = y / size.y
+    const across = .02 + .11 * noise(v * 2.3 + seed, u > 0 ? 4 : 11, seed)
+    const up = .02 + .13 * noise(u * 2.6 + seed, v > 0 ? 7 : 15, seed)
+    p.setXY(i, x * (1 - across * Math.min(1, Math.abs(u) * 2) ** 2), y * (1 - up * Math.min(1, Math.abs(v) * 2) ** 2))
+  }
+  g.computeVertexNormals()
 }
 
 // Broken stone, mottled and pitted, drawn once for each tone over one shared relief.

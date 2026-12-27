@@ -13,10 +13,10 @@ function priceLips(g: T.Group, width: number, depth: number, shelves: number, st
   }) }))
   // The lowest shelf sits behind the bottom rail and takes no ticket.
   for (let i = 1; i < shelves - 1; i++) {
-    const y = .575 - i * .111 - .0085
-    box(g, [0, y, depth - .0095], [width - .042, .017, .0015], strip)
+    const y = .575 - i * .111 - .0065
+    box(g, [0, y, depth - .0095], [width - .042, .013, .0015], strip)
     for (let k = 0; k < 2; k++) {
-      const ticket = new T.Mesh(new T.PlaneGeometry(.034, .016), cards[(i + k * 2) % 4])
+      const ticket = new T.Mesh(new T.PlaneGeometry(.034, .0145), cards[(i + k * 2) % 4])
       const x = -width / 2 + .08 + k * .24 + r() * .14
       place(g, ticket, x, y - .0004, depth - .0082).rotation.z = (r() - .5) * .08
     }
@@ -47,7 +47,18 @@ export function cabinetFront(g: T.Group, width: number, height: number, depth: n
   const slot = new T.MeshStandardMaterial({ color: '#2a2418', roughness: .8 })
   // The printed header is pasted to a board that closes the top of the case.
   box(g, [0, height - .092, depth - .004], [width - .04, .172, .009], '#cfc7ac')
-  priceLips(g, width, depth, shelves, alu)
+  // The lip strips are rubbed, yellowed aluminium, brighter than the channels.
+  const lip = new T.MeshStandardMaterial({ roughness: .42, metalness: .35, map: canvasMap(512, 16, c => {
+    const r = random(29)
+    c.fillStyle = '#c9c5b2'; c.fillRect(0, 0, 512, 16)
+    c.fillStyle = '#ffffff90'; c.fillRect(0, 0, 512, 2)
+    c.fillStyle = '#5a4a2860'; c.fillRect(0, 13, 512, 3)
+    for (let i = 0; i < 110; i++) {
+      c.fillStyle = i % 3 ? '#6a562c28' : '#f4f0e040'
+      c.fillRect(r() * 512, 2 + r() * 11, 1 + r() * 6, 1)
+    }
+  }) })
+  priceLips(g, width, depth, shelves, lip)
 
   const sill = .022, rail = .352, head = height - .188
   for (const y of [sill, rail, head]) channel(g, y, width, depth, alu)
@@ -56,8 +67,10 @@ export function cabinetFront(g: T.Group, width: number, height: number, depth: n
   // Finger pulls on the lower panes, one to each.
   for (const [x, z] of [[-.025, depth - .0032], [.025, depth + .0006]]) box(g, [x, .3, z], [.008, .075, .002], alu)
   // A small barrel lock through the front pane.
-  rod(g, [.055, .06, depth - .0006], [.055, .06, depth + .011], .012, '#a8883c', 14)
-  box(g, [.055, .06, depth + .0113], [.002, .012, .001], slot)
+  const brass = new T.MeshStandardMaterial({ color: '#c2a45c', metalness: .5, roughness: .34 })
+  rod(g, [.055, .06, depth - .0006], [.055, .06, depth + .006], .009, brass, 18)
+  rod(g, [.055, .06, depth + .006], [.055, .06, depth + .0085], .0055, brass, 18)
+  box(g, [.055, .06, depth + .0088], [.0014, .007, .0006], slot)
 
   // Bright aluminium angle down the front corners and over the top, held with a screw at each end.
   for (const x of [-width / 2, width / 2]) {

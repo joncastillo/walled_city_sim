@@ -78,7 +78,7 @@ export function cockle(height: number, seed: number) {
 }
 
 /** Swaps a flat sheet's plane for one with cockled paper and a lifted corner or two, and shades it. */
-export function loosen(mesh: T.Mesh, seed: number, curl = .014) {
+export function loosen(mesh: T.Mesh, seed: number, curl = .014, contact = false) {
   const { width, height } = (mesh.geometry as T.PlaneGeometry).parameters, r = random(seed)
   const side = r() < .5 ? -1 : 1, up = r() < .3 ? 1 : -1, phase = r() * 6
   const geometry = new T.PlaneGeometry(width, height, 14, 18), at = geometry.attributes.position
@@ -92,6 +92,106 @@ export function loosen(mesh: T.Mesh, seed: number, curl = .014) {
   mesh.geometry.dispose()
   mesh.geometry = geometry
   sheetShadow(mesh, width, height)
+  if (!contact) return
+  // Pasted paper touches the wall: the shade is a hairline there and widens only where the sheet has lifted.
+  const shade = mesh.children[mesh.children.length - 1] as T.Mesh, cast = geometry.clone(), to = cast.attributes.position
+  for (let i = 0; i < to.count; i++) {
+    const high = at.getZ(i)
+    to.setXYZ(i, to.getX(i) + .0008 + high * .5, to.getY(i) - .0012 - high * .8, high - .0003)
+  }
+  shade.geometry.dispose()
+  shade.geometry = cast
+  shade.position.set(0, 0, 0)
+}
+
+// Height of a loosened sheet's paper at a point of its own plane; points past an edge take the edge's height.
+function heightAt(sheet: T.Mesh, x: number, y: number) {
+  const { parameters: { width, height, widthSegments: across, heightSegments: down }, attributes } = sheet.geometry as T.PlaneGeometry
+  const u = T.MathUtils.clamp(x / width + .5, 0, 1) * across, v = T.MathUtils.clamp(.5 - y / height, 0, 1) * down
+  const i = Math.min(across - 1, Math.floor(u)), j = Math.min(down - 1, Math.floor(v))
+  const z = (a: number, b: number) => attributes.position.getZ(b * (across + 1) + a)
+  return T.MathUtils.lerp(T.MathUtils.lerp(z(i, j), z(i + 1, j), u - i), T.MathUtils.lerp(z(i, j + 1), z(i + 1, j + 1), u - i), v - j)
+}
+
+/** Whether a point of one sheet's plane falls on another sheet on the same wall, or within 'margin' of it. */
+function covers(over: T.Mesh, sheet: T.Mesh, point: T.Vector3, margin = 0) {
+  const { width, height } = (over.geometry as T.PlaneGeometry).parameters
+  over.updateMatrix()
+  sheet.updateMatrix()
+  const p = point.clone().applyMatrix4(sheet.matrix).applyMatrix4(over.matrix.clone().invert())
+  return Math.abs(p.x) < width / 2 + margin && Math.abs(p.y) < height / 2 + margin ? p : null
+}
+
+/** Presses a loosened sheet down over the ones pasted before it, so it rides on their paper and never cuts through.
+ *  Both face out of the same wall. */
+export function layOver(sheet: T.Mesh, below: T.Mesh[], gap = .0009) {
+  const shades = sheet.children.map(child => (child as T.Mesh).geometry).filter(g => g.attributes.position.count === sheet.geometry.attributes.position.count)
+  const at = sheet.geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    let rise = 0
+    for (const under of below) {
+      const p = covers(under, sheet, new T.Vector3().fromBufferAttribute(at as T.BufferAttribute, i), .02)
+      if (p) rise = Math.max(rise, heightAt(under, p.x, p.y) + gap - p.z)
+    }
+    at.setZ(i, at.getZ(i) + rise)
+    for (const shade of shades) shade.attributes.position.setZ(i, shade.attributes.position.getZ(i) + rise)
+  }
+  sheet.geometry.computeVertexNormals()
+}
+
+/** A top corner that has let go: cut from the sheet along a crease and folded forward, so its plain back shows.
+ *  'side' is -1 for the left corner, 1 for the right. Skipped when a later sheet is pasted over that corner. */
+export function turnCorner(sheet: T.Mesh, side: number, size: number, back: string, over: T.Mesh[] = []) {
+  const { width, height } = (sheet.geometry as T.PlaneGeometry).parameters
+  // The torn outline sits a little inside the plane, so the fold starts there.
+  const cx = side * (width / 2 - .007), cy = height / 2 - .007
+  if (over.some(other => covers(other, sheet, new T.Vector3(cx - side * size / 2, cy - size / 2, 0), .012))) return
+  const top = new T.Vector2(cx - side * size, cy), foot = new T.Vector2(cx, cy - size * 1.25)
+  const crease = foot.clone().sub(top).normalize()
+  const corner = new T.Vector2(cx, cy).sub(top)
+  const tip = crease.clone().multiplyScalar(2 * corner.dot(crease)).sub(corner).add(top)
+
+  const map = (sheet.material as T.MeshStandardMaterial).map!, canvas = map.image as HTMLCanvasElement
+  const c = canvas.getContext('2d')!
+  c.save()
+  // The canvas keeps whatever scale its painter left on it.
+  c.setTransform(1, 0, 0, 1, 0, 0)
+  c.globalCompositeOperation = 'destination-out'
+  c.fillStyle = '#000'
+  c.beginPath()
+  for (const [x, y] of [[top.x, top.y], [top.x, height], [side * width, height], [side * width, foot.y], [foot.x, foot.y]])
+    c.lineTo((x / width + .5) * canvas.width, (.5 - y / height) * canvas.height)
+  c.fill()
+  c.restore()
+  map.needsUpdate = true
+
+  // Rows from the crease to the tip, each standing a little further off, so the fold is a curve and not a plate.
+  const flap = (lift: number, shift: number, material: T.Material) => {
+    const rows = 6, points: number[] = [], index: number[] = []
+    for (let k = 0; k <= rows; k++) {
+      const t = k / rows
+      for (const end of [top, foot]) {
+        // The free edge runs a little ragged.
+        const ragged = k && k < rows ? .0012 * Math.sin(k * 2.7 + end.y * 900) : 0
+        const x = T.MathUtils.lerp(end.x, tip.x, t) + ragged + shift * t, y = T.MathUtils.lerp(end.y, tip.y, t) - shift * t * 1.6
+        points.push(x, y, heightAt(sheet, x, y) + .0004 + lift * t * t)
+      }
+    }
+    for (let k = 0; k < rows; k++) {
+      const a = k * 2
+      if (side > 0) index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+      else index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+    }
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    geometry.setIndex(index)
+    geometry.computeVertexNormals()
+    const mesh = new T.Mesh(geometry, material)
+    mesh.raycast = () => {}
+    sheet.add(mesh)
+  }
+  flap(.0006, .005, under)
+  flap(.009, 0, new T.MeshLambertMaterial({ color: new T.Color(back).lerp(new T.Color('#b5a888'), .45), side: T.DoubleSide }))
 }
 
 // A sheet brushed onto a wall with paste. Width and height in metres, front on +Z.

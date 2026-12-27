@@ -5,7 +5,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { glossy } from '../../../materials/shop-reflection'
+import { glossy, laneReflection } from '../../../materials/shop-reflection'
 import { frameBrass, mouldedFrame } from './frame'
 import { knotTassel, silkCord } from './tassel'
 import fukPicture from './fuk.webp?url'
@@ -440,8 +440,10 @@ export function jossShelf() {
 // bottom of the glass and one wiped smear.
 let age: T.MeshStandardMaterial | undefined
 function glassGrime() {
-  return age ??= new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, map: canvasMap(256, 344, c => {
+  return age ??= new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, map: canvasMap(512, 688, c => {
     const r = random(1989)
+    // Drawn on a 256 by 344 sheet at twice the size, so the small freckles stay round.
+    c.scale(2, 2)
     for (const [x, y, dx, dy, reach, tone] of [[0, 0, 1, 0, 30, '74'], [256, 0, -1, 0, 24, '60'], [0, 0, 0, 1, 26, '48'], [0, 344, 0, -1, 64, '90']] as const) {
       const fade = c.createLinearGradient(x, y, x + dx * reach, y + dy * reach)
       fade.addColorStop(0, '#6a4618' + tone)
@@ -449,12 +451,34 @@ function glassGrime() {
       c.fillStyle = fade
       c.fillRect(0, 0, 256, 344)
     }
-    for (let i = 0; i < 110; i++) {
-      c.fillStyle = i % 3 ? '#7a481c58' : '#4a2a1070'
-      c.beginPath()
-      c.arc(r() * 256, 344 - r() ** 1.7 * 344, .4 + r() ** 3 * 4, 0, 6.3)
-      c.fill()
+    // Foxing: soft-edged freckles of unlike size, most with smaller ones bred round them, thickest towards the foot.
+    for (let i = 0; i < 46; i++) {
+      const x = r() * 256, y = 344 - r() ** 1.7 * 344, big = .5 + r() ** 4 * 3.4
+      for (let k = 0; k < 1 + i % 6; k++) {
+        const px = x + (k ? (r() - .5) * 18 : 0), py = y + (k ? (r() - .5) * 18 : 0), reach = k ? .4 + r() * .9 : big
+        const spot = c.createRadialGradient(px, py, 0, px, py, reach)
+        spot.addColorStop(0, '#6a3c14a0')
+        spot.addColorStop(.6, '#7a481c60')
+        spot.addColorStop(1, '#7a481c00')
+        c.fillStyle = spot
+        c.fillRect(px - reach, py - reach, reach * 2, reach * 2)
+      }
     }
+    // Damp once got in at one lower corner and dried to a ragged tide line.
+    c.beginPath()
+    c.moveTo(0, 262)
+    for (let i = 1; i <= 24; i++) {
+      const a = i / 24 * Math.PI / 2, reach = 1 + (r() - .5) * .14
+      c.lineTo(Math.sin(a) * 104 * reach, 344 - Math.cos(a) * 82 * reach)
+    }
+    c.filter = 'blur(1.5px)'
+    c.strokeStyle = '#7a4a1830'
+    c.lineWidth = 2.6
+    c.stroke()
+    c.lineTo(0, 344)
+    c.fillStyle = '#8a5a2420'
+    c.fill()
+    c.filter = 'none'
     for (let i = 0; i < 900; i++) {
       c.fillStyle = '#b8a88834'
       c.fillRect(r() * 256, 344 - r() ** 3 * 46, 1 + r(), 1)
@@ -471,42 +495,88 @@ function glassGrime() {
   }) })
 }
 
+// The pane: old sheet glass, never quite flat, so what it mirrors bends and slides as a walker passes. It only adds
+// light, and leaves the card as it is where it mirrors nothing bright.
+let glazing: { shape: T.BufferGeometry, skin: T.Material } | undefined
+function sheetGlass(w: number, h: number) {
+  if (!glazing) {
+    const shape = new T.PlaneGeometry(w, h, 16, 20), at = shape.attributes.position, normal = shape.attributes.normal
+    const n = new T.Vector3()
+    for (let i = 0; i < at.count; i++) {
+      const u = at.getX(i) / w, v = at.getY(i) / h
+      n.set(.09 * Math.sin(v * 11 + u * 4) + .16 * u, .07 * Math.sin(u * 9 - v * 6) + .16 * v, 1).normalize()
+      normal.setXYZ(i, n.x, n.y, n.z)
+    }
+    glazing = { shape, skin: new T.MeshPhongMaterial({ color: '#000000', specular: '#2c2c28', shininess: 260,
+      envMap: laneReflection(), combine: T.AddOperation, reflectivity: .2, transparent: true,
+      blending: T.AdditiveBlending, depthWrite: false }) }
+  }
+  return new T.Mesh(glazing.shape, glazing.skin)
+}
+
+// The tooth of cheap card stock, for the light to catch.
+let tooth: T.Texture | undefined
+function paperTooth() {
+  return tooth ??= canvasMap(256, 344, c => {
+    const r = random(389)
+    c.fillStyle = '#808080'
+    c.fillRect(0, 0, 256, 344)
+    for (let i = 0; i < 7000; i++) {
+      c.fillStyle = i % 2 ? '#b0b0b050' : '#50505050'
+      c.fillRect(r() * 256, r() * 344, 1 + r() * 4, 1 + r())
+    }
+  })
+}
+
 // A framed calendar card for a family's safety: dark moulded wood with a beaded brass edge, the card behind a pane,
 // hung by a cord from a brass eye with a red knot and tassel below. The origin is the middle of the card; the eye is
-// centred `h / 2 + .046` above it.
+// centred `h / 2 + .046` above it. It hangs a little out of level about that eye, and the tassel hangs plumb.
 export function blessingCard() {
-  const g = new T.Group(), w = .172, h = .232
-  const card = new T.Mesh(sheet(w + .008, h + .008, 5, () => 0), printed(blessingPicture, .7))
-  g.add(card)
-  g.add(mouldedFrame(w, h))
+  const g = new T.Group(), w = .172, h = .232, top = h / 2 + .02, eye = top + .026, tilt = -.022
+  // Everything swings about the hanging eye; the parts keep the card's own coordinates.
+  const swing = new T.Group(), hung = new T.Group()
+  swing.position.y = eye
+  swing.rotation.z = tilt
+  hung.position.y = -eye
+  swing.add(hung)
+  g.add(swing)
+  const stock = printed(blessingPicture, .7)
+  stock.bumpMap = paperTooth()
+  stock.bumpScale = .5
+  // The card has cockled in the damp: it bellies forward in waves, and stays flat where the frame pinches it.
+  hung.add(new T.Mesh(sheet(w + .008, h + .008, 5,
+    (u, v) => .0018 * Math.max(0, 1 - 4 * u * u) * Math.max(0, 1 - 4 * v * v) * (1 + Math.sin(v * 13 + u * 5))), stock))
+  hung.add(mouldedFrame(w, h))
   const grime = new T.Mesh(new T.PlaneGeometry(w, h), glassGrime())
-  grime.position.z = .0058
-  g.add(grime)
-  const pane = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshPhongMaterial({ color: '#c8d8d4', transparent: true, opacity: .07,
-    depthWrite: false, shininess: 120, specular: 0x777777 }))
-  pane.position.z = .0065
-  g.add(pane)
+  grime.position.z = .0064
+  hung.add(grime)
+  const pane = sheetGlass(w, h)
+  pane.position.z = .0069
+  hung.add(pane)
   const brass = frameBrass()
   // Brass pins at the mitres.
-  for (const x of [-1, 1]) for (const y of [-1, 1]) rod(g, [x * (w / 2 + .013), y * (h / 2 + .013), .01], [x * (w / 2 + .013), y * (h / 2 + .013), .0165], .0028, brass, 8)
-  const top = h / 2 + .02
+  for (const x of [-1, 1]) for (const y of [-1, 1]) rod(hung, [x * (w / 2 + .013), y * (h / 2 + .013), .01], [x * (w / 2 + .013), y * (h / 2 + .013), .0165], .0028, brass, 8)
   const ring = (radius: number, y: number, x = 0, z = 0) => {
-    const m = new T.Mesh(new T.TorusGeometry(radius, .0012, 6, 14), brass)
+    const m = new T.Mesh(new T.TorusGeometry(radius, .0012, 8, 24), brass)
     m.position.set(x, y, z)
-    g.add(m)
+    hung.add(m)
   }
   // A cord knotted through two screw eyes in the top rail, drawn up to the hanging eye.
   for (const x of [-.066, .066]) {
-    rod(g, [x, top - .004, 0], [x, top + .002, 0], .0013, brass, 6)
+    rod(hung, [x, top - .004, 0], [x, top + .002, 0], .0013, brass, 6)
     ring(.0036, top + .0045, x)
-    g.add(silkCord([[x, top + .0065, 0], [x / 2, top + .0132, 0], [0, top + .021, 0]], .0012))
-    // The knotted end hangs short of the frame.
-    g.add(silkCord([[x, top + .007, 0], [x * 1.06, top + .004, .003], [x * 1.09, top - .004, .006]], .0008))
+    hung.add(silkCord([[x, top + .0065, 0], [x / 2, top + .0132, 0], [0, top + .021, 0]], .0012))
+    // The knotted end sticks out over the front of the rail, clear of the wood.
+    hung.add(silkCord([[x, top + .0065, 0], [x * 1.07, top + .0056, .006], [x * 1.11, top + .0022, .013]], .0008))
   }
-  ring(.006, top + .026)
+  ring(.006, eye)
+  // A third screw eye under the bottom rail carries the knot.
+  rod(hung, [0, -top + .003, .002], [0, -top - .003, .002], .0013, brass, 6)
+  ring(.0036, -top - .0062, 0, .002)
   const tassel = knotTassel(brass)
-  tassel.position.set(0, -top + .002, .006)
-  g.add(tassel)
+  tassel.position.set(0, -top - .0082, .002)
+  tassel.rotation.z = -tilt
+  hung.add(tassel)
   return g
 }
 

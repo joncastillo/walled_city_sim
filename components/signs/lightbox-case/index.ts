@@ -46,9 +46,48 @@ function trueScale(geometry: T.BufferGeometry, x: number, y: number, z: number) 
   }
 }
 
+type Add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => T.Mesh
+
+// The folded cheeks and back upstand that carry the hood off the top of the frame, riveted over.
+function closedHood(add: Add, steel: T.Material, side: number, y: number, depth: number) {
+  // The hood's underside at a distance z out from the back, a hair inside its thickness.
+  const half = (depth + .045) / 2, slope = .22
+  const under = (z: number) => y + .028 - (z - half) * Math.tan(slope) - .006 / Math.cos(slope) + .0006
+  const foot = y + rimRise, front = depth + .006
+  const profile = new T.Shape([[.002, foot], [front, foot], [front, under(front)], [.002, under(.002)]]
+    .map(([z, up]) => new T.Vector2(z, up)))
+  for (const s of [-1, 1]) {
+    const cheek = new T.ExtrudeGeometry(profile, { depth: .0025, bevelEnabled: false }).rotateY(-Math.PI / 2)
+    trueScale(cheek, 0, 0, 0)
+    add(cheek, steel, s * side + .00125, 0, 0)
+  }
+  const upstand = new T.BoxGeometry(side * 2 - .0029, under(.0035) - foot, .0025)
+  trueScale(upstand, 0, 0, 0)
+  add(upstand, steel, 0, (under(.0035) + foot) / 2, .0033)
+}
+
+// How far above the middle of the top rail its upper face lies, less the hair that beds a part into it.
+const rimRise = .0105
+
+// The mitre joint at each corner of the frame, and slotted pan-head screws, each in its own weep of rust.
+function frameJoints(add: Add, rust: T.Material, x: number, y: number, height: number, front: number) {
+  const dark = new T.MeshStandardMaterial({ color: '#1d150f', roughness: .85, metalness: .2 })
+  const head = new T.MeshStandardMaterial({ color: '#8a7a62', roughness: .42, metalness: .65 })
+  const r = random(58)
+  for (const sx of [-1, 1]) for (const sy of [-1, 1])
+    add(new T.BoxGeometry(.024, .0011, .0006), dark, sx * x, sy * y, front + .0001).rotation.z = sx * sy * Math.PI / 4
+  for (const s of [-1, 1]) for (const at of [-.42, -.14, .14, .42]) {
+    const px = s * x, py = at * height + (r() - .5) * .012
+    add(new T.CircleGeometry(.0082, 12), rust, px, py, front + .00015).scale.y = 1.25
+    add(new T.CylinderGeometry(.0048, .0056, .0026, 14).rotateX(Math.PI / 2), head, px, py, front + .0013)
+    add(new T.BoxGeometry(.0078, .0012, .0006), dark, px, py, front + .0027).rotation.z = r() * Math.PI
+  }
+}
+
 // The sheet-steel case round a lit wall sign: a rolled frame proud of the face, a sloped rain hood,
 // screws and a power lead. The sign face is the caller's. Origin at the back middle, facing +Z.
-// `worn` paints the steel with old chipped paint and holds the face in with a screwed bead. `lead` replaces
+// `worn` paints the steel with old chipped paint, holds the face in with a screwed bead, closes the hood
+// and shows the frame's joints and slotted screws. `lead` replaces
 // the usual run of the power lead where the wall behind asks for another.
 export function lightboxCase(o: T.Object3D, width: number, height: number, depth: number,
   { worn = false, lead }: { worn?: boolean, lead?: Lead } = {}) {
@@ -72,7 +111,8 @@ export function lightboxCase(o: T.Object3D, width: number, height: number, depth
   for (const s of [-1, 1]) {
     bar(rim, height + rim * 2 - .012, depth + .012, s * x, 0, (depth + .012) / 2)
     bar(width + rim * 2 - .012, rim, depth + .012, 0, s * y, (depth + .012) / 2)
-    for (const at of [-.42, 0, .42]) add(new T.SphereGeometry(.0055, 10, 8), rust, s * x, at * height, depth + .012).scale.z = .6
+    if (!worn) for (const at of [-.42, 0, .42])
+      add(new T.SphereGeometry(.0055, 10, 8), rust, s * x, at * height, depth + .012).scale.z = .6
   }
   bar(width + .09, .012, depth + .045, 0, y + .028, (depth + .045) / 2).rotation.x = .22
   if (worn) {
@@ -87,6 +127,8 @@ export function lightboxCase(o: T.Object3D, width: number, height: number, depth
     // The hood's turned-down front lip, which throws the rain clear of the face.
     const hood = depth + .045
     bar(width + .09, .016, .004, 0, y + .028 - Math.sin(.22) * hood / 2 - .006, hood / 2 * (1 + Math.cos(.22)) - .002)
+    closedHood(add, steel, width / 2 + .012, y, depth)
+    frameJoints(add, rust, x, y, height, depth + .012)
   }
   wire(o, lead ?? [[width * .3, y + .02, .012], [width * .36, y + .09, .016], [width * .62, y + .11, .01], [width * .66, y + .2, .006]], .006, '#191714')
 }

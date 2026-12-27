@@ -56,6 +56,9 @@ one folder.
 3. Press **Accept**, or **Send back** with a reason. Send back tells the
    service at once and offers the object to a helper again.
 4. Press **Merge accepted**.
+   The loop tries all accepted patches in one round. If the seam check stops the round,
+   it retries smaller groups. Every patch keeps its own commit with the contributor's
+   nickname and the UTC submission time.
    **Send all conflicted back**, to its right, sends back in one go every
    patch the merge left out because it clashes with newer work or does not
    compile. It is grey when there is none.

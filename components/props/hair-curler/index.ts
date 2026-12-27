@@ -125,64 +125,104 @@ export function hairCurler(colour: string, length = .06, radius = .014) {
 }
 
 let wrap: T.MeshStandardMaterial | undefined
-// Wet hair drawn tight round the barrel, the combed strands running round it.
+// Wet hair drawn tight: the strands run along u, round the barrel or up from the scalp. Its two sides are ragged.
 function woundHair() {
   if (wrap) return wrap
-  const strands = (ground: string, inks: [string, string, string]) => canvasMap(256, 128, c => {
+  const strands = (ground: string, inks: [string, string, string], ragged: boolean) => canvasMap(512, 256, c => {
     const r = random(889)
     c.fillStyle = ground
-    c.fillRect(0, 0, 256, 128)
-    for (let i = 0; i < 1400; i++) {
-      c.fillStyle = i % 9 ? inks[i % 2] : inks[2]
-      const x = r() * 256, y = r() * 128, long = 20 + r() * 90, thick = .5 + r() * 1.1
+    c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 5200; i++) {
+      c.fillStyle = i % 11 ? inks[i % 2] : inks[2]
+      const x = r() * 512, y = r() * 256, long = 30 + r() * 170, thick = .45 + r() * .8
       // Carried over the seam, so no line shows where the wrap meets itself.
-      for (const back of [0, 256]) c.fillRect(x - back, y, long, thick)
+      for (const back of [0, 512]) c.fillRect(x - back, y, long, thick)
     }
-    // The partings between one turn of the section and the next.
+    // Soft partings where one lock lies beside the next, wandering as they go.
     c.fillStyle = inks[1]
-    for (const y of [17, 41, 66, 92, 113]) for (let x = 0; x < 256; x += 8) c.fillRect(x, y + 2.5 * Math.sin(x * Math.PI / 128 + y), 9, 2)
+    for (const y of [46, 101, 148, 207]) for (let x = 0; x < 512; x += 6)
+      c.fillRect(x, y + 4 * Math.sin(x * Math.PI / 128 + y) + 2 * Math.sin(x * Math.PI / 32), 7, 1.6)
+    if (!ragged) return
+    // Fine ends part and stray at both sides, so the roll has no cut edge.
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#000'
+    for (const [edge, inward] of [[0, 1], [256, -1]]) for (let x = 0; x < 512; x += 3) {
+      const deep = 3 + r() ** 2 * 26, wide = 1 + r() * 2.5
+      c.beginPath()
+      c.moveTo(x - wide, edge)
+      c.lineTo(x + (r() - .5) * 8, edge + inward * deep)
+      c.lineTo(x + wide, edge)
+      c.fill()
+    }
   })
-  const map = strands('#21160f', ['#4a3222a0', '#0c0806b0', '#8b6e55a0'])
-  const bumpMap = strands('#808080', ['#c0c0c0a0', '#303030b0', '#f0f0f0a0'])
+  const map = strands('#22160f', ['#4a32227a', '#0f0a0790', '#96745a70'], true)
+  const bumpMap = strands('#808080', ['#b4b4b480', '#48484890', '#e0e0e080'], false)
   bumpMap.colorSpace = T.NoColorSpace
-  wrap = new T.MeshStandardMaterial({ map, bumpMap, bumpScale: .8, roughness: .34 })
+  wrap = new T.MeshStandardMaterial({ map, bumpMap, bumpScale: .7, roughness: .42, alphaTest: .5, side: T.DoubleSide })
   return wrap
 }
 
-const pinPlastic = new T.MeshStandardMaterial({ color: '#d9b7a8', roughness: .35 })
+// The section of hair rising from the scalp, `drop` below the axis, to lie round one side of the barrel.
+function root(side: number, length: number, radius: number, drop: number, phase: number) {
+  const sheet = new T.PlaneGeometry(1, 1, 8, 6)
+  const at = sheet.getAttribute('position') as T.BufferAttribute, uv = sheet.getAttribute('uv') as T.BufferAttribute
+  // It meets the roll a little past its widest, going on round it from there.
+  const turn = 1.45, top = new T.Vector2(Math.cos(turn), Math.sin(turn)).multiplyScalar(radius * 1.06)
+  for (let i = 0; i < at.count; i++) {
+    const s = at.getX(i) * 2, t = at.getY(i) + .5
+    const belly = Math.sin(Math.PI * t)
+    const y = T.MathUtils.lerp(-drop, top.x, t) - belly * radius * .12
+    const z = T.MathUtils.lerp(radius * 1.38, top.y, t ** .6) + belly * .0006 * Math.sin(9 * s + phase)
+    // Gathered narrower at the scalp than where it spreads on the roller.
+    at.setXYZ(i, s * length * (.27 + .07 * t), y, z * side)
+    uv.setXY(i, t * .34 + (side > 0 ? 0 : .5), (s + 1) / 2)
+  }
+  sheet.computeVertexNormals()
+  return sheet
+}
 
-/** A curler with a section of hair wound on it and a pin through, lying along x, centred on the origin. */
-export function setRoller(colour: string, length = .046, radius = .017) {
+const pinPlastic = new T.MeshStandardMaterial({ color: '#b9877c', roughness: .38 })
+
+/**
+ * A curler with a section of hair wound on it and a pin through, lying along x, centred on the origin.
+ * With `drop`, the hair also runs down (-y) to a scalp that far below the axis.
+ */
+export function setRoller(colour: string, length = .046, radius = .017, drop = 0) {
   const g = hairCurler(colour, length, radius)
   const low = tier === 'low', r = random(made * 131)
-  // Thicker in the middle of the wind, tucked in at its edges, leaving the perforated ends bare.
-  const profile = [[.98, -.35], [1.07, -.33], [1.13, -.25], [1.17, -.17], [1.15, -.11], [1.21, 0], [1.16, .09], [1.18, .16], [1.12, .26], [1.06, .33], [.98, .35]]
+  // Thicker in the middle of the wind, thinning to its sides, leaving the perforated ends bare.
+  const profile = [[1.01, -.37], [1.06, -.34], [1.11, -.27], [1.17, -.17], [1.16, -.09], [1.2, 0], [1.17, .09], [1.18, .17], [1.11, .27], [1.06, .34], [1.01, .37]]
     .map(([out, along]) => new T.Vector2(out * radius, along * length))
-  const roll = new T.LatheGeometry(profile, low ? 10 : 20)
-  // Hair never lies quite round or ends in a straight edge. Both sides of the seam move alike.
+  const roll = new T.LatheGeometry(profile, low ? 10 : 32)
+  // Hair never lies quite round. Both sides of the seam move alike.
   const at = roll.getAttribute('position') as T.BufferAttribute, phase = r() * 6.28
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), y = at.getY(i), z = at.getZ(i), a = Math.atan2(x, z)
-    const lump = 1 + .035 * Math.sin(3 * a + phase + y * 190) + .025 * Math.sin(7 * a - phase)
-    at.setXYZ(i, x * lump, y + length * .018 * Math.sin(5 * a + phase) * (Math.abs(y) / (length * .35)), z * lump)
+    const lump = 1 + .03 * Math.sin(3 * a + phase + y * 190) + .015 * Math.sin(7 * a - phase)
+    at.setXYZ(i, x * lump, y + length * .016 * Math.sin(5 * a + phase) * (Math.abs(y) / (length * .37)), z * lump)
   }
   roll.computeVertexNormals()
-  const parts: T.BufferGeometry[] = [roll]
-  // Stray hairs that slipped the comb, lifting off the roll.
-  if (!low) for (let i = 0; i < 4; i++) {
+  const parts: T.BufferGeometry[] = [roll.rotateZ(Math.PI / 2)]
+  if (drop) parts.push(root(1, length, radius, drop, phase), root(-1, length, radius, drop, phase + 2))
+  // Stray hairs that slipped the comb, lifting a little off the roll.
+  if (!low) for (let i = 0; i < 6; i++) {
     const a = r() * 6.28, along = (r() - .5) * length * .55
     const points = [0, 1, 2, 3].map(k => {
-      const turn = a + k * .55, out = radius * (k === 0 ? 1.1 : 1.2 + r() * .16)
-      return new T.Vector3(out * Math.sin(turn), along + k * length * .035 * (i % 2 ? 1 : -1), out * Math.cos(turn))
+      const turn = a + k * .45, out = radius * (k === 0 ? 1.12 : 1.21 + r() * .09)
+      return new T.Vector3(along + k * length * .035 * (i % 2 ? 1 : -1), out * Math.cos(turn), out * Math.sin(turn))
     })
-    parts.push(new T.TubeGeometry(new T.CatmullRomCurve3(points), 8, .00022, 3))
+    const hair = new T.TubeGeometry(new T.CatmullRomCurve3(points), 8, .00016, 3)
+    // One plain strand's colour, clear of the ragged sides of the sheet.
+    const uv = hair.getAttribute('uv') as T.BufferAttribute
+    for (let k = 0; k < uv.count; k++) uv.setY(k, .5)
+    parts.push(hair)
   }
-  g.add(new T.Mesh(joined(parts).rotateZ(Math.PI / 2), woundHair()))
-  // The plastic setting pin that holds it, run through the bare end, with a flat head to draw it out by.
+  g.add(new T.Mesh(joined(parts), woundHair()))
+  // The plastic setting pin, laid across the hair at one end, with a small flat head to draw it out by.
   const pin = joined([
-    new T.CylinderGeometry(.0012, .0005, radius * 3, 6),
-    new T.SphereGeometry(.0028, 8, 6).scale(1, .6, 1).translate(0, radius * 1.5, 0),
-  ]).rotateX(1.15).translate(length * .41, radius * .35, 0)
+    new T.CylinderGeometry(.0011, .0006, radius * 1.3, 6),
+    new T.CylinderGeometry(.0024, .0024, .0012, 10).translate(0, radius * .65, 0),
+  ]).rotateX(Math.PI / 2).rotateY((r() - .5) * .5).translate(length * .33, radius * 1.11, 0)
   g.add(new T.Mesh(pin, pinPlastic))
   return g
 }

@@ -179,20 +179,32 @@ export function bag(g: T.Object3D, x: number, y: number, z: number, radius: numb
   return body
 }
 
-// A woven rattan basket. Base at the origin.
+// A woven rattan basket. Base at the origin. The weavers pass outside one stake and inside the next, turn about,
+// over a solid floor.
 export function basket(radius: number, height: number) {
   const g = new T.Group(), cane = new T.MeshLambertMaterial({ color: '#8a6434' }), dark = new T.MeshLambertMaterial({ color: '#5e4020' })
-  const rings = Math.round(height / .022)
-  for (let i = 0; i <= rings; i++) {
-    const ring = new T.Mesh(new T.TorusGeometry(radius * (.78 + .22 * i / rings), i === rings ? .017 : .009, 5, 30), i % 2 ? cane : dark)
-    ring.rotation.x = Math.PI / 2
-    ring.position.y = .012 + i * height / rings
-    g.add(ring)
+  const rings = Math.round(height / .019), stakes = 22
+  const flare = (up: number) => radius * (.78 + .22 * up)
+  for (let i = 0; i < rings; i++) {
+    const y = .012 + i * height / rings, points: T.Vector3[] = []
+    for (let k = 0; k < stakes * 4; k++) {
+      const a = k / (stakes * 4) * Math.PI * 2, out = flare(i / rings) + .009 * Math.cos(a * stakes / 2) * (i % 2 ? 1 : -1)
+      points.push(new T.Vector3(Math.cos(a) * out, y + .0012 * Math.sin(a * 3 + i), Math.sin(a) * out))
+    }
+    const weaver = new T.TubeGeometry(new T.CatmullRomCurve3(points, true), stakes * 3, .0088, 4, true)
+    g.add(new T.Mesh(weaver, i % 5 === 2 || i % 7 === 0 ? dark : cane))
   }
-  for (let i = 0; i < 22; i++) {
-    const a = i / 22 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
-    rod(g, [c * radius * .78, 0, s * radius * .78], [c * radius * 1.01, height, s * radius * 1.01], .007, cane, 5)
+  const rim = new T.Mesh(new T.TorusGeometry(radius, .017, 8, 40), dark)
+  rim.rotation.x = Math.PI / 2
+  rim.position.y = height + .006
+  g.add(rim)
+  for (let i = 0; i < stakes; i++) {
+    const a = i / stakes * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
+    rod(g, [c * flare(0), 0, s * flare(0)], [c * flare(1), height, s * flare(1)], .007, cane, 5)
   }
+  const floor = new T.Mesh(new T.CylinderGeometry(radius * .76, radius * .76, .01, 32), dark)
+  floor.position.y = .006
+  g.add(floor)
   return g
 }
 

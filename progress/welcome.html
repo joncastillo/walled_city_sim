@@ -15,18 +15,12 @@
   <!-- The backdrop was painted with P-H3-Image through tools-project/textures/h3.py on a plain dark grey canvas, seed 27:
        an alley of the Walled City seen from below, with cloth banners, signboards, cables and washing. -->
   <body class="banners bg-ink text-ivory antialiased">
-    <header class="border-b border-line">
-      <div class="mx-auto flex max-w-[920px] items-center gap-3 px-4 py-4 sm:px-8">
-        <span class="font-serif text-lg sm:text-2xl">The City of Darkness</span>
-        <!-- Signing in happens on Your contributions. A signed-in person's picture shows here. See home.js. -->
-        <a id="me" href="/progress/contributions.html" class="link ml-auto inline-flex items-center gap-2 text-sm">Sign in</a>
-        <a href="/play" class="plate plate-small" style="--paint:#b3261e;--at:260px"><b>Enter</b></a>
-      </div>
-    </header>
+    <header data-site-header data-site-home></header>
+    <script type="module" src="./site-header.js"></script>
     <main class="mx-auto max-w-[920px] px-4 pt-6 pb-16 sm:px-8">
-      <section class="rounded-2xl border border-line bg-black/75 p-5 text-center backdrop-blur-sm sm:p-6">
-        <div class="eyebrow text-muted">Currently building</div>
-        <h1 class="mt-1">The City of Darkness</h1>
+      <div class="rounded-2xl border border-line bg-black/55 p-3 text-center backdrop-blur-sm sm:p-6">
+        <section class="rounded-xl border border-line bg-black/75 p-4 sm:p-6" aria-labelledby="city-title">
+        <h1 id="city-title" class="mt-1">The City of Darkness</h1>
         <p class="max-w-none">
           This is a digital version of Kowloon Walled City, long known as the City of Darkness.
           It's built with Claude, ChatGPT and contributions from people who share their time, AI tokens and computing power.
@@ -38,14 +32,13 @@
         </p>
         <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <a href="/play" class="plate items-center text-center" style="--paint:#b3261e;--at:60px"><span lang="zh-Hant">&#20837;&#22478;</span><b>Enter the City of Darkness</b></a>
-          <a href="/progress/" class="plate items-center text-center" style="--paint:#1d5a43;--at:330px"><span lang="zh-Hant">&#36914;&#24230;</span><b>See the progress</b></a>
         </div>
 
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
           <a id="walk" href="/play" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">Explore the current version &gt;
             <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp" loop muted playsinline preload="none" class="aspect-video w-full rounded-lg bg-ink object-cover" aria-label="A first-person walk through the game: the alley, the shops, the salon, the clinic and the home next door"></video></a>
-          <a href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/README.md" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">How it is built &gt;
-            <img src="https://joncastillo.dev/previews/kowloon-how-it-is-built.webp" alt="Reconstruction guide comparing the traced outline of Kwong Wing with the earlier model" loading="lazy" class="aspect-video w-full rounded-lg bg-ink object-cover" /></a>
+          <a href="/development_log#developer-notes/2026-12-27" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">How it is built &gt;
+            <img src="./reconstruction-study.webp" alt="Illustration of a Kowloon tenement scale model and drawings on a workbench" loading="lazy" class="aspect-video w-full rounded-lg bg-ink object-cover" /></a>
         </div>
 
   <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-7">
@@ -64,9 +57,12 @@
         </svg>
   </a>
       </div>
+        </section>
+        <section class="mt-4 rounded-xl border border-line bg-black/75 p-4 sm:p-6" aria-labelledby="contribute-title">
+        <h2 id="contribute-title" class="m-0 font-serif text-2xl">Help recreate Kowloon Walled City as it stood in 1989</h2>
         <!-- The ways to help. Each plate explains itself in a note that shows while the pointer is over it or it has
              keyboard focus. Tokens are given from Your contributions. A report and a photo open a popup here. -->
-        <p class="mx-auto mt-5 text-sm">
+        <p class="mx-auto mt-3 text-sm">
           Take a walk first. If something looks wrong, tell us. A single correction or historical photo helps.
           If you'd like to lend spare AI tokens, <a class="link underline" href="/progress/how-to-help.html">see how it works</a>
           before deciding. You can pick one task, set a weekly limit, and pause or stop the helper yourself.
@@ -93,6 +89,7 @@
             <p id="tip-give" role="tooltip">Servers and AI models cost money every month. Any amount helps.</p>
           </div>
         </div>
+        </section>
 
         <div class="credits">
         <span>Made possible by</span>
@@ -106,7 +103,21 @@
         <a href="https://www.blender.org/" title="Blender" aria-label="Blender" target="_blank" rel="noopener"><svg viewBox="0 0 128 128" aria-hidden="true"><path d="M66.332 70.032c.24-4.242 2.327-7.987 5.485-10.634 3.094-2.602 7.248-4.193 11.809-4.193 4.537 0 8.69 1.59 11.78 4.193 3.163 2.647 5.237 6.392 5.485 10.634.24 4.35-1.523 8.41-4.605 11.417-3.158 3.05-7.627 4.977-12.66 4.977-5.037 0-9.526-1.915-12.664-4.977-3.094-3.006-4.853-7.044-4.606-11.397zm0 0" fill="#235785"/><path d="M39.245 79.002c.028 1.66.564 4.89 1.36 7.404 1.682 5.336 4.537 10.273 8.49 14.599 4.062 4.465 9.074 8.055 14.85 10.61 6.073 2.67 12.665 4.037 19.505 4.037 6.84-.009 13.432-1.4 19.504-4.102 5.776-2.582 10.79-6.168 14.85-10.657 3.974-4.374 6.82-9.307 8.491-14.647a37 37 0 001.595-8.163c.208-2.69.12-5.405-.263-8.12a37.535 37.535 0 00-5.417-14.714c-2.574-4.15-5.916-7.76-9.89-10.813l.012-.004-39.955-30.506c-.036-.028-.068-.056-.104-.08-2.619-2.002-7.044-1.994-9.91.008-2.914 2.031-3.25 5.385-.656 7.496l-.012.008 16.682 13.484-50.789.051h-.068c-4.197.004-8.239 2.739-9.03 6.213-.82 3.521 2.035 6.46 6.412 6.46l-.008.016 25.736-.048L4.58 82.524c-.056.044-.12.088-.176.132C.069 85.95-1.33 91.446 1.4 94.9c2.778 3.522 8.666 3.546 13.047.02L39.505 74.51s-.368 2.758-.336 4.397zm64.56 9.219c-5.168 5.228-12.416 8.21-20.227 8.21-7.831.012-15.079-2.918-20.248-8.142-2.526-2.559-4.377-5.473-5.528-8.591a22.202 22.202 0 01-1.271-9.602 22.446 22.446 0 012.778-9.039c1.507-2.714 3.59-5.18 6.14-7.267 5.033-4.058 11.42-6.28 18.1-6.28 6.709-.008 13.097 2.174 18.13 6.236 2.55 2.075 4.625 4.529 6.14 7.243a22.302 22.302 0 012.774 9.043 22.313 22.313 0 01-1.271 9.598c-1.147 3.142-3.002 6.056-5.533 8.615zm0 0" fill="#e87500"/></svg></a>
         <a href="https://www.pruna.ai/" title="Pruna AI, maker of P-H3-Image" aria-label="Pruna AI, maker of P-H3-Image" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.59.467C6.08.234 7.737.335 9.156.934c.784.33 1.496.817 2.06 1.475V2.3a.964.964 0 01.282-.705c.474-.484 1.076-.701 1.752-.602v.001c.26.038.617.15.806.519.08.156.101.31.107.419.006.108-.001.215-.008.295v.002c-.072.849-.209 1.692-.409 2.52 4.28.711 7.336 4.085 7.77 8.392.146.092.273.215.383.395.23.378.261.83.125 1.213a1.317 1.317 0 01-.56.689c-.342 2.261-1.323 4.169-2.944 5.694l-.35.314a9.272 9.272 0 01-5.363 2.19c-5.062.345-9.323-3.21-10.035-8.153-.015-.008-.03-.015-.044-.024-.534-.332-.756-.907-.65-1.445.076-.383.312-.723.66-.932.264-2.336 1.218-4.323 2.855-5.942a9.833 9.833 0 01-.655-.526l-.233-.211c-.11-.103-.317-.333-.323-.668a.775.775 0 01.079-.36c-.38-1.248-.582-2.498-.712-3.792a2.72 2.72 0 01-.016-.369c0-.165.059-.29.105-.365L3.843.84l.006-.008c.1-.149.231-.222.317-.257h.001a2 2 0 01.422-.107z" fill="#fff"></path><path d="M3.486 14.123c0-4.555 3.852-8.248 8.604-8.248 4.752 0 8.604 3.693 8.604 8.248s-3.852 8.248-8.604 8.248c-4.752 0-8.604-3.693-8.604-8.248z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-0-_R_0_)"></path><path d="M9.841 21.61c3.93 0 7.115-3.89 7.115-8.69 0-2.736-1.036-5.177-2.655-6.77 3.682.934 6.397 4.15 6.397 7.973 0 4.556-3.852 8.247-8.604 8.247a8.845 8.845 0 01-4.428-1.174 5.945 5.945 0 002.175.414z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-1-_R_0_)"></path><path d="M5.289 1.896c1.036.913 2.062 1.83 2.999 2.845a.017.017 0 010 .02l-.006.004a2.495 2.495 0 01-.565.121c-.162.014-.405.094-.125.279-.36.208.734.435.832.457.247.053.498.082.753.085.223.253.435.515.636.787a.03.03 0 01.003.024.026.026 0 01-.017.018A3.685 3.685 0 017.212 6.4c-.87-.37-1.313-1.131-1.534-2.01a14.735 14.735 0 01-.404-2.487c-.001-.015.003-.017.015-.007z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-2-_R_0_)"></path><path d="M5.525 1.803c1.175-.052 2.466.104 3.48.713.24.345.429.753.565 1.225.155.534.128 1.04-.078 1.52l-.459-.42a.07.07 0 01-.02-.067 2.02 2.02 0 00-.01-.924c-.028-.114-.083-.255-.226-.138a.063.063 0 00-.013.017.062.062 0 00-.005.021 2.252 2.252 0 01-.159.627c0 .003-.005.006-.005.006-.003.003-.008.005-.013.004a.018.018 0 01-.008-.004l-3.056-2.56c-.015-.012-.013-.02.007-.02z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-3-_R_0_)"></path><path d="M9.004 2.516c.899.515 1.576 1.322 1.794 2.324.11.502-.01.951-.358 1.35a.022.022 0 01-.015.008l-.009-.001-.008-.005-.918-.93c.207-.48.233-.987.078-1.521a4.102 4.102 0 00-.565-1.225zM7.59 5.165c.367.123.738.136 1.113.04a.038.038 0 01.02 0 .03.03 0 01.018.01l.434.493a3.788 3.788 0 01-.754-.086c-.098-.022-1.193-.249-.831-.457z" fill="#69A45C"></path><path d="M6.418 13.681a2.41 2.41 0 012.412-2.406 2.409 2.409 0 012.413 2.406 2.409 2.409 0 01-2.413 2.406 2.409 2.409 0 01-2.412-2.406zM12.674 13.681a2.41 2.41 0 012.412-2.406 2.41 2.41 0 012.414 2.406 2.41 2.41 0 01-2.414 2.406 2.409 2.409 0 01-2.412-2.406z" fill="#fff"></path><path d="M13.346 17.24c-.017.665-.621 1.331-1.342 1.331-.731 0-1.342-.665-1.342-1.383l.002-.036c.043-.012.135-.01.304.023.075.014.163.033.258.055.29.064.654.148 1 .148.359 0 .663-.058.877-.099a6.21 6.21 0 01.152-.027.94.94 0 01.09-.011z" fill="#FF94FB"></path><path clip-rule="evenodd" d="M10.784 16.896c.063.004.14.014.23.031.08.015.172.035.269.057h-.002c.295.067.633.141.945.141.333 0 .617-.053.83-.093a6 6 0 01.158-.029h.002c.038-.006.08-.011.116-.014l.273-.015-.007.273c-.01.405-.198.796-.479 1.084-.282.29-.675.492-1.115.492-.881 0-1.593-.789-1.594-1.635 0-.03.003-.054.003-.059l.016-.177.173-.045a.597.597 0 01.182-.011zm.159.53c.113.49.56.893 1.061.894.281 0 .55-.13.755-.34.123-.127.216-.277.272-.433a4.425 4.425 0 01-.805.083c-.189 0-.382-.023-.563-.054l-.492-.1c-.085-.02-.162-.037-.228-.05z" fill="#36124C" fill-rule="evenodd"></path><path d="M9.212 12.196c.755 0 1.366.67 1.366 1.497 0 .826-.611 1.498-1.366 1.498-.754 0-1.366-.672-1.366-1.498 0-.126.015-.247.042-.364a.505.505 0 00.967-.2.503.503 0 00-.613-.492c.248-.273.592-.441.97-.441z" fill="#36124C"></path><path clip-rule="evenodd" d="M8.882 11c1.484 0 2.69 1.2 2.69 2.68a2.686 2.686 0 01-2.69 2.683 2.686 2.686 0 01-2.688-2.682 2.686 2.686 0 012.688-2.682zm0 .503a2.182 2.182 0 00-2.184 2.178c0 1.201.978 2.177 2.184 2.178a2.182 2.182 0 002.186-2.178 2.182 2.182 0 00-2.186-2.178z" fill="#36124C" fill-rule="evenodd"></path><path d="M15.468 12.196c.755 0 1.366.67 1.366 1.497 0 .827-.611 1.498-1.366 1.498-.754 0-1.366-.672-1.366-1.498 0-.126.015-.247.042-.364a.505.505 0 00.967-.2.504.504 0 00-.613-.492c.248-.273.591-.441.97-.441z" fill="#36124C"></path><path clip-rule="evenodd" d="M15.135 11c1.484 0 2.688 1.2 2.688 2.68a2.686 2.686 0 01-2.688 2.683c-1.484 0-2.69-1.2-2.69-2.682a2.686 2.686 0 012.69-2.682zm0 .503a2.182 2.182 0 00-2.185 2.178c0 1.201.978 2.178 2.185 2.178a2.182 2.182 0 002.185-2.178 2.182 2.182 0 00-2.185-2.178z" fill="#36124C" fill-rule="evenodd"></path><path clip-rule="evenodd" d="M4.686 1.114c2.797-.44 6.114.404 6.948 3.487.003.012.005.012.009 0a10.23 10.23 0 00.223-2.314.308.308 0 01.09-.23c.335-.344.732-.484 1.194-.416.36.052.372.222.347.532a16.06 16.06 0 01-.572 3.107.019.019 0 00.008.021c.002.002.005.002.009.002 4.45.406 7.649 3.817 7.948 8.224 0 .007.003.013.006.02.004.005.009.01.014.013.181.105.298.108.426.317.244.4.07.981-.413 1.08a.084.084 0 00-.066.069c-.294 2.412-1.334 4.388-3.117 5.924a8.615 8.615 0 01-4.982 2.032c-4.832.329-8.883-3.15-9.39-7.95a.038.038 0 00-.006-.018.04.04 0 00-.017-.012c-.088-.033-.2-.051-.274-.098-.605-.376-.426-1.208.252-1.362a.027.027 0 00.017-.01.027.027 0 00.008-.016c.208-2.624 1.309-4.779 3.302-6.463a.018.018 0 00.006-.014.018.018 0 00-.01-.012c-.197-.12-.414-.227-.593-.357a9.223 9.223 0 01-.905-.746c-.141-.132-.179-.283.027-.373a.024.024 0 00.014-.028c-.434-1.304-.654-2.616-.793-4.006a2.135 2.135 0 01-.014-.303c0-.007.003-.014.006-.02a.036.036 0 01.017-.012c.067-.027.16-.05.28-.068zm7.975 4.988a.026.026 0 00-.008.01c-.15.411-.332.81-.546 1.193-.2.355-.392.744-.758.791a1.719 1.719 0 01-1.129-.269c-.148-.234.1-.412.262-.537a.028.028 0 00.01-.033.406.406 0 00-.169-.185.04.04 0 00-.04 0c-.803.479-1.66.517-2.56.335a.167.167 0 00-.137.03c-1.972 1.484-3.09 3.468-3.355 5.949-.023.206-.052.347-.087.424-.143.302-.375.377-.685.455-.014.004-.014.007 0 .01.446.112.707.296.774.789.408 3 2.356 5.658 5.315 6.641.173.066.35.122.53.168 4.46 1.148 8.726-1.615 9.764-6.004.052-.216.106-.522.165-.915.054-.355.275-.582.634-.651.02-.005.092-.037.014-.048-.388-.055-.59-.307-.626-.679a10.9 10.9 0 00-.12-.914c-.568-3.067-2.716-5.5-5.745-6.311a9.136 9.136 0 00-1.492-.251c-.004 0-.008 0-.01.002zM11 6.488a.588.588 0 00-.19.138.061.061 0 00-.01.02.038.038 0 000 .02.14.14 0 00.06.085.024.024 0 00.017.003.026.026 0 00.018-.009.533.533 0 00.12-.244c.004-.015-.001-.02-.015-.013zM5.274 1.903c.063.84.198 1.67.403 2.487.221.879.663 1.64 1.534 2.01a3.685 3.685 0 002.587.136.029.029 0 00.02-.03.032.032 0 00-.005-.013c-.2-.27-.413-.533-.636-.786l-.436-.493a.031.031 0 00-.016-.01.04.04 0 00-.02 0 1.92 1.92 0 01-1.113-.04c-.28-.183-.037-.264.124-.278.19-.018.379-.058.565-.121.002 0 .005-.003.006-.004a.011.011 0 00.004-.006c.001-.004 0-.01-.004-.014C7.351 3.726 6.325 2.81 5.29 1.897c-.011-.01-.018-.009-.016.006zm.249-.1c-.02 0-.022.008-.006.02l3.056 2.56c.003.003.01.004.014.003a.011.011 0 00.007-.003 2.235 2.235 0 00.162-.634c0-.007.003-.014.006-.02a.049.049 0 01.014-.017c.141-.118.197.023.225.138.075.303.077.619.009.923a.074.074 0 00.021.068l.46.419v.002l.917.93c.005.003.01.005.016.005l.008-.001a.036.036 0 00.008-.006c.348-.399.467-.85.358-1.352-.22-1.001-.896-1.809-1.795-2.323-1.014-.609-2.305-.763-3.48-.712z" fill="#36124C" fill-rule="evenodd"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-1-_R_0_" x1="17.021" x2="8.931" y1="22.37" y2="7.457"><stop stop-color="#6B21A8"></stop><stop offset="1" stop-color="#8636C9"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-2-_R_0_" x1="6.472" x2="8.833" y1="1.89" y2="6.601"><stop stop-color="#8FD376"></stop><stop offset="1" stop-color="#80C567"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-3-_R_0_" x1="6.472" x2="8.833" y1="1.89" y2="6.601"><stop stop-color="#8FD376"></stop><stop offset="1" stop-color="#80C567"></stop></linearGradient><radialGradient cx="0" cy="0" gradientTransform="matrix(9.00763 0 0 8.63477 7.129 14.847)" gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-0-_R_0_" r="1"><stop stop-color="#AC51FF"></stop><stop offset="1" stop-color="#9B36F6"></stop></radialGradient></defs></svg></a>
         </div>
-      </section>
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted">
+          <span>Renderer tests</span>
+          <a class="link inline-flex items-center gap-1.5" href="/development_log#developer-notes/2026-12-27">
+            <span aria-hidden="true" class="grid size-6 place-items-center rounded-full border border-current text-[0.58rem] font-bold">UE</span>
+            Unreal Engine
+          </a>
+          <span class="inline-flex items-center gap-1.5">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="5" y="5" width="14" height="14" rx="2" />
+              <path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3" />
+            </svg>
+            WebGPU
+          </span>
+        </div>
+      </div>
       <p class="mt-6 max-w-none text-center text-sm">About the developer: <a href="https://joncastillo.dev/">joncastillo.dev</a></p>
     </main>
     <!-- The popups behind the plates. See home.js. -->
@@ -128,22 +139,53 @@
         <button class="ghost">Send report</button>
       </form>
     </dialog>
-    <dialog id="album" class="pop" aria-labelledby="album-title">
-      <form id="photo" class="flex flex-col gap-2">
-        <div class="flex items-start gap-3"><h2 id="album-title" class="flex-1 font-serif text-2xl">Upload photos of the Walled City of Kowloon</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
-        <p class="mt-0 max-w-none text-sm">Our digital reconstruction relies on historical photos of the Walled City. Even blurry photos and pictures of people in the compound help us understand its buildings, daily life, clothing and goods.</p>
-        <p class="mt-0 max-w-none text-sm">Please upload real photographs. AI-generated images can introduce fictional details into the reconstruction.</p>
+    <dialog id="album" class="pop p-4 sm:p-5" aria-labelledby="album-title">
+      <form id="photo" class="flex flex-col gap-4">
+        <div class="flex items-start gap-3">
+          <h2 id="album-title" class="flex-1 font-serif text-xl leading-snug sm:text-2xl">Upload photos of the Walled City of Kowloon</h2>
+          <button type="button" class="ghost shrink-0" data-close>Close</button>
+        </div>
+        <p class="mt-0 max-w-none text-sm">Historical photos help us understand the Walled City. Please upload real photographs, including blurry ones.</p>
         <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
-        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" class="text-sm" />
-        <textarea name="description" required minlength="20" rows="3" aria-label="What the photo shows" placeholder="What it shows: place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
-        <input name="source" required aria-label="Source" placeholder="Who took it and where it came from" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-        <input name="place" aria-label="Place" placeholder="Street, building or shop (optional)" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-        <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" checked />
-          <span><strong>Keep this photo private.</strong> Untick to let contributors see a reviewed copy with faces hidden.</span></label>
-        <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="disallow_faces" value="1" class="mt-1" checked />
-          <span><strong>Keep people's likenesses out of the game.</strong> Untick if the team may try to recreate someone as a character. We cannot guarantee an accurate likeness.</span></label>
-        <p role="status" class="mt-0 max-w-none text-sm text-amber"></p>
-        <button class="ghost">Send photo</button>
+        <div class="grid gap-1">
+          <label for="photo-image" class="text-sm font-medium">Photo</label>
+          <input id="photo-image" type="file" name="image" accept="image/jpeg,image/png,image/webp" required
+            class="w-full min-w-0 rounded border border-line bg-ink p-1 text-sm text-muted
+              file:mr-3 file:min-h-11 file:cursor-pointer file:rounded file:border file:border-line file:bg-panel
+              file:px-3 file:text-sm file:font-semibold file:text-amber hover:file:border-muted" />
+        </div>
+        <div class="grid gap-1">
+          <label for="photo-description" class="text-sm font-medium">What the photo shows</label>
+          <textarea id="photo-description" name="description" required minlength="20" rows="3"
+            placeholder="Place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="grid gap-1">
+            <label for="photo-source" class="text-sm font-medium">Source</label>
+            <input id="photo-source" name="source" required placeholder="Photographer or collection"
+              class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base" />
+          </div>
+          <div class="grid gap-1">
+            <label for="photo-place" class="text-sm font-medium">Place <span class="font-normal text-muted">(optional)</span></label>
+            <input id="photo-place" name="place" placeholder="Street, building or shop"
+              class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base" />
+          </div>
+        </div>
+        <fieldset class="min-w-0 rounded border border-line p-3">
+          <legend class="px-1 text-sm font-medium">Privacy and likeness</legend>
+          <label class="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" name="private" value="1" class="mt-1 size-4 shrink-0" checked />
+            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep this photo private</span>
+              <span class="mt-1 block text-sm text-muted">Untick to let contributors see a reviewed copy with faces hidden.</span></span>
+          </label>
+          <label class="mt-3 flex cursor-pointer items-start gap-3">
+            <input type="checkbox" name="disallow_faces" value="1" class="mt-1 size-4 shrink-0" checked />
+            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep people's likenesses out of the game</span>
+              <span class="mt-1 block text-sm text-muted">Untick if the team may use the photo as a character reference. We cannot guarantee an accurate likeness.</span></span>
+          </label>
+        </fieldset>
+        <p role="status" class="m-0 max-w-none text-sm text-amber empty:hidden"></p>
+        <button type="submit" class="action justify-center sm:self-end">Send photo</button>
       </form>
     </dialog>
     <dialog id="give" class="pop" aria-labelledby="give-title">

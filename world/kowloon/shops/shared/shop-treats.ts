@@ -7,6 +7,7 @@ import { moneyPulley } from './money-pulley'
 import { sections } from './said'
 import * as T from 'three'
 import { beerCrate, riceBarrel } from '../../../../components/retail/bulk'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { comicLine, lollipops, moneyTin, netBalls, pinwheels } from '../../../../components/retail/toys'
 import { rod } from '../../../../engine/objects'
 
@@ -49,7 +50,10 @@ export function shopTreats(g: T.Group) {
   const crates: [string, string, boolean][] = [['#1f5a3c', '\u{7345}\u{738b}', true], ['#1f5a3c', '\u{7345}\u{738b}', true], ['#b3271e', '\u{6c7d}\u{6c34}', true]]
   for (const [i, [color, name, full]] of crates.entries()) {
     // On the top crate the returns go back where a bottle was sold, along the side and ends the tin's board leaves open.
-    put(beerCrate(color, name, full, i === 2 ? 'FFEFFEFFFFF-FFFFFEEFF-FF' : ''), 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
+    const crate = beerCrate(color, name, full, i === 2 ? 'FFEFFEFFFFF-FFFFFEEFF-FF' : '')
+    // Only the bottom crate meets the floor.
+    if (i === 0) crate.add(contactShadow(.54, .4, .0021))
+    put(crate, 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
     said(i < 2 ? 'shop-beer-crate' : 'shop-soda-crate')
   }
 }

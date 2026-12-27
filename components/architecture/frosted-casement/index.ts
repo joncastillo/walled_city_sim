@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { pebbled } from '../../../materials/pebbled-glass'
@@ -30,6 +31,83 @@ function paintedSteel(seed: number) {
     emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .06 })
   made.userData.grain = .45
   return made
+}
+
+// A length of rolled steel: arrises softened so each catches its own line of light, and the paint laid at true
+// size, one tile of the map to 32 cm, each bar taking its own part of it.
+function section(o: T.Object3D, at: [number, number, number], size: [number, number, number], material: T.Material, r: () => number) {
+  const geometry = new RoundedBoxGeometry(...size, 1, Math.min(.0026, Math.min(...size) * .22))
+  const p = geometry.attributes.position, n = geometry.attributes.normal, uv = geometry.attributes.uv
+  const du = r(), dv = r()
+  for (let i = 0; i < uv.count; i++) {
+    const x = p.getX(i) + at[0], y = p.getY(i) + at[1], z = p.getZ(i) + at[2]
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i))
+    const [u, v] = ax > ay && ax > az ? [z, y] : ay > az ? [x, z] : [x, y]
+    uv.setXY(i, u / .32 + du, v / .32 + dv)
+  }
+  const m = new T.Mesh(geometry, material)
+  m.position.set(...at)
+  o.add(m)
+}
+
+// Old linseed putty gone hard: dun, split across, and black where it has parted from the steel.
+function oldPutty(seed: number) {
+  const r = random(seed)
+  const map = canvasMap(512, 32, c => {
+    c.fillStyle = '#7c755f'; c.fillRect(0, 0, 512, 32)
+    for (let i = 0; i < 150; i++) {
+      c.fillStyle = ['rgba(48,42,28,.3)', 'rgba(164,156,132,.3)', 'rgba(72,82,66,.3)'][i % 3]
+      c.beginPath(); c.ellipse(r() * 512, r() * 32, 2 + r() * 15, 1 + r() * 7, 0, 0, 7); c.fill()
+    }
+    // A few splits across it, most stopping part way.
+    for (let i = 0; i < 16; i++) {
+      const x = r() * 512, from = r() < .5 ? 0 : 32, to = from ? 32 - 10 - r() * 22 : 10 + r() * 22
+      c.strokeStyle = 'rgba(30,26,16,' + (.3 + r() * .4) + ')'; c.lineWidth = .5 + r() * 1.1
+      c.beginPath(); c.moveTo(x, from); c.lineTo(x + (r() - .5) * 4, (from + to) / 2); c.lineTo(x + (r() - .5) * 7, to); c.stroke()
+    }
+    // Sand in the mix and grit stuck to it.
+    for (let i = 0; i < 700; i++) { c.fillStyle = i % 3 ? 'rgba(36,30,20,' + r() * .5 + ')' : 'rgba(176,168,146,' + r() * .4 + ')'; c.fillRect(r() * 512, r() * 32, 1 + r(), 1 + r()) }
+    // The dirty seam against the steel.
+    c.fillStyle = 'rgba(20,18,12,.55)'; c.fillRect(0, 0, 512, 4)
+  })
+  map.wrapS = T.RepeatWrapping
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .93, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .02 })
+}
+
+// The bead round a pane of w by h: a knifed slope from the steel down to the glass, mitred at the corners, its
+// lower edge wandering and here and there broken away. The pane's centre is x, y and its face is at z = glass.
+function puttyBead(o: T.Object3D, x: number, y: number, w: number, h: number, glass: number, material: T.Material, r: () => number) {
+  const points: number[] = [], uvs: number[] = []
+  for (let side = 0; side < 4; side++) {
+    const long = side % 2 ? h : w, deep = (side % 2 ? w : h) / 2, turn = side * Math.PI / 2
+    const cos = Math.round(Math.cos(turn)), sin = Math.round(Math.sin(turn)), steps = Math.ceil(long / .012), shift = r()
+    let lost = 0
+    const rows = Array.from({ length: steps + 1 }, (_, i) => {
+      const u = -long / 2 + long * i / steps, end = i === 0 || i === steps
+      if (!end && !lost && r() < .045) lost = 1 + Math.floor(r() * 3)
+      const bare = !end && lost > 0
+      if (lost) lost--
+      const wide = end ? .01 : bare ? .004 + r() * .002 : .009 + r() * .0022
+      const inner = Math.max(-long / 2 + wide, Math.min(long / 2 - wide, u))
+      // Outer edge against the steel, the back of the knifed face, and its foot on the glass.
+      const at = (along: number, in_: number, z: number) => {
+        const a = along, b = -deep + in_
+        return [x + a * cos - b * sin, y + a * sin + b * cos, z]
+      }
+      return { u: u / .5 + shift, p: [at(u, 0, glass + (bare ? .0022 : .0068 + r() * .0012)), at(inner, wide, glass + .0006)] }
+    })
+    for (let i = 0; i < steps; i++) {
+      const a = rows[i], b = rows[i + 1]
+      for (const [row, edge] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]] as const) {
+        points.push(...row.p[edge]); uvs.push(row.u, edge ? 0 : 1)
+      }
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  geometry.computeVertexNormals()
+  o.add(new T.Mesh(geometry, material))
 }
 
 // Old brown packing tape: torn across at both ends, creased, dusty at the edges.
@@ -65,7 +143,14 @@ function castCement(seed: number) {
       g.addColorStop(0, i % 3 ? 'rgba(44,40,30,.42)' : 'rgba(176,170,152,.34)'); g.addColorStop(1, 'rgba(100,96,84,0)')
       c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
     }
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 4 ? 'rgba(38,35,28,.3)' : 'rgba(188,182,166,.26)'; c.beginPath(); c.arc(r() * 256, r() * 256, .4 + r() * r() * 1.4, 0, 7); c.fill() }
+    // Sand and grit, fine and uneven.
+    for (let i = 0; i < 7000; i++) { c.fillStyle = i % 3 ? 'rgba(38,35,28,' + r() * .34 + ')' : 'rgba(196,188,170,' + r() * .3 + ')'; c.fillRect(r() * 256, r() * 256, .5 + r() ** 3 * 2, .5 + r() ** 3 * 1.6) }
+    for (let i = 0; i < 14; i++) {
+      let x = r() * 256, y = r() * 256
+      c.strokeStyle = 'rgba(30,27,20,' + (.3 + r() * .35) + ')'; c.lineWidth = .5 + r() * .8; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 7; k++) c.lineTo(x += (r() - .5) * 11, y += r() * 7)
+      c.stroke()
+    }
   })
   // Extruded faces take their UVs in metres.
   map.repeat.set(1.7, 1.7)
@@ -134,27 +219,33 @@ function sillRuns(o: T.Object3D, x: number, top: number, w: number, h: number, z
 export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed = 9 } = {}) {
   const r = random(seed)
   const steel = paintedSteel(seed + 1)
-  const putty = new T.MeshStandardMaterial({ color: '#77725c', roughness: .92, emissive: '#77725c', emissiveIntensity: .03 })
+  const putty = oldPutty(seed + 6)
+  // Its own streams, so the glass keeps its dirt whatever is drawn on the steel.
+  const cut = random(seed + 7), knife = random(seed + 8)
+  const rusted = new T.MeshStandardMaterial({ color: '#5c3a24', roughness: .7, metalness: .35, emissive: '#1a0e06', emissiveIntensity: .3 })
   // Iron fittings gone brown, bright only where hands have rubbed them.
   const brassWorn = new T.MeshStandardMaterial({ map: paintedSteel(seed + 2).map, color: '#c29a68', roughness: .36, metalness: .6, emissive: '#2a1c0c', emissiveIntensity: .25 })
   const cement = castCement(seed + 3)
   // A rolled steel section: a flat flange with a narrower rib standing off it. Rails sit a little prouder than
   // stiles, so no two faces share a plane where they cross.
   const stile = (p: T.Object3D, x: number, low: number, top: number, z = 0) => {
-    box(p, [x, (low + top) / 2, z - .004], [.03, top - low, .027], steel)
-    box(p, [x, (low + top) / 2, z + .0135], [.011, top - low - .012, .009], steel)
+    section(p, [x, (low + top) / 2, z - .004], [.03, top - low, .027], steel, cut)
+    section(p, [x, (low + top) / 2, z + .0135], [.011, top - low - .012, .009], steel, cut)
   }
   const rail = (p: T.Object3D, left: number, right: number, y: number, z = .004) => {
-    box(p, [(left + right) / 2, y, z - .004], [right - left, .03, .027], steel)
-    box(p, [(left + right) / 2, y, z + .0135], [right - left - .034, .011, .009], steel)
+    section(p, [(left + right) / 2, y, z - .004], [right - left, .03, .027], steel, cut)
+    section(p, [(left + right) / 2, y, z + .0135], [right - left - .034, .011, .009], steel, cut)
+  }
+  // The head of a fixing screw on a stile's rib where a rail crosses it, its slot turned as it was left.
+  const screw = (p: T.Object3D, x: number, y: number, z = 0) => {
+    rod(p, [x, y, z + .0178], [x, y, z + .0205], .0046, rusted, 10)
+    const slot = box(p, [x, y, z + .0207], [.0074, .0012, .0006], '#17110c')
+    slot.rotation.z = cut() * Math.PI
   }
   // A pane set in its bead of old putty.
   const pane = (p: T.Object3D, x: number, y: number, w: number, h: number, warm: number, lift: number, silt: number, crack?: [number, number]) => {
     box(p, [x, y, -.01], [w, h, .008], pebbled(r, warm, lift, w, h, crack, silt))
-    for (const s of [-1, 1]) {
-      rod(p, [x + s * (w / 2 - .004), y - h / 2 + .004, -.004], [x + s * (w / 2 - .004), y + h / 2 - .004, -.004], .0055, putty, 6)
-      rod(p, [x - w / 2 + .004, y + s * (h / 2 - .004), -.004], [x + w / 2 - .004, y + s * (h / 2 - .004), -.004], .0055, putty, 6)
-    }
+    puttyBead(p, x, y, w, h, -.006, putty, knife)
   }
   const upper = new T.Group(); upper.position.y = .425; o.add(upper)
   for (const x of [-.15, .15]) stile(upper, x, 0, height - .413)
@@ -180,6 +271,9 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   for (const x of [-.34, 0]) stile(inner, x, .44, height + .012)
   for (const y of [.46, .76, 1.08, height - .004]) rail(inner, -.345, .005, y)
   for (const [low, top] of [[.46, .76], [.76, 1.08], [1.08, height - .004]]) pane(inner, -.17, (low + top) / 2, .31, top - low - .028, .2, .11, low < .5 ? .45 : .2)
+  for (const x of [-.15, .15]) for (const y of [.275, .615]) screw(upper, x, y)
+  for (const x of [-.335, .155]) for (const y of [.063, .425]) screw(foot, x, y, .002)
+  for (const y of [.76, 1.08]) screw(inner, -.34, y)
   // Butt hinges on the hung side and a cockspur handle.
   for (const y of [.58, height - .14]) {
     rod(o, [-.175, y - .045, .032], [-.175, y + .045, .032], .01, steel, 10)

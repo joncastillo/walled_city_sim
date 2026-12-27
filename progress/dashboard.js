@@ -2,7 +2,8 @@
 // and who works on what, and shows the work board: a small picture of every try with its score.
 // See docs-project/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
-import { headerSign, limitWords } from './helper-sign.js'
+import { limitWords } from './helper-sign.js'
+import { showHeaderHelper } from './site-header.js'
 import { portrait } from './portrait.js'
 import { helperFeedback } from './helper-feedback.js'
 
@@ -141,11 +142,14 @@ function helperCard(helper) {
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
     : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
-  Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
   $('helper-controls').hidden = !online
-  // Stop throws away the work on the task in hand, so it asks first. A stopped task counts no tokens: the helper sends
-  // nothing for it.
-  Object.assign($('helper-cancel'), { hidden: !doing, onclick: () => { if (confirm('Stop this task? The work done on it so far is thrown away, and no tokens are counted for it.')) change('cancel', {}) } })
+  const pause = $('helper-pause'), stop = $('helper-stop')
+  pause.textContent = paused ? 'Resume' : 'Pause'
+  pause.onclick = () => change('helper', { paused: !paused })
+  stop.hidden = !doing
+  stop.onclick = () => {
+    if (confirm('Stop this task? Its unfinished work is handed back and earns no tokens.')) change('cancel', {})
+  }
   $('helper-mode').replaceChildren(
     choice('Automated', 'Let your helper pick tasks and work through the queue.', mode === 'auto',
       () => change('helper', { mode: 'auto' })),
@@ -254,9 +258,9 @@ async function refresh() {
     $('queue-hint').textContent = 'Tasks could not be loaded. The page will try again shortly.'
     return
   }
-  helperCard(view.helper)
   view.helper.limit = (view.limited || []).find(one => one.yours)
-  headerSign($('helper-sign'), view.helper)
+  helperCard(view.helper)
+  showHeaderHelper(view.helper)
   picksList(view.picks || [], view.helper.mode)
   seen = view
   drawQueue(view)
@@ -309,7 +313,7 @@ function cutoutBoxes(boxes = []) {
   })
 }
 
-function zoom(src, label, boxes) {
+export function zoom(src, label, boxes) {
   const picture = $('zoom-picture')
   picture.src = src
   picture.alt = label

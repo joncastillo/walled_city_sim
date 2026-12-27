@@ -26,7 +26,7 @@ function silk() {
       }
     })
     map.repeat.set(6, 1)
-    return new T.MeshStandardMaterial({ map, roughness: .42 })
+    return new T.MeshStandardMaterial({ map, roughness: .62 })
   })
 }
 
@@ -76,14 +76,17 @@ export function knotTassel(band: T.Material, seed = 19) {
     g.add(wrap)
   }
 
-  // The threads fall from the head, flare and hang plumb in uneven clumps, the ends ragged.
-  const threads: T.BufferGeometry[][] = [[], []]
-  for (let i = 0; i < 96; i++) {
-    const a = i * 2.4, d = Math.sqrt((i + .5) / 96), clump = 1 + .2 * Math.sin(a * 3 + 1)
-    const x = Math.cos(a) * d, z = Math.sin(a) * d, spread = .0105 * clump
-    const foot = -.15 - r() * .009 - (i % 31 ? 0 : .007)
+  // The threads fall from the head, flare and hang in uneven clumps, each with its own kink and length. A few have
+  // worked loose and stand away from the rest.
+  const threads: T.BufferGeometry[][] = [[], []], count = 170
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.4, d = Math.sqrt((i + .5) / count), clump = 1 + .28 * Math.sin(a * 3 + 1)
+    const loose = i % 43 === 7 ? 1.35 + r() * .4 : 1
+    const x = Math.cos(a) * d, z = Math.sin(a) * d, spread = .0105 * clump * loose
+    const foot = -.148 - r() * r() * .016 - (i % 31 ? 0 : .007), kink = () => (r() - .5) * .0022
     threads[i % 4 ? 0 : 1].push(tube([[x * .005, -.081, z * .005], [x * .0075, -.096, z * .007],
-      [x * spread * .9, -.12, z * spread * .7], [x * spread + (r() - .5) * .003, foot, z * spread * .7 + (r() - .5) * .002]], .00048, 7, 3))
+      [x * spread * .8 + kink(), -.115, z * spread * .65 + kink()], [x * spread + kink(), -.133, z * spread * .7 + kink()],
+      [x * spread * 1.04 + kink() * 2, foot, z * spread * .72 + kink()]], .00036, 9, 3))
   }
   for (const [i, set] of threads.entries()) g.add(new T.Mesh(mergeGeometries(set), i ? faded : bright))
   return g

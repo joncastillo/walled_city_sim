@@ -1,4 +1,5 @@
 import { upperRail } from './stair-rail-upper'
+import { rivetHeads, rustedFlat } from '../../../../materials/rusted-flat'
 import { roofWashing } from './roof-washing'
 import { brushStair } from './brush-stair'
 import { brushFloor } from './brush-floor'
@@ -177,7 +178,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
 
   // The clinic floor's window bars are tied by a flat rail, set in rusty collars over a drip ledge.
   function ironwork(side: 'north' | 'south' | 'east', floor: number, holes: Hole[]) {
-    const rust = new T.MeshStandardMaterial({ color: '#6a3a1e', roughness: .9, metalness: .3 })
+    const rust = rustedFlat()
     const stone = new T.MeshStandardMaterial({ color: '#8a877c', roughness: .95 })
     const add = (geometry: T.BufferGeometry, finish: T.Material, u: number, y: number, depth: number) => {
       const mesh = new T.Mesh(geometry, finish)
@@ -189,7 +190,16 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     }
     for (const { from, to, sill, head } of holes) {
       const wide = to - from, mid = (from + to) / 2
-      for (const y of [sill + .07, (sill + head) / 2, head - .07]) add(new T.BoxGeometry(wide, .022, .006), rust, mid, floor + y, .056)
+      for (const y of [sill + .07, (sill + head) / 2, head - .07]) {
+        add(new T.BoxGeometry(wide, .022, .006), rust, mid, floor + y, .056)
+        // A rivet through the flat into each bar. The heads stand on the face toward the street.
+        const heads: [number, number][] = []
+        // Laid out along the turned rivet strip: its x runs against the wall's on the east and north faces.
+        for (let v = from + .12; v < to - .05; v += .17) heads.push([side === 'south' ? v - mid : mid - v, 0])
+        const rivets = rivetHeads(heads)
+        if (side === 'north') rivets.rotateY(Math.PI)
+        add(rivets, rust, mid, floor + y, .0527)
+      }
       for (let v = from + .12; v < to - .05; v += .17) for (const y of [sill + .012, head - .012]) add(new T.BoxGeometry(.038, .024, .038), rust, v, floor + y, .07)
       if (sill > .3) add(new T.BoxGeometry(wide + .06, .035, .11), stone, mid, floor + sill - .018, .05)
     }

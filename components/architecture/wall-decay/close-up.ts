@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
-import { face, type Point, type Side } from './face'
+import { face, smooth, type Point, type Side } from './face'
 import { bare, broken } from './finishes'
 import { noise } from './noise'
 import type { Patch } from './index'
@@ -64,67 +64,93 @@ export function fineCrack(wall: T.Mesh, side: Side, from: [number, number], to: 
   return mesh
 }
 
-// A coat lifted and fallen away: a ragged edge of uneven thickness, the old finish swelling up to it, and a lumpy
-// bed of bare render behind, shaded under the overhanging side. Short cracks run on from the edge.
-export function fallenCoat(wall: T.Mesh, side: Side, patch: Patch, rise = .012) {
-  const f = face(wall, side), { u, v, w, h, seed, tint } = patch, r = random(seed), n = 160
-  const loop = Array.from({ length: n }, (_, i) => {
-    const a = i / n * Math.PI * 2, x = Math.cos(a), y = Math.sin(a)
-    // Big lobes, then the bites of single flakes, then the grain of the break.
-    const far = .56 + .6 * noise(x * 1.4 + seed, y * 1.4) + .15 * noise(x * 4.7, y * 4.7 + seed)
-      + .09 * noise(x * 19 + seed, y * 19) + .035 * (r() - .5) - .02
-    return { du: x * w / 2 * far, dv: y * h / 2 * far, y,
-      lip: rise * (.4 + .75 * noise(x * 4 + seed + 7, y * 4)),
-      swell: 1.05 + .15 * noise(x * 5, y * 5 + seed + 3) }
+// A coat lifted and fallen away in layers: the finish stands proud at a broken edge, a step of the undercoat shows
+// inside it, and the coarse bed lies behind. The outline is the contour of a noise field, so it breaks in bays,
+// tongues and loose islands and never closes into an oval. Short cracks run on from it.
+type Spot = [u: number, v: number, f: number]
+// How far the coat's swell reaches past the break, and how far inside it the undercoat gives way.
+const swell = .2, deeper = .27, cell = .008
+
+// The part of a polygon on one side of a contour.
+function cut(poly: Spot[], level: number, above: boolean) {
+  const kept: Spot[] = []
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]
+    if ((a[2] >= level) === above) kept.push(a)
+    if ((a[2] >= level) !== (b[2] >= level)) {
+      const t = (level - a[2]) / (b[2] - a[2])
+      kept.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, level])
+    }
   })
-  // The bed's height never reaches the lip, and never touches the wall.
-  const bed = (x: number, y: number) => .0012 + .0022 * noise(x * 55, y * 55 + seed) + .0012 * noise(x * 170 + seed, y * 170)
-  const vertex = (i: number, k: number, shade: number, out?: number): Vertex => {
-    const p = loop[i % n], x = u + p.du * k, y = v + p.dv * k
-    return { point: [x, y, out ?? bed(x, y)], shade }
+  return kept
+}
+
+export function fallenCoat(wall: T.Mesh, side: Side, patch: Patch, rise = .012) {
+  const f = face(wall, side), { u, v, w, h, seed, tint } = patch, r = random(seed)
+  // Positive where the coat has gone.
+  const gone = (a: number, b: number) => {
+    const x = (a - u) / (w / 2), y = (b - v) / (h / 2), d = (Math.abs(x) ** 2.6 + Math.abs(y) ** 2.6) ** (1 / 2.6)
+    return Math.min(1.35 - d, .8 - d + .8 * (noise(x * 2.1 + seed, y * 2.1) - .5)
+      + .36 * (noise(a * 28, b * 28 + seed) - .5) + .14 * (noise(a * 95 + seed, b * 95) - .5))
   }
+  const lip = (a: number, b: number) => rise * (.65 + .6 * noise(a * 22 + seed, b * 22))
+  const under = (a: number, b: number) => .0056 + .0012 * noise(a * 80, b * 80 + seed)
+  const bed = (a: number, b: number) => .0012 + .0022 * noise(a * 55, b * 55 + seed) + .0008 * noise(a * 170 + seed, b * 170)
   type Part = { points: number[], shades: number[] }
   const part = (): Part => ({ points: [], shades: [] })
-  const coat = part(), edge = part(), inner = part()
-  const quad = (list: Part, a: Vertex, b: Vertex, c: Vertex, d: Vertex) => {
-    for (const one of [a, b, c, a, c, d]) { list.points.push(...one.point); list.shades.push(one.shade) }
+  const coat = part(), edge = part(), second = part(), core = part()
+  const put = (list: Part, point: Point, shade: number) => { list.points.push(...point); list.shades.push(shade) }
+  const fill = (list: Part, poly: Spot[], out: (a: number, b: number, f: number) => number, shade: (a: number, b: number) => number) => {
+    for (let i = 1; i < poly.length - 1; i++)
+      for (const [a, b, far] of [poly[0], poly[i], poly[i + 1]]) put(list, [a, b, out(a, b, far)], shade(a, b))
   }
-  // Light comes from above: the upper edge shades the bed under it, the lower edge is lit.
-  const under = (i: number, k: number) => {
-    const p = loop[i % n], grain = .82 + .36 * noise((u + p.du * k) * 38, (v + p.dv * k) * 38)
-    return grain * (1 - .66 * Math.max(0, p.y) * T.MathUtils.smoothstep(k, .55, .96))
+  // Light comes from above: what lies just under a higher coat is in its shadow.
+  const shaded = (level: number) => (a: number, b: number) => (.84 + .32 * noise(a * 40, b * 40)) *
+    (gone(a, b + .007) < level ? .5 : gone(a, b + .019) < level ? .76 : 1)
+  // The broken thickness along one contour, facing into the fall: dark under its top, lit along its foot.
+  const step = (triangle: Spot[], level: number, high: typeof lip, low: typeof lip) => {
+    const ends = cut(triangle, level, true).filter(p => p[2] === level)
+    if (ends.length !== 2) return
+    let [p, q] = ends
+    const du = q[0] - p[0], dv = q[1] - p[1], long = Math.hypot(du, dv)
+    if (long < 1e-6) return
+    const inside = triangle.reduce((a, b) => a[2] > b[2] ? a : b)
+    const turned = dv * (inside[0] - p[0]) - du * (inside[1] - p[1]) < 0
+    if (turned) [p, q] = [q, p]
+    const shade = 1 - (turned ? -1 : 1) * .3 * du / long
+    const top = (s: Spot): Point => [s[0], s[1], high(s[0], s[1])], foot = (s: Spot): Point => [s[0], s[1], low(s[0], s[1])]
+    for (const point of [top(p), foot(p), foot(q), top(p), foot(q), top(q)]) put(edge, point, shade)
   }
-  const bedRings = [.93, .84, .7, .54, .36, .18, 0]
-  for (let i = 0; i < n; i++) {
-    const a = loop[i], b = loop[(i + 1) % n], j = i + 1
-    const half = (p: typeof a) => (1 + p.swell) / 2
-    quad(coat, vertex(i, a.swell, 1, .0005), vertex(j, b.swell, 1, .0005),
-      vertex(j, half(b), 1, b.lip * .5), vertex(i, half(a), 1, a.lip * .5))
-    quad(coat, vertex(i, half(a), 1, a.lip * .5), vertex(j, half(b), 1, b.lip * .5),
-      vertex(j, 1, 1, b.lip), vertex(i, 1, 1, a.lip))
-    // The broken thickness, in two steps, so it does not read as one cut face.
-    const lit = (p: typeof a) => 1.05 - .6 * p.y
-    const ledge = (p: typeof a) => Math.max(.0046, p.lip * .55)
-    quad(edge, vertex(i, 1, 1.15, a.lip), vertex(j, 1, 1.15, b.lip),
-      vertex(j, .975, lit(b), ledge(b)), vertex(i, .975, lit(a), ledge(a)))
-    quad(edge, vertex(i, .975, lit(a), ledge(a)), vertex(j, .975, lit(b), ledge(b)),
-      vertex(j, .93, lit(b) * .72), vertex(i, .93, lit(a) * .72))
-    for (let k = 0; k < bedRings.length - 1; k++) {
-      const outer = bedRings[k], next = bedRings[k + 1]
-      quad(inner, vertex(i, outer, under(i, outer)), vertex(j, outer, under(j, outer)),
-        vertex(j, next, under(j, next)), vertex(i, next, under(i, next)))
+  const nu = Math.ceil(w * 1.65 / cell), nv = Math.ceil(h * 1.65 / cell)
+  const grid = Array.from({ length: nu + 1 }, (_, i) => Array.from({ length: nv + 1 }, (_, j): Spot => {
+    const a = u + (i / nu - .5) * w * 1.65, b = v + (j / nv - .5) * h * 1.65
+    return [a, b, gone(a, b)]
+  }))
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1]
+    for (const triangle of [[a, b, c], [a, c, d]]) {
+      fill(coat, cut(cut(triangle, -swell, true), 0, false),
+        (x, y, far) => Math.max(.0006, lip(x, y) * T.MathUtils.smoothstep(far, -swell, 0)), () => 1)
+      fill(second, cut(cut(triangle, 0, true), deeper, false), under, shaded(0))
+      fill(core, cut(triangle, deeper, true), bed, shaded(deeper))
+      step(triangle, 0, lip, under)
+      step(triangle, deeper, under, bed)
     }
   }
-  f.add(coat.points, wall.material as T.Material, undefined, coat.shades)
+  smooth(f.add(coat.points, wall.material as T.Material, undefined, coat.shades).geometry)
   f.add(edge.points, broken(tint), undefined, edge.shades)
-  f.add(inner.points, bare(tint), undefined, inner.shades)
+  f.add(second.points, broken(tint), undefined, second.shades.map(s => s * .72))
+  f.add(core.points, bare(tint), undefined, core.shades)
   // Cracks the fall has started, kept on the face.
   const { width, height, depth } = (wall.geometry as T.BoxGeometry).parameters
   const along = (side[1] === 'x' ? depth : width) / 2 - .012, up = height / 2 - .012
   for (let i = 0; i < 4; i++) {
-    const at = Math.floor((i + r() * .6) / 4 * n) % n, p = loop[at], long = .05 + .11 * r()
-    const start: [number, number] = [u + p.du * p.swell, v + p.dv * p.swell]
-    const heading = Math.atan2(p.dv, p.du) + (r() - .5) * .9
+    const turn = (i + .2 + r() * .6) / 4 * Math.PI * 2, x = Math.cos(turn) * w / 2, y = Math.sin(turn) * h / 2
+    // The outermost point of the break on this bearing.
+    let far = 1.4
+    while (far > 0 && gone(u + x * far, v + y * far) < -swell * .7) far -= .02
+    const start: [number, number] = [u + x * far, v + y * far], long = .05 + .11 * r()
+    const heading = Math.atan2(y, x) + (r() - .5) * .9
     fineCrack(wall, side, start, [T.MathUtils.clamp(start[0] + Math.cos(heading) * long, -along, along),
       T.MathUtils.clamp(start[1] + Math.sin(heading) * long, -up, up)], seed + 11 + i, .0022, .0024)
   }

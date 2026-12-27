@@ -1,0 +1,163 @@
+.site-glass {
+  background: rgb(18 20 21 / 88%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 35;
+  display: block;
+  color: #eae5da;
+  border-bottom: 1px solid rgb(238 226 206 / 18%);
+  view-transition-name: site-header;
+}
+
+.site-header-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem 1rem;
+  max-width: 1480px;
+  min-height: 3.5rem;
+  margin-inline: auto;
+  padding: 0.6rem clamp(0.75rem, 3vw, 2rem);
+}
+
+.site-header-left,
+.site-header-identity,
+.site-header-actions,
+.site-header-nav,
+.site-header-helper,
+.site-header-meters,
+.site-header-meter,
+.site-header-account {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.site-header-left,
+.site-header-actions,
+.site-header-nav,
+.site-header-helper {
+  flex-wrap: wrap;
+}
+
+.site-header-title {
+  color: inherit;
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+
+.site-header-identity { min-width: 0; max-width: 100%; }
+.site-header-left { grid-column: 1; grid-row: 1; min-width: 0; }
+.site-header-actions { grid-column: 3; grid-row: 1; justify-content: flex-end; gap: 0.4rem; }
+.site-header-nav { justify-content: flex-end; gap: 0.4rem; }
+.site-header .header-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.65rem;
+  border: 2px solid #77604f;
+  border-radius: 3px;
+  background: linear-gradient(#0002, #0006), url('/progress/textures/dark-wood-buttons.webp') center / 420px auto repeat, #31241d;
+  color: #f4e3cb;
+  text-decoration: none;
+}
+.site-header .header-sign b { font-size: 0.75rem; }
+.site-header .header-sign:hover, .site-header .header-sign[aria-expanded="true"] { border-color: #d2b89a; }
+.site-header .news-toggle[aria-expanded="false"] { position: relative; justify-content: center; width: 2.75rem; padding-inline: 0; }
+.site-header .news-toggle[aria-expanded="false"] small {
+  position: absolute;
+  inset: 0.25rem 0.25rem auto auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  padding: 0;
+  font-size: 0;
+}
+.site-header-helper { grid-column: 2; grid-row: 1; justify-content: center; }
+.site-header-helper:has(> a[hidden] + .site-header-meters[hidden]) { display: none; }
+.site-header-meters { flex-wrap: wrap; justify-content: center; }
+.site-header-account { min-width: 0; max-width: 100%; font-size: 0.9rem; }
+.site-header-account img { flex: none; }
+.site-header-nickname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-header-balance {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid #d4ab64;
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 1px #623d23;
+  padding: 0.18rem 0.55rem 0.18rem 0.4rem;
+  background: linear-gradient(155deg, #e4be75, #ad763c);
+  color: #2d1b10;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.site-header-balance::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: #29231e;
+  box-shadow: 0 1px #f2cf8b, inset 0 1px 1px #100b08;
+}
+.site-header-meter { gap: 0.25rem; font-size: 0.75rem; white-space: nowrap; }
+.site-header-meter meter { width: 2.75rem; height: 0.65rem; }
+.site-header [hidden] { display: none; }
+
+@media (max-width: 63.99rem) {
+  .site-header-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .site-header-actions { grid-column: 2; }
+  .site-header-helper { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (max-width: 35rem) {
+  .site-header-bar { grid-template-columns: minmax(0, 1fr); }
+  .site-header-actions { grid-column: 1; grid-row: 2; }
+  .site-header-helper { grid-row: 3; }
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) { animation: page-out 180ms ease both; }
+::view-transition-new(root) { animation: page-in 180ms ease both; }
+::view-transition-group(site-header) { animation-duration: 180ms; }
+
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* The helper as a small picture: a hammer over a brick, with a lamp. The hammer taps while a task is being done,
+   the lamp breathes while the helper waits for one, and both rest while it is paused. See helper-sign.js. */
+.helper-art .hammer { transform-origin: 6px 24px; transform: rotate(-20deg); }
+.helper-art .spark { opacity: 0; }
+.helper-art .cut, .helper-art .glass { display: none; }
+.helper-art.limit .glass { display: inline; animation: helper-lamp 2.4s ease-in-out infinite; }
+.helper-art.limit .hammer, .helper-art.limit .spark { display: none; }
+.helper-art.lost .cut { display: inline; animation: helper-cut 1.2s steps(1) infinite; }
+.helper-art.lost .hammer { opacity: 0.45; }
+.helper-art.lost .lamp { fill: #ff6b5e; }
+@keyframes helper-cut { 50% { opacity: 0.15; } }
+.helper-art.tapping .hammer { animation: helper-tap 0.9s ease-in-out infinite; }
+.helper-art.tapping .spark { animation: helper-spark 0.9s linear infinite; }
+.helper-art.waiting .lamp { animation: helper-lamp 2.4s ease-in-out infinite; }
+.helper-art.resting .lamp { fill: #777; }
+@keyframes helper-tap { 0%, 100% { transform: rotate(-20deg); } 45%, 55% { transform: rotate(26deg); } }
+@keyframes helper-spark { 0%, 42% { opacity: 0; } 50% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes helper-lamp { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .helper-art.tapping .hammer, .helper-art.tapping .spark, .helper-art.waiting .lamp { animation: none; }
+}

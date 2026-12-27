@@ -24,10 +24,12 @@ import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
 import { drumSize, grilleDrum, grilleOpening, stairWell } from './stair-grille'
 import { grilleIron } from './grille-iron'
+import { grilleRags } from './grille-rags'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { splitCane } from '../../../../components/props/split-cane'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
+import { doorwayKnot } from '../../../../components/plumbing/doorway-knot'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { sheetDoor as ribbedDoor } from '../../../../components/architecture/sheet-door'
 
@@ -54,9 +56,12 @@ function grime(base: string, seed: number, spots = 'rgba(40,30,20,.35)', pale = 
   }
 }
 
-function plate(o: T.Group, w: number, h: number, x: number, y: number, z: number, paint: Paint, seed = 1, rough = .85) {
-  const map = canvasMap(Math.max(64, Math.round(w * 420)), Math.max(64, Math.round(h * 420)), c =>
-    paint(c, c.canvas.width, c.canvas.height, random(seed)))
+// `fine` paints the same picture with that many times as many pixels, for a surface seen from arm's length.
+function plate(o: T.Group, w: number, h: number, x: number, y: number, z: number, paint: Paint, seed = 1, rough = .85, fine = 1) {
+  const map = canvasMap(Math.max(64, Math.round(w * 420 * fine)), Math.max(64, Math.round(h * 420 * fine)), c => {
+    c.scale(fine, fine)
+    paint(c, c.canvas.width / fine, c.canvas.height / fine, random(seed))
+  })
   const m = new T.Mesh(new T.PlaneGeometry(w, h),
     new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: rough, alphaTest: .4 }))
   m.position.set(x, y, z)
@@ -220,7 +225,10 @@ function stairWindow(o: T.Group) {
       for (let k = 0; k < 9; k++) c.lineTo(x += (dx + (r() - .5) * .014) * w, y += (dy + (r() - .5) * .012) * h)
       c.stroke()
     }
-  })
+    // Sand in the render shows through the thin wash, and the brush has left its strokes in it.
+    for (let i = 0; i < 14000; i++) { c.fillStyle = i % 2 ? 'rgba(60,54,40,' + (.06 + r() * .22) + ')' : 'rgba(255,253,240,' + (.15 + r() * .35) + ')'; c.fillRect(r() * w, r() * h, .5 + r(), .5 + r()) }
+    for (let i = 0; i < 260; i++) { c.fillStyle = i % 2 ? 'rgba(90,82,60,.07)' : 'rgba(255,253,244,.16)'; c.fillRect(r() * w, r() * h, 1 + r() * 2, 14 + r() * 46) }
+  }, 1, .9, 2)
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
   meshWindow(window, { width: .72, height: 1.18, fixings: true, stair: true })
@@ -241,7 +249,7 @@ function stairWindow(o: T.Group) {
   }
   // Below the sill the limewash has dropped off the wet foot of the wall, showing grey render.
   for (const [x, y, wide, tall, seed] of [[.16, .4, .36, .24, 507], [.43, .24, .17, .2, 508], [.47, 2.06, .14, .11, 509]]) {
-    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474', y)
+    const fallen = patch('stairplaster', wide, tall, seed, '#b7b0a0', y)
     fallen.position.set(x, y, .006)
     o.add(fallen)
   }
@@ -250,11 +258,14 @@ function stairWindow(o: T.Group) {
   // Coarse sacking and a mustard cloth, bunched on a red iron hook. They hang clear of the conduit and its
   // clips, and ride out over the drain pipe where they cross it.
   const hung = o.children.length
+  const nail: [number, number] = [-.64, 1.43]
   drapedSacking(o, [
-    { at: [-.455, 1.508, .07], wide: .4, long: .96, tone: '#9a8052', gather: .12, hitch: [0, .42, -.6, 1.2], hessian: true },
-    { at: [-.43, 1.498, .088], wide: .26, long: .76, tone: '#827e73', gather: .07, hitch: [1, .3, -.375, 1.37] },
-    { at: [-.47, 1.49, .104], wide: .34, long: .6, tone: '#a8905e', gather: .08, hitch: [1, .8, -.35, 1.17] },
-    { at: [-.45, 1.484, .122], wide: .22, long: .44, tone: '#96722f', gather: .06, hitch: [0, .65, -.53, 1.23], hessian: true },
+    // A sack with its left edge hauled back up to the hook and a grey cloth behind; over them a second sack and
+    // a short mustard rag, each slung from the hook to a nail beside it, so their folds hang in loops.
+    { at: [-.455, 1.508, .07], wide: .46, long: 1, tone: '#9a8052', gather: .13, hitch: [0, .66, -.5, 1.44], hessian: true },
+    { at: [-.43, 1.498, .088], wide: .3, long: .74, tone: '#827e73', gather: .09, hitch: [1, .6, -.43, 1.45] },
+    { at: [-.43, 1.49, .104], wide: .34, long: .5, tone: '#a8905e', gather: .1, swag: nail, hessian: true },
+    { at: [-.44, 1.478, .124], wide: .24, long: .36, tone: '#96722f', gather: .06, hitch: [0, .7, -.625, 1.432] },
   ], (x, y) => {
     // The drain pipe runs down at x = -.31 below the window's head, then cranks to the right.
     const pipe = y < 1.18 ? -.312 : y < 1.42 ? -.312 + (y - 1.18) / .24 * .072 : -.236
@@ -265,6 +276,10 @@ function stairWindow(o: T.Group) {
   const bare = new T.MeshStandardMaterial({ color: '#4b3a2c', metalness: .6, roughness: .45 })
   box(o, [-.455, 1.53, .012], [.036, .09, .008], iron)
   for (const y of [1.5, 1.56]) rod(o, [-.455, y, .016], [-.455, y, .022], .007, bare, 10)
+  // The second nail, bent up, that the looser cloths are caught on.
+  box(o, [nail[0], nail[1], .0015], [.026, .04, .005], '#4b3a2c')
+  rod(o, [nail[0], nail[1], .002], [nail[0], nail[1] + .004, .118], .0055, iron, 8)
+  rod(o, [nail[0], nail[1] + .004, .118], [nail[0], nail[1] + .03, .128], .0045, bare, 8)
   const arm = new T.CatmullRomCurve3([[-.455, 1.535, .016], [-.455, 1.52, .06], [-.455, 1.49, .104], [-.455, 1.482, .14], [-.455, 1.5, .16], [-.455, 1.535, .162]].map(p => new T.Vector3(...p)))
   o.add(new T.Mesh(new T.TubeGeometry(arm, 40, .0065, 10), iron))
   const knob = new T.Mesh(new T.SphereGeometry(.0085, 12, 8), bare)
@@ -373,7 +388,7 @@ function lattice(o: T.Group) {
     c.fillStyle = ends; c.fillRect(0, 0, 256, 64)
   })
   const pool = new T.Mesh(new T.PlaneGeometry(1.2, .46), new T.MeshStandardMaterial({ map: shade, transparent: true, depthWrite: false, roughness: 1 }))
-  pool.rotation.x = -Math.PI / 2; pool.position.set(-.42, .14, .23); o.add(pool)
+  pool.rotation.x = -Math.PI / 2; pool.position.set(-.42, .016, .23); o.add(pool)
   // A far run of the same ironwork carries on past the screen, into the passage.
   const far = new T.Group(); o.add(far)
   const farScale = barRust(424)
@@ -381,9 +396,19 @@ function lattice(o: T.Group) {
   const farWire = new T.MeshStandardMaterial({ color: '#817a6c', map: farScale, roughness: .42, metalness: .55 })
   for (let i = 0; i < 13; i++) {
     const x = .5 + i * .045, z = .05 + (i % 2) * .008
-    wire(far, [[x, .1, z], [x + (i % 2 ? .02 : -.02), .55, z], [x, .9, z], [x + (i % 2 ? .015 : -.015), 1.25, z], [x, 1.58, z]], .0075, farIron)
+    wire(far, [[x, .02, z], [x + (i % 2 ? .02 : -.02), .55, z], [x, .9, z], [x + (i % 2 ? .015 : -.015), 1.25, z], [x, 1.58, z]], .0075, farIron)
   }
-  for (const y of [.14, .9, 1.55]) rod(far, [.48, y, .075], [1.06, y, .075], .012, farIron)
+  for (const y of [.14, .9, 1.55]) {
+    rod(far, [.465, y, .079], [1.06, y, .079], .012, farIron)
+    // Each rail is stood off the wall on a stub let into a bolted plate.
+    for (const x of [.474, 1.053]) {
+      box(far, [x, y, .006], [.034, .06, .008], farIron)
+      rod(far, [x, y, .008], [x, y, .07], .006, farIron, 8)
+      for (const dy of [-.02, .02]) rod(far, [x, y + dy, .009], [x, y + dy, .014], .0045, farWire, 6)
+    }
+  }
+  // The bars end in the floor channel.
+  box(far, [.77, .012, .054], [.6, .022, .03], farIron)
   // Wire is wound where two bowed bars come together: each odd bar and the next, at the two bends.
   for (let i = 1; i < 12; i += 2) for (const [y, bow] of [[.55, .02], [1.25, .015]]) {
     if (r() < .5) continue
@@ -404,18 +429,18 @@ function lattice(o: T.Group) {
   const screen = new T.Group()
   o.add(screen)
   // Each split cane has weathered its own way: straw, umber, grey where the rain reaches, a few still greenish.
-  const tones = ['#a08a55', '#6d5332', '#8d8874', '#b59c66', '#4e3f28', '#7b7446', '#93774a']
+  const tones = ['#a9925a', '#73522f', '#97948a', '#cdb98a', '#453824', '#77783f', '#a4713c', '#bba670']
   const canes = Array.from({ length: 34 }, (_, i) => {
-    const x = .15 + i * .011, z = .045 + (i % 2) * .012 + i * .004
-    const radius = .0049 + r() * .0016, snapped = i === 11 || i === 27
-    // The first canes rest on the sill and stop under the concrete head.
-    const foot = i < 6 ? .075 + r() * .012 : .008 + r() * .045
+    const x = .15 + i * .0118, z = .045 + (i % 2) * .0015 + i * .004
+    const radius = .004 + r() * .0015, snapped = i === 11 || i === 27
+    // The first ten canes rest on the sill, and six of them stop under the concrete head.
+    const sill = i < 10, foot = sill ? .072 + r() * .008 : .008 + r() * .045
     const top = i < 6 ? 1.5 + r() * .025 : snapped ? 1.02 + r() * .3 : 1.6 - i * .003 + r() * .1
-    const bow = (r() - .5) * .014, lean = (r() - .5) * .006
-    const points = [0, .33, .66, 1].map((t, k) => [x + (k % 3 ? bow + (r() - .5) * .004 : k ? lean : -lean), foot + (top - foot) * t, z] as [number, number, number])
+    const bow = (r() - .5) * .004, lean = (r() - .5) * .002
+    const points = [0, .33, .66, 1].map((t, k) => [x + (k % 3 ? bow + (r() - .5) * .0015 : k ? lean : -lean), foot + (top - foot) * t, z] as [number, number, number])
     const turn = r() < .2 ? Math.PI + (r() - .5) * .9 : (r() - .5) * 1.3
     const at = splitCane(screen, points, { radius, seed: 430 + i, tone: tones[Math.floor(r() * tones.length)], turn })
-    return { at, radius, top }
+    return { at, radius, top, foot }
   })
   const lacingScale = barRust(427)
   const lacings = ['#7a7264', '#66442f'].map(color => new T.MeshStandardMaterial({ color, map: lacingScale, roughness: .45, metalness: .55 }))
@@ -426,14 +451,15 @@ function lattice(o: T.Group) {
       const points: [number, number, number][] = []
       canes.forEach((cane, k) => {
         if (height(k) > cane.top - .02) return
-        const front = (k + strand) % 2 === 0, y = height(k) + (strand ? -.004 : .004) + (r() - .5) * .004
-        const p = cane.at(y)
-        points.push([p.x, y, p.z + (front ? cane.radius * 1.25 + .002 : -cane.radius * .3 - .002)])
+        const front = (k + strand) % 2 === 0, y = height(k) + (strand ? -.003 : .003) + (r() - .5) * .003
+        const p = cane.at(y), deep = cane.at.depth(y), z = p.z + (front ? deep.front + .0017 : deep.back - .0017)
+        // Drawn tight, the wire lies across the face of the cane before it dives to the next.
+        for (const dx of [-.0022, .0022]) points.push([p.x + dx, y, z])
       })
       wire(screen, points, .0018, finish)
     })
     // Knotted off round the outer cane, both tails left hanging.
-    const last = canes[33], p = last.at(height(33)), R = last.radius + .0035
+    const last = canes[33], p = last.at(height(33)), R = last.radius * 1.25 + .0025
     wire(screen, Array.from({ length: 21 }, (_, k) => { const a = k / 8 * Math.PI * 2; return [p.x + Math.sin(a) * R, p.y - .004 + k * .0004, p.z + Math.cos(a) * R] as [number, number, number] }), .0018, lacings[0])
     for (const [dx, drop] of [[.01, .045], [.019, .025]]) wire(screen, [[p.x, p.y, p.z + R], [p.x + dx * .6, p.y - .012, p.z + R + .006], [p.x + dx, p.y - drop - r() * .02, p.z + R]], .0016, lacings[0])
   }
@@ -517,6 +543,17 @@ function gateIronwork(o: T.Group) {
     box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
   }
   chainLock(o)
+  // Grit washed against the foot of the sill, each crumb resting on the floor.
+  const grit = ['#85795f', '#5c5344', '#9a917e'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, flatShading: true }))
+  const q = random(439)
+  for (let i = 0; i < 70; i++) {
+    const size = .0018 + q() * q() * .0055
+    const crumb = new T.Mesh(new T.DodecahedronGeometry(size, 0), grit[i % 3])
+    crumb.scale.set(1.3, .5, 1)
+    crumb.position.set(-.61 + q() * .37, size * .5, .115 + q() * q() * .07)
+    crumb.rotation.y = q() * 3
+    o.add(crumb)
+  }
   // Two flat saddles strap the hoses to the wall, each with a screw at either end.
   for (const [y, from, to, z] of [[1.55, .26, .66, .09], [.8, .17, .54, .14]]) {
     box(o, [(from + to) / 2, y, z], [to - from, .032, .012], iron)
@@ -548,10 +585,17 @@ function chainLock(o: T.Group) {
   }), true)
   const link = new T.TubeGeometry(oval, 20, .0031, 6, true)
   const lock: [number, number] = [-.408, 1.0]
+  // The staple plates have rusted browner than the chain; their screw heads are rubbed.
+  const rusted = new T.MeshStandardMaterial({ color: '#94735c', map, bumpMap: map, bumpScale: 1.5, roughness: .62, metalness: .45 })
   for (const end of [-.558, -.258]) {
     // The staple: a screwed plate on the fold with a bent loop standing from it.
-    box(o, [end, 1.13, .089], [.026, .046, .004], iron)
-    for (const dy of [-.017, .017]) rod(o, [end, 1.13 + dy, .091], [end, 1.13 + dy, .0935], .0042, iron, 8)
+    const plate = new T.Mesh(new RoundedBoxGeometry(.028, .048, .004, 2, .0018), rusted)
+    plate.position.set(end, 1.13, .089)
+    o.add(plate)
+    for (const dy of [-.017, .017]) {
+      rod(o, [end, 1.13 + dy, .091], [end, 1.13 + dy, .0933], .0046, zinc, 10)
+      box(o, [end, 1.13 + dy, .0936], [.0064, .0012, .0006], '#1a130e')
+    }
     const staple = new T.Mesh(new T.TorusGeometry(.011, .0032, 8, 16, Math.PI), iron)
     staple.rotation.set(0, -Math.PI / 2, -Math.PI / 2)
     staple.position.set(end, 1.13, .091)
@@ -597,7 +641,8 @@ function chainLock(o: T.Group) {
 // a sill, and a padlock hasped to the frame.
 function latticeSurround(o: T.Group) {
   const iron = new T.MeshStandardMaterial({ color: '#7d6c58', roughness: .4, metalness: .6 })
-  const rust = new T.MeshStandardMaterial({ color: '#8a5434', roughness: .7, metalness: .3 })
+  const scale = barRust(431)
+  const rust = new T.MeshStandardMaterial({ color: '#75513a', map: scale, bumpMap: scale, bumpScale: 1.6, roughness: .62, metalness: .4 })
   const stone = stoneFinish('#8c8576', .85)
   const head = wornSill(.76, .13, .16, 41, stone)
   head.position.set(-.24, 1.61, .06)
@@ -607,7 +652,7 @@ function latticeSurround(o: T.Group) {
   jamb.rotation.set(0, 0, Math.PI / 2)
   jamb.position.set(-.51, .84, .06)
   o.add(jamb)
-  const sill = wornSill(.74, .09, .2, 47, stoneFinish('#7d776b', .6))
+  const sill = wornSill(.74, .09, .2, 47, stoneFinish('#625d53', .6))
   sill.rotation.y = Math.PI
   sill.position.set(-.18, .02, .1)
   o.add(sill)
@@ -641,110 +686,27 @@ function latticeSurround(o: T.Group) {
 function ironFrames(o: T.Group) {
   const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
   footShade(o, 1.3, 0, .1, .26)
-  // Pipes and slack wires knot together over the doorway.
-  const r = random(463), sx = 1, rail = door.scale.z * .1
-  // Old paint on the pipework: each riser has its colour, chipped to rust, streaked, with grime on the joints.
-  const painted = (colour: string, seed: number) => {
-    const map = canvasMap(128, 512, c => {
-      const q = random(seed)
-      c.fillStyle = colour; c.fillRect(0, 0, 128, 512)
-      for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? `rgba(10,10,12,${.12 + q() * .25})` : `rgba(190,196,196,${.08 + q() * .18})`; c.fillRect(q() * 128, q() * 512, 2 + q() * 7, 14 + q() * q() * 140) }
-      // Rust breaks through in ragged patches of many small bites, a stained edge round each. The sheet is stretched
-      // along the pipe, so the bites are drawn squat.
-      for (let i = 0; i < 70; i++) {
-        const x = q() * 128, y = q() * 512, R = 2 + q() * q() * 15
-        const bites = Array.from({ length: 6 + Math.round(R * 2) }, () => [x + (q() - .5) * R * 2.4, y + (q() - .5) * R * 1.5 + (q() - .5) * q() * R * 3, 1 + q() * R * .4])
-        for (const [fill, grow] of [['rgba(138,82,50,.5)', 1.7], [i % 3 ? '#3c2014' : '#5e3018', 1]] as const) {
-          c.fillStyle = fill
-          for (const [bx, by, br] of bites) { c.beginPath(); c.ellipse(bx, by, br * grow, br * grow * .5, 0, 0, 7); c.fill() }
-        }
-      }
-      for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(8,6,4,.4)' : 'rgba(156,138,112,.3)'; c.fillRect(q() * 128, q() * 512, 1.6, 1.6) }
-    })
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
-  }
-  // A screwed socket: a short sleeve with a raised lip at each end.
-  const fitting = stoneFinish('#453a32', .55), clipIron = stoneFinish('#4a3326', .6)
-  const socket = (a: T.Vector3, b: T.Vector3, t: number, radius: number) => {
-    const along = b.clone().sub(a).normalize(), at = a.clone().lerp(b, t)
-    const span = (from: number, to: number, fat: number) => rod(o, at.clone().addScaledVector(along, from).toArray(), at.clone().addScaledVector(along, to).toArray(), radius * fat, fitting, 16)
-    span(-.022, .022, 1.2)
-    for (const s of [-1, 1]) span(s * .022 - .004, s * .022 + .004, 1.34)
-  }
-  const skins = ['#2e353d', '#4a5660', '#6a4434', '#384450'].map((colour, i) => painted(colour, 480 + i))
-  for (let i = 0; i < 9; i++) {
-    const y = 2.3 + r() * .42, z = .14 + r() * .14
-    const a = new T.Vector3(-.62 * sx, y + (r() - .5) * .14, z), b = new T.Vector3(.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08)
-    const radius = .012 + r() * .018, skin = skins[i % 4]
-    rod(o, a.toArray(), b.toArray(), radius, skin, 16)
-    // A saddle and stud hold each end of the run off a strut on the wall.
-    for (const x of [-.56, .56]) {
-      const at = a.clone().lerp(b, (x - a.x) / (b.x - a.x))
-      const strap = new T.Mesh(new T.TorusGeometry(radius + .003, .004, 8, 24), clipIron)
-      strap.rotation.y = Math.PI / 2
-      strap.position.copy(at)
-      o.add(strap)
-      rod(o, [x, at.y, .012], [x, at.y, at.z - radius - .002], .007, clipIron, 10)
-    }
-    // A screwed socket at each cut end and one along the run.
-    for (const t of [.012, .3 + (i % 5) * .1, .988]) socket(a, b, t, radius)
-  }
-  // A cable comes out of the wall, except over the post, which stands proud of it: there it hangs in front.
-  const root = (x: number, z: number) => x > .12 && x < .46 ? z : .012
-  for (const x of [-.56, .56]) {
-    box(o, [x, 2.52, .008], [.034, .52, .008], clipIron)
-    for (const y of [2.28, 2.76]) rod(o, [x, y, .012], [x, y, .017], .008, '#6e655a', 8)
-  }
-  for (let i = 0; i < 22; i++) {
-    const x = -.55 + r() * 1.1, y = 2.3 + r() * .4, z = .1 + r() * .18
-    wire(o, [[x, y + .18, root(x, z)], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
-  }
-  // Heavy risers stand proud of the screen, held off the door and screen rails by saddle clips (on the door rails they sit over the rivet heads). The pair over the door
-  // stand clear of its sill on floor flanges; the one by the screen turns back into the sheet below it.
+  // Pipes and slack cables knot together over the doorway. The risers are clipped to the door and screen rails (on
+  // the door rails they sit over the rivet heads): the pair over the door stands clear of its sill, and the one by
+  // the screen turns back into the sheet below it.
   const k = door.scale.x, face = (z: number) => door.position.z + z * door.scale.z
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) {
-    const skin = painted(colour, 464 + Math.round(x * 20)), overDoor = x > -.4
+  const overDoor = (x: number, radius: number, colour: string, top: number) => ({
     // The sill comes .12 out from the door's own plane; a flange on the floor must clear it.
-    const z = overDoor ? face(.12) + radius * 1.6 + .003 : .15
-    const a = new T.Vector3(x, overDoor ? .002 : .8, z), b = new T.Vector3(x + (r() - .5) * .05, 2.55 + r() * .2, z + .01)
-    rod(o, a.toArray(), b.toArray(), radius, skin, 20)
-    const along = (y: number) => a.clone().lerp(b, (y - a.y) / (b.y - a.y))
-    for (const y of [1.25, 1.95, 2.4]) socket(a, b, (y - a.y) / (b.y - a.y), radius)
-    if (overDoor) rod(o, [x, .002, z], [x, .022, z], radius * 1.6, clipIron, 16)
-    else {
-      const wall = face(.04)
-      const bend = new T.QuadraticBezierCurve3(a.clone(), new T.Vector3(x, .66, .15), new T.Vector3(x, .62, wall))
-      const elbow = new T.Mesh(new T.TubeGeometry(bend, 16, radius, 20), skin)
-      o.add(elbow)
-      rod(o, [x, .62, wall], [x, .62, wall + .012], radius * 1.7, clipIron, 16)
-    }
-    // Each clip: a strap round the pipe, a stud back to the rail and its screwed foot plate.
-    for (const [y, rail] of overDoor ? [[.82, .047], [1.6, .047], [2.16, .047]] : [[.72, .045], [1.75, .045], [2.25, .045]]) {
-      if (y * k < a.y) continue
-      const at = along(y * k), back = face(rail)
-      const strap = new T.Mesh(new T.TorusGeometry(radius + .003, .004, 8, 24), clipIron)
-      strap.rotation.x = Math.PI / 2
-      strap.position.copy(at)
-      o.add(strap)
-      rod(o, [at.x, at.y, back], [at.x, at.y, at.z - radius - .002], .007, clipIron, 10)
-      box(o, [at.x, at.y, back + .003], [.05, .026, .005], clipIron)
-      for (const s of [-1, 1]) rod(o, [at.x + s * .017, at.y, back + .005], [at.x + s * .017, at.y, back + .009], .0045, '#8a847a', 8)
-    }
-  }
-  for (let i = 0; i < 10; i++) {
-    const y = 2.46 + r() * .42, z = .1 + r() * .26
-    const a = new T.Vector3(-.64 + r() * .5, y, z), b = new T.Vector3(.05 + r() * .58, y + .1 + r() * .34, z - r() * .07)
-    const radius = .008 + r() * .014, skin = skins[i % 3]
-    rod(o, a.toArray(), b.toArray(), radius, skin, 12)
-    for (const t of [.015, .985]) socket(a, b, t, radius)
-  }
-  // Loose cable loops hang in the gaps and trail down the wall.
-  for (let i = 0; i < 30; i++) {
-    const x = -.66 + r() * 1.3, y = 2.34 + r() * .5, z = .12 + r() * .2, drop = .08 + r() * r() * .5, span = (r() - .5) * .5
-    wire(o, [[x, y + .1, root(x, z)], [x + span * .5, y - drop, z + .04], [x + span, y + (r() - .3) * .2, root(x + span, z)]], .0028 + r() * .0035, i % 5 ? '#090b0f' : '#6a6f74')
-  }
+    x, radius, colour, top, z: face(.12) + radius * 1.6 + .003, foot: 'floor' as const, clips: [.82, 1.6, 2.16].map(y => y * k), rail: face(.047),
+  })
+  const solid = (x0: number, x1: number, top: number, out: number) => new T.Box3(new T.Vector3(x0, 0, 0), new T.Vector3(x1, top, out))
+  o.add(doorwayKnot({
+    risers: [
+      { x: -.5, radius: .026, colour: '#5c6a72', top: 2.6, z: .15, foot: 'wall', clips: [.72, 1.75, 2.25].map(y => y * k), rail: face(.045) },
+      overDoor(-.2, .03, '#48545e', 2.47), overDoor(-.06, .018, '#7a4a34', 2.74),
+    ],
+    // The lintel over both leaves, the post that stands above it, and the plate on the post.
+    solids: [solid(-.6, .4, 2.23, .1), solid(.39, .59, 2.39, .1), solid(.4, .59, 1.72, door.scale.z * .2 + .04)],
+    low: 2.41, left: .62, right: .66,
+    box: [-.675, 2.1], coil: [.49, 2.13, .101],
+  }))
   // The plate the narration reads, fixed to the post.
+  const clipIron = stoneFinish('#4a3326', .6)
   about(o, 'lane-sign-keep-clear', () => {
     const sign = enamelPlate({ text: '\u{8acb}\u{52ff}\u{963b}\u{585e}', number: 'TC2188', width: .15, height: .42, seed: 462 })
     sign.position.set(.49, 1.45, door.scale.z * .2 + .016)
@@ -774,22 +736,10 @@ function flakedBay(o: T.Group) {
   }
 }
 
-// A rag hanging from its top edge at the origin: creased across its width, twisting, and torn ragged at the foot.
-function tornStrip(wide: number, long: number, r: () => number) {
-  const g = new T.PlaneGeometry(wide, long, 4, 6), p = g.attributes.position, seed = r() * 9
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) / wide, v = .5 - p.getY(i) / long
-    const torn = v > .99 ? (r() - .3) * long * .35 : 0
-    p.setXYZ(i, p.getX(i) * (1 - .35 * v + .12 * Math.sin(v * 9 + seed)), -v * long + torn, Math.sin(u * 11 + seed + v * 3) * wide * .22 * (.3 + v))
-  }
-  g.computeVertexNormals()
-  return g
-}
-
 // One jamb of the stair grille: blockwork under a skin of render with real holes broken through it, so the lip
 // of each break stands above what it shows. 'side' is -1 or 1, 'inner' the half width of the opening. Each hole
-// is [x, y, width, height].
-function renderedJamb(o: T.Group, side: number, inner: number, high: number, paint: Paint, holes: number[][], seed: number) {
+// is [x, y, width, height]. 'bleed' lists the heights of the frame lugs, whose rust has run down the render.
+function renderedJamb(o: T.Group, side: number, inner: number, high: number, paint: Paint, holes: number[][], seed: number, bleed: number[]) {
   const wide = .27, depth = .16, skin = .012, middle = side * (inner + wide / 2), r = random(seed)
   const core = depth - skin - .0006
   box(o, [middle - side * .006, high / 2, core / 2], [wide - .012, high, core], '#453d48')
@@ -816,6 +766,22 @@ function renderedJamb(o: T.Group, side: number, inner: number, high: number, pai
   const map = canvasMap(Math.round(wide * 900), Math.round(high * 900), c => {
     const W = c.canvas.width, H = c.canvas.height, q = random(seed + 1)
     paint(c, W, H, random(seed))
+    // Rust bleeds from under each lug: a stain at the head and thin wavering runs that fade out.
+    const b = random(seed + 2)
+    for (const y of bleed) {
+      const x = ((side * (inner + .038) - middle) / wide + .5) * W, top = (1 - (y - .014) / high) * H
+      const stain = c.createRadialGradient(x, top, 0, x, top, 16)
+      stain.addColorStop(0, 'rgba(128,62,30,.85)'); stain.addColorStop(1, 'rgba(128,62,30,0)')
+      c.fillStyle = stain; c.fillRect(x - 16, top - 16, 32, 32)
+      for (let n = 0; n < 7; n++) {
+        let px = x + (b() - .5) * 20, py = top
+        const long = 30 + b() * b() * 190, thick = 1.5 + b() * 5
+        for (let k = 0; k < 14; k++) {
+          c.strokeStyle = 'rgba(' + (n % 3 ? '112,52,26,' : '150,84,40,') + .6 * (1 - k / 14) + ')'; c.lineWidth = thick * (1 - k / 20)
+          c.beginPath(); c.moveTo(px, py); c.lineTo(px += (b() - .5) * 2.4, py += long / 14); c.stroke()
+        }
+      }
+    }
     // Cracks wander on from each break, thinning as they go.
     for (const [x, y, w, h] of holes) for (let n = 0; n < 4; n++) {
       let angle = n * Math.PI / 2 + .5 + q() * .6
@@ -919,34 +885,15 @@ function grilleBay(o: T.Group) {
   const veil = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
   veil.position.set(0, h / 2, .137); o.add(veil)
   // Rags and torn wrappings, knotted to the head rail and left to rot.
+  grilleRags(o, 245, -w * .34, w * .39, h - .034, plane + .019)
   const r = random(245)
-  const cloths = ['#b8b0a8', '#5c3c54', '#9c9490', '#342c3c', '#7a6a62'].map((color, i) => new T.MeshStandardMaterial({ map: painted('sacking').map, color, roughness: 1, side: T.DoubleSide, emissive: color, emissiveIntensity: .06 + .04 * (i % 2) }))
-  for (let i = 0; i < 19; i++) {
-    const x = -w * .34 + i / 19 * w * .74 + r() * .02, top = h - .032 - r() * .03
-    const cloth = tornStrip(.022 + r() * .04, .05 + r() * r() * .2, r)
-    cloth.rotateY((r() - .5) * .9).rotateZ((r() - .5) * .5)
-    // Where a fold would swing back through the bars it lies flat against them.
-    const points = cloth.attributes.position
-    for (let k = 0; k < points.count; k++) points.setZ(k, Math.max(points.getZ(k), (k % 5) * .0002))
-    cloth.computeVertexNormals()
-    const rag = new T.Mesh(cloth, cloths[i % 5])
-    rag.position.set(x, top, plane + .019 + (i % 3) * .0015); o.add(rag)
-    const size = .011 + r() * .008
-    const knot = new T.Mesh(new T.IcosahedronGeometry(size, 0), cloths[i % 5])
-    knot.position.set(x, top, plane + .0102 + size); knot.scale.y = .7; o.add(knot)
-  }
   wire(o, [[-.272, h - .05, plane + .0145], [-.1, h - .075, plane + .016], [.12, h - .04, plane + .0145], [.27, h - .09, plane + .0145]], .0035, '#1a141c')
   // Rendered jambs and a head close the sides of the well. Render has broken off the jambs at barrow height and
   // above, down to the block behind, and the frame lugs bleed rust down them.
   for (const x of [-1, 1]) renderedJamb(o, x, w / 2, h + .1,
     grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'),
-    x < 0 ? [[-.45, .42, .15, .34], [-.4, 1.58, .09, .15]] : [[.43, .9, .14, .24], [.43, .42, .15, .27]], 246 + x)
+    x < 0 ? [[-.45, .42, .15, .34], [-.4, 1.58, .09, .15]] : [[.43, .9, .14, .24], [.43, .42, .15, .27]], 246 + x, [.84, 1.4, h - .16])
   slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
-  // Render has broken off the jambs at barrow height and above, and the frame lugs bleed rust down them.
-  for (const s of [-1, 1]) for (const y of [.84, 1.4, h - .16]) {
-    const long = .14 + r() * .1
-    box(o, [s * (w / 2 + .038), y - .018 - long / 2, .1621], [.006 + r() * .008, long, .0008], '#4e2a22')
-  }
   // The drum stands round and whole, just clear of the jamb and the lugs behind it.
   const drumX = -w / 2 - .02, drumZ = .177 + drumSize.reach
   const drum = new T.Group()

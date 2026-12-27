@@ -252,6 +252,18 @@ The last command lists things that touch nothing. Look at the rooms, fix what is
 wrong, then run it again with `--write`. Use `preview=block` and `north-block`
 for the north block.
 
+Check a batch of planned rooms in Mei Building and Kwong Wing with
+`node tools-project/check-room-geometry.mjs --list` and then pass the affected room IDs
+to the same command. It builds the street once, checks each room's position in
+its building, and checks seams and wall intersections inside each selected
+room. Use `--expect FILE` with a JSON map from room IDs to expected object names
+or tags to catch objects missing from their assigned rooms.
+
+Use `--out FILE` before changing the rooms and `--against FILE` afterwards to count
+new and moved objects and report new wall intersections. An intersection made
+from mesh bounds is a candidate for visual review. New intersections between
+boxes fail the comparison.
+
 ## Tries and finished objects
 
 An object is refined until its newest tries bring no gain. Two tables keep the record

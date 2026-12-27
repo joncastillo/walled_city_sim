@@ -62,6 +62,21 @@ function finish() {
       c.fillStyle = i % 3 ? '#160c0650' : '#b5a58a30'
       c.fillRect(r() * 512, r() * 128, 1, 1)
     }
+    // Knocks through the varnish to pale wood, each with a dark lip.
+    for (let i = 0; i < 14; i++) {
+      const x = r() * 512, y = i % 3 ? 44 + r() * 40 : r() * 128, long = 1.5 + r() * r() * 9
+      for (const [dy, tone] of [[1.2, '#100602b0'], [0, '#a27c50a0']] as const) {
+        c.fillStyle = tone
+        c.beginPath()
+        c.ellipse(x, y + dy, long, .8 + long * .18, (i % 5 - 2) * .05, 0, 6.3)
+        c.fill()
+      }
+    }
+    // Grey dust settled along the outer edge of the moulding (v near 0, the foot of the canvas).
+    for (let i = 0; i < 2200; i++) {
+      c.fillStyle = i % 4 ? '#a89e8a48' : '#6e665848'
+      c.fillRect(r() * 512, 128 - r() ** 1.6 * 34, 1 + r() * 3, 1 + r())
+    }
   })
   // Old brass plate: browned in patches, a little green where damp has sat.
   const tarnish = canvasMap(256, 64, c => {
@@ -95,7 +110,8 @@ function finish() {
     c.strokeRect(12, 12, 232, 296)
   })
   return finishes = {
-    wood: glossy({ map: grain, bumpMap: grain, bumpScale: .4 }, .14),
+    // Old varnish: a soft, broken sheen, not a mirror.
+    wood: glossy({ map: grain, bumpMap: grain, bumpScale: .9, shininess: 32, specular: '#4c3e2c' }, .06),
     brass: glossy({ map: tarnish, shininess: 90, specular: '#d8bc70' }, .4),
     back: new T.MeshStandardMaterial({ map: kraft, roughness: .93 }),
     joint: new T.MeshStandardMaterial({ color: '#160b05', roughness: 1 }),

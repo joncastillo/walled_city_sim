@@ -122,10 +122,11 @@ export function grilleIron(o: T.Object3D, seed: number) {
   o.add(new T.LineSegments(webs, new T.LineBasicMaterial({ color: '#77737c', transparent: true, opacity: .24, depthWrite: false })))
 }
 
-// A chain looped round the upright and the bar beside it, its slack to the front, shut with a brass padlock.
+// A chain looped round the upright and the bar beside it, its slack sagging in front under the weight of a brass
+// padlock.
 function chain(o: T.Object3D, r: () => number) {
-  const loop = new T.CatmullRomCurve3([[-.047, 1.09, 0], [-.038, 1.083, .022], [.025, 1.045, .025], [.086, 1.075, .022],
-    [.098, 1.085, 0], [.086, 1.09, -.022], [.025, 1.088, -.024], [-.038, 1.092, -.022]].map(p => new T.Vector3(...p as [number, number, number])), true)
+  const loop = new T.CatmullRomCurve3([[-.047, 1.096, 0], [-.039, 1.072, .022], [-.008, 1.012, .025], [.022, .986, .026], [.056, 1.012, .025],
+    [.086, 1.066, .022], [.098, 1.088, 0], [.086, 1.093, -.022], [.025, 1.07, -.024], [-.038, 1.096, -.022]].map(p => new T.Vector3(...p as [number, number, number])), true)
   const steel = new T.MeshStandardMaterial({ color: '#625a52', metalness: .7, roughness: .42 })
   const rusty = new T.MeshStandardMaterial({ color: '#5c3b2a', metalness: .5, roughness: .6 })
   // Links are oval rings, turned a quarter turn from one to the next so each passes through its neighbours.

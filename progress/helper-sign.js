@@ -47,5 +47,5 @@ export function headerSign(holder, helper) {
   if (holder.dataset.words === words) return
   holder.dataset.words = words
   Object.assign(holder, { title: words, ariaLabel: words })
-  holder.replaceChildren(helperArt(helper, 30), make('span', 'hidden sm:inline', helper.limit ? (helper.limit.kind === 'week' ? 'Weekly limit reached' : 'Token limit reached') : helper.lost ? 'Helper disconnected' : helper.paused ? 'Helper paused' : helper.doing ? model + ' at work' : 'Helper connected'))
+  holder.replaceChildren(helperArt(helper, 30))
 }

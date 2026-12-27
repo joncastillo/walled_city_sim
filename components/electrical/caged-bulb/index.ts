@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../engine/objects'
+import { random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { screw } from '../../household/ceiling-fan/fittings'
 
 // A lit pear bulb under a small enamel shade, inside a wire guard. Origin at the middle of the glass.
 // `reach` is the length of the bracket back to the wall along +x. Wear, web and moths are inferred.
@@ -74,6 +75,23 @@ function smoked() {
   })
 }
 
+// Thin clear glass: nearly empty seen face on, and dense and darker round the outline where the eye looks along it.
+let clear: T.MeshStandardMaterial | undefined
+function glazing() {
+  if (clear) return clear
+  clear = new T.MeshStandardMaterial({ color: '#000000', emissive: '#ffffff', emissiveMap: smoked(), roughness: .06,
+    transparent: true, opacity: .3, depthWrite: false })
+  clear.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);
+      outgoingLight *= 1.0 - .5 * rim;
+      diffuseColor.a = mix(diffuseColor.a, .95, rim);
+      #include <opaque_fragment>`)
+  }
+  clear.customProgramCacheKey = () => 'caged-bulb-glass'
+  return clear
+}
+
 // Painted iron gone to rust in patches.
 let rusted: T.Texture | undefined
 function rust() {
@@ -111,6 +129,15 @@ function web() {
         c.fillStyle = `rgba(190,178,150,${.3 + r() * .6})`
         c.beginPath(); c.arc(r() * 256, r() * 256, .6 + r() ** 3 * 4, 0, 7); c.fill()
       }
+      // Both ends are torn into scallops and the middle has holes, so the sheet never shows a straight cut edge.
+      c.globalCompositeOperation = 'destination-out'
+      const tear = (x: number, y: number, size: number) => {
+        const hole = c.createRadialGradient(x, y, size * .55, x, y, size)
+        hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)')
+        c.fillStyle = hole; c.beginPath(); c.arc(x, y, size, 0, 7); c.fill()
+      }
+      for (const x of [0, 256]) for (let y = 0; y <= 256; y += 20) tear(x + (r() - .5) * 20, y + (r() - .5) * 14, 18 + r() * 34)
+      for (let i = 0; i < 7; i++) tear(40 + r() * 176, 30 + r() * 196, 8 + r() * 18)
     }) })
 }
 
@@ -150,6 +177,49 @@ function moth() {
     for (const x of [.004, -.001]) wire(g, [[x, .002, side * .002], [x + .001, .003, side * .005], [x + .003, 0, side * .007]], .00025, husk)
   }
   return g
+}
+
+// Old paint on the wall plate: rust has crept in from the edges and run down from under the arm and the screws.
+let plated: T.Texture | undefined
+function platePaint() {
+  return plated ??= canvasMap(128, 180, c => {
+    const r = random(7321)
+    c.fillStyle = '#4a4539'; c.fillRect(0, 0, 128, 180)
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(24,20,14,.16)' : 'rgba(150,140,112,.1)'
+      c.fillRect(r() * 128, r() * 180, 1 + r() * 2, 1 + r() * 2)
+    }
+    for (let i = 0; i < 520; i++) {
+      // Most specks of rust hug an edge, where the paint breaks first.
+      const side = Math.floor(r() * 4), depth = r() ** 3 * 24, along = r()
+      const x = side < 2 ? along * 128 : side === 2 ? depth : 128 - depth
+      const y = side > 1 ? along * 180 : side === 0 ? depth : 180 - depth
+      c.fillStyle = ['rgba(128,66,28,.6)', 'rgba(82,40,18,.7)', 'rgba(40,22,12,.6)'][Math.floor(r() * 3)]
+      c.beginPath(); c.arc(x, y, .5 + r() ** 2 * 3, 0, 7); c.fill()
+    }
+    for (const [x, y, long] of [[64, 76, 90], [54, 76, 52], [77, 76, 66], [25, 156, 22], [103, 27, 48]]) {
+      const run = c.createLinearGradient(0, y, 0, y + long)
+      run.addColorStop(0, 'rgba(118,58,22,.8)'); run.addColorStop(1, 'rgba(118,58,22,0)')
+      c.fillStyle = run; c.fillRect(x - 2, y, 2 + r() * 3, long)
+    }
+    // Dust on the top edge.
+    c.fillStyle = 'rgba(160,148,120,.55)'; c.fillRect(0, 0, 128, 7)
+  })
+}
+
+// The wall plate, .085 wide, .12 high and .018 thick, its face toward -x. The bevel is part of those sizes.
+function backPlate() {
+  const w = .0395, h = .057, r = .011, shape = new T.Shape()
+  shape.moveTo(-w + r, -h)
+  shape.lineTo(w - r, -h); shape.quadraticCurveTo(w, -h, w, -h + r)
+  shape.lineTo(w, h - r); shape.quadraticCurveTo(w, h, w - r, h)
+  shape.lineTo(-w + r, h); shape.quadraticCurveTo(-w, h, -w, h - r)
+  shape.lineTo(-w, -h + r); shape.quadraticCurveTo(-w, -h, -w + r, -h)
+  const geometry = new T.ExtrudeGeometry(shape, { depth: .012, bevelThickness: .003, bevelSize: .003, bevelSegments: 2, curveSegments: 6 })
+  // Extruded faces are mapped in metres; fit the paint picture once over the plate.
+  const { uv } = geometry.attributes
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / .085 + .5, uv.getY(i) / .12 + .5)
+  return geometry.rotateY(-Math.PI / 2)
 }
 
 // Height of the shade's outer face at a distance `r` from its axis, following the dish profile.
@@ -198,13 +268,25 @@ export function cagedBulb(reach = .2) {
     g.add(mesh)
     return mesh
   }
-  // Clear pear glass, warm at the neck, with the hot filament seen inside on its two leads.
-  const glass = turned([[0, -.062], [.016, -.06], [.031, -.053], [.042, -.042], [.048, -.028], [.0495, -.014], [.047, -.002], [.04, .01], [.031, .022], [.025, .032], [.022, .042]])
-  add(glass, new T.MeshBasicMaterial({ map: smoked(), transparent: true, opacity: .6, depthWrite: false })).renderOrder = 1
-  const hot = new T.MeshBasicMaterial({ color: '#fffbe8' })
-  wire(g, Array.from({ length: 13 }, (_, i) => [(i - 6) * .0034, -.022 + (i % 2) * .008, 0] as [number, number, number]), .0022, hot)
-  for (const x of [-.0204, .0204]) wire(g, [[x, -.022, 0], [x * .45, .01, 0], [x * .3, .04, 0]], .0009, hot)
-  add(new T.SphereGeometry(.017, 16, 10), hot, -.018).scale.set(1.3, .55, .55)
+  // Clear pear glass, warm at the neck. Inside it a glass stem carries two leads and a sagging coiled filament.
+  // A smooth curve through the outline, so the glass shows no flats against the light.
+  const outline = new T.SplineCurve([[0, -.062], [.016, -.06], [.031, -.053], [.042, -.042], [.048, -.028], [.0495, -.014], [.047, -.002], [.04, .01], [.031, .022], [.025, .032], [.022, .042]].map(([x, y]) => new T.Vector2(x, y)))
+  const glass = new T.LatheGeometry(outline.getPoints(48), 48)
+  add(glass, glazing()).renderOrder = 1
+  add(turned([[0, -.004], [.0022, -.003], [.0028, .012], [.0045, .024], [.0095, .033], [.013, .041]], 16), glazing()).renderOrder = 1
+  const hot = new T.MeshBasicMaterial({ color: new T.Color('#ffc46a').multiplyScalar(1.6) })
+  const sag = (x: number) => -.027 + (x / .019) ** 2 * .006
+  wire(g, Array.from({ length: 81 }, (_, i) => {
+    const x = -.019 + i * .000475, a = i * Math.PI / 2
+    return [x, sag(x) + Math.sin(a) * .0017, Math.cos(a) * .0017] as [number, number, number]
+  }), .00065, hot)
+  for (const x of [-.019, .019]) wire(g, [[x, sag(x), 0], [x * .55, -.008, 0], [x * .2, .012, 0], [x * .2, .04, 0]], .00055, '#8a7a5a')
+  // Two fine hooks from the tip of the stem hold the middle of the coil up.
+  for (const x of [-.006, .006]) wire(g, [[0, -.003, 0], [x * .7, -.012, 0], [x, sag(x) + .0017, 0]], .00025, '#8a7a5a')
+  const core = new T.Sprite(halo())
+  core.scale.set(.06, .028, 1)
+  core.position.y = -.025
+  g.add(core)
   const glow = new T.Sprite(halo())
   glow.scale.setScalar(.46)
   glow.position.y = -.015
@@ -220,17 +302,21 @@ export function cagedBulb(reach = .2) {
   add(new T.TorusGeometry(.134, .0036, 8, 48).rotateX(Math.PI / 2), iron, .04)
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
-    wire(g, [[c * radius, .057, s * radius], [c * radius * 1.01, .012, s * radius * 1.01], [c * radius * .93, -.038, s * radius * .93], [c * radius * .64, -.083, s * radius * .64], [c * .018, -.104, s * .018]], .003, iron)
+    wire(g, [[c * .034, .069, s * .034], [c * .062, .068, s * .062], [c * .09, .059, s * .09], [c * radius, .043, s * radius], [c * radius * 1.01, .012, s * radius * 1.01], [c * radius * .93, -.038, s * radius * .93], [c * radius * .64, -.083, s * radius * .64], [c * .018, -.104, s * .018]], .003, iron)
   }
   for (const [y, r] of [[.038, radius * 1.01], [-.03, radius * .95], [-.083, radius * .64], [-.104, .019]] as const)
     add(new T.TorusGeometry(r, .0035, 8, 40).rotateX(Math.PI / 2), iron, y)
-  // The guard's clamp screw.
-  rod(g, [radius, .038, 0], [radius + .022, .038, 0], .0045, brass, 10)
+  // The ribs are welded to a band clamped round the holder, drawn tight by a thumb screw.
+  add(turned([[.0315, .063], [.036, .064], [.036, .074], [.0315, .075], [.0315, .063]], 32), iron)
+  const pinch = Math.PI * 7 / 8, out = (r: number): [number, number, number] => [Math.cos(pinch) * r, .069, Math.sin(pinch) * r]
+  rod(g, out(.035), out(.047), .0028, brass, 10)
+  add(new T.CylinderGeometry(.0065, .0065, .0024, 16).rotateZ(Math.PI / 2).rotateY(-pinch), brass, .069).position.set(...out(.048))
   // Conduit arm with its gland, the back plate on two screws.
   wire(g, [[0, .102, 0], [0, .15, 0], [.022, .168, 0], [.07, .17, 0], [reach, .17, 0]], .0105, iron)
   rod(g, [reach - .05, .17, 0], [reach - .012, .17, 0], .018, iron, 14)
-  box(g, [reach, .15, 0], [.018, .12, .085], '#6a5a44')
-  for (const y of [.11, .19]) rod(g, [reach - .008, y, .026], [reach - .015, y, .026], .007, brass, 10)
+  add(backPlate(), new T.MeshStandardMaterial({ map: platePaint(), roughness: .6, metalness: .35 })).position.set(reach + .006, .15, 0)
+  for (const [y, z, turn] of [[.108, .026, .5], [.194, -.026, 2.1]])
+    screw(g, new T.Vector3(reach - .009, y, z), new T.Vector3(-1, 0, 0), .0065, turn)
   // Hex lock nuts where the arm enters the holder and the wall plate.
   add(new T.CylinderGeometry(.017, .017, .01, 6), iron, .11)
   rod(g, [reach - .024, .17, 0], [reach - .012, .17, 0], .023, iron, 6)

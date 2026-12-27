@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -168,7 +169,20 @@ function faceCloth(add: Add, material: T.Material, thread: T.Material) {
   const back = .2, front = .37, wide = .136, z = -3.225
   const line = over(back, .019, .0175), total = back + line.turn + front
   const rows = 104, cols = 28
+  // The front hem has one corner flipped back on itself, as wet cloth dries when it is flung over a rail.
+  const corner = .056, clear = .0062
   const place = (s: number, u: number, layer: number) => {
+    const past = Math.max(0, corner - (total - s) - (u + .5) * wide)
+    if (past > 0) {
+      // Fold across the diagonal: the tip comes back over the cloth, standing just clear of it.
+      const turnedS = s - past, turnedU = u + past / wide, over = Math.min(1, past / .007)
+      const p = flat(turnedS, turnedU, over > .5 ? -layer : layer)
+      const n = line.normal(turnedS), up = clear * Math.sin(over * Math.PI / 2) + .004 * (past / corner) ** 2
+      return [p[0] + n.x * up, p[1] + n.y * up, p[2]]
+    }
+    return flat(s, u, layer)
+  }
+  const flat = (s: number, u: number, layer: number) => {
     const behind = s < back, hang = behind ? (back - s) / back : Math.max(0, s - back - line.turn) / front
     const free = T.MathUtils.smoothstep(hang, 0, .3), p = line.at(s), n = line.normal(s)
     const pleat = free * (behind ? .0045 : .0085) * (1 + Math.cos(u * 10.5 + (behind ? 2.2 : .4) + hang * 2.4))
@@ -191,18 +205,21 @@ function faceCloth(add: Add, material: T.Material, thread: T.Material) {
     (j, i) => [side + .5 - i * .02 * Math.sign(side), j / rows]), material)
   for (const end of [0, total]) add(skin(cols, 1, (j, i) => place(end, j / cols - .5, (i ? -1 : 1) * (end ? 1 : -1)),
     (j, i) => [j / cols, end / total - i * .004 * (end ? 1 : -1)]), material)
-  const r = random(6287)
+  const r = random(6287), loose: T.BufferGeometry[] = []
   for (const end of [0, total]) for (let n = 0; n < 34; n++) {
-    const a = new T.Vector3(...place(end, r() * .96 - .48, 0))
+    const u = r() * .96 - .48, a = new T.Vector3(...place(end, u, 0))
     const long = .003 + r() ** 3 * .016, drift = (r() - .5) * .006
+    // None on the turned corner, where they would hang through the cloth under it.
+    if (end && (u + .5) * wide < corner) continue
     const curve = new T.CatmullRomCurve3([a, a.clone().add(new T.Vector3(0, -long * .5, drift * .3)),
       a.clone().add(new T.Vector3(end ? .0008 : -.0008, -long, drift))])
-    add(new T.TubeGeometry(curve, 5, .00032, 3), thread)
+    loose.push(new T.TubeGeometry(curve, 5, .00032, 3))
   }
+  add(mergeGeometries(loose)!, thread)
 }
 
 // One ribbed sock over the rail: cuff behind, leg down the front, a heel pocket, and the foot turned to a rounded toe.
-function sock(add: Add, material: T.Material) {
+function sock(add: Add, material: T.Material, fuzz: T.Material) {
   const back = .095, leg = .165, bend = .045, foot = .08, z = -2.885
   const line = over(back, .021, .019), start = back + line.turn, total = start + leg + bend + foot
   const step = .0025, turned = (s: number) => .95 * T.MathUtils.smoothstep(s, start + leg, start + leg + bend)
@@ -231,10 +248,15 @@ function sock(add: Add, material: T.Material) {
     across *= c < 0 ? 1 + .34 * heel : 1 - .1 * heel
     const sole = T.MathUtils.smoothstep(s, start + leg + bend * .5, start + leg + bend + .02)
     let thick = .0042 + .0018 * Math.max(0, 1 - s / .03) + .0012 * heel - .0012 * sole
+    // Worn elastic: the leg has slumped into uneven rolls above the heel, and neither edge runs straight.
+    const slouch = Math.exp(-(((s - start - leg * .8) / .03) ** 2))
+    // The folds slant and fade round the leg, so no two sides match.
+    const roll = Math.sin(s * 265 + 1.9 * Math.sin(a + .6) + .9 * Math.sin(s * 90))
+    across *= 1 + .07 * slouch * roll + (c > 0 ? .055 * Math.sin(s * 61 + 1) : .045 * Math.sin(s * 97 + 4)) * T.MathUtils.smoothstep(s, .03, .09)
+    thick += .0015 * slouch * Math.max(0, roll)
     // Ribbing stands up in the cuff and leg and dies out into the plain foot.
     const rib = s < .045 ? .0007 : .0003 * (1 - T.MathUtils.smoothstep(s, start + leg * .7, start + leg))
     const ridge = rib * Math.cos(a * 20)
-    // Loose creases gather inside the ankle.
     // A dry sock keeps the shape of the foot: small dents and a twist down its length.
     const crease = (c > 0 ? .0015 * heel * Math.sin(s * 720) : 0) + .0008 * sole * Math.sin(s * 310 + a * 2)
     // Two layers of knit lie nearly flat, pinched at the folded edges.
@@ -249,6 +271,17 @@ function sock(add: Add, material: T.Material) {
   for (let k = 0; k <= 16; k++) rings.push([total - .034 + .034 * Math.sin(k / 16 * Math.PI / 2), 1])
   add(skin(rings.length - 1, around, (j, i) => ring(rings[j][0], rings[j][1], i),
     (j, i) => [i / around, rings[j][0] / total]), material)
+  // Fibres standing off both folded edges soften the outline.
+  const r = random(6327), fibres: T.BufferGeometry[] = []
+  for (let n = 0; n < 170; n++) {
+    const i = n % 2 ? 0 : around / 2, s = .004 + r() * (total - .012)
+    const root = new T.Vector3(...ring(s, .995, i)), out = root.clone().sub(centre(s)).normalize()
+    const tip = root.clone().addScaledVector(out, .0006 + r() ** 2 * .0022)
+    tip.y += (r() - .6) * .003
+    tip.x += (r() - .5) * .002
+    fibres.push(new T.TubeGeometry(new T.LineCurve3(root, tip), 1, .00011, 3))
+  }
+  add(mergeGeometries(fibres)!, fuzz)
 }
 
 // Runs under the sill: heaviest where water leaves its two ends, thin and broken between them.
@@ -364,6 +397,16 @@ const knit: Paint = (c, b, r) => {
     c.fillStyle = 'rgba(30,10,6,.3)'; c.fillRect(x, y, 1.4, 6)
     b.fillStyle = '#383838'; b.fillRect(x, y, 1.6, 6)
   }
+  // A darn on the outer face near the toe: yarn that nearly matches, woven over and under.
+  const darn = { x: 128, y: row(.352), wide: 46, tall: 40 }
+  for (let y = -darn.tall / 2; y < darn.tall / 2; y += 5) for (let x = -darn.wide / 2; x < darn.wide / 2; x += 6) {
+    if ((x / darn.wide) ** 2 + (y / darn.tall) ** 2 > .22 + r() * .05) continue
+    const across = (Math.floor(x / 6) + Math.floor(y / 5)) % 2 === 0
+    c.fillStyle = across ? '#8d6450' : '#62413a'
+    c.fillRect(darn.x + x, darn.y + y, across ? 7 : 3, across ? 3 : 7)
+    b.fillStyle = across ? '#e0e0e0' : '#a8a8a8'
+    b.fillRect(darn.x + x, darn.y + y, across ? 7 : 3, across ? 3 : 7)
+  }
   blotches(c, r, 40, '216,180,156', 60)
   blotches(c, r, 30, '45,28,16', 50)
   for (let i = 0; i < 700; i++) {
@@ -419,6 +462,6 @@ export function windowWashing(add: Add) {
   frame(add, timber, iron, flake)
   sillNose(add, stone)
   faceCloth(add, surface(256, 768, 6207, 1.6, .98, towelling), thread)
-  sock(add, surface(512, 1024, 6211, 1.3, .96, knit))
+  sock(add, surface(512, 1024, 6211, 1.3, .96, knit), new T.MeshStandardMaterial({ color: '#8a5548', roughness: 1 }))
   add(new T.PlaneGeometry(.98, .95).rotateY(Math.PI / 2).translate(-1.447, 19.673, -3.15), stain())
 }

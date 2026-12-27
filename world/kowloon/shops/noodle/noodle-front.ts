@@ -125,6 +125,7 @@ function joinery(g:T.Group,steel:string) {
 function shutterUp(g:T.Group) {
   const [from,to]=repairDoor
   //<repair-shutter
-  g.add(rolledShutter(1.425,from,to))
+  // Under the bay's ceiling (2.1), on its raised floor (.078), clear of the door frame; the far strap meets the pier.
+  g.add(rolledShutter(1.345,from,to,1.99,2209,.078,1.5))
   //repair-shutter>
 }

@@ -59,7 +59,7 @@ pointer is over it or it has keyboard focus (`.tip` in `progress/style.css`).
 
 Every page of the site except the game loads [side-panel.js](../progress/side-panel.js). It builds a panel on the right edge, in the same dark colours as the pages:
 
-- **Notes.** The status and the current priority, from [site-notes.js](../progress/site-notes.js). Each has a Close button. The browser remembers a closed note until its title or words change, so a new status shows again.
+- **Notes.** The status and the current priority, from [site-notes.js](../progress/site-notes.js). Use **Restore closed cards** in News and chat to bring back dismissed notes. A note also comes back when its title or text changes.
 - **Being worked on now.** How many agents work, and each agent's latest words as a small speech bubble in that speaker's colour: the latest twenty, with "Show more" for twenty more. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task. A report such as "the tea stall, after scoring the kettle 75 of 100" is shown as "I scored the kettle 75/100. Now working on the tea stall." (`apps-project/said.ts`, also used by the game).
 - **Contributor chat.** Three rooms: Welcome, Help and Anything. A name opens that person's public card (`progress/person-card.js`).
 
@@ -130,7 +130,7 @@ attach its actual capture with
 `python tools-project/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
 The activity shows the before and result images with scores where recorded.
 
-Open **Change** next to your profile to preview and select an avatar, speech
+Open **Use Earned Tokens** beside Settings to preview and select an avatar, speech
 colour or profile background. Signup shows the free choices. Premium items
 use Earned tokens and remain in your collection after purchase. Sonnet earns
 one Earned token per contributed token. Fable and Astra each earn 1.5.
@@ -230,6 +230,10 @@ The task tells the helper where the object is, which code draws it, its score an
 **No pass mark, and one try is never enough.** An object is offered again as soon as its last try is settled. The task tells the helper to check first and change nothing, then improve, and to end with two lines: `checked NN` (its score of the try before) and `score NN` (its own). An object is finished for helpers when the newest tries brought no gain: the last 3 checks (the owner may set 3 to 10 with `PUT refine`) are no better than the best check before them, or it has had 12 tries. A try is settled when its patch is on main or was dropped: the patch of one of the owner's rented machines is accepted as it arrives, but its object waits until `merge_patches.py` has merged it (`GET unmerged`, `POST merged`). `GET tries` lists every try with its two marks, for the [scene database](scene-database.md#tries-and-finished-objects).
 
 **After the owner's review.** A try the owner sent back on the review page (`tools-project/rented-agents/review.py`) has a note that starts "Sent back by the owner:", and the next task for that object carries it. The stored patch of a try is removed once its commit is on main (`POST merged` with `commit`).
+
+**Lost connection.** A disconnected helper keeps its task for one hour. After that, the next claim can return it
+to the queue and assign it to another helper. If the old helper reconnects after reassignment, it stops its agent.
+Handing back a task deliberately makes it available right away. Tokens are credited for a submitted result.
 
 **Priority.** Every task has a priority and the highest is handed out first. The order is a setting of the service, so it changes without a release: `GET priorities` shows the rules and `PUT priorities` with `{ "rules": [{ "words": "PATTERN", "priority": 0 to 9 }] }` sets them (owner key). Each pattern is looked for in "PLACE | TITLE" without regard to case, the first rule that matches decides, and the next board from the TX2 (every ten minutes) puts every waiting task right. The rules in the code apply until the owner sets others (owner, 2026-12-25): the alley's walls, windows and facades 4, the rest of the alley 3, Mei's building 2, the road 1, everything else 0. The merge tool takes the alley's patches first too. `owner.py task` takes `priority` 0 to 9 for a task added by hand.
 
@@ -389,7 +393,11 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 
 The helper card on Your contributions has the running time, the tokens given and the allowance dials in its top row (the hammer that shows a helper at work is the one in the page header), and below that every version made so far of the object in hand, the oldest first, each with its score (the pictures of the work board). On Windows the Connect step shows the key alone: the starter (kowloon-helper.bat) fetches the helper and asks for it, so nobody types a command. The film how-to-help.html shows the same steps and ends with one real object in three versions; its voice is set in tools-project/voices/film.py.
 
-Your contributions is in three tabs: Your helper (the helper card and the computer), Stats (tokens given, tokens by day, and what the person sent) and Tasks (picked, waiting, and being worked on now). The address names the tab (`#stats`). The project's whole work board is no longer on this page. Pause and Stop sit in the page header beside the hammer while a helper is connected, and the sign there names the model of the task in hand ("Sonnet helper at work"). Stop asks first: the work on the task in hand is thrown away and no tokens are counted for it, because the helper sends nothing for a stopped task.
+The page has four tabs. Your helper shows the helper and its computer. Stats shows token totals and daily figures.
+Your contributions lists what the person sent and opens directly at `#contributions`. Tasks shows the picked and
+waiting tasks and what is being worked on. The Your helper card has Pause while a helper is connected and Stop
+while it has a task. The hammer in the page header links to this card and describes the helper's status on hover.
+Stop asks first, then discards the work in hand and counts no tokens for it.
 
 ## AI usage limits
 

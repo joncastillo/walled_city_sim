@@ -20,17 +20,33 @@ function materials() {
       c.beginPath(); c.arc(r() * 256, r() * 256, 4 + r() * 24, 0, 7); c.fill()
     }
   })
-  const leaf = canvasMap(128, 128, c => {
+  const leaf = canvasMap(256, 256, c => {
     const r = random(4412)
-    c.fillStyle = '#56702c'; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 60; i++) {
-      c.fillStyle = r() < .5 ? 'rgba(160,140,40,.3)' : 'rgba(40,30,8,.35)'
-      c.beginPath(); c.arc(r() * 128, r() * 128, 2 + r() * 14, 0, 7); c.fill()
+    const body = c.createLinearGradient(0, 0, 0, 256)
+    body.addColorStop(0, '#4c5c27'); body.addColorStop(.6, '#667536'); body.addColorStop(1, '#a3a672')
+    c.fillStyle = body; c.fillRect(0, 0, 256, 256)
+    const blot = (x: number, y: number, size: number, tone: string, alpha: number) => {
+      const s = c.createRadialGradient(x, y, 0, x, y, size)
+      s.addColorStop(0, `rgba(${tone},${alpha})`); s.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = s; c.fillRect(x - size, y - size, size * 2, size * 2)
     }
-    c.strokeStyle = '#c4cf9a'; c.lineWidth = 6
-    c.beginPath(); c.moveTo(64, 128); c.lineTo(64, 8); c.stroke()
-    c.lineWidth = 2
-    for (let y = 24; y < 120; y += 16) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64, y + 14); c.quadraticCurveTo(64 + s * 24, y + 6, 64 + s * 54, y - 12); c.stroke() }
+    for (let i = 0; i < 90; i++) blot(r() * 256, r() * 256, 6 + r() * 34, r() < .5 ? '150,142,52' : '30,40,10', .15 + r() * .25)
+    // Wilted and browned from the edges.
+    for (let i = 0; i < 70; i++) blot(r() < .5 ? r() * 46 : 256 - r() * 46, r() * 256, 5 + r() * 22, '112,78,24', .3 + r() * .4)
+    // A broad pale midrib tapering to the tip, side veins branching off it and finer ones between.
+    c.fillStyle = '#b9bd88'
+    c.beginPath(); c.moveTo(117, 256); c.lineTo(127, 6); c.lineTo(129, 6); c.lineTo(139, 256); c.fill()
+    c.lineCap = 'round'
+    for (let y = 40; y < 250; y += 24) for (const s of [-1, 1]) {
+      const from = y + r() * 14, tx = 128 + s * (70 + r() * 45), ty = from - 36 - r() * 26
+      c.strokeStyle = 'rgba(180,186,126,.6)'; c.lineWidth = 2.6
+      c.beginPath(); c.moveTo(128, from); c.quadraticCurveTo(128 + s * 26, from - 12, tx, ty); c.stroke()
+      c.strokeStyle = 'rgba(176,182,124,.3)'; c.lineWidth = 1
+      for (let k = 0; k < 4; k++) {
+        const t = .2 + k * .2, px = 128 + (tx - 128) * t, py = from + (ty - from) * t
+        c.beginPath(); c.moveTo(px, py); c.lineTo(px + s * (8 + r() * 18), py - 16 + r() * 30); c.stroke()
+      }
+    }
   })
   const label = canvasMap(256, 64, c => {
     c.fillStyle = '#a8322a'; c.fillRect(0, 0, 256, 64)
@@ -68,12 +84,39 @@ function crumple(size: number, r: () => number, flat: boolean) {
 
 // An outer leaf: pointed, cupped along the rib and curled at the tip.
 function leafShape(size: number, r: () => number) {
-  const leaf = new T.PlaneGeometry(1, 1, 6, 8), p = leaf.attributes.position
+  const leaf = new T.PlaneGeometry(1, 1, 8, 16), p = leaf.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i), v = p.getY(i) + .5, wide = Math.sin(Math.min(1, v * .92 + .06) * Math.PI) * (.62 + .08 * Math.sin(v * 23 + u * 9))
+    const u = p.getX(i), v = p.getY(i) + .5, wide = Math.sin(Math.min(1, v * .92 + .06) * Math.PI) * (.62 + .08 * Math.sin(v * 23 + u * 9) + .05 * Math.sin(v * 51 + u * 30))
     p.setXYZ(i, u * wide * size, (v - .5) * size * 1.6, (u * u * .7 + .18 * v * v + .025 * Math.sin(u * 17 + v * 13 + r())) * size)
   }
   leaf.rotateX(-Math.PI / 2).computeVertexNormals()
+  return leaf
+}
+
+// Half an eggshell, its edge broken into points.
+function shellShape(radius: number, open: number) {
+  const shell = new T.SphereGeometry(radius, 18, 8, 0, Math.PI * 2, 0, open), at = shell.attributes.position
+  for (let i = 8 * 19; i < at.count; i++) {
+    const k = (i % 19) % 18, theta = open + .32 * Math.sin(k * 2.4) * Math.cos(k * 1.1)
+    const flat = Math.hypot(at.getX(i), at.getZ(i)) || 1, out = radius * Math.sin(theta) / flat
+    at.setXYZ(i, at.getX(i) * out, radius * Math.cos(theta), at.getZ(i) * out)
+  }
+  shell.computeVertexNormals()
+  return shell
+}
+
+// An outer leaf draped over the rim towards +Z: out of the heap, over the roll and down clear of the wall.
+function drapedLeaf(height: number) {
+  const path = new T.CatmullRomCurve3([[.14, .036], [.172, .031], [.19, .022], [.197, .002], [.196, -.032], [.2, -.064]]
+    .map(([out, up]) => new T.Vector3(0, height + up, out)))
+  const leaf = new T.PlaneGeometry(1, 1, 6, 16), at = leaf.attributes.position, uv = leaf.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i), v = uv.getY(i), p = path.getPoint(v)
+    const wide = .062 * Math.sin(Math.min(1, v * .8 + .18) * Math.PI) * (1 + .1 * Math.sin(v * 31 + u * 11))
+    // The edges curl outwards, away from the bin.
+    at.setXYZ(i, u * wide, p.y + .004 * Math.sin(v * 19 + u * 7) * Math.abs(u), p.z + u * u * .016)
+  }
+  leaf.computeVertexNormals()
   return leaf
 }
 
@@ -93,7 +136,7 @@ export function litter(g: T.Group, x: number, z: number, height: number, seed: n
     const spot = (reach: number) => { const a = r() * 6.28, d = Math.sqrt(r()) * reach; return [x + Math.cos(a) * d, z + Math.sin(a) * d] as const }
     for (let i = 0; i < 9; i++) { const [a, b] = spot(.11); put(crumple(.033 + r() * .028, r, false), m.news, a, height - .012 + r() * .035, b, 3) }
     for (let i = 0; i < 16; i++) { const [a, b] = spot(.12); put(leafShape(.055 + r() * .05, r), m.leaf, a, height + .004 + r() * .045, b, 1.1) }
-    for (let i = 0; i < 6; i++) { const [a, b] = spot(.1); put(new T.SphereGeometry(.021, 10, 6, 0, 6.28, 0, 1.7), m.shell, a, height + .035 + r() * .02, b, 4) }
+    for (let i = 0; i < 6; i++) { const [a, b] = spot(.1); put(shellShape(.021, 1.7), m.shell, a, height + .035 + r() * .02, b, 4) }
     const [a, b] = spot(.07), can = put(new T.CylinderGeometry(.033, .033, .08, 24, 1, true), m.label, a, height + .058, b)
     can.rotation.set(1.25, .6, .35)
     for (const end of [-.04, .04]) {
@@ -104,14 +147,15 @@ export function litter(g: T.Group, x: number, z: number, height: number, seed: n
       can.add(rim, disc)
     }
     // One leaf hangs over the rim.
-    const hang = put(leafShape(.09, r), m.leaf, x - .02, height - .012, z + .176)
-    hang.rotation.set(1.15, 0, .15)
+    const hang = new T.Mesh(drapedLeaf(height), m.leaf)
+    hang.position.set(x - .02, 0, z)
+    g.add(hang)
   }
   // Scraps that missed, lying flat on the paving.
   for (let i = 0; i < 9; i++) {
-    const a = r() * 6.28, d = .2 + r() * .15, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d
+    const a = r() * 6.28, d = .235 + r() * .115, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d
     if (i % 3 === 0) put(leafShape(.04 + r() * .025, r), m.leaf, px, .011, pz)
     else if (i % 3 === 1) put(crumple(.018 + r() * .018, r, true), m.news, px, .011, pz)
-    else put(new T.SphereGeometry(.012, 8, 5, 0, 6.28, 0, 1.3), m.shell, px, .009, pz, 1)
+    else put(shellShape(.013, 1.3), m.shell, px, .009, pz, 1)
   }
 }

@@ -19,7 +19,7 @@ photo itself is on this machine: public/references, the file named after the pho
 what, detail and room (the place in the photo). A job names the photo and the entry ids it covers.
 
 1. Find where the game shows this place. Search the code and the docs for the photo's name and for the words of the
-   place. docs-project/tung-tau-tsuen-road.md and docs/reconstruction/street.md map the road; the lane is in
+   place. docs-project/tung-tau-tsuen-road.md and progress/reconstruction/street.md map the road; the lane is in
    world/kowloon/ground/kwong-ming; the shops are in world/kowloon/shops and world/kowloon/studies/shops. Work in the
    original scene, never in world/kowloon/north-block (paused). If the game has no such place, say so in the status
    line and end that job: never invent a place.

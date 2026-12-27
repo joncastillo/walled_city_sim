@@ -29,4 +29,15 @@ export function paintHeadLeak(c: CanvasRenderingContext2D, r: () => number) {
       c.fillRect(x + (r() - .5) * wide * 1.5, long + (r() - .35) * 12, size, size)
     }
   }
+  // Seepage has no ruled edge: wear the top and sides of the sheet away unevenly, so the decal's outline never shows.
+  c.globalCompositeOperation = 'destination-out'
+  const fade = (x0: number, y0: number, x1: number, y1: number) => {
+    const g = c.createLinearGradient(x0, y0, x1, y1)
+    g.addColorStop(0, '#000'); g.addColorStop(1, '#0000')
+    c.fillStyle = g; c.fillRect(0, 0, W, H)
+  }
+  fade(0, 0, 0, H * .07); fade(0, 0, W * .12, 0); fade(W, 0, W * .88, 0)
+  for (let i = 0; i < 40; i++) blot(W * r(), H * .07 * r() * r(), 7 + r() * 20, '0,0,0', .5 + r() * .5)
+  for (const x of [0, W]) for (let i = 0; i < 14; i++) blot(x, H * .35 * r(), 8 + r() * 22, '0,0,0', .6 + r() * .4)
+  c.globalCompositeOperation = 'source-over'
 }

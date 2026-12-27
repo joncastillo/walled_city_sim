@@ -71,8 +71,7 @@ TURN = 0
 # What each AI last said about the person's own allowance: for every window, the percent used and when it starts again.
 # It goes to the person's page with each sign of life, for the dials there.
 LIMITS = {}
-# The task in hand. Each sign of life names it, and the answer says whether it is still this helper's. When the person
-# cancelled it on their page, GIVEN_UP is set and the AI is stopped.
+# Each sign of life checks the task in hand. If it was returned or reassigned, the AI stops.
 IN_HAND = {'task': ''}
 # The AI's own usage limit while the helper waits for it: kind 'session' (five hours) or 'week', and when it resets.
 LIMIT = {'kind': '', 'resets': 0}
@@ -790,7 +789,7 @@ def agent(name, path, prompt, model, minutes, dollars):
             return False, 'Cannot start %s: %s' % (TOOLS[name]['program'], error), model, spent, price
         out, problems, late = listen(work, words.encode(), minutes)
         if GIVEN_UP.is_set():
-            return False, 'The task was cancelled on the contributions page.', model, spent, price
+            return False, 'The helper no longer holds this task.', model, spent, price
         if late:
             return False, 'The agent ran past %s minutes and was stopped. Add --minutes N to allow longer.' % minutes, model, spent, price
         out, problems = out.decode(errors='replace'), problems.decode(errors='replace')
@@ -809,7 +808,7 @@ def agent(name, path, prompt, model, minutes, dollars):
         found = re.search(r'"(?:session_id|thread_id)"\s*:\s*"([0-9a-fA-F-]{36})"', out)
         session = found.group(1) if found else session
         if not hold(name, path, model, kind, resets):
-            return False, 'The task was cancelled on the contributions page.', model, spent, price
+            return False, 'The helper no longer holds this task.', model, spent, price
         if session:
             # The same conversation goes on, with everything it had read and changed.
             words = 'The usage limit has reset. Continue the task where you stopped, and end as the task asked.'
@@ -1157,8 +1156,8 @@ def one(args, me, have, has):
     tell(me, task, name)
     print('%s is working. A scene task often takes 10 to 30 minutes. Leave this window open.' % label, flush=True)
     quiet = ticking(label)
-    IN_HAND['task'] = task['id']
     GIVEN_UP.clear()
+    IN_HAND['task'] = task['id']
     try:
         brief = task['brief']
         if not (task.get('note') or task.get('reviews')):
@@ -1183,10 +1182,15 @@ def one(args, me, have, has):
         quiet()
         IN_HAND['task'] = ''
     if GIVEN_UP.is_set():
-        print('This task was cancelled on your contributions page, and the helper is paused there. Press Resume on the page to go on.')
+        print('The helper no longer holds this task. No work or tokens were submitted.')
         return 'cancelled'
     # Tell the page at once what the AI said is left of the person's allowance.
-    quietly('alive', me)
+    ownership = quietly('alive', me, task=task['id'])
+    if ownership and ownership.get('held') is False:
+        print('This task was reassigned to another helper.' if ownership.get('reason') == 'reassigned'
+              else 'The helper no longer holds this task.')
+        print('No work or tokens were submitted.')
+        return 'cancelled'
     if direct:
         patch = compare()
     else:
@@ -1271,22 +1275,25 @@ def crew(args, count):
         raise
 
 
-def quietly(path, me, ready=None):
+def quietly(path, me, ready=None, task=None):
     """A short note to the service that may fail without a word: a sign of life, or a goodbye.
 
-    A sign of life names the task in hand. An answer that says the task is no longer this helper's means the person
-    cancelled it on their page, so the AI is told to stop.
+    A sign of life checks ownership and stops the active AI if this helper lost the task.
     """
     try:
-        body = {'limits': LIMITS, 'task': IN_HAND['task'], 'limit': LIMIT}
+        task = IN_HAND['task'] if task is None else task
+        body = {'limits': LIMITS, 'task': task, 'limit': LIMIT}
         if ready is not None:
             body['ready'] = ready
         headers = {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}
         note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps(body).encode(), headers, method='POST')
         with urllib.request.urlopen(note, timeout=4) as found:
             answer = json.loads(found.read() or b'{}')
-        if path == 'alive' and IN_HAND['task'] and answer.get('held') is False:
+        if path == 'alive' and task and task == IN_HAND['task'] and answer.get('held') is False:
+            if answer.get('reason') == 'reassigned' and not GIVEN_UP.is_set():
+                print('This task was reassigned to another helper.', flush=True)
             GIVEN_UP.set()
+        return answer
     except Exception:
         pass
 

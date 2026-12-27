@@ -35,6 +35,10 @@ export function enamel(tint: string) {
       c.beginPath()
       c.ellipse(x, y, size * .55, size * .35, r() * 3, 0, 7)
       c.fill()
+      // The pale primer shows round each break, which picks the chip out in poor light.
+      c.strokeStyle = 'rgba(216,206,172,.7)'
+      c.lineWidth = 1.2
+      c.stroke()
       if (i % 9 === 0) {
         c.fillStyle = 'rgba(122,66,28,.22)'
         c.fillRect(x - 1, y, 2 + size * .3, 20 + r() * 60)
@@ -103,6 +107,6 @@ export function casing(g: T.Group, size: number, mouth: number, finish: T.Materi
   for (const x of [-half + r + .012, half - r - .012]) box(g, [x, .006, 0], [.036, .012, .19], '#1b1a18')
   // A grip pressed into the top, flush so another fan can stand on it.
   box(g, [0, size - .0012, 0], [size * .3, .003, .042], '#191814')
-  for (const x of [-half + r, half - r]) for (const y of [foot + r * .55, size - r * .55])
-    rod(g, [x, y, .067], [x, y, .0705], .0065, '#8f8c80', 10)
+  // Screws in the top corners; the dials cover the lower pair's holes.
+  for (const x of [-half + r, half - r]) rod(g, [x, size - r * .55, .067], [x, size - r * .55, .0705], .0065, '#8f8c80', 10)
 }

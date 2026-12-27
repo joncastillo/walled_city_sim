@@ -6,5 +6,6 @@ Run npm run dev and open /?preview=notice. The headings follow [Girard's 1989 po
 
 `paper(warning, seed)` returns one pasted notice, front toward +Z, its back at z = 0: the Urban Services rat-bait
 warning (0.46 by 0.28 m) or the Special Duties Office trespass sheet (0.29 by 0.346 m). The seed changes its stains,
-tear and lifted side. Both texts follow `public/references/study-4.jpg`; the two small Chinese lines of the trespass
+tear and lifted side. A third argument, `peeled`, rolls the untorn foot corner off the wall and adds the paper's back
+and a contact shadow, for a sheet seen close. Both texts follow `public/references/study-4.jpg`; the two small Chinese lines of the trespass
 sheet are unreadable there and are inferred.

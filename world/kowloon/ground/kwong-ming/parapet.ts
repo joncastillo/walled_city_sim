@@ -5,6 +5,8 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { painted } from '../../../../materials/painted'
 import { dripCoping } from '../../../../components/architecture/drip-coping'
+import { mortarCollar } from '../../../../components/architecture/mortar-collar'
+import { slabEdgeStrip } from '../../../../components/architecture/slab-edge'
 
 // The roof parapet over an added storey, in an edge's frame: x along the face, -z out, y from the first floor.
 // height is the roof deck. The rendered wall itself (.42 high, z 0 to .14) belongs to the caller.
@@ -46,6 +48,8 @@ function runs() {
   }) })
 }
 
+let dark: T.MeshStandardMaterial | undefined
+
 function run(edge: T.Group, x: number, top: number, wide: number, long: number, out: number, flip = false) {
   const geometry = new T.PlaneGeometry(wide, long)
   // Every other run is mirrored, so neighbours do not repeat.
@@ -85,49 +89,88 @@ function coping(edge: T.Group, length: number, height: number, seed: number, r: 
     if (r() < .7) run(edge, length + .01 - joint, height + .39, .1 + r() * .14, .22 + r() * .2, -.002, r() < .5)
 }
 
-// The roof slab shows its edge under the parapet, with a shadow gap below it. It was shuttered a stretch at a
-// time, so no two stretches line up; here and there the cover has burst off a rusting bar.
-function slabEdge(edge: T.Group, length: number, height: number, close: boolean, r: () => number) {
-  const stone = painted('barecement', '#8f8778', 1.1), dark = painted('barecement', '#5a5348', .35)
-  const piece = (from: number, to: number, y: number, out: number) =>
-    tag(box(edge, [(from + to) / 2, y, (.002 - out) / 2], [to - from, .08, out + .002], stone), 'lane-upper-wall')
-  if (!close) piece(0, length, height, .03)
-  else for (let x = 0; x < length - .001;) {
+// The roof slab shows its edge under the parapet. It was shuttered a stretch at a time, so no two stretches line
+// up; here and there the cover has burst off a rusting bar.
+function slabEdge(edge: T.Group, length: number, height: number, close: boolean, seed: number, r: () => number) {
+  if (!close) {
+    tag(box(edge, [length / 2, height, -.014], [length, .08, .032], painted('barecement', '#8f8778', 1.1)), 'lane-upper-wall')
+    return
+  }
+  for (let x = 0; x < length - .001;) {
     let wide = 1.1 + r() * 1.1
     if (length - x - wide < .6) wide = length - x
-    const y = height + (r() - .5) * .01, out = .027 + r() * .011
+    const y = height + (r() - .5) * .01, out = .027 + r() * .011, end = x + wide
+    let spall: [number, number] | undefined
     if (wide > .9 && r() < .45) {
-      const a = x + .2 + r() * (wide - .65), b = a + .14 + r() * .22
-      piece(x, a, y, out)
-      piece(b, x + wide, y, out)
-      // What is left behind the break: rough core, set back, and the bar standing in front of it.
-      tag(box(edge, [(a + b) / 2, y + .008, -.004], [b - a, .064, .012], dark), 'lane-upper-wall')
-      tag(rod(edge, [a - .012, y - .012, -.017], [(a + b) / 2, y - .02, -.026], .0055, aged('#70462c'), 6), 'lane-upper-wall')
-      tag(rod(edge, [(a + b) / 2, y - .02, -.026], [b + .012, y - .01, -.017], .0055, aged('#70462c'), 6), 'lane-upper-wall')
-      run(edge, (a + b) / 2, height - .066, b - a, .3 + r() * .35, -.003, r() < .5)
-    } else piece(x, x + wide, y, out)
-    x += wide
+      const a = x + .2 + r() * (wide - .65)
+      spall = [a, a + .14 + r() * .22]
+    }
+    // A thin open joint between pours.
+    const strip = slabEdgeStrip(x, end < length - .001 ? end - .004 : end, seed * 31 + Math.round(x * 100), { out, spall })
+    strip.position.y = y
+    edge.add(tag(strip, 'lane-upper-wall'))
+    if (spall) {
+      const [a, b] = spall, mid = (a + b) / 2, iron = aged('#70462c')
+      tag(rod(edge, [a - .012, y - .012, -.017], [mid, y - .02, -.026], .0055, iron, 6), 'lane-upper-wall')
+      tag(rod(edge, [mid, y - .02, -.026], [b + .012, y - .01, -.017], .0055, iron, 6), 'lane-upper-wall')
+      run(edge, mid, height - .046, b - a, .3 + r() * .35, -.003, r() < .5)
+    }
+    x = end
   }
-  tag(box(edge, [length / 2, height - .058, -.006], [length, .022, .012], '#3f3930'), 'lane-upper-wall')
 }
 
-// A stub of rusted pipe through the foot of the wall, mortared in, with what it has poured down the face.
-// On the roof side its mouth is let into a second patch of mortar, stopped with whatever washed up to it.
+// A stub of old water pipe through the foot of the wall, mortared in, with what it has poured down the face and the
+// lime it has left hanging from its lip. On the roof side its mouth is let into a second patch of mortar, stopped
+// with whatever washed up to it.
 function scupper(edge: T.Group, x: number, height: number, r: () => number) {
-  const iron = aged('#5d4a3a'), mortar = painted('barecement', '#8c8474', .4)
-  tag(box(edge, [x, height + .106, -.006], [.15, .11, .016], mortar), 'lane-upper-wall')
-  tag(rod(edge, [x, height + .1, .02], [x, height + .065, -.19], .04, iron, 10), 'lane-upper-wall')
-  tag(rod(edge, [x, height + .06956, -.1626], [x, height + .0645, -.193], .047, iron, 10), 'lane-upper-wall')
-  // The dark of the bore, just proud of the lip.
-  tag(rod(edge, [x, height + .0646, -.1924], [x, height + .0641, -.1954], .03, '#14100c', 10), 'lane-upper-wall')
-  tag(box(edge, [x, height + .075, .147], [.17, .13, .012], mortar), 'lane-upper-wall')
-  tag(rod(edge, [x, height + .07, .152], [x, height + .07, .155], .036, '#14100c', 10), 'lane-upper-wall')
+  const iron = aged('#5d4a3a'), seed = Math.floor(r() * 1e6)
+  const patch = (z: number, y: number, hole: number, wide: number, high: number, turn: number) => {
+    const collar = mortarCollar(hole, wide, high, .016, seed + turn)
+    collar.position.set(x, height + y, z)
+    collar.rotation.y = turn
+    edge.add(tag(collar, 'lane-upper-wall'))
+  }
+  patch(-.001, .098, .037, .095, .05, Math.PI)
+  patch(.141, .07, .036, .088, .062, 0)
+  // Outer skin from the wall to a split, uneven lip, then the wall of the pipe turned back into the bore.
+  const from = new T.Vector3(x, height + .098, -.001), to = new T.Vector3(x, height + .066, -.19)
+  const long = from.distanceTo(to), way = to.clone().sub(from).normalize()
+  const lathe = (profile: [number, number][], material: T.Material) => {
+    const geometry = new T.LatheGeometry(profile.map(([radius, up]) => new T.Vector2(radius, up)), 16)
+    const { position, uv } = geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      const up = position.getY(i)
+      if (up > long - .02) {
+        const a = Math.atan2(position.getZ(i), position.getX(i))
+        position.setY(i, up - .006 * Math.max(0, Math.sin(a * 3 + seed)) - .002 * Math.sin(a * 7))
+      }
+      uv.setXY(i, uv.getX(i) * .3, up / .9)
+    }
+    geometry.computeVertexNormals()
+    const pipe = new T.Mesh(geometry, material)
+    pipe.position.copy(from)
+    pipe.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way)
+    edge.add(tag(pipe, 'lane-upper-wall'))
+  }
+  lathe([[.036, 0], [.036, long - .034], [.041, long - .032], [.041, long - .004], [.038, long], [.032, long - .002]], iron)
+  lathe([[.032, long - .002], [.029, long - .02], [.028, .03], [.001, .03]], dark ??= new T.MeshStandardMaterial(
+    { color: '#17120d', roughness: 1 }))
+  // Lime has crusted under the low side of the mouth, with a short drip or two.
+  const lime = painted('barecement', '#857d69', .3)
+  for (let i = 0; i < 3; i++) {
+    const across = (i - 1) * .008 + (r() - .5) * .007, drop = .006 + r() * r() * .028
+    const point = new T.Mesh(new T.ConeGeometry(.0025 + r() * .0025, drop, 6), lime)
+    point.rotation.x = Math.PI
+    point.position.set(x + across, height + .027 + Math.abs(across) * .3 - drop / 2, -.183 + r() * .006)
+    edge.add(tag(point, 'lane-upper-wall'))
+  }
+  tag(rod(edge, [x, height + .07, .1415], [x, height + .07, .1425], .035, '#14100c', 10), 'lane-upper-wall')
   for (let i = 0; i < 9; i++) {
     const at = x + (r() - .5) * .14, z = .17 + r() * .07, size = .008 + r() * .018
     tag(box(edge, [at, height + .003 + size / 4, z], [size, size / 2, size * (.6 + r())],
       ['#4a4034', '#6a604c', '#3c4428'][i % 3]), 'lane-upper-wall')
   }
-  run(edge, x + (r() - .5) * .03, height - .07, .34 + r() * .18, 1.2 + r() * .55, -.004, r() < .5)
+  run(edge, x + (r() - .5) * .03, height - .046, .34 + r() * .18, 1.2 + r() * .55, -.004, r() < .5)
 }
 
 // The roof felt turns up the foot of the parapet under a sloped fillet of tar, broken at each drain mouth.
@@ -153,24 +196,46 @@ export function railPosts(length: number) {
   return Array.from({ length: spans + 1 }, (_, k) => .04 + (length - .08) * k / spans)
 }
 
-// A rail of old water pipe: posts set in mortar, never quite upright, with a socket where each rail passes.
-// The lower pipe has sagged between them; the top one is straight enough to hang bedding over.
-function rail(edge: T.Group, length: number, height: number, r: () => number) {
-  const iron = aged('#574436'), mortar = painted('barecement', '#8c8474', .4)
+// A rail of old water pipe, screwed together with tees: posts set in mortar, never quite upright. Some lengths
+// keep their paint and some have gone to rust. The lower pipe has sagged; the top one is straight enough to hang
+// bedding over.
+function rail(edge: T.Group, length: number, height: number, seed: number, r: () => number) {
+  const tones = ['#574436', '#4f4b42', '#5c6056', '#6a4330']
+  const main = Math.floor(r() * 3), pipe = () => aged(tones[r() < .7 ? main : Math.floor(r() * tones.length)])
+  const rust = aged('#6a4330'), wire = painted('barecement', '#8f8a7d', .2)
+  const part = (from: [number, number, number], to: [number, number, number], radius: number, finish: T.Material,
+    sides = 10) => tag(rod(edge, from, to, radius, finish, sides), 'lane-upper-wall')
   const feet = railPosts(length), stations: ((y: number) => number)[] = []
-  for (const x of feet) {
+  for (const [k, x] of feet.entries()) {
     const lean = (r() - .5) * .045
     const at = (y: number) => x + lean * (y - .47) / .675
     stations.push(at)
-    tag(rod(edge, [x, height + .462, .06], [x, height + .494, .06], .04, mortar, 7), 'lane-upper-wall')
-    tag(rod(edge, [x, height + .47, .06], [at(1.145), height + 1.145, .06], .019, iron, 8), 'lane-upper-wall')
-    for (const y of [.82, 1.12])
-      tag(rod(edge, [at(y) - .032, height + y, .06], [at(y) + .032, height + y, .06], .023, iron, 8), 'lane-upper-wall')
+    const foot = mortarCollar(.0145, .048, .046, .022, seed * 17 + k)
+    foot.rotation.x = -Math.PI / 2
+    foot.position.set(x, height + .468, .06)
+    edge.add(tag(foot, 'lane-upper-wall'))
+    part([x, height + .47, .06], [at(1.14), height + 1.14, .06], .0145, pipe())
+    // A screwed cap on the head of the post.
+    part([at(1.135), height + 1.135, .06], [at(1.158), height + 1.158, .06], .0175, rust, 8)
+    for (const y of [.82, 1.12]) {
+      const cx = at(y)
+      part([cx - .027, height + y, .06], [cx + .027, height + y, .06], .0172, rust)
+      for (const s of [-.027, .023]) part([cx + s, height + y, .06], [cx + s + .006, height + y, .06], .0192, rust)
+      part([at(y - .03), height + y - .03, .06], [at(y - .013), height + y - .013, .06], .0185, rust)
+      // Here and there a loose tee has been lashed up with a few turns of wire.
+      if (k && k < feet.length - 1 && r() < .3) for (let i = 0; i < 4; i++) {
+        const turn = new T.Mesh(new T.TorusGeometry(.0158, .0017, 5, 12), wire)
+        turn.position.set(cx + .037 + i * .0042, height + y, .06)
+        turn.rotation.set((r() - .5) * .25, Math.PI / 2 + (r() - .5) * .25, 0)
+        edge.add(tag(turn, 'lane-upper-wall'))
+      }
+    }
   }
   for (const y of [.82, 1.12]) {
-    let from: [number, number, number] = [.02, height + y, .06]
+    let from: [number, number, number] = [.012, height + y, .06]
+    let finish = pipe()
     const to = (next: [number, number, number]) => {
-      tag(rod(edge, from, next, .014, iron, 8), 'lane-upper-wall')
+      part(from, next, .0136, finish)
       from = next
     }
     for (let k = 0; k < feet.length; k++) {
@@ -179,8 +244,10 @@ function rail(edge: T.Group, length: number, height: number, r: () => number) {
         to([(stations[k - 1](y) + stations[k](y)) / 2, height + y - sag, .06 + (r() - .5) * .016])
       }
       to([stations[k](y), height + y, .06])
+      // A new length of pipe starts at some of the tees.
+      if (r() < .4) finish = pipe()
     }
-    to([length - .02, height + y, .06])
+    to([length - .012, height + y, .06])
   }
 }
 
@@ -190,7 +257,7 @@ export function parapet(edge: T.Group, length: number, height: number, close: bo
   r(); r()
   if (close) coping(edge, length, height, seed, r)
   else farCoping(edge, length, height, r)
-  slabEdge(edge, length, height, close, r)
+  slabEdge(edge, length, height, close, seed, r)
   if (!close) return
   const mouths: number[] = []
   for (let x = .9; x < length - .3; x += 2.2 + r()) {
@@ -198,5 +265,5 @@ export function parapet(edge: T.Group, length: number, height: number, close: bo
     scupper(edge, x, height, r)
   }
   skirting(edge, length, height, mouths)
-  rail(edge, length, height, r)
+  rail(edge, length, height, seed, r)
 }

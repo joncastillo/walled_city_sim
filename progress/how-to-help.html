@@ -13,12 +13,8 @@
        (progress/how-to-help.json, recorded by tools-project/voices/film.py). how-to-help.js plays the scenes in turn.
        An element with class "cue" appears --at seconds into its scene. "glow" pulses from then on. -->
   <body class="bg-ink text-ivory antialiased">
-    <header class="border-b border-line">
-      <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
-        <a href="/" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
-        <a href="./contributions.html" class="action ml-auto">Your contributions &gt;</a>
-      </div>
-    </header>
+    <header data-site-header></header>
+    <script type="module" src="./site-header.js"></script>
     <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
       <h1 class="text-2xl sm:text-4xl">How to help, in one minute</h1>
       <div id="film" class="film mt-5" aria-label="The film">
@@ -54,8 +50,8 @@
             <ol class="flow w-full max-w-[820px]">
               <li class="cue glow" style="--at:0.7"><b>1. Sign in</b>With Google or a password.</li>
               <li class="cue glow" style="--at:2"><b>2. Get the starter</b>One small download.</li>
-              <li class="cue opacity-50" style="--at:2.4"><b>3. Connect</b></li>
-              <li class="cue opacity-50" style="--at:2.4"><b>4. Start</b></li>
+              <li class="cue film-dim" style="--at:2.8"><b>3. Connect</b></li>
+              <li class="cue film-dim" style="--at:3.6"><b>4. Start</b></li>
             </ol>
           </div>
         </section>
@@ -123,9 +119,8 @@
         <button id="play" type="button" class="action min-w-28 justify-center">Play</button>
         <button id="again" type="button" class="ghost">Start again</button>
         <div id="dots" class="flex flex-wrap gap-2" role="group" aria-label="Scenes"></div>
-        <a class="link ml-auto" href="./contributions.html#helper">Start helping &gt;</a>
+        <a class="link ml-auto" href="./contributions.html#helper">Help us rebuild Kowloon</a>
       </div>
-      <p class="max-w-none text-sm">The voice is made with Fish Audio. The pictures at the end are two renders of the same alley in the game, three days apart.</p>
     </main>
     <script type="module" src="./how-to-help.js"></script>
     <script type="module" src="./side-panel.js"></script>

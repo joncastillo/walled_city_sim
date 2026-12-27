@@ -6,6 +6,8 @@ import { shopEntry } from '../../../shops/shared/counter-plan'
 import { laneShopAt, onShopFitting } from './lane-shops'
 
 export { street }
+// The invented alterations shop's number: every copy of its bill, in both passages, prints the same one.
+export const meiWaPhone = '3-82 4716'
 export const exitFront = { x: street.west, z: mid, yaw: Math.PI / 2 }
 export const skyline = { x: street.east + 6.5, z: (street.north + street.south) / 2, yaw: -Math.PI / 2 }
 export { seal }
