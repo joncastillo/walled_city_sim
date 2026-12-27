@@ -174,7 +174,12 @@ function nameButton(person, classes) {
 // ---- Being worked on now: how many agents work, and what each last said, as small speech bubbles in the speaker's
 // colour. The newest twenty show, and twenty more each time "Show more" is pressed.
 function workPart() {
+  const activeCard = make('section', 'rounded-md border border-line bg-ink p-2')
+  const updatesCard = make('section', 'rounded-md border border-line bg-ink p-2')
   const headline = make('p', 'mt-0 max-w-none text-sm text-[#9fe0b0]'), online = make('ul', 'mt-1 flex flex-wrap gap-1'), list = make('ul', 'mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1')
+  const empty = make('p', 'mt-1 max-w-none text-sm text-muted', 'No agent updates yet.')
+  activeCard.append(make('h3', 'eyebrow mb-2', 'Agents at Work'), headline, online)
+  updatesCard.append(make('h3', 'eyebrow', 'Agent Updates'), empty, list)
   let showing = SAID
   // Who is online: one tiny pill for each helper, with its picture and nickname. A helper that runs several agents
   // shows how many.
@@ -187,6 +192,8 @@ function workPart() {
     }))
   }
   function bubbles(reports) {
+    empty.hidden = Boolean(reports.length)
+    list.hidden = !reports.length
     list.replaceChildren(...reports.slice(0, showing).map(item => {
       const line = make('li', 'flex items-start gap-2'), bubble = make('div', 'min-w-0 rounded-xl rounded-tl-sm bg-ink px-2.5 py-1.5 text-xs ' + (item.done ? 'text-muted' : 'text-ivory'))
       const pic = item.pic || item.source.toLowerCase(), name = make('span', 'font-semibold', item.source.charAt(0).toUpperCase() + item.source.slice(1))
@@ -203,13 +210,14 @@ function workPart() {
   }
   const one = part('work', 'Being worked on now', async () => {
     const { agents = 0, who = [], reports = [] } = await call('working?2').catch(() => ({}))
-    headline.textContent = agents === 1 ? '1 AI agent is building the Walled City.' : agents > 0 ? count(agents) + ' AI agents are building the Walled City.' : 'No agent is at work right now. This is what they did last.'
+    headline.textContent = agents === 1 ? '1 AI agent is building the Walled City.' : agents > 0 ? count(agents) + ' AI agents are building the Walled City.' : 'No agent is at work right now.'
     pills(who)
     bubbles(reports)
     one.latest = reports[0]?.at || ''
     marks()
   })
-  one.body.append(headline, online, list)
+  one.body.classList.add('grid', 'gap-2')
+  one.body.append(activeCard, updatesCard)
   return one
 }
 
