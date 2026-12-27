@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 
 type Scatter = (random: () => number) => [x: number, z: number]
@@ -39,19 +40,28 @@ export function clippings(width:number, depth:number, count:number, seed:number,
   return mesh
 }
 
-// Curled locks heaped where the broom left them. Metres; the pivot is the middle of the heap on the floor.
-export function hairHeap(width = .42, depth = .28, height = .035, count = 520, seed = 625) {
+// Curled locks heaped where the broom left them: cut hair falls and is swept in bunches, not single hairs.
+// Metres; the pivot is the middle of the heap on the floor.
+export function hairHeap(width = .42, depth = .28, height = .035, count = tier === 'low' ? 600 : 1600, seed = 625) {
   const r = random(seed), strands: T.BufferGeometry[] = []
-  for (let i = 0; i < count; i++) {
-    const a = r() * Math.PI * 2, d = r() ** .9
+  const BUNCH = 8
+  for (let n = 0; n < count / BUNCH; n++) {
+    const a = r() * Math.PI * 2, d = r() ** .95
     const x = Math.cos(a) * d * width / 2, z = Math.sin(a) * d * depth / 2
-    // Higher in the middle, thinning to single hairs at the edge.
-    const y = .0012 + r() * height * Math.max(0, 1 - d * d)
-    const turn = r() * Math.PI * 2, long = .018 + r() * .035, curl = (r() - .5) * .04
-    const at = (t: number, bend: number, lift: number) => new T.Vector3(x + Math.cos(turn) * long * t - Math.sin(turn) * bend,
-      Math.max(.001, y + lift), z + Math.sin(turn) * long * t + Math.cos(turn) * bend)
-    const path = new T.CatmullRomCurve3([at(-.5, 0, -.003), at(-.1, curl, r() * .006), at(.25, curl * .6, 0), at(.5, -curl * .4, -.004)])
-    strands.push(new T.TubeGeometry(path, 6, .00045 + r() * .0005, 3))
+    // Higher in the middle, thinning to flat locks at the edge.
+    const y = .0012 + (.4 + r() * .6) * height * Math.max(0, 1 - d * d)
+    const turn = r() * Math.PI * 2, long = .028 + r() * .038, curl = (r() - .5) * .055, dip = r() * .007
+    for (let i = 0; i < BUNCH; i++) {
+      // The strands of a lock were cut together: they lie side by side and part towards one end.
+      const side = (i / BUNCH - .5) * .008 + (r() - .5) * .004, fray = (r() - .5) * .024, own = long * (.75 + r() * .4)
+      const at = (t: number, bend: number, lift: number) => {
+        const off = bend + side + fray * Math.max(0, t) * 2
+        return new T.Vector3(x + Math.cos(turn) * own * t - Math.sin(turn) * off,
+          Math.max(.0007, y + lift + side * .2), z + Math.sin(turn) * own * t + Math.cos(turn) * off)
+      }
+      const path = new T.CatmullRomCurve3([at(-.5, 0, -dip), at(-.1, curl * .7, r() * .003), at(.25, curl * .55, .001), at(.5, -curl * .2, -dip)])
+      strands.push(new T.TubeGeometry(path, 4, .0003 + r() * .0003, 3))
+    }
   }
   const map = canvasMap(64, 64, c => {
     c.fillStyle = '#1c130e'
@@ -62,7 +72,27 @@ export function hairHeap(width = .42, depth = .28, height = .035, count = 520, s
       c.fillRect(q() * 64, q() * 64, 4 + q() * 20, 1)
     }
   })
-  return new T.Mesh(mergeGeometries(strands), new T.MeshStandardMaterial({ map, roughness: .42, metalness: 0 }))
+  const heap = new T.Mesh(mergeGeometries(strands), new T.MeshStandardMaterial({ map, roughness: .42, metalness: 0 }))
+  heap.add(shade(width, depth))
+  return heap
+}
+
+// The floor darkens under a heap, fading to nothing at its edge. It lies 3 mm below the pivot, so set the heap at
+// least 4 mm above its floor.
+function shade(width: number, depth: number) {
+  const map = canvasMap(128, 128, c => {
+    const fade = c.createRadialGradient(64, 64, 6, 64, 64, 63)
+    fade.addColorStop(0, '#000000a0')
+    fade.addColorStop(.55, '#00000060')
+    fade.addColorStop(1, '#00000000')
+    c.fillStyle = fade
+    c.fillRect(0, 0, 128, 128)
+  })
+  const mesh = new T.Mesh(new T.PlaneGeometry(width * 1.1, depth * 1.1),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.y = -.003
+  return mesh
 }
 
 // One snipped pinch of hair to scatter as instances: a few fine strands curling from nearly the same cut.
