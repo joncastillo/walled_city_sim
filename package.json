@@ -25,7 +25,8 @@
     "usage": "python tools/usage.py",
     "report": "python tools/usage.py && python tools-project/public_report.py",
     "report:daily": "python tools-project/daily_board.py",
-    "release": "node tools-project/publish.mjs --now"
+    "release": "node tools-project/publish.mjs --now",
+    "release:site": "node tools-project/publish-site.mjs"
   },
   "repository": {
     "type": "git",

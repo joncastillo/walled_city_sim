@@ -4,10 +4,10 @@
 import { $, call, count, make, post } from './contributor.js'
 import { headerSign, limitWords } from './helper-sign.js'
 import { portrait } from './portrait.js'
+import { helperFeedback } from './helper-feedback.js'
 
 const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-// Scores show as 0.0% to 100.0% with one decimal. A try without a score says so.
-const grade = score => score === null || score === undefined ? 'Unscored' : Number(score).toFixed(1) + '%'
+const grade = score => score == null ? 'Not scored yet' : score + ' / 100'
 let say = () => {}
 // The kinds of task in the order the helper takes them, with what each means in plain words.
 const KINDS = [['rendering', 'Rendering', 'Pictures and 3D models of the things in the city'], ['characters', 'Characters', 'Faces, and how people move'],
@@ -44,12 +44,26 @@ function pills(label, options, chosen, act) {
 const AI_NAMES = { claude: 'Claude Code', codex: 'Codex' }
 function helperSettings(helper) {
   // Drawn again only after a change, so a number being typed is not wiped by the next reading.
-  const state = JSON.stringify([helper.tools, helper.model, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready, helper.beyond_weekly])
+  const state = JSON.stringify([helper.selected_models, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready, helper.beyond_weekly])
   if ($('helper-settings').dataset.state === state) return
   $('helper-settings').dataset.state = state
-  const set = body => change('helper', body), missing = tool => Boolean(helper.ready) && !helper.ready.includes(tool)
+  const set = body => change('helper', body)
+  const selected = helper.selected_models || []
+  const models = make('div', 'flex flex-wrap items-center gap-2')
+  models.append(make('span', 'w-full text-sm text-muted sm:w-44', 'Which AI to use'))
+  for (const [model, label, tool] of [['sonnet', 'Claude Sonnet', 'claude'], ['claude-fable-5-2', 'Claude Fable', 'claude'], ['codex', 'Codex', 'codex']]) {
+    const on = selected.includes(model), unavailable = Array.isArray(helper.ready) && !helper.ready.includes(tool)
+    const reason = unavailable ? AI_NAMES[tool] + ' was not found or signed in on your helper computer.' : ''
+    const wrap = Object.assign(make('span'), { title: reason })
+    const style = on ? 'border-amber bg-amber font-semibold text-ink' : 'border-line hover:bg-panel'
+    const button = make('button', 'min-h-9 rounded-full border px-3 text-sm ' + style + (unavailable ? ' opacity-40' : ''), label)
+    Object.assign(button, { type: 'button', disabled: unavailable, ariaPressed: String(on), ariaLabel: reason ? label + '. ' + reason : label,
+      onclick: () => set({ selected_models: on ? selected.filter(item => item !== model) : [...selected, model] }) })
+    wrap.append(button)
+    models.append(wrap)
+  }
   const limit = helper.weekly_cap ? 'tokens' : helper.weekly_usd ? 'usd' : 'none'
-  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'Tokens'], ['usd', 'US dollars']], limit, kind =>
+  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'Tokens'], ['usd', 'Equivalent US$']], limit, kind =>
     set({ weekly_cap: kind === 'tokens' ? helper.weekly_cap || 1000000 : 0, weekly_usd: kind === 'usd' ? helper.weekly_usd || 5 : 0 }))
   if (limit !== 'none') {
     const amount = Object.assign(make('input', 'min-h-9 w-32 rounded border border-line bg-ink px-2 text-sm'), { type: 'number', min: 1, value: limit === 'tokens' ? helper.weekly_cap : helper.weekly_usd, ariaLabel: limit === 'tokens' ? 'Tokens each week' : 'US dollars each week' })
@@ -57,10 +71,9 @@ function helperSettings(helper) {
     limits.append(amount, save, make('span', 'text-sm text-muted', 'a week'))
   }
   $('helper-settings').replaceChildren(
-    pills('Which AI works', [['claude', 'Claude Code', missing('claude')], ['codex', 'Codex', missing('codex')], ['both', 'Both, in turns', missing('claude') || missing('codex')]], helper.tools, tools => set({ tools })),
-    pills('Claude model', helper.models.map(model => [model, model[0].toUpperCase() + model.slice(1), missing('claude')]), helper.model, model => set({ model })),
+    models,
     limits,
-    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Nothing']), helper.reserve, reserve => set({ reserve })),
+    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Donate all for this week']), helper.reserve, reserve => set({ reserve })),
     beyondWeekly(helper, set),
     make('p', 'mt-0 max-w-none text-sm', 'The helper rests when your AI has less than that share of its own allowance left. Changes apply from the next task.'))
 }
@@ -126,19 +139,14 @@ function helperCard(helper) {
   // nothing for it.
   Object.assign($('helper-cancel'), { hidden: !doing, onclick: () => { if (confirm('Stop this task? The work done on it so far is thrown away, and no tokens are counted for it.')) change('cancel', {}) } })
   $('helper-mode').replaceChildren(
-    choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
-    choice('I pick the tasks', 'Does only the tasks on your list of picked tasks.', mode === 'manual', () => change('helper', { mode: 'manual' })))
+    choice('Automated', 'Let your helper pick tasks and work through the queue.', mode === 'auto',
+      () => change('helper', { mode: 'auto' })),
+    choice('Interactive', 'Pick what to improve, review drafts, and guide the next revision.', mode === 'manual',
+      () => change('helper', { mode: 'manual' })))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
-  // Every version of the object in hand, the oldest first, each with its score. The strip is drawn
-  // again only when the list changed, so a picture that is open or scrolled to stays put.
-  const versions = online && doing ? doing.versions || [] : [], listed = versions.map(shot => shot.id).join()
-  $('helper-versions-box').hidden = !versions.length
-  if ($('helper-versions').dataset.listed !== listed) {
-    $('helper-versions').dataset.listed = listed
-    $('helper-versions').replaceChildren(...versions.map(shot => shotCard(shot, { title: doing.title })))
-  }
+  drawEvidence(online || lost ? doing : null)
   $('helper-live').hidden = $('show-steps-line').hidden = !online
   $('keep').hidden = online && !$('keep').dataset.wanted
   if (!online && !$('keep').dataset.touched) $('keep').open = true
@@ -267,28 +275,95 @@ async function flags() {
   marks = mine.counts
 }
 
+function drawEvidence(item) {
+  const versions = item?.versions || [], references = item?.references || []
+  const box = $('helper-versions-box'), strip = $('helper-versions'), photos = $('helper-references')
+  box.hidden = !(versions.length || references.length)
+  $('helper-versions-list').hidden = !versions.length
+  $('helper-references-box').hidden = !references.length
+  const key = JSON.stringify([item?.title, versions, references])
+  if (box.dataset.evidence === key) return
+  box.dataset.evidence = key
+  strip.replaceChildren(...versions.map(shot => shotCard(shot, item)))
+  photos.replaceChildren(...references.map(referenceCard))
+}
+
+function cutoutBoxes(boxes = []) {
+  return boxes.map(([x, y, w, h]) => {
+    const outline = make('span', 'absolute border-2 border-amber shadow-[0_0_0_1px_#000]')
+    Object.assign(outline.style, { left: 100 * x + '%', top: 100 * y + '%', width: 100 * w + '%', height: 100 * h + '%' })
+    return outline
+  })
+}
+
+function zoom(src, label, boxes) {
+  const picture = $('zoom-picture')
+  picture.src = src
+  picture.alt = label
+  $('zoom-words').textContent = label
+  $('zoom-boxes').replaceChildren(...cutoutBoxes(boxes))
+  $('zoom').showModal()
+}
+
+function referenceCard(ref) {
+  const box = make('figure', 'w-56 shrink-0')
+  const badge = ref.boxes.length ? 'Reference photo with cutout outlined' : 'Reference photo'
+  const label = badge + ': ' + ref.stage
+  const button = Object.assign(make('button', 'relative block w-full cursor-zoom-in rounded bg-panel p-0'), {
+    type: 'button', ariaLabel: label, onclick: () => zoom(ref.src, label, ref.boxes),
+  })
+  button.append(Object.assign(make('img', 'block h-auto w-full rounded'), { src: ref.src, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }))
+  const marks = make('span', 'pointer-events-none absolute inset-0')
+  marks.setAttribute('aria-hidden', 'true')
+  marks.append(...cutoutBoxes(ref.boxes))
+  button.append(marks)
+  const caption = make('figcaption', 'mt-1 text-xs text-muted', ref.stage)
+  if (ref.source) caption.append(Object.assign(make('a', 'link ml-2', 'Source'), { href: ref.source, target: '_blank', rel: 'noopener noreferrer' }))
+  box.append(button, caption)
+  return box
+}
+
 function shotCard(shot, item) {
-  const box = make('figure', 'w-44 shrink-0'), picture = make('img', 'aspect-[4/3] w-full cursor-zoom-in rounded bg-panel object-contain'), bad = marked.has(shot.id)
-  const label = { accepted: 'Accepted', best: 'Best so far', rejected: 'Rejected' }[shot.pick] || (shot.before ? 'Before any change' : '')
-  const words = [shot.stage, shot.view].filter(Boolean).join(' / ')
-  Object.assign(picture, { src: '/api/contribute/shot/' + shot.id, alt: item.title + ': ' + words, loading: 'lazy' })
-  picture.onclick = () => {
-    $('zoom-picture').src = picture.src
-    $('zoom-words').textContent = item.title + ' / ' + words + ' / ' + grade(shot.score) + (label ? ' / ' + label : '')
-    $('zoom').showModal()
+  const box = make('figure', 'w-44 shrink-0'), bad = marked.has(shot.id)
+  const label = shot.before ? 'Original' : { accepted: 'Accepted', best: 'Best so far', rejected: 'Not kept' }[shot.pick] || ''
+  const words = [shot.stage, shot.view].filter(Boolean).join(' / ') || 'Revision'
+  const desc = [item.title, words, grade(shot.score), label].filter(Boolean).join(' / ')
+  if (shot.src) {
+    const button = Object.assign(make('button', 'block w-full cursor-zoom-in rounded bg-panel p-0'), {
+      type: 'button', ariaLabel: desc, onclick: () => zoom(shot.src, desc),
+    })
+    button.append(Object.assign(make('img', 'block aspect-[4/3] w-full object-contain'), { src: shot.src, alt: '', loading: 'lazy' }))
+    box.append(button)
+  } else box.append(make('div', 'grid aspect-[4/3] place-items-center rounded bg-panel text-xs text-muted', 'Screenshot unavailable'))
+  const caption = make('figcaption', 'mt-2 text-xs text-muted')
+  const colour = shot.pick === 'rejected' ? 'text-[#ff8a80]' : 'text-ivory'
+  caption.append(make('strong', 'mr-2 text-sm tabular-nums ' + colour, grade(shot.score)),
+    label ? make('span', 'rounded bg-panel px-1 text-amber', label) : '',
+    make('span', 'block', words), shot.at ? make('span', 'block', time(shot.at) + (shot.by ? ', ' + shot.by : '')) : '',
+    shot.issues ? make('span', 'block', 'Found: ' + shot.issues) : '')
+  box.append(caption)
+  if (shot.flag) {
+    const mark = Object.assign(make('button', 'mt-1 text-xs ' + (bad ? 'text-[#ff8a80]' : 'link'),
+      bad ? 'You marked this as bad. Undo' : 'Mark as bad'), { type: 'button', ariaPressed: String(bad) })
+    mark.onclick = () => post('flag', { shot: shot.id, bad: !bad, what: item.title + ' / ' + words }).then(() => {
+      if (bad) marked.delete(shot.id)
+      else marked.add(shot.id)
+      marks[shot.id] = (marks[shot.id] || 0) + (bad ? -1 : 1)
+      box.replaceWith(shotCard(shot, item))
+    }, error => say(error.message))
+    if (marks[shot.id] > 0) caption.append(make('span', 'block', marks[shot.id] + (marks[shot.id] === 1 ? ' person marked this as bad' : ' people marked this as bad')))
+    box.append(mark)
   }
-  const mark = make('button', 'mt-1 text-xs ' + (bad ? 'text-[#ff8a80]' : 'link'), bad ? 'You marked this as bad. Undo' : 'Mark as bad')
-  Object.assign(mark, { type: 'button', ariaPressed: String(bad) })
-  mark.onclick = () => post('flag', { shot: shot.id, bad: !bad, what: item.title + ' / ' + words }).then(() => { bad ? marked.delete(shot.id) : marked.add(shot.id); marks[shot.id] = (marks[shot.id] || 0) + (bad ? -1 : 1); box.replaceWith(shotCard(shot, item)) }, error => say(error.message))
-  const caption = make('figcaption', 'mt-1 text-xs text-muted')
-  caption.append(make('span', 'mr-2 font-semibold tabular-nums ' + (shot.score === null ? '' : 'text-ivory'), grade(shot.score)), label ? make('span', 'mr-2 rounded bg-panel px-1 text-amber', label) : '', make('span', 'block truncate', words),
-    shot.at ? make('span', 'block', time(shot.at) + (shot.by ? ', ' + shot.by : '')) : '', shot.issues ? make('span', 'block', 'Found: ' + shot.issues) : '', marks[shot.id] > 0 ? make('span', 'block', marks[shot.id] + (marks[shot.id] === 1 ? ' person marked this as bad' : ' people marked this as bad')) : '')
-  box.append(picture, caption, mark)
   return box
 }
 
 export function dashboard(report) {
   say = report
+  helperFeedback(report)
+  call('refine-rule').then(({ tries }) => {
+    $('refine-rule').textContent = 'Project rule: keep the best version after ' + tries + ' attempts in a row without a better score.'
+    $('refine-rule').hidden = false
+  }).catch(() => {})
   $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)

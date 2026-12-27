@@ -66,6 +66,7 @@ import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeA
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
 import { objectInspect } from './object-inspect'
+import { objectMetadata } from './object-metadata'
 import { controls } from '../apps/controls'
 import { cameraBoom } from '../engine/boom'
 import { startAt, starts } from '../world/kowloon/starts'
@@ -299,7 +300,7 @@ export async function explore(
   const objects = exploreObjects(scene,camera,girl.model)
   const talks = chat(scene, girl.model, objects.intersections, objects.stop)
   // A report carries the place name and the spot, so the owner can walk to it, and the thing the person clicked.
-  feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
+  const reportObjectBug = feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
     facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }), { canvas, camera, scene, walker: girl.model, title: objects.title })
   lightFromShops(girl.model)
   const { update: attend } = staff(scene,shade)
@@ -309,7 +310,9 @@ export async function explore(
   const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
+  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug)
   objectTap(canvas, camera, ray => {
+    if (inspector.active) return inspector.pick(ray)
     if (objects.busy) return
     return objects.pick(ray)
   })
@@ -428,6 +431,7 @@ export async function explore(
     if (firstPerson()) {
       floorBehind = ground
       eyeView(camera, girl.model, ground, yaw, pitch, ceilingAt(pos.x, pos.z, pos.y))
+      inspector.update()
       objects.update(dt,place,false,walking)
       return
     }
@@ -452,6 +456,7 @@ export async function explore(
     const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
+    inspector.update()
     objects.update(dt,place,false,walking)
   }
 }

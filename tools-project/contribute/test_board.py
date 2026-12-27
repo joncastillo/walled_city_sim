@@ -35,6 +35,27 @@ class Board(unittest.TestCase):
         self.assertEqual([(item['key'], [s['id'] for s in item['shots']]) for item in made['items']], [('elder-face', [C])])
         self.assertEqual(sorted(pictures), [C])
 
+    def test_cutout_uses_parent_with_box_and_never_adds_private_photos(self):
+        gallery = [{'key': 'worker/kettle', 'refs': [
+            shot(A, 'Kettle handle'), shot(B, 'Another cutout'), shot(C, 'Marked private', private=True),
+            shot(D, 'Context photo', source='https://example.test/photo.jpg'),
+        ], 'shots': [shot(E, 'Original')]}]
+        records = {
+            'photos': [(F, 'Parent photo', 'https://example.test/parent.jpg', 0),
+                       (B, 'Private parent', 'https://example.test/private.jpg', 1)],
+            'crops': [(A, F, '[0.1,0.2,0.3,0.4]', '', 0), (B, B, '[0,0,0.5,0.5]', '', 1)],
+            'links': [('kettle', C)],
+        }
+        result, _ = board.build(gallery, [], {E: 63.2})
+        files = board.add_references(result, gallery, records)
+        refs = result['items'][0]['refs']
+        self.assertEqual([ref['id'] for ref in refs], [F, D])
+        self.assertEqual(refs[0]['boxes'], [[0.1, 0.2, 0.3, 0.4]])
+        self.assertEqual(refs[0]['source'], 'https://example.test/parent.jpg')
+        self.assertIsNone(files[F])
+        self.assertEqual(files[D], 'small/%s.png.jpg' % D)
+        self.assertEqual(result['items'][0]['shots'][0]['score'], 63.2)
+
     def test_a_recorded_choice_wins_over_the_best_score(self):
         gallery = [{'key': 'door', 'status': 'Processing', 'shots': [
             shot(A, 'Revision 1', score='90', max='100', decision='Rejected'),

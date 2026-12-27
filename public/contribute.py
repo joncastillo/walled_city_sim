@@ -974,6 +974,53 @@ def tell(me, task, step):
         pass
 
 
+def local_preview(candidate):
+    return candidate.resolve().is_relative_to(COPY.resolve()) and candidate.is_file() and 0 < candidate.stat().st_size <= 8 * 2 ** 20
+
+
+def ask_feedback(me, task, stage, draft, options, preview):
+    shown = draft if len(draft) <= 1600 else draft[:1320] + '\n...\n' + draft[-260:]
+    fields = {'task': task['id'], 'stage': stage, 'draft': shown, 'options': json.dumps(options)}
+    files = {'preview': (preview.name, preview.read_bytes())} if preview else {}
+    status, question = call('POST', 'question', me['token'], fields, files, may_fail=True)
+    if status != 201:
+        return ''
+    print('Your contributions: %s (five minutes to answer).' %
+          ('Does this look accurate?' if stage == 'accuracy' else 'What should change?'), flush=True)
+    deadline = time.monotonic() + 305
+    while status in (200, 201) and time.monotonic() < deadline and not GIVEN_UP.is_set():
+        if question.get('status') != 'waiting':
+            return question.get('answer') or ''
+        if GIVEN_UP.wait(4):
+            break
+        status, question = call('GET', 'question/' + question['id'], me['token'], may_fail=True)
+    return ''
+
+
+def improve_with_feedback(me, task, name, path, model, args, dollars, brief, draft, image):
+    options = re.findall(r'^\s*option\s+[123]\s*:\s*(.+)$', draft, re.I | re.M)[:3]
+    summary = re.sub(r'^\s*option\s+[123]\s*:.*$', '', draft, flags=re.I | re.M).strip()
+    local = image.parent
+    candidates = [image, *(local / ('contribution-preview.' + ext) for ext in ('mp3', 'wav', 'ogg', 'png', 'webp'))]
+    preview = next((candidate for candidate in candidates if local_preview(candidate)), None)
+    try:
+        accuracy = ask_feedback(me, task, 'accuracy', summary, [], preview)
+        if GIVEN_UP.is_set():
+            return None
+        change = ask_feedback(me, task, 'changes', summary, options, None)
+    except (OSError, Trouble):
+        print('The feedback connection was interrupted. Keeping the current draft.', flush=True)
+        return None
+    if GIVEN_UP.is_set() or change == 'Keep current draft' or (not change and accuracy != 'Needs a correction'):
+        return None
+    feedback = '\nAccuracy answer: ' + (accuracy or 'No answer') + '\nRequested change: ' + (change or 'Review accuracy')
+    request = (brief + '\n\nRevise the draft already in this folder using the contributor feedback below. '
+               'Use the project tools relevant to the task, such as Blender for a model when available. '
+               'Keep the requested scope, and update the result capture when available.\n'
+               + 'Previous summary: ' + summary[:1500] + feedback)
+    return agent(name, path, PROMPT.format(title=task['title'], brief=request), model, args.minutes, dollars)
+
+
 def deliver(me, task, minutes=0):
     """Send saved work. While the network or the site is down it tries again for up to 'minutes', then leaves the work
     saved: the next run sends it first. True when the site has it."""
@@ -982,7 +1029,12 @@ def deliver(me, task, minutes=0):
     while True:
         try:
             body = patch.read_bytes()
-            status, sent = call('POST', 'submit', me['token'], json.loads(note.read_text(encoding='utf-8')), {'patch': ('work.patch', body)} if body.strip() else {})
+            fields = json.loads(note.read_text(encoding='utf-8'))
+            files = {'patch': ('work.patch', body)} if body.strip() else {}
+            image = OUTBOX / (task + '.jpg')
+            if image.is_file():
+                files['image'] = ('result.jpg', image.read_bytes())
+            status, sent = call('POST', 'submit', me['token'], fields, files)
             trouble = sent.get('error', '') if status == 429 or status >= 500 else ''
         except Trouble as problem:
             status, sent, trouble = 0, {}, str(problem).strip()
@@ -993,10 +1045,11 @@ def deliver(me, task, minutes=0):
         if status == 201:
             patch.unlink(missing_ok=True)
             note.unlink(missing_ok=True)
+            image.unlink(missing_ok=True)
             return True
         if not trouble:
             # The site refuses it, for example because someone else has the task now. Keep the work out of the way.
-            for one_file in (patch, note):
+            for one_file in (patch, note, image):
                 if one_file.exists():
                     one_file.replace(one_file.with_name(one_file.name + '.refused'))
             print('The work could not be sent: %s\nIt is kept in %s' % (sent.get('error'), OUTBOX))
@@ -1021,7 +1074,21 @@ def one(args, me, have, has):
     dollars = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if mine.get('weekly_usd') else 0
     # The person's page says which AI may work. One that is not ready on this computer cannot, so the ready one works.
     wanted = mine.get('use_tools') or 'both'
-    names = [name for name in have if wanted in (name, 'both')] or list(have)
+    selected = mine.get('selected_models')
+    if isinstance(selected, list):
+        variants = [('codex' if variant == 'codex' else 'claude', variant) for variant in selected]
+    else:
+        variants = [(name, 'codex' if name == 'codex' else mine.get('use_model') or 'sonnet')
+                    for name in have if wanted in (name, 'both')]
+    variants = [(name, variant) for name, variant in variants if name in have]
+    names = list(dict.fromkeys(name for name, _ in variants))
+    if not names:
+        quietly('alive', me, ready=list(have))
+        waiting = 'None of the enabled AI models is available on this computer. Check the AI toggles on your page.'
+        if waiting != SAID:
+            print('\n' + waiting)
+        SAID = waiting
+        return 'wait'
     # The page also says how much of the person's own AI allowance to leave alone.
     spare = int(mine.get('reserve') or 0)
     names = [name for name in names if not spare or left(name) >= spare]
@@ -1032,12 +1099,18 @@ def one(args, me, have, has):
         SAID = waiting
         return 'wait'
     # An AI at its own usage limit gets no task: the helper waits here, or stops, as the page says.
+    variants = [(name, variant) for name, variant in variants if name in names]
     for one_name in names:
-        kind, resets = limited(one_name, have[one_name], args.model or (mine.get('use_model') if one_name == 'claude' else '') or TOOLS[one_name]['model'])
+        chosen = next(variant for name, variant in variants if name == one_name)
+        model = args.model or (TOOLS[one_name]['model'] if chosen == 'codex' else chosen)
+        kind, resets = limited(one_name, have[one_name], model)
         if kind:
-            hold(one_name, have[one_name], args.model or TOOLS[one_name]['model'], kind, resets)
+            hold(one_name, have[one_name], model, kind, resets)
     # The task the person picked from the list is asked for once. After it, tasks come in order.
-    status, task = call('POST', 'claim', me['token'], {'tools': names, 'ready': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION})
+    status, task = call('POST', 'claim', me['token'], {
+        'tools': names, 'models': [variant for _, variant in variants], 'ready': list(have),
+        'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION,
+    })
     args.task = ''
     if status == 404:
         waiting = task.get('error', 'No task is waiting right now') + '.'
@@ -1056,10 +1129,17 @@ def one(args, me, have, has):
     SAID = ''
     # With both chosen they take turns: from task to task, and from one agent to the next when several work at once.
     global TURN
-    name = task['needs'] if task.get('needs') in names else names[(SLOT + TURN) % len(names)]
+    tagged = task.get('model')
+    required = 'codex' if tagged == 'astra' else tagged
+    options = [(name, variant) for name, variant in variants
+               if task.get('needs') in ('any', name) and (not required or required == variant)]
+    if not options:
+        call('POST', 'release', me['token'], {'task': task['id']})
+        return 'wait'
+    name, variant = options[(SLOT + TURN) % len(options)]
     TURN += 1
-    # The model: the one typed when the helper was started, else the Claude model chosen on the page, else the usual one.
-    model = args.model or (mine.get('use_model') if name == 'claude' else '') or TOOLS[name]['model']
+    default_model = TOOLS[name]['model'] if variant == 'codex' else variant
+    model = default_model if required else args.model or default_model
     label = TOOLS[name]['label'] if model == TOOLS[name]['model'] else '%s with the model %s' % (TOOLS[name]['program'], model)
     print('\nTask: %s\n\n%s\n' % (task['title'], task['brief']))
     if not args.yes and input('Let %s do this task now? [y/N] ' % label).strip().lower() not in ('y', 'yes'):
@@ -1069,13 +1149,36 @@ def one(args, me, have, has):
     branch, direct = 'contrib/%s-%s' % (slug(me['name']), task['id'][:8]), me.get('send') != 'git'
     tell(me, task, 'files')
     base = download() if direct else fresh(branch)
+    image = COPY / '.local' / 'contribution-result.jpg'
+    image.unlink(missing_ok=True)
+    for preview in image.parent.glob('contribution-preview.*'):
+        if preview.is_file():
+            preview.unlink()
     tell(me, task, name)
     print('%s is working. A scene task often takes 10 to 30 minutes. Leave this window open.' % label, flush=True)
     quiet = ticking(label)
     IN_HAND['task'] = task['id']
     GIVEN_UP.clear()
     try:
-        ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, dollars)
+        brief = task['brief']
+        if not (task.get('note') or task.get('reviews')):
+            brief += ('\nIf the game and capture tools are available, save a JPEG capture of your result '
+                      'to .local/contribution-result.jpg, from the same view as the original if available. '
+                      'Save it even when the result is discarded. Close with checked NN and score NN when judged. '
+                      'Write outcome no-update on its own line if the draft brought no useful change and should be discarded.')
+        if task.get('interactive'):
+            brief += ('\nDescribe the draft for the contributor and suggest exactly three different short change options '
+                      'as option 1:, option 2:, and option 3:. If your tools can make an audio preview, '
+                      'save it at .local/contribution-preview.mp3 for their review.')
+        ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=brief),
+                                            model, args.minutes, dollars)
+        if ok and task.get('interactive') and not GIVEN_UP.is_set():
+            budget = max(.01, dollars - cost) if dollars else 0
+            refined = improve_with_feedback(me, task, name, have[name], model, args, budget, brief, said, image)
+            if refined:
+                ok, said, used, extra, price = refined
+                tokens, cost = tokens + extra, cost + price
+            said = re.sub(r'^\s*option\s+[123]\s*:.*$', '', said, flags=re.I | re.M).strip()
     finally:
         quiet()
         IN_HAND['task'] = ''
@@ -1098,6 +1201,8 @@ def one(args, me, have, has):
         verdict, reason = found[-1].group(1).lower(), said[found[-1].start():][:1200]
         if verdict != 'fixed':
             patch = b''
+    if not checking and re.search(r'^\s*outcome\s*:?\s+no-update\s*$', said, re.I | re.M):
+        patch = b''
     if ok and patch.strip() and not direct:
         # The commit carries the person's own git name when they have one.
         signed = ['-c', 'user.name=' + (git('config', 'user.name', check=False).decode(errors='replace').strip() or me['name']),
@@ -1107,7 +1212,8 @@ def one(args, me, have, has):
         base, more, price = update(base, signed, lambda prompt: agent(name, have[name], prompt, model, args.minutes, dollars))
         tokens, cost = tokens + more, cost + price
         patch = git('diff', '--binary', base, 'HEAD')
-    lacking = not patch.strip() if not checking or verdict == 'fixed' else not verdict
+    no_update = not checking and not patch.strip()
+    lacking = checking and (not verdict or (verdict == 'fixed' and not patch.strip()))
     if not ok or lacking or len(patch) > 20 * 2 ** 20:
         call('POST', 'release', me['token'], {'task': task['id'], 'failed': True})
         why = 'The agent did not finish' if not ok else 'The agent gave no verdict' if checking and not verdict else 'The agent changed nothing' if lacking else 'The patch is over 20 MB'
@@ -1121,17 +1227,21 @@ def one(args, me, have, has):
               'base': base, 'summary': said if len(said) <= 2000 else said[:1780] + '\n...\n' + said[-200:]}      # the closing score lines are at the end
     if checking:
         fields.update(verdict=verdict, reason=reason)
+    if no_update:
+        fields['outcome'] = 'no-update'
     tell(me, task, 'send')
     link = push(branch) if not direct and patch.strip() else ''
     if link:
         fields['link'] = link
     # The work is on disk before it is sent, so no network fault and no restart can lose it.
     OUTBOX.mkdir(parents=True, exist_ok=True)
+    if local_preview(image):
+        shutil.copyfile(image, OUTBOX / (task['id'] + '.jpg'))
     (OUTBOX / (task['id'] + '.patch')).write_bytes(patch)
     (OUTBOX / (task['id'] + '.json')).write_text(json.dumps(fields), encoding='utf-8')
     if not deliver(me, task['id'], SEND_MINUTES):
         return 'failed'
-    print('%s: %s tokens from %s, about US$%.2f at list prices. Thank you.' % ('Verdict sent (%s)' % verdict if checking else 'Sent for review', format(fields['tokens'], ','), used, cost))
+    print('%s: %s tokens from %s, about US$%.2f at list prices. Thank you.' % ('Attempt recorded' if no_update else 'Verdict sent (%s)' % verdict if checking else 'Sent for review', format(fields['tokens'], ','), used, cost))
     return 'done'
 
 
@@ -1161,14 +1271,18 @@ def crew(args, count):
         raise
 
 
-def quietly(path, me):
+def quietly(path, me, ready=None):
     """A short note to the service that may fail without a word: a sign of life, or a goodbye.
 
     A sign of life names the task in hand. An answer that says the task is no longer this helper's means the person
     cancelled it on their page, so the AI is told to stop.
     """
     try:
-        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS, 'task': IN_HAND['task'], 'limit': LIMIT}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
+        body = {'limits': LIMITS, 'task': IN_HAND['task'], 'limit': LIMIT}
+        if ready is not None:
+            body['ready'] = ready
+        headers = {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}
+        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps(body).encode(), headers, method='POST')
         with urllib.request.urlopen(note, timeout=4) as found:
             answer = json.loads(found.read() or b'{}')
         if path == 'alive' and IN_HAND['task'] and answer.get('held') is False:

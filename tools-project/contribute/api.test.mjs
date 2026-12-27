@@ -13,7 +13,11 @@ function d1(db) {
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => { const done = db.prepare(sql).run(...args); return { meta: { changes: Number(done.changes), last_row_id: Number(done.lastInsertRowid) } } },
   })
-  return { prepare: sql => make(sql), batch: async list => { for (const item of list) await item.run() } }
+  return { prepare: sql => make(sql), batch: async list => {
+    const results = []
+    for (const item of list) results.push(await item.run())
+    return results
+  } }
 }
 
 function site() {
@@ -86,7 +90,7 @@ test('Google sign-in waits for its keys, and too many password tries are slowed'
   assert.equal((await call('POST', 'account/login', { body: { login: 'nobody', password: 'wrong guess' } })).status, 429)
 })
 
-test('a photo needs a description and a source, and stays private until accepted', async () => {
+test('a photo needs a description and a source, and defaults to private', async () => {
   const { call, join } = site(), token = await join('Photo_Giver')
   const short = await call('POST', 'photos', { token, form: fields({ description: 'a lane', source: 'mine', image: png }) })
   assert.equal(short.status, 400)
@@ -95,6 +99,7 @@ test('a photo needs a description and a source, and stays private until accepted
   const sent = await call('POST', 'photos', { token, form: fields({ description: 'The lane beside the noodle shop in 1988', source: 'My father took it', place: 'Kwong Ming Street', image: png }) })
   assert.equal(sent.status, 201)
   const [row] = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.deepEqual([row.private, row.anonymize], [1, 1])
   assert.equal((await call('GET', 'file/' + row.image)).status, 401)
   assert.equal((await call('GET', 'board?period=all&by=photos')).data.rows.length, 0)
   assert.equal((await call('POST', 'review', { token, body: { id: row.id, accept: true } })).status, 401)
@@ -119,9 +124,9 @@ test('a private photo counts but is never shown', async () => {
 
 test('a photo keeps its faces from the public, and lends them to characters only when the sender says so', async () => {
   const { call, join } = site(), token = await join('Careful_Giver')
-  await call('POST', 'photos', { token, form: fields({ description: 'Neighbours playing mahjong on the landing in 1987', source: 'My own camera', image: png }) })
+  await call('POST', 'photos', { token, form: fields({ description: 'Neighbours playing mahjong on the landing in 1987', source: 'My own camera', private: '0', image: png }) })
   // The same picture sent again with faces allowed must not open it.
-  await call('POST', 'photos', { token: await join('Second_Sender'), form: fields({ description: 'A landing in the walled city, from a friend', source: 'A copy from a friend', use_faces: '1', image: png }) })
+  await call('POST', 'photos', { token: await join('Second_Sender'), form: fields({ description: 'A landing in the walled city, from a friend', source: 'A copy from a friend', private: '0', use_faces: '1', image: png }) })
   const rows = (await call('GET', 'pending', { token: 'owner-key' })).data, marked = rows.find(row => row.anonymize)
   assert.deepEqual(rows.map(row => row.anonymize).sort(), [0, 1])
   for (const row of rows) await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
@@ -199,7 +204,8 @@ test('a lapsed lease returns the task and a rejected one reopens it', async () =
   const [row] = (await call('GET', 'pending', { token: 'owner-key' })).data
   await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: false } })
   assert.equal((await call('POST', 'claim', { token: a, body: { tools: ['codex'] }, at: later })).data.id, held.id)
-  assert.equal((await call('GET', 'board?period=all')).data.rows.length, 0)
+  const [credit] = (await call('GET', 'board?period=all')).data.rows
+  assert.equal(credit.tokens, 5)
 })
 
 test('the script sends a patch, or hands the task back', async () => {
@@ -975,4 +981,145 @@ test('a helper at its AI limit says so on the page, and keeps its task past the 
   assert.deepEqual(seen.map(one => [one.kind, one.yours]), [['week', true]])
   await call('POST', 'alive', { token, body: { limit: { kind: '', resets: 0 } } })
   assert.deepEqual((await call('GET', 'queue', { token })).data.limited, [])
+})
+
+test('completed attempts retain evidence, scores and credit after a submission retry', async () => {
+  const { call, join } = site(), token = await join('Attempt_Tester')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Rework the lantern', brief: 'Check shape', previous: '/before.jpg' } })
+  const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  const send = () => call('POST', 'submit', { token, form: fields({
+    task: task.id, model: 'claude-sonnet-4-6', tokens: 120, outcome: 'no-update', summary: 'checked 76\nscore 71', image: png,
+  }) })
+  const { status, data: first } = await send()
+  assert.equal(status, 201)
+  assert.deepEqual((await send()).data, first)
+  const { data } = await call('GET', 'mine', { token })
+  const [result] = data.work
+  assert.deepEqual([result.previous, result.before_score, result.result_score, result.no_update], ['/before.jpg', 76, 71, true])
+  assert.match(result.current, /^[0-9a-f]{32}\.png$/)
+  assert.equal(data.earned_tokens.left, 120)
+  assert.equal((await call('GET', 'file/' + result.current, { token })).status, 200)
+  assert.equal((await call('GET', 'file/' + result.current)).status, 401)
+})
+
+test('private picked-task feedback is timed, ordered, and tied to the current draft', async () => {
+  const { call, join } = site(), token = await join('Feedback_Tester'), other = await join('Other_Tester')
+  const { data: task } = await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Rework a voice line', brief: 'Check delivery', kind: 'narration' } })
+  await call('POST', 'pick', { token, body: { task: task.id, pick: true } })
+  const claim = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  assert.equal(claim.data.interactive, true)
+  const ask = (stage, at) => call('POST', 'question', { token, at, form: fields({ task: task.id, stage, draft: 'Draft line' }) })
+  const { data: accuracy } = await ask('accuracy')
+  assert.equal(accuracy.until, '2026-12-23T10:05:00.000Z')
+  assert.equal((await call('GET', 'question/active', { token: other })).data, null)
+  assert.equal((await ask('changes')).status, 409)
+  assert.equal((await call('POST', 'question/' + accuracy.id, { token: other, body: { choice: 'yes' } })).status, 404)
+  await call('POST', 'question/' + accuracy.id, { token, body: { choice: 'change' } })
+  const { data: changes } = await ask('changes', '2026-12-23T10:01:00.000Z')
+  assert.equal(changes.until, '2026-12-23T10:06:00.000Z')
+  assert.equal(changes.choices.length, 3)
+  const answer = { choice: 'other', other: 'Soften the last syllable' }
+  assert.equal((await call('POST', 'question/' + changes.id, { token, body: answer })).data.answer, answer.other)
+  assert.equal((await call('POST', 'question/' + changes.id, { token, body: answer })).status, 409)
+  assert.equal((await call('GET', 'question/active', { token })).data, null)
+})
+
+test('the public object card lists translated lines and credited profile colours', async () => {
+  const { call, join } = site(), token = await join('Object_Tester')
+  await call('POST', 'profile', { token, body: { face: 'f7', colour: '#ffb347' } })
+  const catalogue = { lamp: { object: 'room/lamp', title: 'Lamp', description: 'A repaired brass lamp',
+    languages: { en: [{ text: 'A brass lamp.' }, { text: 'It comes on at dusk.', trigger: 'On approach' }] } } }
+  assert.equal((await call('PUT', 'object-catalogue', { token, body: catalogue })).status, 401)
+  await call('PUT', 'object-catalogue', { token: 'owner-key', body: catalogue })
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Lamp', brief: 'Check finish', object: 'room/lamp' } })
+  const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  await call('POST', 'submit', { token, form: fields({ task: task.id, model: 'sonnet', tokens: 4, outcome: 'no-update' }) })
+  const { data } = await call('GET', 'object/lamp?language=yue')
+  assert.equal(data.description, catalogue.lamp.description)
+  assert.equal(data.narrations[0].text, 'A brass lamp.')
+  assert.equal(data.triggered[0].trigger, 'On approach')
+  assert.deepEqual(data.contributors, [{ shown: 'Object_Tester', pic: 'face:f7', colour: '#ffb347' }])
+})
+
+test('the avatar shop weights model tokens and requires ownership of premium choices', async () => {
+  const { call, join } = site(), token = await join('Shop_Tester')
+  const set = body => call('POST', 'profile', { token, body })
+  const buy = item => call('POST', 'buy', { token, body: { item } })
+  assert.equal((await set({ face: 'f201' })).status, 403)
+  assert.equal((await set({ colour: '#55c7ae' })).status, 403)
+  assert.equal((await buy('colour:#55c7ae')).status, 402)
+  assert.equal((await set({ face: 'f7', colour: '#ffb347', background: 'courtyard' })).status, 200)
+  for (const [model, tokens] of [['claude-sonnet-4-6', 10000], ['claude-fable-5-2', 20001], ['gpt-6.3-astra', 30000]]) {
+    await call('POST', 'tasks', { token: 'owner-key', body: { title: model, brief: 'Work' } })
+    const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude', 'codex'] } })
+    await call('POST', 'submit', { token, form: fields({ task: task.id, model, tokens, outcome: 'no-update' }) })
+  }
+  assert.equal((await call('GET', 'me', { token })).data.earned_tokens.left, 85001.5)
+  assert.equal((await buy('face:f201')).data.left, 35001.5)
+  assert.equal((await buy('face:f201')).data.left, 35001.5)
+  assert.equal((await buy('colour:#55c7ae')).data.left, 10001.5)
+  assert.equal((await set({ face: 'f201', colour: '#55c7ae' })).status, 200)
+  assert.equal((await set({ background: 'lantern-loop' })).status, 403)
+})
+
+
+test('a helper can enable Sonnet and Fable independently and receives the required model', async () => {
+  const { call, join } = site(), token = await join('Model_Tester')
+  const save = models => call('POST', 'helper', { token, body: { selected_models: models } })
+  const claim = models => call('POST', 'claim', { token, body: { tools: ['claude'], models } })
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Fable rework', brief: 'Work', needs: 'claude', model: 'claude-fable-5-2' } })
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Sonnet rework', brief: 'Work', needs: 'claude', model: 'sonnet' } })
+  assert.deepEqual((await save(['sonnet'])).data.selected_models, ['sonnet'])
+  const sonnet = (await claim(['sonnet', 'claude-fable-5-2'])).data
+  assert.equal(sonnet.model, 'sonnet')
+  await call('POST', 'release', { token, body: { task: sonnet.id } })
+  await save(['claude-fable-5-2'])
+  const fable = (await claim(['sonnet', 'claude-fable-5-2'])).data
+  assert.equal(fable.model, 'claude-fable-5-2')
+  await call('POST', 'release', { token, body: { task: fable.id } })
+  await save([])
+  assert.deepEqual((await call('GET', 'me', { token })).data.selected_models, [])
+})
+
+test('the active object exposes reference boxes, an original grade and scored revisions', async () => {
+  const { call, join, env } = site(), token = await join('Object_Proof')
+  env.BACKUP_KEY = 'tx2-key'
+  const original = 'a'.repeat(64), later = 'b'.repeat(64), parent = 'c'.repeat(64), hidden = 'd'.repeat(64)
+  const item = { key: 'kettle', title: 'Kettle', group: 'Shops and alley', status: 'Processing', note: 'Drawn by ground/kettle.ts.',
+    shots: [{ id: original, stage: 'Original view', before: true, score: null }],
+    refs: [{ id: parent, stage: 'Kettle reference', boxes: [[.1, .2, .3, .4]], source: 'https://example.test/kettle' },
+      { id: hidden, stage: 'Private', private: true }],
+  }
+  const photos = new Uint8Array([0xff, 0xd8, 0x01, 0xff, 0xd9])
+  assert.equal((await call('PUT', 'work/ref/' + parent, { token: 'tx2-key', bytes: photos })).status, 201)
+  assert.equal((await call('GET', 'reference/' + parent)).status, 401)
+  assert.equal((await call('GET', 'reference/' + parent, { token })).status, 200)
+  assert.deepEqual((await call('GET', 'work/sent?kind=references', { token: 'tx2-key' })).data.references, [parent])
+  const publish = () => call('PUT', 'work/board', { token: 'tx2-key', body: { items: [item], tasks: [] } })
+  await publish()
+  const { data: old } = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  const before = '/api/contribute/shot/' + original
+  await env.DB.prepare('update tasks set previous=? where id=?').bind(before, old.id).run()
+  await call('POST', 'submit', { token, form: fields({
+    task: old.id, model: 'sonnet', tokens: 300, summary: 'checked 61\nscore 74', outcome: 'no-update', image: png,
+  }) })
+  item.shots.push({ id: later, stage: 'Revision 1', score: 67.5 })
+  await publish()
+  await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  const { data: { helper: { doing } } } = await call('GET', 'queue', { token })
+  assert.deepEqual(doing.references.map(({ id, boxes }) => [id, boxes]), [[parent, [[.1, .2, .3, .4]]]])
+  assert.deepEqual(doing.versions.map(({ score }) => score), [61, 67.5, 74])
+  assert.equal(doing.versions[0].before, true)
+  assert.equal(doing.versions[2].pick, 'rejected')
+  await call('DELETE', 'work/ref/' + parent, { token: 'tx2-key' })
+  assert.equal((await call('GET', 'reference/' + parent, { token })).status, 404)
+
+  const digest = Buffer.from(await crypto.subtle.digest('SHA-256', photos)).toString('hex')
+  const sendRef = id => call('PUT', 'work/ref/' + id, { token: 'tx2-key', bytes: photos })
+  assert.equal((await sendRef(digest)).status, 201)
+  await call('POST', 'photos', { token, form: fields({
+    image: new Blob([photos]), description: 'View of the alley in the late 1980s', source: 'Original print',
+  }) })
+  assert.equal((await call('GET', 'reference/' + digest, { token })).status, 404)
+  assert.deepEqual((await sendRef(parent)).data, { kept: null })
 })

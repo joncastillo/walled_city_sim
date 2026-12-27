@@ -2,7 +2,8 @@
 // See docs-project/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
-import { FACES, portrait, square, stored, tint, tinted } from './portrait.js'
+import { portrait, square, stored } from './portrait.js'
+import { drawShop, profilePortrait } from './avatar-shop.js'
 import { dashboard } from './dashboard.js'
 
 // Messages show at the top of the page, and inside the settings card while it is open.
@@ -12,12 +13,18 @@ const STATES = { pending: ['Waiting for review', 'text-amber'], accepted: ['Acce
 const PERIODS = [['day', 'Today'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
 
 // An upload that still waits for review is served only to its sender, who is known by the session cookie.
-function picture(label, value) {
+function picture(label, value, score = null, noUpdate = false, scored = false) {
   const figure = make('figure'), image = make('img', 'aspect-[8/5] w-full rounded bg-panel object-contain')
   image.alt = label
+  image.loading = 'lazy'
   if (/^[0-9a-f]{32}\.(jpg|png|webp)$/.test(value)) image.src = '/api/contribute/file/' + value
   else if (/^(https:\/\/|\/)/.test(value)) image.src = value
-  figure.append(image, make('figcaption', '', label))
+  const caption = make('figcaption', 'mt-1 text-sm', label)
+  if (scored) {
+    const grade = score == null ? 'Unscored' : score + ' / 100'
+    caption.append(make('strong', 'ml-2 tabular-nums ' + (noUpdate ? 'text-[#ff8a80]' : 'text-ivory'), grade))
+  }
+  figure.append(image, caption)
   return figure
 }
 
@@ -27,7 +34,8 @@ const CHECKED = { fixed: 'An AI agent checked this and sent a fix. The fix waits
 
 // One line for each thing sent. A click opens it to show the details and pictures.
 function card(item) {
-  const box = Object.assign(make('details'), { id: 'sent-' + item.id }), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
+  const box = Object.assign(make('details'), { id: 'sent-' + item.id })
+  const [state, tone] = item.no_update ? ['No update kept', 'text-[#ff8a80]'] : STATES[item.state] || [item.state, 'text-muted']
   const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? '' : ', faces may be used for the scene'),
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
   const head = make('summary', 'cursor-pointer px-4 py-2 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
@@ -48,11 +56,22 @@ function card(item) {
     body.append(change)
   }
   if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
-  const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
+  const token = item.kind === 'token'
+  const result = item.current || item.completed
+  const shots = [
+    ['Before', item.previous, item.before_score, false, token],
+    [item.no_update ? 'Generated attempt' : 'After', result, item.result_score, item.no_update, token],
+    ['Finished', item.current && item.completed !== item.current ? item.completed : null],
+    ['Photo', item.image],
+  ].filter(pair => pair[1])
   if (shots.length) {
-    const grid = make('div', 'mt-3 grid gap-3 sm:grid-cols-3')
+    const grid = make('div', 'mt-3 grid gap-3 sm:grid-cols-2')
     grid.append(...shots.map(pair => picture(...pair)))
     body.append(grid)
+  }
+  if (token && (item.previous || item.no_update || item.result_score != null) && !result) {
+    const grade = item.result_score == null ? 'Unscored' : item.result_score + ' / 100'
+    body.append(make('p', 'mt-3 text-sm ' + (item.no_update ? 'text-[#ff8a80]' : 'text-muted'), 'Result screenshot unavailable. ' + grade))
   }
   if (!body.children.length) body.append(make('p', 'mt-0 text-sm text-muted', 'Nothing more to show.'))
   box.append(head, body)
@@ -60,35 +79,18 @@ function card(item) {
 }
 
 // Rows read with "Load next 50", and whether still older ones follow.
-let older = [], olderMore = null
+let older = [], olderMore = null, profile, freeOnly = false
 
 function draw(data) {
   const out = make('button', 'ghost', 'Sign out')
   out.onclick = () => signOut().then(load, error => say(error.message))
-  $('who').replaceChildren(portrait(data.pic, 56), make('span', 'font-serif text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 28)),
+  profile = data
+  const change = Object.assign(make('button', 'ghost', 'Change'), { type: 'button', onclick: () => openShop(false) })
+  $('who').replaceChildren(profilePortrait(data), change, make('span', 'font-serif text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 28)),
     make('span', 'text-sm text-muted', 'Signed in as ' + data.name), out)
 
   // Settings: the nickname, a cartoon to choose, or the person's own picture.
   if (document.activeElement !== $('nick')) $('nick').value = data.nick
-  $('faces').replaceChildren(...FACES.map((seed, index) => {
-    const chosen = data.pic === 'face:' + seed, button = make('button', 'rounded-full border-2 p-0.5 ' + (chosen ? 'border-amber' : 'border-transparent hover:border-line'))
-    Object.assign(button, { type: 'button', ariaLabel: /^f\d+$/.test(seed) ? 'Picture ' + (index + 1) : 'The ' + seed, ariaPressed: String(chosen) })
-    button.append(portrait('face:' + seed, 44))
-    button.onclick = () => post('profile', { face: seed }).then(() => { say('Picture saved.'); load() }, error => say(error.message))
-    return button
-  }))
-  // The colour of the person's speech bubbles, with a sample of how they will look.
-  $('colours').replaceChildren(...data.colours.map((colour, index) => {
-    const chosen = data.colour === colour, button = make('button', 'h-8 w-8 rounded-full')
-    Object.assign(button, { type: 'button', ariaLabel: 'Colour ' + (index + 1), ariaPressed: String(chosen) })
-    Object.assign(button.style, { background: colour, outline: chosen ? '2px solid #f2f2f2' : '', outlineOffset: '2px' })
-    button.onclick = () => post('profile', { colour }).then(() => { say('Colour saved.'); load() }, error => say(error.message))
-    return button
-  }))
-  const sample = make('div', 'min-w-0 rounded-2xl rounded-tl-sm bg-panel px-3 py-2'), name = make('span', 'text-sm font-semibold', data.shown)
-  tinted(sample, name, tint(data))
-  sample.append(name, make('p', 'mt-1 text-ivory', 'I just finished the tea stall!'))
-  $('colour-sample').replaceChildren(portrait(data.pic, 34), sample)
   $('own-state').replaceChildren(...(data.avatar_new ? [portrait(data.avatar_new, 44), 'Sent. Others see it once the owner has checked it.']
     : stored(data.pic) ? [portrait(data.pic, 44), 'Your own picture is in use. Pick a cartoon to change back.'] : []))
 
@@ -130,12 +132,28 @@ function draw(data) {
 }
 
 let started = false
-async function load() {
+function openShop(starter) {
+  if (!profile) return
+  freeOnly = starter
+  $('shop-status').textContent = ''
+  drawShop(profile, freeOnly, saveLook)
+  if (!$('avatar-shop').open) $('avatar-shop').showModal()
+}
+
+async function saveLook(data) {
+  await load()
+  if ($('avatar-shop').open) drawShop({ ...profile, ...data }, freeOnly, saveLook)
+  $('shop-status').textContent = 'Look saved.'
+}
+
+$('close-shop').onclick = () => $('avatar-shop').close()
+
+async function load(newAccount = false) {
   let data = null
   try { data = await call('mine') } catch (error) { if (error.status !== 401) say(error.message) }
   $('signin').hidden = $('intro').hidden = Boolean(data)
   $('mine').hidden = !data
-  if (data) draw(data)
+  if (data) { draw(data); if (newAccount === true) openShop(true) }
   // The dashboard starts once, the first time the person is known to be signed in.
   if (data && !started) { started = true; dashboard(say) }
   // A link that ends in #settings opens the card once.
@@ -143,7 +161,7 @@ async function load() {
     history.replaceState(null, '', location.pathname)
     $('settings').showModal()
   }
-  else if (!afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
+  else if (!data && !afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
 }
 
 $('open-settings').onclick = () => { say(''); $('settings').showModal() }
@@ -163,8 +181,8 @@ $('own-picture').onchange = async event => {
     const form = new FormData()
     form.append('image', await square(chosen), 'picture')
     await call('avatar', { method: 'POST', body: form })
-    say('Picture sent. Others see it once the owner has checked it.')
-    load()
+    $('shop-status').textContent = 'Picture sent. Others see it once the owner has checked it.'
+    await load()
   } catch (error) { say(error.message || 'That file could not be read as a picture.') }
   event.target.value = ''
 }

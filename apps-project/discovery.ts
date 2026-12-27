@@ -19,7 +19,7 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
   // a phone they are built only for meshes a sight line really reaches.
   const phone = matchMedia('(pointer:coarse)').matches, aheadMs = phone ? .5 : 1.5
   return {
-    narration, intersections: nearby.intersections,
+    narration, intersections: nearby.intersections, surface: nearby.surface,
     get open() { return photos.open },
     stop() { narration.stop(); photos.update([]); delay = 0 },
     seen(ray: T.Raycaster) {

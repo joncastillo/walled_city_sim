@@ -17,6 +17,12 @@ async function send(path: string, body: object) {
 }
 
 type Spot = { place: string, x: number, y: number, z: number, facing: number }
+type Target = { tx: number, ty: number, tz: number, target: string }
+
+function targetAt(position: T.Vector3, name: string, id?: string): Target {
+  return { tx: +position.x.toFixed(2), ty: +position.y.toFixed(2), tz: +position.z.toFixed(2),
+    target: name + (id && name !== id ? ' (' + id + ')' : '') }
+}
 // What the game lends for pointing: its picture, camera and scene, and the name of a tagged thing.
 export type View = { canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene, walker: T.Object3D, title: (id: string) => string | undefined }
 // What each category asks for: a hint for the text, then the source field and whether it is required.
@@ -37,7 +43,7 @@ export function feedback(where: () => Spot, view: View) {
   const bugs = form.querySelector<HTMLElement>('.bugs')!
   bugCards(bugs)
   let here = where()
-  let target: { tx: number, ty: number, tz: number, target: string } | null = null
+  let target: Target | null = null
   // A red dot marks the clicked point while the dialog is open.
   const dot = new T.Mesh(new T.SphereGeometry(.035, 12, 8), new T.MeshBasicMaterial({ color: '#ff3b30', depthTest: false, transparent: true }))
   dot.renderOrder = 999
@@ -70,12 +76,15 @@ export function feedback(where: () => Spot, view: View) {
     if (target) view.scene.add(dot)
     dialog.showModal()
   }
-  document.querySelector<HTMLElement>('#feedback-open')!.onclick = event => {
-    event.preventDefault()
+  const startReport = (found: Target | null) => {
     here = where()
     status.textContent = ''
-    point(null)
+    point(found)
     open()
+  }
+  document.querySelector<HTMLElement>('#feedback-open')!.onclick = event => {
+    event.preventDefault()
+    startReport(null)
   }
 
   // Pointing: the dialog steps aside, the next click on the game picks the thing under it, and the dialog returns.
@@ -92,8 +101,7 @@ export function feedback(where: () => Spot, view: View) {
     let named = (id && view.title(id)) || id || ''
     for (let node: T.Object3D | null = hit.object; node; node = node.parent) if (node === view.walker) named = 'Mei'
     for (let node: T.Object3D | null = hit.object; node && node !== view.scene && !named; node = node.parent) named = node.userData.furnishing || node.userData.entity?.name || node.name
-    const round = (value: number) => +value.toFixed(2)
-    return { tx: round(hit.point.x), ty: round(hit.point.y), tz: round(hit.point.z), target: (named || 'an unnamed part') + (id && named !== id ? ' (' + id + ')' : '') }
+    return targetAt(hit.point, named || 'an unnamed part', id)
   }
   aim.onclick = () => {
     dialog.close()
@@ -141,5 +149,9 @@ export function feedback(where: () => Spot, view: View) {
       const link = Object.assign(document.createElement('a'), { href: '/progress/contributions.html', target: '_blank', textContent: 'Sign in or make an account' })
       status.replaceChildren('You need to be signed in. ', link, ', then press Send again.')
     }
+  }
+  return (name: string, id: string | undefined, position: T.Vector3) => {
+    form.querySelector<HTMLInputElement>('input[name="category"][value="bug"]')!.checked = true
+    startReport(targetAt(position, name, id))
   }
 }

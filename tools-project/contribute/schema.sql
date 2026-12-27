@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL 
   use_tools TEXT, use_model TEXT, reserve INTEGER NOT NULL DEFAULT 0, ready TEXT, limits TEXT,
   -- The AI usage limit a helper has hit (session or week) and until when. beyond_weekly: the box that says to wait
   -- out a weekly limit. owner: 1 only for the owner's account, set by hand; rented machines follow its box.
-  beyond_weekly INTEGER NOT NULL DEFAULT 0, limit_kind TEXT, limit_until TEXT, owner INTEGER NOT NULL DEFAULT 0);
+  beyond_weekly INTEGER NOT NULL DEFAULT 0, limit_kind TEXT, limit_until TEXT, owner INTEGER NOT NULL DEFAULT 0, use_models TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 -- previous is an image address from before the work. needs is any, claude or codex.
@@ -46,15 +46,22 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   -- source says where a task came from: board:KEY for an object of the project's work board, or empty.
   source TEXT,
   -- reviews is the contribution this task asks another contributor's helper to read.
-  reviews TEXT);
+  reviews TEXT, object_key TEXT);
 CREATE INDEX IF NOT EXISTS tasks_note ON tasks(note) WHERE note IS NOT NULL;
+CREATE INDEX IF NOT EXISTS tasks_object ON tasks(object_key) WHERE object_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
+CREATE TABLE IF NOT EXISTS helper_questions(
+  id TEXT PRIMARY KEY, task TEXT NOT NULL REFERENCES tasks, contributor TEXT NOT NULL REFERENCES contributors,
+  stage TEXT NOT NULL, draft TEXT NOT NULL, choices TEXT NOT NULL, created TEXT NOT NULL, expires TEXT NOT NULL,
+  preview TEXT, media TEXT, answer TEXT, UNIQUE(task,contributor,stage)
+);
+CREATE INDEX IF NOT EXISTS helper_questions_inbox ON helper_questions(contributor,expires) WHERE answer IS NULL;
 -- Agents the owner runs outside the queue report in here every few minutes, so the game can say how many are at work.
 -- doing is what the source says it is working on, done whether that is finished, and at when that last changed.
 CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT NULL, until TEXT NOT NULL,
   doing TEXT, done INTEGER NOT NULL DEFAULT 0, at TEXT);
 
--- kind is token, photo, note or money. Only accepted rows count. cents is a gift toward server costs in US cents.
+-- kind is token, photo, note or money. Reviewed token work counts even when unused. cents is a gift toward server costs in US cents.
 -- at is UTC, so a day of tokens is every token row whose at starts with that date. cost is the API price of the tokens in US dollars.
 -- A patch applies on the commit in base. link is a pull request or a pushed contrib/ branch.
 -- image, current and patch are stored file names. A private photo is never shown.
@@ -73,7 +80,7 @@ CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT N
   tx REAL, ty REAL, tz REAL, target TEXT, triage TEXT, triage_note TEXT, triage_at TEXT, filed TEXT, filed_state TEXT,
   -- crowd_* is what another contributor's helper said after reading this work. review_* is the verdict's evidence:
   -- what was checked and who read it. commit_sha is the commit the work went into main with.
-  crowd_verdict TEXT, crowd_note TEXT, crowd_by TEXT, review_note TEXT, review_by TEXT, commit_sha TEXT);
+  crowd_verdict TEXT, crowd_note TEXT, crowd_by TEXT, review_note TEXT, review_by TEXT, commit_sha TEXT, outcome TEXT);
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 

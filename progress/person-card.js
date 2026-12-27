@@ -2,7 +2,7 @@
 // A name in the chat opens it. See docs-project/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { art, call, count, make, money, row } from './contributor.js'
-import { portrait } from './portrait.js'
+import { profilePortrait } from './avatar-shop.js'
 
 // Lifetime giving earns a badge. Tokens make a builder, money makes a patron.
 const TIERS = [['Jade', 1e9, 100000], ['Gold', 1e8, 25000], ['Silver', 1e7, 5000], ['Bronze', 1e6, 1000]]
@@ -65,7 +65,7 @@ export async function openPerson(name) {
   try {
     const data = await call('people/' + encodeURIComponent(name))
     const all = data.totals.find(item => item.period === 'all') || { tokens: 0, cents: 0 }
-    who.replaceChildren(portrait(data.pic, 56), data.shown || data.name, art(emblem(readLook(data.look).emblem, 28)), ...badges(all.tokens, all.cents))
+    who.replaceChildren(profilePortrait(data), data.shown || data.name, art(emblem(readLook(data.look).emblem, 28)), ...badges(all.tokens, all.cents))
     if (data.models.length) row(models, ['Model', 'Tokens', 'Tasks'], 'th')
     for (const item of data.models) row(models, [item.model, count(item.tokens), count(item.tasks)])
     work.replaceChildren(...(data.work.length ? data.work.map(workCard) : [make('p', 'mt-0', 'Nothing accepted yet.')]))

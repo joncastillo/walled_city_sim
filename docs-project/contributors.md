@@ -8,7 +8,7 @@ Nothing counts or appears until the owner accepts it. Chat is the one exception.
 | Way to help | What the person does | What they earn |
 | --- | --- | --- |
 | Lend AI tokens | Runs one script. Their own Claude Code or Codex does a task | 1 coin per 10,000 tokens |
-| Share photographs | Uploads a photo with a description. May keep it private. May let the workers use the faces | 50 coins |
+| Upload Kowloon Walled City photos | Uploads a historical photo with a description. Private and likeness protection are on by default | 50 coins |
 | Report a mistake or bug | Presses Feedback in the game's control panel, or uses the page | 20 coins |
 | Give money | Pays through one of the owner's payment methods | 100 coins per US dollar |
 
@@ -116,6 +116,39 @@ sequenceDiagram
 
 ## Your contributions page
 
+Picked tasks can ask for a draft review. Each of the two questions gives the
+contributor five minutes. The helper shows a screenshot, audio preview, or
+short summary and uses the answers to revise its working copy. It continues
+with its draft after a timeout. The same review works for models, characters,
+audio and other rework. Stop still cancels the task.
+
+A completed visual attempt with no update kept still credits its tokens.
+The helper includes `.local/contribution-result.jpg` from its working copy
+when it exists. For a run that could not make a screenshot, the owner can
+attach its actual capture with
+`python tools-project/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
+The activity shows the before and result images with scores where recorded.
+
+Open **Change** next to your profile to preview and select an avatar, speech
+colour or profile background. Signup shows the free choices. Premium items
+use Earned tokens and remain in your collection after purchase. Sonnet earns
+one Earned token per contributed token. Fable and Astra each earn 1.5.
+The premium stills use P-H3-Image, guided by the project's night WebGL
+capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
+at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
+
+The in-game target button lets players inspect scene objects or report a bug about the selected object. Publish the
+public description and narration fields from the private scene database with
+`python tools-project/contribute/publish_objects.py` after the Worker is
+deployed. Use `--dry` to check the number of lookup entries. Set
+`--object OBJECT_ID` when creating a standalone owner task to link its
+contributors to an object. Board tasks keep their existing links.
+
+For an existing contributor database, apply the three migrations named
+`2026-12-27-attempt-evidence.sql`, `2026-12-27-donation-models.sql` and
+`2026-12-27-helper-questions.sql` before deploying the Worker.
+
+
 [contributions.html](../progress/contributions.html) is the signed-in person's own page.
 `python contribute.py page` opens it.
 
@@ -126,7 +159,7 @@ sequenceDiagram
 - **Dials.** While the helper runs, its card shows one dial with a needle for each AI that may work: how much of the person's own allowance is left. Claude Code says this in its answer to the helper (the `rate_limit_event` line of its output, which its documents do not describe, so it may change). Codex notes it in its session file of the day. The helper sends only the percent used and the time each window starts again, with its sign of life once a minute, and only the person sees it. Without a reading a dial is dimmed.
 - **Your helper.** A light shows whether the helper runs, and one line says what it is doing. Two big buttons choose how it takes tasks: by itself, or only the ones on the person's list of picked tasks. Pause stops it after the task in hand. "Cancel task and stop" shows while the helper holds a task: it gives the task back unfinished, without counting a failed try, and pauses the helper (`POST cancel`). The helper hears of it with its next sign of life, once a minute, and stops its AI. While a helper runs, the card shows a small hammer that taps while a task is being done, a clock for this run and the tokens given in this run. Tokens count when a task is sent. The same hammer shows in the header of this page. The steps to start one show while none runs, as a flowchart: boxes in a row with an arrow from each to the next (`.flow` in `progress/style.css`), with Connect this computer in the third box. Under it is the link to the short film that shows the steps.
 - **The short film.** [how-to-help.html](../progress/how-to-help.html) is a one-minute film for people who are not technical: a welcome, what the project is, what is needed, how to start the helper, what the page shows, how to pick tasks, how to stop, and two renders of the same alley three days apart. Each scene is drawn with page parts and timed in CSS (`.film` in `progress/style.css`), and Mei reads its line. The words are in `progress/how-to-help.json`, and `python tools-project/voices/film.py` records changed lines with Fish Audio into `public/help-film/`. `?scene=4` opens the film at a scene.
-- **Your picked tasks.** The tasks the person picked, as a numbered list in the order the helper does them. Each line says whether it waits, the person's own helper is doing it, or another person is. "Remove" takes it off. A task that is done leaves the list by itself, also when another person's helper did it. The list shows while the helper is set to "I pick the tasks" or holds a pick. It holds at most 200 tasks.
+- **Your picked tasks.** The tasks the person picked, as a numbered list in the order the helper does them. Each line says whether it waits, the person's own helper is doing it, or another person is. "Remove" takes it off. A task that is done leaves the list by itself, also when another person's helper did it. The list shows while the helper is set to "Interactive" or holds a pick. It holds at most 200 tasks.
 - **Tasks waiting.** The open tasks in groups by kind: rendering, characters, narration, visitor reports, reviews, new places, other. A group opens on a click, and each task has its words behind another click. "Do this one" puts it on the list of picked tasks. In manual mode the helper does only picked tasks. In automatic mode the picked tasks go first, in the order picked, then rendering before the other kinds, the oldest first. A pick does not keep a task from other people: two people may pick the same task, and whoever's helper takes it first does it. The list scrolls inside its own frame.
 - **Being worked on now.** Who holds which task and the step their computer is on.
 - **Work board.** Two halves, each a list that scrolls inside its own frame. "Your contributions" opens first: one line for each thing the person sent, and a click opens it. Both lists show the newest fifty rows, and "Load next 50" below a list reads the fifty after them, so the page never fetches a whole list. "All contributors" is every object the project's own agents make, in three lists: being made, waiting and done. Each list is sorted by date, the newest first. For a finished object that is the date its kept picture was made. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. "All contributors" is greyed out until the board has been published. See [the work board](#the-work-board).
@@ -199,7 +232,7 @@ The task tells the helper where the object is, which code draws it, its score an
 
 **Priority.** Every task has a priority and the highest is handed out first. The order is a setting of the service, so it changes without a release: `GET priorities` shows the rules and `PUT priorities` with `{ "rules": [{ "words": "PATTERN", "priority": 0 to 9 }] }` sets them (owner key). Each pattern is looked for in "PLACE | TITLE" without regard to case, the first rule that matches decides, and the next board from the TX2 (every ten minutes) puts every waiting task right. The rules in the code apply until the owner sets others (owner, 2026-12-25): the alley's walls, windows and facades 4, the rest of the alley 3, Mei's building 2, the road 1, everything else 0. The merge tool takes the alley's patches first too. `owner.py task` takes `priority` 0 to 9 for a task added by hand.
 
-**References.** The task lists what the board has on record as the object's references, by name only. When nothing is on record it says so and asks the helper to name what it worked from. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
+**References.** The helper's task lists the reference names. In **This object so far**, contributors see the reference photos that are available to them. For a recorded cutout, the panel shows the parent photo with the cutout outlined. The original and revisions appear below with their recorded scores. When nothing is on record it says so and asks the helper to name what it worked from. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
 
 So that a helper and a project agent never take the same object:
 
@@ -212,7 +245,8 @@ A helper's scene work is not pushed by itself. `review.py` refuses a patch that 
 
 The TX2 keeps the private review board. [board.py](../tools-project/contribute/board.py) reads it there and sends the list and the small pictures to the service, which shows them to signed-in people only.
 
-- Only renders of the game are sent. Left out: every picture listed as a reference, every photo, photo cutout and library picture in the scene records, the source and masked pictures of a model draft, any picture whose label names a source, a book or a study, a test model that is not used in the game, and a face modelled from a source picture. When in doubt a picture is left out.
+- The scored strip shows game renders, with the original first. Reference photos appear in their own strip. A recorded cutout uses its parent photo and normalized box from the scene database. Photos marked private are withheld. A score supplied later updates the caption for the same image.
+- Deploy the contribution Worker before updating the copy of `board.py` on the TX2. The next board publish sends the reference photos and links them to their objects.
 - `python3 board.py --dry` sends nothing and prints how many pictures would be shown and how many are left out.
 - A picture that may no longer be shown is taken off the website on the next run.
 - It uses the key in `~/kowloon-offsite/key`, the same one as the off-site copies. To run it every ten minutes, copy board.py to `~/kowloon-offsite/` and add this line with `crontab -e`:
@@ -257,11 +291,12 @@ served to the public, even after it is accepted.
 **Faces.** Faces are hidden in every photo that is shown. An upload is never served to the public. To show it in
 References, save a copy with every face blurred or covered first.
 
-**Keep private.** Use such a photo only to build scenes. Do not show it or a copy of it, and do not name or describe it
+**Keep private.** This is checked by default. Use such a photo only to build scenes. Do not show it or a copy of it, and do not name or describe it
 in a report or an update.
 
-**Use faces for the scene.** The photo form has this box, not ticked by default. When it is ticked, `owner.py pending`
-shows `"anonymize": 0`, and a character may be modelled on a person in the photo. Otherwise it shows `"anonymize": 1`:
+**Keep people's likenesses out of the game.** The photo form checks this box by default. Clearing it allows the team to try
+to recreate someone as a character. `owner.py pending` shows `"anonymize": 0` when permission was given.
+When it shows `"anonymize": 1`:
 
 - Do not build, paint or generate a character, face or portrait that resembles a person in it. Use it for the place, objects, clothing and light only.
 - Do not pass it to an image or 3D model as a face or identity reference.
