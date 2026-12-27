@@ -146,7 +146,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     g.add(tag(lash,'lane-hose-sleeve'))
   }
   for (const [i,id] of ['A','B','C'].entries()) {
-    const can = waterCan(['#99382a','#847348','#3d736c'][i],['\u4e09\u6a13B','\u9673\u8a18','\u4e8c\u6a13'][i])
+    const can = waterCan(['#99382a','#847348','#3d736c'][i],['\u4e09\u6a13B','\u9673\u8a18','\u4e8c\u6a13'][i], [.17,.09,.13][i])
     can.name = 'can-'+id
     // Set down by hand, so no two stand quite square.
     can.position.set(1.78-i*.3,0,z-[.6,.63,.57][i])
