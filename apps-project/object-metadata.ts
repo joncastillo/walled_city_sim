@@ -75,11 +75,13 @@ function showMetadata(body: HTMLElement, data: Metadata) {
 }
 
 export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene,
-  surface: (ray: T.Raycaster) => Hit | undefined, title: (id: string) => string | undefined) {
+  surface: (ray: T.Raycaster) => Hit | undefined, title: (id: string) => string | undefined,
+  reportBug: (name: string, id: string | undefined, position: T.Vector3) => void) {
   const toggle = document.querySelector<HTMLButtonElement>('#object-metadata-toggle')!
   const card = document.querySelector<HTMLElement>('#object-metadata-card')!
   const heading = card.querySelector('h2')!, body = card.querySelector<HTMLElement>('[data-object-body]')!
-  const close = card.querySelector('button')!, hint = document.querySelector<HTMLElement>('#object-metadata-hint')!
+  const close = card.querySelector('button')!, report = card.querySelector<HTMLButtonElement>('[data-object-report]')!
+  const hint = document.querySelector<HTMLElement>('#object-metadata-hint')!
   const ray = new T.Raycaster(), cursor = new T.Vector2(), box = new T.Box3()
   const outline = new T.Box3Helper(box, 0xffcf93)
   outline.visible = false
@@ -148,6 +150,12 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
 
   toggle.onclick = () => activate(!active)
   close.onclick = () => dismiss(true)
+  report.onclick = () => {
+    if (!selected) return
+    const { key, hit } = selected, name = heading.textContent || selected.name
+    activate(false)
+    reportBug(name, key, hit.point)
+  }
   document.querySelector('#controls-toggle')?.addEventListener('click', () => { if (active) activate(false) })
   window.addEventListener('keydown', event => {
     if (event.code !== 'Escape' || !active) return

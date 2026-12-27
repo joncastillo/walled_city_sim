@@ -65,7 +65,7 @@ canvas[data-object-target] { cursor: crosshair !important }
 #object-metadata-card p, #object-metadata-card ul { margin: 0; overflow-wrap: anywhere }
 #object-metadata-card ul { padding-left: 17px }
 #object-metadata-card li + li { margin-top: 5px }
-#object-metadata-card button {
+#object-metadata-card > div:first-child button {
   position: static;
   padding: 0;
   min-width: 30px;
@@ -76,6 +76,16 @@ canvas[data-object-target] { cursor: crosshair !important }
   background: #fff1;
   font-size: 20px;
   line-height: 1;
+}
+#object-metadata-card [data-object-report] {
+  position: static;
+  margin-top: 15px;
+  padding: 6px 10px;
+  border: 1px solid #ffedd152;
+  border-radius: 7px;
+  background: #fff1;
+  color: #ffdfab;
+  font: 600 13px/1.4 system-ui;
 }
 .object-contributors { display: flex; flex-wrap: wrap; gap: 6px }
 .object-contributors > span {

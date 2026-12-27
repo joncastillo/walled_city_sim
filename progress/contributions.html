@@ -88,8 +88,15 @@
             <p id="refine-rule" class="mt-4 text-sm text-muted" hidden></p>
             <!-- Every version made so far of the object the helper is on, each with its score, in a strip that scrolls sideways. -->
             <div id="helper-versions-box" class="mt-4 border-t border-line pt-4" hidden>
-              <div class="eyebrow">This object so far</div>
-              <div id="helper-versions" class="mt-2 flex gap-3 overflow-x-auto pb-2"></div>
+              <h3 class="font-serif text-lg">This object so far</h3>
+              <div id="helper-references-box" class="mt-3" hidden>
+                <h4 class="eyebrow">Reference photos</h4>
+                <div id="helper-references" class="mt-2 flex gap-3 overflow-x-auto pb-2"></div>
+              </div>
+              <div id="helper-versions-list" class="mt-3" hidden>
+                <h4 class="eyebrow">Original and revisions</h4>
+                <div id="helper-versions" class="mt-2 flex gap-3 overflow-x-auto pb-2"></div>
+              </div>
             </div>
             <p id="show-steps-line" class="mt-3 mb-0 max-w-none text-right text-sm" hidden><button id="show-steps" type="button" class="link">See instructions for launching the helper again</button></p>
             <!-- The steps to start a helper show while none runs. -->
@@ -173,7 +180,10 @@
         </div>
 
         <dialog id="zoom" class="m-auto max-w-[94vw] rounded border border-line bg-ink p-4 text-ivory backdrop:bg-black/80">
-          <img id="zoom-picture" alt="" class="max-h-[78vh] max-w-full" />
+          <div class="relative inline-block max-w-full">
+            <img id="zoom-picture" alt="" class="block max-h-[72vh] max-w-full" />
+            <div id="zoom-boxes" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
+          </div>
           <p id="zoom-words" class="mt-2 text-sm"></p>
           <button id="zoom-close" type="button" class="ghost mt-2">Close</button>
         </dialog>

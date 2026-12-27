@@ -28,7 +28,11 @@ $('note').onsubmit = event => {
 }
 $('photo').onsubmit = event => {
   event.preventDefault()
-  send(event.target, () => call('photos', { method: 'POST', body: new FormData(event.target) }), 'Photo sent. Thank you. It counts after review.')
+  const form = event.target, body = new FormData(form)
+  body.set('private', form.elements.namedItem('private').checked ? '1' : '0')
+  body.set('use_faces', form.elements.namedItem('disallow_faces').checked ? '0' : '1')
+  body.delete('disallow_faces')
+  send(form, () => call('photos', { method: 'POST', body }), 'Photo sent. Thank you. It counts after review.')
 }
 
 // ---- Giving. Amounts to choose, then each way to pay. A link carries the amount. An address is copied.

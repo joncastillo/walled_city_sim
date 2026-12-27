@@ -8,7 +8,7 @@ Nothing counts or appears until the owner accepts it. Chat is the one exception.
 | Way to help | What the person does | What they earn |
 | --- | --- | --- |
 | Lend AI tokens | Runs one script. Their own Claude Code or Codex does a task | 1 coin per 10,000 tokens |
-| Share photographs | Uploads a photo with a description. May keep it private. May let the workers use the faces | 50 coins |
+| Upload Kowloon Walled City photos | Uploads a historical photo with a description. Private and likeness protection are on by default | 50 coins |
 | Report a mistake or bug | Presses Feedback in the game's control panel, or uses the page | 20 coins |
 | Give money | Pays through one of the owner's payment methods | 100 coins per US dollar |
 
@@ -137,7 +137,7 @@ The premium stills use P-H3-Image, guided by the project's night WebGL
 capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
 at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
 
-The in-game target button lets players inspect scene objects. Publish the
+The in-game target button lets players inspect scene objects or report a bug about the selected object. Publish the
 public description and narration fields from the private scene database with
 `python tools-project/contribute/publish_objects.py` after the Worker is
 deployed. Use `--dry` to check the number of lookup entries. Set
@@ -232,7 +232,7 @@ The task tells the helper where the object is, which code draws it, its score an
 
 **Priority.** Every task has a priority and the highest is handed out first. The order is a setting of the service, so it changes without a release: `GET priorities` shows the rules and `PUT priorities` with `{ "rules": [{ "words": "PATTERN", "priority": 0 to 9 }] }` sets them (owner key). Each pattern is looked for in "PLACE | TITLE" without regard to case, the first rule that matches decides, and the next board from the TX2 (every ten minutes) puts every waiting task right. The rules in the code apply until the owner sets others (owner, 2026-12-25): the alley's walls, windows and facades 4, the rest of the alley 3, Mei's building 2, the road 1, everything else 0. The merge tool takes the alley's patches first too. `owner.py task` takes `priority` 0 to 9 for a task added by hand.
 
-**References.** The task lists what the board has on record as the object's references, by name only. When nothing is on record it says so and asks the helper to name what it worked from. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
+**References.** The helper's task lists the reference names. In **This object so far**, contributors see the reference photos that are available to them. For a recorded cutout, the panel shows the parent photo with the cutout outlined. The original and revisions appear below with their recorded scores. When nothing is on record it says so and asks the helper to name what it worked from. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
 
 So that a helper and a project agent never take the same object:
 
@@ -245,7 +245,8 @@ A helper's scene work is not pushed by itself. `review.py` refuses a patch that 
 
 The TX2 keeps the private review board. [board.py](../tools-project/contribute/board.py) reads it there and sends the list and the small pictures to the service, which shows them to signed-in people only.
 
-- Only renders of the game are sent. Left out: every picture listed as a reference, every photo, photo cutout and library picture in the scene records, the source and masked pictures of a model draft, any picture whose label names a source, a book or a study, a test model that is not used in the game, and a face modelled from a source picture. When in doubt a picture is left out.
+- The scored strip shows game renders, with the original first. Reference photos appear in their own strip. A recorded cutout uses its parent photo and normalized box from the scene database. Photos marked private are withheld. A score supplied later updates the caption for the same image.
+- Deploy the contribution Worker before updating the copy of `board.py` on the TX2. The next board publish sends the reference photos and links them to their objects.
 - `python3 board.py --dry` sends nothing and prints how many pictures would be shown and how many are left out.
 - A picture that may no longer be shown is taken off the website on the next run.
 - It uses the key in `~/kowloon-offsite/key`, the same one as the off-site copies. To run it every ten minutes, copy board.py to `~/kowloon-offsite/` and add this line with `crontab -e`:
@@ -290,11 +291,12 @@ served to the public, even after it is accepted.
 **Faces.** Faces are hidden in every photo that is shown. An upload is never served to the public. To show it in
 References, save a copy with every face blurred or covered first.
 
-**Keep private.** Use such a photo only to build scenes. Do not show it or a copy of it, and do not name or describe it
+**Keep private.** This is checked by default. Use such a photo only to build scenes. Do not show it or a copy of it, and do not name or describe it
 in a report or an update.
 
-**Use faces for the scene.** The photo form has this box, not ticked by default. When it is ticked, `owner.py pending`
-shows `"anonymize": 0`, and a character may be modelled on a person in the photo. Otherwise it shows `"anonymize": 1`:
+**Keep people's likenesses out of the game.** The photo form checks this box by default. Clearing it allows the team to try
+to recreate someone as a character. `owner.py pending` shows `"anonymize": 0` when permission was given.
+When it shows `"anonymize": 1`:
 
 - Do not build, paint or generate a character, face or portrait that resembles a person in it. Use it for the place, objects, clothing and light only.
 - Do not pass it to an image or 3D model as a face or identity reference.

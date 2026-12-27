@@ -4,6 +4,7 @@ import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_TOKENS, avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
 import { accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
+import { objectEvidence } from './evidence.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
 const fail = (status, error) => { throw Object.assign(new Error(error), { status }) }
@@ -191,7 +192,9 @@ async function photo(request, env, who, now) {
   // A private photo guides the work but is never shown or served to the public.
   // No upload is served, because it may show faces. The owner publishes a copy with the faces hidden.
   // anonymize stays on unless the sender lets the workers model characters on the people in the photo.
-  return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120), image: await keep(env, form.get('image')), private: form.get('private') ? 1 : 0, anonymize: form.get('use_faces') ? 0 : 1 })
+  const privatePhoto = form.get('private') !== '0', useFaces = form.get('use_faces') === '1'
+  return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120),
+    image: await keep(env, form.get('image')), private: +privatePhoto, anonymize: +!useFaces })
 }
 
 async function note(request, env, who, now) {
@@ -750,14 +753,6 @@ async function publicObject(env, part, url) {
     contributors: contributors.map(({ shown, pic, colour }) => ({ shown, pic, colour })) }, 200, 'public, max-age=60')
 }
 
-async function versions(env, source) {
-  if (!(source || '').startsWith('board:')) return []
-  const found = await env.FILES.get('work/board.json')
-  const item = found && ((await new Response(found.body).json()).items || []).find(item => 'board:' + item.key === source)
-  return (item?.shots || []).map(shot => ({ id: shot.id, score: shot.score ?? null, stage: shot.stage || '', view: shot.view || '', at: shot.at || '', by: shot.by || null, before: Boolean(shot.before), pick: shot.pick || null, issues: shot.issues || null }))
-    .sort((one, two) => one.at.localeCompare(two.at))
-}
-
 // The dashboard on the contributions page: the helper's state, the tasks that wait and the ones being worked on.
 async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
@@ -765,7 +760,7 @@ async function dashboard(env, who, now) {
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
   const [open, busy, picks] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
-    env.DB.prepare('select t.id, t.title, t.model, t.source, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
+    env.DB.prepare('select t.id, t.title, t.model, t.source, t.object_key, t.previous, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by (t.contributor=?) desc, t.step_at desc limit 30").bind(now, who.id).all(),
     env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
@@ -777,7 +772,7 @@ async function dashboard(env, who, now) {
   // Lost: it holds a task, went silent without a goodbye, and the task is still kept for it.
   const keeps = Math.ceil(SILENT_MINUTES - (Date.parse(now) - Date.parse(who.seen || 0)) / 6e4)
   const lost = !online && Boolean(mine && who.session && who.session_at) && keeps > 0
-  const before = mine && (online || lost) ? await versions(env, mine.source) : []
+  const evidence = mine && (online || lost) ? await objectEvidence(env, mine, who.id, mark) : null
   const total = await env.DB.prepare("select count(*) n from tasks where state='open'").first()
   // Helpers that wait for, or stopped at, their AI's usage limit: this person's, and for the owner the rented machines.
   const { results: stopped } = await env.DB.prepare('select ' + WHO + ', c.id, c.limit_kind kind, c.limit_until until from contributors c where c.limit_until>? and (c.id=? or (?=1 and c.trusted=1)) limit 30')
@@ -785,7 +780,7 @@ async function dashboard(env, who, now) {
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       lost, keeps: lost ? keeps : 0,
-      doing: mine && (online || lost) ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, versions: before } : null,
+      doing: mine && (online || lost) ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, ...evidence } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
@@ -1058,6 +1053,12 @@ async function taken(env) {
 // PUT work/board keeps the list and brings the offers to helpers in line with it. PUT work/held names the objects the
 // project's own agents hold for some hours, so helpers are not offered them. PUT work/shot/NAME keeps one small JPEG.
 // DELETE work/shot/NAME takes one away.
+async function submittedPhoto(env, digest) {
+  const key = digest.slice(0, 32)
+  return await env.DB.prepare("select 1 from contributions where kind='photo' and image in (?,?,?) limit 1")
+    .bind(key + '.jpg', key + '.png', key + '.webp').first()
+}
+
 async function keepWork(request, env, name, now) {
   if (request.method === 'PUT' && name === 'board') {
     const text = await request.text()
@@ -1071,6 +1072,19 @@ async function keepWork(request, env, name, now) {
     const lists = { ...await heldLists(env), [clean(body.from, 40) || 'project']: { keys, until } }
     await env.FILES.put('work/held.json', JSON.stringify({ lists }), { httpMetadata: { contentType: 'application/json' } })
     return json({ held: keys.length, until }, 201)
+  }
+  const ref = /^ref\/([a-f0-9]{64})$/.exec(name)
+  if (ref) {
+    if (request.method === 'DELETE') return await env.FILES.delete('work/' + name), json({ removed: ref[1] })
+    const bytes = await request.arrayBuffer(), kind = imageType(bytes)
+    if (bytes.byteLength > 8 * 2 ** 20 || !kind) fail(400, 'Send a JPEG, PNG or WebP reference up to 8 MB')
+    const content = await sha(bytes)
+    if (await submittedPhoto(env, ref[1]) || (content !== ref[1] && await submittedPhoto(env, content))) {
+      await env.FILES.delete('work/' + name)
+      return json({ kept: null })
+    }
+    await env.FILES.put('work/' + name, bytes, { httpMetadata: { contentType: mime[kind] } })
+    return json({ kept: ref[1] }, 201)
   }
   const shot = name.replace(/^shot\//, '')
   if (!name.startsWith('shot/') || !SHOT.test(shot)) fail(400, 'Unknown name')
@@ -1136,8 +1150,10 @@ async function fleet(env) {
 
 // The names of the pictures that are kept, so the sender sends only new ones.
 async function sentWork(url, env) {
-  const found = await env.FILES.list({ prefix: 'work/shot/', cursor: url.searchParams.get('cursor') || undefined, limit: 1000 })
-  return json({ shots: found.objects.map(item => item.key.slice(10)), cursor: found.truncated ? found.cursor : null })
+  const refs = url.searchParams.get('kind') === 'references', prefix = refs ? 'work/ref/' : 'work/shot/'
+  const found = await env.FILES.list({ prefix, cursor: url.searchParams.get('cursor') || undefined, limit: 1000 })
+  return json({ [refs ? 'references' : 'shots']: found.objects.map(item => item.key.slice(prefix.length)),
+    cursor: found.truncated ? found.cursor : null })
 }
 
 // One group of the work board: fifty objects from a place in the list, the newest first, so the page never fetches the
@@ -1475,7 +1491,8 @@ async function moderate(request, env) {
 // A file is named after its content, so the same picture sent twice shares one file. One photo upload of it closes it for every copy.
 async function fileOf(name, request, env, now) {
   const open = await env.DB.prepare("select 1 from contributions where state='accepted' and coalesce(outcome,'')!='no-update' and (image=? or current=? or completed=?) and not exists (select 1 from contributions where image=? and kind='photo')").bind(name, name, name, name).first()
-    || await env.DB.prepare('select 1 from contributors where avatar=? and blocked=0').bind(name).first()
+    || await env.DB.prepare("select 1 from contributors where avatar=? and blocked=0 and not exists " +
+      "(select 1 from contributions where image=? and kind='photo' and private=1)").bind(name, name).first()
   // The sender may look at their own upload before it is accepted.
   const who = !open && await visitor(request, env, now)
   const sender = who && !who.blocked && (who.avatar_new === name || await env.DB.prepare('select 1 from contributions where contributor=? and (image=? or current=? or completed=?)').bind(who.id, name, name, name).first())
@@ -1549,6 +1566,12 @@ export async function contribute(request, env, now = new Date().toISOString()) {
       return await questionRoute(request, env, who, now, path, json, fail)
     }
     if (route === 'GET work') return await workList(url, env)
+    if (request.method === 'GET' && path.startsWith('reference/') && SHOT.test(path.slice(10))) {
+      const photo = await env.FILES.get('work/ref/' + path.slice(10))
+      if (!photo || await submittedPhoto(env, path.slice(10))) fail(404, 'Reference unavailable')
+      return new Response(photo.body, { headers: { 'content-type': photo.httpMetadata?.contentType || 'image/jpeg',
+        'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+    }
     if (request.method === 'GET' && SHOT.test(path.replace(/^shot\//, '')) && path.startsWith('shot/')) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     if (route === 'POST key') return await scriptKey(env, who)
     if (route === 'GET me') return json(await account(env, who, now))

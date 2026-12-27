@@ -979,7 +979,8 @@ def local_preview(candidate):
 
 
 def ask_feedback(me, task, stage, draft, options, preview):
-    fields = {'task': task['id'], 'stage': stage, 'draft': draft[:1600], 'options': json.dumps(options)}
+    shown = draft if len(draft) <= 1600 else draft[:1320] + '\n...\n' + draft[-260:]
+    fields = {'task': task['id'], 'stage': stage, 'draft': shown, 'options': json.dumps(options)}
     files = {'preview': (preview.name, preview.read_bytes())} if preview else {}
     status, question = call('POST', 'question', me['token'], fields, files, may_fail=True)
     if status != 201:
