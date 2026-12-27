@@ -11,7 +11,7 @@ import { sprayBottle, teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
 import { hairTuft } from '../../../../components/props/hair-clippings'
 import { comb as barberComb, combFinish, scissors as barberScissors } from '../../../../components/props/barber-tools'
-import { hairCurler, setRoller } from '../../../../components/props/hair-curler'
+import { hairCurler } from '../../../../components/props/hair-curler'
 import spread from './prints/magazine.webp'
 import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
@@ -1923,10 +1923,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // The roller he winds stays in her hair until the loop starts again.
   const windBeat = beats.findIndex(beat => beat.name === 'wind the roller')
   // It sits on her hair beside the rows already set, and is the same make as those.
-  const wound = setRoller('#792a21', .044, .0167)
-  wound.position.copy(client.onHair(.085, .21, .024))
-  wound.rotation.y = Math.PI / 2 - .25
-  neck.add(wound)
+  const wound = client.lastRoller
 
   let time = 0, talking = 0, attending = false, since = 0, greeting = 0, close = false
   const eye = v(), next = v()
