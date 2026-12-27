@@ -70,7 +70,7 @@ checks. [Shared quality checks](_workflow_shared_checks.md#quality-target)
 
 | Entry point | What reaches the agent |
 | --- | --- |
-| Repository session | [AGENTS.md](../../AGENTS.md) points to the [workflow index](../WORKFLOW.md) and [Kowloon settings](../../docs-project/scene-workflow.md). The selected stage links to its subtasks. |
+| Repository session | [AGENTS.md](../../AGENTS.md) points to the [workflow index](../WORKFLOW.md) and [Kowloon settings](../../project/docs-project/scene-workflow.md). The selected stage links to its subtasks. |
 | Scene database claim | The [run procedure](_workflow_shared_run.md) says to claim a scoped task. Refine claims supply `quality_criteria`; character review claims supply `criteria` and required `views`. |
-| Contributor helper | The [starter prompt](../../public/contribute.py) includes the task title and brief and tells the agent to follow `AGENTS.md`. This claim supplies the contribution task brief. |
-| Rented worker | The [worker task templates](../../tools-project/rented-agents/tasks/) direct agents to the shared workflow or the relevant stage and project rules. |
+| Contributor helper | The [starter prompt](../../project/public/contribute.py) includes the task title and brief and tells the agent to follow `AGENTS.md`. This claim supplies the contribution task brief. |
+| Rented worker | The [worker task templates](../../project/tools-project/rented-agents/tasks/) direct agents to the shared workflow or the relevant stage and project rules. |

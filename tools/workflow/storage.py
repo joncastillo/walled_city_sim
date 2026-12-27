@@ -16,6 +16,7 @@ MAIN = Path(
         text=True,
     ).strip()
 ).parent
+PROJECT = MAIN / "project" if (MAIN / "project/docs-project").is_dir() else MAIN
 HOME = Path(os.getenv("SCENE_HOME", MAIN / "database")).resolve()
 SANDBOX = None
 DEFAULTS = dict(
@@ -113,6 +114,10 @@ def locate(key, sha=None, fetch=True):
     path = (base / relative).resolve()
     if not path.is_relative_to(base.resolve()):
         raise ValueError("Invalid asset path")
+    if base == MAIN and not path.is_file() and PROJECT != MAIN:
+        moved = (PROJECT / relative).resolve()
+        if moved.is_relative_to(PROJECT.resolve()) and moved.is_file():
+            path = moved
     if SANDBOX or path.is_file():
         return path
     if not sha:

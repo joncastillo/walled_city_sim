@@ -1,0 +1,808 @@
+import * as T from 'three'
+import { lightGraphics } from '../../../../engine/quality'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { random, rod } from '../../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// Reusable ground pieces: wet slab, gutter, cover, broken slabs, puddles, litter and the
+// overhead grille that catches rubbish.
+// Each builder returns a group centred on its own origin, floor at y = 0, length along Z. Nothing here
+// knows where it goes in a map. Studied from the P22, blue lane and rubbish lane photographs.
+
+export * from './wash-floor'
+export * from './slack-hose'
+export * from './wet-mat'
+export * from './rubble'
+export * from './drain-mat'
+export * from './grille'
+export { restOn, brokenEnds } from './grille-fit'
+export { oldTimber } from './grille-skins'
+export * from './stair-landing'
+export * from './stair-flight'
+export * from './stair-tiles'
+export * from './nosing'
+export * from './workshop-floor'
+export * from './broken-plate'
+export * from './litter'
+export * from './sodden'
+import { scrap } from './litter'
+
+const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
+export const noise = (x: number, z: number) => {
+  const i = Math.floor(x), k = Math.floor(z), u = x - i, v = z - k
+  const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
+  return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
+}
+export const fbm = (x: number, z: number) => noise(x, z) * .55 + noise(x * 2.3 + 7, z * 2.3 + 3) * .3 + noise(x * 5.1 + 1, z * 5.1 + 9) * .15
+const smooth = T.MathUtils.smoothstep
+
+export function dots(base: string, tones: string[], seed: number, n: number, max = 6) {
+  return canvasMap(256, 256, c => {
+    const r = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < n; i++) {
+      c.fillStyle = tones[i % tones.length]
+      c.beginPath(); c.arc(r() * 256, r() * 256, .5 + r() * r() * max, 0, 7); c.fill()
+    }
+  })
+}
+
+// Grit as a height map, for the broken glints on wet concrete.
+export function grit(seed: number, repeat: number) {
+  const map = dots('#808080', ['rgba(60,60,60,.45)', 'rgba(190,190,190,.4)'], seed, 2200, 6)
+  map.colorSpace = T.NoColorSpace
+  map.repeat.setScalar(repeat)
+  return map
+}
+
+// One material per look, so a placed piece merges into few draw calls.
+const stones = new Map<string, T.MeshStandardMaterial>()
+export const stone = (colour: string, roughness: number, seed: number) => {
+  const key = [colour, roughness, seed].join()
+  let made = stones.get(key)
+  if (!made) stones.set(key, made = new T.MeshStandardMaterial({
+    color: colour, roughness, metalness: .08, bumpMap: grit(seed, 2), bumpScale: .7,
+    map: dots('#b6b2a8', ['#8d887c', '#d6d2c6', '#6f6b60', '#a39d8d'], seed + 1, 2600) }))
+  return made
+}
+
+const water = () => new T.MeshStandardMaterial({ color: '#0b0d0d', roughness: .025, metalness: .35, transparent: true, depthWrite: false, opacity: .82 })
+
+// What standing water mirrors in a dim alley: the sky slot overhead and smears of lamps and lit doorways.
+// MeshStandardMaterial turns this into its own environment map.
+let lamps: T.Texture | undefined
+export function lampSmears() {
+  if (lamps) return lamps
+  lamps = canvasMap(512, 256, c => {
+    const r = random(91)
+    c.fillStyle = '#0d1416'; c.fillRect(0, 0, 512, 256)
+    c.fillStyle = '#9fc0c8'; c.fillRect(0, 0, 512, 34)
+    for (let i = 0; i < 46; i++) {
+      c.fillStyle = i % 3 ? 'rgba(150,190,196,.75)' : 'rgba(255,196,128,.85)'
+      c.fillRect(r() * 512, 42 + r() * 78, 5 + r() * 22, 4 + r() * 26)
+    }
+  })
+  lamps.mapping = T.EquirectangularReflectionMapping
+  return lamps
+}
+
+// Standing water with a ragged edge that fades into the wet ground round it. Where the scene has no
+// reflections of its own, `glint` above 0 makes the water mirror lamp smears at that strength.
+export function puddle(wide: number, long: number, seed: number, glint = 0) {
+  const g = new T.Group()
+  const sheet = water()
+  if (glint) { sheet.envMap = lampSmears(); sheet.envMapIntensity = glint }
+  sheet.alphaMap = canvasMap(256, 256, c => {
+    const img = c.createImageData(256, 256)
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const dx = x / 128 - 1, dy = y / 128 - 1
+      const far = Math.hypot(dx, dy) + (fbm(x / 34 + seed, y / 34) - .5) * .9
+      const v = 255 * (1 - smooth(far, .66, .8)) * (.82 + .18 * smooth(noise(x / 9, y / 9 + seed), .2, .6))
+      img.data.set([v, v, v, 255], (y * 256 + x) * 4)
+    }
+    c.putImageData(img, 0, 0)
+  })
+  sheet.alphaMap.colorSpace = T.NoColorSpace
+  const m = new T.Mesh(new T.PlaneGeometry(wide, long), sheet)
+  m.rotation.x = -Math.PI / 2; m.position.y = .004
+  g.add(m)
+  return g
+}
+
+// Poured concrete worn lumpy and wet. Pale humps stand out of dark water-logged hollows.
+// hole(x, z) returns 0 where a gutter or cover needs the slab cut away.
+export type SlabLook = { metal?: number, grain?: number, glare?: number, joints?: number[], res?: number, dark?: string, mid?: string, pale?: string, gloss?: [number, number], dry?: (x: number, z: number) => number }
+export function wetSlab(wide: number, long: number, seed: number, hole: (x: number, z: number) => number = () => 1, look: SlabLook = {}) {
+  const g = new T.Group()
+  const res = look.res ?? 80, geo = new T.PlaneGeometry(wide, long, Math.round(wide * res), Math.round(long * res))
+  geo.rotateX(-Math.PI / 2)
+  const p = geo.attributes.position, colour: number[] = []
+  const dark = new T.Color(look.dark ?? '#1d1e1f'), mid = new T.Color(look.mid ?? '#403f3c'), pale = new T.Color(look.pale ?? '#6b6860'), c = new T.Color()
+  const [shine, matte] = look.gloss ?? [.1, .55], dry = look.dry ?? (() => 0)
+  // Cracked joints where one pour meets the next: a wandering dark groove across the slab.
+  const jointAt = (x: number, z: number) => (look.joints ?? []).reduce((most, at) =>
+    Math.max(most, (1 - smooth(Math.abs(z - at - (fbm(x * 4 + at, at) - .5) * .26 - (noise(x * 17, at) - .5) * .05), .004, .018)) * smooth(noise(x * 3.1 + at * 5, at), .34, .52)), 0)
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i)
+    const rough = Math.max(smooth(Math.abs(x), wide * .28, wide * .48), smooth(z, long / 2 - .75, long / 2 - .4))
+    const body = smooth(fbm(x * 2.3 + seed, z * 1.5) + rough * .12, .4, .56)
+    const crumbs = noise(x * 41 + 3, z * 41), bumps = noise(x * 15, z * 15 + seed), open = hole(x, z)
+    const stain = smooth(fbm(x * 5.5 + 11, z * 4.2 + seed), .5, .62)
+    p.setY(i, -jointAt(x, z) * .012 + open * (.004 + body * (.008 + bumps * bumps * .016 * (.35 + rough) + crumbs * .004 * (.4 + rough))) - (1 - open) * .03)
+    c.copy(dark).lerp(mid, body).lerp(pale, smooth(fbm(x * 3.7, z * 2.4 + seed) * .85 + crumbs * .15, .55, .72) * body)
+    c.multiplyScalar(1 - .45 * stain * (1 - dry(x, z))).lerp(pale, dry(x, z) * (.6 + .4 * crumbs))
+    // Fine aggregate: pale chips and dark pores.
+    const chip = noise(x * 90 + seed, z * 90)
+    c.multiplyScalar(chip > .78 ? 1.55 : chip < .2 ? .6 : 1).multiplyScalar(1 - .6 * jointAt(x, z))
+    colour.push(c.r, c.g, c.b)
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+  geo.computeVertexNormals()
+  // Gloss follows the water: mirror-like in hollows, broken on the humps.
+  const gloss = canvasMap(256, 1024, ctx => {
+    const img = ctx.createImageData(256, 1024)
+    for (let y = 0; y < 1024; y++) for (let x = 0; x < 256; x++) {
+      const wx = (x / 256 - .5) * wide, wz = (y / 1024 - .5) * long
+      const wet = 1 - smooth(fbm(wx * 1.6 + seed * 2, wz * 1.1) + (noise(wx * 23, wz * 23) - .5) * .25, .44, .6)
+      // Water sheets down the middle and glares where the far light strikes it.
+      const sheet = (look.glare ?? 0) * (1 - smooth(Math.abs(wx) / wide, .16, .36)) * smooth(fbm(wx * 3 + 9, wz * .9 + seed) + (noise(wx * 30, wz * 30) - .5) * .3, .38, .55)
+      const v = 255 * T.MathUtils.lerp(T.MathUtils.lerp(T.MathUtils.lerp(matte, shine, wet), .03, sheet), .85, dry(wx, wz))
+      img.data.set([v, v, v, 255], (y * 256 + x) * 4)
+    }
+    ctx.putImageData(img, 0, 0)
+  })
+  gloss.colorSpace = T.NoColorSpace
+  const bump = grit(seed + 40, 1)
+  bump.repeat.set(wide * 2.5, long * 2.5)
+  const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: gloss, metalness: look.metal ?? .22, bumpMap: bump, bumpScale: look.grain ?? .6 }))
+  m.receiveShadow = true
+  g.add(m)
+  return g
+}
+
+// A broken piece of concrete, faceted, flattened and sunk into the floor.
+export function lump(w: number, h: number, d: number, seed: number, material: T.Material = stone('#77736a', .3, 5)) {
+  const geo = mergeVertices(new T.IcosahedronGeometry(1, w > .1 ? (lightGraphics ? 5 : 10) : (lightGraphics ? 0 : 2)).deleteAttribute('normal').deleteAttribute('uv'))
+  const p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i), b = p.getY(i), c = p.getZ(i)
+    const k = .65 + .55 * fbm(a * 2.2 + seed * 3, c * 2.2 + b) + .14 * noise(a * 9 + seed, c * 9 - b * 7)
+    p.setXYZ(i, a * k * w, Math.min(b, .3 + .25 * noise(a * 5, c * 5 + seed)) * k * h, c * k * d)
+  }
+  geo.setAttribute('uv', new T.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => [p.getX(i) * 3, p.getZ(i) * 3]).flat(), 2))
+  geo.computeVertexNormals()
+  const m = new T.Mesh(geo, material)
+  m.position.y = -.012
+  m.rotation.y = seed % .6
+  return m
+}
+
+// A shallow channel with a worn lip each side and a grey pipe lying in it. Cut the slab under it
+// with gutterHole.
+export const gutterHole = (at: (z: number) => number) => (x: number, z: number) => smooth(Math.abs(x - at(z)), .05, .085)
+export function gutter(long: number, seed: number, sway = .012) {
+  const g = new T.Group()
+  const bed = new T.MeshStandardMaterial({ color: '#0a0b0a', roughness: .04, metalness: .3 })
+  const lip = stone('#807b70', .22, seed)
+  const run = (off: number, y: number, radius: number, flat: number, material: T.Material) => {
+    const points = Array.from({ length: 13 }, (_, i) => new T.Vector3(off + sway * Math.sin(i * Math.PI / 3 + off * 40), 0, long / 2 - i * long / 12))
+    const geo = new T.TubeGeometry(new T.CatmullRomCurve3(points), 80, radius, 9)
+    geo.scale(1, flat, 1)
+    const m = new T.Mesh(geo, material)
+    m.position.y = y
+    g.add(m)
+  }
+  run(0, -.022, .06, .2, bed)
+  run(-.075, -.004, .028, .55, lip)
+  run(.075, -.005, .025, .5, lip)
+  rod(g, [-.006, .004, long * .28], [.012, -.002, -long * .2], .024, new T.MeshStandardMaterial({ color: '#6d7370', roughness: .22, metalness: .35 }))
+  return g
+}
+
+// Round cast iron cover: two raised rims and rings of studs rubbed bright on top.
+export function ironCover(radius = .24) {
+  const g = new T.Group()
+  // Rusted cast iron: brown bloom and silt over dark metal. Only the tops of the lugs are rubbed back to it.
+  const rusted = canvasMap(512, 512, c => {
+    const r = random(29)
+    c.fillStyle = '#46423e'
+    c.fillRect(0, 0, 512, 512)
+    for (const [n, size, tones] of [[260, 34, ['112,66,36', '80,46,28', '42,36,32']], [2600, 6, ['150,86,42', '96,58,34', '22,20,18', '128,112,90']]] as const)
+      for (let i = 0; i < n; i++) {
+        const x = r() * 512, y = r() * 512, far = 2 + r() * r() * size, spot = c.createRadialGradient(x, y, 0, x, y, far)
+        const tone = tones[Math.floor(r() * tones.length)]
+        spot.addColorStop(0, `rgba(${tone},${.35 + r() * .55})`)
+        spot.addColorStop(1, `rgba(${tone},0)`)
+        c.fillStyle = spot
+        c.fillRect(x - far, y - far, far * 2, far * 2)
+      }
+  })
+  const iron = new T.MeshStandardMaterial({ map: rusted, color: '#c4bcb4', roughness: .42, metalness: .55, bumpMap: grit(7, 3), bumpScale: 2.5 })
+  const worn = new T.MeshStandardMaterial({ color: '#4c4742', roughness: .3, metalness: .7, bumpMap: grit(7, 3), bumpScale: 1 })
+  const k = radius / .235
+  const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
+    const m = new T.Mesh(geo, material); m.position.set(x, y, z); g.add(m); return m
+  }
+  add(new T.CylinderGeometry(radius, radius, .02, 48), iron, 0, -.002, 0)
+  for (const [at, tube] of [[.232, .012], [.212, .006]]) add(new T.TorusGeometry(at * k, tube, 7, 56), iron, 0, .01, 0).rotation.x = Math.PI / 2
+  const r = random(17)
+  // Two families of crescent ridges, back to back (P22): nested arcs struck from either side of the middle,
+  // cut off short of the flange so that plain iron parts them above and below. Rubbed lugs glint on each.
+  for (const side of [-1, 1]) for (const [i, far] of [.035, .068, .101, .134, .167, .2].entries()) {
+    const cx = side * .012, x = (reach: number) => cx + side * reach, span = 1.08 - i * .03
+    if (i === 5) continue
+    const ridge = add(new T.TorusGeometry(far * k, .0075 * k, 5, 28, span * 2), iron, cx * k, .009, 0)
+    ridge.rotation.set(-Math.PI / 2, 0, (side > 0 ? 0 : Math.PI) - span)
+    const lugs = Math.round(far * span * 2 / .026)
+    for (let j = 0; j <= lugs; j++) {
+      const a = -span + j / lugs * span * 2
+      if (r() < .15) continue
+      const lug = add(new T.SphereGeometry(.0085 * k, 7, 4), r() < .75 ? worn : iron, x(Math.cos(a) * far) * k, .0145, Math.sin(a) * far * k)
+      lug.scale.set(1.5, .5 + r() * .4, .7 + r() * .3)
+      lug.rotation.y = -side * a
+    }
+  }
+  // Smaller rubbed studs, unevenly, over the wedges left above and below.
+  for (let i = 0; i < 70; i++) {
+    const x = (r() - .5) * .2, z = (i % 2 ? 1 : -1) * (.05 + r() * .12)
+    if (Math.hypot(x, z) > .175 || Math.abs(x) > Math.abs(z) * .75) continue
+    add(new T.SphereGeometry(.0062 * k, 6, 4), r() < .45 ? worn : iron, x * k, .0105, z * k).scale.set(1.3, .6, .8)
+  }
+  for (const z of [-.02, .02]) add(new T.BoxGeometry(.05 * k, .008, .01 * k), worn, 0, .0095, z * k)
+  // Bedded in the concrete: grit and crumbs packed against the rim and thrown over the flange.
+  const bed = stone('#55524a', .42, 12), pale = stone('#77746a', .3, 14)
+  for (let i = 0; i < 150; i++) {
+    const a = r() * Math.PI * 2, far = radius + .002 + r() * r() * .05 - (i % 7 === 0 ? .03 : 0), size = .004 + r() * r() * .017
+    const crumb = lump(size, size * .7, size, 300 + i, i % 5 ? bed : pale)
+    crumb.position.set(Math.cos(a) * far, .0015, Math.sin(a) * far)
+    g.add(crumb)
+  }
+  // Bigger broken stones heaped wet along the near-left of the rim.
+  for (let i = 0; i < 22; i++) {
+    const a = 2.3 + r() * 2, far = radius + .03 + r() * .09, size = .02 + r() * r() * .04
+    const rock = lump(size, size * .6, size * .7, 640 + i, i % 6 ? stone('#3c3a36', .2, 16) : bed)
+    rock.position.set(Math.cos(a) * far, -.006, Math.sin(a) * far)
+    g.add(rock)
+  }
+  // The seating frame the lid drops into, a silted joint between them.
+  add(new T.TorusGeometry((radius + .024 * k), .0075 * k, 6, 72), iron, 0, .003, 0).rotation.x = Math.PI / 2
+  add(new T.RingGeometry(radius + .002, radius + .02 * k, 72), new T.MeshStandardMaterial({ color: '#2a2218', roughness: .9 }), 0, .0045, 0).rotation.x = -Math.PI / 2
+  // Two lifting slots in the flange: black holes with a bar across each, packed with mud.
+  const hole = new T.MeshStandardMaterial({ color: '#060504', roughness: 1 })
+  for (const a of [.5, .5 + Math.PI]) {
+    const x = Math.cos(a) * radius * .9, z = Math.sin(a) * radius * .9, turn = -a + Math.PI / 2
+    add(new T.BoxGeometry(.05 * k, .004, .022 * k), hole, x, .0142, z).rotation.y = turn
+    add(new T.BoxGeometry(.006 * k, .006, .022 * k), worn, x, .0165, z).rotation.y = turn
+    for (const end of [-1, 1]) add(new T.BoxGeometry(.007 * k, .007, .03 * k), iron, x + Math.cos(turn) * end * .028 * k, .015, z - Math.sin(turn) * end * .028 * k).rotation.y = turn
+  }
+  for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2; add(new T.SphereGeometry((.004 + r() * .006) * k, 5, 4), worn, Math.cos(a) * radius * .97, .017, Math.sin(a) * radius * .97).scale.set(1.6, .35, .8) }
+  // Water lies between the ridges.
+  const film = water(); film.opacity = .22; film.color.set('#3a2c1c')
+  add(new T.CircleGeometry(radius * .84, 40), film, 0, .0092, 0).rotation.x = -Math.PI / 2
+  return g
+}
+
+// Push every point about by its own position, so shared edges stay closed.
+function ragged(geo: T.BufferGeometry, seed: number, side: number, up: number) {
+  const p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    p.setXYZ(i, x + (fbm(x * 14 + seed, z * 14 + y * 30) - .5) * side * 2, y + (fbm(x * 11, z * 11 + seed) - .5) * up * 2, z + (fbm(z * 14 + 5, x * 14 + y * 30 + seed) - .5) * side * 2)
+  }
+  geo.computeVertexNormals()
+}
+
+// The thick broken lip where a floor slab steps down: one rounded, knobbed mass running along X.
+export function ledge(long: number, high: number, deep: number, seed: number) {
+  const geo = new T.BoxGeometry(long, high, deep, Math.round(long * 60), 8, Math.round(deep * 60))
+  const p = geo.attributes.position, colour: number[] = []
+  const tones = [new T.Color('#2e2c26'), new T.Color('#6a655a')], c = new T.Color()
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const top = y / high + .5, lean = z / deep * 2
+    // Knobs on the face and top, and a soft shoulder at the front edge.
+    const knob = (fbm(x * 6 + seed, z * 6 + y * 10) - .5) * .7
+    const ends = Math.sqrt(Math.max(.04, 1 - Math.abs(2 * x / long) ** 6)), edge = Math.sqrt(Math.max(.1, 1 - Math.abs(lean) ** 4))
+    p.setXYZ(i, x + knob * .03, top * (high + knob * high * 1.1) * ends * edge - .015, z * (.45 + .55 * ends) + (fbm(x * 7, y * 20 + seed) - .5) * .09 * (z > 0 ? 1 : .3))
+    c.copy(tones[0]).lerp(tones[1], smooth(fbm(x * 6 + seed, z * 8), .38, .66) * top)
+    const chip = noise(x * 80, z * 80 + y * 80)
+    c.multiplyScalar(chip > .77 ? 1.5 : chip < .22 ? .6 : 1)
+    colour.push(c.r, c.g, c.b)
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+  geo.computeVertexNormals()
+  const g = new T.Group()
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .06, bumpMap: grit(seed, 3), bumpScale: .8 })))
+  return g
+}
+
+// A broken concrete kerb: angular chunks bedded end to end along Z.
+export function kerb(long: number, wide: number, high: number, seed: number) {
+  const g = new T.Group(), r = random(seed)
+  const mat = stone('#55534b', .34, seed), dim = stone('#34332d', .45, seed + 2)
+  for (let z = -long / 2; z < long / 2;) {
+    const d = .12 + r() * .22
+    const geo = new T.BoxGeometry(wide * (.8 + r() * .35), high * (.7 + r() * .5), d, 8, 6, 8)
+    ragged(geo, seed + z * 9, .022, .022)
+    const m = new T.Mesh(geo, r() < .65 ? mat : dim)
+    m.position.set((r() - .5) * wide * .2, high * .32, z + d / 2)
+    m.rotation.set((r() - .5) * .12, (r() - .5) * .18, (r() - .5) * .14)
+    g.add(m)
+    z += d + .006
+  }
+  return g
+}
+
+// Trodden earth and old cement: matt, grainy and cracked, for the dry lanes.
+export function earthFloor(wide: number, long: number, seed: number, tone = '#5a4a4c') {
+  const geo = new T.PlaneGeometry(wide, long, Math.round(wide * 50), Math.round(long * 50))
+  geo.rotateX(-Math.PI / 2)
+  const p = geo.attributes.position, colour: number[] = [], base = new T.Color(tone), c = new T.Color()
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), lumps = fbm(x * 5 + seed, z * 5)
+    p.setY(i, .002 + lumps * .022 + noise(x * 30, z * 30) * .006)
+    const chip = noise(x * 70 + seed, z * 70)
+    c.copy(base).multiplyScalar(.35 + 1.3 * smooth(fbm(x * 1.7, z * 1.3 + seed), .28, .72))
+    c.multiplyScalar(chip > .76 ? 1.6 : chip < .24 ? .55 : 1)
+    colour.push(c.r, c.g, c.b)
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+  geo.computeVertexNormals()
+  const skin = canvasMap(512, 512, k => {
+    const r = random(seed)
+    k.fillStyle = '#808080'; k.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 9000; i++) { const v = r() < .5 ? 50 : 205; k.fillStyle = `rgba(${v},${v},${v},.5)`; k.beginPath(); k.arc(r() * 512, r() * 512, .5 + r() * r() * 5, 0, 7); k.fill() }
+    k.strokeStyle = '#0c0c0c'
+    for (let i = 0; i < 26; i++) {
+      let x = r() * 512, y = r() * 512
+      k.lineWidth = 1.2 + r() * 3; k.beginPath(); k.moveTo(x, y)
+      for (let s = 0; s < 11; s++) k.lineTo(x += (r() - .5) * 44, y += r() * 22)
+      k.stroke()
+    }
+  })
+  skin.colorSpace = T.NoColorSpace
+  skin.repeat.set(wide / 1.6, long / 1.6)
+  // The same cracks and pocks drawn dark, so they read where no light rakes across them.
+  const cracks = canvasMap(512, 512, k => {
+    k.drawImage(skin.image as HTMLCanvasElement, 0, 0)
+    k.globalAlpha = .62; k.fillStyle = '#ffffff'; k.fillRect(0, 0, 512, 512); k.globalAlpha = 1
+  })
+  cracks.repeat.copy(skin.repeat)
+  const g = new T.Group()
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, bumpMap: skin, bumpScale: 3.6, map: cracks })))
+  return g
+}
+
+// A cast slab broken loose and sitting proud of the floor, ragged all round, wet on top.
+export function brokenSlab(wide: number, long: number, high: number, seed: number, tone = '#77746b', skin = .2, grit_ = 1) {
+  const g = new T.Group(), r = random(seed)
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+  const outline: T.Vector2[] = []
+  corners.forEach(([x, y], i) => {
+    const [nx, ny] = corners[(i + 1) % 4]
+    for (let s = 0; s < 9; s++) {
+      const t = s / 9, k = 1 - r() * (s === 0 ? .09 : .036)
+      outline.push(new T.Vector2((x + (nx - x) * t) * wide / 2 * k, (y + (ny - y) * t) * long / 2 * k))
+    }
+  })
+  const geo = new T.ExtrudeGeometry(new T.Shape(outline), { depth: high, bevelEnabled: true, bevelThickness: .009, bevelSize: .012, bevelOffset: -.012, bevelSegments: 2 })
+  geo.rotateX(-Math.PI / 2)
+  ragged(geo, seed, .02, .007)
+  const uv = geo.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.4, uv.getY(i) * 1.4)
+  const m = new T.Mesh(geo, [stone(tone, skin, seed + 3), stone('#45423c', .5, seed + 5)])
+  m.position.y = -.01
+  g.add(m)
+  // Grit and black wet silt packed into the joint round the slab.
+  const silt = gatherer(), pebble = new T.TetrahedronGeometry(1)
+  for (let i = 0; i < Math.round((wide + long) * 130 * grit_); i++) {
+    const side = Math.floor(r() * 4), t = r() - .5, out = 1 + (r() - .5) * .14
+    const s = .008 + r() * r() * .03
+    silt.add(pebble, new T.Vector3(side < 2 ? (side ? .5 : -.5) * wide * out : t * wide, .004 + r() * high * .35, side < 2 ? t * long : (side === 2 ? .5 : -.5) * long * out),
+      new T.Euler(r(), r() * 6, r()), new T.Vector3(s, s * .45, s), r() < .7 ? '#14141a' : '#4a4852')
+  }
+  g.add(silt.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .14, metalness: .25 })))
+  const pool = puddle(wide * .7, long * .62, seed)
+  pool.position.set((r() - .5) * wide * .2, high + .002, (r() - .5) * long * .2)
+  g.add(pool)
+  return g
+}
+
+// Bright beads of water and grit that catch the light on a wet floor.
+export function droplets(wide: number, long: number, count: number, seed: number) {
+  const r = random(seed), mesh = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5),
+    new T.MeshStandardMaterial({ color: '#8d8978', roughness: .03, metalness: .6, transparent: true, depthWrite: false, opacity: .55, envMap: lampSmears(), envMapIntensity: 1.5 }), count)
+  const at = new T.Object3D()
+  for (let i = 0; i < count; i++) {
+    // Clustered where the water lies.
+    let x = 0, z = 0
+    for (let k = 0; k < 6; k++) { x = (r() - .5) * wide; z = (r() - .5) * long; if (fbm(x * 3 + seed, z * 2) > .54) break }
+    const s = .0018 + r() * r() * .0045
+    // Every bead's middle lies at the one level, so that each shows as a low dome on the floor under it.
+    at.position.set(x, .0244, z); at.scale.set(s, s * .4, s); at.rotation.y = r() * 6; at.updateMatrix()
+    mesh.setMatrixAt(i, at.matrix)
+  }
+  const g = new T.Group(); g.add(mesh)
+  return g
+}
+
+// A crumpled carrier bag or wad of paper, standing proud of the floor.
+export function wad(size: number, tint: string, seed: number, clear = false) {
+  const geo = mergeVertices(new T.IcosahedronGeometry(size, lightGraphics ? 4 : 10).deleteAttribute('normal').deleteAttribute('uv')), p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / size, y = p.getY(i) / size, z = p.getZ(i) / size
+    const k = .55 + .8 * fbm(x * 2.4 + seed, z * 2.4 + y * 1.7) + .25 * noise(x * 6 + y * 5, z * 6 + seed)
+    p.setXYZ(i, x * k * size * 1.35, Math.max(-.12, y * .3) * k * size + size * .1, z * k * size * 1.05)
+  }
+  geo.computeVertexNormals()
+  const g = new T.Group()
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, roughness: clear ? .14 : .7, metalness: clear ? .1 : 0, transparent: clear, opacity: clear ? .62 : 1 })))
+  return g
+}
+
+// A loose white wire shelf out of a fridge or cooker, lying flat.
+export function wireShelf(wide = .42, long = .34) {
+  const g = new T.Group()
+  const paint = new T.MeshStandardMaterial({ color: '#c9c8bf', roughness: .34, metalness: .35 })
+  for (let i = 0; i <= 14; i++) { const x = -wide / 2 + i * wide / 14; rod(g, [x, .012, -long / 2], [x, .012, long / 2], .0033, paint, 6) }
+  for (const z of [-long / 2, 0, long / 2]) rod(g, [-wide / 2, .012, z], [wide / 2, .012, z], .007, paint, 8)
+  for (const x of [-wide / 2, wide / 2]) rod(g, [x, .012, -long / 2], [x, .012, long / 2], .007, paint, 8)
+  return g
+}
+
+// The wet street, about 3 m wide, built to be cheap: one coarse slab whose water, stains and grit are
+// painted into its textures, and everything else merged or instanced. The whole 26 m comes to about nine
+// draw calls. Low enough to walk on; litter stays out of the middle 1.1 m.
+const CHANNEL = .66
+
+// Colour and gloss for the whole length, so nothing repeats along the street. The slow noise is worked
+// out every fourth pixel and blended between, which is about ten times quicker than doing it per pixel.
+const STEP = 4
+function streetSkin(wide: number, long: number, seed: number) {
+  const w = 384, h = Math.min(4096, Math.round(long * 128))
+  const tones = ['#1c1a16', '#47412f', '#7d7660'].map(t => [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16)))
+  const cols = w / STEP + 2, rows = Math.ceil(h / STEP) + 2
+  const fields = Array.from({ length: 5 }, () => new Float32Array(cols * rows))
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const wx = (i * STEP / w - .5) * wide, wz = (j * STEP / h - .5) * long, n = j * cols + i
+    const rough = smooth(Math.abs(wx), wide * .28, wide * .48)
+    fields[0][n] = fbm(wx * 2.3 + seed, wz * 1.5) + rough * .12
+    fields[1][n] = fbm(wx * 3.7, wz * 2.4 + seed)
+    fields[2][n] = fbm(wx * 5.5 + 11, wz * 4.2 + seed)
+    fields[3][n] = fbm(wx * 1.1 + seed * 3, wz * .55) + (noise(wx * 9, wz * 9) - .5) * .16
+    fields[4][n] = fbm(wx * 1.6 + seed * 2, wz * 1.1) + (noise(wx * 23, wz * 23) - .5) * .25
+  }
+  const colourData = new ImageData(w, h), shineData = new ImageData(w, h), at = new Float32Array(5)
+  const paint = colourData.data, shine = shineData.data
+  for (let y = 0; y < h; y++) {
+    const j = Math.floor(y / STEP), v = y / STEP - j
+    for (let x = 0; x < w; x++) {
+      const i = Math.floor(x / STEP), u = x / STEP - i, n = j * cols + i, o = (y * w + x) * 4
+      for (let f = 0; f < 5; f++) {
+        const q = fields[f], top = q[n] + (q[n + 1] - q[n]) * u, low = q[n + cols] + (q[n + cols + 1] - q[n + cols]) * u
+        at[f] = top + (low - top) * v
+      }
+      // Cheap integer grain for the pale chips and dark pores.
+      const bits = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + seed, 1274126177)
+      const chip = (Math.imul(bits ^ (bits >>> 13), 1103515245) >>> 16) / 65536
+      const body = smooth(at[0], .4, .56), light = smooth(at[1] * .85 + chip * .15, .55, .72) * body
+      const stain = smooth(at[2], .5, .62), pool = smooth(at[3], .59, .64), wet = Math.max(pool, 1 - smooth(at[4], .44, .6))
+      const k = (1 - .45 * stain) * (1 - .38 * pool) * (chip > .9 ? 1.6 : chip < .1 ? .6 : 1)
+      for (let c = 0; c < 3; c++) {
+        const base = tones[0][c] + (tones[1][c] - tones[0][c]) * body
+        paint[o + c] = (base + (tones[2][c] - base) * light) * k
+      }
+      paint[o + 3] = 255
+      const matte = .6 + (.1 - .6) * wet
+      shine[o] = shine[o + 1] = shine[o + 2] = 255 * (matte + (.025 - matte) * pool)
+      shine[o + 3] = 255
+    }
+  }
+  const colour = canvasMap(w, h, c => c.putImageData(colourData, 0, 0))
+  const glossMap = canvasMap(w, h, c => c.putImageData(shineData, 0, 0))
+  glossMap.colorSpace = T.NoColorSpace
+  return { colour, glossMap }
+}
+
+function streetSlab(wide: number, long: number, seed: number) {
+  const xs = [...Array.from({ length: 23 }, (_, i) => -wide / 2 + i * wide / 22), ...[-.09, -.055, 0, .055, .09].map(d => CHANNEL + d)].sort((a, b) => a - b)
+  const rows = Math.round(long / .11), position: number[] = [], uv: number[] = [], index: number[] = []
+  for (let j = 0; j <= rows; j++) {
+    const z = -long / 2 + j * long / rows
+    for (const [i, x] of xs.entries()) {
+      const open = smooth(Math.abs(x - CHANNEL), .05, .085), rough = smooth(Math.abs(x), wide * .28, wide * .48)
+      const body = smooth(fbm(x * 2.3 + seed, z * 1.5) + rough * .12, .4, .56), bumps = noise(x * 7, z * 7 + seed)
+      position.push(x, open * (.004 + body * (.006 + bumps * bumps * .02 * (.35 + rough))) - (1 - open) * .03, z)
+      uv.push(x / wide + .5, .5 - z / long)
+      if (i && j) { const b = j * xs.length + i; index.push(b - xs.length - 1, b - 1, b - xs.length, b - xs.length, b - 1, b) }
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  const { colour, glossMap } = streetSkin(wide, long, seed)
+  const bump = grit(seed + 40, 1)
+  bump.repeat.set(wide * 2.5, long * 2.5)
+  const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: colour, roughness: 1, roughnessMap: glossMap, metalness: .22, bumpMap: bump, bumpScale: .9 }))
+  m.receiveShadow = true
+  return m
+}
+
+// Gathers coloured pieces into one mesh. Each piece picks a cell of a shared print sheet (0 is plain).
+function gatherer() {
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], colour: number[] = []
+  const m = new T.Matrix4(), q = new T.Quaternion(), tint = new T.Color()
+  return {
+    add(source: T.BufferGeometry, at: T.Vector3, turn: T.Euler, size: T.Vector3, colourName: string, cell = 0) {
+      const geo = source.index ? source.toNonIndexed() : source.clone()
+      geo.applyMatrix4(m.compose(at, q.setFromEuler(turn), size))
+      tint.set(colourName)
+      const p = geo.attributes.position, n = geo.attributes.normal, t = geo.attributes.uv
+      for (let i = 0; i < p.count; i++) {
+        position.push(p.getX(i), p.getY(i), p.getZ(i)); normal.push(n.getX(i), n.getY(i), n.getZ(i))
+        uv.push((cell + T.MathUtils.clamp(t ? t.getX(i) : .5, .02, .98)) / 5, t ? T.MathUtils.clamp(t.getY(i), 0, 1) : .5)
+        colour.push(tint.r, tint.g, tint.b)
+      }
+      geo.dispose()
+    },
+    mesh(material: T.Material) {
+      const geo = new T.BufferGeometry()
+      for (const [name, data, n] of [['position', position, 3], ['normal', normal, 3], ['uv', uv, 2], ['color', colour, 3]] as const)
+        geo.setAttribute(name, new T.Float32BufferAttribute(data, n))
+      return new T.Mesh(geo, material)
+    },
+  }
+}
+
+// Plain mottled stock, then four invented wrappers.
+function printSheet() {
+  return canvasMap(640, 128, c => {
+    const r = random(53)
+    c.fillStyle = '#e8e4da'; c.fillRect(0, 0, 128, 128)
+    for (const [i, [base, band, ink]] of [['#d8b62c', '#f1e3a0', '#8c2318'], ['#e4e0d2', '#b23a2a', '#27507c'], ['#5f8a3c', '#d8c24a', '#f0ead0'], ['#a93a63', '#6f2a52', '#f3dfe6']].entries()) {
+      const x = 128 * (i + 1)
+      c.fillStyle = base; c.fillRect(x, 0, 128, 128)
+      c.fillStyle = band; c.fillRect(x, 16, 128, 30)
+      c.fillStyle = ink
+      for (let k = 0; k < 24; k++) c.fillRect(x + 8 + r() * 100, 66 + r() * 52, 4 + r() * 18, 3 + r() * 4)
+      c.beginPath(); c.arc(x + 40 + r() * 48, 34, 13, 0, 7); c.fill()
+    }
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(60,44,22,.24)'; c.beginPath(); c.arc(r() * 640, r() * 128, .5 + r() * r() * 9, 0, 7); c.fill() }
+  })
+}
+
+export function streetPaving(long = 26, wide = 3, seed = 1, covers = 2) {
+  const g = new T.Group(), r = random(seed), flat = new T.Euler(), one = new T.Vector3(1, 1, 1)
+  const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
+  g.add(streetSlab(wide, long, seed))
+
+  // Gutter: a dark bed, a worn lip each side and the grey pipe lying in it.
+  const strip = (off: number, radius: number, flatten: number, y: number, material: T.Material, sides: number) => {
+    const steps = Math.round(long / .25)
+    const points = Array.from({ length: steps + 1 }, (_, i) => v(CHANNEL + off + .008 * Math.sin(i * 1.3 + off * 40), 0, -long / 2 + i * long / steps))
+    const geo = new T.TubeGeometry(new T.CatmullRomCurve3(points), steps, radius, sides)
+    geo.scale(1, flatten, 1).translate(0, y, 0)
+    return geo
+  }
+  const edge = stone('#807b70', .22, seed)
+  const bed = new T.PlaneGeometry(.13, long)
+  bed.rotateX(-Math.PI / 2).translate(CHANNEL, -.018, 0)
+  g.add(new T.Mesh(bed, new T.MeshStandardMaterial({ color: '#0a0b0a', roughness: .04, metalness: .3 })))
+  g.add(new T.Mesh(mergeGeometries([strip(-.075, .028, .55, -.004, edge, 5), strip(.075, .025, .5, -.005, edge, 5)]), edge))
+  g.add(new T.Mesh(strip(0, .022, 1, .002, edge, 6), new T.MeshStandardMaterial({ color: '#6d7370', roughness: .22, metalness: .35 })))
+
+  // Broken kerbs: bedded blocks along both walls.
+  const kerbs = gatherer(), block = new T.BoxGeometry(1, 1, 1, 2, 1, 2)
+  ragged(block, seed, .08, .12)
+  for (const side of [-1, 1]) for (let z = -long / 2; z < long / 2 - .08;) {
+    const d = Math.min(.14 + r() * .26, long / 2 - z), high = .06 + r() * .045
+    kerbs.add(block, v(side * (wide / 2 - .09) + (r() - .5) * .03, high * .3, z + d / 2), new T.Euler((r() - .5) * .1, (r() - .5) * .14, (r() - .5) * .14),
+      v(.13 + r() * .06, high, d * .96), r() < .65 ? '#57554c' : '#33322c')
+    z += d
+  }
+  g.add(kerbs.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .06, map: dots('#b6b2a8', ['#8d887c', '#d6d2c6', '#6f6b60', '#a39d8d'], seed + 1, 2600) })))
+
+  // Covers: discs and rims in one mesh, every stud in one instanced mesh.
+  if (covers) {
+    const iron = new T.MeshStandardMaterial({ color: '#2b2b28', roughness: .34, metalness: .8 })
+    const parts: T.BufferGeometry[] = [], studs: T.Vector3[] = []
+    for (let n = 0; n < covers; n++) {
+      const x = -.2 + (r() - .5) * .3, z = long / 2 - (n + .6) * long / (covers + .4)
+      parts.push(new T.CylinderGeometry(.27, .27, .02, 28).translate(x, .014, z))
+      for (const [radius, tube] of [[.262, .014], [.218, .008]]) parts.push(new T.TorusGeometry(radius, tube, 4, 28).rotateX(Math.PI / 2).translate(x, .026, z))
+      for (const [at, count] of [[.194, 30], [.155, 24], [.116, 18], [.078, 12], [.04, 7]]) for (let i = 0; i < count; i++) {
+        const a = i / count * Math.PI * 2 + at * 9
+        studs.push(v(x + Math.cos(a) * at, .024, z + Math.sin(a) * at))
+      }
+    }
+    g.add(new T.Mesh(mergeGeometries(parts), iron))
+    const stud = new T.InstancedMesh(new T.ConeGeometry(.015, .011, 6, 1, true).translate(0, .005, 0),
+      new T.MeshStandardMaterial({ color: '#8d8c84', roughness: .22, metalness: .9 }), studs.length)
+    studs.forEach((p, i) => stud.setMatrixAt(i, new T.Matrix4().setPosition(p)))
+    g.add(stud)
+  }
+
+  // Beads of water and grit that catch the light.
+  const beads = new T.InstancedMesh(new T.OctahedronGeometry(1), new T.MeshStandardMaterial({ color: '#9a9c96', roughness: .08, metalness: .85 }), Math.round(long * 70))
+  const at = new T.Object3D()
+  for (let i = 0; i < beads.count; i++) {
+    const s = .0025 + r() * r() * .006
+    at.position.set((r() - .5) * (wide - .4), .022 + r() * .008, (r() - .5) * long); at.scale.set(s, s * .4, s); at.rotation.y = r() * 6; at.updateMatrix()
+    beads.setMatrixAt(i, at.matrix)
+  }
+  g.add(beads)
+
+  // Litter banked at both edges, with grit trodden across the whole width.
+  const litter = gatherer()
+  const sheets = [0, 1, 2, 3].map(n => {
+    const geo = new T.PlaneGeometry(1, 1, 3, 3)
+    geo.rotateX(-Math.PI / 2)
+    const p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), s = n * 17
+      p.setXYZ(i, x * (.6 + .8 * noise(x * 3 + s, z * 3)), Math.abs(noise(x * 4 + s, z * 4) - .5) * .6, z * (.6 + .8 * noise(x * 3, z * 3 + s)))
+    }
+    geo.computeVertexNormals()
+    return geo
+  })
+  const can = new T.CylinderGeometry(1, 1, 1, 7).rotateZ(Math.PI / 2), pebble = new T.TetrahedronGeometry(1)
+  const paper = ['#cbbf9e', '#a18c65', '#d4ceba', '#7c6c50', '#6e5335']
+  const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
+  for (const side of [-1, 1]) for (let i = 0; i < Math.round(long * 9); i++) {
+    const x = side * (wide / 2 - .19 - r() ** 1.7 * .3), z = (r() - .5) * (long - .2), turn = new T.Euler(0, r() * 6.3, 0), kind = r()
+    if (kind < .5) litter.add(pick(sheets), v(x, .024 + r() * .012, z), turn, v(.06 + r() * .12, .1 + r() * .1, .05 + r() * .1), pick(paper))
+    else if (kind < .7) litter.add(pick(sheets), v(x, .027, z), turn, v(.08 + r() * .08, .05, .05 + r() * .04), '#d8d6d0', 1 + Math.floor(r() * 4))
+    else if (kind < .76) litter.add(can, v(x, .055, z), turn, v(.11, .03, .03), pick(['#8f2a20', '#7c807a', '#2f5c44', '#8a7026']))
+    else litter.add(can, v(x, .03, z), turn, v(.16 + r() * .2, .005, .005), pick(['#a8854e', '#c0b394', '#5a4a2c']))
+  }
+  for (let i = 0; i < Math.round(long * 22); i++) {
+    const s = .005 + r() * r() * .016
+    litter.add(pebble, v((r() - .5) * (wide - .4), .022, (r() - .5) * long), flat, one.clone().set(s, s * .5, s), pick(['#8d877a', '#4a453a', '#b4ae9e']))
+  }
+  g.add(litter.mesh(new T.MeshStandardMaterial({ map: printSheet(), vertexColors: true, roughness: .58, side: T.DoubleSide })))
+  return g
+}
+
+// ---- Indoor floors: the stairwell, the workshops and the noodle works. ----
+
+// Painted concrete for indoor floors: trowel clouds, grease, grit and patches of wet glaze.
+export function indoorSkin(wide: number, long: number, seed: number, tone: string, dust: number, wetness: number) {
+  const w = 512, h = Math.min(2048, Math.round(512 * long / wide))
+  const base = [1, 3, 5].map(i => parseInt(tone.slice(i, i + 2), 16))
+  const colourData = new ImageData(w, h), shineData = new ImageData(w, h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const wx = x / w * wide, wz = y / h * long, o = (y * w + x) * 4
+    const cloud = fbm(wx * 2.1 + seed, wz * 2.1), grease = smooth(fbm(wx * 3.4 + 5, wz * 3.4 + seed), .52, .68)
+    const bits = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + seed, 1274126177)
+    const chip = (Math.imul(bits ^ (bits >>> 13), 1103515245) >>> 16) / 65536
+    const pale = dust * (.75 * smooth(fbm(wx * 3 + 17, wz * 3 + seed) + (chip - .5) * .14, .4, .74) + .25 * cloud)
+    const k = (.65 + cloud * .75) * (1 - .4 * grease) * (chip > .985 ? 1.9 : chip < .06 ? .62 : .93 + chip * .14)
+    for (let c = 0; c < 3; c++) colourData.data[o + c] = base[c] * k * (1 - pale) + [196, 188, 168][c] * pale
+    colourData.data[o + 3] = 255
+    const wet = wetness * smooth(fbm(wx * 1.4 + seed * 2, wz * 1.4) + (chip - .5) * .06, .46, .6)
+    const rough = 255 * T.MathUtils.lerp(.6 + .3 * pale, .06, wet * (1 - pale))
+    shineData.data.set([rough, rough, rough, 255], o)
+  }
+  const map = canvasMap(w, h, c => c.putImageData(colourData, 0, 0))
+  const gloss = canvasMap(w, h, c => c.putImageData(shineData, 0, 0))
+  gloss.colorSpace = T.NoColorSpace
+  return { map, gloss }
+}
+
+// A flat indoor floor. The default is the dark wet concrete of the delivery workshop (P35).
+export function shopFloor(wide = 2.4, long = 2.4, seed = 4, tone = '#4a4032', dust = 0, wetness = 1) {
+  const { map, gloss } = indoorSkin(wide, long, seed, tone, dust, wetness)
+  const bump = grit(seed + 7, 1)
+  bump.repeat.set(wide * 3, long * 3)
+  const geo = new T.PlaneGeometry(wide, long)
+  geo.rotateX(-Math.PI / 2)
+  const g = new T.Group(), m = new T.Mesh(geo, new T.MeshStandardMaterial({ map, roughness: 1, roughnessMap: gloss, metalness: .12, bumpMap: bump, bumpScale: .5 }))
+  m.position.y = .002
+  m.receiveShadow = true
+  g.add(m)
+  return g
+}
+
+// The noodle works floor (P29): floured concrete with a broken raised slab, crumbled mortar and scraps.
+export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
+  const g = floor ? shopFloor(wide, long, seed, '#404038', .42, .6) : new T.Group(), r = random(seed)
+  const mortar = stone('#8a867a', .85, seed + 1), dark = stone('#575242', .75, seed + 2)
+  // The raised slab, two pours thick, its edges broken back unevenly.
+  const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#a8a59a', .35, 0).map, color: '#e8e6dc', bumpMap: grit(seed + 3, 3), bumpScale: 4, roughness: .82 })
+  const slab = (w: number, d: number, y: number, high: number) => {
+    const points: T.Vector2[] = []
+    for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) for (let i = 0; i < 9; i++) {
+      const t = i / 9, pull = 1 - r() * r() * .16
+      points.push(new T.Vector2((ax + (bx - ax) * t) * w / 2 * pull, (az + (bz - az) * t) * d / 2 * pull))
+    }
+    const geo = new T.ExtrudeGeometry(new T.Shape(points), { depth: high, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 })
+    // One texture across the whole top: ExtrudeGeometry's own UVs are in metres about the middle.
+    const uv = geo.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + .5, uv.getY(i) / d + .5)
+    geo.rotateX(-Math.PI / 2)
+    const m = new T.Mesh(geo, skin)
+    m.position.set(0, y, -long * .24); m.rotation.y = -.35; m.castShadow = m.receiveShadow = true
+    g.add(m)
+  }
+  slab(wide * .5, long * .31, 0, .03)
+  slab(wide * .56, long * .34, .05, .04)
+  // Grit and pocks trodden into the top of the slab.
+  for (let i = 0; i < 130; i++) {
+    const s = .003 + r() * r() * .014, ax = (r() - .5) * wide * .5, az = (r() - .5) * long * .3
+    const bit = lump(s, s * .5, s, 1400 + i, i % 3 ? mortar : dark)
+    bit.position.set(ax * Math.cos(.35) + az * Math.sin(.35), .092, -long * .24 - ax * Math.sin(.35) + az * Math.cos(.35))
+    g.add(bit)
+  }
+  // The lower pour has broken into lumps along the near face and spilled as a heap to one side.
+  const sand = stone('#9a9282', .9, seed + 4)
+  for (let i = 0; i < (floor ? 150 : 50); i++) {
+    const face = i % 3 !== 0, s = .012 + r() * r() * .05
+    const ax = face ? (r() - .5) * wide * .56 : -wide * .27 - r() * r() * wide * .2, az = face ? long * .17 + r() * r() * .08 : (r() - .35) * long * .34
+    const bit = lump(s, s * .8, s * .85, 900 + i, i % 4 < 2 ? sand : mortar)
+    bit.position.set(ax * Math.cos(.35) + az * Math.sin(.35), face ? r() * .022 - .008 : r() * .02, -long * .24 - ax * Math.sin(.35) + az * Math.cos(.35))
+    bit.rotation.set(r() * .8, r() * 3, r() * .8)
+    g.add(bit)
+  }
+  // Crumbs broken off all round the edge of the slab.
+  for (let i = 0; i < (floor ? 260 : 80); i++) {
+    const side = r() < .5, t = r() - .5, ax = (side ? t : Math.sign(t) * .49) * wide * .54, az = (side ? Math.sign(r() - .4) * .49 : t) * long * .33
+    const s = .005 + r() * r() * .028, bit = lump(s, s * .7, s * .9, i + 500, r() < .75 ? mortar : dark)
+    bit.position.set(ax * Math.cos(.35) - az * Math.sin(.35) + (r() - .5) * .04, r() < .6 ? -.003 : .03, -long * .24 + ax * Math.sin(.35) + az * Math.cos(.35) + (r() - .5) * .04)
+    g.add(bit)
+  }
+  for (let i = 0; i < (floor ? 320 : 100); i++) {
+    const near = i < (floor ? 170 : 55), s = .006 + r() * r() * (near ? .06 : .024)
+    const bit = lump(s, s * .7, s, i, r() < .7 ? mortar : dark)
+    bit.position.set(near ? -wide * .22 + (r() - .5) * wide * .34 : (r() - .5) * wide, -.004, near ? -long * .14 + (r() - .5) * long * .3 : (r() - .5) * long)
+    g.add(bit)
+  }
+  for (let i = 0; i < (floor ? 60 : 22); i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
+  return g
+}
+
+// A woven cane carrying basket, wider at the mouth, the strips passing in front of and behind the stakes.
+export function basket(radius = .24, high = .34) {
+  const g = new T.Group(), stakes = 22
+  const cane = new T.MeshStandardMaterial({ color: '#6a4c2a', roughness: .5 }), old = new T.MeshStandardMaterial({ color: '#4e3619', roughness: .6 })
+  const reach = (y: number) => radius * (.68 + .32 * (y / high) ** .7)
+  const hoop = (y: number, thick: number, weave: number, material: T.Material) => {
+    const points = Array.from({ length: stakes * 2 }, (_, i) => {
+      const a = i / (stakes * 2) * Math.PI * 2, far = reach(y) + (i % 2 ? 0 : (i % 4 ? -1 : 1) * weave)
+      return new T.Vector3(Math.cos(a) * far, y, Math.sin(a) * far)
+    })
+    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, true), stakes * 5, thick, 5, true), material))
+  }
+  for (let i = 0; i < 17; i++) hoop(.015 + i * (high - .03) / 16, .0085, i % 2 ? .009 : -.009, i % 3 ? cane : old)
+  hoop(high, .018, 0, old)
+  for (let i = 0; i < stakes; i++) {
+    const a = (i + .5) / stakes * Math.PI * 2
+    rod(g, [Math.cos(a) * reach(0), 0, Math.sin(a) * reach(0)], [Math.cos(a) * reach(high), high + .01, Math.sin(a) * reach(high)], .007, old, 5)
+  }
+  return g
+}
+
+// The big black washing basin of the water point (P27): dark water in it and a wire rack laid across the rim.
+export function washBasin(radius = .2) {
+  const g = new T.Group()
+  const enamel = new T.MeshStandardMaterial({ color: '#0e0f10', roughness: .16, metalness: .55, side: T.DoubleSide })
+  const profile = [[0, .006], [radius * .6, .008], [radius * .88, .05], [radius, .11], [radius * 1.05, .115]].map(([x, y]) => new T.Vector2(x, y))
+  g.add(new T.Mesh(new T.LatheGeometry(profile, 40), enamel))
+  const water = new T.Mesh(new T.CircleGeometry(radius * .9, 40), new T.MeshStandardMaterial({ color: '#05080a', roughness: .02, metalness: .5, envMap: lampSmears(), envMapIntensity: .8 }))
+  water.rotation.x = -Math.PI / 2
+  water.position.y = .072
+  g.add(water)
+  const wire = new T.MeshStandardMaterial({ color: '#8c8a80', roughness: .3, metalness: .85 })
+  for (const far of [radius * .5, radius * .82]) {
+    const ring = new T.Mesh(new T.TorusGeometry(far, .0045, 5, 40), wire)
+    ring.rotation.x = Math.PI / 2
+    ring.position.y = .124
+    g.add(ring)
+  }
+  for (let i = -5; i <= 5; i++) {
+    const x = i * radius / 5.5, half = Math.sqrt(radius * radius - x * x) * 1.04
+    rod(g, [x, .124, -half], [x, .124, half], .0042, wire, 5)
+  }
+  return g
+}
