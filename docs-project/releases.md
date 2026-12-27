@@ -38,6 +38,11 @@ from approved public studies when neither image is private.
 4. Check `.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
 5. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
 
+The build command already leaves seam checks to the release command. For a manual release,
+use `npm run release -- --skip-seams` when the scene has already passed seam checks and
+the changes since then cannot affect the checked geometry or placement. Automatic releases
+still run the seam checks. The rest of the manual release runs as usual.
+
 ## Everything in one line
 
 On a clean main checkout, after contributor patches or other work in the alley, clinic, home, landing or salon:
