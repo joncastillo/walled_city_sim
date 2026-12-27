@@ -49,6 +49,7 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	Sun->SetWorldRotation(Travel.Rotation());
 	Sun->SetIntensity(bNight ? MoonStrength : SunStrength);
 	Sun->SetLightColor(bNight ? FLinearColor(.62f, .72f, 1.f) : FLinearColor(1.f, .96f, .88f));
+	Air->SetSkyLuminanceFactor(bNight ? FLinearColor(.10f, .16f, .27f) : FLinearColor::White);
 	SkyLight->SetIntensity(bNight ? NightSkyStrength : 1.f);
 
 	float Exposure = bNight ? NightExposure : DayExposure;
