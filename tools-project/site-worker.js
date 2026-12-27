@@ -1,12 +1,72 @@
+async function videoResponse(request, response, assets) {
+  if (response.status !== 200 || !response.body) return response
+  const headers = new Headers(response.headers)
+  const match = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '')
+  const validator = request.headers.get('if-range')
+  const matches = !validator || (!validator.startsWith('W/') &&
+    (validator === headers.get('etag') || validator === headers.get('last-modified')))
+  if (!match || (!match[1] && !match[2]) || !matches) return response
+  const index = await assets.fetch(new Request(new URL('/site-video-sizes.json', request.url)))
+  const files = index.ok ? await index.json() : {}
+  const length = files[new URL(request.url).pathname]
+  if (!Number.isSafeInteger(length) || length < 1) return response
+
+  const start = match[1] ? Number(match[1]) : Math.max(0, length - Number(match[2]))
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), length - 1) : length - 1
+  if (start > end) {
+    await response.body.cancel()
+    return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + length } })
+  }
+  headers.set('content-range', 'bytes ' + start + '-' + end + '/' + length)
+  headers.set('accept-ranges', 'bytes')
+  headers.set('cache-control', 'no-store')
+  headers.set('content-length', String(end - start + 1))
+  const reader = response.body.getReader()
+  let offset = 0
+  const body = new ReadableStream({
+    async pull(controller) {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) {
+          controller.close()
+          return
+        }
+        const from = Math.max(0, start - offset)
+        const to = Math.min(value.length, end + 1 - offset)
+        offset += value.length
+        if (from >= to) continue
+        controller.enqueue(value.subarray(from, to))
+        if (offset > end) {
+          controller.close()
+          await reader.cancel()
+        }
+        return
+      }
+    },
+    cancel: reason => reader.cancel(reason),
+  })
+  const { readable, writable } = new FixedLengthStream(end - start + 1)
+  body.pipeTo(writable).catch(() => {})
+  return new Response(readable, { status: 206, headers })
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     const welcome = url.pathname === '/' && !url.search
     const sitePath = url.pathname === '/progress' || url.pathname.startsWith('/progress/') || url.pathname.startsWith('/site-assets/')
     if ((request.method !== 'GET' && request.method !== 'HEAD') || (!welcome && !sitePath)) return env.GAME.fetch(request)
-    const asset = welcome ? new Request(new URL('/progress/welcome', url), request) : request
+    const video = url.pathname.startsWith('/progress/renderer-comparison/') && url.pathname.endsWith('.mp4')
+    let asset = welcome ? new Request(new URL('/progress/welcome', url), request) : request
+    if (video && request.headers.has('range')) {
+      const headers = new Headers(request.headers)
+      headers.delete('range')
+      headers.delete('if-range')
+      asset = new Request(request, { headers })
+    }
     const response = await env.ASSETS.fetch(asset)
     if (response.status === 404) return env.GAME.fetch(request)
+    if (video) return videoResponse(request, response, env.ASSETS)
     return response
   },
 }

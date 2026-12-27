@@ -19,9 +19,9 @@ async function json(url) {
 }
 
 // Live work is available only through the private scene database.
-function load() {
+export function publicStudies(scene = edition?.id || 'north-block') {
   const base = import.meta.env.DEV ? '/progress/data/studies/' : '/progress/studies/'
-  return json(base + 'studies' + (edition ? '-' + edition.id : '') + '.json')
+  return json(base + 'studies' + (scene === 'north-block' ? '' : '-' + scene) + '.json')
 }
 
 let STALL = 3
@@ -151,7 +151,7 @@ export async function renderStudies(box, enlarge) {
   }
   const snapshot = await json('/progress/scene-counts.json')
   if (snapshot?.[scene]) workflowPanel(panel, { counts: snapshot[scene] })
-  const historical = await load()
+  const historical = await publicStudies()
   draw(cards, historical?.map(s => s.checkerBest != null ? s : {
     ...s, dry:null, tries:null, state:s.state === 'done' ? 'open' : s.state,
   }), enlarge)

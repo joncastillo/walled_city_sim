@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 function run(command) {
@@ -20,10 +20,13 @@ run('node tools-project/public-board.mjs --site')
 const tracked = execFileSync('git', ['ls-files', '-z', 'public/progress'], { encoding: 'utf8' }).split('\0')
 const textures = /^public\/progress\/textures\/[a-z0-9-]+\.webp$/
 const comparison = /^public\/progress\/renderer-comparison\/(night-alley-side-by-side|webgl-night-walkthrough|unreal-night-walkthrough)\.(mp4|webp)$/
+const videoSizes = {}
 for (const file of tracked.filter(file => textures.test(file) || comparison.test(file))) {
   const output = '.local/site-dist/' + file.slice('public/'.length)
   mkdirSync(dirname(output), { recursive: true })
   copyFileSync(file, output)
+  if (file.endsWith('.mp4')) videoSizes[file.slice('public'.length)] = statSync(output).size
 }
+writeFileSync('.local/site-dist/site-video-sizes.json', JSON.stringify(videoSizes))
 writeFileSync('.local/site-dist/_headers', '/site-assets/*\n  Cache-Control: public, max-age=31536000, immutable\n')
 run('npx --offline wrangler deploy --config wrangler.site.jsonc' + (dryRun ? ' --dry-run' : ''))
