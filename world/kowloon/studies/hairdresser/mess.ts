@@ -91,7 +91,9 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   linen.computeVertexNormals()
   const towel = new T.Mesh(linen, cloth)
   cloth.side = T.DoubleSide
-  towel.position.set(x + .07, top + .002, .125)
+  // In the fitted shop the barber's tea stands there, so the towel is folded narrow and lies further along.
+  towel.position.set(x + .07, top + .002, fitted ? 1.235 : .125)
+  if (fitted) towel.scale.z = .5
   room.add(towel)
 
   said('shop-folded-towels')
