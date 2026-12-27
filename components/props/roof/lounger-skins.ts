@@ -62,68 +62,23 @@ export function canvasCloth(sleeve: number, hem: number) {
         c.fillStyle = `rgba(32,30,20,${.15 + r() * .4})`; c.beginPath(); c.arc(r() * r() * W + (r() < .5 ? 0 : W * .4), r() < .5 ? y : H - y, .5 + r() * r() * 3.2, 0, 7); c.fill()
       }
     }
-    if (!relief) {
-      // Years of sun have chalked the dye, unevenly, most where nobody's back shaded it.
-      for (let i = 0; i < 60; i++) blot(c, W * (.45 + r() * .55), r() * H, 40 + r() * 90, '205,188,170,.17')
-      // Sweat rings and drips, small and hard edged against the broad fading.
-      for (let i = 0; i < 260; i++) {
-        c.fillStyle = `rgba(54,34,22,${(.08 + r() * .2).toFixed(2)})`
-        c.beginPath(); c.ellipse(r() * W, r() * H, 1 + r() * r() * 9, 1 + r() * r() * 5, r() * 3, 0, 7); c.fill()
-      }
-      // Black dirt ground into the turn of each sleeve, where hands take hold.
-      for (const y of [sleeve * H, (1 - sleeve) * H]) for (let i = 0; i < 90; i++) blot(c, r() * W, y + (r() - .5) * 20, 6 + r() * 24, '30,22,16,.2')
-    }
-    // Pulled and broken threads, lying along the weft with the pale core showing.
-    for (let i = 0; i < 70; i++) {
-      const x = r() * W, y = r() * H, run = 8 + r() * r() * 70
-      c.strokeStyle = relief ? '#d8d8d8' : `rgba(222,200,176,${(.3 + r() * .4).toFixed(2)})`; c.lineWidth = .8 + r()
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + run / 2, y + (r() - .5) * 9, x + run, y + (r() - .5) * 4); c.stroke()
-    }
-    // A hand-cut patch sewn over a split by the knee: no edge quite straight, a shadow under its lip and
-    // loose ends of the weave all round.
-    const px = W * .63, py = H * .58
-    const corners = [[0, 4], [52, 0], [103, 7], [108, 44], [101, 80], [47, 76], [3, 82], [-3, 40]].map(([x, y]) => [px + x, py + y])
-    const trace = (dx: number, dy: number, inset = 1) => {
-      c.beginPath()
-      for (const [x, y] of corners) c.lineTo(px + 52 + (x - px - 52) * inset + dx, py + 40 + (y - py - 40) * inset + dy)
-      c.closePath()
-    }
-    if (!relief) { c.fillStyle = 'rgba(30,10,6,.45)'; trace(3, 4, 1.03); c.fill() }
-    c.fillStyle = relief ? '#bcbcbc' : '#86503e'; trace(0, 0); c.fill()
-    c.save(); trace(0, 0); c.clip()
-    for (let x = -4; x < 112; x += 4) { c.fillStyle = relief ? 'rgba(40,40,40,.45)' : 'rgba(46,18,10,.3)'; c.fillRect(px + x, py, 2, 84) }
-    for (let y = 0; y < 84; y += 4) { c.fillStyle = relief ? 'rgba(230,230,230,.4)' : 'rgba(255,220,196,.12)'; c.fillRect(px - 4, py + y, 114, 2) }
-    for (let i = 0; i < 14; i++) blot(c, px + r() * 104, py + r() * 80, 10 + r() * 26, relief ? '128,128,128,.15' : i % 3 ? '214,180,156,.22' : '48,26,16,.3')
-    c.restore()
-    // Frayed ends.
-    c.lineWidth = 1
-    c.strokeStyle = relief ? '#b0b0b0' : 'rgba(178,122,98,.8)'
-    corners.forEach(([x, y], i) => {
-      const [u, v] = corners[(i + 1) % corners.length]
-      for (let k = 0; k < 14; k++) {
-        const f = r(), sx = x + (u - x) * f, sy = y + (v - y) * f
-        c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + (sx - px - 52) * .07 + (r() - .5) * 4, sy + (sy - py - 40) * .09 + (r() - .5) * 4); c.stroke()
-      }
-    })
-    // Sewn by hand: stitches of uneven length that wander off the line.
-    const sew = (x0: number, y0: number, x1: number, y1: number) => {
-      const far = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / far, dy = (y1 - y0) / far
-      for (let d = 0; d < far; d += 9 + r() * 4) {
-        const off = (r() - .5) * 2.2, long = Math.min(4 + r() * 3, far - d)
-        const x = x0 + dx * d - dy * off, y = y0 + dy * d + dx * off
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * long + (r() - .5), y + dy * long + (r() - .5)); c.stroke()
-      }
-    }
-    c.lineWidth = 2
-    c.strokeStyle = relief ? '#585858' : 'rgba(214,196,160,.8)'
-    const inner = corners.map(([x, y]) => [px + 52 + (x - px - 52) * .86, py + 40 + (y - py - 40) * .83])
-    inner.forEach(([x, y], i) => sew(x, y, ...inner[(i + 1) % inner.length] as [number, number]))
-    // Two rows along each sleeve and across each end hem, in thread that has browned.
-    c.strokeStyle = relief ? '#505050' : 'rgba(196,170,130,.75)'
+    // A square patch sewn over a split by the knee.
+    const px = W * .63, py = H * .6
+    c.save(); c.translate(px, py); c.rotate(.07); c.translate(-px, -py)
+    c.fillStyle = relief ? '#c8c8c8' : 'rgba(126,66,50,.9)'; c.fillRect(px, py, 104, 78)
+    if (!relief) for (let i = 0; i < 104; i += 4) { c.fillStyle = 'rgba(255,225,200,.13)'; c.fillRect(px + i, py, 2, 78) }
+    // Double stitching round the patch, along the two sleeves and across the two end hems.
+    c.strokeStyle = relief ? '#303030' : 'rgba(238,226,196,.85)'; c.lineWidth = 2.5; c.setLineDash([8, 5])
+    c.strokeRect(px + 6, py + 6, 92, 66)
+    c.setLineDash([])
+    if (!relief) for (let i = 0; i < 90; i++) { const side = i % 2, x = side ? px + (i % 4 < 2 ? 0 : 104) : px + r() * 104, y = side ? py + r() * 78 : py + (i % 4 < 2 ? 0 : 78); c.fillStyle = 'rgba(150,104,88,.7)'; c.fillRect(x - 1, y - 1, 1 + r() * (side ? 6 : 2), 1 + r() * (side ? 2 : 6)) }
+    if (!relief) blot(c, px + 30, py + 50, 60, '50,30,20,.25')
+    c.restore(); c.setLineDash([8, 5])
     for (const d of [6, 14]) {
-      for (const y of [sleeve * H + d, (1 - sleeve) * H - d]) sew(0, y, W, y)
-      for (const x of [hem * W + d, (1 - hem) * W - d]) sew(x, 0, x, H)
+      for (const y of [sleeve * H + d, (1 - sleeve) * H - d]) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke() }
+      for (const x of [hem * W + d, (1 - hem) * W - d]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke() }
     }
+    c.setLineDash([])
   })
 }
 
@@ -142,13 +97,8 @@ export function towelCloth() {
     // Terry loops.
     for (let i = 0; i < 9000; i++) {
       const light = r() < .5
-      c.fillStyle = relief ? (light ? '#d0d0d0' : '#404040') : (light ? 'rgba(255,214,196,.12)' : 'rgba(58,12,8,.13)')
+      c.fillStyle = relief ? (light ? '#d0d0d0' : '#404040') : (light ? 'rgba(255,214,196,.2)' : 'rgba(58,12,8,.2)')
       c.beginPath(); c.arc(r() * 256, r() * 640, .8 + r() * 1.2, 0, 7); c.fill()
-    }
-    if (!relief) {
-      // Faded along the crease where it lies over the rail, and dingy toward the hems.
-      blot(c, 128, 200, 120, '230,190,170,.28')
-      for (let i = 0; i < 24; i++) blot(c, r() * 256, r() < .5 ? r() * 70 : 640 - r() * 70, 14 + r() * 34, '60,34,22,.22')
     }
     c.strokeStyle = relief ? '#303030' : 'rgba(70,16,12,.55)'; c.lineWidth = 2; c.setLineDash([5, 3])
     c.strokeRect(6, 6, 244, 628)

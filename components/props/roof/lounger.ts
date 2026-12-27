@@ -13,19 +13,6 @@ const HALF = .29, TUBE = .014
 const PROFILE: [number, number][] = [[-.86, .72], [-.62, .52], [-.34, .3], [-.02, .31], [.3, .41], [.62, .42], [.86, .46]]
 // How far along the side tubes the end bars sit.
 const FIRST = .022, LAST = .978
-// Where a leg or an arm strut is jointed to a side tube, by distance along the lounger. The sleeve is slit
-// there and a clamp band, slimmer than the sleeve, sits in the slit.
-const JOINTS = [-.6, -.5, -.04, .36, .62], SLIT = .021, CLAMP = .0156
-
-// How far along the side tube a distance along the lounger falls.
-function along(curve: T.CatmullRomCurve3, x: number) {
-  let low = 0, high = 1
-  for (let i = 0; i < 24; i++) {
-    const mid = (low + high) / 2
-    if (curve.getPoint(mid).x < x) low = mid; else high = mid
-  }
-  return low
-}
 
 // A tube through straight runs with rounded bends, as bent stock is.
 function bent(g: T.Group, points: [number, number, number][], radius: number, material: T.Material, round = .045) {
@@ -47,18 +34,12 @@ function bent(g: T.Group, points: [number, number, number][], radius: number, ma
 // The canvas hangs between the rails, turns round each into a stitched sleeve and round a bar at each end.
 function sling(curve: T.CatmullRomCurve3) {
   const NX = tier === 'low' ? 45 : 90, NZ = tier === 'low' ? 18 : 36, side = 6, end = 5
-  const across = NZ + side * 2, wrap = TUBE + .002
-  // Even rows, and one at each end of every slit so that its edges are cut square.
-  const slits = JOINTS.map(x => [along(curve, x - SLIT), along(curve, x + SLIT)])
-  const rows = Array.from({ length: NX + 1 }, (_, i) => FIRST + i / NX * (LAST - FIRST))
-    .filter(t => slits.every(cut => cut.every(edge => Math.abs(t - edge) > .002)))
-    .concat(slits.flat()).sort((a, b) => a - b)
-  const last = rows.length - 1, length = last + end * 2
-  const geo = new T.PlaneGeometry(1, 1, length, across), p = geo.attributes.position, uv = geo.attributes.uv
+  const along = NX + end * 2, across = NZ + side * 2, wrap = TUBE + .002
+  const geo = new T.PlaneGeometry(1, 1, along, across), p = geo.attributes.position, uv = geo.attributes.uv
   const HEM = .022
-  for (let j = 0; j <= across; j++) for (let i = 0; i <= length; i++) {
-    const n = j * (length + 1) + i
-    const t = rows[T.MathUtils.clamp(i - end, 0, last)], flat = (t - FIRST) / (LAST - FIRST), at = curve.getPoint(t)
+  for (let j = 0; j <= across; j++) for (let i = 0; i <= along; i++) {
+    const n = j * (along + 1) + i
+    const flat = T.MathUtils.clamp((i - end) / NX, 0, 1), t = FIRST + flat * (LAST - FIRST), at = curve.getPoint(t)
     const way = curve.getTangent(t), up = new T.Vector2(-way.y, way.x)
     const inner = T.MathUtils.clamp((j - side) / NZ, 0, 1) * 2 - 1
     let z = inner * HALF, lift = wrap, out = 0
@@ -78,30 +59,16 @@ function sling(curve: T.CatmullRomCurve3) {
     const gather = Math.sin(inner * 23 + Math.sin(inner * 7) * 2) * .0032 * (1 - inner * inner)
       * T.MathUtils.smoothstep(flat, 0, .025) * (1 - held) * T.MathUtils.smoothstep(1 - flat, 0, .025)
     lift += creases + gather - sag
-    const past = i < end ? (end - i) / end : i > last + end ? (i - last - end) / end : 0
+    const past = i < end ? (end - i) / end : i > NX + end ? (i - NX - end) / end : 0
     if (past) {
-      // The turn round an end bar stops short of the side tubes.
-      z = T.MathUtils.clamp(z, -HALF + TUBE + .003, HALF - TUBE - .003)
       const a = past * Math.PI * 1.35
       out = (i < end ? -1 : 1) * Math.sin(a) * wrap
       lift *= Math.cos(a)
     }
     p.setXYZ(n, at.x + up.x * lift + way.x * out, at.y + up.y * lift + way.y * out, z)
-    const u = i < end ? i / end * HEM : i > last + end ? 1 - (length - i) / end * HEM : HEM + flat * (1 - HEM * 2)
+    const u = i < end ? i / end * HEM : i > NX + end ? 1 - (along - i) / end * HEM : HEM + flat * (1 - HEM * 2)
     uv.setXY(n, u, j / across)
   }
-  // Leave out the sleeve where it is slit for a joint, and where it would run on round an end bar.
-  const face = geo.index!.array, kept: number[] = []
-  for (let j = 0; j < across; j++) for (let i = 0; i < length; i++) {
-    if (j < side || j >= NZ + side) {
-      if (i < end || i >= last + end) continue
-      const mid = (rows[i - end] + rows[i - end + 1]) / 2
-      if (slits.some(([a, b]) => mid > a && mid < b)) continue
-    }
-    const from = (j * length + i) * 6
-    for (let k = 0; k < 6; k++) kept.push(face[from + k])
-  }
-  geo.setIndex(kept)
   geo.computeVertexNormals()
   const { map, bump } = canvasCloth(side / across, HEM)
   const cloth = new T.Mesh(geo, new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.6, color: '#d8ccc4', roughness: .92, side: T.DoubleSide }))
@@ -136,13 +103,12 @@ export function sunlounger() {
     rod(all, [at.x, at.y, -HALF], [at.x, at.y, HALF], TUBE - .001, alloy, 10)
   }
 
-  const rail = (x: number, z: number): [number, number, number] => [x, curve.getPoint(along(curve, x)).y, z]
   for (const z of [-HALF, HALF]) {
     const out = Math.sign(z)
     add(new T.TubeGeometry(new T.CatmullRomCurve3(PROFILE.map(([x, y]) => new T.Vector3(x, y, z))), 64, TUBE, 10), alloy, 0, 0, 0)
     // The wide U legs under the seat and the smaller pair under the foot.
-    bent(all, [rail(-.5, z), [-.34, .022, z * 1.07], [.12, .022, z * 1.07], rail(-.04, z)], .0145, alloy)
-    bent(all, [rail(.62, z), [.74, .022, z * 1.05], [.44, .022, z * 1.05], rail(.36, z)], .0125, alloy)
+    bent(all, [[-.5, .42, z], [-.34, .022, z * 1.07], [.12, .022, z * 1.07], [-.04, .31, z]], .0145, alloy)
+    bent(all, [[.62, .42, z], [.74, .022, z * 1.05], [.44, .022, z * 1.05], [.36, .41, z]], .0125, alloy)
     // The stay, riveted to the head of one leg and across the outside of the other.
     // Every pivot sits down its leg, clear of the canvas sleeve.
     rod(all, [-.481, .374, z + out * .024], [.054, .14, z + out * .034], .007, alloy, 8)
@@ -151,13 +117,6 @@ export function sunlounger() {
     rivet(-.481, .374, z + out * .03, out)
     rivet(.054, .14, z + out * .041, out)
     for (const [x, y] of [[-.018, .271], [.633, .377], [.369, .366]]) rivet(x, y, z + out * .017, out)
-    // The clamp bands in the sleeve's slits, and the arm strut's bolt into the head one.
-    for (const x of JOINTS) {
-      const t = along(curve, x), at = curve.getPoint(t), way = curve.getTangent(t).multiplyScalar(SLIT - .001)
-      rod(all, [at.x - way.x, at.y - way.y, z], [at.x + way.x, at.y + way.y, z], CLAMP, steel, 14)
-    }
-    rod(all, rail(-.6, z), rail(-.6, z + out * .033), .004, steel, 8)
-    rivet(-.6, rail(-.6, z)[1], z + out * .032, out)
     // Flat wooden arm, slanting up toward the head, on two alloy struts.
     const arm = add(armBoard(), wood, -.3, .525, z * 1.13)
     arm.rotation.z = -.35
@@ -169,7 +128,7 @@ export function sunlounger() {
       slot.position.set(at, .0116, 0); slot.rotation.y = turn
       arm.add(head, slot)
     }
-    bent(all, [[-.54, .605, z * 1.12], rail(-.6, z + out * .022)], .009, alloy)
+    bent(all, [[-.54, .605, z * 1.12], [-.6, .52, z * 1.02]], .009, alloy)
     bent(all, [[-.07, .43, z * 1.12], [-.018, .271, z + out * .022]], .009, alloy)
     // Ribbed rubber shoes sleeved on the floor tubes, each with its own patch of shade.
     for (const [x, k] of [[-.265, 1.07], [.045, 1.07], [.69, 1.05], [.49, 1.05]]) {
@@ -179,8 +138,6 @@ export function sunlounger() {
     }
     // The sleeve joints where the end loops push into the side tubes.
     for (const [from, to] of [[PROFILE[0], [-.94, .8]], [PROFILE[PROFILE.length - 1], [.93, .47]]] as const) {
-      // The knuckle that closes the elbow between the two tubes' open ends.
-      add(new T.SphereGeometry(.0146, 12, 8), alloy, from[0], from[1], z)
       // Each collar follows its loop inward, so the tube stays inside it.
       const way = new T.Vector2(to[0] - from[0], to[1] - from[1]), inward = .06 / way.length()
       way.normalize()
@@ -228,7 +185,7 @@ function hung() {
   }
   sheet.computeVertexNormals()
   const { map, bump } = towelCloth()
-  const cloth = new T.Mesh(thickened(sheet, NX, NY, thick), new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.5, roughness: .96 }))
+  const cloth = new T.Mesh(thickened(sheet, NX, NY, thick), new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.2, roughness: .96 }))
   cloth.castShadow = cloth.receiveShadow = true
   g.add(cloth)
   // Wooden spring pegs: two shaped jaws astride the rail and the wire spring that closes them.
