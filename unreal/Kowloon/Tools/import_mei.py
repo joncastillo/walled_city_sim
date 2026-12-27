@@ -7,7 +7,7 @@ import os
 import unreal
 
 FOLDER = '/Game/People/Mei'
-FILE = os.path.normpath(os.path.join(unreal.Paths.project_dir(), '..', '..', '.local', 'chunks', 'mei', 'mei.glb'))
+FILE = os.path.normpath(os.path.join(unreal.Paths.project_dir(), '..', '..', 'project', '.local', 'chunks', 'mei', 'mei.glb'))
 if not os.path.exists(FILE):
     raise RuntimeError('No model at ' + FILE)
 

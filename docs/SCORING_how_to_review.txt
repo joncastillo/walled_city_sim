@@ -28,9 +28,11 @@ Grade color against the likely base finish across photos. Grade
 consistency in a shared wide view under common lighting. Preserve real
 variation. A crop alone cannot establish consistency.
 
-The scene database uses the mean times 20 before rounding. The default target is
-90 and every criterion must reach 4. Keep older numeric grades as history.
-Runs with no configured criteria still take a numeric score out of 100.
+The scene database uses the mean times 20 before rounding. Report the
+overall rating as a whole number out of 100. The default target is 90 and
+every criterion must reach 4. Keep older grades as history.
+Runs with no configured criteria take a single rating from 0 to 100.
+See agentic_workflows/subtasks/_workflow_shared_ratings.md for the workflow tables.
 
 The first checker score establishes the best. Every strictly higher score
 sets a new best and resets the counter to zero. Ties and lower scores each

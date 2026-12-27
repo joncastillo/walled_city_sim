@@ -22,6 +22,10 @@
 // of such a list, and draws neighbours in the sorted order together where material and list are the same.
 // globalThis.__drawAlone = true draws each by itself again, to compare in a running game.
 //
+// 4. No second copy of the face shapes.
+// Three.js gathers the shapes a face can take into one long list for the card and kept that list, 29 MB in the alley.
+// It is dropped once sent. If the card is lost, Three.js gathers it again from the mesh.
+//
 // The build fails if the Three.js text no longer matches, so an upgrade cannot drop the change silently.
 import type { Plugin } from 'vite'
 
@@ -192,6 +196,10 @@ const edits: Edit[] = [
     'if ( object.layers.test( camera.layers ) ) {\n\n' + tabs(5) + 'renderObject( object, scene, camera, geometry, material, group );\n',
     'if ( object.layers.test( camera.layers ) ) {\n\n' + tabs(5) + 'if ( object.slice !== undefined ) i = gatherSlices( renderList, i, _this.pieceAnswers );\n' +
       tabs(5) + 'renderObject( object, scene, camera, geometry, material, group );\n' + tabs(5) + '_slices = 0;\n'),
+
+  addAfter('The page keeps no copy of the face shapes once the card has them.',
+    'texture.type = FloatType;\n' + tabs(3) + 'texture.needsUpdate = true;\n',
+    tabs(3) + 'texture.onUpdate = () => { texture.image.data = null; };\n'),
 ]
 
 const isThreeJs = (id: string) => /[\\/]three[\\/]build[\\/]three\.module\.js$/.test(id.split('?')[0])

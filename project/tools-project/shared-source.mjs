@@ -1,0 +1,28 @@
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { normalizePath } from 'vite'
+
+const repository = fileURLToPath(new URL('../../', import.meta.url))
+export const sharedAliases = { '/apps': resolve(repository, 'apps'), '/engine': resolve(repository, 'engine') }
+const sharedUrl = /^(?:\/(?:apps|engine)\/|\/package\.json(?:\?|$))/
+const filePrefix = '/@fs/' + normalizePath(repository)
+const projectPrefix = '/@fs/' + normalizePath(fileURLToPath(new URL('../', import.meta.url)))
+
+// Keep the old browser module URLs available to tools that start their own Vite server.
+export function sharedSource() {
+  return {
+    name: 'shared-source',
+    configureServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        if (request.url && sharedUrl.test(request.url)) request.url = filePrefix + request.url.slice(1)
+        next()
+      })
+    },
+  }
+}
+
+export function sourcePath(url) {
+  const pathname = decodeURIComponent(url.pathname)
+  if (pathname.startsWith(projectPrefix)) return pathname.slice(projectPrefix.length)
+  return pathname.startsWith(filePrefix) ? pathname.slice(filePrefix.length) : pathname.slice(1)
+}
