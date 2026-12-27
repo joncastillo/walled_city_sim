@@ -181,6 +181,14 @@ function openShop(starter) {
   if (!$('avatar-shop').open) $('avatar-shop').showModal()
 }
 
+function openAvatarLink() {
+  if (!profile || location.hash !== '#avatars') return false
+  const selected = $('tabs').querySelector('[aria-selected="true"]')?.dataset.show
+  history.replaceState(null, '', location.pathname + location.search + (selected ? '#' + selected : ''))
+  openShop(false)
+  return true
+}
+
 async function saveLook(data) {
   await load()
   if ($('avatar-shop').open) drawShop({ ...profile, ...data }, freeOnly, saveLook)
@@ -195,7 +203,7 @@ async function load(newAccount = false) {
   $('signin').hidden = $('intro').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data) { draw(data); if (newAccount === true) openShop(true) }
-  else showHeaderAccount(null)
+  else { profile = null; showHeaderAccount(null) }
   // The dashboard starts once, the first time the person is known to be signed in.
   if (data && !started) { started = true; dashboard(say) }
   // A link that ends in #settings opens the card once.
@@ -203,7 +211,8 @@ async function load(newAccount = false) {
     history.replaceState(null, '', location.pathname)
     $('settings').showModal()
   }
-  else if (!data && !afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
+  else if (data) openAvatarLink()
+  else if (!afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
 }
 
 $('open-settings').onclick = () => { say(''); $('settings').showModal() }
@@ -265,7 +274,7 @@ function tabs() {
     button.onclick = () => { location.hash = button.dataset.show }
   }
 }
-addEventListener('hashchange', tabs)
+addEventListener('hashchange', () => { if (!openAvatarLink()) tabs() })
 tabs()
 
 load()

@@ -12,12 +12,12 @@
   <!-- The short film for new contributors. Each scene is a section drawn with page parts, and Mei reads its line
        (progress/how-to-help.json, recorded by tools-project/voices/film.py). how-to-help.js plays the scenes in turn.
        An element with class "cue" appears --at seconds into its scene. "glow" pulses from then on. -->
-  <body class="bg-ink text-ivory antialiased">
+  <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header></header>
     <script type="module" src="./site-header.js"></script>
-    <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
+    <main class="site-panel max-w-[1100px] px-3 pt-6 pb-12 sm:px-8">
       <h1 class="text-2xl sm:text-4xl">How to help, in one minute</h1>
-      <div id="film" class="film mt-5" aria-label="The film">
+      <div id="film" class="film site-card mt-5" aria-label="The film">
         <section data-scene="welcome" class="film-dark">
           <img src="./welcome-banners.webp" alt="" class="film-backdrop opacity-40" />
           <div class="relative flex h-full flex-col items-center justify-center gap-4 text-center">

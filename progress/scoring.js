@@ -74,8 +74,16 @@ function gallery(row, enlarge) {
   return strip
 }
 
+export function prepareStudyArchive(enlarge) {
+  const archive = document.getElementById('study-disclosure')
+  archive.ontoggle = () => {
+    if (!archive.open) return
+    archive.ontoggle = null
+    renderStudies(document.getElementById('study-board'), enlarge)
+  }
+}
+
 export function renderScoring(data, scorecard, enlarge) {
-  renderStudies(document.getElementById('study-board'), enlarge)
   const rows = scoringRows(data)
   const get = id => document.getElementById(id)
   const list = get('score-list'), search = get('score-search'), filter = get('score-filter')
@@ -103,23 +111,25 @@ export function renderScoring(data, scorecard, enlarge) {
       : 'No matching records. Try another search or filter.'
     list.replaceChildren()
     for (const row of shown) {
-      const item = node('article', 'py-5')
+      const item = node('details', 'py-3')
       item.dataset.key = row.key
+      item.append(node('summary', 'cursor-pointer text-base font-medium', row.name))
       const head = node('div', 'flex flex-wrap items-center gap-2 text-xs')
       const decision = row.accepted ? 'Accepted' : row.check ? 'Check only' : 'Not accepted yet'
       head.append(node('b', 'text-amber', row.key),
         node('span', row.accepted ? 'rounded bg-emerald-900 px-2 py-1 text-emerald-100' : 'rounded bg-panel px-2 py-1 text-ivory', decision),
         node('span', 'text-muted', row.state),
         node('span', 'ml-auto text-muted', row.date))
-      const body = node('div', 'mt-2 grid gap-x-5 lg:grid-cols-[1.4fr_1fr]')
-      const title = node('h2', 'mt-1 text-base font-medium leading-snug', row.name)
       const result = scorecard(row.key, row.result)
       if (row.legacy) result.prepend(node('div', 'mb-1 text-xs text-amber', 'Historical only / No current score'))
       if (!row.result) result.classList.add('lg:text-right')
-      body.append(title, result)
-      item.append(head, body)
-      if (row.note) item.append(node('p', 'mt-1 text-sm text-muted', row.note))
-      if (row.images.length) item.append(gallery(row, enlarge))
+      item.ontoggle = () => {
+        if (!item.open) return
+        item.ontoggle = null
+        item.append(head, result)
+        if (row.note) item.append(node('p', 'mt-1 text-sm text-muted', row.note))
+        if (row.images.length) item.append(gallery(row, enlarge))
+      }
       list.append(item)
     }
   }

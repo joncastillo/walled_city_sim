@@ -7,8 +7,8 @@ export const NOTES = [
       'We\'re looking for volunteers with spare GPT Astra tokens. ' +
       'We\'ll use comparable references and the same review criteria to see where each model does well at Blender modelling. ' +
       '<a class="link" href="/progress/contributions.html#helper">See how to contribute</a>.' },
-  { id: 'earned-token-shop', title: 'A new shop for Earned Tokens',
-    words: 'As a token of appreciation for helping build Kowloon, you can now spend your Earned Tokens on new avatars, speech-bubble colours, and profile backgrounds. On <a class="link" href="/progress/contributions.html">Your contributions</a>, choose Use Earned Tokens beside Settings to see what is available.' },
+  { id: 'earned-token-shop', title: 'Redeem Contributor Tokens',
+    words: 'As a token of appreciation for helping build Kowloon, you can redeem Contributor Tokens for new avatars, speech-bubble colours and profile backgrounds. <a class="link" href="/progress/contributions.html#avatars">Browse avatar selection</a>.' },
   { id: 'news', title: 'News, 27 December 2026',
     words: 'We made progress getting the simulation to run on an iPhone. In a test on an iPhone 14 Pro Max, ' +
       'we walked Tung Tau Tsuen Road while tuning the balance between visual detail and performance. ' +

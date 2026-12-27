@@ -35,8 +35,12 @@ export function drawShop(data, freeOnly, saved) {
   const look = readLook(data.look)
   let pending
   $('shop-balance').hidden = freeOnly
-  $('shop-balance').textContent = count(balance.left) + ' Earned tokens available'
-  $('shop-rates').hidden = freeOnly
+  $('shop-balance').textContent = data.earned_tokens ? count(balance.left) + ' Contributor Tokens available' : 'Token balance unavailable'
+  $('shop-rates').hidden = freeOnly || !data.earned_tokens
+  const start = balance.rate_since && new Date(balance.rate_since).toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
+  $('shop-rates').textContent = start
+    ? 'From ' + start + ' (UTC), 10 contributed tokens earn 1 coupon, or 1.5 with Fable or Astra. Earlier coupons keep their value.'
+    : 'Each contributed token earns 1 coupon, or 1.5 with Fable or Astra.'
   $('shop-upload').hidden = freeOnly
   $('shop-title').textContent = freeOnly ? 'Choose your look' : 'Avatar shop'
 
@@ -58,7 +62,7 @@ export function drawShop(data, freeOnly, saved) {
     const selected = pending, tokenKey = selected.kind + ':' + selected.key
     const price = selected.price && !balance.owned.includes(tokenKey) ? selected.price : 0
     action.disabled = price > balance.left
-    action.textContent = price ? 'Buy and use ' + selected.name + ' for ' + count(price) + ' tokens' : 'Use ' + selected.name
+    action.textContent = price ? 'Redeem ' + count(price) + ' tokens for ' + selected.name : 'Use ' + selected.name
     action.onclick = async () => {
       action.disabled = true
       try {

@@ -13,7 +13,7 @@ const ago = at => {
 const MODELS = { fable: 'Claude Fable', sonnet: 'Claude Sonnet', opus: 'Claude Opus', haiku: 'Claude Haiku' }
 
 function card(machine) {
-  const box = make('section', 'rounded border border-line p-4'), busy = machine.sessions?.length > 0
+  const box = make('section', 'site-card p-4'), busy = machine.sessions?.length > 0
   const head = make('div', 'flex flex-wrap items-baseline gap-x-3')
   head.append(make('h2', 'font-serif text-2xl', machine.place || 'Machine'),
     make('span', 'text-sm ' + (busy ? 'text-amber' : 'text-muted'), !machine.reachable ? 'not reachable' : busy ? 'working' : 'idle'),

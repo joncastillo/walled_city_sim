@@ -3,14 +3,14 @@ import { archive as archivedBoard } from '../tools/workflow/board/history'
 import ledger from 'virtual:checklist'
 import earlierScores from './scores.json'
 import earlierGenerations from './scoring.json'
-import { edition, pickEdition } from './editions'
+import { edition } from './editions'
 import { renderUsage } from './usage'
 import { developerNotes } from './developer-notes'
 import { mountDaily } from './daily'
 import reading from './reading.json'
 import { photos } from './references'
 import { logs as earlierLogs } from './objects'
-import { renderScoring } from './scoring'
+import { prepareStudyArchive, renderScoring } from './scoring'
 import reviews from './reviews.json'
 
 const get = id => document.getElementById(id)
@@ -21,7 +21,6 @@ const checklist = edition
 const scores = edition ? {} : earlierScores
 const generations = edition ? {} : earlierGenerations
 const logs = edition ? [] : earlierLogs
-pickEdition(get('edition-select'))
 function scorecard(key, fallback) {
   const result = fallback || scores[key]
   const card = document.createElement('div')
@@ -112,15 +111,17 @@ if (edition) {
   // Hide the earlier articles, day views and release list.
   for (const child of document.querySelector('[data-panel="timeline"]').children) if (!['updates','daily','tracker'].includes(child.id)) child.style.display = 'none'
 }
-mountBoard(get('daily'), {
-  scene:edition?.id || 'north-block', enlarge,
-  async fallback() {
-    const base = import.meta.env.DEV ? '/progress/data/studies/' : '/progress/studies/'
-    const url = base + 'studies' + (edition ? '-' + edition.id : '') + '.json'
-    const rows = await fetch(url).then(r => r.json()).catch(() => [])
-    return archivedBoard(checklist,rows)
-  }
-})
+function mountLegacyBoard() {
+  return mountBoard(get('daily'), {
+    scene: edition?.id || 'north-block', enlarge,
+    async fallback() {
+      const base = import.meta.env.DEV ? '/progress/data/studies/' : '/progress/studies/'
+      const url = base + 'studies' + (edition ? '-' + edition.id : '') + '.json'
+      const rows = await fetch(url).then(r => r.json()).catch(() => [])
+      return archivedBoard(checklist, rows)
+    },
+  })
+}
 const captures = []
 get('updates').hidden = paths.length === 0
 for (const path of paths) {
@@ -338,10 +339,17 @@ function byDay(builds) {
 }
 const shown = 8
 const showDeveloperNotes = developerNotes(dateLabel)
+prepareStudyArchive(enlarge)
+const scoreArchive = get('score-disclosure')
+scoreArchive.ontoggle = () => {
+  if (!scoreArchive.open) return
+  scoreArchive.ontoggle = null
+  renderScoring({ checklist, scores, logs, captures, generations }, scorecard, enlarge)
+}
 const oldNoteDates = new Map([['references', '2026-12-17'], ['textures', '2026-12-18']])
 const oldNoteTabs = new Map([['photos', '2026-12-17'], ['textures', '2026-12-18'], ['reconstruction', '2026-12-27']])
 
-function archive(builds) {
+function archive(builds, showBoard) {
   const entries = byDay(builds)
   let compare = false
   for (const [i, entry] of entries.entries()) {
@@ -357,12 +365,10 @@ function archive(builds) {
     const oldNote = oldNoteTabs.get(tab)
     const panel = oldNote ? 'developer-notes' : ['developer-notes', 'usage', 'scoring'].includes(tab) ? tab : 'timeline'
     const isNotes = panel === 'developer-notes'
-    const hasSidebar = isNotes || !edition
+    const hasSidebar = !isNotes && !edition
     const sidebar = get('log-sidebar')
     sidebar.hidden = !hasSidebar
     sidebar.parentElement.classList.toggle('lg:grid', hasSidebar)
-    get('timeline-navigation').hidden = isNotes
-    get('developer-note-navigation').hidden = !isNotes
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     for (const section of document.querySelectorAll('[data-panel]'))
@@ -370,13 +376,11 @@ function archive(builds) {
     for (const a of document.querySelectorAll('#tabs a'))
       current(a, a.hash === '#' + panel)
     if (isNotes) showDeveloperNotes(oldNote || oldNoteDates.get(id) || id)
+    if (panel === 'timeline' || panel === 'scoring') showBoard?.()
     for (const [i, a] of [...get('chapters').children].entries())
       current(a, panel === 'timeline' && i === index)
     get('selected').textContent = (panel === 'timeline' && entry ? entry.title : 'Choose a day') + ' +'
     menu(false)
-    if (panel === 'scoring' && !get('score-totals').childElementCount) {
-      renderScoring({ checklist, scores, logs, captures, generations }, scorecard, enlarge)
-    }
     if (panel !== 'timeline' || !entry) return
     const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]
     const earlier = entries.slice(index + 1).find(e => e.views[view])
@@ -447,10 +451,14 @@ async function load() {
     gallery(timeline)
     get('loading').hidden = true
   } else get('loading').textContent = 'Archive unavailable. Milestones are still available.'
-  archive(edition ? [] : timeline)
-  // The tracker replaces the older snapshot board when its data is published.
-  await mountDaily(usage.days, enlarge)
-  get('daily').hidden = Boolean(get('tracker').childElementCount)
+  let board
+  archive(edition ? [] : timeline, () => {
+    board ??= mountDaily(usage.days, enlarge).catch(() => {}).then(() => {
+      const hasTracker = Boolean(get('tracker').childElementCount)
+      get('daily').hidden = hasTracker
+      if (!hasTracker) return mountLegacyBoard()
+    }).catch(() => { get('daily').textContent = 'Daily progress is unavailable.' })
+  })
 }
 load().catch(() => {
   get('loading').textContent = 'Archive unavailable. Milestones are still available.'

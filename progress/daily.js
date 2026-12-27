@@ -103,8 +103,7 @@ function showDay(panel, date, day, usage, enlarge) {
 }
 
 function scoringCard(update, date, reference, enlarge) {
-  const item = el('article', 'min-w-0 rounded-lg border border-line bg-panel p-3')
-  item.append(el('h3', 'text-base font-semibold', update.title))
+  const item = el('div', 'mt-3')
   if (update.img) {
     const caption = update.at ? 'Render from ' + title(date) : 'Render used for this score'
     item.append(figure(update, caption, enlarge, false))
@@ -133,41 +132,70 @@ function scoringCard(update, date, reference, enlarge) {
 
 function scores(board, enlarge) {
   const box = get('daily-scoring'), references = new Map()
-  const select = el('select', 'rounded border border-line bg-panel px-3 py-2 text-sm')
-  const picker = el('label', 'mt-3 flex flex-wrap items-center gap-3 text-sm', 'Update date (UTC)')
-  picker.append(select)
-  const results = el('div', 'mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3')
+  const picker = el('div', 'site-card md:sticky md:top-20')
+  const dates = el('nav', 'log-date-list')
+  dates.setAttribute('aria-label', 'Scoring dates')
+  picker.append(el('h3', 'eyebrow px-4 pt-4', 'Scoring dates'), dates)
+  const results = el('div', 'grid gap-2')
+  const selected = el('p', 'eyebrow mb-2')
+  selected.setAttribute('aria-live', 'polite')
   const more = el('button', 'ghost mt-3', 'Load more updates')
-  const pageSize = 50
-  let shown = pageSize
-  const days = Object.entries(board.days).filter(([date, day]) => day.scoring?.length || day.shots.length || board.scores.some(score => score.date === date))
-  for (const [date] of days.sort(([a], [b]) => b.localeCompare(a))) select.add(new Option(title(date), date))
-  const stamp = board.generated ? 'Snapshot updated ' + new Date(board.generated).toUTCString() + '.' : ''
+  const pageSize = 12
+  const days = Object.keys(board.days).filter(date => {
+    const day = board.days[date]
+    return day.scoring?.length || day.shots.length || board.scores.some(score => score.date === date)
+  }).sort().reverse()
+  let shown = pageSize, date = days[0]
+  const layout = el('div', 'mt-4 grid items-start gap-4 md:grid-cols-[11rem_minmax(0,1fr)]')
+  const content = el('div', 'min-w-0')
+  content.append(selected, results, more)
+  layout.append(picker, content)
   box.replaceChildren(el('h2', 'font-serif text-2xl', 'Scoring by date'),
-    el('p', 'text-sm', 'See the renders from the selected day and the latest recorded score and status for each item. ' + stamp),
-    picker, results, more)
+    el('p', 'text-sm', 'Choose a date and open a result to see its render and score.'), layout)
   if (!days.length) {
-    picker.hidden = true
-    more.hidden = true
-    results.append(el('p', 'text-sm', 'No dated scoring updates are available.'))
+    layout.hidden = true
+    box.append(el('p', 'text-sm', 'No dated scoring updates are available.'))
     return
   }
-  function render() {
-    const date = select.value, day = board.days[date]
-    const updates = day.scoring || (day.shots.length ? day.shots : board.scores.filter(score => score.date === date))
-    results.replaceChildren(...updates.slice(0, shown).map(update => {
-      const ref = update.reference
-      return scoringCard(update, date, ref && references.get(ref.scene + '/' + ref.id), enlarge)
+  for (const day of days) {
+    const button = el('button', '', title(day))
+    button.type = 'button'
+    button.dataset.date = day
+    button.onclick = () => { date = day; shown = pageSize; render() }
+    dates.append(button)
+  }
+
+  async function showUpdate(update, day, details) {
+    const ref = update.reference
+    if (ref?.scene && !references.has(ref.scene)) references.set(ref.scene, publicStudies(ref.scene))
+    const studies = ref?.scene ? await references.get(ref.scene) : null
+    const reference = studies?.find(study => study.id === ref.id)
+    details.append(scoringCard(update, day, reference, enlarge))
+  }
+
+  function render(append = false) {
+    selected.textContent = title(date)
+    for (const button of dates.children) {
+      if (button.dataset.date === date) button.setAttribute('aria-current', 'date')
+      else button.removeAttribute('aria-current')
+    }
+    const activityDate = date, day = board.days[activityDate]
+    const updates = day.scoring || (day.shots.length ? day.shots : board.scores.filter(score => score.date === activityDate))
+    if (!append) results.replaceChildren()
+    results.append(...updates.slice(results.childElementCount, shown).map(update => {
+      const details = el('details', 'site-card m-0 min-w-0 px-4 py-3')
+      details.append(el('summary', 'cursor-pointer font-semibold', update.title))
+      details.ontoggle = () => {
+        if (!details.open) return
+        details.ontoggle = null
+        showUpdate(update, activityDate, details)
+      }
+      return details
     }))
     more.hidden = shown >= updates.length
   }
-  select.onchange = () => { shown = pageSize; render() }
-  more.onclick = () => { shown += pageSize; render() }
+  more.onclick = () => { shown += pageSize; render(true) }
   render()
-  const scenes = new Set(days.flatMap(([, day]) => (day.scoring || []).map(update => update.reference?.scene).filter(Boolean)))
-  Promise.all([...scenes].map(async scene => {
-    for (const study of await publicStudies(scene) || []) references.set(scene + '/' + study.id, study)
-  })).then(render)
 }
 
 export async function mountDaily(usage, enlarge) {

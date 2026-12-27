@@ -111,9 +111,6 @@
   .frame > * { @apply m-0 max-w-none border-b border-line last:border-b-0; }
   .frame > p { @apply px-4 py-3; }
 
-  /* The welcome page: painted banners over a Walled City alley, fixed behind the page and dimmed so words stay easy to read. */
-  .banners::before { content: ""; position: fixed; inset: 0; z-index: -1;
-    background: linear-gradient(#10101080, #101010d9), url("./welcome-banners.webp") center / cover no-repeat #101010; }
   /* The welcome page: the makers whose tools the project runs on, as a row of small logos. */
   .credits { @apply mt-6 flex flex-wrap items-center justify-center gap-1.5 text-xs tracking-[0.08em] text-[#777]; }
   .credits span { @apply mr-1.5; }
@@ -135,10 +132,11 @@
 
 #tabs a { @apply border-b-2 border-transparent pb-3 text-muted hover:text-ivory; }
 #tabs a[aria-current] { @apply border-amber text-ivory; }
-#chapters a, #developer-notes-nav a { @apply relative block rounded py-3 pr-3 pl-9 text-sm text-muted hover:text-ivory; }
-#chapters a::before, #developer-notes-nav a::before { content: ''; @apply absolute top-5 left-3.5 size-2 rounded-full bg-line; }
-#chapters a[aria-current], #developer-notes-nav a[aria-current] { @apply bg-panel text-ivory; }
-#chapters a[aria-current]::before, #developer-notes-nav a[aria-current]::before { @apply bg-amber; }
+.log-date-list { @apply max-h-40 overflow-y-auto overscroll-contain px-2 pb-2 md:max-h-[calc(100dvh-9rem)]; }
+#chapters a, .log-date-list :is(a, button) { @apply relative block w-full rounded py-3 pr-3 pl-9 text-left text-sm text-muted hover:text-ivory; }
+#chapters a::before, .log-date-list :is(a, button)::before { content: ''; @apply absolute top-5 left-3.5 size-2 rounded-full bg-line; }
+#chapters a[aria-current], .log-date-list [aria-current] { @apply bg-panel text-ivory; }
+#chapters a[aria-current]::before, .log-date-list [aria-current]::before { @apply bg-amber; }
 #strip button { @apply text-left text-sm text-muted hover:text-ivory; }
 #strip img { @apply mb-2 aspect-[8/5] w-full rounded object-cover; }
 #strip button[aria-current] { @apply text-amber; }

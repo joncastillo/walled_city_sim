@@ -96,7 +96,6 @@ function dayChart(days) {
 }
 
 export function renderUsage(data) {
-  get('edition').textContent = data.commits + ' commits'
   get('stamp').textContent = 'Recorded through ' + new Date(data.recorded).toUTCString()
   const sum = { tokens: 0, usd: 0, unpriced: 0 }
   const models = Object.entries(data.models).sort((a, b) => b[1].usd - a[1].usd)
@@ -118,4 +117,13 @@ export function renderUsage(data) {
       money(d.providers.anthropic), money(d), money(running)]
   })
   for (const day of totals.reverse()) row('days', day)
+}
+
+const view = get('usage-view')
+view.onclick = () => {
+  const tables = get('usage-tables'), showTables = tables.hidden
+  tables.hidden = !showTables
+  get('usage-graph').hidden = showTables
+  view.textContent = showTables ? 'Show usage chart' : 'Show usage tables'
+  view.setAttribute('aria-expanded', String(showTables))
 }

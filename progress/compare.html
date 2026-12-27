@@ -11,7 +11,7 @@
       .cmp img { width: 100%; height: auto; display: block; background: #000; }
       .cmp figure { margin: 0; }
       .cmp figcaption { font-size: .75rem; opacity: .75; margin-top: .25rem; }
-      .grid3 { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+      .grid3 { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
       .grid6 { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
       .cmp table { border-collapse: collapse; font-size: .85rem; }
       .cmp td, .cmp th { border: 1px solid #2a3633; padding: .25rem .5rem; text-align: left; vertical-align: top; }
@@ -32,13 +32,13 @@
       @media(max-width:560px) { .matched {display:flex;overflow-x:auto;scroll-snap-type:x mandatory} .matched figure {min-width:85%;scroll-snap-align:start} }
     </style>
   </head>
-  <body class="bg-ink text-ivory antialiased">
+  <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header></header>
     <script type="module" src="./site-header.js"></script>
-    <main class="cmp mx-auto max-w-[1480px] px-4 pt-6 pb-16 sm:px-8">
+    <main class="site-panel cmp max-w-[1480px] px-3 pt-6 pb-12 sm:px-8">
       <div class="eyebrow">Texture comparison</div>
       <h1 id="title">Sonnet, Fable and Astra</h1>
-      <div id="root">Loading...</div>
+      <div id="root" class="site-card mt-5 p-3 sm:p-5">Loading...</div>
     </main>
     <script type="module" src="./compare.js"></script>
     <script type="module" src="./side-panel.js"></script>
