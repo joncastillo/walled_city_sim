@@ -25,7 +25,7 @@ type Corner = { at: Point, crack: boolean }
 export function brokenPlate(wide: number, long: number, high: number, seed: number, undercut = 0) {
   const r = random(seed)
   // Room inside the given size for the leaning faces and the silt.
-  const margin = Math.min(.034, high * .6)
+  const margin = Math.min(.028, high * .5)
   const w = wide / 2 - margin, d = long / 2 - margin
   const gone = Math.floor(r() * 4)
   const outline: Corner[] = []
@@ -59,19 +59,22 @@ export function brokenPlate(wide: number, long: number, high: number, seed: numb
     fragments.splice(0, 1, ...split(big, from, [-sz * Math.SQRT1_2, sx * Math.SQRT1_2], gap * .8))
   }
 
-  // Concrete parts round its stones. One warp of the plan bends every line, so the two sides of a crack still fit.
-  const warp = (x: number, z: number): Point => [
-    x + (noise(x * 19 + seed, z * 19) - .5) * .022 + (noise(x * 61, z * 61 + seed) - .5) * .008,
-    z + (noise(x * 19, z * 19 + seed + 7) - .5) * .022 + (noise(x * 61 + seed, z * 61 + 3) - .5) * .008,
-  ]
   const parts: T.BufferGeometry[] = []
   fragments.forEach((fragment, n) => {
     // The first piece keeps its height; the others have dropped, and each leans a little.
     const settle = n ? high * (.1 + r() * .25) : 0
     const tip: Point = [(r() - .5) * high * .4, undercut && !n ? high * .24 : (r() - .5) * high * .4]
-    parts.push(...fragmentOf(fragment, high - settle, tip, seed + n * 13, undercut, warp))
+    parts.push(...fragmentOf(fragment, high - settle, tip, seed + n * 13, undercut))
   })
-  return mergeGeometries(parts)!
+  const out = mergeGeometries(parts)!
+  // Concrete parts round its stones. One warp of the plan bends every line, so the two sides of a crack still fit.
+  const p = out.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i)
+    p.setX(i, x + (noise(x * 19 + seed, z * 19) - .5) * .022 + (noise(x * 61, z * 61 + seed) - .5) * .008)
+    p.setZ(i, z + (noise(x * 19, z * 19 + seed + 7) - .5) * .022 + (noise(x * 61 + seed, z * 61 + 3) - .5) * .008)
+  }
+  return out
 }
 
 function middle(shape: Corner[]): Point {
@@ -105,7 +108,7 @@ function split(shape: Corner[], from: Point, way: Point, gap: number): Corner[][
 type Vertex = { x: number, y: number, z: number, u: number, v: number, c: [number, number, number] }
 
 // One fragment: its top, its broken sides and the silt against them.
-function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, undercut: number, warp: (x: number, z: number) => Point) {
+function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, undercut: number) {
   // Points this far apart round the rim and across the top. Things laid on a slab read its height from them.
   const step = lightGraphics ? .03 : .013
   const [mx, mz] = middle(shape)
@@ -139,6 +142,7 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
   const bite = rim.map(p => .003 + noise(p.s * 38 + seed, 1) * .006 + smooth(noise(p.s * 11, seed), .55, .75) * .018)
   const lip = rim.map((p, i) => ({ x: p.x - p.nx * bite[i], z: p.z - p.nz * bite[i] }))
 
+  const rings = Math.max(3, Math.ceil(half / step))
   const top = (x: number, z: number, edge: number): Vertex => {
     const flaked = bare(x, z, edge)
     const worn = (fbm(x * 6 + seed, z * 6) - .5) * .004 + (noise(x * 34, z * 34 + seed) - .5) * .0022
@@ -156,27 +160,27 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
     const brown = Math.min(1, dirt + stain)
     return { x, y, z, u: x / SPAN * (seed % 2 ? -1 : 1) + .5, v: .27 + (z / SPAN + .5) * .72, c: [shade, shade * (1 - .07 * brown), shade * (1 - .17 * brown)] }
   }
-  // The top is filled with small even triangles from the lip inward. Rings drawn towards the middle folded over one
-  // another wherever a corner of the outline turned back. It is filled after the warp, which would otherwise turn
-  // the thinnest triangles over.
-  const head = lip.map(p => top(p.x, p.z, 0))
-  const edgeAt = lip.map(p => warp(p.x, p.z))
-  const { points, triangles } = fill(edgeAt, step)
-  const vertices = points.map(([x, z], i) => i < lip.length ? { ...head[i], x, z }
-    : top(x, z, Math.sqrt(edgeAt.reduce((d, p) => Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2), 9))))
-  const upper = mesh(vertices, triangles.flat(), false)
+  const loops: Vertex[][] = []
+  for (let k = 0; k <= rings; k++) {
+    const t = k / rings
+    loops.push(lip.map(p => {
+      const x = mx + (p.x - mx) * t, z = mz + (p.z - mz) * t
+      return top(x, z, Math.hypot(p.x - x, p.z - z))
+    }))
+  }
+  const upper = build(loops, false)
 
   // The broken face. `u` runs from 0 at the foot to 1 at the lip.
   const face = (i: number, u: number): Vertex => {
-    const p = rim[i], lipAt = head[i], y = T.MathUtils.lerp(-.008, lipAt.y, u)
+    const p = rim[i], head = loops[rings][i], y = T.MathUtils.lerp(-.008, head.y, u)
     // Stones stand proud of the break and leave hollows beside them.
     const rough = (cells(p.s / .024 + seed, y / .017) * .011 + (noise(p.s * 90, y * 130 + seed) - .5) * .004) * (p.crack ? .4 : 1)
-    const lean = p.crack ? 0 : high * (.35 + .6 * noise(p.s * 7 + seed, 2))
+    const lean = p.crack ? 0 : high * (.2 + .5 * noise(p.s * 7 + seed, 2))
     const hollow = undercut && p.nz > .55 ? undercut * smooth(p.nz, .55, .85) : 0
     const below = 1 - smooth(u, .1, .8)
     const offset = u >= 1 ? -bite[i] : u > .8 ? -bite[i] * .3 + rough * .4 : rough + (hollow ? -hollow * below : lean * (1 - u / .8))
     // A thin pale skin over darker stone and mortar, black with silt at the foot.
-    const shade = u >= 1 ? lipAt.c[0] : (u > .8 ? .78 + .5 * smooth(noise(p.s * 14 + seed, 7), .3, .7) : .55 + .55 * smooth(u, .05, .55)) * (.8 + .4 * noise(p.s * 45, y * 90 + seed))
+    const shade = u >= 1 ? head.c[0] : (u > .8 ? .78 + .5 * smooth(noise(p.s * 14 + seed, 7), .3, .7) : .55 + .55 * smooth(u, .05, .55)) * (.8 + .4 * noise(p.s * 45, y * 90 + seed))
     const silt = 1 - smooth(u, .08, .45)
     return {
       x: p.x + p.nx * offset, y, z: p.z + p.nz * offset,
@@ -189,7 +193,7 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
   // Silt and grit banked against the outer sides, thick in places and gone in others.
   const bank = (i: number, far: number): Vertex => {
     const p = rim[i], rise = .001 + .011 * noise(p.s * 13 + seed, 4)
-    const foot = face(i, T.MathUtils.clamp((rise + .008) / (head[i].y + .008), 0, .7))
+    const foot = face(i, T.MathUtils.clamp((rise + .008) / (loops[rings][i].y + .008), 0, .7))
     const out = far * (.006 + .022 * noise(p.s * 9, seed + 2) ** 2)
     const x = foot.x + p.nx * (out - .002), z = foot.z + p.nz * (out - .002)
     const shade = .2 + .25 * noise(x * 90, z * 90)
@@ -197,14 +201,6 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
   }
   const banked = [0, .45, 1].map(far => rim.map((_, i) => bank(i, far)))
   const silt = build(banked, true, i => !rim[i].crack && !rim[(i + 1) % rim.length].crack && !(undercut && rim[i].nz > .55))
-
-  for (const geo of [sides, silt]) {
-    const p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const [x, z] = warp(p.getX(i), p.getZ(i))
-      p.setXYZ(i, x, p.getY(i), z)
-    }
-  }
 
   // Where the skin is gone the picture of the broken stone shows.
   layStones(upper, (x, z, deep) => bare(x, z, 1) > .5 || deep > .0042, level)
@@ -237,16 +233,12 @@ function layStones(geo: T.BufferGeometry, keep?: (x: number, z: number, deep: nu
 // Joins rows of points round a fragment, the first row the innermost or highest. `hard` gives every triangle its
 // own normal, so that a break reads as little flat planes.
 function build(loops: Vertex[][], hard: boolean, keep: (i: number) => boolean = () => true) {
-  const n = loops[0].length, index: number[] = []
+  const all = loops.flat(), n = loops[0].length, index: number[] = []
   for (let k = 0; k < loops.length - 1; k++) for (let i = 0; i < n; i++) {
     if (!keep(i)) continue
     const a = k * n + i, b = k * n + (i + 1) % n
     index.push(a, b, a + n, b, b + n, a + n)
   }
-  return mesh(loops.flat(), index, hard)
-}
-
-function mesh(all: Vertex[], index: number[], hard: boolean) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(all.flatMap(p => [p.x, p.y, p.z]), 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(all.flatMap(p => [p.u, p.v]), 2))
@@ -256,84 +248,6 @@ function mesh(all: Vertex[], index: number[], hard: boolean) {
   const out = geo.toNonIndexed()
   if (hard) out.computeVertexNormals()
   return out
-}
-
-type Triangle = [number, number, number]
-
-// Fills an outline with small even triangles: points spaced about `step` apart are dropped into it one at a time.
-// The outline's own points come first.
-function fill(outline: Point[], step: number) {
-  const points = outline.slice()
-  const turn = (a: Point, b: Point, c: Point) => (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1])
-  // Every triangle faces upward.
-  const facing = (a: number, b: number, c: number): Triangle => turn(points[a], points[b], points[c]) < 0 ? [a, c, b] : [a, b, c]
-  const triangles: Triangle[] = [], edges = new Map<number, number[]>(), doubtful: [number, number][] = []
-  const keyOf = (a: number, b: number) => Math.min(a, b) * 65536 + Math.max(a, b)
-  const sides = ([a, b, c]: Triangle): [number, number][] => [[a, b], [b, c], [c, a]]
-  // Puts a triangle in place of triangle `n`, keeping the list of who shares each edge.
-  const set = (n: number, t: Triangle) => {
-    if (triangles[n]) for (const [a, b] of sides(triangles[n])) {
-      const at = edges.get(keyOf(a, b))!
-      at.splice(at.indexOf(n), 1)
-    }
-    triangles[n] = t
-    for (const [a, b] of sides(t)) {
-      const key = keyOf(a, b), at = edges.get(key)
-      if (at) at.push(n); else edges.set(key, [n])
-      doubtful.push([a, b])
-    }
-  }
-  const angle = (at: number, a: number, b: number) => {
-    const ux = points[a][0] - points[at][0], uz = points[a][1] - points[at][1], vx = points[b][0] - points[at][0], vz = points[b][1] - points[at][1]
-    return Math.atan2(Math.abs(ux * vz - uz * vx), ux * vx + uz * vz)
-  }
-  // Swaps the diagonal of any two triangles that would be less thin the other way.
-  const settle = () => {
-    for (let left = 2000; doubtful.length && left; left--) {
-      const [a, b] = doubtful.pop()!, at = edges.get(keyOf(a, b))
-      if (at?.length !== 2) continue
-      const [m, n] = at
-      const c = triangles[m].find(p => p !== a && p !== b)!, d = triangles[n].find(p => p !== a && p !== b)!
-      if (angle(c, a, b) + angle(d, a, b) <= Math.PI + 1e-4 || turn(points[c], points[d], points[a]) * turn(points[c], points[d], points[b]) >= 0) continue
-      set(m, facing(c, d, a)); set(n, facing(c, d, b))
-    }
-    doubtful.length = 0
-  }
-  for (const [a, b, c] of T.ShapeUtils.triangulateShape(outline.map(([x, z]) => new T.Vector2(x, z)), [])) set(triangles.length, facing(a, b, c))
-  settle()
-
-  const inside = (t: Triangle, p: Point) => sides(t).every(([a, b]) => turn(points[a], points[b], p) >= 0)
-  const clear = ([x, z]: Point) => {
-    let within = false
-    for (let i = 0; i < outline.length; i++) {
-      const a = outline[i], b = outline[(i + 1) % outline.length]
-      if ((a[1] > z) !== (b[1] > z) && x < a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0])) within = !within
-      if ((a[0] - x) ** 2 + (a[1] - z) ** 2 < (step * .65) ** 2) return false
-    }
-    return within
-  }
-  const box = new T.Box2().setFromPoints(outline.map(([x, z]) => new T.Vector2(x, z)))
-  let last = 0
-  for (let row = 0, z = box.min.y + step / 2; z < box.max.y; row++, z += step * .87) {
-    for (let k = 0, x = box.min.x + (row % 2 ? step : step / 2); x < box.max.x; k++, x += step) {
-      const p: Point = [x + (noise(k * 3.7 + .5, row * 5.3) - .5) * step * .4, z + (noise(k * 6.1, row * 2.9 + .5) - .5) * step * .4]
-      if (!clear(p)) continue
-      // The last triangle used or one near it usually holds the next point.
-      let n = -1
-      for (let back = 0; back < triangles.length && n < 0; back++) {
-        const m = (last - back + triangles.length) % triangles.length
-        if (inside(triangles[m], p)) n = m
-      }
-      if (n < 0) continue
-      const [a, b, c] = triangles[n], at = points.push(p) - 1
-      set(n, facing(a, b, at))
-      set(triangles.length, facing(b, c, at))
-      set(triangles.length, facing(c, a, at))
-      last = triangles.length - 1
-      settle()
-    }
-  }
-  return { points, triangles }
 }
 
 // How far into the nearest of a scatter of points, one to each unit square: flat facets that meet in ridges.
@@ -365,59 +279,6 @@ export function shard(w: number, h: number, d: number, seed: number, material: T
     uv.push((flat || az > ax ? p.getX(i) : p.getZ(i)) * 4 + seed * .31, (flat ? p.getZ(i) : p.getY(i)) * 4 + seed * .17)
   }
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  return new T.Mesh(geo, material)
-}
-
-// What the slab broke away from: crushed mortar, grit and black silt lying in the gaps and about the foot, fading
-// raggedly into the paving within `reach`. It stands a few millimetres clear of y = 0, under any standing water.
-// The pieces are those given to footprint(), with their matrices up to date.
-export function brokenBed(pieces: T.Mesh[], seed: number, material: T.Material, reach = .11) {
-  const cover = footprint(pieces), at = new T.Vector3(), foot = new Map<string, Point>()
-  const box = new T.Box2()
-  for (const piece of pieces) {
-    const p = piece.geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      at.fromBufferAttribute(p, i).applyMatrix4(piece.matrix)
-      if (at.y > .008) continue
-      foot.set(Math.round(at.x / .018) + ',' + Math.round(at.z / .018), [at.x, at.z])
-      box.expandByPoint(new T.Vector2(at.x, at.z))
-    }
-  }
-  box.expandByScalar(reach)
-  const edge = [...foot.values()], step = lightGraphics ? .03 : .014
-  const size = box.getSize(new T.Vector2())
-  const across = Math.ceil(size.x / step), along = Math.ceil(size.y / step)
-  const position: number[] = [], colour: number[] = [], uv: number[] = [], alpha: number[] = []
-  const silt = new T.Color('#a2957c'), mortar = new T.Color('#fbf4e4'), brick = new T.Color('#d09a80'), c = new T.Color()
-  for (let k = 0; k <= along; k++) for (let i = 0; i <= across; i++) {
-    const x = box.min.x + i / across * size.x, z = box.min.y + k / along * size.y
-    const under = cover.under(x, z) !== undefined
-    const d = under ? 0 : Math.sqrt(edge.reduce((d, p) => Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2), 9))
-    const far = reach * (.15 + smooth(fbm(x * 9 + seed, z * 9), .25, .75))
-    // Ragged at every scale, so that it has no drawn outline.
-    const a = 1 - smooth(d + (noise(x * 38, z * 38 + seed) - .5) * .05 + (noise(x * 90 + seed, z * 90) - .5) * .022, far * .45, far)
-    alpha.push(a)
-    const crumbs = noise(x * 75 + seed, z * 75)
-    position.push(x, .0014 + a * (.0008 + .0022 * smooth(fbm(x * 23, z * 23 + seed), .3, .7) + .0011 * crumbs), z)
-    c.copy(silt).lerp(mortar, smooth(fbm(x * 13 + 3, z * 13 + seed), .42, .68))
-    if (noise(x * 31 + seed, z * 31) > .86) c.lerp(brick, .45)
-    c.multiplyScalar(crumbs > .72 ? 1.45 : crumbs < .26 ? .5 : 1)
-    // Wet dirt packed against the foot.
-    c.multiplyScalar(.6 + .4 * smooth(d, 0, .022))
-    colour.push(c.r, c.g, c.b, a * .94)
-    uv.push(x * 4, z * 4)
-  }
-  const index: number[] = []
-  for (let k = 0; k < along; k++) for (let i = 0; i < across; i++) {
-    const a = k * (across + 1) + i, b = a + across + 1
-    for (const t of [[a, b, a + 1], [a + 1, b, b + 1]]) if (t.some(n => alpha[n] > .01)) index.push(...t)
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
-  geo.setAttribute('color', new T.Float32BufferAttribute(colour, 4))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geo.setIndex(index)
-  geo.computeVertexNormals()
   return new T.Mesh(geo, material)
 }
 
@@ -488,7 +349,7 @@ function aggregate(c: CanvasRenderingContext2D, seed: number, wide: number, top:
 function atlas() {
   return canvasMap(1024, 1024, c => {
     const r = random(417)
-    c.fillStyle = '#7c776a'; c.fillRect(0, 0, 1024, 1024)
+    c.fillStyle = '#656156'; c.fillRect(0, 0, 1024, 1024)
     const tones = ['26,24,19', '150,144,128', '84,66,44', '46,48,42']
     for (let i = 0; i < 260; i++) {
       const x = r() * 1024, y = r() * 768, far = 10 + r() * r() * 130, tone = tones[i % 4], blot = c.createRadialGradient(x, y, 0, x, y, far)
@@ -527,10 +388,10 @@ function atlas() {
 function gloss() {
   const map = canvasMap(512, 512, c => {
     const r = random(419)
-    c.fillStyle = '#e4e4e4'; c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#b0b0b0'; c.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 70; i++) {
       const x = r() * 512, y = r() * 360, far = 8 + r() * r() * 70, blot = c.createRadialGradient(x, y, 0, x, y, far)
-      blot.addColorStop(0, 'rgba(92,92,92,.9)'); blot.addColorStop(.6, 'rgba(100,100,100,.65)'); blot.addColorStop(1, 'rgba(110,110,110,0)')
+      blot.addColorStop(0, 'rgba(24,24,24,.95)'); blot.addColorStop(.6, 'rgba(30,30,30,.75)'); blot.addColorStop(1, 'rgba(40,40,40,0)')
       c.fillStyle = blot; c.fillRect(x - far, y - far, far * 2, far * 2)
     }
     c.fillStyle = '#d6d6d6'; c.fillRect(0, 384, 512, 128)
@@ -539,14 +400,13 @@ function gloss() {
   return map
 }
 
-let made: { slab: T.MeshStandardMaterial, chips: T.MeshStandardMaterial, bed: T.MeshStandardMaterial } | undefined
-// `slab` is for brokenPlate, `chips` for the fragments broken off it, `bed` for brokenBed. `sky` is what the wet surfaces mirror.
+let made: { slab: T.MeshStandardMaterial, chips: T.MeshStandardMaterial } | undefined
+// `slab` is for brokenPlate, `chips` for the fragments broken off it. `sky` is what the wet surfaces mirror.
 export function brokenConcrete(sky: T.Texture) {
   if (made) return made
   const map = atlas(), stones = canvasMap(512, 512, c => aggregate(c, 420, 512, 0, 512, 420, 26))
   return made = {
-    slab: new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.2, roughness: 1, roughnessMap: gloss(), metalness: 0, vertexColors: true, envMap: sky, envMapIntensity: .24 }),
-    chips: new T.MeshStandardMaterial({ map: stones, bumpMap: stones, bumpScale: 1.6, color: '#d6cfbe', roughness: .7, metalness: 0, flatShading: true, envMap: sky, envMapIntensity: .25 }),
-    bed: new T.MeshStandardMaterial({ map: stones, bumpMap: stones, bumpScale: 2.5, color: '#d8d2c4', roughness: .62, metalness: 0, vertexColors: true, transparent: true, depthWrite: false, envMap: sky, envMapIntensity: .2 }),
+    slab: new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: 1, roughnessMap: gloss(), metalness: .05, vertexColors: true, envMap: sky, envMapIntensity: .34 }),
+    chips: new T.MeshStandardMaterial({ map: stones, bumpMap: stones, bumpScale: 1.6, color: '#aaa394', roughness: .55, metalness: .05, flatShading: true, envMap: sky, envMapIntensity: .3 }),
   }
 }
