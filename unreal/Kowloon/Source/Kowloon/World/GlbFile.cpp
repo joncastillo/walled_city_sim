@@ -76,7 +76,14 @@ namespace
 		Look.Cutoff = Number(In, TEXT("alphaCutoff"), .5);
 		Look.ColourPicture = PictureOf(Surface, TEXT("baseColorTexture"));
 		Look.RoughPicture = PictureOf(Surface, TEXT("metallicRoughnessTexture"));
-		Look.NormalPicture = PictureOf(In, TEXT("normalTexture"));
+		const FJson Normal = Child(In, TEXT("normalTexture"));
+		Look.NormalPicture = (int32)Number(Normal, TEXT("index"), -1);
+		const float NormalStrength = Number(Normal, TEXT("scale"), 1);
+		Look.NormalScale = FVector2f(NormalStrength, NormalStrength);
+		const auto& NormalAxes = List(Child(Normal, TEXT("extras")), TEXT("scaleXY"));
+		double NormalX, NormalY;
+		if (NormalAxes.Num() == 2 && NormalAxes[0]->TryGetNumber(NormalX) && NormalAxes[1]->TryGetNumber(NormalY))
+			Look.NormalScale = FVector2f(NormalX, NormalY);
 		Look.GlowPicture = PictureOf(In, TEXT("emissiveTexture"));
 		const FJson Baked = Child(Child(In, TEXT("extras")), TEXT("light"));
 		Look.BakedPicture = (int32)Number(Baked, TEXT("index"), -1);

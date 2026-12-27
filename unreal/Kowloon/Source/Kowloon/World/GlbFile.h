@@ -20,6 +20,7 @@ struct FGlbLook
 	FLinearColor Glow = FLinearColor::Black;
 	float Roughness = 1.f;
 	float Metalness = 0.f;
+	FVector2f NormalScale = FVector2f(1.f, 1.f);
 	float Cutoff = .5f;
 	EGlbBlend Blend = EGlbBlend::Solid;
 	bool bTwoSided = false;

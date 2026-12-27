@@ -36,9 +36,15 @@ async function describe(looks: Look[], save: Save) {
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
     const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.alphaOnly ? 'alpha' : 'plain'
-    const [baseColorTexture, normalTexture, metallicRoughnessTexture, emissiveTexture] =
+    const [baseColorTexture, normalMap, metallicRoughnessTexture, emissiveTexture] =
       [await texture(look.maps.color, kind), await texture(look.maps.normal),
         await texture(look.maps.rough), await texture(look.maps.emissive)]
+    const [normalX, normalY] = look.normalScale ?? [1, 1]
+    const normalTexture = normalMap && {
+      ...normalMap,
+      ...(normalX === 1 ? {} : { scale: normalX }),
+      ...(normalX === normalY ? {} : { extras: { scaleXY: [normalX, normalY] } }),
+    }
     // glTF has no word for baked light, so it goes in the extras.
     const lightTexture = await texture(look.maps.light), light = lightTexture && { ...lightTexture, texCoord: 1, gain: look.lightGain }
     materials.push({

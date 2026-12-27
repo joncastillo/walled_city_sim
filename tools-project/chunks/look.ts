@@ -9,6 +9,7 @@ export type Look = {
   emissive: number[]
   roughness: number
   metalness: number
+  normalScale?: [number, number]
   alpha: 'OPAQUE' | 'MASK' | 'BLEND'
   cutoff: number
   doubleSided: boolean
@@ -57,6 +58,7 @@ export function lookOf(material: T.Material): Look | undefined {
     emissive: m.emissive ? m.emissive.toArray().map((v: number) => round(v * strength)) : [0, 0, 0],
     roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
     metalness: round(m.isMeshStandardMaterial ? m.metalness : 0),
+    normalScale: m.normalMap && m.normalScale ? [m.normalScale.x, m.normalScale.y] : undefined,
     // A cut-out stays a cut-out even where the game blends its edge: a blended surface casts no traced shadow.
     alpha: m.alphaTest > 0 ? 'MASK' : m.transparent ? 'BLEND' : 'OPAQUE',
     cutoff: round(m.alphaTest || .5),

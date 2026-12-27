@@ -57,6 +57,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		Surface->SetVectorParameterValue(TEXT("Glow"), bDark ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
 		Surface->SetScalarParameterValue(TEXT("Roughness"), Look.Roughness);
 		Surface->SetScalarParameterValue(TEXT("Metalness"), Look.Metalness);
+		Surface->SetVectorParameterValue(TEXT("NormalScale"), FLinearColor(Look.NormalScale.X, Look.NormalScale.Y, 1.f));
 		Surface->SetScalarParameterValue(TEXT("Cutoff"), Look.Cutoff);
 		// Only a lit lamp shows its own colour whatever the light. The web game draws other things that way too, with
 		// their shading painted on; under traced light they would glow, so here they are lit like any surface.

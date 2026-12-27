@@ -2,13 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
-import { lightPlacing, lookOf, placing } from './look.ts'
+import { lightPlacing, lookKey, lookOf, placing } from './look.ts'
 import { greyShade, opacityPicture } from './pictures.ts'
 import { lightsOf, rainOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
 
 const whole = (geometry, matrix = new T.Matrix4()) => ({ geometry, matrix, start: 0, count: geometry.index.count })
+
+test('materials sharing a normal map keep different strengths in separate groups', () => {
+  const normalMap = new T.Texture()
+  const soft = lookOf(new T.MeshStandardMaterial({ normalMap, normalScale: new T.Vector2(.4, .4) }))
+  const directional = lookOf(new T.MeshStandardMaterial({ normalMap, normalScale: new T.Vector2(0, -.25) }))
+  assert.deepEqual(soft.normalScale, [.4, .4])
+  assert.deepEqual(directional.normalScale, [0, -.25])
+  assert.notEqual(lookKey(soft, () => 1), lookKey(directional, () => 1))
+  assert.equal(lookOf(new T.MeshStandardMaterial()).normalScale, undefined)
+})
 
 test('pieces are joined in world metres and share corners', () => {
   const plane = new T.PlaneGeometry(2, 2), moved = new T.Matrix4().makeTranslation(10, 0, 0)

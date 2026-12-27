@@ -6,6 +6,7 @@ Run it again after changing it; it replaces the old ones:
 A chunk's look sets these by name (see Source/Kowloon/World/Surfaces.cpp):
     Tint, Glow                     colours; Tint's fourth number is the opacity
     Roughness, Metalness, Cutoff   numbers
+    NormalScale                    X and Y strength for the normal picture
     Unlit                          1 shows the colour as it is, whatever the light
     ColourPicture, GlowPicture, NormalPicture, RoughPicture   with HasColourPicture and so on set to 1
     BakedPicture, HasBakedPicture, BakedGain   optional diffuse lighting from the web scene, using UV1
@@ -115,7 +116,11 @@ def surface(name, blend, two_sided):
     # glTF's normal pictures count green upwards and Unreal's downwards.
     turned = join(unreal.MaterialExpressionMultiply, normal_picture,
                   node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(1, -1, 1, 1)), a_pin='RGB')
-    output(where_pictured(turned, '', number('HasNormalPicture', 0.0), flat), '', P.MP_NORMAL)
+    scale = colour('NormalScale', unreal.LinearColor(1, 1, 1, 1))
+    scaled = join(unreal.MaterialExpressionMultiply, turned, scale, b_pin='RGB')
+    normal = node(unreal.MaterialExpressionNormalize)
+    wire(scaled, '', normal, '')
+    output(where_pictured(normal, '', number('HasNormalPicture', 0.0), flat), '', P.MP_NORMAL)
 
     if blend == unreal.BlendMode.BLEND_TRANSLUCENT:
         material.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
