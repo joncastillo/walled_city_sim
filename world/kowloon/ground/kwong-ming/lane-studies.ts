@@ -40,61 +40,113 @@ function sheet(o: T.Group, map: T.Texture, w: number, h: number, x: number, y: n
   o.add(m)
 }
 
+// Soft brown or pale blotches inside one rectangle of a canvas.
+function blotches(c: CanvasRenderingContext2D, n: number, tone: string, a: number, y: number, h: number, r: () => number) {
+  for (let i = 0; i < n; i++) {
+    const x = r() * 384, at = y + r() * h, R = 14 + r() * 60, g = c.createRadialGradient(x, at, 0, x, at, R)
+    g.addColorStop(0, 'rgba(' + tone + ',' + a + ')'); g.addColorStop(1, 'rgba(' + tone + ',0)')
+    c.fillStyle = g; c.fillRect(x - R, at - R, R * 2, R * 2)
+  }
+}
+
+// The red card a dealer gives away, 27 by 50 cm drawn 384 by 720. The pad covers all below the greeting.
+function calendarCard(c: CanvasRenderingContext2D) {
+  const q = random(62)
+  c.textAlign = 'center'
+  c.fillStyle = '#861711'; c.fillRect(0, 0, 384, 720)
+  c.strokeStyle = '#d9b660'; c.lineWidth = 3; c.strokeRect(5, 5, 374, 710)
+  c.lineWidth = 1; c.strokeRect(10, 10, 364, 700)
+  ;[...'\u{65b0}\u{8208}\u{696d}'].forEach((t, i) => ink(c, t, 90 + i * 102, 82, 90, q, '#f2d887', 5, .035))
+  c.fillStyle = '#ecd08a'; c.font = 'bold 19px ' + han
+  c.fillText('\u{ff08}\u{7c73}\u{7ce7}\u{96dc}\u{8ca8}\u{6279}\u{767c}\u{ff09}', 192, 146)
+  c.font = '18px ' + han
+  c.fillText('\u{5149}\u{660e}\u{8857}\u{5341}\u{4e09}\u{865f}\u{5730}\u{4e0b}  \u{96fb}\u{8a71}3-827416', 192, 177)
+  c.fillRect(24, 190, 336, 2)
+  c.font = 'bold 25px ' + han; c.fillText('\u{606d} \u{559c} \u{767c} \u{8ca1}', 192, 220)
+  // Gold rubbed thin, a faded patch, then flour from the workshop and fly specks.
+  blotches(c, 22, '190,120,90', .14, 0, 230, q)
+  blotches(c, 18, '30,6,4', .2, 0, 230, q)
+  speckle(c, 384, 230, 500, 65, 'rgba(134,23,17,.75)')
+  speckle(c, 384, 230, 700, 66, 'rgba(226,218,196,.22)')
+  speckle(c, 384, 230, 45, 67, 'rgba(24,12,6,.7)')
+}
+
+// The day's page, in the card's own coordinates from y = 226. Green for a weekday. The lunar date and the two
+// solar terms are those of March 1989.
+function calendarPage(c: CanvasRenderingContext2D) {
+  const q = random(63), green = '#17492a'
+  c.textAlign = 'center'
+  c.fillStyle = '#c4bda1'; c.fillRect(0, 226, 384, 494)
+  c.fillStyle = green
+  c.font = 'bold 30px ' + han; c.fillText('\u{4e09}\u{6708}', 56, 284)
+  c.font = 'bold 34px Arial'; c.fillText('MARCH', 196, 284)
+  c.font = '32px "Times New Roman"'; c.fillText('1989', 320, 284)
+  c.fillRect(22, 296, 340, 2)
+  c.font = 'bold 19px ' + han; c.fillText('\u{6b72}\u{6b21}\u{5df1}\u{5df3}\u{5e74}', 192, 320)
+  c.font = 'bold 390px "Times New Roman"'; c.fillText('10', 190, 582, 264)
+  // Down the margins: the term just past and the next one.
+  c.font = 'bold 20px ' + han
+  for (const [x, text] of [[30, '\u{9a5a}\u{87c4}\u{4e09}\u{6708}\u{4e94}\u{65e5}'], [354, '\u{6625}\u{5206}\u{4e09}\u{6708}\u{5eff}\u{65e5}']] as const)
+    [...text].forEach((t, i) => c.fillText(t, x, 364 + i * 34 + (i > 1 ? 10 : 0)))
+  c.fillRect(22, 596, 340, 50)
+  c.fillStyle = '#d8d3bc'; c.font = 'bold 34px Arial'; c.fillText('FRIDAY', 112, 634, 150)
+  c.font = 'bold 34px ' + han; c.fillText('\u{661f}\u{671f}\u{4e94}', 272, 633)
+  c.fillStyle = green; c.font = 'bold 44px ' + han; c.fillText('\u{521d}\u{4e09}\u{65e5}', 192, 694)
+  c.font = 'bold 19px ' + han; c.fillText('\u{8fb2}\u{66c6}', 62, 686); c.fillText('\u{4e8c}\u{6708}\u{5c0f}', 322, 686)
+  // Thin cheap paper: yellowed in patches, creased, thumbed grey at the lower corner that gets torn.
+  blotches(c, 40, '122,96,44', .15, 240, 470, q)
+  c.lineWidth = 1.5
+  for (let i = 0; i < 18; i++) {
+    const x = 10 + q() * 340, y = 250 + q() * 450, long = 10 + q() * 50, rise = (q() - .5) * 24
+    for (const [drop, tone] of [[0, 'rgba(80,70,44,.22)'], [2, 'rgba(236,232,214,.35)']] as const) { c.strokeStyle = tone; c.beginPath(); c.moveTo(x, y + drop); c.lineTo(x + long, y + rise + drop); c.stroke() }
+  }
+  const thumb = c.createRadialGradient(350, 704, 4, 350, 704, 80)
+  thumb.addColorStop(0, 'rgba(72,60,40,.38)'); thumb.addColorStop(1, 'rgba(72,60,40,0)')
+  c.fillStyle = thumb; c.fillRect(270, 624, 114, 96)
+  speckle(c, 384, 720, 1600, 61, 'rgba(70,56,36,.3)')
+  speckle(c, 384, 720, 30, 68, 'rgba(28,18,8,.65)')
+}
+
 function calendar(o: T.Group) {
-  const art = (c: CanvasRenderingContext2D) => {
-    c.textAlign = 'center'
-    c.fillStyle = '#520b0a'; c.fillRect(0, 22, 384, 170)
-    const q = random(62)
-    ;[...'\u{65b0}\u{8208}\u{696d}'].forEach((t, i) => ink(c, t, 90 + i * 102, 82, 90, q, '#ecd58c', 7, .06))
-    for (let i = 0; i < 260; i++) { c.fillStyle = i % 2 ? 'rgba(255,236,170,.5)' : 'rgba(150,110,40,.6)'; c.fillRect(q() * 384, i % 3 ? 24 + q() * 7 : 182 + q() * 8, 2 + q() * 5, 2) }
-    for (const x of [104, 280]) { c.fillStyle = '#1b1210'; c.beginPath(); c.arc(x, 36, 7, 0, 7); c.fill() }
-    c.textAlign = 'center'; c.fillStyle = '#e2c579'
-    c.font = '17px ' + han
-    c.fillText('\u{ff08}\u{7c73}\u{7ce7}\u{96dc}\u{8ca8}\u{6279}\u{767c}\u{ff09}', 192, 142)
-    c.fillText('\u{5149}\u{660e}\u{8857}\u{5341}\u{4e09}\u{865f}\u{5730}\u{4e0b}  \u{96fb}\u{8a71}3-827416', 192, 172)
-    c.fillStyle = '#80150f'; c.fillRect(0, 192, 384, 34)
-    const foil = c.createLinearGradient(0, 0, 384, 0); foil.addColorStop(0, 'rgba(240,220,200,.1)'); foil.addColorStop(.35, 'rgba(250,240,225,.85)'); foil.addColorStop(.6, 'rgba(240,220,200,.15)'); foil.addColorStop(.85, 'rgba(250,235,215,.6)'); foil.addColorStop(1, 'rgba(240,220,200,.1)'); c.fillStyle = foil; c.fillRect(0, 193, 384, 9)
-    c.fillStyle = '#e7d9bc'; c.font = 'bold 24px ' + han; c.fillText('\u{606d} \u{559c} \u{767c} \u{8ca1}', 192, 218)
-    c.fillStyle = '#c9c4a8'; c.fillRect(8, 226, 368, 494)
-    c.fillStyle = 'rgba(90,70,40,.35)'
-    for (let i = 0; i < 46; i++) c.fillRect(8 + i * 8, 227, 7, 3 + (i * 7) % 8)
-    c.fillStyle = '#173f22'
-    c.font = 'bold 30px ' + han; c.fillText('\u{4e09}\u{6708}', 52, 268)
-    c.font = 'bold 34px Arial'; c.fillText('MARCH', 196, 268)
-    c.font = '32px "Times New Roman"'; c.fillText('1989', 320, 268)
-    c.font = 'bold 390px "Times New Roman"'; c.fillText('10', 190, 580, 330)
-    c.fillRect(34, 596, 316, 50)
-    c.fillStyle = '#e4e0cc'; c.font = 'bold 34px Arial'; c.fillText('FRIDAY', 122, 634, 150)
-    c.font = 'bold 34px ' + han; c.fillText('\u{661f}\u{671f}\u{4e94}', 272, 633)
-    c.fillStyle = '#173f22'; c.font = 'bold 44px ' + han; c.fillText('\u{521d} \u{4e09} \u{65e5}', 192, 694)
-    // Handled paper: yellow blotches, creases, a torn edge under the foil and printed side columns.
-    for (let i = 0; i < 46; i++) { const x = 8 + q() * 368, y = 240 + q() * 470, R = 14 + q() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(122,96,44,.17)'); g.addColorStop(1, 'rgba(122,96,44,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    c.strokeStyle = 'rgba(80,70,44,.3)'; c.lineWidth = 1.5
-    for (let i = 0; i < 16; i++) { const x = 10 + q() * 340, y = 232 + q() * (i < 8 ? 40 : 460); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10 + q() * 46, y + (q() - .5) * 22); c.stroke() }
-    c.fillStyle = 'rgba(40,60,34,.55)'
-    for (const x of [22, 42, 344, 362]) for (let i = 0; i < 7; i++) c.fillRect(x, 644 + i * 9, 7, 5 + q() * 3)
-    speckle(c, 384, 720, 1600, 61, 'rgba(70,56,36,.32)')
+  const matt = (color: string) => new T.MeshStandardMaterial({ color, roughness: .9 })
+  // A card backing with the dealer's name, and on it the pad of days still to be torn off. The card takes a little
+  // light of its own: on this dim wall its red and gold are otherwise lost.
+  box(o, [0, 0, .002], [.272, .502, .004], '#57140f')
+  sheet(o, canvasMap(384, 720, calendarCard), .27, .5, 0, 0, .0045, .11)
+  // Thin leaves, none quite square on the one below, so the edge of the pad shows fine and uneven.
+  const q = random(64), leaves = [matt('#bbb498'), matt('#a39c82')]
+  for (let i = 0; i < 13; i++)
+    box(o, [(q() - .5) * .0016, -.0795 + (q() - .5) * .0016, .00535 + i * .0012], [.254, .338, .0011], leaves[i % 2])
+  // Stubs of the days already gone: two ragged strips caught under the binding.
+  for (const [z, tone] of [[.0261, '#aaa389'], [.0265, '#c4bda1']] as const) {
+    const torn = new T.Shape()
+    torn.moveTo(-.125, .0845)
+    for (let i = 0; i <= 48; i++) torn.lineTo(-.125 + i * .25 / 48, .0795 - q() * q() * .008)
+    torn.lineTo(.125, .0845)
+    const stub = new T.Mesh(new T.ShapeGeometry(torn), matt(tone))
+    stub.position.z = z
+    o.add(stub)
   }
-  // A card backing with the dealer's name, and on it the pad of days still to be torn off.
-  box(o, [0, 0, .002], [.272, .502, .004], '#6a5636')
-  sheet(o, canvasMap(384, 720, art), .27, .5, 0, 0, .0045)
-  for (let i = 0; i < 6; i++) {
-    const skew = [0, .0016, -.0012, .0022, -.0006, .001][i]
-    box(o, [skew, -.0795 - skew * .5, .0062 + i * .0028], [.254, .338, .0022], i % 2 ? '#8a8570' : '#b6b098')
+  // A tin strip folded over the head of the pad, with two rivets.
+  const tin = new T.MeshStandardMaterial({ color: '#8c897c', metalness: .65, roughness: .42 })
+  box(o, [0, .087, .0273], [.262, .013, .001], tin)
+  box(o, [0, .0925, .0157], [.262, .0016, .0222], tin)
+  for (const x of [-.085, .085]) rod(o, [x, .087, .0276], [x, .087, .029], .0028, tin, 10)
+  // Two eyelets, and a red cord from them over a nail in the wall.
+  const cord = matt('#7a241c'), nail = new T.MeshStandardMaterial({ color: '#4c443a', metalness: .6, roughness: .5 })
+  for (const x of [-.05, .05]) {
+    const eyelet = new T.Mesh(new T.TorusGeometry(.004, .0011, 8, 16), tin)
+    eyelet.position.set(x, .228, .0057)
+    o.add(eyelet)
+    rod(o, [x, .228, .0062], [Math.sign(x) * .002, .2756, .008], .0012, cord, 8)
   }
-  // Stubs of the days already gone, left ragged under the staples.
-  const q = random(64)
-  for (let i = 0; i < 17; i++) {
-    const h = .004 + q() * .012
-    box(o, [-.12 + i * .015, .083 - h / 2, .0235 + q() * .001], [.011 + q() * .004, h, .0008], '#c9c4a8')
-  }
-  box(o, [0, .085, .0238], [.262, .007, .004], '#5a5750')
-  for (const x of [-.075, .075]) box(o, [x, .085, .0262], [.028, .004, .002], '#a8a498')
-  box(o, [0, .254, .006], [.012, .012, .012], '#4a4a44')
-  rod(o, [-.05, .226, .012], [0, .257, .012], .0016, '#5a2a22')
-  rod(o, [.05, .226, .012], [0, .257, .012], .0016, '#5a2a22')
+  rod(o, [-.0022, .2756, .008], [.0022, .2756, .008], .0012, cord, 8)
+  rod(o, [0, .272, -.0012], [0, .272, .011], .0022, nail, 8)
+  rod(o, [0, .272, .0108], [0, .272, .0126], .0045, nail, 10)
   // The top page last, so it is the one that cockles.
-  sheet(o, canvasMap(384, 494, c => { c.translate(0, -226); art(c) }), .254, .336, 0, -.08, .0235)
+  sheet(o, canvasMap(384, 494, c => { c.translate(0, -226); calendarPage(c) }), .254, .336, 0, -.08, .022, .025)
+  // It never hangs quite true.
+  o.rotation.z = -.012
 }
 
 function doorColumn(o: T.Group) {
@@ -363,8 +415,9 @@ export const studySpots = {
   window5: { side: -1, face: 1.5, y: 1.55, z: -15.6, build: alleyWindow('shutter', 15), wall: true, lift: .17 },
   notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
   chalk: { side: -1, face: 1.396, y: .5, z: 5.0, build: chalkNumber },
-  // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
-  calendar: { side: 1, face: 6.88, y: 2.06, z: -1.93, build: calendar },
+  // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer. The card's back is 1.5 mm off the
+  // limewash (x = 6.892), and it hangs right of the red slips pasted there.
+  calendar: { side: 1, face: 6.8945, y: 2.06, z: -1.912, build: calendar },
   column: { side: -1, face: .87, y: 1.65, z: westRecess.door - .81, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: wallShrine, proud: .09 },
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement, proud: .2 },

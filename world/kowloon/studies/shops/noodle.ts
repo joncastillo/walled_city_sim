@@ -837,9 +837,13 @@ export function noodleWorks(): Shop {
 
   // Hoses, sacking and cans crowding the dark upper wall behind the maker.
   // The bay round the wall calendar (x .5 to .95) is left clear; the hoses that crossed it hang further left.
+  // The black one just right of it runs down the wall itself, so it stays off the calendar seen from the side.
   for (let i = 0; i < 9; i++) {
-    const x = i > 2 && i < 6 ? -1.2 : 0
-    wire(g, [[x - .3 + i * .22, 2.6, -4.6], [x - .2 + i * .2, 2.0 + (i % 3) * .14, -4.95], [x + .1 + i * .17, 1.62 + (i % 4) * .08, -4.9]], .008 + (i % 3) * .004, ['#15120f', '#3a2a18', '#4a5040'][i % 3])
+    const x = i > 1 && i < 6 ? -1.2 : 0
+    const run: [number, number, number][] = i === 6
+      ? [[.975, 2.6, -5.165], [.97, 2.05, -5.168], [.975, 1.78, -5.162]]
+      : [[x - .3 + i * .22, 2.6, -4.6], [x - .2 + i * .2, 2.0 + (i % 3) * .14, -4.95], [x + .1 + i * .17, 1.62 + (i % 4) * .08, -4.9]]
+    wire(g, run, .008 + (i % 3) * .004, ['#15120f', '#3a2a18', '#4a5040'][i % 3])
   }
   gather(g)
   said('shop-noodle-workroom')
@@ -957,7 +961,7 @@ export function noodleWorks(): Shop {
   }
   for (let i = 0; i < 24; i++) {
     const s = random(i + 3400), x = .2 + s() * 1.6, y = 1.25 + s() * 1.05
-    if (x > .42 && x < 1.12 && y > 1.7) continue
+    if (x > .42 && x < 1.12 && y > 1.66) continue
     rod(g, [x, y + .12, -5.19], [x, y, -5.14], .004, '#14110c', 4)
     drape(g, x, y + .04, -5.13, .1 + s() * .14, .18 + s() * .26, rags[(i * 5 + 1) % 6], i + 70).rotation.z = (s() - .5) * .3
   }
