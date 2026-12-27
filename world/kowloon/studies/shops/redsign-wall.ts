@@ -1,5 +1,6 @@
-import { T, box, canvasMap, random, place } from './kit'
+import { T, box, canvasMap, random, place, rod, plaster } from './kit'
 import { lightGraphics } from '../../../../engine/quality'
+import { pasteBills } from './redsign-posters'
 
 // Masonry and stair of the P28 corner (public/references/study-1.jpg).
 
@@ -65,11 +66,12 @@ const fallen = (c: Ctx, seed: number, x: number, y: number, rx: number, ry: numb
   c.fillStyle = '#5d564a'
   c.fillRect(x - rx * 1.3, y - ry * 1.3, rx * 2.6, ry * 2.6)
   for (let row = y - ry * 1.3; row < y + ry * 1.3;) {
-    const high = 20 + r() * 6
+    // Courses of odd heights, some laid as headers or patched with broken bats, each running off level.
+    const high = 15 + r() * 19, headers = r() < .25, fall = (r() - .5) * .14
     let drift = 0
     for (let at = x - rx * 1.3 - r() * 70; at < x + rx * 1.3;) {
-      const long = r() < .2 ? 18 + r() * 18 : 40 + r() * 52, end = at + long - 3 - r() * 7
-      drift += (r() - .5) * 5
+      const long = headers || r() < .2 ? 14 + r() * 22 : 34 + r() * 60, end = at + long - 2 - r() ** 2 * 14
+      drift += (r() - .5) * 6 + fall * long * .3
       c.fillStyle = r() < .12 ? '#1c1713' : ['#4a2e22', '#553a2a', '#3c2b22', '#48403a', '#5e4a38'][Math.floor(r() * 5)]
       c.beginPath()
       for (const [px, py] of [[at, 0], [at + long * .5, -1], [end, 0], [end - 1, high - 6], [at + 2, high - 5]]) c.lineTo(px + (r() - .5) * 5, row + drift + py + (r() - .5) * 5)
@@ -197,6 +199,14 @@ export function warmGlow(c: Ctx, seed: number, count: number, at: (r: () => numb
   }
 }
 
+// Scraped bills: where each hangs (z along the flight, height) and its size in metres, then its tilt. All sizes and
+// places are inferred; the recorded detail is only that the wall had posters scraped from it.
+const BILLS: [number, number, number, number, number][] = [
+  [-.36, 1.74, .27, .38, .02], [-.62, 1.92, .25, .36, -.04], [-.9, 2.05, .28, .4, .03], [-.55, 1.5, .22, .3, .06],
+  [-1.16, 2.1, .24, .34, -.02], [-.27, 1.52, .17, .24, -.08], [-1.02, 1.55, .19, .27, .05],
+]
+const PX = 1024 / 1.66
+
 // The blue-washed wall beside the flight. The lamp's pool on it is painted into its own light, since the
 // study keeps only one real lamp.
 export function landingWall(width: number, height: number) {
@@ -206,16 +216,7 @@ export function landingWall(width: number, height: number) {
     c.fillStyle = '#6c8688'
     c.fillRect(0, 0, W, H)
     for (let i = 0; i < 260; i++) blob(c, r, r() * W, r() * H, 14 + r() * 70, 10 + r() * 60, i % 3 ? '#2a3a3c20' : '#a8bcba1c')
-    // Ragged paper left by scraped posters, in three columns, with ghosts of print.
-    for (let i = 0; i < 90; i++) {
-      const x = W * .3 + (i % 3) * W * .17 + (r() - .5) * W * .1, y = H * .16 + r() ** 1.3 * H * .34, w = 8 + r() * 30, h = 12 + r() * 60
-      blob(c, random(i + 7), x, y, w, h, '#1c282a50', 4)
-      blob(c, random(i + 7), x, y, w, h, ['#a8aa9460', '#5c665e80', '#3a403880', '#8a6a5250'][i % 4])
-      if (i % 3 === 0) for (let k = 0; k < 5; k++) {
-        c.fillStyle = '#20241e90'
-        c.fillRect(x - w * .5 + r() * 6, y - h * .4 + k * 9, w * (.4 + r() * .6), 3)
-      }
-    }
+    pasteBills(c, BILLS.map(([z, y, wide, high, turn]) => [(.03 - z) / 1.66 * W, (1 - (y - .02) / 2.6) * H, wide * PX, high * PX, turn]))
     // What is left of a chalky dado line, worn through in places; scuffs at shoulder height.
     for (let x = 0; x < W;) {
       const long = 10 + r() * 90
@@ -336,7 +337,7 @@ function stairConcrete() {
     warmGlow(c, 417, 1100, r => {
       // Evenly spaced up the climb, so the stripe neither clumps at the foot nor breaks off.
       const s = (n++ + r()) / 1100 * CLIMB, off = (r() + r() + r() - 1.5) * .26
-      return [across(-1.16 + s * .03 + off), up(s), 12 + r() ** 2 * 28, (.032 + r() * .07) * (1 - .72 * s / CLIMB)]
+      return [across(-1.16 + s * .03 + off), up(s), 12 + r() ** 2 * 28, (.04 + r() * .05) * Math.max(.2, 1 - .45 * s / CLIMB - .12 * Math.sin(s * 3.1))]
     })
     // Soft shadows cross it where bars and flex get in the way.
     const r = random(419)
@@ -439,6 +440,21 @@ export function stairFlight(g: T.Object3D) {
   }
 }
 
+// Sooted render near the tube, carrying its cold light on itself: the placed shop drops that lamp.
+export function lampSpill(seed: number, strength: number) {
+  const map = sootedRender(seed).map as T.CanvasTexture
+  const made = paintedLight(map, 512, 1024, .9, c => {
+    const pool = c.createRadialGradient(215, 60, 10, 215, 60, 420)
+    pool.addColorStop(0, '#b4e4ee')
+    pool.addColorStop(.4, '#4a7480')
+    pool.addColorStop(1, '#000000')
+    c.fillStyle = pool
+    c.fillRect(0, 0, 512, 1024)
+  })
+  made.emissiveIntensity = 1.7 * strength
+  return made
+}
+
 // Where the flight goes on up: a doorway into an unlit landing, in a rough concrete frame standing on the back
 // wall above the top step. Inferred, so the stair does not end against a blank wall.
 export function stairHead(g: T.Object3D) {
@@ -458,7 +474,18 @@ export function stairHead(g: T.Object3D) {
     for (let i = 0; i < 9; i++) trail(c, r, r() * 256, 200 + r() * 150, 80 + r() * 220, 4 + r() * 12, '0,0,0', .5)
   })
   place(g, new T.Mesh(new T.PlaneGeometry(x1 - x0, head - sill), new T.MeshBasicMaterial({ map: dark })), (x0 + x1) / 2, (sill + head) / 2, face + .001)
-  const frame = sootedRender(8)
+  // Ceiling over the well: without it the lamp hangs in a black void. It stops short of the lane's pipes.
+  wallBox(g, [(WELL_LEFT + WELL_RIGHT) / 2, 2.726, -.93], [WELL_RIGHT - WELL_LEFT + .004, .048, 1.54], lampSpill(9, 1.05))
+  // A poured beam crosses under it.
+  wallBox(g, [(WELL_LEFT + WELL_RIGHT) / 2, 2.641, -.78], [WELL_RIGHT - WELL_LEFT - .024, .118, .16], sootedRender(10))
+  // The head wall's short lintel, closing the slot between the back wall and the ceiling.
+  wallBox(g, [(WELL_LEFT + WELL_RIGHT) / 2, 2.691, -1.66], [WELL_RIGHT - WELL_LEFT, .019, .08], sootedRender(3))
+  const frame = lampSpill(8, 1)
+  // A worn timber lining just inside the frame, and a threshold bar, so the opening has an edge.
+  const lining = plaster('#3f3528', 3190, 2.4)
+  for (const x of [x0 + .014, x1 - .014]) box(g, [x, (sill + head) / 2, face + .012], [.026, head - sill - .004, .02], lining)
+  box(g, [(x0 + x1) / 2, head - .015, face + .012], [x1 - x0 - .056, .026, .02], lining)
+  rod(g, [x0 + .03, sill + .006, face + .014], [x1 - .03, sill + .006, face + .014], .006, '#4a4238', 8)
   for (const x of [x0 - .045, x1 + .045]) wallBox(g, [x, (sill + head - .002) / 2, face + .0225], [.09, head - .002 - sill, .045], frame)
   wallBox(g, [(x0 + x1) / 2, head + .04, face + .0275], [x1 - x0 + .21, .08, .055], frame)
 }
