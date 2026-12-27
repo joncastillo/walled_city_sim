@@ -1,0 +1,65 @@
+body:has(> .game-cover-card:not([hidden]))::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(rgb(18 20 21 / 35%), rgb(18 20 21 / 76%)),
+    url('../progress/kowloon-night-alley.webp') center / cover no-repeat #101010;
+}
+
+body > .game-cover-card {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: min(calc(100vw - 2rem), 36rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid rgb(238 226 206 / 18%);
+  border-radius: 1rem;
+  background: rgb(18 20 21 / 85%);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 26%), 0 18px 44px rgb(0 0 0 / 44%);
+  color: #f3e6d0;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+body > .game-cover-card[hidden] { display: none; }
+#startup.game-cover-card { inset: 50% auto auto 50%; z-index: 2; background: rgb(18 20 21 / 85%); }
+#startup.game-cover-card > span:first-child { color: #fff0d8; font: 1.45rem Georgia, serif; }
+#graphics-setup { color-scheme: dark; }
+#graphics-setup h1, #graphics-setup h2 { margin: 0 0 .65rem; color: #fff0d8; font-family: Georgia, serif; }
+#graphics-setup h1 { font-size: clamp(1.65rem, 5vw, 2.25rem); }
+#graphics-setup h2 { font-size: 1.3rem; }
+.graphics-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; }
+.graphics-options label { display: grid; gap: .25rem; color: #decdb4; font-size: .86rem; }
+.graphics-options select, #graphics-setup button, #graphics-benchmark-run button {
+  position: static;
+  transform: none;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: .4rem .65rem;
+  border: 1px solid rgb(238 226 206 / 25%);
+  border-radius: .5rem;
+  background: #1f2223;
+  color: #f6e7d0;
+  font: inherit;
+}
+#graphics-setup button, #graphics-benchmark-run button { cursor: pointer; }
+#graphics-setup button:disabled, #graphics-setup select:disabled { opacity: .55; cursor: default; }
+#graphics-setup .graphics-primary { background: #a72e25; border-color: #c75649; color: #fff7ed; }
+.benchmark-options { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid rgb(238 226 206 / 18%); }
+.benchmark-options p { max-width: none; margin: .45rem 0 .8rem; color: #d0c7b9; }
+[data-graphics-message] { max-width: none; margin: .5rem 0; color: #ffcf93; }
+[data-graphics-message]:empty { margin-top: .9rem; }
+#graphics-setup-link { color: #ffcf93; text-align: center; }
+#graphics-benchmark-run {
+  position: fixed; z-index: 4; inset: auto 1rem 1rem auto; max-width: min(28rem, calc(100vw - 2rem));
+  padding: .75rem 1rem; border: 1px solid #d9c5a340; border-radius: .65rem; background: #17191aeb;
+  color: #f6e7d0; font: 14px/1.4 system-ui, sans-serif;
+}
+#graphics-benchmark-run p { max-width: none; margin: 0 0 .5rem; }
+@media (max-width: 350px) { .graphics-options { grid-template-columns: 1fr; } }

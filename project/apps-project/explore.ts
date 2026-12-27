@@ -1,12 +1,13 @@
 import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
+import { benchmarkParam, measureGraphics } from './graphics-benchmark'
 import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
 import { emptyShapes, letGo } from '../../engine/let-go'
 import { areasAhead, planAreas, weigh } from '../../engine/areas'
-import { learnRoom, roomShare } from '../../engine/device-room'
+import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers, tier } from '../../engine/quality'
@@ -165,7 +166,10 @@ export async function explore(
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
   // A strong phone gets the rest of its room during play (learnRoom).
   const desktopRoom = tier === 'high' ? 2048 : 1536
-  const startupRoom = ready && desktopReady ? desktopRoom / 2 : (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
+  const requestedRoom = Number(params.get('memory-target'))
+  const targetRoom = requestedRoom >= 512 && requestedRoom <= 4096 ? requestedRoom : 0
+  const startupRoom = ready && desktopReady ? Math.min(desktopRoom / 2, targetRoom || Infinity) :
+    (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || startupRoom : Infinity
   const startView = { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }
   const startPitch = 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined
@@ -387,16 +391,28 @@ export async function explore(
   })
   const looks = new T.Vector3()
   let extendStreet = !!ready && desktopReady && !params.has('room')
+  const benchmark = extendStreet && params.get(benchmarkParam) === 'on' ? measureGraphics(desktopRoom, ahead.resize) : null
+  const profile = tier + (scene.userData.nativeWebGPU ? '-webgpu' : '-webgl')
+  const fastStreet = extendStreet && !benchmark && !targetRoom ? growDesktopRoom(profile, desktopRoom, 2 * desktopRoom, ahead.resize) : null
+  const clip = new T.Matrix4(), view = new T.Frustum()
+  const sees = (bounds: T.Box3) => view.intersectsBox(bounds)
   return (time: number, dt: number) => {
     if (objects.photoOpen) return
     camera.getWorldDirection(looks)
     const flat = Math.hypot(looks.x, looks.z) || 1
-    const at = { x: pos.x, y: pos.y, z: pos.z, eyeY: camera.position.y, faceX: looks.x / flat, faceY: looks.y, faceZ: looks.z / flat }
+    if (desktopReady) view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem)
+    const at = { x: pos.x, y: pos.y, z: pos.z, eyeY: camera.position.y, faceX: looks.x / flat, faceY: looks.y, faceZ: looks.z / flat,
+      sees: desktopReady ? sees : undefined }
     if (extendStreet && time > 0) {
-      ahead.resize(desktopRoom)
+      ahead.resize(targetRoom || fastStreet?.initial || desktopRoom)
       extendStreet = false
     }
-    ahead.update(at, performance.now())
+    const now = performance.now()
+    ahead.update(at, now)
+    if (time > 0) {
+      fastStreet?.update(now, ahead.full())
+      benchmark?.(now, ahead.estimatedMb(), ahead.standingCount(), ahead.full())
+    }
     learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => {
       const root = roots.get(id)

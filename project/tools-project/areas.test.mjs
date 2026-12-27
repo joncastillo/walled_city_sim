@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group } from 'three'
+import { Box3, Group } from 'three'
 import { areasAhead, planAreas } from '../../engine/areas.ts'
+import { growDesktopRoom } from '../../engine/device-room.ts'
 import { storeyAreas, storeyPart } from '../../engine/storeys.ts'
 
 const strip = (id, from, to, mb, near) => ({ id, mb, near, away: x => Math.max(from - x, 0, x - to) })
@@ -34,6 +35,35 @@ test('desktop startup counts optional scenery within the room even when its boun
   assert.deepEqual(names(plan.now), ['facade'])
   assert.deepEqual(names(plan.later), ['next'])
   assert.equal(plan.left, 35)
+})
+
+test('desktop eviction keeps the visible facade when an out-of-view chunk frees enough room', async () => {
+  const spare = (id, from, priority) => ({ ...strip(id, from, from + 1, 40, 60), spare: true, bounds: new Box3(), priority: () => priority })
+  const facade = spare('facade', 7, 8), behind = spare('behind', 4, 2), arriving = spare('arriving', 12, 0)
+  const edits = [], ahead = areasAhead({ now: [facade, behind], later: [arriving], room: 80, left: 0,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail,
+  })
+  const view = { x: 0, z: 0, sees: bounds => bounds !== behind.bounds }
+  ahead.update(view, 0)
+  ahead.update(view, 3000)
+  await Promise.resolve()
+  assert.deepEqual(edits, ['-behind', '+arriving'])
+})
+
+test('desktop memory grows on steady frames and remembers only completed trials', t => {
+  const saved = new Map(), changed = []
+  const oldStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value),
+  } })
+  t.after(() => { if (oldStorage) Object.defineProperty(globalThis, 'localStorage', oldStorage); else delete globalThis.localStorage })
+  const session = growDesktopRoom('high-webgpu', 2048, 4096, room => changed.push(room))
+  for (let time = 0; time <= 12000; time += 30) session.update(time, true)
+  assert.deepEqual(changed, [2304, 2560])
+  const reopened = growDesktopRoom('high-webgpu', 2048, 4096, room => changed.push(room))
+  assert.equal(reopened.initial, 2304)
+  for (let time = 0; time <= 6500; time += 100) reopened.update(time, true)
+  assert.deepEqual(changed, [2304, 2560, 2048])
 })
 
 // Walks to each x and says what was built and let go there. 'time' passes at every step.

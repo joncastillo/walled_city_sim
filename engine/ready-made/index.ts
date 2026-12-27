@@ -144,7 +144,10 @@ export async function readyWorld(tier: Tier = 'low') {
     inView[i] = ({ x, z, y = 0 }) => distance(x, z, y)
     return { id: 'piece-' + i, name: 'the street', file, box, mb, near, spare: true,
       behind: at => behind(box, at), small: at => looksSmall(box, at),
-      ...(tier !== 'low' && { priority: (at: Spot) => at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at) }),
+      ...(tier !== 'low' && {
+        bounds: new T.Box3(new T.Vector3().fromArray(box), new T.Vector3().fromArray(box, 3)),
+        priority: (at: Spot) => at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at),
+      }),
       away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
     function distance(x: number, z: number, y: number) {
       if (tier !== 'low') return toBox(box, { x, z, y })
@@ -158,9 +161,9 @@ export async function readyWorld(tier: Tier = 'low') {
   for (const [i, one] of alive.entries()) if (!one.always) areas.push({ id: 'alive-' + i, name: one.name, alive: one, mb: one.mb,
     near: inCompany - beside, spare: true,
     away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
-  // Without them the street still works.
-  // ?boxes=off leaves them out, to compare.
-  const wanted = blocks && params.get('boxes') !== 'off'
+  // The phone uses stand-ins while details stream in. On desktop draw the real meshes as they arrive.
+  const boxes = params.get('boxes')
+  const wanted = blocks && (tier === 'low' ? boxes !== 'off' : boxes === 'on')
   const rough = wanted ? await download(blocks).then(unzipped).then(file => plainBlocks(file, pieces, simple)).catch(() => null) : null
   return {
     areas, notes, files,

@@ -46,6 +46,51 @@ export function chooseMemory(less: boolean) {
 
 export const roomShare = () => safer ? least : learned().share
 
+// Try a little more while frames keep up. If a trial never finished, stay below it on the next visit.
+export function growDesktopRoom(profile: string, base: number, max: number, resize: (room: number) => void) {
+  const step = 256, sample = 6000, retry = 30000
+  const address = 'desktop-area-room-v1-' + profile
+  let kept = base, limit = max, trying = 0
+  try {
+    const saved = JSON.parse(localStorage.getItem(address) ?? '{}')
+    if (Number.isFinite(saved.kept)) kept = Math.max(base, Math.min(max, saved.kept))
+    if (Number.isFinite(saved.limit)) limit = Math.max(base, Math.min(max, saved.limit))
+    if (saved.trying > base && saved.trying <= max) limit = Math.min(limit, saved.trying - step)
+    kept = Math.min(kept, limit)
+  } catch { /* Optional. */ }
+  function remember() {
+    try { localStorage.setItem(address, JSON.stringify({ kept, limit, trying })) } catch { /* Optional. */ }
+  }
+  remember()
+  let room = kept, last = 0, elapsed = 0, smooth = 0, slow = 0, next = 0
+  const rested = () => { trying = 0; remember() }
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', rested, { once: true })
+  function update(time: number, full: boolean) {
+    const gap = time - last
+    last = time
+    if (gap <= 0 || gap >= 1000) { elapsed = smooth = slow = 0; return }
+    elapsed += gap
+    if (gap <= 36) smooth += gap
+    if (gap > 48) slow += gap
+    if (elapsed < sample) return
+    if (room > base && slow > elapsed * .35) {
+      resize(room = Math.max(base, room - step))
+      next = time + retry
+      kept = Math.min(kept, room)
+      rested()
+    } else if (smooth > elapsed * .9) {
+      if (trying && full) { kept = room; rested() }
+      if (!trying && room < limit && full && time >= next) {
+        trying = Math.min(limit, room + step)
+        remember()
+        resize(room = trying)
+      }
+    }
+    elapsed = smooth = slow = 0
+  }
+  return { initial: kept, update }
+}
+
 // The page was closed. Goes back to what lasted before, or to half if this was no more than that.
 export function lessRoom() {
   if (safer) return

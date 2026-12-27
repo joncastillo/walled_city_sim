@@ -37,6 +37,28 @@ test('desktop tiers select their own finished street and reject a phone manifest
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
 })
 
+test('desktop skips the box archive unless asked, and the phone still loads it by default', async t => {
+  const urls = []
+  const oldLocation = globalThis.location
+  const at = query => { globalThis.location = new URL('http://127.0.0.1/?simple=off' + query) }
+  t.after(() => { globalThis.location = oldLocation })
+  t.mock.method(globalThis, 'fetch', async address => {
+    urls.push(address)
+    if (address.endsWith('.bin')) return new Response(new ArrayBuffer(0))
+    return Response.json({ tier: address === '/ready/phone.json' ? 'low' : 'mid', notes: {}, spots: [],
+      lamps: 'lamps', kept: 'kept', alive: [], pieces: [], walls: [], blocks: 'blocks' })
+  })
+  at('')
+  assert.equal((await readyWorld('mid')).boxes, undefined)
+  assert.deepEqual(urls, ['/ready/mid.json'])
+  assert.ok((await readyWorld('low')).boxes)
+  at('&boxes=on')
+  assert.ok((await readyWorld('mid')).boxes)
+  at('&boxes=off')
+  assert.equal((await readyWorld('low')).boxes, undefined)
+  assert.equal(urls.filter(url => url === '/ready/blocks.bin').length, 2)
+})
+
 test('desktop streaming gives the street ahead priority over nearby rooms beside or behind the player', () => {
   const view = { x: 0, z: 0, y: 0, faceX: 0, faceZ: -1 }
   const street = [-1, 0, -20, 1, 3, -15]

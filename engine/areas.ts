@@ -1,4 +1,4 @@
-import type { BufferGeometry, Object3D } from 'three'
+import type { Box3, BufferGeometry, Object3D } from 'three'
 
 // Decides, before anything is built, which areas of the world a device can hold, and builds the others when the player
 // comes near them. Each area says how many megabytes of shapes it holds, so nothing has to be built to find out.
@@ -23,9 +23,11 @@ export type Area = {
   small?(at: Spot): number
   // Optional order for geometry that is grouped by position instead of visibility.
   priority?(at: Spot): number
+  bounds?: Box3
 }
 // 'faceX, faceZ' is the horizontal direction she looks. 'faceY' is the vertical component of her view direction.
-export type Spot = { x: number, z: number, y?: number, faceX?: number, faceZ?: number, faceY?: number, eyeY?: number }
+export type Spot = { x: number, z: number, y?: number, faceX?: number, faceZ?: number, faceY?: number, eyeY?: number,
+  sees?: (bounds: Box3) => boolean }
 export const awayFrom = (area: Area, at: Spot) => area.away(at.x, at.z, at.y ?? 0)
 // How soon she will see it, as a distance: what is behind her counts as this many metres farther.
 const turning = 3
@@ -89,8 +91,9 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   const waiting = [...later], standing = [...now], tried = new Map<A, number>()
   let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
   let last = -Infinity, pace = 0
-  const nearest = (areas: A[], at: Spot) => {
-    const far = new Map(areas.map(area => [area, until(area, at)]))
+  const nearest = (areas: A[], at: Spot, preferView = false) => {
+    const far = new Map(areas.map(area => [area, until(area, at) +
+      (preferView && area.bounds && at.sees?.(area.bounds) === false ? 8 : 0)]))
     return areas.sort((a, b) => far.get(a)! - far.get(b)!)
   }
   // Lets go of what she will see last until there is room for 'area'. Lets go of nothing if that is not enough. Something
@@ -99,8 +102,16 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   function makeRoom(area: A, at: Spot, time = swapped + between + 1) {
     const { mb } = area, soon = until(area, at), limit = soon + clearly, gone: A[] = []
     const wait = between * Math.min(1, least + mb) / (soon < inSight ? 3 : 1)
-    const far = nearest(standing.filter(one => awayFrom(one, at) > one.near + (one.spare ? 1 : 5) ||
-      one.spare && time - swapped > wait && until(one, at) > limit), at).reverse()
+    const visible = (one: A) => one.bounds && at.sees?.(one.bounds)
+    const inView = visible(area), outside = new Set<A>()
+    const far = nearest(standing.filter(one => {
+      const seen = visible(one), distance = awayFrom(one, at)
+      if (inView === false && seen === true) return false
+      if (seen === false) outside.add(one)
+      return distance > one.near + (one.spare ? 1 : 5) || one.spare && time - swapped > wait &&
+        (until(one, at) > limit || inView === true && seen === false && distance > 3)
+    }), at).reverse()
+    if (outside.size) far.sort((a, b) => Number(outside.has(b)) - Number(outside.has(a)))
     let free = left
     while (free < mb && far.length) { gone.push(far[0]); free += far.shift()!.mb }
     if (free < mb) return false
@@ -144,6 +155,8 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   return {
     missing,
     standing: () => standing.map(area => area.id),
+    standingCount: () => standing.length,
+    estimatedMb: () => room - left,
     // The device turned out to hold more, or less. What is near comes, and what is far goes, with the next updates.
     resize(to: number) {
       left += to - room
@@ -157,17 +170,17 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       last = time
       if (soon && time - told > 250) {
         told = time
-        soon(nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at).slice(0, likely))
+        soon(nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at, true).slice(0, likely))
       }
       if (left < 0 && !busy) release(at)
       if (busy || !waiting.length) return
       if (rested < 0) rested = time
-      const [next] = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at)
+      const [next] = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at, true)
       // One that cannot fit is still built when the player is about to step into it.
       if (next && time - rested < arrivalRest && awayFrom(next, at) > 4) return
       if (next && (makeRoom(next, at, time) || awayFrom(next, at) < 2 && !next.spare)) return start(next)
       // A smaller one may still fit.
-      const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at)[0]
+      const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at, true)[0]
       if (other) return start(other)
       // A small one needs less rest before it, while frames come on time. A piece came every 6 s, so boxes stayed boxes
       // while she stood still (2026-12-27).

@@ -73,10 +73,33 @@
     <link rel="icon" href="data:," />
     <link rel="apple-touch-icon" href="/home-icon.png" />
     <link rel="stylesheet" href="/apps-project/style.css" />
+    <link rel="stylesheet" href="/apps-project/graphics-setup.css" />
   </head>
   <body>
     <canvas></canvas>
-    <div id="startup" role="status"><span>Loading Kwong Ming Street...</span><progress aria-label="Street loading progress" max="100"></progress></div>
+    <div id="startup" class="game-cover-card" role="status"><span>Loading Kwong Ming Street...</span><progress aria-label="Street loading progress" max="100"></progress></div>
+    <section id="graphics-setup" class="game-cover-card" aria-labelledby="graphics-heading" hidden>
+      <h1 id="graphics-heading">Graphics settings</h1>
+      <form>
+        <div class="graphics-options">
+          <label>Renderer<select name="engine"><option value="webgl">WebGL</option><option value="webgpu">WebGPU</option></select></label>
+          <label>Texture quality<select name="textures"><option value="auto">Auto</option><option value="low">Low</option><option value="mid">Mid</option><option value="high">Ultra</option></select></label>
+          <label>World assets<select name="ready"><option value="off">Build the scene</option><option value="on">Stream prebuilt assets</option></select></label>
+          <label>Streaming memory<select name="room"><option value="auto">Auto</option><option value="1024">1 GiB</option><option value="1536">1.5 GiB</option><option value="2048">2 GiB</option><option value="3072">3 GiB</option><option value="4096">4 GiB</option></select></label>
+          <label>Render resolution<select name="resolution"><option value="auto">Auto</option><option value="sharp">Full</option></select></label>
+          <label>Frame rate<select name="frames"><option value="auto">Auto</option><option value="cool">30 FPS</option><option value="screen">Screen refresh rate</option></select></label>
+        </div>
+        <p data-graphics-message role="status"></p>
+        <button type="submit" class="graphics-primary">Enter the city</button>
+      </form>
+      <section class="benchmark-options" aria-labelledby="benchmark-heading">
+        <h2 id="benchmark-heading">Graphics benchmark</h2>
+        <p>Run the live scene with more geometry at each step. The browser may freeze or crash. If that happens, reopen the game to see the last stable settings.</p>
+        <p data-benchmark-result role="status" hidden></p>
+        <button type="button" data-start-benchmark>Run benchmark</button>
+        <button type="button" data-use-benchmark hidden>Use recommended settings</button>
+      </section>
+    </section>
     <noscript>Enable JavaScript to visit Kwong Ming Street.</noscript>
     <main hidden>
       <header>
@@ -90,6 +113,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.7a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.5.4L9.1 5a7.3 7.3 0 0 0-1.7 1L5 5a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.700a.5.5 0 0 0-.1.6l2 3.500a.5.5 0 0 0 .6.2l2.500-1a7.3 7.3 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.600a7.3 7.3 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg>
       </button>
       <aside id="panel">
+        <a id="graphics-setup-link" href="?graphics=setup">Graphics setup</a>
         <select hidden id="camera-view" aria-label="Camera view" aria-keyshortcuts="V" title="Camera view (V)">
           <option value="third">Third person</option>
           <option value="first">First person</option>
@@ -209,12 +233,15 @@
       import { onlyCopy } from '../engine/one-copy.ts'
       import { beginVisit, loadStep } from '../engine/debug-trail.ts'
       import { sendButton, showLastStop } from '../engine/debug-send.ts'
+      import { graphicsSetupLink, showGraphicsSetup } from '/apps-project/graphics-setup.ts'
       const status = document.querySelector('#startup')
       // A retry loads the game's files under fresh addresses, and one of them can then load this launcher a
       // second time. Only the first one may start the game: two games in one page break each other.
       const first = !window.kowloonLaunched
       window.kowloonLaunched = true
       function launch() {
+        graphicsSetupLink()
+        if (first && showGraphicsSetup(status)) return
         // Notes on this visit start before anything heavy loads, so a visit the phone stops can be read on the next one.
         beginVisit()
         // Shows where the last visit stopped, also on the screen that waits for a tap.
