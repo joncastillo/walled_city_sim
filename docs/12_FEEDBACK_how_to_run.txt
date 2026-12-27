@@ -1,6 +1,6 @@
 Act on visitor reports
 
-Open ai_automation/12_WORKFLOW_FEEDBACK.md and use this goal.
+Open agentic_workflows/12_WORKFLOW_FEEDBACK.md and use this goal.
 
 /goal Check every open visitor report and fix or close each one.
 

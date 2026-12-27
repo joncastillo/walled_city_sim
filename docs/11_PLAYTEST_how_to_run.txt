@@ -1,6 +1,6 @@
 Verify the integrated scene
 
-Open ai_automation/11_WORKFLOW_PLAYTEST.md and use this goal.
+Open agentic_workflows/11_WORKFLOW_PLAYTEST.md and use this goal.
 
 /goal Verify the combined scene as a playable experience.
 
@@ -23,4 +23,4 @@ SCENE with your IDs and use the following command.
 See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
 and stop rules in 00_WORKFLOW_how_to_run.txt.
 
-Repeat the physical fit checks in ai_automation/subtasks/_workflow_shared_checks.md on the merged build.
+Repeat the physical fit checks in agentic_workflows/subtasks/_workflow_shared_checks.md on the merged build.

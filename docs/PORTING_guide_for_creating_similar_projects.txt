@@ -4,7 +4,7 @@ Start a new scene project
 
    Use a Git checkout, Python 3.11+ and Node.js with npm.
    Run git init if this is a new folder. Copy AGENTS.md, docs/,
-   ai_automation/ and tools/. Create docs-project/ for local instructions.
+   agentic_workflows/ and tools/. Create docs-project/ for local instructions.
    Ignore database/, .local/, .env*, node_modules/ and dist/ in Git.
    Do not copy project databases, credentials or private photos.
 

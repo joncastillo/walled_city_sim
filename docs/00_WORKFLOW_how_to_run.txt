@@ -1,7 +1,7 @@
 Run a scene (Claude Code or Codex)
 
-Read docs-project/plan.md and docs-project/scene-workflow.md. Follow
-ai_automation/WORKFLOW.md. For a new scene agree on the brief with 01_WORKFLOW_SETUP.md.
+Read project/docs-project/plan.md and project/docs-project/scene-workflow.md. Follow
+agentic_workflows/WORKFLOW.md. For a new scene agree on the brief with 01_WORKFLOW_SETUP.md.
 For an existing scene resume from the scene database. See DATABASE_how_to_manage.txt
 and SETTINGS_how_to_configure.txt in docs/.
 
@@ -16,7 +16,7 @@ The daily view is generated from the scene database. Reuse the template.
 
 To limit every stage, say "Run workflow on pasta room". The agent
 follows the room hierarchy and claims only matching tasks by ID.
-See ai_automation/subtasks/_workflow_shared_run.md for scope rules.
+See agentic_workflows/subtasks/_workflow_shared_run.md for scope rules.
 
 For one stage, open its run guide in docs/ and follow the linked goal.
 

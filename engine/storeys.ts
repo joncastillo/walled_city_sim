@@ -5,7 +5,7 @@ import type { Area } from './areas'
 // always stands: the outer walls, the slabs and the roof. The inside of each storey is an area of its own, which is
 // built when the player comes near and let go again.
 //
-// A building gives this and needs nothing else for phones. See ai_automation/subtasks/_workflow_shared_build-by-floor.md.
+// A building gives this and needs nothing else for phones. See agentic_workflows/subtasks/_workflow_shared_build-by-floor.md.
 export type Storeyed = {
   id: string
   name: string

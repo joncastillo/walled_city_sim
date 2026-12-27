@@ -11,7 +11,7 @@ shares stories about everyday life in Hong Kong.
 Press **V** to switch views. On phones, choose **Sharper view** in Controls to
 raise the resolution or **Auto resolution** if movement slows down.
 
-![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](docs-project/kwong-ming-night.webp)
+![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](project/docs-project/kwong-ming-night.webp)
 
 ## Project goals
 
@@ -28,7 +28,13 @@ made with Astra, inspired the reconstruction.
 A shared task queue lets the codebase scale in the Folding@home style. Many
 contributors can work in parallel to add new artefacts or refine existing ones.
 You can also share reference photos or report a detail that needs correcting.
-[How to contribute](docs-project/contributors.md)
+[How to contribute](project/docs-project/contributors.md)
+
+The website's News and Chat panel shows who is working and what each helper
+is building. Here are three Vast workers improving different parts of the city
+on 27 December 2026.
+
+<img src="project/docs-project/vast-work-panel.webp" width="360" alt="Public work panel showing three Vast workers improving the Walled City">
 
 ## How the scene takes shape
 
@@ -37,17 +43,17 @@ You can also share reference photos or report a detail that needs correcting.
 3. Render objects from reference viewpoints, review the results and refine them.
 4. Light and playtest the combined scene, then check performance across devices.
 
-Read the [illustrated reconstruction guide](progress/reconstruction/) or the
-[full scene workflow](ai_automation/WORKFLOW.md).
+Read the [illustrated reconstruction guide](project/progress/reconstruction/) or the
+[full scene workflow](agentic_workflows/WORKFLOW.md).
 
 ### Refining the clinic wall
 
 Two revisions added relief to the peeling paint and depth to the tile grout.
 The wall's blind review score rose from **18.5/40** to **28.5/40**.
 
-![Clinic wall comparison showing the original surface and two revisions from three angles](docs-project/clinic-wall-refinement.gif)
+![Clinic wall comparison showing the original surface and two revisions from three angles](project/docs-project/clinic-wall-refinement.gif)
 
-See the [full renders and scores for the wall, paving, kettle and stool](progress/reconstruction/refinement-examples.md).
+See the [full renders and scores for the wall, paving, kettle and stool](project/progress/reconstruction/refinement-examples.md).
 
 ## Run locally
 
@@ -60,8 +66,8 @@ npm run dev
 
 Vite prints the local address. For scene automation, start with the
 [run instructions](docs/00_WORKFLOW_how_to_run.txt) and
-[scene database setup](docs-project/scene-database.md). The
-[build guide](docs-project/build.md) covers lighting bakes and release builds.
+[scene database setup](project/docs-project/scene-database.md). The
+[build guide](project/docs-project/build.md) covers lighting bakes and release builds.
 
 ## Architecture and porting
 
@@ -69,5 +75,8 @@ The reusable engine and scene-building tools are separate from Kowloon's
 assets and layout. That makes it possible to port the workflow to a new
 environment and build a different world with the same tools.
 
-See the [architecture](docs-project/architecture.md), [shared code guide](docs/shared-code.md),
+Kowloon assets, site pages, and build output live in `project/`. The shared engine,
+tools, and [agentic workflows](agentic_workflows/WORKFLOW.md) live at the repository root.
+
+See the [architecture](project/docs-project/architecture.md), [shared code guide](docs/shared-code.md),
 and [porting guide](docs/PORTING_guide_for_creating_similar_projects.txt).
