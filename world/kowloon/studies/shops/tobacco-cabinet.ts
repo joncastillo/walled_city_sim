@@ -1,7 +1,8 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glossy } from '../../../../materials/shop-reflection'
-import { artMaterial } from './art'
+import { cartonAlong } from './tobacco-packs'
 import { T, box, rod, place, random } from './kit'
 
 // White enamel gone ivory: tobacco stain, knocks down to the rust and grey finger dirt.
@@ -10,15 +11,31 @@ export function cabinetEnamel() {
     const r = random(331)
     c.fillStyle = '#d6cfb8'
     c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 90; i++) {
-      c.fillStyle = i % 3 ? 'rgba(128,96,44,.13)' : 'rgba(70,66,56,.16)'
-      c.beginPath()
-      c.ellipse(r() * 256, r() * 256, 3 + r() * 30, 3 + r() * 18, r() * 3, 0, 7)
-      c.fill()
+    // Tobacco stain lies in soft clouds with no edge to them, carried across the tile's own edges.
+    for (let i = 0; i < 55; i++) {
+      const x = r() * 256, y = r() * 256, reach = 14 + r() * 40, tone = i % 3 ? '156,118,52' : '104,96,78'
+      for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
+        const cloud = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, reach)
+        cloud.addColorStop(0, `rgba(${tone},.09)`)
+        cloud.addColorStop(1, `rgba(${tone},0)`)
+        c.fillStyle = cloud
+        c.fillRect(x + dx - reach, y + dy - reach, reach * 2, reach * 2)
+      }
     }
-    for (let i = 0; i < 130; i++) {
-      c.fillStyle = i % 4 ? '#6e4a2c' : '#2e261c'
-      c.fillRect(r() * 256, r() * 256, 1 + r() ** 3 * 9, 1 + r() ** 3 * 5)
+    // The fine grain of old stoving.
+    for (let i = 0; i < 2400; i++) {
+      c.fillStyle = i % 2 ? '#fff8e020' : '#4a3a1c20'
+      c.fillRect(r() * 256, r() * 256, 1, 1)
+    }
+    // A few pin knocks, none bigger than a few millimetres: rust bleeding round a dark broken edge.
+    for (let i = 0; i < 16; i++) {
+      const x = 8 + r() * 240, y = 8 + r() * 240, size = .6 + r() ** 4 * 2.2
+      for (const [k, colour] of [[1.9, '#9a6a3030'], [1, '#6e4a2c'], [.45, '#2e261c']] as const) {
+        c.fillStyle = colour
+        c.beginPath()
+        for (let j = 0; j < 8; j++) c.lineTo(x + Math.cos(j * .785) * size * k * (.4 + r() * .9), y + Math.sin(j * .785) * size * k * (.3 + r() * .6))
+        c.fill()
+      }
     }
   })
   const made = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .25, roughness: .42, metalness: .2, emissive: '#14120e' })
@@ -53,17 +70,27 @@ export function cabinetWear(g: T.Group, width: number, height: number, depth: nu
   const glint = new T.MeshBasicMaterial({ map: sheen, transparent: true, opacity: .09, depthWrite: false })
   place(g, new T.Mesh(new T.PlaneGeometry(width - .05, height - .24), glint), 0, (height - .2) / 2, depth)
   // Nicotine and dust over the printed header.
-  const tar = canvasMap(256, 80, c => {
+  const tar = canvasMap(1024, 320, c => {
     const r = random(47)
-    const fall = c.createLinearGradient(0, 0, 0, 80)
-    fall.addColorStop(0, 'rgba(70,52,22,.55)')
-    fall.addColorStop(.4, 'rgba(150,112,42,.18)')
-    fall.addColorStop(1, 'rgba(110,78,30,.34)')
+    const fall = c.createLinearGradient(0, 0, 0, 320)
+    fall.addColorStop(0, 'rgba(70,52,22,.5)')
+    fall.addColorStop(.4, 'rgba(150,112,42,.16)')
+    fall.addColorStop(1, 'rgba(110,78,30,.3)')
     c.fillStyle = fall
-    c.fillRect(0, 0, 256, 80)
-    for (let i = 0; i < 240; i++) {
-      c.fillStyle = 'rgba(52,34,12,.45)'
-      c.fillRect(r() * 256, r() * 80, 1 + r() * 2, 1 + r() * 2)
+    c.fillRect(0, 0, 1024, 320)
+    for (let i = 0; i < 14; i++) {
+      const x = r() * 1024, long = 50 + r() * 200, run = c.createLinearGradient(0, 0, 0, long)
+      run.addColorStop(0, 'rgba(96,62,20,.3)')
+      run.addColorStop(1, 'rgba(96,62,20,0)')
+      c.fillStyle = run
+      c.fillRect(x, 0, 2 + r() * 9, long)
+    }
+    // Fly specks, thickest under the top rail.
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = 'rgba(46,30,10,.5)'
+      c.beginPath()
+      c.arc(r() * 1024, r() ** 1.5 * 320, .5 + r() ** 4 * 2.2, 0, 7)
+      c.fill()
     }
   })
   const stain = new T.MeshStandardMaterial({ map: tar, transparent: true, depthWrite: false })
@@ -138,11 +165,8 @@ function ledge(g: T.Group, width: number) {
 
 // Two cartons left lying on top.
 function cartonsOnTop(g: T.Group, height: number) {
-  for (const [i, name] of ['pack-marlboro', 'pack-kent'].entries()) {
-    const face = artMaterial(name), card = new T.MeshStandardMaterial({ color: '#c9c2ae', roughness: .7 })
-    place(g, new T.Mesh(new T.BoxGeometry(.23, .045, .09), [card, card, card, card, face, face] as T.Material[]),
-      -.14 + i * .02, height + .0225 + i * .046, .08, .12 - i * .2)
-  }
+  for (const [i, name] of ['marlboro', 'kent'].entries()) place(g, new T.Mesh(new RoundedBoxGeometry(.23, .045, .09, 1, .0018), cartonAlong(name)),
+    -.14 + i * .02, height + .0229 + i * .046, .08, .12 - i * .2)
 }
 
 // Two small capped bottles beside the cartons, each standing on the top board.
@@ -151,7 +175,7 @@ function bottlesOnTop(g: T.Group, height: number) {
   const shape = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 18)
   const cap = glossy({ color: '#8d6a2a' }, .3)
   for (const [i, x] of [.09, .17].entries()) {
-    place(g, new T.Mesh(shape, glossy({ color: i ? '#9a7b32' : '#7a3a24' }, .3)), x, height, .07 + i * .012)
+    place(g, new T.Mesh(shape, glossy({ color: i ? '#9a7b32' : '#7a3a24' }, .3)), x, height + .0004, .07 + i * .012)
     rod(g, [x, height + .086, .07 + i * .012], [x, height + .1, .07 + i * .012], .012, cap, 14)
   }
 }
