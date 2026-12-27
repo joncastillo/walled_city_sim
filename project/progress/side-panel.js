@@ -49,7 +49,7 @@ const tabIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H9l-6 4V4zM7 8h10M7 12h6" /></svg>')
 tab.style.setProperty('--paint', '#1f3f73')
 tab.style.setProperty('--at', '350px')
-const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-black/25 xl:hidden'), {
+const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-transparent xl:hidden'), {
   type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => movePanel(false),
 })
 const tabMark = newMark()
@@ -116,17 +116,46 @@ function disclosure(heading, title, body, changed) {
   button.append(arrow)
   button.type = 'button'
   button.setAttribute('aria-controls', body.id)
-  const setOpen = open => {
-    body.hidden = !open
+  const describe = open => {
     button.setAttribute('aria-expanded', String(open))
     arrow.classList.toggle('rotate-180', open)
+    body.inert = !open
   }
-  setOpen(false)
-  button.onclick = () => crossfade(() => {
-    const next = body.hidden
-    setOpen(next)
-    changed(next)
+  const setOpen = open => {
+    body.hidden = !open
+    describe(open)
+  }
+  const folded = { height: '0px', marginBlockStart: '0px', overflow: 'hidden' }
+  const measure = () => ({
+    height: body.getBoundingClientRect().height + 'px',
+    marginBlockStart: getComputedStyle(body).marginBlockStart,
+    overflow: 'hidden',
   })
+  let slide
+  setOpen(false)
+  button.onclick = () => {
+    const next = button.getAttribute('aria-expanded') === 'false'
+    const from = body.hidden ? folded : measure()
+    slide?.cancel()
+    if (!body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setOpen(next)
+      changed(next)
+      return
+    }
+    body.hidden = false
+    describe(next)
+    const animation = body.animate([from, next ? measure() : folded], {
+      duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both',
+    })
+    slide = animation
+    animation.onfinish = () => {
+      if (slide !== animation) return
+      setOpen(next)
+      slide = null
+      animation.cancel()
+    }
+    changed(next)
+  }
   heading.append(button)
   return setOpen
 }
