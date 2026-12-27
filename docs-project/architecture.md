@@ -595,7 +595,8 @@ reports it.
   within a minute the usual start is used. A reload or a link starts afresh.
 - On a phone or tablet only the newest copy of the game runs
   (`engine/one-copy.ts`). An older tab reloads without the game, keeps her place
-  and shows "Continue here". Safari and the home-screen app cannot see each other,
+  and shows "Continue here". On an iPhone 14 Pro Max (2026-12-28) the older tab
+  went from 1,114 to 109 MB; without this it kept 1,064 MB. Safari and the home-screen app cannot see each other,
   so one of each can still run. Addresses for tests, such as `?walk`, are left out.
 - The sharper view goes past twice the page's points, to 2.5 and 3, only while
   nearly every frame is on time (`engine/phone-scale.ts`).
