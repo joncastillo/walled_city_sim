@@ -521,7 +521,7 @@ function metalGate(o: T.Group) {
 }
 
 // What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain and padlock,
-// iron saddles over the hoses, and rust bled down from the fixings.
+// and rust bled down from the fixings.
 function gateIronwork(o: T.Group) {
   const r = random(431)
   const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
@@ -533,7 +533,7 @@ function gateIronwork(o: T.Group) {
     c.fillStyle = '#6b4330'; c.fillRect(0, 0, 512, 32)
     for (let i = 0; i < 500; i++) { c.fillStyle = ['rgba(38,22,16,.6)', 'rgba(150,82,38,.45)', 'rgba(28,28,30,.55)', 'rgba(150,132,116,.25)'][i % 4]; c.beginPath(); c.arc(q() * 512, q() * 32, .5 + q() * q() * 9, 0, 7); c.fill() }
   })
-  const bar = new T.MeshStandardMaterial({ map: scale, bumpMap: scale, bumpScale: 1.5, roughness: .72, metalness: .3 })
+  const bar = new T.MeshStandardMaterial({ map: scale, bumpMap: scale, bumpScale: 2.5, roughness: .9, metalness: .2, color: '#a89c94' })
   const lintel = wornSill(.86, .13, .17, 29, stoneFinish('#8f887a', .85))
   lintel.position.set(-.38, 2.36, .06)
   o.add(lintel)
@@ -554,15 +554,6 @@ function gateIronwork(o: T.Group) {
     crumb.position.set(-.61 + q() * .37, size * .5, .115 + q() * q() * .07)
     crumb.rotation.y = q() * 3
     o.add(crumb)
-  }
-  // Two flat saddles strap the hoses to the wall, each with a screw at either end.
-  for (const [y, from, to, z] of [[1.55, .26, .66, .09], [.8, .17, .54, .14]]) {
-    box(o, [(from + to) / 2, y, z], [to - from, .032, .012], iron)
-    for (const x of [from + .025, to - .025]) {
-      box(o, [x, y, z / 2], [.02, .032, z], iron)
-      rod(o, [x, y, z + .006], [x, y, z + .014], .01, steel, 8)
-    }
-    box(o, [from + .02, y - .09, .008], [.007, .15, .001], rust)
   }
   footShade(o, 1.5, -.05, .012, .34, .04)
 }
