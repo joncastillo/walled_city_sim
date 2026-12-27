@@ -1,6 +1,6 @@
 // node tools-project/make-ready.mjs [dist] [--tier=low|mid|high] [--from=URL] exports prebuilt pieces into dist/ready.
 // CHROMIUM_PATH names the browser, as in the other checks. MAKE adds to the address: '&trim=off' keeps every triangle.
-import { mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
@@ -60,7 +60,7 @@ try {
     publish(image ? name : name + '.bin', packed)
     sent += packed.length
     saved.add(name)
-    if (saved.size % 100 === 0) said(saved.size + ' pieces saved')
+    if (saved.size % 100 === 0) said(saved.size + ' chunk and texture files saved')
   })
   const { world, report } = await page.evaluate(async () => {
     const { world, report } = await window.kowloonMake(async (name, file) => {
@@ -80,7 +80,7 @@ try {
   publish(manifest + '.json', JSON.stringify(world))
   const mb = world.pieces.reduce((sum, piece) => sum + piece.mb, 0), meshes = world.pieces.reduce((sum, piece) => sum + piece.meshes, 0)
   said(`${world.pieces.length} pieces, ${mb.toFixed(0)} MB, ` +
-    `${(sent / 1e6).toFixed(0)} MB to download, ${meshes} meshes, in ${readdirSync(folder).length} files`)
+    `${(sent / 1e6).toFixed(0)} MB to download, ${meshes} meshes, in ${saved.size} files`)
   console.log(JSON.stringify(report, null, 1))
 } finally {
   await browser.close()
