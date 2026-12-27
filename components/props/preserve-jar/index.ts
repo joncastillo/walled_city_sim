@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
+import { shopReflection } from '../../../materials/shop-reflection'
 
 // A square-shouldered clear plastic shop jar under a wide red screw lid, after cutout goods-1 (P15): clouded and
 // scratched sides, a faded paper slip stuck off centre and whatever it holds. Metres; stands on y = 0, facing -z.
@@ -99,6 +100,11 @@ export function preserveJar({ half, height, contents, name, seed, tint = '#fffff
   g.add(contents)
   const plastic = new T.MeshStandardMaterial({ map: clouding(), color: tint, transparent: true, depthWrite: false, roughness: .08, metalness: .05, envMapIntensity: 1.6, emissive: '#d8d0b0', emissiveIntensity: .012 })
   g.add(new T.Mesh(squared(new T.LatheGeometry(points, 64), sharp), plastic))
+  // The thin plastic's clouding would fade its own reflections, so the lamps and doorway are laid over it on a
+  // second skin that only adds light. It stands just clear of the body and stops above the foot.
+  const shine = new T.MeshStandardMaterial({ color: '#000000', roughness: .09, envMap: shopReflection(), envMapIntensity: 3.5,
+    transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+  g.add(new T.Mesh(squared(new T.LatheGeometry(points.slice(3), 64), sharp).scale(1.007, 1, 1.007), shine))
   // Moulded ridges at the foot and shoulder, and the threaded neck.
   const rings = [[half * .99, .014], [half * .99, height * .76], [half * .74, height * .955], [half * .74, height * .985]]
   const ridge = new T.MeshStandardMaterial({ color: '#dcd8c4', transparent: true, opacity: .34, depthWrite: false, roughness: .1 })
