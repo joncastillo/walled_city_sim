@@ -125,6 +125,46 @@
             </div>
             <div class="min-w-0 space-y-3">
           <p id="developer-note-date" class="eyebrow mb-2" aria-live="polite"></p>
+          <article data-note-date="2026-12-28" data-note-topic="Rendering" class="site-card developer-note-card" tabindex="0">
+            <h2 class="mt-2 font-display text-2xl">How the city streams in</h2>
+            <p>We separated the city data from the renderer. The game requests nearby geometry and textures in chunks while you walk. Downloaded files are cached on the device so a return visit can reuse them. Nearby chunks already in memory get priority when you turn, and chunks you recently passed move up the queue when you come back.</p>
+            <p>Temporary blocks fill nearby gaps while the detailed chunks get ready. Coarse blocks split into smaller shapes as you approach. Once the mesh is ready, its real surfaces appear with small texture previews that sharpen as the full textures arrive.</p>
+            <p>If the GPU cannot finish uploads and shader preparation as fast as you reach new areas, the blocks stay in view while it catches up. Downloading and unpacking files can also add to the wait. In a busy stretch, the full transition can take 30 seconds or more.</p>
+            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+              <figure>
+                <a href="/progress/renderer-comparison/streaming-blocks.webp" aria-label="Open the full-size screenshot of temporary alley blocks">
+                  <img class="w-full rounded border border-line" src="/progress/renderer-comparison/streaming-blocks.webp"
+                    width="1313" height="985" loading="lazy" alt="Mei stands beside the repair shop while block placeholders fill its walls and the alley overhead." />
+                </a>
+                <figcaption>Kwong Ming Street while the nearby chunks are loading.</figcaption>
+              </figure>
+              <figure>
+                <a href="/progress/renderer-comparison/streaming-rendered.webp" aria-label="Open the full-size screenshot of the rendered alley">
+                  <img class="w-full rounded border border-line" src="/progress/renderer-comparison/streaming-rendered.webp"
+                    width="1321" height="988" loading="lazy" alt="Mei stands by the same drain cover after the shopfronts, signs, wiring and wet paving have loaded." />
+                </a>
+                <figcaption>The same stretch about 30 seconds later, with the detailed shopfronts and paving in view.</figcaption>
+              </figure>
+            </div>
+            <h3 class="mt-6 font-display text-xl">WebGPU and Unreal</h3>
+            <p>We began porting the browser version from WebGL to WebGPU to reduce CPU work when submitting many objects to the GPU and to open up GPU compute for future optimizations. Both APIs already use the GPU's parallel cores. How much faster Kowloon runs depends on the scene, the device, and where the time is spent. <a class="link" href="https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API">WebGPU overview</a>.</p>
+            <p>We also started a separate Unreal Engine build to explore hardware ray tracing on NVIDIA RTX cards for reflections, shadows, and lighting. The footage below compares the recorded Unreal build with the original WebGL version. <a class="link" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-ray-tracing-in-unreal-engine">Unreal hardware ray tracing</a>.</p>
+            <details class="mt-5 rounded border border-line px-3 py-2">
+              <summary class="cursor-pointer">Watch the original WebGL and Unreal comparison</summary>
+              <figure class="mt-3">
+                <video class="block w-full rounded bg-black" controls playsinline preload="none"
+                  aria-label="Rainy night side by side, original WebGL on the left and Unreal on the right"
+                  poster="/progress/renderer-comparison/night-alley-side-by-side.webp"
+                  src="/progress/renderer-comparison/night-alley-side-by-side.mp4"></video>
+                <figcaption>The same rainy night in the original WebGL version (left) and Unreal 5.8 (right).</figcaption>
+              </figure>
+              <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <a class="link" href="/progress/renderer-comparison/webgl-night-walkthrough.mp4">Original WebGL walkthrough</a>
+                <a class="link" href="/progress/renderer-comparison/unreal-night-walkthrough.mp4">Unreal 5.8 walkthrough</a>
+                <a class="link" href="#developer-notes/2026-12-26">Earlier comparison and scene timestamps</a>
+              </div>
+            </details>
+          </article>
           <article data-note-date="2026-12-27" data-note-topic="References" class="site-card developer-note-card" tabindex="0">
           <h2 class="mt-2 font-display text-2xl">Reconstructing Kowloon Walled City</h2>
           <p>Tracing a resident's plan moved Kwong Wing's entrance north and revealed a tapered lot. The scale is estimated from two lane junctions.</p>
