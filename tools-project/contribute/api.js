@@ -1,7 +1,7 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs-project/contributors.md.
 import { periods, periodOf, weekStart } from './periods.js'
-import { AVATAR_TOKENS, avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
+import { AVATAR_RATE_START, AVATAR_TOKENS, avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
 import { accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
 import { objectEvidence } from './evidence.js'
@@ -330,7 +330,7 @@ async function avatarPurse(env, who) {
     env.DB.prepare('select item,price from owned where contributor=? and ' + AVATAR_OWNED).bind(who.id).all(),
   ])
   const spent = owned.results.reduce((sum, item) => sum + item.price, 0)
-  return { earned: earned.n, spent, left: earned.n - spent, owned: owned.results.map(item => item.item) }
+  return { earned: earned.n, spent, left: earned.n - spent, owned: owned.results.map(item => item.item), rate_since: AVATAR_RATE_START }
 }
 
 async function buyAvatar(env, who, now, name, item) {
@@ -339,7 +339,7 @@ async function buyAvatar(env, who, now, name, item) {
     coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) >= ?
     on conflict(contributor,item) do nothing`).bind(who.id, name, item.price, now, who.id, who.id, item.price).run()
   const balance = await avatarPurse(env, who)
-  if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Earned tokens yet')
+  if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Contributor Tokens yet')
   return json(balance, 201)
 }
 

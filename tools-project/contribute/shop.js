@@ -1,10 +1,11 @@
 // What accepted contributions earn, and what the coins buy. Shared by the service and the contributor page.
 // Coins: 1 for every 10,000 tokens, 50 for a photo, 20 for a note or bug report, 100 for each US dollar.
 export const EARNED = 'tokens/10000 + photos*50 + notes*20 + cents'
-// Avatar purchases use contributed tokens. Accessories keep their existing coin balances.
-export const AVATAR_TOKENS = `coalesce(sum(tokens * case
+// Preserve coupons earned before the new rate, including balances people have already redeemed.
+export const AVATAR_RATE_START = '2026-12-28T00:00:00.000Z'
+export const AVATAR_TOKENS = `coalesce(sum(tokens * (case when at < '${AVATAR_RATE_START}' then 10 else 1 end) * case
   when lower(model) in ('fable','astra','gpt-6.3-astra') or lower(model) glob 'claude-fable-*' then 3
-  else 2 end),0) / 2.0`
+  else 2 end),0) / 20.0`
 
 export const backgrounds = {
   courtyard: { name: 'Courtyard', fill: 'linear-gradient(140deg,#486155,#182322)' },

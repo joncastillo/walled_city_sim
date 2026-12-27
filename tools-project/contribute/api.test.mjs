@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { contribute } from './api.js'
 import { periods, weekStart } from './periods.js'
+import { AVATAR_RATE_START } from './shop.js'
 
 // The same calls the service makes on Cloudflare, backed by a local database.
 function d1(db) {
@@ -1071,6 +1072,20 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
   assert.equal((await buy('colour:#55c7ae')).data.left, 10001.5)
   assert.equal((await set({ face: 'f201', colour: '#55c7ae' })).status, 200)
   assert.equal((await set({ background: 'lantern-loop' })).status, 403)
+  const at = AVATAR_RATE_START
+  async function newContribution(model, tokens) {
+    await call('POST', 'tasks', { token: 'owner-key', at, body: { title: model, brief: 'Work' } })
+    const { data: task } = await call('POST', 'claim', { token, at, body: { tools: ['claude', 'codex'] } })
+    await call('POST', 'submit', { token, at, form: fields({ task: task.id, model, tokens, outcome: 'no-update' }) })
+  }
+  await newContribution('claude-sonnet-4-6', 100000)
+  await newContribution('gpt-6.3-astra', 30000)
+  const balance = (await call('GET', 'me', { token, at })).data.earned_tokens
+  assert.equal(balance.left, 24501.5)
+  assert.equal(balance.rate_since, at)
+  assert.equal((await buy('colour:#ffa193')).status, 402)
+  await newContribution('claude-fable-5-2', 3330)
+  assert.equal((await buy('colour:#ffa193')).data.left, 1)
 })
 
 
