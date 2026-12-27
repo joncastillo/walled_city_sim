@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -79,9 +80,11 @@ function leafPaint(base: string, seed: number) {
     // Grime lines the foot of every moulding, where no cloth reaches.
     c.strokeStyle = 'rgba(30,26,16,.5)'; c.lineWidth = 3
     for (const [y0, y1] of PANELS) c.strokeRect(px(HINGE + .02), py(y1 - .02), (LOCK - HINGE - .04) * S, (y1 - y0 - .04) * S)
-    // Open joints where each rail is tenoned into the stiles.
-    c.fillStyle = 'rgba(28,24,16,.7)'
-    for (const y of [BOTTOM, ...RAIL, HEAD]) for (const x of [HINGE, LOCK]) c.fillRect(px(x) - 1, py(y) - 9, 1.5, 18)
+    // Hairline joints where each rail is tenoned into the stiles, cracked through the paint and lit on one lip.
+    for (const [y0, y1] of [[FOOT, BOTTOM], RAIL, [HEAD, TOP]]) for (const x of [HINGE, LOCK]) {
+      c.fillStyle = 'rgba(28,24,16,.45)'; c.fillRect(px(x) - .5, py(y1), 1, (y1 - y0) * S)
+      c.fillStyle = 'rgba(214,218,196,.22)'; c.fillRect(px(x) + .5, py(y1), 1, (y1 - y0) * S)
+    }
     // Dirt settles in the panel corners and on the lower moulding of each panel.
     for (const [y0, y1] of PANELS) {
       for (const x of [HINGE, LOCK]) for (const y of [y0, y1]) blot(c, px(x), py(y), 20, 28, '36,28,16', .28)
@@ -166,6 +169,17 @@ function brassPaint(seed: number) {
   })
 }
 
+// Iron hinges painted over with the door, the coat worn off the edges and rust breaking through.
+function hingePaint(base: string, seed: number) {
+  return canvasMap(64, 128, c => {
+    const q = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, 64, 128)
+    for (let i = 0; i < 24; i++) blot(c, q() * 64, q() * 128, 4 + q() * 14, 5 + q() * 20, '40,36,24', .4)
+    for (let i = 0; i < 16; i++) blot(c, q() < .5 ? q() * 8 : 64 - q() * 8, q() * 128, 2 + q() * 6, 3 + q() * 12, i % 3 ? '104,60,32' : '58,36,22', .9)
+    for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(52,34,20,.45)' : 'rgba(214,214,190,.25)'; c.fillRect(q() * 64, q() * 128, 1 + q(), 1 + q() * 2) }
+  })
+}
+
 // Soot and dust in an unlit gap.
 function dark(seed: number) {
   const map = canvasMap(128, 128, c => {
@@ -226,15 +240,24 @@ function cockled(w: number, h: number, seed: number) {
   return g
 }
 
-// Zinc sheet nailed over the foot against mop water: dull, dented, rusting from the lower edge.
+// Zinc sheet nailed over the foot against mop water: dull grey spangle, scuffed by shoes, a tide line of dirt
+// and rust only where the water stands and round the nails.
 function tin(seed: number) {
-  return canvasMap(256, 96, c => {
+  return canvasMap(512, 192, c => {
     const q = random(seed)
-    c.fillStyle = '#9a9e96'; c.fillRect(0, 0, 256, 96)
-    for (let i = 0; i < 60; i++) blot(c, q() * 256, q() * 96, 4 + q() * 30, 3 + q() * 18, i % 2 ? '46,48,44' : '176,180,170', .45)
-    for (let i = 0; i < 70; i++) blot(c, q() * 256, 96 - q() * q() * q() * 70, 2 + q() * 13, 2 + q() * 9, i % 2 ? '110,58,26' : '64,34,18', .85)
+    c.fillStyle = '#83867e'; c.fillRect(0, 0, 512, 192)
+    for (let i = 0; i < 420; i++) {
+      const x = q() * 512, y = q() * 192, R = 3 + q() * 11
+      c.fillStyle = i % 2 ? 'rgba(186,190,180,.09)' : 'rgba(46,50,44,.09)'; c.beginPath()
+      for (let k = 0; k < 5; k++) { const a = k * 1.257 + q() * .8; c.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R) }
+      c.fill()
+    }
+    for (let i = 0; i < 26; i++) blot(c, q() * 512, q() * 192, 20 + q() * 60, 10 + q() * 36, i % 3 ? '58,52,38' : '170,174,164', .28)
+    const foot = c.createLinearGradient(0, 100, 0, 192); foot.addColorStop(0, 'rgba(62,48,28,0)'); foot.addColorStop(1, 'rgba(48,34,18,.85)')
+    c.fillStyle = foot; c.fillRect(0, 100, 512, 92)
+    for (let i = 0; i < 90; i++) blot(c, q() * 512, 192 - q() * q() * q() * 56, 2 + q() * 9, 1.5 + q() * 5, i % 2 ? '116,66,32' : '66,38,20', .8)
     c.lineWidth = .8
-    for (let i = 0; i < 80; i++) { const x = q() * 256, y = q() * 96; c.strokeStyle = i % 2 ? 'rgba(220,222,212,.35)' : 'rgba(24,22,16,.4)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (q() - .5) * 40, y + (q() - .5) * 8); c.stroke() }
+    for (let i = 0; i < 130; i++) { const x = q() * 512, y = 60 + q() * 120; c.strokeStyle = i % 3 ? 'rgba(214,216,206,.3)' : 'rgba(30,28,20,.4)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (q() - .5) * 36, y + (q() - .3) * 14); c.stroke() }
   })
 }
 
@@ -280,17 +303,20 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
   sheet.position.set(x + (HINGE + LOCK) / 2, (RAIL[1] + HEAD) / 2, .0092)
   sheet.rotation.z = -.012
 
-  // Jambs and head, with a stop bead standing proud of each.
+  // Jambs and head, with a stop bead standing proud of each. Their edges are rounded by years of repainting.
+  // The jambs stop under the head, and no two of the pieces share a face.
+  const eased = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+    new RoundedBoxGeometry(x1 - x0, y1 - y0, z1 - z0, 2, Math.min(.0045, (z1 - z0) * .45)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
   join([
     ...[-1, 1].flatMap(s => [
-      block(s * .18 - .0225, s * .18 + .0225, 0, TOP + .028, -.015, .03),
-      block(s * .188 - .012, s * .188 + .012, 0, TOP + .028, .03, .037),
+      eased(s * .18 - .0225, s * .18 + .0225, 0, TOP + .0045, -.015, .03),
+      eased(s * .188 - .012, s * .188 + .012, 0, TOP + .004, .029, .037),
     ]),
-    block(-.205, .205, TOP + .003, TOP + .048, -.015, .035),
+    eased(-.205, .205, TOP + .003, TOP + .048, -.0147, .035),
   ], painted(timberPaint('#8a8a76', seed + 3), .6))
 
   // A stone sill, its nosing polished by feet and its ends left gritty.
-  add(block(-.158, .158, 0, FOOT - .003, -.018, .042), painted(canvasMap(256, 48, c => {
+  add(block(-.157, .157, 0, FOOT - .003, -.018, .042), painted(canvasMap(256, 48, c => {
     const q = random(seed + 4)
     c.fillStyle = '#77736a'; c.fillRect(0, 0, 256, 48)
     for (let i = 0; i < 1100; i++) { c.fillStyle = q() < .5 ? 'rgba(30,26,20,.35)' : 'rgba(210,204,186,.25)'; c.fillRect(q() * 256, q() * 48, 1 + q() * 2, 1 + q() * 2) }
@@ -298,22 +324,35 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
     for (const at of [0, 256]) blot(c, at, 24, 60, 40, '24,20,12', .75)
   }), .8))
 
-  // Three butt hinges, each a plate on the stile and a knuckle at the joint.
-  const plates: T.BufferGeometry[] = []
+  // Three butt hinges: a screwed leaf on the stile, and a five-part knuckle with its pin ends standing in the
+  // joint, clear of the jamb.
+  const plates: T.BufferGeometry[] = [], slots: T.BufferGeometry[] = []
+  const hinge = painted(hingePaint(paint, seed + 15), .48)
+  hinge.metalness = .3
+  const turned = random(seed + 16), axis = -LEAF / 2 + .0045
   for (const y of [.2, .752, 1.4]) {
-    plates.push(block(-LEAF / 2, -LEAF / 2 + .024, y - .045, y + .045, .012, .0135))
-    for (const u of [.007, .018]) for (const v of [-.028, 0, .028]) plates.push(block(-LEAF / 2 + u - .0022, -LEAF / 2 + u + .0022, y + v - .0022, y + v + .0022, .0135, .0148))
-    for (const k of [-1, 0, 1]) bar([-LEAF / 2 - .002, y + k * .031 - .0145, .016], [-LEAF / 2 - .002, y + k * .031 + .0145, .016], .0075, iron)
+    plates.push(block(axis, -LEAF / 2 + .029, y - .045, y + .045, .0122, .0138))
+    for (const [u, v] of [[.015, -.03], [.022, 0], [.015, .03]]) {
+      const at = [-LEAF / 2 + u, y + v] as const
+      plates.push(new T.SphereGeometry(.0036, 10, 8).scale(1, 1, .5).toNonIndexed().translate(at[0], at[1], .0138))
+      slots.push(new T.BoxGeometry(.0056, .0011, .0006).rotateZ(turned() * 3.14).translate(at[0], at[1], .0158))
+    }
+    for (let k = -2; k <= 2; k++) bar([axis, y + k * .018 - .0084, .0178], [axis, y + k * .018 + .0084, .0178], .0056, hinge)
+    for (const s of [-1, 1]) bar([axis, y + s * .045, .0178], [axis, y + s * .051, .0178], .0033, hinge)
   }
-  join(plates, iron)
+  // Screw domes and leaves are merged apart, as their geometries are laid out differently.
+  join(plates.filter(g => g.index), hinge)
+  join(plates.filter(g => !g.index), hinge)
+  join(slots, dark(seed + 17))
 
   // Keyplate, rose and knob in tarnished brass.
   const brass = new T.MeshStandardMaterial({ map: brassPaint(seed + 5), metalness: .65, roughness: .36 })
   add(block(KNOB.x - .017, KNOB.x + .017, KNOB.y - .085, KNOB.y + .028, .012, .0155), brass)
   bar([KNOB.x, KNOB.y, .015], [KNOB.x, KNOB.y, .021], .018, brass, 18)
-  bar([KNOB.x, KNOB.y, .021], [KNOB.x, KNOB.y, .046], .008, brass, 12)
-  const knob = add(new T.SphereGeometry(.023, 20, 12).scale(1, 1, .72), brass)
-  knob.position.set(x + KNOB.x, KNOB.y, .0475)
+  bar([KNOB.x, KNOB.y, .021], [KNOB.x, KNOB.y, .05], .0085, brass, 14)
+  // The knob is drawn long in depth, as the frontage is pressed shallow against its wall.
+  const knob = add(new T.SphereGeometry(.023, 24, 16).scale(1, 1, 1.2), brass)
+  knob.position.set(x + KNOB.x, KNOB.y, .056)
   join([
     new T.CircleGeometry(.0045, 10).translate(KNOB.x, KNOB.y - .058, .0158),
     new T.PlaneGeometry(.0042, .014).translate(KNOB.x, KNOB.y - .067, .0158),
@@ -332,9 +371,12 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
   for (let k = 0; k < skin.attributes.position.count; k++) skin.attributes.position.setZ(k, dent() * .0014)
   skin.computeVertexNormals()
   const zinc = tin(seed + 11)
-  add(skin, new T.MeshStandardMaterial({ map: zinc, bumpMap: zinc, bumpScale: 1.5, metalness: .3, roughness: .45 })).position.set(x, (FOOT + KICK) / 2 + .001, .0128)
-  join([-.14, -.07, 0, .07, .14].flatMap(u => [FOOT + .014, KICK - .012].map(v =>
-    new T.SphereGeometry(.0036, 8, 6).scale(1, 1, .6).translate(u, v, .0148))), iron)
+  const sheetZinc = new T.MeshStandardMaterial({ map: zinc, bumpMap: zinc, bumpScale: .8, metalness: .45, roughness: .5 })
+  add(skin, sheetZinc).position.set(x, (FOOT + KICK) / 2 + .001, .0128)
+  // Its top edge is folded over, so it throws a line of light and shadow.
+  bar([-LEAF / 2 + .003, KICK - .001, .0146], [LEAF / 2 - .003, KICK - .002, .0146], .0022, sheetZinc, 8)
+  join([-.14, -.094, -.047, 0, .047, .094, .14].flatMap(u => [FOOT + .012, KICK - .012].map(v =>
+    new T.SphereGeometry(.0042, 10, 8).scale(1, 1, .7).translate(u, v + (dent() - .5) * .004, .0146))), iron)
 
   // A hasp bent over the joint onto the jamb, with a brass padlock left hanging open-faced to the lane.
   const at = .94
