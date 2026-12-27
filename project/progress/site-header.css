@@ -34,8 +34,14 @@
 
 .site-header, .site-header * { box-sizing: border-box; }
 
-.site-news-layer { inset-block: var(--site-header-height) 0; }
-#news-and-chat-panel { inline-size: min(var(--news-panel-width), 100vw); }
+.site-news-backdrop { inset-block: var(--site-header-height) 0; }
+
+#news-and-chat-panel {
+  --news-card-gap: 0.75rem;
+  inset-block: calc(var(--site-header-height) + var(--news-card-gap)) var(--news-card-gap);
+  inset-inline-end: var(--news-card-gap);
+  inline-size: calc(min(var(--news-panel-width), 100vw) - 2 * var(--news-card-gap));
+}
 
 .site-header-left,
 .site-header-actions,

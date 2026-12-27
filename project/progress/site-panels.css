@@ -22,6 +22,7 @@
   border-radius: 1rem;
   background: rgb(18 20 21 / 76%);
   backdrop-filter: blur(12px);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 26%), 0 18px 44px rgb(0 0 0 / 44%);
 }
 
 .site-card { background: rgb(0 0 0 / 68%); }
