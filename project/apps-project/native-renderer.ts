@@ -7,6 +7,7 @@ import { nativeStandIn, onlyBaked } from './native-ready'
 import { nativeClouds } from './native-clouds'
 import { isWetPatch, nativeWetPatch } from './native-wet-patch'
 import { prepareWaterFilms } from './native-water-film'
+import { isPatched, untranslated, wearPatch } from '../../engine/gpu-shaders'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
 import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
 
@@ -33,8 +34,9 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     const baked = material as MeshStandardMaterial
     if (!node) return node
     if (isWetPatch(material)) return nativeWetPatch(material, node as MeshStandardNodeMaterial)
-    nativeMaterial(node, baked)
     nativeStandIn(node, material)
+    if (isPatched(material) && !material.userData.standIn) wearPatch(node, material)
+    else nativeMaterial(node, baked)
     if (!onlyBaked(material)) return node
     const lightingModel = node.setupLightingModel.bind(node)
     node.setupLightingModel = () => {
@@ -85,7 +87,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       for (const material of hidden) material.visible = true
     }
   }
-  return { gpu, omitted, compile, prepareWaterFilms }
+  return { gpu, omitted, untranslated, compile, prepareWaterFilms }
 }
 
 const stockHook = Material.prototype.onBeforeCompile

@@ -209,7 +209,7 @@ export async function start() {
   if (native) scene.userData.nativeWebGPU = true
   if (query.has('stats')) Object.assign(window, {
     kowloonView: { renderer: activeRenderer, scene, camera },
-    kowloonBackend: native ? 'WebGPU' : 'WebGL',
+    kowloonBackend: native ? 'WebGPU' : 'WebGL', kowloonUntranslated: native?.untranslated,
   })
   // Room finishes painted in code start small and are finished near the player. Captures get them in full.
   // A desktop at High with full loading finishes them all on the loading screen, so no frame of play pays for one.
