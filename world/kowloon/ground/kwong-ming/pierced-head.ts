@@ -68,9 +68,13 @@ export function headPaint(c: CanvasRenderingContext2D, r: () => number) {
     c.strokeStyle = 'rgba(8,9,12,.7)'; c.strokeRect(8, top + 6, headWide - 16, cell - 12)
     c.strokeStyle = 'rgba(188,192,196,.3)'; c.strokeRect(11.5, top + 9, headWide - 23, cell - 18)
   }
-  c.lineWidth = 4
+  // Broken dashes, so the rubbed lip never rings a whole cut; rust only gathers here and there.
+  c.lineWidth = 3
   for (const cut of holes()) {
-    c.strokeStyle = r() < .3 ? 'rgba(124,68,34,.75)' : 'rgba(176,180,180,' + (.12 + r() * .3) + ')'
+    c.setLineDash([3 + r() * 16, 3 + r() * 14, 2 + r() * 8, 6 + r() * 18])
+    c.lineDashOffset = r() * 60
+    c.strokeStyle = r() < .22 ? 'rgba(104,60,34,.7)' : 'rgba(176,180,180,' + (.1 + r() * .26) + ')'
     c.beginPath(); cut(c); c.stroke()
   }
+  c.setLineDash([])
 }
