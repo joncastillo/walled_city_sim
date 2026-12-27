@@ -55,10 +55,11 @@ public:
 	float NightExposure = -2.3f;
 
 private:
-	void SetRain(const FChunkList& List);
+	void SetRain(const FChunkList& List, bool bNight);
 	struct FRainDrop
 	{
 		FVector Ground, Drift;
+		FLinearColor TopLight, MiddleLight, GroundLight;
 		float Height, Fall, Offset;
 		bool bSheltered;
 	};

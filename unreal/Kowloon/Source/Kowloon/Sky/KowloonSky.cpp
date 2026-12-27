@@ -45,7 +45,7 @@ AKowloonSky::AKowloonSky()
 
 void AKowloonSky::Light(const FChunkList& List, bool bNight)
 {
-	SetRain(List);
+	SetRain(List, bNight);
 	// An afternoon sun from the south-west until the list names one.
 	const FVector Travel = List.bHasSun ? List.SunTravel : FVector(-.4, -.5, -.76).GetSafeNormal();
 	Sun->SetWorldRotation(Travel.Rotation());
@@ -101,7 +101,7 @@ void AKowloonSky::SetStreamingEdge(float Range)
 	UE_LOG(LogKowloon, Log, TEXT("Black streaming edge enabled at %.1f metres."), Range / 100.f);
 }
 
-void AKowloonSky::SetRain(const FChunkList& List)
+void AKowloonSky::SetRain(const FChunkList& List, bool bNight)
 {
 	RainDrops.Reset();
 	RainLines->Flush();
@@ -109,6 +109,25 @@ void AKowloonSky::SetRain(const FChunkList& List)
 	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Amount);
 	Amount = FMath::Clamp(Amount, 0.f, 1.f);
 	FRandomStream Random(5489);
+	const bool bStreetLamps = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
+	const auto RainLightAt = [&List, bNight, bStreetLamps](const FVector& At)
+	{
+		if (!bNight) return FLinearColor(.24f, .31f, .37f);
+		FLinearColor Light(.004f, .005f, .006f);
+		if (bStreetLamps)
+		{
+			for (const FChunkLamp& Lamp : List.Lamps)
+			{
+				if (Lamp.bFill || Lamp.bRoom || Lamp.Strength <= 0.f) continue;
+				const float Reach = Lamp.Reach > 0.f ? FMath::Min(Lamp.Reach, 350.f) : 350.f;
+				const float DistanceSq = FVector::DistSquared(At, Lamp.At);
+				if (DistanceSq >= FMath::Square(Reach)) continue;
+				const float Edge = 1.f - DistanceSq / FMath::Square(Reach);
+				Light += Lamp.Colour * (.035f * Lamp.Strength * FMath::Square(Edge) / (.45f + DistanceSq / 10000.f));
+			}
+		}
+		return FLinearColor(FMath::Min(Light.R, .09f), FMath::Min(Light.G, .09f), FMath::Min(Light.B, .09f));
+	};
 	for (const FChunkRain& Strip : List.Rain)
 	{
 		const int32 Count = FMath::CeilToInt(Amount * Strip.Count);
@@ -120,8 +139,12 @@ void AKowloonSky::SetRain(const FChunkList& List)
 			const float Fall = Strip.bSheltered ? FMath::Sqrt(2.f * Strip.Height / 981.f) : Strip.Height / Random.FRandRange(670.f, 980.f);
 			const FVector Drift = Strip.East.GetSafeNormal() * FMath::Min(Strip.East.Length() * (1.0 - East), (65 + 230 * Amount) * Fall)
 				* (Strip.bSheltered ? .045 : 1.0);
-			RainDrops.Add({ Strip.At + East * Strip.East + South * Strip.South, Drift, Strip.Height, Fall,
-				Random.GetFraction(), Strip.bSheltered });
+			const FVector Ground = Strip.At + East * Strip.East + South * Strip.South;
+			// Sample the light along the path once. Each draw only blends between these samples.
+			const FVector Up(0, 0, Strip.Height);
+			RainDrops.Add({ Ground, Drift, RainLightAt(Ground + Up),
+				RainLightAt(Ground + .5 * (Up + Drift)), RainLightAt(Ground + Drift),
+				Strip.Height, Fall, Random.GetFraction(), Strip.bSheltered });
 		}
 	}
 	SetActorTickEnabled(!RainDrops.IsEmpty());
@@ -147,7 +170,12 @@ void AKowloonSky::Tick(float Seconds)
 			return Drop.Ground + Progress * Drop.Drift + FVector(0, 0, Height);
 		};
 		const double Tail = FMath::Max(0.0, Age - (.011 + Drop.Offset * .009));
-		Streaks.Emplace(At(Age / Drop.Fall), At(Tail / Drop.Fall), FLinearColor(.24f, .31f, .37f), -1.f, 0.f, SDPG_World);
+		const double Progress = Age / Drop.Fall;
+		const double Fell = Drop.bSheltered ? FMath::Square(Progress) : Progress;
+		const FLinearColor Colour = Fell < .5
+			? FMath::Lerp(Drop.TopLight, Drop.MiddleLight, static_cast<float>(2 * Fell))
+			: FMath::Lerp(Drop.MiddleLight, Drop.GroundLight, static_cast<float>(2 * Fell - 1));
+		Streaks.Emplace(At(Progress), At(Tail / Drop.Fall), Colour, -1.f, 0.f, SDPG_World);
 	}
 	RainLines->Flush();
 	RainLines->DrawLines(Streaks);
