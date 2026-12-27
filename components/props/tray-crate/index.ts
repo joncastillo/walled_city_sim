@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../engine/objects'
+import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { aged } from '../../../materials/oxidation'
 
@@ -39,8 +39,41 @@ function softwood() {
         c.fillRect(r() * 512, r() * 64, 1 + r() * 3, 1)
       }
     })
-    return new T.MeshStandardMaterial({ color: '#d3c8b8', map, bumpMap: map, bumpScale: .6, roughness: .88 })
+    return new T.MeshStandardMaterial({ color: '#d3c8b8', map, bumpMap: map, bumpScale: .6, roughness: .88, vertexColors: true })
   })
+}
+
+// A rough-sawn piece: edges that wander, one corner broken off now and then, dirt where hands take the ends and
+// towards the foot, and a top edge rubbed pale. It only ever takes wood away, so nothing grows into a neighbour,
+// and the underside stays flat on what carries it.
+function sawn(parent: T.Object3D, at: [number, number, number], size: [number, number, number], material: T.Material, r: () => number) {
+  const [w, h, d] = size
+  const parts = (length: number) => Math.max(2, Math.round(length / .022))
+  const geometry = new T.BoxGeometry(w, h, d, parts(w), parts(h), parts(d))
+  const p = geometry.attributes.position, colour = new Float32Array(p.count * 3)
+  // The longest side is the way the grain runs; the wider of the other two is where the saw wandered.
+  const [long, broad] = [0, 1, 2].sort((a, b) => size[b] - size[a])
+  const phase = r() * 6.3, chip = r() < .35 ? (r() < .5 ? -1 : 1) : 0
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i), p.getY(i), p.getZ(i)], along = v[long], across = v[broad] / size[broad]
+    const edge = Math.abs(across) > .49
+    const end = T.MathUtils.smoothstep(Math.abs(along), size[long] / 2 - .045, size[long] / 2)
+    if (edge && !(broad === 1 && across < 0)) {
+      let bite = .0017 * Math.max(0, Math.sin(along * 83 + phase + across * 3) * Math.sin(along * 37 + phase * 2))
+      if (chip && across > 0 && along * chip > size[long] / 2 - .024) bite += .0045
+      v[broad] -= Math.sign(across) * bite
+      p.setXYZ(i, v[0], v[1], v[2])
+    }
+    const up = v[1] / h
+    const shade = (1 - .26 * end) * (up < -.4 ? .82 : up > .4 ? 1.1 : 1) * (1 + .09 * Math.sin(along * 29 + phase) * Math.sin(v[1] * 140 + phase))
+    colour.set([shade, shade * .99, shade * .97], i * 3)
+  }
+  geometry.setAttribute('color', new T.BufferAttribute(colour, 3))
+  geometry.computeVertexNormals()
+  const mesh = new T.Mesh(geometry, material)
+  mesh.position.set(...at)
+  parent.add(mesh)
+  return mesh
 }
 
 const stencils = new Map<number, T.Material>()
@@ -68,22 +101,22 @@ export function trayCrate(width: number, depth: number, seed: number) {
   // Floor slats run front to back, with gaps a finger wide.
   const boards = 5, across = (width - .006) / boards
   for (let i = 0; i < boards; i++) {
-    const m = box(g, [-width / 2 + .003 + (i + .5) * across, -floor / 2, (r() - .5) * .004], [across - .007, floor, depth - .006], pick())
+    const m = sawn(g, [-width / 2 + .003 + (i + .5) * across, -floor / 2, (r() - .5) * .004], [across - .007, floor, depth - .006], pick(), r)
     // Turn the grain to run along the board.
     const uv = m.geometry.attributes.uv
     for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getY(k), uv.getX(k))
   }
   for (const x of [-1, 1]) for (const z of [-1, 1])
-    box(g, [x * (width / 2 - slat - post / 2), .053, z * (depth / 2 - slat - post / 2)], [post, .13, post], pick())
+    sawn(g, [x * (width / 2 - slat - post / 2), .053, z * (depth / 2 - slat - post / 2)], [post, .13, post], pick(), r)
   const nail = (x: number, y: number, z: number, dx: number, dz: number) =>
     rod(g, [x, y, z], [x + dx * .0022, y, z + dz * .0022], .0036, iron, 7)
   for (const [row, y] of [.014, .092].entries()) {
     for (const s of [-1, 1]) {
       // One front top slat in three has sprung at an end.
       const sprung = row === 1 && s === -1 && seed % 3 === 1
-      const long = box(g, [(r() - .5) * .005, y - (sprung ? .006 : 0), s * (depth / 2 - slat / 2)], [width, .04 + r() * .004, slat], pick())
+      const long = sawn(g, [(r() - .5) * .005, y - (sprung ? .006 : 0), s * (depth / 2 - slat / 2)], [width, .04 + r() * .004, slat], pick(), r)
       long.rotation.z = sprung ? -.04 : (r() - .5) * .018
-      const end = box(g, [s * (width / 2 - slat / 2), y + (r() - .5) * .004, 0], [depth - 2 * slat, .04, slat], pick())
+      const end = sawn(g, [s * (width / 2 - slat / 2), y + (r() - .5) * .004, 0], [depth - 2 * slat, .04, slat], pick(), r)
       end.rotation.y = Math.PI / 2
       for (const e of [-1, 1]) {
         const x = e * (width / 2 - slat - post / 2)

@@ -59,8 +59,16 @@ function weather(c: CanvasRenderingContext2D) {
   // Pits with a lit lower lip, gathered above the warning and low down.
   for (const [x, y, n, spread] of [[-1.84, 1.93, 22, .09], [-1.82, .4, 46, .16], [-1.3, .25, 16, .12]]) for (let i = 0; i < n; i++) {
     const [u, v] = at(x + (r() - .5) * spread, y + (r() - .5) * spread), size = .8 + r() * r() * 5
-    c.fillStyle = 'rgba(236,228,212,.75)'; c.beginPath(); c.ellipse(u, v + size * .5, size, size * .65, 0, 0, 7); c.fill()
-    c.fillStyle = i % 4 ? 'rgba(46,35,25,.75)' : 'rgba(228,220,204,.85)'; c.beginPath(); c.ellipse(u, v, size, size * .62, r(), 0, 7); c.fill()
+    // A knock leaves an angular hole: dark inside, with a thin dull lip below where the light falls on it.
+    const rim = Array.from({ length: 7 }, (_, k) => {
+      const a = k / 7 * Math.PI * 2, far = size * (.45 + r() * .9)
+      return [u + Math.cos(a) * far, v + Math.sin(a) * far * .7]
+    })
+    for (const [drop, tone] of [[1.3, 'rgba(206,188,166,.4)'], [0, i % 4 ? 'rgba(46,35,25,.7)' : 'rgba(98,78,58,.7)']] as const) {
+      c.fillStyle = tone; c.beginPath()
+      for (const [px, py] of rim) c.lineTo(px, py + drop)
+      c.fill()
+    }
   }
 }
 

@@ -5,6 +5,8 @@ import { wallFinish } from '../../../../../materials/wall-finish'
 import { skirting } from '../../../../../components/architecture/skirting'
 import { dogEar, pasteSmear, pastedPaper } from '../../../../../components/signs/pasted-paper'
 import { handbill, type Picture } from '../../../../../components/signs/handbill'
+import { wornHandbill } from '../../../../../components/signs/worn-handbill'
+import { meiWaPhone } from './plan'
 
 // One straight stretch of the turning passage, in the wall's own frame: x along it, the wall face at z = 0
 // and the passage toward +z * out. A cement skirting, pipe saddles, a feed box and old bills. Inferred.
@@ -36,18 +38,25 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     ['tailor', 'scissors', '\u88c1\u8863', ['\u6539\u886b\u6539\u8932 \u63db\u62c9\u934a', '\u5373\u65e5\u53ef\u53d6 \u50f9\u9322\u516c\u9053'], '\u7f8e\u83ef\u8eca\u8863'],
   ]
   const papers = ['#d8cba8', '#c98f6c', '#d9d2bc', '#cfae62']
+  // Stuck up by hand, never in a straight row, and just clear of one another so no lifted corner cuts a neighbour.
+  const spots = [[.335, 1.5], [.562, 1.37], [.815, 1.53]]
   for (let i = 0; i < 3; i++) {
     const [trade, picture, head, services, firm] = trades[(i + seed) % 3]
     const paper = papers[(seed + i * 3) % papers.length]
-    const bill = pastedPaper(.19, .28, seed + i, paper, c => { handbill(c, { firm, head, services, picture, paper,
-      number: '3-82 ' + Math.floor(1000 + r() * 9000), layout: (seed + i) % 5 % 3,
-      ink: i % 2 || paper === '#c98f6c' ? '#1f1d1b' : '#8c2418' })
-      grime(c, seed * 13 + i) })
-    bill.position.set(x + .34 + i * .172 + .012 * r(), 1.48 - (i % 2) * .09, out * (.002 + i * .0025))
-    bill.rotation.set(0, out > 0 ? 0 : Math.PI, (r() - .5) * .25)
+    const print = { firm, head, services, picture, paper, layout: (seed + i) % 5 % 3,
+      ink: i % 2 || paper === '#c98f6c' ? '#1f1d1b' : '#8c2418' }
+    const number = '3-82 ' + Math.floor(1000 + r() * 9000)
+    let bill
+    if (trade === 'tailor') bill = wornHandbill(.19, .28, seed * 17 + i, { ...print, number: meiWaPhone })
+    else {
+      bill = pastedPaper(.19, .28, seed + i, paper, c => { handbill(c, { ...print, number }); grime(c, seed * 13 + i) })
+      pasteSmear(bill, .19, .28, seed + i)
+      if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .018, .6, paper)
+    }
+    const [along, up] = spots[i]
+    bill.position.set(x + along + .012 * r(), up, out * (.002 + i * .0025))
     // The paper's relief must stand off the wall, whichever way it faces.
-    pasteSmear(bill, .19, .28, seed + i)
-    if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .018, .6, paper)
+    bill.rotation.set(0, out > 0 ? 0 : Math.PI, (r() - .5) * .16)
     face.add(tag(bill, 'poster-bill-' + trade))
   }
 }

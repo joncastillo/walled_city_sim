@@ -26,6 +26,25 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { canvasMap } from '../../../../materials/canvas-map'
+
+// Old galvanising: dull zinc spangle, white bloom, and rust brown where water sits on it.
+function galvanised() {
+  const map = canvasMap(256, 256, c => {
+    const r = random(344)
+    c.fillStyle = '#777a72'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 700; i++) {
+      const x = r() * 256, y = r() * 256, s = 3 + r() * 9
+      c.fillStyle = ['rgba(186,190,180,.28)', 'rgba(52,54,48,.25)', 'rgba(132,138,132,.3)'][i % 3]
+      c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * r(), y); c.lineTo(x, y + s * r()); c.lineTo(x - s, y + s * .3); c.fill()
+    }
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = i % 3 ? 'rgba(112,62,28,.5)' : 'rgba(214,210,194,.45)'
+      c.beginPath(); c.ellipse(r() * 256, r() * 256, 1 + r() * r() * 11, 1 + r() * r() * 16, 0, 0, 7); c.fill()
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .7, metalness: .6, roughness: .46 })
+}
 
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
@@ -59,7 +78,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   // P26: a squared pale block with rounded shoulders stands between the taps.
   g.add(tag(standpipePost(-.257), 'lane-standpipe-post'))
   const taps = g.children.length
-  const galv = new T.MeshStandardMaterial({ color: '#6e7068', metalness: .6, roughness: .55 })
+  const galv = galvanised()
   rod(g,[-.98,.765,-.26],[.99,.765,-.26],.028,iron,16)
   for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
   const rng = random(33)
@@ -76,14 +95,18 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       crossHead(head)
       g.add(head)
     }
-    // Galvanised collars at the tee and the socket that takes the cock.
-    for (const [at, axis, radius] of [[[x-.04,.765,-.26],'x',.031],[[x+.04,.765,-.26],'x',.031],[[x,.765,-.285],'z',.026],[[x,.765,-.306],'z',.022]] as const) {
-      const collar = new T.Mesh(new T.CylinderGeometry(radius+.003,radius+.003,.018,20),galv)
-      collar.position.set(at[0],at[1],at[2])
-      if (axis==='x') collar.rotation.z = Math.PI/2
-      if (axis==='z') collar.rotation.x = Math.PI/2
-      g.add(collar)
+    // A cast tee with a raised bead at each mouth, then the socket that takes the cock.
+    const fitting = (profile: [number, number][], at: number, turn: 'run' | 'branch', sides = 24) => {
+      const shape = new T.LatheGeometry(profile.map(([r, along]) => new T.Vector2(r, along)), sides)
+      if (turn === 'run') shape.rotateZ(-Math.PI/2)
+      else shape.rotateX(-Math.PI/2)
+      const part = new T.Mesh(shape, galv)
+      part.position.set(x, .765, at)
+      g.add(part)
     }
+    fitting([[.027,-.05],[.0345,-.049],[.037,-.045],[.037,-.038],[.0315,-.033],[.0305,0],[.0315,.033],[.037,.038],[.037,.045],[.0345,.049],[.027,.05]], -.26, 'run')
+    fitting([[.026,0],[.025,.022],[.0305,.026],[.0305,.034],[.028,.037],[.019,.0375]], -.26, 'branch')
+    fitting([[.019,0],[.025,.001],[.025,.016],[.019,.018]], -.297, 'branch', 6)
     // A hose pushed on the nose is held by a screw clip.
     if (i !== 1) {
       const clip = new T.Mesh(new T.CylinderGeometry(.019,.019,.011,24,1,true),galv)
@@ -111,7 +134,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   hang.position.set(-.41,.65,-.296)
   g.add(hang)
   standpipePipework(g, iron)
-  for (const part of g.children.slice(taps)) tag(part, 'tap')
+  // The lamp hardly reaches under the rail: a little fill, in each part's own colour, keeps the fittings legible.
+  for (const part of g.children.slice(taps)) shadeLift(tag(part, 'tap'), .07, true)
   standpipeMan(g)
   const sleeve = g.children.length
   // Hoses pass through their own sleeve, separate from the overhead pipes.
@@ -146,7 +170,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     g.add(tag(lash,'lane-hose-sleeve'))
   }
   for (const [i,id] of ['A','B','C'].entries()) {
-    const can = waterCan(['#99382a','#847348','#3d736c'][i],['\u4e09\u6a13B','\u9673\u8a18','\u4e8c\u6a13'][i])
+    const can = waterCan(['#99382a','#847348','#3d736c'][i],['\u4e09\u6a13B','\u9673\u8a18','\u4e8c\u6a13'][i], [.17,.09,.13][i])
     can.name = 'can-'+id
     // Set down by hand, so no two stand quite square.
     can.position.set(1.78-i*.3,0,z-[.6,.63,.57][i])
@@ -199,7 +223,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     for (const part of hose(g,clearOfBucket(path.map(([x,y,z]): [number, number, number] => [x, x<0 && z<-.55 ? Math.max(y,.047) : y, z])),.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
   const bucket = g.children.length
   standpipeBucket(g)
-  for (const part of g.children.slice(bucket)) tag(part, 'lane-standpipe-post')
+  for (const part of g.children.slice(bucket)) shadeLift(tag(part, 'lane-standpipe-post'), .09, true)
   railDrips(g, [[-.8,.73,-.26],[-.48,.73,-.26],[.31,.73,-.26],[.93,.73,-.26],[-.84,.742,-.306],[.66,.742,-.306]])
   const high = g.children.length
   for(let i=0;i<5;i++){

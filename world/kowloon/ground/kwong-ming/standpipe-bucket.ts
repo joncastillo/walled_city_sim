@@ -20,10 +20,11 @@ function blueEnamel() {
     c.fillStyle = low
     c.fillRect(0, 140, 512, 116)
     // Enamel chips show black iron ringed in rust, mostly at the rim and foot.
+    // Each breaks through the pale ground coat, so it shows from where a walker stands.
     for (let i = 0; i < 46; i++) {
       const x = r() * 512, y = i % 3 === 0 ? r() * 256 : i % 3 === 1 ? r() ** 3 * 30 : 256 - r() ** 3 * 34
-      const size = 1.5 + r() ** 3 * 10
-      for (const [tone, part] of [['rgba(138,78,34,.75)', 1], ['#1f1b18', .6]] as const) {
+      const size = i < 8 ? 9 + r() * 8 : 1.5 + r() ** 3 * 10
+      for (const [tone, part] of [['rgba(222,224,212,.85)', 1.3], ['rgba(138,78,34,.9)', 1], ['#1f1b18', .6]] as const) {
         c.fillStyle = tone
         c.beginPath()
         for (let k = 0; k < 8; k++) {
@@ -34,6 +35,36 @@ function blueEnamel() {
       }
     }
   })
+}
+
+// The dark blue bead round the lip, knocked through to iron here and there.
+function wornRim() {
+  return canvasMap(512, 32, c => {
+    const r = random(263)
+    c.fillStyle = '#1f2b38'
+    c.fillRect(0, 0, 512, 32)
+    for (let i = 0; i < 34; i++) {
+      const x = r() * 512, y = r() * 32, long = 2 + r() * r() * 22, high = 2 + r() * 7
+      for (const [tone, k] of [['#c9cbbd', 1.35], ['#83491f', 1], ['#1c1815', .55]] as const) {
+        c.fillStyle = tone
+        c.beginPath(); c.ellipse(x, y, long * k, high * k, 0, 0, 7); c.fill()
+      }
+    }
+  })
+}
+
+// One old knock in the side that faces the lane, kept below the water line so the water never meets it.
+function dented(shape: T.LatheGeometry) {
+  const p = shape.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const turn = Math.atan2(x, z), off = Math.atan2(Math.sin(turn - 3.9), Math.cos(turn - 3.9))
+    const knock = Math.max(0, 1 - (off / .5) ** 2) * Math.max(0, 1 - ((y - .095) / .055) ** 2)
+    const k = 1 - .075 * knock
+    p.setXYZ(i, x * k, y, z * k)
+  }
+  shape.computeVertexNormals()
+  return shape
 }
 
 function wetPaving() {
@@ -55,11 +86,12 @@ function wetPaving() {
 export function standpipeBucket(g: T.Group) {
   const { x, z, water } = bucketAt
   const enamelled = new T.MeshStandardMaterial({ map: blueEnamel(), roughness: .3, side: T.DoubleSide })
-  const rim = new T.MeshStandardMaterial({ color: '#1f2b38', roughness: .35, metalness: .2 })
+  const rim = new T.MeshStandardMaterial({ map: wornRim(), roughness: .35, metalness: .2 })
+  const zinc = new T.MeshStandardMaterial({ color: '#8d9089', roughness: .42, metalness: .65 })
   // A turned wall: rolled foot, two pressed ribs and a flared lip.
   const wall = [[0, .012], [.096, .012], [.101, 0], [.108, .006], [.109, .02], [.114, .075], [.118, .082], [.116, .09],
-    [.124, .165], [.128, .172], [.126, .18], [.131, .208]].map(([r, y]) => new T.Vector2(r, y))
-  const body = new T.Mesh(new T.LatheGeometry(wall, 40), enamelled)
+    [.1182, .11], [.121, .135], [.124, .165], [.128, .172], [.126, .18], [.131, .208]].map(([r, y]) => new T.Vector2(r, y))
+  const body = new T.Mesh(dented(new T.LatheGeometry(wall, 56)), enamelled)
   body.position.set(x, 0, z)
   g.add(body)
   const lip = new T.Mesh(new T.TorusGeometry(.131, .0065, 8, 48), rim)
@@ -70,16 +102,19 @@ export function standpipeBucket(g: T.Group) {
   surface.rotation.x = -Math.PI / 2
   surface.position.set(x, water - .002, z)
   g.add(surface)
-  // The wire bail rests back against the lip, with a wooden grip.
+  // The wire bail has dropped forward until its wooden grip leans on the flared wall.
   for (const side of [-1, 1]) {
-    const ear = new T.Mesh(new T.TorusGeometry(.012, .0035, 6, 16), rim)
+    const ear = new T.Mesh(new T.TorusGeometry(.012, .0038, 8, 20), zinc)
     ear.rotation.y = Math.PI / 2
     ear.position.set(x + side * .133, .196, z)
     g.add(ear)
   }
-  wire(g, [[x - .136, .196, z], [x - .145, .165, z - .06], [x - .095, .112, z - .13], [x, .092, z - .152],
-    [x + .095, .112, z - .13], [x + .145, .165, z - .06], [x + .136, .196, z]], .0034, rim)
-  wire(g, [[x - .036, .095, z - .1505], [x, .092, z - .153], [x + .036, .095, z - .1505]], .0095, new T.MeshStandardMaterial({ color: '#8a6438', roughness: .7 }))
+  const bail = Array.from({ length: 13 }, (_, i): [number, number, number] => {
+    const a = i / 12 * Math.PI
+    return [x - .138 * Math.cos(a), .196 - .026 * Math.sin(a), z - .142 * Math.sin(a)]
+  })
+  wire(g, bail, .0042, zinc)
+  wire(g, bail.slice(5, 8), .0095, new T.MeshStandardMaterial({ color: '#a07c4c', roughness: .62 }))
   const wet = new T.Mesh(new T.PlaneGeometry(.78, .66), wetPaving())
   wet.rotation.x = -Math.PI / 2
   wet.position.set(x + .02, .005, z - .04)

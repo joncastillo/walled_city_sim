@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { lightGraphics } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -12,93 +13,240 @@ const smooth = T.MathUtils.smoothstep
 // Metres of slab top that one width of the atlas covers, and repeats of the broken face in a metre.
 const SPAN = 1.15, FACE = 3
 
-// A thick plate heaved out of the floor: flat topped, tipped, one corner gone and a crack across it where one part
-// has settled. Its edges are snapped off unevenly, the top lip spalled, so the broken face shows from above.
-export function brokenPlate(wide: number, long: number, high: number, seed: number) {
-  const r = random(seed), fine = lightGraphics ? 35 : 100
-  const nx = Math.max(8, Math.round(wide * fine)), nz = Math.max(8, Math.round(long * fine))
-  const geo = new T.BoxGeometry(wide, high, long, nx, lightGraphics ? 4 : 7, nz)
-  geo.clearGroups()
-  const corner: [number, number] = [r() < .5 ? -1 : 1, r() < .5 ? -1 : 1], lean: [number, number] = [r() - .5, r() - .5]
-  // Each side is a few straight breaks: the pull inwards at points along it, joined by lines. Now and then
-  // a wedge has come away and the line turns sharply in.
-  const sides = [0, 1, 2, 3].map(() => Array.from({ length: 9 }, () => r() * r() * .08 + (r() < .12 ? .06 + r() * .05 : 0)))
-  const pull = (side: number, t: number) => {
-    const at = T.MathUtils.clamp(t, 0, .999) * 8, i = Math.floor(at)
-    return T.MathUtils.lerp(sides[side][i], sides[side][i + 1], at - i)
+type Point = [x: number, z: number]
+// A corner of a fragment's outline, and whether the edge leaving it is a crack shared with a neighbour.
+type Corner = { at: Point, crack: boolean }
+
+// A thick plate heaved out of the floor and broken where it lies. Its outline is a few straight breaks with a corner
+// gone, and cracks cut it into fragments that still fit each other, each settled and tipped its own way. The broken
+// sides lean out under a thin trowelled skin, so the aggregate shows from standing height, the skin has flaked
+// away in places, and black silt is banked against the foot. It lies on y = 0 as built: do not tip it afterwards.
+// `undercut` hollows the foot of the side towards +Z, for a piece wedged up clear of the floor.
+export function brokenPlate(wide: number, long: number, high: number, seed: number, undercut = 0) {
+  const r = random(seed)
+  // Room inside the given size for the leaning faces and the silt.
+  const margin = Math.min(.028, high * .5)
+  const w = wide / 2 - margin, d = long / 2 - margin
+  const gone = Math.floor(r() * 4)
+  const outline: Corner[] = []
+  const around: Point[] = [[1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]]
+  around.forEach(([x, z], i) => {
+    const corner = i % 2 === 0, inward = corner ? r() * .13 : r() * r() * .2
+    const slide = corner ? 0 : (r() - .5) * .7
+    const at: Point = [(x || slide) * w * (x ? 1 - inward : 1), (z || slide) * d * (z ? 1 - inward : 1)]
+    if (corner && i / 2 === gone) {
+      // The missing corner: a break from one side to the next.
+      const before = around[(i + 7) % 8], after = around[(i + 1) % 8]
+      for (const [nx, nz] of [before, after]) {
+        const far = .3 + r() * .3
+        outline.push({ at: [at[0] + ((nx || x) - x) * w * far, at[1] + ((nz || z) - z) * d * far], crack: false })
+      }
+    } else outline.push({ at, crack: false })
+  })
+
+  // The main crack runs across the short way, and a big piece has lost a second corner along another.
+  let fragments = [outline]
+  const gap = .011 + r() * .008
+  if (wide * long > .05) {
+    const along = wide < long, turn = (r() - .5) * .8 + (along ? Math.PI / 2 : 0)
+    fragments = split(outline, [(r() - .5) * w * .5, (r() - .5) * d * .4], [Math.cos(turn), Math.sin(turn)], gap)
   }
-  // The ragged part of a break, in metres. Concrete parts round its stones: angular teeth and hollows the size
-  // of a stone, a face that slopes one way or the other, and bites out of the top lip.
-  const jag = (along: number, up: number, side: number) => {
-    const tall = up * high
-    return cells(along / .022 + side * 17 + seed, tall / .016) * .009 + noise(along * 90 + side * 5, tall * 130 + seed) * .003
-      + (noise(along * 7 + side * 3, seed) - .35) * high * .5 * up
-      + up * up * up * smooth(noise(along * 19 + side * 11, seed), .45, .62) * .016
+  if (wide * long > .2) {
+    const big = fragments[0], sx = r() < .5 ? -1 : 1, sz = r() < .5 ? -1 : 1
+    const [cx, cz] = middle(big)
+    const reach = big.reduce((best, c) => (c.at[0] - cx) * sx + (c.at[1] - cz) * sz > (best[0] - cx) * sx + (best[1] - cz) * sz ? c.at : best, [cx, cz] as Point)
+    const from: Point = [cx + (reach[0] - cx) * .35, cz + (reach[1] - cz) * .35]
+    fragments.splice(0, 1, ...split(big, from, [-sz * Math.SQRT1_2, sx * Math.SQRT1_2], gap * .8))
   }
-  // The crack: the grid row nearest its line is moved onto it, with a row close each side, so the groove is sharp.
-  const k = Math.round(nz * (.38 + r() * .24)), half = .004, rest = long / 2 - .02 - half
-  const crack = (x: number) => T.MathUtils.clamp((k / nz - .5) * long + (fbm(x * 7 + seed, 3) - .5) * .1 + (noise(x * 32, seed) - .5) * .016, -rest, rest)
-  const row = (j: number, c: number) => {
-    const knots = [[0, -long / 2], [k - 1, c - half], [k, c], [k + 1, c + half], [nz, long / 2]]
-    const at = Math.max(1, knots.findIndex(([n]) => n >= j)), [a, from] = knots[at - 1], [b, to] = knots[at]
-    return T.MathUtils.lerp(from, to, (j - a) / (b - a))
-  }
-  const p = geo.attributes.position, uv = geo.attributes.uv, normal = geo.attributes.normal, colour: number[] = []
-  const flanks: boolean[] = []
+
+  const parts: T.BufferGeometry[] = []
+  fragments.forEach((fragment, n) => {
+    // The first piece keeps its height; the others have dropped, and each leans a little.
+    const settle = n ? high * (.1 + r() * .25) : 0
+    const tip: Point = [(r() - .5) * high * .4, undercut && !n ? high * .24 : (r() - .5) * high * .4]
+    parts.push(...fragmentOf(fragment, high - settle, tip, seed + n * 13, undercut))
+  })
+  const out = mergeGeometries(parts)!
+  // Concrete parts round its stones. One warp of the plan bends every line, so the two sides of a crack still fit.
+  const p = out.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) / wide + .5, v = p.getZ(i) / long + .5, up = p.getY(i) / high + .5
-    const flank = Math.abs(normal.getY(i)) < .5
-    flanks.push(flank)
-    const j = Math.round(v * nz)
-    let x = p.getX(i), z = row(j, crack(x))
-    const inX = pull(u < .5 ? 0 : 1, v) * wide + jag(v * long, up, u < .5 ? 0 : 1)
-    const inZ = pull(v < .5 ? 2 : 3, u) * long + jag(u * wide, up, v < .5 ? 2 : 3)
-    x += (u < .5 ? 1 : -1) * inX * Math.abs(u - .5) * 2
-    z += (v < .5 ? 1 : -1) * inZ * Math.abs(v - .5) * 2
-    // Break the chosen corner off along a ragged diagonal.
-    const over = corner[0] * x / wide + corner[1] * z / long - .68 - (noise(u * 9 + seed, v * 9) - .5) * .09
-    if (over > 0) { x -= corner[0] * over * wide / 2; z -= corner[1] * over * long / 2 }
-    // Distance in from the nominal edge, in metres, and how much of the lip has spalled away there.
-    const inside = Math.min((.5 - Math.abs(u - .5)) * wide, (.5 - Math.abs(v - .5)) * long)
-    const spall = (1 - smooth(inside, 0, .03)) * smooth(noise(u * wide * 27 + seed, v * long * 27), .48, .66)
-    const worn = (fbm(x * 6 + seed, z * 6) - .5) * .01 + (noise(x * 30, z * 30 + seed) - .5) * .003
-    const groove = j === k ? Math.min(.007, high * .14) : 0, settled = j > k ? .004 : 0
-    const y = up * (high + lean[0] * (u - .5) * high * 1.3 + lean[1] * (v - .5) * high * 1.3 - groove - settled - spall * Math.min(.008, high * .25))
-      + (up > .99 ? worn : 0)
-    p.setXYZ(i, x, y, z)
-    let shade: number
-    if (flank) {
-      // The broken face: pale at the fresh lip, dark with packed silt at the foot. The picture keeps one scale
-      // up and along, so a thin piece is not streaked.
-      uv.setXY(i, 0, .006 + Math.min(.238, up * high * FACE))
-      shade = (.42 + .7 * smooth(up, 0, .65)) * (.85 + .3 * noise(x * 45 + y * 60, z * 45))
-    } else {
-      uv.setXY(i, x / SPAN * (seed % 2 ? -1 : 1) + .5, .27 + (z / SPAN + .5) * .72)
-      // Damp patches, pits, the pale chipped rim and the dirt in the crack.
-      shade = .72 + .42 * smooth(fbm(x * 5 + seed, z * 5), .34, .68)
-      shade *= 1 + .75 * Math.max(spall, (1 - smooth(inside, .002, .014)) * smooth(noise(x * 40, z * 40 + seed), .3, .6))
-      if (noise(x * 55 + seed, z * 55) > .8) shade *= .62
-      if (j === k) shade *= .2
-    }
-    colour.push(shade, shade, shade)
+    const x = p.getX(i), z = p.getZ(i)
+    p.setX(i, x + (noise(x * 19 + seed, z * 19) - .5) * .022 + (noise(x * 61, z * 61 + seed) - .5) * .008)
+    p.setZ(i, z + (noise(x * 19, z * 19 + seed + 7) - .5) * .022 + (noise(x * 61 + seed, z * 61 + 3) - .5) * .008)
   }
-  geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
-  geo.computeVertexNormals()
-  // The top stays smooth. Every triangle of the broken face keeps its own normal, so the break reads as hard
-  // little planes and the lip as a sharp arris.
-  const out = geo.toNonIndexed(), from = geo.index!, at = out.attributes.position, lit = out.attributes.normal
+  return out
+}
+
+function middle(shape: Corner[]): Point {
+  return [shape.reduce((s, c) => s + c.at[0], 0) / shape.length, shape.reduce((s, c) => s + c.at[1], 0) / shape.length]
+}
+
+// Cuts an outline along the line through `from` running `way`, and draws the two halves `gap` apart. The larger
+// comes first.
+function split(shape: Corner[], from: Point, way: Point, gap: number): Corner[][] {
+  const nx = -way[1], nz = way[0]
+  const halves = [1, -1].map(side => {
+    const far = (p: Point) => ((p[0] - from[0]) * nx + (p[1] - from[1]) * nz) * side
+    const kept: Corner[] = []
+    shape.forEach((a, i) => {
+      const b = shape[(i + 1) % shape.length], fa = far(a.at), fb = far(b.at)
+      if (fa >= 0) kept.push(a)
+      if ((fa >= 0) === (fb >= 0)) return
+      const t = fa / (fa - fb)
+      // Leaving the half, the edge turns along the crack.
+      kept.push({ at: [a.at[0] + (b.at[0] - a.at[0]) * t, a.at[1] + (b.at[1] - a.at[1]) * t], crack: fa >= 0 ? true : a.crack })
+    })
+    return kept.map(c => ({ at: [c.at[0] + nx * side * gap / 2, c.at[1] + nz * side * gap / 2] as Point, crack: c.crack }))
+  }).filter(half => half.length > 2)
+  const size = (shape: Corner[]) => Math.abs(shape.reduce((sum, a, i) => {
+    const b = shape[(i + 1) % shape.length]
+    return sum + a.at[0] * b.at[1] - b.at[0] * a.at[1]
+  }, 0))
+  return halves.sort((a, b) => size(b) - size(a))
+}
+
+type Vertex = { x: number, y: number, z: number, u: number, v: number, c: [number, number, number] }
+
+// One fragment: its top, its broken sides and the silt against them.
+function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, undercut: number) {
+  // Points this far apart round the rim and across the top. Things laid on a slab read its height from them.
+  const step = lightGraphics ? .03 : .013
+  const [mx, mz] = middle(shape)
+  const rim: { x: number, z: number, nx: number, nz: number, s: number, crack: boolean }[] = []
+  let run = 0
+  const out = (a: Point, b: Point): Point => {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    return [(b[1] - a[1]) / length, (a[0] - b[0]) / length]
+  }
+  shape.forEach((corner, i) => {
+    const a = corner.at, b = shape[(i + 1) % shape.length].at, before = shape[(i + shape.length - 1) % shape.length]
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.max(1, Math.round(length / step))
+    const here = out(a, b), last = out(before.at, a)
+    for (let k = 0; k < count; k++) {
+      const t = k / count
+      let [nx, nz] = here
+      if (!k) { const m = Math.hypot(nx + last[0], nz + last[1]) || 1; nx = (nx + last[0]) / m; nz = (nz + last[1]) / m }
+      rim.push({ x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, nx, nz, s: run + length * t, crack: corner.crack || (!k && before.crack) })
+    }
+    run += length
+  })
+
+  const half = Math.max(...rim.map(p => Math.hypot(p.x - mx, p.z - mz)))
+  // The highest corner stands at `high`. No part of a thin piece sinks into the paving.
+  const level = (x: number, z: number) =>
+    Math.max(.012, high - Math.abs(tip[0]) - Math.abs(tip[1]) + tip[0] * (x - mx) / half + tip[1] * (z - mz) / half)
+  // Where the trowelled skin has flaked off and left the stones bare.
+  const bare = (x: number, z: number, edge: number) =>
+    smooth(fbm(x * 9 + seed, z * 9) + .24 * noise(x * 41, z * 41 + seed) - .12 + .08 * (1 - smooth(edge, 0, .07)), .67, .69)
+  // How far the lip has spalled back at each point of the rim.
+  const bite = rim.map(p => .003 + noise(p.s * 38 + seed, 1) * .006 + smooth(noise(p.s * 11, seed), .55, .75) * .018)
+  const lip = rim.map((p, i) => ({ x: p.x - p.nx * bite[i], z: p.z - p.nz * bite[i] }))
+
+  const rings = Math.max(3, Math.ceil(half / step))
+  const top = (x: number, z: number, edge: number): Vertex => {
+    const flaked = bare(x, z, edge)
+    const worn = (fbm(x * 6 + seed, z * 6) - .5) * .004 + (noise(x * 34, z * 34 + seed) - .5) * .0022
+    const pit = smooth(noise(x * 55 + seed, z * 55), .74, .86)
+    const y = level(x, z) + worn - flaked * .0045 - pit * .0028
+    // Damp patches, trodden pale in the middle, silt and brown water stain lying round the edges.
+    let shade = .74 + .42 * smooth(fbm(x * 5 + seed, z * 5), .32, .68)
+    shade *= 1 - .4 * pit
+    const dirt = (1 - smooth(edge, .008, .07)) * smooth(fbm(x * 14, z * 14 + seed), .3, .62)
+    const stain = smooth(fbm(x * 3.1 + 5, z * 3.1 + seed), .52, .7)
+    shade *= 1 - .42 * dirt - .22 * stain
+    // The fresh chipped rim.
+    shade *= 1 + .4 * (1 - smooth(edge, .002, .012)) * smooth(noise(x * 24, z * 24 + seed), .52, .72)
+    shade *= 1 + .12 * flaked
+    const brown = Math.min(1, dirt + stain)
+    return { x, y, z, u: x / SPAN * (seed % 2 ? -1 : 1) + .5, v: .27 + (z / SPAN + .5) * .72, c: [shade, shade * (1 - .07 * brown), shade * (1 - .17 * brown)] }
+  }
+  const loops: Vertex[][] = []
+  for (let k = 0; k <= rings; k++) {
+    const t = k / rings
+    loops.push(lip.map(p => {
+      const x = mx + (p.x - mx) * t, z = mz + (p.z - mz) * t
+      return top(x, z, Math.hypot(p.x - x, p.z - z))
+    }))
+  }
+  const upper = build(loops, false)
+
+  // The broken face. `u` runs from 0 at the foot to 1 at the lip.
+  const face = (i: number, u: number): Vertex => {
+    const p = rim[i], head = loops[rings][i], y = T.MathUtils.lerp(-.008, head.y, u)
+    // Stones stand proud of the break and leave hollows beside them.
+    const rough = (cells(p.s / .024 + seed, y / .017) * .011 + (noise(p.s * 90, y * 130 + seed) - .5) * .004) * (p.crack ? .4 : 1)
+    const lean = p.crack ? 0 : high * (.2 + .5 * noise(p.s * 7 + seed, 2))
+    const hollow = undercut && p.nz > .55 ? undercut * smooth(p.nz, .55, .85) : 0
+    const below = 1 - smooth(u, .1, .8)
+    const offset = u >= 1 ? -bite[i] : u > .8 ? -bite[i] * .3 + rough * .4 : rough + (hollow ? -hollow * below : lean * (1 - u / .8))
+    // A thin pale skin over darker stone and mortar, black with silt at the foot.
+    const shade = u >= 1 ? head.c[0] : (u > .8 ? .78 + .5 * smooth(noise(p.s * 14 + seed, 7), .3, .7) : .55 + .55 * smooth(u, .05, .55)) * (.8 + .4 * noise(p.s * 45, y * 90 + seed))
+    const silt = 1 - smooth(u, .08, .45)
+    return {
+      x: p.x + p.nx * offset, y, z: p.z + p.nz * offset,
+      u: 0, v: 0,
+      c: [shade, shade * (1 - .03 * silt), shade * (1 - .08 * silt)],
+    }
+  }
+  const sides = build([1, .9, .8, .6, .42, .26, .12, 0].map(u => rim.map((_, i) => face(i, u))), true)
+
+  // Silt and grit banked against the outer sides, thick in places and gone in others.
+  const bank = (i: number, far: number): Vertex => {
+    const p = rim[i], rise = .001 + .011 * noise(p.s * 13 + seed, 4)
+    const foot = face(i, T.MathUtils.clamp((rise + .008) / (loops[rings][i].y + .008), 0, .7))
+    const out = far * (.006 + .022 * noise(p.s * 9, seed + 2) ** 2)
+    const x = foot.x + p.nx * (out - .002), z = foot.z + p.nz * (out - .002)
+    const shade = .2 + .25 * noise(x * 90, z * 90)
+    return { x, y: T.MathUtils.lerp(rise, -.004, far), z, u: 0, v: 0, c: [shade, shade * .94, shade * .85] }
+  }
+  const banked = [0, .45, 1].map(far => rim.map((_, i) => bank(i, far)))
+  const silt = build(banked, true, i => !rim[i].crack && !rim[(i + 1) % rim.length].crack && !(undercut && rim[i].nz > .55))
+
+  // Where the skin is gone the picture of the broken stone shows.
+  layStones(upper, (x, z, deep) => bare(x, z, 1) > .5 || deep > .0042, level)
+  for (const geo of [sides, silt]) layStones(geo)
+  return [upper, sides, silt]
+}
+
+// Lays the picture of the broken stone on each triangle from the side it looks to most, at one scale both ways so
+// that nothing is streaked. It is folded to and fro to stay within its strip of the atlas. `keep` picks the
+// triangles by where they lie and how far they are sunk under `level`.
+function layStones(geo: T.BufferGeometry, keep?: (x: number, z: number, deep: number) => boolean, level?: (x: number, z: number) => number) {
+  const at = geo.attributes.position, uv = geo.attributes.uv
   const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3()
   for (let i = 0; i < at.count; i += 3) {
-    if (!flanks[from.getX(i)]) continue
     a.fromBufferAttribute(at, i); b.fromBufferAttribute(at, i + 1); c.fromBufferAttribute(at, i + 2)
-    c.sub(b).cross(a.sub(b)).normalize()
-    // The picture is laid along whichever way this facet runs, so that no facet is streaked.
-    const map = out.attributes.uv, alongZ = Math.abs(c.x) > Math.abs(c.z)
-    for (let n = 0; n < 3; n++) {
-      lit.setXYZ(i + n, c.x, c.y, c.z)
-      map.setX(i + n, (alongZ ? at.getZ(i + n) : at.getX(i + n)) * FACE + seed * .137)
+    if (keep) {
+      const deep = Math.min(...[a, b, c].map(p => level!(p.x, p.z) - p.y))
+      if (!keep((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3, deep)) continue
     }
+    const n = new T.Vector3().subVectors(c, b).cross(new T.Vector3().subVectors(a, b))
+    const flat = Math.abs(n.y) > Math.max(Math.abs(n.x), Math.abs(n.z))
+    ;[a, b, c].forEach((p, k) => {
+      const across = !flat && Math.abs(n.x) > Math.abs(n.z) ? p.z : p.x
+      const fold = (((flat ? p.z : p.y + .01) * FACE) % .46 + .46) % .46
+      uv.setXY(i + k, across * FACE, .006 + (fold > .23 ? .46 - fold : fold))
+    })
   }
+}
+
+// Joins rows of points round a fragment, the first row the innermost or highest. `hard` gives every triangle its
+// own normal, so that a break reads as little flat planes.
+function build(loops: Vertex[][], hard: boolean, keep: (i: number) => boolean = () => true) {
+  const all = loops.flat(), n = loops[0].length, index: number[] = []
+  for (let k = 0; k < loops.length - 1; k++) for (let i = 0; i < n; i++) {
+    if (!keep(i)) continue
+    const a = k * n + i, b = k * n + (i + 1) % n
+    index.push(a, b, a + n, b, b + n, a + n)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(all.flatMap(p => [p.x, p.y, p.z]), 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(all.flatMap(p => [p.u, p.v]), 2))
+  geo.setAttribute('color', new T.Float32BufferAttribute(all.flatMap(p => p.c), 3))
+  geo.setIndex(index)
+  if (!hard) geo.computeVertexNormals()
+  const out = geo.toNonIndexed()
+  if (hard) out.computeVertexNormals()
   return out
 }
 
@@ -117,7 +265,8 @@ function cells(x: number, y: number) {
 export function shard(w: number, h: number, d: number, seed: number, material: T.Material) {
   const r = random(seed), points: T.Vector3[] = []
   for (const x of [-1, 1]) for (const y of [0, 1]) for (const z of [-1, 1])
-    points.push(new T.Vector3(x * w * (.45 + r() * .55), y * h * (.4 + r() * .6), z * d * (.45 + r() * .55)))
+    // One end pinches down, so it lies as a wedge or a sliver and not as a little block.
+    points.push(new T.Vector3(x * w * (.45 + r() * .55), y * h * (.4 + r() * .6) * (x > 0 ? .45 : 1), z * d * (.45 + r() * .55) * (x > 0 ? .4 : 1)))
   for (let i = 0; i < 5; i++) points.push(new T.Vector3((r() - .5) * 2.1 * w, r() * h, (r() - .5) * 2.1 * d))
   const geo = new ConvexGeometry(points), p = geo.attributes.position, n = geo.attributes.normal, uv: number[] = []
   geo.computeBoundingBox()
@@ -258,6 +407,6 @@ export function brokenConcrete(sky: T.Texture) {
   const map = atlas(), stones = canvasMap(512, 512, c => aggregate(c, 420, 512, 0, 512, 420, 26))
   return made = {
     slab: new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: 1, roughnessMap: gloss(), metalness: .05, vertexColors: true, envMap: sky, envMapIntensity: .34 }),
-    chips: new T.MeshStandardMaterial({ map: stones, bumpMap: stones, bumpScale: 1.6, color: '#d6d2c8', roughness: .55, metalness: .05, flatShading: true, envMap: sky, envMapIntensity: .3 }),
+    chips: new T.MeshStandardMaterial({ map: stones, bumpMap: stones, bumpScale: 1.6, color: '#aaa394', roughness: .55, metalness: .05, flatShading: true, envMap: sky, envMapIntensity: .3 }),
   }
 }

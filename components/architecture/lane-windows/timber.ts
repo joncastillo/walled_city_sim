@@ -3,6 +3,8 @@ import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roomGlow, wallShade } from '../opening-light'
 import { lump, splinter } from './decay'
+import { cornerWeb } from './cobweb'
+import { innerCurtain } from './behind'
 
 // U14: a tall casement between two broad posts of flaking pale paint, its glass dusty, broken and half dark.
 // Built facing +z on a solid wall with nothing behind z = 0. Every part keeps its own depth, so none shares a face.
@@ -72,13 +74,18 @@ function timberSheet(W: number, H: number, paint: string, seed: number, bare = .
     for (let k = 0; k < 3; k++) sc.lineTo(x += 2 + r() * 6, y += (r() - .5) * 6)
     sc.stroke()
   }
-  // It has let go in ragged flakes, worst at the foot and along the arrises.
+  // It has let go in patches: each starts somewhere (worst at the foot and along the arrises) and runs on down the
+  // grain in flakes of all sizes, leaving whole stretches between them sound.
   sc.globalCompositeOperation = 'destination-out'; sc.fillStyle = '#000'
-  for (let i = 0; i < bare * (W * H / 3600); i++) {
-    const x = r() < .35 ? (r() < .5 ? r() * r() * 14 : W - r() * r() * 14) : r() * W
-    const y = r() < .3 ? H - r() * r() * H * .3 : r() * H
-    const rx = 2.5 + r() * r() * r() * 46
-    patch(sc, x, y, rx, rx * (1.6 + r() * 3.5), r)
+  for (let i = 0; i < bare * (W * H / 26000); i++) {
+    const x = r() < .5 ? (r() < .5 ? r() * r() * 20 : W - r() * r() * 20) : r() * W
+    const y = r() < .35 ? H - r() * r() * H * .3 : r() * H
+    const size = 3 + r() * r() * 24
+    patch(sc, x, y, size, size * (1.5 + r() * 3), r)
+    for (let k = 4 + r() * 14; k > 0; k--) {
+      const rx = 1 + r() * r() * size * .6
+      patch(sc, x + (r() - .5) * size * 3, y + (r() - .5) * size * 14, rx, rx * (1.4 + r() * 4), r)
+    }
   }
   sc.globalCompositeOperation = 'source-over'
   // The paint stands off the wood: a shadow under each lower edge and a lit lip above it.
@@ -162,73 +169,6 @@ function veil(o: T.Object3D, shape: T.BufferGeometry, map: T.Texture, z: number,
   return m
 }
 
-// An old corner cobweb, long abandoned: a grey mat in the angle, slack threads strung across it in no order, holes
-// torn through, clots of dust and loose ends hanging. 'turn' picks the corner.
-function web(o: T.Object3D, x: number, y: number, reach: number, turn: number, z: number, seed: number) {
-  const r = random(seed), S = 512
-  // Which way is down on the drawing, once it has been turned into its corner.
-  const [gx, gy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][turn]
-  const map = canvasMap(S, S, c => {
-    // Drawn with the corner at the top left.
-    const grey = (a: number, k = 0) => 'rgba(' + (182 + k) + ',' + (174 + k) + ',' + (164 + k) + ',' + a + ')'
-    const thread = (ax: number, ay: number, bx: number, by: number, sag: number, wide: number, alpha: number) => {
-      const mx = (ax + bx) / 2 + gx * sag, my = (ay + by) / 2 + gy * sag
-      c.strokeStyle = grey(alpha); c.lineWidth = wide
-      c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke()
-      return (t: number): Point => [(1 - t) ** 2 * ax + 2 * t * (1 - t) * mx + t * t * bx, (1 - t) ** 2 * ay + 2 * t * (1 - t) * my + t * t * by]
-    }
-    // The mat: thickest in the angle, built from thousands of short crossed fibres.
-    const haze = c.createRadialGradient(0, 0, 0, 0, 0, S * .62)
-    haze.addColorStop(0, grey(.7, -34)); haze.addColorStop(.4, grey(.26, -30)); haze.addColorStop(1, grey(0, -30))
-    c.fillStyle = haze; c.beginPath(); c.moveTo(0, 0); c.lineTo(S * .8, 0)
-    c.quadraticCurveTo(S * .2 + gx * 50, S * .2 + gy * 50, 0, S * .72); c.fill()
-    for (let i = 0; i < 2200; i++) {
-      const a = r() * Math.PI / 2, d = r() * r() * S * .66, px = Math.cos(a) * d, py = Math.sin(a) * d, turnBy = r() * Math.PI, long = 3 + r() * 13
-      thread(px, py, px + Math.cos(turnBy) * long, py + Math.sin(turnBy) * long, (r() - .5) * 5, .5 + r() * .8, .1 + r() * .3)
-    }
-    // What is left of the lines out from the angle: each sags, and most have parted and been caught up short.
-    for (let i = 0; i < 16; i++) {
-      const a = r() * Math.PI / 2, far = S * (.16 + r() * r() * .6), ex = Math.cos(a) * far, ey = Math.sin(a) * far
-      const at = thread(0, 0, ex, ey, 12 + r() * 30, .8 + r(), .18 + r() * .32)
-      const [px, py] = at(.55 + r() * .4)
-      thread(px, py, px + gx * 30 + (r() - .5) * 70, py + gy * 30 + (r() - .5) * 70, 6 + r() * 14, .7 + r(), .15 + r() * .3)
-    }
-    // Slack threads from one side of the corner to the other, bunched near the angle.
-    for (let i = 0; i < 80; i++) {
-      const k = .08 + r() * r() * .72, a = S * k * (.6 + r() * .6), b = S * k * (.6 + r() * .6)
-      const at = thread(Math.min(a, S - 3), r() * 5, r() * 5, Math.min(b, S - 3), (.1 + r() * r()) * a * .34, .5 + r() * r() * 1.8, .14 + r() * .45)
-      // Dust caught along them.
-      for (let n = r() * r() * 7; n > 0; n--) {
-        const [px, py] = at(.1 + r() * .8)
-        c.fillStyle = grey(.25 + r() * .5, -20); c.beginPath(); c.ellipse(px, py, .8 + r() * r() * 5, .7 + r() * 2.2, r() * 3, 0, 7); c.fill()
-      }
-      // And the odd end broken loose, hanging with a clot on it.
-      if (r() < .16) {
-        const [px, py] = at(.2 + r() * .6), long = 16 + r() * r() * 110
-        const ex = px + gx * long + (r() - .5) * 18, ey = py + gy * long + (r() - .5) * 18
-        thread(px, py, ex, ey, (r() - .5) * 12, .7 + r(), .35 + r() * .35)
-        c.fillStyle = grey(.45, -40); patch(c, ex, ey, 1 + r() * 2, 2 + r() * 5, r)
-      }
-    }
-    // Torn through where something has brushed past.
-    c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.85)'
-    for (let i = 0; i < 7; i++) {
-      const a = .15 + r() * 1.25, d = S * (.22 + r() * .45)
-      patch(c, Math.cos(a) * d, Math.sin(a) * d, 8 + r() * 28, 6 + r() * 18, r)
-    }
-    c.globalCompositeOperation = 'source-over'
-    // Flies and flakes of paint held in it.
-    for (let i = 0; i < 26; i++) {
-      const a = r() * Math.PI / 2, d = r() * S * .5
-      c.fillStyle = i % 3 ? 'rgba(38,30,26,.85)' : grey(.8, 20); patch(c, Math.cos(a) * d, Math.sin(a) * d, 1.5 + r() * 3.5, 1 + r() * 2.5, r)
-    }
-  })
-  const g = new T.PlaneGeometry(reach, reach)
-  // turn: 0 top left, 1 bottom left, 2 bottom right, 3 top right.
-  g.translate(reach / 2, -reach / 2, 0).rotateZ(turn * Math.PI / 2)
-  veil(o, g, map, z, { glow: .2 }).position.set(x, y, z)
-}
-
 // A run of old glazing putty along one side of a light: one wedge, sloping from the timber down onto the glass,
 // uneven along its toe, broken off square where lengths of it have dropped out. 'into' points across the glass.
 function puttyRun(o: T.Object3D, from: Point, to: Point, into: Point, material: T.Material, r: () => number) {
@@ -278,10 +218,14 @@ function brokenGlass(o: T.Object3D, hole: Point[], inPutty: (i: number) => boole
     const nx = (by - ay) / long * side, ny = -(bx - ax) / long * side, n = Math.max(2, Math.ceil(long / .012))
     let last: number[][] | undefined, tone = 0
     for (let k = 0; k <= n; k++) {
-      const t = k / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, wide = .0002 + Math.sin(Math.PI * t) * (.0004 + r() * .0019)
-      const next = [[x, y, .0522], [x + nx * wide, y + ny * wide, .0516]], light = .12 + r() ** 3 * .88
+      const t = k / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, wide = .0004 + Math.sin(Math.PI * t) * (.0006 + r() * .0024)
+      const next = [[x, y, .0522], [x + nx * wide, y + ny * wide, .0516]], light = .22 + r() ** 3 * .78
       if (last) for (const [p, c] of [[last[0], tone], [last[1], tone], [next[1], light], [last[0], tone], [next[1], light], [next[0], light]] as const) {
         v.push(...p); tones.push(c, c, c)
+      }
+      // The snapped thickness of the sheet, seen from either side of the hole.
+      if (last) for (const [p, c] of [[last[0], tone], [next[0], light], [[next[0][0], next[0][1], .0488], light], [last[0], tone], [[next[0][0], next[0][1], .0488], light], [[last[0][0], last[0][1], .0488], tone]] as const) {
+        v.push(...p); tones.push(c * .6, c * .6, c * .6)
       }
       last = next; tone = light
     }
@@ -299,9 +243,15 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
   const at = (x: number, y: number, z: number, sx: number, sy: number, sz: number, m: T.Material) => box(o, [x, y, z], [sx, sy, sz], m)
   const bar = (a: [number, number, number], b: [number, number, number], radius: number, m: T.Material) => rod(o, a, b, radius, m, 8)
   const rust = (() => {
-    const map = canvasMap(64, 128, c => {
-      c.fillStyle = '#3a2a22'; c.fillRect(0, 0, 64, 128)
-      for (let i = 0; i < 700; i++) { c.fillStyle = ['#6e3c1f', '#21150f', '#8a5a34', '#4a4038'][i % 4]; c.fillRect(r() * 64, r() * 128, 1 + r() * r() * 7, 1 + r() * r() * 7) }
+    const map = canvasMap(128, 256, c => {
+      c.fillStyle = '#3a2a22'; c.fillRect(0, 0, 128, 256)
+      for (let i = 0; i < 260; i++) {
+        const x = r() * 128, y = r() * 256, R = 2 + r() * r() * 17, g = c.createRadialGradient(x, y, 0, x, y, R)
+        const tone = ['110,60,31', '26,17,13', '134,82,46', '70,60,52'][i % 4]
+        g.addColorStop(0, 'rgba(' + tone + ',.85)'); g.addColorStop(1, 'rgba(' + tone + ',0)')
+        c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+      }
+      for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(16,10,8,.6)' : 'rgba(168,108,62,.45)'; c.beginPath(); c.arc(r() * 128, r() * 256, .4 + r() * r() * 1.8, 0, 7); c.fill() }
     })
     return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, roughness: .7, metalness: .25 })
   })()
@@ -405,11 +355,27 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
   const fibre = plain('#6e5c4c')
   for (let i = 0; i < 9; i++) splinter(o, [lx - .05 - r() * .06, ly + .013 + r() * .006, .1485], .014 + r() * .03, -Math.PI / 2 + (r() - .5) * .25, fibre)
   // Grit and fallen flakes lie on the sill and the head.
-  const grit = [plain('#776a60'), plain('#a79b9a'), plain('#3c332c')]
+  const grit = [plain('#665a50'), plain('#7d7371'), plain('#3c332c')]
   for (let i = 0; i < 90; i++) {
     const size = .003 + r() * r() * .009, onHead = i > 64
-    lump(o, [(r() - .5) * (ix * 2 - .04), (onHead ? hh + .09 : -hh) + size * .5, onHead ? .06 + r() * .04 : .08 + r() * .027], [size * 1.5, size * .6, size], grit[i % 3], r)
+    lump(o, [(r() - .5) * (ix * 2 - .04), (onHead ? hh + .09 : -hh) + size * .5, onHead ? .06 + r() * .04 : .097 + r() * .011], [size * 1.5, size * .6, size], grit[i % 3], r)
   }
+
+  // Slivers of the lost panes lie where they fell, behind the grit: thin, dark and glassy, one edge catching light.
+  const shard = new T.MeshStandardMaterial({ color: '#506860', roughness: .06, metalness: .35, transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide })
+  const shardEdge = new T.MeshStandardMaterial({ color: '#8ca69a', roughness: .1, metalness: .3 })
+  shard.userData.weathered = shardEdge.userData.weathered = true
+  for (let i = 0; i < 9; i++) {
+    const x = (i < 6 ? -.02 : -.2) + (r() - .5) * .13, z = .081 + (r() - .5) * .004, size = .006 + r() * .007, turn = r() * 6, y = -hh + .0012 + r() * .001
+    const tips = [0, 2.2 + r() * .7, 3.9 + r() * .9].map((a, k): [number, number, number] =>
+      [x + Math.cos(a + turn) * size * (k ? .5 + r() * .5 : 1.5), y + (k === 1 ? r() * .002 : 0), z + Math.sin(a + turn) * size * .7])
+    const g = new T.BufferGeometry().setFromPoints(tips.map(p => new T.Vector3(...p)))
+    g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2))
+    g.computeVertexNormals()
+    o.add(new T.Mesh(g, shard))
+    bar(tips[0], tips[1], .00055, shardEdge)
+  }
+  innerCurtain(o, -ix + .006, -.035, hh - .03, h * .66, .029, rust, random(seed + 41))
 
   // ---- The casement: one joined sash with nine lights, sagged a little on its hinges. ----
   const sx = ix - .003, sy = hh - .003, stile = .033, barWide = .019
@@ -449,7 +415,7 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
   const putty = [plain('#817870', .95), plain('#6a6058', .95)]
   // Where each broken light has lost its glass, as fractions of the light: whole pieces gone along straight
   // fractures, no two edges matching, with blades of glass left wedged in the putty.
-  const glint = new T.MeshStandardMaterial({ color: '#8fa8a0', vertexColors: true, roughness: .12, transparent: true, opacity: .75, depthWrite: false, side: T.DoubleSide })
+  const glint = new T.MeshStandardMaterial({ color: '#a4bcb2', emissive: '#1b2622', vertexColors: true, roughness: .12, transparent: true, opacity: .82, depthWrite: false, side: T.DoubleSide })
   glint.userData.weathered = true
   const breaks: Record<string, Point[]> = {
     '0,2': [[.015, .37], [.44, .48], [.67, .37], [.985, .17], [.985, .73], [.82, .69], [.77, .985], [.33, .985], [.43, .79], [.015, .55]],
@@ -506,8 +472,16 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
           const off = Math.sin(t * Math.PI) * bend + (t > 0 && t < 1 ? (r() - .5) * 4 : 0), long = Math.hypot(bx - ax, by - ay)
           return [ax + (bx - ax) * t - (by - ay) / long * off, ay + (by - ay) * t + (bx - ax) / long * off]
         })
-        for (let i = 0; i < 3; i++) for (const [dx, tone, wide] of [[1.6, 'rgba(0,0,0,.5)', 1.4], [0, 'rgba(206,220,218,' + (.2 + r() * .65) + ')', .8 + r() * .7]] as const) {
-          g.strokeStyle = tone; g.lineWidth = wide; g.beginPath(); g.moveTo(points[i][0] + dx, points[i][1]); g.lineTo(points[i + 1][0] + dx, points[i + 1][1]); g.stroke()
+        for (let i = 0; i < 3; i++) {
+          const [px, py] = points[i], [qx, qy] = points[i + 1]
+          g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.5
+          g.beginPath(); g.moveTo(px + 1.4, py); g.lineTo(qx + 1.4, qy); g.stroke()
+          // Tight shut in places, so it all but vanishes; open and bright in others.
+          for (let k = 0; k < 5; k++) {
+            const glint = r()
+            g.strokeStyle = 'rgba(206,220,218,' + (.1 + glint * glint * .75) + ')'; g.lineWidth = (.5 + glint * 1.1) * (1 - (i + k / 5) * .2)
+            g.beginPath(); g.moveTo(px + (qx - px) * k / 5, py + (qy - py) * k / 5); g.lineTo(px + (qx - px) * (k + 1) / 5, py + (qy - py) * (k + 1) / 5); g.stroke()
+          }
         }
       }
       if (key === '0,2') { crack(hole![1], [.62, .012]); crack(hole![0], [.3, .012]); crack(hole![3], [.82, .012]) }
@@ -516,6 +490,12 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
       if (cracked) {
         const rays: Point[] = [[.015, .88], [.24, .985], [.985, .76], [.985, .2], [.56, .012], [.015, .17]]
         for (const to of rays) crack([.6, .39], to)
+        // Crushed glass where it was struck.
+        const [hx, hy] = on([.6, .39])
+        for (let i = 0; i < 90; i++) {
+          const a = r() * 7, d = r() * r() * 17
+          g.fillStyle = 'rgba(214,226,222,' + (.15 + r() * .55) + ')'; g.fillRect(hx + Math.cos(a) * d, hy + Math.sin(a) * d, .6 + r() * 2, .6 + r() * 1.4)
+        }
         // Short breaks cross between neighbouring rays near the blow.
         const near = (to: Point, k: number): Point => [.6 + (to[0] - .6) * k, .39 + (to[1] - .39) * k]
         for (const i of [0, 1, 3, 5]) crack(near(rays[i], .2 + r() * .2), near(rays[(i + 1) % 6], .2 + r() * .2))
@@ -546,10 +526,10 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
   bar([eyes[0][0], eyes[0][1], .0825], [eyes[1][0], eyes[1][1], .0825], .0038, rust)
 
   // ---- Webs grey with dust, spun across the corners. ----
-  web(o, -sx + .004, sy - .006, .25, 0, .0735, seed + 8)
-  web(o, sx - .004, sy - .006, .19, 3, .0738, seed + 9)
-  web(o, -sx + .004, -sy + .006, .12, 1, .0741, seed + 10)
-  web(o, cols[2] + barWide / 2 - .002, rows[2] - .02, .13, 0, .0747, seed + 15)
+  cornerWeb(o, -sx + .004, sy - .006, .27, 0, .0732, seed + 8)
+  cornerWeb(o, sx - .004, sy - .006, .21, 3, .0735, seed + 9)
+  cornerWeb(o, -sx + .004, -sy + .006, .13, 1, .0738, seed + 10)
+  cornerWeb(o, cols[2] + barWide / 2 - .002, rows[2] - .02, .13, 0, .0744, seed + 15)
 
   // ---- A coil of slack wire and a stiffened rag hung on a nail at the upper left. ----
   const nx = -w / 2 - .045, ny = h * .57, black = plain('#1a181b', .6)
@@ -560,11 +540,13 @@ export function timberCasement(o: T.Object3D, w: number, h: number, wall: T.Mate
     loop.scale.set(.86 + r() * .2, 1.05 + r() * .15, 1); o.add(loop)
   }
   wire(o, [[nx, ny, .148], [nx - .04, ny - .12, .137], [nx - .052, h * .28, .131], [nx - .025, h * .13, .129], [nx - .034, h * .08, .127]], .0032, '#1a181b')
-  const cloth = new T.PlaneGeometry(.062, .2, 10, 20), p = cloth.attributes.position
+  const cloth = new T.PlaneGeometry(.062, .2, 24, 20), p = cloth.attributes.position
+  // A ravelled hem: a slanting tear with loose ends of uneven length.
+  const fray = Array.from({ length: 25 }, (_, i) => i * .0011 + r() * r() * .02 + (r() < .12 ? .022 : 0))
   for (let i = 0; i < p.count; i++) {
     const down = .5 - p.getY(i) / .2, u = p.getX(i) / .062
     // Gathered at the nail, falling into folds, frayed along the hem.
-    p.setXYZ(i, p.getX(i) * (.35 + down * .75) + Math.sin(down * 5) * .006, p.getY(i) - .1 - (down > .97 ? r() * .028 : 0), Math.sin(u * 17 + down * 2) * .0045 * Math.min(1, down * 3))
+    p.setXYZ(i, p.getX(i) * (.35 + down * .75) + Math.sin(down * 5) * .006, p.getY(i) - .1 - (down > .97 ? fray[Math.round((u + .5) * 24)] : 0), Math.sin(u * 17 + down * 2) * .0045 * Math.min(1, down * 3))
   }
   cloth.computeVertexNormals()
   const weave = canvasMap(64, 192, c => {

@@ -3,10 +3,10 @@ import { pastedPaper } from '../../signs/pasted-paper'
 import { random } from '../../../engine/objects'
 import { fuseBox } from '../../electrical/fuse-box'
 import { peeledCoats } from './peeled-coats'
-import { liftedFlakes } from './flakes'
 import { tornPaper } from './torn-paper'
 import { hungBunch } from './hung-bunch'
 import { aged } from '../../../materials/oxidation'
+import { canvasMap } from '../../../materials/canvas-map'
 
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
@@ -40,8 +40,16 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     // Pits and fly spots, and a few small plug holes where fittings came away, lit on their lower lips.
     for (let i = 0; i < 500; i++) { c.fillStyle = q() < .7 ? 'rgba(24,22,20,.4)' : 'rgba(238,236,228,.3)'; c.beginPath(); c.arc(q() * W, q() * H, .4 + q() * q() * 1.8, 0, 7); c.fill() }
     for (const [x, y] of [[132, 520], [150, 180], [352, 130], [344, 590], [160, 640]] as const) {
-      c.fillStyle = 'rgba(228,222,200,.55)'; c.beginPath(); c.arc(x, y + 1.6, 4.4, 0, 7); c.fill()
-      c.fillStyle = '#211d18'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill()
+      const broken = (dx: number, dy: number, size: number, fill: string) => {
+        c.fillStyle = fill; c.beginPath()
+        for (let k = 0; k < 11; k++) { const d = size * (.55 + q() * .7); c.lineTo(x + dx + Math.cos(k * .571) * d, y + dy + Math.sin(k * .571) * d * .85) }
+        c.fill()
+      }
+      broken(0, 1, 6.5, 'rgba(168,158,136,.55)'); broken(0, 0, 4.2, 'rgba(56,46,34,.85)'); broken(.5, -.8, 2.2, '#1c1712')
+      // Rust weeps from the stump left in the plug.
+      const weep = c.createLinearGradient(0, y, 0, y + 30)
+      weep.addColorStop(0, 'rgba(104,62,28,.4)'); weep.addColorStop(1, 'rgba(104,62,28,0)')
+      c.fillStyle = weep; c.fillRect(x - 1.5, y + 3, 3, 27)
     }
   })
   const pasted = tornPaper(o, seed + 4, coats.height)
@@ -68,18 +76,35 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
       // Rubbed and rain-washed in places.
       c.globalAlpha = 1; c.fillStyle = paper
       for (let k = 0; k < 700; k++) c.fillRect(q() * W, q() * H, 2 + q() * 9, 1 + q() * 5)
+      const worn = random(seed + 30 + i)
+      // Years on the wall: dirty water has run down it, hands and soot have browned its edges.
+      for (let k = 0; k < 16; k++) {
+        const x = worn() * W, top = worn() * H * .7, wide = 4 + worn() * worn() * 40, long = H * (.2 + worn() * .6)
+        const run = c.createLinearGradient(0, top, 0, top + long)
+        run.addColorStop(0, 'rgba(74,54,26,0)'); run.addColorStop(.8, 'rgba(74,54,26,' + (.08 + worn() * .16) + ')'); run.addColorStop(1, 'rgba(74,54,26,0)')
+        c.fillStyle = run; c.fillRect(x, top, wide, long)
+      }
+      const soiled = c.createRadialGradient(W / 2, H * .4, W * .2, W / 2, H / 2, H * .75)
+      soiled.addColorStop(0, 'rgba(60,44,22,.06)'); soiled.addColorStop(1, 'rgba(46,32,16,.5)')
+      c.fillStyle = soiled; c.fillRect(0, 0, W, H)
+      // A corner or a strip of the foot has been ripped away, leaving the pale torn fibre along the break.
+      const side = worn() < .5 ? 0 : W, inward = side ? -1 : 1, across = W * (.3 + worn() * .45), up = H * (.07 + worn() * .09)
+      const tear: [number, number][] = Array.from({ length: 15 }, (_, k) => {
+        const t = k / 14, jag = k % 14 ? (worn() - .5) * W * .035 : 0
+        return [side + inward * (across * (1 - t) + jag * .5), H - up * t + jag]
+      })
+      c.strokeStyle = 'rgba(232,224,200,.8)'; c.lineWidth = 12; c.beginPath()
+      for (const [x, y] of tear) c.lineTo(x, y)
+      c.stroke()
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath()
+      for (const [x, y] of tear) c.lineTo(x, y)
+      c.lineTo(side, H + 4); c.lineTo(tear[0][0], H + 4); c.fill()
     })
     // Over the older layers, never through them.
     bill.position.set(x, y, pasted(x, y, w, h) + .001 + q() * .001)
     bill.rotation.z = (q() - .5) * .16
     o.add(bill)
   }
-  // Flakes curl off thickest round the ragged middle, along the damp foot and beside the post.
-  const loose = new T.Group()
-  // Clear of the top coat.
-  loose.position.z = .0033
-  o.add(loose)
-  liftedFlakes(loose, [[-.26, -.45, .06, .36, 14], [-.02, -.665, .48, .05, 22], [-.245, .2, .05, .4, 9]], seed + 3, ['#bcb7a2', '#a9a48f', '#78887a'])
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -125,7 +150,17 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   }
   slab(.47, 0, .016, .08, 1.44, .032, aged('#8c8a82'))
   // A second window at the head of the right-hand side, and rivets down the panel below.
-  slab(.43, .55, .036, .13, .28, .008, dark)
+  const grimed = canvasMap(128, 256, c => {
+    const q = random(seed + 5), g = c.createLinearGradient(0, 0, 40, 256)
+    g.addColorStop(0, '#1d2320'); g.addColorStop(.55, '#343a32'); g.addColorStop(1, '#4a4636')
+    c.fillStyle = g; c.fillRect(0, 0, 128, 256)
+    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(150,138,104,' + (.04 + q() * .1) + ')'; c.beginPath(); c.ellipse(q() * 128, 256 - q() * q() * 250, 2 + q() * 14, 3 + q() * 30, 0, 0, 7); c.fill() }
+    // A torn sheet of newsprint has been stuck inside against the draught.
+    c.fillStyle = 'rgba(160,150,122,.55)'; c.beginPath(); c.moveTo(12, 150); c.lineTo(116, 138); c.lineTo(110, 232); c.lineTo(80, 222); c.lineTo(52, 240); c.lineTo(16, 226); c.fill()
+    c.fillStyle = 'rgba(30,26,18,.35)'
+    for (let y = 158; y < 214; y += 7) for (let x = 22; x < 102; x += 6) if (q() > .3) c.fillRect(x, y, 4, 3)
+  })
+  slab(.43, .55, .036, .13, .28, .008, new T.MeshStandardMaterial({ map: grimed, roughness: .25 }))
   for (const x of [.368, .43, .494]) slab(x, .55, .044, .014, .29, .014, post)
   for (const y of [.405, .53, .695]) slab(.43, y, .046, .145, .016, .016, post)
   for (let y = -.55; y < .34; y += .085) stud(.47 + (r() - .5) * .006, y, .032, .006 + r() * .002, rust)

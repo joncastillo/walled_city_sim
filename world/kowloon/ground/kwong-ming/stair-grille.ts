@@ -12,31 +12,78 @@ const depth = .72
 
 // Old pale paint on the stairwell wall, lit from somewhere up the flight.
 function stairWall(seed: number) {
-  const map = canvasMap(256, 640, c => {
+  const map = canvasMap(512, 1280, c => {
     const r = random(seed)
-    c.fillStyle = '#93aca8'; c.fillRect(0, 0, 256, 640)
-    for (let i = 0; i < 170; i++) {
-      const x = r() * 256, y = r() * 640, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R)
-      g.addColorStop(0, i % 3 ? 'rgba(62,58,72,.22)' : 'rgba(226,232,230,.35)'); g.addColorStop(1, 'rgba(120,120,130,0)')
+    c.fillStyle = '#8a9f99'; c.fillRect(0, 0, 512, 1280)
+    const blot = (x: number, y: number, R: number, tone: string) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, 'rgba(' + tone + ')'); g.addColorStop(1, 'rgba(' + tone.replace(/[^,]+$/, '0') + ')')
       c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
     }
-    for (let i = 0; i < 7000; i++) { c.fillStyle = 'rgba(48,40,58,' + r() * .45 + ')'; c.fillRect(r() * 256, r() * 640, 1.5, 1.5) }
-    // Seepage runs down from the flight above, and the limewash has come away in ragged islands.
-    for (let i = 0; i < 46; i++) {
-      const x = r() * 256, y = r() * r() * 420, long = 50 + r() * 300, run = c.createLinearGradient(0, y, 0, y + long)
-      run.addColorStop(0, i % 4 ? 'rgba(46,70,66,.45)' : 'rgba(112,84,52,.45)'); run.addColorStop(1, 'rgba(60,80,76,0)')
-      c.fillStyle = run; c.fillRect(x, y, 1 + r() * r() * 9, long)
+    for (let i = 0; i < 220; i++) blot(r() * 512, r() * 1280, 14 + r() * r() * 150, ['62,58,66,.2', '214,220,212,.2', '112,96,62,.14'][i % 3])
+    // A darker oil-paint dado to shoulder height, its top edge scuffed and uneven.
+    c.fillStyle = 'rgba(38,66,58,.4)'
+    c.beginPath(); c.moveTo(0, 1280)
+    for (let x = 0; x <= 512; x += 16) c.lineTo(x, 640 + (r() - .5) * 7)
+    c.lineTo(512, 1280); c.fill()
+    // Fine grit, soft enough not to sparkle.
+    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(48,44,52,.18)' : 'rgba(220,224,214,.14)'; c.fillRect(r() * 512, r() * 1280, 1 + r() * 2.5, 1 + r() * 2.5) }
+    // Seepage runs down from the flight above, wandering and thinning as it goes.
+    for (let i = 0; i < 70; i++) {
+      let x = r() * 512, y = r() * r() * 800
+      const long = 100 + r() * 600, thick = 2 + r() * r() * 15, tone = i % 4 ? '46,62,58' : '112,82,48'
+      for (let k = 0; k < 16; k++) {
+        c.strokeStyle = 'rgba(' + tone + ',' + .24 * (1 - k / 16) + ')'; c.lineWidth = thick * (1 - k / 22)
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x += (r() - .5) * 6, y += long / 16); c.stroke()
+      }
     }
-    for (let i = 0; i < 22; i++) {
-      const x = r() * 256, y = r() * 640, R = 4 + r() * r() * 30
-      const ragged = (dy: number, tone: string) => { const q = random(seed + 90 + i); c.fillStyle = tone; c.beginPath(); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, d = R * (.5 + q()); c.lineTo(x + Math.cos(a) * d * .8, y + dy + Math.sin(a) * d) } c.fill() }
-      ragged(-2.5, 'rgba(24,32,32,.6)'); ragged(0, i % 3 ? '#6f7a76' : '#b4bfb8')
+    // The limewash has come away in small ragged islands, most of them low where the damp rises.
+    for (let i = 0; i < 34; i++) {
+      const x = r() * 512, y = i % 3 ? 880 + r() * 390 : r() * 640, R = 5 + r() * r() * 34
+      // The outline wanders a little from point to point, so it breaks like paint and not like a star.
+      let reach = 1
+      const rim = Array.from({ length: 40 }, (_, k) => { const a = k / 40 * Math.PI * 2; reach = T.MathUtils.clamp(reach + (r() - .5) * .3, .55, 1.35); return [x + Math.cos(a) * R * reach * 1.2 + r() * 2, y + Math.sin(a) * R * reach * .8 + r() * 2] })
+      for (const [dy, tone] of [[-2, 'rgba(30,34,34,.45)'], [1.5, 'rgba(206,210,196,.35)'], [0, i % 2 ? 'rgba(104,108,100,.8)' : 'rgba(122,108,92,.75)']] as const) {
+        c.fillStyle = tone; c.beginPath()
+        for (const [px, py] of rim) c.lineTo(px, py + dy)
+        c.fill()
+      }
     }
-    const foot = c.createLinearGradient(0, 300, 0, 640)
-    foot.addColorStop(0, 'rgba(34,24,46,0)'); foot.addColorStop(1, 'rgba(34,24,46,.85)')
-    c.fillStyle = foot; c.fillRect(0, 300, 256, 340)
+    // Hairline cracks.
+    for (let i = 0; i < 7; i++) {
+      let x = r() * 512, y = r() * 900
+      c.strokeStyle = 'rgba(36,36,40,.42)'; c.lineWidth = .9; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 30; k++) c.lineTo(x += (r() - .45) * 7, y += 2 + r() * 7)
+      c.stroke()
+    }
+    // Light falls from up the flight, to the upper left, and dies toward the floor and the far corner.
+    blot(130, 240, 520, '226,224,196,.3')
+    const side = c.createLinearGradient(0, 0, 512, 500)
+    side.addColorStop(.35, 'rgba(20,18,30,0)'); side.addColorStop(1, 'rgba(20,18,30,.55)')
+    c.fillStyle = side; c.fillRect(0, 0, 512, 1280)
+    const foot = c.createLinearGradient(0, 640, 0, 1280)
+    foot.addColorStop(0, 'rgba(30,22,36,0)'); foot.addColorStop(1, 'rgba(30,22,36,.65)')
+    c.fillStyle = foot; c.fillRect(0, 640, 512, 640)
   })
-  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .3 })
+  const wall = new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .26 })
+  // Its wear is all in the sheet. The street's weathering speckles it like noise at this distance.
+  wall.userData.weathered = true
+  return wall
+}
+
+// Surface wiring up the stairwell wall: a steel conduit in saddle clips, a junction box with its screwed lid and
+// one slack cable. Each carries a little light of its own, or it reads as a black hole against the pale wall.
+function wiring(o: T.Object3D) {
+  const { h } = grilleOpening, z = -depth + .016, x = .115
+  const lit = (color: string, roughness: number, metalness: number) => new T.MeshStandardMaterial({ color, roughness, metalness, emissive: color, emissiveIntensity: .16 })
+  const pipe = lit('#77726a', .55, .4), tin = lit('#8a857a', .6, .35), lid = lit('#9a9486', .65, .3), black = lit('#2e2b30', .6, 0)
+  rod(o, [x, 0, z], [x, 1.675, z], .012, pipe, 10)
+  for (const y of [.55, 1.02, 1.5]) box(o, [x, y, -depth + .018], [.05, .016, .032], tin)
+  box(o, [x, 1.73, -depth + .022], [.085, .11, .04], tin)
+  box(o, [x, 1.73, -depth + .0465], [.069, .094, .004], lid)
+  for (const y of [1.692, 1.768]) rod(o, [x, y, -depth + .0488], [x, y, -depth + .0518], .005, pipe, 8)
+  const curve = new T.CatmullRomCurve3([[x - .03, 1.7], [.01, 1.56], [-.11, 1.6], [-.19, 1.82], [-.24, h + .04]].map(([cx, cy]) => new T.Vector3(cx, cy, -depth + .012)))
+  o.add(new T.Mesh(new T.TubeGeometry(curve, 40, .0065, 7), black))
 }
 
 const steel = new T.MeshStandardMaterial({ color: '#57534c', metalness: .6, roughness: .46 })
@@ -48,6 +95,7 @@ export function stairWell(o: T.Object3D, seed: number) {
   const back = new T.Mesh(new T.PlaneGeometry(inner, h + .1), stairWall(seed + 1))
   back.position.set(0, h / 2, -depth)
   o.add(back)
+  wiring(o)
   for (const s of [-1, 1]) box(o, [s * (inner / 2 + .02), h / 2, -depth / 2 - .02], [.04, h + .1, depth], '#3d3844')
   box(o, [0, h + .07, -depth / 2 - .02], [inner, .04, depth], '#2a2630')
   box(o, [0, .005, -depth / 2 - .02], [inner, .03, depth], '#34303a')

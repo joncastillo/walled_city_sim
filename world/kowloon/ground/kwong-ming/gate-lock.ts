@@ -6,7 +6,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 // padlock hung through it. Every distance `p` is how far a part stands out from the gate's plane x = x0.
 
 // Handled metal: old grey-green paint or brass, scratched, with rust or tarnish in the low spots.
-function worn(base: string, stain: string, roughness: number, metalness: number) {
+export function worn(base: string, stain: string, roughness: number, metalness: number) {
   const map = canvasMap(128, 128, c => {
     const r = random(341)
     c.fillStyle = base; c.fillRect(0, 0, 128, 128)

@@ -28,12 +28,16 @@ function iron(seed: number, base: string, rust = 1, w = 256, h = 512, mark?: (c:
     const px = c.getImageData(0, 0, w, h), run = new Float32Array(w)
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const n = noise(x / 34, y / 58) * .62 + noise(x / 9, y / 13) * .26 + noise(x / 3, y / 3) * .12, i = (y * w + x) * 4
-      const cut = .675 - .1 * rust * (y / h)
+      // Sound paint on the blades breaks through less often than the old coat on the frame.
+      const cut = .675 + .05 * Math.max(0, 1 - rust) - .1 * rust * (y / h) + (noise(x / 1.6, y / 1.6) - .5) * .045
       let high = 150 + (r() - .5) * 14, shine = 118 + noise(x / 17, y / 23) * 50
       if (n > cut) {
-        const deep = Math.min(1, (n - cut) * 9), pit = (r() - .5) * 46, hot = Math.max(0, noise(x / 5, y / 5) - .55) * 2
-        px.data[i] = 132 - deep * 68 + hot * 50 + pit; px.data[i + 1] = 70 - deep * 38 + hot * 20 + pit * .6; px.data[i + 2] = 36 - deep * 18 + pit * .3
-        high = 92 + pit * 1.6 + hot * 40; shine = 240
+        const deep = Math.min(1, (n - cut) * 9), pit = (r() - .5) * 34, hot = Math.max(0, noise(x / 5, y / 5) - .55) * 2
+        // Old brown scale, ochre where it is fresh, nearly black in the pits; the paint's edge fades into it.
+        const scale = noise(x / 13 + 7, y / 17 + 3), soft = Math.min(1, .45 + (n - cut) * 40), black = noise(x / 2.2, y / 2.2) > .7 ? .55 : 1
+        const red = (112 - deep * 52 + scale * 30 + hot * 34) * black + pit, green = (68 - deep * 32 + scale * 16 + hot * 17) * black + pit * .65, blue = (43 - deep * 19 + scale * 6) * black + pit * .4
+        px.data[i] += (red - px.data[i]) * soft; px.data[i + 1] += (green - px.data[i + 1]) * soft; px.data[i + 2] += (blue - px.data[i + 2]) * soft
+        high = 112 + pit * 1.6 + hot * 40 - deep * 24; shine = 240
         run[x] = Math.min(1, run[x] + .09)
       } else {
         const halo = Math.max(0, (n - cut + .07) / .07)
@@ -198,12 +202,18 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   // A small shutter grid behind the bars, and the chalked plate under them.
   for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.34, .022, .02], slat, [.4, .4])
   for (const x of [right - .43, right - .09]) slab([x, 1.69, -.044], [.024, .84, .028], frame, [.1, .4])
-  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#3c5c70', .4, 320, 256, c => chalkCode(c, 'W6/17', 214, 92, 58, -.33, random(seed + 73))))
+  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#3c5c70', .4, 320, 256, c => chalkCode(c, 'W6/17', 146, 92, 42, -.2, random(seed + 73))))
   rod(o, [left, .72, .077], [right, .93, .077], .012, rusty, 12)
   // An orange bloom runs down the jamb past the upper louvres.
   const bloom = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .8, map: canvasMap(64, 512, c => {
     const q = random(seed + 61)
-    for (let i = 0; i < 70; i++) { const x = 32 + (q() - .5) * 26, y = q() * q() * 470, R = Math.min(4 + q() * 20, x, 64 - x), g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(140,66,32,.5)' : 'rgba(176,112,66,.35)'); g.addColorStop(1, 'rgba(120,50,20,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    // Thin runs from a few weeping spots, each fading as it falls, and the crumbs of scale round their heads.
+    for (let i = 0; i < 46; i++) {
+      const x = 32 + (q() - .5) * (q() - .5) * 90, y = q() * q() * 330, long = 30 + q() * 170, g = c.createLinearGradient(0, y, 0, y + long)
+      g.addColorStop(0, i % 3 ? 'rgba(112,54,26,.7)' : 'rgba(156,94,48,.55)'); g.addColorStop(1, 'rgba(112,54,26,0)')
+      c.fillStyle = g; c.fillRect(x, y, .8 + q() * q() * 5, long)
+      for (let k = 0; k < 16; k++) { c.fillStyle = k % 3 ? 'rgba(92,42,20,.75)' : 'rgba(48,24,14,.8)'; c.fillRect(x + (q() - .5) * q() * 30, y + (q() - .5) * q() * 44, 1 + q() * 2.4, 1 + q() * 3) }
+    }
   }) })
   const jamb = new T.Mesh(new T.PlaneGeometry(.066, 1.2), bloom); jamb.position.set(door / 2 - .035, height - .68, .0378); o.add(jamb)
   // Rust blooms down the middle of the screen, and dirt and scraps gather at the threshold.
@@ -211,7 +221,7 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   for (const y of [.79, 1.42]) slab([left + .28, y, .036], [.076, .022, .046], rusty, [.5, .1])
   // Grit, broken render and torn paper trodden against the foot of the screen.
   const grit = [stoneFinish('#3a3026', .9), stoneFinish('#6f6b60', .85)]
-  const scrap = new T.MeshStandardMaterial({ color: '#8f8a76', roughness: .9, side: T.DoubleSide })
+  const scrap = new T.MeshStandardMaterial({ color: '#6f6957', roughness: .9, side: T.DoubleSide })
   for (let i = 0; i < 90; i++) {
     const x = left + r() * (-door / 2 - .09 - left), z = .07 + r() * r() * .05
     if (i % 9) {

@@ -114,13 +114,13 @@ export function standpipeWear(sides: T.Mesh[]) {
 
   // The left wall stands on the raised floor (top at .14 m). The course has gone near the mouth, behind the pump.
   const foot = .141 - left.position.y
-  dampStain(left, '-x', { from: -.43, to: .425, foot, height: .35, seed: 511 })
+  dampStain(left, '-x', { from: -.43, to: .425, foot, height: .35, seed: 511, closeUp: true })
   dampCourse(left, '-x', { from: -.21, to: .425, foot, height: .22, seed: 512, tint: '#cfc6b8', closeUp: true })
   // The wall's face is at x 1.945, and the raised floor under it at .14 m.
   crumbs(left.parent!, { from: [1.912, .3], to: [1.912, .77], out: [-1, 0], floor: .141, seed: 514 })
   // Lifted coat low down and high up, clear of the patterned window.
-  fallenCoat(left, '-x', { u: -.03, v: -.81, w: .4, h: .34, seed: 513 }, .013)
-  fallenCoat(left, '-x', { u: .25, v: .51, w: .2, h: .36, seed: 515 }, .011)
+  fallenCoat(left, '-x', { u: -.03, v: -.81, w: .4, h: .34, seed: 513, tint: '#cfc6b8' }, .013)
+  fallenCoat(left, '-x', { u: .25, v: .51, w: .2, h: .36, seed: 515, tint: '#cfc6b8' }, .011)
   fineCrack(left, '-x', [.24, 1.39], [.27, .72], 517, .0045)
   fineCrack(left, '-x', [-.02, -.6], [.08, -.36], 518, .003)
 }

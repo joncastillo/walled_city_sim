@@ -31,6 +31,17 @@ function grime(seed: number, base: string, w: number, h: number, heavy = 1, over
   })
 }
 
+// A flake of lifted paint or a bloom of rust: a ragged, rounded outline, never a star.
+function chip(c: CanvasRenderingContext2D, q: () => number, x: number, y: number, R: number, fill: string, wide = 1.3, tall = .8) {
+  const p = q() * 6.3, s = q() * 6.3
+  c.fillStyle = fill; c.beginPath()
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * Math.PI * 2, d = R * (1 + .28 * Math.sin(a * 2 + p) + .18 * Math.sin(a * 5 + s) + (q() - .5) * .3)
+    c.lineTo(x + Math.cos(a) * d * wide, y + Math.sin(a) * d * tall)
+  }
+  c.fill()
+}
+
 // A painted board: characters spread along its long side, then weathered, in a nailed timber surround.
 function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y: number, z: number, color: string, seed: number, tilt = 0, name = '') {
   const down = h > w, px = 640, r = random(seed + 40)
@@ -44,9 +55,18 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
     c.fillText(t, u, v); c.strokeText(t, u, v)
   })
   // Sun and rain lift the paint in flecks and craze it along the grain of the boards.
-  for (let i = 0; i < cw * ch / 260; i++) {
-    c.fillStyle = i % 4 ? 'rgba(233,228,210,.75)' : 'rgba(92,68,44,.6)'
-    c.fillRect(r() * cw, r() * ch, 1 + r() * r() * 5, 1 + r() * r() * (i % 9 ? 3 : 16))
+  for (let i = 0; i < cw * ch / 320; i++) chip(c, r, r() * cw, r() * ch, .5 + r() * r() * r() * 5, i % 4 ? 'rgba(222,215,194,.8)' : 'rgba(92,68,44,.6)', 1, down ? 1.7 : 1)
+  // Chalky fading in broad patches takes the strength out of the lettering unevenly.
+  for (let i = 0; i < 16; i++) {
+    const x = r() * cw, y = r() * ch, R = Math.min(cw, ch) * (.12 + r() * .3), bloom = c.createRadialGradient(x, y, 0, x, y, R)
+    bloom.addColorStop(0, 'rgba(226,218,196,.13)'); bloom.addColorStop(1, 'rgba(226,218,196,0)')
+    c.fillStyle = bloom; c.fillRect(x - R, y - R, R * 2, R * 2)
+  }
+  // Rain has carried soot and nail rust down the face from its top edge.
+  for (let i = 0; i < 46; i++) {
+    const x = r() * cw, length = ch * (.06 + r() * r() * .6), run = c.createLinearGradient(0, 0, 0, length)
+    run.addColorStop(0, i % 5 ? 'rgba(62,50,34,.38)' : 'rgba(116,60,24,.55)'); run.addColorStop(1, 'rgba(80,60,36,0)')
+    c.fillStyle = run; c.fillRect(x, 0, 1 + r() * r() * 6, length)
   }
   for (let k = 1; k < 4; k++) {
     c.fillStyle = 'rgba(70,54,36,.34)'
@@ -81,6 +101,31 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
     stile.position.set(s * (w / 2 - .007), 0, .022)
     part.add(rail, stile)
     for (const t of [-1, 1]) rod(part, [s * (w / 2 - .008), t * (h / 2 - .008), .03], [s * (w / 2 - .008), t * (h / 2 - .008), .038], .005, nail, 8)
+  }
+}
+
+// A plank board painted in slanting stripes, the paint flaked and the joints open, in a nailed timber frame.
+function stripedBoard(o: T.Object3D, x: number, y: number, z: number, seed: number) {
+  const map = grime(seed, '#dcd7c6', 320, 540, 1.2, c => {
+    const q = random(seed + 1)
+    c.strokeStyle = '#2b2a27'; c.lineWidth = 30
+    for (let at = -200; at < 540; at += 92) { c.beginPath(); c.moveTo(-10, at + 182); c.lineTo(330, at); c.stroke() }
+    for (let i = 0; i < 900; i++) chip(c, q, q() * 320, q() * 540, .6 + q() * q() * q() * 9, i % 4 ? 'rgba(214,206,184,.75)' : 'rgba(96,66,40,.65)', 1.5, .7)
+    c.fillStyle = 'rgba(48,36,22,.55)'
+    for (let k = 1; k < 5; k++) c.fillRect(0, k * 108 + (q() - .5) * 8, 320, 2.5)
+  })
+  const part = new T.Group(); part.position.set(x, y, z); o.add(part)
+  const face = new T.Mesh(new T.BoxGeometry(.58, .98, .018), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .5, roughness: .75 }))
+  part.add(face)
+  const timber = new T.MeshStandardMaterial({ map: grime(seed + 2, '#5d4a36', 64, 512, 2), roughness: .88 })
+  const nail = new T.MeshStandardMaterial({ color: '#3a302a', roughness: .5, metalness: .5 })
+  for (const s of [-1, 1]) {
+    const rail = new T.Mesh(new RoundedBoxGeometry(.624, .03, .032, 2, .006), timber)
+    rail.position.set(0, s * .505, .007)
+    const stile = new T.Mesh(new RoundedBoxGeometry(.03, .978, .03, 2, .006), timber)
+    stile.position.set(s * .306, 0, .006)
+    part.add(rail, stile)
+    for (const t of [-1, 1]) rod(part, [s * .292, t * .505, .022], [s * .292, t * .505, .028], .007, nail, 8)
   }
 }
 
@@ -268,11 +313,11 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     // Rust has eaten in from the foot and the guides; the old olive coat shows where the grey has lifted.
     for (let i = 0; i < 520; i++) {
       const edge = i % 3 === 0, x = edge ? (q() < .5 ? q() * q() * 90 : 1024 - q() * q() * 90) : q() * 1024, y = edge ? q() * 1024 : 1024 - q() ** 3 * 330, R = 1.2 + q() * q() * q() * 16
-      for (const [fill, k] of [['rgba(122,120,88,.75)', 1.5], [i % 4 ? 'rgba(98,54,28,.9)' : 'rgba(52,32,20,.9)', 1]] as const) {
-        c.fillStyle = fill; c.beginPath()
-        for (let a = 0; a < 17; a++) { const d = R * k * (.35 + q() * 1.1); c.lineTo(x + Math.cos(a * .37) * d * 1.4, y + Math.sin(a * .37) * d * .7) }
-        c.fill()
-      }
+      const bloom = R * .8
+      chip(c, q, x, y, bloom * 1.45, 'rgba(122,120,88,.5)', 1.4, .7)
+      chip(c, q, x, y, bloom, 'rgba(128,70,32,.82)', 1.4, .7)
+      chip(c, q, x + (q() - .5) * bloom, y, bloom * .48, i % 4 ? 'rgba(84,46,26,.9)' : 'rgba(52,32,20,.9)', 1.3, .7)
+      for (let k = 0; k < 4; k++) chip(c, q, x + (q() - .5) * bloom * 6, y + (q() - .5) * bloom * 2.4, .5 + q() * 1.3, 'rgba(108,60,30,.75)', 1, 1)
     }
     const tall = 1024 / n
     for (let i = 0; i < n; i++) {
@@ -296,17 +341,26 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
       c.fillStyle = run; c.fillRect(x, y, 2 + q() * q() * 9, length)
     }
     // Hands pull it down by the middle: a black, greasy patch with rubbed metal inside it.
-    for (let i = 0; i < 240; i++) { c.fillStyle = i % 4 ? `rgba(26,20,14,${.08 + q() * .2})` : 'rgba(214,214,204,.35)'; c.fillRect(512 + (q() - .5) * 330 * q(), 800 + (q() - .5) * 130, 4 + q() * 26, 2 + q() * 5) }
+    for (let i = 0; i < 46; i++) {
+      const x = 512 + (q() - .5) * 420 * q(), y = 800 + (q() - .5) * 120, R = 14 + q() * 46, smear = c.createRadialGradient(x, y, 0, x, y, R)
+      smear.addColorStop(0, `rgba(52,40,28,${.05 + q() * .09})`); smear.addColorStop(1, 'rgba(30,23,16,0)')
+      c.fillStyle = smear; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    c.lineCap = 'round'
+    for (let i = 0; i < 90; i++) {
+      const x = 512 + (q() - .5) * 400 * q(), y = 790 + (q() - .5) * 110
+      c.strokeStyle = i % 4 ? `rgba(48,36,24,${.07 + q() * .12})` : 'rgba(218,216,204,.24)'; c.lineWidth = 1 + q() * 3
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (q() - .5) * 10, y + 5, x + (q() - .5) * 20, y + 5 + q() * 16); c.stroke()
+    }
   })
   const steel = new T.MeshStandardMaterial({ map: sheet, bumpMap: sheet, bumpScale: .5, roughness: .46, metalness: .35 })
   o.add(new T.Mesh(curtain(width, n, course, seed), steel))
   slab(o, [0, height / 2, -.02], [width, height, .012], '#6a6962')
-  // The lane front stands on a worn stone sill; the free front keeps its plain foot bar.
-  if (compact) {
-    const stone = new T.Mesh(new RoundedBoxGeometry(width + .018, .042, .056, 2, .012), grimeMaterial(seed + 9, '#77736a'))
-    stone.position.set(0, .021, .044)
-    o.add(stone)
-  } else box(o, [0, .03, .02], [width + .02, .06, .05], '#55534a')
+  // A worn stone sill, between the guides.
+  const stone = new T.Mesh(new RoundedBoxGeometry(width - .034, .042, .056, 2, .012), grimeMaterial(seed + 9, '#77736a'))
+  stone.position.set(0, .021, .044)
+  o.add(stone)
+  ironmongery(o, width, seed)
   keyPlate(o, 0, height * .3, .022)
   guides(o, width, height, seed)
   hood(o, width, height, seed)
@@ -315,16 +369,30 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   // The shop's interior, dark behind the drawn gate.
   // Narrow and open in the lane, the bars stand against the curtain and the shop beside it.
   // Set close behind in the lane, so the shallow fitting there is not squashed by an unseen depth.
-  slab(o, [left + gate / 2, top / 2, compact ? -.036 : -.06], [gate, top, compact ? .006 : .02], '#2a241e')
+  const dim = canvasMap(128, 512, c => {
+    const q = random(seed + 55)
+    c.fillStyle = '#29231d'; c.fillRect(0, 0, 128, 512)
+    // The boards of the inner door, barely seen: uneven tone, dark joints and dust low down.
+    for (let x = 0; x < 128;) {
+      const w = 18 + q() * 16
+      c.fillStyle = `rgba(${q() < .5 ? '96,78,56' : '0,0,0'},${.08 + q() * .2})`; c.fillRect(x, 0, w, 512)
+      c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x, 0, 2, 512)
+      x += w
+    }
+    for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(150,130,100,.14)'; c.fillRect(q() * 128, q() * 512, 1 + q() * 2, 2 + q() * 14) }
+    const dust = c.createLinearGradient(0, 390, 0, 512)
+    dust.addColorStop(0, 'rgba(120,104,80,0)'); dust.addColorStop(1, 'rgba(120,104,80,.4)')
+    c.fillStyle = dust; c.fillRect(0, 390, 128, 122)
+  })
+  const inside = new T.Mesh(new T.BoxGeometry(gate, top, compact ? .006 : .02), new T.MeshStandardMaterial({ map: dim, roughness: 1 }))
+  inside.position.set(left + gate / 2, top / 2, compact ? -.036 : -.06)
+  o.add(inside)
   // In the lane the white of the sunlit photo would shine out, so the compact gate is old grey paint, chipped to
   // rust and darkened by hands.
   const paint = (tone: string, at: number) => {
     const map = grime(seed + at, tone, 128, 512, 1.6, c => {
       const q = random(seed + at + 1)
-      for (let i = 0; i < 150; i++) {
-        c.fillStyle = i % 3 ? 'rgba(96,56,32,.8)' : 'rgba(40,30,22,.75)'
-        c.fillRect(q() * 128, q() * 512, 2 + q() * q() * 22, 2 + q() * q() * 14)
-      }
+      for (let i = 0; i < 150; i++) chip(c, q, q() * 128, q() * 512, 1 + q() * q() * 8, i % 3 ? 'rgba(96,56,32,.8)' : 'rgba(40,30,22,.75)', 1.2, 1)
     })
     const made = new T.MeshStandardMaterial({ map, roughness: .46, metalness: .35, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .08 })
     made.userData.grain = .5
@@ -333,12 +401,24 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   const bar = paint(compact ? '#8a877d' : '#f2efe6', 51), flat = paint(compact ? '#706d64' : '#cfccc0', 53)
   // A rolled flat: thin from front to back, so crossing pairs pass each other.
   const strip = (from: [number, number, number], to: [number, number, number], half: number, finish: T.Material) => { rod(o, from, to, half, finish, 8).scale.z = .3 }
+  const iron = new T.MeshStandardMaterial({ map: grime(seed + 57, '#5b5449', 128, 128, 2.4), roughness: .48, metalness: .6 })
+  const rubbed = new T.MeshStandardMaterial({ color: '#8d877a', roughness: .34, metalness: .75 })
+  const block = (x: number, y: number, z: number, w: number, h: number, d: number, finish: T.Material) => {
+    const m = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .3), finish)
+    m.position.set(x, y, z)
+    o.add(m)
+  }
   for (let i = 0; i <= bays; i++) {
     const x = left + i / bays * span + (r() - .5) * .006
     // Each upright is a pair of angles with the slot the pivots ride in.
     for (const s of [-1, 1]) rod(o, [x + s * (compact ? .0048 : .007), .04, .085], [x + s * (compact ? .0048 : .007), top, .085], compact ? .0036 : .0055, i % 3 ? bar : flat, 8)
     // A small wheel under every other upright runs in the floor track.
-    if (i % 2 === 0) rod(o, [x, .0225, .077], [x, .0225, .093], .0165, '#3a352e', 14)
+    if (i % 2 === 0) {
+      rod(o, [x, .0225, .079], [x, .0225, .091], .0162, iron, 20)
+      rod(o, [x, .0225, .0906], [x, .0225, .0946], .0105, rubbed, 20)
+      block(x, .036, .0978, .009, .04, .003, iron)
+      rod(o, [x, .0225, .0993], [x, .0225, .1015], .0036, rubbed, 8)
+    }
     if (compact && i < bays) rod(o, [x + span / bays / 2, .04, .09], [x + span / bays / 2, top, .09], .0022, bar, 6)
     if (i === bays) break
     const next = left + (i + 1) / bays * span
@@ -348,11 +428,27 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     }
   }
   for (const y of [.05, top]) box(o, [left + span / 2, y, .085], [span + .02, .022, .02], bar)
-  box(o, [left + span / 2, .003, .085], [span + .05, .006, .03], '#4a443a')
-  box(o, [left + span + .016, height * .45, .09], [.016, .09, .03], '#3c3a34')
+  block(left + span / 2, .003, .086, span + .05, .006, .034, iron)
+  for (const z of [.073, .104]) block(left + span / 2, .0083, z, span + .046, .005, .003, rubbed)
+  block(left + span + .016, height * .45, .09, .016, .09, .03, iron)
+  // Every crossing and every end turns on a riveted pin with a washer under its head.
+  const head = new T.SphereGeometry(.0052, 10, 6).scale(1, 1, .7)
+  const pin = (x: number, y: number, z: number) => {
+    rod(o, [x, y, z], [x, y, z + .0022], .0078, iron, 12)
+    const stud = new T.Mesh(head, rubbed)
+    stud.position.set(x, y, z + .0026)
+    o.add(stud)
+  }
+  // The flats meet on each upright once per level, and cross half way between.
+  let level = .1
+  for (; level < top - .3; level += .27) for (let i = 0; i <= bays; i++) {
+    pin(left + i / bays * span, level, .1025)
+    if (i < bays) pin(left + (i + .5) / bays * span, level + .135, .1025)
+  }
+  for (let i = 0; i <= bays; i++) pin(left + i / bays * span, level, .1025)
   // Against a lane wall there is only room for the name board over the door and the tall one on the jamb.
   if (compact) {
-    painted(o, sign, .76, .36, .17, height + .24, .12, '#c0201a', seed + 3, 0, 'sign')
+    painted(o, sign, .76, .36, .17, height + .24, .12, '#a82a1e', seed + 3, 0, 'sign')
     const jamb = timberBoard({ text: board, width: .15, height: 1.34, seed: seed + 4 })
     jamb.name = 'board'; jamb.position.set(width / 2 + .15, 1.2, .08); o.add(jamb)
     painted(o, neighbour, .32, .38, left + .04, height + .24, .13, '#161514', seed + 6, .04, 'neighbour')
@@ -374,7 +470,6 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     stripedFlap(o, stripes, left + .25, height + .45, .146)
     rod(o, [left + .17, height + .452, .14], [left + .33, height + .448, .14], .006, '#3a3026', 8)
     knottedRag(o, -width / 2 - .035, height + .02, .13)
-    ironmongery(o, width, seed)
     // Someone has pasted a removal man's bill on the curtain, and it has been half torn off again.
     const bill = pastedPaper(.15, .2, seed + 12, '#c6a65c', c => {
       const W = c.canvas.width, H = c.canvas.height
@@ -384,23 +479,17 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
       c.clearRect(W * .62, H * .9, W, H)
     })
     bill.position.set(.13, 1.34, .026); bill.rotation.z = -.05; o.add(bill)
-    // Pivot rivets where the flats of the gate cross.
-    const rivet = new T.MeshStandardMaterial({ color: '#4d463c', roughness: .45, metalness: .7 })
-    for (let i = 0; i < bays; i++) for (let y = .1; y < top - .3; y += .27) {
-      const stud = new T.Mesh(new T.SphereGeometry(.009, 8, 6), rivet)
-      stud.position.set(left + (i + .5) / bays * span, y + .135, .106)
-      o.add(stud)
-    }
     // Loose wire curls off the gate head, and the pull and hasp show dark on the bars.
     // A length of tie wire, kinked by hand, hangs from the head; its end is twisted back on itself.
     wire(o, [[left + .27, height + .1, .108], [left + .305, height + .01, .134], [left + .332, height - .07, .134], [left + .318, height - .15, .14], [left + .322, height - .25, .137],
-      [left + .348, height - .31, .14], [left + .338, height - .345, .136], [left + .322, height - .33, .141], [left + .332, height - .3, .144]], .0021, '#4a3a2c')
+      [left + .348, height - .31, .14], [left + .338, height - .345, .136], [left + .322, height - .33, .141], [left + .332, height - .3, .144]], .0017,
+      new T.MeshStandardMaterial({ color: '#8a7a66', roughness: .45, metalness: .7 }))
     const lock = new T.Mesh(new RoundedBoxGeometry(.046, .1, .022, 3, .009), new T.MeshStandardMaterial({ map: grime(seed + 14, '#47423a', 64, 128, 2), roughness: .42, metalness: .65 }))
     lock.position.set(left + gate + .02, height * .48, .12)
     o.add(lock)
     keyPlate(o, left + gate + .02, height * .465, .1325, .012)
-    rod(o, [left + gate - .02, height * .5, .137], [left + gate + .056, height * .5, .137], .006, '#5a4c3c')
-    for (const x of [left + gate - .02, left + gate + .056]) rod(o, [x, height * .5, .137], [x, height * .485, .137], .006, '#5a4c3c')
+    rod(o, [left + gate - .02, height * .5, .137], [left + gate + .056, height * .5, .137], .006, rubbed)
+    for (const x of [left + gate - .02, left + gate + .056]) rod(o, [x, height * .5, .137], [x, height * .485, .137], .006, rubbed)
     // Corrugated sheet roofs the frontage.
     o.add(corrugatedSheet(-.62, .62, height + .5, .02, .22, .05,
       new T.MeshStandardMaterial({ map: grime(seed + 8, '#77736a', 512, 128, 2.4), roughness: .55, metalness: .45 }), { seed: seed + 8 }))
@@ -417,10 +506,9 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     return
   }
   // Boards: the name over the door, a neighbour's at the left, a striped one between and a tall one on the jamb.
-  painted(o, sign, width * 1.26, .84, .24, height + .62, .15, '#c0201a', seed + 3, -.07)
+  painted(o, sign, width * 1.26, .84, .24, height + .62, .15, '#a82a1e', seed + 3, -.07)
   painted(o, neighbour, .68, .58, left + .2, height + .75, .13, '#161514', seed + 6, .03)
-  slab(o, [-width / 2 - .18, height + .82, .06], [.6, 1, .02], '#e6e2d4')
-  for (let i = 0; i < 9; i++) slab(o, [-width / 2 - .18, height + .42 + i * .1, .09], [.55, .04, .02], i % 2 ? '#e2ded0' : '#2b2a27').rotation.z = .5
+  stripedBoard(o, -width / 2 - .18, height + .82, .06, seed + 8)
   painted(o, board, .2, height * .68, width / 2 + .17, height * .6, .1, '#181614', seed + 4)
   box(o, [width / 2 + .17, height / 2, -.01], [.26, height, .06], grimeMaterial(seed + 5, '#a5a294'))
 }
@@ -473,7 +561,6 @@ function footGrit(o: T.Object3D, width: number, seed: number) {
 // The bottom rail with its lift handles, floor hasp and padlock.
 function ironmongery(o: T.Object3D, width: number, seed: number) {
   const iron = new T.MeshStandardMaterial({ color: '#4a4238', roughness: .5, metalness: .65 })
-  const brass = new T.MeshStandardMaterial({ color: '#8f7038', roughness: .4, metalness: .85 })
   const rail = new T.Mesh(new RoundedBoxGeometry(width - .032, .085, .03, 2, .008), new T.MeshStandardMaterial({ map: grime(seed + 31, '#777368', 512, 64, 2), roughness: .55, metalness: .5 }))
   rail.position.set(0, .1, .032)
   o.add(rail)
@@ -484,13 +571,39 @@ function ironmongery(o: T.Object3D, width: number, seed: number) {
     o.add(grip)
     for (const dx of [-.04, .04]) rod(o, [x + dx, .112, .045], [x + dx, .112, .062], .011, iron, 8)
   }
-  rod(o, [0, .085, .046], [0, .085, .06], .012, iron, 8)
-  const shackle = new T.Mesh(new T.TorusGeometry(.019, .0055, 8, 16), iron)
-  shackle.position.set(0, .07, .064)
+  // Backplates under the handles, screw heads along the rail, and the hasp.
+  const plate = (x: number, y: number, w: number, h: number) => {
+    const m = new T.Mesh(new RoundedBoxGeometry(w, h, .003, 1, .0012), iron)
+    m.position.set(x, y, .0488)
+    o.add(m)
+  }
+  for (const x of [-.18, .18]) plate(x, .114, .118, .024)
+  plate(0, .112, .034, .046)
+  for (let i = 0; i <= 6; i++) rod(o, [(i / 6 - .5) * (width - .08), .076, .047], [(i / 6 - .5) * (width - .08), .076, .05], .0048, iron, 8)
+  const staple = new T.Mesh(new T.TorusGeometry(.0085, .0026, 6, 14), iron)
+  // Its eye lies flat round the top of the shackle, on a short tongue from the rail.
+  staple.position.set(0, .109, .064)
+  staple.rotation.x = Math.PI / 2
+  o.add(staple)
+  box(o, [0, .109, .0515], [.008, .004, .0084], iron)
+  const steel = new T.MeshStandardMaterial({ color: '#8a867c', roughness: .3, metalness: .85 })
+  const shackle = new T.Mesh(new T.TorusGeometry(.0145, .0042, 8, 18, Math.PI), steel)
+  shackle.position.set(0, .0945, .064)
   o.add(shackle)
-  const body = new T.Mesh(new RoundedBoxGeometry(.052, .048, .024, 3, .007), brass)
-  body.position.set(0, .036, .066)
+  for (const x of [-.0145, .0145]) rod(o, [x, .083, .064], [x, .0945, .064], .0042, steel, 8)
+  // The body is square at the shoulders and round at the foot.
+  const outline = new T.Shape()
+  outline.moveTo(-.022, .086); outline.lineTo(.022, .086); outline.lineTo(.022, .064)
+  outline.absarc(0, .064, .022, 0, -Math.PI, true); outline.lineTo(-.022, .086)
+  const cast = new T.ExtrudeGeometry(outline, { depth: .016, bevelThickness: .003, bevelSize: .0025, bevelOffset: -.0025, bevelSegments: 2, curveSegments: 16 })
+  // Extruded faces take their picture coordinates in metres.
+  const tarnish = grime(seed + 33, '#8f7440', 128, 128, 2.6)
+  tarnish.wrapS = tarnish.wrapT = T.RepeatWrapping; tarnish.repeat.set(18, 18)
+  const body = new T.Mesh(cast, new T.MeshStandardMaterial({ map: tarnish, roughness: .42, metalness: .75 }))
+  body.position.z = .056
   o.add(body)
+  rod(o, [0, .06, .0745], [0, .06, .0762], .0052, '#171109', 12)
+  box(o, [0, .0525, .0756], [.0028, .011, .001], '#171109')
 }
 
 function grimeMaterial(seed: number, tone: string) {

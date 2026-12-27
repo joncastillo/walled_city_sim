@@ -67,19 +67,21 @@ function fill(size: number) {
       }
       if (inside <= 0) continue
       const flat = top + (u * tiltX + v * tiltY) * px
-      const h = bed + Math.min(face * px * 1.1, flat) + tooth(x, y) * .0022 + crumb(x, y) * radius * .12
+      // Steep sides under a flat top, so that it reads as a broken chip and not a soft cone.
+      const h = bed + Math.min(face * px * 1.8, flat) + tooth(x, y) * .0022 + crumb(x, y) * radius * .12
       if (h <= height[i]) continue
       // Silt clings round its foot and lies in patches on its back.
       const cover = Math.min(1, (h - height[i]) / (radius * .35)) * Math.min(1, inside / 1.5)
       const dust = Math.max(0, Math.min(1, ragged(x * 3, y * 3) * 2.4 + .25))
-      const show = cover * (1 - dust * .5)
+      const show = cover * (1 - dust * .7)
       const grain = 1 + tooth(x + 7, y + 3) * .55 + crumb(x + 5, y + 9) * .3
       height[i] = h
       for (let k = 0; k < 3; k++) colour[i * 3 + k] += (tint[k] * grain - colour[i * 3 + k]) * show
     }
   }
 
-  const concrete: RGB[] = [[96, 91, 80], [112, 106, 92], [76, 70, 59], [86, 83, 77]]
+  // Dulled by the silt they lie in: bright ones read as litter or snow from standing height.
+  const concrete: RGB[] = [[86, 80, 68], [98, 91, 76], [70, 63, 51], [76, 72, 65]]
   const brick: RGB[] = [[94, 58, 42], [78, 52, 40]]
   const grit: RGB[] = [[52, 47, 38], [68, 62, 50], [18, 16, 13], [40, 33, 25], [96, 90, 78]]
   const any = (list: RGB[]) => list[Math.floor(r() * list.length)]
@@ -110,8 +112,11 @@ function fill(size: number) {
   const rough = new Float32Array(size * size)
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x
-    const shade = Math.max(.35, Math.min(1.2, 1 + (height[i] - mean[i]) * 110))
-    const damp = T.MathUtils.smoothstep(water(x, y) + ragged(x, y) * .5 + crumb(x, y) * .12, .08, .4)
+    const shade = Math.max(.55, Math.min(1.2, 1 + (height[i] - mean[i]) * 110))
+    // Read through a warp, or the edges of the damp follow the square cells of the noise. A whole map is added
+    // to keep the warped place positive; the noise repeats there.
+    const wet = water(x + size + ragged(x, y) * size * .16, y + size + ragged(x + 211, y + 97) * size * .16)
+    const damp = T.MathUtils.smoothstep(wet + ragged(x, y) * .3 + crumb(x, y) * .12, .08, .4)
     const pool = damp * (1 - T.MathUtils.smoothstep(height[i], -.002, .006))
     for (let k = 0; k < 3; k++) colour[i * 3 + k] *= shade * (1 - damp * .18)
     rough[i] = T.MathUtils.lerp(.96 - damp * .3, .16, pool)
@@ -145,13 +150,18 @@ const scatter = `
     f = f * f * (3. - 2. * f);
     return mix(mix(siltHash(i), siltHash(i + vec2(1, 0)), f.x), mix(siltHash(i + vec2(0, 1)), siltHash(i + vec2(1, 1)), f.x), f.y);
   }
-  // Derivatives come from the unshifted place, so that the parallax step does not upset the choice of mip.
+  // Derivatives come from the unshifted place, so that the parallax step does not upset the choice of mip. They are
+  // taken at the top of main(): inside a branch or loop they are undefined and drew a dashed line across the floor.
+  vec2 siltDx, siltDy;
+  // Worked out once a fragment, not at every step of the parallax march.
+  float siltRag;
   vec4 scattered(sampler2D sheet, vec2 at) {
-    float k = siltNoise(at * 1.3) * 8.;
+    // Ragged, or the line where one offset hands over to the next cuts straight through the pools.
+    float k = siltNoise(at * 1.3) * 8. + siltRag;
     float n = floor(k);
-    vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv);
-    return mix(textureGrad(sheet, at + sin(vec2(3., 7.) * n), dx, dy),
-      textureGrad(sheet, at + sin(vec2(3., 7.) * (n + 1.)), dx, dy), smoothstep(.4, .6, fract(k)));
+    // A narrow hand-over, as two offsets blended together turn the grit to mush.
+    return mix(textureGrad(sheet, at + sin(vec2(3., 7.) * n), siltDx, siltDy),
+      textureGrad(sheet, at + sin(vec2(3., 7.) * (n + 1.)), siltDx, siltDy), smoothstep(.4, .6, fract(k)));
   }
 `
 
@@ -159,14 +169,16 @@ const scatter = `
 // front of what lies behind them and hide it. It fades out where a walker could no longer tell.
 const parallax = `
   vec2 siltShift = vec2(0);
+  siltDx = dFdx(vMapUv);
+  siltDy = dFdy(vMapUv);
+  siltRag = siltNoise(vMapUv * 19.) * .9 + siltNoise(vMapUv * 57.) * .35;
+  vec3 siltQ0 = dFdx(-vViewPosition), siltQ1 = dFdy(-vViewPosition);
   float siltNear = 1. - smoothstep(3., 6., length(vViewPosition));
   if (siltNear > 0.) {
-    vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
-    vec3 face = normalize(cross(q0, q1));
-    vec3 across = cross(q1, face), along = cross(face, q0);
-    vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv);
-    float det = dot(q0, across);
-    vec3 gradU = (across * s0.x + along * s1.x) / det, gradV = (across * s0.y + along * s1.y) / det;
+    vec3 face = normalize(cross(siltQ0, siltQ1));
+    vec3 across = cross(siltQ1, face), along = cross(face, siltQ0);
+    float det = dot(siltQ0, across);
+    vec3 gradU = (across * siltDx.x + along * siltDy.x) / det, gradV = (across * siltDx.y + along * siltDy.y) / det;
     vec3 eye = normalize(vViewPosition);
     // How far the ray travels across the maps while it sinks through the whole band.
     vec3 run = -eye / max(dot(eye, face), .25) * ${(topAt - floorAt).toFixed(4)} * siltNear;
@@ -194,6 +206,25 @@ const sand = `
     float fade = 1. - smoothstep(.35, 1., max(length(dFdx(p)), length(dFdy(p))));
     return (siltNoise(mod(p, 289.)) - .5) * fade;
   }
+  // Loose chips too small for the maps: at most one broken, many-sided piece to a cell, kept inside it.
+  // Gives its height, 0 to 1, its own tone and the shadow close round its foot.
+  vec3 siltChip(vec2 at, float cell) {
+    vec2 p = at * ${tile.toFixed(2)} / cell;
+    float fade = 1. - smoothstep(.12, .45, max(length(dFdx(p)), length(dFdy(p))));
+    vec2 i = mod(floor(p), 289.), q = fract(p) - .5;
+    q -= (vec2(siltHash(i + 3.), siltHash(i + 11.)) - .5) * .36;
+    float turn = siltHash(i + 19.) * 6.283;
+    q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
+    q.y *= 1.2 + siltHash(i + 23.) * .7;
+    float size = .14 + .16 * siltHash(i + 29.);
+    float far = max(max(dot(q, vec2(.97, .26)), dot(q, vec2(-.71, .7))), max(dot(q, vec2(-.5, -.87)), dot(q, vec2(.42, -.91))));
+    // Chipped edges, so that no side is a ruled line.
+    far += (siltNoise(p * 6.) - .5) * .11 + (siltNoise(p * 15.) - .5) * .05;
+    float there = step(.62, siltHash(i)) * fade;
+    float height = clamp((size - far) / (size * .8), 0., 1.) * there;
+    float foot = (1. - smoothstep(size, size + .11, far)) * (1. - step(.001, height)) * there;
+    return vec3(height, siltHash(i + 37.), foot);
+  }
 `
 
 function unrepeated(material: T.MeshStandardMaterial) {
@@ -216,10 +247,18 @@ function unrepeated(material: T.MeshStandardMaterial) {
         // Gritty in some patches and washed smooth in others.
         float siltSand = (siltGrain(vMapUv + siltShift, .006) * .6 + siltGrain(vMapUv + siltShift, .0022))
           * mix(.25, 1., smoothstep(.35, .7, siltNoise((vMapUv + siltShift) * 11.)));
-        diffuseColor.rgb *= 1. + siltSand * .6;`)
+        diffuseColor.rgb *= 1. + siltSand * .6;
+        vec3 siltSmall = siltChip(vMapUv + siltShift, .014), siltLarge = siltChip(vMapUv + siltShift + .37, .033);
+        vec3 siltPiece = siltLarge.x > 0. ? siltLarge : siltSmall;
+        // Silted grey mortar and concrete mostly, a few dark or brick red. None shows through standing water.
+        vec3 siltStone = mix(vec3(.022, .018, .012), vec3(.075, .063, .044), siltPiece.y);
+        if (siltPiece.y > .94) siltStone = vec3(.065, .029, .018);
+        float siltDry = smoothstep(.3, .7, roughness * scattered(roughnessMap, vMapUv + siltShift).g);
+        diffuseColor.rgb *= 1. - .45 * max(siltSmall.z, siltLarge.z) * siltDry;
+        diffuseColor.rgb = mix(diffuseColor.rgb, siltStone * (1. + siltSand * .9), smoothstep(0., .3, siltPiece.x) * siltDry * .7);`)
       // The grains stand up to the light too, except under water, which lies level over them.
       .replace('#include <lights_physical_fragment>', `{
-          float rise = siltSand * .0015 * smoothstep(.3, .7, roughnessFactor);
+          float rise = (siltSand * .0015 + siltSmall.x * .0022 + siltLarge.x * .004) * smoothstep(.3, .7, roughnessFactor);
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
@@ -251,6 +290,8 @@ export function subgrade() {
   // Shine in green, where Three reads it, and height in red for the parallax.
   const gloss = paint(size, i => [T.MathUtils.clamp((height[i] - floorAt) / (topAt - floorAt), 0, 1) * 255, rough[i] * 255, 0])
   normal.colorSpace = gloss.colorSpace = T.NoColorSpace
+  // Seen mostly at a slant, from standing height.
+  map.anisotropy = normal.anisotropy = gloss.anisotropy = 8
   made.normalMap = normal
   made.roughnessMap = gloss
   unrepeated(made)

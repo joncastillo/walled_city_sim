@@ -57,6 +57,20 @@ export function shelving() {
   }
 }
 
+// The slotted uprights: cream enamel gone brown, rusting where brackets have been moved.
+export function enamelled() {
+  const map = canvasMap(32, 512, c => {
+    const r = random(317)
+    c.fillStyle = '#bcb298'
+    c.fillRect(0, 0, 32, 512)
+    for (let i = 0; i < 160; i++) {
+      c.fillStyle = i % 4 ? 'rgba(84,62,32,.22)' : 'rgba(118,58,20,.6)'
+      c.fillRect(r() * 32, r() * 512, 1 + r() * (i % 4 ? 18 : 5), 1 + r() * (i % 4 ? 14 : 4))
+    }
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .55, metalness: .25 })
+}
+
 // The shopkeeper's price slips: torn card with the sum brushed in red, no two quite alike.
 export function priceSlips() {
   return ['$1.2', '$2.5', '$3', '$4.8', '7\u6beb', '$6'].map((price, n) => {

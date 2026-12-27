@@ -27,6 +27,7 @@ import { tag } from '../../../../engine/tag'
 import { wallSocket } from '../../../../components/electrical/wall-socket'
 import { trayCrate } from '../../../../components/props/tray-crate'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
+import { aged } from '../../../../materials/oxidation'
 
 const crop={potato:'shop-potatoes',apple:'shop-apples',pear:'shop-pears',lychee:'shop-lychees',onion:'shop-onions'} as const
 
@@ -71,12 +72,14 @@ export function freshStock(g:T.Group,wood:T.Material){
   const stalk=new T.MeshLambertMaterial({color:'#dbe3bb',map:fine('paper')})
   const trays=['potato','choi','apple','pear','lychee','onion'] as const
   for(let tier=0;tier<3;tier++){
-    const y=.19+tier*.32, z=1.47+tier*.018
-    // Two market trays a tier, resting on a pair of bearers let into the posts.
-    for(const side of [-1,1]) box(g,[5.575,y-.023,z+side*.13],[.852,.022,.03],wood)
+    // Each tier steps back a little. The top one still stands clear of the back wall at z 1.66.
+    const y=.19+tier*.32, z=1.456+tier*.014
+    // Two market trays a tier on a pair of bearers, which ride on a rail nailed into the posts at each end.
+    for(const side of [-1,1]) box(g,[5.575,y-.0064,z+side*.13],[.852,.022,.03],wood)
+    for(const x of [5.152,5.998]) box(g,[x,y-.0308,1.486],[.018,.026,.334],wood)
     for(let i=0;i<2;i++){
       const tray=trayCrate(.398,.325,tier*2+i+1)
-      tray.position.set(5.372+i*.405,y+.017,z+(i?.006:-.004))
+      tray.position.set(5.372+i*.405,y+.017,z)
       tray.rotation.y=(i?-1:1)*.012*(tier-1)
       g.add(tray)
     }
@@ -90,8 +93,8 @@ export function freshStock(g:T.Group,wood:T.Material){
         // A separate draw sequence, so dressing one tray does not reshuffle the next.
         if(kind==='onion') for(const piece of g.children.slice(from)) repaintPiece(piece,'onionskin')
         //<pears
-        // Set down again after the heap, so the draws for the later trays stay as they were. The tray sits 4 mm back.
-        const pears = kind==='pear' ? stackPears(g, g.children.slice(from), [x,y+.018,z-.004]) : []
+        // Set down again after the heap, so the draws for the later trays stay as they were.
+        const pears = kind==='pear' ? stackPears(g, g.children.slice(from), [x,y+.018,z]) : []
         //pears>
         const fruit=g.children.length-from
         fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
@@ -104,11 +107,7 @@ export function freshStock(g:T.Group,wood:T.Material){
         if(kind==='onion') onionString(g,6.0,y+.3,z-.19)
         //onions>
         //<pears
-        if(kind==='pear') {
-          dressPears(g, pears)
-          // Packing strips take up the gap between the tray and its bearers.
-          for(const side of [-1,1]) box(g,[x,y-.0035,z+side*.13],[.36,.0164,.022],wood)
-        }
+        if(kind==='pear') dressPears(g, pears)
         //pears>
         said(crop[kind])
         if(kind==='potato') gingerSieve(g,x+.085,y+.108,z-.04,random(877))
@@ -121,20 +120,35 @@ export function freshStock(g:T.Group,wood:T.Material){
       }
     }
   }
-  for(const x of [5.152,5.998])for(const z of [1.334,1.652]) {
-    box(g,[x,.5,z],[.03,1,.034],wood)
-    const foot=contactShadow(.11,.11,.004)
+  for(const x of [5.152,5.998])for(const z of [1.334,1.638]) {
+    // The front post by the onions runs on up to carry their peg.
+    const high=x>5.5&&z<1.5?1.17:1
+    box(g,[x,high/2,z],[.03,high,.034],wood)
+    const foot=contactShadow(.07,.036,.004)
     foot.position.x=x;foot.position.z=z
     g.add(foot)
   }
-  // Cross braces at the ends, the shade under the bottom tray and leaves trodden beside it.
-  for(const x of [5.134,6.016]) {
-    rod(g,[x,.08,1.34],[x,.9,1.646],.007,wood,6)
-    rod(g,[x,.08,1.646],[x,.9,1.34],.007,wood,6)
+  // Cross braces at the ends: two flat laths, one over the other, nailed to the posts and to each other.
+  const iron=aged('#4a3a2c'), slope=Math.atan2(.82,.292), span=Math.hypot(.82,.292)
+  for(const [post,out] of [[5.152,-1],[5.998,1]]) {
+    const inner=post+out*.0184, outer=post+out*.0247
+    for(const [x,lean] of [[inner,-slope],[outer,slope]]) box(g,[x,.49,1.486],[.006,.024,span],wood).rotation.x=lean
+    for(const [x,y,z] of [[inner,.08,1.34],[inner,.9,1.632],[outer,.08,1.632],[outer,.9,1.34],[outer,.49,1.486]])
+      rod(g,[x+out*.003,y,z],[x+out*.0046,y,z],.0032,iron,7)
   }
+  // The shade under the bottom tray, earth that has sifted through its floor and leaves trodden beside it.
   const under=contactShadow(.94,.46,.003)
-  under.position.x=5.575;under.position.z=1.49
+  under.position.x=5.575;under.position.z=1.428
   g.add(under)
+  const sift=random(1201), clod=new T.DodecahedronGeometry(1), earth=new T.MeshLambertMaterial({color:'#4c3824'})
+  for(let i=0;i<70;i++){
+    const crumb=new T.Mesh(clod,earth), size=i%17?.0008+sift()*.002:.004+sift()*.002
+    // Thickest under the middle of the potato tray.
+    crumb.position.set(5.372+(sift()-sift())*.19,size*.58,1.456+(sift()-sift())*.15)
+    crumb.scale.set(size,size*.55,size*(.7+sift()*.5))
+    crumb.rotation.y=sift()*6.3
+    g.add(crumb)
+  }
   const drop=random(417)
   for(let i=0;i<14;i++){
     const leaf=new T.Mesh(new T.CircleGeometry(.014+.016*drop(),7),greens[i%2])

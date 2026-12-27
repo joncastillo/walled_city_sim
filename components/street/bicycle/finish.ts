@@ -5,34 +5,59 @@ import { canvasMap } from '../../../materials/canvas-map'
 // The bicycle's own skins: chipped stove enamel, a treaded tyre with a paler side wall, and dulled chrome.
 const made = new Map<string, T.MeshStandardMaterial>()
 
+/**
+ * The enamel map runs once round a tube (across) and ENAMEL_RUN metres along it (down), so whoever uses it lays
+ * its UVs that way. Each tube takes a different stretch of the run, so the same chips do not come round again.
+ */
+export const ENAMEL_RUN = 1.2
+
 export function frameEnamel(color: string) {
   let paint = made.get(color)
   if (paint) return paint
-  const r = random(parseInt(color.slice(1), 16) % 99991)
-  // Faded by years of daylight, a little lighter than the paint as sold.
-  const faded = '#' + new T.Color(color).lerp(new T.Color('#6f6e66'), .08).multiplyScalar(.5).getHexString()
-  const map = canvasMap(256, 256, c => {
+  const seed = parseInt(color.slice(1), 16) % 99991
+  // Faded by years of daylight, a little greyer than the paint as sold.
+  const faded = '#' + new T.Color(color).lerp(new T.Color('#77756c'), .08).getHexString()
+  // A pixel is about half a millimetre round the tube and one along it, so marks are drawn half as tall as wide.
+  const chips = (() => {
+    const r = random(seed)
+    return Array.from({ length: 46 }, (_, i) => ({ x: 12 + r() * 232, y: r() * 1024, s: .8 + r() ** 4 * 6, turn: r() * 3, bare: i % 5 === 0 }))
+  })()
+  const spot = (c: CanvasRenderingContext2D, x: number, y: number, w: number, turn: number, fill: string) => {
+    c.fillStyle = fill
+    c.beginPath(); c.ellipse(x, y, w, w * .6, turn, 0, Math.PI * 2); c.fill()
+  }
+  const map = canvasMap(256, 1024, c => {
+    const r = random(seed + 1)
     c.fillStyle = faded
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 220; i++) {
-      const x = r() * 256, y = r() * 256
-      c.fillStyle = i % 3 ? '#b9b0980e' : '#14100c22'
-      c.fillRect(x, y, 2 + r() * 9, 6 + r() * 36)
+    c.fillRect(0, 0, 256, 1024)
+    // Uneven fading and road film.
+    for (let i = 0; i < 90; i++) spot(c, r() * 256, r() * 1024, 10 + r() * 34, r() * 3, i % 2 ? '#b8ae960a' : '#120e0a12')
+    // Fine scratches from kerbs, walls and other handlebars.
+    for (let i = 0; i < 160; i++) {
+      c.fillStyle = i % 3 ? '#d8d2c024' : '#0a080640'
+      c.fillRect(r() * 256, r() * 1024, 1, 3 + r() * 16)
     }
-    // Chips down to primer, each with rust spreading from it.
-    for (let i = 0; i < 130; i++) {
-      const x = r() * 256, y = r() * 256, s = .8 + r() ** 3 * 7
-      c.fillStyle = '#8a48207a'
-      c.beginPath(); c.ellipse(x, y + s * .3, s * 1.5, s * 1.9, 0, 0, Math.PI * 2); c.fill()
-      c.fillStyle = i % 6 ? '#3d2112' : '#6d6a60'
-      c.beginPath(); c.ellipse(x, y, s * .7, s, r() * 3, 0, Math.PI * 2); c.fill()
+    // Small chips down to primer or bare steel, only some with a faint run of rust below.
+    for (const [i, { x, y, s, turn, bare }] of chips.entries()) {
+      if (i % 3 === 0) spot(c, x, y + s * .5, s * 1.7, turn, '#7a40202e')
+      spot(c, x, y, s, turn, bare ? '#8b877c' : '#4a2815')
+      if (s > 3) spot(c, x + s * .2, y, s * .45, turn, '#7d4a26')
     }
-    for (let i = 0; i < 1400; i++) {
-      c.fillStyle = i % 5 ? '#a2957838' : '#5a3a1c60'
-      c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2)
+    for (let i = 0; i < 1800; i++) {
+      c.fillStyle = i % 5 ? '#a2957824' : '#5a3a1c40'
+      c.fillRect(r() * 256, r() * 1024, 1 + r() * 2, 1)
     }
   })
-  paint = new T.MeshStandardMaterial({ map, roughness: .5, metalness: .15, envMapIntensity: .12, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .02 })
+  // Sound enamel still shines; chips and rust do not.
+  const roughnessMap = canvasMap(256, 1024, c => {
+    const r = random(seed + 2)
+    c.fillStyle = '#5c5c5c'
+    c.fillRect(0, 0, 256, 1024)
+    for (let i = 0; i < 120; i++) spot(c, r() * 256, r() * 1024, 8 + r() * 30, r() * 3, i % 2 ? '#a0a0a030' : '#30303030')
+    for (const { x, y, s, turn, bare } of chips) spot(c, x, y, s, turn, bare ? '#707070' : '#e0e0e0')
+  })
+  roughnessMap.colorSpace = T.NoColorSpace
+  paint = new T.MeshStandardMaterial({ map, roughnessMap, roughness: 1, metalness: .15, envMapIntensity: .55, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .045 })
   made.set(color, paint)
   return paint
 }
@@ -69,6 +94,6 @@ export function tyre() {
 
 export function chrome() {
   let metal = made.get('chrome')
-  if (!metal) made.set('chrome', metal = new T.MeshStandardMaterial({ color: '#a9a79c', roughness: .34, metalness: .7, envMapIntensity: .3 }))
+  if (!metal) made.set('chrome', metal = new T.MeshStandardMaterial({ color: '#c3c2ba', roughness: .3, metalness: .72, envMapIntensity: .75, emissive: '#c3c2ba', emissiveIntensity: .03 }))
   return metal
 }

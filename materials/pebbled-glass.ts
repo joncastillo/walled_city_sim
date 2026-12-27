@@ -154,13 +154,22 @@ export function pebbled(r: () => number, warm: number, lift: number, width = .27
     if (crack) {
       // A crack from edge to edge: a bright broken face with its shadow beside it, and a short branch.
       const x = crack[0] * W, y = crack[1] * H
-      for (const [line, shift] of [['rgba(12,16,14,.7)', 1.6], ['rgba(226,238,232,.8)', 0]] as const) {
-        c.strokeStyle = line; c.lineWidth = 1.2; c.beginPath()
-        c.moveTo(shift, y - H * .2 + shift)
-        for (const [px, py] of [[W * .2, y - H * .13], [W * .34, y - H * .1], [x, y], [x + W * .13, y + H * .11], [W, y + H * .17]]) c.lineTo(px + shift, py + shift)
-        c.moveTo(x + shift, y + shift); c.lineTo(x + W * .06 + shift, 0)
-        c.stroke()
-      }
+      // It runs in small jogs from crinkle to crinkle, and catches the light in some lengths and not in others.
+      let k = 0
+      const jag = () => { const n = Math.sin(++k * 91.7 + seed % 1000) * 43758.5; return n - Math.floor(n) }
+      for (const line of [[[0, y - H * .2], [W * .2, y - H * .13], [W * .34, y - H * .1], [x, y], [x + W * .13, y + H * .11], [W, y + H * .17]], [[x, y], [x + W * .06, 0]]])
+        for (let i = 1; i < line.length; i++) {
+          const [ax, ay] = line[i - 1], [bx, by] = line[i], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 9)
+          let px = ax, py = ay
+          for (let j = 1; j <= n; j++) {
+            const qx = ax + (bx - ax) * j / n + (j < n ? (jag() - .5) * 4 : 0), qy = ay + (by - ay) * j / n + (j < n ? (jag() - .5) * 4 : 0)
+            const glint = jag()
+            for (const [tone, shift] of [['rgba(12,16,14,' + (.55 + glint * .35) + ')', 1.6], ['rgba(214,228,220,' + (.3 + glint * glint * .65) + ')', 0]] as const) {
+              c.strokeStyle = tone; c.lineWidth = 1 + glint * .6; c.beginPath(); c.moveTo(px + shift, py + shift); c.lineTo(qx + shift, qy + shift); c.stroke()
+            }
+            px = qx; py = qy
+          }
+        }
     }
   })
   map.wrapS = map.wrapT = T.ClampToEdgeWrapping

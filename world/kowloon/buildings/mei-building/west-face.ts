@@ -109,7 +109,8 @@ export function westFace(parent: T.Object3D) {
 
     if (n === 0) {
       // A rough footing along the ground, and what has been thrown down the slot and lodged against it.
-      slip(g, lot.north, lot.south, 0, .16, off.footing, frame)
+      // Stop inside the corner columns so the footing does not share their end faces.
+      slip(g, lot.north + .004, lot.south - .004, 0, .16, off.footing, frame)
       const litter = ['#8f8975', '#6e5b3c', '#4f5a52', '#77382e', '#2c2a25'].map(color => new T.MeshStandardMaterial({ color, roughness: .95 }))
       const scrap = new T.CircleGeometry(1, 5).rotateX(-Math.PI / 2)
       for (let i = 0; i < 110; i++) {

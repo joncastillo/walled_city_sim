@@ -56,6 +56,17 @@ export function tiledWall(wide: number, high: number, face: number, deep: number
         c.stroke()
       }
     }
+    // No two joints hold the same dirt: some are black with mildew, thickest toward the lane, and grime creeps
+    // from them over the edge of the glaze.
+    for (const t of cells) {
+      if (t.gone) continue
+      const low = t.y / H
+      for (const [x, y, w, h] of [[t.x, t.y, step, 1.6], [t.x, t.y, 1.6, step]]) {
+        const dirt = q() * (.25 + low * low * .7)
+        c.fillStyle = `rgba(52,42,24,${dirt})`; c.fillRect(x - .8, y - .8, w + .8, h + .8)
+        if (q() < .05 + low * .12) blot(c, x + q() * w, y + q() * h, 3 + q() * 9, 3 + q() * 9, '40,34,18', .3 + q() * .35)
+      }
+    }
     letter(c, W, H)
     // The lettering has flaked, and the grout shows through it again.
     for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(206,198,176,.75)'; c.fillRect(q() * W, q() * H * .2, 1 + q() * q() * 5, 1 + q() * 2) }

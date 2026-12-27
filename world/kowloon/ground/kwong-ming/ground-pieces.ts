@@ -311,13 +311,15 @@ export function groundPieces(shell: T.Group) {
     if (!made) { grimed.set(o.material, made = o.material.clone()); made.color.multiply(new T.Color('#85807a')); made.roughness = Math.max(made.roughness, .55) }
     o.material = made
   }), piece)
-  for (const [i, [side, x, z]] of [[-1, .68, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
+  // The first stops short of the fallen sheet's low edge (fallen-services.ts), at x = -.77.
+  for (const [i, [side, x, z]] of [[-1, .58, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
 {
     // Crumpled paper and bags are the biggest things in the drifts of P23.
     const drift = ground.litterDrift(.34, 1.15, 48, 11 + i, { size: 1.15, wads: 6 })
     // Each scrap follows the floor under it, which dips and rises along the drift.
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
-    put(skyLit(drift), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
+    // The one beside the fallen sheet is grimed, so it does not show brighter than the sheet.
+    put(i ? skyLit(drift) : dim(skyLit(drift)), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
   }
   // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
   // follows the floor under it.
@@ -378,8 +380,6 @@ export function lightLanding(piece: T.Object3D) {
 function brokenCorner() {
   const all = new T.Group(), r = random(909), { slab, chips } = ground.brokenConcrete(skySlot())
   const plate = new T.Mesh(ground.brokenPlate(.3, .5, .042, 9), slab)
-  plate.position.y = -.006
-  plate.rotation.z = .045
   all.add(plate)
   const cover = ground.footprint([plate])
   for (let i = 0; i < 60; i++) {
@@ -411,7 +411,8 @@ function crease(geometry: T.BufferGeometry, seed: number) {
 function paperOn(slab: T.Group, cover: ReturnType<typeof ground.footprint>, wide: number, long: number, seed: number) {
   const r = random(seed)
   // The height of the slabs, or the floor, below a point given in the slab's own frame.
-  const top = (x: number, z: number) => cover.under(x, z) ?? .004
+  // The wider reach bridges a narrow crack, so nothing dips into it.
+  const top = (x: number, z: number) => cover.under(x, z, .018) ?? .004
   // Two lie on the slab and one has rolled off beside it.
   for (let k = 0; k < 3; k++) {
     const x = -wide * (k < 2 ? .14 + r() * .24 : .58), z = (k - 1) * long * .24 + r() * .06
@@ -496,15 +497,14 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     slab.rotation.y = yaw
     // The first is the thick block of P24, heaved clear of the floor along its near edge.
     const block = i === 0
-    const plate = new T.Mesh(ground.brokenPlate(wide, long * .68, high, 140 + i), old)
-    plate.position.set(0, block ? .006 : -.004, -long * .14)
-    plate.rotation.set(block ? -.07 : (i % 2 ? 1 : -1) * .035, 0, (i % 3 - 1) * .04)
+    const plate = new T.Mesh(ground.brokenPlate(wide, long * .68, high, 140 + i, block ? .03 : 0), old)
+    plate.position.z = -long * .14
     const parts = [plate]
     slab.add(plate)
     if (share) {
       const flat = new T.Mesh(ground.brokenPlate(wide * share, long * .4, .022, 170 + i), old)
-      flat.position.set(shift, -.004, long * .43)
-      flat.rotation.set(-.02, turn, (r() - .5) * .04)
+      flat.position.set(shift, 0, long * .43)
+      flat.rotation.y = turn
       // Slid away from the thick piece until a finger's width is clear between them.
       const thick = ground.footprint([plate]), p = flat.geometry.attributes.position, at = new T.Vector3()
       const runsInto = () => {
@@ -550,10 +550,10 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     pool.position.set((r() - .5) * .2, .003, long * .46)
     slab.add(pool)
     // The block stands on the lumps that broke out from under it, wedged below its raised edge.
-    if (block) for (let c = 0; c < 9; c++) {
-      const tall = .012 + r() * .005
+    if (block) for (let c = 0; c < 4; c++) {
+      const tall = .012 + r() * .008
       const chunk = ground.shard(.018 + r() * .02, tall, .014 + r() * .012, 880 + c, rubble)
-      chunk.position.set((c / 8 - .5) * wide * .74, .001, plate.position.z + long * .3 + (r() - .5) * .02)
+      chunk.position.set(((c + r() * .8) / 4 - .5) * wide * .7, .001, plate.position.z + long * .27 + (r() - .5) * .035)
       chunk.rotation.y = r() * 6
       slab.add(chunk)
     }

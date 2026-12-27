@@ -1,5 +1,6 @@
-import type { Group } from 'three'
+import type { Group, Mesh, MeshStandardMaterial } from 'three'
 import { tag } from '../../../../engine/tag'
+import { skySlot } from './lane-floor'
 import { fallenSheet } from '../../../../components/architecture/fallen-sheet'
 import { danglingWires } from '../../../../components/electrical/dangling-wires'
 import { fallenWires } from '../../../../components/electrical/fallen-wires'
@@ -23,6 +24,10 @@ export function fallenServices(g: Group) {
   // A shelf sheet from overhead, lying with its west edge up against the painted wall, below the lettering.
   const sheet = fallenSheet({ width: .68, length: 1.42, rest: .27 })
   sheet.position.set(sheetAt.x, 0, sheetAt.z)
+  // Like the litter in the lane, its zinc takes the pale of the sky slot, so it does not sink into the dark.
+  const zinc = (sheet.getObjectByName('zinc') as Mesh).material as MeshStandardMaterial
+  zinc.envMap = skySlot()
+  zinc.envMapIntensity = .55
   g.add(tag(sheet, 'lane-fallen-sheet'))
 
   // What is left overhead: torn tails over the heap, two slack runs and the snapped lashings.

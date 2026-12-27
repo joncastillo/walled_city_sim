@@ -101,9 +101,10 @@ export function subdivide(flat: T.BufferGeometry, passes = 3) {
 const bindings = new Map<string, T.MeshStandardMaterial>()
 
 // A garment cut to an outline in metres, x across and y down from 0 at its top. `paint` draws its seams and marks
-// on the cloth in the same metres. `lift` hangs it below the line, as on a hanger.
+// on the cloth in the same metres. `lift` hangs it below the line, as on a hanger. For a piece seen close,
+// `crease` adds deep hanging folds of that depth in metres and `passes` cuts the cloth finer to hold them.
 export function cutCloth(all: T.Object3D, { line, z }: Hang, x: number, outline: Point[], tone: string, seed: number,
-  paint?: (c: CanvasRenderingContext2D) => void, { lift = 0, fold = .026 } = {}) {
+  paint?: (c: CanvasRenderingContext2D) => void, { lift = 0, fold = .026, crease = 0, passes = 3 } = {}) {
   const shape = new T.Shape(outline.map(([a, b]) => new T.Vector2(a, b)))
   const box = new T.Box2().setFromPoints(shape.getPoints())
   const wide = box.max.x - box.min.x, tall = box.max.y - box.min.y, r = random(seed)
@@ -131,15 +132,23 @@ export function cutCloth(all: T.Object3D, { line, z }: Hang, x: number, outline:
     for (let a = 0; a < h; a += 3) { c.fillStyle = 'rgba(255,248,232,' + r() * .1 + ')'; c.fillRect(0, a, w, 1) }
   })
   const phase = r() * 6.3
+  // Broad folds that drift as they fall, with small wrinkles across them: -1 in a hollow, 1 on a ridge.
+  const creased = (px: number, py: number) => {
+    const u = px / wide, depth = -py / tall
+    return (Math.sin(u * 17 + phase * 3 + Math.sin(depth * 3 + phase) * 1.3) + .3 * Math.sin(py * 46 + u * 9 + phase)) / 1.3
+  }
   const hang = (px: number, py: number, out: T.Vector3) => {
     const depth = -py / tall
     const wave = Math.sin(px * 41 + py * 8 + phase) + .6 * Math.sin(px * 17 - py * 19 + phase * 2)
     // Gathered at the pegs, opening out below them.
     const at = x + px * (1 - .05 * Math.sin(depth * Math.PI))
-    const top = T.MathUtils.lerp(line(at), line(x), Math.min(1, depth * 1.6)) - lift
-    return out.set(at, top + py - .006 * Math.sin(px * 23 + phase) * depth, z + .011 + wave * fold * Math.min(1, depth * 2.2) * .6)
+    // A creased piece also slumps between its two pegs.
+    const slump = crease * .8 * Math.max(0, 1 - (2.6 * px / wide) ** 2) * Math.max(0, 1 - depth * 3)
+    const top = T.MathUtils.lerp(line(at), line(x), Math.min(1, depth * 1.6)) - lift - slump
+    return out.set(at, top + py - .006 * Math.sin(px * 23 + phase) * depth,
+      z + .011 + wave * fold * Math.min(1, depth * 2.2) * .6 + creased(px, py) * crease * Math.min(1, .15 + depth * 1.8))
   }
-  const geometry = subdivide(new T.ShapeGeometry(shape))
+  const geometry = subdivide(new T.ShapeGeometry(shape), passes)
   const p = geometry.attributes.position, uv = geometry.attributes.uv, v = new T.Vector3()
   const colour = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
@@ -147,7 +156,8 @@ export function cutCloth(all: T.Object3D, { line, z }: Hang, x: number, outline:
     uv.setXY(i, (px - box.min.x) / wide, (py - box.min.y) / tall)
     hang(px, py, v)
     p.setXYZ(i, v.x, v.y, v.z)
-    const shade = .9 + .11 * Math.min(1, -py / tall * 2.2 + .2) * (v.z - z - .011) / (fold * .96) - .12 * Math.max(0, 1 + py / .04)
+    const shade = .9 + .11 * Math.min(1, -py / tall * 2.2 + .2) * (v.z - z - .011) / (fold * .96 + crease) - .12 * Math.max(0, 1 + py / .04)
+      + (crease ? .2 * creased(px, py) * Math.min(1, .25 - py / tall * 2) : 0)
     colour.fill(shade, i * 3, i * 3 + 3)
   }
   geometry.setAttribute('color', new T.BufferAttribute(colour, 3))

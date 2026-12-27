@@ -57,32 +57,34 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     o.add(part)
   }
   const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .7 })
-  o.add(tiledWall(wide, 2.1, -.02, .08, seed, (c, W, H) => {
+  // The tile bed is thin: a placement fits the whole front into a shallow depth, and a thick slab would use it up.
+  o.add(tiledWall(wide, 2.1, -.02, .012, seed, (c, W, H) => {
     c.fillStyle = '#3a241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + H * .14 + 'px ' + han
     ;[...name].forEach((t, i) => c.fillText(t, W * (compact ? .2 + i * .3 : .3 + i * .24), H * (compact ? .11 : .075)))
   }))
   const left = compact ? -.69 : -.98, right = compact ? .24 : .48, low = compact ? 1.04 : .76, high = compact ? 1.66 : 1.74, x = (left + right) / 2, w = right - left
-  wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0195, strength: .5 })
+  wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0197, strength: .5 })
   // Old gloss paint on the ironwork, chipped to red lead and scale, rusting hardest at the welded foot.
   const coat = canvasMap(32, 512, c => {
     const q = random(seed + 41)
     c.fillStyle = compact ? '#6c6e62' : '#8c7a66'; c.fillRect(0, 0, 32, 512)
     for (let i = 0; i < 70; i++) {
-      const x = q() * 32, y = i % 3 ? q() * 512 : 512 - q() * q() * 110, R = 1 + q() * q() * 8
-      for (const [fill, k] of [['#8a4a30', 1.5], [i % 2 ? '#3c2214' : '#62381c', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1.4 + q() * 2), 0, 0, 7); c.fill() }
+      const x = q() * 32, y = i % 3 ? q() * 512 : 512 - q() * q() * 110, R = .6 + q() * q() * 5
+      for (const [fill, k] of [['#8a4a30', 1.5], [i % 2 ? '#3c2214' : '#62381c', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (.7 + q()), 0, 0, 7); c.fill() }
     }
     const foot = c.createLinearGradient(0, 420, 0, 512); foot.addColorStop(0, 'rgba(84,42,18,0)'); foot.addColorStop(1, 'rgba(70,34,14,.9)')
     c.fillStyle = foot; c.fillRect(0, 420, 32, 92)
     for (let i = 0; i < 500; i++) { c.fillStyle = i % 2 ? 'rgba(14,12,8,.4)' : 'rgba(216,212,192,.25)'; c.fillRect(q() * 32, q() * 512, 1.5, 1 + q() * 6) }
   })
-  const bars = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .48, metalness: .35 })
+  const bars = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .62, metalness: .25 })
   for (let at = left + .03; at < right; at += compact ? .058 : .066) { rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], compact ? .0075 : .0105, '#8c7a66'); (o.children.at(-1) as T.Mesh).material = bars }
   for (const y of compact ? [low + .01, high - .01] : [low + .01, low + .5, high - .01]) slab(x, y, .042, w, compact ? .02 : .028, .016, bars)
   // Sill, head and posts meet: the posts are let a hair into both, so no two faces share a plane.
   const sillTop = low - .0083, headFoot = high + .0033
   for (const [i, at] of (compact ? [left, right] : [left, x, right]).entries()) member(at, (sillTop + headFoot) / 2, .025, .03, headFoot - sillTop, .08, '#8f806a', 50 + i, true)
-  member(x, sillTop - .0225, .04, w + .06, .045, .1, '#aea48c', 54)
-  member(x, headFoot + .0225, .03, w + .06, .045, .1, '#b0a690', 55)
+  // Both are bedded back to the tiles, and stop short of the door's jamb.
+  member(x, sillTop - .0225, .0256, w + .05, .045, .0888, '#aea48c', 54)
+  member(x, headFoot + .0225, .0256, w + .05, .045, .0888, '#b0a690', 55)
   // A sliding timber sash stands just behind the ironwork, one half pushed over the other.
   for (const y of [low + .022, high - .022]) member(x, y, -.004, w, .026, .014, '#4a3a28', 56)
   for (const [at, z] of [[left + w * .36, -.001], [left + w * .41, -.008], [left + .014, -.004], [right - .014, -.004]]) member(at, (low + high) / 2, z, .022, high - low, .01, '#4a3a28', 57, true)
@@ -113,7 +115,7 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     }
   })
   const stain = new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .85 })
-  for (const [y, z, h] of [[low - .03, .0915, .045], [low - .1, -.0132, .095]]) {
+  for (const [y, z, h] of [[low - .03, .0705, .045], [low - .1, -.0193, .095]]) {
     const run = new T.Mesh(new T.PlaneGeometry(w, h), stain)
     run.position.set(x, y, z); o.add(run)
   }

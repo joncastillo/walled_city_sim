@@ -1,7 +1,7 @@
 // The printed face of a cheap letterpress handbill: firm, headline, a cut picture, services and a telephone
 // number. All firms and numbers are invented. Drawn on a 512 x 720 field and scaled to the sheet.
 
-export type Picture = 'truck' | 'porter' | 'drum' | 'drain' | 'tap' | 'scissors'
+export type Picture = 'truck' | 'porter' | 'drum' | 'drain' | 'tap' | 'scissors' | 'television' | 'steelyard' | 'watch'
 
 export interface Handbill {
   firm: string
@@ -89,7 +89,59 @@ function cut(c: CanvasRenderingContext2D, picture: Picture, ink: string, paper: 
     line(6, [68, 46], [8, 60], [-8, 44], [8, 34], [20, 48], [6, 60])
     line(14, [112, -34], [140, -56])
     line(8, [140, -56], [132, -74])
-    } else if (picture === 'tap') {
+  } else if (picture === 'television') {
+    // A wooden-cased set on splayed legs with its rabbit-ear aerial: the dealer's stock in trade.
+    fill(ink, [-124, -44], [124, -44], [124, 56], [-124, 56])
+    fill(paper, [-108, -30], [52, -30], [58, -22], [58, 36], [52, 44], [-108, 44], [-114, 36], [-114, -22])
+    fill(ink, [-98, -20], [44, -20], [44, 34], [-98, 34])
+    line(5, [-84, -6], [-58, -14])
+    for (const y of [-18, 8]) { disc(92, y, 12, paper); disc(92, y, 5) }
+    for (let y = 28; y < 48; y += 7) fill(paper, [72, y], [112, y], [112, y + 3], [72, y + 3])
+    for (const x of [-90, 90]) line(9, [x, 54], [x * 1.16, 76])
+    line(4, [-62, -74], [-14, -44], [44, -76])
+    disc(-62, -74, 5)
+    disc(44, -76, 5)
+  } else if (picture === 'steelyard') {
+    // The scrap buyer's steelyard: a notched beam hung by a cord, a sliding weight and a hook with a bundle.
+    // Both of these are drawn small, to stand clear of the lettering above and the rule below.
+    c.save()
+    c.translate(0, -14)
+    c.scale(.7, .7)
+    line(10, [-140, -36], [140, -50])
+    for (let x = -60; x <= 128; x += 17) line(3, [x, -40 - x * .05], [x, -54 - x * .05])
+    line(5, [-84, -39], [-84, -76])
+    disc(-84, -74, 8)
+    line(4, [88, -47], [88, 6])
+    fill(ink, [74, 6], [102, 6], [112, 42], [64, 42])
+    line(5, [-130, -36], [-130, -8], [-118, 6], [-130, 12], [-138, 2])
+    line(3, [-130, 8], [-166, 34])
+    line(3, [-130, 8], [-86, 34])
+    fill(ink, [-170, 34], [-82, 34], [-88, 74], [-162, 74])
+    for (const y of [46, 60]) fill(paper, [-166, y], [-86, y], [-86, y + 3], [-166, y + 3])
+    c.restore()
+  } else if (picture === 'watch') {
+    // A pocket watch on its chain beside two holed coins.
+    c.save()
+    c.translate(0, -14)
+    c.scale(.78, .78)
+    disc(-24, 6, 66)
+    disc(-24, 6, 54, paper)
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6
+      line(k % 3 ? 3 : 7, [-24 + Math.cos(a) * 40, 6 + Math.sin(a) * 40], [-24 + Math.cos(a) * 49, 6 + Math.sin(a) * 49])
+    }
+    line(7, [-24, -24], [-24, 6], [-2, 18])
+    disc(-24, 6, 6)
+    line(10, [-24, -60], [-24, -72])
+    for (let k = 0; k < 7; k++) disc(-44 - k * 15, -72 + Math.sin(k * .5) * 16, 6)
+    for (const [x, y] of [[84, 4], [124, 38]]) {
+      disc(x, y, 31)
+      disc(x, y, 24, paper)
+      disc(x, y, 20)
+      fill(paper, [x - 7, y - 7], [x + 7, y - 7], [x + 7, y + 7], [x - 7, y + 7])
+    }
+    c.restore()
+  } else if (picture === 'tap') {
     line(30, [-130, -26], [20, -26])
     line(30, [20, -26], [52, -18], [54, 14])
     fill(ink, [-58, -52], [-18, -52], [-18, -4], [-58, -4])

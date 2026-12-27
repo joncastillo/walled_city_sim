@@ -4,14 +4,12 @@
 //<radio-cassette
 import { looseTapes } from './desk-wear'
 //radio-cassette>
-import { pieceExtras } from './desk-wear'
 import { radio as cassetteSet } from '../../../../../components/household/radio'
-import { workTable } from './work-table'
+import { pieceTable, pieceLitter } from './piecework-table'
 //piecework-table>
 import { grime, deskExtras } from './desk-wear'
 //phone-desk>
 import { fishballLadle } from './fishball-ladle'
-import { squareTin } from '../../../../../components/props/biscuit-tin'
 //fishball-basket>
 import { setback } from './plan'
 import sweetsPacket from '/.local/street-detail/sweets.bin?url'
@@ -27,7 +25,6 @@ import { streamDetail, unpackDetail } from '../../../../../engine/stream-detail'
 import { settle } from '../../../shops/shared/settle'
 import { map, mesh, sackShape, stockShapes } from './lane-goods-kit'
 import { tag } from '../../../../../engine/tag'
-import { honeyCarton } from '../../../../../components/props/honey-carton'
 
 // Street goods for cutouts goods-5 (fish-ball basket), 6 (gas cylinders), 7 (telephones, kettle, abacus),
 // 8 (stools and wrapper cartons), 9 (piecework table) and 12 (radio cassette). All shapes and maps are made here.
@@ -316,66 +313,6 @@ function stoolSet() {
   return g
 }
 
-// A dried, sugared piece: lumpy, folded and a little flat.
-function shrivelled(size: number, seed: number) {
-  const raw = new T.IcosahedronGeometry(size, 2), at = raw.attributes.position, p = new T.Vector3(), r = random(seed)
-  const a = r() * 6, b = r() * 6
-  for (let i = 0; i < at.count; i++) {
-    p.fromBufferAttribute(at, i)
-    const n = p.clone().normalize()
-    p.multiplyScalar(1 + .28 * Math.sin(n.x * 7 + a) * Math.sin(n.y * 9 + b) + .16 * Math.sin((n.z - n.x) * 13 + a))
-    at.setXYZ(i, p.x * 1.2, p.y * .68, p.z * .9)
-  }
-  raw.computeVertexNormals()
-  return raw
-}
-
-// goods-9: the long work table with a HONEY carton, a white tray of red pieces, loose wrappers and bagged stock.
-function pieceTable() {
-  const g = new T.Group(), r = random(209), h = .66
-  const card = worn('#d8d0ba', 62, .85), white = worn('#dcdcd2', 63, .3)
-  g.add(workTable(.96, .52, h))
-  const honey = new T.Group()
-  honey.position.set(.2, h, -.08)
-  honey.rotation.y = -1.02
-  g.add(honey)
-  const b = honeyCarton(.44, .24, .2)
-  b.position.y = .12
-  honey.add(b)
-  // White enamel tray heaped with red preserved pieces.
-  const t = tray(g, .34, .25, white, -.16, h, .09, .16)
-  const piece = shrivelled(.0135, 661), little = shrivelled(.012, 662)
-  many(t, piece, flat('#ffffff', .42), 300, at => {
-    const x = (r() - .5) * .28, z = (r() - .5) * .19
-    at.position.set(x, .014 + r() * .032 * (1 - Math.abs(x) * 5), z)
-    at.rotation.set(r() - .5, r() * 6, r() - .5)
-    at.scale.set(.7 + r() * .7, .6 + r() * .5, .7 + r() * .5)
-  }, ['#8e2a12', '#a8421a', '#6a180c', '#b8602a', '#7c2e10'], r)
-  const back = tray(g, .28, .2, worn('#9a9a92', 66, .3, .7), -.19, h, -.17, -.05)
-  many(back, little, flat('#ffffff', .4), 110, at => { at.position.set((r() - .5) * .23, .015 + r() * .016, (r() - .5) * .15); at.rotation.set(r(), r() * 6, r()) }, ['#5e2410', '#7a2c14', '#48180a'], r)
-  const pale = ['#f0ece4', '#e8d8dc', '#dcc0cc', '#f6f4ee']
-  wrappers(g, 520, 67, q => { const a = q() * 6.28, d = Math.sqrt(q()); return [.0 + Math.cos(a) * d * .11, h + .008 + q() * .07 * (1 - d), .02 + Math.sin(a) * d * .15] }, pale)
-  // Loose squares of paper at the front, and cut scraps.
-  for (const [x, z, turn, w] of [[.3, .17, .1, .17], [.08, .19, .5, .09], [.06, .2, -.2, .085], [-.02, .22, .9, .07]]) rbox(g, w, .004, w * .72, flat('#e8e4d6', .75), x, h + .003 + r() * .006, z, .001).rotation.y = turn
-  // Bagged stock stood at the back.
-  const film = new T.MeshStandardMaterial({ color: '#e4dad8', roughness: .18, transparent: true, opacity: .6 })
-  mesh(g, sackShape(.15, .2, .12, 68), film, -.015, h + .1, -.16)
-  wrappers(g, 260, 69, q => [-.015 + (q() - .5) * .11, h + .02 + q() * .17, -.16 + (q() - .5) * .08], pale)
-  // Two clear bags of finished sweets thrown on top of the carton, the film slack round them.
-  for (const [x, y, w, turn, seed] of [[.17, h + .29, .24, -.3, 71], [.25, h + .36, .17, .5, 72]] as const) {
-    const bag = new T.Group()
-    bag.position.set(x, y, -.15); bag.rotation.set(.08, turn, (seed % 2 ? -1 : 1) * .1)
-    g.add(bag)
-    wrappers(bag, seed === 71 ? 240 : 140, seed + 9, q => { const a = q() * 6.28, d = Math.sqrt(q()); return [Math.cos(a) * d * w * .4, (q() - .5) * .05 * (1 - d * .7), Math.sin(a) * d * .065] }, pale)
-    mesh(bag, sackShape(w, .085, .18, seed), film, 0, 0, 0)
-  }
-  // A square biscuit tin of wrappers waiting at the back.
-  const tin = squareTin()
-  tin.position.set(-.38, h + .1, -.17); tin.rotation.y = .16
-  g.add(tin)
-  return g
-}
-
 // goods-12: a dropped radio lying back among wrappers, a red tub and a round wooden lid, after P32.
 function radio() {
   const g = new T.Group(), r = random(212)
@@ -435,12 +372,14 @@ export function laneStudyGoods() {
     if (id === 'shop-phone-desk') { grime(g, 307); deskExtras(g) }
     //phone-desk>
     //<piecework-table
-    if (id === 'shop-piecework-table') { grime(g, 409); pieceExtras(g) }
     //piecework-table>
     //<radio-cassette
     if (id === 'shop-radio-cassette') { grime(g, 512); looseTapes(g) }
     //radio-cassette>
     settle(g)
+    //<piecework-table
+    if (id === 'shop-piecework-table') g.add(pieceLitter())
+    //piecework-table>
     g.position.set(x, 0, z - (turn ? setback : 0))
     g.rotation.y = turn
     root.add(g)

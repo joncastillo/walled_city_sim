@@ -133,42 +133,71 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
 // empty without its cork, - nothing. Pockets left off the end are full.
 export function beerCrate(color: string, name: string, filled = true, pockets = '') {
   const g = new T.Group(), w = .42, d = .29, wall = .212, thick = .009
-  const shell = shellFor(color)
+  const shell = shellFor(color), nth = crates++
   const part = (geo: T.BufferGeometry, x: number, y: number, z: number, yaw = 0) => {
     const mesh = new T.Mesh(geo, shell)
     mesh.position.set(x, y, z)
     mesh.rotation.y = yaw
+    wearMap(geo, x, y, z, yaw, nth * .37)
     g.add(mesh)
     return mesh
   }
+  const rib = (sx: number, sy: number, sz: number, x: number, y: number, z: number) =>
+    part(new RoundedBoxGeometry(sx, sy, sz, 1, Math.min(sx, sy, sz) * .4), x, y, z)
   // Long sides: a foot band, a name panel flanked by slots and a thick top rim. Ends: slots and a hand hold.
   const long = panel(w - .03, wall, [[-.166, .032, .034, .15], [-.124, .032, .034, .15], [.124, .032, .034, .15], [.166, .032, .034, .15],
     [-.07, .112, .05, .07], [0, .112, .05, .07], [.07, .112, .05, .07]], thick)
   const short = panel(d - .03, wall, [[-.078, .032, .05, .1], [0, .032, .05, .1], [.078, .032, .05, .1], [0, .16, .13, .034]], thick)
+  // Half the moulded thickness of a panel, so its outer face lands on the crate's own width and depth.
+  const half = (thick - .003) / 2
   for (const s of [-1, 1]) {
-    part(long, 0, 0, s * (d / 2 - thick / 2) - thick / 2)
-    part(short, s * (w / 2 - thick / 2) - thick / 2, 0, 0, Math.PI / 2)
+    part(long.clone(), 0, 0, s * (d / 2 - thick / 2) - half)
+    part(short.clone(), s * (w / 2 - thick / 2) - half, 0, 0, Math.PI / 2)
+    // End rails sit half a millimetre off the side rails, so no two faces lie in one plane at the corners.
     part(new RoundedBoxGeometry(w - .024, .014, .016, 2, .005), 0, wall - .004, s * (d / 2 - .006))
-    part(new RoundedBoxGeometry(.016, .014, d - .024, 2, .005), s * (w / 2 - .006), wall - .004, 0)
+    part(new RoundedBoxGeometry(.016, .014, d - .024, 2, .005), s * (w / 2 - .006), wall - .0045, 0)
     part(new RoundedBoxGeometry(w - .024, .018, .014, 2, .005), 0, .011, s * (d / 2 - .005))
-    part(new RoundedBoxGeometry(.014, .018, d - .024, 2, .005), s * (w / 2 - .005), .011, 0)
-    for (const t of [-1, 1]) part(new RoundedBoxGeometry(.028, .25, .028, 3, .01), s * (w / 2 - .013), .125, t * (d / 2 - .013))
+    part(new RoundedBoxGeometry(.014, .018, d - .024, 2, .005), s * (w / 2 - .005), .0105, 0)
+    for (const t of [-1, 1]) {
+      // The corner posts leave room for the round of the corner bottle.
+      part(new RoundedBoxGeometry(.026, .2492, .026, 3, .01), s * (w / 2 - .014), .125, t * (d / 2 - .0135))
+      // Stiffening ribs: two between the end slots and one between each pair of side slots.
+      rib(.0026, .122, .006, s * (w / 2 + .0006), .08, t * .039)
+      rib(.005, .176, .0026, t * .145, .109, s * (d / 2 + .0006))
+    }
+    // The ledge moulded under the upper openings of each side.
+    rib(.196, .005, .003, 0, .103, s * (d / 2 + .0008))
+    // And the lip round each hand hold.
+    for (const y of [.156, .197]) rib(.004, .005, .14, s * (w / 2 + .001), y, 0)
   }
+  long.dispose()
+  short.dispose()
+  // The lower edge of the frame round the printed name, and its two sides.
+  rib(.196, .004, .003, 0, .025, d / 2 + .0008)
+  for (const s of [-1, 1]) rib(.004, .073, .003, s * .097, .064, d / 2 + .0006)
   part(new T.BoxGeometry(w - .02, .012, d - .02), 0, .008, 0)
   // The pocket dividers that keep the bottles apart.
   for (let i = 1; i < 6; i++) part(new T.BoxGeometry(.003, .075, d - .02), (i - 3) * .066, .05, 0)
   for (let i = 1; i < 4; i++) part(new T.BoxGeometry(w - .02, .075, .003), 0, .05, (i - 2) * .066)
   // The name is printed on the moulded panel, rubbed pale in places.
   const sign = new T.Mesh(new T.PlaneGeometry(.19, .07), new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(256, 96, c => {
-    c.fillStyle = '#efe4c8'
     c.textAlign = 'center'
     c.font = 'bold 66px "KaiTi",serif'
-    c.fillText(name, 128, 70)
+    // The letters stand a little proud: a shadow under each, a lit edge above, then the tired ink.
+    for (const [ink, lift] of [['rgba(10,8,4,.6)', 3], ['rgba(255,250,235,.5)', -1.5], ['#d9cda9', 0]] as const) {
+      c.fillStyle = ink
+      c.fillText(name, 128 + lift / 2, 70 + lift)
+    }
     c.globalCompositeOperation = 'destination-out'
-    const r = random(name.charCodeAt(0))
-    for (let i = 0; i < 90; i++) c.fillRect(40 + r() * 176, 14 + r() * 70, 1 + r() * 9, 1 + r() * 2)
+    const r = random(name.charCodeAt(0) + nth)
+    // Scratched through along the way crates are dragged, and worn thin in patches.
+    for (let i = 0; i < 130; i++) c.fillRect(40 + r() * 176, 14 + r() * 70, 1 + r() * 12, .6 + r() * 1.6)
+    for (let i = 0; i < 14; i++) {
+      c.fillStyle = 'rgba(0,0,0,.35)'
+      c.beginPath(); c.ellipse(50 + r() * 156, 20 + r() * 56, 4 + r() * 16, 3 + r() * 9, r() * 3, 0, 7); c.fill()
+    }
   }) }))
-  sign.position.set(0, .062, d / 2 + .0012)
+  sign.position.set(0, .063, d / 2 + .0006)
   g.add(sign)
   if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g, pockets) : bottles(g, name)
   return g
@@ -189,29 +218,63 @@ function panel(width: number, height: number, openings: number[][], thick: numbe
   return new T.ExtrudeGeometry(face, { depth: thick - .003, bevelEnabled: true, bevelThickness: .0015, bevelSize: .0015, bevelOffset: -.0015, bevelSegments: 2, curveSegments: 4 })
 }
 
-// Faded plastic with scratches and the grime that gathers low down. Extruded walls map in metres.
+let crates = 0
+
+// Lay the wear picture over one moulding in the crate's own space: half a metre across, the stacking height up.
+// Only the picture coordinates change, so a baked light map still finds the same boxes.
+function wearMap(geo: T.BufferGeometry, x: number, y: number, z: number, yaw: number, shift: number) {
+  const at = geo.attributes.position, normal = geo.attributes.normal, uv = geo.attributes.uv
+  const cos = Math.cos(yaw), sin = Math.sin(yaw)
+  for (let i = 0; i < at.count; i++) {
+    const px = x + at.getX(i) * cos + at.getZ(i) * sin, pz = z - at.getX(i) * sin + at.getZ(i) * cos
+    const nx = normal.getX(i) * cos + normal.getZ(i) * sin, up = Math.abs(normal.getY(i)) > .7
+    const across = !up && Math.abs(nx) > .7 ? pz + .25 : px
+    uv.setXY(i, across * 2 + .5 + shift, (y + at.getY(i)) / .25 + (up ? pz * .2 : 0))
+  }
+}
+
+// Faded plastic: paled by sun, scraped white along the rails where crates slide over one another, with grime that
+// gathers low down and runs left by the wet.
 const shells = new Map<string, T.Material>()
 function shellFor(color: string) {
   let found = shells.get(color)
   if (found) return found
-  const map = canvasMap(256, 256, c => {
+  // About a millimetre to a pixel; the top row of the picture is the top of the posts.
+  const map = canvasMap(512, 256, c => {
     const r = random(color.charCodeAt(1) + color.charCodeAt(3))
     c.fillStyle = color
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 70; i++) {
-      c.fillStyle = i % 3 ? 'rgba(225,215,195,.035)' : 'rgba(30,22,14,.12)'
-      c.beginPath(); c.ellipse(r() * 256, r() * 256, 4 + r() * 26, 3 + r() * 14, r() * 3, 0, 7); c.fill()
+    c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 130; i++) {
+      c.fillStyle = i % 3 ? 'rgba(215,205,185,.05)' : 'rgba(30,22,14,.1)'
+      c.beginPath(); c.ellipse(r() * 512, r() * 256, 5 + r() * 34, 4 + r() * 18, r() * 3, 0, 7); c.fill()
     }
-    for (let i = 0; i < 260; i++) {
-      const x = r() * 256, y = r() * 256
-      c.strokeStyle = i % 4 ? 'rgba(240,232,214,.28)' : 'rgba(20,14,8,.35)'
-      c.lineWidth = .5 + r()
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 26, y + (r() - .5) * 7); c.stroke()
+    const grime = c.createLinearGradient(0, 256, 0, 150)
+    grime.addColorStop(0, 'rgba(32,24,14,.7)')
+    grime.addColorStop(.35, 'rgba(32,24,14,.3)')
+    grime.addColorStop(1, 'rgba(32,24,14,0)')
+    c.fillStyle = grime
+    c.fillRect(0, 150, 512, 106)
+    for (let i = 0; i < 55; i++) {
+      c.fillStyle = 'rgba(25,18,10,.14)'
+      c.fillRect(r() * 512, 40 + r() * 150, 1 + r() * 3, 14 + r() * 60)
+    }
+    const scratch = (x: number, y: number, long: number, ink: string, width: number) => {
+      c.strokeStyle = ink
+      c.lineWidth = width
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + long, y + (r() - .5) * long * .25); c.stroke()
+    }
+    for (let i = 0; i < 420; i++) scratch(r() * 512, r() * 256, (r() - .5) * 34,
+      i % 4 ? 'rgba(235,228,208,.25)' : 'rgba(20,14,8,.35)', .4 + r())
+    // The rails: the top one at .215 m, the foot, and the post heads.
+    for (const [row, spread, many] of [[36, 10, 200], [244, 10, 120], [4, 5, 90]])
+      for (let i = 0; i < many; i++) scratch(r() * 512, row + (r() - .5) * spread, 2 + r() * 16, 'rgba(232,224,204,.4)', .5 + r() * 1.6)
+    // Chips and grit.
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = i % 3 ? 'rgba(18,13,8,.45)' : 'rgba(225,216,196,.4)'
+      c.fillRect(r() * 512, 256 - r() ** 2 * 256, .6 + r() * 1.8, .6 + r() * 1.8)
     }
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(3, 3)
-  found = new T.MeshPhongMaterial({ map, shininess: 30, specular: '#3a3630' })
+  found = new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .4, shininess: 38, specular: '#3a3630' })
   shells.set(color, found)
   return found
 }
@@ -324,10 +387,26 @@ function crownCork() {
 }
 
 let cap: T.BufferGeometry | undefined, body: T.BufferGeometry | undefined, label: T.Material | undefined
+// A returnable beer bottle in brown glass: dark where the beer stands, warmer in the empty neck, and scuffed pale at
+// the shoulder and heel where it has knocked its neighbours through many rounds.
+function beerBottle() {
+  const profile = [[0, .004], [.022, 0], [.027, .004], [.0288, .009], [.029, .012], [.029, .017], [.029, .022], [.029, .13], [.029, .134], [.029, .138],
+    [.0282, .146], [.0262, .156], [.022, .17], [.0172, .182], [.0145, .19], [.0128, .2], [.0122, .208], [.0118, .22], [.0115, .234],
+    [.0137, .236], [.0137, .242], [.0128, .2435], [.012, .246], [.0092, .246], [0, .244]]
+  const full = new T.Color('#2b1204'), neck = new T.Color('#70390c'), rubbed = new T.Color('#75583a')
+  return painted(turned(profile, 24), y => (y > .132 && y < .136) || (y > .015 && y < .019) ? rubbed : y > .205 ? neck : full)
+}
+
+// Bottles are sized to stand under the crate stacked on them, caps and all.
+const squat = .925, seat = .0142
+
 function bottles(g: T.Group, name: string) {
-  beer ??= glossy({ color: '#3a1d0c' }, .22)
-  body ??= new T.LatheGeometry([[0, 0], [.024, 0], [.028, .006], [.029, .012], [.029, .138], [.0275, .152], [.022, .17], [.0145, .188], [.0122, .204],
-    [.0115, .236], [.0135, .238], [.0135, .244], [.0115, .246], [0, .246]].map(([a, b]) => new T.Vector2(a, b)), 18)
+  if (!beer) {
+    const made = glossy({ color: '#ffffff', shininess: 130, specular: '#b0a080' }, .16)
+    made.vertexColors = true
+    beer = made
+  }
+  body ??= beerBottle().scale(1, squat, 1)
   cap ??= crownCork()
   const beerCrate = name === '\u7345\u738b'
   if (!label) {
@@ -337,16 +416,23 @@ function bottles(g: T.Group, name: string) {
     label = new T.MeshStandardMaterial({ map, roughness: .75 })
   }
   const glass: T.BufferGeometry[] = [], gold: T.BufferGeometry[] = [], steel: T.BufferGeometry[] = [], paper: T.BufferGeometry[] = [], bands: T.BufferGeometry[] = []
+  const marks: T.BufferGeometry[] = [], collars: T.BufferGeometry[] = []
+  const crown = seat + .243 * squat
   for (let i = 0; i < 24; i++) {
-    const x = (i % 6 - 2.5) * .066, z = (Math.floor(i / 6) - 1.5) * .066, turn = i * 2.4
-    glass.push(body.clone().translate(x, .016, z))
-    ;(i % 5 ? gold : steel).push(cap.clone().rotateY(turn).translate(x, .259, z))
+    // Each bottle has a little play in its pocket.
+    const x = (i % 6 - 2.5) * .066 + Math.sin(i * 7.3) * .0016, z = (Math.floor(i / 6) - 1.5) * .066 + Math.cos(i * 4.1) * .0016, turn = i * 2.4
+    glass.push(body.clone().translate(x, seat, z))
+    ;(i % 5 ? gold : steel).push(cap.clone().rotateY(turn).scale(1, squat, 1).translate(x, crown, z))
+    // The maker's roundel stamped on each gilt crown.
+    if (i % 5) marks.push(new T.CircleGeometry(.0068, 14).rotateX(-Math.PI / 2).translate(x, crown + .009 * squat + .0002, z))
+    // The neck paper shows above the crate's rails.
+    if (beerCrate) collars.push(new T.CylinderGeometry(.0121, .0125, .017, 24, 1, true).translate(x, seat + .214 * squat, z))
     // Only the outer bottles show their paper through the slots.
     if (Math.abs(i % 6 - 2.5) > 2 || Math.abs(Math.floor(i / 6) - 1.5) > 1) {
       // Labels sit a little crooked, facing outward or turned part way.
-      const out = Math.atan2(x, z) + Math.sin(i * 5.1) * .7
-      if (beerCrate) paper.push(new T.CylinderGeometry(.0294, .0294, .07, 18, 1, true, out - 1.9, 3.8).translate(x, .1, z))
-      else bands.push(new T.CylinderGeometry(.0294, .0294, .045, 18, 1, true).translate(x, .1, z))
+      const out = Math.atan2(x, z) + Math.sin(i * 5.1) * .7, high = seat + .084 * squat + Math.sin(i * 3.7) * .0015
+      if (beerCrate) paper.push(new T.CylinderGeometry(.0295, .0295, .065, 24, 1, true, out - 1.9, 3.8).translate(x, high, z))
+      else bands.push(new T.CylinderGeometry(.0295, .0295, .042, 24, 1, true).translate(x, high, z))
     }
   }
   const lay = (parts: T.BufferGeometry[], material: T.Material) => {
@@ -355,8 +441,10 @@ function bottles(g: T.Group, name: string) {
     parts.forEach(one => one.dispose())
   }
   lay(glass, beer)
-  lay(gold, flat('#b8933a', 60))
-  lay(steel, flat('#98948a', 60))
+  lay(gold, flat('#b8933a', 90))
+  lay(steel, flat('#8a7f6c', 25))
+  lay(marks, flat('#8c2418', 50))
+  lay(collars, flat('#9a2b1c', 12))
   lay(paper, label)
   lay(bands, flat('#cdbd8e', 6))
 }

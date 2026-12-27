@@ -80,7 +80,9 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   const p1 = r() * 7, p2 = r() * 7
   // The trowel never left it flat.
   const level = (x: number, y: number) => proud + .0005 * Math.sin(x * 17 + p1) * Math.sin(y * 13 + p2)
+  // A few millimetres of bite and tooth along the fracture, the same size on large and small breaks.
   const rim = outline.map(p => new T.Vector2(p.x * width / 2, p.y * height / 2))
+    .map(p => p.multiplyScalar(1 + (r() - .5) * .009 * small / (p.length() || 1)))
   const n = rim.length
   // How far each stretch of edge faces up (1) or down (-1), eased over its neighbours.
   const rise = rim.map((_, i) => {
@@ -103,14 +105,14 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   const position = Array.from(top.attributes.position.array), normal = Array.from(top.attributes.normal.array)
   const colour: number[] = new Array(position.length).fill(1)
 
-  // The way each corner of the edge faces, out of the patch.
+  // The way each corner of the edge faces, out of the patch: eased over the teeth so the slope never folds.
   const facing = rim.map((_, i) => {
-    const a = rim[(i + n - 1) % n], b = rim[(i + 1) % n]
+    const a = rim[(i + n - 3) % n], b = rim[(i + 3) % n]
     return new T.Vector2(b.y - a.y, a.x - b.x).normalize()
   })
   // The break slopes from the lip into the wall in two steps: the thin limewash skin, then the coarse render.
   let slope = .5
-  const widths = rim.map(() => (slope = Math.min(1, Math.max(0, slope + (r() - .5) * .6)), (.005 + slope * .012) * small))
+  const widths = rim.map(() => (slope = Math.min(1, Math.max(0, slope + (r() - .5) * .6)), (.004 + slope * slope * .018) * small))
   const out = (i: number, far: number, z: number) => [rim[i].x + facing[i].x * far, rim[i].y + facing[i].y * far, z]
   const lip = rim.map(p => [p.x, p.y, level(p.x, p.y)])
   const skin = rim.map((_, i) => out(i, widths[i] * .25, proud * .55 + (r() - .5) * .0012))
@@ -131,43 +133,91 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
     add(points, tones, warm)
   }
 
-  // Scales of the old limewash still cling to the render, thickest near the break. Each has a broken edge, one
-  // side lifted, and a shadow under it.
-  const shadow: number[] = [], suv: number[] = []
-  const flakes: { x: number, y: number, size: number, ring: T.Vector2[] }[] = []
-  const wanted = Math.min(26, Math.round(4 + width * height * 22))
-  for (let tries = 0; tries < 400 && flakes.length < wanted; tries++) {
-    const near = rim[Math.floor(r() * n)], deep = .5 + Math.sqrt(r()) * .45
-    const x = near.x * deep, y = near.y * deep, size = (.012 + r() * r() * .05) * small
-    if (flakes.some(f => Math.hypot(f.x - x, f.y - y) < f.size + size)) continue
-    const lean = r() * Math.PI, long = 1 + r() * .7
-    const points = 8 + Math.floor(r() * 6)
-    const ring = Array.from({ length: points }, (_, k) => {
-      const a = (k + (r() - .5) * .7) / points * Math.PI * 2, d = size * (.4 + r() * .6)
-      return new T.Vector2(Math.cos(a) * d * long / 1.35, Math.sin(a) * d / long).rotateAround(new T.Vector2(), lean).add(new T.Vector2(x, y))
-    })
-    if (ring.some(p => !within(p.x, p.y, rim))) continue
-    flakes.push({ x, y, size, ring })
-    const lift = r() * Math.PI * 2, tone = 1.22 + r() * .34
+  // The old limewash still clings in broad broken sheets and in the scales that came away round them. Each has a
+  // broken edge, one side lifted, and a shadow under it. No two overlap.
+  const shadow: number[] = [], suv: number[] = [], sheets: number[] = []
+  const flakes: { x: number, y: number, size: number }[] = []
+  const free = (x: number, y: number, size: number) => !flakes.some(f => Math.hypot(f.x - x, f.y - y) < f.size + size)
+  const scale = (x: number, y: number, ring: T.Vector2[], tone: number) => {
+    const size = Math.max(...ring.map(p => Math.hypot(p.x - x, p.y - y)))
+    flakes.push({ x, y, size })
+    const lift = r() * Math.PI * 2
     const high = (p: T.Vector2) => level(p.x, p.y) + .0007 + .0004 * Math.max(0, ((p.x - x) * Math.cos(lift) + (p.y - y) * Math.sin(lift)) / size)
+    const centre = new T.Vector2(x, y), half = ring.map(p => p.clone().lerp(centre, .5))
     const face: number[] = [], sides: number[] = [], tones: number[] = [], light: number[] = []
-    for (let k = 0; k < points; k++) {
-      const a = ring[k], b = ring[(k + 1) % points]
-      face.push(x, y, high(new T.Vector2(x, y)), a.x, a.y, high(a), b.x, b.y, high(b))
-      tones.push(tone, tone * .97, tone * .95)
+    const corner = (p: T.Vector2) => face.push(p.x, p.y, high(p))
+    for (let k = 0; k < ring.length; k++) {
+      const j = (k + 1) % ring.length, a = ring[k], b = ring[j]
+      for (const p of [centre, half[k], half[j], half[k], a, b, half[k], b, half[j]]) corner(p)
+      for (let v = 0; v < 9; v++) tones.push(tone)
       const za = level(a.x, a.y) + .0004, zb = level(b.x, b.y) + .0004
       sides.push(a.x, a.y, high(a), a.x, a.y, za, b.x, b.y, zb, a.x, a.y, high(a), b.x, b.y, zb, b.x, b.y, high(b))
       // The side that faces up catches the light; the one that faces down is in shade.
-      const up = (a.x - b.x) / (a.distanceTo(b) || 1), edge = up > 0 ? tone + up * .35 : tone + up * .6
+      const up = (a.x - b.x) / (a.distanceTo(b) || 1), edge = up > 0 ? tone + up * .3 : tone + up * .65
       for (let v = 0; v < 6; v++) light.push(edge)
       if (up < -.2) {
-        const drop = (.0025 + size * .12) * -up, z = level(x, y) + .00045
+        const drop = (.002 + Math.min(size, .05) * .1) * -up, z = level(x, y) + .00045
         shadow.push(a.x, a.y, z, a.x, a.y - drop, z, b.x, b.y - drop, z, a.x, a.y, z, b.x, b.y - drop, z, b.x, b.y, z)
         suv.push(.5, 1, .5, 0, .5, 0, .5, 1, .5, 0, .5, 1)
       }
     }
     add(face, tones, .92)
     add(sides, light, .9)
+    return face
+  }
+  // The sheets hang on from the edge, where the coat round the break still holds them.
+  const broad = Math.round(Math.min(5, 1 + width * height * 4))
+  for (let tries = 0, laid = 0; tries < 300 && laid < broad; tries++) {
+    const near = rim[Math.floor(r() * n)], deep = .55 + r() * .3
+    const x = near.x * deep, y = near.y * deep
+    const a = Math.min(width, height) * (.11 + r() * .12), b = a * (.5 + r() * .5), lean = r() * Math.PI
+    if (!within(x / .96, y / .96, rim)) continue
+    // Draw in any corner that would hang past the break.
+    const ring = ragged(r).filter((_, k) => !(k % 2)).map(p => {
+      const spot = new T.Vector2(p.x * a, p.y * b).rotateAround(new T.Vector2(), lean)
+      while (spot.length() > .002 && !within((x + spot.x) / .97, (y + spot.y) / .97, rim)) spot.multiplyScalar(.85)
+      return spot.add(new T.Vector2(x, y))
+    })
+    if (!free(x, y, Math.max(...ring.map(p => Math.hypot(p.x - x, p.y - y))))) continue
+    sheets.push(...scale(x, y, ring, 1.3 + r() * .18))
+    laid++
+  }
+  const wanted = flakes.length + Math.min(34, Math.round(6 + width * height * 26))
+  for (let tries = 0; tries < 500 && flakes.length < wanted; tries++) {
+    // Most lie where a sheet or the edge broke up.
+    const by = r() < .65 && flakes.length ? flakes[Math.floor(r() * Math.min(flakes.length, broad))] : undefined
+    const turn = r() * Math.PI * 2, near = rim[Math.floor(r() * n)], deep = .4 + Math.sqrt(r()) * .55
+    const x = by ? by.x + Math.cos(turn) * by.size * (1.05 + r() * .5) : near.x * deep
+    const y = by ? by.y + Math.sin(turn) * by.size * (1.05 + r() * .5) : near.y * deep
+    const size = (.004 + r() * r() * .022) * small
+    const lean = r() * Math.PI, long = 1 + r() * .7, points = 6 + Math.floor(r() * 5)
+    const ring = Array.from({ length: points }, (_, k) => {
+      const a = (k + (r() - .5) * .7) / points * Math.PI * 2, d = size * (.4 + r() * .6)
+      return new T.Vector2(Math.cos(a) * d * long / 1.35, Math.sin(a) * d / long).rotateAround(new T.Vector2(), lean).add(new T.Vector2(x, y))
+    })
+    if (!free(x, y, size * 1.3) || ring.some(p => !within(p.x, p.y, rim))) continue
+    scale(x, y, ring, 1.15 + r() * .35)
+  }
+  // Coarse sand and stone chips stand out of the bare render and catch the light.
+  const stones = Math.round(Math.min(520, width * height * 520))
+  const grains: [number, number, number][] = []
+  for (let tries = 0; grains.length < stones && tries < stones * 3; tries++) {
+    const x = (r() - .5) * width, y = (r() - .5) * height, size = .0015 + r() * r() * r() * .006
+    if (!within(x / .95, y / .95, rim) || !free(x, y, size * 1.2) || grains.some(([gx, gy, gs]) => Math.hypot(gx - x, gy - y) < (gs + size) * 1.2)) continue
+    grains.push([x, y, size])
+    // Kept under the cracks, which run between and over them.
+    const spin = r() * 7, z = level(x, y) + .00035, tip = [x, y, z + .0002]
+    const foot = [0, 1, 2].map(k => {
+      const a = spin + k * 2.1 + (r() - .5) * .8, d = size * (.6 + r() * .6)
+      return [x + Math.cos(a) * d, y + Math.sin(a) * d, z]
+    })
+    const tone = .7 + r() * .75
+    for (let k = 0; k < 3; k++) {
+      const a = foot[k], b = foot[(k + 1) % 3]
+      // The face of the stone turned up is pale, the one turned down dark.
+      const lit = tone * (1 + .4 * Math.sin(spin + k * 2.1 + 1.05))
+      add([...a, ...b, ...tip], [lit, lit, lit], .94)
+    }
   }
   // One picture runs over face and break at true scale.
   const dx = r(), dy = r(), uv: number[] = []
@@ -180,7 +230,8 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   const mesh = new T.Mesh(body, new T.MeshStandardMaterial({ map: paintedMap(kind, 'color'), normalMap: paintedMap(kind, 'normal'),
     roughnessMap: paintedMap(kind, 'rough'), color: tint, roughness: 1, vertexColors: true }))
 
-  const film = top.clone()
+  // The years have marked the sheets of limewash as much as the render between them.
+  const film = flat([...Array.from(top.attributes.position.array), ...sheets.map((v, i) => i % 3 === 2 ? v - .00012 : v)])
   const spot = film.attributes.position, fuv: number[] = []
   for (let i = 0; i < spot.count; i++) fuv.push(spot.getX(i) / width + .5, spot.getY(i) / height + .5)
   film.setAttribute('uv', new T.Float32BufferAttribute(fuv, 2))
@@ -202,18 +253,22 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   mesh.add(new T.Mesh(flat(shadow, suv), edgeShadow()))
 
   // Hairline cracks run in from the broken edge, forking as they thin.
-  const lines: number[] = []
+  const lines: number[] = [], lips: number[] = []
   const inside = (x: number, y: number) => within(x / .97, y / .97, rim) && !flakes.some(f => Math.hypot(f.x - x, f.y - y) < f.size)
   const crack = (x: number, y: number, angle: number, length: number, thick: number) => {
-    for (let i = 0; i < 7; i++) {
-      angle += (r() - .5) * 1.1
-      const nx = x + Math.cos(angle) * length / 7, ny = y + Math.sin(angle) * length / 7
+    const heading = angle
+    for (let i = 0; i < 12; i++) {
+      angle += (r() - .5) * 1.5 + (heading - angle) * .35
+      const nx = x + Math.cos(angle) * length / 12, ny = y + Math.sin(angle) * length / 12
       if (!inside(nx, ny)) break
-      const w = thick * (1 - i / 8), ox = -Math.sin(angle) * w, oy = Math.cos(angle) * w
+      const w = thick * (1 - i / 13), ox = -Math.sin(angle) * w, oy = Math.cos(angle) * w
       const z = level(x, y) + .0006, nz = level(nx, ny) + .0006
       lines.push(x - ox, y - oy, z, nx - ox, ny - oy, nz, nx + ox, ny + oy, nz, x - ox, y - oy, z, nx + ox, ny + oy, nz, x + ox, y + oy, z)
+      // The lower lip of the split faces up and catches the light.
+      const d = w * 1.9 + .0003, under = z - .00005, last = nz - .00005
+      lips.push(x - ox, y - oy - d, under, nx - ox, ny - oy - d, last, nx + ox, ny + oy - d, last, x - ox, y - oy - d, under, nx + ox, ny + oy - d, last, x + ox, y + oy - d, under)
       x = nx; y = ny
-      if (i === 3 && thick > .0008 * small) crack(x, y, angle + (r() < .5 ? .9 : -.9), length * .45, thick * .55)
+      if (i === 5 && thick > .0008 * small) crack(x, y, angle + (r() < .5 ? .9 : -.9), length * .45, thick * .55)
     }
   }
   for (let i = 0; i < 4; i++) {
@@ -221,6 +276,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
     crack(a.x * .95, a.y * .95, Math.atan2(-a.y, -a.x) + (r() - .5), Math.min(width, height) * (.3 + r() * .4), .0016 * small)
   }
   mesh.add(new T.Mesh(flat(lines), new T.MeshBasicMaterial({ color: '#1b150e', transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide })))
+  mesh.add(new T.Mesh(flat(lips), new T.MeshBasicMaterial({ color: '#e6dcc4', transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide })))
   mesh.userData.rim = rim
   return mesh
 }

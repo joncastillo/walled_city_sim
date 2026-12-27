@@ -26,6 +26,7 @@ import { openSet } from './open-set'
 //open-set>
 import { repairBench } from './bench'
 import { stallLight, stallWiring } from './stall-fittings'
+import { testStand } from './test-stand'
 //repair-bench>
 import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
@@ -139,6 +140,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   tested.add(screen)
   tested.position.set(4.27,.845,-4.99)
   tested.rotation.y = -.36
+  testStand(g, tested)
   tag(tested, 'tv')
   loose.add(tested)
   // The dividing wall carries spares, belts and coils of wire.
@@ -158,8 +160,12 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   //radios>
   said('shop-wire-coils')
   put(boxFan(.42, undefined, false), 4.6, 0, south - .12, Math.PI)
-  // Its flex trails along the foot of the wall toward the bench.
-  wire(g, [[4.78, .06, south - .04], [4.82, .008, south - .15], [4.55, .006, south - .28], [4.2, .006, south - .06], [3.7, .006, south - .09]], .0045, '#24201a')
+  // Its flex leaves the back of the case, rounds the outer foot and trails along the floor toward the bench.
+  wire(g, [[4.684, .034, south - .036], [4.7, .012, south - .015], [4.78, .007, south - .012], [4.85, .006, south - .07], [4.85, .006, south - .18],
+    [4.78, .006, south - .26], [4.55, .006, south - .285], [4.36, .006, south - .28], [4.2, .006, south - .06], [3.7, .006, south - .09]], .0045, '#24201a')
+  // The top fan's flex drops behind the pair and follows the first one out.
+  wire(g, [[4.68, .449, south - .044], [4.73, .43, south - .015], [4.79, .25, south - .009], [4.83, .035, south - .008], [4.89, .006, south - .05],
+    [4.89, .006, south - .22], [4.8, .006, south - .32], [4.45, .006, south - .33], [4.1, .006, south - .15], [3.7, .006, south - .16]], .0045, '#2a2418')
   said('fan')
   const fan = boxFan(.36, '#9a8f74')
   fan.name = 'bench-fan'

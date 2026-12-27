@@ -5,33 +5,63 @@ import { covers, coverSides } from './tunnel-plan'
 import { coverCServices } from './cover-c-services'
 import { paintedMap } from '../../../../materials/painted'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { cutOut } from './cut-out'
+import { cutOut, porcelainGlaze } from './cut-out'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Small things that tie the lane's wires and openings to their walls: porcelain insulators on iron eyes, rags and
 // bag scraps caught in the knots, and the screwed frame of the wall vent with its rust. Inferred from period lanes.
 const flexBlack = new T.MeshStandardMaterial({ color: '#1b1a17', roughness: .6 })
 const porcelain = new T.MeshStandardMaterial({ color: '#cfccc0', roughness: .25 })
+const tape = new T.MeshStandardMaterial({ color: '#1d1b18', roughness: .42 })
 const iron = new T.MeshStandardMaterial({ color: '#4a3326', roughness: .7, metalness: .4 })
 
 // The drops that show, and the face each is fixed to: the lane wall, a pier or the back of a recess.
-// x is where the bundle hangs. Tails end there unless the face stands in front of it.
-type Drop = { side: number, z: number, wall: number, x: number, spread: number, tails?: XYZ }
+// x is where the bundle hangs. Tails end there unless the face stands in front of it. 'at' and 'rise' place the
+// cut-out and the bush its lead comes out of; 'swing' limits its tails.
+type Drop = { side: number, z: number, wall: number, x: number, spread: number, tails?: XYZ, at?: number, rise?: number, swing?: number }
 const drops: Drop[] = [
   { side: -1, z: -11.9, wall: 1.5, x: 1.31, spread: .11 },
   { side: 1, z: 4.2, wall: 1.5, x: 1.31, spread: .11 },
   // The narrow pier by the meter.
-  { side: 1, z: -4.4, wall: .8, x: .72, spread: .05 },
+  { side: 1, z: -4.4, wall: .8, x: .72, spread: .05, swing: 0 },
   // The recess wall now stands in front of this bundle, so its tails run down into the top of the cabinet.
-  { side: 1, z: -7.64, wall: .96, x: 1.31, spread: .11, tails: [.9, 2.11, -7.55] },
+  // Covered stretch B has its underside at 2.92 m and cables under it, so this one sits lower.
+  { side: 1, z: -7.64, wall: .96, x: 1.31, spread: .11, tails: [.9, 2.11, -7.55], at: 2.7, rise: .16 },
 ]
 
+// A grooved porcelain reel on an iron eye: the shoulders are round and the tie wire sits down in the neck.
 function insulator(g: T.Object3D, x: number, y: number, z: number, out: number) {
-  rod(g, [x, y, z], [x + out * .07, y, z], .007, iron, 6)
-  const points = [[0, -.035], [.017, -.033], [.024, -.018], [.014, -.008], [.026, .006], [.022, .022], [.01, .035], [0, .036]]
-  const pot = new T.Mesh(new T.LatheGeometry(points.map(([r, h]) => new T.Vector2(r, h)), 12), porcelain)
+  rod(g, [x, y, z], [x + out * .07, y, z], .007, iron, 8)
+  const points = [[0, -.035], [.019, -.035], [.023, -.031], [.024, -.016], [.021, -.012], [.0175, -.008],
+    [.021, -.004], [.025, .001], [.026, .012], [.023, .024], [.015, .033], [0, .035]]
+  const reel = toCreasedNormals(new T.LatheGeometry(points.map(([r, h]) => new T.Vector2(r, h)), 24), .9)
+  const pot = new T.Mesh(reel, porcelainGlaze())
   pot.position.set(x + out * .07, y + .015, z)
+  // Turn each one so the same chip does not face the lane every time.
+  pot.rotation.y = z * 7.3 + y * 11
   g.add(pot)
+  const tie = new T.Mesh(new T.TorusGeometry(.0195, .0028, 6, 24), iron)
+  tie.position.set(x + out * .07, y + .007, z)
+  tie.rotation.x = Math.PI / 2
+  g.add(tie)
   box(g, [x + out * .006, y, z], [.012, .07, .035], iron)
+  for (const dy of [-.024, .024]) rod(g, [x + out * .012, y + dy, z], [x + out * .016, y + dy, z], .0055, iron, 10)
+}
+
+// The head of a drop: the cut ends and the incoming tails wound up together in tape, under the iron arm. It was
+// wound by hand, so it is lumpy and no two turns lie level.
+function dropHead(g: T.Object3D, x: number, y: number, z: number) {
+  const wrap = new T.CylinderGeometry(1, .9, .036, 28, 9)
+  const p = wrap.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getZ(i), p.getX(i)), h = p.getY(i)
+    const swell = 1 + .022 * Math.sin(h * 520 + a * 2) + .03 * Math.sin(a * 5 - h * 210 + z)
+    p.setXYZ(i, p.getX(i) * swell * .019, h + .0022 * Math.sin(a * 3 + z) * Math.abs(h) / .018 - .0165, p.getZ(i) * swell * .035)
+  }
+  wrap.computeVertexNormals()
+  const head = new T.Mesh(wrap, tape)
+  head.position.set(x, y, z)
+  g.add(head)
 }
 
 // A scrap of cloth or polythene snagged over a wire, hanging in two folds.
@@ -119,6 +149,7 @@ export function laneExtras(g: T.Group) {
     for (const { side, z, wall, x, spread, tails } of drops) {
       // The buried bundle by the cabinet has nothing for an insulator to hold.
       if (tails) continue
+      dropHead(g, side * x, 2.6, z)
       for (const [dy, dz] of [[2.66, spread], [2.5, -spread]]) {
         insulator(g, side * wall, dy, z + dz, -side)
         wire(g, [[side * (wall - .07), dy + .009, z + dz - .02], [side * (wall - .09), dy + .006, z + dz * .5], [side * x, 2.59, z]], .0035, '#3a352b')
@@ -150,10 +181,10 @@ export function laneExtras(g: T.Group) {
   about(g, 'lane-window-louvre', () => louvreHood(g))
   // A porcelain cut-out on the wall above each drop, with its tails into the bundle.
   about(g, 'lane-wire-drops', () => {
-    for (const [i, { side, z, wall, x, tails }] of drops.entries()) {
-      const at = 2.86, [endX, endY, endZ] = tails ?? [x, 2.6, z]
+    for (const [i, { side, z, wall, x, tails, at = 2.86, rise = .37, swing }] of drops.entries()) {
+      const [endX, endY, endZ] = tails ?? [x, 2.6, z]
       // The group faces away from its wall, so local x and z turn with the side.
-      const box = cutOut({ to: [(wall - endX), endY - at, -side * (endZ - z)], rise: .37, pulled: i === 1, seed: 311 + i * 17 })
+      const box = cutOut({ to: [(wall - endX), endY - at, -side * (endZ - z)], rise, swing, pulled: i === 1, seed: 311 + i * 17 })
       box.position.set(side * wall, at, z)
       if (side > 0) box.rotation.y = Math.PI
       g.add(box)

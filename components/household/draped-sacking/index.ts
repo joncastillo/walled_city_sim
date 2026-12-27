@@ -14,6 +14,8 @@ export type Sack = {
   gather: number
   // A point of the cloth hitched back up to the hook: across and down the piece (0 to 1), then where it is held.
   hitch?: [number, number, number, number]
+  // Where the far end of the head is caught, when it is on a second nail: the head between them sags free.
+  swag?: [number, number]
   // Open hessian weave, or closer cloth.
   hessian?: boolean
 }
@@ -26,13 +28,22 @@ const across = 22, down = 34
 // The flat piece as cut: no edge quite straight, the hem lower at one corner than the other.
 function cut({ wide, long }: Sack, r: () => number) {
   const phase = [r() * 7, r() * 7, r() * 7, r() * 7], slant = (r() - .5) * .22
-  const flat = new Float32Array(across * down * 2)
+  const flat = new Float32Array(across * down * 3)
+  // Creases set into old jute by years of being wrung out and stuffed away: ridges running aslant, each patch of
+  // the cloth its own way. The threads are measured over them, so the piece cannot hang smooth.
+  const creases = Array.from({ length: 9 }, () => ({ u: r(), v: .08 + r() * .9, turn: (r() - .5) * 2.4, long: .12 + r() * .22, high: (r() < .5 ? -1 : 1) * (.008 + r() * .012) }))
   for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
     const u = i / (across - 1), v = j / (down - 1)
     const side = Math.sin(v * 7 + phase[0]) * .045 + Math.sin(v * 17 + phase[1]) * .02
     const hem = v ** 4 * (slant * (u - .5) + Math.sin(u * 8 + phase[2]) * .035 + Math.sin(u * 21 + phase[3]) * .016)
-    flat[(j * across + i) * 2] = (u - .5 + side * (u - .5) * 2) * wide
-    flat[(j * across + i) * 2 + 1] = -(v + hem) * long
+    const x = (u - .5 + side * (u - .5) * 2) * wide, y = -(v + hem) * long
+    let z = 0
+    for (const c of creases) {
+      const dx = x - (c.u - .5) * wide, dy = y + c.v * long
+      const along = dx * Math.sin(c.turn) + dy * Math.cos(c.turn), off = dx * Math.cos(c.turn) - dy * Math.sin(c.turn)
+      z += c.high * Math.max(0, 1 - Math.abs(off) / .035) * Math.max(0, 1 - (along / c.long) ** 2)
+    }
+    flat.set([x, y, z], (j * across + i) * 3)
   }
   return flat
 }
@@ -46,7 +57,15 @@ function fall(sack: Sack, behind: Behind, seed: number) {
   const [hx, hy, hz] = sack.at
   // Crushed into the hook in uneven pleats.
   const pleat = Array.from({ length: 7 }, () => (r() - .5) * .07)
-  for (let i = 0; i < across; i++) {
+  if (sack.swag) for (let i = 0; i < across; i++) {
+    // Only the two ends of the head are held, each crushed into a little bunch.
+    const end = i < 5 ? 0 : i > across - 6 ? 1 : -1
+    if (end < 0) continue
+    // The left end of the cloth goes to whichever point is further left, so the piece is not crossed over.
+    const [x, y] = (end === 1) === (sack.swag[0] > hx) ? sack.swag : [hx, hy]
+    held.set(i, [x + ((end ? across - 1 - i : i) - 2) * (end ? -.006 : .006), y + (r() - .5) * .012, hz + (i % 2 ? .012 : -.004)])
+  }
+  else for (let i = 0; i < across; i++) {
     const u = i / (across - 1), k = Math.min(5, Math.floor(u * 6)), t = u * 6 - k
     held.set(i, [hx + (u - .5) * sack.gather + (r() - .5) * .008, hy - Math.abs(u - .5) * .045 + (r() - .5) * .012,
       hz + pleat[k] * (1 - t) + pleat[k + 1] * t])
@@ -57,14 +76,14 @@ function fall(sack: Sack, behind: Behind, seed: number) {
     for (const k of [0, 1]) held.set((j + k) * across + i, [x, y - k * .014, hz + .012])
   }
   for (let n = 0; n < count; n++) {
-    p[n * 3] = hx + flat[n * 2]
-    p[n * 3 + 1] = hy + flat[n * 2 + 1]
-    p[n * 3 + 2] = hz + (r() - .5) * .025
+    p[n * 3] = hx + flat[n * 3]
+    p[n * 3 + 1] = hy + flat[n * 3 + 1]
+    p[n * 3 + 2] = hz + flat[n * 3 + 2] * 1.5 + (r() - .5) * .01
   }
   was.set(p)
   const links: [number, number, number, number][] = []
   const link = (a: number, b: number, stiff: number) =>
-    links.push([a, b, Math.hypot(flat[a * 2] - flat[b * 2], flat[a * 2 + 1] - flat[b * 2 + 1]), stiff])
+    links.push([a, b, Math.hypot(flat[a * 3] - flat[b * 3], flat[a * 3 + 1] - flat[b * 3 + 1], flat[a * 3 + 2] - flat[b * 3 + 2]), stiff])
   for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
     const n = j * across + i
     if (i + 1 < across) link(n, n + 1, 1)
@@ -98,6 +117,8 @@ function fall(sack: Sack, behind: Behind, seed: number) {
         p[b] -= x * k; p[b + 1] -= y * k; p[b + 2] -= z * k
       }
     }
+    // The cloth's weight drags on what is caught, so it is drawn home again: nothing slips off its hook.
+    for (const [n, to] of pins) for (let a = 0; a < 3; a++) p[n * 3 + a] += (to[a] - p[n * 3 + a]) * pull
     for (let n = 0; n < count * 3; n += 3) {
       const least = behind(p[n], p[n + 1])
       if (p[n + 2] < least) p[n + 2] = least
@@ -177,13 +198,15 @@ function weave({ tone, hessian, wide, long }: Sack, seed: number) {
     const foot = c.createLinearGradient(0, h * .62, 0, h)
     foot.addColorStop(0, 'rgba(28,20,10,0)'); foot.addColorStop(1, 'rgba(28,20,10,.55)')
     c.fillStyle = foot; c.fillRect(0, h * .62, w, h * .38)
-    c.fillStyle = 'rgba(40,26,12,.35)'; c.fillRect(0, 0, 14, h); c.fillRect(w - 14, 0, 14, h)
-    c.fillStyle = 'rgba(224,204,160,.45)'
-    for (let y = 0; y < h; y += 13) { c.fillRect(11 + r() * 2, y, 2, 7); c.fillRect(w - 14 + r() * 2, y, 2, 7) }
     // Frayed away at the foot, and worn through in a few places.
     c.globalCompositeOperation = 'destination-out'
     c.fillStyle = '#000'
     for (let x = 0; x < w; x += 4 + r() * 5) c.fillRect(x, h - (3 + r() * r() * 34), 2 + r() * 4, 40)
+    // The cut sides have unravelled too, unevenly, with a bite out here and there.
+    for (const edge of [0, w]) for (let y = 0; y < h; y += 4 + r() * 6) {
+      const deep = 1 + r() * r() * 13 + (r() < .03 ? 16 : 0)
+      c.fillRect(edge ? w - deep : 0, y, deep, 2 + r() * 4)
+    }
     for (let i = 0; i < 5; i++) {
       const x = 40 + r() * (w - 80), y = h * (.3 + r() * .65)
       c.beginPath()
@@ -212,30 +235,43 @@ function sheet(points: Float32Array) {
 const tube = (points: T.Vector3[], radius: number, parts: number) =>
   new T.TubeGeometry(new T.CatmullRomCurve3(points), parts, radius, 5)
 
-// The rolled hem down both sides and the threads that have come loose at the foot.
+// The threads that have come loose at the foot.
 function trim(points: Float32Array, r: () => number) {
   const at = (i: number, j: number) => new T.Vector3().fromArray(points, (j * across + i) * 3)
-  const parts = [0, across - 1].map(i => tube(Array.from({ length: down - 1 }, (_, j) => at(i, j)), .0017, down * 2))
-  for (let n = 0; n < 24; n++) {
-    const from = at(Math.floor(r() * across), down - 2), long = .022 + r() * r() * .075
-    parts.push(tube([from, from.clone().add(new T.Vector3((r() - .5) * .016, -long * .55, .002)),
-      from.clone().add(new T.Vector3((r() - .5) * .028, -long, .001))], .0005 + r() * .0006, 6))
+  const parts: T.BufferGeometry[] = []
+  for (let n = 0; n < 34; n++) {
+    const from = at(Math.floor(r() * across), down - 2), long = .018 + r() * r() * .08
+    parts.push(tube([from, from.clone().add(new T.Vector3((r() - .5) * .022, -long * .55, .002)),
+      from.clone().add(new T.Vector3((r() - .5) * .036, -long, .001))], .0004 + r() * .0006, 6))
   }
   return mergeGeometries(parts)
 }
 
-// The head of the piece, rolled and crumpled where it lies over the hook.
-function roll(points: Float32Array, r: () => number) {
-  const head = Array.from({ length: 8 }, (_, k) => new T.Vector3().fromArray(points, (across + Math.round(k / 7 * (across - 1))) * 3))
-  const geometry = new T.TubeGeometry(new T.CatmullRomCurve3(head), 36, .011, 10)
+// The head of the piece, wrung into a twist where it is jammed over the hook: a thick, creased roll that sags
+// between its ends and swallows the cut edge.
+// A free, swagged edge only turns over on itself, so it is given a much slimmer twist.
+function roll(points: Float32Array, r: () => number, thick: number) {
+  const head = Array.from({ length: 8 }, (_, k) => {
+    // Midway between the cut edge and the first row under it, so the twist covers both.
+    const i = Math.round(k / 7 * (across - 1))
+    const at = new T.Vector3().fromArray(points, i * 3).lerp(new T.Vector3().fromArray(points, (across + i) * 3), .5)
+    at.y += (r() - .5) * .014
+    return at
+  })
+  const curve = new T.CatmullRomCurve3(head), parts = 48, round = 14
+  const geometry = new T.TubeGeometry(curve, parts, .018 * thick, round)
   const at = geometry.attributes.position, normal = geometry.attributes.normal
   const phase = r() * 7
   for (let i = 0; i < at.count; i++) {
-    const lump = Math.sin(at.getX(i) * 170 + phase) * Math.sin(at.getY(i) * 230 + at.getZ(i) * 190) * .0024
-    at.setXYZ(i, at.getX(i) + normal.getX(i) * lump, at.getY(i) + normal.getY(i) * lump, at.getZ(i) + normal.getZ(i) * lump)
+    const s = Math.floor(i / (round + 1)) / parts, a = i % (round + 1) / round * Math.PI * 2
+    // Folds spiral round the twist, and both ends draw down to nothing.
+    const fold = Math.sin(a * 3 + s * 17 + phase) * .0045 + Math.sin(a * 5 - s * 31 + phase * 2) * .002
+    const thin = -.012 * (1 - Math.min(1, Math.sin(Math.PI * s) * 2.2))
+    const out = (fold + thin) * thick
+    at.setXYZ(i, at.getX(i) + normal.getX(i) * out, at.getY(i) + normal.getY(i) * out, at.getZ(i) + Math.max(-.004, normal.getZ(i) * out))
   }
   const uv = geometry.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * .14 + .3, .93 - uv.getX(i) * .3)
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * .3 + .3, .93 - uv.getX(i) * .4)
   geometry.computeVertexNormals()
   return geometry
 }
@@ -251,6 +287,6 @@ export function drapedSacking(o: T.Object3D, sacks: readonly Sack[], behind: Beh
       roughness: .97, side: T.DoubleSide, alphaTest: .5 }))
     const thread = new T.Mesh(trim(points, random(seed + n + 100)),
       new T.MeshStandardMaterial({ color: new T.Color(sack.tone).multiplyScalar(.5), roughness: 1 }))
-    o.add(cloth, new T.Mesh(roll(points, random(seed + n + 200)), cloth.material), thread)
+    o.add(cloth, new T.Mesh(roll(points, random(seed + n + 200), sack.swag ? .4 : 1), cloth.material), thread)
   })
 }

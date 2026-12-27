@@ -83,13 +83,112 @@ export function leadSeal(unit: T.Group, x: number, y: number, z: number) {
   rod(unit, [x + .001, y - .038, z - .001], [x + .001, y - .038, z + .009], .008, lead, 10)
 }
 
+// The cast back every case is bolted through: a lipped plate with a hanging lug above and two screwed feet below.
+// seat is the z of the board's face. The plate stands 1 mm clear of it.
+export function castBack(unit: T.Group, hw: number, hh: number, corner: number, seat: number, paint: T.Material) {
+  const lug = .024, foot = .018, drop = .028, at = hw - Math.max(corner, .018) - foot
+  const s = new T.Shape()
+  s.moveTo(-hw + corner, -hh)
+  for (const x of [-at, at]) {
+    s.lineTo(x - foot, -hh)
+    s.lineTo(x - foot, -hh - drop + foot)
+    s.absarc(x, -hh - drop + foot, foot, Math.PI, Math.PI * 2, false)
+    s.lineTo(x + foot, -hh)
+  }
+  s.lineTo(hw - corner, -hh)
+  s.quadraticCurveTo(hw, -hh, hw, -hh + corner)
+  s.lineTo(hw, hh - corner)
+  s.quadraticCurveTo(hw, hh, hw - corner, hh)
+  s.lineTo(lug, hh)
+  s.absarc(0, hh + .008, lug, 0, Math.PI, false)
+  s.lineTo(-lug, hh)
+  s.lineTo(-hw + corner, hh)
+  s.quadraticCurveTo(-hw, hh, -hw, hh - corner)
+  s.lineTo(-hw, -hh + corner)
+  s.quadraticCurveTo(-hw, -hh, -hw + corner, -hh)
+  const plate = new T.Mesh(new T.ExtrudeGeometry(s, {
+    depth: .007, bevelThickness: .0015, bevelSize: .0015, bevelOffset: -.0015, bevelSegments: 1, curveSegments: 6,
+  }), paint)
+  plate.position.z = seat + .0025
+  unit.add(plate)
+  const steel = aged('#756454')
+  for (const [i, [x, y]] of [[0, hh + .016], [-at, -hh - .012], [at, -hh - .012]].entries()) {
+    rod(unit, [x, y, seat + .01], [x, y, seat + .016], .008, steel, 8)
+    box(unit, [x, y, seat + .0165], [.012, .002, .0012], '#1d1b18').rotation.z = i * 2.3 + hw * 40
+  }
+}
+
+// The boards a bank hangs on: old grey-green paint over upright planks, pale enough to read in a dim lane,
+// flaking to the timber, streaked under each meter and black along the foot.
+export function boardFace(width: number, height: number, meters: [number, number][], seed: number) {
+  const w = 1024, h = Math.round(w * height / width), ppm = w / width, r = random(seed)
+  const map = canvasMap(w, h, c => {
+    c.fillStyle = '#948f7c'
+    c.fillRect(0, 0, w, h)
+    for (let x = 0; x < w;) {
+      const plank = (.13 + r() * .06) * ppm
+      c.fillStyle = r() > .5 ? '#c4bca022' : '#3a352822'
+      c.fillRect(x, 0, plank, h)
+      c.fillStyle = '#2a241a'
+      c.fillRect(x, 0, 3, h)
+      c.fillStyle = '#d2cbb060'
+      c.fillRect(x + 3, 0, 2, h)
+      x += plank
+    }
+    // Brush drag and the grain showing through.
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = i % 2 ? '#4a43322c' : '#d6cfb42c'
+      c.fillRect(r() * w, r() * h, 1 + r(), 8 + r() * 46)
+    }
+    // Flakes, thickest along the foot and the joints.
+    for (let i = 0; i < 90; i++) {
+      const x = r() * w, y = i % 3 ? h - r() ** 2 * h * .4 : r() * h, size = 3 + r() ** 3 * 22
+      c.beginPath()
+      for (let k = 0; k < 9; k++) {
+        const a = k / 9 * Math.PI * 2, far = size * (.4 + r() * .7)
+        c.lineTo(x + Math.cos(a) * far * .7, y + Math.sin(a) * far)
+      }
+      c.closePath()
+      c.fillStyle = i % 4 ? '#6b5238' : '#4d3a28'
+      c.fill()
+      c.strokeStyle = '#d8d1b670'
+      c.lineWidth = 1.5
+      c.stroke()
+    }
+    // Rust and damp run down from each case's feet.
+    for (const [x, y] of meters)
+      for (let i = 0; i < 14; i++) {
+        const px = (x + width / 2 + (r() - .5) * .22) * ppm, py = (height / 2 - y + .12) * ppm, long = (.04 + r() ** 2 * .22) * ppm
+        const run = c.createLinearGradient(0, py, 0, py + long)
+        run.addColorStop(0, i % 3 ? '#5a3416a0' : '#2c241890')
+        run.addColorStop(1, '#5a341600')
+        c.fillStyle = run
+        c.fillRect(px, py, 1.5 + r() * 5, long)
+      }
+    for (const [from, to] of [[0, h * .14], [h, h * .72]]) {
+      const soot = c.createLinearGradient(0, from, 0, to)
+      soot.addColorStop(0, '#17120bb0')
+      soot.addColorStop(1, '#17120b00')
+      c.fillStyle = soot
+      c.fillRect(0, Math.min(from, to), w, Math.abs(to - from))
+    }
+    // Old screw holes from meters moved or taken away.
+    for (let i = 0; i < 46; i++) {
+      c.fillStyle = '#1c1710'
+      c.beginPath(); c.arc(r() * w, r() * h, 1.5 + r() * 2.5, 0, Math.PI * 2); c.fill()
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .6, roughness: .82, metalness: 0, envMapIntensity: .15 })
+}
+
 // What a lone meter is fixed to and feeds: a tarred board, its shade on the wall and a porcelain fuse cut-out below.
 // back is the z of the meter's back face.
 export function mounting(unit: T.Group, id: number, back: number) {
   const r = random(id * 53 + 5)
   const wood = reclaimed(1), iron = aged('#3c342d')
-  for (const x of [-.122, 0, .122]) box(unit, [x, -.066 + (r() - .5) * .008, back + .009], [.119, .56, .018], wood)
-  for (const x of [-.155, .155]) for (const y of [.195, -.325]) rod(unit, [x, y, back + .018], [x, y, back + .025], .008, iron, 8)
+  // Tall enough to take the screw through the cast back's hanging lug.
+  for (const x of [-.122, 0, .122]) box(unit, [x, -.046 + (r() - .5) * .008, back + .009], [.119, .6, .018], wood)
+  for (const x of [-.155, .155]) for (const y of [.232, -.325])rod(unit, [x, y, back + .018], [x, y, back + .025], .008, iron, 8)
   const shade = canvasMap(128, 192, c => {
     c.filter = 'blur(9px)'
     c.fillStyle = '#060403b0'
