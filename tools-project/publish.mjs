@@ -110,6 +110,7 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
 for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
+  if (path.isFile() && file === 'home-icon.png') continue
   const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props|wing-(?:cistern|kettle|crt)|maker|hairdresser|mei-head|customer-head|helper-woman|clinic|child|noodle-phone|barber-props|passengers)-[a-zA-Z0-9_-]+\.glb|assets\/passengers-[a-zA-Z0-9_-]+\.webp|assets\/face-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/welcome-banners-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z][a-z0-9]*(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:late-period|overdue|calendar|cycle-calendar|dentist-atlas|dentist-chart[0-9]|dentist-papers|wahsing-atlas|wahsing-walls)-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/(?:clinic|home|salon|landing|alley[0-9]*)-light(?:-1024)?-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
   const report =
     /^progress\/(index\.html|compare\.html|material-study\.html|contributions\.html|gpus\.html|welcome\.html|how-to-help\.html|scene-counts\.json|daily-(lane-20261220|north-block)\.json|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
@@ -120,7 +121,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const salonStudy = /^salon-lighting\/(index\.html|(baseline|astra|sonnet|fable)\/(motion\.mp4|(approach|threshold|interior|contact|night|mid|low)\.webp))$/
   const detail = /^assets\/(basket|drum|sweets)-[a-zA-Z0-9_-]{8}\.bin$/
   const ready = /^ready\/(phone\.json|[0-9a-f]{16}\.bin)$/
-  const tier = /^tiers\/(mid|low)-[0-9a-f]{20}\.(webp|jpg|glb)$/
+  const tier = /^tiers\/(?:(?:mid|low)-[0-9a-f]{20}\.(?:webp|jpg|glb)|sharp-[0-9a-f]{20}\.(?:webp|jpg))$/
   const street = /^assets\/(asphalt|paving)(-normal)?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
   const liveries = /^assets\/(taxi|blue|beige|bus|tenement|asphalt|paving)(-normal)?-?(left|right|front|back|top|[0-3])?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
     const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(repair|water|tap|mother|handoff|alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop|postman|boards|shutter|climb|overlook|drying|line|fourth|fifth|bar|metal|steps|lips|tea|plumbing|treatment|herbs|provisions|clinic|grocer|bicycles|meters|lowerSteps|shopWash|fresh|bounce|accounts|noodles|streetWC|barWC|firstHall|flats|booths|panFlat|stock|shared|joined|sinkCorner|moon|night|keeper|partition|slider|northFeed|southFeed|kitchenette|vent|renter|salon|roadUp|nightWindow)\.(jpg|png)$/
