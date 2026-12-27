@@ -93,6 +93,7 @@ Phones and memory
 - shared-buffers.ts: on lighter graphics puts many small lists of numbers into a few large buffers on the card.
 - release-geometry.ts: stores mesh numbers smaller and drops the page's copy once the card has its own. High only drops, and only from merged meshes (`dropSentBatches`).
 - startup-recovery.ts: starts lighter after the browser ended the page.
+- last-place.ts: remembers where she stands, so that a closed page opens there again.
 
 Building scenes
 - objects.ts: boxes, rods, wires, lamps, paint, and merging what a builder made.

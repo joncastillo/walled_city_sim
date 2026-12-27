@@ -1,4 +1,5 @@
 import { lessRoom } from './device-room.ts'
+import { ranWell } from './last-place.ts'
 
 // The browser can discard a tab before WebGL reports a lost context.
 export function recoveryMode(requested: boolean, interrupted: string | null) {
@@ -15,7 +16,9 @@ export function allowStartup(status: HTMLElement) {
     walking = sessionStorage.getItem('walking-graphics')
     if (walking) sessionStorage.removeItem('walking-graphics')
   } catch { /* Optional. */ }
-  const mode = recoveryMode(url.searchParams.get('safe') === '1', interrupted || walking)
+  let mode = recoveryMode(url.searchParams.get('safe') === '1', interrupted || walking)
+  // It had run well for a while, so it goes on by itself, with less of the world, from where she stood.
+  if (mode === 'pause' && walking && ranWell()) mode = 'safe'
   if (mode === 'normal') return true
   url.searchParams.set('safe', '1')
   history.replaceState(history.state, '', url.href)

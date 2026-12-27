@@ -7,6 +7,7 @@ import { autoWalk } from '../engine/auto-walk'
 import { emptyShapes, letGo } from '../engine/let-go'
 import { areasAhead, planAreas, weigh } from '../engine/areas'
 import { learnRoom, roomShare } from '../engine/device-room'
+import { keepPlace, lastPlace } from '../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers } from '../engine/quality'
 import { reachable } from '../engine/ready-made/spots'
@@ -151,7 +152,8 @@ export async function explore(
     await new Promise(resolve => setTimeout(resolve, 100))
   }
   // A phone builds only the areas around the start that it can hold. ?areas=all builds them all, to compare.
-  const start = startAt(params.get('start'))
+  // After a closed page she stands where she was.
+  const start = lastPlace() ?? startAt(params.get('start'))
   // Where the feet of someone who starts there are.
   const feet = (at: typeof start) =>
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
@@ -338,6 +340,7 @@ export async function explore(
   const fabric = fabricMotion(scene, girl.model, camera, low)
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
+  const remember = keepPlace(canvas)
   let arriving = ''
   if (params.has('stats')) Object.assign(window, { kowloonAreas: {
     all: worldAreas, room: phoneRoom, limit: areaLimit, builtWhole, sizes,
@@ -414,6 +417,7 @@ export async function explore(
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
+    if (time > 0) remember(performance.now(), { x: pos.x, y: pos.y, z: pos.z, yaw: heading, pitch })
     girl.animate(time, dt, speed)
     // After everyone has moved, so that a turned head and moving lips stay.
     talks.update(dt)

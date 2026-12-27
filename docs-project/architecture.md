@@ -581,6 +581,10 @@ reports it.
 - "Safer memory use" in the menu, or `?memory=safer`, keeps half of `readyRoom`
   and learns nothing from that visit. It applies at once. "Auto memory use" goes
   back to what the phone had learned.
+- After a closed page she stands where she was (`engine/last-place.ts`). The place
+  is saved every 2 s and kept for half an hour, for the same `?start`. A page that
+  had run for a minute starts again without asking. After two tries that end
+  within a minute the usual start is used. A reload or a link starts afresh.
 - The sharper view goes past twice the page's points, to 2.5 and 3, only while
   nearly every frame is on time (`engine/phone-scale.ts`).
 - Busy spots want more finished pieces than fit. What looks large from where
