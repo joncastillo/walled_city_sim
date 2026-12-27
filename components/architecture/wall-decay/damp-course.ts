@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { face, type Point, type Side } from './face'
+import { face, smooth, type Point, type Side } from './face'
 import { bare, broken } from './finishes'
 import { noise } from './noise'
 
@@ -121,7 +121,7 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
       const fallen = T.MathUtils.smoothstep(noise(along * 7, seed + 9), .5, .58)
       const end = T.MathUtils.smoothstep(Math.min(along - from, to - along) + .03 * noise(along * 40, seed), 0, .11)
       top = height * (.78 + .26 * noise(along * 6, seed) + .2 * (noise(along * 24, seed + 5) - .5)
-        + .09 * (noise(along * 75, seed + 6) - .5) - .36 * fallen) * (.4 + .6 * end)
+        + .045 * (noise(along * 75, seed + 6) - .5) - .36 * fallen) * (.4 + .6 * end)
     }
     return Array.from({ length: nv + 1 }, (_, j) => {
       const inner = i > 0 && i < nu && j > 0 && j < nv
@@ -133,7 +133,8 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
       // Close up the fine term would leave a scatter of single shards, so the break keeps to larger bites.
       const ragged = (noise(u * 55, y * 55 + seed) - .5) * (closeUp ? .9 : 1.3) + (noise(u * 140, y * 140) - .5) * (closeUp ? .12 : .6)
       const lost = holes.some(h => ((u - h.u) / h.wide) ** 2 + ((y - h.y) / h.high) ** 2 < 1 + ragged)
-      const swell = .65 * noise(u * 17, y * 17 + seed) + .35 * noise(u * 70, y * 70)
+      const swell = closeUp ? .85 * noise(u * 17, y * 17 + seed) + .15 * noise(u * 45, y * 45)
+        : .65 * noise(u * 17, y * 17 + seed) + .35 * noise(u * 70, y * 70)
       const out = lift + (j === nv ? .0008 : lost ? .0015 + .002 * noise(u * 90, y * 90) : .01 + .006 * swell - (j === nv - 1 ? .003 : 0))
       return { point: [u, foot + y, out] as Point, lost }
     })
@@ -177,6 +178,7 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
   for (const [list, material] of [[sound, cement(tint, closeUp)], [edge, broken(tint)], [inside, bare(tint)]] as const) {
     if (!list.points.length) continue
     const mesh = f.add(list.points, material, undefined, list.shades)
+    if (closeUp && list === sound) smooth(mesh.geometry)
     if (list === sound) {
       const uv = mesh.geometry.attributes.uv
       for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / tile + seed * .137, (uv.getY(k) - foot) / (height * 1.08))
@@ -187,8 +189,8 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
 }
 
 // The tide mark the wet leaves on the coat above a course: darkened wall fading upwards under a line of salt.
-export function dampStain(wall: T.Mesh, side: Side, { from, to, foot, height, seed }:
-  { from: number, to: number, foot: number, height: number, seed: number }) {
+export function dampStain(wall: T.Mesh, side: Side, { from, to, foot, height, seed, closeUp = false }:
+  { from: number, to: number, foot: number, height: number, seed: number, closeUp?: boolean }) {
   const map = canvasMap(512, 256, c => {
     const r = random(seed), { width: W, height: H } = c.canvas
     for (let x = 0; x < W; x += 2) {
@@ -197,11 +199,21 @@ export function dampStain(wall: T.Mesh, side: Side, { from, to, foot, height, se
       g.addColorStop(0, 'rgba(62,46,26,0)'); g.addColorStop(.08, 'rgba(62,46,26,.42)'); g.addColorStop(.45, 'rgba(48,40,24,.22)')
       g.addColorStop(1, 'rgba(24,22,12,.6)')
       c.fillStyle = g; c.fillRect(x, top, 2, H - top)
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; !closeUp && i < 5; i++) {
         c.fillStyle = `rgba(226,220,204,${r() * r() * .75})`
         const size = .8 + r() * 3
         c.fillRect(x + r() * 2, top + (r() - .7) * H * .14, size, size)
       }
+    }
+    // Close up, the salt is a broken bloom of soft crusts and fine grain, not a row of square specks.
+    if (closeUp) for (let i = 0; i < 1500; i++) {
+      const x = r() * W, top = H * (.12 + .42 * noise(x / 70, seed) + .12 * noise(x / 17, seed + 3))
+      const thick = T.MathUtils.smoothstep(noise(x / 23, seed + 6), .35, .75)
+      const y = top + (r() - .6) * r() * H * .2
+      if (i % 9) {
+        c.fillStyle = `rgba(214,206,188,${r() * thick * .6})`
+        c.beginPath(); c.ellipse(x, y, .5 + r() * 1.3, .4 + r(), r() * 3, 0, 7); c.fill()
+      } else blot(c, x, y, 4 + r() * 11, '205,196,176', thick * .13)
     }
     // Fade out at both ends so that no straight edge shows.
     c.globalCompositeOperation = 'destination-in'

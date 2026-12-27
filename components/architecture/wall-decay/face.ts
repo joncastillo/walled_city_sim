@@ -36,3 +36,20 @@ export function face(wall: T.Mesh, side: Side) {
   }
   return { add, normal, half }
 }
+
+// A trowelled or swollen face has no facets: corners that meet share one normal. The triangles stay unindexed,
+// as the street batch expects.
+export function smooth(geometry: T.BufferGeometry) {
+  const { position, normal } = geometry.attributes, sums = new Map<string, T.Vector3>()
+  const keys = Array.from({ length: position.count }, (_, i) =>
+    [position.getX(i), position.getY(i), position.getZ(i)].map(n => Math.round(n * 1e5)).join())
+  keys.forEach((key, i) => {
+    let sum = sums.get(key)
+    if (!sum) sums.set(key, sum = new T.Vector3())
+    sum.add(new T.Vector3().fromBufferAttribute(normal, i))
+  })
+  keys.forEach((key, i) => {
+    const n = sums.get(key)!.clone().normalize()
+    normal.setXYZ(i, n.x, n.y, n.z)
+  })
+}
