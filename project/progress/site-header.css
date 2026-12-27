@@ -1,3 +1,8 @@
+:root {
+  --site-header-height: calc(4rem + 1px);
+  --news-panel-width: 22rem;
+}
+
 .site-glass {
   background: rgb(18 20 21 / 88%);
   backdrop-filter: blur(18px) saturate(130%);
@@ -8,6 +13,7 @@
   inset-block-start: 0;
   z-index: 35;
   display: block;
+  height: var(--site-header-height);
   color: #bdbdbd;
   border-bottom: 1px solid rgb(238 226 206 / 18%);
   container-type: inline-size;
@@ -21,12 +27,15 @@
   align-items: center;
   gap: clamp(0.25rem, 1vw, 1rem);
   max-width: 1480px;
-  height: 4rem;
+  height: 100%;
   margin-inline: auto;
   padding-inline: clamp(0.5rem, 2vw, 2rem);
 }
 
 .site-header, .site-header * { box-sizing: border-box; }
+
+.site-news-layer { inset-block: var(--site-header-height) 0; }
+#news-and-chat-panel { inline-size: min(var(--news-panel-width), 100vw); }
 
 .site-header-left,
 .site-header-actions,

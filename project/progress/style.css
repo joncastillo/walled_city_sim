@@ -131,8 +131,11 @@
   .good { @apply flex flex-col items-center gap-1 rounded border border-line p-3 text-center text-sm; }
 }
 
-/* The side panel (side-panel.js) is fixed to the right edge. While it is open on a wide screen the page makes room for it. */
-@media (min-width: 80rem) { .with-side body { padding-right: 22rem; } }
+/* Reserve room beside the page while keeping the shared header full width. */
+@media (min-width: 80rem) {
+  .with-side body { padding-inline-end: var(--news-panel-width); }
+  .with-side .site-header { margin-inline-end: calc(-1 * var(--news-panel-width)); }
+}
 
 #tabs a { @apply border-b-2 border-transparent pb-3 text-muted hover:text-ivory; }
 #tabs a[aria-current] { @apply border-amber text-ivory; }
