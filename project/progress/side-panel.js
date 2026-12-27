@@ -49,11 +49,12 @@ const sign = note => stamp(note.title + note.words)
 const unread = note => ![kept.get('closed.' + note.id), kept.get('shown.' + note.id)].includes(sign(note))
 
 function marks() {
+  const unreadNews = NOTES.some(unread)
   for (const one of parts) {
     if (visible(one) && one.latest) kept.set('seen.' + one.name, one.latest)
-    one.mark.hidden = !fresh(one)
+    one.mark.hidden = one.name === 'news' ? !unreadNews : !fresh(one)
   }
-  tabMark.hidden = !parts.some(fresh) && !NOTES.some(unread)
+  tabMark.hidden = !parts.some(fresh) && !unreadNews
 }
 
 function show(next) {
@@ -79,7 +80,7 @@ function movePanel(next) {
 const closedNotes = new Set(NOTES.filter(note => kept.get('closed.' + note.id) === sign(note)).map(note => note.id))
 const expandedNotes = new Set()
 const notes = make('div', 'grid gap-3')
-const restoreNotes = Object.assign(make('button', 'ghost min-h-9 self-start text-sm', 'Restore closed cards'), { type: 'button' })
+const restoreNotes = Object.assign(make('button', 'ghost mb-2 min-h-9 text-sm', 'Restore closed cards'), { type: 'button' })
 
 function drawNotes() {
   notes.replaceChildren(...NOTES.filter(note => !closedNotes.has(note.id)).map(noteCard))
@@ -117,7 +118,7 @@ function disclosure(heading, title, body, changed) {
 }
 
 function noteCard(note) {
-  const box = make('article', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-center gap-2'), close = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs', 'Close')
+  const box = make('article', 'rounded-md border border-line bg-ink p-2'), head = make('div', 'flex items-center gap-2'), close = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs', 'Close')
   const words = make('div', 'mt-2 max-w-none text-sm leading-relaxed text-muted')
   words.id = 'side-note-' + note.id
   words.innerHTML = note.words
@@ -148,7 +149,7 @@ function noteCard(note) {
 // ---- One part of the panel: a heading, a "New" mark and a button that folds its body away.
 // refresh() reads the part again. It runs when the part comes into view and then on a timer.
 function part(name, title, refresh) {
-  const one = { name, latest: '', mark: newMark(), body: make('div', 'mt-2'), refresh: () => { if (visible(one) && !document.hidden) refresh(one) } }
+  const one = { name, latest: '', mark: newMark(), body: make('div', 'mt-2'), refresh: () => { if (visible(one) && !document.hidden) refresh?.(one) } }
   const box = make('section', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-center gap-2')
   one.body.id = 'side-' + name
   one.title = make('h2', 'min-w-0 flex-1 font-serif text-lg')
@@ -315,7 +316,6 @@ const hide = make('button', 'ghost min-h-9 px-3 text-sm', 'Close')
 Object.assign(hide, { type: 'button', ariaLabel: 'Close news and chat', onclick: () => movePanel(false) })
 head.append(make('h2', 'flex-1 font-serif text-xl text-amber', 'News and chat'), hide)
 panel.setAttribute('aria-label', 'News, work in progress and chat')
-panelBody.append(restoreNotes, notes)
 panel.append(head, panelBody)
 drawNotes()
 Object.assign(tab, {
@@ -327,6 +327,8 @@ tab.append(tabIcon, tabMark)
 const headerNews = document.querySelector('[data-header-news]')
 headerNews?.append(tab)
 document.body.append(backdrop, panel)
+const news = part('news', 'News and Messages')
+news.body.append(restoreNotes, notes)
 const work = workPart(), chat = chatPart()
 show(open)
 setInterval(work.refresh, WORK_MS)
