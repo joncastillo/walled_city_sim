@@ -3,8 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod, wire } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
-import { dressJamb } from './jamb'
-import { cementGrain, iron, RIBS, scrapTin, timber, zinc } from './textures'
+import { cementGrain, iron, RIBS, timber, zinc } from './textures'
 
 // A door faced in pressed ribbed sheet, hung beside a woven wire panel and a dark timber jamb (P34).
 // It faces +z, stands on y = 0 and stands about 8 cm proud of its back at z = 0.
@@ -61,15 +60,6 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     const splits = Array.from({ length: 14 }, () => ({ u: .1 + q() * .8, y: q() * up, long: .05 + q() * q() * .45, deep: .003 + q() * .007 }))
     const knots = Array.from({ length: 3 }, () => ({ u: .2 + q() * .6, y: .25 + q() * (up - .5), size: .007 + q() * .01 }))
     const shift = q(), bow = (q() - .5) * .004
-    // Lengths torn out of an arris by trolleys and loads, ragged at the ends, showing paler wood.
-    const breaks = Array.from({ length: 6 }, (_, i) => ({ left: q() < .5, y: i < 2 ? .08 + q() * .3 : from + q() * (up - from), long: .025 + q() * q() * .13, reach: .16 + q() * .3, in: .004 + q() * .006 }))
-    // Uneven noise for where the paint has weathered right away, a few centimetres across and longer down the grain.
-    const cell = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + s * 17.3) * 43758.5453; return v - Math.floor(v) }
-    const noise = (x: number, y: number) => {
-      const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j
-      const low = cell(i, j) * (1 - a) + cell(i + 1, j) * a, high = cell(i, j + 1) * (1 - a) + cell(i + 1, j + 1) * a
-      return low * (1 - b) + high * b
-    }
     const across = low ? 10 : 18
     // Cross-section, as parts of the width and depth: back, side, arris, face, arris, side, back.
     const section: [number, number, number][] = [[x0, 0, 0], [x0, deep - ease, 0], [x0 + ease * .3, deep - ease * .3, 0]]
@@ -77,7 +67,7 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     section.push([x1 - ease * .3, deep - ease * .3, 1], [x1, deep - ease, 1], [x1, 0, 1])
     const n = section.length - 1
     const tints: number[] = []
-    const sawn = grid(n, low ? 60 : 260, (u, v) => {
+    const sawn = grid(n, low ? 50 : 220, (u, v) => {
       const k = Math.round(u * n), y = from + v * (up - from)
       let [x, z] = section[k]
       const front = z > 0, wander = Math.sin(y * 4.1 + s) * .0012 + Math.sin(y * 11.3 + s * 2) * .0006
@@ -86,17 +76,6 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
         if (fade <= 0 || (e.left ? k > 4 : k < n - 4) || !front) continue
         z -= e.in * fade
         x += (e.left ? 1 : -1) * e.in * fade * .2
-      }
-      let torn = 0
-      if (front) for (const e of breaks) {
-        const ragged = 1 + Math.sin(y * 190 + k * 2.1) * .25 + Math.sin(y * 71 + k) * .2
-        const t = Math.abs(y - e.y) / (e.long * ragged), from = e.left ? (k < 3 ? 0 : section[k][2]) : (k > n - 3 ? 0 : 1 - section[k][2])
-        const into = from / (e.reach * ragged)
-        if (t >= 1 || into >= 1) continue
-        const bite = Math.min(1, (1 - t) * 3) * (1 - into * into)
-        torn = Math.max(torn, bite)
-        z -= e.in * bite * (.8 + .2 * Math.sin(k * 5.3 + y * 40))
-        if (k < 3 || k > n - 3) x += (e.left ? 1 : -1) * e.in * bite * .45
       }
       let split = 0, grain = 0
       if (front && k > 2 && k < n - 2) {
@@ -126,10 +105,8 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
       const climb = .2 + .11 * Math.sin(section[k][2] * 17 + s) + .05 * Math.sin(section[k][2] * 53 + y * 30)
       const bare = front ? Math.min(1, Math.max(0, (climb - (y - from)) * 9)) : 0
       const hand = front ? Math.exp(-(((y - 1.05) / .22) ** 2)) * (k < 6 || k > n - 6 ? 1 : .25) : 0
-      const across = front ? section[k][2] * wide : 0
-      const worn = front ? Math.min(1, Math.max(0, (noise(across * 55, y * 11) * .65 + noise(across * 170, y * 37) * .35 - .56) * 6)) : 0
-      const lift = 1 + bare * (1.5 - grain * .7) + hand * .8 + worn * (1.1 - grain * .5) + torn * (2.4 - grain + Math.sin(k * 4.7 + y * 23) * .5), shut = 1 - Math.min(.85, split * 190)
-      tints.push(lift * shut * (1 + hand * .25 + torn * .22), lift * shut, lift * shut * (1 - hand * .2 - bare * .06 - torn * .18))
+      const lift = 1 + bare * (1.5 - grain * .7) + hand * .8, shut = 1 - Math.min(.85, split * 190)
+      tints.push(lift * shut * (1 + hand * .25), lift * shut, lift * shut * (1 - hand * .2 - bare * .06))
       return [x + (front ? wander : 0), y, z + (front ? wander * .7 : 0)]
     })
     sawn.setAttribute('color', new T.Float32BufferAttribute(tints, 3))
@@ -182,7 +159,7 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
       const px = at.getX(i), t = px / (x1 - x0)
       at.setY(i, at.getY(i) + lean * t + Math.sin(t * 9 + phase) * .0005)
       at.setZ(i, at.getZ(i) + Math.sin(t * 17 + phase) * .0005)
-      uv.setXY(i, uv.getX(i) * .6 + shift * .4, uv.getY(i) * .22 + shift * .78)
+      uv.setXY(i, uv.getX(i) * .9 + shift, uv.getY(i) * .22 + shift)
     }
     geometry.computeVertexNormals()
     mesh(geometry, rust, (x0 + x1) / 2, y, z - .0011)
@@ -265,7 +242,7 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   // The leaf: a dark core, faced with one pressed sheet. It has dents, a kicked corner and an eaten lower edge.
   // Behind the eaten edge it is black inside, not the wall showing through.
   mesh(new T.PlaneGeometry(WIDE, .056), dark, LEFT + WIDE / 2, .047, .0015)
-  block(WIDE - .004, top + .007 - FOOT - .03, .012, LEFT + WIDE / 2, (top + .007 + FOOT + .03) / 2, .01, dark, .2)
+  block(WIDE - .004, top - FOOT - .03, .012, LEFT + WIDE / 2, (top + FOOT + .03) / 2, .01, dark, .2)
   // Tacks hold the sheet's two edges between the straps, never quite evenly spaced.
   const tacks: [number, number][] = []
   for (const u of [.032, .968]) for (let y = .11; y < top - .08; y += .15 + r() * .09) {
@@ -279,13 +256,13 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   const creases = [[.66, .74, -.55, .07, .0028], [.3, .56, .3, .09, .0022], [.55, 1.62, .8, .05, .002], [.78, 1.27, -.2, .06, .0018]]
   const eaten = Array.from({ length: RIBS * 2 + 1 }, () => r() * r() * .024)
   // No two ribs were pressed, or have been knocked, quite alike.
-  const ribs = Array.from({ length: RIBS }, () => ({ high: .5 + r() * .7, phase: r() * 6, knock: .35 + r() * 1.2, share: .6 + r() * .24 }))
+  const ribs = Array.from({ length: RIBS }, () => ({ high: .7 + r() * .45, phase: r() * 6, knock: .35 + r() * 1.2 }))
   // The pressing wandered: neighbouring ribs are wider or narrower, while the outer edges stay where they are.
-  const set = Array.from({ length: RIBS + 1 }, (_, i) => i && i < RIBS ? (r() - .5) * .52 / RIBS : 0)
+  const set = Array.from({ length: RIBS + 1 }, (_, i) => i && i < RIBS ? (r() - .5) * .38 / RIBS : 0)
   // How far the facing stands out at a place u across the pressing and y up.
   const press = (u: number, y: number) => {
     const k = Math.min(RIBS - 1, Math.floor(u * RIBS)), own = ribs[k]
-    const phase = u * RIBS - k, rib = phase < own.share ? Math.sin(Math.PI * phase / own.share) ** .65 : 0
+    const phase = u * RIBS - k, rib = phase < .72 ? Math.sin(Math.PI * phase / .72) ** .65 : 0
     // Crests are beaten flat at the height of carried loads.
     const flat = Math.exp(-(((y - own.knock) / .07) ** 2)) * .6
     let z = FACE + Math.min(rib * own.high, 1 - flat) * .0058
@@ -297,9 +274,6 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     }
     // The whole facing has rippled and belled between its straps.
     z += Math.sin(y * 13 + u * 5) * .0006 + Math.sin(y * 4.3 + u * 2) * .0008 + Math.sin(y * 29 + own.phase) * .00025
-    // Kicked in low down and buckled across, where the sheet has folded over several ribs at once.
-    const kick = Math.exp(-(((u - .38) / .26) ** 2))
-    z -= kick * (.0045 * Math.exp(-(((y - .72 - u * .05) / .028) ** 2)) - .0018 * Math.exp(-(((y - .765 - u * .05) / .02) ** 2)))
     z = Math.max(z, .0172)
     return z + .013 * Math.max(0, u - .62) / .38 * Math.max(0, 1 - y / .2) ** 2
   }
@@ -314,30 +288,8 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   }
   mesh(grid(RIBS * (low ? 4 : 8), low ? 70 : 180, (u, v) => {
     const foot = FOOT + eaten[Math.round(u * RIBS * 2)]
-    // The head was cut by hand with shears, a little out of true.
-    const head = top - .004 - u * .007 - .003 * Math.abs(Math.sin(u * 19))
-    return place(u, foot + (head - foot) * v)
+    return place(u, foot + (top - foot) * v)
   }), sheet)
-  // A flattened tin nailed crooked over a hole. It rides on the highest ribs and is pulled in at its nails.
-  const tinMap = scrapTin(seed + 6)
-  const tin = new T.MeshStandardMaterial({ map: tinMap, bumpMap: tinMap, bumpScale: 1, roughness: .58, metalness: .4 })
-  const patchFoot = .43, patchTall = .21
-  const lie = (y: number) => {
-    let z = 0
-    for (let i = 0; i <= 40; i++) z = Math.max(z, press(.04 + i / 40 * .7, y))
-    return z
-  }
-  const onTin = (u: number, v: number): [number, number, number] => {
-    const x = LEFT + .012 + u * .118 + v * .007 + Math.sin(v * 17) * .0012
-    const y = patchFoot + v * patchTall + (u - .5) * .016 + Math.sin(u * 13 + v) * .0022 * Math.abs(v - .5) * 2
-    // The free corner has been caught and curled out.
-    return [x, y, lie(y) + .0012 + Math.sin(u * 8 + v * 5) * .0004 + .006 * Math.max(0, u + v - 1.6) / .4]
-  }
-  mesh(grid(10, 24, onTin), tin)
-  for (const [u, v] of [[.07, .05], [.5, .04], [.93, .07], [.06, .5], [.94, .46], [.08, .95], [.52, .96]]) {
-    const [x, y, z] = onTin(u, v)
-    nail(x, y, z - .0002, .0036)
-  }
   for (const [u, y] of tacks) {
     const [x, , z] = place(u, y)
     nail(x, y, z - .0003, .0036)
@@ -370,8 +322,6 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   for (const y of [.845, .952]) { block(.022, .026, .005, .262, y, .0352, rust); nail(.262, y + (y < .9 ? -.008 : .008), .038, .0036) }
   wire(o, [[.262, .845, .037], [.262, .851, .05], [.261, .874, .057], [.261, .923, .057], [.262, .946, .05], [.262, .952, .037]], .0048, steel)
 
-  dressJamb({ o, grid, mesh, block, nail, tin, rust, height, seed })
-
   // Old nails left in the jamb, a few rusty staples of bare wire, and a twist where something once hung.
   for (const y of [.21, .77, 1.31, 1.72, 2.04]) nail(-.19 + r() * .055, y * height / 2.2, .0605, .004)
   for (const x of [-.18, -.02, .12, .27]) nail(x, height - .028, .0642, .0045)
@@ -386,7 +336,6 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     twin.computeVertexNormals()
     twin.translate(0, 0, -.0004)
     const x = -.2 + r() * .075
-    if (x > -.14 || y + h > .32 && y < .63 || y + h > 1.6) continue
     // A curl carries only a scrap of the paint, not the whole post's worth.
     for (const part of [curl, twin]) {
       const uv = part.attributes.uv, at = r()
@@ -414,12 +363,11 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
       // Columns run from left to right, so the surface faces out on either side of the frame.
       const t = out > 0 ? u : 1 - u, i = Math.round(u * cols), y = .001 + v * (height - .006), lump = lumpAt(i, y)
       const lost = gaps.reduce((most, g) => Math.max(most, 1 - ((y - g.y) / g.long) ** 2), 0)
-      const crumbled = i === cols ? (lumpAt(1, y * 1.6) - .5) * .006 + Math.sin(y * 83 + phase) * Math.sin(y * 47) * .0012 : 0
-      const wide = Math.min(.019, .0125 + .0025 * Math.sin(y * 9 + phase) + .0015 * Math.sin(y * 31 + phase * 2) + crumbled) * (1 - lost * .7)
+      const wide = (.0125 + .0035 * Math.sin(y * 9 + phase) + .002 * Math.sin(y * 31 + phase * 2) + (i === cols ? lump * .002 : 0)) * (1 - lost * .7)
       const x = inner + out * wide * t + (i && i < cols ? (lump - .5) * .002 : 0)
       const z = .0006 + (.019 + lump * .006) * (1 - t * t) * (1 - lost * .8)
       const damp = Math.max(0, 1 - y / (.45 + .1 * Math.sin(phase + t * 4)))
-      const tone = new T.Color(lost > .4 && i < 3 ? '#39302a' : '#8d877a').multiplyScalar((1.2 + lump * .55) * (1 - damp * .55) * (i ? 1 : .6))
+      const tone = new T.Color(lost > .4 && i < 3 ? '#39302a' : '#6e685c').multiplyScalar((1.25 + lump * .5) * (1 - damp * .55) * (i ? 1 : .6))
       tints.push(tone.r, tone.g, tone.b)
       return [x, y, z]
     })

@@ -79,12 +79,6 @@ export function zinc(seed: number, height: number, foot: number, straps: number[
       c.fillStyle = ['rgba(108,58,28,.5)', 'rgba(66,38,22,.55)', 'rgba(140,86,44,.34)'][i % 3]
       flake(c, q, x, y, size, size * .8, c.fillStyle as string)
     })
-    // Tar and old paint slopped on the sheet, with the drips that left them.
-    for (let i = 0; i < 9; i++) {
-      const x = q() * W, y = H * (.2 + q() * .7), size = 6 + q() * 22, fill = i % 3 ? 'rgba(36,30,22,.4)' : 'rgba(92,104,88,.45)'
-      for (let k = 0; k < 24; k++) flake(c, q, x + (q() - .5) * size * 3, y + (q() - .5) * size * 3, 1 + q() * size * .45, 1 + q() * size * .55, fill)
-      c.fillStyle = fill; c.fillRect(x, y, 2 + q() * 3, 30 + q() * 150)
-    }
     // Where water has splashed up from the paving and dried, a ragged pale tide line.
     for (let x = 0; x < W; x += 5) blot(c, x, at(.31 + Math.sin(x * .021) * .025 + Math.sin(x * .07) * .01), 7 + q() * 9, '168,156,132', .2 + q() * .2, .5)
     // Rust weeps from the straps and their screws.
@@ -179,9 +173,9 @@ export function timber(seed: number) {
         const same = random(seed + n * 7)
         for (const [cx, cy, w, h] of crumbs) flake(c, same, cx + dx, cy + dy, w, h, fill)
       }
-      island(-1.2, -1.6, ink('#57564b', '#d4d4d4'))
+      island(-1.2, -1.6, ink('#6d6b5c', '#d4d4d4'))
       island(1, 1.4, ink('#11100c', '#505050'))
-      island(0, 0, ink(['#5b584e', '#625d51', '#4c4a43', '#44483c'][n % 4], '#6c6c6c'))
+      island(0, 0, ink(['#6a6456', '#776e5d', '#58544a', '#4a4e40'][n % 4], '#6c6c6c'))
       // Weathered grain shows inside the bare patch.
       for (const [cx, cy, w, h] of crumbs) for (let k = 0; k < 3; k++) {
         c.fillStyle = k ? ink('rgba(34,28,20,.6)', 'rgba(40,40,40,.6)') : ink('rgba(156,146,124,.4)', 'rgba(150,150,150,.5)')
@@ -215,7 +209,7 @@ export function timber(seed: number) {
       }
       for (let i = 0; i < 24; i++) {
         const x = q() * W, y = q() * H, long = 40 + q() * 240, g = c.createLinearGradient(0, y, 0, y + long)
-        g.addColorStop(0, 'rgba(108,58,28,.5)'); g.addColorStop(1, 'rgba(122,62,26,0)')
+        g.addColorStop(0, 'rgba(122,62,26,.75)'); g.addColorStop(1, 'rgba(122,62,26,0)')
         c.fillStyle = g; c.fillRect(x, y, 2 + q() * 5, long); blot(c, x + 2, y, 8, '70,32,14', .9)
       }
     }
@@ -245,26 +239,6 @@ export function cementGrain(seed: number) {
     c.fillStyle = '#b4b0a8'; c.fillRect(0, 0, 128, 128)
     for (let i = 0; i < 60; i++) blot(c, q() * 128, q() * 128, 4 + q() * 22, ['60,52,42', '220,216,204'][i % 2], .2 + q() * .35)
     for (let i = 0; i < 1500; i++) flake(c, q, q() * 128, q() * 128, .5 + q() * q() * 2.4, .5 + q() * q() * 2.4, i % 3 ? 'rgba(48,40,30,.55)' : 'rgba(236,232,220,.55)')
-  })
-}
-
-// A scrap of thin sheet cut from some old tin: dull grey, rusting in from its cut edges and round old holes.
-export function scrapTin(seed: number) {
-  return canvasMap(128, 256, c => {
-    const q = random(seed)
-    c.fillStyle = '#85877d'; c.fillRect(0, 0, 128, 256)
-    for (let i = 0; i < 90; i++) blot(c, q() * 128, q() * 256, 5 + q() * q() * 34, ['58,54,44', '176,178,166', '128,82,48'][i % 3], .2 + q() * .45, 1.5)
-    for (let i = 0; i < 360; i++) {
-      const down = q() < .5, x = down ? (q() < .5 ? q() * q() * 16 : 128 - q() * q() * 16) : q() * 128
-      const y = down ? q() * 256 : q() < .3 ? q() * q() * 14 : 256 - q() * q() * 44
-      flake(c, q, x, y, 1.5 + q() * 5, 1.5 + q() * 6, ['rgba(112,56,22,.8)', 'rgba(62,34,18,.8)', 'rgba(150,90,44,.5)'][i % 3])
-    }
-    for (let i = 0; i < 14; i++) {
-      const x = q() * 128, y = q() * 200, g = c.createLinearGradient(0, y, 0, y + 60)
-      g.addColorStop(0, 'rgba(116,58,22,.7)'); g.addColorStop(1, 'rgba(116,58,22,0)')
-      c.fillStyle = g; c.fillRect(x, y, 1 + q() * 4, 60); blot(c, x + 1, y, 5, '60,28,12', .9)
-    }
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(18,14,8,.5)' : 'rgba(214,214,200,.3)'; c.fillRect(q() * 128, q() * 256, 1.2, 1.2 + q() * 3) }
   })
 }
 
