@@ -3,7 +3,6 @@ import { T, box, rod, wire, canvasMap, random, place, glass } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { art } from './art'
 import { enamel } from './tobacco-freezer'
-import { iceBars } from './tobacco-sweets'
 
 // The counter and the sloped-lid chest before it. P15 gives the Mountain Cream name, the glass lid and the order
 // of the goods; the enamel, board, wear and packets are inferred.
@@ -18,42 +17,6 @@ const finishes = () => {
 const rounded = (g: T.Object3D, size: [number, number, number], at: [number, number, number], material: T.Material, radius: number) =>
   place(g, new T.Mesh(new RoundedBoxGeometry(...size, 3, radius), material), ...at)
 
-// The name plate's cream enamel: browned toward the edges, chipped there and rusted round the two screws.
-function plateEnamel() {
-  const map = canvasMap(512, 120, c => {
-    const r = random(212)
-    c.fillStyle = '#d4ccb0'
-    c.fillRect(0, 0, 512, 120)
-    for (let i = 0; i < 900; i++) {
-      c.fillStyle = i % 3 ? '#5a42201c' : '#f4efdc20'
-      c.fillRect(r() * 512, r() * 120, 1 + r() * 9, 1 + r() * 4)
-    }
-    // Screws sit 1 cm in from each end; their rust weeps downward.
-    for (const x of [11, 501]) {
-      const run = c.createLinearGradient(0, 60, 0, 118)
-      run.addColorStop(0, '#6a341499')
-      run.addColorStop(1, '#6a341400')
-      c.fillStyle = run
-      c.fillRect(x - 3, 60, 6, 58)
-      c.fillStyle = '#6a3414aa'
-      c.beginPath(); c.arc(x, 60, 10, 0, 7); c.fill()
-    }
-    for (let i = 0; i < 60; i++) {
-      const along = r() * 512, x = i % 4 ? along : (i % 8 ? 2 : 510), y = i % 4 ? (i % 2 ? 1 : 119) : r() * 120
-      for (const [size, colour] of [[1, '#7a4a2288'], [.55, '#2e1a0e']] as const) {
-        c.fillStyle = colour
-        c.beginPath(); c.ellipse(x, y, size * (2 + (i % 5) * 1.6), size * (1.5 + (i % 3) * 1.4), i, 0, 7); c.fill()
-      }
-    }
-    c.strokeStyle = '#4a3a2250'
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 512, y = r() * 120
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 40, y + (r() - .5) * 9); c.stroke()
-    }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .4, roughness: .4, metalness: .08 })
-}
-
 // An ice cream chest with a plank across it. Origin on the floor under the middle; the board finishes .77 up.
 export function boardCounter() {
   const g = new T.Group(), { skin, alu, black } = finishes(), r = random(52)
@@ -65,7 +28,8 @@ export function boardCounter() {
   plank.color.multiplyScalar(1.15)
   rounded(g, [1.02, .023, .46], [0, .7585, 0], plank, .006)
   // The painted name sits on a cream plate screwed to the front.
-  box(g, [-.19, .66, .212], [.45, .105, .004], plateEnamel())
+  const plate = new T.MeshStandardMaterial({ color: '#d4ccb0', roughness: .45 })
+  box(g, [-.19, .66, .212], [.45, .105, .004], plate)
   // The redraw keeps the photograph's dim light, so the plate is lifted to read as paint.
   const name = art('mountain-cream', .4, .08)
   name.material = (name.material as T.MeshStandardMaterial).clone()
@@ -84,7 +48,7 @@ export function boardCounter() {
 
 // The front chest: its top slopes to the lane under a sliding glass lid. Origin on the floor under the middle of the lid.
 export function slopedChest() {
-  const g = new T.Group(), { skin, alu, black } = finishes()
+  const g = new T.Group(), { skin, alu, black } = finishes(), r = random(68)
   const W = .93, D = .32, high = .6, low = .54, well = .1
   // Ends and walls follow the slope; the floor of the well is closed below them.
   const slope = (z: number) => low + (high - low) * (D / 2 - z) / D
@@ -97,8 +61,14 @@ export function slopedChest() {
   rounded(g, [W - .05, well, .028], [0, low - well / 2, D / 2 - .014], skin, .008)
   rounded(g, [W - .05, high - low + well, .028], [0, (high + low - well) / 2, -D / 2 + .014], skin, .008)
   const liner = new T.MeshStandardMaterial({ color: '#9aa6a6', roughness: .6 })
-  box(g, [0, low - well + .003, 0], [W - .075, .004, D - .06], liner)
-  g.add(iceBars(low - well + .0055))
+  box(g, [0, low - well + .003, 0], [W - .07, .004, D - .06], liner)
+  const wraps = ['#a86a62', '#c2ae78', '#6c8298', '#c4c6c0', '#7a9a86', '#b8929c', '#7a6454']
+    .map(color => new T.MeshStandardMaterial({ color, roughness: .4 }))
+  for (let i = 0; i < 70; i++) {
+    const pack = rounded(g, [.095, .018, .038], [(r() - .5) * (W - .18), low - well + .018 + (i % 3) * .016, (r() - .5) * (D - .13)], wraps[i % 7], .006)
+    pack.rotation.set((r() - .5) * .3, r() * 3, (r() - .5) * .25)
+    box(pack, [0, .0095, 0], [.038, .001, .03], wraps[3])
+  }
   const lid = place(g, new T.Group(), 0, (high + low) / 2 + .006, 0)
   lid.rotation.x = Math.atan((high - low) / D)
   const deep = Math.hypot(D, high - low) + .012
