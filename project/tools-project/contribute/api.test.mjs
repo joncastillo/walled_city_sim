@@ -679,6 +679,38 @@ test('a helper cancels its task and stops: the task waits again and the helper i
   assert.equal((await call('POST', 'claim', { token: other, body: { tools: ['claude'] } })).data.wait, 'paused')
 })
 
+test('Stop ends a named helper run from both idle and active states', async () => {
+  const { call, join } = site(), token = await join('Stop_Run')
+  const claim = session => call('POST', 'claim', { token, body: { session, tools: ['claude'] } })
+  const stop = () => call('POST', 'cancel', { token, body: { stop: true } })
+  const state = async () => (await call('GET', 'queue', { token })).data.helper
+  await claim('idle-run')
+  await call('POST', 'helper', { token, body: { paused: true } })
+  assert.equal((await claim('idle-run')).data.wait, 'paused')
+  assert.equal((await state()).online, true)
+  assert.deepEqual((await stop()).data.tasks, [])
+  assert.equal((await state()).stopping, true)
+  await call('POST', 'helper', { token, body: { paused: false } })
+  assert.equal((await claim('idle-run')).status, 410)
+  assert.equal((await claim('idle-run')).status, 410)
+  assert.deepEqual(await state().then(({ online, stopping, stopped }) => [online, stopping, stopped]), [false, false, true])
+
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Restore a door', brief: 'Words', kind: 'rendering' } })
+  const { data: task } = await claim('active-run')
+  assert.ok(task.id)
+  assert.deepEqual((await stop()).data.tasks, [task.id])
+  const beat = await call('POST', 'alive', { token, body: { session: 'active-run', task: task.id } })
+  assert.deepEqual(beat.data, { stop: true, held: false })
+  await call('POST', 'bye', { token, body: { session: 'active-run' } })
+  assert.equal((await state()).stopped, true)
+
+  assert.equal((await claim('new-run')).data.id, task.id)
+  assert.equal((await claim('idle-run')).status, 410)
+  assert.equal((await claim('active-run')).status, 410)
+  await call('POST', 'bye', { token, body: { session: 'active-run' } })
+  assert.equal((await state()).online, true)
+})
+
 test('the work board is sent with a key and shown to signed-in people only', async () => {
   const { call, join, env } = site(), token = await join('Board_Reader'), shot = 'cd'.repeat(32), jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 3])
   env.BACKUP_KEY = 'tx2-key'

@@ -28,6 +28,8 @@ const PICKS_MOST = 200
 // A helper counts as running when it last spoke this recently. A running helper says so every minute, so one that
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
+// Retain a Stop request for the last named run until a new run starts.
+const STOP_REQUESTED = 2
 // An older helper sends no sign of life. A task in its hands counts as running this long after its last step.
 // A newer helper that fell silent this long was cut off or has stopped, and its tasks go back to the queue. The
 // time lets a person whose computer restarted or lost power start the helper again and keep the task.
@@ -372,8 +374,23 @@ async function wear(request, env, who) {
   return json({ look })
 }
 
+async function endRun(env, who, run) {
+  await env.DB.prepare('update contributors set session_at=null where id=? and session is ?').bind(who.id, run).run()
+}
+
+async function stopRequested(env, who, run) {
+  return run && await env.DB.prepare('select 1 from helper_stop_requests where contributor=? and session=?').bind(who.id, run).first()
+}
+
+async function stoppedClaim(env, who, run) {
+  await endRun(env, who, run)
+  return json({ error: 'Helper stopped from your contributions page. Launch it again to start a new run.' }, 410)
+}
+
 async function claim(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
+  const run = clean(body.session, 40) || null
+  if (await stopRequested(env, who, run)) return stoppedClaim(env, who, run)
   const tools = ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool))
   if (!tools.length) fail(400, 'List the tools you have: claude, codex or both')
   // Tasks held by a helper that was cut off without a goodbye go back to the queue, for this helper or the next.
@@ -385,16 +402,22 @@ async function claim(request, env, who, now) {
   const has = machine(body.hardware)
   // A helper names its run, so the page can show how long this run has lasted and what it gave.
   // One that sends no name starts a new run after an hour of silence.
-  const run = clean(body.session, 40) || null
   const fresh = !who.session_at || (run ? run !== who.session : (who.seen || '') < ago(now, SILENT_MINUTES))
   // ready is every AI the helper found on the computer, also one the page has switched off.
   const ready = AI.filter(tool => (body.ready || body.tools || []).includes(tool))
-  await env.DB.prepare('update contributors set seen=?, ready=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify(ready), JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
+  const readyMachine = { ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40),
+    cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }
+  const started = await env.DB.prepare(`update contributors set seen=?, ready=?, hardware=?, session=?, session_at=?,
+    paused=case when paused=? then 0 else paused end where id=? and not (paused=? and session is ?)
+    and not exists (select 1 from helper_stop_requests where contributor=? and session=?)`)
+    .bind(now, JSON.stringify(ready), JSON.stringify(readyMachine), run, fresh ? now : who.session_at,
+      STOP_REQUESTED, who.id, STOP_REQUESTED, run, who.id, run).run()
+  if (!started.meta.changes) return stoppedClaim(env, who, run)
   // Agents working side by side each claim under their own slot, so each holds its own task.
   const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
   const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
   if (held) return json({ ...held, interactive: (await picked(env, who)).includes(held.id) })
-  if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
+  if (who.paused === 1) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const availableModels = Array.isArray(body.models) ? configuredModels(who).filter(model => body.models.includes(model))
     : [who.use_model || 'sonnet', 'codex']
@@ -404,8 +427,10 @@ async function claim(request, env, who, now) {
   const place = row => mine.includes(row.id) ? mine.indexOf(row.id) : mine.length + (row.id !== wanted)
   const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
   for (const row of able) {
-    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE + ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews')
-      .bind(who.id, until, slot, now, row.id, now).first()
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE +
+      ' and exists (select 1 from contributors where id=? and paused=0 and session is ?)' +
+      ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews')
+      .bind(who.id, until, slot, now, row.id, now, who.id, run).first()
     if (task) {
       const interactive = mine.includes(task.id)
       if (interactive) await clearQuestions(env, task.id, who.id).catch(() => {})
@@ -558,6 +583,7 @@ function hit(sent, now) {
 async function alive(request, env, who, now) {
   // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
   const body = await request.json().catch(() => ({})), told = allowance(body.limits, now), task = clean(body.task, 40)
+  if (await stopRequested(env, who, clean(body.session, 40))) return json({ stop: true, held: false })
   const ready = Array.isArray(body.ready) ? JSON.stringify(AI.filter(tool => body.ready.includes(tool))) : null
   await env.DB.prepare('update contributors set seen=?, limits=?, ready=coalesce(?,ready) where id=?')
     .bind(now, JSON.stringify({ ...read(who.limits), ...told }), ready, who.id).run()
@@ -574,7 +600,13 @@ async function alive(request, env, who, now) {
 
 // A helper that stops shows as stopped at once and keeps its task for the same hour as a lost connection.
 // The Stop button on the page hands it back at once.
-async function bye(env, who, now) {
+async function bye(request, env, who, now) {
+  const body = await request.json().catch(() => ({}))
+  const run = clean(body?.session, 40)
+  if (run) {
+    await endRun(env, who, run)
+    return json({})
+  }
   // Older helpers do not name a session, so their stop still uses the last-seen display cutoff.
   const seen = who.session ? now : ago(now, ONLINE_MINUTES + 1)
   await env.DB.prepare('update contributors set seen=?, session_at=null where id=?').bind(seen, who.id).run()
@@ -793,6 +825,8 @@ async function dashboard(env, who, now) {
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       lost, keeps: lost ? keeps : 0,
+      stopping: who.paused === STOP_REQUESTED && Boolean(who.session_at),
+      stopped: who.paused === STOP_REQUESTED && !who.session_at,
       doing: mine && (online || lost) ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, ...evidence } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
@@ -840,10 +874,10 @@ async function helper(request, env, who) {
   const reserve = RESERVES.includes(body.reserve) ? body.reserve : who.reserve || 0
   const [weekly_cap, weekly_usd] = 'weekly_cap' in body || 'weekly_usd' in body ? budget(body) : [who.weekly_cap, who.weekly_usd]
   const beyond_weekly = typeof body.beyond_weekly === 'boolean' ? +body.beyond_weekly : who.beyond_weekly || 0
-  await env.DB.prepare('update contributors set mode=?, paused=?, use_tools=?, use_model=?, use_models=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')
-    .bind(mode, paused, use_tools ?? null, use_model ?? null, use_models ?? null, reserve, weekly_cap, weekly_usd, who.id).run()
+  await env.DB.prepare('update contributors set mode=?, paused=case when paused=? then paused else ? end, use_tools=?, use_model=?, use_models=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')
+    .bind(mode, STOP_REQUESTED, paused, use_tools ?? null, use_model ?? null, use_models ?? null, reserve, weekly_cap, weekly_usd, who.id).run()
   await env.DB.prepare('update contributors set beyond_weekly=? where id=?').bind(beyond_weekly, who.id).run().catch(missing())
-  return json({ mode, paused: Boolean(paused), ...settings({ use_tools, use_model, use_models, reserve, weekly_cap, weekly_usd, beyond_weekly }) })
+  return json({ mode, paused: who.paused === STOP_REQUESTED || Boolean(paused), ...settings({ use_tools, use_model, use_models, reserve, weekly_cap, weekly_usd, beyond_weekly }) })
 }
 
 // A person may mark a picture on the work board as a bad generation, and take the mark back.
@@ -1200,13 +1234,19 @@ async function release(request, env, who) {
 }
 
 // "Cancel task and stop": the task goes back to the queue unfinished, without counting as a failed try, and the helper
-// is paused so it takes no new task. Only the holder of a task may cancel it. A helper names its task. The button on
-// the person's page names none and cancels every task their helper holds. The helper hears of it with its next sign
-// of life (see alive) and stops its AI.
+// stops. Only the holder may cancel a task. The website stops the named run and returns all its unfinished tasks.
+// A helper requesting cancellation by task ID only pauses itself.
 async function cancelTask(request, env, who, now) {
   const body = await request.json().catch(() => ({})) || {}, task = clean(body.task, 40)
   const stopping = !task && body.stop === true
-  if (stopping) await env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id).run()
+  if (stopping) {
+    await env.DB.batch([
+      env.DB.prepare(`insert into helper_stop_requests(contributor,session)
+        select id,session from contributors where id=? and session is not null on conflict do nothing`).bind(who.id),
+      env.DB.prepare('update contributors set paused=case when session is null then 1 else ? end where id=?')
+        .bind(STOP_REQUESTED, who.id),
+    ])
+  }
   const { results: held } = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where contributor=? and state='claimed' and (?='' or id=?) returning id, slot")
     .bind(who.id, task, task).all()
   if (!held.length) {
@@ -1219,7 +1259,7 @@ async function cancelTask(request, env, who, now) {
     ...held.flatMap(one => [
       env.DB.prepare('insert into cancels(task,contributor,slot,at) values(?,?,?,?)').bind(one.id, who.id, one.slot, now),
       env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,text) values(?,?,'cancel','cancelled',?,?,?)").bind(crypto.randomUUID(), who.id, now, one.id, 'Cancelled by a helper, agent slot ' + one.slot)]),
-    env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id)])
+    env.DB.prepare('update contributors set paused=max(paused,1) where id=?').bind(who.id)])
   return json({ task: held[0].id, tasks: held.map(one => one.id), state: 'open', paused: true, helper: who.name, slot: held[0].slot, at: now })
 }
 
@@ -1534,6 +1574,11 @@ const websiteRoutes = new Map([
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],
   ['POST /api/contribute/cancel', cancelTask],
+  ['POST /api/contribute/claim', claim],
+  ['POST /api/contribute/alive', alive],
+  ['POST /api/contribute/bye', bye],
+  ['POST /api/contribute/helper', helper],
+  ['GET /api/contribute/queue', (_request, env, who, now) => dashboard(env, who, now)],
 ])
 
 // The website can update these contributor actions independently of the game release.
@@ -1619,13 +1664,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST wear') return await wear(request, env, who)
     if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
-    if (route === 'POST alive') return await alive(request, env, who, now)
-    if (route === 'POST bye') return await bye(env, who, now)
-    if (route === 'POST claim') return await claim(request, env, who, now)
     if (route === 'POST choices') return await choices(request, env, who, now)
-    if (route === 'GET queue') return await dashboard(env, who, now)
     if (route === 'POST pick') return await pick(request, env, who, now)
-    if (route === 'POST helper') return await helper(request, env, who)
     if (route === 'POST flag') return await flag(request, env, who, now)
     if (route === 'GET flags') return await flags(env, who)
     if (route === 'POST submit') return await submit(request, env, who, now)

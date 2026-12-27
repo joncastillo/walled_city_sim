@@ -17,6 +17,7 @@ export const limitWords = limit => (limit.kind === 'week' ? 'Weekly limit reache
   new Date(limit.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 export function helperState(helper) {
+  if (helper.stopping) return 'resting'
   if (helper.online && helper.paused) return 'resting'
   if (helper.limit) return 'limit'
   if (helper.lost) return 'lost'
@@ -44,12 +45,13 @@ export function helperArt(helper, size) {
 
 // The header sign also shows when a helper loses its connection or hits a usage limit.
 export function headerSign(holder, helper) {
-  holder.hidden = !helper.online && !helper.lost && !helper.limit
+  holder.hidden = helper.stopped || (!helper.online && !helper.lost && !helper.limit && !helper.stopping)
   if (holder.hidden) return
   // The model the task in hand is for, as the task names it: Sonnet, Astra or Fable.
   const model = helper.doing?.model ? helper.doing.model[0].toUpperCase() + helper.doing.model.slice(1) + ' helper' : 'Helper'
   const state = helperState(helper)
-  const words = state === 'limit' ? limitWords(helper.limit)
+  const words = helper.stopping ? 'Stop requested. Waiting for the helper to exit.'
+    : state === 'limit' ? limitWords(helper.limit)
     : state === 'lost' ? 'Your helper lost its connection. Its task is kept for it for ' + helper.keeps + ' minutes.'
     : state === 'resting' ? 'Your helper is connected and paused'
     : state === 'tapping' ? model + ' at work on: ' + helper.doing.title
