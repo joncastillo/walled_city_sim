@@ -578,6 +578,9 @@ reports it.
   are on time. On 2026-12-27 an iPhone 14 Pro Max walked the street with
   `?room=300`; the page took 1,470 MB, and iOS closes it near 1,600. Another
   walk with all of 293 MB given at once lost its graphics after 19 s.
+- "Safer memory use" in the menu, or `?memory=safer`, keeps half of `readyRoom`
+  and learns nothing from that visit. It applies at once. "Auto memory use" goes
+  back to what the phone had learned.
 - The sharper view goes past twice the page's points, to 2.5 and 3, only while
   nearly every frame is on time (`engine/phone-scale.ts`).
 - Busy spots want more finished pieces than fit. What looks large from where

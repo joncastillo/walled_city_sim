@@ -30,6 +30,7 @@ import { helpCity } from './help-city'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { frameLimit, frameSetting } from '../engine/frame-limit'
+import { memorySetting } from '../engine/device-room'
 import { viewScale } from '../engine/view-scale'
 import { waitingGame } from './waiting'
 import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from '../engine/loading-steps'
@@ -143,6 +144,7 @@ if (scalable) {
 // On a screen faster than 60 a second, frames are limited to about 60. The menu can change that (engine/frame-limit.ts).
 const pace = frameLimit()
 frameSetting(document.querySelector<HTMLSelectElement>('#frames')!, pace)
+if (safe) memorySetting(document.querySelector<HTMLSelectElement>('#memory-use')!)
 // How long the page's script worked on the last frame. Tells the automatic resolution whether pixels are the limit.
 let scriptMs = 0
 

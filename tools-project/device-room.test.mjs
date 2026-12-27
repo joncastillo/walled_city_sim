@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test, { afterEach, beforeEach } from 'node:test'
-import { learnRoom, lessRoom, moreRoom, roomShare } from '../engine/device-room.ts'
+import { chooseMemory, learnRoom, lessRoom, moreRoom, roomShare } from '../engine/device-room.ts'
 
 const near = (share, wanted) => assert.ok(Math.abs(share - wanted) < 1e-9, share + ' is not ' + wanted)
 let store
@@ -8,7 +8,7 @@ beforeEach(() => {
   store = new Map()
   globalThis.localStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }
 })
-afterEach(() => { delete globalThis.localStorage })
+afterEach(() => { chooseMemory(false); delete globalThis.localStorage })
 
 test('the room halves after a closed page, down to half', () => {
   near(roomShare(), 1)
@@ -142,4 +142,29 @@ test('a learned room comes back in steps, quickly but only while frames are on t
   minutes(learn, t, 2.2, 60)
   assert.equal(heard.at(-1), 1)
   near(roomShare(), 1.25 ** 3)
+})
+
+test('the safer choice keeps the smallest room, learns nothing, and can be undone during play', () => {
+  store.set('area-room', '{"share":1.25,"held":1.25,"use":2}')
+  const heard = [], learn = learnRoom(8, share => heard.push(share)), before = store.get('area-room')
+  chooseMemory(true)
+  near(roomShare(), .5)
+  const t = minutes(learn, 0, 12, 16.7)
+  lessRoom()
+  assert.deepEqual(heard, [.5])
+  assert.equal(store.get('area-room'), before)
+  chooseMemory(false)
+  minutes(learn, t, .1, 16.7)
+  assert.deepEqual(heard, [.5, 1])
+  near(roomShare(), 1.25)
+})
+
+test('a larger room that was only being tried is forgotten when the safer choice is made', () => {
+  const heard = [], learn = learnRoom(8, share => heard.push(share)), t = minutes(learn, 0, 1.1, 16.7)
+  chooseMemory(true)
+  minutes(learn, t, .1, 16.7)
+  chooseMemory(false)
+  assert.deepEqual(heard, [1.25, .5])
+  near(roomShare(), 1)
+  assert.equal(JSON.parse(store.get('area-room')).trying, undefined)
 })
