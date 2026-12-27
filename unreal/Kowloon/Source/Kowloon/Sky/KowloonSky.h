@@ -51,7 +51,7 @@ public:
 	float DayExposure = -.5f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float NightExposure = -2.f;
+	float NightExposure = -2.3f;
 
 private:
 	void SetRain(const FChunkList& List);
