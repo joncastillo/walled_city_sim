@@ -92,25 +92,70 @@ function movePanel(next) {
 
 // ---- The owner's notes. A closed note can be restored and comes back when its words change.
 const closedNotes = new Set(NOTES.filter(note => kept.get('closed.' + note.id) === sign(note)).map(note => note.id))
-const expandedNotes = new Set()
+const readingUnread = new Set()
+const noteCards = new Map()
 const notes = make('div', 'grid gap-3')
+const noNotes = make('p', 'mt-2 text-sm text-muted')
+const noteFilters = make('div', 'mb-3 grid grid-cols-2 gap-2')
+noteFilters.setAttribute('role', 'group')
+noteFilters.setAttribute('aria-label', 'Filter news and messages')
+let noteView = NOTES.some(unread) ? 'unread' : 'read'
+const unreadFilter = filterNotes('unread')
+const readFilter = filterNotes('read')
+noteFilters.append(unreadFilter, readFilter)
 const restoreNotes = Object.assign(make('button', 'ghost mb-2 min-h-9 text-sm', 'Restore deleted items'), { type: 'button' })
 
+function filterNotes(view) {
+  return Object.assign(make('button', 'ghost min-h-9 px-2 text-sm aria-pressed:border-amber aria-pressed:bg-ink'), {
+    type: 'button',
+    onclick: () => crossfade(() => {
+      if (view !== noteView) readingUnread.clear()
+      noteView = view
+      drawNotes()
+    }),
+  })
+}
+
 function drawNotes() {
-  notes.replaceChildren(...NOTES.filter(note => !closedNotes.has(note.id)).map(noteCard))
-  notes.hidden = !notes.childElementCount
+  let unreadCount = 0, readCount = 0, visibleCount = 0
+  for (const note of NOTES) {
+    if (!noteCards.has(note.id)) {
+      const card = noteCard(note)
+      noteCards.set(note.id, card)
+      notes.append(card)
+    }
+    const card = noteCards.get(note.id)
+    const isUnread = unread(note)
+    const deleted = closedNotes.has(note.id)
+    if (!deleted) {
+      if (isUnread) unreadCount++
+      else readCount++
+    }
+    // A note opened from Unread stays visible until the reader finishes and collapses it.
+    card.hidden = deleted || (noteView === 'read' ? isUnread : !isUnread && !readingUnread.has(note.id))
+    if (!card.hidden) visibleCount++
+  }
+  unreadFilter.textContent = 'Unread (' + count(unreadCount) + ')'
+  readFilter.textContent = 'Read (' + count(readCount) + ')'
+  unreadFilter.setAttribute('aria-pressed', String(noteView === 'unread'))
+  readFilter.setAttribute('aria-pressed', String(noteView === 'read'))
+  notes.hidden = !visibleCount
+  noNotes.hidden = Boolean(visibleCount)
+  noNotes.textContent = noteView === 'unread' ? 'No unread items.' : 'No read items yet.'
   restoreNotes.hidden = !closedNotes.size
 }
 
 restoreNotes.onclick = () => crossfade(() => {
+  const restored = NOTES.filter(note => closedNotes.has(note.id))
   for (const id of closedNotes) kept.set('closed.' + id, '')
   closedNotes.clear()
+  noteView = restored.some(unread) ? 'unread' : 'read'
   drawNotes()
   marks()
-  notes.querySelector('h2 button')?.focus()
+  notes.querySelector('article:not([hidden]) h3 button')?.focus()
 })
 
-function disclosure(heading, title, body, changed) {
+function disclosure(heading, title, body, changed, settled) {
   const button = make('button', 'flex min-h-8 w-full items-center justify-between gap-2 text-left', title)
   const arrow = art('<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>')
   button.append(arrow)
@@ -140,6 +185,7 @@ function disclosure(heading, title, body, changed) {
     if (!body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setOpen(next)
       changed(next)
+      settled?.(next)
       return
     }
     body.hidden = false
@@ -153,6 +199,7 @@ function disclosure(heading, title, body, changed) {
       setOpen(next)
       slide = null
       animation.cancel()
+      settled?.(next)
     }
     changed(next)
   }
@@ -167,23 +214,28 @@ function noteCard(note) {
   marker.hidden = !unread(note)
   words.id = 'side-note-' + note.id
   words.innerHTML = note.words
-  const heading = make('h2', 'eyebrow min-w-0 flex-1')
+  const heading = make('h3', 'eyebrow min-w-0 flex-1')
   const setOpen = disclosure(heading, note.title, words, expanded => {
     if (expanded) {
-      expandedNotes.add(note.id)
+      if (noteView === 'unread' && unread(note)) readingUnread.add(note.id)
       kept.set('shown.' + note.id, sign(note))
       marker.hidden = true
-    } else expandedNotes.delete(note.id)
+      drawNotes()
+    }
     marks()
+  }, expanded => {
+    if (expanded) return
+    const focused = box.contains(document.activeElement)
+    readingUnread.delete(note.id)
+    drawNotes()
+    if (focused && box.hidden) (noteView === 'read' ? readFilter : unreadFilter).focus({ preventScroll: true })
   })
-  setOpen(expandedNotes.has(note.id))
   Object.assign(close, { type: 'button', ariaLabel: 'Delete ' + note.title + ' from your panel', onclick: () => crossfade(() => {
     kept.set('closed.' + note.id, sign(note))
     closedNotes.add(note.id)
-    expandedNotes.delete(note.id)
-    box.remove()
-    notes.hidden = !notes.childElementCount
-    restoreNotes.hidden = false
+    readingUnread.delete(note.id)
+    setOpen(false)
+    drawNotes()
     restoreNotes.focus()
     marks()
   }) })
@@ -384,7 +436,7 @@ const headerNews = document.querySelector('[data-header-news]')
 headerNews?.append(tab)
 document.body.append(backdrop, panel)
 const news = part('news', 'News and Messages')
-news.body.append(restoreNotes, notes)
+news.body.append(noteFilters, restoreNotes, noNotes, notes)
 const work = workPart(), chat = chatPart()
 show(open)
 setInterval(work.refresh, WORK_MS)
