@@ -164,9 +164,9 @@ export async function explore(
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
   // A strong phone gets the rest of its room during play (learnRoom).
-  const budget = ready ? desktopReady ? 512 : readyRoom : phoneRoom
-  const usual = budget * Math.min(1, roomShare())
-  const room = byArea ? Number(params.get('room')) || usual : Infinity
+  const desktopRoom = tier === 'high' ? 2048 : 1536
+  const startupRoom = ready && desktopReady ? desktopRoom / 2 : (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
+  const room = byArea ? Number(params.get('room')) || startupRoom : Infinity
   const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
     { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }, room)
   const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
@@ -234,6 +234,7 @@ export async function explore(
     if (lightGraphics) for (const area of worldAreas) if (area.building) await buildArea(area)
   }
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
+    arrivalRest: ready && desktopReady ? 400 : undefined,
     soon: ready ? areas => ready.comeSoon(areas as ReadyArea[]) : undefined, drop(area) {
     const root = roots.get(area.id)
     roots.delete(area.id)
@@ -375,10 +376,15 @@ export async function explore(
     ground = floorBehind = pos.y
   })
   const looks = new T.Vector3()
+  let extendStreet = !!ready && desktopReady && !params.has('room')
   return (time: number, dt: number) => {
     if (objects.photoOpen) return
     camera.getWorldDirection(looks)
     const flat = Math.hypot(looks.x, looks.z) || 1, at = { x: pos.x, y: pos.y, z: pos.z, faceX: looks.x / flat, faceZ: looks.z / flat }
+    if (extendStreet && time > 0) {
+      ahead.resize(desktopRoom)
+      extendStreet = false
+    }
     ahead.update(at, performance.now())
     learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => {

@@ -83,7 +83,8 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
   return {
     mesh,
     // 'away' says how far she is from where a piece comes into view, and 'visible' whether that piece itself is drawn.
-    update(time: number, away: (piece: number) => number, near: number, visible: (piece: number) => boolean) {
+    update(time: number, away: (piece: number) => number, near: number, visible: (piece: number) => boolean,
+      priority?: (piece: number) => number) {
       if (time < next) return
       next = time + 300
       const list: { piece: number, far: number }[] = []
@@ -92,7 +93,7 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
         if (far > near + beyond) continue
         if (!visible(piece)) standing.delete(piece)
         else if (!standing.has(piece)) standing.set(piece, time)
-        if (time - (standing.get(piece) ?? time) < fades) list.push({ piece, far })
+        if (time - (standing.get(piece) ?? time) < fades) list.push({ piece, far: priority?.(piece) ?? far })
       }
       const pick = list.sort((a, b) => a.far - b.far).map(one => one.piece), key = [...pick].sort((a, b) => a - b).map(piece => standing.has(piece) ? piece + '+' : piece).join()
       if (key === shown) return

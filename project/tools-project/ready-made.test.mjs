@@ -14,7 +14,7 @@ const { reachable } = await load('spots'), { pack } = await load('pack'), { forg
 const { leaveShaders, limitShaders } = await server.ssrLoadModule('../engine/old-shaders.ts')
 const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
-const { readyWorld } = await load('index')
+const { readyWorld, streetAhead } = await load('index')
 const { spatialGroups } = await load('pieces')
 
 test('desktop tiers select their own finished street and reject a phone manifest', async t => {
@@ -31,9 +31,20 @@ test('desktop tiers select their own finished street and reject a phone manifest
   assert.ok(await readyWorld('low'))
   const mid = await readyWorld('mid')
   assert.equal(mid.areas[0].away(1, 1, 0), 0)
-  assert.ok(mid.areas[0].away(50, 1, 0) > mid.areas[0].near)
+  assert.ok(mid.areas[0].away(50, 1, 0) < mid.areas[0].near)
+  assert.ok(mid.areas[0].away(80, 1, 0) > mid.areas[0].near)
   assert.equal(await readyWorld('high'), null)
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
+})
+
+test('desktop streaming gives the street ahead priority over nearby rooms beside or behind the player', () => {
+  const view = { x: 0, z: 0, y: 0, faceX: 0, faceZ: -1 }
+  const street = [-1, 0, -20, 1, 3, -15]
+  const sideRoom = [5, 0, -2, 8, 3, 2]
+  const behind = [-1, 0, 5, 1, 3, 8]
+  assert.ok(streetAhead(street, view) < streetAhead(sideRoom, view))
+  assert.ok(streetAhead(street, view) < streetAhead(behind, view))
+  assert.ok(streetAhead(behind, { ...view, faceZ: 1 }) < streetAhead(street, { ...view, faceZ: 1 }))
 })
 
 test('a wall is cut into parts that hold every triangle once', () => {

@@ -62,6 +62,7 @@ function prepare() {
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
 // camera follows up to 2 m behind.
 const soon = 4
+const desktopReach = 60
 // People at work come at this distance, as they stand still beyond it in any case. The nearest half of the way counts as
 // no distance, so that they come before scenery where there is not room for all.
 const inCompany = 15, beside = 8
@@ -84,6 +85,21 @@ export function looksSmall(box: number[], at: Spot) {
   return waits * Math.max(0, 1 - Math.hypot(x1 - x0, y1 - y0, z1 - z0) / Math.max(.01, far) / large)
 }
 
+// Desktop chunks have no baked visibility list. The view down the street needs priority over rooms to either side.
+export function streetAhead([x0, y0, z0, x1, y1, z1]: number[], { x, z, y = 0, faceX = 0, faceZ = 0 }: Spot) {
+  const dx = (x0 + x1) / 2 - x, dz = (z0 + z1) / 2 - z
+  const halfX = (x1 - x0) / 2, halfZ = (z1 - z0) / 2
+  const along = dx * faceX + dz * faceZ, across = dx * faceZ - dz * faceX
+  const depth = halfX * Math.abs(faceX) + halfZ * Math.abs(faceZ)
+  const width = halfX * Math.abs(faceZ) + halfZ * Math.abs(faceX)
+  return Math.hypot(
+    .45 * Math.max(along - depth, 0),
+    1.5 * Math.max(-along - depth, 0),
+    2 * Math.max(Math.abs(across) - width - .6, 0),
+    Math.max(y0 - y - 2.2, y - .15 - y1, 0),
+  )
+}
+
 // For a finished piece that has just been put in the scene. Nothing works out its place again, and sight lines find it
 // in a tree of still things (engine/pick-index.ts).
 export function neverMoves(root: T.Object3D) {
@@ -104,7 +120,7 @@ export async function readyWorld(tier: Tier = 'low') {
     ...textures.map(file => ({ address: folder + file }))]
   const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.(?:bin|png)$')
   void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
-  const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : 22
+  const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : desktopReach
   // ?simple=off goes back to the boxes, to compare.
   const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
@@ -118,6 +134,7 @@ export async function readyWorld(tier: Tier = 'low') {
     inView[i] = ({ x, z, y = 0 }) => distance(x, z, y)
     return { id: 'piece-' + i, name: 'the street', file, mb, near, spare: true,
       behind: at => behind(box, at), small: at => looksSmall(box, at),
+      ...(tier !== 'low' && { priority: (at: Spot) => at.faceX || at.faceZ ? streetAhead(box, at) : toBox(box, at) }),
       away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
     function distance(x: number, z: number, y: number) {
       if (tier !== 'low') return toBox(box, { x, z, y })
@@ -140,7 +157,8 @@ export async function readyWorld(tier: Tier = 'low') {
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
-      rough?.update(time, i => inView[i](at), near, i => visible(areas[i].id))
+      rough?.update(time, i => inView[i](at), near, i => visible(areas[i].id),
+        tier === 'low' ? undefined : i => areas[i].priority!(at))
     },
     // What the game looks for by name before play begins.
     first: async () => [await piece(lamps), await piece(kept), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],

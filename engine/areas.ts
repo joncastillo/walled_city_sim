@@ -21,13 +21,16 @@ export type Area = {
   behind?(at: Spot): boolean
   // How many metres farther it counts because it looks small from there. What fills her view comes first.
   small?(at: Spot): number
+  // Optional order for geometry that is grouped by position instead of visibility.
+  priority?(at: Spot): number
 }
 // 'faceX, faceZ' is the way she looks, one metre long.
 export type Spot = { x: number, z: number, y?: number, faceX?: number, faceZ?: number }
 export const awayFrom = (area: Area, at: Spot) => area.away(at.x, at.z, at.y ?? 0)
 // How soon she will see it, as a distance: what is behind her counts as this many metres farther.
 const turning = 3
-const until = (area: Area, at: Spot) => awayFrom(area, at) + (area.behind?.(at) ? turning : 0) + (area.small?.(at) ?? 0)
+const until = (area: Area, at: Spot) => area.priority?.(at) ??
+  (awayFrom(area, at) + (area.behind?.(at) ? turning : 0) + (area.small?.(at) ?? 0))
 
 // Megabytes of shapes under a root.
 export function weigh(root: Object3D) {
@@ -77,10 +80,10 @@ const clearly = 1.7, between = 600
 const least = .15, inSight = 1
 // Milliseconds between two frames, on the whole, that leave time for more than what is needed.
 const easy = 36
-export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000 }: {
+export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000, arrivalRest = rest }: {
   now: readonly A[], later: readonly A[], left: number, room: number,
   build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void,
-  soon?: (areas: A[]) => void, pause?: number,
+  soon?: (areas: A[]) => void, pause?: number, arrivalRest?: number,
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>()
   let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
@@ -160,7 +163,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       if (rested < 0) rested = time
       const [next] = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at)
       // One that cannot fit is still built when the player is about to step into it.
-      if (next && time - rested < rest && awayFrom(next, at) > 4) return
+      if (next && time - rested < arrivalRest && awayFrom(next, at) > 4) return
       if (next && (makeRoom(next, at, time) || awayFrom(next, at) < 2 && !next.spare)) return start(next)
       // A smaller one may still fit.
       const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at)[0]
