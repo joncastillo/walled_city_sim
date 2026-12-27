@@ -30,6 +30,8 @@ hand to look right or to fit a phone, the build is wrong: fix the step.
    - makes the smaller pictures and models for Mid and Low
      (`tools-project/street_tiers.py`, `texture_previews.py`);
    - packs the 3D models for download (`tools/pack-models.ts`);
+   - writes the last Chinese and other special letters in the code as `\u` codes
+     (`tools/plain-code.ts`), as one of them doubles a file's size in memory;
    - puts the street's code in a file of its own;
    - gives each file a name made from its contents, so that a return visit
      fetches only what changed;
