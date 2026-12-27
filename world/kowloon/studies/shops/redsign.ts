@@ -6,11 +6,10 @@ import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
 import { paintedPanel } from './redsign-panel'
 import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
-import { sootedRender, landingWall, stairFlight, stairHead, wallBox, wallUV, lampSpill } from './redsign-wall'
+import { sootedRender, landingWall, stairFlight, stairHead, wallBox, wallUV } from './redsign-wall'
 import { storeGoods } from './redsign-store'
 import { storeExtras, nextFront, shopLintel, sideRack } from './redsign-goods'
 import { pierFittings } from './redsign-pier'
-import { looseCorner } from './redsign-posters'
 import { callBox } from '../../../../components/props/call-box'
 import { concreteFloor } from '../../../../materials/concrete'
 
@@ -56,7 +55,7 @@ export function redSign(): Shop {
   place(g, new T.Mesh(flank, sootedRender(2)), 0, 0, -.056)
   // The back wall reaches the right-hand wall, so no slot shows past the steps.
   wallBox(g, [-1.46, .66, -1.66], [1.54, 1.32, .08], sootedRender(3))
-  wallBox(g, [-1.46, 2.0, -1.66], [1.54, 1.36, .08], lampSpill(3, .8))
+  wallBox(g, [-1.46, 2.0, -1.66], [1.54, 1.36, .08], sootedRender(3))
   // The lamp-lit wall of the photograph is the flight's left side: it is what a walker sees up the stair.
   place(g, landingWall(1.66, 2.6), -2.228, 1.32, -.8, Math.PI / 2)
   wallBox(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], sootedRender(4))
@@ -66,15 +65,8 @@ export function redSign(): Shop {
   for (const [lift, radius, colour] of [[0, .0055, '#24211b'], [.045, .0035, '#5a5244']] as const) {
     const run = [-.04, -.3, -.56, -.83, -1.1, -1.36, -1.6]
     wire(g, run.flatMap((z, i): [number, number, number][] => i ? [[-2.214, slope((z + run[i - 1]) / 2) + lift - .03 - .022 * Math.sin(i * 2.7 + lift * 40), (z + run[i - 1]) / 2], [-2.216, slope(z) + lift, z]] : [[-2.216, slope(z) + lift, z]]), radius, colour)
-    // Thin galvanised saddles bent over each lead and nailed at both feet.
-    for (const z of run.slice(1, -1)) {
-      const y = slope(z) + lift, t = radius + .002
-      wire(g, [[-2.224, y - t - .004, z], [-2.216, y - t, z], [-2.216 + t, y, z], [-2.216, y + t, z], [-2.224, y + t + .004, z]], .0018, '#6d6a60')
-    }
+    for (const z of run.slice(1, -1)) box(g, [-2.214, slope(z) + lift, z], [.022, .028, .016], '#57534a')
   }
-  // Corners of the scraped bills still lifting, on a sheet of the same plane as the blue wall.
-  const loose = place(g, new T.Group(), -2.228, 0, 0, Math.PI / 2)
-  for (const [z, y, seed] of [[-.34, 1.7, 2931], [-.66, 2.04, 2932], [-.9, 2.12, 2933], [-1.15, 2.32, 2934], [-.27, 1.52, 2935]]) looseCorner(loose, -z, y, seed)
   // The box they come out of, by the mouth of the stair.
   const boxY = slope(-.04) + .025, case_ = plaster('#8a8678', 95, 2.4)
   box(g, [-2.208, boxY, -.03], [.034, .12, .085], case_)
@@ -104,7 +96,7 @@ export function redSign(): Shop {
   panel.rotation.z = .015
   signPlinth(g)
   // The bent conduit and hood of the stair lamp.
-  wire(g, [[-1.66, 2.69, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .011, '#23211c')
+  wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
   place(g, callBox('5138', .27, .3, .5), -.135, 1.585, .004)
   pierFittings(g)
