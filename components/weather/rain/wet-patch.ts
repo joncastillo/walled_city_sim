@@ -3,6 +3,7 @@ import { patina } from '../../../materials/patina'
 
 export function wetPatch(scene: T.Object3D, x: number, z: number, width: number, depth: number, pool: boolean) {
   const material = new T.ShaderMaterial({
+    name: 'Rain wet ground',
     transparent: true, depthWrite: false,
     uniforms: { grain: {value: patina}, wet: {value: 0}, pool: {value: pool} },
     vertexShader: `
@@ -33,6 +34,7 @@ export function wetPatch(scene: T.Object3D, x: number, z: number, width: number,
         #include <colorspace_fragment>
       }`,
   })
+  material.userData.nativeWetPatch = true
   const patch = new T.Mesh(new T.PlaneGeometry(width + (pool ? .53 : 0), depth + (pool ? .14 : 0)), material)
   patch.rotation.x = -Math.PI/2
   patch.position.set(x,.005,z)

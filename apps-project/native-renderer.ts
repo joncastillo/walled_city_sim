@@ -3,6 +3,7 @@ import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type NodeMaterial 
 import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
 import { nativeMaterial } from './native-materials'
 import { nativeClouds } from './native-clouds'
+import { nativeWetPatch } from './native-wet-patch'
 import { webgpuVertices } from '../engine/webgpu-vertices'
 import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
 
@@ -25,6 +26,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
   const convert = gpu.library.fromMaterial.bind(gpu.library)
   gpu.library.fromMaterial = material => {
     if (material.userData.nativeClouds) return nativeClouds(material as ShaderMaterial)
+    if (material.userData.nativeWetPatch) return nativeWetPatch(material as ShaderMaterial)
     const node = convert(material) as NodeMaterial | null
     const baked = material as MeshStandardMaterial
     if (!node) return node
@@ -48,7 +50,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
   }
   const omitted = new Set<Material>()
   const alignVertices = webgpuVertices()
-  const supported = (material: Material) => material.userData.nativeClouds ||
+  const supported = (material: Material) => material.userData.nativeClouds || material.userData.nativeWetPatch ||
     ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
   gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Parameters<typeof gpu.renderObject>[7], pass?: string | null) => {
     // GLSL materials can have WebGL-only callbacks, including reflector passes.
@@ -103,7 +105,7 @@ export function materialCoverage(scene: Scene) {
     if ((material as MeshStandardMaterial).lightMap) baked++
     if ('isShaderMaterial' in material) {
       glsl++
-      if (!material.userData.nativeClouds) count(material.name || material.type)
+      if (!material.userData.nativeClouds && !material.userData.nativeWetPatch) count(material.name || material.type)
       continue
     }
     if (material.onBeforeCompile === stockHook) continue
