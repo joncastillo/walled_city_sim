@@ -5,7 +5,6 @@ import { DatabaseSync } from 'node:sqlite'
 import { contribute } from './api.js'
 import siteWorker from '../site-worker.js'
 import { periods, weekStart } from './periods.js'
-import { AVATAR_RATE_START } from './shop.js'
 
 // The same calls the service makes on Cloudflare, backed by a local database.
 function d1(db) {
@@ -430,10 +429,10 @@ test('a stopped helper keeps its task for an hour and detects reassignment on re
   assert.deepEqual(reply.data, { held: false, reason: 'reassigned' })
   const form = () => fields({ task: reassigned.id, tokens: 123, model: 'sonnet', link: pr })
   assert.equal((await call('POST', 'submit', { token, at: later(68), form: form() })).status, 404)
-  assert.equal((await call('GET', 'me', { token, at: later(68) })).data.earned_tokens.left, 50000)
-  assert.equal((await call('GET', 'me', { token: next, at: later(68) })).data.earned_tokens.left, 50000)
+  assert.equal((await call('GET', 'me', { token, at: later(68) })).data.earned_tokens.left, 50)
+  assert.equal((await call('GET', 'me', { token: next, at: later(68) })).data.earned_tokens.left, 50)
   assert.equal((await call('POST', 'submit', { token: next, at: later(69), form: form() })).status, 201)
-  assert.equal((await call('GET', 'me', { token: next, at: later(69) })).data.earned_tokens.left, 50123)
+  assert.equal((await call('GET', 'me', { token: next, at: later(69) })).data.earned_tokens.left, 50)
   // An older helper names no run and sends no sign of life. A task in its hands counts as running for ten minutes
   // after its last step, not for as long as it is held.
   const old = await join('Old_Copy')
@@ -674,6 +673,10 @@ test('a helper cancels its task and stops: the task waits again and the helper i
   assert.deepEqual((await call('POST', 'alive', { token: other, body: { task: next.id } })).data, { held: false })
   assert.deepEqual((await call('POST', 'alive', { token: other, body: {} })).data, {})
   assert.equal((await call('POST', 'cancel', { token: other, body: {} })).status, 404)
+  await call('POST', 'helper', { token: other, body: { paused: false } })
+  const stopped = (await call('POST', 'cancel', { token: other, body: { stop: true } })).data
+  assert.deepEqual([stopped.tasks, stopped.paused], [[], true])
+  assert.equal((await call('POST', 'claim', { token: other, body: { tools: ['claude'] } })).data.wait, 'paused')
 })
 
 test('the work board is sent with a key and shown to signed-in people only', async () => {
@@ -1010,7 +1013,7 @@ test('completed attempts retain evidence, scores and credit after a submission r
   const [result] = data.work
   assert.deepEqual([result.previous, result.before_score, result.result_score, result.no_update], ['/before.jpg', 50, 53.6, true])
   assert.match(result.current, /^[0-9a-f]{32}\.png$/)
-  assert.equal(data.earned_tokens.left, 50120)
+  assert.equal(data.earned_tokens.left, 50)
   assert.equal((await call('GET', 'file/' + result.current, { token })).status, 200)
   assert.equal((await call('GET', 'file/' + result.current)).status, 401)
 })
@@ -1063,31 +1066,27 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
   assert.equal((await buy('face:f202')).data.left, 0)
   assert.equal((await buy('colour:#55c7ae')).status, 402)
   assert.equal((await set({ face: 'f7', colour: '#ffb347', background: 'courtyard' })).status, 200)
-  for (const [model, tokens] of [['claude-sonnet-4-6', 10000], ['claude-fable-5-2', 20001], ['gpt-6.3-astra', 30000]]) {
-    await call('POST', 'tasks', { token: 'owner-key', body: { title: model, brief: 'Work' } })
-    const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude', 'codex'] } })
-    await call('POST', 'submit', { token, form: fields({ task: task.id, model, tokens, outcome: 'no-update' }) })
-  }
-  assert.equal((await call('GET', 'me', { token })).data.earned_tokens.left, 85001.5)
-  assert.equal((await buy('face:f201')).data.left, 35001.5)
-  assert.equal((await buy('face:f201')).data.left, 35001.5)
-  assert.equal((await buy('colour:#55c7ae')).data.left, 10001.5)
-  assert.equal((await set({ face: 'f201', colour: '#55c7ae' })).status, 200)
-  assert.equal((await set({ background: 'lantern-loop' })).status, 403)
-  const at = AVATAR_RATE_START
-  async function newContribution(model, tokens) {
+  async function contribution(model, tokens, at) {
     await call('POST', 'tasks', { token: 'owner-key', at, body: { title: model, brief: 'Work' } })
     const { data: task } = await call('POST', 'claim', { token, at, body: { tools: ['claude', 'codex'] } })
     await call('POST', 'submit', { token, at, form: fields({ task: task.id, model, tokens, outcome: 'no-update' }) })
   }
-  await newContribution('claude-sonnet-4-6', 100000)
-  await newContribution('gpt-6.3-astra', 30000)
+  await contribution('claude-sonnet-4-6', 200000)
+  await contribution('claude-fable-5-2', 200001)
+  await contribution('gpt-6.3-astra', 400000)
+  assert.equal((await call('GET', 'me', { token })).data.earned_tokens.left, 55)
+  assert.equal((await buy('face:f201')).data.left, 5)
+  assert.equal((await buy('face:f201')).data.left, 5)
+  assert.equal((await set({ face: 'f201' })).status, 200)
+  assert.equal((await set({ background: 'lantern-loop' })).status, 403)
+  const at = '2026-12-28T00:00:00.000Z'
+  await contribution('claude-sonnet-4-6', 200000, at)
+  await contribution('gpt-6.3-astra', 180000, at)
   const balance = (await call('GET', 'me', { token, at })).data.earned_tokens
-  assert.equal(balance.left, 24501.5)
-  assert.equal(balance.rate_since, at)
+  assert.equal(balance.left, 28)
   assert.equal((await buy('colour:#ffa193')).status, 402)
-  await newContribution('claude-fable-5-2', 3330)
-  assert.equal((await buy('colour:#ffa193')).data.left, 1)
+  await contribution('claude-fable-5-2', 20000, at)
+  assert.equal((await buy('colour:#ffa193')).data.left, 0)
 })
 
 test('existing contributors can redeem one entry-level avatar through the website signup grant', async () => {
@@ -1097,14 +1096,14 @@ test('existing contributors can redeem one entry-level avatar through the websit
   assert.equal(signup.status, 201)
   const cookie = signup.cookie
   const details = await call('GET', 'mine?summary=1', { cookie, at })
-  assert.equal(details.data.earned_tokens.left, 50000)
-  assert.equal(details.data.earned_tokens.welcome, 50000)
+  assert.equal(details.data.earned_tokens.left, 50)
+  assert.equal(details.data.earned_tokens.welcome, 50)
   assert.equal('work' in details.data, false)
   assert.ok(details.data.sums)
   const read = await siteWorker.fetch(new Request('https://x/api/contribute/me', { headers: { cookie } }), { DB: env.DB, ACCOUNTS: env.ACCOUNTS })
   assert.equal(read.status, 200)
   assert.equal(read.headers.get('cache-control'), 'no-store')
-  assert.equal((await read.json()).earned_tokens.left, 50000)
+  assert.equal((await read.json()).earned_tokens.left, 50)
   const bought = await siteWorker.fetch(new Request('https://x/api/contribute/buy', {
     method: 'POST', headers: { cookie, origin: 'https://x', 'content-type': 'application/json' },
     body: JSON.stringify({ item: 'face:f201' }),

@@ -167,7 +167,7 @@ async function changeFromHeader(path, body) {
 export function showHeaderHelper(helper, change = changeFromHeader) {
   headerSign(sign, helper)
   drawMeters(helper)
-  pauseLabel.textContent = bindHelperControls(helper, controls, pause, cancel, change, { showIdleStop: true })
+  pauseLabel.textContent = bindHelperControls(helper, controls, pause, cancel, change, { iconOnly: true })
   pause.toggleAttribute('data-paused', Boolean(helper.paused))
 }
 

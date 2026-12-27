@@ -132,9 +132,13 @@ The activity shows the before and result images with scores where recorded.
 
 Open **Redeem Contributor Tokens** beside Settings to preview and select an avatar, speech
 colour or profile background. Signup shows the free choices. Premium items
-use Contributor Tokens and remain in your collection after redemption. From 28 December 2026 (UTC),
-each 10 contributed tokens earn one coupon, or 1.5 with Fable or Astra. Earlier contributions keep their original rate.
-Each signed-up contributor gets a one-time credit of 50,000 tokens, enough for one entry-level premium avatar. Existing accounts receive the same credit. Rented worker keys do not receive sign-up credit.
+use Contributor Tokens and remain in your collection after redemption. Every
+20,000 contributed API tokens earn one Contributor Token. Claude Fable and
+GPT Astra contributions earn 50 percent more. The same rate applies to all
+past and future contributions, and fractions accumulate toward whole tokens.
+Each signed-up contributor gets a one-time credit of 50 Contributor Tokens,
+enough for one entry-level premium avatar. Rented worker keys do not receive
+sign-up credit.
 The premium stills use P-H3-Image, guided by the project's night WebGL
 capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
 at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.

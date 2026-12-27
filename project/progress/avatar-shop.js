@@ -1,7 +1,7 @@
 import { $, count, make, post } from './contributor.js'
 import { FACES, portrait } from './portrait.js'
 import { readLook } from './avatar.js'
-import { avatarItems, backgrounds } from '../tools-project/contribute/shop.js'
+import { API_TOKENS_PER_CONTRIBUTOR_TOKEN, avatarItems, backgrounds } from '../tools-project/contribute/shop.js'
 
 const nameOf = seed => /^f\d+$/.test(seed) ? 'Portrait ' + seed.slice(1) : seed[0].toUpperCase() + seed.slice(1)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -37,10 +37,8 @@ export function drawShop(data, freeOnly, saved) {
   $('shop-balance').hidden = freeOnly
   $('shop-balance').textContent = data.earned_tokens ? count(balance.left) + ' Contributor Tokens available' : 'Token balance unavailable'
   $('shop-rates').hidden = freeOnly || !data.earned_tokens
-  const start = balance.rate_since && new Date(balance.rate_since).toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
-  $('shop-rates').textContent = start
-    ? 'From ' + start + ' (UTC), 10 contributed tokens earn 1 coupon, or 1.5 with Fable or Astra. Earlier coupons keep their value.'
-    : 'Each contributed token earns 1 coupon, or 1.5 with Fable or Astra.'
+  $('shop-rates').textContent = count(API_TOKENS_PER_CONTRIBUTOR_TOKEN) +
+    ' contributed API tokens earn 1 Contributor Token. Fable and Astra earn 50% more. Fractions accumulate until you earn a whole token.'
   $('shop-upload').hidden = freeOnly
   $('shop-title').textContent = freeOnly ? 'Choose your look' : 'Avatar shop'
 

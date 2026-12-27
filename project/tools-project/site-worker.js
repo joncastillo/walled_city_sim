@@ -1,4 +1,4 @@
-import { contributorShop } from './contribute/api.js'
+import { websiteContributor } from './contribute/api.js'
 
 async function videoResponse(request, response, assets) {
   if (response.status !== 200 || !response.body) return response
@@ -54,8 +54,8 @@ async function videoResponse(request, response, assets) {
 
 export default {
   async fetch(request, env) {
-    const shop = await contributorShop(request, env)
-    if (shop) return shop
+    const contributor = await websiteContributor(request, env)
+    if (contributor) return contributor
     const url = new URL(request.url)
     const welcome = url.pathname === '/' && !url.search
     const log = url.pathname === '/development_log'

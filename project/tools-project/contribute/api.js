@@ -1,7 +1,7 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs-project/contributors.md.
 import { periods, periodOf, weekStart } from './periods.js'
-import { AVATAR_RATE_START, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
+import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
 import { accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
@@ -332,16 +332,16 @@ async function avatarPurse(env, who) {
     env.DB.prepare("select (" + AVATAR_EARNED + ") n").bind(who.id).first(),
     env.DB.prepare('select item,price from owned where contributor=? and ' + AVATAR_OWNED).bind(who.id).all(),
   ])
-  const spent = owned.results.reduce((sum, item) => sum + item.price, 0)
+  const spent = owned.results.reduce((sum, item) => sum + item.price, 0) / AVATAR_PRICE_UNIT
   const welcome = welcomeTokens(who), total = earned.n + welcome
-  return { earned: total, spent, left: total - spent, welcome, owned: owned.results.map(item => item.item), rate_since: AVATAR_RATE_START }
+  return { earned: total, spent, left: Math.max(0, total - spent), welcome, owned: owned.results.map(item => item.item) }
 }
 
 async function buyAvatar(env, who, now, name, item) {
   const done = await env.DB.prepare(`insert into owned(contributor,item,price,at)
     select ?,?,?,? where (${AVATAR_EARNED}) + ? -
-    coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) >= ?
-    on conflict(contributor,item) do nothing`).bind(who.id, name, item.price, now, who.id, welcomeTokens(who), who.id, item.price).run()
+    coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) / ${AVATAR_PRICE_UNIT}.0 >= ?
+    on conflict(contributor,item) do nothing`).bind(who.id, name, item.price * AVATAR_PRICE_UNIT, now, who.id, welcomeTokens(who), who.id, item.price).run()
   const balance = await avatarPurse(env, who)
   if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Contributor Tokens yet')
   return json(balance, 201)
@@ -1204,10 +1204,15 @@ async function release(request, env, who) {
 // the person's page names none and cancels every task their helper holds. The helper hears of it with its next sign
 // of life (see alive) and stops its AI.
 async function cancelTask(request, env, who, now) {
-  const task = clean((await request.json().catch(() => ({}))).task, 40)
+  const body = await request.json().catch(() => ({})) || {}, task = clean(body.task, 40)
+  const stopping = !task && body.stop === true
+  if (stopping) await env.DB.prepare('update contributors set paused=1 where id=?').bind(who.id).run()
   const { results: held } = await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where contributor=? and state='claimed' and (?='' or id=?) returning id, slot")
     .bind(who.id, task, task).all()
-  if (!held.length) fail(404, 'You do not hold that task')
+  if (!held.length) {
+    if (stopping) return json({ tasks: [], paused: true, helper: who.name, at: now })
+    fail(404, 'You do not hold that task')
+  }
   // Record which helper and which agent slot gave each task up, and when, then pause the helper.
   // The cancel also shows in the contributions list, so the owner sees who cancelled, which agent, and when.
   await env.DB.batch([
@@ -1524,18 +1529,19 @@ function give(env) {
   } catch { return null }
 }
 
-const shopRoutes = new Map([
+const websiteRoutes = new Map([
   ['GET /api/contribute/me', async (_request, env, who, now) => json(await account(env, who, now))],
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],
+  ['POST /api/contribute/cancel', cancelTask],
 ])
 
-// The website can serve account balances and purchases independently of the game release.
-export async function contributorShop(request, env, now = new Date().toISOString()) {
-  const respond = shopRoutes.get(request.method + ' ' + new URL(request.url).pathname)
+// The website can update these contributor actions independently of the game release.
+export async function websiteContributor(request, env, now = new Date().toISOString()) {
+  const respond = websiteRoutes.get(request.method + ' ' + new URL(request.url).pathname)
   if (!respond) return null
   try {
-    if (!env.DB) fail(503, 'The Contributor Token shop is unavailable')
+    if (!env.DB) fail(503, 'Contributions are unavailable')
     return await respond(request, env, await member(request, env, now), now)
   } catch (error) {
     if (!error.status) throw error
@@ -1544,8 +1550,8 @@ export async function contributorShop(request, env, now = new Date().toISOString
 }
 
 export async function contribute(request, env, now = new Date().toISOString()) {
-  const shop = await contributorShop(request, env, now)
-  if (shop) return shop
+  const website = await websiteContributor(request, env, now)
+  if (website) return website
   const url = new URL(request.url), path = url.pathname.replace('/api/contribute/', ''), route = request.method + ' ' + path
   try {
     if (!env.DB || !env.FILES) fail(503, 'Contributions are not open yet')
@@ -1624,7 +1630,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET flags') return await flags(env, who)
     if (route === 'POST submit') return await submit(request, env, who, now)
     if (route === 'POST release') return await release(request, env, who)
-    if (route === 'POST cancel') return await cancelTask(request, env, who, now)
     if (route === 'POST step') return await step(request, env, who, now)
     if (route === 'POST avatar') return await ownPicture(request, env, who, now)
     if (route === 'POST chat') return await speak(request, env, who, now)
