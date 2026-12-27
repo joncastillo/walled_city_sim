@@ -6,7 +6,7 @@ What each step of a build makes is in [how the game is built](build.md).
 
 Run `npm run release:site` from the reviewed checkout with Wrangler signed in,
 the local usage logs available, and the scene database login set. It builds the
-welcome and Progress pages into `.local/site-dist`, refreshes Usage and the
+welcome and development log pages into `project/.local/site-dist`, refreshes Usage and the
 Daily Tracker, and deploys the `joncastillo-kowloon-site` Worker.
 
 Scoring by date uses the same snapshot. A new public score appears after a
@@ -20,7 +20,7 @@ from approved public studies when neither image is private.
   `/progress/` address redirects to the development log. Missing shared
   assets use the existing `joncastillo-kowloon` Worker. `/play`, game links with
   query strings, API endpoints, and the game build stay with that Worker.
-- This command leaves `dist/`, the game release marker and Git refs alone.
+- This command writes the website files to `project/.local/site-dist`.
   After the first website deploy, run this command to publish changes to the
   welcome and Progress pages, even when a game release is going out too.
 - Verify the welcome page, Developer Notes and a video after publishing. Check
@@ -33,10 +33,10 @@ from approved public studies when neither image is private.
 1. Merge origin/main, then run `npm run build` on your feature branch. It rebakes every stale room. Commit the changed lightmaps and their JSON as their own commit. The release stops on a dirty tree.
 2. Merge into a clean main checkout with Chrome, authenticated Wrangler and the local usage and release history. Keep account data and raw logs out of Git and `dist/`.
 3. The release also runs `npm run ready`, about five minutes. It needs Chrome and about 8 GB of free memory, and
-   writes the finished street for phones into `dist/ready` ([how](architecture.md#the-street-made-ahead-for-phones)).
+   writes the finished street for phones into `project/dist/ready` ([how](architecture.md#the-street-made-ahead-for-phones)).
    It works on any computer with the build, and `CHROMIUM_PATH` names another browser.
-4. Check `.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
-5. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
+4. Check `project/.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
+5. Verify that `origin/main` and the release marker match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
 
 ## Everything in one line
 
