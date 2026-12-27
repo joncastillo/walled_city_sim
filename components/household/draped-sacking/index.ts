@@ -18,8 +18,6 @@ export type Sack = {
   swag?: [number, number]
   // Open hessian weave, or closer cloth.
   hessian?: boolean
-  // A foot corner that has folded back over the front: the left (-1) or the right (1).
-  turned?: -1 | 1
 }
 
 // How far out from the wall the cloth must stay at x, y.
@@ -129,55 +127,6 @@ function fall(sack: Sack, behind: Behind, seed: number) {
   return p
 }
 
-// What the fall alone leaves too straight. Stiff old jute keeps the buckles it dried in, running across the hang,
-// and a foot corner can stay folded over. Cloth is only ever moved out from what is behind it, or clamped to it.
-function set(p: Float32Array, sack: Sack, behind: Behind, seed: number) {
-  const r = random(seed)
-  const { wide, long } = sack
-  const buckles = Array.from({ length: 8 }, (_, k) => ({
-    u: r(), v: .2 + (k + r()) / 8 * .75, turn: (r() - .5) * 1.5, reach: .05 + r() * .11,
-    half: .011 + r() * .014, high: (.011 + r() * .014) * (sack.hessian ? 1 : .65)
-  }))
-  for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
-    const u = i / (across - 1), v = j / (down - 1), n = (j * across + i) * 3
-    let out = 0, drop = 0
-    for (const b of buckles) {
-      const dx = (u - b.u) * wide, dy = (b.v - v) * long
-      const along = dx * Math.cos(b.turn) + dy * Math.sin(b.turn), off = dy * Math.cos(b.turn) - dx * Math.sin(b.turn)
-      const fade = Math.exp(-((along / b.reach) ** 2))
-      // A ridge with a soft back and a shorter face under it.
-      const ridge = Math.exp(-((off / (b.half * (off < 0 ? .65 : 1.25))) ** 2)) * fade
-      out += b.high * ridge
-      drop += b.high * ridge * .6
-    }
-    // The head stays as the hook has it.
-    const free = Math.min(1, Math.max(0, (v - .1) / .2))
-    p[n] += Math.sin(v * 9 + u * 3 + seed) * .007 * free
-    p[n + 1] += drop * free
-    p[n + 2] = Math.max(behind(p[n], p[n + 1]), p[n + 2] + out * free)
-  }
-  if (!sack.turned) return p
-  // Everything below a slanting line across the corner is laid back over the piece, mirrored in that line.
-  const was = p.slice(), size = Math.min(wide * .55, long * .3)
-  const at = (a: number, b: number, k: number) => {
-    const i = Math.min(across - 1.001, Math.max(0, a / wide * (across - 1))), j = Math.min(down - 1.001, Math.max(0, (1 - b / long) * (down - 1)))
-    const x = Math.floor(i), y = Math.floor(j), s = i - x, t = j - y
-    const q = (dx: number, dy: number) => was[((y + dy) * across + x + dx) * 3 + k]
-    return (q(0, 0) * (1 - s) + q(1, 0) * s) * (1 - t) + (q(0, 1) * (1 - s) + q(1, 1) * s) * t
-  }
-  for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
-    const u = i / (across - 1), v = j / (down - 1), n = (j * across + i) * 3
-    // Distances in from the turned side and up from the foot.
-    const a = (sack.turned < 0 ? u : 1 - u) * wide, b = (1 - v) * long, past = size - a - b
-    if (past <= 0) continue
-    const a2 = size - b, b2 = size - a, col = sack.turned < 0 ? a2 : wide - a2
-    p[n] = at(col, b2, 0)
-    p[n + 1] = at(col, b2, 1)
-    p[n + 2] = at(col, b2, 2) + .006 + Math.min(.014, past * .12)
-  }
-  return p
-}
-
 // The space already taken, in centimetre squares, so a later piece lies over an earlier one.
 function stack(behind: Behind) {
   // The grid wraps every four metres, far wider than any one hook's load.
@@ -193,7 +142,7 @@ function stack(behind: Behind) {
       for (let s = 0; s <= 4; s++) for (let t = 0; s + t <= 4; t++) {
         const x = a.x + (b.x - a.x) * s / 4 + (c.x - a.x) * t / 4
         const y = a.y + (b.y - a.y) * s / 4 + (c.y - a.y) * t / 4
-        const z = a.z + (b.z - a.z) * s / 4 + (c.z - a.z) * t / 4 + .01
+        const z = a.z + (b.z - a.z) * s / 4 + (c.z - a.z) * t / 4 + .007
         const i = Math.round(x / cell), j = Math.round(y / cell)
         for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
           const k = key(i + di, j + dj)
@@ -252,20 +201,11 @@ function weave({ tone, hessian, wide, long }: Sack, seed: number) {
     // Frayed away at the foot, and worn through in a few places.
     c.globalCompositeOperation = 'destination-out'
     c.fillStyle = '#000'
-    // Slits between the trailing threads, each narrowing to nothing.
-    for (let x = 0; x < w; x += 4 + r() * 6) {
-      const deep = 3 + r() * r() * 34, half = 1 + r() * 2.5
-      c.beginPath(); c.moveTo(x - half, h); c.lineTo(x + (r() - .5) * 4, h - deep); c.lineTo(x + half, h); c.fill()
-    }
-    // The cut sides have unravelled too: a wandering, ragged line with a bite out here and there.
-    for (const edge of [0, w]) {
-      const inward = edge ? -1 : 1, phase = r() * 7
-      c.beginPath(); c.moveTo(edge - inward * 4, 0)
-      for (let y = 0; y < h; y += 3 + r() * 6) {
-        const deep = 4 + Math.sin(y * .021 + phase) * 3 + r() * r() * 9 + (r() < .03 ? 13 : 0)
-        c.lineTo(edge + inward * deep, y)
-      }
-      c.lineTo(edge - inward * 4, h); c.fill()
+    for (let x = 0; x < w; x += 4 + r() * 5) c.fillRect(x, h - (3 + r() * r() * 34), 2 + r() * 4, 40)
+    // The cut sides have unravelled too, unevenly, with a bite out here and there.
+    for (const edge of [0, w]) for (let y = 0; y < h; y += 4 + r() * 6) {
+      const deep = 1 + r() * r() * 13 + (r() < .03 ? 16 : 0)
+      c.fillRect(edge ? w - deep : 0, y, deep, 2 + r() * 4)
     }
     for (let i = 0; i < 5; i++) {
       const x = 40 + r() * (w - 80), y = h * (.3 + r() * .65)
@@ -318,14 +258,14 @@ function roll(points: Float32Array, r: () => number, thick: number) {
     at.y += (r() - .5) * .014
     return at
   })
-  const curve = new T.CatmullRomCurve3(head), parts = 72, round = 22
+  const curve = new T.CatmullRomCurve3(head), parts = 48, round = 14
   const geometry = new T.TubeGeometry(curve, parts, .018 * thick, round)
   const at = geometry.attributes.position, normal = geometry.attributes.normal
   const phase = r() * 7
   for (let i = 0; i < at.count; i++) {
     const s = Math.floor(i / (round + 1)) / parts, a = i % (round + 1) / round * Math.PI * 2
     // Folds spiral round the twist, and both ends draw down to nothing.
-    const fold = Math.sin(a * 3 + s * 13 + phase) * .0032 + Math.sin(a * 5 - s * 23 + phase * 2) * .0012
+    const fold = Math.sin(a * 3 + s * 17 + phase) * .0045 + Math.sin(a * 5 - s * 31 + phase * 2) * .002
     const thin = -.012 * (1 - Math.min(1, Math.sin(Math.PI * s) * 2.2))
     const out = (fold + thin) * thick
     at.setXYZ(i, at.getX(i) + normal.getX(i) * out, at.getY(i) + normal.getY(i) * out, at.getZ(i) + Math.max(-.004, normal.getZ(i) * out))
@@ -340,7 +280,7 @@ function roll(points: Float32Array, r: () => number, thick: number) {
 export function drapedSacking(o: T.Object3D, sacks: readonly Sack[], behind: Behind, seed = 61) {
   const room = stack(behind)
   sacks.forEach((sack, n) => {
-    const points = set(fall(sack, room.at, seed + n * 17), sack, room.at, seed + n * 29), geometry = sheet(points)
+    const points = fall(sack, room.at, seed + n * 17), geometry = sheet(points)
     room.add(geometry)
     const map = weave(sack, seed + n)
     const cloth = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: sack.hessian ? 2.4 : 1.4,
