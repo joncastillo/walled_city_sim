@@ -1,7 +1,7 @@
 # Kowloon in Unreal
 
 An Unreal Engine 5.8 game that walks the same world as the web game, lit by ray tracing. It fetches the world in
-chunks from a server. See [World in chunks](../../docs-project/chunks.md) for the files and how to make them.
+chunks from a server. See [World in chunks](../../project/docs-project/chunks.md) for the files and how to make them.
 
 ## Build and run
 
@@ -10,7 +10,7 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 1. Build: `Engine/Build/BatchFiles/Build.bat KowloonEditor Win64 Development -project=PATH/Kowloon.uproject`.
 2. Make the parent materials once, and again after changing the script:
    `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/make_surfaces.py`.
-3. Start the chunk server: `node tools-project/chunks/serve.mjs`.
+3. Start the chunk server: `node tools-project/chunks/serve.mjs` in `project/`.
 4. Run: `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
 
 | Option | Does |

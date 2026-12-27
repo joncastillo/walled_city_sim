@@ -24,4 +24,4 @@ openings and check blocked routes on the lowest supported detail setting.
 Commit generated assets with the metadata needed to load them. For baked
 lighting, keep each changed lightmap and its metadata in the same commit.
 
-Follow the [project conventions](../docs-project/conventions.md) for local checks.
+Follow the [project conventions](../project/docs-project/conventions.md) for local checks.

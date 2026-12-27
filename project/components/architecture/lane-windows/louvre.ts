@@ -1,0 +1,417 @@
+import * as T from 'three'
+import { box, rod, wire } from '../../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { paintedMap } from '../../../materials/painted'
+import { tier } from '../../../../engine/quality'
+import { wallShade } from '../opening-light'
+import { lump } from './decay'
+
+// U14: a closed dark louvre set in a broken skim coat, a conduit bent over it, leads slung across its foot and a
+// chipped pier to the right. Built facing +z like the other lane windows; the plaster face stands at `face`.
+// Where render has dropped off, the coat and the pier are broken back in the geometry, not painted.
+const face = .046
+
+// Old dark paint on wood: thinned to grey primer, flaked to bare timber, dusty along the top and run with water.
+function paint(base: string, r: () => number) {
+  const map = canvasMap(256, 64, c => {
+    c.fillStyle = base; c.fillRect(0, 0, 256, 64)
+    for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(12,8,12,.3)' : 'rgba(176,162,170,.14)'; c.fillRect(r() * 256, r() * 64, 2 + r() * r() * 26, 1 + r() * 3) }
+    for (let i = 0; i < 22; i++) {
+      const x = r() * 256, y = r() < .6 ? r() * 14 : r() * 64, R = 1.5 + r() * r() * 9
+      const flake = (dy: number, color: string) => {
+        c.fillStyle = color; c.beginPath()
+        for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, d = R * (.4 + (Math.sin(i * 7 + k * 5) + 1) * .5); c.lineTo(x + Math.cos(a) * d * 1.8, y + dy + Math.sin(a) * d * .6) }
+        c.fill()
+      }
+      flake(1, 'rgba(10,7,8,.8)'); flake(0, i % 3 ? '#77695c' : '#8d8588')
+    }
+    for (let i = 0; i < 300; i++) { c.fillStyle = 'rgba(170,148,122,' + r() * .35 + ')'; c.fillRect(r() * 256, r() * r() * 24, 1 + r() * 3, 1) }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .68 })
+}
+
+// Cable sheath gone chalky, with dust lying on it.
+function sheath(base: string, r: () => number) {
+  const map = canvasMap(128, 32, c => {
+    c.fillStyle = base; c.fillRect(0, 0, 128, 32)
+    for (let i = 0; i < 220; i++) { c.fillStyle = i % 4 ? 'rgba(170,150,128,.22)' : 'rgba(8,6,8,.45)'; c.fillRect(r() * 128, r() * 32, 1 + r() * r() * 9, 1 + r() * 2) }
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .5 })
+}
+
+// The mauve-grey skim: broad damp and pale blotches under a fine sandy grain, on a canvas of any size.
+function skimGround(c: CanvasRenderingContext2D, W: number, H: number, r: () => number) {
+  const share = W * H / (512 * 640)
+  c.fillStyle = '#9d928c'; c.fillRect(0, 0, W, H)
+  const blot = (x: number, y: number, R: number, color: string) => { const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, color); g.addColorStop(1, 'rgba(120,108,112,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+  for (let i = 0; i < 520 * share; i++) blot(r() * W, r() * H, 5 + r() * r() * 80, i % 3 ? 'rgba(52,42,46,.15)' : 'rgba(204,192,186,.17)')
+  // Sand in the lime, fine and faint, with a few open pits lit along their lower lips.
+  for (let i = 0; i < 9000 * share; i++) { c.fillStyle = i % 2 ? 'rgba(38,30,32,.18)' : 'rgba(224,214,208,.14)'; c.beginPath(); c.arc(r() * W, r() * H, .4 + r() * r() * 1.3, 0, 7); c.fill() }
+  for (let i = 0; i < 110 * share; i++) {
+    const x = r() * W, y = r() * H, R = .8 + r() * r() * 3.2
+    c.fillStyle = 'rgba(232,222,212,.3)'; c.beginPath(); c.ellipse(x, y + R * .5, R, R * .7, 0, 0, 7); c.fill()
+    c.fillStyle = 'rgba(34,26,28,.6)'; c.beginPath(); c.ellipse(x, y, R, R * .7, 0, 0, 7); c.fill()
+  }
+  // Long curved sweeps left by the float.
+  for (let i = 0; i < 70 * share; i++) {
+    c.strokeStyle = i % 2 ? 'rgba(226,214,204,.1)' : 'rgba(44,34,38,.1)'; c.lineWidth = 2 + r() * 9
+    c.beginPath(); c.arc(r() * W, r() * H, 30 + r() * 90, r() * 6, r() * 6 + .5 + r()); c.stroke()
+  }
+}
+
+// What lies under the skim: sandy brown-grey bedding with grit, and courses of thin brick showing through it.
+// One tile covers 26 cm.
+function bedding(r: () => number) {
+  const map = canvasMap(256, 256, c => {
+    c.fillStyle = '#85766a'; c.fillRect(0, 0, 256, 256)
+    for (let course = 0; course < 4; course++) for (let x = course % 2 ? -50 : 0; x < 256; x += 106) {
+      if (r() < .45) continue
+      c.fillStyle = ['#7d5d50', '#6e5248', '#88695a'][Math.floor(r() * 3)]; c.fillRect(x + 5, course * 64 + 9, 92, 48)
+    }
+    for (let i = 0; i < 4200; i++) {
+      c.fillStyle = i % 5 < 3 ? 'rgba(40,30,24,' + (.2 + r() * .5) + ')' : 'rgba(206,190,170,' + (.2 + r() * .45) + ')'
+      c.beginPath(); c.arc(r() * 256, r() * 256, .5 + r() * r() * 3.5, 0, 7); c.fill()
+    }
+  })
+  map.repeat.set(1 / .26, 1 / .26)
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 3, roughness: .97, side: T.DoubleSide })
+}
+
+export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => number) {
+  const at = (x: number, y: number, z: number, sx: number, sy: number, sz: number, m: T.Material) => box(o, [x, y, z], [sx, sy, sz], m)
+  const bar = (a: [number, number, number], b: [number, number, number], radius: number, m: T.Material, sides = 8) => rod(o, a, b, radius, m, sides)
+  const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .95 })
+  const old = (color: string) => new T.MeshStandardMaterial({ bumpMap: paintedMap('wornenamel', 'color'), color, roughness: .8 })
+  const slats = ['#463b42', '#52464a', '#3d343c', '#584c4c'].map(tone => paint(tone, r)), frame = paint('#2c232a', r)
+
+  // The skim coat has no straight side: it has let go in broad scallops and small snapped bites, most at the
+  // corners and along the foot. The right side runs behind the pier and stays whole.
+  const x0 = -w / 2 - .31, x1 = w / 2 + .1, y0 = -h / 2 - .25, y1 = h / 2 + .28, edge: [number, number][] = []
+  // Where pieces of the face have dropped out, as centre and half sizes.
+  const holes = [[-w / 2 - .11, -h / 2 - .07, .056, .062], [-w / 2 - .157, .02, .022, .062], [-w * .2, h / 2 + .095, .064, .029], [w * .27, -h / 2 - .12, .078, .036]]
+  // How far each point of the old outline has fallen back towards the opening.
+  const fallen = (long: number, deep: number) => {
+    const knots = [r() * deep]
+    for (let d = 0; d < long;) { const span = .05 + r() * .12; knots.push(r() < .3 ? r() * .15 * deep : r() * deep); d += span }
+    return (d: number) => { const k = d / long * (knots.length - 1), i = Math.min(knots.length - 2, Math.floor(k)); return T.MathUtils.lerp(knots[i], knots[i + 1], T.MathUtils.smoothstep(k - i, 0, 1)) }
+  }
+  for (const [ax, ay, bx, by, deep] of [[x0, y0, x1, y0, .085], [x1, y0, x1, y1, 0], [x1, y1, x0, y1, .09], [x0, y1, x0, y0, .11]]) {
+    const long = Math.hypot(bx - ax, by - ay), n = Math.ceil(long / .018), back = fallen(long, deep)
+    let bite = 0
+    for (let i = 0; i < n; i++) {
+      let x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n
+      if (deep) {
+        if (r() < .045) bite = .01 + r() * .022
+        const pull = back(long * i / n) + (r() - .5) * .006 + bite
+        bite *= .55
+        const tx = Math.max(-w / 2, Math.min(w / 2, x)) - x, ty = Math.max(-h / 2, Math.min(h / 2, y)) - y, far = Math.hypot(tx, ty)
+        x += tx / far * pull; y += ty / far * pull
+        // Both left corners have broken off on a slant.
+        const corner = y > 0 ? .17 : .23, cut = corner - (x - x0) - (y > 0 ? y1 - y : y - y0)
+        if (cut > 0 && x < 0) { x += cut * .5; y -= Math.sign(y) * cut * .5 }
+        // It still holds where the slung lead is saddled to it.
+        if (y > -.2 && y < h / 2 + .2) x = Math.min(x, -w / 2 - .256)
+        // The break passes round the places where pieces have dropped out of the face.
+        for (const [cx, cy, rx, ry] of holes) {
+          const near = Math.hypot((x - cx) / (rx + .055), (y - cy) / (ry + .055))
+          if (near < 1) { x = cx + (x - cx) / near; y = cy + (y - cy) / near }
+        }
+      }
+      edge.push([x, y])
+    }
+  }
+  // It breaks down to the wall in two uneven steps rather than standing as a cut board.
+  let wide = .035
+  const rings = edge.map(([x, y]) => {
+    wide = Math.max(.014, Math.min(.05, wide + (r() - .5) * .016))
+    const tx = Math.max(-w / 2 - .03, Math.min(w / 2, x)) - x, ty = Math.max(-h / 2 - .03, Math.min(h / 2 + .03, y)) - y, far = Math.hypot(tx, ty) || 1
+    const ring = (d: number, z: number) => [x + tx / far * d, y + ty / far * d, z]
+    return [[x, y, .0015], ring(wide * .3, .026 + r() * .012), ring(wide * .75 + .006, face)]
+  })
+  // Painted to the skin itself: blotches, cracks from the corners, patched render and the damp below the sill.
+  const field = canvasMap(512, 640, c => {
+    const px = (x: number) => (x - x0) / (x1 - x0) * 512, py = (y: number) => (y1 - y) / (y1 - y0) * 640
+    skimGround(c, 512, 640, r)
+    c.lineJoin = 'round'
+    for (const [wide, tone] of [[34, .1], [18, .14], [7, .22]]) {
+      c.strokeStyle = 'rgba(48,36,30,' + tone + ')'; c.lineWidth = wide; c.beginPath()
+      for (const [x, y] of edge) c.lineTo(px(x), py(y))
+      c.closePath(); c.stroke()
+    }
+    c.strokeStyle = 'rgba(22,16,22,.75)'
+    for (const [sx, sy, dx, dy] of [[-w / 2, h / 2, -1, 1], [w / 2, -h / 2, .4, -1], [-w / 2, -h / 2, -1, -.6], [w * .1, h / 2, .2, 1]]) {
+      let x = px(sx), y = py(sy)
+      for (let i = 0; i < 12; i++) {
+        c.beginPath(); c.moveTo(x, y)
+        x += dx * 9 + (r() - .5) * 12; y -= dy * 9 + (r() - .5) * 10
+        c.lineTo(x, y); c.lineWidth = 2 - i * .13; c.stroke()
+      }
+    }
+    for (let i = 0; i < 46; i++) {
+      const x = px(-w / 2 - .06 + r() * (w + .12)), y = py(-h / 2 - .02), long = 30 + r() * r() * 170
+      const g = c.createLinearGradient(0, y, 0, y + long); g.addColorStop(0, 'rgba(26,18,26,' + (.25 + r() * .4) + ')'); g.addColorStop(1, 'rgba(26,18,26,0)')
+      c.fillStyle = g; c.fillRect(x, y, 1 + r() * r() * 10, long)
+    }
+    // Rust weeps from the hinge side and grime packs round the frame.
+    for (let i = 0; i < 14; i++) {
+      const x = px(-w / 2 - r() * .03), y = py((i % 2 ? h * .3 : -h * .3) - .02), long = 20 + r() * 80
+      const g = c.createLinearGradient(0, y, 0, y + long); g.addColorStop(0, 'rgba(112,58,28,.45)'); g.addColorStop(1, 'rgba(112,58,28,0)')
+      c.fillStyle = g; c.fillRect(x, y, 1 + r() * 4, long)
+    }
+    c.strokeStyle = 'rgba(18,12,18,.3)'
+    for (const k of [4, 10, 18]) { c.lineWidth = k; c.strokeRect(px(-w / 2), py(h / 2), px(w / 2) - px(-w / 2), py(-h / 2) - py(h / 2)) }
+  })
+  field.repeat.set(1 / (x1 - x0), 1 / (y1 - y0)); field.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0))
+  const coat = new T.MeshStandardMaterial({ map: field, bumpMap: field, bumpScale: 1.6, roughness: .95 })
+  const under = coat.clone(); under.color.set('#bcb2aa')
+  // UVs are the position in metres, so the painting runs unbroken from the face down the broken edge.
+  const surface = (points: number[][], m: T.Material, index?: number[]) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3))
+    g.setAttribute('uv', new T.Float32BufferAttribute(points.flatMap(p => [p[0], p[1]]), 2))
+    if (index) g.setIndex(index)
+    g.computeVertexNormals()
+    o.add(new T.Mesh(g, m))
+  }
+  // The lower step is the bedding the skim was laid on; the upper is the skim's own snapped edge.
+  const steps: number[][] = [[], []]
+  rings.forEach((_, i) => {
+    const a = i * 3, b = (i + 1) % rings.length * 3
+    for (const k of [0, 1]) steps[k].push(a + k, b + k, b + k + 1, a + k, b + k + 1, a + k + 1)
+  })
+  const coarse = bedding(r)
+  surface(rings.flat(), coarse, steps[0])
+  surface(rings.flat(), under, steps[1])
+  const inner = rings.map(p => new T.Vector2(p[2][0], p[2][1])).filter((p, i, all) => p.distanceTo(all[(i + 1) % all.length]) > 1e-5)
+  const skin = new T.Shape(inner), hw = w / 2 + .001, hh = h / 2 + .001
+  skin.holes.push(new T.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new T.Vector2(x * hw, y * hh))))
+  // Places where the skim and its bedding have dropped away: ragged holes through the plate, each with a broken
+  // edge and a rough floor still clear of the wall. They keep off the conduit, the leads and their saddles.
+  for (const [cx, cy, rx, ry] of holes) {
+    const n = 30, rim = Array.from({ length: n }, (_, i) => {
+      const a = i / n * Math.PI * 2, k = .68 + r() * .2 + .12 * Math.sin(a * 3 + cx * 40)
+      return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]
+    })
+    skin.holes.push(new T.Path(rim.map(([x, y]) => new T.Vector2(x, y))))
+    const steps = [[1, face], [.9, .031], [.55, .022], [.2, .024]].map(([k, z], j) => rim.map(([x, y]) =>
+      [cx + (x - cx) * k, cy + (y - cy) * k, z + (j ? (r() - .5) * .008 : 0)]))
+    const index: number[] = []
+    for (let j = 0; j < steps.length; j++) for (let i = 0; i < n; i++) {
+      const a = j * n + i, b = j * n + (i + 1) % n
+      if (j < steps.length - 1) index.push(a, b, b + n, a, b + n, a + n)
+      else index.push(a, b, steps.length * n)
+    }
+    surface([...steps.flat(), [cx, cy, .023]], coarse, index)
+  }
+  const plate = new T.Mesh(new T.ShapeGeometry(skin), coat)
+  plate.position.z = face
+  o.add(plate)
+  // The four sides of the opening.
+  const sides: number[][] = [], corner = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]
+  corner.forEach(([ax, ay], i) => {
+    const [bx, by] = corner[(i + 1) % 4], a = [ax, ay], b = [bx, by]
+    sides.push([...a, .01], [...b, face], [...b, .01], [...a, .01], [...a, face], [...b, face])
+  })
+  surface(sides, under)
+  at(0, 0, .02, w, h, .01, flat('#181216'))
+
+  // Each slat's lower lip is rubbed to a paler, broken edge.
+  const rubbed = [flat('#685c5e'), flat('#544950'), flat('#69564a')], dust = flat('#66564c')
+  for (let y = -h / 2 + .03, k = 0; y < h / 2 - .02; y += .034, k++) {
+    // Each half is its own blade, a little out of true; one on the right has slipped its end.
+    for (const s of [-1, 1]) {
+      const slipped = k === 5 && s > 0, blade = new T.Group(), long = w / 2 - .02
+      blade.position.set(s * w / 4, y - (slipped ? .012 : (r() - .5) * .003), 0); blade.rotation.z = slipped ? -.13 : (r() - .5) * .016; o.add(blade)
+      const m = slats[Math.floor(r() * 4)], tilt = -.42 + (r() - .5) * .16
+      const g = new T.BoxGeometry(long, .022, .006, 10, 1, 1), p = g.attributes.position
+      // Warped along its length, its front corner nicked here and there.
+      const bow = (r() - .5) * .004, phase = r() * 6, nick = (r() - .5) * long, broke = r() < .3 ? .003 + r() * .004 : 0
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), low = p.getY(i) < 0 && p.getZ(i) > 0
+        p.setY(i, p.getY(i) + bow * Math.cos(x / long * 3.1416) + (low ? Math.sin(x * 130 + phase) * .0006 + (Math.abs(x - nick) < .03 ? broke : 0) : 0))
+      }
+      g.computeVertexNormals()
+      const board = new T.Mesh(g, m)
+      board.position.z = .034; board.rotation.x = tilt; blade.add(board)
+      for (let x = -long / 2 + .004; x < long / 2 - .02;) {
+        const run = Math.min(long / 2 - .004 - x, .02 + r() * r() * .1)
+        if (r() < .3) box(blade, [x + run / 2, -.0105, .0425], [run, .0012 + r() * .0014, .0022], rubbed[Math.floor(r() * 3)])
+        x += run + .01 + r() * .04
+      }
+      if (r() < .5) box(blade, [(r() - .5) * w * .2, .0096, .037], [.02 + r() * .07, .0016, .006], dust)
+    }
+  }
+  for (const x of [-w / 2 + .012, 0, w / 2 - .012]) at(x, 0, .052, x ? .022 : .02, h - .002, .012, frame)
+  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) at(0, y, .0555, w - .005, .022, .012, frame)
+  // Two rusty butt hinges, screw heads at the joints and a ring pull hung from its staple.
+  const hinge = old('#6b4a38'), screw = old('#765440')
+  for (const y of [-h * .3, h * .3]) {
+    at(-w / 2 + .03, y, .064, .05, .03, .005, hinge)
+    for (let k = -1; k < 2; k++) bar([-w / 2 + .002, y + k * .021 - .01, .067], [-w / 2 + .002, y + k * .021 + .01, .067], .0068, hinge)
+    for (const x of [.018, .044]) bar([-w / 2 + x, y, .066], [-w / 2 + x, y, .0695], .0042, screw)
+  }
+  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) for (const x of [-w / 2 + .012, 0, w / 2 - .012]) bar([x, y, .06], [x, y, .065], .0045, screw)
+  const rx = w * .16, ry = -h * .06
+  at(rx, ry + .022, .0515, .018, .028, .004, hinge)
+  bar([rx, ry + .022, .034], [rx, ry + .022, .062], .0035, screw)
+  const ring = new T.Mesh(new T.TorusGeometry(.022, .0038, 8, 24), screw); ring.position.set(rx, ry, .06); o.add(ring)
+  sill(o, w, h, paint('#51464b', r), r)
+
+  pier(o, w, h, coarse, r)
+  // The shade under the sill stops short of the pier.
+  wallShade(o, w - .12, .03, { x: -.06, y: -h / 2 - .02, z: .052, strength: .6 })
+
+  // The conduit lies on the plaster, from a round box up over the head and into the pier.
+  const steel = sheath('#4c4648', r), black = sheath('#29232a', r), grey = sheath('#5c5259', r), brown = sheath('#46342c', r)
+  const lie = face + .0135, top = h / 2 + .16, cx = -w / 2 - .09
+  wire(o, [[cx, h * .28, lie], [cx, h * .42, lie], [cx + .012, h / 2 + .09, lie], [cx + .05, h / 2 + .14, lie], [-w / 2 + .03, top, lie], [w * .05, top, lie], [w * .3, top, lie], [w / 2 + .085, top, lie]], .012, steel)
+  const can = old('#4c4648')
+  bar([cx, h * .26, face + .001], [cx, h * .26, face + .028], .032, can, 18)
+  bar([cx, h * .26, face + .028], [cx, h * .26, face + .033], .027, can, 18)
+  for (const s of [-1, 1]) bar([cx + s * .013, h * .26, face + .032], [cx + s * .013, h * .26, face + .036], .0035, screw)
+  wire(o, [[-w / 2 - .22, h / 2 + .33, .012], [-w / 2 - .228, h / 2 + .24, face + .007], [-w / 2 - .23, h * .14, face + .007], [-w / 2 - .19, -h * .12, face + .012], [-w / 2 - .14, -h * .25, face + .007], [-w / 2 - .08, -h * .46, .12], [-w / 2 + .03, -h * .52, .14]], .005, black)
+  // Tin saddles strapped over each run and nailed either side.
+  const tin = old('#75665a')
+  for (const [x, y, z, radius, turn] of [[-w / 2 - .23, h * .14, face + .007, .0065, 0], [-w / 2 - .14, -h * .25, face + .007, .0065, -.5], [cx, h * .42, lie, .0135, 0], [w * .05, top, lie, .0135, Math.PI / 2]]) {
+    const clip = new T.Group(); clip.position.set(x, y, 0); clip.rotation.z = turn; o.add(clip)
+    const strap = new T.Mesh(new T.TorusGeometry(radius, .0028, 6, 12, Math.PI), tin)
+    strap.position.z = z; strap.rotation.x = Math.PI / 2; clip.add(strap)
+    for (const s of [-1, 1]) {
+      rod(clip, [s * radius, 0, face + .001], [s * radius, 0, z], .0028, tin, 6)
+      box(clip, [s * (radius + .007), 0, face + .0025], [.014, .011, .003], tin)
+      rod(clip, [s * (radius + .009), 0, face + .004], [s * (radius + .009), 0, face + .007], .0032, screw, 8)
+    }
+  }
+  // The bundle slung across the foot, both ends of each run turning back into the wall.
+  const ends: [number, number][] = []
+  for (let i = 0; i < 6; i++) {
+    const y = -h * .48 - i * .022 + r() * .03
+    ends.push([-w / 2 - .322, y + .02], [w / 2 + .35, y + .15 - i * .02])
+    wire(o, [[-w / 2 - .322, y + .02, .016], [-w / 2 - .285, y + r() * .04, .09], [-w / 2, y - r() * .03, .14 + r() * .02], [w * .05, y - .02 + r() * .03, .15], [w / 2 + .05, y + i * .018, .16], [w / 2 + .3, y + .14 - i * .02, .15], [w / 2 + .35, y + .15 - i * .02, .016]], .005 + r() * .007, [black, black, grey, black, brown, grey][i])
+  }
+  // Where the runs turn into the wall each hole has been daubed round with mortar.
+  const daub = new T.MeshStandardMaterial({ color: '#584e47', bumpMap: paintedMap('wornenamel', 'color'), roughness: .97, flatShading: true })
+  for (const [x, y] of ends) lump(o, [x, y, .013], [.027, .027, .01], daub, r)
+  const lead = old('#2a2428')
+  at(-w * .12, -h * .52, .13, .05, .09, .05, lead)
+  wire(o, [[-w * .12, -h * .6, .175], [w * .3, -h * .48, .178], [w / 2 + .3, -h * .28, .175], [w / 2 + .36, -h * .26, .016]], .009, grey)
+  for (let i = 0; i < 7; i++) {
+    const x = -w / 2 - .25 + r() * .2, y = -h * .5 - r() * .08
+    wire(o, [[x, y, .12], [x + .05 + r() * .06, y + (r() - .5) * .1, .17], [x + .12 + r() * .08, y - r() * .07, .13]], .003 + r() * .005, i % 3 ? black : brown)
+  }
+}
+
+// The timber sill: its front arris rubbed round and split, a few pieces gone from the edge.
+function sill(o: T.Object3D, w: number, h: number, m: T.Material, r: () => number) {
+  const long = w + .09, g = new T.BoxGeometry(long, .026, .07, 48, 2, 4), p = g.attributes.position
+  const bites = Array.from({ length: 7 }, () => [(r() - .5) * long, .008 + r() * .026, .005 + r() * .012])
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i)
+    if (p.getZ(i) < .034) continue
+    const bite = bites.reduce((deep, [at, half, d]) => Math.max(deep, d * Math.max(0, 1 - Math.abs(x - at) / half)), 0)
+    p.setZ(i, p.getZ(i) - bite - (y > .012 ? .005 : 0) - Math.abs(Math.sin(x * 140)) * .0012)
+    if (y > 0) p.setY(i, y - bite * .5 - .002)
+  }
+  g.computeVertexNormals()
+  const board = new T.Mesh(g, m)
+  board.position.set(0, -h / 2 - .03, .075); board.rotation.x = .12; o.add(board)
+}
+
+// The pier that stands out to the right: rendered by hand, so its sides wander and swell. Its arrises are worn
+// round and knocked through to the bedding, and its ragged ends die back into the wall.
+function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => number) {
+  const tall = h + .5, half = .1, front = .06, back = -.068, low = tier === 'low'
+  const map = canvasMap(256, 768, c => {
+    skimGround(c, 256, 768, r)
+    for (let i = 0; i < 30; i++) {
+      const x = r() * 256, y = r() * r() * 500, long = 40 + r() * 220
+      const g = c.createLinearGradient(0, y, 0, y + long); g.addColorStop(0, 'rgba(40,30,30,' + (.1 + r() * .25) + ')'); g.addColorStop(1, 'rgba(40,30,30,0)')
+      c.fillStyle = g; c.fillRect(x, y, 2 + r() * r() * 14, long)
+    }
+    const foot = c.createLinearGradient(0, 560, 0, 768); foot.addColorStop(0, 'rgba(48,40,32,0)'); foot.addColorStop(1, 'rgba(48,40,32,.5)')
+    c.fillStyle = foot; c.fillRect(0, 560, 256, 208)
+    c.strokeStyle = 'rgba(36,28,28,.7)'
+    for (let k = 0; k < 6; k++) {
+      let x = r() * 256, y = r() * 768
+      for (let i = 0; i < 16; i++) {
+        c.beginPath(); c.moveTo(x, y); x += (r() - .5) * 18; y += 4 + r() * 9; c.lineTo(x, y); c.lineWidth = 1.8 - i * .09; c.stroke()
+      }
+    }
+  })
+  map.repeat.set(1 / .46, 1 / tall); map.offset.set(0, .5)
+  const skin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.8, color: '#d8d2da', roughness: .95 })
+
+  // Smooth unevenness along the height, -1 to 1.
+  const wander = (y: number, phase: number) => Math.sin(y * 7.3 + phase) * .55 + Math.sin(y * 19 + phase * 2.7) * .3 + Math.sin(y * 53 + phase * 5.1) * .15
+  // The outer side leans and hollows where the render was laid thin, so it never stands as a ruled line.
+  const edgeAt = (y: number) => half + wander(y, 4) * .007 - Math.max(0, wander(y * .43, 2.2)) * .026 - Math.max(0, y) * .022
+  // A point of the cross section at 'u' metres round it from the left foot of the pier, with the way out of it.
+  const section = (u: number, y: number) => {
+    const left = -half + wander(y, 1) * .007, right = edgeAt(y), face = front - .003 + wander(y, 2) * .003
+    const round = [.016 + wander(y, 3) * .007, .018 + wander(y, 6) * .008]
+    const runs = [face - round[0] - back, round[0] * Math.PI / 2, right - left - round[0] - round[1], round[1] * Math.PI / 2, face - round[1] - back]
+    let k = 0, t = u * runs.reduce((a, b) => a + b) / .46
+    while (k < 4 && t > runs[k]) t -= runs[k++]
+    t = Math.min(1, t / runs[k])
+    if (k === 0) return [left, back + runs[0] * t, -1, 0]
+    if (k === 2) return [left + round[0] + runs[2] * t, face, 0, 1]
+    if (k === 4) return [right, face - round[1] - runs[4] * t, 1, 0]
+    const s = k === 1 ? 0 : 1, a = (k === 1 ? 1 - t * .5 : .5 - t * .5) * Math.PI
+    return [(s ? right - round[1] : left + round[0]) + Math.cos(a) * round[s], face - round[s] + Math.sin(a) * round[s], Math.cos(a), Math.sin(a)]
+  }
+  // The breaks: where round the section and how high, their half sizes and depth. Most take an arris.
+  const breaks = [[.12, .33, .05, .085, .016], [.13, -.2, .03, .052, .011], [.33, .06, .046, .11, .015], [.34, -.46, .062, .09, .019],
+    [.11, -.55, .048, .058, .014], [.34, .31, .06, .075, .046], [.36, -.14, .048, .04, .03], [.11, .2, .032, .07, .024], [.24, -.33, .042, .034, .009], [.33, .47, .028, .038, .01], [.12, .55, .022, .03, .009]]
+  const across = low ? 48 : 84, up = low ? 100 : 210
+  const points: number[] = [], uv: number[] = [], bare: number[] = []
+  for (let j = 0; j <= up; j++) for (let i = 0; i <= across; i++) {
+    const u = i / across * .46, y = (j / up - .5) * tall
+    let [x, z, nx, nz] = section(u, y)
+    let deep = 0, cut = 0
+    for (const [bu, by, a, b, d] of breaks) {
+      const du = (u - bu) / a, dy = (y - by) / b
+      const ragged = 1 + .19 * Math.sin(u * 120 + y * 45 + bu * 31) + .13 * Math.sin(y * 105 - u * 70 + by * 17) + .06 * Math.sin((u + y) * 230)
+      const inside = (1 - Math.hypot(du, dy) * ragged) * Math.min(a, b)
+      // A crisp step at the edge of the break, then a lumpy floor.
+      if (inside <= 0) continue
+      const sink = Math.min(1, inside / .009) * (.82 + .18 * Math.sin(u * 150 + y * 40) * Math.sin(y * 120))
+      // On the flat front the face is pushed in. A corner snaps off along a slanting plane instead, so the
+      // surface never folds over itself round the arris.
+      if (bu > .16 && bu < .28) { deep = Math.max(deep, d * sink); continue }
+      const way = bu < .23 ? -1 : 1, corner = way < 0 ? -half + wander(y, 1) * .007 : edgeAt(y)
+      const over = ((x - corner) * way + (z - front + .003)) * Math.SQRT1_2 + (d + .006) * sink
+      if (over > cut) { cut = over; nx = way * Math.SQRT1_2; nz = Math.SQRT1_2 }
+    }
+    deep = Math.max(deep, cut)
+    const grit = deep ? Math.sin(u * 270 + y * 190) * Math.sin(y * 170 - u * 130) * .0018 : Math.sin(u * 130 + y * 90) * Math.sin(y * 170) * .0009
+    x -= nx * (deep - grit); z -= nz * (deep - grit)
+    // Each end breaks off unevenly and runs back to the wall.
+    const end = tall / 2 - Math.abs(y), ragged = .045 + .018 * Math.sin(u * 47 + Math.sign(y)) + .008 * Math.sin(u * 160)
+    const keep = T.MathUtils.smoothstep(end, 0, Math.max(.02, ragged))
+    z = back + (z - back) * keep
+    points.push(x, y, z)
+    uv.push(u, y)
+    bare.push(deep > .002 ? 1 : 0)
+  }
+  const whole: number[] = [], broken: number[] = []
+  for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) {
+    const a = j * (across + 1) + i, c = a + across + 1
+    for (const tri of [[a, a + 1, c + 1], [a, c + 1, c]]) (tri.filter(k => bare[k]).length > 1 ? broken : whole).push(...tri)
+  }
+  const all = new T.BufferGeometry()
+  all.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  all.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  all.setIndex([...whole, ...broken])
+  all.computeVertexNormals()
+  // Two meshes on the same points, so the normals run on across the edge of a break.
+  for (const [index, material] of [[whole, skin], [broken, coarse]] as const) {
+    const g = new T.BufferGeometry()
+    for (const name of ['position', 'normal', 'uv']) g.setAttribute(name, all.getAttribute(name))
+    // The bedding is mapped by where it lies, so it does not stretch down the sides of a break.
+    if (material === coarse) g.setAttribute('uv', new T.Float32BufferAttribute(points.flatMap((v, k) => k % 3 ? [] : [v - points[k + 2], points[k + 1]]), 2))
+    g.setIndex(index)
+    const m = new T.Mesh(g, material)
+    m.position.set(w / 2 + .17, -.02, .07)
+    o.add(m)
+  }
+}

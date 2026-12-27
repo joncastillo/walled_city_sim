@@ -11,7 +11,7 @@ const dialog = document.querySelector('dialog')
 let photos, current, startX, stop, shown = 0
 
 function score(item) {
-  return item.score == null ? 'Unscored' : (100 * item.score / (item.max ?? 5)).toFixed(1) + '%'
+  return item.score == null ? 'Unscored' : Math.round(100 * item.score / (item.max ?? 5)) + '%'
 }
 
 export function gradeText(text) {

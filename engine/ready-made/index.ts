@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { awayFrom, type Area, type Spot } from '../areas'
 import type { Panel } from '../batch-visibility'
+import { dropKept, keepOnly, keptFile } from '../kept-files'
 import { emptyShapes } from '../let-go'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
@@ -20,11 +21,8 @@ export type World = { notes: unknown, spots: number[], lamps: string, kept: stri
 export type ReadyArea = Area & { name: string } & ({ file: string } | { alive: Alive })
 
 const folder = '/ready/'
-async function download(file: string) {
-  const answer = await fetch(folder + file + '.bin')
-  if (!answer.ok) throw Error('A piece of the street did not arrive: ' + answer.status)
-  return answer.arrayBuffer()
-}
+const address = (file: string) => folder + file + '.bin'
+const download = (file: string) => keptFile(address(file))
 
 // Files asked for before their turn. One that fails is asked for again when its turn comes.
 const coming = new Map<string, Promise<ArrayBuffer | null>>()
@@ -41,7 +39,11 @@ async function piece(file: string): Promise<T.Group> {
 async function together(file: string): Promise<T.Group> {
   const data = coming.get(file)
   coming.delete(file)
-  return unpack(await data ?? await download(file))
+  // One that cannot be read must not be kept, or it would fail on every visit.
+  return unpack(await data ?? await download(file)).catch(async error => {
+    await dropKept([address(file)]).catch(() => {})
+    throw error
+  })
 }
 function prepare() {
   for (const [file, one] of prepared) if (!likely.includes(file)) {
@@ -92,6 +94,10 @@ export async function readyWorld() {
   const answer = await fetch(folder + 'phone.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
   const { notes, spots, lamps, kept, alive, pieces, walls, blocks }: World = await answer.json()
+  // Every file there is, with the box around it where it has one place.
+  const files = [...pieces.map(({ file, box }) => ({ address: address(file), box })),
+    ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) }))]
+  void keepOnly(files.map(one => one.address)).catch(() => {})
   const params = new URLSearchParams(location.search)
   // ?simple=off goes back to the boxes, to compare.
   const simple = params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
@@ -123,7 +129,7 @@ export async function readyWorld() {
   const wanted = blocks && params.get('boxes') !== 'off'
   const rough = wanted ? await download(blocks).then(unzipped).then(file => plainBlocks(file, pieces, simple)).catch(() => null) : null
   return {
-    areas, notes,
+    areas, notes, files,
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {

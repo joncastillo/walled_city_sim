@@ -1,0 +1,45 @@
+.banners {
+  isolation: isolate;
+}
+
+.banners::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(16 12 10 / 58%), rgb(16 12 10 / 58%)),
+    url('./welcome-banners.webp') center / cover no-repeat #101010;
+}
+
+.site-panel, .site-card {
+  min-width: 0;
+  border: 1px solid rgb(238 226 206 / 18%);
+  border-radius: 0.75rem;
+}
+
+.site-panel {
+  border-radius: 1rem;
+  background: rgb(18 20 21 / 76%);
+  backdrop-filter: blur(12px);
+}
+
+.site-card { background: rgb(0 0 0 / 68%); }
+
+main.site-panel, .log-panel {
+  width: calc(100% - clamp(1rem, 3vw, 2rem));
+  margin-block: 1rem 2rem;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.log-section {
+  margin-top: 1rem;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.developer-note-card {
+  max-height: min(74dvh, 52rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
