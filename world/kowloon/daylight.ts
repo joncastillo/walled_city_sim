@@ -12,6 +12,7 @@ import { laneHeight } from './ground/kwong-ming/grade'
 import { openGaps } from './ground/kwong-ming/tunnel-plan'
 import { look } from '../../engine-project/lighting/look'
 import { rainfall } from '../../components/weather/rain'
+import { roadSky } from './ground/kwong-ming/lane-water'
 
 export function daylight(scene: T.Scene, low: boolean) {
   // Drops in proportion to the length of each gap, so splitting a gap at a covered stretch adds none.
@@ -83,6 +84,7 @@ export function daylight(scene: T.Scene, low: boolean) {
     northLight.intensity=night ? look.nightNorth : 22
     southLight.intensity=night ? look.nightSouth : 2.2
     windows(night ? 0 : 1)
+    roadSky.value = night ? .3 : 1
     sky.set(night ? '#070c16' : summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#b7c4ca')
     clouds(time,wet,mist,approach>.01 || pos.y>12,night)
     sun.intensity = night ? 0 : open * (summer ? 2.9 + summer : 2.6 - wet) * look.sun

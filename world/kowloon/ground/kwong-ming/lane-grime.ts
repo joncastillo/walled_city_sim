@@ -35,7 +35,8 @@ const ground = `
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.22, .18, .12), dust * .4 * lane);
     roughnessFactor = mix(roughnessFactor, .97, edge * clump * lane);
     // Lumpy wet sheen along the gutter and cover, as in P22.
-    float near = (1. - smoothstep(.35, .75, abs(lanePoint.x + .02))) * step(-4.8, lanePoint.z) * step(lanePoint.z, -1.);
+    float near = (1. - smoothstep(.35, .75, abs(lanePoint.x + .02) + (broad - .5) * .4))
+      * smoothstep(-5.6, -4., lanePoint.z + (mid - .5) * 1.4) * (1. - smoothstep(-1.8, -.2, lanePoint.z + (mid - .5) * 1.4));
     float sheen = near * smoothstep(.45, .6, mid + (fine - .5) * .5);
     diffuseColor.rgb += vec3(.022, .023, .022) * sheen;
     roughnessFactor = mix(roughnessFactor, .2, sheen);
