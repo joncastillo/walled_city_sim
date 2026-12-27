@@ -24,6 +24,7 @@ export async function simpleStreet(files: (string | undefined)[]) {
   const all = new Uint32Array(data, corners * 12), order = new T.BufferAttribute(new Uint32Array(all.length), 1)
   shape.setIndex(order.setUsage(T.DynamicDrawUsage))
   const material = new T.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: light, flatShading: true })
+  material.userData.standIn = 'street'
   material.onBeforeCompile = shader => {
     // Its surfaces lie up to 4 cm from the real ones, and both are drawn while a piece fades in.
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', farther('.15'))

@@ -2,6 +2,7 @@ import { Line, Material, Mesh, Points, type ShaderMaterial, type MeshStandardMat
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type MeshStandardNodeMaterial, type NodeMaterial } from 'three/webgpu'
 import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
 import { nativeMaterial } from './native-materials'
+import { nativeStandIn, onlyBaked } from './native-ready'
 import { nativeClouds } from './native-clouds'
 import { isWetPatch, nativeWetPatch } from './native-wet-patch'
 import { prepareWaterFilms } from './native-water-film'
@@ -32,7 +33,8 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     if (!node) return node
     if (isWetPatch(material)) return nativeWetPatch(material, node as MeshStandardNodeMaterial)
     nativeMaterial(node, baked)
-    if (!baked.lightMap || !material.customProgramCacheKey().endsWith('-surface-bake')) return node
+    nativeStandIn(node, material)
+    if (!onlyBaked(material)) return node
     const lightingModel = node.setupLightingModel.bind(node)
     node.setupLightingModel = () => {
       const model = lightingModel()

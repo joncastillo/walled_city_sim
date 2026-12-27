@@ -59,9 +59,9 @@ const safe = lightGraphics
 // Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
 // ?free=later leaves finished lists to the browser, to compare.
 // ?shaders=keep never gives one back, to compare.
-if (safe && new URLSearchParams(location.search).get('shaders') !== 'keep') limitShaders(renderer, 300)
+if (safe && !wantsGpu && new URLSearchParams(location.search).get('shaders') !== 'keep') limitShaders(renderer, 300)
 freeAtOnce(safe && new URLSearchParams(location.search).get('free') !== 'later')
-if (safe && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
+if (safe && !wantsGpu && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 // On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.
 Object.assign(globalThis, { __lampBuffer: tier !== 'low' && !mobile && new URLSearchParams(location.search).get('lamps') !== 'each' })
@@ -191,9 +191,10 @@ export async function start() {
   const query = new URLSearchParams(location.search)
   const mode = query.get('preview')
   if (wantsGpu) {
-    if (mode || query.has('studyCapture') || safe || tier !== 'high' || mobile || loadMode !== 'full') {
+    // The street made ahead (textures=low), or all of it at High on a desktop.
+    if (mode || query.has('studyCapture') || !safe && (tier !== 'high' || mobile || loadMode !== 'full')) {
       ready()
-      throw Error('The full-map WebGPU trial requires desktop High textures and full loading.')
+      throw Error('The WebGPU trial takes Low textures, or High with full loading on a desktop.')
     }
     try {
       native = await (await import('./native-renderer')).nativeRenderer(canvas, antialias)
@@ -298,7 +299,7 @@ export async function start() {
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
   const relight = mobile || !mode || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
-  const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
+  const cleanTextures = tier === 'low' && !native ? releaseBitmaps(scene, renderer) : null
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
   const arrive = !native && farRoad ? arrivals(renderer, scene, camera, farRoad, target, sendFirst) : undefined
@@ -353,7 +354,7 @@ export async function start() {
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
   mark('resize')
   // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
-  const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
+  const meshLimit = safe && !native && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
   await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
   // The far road is built now and not during play: before the shaders are handed over, as its painting reads pixels back
@@ -453,7 +454,7 @@ export async function start() {
     })
     if (query.has('stats')) Object.assign(window, { kowloonUntried: untried })
   }
-  if (safe && !mode && !query.has('studyCapture')) {
+  if (safe && !native && !mode && !query.has('studyCapture')) {
     stepBegin('card', 'getting what you can see ready to draw')
     // The shaders of what she sees and of what is near are handed over together, as the card builds them side by side. One
     // view after another built them one at a time, and those around the corner only when she got there. The rest is built

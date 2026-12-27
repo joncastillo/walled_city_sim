@@ -58,7 +58,10 @@ export function markAsScreen(target: T.WebGLRenderTarget) {
 // Mixes the next solid object with what is already drawn: 'share' of its own colour, 1 is all of it. Three.js sets a
 // solid material by asking for no mixing, and does nothing if it noted mixing as off. So it is told the way of mixing
 // and then that it is off, and the card is switched behind its back. Call 'plain' after the object is drawn.
+// The WebGPU renderer has no such switch: there a thing shows at once.
+const isGpu = (renderer: object) => 'isWebGPURenderer' in renderer
 export function mixNext(renderer: T.WebGLRenderer, share: number) {
+  if (isGpu(renderer)) return
   const { state } = renderer, gl = renderer.getContext()
   // The type list leaves out the last arguments, the fixed colour and its share.
   const setBlending = state.setBlending as unknown as (...how: unknown[]) => void
@@ -67,7 +70,9 @@ export function mixNext(renderer: T.WebGLRenderer, share: number) {
   setBlending(T.NoBlending)
   gl.enable(gl.BLEND)
 }
-export const plain = (renderer: T.WebGLRenderer) => renderer.getContext().disable(renderer.getContext().BLEND)
+export function plain(renderer: T.WebGLRenderer) {
+  if (!isGpu(renderer)) renderer.getContext().disable(renderer.getContext().BLEND)
+}
 const black = new T.Color(0)
 
 // True in a finished build, where tools/three-patch.ts has taught the renderer to draw slices of shared shapes
