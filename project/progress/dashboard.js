@@ -1,10 +1,8 @@
-// The dashboard on the contributions page. It steers the helper on the person's computer, shows the tasks that wait
-// and who works on what, and shows the work board: a small picture of every try with its score.
+// The dashboard steers the helper, shows the task queue, and displays the work board with scored tries.
 // See docs-project/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
 import { limitWords } from './helper-sign.js'
 import { showHeaderHelper } from './site-header.js'
-import { portrait } from './portrait.js'
 import { helperFeedback } from './helper-feedback.js'
 import { bindHelperControls } from './helper-controls.js'
 import { crossfade } from './view-transition.js'
@@ -238,15 +236,7 @@ function drawQueue(view) {
   $('queue').hidden = !shown.length
   $('queue-hint').textContent = !waits ? 'No task is waiting right now.'
     : !shown.length ? 'No tasks match. Try fewer or different words.'
-    : view.helper.mode === 'manual' ? 'Choose a task to add it to your list.' : 'Open a group to pick what comes next.'
-  $('busy').replaceChildren(...view.working.map(row => {
-    const line = make('li', 'flex items-start gap-2' + (row.yours ? ' text-ivory' : ' text-muted'))
-    line.append(portrait(row.pic, 28), make('span', '', row.shown + (row.yours ? ' (you)' : '') + ' is working on ' + row.title + (row.step ? ' (' + row.step + ')' : '') + ', since ' + time(row.since)))
-    return line
-  }))
-  if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
-  $('busy').append(...(view.limited || []).filter(one => !one.yours).map(one => make('li', 'text-amber', one.shown + ': ' + limitWords(one))))
-  ownMachines(new Set(view.working.map(row => row.shown))).catch(() => {})
+    : view.helper.mode === 'manual' ? 'Choose a task to add it to your list.' : ''
 }
 
 async function refresh(animate = false) {
@@ -265,24 +255,6 @@ async function refresh(animate = false) {
   }
   if (animate === true) await crossfade(draw)
   else draw()
-}
-
-// The project's own rented machines take their jobs from its batch queue, not from the tasks above, so the task list
-// does not know them. The shared "who is at work" answer does. One line for each machine that reports now, with the
-// newest thing it said it is doing. A machine already listed as holding a task is left out.
-async function ownMachines(listed) {
-  const crew = await (await fetch('/api/contribute/working')).json()
-  const lines = crew.who.filter(one => !one.pic && !listed.has(one.name)).map(one => {
-    const said = crew.reports.find(report => report.source === one.name)
-    const line = make('li', 'flex items-start gap-2 text-muted own-machine')
-    line.append(portrait(one.name, 28), make('span', '', one.name + (said && !said.done ? ' is working on ' + said.doing + ', since ' + time(said.at) : ' is between tasks')))
-    return line
-  })
-  if (!lines.length) return
-  // The list may have been drawn again while the answer was on its way: drop the lines of an earlier answer.
-  $('busy').querySelectorAll('.own-machine').forEach(line => line.remove())
-  if (!listed.size) $('busy').replaceChildren()
-  $('busy').append(...lines)
 }
 
 // Which pictures this person marked as bad, and how many people marked each. Read once, when the page opens.
