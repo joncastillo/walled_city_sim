@@ -2,7 +2,7 @@
 
 import json
 import re
-from storage import MAIN, asset
+from storage import MAIN, PROJECT, asset
 
 
 def scene(db, name, project="walled_city_sim"):
@@ -15,13 +15,13 @@ def load(db):
         data = json.loads(path.read_text(encoding="utf-8-sig"))
         db.execute(
             "insert or ignore into archive values(?,?)",
-            (str(path.relative_to(MAIN)), json.dumps(data)),
+            (str(path.relative_to(PROJECT if path.is_relative_to(PROJECT) else MAIN)), json.dumps(data)),
         )
         return data
 
-    progress = MAIN / "progress"
+    progress = PROJECT / "progress"
     for row in read(progress / "archive.json"):
-        path = MAIN / "public/references" / row.get("file", row["id"] + ".jpg")
+        path = PROJECT / "public/references" / row.get("file", row["id"] + ".jpg")
         db.execute(
             "insert or ignore into library values(?,?,?,?)",
             (
@@ -32,7 +32,7 @@ def load(db):
             ),
         )
     for folder in ["docs-project/research/photos", "public/references"]:
-        for path in sorted((MAIN / folder).glob("*")):
+        for path in sorted((PROJECT / folder).glob("*")):
             if path.suffix.lower() in (".jpg", ".png", ".webp", ".jpeg"):
                 aid = asset(db, path)
                 if not db.execute(
@@ -73,7 +73,7 @@ def load(db):
                 )
                 return asset(
                     db,
-                    MAIN
+                    PROJECT
                     / ("public" if relative.startswith("references/") else "")
                     / relative,
                 )
@@ -157,7 +157,7 @@ def load(db):
         for row in reversed(read(path)):
             task(path.parent.name, row["key"], row["name"], row["state"])
     for file in ("done", "pending", "history"):
-        path = MAIN / "docs-project/textures" / (file + ".md")
+        path = PROJECT / "docs-project/textures" / (file + ".md")
         for line in reversed(path.read_text().splitlines()):
             parts = [v.strip() for v in line.split("|")]
             if len(parts) < 6:

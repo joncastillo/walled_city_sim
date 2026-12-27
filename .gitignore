@@ -3,7 +3,7 @@ dist/
 .serena/
 *.local
 .local/
-public/progress/
+/project/public/progress/
 .wrangler/
 __pycache__/
 /database/

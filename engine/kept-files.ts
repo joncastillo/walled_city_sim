@@ -1,6 +1,6 @@
 // Keeps downloaded files on the device, so that a later visit reads them instead of fetching them again. The browser's
 // own store is not enough: an iPhone fetched 63 of 126 MB again on the next visit (2026-12-28). The player can see and
-// remove what is kept (apps-project/downloads.ts). A file's name must follow from its content, as it is never asked
+// remove what is kept (project/apps-project/downloads.ts). A file's name must follow from its content, as it is never asked
 // about again.
 const shelf = 'street-pieces', size = 'x-bytes'
 let opened: Promise<Cache | null> | undefined

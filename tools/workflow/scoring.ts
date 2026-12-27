@@ -1,10 +1,12 @@
 import { execFile } from 'node:child_process'
 import { createReadStream, existsSync } from 'node:fs'
 import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 
 const types = { jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', png:'image/png',
   mp3:'audio/mpeg', ogg:'audio/ogg', wav:'audio/wav', mp4:'video/mp4', webm:'video/webm', gif:'image/gif' }
+const scene = fileURLToPath(new URL('./scene.py', import.meta.url))
 
 // No database paths or private media in the production bundle.
 export function scoring(): Plugin {
@@ -23,7 +25,7 @@ export function scoring(): Plugin {
         if (url.pathname === '/report' || url.pathname === '/daily') {
           try {
             const { stdout } = await promisify(execFile)('python',
-              ['tools/workflow/scene.py',url.pathname === '/daily' ? 'daily-web' : 'web',url.searchParams.get('scene') || ''], { maxBuffer: 16*1024*1024 })
+              [scene, url.pathname === '/daily' ? 'daily-web' : 'web', url.searchParams.get('scene') || ''], { maxBuffer: 16*1024*1024 })
             const { files, data } = JSON.parse(stdout)
             for (const [id, path] of Object.entries(files)) media.set(id, String(path))
             res.setHeader('Content-Type', 'application/json')
@@ -35,7 +37,7 @@ export function scoring(): Plugin {
         let path = media.get(id)
         if (path && !existsSync(path)) {
           try {
-            const result = await promisify(execFile)('python', ['tools/workflow/scene.py', 'media', id])
+            const result = await promisify(execFile)('python', [scene, 'media', id])
             path = JSON.parse(result.stdout)
           } catch { return deny() }
         }
