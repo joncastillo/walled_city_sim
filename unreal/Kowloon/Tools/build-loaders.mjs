@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs'
 import { join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const windows = { name: 'windows-x86', platform: 'Win64', architecture: 'x64', host: 'win32' }
-const linux = { name: 'linux-x86', platform: 'Linux', architecture: 'x64', host: 'win32' }
+const windows = { name: 'windows-x64', platform: 'Win64', architecture: 'x64', host: 'win32' }
+const linux = { name: 'linux-x64', platform: 'Linux', architecture: 'x64', host: 'win32' }
 const mac = { name: 'mac-arm', platform: 'Mac', architecture: 'arm64', host: 'darwin' }
 const builds = new Map([
   ['windows', [windows, linux]],
@@ -40,7 +40,7 @@ function build() {
   const targets = builds.get(command)
   const dryRun = option === '--dry-run'
   if (!targets || (option && !dryRun) || extra.length) {
-    throw Error('Choose windows, windows-x86, linux-x86 or mac-arm. Add --dry-run to print the build plan.')
+    throw Error(`Choose one of ${[...builds.keys()].join(', ')}. Add --dry-run to print the build plan.`)
   }
 
   const { host } = targets[0]

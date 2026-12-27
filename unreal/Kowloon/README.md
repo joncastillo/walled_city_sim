@@ -29,8 +29,8 @@ Development packages under `.local/builds/unreal/`. Append `-- --dry-run` to pri
 | Command | Build machine | Packages |
 | --- | --- | --- |
 | `npm run build:windows` | Windows | Windows x86-64 and Linux x86-64 |
-| `npm run build:windows-x86` | Windows | Windows x86-64 |
-| `npm run build:linux-x86` | Windows with Epic's matching Linux cross-toolchain | Linux x86-64 |
+| `npm run build:windows-x64` | Windows | Windows x86-64 |
+| `npm run build:linux-x64` | Windows with Epic's matching Linux cross-toolchain | Linux x86-64 |
 | `npm run build:mac` or `npm run build:mac-arm` | Mac with UE 5.8 and Xcode | Apple Silicon arm64 |
 
 The packages contain the Unreal runtime, surface templates and the current Mei pawn assets. The city and
