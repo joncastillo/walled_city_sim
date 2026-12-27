@@ -25,6 +25,7 @@
         <nav id="tabs" class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-line text-sm sm:gap-8 sm:text-base" aria-label="Log sections">
           <a href="#usage">Usage</a>
           <a href="#developer-notes">Developer Notes</a>
+          <a href="#reconstruction">Reconstructing Kowloon Walled City</a>
           <span aria-hidden="true" class="border-l border-line"></span>
           <a href="#timeline">Progress</a>
           <a href="#scoring">Scoring</a>
@@ -108,6 +109,22 @@
           </div>
           <div id="strip" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"></div>
           <p class="mt-6 border-t border-line pt-5 text-sm">Game captures from a historical study. Locations, room dimensions and Mei's story include inferred or fictional details.</p>
+        </section>
+        <section data-panel="reconstruction" hidden>
+          <h1 class="mt-7">Reconstructing Kowloon Walled City</h1>
+          <p>Street plans, historical photographs and accounts guide the layout. Where the evidence is incomplete, we record what we inferred and check it by walking through the model.</p>
+          <figure class="mt-5 max-w-2xl">
+            <img src="../docs/reconstruction/kwong-wing/footprint.svg" alt="Plan comparing the original rectangular footprint of Kwong Wing with the revised tapered outline and entrance" loading="lazy" class="w-full rounded border border-line" />
+            <figcaption>Kwong Wing's traced footprint against the first model. Based on an unnamed resident's 1980s plan reproduced by <a class="link" href="https://www.chunghwabook.com.hk/blog/detail/id/404">Chung Hwa</a>.</figcaption>
+          </figure>
+          <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/tree/main/docs/reconstruction/kwong-wing">Kwong Wing</a><p class="mt-1 text-sm">The resident plan, two cutaways and the revised entrance.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/placement.md">Street placement</a><p class="mt-1 text-sm">The lane bends, shop row and limits of the drawing.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/faces.md">Faces</a><p class="mt-1 text-sm">The cast, skin studies and candlelight tests.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/street.md">Streets and shops</a><p class="mt-1 text-sm">References for the first alley, shop interiors, street vehicles and water.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/materials.md">Materials and lighting</a><p class="mt-1 text-sm">Asphalt, timber shelves and salon lighting studies.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/runs.md">Run archive</a><p class="mt-1 text-sm">Reference photographs, cutouts, renders and scores.</p></li>
+          </ul>
         </section>
         <section data-panel="developer-notes" hidden>
           <h1 class="mt-7">Developer Notes</h1>

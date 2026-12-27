@@ -31,18 +31,28 @@
 
       <div id="mine" hidden>
         <section class="mt-6 rounded border border-line p-4">
-          <div class="flex items-start gap-3">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
             <div id="who" class="flex min-w-0 flex-1 flex-wrap items-center gap-3"></div>
-            <button id="open-settings" type="button" class="ghost inline-flex items-center gap-2" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg><span class="hidden sm:inline">Settings</span><span class="sr-only sm:hidden">Settings</span></button>
+            <div class="flex shrink-0 items-center gap-2 self-end sm:self-start">
+              <button id="open-settings" type="button" class="ghost inline-flex items-center gap-2" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg><span class="hidden sm:inline">Settings</span><span class="sr-only sm:hidden">Settings</span></button>
+              <button id="open-earnings-shop" type="button" class="ghost inline-flex items-center gap-2" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 10v10h16V10M3 7l2-3h14l2 3v3a3 3 0 0 1-4.5 2.6 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0A3 3 0 0 1 3 10V7h18M10 20v-5h4v5" />
+                </svg>
+                <span>Use Earned Tokens</span>
+              </button>
+            </div>
           </div>
         </section>
 
         <section id="helper-feedback" aria-labelledby="feedback-question" class="mt-6 rounded-lg border border-amber bg-panel p-4" hidden></section>
 
-        <!-- The page in three tabs. The address names the tab that shows (contributions.html#stats), so a link can open one: tabs() in contributions.js. -->
+        <!-- The address names the open tab, so a link can open it directly. -->
         <div id="tabs" class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Parts of this page">
           <button type="button" role="tab" class="ghost" data-show="helper">Your helper</button>
           <button type="button" role="tab" class="ghost" data-show="stats">Stats</button>
+          <button id="contributions-tab" type="button" role="tab" class="ghost" data-show="contributions" aria-controls="contributions-panel">Your contributions</button>
           <button type="button" role="tab" class="ghost" data-show="tasks">Tasks</button>
         </div>
 
@@ -118,22 +128,24 @@
           </section>
         </div>
 
-        <!-- Tab 2: the tokens this person gave and everything they sent. -->
+        <!-- The tokens this person gave. -->
         <div data-tab="stats" role="tabpanel" hidden>
           <section class="mt-10">
             <h2 class="font-serif text-2xl">Tokens you gave</h2>
             <div id="sums" class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
             <h3 class="mt-5 text-amber">By AI model</h3>
             <div class="scroll"><table id="models" class="mt-2"></table></div>
-            <p class="text-sm">Dollar figures are list prices. Days are counted in UTC.</p>
+            <p class="text-sm">Equivalent API costs are reference estimates. Your AI provider handles your plan and billing. Days are counted in UTC.</p>
           </section>
 
           <section class="mt-10">
             <h2 class="font-serif text-2xl">Tokens by day</h2>
             <div class="scroll"><table id="days" class="mt-3"></table></div>
           </section>
+        </div>
 
-          <!-- What this person sent: reports, photos and the work of their helper, the newest first. -->
+        <!-- Reports, photos and the work of this person's helper, the newest first. -->
+        <div id="contributions-panel" data-tab="contributions" role="tabpanel" aria-labelledby="contributions-tab" hidden>
           <section class="mt-10">
             <h2 class="font-serif text-2xl">Your contributions</h2>
             <div id="work" class="frame"></div>
@@ -141,7 +153,7 @@
           </section>
         </div>
 
-        <!-- Tab 3: the tasks this person picked, the ones that wait and the ones being done now. -->
+        <!-- The tasks this person picked, the ones that wait and the ones being done now. -->
         <div data-tab="tasks" role="tabpanel" hidden>
           <!-- The tasks the person picked, in the order the helper does them. A task that is done, by anyone, leaves the list. -->
           <section id="picks-box" class="mt-10" hidden>

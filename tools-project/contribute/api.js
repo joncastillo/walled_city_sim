@@ -265,7 +265,10 @@ const start = url => Math.max(0, Math.min(100000, Math.floor(Number(url.searchPa
 
 // What the person sent, in any state, the newest first: fifty rows from a place in the list, and whether more follow.
 async function sentBy(env, who, from = 0) {
-  const { results } = await env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.outcome,x.private,x.anonymize,x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit ? offset ?')
+  const { results } = await env.DB.prepare(`select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,
+    x.image,coalesce(x.previous,t.previous) previous,x.current,x.completed,x.outcome,x.private,x.anonymize,
+    x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title
+    from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit ? offset ?`)
     .bind(who.id, PAGE + 1, from).all()
   const rows = results.slice(0, PAGE)
   const missing = rows.some(row => row.kind === 'token' && mark(row.text, 'checked') === null && row.previous?.startsWith('/api/contribute/shot/'))
@@ -465,7 +468,8 @@ async function submit(request, env, who, now) {
   const current = form.get('image') ? await keep(env, form.get('image')) : null
   const cost = Math.max(0, Math.min(1e4, Number(form.get('cost')) || 0))
   // The closing "checked NN" and "score NN" lines are kept even when long words are cut short: the finish rule reads them.
-  const said = String(form.get('summary') || ''), marks = (said.match(/^\s*(checked|score)\b\D{0,12}\d{1,3}\b/gim) || []).slice(-2).map(line => line.trim())
+  const said = String(form.get('summary') || '')
+  const marks = (said.match(/^ *\b(checked|score)\b[^\d\r\n]{0,12}\d{1,3}(?:\.\d+)?\b/gim) || []).slice(-2).map(line => line.trim())
   const summary = said.length > 1900 && marks.length ? clean(said, 1900) + '\n' + marks.join('\n') : clean(said, 2000)
   if (noUpdate) {
     const receipt = await saveNoUpdate(env, who, task, now, { model, tokens, cost, base, summary, current })
@@ -979,8 +983,9 @@ async function heldLists(env) {
 // A helper's closing words carry two marks: "checked NN", its check of the try before its own, and "score NN", its
 // own score after its work. This reads one of them from the end of the words, or gives null.
 function mark(said, word) {
-  const exact = [...(said || '').matchAll(new RegExp('^ *' + word + '\\D{0,12}(\\d{1,3})\\b', 'gim'))].at(-1)
-  const found = exact || new RegExp('\\b' + word + '\\D{0,12}(\\d{1,3})\\b', 'i').exec(said || '')
+  const value = '[^\\d\\r\\n]{0,12}(\\d{1,3}(?:\\.\\d+)?)\\b'
+  const exact = [...(said || '').matchAll(new RegExp('^ *' + word + '\\b' + value, 'gim'))].at(-1)
+  const found = exact || new RegExp('\\b' + word + '\\b' + value, 'i').exec(said || '')
   return found && +found[1] <= 100 ? +found[1] : null
 }
 

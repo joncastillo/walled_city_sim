@@ -994,18 +994,19 @@ test('a helper at its AI limit says so on the page, and keeps its task past the 
 })
 
 test('completed attempts retain evidence, scores and credit after a submission retry', async () => {
-  const { call, join } = site(), token = await join('Attempt_Tester')
+  const { call, join, env } = site(), token = await join('Attempt_Tester')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Rework the lantern', brief: 'Check shape', previous: '/before.jpg' } })
   const { data: task } = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
   const send = () => call('POST', 'submit', { token, form: fields({
-    task: task.id, model: 'claude-sonnet-4-6', tokens: 120, outcome: 'no-update', summary: 'checked 76\nscore 71', image: png,
+    task: task.id, model: 'claude-sonnet-4-6', tokens: 120, outcome: 'no-update', summary: 'checked 50\nscore 53.6', image: png,
   }) })
   const { status, data: first } = await send()
   assert.equal(status, 201)
   assert.deepEqual((await send()).data, first)
+  await env.DB.prepare('update contributions set previous=null where id=?').bind(first.id).run()
   const { data } = await call('GET', 'mine', { token })
   const [result] = data.work
-  assert.deepEqual([result.previous, result.before_score, result.result_score, result.no_update], ['/before.jpg', 76, 71, true])
+  assert.deepEqual([result.previous, result.before_score, result.result_score, result.no_update], ['/before.jpg', 50, 53.6, true])
   assert.match(result.current, /^[0-9a-f]{32}\.png$/)
   assert.equal(data.earned_tokens.left, 120)
   assert.equal((await call('GET', 'file/' + result.current, { token })).status, 200)

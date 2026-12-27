@@ -14,7 +14,7 @@ const WORK_MS = 60000, CHAT_MS = 20000, SAID = 20
 const ROOMS = [['welcome', 'Welcome', 'New people are greeted here. Say hello.'], ['help', 'Help', 'Stuck with the helper or the game? Ask here.'],
   ['anything', 'Anything', 'Talk about anything. Be kind. Messages are public and the owner removes spam.']]
 const time = at => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const newMark = () => make('span', 'rounded-full bg-amber px-2 py-0.5 text-[0.65rem] leading-none font-semibold text-ink uppercase', 'New')
+const newMark = () => make('small', 'rounded-full bg-amber px-2 py-0.5 text-[0.65rem] leading-none font-semibold text-ink uppercase', 'New')
 
 // What the browser remembers: which parts are folded, which notes were closed and the newest thing seen in each part.
 const kept = {
@@ -22,14 +22,17 @@ const kept = {
   set(key, value) { try { localStorage.setItem('kowloon.side.' + key, value) } catch { /* Private browsing: nothing is remembered. */ } },
 }
 
-// ---- The panel and the tab that brings it back. On a wide screen the page makes room beside it (see .with-side in
+// ---- The panel and its header button. On a wide screen the page makes room beside it (see .with-side in
 // style.css). On a phone it lies over the page and starts closed.
 const wide = matchMedia('(min-width: 80rem)')
 let open = wide.matches && kept.get('closed') !== '1'
-const panel = make('aside', 'site-glass fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col gap-3 overflow-y-auto border-l border-line p-3 text-ivory')
-const tab = make('button', 'site-glass fixed right-0 bottom-4 z-40 flex items-center gap-2 rounded-l border border-r-0 border-line px-3 py-2 text-sm text-ivory hover:bg-panel xl:top-20 xl:bottom-auto')
+const panel = Object.assign(make('aside', 'site-glass fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col gap-3 overflow-y-auto border-l border-line bg-ink p-3 text-ivory'),
+  { id: 'news-and-chat-panel' })
+const tab = make('button', 'plate plate-small header-sign')
+tab.style.setProperty('--paint', '#1f3f73')
+tab.style.setProperty('--at', '350px')
 const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-black/25 backdrop-blur-sm xl:hidden'), {
-  type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => show(false),
+  type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => { show(false); tab.focus() },
 })
 const tabMark = newMark()
 // Each part tells the newest thing it holds. Its "New" mark shows until the person has had that part open.
@@ -53,21 +56,46 @@ function marks() {
 function show(next) {
   open = next
   if (wide.matches) kept.set('closed', open ? '' : '1')
-  panel.hidden = !open
-  backdrop.hidden = !open
-  tab.hidden = open
+  panel.hidden = backdrop.hidden = !open
+  tab.setAttribute('aria-expanded', String(open))
   document.documentElement.classList.toggle('with-side', open)
   marks()
   if (open) for (const one of parts) one.refresh()
 }
 
-// ---- The owner's notes. Each has a Close button, and a closed note stays away until its words change.
+// ---- The owner's notes. A closed note can be restored and comes back when its words change.
+const closedNotes = new Set(NOTES.filter(note => kept.get('closed.' + note.id) === sign(note)).map(note => note.id))
+const notes = make('div', 'grid gap-3')
+const restoreNotes = Object.assign(make('button', 'ghost min-h-9 self-start text-sm', 'Restore closed cards'), { type: 'button' })
+
+function drawNotes() {
+  notes.replaceChildren(...NOTES.filter(note => !closedNotes.has(note.id)).map(noteCard))
+  notes.hidden = !notes.childElementCount
+  restoreNotes.hidden = !closedNotes.size
+}
+
+restoreNotes.onclick = () => {
+  for (const id of closedNotes) kept.set('closed.' + id, '')
+  closedNotes.clear()
+  drawNotes()
+  marks()
+  notes.querySelector('h2')?.focus()
+}
+
 function noteCard(note) {
   const box = make('article', 'rounded-lg border border-line bg-panel p-3'), head = make('div', 'flex items-start gap-2'), close = make('button', 'ghost min-h-8 shrink-0 px-2 text-xs', 'Close')
-  const words = make('p', 'mt-2 max-w-none text-sm')
+  const words = make('div', 'mt-2 max-w-none text-sm leading-relaxed text-muted')
   words.innerHTML = note.words
-  Object.assign(close, { type: 'button', ariaLabel: 'Close the note: ' + note.title, onclick: () => { kept.set('closed.' + note.id, sign(note)); box.remove() } })
-  head.append(make('h2', 'eyebrow flex-1 pt-2', note.title), close)
+  Object.assign(close, { type: 'button', ariaLabel: 'Close the note: ' + note.title, onclick: () => {
+    kept.set('closed.' + note.id, sign(note))
+    closedNotes.add(note.id)
+    box.remove()
+    notes.hidden = !notes.childElementCount
+    restoreNotes.hidden = false
+    restoreNotes.focus()
+    marks()
+  } })
+  head.append(Object.assign(make('h2', 'eyebrow flex-1 pt-2', note.title), { tabIndex: -1 }), close)
   box.append(head, words)
   return box
 }
@@ -219,14 +247,21 @@ function chatPart() {
 }
 
 // ---- Put it together.
-const head = make('div', 'flex items-center gap-2'), hide = make('button', 'ghost min-h-8 px-2 text-xs', 'Hide panel')
-Object.assign(hide, { type: 'button', onclick: () => show(false) })
-head.append(make('span', 'eyebrow flex-1', 'News and chat'), hide)
+const head = make('div', 'flex items-center gap-2 border-b border-line pb-2'), hide = make('button', 'ghost min-h-9 px-3 text-sm', 'Close')
+Object.assign(hide, { type: 'button', ariaLabel: 'Close news and chat', onclick: () => { show(false); tab.focus() } })
+head.append(make('h2', 'flex-1 font-serif text-xl text-amber', 'News and chat'), hide)
 panel.setAttribute('aria-label', 'News, work in progress and chat')
-panel.append(head, ...NOTES.filter(note => kept.get('closed.' + note.id) !== sign(note)).map(noteCard))
-Object.assign(tab, { type: 'button', onclick: () => show(true) })
-tab.append('News and chat', tabMark)
-document.body.append(backdrop, panel, tab)
+panel.append(head, restoreNotes, notes)
+drawNotes()
+Object.assign(tab, { type: 'button', onclick: () => { show(!open); if (open) hide.focus() } })
+tab.setAttribute('aria-controls', panel.id)
+tab.append(make('b', '', 'News and chat'), tabMark)
+const headerNav = document.querySelector('[data-header-nav]') || document.querySelector('body > header > div') || document.querySelector('body > header')
+if (headerNav) {
+  headerNav.classList.add('flex-wrap')
+  headerNav.append(tab)
+}
+document.body.append(backdrop, panel)
 const work = workPart(), chat = chatPart()
 show(open)
 setInterval(work.refresh, WORK_MS)

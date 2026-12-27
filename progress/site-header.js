@@ -6,15 +6,23 @@ import { portrait } from './portrait.js'
 const header = document.querySelector('[data-site-header]')
 const bar = make('div', 'site-header-bar')
 const left = make('div', 'site-header-left')
+const identity = make('div', 'site-header-identity')
 const home = Object.assign(make('a', 'site-header-title', 'The City of Darkness'), { href: '/' })
 const nav = make('nav', 'site-header-nav')
 nav.setAttribute('aria-label', 'Site navigation')
-for (const [label, href] of [['Progress', '/progress/'], ['Contributors', '/progress/contributions.html'], ['Play', '/play']]) {
-  const link = Object.assign(make('a', 'link', label), { href })
+nav.setAttribute('data-header-nav', '')
+const links = [
+  ['Progress', '/progress/'], ['Your contributions', '/progress/contributions.html'],
+  ['Ways to help', '/#help'], ['Enter the City', '/play'],
+]
+if (!header.hasAttribute('data-site-home')) links.unshift(['Back to Main Page', '/'])
+for (const [label, href] of links) {
+  const link = Object.assign(make('a', 'plate plate-small header-sign'), { href })
+  link.append(make('b', '', label))
   if (location.pathname === href) link.setAttribute('aria-current', 'page')
   nav.append(link)
 }
-left.append(home, nav)
+left.append(identity, nav)
 if (header.hasAttribute('data-edition')) {
   const edition = make('span', 'hidden text-sm text-muted sm:inline')
   edition.id = 'edition'
@@ -34,11 +42,13 @@ status.setAttribute('role', 'status')
 controls.append(pause, stop)
 centre.append(sign, meters, controls, status)
 const account = Object.assign(make('a', 'site-header-account link', 'Sign in'), { href: '/progress/contributions.html' })
-bar.append(left, centre, account)
+identity.append(home, account)
+bar.append(left, centre)
 header.classList.add('site-header', 'site-glass')
 header.replaceChildren(bar)
 
 export function showHeaderAccount(person) {
+  home.hidden = Boolean(person)
   account.setAttribute('aria-label', person ? 'Your contributions' : 'Sign in to contribute')
   if (!person) {
     account.textContent = 'Sign in'
@@ -49,7 +59,7 @@ export function showHeaderAccount(person) {
   nickname.title = nickname.textContent
   account.replaceChildren(portrait(person.pic, 28), nickname)
   if (Number.isFinite(person.earned_tokens?.left)) {
-    const balance = make('span', 'site-header-balance', count(person.earned_tokens.left) + ' tokens')
+    const balance = make('span', 'site-header-balance', count(person.earned_tokens.left) + ' Earned Tokens')
     balance.title = 'Spendable contributor tokens'
     account.append(balance)
     account.setAttribute('aria-label', nickname.textContent + ', ' + balance.textContent + ' available. Your contributions')

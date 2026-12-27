@@ -355,7 +355,7 @@ function archive(builds) {
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
     const oldNote = tab === 'photos' ? 'references' : tab === 'textures' ? 'textures' : null
-    const panel = oldNote ? 'developer-notes' : ['developer-notes', 'usage', 'scoring'].includes(tab) ? tab : 'timeline'
+    const panel = oldNote ? 'developer-notes' : ['developer-notes', 'reconstruction', 'usage', 'scoring'].includes(tab) ? tab : 'timeline'
     const note = oldNote || (['references', 'textures'].includes(id) ? id : 'comparison')
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)

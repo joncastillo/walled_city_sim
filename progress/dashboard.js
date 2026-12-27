@@ -305,7 +305,7 @@ function cutoutBoxes(boxes = []) {
   })
 }
 
-function zoom(src, label, boxes) {
+export function zoom(src, label, boxes) {
   const picture = $('zoom-picture')
   picture.src = src
   picture.alt = label

@@ -59,7 +59,7 @@ pointer is over it or it has keyboard focus (`.tip` in `progress/style.css`).
 
 Every page of the site except the game loads [side-panel.js](../progress/side-panel.js). It builds a panel on the right edge, in the same dark colours as the pages:
 
-- **Notes.** The status and the current priority, from [site-notes.js](../progress/site-notes.js). Each has a Close button. The browser remembers a closed note until its title or words change, so a new status shows again.
+- **Notes.** The status and the current priority, from [site-notes.js](../progress/site-notes.js). Use **Restore closed cards** in News and chat to bring back dismissed notes. A note also comes back when its title or text changes.
 - **Being worked on now.** How many agents work, and each agent's latest words as a small speech bubble in that speaker's colour: the latest twenty, with "Show more" for twenty more. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task. A report such as "the tea stall, after scoring the kettle 75 of 100" is shown as "I scored the kettle 75/100. Now working on the tea stall." (`apps-project/said.ts`, also used by the game).
 - **Contributor chat.** Three rooms: Welcome, Help and Anything. A name opens that person's public card (`progress/person-card.js`).
 
@@ -130,7 +130,7 @@ attach its actual capture with
 `python tools-project/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
 The activity shows the before and result images with scores where recorded.
 
-Open **Change** next to your profile to preview and select an avatar, speech
+Open **Use Earned Tokens** beside Settings to preview and select an avatar, speech
 colour or profile background. Signup shows the free choices. Premium items
 use Earned tokens and remain in your collection after purchase. Sonnet earns
 one Earned token per contributed token. Fable and Astra each earn 1.5.
@@ -393,7 +393,11 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 
 The helper card on Your contributions has the running time, the tokens given and the allowance dials in its top row (the hammer that shows a helper at work is the one in the page header), and below that every version made so far of the object in hand, the oldest first, each with its score (the pictures of the work board). On Windows the Connect step shows the key alone: the starter (kowloon-helper.bat) fetches the helper and asks for it, so nobody types a command. The film how-to-help.html shows the same steps and ends with one real object in three versions; its voice is set in tools-project/voices/film.py.
 
-Your contributions is in three tabs: Your helper (the helper card and the computer), Stats (tokens given, tokens by day, and what the person sent) and Tasks (picked, waiting, and being worked on now). The address names the tab (`#stats`). The project's whole work board is no longer on this page. Pause and Stop sit in the page header beside the hammer while a helper is connected, and the sign there names the model of the task in hand ("Sonnet helper at work"). Stop asks first: the work on the task in hand is thrown away and no tokens are counted for it, because the helper sends nothing for a stopped task.
+The page has four tabs. Your helper shows the helper and its computer. Stats shows token totals and daily figures.
+Your contributions lists what the person sent and opens directly at `#contributions`. Tasks shows the picked and
+waiting tasks and what is being worked on. Pause and Stop sit in the page header beside the hammer while a helper
+is connected. The sign names the model of the task in hand ("Sonnet helper at work"). Stop asks first, then discards
+the work in hand and counts no tokens for it.
 
 ## AI usage limits
 

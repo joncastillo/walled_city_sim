@@ -15,7 +15,7 @@
   <!-- The backdrop was painted with P-H3-Image through tools-project/textures/h3.py on a plain dark grey canvas, seed 27:
        an alley of the Walled City seen from below, with cloth banners, signboards, cables and washing. -->
   <body class="banners bg-ink text-ivory antialiased">
-    <header data-site-header></header>
+    <header data-site-header data-site-home></header>
     <script type="module" src="./site-header.js"></script>
     <main class="mx-auto max-w-[920px] px-4 pt-6 pb-16 sm:px-8">
       <section class="rounded-2xl border border-line bg-black/75 p-5 text-center backdrop-blur-sm sm:p-6">
@@ -32,14 +32,13 @@
         </p>
         <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <a href="/play" class="plate items-center text-center" style="--paint:#b3261e;--at:60px"><span lang="zh-Hant">&#20837;&#22478;</span><b>Enter the City of Darkness</b></a>
-          <a href="/progress/" class="plate items-center text-center" style="--paint:#1d5a43;--at:330px"><span lang="zh-Hant">&#36914;&#24230;</span><b>See the progress</b></a>
         </div>
 
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
           <a id="walk" href="/play" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">Explore the current version &gt;
             <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp" loop muted playsinline preload="none" class="aspect-video w-full rounded-lg bg-ink object-cover" aria-label="A first-person walk through the game: the alley, the shops, the salon, the clinic and the home next door"></video></a>
-          <a href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/README.md" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">How it is built &gt;
-            <img src="https://joncastillo.dev/previews/kowloon-how-it-is-built.webp" alt="Reconstruction guide comparing the traced outline of Kwong Wing with the earlier model" loading="lazy" class="aspect-video w-full rounded-lg bg-ink object-cover" /></a>
+          <a href="/progress/#reconstruction" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">How it is built &gt;
+            <img src="./reconstruction-study.webp" alt="Illustration of a Kowloon tenement scale model and drawings on a workbench" loading="lazy" class="aspect-video w-full rounded-lg bg-ink object-cover" /></a>
         </div>
 
   <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-7">
@@ -122,22 +121,53 @@
         <button class="ghost">Send report</button>
       </form>
     </dialog>
-    <dialog id="album" class="pop" aria-labelledby="album-title">
-      <form id="photo" class="flex flex-col gap-2">
-        <div class="flex items-start gap-3"><h2 id="album-title" class="flex-1 font-serif text-2xl">Upload photos of the Walled City of Kowloon</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
-        <p class="mt-0 max-w-none text-sm">Our digital reconstruction relies on historical photos of the Walled City. Even blurry photos and pictures of people in the compound help us understand its buildings, daily life, clothing and goods.</p>
-        <p class="mt-0 max-w-none text-sm">Please upload real photographs. AI-generated images can introduce fictional details into the reconstruction.</p>
+    <dialog id="album" class="pop p-4 sm:p-5" aria-labelledby="album-title">
+      <form id="photo" class="flex flex-col gap-4">
+        <div class="flex items-start gap-3">
+          <h2 id="album-title" class="flex-1 font-serif text-xl leading-snug sm:text-2xl">Upload photos of the Walled City of Kowloon</h2>
+          <button type="button" class="ghost shrink-0" data-close>Close</button>
+        </div>
+        <p class="mt-0 max-w-none text-sm">Historical photos help us understand the Walled City. Please upload real photographs, including blurry ones.</p>
         <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
-        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" class="text-sm" />
-        <textarea name="description" required minlength="20" rows="3" aria-label="What the photo shows" placeholder="What it shows: place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
-        <input name="source" required aria-label="Source" placeholder="Who took it and where it came from" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-        <input name="place" aria-label="Place" placeholder="Street, building or shop (optional)" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-        <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" checked />
-          <span><strong>Keep this photo private.</strong> Untick to let contributors see a reviewed copy with faces hidden.</span></label>
-        <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="disallow_faces" value="1" class="mt-1" checked />
-          <span><strong>Keep people's likenesses out of the game.</strong> Untick if the team may try to recreate someone as a character. We cannot guarantee an accurate likeness.</span></label>
-        <p role="status" class="mt-0 max-w-none text-sm text-amber"></p>
-        <button class="ghost">Send photo</button>
+        <div class="grid gap-1">
+          <label for="photo-image" class="text-sm font-medium">Photo</label>
+          <input id="photo-image" type="file" name="image" accept="image/jpeg,image/png,image/webp" required
+            class="w-full min-w-0 rounded border border-line bg-ink p-1 text-sm text-muted
+              file:mr-3 file:min-h-11 file:cursor-pointer file:rounded file:border file:border-line file:bg-panel
+              file:px-3 file:text-sm file:font-semibold file:text-amber hover:file:border-muted" />
+        </div>
+        <div class="grid gap-1">
+          <label for="photo-description" class="text-sm font-medium">What the photo shows</label>
+          <textarea id="photo-description" name="description" required minlength="20" rows="3"
+            placeholder="Place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="grid gap-1">
+            <label for="photo-source" class="text-sm font-medium">Source</label>
+            <input id="photo-source" name="source" required placeholder="Photographer or collection"
+              class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base" />
+          </div>
+          <div class="grid gap-1">
+            <label for="photo-place" class="text-sm font-medium">Place <span class="font-normal text-muted">(optional)</span></label>
+            <input id="photo-place" name="place" placeholder="Street, building or shop"
+              class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base" />
+          </div>
+        </div>
+        <fieldset class="min-w-0 rounded border border-line p-3">
+          <legend class="px-1 text-sm font-medium">Privacy and likeness</legend>
+          <label class="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" name="private" value="1" class="mt-1 size-4 shrink-0" checked />
+            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep this photo private</span>
+              <span class="mt-1 block text-sm text-muted">Untick to let contributors see a reviewed copy with faces hidden.</span></span>
+          </label>
+          <label class="mt-3 flex cursor-pointer items-start gap-3">
+            <input type="checkbox" name="disallow_faces" value="1" class="mt-1 size-4 shrink-0" checked />
+            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep people's likenesses out of the game</span>
+              <span class="mt-1 block text-sm text-muted">Untick if the team may use the photo as a character reference. We cannot guarantee an accurate likeness.</span></span>
+          </label>
+        </fieldset>
+        <p role="status" class="m-0 max-w-none text-sm text-amber empty:hidden"></p>
+        <button type="submit" class="action justify-center sm:self-end">Send photo</button>
       </form>
     </dialog>
     <dialog id="give" class="pop" aria-labelledby="give-title">

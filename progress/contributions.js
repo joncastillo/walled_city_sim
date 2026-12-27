@@ -4,7 +4,7 @@ import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
 import { portrait, square, stored } from './portrait.js'
 import { drawShop, profilePortrait } from './avatar-shop.js'
-import { dashboard } from './dashboard.js'
+import { dashboard, zoom } from './dashboard.js'
 import { showHeaderAccount } from './site-header.js'
 
 // Messages show at the top of the page, and inside the settings card while it is open.
@@ -13,20 +13,58 @@ const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractio
 const STATES = { pending: ['Waiting for review', 'text-amber'], accepted: ['Accepted', 'text-ivory'], rejected: ['Not used', 'text-muted'] }
 const PERIODS = [['day', 'Today'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
 
-// An upload that still waits for review is served only to its sender, who is known by the session cookie.
+const frame = 'aspect-[8/5] w-full rounded border border-line bg-panel'
+const hoverPreview = make('div', 'pointer-events-none fixed inset-auto m-0 overflow-hidden rounded border border-line bg-panel shadow-lg')
+hoverPreview.setAttribute('popover', 'manual')
+hoverPreview.setAttribute('aria-hidden', 'true')
+document.body.append(hoverPreview)
+
+function previewImage(button, src) {
+  if (!hoverPreview.showPopover || !matchMedia('(hover: hover)').matches) return
+  const bounds = button.getBoundingClientRect(), width = Math.min(400, innerWidth - 24)
+  const left = Math.max(12, Math.min(bounds.left, innerWidth - width - 12))
+  const height = width * 5 / 8
+  const top = bounds.top - height - 8 >= 12 ? bounds.top - height - 8 : Math.min(bounds.bottom + 8, innerHeight - height - 12)
+  Object.assign(hoverPreview.style, { left: left + 'px', top: Math.max(12, top) + 'px', width: width + 'px' })
+  hoverPreview.replaceChildren(Object.assign(make('img', 'block aspect-[8/5] w-full object-contain'), { src, alt: '' }))
+  hoverPreview.showPopover()
+}
+
 function picture(label, value, score = null, noUpdate = false, scored = false) {
-  const figure = make('figure'), image = make('img', 'aspect-[8/5] w-full rounded bg-panel object-contain')
-  image.alt = label
-  image.loading = 'lazy'
-  if (/^[0-9a-f]{32}\.(jpg|png|webp)$/.test(value)) image.src = '/api/contribute/file/' + value
-  else if (/^(https:\/\/|\/)/.test(value)) image.src = value
-  const caption = make('figcaption', 'mt-1 text-sm', label)
+  const figure = make('figure', 'min-w-0'), caption = make('figcaption', 'mt-1 text-sm text-ivory', label)
+  const src = stored(value) ? '/api/contribute/file/' + value : /^[0-9a-f]{64}$/.test(value || '') ? '/api/contribute/shot/' + value
+    : typeof value === 'string' && /^(https:\/\/|\/(?![\/\\]))/.test(value) ? value : ''
+  const placeholder = words => make('div', frame + ' grid place-items-center p-2 text-center text-xs text-muted', words)
+  if (src) {
+    const button = Object.assign(make('button', 'block w-full cursor-zoom-in'), { type: 'button', ariaLabel: 'Enlarge ' + label })
+    button.onpointerenter = event => { if (event.pointerType === 'mouse') previewImage(button, src) }
+    button.onpointerleave = () => hoverPreview.hidePopover?.()
+    button.onclick = () => { hoverPreview.hidePopover?.(); zoom(src, label) }
+    const image = make('img', frame + ' block object-contain')
+    image.onerror = () => { hoverPreview.hidePopover?.(); button.replaceWith(placeholder('Screenshot could not be loaded')) }
+    Object.assign(image, { alt: '', loading: 'lazy', src })
+    button.append(image)
+    figure.append(button)
+  } else figure.append(placeholder('No screenshot saved'))
   if (scored) {
-    const grade = score == null ? 'Unscored' : score + ' / 100'
-    caption.append(make('strong', 'ml-2 tabular-nums ' + (noUpdate ? 'text-[#ff8a80]' : 'text-ivory'), grade))
+    const grade = score == null ? 'Not scored yet' : score + '%'
+    const tone = score == null ? 'text-muted' : noUpdate ? 'text-[#ef9a9a]' : 'text-[#e9bf79]'
+    caption.append(make('span', 'block text-xs tabular-nums ' + tone, grade))
   }
-  figure.append(image, caption)
+  figure.append(caption)
   return figure
+}
+
+function changeNotes(text) {
+  const notes = make('details', 'm-0 overflow-visible')
+  const icon = Object.assign(make('summary', 'grid size-11 list-none place-items-center rounded border border-line text-base hover:bg-panel', 'i'),
+    { ariaLabel: 'Change notes', title: 'Change notes' })
+  let pinned = false
+  notes.onpointerenter = event => { if (event.pointerType === 'mouse') notes.open = true }
+  notes.onpointerleave = () => { if (!pinned) notes.open = false }
+  icon.onclick = event => { event.preventDefault(); pinned = !pinned; notes.open = pinned }
+  notes.append(icon, make('p', 'mt-2 max-w-none whitespace-pre-wrap break-words text-sm', text))
+  return notes
 }
 
 // What the agent that checked a report found.
@@ -43,7 +81,24 @@ function card(item) {
   head.append(make('span', 'ml-3 text-sm ' + tone, state))
   if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' tokens'))
   const body = make('div', 'border-t border-line p-4')
-  if (item.kind === 'token') body.append(make('p', 'mt-0 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
+  const token = item.kind === 'token', result = item.current || item.completed
+  const shots = []
+  if (token) {
+    shots.push(picture('Original', item.previous, item.before_score, false, true),
+      picture('Revision 1', result, item.result_score, item.no_update, true))
+    if (item.current && item.completed && item.completed !== item.current) shots.push(picture('Final', item.completed))
+  } else if (item.image) shots.push(picture('Photo', item.image))
+  if (shots.length) {
+    const grid = make('div', 'mb-3 grid grid-cols-2 gap-3 sm:justify-start sm:grid-cols-[repeat(auto-fit,minmax(0,9rem))]')
+    grid.append(...shots)
+    body.append(grid)
+  }
+  if (token) {
+    const usage = make('p', 'mt-0 text-sm', count(item.tokens) + ' tokens with ' + item.model)
+    if (item.cost) usage.append(make('span', 'block text-xs text-muted', 'About ' + dollars(item.cost) + ' in equivalent API costs (estimate only)'))
+    body.append(usage)
+    if (item.text) body.append(changeNotes(item.text))
+  }
   // A fix that was accepted is in the game. The agent's own words follow when it left any.
   const checked = item.triage === 'fixed' && item.state === 'accepted' ? 'An AI agent checked this and fixed it.' : CHECKED[item.triage]
   if (checked) body.append(make('p', 'mt-0 text-sm text-muted', checked + (item.triage_note ? ' It said: ' + item.triage_note : '')))
@@ -56,24 +111,7 @@ function card(item) {
     const change = Object.assign(make('a', 'link mt-2 inline-block text-sm', 'See the change on GitHub'), { href: 'https://github.com/joncastillo/walled_city_sim/commit/' + item.commit_sha, target: '_blank', rel: 'noopener' })
     body.append(change)
   }
-  if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
-  const token = item.kind === 'token'
-  const result = item.current || item.completed
-  const shots = [
-    ['Before', item.previous, item.before_score, false, token],
-    [item.no_update ? 'Generated attempt' : 'After', result, item.result_score, item.no_update, token],
-    ['Finished', item.current && item.completed !== item.current ? item.completed : null],
-    ['Photo', item.image],
-  ].filter(pair => pair[1])
-  if (shots.length) {
-    const grid = make('div', 'mt-3 grid gap-3 sm:grid-cols-2')
-    grid.append(...shots.map(pair => picture(...pair)))
-    body.append(grid)
-  }
-  if (token && (item.previous || item.no_update || item.result_score != null) && !result) {
-    const grade = item.result_score == null ? 'Unscored' : item.result_score + ' / 100'
-    body.append(make('p', 'mt-3 text-sm ' + (item.no_update ? 'text-[#ff8a80]' : 'text-muted'), 'Result screenshot unavailable. ' + grade))
-  }
+  if (!token && item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
   if (!body.children.length) body.append(make('p', 'mt-0 text-sm text-muted', 'Nothing more to show.'))
   box.append(head, body)
   return box
@@ -87,8 +125,7 @@ function draw(data) {
   const out = make('button', 'ghost', 'Sign out')
   out.onclick = () => signOut().then(load, error => say(error.message))
   profile = data
-  const change = Object.assign(make('button', 'ghost', 'Change'), { type: 'button', onclick: () => openShop(false) })
-  $('who').replaceChildren(profilePortrait(data), change, make('span', 'font-serif text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 28)),
+  $('who').replaceChildren(profilePortrait(data), make('span', 'font-serif text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 28)),
     make('span', 'text-sm text-muted', 'Signed in as ' + data.name), out)
 
   // Settings: the nickname, a cartoon to choose, or the person's own picture.
@@ -99,24 +136,26 @@ function draw(data) {
   $('sums').replaceChildren(...PERIODS.map(([name, label]) => {
     const sum = data.sums[name], tile = make('div', 'rounded border border-line p-3')
     tile.append(make('div', 'eyebrow', label), make('div', 'mt-1 font-serif text-3xl tabular-nums', count(sum.tokens)),
-      make('div', 'mt-1 text-sm text-muted', count(sum.accepted) + ' accepted'), make('div', 'text-sm text-muted', dollars(sum.usd) + ' at list prices, ' + count(sum.tasks) + (sum.tasks === 1 ? ' task' : ' tasks')))
+      make('div', 'mt-1 text-sm text-muted', count(sum.accepted) + ' accepted'),
+      make('div', 'text-sm text-muted', dollars(sum.usd) + ' equivalent API costs'),
+      make('div', 'text-sm text-muted', count(sum.tasks) + (sum.tasks === 1 ? ' task' : ' tasks')))
     return tile
   }))
 
   // The same figures for each AI model. A token of one model is not worth a token of another, so they are not added up.
   $('models').replaceChildren()
-  if (data.models.length) row($('models'), ['Model', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
+  if (data.models.length) row($('models'), ['Model', 'Tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
   for (const one of data.models) row($('models'), [one.model, count(one.tokens), count(one.accepted), dollars(one.usd), count(one.tasks)])
   $('days').replaceChildren()
-  if (data.days.length) row($('days'), ['Day (UTC)', 'Model', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
+  if (data.days.length) row($('days'), ['Day (UTC)', 'Model', 'Tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
   for (const day of data.days) row($('days'), [day.day, day.model, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
   if (!data.days.length) row($('days'), ['No tokens yet. Start the helper with the steps above.'])
 
   // A line the person opened stays open when the page reads its data again.
-  const opened = new Set([...$('work').children].filter(box => box.open).map(box => box.id))
+  const opened = new Map([...$('work').children].map(box => [box.id, box.open]))
   // The newest fifty are read again each time. Older rows the person loaded stay below them.
   const rows = [...new Map([...data.work, ...older].map(item => [item.id, item])).values()]
-  $('work').replaceChildren(...rows.map(item => Object.assign(card(item), { open: opened.has('sent-' + item.id) })))
+  $('work').replaceChildren(...rows.map(item => Object.assign(card(item), { open: opened.get('sent-' + item.id) ?? (item.kind === 'token') })))
   if (!rows.length) $('work').append(make('p', '', 'Nothing sent yet.'))
   Object.assign($('work-more'), { hidden: !(olderMore ?? data.more), onclick: async () => {
     try {
@@ -168,6 +207,7 @@ async function load(newAccount = false) {
 }
 
 $('open-settings').onclick = () => { say(''); $('settings').showModal() }
+$('open-earnings-shop').onclick = () => openShop(false)
 $('close-settings').onclick = () => $('settings').close()
 $('profile').onsubmit = async event => {
   event.preventDefault()
@@ -213,9 +253,8 @@ $('make-key').onclick = async () => {
 }
 $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
 
-// The page in three tabs: the helper, the person's figures, and the tasks. The address names the tab that shows
-// (#helper, #stats or #tasks), so a link can open one and Back returns to the tab before.
-const TABS = ['helper', 'stats', 'tasks']
+// The address names the open tab so a link can open it and Back returns to the previous tab.
+const TABS = ['helper', 'stats', 'contributions', 'tasks']
 function tabs() {
   const showing = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : TABS[0]
   for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
