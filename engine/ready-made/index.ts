@@ -19,7 +19,7 @@ export type Listed = { file: string, mb: number, box: number[], meshes: number, 
 // 'spots' are places to stand, three numbers each, and 'seen' says from which of them a piece is in sight.
 export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[], blocks?: string,
   walls: (string | number)[][], tier?: Tier, textures?: string[] }
-export type ReadyArea = Area & { name: string } & ({ file: string } | { alive: Alive })
+export type ReadyArea = Area & { name: string } & ({ file: string, box: number[] } | { alive: Alive })
 
 const folder = '/ready/'
 const address = (file: string) => folder + file + '.bin'
@@ -85,19 +85,29 @@ export function looksSmall(box: number[], at: Spot) {
   return waits * Math.max(0, 1 - Math.hypot(x1 - x0, y1 - y0, z1 - z0) / Math.max(.01, far) / large)
 }
 
-// Desktop chunks have no baked visibility list. The view down the street needs priority over rooms to either side.
-export function streetAhead([x0, y0, z0, x1, y1, z1]: number[], { x, z, y = 0, faceX = 0, faceZ = 0 }: Spot) {
-  const dx = (x0 + x1) / 2 - x, dz = (z0 + z1) / 2 - z
-  const halfX = (x1 - x0) / 2, halfZ = (z1 - z0) / 2
-  const along = dx * faceX + dz * faceZ, across = dx * faceZ - dz * faceX
-  const depth = halfX * Math.abs(faceX) + halfZ * Math.abs(faceZ)
+// Project the chunk bounds along and across the view so the upper facade comes in when she looks up.
+export function streetAhead([x0, y0, z0, x1, y1, z1]: number[],
+  { x, z, y = 0, faceX = 0, faceZ = 0, faceY = 0, eyeY = y + 1.4 }: Spot) {
+  const dx = (x0 + x1) / 2 - x, dy = (y0 + y1) / 2 - eyeY, dz = (z0 + z1) / 2 - z
+  const halfX = (x1 - x0) / 2, halfY = (y1 - y0) / 2, halfZ = (z1 - z0) / 2
+  const flat = Math.sqrt(Math.max(0, 1 - faceY * faceY)), rise = Math.abs(faceY)
+  const horizontal = dx * faceX + dz * faceZ, across = dx * faceZ - dz * faceX
+  const horizontalDepth = halfX * Math.abs(faceX) + halfZ * Math.abs(faceZ)
+  const along = horizontal * flat + dy * faceY, up = dy * flat - horizontal * faceY
+  const depth = horizontalDepth * flat + halfY * rise, height = halfY * flat + horizontalDepth * rise
   const width = halfX * Math.abs(faceZ) + halfZ * Math.abs(faceX)
+  const lateral = Math.max(Math.abs(across) - width - .6, 0)
+  const vertical = Math.max(Math.abs(up) - height - .9, 0)
+  // When she looks steeply up, leave room for visible upper floors even if many ground-floor boxes overlap her eyes.
+  const lookingUp = Math.max(faceY - .55, 0)
+  const inView = lookingUp > 0 && Math.hypot(lateral, vertical) < (along + depth) * .67
+  const upperFloor = inView ? Math.min(12, Math.max(y0 - eyeY - 1, 0)) * lookingUp * 1.8 : 0
   return Math.hypot(
     .45 * Math.max(along - depth, 0),
     1.5 * Math.max(-along - depth, 0),
-    2 * Math.max(Math.abs(across) - width - .6, 0),
-    Math.max(y0 - y - 2.2, y - .15 - y1, 0),
-  )
+    2 * lateral,
+    2.2 * vertical,
+  ) - upperFloor
 }
 
 // For a finished piece that has just been put in the scene. Nothing works out its place again, and sight lines find it
@@ -132,9 +142,9 @@ export async function readyWorld(tier: Tier = 'low') {
     let was = [NaN, 0, 0], away = 0
     const own = simple?.has(i)
     inView[i] = ({ x, z, y = 0 }) => distance(x, z, y)
-    return { id: 'piece-' + i, name: 'the street', file, mb, near, spare: true,
+    return { id: 'piece-' + i, name: 'the street', file, box, mb, near, spare: true,
       behind: at => behind(box, at), small: at => looksSmall(box, at),
-      ...(tier !== 'low' && { priority: (at: Spot) => at.faceX || at.faceZ ? streetAhead(box, at) : toBox(box, at) }),
+      ...(tier !== 'low' && { priority: (at: Spot) => at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at) }),
       away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
     function distance(x: number, z: number, y: number) {
       if (tier !== 'low') return toBox(box, { x, z, y })

@@ -47,6 +47,14 @@ test('desktop streaming gives the street ahead priority over nearby rooms beside
   assert.ok(streetAhead(behind, { ...view, faceZ: 1 }) < streetAhead(street, { ...view, faceZ: 1 }))
 })
 
+test('looking up gives upper facade chunks priority over the ground floor', () => {
+  const level = { x: 0, z: 0, y: 0, faceX: 0, faceZ: -1 }
+  const lookingUp = { ...level, faceY: .89 }
+  const lower = [-3, 0, -8, 3, 3, -7], upper = [-3, 16, -8, 3, 20, -7]
+  assert.ok(streetAhead(lower, level) < streetAhead(upper, level))
+  assert.ok(streetAhead(upper, lookingUp) < streetAhead(lower, lookingUp))
+})
+
 test('a wall is cut into parts that hold every triangle once', () => {
   const wall = new T.Mesh(new T.PlaneGeometry(10, 3, 40, 12), new T.MeshStandardMaterial())
   wall.position.set(3, 1, 2)

@@ -167,8 +167,18 @@ export async function explore(
   const desktopRoom = tier === 'high' ? 2048 : 1536
   const startupRoom = ready && desktopReady ? desktopRoom / 2 : (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || startupRoom : Infinity
-  const plan = planAreas<WorldArea | ReadyArea>(ready?.areas ?? worldAreas,
-    { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }, room)
+  const startView = { ...feet(start), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }
+  const startPitch = 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined
+  const faceY = -Math.sin(startPitch ?? 0)
+  // A starting view aimed at the roofs gets some upper floors before play. Keep most of the budget for the street.
+  const upwardView = { ...startView, faceY }
+  const upper = ready && desktopReady && faceY > .55 ? planAreas(ready.areas.filter(area => 'box' in area &&
+    area.box[1] > startView.y + 7 && (area.priority?.(upwardView) ?? Infinity) < 9), upwardView, room / 4, true) : null
+  const firstUpper = new Set<WorldArea | ReadyArea>(upper?.now), streetRoom = upper ? room * .75 + upper.left : room
+  const areas = ready?.areas ?? worldAreas
+  const plan = planAreas<WorldArea | ReadyArea>(firstUpper.size ? areas.filter(area => !firstUpper.has(area)) : areas,
+    startView, streetRoom, !!ready && desktopReady)
+  if (upper) plan.now.unshift(...upper.now)
   const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
   const first = ready ? plan.now.length + ' finished pieces' : plan.now.map(area => area.name).join(', ') || 'the lane alone'
   if (byArea) loadStep(`areas at the start: ${first}; room for ${Math.round(plan.left)} MB more`)
@@ -293,7 +303,7 @@ export async function explore(
   const matchSigns = params.get('start') === 'signs178'
   const firstPerson = walkingView(matchSigns)
   const walkLens = camera.fov
-  const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined, firstPerson)
+  const input = controls(canvas, start.yaw, startPitch, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
   const label = document.querySelector('h1')!
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
@@ -380,7 +390,8 @@ export async function explore(
   return (time: number, dt: number) => {
     if (objects.photoOpen) return
     camera.getWorldDirection(looks)
-    const flat = Math.hypot(looks.x, looks.z) || 1, at = { x: pos.x, y: pos.y, z: pos.z, faceX: looks.x / flat, faceZ: looks.z / flat }
+    const flat = Math.hypot(looks.x, looks.z) || 1
+    const at = { x: pos.x, y: pos.y, z: pos.z, eyeY: camera.position.y, faceX: looks.x / flat, faceY: looks.y, faceZ: looks.z / flat }
     if (extendStreet && time > 0) {
       ahead.resize(desktopRoom)
       extendStreet = false

@@ -24,8 +24,8 @@ export type Area = {
   // Optional order for geometry that is grouped by position instead of visibility.
   priority?(at: Spot): number
 }
-// 'faceX, faceZ' is the way she looks, one metre long.
-export type Spot = { x: number, z: number, y?: number, faceX?: number, faceZ?: number }
+// 'faceX, faceZ' is the horizontal direction she looks. 'faceY' is the vertical component of her view direction.
+export type Spot = { x: number, z: number, y?: number, faceX?: number, faceZ?: number, faceY?: number, eyeY?: number }
 export const awayFrom = (area: Area, at: Spot) => area.away(at.x, at.z, at.y ?? 0)
 // How soon she will see it, as a distance: what is behind her counts as this many metres farther.
 const turning = 3
@@ -51,11 +51,12 @@ export function weigh(root: Object3D) {
 // The areas to build at the start. With all the room in the world that is all of them. Otherwise the one the player
 // stands in, as there would be nothing to stand on, and then those near enough to come into view, while they fit.
 // No area may be larger than the room of the smallest device (tools-project/areas.test.mjs): a link can start in it.
-export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: number) {
+export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: number, capSpare = false) {
   const away = (area: A) => awayFrom(area, at), now: A[] = []
   let left = room
   for (const area of [...areas].sort((a, b) => until(a, at) - until(b, at))) {
-    if (room !== Infinity && away(area) > 0 && (away(area) >= area.near || area.mb > left)) continue
+    const distance = away(area)
+    if (room !== Infinity && (distance > 0 || capSpare && area.spare) && (distance >= area.near || area.mb > left)) continue
     now.push(area)
     left -= area.mb
   }

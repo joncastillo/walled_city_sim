@@ -27,6 +27,15 @@ test('a link straight into a heavy area builds that one and not the others', () 
   assert.deepEqual(names(planAreas(all, { x: 20, z: 0 }, 50).now), ['next'])
 })
 
+test('desktop startup counts optional scenery within the room even when its bounds contain the player', () => {
+  const facade = { ...strip('facade', 18, 30, 15, 50), spare: true, priority: () => -1 }
+  const crossing = { ...next, spare: true }
+  const plan = planAreas([crossing, facade], { x: 20, z: 0 }, 50, true)
+  assert.deepEqual(names(plan.now), ['facade'])
+  assert.deepEqual(names(plan.later), ['next'])
+  assert.equal(plan.left, 35)
+})
+
 // Walks to each x and says what was built and let go there. 'time' passes at every step.
 function world(areas, x, room, { time = 2600, fail = 0 } = {}) {
   const log = [], plan = planAreas(areas, { x, z: 0 }, room)
