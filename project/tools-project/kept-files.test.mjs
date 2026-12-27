@@ -16,13 +16,22 @@ const settled = () => new Promise(resolve => setTimeout(resolve, 5))
 beforeEach(() => { store.clear(); fetched = []; broken = false; answer = () => new Response(new Uint8Array([1, 2, 3])) })
 
 test('a file is fetched once, listed with its size, and fetched again after it was removed', async () => {
-  for (let n = 0; n < 2; n++) { assert.deepEqual([...new Uint8Array(await keptFile('/ready/a.bin'))], [1, 2, 3]); await settled() }
+  for (let n = 0; n < 2; n++) assert.deepEqual([...new Uint8Array(await keptFile('/ready/a.bin'))], [1, 2, 3])
   assert.equal(fetched.length, 1)
   assert.deepEqual([...await keptSizes()], [['/ready/a.bin', 3]])
   await dropKept(['/ready/a.bin'])
   assert.equal((await keptSizes()).size, 0)
   await keptFile('/ready/a.bin')
   assert.equal(fetched.length, 2)
+})
+
+test('overlapping reads share a download but receive independently transferable buffers', async () => {
+  const address = '/ready/a.bin'
+  const [prefetched, opened] = await Promise.all([keptFile(address), keptFile(address)])
+  structuredClone(prefetched, { transfer: [prefetched] })
+  assert.deepEqual([...new Uint8Array(opened)], [1, 2, 3])
+  assert.equal((await keptSizes()).get(address), 3)
+  assert.equal(fetched.length, 1)
 })
 
 test('without space the file still arrives, and a wrong answer is not kept', async () => {
@@ -40,11 +49,10 @@ test('without space the file still arrives, and a wrong answer is not kept', asy
   await dropKept([])
 })
 
-test('files of an earlier release go', async () => {
-  for (const name of ['old', 'new']) await keptFile('/ready/' + name + '.bin')
-  await settled()
-  await keepOnly(['/ready/new.bin'])
-  assert.deepEqual([...store.keys()], ['/ready/new.bin'])
+test('files of an earlier release go without clearing other quality tiers', async () => {
+  for (const name of ['mid-old', 'mid-new', 'high-current']) await keptFile('/ready/' + name + '.bin')
+  await keepOnly(['/ready/mid-new.bin'], one => one.startsWith('/ready/mid-'))
+  assert.deepEqual([...store.keys()], ['/ready/mid-new.bin', '/ready/high-current.bin'])
 })
 
 test('each file is under its nearest place, and what is wide or everywhere is shared', () => {

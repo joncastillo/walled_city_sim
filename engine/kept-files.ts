@@ -7,19 +7,30 @@ let opened: Promise<Cache | null> | undefined
 // Null where the browser has no store, or does not let the page use it. Everything is then fetched as before.
 const open = () => opened ??= typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(shelf).catch(() => null)
 let full = false
+const reading = new Map<string, Promise<Blob>>()
 
 export async function keptFile(address: string): Promise<ArrayBuffer> {
+  let file = reading.get(address)
+  if (!file) {
+    file = readFile(address).finally(() => reading.delete(address))
+    reading.set(address, file)
+  }
+  // Each reader can transfer its own buffer to a worker without detaching another reader's buffer.
+  return (await file).arrayBuffer()
+}
+
+async function readFile(address: string): Promise<Blob> {
   const store = await open(), found = await store?.match(address).catch(() => undefined)
-  if (found) return found.arrayBuffer()
+  if (found) return found.blob()
   // Kept once: the browser need not put it in its own store as well.
-  const answer = await fetch(address, store ? { cache: 'no-store' } : undefined)
+  const answer = await fetch(address, store && !full ? { cache: 'no-store' } : undefined)
   if (!answer.ok) throw Error('A piece of the street did not arrive: ' + answer.status)
-  const data = await answer.arrayBuffer()
+  const data = await answer.blob()
   // A sign-in page of a public network is not a piece of the street.
   if (store && !full && !answer.headers.get('content-type')?.includes('html')) {
-    const copy = new Response(data, { headers: { [size]: String(data.byteLength) } })
-    // Without space the game goes on, and stops trying.
-    store.put(address, copy).catch(() => { full = true })
+    const copy = new Response(data, { headers: { [size]: String(data.size) } })
+    // A return trip can use the file as soon as this read finishes.
+    await store.put(address, copy).catch(() => { full = true })
   }
   return data
 }
@@ -35,7 +46,10 @@ export async function keptSizes(): Promise<Map<string, number>> {
 
 export async function dropKept(addresses: Iterable<string>) {
   const store = await open()
-  await Promise.all([...addresses].map(one => store?.delete(one)))
+  await Promise.all([...addresses].map(async one => {
+    await reading.get(one)?.catch(() => undefined)
+    await store?.delete(one)
+  }))
   full = false
 }
 
