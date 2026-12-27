@@ -132,7 +132,7 @@ export async function readyWorld(tier: Tier = 'low') {
   const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.(?:bin|png)$')
   void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
   const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : desktopReach
-  const boxes = params.get('boxes'), wantsBoxes = tier === 'low' ? boxes !== 'off' : boxes === 'on'
+  const boxes = params.get('boxes'), wantsBoxes = boxes !== 'off'
   const rawBounds = blocks && (tier !== 'low' || wantsBoxes) ? await download(blocks).then(unzipped).catch(() => null) : null
   const boundsSize = pieces.reduce((length, piece) => length + 16 * (piece.boxes ?? 0), 0)
   const roughFile = rawBounds?.byteLength === boundsSize ? rawBounds : null
@@ -168,15 +168,16 @@ export async function readyWorld(tier: Tier = 'low') {
   for (const [i, one] of alive.entries()) if (!one.always) areas.push({ id: 'alive-' + i, name: one.name, alive: one, mb: one.mb,
     near: inCompany - beside, spare: true,
     away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
-  // The phone uses stand-ins while details stream in. On desktop draw the real meshes as they arrive.
+  // On desktop, cover nearby gaps without drawing boxes across the skyline. The debug flag shows the full range.
   const rough = wantsBoxes && roughFile ? plainBlocks(roughFile, pieces, simple) : null
+  const roughReach = tier !== 'low' && boxes !== 'on' ? 6 : near
   return {
     areas, notes, files,
     structure: (at: Spot) => structure?.(at),
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
-      rough?.update(time, i => inView[i](at), near, i => visible(areas[i].id),
+      rough?.update(time, i => inView[i](at), roughReach, i => visible(areas[i].id),
         tier === 'low' ? undefined : i => areas[i].priority!(at))
     },
     // What the game looks for by name before play begins.

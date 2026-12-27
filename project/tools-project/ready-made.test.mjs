@@ -40,26 +40,37 @@ test('desktop tiers select their own finished street and reject a phone manifest
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
 })
 
-test('desktop uses the bounds archive without drawing boxes, and the phone still draws them by default', async t => {
+test('phones and desktops show boxes for missing nearby geometry unless explicitly disabled', async t => {
   const urls = []
+  const pieces = [0, 20].map((x, i) => ({
+    file: 'piece-' + i, box: [x, 0, 0, x + 1, 2, .1], boxes: 1, seen: [], mb: 1, meshes: 1,
+  }))
+  const bounds = writeBoxes(pieces.map(({ box }) => ({
+    low: box.slice(0, 3), high: box.slice(3), colour: [1, 1, 1], light: 0, area: 2,
+  })))
   const oldLocation = globalThis.location
   const at = query => { globalThis.location = new URL('http://127.0.0.1/?simple=off' + query) }
   t.after(() => { globalThis.location = oldLocation })
   t.mock.method(globalThis, 'fetch', async address => {
     urls.push(address)
-    if (address.endsWith('.bin')) return new Response(new ArrayBuffer(0))
+    if (address.endsWith('.bin')) return new Response(bounds)
     return Response.json({ tier: address === '/ready/phone.json' ? 'low' : 'mid', notes: {}, spots: [],
-      lamps: 'lamps', kept: 'kept', alive: [], pieces: [], walls: [], blocks: 'blocks' })
+      lamps: 'lamps', kept: 'kept', alive: [], pieces, walls: [], blocks: 'blocks' })
   })
   at('')
-  assert.equal((await readyWorld('mid')).boxes, undefined)
+  const close = await readyWorld('mid')
+  close.fillGaps({ x: 0, y: 0, z: 0 }, 0, () => false)
+  assert.equal(close.boxes.count, 1)
   assert.deepEqual(urls, ['/ready/mid.json', '/ready/blocks.bin'])
   assert.ok((await readyWorld('low')).boxes)
   at('&boxes=on')
-  assert.ok((await readyWorld('mid')).boxes)
+  const broad = await readyWorld('mid')
+  broad.fillGaps({ x: 0, y: 0, z: 0 }, 0, () => false)
+  assert.equal(broad.boxes.count, 2)
   at('&boxes=off')
   assert.equal((await readyWorld('low')).boxes, undefined)
-  assert.equal(urls.filter(url => url === '/ready/blocks.bin').length, 3)
+  assert.equal((await readyWorld('mid')).boxes, undefined)
+  assert.equal(urls.filter(url => url === '/ready/blocks.bin').length, 4)
 })
 
 test('nearby supports come from the original floor and wall chunks', () => {
