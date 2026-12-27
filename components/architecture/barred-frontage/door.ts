@@ -15,6 +15,7 @@ const LEAF = .31, FOOT = .034, TOP = 1.6
 const HINGE = -LEAF / 2 + .042, LOCK = LEAF / 2 - .056, BOTTOM = .15, RAIL = [.7, .805], HEAD = 1.53
 // The kick sheet stops short of the lower panel's moulding and the lowest hinge.
 const KICK = .136
+const NAILS = [-.14, -.094, -.047, 0, .047, .094, .14].flatMap(u => [FOOT + .012, KICK - .012].map(v => [u, v] as const))
 const PANELS = [[BOTTOM, RAIL[0]], [RAIL[1], HEAD]]
 const KNOB = { x: LEAF / 2 - .03, y: .775 }
 
@@ -106,6 +107,25 @@ function leafPaint(base: string, seed: number) {
     }
     for (let i = 0; i < 60; i++) chip(c, q() * W, py(FOOT + q() * q() * q() * .15), .8 + q() * q() * q() * 7, q)
     for (let i = 0; i < 22; i++) chip(c, px(i % 2 ? -LEAF / 2 + q() * .012 : LEAF / 2 - q() * .012), py(FOOT + q() * 1.45), 1 + q() * 4.5, q)
+    // The coat has worn off the arrises that get knocked: down the lock edge and along the lock rail, where the
+    // grey primer and then the brown timber show in broken dashes along the grain.
+    const rubbed = (x: number, y: number, long: number, level: boolean) => {
+      for (const [ink, thick] of [['rgba(166,156,124,.8)', 3.6], ['rgba(92,66,42,.92)', 1.8]] as const) {
+        c.strokeStyle = ink; c.lineWidth = thick * (.5 + q()); c.beginPath(); c.moveTo(x, y)
+        for (let k = 1; k <= 4; k++) c.lineTo(x + (level ? long * k / 4 : (q() - .5) * 3), y + (level ? (q() - .5) * 3 : long * k / 4))
+        c.stroke()
+      }
+    }
+    for (let i = 0; i < 16; i++) rubbed(W - 2 - q() * 3, py(.2 + q() * q() * 1.1), 6 + q() * 34, false)
+    for (let i = 0; i < 9; i++) rubbed(px(HINGE + q() * (LOCK - HINGE - .05)), py(RAIL[1]) + 1 + q() * 2, 8 + q() * 30, true)
+    for (let i = 0; i < 7; i++) rubbed(px(HINGE + q() * (LOCK - HINGE - .05)), py(BOTTOM) + 1 + q() * 2, 8 + q() * 36, true)
+    // Dirty water has run down from the ledges of the mouldings.
+    for (const y of [HEAD, RAIL[0], RAIL[1]]) for (let i = 0; i < 7; i++) {
+      const x = px(HINGE + q() * (LOCK - HINGE)), top = py(y), long = 20 + q() * q() * 130
+      const g = c.createLinearGradient(0, top, 0, top + long)
+      g.addColorStop(0, 'rgba(46,38,20,.4)'); g.addColorStop(1, 'rgba(46,38,20,0)')
+      c.fillStyle = g; c.fillRect(x, top, 1 + q() * 3, long)
+    }
     for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(28,24,14,' + q() * .4 + ')'; c.fillRect(q() * W, q() * H, 1.4, 1.4) }
   })
 }
@@ -114,8 +134,19 @@ function leafPaint(base: string, seed: number) {
 function couplet(text: string, w: number, h: number, seed: number) {
   return canvasMap(Math.round(w * 1400), Math.round(h * 1400), c => {
     const q = random(seed), W = c.canvas.width, H = c.canvas.height
-    c.beginPath(); c.moveTo(2, 5); c.lineTo(W - 4, 1); c.lineTo(W - 1, H - 34)
-    for (let x = W - 1; x > 0; x -= 14) c.lineTo(x, H - 6 - q() * 26)
+    c.beginPath(); c.moveTo(2, 4)
+    for (let x = 9; x < W - 6; x += 7) c.lineTo(x, 1 + q() * 4)
+    c.lineTo(W - 3, 2)
+    // Cut by hand, so the long edges wander; a piece has been picked out of one.
+    for (let y = 40; y < H - 40; y += 24) c.lineTo(W - 1 - q() * 3 - (Math.abs(y - H * .63) < 14 ? 11 : 0), y)
+    // The foot has torn away on a slant, in long and short fibres.
+    let edge = H - 40
+    c.lineTo(W - 2, edge)
+    for (let x = W - 4; x > 2; x -= 3) {
+      edge = Math.max(H - 44, Math.min(H - 3, edge + 1.1 + (q() - .5) * 9))
+      c.lineTo(x, edge + (q() - .5) * 3)
+    }
+    for (let y = H - 40; y > 20; y -= 24) c.lineTo(1 + q() * 3, y)
     c.closePath(); c.save(); c.clip()
     c.fillStyle = '#b0483c'; c.fillRect(0, 0, W, H)
     for (let i = 0; i < 60; i++) blot(c, q() * W, q() * H, 8 + q() * 50, 10 + q() * 80, i % 2 ? '222,190,150' : '92,30,22', .3)
@@ -134,6 +165,11 @@ function couplet(text: string, w: number, h: number, seed: number) {
     // The top has bleached where daylight falls down the lane.
     const bleach = c.createLinearGradient(0, 0, 0, H * .55); bleach.addColorStop(0, 'rgba(226,176,150,.42)'); bleach.addColorStop(1, 'rgba(226,176,150,0)')
     c.fillStyle = bleach; c.fillRect(0, 0, W, H * .55)
+    // The dye has gone to a dusty pink where rain reaches, and the paste shows dark through the thin paper.
+    for (let i = 0; i < 9; i++) blot(c, q() * W, q() * H * .7, 16 + q() * 60, 30 + q() * 120, '204,166,142', .34)
+    for (const y of [.04, .34, .66, .9]) for (const x of [.12, .88]) blot(c, W * x, H * y, 15 + q() * 10, 18 + q() * 16, '74,30,18', .34)
+    const wet = c.createLinearGradient(0, H * .82, 0, H); wet.addColorStop(0, 'rgba(70,40,22,0)'); wet.addColorStop(1, 'rgba(62,36,20,.6)')
+    c.fillStyle = wet; c.fillRect(0, H * .82, W, H * .18)
     // Short broken creases where the paper took the paste badly.
     for (let i = 0; i < 16; i++) {
       let x = q() * W, y = q() * H
@@ -256,6 +292,13 @@ function tin(seed: number) {
     const foot = c.createLinearGradient(0, 100, 0, 192); foot.addColorStop(0, 'rgba(62,48,28,0)'); foot.addColorStop(1, 'rgba(48,34,18,.85)')
     c.fillStyle = foot; c.fillRect(0, 100, 512, 92)
     for (let i = 0; i < 90; i++) blot(c, q() * 512, 192 - q() * q() * q() * 56, 2 + q() * 9, 1.5 + q() * 5, i % 2 ? '116,66,32' : '66,38,20', .8)
+    for (const [u, v] of NAILS) {
+      const x = (u / (LEAF - .006) + .5) * 512, y = (1 - (v - FOOT - .003) / (KICK - FOOT - .006)) * 192, long = 12 + q() * 46
+      const run = c.createLinearGradient(0, y, 0, y + long)
+      run.addColorStop(0, 'rgba(104,56,24,.75)'); run.addColorStop(1, 'rgba(104,56,24,0)')
+      c.fillStyle = run; c.fillRect(x - 2 - q() * 2, y, 4 + q() * 4, long)
+      blot(c, x, y, 9 + q() * 6, 8 + q() * 5, '70,40,22', .8)
+    }
     c.lineWidth = .8
     for (let i = 0; i < 130; i++) { const x = q() * 512, y = 60 + q() * 120; c.strokeStyle = i % 3 ? 'rgba(214,216,206,.3)' : 'rgba(30,28,20,.4)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (q() - .5) * 36, y + (q() - .3) * 14); c.stroke() }
   })
@@ -375,21 +418,31 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
   add(skin, sheetZinc).position.set(x, (FOOT + KICK) / 2 + .001, .0128)
   // Its top edge is folded over, so it throws a line of light and shadow.
   bar([-LEAF / 2 + .003, KICK - .001, .0146], [LEAF / 2 - .003, KICK - .002, .0146], .0022, sheetZinc, 8)
-  join([-.14, -.094, -.047, 0, .047, .094, .14].flatMap(u => [FOOT + .012, KICK - .012].map(v =>
-    new T.SphereGeometry(.0042, 10, 8).scale(1, 1, .7).translate(u, v + (dent() - .5) * .004, .0146))), iron)
+  join(NAILS.map(([u, v]) => new T.SphereGeometry(.0036 + dent() * .0008, 10, 8).scale(1, 1, .45)
+    .translate(u + (dent() - .5) * .003, v + (dent() - .5) * .003, .0146)),
+    new T.MeshStandardMaterial({ map: hingePaint('#4a3526', seed + 18), metalness: .35, roughness: .7 }))
 
-  // A hasp bent over the joint onto the jamb, with a brass padlock left hanging open-faced to the lane.
-  const at = .94
+  // A hasp bent over the joint onto the jamb. The staple comes out through its end, and a brass padlock hangs by
+  // its shackle in the staple's eye, open-faced to the lane.
+  const at = .94, lockX = .165
+  // The staple's eye: its radius, its wire, and how far it stands out. The shackle's radius and wire.
+  const EYE = .0085, WIRE = .0022, OUT = .044, BOW = .011, ROD = .003
   join([
     block(.108, .15, at - .014, at + .014, .0124, .0146),
     block(.1497, .153, at - .012, at + .012, .0127, .033),
     block(.1527, .174, at - .012, at + .012, .0308, .0334),
     ...[.117, .137].map(u => new T.SphereGeometry(.0035, 8, 6).translate(u, at, .0148)),
   ], iron)
+  // The staple stands edge on, so the shackle can pass through it from side to side.
+  add(new T.TorusGeometry(EYE, WIRE, 8, 16, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), iron).position.set(x + lockX, at, OUT)
+  for (const s of [-1, 1]) bar([lockX, at + s * EYE, .033], [lockX, at + s * EYE, OUT], WIRE, iron, 8)
   const steel = new T.MeshStandardMaterial({ map: tin(seed + 13), metalness: .75, roughness: .35 })
-  add(new T.TorusGeometry(.0085, .0022, 8, 16), iron).position.set(x + .165, at - .002, .0357)
-  add(new T.TorusGeometry(.011, .003, 8, 16, Math.PI), steel).position.set(x + .165, at - .025, .0425)
-  for (const u of [-.011, .011]) bar([.165 + u, at - .04, .0425], [.165 + u, at - .025, .0425], .003, steel, 8)
-  add(block(.148, .182, at - .074, at - .04, .0385, .0485), brass)
-  add(new T.CircleGeometry(.003, 8).translate(.165, at - .06, .0488), dark(seed + 14))
+  // Its weight rests the shackle on the lower wire of the eye.
+  const bow = at - EYE + WIRE + ROD + .0001 - BOW, top = bow - .011
+  add(new T.TorusGeometry(BOW, ROD, 8, 20, Math.PI), steel).position.set(x + lockX, bow, OUT)
+  for (const u of [-BOW, BOW]) bar([lockX + u, top - .002, OUT], [lockX + u, bow, OUT], ROD, steel, 8)
+  add(new RoundedBoxGeometry(.034, .034, .01, 2, .003).translate(lockX, top - .017, OUT), brass)
+  // The keyway and the two rivets that close the body.
+  add(new T.CircleGeometry(.003, 8).translate(lockX, top - .023, OUT + .0053), dark(seed + 14))
+  join([-.01, .01].map(u => new T.SphereGeometry(.0022, 8, 6).scale(1, 1, .5).translate(lockX + u, top - .008, OUT + .005)), steel)
 }
