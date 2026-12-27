@@ -114,8 +114,10 @@ Light
   will change as the camera turns.
 - webgpu-lens.ts: the native WebGPU trial's port of the High lens and contact shading, and a plain one without them.
 - gpu-shaders/: draws the project's WebGL finishes (`onBeforeCompile`) on WebGPU. `tokens.ts` and `translate.ts` turn GLSL
-  into WGSL with `builtins.ts`, `source.ts` takes a finish's shader apart, `values.ts` reads its uniforms and pictures, and
+  into WGSL with `builtins.ts`, `source.ts` takes a finish's shader apart, `values.ts` reads its uniforms and pictures,
+  `changes.ts` tells when they changed, and
   `parts.ts` and `index.ts` put the parts where Three.js builds its own shader.
+- webgpu-arrivals.ts: on WebGPU, builds the shader of what comes into view meanwhile, and fades it in when it is ready.
 - webgpu-vertices.ts: aligns narrow vertex attributes for WebGPU without changing their values.
 - floor-light.ts, scene-floor-light.ts: a floor's baked light picture, small first and in full when near.
 - lighting/day-sources.ts: wrap window lights and unlit panes in fromSky(), then call daySources(scene) after

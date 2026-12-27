@@ -32,7 +32,7 @@ const usual: Record<string, (look: Look) => unknown> = {
   bumpScale: look => look.side === T.BackSide ? -look.bumpScale : look.bumpScale,
 }
 
-function valueOf(material: T.Material, name: string): unknown {
+export function valueOf(material: T.Material, name: string): unknown {
   const own = patchedShader(material).uniforms[name]
   if (own) return own.value
   const look = material as Look, map = /^(\w+)Transform$/.exec(name)

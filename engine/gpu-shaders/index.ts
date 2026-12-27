@@ -3,11 +3,11 @@ import { Node, type LightingModel, type MeshStandardNodeMaterial, type NodeBuild
 import {
   attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, diffuseColor, expression, frontFacing, mat4, materialAlphaTest,
   materialLightMap, modelNormalMatrix, modelViewMatrix, modelWorldMatrix, nodeObject, normalLocal, normalView, normalViewGeometry,
-    positionLocal,
-  positionView, positionViewDirection, screenCoordinate,
+  positionLocal, positionView, positionViewDirection, screenCoordinate,
   select, varyingProperty, vec3, vec4,
 } from 'three/tsl'
 import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
+import { changes } from './changes.ts'
 import { crossings, PartCall, type Inputs } from './parts.ts'
 import { definesOf, takeApart, type Finish } from './source.ts'
 import { outside, patchedShader, stockOf } from './values.ts'
@@ -70,16 +70,22 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
     const { attributes } = builder.geometry!, shape: Inputs = { position: attribute('position', 'vec3') }
     if (attributes.normal) shape.normal = attribute('normal', 'vec3')
     for (const name of ['uv', 'uv1', 'uv2', 'uv3']) if (attributes[name]) shape[name] = attribute(name, 'vec2')
-    if (attributes.color) shape.color = attribute('color', 'vec3')
+    if (attributes.color) shape.color = attribute('color', attributes.color.itemSize === 4 ? 'vec4' : 'vec3')
     // The renderer places copies itself, before the second part. To the parts each looks like a thing of its own.
     call('vertex', 0, { ...from.vertex.inputs, ...shape, ...camera, modelMatrix: modelWorldMatrix, modelViewMatrix,
-      projectionMatrix: cameraProjectionMatrix, normalMatrix: modelNormalMatrix, instanceMatrix: mat4(new T.Matrix4()) })
+      projectionMatrix: cameraProjectionMatrix, normalMatrix: modelNormalMatrix, instanceMatrix: mat4(new T.Matrix4()),
+      instanceColor: vec3(1) })
     if (finish.moves) {
       positionLocal.assign(shared('transformed', 'vec3'))
       if (finish.vertex.globals.some(({ name }) => name === 'objectNormal')) normalLocal.assign(shared('objectNormal', 'vec3'))
     }
     const placed = place(own)
-    call('vertex', 1, { transformed: positionLocal })
+    const after: Inputs = { transformed: positionLocal }, painted = finish.vertex.globals.find(({ name }) => name === 'vColor')
+    if (object.instanceColor && painted) {
+      const own = varyingProperty('vec3', 'vInstanceColor')
+      after.vColor = shared('vColor', painted.type).mul(painted.type === 'vec4' ? vec4(own, 1) : own)
+    }
+    call('vertex', 1, after)
     return placed
   }
   if (finish.places) node.vertexNode = shared('gl_Position', 'vec4')
@@ -87,9 +93,7 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
   node.setupDiffuseColor = () => {
     call('fragment', 0, { ...from.fragment.inputs, ...given, ...camera, gl_FrontFacing: select(frontFacing, 1, 0),
       gl_FragCoord: vec4(screenCoordinate, 0, 1) })
-    let colour: Node = shared('diffuseColor', 'vec4')
-    if (object.instanceColor) colour = shared('diffuseColor', 'vec4').mul(vec4(varyingProperty('vec3', 'vInstanceColor'), 1))
-    diffuseColor.assign(colour)
+    diffuseColor.assign(shared('diffuseColor', 'vec4'))
     if (node.alphaTest > 0) diffuseColor.a.lessThanEqual(materialAlphaTest).discard()
     if (!node.transparent && node.blending === T.NormalBlending && !node.alphaToCoverage) diffuseColor.a.assign(1)
   }
@@ -139,7 +143,14 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
       return output(own, shared('gl_FragColor', 'vec4').max(0))
     }
   }
-  // Its values can change at any time, so Three.js must not take it for one that rests.
-  const observe = node.setupObserver.bind(node)
-  node.setupObserver = own => Object.assign(observe(own), { hasAnimation: true })
+  // Three.js sends the values of a thing again when its material changed. It does not know those of the finish.
+  const observe = node.setupObserver.bind(node), changed = changes(finish)
+  node.setupObserver = own => {
+    const observer = observe(own), needs = observer.needsRefresh.bind(observer)
+    observer.needsRefresh = (thing, frame) => {
+      const ours = changed(thing as never, (frame as unknown as { renderId: number }).renderId)
+      return needs(thing, frame) || ours
+    }
+    return observer
+  }
 }

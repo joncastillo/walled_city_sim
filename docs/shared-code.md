@@ -30,6 +30,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Leave out what walls hide, checked by the graphics card | [occlusion-cull.ts](../engine/occlusion-cull.ts). Hand the result of `enableOcclusion` to `useOcclusion`. Put parts that another object moves during drawing under a group with `userData.movedInDraw = true` |
 | Send the lamps to each shader once per pass, not on every switch | [three-patch.ts](../tools/three-patch.ts). A build step for `vite.config.ts`; the picture does not change. |
 | Draw a finish patched with `onBeforeCompile` on WebGPU | [gpu-shaders](../engine/gpu-shaders/index.ts). Nothing to do for a new finish: write it once, for WebGL. One that cannot be translated is listed in `kowloonUntranslated` with `?stats`. |
+| Bring new things in on WebGPU without a stop | [webgpu-arrivals.ts](../engine/webgpu-arrivals.ts). It works for everything drawn; nothing to call. |
 | Keep pictures right on WebGPU as pieces come and go | [webgpu-patch.ts](../tools/webgpu-patch.ts). A build step for `vite.config.ts`. |
 | Paint a texture in code without slowing start-up | [lazy-maps.ts](../engine/lazy-maps.ts). `paintedMaps` paints row by row; a game that calls `deferPaintedMaps` gets a small copy first and the full picture near the player. |
 | Keep a laptop cool on a fast screen | [frame-limit.ts](../engine/frame-limit.ts). `frameLimit().due(ms)` says at each refresh whether to draw: about 60 a second, 30 for `cool`, every refresh for `screen`. `frameSetting` wires the menu. |

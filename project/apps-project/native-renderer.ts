@@ -6,6 +6,7 @@ import { nativeClouds } from './native-clouds'
 import { isWetPatch, nativeWetPatch } from './native-wet-patch'
 import { prepareWaterFilms } from './native-water-film'
 import { isPatched, untranslated, wearPatch } from '../../engine/gpu-shaders'
+import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
 
 export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean) {
@@ -35,7 +36,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     return node
   }
   const omitted = new Set<Material>()
-  const alignVertices = webgpuVertices()
+  const alignVertices = webgpuVertices(), arrivals = webgpuArrivals(gpu)
   const supported = (material: Material) => material.userData.nativeClouds ||
     ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
   type Clip = Parameters<typeof gpu.renderObject>[7]
@@ -46,8 +47,10 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       return
     }
     alignVertices(geometry)
+    const draw = () => gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
     try {
-      gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
+      // Shadows are drawn with one plain finish for all.
+      if (scene.overrideMaterial || arrivals.may(object, material, draw)) draw()
     } catch (error) {
       const name = object.name || object.parent?.name || object.type
       throw Error(`WebGPU draw failed for ${name} (${material.name || material.type}): ${String(error)}`, { cause: error })
@@ -67,7 +70,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       for (const material of hidden) material.visible = true
     }
   }
-  return { gpu, omitted, untranslated, compile, prepareWaterFilms }
+  return { gpu, omitted, untranslated, compile, prepareWaterFilms, arrivals }
 }
 
 function sceneMaterials(scene: Scene) {

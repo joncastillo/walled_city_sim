@@ -297,6 +297,8 @@ export async function start() {
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
   native?.prepareWaterFilms(scene)
+  // The plain boxes stay until what replaces them can be drawn.
+  if (native) scene.userData.waits = native.arrivals.waits
   progress(80, 'Preparing street graphics...')
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
@@ -493,6 +495,7 @@ export async function start() {
       await warmShaders(renderer, scene, alley)
     }
   }
+  if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') hideCovered(scene, camera, laterAreas, native.arrivals.sent)
   if (pictures) {
     // Draw the first view behind the loading screen, so that it asks for its pictures, and wait for them.
     progress(98, 'Loading the pictures in view...')
@@ -574,6 +577,7 @@ export async function start() {
         })
         bar.value = 100
         ready()
+        if (native && query.get('wait') !== 'off') native.arrivals.play()
         loadStep('first frame')
         setInterval(() => { if (!document.hidden) playStep(playState()) }, 5000)
         if (mobile) {

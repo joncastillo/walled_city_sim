@@ -57,9 +57,13 @@ sky, wet ground and water films are ported by hand. Whole shaders of the project
 own (`ShaderMaterial`) are skipped and counted until they are ported, and so are mirrors.
 
 `?engine=webgpu&textures=low` runs the [street made ahead](#step-4-the-street-for-phones)
-on WebGPU instead, in a finished build with its `ready/` folder. In the four places
-compared on 2026-12-28 it looked the same as on WebGL. Still missing: things appear
-at once and do not fade in, and what walls hide is drawn as well.
+on WebGPU instead, in a finished build with its `ready/` folder. In eight places
+compared on 2026-12-28 it looked the same as on WebGL, but see-through things such as
+rain, glass and pools of lamp light are a little brighter: they are mixed before the
+brightness curve, as at High. On a Mac the alley ran at 56 frames a second against 51.
+New
+things fade in once their shader is built, and what walls hide is not drawn.
+`?wait=off` draws everything at once and `?covered=draw` draws what is hidden, to compare.
 
 With the local Vite server running, use
 `node tools-project/compare-renderers.mjs http://127.0.0.1:5396` to record

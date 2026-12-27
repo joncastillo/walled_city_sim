@@ -53,7 +53,7 @@ export function takeApart(vertex: string, fragment: string, stock: { vertex: str
   const vertexKnown = { position: 'vec3', normal: 'vec3', uv: 'vec2', uv1: 'vec2', uv2: 'vec2', uv3: 'vec2', modelMatrix: 'mat4',
     modelViewMatrix: 'mat4', projectionMatrix: 'mat4',
     viewMatrix: 'mat4', normalMatrix: 'mat3', cameraPosition: 'vec3', gl_Position: 'vec4', instanceMatrix: 'mat4', instanceColor: 'vec3',
-      color: 'vec3' }
+      color: 'USE_COLOR_ALPHA' in defines ? 'vec4' : 'vec3' }
   const fragmentKnown = { viewMatrix: 'mat4', cameraPosition: 'vec3', gl_FrontFacing: 'bool', gl_FragCoord: 'vec4', gl_FragColor: 'vec4',
     outgoingLight: 'vec3', irradiance: 'vec3', iblIrradiance: 'vec3', radiance: 'vec3', lightMapIrradiance: 'vec3',
     geometryNormal: 'vec3', geometryViewDir: 'vec3', geometryPosition: 'vec3', vViewPosition: 'vec3', reflected_directDiffuse: 'vec3',
@@ -64,14 +64,15 @@ export function takeApart(vertex: string, fragment: string, stock: { vertex: str
   const finish = 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);'
   const lightPart = filled(plain(light).replace('#include <opaque_fragment>', finish), [])
   // The steps of the lamps themselves are the renderer's. What stands between them is the project's.
-  const [arriving, thrown = ''] = plain(lamps).split('#include <lights_fragment_end>'), bend = filled(arriving, []), dye = filled(thrown,
-    [])
+  const [arriving, thrown = ''] = plain(lamps).split('#include <lights_fragment_end>'), bend = filled(arriving, [])
+  const dye = filled(thrown, [])
   // A basic finish has no lamps to stand between.
   const lit = /<lights_\w+_fragment>/.test(surface), bends = lit && !!bare(bend), dyes = lit && !!bare(dye)
   return {
     vertex: translate(filled(v.head, heads), vertexParts, defines, vertexKnown, 'vertex'),
     fragment: translate(filled(f.head, heads), [filled(plain(look), bodies), tints ? lightPart : '', bends ? bend : '', dyes ? dye : ''],
-      defines, fragmentKnown, 'fragment'),
+      // The colour of a copy reaches this stage as the colour of a point does.
+      'USE_INSTANCING_COLOR' in defines ? { ...defines, USE_COLOR: '' } : defines, fragmentKnown, 'fragment'),
     moves: bare(before) !== bare(cut(halves(stock.vertex).main, /#include <project_vertex>/, 'place for the point')[0]),
     places: /gl_Position/.test(after), tints, fogged: /#include <fog_fragment>/.test(light),
     bends, dyes,
@@ -107,7 +108,9 @@ export function definesOf(material: T.Material, object: T.Object3D, geometry: T.
   set('USE_INSTANCING', (object as T.InstancedMesh).isInstancedMesh)
   set('USE_INSTANCING_COLOR', (object as T.InstancedMesh).instanceColor)
   const colour = geometry.getAttribute('color')
-  set(colour?.itemSize === 4 && material.vertexColors ? 'USE_COLOR_ALPHA' : 'USE_COLOR', material.vertexColors && colour)
+  // Colours of four parts turn on both.
+  set('USE_COLOR', material.vertexColors && colour)
+  set('USE_COLOR_ALPHA', material.vertexColors && colour?.itemSize === 4)
   set('OPAQUE', !material.transparent && material.blending === T.NormalBlending)
   return defines
 }
