@@ -137,9 +137,12 @@ use Contributor Tokens and remain in your collection after redemption. Every
 Claude Fable earns three times the base rate, and GPT Astra earns two and a
 half times the base rate. These rates apply to past and future contributions,
 and fractions accumulate toward whole tokens.
-Each signed-up contributor gets a one-time credit of 50 Contributor Tokens,
-enough for one entry-level premium avatar. Rented worker keys do not receive
-sign-up credit.
+Each signed-up contributor gets a one-time credit of 500 Contributor Tokens,
+enough for one entry-level premium avatar. The entry price uses 10 million
+Sonnet API tokens as a provisional estimate for one five-hour allowance.
+Colours cost 200 to 400 tokens, premium avatars 500 to 1,000, still backgrounds
+650 to 750, and animated backgrounds 1,000 to 1,300. Rented worker keys do
+not receive sign-up credit. Previous purchases keep their recorded price.
 The premium stills use P-H3-Image, guided by the project's night WebGL
 capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
 at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
