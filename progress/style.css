@@ -199,3 +199,10 @@ progress::-moz-progress-bar { background: var(--color-amber); }
 @media (prefers-reduced-motion: reduce) {
   .profile-backdrop > video { display: none; }
 }
+.usage-meter {
+  background: repeating-linear-gradient(to bottom, var(--color-line) 0 1px, transparent 1px 25%);
+}
+
+[aria-pressed="true"] > .usage-meter > span {
+  background: var(--color-amber);
+}

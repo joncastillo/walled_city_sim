@@ -13,7 +13,7 @@ import claude_usage
 from timeline import timeline
 
 root = Path(__file__).resolve().parents[1]
-out = root / "public" / "progress"
+out = root / (".local/site-dist/progress" if sys.argv[1:] == ["--site"] else "public/progress")
 out.mkdir(exist_ok=True, parents=True)
 COUNTS = dict(uncached="uncached_input", write5m="cache_write_5m", write1h="cache_write_1h",
               cached="cached_input", output="output")

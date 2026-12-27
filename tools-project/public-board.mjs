@@ -7,7 +7,8 @@ const approved = {
   'studies.json': '90d1c6f2ed842cece2a0ddc08d0a341c0693594456af35c61477778ba8652396',
   'studies-lane-20261220.json': 'b3c351be8d8d5310b8b5e49deef3dc7919438c12ac48dcb095f64bdad148f55b',
 }
-const out = 'dist/progress/studies'
+const progress = (process.argv.includes('--site') ? '.local/site-dist' : 'dist') + '/progress'
+const out = progress + '/studies'
 function read(name) {
   const path = resolve('progress/data/studies', name)
   if (realpathSync(path) !== path) throw Error('Linked study file')
@@ -23,12 +24,14 @@ function image(path) {
   return '/progress/studies/' + match[1]
 }
 // The daily board holds game renders only; tools-project/daily_board.py writes it.
-mkdirSync('dist/progress/daily/img', { recursive: true })
-if (existsSync('progress/data/daily/days.json')) {
-  copyFileSync('progress/data/daily/days.json', 'dist/progress/daily/days.json')
-  for (const name of readdirSync('progress/data/daily/img')) {
+const release = process.argv.includes('--release') || process.argv.includes('--site')
+const daily = release ? '.local/release-daily' : 'progress/data/daily'
+if (release || existsSync(daily + '/days.json')) {
+  mkdirSync(progress + '/daily/img', { recursive: true })
+  copyFileSync(daily + '/days.json', progress + '/daily/days.json')
+  for (const name of readdirSync(daily + '/img')) {
     if (!/^[0-9a-f]{16}\.webp$/.test(name)) throw Error('Unexpected daily picture ' + name)
-    copyFileSync('progress/data/daily/img/' + name, 'dist/progress/daily/img/' + name)
+    copyFileSync(daily + '/img/' + name, progress + '/daily/img/' + name)
   }
 }
 mkdirSync(out + '/img', { recursive: true })

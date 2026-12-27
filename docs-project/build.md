@@ -67,14 +67,18 @@ pieces. It is not part of a release yet.
 
 ## Step 5: check and publish
 
+For welcome and Progress changes, `npm run release:site` builds and releases the
+website without running game builds or bakes. See the [website release guide](releases.md#publish-the-website-only).
+
 `npm run release` (`tools-project/publish.mjs`) runs only on a clean main:
 
 1. `npm run check:seams`
 2. `npm run report`
-3. `npm run build`
-4. `npm run ready`
-5. The public board (`tools-project/public-board.mjs`)
-6. A check that `dist/` holds only files on its list, then the upload
+3. `python tools-project/daily_board.py --release` refreshes the Daily Tracker from the scene database
+4. `npm run build`
+5. `npm run ready`
+6. The public board (`tools-project/public-board.mjs`)
+7. A check that `dist/` holds only files on its list, then the upload
 
 ## Try a build
 

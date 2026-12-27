@@ -1,4 +1,6 @@
 // The day-by-day board: a bar per day. Picking a day shows its events and game renders.
+import { tokenCount } from './usage.js'
+
 const get = id => document.getElementById(id)
 const base = import.meta.env.DEV ? '/progress/data/daily/' : '/progress/daily/'
 
@@ -9,8 +11,8 @@ function el(tag, classes = '', text) {
   return node
 }
 
-const money = day => !day ? '' : day.usd ? '$' + day.usd.toFixed(2) : day.tokens ? 'cost unpriced' : ''
-const title = date => new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const money = day => day.usd ? '$' + day.usd.toFixed(2) + ' (equivalent API price)' : day.tokens ? 'cost unpriced' : ''
+const title = date => new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 function figure(shot, caption, enlarge) {
   const box = el('figure', 'm-0')
@@ -21,24 +23,64 @@ function figure(shot, caption, enlarge) {
   image.alt = caption
   button.onclick = () => enlarge(caption, [image])
   button.append(image)
-  box.append(button, el('figcaption', 'mt-1 text-xs text-muted', caption))
+  const label = el('figcaption', 'mt-1 text-xs text-muted', caption)
+  if (shot.by) {
+    const credit = el('div', 'mt-1')
+    credit.append(el('span', 'inline-block rounded-full border border-line bg-panel px-2 py-1 text-ivory', shot.by))
+    label.append(credit)
+  }
+  box.append(button, label)
   return box
 }
 
-function list(heading, lines, open) {
+function list(heading, lines, open, pageSize) {
   const box = el('details', 'mt-4 border-t border-line pt-3')
   box.open = open
   box.append(el('summary', 'font-semibold', heading + ' (' + lines.length + ')'))
   const items = el('ul', 'mt-2 list-disc pl-5 text-sm')
-  for (const line of lines) items.append(el('li', 'mt-1', line))
-  box.append(items)
+  const append = (start, end) => {
+    for (const line of lines.slice(start, end)) items.append(el('li', 'mt-1', line))
+  }
+  if (!pageSize) {
+    append(0, lines.length)
+    box.append(items)
+    return box
+  }
+  const frame = el('div', 'frame mt-2 px-3 py-2')
+  frame.tabIndex = 0
+  frame.setAttribute('role', 'region')
+  frame.setAttribute('aria-label', heading)
+  frame.append(items)
+  box.append(frame)
+  let shown = Math.min(pageSize, lines.length)
+  append(0, shown)
+  if (shown < lines.length) {
+    const controls = el('div', 'mt-2 flex items-center gap-3')
+    const more = el('button', 'rounded border border-line px-3 py-1 text-sm hover:border-amber', 'Load more')
+    const count = el('span', 'text-xs text-muted')
+    count.setAttribute('role', 'status')
+    const updateCount = () => { count.textContent = 'Showing ' + shown + ' of ' + lines.length }
+    updateCount()
+    more.onclick = () => {
+      const end = Math.min(shown + pageSize, lines.length)
+      append(shown, end)
+      shown = end
+      updateCount()
+      if (shown === lines.length) {
+        frame.focus()
+        more.remove()
+      }
+    }
+    controls.append(more, count)
+    box.append(controls)
+  }
   return box
 }
 
 function showDay(panel, date, day, usage, enlarge) {
   const head = el('h2', 'mt-5 font-serif text-2xl', title(date))
   const facts = [day.done.length + ' tasks and tries finished', day.commits.length + ' commits', day.renders + ' renders']
-  if (usage) facts.push(Math.round(usage.tokens / 1e6) + 'M tokens', money(usage))
+  if (usage) facts.push(tokenCount(usage.tokens) + ' tokens', money(usage))
   panel.replaceChildren(head, el('p', 'text-sm text-muted', facts.filter(Boolean).join(' / ')))
   if (day.shots.length) {
     const grid = el('div', 'mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4')
@@ -46,7 +88,7 @@ function showDay(panel, date, day, usage, enlarge) {
       grid.append(figure(shot, shot.title + (shot.score == null ? '' : ' (' + shot.score + '/100)'), enlarge))
     panel.append(grid)
   } else panel.append(el('p', 'mt-3 text-sm text-muted', 'No renders were recorded in the scene database on this day.'))
-  if (day.done.length) panel.append(list('Finished tasks', day.done, true))
+  if (day.done.length) panel.append(list('Finished tasks', day.done, true, 50))
   if (day.commits.length) panel.append(list('Changes', day.commits, !day.done.length))
 }
 
