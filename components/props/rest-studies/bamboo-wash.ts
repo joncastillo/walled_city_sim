@@ -2,7 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod, wire, type XYZ } from '../../../engine/objects'
 import { bambooPole } from '../bamboo-pole'
-import { joined, oldConcrete, oldTimber, paintedSteel } from './finish'
+import { floorMark, joined, oldConcrete, oldTimber, paintedSteel } from './finish'
 import { crown, hibiscus, privet } from './foliage'
 import { draped, hungTrousers, threadedShirt } from './garments'
 
@@ -20,29 +20,44 @@ export function bambooWash() {
     plate.position.set(wall + .006, from[1], from[2])
     g.add(plate)
     for (const dy of [-.038, .038]) for (const dz of [-.03, .03]) rod(g, [wall + .01, from[1] + dy, from[2] + dz], [wall + .022, from[1] + dy, from[2] + dz], .0075, iron, 6)
-    wire(g, [[wall + .02, .26, from[2]], [.16, .1, from[2]], [.34, from[1] + .017, from[2]]], .0035, '#3a362e')
+    // The brace comes down to the pole in a gap between two things hung on it.
+    const tie = i ? .29 : .32
+    wire(g, [[wall + .02, .26, from[2]], [.14, .12, from[2]], [tie, from[1] + .019, from[2]]], .0035, '#3a362e')
   }
-  hungTrousers(g, 'navy', .13, -.008, .09, 2)
-  threadedShirt(g, 'stripe', .41, -.009, .095, .25, .36, 3)
-  // The bed sheet folded over both poles.
-  draped(g, 'sheet', .87, .48, [[-.7, .14], [-.2, .118], [.02, .095], [.02, .06], [-.018, -.01], [.0, -.085], [-.012, -.135], [-.5, -.155]], 5, .022)
-  draped(g, 'towel', 1.23, .17, [[-.36, .128], [.012, .118], [.013, .082], [-.27, .074]], 7, .008)
-  threadedShirt(g, 'floral', 1.21, -.036, -.115, .2, .3, 8)
-  draped(g, 'khaki', 1.41, .1, [[-.2, .122], [.01, .116], [.012, .084], [-.17, .076]], 9, .006)
-  draped(g, 'white', .33, .17, [[-.24, -.085], [-.006, -.098], [-.006, -.134], [-.3, -.146]], 11, .008)
-  // Wooden pegs on the flat things.
+  hungTrousers(g, 'navy', .17, -.008, .095, .26, .58, 2)
+  threadedShirt(g, 'stripe', .62, -.009, .095, .34, .52, 3)
+  // The bed sheet folded over both poles, dipping between them.
+  draped(g, 'sheet', 1.15, .43, [[-.7, .15], [-.2, .128], [-.008, .12], [.011, .096], [.012, .084], [-.04, -.01], [-.016, -.096], [-.018, -.128], [-.04, -.14], [-.5, -.155]], 5, .022)
+  draped(g, 'towel', 1.445, .095, [[-.36, .128], [.009, .118], [.01, .082], [-.27, .074]], 7, .008)
+  draped(g, 'white', .16, .19, [[-.3, -.085], [-.012, -.096], [-.012, -.134], [-.38, -.146]], 11, .008)
+  threadedShirt(g, 'floral', .57, -.034, -.115, .3, .44, 8)
+  draped(g, 'khaki', .875, .075, [[-.24, -.092], [-.014, -.098], [-.015, -.134], [-.19, -.14]], 9, .005)
+  // Sprung wooden pegs on the flat things: the jaws stand either side of the pole, the coil above the cloth.
+  // Each is [x, top of the cloth, the pole's z].
   const peg = oldTimber('#8d7050', 63)
-  for (const [x, y, z] of [[.68, .022, .095], [1.07, .022, .095], [1.17, .016, .1], [1.29, .016, .1], [1.41, .014, .1]]) {
+  for (const [x, y, z] of [[.98, .013, .095], [1.32, .012, .095], [1.445, .012, .1], [.1, -.011, -.115], [.22, -.011, -.115], [.875, -.014, -.117]]) {
     for (const d of [-1, 1]) {
-      const half = new T.Mesh(new T.BoxGeometry(.008, .056, .007), peg)
-      half.position.set(x, y - .004, z + d * .014)
-      half.rotation.x = -d * .2
+      const half = new T.Mesh(new T.BoxGeometry(.009, .062, .007), peg)
+      half.position.set(x, y - .006, z + d * .029)
+      half.rotation.x = -d * .18
       g.add(half)
     }
-    rod(g, [x - .006, y + .002, z], [x + .006, y + .002, z], .007, iron, 8)
+    rod(g, [x, y + .016, z - .025], [x, y + .016, z + .025], .0022, iron, 6)
   }
-  // Two slatted iron shelves on brackets, with the pots that live out there.
-  for (const [y, wide] of [[-.66, .66], [-.99, .58]]) {
+  // What the load and the fittings have left on the wall: a soft shade behind the washing and the shelves, rust
+  // washed down from the plates and the feet of the brackets. Each mark lies a little clear of the others.
+  const mark = (y: number, z: number, wide: number, high: number, rgb: string, alpha: number, seed: number, out: number) => {
+    const stain = floorMark(wide, high, rgb, alpha, seed)
+    stain.rotation.set(0, Math.PI / 2, 0)
+    stain.position.set(wall + out, y, z)
+    g.add(stain)
+  }
+  mark(-.34, 0, .46, .95, '18,18,14', .12, 641, .002)
+  mark(-1.12, .02, .42, .62, '24,22,16', .15, 642, .0032)
+  for (const [i, [from]] of poles.entries()) mark(from[1] - .15, from[2], .07, .24, '104,54,22', .42, 643 + i, .0044)
+  for (const [i, z] of [-.11, .114].entries()) for (const y of [-1.3, -1.65]) mark(y, z, .05, .2, '98,50,20', .36, 645 + i, .0056)
+  // Two slatted iron shelves on brackets, with the pots that live out there, low enough to clear the washing.
+  for (const [y, wide] of [[-.98, .66], [-1.33, .58]]) {
     const x0 = wall
     for (let i = 0; i < 5; i++) rod(g, [x0, y, -.11 + i * .056], [x0 + wide, y, -.11 + i * .056], .007, iron, 6)
     for (const x of [x0 + .025, x0 + wide / 2, x0 + wide]) rod(g, [x, y - .009, -.12], [x, y - .009, .124], .009, iron, 6)
@@ -65,13 +80,13 @@ export function bambooWash() {
   }
   const bark = oldTimber('#5a4632', 68)
   for (const [i, [x, radius, high]] of [[.03, .075, .13], [.21, .062, .11], [.38, .08, .14]].entries()) {
-    const y = -.653
+    const y = -.973
     vessel(x, y, (r() - .5) * .04, radius, high, i === 1 ? glaze : clay)
     crown(g, i === 1 ? privet : hibiscus, bark, [x, y + high * .8, 0], [x + (r() - .5) * .02, y + high + .07 + r() * .04, 0], radius, .065 + r() * .02, 16, 660 + i)
   }
-  vessel(.06, -.983, 0, .09, .09, enamel, false)
-  vessel(.25, -.983, .01, .07, .15, glaze, false)
-  vessel(.41, -.983, -.01, .062, .1, clay)
-  crown(g, privet, bark, [.41, -.9, -.01], [.42, -.82, 0], .07, .06, 14, 670)
+  vessel(.06, -1.323, 0, .09, .09, enamel, false)
+  vessel(.25, -1.323, .01, .07, .15, glaze, false)
+  vessel(.41, -1.323, -.01, .062, .1, clay)
+  crown(g, privet, bark, [.41, -1.24, -.01], [.42, -1.16, 0], .07, .06, 14, 670)
   return joined(g)
 }
