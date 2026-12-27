@@ -26,9 +26,13 @@ const kept = {
 // style.css). On a phone it lies over the page and starts closed.
 const wide = matchMedia('(min-width: 80rem)')
 let open = wide.matches && kept.get('closed') !== '1'
-const panel = Object.assign(make('aside', 'site-glass fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col gap-3 overflow-y-auto border-l border-line bg-ink p-3 text-ivory'),
+const panel = Object.assign(make('aside', 'site-glass fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col border-l border-line bg-ink text-ivory'),
   { id: 'news-and-chat-panel' })
-const tab = make('button', 'plate plate-small header-sign')
+const panelBody = make('div', 'flex min-h-0 flex-1 flex-col items-stretch gap-3 overflow-y-auto overscroll-contain p-3')
+const tab = make('button', 'plate plate-small header-sign news-toggle')
+const tabLabel = make('b', '', 'News and chat')
+const tabIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H9l-6 4V4zM7 8h10M7 12h6" /></svg>')
 tab.style.setProperty('--paint', '#1f3f73')
 tab.style.setProperty('--at', '350px')
 const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-black/25 backdrop-blur-sm xl:hidden'), {
@@ -58,6 +62,7 @@ function show(next) {
   if (wide.matches) kept.set('closed', open ? '' : '1')
   panel.hidden = backdrop.hidden = !open
   tab.setAttribute('aria-expanded', String(open))
+  tabLabel.hidden = !open
   document.documentElement.classList.toggle('with-side', open)
   marks()
   if (open) for (const one of parts) one.refresh()
@@ -114,7 +119,7 @@ function part(name, title, refresh) {
   one.title = make('h2', 'flex-1 font-serif text-lg', title)
   head.append(one.title, one.mark, fold)
   box.append(head, one.body)
-  panel.append(box)
+  panelBody.append(box)
   parts.push(one)
   draw()
   return one
@@ -247,15 +252,20 @@ function chatPart() {
 }
 
 // ---- Put it together.
-const head = make('div', 'flex items-center gap-2 border-b border-line pb-2'), hide = make('button', 'ghost min-h-9 px-3 text-sm', 'Close')
+const head = make('div', 'flex shrink-0 items-center gap-2 border-b border-line px-3 py-2')
+const hide = make('button', 'ghost min-h-9 px-3 text-sm', 'Close')
 Object.assign(hide, { type: 'button', ariaLabel: 'Close news and chat', onclick: () => { show(false); tab.focus() } })
 head.append(make('h2', 'flex-1 font-serif text-xl text-amber', 'News and chat'), hide)
 panel.setAttribute('aria-label', 'News, work in progress and chat')
-panel.append(head, restoreNotes, notes)
+panelBody.append(restoreNotes, notes)
+panel.append(head, panelBody)
 drawNotes()
-Object.assign(tab, { type: 'button', onclick: () => { show(!open); if (open) hide.focus() } })
+Object.assign(tab, {
+  type: 'button', title: 'News and chat', ariaLabel: 'News and chat',
+  onclick: () => { show(!open); if (open) hide.focus() },
+})
 tab.setAttribute('aria-controls', panel.id)
-tab.append(make('b', '', 'News and chat'), tabMark)
+tab.append(tabIcon, tabLabel, tabMark)
 const headerNews = document.querySelector('[data-header-news]')
 headerNews?.append(tab)
 document.body.append(backdrop, panel)

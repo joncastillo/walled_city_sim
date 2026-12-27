@@ -1,4 +1,5 @@
 import './site-header.css'
+import './site-transition.js'
 import { call, count, make, whoami } from './contributor.js'
 import { headerSign } from './helper-sign.js'
 import { portrait } from './portrait.js'
@@ -9,8 +10,10 @@ const left = make('div', 'site-header-left')
 const identity = make('div', 'site-header-identity')
 const home = Object.assign(make('a', 'site-header-title', 'The City of Darkness'), { href: '/' })
 const nav = make('nav', 'site-header-nav')
+const actions = make('div', 'site-header-actions')
+const landing = header.hasAttribute('data-site-home')
 nav.setAttribute('aria-label', 'Site navigation')
-const links = header.hasAttribute('data-site-home')
+const links = landing
   ? [['Development Log', '/development_log'], ['Your Contributions', '/progress/contributions.html#contributions']]
   : [['Back', '/'], ['Enter the City', '/play']]
 for (const [label, href] of links) {
@@ -19,8 +22,10 @@ for (const [label, href] of links) {
   if (href === '/') link.setAttribute('aria-label', 'Back to Main Page')
   nav.append(link)
 }
-left.setAttribute('data-header-news', '')
+const news = landing ? actions : left
+news.setAttribute('data-header-news', '')
 left.append(identity)
+actions.append(nav)
 if (header.hasAttribute('data-edition')) {
   const edition = make('span', 'hidden text-sm text-muted sm:inline')
   edition.id = 'edition'
@@ -35,7 +40,7 @@ const meters = Object.assign(make('div', 'site-header-meters'), { hidden: true }
 centre.append(sign, meters)
 const account = Object.assign(make('a', 'site-header-account link', 'Sign in'), { href: '/progress/contributions.html' })
 identity.append(home, account)
-bar.append(left, centre, nav)
+bar.append(left, centre, actions)
 header.classList.add('site-header', 'site-glass')
 header.replaceChildren(bar)
 

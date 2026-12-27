@@ -26,6 +26,7 @@
 
 .site-header-left,
 .site-header-identity,
+.site-header-actions,
 .site-header-nav,
 .site-header-helper,
 .site-header-meters,
@@ -37,6 +38,7 @@
 }
 
 .site-header-left,
+.site-header-actions,
 .site-header-nav,
 .site-header-helper {
   flex-wrap: wrap;
@@ -51,7 +53,8 @@
 
 .site-header-identity { min-width: 0; max-width: 100%; }
 .site-header-left { grid-column: 1; grid-row: 1; min-width: 0; }
-.site-header-nav { grid-column: 3; grid-row: 1; justify-content: flex-end; gap: 0.4rem; }
+.site-header-actions { grid-column: 3; grid-row: 1; justify-content: flex-end; gap: 0.4rem; }
+.site-header-nav { justify-content: flex-end; gap: 0.4rem; }
 .site-header .header-sign {
   display: inline-flex;
   align-items: center;
@@ -66,6 +69,15 @@
 }
 .site-header .header-sign b { font-size: 0.75rem; }
 .site-header .header-sign:hover, .site-header .header-sign[aria-expanded="true"] { border-color: #d2b89a; }
+.site-header .news-toggle[aria-expanded="false"] { position: relative; justify-content: center; width: 2.75rem; padding-inline: 0; }
+.site-header .news-toggle[aria-expanded="false"] small {
+  position: absolute;
+  inset: 0.25rem 0.25rem auto auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  padding: 0;
+  font-size: 0;
+}
 .site-header-helper { grid-column: 2; grid-row: 1; justify-content: center; }
 .site-header-helper:has(> a[hidden] + .site-header-meters[hidden]) { display: none; }
 .site-header-meters { flex-wrap: wrap; justify-content: center; }
@@ -101,13 +113,13 @@
 
 @media (max-width: 63.99rem) {
   .site-header-bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .site-header-nav { grid-column: 2; }
+  .site-header-actions { grid-column: 2; }
   .site-header-helper { grid-column: 1 / -1; grid-row: 2; }
 }
 
 @media (max-width: 35rem) {
   .site-header-bar { grid-template-columns: minmax(0, 1fr); }
-  .site-header-nav { grid-column: 1; grid-row: 2; }
+  .site-header-actions { grid-column: 1; grid-row: 2; }
   .site-header-helper { grid-row: 3; }
 }
 
@@ -115,12 +127,12 @@
   navigation: auto;
 }
 
-::view-transition-old(root) { animation: page-out 140ms ease-in both; }
-::view-transition-new(root) { animation: page-in 200ms ease-out both; }
+::view-transition-old(root) { animation: page-out 180ms ease both; }
+::view-transition-new(root) { animation: page-in 180ms ease both; }
 ::view-transition-group(site-header) { animation-duration: 180ms; }
 
 @keyframes page-out { to { opacity: 0; } }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes page-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
