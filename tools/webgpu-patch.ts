@@ -6,6 +6,9 @@
 // takes the picture that the material wears now. A picture given up earlier also no longer empties a list that has
 // moved on to another.
 //
+// A picture with ready-made smaller sizes (engine/sharp-pictures.ts) can be larger than the one it had before, and its
+// points can be plain ones instead of squeezed blocks. The WebGL renderer takes both; here the WebGPU one does too.
+//
 // The build fails if the Three.js text no longer matches, so an upgrade cannot drop the change silently.
 import type { Plugin } from 'vite'
 
@@ -19,6 +22,21 @@ const edits = [{
   why: 'Only the picture that a list still holds empties it.',
   find: 'const onDispose = () => {\n\n' + tabs(3) + 'this._texture = null;\n',
   put: 'const onDispose = () => {\n\n' + tabs(3) + 'if ( this._texture !== value ) return;\n' + tabs(3) + 'this._texture = null;\n',
+}, {
+  why: 'The size on the card is that of the largest ready-made size.',
+  find: 'let image = texture.images ? texture.images[ 0 ] : texture.image;\n',
+  put: 'let image = texture.images ? texture.images[ 0 ] : texture.image;\n' +
+    tabs(2) + 'if ( texture.isCompressedTexture === true && texture.mipmaps.length > 0 ) image = texture.mipmaps[ 0 ];\n',
+}, {
+  why: 'Plain points have a plain format.',
+  find: 'if ( texture.isCompressedTexture === true || texture.isCompressedArrayTexture === true ) {\n\n' + tabs(2) + 'switch ( format ) {',
+  put: 'if ( ( texture.isCompressedTexture === true && format !== RGBAFormat ) || texture.isCompressedArrayTexture === true ) {\n\n' +
+    tabs(2) + 'switch ( format ) {',
+}, {
+  why: 'And are sent as plain points.',
+  find: 'if ( texture.isDataTexture ) {\n\n' + tabs(3) + 'if ( mipmaps.length > 0 ) {',
+  put: 'if ( texture.isDataTexture || ( texture.isCompressedTexture && texture.format === RGBAFormat ) ) {\n\n' +
+    tabs(3) + 'if ( mipmaps.length > 0 ) {',
 }]
 
 export function webgpuPictures(): Plugin {

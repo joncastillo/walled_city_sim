@@ -1,4 +1,5 @@
-import { Line, Material, Mesh, Points, type ShaderMaterial, type MeshStandardMaterial, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
+import { Line, Material, Mesh, Points } from 'three'
+import type { MeshStandardMaterial, PerspectiveCamera, Scene, ShaderMaterial, WebGLRenderer } from 'three'
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type MeshStandardNodeMaterial, type NodeMaterial } from 'three/webgpu'
 import { materialLightMap, nodeObject, vec3 } from 'three/tsl'
 import { nativeMaterial } from './native-materials'
@@ -55,7 +56,8 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
   const alignVertices = webgpuVertices()
   const supported = (material: Material) => material.userData.nativeClouds ||
     ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
-  gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Parameters<typeof gpu.renderObject>[7], pass?: string | null) => {
+  type Clip = Parameters<typeof gpu.renderObject>[7]
+  gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Clip, pass?: string | null) => {
     // GLSL materials can have WebGL-only callbacks, including reflector passes.
     if (!supported(material)) {
       omitted.add(material)

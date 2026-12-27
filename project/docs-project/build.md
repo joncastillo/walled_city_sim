@@ -45,7 +45,7 @@ street in the browser from these files.
 
 ## Original map renderer trial
 
-The `webgpu-original-map` branch can run the original game scene through native
+The `integrate/webgpu-main` branch can run the original game scene through native
 WebGPU at `/?engine=webgpu&textures=high&loading=full` on a desktop. It uses
 the original source assets and checked-in bakes. The separate chunk-based
 alley and Unreal clients use the [exported world](chunks.md).
@@ -56,6 +56,13 @@ The rain-hit ripples and other mirrors still use WebGL shaders. Remaining GLSL m
 patches still need to be ported. The trial skips remaining GLSL-only draws
 and counts them. Scene assets are shared, but
 the current native preview has visible gaps and is not a quality-matched port.
+
+`?engine=webgpu&textures=low` runs the [street made ahead](#step-4-the-street-for-phones)
+on WebGPU instead, in a finished build with its `ready/` folder. It has the same
+brightness, sharper pictures and stand-in boxes as on WebGL. Its wet ground is dry
+and other patched shaders of the pieces fall back to the plain material, as each
+piece carries WebGL shader text. Things appear at once and do not fade in, and
+what walls hide is drawn as well.
 
 With the local Vite server running, use
 `node tools-project/compare-renderers.mjs http://127.0.0.1:5396` to record
