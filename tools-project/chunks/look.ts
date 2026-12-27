@@ -23,6 +23,8 @@ export type Look = {
   // For a puddle, the red basin map supplies the opacity of a native reflective surface.
   waterTiles?: number
   alphaOnly?: boolean
+  noCollision?: boolean
+  cement?: { width: number, phase: number, gain: number }
   maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, emissive?: T.Texture, light?: T.Texture }
   // How strongly the baked light map is drawn.
   lightGain: number
@@ -50,10 +52,12 @@ export function lookOf(material: T.Material): Look | undefined {
   if (m.isShaderMaterial || !m.visible || !m.color || m.opacity === 0) return
   const strength = m.emissiveIntensity ?? 1
   const shade = !!m.userData.shadeInRed && !!m.map
+  const cement = m.map ? m.userData.chunkCement : undefined
   return {
     // A picture holds nothing above one, so a shade is stored darker and the colour makes up for it.
-    color: [...m.color.toArray().map((v: number) => shade ? v * brightest : v), m.transparent ? m.opacity : 1].map(round),
-    shade,
+    color: [...m.color.toArray().map((v: number) => v * (shade ? brightest : cement?.gain ?? 1)), m.transparent ? m.opacity : 1].map(round),
+    shade, cement,
+    noCollision: !!m.userData.chunkNoCollision,
     alphaOnly: !m.map && !!m.alphaMap,
     emissive: m.emissive ? m.emissive.toArray().map((v: number) => round(v * strength)) : [0, 0, 0],
     roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),

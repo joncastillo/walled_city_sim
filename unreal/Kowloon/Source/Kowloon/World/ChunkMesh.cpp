@@ -145,9 +145,18 @@ UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, con
 	How.bFastBuild = true;
 	How.bAllowCpuAccess = true;
 	Mesh->BuildFromMeshDescriptions({ &Shape }, How);
-	for (FStaticMeshSection& Section : Mesh->GetRenderData()->LODResources[0].Sections)
+	FStaticMeshLODResources& Lod = Mesh->GetRenderData()->LODResources[0];
+	for (int32 Index = 0; Index < Lod.Sections.Num(); ++Index)
 	{
-		if (NoCollision.IsValidIndex(Section.MaterialIndex) && NoCollision[Section.MaterialIndex]) Section.bEnableCollision = false;
+		FStaticMeshSection& Section = Lod.Sections[Index];
+		if (!NoCollision.IsValidIndex(Section.MaterialIndex) || !NoCollision[Section.MaterialIndex]) continue;
+		Section.bEnableCollision = false;
+#if WITH_EDITORONLY_DATA
+		// The editor cooks collision from its section info map. Shipped builds use the render section.
+		FMeshSectionInfo Info = Mesh->GetSectionInfoMap().Get(0, Index);
+		Info.bEnableCollision = false;
+		Mesh->GetSectionInfoMap().Set(0, Index, Info);
+#endif
 	}
 
 	if (UBodySetup* Body = Mesh->GetBodySetup())

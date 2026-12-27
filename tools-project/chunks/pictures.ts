@@ -56,7 +56,19 @@ export function opacityPicture(pixels: Uint8ClampedArray, basin: boolean) {
 }
 
 const files = new Map<string, Promise<string | undefined>>(), saved = new Set<string>()
-export type PictureKind = 'plain' | 'shade' | 'alpha' | 'basin'
+// Match the cement shader's linear luminance, keeping the original picture resolution.
+function greyCement(pixels: Uint8ClampedArray) {
+  const linear = (byte: number) => {
+    const srgb = byte / 255
+    return srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4
+  }
+  for (let i = 0; i < pixels.length; i += 4) {
+    const light = .31 * linear(pixels[i]) + .57 * linear(pixels[i + 1]) + .12 * linear(pixels[i + 2])
+    const grey = light <= .0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - .055
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = Math.round(255 * grey)
+  }
+}
+export type PictureKind = 'plain' | 'shade' | 'alpha' | 'basin' | 'cement'
 
 // The file name of a map's picture under pictures/, saving it first if this is its first use.
 export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'plain') {
@@ -67,6 +79,7 @@ export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'pla
     if (kind !== 'plain') {
       const pen = canvas.getContext('2d')!, all = pen.getImageData(0, 0, canvas.width, canvas.height)
       if (kind === 'shade') greyShade(all.data)
+      else if (kind === 'cement') greyCement(all.data)
       else opacityPicture(all.data, kind === 'basin')
       pen.putImageData(all, 0, 0)
     }

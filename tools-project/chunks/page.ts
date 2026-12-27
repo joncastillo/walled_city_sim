@@ -35,7 +35,7 @@ async function describe(looks: Look[], save: Save) {
   const materials = []
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
-    const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.alphaOnly ? 'alpha' : 'plain'
+    const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.cement ? 'cement' : look.alphaOnly ? 'alpha' : 'plain'
     const [baseColorTexture, normalMap, metallicRoughnessTexture, emissiveTexture] =
       [await texture(look.maps.color, kind), await texture(look.maps.normal),
         await texture(look.maps.rough), await texture(look.maps.emissive)]
@@ -47,6 +47,7 @@ async function describe(looks: Look[], save: Save) {
     }
     // glTF has no word for baked light, so it goes in the extras.
     const lightTexture = await texture(look.maps.light), light = lightTexture && { ...lightTexture, texCoord: 1, gain: look.lightGain }
+    const noCollision = !!look.waterTiles || look.noCollision
     materials.push({
       pbrMetallicRoughness: { baseColorFactor: look.color, metallicFactor: look.metalness, roughnessFactor: look.roughness,
         baseColorTexture, metallicRoughnessTexture },
@@ -54,8 +55,8 @@ async function describe(looks: Look[], save: Save) {
       alphaMode: look.alpha, ...(look.alpha === 'MASK' ? { alphaCutoff: look.cutoff } : {}), doubleSided: look.doubleSided,
       extensions: { ...(glow > 1 ? { KHR_materials_emissive_strength: { emissiveStrength: glow } } : {}),
         ...(look.unlit ? { KHR_materials_unlit: {} } : {}) },
-      ...(look.lamp || light || look.waterTiles ? { extras: { ...(look.lamp ? { lamp: true } : {}), ...(light ? { light } : {}),
-        ...(look.waterTiles ? { noCollision: true } : {}) } } : {}),
+      ...(look.lamp || light || noCollision ? { extras: { ...(look.lamp ? { lamp: true } : {}), ...(light ? { light } : {}),
+        ...(noCollision ? { noCollision: true } : {}) } } : {}),
     })
   }
   return { materials, images, samplers, textures, extensionsUsed: ['KHR_materials_emissive_strength', 'KHR_materials_unlit'] }
@@ -64,7 +65,7 @@ async function describe(looks: Look[], save: Save) {
 async function writeCell(cell: Cell, save: Save) {
   const groups = [...cell.groups.values()], min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
   const parts: Part[] = groups.map(({ look, pieces }, material) => {
-    const shape = merge(pieces, { uv: leadMap(look) ? placing(look) : undefined, color: look.vertexColors, light: lightPlacing(look) })
+    const shape = merge(pieces, { uv: leadMap(look) ? placing(look) : undefined, color: look.vertexColors, light: lightPlacing(look), panel: look.cement })
     for (let i = 0; i < 3; i++) {
       min[i] = Math.min(min[i], shape.min[i])
       max[i] = Math.max(max[i], shape.max[i])

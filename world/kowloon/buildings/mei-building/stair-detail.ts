@@ -96,6 +96,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
       // The arris, rubbed pale by heels.
       for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(206,196,170,.22)'; c.fillRect(56 + s() * 132, 2 + s() * 8, 4 + s() * 22, 1 + s() * 3) }
     }) })
+    trodden.userData.chunkNoCollision = true
     for (let i = 0; i < 8; i++) for (const [x, y, z, way] of [[entry - (i + .5) * tread, low + (i + 1) * rise + .0035, (inner.north + mid - .06) / 2, 1], [turn + (i + .5) * tread, half + (i + 1) * rise + .0035, (mid + .06 + south) / 2, -1]] as const) {
       const worn = new T.Mesh(new T.PlaneGeometry(.62, tread * .96), trodden)
       worn.rotation.set(-Math.PI / 2, 0, way * Math.PI / 2)

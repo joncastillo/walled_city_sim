@@ -47,6 +47,18 @@ test('a flipped picture has its texture coordinates turned over', () => {
   assert.equal(Math.max(...twice.uv), 2)
 })
 
+test('cement keeps its metre-based texture placement when a wall is exported', () => {
+  const wall = new T.BoxGeometry(1, 2, 4), material = new T.MeshStandardMaterial({ map: new T.Texture() })
+  material.userData.chunkCement = { width: 2, phase: .25, gain: 1.4 }
+  const look = lookOf(material)
+  const shape = merge([whole(wall)], { uv: placing(look), panel: look.cement })
+  for (let at = 0; at < 4; at++) {
+    const [, y, z] = shape.position.slice(at * 3, at * 3 + 3)
+    assert.equal(shape.uv[at * 2], -z / 2 + .25)
+    assert.equal(shape.uv[at * 2 + 1], 1 - y / 2)
+  }
+})
+
 test('a chunk file is valid binary glTF', () => {
   const shape = merge([whole(new T.BoxGeometry(1, 1, 1))], {}), file = writeGlb([{ shape, material: 0 }], { materials: [{}] })
   const view = new DataView(file.buffer), words = view.getUint32(12, true)

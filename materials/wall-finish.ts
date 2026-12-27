@@ -80,6 +80,7 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
     normalScale: new T.Vector2(relief, relief),
     color: tint || spec.tint,
   })
+  if (kind === 'cement') surface.userData.chunkCement = { width: spec.width, phase: seed % 11 / 11, gain: spec.gain }
   surface.onBeforeCompile = shader => {
     shader.uniforms.coverage = { value: new T.Vector4(spec.width, seed % 11 / 11, spec.gain, mode) }
     shader.vertexShader = 'uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' +
