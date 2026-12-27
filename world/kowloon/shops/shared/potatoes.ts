@@ -208,8 +208,8 @@ export function potatoHeap(g: T.Group, x: number, y: number, z: number) {
   }
   // The card's stick stands against the front boards, tied to the top one with two turns of wire.
   const card = priceCard('\u85af\u4ed4', '$1.5 \u65a4', .085, .062)
-  card.position.set(x - .1, y + .068, z - .1605)
+  card.position.set(x - .1, y + .068, z - .167)
   card.rotation.y = Math.PI
   g.add(card)
-  for (const up of [.082, .104]) rod(g, [x - .109, y + up, z - .1625], [x - .091, y + up + .002, z - .1625], .0011, '#4a3a2c', 5)
+  for (const up of [.082, .104]) rod(g, [x - .109, y + up, z - .1708], [x - .091, y + up + .002, z - .1708], .0011, '#4a3a2c', 5)
 }
