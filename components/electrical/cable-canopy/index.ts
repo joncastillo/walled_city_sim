@@ -3,58 +3,11 @@ import { box, paint, random, rod, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { canvasMap } from '../../../materials/canvas-map'
 
-// Perished sheathing: chalky dust, rubbed patches and short cracks across the run. One tile is .3 m of cable.
-let perished: T.Texture | undefined
-function cracks() {
-  return perished ??= canvasMap(256, 64, c => {
-    const r = random(884)
-    c.fillStyle = '#d2cec6'; c.fillRect(0, 0, 256, 64)
-    for (let i = 0; i < 150; i++) {
-      c.fillStyle = i % 3 ? `rgba(255,246,222,${.1 + r() * .45})` : `rgba(48,34,20,${.15 + r() * .4})`
-      c.fillRect(r() * 256, r() * 64, 2 + r() * r() * 30, 1 + r() * 7)
-    }
-    for (let i = 0; i < 60; i++) {
-      const x = r() * 254, y = r() * 64, deep = 8 + r() * 40, wide = .8 + r() * 1.6
-      c.fillStyle = `rgba(12,9,6,${.55 + r() * .4})`; c.fillRect(x, y, wide, deep)
-      c.fillStyle = 'rgba(255,248,230,.4)'; c.fillRect(x + wide, y, 1, deep)
-    }
-  })
-}
-
-const sheaths = new Map<string, T.Material>()
-function sheath(color: string) {
-  let made = sheaths.get(color)
-  if (!made) sheaths.set(color, made = new T.MeshLambertMaterial({ color: new T.Color(color).multiplyScalar(1.2), map: cracks(), userData: { rough: .74 } }))
-  return made
-}
-
-// Old cable holds the set it was bent to: push the rings of a smooth tube off line in short, uneven kinks.
-// Both ends stay put, so every fixing still meets, and nothing near the slab is pushed up into it.
-function kink(geometry: T.TubeGeometry, path: T.Curve<T.Vector3>, radius: number, r: () => number) {
-  const { tubularSegments, radialSegments } = geometry.parameters
-  const at = geometry.attributes.position, far = Math.max(.002, .009 - radius * .4), off = new T.Vector3()
-  for (let i = 1; i < tubularSegments; i++) {
-    if (r() < .45) off.set(r() - .5, r() - .5, r() - .5).multiplyScalar(far * 2)
-    else off.multiplyScalar(.75)
-    const dy = path.getPointAt(i / tubularSegments).y > -.05 ? Math.min(0, off.y) : off.y
-    for (let j = 0; j <= radialSegments; j++) {
-      const k = i * (radialSegments + 1) + j
-      at.setXYZ(k, at.getX(k) + off.x, at.getY(k) + dy, at.getZ(k) + off.z)
-    }
-  }
-}
-
 // Thin cable is only a few pixels wide, so it gets fewer segments and sides than the engine default.
-// `brittle` is off for a lead that has to seat exactly against a fitting.
-function wire(g: T.Object3D, points: XYZ[], radius: number, color: string, brittle = true) {
+function wire(g: T.Object3D, points: XYZ[], radius: number, color: string) {
   const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
   const geometry = new T.TubeGeometry(path, points.length * (radius < .012 ? 3 : 4), radius, radius < .0045 ? 3 : radius < .012 ? 4 : 5)
-  // Each length gets its own run of kinks and cracks, without drawing on the chance that places the cables.
-  const r = random(points.flat().reduce((h, v) => (Math.imul(h, 31) + Math.round(v * 1000)) >>> 0, 7))
-  if (brittle) kink(geometry, path, radius, r)
-  const { uv } = geometry.attributes, tiles = path.getLength() / .3, shift = r()
-  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * tiles + shift)
-  const m = new T.Mesh(geometry, sheath(color))
+  const m = new T.Mesh(geometry, paint(color))
   g.add(m)
   return m
 }
@@ -135,10 +88,8 @@ function sheen(plain: T.Material) {
   else {
     const { color, map, alphaMap, alphaTest, opacity, transparent, depthWrite, side } = plain as T.MeshLambertMaterial
     // A trace of its own colour stands in for the light that finds its way between the strands.
-    // Perished sheathing is duller than cloth or glaze, and its cracks stand in relief.
-    const rough = plain.userData.rough as number | undefined
-    made = new T.MeshStandardMaterial({ color, map, alphaMap, alphaTest, opacity, transparent, depthWrite, side, roughness: rough ?? .44,
-      bumpMap: rough ? map : null, bumpScale: 1.5, emissive: color.clone().multiplyScalar(.1), emissiveMap: map, ...light })
+    made = new T.MeshStandardMaterial({ color, map, alphaMap, alphaTest, opacity, transparent, depthWrite, side, roughness: .44,
+      emissive: color.clone().multiplyScalar(.1), emissiveMap: map, ...light })
   }
   sheens.set(plain.uuid, made)
   return made
@@ -263,13 +214,11 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   // Wads of rotted cloth and lagging packed into the mass, each with a short ragged tail.
   for (let i = 0; i < 16; i++) {
     const z = -length * (.05 + r() * .6), x = (r() - .45) * width * .7, size = .06 + r() * .08
-    const lump = new T.SphereGeometry(size, 16, 11), v = lump.attributes.position
+    const lump = new T.SphereGeometry(size, 10, 7), v = lump.attributes.position
     for (let k = 0; k < v.count; k++) {
       const px = v.getX(k), py = v.getY(k), pz = v.getZ(k)
-      // Sharp-edged creases and hollows, so the wad reads as bunched rag and not as a ball. Taken from the point
-      // itself, so the two sides of the seam still meet.
-      const s = .72 + .34 * Math.abs(Math.sin(px * 53 + pz * 31 + i)) + .3 * Math.abs(Math.sin(py * 61 - px * 29 + i * 2)) +
-        .14 * Math.sin(pz * 97 + py * 43)
+      // Creases run down the wad like folds in wet cloth.
+      const s = 1 + .2 * Math.sin(px * 61 + i) * Math.sin(py * 47) + .2 * Math.sin(Math.atan2(pz, px) * 9 + py * 40)
       v.setXYZ(k, px * s * 1.2, py * s * (py < 0 ? 1.7 : .6), pz * s * .8)
     }
     lump.computeVertexNormals()
@@ -290,17 +239,12 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       [width * .2 + dx, low * .9, -length * (end * .75)], [width * (r() - .4) * .6, -drop + .03, barAt(-length * end)]], .012 + r() * .012, jackets[n % 5])
   }
   // Torn plastic and cloth caught under the trunks.
-  for (const [j, [x, z, long, color]] of ([[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#2a2628'], [.3, -length * .5, .4, '#5c584e']] as const).entries()) {
-    // Gathered tight at the tie, falling in deepening pleats, its edges curling and its hem hanging crooked.
-    const cloth = new T.PlaneGeometry(.2, long, 16, 24), v = cloth.attributes.position, uv = cloth.attributes.uv
+  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#2a2628'], [.3, -length * .5, .4, '#5c584e']] as const) {
+    const cloth = new T.PlaneGeometry(.2, long, 10, 20), v = cloth.attributes.position
     for (let k = 0; k < v.count; k++) {
-      const down = .5 - v.getY(k) / long, u = v.getX(k) / .2
-      const pleat = Math.sin(u * 19 + down * 2.5 + j * 2), crease = Math.sin(u * 31 - down * 13 + j)
-      v.setX(k, u * .2 * (.22 + down * .85 + Math.sin(down * 7 + j) * .12) + Math.sin(down * 9 + j) * .022 + crease * .005 * down)
-      v.setY(k, v.getY(k) - down * down * u * (j % 2 ? .09 : -.08))
-      v.setZ(k, pleat * (.01 + down * .022) + crease * .006 * down + Math.sin(down * 31 + u * 9) * .006 + u * u * down * .12)
-      // Turned over on every other rag, so no two show the same stains and tears.
-      if (j % 2) uv.setX(k, 1 - uv.getX(k))
+      const down = .5 - v.getY(k) / long
+      v.setX(k, v.getX(k) * (.15 + down * .8 + Math.sin(down * 7) * .08) + Math.sin(down * 9) * .025)
+      v.setZ(k, Math.sin(v.getX(k) * 130 + down * 7) * .035 + Math.sin(down * 31) * .015)
     }
     cloth.computeVertexNormals()
     const rag = new T.Mesh(cloth, sheeting(color, 1, true))
@@ -397,21 +341,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     insulator.position.set(x, -drop - .05, -i * step)
     insulator.rotation.z = (s() - .5) * .5
     g.add(insulator)
-    wire(g, [[x - .09, -drop + .03, -i * step + .1], [x, -drop - .022, -i * step + .016], [x + .1, -drop + .03, -i * step - .12]], .0028, jackets[n], false)
-  }
-  // Dead ends snapped off and left on the bars: each juts out stiff, breaks at a sharp elbow and some show
-  // a stub of dulled copper where the sheath has crumbled back.
-  const d = random(seed + 191)
-  for (let n = 0; n < count * .45; n++) {
-    const bar = barAt(-d() * length * .8), x = (d() - .5) * width * .8, radius = .0025 + d() * .0035
-    const foot = new T.Vector3(x, -drop + .02, bar)
-    const elbow = new T.Vector3(x + (d() - .5) * .16, -drop - .02 - d() * .08, bar + (d() - .5) * .18)
-    const tip = elbow.clone().add(new T.Vector3((d() - .5) * .16, .03 - d() * .13, (d() - .5) * .16))
-    for (const [a, b] of [[foot, elbow], [elbow, tip]]) wire(g, [a.toArray(), a.clone().lerp(b, .5).toArray(), b.toArray()], radius, jackets[n % 5])
-    if (n % 3 === 0) {
-      const bare = tip.clone().sub(elbow).setLength(.012 + d() * .012).add(tip)
-      wire(g, [tip.toArray(), bare.toArray()], radius * .45, '#8c5f3c', false)
-    }
+    wire(g, [[x - .09, -drop + .03, -i * step + .1], [x, -drop - .022, -i * step + .016], [x + .1, -drop + .03, -i * step - .12]], .0028, jackets[n])
   }
   if (gleam) g.traverse(o => { if (o instanceof T.Mesh && !Array.isArray(o.material)) o.material = sheen(o.material) })
   return g
