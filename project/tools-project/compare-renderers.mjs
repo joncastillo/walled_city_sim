@@ -3,11 +3,14 @@
 import { chromium } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 
-const [base = 'http://127.0.0.1:5396', mode = 'full', selected] = process.argv.slice(2)
+const [base = 'http://127.0.0.1:5396', mode = 'full', ...args] = process.argv.slice(2)
+const selected = args.find(arg => !arg.startsWith('--')), tier = args.find(arg => arg.startsWith('--tier='))?.slice(7) ?? 'high'
 const engines = selected ? [selected] : ['webgl', 'webgpu']
 if (engines.some(engine => engine !== 'webgl' && engine !== 'webgpu')) throw Error('Use webgl or webgpu as an engine.')
-if (!['direct', 'full'].includes(mode)) throw Error('Use full or direct comparison mode.')
-const output = '.local/renderer-comparison/' + mode
+if (!['direct', 'full', 'streamed'].includes(mode)) throw Error('Use full, direct or streamed comparison mode.')
+const streamed = mode === 'streamed'
+if (tier !== 'high' && !(streamed && tier === 'mid')) throw Error('Use High, or Mid with streamed mode.')
+const output = '.local/renderer-comparison/' + (streamed ? mode + '-' + tier : mode)
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -22,11 +25,17 @@ try {
     const note = message => { if (errors.size < 20) errors.add(message.slice(0, 1000)) }
     page.on('pageerror', error => note(error.message))
     page.on('console', message => { if (message.type() === 'error') note(message.text()) })
+    const downloads = new Set()
+    page.on('request', request => {
+      const { pathname } = new URL(request.url())
+      if (pathname.startsWith('/ready/' + tier + '-')) downloads.add(pathname)
+    })
     const result = report[engine] = { views: [], diagnostic: true }
-    const url = new URL('/', base)
+    const url = new URL('/play', base)
     url.search = new URLSearchParams({
-      engine, 'render-compare': mode, stats: '1', textures: 'high', loading: 'full', pictures: 'first',
+      engine, 'render-compare': mode, stats: '1', textures: tier, start: 'alley', time: 'night',
       frames: 'screen', bake: 'on', arealight: 'on',
+      ...(streamed ? { ready: 'on' } : { loading: 'full', pictures: 'first' }),
     })
     const began = performance.now()
     let lastStage = ''
@@ -42,20 +51,25 @@ try {
         const status = document.querySelector('#startup')
         if (!status) return
         if (status.dataset.rendererError || (status.querySelector('a') && !status.hidden)) return { error: status.textContent }
-        if (status.hidden && window.kowloonBackend) return { backend: window.kowloonBackend, tier: document.querySelector('#textures').dataset.active }
+        if (status.hidden && window.kowloonBackend) return {
+          backend: window.kowloonBackend, tier: document.querySelector('#textures').dataset.active,
+          streamed: !!window.kowloonView.scene.userData.readyMade,
+        }
       }, null, { timeout: 900000, polling: 500 }).then(handle => handle.jsonValue())
-      if (startup.error || startup.backend?.toLowerCase() !== engine || startup.tier !== 'high') {
+      if (startup.error || startup.backend?.toLowerCase() !== engine || startup.tier !== tier || startup.streamed !== streamed) {
         throw Error(startup.error || JSON.stringify(startup))
       }
       result.loadSeconds = round((performance.now() - began) / 1000)
+      if (streamed) result.downloadsAtStart = downloads.size
       const views = await page.evaluate(async () => {
         const { starts } = await import('/world/kowloon/starts.ts')
         const mei = await import('/world/kowloon/buildings/mei-building/plan.ts')
         const wing = await import('/world/kowloon/buildings/kwong-wing/plan.ts')
-        const at = (s, y, pitch) => ({ x: s.x, y, z: s.z, yaw: s.yaw, pitch: pitch ?? s.pitch ?? 0 })
+        const at = (s, y, pitch) => ({ x: s.x, y, z: s.z, yaw: s.yaw, pitch: pitch ?? -(s.pitch ?? 0) })
         return [
           ['kwong-ming-alley', at(starts.alley, 1.6)],
           ['tung-tau-tsuen-road', at(starts.road, 1.6)],
+          ['street-facade', at(starts.roadUp, 1.6)],
           ['street-shops', at(starts.dentistInside, 1.6)],
           ['mei-roof', { x: -3, y: mei.floorY(mei.top) + 1.6, z: .2, yaw: .5, pitch: -.14 }],
           ['kwong-wing-roof', { x: -4, y: wing.floorY(wing.top) + 1.6, z: -10, yaw: -.6, pitch: -.14 }],
@@ -89,7 +103,7 @@ try {
           result.views.push({ name, error: 'No completed frames for this view.' })
           continue
         }
-        await page.waitForTimeout(5000)
+        await page.waitForTimeout(streamed ? 15000 : 5000)
         await page.locator('canvas').first().screenshot({ path: output + '/' + engine + '-' + name + '.png' })
         const sample = await page.evaluate(() => new Promise((resolve, reject) => {
           const canvas = document.querySelector('canvas')
@@ -113,9 +127,11 @@ try {
           fps: round(1000 * ordered.length / ordered.reduce((sum, gap) => sum + gap)),
           medianMs: round(ordered[Math.floor(ordered.length / 2)]),
           p99Ms: round(ordered[Math.floor((ordered.length - 1) * .99)]),
+          ...(streamed && { streamedAreas: await page.evaluate(() => window.kowloonAreas.standing().length) }),
         })
       }
       result.materials = await page.evaluate(() => window.kowloonMaterialCoverage?.())
+      if (streamed) result.downloadsTotal = downloads.size
     } catch (error) {
       result.error = String(error)
     } finally {

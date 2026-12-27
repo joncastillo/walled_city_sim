@@ -84,6 +84,10 @@ load time, frame times, material coverage and fixed views of the alley,
 Tung Tau Tsuen Road, the shops and both rooftops. The script writes to
 `.local/renderer-comparison/`. Treat the results as diagnostic until the
 captures and material coverage match.
+To compare the prebuilt package on both renderers, use
+`node tools-project/compare-renderers.mjs http://127.0.0.1:5425 streamed`.
+Add `--tier=mid` to use Mid. This also records the number of assets requested
+at startup, how many areas stand at each view, and a shot looking up the facade.
 
 ## Step 4: the street for phones
 
