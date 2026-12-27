@@ -211,8 +211,10 @@ export function tobacco(): Shop {
   said('lane-tobacco-kent')
   // Chest freezer with sliding glass lids, standing left of the counter.
   place(g, iceFreezer(), -.57, 0, -.92)
-  wire(g, [[-.84, .85, -1.19], [-.99, .84, -1.24], [-.95, .5, -1.25], [-.9, .03, -1.22]], .005, '#141310')
-  telephone(g, -.8, .838, -1.09)
+  // The telephone stands at the lid's front corner, low enough in view to leave the writing behind it readable.
+  // Its line runs back along the left rim and drops behind the freezer.
+  telephone(g, -.81, .838, -.712, false, undefined, false)
+  wire(g, [[-.768, .868, -.805], [-.778, .868, -.878], [-.84, .866, -.95], [-.885, .855, -1.11], [-.9, .857, -1.248], [-.93, .72, -1.262], [-.95, .5, -1.25], [-.9, .03, -1.22]], .005, '#141310')
 
   said('lane-tobacco-freezer')
   // Front counter: an ice cream chest with sweets and gum on a shelf board.
