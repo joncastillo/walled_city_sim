@@ -22,7 +22,7 @@ const REAR = v(.56, .63, 2.12), CRANK = v(.12, .68, 2.12), RADIUS = .32, THROW =
 function gather(bike: T.Object3D, axle: T.Vector3, is: (p: T.Vector3, o: T.Mesh) => boolean) {
   const part = new T.Group()
   part.position.copy(axle)
-  for (const o of [...bike.children] as T.Mesh[]) if (is(o.position, o)) {
+  for (const o of [...bike.children] as T.Mesh[]) if (!o.userData.fixed && is(o.position, o)) {
     o.position.sub(axle)
     part.add(o)
   }
@@ -108,7 +108,7 @@ export function cycleDay(room: T.Group) {
   const L: Track = [], R: Track = []
   const key = (t: number, left: Grasp, right: Grasp) => { L.push([t, left]); R.push([t, right]) }
   // The left hand steadies the bike by the near pedal, which rests at the top: the chain stay is past his reach.
-  const PEDAL_TOP = CRANK.clone().add(v(0, THROW, .12))
+  const PEDAL_TOP = CRANK.clone().add(v(0, THROW, .155))
   const stay = () => g(at(PEDAL_TOP, 0, .022, 0), [.1, -.5, -1], [0, -1, .1], .7)
   // A point on the front of a thigh, s of the way from hip to knee, `off` out from the middle of the leg.
   const thighAt = (side: Side, s: number, off: number) => () => {
@@ -222,8 +222,8 @@ export function cycleDay(room: T.Group) {
     const u = into % 1.2 / 1.2
     return 1 - 1.45 * (u < .62 ? ease(u / .62) : 1 - ease((u - .7) / .3))
   }
-  const NUT = CRANK.clone().add(v(0, 0, .09))
-  const nutGrip = () => CRANK.clone().add(v(.19 * Math.cos(swung(now)), .19 * Math.sin(swung(now)), .13))
+  const NUT = CRANK.clone().add(v(0, 0, .12))
+  const nutGrip = () => CRANK.clone().add(v(.19 * Math.cos(swung(now)), .19 * Math.sin(swung(now)), .16))
   // Fingers over into the bike, the thumb down the handle towards the jaws.
   const onNut = fistOn('R', nutGrip, () => v(-.15, -.2, -1), () => NUT.clone().sub(nutGrip()))
   // Three pulls, a cramp, two more.
@@ -252,7 +252,7 @@ export function cycleDay(room: T.Group) {
     return Math.PI * 4 * (u - .5 * Math.sin(2 * Math.PI * u) / (2 * Math.PI))
   }
   // Where the near pedal is: it rests at the top and goes round with the cranks.
-  const pedalAt = (t: number) => CRANK.clone().add(v(-Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
+  const pedalAt = (t: number) => CRANK.clone().add(v(-Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .155))
   // The hand rides the pedal round.
   const onPedal = over('R', () => pedalAt(now).add(v(0, .016, -.008)), .7)
   // His other hand, with the spanner, rests on his thigh while he stoops.
@@ -312,7 +312,7 @@ export function cycleDay(room: T.Group) {
 
   const face = faceOf(self.model)
   // The near pedal as a solid, and the rag as the wad it is in his hands.
-  const pedalSolid = () => block(pedalAt(now).setZ(CRANK.z + .105), v(.05, .012, .047))
+  const pedalSolid = () => block(pedalAt(now).setZ(CRANK.z + .14), v(.05, .012, .047))
   const ragSolid = (): Solid => {
     const c = cloth.position.clone().add(v(0, .022, 0)), back = cloth.quaternion.clone().invert(), q = v()
     return p => (q.copy(p).sub(c).applyQuaternion(back).divide(v(.045, .026, .037)).length() - 1) * .026

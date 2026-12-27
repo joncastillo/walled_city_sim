@@ -3,8 +3,11 @@ import { box, rod, wire, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { bikeRubber, bikeSaddle, bikeSteel } from '../../../materials/shop-metal'
 import { drivetrain } from './drivetrain'
-import { chrome, frameEnamel, tyre } from './finish'
+import { chrome, ENAMEL_RUN, frameEnamel, tyre } from './finish'
+import { enamelArc, lug, tube } from './frame'
 
+// Gold lining and the head badge.
+const gilt = new T.MeshStandardMaterial({ color: '#b8964a', roughness: .38, metalness: .7 })
 
 export function bicycle(color: string, stepThrough: boolean) {
   const g = new T.Group(), rubber = bikeRubber(), steel = bikeSteel(), saddle = bikeSaddle(), frame = frameEnamel(color)
@@ -20,19 +23,46 @@ export function bicycle(color: string, stepThrough: boolean) {
       rod(g, [x + .024 * Math.cos(lead), .34 + .024 * Math.sin(lead), side], [x + .296 * Math.cos(a), .34 + .296 * Math.sin(a), side * .12], .0016, steel, 3)
     }
     for (const z of [-.034, .034]) rod(g, [x, .34, z - .004], [x, .34, z + .004], .032, steel, 14)
-    rod(g, [x, .315, 0], [x, .29, 0], .004, steel, 5)
     rod(g, [x, .34, -.055], [x, .34, .055], .022, steel)
+    rod(g, [x, .34, -.068], [x, .34, .068], .008, steel, 8) // Axle ends and their nuts.
+    for (const s of [-1, 1]) rod(g, [x, .34, s * .057], [x, .34, s * .066], .013, steel, 6)
+    // The tyre valve stands in from the rim. Its mesh sits on the axle, so it goes round with the wheel.
+    const valve = new T.Mesh(new T.CylinderGeometry(.004, .004, .034, 6).translate(0, -.273, 0), chrome())
+    valve.position.set(x, .34, 0)
+    g.add(valve)
   }
-  const crank: XYZ = [-.08, .29, 0], stem: XYZ = [.356, .817, 0]
-  const seat: XYZ = [-.223, .812, 0]
-  rod(g, crank, stem, .022, frame)
-  rod(g, crank, seat, .019, frame)
-  rod(g, stepThrough ? [-.128, .462, 0] : seat, stem, .017, frame)
-  for (const z of [-.046, .046]) {
-    rod(g, [.52, .34, z], stem, .015, frame)
-    rod(g, [-.52, .34, z], seat, .011, frame)
-    rod(g, [-.52, .34, z], crank, .011, frame)
-    rod(g, [-.52, .34, z], [-.694, .726, z], .007, steel)
+  // Head tube B to H, raked back; the top and down tubes meet it, and the fork turns inside it.
+  const crank: XYZ = [-.08, .29, 0], seat: XYZ = [-.223, .812, 0]
+  const headLow: XYZ = [.368, .715, 0], headHigh: XYZ = [.326, .845, 0]
+  const downEnd: XYZ = [.362, .733, 0], topEnd: XYZ = [.3356, .815, 0]
+  const topStart: XYZ = stepThrough ? [-.128, .462, 0] : seat
+  tube(g, headLow, headHigh, .023, frame)
+  tube(g, crank, downEnd, .021, frame)
+  tube(g, crank, seat, .019, frame)
+  tube(g, topStart, topEnd, .016, frame)
+  lug(g, downEnd, crank, .021, .055, frame, gilt)
+  lug(g, topEnd, topStart, .016, .045, frame, gilt)
+  lug(g, topStart, topEnd, .016, .045, frame, gilt)
+  lug(g, crank, downEnd, .021, .065, frame, gilt)
+  lug(g, crank, seat, .019, .06, frame, gilt)
+  lug(g, seat, crank, .019, .045, frame, gilt)
+  // Headset cups, then the bottom bracket shell and the axle through it.
+  for (const [a, b] of [[headLow, [.3705, .7074, 0]], [headHigh, [.3235, .8526, 0]]] as [XYZ, XYZ][]) rod(g, a, b, .027, chrome(), 16)
+  for (const [from, to, radius, finish] of [[-.047, .047, .028, frame], [-.095, .095, .009, steel]] as const)
+    rod(g, [-.08, .29, from], [-.08, .29, to], radius, finish, 16).userData.fixed = true
+  // Fork: a flat crown under the head tube and two blades curving forward to the axle.
+  rod(g, [.372, .701, -.056], [.372, .701, .056], .013, chrome(), 12)
+  rod(g, [.372, .701, 0], headLow, .016, steel, 10)
+  for (const s of [-1, 1]) {
+    enamelArc(wire(g, [[.372, .701, s * .048], [.406, .612, s * .05], [.456, .49, s * .05], [.52, .34, s * .05]], .0115, frame).geometry, .39, s * .27)
+    // Stays step outward round the tyre before closing on the seat lug and the bottom bracket.
+    const chain: XYZ = [-.166, .3, s * .039], upper: XYZ = [-.312, .67, s * .046]
+    tube(g, [-.52, .34, s * .046], chain, .011, frame)
+    tube(g, chain, [-.08, .29, s * .022], .011, frame)
+    tube(g, [-.52, .34, s * .052], upper, .01, frame)
+    tube(g, upper, [-.223, .806, s * .012], .01, frame)
+    rod(g, [-.52, .34, s * .052], [-.694, .726, s * .05], .007, steel)
+    rod(g, [-.335, .726, s * .024], [-.281, .72, s * .033], .006, steel, 6)
   }
   for (const z of [-.072, -.024, .024, .072]) rod(g, [-.73, .726, z], [-.335, .726, z], .006, steel, 5)
   for (const x of [-.73, -.53, -.335]) rod(g, [x, .726, -.078], [x, .726, .078], .007, steel, 5)
@@ -50,30 +80,37 @@ export function bicycle(color: string, stepThrough: boolean) {
   for (const z of [-.04, .04]) rod(g, [-.3, .91, z], [-.25, .875, z * .4], .006, steel, 5)
   // Mudguards over both wheels and a bell by the grip.
   for (const [x, from, sweep] of [[-.52, .15, 2.55], [.52, .5, 1.9]] as const) {
-    const guard = new T.Mesh(new T.TorusGeometry(.352, .014, 4, 24, sweep), frame)
+    const guard = new T.Mesh(enamelArc(new T.TorusGeometry(.352, .014, 8, 40, sweep), .352 * sweep, x), frame)
     guard.position.set(x, .34, 0)
     guard.rotation.z = from
     guard.scale.z = 2.2
     g.add(guard)
   }
   const bell = new T.Mesh(new T.SphereGeometry(.028, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), steel)
-  bell.position.set(.33, 1.012, .11)
+  bell.position.set(.345, .999, .11)
   g.add(bell)
-  rod(g, stem, [.355, .986, 0], .017, steel)
+  // Quill stem up out of the head tube, its neck reaching forward to the bar clamp.
+  rod(g, headHigh, [.298, .931, 0], .013, chrome())
+  rod(g, [.298, .931, 0], [.35, .986, 0], .012, chrome())
+  rod(g, [.35, .986, -.022], [.35, .986, .022], .017, chrome(), 12)
   wire(g, [[.23, 1, -.25], [.35, .986, -.14], [.35, .986, .14], [.23, 1, .25]], .013, steel)
   for (const s of [-1, 1]) {
     rod(g, [.23, 1, s * .25], [.31, .992, s * .18], .02, rubber)
-    rod(g, [-.08, .29, s * .056], [-.08, .29 + s * .148, s * .056], .012, steel)
+    rod(g, [-.08, .29, s * .09], [-.08, .29 + s * .148, s * .09], .01, chrome())
+    rod(g, [-.08, .29 + s * .148, s * .09], [-.08, .29 + s * .148, s * .185], .006, steel, 6)
     // A rattrap pedal: two rubber blocks in a thin steel cage.
-    for (const k of [-.026, .026]) box(g, [-.08 + k, .29 + s * .148, s * .105], [.018, .022, .09], rubber)
-    for (const k of [-.046, .046]) box(g, [-.08, .29 + s * .148, s * .105 + k], [.08, .01, .006], steel)
+    for (const k of [-.026, .026]) box(g, [-.08 + k, .29 + s * .148, s * .142], [.018, .022, .09], rubber)
+    for (const k of [-.046, .046]) box(g, [-.08, .29 + s * .148, s * .142 + k], [.08, .01, .006], chrome())
   }
   drivetrain(g, chrome(), steel)
-  rod(g, [-.19, .306, 0], [-.29, 0, .16], .01, steel)
+  // The side stand is bent to pass under the chain stay.
+  rod(g, [-.19, .304, 0], [-.23, .19, .03], .01, steel).name = 'side-stand'
+  rod(g, [-.23, .19, .03], [-.29, 0, .16], .01, steel).name = 'side-stand'
   // Rod brakes: a lever under each grip, a linkage down the frame and blocks at both rims.
   for (const s of [-1, 1]) wire(g, [[.24, .975, s * .235], [.3, .965, s * .2], [.36, .965, s * .12]], .005, steel)
-  wire(g, [[.36, .965, .12], [.38, .86, .05], [.4, .73, .03]], .004, steel)
-  rod(g, [.4, .73, .03], [.49, .62, .03], .004, steel, 5)
+  wire(g, [[.36, .965, .12], [.38, .86, .05], [.4, .73, .04]], .004, steel)
+  rod(g, [.4, .73, .04], [.49, .62, .04], .004, steel, 5)
+  rod(g, [.49, .62, .04], [.465, .645, .035], .004, steel, 5)
   rod(g, [.352, .94, -.03], [.02, .34, -.03], .004, steel, 5)
   for (const [x, y] of [[.465, .645], [-.455, .645]]) for (const z of [-.028, .028]) box(g, [x, y, z], [.05, .016, .012], rubber).rotation.z = x > 0 ? -.75 : .75
   // A sheet guard over the chain, a lamp on the head tube and a red reflector on the rear guard.
@@ -84,11 +121,14 @@ export function bicycle(color: string, stepThrough: boolean) {
   cover.lineTo(-.08, .345)
   cover.absarc(-.08, .29, .066, Math.PI / 2, 0, true)
   const guardPlate = new T.Mesh(new T.ExtrudeGeometry(cover, { depth: .006, bevelThickness: .004, bevelSize: .004, bevelSegments: 1, curveSegments: 8 }), frame)
-  guardPlate.position.z = .064
+  guardPlate.position.z = .069
+  // An extruded shape's UVs are in metres: fit them round the enamel map.
+  const flat = guardPlate.geometry.attributes.uv
+  for (let i = 0; i < flat.count; i++) flat.setXY(i, flat.getX(i) * 8, flat.getY(i) / ENAMEL_RUN)
   g.add(guardPlate)
-  rod(g, [.38, .84, 0], [.45, .84, 0], .034, steel, 14)
-  rod(g, [.45, .84, 0], [.458, .84, 0], .029, '#e8e2c4', 14)
-  rod(g, [.356, .817, 0], [.385, .84, 0], .007, steel, 6)
+  rod(g, [.38, .8, 0], [.447, .8, 0], .032, chrome(), 16)
+  rod(g, [.447, .8, 0], [.454, .8, 0], .027, '#e8e2c4', 16)
+  rod(g, [.341, .8, 0], [.385, .8, 0], .006, steel, 6)
   rod(g, [-.862, .43, 0], [-.878, .428, 0], .024, '#9a2a20', 10)
   // The things an owner adds: a ring lock round the rear rim and a cleaning rag knotted to the carrier.
   const lock = new T.Mesh(new T.TorusGeometry(.055, .008, 6, 16, Math.PI * 1.6), steel)
@@ -103,7 +143,7 @@ export function bicycle(color: string, stepThrough: boolean) {
   rag.position.set(-.69, .63, .082)
   g.add(rag)
   rod(g, [-.69, .726, .078], [-.69, .705, .082], .012, '#8d7f6c', 6)
-  roadKit(g, crank, seat, stem)
+  roadKit(g)
   return g
 }
 
@@ -111,7 +151,12 @@ export function bicycle(color: string, stepThrough: boolean) {
 // either a slatted box on the rear carrier with a wire front basket, or a gas cylinder strapped on behind.
 export function bicycleLoad(g: T.Group, load: 'box' | 'cylinder' | 'none') {
   const steel = bikeSteel(), rubber = bikeRubber()
-  for (const s of [-1, 1]) rod(g, [-.3, .31, s * .02], [-.37, .012, s * .2], .011, steel, 6)
+  // The prop stand takes over from the side stand.
+  for (const part of g.children.filter(o => o.name === 'side-stand')) g.remove(part)
+  for (const s of [-1, 1]) {
+    rod(g, [-.3, .31, s * .02], [-.33, .19, s * .03], .011, steel, 6)
+    rod(g, [-.33, .19, s * .03], [-.37, .012, s * .2], .011, steel, 6)
+  }
   for (const s of [-1, 1]) box(g, [-.37, .008, s * .2], [.05, .016, .035], rubber)
     if (load === 'box') {
     const wood = new T.MeshStandardMaterial({ color: '#8b6a42', roughness: .92 })
@@ -160,21 +205,14 @@ export function bicycleLoad(g: T.Group, load: 'box' | 'cylinder' | 'none') {
   return g
 }
 
-// What years on the street add: gilt lining at the lugs, chrome stays, a white tail on the rear guard,
-// saddle springs, a tool roll, a bottle dynamo with its wire, tyre valves and a cable lock.
-function roadKit(g: T.Group, crank: XYZ, seat: XYZ, stem: XYZ) {
-  const steel = bikeSteel(), rubber = bikeRubber()
-  const gilt = new T.MeshStandardMaterial({ color: '#c8a452', roughness: .3, metalness: .75 })
-  const chrome = new T.MeshStandardMaterial({ color: '#d6d9da', roughness: .18, metalness: .85 })
+// What years on the street add: a head badge, guard stays, a white tail on the rear guard, saddle springs,
+// a tool roll, a bottle dynamo with its wire and a cable lock.
+function roadKit(g: T.Group) {
+  const steel = bikeSteel(), rubber = bikeRubber(), bright = chrome()
   const white = new T.MeshStandardMaterial({ color: '#dcd8c8', roughness: .5 })
   const canvas = new T.MeshStandardMaterial({ color: '#5e5236', roughness: .9 })
-  const band = (a: XYZ, b: XYZ, at: number, radius: number) => {
-    const p = (t: number) => a.map((v, i) => v + (b[i] - v) * t) as XYZ
-    rod(g, p(at - .018), p(at + .018), radius, gilt, 10)
-  }
-  for (const at of [.1, .88]) { band(crank, stem, at, .0235); band(crank, seat, at, .0205); band(seat, stem, at, .0185) }
-  // Head badge.
-  rod(g, [.366, .855, -.014], [.366, .855, .026], .014, gilt, 12)
+  // Head badge, a thin plate on the front of the head tube.
+  rod(g, [.3755, .761, 0], [.3785, .762, 0], .012, gilt, 16)
   const tail = new T.Mesh(new T.TorusGeometry(.353, .0172, 4, 12, .48), white)
   tail.position.set(-.52, .34, 0)
   tail.rotation.z = 2.22
@@ -182,24 +220,24 @@ function roadKit(g: T.Group, crank: XYZ, seat: XYZ, stem: XYZ) {
   g.add(tail)
   for (const x of [-.52, .52]) for (const s of [-1, 1]) {
     const toward = x < 0 ? -1 : 1
-    rod(g, [x, .34, s * .05], [x + toward * .25, .59, s * .03], .0035, chrome, 5)
-    rod(g, [x, .42, 0], [x, .365, 0], .0045, chrome, 6)
+    rod(g, [x, .34, s * .06], [x + toward * .25, .59, s * .03], .0035, bright, 5)
   }
   for (const s of [-1, 1]) {
     const spring = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, i) => {
       const a = i / 8 * Math.PI * 2
       return new T.Vector3(-.318 + .018 * Math.cos(a), .852 + i * .0011, s * .045 + .018 * Math.sin(a))
     }))
-    g.add(new T.Mesh(new T.TubeGeometry(spring, 90, .0038, 5), chrome))
+    g.add(new T.Mesh(new T.TubeGeometry(spring, 90, .0038, 5), bright))
   }
   const roll = new T.Mesh(new T.CapsuleGeometry(.027, .08, 4, 10), canvas)
   roll.rotation.x = Math.PI / 2
   roll.position.set(-.345, .862, 0)
   g.add(roll)
   for (const z of [-.035, .035]) rod(g, [-.345, .822, z], [-.345, .902, z], .007, rubber, 6)
-  rod(g, [.475, .56, .055], [.455, .63, .055], .021, chrome, 12)
-  rod(g, [.455, .63, .055], [.45, .65, .055], .014, rubber, 10)
-  wire(g, [[.478, .555, .055], [.41, .74, .04], [.42, .835, .02]], .0028, rubber)
+  rod(g, [.43, .56, .082], [.41, .625, .082], .021, bright, 12)
+  rod(g, [.41, .625, .082], [.405, .643, .082], .014, rubber, 10)
+  rod(g, [.423, .585, .055], [.422, .585, .065], .009, steel, 6)
+  wire(g, [[.433, .555, .082], [.44, .68, .06], [.41, .79, .028]], .0028, rubber)
   // The cable lock is looped round the seat tube and carrier stay.
   wire(g, [[-.19, .72, .03], [-.29, .62, .075], [-.24, .5, .075], [-.14, .55, .04], [-.19, .72, -.02]], .01, '#8a2c22')
   rod(g, [-.25, .5, .075], [-.21, .505, .072], .019, steel, 10)
