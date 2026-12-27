@@ -116,6 +116,7 @@ sequenceDiagram
 
 ## Your contributions page
 
+Choosing Interactive opens Tasks. Filter the available tasks by title or description, then pick one for the helper.
 Picked tasks can ask for a draft review. Each of the two questions gives the
 contributor five minutes. The helper shows a screenshot, audio preview, or
 short summary and uses the answers to revise its working copy. It continues

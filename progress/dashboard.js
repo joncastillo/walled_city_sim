@@ -27,6 +27,14 @@ function choice(title, words, chosen, act) {
 
 const change = (path, body) => post(path, body).then(refresh, error => say(error.message))
 
+async function openInteractive() {
+  try {
+    await post('helper', { mode: 'manual' })
+    location.hash = 'tasks'
+    await refresh()
+  } catch (error) { say(error.message) }
+}
+
 // A row of small buttons where one is chosen. A choice that cannot work yet is dimmed and cannot be pressed.
 function pills(label, options, chosen, act) {
   const row = make('div', 'flex flex-wrap items-center gap-2')
@@ -142,7 +150,7 @@ function helperCard(helper) {
     choice('Automated', 'Let your helper pick tasks and work through the queue.', mode === 'auto',
       () => change('helper', { mode: 'auto' })),
     choice('Interactive', 'Pick what to improve, review drafts, and guide the next revision.', mode === 'manual',
-      () => change('helper', { mode: 'manual' })))
+      openInteractive))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
@@ -204,8 +212,9 @@ let seen = null
 function drawQueue(view) {
   const typed = $('queue-filter').value.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = view.open.filter(task => typed.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
-  const waits = view.waiting ?? view.open.length
-  $('queue-count').textContent = count(waits) + (waits === 1 ? ' task waits' : ' tasks wait') + (typed.length ? ', ' + count(shown.length) + (shown.length === 1 ? ' matches' : ' match') : '')
+  const waits = view.open.length
+  $('queue-count').textContent = typed.length ? count(shown.length) + ' of ' + count(waits) + ' tasks'
+    : count(waits) + (waits === 1 ? ' task available' : ' tasks available')
   // A task whose words are open stays open when the list is read again.
   const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
   $('queue').replaceChildren(...KINDS.filter(([kind]) => shown.some(task => task.kind === kind)).map(([kind, name, words]) => {
@@ -225,9 +234,10 @@ function drawQueue(view) {
     head.onclick = () => { groupOpen[kind] = !group.open }
     return group
   }))
-  $('queue').hidden = !view.open.length
-  $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now.'
-    : view.helper.mode === 'manual' ? 'Open a group and pick tasks.' : 'Rendering comes first, then the other groups in this order. Open a group to pick what comes next.'
+  $('queue').hidden = !shown.length
+  $('queue-hint').textContent = !waits ? 'No task is waiting right now.'
+    : !shown.length ? 'No tasks match. Try fewer or different words.'
+    : view.helper.mode === 'manual' ? 'Choose a task to add it to your list.' : 'Open a group to pick what comes next.'
   $('busy').replaceChildren(...view.working.map(row => {
     const line = make('li', 'flex items-start gap-2' + (row.yours ? ' text-ivory' : ' text-muted'))
     line.append(portrait(row.pic, 28), make('span', '', row.shown + (row.yours ? ' (you)' : '') + ' is working on ' + row.title + (row.step ? ' (' + row.step + ')' : '') + ', since ' + time(row.since)))
@@ -240,7 +250,10 @@ function drawQueue(view) {
 
 async function refresh() {
   let view
-  try { view = await call('queue') } catch { return }
+  try { view = await call('queue') } catch {
+    $('queue-hint').textContent = 'Tasks could not be loaded. The page will try again shortly.'
+    return
+  }
   helperCard(view.helper)
   view.helper.limit = (view.limited || []).find(one => one.yours)
   headerSign($('helper-sign'), view.helper)
@@ -328,13 +341,19 @@ function shotCard(shot, item) {
   const label = shot.before ? 'Original' : { accepted: 'Accepted', best: 'Best so far', rejected: 'Not kept' }[shot.pick] || ''
   const words = [shot.stage, shot.view].filter(Boolean).join(' / ') || 'Revision'
   const desc = [item.title, words, grade(shot.score), label].filter(Boolean).join(' / ')
-  if (shot.src) {
+  // Older Workers returned the board shot's ID without its URL.
+  const boardShot = /^[0-9a-f]{64}$/.test(shot.id || '')
+  const src = shot.src || (boardShot ? '/api/contribute/shot/' + shot.id : '')
+  const placeholder = text => make('div', 'grid aspect-[4/3] place-items-center rounded bg-panel text-xs text-muted', text)
+  if (src) {
     const button = Object.assign(make('button', 'block w-full cursor-zoom-in rounded bg-panel p-0'), {
-      type: 'button', ariaLabel: desc, onclick: () => zoom(shot.src, desc),
+      type: 'button', ariaLabel: desc, onclick: () => zoom(src, desc),
     })
-    button.append(Object.assign(make('img', 'block aspect-[4/3] w-full object-contain'), { src: shot.src, alt: '', loading: 'lazy' }))
+    button.append(Object.assign(make('img', 'block aspect-[4/3] w-full object-contain'), {
+      src, alt: '', loading: 'lazy', onerror: () => button.replaceWith(placeholder('Screenshot could not be loaded')),
+    }))
     box.append(button)
-  } else box.append(make('div', 'grid aspect-[4/3] place-items-center rounded bg-panel text-xs text-muted', 'Screenshot unavailable'))
+  } else box.append(placeholder('No screenshot saved'))
   const caption = make('figcaption', 'mt-2 text-xs text-muted')
   const colour = shot.pick === 'rejected' ? 'text-[#ff8a80]' : 'text-ivory'
   caption.append(make('strong', 'mr-2 text-sm tabular-nums ' + colour, grade(shot.score)),
@@ -342,7 +361,7 @@ function shotCard(shot, item) {
     make('span', 'block', words), shot.at ? make('span', 'block', time(shot.at) + (shot.by ? ', ' + shot.by : '')) : '',
     shot.issues ? make('span', 'block', 'Found: ' + shot.issues) : '')
   box.append(caption)
-  if (shot.flag) {
+  if (shot.flag ?? boardShot) {
     const mark = Object.assign(make('button', 'mt-1 text-xs ' + (bad ? 'text-[#ff8a80]' : 'link'),
       bad ? 'You marked this as bad. Undo' : 'Mark as bad'), { type: 'button', ariaPressed: String(bad) })
     mark.onclick = () => post('flag', { shot: shot.id, bad: !bad, what: item.title + ' / ' + words }).then(() => {

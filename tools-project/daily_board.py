@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -66,8 +67,36 @@ def label(key):
     return clean(scene + ': ' + parts[-1].replace('-', ' ') if len(parts) > 1 else scene)
 
 
+def public_study_ids():
+    def private_column(table, alias):
+        columns = {column[1] for column in rows('pragma table_info(' + table + ')')}
+        return 'coalesce(' + alias + '.private, 1)' if 'private' in columns else '0'
+
+    photo = private_column('photos', 'p')
+    cutout = private_column('cutouts', 'c')
+    result = {}
+    for key, scene in rows('select c.id,p.scene from cutouts c join photos p on p.id=c.photo '
+                           'where not (' + photo + ' or ' + cutout + ')'):
+        if scene in ('north-block', 'lane-20261220'):
+            result[key] = dict(scene=scene, id=key.rsplit('/', 1)[-1])
+    return result
+
+
+def display_status(review, stage, cutout):
+    stage = stage.lower()
+    if review == 'Done' and stage.startswith('final'):
+        return 'Finalized'
+    if review == 'Pending' and 'collision' in stage:
+        return 'Collision Repair Pending'
+    if review == 'Pending' and stage.startswith(('revision', 'blender', 'render')):
+        return 'Render Revision Pending'
+    if cutout in ('processed', 'stalled'):
+        return {'processed': 'Processed', 'stalled': 'Stalled'}[cutout]
+    return review or {'open': 'Open', 'pending': 'Pending'}.get(cutout)
+
+
 def collect():
-    days = collections.defaultdict(lambda: dict(done=[], started=0, commits=[], shots={}))
+    days = collections.defaultdict(lambda: dict(done=[], started=0, commits=[], shots={}, grades={}))
     log = subprocess.check_output(
         ['git', 'log', '--first-parent', '--no-merges', '--date=format-local:%Y-%m-%d', '--format=%cd%x09%s'],
         cwd=root, text=True, encoding='utf-8', env=dict(__import__('os').environ, TZ='UTC0'))
@@ -87,25 +116,51 @@ def collect():
 
     # Scores, newest last, so each subject keeps its latest.
     scores = {}
+    checked = {}
     by_render = {}
-    for cutout, obj, score, render, created in rows(
-            'select cutout,object,score,render,created from scores order by created,rowid'):
+    contributors = collections.defaultdict(set)
+    for cutout, render, maker in rows('select cutout,render,maker from submissions'):
+        if maker := clean(maker, 40):
+            contributors[cutout, render].add(maker)
+    for cutout, obj, score, render, created, kind, agent in rows(
+            'select cutout,object,score,render,created,kind,agent from scores order by created,rowid'):
         key = cutout or obj
-        if score is None:
+        if score is None or not key:
             continue
         by_render[render] = score
-        scores[key] = dict(title=label(key), score=round(score, 1), max=100, date=created[:10], render=render)
+        grade = dict(title=label(key), score=round(score, 1), max=100, date=created[:10], render=render,
+                     contributors=sorted(contributors[key, render]))
+        if kind == 'checker':
+            grade['checker'] = clean(agent, 40)
+            checked[key] = grade
+        grades = days[grade['date']]['grades']
+        if kind == 'checker' or not grades.get(key, {}).get('checker'):
+            grades[key] = grade
+        scores[key] = grade
 
     assets = dict(rows("select id,hash from assets where status='ready'"))
     for cutout, render, created in rows('select cutout,render,created from captures order by created,rowid'):
         if assets.get(render):
             days[created[:10]]['shots'][cutout] = dict(
-                title=label(cutout), score=by_render.get(render), digest=assets[render], at=moment(created), stage='Game')
+                title=label(cutout), score=by_render.get(render), digest=assets[render], at=moment(created), stage='Game',
+                contributors=sorted(contributors[cutout, render]))
 
     tried = set()
+    review_states = {}
+    private_reference_keys = set()
+    stages = {}
     for seq, event, created in rows('select seq,event,created from review_events order by seq'):
         item = json.loads(event)
         shot = item.get('shot') or {}
+        key = item.get('key') or item.get('id')
+        if not key:
+            continue
+        if any(isinstance(ref, dict) and ref.get('private') for ref in item.get('refs') or []):
+            private_reference_keys.add(key.removeprefix('worker/'))
+        if item.get('status'):
+            review_states[key] = clean(item['status'], 80)
+        if (shot.get('stage') or item.get('phase')) and str(shot.get('decision')).lower() != 'rejected':
+            stages[key] = clean(shot.get('stage') or item.get('phase'), 80)
         # A rented machine's card says who made the try and its own score in words; the row holds the time.
         worker = WORKER.match(item.get('note') or '')
         if worker and not shot:
@@ -114,7 +169,11 @@ def collect():
             if (key, worker['score']) not in tried:
                 tried.add((key, worker['score']))
                 days[day]['done'].append(clean('Try scored %s of 100 by its maker (%s, Claude %s): %s' % (worker['score'], worker['who'], worker['model'], title)))
-                scores[key] = dict(title=title + ' (own score, Claude %s)' % worker['model'], score=int(worker['score']), max=100, date=day)
+                grade = dict(title=title, score=int(worker['score']), max=100, date=day, own=True,
+                             contributors=[clean(worker['who'], 40)], model='Claude ' + worker['model'])
+                days[day]['grades'].setdefault(key, grade)
+                if key not in scores or (scores[key].get('own') and day >= scores[key]['date']):
+                    scores[key] = grade
             continue
         found = re.fullmatch(r'evidence/([0-9a-f]{64})\.\w+', str(shot.get('src', '')))
         # "Blender level view" sheets put the reference photo beside the render.
@@ -122,7 +181,7 @@ def collect():
             continue
         # A worker capture is a picture of the game taken on a rented machine.
         rendered = RENDERED.match(shot.get('stage', '')) or shot.get('view') == 'Worker capture'
-        if not found or not rendered or shot.get('decision') == 'rejected':
+        if not found or not rendered or str(shot.get('decision')).lower() == 'rejected':
             continue
         key = item.get('key') or item.get('id')
         title = clean(' / '.join(filter(None, [item.get('group'), item.get('title') or key])))
@@ -131,44 +190,84 @@ def collect():
             continue
         score = shot.get('score')
         # Who made it, when the record says so: a rented worker such as vast-67472961-2, or a named agent.
-        days[day]['shots'][key] = dict(title=title, score=score, digest=found[1], by=clean(shot.get('by'), 40),
-                                       at=moment(shot.get('timestamp')), stage='Game' if shot.get('view') == 'Worker capture' else shot.get('stage', '').split(' ')[0])
+        maker = clean(shot.get('by'), 40)
+        scorer = clean(shot.get('scorer'), 40)
+        own = (not scorer and shot.get('view') == 'Worker capture') or bool(scorer and scorer.lower() in ('self', 'maker', maker.lower()))
+        shot_data = dict(title=title, score=score, max=shot.get('max') or 100, digest=found[1], by=maker,
+                         contributors=[maker] if maker else [], model=clean(shot.get('model') or shot.get('imageModel'), 60),
+                         at=moment(shot.get('timestamp')), stage=stages.get(key, 'Game'))
+        days[day]['shots'][key] = shot_data
         if score is not None:
-            scores[key] = dict(title=title, score=score, max=shot.get('max') or 100, date=day, digest=found[1])
+            grade = dict(shot_data, date=day, own=own, checker='' if own else scorer)
+            grades = days[day]['grades']
+            if not grades.get(key, {}).get('checker') or grade['checker']:
+                grades[key] = grade
+            if grade['checker'] and (key not in checked or day > checked[key]['date']):
+                checked[key] = grade
+            if key not in scores or (not own and day >= scores[key]['date']):
+                scores[key] = grade
 
     checklist = collections.defaultdict(list)
     for scene, status, text, updated in rows(
             'select scene,status,description,updated from tasks order by updated desc'):
         checklist[status.lower()].append(dict(
             scene=label(scene), text=clean(text), date=str(updated)[:10]))
-    return days, scores, assets, checklist
+    scores.update(checked)
+    cutouts = dict(rows('select id,status from cutouts'))
+    source_pictures = {assets.get(asset) for asset, in rows(
+        'select asset from photos union select asset from cutouts union select asset from library')}
+    references = {key: ref for key, ref in public_study_ids().items() if key not in private_reference_keys}
+    return days, scores, assets, checklist, review_states, stages, cutouts, references, source_pictures
 
 
 def main():
     (OUT / 'img').mkdir(parents=True, exist_ok=True)
-    days, scores, assets, checklist = collect()
-    used, missing = set(), 0
+    days, scores, assets, checklist, review_states, stages, cutouts, references, source_pictures = collect()
+    ranked = sorted((dict(s) for s in scores.values()), key=lambda s: s['date'], reverse=True)
+    used = set()
+
+    def digest_of(entry):
+        return entry.get('digest') or assets.get(entry.get('render'))
+
+    def thumbnail(digest):
+        try:
+            return picture(digest)
+        except Exception:  # A lost file must not stop the rest of the board.
+            return None
+
+    wanted = {digest_of(entry) for day in days.values() for group in ('shots', 'grades') for entry in day[group].values()}
+    wanted.update(digest_of(entry) for entry in ranked[:120])
+    digests = sorted(wanted - source_pictures - {None})
+    with ThreadPoolExecutor(max_workers=6) as workers:
+        images = dict(zip(digests, workers.map(thumbnail, digests)))
 
     def attach(entry, digest):
-        nonlocal missing
-        try:
-            entry['img'] = picture(digest)
-            used.add(Path(entry['img']).name)
-        except Exception:  # A lost file must not stop the rest of the board.
-            missing += 1
+        if image := images.get(digest):
+            entry['img'] = image
+            used.add(Path(image).name)
         return entry
+
+    def daily_entry(key, entry):
+        result = {name: entry[name] for name in ('title', 'score', 'max', 'by', 'contributors', 'model', 'at', 'stage') if name in entry}
+        attach(result, digest_of(entry))
+        if grade := scores.get(key):
+            result['current'] = {field: grade[field] for field in ('score', 'max', 'date', 'checker', 'own') if field in grade}
+        if status := display_status(review_states.get(key), stages.get(key, ''), cutouts.get(key)):
+            result['status'] = status
+        if reference := references.get(key.removeprefix('worker/')):
+            result['reference'] = reference
+        return result
 
     out = {}
     for day in sorted(days):
         data = days[day]
-        shots = list(data['shots'].values())[-PER_DAY:][::-1]
-        shots = [attach(dict(title=s['title'], score=s['score'], **{name: s[name] for name in ('by', 'at', 'stage') if s.get(name)}), s['digest'])
-                 for s in shots]
+        shots = [daily_entry(key, entry) for key, entry in reversed(data['shots'].items())]
+        grades = [daily_entry(key, entry) for key, entry in reversed(data['grades'].items()) if key not in data['shots']]
         out[day] = dict(done=data['done'][::-1], started=data['started'], commits=data['commits'],
-                        shots=[s for s in shots if 'img' in s], renders=len(data['shots']))
-    ranked = sorted(scores.values(), key=lambda s: s['date'], reverse=True)
+                        shots=[s for s in shots[:PER_DAY] if 'img' in s], scoring=shots + grades, renders=len(data['shots']))
     for i, entry in enumerate(ranked):
-        digest = entry.pop('digest', None) or assets.get(entry.pop('render', None))
+        digest = digest_of(entry)
+        entry.pop('digest', None)
         entry.pop('render', None)
         if i < 120 and digest:
             attach(entry, digest)
@@ -178,7 +277,7 @@ def main():
     board = dict(generated=datetime.now(timezone.utc).isoformat(timespec='minutes'),
                  days=out, scores=ranked, checklist=checklist)
     (OUT / 'days.json').write_text(json.dumps(board), encoding='ascii')
-    print('Daily board:', len(out), 'days,', len(used), 'renders,', len(ranked), 'scores,', missing, 'missing')
+    print('Daily board:', len(out), 'days,', len(used), 'renders,', len(ranked), 'scores,', list(images.values()).count(None), 'missing')
 
 
 if __name__ == '__main__':
