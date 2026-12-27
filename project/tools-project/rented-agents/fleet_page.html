@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rented fleet</title>
+<style>
+  :root { color-scheme: dark; --ground: #14171a; --card: #1e2327; --line: #333b42; --ink: #e8e6dc; --dim: #9aa3a8; --go: #3f8f5b; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0; }
+  a { color: inherit; }
+  main { max-width: 1100px; margin: auto; padding: 16px 18px 60px; }
+  button, input { font: inherit; color: var(--ink); background: #2a3238; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; }
+  button { cursor: pointer; } button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--go); border-color: var(--go); font-weight: 600; }
+  button.stop { background: #5a2626; border-color: #7a3434; }
+  input { width: 4em; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  .machine { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+  .dim, .line { color: var(--dim); font-size: 13px; }
+  .line { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+  .text { flex: 1 1 420px; min-width: 0; }
+  pre { background: #0f1113; border: 1px solid var(--line); border-radius: 6px; padding: 10px; white-space: pre-wrap; font: 12.5px/1.4 ui-monospace, Consolas, monospace; max-height: 40vh; overflow: auto; }
+</style>
+<header>
+  <h1>Rented fleet</h1>
+  <span id="money" class="dim">Loading.</span>
+  <a href="/machines">Feeder jobs</a>
+  <a href="/">Review and merge patches</a>
+</header>
+<main>
+  <div class="bar" id="settings">
+    <label>Model <select id="model"><option value="sonnet">Sonnet</option><option value="opus">Opus</option><option value="haiku">Haiku</option><option value="fable">Fable</option></select></label>
+    <label>At the token limit <select id="on_limit"><option value="destroy">destroy the machine</option><option value="wait">keep it, retry every 15 min</option></select></label>
+    <label>Destroy after <input id="idle_minutes" type="number" min="5" max="1440"> min idle</label>
+    <label><input id="keep_idle" type="checkbox"> never destroy for being idle</label>
+    <label>Destroy after <input id="max_hours" type="number" min="0" max="168"> hours of life (0 = off)</label>
+    <label><input id="restart" type="checkbox"> restart stopped helpers</label>
+    <label><input id="hold" type="checkbox"> keep <input id="count" type="number" min="1" max="15"> machines, replacing lost ones</label>
+    <button id="save">Save settings</button>
+    <button id="apply">Put timers on running machines</button>
+    <div class="dim">Model and token limit apply when a helper starts (Stop, then Start). Restarting and replacing work only while this server runs. Finish and Destroy switch replacing off.</div>
+  </div>
+  <div class="bar">
+    <label>Rent <input id="more" type="number" min="1" max="15" value="5"> more</label>
+    <button class="go" id="rent">Rent and start</button>
+    <button id="startAll">Start all</button>
+    <button id="pauseAll">Pause all</button>
+    <button id="resumeAll">Resume all</button>
+    <button id="stopAll">Stop all</button>
+    <button id="finishAll">Finish all, then destroy</button>
+    <button class="stop" id="destroyAll">Destroy all now</button>
+    <span id="said" class="dim"></span>
+  </div>
+  <div id="list"></div>
+  <h3>Log</h3>
+  <pre id="log"></pre>
+</main>
+<script>
+const token = '__TOKEN__'
+const $ = id => document.getElementById(id)
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+let machines = []
+
+async function send(command, body) {
+  const reply = await fetch('/api/fleet/' + command, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  $('said').textContent = (await reply.json()).said || 'failed'
+}
+
+// A button that spends money or loses work needs a second press within 4 seconds.
+function twice(button, act) {
+  const label = button.textContent
+  let armed = 0
+  button.onclick = () => {
+    if (armed) { clearTimeout(armed); armed = 0; button.textContent = label; act(); return }
+    button.textContent = 'Press again: ' + label
+    armed = setTimeout(() => { armed = 0; button.textContent = label }, 4000)
+  }
+}
+
+const ids = () => machines.map(m => m.id)
+twice($('rent'), () => send('rent', { count: Number($('more').value) }))
+for (const c of ['start', 'pause', 'resume', 'stop']) twice($(c + 'All'), () => send(c, { ids: ids() }))
+twice($('apply'), () => send('apply', { ids: ids() }))
+const numbers = ['idle_minutes', 'max_hours', 'count'], ticks = ['keep_idle', 'restart', 'hold']
+let edited = false
+$('settings').oninput = () => { edited = true }
+$('save').onclick = async () => {
+  const s = { model: $('model').value, on_limit: $('on_limit').value }
+  for (const n of numbers) s[n] = parseInt($(n).value, 10)
+  for (const n of ticks) s[n] = $(n).checked
+  await send('settings', s)
+  edited = false
+}
+function fill(s) {
+  if (edited) return
+  for (const n of ['model', 'on_limit', ...numbers]) $(n).value = s[n]
+  for (const n of ticks) $(n).checked = s[n]
+}
+twice($('finishAll'), () => send('finish', { ids: ids() }))
+twice($('destroyAll'), () => send('destroy', { ids: ids() }))
+
+function what(m) {
+  if (m.state !== 'running') return m.state + (m.message ? ': ' + m.message : '')
+  if (!m.reached) return 'running, not reachable'
+  if (m.finishing) return 'finishing its last task, then destroys itself'
+  if (m.paused) return 'paused (the task goes to someone else after 15 minutes)'
+  if (m.helper) return 'helper at work'
+  return m.ready ? 'ready, no helper' : 'setting up'
+}
+
+// Rows are made again only when something changed, so a half-pressed button is not replaced.
+let shown = ''
+function show(s) {
+  machines = s.machines
+  fill(s.settings)
+  $('money').textContent = `${machines.length} machines, USD ${s.hourly} an hour, credit USD ${s.credit}`
+  $('log').textContent = s.log.join('\n')
+  const now = JSON.stringify(machines)
+  if (now === shown) return
+  shown = now
+  const list = $('list'); list.textContent = ''
+  if (!machines.length) list.append(el('p', 'dim', 'No rented machine is running.'))
+  for (const m of machines) {
+    const row = el('div', 'machine'), text = el('div', 'text'), buttons = el('div')
+    text.append(el('b', '', `${m.id}  ${m.place}  ${m.card}  USD ${m.price}/h`), el('div', 'dim', what(m)), el('div', 'line', m.line))
+    const button = (label, command, cls, body = {}) => {
+      const b = el('button', cls, label)
+      twice(b, () => send(command, { ids: [m.id], ...body }))
+      buttons.append(b, ' ')
+    }
+    if (!m.helper && !m.finishing) button('Start helper', 'start', '')
+    if (m.helper && !m.finishing) {
+      if (m.paused) button('Resume', 'resume', '')
+      else button('Pause', 'pause', '')
+      button('Stop', 'stop', '')
+      button('Finish, then destroy', 'finish', '')
+    }
+    button('Destroy now', 'destroy', 'stop')
+    if (m.state === 'running' && !m.reached) button('Destroy without wipe', 'destroy', 'stop', { nowipe: true })
+    row.append(text, buttons)
+    list.append(row)
+  }
+}
+
+async function refresh() {
+  try {
+    const reply = await fetch('/api/fleet')
+    const s = await reply.json()
+    if (s.error) $('money').textContent = s.error
+    else show(s)
+  } catch { $('money').textContent = 'The page server is not running.' }
+  setTimeout(refresh, 15000)
+}
+refresh()
+</script>
+</html>
