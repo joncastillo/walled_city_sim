@@ -20,7 +20,7 @@
     "check:worn": "node --experimental-strip-types tools/check-worn.mjs",
     "check:building": "node tools-project/check-building.mjs",
     "check:modules": "node tools-project/check-modules.mjs && npm run check:building",
-    "check:seams": "npm run check:modules && node tools-project/check-seams.mjs && node tools-project/check-b1-cloth.mjs && node tools-project/check-bake-keys.mjs",
+    "check:seams": "node tools-project/seam-validation.mjs",
     "capture": "node tools-project/capture.mjs",
     "usage": "python tools/usage.py",
     "report": "python tools/usage.py && python tools-project/public_report.py",

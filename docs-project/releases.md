@@ -39,9 +39,11 @@ from approved public studies when neither image is private.
 5. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
 
 The build command already leaves seam checks to the release command. For a manual release,
-use `npm run release -- --skip-seams` when the scene has already passed seam checks and
-the changes since then cannot affect the checked geometry or placement. Automatic releases
-still run the seam checks. The rest of the manual release runs as usual.
+use `npm run release -- --skip-seams` to reuse a passing check from the same checkout.
+The check stores its input hash and pass time in `.local/seam-validation.json`. The hash
+covers the scene, engine, assets, checks and configuration. Changes to the root README,
+this release guide or the publish script do not invalidate it. Engine changes do.
+A missing or changed hash runs the full check. Automatic releases always run the check.
 
 ## Everything in one line
 

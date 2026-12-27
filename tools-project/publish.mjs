@@ -32,11 +32,10 @@ function checkTree() {
 }
 checkTree()
 const keepReport = manual && process.argv.includes('--keep-public-report')
-const skipSeams = manual && process.argv.includes('--skip-seams')
+const reuseSeams = manual && process.argv.includes('--skip-seams')
 // Refresh the public board from the scene database on every release.
-total = skipSeams ? 6 : 7
-if (skipSeams) console.log('Skipping seam checks for this manual release.')
-else run('npm run check:seams')
+total = 7
+run(reuseSeams ? 'npm run check:seams -- --reuse-passed' : 'npm run check:seams')
 if (!keepReport) run('npm run report')
 run('python tools-project/daily_board.py --release')
 run('npm run build')
