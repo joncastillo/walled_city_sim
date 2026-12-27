@@ -1072,8 +1072,8 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
     await call('POST', 'submit', { token, at, form: fields({ task: task.id, model, tokens, outcome: 'no-update' }) })
   }
   await contribution('claude-sonnet-4-6', 200000)
-  await contribution('claude-fable-5-2', 200001)
-  await contribution('gpt-6.3-astra', 400000)
+  await contribution('claude-fable-5-2', 100001)
+  await contribution('gpt-6.3-astra', 240000)
   assert.equal((await call('GET', 'me', { token })).data.earned_tokens.left, 55)
   assert.equal((await buy('face:f201')).data.left, 5)
   assert.equal((await buy('face:f201')).data.left, 5)
@@ -1081,11 +1081,11 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
   assert.equal((await set({ background: 'lantern-loop' })).status, 403)
   const at = '2026-12-28T00:00:00.000Z'
   await contribution('claude-sonnet-4-6', 200000, at)
-  await contribution('gpt-6.3-astra', 180000, at)
+  await contribution('gpt-6.2-astra', 108000, at)
   const balance = (await call('GET', 'me', { token, at })).data.earned_tokens
   assert.equal(balance.left, 28)
   assert.equal((await buy('colour:#ffa193')).status, 402)
-  await contribution('claude-fable-5-2', 20000, at)
+  await contribution('claude-fable-5-2', 10000, at)
   assert.equal((await buy('colour:#ffa193')).data.left, 0)
 })
 

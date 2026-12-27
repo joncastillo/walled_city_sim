@@ -1,7 +1,7 @@
 import { $, count, make, post } from './contributor.js'
 import { FACES, portrait } from './portrait.js'
 import { readLook } from './avatar.js'
-import { API_TOKENS_PER_CONTRIBUTOR_TOKEN, avatarItems, backgrounds } from '../tools-project/contribute/shop.js'
+import { API_TOKENS_PER_CONTRIBUTOR_TOKEN, ASTRA_TOKEN_MULTIPLIER, FABLE_TOKEN_MULTIPLIER, avatarItems, backgrounds } from '../tools-project/contribute/shop.js'
 
 const nameOf = seed => /^f\d+$/.test(seed) ? 'Portrait ' + seed.slice(1) : seed[0].toUpperCase() + seed.slice(1)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -38,7 +38,8 @@ export function drawShop(data, freeOnly, saved) {
   $('shop-balance').textContent = data.earned_tokens ? count(balance.left) + ' Contributor Tokens available' : 'Token balance unavailable'
   $('shop-rates').hidden = freeOnly || !data.earned_tokens
   $('shop-rates').textContent = count(API_TOKENS_PER_CONTRIBUTOR_TOKEN) +
-    ' contributed API tokens earn 1 Contributor Token. Fable and Astra earn 50% more. Fractions accumulate until you earn a whole token.'
+    ' contributed API tokens earn 1 Contributor Token. Fable earns ' + FABLE_TOKEN_MULTIPLIER +
+    ' times the base rate and Astra earns ' + ASTRA_TOKEN_MULTIPLIER + ' times. Fractions carry forward.'
   $('shop-upload').hidden = freeOnly
   $('shop-title').textContent = freeOnly ? 'Choose your look' : 'Avatar shop'
 

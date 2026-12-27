@@ -3,10 +3,13 @@
 export const EARNED = 'tokens/10000 + photos*50 + notes*20 + cents'
 export const API_TOKENS_PER_CONTRIBUTOR_TOKEN = 20000
 export const AVATAR_WELCOME_TOKENS = 50
+export const FABLE_TOKEN_MULTIPLIER = 3
+export const ASTRA_TOKEN_MULTIPLIER = 2.5
 // Keep existing avatar purchase records in their stored units. The shop quotes whole tokens.
 export const AVATAR_PRICE_UNIT = 1000
 export const AVATAR_TOKENS = `cast(coalesce(sum(tokens * case
-  when lower(model) in ('fable','astra','gpt-6.3-astra') or lower(model) glob 'claude-fable-*' then 3
+  when lower(model) = 'fable' or lower(model) glob 'claude-fable-*' then ${2 * FABLE_TOKEN_MULTIPLIER}
+  when lower(model) = 'astra' or lower(model) glob 'gpt-*-astra' or lower(model) glob 'gpt-*-astra-[0-9]*' then ${2 * ASTRA_TOKEN_MULTIPLIER}
   else 2 end),0) / ${2 * API_TOKENS_PER_CONTRIBUTOR_TOKEN}.0 as integer)`
 
 export const backgrounds = {

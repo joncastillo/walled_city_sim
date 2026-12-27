@@ -133,9 +133,10 @@ The activity shows the before and result images with scores where recorded.
 Open **Redeem Contributor Tokens** beside Settings to preview and select an avatar, speech
 colour or profile background. Signup shows the free choices. Premium items
 use Contributor Tokens and remain in your collection after redemption. Every
-20,000 contributed API tokens earn one Contributor Token. Claude Fable and
-GPT Astra contributions earn 50 percent more. The same rate applies to all
-past and future contributions, and fractions accumulate toward whole tokens.
+20,000 contributed API tokens earn one Contributor Token at the base rate.
+Claude Fable earns three times the base rate, and GPT Astra earns two and a
+half times the base rate. These rates apply to past and future contributions,
+and fractions accumulate toward whole tokens.
 Each signed-up contributor gets a one-time credit of 50 Contributor Tokens,
 enough for one entry-level premium avatar. Rented worker keys do not receive
 sign-up credit.
