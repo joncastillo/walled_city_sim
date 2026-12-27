@@ -158,10 +158,9 @@ export function crowded(g: T.Object3D, back: number) {
     carrier(g, x, y, z, .075 + (i % 2) * .018, tall, ['#d6d3c6', '#b4ae9a', '#c9c5b4'][i % 3], 420 + i)
     rod(g, [x, y + tall, z], [x, 2.6, z], .0025, '#3a352c', 4)
   }
-  // A printed shopping bag hung on the post's top nail, clear of the bottle shelves, and a fat white sack of
-  // goods under the hanging box.
-  shoppingBag(g, -.085, 1.625, -.87, -.1)
-  rod(g, [-.085, 1.887, -.87], [-.064, 1.932, -.895], .002, iron, 4)
+  // A printed shopping bag hung flat by the shelving, and a fat white sack of goods under the hanging box.
+  shoppingBag(g, .3, 1.46, -.46, -.2)
+  rod(g, [.3, 1.722, -.46], [.32, 2.02, -.7], .002, iron, 4)
   carrier(g, .66, 1.3, -.45, .12, .3, '#dcd8c8', 640)
   rod(g, [.66, 1.6, -.45], [.68, 2.02, -.75], .002, iron, 4)
 }
