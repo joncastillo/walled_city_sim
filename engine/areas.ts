@@ -87,17 +87,27 @@ const least = .15, inSight = 1
 const easy = 36
 const recentlySeen = 12000
 export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000, arrivalRest = rest,
-  pollInterval = 0 }: {
+  pollInterval = 0, retainWithin = 0 }: {
   now: readonly A[], later: readonly A[], left: number, room: number,
   build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void,
   soon?: (areas: A[]) => void, pause?: number, arrivalRest?: number, pollInterval?: number,
+  // Require a closer arrival before evicting a nearby resident chunk.
+  retainWithin?: number,
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>(), seenAt = new WeakMap<A, number>()
+  const unloaded = new WeakSet<A>()
   let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
   let last = -Infinity, pace = 0, nextPoll = -Infinity
+  const staysNear = (distance: number) => retainWithin > 0 && distance <= retainWithin
+  const returningTo = (area: A, at: Spot) => unloaded.has(area) && staysNear(awayFrom(area, at))
   const nearest = (areas: A[], at: Spot, preferView = false) => {
-    const far = new Map(areas.map(area => [area, until(area, at) +
-      (preferView && area.bounds && at.sees?.(area.bounds) === false ? 8 : 0)]))
+    const far = new Map(areas.map(area => {
+      const priority = until(area, at)
+      const outOfView = preferView && area.bounds && at.sees?.(area.bounds) === false
+      // A previously unloaded piece gets a head start on its way back, including around a corner.
+      const returning = preferView && !area.essential?.(at) && returningTo(area, at)
+      return [area, returning ? awayFrom(area, at) - retainWithin : priority + (outOfView ? 8 : 0)]
+    }))
     return areas.sort((a, b) => far.get(a)! - far.get(b)!)
   }
   // Lets go of what she will see last until there is room for 'area'. Lets go of nothing if that is not enough. Something
@@ -107,14 +117,17 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     const { mb } = area, soon = until(area, at), limit = soon + clearly, gone: A[] = []
     const wait = between * Math.min(1, least + mb) / (soon < inSight ? 3 : 1)
     const visible = (one: A) => one.bounds && at.sees?.(one.bounds)
-    const inView = visible(area), outside = new Set<A>()
+    const inView = visible(area), arrivalDistance = awayFrom(area, at), returning = returningTo(area, at)
+    const outside = new Set<A>()
     const far = nearest(standing.filter(one => {
       if (one.essential?.(at)) return false
-      const seen = visible(one), distance = awayFrom(one, at)
+      const distance = awayFrom(one, at)
+      if (staysNear(distance) && distance <= arrivalDistance + clearly) return false
+      const seen = visible(one)
       if (inView === false && seen === true) return false
       if (seen === false) outside.add(one)
       return distance > one.near + (one.spare ? 1 : 5) || one.spare && time - swapped > wait &&
-        (until(one, at) > limit || inView === true && seen === false && distance > 3)
+        (returning && distance > arrivalDistance + clearly || until(one, at) > limit || inView === true && seen === false && distance > 3)
     }), at).reverse()
     if (outside.size) {
       const evictionRank = (one: A) => 2 * Number(!outside.has(one)) + Number(time - (seenAt.get(one) ?? -Infinity) < recentlySeen)
@@ -130,13 +143,15 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   function letGoOf(area: A) {
     standing.splice(standing.indexOf(area), 1)
     waiting.push(area)
+    if (retainWithin > 0) unloaded.add(area)
     left += area.mb
     drop(area)
   }
-  // The room became smaller. One a frame, what she will see last and does not stand near.
+  // After a budget cut, let go of distant chunks first and nearby ones only if needed.
   function release(at: Spot) {
-    const last = nearest(standing.filter(one => !one.essential?.(at) &&
-      (awayFrom(one, at) > one.near + (one.spare ? 1 : 5) || one.spare)), at).at(-1)
+    const candidates = nearest(standing.filter(one => !one.essential?.(at) &&
+      (awayFrom(one, at) > one.near + (one.spare ? 1 : 5) || one.spare)), at).reverse()
+    const last = candidates.find(one => !staysNear(awayFrom(one, at))) ?? candidates[0]
     if (last) letGoOf(last)
   }
   function start(area: A) {
@@ -149,6 +164,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     try {
       await build(area)
       standing.push(area)
+      unloaded.delete(area)
       tried.delete(area)
     } catch (error) {
       left += area.mb

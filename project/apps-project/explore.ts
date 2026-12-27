@@ -255,6 +255,7 @@ export async function explore(
     if (lightGraphics) for (const area of worldAreas) if (area.building) await buildArea(area)
   }
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
+    retainWithin: ready && desktopReady ? 5 : undefined,
     arrivalRest: ready && desktopReady ? 400 : undefined,
     pollInterval: ready && desktopReady ? 80 : undefined,
     soon: ready ? areas => ready.comeSoon(areas as ReadyArea[]) : undefined, drop(area) {
