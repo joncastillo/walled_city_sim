@@ -107,66 +107,6 @@ function worn() {
   })
 }
 
-// Room grime on the outside of the crystal: a haze toward the rim, dust low down and one careless wipe through it.
-let film: T.Texture | undefined
-function smear() {
-  return film ??= canvasMap(512, 512, c => {
-    const r = random(2089)
-    const haze = c.createRadialGradient(256, 256, 130, 256, 256, 256)
-    haze.addColorStop(0, '#a3957800')
-    haze.addColorStop(.8, '#a395782c')
-    haze.addColorStop(1, '#8d7e615c')
-    c.fillStyle = haze
-    c.fillRect(0, 0, 512, 512)
-    const low = c.createLinearGradient(0, 270, 0, 512)
-    low.addColorStop(0, '#9c8e7200')
-    low.addColorStop(1, '#9c8e7266')
-    c.fillStyle = low
-    c.fillRect(0, 270, 512, 242)
-    // A thumb or rag went across once: it lifted some dust and left greasy streaks.
-    c.lineCap = 'round'
-    c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 14; i++) {
-      c.strokeStyle = 'rgba(0,0,0,.16)'
-      c.lineWidth = 12 + r() * 20
-      c.beginPath()
-      c.arc(250, 560, 190 + i * 7 + r() * 6, 4.15 + r() * .2, 5.05 + r() * .25)
-      c.stroke()
-    }
-    c.globalCompositeOperation = 'source-over'
-    for (let i = 0; i < 22; i++) {
-      c.strokeStyle = r() < .6 ? '#e6dfcc16' : '#6b5c4014'
-      c.lineWidth = 1 + r() * 4
-      c.beginPath()
-      c.arc(250, 560, 185 + r() * 110, 4.1 + r() * .45, 4.75 + r() * .55)
-      c.stroke()
-    }
-    // Separate grains, far more of them near the bottom.
-    for (let i = 0; i < 1100; i++) {
-      c.fillStyle = r() < .65 ? '#d8cfb860' : '#463a2860'
-      const x = r() * 512, y = 512 * (1 - r() * r()), size = .6 + r() * r() * 1.8
-      c.fillRect(x, y, size, size)
-    }
-  })
-}
-
-// Dust lying on the top of the case: soft clumps that thin out toward both ends and both edges.
-let lint: T.Texture | undefined
-function settled() {
-  return lint ??= canvasMap(256, 64, c => {
-    const r = random(577)
-    for (let i = 0; i < 1500; i++) {
-      const u = (r() + r()) / 2, v = (r() + r() + r()) / 3
-      const thick = Math.sin(u * Math.PI)
-      c.globalAlpha = (.15 + r() * .55) * thick
-      c.fillStyle = r() < .7 ? '#958d80' : r() < .5 ? '#bdb5a6' : '#5d554a'
-      c.beginPath()
-      c.ellipse(u * 256, v * 64, .7 + r() * 3 * thick, .5 + r() * 2 * thick, r() * 3, 0, 7)
-      c.fill()
-    }
-  })
-}
-
 // A moulded rim turned about +Z: back edge on the wall, a rolled lip, then a step down to the dial.
 function rim(r: number, back: number, front: number) {
   const profile = [[r + .012, back], [r + .0145, back + .006], [r + .0145, front - .008], [r + .0125, front - .002],
@@ -183,7 +123,7 @@ function blade(length: number, tail: number, width: number, tip: number) {
   s.lineTo(0, length)
   s.lineTo(-tip / 2, length - tip)
   s.lineTo(-width / 2, 0)
-  return s
+  return new T.ShapeGeometry(s)
 }
 
 // Cheap battery clocks in thin moulded plastic. Origin on the wall, front faces +Z.
@@ -198,8 +138,7 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   if (style === 'square') {
     // A flat square back plate carries the same turned rim.
     const plate = new T.Mesh(new RoundedBoxGeometry(.27, .27, .019, 3, .008), shell)
-    // Just clear of the wall.
-    plate.position.z = .0099
+    plate.position.z = .0095
     g.add(plate)
   }
   g.add(new T.Mesh(rim(r, style === 'square' ? .016 : 0, front), shell))
@@ -208,42 +147,33 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   g.add(gilt)
   const shade = new T.MeshBasicMaterial({ color: '#2a1c0c', transparent: true, opacity: .2, depthWrite: false })
   // Each hand casts its own small shadow on the card, so it stands clear of the dial.
-  // The hands are thin pressed metal with an edge that shows from the side. Their shadows stay flat.
-  const hand = (shape: T.Shape, z: number, tone: string) => {
+  const hand = (geometry: T.BufferGeometry, z: number, tone: string) => {
     const pivot = new T.Group(), shadow = new T.Group()
-    const mesh = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .0004, bevelEnabled: false }),
-      new T.MeshStandardMaterial({ color: tone, roughness: .42, metalness: .25 }))
+    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: tone, roughness: .42, metalness: .25 }))
     pivot.position.z = z
     pivot.add(mesh)
     shadow.position.set(.0022 + (z - .02) * .25, -.0028 - (z - .02) * .3, .0204)
-    shadow.add(new T.Mesh(new T.ShapeGeometry(shape), shade))
+    shadow.add(new T.Mesh(geometry, shade))
     g.add(pivot, shadow)
     return (angle: number) => { pivot.rotation.z = shadow.rotation.z = angle }
   }
   const hours = hand(blade(r * .54, r * .13, .0095, .0062), .023, '#17120e')
   const minutes = hand(blade(r * .8, r * .17, .0068, .0032), .025, '#17120e')
   const needle = blade(r * .84, r * .26, .0022, .0012)
-  const weight = new T.Shape().absarc(0, -r * .2, .0058, 0, Math.PI * 2)
-  const seconds = hand(needle, .027, '#b3261c'), counter = hand(weight, .0275, '#b3261c')
+  const weight = new T.CircleGeometry(.0058, 12).translate(0, -r * .2, 0)
+  const seconds = hand(needle, .027, '#b3261c'), counter = hand(weight, .0271, '#b3261c')
   rod(g, [0, 0, .02], [0, 0, .029], .0062, '#b39a62', 16)
   rod(g, [0, 0, .029], [0, 0, .031], .0028, '#26211c', 10)
-  // A shallow domed crystal. Black and added to what is behind it, so it shows only what it reflects.
+  // A shallow crystal catches the light along one side.
   const bowl = .42, arc = Math.asin((r + .001) / bowl)
-  const dome = new T.SphereGeometry(bowl, 56, 10, 0, Math.PI * 2, 0, arc)
-  // The grime is laid on as seen from the front.
-  const at = dome.attributes.position, uv = dome.attributes.uv
-  for (let i = 0; i < at.count; i++) uv.setXY(i, .5 + at.getX(i) / (2 * r + .002), .5 - at.getZ(i) / (2 * r + .002))
-  const glass = new T.Mesh(dome, new T.MeshStandardMaterial({ color: '#000000', roughness: .08, transparent: true,
-    blending: T.AdditiveBlending, depthWrite: false, fog: false }))
-  const grimed = new T.Mesh(dome, new T.MeshStandardMaterial({ map: smear(), roughness: .34, transparent: true, depthWrite: false }))
-  for (const [i, pane] of [glass, grimed].entries()) {
-    pane.rotation.x = Math.PI / 2
-    pane.position.z = front - .007 - bowl * Math.cos(arc) + i * .0003
-    g.add(pane)
-  }
+  const crystal = new T.Mesh(new T.SphereGeometry(bowl, 48, 6, 0, Math.PI * 2, 0, arc),
+    new T.MeshStandardMaterial({ color: '#cfd8d6', roughness: .1, metalness: .6, transparent: true, opacity: .09, depthWrite: false }))
+  crystal.rotation.x = Math.PI / 2
+  crystal.position.z = front - .007 - bowl * Math.cos(arc)
+  g.add(crystal)
   // Grey dust has settled on the upper edge of the case, and the clock hangs by a loop from a nail.
   const top = style === 'square' ? .135 : r + .0145
-  const dust = new T.MeshStandardMaterial({ map: settled(), roughness: 1, transparent: true, depthWrite: false })
+  const dust = new T.MeshStandardMaterial({ color: '#8d857a', roughness: 1, transparent: true, opacity: .45 })
   if (style === 'square') {
     const felt = new T.Mesh(new T.PlaneGeometry(.245, .016).rotateX(-Math.PI / 2), dust)
     felt.position.set(0, top + .0004, .0095)
@@ -256,7 +186,7 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   const loop = new T.Mesh(new T.TorusGeometry(.011, .0022, 5, 14), shell)
   loop.position.set(0, top + .008, .006)
   g.add(loop)
-  rod(g, [0, top + .016, .0004], [0, top + .016, .012], .0022, '#8b8c84', 8)
+  rod(g, [0, top + .016, 0], [0, top + .016, .012], .0022, '#8b8c84', 8)
   rod(g, [0, top + .016, .012], [0, top + .016, .0135], .0042, '#6f6a5e', 10)
 
   const set = (h: number, m: number, s: number) => {
