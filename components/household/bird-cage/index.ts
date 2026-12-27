@@ -45,38 +45,46 @@ function newsprint() {
   }) })
 }
 
-export function birdCage(drop = .18) {
+// 'hookTurn' turns the hook alone, so its loop can sit across a rail while the door stays in front. 'birdTurn' of
+// half a turn faces the bird the other way on its perch, 'birdShift' moves it along the perch, and 'aged' gives the
+// darker cane of a cage handled for years.
+export type BirdCageLook = { hookTurn?: number, birdTurn?: number, birdShift?: number, aged?: boolean }
+
+export function birdCage(drop = .18, { hookTurn = 0, birdTurn = 0, birdShift = 0, aged = false }: BirdCageLook = {}) {
   const parts = new Map<T.Material, T.BufferGeometry[]>()
+  let onPerch = false
   const add = (geometry: T.BufferGeometry, material: T.Material, at: XYZ = [0, 0, 0]) => {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry
     flat.clearGroups()
     flat.translate(...at)
+    if (onPerch) flat.rotateY(birdTurn).translate(birdShift, 0, 0)
     parts.set(material, [...parts.get(material) ?? [], flat])
   }
   // Phones get fewer bars and rounder shapes with fewer faces.
   const low = tier === 'low'
-  const cane = finish('#a87c42', .42), dark = finish('#6e4a28', .38), brass = finish('#9a7c3c', .35, .7, false)
+  const cane = finish(aged ? '#8d6534' : '#a87c42', .42), dark = finish(aged ? '#573820' : '#6e4a28', .38), brass = finish('#9a7c3c', .35, .7, false)
   // Taller than wide with a low rounded top and an even grid, as the panorama drawing shows it.
   const radius = .125, top = -drop, floor = top - .36, shoulder = top - .065
   const tube = (points: XYZ[], gauge: number, material: T.Material, steps = points.length * 5, sides = 5) =>
     add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p))), steps, gauge, sides), material)
-  const stick = (from: XYZ, to: XYZ, gauge: number, material: T.Material, sides = 6) => {
+  const stick = (from: XYZ, to: XYZ, gauge: number, material: T.Material, sides = 6, open = false) => {
     const a = new T.Vector3(...from), b = new T.Vector3(...to), along = b.clone().sub(a)
-    const geometry = new T.CylinderGeometry(gauge, gauge, along.length(), sides)
+    const geometry = new T.CylinderGeometry(gauge, gauge, along.length(), sides, 1, open)
     geometry.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), along.normalize()))
     add(geometry, material, a.lerp(b, .5).toArray())
   }
   const hoop = (y: number, r: number, gauge: number, material = dark) =>
     add(new T.TorusGeometry(r, gauge, low ? 4 : 6, low ? 24 : 40).rotateX(Math.PI / 2), material, [0, y, 0])
   // Brass hook, swivel and the short neck to the crown.
-  tube([[0, -.038, 0], [.017, -.02, 0], [.006, -.001, 0], [-.013, -.008, 0], [-.012, -.022, 0]], .0032, brass, 24)
+  const turned = ([x, y]: number[]): XYZ => [x * Math.cos(hookTurn), y, -x * Math.sin(hookTurn)]
+  tube([[0, -.038], [.017, -.02], [.006, -.001], [-.013, -.008], [-.012, -.022]].map(turned), .0032, brass, 24)
   stick([0, -drop, 0], [0, -.038, 0], .0025, brass)
   add(new T.SphereGeometry(.0075, 10, 8), brass, [0, -.042, 0])
   for (const [y, gauge] of [[floor + .012, .0055], [floor + .11, .0028], [floor + .205, .0028], [shoulder, .0055]]) hoop(y, radius, gauge)
   const bars = low ? 18 : 26
   for (let i = 0; i < bars; i++) {
     const a = i * Math.PI * 2 / bars, out = (r: number, y: number): XYZ => [Math.cos(a) * r, y, Math.sin(a) * r]
-    stick(out(radius, floor), out(radius, shoulder), .0023, cane, 5)
+    stick(out(radius, floor), out(radius, shoulder), .0023, cane, 5, true)
     tube([out(radius, shoulder), out(radius * .9, top - .03), out(radius * .55, top - .011), out(.012, top - .003)], .0023, cane, low ? 5 : 8, 4)
   }
   hoop(top - .022, radius * .79, .0025)
@@ -84,7 +92,7 @@ export function birdCage(drop = .18) {
   if (!low) for (let i = 0; i < bars; i++) {
     const a = i * Math.PI * 2 / bars
     for (const y of [floor + .012, shoulder]) for (const lift of [-.0045, .0045])
-      add(new T.TorusGeometry(.0031, .0011, 4, 8).rotateX(Math.PI / 2), finish('#3a2410', .6, 0, false), [Math.cos(a) * (radius + .0022), y + lift * 1.3, Math.sin(a) * (radius + .0022)])
+      add(new T.TorusGeometry(.0031, .0011, 3, 6).rotateX(Math.PI / 2), finish('#3a2410', .6, 0, false), [Math.cos(a) * (radius + .0022), y + lift * 1.3, Math.sin(a) * (radius + .0022)])
   }
   // The turned crown with its knob.
   add(new T.LatheGeometry([[0, -.012], [.024, -.012], [.026, -.004], [.014, .001], [.011, .008], [.015, .016], [.008, .025], [0, .027]]
@@ -97,7 +105,7 @@ export function birdCage(drop = .18) {
   const r = random(77), husk = finish('#b89a58', .8, 0, false), down = finish('#8a8c4a', .9, 0, false)
   for (let i = 0; i < (low ? 14 : 70); i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radius * .88
-    add(new T.SphereGeometry(1, 5, 4).scale(.0032, .0009, .0018).rotateY(r() * 3), husk, [Math.cos(a) * d, floor - .0055, Math.sin(a) * d])
+    add(new T.OctahedronGeometry(1).scale(.0032, .0009, .0018).rotateY(r() * 3), husk, [Math.cos(a) * d, floor - .0055, Math.sin(a) * d])
   }
   for (const [x, z, turn] of [[-.05, .04, .6], [.03, -.065, 2.2]]) add(new T.SphereGeometry(1, 8, 4).scale(.017, .0008, .0045).rotateY(turn), down, [x, floor - .005, z])
   for (let i = 0; i < 3; i++) add(new T.SphereGeometry(.011, 8, 6), dark, [Math.cos(i * 2.09) * radius * .85, floor - .026, Math.sin(i * 2.09) * radius * .85])
@@ -116,7 +124,7 @@ export function birdCage(drop = .18) {
     if (x > 0) add(new T.CircleGeometry(.0162, 16).rotateX(-Math.PI / 2), finish('#7d9296', .06, .3, false), [x, floor + .07, .055])
     else for (let i = 0; i < (low ? 8 : 34); i++) {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .014
-      add(new T.SphereGeometry(.0025, 5, 4), husk, [x + Math.cos(a) * d, floor + .0685 + .003 * (1 - d / .014), .055 + Math.sin(a) * d])
+      add(new T.OctahedronGeometry(.0025), husk, [x + Math.cos(a) * d, floor + .0685 + .003 * (1 - d / .014), .055 + Math.sin(a) * d])
     }
   }
   // A white-eye on the lower perch: olive back, yellow throat, the ring round its eye.
@@ -124,6 +132,7 @@ export function birdCage(drop = .18) {
   const blob = (size: XYZ, at: XYZ, material: T.Material, tilt = 0) =>
     add(new T.SphereGeometry(1, low ? 8 : 12, low ? 6 : 9).scale(...size).rotateZ(tilt), material, at)
   const y = floor + .1
+  onPerch = true
   blob([.034, .023, .022], [.004, y + .032, 0], back, .42)
   blob([.028, .019, .0205], [.012, y + .025, 0], belly, .42)
   blob([.019, .018, .017], [.031, y + .056, 0], back)
@@ -138,6 +147,7 @@ export function birdCage(drop = .18) {
   }
   add(new T.ConeGeometry(.0052, .018, 8).rotateZ(-Math.PI / 2 - .15), black, [.056, y + .053, 0])
   for (const s of [-1, 0, 1]) stick([-.022, y + .022, s * .004], [-.072, y + .002, s * .011], .0034, finish('#4c521e', .8), 4)
+  onPerch = false
 
   const g = new T.Group()
   for (const [material, list] of parts) g.add(new T.Mesh(mergeGeometries(list), material))
