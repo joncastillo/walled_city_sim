@@ -1,11 +1,11 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { shadeLift } from '../../../../components/architecture/self-light'
-import { random, rod } from '../../../../engine/objects'
+import { random } from '../../../../engine/objects'
 import { lightGraphics } from '../../../../engine/quality'
 import { tag } from '../../../../engine/tag'
-import { aged } from '../../../../materials/oxidation'
-import { paintSeep, reach, STUB, TOP, WIDE, type Sheet } from './seep-paint'
+import { flakes, flakeSkins, type Flake } from './seep-flakes'
+import { paintSeep, STUB, TOP, WIDE, type Sheet } from './seep-paint'
 
 // Water from a broken waste stub: damp stain, rust, runs, peeling limewash, salts and moss at the foot. Invented.
 // Metres. The stain fills WIDE by TOP on the wall; the stub stays under the 2.36 ceiling of the covered way.
@@ -28,11 +28,11 @@ function joined(parts: [T.BufferGeometry, string][]) {
 }
 
 // Salt grains standing on the painted crust: small, flat and crowded where the paint lies thickest.
-function grains(sheet: Sheet, side: number, z: number, count: number) {
+function grains(sheet: Sheet, side: number, z: number, count: number, lifted: Flake[]) {
   const r = random(735), parts: [T.BufferGeometry, string][] = []
   for (let tries = 0; parts.length < count && tries < count * 80; tries++) {
     const x = (r() - .5) * WIDE * .94, y = .12 + r() * 1.85
-    if (sheet.salt(x, y) < .25 + r() * .7) continue
+    if (sheet.salt(x, y) < .25 + r() * .7 || lifted.some(f => Math.hypot(x - f.x, y - f.y) < f.reach)) continue
     const size = .0008 + r() ** 3 * .0021, lump = new T.IcosahedronGeometry(size, 0)
     lump.rotateX(r() * 6.3).rotateY(r() * 6.3).scale(1, .6 + r() * .8, .6 + r() * .8)
     lump.computeBoundingBox()
@@ -55,8 +55,14 @@ function moss(side: number, z: number, cushions: number, shoots: number) {
     const along = (r() - .5) * .4 * (1 - climb * .7) + .02 * Math.sin(climb * 17)
     const wide = .0035 + r() ** 2 * .011 * (1 - climb * .6), deep = wide * (.18 + r() * .22)
     const face = 1.5 - CLEAR - .001
-    const dome = new T.IcosahedronGeometry(wide, 1)
-    dome.scale(deep / wide, .5 + r() * .5, .9 + r() * .6).translate(side * (face - deep), y, z + along)
+    const dome = new T.IcosahedronGeometry(wide, 1), knob = dome.attributes.position, phase = r() * 6
+    // Ragged cushions, never round beads: each point pushed in or out by where it sits.
+    for (let n = 0; n < knob.count; n++) {
+      const by = 1 + .42 * Math.sin((knob.getX(n) + knob.getY(n) * 1.7 + knob.getZ(n) * 2.3) / wide * 2.6 + phase)
+      knob.setXYZ(n, knob.getX(n) * by, knob.getY(n) * by, knob.getZ(n) * by)
+    }
+    dome.computeVertexNormals()
+    dome.scale(deep / wide * .7, .45 + r() * .45, .9 + r() * .8).translate(side * (face - deep), y, z + along)
     const tone = tips[Math.floor(r() * tips.length)]
     parts.push([dome, tone])
     for (let k = 0; k < shoots; k++) {
@@ -73,30 +79,59 @@ function moss(side: number, z: number, cushions: number, shoots: number) {
   return joined(parts)
 }
 
-// The broken end of the branch: a thick wall of cast iron, snapped unevenly, open into the dark.
-function brokenEnd(radius: number, long: number, r: () => number) {
-  const around = 28, bore = radius * .76, points: number[] = [], uvs: number[] = []
-  const rim = Array.from({ length: around }, (_, i) => long - r() * r() * .03 - .006 * (1 + Math.sin(i * .9)))
-  const at = (i: number, out: number, y: number) => {
+// Smooth lumpy noise through space, 0 to 1.
+function blotch(x: number, y: number, z: number) {
+  return .5 + (Math.sin(x * 1.7 + Math.sin(y * 1.3 + z)) + Math.sin(y * 2.1 + Math.sin(z * 1.9 + x))
+    + Math.sin(z * 1.5 + Math.sin(x * 2.3 + y))) / 6
+}
+
+// What is left of the branch, cast in one: the socket hub with its bead, the barrel snapped unevenly and the
+// bore open into the dark. Pitted, scaled with rust and crusted with lime underneath. Its axis is y, out of the wall.
+function casting(side: number, radius: number, long: number, r: () => number) {
+  const around = 72, bore = radius * .76
+  // One long tongue left standing, and small irregular bites between.
+  const rim = Array.from({ length: around }, (_, i) => {
     const a = i / around * Math.PI * 2
-    return [Math.cos(a) * out, y, Math.sin(a) * out]
+    return long - .011 * (1 + Math.sin(a + 2)) - .009 * blotch(Math.cos(a) * 190, Math.sin(a) * 190, 0) - r() * .0015
+  })
+  // Radius and distance out of the wall; null stands for the broken rim at that angle.
+  const rings: [number, number | null, number?][] = [[1.05, 0], [1.05, .012], [1.07, .019], [1.2, .022], [1.21, .028],
+    [1.2, .035], [1.2, .043], [1.31, .047], [1.32, .051], [1.3, .055], [1.03, .058], [1, .063], [1, .068],
+    [1, null, -.008], [1, null, -.003], [.95, null], [.82, null, -.001], [.76, null, -.007], [.76, .066], [.02, .064]]
+  const points: number[] = [], colours: number[] = [], index: number[] = []
+  const tone = new T.Color(), black = new T.Color('#1d1410'), brown = new T.Color('#4a2a18'), orange = new T.Color('#8c4a1e')
+  const lime = new T.Color('#8f8268'), dark = new T.Color('#060504')
+  // Each stretch of the profile is cut into short steps, so pits and stains stay round instead of running its length.
+  const steps = 6, fine: [number, number[], boolean][] = []
+  for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < (k === rings.length - 2 ? steps + 1 : steps); j++) {
+    const [w0, y0, b0 = 0] = rings[k], [w1, y1, b1 = 0] = rings[k + 1], t = j / steps
+    fine.push([T.MathUtils.lerp(w0, w1, t), rim.map(edge => T.MathUtils.lerp(y0 ?? edge + b0, y1 ?? edge + b1, t)), k >= rings.length - 4])
   }
-  for (let i = 0; i < around; i++) {
-    const j = (i + 1) % around, a = rim[i], b = rim[j]
-    // Outer skin, the snapped edge and the inside of the bore.
-    const faces = [
-      [at(i, radius, 0), at(i, radius, a), at(j, radius, b), at(j, radius, 0)],
-      [at(i, radius, a), at(i, bore, a - .002), at(j, bore, b - .002), at(j, radius, b)],
-      [at(i, bore, a - .002), at(i, bore, 0), at(j, bore, 0), at(j, bore, b - .002)],
-    ]
-    for (const [p, q, s, t] of faces) for (const [n, point] of [p, q, s, p, s, t].entries()) {
-      points.push(...point)
-      uvs.push((i + +[false, false, true, false, true, true][n]) / around * 3, point[1] * 12)
+  fine.forEach(([wide, along, deep]) => {
+    for (let i = 0; i < around; i++) {
+      const a = i / around * Math.PI * 2, y = along[i], fleck = r(), cos = Math.cos(a), sin = Math.sin(a)
+      const lump = blotch(cos * radius * 260, sin * radius * 260, y * 260) - .5
+      const inside = wide < .8, R = wide * radius + (inside ? 0 : lump * .0022 + (fleck - .5) * .0004)
+      points.push(cos * R, y, sin * R)
+      const under = Math.max(0, -side * Math.cos(a))
+      const patch = blotch(cos * radius * 95 + 9, sin * radius * 95, y * 95)
+      tone.copy(black).lerp(brown, T.MathUtils.smoothstep(patch, .34, .62))
+      tone.lerp(orange, T.MathUtils.clamp(T.MathUtils.smoothstep(blotch(cos * radius * 210, sin * radius * 210 + 4, y * 210), .56, .76)
+        + (fleck - .8) * 1.5 + under * .15, 0, 1))
+      // Where the water leaves, lime has crusted on the iron.
+      tone.lerp(lime, T.MathUtils.clamp(under ** 5 * (.35 + y / long * .6) + (fleck - .6) * under, 0, .85))
+      if (inside && deep) tone.lerp(dark, T.MathUtils.clamp((long - y) / .03, .5, 1))
+      colours.push(tone.r, tone.g, tone.b)
     }
+  })
+  for (let k = 0; k < fine.length - 1; k++) for (let i = 0; i < around; i++) {
+    const a = k * around + i, b = k * around + (i + 1) % around
+    index.push(a, a + around, b + around, a, b + around, b)
   }
   const made = new T.BufferGeometry()
   made.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  made.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  made.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
+  made.setIndex(index)
   made.computeVertexNormals()
   return made
 }
@@ -127,21 +162,22 @@ function makeGood(radius: number, r: () => number) {
   return made
 }
 
-// A lime icicle: knobbly, ringed, tapering to a wet rusty point.
+// A lime icicle: gritty, knuckled where it grew in fits, tapering to a wet rusty point.
 function drip(long: number, wide: number, r: () => number) {
-  const steps = 12
+  const steps = 18, around = 11
   const profile = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps
-    return new T.Vector2(i === steps ? 0 : wide * (1 - .7 * t) * (.88 + r() * .24), -long * t)
+    return new T.Vector2(i === steps ? 0 : wide * (1 - .72 * t ** .7) * (.8 + .22 * Math.sin(t * 23 + long * 900) + r() * .3), -long * t)
   }).reverse()
-  const made = new T.LatheGeometry(profile, 9)
+  const made = new T.LatheGeometry(profile, around)
   const at = made.attributes.position, colours: number[] = []
-  const pale = new T.Color('#a49b80'), stained = new T.Color('#6e4a28'), tone = new T.Color()
+  const pale = new T.Color('#877c62'), stained = new T.Color('#4d2d17'), grimy = new T.Color('#4f4938'), tone = new T.Color()
   for (let i = 0; i < at.count; i++) {
-    const t = -at.getY(i) / long
-    // It grew crooked as the water found new sides.
-    at.setX(i, at.getX(i) + Math.sin(t * 5) * wide * .35 * t)
-    tone.lerpColors(pale, stained, t * t)
+    const t = -at.getY(i) / long, turn = Math.floor(i / (steps + 1)) % around
+    // Ridged down its length, and grown crooked as the water found new sides.
+    const ridge = 1 + .22 * Math.sin(turn / around * Math.PI * 6 + t * 4)
+    at.setXYZ(i, at.getX(i) * ridge + Math.sin(t * 5) * wide * .45 * t, at.getY(i), at.getZ(i) * ridge)
+    tone.lerpColors(pale, grimy, .5 + .5 * Math.sin(t * 19 + turn * 1.9)).lerp(stained, t ** 3)
     colours.push(tone.r, tone.g, tone.b)
   }
   made.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
@@ -158,13 +194,13 @@ export function seep(scene: T.Scene, side: number, z: number) {
   skin.computeVertexNormals()
   // The salt blooms and rust hold a little light of their own, or the whole run is lost in the shade.
   const wet = new T.Mesh(skin, new T.MeshStandardMaterial({ map: sheet.map, roughnessMap: sheet.roughness, normalMap: sheet.normal,
-    transparent: true, depthWrite: false, roughness: 1, emissive: '#ffffff', emissiveMap: sheet.map, emissiveIntensity: .14 }))
+    transparent: true, depthWrite: false, roughness: 1, emissive: '#ffffff', emissiveMap: sheet.map, emissiveIntensity: .1 }))
   wet.position.set(side * 1.5, TOP / 2, z)
   wet.rotation.y = -side * Math.PI / 2
   add(wet)
 
   // The stub: a cast-iron branch sagging out of the wall, its socket cracked away to a jagged mouth.
-  const iron = aged('#5d4636'), radius = .033, long = .115, r = random(734)
+  const radius = .033, long = .115, r = random(734)
   const pipe = new T.Group()
   pipe.position.set(side * 1.5, STUB, z)
   // Local y runs out of the wall and a little down.
@@ -176,40 +212,30 @@ export function seep(scene: T.Scene, side: number, z: number) {
   // Stood a little out along the branch, so its tilted lower edge stays clear of the wall.
   collar.position.y = .016
   pipe.add(collar)
-  // What is left of the socket: a round hub with a bead at its mouth, short of the break.
-  rod(pipe, [0, .02, 0], [0, .05, 0], radius * 1.2, iron, 28)
-  rod(pipe, [0, .046, 0], [0, .056, 0], radius * 1.3, iron, 28)
-  const bored = iron.clone() as T.MeshStandardMaterial
-  bored.side = T.DoubleSide
-  pipe.add(new T.Mesh(brokenEnd(radius, long, r), bored))
-  // Black bore, set back inside the broken end.
-  rod(pipe, [0, .058, 0], [0, .06, 0], radius * .77, new T.MeshStandardMaterial({ color: '#0b0907', roughness: .35 }), 18)
-  // Scabs of rust lifting off the iron, thickest on its underside.
-  const scale = new T.MeshStandardMaterial({ color: '#6b3718', roughness: .9, flatShading: true })
-  for (let i = 0; i < 60; i++) {
-    const a = r() * 6.3, y = .06 + r() * .03, size = .0018 + r() ** 2 * .0038
-    const scab = new T.Mesh(new T.IcosahedronGeometry(size, 0), scale)
-    scab.position.set(Math.cos(a) * radius, y, Math.sin(a) * radius)
-    scab.rotation.y = -a
-    scab.scale.set(.35, 1 + r(), 1)
-    pipe.add(scab)
-  }
+  pipe.add(new T.Mesh(casting(side, radius, long, r),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: .2, emissive: '#120b07' })))
   shadeLift(pipe, .12)
 
   pipe.updateMatrixWorld(true)
-  const lime = new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, emissive: '#17140d' })
+  const lime = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: '#0e0c08' })
   // Lime icicles hang unevenly from the underside of the broken lip.
-  for (const [along, length, wide, across] of [[.092, .062, .0062, -.006], [.086, .026, .0048, .012], [.08, .014, .0052, -.017],
-    [.068, .034, .0038, .006], [.033, .017, .0058, -.012]]) {
+  for (const [along, length, wide, across] of [[.07, .046, .0055, -.006], [.064, .019, .0046, .011], [.052, .011, .005, -.018],
+    [.045, .024, .0036, .008], [.038, .013, .0055, -.012]]) {
     const under = pipe.localToWorld(new T.Vector3(0, along, 0))
     const nub = new T.Mesh(drip(length, wide, r), lime)
-    nub.position.set(under.x, under.y - radius * (along < .06 ? 1.2 : .94), z + across)
+    // Its root sits just inside the skin of the hub or barrel, round to one side by `across`.
+    const skin = radius * (along < .056 ? 1.2 : 1)
+    nub.position.set(under.x, under.y - Math.sqrt(skin * skin - across * across) + .0012, z + across)
     add(nub)
   }
 
   const fewer = lightGraphics ? .4 : 1
-  add(new T.Mesh(grains(sheet, side, z, Math.round(900 * fewer)),
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#3b382f' })))
+  // Skins of limewash still hanging by one edge round the patches they are leaving.
+  const lifted = flakes(sheet, lightGraphics ? 26 : 56)
+  add(new T.Mesh(flakeSkins(sheet, lifted, side, z, CLEAR),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: T.DoubleSide, emissive: '#100e09' })))
+  add(new T.Mesh(grains(sheet, side, z, Math.round(650 * fewer), lifted),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#242219' })))
   add(new T.Mesh(moss(side, z, Math.round(330 * fewer), lightGraphics ? 8 : 20),
     new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide, emissive: '#090d04' })))
 
