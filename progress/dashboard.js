@@ -140,8 +140,10 @@ function helperCard(helper) {
   // nothing for it.
   Object.assign($('helper-cancel'), { hidden: !doing, onclick: () => { if (confirm('Stop this task? The work done on it so far is thrown away, and no tokens are counted for it.')) change('cancel', {}) } })
   $('helper-mode').replaceChildren(
-    choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
-    choice('I pick the tasks', 'Does only the tasks on your list of picked tasks.', mode === 'manual', () => change('helper', { mode: 'manual' })))
+    choice('Automated', 'Let your helper pick tasks and work through the queue.', mode === 'auto',
+      () => change('helper', { mode: 'auto' })),
+    choice('Interactive', 'Pick what to improve, review drafts, and guide the next revision.', mode === 'manual',
+      () => change('helper', { mode: 'manual' })))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
