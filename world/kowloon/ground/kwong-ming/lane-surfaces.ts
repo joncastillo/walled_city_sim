@@ -517,6 +517,17 @@ function gateIronwork(o: T.Group) {
     box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
   }
   chainLock(o)
+  // Grit washed against the foot of the sill, each crumb resting on the floor.
+  const grit = ['#85795f', '#5c5344', '#9a917e'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, flatShading: true }))
+  const q = random(439)
+  for (let i = 0; i < 70; i++) {
+    const size = .0018 + q() * q() * .0055
+    const crumb = new T.Mesh(new T.DodecahedronGeometry(size, 0), grit[i % 3])
+    crumb.scale.set(1.3, .5, 1)
+    crumb.position.set(-.61 + q() * .37, size * .5, .115 + q() * q() * .07)
+    crumb.rotation.y = q() * 3
+    o.add(crumb)
+  }
   // Two flat saddles strap the hoses to the wall, each with a screw at either end.
   for (const [y, from, to, z] of [[1.55, .26, .66, .09], [.8, .17, .54, .14]]) {
     box(o, [(from + to) / 2, y, z], [to - from, .032, .012], iron)
@@ -548,10 +559,17 @@ function chainLock(o: T.Group) {
   }), true)
   const link = new T.TubeGeometry(oval, 20, .0031, 6, true)
   const lock: [number, number] = [-.408, 1.0]
+  // The staple plates have rusted browner than the chain; their screw heads are rubbed.
+  const rusted = new T.MeshStandardMaterial({ color: '#94735c', map, bumpMap: map, bumpScale: 1.5, roughness: .62, metalness: .45 })
   for (const end of [-.558, -.258]) {
     // The staple: a screwed plate on the fold with a bent loop standing from it.
-    box(o, [end, 1.13, .089], [.026, .046, .004], iron)
-    for (const dy of [-.017, .017]) rod(o, [end, 1.13 + dy, .091], [end, 1.13 + dy, .0935], .0042, iron, 8)
+    const plate = new T.Mesh(new RoundedBoxGeometry(.028, .048, .004, 2, .0018), rusted)
+    plate.position.set(end, 1.13, .089)
+    o.add(plate)
+    for (const dy of [-.017, .017]) {
+      rod(o, [end, 1.13 + dy, .091], [end, 1.13 + dy, .0933], .0046, zinc, 10)
+      box(o, [end, 1.13 + dy, .0936], [.0064, .0012, .0006], '#1a130e')
+    }
     const staple = new T.Mesh(new T.TorusGeometry(.011, .0032, 8, 16, Math.PI), iron)
     staple.rotation.set(0, -Math.PI / 2, -Math.PI / 2)
     staple.position.set(end, 1.13, .091)
