@@ -33,10 +33,10 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	// Bright for a moon: it stands for the glow of the city around the walls, which keeps the night from going black.
-	float MoonStrength = .75f;
+	float MoonStrength = .60f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float NightSkyStrength = .7f;
+	float NightSkyStrength = .56f;
 
 	// Candela in Unreal for one candela in the web game.
 	UPROPERTY(EditAnywhere, Category = "Sky")
@@ -44,7 +44,7 @@ public:
 
 	// The same for the lamps of rooms and stairs, whose light in the web game is mostly painted on the walls.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float RoomGain = 8.f;
+	float RoomGain = 12.f;
 
 	// Stops of brightness added to what the camera chooses by itself. -Exposure=STOPS on the command line overrides both.
 	UPROPERTY(EditAnywhere, Category = "Sky")
