@@ -132,7 +132,7 @@ export function redSign(): Shop {
   }
 
   // Door post with the shop name cut into black lacquer.
-  tag(place(g, namePost(), 1.13, 0, 0), 'lane-heung-chai-post')
+  tag(place(g, namePost(), 1.124, 0, 0), 'lane-heung-chai-post')
   said('lane-heung-chai-wall')
   // The store: white shelving lit by a tube, glass counters and hanging snacks.
   const storeFrom = g.children.length
