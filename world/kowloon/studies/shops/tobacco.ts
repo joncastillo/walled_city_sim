@@ -4,7 +4,8 @@ import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, bend, drum, type Shop } from './kit'
 import { floorContact } from './contact'
-import { wares, tinStack, cartons, bottle, board, snackStrip } from './wares'
+import { wares, tinStack, cartons, bottle, snackStrip } from './wares'
+import { goods, bottled, cans, packs, flatTins, teaTin, papers, overstock, oddments } from './tobacco-goods'
 import { preserveJar } from '../../../../components/props/preserve-jar'
 import { preserve, type Preserve } from '../../../../components/props/preserve-jar/contents'
 import { art, artMaterial } from './art'
@@ -17,7 +18,7 @@ import { glossy } from '../../../../materials/shop-reflection'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
 import { backWall, sideWalls } from './tobacco-walls'
-import { priceSlips, shelving } from './tobacco-shelving'
+import { priceSlips, shelving, enamelled } from './tobacco-shelving'
 import { cigarettes } from './tobacco-cigarettes'
 import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
@@ -128,49 +129,48 @@ export function tobacco(): Shop {
 
   // Stock is laid out straight, then wrapped round the curve.
   const s = new T.Group(), shelf = back + .12, z = shelf + .03
-  for (const x of [-.56, -.14, .17, .62]) box(s, [x, 1.3, back + .016], [.022, 1.25, .012], '#c8c0ac')
+  const upright = enamelled()
+  for (const x of [-.56, -.14, .17, .62]) box(s, [x, 1.48, back + .016], [.022, 1.6, .012], upright)
   const plank = shelving()
   const ledge = (y: number) => plank(s, -.635, .655, y, shelf, .22, back + .02)
-  for (const y of [.34, .66, 1.07, 1.33, 1.6, 1.79]) ledge(y)
+  for (const y of [.34, .66, 1.07, 1.33, 1.6, 1.79, 2.11]) ledge(y)
   // Top shelf: pink packs, Laurier pads and heart-printed paper rolls.
-  cartons(s, wares.pink, -.64, 1.79, z, 1, 2, [.165, .056, .13], 2)
-  cartons(s, wares.pink, -.43, 1.79, z, 1, 1, [.15, .05, .12], 3)
-  cartons(s, wares.green, -.25, 1.79, z, 2, 2, [.11, .058, .13], 4)
-  cartons(s, wares.laurier, 0, 1.79, z, 2, 3, [.11, .062, .13], 5)
+  packs(s, goods.tissue, -.64, 1.79, z, 1, 2, [.165, .056, .13], 2)
+  packs(s, goods.tissue, -.43, 1.79, z, 1, 1, [.15, .05, .12], 3)
+  packs(s, goods.soap, -.25, 1.79, z, 2, 2, [.11, .058, .13], 4)
+  packs(s, wares.laurier, 0, 1.79, z, 2, 3, [.11, .062, .13], 5)
   const rolls = ['#f0b4c0', '#f4dfae', '#aad4bc', '#e8b0cc'].map(tone => artMaterial('roll-hearts', 2, tone)), cap = glossy({ color: '#e8dcc4' }, .1)
   for (const [i, [x, y]] of ([[.27, 0], [.36, 0], [.45, 0], [.54, 0], [.62, 0], [.3, 1], [.39, 1], [.48, 1], [.57, 1], [.36, 2], [.52, 2]] as const).entries())
     drum(s, x, 1.79 + y * .09, z, .044, .088, rolls[(i + y) % 4], cap, i * 1.3)
   // Second shelf.
-  tinStack(s, wares.maling, -.64, 1.6, z, 3, 3, .027, .044, 6)
-  tinStack(s, wares.milk, -.46, 1.6, z, 1, 1, .03, .05, 7)
-  for (let i = 0; i < 4; i++) bottle(s, -.34 + i * .045, 1.6, z, .14, '#160d06', wares.sauce, '#8d8a80')
-  tinStack(s, wares.ovaltine, -.08, 1.6, z, 2, 2, .048, .066, 8)
-  tinStack(s, wares.fruit, .27, 1.6, z, 3, 1, .034, .07, 9)
-  box(s, [.54, 1.636, z], [.13, .072, .1], '#2f5a3c')
+  cans(s, wares.maling, -.64, 1.6, z, 3, 3, .027, .044, 6)
+  cans(s, goods.milk, -.46, 1.6, z, 1, 1, .03, .05, 7)
+  for (let i = 0; i < 4; i++) bottle(s, -.355 + i * .068, 1.6, z, .14, '#160d06', bottled(goods.soy), '#8d8a80')
+  cans(s, wares.ovaltine, -.08, 1.6, z, 2, 2, .048, .066, 8)
+  cans(s, wares.fruit, .27, 1.6, z, 3, 1, .034, .07, 9)
+  teaTin(s, .565, 1.6, z)
   // Third shelf: yellow fish tins, red stacks, Ma Ling and papers.
-  tinStack(s, wares.fish, -.65, 1.33, z, 3, 5, .035, .04, 10)
-  tinStack(s, wares.sardine, -.4, 1.33, z, 1, 2, .03, .05, 11)
-  tinStack(s, wares.sardine, -.33, 1.33, z + .01, 2, 4, .03, .042, 12)
-  tinStack(s, wares.maling, -.19, 1.33, z, 5, 3, .033, .06, 13)
-  tinStack(s, wares.fish, .2, 1.33, z, 2, 3, .03, .04, 14)
-  for (let i = 0; i < 9; i++) {
-    const paper = box(s, [.36 + (i % 4) * .065, 1.34 + i * .007, z + (i % 3) * .02], [.12, .01, .1], ['#cfc4a4', '#b9a47c', '#8f8470', '#c2b79c'][i % 4])
-    paper.rotation.set(0, i * .7, (i % 3 - 1) * .12)
-  }
+  cans(s, wares.fish, -.65, 1.33, z, 3, 5, .035, .04, 10)
+  cans(s, wares.sardine, -.4, 1.33, z, 1, 2, .03, .05, 11)
+  cans(s, wares.sardine, -.33, 1.33, z + .01, 2, 4, .03, .042, 12)
+  cans(s, wares.maling, -.19, 1.33, z, 5, 3, .033, .06, 13)
+  cans(s, wares.fish, .2, 1.33, z, 2, 3, .03, .04, 14)
+  papers(s, .48, 1.33, z, 10, 61)
   // Fourth shelf, with the Knorr Swiss boxes at the right.
-  tinStack(s, wares.milk, -.4, 1.07, z, 3, 5, .034, .034, 15)
-  tinStack(s, wares.milk, -.17, 1.07, z, 4, 3, .036, .038, 16)
-  tinStack(s, wares.fish, .14, 1.07, z, 2, 2, .034, .04, 17)
-  for (let i = 0; i < 4; i++) box(s, [.3, 1.09 + i * .04, z], [.11, .037, .1], glossy({ color: '#8d8c84' }, .4))
-  tinStack(s, wares.sardine, .37, 1.07, z, 3, 2, .033, .045, 18)
-  cartons(s, wares.knorr, .57, 1.07, z + .02, 1, 3, [.14, .042, .09], 19)
-  for (const [i, y] of [.34, .66].entries()) cartons(s, i ? wares.soap : wares.snack, -.6, y, z, 7, 2, [.15, .09, .13], 20 + i)
+  cans(s, goods.milk, -.4, 1.07, z, 3, 5, .034, .034, 15)
+  cans(s, goods.milk, -.17, 1.07, z, 4, 3, .036, .038, 16)
+  cans(s, wares.fish, .14, 1.07, z, 2, 2, .034, .04, 17)
+  flatTins(s, .345, 1.07, z, 4, 62)
+  cans(s, wares.sardine, .41, 1.07, z, 2, 2, .033, .045, 18)
+  packs(s, wares.knorr, .56, 1.07, z + .02, 1, 3, [.09, .042, .09], 19)
+  for (const [i, y] of [.34, .66].entries()) packs(s, i ? goods.laundry : goods.crackers, -.6, y, z, 7, 2, [.15, .09, .13], 20 + i)
   // Loose stock that fills the gaps between stacks.
-  const r = random(404), loose = [wares.sardine, wares.fish, wares.maling, wares.milk, wares.fruit]
+  const r = random(404), loose = [wares.sardine, wares.fish, wares.maling, goods.milk, wares.fruit]
   for (const [row, y] of [1.07, 1.33, 1.6].entries()) for (let i = 0; i < 24; i++) {
-    const x = -.6 + i * .05 + r() * .02
-    tinStack(s, loose[(i + row * 2) % loose.length], x, y, shelf - .05, 1, 1 + Math.floor(r() * 3), .024, .044, row * 31 + i)
+    const x = -.6 + i * .05 + r() * .0012
+    cans(s, loose[(i + row * 2) % loose.length], x, y, shelf - .05, 1, 1 + Math.floor(r() * 3), .0226, .044, row * 31 + i)
   }
+  overstock(s, -.62, .63, 2.11, shelf, [-.1, .14], 63)
   // Curling price slips tucked under the shelf lips.
   const slips = priceSlips(), tickets = random(909)
   for (const [row, y] of [1.07, 1.33, 1.6].entries()) for (let i = 0; i < 6; i++) {
@@ -182,15 +182,18 @@ export function tobacco(): Shop {
   // Tall dark wooden case at the right.
   const caseZ = back + .34
   for (const x of [.67, 1.14]) box(g, [x, .95, caseZ], [.03, 1.9, .24], wood)
-  box(g, [.905, .95, back + .225], [.44, 1.9, .01], '#3b2a1c')
-  for (const y of [.55, .9, 1.02, 1.18, 1.33, 1.48, 1.64, 1.87]) board(g, .685, 1.125, y, caseZ, .23, '#4a3424')
-  for (let i = 0; i < 5; i++) bottle(g, .94 + i * .04, 1.64, caseZ + .03, .1, '#2e1c10', wares.sauce, '#c6a53c')
-  cartons(g, wares.gum, .7, 1.64, caseZ + .03, 2, 1, [.08, .1, .1], 30)
-  cartons(g, wares.candy, .72, 1.48, caseZ + .02, 3, 1, [.1, .05, .12], 31)
-  cartons(g, wares.green, .7, 1.33, caseZ + .02, 4, 2, [.06, .03, .1], 32)
-  cartons(g, wares.pink, .9, 1.18, caseZ + .02, 2, 2, [.09, .035, .1], 33)
-  cartons(g, wares.soap, .7, 1.02, caseZ + .02, 3, 2, [.11, .045, .1], 34)
-  for (let i = 0; i < 6; i++) bottle(g, .72 + i * .05, .9, caseZ + .03, .1, '#c9c4b0', wares.milk, '#b3281c')
+  box(g, [.905, .95, back + .225], [.44, 1.9, .01], reclaimed(3))
+  for (const y of [.55, .9, 1.02, 1.18, 1.33, 1.48, 1.64, 1.87]) box(g, [.905, y - .012, caseZ], [.44, .024, .23], wood)
+  for (let i = 0; i < 3; i++) bottle(g, .95 + i * .068, 1.64, caseZ + .03, .1, '#2e1c10', bottled(goods.soy), '#c6a53c')
+  packs(g, wares.gum, .7, 1.64, caseZ + .03, 2, 1, [.08, .1, .1], 30)
+  packs(g, goods.sweets, .72, 1.48, caseZ + .02, 3, 1, [.1, .05, .12], 31)
+  packs(g, goods.soap, .7, 1.33, caseZ + .02, 4, 2, [.06, .03, .1], 32)
+  packs(g, goods.tissue, .9, 1.18, caseZ + .02, 2, 2, [.09, .035, .1], 33)
+  packs(g, goods.laundry, .7, 1.02, caseZ + .02, 3, 2, [.11, .045, .1], 34)
+  for (let i = 0; i < 6; i++) bottle(g, .72 + i * .068, .9, caseZ + .03, .09, '#c9c4b0', bottled(goods.vinegar), '#b3281c')
+  // The bottom board has only bundles; higher up, odds are pushed behind the stock.
+  oddments(g, .695, 1.115, .55, caseZ + .02, .13, 71)
+  for (const [i, y] of [.9, 1.02, 1.18, 1.33, 1.48, 1.64].entries()) oddments(g, .695, 1.115, y, caseZ - .075, .05, 72 + i)
   // Butter cookie tin and a garden sprayer on top.
   drum(g, .77, 1.87, caseZ + .02, .11, .09, artMaterial('butter-cookies', 2), glossy({ color: '#1d2f66' }, .25))
   const green = glossy({ color: '#5fa23c' }, .2)
@@ -238,20 +241,14 @@ export function tobacco(): Shop {
     rod(g, [x, .772 + (inside ? i * .0012 : 0), z], [x, .775 + (inside ? i * .0012 : 0), z], .011 + (i % 3) * .002, new T.MeshStandardMaterial({ color: i % 3 ? '#b89848' : '#b8b8b0', metalness: .85, roughness: .32 }), 14)
   }
   said('lane-tobacco-counter')
-  // Folded sacking and string bundles stacked on a crate under the shelves.
-  box(g, [.43, .42, -1.32], [.44, .84, .22], wood)
+  // Folded sacking and string bundles stacked on a crate under the shelves, clear of the curved boards.
+  box(g, [.43, .42, -1.18], [.44, .84, .22], wood)
   for (let i = 0; i < 7; i++) {
-    const fold = box(g, [.3 + (i % 3) * .13, .86 + i * .028, -1.3 - (i % 2) * .05], [.24 - (i % 3) * .04, .03, .16], ['#8a8676', '#5c6a80', '#b0a890', '#6a4a3a'][i % 4])
-    fold.rotation.y = (i % 3 - 1) * .22
-  }
-  // Loose ends in the tall case: rags, coils and leaning cards.
-  for (let i = 0; i < 38; i++) {
-    const q = random(i + 71), y = [.55, .9, 1.02, 1.18, 1.33, 1.48, 1.64][i % 7]
-    const bit = box(g, [.72 + q() * .36, y + .02 + q() * .03, caseZ + q() * .06], [.02 + q() * .07, .012 + q() * .05, .03], ['#6a6254', '#8a3a28', '#b4a888', '#2e3c4a', '#7a5a30'][i % 5])
-    bit.rotation.z = (q() - .5) * .7
+    const fold = box(g, [.32 + (i % 3) * .06, .856 + i * .031, -1.17 - (i % 2) * .02], [.2 - (i % 3) * .03, .03, .15], ['#8a8676', '#5c6a80', '#b0a890', '#6a4a3a'][i % 4])
+    fold.rotation.y = (i % 3 - 1) * .14
   }
   // Pale slotted uprights, a red charm, papers stuck up, striped cloth and jar labels.
-  for (const x of [-.12, .16]) for (let y = .72; y < 1.72; y += .045) box(g, [x, y, back + .024], [.014, .022, .004], '#cfcabc')
+  for (const x of [-.12, .16]) for (let y = .72; y < 1.72; y += .045) box(g, [x, y, back + .024], [.014, .022, .004], upright)
   rod(g, [.02, 2.45, -1.45], [.02, 2.24, -1.45], .002, '#8a1c14', 3)
   place(g, new T.Mesh(new T.ConeGeometry(.035, .09, 10), glossy({ color: '#b86a1c' }, .25)), .02, 2.2, -1.45).rotation.z = Math.PI
   for (let i = 0; i < 9; i++) {
@@ -307,12 +304,6 @@ export function tobacco(): Shop {
   // The small case stands on an upturned crate behind the counter.
   box(g, [-.02, .43, -1.15], [.19, .86, .18], wood)
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
-  // What ends up on top of a shop's shelves: dark boxes, rags and coils.
-  for (let i = 0; i < 46; i++) {
-    const q = random(i + 1301), x = -.55 + q() * 1.15, y = 1.86 + (x > .66 ? .04 : 0) + q() * .03
-    const thing = box(g, [x, y + .02 + q() * .04, -1.5 - q() * .12], [.04 + q() * .1, .025 + q() * .09, .06 + q() * .08], ['#2c241c', '#4a3a2a', '#1c1a18', '#6a5a44', '#54331f'][i % 5])
-    thing.rotation.set((q() - .5) * .2, q() * 1.5, (q() - .5) * .25)
-  }
   // Small goods crowding the counter's back edge and the freezer's far side.
   for (let i = 0; i < 34; i++) {
     const q = random(i + 1501), x = -.14 + q() * .5, z = -.82 - q() * .1
@@ -320,8 +311,8 @@ export function tobacco(): Shop {
     else box(g, [x, .79, z], [.05 + q() * .05, .03 + q() * .05, .04], ['#b8a878', '#8a3426', '#d8d0bc'][i % 3]).rotation.y = q()
   }
   // Loose flex.
-  wire(g, [[.62, 1.07, -1.3], [.5, .9, -1.28], [.68, .78, -1.2]], .004, '#c8c2ae')
-  wire(g, [[-.64, 2.3, -1.5], [-.5, 2.0, -1.4], [-.66, 1.8, -1.4]], .004, '#1d1a15')
+  wire(g, [[.62, 1.07, -1.36], [.6, .95, -1.34], [.7, .78, -1.31]], .004, '#c8c2ae')
+  wire(g, [[-.7, 2.42, -1.27], [-.66, 2.0, -1.24], [-.69, 1.8, -1.26]], .004, '#1d1a15')
   tube(g, -.1, 2.2, -.75, .8, 1.1, '#ffd29a')
   for (const x of [-.4, .2]) rod(g, [x, 2.2, -.75], [x, 2.45, -.75], .006, '#26201a', 5)
   light(g, [.7, 1.5, .1], '#ff8a32', 1.9, 3)
