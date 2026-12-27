@@ -167,8 +167,7 @@ function doorColumn(o: T.Group) {
 function casement(o: T.Group) {
   // The studied steel casement (P13): the lowest light runs wide under a leaf swung out into the lane.
   const set = new T.Group()
-  // Its left side laps over the doorway recess to the south, so that jamb is bedded only above the door head.
-  frostedCasement(set, { height: 1.42, leftWallFrom: .93 })
+  frostedCasement(set, { height: 1.42 })
   set.position.set(.14, -.68, .024)
   set.scale.z = .6
   o.add(set)
