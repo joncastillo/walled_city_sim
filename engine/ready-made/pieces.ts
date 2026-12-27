@@ -7,7 +7,7 @@ import { samePictures } from './pictures'
 import type { Stand } from './spots'
 import { divide } from './divide'
 import { bytesOf, partsOf, type Part } from './parts'
-import { lookAround } from './sight'
+import { lookAround, type Sight } from './sight'
 import type { Still } from './still'
 import { roughOf, writeBoxes } from './rough'
 import { nearest, trimmer, type Trimmed } from './trim'
@@ -15,7 +15,7 @@ import { nearest, trimmer, type Trimmed } from './trim'
 // Cuts still shapes into pieces of the world by where they are seen from, and merges each piece as far as it goes.
 export type Piece = { root: T.Group, box: T.Box3, seen: number[], boxes: Int16Array }
 
-export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: string) => void) {
+export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: string) => void, compact = true) {
   const pictures = await samePictures(new Set(stills.map(still => still.material))), share = finishSharer()
   const odd = new Map<string, number>()
   const parts = stills.filter(({ material, shape }) => {
@@ -25,16 +25,19 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
     return false
   }).flatMap(partsOf)
   said?.(parts.length + ' parts')
-  const sight = await lookAround(parts, spots, said), groups = divide(sight, spots.length)
+  const sight = await lookAround(parts, spots, said)
+  const unseen = parts.filter((_, i) => !sight.seen[i].length)
+  if (!compact) placeUnseen(sight, spots)
+  const groups = divide(sight, spots.length)
   // Where not everything fits, the pieces that fill the most of the picture for their size come first.
   const sum = (group: number[], of: (i: number) => number) => group.reduce((all, i) => all + of(i), 0)
   const worth = new Map(groups.map(group => [group, sum(group, i => sight.share[i]) / sum(group, i => bytesOf(parts[i]))]))
   groups.sort((a, b) => worth.get(b)! - worth.get(a)!)
   said?.(groups.length + ' pieces')
   const weigh = (list: Part[]) => Math.round(list.reduce((sum, part) => sum + bytesOf(part), 0) / 2 ** 20)
-  const away = nearest(sight, spots), trim = await trimmer(), triangles = { before: 0, after: 0 }
-  const found = { spots: spots.length, parts: parts.length, unseen: sight.seen.filter(list => !list.length).length,
-    triangles, mb: weigh(parts), unseenMb: weigh(parts.filter((_, i) => !sight.seen[i].length)) }
+  const away = nearest(sight, spots), trim = await trimmer(compact ? undefined : true), triangles = { before: 0, after: 0 }
+  const found = { spots: spots.length, parts: parts.length, unseen: unseen.length,
+    triangles, mb: weigh(parts), unseenMb: weigh(unseen) }
   function* pieces(): Generator<Piece> {
     for (const group of groups) {
       const all = new Set<number>()
@@ -45,13 +48,28 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
         triangles.before += list[i].faces.length
         triangles.after += ends.at(-1) ?? 0
       }
-      yield { ...merged(list, shapes, share), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
+      yield { ...merged(list, shapes, share, compact), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
     }
   }
   return { pieces, pictures, odd, found }
 }
 
-function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material) => Shared) {
+// Keep details the sampled camera positions missed. The closest route position will ask for them.
+function placeUnseen({ parts, seen, words }: Sight, spots: Stand[]) {
+  if (!spots.length) return
+  for (const [index, { middle }] of parts.entries()) {
+    if (seen[index].length) continue
+    let nearest = 0, least = Infinity
+    for (const [i, at] of spots.entries()) {
+      const distance = (at.x - middle.x) ** 2 + (at.y + 1.5 - middle.y) ** 2 + (at.z - middle.z) ** 2
+      if (distance < least) { nearest = i; least = distance }
+    }
+    const bits = seen[index] = new Uint32Array(words)
+    bits[nearest >> 5] |= 1 << (nearest & 31)
+  }
+}
+
+function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material) => Shared, compact: boolean) {
   type Bucket = Shared & { shapes: T.BufferGeometry[], colours: (T.Color | undefined)[], parts: Part[], ends: number[][] }
   const buckets = new Map<string, Bucket>(), root = new T.Group(), box = new T.Box3()
   for (const [i, part] of parts.entries()) {
@@ -83,10 +101,10 @@ function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material)
     mesh.geometry.computeBoundingBox()
     box.union(mesh.geometry.boundingBox!)
     root.add(mesh)
-    packBatchPositions(mesh)
+    if (compact) packBatchPositions(mesh)
     mesh.matrixAutoUpdate = false
   }
-  releaseGeometry(root, true, true)
+  if (compact) releaseGeometry(root, true, true)
   return { root, box }
 }
 

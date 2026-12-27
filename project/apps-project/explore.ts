@@ -9,7 +9,7 @@ import { areasAhead, planAreas, weigh } from '../../engine/areas'
 import { learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
-import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers } from '../../engine/quality'
+import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers, tier } from '../../engine/quality'
 import { reachable } from '../../engine/ready-made/spots'
 import { neverMoves, readyWorld, type ReadyArea } from '../../engine/ready-made'
 import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
@@ -103,8 +103,11 @@ export async function explore(
   const drive = traffic(scene, low)
   hangTowels(scene)
   // A phone takes the street from the files that the release made ahead. ?ready=off builds it there, to compare.
-  const ready = lightGraphics && !making && !params.has('studyCapture') && !['ready', 'areas'].some(name => params.has(name)) ?
-    await readyWorld() : null
+  const desktopReady = tier !== 'low' && params.get('ready') === 'on'
+  const useReady = !making && !params.has('studyCapture') && !params.has('areas') &&
+    (desktopReady || lightGraphics && (!params.has('ready') || params.get('ready') === 'on'))
+  const ready = useReady ? await readyWorld(tier) : null
+  if (useReady && desktopReady && !ready) throw Error('The prebuilt ' + tier + ' street is unavailable. Remove ready=on to build it in the browser.')
   const builtBefore = new Set(scene.children)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(group: string, loaders: (() => Promise<unknown>)[]) {
@@ -270,8 +273,8 @@ export async function explore(
     const roots = scene.children.filter(child => !builtBefore.has(child)), { make } = await import('../../engine/ready-made/make')
     const spots = reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight })
     const kept = keptWhole.flatMap(name => scene.getObjectByName(name) ?? [])
-    Object.assign(window, { kowloonMake: () =>
-      make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text)) })
+    Object.assign(window, { kowloonMake: (writeFile?: (name: string, file: Blob) => Promise<void>) =>
+      make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text), tier, writeFile) })
     return () => {}
   }
   loadStep('weather, people and the first view')

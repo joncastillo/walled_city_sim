@@ -40,7 +40,7 @@ export async function dropKept(addresses: Iterable<string>) {
 }
 
 // Files of an earlier release are of no more use.
-export async function keepOnly(addresses: Iterable<string>) {
+export async function keepOnly(addresses: Iterable<string>, owns: (address: string) => boolean) {
   const wanted = new Set(addresses), store = await open()
-  await dropKept((await store?.keys() ?? []).map(one => new URL(one.url).pathname).filter(one => !wanted.has(one)))
+  await dropKept((await store?.keys() ?? []).map(one => new URL(one.url).pathname).filter(one => owns(one) && !wanted.has(one)))
 }

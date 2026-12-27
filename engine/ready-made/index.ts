@@ -8,6 +8,7 @@ import { plainBlocks } from './blocks'
 import { simpleStreet } from './simple'
 import { forget, isWorn, unpack } from './unpack'
 import { unzipped } from './unzip'
+import type { Tier } from '../quality'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
 // holds about 3,000 MB, and an iPhone closes it near 1,600 (docs-project/architecture.md). Here it only loads the
@@ -17,7 +18,7 @@ export type Listed = { file: string, mb: number, box: number[], meshes: number, 
 // 'notes' is for the game itself, such as what the signs say.
 // 'spots' are places to stand, three numbers each, and 'seen' says from which of them a piece is in sight.
 export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[], blocks?: string,
-  walls: (string | number)[][] }
+  walls: (string | number)[][], tier?: Tier }
 export type ReadyArea = Area & { name: string } & ({ file: string } | { alive: Alive })
 
 const folder = '/ready/'
@@ -40,7 +41,8 @@ async function together(file: string): Promise<T.Group> {
   const data = coming.get(file)
   coming.delete(file)
   // One that cannot be read must not be kept, or it would fail on every visit.
-  return unpack(await data ?? await download(file)).catch(async error => {
+  const pictureLimit = file.startsWith('high-') ? Infinity : file.startsWith('mid-') ? 1024 : undefined
+  return unpack(await data ?? await download(file), pictureLimit).catch(async error => {
     await dropKept([address(file)]).catch(() => {})
     throw error
   })
@@ -89,18 +91,21 @@ export function neverMoves(root: T.Object3D) {
   root.traverse(one => { if (!one.matrixAutoUpdate) one.matrixWorldAutoUpdate = false })
 }
 
-export async function readyWorld() {
+export async function readyWorld(tier: Tier = 'low') {
   // A release without these files builds the street as before.
-  const answer = await fetch(folder + 'phone.json').catch(() => null)
+  const answer = await fetch(folder + (tier === 'low' ? 'phone' : tier) + '.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
-  const { notes, spots, lamps, kept, alive, pieces, walls, blocks }: World = await answer.json()
+  const world: World = await answer.json()
+  if ((world.tier ?? 'low') !== tier) return null
+  const { notes, spots, lamps, kept, alive, pieces, walls, blocks } = world
   // Every file there is, with the box around it where it has one place.
   const files = [...pieces.map(({ file, box }) => ({ address: address(file), box })),
     ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) }))]
-  void keepOnly(files.map(one => one.address)).catch(() => {})
+  const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.bin$')
+  void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
   const params = new URLSearchParams(location.search)
   // ?simple=off goes back to the boxes, to compare.
-  const simple = params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
+  const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
   const reach = Number(params.get('reach')) || Infinity, inView: ((at: Spot) => number)[] = []
   const areas = pieces.map(({ file, mb, seen, box }, i): ReadyArea => {

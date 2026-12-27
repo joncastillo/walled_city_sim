@@ -65,6 +65,18 @@ New
 things fade in once their shader is built, and what walls hide is not drawn.
 `?wait=off` draws everything at once and `?covered=draw` draws what is hidden, to compare.
 
+Desktop Mid and High can use their own prebuilt exports. After the web build, run
+`npm run ready -- --tier=mid` or `npm run ready -- --tier=high` from the checkout root.
+Both preserve mesh detail and write painted textures as PNG. Mid uses its usual
+texture tier and High keeps the encoded texture dimensions on load. The output
+uses separate manifests and content names, so the phone cache stays available.
+Open `/?engine=webgpu&textures=mid&ready=on` or
+`/?engine=webgpu&textures=high&ready=on` to test them. Add
+`--from=http://127.0.0.1:5424` to export from a local development server.
+Use the same ready option with WebGL to compare the two renderers. Check the
+character list and the export's omissions before treating the streamed world as
+a match for the original game.
+
 With the local Vite server running, use
 `node tools-project/compare-renderers.mjs http://127.0.0.1:5396` to record
 load time, frame times, material coverage and fixed views of the alley,

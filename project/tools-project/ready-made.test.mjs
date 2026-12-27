@@ -14,6 +14,23 @@ const { reachable } = await load('spots'), { pack } = await load('pack'), { forg
 const { leaveShaders, limitShaders } = await server.ssrLoadModule('../engine/old-shaders.ts')
 const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
+const { readyWorld } = await load('index')
+
+test('desktop tiers select their own finished street and reject a phone manifest', async t => {
+  const urls = []
+  const oldLocation = globalThis.location
+  globalThis.location = new URL('http://127.0.0.1/?simple=off')
+  t.after(() => { globalThis.location = oldLocation })
+  t.mock.method(globalThis, 'fetch', async address => {
+    urls.push(address)
+    const tier = address === '/ready/mid.json' ? 'mid' : undefined
+    return Response.json({ tier, notes: {}, spots: [], lamps: 'lamps', kept: 'kept', alive: [], pieces: [], walls: [] })
+  })
+  assert.ok(await readyWorld('low'))
+  assert.ok(await readyWorld('mid'))
+  assert.equal(await readyWorld('high'), null)
+  assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
+})
 
 test('a wall is cut into parts that hold every triangle once', () => {
   const wall = new T.Mesh(new T.PlaneGeometry(10, 3, 40, 12), new T.MeshStandardMaterial())
@@ -38,6 +55,13 @@ test('detail too fine to see goes, and the outline, the names and the picture on
   assert.deepEqual(shape.boundingBox.getSize(new T.Vector3()).toArray(), [1, 1, 0])
   const { position, uv } = shape.attributes
   for (let i = 0; i < position.count; i++) assert.ok(Math.abs(position.getX(i) + .5 - uv.getX(i)) < 1e-6)
+})
+
+test('a desktop export retains even small triangles in a distant part', async () => {
+  const keep = await trimmer(true)
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1, 40, 40), new T.MeshStandardMaterial())
+  const [part] = partsOf([...stillsOf(mesh, () => {})][0])
+  assert.equal(keep(part, 50).shape.index.count, part.faces.length * 3)
 })
 
 test('a surface without a picture, shading or a proper place for them is trimmed too', async () => {

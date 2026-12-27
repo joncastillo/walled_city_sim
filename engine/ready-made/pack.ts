@@ -17,7 +17,7 @@ const notTexture = new Set(['uuid', 'name', 'version', '_listeners', 'source', '
   // A picture of plain numbers may have become a picture file, which is sent another way.
   'isDataTexture', 'unpackAlignment'])
 
-export async function pack(root: T.Object3D, quality = .92): Promise<Packed> {
+export async function pack(root: T.Object3D, quality: number | 'lossless' = .92): Promise<Packed> {
   const contents: Contents = { shapes: [], pictures: [], textures: [], shaders: [], finishes: [], nodes: [] }
   const left = new Map<T.Object3D, string>(), notes = new Set<string>()
   const parts: (Uint8Array<ArrayBuffer> | Blob)[] = []

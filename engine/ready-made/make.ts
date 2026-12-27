@@ -8,12 +8,13 @@ import { weigh } from '../areas'
 import { far, type Contents } from './format'
 import { takeAlive } from './alive'
 import type { Listed, World } from './index'
+import type { Tier } from '../quality'
 
 // Writes all that was built into files: lamps and still things. tools-project/make-ready.mjs opens the finished game
 // with ?make, calls this and saves the files beside the game. 'kept' stay whole and keep their names, as the game moves
 // them by itself.
 export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, spots: Stand[], kept: T.Object3D[],
-  said?: (text: string) => void) {
+  said?: (text: string) => void, tier: Tier = 'low', writeFile?: (name: string, file: Blob) => Promise<void>) {
   const alive = takeAlive(weigh), whole = new T.Group()
   for (const one of kept) whole.attach(one)
   const lamps = new T.Group(), left = new Map<string, number>(), lost = new Set<string>()
@@ -23,21 +24,24 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
     else missed(one.type)
   })])
   const heavy = weights(stills)
-  const { pieces, pictures, odd, found } = await piecesOf(stills, spots, said)
+  const phone = tier === 'low', pictureLimit = phone ? far : tier === 'mid' ? 1024 : Infinity
+  const { pieces, pictures, odd, found } = await piecesOf(stills, spots, said, phone)
   for (const [type, count] of odd) left.set(type, count)
 
   const files = new Map<string, Blob>()
   async function save(file: Blob) {
     const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
-    const name = Array.from(sum.subarray(0, 8), one => one.toString(16).padStart(2, '0')).join('')
-    files.set(name, file)
+    const hash = Array.from(sum.subarray(0, 8), one => one.toString(16).padStart(2, '0')).join('')
+    const name = phone ? hash : tier + '-' + hash
+    if (writeFile) await writeFile(name, file)
+    else files.set(name, file)
     return name
   }
   async function write(root: T.Object3D) {
-    const { file, contents, left: out, notes: said } = await pack(root)
+    const { file, contents, left: out, notes: said } = await pack(root, phone ? undefined : 'lossless')
     for (const why of out.values()) missed(why)
     for (const note of said) lost.add(note)
-    return { name: await save(file), mb: (file.size - spared(contents)) / 2 ** 20, meshes: contents.nodes.length - 1 }
+    return { name: await save(file), mb: (file.size - spared(contents, pictureLimit)) / 2 ** 20, meshes: contents.nodes.length - 1 }
   }
   const listed: Listed[] = [], rough: Int16Array[] = []
   for (const { root, box, seen, boxes } of pieces()) {
@@ -47,7 +51,7 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
       boxes: boxes.length / 8 })
   }
   const world: World = {
-    notes, spots: spots.flatMap(({ x, y, z }) => [x, y, z].map(round)),
+    tier, notes, spots: spots.flatMap(({ x, y, z }) => [x, y, z].map(round)),
     lamps: (await write(lamps)).name, kept: (await write(whole)).name, alive, pieces: listed,
     blocks: await save(new Blob(rough as BlobPart[])),
     walls: walls.map(({ axis, bounds, area }) => [axis, area, ...bounds.min.toArray(), ...bounds.max.toArray()]),
@@ -59,8 +63,8 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
   return { world, files, report }
 }
 // Bytes of the paintings that a phone mostly does not unpack, or they would take the room of things that it could show.
-const spared = ({ pictures }: Contents) => [...new Set(pictures)].reduce((sum, one) =>
-  'size' in one ? sum + one.bytes * (1 - Math.min(1, (far / Math.max(...one.size)) ** 2)) : sum, 0)
+const spared = ({ pictures }: Contents, limit: number) => [...new Set(pictures)].reduce((sum, one) =>
+  'size' in one ? sum + one.bytes * (1 - Math.min(1, (limit / Math.max(...one.size)) ** 2)) : sum, 0)
 
 // 1, 2, 3, 7 is kept as 1, 3, 7, 1: where a run starts and how long it is.
 function ranges(list: number[]) {

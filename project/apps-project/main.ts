@@ -190,11 +190,12 @@ export async function start() {
   mark('code')
   const query = new URLSearchParams(location.search)
   const mode = query.get('preview')
+  const desktopReady = tier !== 'low' && !mobile && query.get('ready') === 'on'
   if (wantsGpu) {
     // The street made ahead (textures=low), or all of it at High on a desktop.
-    if (mode || query.has('studyCapture') || !safe && (tier !== 'high' || mobile || loadMode !== 'full')) {
+    if (mode || query.has('studyCapture') || !safe && !desktopReady && (tier !== 'high' || mobile || loadMode !== 'full')) {
       ready()
-      throw Error('The WebGPU trial takes Low textures, or High with full loading on a desktop.')
+      throw Error('WebGPU uses Low, prebuilt Mid or High on a desktop, or High with full loading.')
     }
     try {
       native = await (await import('./native-renderer')).nativeRenderer(canvas, antialias)
@@ -297,6 +298,11 @@ export async function start() {
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
   native?.prepareWaterFilms(scene)
+  if (making && tier !== 'low') {
+    if (tier === 'mid') fitTextures(scene, 1024, false, paintLimit)
+    ready()
+    return
+  }
   // The plain boxes stay until what replaces them can be drawn.
   if (native) scene.userData.waits = native.arrivals.waits
   progress(80, 'Preparing street graphics...')
@@ -387,7 +393,7 @@ export async function start() {
   if (scene.userData.readyMade && hide !== 'on') useOcclusion(null)
   if (!mode) batchVisibility(scene, camera)
   // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
-  const streaming = !mode && loadMode !== 'full' && !query.has('studyCapture')
+  const streaming = !mode && !scene.userData.readyMade && loadMode !== 'full' && !query.has('studyCapture')
     ? (await import('../../engine/load-zones')).streamZones(scene, { mode: loadMode, canvas, keepTextures: tier === 'high', ...(await import('../world/kowloon/load-zones')).loadZones() })
     : null
   const walker = scene.userData.walker as T.Object3D | undefined, standing = new T.Vector3()

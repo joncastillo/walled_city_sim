@@ -27,15 +27,16 @@ export async function pictureName(source: T.Source) {
 
 // A picture as a small file, or nothing for one that a file cannot hold: other than four bytes a point, or see-through
 // numbers, which a canvas would change.
-export async function pressed(source: T.Source, quality: number) {
+export async function pressed(source: T.Source, quality: number | 'lossless') {
   const image = source.data as Image, { width, height } = image
-  if (!('data' in image && image.data)) return drawn(image).canvas.convertToBlob({ type: 'image/webp', quality })
+  const options = quality === 'lossless' ? { type: 'image/png' } : { type: 'image/webp', quality }
+  if (!('data' in image && image.data)) return drawn(image).canvas.convertToBlob(options)
   const { data } = image
   if (!(data instanceof Uint8Array || data instanceof Uint8ClampedArray) || data.length !== width * height * 4) return
   for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return
   const canvas = new OffscreenCanvas(width, height)
   canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0)
-  return canvas.convertToBlob({ type: 'image/webp', quality })
+  return canvas.convertToBlob(options)
 }
 
 // Does something for each of a list, several at a time: reading points back mostly waits.
