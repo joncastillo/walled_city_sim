@@ -14,10 +14,10 @@ import { underCover } from '../world/kowloon/ground/kwong-ming/tunnel-plan'
 import { wind } from '../../engine/cloth'
 import { windblown } from '../components/weather/windblown'
 
-export function weather(scene: T.Scene, low: boolean) {
+export function weather(scene: T.Scene, low: boolean, blackHorizon = false) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
   const pavement = scene.getObjectByName('pavement-reflection')
-  const exterior = daylight(scene, low)
+  const exterior = daylight(scene, low, blackHorizon)
   const lamps = lampSwitch(scene)
   const select = document.querySelector<HTMLSelectElement>('#weather')!
   const clock=document.querySelector<HTMLSelectElement>('#time')!
@@ -77,6 +77,7 @@ export function weather(scene: T.Scene, low: boolean) {
       fog.density += out * (night ? .085 : .07)
       fog.color.lerp(squall.set(night ? '#1c2530' : '#838d92'), Math.min(1, out * 1.4))
     }
+    if (night && blackHorizon) fog.color.setHex(0)
     wind.force = storm ? k : 0
     scraps(time, pos, pos.y, out)
     veil.style.opacity = String(Math.min(1, out * 1.15))

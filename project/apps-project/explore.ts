@@ -279,7 +279,7 @@ export async function explore(
     return () => {}
   }
   loadStep('weather, people and the first view')
-  const updateWeather = weather(scene, low)
+  const updateWeather = weather(scene, low, !!ready && desktopReady)
   const updateLeaks = leaks(scene)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
