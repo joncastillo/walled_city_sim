@@ -4,6 +4,13 @@ This project recreates a small part of Kowloon Walled City as it was in 1989.
 As you explore, Mei, a fictional girl growing up there, explains the places
 you visit and shares stories about everyday life and culture in Hong Kong.
 
+Three projects inspired this work. Folding@home inspired the distributed
+workflow, and the *Sutro Baths* AI video by Astra and Norio's *K&#333;enji Station*,
+made with Astra, inspired the reconstruction. The codebase is designed to
+scale in the Folding@home style. A shared task queue lets many contributors
+work in parallel to add new artefacts or refine existing ones.
+[How to contribute](docs-project/contributors.md)
+
 - [Explore Kowloon with Mei (third person)](https://kowloon.joncastillo.dev/?camera=third)
 - [Explore Kowloon as Mei (first person)](https://kowloon.joncastillo.dev/?camera=first)
 
