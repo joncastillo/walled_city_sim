@@ -581,6 +581,10 @@ reports it.
 - "Safer memory use" in the menu, or `?memory=safer`, keeps half of `readyRoom`
   and learns nothing from that visit. It applies at once. "Auto memory use" goes
   back to what the phone had learned.
+- An iPhone seems to count whatever the page has touched, also what it gave back.
+  In the simulator `footprint` shows both; on 2026-12-27 they added up to what
+  the phone reported (about 1,180 MB). So hold less at once while loading, and
+  copy nothing twice.
 - After a closed page she stands where she was (`engine/last-place.ts`). The place
   is saved every 2 s and kept for half an hour, for the same `?start`. A page that
   had run for a minute starts again without asking. After two tries that end

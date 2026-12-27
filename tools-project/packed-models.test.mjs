@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { GLTFLoader, isPacked, plainModel, unpack } from '../engine/packed-models.ts'
+import { GLTFLoader, isPacked, plainModel, unpack, unpackModel } from '../engine/packed-models.ts'
 
 const plain = readFileSync('components/architecture/b1-parts/stool.glb')
 const own = buffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
@@ -37,4 +37,22 @@ test('a download that fails is tried again before anyone hears of it', async t =
   const { scene } = await new GLTFLoader().loadAsync('http://localhost/stool.glb')
   assert.equal(asked, 2)
   assert.ok(scene.children.length)
+})
+
+test('a packed model is read the same as a plain one, and its body is not copied again', async t => {
+  t.after(() => { delete globalThis.self })
+  globalThis.self ??= globalThis
+  const read = data => new Promise((done, failed) => new GLTFLoader().parse(data, '', done, failed))
+  const numbers = ({ scene }) => {
+    const all = []
+    scene.traverse(({ name, geometry }) => all.push(name, ...Object.values(geometry?.attributes ?? {}).map(one => [...one.array]),
+      [...(geometry?.index?.array ?? [])]))
+    return all
+  }
+  assert.deepEqual(numbers(await read(own(gzipSync(plain)))), numbers(await read(own(plain))))
+  const data = await unpackModel(own(gzipSync(plain))), at = 28 + plain.readUInt32LE(12)
+  assert.equal(data.byteLength, at)
+  assert.equal(data.slice(at, plain.length), data.slice(at, plain.length))
+  assert.deepEqual(Buffer.from(data.slice(at, plain.length)), plain.subarray(at))
+  await assert.rejects(unpackModel(own(gzipSync(plain.subarray(0, plain.length - 9)))), /not complete/)
 })
