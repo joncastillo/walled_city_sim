@@ -12,7 +12,8 @@ import { patch, tinSheet, type PatchKind } from './wall-patches'
 import { aged } from '../../../../materials/oxidation'
 import { halfWidth, laneStart } from '../../survey/map'
 import { street } from '../../survey/south'
-import { passageTips } from '../south/walk/plan'
+import { meiWaPhone, passageTips } from '../south/walk/plan'
+import { wornHandbill } from '../../../../components/signs/worn-handbill'
 import { doorHead, doorWidth, houseDoors } from './residential-front'
 
 type Kind = PatchKind | 'iron'
@@ -53,6 +54,14 @@ function bill(sheet: number) {
   const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
   const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
   const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
+  // The tailors' bills are built torn and worn in their own right, with the number left whole.
+  if (ids[trade] === 'tailor') {
+    // Each lets go on the side where no other sheet is pasted beside it.
+    const worn = wornHandbill(.24, .34, seed, { firm: names[trade][firm], head, services: services(line),
+      number: firm ? number : meiWaPhone, picture: pictures[trade][firm], layout: firm, paper, ink }, [firm ? 1 : -1, -1])
+    worn.name = translation
+    return tag(worn, 'poster-bill-tailor')
+  }
   const map = canvasMap(384, 540, c => {
     c.scale(1.5, 1.5)
     // Ragged edges, sometimes with a corner or the lower half ripped away.
