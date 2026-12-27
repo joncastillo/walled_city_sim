@@ -11,7 +11,7 @@ const home = Object.assign(make('a', 'site-header-title', 'The City of Darkness'
 const nav = make('nav', 'site-header-nav')
 nav.setAttribute('aria-label', 'Site navigation')
 const links = header.hasAttribute('data-site-home')
-  ? [['Project Progress', '/progress/'], ['Your Contributions', '/progress/contributions.html#contributions']]
+  ? [['Development Log', '/development_log'], ['Your Contributions', '/progress/contributions.html#contributions']]
   : [['Back', '/'], ['Enter the City', '/play']]
 for (const [label, href] of links) {
   const link = Object.assign(make('a', 'plate plate-small header-sign'), { href })

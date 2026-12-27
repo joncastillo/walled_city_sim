@@ -23,6 +23,7 @@ export const NOTES = [
   { id: 'priority', title: 'Current priority',
     words: '<ul class="list-disc space-y-2 pl-5">' +
       '<li>Getting the simulation to run on iPhone with the right balance of visual quality and performance.</li>' +
-      '<li>Testing Unreal Engine and WebGPU while keeping the engine separate from the data it streams.</li>' +
+      '<li>Testing Unreal Engine and WebGPU, and benchmarking both against the current WebGL implementation ' +
+      'while keeping the engine separate from the data it streams.</li>' +
       '</ul>' },
 ]

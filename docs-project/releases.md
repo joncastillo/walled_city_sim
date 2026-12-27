@@ -16,7 +16,8 @@ from approved public studies when neither image is private.
 - To test the build and package it without uploading, run
   `npm run release:site -- --dry-run`. On Windows PowerShell, use
   `npm.cmd run release:site -- --dry-run` to pass the flag through.
-- The website Worker serves the welcome page and `/progress/`. Missing shared
+- The website Worker serves the welcome page and `/development_log`. The old
+  `/progress/` address redirects to the development log. Missing shared
   assets use the existing `joncastillo-kowloon` Worker. `/play`, game links with
   query strings, API endpoints, and the game build stay with that Worker.
 - This command leaves `dist/`, the game release marker and Git refs alone.
@@ -35,7 +36,7 @@ from approved public studies when neither image is private.
    writes the finished street for phones into `dist/ready` ([how](architecture.md#the-street-made-ahead-for-phones)).
    It works on any computer with the build, and `CHROMIUM_PATH` names another browser.
 4. Check `.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
-5. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [progress page](https://kowloon.joncastillo.dev/progress/).
+5. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
 
 ## Everything in one line
 

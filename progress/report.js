@@ -5,6 +5,7 @@ import earlierScores from './scores.json'
 import earlierGenerations from './scoring.json'
 import { edition, pickEdition } from './editions'
 import { renderUsage } from './usage'
+import { developerNotes } from './developer-notes'
 import { mountDaily } from './daily'
 import reading from './reading.json'
 import { photos } from './references'
@@ -108,10 +109,6 @@ const notes = edition
   : earlierNotes
 const paths = Object.keys(notes).sort().reverse()
 if (edition) {
-  // An edition has no build days, so there is no timeline to list. The earlier record keeps it.
-  const aside = document.querySelector('aside')
-  aside.parentElement.classList.remove('lg:grid', 'lg:grid-cols-[17rem_minmax(0,1fr)]')
-  aside.hidden = true
   // Hide the earlier articles, day views and release list.
   for (const child of document.querySelector('[data-panel="timeline"]').children) if (!['updates','daily','tracker'].includes(child.id)) child.style.display = 'none'
 }
@@ -340,6 +337,9 @@ function byDay(builds) {
   return [...days.values()]
 }
 const shown = 8
+const showDeveloperNotes = developerNotes(dateLabel)
+const oldNoteDates = new Map([['references', '2026-12-17'], ['textures', '2026-12-18']])
+const oldNoteTabs = new Map([['photos', '2026-12-17'], ['textures', '2026-12-18'], ['reconstruction', '2026-12-27']])
 
 function archive(builds) {
   const entries = byDay(builds)
@@ -354,18 +354,22 @@ function archive(builds) {
 
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
-    const oldNote = tab === 'photos' ? 'references' : tab === 'textures' ? 'textures' : null
-    const panel = oldNote ? 'developer-notes' : ['developer-notes', 'reconstruction', 'usage', 'scoring'].includes(tab) ? tab : 'timeline'
-    const note = oldNote || (['references', 'textures'].includes(id) ? id : 'comparison')
+    const oldNote = oldNoteTabs.get(tab)
+    const panel = oldNote ? 'developer-notes' : ['developer-notes', 'usage', 'scoring'].includes(tab) ? tab : 'timeline'
+    const isNotes = panel === 'developer-notes'
+    const hasSidebar = isNotes || !edition
+    const sidebar = get('log-sidebar')
+    sidebar.hidden = !hasSidebar
+    sidebar.parentElement.classList.toggle('lg:grid', hasSidebar)
+    get('timeline-navigation').hidden = isNotes
+    get('developer-note-navigation').hidden = !isNotes
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     for (const section of document.querySelectorAll('[data-panel]'))
       section.hidden = section.dataset.panel !== panel
     for (const a of document.querySelectorAll('#tabs a'))
       current(a, a.hash === '#' + panel)
-    for (const section of document.querySelectorAll('[data-note]')) section.hidden = section.dataset.note !== note
-    const noteHash = note === 'comparison' ? '#developer-notes' : '#developer-notes/' + note
-    for (const a of get('developer-notes-nav').querySelectorAll('a')) current(a, a.hash === noteHash)
+    if (isNotes) showDeveloperNotes(oldNote || oldNoteDates.get(id) || id)
     for (const [i, a] of [...get('chapters').children].entries())
       current(a, panel === 'timeline' && i === index)
     get('selected').textContent = (panel === 'timeline' && entry ? entry.title : 'Choose a day') + ' +'
@@ -435,7 +439,7 @@ function archive(builds) {
 
 async function load() {
   // A fresh checkout has no local usage records, so fall back to the checked-in totals.
-  const data = await fetch('./summary.json').then(found => found.ok ? found.json() : null).catch(() => null)
+  const data = await fetch('/progress/summary.json').then(found => found.ok ? found.json() : null).catch(() => null)
   const usage = data || (await import('./data/usage.json')).default
   const timeline = data?.timeline || []
   renderUsage(usage)

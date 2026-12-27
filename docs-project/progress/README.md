@@ -1,6 +1,6 @@
 # Visual record
 
-[Illustrated reconstruction](../../docs/reconstruction/) / [Run archive](../../docs/reconstruction/runs.md)
+[Illustrated reconstruction](../../progress/reconstruction/) / [Run archive](../../progress/reconstruction/runs.md)
 
 ## 19 December 2026
 
@@ -32,7 +32,7 @@ vests and flip-flops. Physical phones remain untested.
 
 ### Portraits and running water
 
-[See the cast comparisons](../../docs/reconstruction/faces.md) for the
+[See the cast comparisons](../../progress/reconstruction/faces.md) for the
 paintings, face settings and lighting tests.
 
 Both taps now disturb reflected light. The old three bright rings are
@@ -61,7 +61,7 @@ the game. There was no physical bottle or child in the test.
 
 ## Earlier views
 
-[From the alley to the shop counter](../../docs/reconstruction/street.md)
+[From the alley to the shop counter](../../progress/reconstruction/street.md)
 pairs the 17 December captures with the reference photos.
 
 Run `npm run capture` on a clean revision for fixed camera views. By default,
@@ -87,7 +87,7 @@ The first crop showed branches. No trial images ship with the game.
 
 ## Update the progress page
 
-Open [Progress](https://kowloon.joncastillo.dev/progress/) from the game
+Open the [Development Log](https://kowloon.joncastillo.dev/development_log) from the game
 menu. The page is part of the base app and updates with each build.
 Use the same ID across the Checklist, Scoring and milestone notes.
 

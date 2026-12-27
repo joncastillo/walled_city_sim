@@ -135,10 +135,10 @@
 
 #tabs a { @apply border-b-2 border-transparent pb-3 text-muted hover:text-ivory; }
 #tabs a[aria-current] { @apply border-amber text-ivory; }
-#chapters a { @apply relative block rounded py-3 pr-3 pl-9 text-sm text-muted hover:text-ivory; }
-#chapters a::before { content: ''; @apply absolute top-5 left-3.5 size-2 rounded-full bg-line; }
-#chapters a[aria-current] { @apply bg-panel text-ivory; }
-#chapters a[aria-current]::before { @apply bg-amber; }
+#chapters a, #developer-notes-nav a { @apply relative block rounded py-3 pr-3 pl-9 text-sm text-muted hover:text-ivory; }
+#chapters a::before, #developer-notes-nav a::before { content: ''; @apply absolute top-5 left-3.5 size-2 rounded-full bg-line; }
+#chapters a[aria-current], #developer-notes-nav a[aria-current] { @apply bg-panel text-ivory; }
+#chapters a[aria-current]::before, #developer-notes-nav a[aria-current]::before { @apply bg-amber; }
 #strip button { @apply text-left text-sm text-muted hover:text-ivory; }
 #strip img { @apply mb-2 aspect-[8/5] w-full rounded object-cover; }
 #strip button[aria-current] { @apply text-amber; }

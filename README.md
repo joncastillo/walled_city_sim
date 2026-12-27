@@ -41,11 +41,11 @@ pause and let you choose whether to try again.
 We based most of the scene on a limited set of reference photos. Fictional
 elements fill gaps in the available references.
 
-[Reconstructing Kowloon Walled City](docs/reconstruction/) follows the
+[Reconstructing Kowloon Walled City](progress/reconstruction/) follows the
 work from a resident's street plan to a walkable building. Explore the
-[map and cutaways](docs/reconstruction/kwong-wing/),
-[face paintings](docs/reconstruction/faces.md) and
-[illustrated run archive](docs/reconstruction/runs.md).
+[map and cutaways](progress/reconstruction/kwong-wing/),
+[face paintings](progress/reconstruction/faces.md) and
+[illustrated run archive](progress/reconstruction/runs.md).
 
 We use reference photos, maps and elevations to estimate dimensions in
 metres and build the scene in stages.
@@ -147,7 +147,7 @@ the light. The last slide shows the finished pavement under Mei's feet.
 | ![Early paving comparison](public/progress/textures/obj-paving-p0.webp) | ![Rebuilt slabs](public/progress/textures/obj-paving-p1.webp) | ![Refined slabs with normal map](public/progress/textures/obj-paving-p2.webp) | ![Installed pavement in the game](public/progress/textures/obj-paving-final.webp) |
 | 70.4 / 100 | 78 / 100 | 91.7 / 100 | 91.7 / 100 |
 
-[Surface study and credits](docs/reconstruction/surfaces.md#paving-slabs)
+[Surface study and credits](progress/reconstruction/surfaces.md#paving-slabs)
 
 </details>
 

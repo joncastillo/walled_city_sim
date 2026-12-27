@@ -12,7 +12,7 @@ cp tools/workflow/database/server.py "$work/app/"
 tr -d '\r' < tools/workflow/database/start.sh > "$work/start.sh"
 cp tools-project/visual-review/host.Dockerfile "$work/review-app/Dockerfile"
 tar -cf - tools/workflow/service.py tools/workflow/d1.py tools/workflow/schema.sql \
-  tools/visual-review/progress docs/reconstruction/kwong-wing \
+  tools/visual-review/progress progress/reconstruction/kwong-wing \
   public/references/study-3.png public/references/grand-panorama-1.jpg public/references/arranz.jpg \
   tools-project/visual-review/sync.py tools-project/visual-review/progress.py \
   tools-project/visual-review/shared.py tools-project/visual-review/wing_history.py \

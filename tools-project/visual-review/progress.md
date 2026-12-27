@@ -27,7 +27,7 @@ room comparisons. Use UTC ISO timestamps on new local shots. Leave unknown
 times and scores empty. On a fresh checkout seed pending areas from the
 assigned hierarchy first.
 
-Open `wing-map.html` for the [map and cutaways](../../docs/reconstruction/kwong-wing/).
+Open `wing-map.html` for the [map and cutaways](../../progress/reconstruction/kwong-wing/).
 The builder adds any local `wing-section.jpg`, `wing-rooms.jpg` and
 `wing-wet.jpg` in the board folder. Edit the guide to update both views.
 

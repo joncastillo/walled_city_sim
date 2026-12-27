@@ -12,12 +12,17 @@
     <header data-site-header data-edition></header>
     <script type="module" src="./site-header.js"></script>
     <div class="mx-auto max-w-[1480px] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside class="lg:border-r lg:border-line">
-        <div class="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:py-9">
+      <aside id="log-sidebar" class="lg:border-r lg:border-line">
+        <div id="timeline-navigation" class="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:py-9">
           <h2 class="eyebrow hidden px-8 lg:block">Timeline</h2>
           <button id="menu" class="flex w-full justify-between border-b border-line px-4 py-4 text-sm sm:px-8 lg:hidden"
             aria-expanded="false" aria-controls="chapters">Timeline <span id="selected"></span></button>
           <nav id="chapters" aria-label="Timeline" class="hidden p-4 lg:block"></nav>
+        </div>
+        <div id="developer-note-navigation" class="lg:sticky lg:top-24 lg:pb-4" hidden>
+          <h2 class="eyebrow px-4 pt-4 lg:px-8">Note dates</h2>
+          <nav id="developer-notes-nav" class="max-h-40 overflow-y-auto overscroll-contain p-4 lg:max-h-[calc(100dvh-9rem)]"
+            aria-label="Developer Notes dates"></nav>
         </div>
       </aside>
       <main class="min-w-0 px-4 pt-6 pb-16 sm:px-8 lg:px-12 lg:pt-9">
@@ -25,8 +30,6 @@
         <nav id="tabs" class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-line text-sm sm:gap-8 sm:text-base" aria-label="Log sections">
           <a href="#usage">Usage</a>
           <a href="#developer-notes">Developer Notes</a>
-          <a href="#reconstruction">Reconstructing Kowloon Walled City</a>
-          <span aria-hidden="true" class="border-l border-line"></span>
           <a href="#timeline">Progress</a>
           <a href="#scoring">Scoring</a>
         </nav>
@@ -43,7 +46,7 @@
             </details>
             <h3 class="mt-4 mb-0 text-sm text-muted">Newest finished tries</h3>
             <ul class="mt-2 max-h-[32rem] list-none space-y-3 overflow-y-auto p-0 text-sm" data-news></ul>
-            <p class="mt-3 mb-0 text-xs text-muted"><span data-news-at></span> <a class="link" href="./gpus.html">Rented machines</a> <a class="link ml-2" href="./contributions.html">Tasks waiting</a></p>
+            <p class="mt-3 mb-0 text-xs text-muted"><span data-news-at></span> <a class="link" href="/progress/gpus.html">Rented machines</a> <a class="link ml-2" href="/progress/contributions.html">Tasks waiting</a></p>
           </section>
           <div id="tracker" aria-label="Daily tracker" role="region"></div>
           <div id="daily" aria-label="Daily progress" role="region"></div>
@@ -110,31 +113,38 @@
           <div id="strip" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"></div>
           <p class="mt-6 border-t border-line pt-5 text-sm">Game captures from a historical study. Locations, room dimensions and Mei's story include inferred or fictional details.</p>
         </section>
-        <section data-panel="reconstruction" hidden>
-          <h1 class="mt-7">Reconstructing Kowloon Walled City</h1>
+        <section data-panel="developer-notes" hidden>
+          <h1 class="mt-7">Developer Notes</h1>
+          <details class="my-4 rounded border border-line px-3 py-2">
+            <summary id="developer-note-search-label" class="cursor-pointer">Search notes</summary>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <input id="developer-note-search" type="search" aria-label="Search note text" placeholder="Search note text"
+                class="min-h-11 min-w-0 flex-1 rounded border border-line bg-panel px-3">
+              <select id="developer-note-topic" aria-label="Filter by topic" class="min-h-11 rounded border border-line bg-panel px-3">
+                <option value="">All topics</option>
+              </select>
+            </div>
+          </details>
+          <p id="developer-note-date" class="eyebrow" aria-live="polite"></p>
+          <article data-note-date="2026-12-27" data-note-topic="References" class="mb-8 border-b border-line pb-6">
+          <h2 class="mt-2 font-serif text-2xl">Reconstructing Kowloon Walled City</h2>
           <p>Street plans, historical photographs and accounts guide the layout. Where the evidence is incomplete, we record what we inferred and check it by walking through the model.</p>
+          <p>We traced the tapered lot west of Kwong Ming Street and checked the entrance against the lane and the lightwell. The original rectangle placed the door too far south. We used two junctions to set a consistent scale because the resident's plan has no scale bar.</p>
           <figure class="mt-5 max-w-2xl">
-            <img src="../docs/reconstruction/kwong-wing/footprint.svg" alt="Plan comparing the original rectangular footprint of Kwong Wing with the revised tapered outline and entrance" loading="lazy" class="w-full rounded border border-line" />
+            <img src="./reconstruction/kwong-wing/footprint.svg" alt="Plan comparing the original rectangular footprint of Kwong Wing with the revised tapered outline and entrance" loading="lazy" class="w-full rounded border border-line" />
             <figcaption>Kwong Wing's traced footprint against the first model. Based on an unnamed resident's 1980s plan reproduced by <a class="link" href="https://www.chunghwabook.com.hk/blog/detail/id/404">Chung Hwa</a>.</figcaption>
           </figure>
           <ul class="mt-6 grid gap-3 sm:grid-cols-2">
-            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/tree/main/docs/reconstruction/kwong-wing">Kwong Wing</a><p class="mt-1 text-sm">The resident plan, two cutaways and the revised entrance.</p></li>
-            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/placement.md">Street placement</a><p class="mt-1 text-sm">The lane bends, shop row and limits of the drawing.</p></li>
-            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/faces.md">Faces</a><p class="mt-1 text-sm">The cast, skin studies and candlelight tests.</p></li>
-            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/street.md">Streets and shops</a><p class="mt-1 text-sm">References for the first alley, shop interiors, street vehicles and water.</p></li>
-            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/materials.md">Materials and lighting</a><p class="mt-1 text-sm">Asphalt, timber shelves and salon lighting studies.</p></li>
-            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/docs/reconstruction/runs.md">Run archive</a><p class="mt-1 text-sm">Reference photographs, cutouts, renders and scores.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/tree/main/progress/reconstruction/kwong-wing">Kwong Wing</a><p class="mt-1 text-sm">The resident plan, two cutaways and the revised entrance.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/progress/reconstruction/placement.md">Street placement</a><p class="mt-1 text-sm">The lane bends, shop row and limits of the drawing.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/progress/reconstruction/faces.md">Faces</a><p class="mt-1 text-sm">The cast, skin studies and candlelight tests.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/progress/reconstruction/street.md">Streets and shops</a><p class="mt-1 text-sm">References for the first alley, shop interiors, street vehicles and water.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/progress/reconstruction/materials.md">Materials and lighting</a><p class="mt-1 text-sm">Asphalt, timber shelves and salon lighting studies.</p></li>
+            <li class="rounded border border-line bg-panel p-4"><a class="link font-semibold" href="https://github.com/joncastillo/walled_city_sim/blob/main/progress/reconstruction/runs.md">Run archive</a><p class="mt-1 text-sm">Reference photographs, cutouts, renders and scores.</p></li>
           </ul>
-        </section>
-        <section data-panel="developer-notes" hidden>
-          <h1 class="mt-7">Developer Notes</h1>
-          <nav id="developer-notes-nav" class="mt-4 flex flex-wrap gap-2" aria-label="Developer Notes sections">
-            <a class="ghost inline-flex items-center aria-current:border-amber" href="#developer-notes">Renderer comparison</a>
-            <a class="ghost inline-flex items-center aria-current:border-amber" href="#developer-notes/textures">Textures</a>
-            <a class="ghost inline-flex items-center aria-current:border-amber" href="#developer-notes/references">References</a>
-          </nav>
-          <section data-note="comparison">
-            <h2 class="mt-7 font-serif text-2xl">Unreal vs. original WebGL</h2>
+          </article>
+          <article data-note-date="2026-12-27" data-note-topic="Rendering">
+            <h2 class="mt-2 font-serif text-2xl">Unreal vs. original WebGL</h2>
             <p class="text-sm">
               These night captures show how each build renders the same Kowloon route, from the alley shops to Mei's stairs,
               the acupuncture clinic, her apartment and the roof. The walkthroughs were captured at 2560 by 1440 and 30 fps
@@ -166,9 +176,11 @@
               </figure>
             </div>
             <p class="text-sm">The videos compare the look of the two recorded builds. Load times and in-game frame rates still need a separate benchmark.</p>
-          </section>
-          <section data-note="references" hidden>
-            <h2 class="mt-7 font-serif text-2xl">References</h2>
+          </article>
+          <article data-note-date="2026-12-17" data-note-topic="References">
+            <h2 class="mt-2 font-serif text-2xl">Reference archive</h2>
+            <p>The early shop interiors draw on Greg Girard's salon and noodle workshop photographs. The salon mirror and dryer helped us arrange the chairs, while the roller and sacks in the workshop showed how much floor space it needed.</p>
+            <p><a class="link" href="https://github.com/joncastillo/walled_city_sim/blob/main/progress/reconstruction/street.md">See the street and shop studies with source credits</a>.</p>
             <p id="ref-count" aria-live="polite"></p>
             <div class="mt-4 flex flex-wrap gap-3">
               <input id="ref-search" type="search" aria-label="Search sources" placeholder="Search streets, subjects, dates" class="min-w-0 flex-1 rounded border border-line bg-panel p-3">
@@ -182,16 +194,23 @@
               </select>
             </div>
             <div id="photos" class="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2"></div>
-          </section>
-          <section data-note="textures" hidden>
-            <p class="mt-6"><a class="link" href="/progress/material-study.html">See the provisions shop timber study &gt;</a></p>
-            <p class="mt-6"><a class="link" href="/progress/compare.html">Compare Sonnet, Fable and Astra on ten objects &gt;</a></p>
-            <h2 class="mt-7 font-serif text-2xl">Faces</h2>
-            <p class="mt-3 text-sm text-muted">26 December 2026. Faces are painted in one of two ways. A brand new face, of someone made up, is painted by Krea, the same way the first cast was. A face that has to look like a reference picture is painted by P-H3-Image. Both run on our own computer, and both go on a head from Microsoft Rocketbox that can already talk and blink. We also tried Unreal's MetaHuman and went back to this way.</p>
+          </article>
+          <article data-note-date="2026-12-26" data-note-topic="Textures">
+            <h2 class="mt-2 font-serif text-2xl">Faces</h2>
+            <p class="mt-3 text-sm text-muted">Faces are painted in one of two ways. A brand new face, of someone made up, is painted by Krea, the same way the first cast was. A face that has to look like a reference picture is painted by P-H3-Image. Both run on our own computer, and both go on a head from Microsoft Rocketbox that can already talk and blink. We also tried Unreal's MetaHuman and went back to this way.</p>
             <p class="mt-3 text-sm text-muted">A trial on the old man on the eighth floor. On the left is the head he shares with Uncle Keung. On the right is his own, copied from a portrait, with single strands of hair. It is not in the game yet: the hair is too thick, the chin has a hard edge and the skin is too orange.</p>
             <a href="/progress/textures/old-resident-trial.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/old-resident-trial.webp" alt="The old resident before and after: a shared head beside his own trial head"></a>
-            <h2 class="mt-7 font-serif text-2xl">Texture painting</h2>
-            <p class="mt-3 text-sm text-muted">18 December 2026. Krea 2, running locally, paints the pictures. Claude Sonnet 5.5 writes the prompts, sets the strength, picks results and wraps them onto the models. Higher strength gives Krea more freedom. Tap an image to open it.</p>
+          </article>
+          <article data-note-date="2026-12-21" data-note-topic="References">
+            <h2 class="mt-2 font-serif text-2xl">A lightwell between two buildings</h2>
+            <p>A narrow lightwell separates Kwong Wing from Mei's building in the model. Looking up from the small doorway before the stair shows ledges, pipes, cables, washing and a patch of sky. Its position is an interpretation of the available evidence.</p>
+            <p><a class="link" href="/?start=lightwell">Look up the lightwell in the city</a>.</p>
+          </article>
+          <article data-note-date="2026-12-18" data-note-topic="Textures">
+            <h2 class="mt-2 font-serif text-2xl">Texture painting</h2>
+            <p class="mt-3 text-sm text-muted">Krea 2, running locally, paints the pictures. Claude Sonnet 5.5 writes the prompts, sets the strength, picks results and wraps them onto the models. Higher strength gives Krea more freedom. Tap an image to open it.</p>
+            <p><a class="link" href="/progress/material-study.html">See the provisions shop timber study</a> /
+              <a class="link" href="/progress/compare.html">Compare the texture studies on ten objects</a></p>
             <h2 class="mt-8">Uncle Keung: whole head map</h2>
             <p class="text-sm text-muted">Top row is overdone, with cracked skin. In the bottom row 0.16 was chosen.</p>
             <a href="/progress/textures/keeper-strengths.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/keeper-strengths.webp" alt="Six painted head maps of Uncle Keung at rising strength"></a>
@@ -240,7 +259,7 @@
             </ul>
             <a href="/progress/textures/asphalt-passes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-passes.webp" alt="Asphalt passes"></a>
             <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="The new road in the game"></a>
-          </section>
+          </article>
         </section>
         <section data-panel="scoring" hidden>
           <h1 class="mt-7">Scoring</h1>

@@ -52,5 +52,5 @@ IDs, scores and review history. Check that each crop still opens the right
 source image. Keep conflicting versions for review. A successful similarity
 search in Qdrant only verifies the search index.
 
-See [scene records](../DATABASE_how_to_manage.txt) and
+See [scene records](../../docs/DATABASE_how_to_manage.txt) and
 [scene database guide](../../docs-project/scene-database.md) for storage details.
