@@ -231,6 +231,10 @@ The task tells the helper where the object is, which code draws it, its score an
 
 **After the owner's review.** A try the owner sent back on the review page (`tools-project/rented-agents/review.py`) has a note that starts "Sent back by the owner:", and the next task for that object carries it. The stored patch of a try is removed once its commit is on main (`POST merged` with `commit`).
 
+**Lost connection.** A disconnected helper keeps its task for one hour. After that, the next claim can return it
+to the queue and assign it to another helper. If the old helper reconnects after reassignment, it stops its agent.
+Handing back a task deliberately makes it available right away. Tokens are credited for a submitted result.
+
 **Priority.** Every task has a priority and the highest is handed out first. The order is a setting of the service, so it changes without a release: `GET priorities` shows the rules and `PUT priorities` with `{ "rules": [{ "words": "PATTERN", "priority": 0 to 9 }] }` sets them (owner key). Each pattern is looked for in "PLACE | TITLE" without regard to case, the first rule that matches decides, and the next board from the TX2 (every ten minutes) puts every waiting task right. The rules in the code apply until the owner sets others (owner, 2026-12-25): the alley's walls, windows and facades 4, the rest of the alley 3, Mei's building 2, the road 1, everything else 0. The merge tool takes the alley's patches first too. `owner.py task` takes `priority` 0 to 9 for a task added by hand.
 
 **References.** The helper's task lists the reference names. In **This object so far**, contributors see the reference photos that are available to them. For a recorded cutout, the panel shows the parent photo with the cutout outlined. The original and revisions appear below with their recorded scores. When nothing is on record it says so and asks the helper to name what it worked from. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.

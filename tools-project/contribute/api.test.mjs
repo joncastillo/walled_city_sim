@@ -393,7 +393,7 @@ test('the page shows how long this run of the helper has lasted and what it gave
   assert.deepEqual((({ since, tokens }) => [since, tokens])((await call('GET', 'queue', { token, at: at('12') })).data.helper), [at('12'), 0])
 })
 
-test('a helper that says goodbye shows as stopped at once and keeps its task for a quarter of an hour', async () => {
+test('a stopped helper keeps its task for an hour and detects reassignment on reconnect', async () => {
   const { call, join } = site(), token = await join('Stop_Owner'), at = minute => '2026-12-23T12:0' + minute + ':00.000Z'
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'One', brief: 'B' } })
   await call('POST', 'claim', { token, at: at(0), body: { tools: ['claude'], session: 'run-a' } })
@@ -418,18 +418,28 @@ test('a helper that says goodbye shows as stopped at once and keeps its task for
   const cut = (await call('GET', 'queue', { token, at: at(9) })).data.helper
   assert.equal(cut.online, true)
   const gone = (await call('GET', 'queue', { token, at: '2026-12-23T12:14:00.000Z' })).data.helper
-  assert.deepEqual([gone.lost, gone.keeps, gone.doing.title], [true, 12, 'One'])
-  // After a quarter of an hour without a sign of life, the task it held goes to the next helper that asks.
-  const next = await join('Next_Helper'), later = minute => '2026-12-23T12:' + minute + ':00.000Z'
-  assert.equal((await call('POST', 'claim', { token: next, at: later(30), body: { tools: ['claude'], session: 'run-c' } })).data.title, 'One')
+  assert.deepEqual([gone.lost, gone.keeps, gone.doing.title], [true, 53, 'One'])
+  const next = await join('Next_Helper'), later = minute => new Date(Date.parse(at(0)) + minute * 60000).toISOString()
+  const claim = minute => call('POST', 'claim', { token: next, at: later(minute), body: { tools: ['claude'], session: 'run-c' } })
+  assert.equal((await claim(66)).status, 404)
+  const reassigned = (await claim(67)).data
+  assert.equal(reassigned.title, 'One')
+  const reply = await call('POST', 'alive', { token, at: later(68), body: { task: reassigned.id } })
+  assert.deepEqual(reply.data, { held: false, reason: 'reassigned' })
+  const form = () => fields({ task: reassigned.id, tokens: 123, model: 'sonnet', link: pr })
+  assert.equal((await call('POST', 'submit', { token, at: later(68), form: form() })).status, 404)
+  assert.equal((await call('GET', 'me', { token, at: later(68) })).data.earned_tokens.left, 0)
+  assert.equal((await call('GET', 'me', { token: next, at: later(68) })).data.earned_tokens.left, 0)
+  assert.equal((await call('POST', 'submit', { token: next, at: later(69), form: form() })).status, 201)
+  assert.equal((await call('GET', 'me', { token: next, at: later(69) })).data.earned_tokens.left, 123)
   // An older helper names no run and sends no sign of life. A task in its hands counts as running for ten minutes
   // after its last step, not for as long as it is held.
   const old = await join('Old_Copy')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Two', brief: 'B' } })
-  const two = (await call('POST', 'claim', { token: old, at: later(40), body: { tools: ['claude'] } })).data.id
-  await call('POST', 'step', { token: old, at: later(41), body: { task: two, step: 'claude' } })
+  const two = (await call('POST', 'claim', { token: old, at: later(80), body: { tools: ['claude'] } })).data.id
+  await call('POST', 'step', { token: old, at: later(81), body: { task: two, step: 'claude' } })
   const shown = async minute => (await call('GET', 'queue', { token: old, at: later(minute) })).data.helper.online
-  assert.deepEqual([await shown(48), await shown(55)], [true, false])
+  assert.deepEqual([await shown(88), await shown(95)], [true, false])
 })
 
 test('another contributor reads the work, and the verdict is kept with its evidence', async () => {
