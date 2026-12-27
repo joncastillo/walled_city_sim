@@ -576,7 +576,7 @@ reports it.
   a minute, and one that closed the page is not tried again. The next visit
   starts with `readyRoom` and gets the rest back in quick steps while frames
   are on time. On 2026-12-27 an iPhone 14 Pro Max walked the street with
-  `?room=300`; the page took 1,470 MB, and iOS closes it near 1,600. Another
+  `?room=300`; the page took 1,470 MB. Another
   walk with all of 293 MB given at once lost its graphics after 19 s.
 - "Safer memory use" in the menu, or `?memory=safer`, keeps half of `readyRoom`
   and learns nothing from that visit. It applies at once. "Auto memory use" goes
@@ -585,6 +585,10 @@ reports it.
   In the simulator `footprint` shows both; on 2026-12-27 they added up to what
   the phone reported (about 1,180 MB). So hold less at once while loading, and
   copy nothing twice.
+- iOS has no fixed limit for the page: it closes something when the whole phone is
+  full. On 2026-12-27 an iPhone 14 Pro Max let the page reach 2,770 MB while a
+  second game page (1,290 MB) and Facebook (586 MB) were open too. Close old test
+  tabs before measuring, as each keeps its memory for a while.
 - After a closed page she stands where she was (`engine/last-place.ts`). The place
   is saved every 2 s and kept for half an hour, for the same `?start`. A page that
   had run for a minute starts again without asking. After two tries that end
