@@ -10,7 +10,6 @@
 import * as T from 'three'
 import { fromSky } from '../../../engine/lighting/day-sources'
 import { tier } from '../../../engine/quality'
-import { backLight } from '../../../materials/back-light'
 import { weaves, type Weave } from './weaves'
 
 export type { Weave } from './weaves'
@@ -74,6 +73,11 @@ const cut = `
     if ( cover < mix( .5, .15 + .7 * grain, far ) ) discard;
   #endif
 `
+const lambert = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );'
+// The same lamps, seen from the far side of the cloth. No second pass over them and no extra shadow look-up.
+const backLight = () => 'uniform float through;\n' + T.ShaderChunk.lights_physical_pars_fragment.replace(lambert, lambert +
+  '\n\treflectedLight.directDiffuse += through * saturate( -dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseColor );')
+
 const made = new Map<string, T.MeshStandardMaterial>()
 
 type Options = {
