@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 // One chunk as it comes from the server: a binary glTF file written by tools-project/chunks. Only what that tool
-// writes is read: one mesh, 32-bit numbers, pictures named by address. See docs-project/chunks.md.
+// writes is read: one mesh, 32-bit numbers, pictures named by address. See project/docs-project/unreal/chunks.md.
 enum class EGlbBlend : uint8 { Solid, CutOut, Blended };
 
 struct FGlbPicture

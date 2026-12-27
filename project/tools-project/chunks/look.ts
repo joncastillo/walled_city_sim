@@ -1,7 +1,7 @@
 import type * as T from 'three'
 
 // What a surface looks like, in the words of a glTF material. Surfaces with the same look share one material in a
-// chunk. Wear painted by a patched shader, bump maps, light maps and reflections are left out: see docs-project/chunks.md.
+// chunk. Wear painted by a patched shader, bump maps, light maps and reflections are left out: see docs-project/unreal/chunks.md.
 export type Look = {
   // Linear red, green, blue, then opacity.
   color: number[]

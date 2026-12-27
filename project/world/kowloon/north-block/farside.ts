@@ -365,7 +365,7 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   root.name = 'far-side'
   const front = road.estateFront
   // Mei Tung House, after photographs of the block taken before it was cleared (Wikimedia Commons, 2007 and March 2021,
-  // listed in docs-project/tung-tau-tsuen-road.md): a two storey podium on the road, shops below and flats above, with
+  // listed in docs-project/research/tung-tau-tsuen-road.md): a two storey podium on the road, shops below and flats above, with
   // the housing slab set back on its roof deck. Its 1989 paint is not recorded: the cream of the 1989 aerial is kept and
   // the later orange and green panels are shown in muted tones.
   const podiumTop = 6.2, shopTop = 3.2, deckBack = 5, storey = 2.75, bay = 4

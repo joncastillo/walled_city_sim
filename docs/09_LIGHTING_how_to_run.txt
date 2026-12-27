@@ -10,7 +10,7 @@ and dependencies. Refresh changed hashes. Rebuild stale static bakes only.
 Keep lights dynamic where movement or switching requires it.
 
 For the Kowloon full-building queue on Windows, follow
-docs-project/windows-blender.md. Use the revision that contains the
+tools-project/blender/windows-lighting.md. Use the revision that contains the
 requested queue. Check the device and review the target list before
 rendering. Record the pending and reusable counts so the next person can
 tell which maps the run changed.

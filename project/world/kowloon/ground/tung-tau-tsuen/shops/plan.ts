@@ -7,7 +7,7 @@ export { shopEntry }
 
 export const road = {
   // The carriageway is 12 m kerb to kerb, four lanes, as the resident plan and the photograph from above show
-  // (docs-project/tung-tau-tsuen-road.md). The far pavement runs to the shop fronts under Mei Tung House.
+  // (docs-project/research/tung-tau-tsuen-road.md). The far pavement runs to the shop fronts under Mei Tung House.
   // East of x 17.2 the walk runs on through the Fable-only zone to the junction (../fable-zone/plan.ts).
   west: -17.2, east: 45.1, frontEast: 17.2, frontage: 0, curb: -3.4, farCurb: -15.4, farWalk: -22.5,
   // Centre lines of the four lanes, city side first. The two kerb lanes hold parked and waiting vehicles.
@@ -61,7 +61,7 @@ export const railings = [
 ]
 // Vehicles standing in the two kerb lanes: where the middle of each is along the road, its lane (0 city kerb, nose
 // west; 3 far kerb, nose east), its length and its width. The two middle lanes carry the moving traffic. The types
-// are the ones in the road photographs (docs-project/tung-tau-tsuen-road.md); where each one stands is invented.
+// are the ones in the road photographs (docs-project/research/tung-tau-tsuen-road.md); where each one stands is invented.
 export const kerbParked: { id: string, x: number, lane: 0 | 3, length: number, width: number }[] = [
   { id: 'box-lorry', x: -11.6, lane: 0, length: 6.1, width: 2.1 },
   { id: 'stake-lorry', x: 13.6, lane: 0, length: 5.9, width: 2.1 },

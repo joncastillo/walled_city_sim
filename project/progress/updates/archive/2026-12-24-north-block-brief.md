@@ -1,11 +1,11 @@
 # North-block brief (December 2026)
 
 **Paused (owner, 2026-12-24).** Experimental work on the north block has stopped and the block view will be removed.
-Main work happens on the original scene: see the [current plan](plan.md#current-scope). Take no new north-block
+Main work happens on the original scene: see the [current plan](../../../docs-project/plan.md#current-scope). Take no new north-block
 assignments. Road objects built here are shared with the original road through `world/kowloon/north-block/road-*.ts`,
 `farside.ts` and `estate-market.ts`; move those files with the road before the block is deleted.
 
-Use this earlier brief for north-block assignments. See the [current plan](plan.md) for the original lane.
+This brief records the earlier north-block scope and photo evidence. Use the [current plan](../../../docs-project/plan.md) for new work on the original lane.
 
 Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy against the reference photos in public/references. Faces and clothing are in scope again by the owner's direct request. Shops may be added. New objects may be made to match photos. Deploy after each slice so progress can be checked on a phone.
 
@@ -33,7 +33,7 @@ Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy
 ## Slices
 
 Treat the table as a work log. Built geometry can still need materials,
-lighting or review. Apply the [visual checks](../../agentic_workflows/subtasks/_workflow_shared_checks.md#check-visual-quality)
+lighting or review. Apply the [visual checks](../../../../agentic_workflows/subtasks/_workflow_shared_checks.md#check-visual-quality)
 before closing a slice. Keep the object queue and progress notes current.
 
 | Slice | Scope | State |
@@ -41,11 +41,11 @@ before closing a slice. Keep the object queue and progress notes current.
 | S0 | Audit current views against the references | Done: alley, steps, passage already dark with pipes; shops and people are the biggest gap |
 | S1 | Alley: narrower, darker, denser cables and pipes, wet pitted floor | Floor pitting, 1.5 m width, extension walls and denser cables done (G25); unreviewed |
 | S2 | Shop doors: sideways sliding metal frames with cutout tops, hung tubes over doorways | Gate and tubes on the cycle shop and tubes on the barber (G26); alley doors still open |
-| S3 | Joined stairs and the patchwork concrete and hollow block extensions | Extensions and roof sheds built (G27). The alley B stair and gallery (G24, G32) are switched off because no reference places them ([route evidence](map-block.md#route-evidence)). |
+| S3 | Joined stairs and the patchwork concrete and hollow block extensions | Extensions and roof sheds built (G27). The alley B stair and gallery (G24, G32) are switched off because no reference places them ([route evidence](../../../docs-project/research/map-block.md#route-evidence)). |
 | S4 | Building heights and the outside skyline | Height range widened and balconies added (G28), not compared with the skyline photos |
 | S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | North block checked by code reading 2026-12-19: windows are drawn only on road and lane faces and all are barred; walking is limited to the road, alley B and the cross lane; judge 97.1. Not walked by hand |
 | S6 | Clothing from the photos | Check fit and folds in Blender. Use P-H3-Image for missing fabric artwork. Verify in motion. |
-| S7 | Mei's face | Check the current face and rig first. Use the [face workflow](../components/characters/people/README.md#build-a-face) for missing colour or surface detail. |
+| S7 | Mei's face | Check the current face and rig first. Use the [face workflow](../../../components/characters/people/README.md#build-a-face) for missing colour or surface detail. |
 
 ## Scope: small area (user decision)
 
@@ -88,9 +88,9 @@ before closing a slice. Keep the object queue and progress notes current.
 
 ## Process
 
-- Follow the [room workflow](../../agentic_workflows/subtasks/_workflow_shared_room-layout.md) and [asset guide](../../agentic_workflows/subtasks/_workflow_refine_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place.
-- Have the checker compare the result with the named photo. Use `tools-project/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). During [visual refinement](../../agentic_workflows/subtasks/_workflow_shared_checks.md#visual-refinement), submit the render to the checker and continue other ready work.
-- [Push each tested step and deploy accepted slices](scene-workflow.md#push-and-deploy) when possible.
+- Follow the [room workflow](../../../../agentic_workflows/subtasks/_workflow_shared_room-layout.md) and [asset guide](../../../../agentic_workflows/subtasks/_workflow_refine_object-and-material-pass.md). Choose the [material method](../../../docs-project/textures/common.md#choose-the-tool) after checking the shape. Check each [object](../../../docs-project/textures/objects.md) in place.
+- Have the checker compare the result with the named photo. Use `tools-project/realism/score.py` for statistics only. Standard batches need [independent review](../../../docs-project/textures/review.md). During [visual refinement](../../../../agentic_workflows/subtasks/_workflow_shared_checks.md#visual-refinement), submit the render to the checker and continue other ready work.
+- [Push each tested step and deploy accepted slices](../../../docs-project/scene-workflow.md#push-and-deploy) when possible.
 
 ## Notes
 
@@ -100,7 +100,7 @@ before closing a slice. Keep the object queue and progress notes current.
 
 ## Match the north block in Blender
 
-Start with the barber threshold. Follow the [Blender reference pass](../../agentic_workflows/subtasks/_workflow_shared_blender-reference.md).
+Start with the barber threshold. Follow the [Blender reference pass](../../../../agentic_workflows/subtasks/_workflow_shared_blender-reference.md).
 Keep the photos, Blender files and comparisons under `.local/`. Put reusable scripts in `tools/`.
 
 1. Run `npm run dev`. In another terminal, use the printed port and a fresh label.
@@ -108,8 +108,8 @@ Keep the photos, Blender files and comparisons under `.local/`. Put reusable scr
        node tools-project/map-trace/block-shot.mjs 5173 barber-before barber,barberIn,alley
 
 2. Inspect the High frames under `.local/realism/barber-before/`. Check the console for errors.
-   Match the [view coordinates](../world/kowloon/north-block/preview.ts) and
-   [camera](../apps-project/main.ts) in Blender. The helper uses 1280 x 720 and the camera starts at 68 degrees vertical.
+   Match the [view coordinates](../../../world/kowloon/north-block/preview.ts) and
+   [camera](../../../apps-project/main.ts) in Blender. The helper uses 1280 x 720 and the camera starts at 68 degrees vertical.
    Use `barberIn` for the interior. If the exterior view hides the threshold,
    choose a clear walking position before scoring. Save the position and aim.
    Append `&cam=x,y,z,tx,ty,tz` with those six numbers to

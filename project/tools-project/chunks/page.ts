@@ -7,7 +7,7 @@ import { pictureFile, type Save } from './pictures.ts'
 import { lightsOf } from './lights.ts'
 
 // Writes the standing scene out as chunks: one binary glTF file for each cube of the world, the pictures they share,
-// and a list that says where each chunk is. See docs-project/chunks.md for the format.
+// and a list that says where each chunk is. See docs-project/unreal/chunks.md for the format.
 export type Options = {
   // Metres along each side of a cube.
   cell: number

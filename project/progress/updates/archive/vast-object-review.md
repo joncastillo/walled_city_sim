@@ -1,7 +1,6 @@
 # Object review, rented machine run
 
-Scores are self-assessed by the maker (no independent checker, no reference photos here).
-No database login: every line below still needs its score, note and image recorded in the scene database.
+Historical notes from a rented machine run. These scores were self-assessed by the maker. The run had no database login or independent checker.
 
 | Object | Score | Note |
 | --- | --- | --- |

@@ -34,7 +34,7 @@ The website's News and Chat panel shows who is working and what each helper
 is building. Here are three Vast workers improving different parts of the city
 on 27 December 2026.
 
-<img src="project/docs-project/vast-work-panel.webp" width="360" alt="Public work panel showing three Vast workers improving the Walled City">
+<img src="project/docs-project/progress/vast-work-panel.webp" width="360" alt="Public work panel showing three Vast workers improving the Walled City">
 
 ## How the scene takes shape
 

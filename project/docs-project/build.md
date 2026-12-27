@@ -48,7 +48,7 @@ street in the browser from these files.
 The `integrate/webgpu-main` branch can run the original game scene through native
 WebGPU at `/?engine=webgpu&textures=high&loading=full` on a desktop. It uses
 the original source assets and checked-in bakes. The separate chunk-based
-alley and Unreal clients use the [exported world](chunks.md).
+alley and Unreal clients use the [exported world](unreal/chunks.md).
 
 The project's finishes are written once, as patches of the Three.js WebGL shaders
 (`onBeforeCompile`). On WebGPU they are translated the first time they are drawn

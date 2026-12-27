@@ -27,7 +27,7 @@ lines; the lines for the removed estate wall and yard remain in `game/documentar
 58 m long.
 
 The road along the north edge of the City, in front of the [north block](map-block.md). The road layout is data in
-[road-plan.ts](../world/kowloon/north-block/road-plan.ts). Use `?preview=block&walk=1&start=road` to walk it.
+[road-plan.ts](../../world/kowloon/north-block/road-plan.ts). Use `?preview=block&walk=1&start=road` to walk it.
 
 ## References and dates
 
@@ -120,7 +120,7 @@ stays clear.
 | Grocer with rice sacks, tins, oil | General period practice only | All of it |
 | Hardware with brooms, buckets, basins, rope | City of Darkness p. 82 (brooms) | Name, bay, stock |
 
-Each trade is its own module in [world/kowloon/north-block/road-fronts](../world/kowloon/north-block/road-fronts), built facing +z
+Each trade is its own module in [world/kowloon/north-block/road-fronts](../../world/kowloon/north-block/road-fronts), built facing +z
 with its wall at z 0, so the original scene can place one without loading the block. `road-shops.ts` only places them
 and their keepers. The fronts need `loadGoods()` and `loadProduce()` first. The scores below predate the rebuilt fronts.
 
@@ -260,10 +260,10 @@ the database (it takes them only through a started run); they are in this file a
 Both use the shared street figures with bones turned by hand. Positions are invented.
 # Tung Tau Tsuen Road: plan and game
 
-Source: the [resident plan](../public/references/study-3.png), which also
+Source: the [resident plan](../../public/references/study-3.png), which also
 draws both sides of the road and the face of Mei Tung House. The plan is not
 dated here and has no scale bar. The scale of 0.27 m per pixel is the fitted
-value in [plan.ts](../world/kowloon/north-block/plan.ts), about 10 percent.
+value in [plan.ts](../../world/kowloon/north-block/plan.ts), about 10 percent.
 
 ## Draw the overlay
 
@@ -298,7 +298,7 @@ Metres.
 
 ## Edge pieces from study-5, 2026-12-25
 
-[shops/study5](../world/kowloon/ground/tung-tau-tsuen/shops/study5) builds what Greg Girard's 1987 photograph shows at
+[shops/study5](../../world/kowloon/ground/tung-tau-tsuen/shops/study5) builds what Greg Girard's 1987 photograph shows at
 the foot of its left edge and of its right edge tower, on the first two storeys over the shops. The east end of bay 9
 takes part of two front cells (`study5Taken`); the cages there keep to what is left. The second floor up is built by
 `shops/study5-front.ts`, which replaced the saved pieces for those floors. Places along the road follow the boards'

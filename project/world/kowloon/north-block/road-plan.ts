@@ -1,6 +1,6 @@
 // Tung Tau Tsuen Road in front of the block, in street-aligned metres (x east along the road, z south into the city,
 // origin at the mouth of alley B). Measured on the resident plan (public/references/study-3.png) with the scale in
-// plan.ts, so every figure carries that scale's 10 percent. See docs-project/tung-tau-tsuen-road.md.
+// plan.ts, so every figure carries that scale's 10 percent. See docs-project/research/tung-tau-tsuen-road.md.
 export const road = {
   // City side kerb: the plan's kerb line sits 2.6 m out from the building line at the alley mouth.
   kerb: -2.6,

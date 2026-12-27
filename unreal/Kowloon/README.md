@@ -1,7 +1,7 @@
 # Kowloon in Unreal
 
 An Unreal Engine 5.8 game that walks the same world as the web game, lit by ray tracing. It fetches the world in
-chunks from a server. See [World in chunks](../../project/docs-project/chunks.md) for the files and how to make them.
+chunks from a server. See [World in chunks](../../project/docs-project/unreal/chunks.md) for the files and how to make them.
 
 ## Build and run
 

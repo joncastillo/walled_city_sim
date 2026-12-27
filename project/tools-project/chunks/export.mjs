@@ -1,6 +1,6 @@
 // Writes the world out as chunks for the Unreal and web clients, from the game that host.mjs keeps open.
 // node tools-project/chunks/export.mjs [--out=DIR] [--host=9333] [--cell=8] [--start=arrival] [--radius=METRES]
-// With --radius only what stands that near the start is written. See docs-project/chunks.md.
+// With --radius only what stands that near the start is written. See docs-project/unreal/chunks.md.
 import { chromium } from 'playwright'
 import { build } from 'esbuild'
 import { createServer } from 'node:http'

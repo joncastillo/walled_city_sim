@@ -1,6 +1,6 @@
 # Map block for the 1:1 rebuild
 
-The current lane follows the resident plan. The 26 m interval between junctions is an estimate. See [the map transform](../world/kowloon/survey/map.ts).
+The current lane follows the resident plan. The 26 m interval between junctions is an estimate. See [the map transform](../../world/kowloon/survey/map.ts).
 
 ## Chosen block
 
@@ -29,7 +29,7 @@ Why this block:
 
 ## State
 
-The [plan data](../world/kowloon/north-block/plan.ts) includes both alleys
+The [plan data](../../world/kowloon/north-block/plan.ts) includes both alleys
 and the cross lane. The fitted scale is an estimate. See the scale check below.
 
 ## Route evidence
@@ -44,14 +44,14 @@ A large flat grey panel stood in the cross-lane view (camera at the lane start, 
 
 ### Alley B stair and gallery - open question
 
-- **Plan.** On the [resident plan](../public/references/study-3.png), follow
+- **Plan.** On the [resident plan](../../public/references/study-3.png), follow
   the orange lane from Tung Tau Tsuen Road near units 15 to 17, past the
   cross lane near pixel (518, 211). The band is continuous. It does not
   establish an upper connection or rule one out.
 - **Placement.** At commit `6a166d6` the model starts a stair 13 m along
   alley B and joins two flights with an 11 m gallery at 2.9 m height.
-  These are model settings. The cited [study 1](../public/references/study-1.jpg),
-  [study 4](../public/references/study-4.jpg) and [blue 5](../public/references/blue5.webp)
+  These are model settings. The cited [study 1](../../public/references/study-1.jpg),
+  [study 4](../../public/references/study-4.jpg) and [blue 5](../../public/references/blue5.webp)
   have no documented landmark match locating both flights here.
 - **Reported obstruction.** The stair obstructs the lane and boards appear
   across the upper route. Awnings at 3.0 to 4.2 m could intersect the
@@ -161,7 +161,7 @@ All 16 traced footprints were checked against the plan. At the edge of the
 play area, lots 5, 6 and 14 stop where the surrounding scenery begins.
 Run `node tools-project/map-trace/check-shop-routes.mjs` from the project root to
 check that Mei can reach each interior from the road. Background towers
-and perimeter walls still approximate the city beyond this block. See the [plan overlay](../public/progress/textures/north-block-footprints.webp).
+and perimeter walls still approximate the city beyond this block. See the [plan overlay](../../public/progress/textures/north-block-footprints.webp).
 
 ## Room placement evidence (December 17, 2026)
 

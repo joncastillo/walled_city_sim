@@ -2,7 +2,7 @@
 
 The web game and the Unreal game show the same objects. An export step writes the web game's world out in pieces of
 8 metres. A server hands them out, and Unreal fetches the ones near the player as she walks. Nothing was modelled again.
-See [World in chunks](../../docs-project/chunks.md) for how it works and
+See [World in chunks](../../docs-project/unreal/chunks.md) for how it works and
 [the Unreal notes](../../../unreal/Kowloon/README.md) to run it.
 
 What changes is the light. The web game paints most of its bounced light onto the walls ahead of time. Unreal traces it

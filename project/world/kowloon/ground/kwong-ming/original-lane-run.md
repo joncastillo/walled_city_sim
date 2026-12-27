@@ -7,7 +7,7 @@ temple and temple lanes are outside this run.
 
 ## Build the lane
 
-- Trace the resident plan at 1:1 using the [fitted scale](map-block.md#scale-check).
+- Trace the resident plan at 1:1 using the [fitted scale](../../../../docs-project/research/map-block.md#scale-check).
   Keep its angles and curves. Check curved walls against photos. Use
   documented building heights where available and label estimates.
 - Keep existing elements. Move or resize shops, stairs, rooms and Mei's
@@ -31,7 +31,7 @@ temple and temple lanes are outside this run.
 Use documentary narration in this edition. Leave the mission story off.
 Give every object, sign, poster and piece of rubbish a clickable set of
 random lines. Ground Mei's remarks in research about life in the city.
-Follow the [object trigger rule](scene-workflow.md#meis-narration) for traditions.
+Follow the [object trigger rule](../../../../docs-project/scene-workflow.md#meis-narration) for traditions.
 For signs and posters, read the lettering in English and frame it in the
 close-up. Check the large red-arrow sign first: its reported view shows wall.
 
@@ -49,7 +49,7 @@ reference is bright, apply no penalty for that difference under any criterion.
 - When parallel work is requested, keep up to the configured number of workers on depth or colour studies while eligible work
   remains. Reserve available slots for them during production. When a separate
   scorer needs a slot, hand one over, then resume cutouts. Queue browser
-  checks through the [shared workflow](../../agentic_workflows/subtasks/_workflow_shared_checks.md#when-to-check).
+  checks through the [shared workflow](../../../../../agentic_workflows/subtasks/_workflow_shared_checks.md#when-to-check).
 - Have a separate scorer grade every study's current in-game render. Show
   only that grade or Checker pending. Record the actual scoring model
   even when it matches the maker's. When the render changes, mark the
@@ -59,7 +59,7 @@ reference is bright, apply no penalty for that difference under any criterion.
   in reviews. Keep prior edition JSON as historical evidence.
 - Update tasks, reviews and progress in the scene database. Refresh Scoring locally.
 - Commit and push regularly. Deploy tested milestones under the
-  [release guide](releases.md). Check the changed progress page in preview
+  [release guide](../../../../docs-project/releases.md). Check the changed progress page in preview
   and check edition files against the release allowlist before a long capture.
   Capture affected views and required release views. Reuse matching captures
   on retry and drop obsolete story views from the edition's capture list.

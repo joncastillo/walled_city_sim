@@ -56,4 +56,4 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 
 The project is in `unreal/Kowloon/`. It has no map and no models of its own. On an empty map it makes a sky, reads
 `manifest.json` from the server named in `Config/DefaultGame.ini`, and keeps the chunks within 60 m of the player
-standing. See [the Unreal notes](../../unreal/Kowloon/README.md) to build and run it.
+standing. See [the Unreal notes](../../../unreal/Kowloon/README.md) to build and run it.
