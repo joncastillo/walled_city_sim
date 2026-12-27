@@ -1,73 +1,224 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, random, rod, wire } from '../../../engine/objects'
+import { random, rod, wire } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // A pressed steel fuel can of the three-handle pattern: welded round its middle, both faces stiffened with a
-// pressed cross, a slanted filler with a clamp cap on a chain. Stands on y = 0, faces +z; 29 x 43 x 15 cm.
+// cross pressed into them, a slanted filler with a clamp cap on a chain. Stands on y = 0, faces +z; 29 x 43 x 15 cm.
 const W = .29, H = .375, D = .15
 
-// Old red enamel: faded and rubbed, chipped to rust in clusters along the edges and the foot.
-function enamel(seed: number) {
-  const r = random(seed)
-  return canvasMap(512, 768, c => {
-    c.fillStyle = '#9d281b'; c.fillRect(0, 0, 512, 768)
-    for (let i = 0; i < 130; i++) {
-      const x = r() * 512, y = r() * 768, size = 14 + r() * 90, s = c.createRadialGradient(x, y, 0, x, y, size)
-      const tone = i % 3 ? '70,14,8' : '214,110,82'
-      s.addColorStop(0, `rgba(${tone},${.08 + r() * .2})`); s.addColorStop(1, `rgba(${tone},0)`)
-      c.fillStyle = s; c.fillRect(x - size, y - size, size * 2, size * 2)
-    }
-    // A ragged flake: pale primer round a rusty heart.
-    const flake = (x: number, y: number, size: number) => {
-      for (const [grow, colour] of [[1.5, '#b98a70'], [1, '#5e2a10'], [.45, '#2c1810']] as const) {
-        c.fillStyle = colour; c.beginPath()
-        for (let k = 0; k < 9; k++) {
-          const a = k / 9 * Math.PI * 2, d = size * grow * (.5 + r() * .8)
-          c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d * .7)
-        }
-        c.fill()
-      }
-    }
-    for (let i = 0; i < 52; i++) {
-      const edge = i % 3, x = edge === 0 ? r() * 512 : edge === 1 ? (i % 2 ? r() * 34 : 512 - r() * 34) : 30 + r() * 450
-      const y = edge === 0 ? 768 - r() ** 2 * 60 : r() * 768
-      for (let k = 0; k < 1 + r() * 5; k++) flake(x + (r() - .5) * 30, y + (r() - .5) * 30, 2.5 + r() ** 3 * 13)
-    }
-    // Spilt fuel run down from the filler, and scratches.
-    for (let i = 0; i < 16; i++) {
-      const x = 320 + r() * 170, long = 80 + r() * 420, run = c.createLinearGradient(0, 0, 0, long)
-      run.addColorStop(0, 'rgba(34,12,6,.6)'); run.addColorStop(1, 'rgba(34,12,6,0)')
-      c.fillStyle = run; c.fillRect(x, 0, 2 + r() * 8, long)
-    }
-    for (let i = 0; i < 70; i++) {
-      c.strokeStyle = 'rgba(232,206,190,' + (.1 + r() * .3) + ')'; c.lineWidth = .7 + r()
-      const x = r() * 512, y = r() * 768
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + r() * 80 - 40, y + r() * 30 - 15); c.stroke()
-    }
-    const dirt = c.createLinearGradient(0, 610, 0, 768)
-    dirt.addColorStop(0, 'rgba(36,26,16,0)'); dirt.addColorStop(1, 'rgba(36,26,16,.8)')
-    c.fillStyle = dirt; c.fillRect(0, 610, 512, 158)
-  })
+// The shell's two half pressings each take one half of the enamel sheet. 'SPAN' is the width of a half, unfolded
+// from the face round to the weld, and the sheet's height is the can's.
+const SPAN = .46, FOOT = .0045, EDGE = .016, PRESS = .162
+
+const ramp = (v: number, a: number, b: number) => T.MathUtils.smoothstep(v, a, b)
+// Distance to a rounded rectangle round (0, PRESS), negative inside.
+function panel(x: number, y: number, w: number, h: number, round: number) {
+  const dx = Math.abs(x) - w + round, dy = Math.abs(y - PRESS) - h + round
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - round
+}
+// The arms of the stiffening cross, as distance from either diagonal.
+function cross(x: number, y: number) {
+  const px = Math.abs(x), py = Math.abs(y - PRESS), t = T.MathUtils.clamp((px * .08 + py * .096) / (.08 * .08 + .096 * .096), 0, 1)
+  return Math.hypot(px - .08 * t, py - .096 * t)
+}
+// How deep the die pressed each face: a narrow groove for the frame and a flat-floored channel for the cross,
+// which stops short of the flat boss in the middle.
+function pressed(x: number, y: number) {
+  const frame = Math.exp(-((panel(x, y, .11, .123, .024) / .0055) ** 2))
+  const arms = (1 - ramp(cross(x, y), .007, .016)) * ramp(panel(x, y, .054, .038, .016), 0, .007)
+  return -.0036 * frame - .0045 * arms
 }
 
-// The owner's mark, brushed on in cream and worn thin.
-function mark(seed: number, word: string, number: string) {
+// The shoulder under the filler is cut off on the slant: the right edge at each height.
+const SHOULDER = [[H - .085, W / 2], [H - .062, W / 2 - .005], [H - .048, W / 2 - .017], [H - .01, .07], [H, .048]]
+function rightEdge(y: number) {
+  let i = 1
+  while (i < SHOULDER.length - 1 && y > SHOULDER[i][0]) i++
+  const [y0, x0] = SHOULDER[i - 1], [y1, x1] = SHOULDER[i]
+  return T.MathUtils.lerp(x0, x1, T.MathUtils.clamp((y - y0) / (y1 - y0), 0, 1))
+}
+// How far a rounded corner of radius 'r' has drawn in, 'near' metres from the end.
+const drawnIn = (near: number, r: number) => near < r ? r - Math.sqrt(Math.max(0, r * r - (r - near) ** 2)) : 0
+function across(y: number) {
+  const corner = Math.max(drawnIn(y - FOOT, .034), drawnIn(H - y, .03))
+  return { left: -W / 2 + corner, right: rightEdge(y) - Math.max(drawnIn(y - FOOT, .034), drawnIn(H - y, .012)), deep: D / 2 - Math.max(drawnIn(y - FOOT, EDGE), drawnIn(H - y, EDGE)) }
+}
+function heights(steps: number) {
+  const ends = Array.from({ length: 9 }, (_, k) => EDGE * (1 - Math.cos(k / 8 * Math.PI / 2)))
+  const flat = Array.from({ length: steps - 1 }, (_, k) => FOOT + EDGE + (k + 1) / steps * (H - FOOT - EDGE * 2))
+  return [...ends.map(e => FOOT + e), ...flat, ...ends.map(e => H - e).reverse()]
+}
+
+// One pressing, face and rounded edges together, closed at the roof and the floor. 'face' is 1 for the front.
+function pressing(face: number) {
+  const low = tier === 'low', columns = low ? 44 : 80, ys = heights(low ? 70 : 120)
+  const position: number[] = [], uv: number[] = [], index: number[] = []
+  let wide = 0
+  for (const y of ys) {
+    const { left, right, deep } = across(y), r = Math.min(EDGE, deep)
+    // [x, z, distance round from the middle of the face]
+    const row: [number, number, number][] = []
+    const corner = (end: number, side: number, turn: number) => {
+      const x = end - side * r + side * r * Math.sin(turn)
+      row.push([x, deep - r + r * Math.cos(turn), end - side * r + side * r * turn])
+    }
+    const flank = (end: number, side: number, t: number) => row.push([end, (deep - r) * t, end + side * (r * (Math.PI / 2 - 1) + (deep - r) * (1 - t))])
+    for (let k = 0; k < 3; k++) flank(left, -1, k / 3)
+    for (let k = 6; k > 0; k--) corner(left, -1, k / 6 * Math.PI / 2)
+    for (let k = 0; k <= columns; k++) { const x = T.MathUtils.lerp(left + r, right - r, k / columns); row.push([x, deep, x]) }
+    for (let k = 1; k <= 6; k++) corner(right, 1, k / 6 * Math.PI / 2)
+    for (let k = 2; k >= 0; k--) flank(right, 1, k / 3)
+    wide = row.length
+    for (const [x, z, round] of row) {
+      const sink = z > deep - .0001 ? pressed(x, y) : 0
+      position.push(x, y, face * (z + sink))
+      uv.push((face > 0 ? .25 : .75) + face * round / SPAN * .5, y / H)
+    }
+  }
+  const tri = (a: number, b: number, c: number) => face > 0 ? index.push(a, b, c) : index.push(a, c, b)
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < wide - 1; i++) {
+    const a = j * wide + i
+    tri(a, a + 1, a + wide + 1); tri(a, a + wide + 1, a + wide)
+  }
+  // Flat caps, with their own points so the rounded edge keeps its shading.
+  for (const [j, up] of [[0, -1], [ys.length - 1, 1]]) {
+    const first = position.length / 3
+    for (let i = 0; i < wide; i++) {
+      const at = j * wide + i
+      for (const z of [position[at * 3 + 2], 0]) {
+        position.push(position[at * 3], position[at * 3 + 1], z)
+        // The sheet runs on over the cap, so the paint does not streak.
+        uv.push(uv[at * 2], uv[at * 2 + 1] + up * (z - position[at * 3 + 2]) * face / H)
+      }
+    }
+    for (let i = 0; i < wide - 1; i++) {
+      const a = first + i * 2
+      if (up > 0) { tri(a, a + 2, a + 3); tri(a, a + 3, a + 1) } else { tri(a, a + 3, a + 2); tri(a, a + 1, a + 3) }
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+// A knock in the paint: a ragged outline, longer one way than the other.
+type Chip = { x: number, y: number, edge: [number, number][] }
+function chip(r: () => number, x: number, y: number, size: number): Chip {
+  const lean = r() * 3.14, long = 1 + r() * 1.4
+  return { x, y, edge: Array.from({ length: 13 }, (_, k) => {
+    const a = k / 13 * Math.PI * 2, far = size * (.45 + r() * .75), u = Math.cos(a) * far * long, v = Math.sin(a) * far
+    return [u * Math.cos(lean) - v * Math.sin(lean), u * Math.sin(lean) + v * Math.cos(lean)]
+  }) }
+}
+function fillChip(c: CanvasRenderingContext2D, { x, y, edge }: Chip, grow: number, colour: string) {
+  c.fillStyle = colour; c.beginPath()
+  edge.forEach(([u, v], k) => c[k ? 'lineTo' : 'moveTo'](x + u * grow, y + v * grow))
+  c.fill()
+}
+function soft(c: CanvasRenderingContext2D, x: number, y: number, size: number, tone: string, alpha: number) {
+  const s = c.createRadialGradient(x, y, 0, x, y, size)
+  s.addColorStop(0, `rgba(${tone},${alpha})`); s.addColorStop(1, `rgba(${tone},0)`)
+  c.fillStyle = s; c.fillRect(x - size, y - size, size * 2, size * 2)
+}
+
+// Old red enamel, still glossy: faded a little unevenly, knocked to rust only where a can gets knocked (its foot,
+// its edges and the weld), dusty below, with fuel run down from the filler and the owner's mark brushed on in cream.
+function enamel(seed: number, word: string, number: string) {
+  const r = random(seed), WIDE = 2048, HIGH = 1024, half = WIDE / 2
+  const px = half / SPAN, py = HIGH / H
+  // A place on a face: metres round from its middle and up from the floor.
+  const at = (face: number, round: number, y: number): [number, number] => [(face > 0 ? .5 : 1.5) * half + round * px, HIGH - y * py]
+  const chips: Chip[] = []
+  const knock = (face: number, round: number, y: number, size: number) => chips.push(chip(r, ...at(face, round, y), size))
+  for (const face of [1, -1]) {
+    for (let i = 0; i < 44; i++) knock(face, (r() - .5) * .34, FOOT + r() ** 2.2 * .028, 1.5 + r() ** 3 * 12)
+    for (const side of [-1, 1]) for (let i = 0; i < 9; i++) knock(face, side * (W / 2 - .006 + (r() - .5) * .008), .02 + r() * (side > 0 ? .26 : .33), 1.2 + r() ** 3 * 6)
+    for (let i = 0; i < 7; i++) knock(face, -.12 + r() * .16, H - .006 - r() * .008, 1.5 + r() ** 2 * 6)
+    for (let i = 0; i < 5; i++) knock(face, (r() - .5) * .24, .03 + r() * .28, 1 + r() * 2.5)
+  }
+  const runs = [[.094, .30, .12], [.104, .29, .065]].map(([x, y, long]) => Array.from({ length: 24 }, (_, k) =>
+    [...at(1, x + Math.sin(k * .4 + x * 90) * .0022 + (r() - .5) * .0008, y - long * k / 23), 1 - k / 26] as [number, number, number]))
+  const trail = (c: CanvasRenderingContext2D, run: [number, number, number][], wide: number, colour: string) => {
+    c.strokeStyle = colour; c.lineCap = 'round'
+    for (let k = 1; k < run.length; k++) {
+      c.lineWidth = wide * run[k][2]
+      c.beginPath(); c.moveTo(run[k - 1][0], run[k - 1][1]); c.lineTo(run[k][0], run[k][1]); c.stroke()
+    }
+  }
+  const map = canvasMap(WIDE, HIGH, c => {
+    c.fillStyle = '#8c2016'; c.fillRect(0, 0, WIDE, HIGH)
+    for (let i = 0; i < 150; i++) soft(c, r() * WIDE, r() * HIGH, 40 + r() * 170, i % 3 ? '80,10,8' : '184,66,44', .05 + r() * .1)
+    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(60,8,4,.12)' : 'rgba(230,120,92,.08)'; c.fillRect(r() * WIDE, r() * HIGH, 2, 2) }
+    // Sun and rags have chalked it in patches, and the pressed edges are rubbed pale.
+    for (const face of [1, -1]) {
+      for (let i = 0; i < 14; i++) soft(c, ...at(face, (r() - .5) * .34, .14 + r() * .22), 40 + r() * 110, '196,98,76', .06 + r() * .09)
+      for (let y = .025; y < .31; y += .0018) for (let x = -.125; x < .125; x += .0022) {
+        const deep = -pressed(x, y)
+        if (deep > .0006 && deep < .0016 && r() < .22) { c.fillStyle = 'rgba(222,128,100,.3)'; c.fillRect(...at(face, x, y), 2 + r() * 3, 1 + r() * 2) }
+      }
+    }
+    // Grime lies along the bottoms of the pressings.
+    for (const face of [1, -1]) for (let y = .03; y < .3; y += .0022) for (let x = -.125; x < .125; x += .0026) {
+      const deep = -pressed(x, y)
+      if (deep > .002) soft(c, ...at(face, x + (r() - .5) * .002, y), 9, '36,8,4', deep * 22 * r())
+    }
+    for (let i = 0; i < 90; i++) {
+      const x = r() * WIDE, y = r() * HIGH, lean = (r() - .5) * 1.2, long = 8 + r() * r() * 70
+      c.strokeStyle = `rgba(226,170,150,${.1 + r() * .22})`; c.lineWidth = .8 + r()
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(lean) * long, y + Math.sin(lean) * long); c.stroke()
+    }
+    // The owner's mark, thinned by handling.
+    const [mx, my] = at(1, 0, PRESS)
+    c.save(); c.translate(mx, my); c.scale(px / py, 1)
+    c.fillStyle = 'rgba(232,218,178,.88)'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.font = '900 92px "KaiTi","Noto Serif CJK TC",serif'; c.fillText(word, 0, -34)
+    c.font = '900 58px "KaiTi","Noto Serif CJK TC",serif'; c.fillText(number, 0, 58)
+    c.restore()
+    for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(140,32,22,${.4 + r() * .6})`; c.fillRect(mx + (r() - .5) * 260, my + (r() - .5) * 230, 1 + r() * 4, 1 + r() * 3) }
+    for (const run of runs) { trail(c, run, 34, 'rgba(58,16,6,.07)'); trail(c, run, 19, 'rgba(58,16,6,.09)'); trail(c, run, 8, 'rgba(50,14,6,.1)') }
+    for (const one of chips) {
+      fillChip(c, one, 1.45, 'rgba(106,42,22,.55)')
+      fillChip(c, one, 1, '#4c2414')
+      fillChip(c, one, .5, '#2a1610')
+    }
+    const dust = c.createLinearGradient(0, HIGH - .06 * py, 0, HIGH)
+    dust.addColorStop(0, 'rgba(116,98,72,0)'); dust.addColorStop(1, 'rgba(92,76,54,.6)')
+    c.fillStyle = dust; c.fillRect(0, HIGH - .06 * py, WIDE, .06 * py)
+    for (let i = 0; i < 1800; i++) { c.fillStyle = i % 3 ? 'rgba(46,32,20,.45)' : 'rgba(172,152,120,.35)'; c.fillRect(r() * WIDE, HIGH - r() ** 3 * .07 * py, 1 + r() * 3, 1 + r() * 3) }
+  })
+  // Gloss: bright paint, wetter where the fuel ran, dead on rust and dust.
+  const rough = canvasMap(WIDE / 2, HIGH / 2, c => {
+    c.scale(.5, .5)
+    c.fillStyle = '#474747'; c.fillRect(0, 0, WIDE, HIGH)
+    for (let i = 0; i < 160; i++) soft(c, r() * WIDE, r() * HIGH, 30 + r() * 130, i % 2 ? '150,150,150' : '40,40,40', .15 + r() * .25)
+    for (const run of runs) trail(c, run, 26, '#2a2a2a')
+    for (const one of chips) fillChip(c, one, 1.15, '#d8d8d8')
+    const dust = c.createLinearGradient(0, HIGH - .055 * py, 0, HIGH)
+    dust.addColorStop(0, 'rgba(210,210,210,0)'); dust.addColorStop(1, 'rgba(210,210,210,.95)')
+    c.fillStyle = dust; c.fillRect(0, HIGH - .055 * py, WIDE, .055 * py)
+  })
+  rough.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, metalness: .12, bumpMap: rough, bumpScale: -.5 })
+}
+
+// The same enamel on the bars, weld and filler. Along the sheet is along a tube; hands have dulled the middle.
+function trimEnamel(seed: number) {
   const r = random(seed)
-  return new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .6, map: canvasMap(256, 192, c => {
-    c.fillStyle = '#efe3c0'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.font = '900 84px "KaiTi","Noto Serif CJK TC",serif'; c.fillText(word, 128, 62)
-    c.font = '900 56px "KaiTi","Noto Serif CJK TC",serif'; c.fillText(number, 128, 146)
-    c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 520; i++) { c.fillStyle = `rgba(0,0,0,${.3 + r() * .7})`; c.fillRect(r() * 256, r() * 192, 1 + r() * 6, 1 + r() * 3) }
+  return new T.MeshStandardMaterial({ roughness: .3, metalness: .15, map: canvasMap(512, 128, c => {
+    c.fillStyle = '#8c2016'; c.fillRect(0, 0, 512, 128)
+    for (let i = 0; i < 80; i++) soft(c, r() * 512, r() * 128, 6 + r() * 40, i % 3 ? '70,10,8' : '184,66,44', .08 + r() * .16)
+    for (let i = 0; i < 70; i++) soft(c, 190 + r() * 130, r() * 128, 4 + r() * 16, '74,36,26', .1 + r() * .22)
+    for (let i = 0; i < 24; i++) fillChip(c, chip(r, r() * 512, r() * 128, .8 + r() ** 3 * 3), 1, '#46200f')
   }) })
 }
 
 export function jerryCan({ seed = 518, word = '\u706b\u6c34', number = '27' } = {}) {
   const g = new T.Group()
-  const red = new T.MeshStandardMaterial({ map: enamel(seed), roughness: .34, metalness: .25 })
-  red.bumpMap = red.map
-  red.bumpScale = .8
+  const red = enamel(seed, word, 'No. ' + number), trim = trimEnamel(seed + 1)
   const steel = new T.MeshStandardMaterial({ color: '#8d897c', roughness: .42, metalness: .85 })
   const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
     const m = new T.Mesh(geometry, material)
@@ -75,42 +226,15 @@ export function jerryCan({ seed = 518, word = '\u706b\u6c34', number = '27' } = 
     g.add(m)
     return m
   }
-  // The shell, drawn from the front: square at the foot, the shoulder under the filler cut off on the slant.
-  const bevel = .016, half = W / 2 - bevel, foot = bevel + .004, top = H - bevel, round = .028
-  const outline = new T.Shape()
-  outline.moveTo(-half + round, foot)
-  outline.lineTo(half - round, foot)
-  outline.quadraticCurveTo(half, foot, half, foot + round)
-  outline.lineTo(half, top - .075)
-  outline.quadraticCurveTo(half, top - .055, half - .018, top - .045)
-  outline.lineTo(half - .075, top - .006)
-  outline.quadraticCurveTo(half - .085, top, half - .1, top)
-  outline.lineTo(-half + round, top)
-  outline.quadraticCurveTo(-half, top, -half, top - round)
-  outline.lineTo(-half, foot + round)
-  outline.quadraticCurveTo(-half, foot, -half + round, foot)
-  const shell = new T.ExtrudeGeometry(outline, { depth: D - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 8 })
-  shell.translate(0, 0, -D / 2 + bevel)
-  // One sheet of enamel wraps the can, so the dirt stays at the foot.
-  const at = shell.attributes.position, uv = shell.attributes.uv
-  for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) + at.getZ(i)) / W + .5, at.getY(i) / H)
-  add(shell, red, 0, 0, 0)
-  // The welded flange round the middle.
-  const rim = outline.getPoints(6).map(p => [p.x * (1 + bevel / half), p.y + (p.y > H / 2 ? bevel : -bevel), 0] as [number, number, number])
-  wire(g, [...rim, rim[0]], .0042, red)
-  // Each face: a raised frame, the pressed cross and a flat boss where the mark is painted.
-  for (const face of [1, -1]) {
-    const z = face * (D / 2 + .0005), low = .045, high = H - .1, side = W / 2 - .036
-    wire(g, [[-side, low, z], [side, low, z], [side + .006, low + .01, z], [side + .006, high, z], [side - .008, high + .012, z], [-side, high + .012, z], [-side - .006, high, z], [-side - .006, low + .01, z], [-side, low, z]], .0048, red)
-    const long = Math.hypot(side * 2 - .03, high - low - .03), lean = Math.atan2(high - low - .03, side * 2 - .03)
-    for (const e of [1, -1]) add(new RoundedBoxGeometry(long, .024, .01, 2, .0048), red, 0, (low + high) / 2, z - face * .001).rotation.z = e * lean
-    add(new RoundedBoxGeometry(.132, .09, .011, 3, .005), red, 0, (low + high) / 2, z + face * .0004)
-  }
-  const painted = add(new T.PlaneGeometry(.112, .084), mark(seed + 1, word, 'No. ' + number), 0, (.045 + H - .1) / 2, D / 2 + .0066)
-  painted.renderOrder = 1
-  // Three carrying bars, side by side, on short webs.
+  for (const face of [1, -1]) add(pressing(face), red, 0, 0, 0)
+  // The welded seam round the middle, standing a little proud. Its lowest run is what the can stands on.
+  const ys = heights(16)
+  const seam = [...ys.map(y => [across(y).right, y, 0]), ...ys.slice().reverse().map(y => [across(y).left, y, 0])] as [number, number, number][]
+  wire(g, [...seam, seam[0]], .0042, trim)
+  // Three carrying bars, side by side, each foot in a welded collar.
   for (const z of [-.043, 0, .043]) {
-    wire(g, [[-.115, H - .008, z], [-.108, H + .032, z], [-.092, H + .043, z], [.008, H + .043, z], [.024, H + .032, z], [.031, H - .008, z]], .0095, red)
+    wire(g, [[-.115, H - .002, z], [-.114, H + .018, z], [-.107, H + .035, z], [-.092, H + .043, z], [-.042, H + .044, z], [.008, H + .043, z], [.023, H + .035, z], [.03, H + .018, z], [.031, H - .002, z]], .009, trim)
+    for (const x of [-.115, .031]) add(new T.CylinderGeometry(.0105, .013, .004, 20), trim, x, H - .0005, z)
   }
   // The filler stands square to the slanted shoulder, its cap held down by a cam lever.
   const neck = new T.Group()
@@ -123,23 +247,21 @@ export function jerryCan({ seed = 518, word = '\u706b\u6c34', number = '27' } = 
     neck.add(m)
     return m
   }
-  part(new T.CylinderGeometry(.031, .035, .048, 24), red, .024)
-  part(new T.TorusGeometry(.033, .0045, 8, 28).rotateX(Math.PI / 2), steel, .048)
-  part(new T.CylinderGeometry(.037, .037, .017, 28), red, .059)
-  part(new T.CylinderGeometry(.02, .032, .008, 28), red, .071)
-  wire(neck, [[-.036, .05, 0], [-.04, .072, 0], [-.02, .083, 0], [.035, .082, 0], [.058, .07, 0]], .0055, steel)
+  part(new T.CylinderGeometry(.031, .035, .048, 32), trim, .024)
+  part(new T.TorusGeometry(.033, .0045, 10, 32).rotateX(Math.PI / 2), steel, .048)
+  // The pressed cap: a rolled edge and a raised middle.
+  part(new T.LatheGeometry([[0, .0505], [.0355, .0505], [.038, .054], [.037, .065], [.033, .068], [.027, .0665], [.022, .0665], [.02, .073], [.016, .075], [0, .0755]].map(([x, y]) => new T.Vector2(x, y)), 36), trim, 0)
+  wire(neck, [[-.036, .05, 0], [-.041, .07, 0], [-.024, .082, 0], [.01, .084, 0], [.036, .081, 0], [.055, .068, 0]], .0048, steel)
   rod(neck, [-.036, .05, -.022], [-.036, .05, .022], .004, steel, 8)
   // The cap's keeper chain, link by link, sagging to an eye on the end bar.
-  const chain = new T.CatmullRomCurve3([[.078, H + .032, .03], [.07, H + .004, .058], [.045, H - .006, .064], [.028, H + .025, .045]].map(p => new T.Vector3(...p as [number, number, number])))
-  const link = new T.TorusGeometry(.0058, .0016, 5, 10).scale(1.4, 1, 1)
+  const chain = new T.CatmullRomCurve3([[.09, H + .028, .025], [.074, H + .012, .056], [.047, H + .006, .064], [.028, H + .025, .052]].map(p => new T.Vector3(...p as [number, number, number])))
+  const link = new T.TorusGeometry(.0052, .0014, 6, 12).scale(1.4, 1, 1)
   for (let i = 0; i <= 14; i++) {
     const m = add(link, steel, 0, 0, 0)
     m.position.copy(chain.getPoint(i / 14))
     m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), chain.getTangent(i / 14))
     if (i % 2) m.rotateX(Math.PI / 2)
   }
-  // It stands on its pressed bottom seam.
-  for (const x of [-.11, .11]) box(g, [x, .006, 0], [.03, .012, D - .04], '#2a120c')
   return g
 }
 
