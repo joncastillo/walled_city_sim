@@ -7,8 +7,9 @@ type Axis = (typeof axes)[number]
 const epsilon = 0.0001
 
 // Look just outside each shared patch. Hidden joins inside another wall cannot flicker.
-function exposed(a: T.Box3, b: T.Box3, axis: Axis, side: 'min' | 'max', bounds: T.Box3[]) {
+function exposed(a: T.Box3, b: T.Box3, axis: Axis, side: 'min' | 'max', bounds: T.Box3[], scope?: T.Box3) {
   const patch = a.clone().intersect(b)
+  if (scope) patch.intersect(scope)
   const [u, v] = axes.filter((k) => k !== axis)
   if (patch.max[u] - patch.min[u] < epsilon || patch.max[v] - patch.min[v] < epsilon) return false
   const point = new T.Vector3()
@@ -25,12 +26,11 @@ function exposed(a: T.Box3, b: T.Box3, axis: Axis, side: 'min' | 'max', bounds: 
 // A box's width, height and depth, to tell it from its neighbours in a message.
 const size = (box: T.Box3) => box.getSize(new T.Vector3()).toArray().map((n) => n.toFixed(2)).join(' x ')
 
-export function checkSeams(shell: T.Group, paving: T.Mesh) {
-  shell.updateMatrixWorld()
-  let conflicts = 0
-  const bounds = [new T.Box3().setFromObject(paving)]
-  // What each box is, for the message: its own name or tag, or the nearest one above it.
-  const labels = ['paving']
+export type SeamBox = { box: T.Box3, name: string }
+
+export function seamBoxes(shell: T.Group): SeamBox[] {
+  shell.updateWorldMatrix(true, true)
+  const found: SeamBox[] = []
   const label = (obj: T.Object3D | null) => {
     for (; obj; obj = obj.parent) if (obj.name || obj.userData.doc) return obj.name || String(obj.userData.doc)
     return 'unnamed'
@@ -42,20 +42,32 @@ export function checkSeams(shell: T.Group, paving: T.Mesh) {
     const { width, height, depth } = obj.geometry.parameters
     if (Math.max(width, height, depth) < 0.5) return
     // The mesh alone: attached children are checked as meshes of their own.
-    labels.push(label(obj))
-    if (obj instanceof T.InstancedMesh) return void bounds.push(new T.Box3().setFromObject(obj))
+    if (obj instanceof T.InstancedMesh) {
+      found.push({ box: new T.Box3().setFromObject(obj), name: label(obj) })
+      return
+    }
     obj.geometry.computeBoundingBox()
-    bounds.push(obj.geometry.boundingBox!.clone().applyMatrix4(obj.matrixWorld))
+    const box = obj.geometry.boundingBox!.clone().applyMatrix4(obj.matrixWorld)
+    found.push({ box, name: label(obj) })
   })
+  return found
+}
+
+export function checkSeamBoxes(parts: SeamBox[], paving?: T.Mesh, scope?: T.Box3) {
+  let conflicts = 0
+  const included = scope ? parts.filter(({ box }) => scope.intersectsBox(box)) : parts
+  const entries = paving ? [{ box: new T.Box3().setFromObject(paving), name: 'paving' }, ...included] : included
+  const bounds = entries.map(({ box }) => box)
   for (const [i, a] of bounds.entries()) {
     for (const [j, b] of bounds.slice(i + 1).entries()) {
       if (!a.intersectsBox(b)) continue
       for (const axis of axes)
         for (const side of ['min', 'max'] as const) {
-          if (i === 0 && (axis !== 'y' || side !== 'max')) continue
+          if (paving && i === 0 && (axis !== 'y' || side !== 'max')) continue
           if (axis === 'y' && side === 'min' && a.min.y < 0.001) continue
+          if (scope && (a[side][axis] < scope.min[axis] || a[side][axis] > scope.max[axis])) continue
           if (Math.abs(a[side][axis] - b[side][axis]) > epsilon) continue
-          if (!exposed(a, b, axis, side, bounds)) continue
+          if (!exposed(a, b, axis, side, bounds, scope)) continue
           conflicts++
           const at = a.clone().intersect(b).getCenter(new T.Vector3())
           at[axis] = a[side][axis]
@@ -67,10 +79,14 @@ export function checkSeams(shell: T.Group, paving: T.Mesh) {
                 .toArray()
                 .map((n) => n.toFixed(3))
                 .join(', ') +
-              ' (' + labels[i] + ' ' + size(a) + ' and ' + labels[i + 1 + j] + ' ' + size(b) + ')',
+              ' (' + entries[i].name + ' ' + size(a) + ' and ' + entries[i + 1 + j].name + ' ' + size(b) + ')',
           )
         }
     }
   }
   return conflicts
+}
+
+export function checkSeams(shell: T.Group, paving: T.Mesh) {
+  return checkSeamBoxes(seamBoxes(shell), paving)
 }
