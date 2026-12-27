@@ -16,6 +16,7 @@ public:
 	// The server's root, ending in a slash.
 	FString Server;
 	FString AssetRevision;
+	bool bImmutableAssetNames = false;
 
 	// Calls 'Then' on the game thread with the texture, or with null when the picture could not be had.
 	// 'bColour' says the picture holds colours for the eye; shapes and roughness are kept as plain numbers.

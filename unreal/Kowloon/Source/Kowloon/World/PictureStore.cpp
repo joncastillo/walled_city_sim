@@ -45,7 +45,7 @@ void UPictureStore::Want(const FString& Address, bool bColour, bool bRepeat, TFu
 	Waiting.FindOrAdd(Key).Add(MoveTemp(Then));
 	if (bAsked) return;
 	const TWeakObjectPtr<UPictureStore> Self(this);
-	FetchAsset(Server + Address, AssetRevision, [Self, Key, Address, bColour, bRepeat](bool bOk, const TArray<uint8>& Bytes)
+	FetchAsset(Server + Address, AssetRevision, bImmutableAssetNames, [Self, Key, Address, bColour, bRepeat](bool bOk, const TArray<uint8>& Bytes)
 	{
 		if (!bOk) UE_LOG(LogKowloon, Warning, TEXT("Picture %s did not arrive."), *Address);
 		// Unpacking a large picture takes tens of milliseconds, so it happens off the game thread.

@@ -44,7 +44,8 @@ The main alley reflector exports its original basin mask as the opacity of a thi
 
 `manifest.json`:
 
-    { "version": 1, "assetRevision": "SHA-256 of the manifest before adding this field", "cell": 8,
+    { "version": 1, "assetRevision": "SHA-256 of the manifest before adding this field",
+      "immutableAssetNames": true, "cell": 8,
       "chunks": [{ "id": "0_0_-1", "file": "chunks/0_0_-1-HASH.glb", "bytes": 1, "triangles": 1, "box": [[x, y, z], [x, y, z]] }],
       "lamps": [{ "at": [x, y, z], "color": [r, g, b], "strength": candela, "reach": metres, "fill": false, "room": true }],
       "sun": { "at": [x, y, z], "toward": [x, y, z], "color": [r, g, b], "strength": 1 },
@@ -64,6 +65,8 @@ The project is in `unreal/Kowloon/`. It has no map and no models of its own. On 
 `manifest.json` from the server named in `Config/DefaultGame.ini`, and keeps the chunks within 60 m of the player
 standing. See [the Unreal notes](../unreal/Kowloon/README.md) to build and run it.
 
-Unreal checks the server's manifest when entering the map. It stores the downloaded GLBs and pictures in
-`Saved/ChunkCache` by asset revision. The next visit reads cached files from disk. A new revision fetches the files
-it needs again. Unreal still builds render and collision data from those files when it loads a chunk.
+Unreal checks the server's manifest when entering the map. It stores downloaded GLBs and pictures in
+`Saved/ChunkCache`. New exports declare `immutableAssetNames` and reuse unchanged files by their content-named
+URLs across world revisions. Editing a chunk or its texture changes the URL and the client downloads the new file
+when it needs that area. Publish the files before the manifest and give any edited file a new content name.
+Older manifests use a separate cache per revision. Unreal still builds render and collision data when it loads a chunk.

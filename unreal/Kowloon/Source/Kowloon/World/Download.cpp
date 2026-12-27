@@ -24,14 +24,31 @@ void FetchFile(const FString& Address, TFunction<void(bool bOk, const TArray<uin
 	Request->ProcessRequest();
 }
 
-void FetchAsset(const FString& Address, const FString& Revision, TFunction<void(bool, const TArray<uint8>&)> Then)
+namespace
 {
-	// Older manifests do not identify the contents and cannot safely use an earlier download.
-	if (Revision.Len() != 64 || !Algo::AllOf(Revision, [](TCHAR Ch) { return FChar::IsHexDigit(Ch); }))
+	bool HasContentHash(const FString& Address)
+	{
+		const FString Extension = FPaths::GetExtension(Address);
+		const FString Name = FPaths::GetBaseFilename(Address);
+		if (Extension == TEXT("png") && Name.Len() == 20)
+		{
+			return Algo::AllOf(Name, [](TCHAR Ch) { return FChar::IsHexDigit(Ch); });
+		}
+		if (Extension != TEXT("glb") || Name.Len() <= 65 || Name[Name.Len() - 65] != TEXT('-')) return false;
+		return Algo::AllOf(Name.Right(64), [](TCHAR Ch) { return FChar::IsHexDigit(Ch); });
+	}
+}
+
+void FetchAsset(const FString& Address, const FString& Revision, bool bImmutableAssetNames, TFunction<void(bool, const TArray<uint8>&)> Then)
+{
+	const bool bReuseAcrossRevisions = bImmutableAssetNames && HasContentHash(Address);
+	// Older manifests and mutable names can only reuse files within one revision.
+	if (!bReuseAcrossRevisions && (Revision.Len() != 64 || !Algo::AllOf(Revision, [](TCHAR Ch) { return FChar::IsHexDigit(Ch); })))
 	{
 		return FetchFile(Address, MoveTemp(Then));
 	}
-	const FString Path = FPaths::ProjectSavedDir() / TEXT("ChunkCache") / Revision / FSHA1::HashBuffer(*Address, Address.Len() * sizeof(TCHAR)).ToString();
+	const FString Bucket = bReuseAcrossRevisions ? TEXT("content") : Revision;
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("ChunkCache") / Bucket / FSHA1::HashBuffer(*Address, Address.Len() * sizeof(TCHAR)).ToString();
 	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Address, Path, Then = MoveTemp(Then)]() mutable
 	{
 		TArray<uint8> Bytes;

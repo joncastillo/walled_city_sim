@@ -37,6 +37,7 @@ struct FChunkRain
 struct FChunkList
 {
 	FString AssetRevision;
+	bool bImmutableAssetNames = false;
 	TArray<FChunkEntry> Chunks;
 	TArray<FChunkLamp> Lamps;
 	TArray<FChunkRain> Rain;

@@ -60,8 +60,9 @@ try {
   }, 5000)
   const world = await page.evaluate(request => window.__chunks.run(request), { cell: Number(cell), around, start, saveTo })
     .finally(() => clearInterval(told))
-  const assetRevision = createHash('sha256').update(JSON.stringify(world)).digest('hex')
-  await publish(join(folder, 'manifest.json'), JSON.stringify({ ...world, assetRevision }))
+  const manifest = { ...world, immutableAssetNames: true }
+  const assetRevision = createHash('sha256').update(JSON.stringify(manifest)).digest('hex')
+  await publish(join(folder, 'manifest.json'), JSON.stringify({ ...manifest, assetRevision }))
   const megabytes = Math.round(world.chunks.reduce((sum, chunk) => sum + chunk.bytes, 0) / 2 ** 20)
   console.log(world.chunks.length + ' chunks, ' + megabytes + ' MB of shapes, ' + world.lamps.length + ' lamps, in ' +
     Math.round((Date.now() - began) / 1000) + ' s, written to ' + folder)
