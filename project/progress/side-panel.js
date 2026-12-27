@@ -41,7 +41,7 @@ const kept = {
 // style.css). On a phone it lies over the page and starts closed.
 const wide = matchMedia('(min-width: 80rem)')
 let open = wide.matches && kept.get('closed') !== '1'
-const panel = Object.assign(make('aside', 'site-glass fixed top-0 right-0 z-40 flex h-dvh w-[min(22rem,100vw)] flex-col border-l border-line bg-ink text-ivory'),
+const panel = Object.assign(make('aside', 'site-glass site-news-layer fixed right-0 z-40 flex flex-col border-l border-line bg-ink text-ivory'),
   { id: 'news-and-chat-panel' })
 const panelBody = make('div', 'flex min-h-0 flex-1 flex-col items-stretch gap-3 overflow-y-auto overscroll-contain p-3')
 const tab = make('button', 'plate plate-small header-sign news-toggle')
@@ -49,7 +49,7 @@ const tabIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H9l-6 4V4zM7 8h10M7 12h6" /></svg>')
 tab.style.setProperty('--paint', '#1f3f73')
 tab.style.setProperty('--at', '350px')
-const backdrop = Object.assign(make('button', 'fixed inset-0 z-[36] bg-transparent xl:hidden'), {
+const backdrop = Object.assign(make('button', 'site-news-layer fixed inset-x-0 z-[36] bg-transparent xl:hidden'), {
   type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => movePanel(false),
 })
 const tabMark = newMark()
