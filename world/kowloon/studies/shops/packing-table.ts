@@ -1,8 +1,10 @@
 // The packing table of P36: two folding tables end to end, enamel trays of preserved fruit, filled and
 // waiting packets, bags banked against the wall, the honey carton and the things pinned above. P36 shows the
 // table, trays, heaps, carton and hanging white cloth. Table joinery, wording and the basin are inferred.
+// The wear on the wall behind is in packing-table-wall.ts.
 import { T, box, rod, place, random, canvasMap, wire, crinkled } from './kit'
 import { pillow, pouch } from './rice-hanging'
+import { tableWall } from './packing-table-wall'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
@@ -62,34 +64,94 @@ function tray(g: T.Object3D, x: number, z: number, seed: number) {
   g.add(heap)
 }
 
+// Common kinds of preserved fruit: name, card, ink, and the tones of what is in the packet. All inferred.
+const KINDS = [
+  ['\u{8a71}\u{6885}', '#a8241a', '#f4e2a8', ['#6a3a1c', '#8a5a30', '#4a240e']],
+  ['\u{9678}\u{76ae}\u{6885}', '#d8c060', '#8a1a12', ['#5a1c0c', '#7a2c10', '#3a1208']],
+  ['\u{6dbc}\u{679c}', '#e8e2d0', '#8a1a12', ['#7a2c10', '#b86a18', '#4a1408']],
+  ['\u{5609}\u{61c9}\u{5b50}', '#2f5a3a', '#f2ead0', ['#2a0c08', '#48140c', '#1c0806']],
+  ['\u{7518}\u{8349}\u{6b16}', '#d88a7a', '#3a1408', ['#5a4a18', '#73601e', '#3c3410']],
+  ['\u{8a71}\u{674e}', '#d8ccae', '#1f3a6a', ['#7a3416', '#a04c1c', '#55200c']],
+] as const
+
 let films: T.Material[] | undefined
-// Sealed clear packets, some showing the dark fruit and a red printed card.
+// Sealed clear packets: the fruit seen through creased film, and a printed card stapled over the mouth.
 function packetFilm() {
-  return films ??= [0, 1, 2].map(n => new T.MeshStandardMaterial({ roughness: .18, transparent: true, side: T.DoubleSide, map: canvasMap(96, 128, c => {
+  return films ??= KINDS.map(([name, ground, ink, fruit], n) => new T.MeshStandardMaterial({ roughness: .18, transparent: true, side: T.DoubleSide, bumpMap: crinkled(), bumpScale: 1.2, map: canvasMap(192, 256, c => {
     const r = random(n * 19 + 3)
-    c.clearRect(0, 0, 96, 128)
-    c.fillStyle = '#e8ece466'
-    c.fillRect(0, 0, 96, 128)
-    for (let i = 0; i < 26; i++) {
-      c.fillStyle = ['#5a1c0c', '#7a2c10', '#3a1208'][i % 3]
+    c.clearRect(0, 0, 192, 256)
+    c.fillStyle = '#e8ece450'
+    c.fillRect(0, 0, 192, 256)
+    // Each piece has its shaded side, its wrinkles and a point of light.
+    for (let i = 0; i < 30; i++) {
+      const x = 34 + r() * 124, y = 108 + r() * 116, w = 13 + r() * 10, h = 9 + r() * 8, turn = r() * 3
+      for (const [tone, dx, k] of [['#1a080490', 3, 1.08], [fruit[i % 3], 0, 1], ['#ffe8c838', -3, .45]] as const) {
+        c.fillStyle = tone
+        c.beginPath()
+        c.ellipse(x + dx, y + dx, w * k, h * k, turn, 0, Math.PI * 2)
+        c.fill()
+      }
+      c.strokeStyle = '#14060470'
       c.beginPath()
-      c.ellipse(16 + r() * 64, 50 + r() * 58, 7 + r() * 6, 5 + r() * 4, r() * 3, 0, Math.PI * 2)
-      c.fill()
+      c.arc(x, y, h * .6, turn, turn + 2)
+      c.stroke()
     }
-    c.fillStyle = ['#a8241a', '#d8c060', '#e8e2d0'][n]
-    c.fillRect(0, 8, 96, 30)
-    c.fillStyle = n ? '#8a1a12' : '#f4e2a8'
-    c.font = 'bold 22px "KaiTi","Microsoft JhengHei",serif'
+    // The heat seals.
+    c.fillStyle = '#ffffff60'
+    for (let x = 0; x < 192; x += 8) c.fillRect(x, 238, 3, 18)
+    // The card, folded over the mouth: a ruled border, the name, two staples and its handling marks.
+    c.fillStyle = ground
+    c.fillRect(2, 6, 188, 70)
+    c.strokeStyle = ink
+    c.lineWidth = 2
+    c.strokeRect(9, 18, 174, 51)
+    c.fillStyle = ink
+    c.font = 'bold 40px "KaiTi","Microsoft JhengHei",serif'
     c.textAlign = 'center'
-    c.fillText(['\u{8a71}\u{6885}', '\u{9678}\u{76ae}\u{6885}', '\u{6dbc}\u{679c}'][n], 48, 31)
-    c.strokeStyle = '#ffffff90'
-    for (let i = 0; i < 14; i++) {
+    c.textBaseline = 'middle'
+    c.fillText(name, 96, 45, 160)
+    c.fillStyle = '#9a9c98'
+    for (const x of [30, 140]) c.fillRect(x, 9, 22, 4)
+    for (let i = 0; i < 220; i++) {
+      c.fillStyle = i % 2 ? '#3a281428' : '#fff6e030'
+      c.fillRect(2 + r() * 184, 6 + r() * 67, 1 + r() * 5, 1 + r() * 2)
+    }
+    c.strokeStyle = '#ffffff70'
+    c.lineWidth = 1
+    for (let i = 0; i < 22; i++) {
+      const x = r() * 192, y = 80 + r() * 170
       c.beginPath()
-      c.moveTo(r() * 96, r() * 128)
-      c.lineTo(r() * 96, r() * 128)
+      c.moveTo(x, y)
+      c.lineTo(x + (r() - .5) * 60, y + (r() - .5) * 40)
       c.stroke()
     }
   }) }))
+}
+
+// A loose card header waiting to be folded: cream stock, a red band with the trade's word, a punched hole.
+function headerCard() {
+  const face = new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(256, 112, c => {
+    const r = random(83)
+    c.fillStyle = '#d8ceae'
+    c.fillRect(0, 0, 256, 112)
+    c.fillStyle = '#8f2a1a'
+    c.fillRect(0, 34, 256, 48)
+    c.fillStyle = '#f0e2b0'
+    c.font = 'bold 34px "KaiTi","Microsoft JhengHei",serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText('\u{6dbc}\u{679c}', 128, 59)
+    c.fillStyle = '#3a2a1a'
+    c.beginPath()
+    c.arc(128, 16, 6, 0, 7)
+    c.fill()
+    for (let i = 0; i < 300; i++) {
+      c.fillStyle = i % 2 ? '#4a341824' : '#fff6e038'
+      c.fillRect(r() * 256, r() * 112, 1 + r() * 7, 1 + r() * 2)
+    }
+  }) })
+  const edge = matte('#c2b690')
+  return [edge, edge, face, edge, edge, edge]
 }
 
 // One packet lying flat, its two films puffed by what is inside.
@@ -200,40 +262,45 @@ export function packingTable(g: T.Object3D, carton: T.Object3D) {
   tray(g, .22, -2.36, 2)
   tray(g, .24, -2.72, 3)
 
-  // The honey carton, its flaps standing open and taped at the front.
-  const box3 = place(g, carton, .5, .875, -1.82, -.45)
+  // The honey carton, its flaps standing open and taped at the front. It and everything round it keep clear of
+  // the wall and of the bags the two women stand in rows (packers.ts).
+  const box3 = place(g, carton, .45, .875, -1.86, -.3)
   const card = matte('#b8ac8c', .9)
-  for (const e of [-1, 1]) box(box3, [e * .2, .17, 0], [.09, .005, .25], card).rotation.z = e * .5
-  box(box3, [0, .17, -.155], [.34, .06, .005], card).rotation.x = -.5
+  for (const e of [-1, 1]) box(box3, [e * .195, .198, 0], [.09, .005, .25], card).rotation.z = e * 1.1
+  box(box3, [0, .183, -.147], [.34, .06, .005], card).rotation.x = -.5
 
-  // Stacks of finished packets beside the carton, a loose heap in front of it and more banked behind.
-  for (let i = 0; i < 90; i++) {
-    const level = Math.floor(i / 9)
-    packet(g, .24 + (i % 3) * .058 + (r() - .5) * .012, TOP + .012 + level * .021, -1.93 + (Math.floor(i / 3) % 3) * .074 + (r() - .5) * .012, (i + level) % 3, (r() - .5) * .3)
+  // Stacks of finished packets in front of the carton and a loose heap banked behind it.
+  for (let i = 0; i < 48; i++) {
+    const level = Math.floor(i / 6)
+    packet(g, .421 + (i % 3) * .059 + (r() - .5) * .006, TOP + .0135 + level * .0235, -1.53 - (Math.floor(i / 3) % 2) * .076 + (r() - .5) * .006,
+      Math.floor(r() * KINDS.length), (r() - .5) * .16)
   }
   for (let i = 0; i < 70; i++) {
     const up = r()
-    packet(g, .36 + (r() - .5) * .16 * (1 - up * .6), TOP + .014 + up * .11, -1.6 - r() * .12, i % 3, r() * 6.3, (r() - .5) * .9)
+    packet(g, .52 + (r() - .5) * .15 * (1 - up * .6), TOP + .024 + up * .1, -2.085 - r() * .1, Math.floor(r() * KINDS.length), r() * 6.3, (r() - .5) * .6)
   }
-  for (let i = 0; i < 8; i++) sweetBag(g, .52 + (i % 2) * .08 + r() * .03, TOP + (i > 5 ? .1 : 0), -2.04 - Math.floor(i / 2) * .15, .072, 200 + i)
-  for (let i = 0; i < 6; i++) sweetBag(g, .55 + r() * .05, TOP, -2.62 - i * .09, .055, 300 + i)
+  for (const [i, [x, z]] of [[.51, -2.31], [.595, -2.435], [.506, -2.545]].entries()) sweetBag(g, x, TOP, z, .072, 200 + i)
+  for (const [i, [x, z]] of [[.5, -2.93], [.605, -2.995]].entries()) sweetBag(g, x, TOP, z, .055, 300 + i)
 
-  // Loose card headers, a knife of bags and offcuts over the near end.
-  const header = matte('#d8ceae'), red = matte('#8f2a1a')
-  for (let i = 0; i < 24; i++) {
-    const x = .42 + r() * .2, z = -1.18 - r() * .3, turn = r() * 3
-    box(g, [x, TOP + .002 + i * .0004, z], [.075, .0015, .032], header).rotation.y = turn
-    box(g, [x, TOP + .003 + i * .0004, z], [.077, .0012, .008], red).rotation.y = turn
+  // Loose card headers, a knife of bags and offcuts over the near end. Each card rests on those under it.
+  const header = headerCard(), laid: [number, number, number][] = []
+  for (let i = 0; i < 18; i++) {
+    const x = .34 + r() * .06, z = -1.2 - r() * .12, turn = r() * 3
+    const level = Math.max(0, ...laid.filter(([a, b]) => Math.hypot(a - x, b - z) < .075).map(([, , n]) => n + 1))
+    laid.push([x, z, level])
+    const slip = place(g, new T.Mesh(new T.BoxGeometry(.075, .0012, .032), header), x, TOP + .0008 + level * .0014, z, turn)
+    slip.castShadow = slip.receiveShadow = true
   }
   for (let i = 0; i < 12; i++) box(g, [.14 + i * .0016, TOP + .003 + i * .0016, -1.28], [.09, .0015, .13], matte('#dcdcd0', .3)).rotation.y = .25 + i * .012
 
-  // Two cloth sacks against the wall behind the carton.
-  pouch(g, .56, TOP, -2.3, .11, .26, '#b9b4a2', 95)
+  // Two cloth sacks against the wall.
+  pouch(g, .555, TOP, -2.73, .11, .26, '#b9b4a2', 95)
   pouch(g, .57, TOP, -1.36, .1, .22, '#a89c80', 96)
 
   // Stood by the partition, clear of the bench at the mouth of the bay.
   basin(g, -1.15, -2.3)
   drape(g)
   wallPapers(g)
+  tableWall(g)
   wire(g, [[WALL - .05, 2.02, -.9], [WALL - .02, 2.35, -.95]], .003, '#2a241c')
 }
