@@ -311,13 +311,15 @@ export function groundPieces(shell: T.Group) {
     if (!made) { grimed.set(o.material, made = o.material.clone()); made.color.multiply(new T.Color('#85807a')); made.roughness = Math.max(made.roughness, .55) }
     o.material = made
   }), piece)
-  for (const [i, [side, x, z]] of [[-1, .68, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
+  // The first stops short of the fallen sheet's low edge (fallen-services.ts), at x = -.77.
+  for (const [i, [side, x, z]] of [[-1, .58, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
 {
     // Crumpled paper and bags are the biggest things in the drifts of P23.
     const drift = ground.litterDrift(.34, 1.15, 48, 11 + i, { size: 1.15, wads: 6 })
     // Each scrap follows the floor under it, which dips and rises along the drift.
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
-    put(skyLit(drift), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
+    // The one beside the fallen sheet is grimed, so it does not show brighter than the sheet.
+    put(i ? skyLit(drift) : dim(skyLit(drift)), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
   }
   // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
   // follows the floor under it.
