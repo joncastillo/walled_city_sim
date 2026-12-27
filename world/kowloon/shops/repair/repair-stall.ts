@@ -26,6 +26,7 @@ import { openSet } from './open-set'
 //open-set>
 import { repairBench } from './bench'
 import { stallLight, stallWiring } from './stall-fittings'
+import { testStand } from './test-stand'
 //repair-bench>
 import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
@@ -139,6 +140,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   tested.add(screen)
   tested.position.set(4.27,.845,-4.99)
   tested.rotation.y = -.36
+  testStand(g, tested)
   tag(tested, 'tv')
   loose.add(tested)
   // The dividing wall carries spares, belts and coils of wire.
