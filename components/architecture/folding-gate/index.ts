@@ -198,43 +198,6 @@ function rolled(span: number, height: number, roll: number, columns: number, hol
   return g
 }
 
-// The lock rod of the punched gate, on a post whose face is at z = .045: flat straps bent round the rod and screwed
-// down, a riveted lock case, and a sliding bolt that shoots into a staple on the first fold.
-function lockGear(o: T.Object3D, post: number, height: number, iron: T.Material, bright: T.Material) {
-  const x = post + .02, z = .064, level = height * .6
-  const dark = new T.MeshStandardMaterial({ color: '#141114', roughness: .8 })
-  const dome = new T.SphereGeometry(.0048, 10, 8)
-  const screw = (px: number, py: number, pz: number) => {
-    const head = new T.Mesh(dome, iron); head.position.set(px, py, pz); head.scale.z = .5; o.add(head)
-    const slot = new T.Mesh(new T.BoxGeometry(.007, .0011, .0005), dark); slot.position.set(px, py, pz + .0027); slot.rotation.z = px * 97 + py * 13; o.add(slot)
-  }
-  rod(o, [x, .2, z], [x, level - .02, z], .009, bright)
-  // A turned-down end drops into a socket near the floor.
-  rod(o, [x, .2, z], [x, .185, z], .012, iron)
-  // Each strap's outline, seen from above: foot, leg, half a turn round the rod, leg, foot.
-  const bent = (r: number, foot: number) => [[-.034, foot], [-r, foot], ...Array.from({ length: 9 }, (_, k) => { const a = Math.PI - k * Math.PI / 8; return [Math.cos(a) * r, z + Math.sin(a) * r] }), [r, foot], [.034, foot]].map(([a, b]) => new T.Vector2(a, b))
-  const shape = new T.Shape([...bent(.0122, .0478), ...bent(.0095, .0452).reverse()])
-  const strap = new T.ExtrudeGeometry(shape, { depth: .02, bevelEnabled: false }).rotateX(Math.PI / 2)
-  for (const v of [.25, .38, .48, .555]) {
-    const part = new T.Mesh(strap, iron); part.position.set(x, height * v + .01, 0); o.add(part)
-    for (const side of [-.026, .026]) screw(x + side, height * v, .0478)
-  }
-  const shell = new T.Mesh(new RoundedBoxGeometry(.092, .066, .032, 3, .008), iron)
-  shell.position.set(post + .026, level, .062); o.add(shell)
-  for (const dx of [-.034, .034]) for (const dy of [-.022, .022]) screw(post + .026 + dx, level + dy, .0782)
-  rod(o, [post + .016, level - .004, .0775], [post + .016, level - .004, .0795], .011, bright, 16)
-  box(o, [post + .016, level - .004, .0798], [.0028, .011, .0006], '#0e0b0c')
-  box(o, [post + .016, level - .001, .0798], [.0055, .0045, .0006], '#0e0b0c')
-  const bolt = level + .006
-  rod(o, [post + .068, bolt, .064], [post + .156, bolt, .064], .0085, bright, 12)
-  // The bent knob it is drawn back by.
-  rod(o, [post + .098, bolt, .068], [post + .098, bolt - .004, .084], .0042, iron, 8)
-  rod(o, [post + .098, bolt - .004, .084], [post + .098, bolt - .03, .086], .0042, iron, 8)
-  const eye = new T.Mesh(new T.TorusGeometry(.0125, .0032, 8, 20), iron)
-  eye.position.set(post + .142, bolt, .064); eye.rotation.y = Math.PI / 2; o.add(eye)
-  box(o, [post + .142, bolt, .0433], [.007, .03, .019], '#3a3836')
-}
-
 export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves = 8, seed = 7, band = false }: FoldingGate = {}) {
   const r = random(seed), pitch = width / leaves, fold = pitch * .55
   const steel = (map: T.Texture) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, roughness: .52, metalness: .45 })
@@ -372,12 +335,11 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
     const crown = new T.Mesh(new T.PlaneGeometry(.085, .425), flowers); crown.position.set(post, height - .31, .047); o.add(crown)
   }
   const bright = metal('#80848f', .25), black = metal('#1d1e24', .5)
-  if (band) lockGear(o, post, height, pitted, bright)
-  else {
-    rod(o, [post + .02, .2, .065], [post + .02, height * .58, .065], .011, bright)
-    for (const v of [.25, .38, .48, .57]) { box(o, [post + .02, height * v, .062], [.055, .022, .024], black); box(o, [post + .042, height * v + .012, .074], [.014, .014, .012], bright) }
-    box(o, [post + .03, height * .6, .075], [.09, .06, .035], metal('#5a5c66'))
-    rod(o, [post + .07, height * .6, .09], [post + .12, height * .6, .09], .012, bright)
-  }
+  rod(o, [post + .02, .2, .065], [post + .02, height * .58, .065], .011, bright)
+  // On the punched gate the keepers are rubbed iron seated on the post.
+  const keeper = band ? metal('#4c4e57', .38) : black
+  for (const v of [.25, .38, .48, .57]) { box(o, [post + .02, height * v, band ? .0598 : .062], [.055, .022, band ? .029 : .024], keeper); box(o, [post + .042, height * v + .012, .074], [.014, .014, .012], bright) }
+  box(o, [post + .03, height * .6, .075], [.09, .06, .035], metal('#5a5c66'))
+  rod(o, [post + .07, height * .6, .09], [post + .12, height * .6, .09], .012, bright)
   box(o, [width / 2 + .05, height / 2, -.01], [.08, height, .08], band ? steel(skin(seed + 31, '#33353b', [], height, undefined, true)) : '#24262d')
 }

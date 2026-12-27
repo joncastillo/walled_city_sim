@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -53,6 +52,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     part.position.set(x, height / 2, z)
     o.add(part)
   }
+  const dark = new T.MeshStandardMaterial({ color: '#160f14', roughness: .8 })
   slab(0, .2, .14, 0, render(seed + 1, '#82592f', c => {
     const u = random(seed + 12)
     for (let i = 0; i < 34; i++) {
@@ -116,27 +116,8 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
       chip.position.set(side * (.0995 - wide), y, z + i * .000008); o.add(chip)
     }
   }
-  // The jambs are old steel sections: black paint blistered and flaking to rust, heaviest at the foot.
-  const steel = canvasMap(64, 1024, c => {
-    const u = random(seed + 91)
-    c.fillStyle = '#29252a'; c.fillRect(0, 0, 64, 1024)
-    for (let i = 0; i < 420; i++) {
-      const x = u() * 64, y = 1024 * (i % 3 ? Math.sqrt(u()) : u()), R = 1 + u() * u() * 13
-      c.fillStyle = ['rgba(104,56,30,.55)', 'rgba(76,40,24,.7)', 'rgba(132,126,122,.22)', 'rgba(8,6,8,.45)'][i % 4]
-      c.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, d = R * (.4 + u()); c.lineTo(x + Math.cos(a) * d * .7, y + Math.sin(a) * d) } c.fill()
-    }
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(6,4,6,.5)' : 'rgba(176,150,130,.2)'; c.fillRect(u() * 64, u() * 1024, 1 + u(), 1 + u() * 2) }
-  })
-  const jamb = new T.MeshStandardMaterial({ map: steel, bumpMap: steel, bumpScale: 2, roughness: .66, metalness: .35 })
-  const fixing = new T.SphereGeometry(.0075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
-  for (const [x, w, d, z] of [[-.12, .045, .15, 0], [.122, .055, .12, -.02]]) {
-    const part = new T.Mesh(new RoundedBoxGeometry(w, height, d, 2, .006), jamb)
-    part.position.set(x, height / 2, z); o.add(part)
-    for (let y = .17; y < height; y += .43) {
-      const head = new T.Mesh(fixing, jamb)
-      head.position.set(x, y, z + d / 2); head.scale.z = .7; o.add(head)
-    }
-  }
+  slab(-.12, .045, .15, 0, dark)
+  slab(.122, .055, .12, -.02, dark)
   slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#bca49a', c => {
     const q = random(seed + 9)
     // A figure 7 slapped on with a loaded brush: separate bristle tracks that run dry at the end, and two drips.
@@ -199,84 +180,13 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   })
   skin.wrapS = T.RepeatWrapping
   // Along the tube u runs from the head to the floor, so the dust thickens at the far end.
-  const grain = canvasMap(512, 64, c => {
-    const q = random(seed + 64)
-    c.fillStyle = '#b4b4b4'; c.fillRect(0, 0, 512, 64)
-    for (let i = 0; i < 2600; i++) { const v = 90 + Math.round(q() * 165); c.fillStyle = `rgba(${v},${v},${v},.55)`; c.fillRect(q() * 512, q() * 64, 1 + q() * q() * 12, 1 + q() * 2) }
-  })
-  grain.colorSpace = T.NoColorSpace
-  const rubber = new T.MeshStandardMaterial({ map: skin, bumpMap: grain, bumpScale: 1.2, roughnessMap: grain, roughness: .92 })
-  const tape = new T.MeshStandardMaterial({ color: '#3b3632', map: grain.clone(), bumpMap: grain, bumpScale: 2, roughness: .88 })
-  tape.map!.colorSpace = T.SRGBColorSpace
+  const rubber = new T.MeshPhysicalMaterial({ map: skin, bumpMap: skin, bumpScale: .8, roughness: .42, clearcoat: .45, clearcoatRoughness: .3 })
   const tie = new T.MeshStandardMaterial({ color: '#8a8890', roughness: .38, metalness: .75 })
   const paths = [.056, .05, .044].map((radius, k) => {
-    const path = new T.CatmullRomCurve3([[.84 - k * .085, height, .03], [.842 - k * .086, 1.95, .033 + k * .028], [.835 - k * .09, 1.55, .04 + k * .045], [.812 - k * .098, 1.22, .05 + k * .047], [.76 - k * .1, .92, .06 + k * .05], [.52 - k * .075, .38, .09 + k * .035], [.36 - k * .065, .028, .12 + k * .06]].map(p => new T.Vector3(...p)))
+    const path = new T.CatmullRomCurve3([[.84 - k * .085, height, .03], [.835 - k * .09, 1.55, .04 + k * .045], [.76 - k * .1, .92, .06 + k * .05], [.52 - k * .075, .38, .09 + k * .035], [.36 - k * .065, .05, .12 + k * .06]].map(p => new T.Vector3(...p)))
     o.add(new T.Mesh(new T.TubeGeometry(path, 90, radius, 16), rubber))
-    const cap = new T.Mesh(new T.CircleGeometry(radius, 16), rubber)
-    cap.position.copy(path.getPointAt(1))
-    cap.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), path.getTangentAt(1))
-    o.add(cap)
     return { path, radius }
   })
-  // Turns of cloth tape, lapped and a little askew, bind the sheath where it has split.
-  for (const [k, from] of [[0, .43], [2, .3]]) {
-    const { path, radius } = paths[k]
-    for (let i = 0; i < 6; i++) {
-      const t = from + i * .007, turn = new T.Mesh(new T.CylinderGeometry(radius + .0012 + (i % 2) * .0006, radius + .0012 + (i % 2) * .0006, .019, 16, 1, true), tape)
-      turn.position.copy(path.getPointAt(t))
-      turn.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), path.getTangentAt(t).negate())
-      turn.rotateZ((i % 3 - 1) * .035)
-      o.add(turn)
-    }
-  }
-  // Flat iron straps bent over all three hold them to the wall. Each is pulled taut across whatever stands proudest.
-  const rusty = canvasMap(128, 128, c => {
-    const q = random(seed + 93)
-    c.fillStyle = '#6d645c'; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 2600; i++) { c.fillStyle = ['rgba(112,62,32,.3)', 'rgba(74,42,26,.35)', 'rgba(160,156,148,.16)', 'rgba(22,18,18,.25)'][i % 4]; c.fillRect(q() * 128, q() * 128, 1 + q() * q() * 7, 1 + q() * q() * 4) }
-  })
-  // The extruded outline is measured in metres, so the map repeats along it.
-  rusty.wrapS = rusty.wrapT = T.RepeatWrapping
-  rusty.repeat.set(7, 7)
-  const strapIron = new T.MeshStandardMaterial({ map: rusty, bumpMap: rusty, bumpScale: 1.2, roughness: .6, metalness: .4 })
-  for (const y of [1.55, .8]) {
-    const tall = .03, over: { x: number, z: number, wide: number, r: number }[] = []
-    for (const { path, radius } of paths) for (let i = 0; i <= 600; i++) {
-      const p = path.getPointAt(i / 600)
-      if (Math.abs(p.y - y) > tall / 2 + .004) continue
-      // A slanting cable cuts the strap's level as a wider oval.
-      // Grown by 5 mm all round, so the iron clears the sheath on the sides as well as the front.
-      over.push({ x: p.x, z: p.z, r: radius + .005, wide: radius / Math.max(.3, Math.abs(path.getTangentAt(i / 600).y)) + .005 })
-    }
-    // The render face ends at `step`; past it the tan wall stands further back, and that wall ends at `end`.
-    const first = Math.min(...over.map(c => c.x - c.wide)), last = Math.max(...over.map(c => c.x + c.wide))
-    const step = .13 + wall, end = step + .3
-    const face = (x: number) => x > step ? -.0405 : -.0265
-    const left = first - .075, right = Math.min(last + .06, end)
-    const points = [new T.Vector2(left, face(left))]
-    for (let x = first; x <= Math.min(last, right - .004); x += .002) {
-      let z = face(x)
-      for (const c of over) { const u = (x - c.x) / c.wide; if (Math.abs(u) <= 1) z = Math.max(z, c.z + c.r * Math.sqrt(1 - u * u)) }
-      points.push(new T.Vector2(x, z))
-    }
-    points.push(new T.Vector2(right, face(right)))
-    const taut: T.Vector2[] = []
-    for (const p of points) {
-      while (taut.length > 1) {
-        const a = taut[taut.length - 2], b = taut[taut.length - 1]
-        if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) < 0) break
-        taut.pop()
-      }
-      taut.push(p)
-    }
-    // Feet lie flat on the wall at both ends; the profile is in x and z, then stood up to the strap's height.
-    const line = [new T.Vector2(left, face(left)), new T.Vector2(left + .035, face(left)), ...taut.slice(1, -1), new T.Vector2(Math.max(right - .016, taut[taut.length - 2].x + .001), face(right)), new T.Vector2(right, face(right))]
-    const shape = new T.Shape([...line, ...line.map(p => new T.Vector2(p.x, p.y + .006)).reverse()])
-    const strap = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: tall, bevelEnabled: false }).rotateX(Math.PI / 2), strapIron)
-    strap.position.y = y + tall / 2
-    o.add(strap)
-    for (const x of [left + .016, right - .008]) rod(o, [x, y, face(x) + .006], [x, y, face(x) + .014], .0075, tie, 8)
-  }
   // A dull clamp grips the run near the head, screwed to the wall on both sides.
   for (const { path, radius } of paths) {
     let t = 0
@@ -325,28 +235,11 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   // Olive brown sand and grit banked against the foot of the pipes, then loose stones over it.
   const silt = new T.MeshStandardMaterial({ color: '#4a4230', roughness: .9 })
   const heap = new T.PlaneGeometry(.62, .42, 48, 32).rotateX(-Math.PI / 2), p = heap.attributes.position
-  // Smooth value noise, so the bank slumps in uneven humps with a ragged foot.
-  const cell = (i: number, j: number) => { const n = Math.sin(i * 127.1 + j * 311.7 + seed) * 43758.5453; return n - Math.floor(n) }
-  const noise = (x: number, z: number) => {
-    const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
-    return T.MathUtils.lerp(T.MathUtils.lerp(cell(i, j), cell(i + 1, j), a), T.MathUtils.lerp(cell(i, j + 1), cell(i + 1, j + 1), a), b)
-  }
-  const top = (x: number, z: number) => {
-    const reach = Math.hypot(x / .31, (z + .2) / .4) + (noise(x * 13 + 7, z * 13) - .5) * .5
-    // Never wider than the sheet it is built on.
-    const edge = Math.min(1, (.31 - Math.abs(x)) / .05, (.21 - z) / .05)
-    return Math.max(0, 1 - reach) ** 1.25 * Math.max(0, edge) * (.125 + noise(x * 9, z * 9) * .08)
-  }
+  const top = (x: number, z: number) => .13 * Math.max(0, 1 - Math.hypot(x / .31, (z + .2) / .4))
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), lump = noise(x * 48, z * 48) - .5, h = top(x, z)
-    p.setY(i, h + (h > 0 ? lump * Math.min(.014, h) + (r() - .5) * Math.min(.004, h) : 0))
+    const x = p.getX(i), z = p.getZ(i), lump = Math.sin(x * 47 + z * 31) * Math.sin(x * 19 - z * 53), h = top(x, z)
+    p.setY(i, h + (h > 0 ? lump * .012 + (r() - .5) * .01 : 0))
   }
-  const cells = Array.from(heap.index!.array), banked: number[] = []
-  for (let i = 0; i < cells.length; i += 3) {
-    const face = cells.slice(i, i + 3)
-    if (face.some(v => top(p.getX(v), p.getZ(v)) > 0)) banked.push(...face)
-  }
-  heap.setIndex(banked)
   heap.computeVertexNormals()
   const bank = new T.Mesh(heap, silt); bank.position.set(.22, .004, .27); o.add(bank)
   const grit = new T.MeshStandardMaterial({ color: '#7c6c50', roughness: .7 })
@@ -397,38 +290,22 @@ export function stepFlight(o: T.Object3D, seed: number) {
       // Feet have rubbed the front of a tread pale, unevenly.
       if (nose) for (let i = 0; i < 700; i++) { const up = q() * q() * 52; c.fillStyle = 'rgba(178,174,170,' + (.5 * (1 - up / 56)) + ')'; c.fillRect(q() * 256, 256 - up, 2 + q() * 9, 1 + q() * 3) }
     })
-    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .72, vertexColors: true })
+    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .62 })
   }
   const board = face(seed + 1, '#6c6668', true, true), stone = face(seed + 2, '#57545a', false), tread = face(seed + 3, '#646066', false, true)
-  // A block of old concrete: arrises rounded and broken, faces pitted, the walked top hollowed. Every change is
-  // inward, so a block never grows into its neighbours, and shared points move together, so it stays closed.
+  // A block with chipped, uneven arrises.
   const block = (w: number, h: number, d: number, x: number, y: number, z: number, m: T.Material, chip: number) => {
-    const g = new T.BoxGeometry(w, h, d, Math.ceil(w / .008), Math.max(4, Math.ceil(h / .012)), Math.ceil(d / .008)), v = g.attributes.position
-    const phase = x * 91 + y * 57, size = [w, h, d], round = Math.min(.009, h / 3)
-    const wave = (a: number, b: number, c: number) => Math.sin(a * 61 + c * 23 + phase) * Math.sin(b * 83 - a * 29 + phase * 2) * Math.sin(c * 71 + b * 37 + phase * 3)
+    const g = new T.BoxGeometry(w, h, d, 10, 3, 8), v = g.attributes.position, s = random(seed + Math.round(x * 100 + y * 1000))
+    const bites = new Map<string, number>()
     for (let i = 0; i < v.count; i++) {
-      const at = [v.getX(i), v.getY(i), v.getZ(i)]
-      const core = at.map((n, a) => T.MathUtils.clamp(n, round - size[a] / 2, size[a] / 2 - round))
-      const off = new T.Vector3(at[0] - core[0], at[1] - core[1], at[2] - core[2])
-      // How far round an edge this point is: nothing in the middle of a face, most at a corner.
-      const edge = Math.max(0, at.filter((n, a) => Math.abs(n - core[a]) > round * .25).length - 1)
-      off.setLength(round)
-      const out = off.clone().normalize()
-      const broken = edge * chip * Math.max(0, wave(at[0] * .45, at[1] * .45, at[2] * .45) * 2.6)
-      const pit = Math.max(0, wave(at[0] * 2.3, at[1] * 2.3, at[2] * 2.3)) * .0032
-      const hollow = out.y > .7 ? .004 * Math.max(0, 1 - (at[0] / (w * .5)) ** 2) * Math.max(0, .35 + at[2] / d) : 0
-      const p = new T.Vector3(...core as [number, number, number]).add(off).addScaledVector(out, -(broken + pit))
-      v.setXYZ(i, p.x, p.y - hollow, p.z)
+      const at = [v.getX(i), v.getY(i), v.getZ(i)], edges = [w, h, d].filter((size, a) => Math.abs(at[a]) > size / 2 - 1e-6).length
+      if (edges < 2) continue
+      // Shared corners move together, so the block stays closed.
+      const key = at.map(n => n.toFixed(4)).join()
+      if (!bites.has(key)) bites.set(key, chip * s() * s())
+      v.setXYZ(i, ...at.map((n, a) => n - Math.sign(n) * bites.get(key)!) as [number, number, number])
     }
     g.computeVertexNormals()
-    const shade: number[] = []
-    for (let i = 0; i < v.count; i++) {
-      const up = y + v.getY(i), splash = T.MathUtils.smoothstep(up + wave(v.getX(i) * .3, 0, v.getZ(i) * .3) * .035, .01, .13)
-      const worn = v.getY(i) > h / 2 - .012 && v.getZ(i) > d * .2 ? .18 * Math.max(0, 1 - Math.abs(v.getX(i)) / (w * .55)) : 0
-      const tone = .42 + splash * .58 + worn
-      shade.push(tone, tone * (.97 + splash * .03), tone * (.93 + splash * .07))
-    }
-    g.setAttribute('color', new T.Float32BufferAttribute(shade, 3))
     const part = new T.Mesh(g, m); part.position.set(x, y, z); o.add(part)
   }
   // Each step stands on the floor beside the last, all backed against the wall.
@@ -441,9 +318,7 @@ export function stepFlight(o: T.Object3D, seed: number) {
     block(w + .006, .03, deep, from + w / 2 - .003, rise - .012, z, i ? tread : board, .008)
   })
   // Black water stands in the slot along the foot of the lowest step.
-  const spill = random(seed + 5)
-  const outline = new T.Shape(Array.from({ length: 28 }, (_, k) => { const a = k / 28 * Math.PI * 2, d = .62 + spill() * .38; return new T.Vector2(Math.cos(a) * .028 * d, Math.sin(a) * .18 * d) }))
-  const slot = new T.Mesh(new T.ShapeGeometry(outline), new T.MeshStandardMaterial({ color: '#09070b', roughness: .08, metalness: .3, transparent: true, opacity: .62, depthWrite: false }))
+  const slot = new T.Mesh(new T.PlaneGeometry(.05, .34), new T.MeshStandardMaterial({ color: '#09070b', roughness: .08, metalness: .3 }))
   slot.rotation.x = -Math.PI / 2; slot.position.set(.46, .011, .17); o.add(slot)
   const paper = new T.MeshStandardMaterial({ color: '#d9d5cc', roughness: .8 }), filter = new T.MeshStandardMaterial({ color: '#a8713c', roughness: .8 })
   const end = (from: number, to: number, m: T.Material) => {
