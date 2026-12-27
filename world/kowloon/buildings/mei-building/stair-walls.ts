@@ -10,7 +10,6 @@ import { broom } from '../../../../components/household/broom'
 import { mop } from '../../../../components/household/balcony-things'
 import { pail } from '../../../../components/household/pail'
 import { refuseSack } from '../../../../components/props/street-litter'
-import { VENT_CELL, ventScreen, ventSill } from '../../../../components/architecture/vent-block'
 import { doorShrine } from '../../../../components/household/shrine/door-god'
 import { cockle, loosen, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { hideFromBake } from './stair-upper'
@@ -238,30 +237,34 @@ function southWall(g: T.Group, n: number) {
 
 // The half landing's end wall: a screen of precast ventilation blocks looking into the dark between buildings, the
 // drain stack in the corner with what has leaked from it and, on some floors, a junction box and its conduit.
-let dark: T.MeshStandardMaterial | undefined
 function westWall(g: T.Group, n: number) {
-  const y = (floorY(n) + floorY(n + 1)) / 2, face = stair.west
-  // Up to just under the next half landing's level; the ground floor is taller than the rest.
-  const h = (floorY(n + 1) + floorY(n + 2)) / 2 - y
-  dark ??= new T.MeshStandardMaterial({ color: '#07090c', roughness: 1 })
+  const h = floorY(n + 1) - floorY(n), y = floorY(n) + h / 2, face = stair.west
+  const block = new T.MeshStandardMaterial({ map: paintedMap('barecement', 'color'), color: '#a19d90', roughness: .95 })
+  const dark = new T.MeshStandardMaterial({ color: '#07090c', roughness: 1 })
   const add = (geometry: T.BufferGeometry, material: T.Material, x: number, at: number, z: number) => {
     const mesh = new T.Mesh(geometry, material)
     mesh.position.set(x, at, z)
     g.add(mesh)
     return mesh
   }
-  // The first floor has its meshed window there already, and the ground floor none: only the stack runs on down.
+  // The first floor has its meshed window there already.
   if (n > 1) {
-    const across = 3 + n % 2, up = 3, mid = -2.88 - (n % 3) * .08, foot = y + 1.08
-    const wide = across * VENT_CELL, high = up * VENT_CELL
+    const across = 3 + n % 2, up = 3, cell = .19, mid = -2.88 - (n % 3) * .08, foot = y + 1.08
+    const wide = across * cell, high = up * cell
     add(new T.PlaneGeometry(wide, high).rotateY(Math.PI / 2), dark, face + .003, foot + high / 2, mid)
-    // One web in a few has broken out.
-    const screen = ventScreen(across, up, n, (i, j) => (i * 7 + j * 3 + n) % 11 === 0)
-    screen.position.set(face, foot, mid)
-    g.add(screen)
-    const sill = ventSill(wide + .1, n)
-    sill.position.set(face + .001, foot, mid)
-    g.add(sill)
+    // Each block is a square frame round a turned square, cast in one; its web stands back from the frame.
+    // The uprights stand 2 mm proud of the rails and stop inside them, so that no two faces share a plane.
+    for (let i = 0; i <= across; i++) add(new T.BoxGeometry(.05, high + .02, .028), block, face + .025, foot + high / 2, mid - wide / 2 + i * cell)
+    for (let j = 0; j <= up; j++) add(new T.BoxGeometry(.046, .028, wide + .034), block, face + .025, foot + j * cell, mid)
+    for (let i = 0; i < across; i++) for (let j = 0; j < up; j++) {
+      const z = mid - wide / 2 + (i + .5) * cell, at = foot + (j + .5) * cell
+      for (const turn of [Math.PI / 4, -Math.PI / 4]) {
+        // One web in a few has broken out.
+        if ((i * 7 + j * 3 + n) % 11 === 0 && turn > 0) continue
+        add(new T.BoxGeometry(.022, .016, cell * 1.3), block, face + .015, at, z).rotation.x = turn
+      }
+    }
+    add(new T.BoxGeometry(.09, .04, wide + .1), block, face + .045, foot - .02, mid)
     const run = new T.Mesh(new T.PlaneGeometry(wide, .8), sillRuns((n + 1) % 3))
     run.position.set(face + .004, foot - .44, mid)
     run.rotation.y = Math.PI / 2
@@ -294,8 +297,8 @@ export function stairWalls(g: T.Group) {
     if (n) {
       eastWall(walls, n)
       northWall(walls, n)
+      westWall(walls, n)
     }
-    westWall(walls, n)
     southWall(walls, n)
     g.add(hideFromBake(walls))
   }

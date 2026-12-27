@@ -50,7 +50,7 @@ import { atticFinish } from './attic-finish'
 import { atticWalls } from './attic-walls'
 import { floorFittings } from './fittings'
 import { agedPail, dressWash } from './toilet-wear'
-import { dampWell, dressUpper, faceSlabEdges, plasterWell } from './stair-wear'
+import { dampWell, dressUpper, plasterWell } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
 import { paintTheatreWalls } from './clinic-partitions'
 import { surfaceTheatre } from './theatre-surfaces'
@@ -677,7 +677,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     span(-1.7, -1.5, lot.south + .002, 4, 0, 3.4, outer)
   })
   westFace(g)
-  faceSlabEdges(g, concrete, Array.from({ length: top }, (_, i) => floorY(i + 1)))
   if (fitted.rooms) lightMeiFloors(g)
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)

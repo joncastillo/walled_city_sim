@@ -2,7 +2,6 @@
 import * as T from 'three'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
-import { inner, stair } from './plan'
 import { walkGlsl } from './stair-treads'
 
 // Red enamel rubbed through on the crown where hands slide: brown primer round dark polished steel, chips on the
@@ -260,33 +259,4 @@ export function plasterWell(building: T.Object3D, concrete: T.Material) {
   const box = new T.Box3(), well = new T.Box3(new T.Vector3(-5.96, -.2, -4.16), new T.Vector3(-1.59, 40, -2.149))
   for (const o of building.children) if (o instanceof T.Mesh && o.material === concrete && box.setFromObject(o).intersectsBox(well))
     o.material = weathered(concrete, 'lime', plastered)
-}
-
-/**
- * Runs the stair well's west wall down over the edge of each floor slab, so the plaster, its damp and its light carry
- * on unbroken where a band of slab showed. Only corners move: each box keeps its stated size, so the baked light keeps
- * its layout. Call after the walls have their wear, which is chosen by the height each wall had.
- */
-export function faceSlabEdges(building: T.Object3D, concrete: T.Material, floors: number[]) {
-  const box = new T.Box3(), near = (a: number, b: number) => Math.abs(a - b) < .001
-  const move = (mesh: T.Mesh, axis: 0 | 1, from: number, to: number) => {
-    const geometry = mesh.geometry, at = geometry.attributes.position, local = from - mesh.position.getComponent(axis)
-    for (let i = 0; i < at.count; i++) if (near(at.getComponent(i, axis), local)) at.setComponent(i, axis, to - mesh.position.getComponent(axis))
-    at.needsUpdate = true
-    geometry.computeBoundingBox()
-    geometry.computeBoundingSphere()
-  }
-  for (const o of building.children) {
-    if (!(o instanceof T.Mesh) || !(o.geometry instanceof T.BoxGeometry)) continue
-    box.setFromObject(o)
-    if (!near(box.max.x, stair.west) || box.min.z < inner.north - .001 || box.max.z > stair.south + .001) continue
-    const { width, height } = o.geometry.parameters
-    // A slab is .2 m deep and ends flush with the wall's face: draw it back to the wall's far side.
-    if (near(height, .2) && floors.some(y => near(box.max.y, y)) && box.min.x < stair.west - .12) move(o, 0, stair.west, stair.west - .12)
-    // The wall above it comes down to the slab's underside, where the wall below stops.
-    else if (near(width, .12) && o.material !== concrete) {
-      const floor = floors.find(y => near(box.min.y, y))
-      if (floor !== undefined) move(o, 1, floor, floor - .2)
-    }
-  }
 }
