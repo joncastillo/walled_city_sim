@@ -88,7 +88,7 @@ export function growDesktopRoom(profile: string, base: number, max: number, resi
     }
     elapsed = smooth = slow = 0
   }
-  return { initial: kept, update }
+  return { initial: kept, ceiling: limit, update }
 }
 
 // The page was closed. Goes back to what lasted before, or to half if this was no more than that.

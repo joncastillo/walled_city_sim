@@ -140,3 +140,20 @@ export function graphicsSetupLink() {
   url.searchParams.set('graphics', 'setup')
   link.href = url.href
 }
+
+export function showGpuMemory(budget?: number, limit?: number) {
+  const memory = document.querySelector<HTMLElement>('#gpu-memory-status')!
+  const tested = memory.querySelector<HTMLElement>('[data-tested-memory]')!
+  const streaming = memory.querySelector<HTMLOutputElement>('[data-streaming-memory]')!
+  const result = benchmarkResult()
+  const allocation = result?.samples?.at(-1)?.loaded
+  tested.hidden = !allocation
+  if (allocation) {
+    const recommendation = result?.confirmed ? `, ${result.confirmed} MiB recommended` : ''
+    tested.textContent = `Last benchmark: ${allocation} MiB estimated${recommendation}`
+  }
+  streaming.hidden = budget === undefined
+  if (budget !== undefined) {
+    streaming.textContent = `Streaming budget: ${Math.round(budget)} MiB` + (limit ? ` / ${limit} MiB ceiling` : '')
+  }
+}

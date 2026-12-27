@@ -56,6 +56,8 @@ body > .game-cover-card[hidden] { display: none; }
 [data-graphics-message] { max-width: none; margin: .5rem 0; color: #ffcf93; }
 [data-graphics-message]:empty { margin-top: .9rem; }
 #graphics-setup-link { color: #ffcf93; text-align: center; }
+#gpu-memory-status { display: grid; gap: .15rem; color: #decdb4; font: 12px/1.4 system-ui, sans-serif; }
+#gpu-memory-status [hidden] { display: none; }
 #graphics-benchmark-run h1 { margin: 0 0 .65rem; color: #fff0d8; font: 1.65rem Georgia, serif; }
 #graphics-benchmark-run p { max-width: none; margin: 0 0 .65rem; }
 #graphics-benchmark-run canvas { position: static; display: block; width: 100%; height: auto; margin-bottom: .75rem; }

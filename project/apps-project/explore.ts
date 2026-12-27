@@ -1,6 +1,7 @@
 import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
+import { showGpuMemory } from './graphics-setup'
 import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
@@ -398,7 +399,13 @@ export async function explore(
   const looks = new T.Vector3()
   let extendStreet = !!ready && desktopReady && !params.has('room')
   const profile = tier + (scene.userData.nativeWebGPU ? '-webgpu' : '-webgl')
-  const fastStreet = extendStreet && !targetRoom ? growDesktopRoom(profile, desktopRoom, 2 * desktopRoom, ahead.resize) : null
+  let memoryLimit = room
+  const resizeStreet = (budget: number) => { ahead.resize(budget); showGpuMemory(budget, memoryLimit) }
+  const fastStreet = extendStreet && !targetRoom ? growDesktopRoom(profile, desktopRoom, 2 * desktopRoom, resizeStreet) : null
+  if (desktopReady && ready) {
+    memoryLimit = extendStreet ? targetRoom || fastStreet?.ceiling || desktopRoom : room
+    showGpuMemory(room, memoryLimit)
+  } else showGpuMemory()
   const clip = new T.Matrix4(), view = new T.Frustum()
   const sees = (bounds: T.Box3) => view.intersectsBox(bounds)
   return (time: number, dt: number) => {
@@ -410,7 +417,7 @@ export async function explore(
       ceiling: desktopReady ? ceilingAt(pos.x, pos.z, pos.y) : undefined, sees: desktopReady ? sees : undefined }
     structureAt = at
     if (extendStreet && time > 0) {
-      ahead.resize(targetRoom || fastStreet?.initial || desktopRoom)
+      resizeStreet(targetRoom || fastStreet?.initial || desktopRoom)
       extendStreet = false
     }
     const now = performance.now()

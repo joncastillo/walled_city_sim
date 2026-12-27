@@ -120,6 +120,11 @@
       </button>
       <aside id="panel">
         <a id="graphics-setup-link" href="?graphics=setup">Graphics setup</a>
+        <div id="gpu-memory-status" aria-label="Graphics memory">
+          <span>GPU ceiling: unavailable in this browser</span>
+          <span data-tested-memory hidden></span>
+          <output data-streaming-memory hidden></output>
+        </div>
         <select hidden id="camera-view" aria-label="Camera view" aria-keyshortcuts="V" title="Camera view (V)">
           <option value="third">Third person</option>
           <option value="first">First person</option>
