@@ -1,9 +1,14 @@
 import type { Spot } from '../areas'
 import type { Listed } from './index'
 
-// The boxes archive also tells us which real chunks hold the large surfaces around the player.
+// The boxes archive also tells us which real chunks hold the large surfaces and worktops around the player.
 // Its coordinates are centimetres. Keep an index of the horizontal and vertical slabs without drawing them.
 const size = 8, cell = 500, reach = 275
+// Sample on both sides of the player as well as straight across. A jamb or narrow wall section
+// should not replace the rest of the wall when the player moves a few centimetres.
+const wallOffsets = [-65, 0, 65]
+// Keep a nearby work surface in each quadrant within reach of the player.
+const worktopReach = 135
 type Surface = { index: number, piece: number, axis: 0 | 1 | 2, area: number }
 
 export function structureIndex(file: ArrayBuffer, pieces: Listed[]) {
@@ -30,9 +35,12 @@ export function structureIndex(file: ArrayBuffer, pieces: Listed[]) {
     }
   }
   const memo = new WeakMap<Spot, Set<number>>()
+  let previousSpot: Spot | undefined, previousResult: Set<number> | undefined
   return (at: Spot) => {
     const previous = memo.get(at)
     if (previous) return previous
+    if (previousSpot && previousSpot.x === at.x && previousSpot.y === at.y && previousSpot.z === at.z &&
+        previousSpot.ceiling === at.ceiling) return previousResult!
     const x = at.x * 100, y = (at.y ?? 0) * 100, z = at.z * 100, ceiling = (at.ceiling ?? Infinity) * 100
     const best: { piece: number, weight: number }[] = []
     const keep = (side: number, piece: number, weight: number) => {
@@ -42,21 +50,33 @@ export function structureIndex(file: ArrayBuffer, pieces: Listed[]) {
       for (const { index: k, piece, axis, area } of grid.get(col + ',' + row) ?? []) {
         const x0 = boxes[k], y0 = boxes[k + 1], z0 = boxes[k + 2], x1 = boxes[k + 3], y1 = boxes[k + 4], z1 = boxes[k + 5]
         if (axis === 1) {
-          if (x < x0 - 8 || x > x1 + 8 || z < z0 - 8 || z > z1 + 8) continue
+          const dx = Math.max(x0 - x, x - x1, 0), dz = Math.max(z0 - z, z - z1, 0)
+          const height = y1 - y, distance = Math.hypot(dx, dz)
+          if (height >= 65 && height <= 110 && area >= 400 && distance <= worktopReach) {
+            const side = Number((x0 + x1) / 2 > x) + 2 * Number((z0 + z1) / 2 > z)
+            keep(14 + side, piece, distance - Math.min(20, area / 130))
+          }
+          if (dx > 8 || dz > 8) continue
           const floorGap = Math.abs(y - y1), ceilingGap = Math.abs(ceiling - y0), wide = Math.min(7, area / 1000)
-          if (floorGap <= 18) keep(4, piece, floorGap - wide)
-          if (ceilingGap <= 24) keep(5, piece, ceilingGap - wide)
+          if (floorGap <= 18) keep(12, piece, floorGap - wide)
+          if (ceilingGap <= 24) keep(13, piece, ceilingGap - wide)
           continue
         }
         if (y0 > y + 175 || y1 < y + 65) continue
         const perpendicular = axis === 0 ? (x0 + x1) / 2 - x : (z0 + z1) / 2 - z
-        const edge = axis === 0 ? Math.max(z0 - z, z - z1, 0) : Math.max(x0 - x, x - x1, 0)
-        if (Math.abs(perpendicular) <= reach && edge <= 32)
-          keep(axis + Number(perpendicular > 0), piece, Math.abs(perpendicular) + edge * 2 - Math.min(25, area / 130))
+        if (Math.abs(perpendicular) > reach) continue
+        const lateral = axis === 0 ? z : x, low = axis === 0 ? z0 : x0, high = axis === 0 ? z1 : x1
+        const side = axis + Number(perpendicular > 0)
+        for (const [sample, offset] of wallOffsets.entries()) {
+          const edge = Math.max(low - lateral - offset, lateral + offset - high, 0)
+          if (edge <= 32) keep(3 * side + sample, piece, Math.abs(perpendicular) + edge * 2 - Math.min(25, area / 130))
+        }
       }
     }
     const result = new Set(best.filter(Boolean).map(one => one.piece))
     memo.set(at, result)
+    previousSpot = at
+    previousResult = result
     return result
   }
 }

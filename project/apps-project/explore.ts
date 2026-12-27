@@ -230,7 +230,7 @@ export async function explore(
     areaGroup.add(root)
     if ('file' in area) {
       neverMoves(root)
-      if (area.essential?.(jumpTarget ?? structureAt)) root.userData.drawTogether = true
+      if (area.essential?.(jumpTarget ?? structureAt)) root.userData.keepDrawn = true
     }
     roots.set(area.id, root)
     sizes[area.id] = weigh(root)
@@ -408,6 +408,22 @@ export async function explore(
     memoryLimit = extendStreet ? targetRoom || fastStreet?.ceiling || desktopRoom : room
     showGpuMemory(room, memoryLimit)
   } else showGpuMemory()
+  let protectedPieces = ready?.structure(startView)
+  function protectStructure(at: Spot) {
+    if (!ready) return
+    const next = ready.structure(at)
+    if (next === protectedPieces) return
+    for (const index of protectedPieces ?? []) {
+      if (next?.has(index)) continue
+      const root = roots.get(ready.areas[index].id)
+      if (root) delete root.userData.keepDrawn
+    }
+    for (const index of next ?? []) {
+      const root = roots.get(ready.areas[index].id)
+      if (root) root.userData.keepDrawn = true
+    }
+    protectedPieces = next
+  }
   const clip = new T.Matrix4(), view = new T.Frustum()
   const sees = (bounds: T.Box3) => view.intersectsBox(bounds)
   return (time: number, dt: number) => {
@@ -418,6 +434,7 @@ export async function explore(
     const at = { x: pos.x, y: pos.y, z: pos.z, eyeY: camera.position.y, faceX: looks.x / flat, faceY: looks.y, faceZ: looks.z / flat,
       ceiling: desktopReady ? ceilingAt(pos.x, pos.z, pos.y) : undefined, sees: desktopReady ? sees : undefined }
     structureAt = at
+    protectStructure(jumpTarget ?? at)
     if (extendStreet && time > 0) {
       resizeStreet(targetRoom || fastStreet?.initial || desktopRoom)
       extendStreet = false

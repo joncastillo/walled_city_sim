@@ -16,7 +16,7 @@ export const people = new Set<Object3D>()
 // Parts that need to draw together, including props attached to a person or a live streamed crew.
 export function drawsTogether(node: Object3D) {
   for (let one: Object3D | null = node; one; one = one.parent)
-    if (one.userData.entity?.kind === 'person' || one.userData.drawTogether) return true
+    if (one.userData.entity?.kind === 'person' || one.userData.drawTogether || one.userData.keepDrawn) return true
   return false
 }
 

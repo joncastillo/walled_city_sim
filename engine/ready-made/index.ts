@@ -172,6 +172,7 @@ export async function readyWorld(tier: Tier = 'low') {
   const rough = wantsBoxes && roughFile ? plainBlocks(roughFile, pieces, simple) : null
   return {
     areas, notes, files,
+    structure: (at: Spot) => structure?.(at),
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {

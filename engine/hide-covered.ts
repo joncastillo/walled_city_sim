@@ -21,7 +21,7 @@ const columns = 128, share = 2
 const perDrawing = .012, rest = 1000
 type Still = { mesh: T.Mesh, box: Float32Array }
 // 'box' holds all that never moves. A box is its middle and half its size, six numbers.
-type Piece = { box: Float32Array, still: Still[], moving: T.Mesh[], covers: { mesh: T.Mesh, corners: Float32Array, twoSided: boolean }[] }
+type Piece = { root: T.Object3D, box: Float32Array, still: Still[], moving: T.Mesh[], covers: { mesh: T.Mesh, corners: Float32Array, twoSided: boolean }[] }
 
 const solid = (one: T.Material) => {
   const m = one as T.MeshStandardMaterial
@@ -84,7 +84,7 @@ function judged(mesh: T.Mesh) {
 }
 
 function takeIn(root: T.Object3D): Piece {
-  const piece: Piece = { box: new Float32Array(6), still: [], moving: [], covers: [] }, all = new T.Box3()
+  const piece: Piece = { root, box: new Float32Array(6), still: [], moving: [], covers: [] }, all = new T.Box3()
   root.updateWorldMatrix(true, true)
   root.traverse(object => {
     const mesh = object as T.Mesh, many = mesh as T.InstancedMesh
@@ -181,7 +181,8 @@ export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: 
     }
     others.forEach(judgeMoving)
     for (const { moving } of pieces.values()) moving.forEach(judgeMoving)
-    for (const { box, still } of near) {
+    for (const { root, box, still } of near) {
+      if (root.userData.keepDrawn) continue
       const all = behind(box)
       info.judged += still.length
       for (const { mesh, box: b } of still) if (mesh.visible && mesh.layers.mask && !beside(b) && (all || behind(b))) leaveOut(mesh)

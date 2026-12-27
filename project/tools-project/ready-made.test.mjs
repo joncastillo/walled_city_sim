@@ -64,11 +64,15 @@ test('desktop uses the bounds archive without drawing boxes, and the phone still
 
 test('nearby supports come from the original floor and wall chunks', () => {
   const slab = (low, high) => ({ low, high, area: 1, colour: [0, 0, 0], light: 0 })
-  const boxes = [slab([-1, -.2, -1], [1, 0, 1]), slab([1, 0, -1], [1.1, 2.3, 1]),
-    slab([-1, -3, -1], [1, -2.8, 1]), slab([-1, 2.3, -1], [1, 2.5, 1])]
+  const boxes = [slab([-1, -.2, -1], [1, 0, 1]), slab([1, 0, -.35], [1.1, 2.3, .35]),
+    slab([-1, -3, -1], [1, -2.8, 1]), slab([-1, 2.3, -1], [1, 2.5, 1]),
+    slab([1, 0, .35], [1.1, 2.3, 1]), slab([1, 0, -1], [1.1, 2.3, -.35]),
+    slab([.4, .8, -.2], [.9, .85, .2]), slab([.4, 3.8, -.2], [.9, 3.85, .2])]
   const lookup = structureIndex(writeBoxes(boxes).buffer, boxes.map(() => ({ boxes: 1 })))
-  const used = lookup({ x: 0, y: .01, z: 0, ceiling: 2.3 })
-  assert.deepEqual([...used].sort(), [0, 1, 3])
+  for (const z of [-.2, 0, .2]) {
+    const used = lookup({ x: 0, y: .01, z, ceiling: 2.3 })
+    assert.deepEqual([...used].sort(), [0, 1, 3, 4, 5, 6])
+  }
 })
 
 test('desktop streaming gives the street ahead priority over nearby rooms beside or behind the player', () => {
