@@ -1,5 +1,6 @@
 // The day-by-day board: a bar per day. Picking a day shows its events and game renders.
 import { tokenCount } from './usage.js'
+import { publicStudies } from './studies.js'
 
 const get = id => document.getElementById(id)
 const base = import.meta.env.DEV ? '/progress/data/daily/' : '/progress/daily/'
@@ -14,19 +15,28 @@ function el(tag, classes = '', text) {
 const money = day => day.usd ? '$' + day.usd.toFixed(2) + ' (equivalent API price)' : day.tokens ? 'cost unpriced' : ''
 const title = date => new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-function figure(shot, caption, enlarge) {
+const pill = text => el('span', 'rounded-full border border-line bg-panel px-2 py-1 text-xs text-ivory', text)
+
+function figure(shot, caption, enlarge, showContributors = true) {
   const box = el('figure', 'm-0')
-  const button = el('button', 'zoom border border-line hover:border-amber')
+  const button = el('button', 'zoom relative border border-line hover:border-amber')
   const image = new Image()
   image.loading = 'lazy'
-  image.src = base + shot.img
+  image.src = shot.src || base + shot.img
   image.alt = caption
   button.onclick = () => enlarge(caption, [image])
   button.append(image)
+  if (Array.isArray(shot.box) && shot.box.length === 4 && shot.box.every(n => Number.isFinite(n) && n >= 0 && n <= 1)) {
+    const [x, y, width, height] = shot.box
+    const mark = el('span', 'pointer-events-none absolute border-2 border-amber')
+    Object.assign(mark.style, { left: x * 100 + '%', top: y * 100 + '%', width: width * 100 + '%', height: height * 100 + '%' })
+    button.append(mark)
+  }
   const label = el('figcaption', 'mt-1 text-xs text-muted', caption)
-  if (shot.by) {
-    const credit = el('div', 'mt-1')
-    credit.append(el('span', 'inline-block rounded-full border border-line bg-panel px-2 py-1 text-ivory', shot.by))
+  const contributors = shot.contributors?.length ? shot.contributors : shot.by ? [shot.by] : []
+  if (showContributors && contributors.length) {
+    const credit = el('div', 'mt-1 flex flex-wrap gap-1')
+    credit.append(...contributors.map(pill))
     label.append(credit)
   }
   box.append(button, label)
@@ -92,20 +102,72 @@ function showDay(panel, date, day, usage, enlarge) {
   if (day.commits.length) panel.append(list('Changes', day.commits, !day.done.length))
 }
 
+function scoringCard(update, date, reference, enlarge) {
+  const item = el('article', 'min-w-0 rounded-lg border border-line bg-panel p-3')
+  item.append(el('h3', 'text-base font-semibold', update.title))
+  if (update.img) {
+    const caption = update.at ? 'Render from ' + title(date) : 'Render used for this score'
+    item.append(figure(update, caption, enlarge, false))
+  }
+  const current = update.current || (update.score == null ? null : update)
+  const score = current && (current.own ? "Maker's score " : 'Current score ') + current.score + ' / ' + (current.max || 100)
+  item.append(el('p', 'mt-2 text-sm font-semibold text-ivory', score || 'Score pending'))
+  if (current?.date && current.date !== date) item.append(el('span', 'text-xs text-muted', 'Score recorded ' + title(current.date)))
+
+  const badges = el('div', 'mt-2 flex flex-wrap gap-1')
+  const contributors = update.contributors?.length ? update.contributors : update.by ? [update.by] : []
+  const facts = [update.status || 'Status unrecorded', ...contributors.map(name => 'Contributor: ' + name)]
+  if (update.model) facts.push('Model: ' + update.model)
+  if (current?.checker && !current.own) facts.push('Checker: ' + current.checker)
+  badges.append(...facts.map(pill))
+  item.append(badges)
+
+  if (reference?.photo || reference?.cutout) {
+    const photos = el('div', 'mt-3 grid grid-cols-2 gap-2')
+    if (reference.photo) photos.append(figure({ src: reference.photo, box: reference.box }, 'Reference photo', enlarge))
+    if (reference.cutout) photos.append(figure({ src: reference.cutout }, 'Reference cutout', enlarge))
+    item.append(photos)
+  }
+  return item
+}
+
 function scores(board, enlarge) {
-  const box = el('div', 'mb-8')
-  const scored = board.scores
-  const mean = scored.reduce((n, s) => n + 100 * s.score / s.max, 0) / scored.length
-  box.append(el('h2', 'font-serif text-2xl', 'Latest scores'),
-    el('p', 'text-sm text-muted', scored.length + ' subjects, mean ' + mean.toFixed(1) + ' / 100. Newest first. A score is not acceptance.'))
-  const grid = el('div', 'mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4')
-  for (const s of scored.filter(s => s.img))
-    grid.append(figure(s, s.score + ' / ' + s.max + ' - ' + s.title + ' - ' + s.date, enlarge))
-  box.append(grid)
-  const rest = scored.filter(s => !s.img)
-  if (rest.length) box.append(list('Scores without a picture', rest.map(s => s.date + ' / ' + s.title + ' / ' + s.score + ' / ' + s.max), false))
-  box.append(el('h2', 'mt-8 font-serif text-2xl', 'Earlier scoring'))
-  document.querySelector('[data-panel="scoring"]').prepend(box)
+  const box = get('daily-scoring'), references = new Map()
+  const select = el('select', 'rounded border border-line bg-panel px-3 py-2 text-sm')
+  const picker = el('label', 'mt-3 flex flex-wrap items-center gap-3 text-sm', 'Update date (UTC)')
+  picker.append(select)
+  const results = el('div', 'mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3')
+  const more = el('button', 'ghost mt-3', 'Load more updates')
+  const pageSize = 50
+  let shown = pageSize
+  const days = Object.entries(board.days).filter(([date, day]) => day.scoring?.length || day.shots.length || board.scores.some(score => score.date === date))
+  for (const [date] of days.sort(([a], [b]) => b.localeCompare(a))) select.add(new Option(title(date), date))
+  const stamp = board.generated ? 'Snapshot updated ' + new Date(board.generated).toUTCString() + '.' : ''
+  box.replaceChildren(el('h2', 'font-serif text-2xl', 'Scoring by date'),
+    el('p', 'text-sm', 'See the renders from the selected day and the latest recorded score and status for each item. ' + stamp),
+    picker, results, more)
+  if (!days.length) {
+    picker.hidden = true
+    more.hidden = true
+    results.append(el('p', 'text-sm', 'No dated scoring updates are available.'))
+    return
+  }
+  function render() {
+    const date = select.value, day = board.days[date]
+    const updates = day.scoring || (day.shots.length ? day.shots : board.scores.filter(score => score.date === date))
+    results.replaceChildren(...updates.slice(0, shown).map(update => {
+      const ref = update.reference
+      return scoringCard(update, date, ref && references.get(ref.scene + '/' + ref.id), enlarge)
+    }))
+    more.hidden = shown >= updates.length
+  }
+  select.onchange = () => { shown = pageSize; render() }
+  more.onclick = () => { shown += pageSize; render() }
+  render()
+  const scenes = new Set(days.flatMap(([, day]) => (day.scoring || []).map(update => update.reference?.scene).filter(Boolean)))
+  Promise.all([...scenes].map(async scene => {
+    for (const study of await publicStudies(scene) || []) references.set(scene + '/' + study.id, study)
+  })).then(render)
 }
 
 export async function mountDaily(usage, enlarge) {
@@ -134,7 +196,7 @@ export async function mountDaily(usage, enlarge) {
   const host = get('tracker')
   host.replaceChildren(el('h2', 'mt-4 font-serif text-2xl', 'Daily tracker'),
     el('p', 'text-sm text-muted', 'Tasks finished and changes made each day (UTC). Select a day.'), chart, panel)
-  pick(dates.at(-1))
+  if (dates.length) pick(dates.at(-1))
   chart.scrollLeft = chart.scrollWidth
   scores(board, enlarge)
 }

@@ -9,6 +9,10 @@ the local usage logs available, and the scene database login set. It builds the
 welcome and Progress pages into `.local/site-dist`, refreshes Usage and the
 Daily Tracker, and deploys the `joncastillo-kowloon-site` Worker.
 
+Scoring by date uses the same snapshot. A new public score appears after a
+release refreshes it from the scene database. Reference photos and cutouts come
+from approved public studies when neither image is private.
+
 - To test the build and package it without uploading, run
   `npm run release:site -- --dry-run`. On Windows PowerShell, use
   `npm.cmd run release:site -- --dry-run` to pass the flag through.
