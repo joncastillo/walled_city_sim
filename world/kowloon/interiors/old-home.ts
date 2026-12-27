@@ -20,7 +20,6 @@ import { atticBags, atticHung } from '../../../components/household/attic-bags'
 import { familyWardrobe } from '../ground/kwong-ming/upper/family'
 import { storage } from '../ground/kwong-ming/upper/storage'
 import { meisThings, meisTableTop, meisPantry } from './meis-things'
-import { washing } from '../../../components/household/washing'
 import { tableSetting } from '../ground/kwong-ming/upper/dining'
 import { kitchenCounter } from '../ground/kwong-ming/upper/kitchen'
 import { phoneStand, posters } from '../ground/kwong-ming/upper/joined-home'
@@ -41,20 +40,8 @@ function cut(x: number, y: number, z: number, yaw: number, build: (g: T.Group) =
   piece.add(outer)
   return piece
 }
-// The cage with Mei's towels modelled and pegged, in place of the flat ones.
-function meiCage() {
-  // Building 1's window (rooms/side-home) as the cage sees it, the cage hanging .15 east of the window's middle.
-  const piece = cut(-9.28, homeY, flat[2] - partition, 0, g => homeCage(g, [-.45, .75, .9, 2.15]))
-  const towels = new T.Group(), old: T.Mesh[] = []
-  if (washing(towels, 'mei-wash-cage')) {
-    piece.traverse(o => { if (o instanceof T.Mesh && o.userData.doc === 'home-towels') old.push(o) })
-    // Batching merges hidden meshes back in, so it is their material that is switched off.
-    const unseen = new T.MeshBasicMaterial({ visible: false })
-    for (const o of old) o.material = unseen
-    piece.add(tag(towels, 'home-towels'))
-  }
-  return piece
-}
+// Building 1's window (rooms/side-home) as the cage sees it, the cage hanging .15 east of the window's middle.
+const meiCage = () => cut(-9.28, homeY, flat[2] - partition, 0, g => homeCage(g, [-.45, .75, .9, 2.15]))
 const middle = ([a, b, c, d]: number[]) => [(a + b) / 2, (c + d) / 2]
 const quarter = Math.PI / 2
 const loose = (build: () => T.Object3D, id: string, y = 0) => () => {
