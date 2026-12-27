@@ -6,14 +6,17 @@ type Drop = { point: T.Vector3, normal: T.Vector3, angle: number, age: number }
 type Bead = { point: T.Vector3, normal: T.Vector3, mass: number, speed: number }
 
 const up = new T.Vector3(0, 1, 0)
-const maxBeads = 48, maxSplashes = 12, splashLife = .18, flight = .055
+const maxBeads = 48, maxSplashes = 12, splashLife = .115, flight = .037
 
 export function surfaceWater(scene: T.Scene, surface: Surface, exposed: (x: number, z: number, y: number) => boolean) {
-  const water = new T.MeshStandardMaterial({ color: '#82929b', roughness: .17, metalness: .17,
-    transparent: true, opacity: .54, depthWrite: false })
+  // Let the dry surface show through. Only the grazing highlights should read as a colour of their own.
+  const water = new T.MeshPhysicalMaterial({ color: '#0c0e10', roughness: .095, ior: 1.33,
+    clearcoat: 1, clearcoatRoughness: .085, transparent: true, opacity: .34, depthWrite: false })
+  const droplet = new T.MeshPhysicalMaterial({ color: '#24282a', roughness: .105, ior: 1.33,
+    clearcoat: .8, transparent: true, opacity: .43, depthWrite: false })
   const shape = new T.SphereGeometry(1, 8, 5)
   const wet = new T.InstancedMesh(shape, water, maxBeads)
-  const spray = new T.InstancedMesh(shape, water, maxSplashes * 3)
+  const spray = new T.InstancedMesh(shape, droplet, maxSplashes * 3)
   for (const mesh of [wet, spray]) {
     mesh.name = 'rain-surface-water'
     mesh.userData.rainWater = true
@@ -84,8 +87,8 @@ export function surfaceWater(scene: T.Scene, surface: Surface, exposed: (x: numb
     if (slide) nextSlide = 0
     for (const [i, bead] of beads.entries()) {
       point.copy(bead.point).addScaledVector(bead.normal, .0017)
-      const spread = .013 + .036 * Math.sqrt(bead.mass), pool = bead.normal.y >= .985
-      draw(wet, i, spread, pool ? .002 : .004, spread * (pool ? .8 : 1), bead.normal)
+      const spread = .006 + .032 * Math.sqrt(bead.mass), pool = bead.normal.y >= .985
+      draw(wet, i, spread, pool ? .0012 : .0025, spread * (pool ? .78 : 1), bead.normal)
     }
     wet.count = beads.length
 
@@ -96,19 +99,20 @@ export function surfaceWater(scene: T.Scene, surface: Surface, exposed: (x: numb
       drop.age += dt
       if (drop.age < 0) {
         point.copy(drop.point).addScaledVector(up, -drop.age * 7)
-        draw(spray, sprites++, .0024, .025, .0024, up)
+        draw(spray, sprites++, .0011, .011, .0011, up)
         continue
       }
       if (falling) land(drop)
       if (drop.age >= splashLife) { splashes.splice(i, 1); continue }
       const age = drop.age
       for (let j = 0; j < 3; j++) {
-        const angle = drop.angle + j * Math.PI * 2 / 3
+        const angle = drop.angle + j * 2.27
         point.set(Math.cos(angle), 0, Math.sin(angle))
-        point.addScaledVector(drop.normal, -point.dot(drop.normal)).normalize().multiplyScalar(age * (.42 + j * .16))
-        point.add(drop.point).addScaledVector(drop.normal, .002 + age * (.83 - 4.6 * age))
-        const size = .004 * (1 - age / splashLife)
-        draw(spray, sprites++, size, size * 1.45, size, up)
+        const speed = .34 + j * .17, height = Math.max(0, age * (.40 + j * .06 - 4.9 * age))
+        point.addScaledVector(drop.normal, -point.dot(drop.normal)).normalize().multiplyScalar(age * speed)
+        point.add(drop.point).addScaledVector(drop.normal, .0015 + height)
+        const size = (.0014 - j * .0002) * (1 - age / splashLife)
+        draw(spray, sprites++, size, size * 1.3, size, up)
       }
     }
     spray.count = sprites
