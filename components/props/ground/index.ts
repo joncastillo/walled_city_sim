@@ -24,6 +24,7 @@ export * from './nosing'
 export * from './workshop-floor'
 export * from './broken-plate'
 export * from './litter'
+export * from './sodden'
 import { scrap } from './litter'
 
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }

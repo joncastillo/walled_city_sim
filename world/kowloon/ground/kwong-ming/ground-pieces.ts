@@ -5,6 +5,7 @@ import { tag, docOf } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { sack } from '../../../../components/props/sack'
 import { litterSpill } from '../../../../components/props/litter-spill'
+import { rubbishBank } from '../../../../components/props/litter-spill/bank'
 import { random, rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { crossings, halfWidth } from '../../survey/map'
@@ -315,12 +316,16 @@ export function groundPieces(shell: T.Group) {
   for (const [i, [side, x, z]] of [[-1, .58, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
 {
     // Crumpled paper and bags are the biggest things in the drifts of P23.
-    const drift = ground.litterDrift(.34, 1.15, 48, 11 + i, { size: 1.15, wads: 6 })
+    const drift = ground.litterDrift(.34, 1.15, 48, 11 + i, { size: 1.15, wads: 6, sodden: true })
     // Each scrap follows the floor under it, which dips and rises along the drift.
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
     // The one beside the fallen sheet is grimed, so it does not show brighter than the sheet.
     put(i ? skyLit(drift) : dim(skyLit(drift)), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
   }
+  // P23 also heaps rubbish at the far end: banked by the shop front, short of the repair door and clear
+  // of the drain pipe. The heap and its place are invented to that reading.
+  const bank = rubbishBank(.34, .7, 7)
+  put(skyLit(bank), 'lane-litter', .57, laneHeight(.57, -4.78), -4.78, Math.PI)
   // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
   // follows the floor under it.
   const spill = litterSpill(1.15, .7, 3)
@@ -329,7 +334,7 @@ export function groundPieces(shell: T.Group) {
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
-    const x = side * .5, drift = ground.litterDrift(.3, 1.1, 30, 31 + i)
+    const x = side * .5, drift = ground.litterDrift(.3, 1.1, 30, 31 + i, { sodden: true })
     for (const scrap of drift.children) scrap.position.y += laneHeight(x - side * scrap.position.x, z - side * scrap.position.z) - laneHeight(x, z) + .012
     put(dim(drift), 'lane-litter', x, laneHeight(x, z), z, side < 0 ? 0 : Math.PI)
   }

@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../engine/objects'
 import { lightGraphics } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { noise, stone } from '.'
+import { soddenSheet } from './sodden'
 
 // Litter: folded paper, crimped wrappers, film, torn card, dented tins, bottles and grit, and the drifts they
 // lie in. Invented wrappers and papers; no real brand or copied print. Metres, floor at y = 0.
@@ -253,7 +254,7 @@ function makeSkins() {
     filter: new T.MeshStandardMaterial({ color: '#9a6a34', roughness: .8 }),
   }
 }
-const litterSkins = () => skins ??= makeSkins()
+export const litterSkins = () => skins ??= makeSkins()
 
 // ---- Pieces ----
 
@@ -439,7 +440,8 @@ export function settle(pile: T.Group, high = .045) {
           v.applyMatrix4(from)
           p.setXYZ(i, v.x, v.y, v.z)
         }
-        o.geometry.computeVertexNormals()
+        if (o.userData.crease) toCreasedNormals(o.geometry, o.userData.crease)
+        else o.geometry.computeVertexNormals()
       })
       found = points()
     } else {
@@ -462,7 +464,7 @@ export function settle(pile: T.Group, high = .045) {
 
 // A drift of litter over wide x long metres, thickest toward -X (put that side against a wall). `size` scales
 // every piece; `wads` adds that many balls of paper and carrier bags, the bags in these tints.
-export function litterDrift(wide: number, long: number, count: number, seed: number, { size = 1, wads = 0, tints = ['#837f72', '#5f5a4c', '#76684c', '#424750'] } = {}) {
+export function litterDrift(wide: number, long: number, count: number, seed: number, { size = 1, wads = 0, sodden = false, tints = ['#837f72', '#5f5a4c', '#76684c', '#424750'] } = {}) {
   const g = new T.Group(), r = random(seed)
   const kinds: Scrap[] = ['paper', 'paper', 'paper', 'paper', 'paper', 'wrapper', 'wrapper', 'wrapper', 'film', 'film', 'card', 'stick', 'stick', 'crumbs', 'crumbs', 'crumbs', 'crumbs', 'crumbs']
   const rare: Scrap[] = ['can', 'bottle']
@@ -475,7 +477,12 @@ export function litterDrift(wide: number, long: number, count: number, seed: num
     thing.position.x += Math.max(0, -wide / 2 - reach)
     g.add(thing)
   }
-  const pieces = Array.from({ length: count }, (_, i) => scrap(r() < .04 ? rare[i % 2] : kinds[Math.floor(r() * kinds.length)], seed * 100 + i))
+  const pieces = Array.from({ length: count }, (_, i) => {
+    const kind = r() < .04 ? rare[i % 2] : kinds[Math.floor(r() * kinds.length)]
+    // `sodden` makes the paper and card soaked, creased and rolled sheets.
+    if (!sodden || (kind !== 'paper' && kind !== 'card')) return scrap(kind, seed * 100 + i)
+    return soddenSheet(.09 + noise(i, seed) * .12, .07 + noise(seed, i * 3) * .09, seed * 100 + i, i, { rolls: 1 + i % 2 })
+  })
   // Tins and bottles go down first, then the paper lies round them.
   pieces.sort((a, b) => Number(b.userData.lie === 'hard') - Number(a.userData.lie === 'hard'))
   for (const thing of pieces) place(thing, -wide / 2 + r() ** 1.7 * wide, (r() - .5) * long * (.8 + r() * .2), .001)
