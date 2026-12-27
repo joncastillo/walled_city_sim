@@ -9,6 +9,8 @@ import { lightGraphics } from '../engine/quality'
 const tile = 2.4 // metres covered by one copy of the maps
 // The band of heights, in metres, that the parallax march reads: the floor of the deepest hollow and the top of the fill.
 const floorAt = -.012, topAt = .026
+// Where the standing water lies.
+const waterAt = -.001
 
 type RGB = [number, number, number]
 
@@ -108,8 +110,9 @@ function fill(size: number) {
   blur(height, pass, 1, size)
   blur(pass, mean, size, 1)
 
-  // Hollows are shaded. Water stands in the lower ones, inside broad damp patches, and only there shines.
-  const rough = new Float32Array(size * size)
+  // Hollows are shaded. Water stands in the lower ones, inside broad damp patches: level, with a crisp edge round
+  // whatever stands out of it, and brown with the silt in it. Black water read as holes through the floor.
+  const rough = new Float32Array(size * size), silty: RGB = [40, 33, 22]
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x
     const shade = Math.max(.55, Math.min(1.2, 1 + (height[i] - mean[i]) * 110))
@@ -117,11 +120,17 @@ function fill(size: number) {
     // to keep the warped place positive; the noise repeats there.
     const wet = water(x + size + ragged(x, y) * size * .16, y + size + ragged(x + 211, y + 97) * size * .16)
     const damp = T.MathUtils.smoothstep(wet + ragged(x, y) * .3 + crumb(x, y) * .12, .08, .4)
-    const pool = damp * (1 - T.MathUtils.smoothstep(height[i], -.002, .006))
-    for (let k = 0; k < 3; k++) colour[i * 3 + k] *= shade * (1 - damp * .18)
-    rough[i] = T.MathUtils.lerp(.96 - damp * .3, .16, pool)
-    // Standing water is level.
-    height[i] = T.MathUtils.lerp(height[i], -.001, pool * .85)
+    const pool = T.MathUtils.smoothstep(damp, .45, .7) * (1 - T.MathUtils.smoothstep(height[i], waterAt, waterAt + .0012))
+    // Stones and silt just clear of the water have drawn it up: darker, with a dull sheen.
+    const soaked = damp * (1 - T.MathUtils.smoothstep(height[i], waterAt + .001, waterAt + .007)) * (1 - pool)
+    for (let k = 0; k < 3; k++) {
+      const bed = colour[i * 3 + k] * T.MathUtils.lerp(shade, 1, pool) * (1 - damp * .14 - soaked * .16)
+      // The bed still shows dimly, less the deeper it lies.
+      const depth = T.MathUtils.clamp((waterAt - height[i]) / .006, 0, 1)
+      colour[i * 3 + k] = T.MathUtils.lerp(bed, silty[k], pool * (.35 + .4 * depth))
+    }
+    rough[i] = T.MathUtils.lerp(.96 - damp * .24 - soaked * .24, .12, pool)
+    height[i] = T.MathUtils.lerp(height[i], waterAt, pool)
   }
   return { height, colour, rough }
 }
@@ -206,6 +215,12 @@ const sand = `
     float fade = 1. - smoothstep(.35, 1., max(length(dFdx(p)), length(dFdy(p))));
     return (siltNoise(mod(p, 289.)) - .5) * fade;
   }
+  // Two sizes of grain, each turned its own way, or their square cells line up and show as a weave.
+  float siltSandAt(vec2 at) {
+    float coarse = siltGrain(mat2(.8, .6, -.6, .8) * at, .006) * .6;
+    float fine = siltGrain(mat2(.38, -.92, .92, .38) * at, .0022);
+    return (coarse + fine) * mix(.25, 1., smoothstep(.35, .7, siltNoise(at * 11.)));
+  }
   // Loose chips too small for the maps: at most one broken, many-sided piece to a cell, kept inside it.
   // Gives its height, 0 to 1, its own tone and the shadow close round its foot.
   vec3 siltChip(vec2 at, float cell) {
@@ -224,6 +239,10 @@ const sand = `
     float height = clamp((size - far) / (size * .8), 0., 1.) * there;
     float foot = (1. - smoothstep(size, size + .11, far)) * (1. - step(.001, height)) * there;
     return vec3(height, siltHash(i + 37.), foot);
+  }
+  // The height of grit and loose chips over the maps, in metres.
+  float siltRelief(vec2 at) {
+    return siltSandAt(at) * .0007 + siltChip(at, .014).x * .0022 + siltChip(at + .37, .033).x * .004;
   }
 `
 
@@ -245,24 +264,28 @@ function unrepeated(material: T.MeshStandardMaterial) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= .75 + .5 * siltNoise(vMapUv * .83 + 5.);
         // Gritty in some patches and washed smooth in others.
-        float siltSand = (siltGrain(vMapUv + siltShift, .006) * .6 + siltGrain(vMapUv + siltShift, .0022))
-          * mix(.25, 1., smoothstep(.35, .7, siltNoise((vMapUv + siltShift) * 11.)));
-        diffuseColor.rgb *= 1. + siltSand * .6;
+        float siltSand = siltSandAt(vMapUv + siltShift);
+        float siltDry = smoothstep(.3, .7, roughness * scattered(roughnessMap, vMapUv + siltShift).g);
+        diffuseColor.rgb *= 1. + siltSand * .6 * siltDry;
         vec3 siltSmall = siltChip(vMapUv + siltShift, .014), siltLarge = siltChip(vMapUv + siltShift + .37, .033);
         vec3 siltPiece = siltLarge.x > 0. ? siltLarge : siltSmall;
         // Silted grey mortar and concrete mostly, a few dark or brick red. None shows through standing water.
         vec3 siltStone = mix(vec3(.022, .018, .012), vec3(.075, .063, .044), siltPiece.y);
         if (siltPiece.y > .94) siltStone = vec3(.065, .029, .018);
-        float siltDry = smoothstep(.3, .7, roughness * scattered(roughnessMap, vMapUv + siltShift).g);
         diffuseColor.rgb *= 1. - .45 * max(siltSmall.z, siltLarge.z) * siltDry;
         diffuseColor.rgb = mix(diffuseColor.rgb, siltStone * (1. + siltSand * .9), smoothstep(0., .3, siltPiece.x) * siltDry * .7);`)
       // The grains stand up to the light too, except under water, which lies level over them.
       .replace('#include <lights_physical_fragment>', `{
-          float rise = (siltSand * .0015 + siltSmall.x * .0022 + siltLarge.x * .004) * smoothstep(.3, .7, roughnessFactor);
+          // Its slope is read from the height at each pixel. dFdx of the height is shared by blocks of four
+          // pixels, which drew the grit as a cross-hatch of little squares close up.
+          vec2 at = vMapUv + siltShift;
+          float e = max(.5 * max(length(siltDx), length(siltDy)), 1e-5);
+          float here = siltRelief(at), wet = smoothstep(.3, .7, roughnessFactor);
+          vec2 slope = vec2(siltRelief(at + vec2(e, 0)) - here, siltRelief(at + vec2(0, e)) - here) / e * wet;
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
-          normal = normalize(abs(det) * normal - sign(det) * (dFdx(rise) * r1 + dFdy(rise) * r2));
+          normal = normalize(abs(det) * normal - sign(det) * (dot(slope, siltDx) * r1 + dot(slope, siltDy) * r2));
         }
         #include <lights_physical_fragment>`)
   }
