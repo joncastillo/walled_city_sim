@@ -38,6 +38,7 @@ surfaces that have lightmaps, alongside its ray-traced lighting.
 | `-Turn=DEGREES` | Faces another way at the start |
 | `-Walk=X,Z;X,Z` | Walks her along these points, logs the frame times, then quits |
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |
+| `-Walkthrough=JSON -TakeFolder=FOLDER` | Records the shared camera route as 2560 x 1440 frames, then quits |
 
 Walk with WASD, look with the mouse, run with Shift, jump with Space, and press V for third person.
 

@@ -38,6 +38,18 @@ void AKowloonGameMode::StartPlay()
 	});
 	Streamer->OnStartReady.AddUObject(this, &AKowloonGameMode::Arrive);
 	FParse::Value(FCommandLine::Get(), TEXT("Shot="), ShotFile);
+	FString Timeline, TakeFolder;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Walkthrough="), Timeline))
+	{
+		FParse::Value(FCommandLine::Get(), TEXT("TakeFolder="), TakeFolder);
+		Walkthrough = MakeUnique<FWalkthrough>();
+		if (!Walkthrough->Read(Timeline, TakeFolder))
+		{
+			UE_LOG(LogKowloon, Error, TEXT("Could not read walkthrough %s or make its output folder."), *Timeline);
+			Walkthrough.Reset();
+			FPlatformMisc::RequestExitWithStatus(false, 1);
+		}
+	}
 	FString Way;
 	TArray<FString> Points;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Walk="), Way, false)) Way.ParseIntoArray(Points, TEXT(";"));
@@ -82,6 +94,7 @@ void AKowloonGameMode::HideLoadingScreen()
 
 void AKowloonGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	Walkthrough.Reset();
 	HideLoadingScreen();
 	Super::EndPlay(EndPlayReason);
 }
@@ -102,6 +115,7 @@ void AKowloonGameMode::Arrive()
 		ULevelStreamingDynamic::LoadLevelInstance(GetWorld(), CastStage, FVector::ZeroVector, FRotator::ZeroRotator, bFound);
 	}
 	HideLoadingScreen();
+	if (Walkthrough && Player) Walkthrough->Start(*Player);
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	bWalking = !Ahead.IsEmpty();
 	if (ShotFile.IsEmpty()) return;
@@ -112,6 +126,7 @@ void AKowloonGameMode::Arrive()
 void AKowloonGameMode::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	if (Walkthrough && Streamer) Walkthrough->Tick(*Streamer);
 	if (bWalking) StepWalk(Seconds);
 	// Everything stands: a few seconds more let the traced light settle.
 	if (ShotIn > 4.f && !Streamer->IsBusy()) ShotIn = 4.f;

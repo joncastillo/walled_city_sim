@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Play/Walkthrough.h"
 #include "KowloonGameMode.generated.h"
 
 class AChunkStreamer;
@@ -37,6 +38,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<AKowloonSky> Sky;
 	TSharedPtr<SWidget> LoadingScreen;
+	TUniquePtr<FWalkthrough> Walkthrough;
 
 	FVector Start = FVector::ZeroVector;
 	float StartYaw = 0.f;
