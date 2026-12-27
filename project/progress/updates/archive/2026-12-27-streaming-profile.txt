@@ -1,4 +1,7 @@
-Performance: things to consider later
+Historical performance notes, 24 to 27 December 2026
+
+These timings predate the desktop streaming changes. The proposed work below
+records what was under consideration at the time of the measurements.
 
 Memory the game takes (noted 2026-12-25)
 
