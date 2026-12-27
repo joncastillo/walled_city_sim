@@ -80,13 +80,17 @@ def message(row):
     """The commit text: what was done, then who did it and what it cost."""
     words = ' '.join((row.get('text') or '').split())
     usd = (' (about US$%.2f)' % row['cost']) if row.get('cost') else ''
+    nickname = row.get('shown') or row['name']
+    contributor = nickname if nickname == row['name'] else '%s (%s)' % (nickname, row['name'])
+    submitted = row.get('at')
+    attribution = '%s, submitted %s' % (contributor, submitted) if submitted else contributor
     return '\n'.join([
         'Contributor work: ' + (row.get('title') or 'task ' + str(row.get('task'))[:8])[:90], '',
-        'Contributor: %s' % (row.get('shown') or row['name']) + (' (%s)' % row['name'] if row.get('shown') not in (None, row['name']) else ''),
+        'Contributor: ' + attribution,
         'Model: %s' % row.get('model'),
         'Tokens: %s%s' % (format(row.get('tokens') or 0, ','), usd),
         'Task: %s' % row.get('task'),
-        'Contribution: %s, sent %s' % (row['id'], (row.get('at') or '')[:16].replace('T', ' ') + ' UTC'),
+        'Contribution: ' + row['id'],
         'Sent as a patch and merged on the owner\'s PC.', '',
         'In the contributor\'s words: ' + words[:600]])
 

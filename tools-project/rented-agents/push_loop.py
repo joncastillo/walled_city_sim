@@ -29,7 +29,6 @@ MODE, ASKED = LOG.with_name('merge-mode.json'), LOG.with_name('merge-requests.js
 # How many contributor patches go into one round. It doubles after a round that reached main and halves after one the
 # seam check stopped, so a faulty patch ends up alone in a round and is dropped (see merge_patches.py).
 BATCH, MOST_BATCH = LOG.with_name('merge-batch.json'), 16
-MOST_REVIEWED = 64      # the owner read these one by one on the review page, so more of them go into a round
 FAILED = LOG.with_name('push-fail.txt')      # the whole output of the check that last failed
 
 
@@ -61,16 +60,18 @@ def merge_main():
     return False
 
 
-def round_(people=False, reviewed=False):
+def round_(people=False, reviewed=False, retry_limit=None):
     """Merge the contributors' patches, check everything, push.
     people: also the patches of contributors who are not the owner's own machines (asked for on the merge page).
-    reviewed: only the patches the owner accepted on the review page."""
-    most = MOST_REVIEWED if reviewed else MOST_BATCH
-    size = max(1, min(most, int(read(BATCH, {}).get('size', 4))))
-    resize = lambda new: BATCH.write_text(json.dumps({'size': max(1, min(most, new))}), encoding='utf-8')
+    reviewed: try all patches accepted on the review page, unless a seam check asked for a smaller retry."""
+    size = retry_limit if reviewed else max(1, min(MOST_BATCH, int(read(BATCH, {}).get('size', 4))))
+    resize = lambda new: BATCH.write_text(json.dumps({'size': max(1, min(MOST_BATCH, new))}), encoding='utf-8')
+    limit = ' --bulk' if size is None else ' --most %d' % size
+    batch = 'all' if size is None else 'up to %d' % size
     which = ' --all --reviewed' if reviewed else ' --all' if people else ''
     more = {'ids': 'reviewed' if reviewed else 'contributors' if people else 'own'}      # what to ask for when this round leaves patches behind
-    say('contributors (up to %d%s):' % (size, ', accepted by the owner' if reviewed else ''), ' | '.join(run(sys.executable + ' tools-project/contribute/merge_patches.py --most %d' % size + which, 3600)[1].splitlines())[:700])
+    _, merged = run(sys.executable + ' tools-project/contribute/merge_patches.py' + limit + which, 3600)
+    say('contributors (%s%s):' % (batch, ', accepted by the owner' if reviewed else ''), ' | '.join(merged.splitlines())[:700])
     if not merge_main():
         return
     if run('git rev-list --count origin/main..HEAD')[1] == '0':
@@ -88,10 +89,17 @@ def round_(people=False, reviewed=False):
                 named = ' --named ' + ','.join(names) if names else ''
                 taken = run(sys.executable + ' tools-project/contribute/merge_patches.py --take-back "the seam check found overlapping faces with it in"' + named, 600)[1]
                 say(taken[-120:])
-                if 'the check named' not in taken:
-                    resize(size // 2)
-                if not re.search(r': 0 taken back', taken):
-                    ASKED.write_text(json.dumps(read(ASKED, []) + [dict(more, at='after taking patches back')]), encoding='utf-8')
+                removed = re.search(r': (\d+) taken back', taken)
+                if removed and int(removed[1]):
+                    retry = dict(more, at='after taking patches back')
+                    if 'the check named' in taken:
+                        if reviewed and retry_limit is not None:
+                            retry['limit'] = retry_limit
+                    elif reviewed:
+                        retry['limit'] = max(1, int(removed[1]) // 2)
+                    else:
+                        resize(size // 2)
+                    ASKED.write_text(json.dumps(read(ASKED, []) + [retry]), encoding='utf-8')
             return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*|ERROR: [^\n]*', out) or [out[-300:]])[0][:300], '(all of it: .local/fable-fleet/push-fail.txt)')
     # run() trims its output, so the first line may have lost its leading space: take the name after the status letters.
     dirty = [line.split(None, 1)[1] for line in run('git status --porcelain')[1].splitlines()]
@@ -108,7 +116,8 @@ def round_(people=False, reviewed=False):
     code, out = run('git push origin HEAD:refs/heads/main')
     say('PUSHED' if not code else 'push failed', run('git rev-parse --short HEAD')[1], out[-80:] if code else '')
     if not code:
-        resize(size * 2)
+        if not reviewed:
+            resize(size * 2)
         # The service learns which contributor patches are on main now, and the scene records every try and score.
         run(sys.executable + ' tools-project/contribute/merge_patches.py --accept', 600)
         say('records:', run(sys.executable + ' tools-project/contribute/record_tries.py', 600)[1][-160:])
@@ -141,7 +150,8 @@ while True:
             elif 'own' in kinds:
                 round_()
             else:
-                round_(reviewed=True)
+                limits = [one['limit'] for one in asked if isinstance(one.get('limit'), int) and one['limit'] > 0]
+                round_(reviewed=True, retry_limit=min(limits, default=None))
             last = time.time()
         elif read(MODE, {}).get('auto', True) and time.time() - last >= WAIT:
             round_()
