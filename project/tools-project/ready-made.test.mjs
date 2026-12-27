@@ -67,11 +67,12 @@ test('nearby supports come from the original floor and wall chunks', () => {
   const boxes = [slab([-1, -.2, -1], [1, 0, 1]), slab([1, 0, -.35], [1.1, 2.3, .35]),
     slab([-1, -3, -1], [1, -2.8, 1]), slab([-1, 2.3, -1], [1, 2.5, 1]),
     slab([1, 0, .35], [1.1, 2.3, 1]), slab([1, 0, -1], [1.1, 2.3, -.35]),
-    slab([.4, .8, -.2], [.9, .85, .2]), slab([.4, 3.8, -.2], [.9, 3.85, .2])]
+    slab([.4, .8, -.2], [.9, .85, .2]), slab([.4, 3.8, -.2], [.9, 3.85, .2]),
+    slab([1, 0, 1.6], [1.1, 2.3, 2.4])]
   const lookup = structureIndex(writeBoxes(boxes).buffer, boxes.map(() => ({ boxes: 1 })))
   for (const z of [-.2, 0, .2]) {
     const used = lookup({ x: 0, y: .01, z, ceiling: 2.3 })
-    assert.deepEqual([...used].sort(), [0, 1, 3, 4, 5, 6])
+    assert.deepEqual([...used].sort(), [0, 1, 3, 4, 5, 6, 8])
   }
 })
 
