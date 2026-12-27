@@ -38,7 +38,7 @@ let strength = 5
 // How near, in metres, a place's picture is fetched.
 const reach = 9
 
-type Loaded = { files: Record<string, string>, area: Area, info: Info, places: Uint32Array, map: T.Texture, wanted: boolean }
+type Loaded = { files: Record<string, string>, area: Area, info: Info, places: Uint32Array, map: T.Texture, wanted: boolean, pending?: Promise<void> }
 const loaded: Loaded[] = []
 
 // How each place differs from its bake, for tools-project/bake-areas.mjs: meshes taking its light that the bake does
@@ -88,18 +88,26 @@ export function updateAreaLight(pos: T.Vector3) {
 }
 
 // Fetches the light of every place, for a page that writes the finished street into files (engine/ready-made/).
-export const allAreaLight = () => Promise.all(loaded.map(fetchLight))
+export async function allAreaLight(required = false) {
+  await Promise.all(loaded.map(fetchLight))
+  if (required) {
+    const missing = loaded.filter(one => !one.wanted).map(one => one.area.name)
+    if (missing.length) throw new Error('Area lightmaps could not be loaded: ' + missing.join(', '))
+  }
+}
 
-function fetchLight(one: (typeof loaded)[0]) {
+function fetchLight(one: Loaded) {
+  if (one.pending) return one.pending
+  if (one.wanted) return Promise.resolve()
   one.wanted = true
   // Phones and middling cards take the half size copy. ?<name>map= names another for comparison (dev only).
   const url = (import.meta.env.DEV && new URLSearchParams(location.search).get(one.area.name + 'map'))
     || one.files['./area-light/' + one.area.name + (tier === 'high' ? '-light.webp' : '-light-1024.webp')]
-  return sceneImage(url).then(image => {
+  return one.pending = sceneImage(url).then(image => {
     one.map.dispose()
     one.map.image = image
     one.map.needsUpdate = true
-  }).catch(() => { one.wanted = false })
+  }).catch(() => { one.wanted = false }).finally(() => { one.pending = undefined })
 }
 
 const label = (mesh: T.Object3D) => {
