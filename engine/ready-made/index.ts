@@ -9,6 +9,7 @@ import { structureIndex } from './structure'
 import { simpleStreet } from './simple'
 import { forget, isWorn, unpack } from './unpack'
 import { unzipped } from './unzip'
+import { picturesInView } from '../view-pictures'
 import type { Tier } from '../quality'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
@@ -19,7 +20,7 @@ export type Listed = { file: string, mb: number, box: number[], meshes: number, 
 // 'notes' is for the game itself, such as what the signs say.
 // 'spots' are places to stand, three numbers each, and 'seen' says from which of them a piece is in sight.
 export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[], blocks?: string,
-  walls: (string | number)[][], tier?: Tier, textures?: string[] }
+  walls: (string | number)[][], tier?: Tier, textures?: string[], previews?: Record<string, string> }
 export type ReadyArea = Area & { name: string } & ({ file: string, box: number[] } | { alive: Alive })
 
 const folder = '/ready/'
@@ -31,24 +32,24 @@ const coming = new Map<string, Promise<ArrayBuffer | null>>()
 // The next few are put together before their turn, as most of that is waiting for their pictures.
 const early = 3, prepared = new Map<string, Promise<T.Group | null>>()
 let likely: string[] = []
-async function piece(file: string): Promise<T.Group> {
+async function piece(file: string, previews?: Record<string, string>): Promise<T.Group> {
   const done = prepared.get(file)
   prepared.delete(file)
   likely = likely.filter(one => one !== file)
-  prepare()
-  return await done ?? await together(file)
+  prepare(previews)
+  return await done ?? await together(file, previews)
 }
-async function together(file: string): Promise<T.Group> {
+async function together(file: string, previews?: Record<string, string>): Promise<T.Group> {
   const data = coming.get(file)
   coming.delete(file)
   // One that cannot be read must not be kept, or it would fail on every visit.
   const pictureLimit = file.startsWith('high-') ? Infinity : file.startsWith('mid-') ? 1024 : undefined
-  return unpack(await data ?? await download(file), pictureLimit).catch(async error => {
+  return unpack(await data ?? await download(file), pictureLimit, previews).catch(async error => {
     await dropKept([address(file)]).catch(() => {})
     throw error
   })
 }
-function prepare() {
+function prepare(previews?: Record<string, string>) {
   for (const [file, one] of prepared) if (!likely.includes(file)) {
     prepared.delete(file)
     void one.then(root => {
@@ -57,7 +58,7 @@ function prepare() {
       emptyShapes(root)
     })
   }
-  for (const file of likely) if (prepared.size < early && !prepared.has(file)) prepared.set(file, together(file).catch(() => null))
+  for (const file of likely) if (prepared.size < early && !prepared.has(file)) prepared.set(file, together(file, previews).catch(() => null))
 }
 
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
@@ -125,6 +126,7 @@ export async function readyWorld(tier: Tier = 'low') {
   const world: World = await answer.json()
   if ((world.tier ?? 'low') !== tier) return null
   const { notes, spots, lamps, kept, alive, pieces, walls, blocks, textures = [] } = world
+  const previews = picturesInView() ? world.previews : undefined
   // Every file there is, with the box around it where it has one place.
   const files = [...pieces.map(({ file, box }) => ({ address: address(file), box })),
     ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) })),
@@ -178,10 +180,10 @@ export async function readyWorld(tier: Tier = 'low') {
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
       rough?.update(time, i => inView[i](at), roughReach, i => visible(areas[i].id),
-        tier === 'low' ? undefined : i => areas[i].priority!(at))
+        tier === 'low' ? undefined : i => areas[i].priority!(at), tier === 'low' ? undefined : 3)
     },
     // What the game looks for by name before play begins.
-    first: async () => [await piece(lamps), await piece(kept), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
+    first: async () => [await piece(lamps, previews), await piece(kept, previews), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
     // Downloads some while another is put together: 220 pieces fetched one after another took an iPhone 82 s.
     // Those that are no longer likely are forgotten, so only a few wait in memory.
     comeSoon(soon: ReadyArea[]) {
@@ -189,9 +191,9 @@ export async function readyWorld(tier: Tier = 'low') {
       for (const file of coming.keys()) if (!files.has(file)) coming.delete(file)
       for (const area of soon) if ('file' in area && !coming.has(area.file) && !prepared.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
       likely = [...files]
-      prepare()
+      prepare(previews)
     },
-    build: (area: ReadyArea) => 'file' in area ? piece(area.file) : bringAlive(area.alive),
+    build: (area: ReadyArea) => 'file' in area ? piece(area.file, previews) : bringAlive(area.alive),
     // After letGo: what it held is read from the file again when it returns.
     forget, isWorn,
     walls: walls.map(([axis, area, ...box]): Panel => ({ axis: axis as Panel['axis'], area: area as number, score: 0,

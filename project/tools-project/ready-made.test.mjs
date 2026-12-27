@@ -271,6 +271,19 @@ test('a streamed person draws with their props and leaves the people list when u
   assert.equal(people.has(person), false)
 })
 
+test('distant wall boxes split into their real smaller shapes as the player comes closer', () => {
+  const slab = (from, to, z) => ({ low: [from, 0, z], high: [to, 2, z + .05], area: 2, colour: [1, 1, 1], light: 0 })
+  const boxes = [slab(.1, .55, 0), slab(.7, 1.1, 0), slab(.1, .55, .4)]
+  const { mesh, update } = plainBlocks(writeBoxes(boxes).buffer, [{ boxes: boxes.length }])
+  update(0, () => 5, 6, () => false, undefined, 3)
+  assert.equal(mesh.count, 2, 'walls on different planes stay separate')
+  update(350, () => 2, 6, () => false, undefined, 3)
+  assert.equal(mesh.count, 3, 'the nearer placeholder shows the gap between the wall sections')
+  update(850, () => 2, 6, () => true, undefined, 3)
+  update(1900, () => 2, 6, () => true, undefined, 3)
+  assert.equal(mesh.count, 0)
+})
+
 test('where more plain boxes are wanted than fit, the floor comes before small things', () => {
   const box = (low, high) => ({ low, high, area: 1, colour: [.5, .5, .5], light: 0 })
   const crumb = box([0, 0, 0], [.1, .1, .1]), floor = box([0, -.1, 0], [4, 0, 4])

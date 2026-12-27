@@ -7,7 +7,7 @@ import { stillsOf, type Still } from './still'
 import { weigh } from '../areas'
 import { far, type Contents, type ReadyPicture } from './format'
 import { takeAlive } from './alive'
-import { pressed } from './pictures'
+import { pressed, previewPicture } from './pictures'
 import type { Listed, World } from './index'
 import type { Tier } from '../quality'
 
@@ -53,11 +53,17 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
     return name
   }
   const textureFiles = new Set<string>(), savedPictures = new Map<string, Promise<ReadyPicture | undefined>>()
+  const previews: Record<string, string> = {}
   async function writePicture(source: T.Source, hash: string): Promise<ReadyPicture | undefined> {
     const file = await pressed(source, 'lossless')
     if (!file) return
     const ready = await save(file, '.png')
     textureFiles.add(ready)
+    if (Math.max(source.data.width, source.data.height) > far * 2) {
+      const preview = await save(await previewPicture(file, far), '.png')
+      previews[ready] = preview
+      textureFiles.add(preview)
+    }
     return { hash, ready, size: [source.data.width, source.data.height] }
   }
   function sharePicture(source: T.Source, hash: string) {
@@ -89,7 +95,10 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
     blocks: await save(new Blob(rough as BlobPart[])),
     walls: walls.map(({ axis, bounds, area }) => [axis, area, ...bounds.min.toArray(), ...bounds.max.toArray()]),
   }
-  if (!phone) world.textures = [...textureFiles].sort()
+  if (!phone) {
+    world.textures = [...textureFiles].sort()
+    world.previews = previews
+  }
   const report = { ...found, stills: stillCount, lamps: lamps.children.length,
     alive: alive.map(({ name, mb }) => name + ' ' + round(mb)), heavy, pictures,
     boxes: rough.reduce((sum, list) => sum + list.length / 8, 0),

@@ -22,12 +22,14 @@ type Picture = {
   tiny: T.Source, wearers: Set<T.Texture>
   // A painting that came inside a finished piece, whether it is turned over, and how to get its small copy again.
   own?: { blob: Blob, over: boolean, small: () => Promise<T.Source> }
+  // Finished desktop chunks hold a small picture while their full picture downloads.
+  detail?: () => Promise<ImageBitmap>
   // When something wearing it was last near or in view. 0 while no pass has found it on an object.
   last: number
 }
 const pictures = new WeakMap<T.Texture, Picture>(), all = new Set<Picture>()
-const asked: Picture[] = [], arrived: { picture: Picture, image: HTMLImageElement | HTMLCanvasElement | null }[] = []
-let on = false, sharpen = false, largest = Infinity, fetching = 0, quiet = false
+const asked: Picture[] = [], arrived: { picture: Picture, image: HTMLImageElement | HTMLCanvasElement | ImageBitmap | null }[] = []
+let on = false, sharpen = false, largest = Infinity, fetching = 0, quiet = false, detailInPlay = false
 const glimpsed = new Set<T.Texture>()
 // Downloads at the same time, and pixels handed to the graphics card in one frame.
 const together = 6, pixelsAFrame = 1.5e6
@@ -87,7 +89,7 @@ function wear(map: T.Texture, picture: Picture) {
 // A finished part of the world (engine/ready-made/) names such a picture and does not hold it.
 export const pictureAddress = (map: T.Texture) => {
   const picture = pictures.get(map)
-  return picture && { key: picture.key, file: picture.file }
+  return picture && !picture.detail ? { key: picture.key, file: picture.file } : undefined
 }
 const byFile = new Map<string, T.Texture>()
 export function pictureAt(key: string, file: string) {
@@ -102,11 +104,20 @@ export function pictureAt(key: string, file: string) {
 export function forgetPicture(map: T.Texture) {
   const picture = pictures.get(map)
   picture?.wearers.delete(map)
-  if (!picture?.own || picture.wearers.size) return
+  if (!picture?.own && !picture?.detail) return false
+  if (picture.wearers.size) return true
   all.delete(picture)
   blunt.delete(picture)
   picture.levels = undefined
   shut(map.source)
+  if (picture.detail && picture.tiny !== map.source) shut(picture.tiny)
+  return true
+}
+
+export function stagePicture(map: T.Texture, detail: () => Promise<ImageBitmap>) {
+  const picture: Picture = { key: '', file: '', state: 'tiny', tiny: map.source, wearers: new Set(), last: 0, detail }
+  all.add(picture)
+  wear(map, picture)
 }
 // A painting that is there already, small. It gets all its points while she is near.
 export function ownPicture(map: T.Texture, blob: Blob, over: boolean, small: () => Promise<T.Source>) {
@@ -136,6 +147,7 @@ function seen(map: T.Texture) {
 }
 
 function ask(picture: Picture) {
+  if (picture.detail && !detailInPlay) return
   picture.last = performance.now()
   if (picture.state !== 'tiny') return
   picture.state = 'asked'
@@ -146,6 +158,7 @@ function ask(picture: Picture) {
 function fetchNext() {
   while (fetching < together && asked.length) {
     const picture = asked.shift()!
+    if (picture.detail && !picture.wearers.size) continue
     fetching++
     fetchOne(picture).catch(() => {
       // Keep the tiny copy, and ask again when it is next near.
@@ -155,6 +168,12 @@ function fetchNext() {
 }
 
 async function fetchOne(picture: Picture) {
+  if (picture.detail) {
+    const image = await picture.detail()
+    if (picture.wearers.size) arrived.push({ picture, image })
+    else image.close()
+    return
+  }
   const image = await sceneImage(picture.file)
   // Unpack it away from the page's own thread, so that sending it to the card does not hold up a frame.
   await image.decode?.().catch(() => {})
@@ -171,7 +190,7 @@ async function fetchOne(picture: Picture) {
 const blunt = new Map<Picture, number>()
 let sharpening = false
 function askSharper(picture: Picture, away: number) {
-  if (!sharpen || picture.state !== 'full' || picture.tried) return
+  if (!sharpen || picture.detail || picture.state !== 'full' || picture.tried) return
   if (picture.own ? !canSharpen() : !sharperFile(picture.key)) picture.tried = true
   else blunt.set(picture, Math.min(away, blunt.get(picture) ?? Infinity))
   sharpenNext()
@@ -198,6 +217,7 @@ function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full' | 'sha
   picture.state = state
   if (state !== 'sharp') picture.levels = undefined
   if (state === 'tiny') { picture.tried = false; blunt.delete(picture) }
+  const previous = picture.wearers.values().next().value?.source
   for (const map of picture.wearers) {
     map.dispose()
     if (picture.own && map.source !== source) shut(map.source)
@@ -206,6 +226,7 @@ function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full' | 'sha
     map.onUpdate = state === 'tiny' ? seen : state === 'sharp' && picture.own && picture.wearers.size === 1 ? sent : null
     map.needsUpdate = true
   }
+  if (picture.detail && previous && previous !== picture.tiny && previous !== source) shut(previous)
 }
 
 // The graphics card has it now. A painting is not copied to other textures, so its points need not stay here too.
@@ -219,6 +240,10 @@ function sent(map: T.Texture) {
 function show(pixels: number) {
   while (arrived.length && pixels > 0) {
     const { picture, image } = arrived.shift()!
+    if (picture.detail && !picture.wearers.size) {
+      if (image instanceof ImageBitmap) image.close()
+      continue
+    }
     if (image) {
       pixels -= image.width * image.height
       dress(picture, new T.Source(image), 'full')
@@ -245,6 +270,7 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
   const waiting: T.Object3D[] = [], eye = new T.Vector3(), sphere = new T.Sphere(), view = new T.Frustum(), clip = new T.Matrix4()
   let nextPass = 0
   return (now: number) => {
+    detailInPlay = true
     show(pixelsAFrame)
     if (!waiting.length) {
       if (now < nextPass) return
@@ -283,7 +309,7 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
 }
 // Relief and shine stay as they are on a phone: beside a sharp colour nobody misses their finest points.
 const coloured = new Set(['map', 'emissiveMap', 'alphaMap'])
-const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap']
+const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap', 'lightMap']
 
 // Behind the loading screen: wait for what the first view asked for, but not longer than 'forMs'.
 export async function picturesArrived(forMs: number, told?: (here: number, of: number) => void) {

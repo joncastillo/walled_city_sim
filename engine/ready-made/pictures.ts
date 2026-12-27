@@ -39,6 +39,19 @@ export async function pressed(source: T.Source, quality: number | 'lossless') {
   return canvas.convertToBlob(options)
 }
 
+export async function previewPicture(file: Blob, limit: number) {
+  const image = await createImageBitmap(file)
+  try {
+    const factor = limit / Math.max(image.width, image.height)
+    const side = (length: number) => Math.max(1, Math.round(length * factor))
+    const canvas = new OffscreenCanvas(side(image.width), side(image.height))
+    const context = canvas.getContext('2d')!
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return await canvas.convertToBlob({ type: 'image/png' })
+  } finally { image.close() }
+}
+
 // Does something for each of a list, several at a time: reading points back mostly waits.
 export async function several<One>(list: One[], work: (one: One, number: number) => Promise<void>) {
   let next = 0

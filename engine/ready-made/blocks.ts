@@ -2,6 +2,7 @@ import * as T from 'three'
 import { farther } from '../farther'
 import type { Listed } from './index'
 import type { simpleStreet } from './simple'
+import { coarseBlocks } from './coarse-blocks'
 
 // Plain boxes that stand where a finished piece has not arrived yet, so that the street does not have holes that suddenly fill.
 // rough.ts worked them out when the files were made. All of them are one drawing.
@@ -52,24 +53,31 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
   const colour = new T.Color(), standing = new Map<number, number>(), places = mesh.instanceMatrix.array
   let shown = '', next = 0, count = 0
 
-  function put(i: number, behind: number) {
+  const coarse = new Map<number, Int16Array>()
+  function put(i: number, behind: number, data: Int16Array = all) {
     const at = i * numbers, to = count * 16
     for (let n = 0; n < 3; n++) {
-      const long = Math.max(.01, (all[at + n + 3] - all[at + n]) / 100)
+      const long = Math.max(.01, (data[at + n + 3] - data[at + n]) / 100)
       places[to + n * 5] = long
-      places[to + 12 + n] = all[at + n] / 100 + long / 2
+      places[to + 12 + n] = data[at + n] / 100 + long / 2
     }
     places[to + 15] = 1
     back.setX(count, behind)
-    glow.setX(count, 4 * ((all[at + 7] & 255) / 255) ** 2)
-    mesh.setColorAt(count++, colour.setHex((all[at + 6] & 0xffff) << 8 | all[at + 7] >> 8 & 255))
+    glow.setX(count, 4 * ((data[at + 7] & 255) / 255) ** 2)
+    mesh.setColorAt(count++, colour.setHex((data[at + 6] & 0xffff) << 8 | data[at + 7] >> 8 & 255))
   }
-  function fill(list: number[]) {
+  function fill(list: number[], distant: Set<number>) {
     count = 0
     simple?.fill(list)
     const plain = list.filter(piece => !simple?.has(piece)), missing = plain.filter(piece => !standing.has(piece))
-    for (const size of [1, 0]) for (const piece of missing)
-      for (let i = from[piece]; i < from[piece + 1] && count < most; i++) if (isLarge[i] === size) put(i, beside)
+    for (const size of [1, 0]) for (const piece of missing) {
+      if (distant.has(piece)) {
+        if (!size) continue
+        let rough = coarse.get(piece)
+        if (!rough) coarse.set(piece, rough = coarseBlocks(all, from[piece], from[piece + 1]))
+        for (let i = 0; i < rough.length / numbers && count < most; i++) put(i, beside, rough)
+      } else for (let i = from[piece]; i < from[piece + 1] && count < most; i++) if (isLarge[i] === size) put(i, beside)
+    }
     // Behind a piece that is there already and only fades in.
     for (const piece of plain) if (standing.has(piece))
       for (let i = from[piece]; i < from[piece + 1] && count < most; i++) put(i, under)
@@ -84,21 +92,26 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
     mesh,
     // 'away' says how far she is from where a piece comes into view, and 'visible' whether that piece itself is drawn.
     update(time: number, away: (piece: number) => number, near: number, visible: (piece: number) => boolean,
-      priority?: (piece: number) => number) {
+      priority?: (piece: number) => number, detailWithin = Infinity) {
       if (time < next) return
       next = time + 300
       const list: { piece: number, far: number }[] = []
+      const distant = new Set<number>()
       for (let piece = 0; piece < pieces.length; piece++) {
         const far = away(piece)
         if (far > near + beyond) continue
-        if (!visible(piece)) standing.delete(piece)
+        if (!visible(piece)) {
+          standing.delete(piece)
+          if (far > detailWithin) distant.add(piece)
+        }
         else if (!standing.has(piece)) standing.set(piece, time)
         if (time - (standing.get(piece) ?? time) < fades) list.push({ piece, far: priority?.(piece) ?? far })
       }
-      const pick = list.sort((a, b) => a.far - b.far).map(one => one.piece), key = [...pick].sort((a, b) => a - b).map(piece => standing.has(piece) ? piece + '+' : piece).join()
+      const pick = list.sort((a, b) => a.far - b.far).map(one => one.piece)
+      const key = [...pick].sort((a, b) => a - b).map(piece => piece + (standing.has(piece) ? '+' : distant.has(piece) ? '-' : '')).join(',')
       if (key === shown) return
       shown = key
-      fill(pick)
+      fill(pick, distant)
     },
   }
 }
