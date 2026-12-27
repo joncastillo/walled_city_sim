@@ -142,7 +142,7 @@ function drawMeters(helper) {
     label.append(make('span', 'site-header-meter-name', name), level, make('span', 'tabular-nums', Math.round(percent) + '%'))
     readings.push(label)
   }
-  meters.hidden = !helper.online || !readings.length
+  meters.hidden = !helper.online || helper.stopping || helper.stopped || !readings.length
   meters.replaceChildren(...readings)
 }
 

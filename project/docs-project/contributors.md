@@ -405,8 +405,10 @@ The helper card on Your contributions has the running time, the tokens given and
 The page has four tabs. Your helper shows the helper and its computer. Stats shows token totals and daily figures.
 Your contributions lists what the person sent and opens directly at `#contributions`. Tasks shows the picked and
 waiting tasks and what is being worked on. The Your helper card stays visible on both the Helper and Tasks tabs.
-Pause or Resume is available in the card and beside the header hammer while a helper is connected. Discard and cancel
-asks for confirmation, pauses the helper, and hands back the unfinished task without crediting tokens.
+Pause holds the run open so it can resume. Stop ends the current helper run.
+If it has unfinished work, the card asks for confirmation and returns the task
+to the queue without crediting tokens. The timer disappears when Stop is
+requested. The card shows Stopped once the helper checks in and exits.
 
 ## AI usage limits
 

@@ -131,13 +131,15 @@ function clock() {
 }
 
 function helperCard(helper) {
-  const { mode, paused, online, lost, doing } = helper
+  const { mode, paused, online, lost, doing, stopping, stopped } = helper
   const card = $('helper'), changedMode = card.dataset.mode !== mode
   card.dataset.mode = mode
   const light = lost ? 'animate-pulse bg-[#ff6b5e]' : paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
   const own = helper.limit
-  $('helper-state').textContent = own ? limitWords(own) : lost ? 'Lost its connection. "' + doing.title + '" is kept for ' + helper.keeps + ' more minutes. Check the internet on that computer.'
+  $('helper-state').textContent = stopping ? 'Stop requested. Waiting for the helper to exit.'
+    : stopped ? 'Stopped. Launch the helper to start a new run.'
+    : own ? limitWords(own) : lost ? 'Lost its connection. "' + doing.title + '" is kept for ' + helper.keeps + ' more minutes. Check the internet on that computer.'
     : doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
@@ -153,11 +155,13 @@ function helperCard(helper) {
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
   drawEvidence(online || lost ? doing : null)
-  $('helper-live').hidden = $('show-steps-line').hidden = !online
+  $('helper-live').hidden = !online || stopping
+  $('show-steps-line').hidden = !online
+  if (stopping || !online) began = null
   $('keep').hidden = online && !$('keep').dataset.wanted
   if (!online && !$('keep').dataset.touched) $('keep').open = mode !== 'manual'
   if (changedMode) card.dispatchEvent(new Event('helper-mode'))
-  if (!online) return
+  if (!online || stopping) return
   began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
   $('helper-tokens').textContent = count(helper.tokens)

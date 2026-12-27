@@ -60,7 +60,8 @@ export default {
     const welcome = url.pathname === '/' && !url.search
     const log = url.pathname === '/development_log'
     const moved = ['/progress', '/progress/', '/progress/index.html', '/development_log/'].includes(url.pathname)
-    const sitePath = log || moved || url.pathname.startsWith('/progress/') || url.pathname.startsWith('/site-assets/')
+    const sitePath = log || moved || url.pathname === '/contribute.py' ||
+      url.pathname.startsWith('/progress/') || url.pathname.startsWith('/site-assets/')
     if ((request.method !== 'GET' && request.method !== 'HEAD') || (!welcome && !sitePath)) return env.GAME.fetch(request)
     if (moved) return Response.redirect(new URL('/development_log' + url.search, url), 308)
     const video = url.pathname.startsWith('/progress/renderer-comparison/') && url.pathname.endsWith('.mp4')

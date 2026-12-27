@@ -4,6 +4,7 @@
   "workers_dev": false,
   "main": "tools-project/site-worker.js",
   "assets": { "directory": "./.local/site-dist", "binding": "ASSETS", "run_worker_first": true },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "kowloon-contributions" }],
   "services": [{ "binding": "GAME", "service": "joncastillo-kowloon" }],
   "d1_databases": [
     { "binding": "DB", "database_name": "kowloon-contributors", "database_id": "c8ae6b23-f115-4fde-b4bd-15588f9e52e9" },
@@ -18,6 +19,12 @@
     { "pattern": "kowloon.joncastillo.dev/api/contribute/me", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/buy", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/profile", "zone_name": "joncastillo.dev" },
-    { "pattern": "kowloon.joncastillo.dev/api/contribute/cancel", "zone_name": "joncastillo.dev" }
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/cancel", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/claim", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/alive", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/bye", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/helper", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/queue", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/contribute.py", "zone_name": "joncastillo.dev" }
   ]
 }

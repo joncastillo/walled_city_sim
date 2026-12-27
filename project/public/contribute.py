@@ -83,6 +83,7 @@ SPENT = 75
 # long after the reset.
 NEAR, AFTER = 3600, 120
 GIVEN_UP = threading.Event()
+STOPPED = threading.Event()
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 # Finished work waits here until the site has it. SEND_MINUTES is how long a run keeps trying before it moves on.
 OUTBOX, SEND_MINUTES = HOME / 'outbox', 20
@@ -1112,6 +1113,9 @@ def one(args, me, have, has):
         'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION,
     })
     args.task = ''
+    if status == 410:
+        STOPPED.set()
+        return 'stopped'
     if status == 404:
         waiting = task.get('error', 'No task is waiting right now') + '.'
         if waiting != SAID:
@@ -1160,6 +1164,8 @@ def one(args, me, have, has):
     GIVEN_UP.clear()
     IN_HAND['task'] = task['id']
     try:
+        if STOPPED.is_set():
+            return 'stopped'
         brief = task['brief']
         if not (task.get('note') or task.get('reviews')):
             brief += ('\nIf the game and capture tools are available, save a JPEG capture of your result '
@@ -1283,13 +1289,16 @@ def quietly(path, me, ready=None, task=None):
     """
     try:
         task = IN_HAND['task'] if task is None else task
-        body = {'limits': LIMITS, 'task': task, 'limit': LIMIT}
+        body = {'limits': LIMITS, 'task': task, 'limit': LIMIT, 'session': SESSION}
         if ready is not None:
             body['ready'] = ready
         headers = {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}
         note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps(body).encode(), headers, method='POST')
         with urllib.request.urlopen(note, timeout=4) as found:
             answer = json.loads(found.read() or b'{}')
+        if path == 'alive' and answer.get('stop'):
+            STOPPED.set()
+            GIVEN_UP.set()
         if path == 'alive' and task and task == IN_HAND['task'] and answer.get('held') is False:
             if answer.get('reason') == 'reassigned' and not GIVEN_UP.is_set():
                 print('This task was reassigned to another helper.', flush=True)
@@ -1312,8 +1321,7 @@ def stay_in_touch(me, goodbye=True):
     import atexit, signal, threading
 
     def beat():
-        while True:
-            time.sleep(BEAT)
+        while not STOPPED.wait(BEAT):
             quietly('alive', me)
     threading.Thread(target=beat, daemon=True).start()
     # A goodbye hands back every task of this person, so only a helper that runs alone for them says it.
@@ -1343,7 +1351,7 @@ def obey(args, me, have, has):
     webbrowser.open(page)
     stay_in_touch(me)
     args.yes, failed = True, 0
-    while True:
+    while not STOPPED.is_set():
         result = one(args, me, have, has)
         if result == 'done':
             failed = 0
@@ -1352,12 +1360,13 @@ def obey(args, me, have, has):
             failed += 1
             if failed % 3 == 0:
                 print('Three tasks in a row did not work out. Your AI may have reached its own usage limit. Trying again in 60 minutes.')
-                time.sleep(3600)
+                STOPPED.wait(3600)
         elif result == 'full':
             print('It starts again when the new week begins, on Monday.')
-            time.sleep(3600)
+            STOPPED.wait(3600)
         else:
-            time.sleep(ASK if result == 'wait' else WAIT)
+            STOPPED.wait(ASK if result == 'wait' else WAIT)
+    print('Helper stopped from your contributions page.')
 
 
 def pick(me, have, has):
@@ -1423,23 +1432,23 @@ def run(args):
     # A long task must not look abandoned: after 15 silent minutes the service gives it to someone else.
     stay_in_touch(me, goodbye=False)
     count = failed = empty = 0
-    while forever or count < args.tasks:
+    while (forever or count < args.tasks) and not STOPPED.is_set():
         try:
             result = one(args, me, have, has)
         except Trouble as trouble:
             if not forever:
                 raise
             print('%s\nTrying again in a minute.' % trouble, flush=True)
-            time.sleep(60)
+            STOPPED.wait(60)
             continue
         # "Nothing for you" can be a passing answer, so a run that stops on an empty queue asks three times first.
         empty = empty + 1 if result == 'none' else 0
         if 0 < empty < 3 and forever and args.stop_when_empty:
-            time.sleep(120)
+            STOPPED.wait(120)
             continue
         if result in ('none', 'wait') and forever and not args.stop_when_empty:
             print('Checking again in %s minutes. Press Ctrl+C to stop.' % (WAIT // 60))
-            time.sleep(WAIT)
+            STOPPED.wait(WAIT)
             continue
         if result == 'failed' and forever:
             # One task that did not work out does not end a long run. After three in a row the AI has likely
@@ -1448,11 +1457,14 @@ def run(args):
             if failed % 3 == 0:
                 print('Three tasks in a row did not work out. Your AI may have reached its own usage limit.'
                       '\nTrying again in 60 minutes. Press Ctrl+C to stop.')
-                time.sleep(3600)
+                STOPPED.wait(3600)
             continue
         if result != 'done':
             break
         count, failed = count + 1, 0
+    if STOPPED.is_set():
+        quietly('bye', me)
+        print('Helper stopped from your contributions page.')
     if count:
         print('\nSee what you gave: python contribute.py page')
 

@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL 
   beyond_weekly INTEGER NOT NULL DEFAULT 0, limit_kind TEXT, limit_until TEXT, owner INTEGER NOT NULL DEFAULT 0, use_models TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS helper_stop_requests(
+  contributor TEXT NOT NULL REFERENCES contributors(id), session TEXT NOT NULL,
+  PRIMARY KEY(contributor, session));
+
 -- previous is an image address from before the work. needs is any, claude or codex.
 -- step is what the contributor's computer is doing with the task now (see STEPS in api.js), and step_at when that began.
 -- note is the visitor's report this task checks, and fixes is the report this task repairs. tries counts the agents that handed it back as failed. After three it is stuck.

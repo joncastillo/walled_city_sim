@@ -16,6 +16,7 @@ run('python ../tools/usage.py')
 run('python tools-project/public_report.py --site')
 run('python tools-project/daily_board.py --release')
 run('node tools-project/public-board.mjs --site')
+copyFileSync('public/contribute.py', '.local/site-dist/contribute.py')
 
 const tracked = execFileSync('git', ['ls-files', '-z', 'public/progress'], { encoding: 'utf8' }).split('\0')
 const textures = /^public\/progress\/textures\/[a-z0-9-]+\.webp$/
