@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { aged } from '../../../materials/oxidation'
@@ -14,6 +15,7 @@ const hollow = new T.MeshBasicMaterial({ color: '#070605' })
 export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 'teal', tint = '#ffffff') {
   const g = new T.Group()
   const rails = [.026, height * .36, height * .7, height - .026], hinges = [.24, height / 2, height - .24]
+  const kickTop = height * .235 + .012
   const lock = height * .49, side = width / 2 - .1, grip = height * .58, vent = height * .87, post = height * .61
   const kw = width - .11, low = .062, top = height * .235, vw = width * .5
   // Where the coat has lifted: on open sheet only, clear of the rails and fittings, and mostly low down.
@@ -28,10 +30,21 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
     if (scabs.some(([a, b, c]) => Math.hypot(x - a, y - b) < r + c + .02)) continue
     scabs.push([x, y, r])
   }
-  const skin = doorSkin(finish, tint, { width, height, rails, hinges, vent, box: post, grip, lock, side, scabs })
+  // Rivets and screws, set out by hand: none quite on its mark. About one in four has lost its paint.
+  const punch = random(Math.round(width * 977 + height * 449))
+  const rivets: [x: number, y: number, z: number, radius: number, bare: boolean][] = []
+  const rivet = (x: number, y: number, z: number, radius: number) =>
+    rivets.push([x + (punch() - .5) * .007, y + (punch() - .5) * .004, z, radius * (.9 + punch() * .22), punch() < .27])
+  for (const y of rails) for (let x = -width / 2 + .085; x < width / 2 - .06; x += .1) rivet(x, y, .032, .0064)
+  const stile = width / 2 - .021
+  for (const s of [-1, 1]) for (let y = .12; y < height - .08; y += .16) {
+    if (s < 0 ? hinges.some(at => Math.abs(at - y) < .075) : Math.abs(lock - y) < .05) continue
+    rivet(s * stile, y, .034, .0058)
+  }
+  const skin = doorSkin(finish, tint, { width, height, rails, hinges, vent, box: post, grip, lock, side, scabs, rivets })
   // Rivets are painted over with the door, a shade darker where dirt lodges.
   const edge = painted(finish, '#' + new T.Color(tint).multiplyScalar(.8).getHexString(), .7), iron = painted('iron', '#ffffff', .4), brass = aged('#9a8148')
-  const rust = aged('#5b4333'), stud = aged('#6a655a'), dark = '#0f0d0b', flake = painted(finish, tint, .7)
+  const rust = aged('#5b4333'), stud = aged('#6a655a'), dark = '#0f0d0b'
   const next = random(Math.round(width * 1000 + height * 100))
   // The leaf, its vent cut right through and its foot eaten ragged where it stands in the wet.
   const sheet = new T.Shape()
@@ -41,7 +54,7 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
   const slot = new T.Path()
   slot.moveTo(-vw / 2, vent - .064); slot.lineTo(vw / 2, vent - .064); slot.lineTo(vw / 2, vent + .064); slot.lineTo(-vw / 2, vent + .064)
   sheet.holes.push(slot)
-  const leaf = new T.ExtrudeGeometry(sheet, { depth: .034, bevelEnabled: false }).translate(0, 0, -.017)
+  const leaf = new T.ExtrudeGeometry(sheet, { depth: .0334, bevelEnabled: false }).translate(0, 0, -.017)
   const spread = leaf.attributes.uv, corner = leaf.attributes.position
   const facing = leaf.attributes.normal
   for (let i = 0; i < spread.count; i++) {
@@ -51,23 +64,75 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
     spread.setXY(i, (flat || !upright ? x : z) / width + .5, (flat || upright ? y : z + height / 2) / height)
   }
   g.add(new T.Mesh(leaf, skin))
+  // The face the walker sees. Welding has drawn the thin sheet into shallow swells between the rails, and knocks
+  // have left soft dents, so the light slides across it. It lies flat again wherever something is fixed to it.
+  const flat: [x0: number, x1: number, y0: number, y1: number][] = [
+    [-vw / 2 - .02, vw / 2 + .02, vent - .09, vent + .09], [-.2, .06, post - .09, post + .09], [-.03, .03, height * .755 - .03, height * .755 + .03],
+    [side - .13, side + .07, lock - .09, lock + .04], [side - .03, side + .03, grip - .13, grip + .13]]
+  const knock = random(Math.round(width * 389 + height * 211))
+  const knocks = [...Array(7)].map(() => [(knock() - .5) * (width - .2), kickTop + knock() * (height - kickTop - .1), .025 + knock() * .05])
+  const swell = (x: number, y: number) => {
+    let z = 0
+    for (let i = 1; i < rails.length; i++) {
+      const from = rails[i - 1] + .026, to = rails[i] - .026
+      if (y > from && y < to) z = .0034 * Math.sin(Math.PI * (y - from) / (to - from)) ** .8 * Math.max(0, 1 - (x / (width / 2 - .042)) ** 2)
+    }
+    for (const [dx, dy, r] of knocks) z *= 1 - .8 * Math.exp(-((x - dx) ** 2 + (y - dy) ** 2) / (r * r))
+    // Nothing rises under the kick plate.
+    z *= T.MathUtils.smoothstep(y, kickTop, kickTop + .06)
+    for (const [x0, x1, y0, y1] of flat)
+      z *= T.MathUtils.smoothstep(Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)), 0, .05)
+    return z
+  }
+  const across = tier === 'low' ? 14 : 30, up = tier === 'low' ? 40 : 96
+  const points: number[] = [], places: number[] = [], faces: number[] = []
+  const lines = (from: number, to: number, count: number, also: number[]) =>
+    [...new Set([...Array(count + 1)].map((_, i) => from + (to - from) * i / count).concat(also))].sort((a, b) => a - b)
+  // Grid lines run along the vent's edges, so the opening is cut square.
+  const xs = lines(-width / 2 + .03, width / 2 - .03, across, [-vw / 2, vw / 2])
+  const ys = lines(.03, height - .03, up, [vent - .064, vent + .064])
+  for (const y of ys) for (const x of xs) {
+    points.push(x, y, .0171 + swell(x, y))
+    places.push(x / width + .5, y / height)
+  }
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {
+    if (Math.abs(xs[i] + xs[i + 1]) < vw && Math.abs((ys[j] + ys[j + 1]) / 2 - vent) < .064) continue
+    const a = j * xs.length + i, b = a + xs.length
+    faces.push(a, a + 1, b + 1, a, b + 1, b)
+  }
+  const front = new T.BufferGeometry()
+  front.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  front.setAttribute('uv', new T.Float32BufferAttribute(places, 2))
+  front.setIndex(faces)
+  front.computeVertexNormals()
+  g.add(new T.Mesh(front, skin))
   const shade = new T.Mesh(new T.PlaneGeometry(vw - .002, .126), hollow)
   shade.position.set(0, vent, -.0155)
   g.add(shade)
 
   // Curls of dead paint, still held along the top and standing off below.
   for (const [x, y, r] of scabs) {
-    const at = [x, y - r * .1, .0176], reach = r * (.55 + loose() * .3)
-    for (let i = 0; i <= 6; i++) {
-      const a = Math.PI * (1 + i / 6), far = reach * (i % 6 ? .5 + loose() * .7 : 1), hang = -Math.sin(a)
-      at.push(x + Math.cos(a) * far, y - r * .1 - hang * far, .0176 + hang * (.002 + loose() * .006))
+    const under = y - r * .1, reach = r * (.5 + loose() * .3), lift = .0015 + loose() * .0045, skew = (loose() - .5) * .5
+    const at: number[] = [], index: number[] = [], steps = 9
+    // Three rows from the held top edge to the free rim: half way down, then the rim curling further out.
+    const ragged = [...Array(steps + 1)].map((_, i) => i % steps ? .55 + loose() * .6 : .25)
+    for (const [share, out] of [[0, 0], [.55, .25], [1, 1]]) for (let i = 0; i <= steps; i++) {
+      const u = i / steps * 2 - 1, hang = Math.sqrt(1 - u * u * .85) * ragged[i] * reach * share
+      at.push(x + u * r * .9 + hang * skew, under - hang + (share ? 0 : (loose() - .5) * r * .16),
+        .0174 + swell(x, y) + lift * out * (.4 + .6 * ragged[i]))
+    }
+    for (let row = 0; row < 2; row++) for (let i = 0; i < steps; i++) {
+      const p = row * (steps + 1) + i, q = p + steps + 1
+      index.push(p, q, q + 1, p, q + 1, p + 1)
     }
     const curl = new T.BufferGeometry()
     curl.setAttribute('position', new T.Float32BufferAttribute(at, 3))
-    curl.setAttribute('uv', new T.Float32BufferAttribute(at.filter((_, i) => i % 3 < 2).map(v => v / .7), 2))
-    curl.setIndex([...Array(6)].flatMap((_, i) => [0, i + 1, i + 2]))
+    // It is the door's own paint, taken from the sound coat just above, so it matches the sheet round it.
+    curl.setAttribute('uv', new T.Float32BufferAttribute(at.filter((_, i) => i % 3 < 2)
+      .map((v, i) => i % 2 ? (v + r * 2.4) / height : v / width + .5), 2))
+    curl.setIndex(index)
     curl.computeVertexNormals()
-    g.add(new T.Mesh(curl, flake))
+    g.add(new T.Mesh(curl, skin))
   }
 
   // A bar or plate with eased edges, so each catches a thin line of light.
@@ -99,7 +164,6 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
   }
 
   // Angle iron welded round the sheet, with two cross rails; the foot rail has rusted through its paint.
-  const stile = width / 2 - .021
   // Their feet have rotted back by different amounts.
   for (const s of [-1, 1]) {
     const foot = s < 0 ? .008 : .021
@@ -112,12 +176,8 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
       const x = s * (width / 2 - .0428)
       wire(g, [-.02, -.01, 0, .01, .02].map((d): XYZ => [x + (next() - .5) * .003, y + d, .0315 + next() * .0012]), .0026, edge)
     }
-    for (let x = -width / 2 + .085; x < width / 2 - .06; x += .1) head(x, y + (next() - .5) * .003, .032, .0066, next() < .25 ? stud : edge)
   }
-  for (const s of [-1, 1]) for (let y = .12; y < height - .08; y += .16) {
-    if (s < 0 ? hinges.some(at => Math.abs(at - y) < .075) : Math.abs(lock - y) < .05) continue
-    head(s * stile, y, .034, .006, next() < .3 ? stud : edge)
-  }
+  for (const [x, y, z, radius, bare] of rivets) head(x, y, z, radius, bare ? stud : edge)
 
   // Butt hinges on the left stile: a knuckle in three turns with its pin, and the leaf screwed to the angle.
   const pivot = -width / 2 + .012
@@ -211,6 +271,18 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
     bar([s * (vw / 2 + .009), vent, .0245], [.018, .127, .0146], skin)
     for (const x of [-1, 1]) head(x * (vw / 2 + .007), vent + s * .073, .0352, .0042, stud)
   }
+  // Behind the bars, a rusted wire mesh stapled inside the sheet: two layers of strands crossing on the slant.
+  const strands: T.BufferGeometry[] = [], half = vw / 2 - .001, high = .063
+  for (const slope of [-1, 1]) for (let c = -half - high; c < half + high; c += tier === 'low' ? .032 : .016) {
+    // The strand is x = c + slope * y, cut off at the sides of the opening.
+    const ends = [-half, half].map(x => (x - c) * slope).sort((a, b) => a - b)
+    const y0 = Math.max(-high, ends[0]), y1 = Math.min(high, ends[1])
+    if (y1 - y0 < .006) continue
+    const strand = new T.BoxGeometry(.0013, (y1 - y0) * Math.SQRT2, .0008)
+    strand.rotateZ(-slope * Math.PI / 4).translate(c + slope * (y0 + y1) / 2, vent + (y0 + y1) / 2, -.005 + slope * .0006)
+    strands.push(strand)
+  }
+  g.add(new T.Mesh(mergeGeometries(strands), rust))
   for (let k = -4; k <= 4; k++) {
     // One bar has been sprung sideways.
     const x = k * vw * .104, bend = k === 2 ? .009 : 0

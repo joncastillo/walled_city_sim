@@ -5,7 +5,7 @@ import { thresholdWear } from './threshold-wear'
 import { paper } from '../../../../components/signs/notice'
 import { dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { westCrate, projections, repairDoor, wellZ, workshop } from './plan'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { provisions } from '../../shops/provisions'
 import { gate } from '../../studies/hairdresser/gate'
 import { hairdresser } from '../../studies/hairdresser'
@@ -15,7 +15,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
-import { cementWear, paintedWear, doorwayWear, patchedWear, stainedWear, tiledStrip, washedWear } from './wall-wear'
+import { cementWear, paintedWear, doorwayWear, doorwayDebris, patchedWear, stainedWear, tiledStrip, washedWear } from './wall-wear'
 import { repairFrame } from './door-frame'
 import { returnWear } from './pier-wear'
 import { washstand } from './washstand'
@@ -42,12 +42,14 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   const washed = wallFinish('tile', 94, '#a8b4ad', .48)
   const stained = wallFinish('plaster', 106, '#baa78c', 1.32)
   const patched = wallFinish('cement', 14, '#aca597', .91)
+  // The plaster a walker stands against at the repair doorway: the lane's finish with pits and lifted paint in relief.
+  const doorPlaster = withRelief(wallFinish('plaster', 45))
   let doorPier!: T.Mesh
   for (const [side, a, b, finish, id] of [
     [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
     [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],
-    [1, repairDoor[1], workshop.partition, wall, 'lane-wall-plaster'],
+    [1, repairDoor[1], workshop.partition, doorPlaster, 'lane-wall-plaster'],
     // the east junction has no side wall to close the corner, so this one runs to it
     [1, northEdge + .006, -7, patched, 'lane-wall-patched'],
   ] as const)
@@ -72,11 +74,12 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   // The way into the repair stall, cut through the back of the bay: its north jamb, head and step.
   about(g, 'lane-wall-plaster', () => {
     const [from, to] = repairDoor
-    const jamb = box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall)
-    const head = box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], wall)
+    const jamb = box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], doorPlaster)
+    const head = box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], doorPlaster)
     doorwayWear(doorPier, jamb, head)
     box(g, [1.6, .039, (from + to) / 2], [.2, .078, to - from], patched)
     repairFrame(g, from, to)
+    doorwayDebris(g, from, to)
   })
 
   // Return each changed building line to the next facade, leaving the alley open.

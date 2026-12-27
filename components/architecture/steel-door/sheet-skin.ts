@@ -26,7 +26,13 @@ export function sheetSkin(kind: 'kick' | 'tin') {
       on.fill()
     }
     // Zinc spangle and grime.
-    for (let i = 0; i < 260; i++) speck(next() * w, next() * h, w * (.008 + next() * .025), next() < .5 ? 'rgba(190,192,182,.13)' : 'rgba(52,48,38,.14)')
+    for (let i = 0; i < 1300; i++) speck(next() * w, next() * h, w * (.004 + next() * .011), next() < .5 ? 'rgba(190,192,182,.09)' : 'rgba(52,48,38,.11)')
+    // Mop water and mud dry on it in broad cloudy patches.
+    for (let i = 0; i < 40; i++) {
+      const x = next() * w, y = next() * h, far = w * (.04 + next() * .12), cloud = c.createRadialGradient(x, y, 0, x, y, far)
+      cloud.addColorStop(0, next() < .7 ? 'rgba(66,54,36,.3)' : 'rgba(168,160,138,.16)'); cloud.addColorStop(1, 'rgba(66,54,36,0)')
+      c.fillStyle = cloud; c.fillRect(x - far, y - far, far * 2, far * 2)
+    }
     // Rust breaks out in colonies, thickest at the foot and the edges.
     for (let k = 0; k < (kick ? 46 : 16); k++) {
       const edge = next() < .4

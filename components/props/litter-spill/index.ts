@@ -1,14 +1,14 @@
 import * as T from 'three'
 import { rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { carrierBag, crumpledSheet, dots, paperBall, scrap, settle, type Scrap } from '../ground'
-import { newsprint } from '../street-litter/paper'
+import { carrierBag, crumpledSheet, dots, paperBall, scrap, settle, soddenSheet, type Scrap } from '../ground'
 
 // A spill of rubbish strewn right across an alley and trodden into the wet: sodden pulp and shreds under it, then
-// torn paper, wrappers, film, balls of paper, carrier bags, a few tins and bottles, a flat yellow packet and a
+// soaked and folded sheets, torn paper, wrappers, film, balls of paper, carrier bags, a few tins and bottles, a flat yellow packet and a
 // length of rusty pipe. It runs from -wide/2 to wide/2 in x, slanting through `long` in z, and is heaped up at
 // the -X end, which lies toward -z. Each piece lies on those before it; the heap stands about a hand high.
-// Strays reach about .1 beyond `wide` and `long`.
+// Strays reach about .1 beyond `wide`; the tongues
+// trail about .5 * `long` to either side of the band.
 export function litterSpill(wide = 1.2, long = .7, seed = 3) {
   const g = new T.Group(), r = random(seed)
   // Where the band lies at x: a slanting, wandering line.
@@ -70,22 +70,38 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
     add(scrap(kind, seed * 17 + i), x, line(x) + (r() - .5) * long * .5, .001)
   }
 
-  const kinds: Scrap[] = ['paper', 'paper', 'paper', 'paper', 'wrapper', 'wrapper', 'film', 'crumbs', 'crumbs', 'crumbs', 'stick', 'card']
+  const kinds: Scrap[] = ['paper', 'paper', 'paper', 'paper', 'wrapper', 'wrapper', 'film', 'crumbs', 'crumbs', 'crumbs', 'stick', 'paper']
   const any = () => kinds[Math.floor(r() * kinds.length)]
+  // The paper is soaked: each sheet creased, stained and rolled over at an edge.
+  const piece = (kind: Scrap, at: number) => kind === 'paper'
+    ? soddenSheet(.08 + r() * .13, .06 + r() * .1, at, at, { high: .006 + r() * .012, rolls: 1 + at % 2 })
+    : scrap(kind, at)
   // Thick along the band, thinning into stray bits well to both sides of it.
   for (let i = 0; i < 82; i++) {
     const x = (r() - .5) * wide, z = line(x) + (r() - .5) * r() * long * 1.15
-    add(scrap(any(), seed * 200 + i), x, z, .001)
+    add(piece(any(), seed * 200 + i), x, z, .001)
   }
   for (let i = 0; i < 26; i++) {
     const x = (r() - .5) * wide, z = line(x) + (r() < .5 ? -1 : 1) * long * (.2 + r() * .24)
-    add(scrap(i % 3 ? 'crumbs' : any(), seed * 300 + i), x, z, .001)
+    add(piece(i % 3 ? 'crumbs' : any(), seed * 300 + i), x, z, .001)
   }
   // The heap at the far end, kicked together against the side of the alley and highest in its middle.
   const heap = -wide * .34, heapZ = line(heap) - .04
   for (let i = 0; i < 90; i++) {
     const a = r() * 6.3, out = r() * .19, x = heap + Math.cos(a) * out
-    add(scrap(any(), seed * 400 + i), x, heapZ + Math.sin(a) * out * 1.15, .001)
+    add(piece(any(), seed * 400 + i), x, heapZ + Math.sin(a) * out * 1.15, .001)
+  }
+  // Two tongues trail off the band where feet have dragged the mess, so that it is not one even stripe.
+  const tongues = [[wide * .16, 1], [-wide * .06, -1]]
+  for (const [t, [from, way]] of tongues.entries()) for (let i = 0; i < 24; i++) {
+    const out = r() * r() * .9 + .08, x = from + way * out * long * .35 + (r() - .5) * .16
+    add(i % 4 ? piece(any(), seed * 500 + t * 40 + i) : soddenSheet(.07 + r() * .07, .05 + r() * .06, seed * 600 + t * 40 + i, i + t, { high: .006, rolls: 1 }), x, line(from) + way * out * long * .95, .001)
+  }
+  // Soaked sheets, rolled back and creased, over the flat stuff: thickest on the heap, a few along the band.
+  for (let i = 0; i < 30; i++) {
+    const heaped = i < 16, x = heaped ? heap + (r() - .5) * .3 : (r() - .5) * wide * .92
+    const size = .08 + r() * .1
+    add(soddenSheet(size, size * (.55 + r() * .4), seed * 700 + i, i, { high: .008 + r() * .016, rolls: 1 + i % 2 }), x, heaped ? heapZ + (r() - .5) * .28 : line(x) + (r() - .5) * long * .6, .001)
   }
   const tints = ['#8f8d84', '#6f4f52', '#3f4a58', '#77705c']
   // Bags and balled paper: the big soft shapes that stand up out of the heap, and a few strays along the band.
@@ -121,7 +137,7 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
     return flat
   }
   add(loose(.16, .1, new T.MeshStandardMaterial({ map: face, roughness: .3, side: T.DoubleSide })), -wide * .1, line(-wide * .1) + long * .6, .001, .35)
-  add(loose(.19, .14, newsprint(1)), wide * .12, line(wide * .12) + long * .3, .001, -.7)
+  add(soddenSheet(.19, .14, seed * 800, 2, { high: .01, rolls: 2 }), wide * .12, line(wide * .12) + long * .3, .001, -.7)
   settle(g, .11)
   return g
 }

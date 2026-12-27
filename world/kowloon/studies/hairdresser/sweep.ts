@@ -1,11 +1,10 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { layout } from './layout'
-import { clippings, hairHeap } from '../../../../components/props/hair-clippings'
+import { clippings, hairHeap, hairTuft } from '../../../../components/props/hair-clippings'
 import { broom } from '../../../../components/household/broom'
 import { dustpan } from '../../../../components/household/dustpan'
 import { random } from '../../../../engine/objects'
-import { canvasMap } from '../../../../materials/canvas-map'
 
 export function sweep(room:T.Group, stowed = false) {
   const said=sections(room)
@@ -15,43 +14,20 @@ export function sweep(room:T.Group, stowed = false) {
   // Here +x runs towards the back wall: the head stands clear of it and the handle rests on the side wall.
   if(stowed) brush.position.set(.13,0,1.6)
   else brush.position.set(-1.49,0,-1.585)
-  brush.rotation.x=stowed?.121:-.129
+  brush.rotation.x=stowed?.119:-.129
   room.add(brush)
   // A tin dustpan beside the stowed broom, mouth to the room. Inferred; no photo of this shop shows one.
   if(stowed) {
     const pan=dustpan('#1c130d')
-    pan.position.set(-.168,0,1.672)
+    pan.position.set(-.195,0,1.672)
     pan.rotation.y=Math.PI/2+.08
     room.add(pan)
   }
   said('shop-salon-broom')
-  const r=random(625)
-  const map=canvasMap(384,256,c=>{
-    for(let i=0;i<2200;i++){
-      const a=r()*Math.PI*2, d=r()**1.25
-      const x=183+153*d*Math.cos(a), y=122+89*d*Math.sin(a)
-      c.strokeStyle=i%4?'#241912ce':'#4b32258a'
-      c.lineWidth=.6+r()*1.4
-      c.beginPath()
-      c.moveTo(x,y)
-      c.quadraticCurveTo(x+25*r(),y+23*r(),x+58*r()-29,y+47*r()-23)
-      c.stroke()
-    }
-  })
-  const pile=new T.Mesh(new T.PlaneGeometry(.48,.31,20,16),
-    new T.MeshLambertMaterial({map,transparent:true,depthWrite:false}))
-  const p=pile.geometry.attributes.position
-  for(let i=0;i<p.count;i++){
-    const d=Math.hypot(p.getX(i)*5,p.getY(i)*8)
-    p.setZ(i,Math.max(0,1-d)*(.017+r()*.014))
-  }
-  pile.geometry.computeVertexNormals()
-  pile.rotation.x=-Math.PI/2
-  pile.position.set(-1.435,.003,-1.371)
-  room.add(pile)
   const locks=hairHeap()
   locks.position.set(-1.435,.004,-1.371)
   room.add(locks)
+  strays(room,-1.435,-1.371)
 
   const {chairX,seats,depth,width}=layout
   const loose=clippings(depth,width,410,158,r=>{
@@ -62,4 +38,21 @@ export function sweep(room:T.Group, stowed = false) {
   loose.position.set(-depth/2,.002,0)
   room.add(loose)
   said('shop-hair-clippings')
+}
+
+// Locks the broom left behind round the heap, thinning outwards and drawn out the way it came.
+function strays(room:T.Group, x:number, z:number) {
+  const r=random(625), count=70, spot=new T.Object3D()
+  const tufts=new T.InstancedMesh(hairTuft(31,6),new T.MeshStandardMaterial({color:'#1c130e',roughness:.45}),count)
+  for(let i=0;i<count;i++){
+    const a=r()*Math.PI*2, far=r()**2
+    // Mostly trailing back towards the chairs, and never into the walls behind the corner.
+    spot.position.set(Math.max(-1.99,x+Math.cos(a)*(.16+far*.14)+far*.12),.0015+r()*.002,
+      Math.max(-1.66,z+Math.sin(a)*(.11+far*.1)+far*.08))
+    spot.rotation.set(0,r()*Math.PI*2,0)
+    spot.scale.setScalar(.45+r()*.6)
+    spot.updateMatrix()
+    tufts.setMatrixAt(i,spot.matrix)
+  }
+  room.add(tufts)
 }

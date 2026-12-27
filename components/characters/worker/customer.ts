@@ -118,6 +118,7 @@ export function customer(face?:string){
       hair.push(at)
     }
   })
+  // A point on the hair in the head bone's space, looking out along (x, y - .1, z) from the skull.
   function seat(x:number,y:number,z:number){
     const way=new T.Vector3(x,y-.1,z).normalize()
     let reach=0
@@ -128,24 +129,37 @@ export function customer(face?:string){
     return way.multiplyScalar((reach||.11)+.008).add(skull)
   }
   const curlers=new T.Group()
-  function roller(x:number,y:number,z:number,dx:number,dz:number,size:number,colour:string){
-    const one=setRoller(colour,2*Math.hypot(dx,dz),size*.88)
-    one.position.copy(seat(x,y,z))
-    one.rotation.y=Math.atan2(-dz,dx)
-    curlers.add(one)
+  // Each roller lies flat to the head where it is wound, its root hair running down to the scalp.
+  // across: from the middle parting over to the side. back: from the crown down toward the nape.
+  function roller(across:number,back:number,sideways:boolean,colour:string){
+    const s=Math.sin(across), c=Math.cos(across)
+    const out=new T.Vector3(s,c*Math.cos(back),c*Math.sin(back))
+    // Its axis runs down over the side of the head, or from front to back above the ear.
+    const axis=sideways ? new T.Vector3(c,-s*Math.cos(back),-s*Math.sin(back)) : new T.Vector3(0,-Math.sin(back),Math.cos(back))
+    const at=seat(out.x,out.y+.1,out.z)
+    const way=at.clone().sub(skull).normalize()
+    const up=way.clone().addScaledVector(axis,-way.dot(axis)).normalize()
+    const one=setRoller(colour,.042,.0162,.019)
+    one.position.copy(at).addScaledVector(way,.006)
+    one.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(axis,up,axis.clone().cross(up)))
+    return one
   }
-  for(let row=0;row<2;row++){
-    for(let i=0;i<6;i++){
-      const a=(i-2.5)*.72
-      roller(.089*Math.sin(a),.14+row*.056,.092*Math.cos(a),.022*Math.cos(a),-.022*Math.sin(a),.019,(i+row)%3?'#792a21':'#837360')
+  const red='#792a21', buff='#837360', degrees=Math.PI/180
+  // The whole head is set (study-9): a row from the brow over the crown to the nape, a column each side of it,
+  // and two rollers lying along the head above each ear.
+  for(const [i,back] of [-34,-11,12,35,58,82].entries()) curlers.add(roller(0,back*degrees,true,i%3?red:buff))
+  // The one the barber winds in the salon (salon-day.ts) is kept apart, so it can be hidden until it is wound.
+  let last!:T.Group
+  for(const side of [-1,1]){
+    for(const [i,back] of [-25,6,37,67].entries()){
+      const one=roller(side*37*degrees,back*degrees,true,(i+side+3)%3?red:buff)
+      if(side===1&&i===1) last=one
+      else curlers.add(one)
     }
-  }
-  // Rows over the crown, so the whole head is set (study-9).
-  for(const [z,y] of [[-.045,.25],[.012,.25],[.065,.23]]){
-    for(const x of [-.05,0,.05]) roller(x,y-Math.abs(x)*.25,z,.021,0,.018,x?'#792a21':'#837360')
+    for(const [i,back] of [-13,70].entries()) curlers.add(roller(side*66*degrees,back*degrees,false,i?red:buff))
   }
   batch(curlers,true)
-  neck.add(curlers)
+  neck.add(curlers,last)
   // Only the head and neck are modelled. Lift them onto the collar.
   self.model.updateMatrixWorld(true)
   const at=chin.getWorldPosition(new T.Vector3())
@@ -205,8 +219,7 @@ export function customer(face?:string){
   }
   const visitor = new T.Vector3()
   let attention = 0, turned = 0
-  // onHair finds where a roller sits, in the head bone's space, looking out along (x, y - .1, z) from the skull.
-  return {model,person:self,pose,drape,shoulders,onHair:seat,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
+  return {model,person:self,pose,drape,shoulders,lastRoller:last,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
     // Mostly still, with a slow glance to either side now and then.
     const glance=Math.sin(t*.23)**9+Math.sin(t*.31+2)**11
     attention = T.MathUtils.damp(attention, self.talking ? 1 : 0, 5, dt)

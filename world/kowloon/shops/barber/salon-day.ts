@@ -11,19 +11,23 @@ import { sprayBottle, teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
 import { hairTuft } from '../../../../components/props/hair-clippings'
 import { comb as barberComb, combFinish, scissors as barberScissors } from '../../../../components/props/barber-tools'
-import { hairCurler, setRoller } from '../../../../components/props/hair-curler'
+import { hairCurler } from '../../../../components/props/hair-curler'
 import spread from './prints/magazine.webp'
 import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf } from './salon-manner'
 import { salonTalk } from './salon-talk'
 import { stepsAt, type Step } from './salon-steps'
+import { footfalls } from './salon-footfalls'
 import { hairdresser } from './hairdresser'
 import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from '../../../../components/characters/people/pose'
 import walkData from './salon-walks.json'
 
 type Station = keyof typeof places.stations
-const walks = walkData as unknown as Record<string, number[][]>
+// The baked walks with their footfalls planned afresh (salon-footfalls.ts), worked out when the salon is first made.
+let planned: Record<string, number[][]> | null = null
+const plannedWalks = () => planned ??= Object.fromEntries(Object.entries(walkData as unknown as Record<string, number[][]>)
+  .map(([name, clip]) => [name, footfalls(clip)]))
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 
 // The barber's own things, sized to be seen in the hand.
@@ -73,6 +77,7 @@ function tools() {
 
 // post is his place in the room's plan [a, b, radius], moved with him so the player cannot walk through him.
 export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low: boolean, post: number[]) {
+  const walks = plannedWalks()
   const at = (a: number, y: number, b: number) => v(origin.x + a, y, origin.z + b)
   const self = person('barber', { top: '#e6dfcf', bottom: '#37353a', rolled: true }, hairdresser.head)
   const { model, bones } = self
@@ -1923,10 +1928,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // The roller he winds stays in her hair until the loop starts again.
   const windBeat = beats.findIndex(beat => beat.name === 'wind the roller')
   // It sits on her hair beside the rows already set, and is the same make as those.
-  const wound = setRoller('#792a21', .044, .0167)
-  wound.position.copy(client.onHair(.085, .21, .024))
-  wound.rotation.y = Math.PI / 2 - .25
-  neck.add(wound)
+  const wound = client.lastRoller
 
   let time = 0, talking = 0, attending = false, since = 0, greeting = 0, close = false
   const eye = v(), next = v()
