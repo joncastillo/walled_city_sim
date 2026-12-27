@@ -67,6 +67,9 @@ pieces. It is not part of a release yet.
 
 ## Step 5: check and publish
 
+For welcome and Progress changes, `npm run release:site` builds and releases the
+website without running game builds or bakes. See the [website release guide](releases.md#publish-the-website-only).
+
 `npm run release` (`tools-project/publish.mjs`) runs only on a clean main:
 
 1. `npm run check:seams`
