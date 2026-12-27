@@ -44,6 +44,9 @@ function meiLampAt(pos: T.Vector3) {
   if (up >= 2.6 && up < 5) return lamps.attic
 }
 
+const meiNightLamp = { colour: '#ffd9a8', power: 1.6 }
+const belowFitting = .25
+
 // The 8/F attic is walled off from where the follow lamp stands, so up there the lamp goes to the attic's own bulb.
 function atticLampAt(pos: T.Vector3) {
   const a = atticBox(), up = pos.y - a.y
@@ -98,6 +101,15 @@ export const building = {
     }
     const rest: [number, number, number] = [-4.5, 2.3, 0]
     const lamp = light(scene, rest, '#d9d6c4', 2.2, 7)
+    // Keep the authored home lights in streamed exports, wherever the camera parked this movable light.
+    lamp.userData.chunkLights = [
+      { at: rest, color: lamp.color.toArray(), strength: lamp.intensity, reach: lamp.distance,
+        lit: true, fill: false, room: false },
+      ...(fitted.rooms ? [lamps.room, lamps.attic].map(([x, y, z]) => ({
+        at: [x, y - belowFitting, z], color: lamp.color.clone().set(meiNightLamp.colour).toArray(),
+        strength: meiNightLamp.power, reach: lamp.distance, lit: true, fill: false, room: true,
+      })) : []),
+    ]
     const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
     let ready = false
     return (pos: T.Vector3, night = true) => {
@@ -114,9 +126,9 @@ export const building = {
       }
       // Inside Mei's home it stands in for her own lamps, so her things are lit from where the walls are.
       const at = meiLampAt(pos) ?? (fitted.rooms ? atticLampAt(pos) : undefined)
-      lamp.color.set(at ? night ? '#ffd9a8' : '#dbe8ff' : '#d9d6c4')
-      lamp.intensity = at ? night ? 1.6 : 1.3 : 2.2
-      if (at) lamp.position.set(at[0], at[1] - .25, at[2])
+      lamp.color.set(at ? night ? meiNightLamp.colour : '#dbe8ff' : '#d9d6c4')
+      lamp.intensity = at ? night ? meiNightLamp.power : 1.3 : 2.2
+      if (at) lamp.position.set(at[0], at[1] - belowFitting, at[2])
       // From the street to 2/F the fittings light the building, so this one does not follow the viewer there.
       // The bare building has no fittings, so there it follows from 1/F up.
       else if (!indoors || pos.y < floorY(fitted.rooms ? 3 : 1) - .3) {

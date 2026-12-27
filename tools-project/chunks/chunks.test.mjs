@@ -140,6 +140,17 @@ test('a room lamp is listed at full power while the game has it off', () => {
   assert.equal(second.fill, true)
 })
 
+test('a viewer-following lamp exports its fixed fittings instead of its current position', () => {
+  const root = new T.Scene(), lamp = new T.PointLight('#ffd9a8', 1.6, 7)
+  const fixed = { color: [1, .7, .4], strength: 1.6, reach: 7, lit: true, room: true, fill: false }
+  const mainRoom = { ...fixed, at: [-6.7, 13.24, -.6] }
+  const attic = { ...fixed, at: [-7.2, 15.93, -3.1] }
+  lamp.userData.chunkLights = [mainRoom, attic]
+  root.add(lamp)
+  lamp.position.set(30, 2, 1)
+  assert.deepEqual(lightsOf(root).lamps, [mainRoom, attic])
+})
+
 test('instance tints survive the static export and multiply enabled vertex colours', () => {
   const geometry = new T.BoxGeometry(1, 1, 1)
   const colors = new Float32Array(geometry.attributes.position.count * 3)
