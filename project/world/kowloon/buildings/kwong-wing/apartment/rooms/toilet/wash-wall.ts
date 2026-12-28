@@ -1,3 +1,4 @@
+import { clipStrip } from './mirror-clip'
 import { toothbrush } from './toothbrush'
 import { tumbler } from './tumbler'
 import { cupShelf } from './cup-shelf'
@@ -88,7 +89,7 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
   mirror.name = 'Foxed glass'
   g.add(mirror)
   reflectBathroom(g, mirror, mirror.material.map!)
-  mirrorClips(g, wall, mid, z)
+  mirrorClips(g, wall, mid, z, bay === 0)
   // Keep the rolled lip clear of the mirror while the foot rests on the shelf.
   const cx = wall - .077, cz = z - .16, base = y + 1.254
   cupShelf(g, wall, base, cz, trim, bay)
@@ -110,16 +111,33 @@ function railFinish() {
   return rail
 }
 
-function mirrorClips(g: T.Group, wall: number, mid: number, z: number) {
+function mirrorClips(g: T.Group, wall: number, mid: number, z: number, pressed: boolean) {
   const clip = metal('#988e7c').clone() as T.MeshPhongMaterial
-  const finish = clip.map!.image
+  const baseMap = clip.map!
   clip.map = canvasMap(256, 128, c => {
-    c.drawImage(finish, 0, 0)
+    c.drawImage(baseMap.image, 0, 0)
     const r = random(511)
     for (let i = 0; i < 460; i++) {
       const u = i < 250 ? r() * 256 : i % 2 ? r() ** 2 * 28 : 256 - r() ** 2 * 28
       c.fillStyle = i % 3 ? '#59351b77' : '#bfe4c152'
       c.fillRect(u, r() * 128, 1 + r() ** 3 * 5, .5 + r())
+    }
+    if (!pressed) return
+    // Dull crescent of trapped moisture around the screw, worn clean at the rim.
+    c.save()
+    c.translate(128, 27)
+    c.scale(1, .28)
+    const stain = c.createRadialGradient(0, 0, 48, 0, 5, 83)
+    stain.addColorStop(0, '#311e12ad')
+    stain.addColorStop(.65, '#59311765')
+    stain.addColorStop(1, '#59311700')
+    c.fillStyle = stain
+    c.fillRect(-88, -88, 176, 180)
+    c.restore()
+    for (let i = 0; i < 160; i++) {
+      const u = 8 + r() ** 2 * 8
+      c.fillStyle = '#ffe6b966'
+      c.fillRect(i % 2 ? u : 256 - u, r() * 128, 1, .5 + r() * 5)
     }
   })
   // Two raised halves leave a recess wide enough for a flat screwdriver.
@@ -133,19 +151,33 @@ function mirrorClips(g: T.Group, wall: number, mid: number, z: number) {
   for (let i = 0; i < uv.count; i++)
     uv.setXY(i, .5 + uv.getX(i) * 115, .5 + uv.getY(i) * 115)
   const brass = clip.clone()
+  if (pressed) brass.map = baseMap
   brass.color.set('#ccbea4')
+  const strip = pressed ? clipStrip() : undefined
+  const rubber = strip && new T.MeshPhongMaterial({ color: '#493d31', map: brass.map, shininess: 4 })
+  const screwX = wall - (pressed ? .03365 : .036)
   for (const side of [-1, 1]) for (const dz of [-.12, .12]) {
     const cy = mid + side * .22, cz = z + dz
-    soft(g, 'Glass clip', [wall - .0345, mid + side * .211, cz], [.003, .032, .018], .0014, clip)
-    soft(g, 'Clip seat', [wall - .0325, cy, cz], [.001, .012, .014], .0004, '#66523e')
-    const screw = turned(g, 'Mirror screw', [wall - .036, cy, cz], [
+    if (strip && rubber) {
+      const edge = mid + side * .2125
+      const part = new T.Mesh(strip, clip)
+      part.name = 'Glass clip'
+      part.position.set(wall - .0321, edge, cz)
+      part.rotation.set(side < 0 ? Math.PI : 0, -Math.PI / 2, 0)
+      g.add(part)
+      soft(g, 'Clip seat', [wall - .0335, edge - side * .009, cz], [.0008, .012, .014], .0003, rubber)
+    } else {
+      soft(g, 'Glass clip', [wall - .0345, mid + side * .211, cz], [.003, .032, .018], .0014, clip)
+      soft(g, 'Clip seat', [wall - .0325, cy, cz], [.001, .012, .014], .0004, '#66523e')
+    }
+    const screw = turned(g, 'Mirror screw', [screwX, cy, cz], [
       [0, 0], [.004, 0], [.004, .0005], [0, .0005],
     ], metal('#493721'), 24)
     screw.rotation.z = Math.PI / 2
     for (const angle of [0, Math.PI]) {
       const head = new T.Mesh(cap, brass)
       head.name = 'Slot head'
-      head.position.set(wall - .0368, cy, cz)
+      head.position.set(screwX - (pressed ? .00087 : .0008), cy, cz)
       head.rotation.set(side * .7 + dz + angle, -Math.PI / 2, 0)
       g.add(head)
     }
