@@ -20,6 +20,7 @@
     "catalogue:props": "cd project && node tools/visual-review/household.mjs",
     "review:progress": "cd project && python tools/visual-review/progress.py",
     "ready": "cd project && node tools/make-ready.mjs",
+    "ready:all": "npm run ready -- --tier=low && npm run ready -- --tier=mid && npm run ready -- --tier=high",
     "speed": "cd project && vite build --minify false --outDir .local/dist-new && node tools/speed-walk.mjs .local/dist-new",
     "check:areas": "cd project && node tools/check-areas.mjs",
     "check:worn": "cd project && node --experimental-strip-types ../tools/check-worn.mjs",
