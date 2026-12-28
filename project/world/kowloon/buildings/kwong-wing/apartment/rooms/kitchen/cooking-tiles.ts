@@ -5,22 +5,26 @@ import { bays, floorY, kitchen, lot } from '../../../plan'
 // The small glazed squares at the U17 water point inform the scale and
 // colour range. The kitchen tile patterns are inferred. Project one grid
 // across both sides of the sink cut and the gas hose notch.
-export function worktop(bay: number) {
+export function worktop(bay: number, roundedSlab = false) {
   const x = kitchen + .1
   const tint = ['#c5d2c5', '#d5ceb6', '#d8d6bc'][bay]
   const surface = new T.MeshStandardMaterial({ color: tint, roughness: .57 })
-  surface.customProgramCacheKey = () => 'wing-worktop'
+  surface.customProgramCacheKey = () => roundedSlab ? 'wing-rounded-slab' : 'wing-worktop'
   surface.onBeforeCompile = shader => {
     shader.uniforms.tileBase = { value: new T.Vector3(x, floorY(1) + .8, bays[bay][0] + .05) }
     shader.uniforms.tileWidth = { value: (lot.east - .12 - x) / 15 }
     shader.uniforms.tileBay = { value: bay }
     shader.uniforms.tileWear = { value: patina }
     const varying = 'varying vec3 bench; varying vec2 tilePanel;\n'
+    // Fold the last row over the nose without a grout line on its crown.
+    const projection = roundedSlab
+      ? 'd.y > .8 || d.z > d.x ? vec2(bench.x,bench.z - bench.y + .009) : vec2(bench.z + .009,bench.y + .09)'
+      : 'd.y > .8 ? bench.xz : vec2(d.x > d.z ? bench.z : bench.x,bench.y)'
     shader.vertexShader = varying + 'uniform vec3 tileBase;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         bench = (modelMatrix * vec4(position,1.)).xyz - tileBase;
         vec3 d = abs(mat3(modelMatrix) * normal);
-        tilePanel = d.y > .8 ? bench.xz : vec2(d.x > d.z ? bench.z : bench.x,bench.y);
+        tilePanel = ${projection};
       `)
     shader.fragmentShader = varying + 'uniform float tileWidth, tileBay; uniform sampler2D tileWear;\n' +
       shader.fragmentShader.replace('#include <map_fragment>', `
@@ -53,6 +57,40 @@ export function worktop(bay: number) {
         vec3 finish = mix(mortar,face * (.81 + .19 * bevel),glaze);
         diffuseColor.rgb *= finish * (1. - .46 * joint);
       `)
+    if (roundedSlab) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', slabFinish)
+        .replace('#include <normal_fragment_maps>', jointRelief)
+    }
   }
   return surface
 }
+
+// Water marks collect around the steel inset and in the porous joints.
+// The cooker side keeps a duller film, especially along the rear edge.
+const slabFinish = `
+  #include <roughnessmap_fragment>
+  vec2 rimDelta = abs(bench.xz - vec2(1.27,.25)) - vec2(.176,.18);
+  float rimDistance = length(max(rimDelta,vec2(0.)));
+  float damp = (1. - smoothstep(.0,.048,rimDistance)) * smoothstep(-.008,.0,bench.y);
+  damp *= smoothstep(.19,.73,soil * .72 + speck * .28);
+  float ceramic = glaze * (1. - chip);
+  diffuseColor.rgb *= mix(vec3(1.),vec3(.68,.62,.51),damp * (1. - .68 * ceramic));
+  float glossWear = .24 + .13 * soil + .07 * tone + .14 * grease * spatter - .12 * damp;
+  roughnessFactor = mix(.88 - .23 * damp,glossWear,ceramic);
+  float tileHeight = ceramic * (.00055 + .00065 * bevel) + (speck - .5) * mix(.00024,.00005,ceramic);
+`
+
+// Convert the joint depth in metres to a view-space slope. Fade the
+// relief once a pixel covers most of a joint.
+const jointRelief = `
+  #include <normal_fragment_maps>
+  vec3 dxBench = dFdx(-vViewPosition);
+  vec3 dyBench = dFdy(-vViewPosition);
+  vec3 across = cross(dyBench,normal);
+  vec3 along = cross(normal,dxBench);
+  float areaBench = dot(dxBench,across);
+  vec3 slope = dFdx(tileHeight) * across + dFdy(tileHeight) * along;
+  float detail = 1. - smoothstep(.001,.005,max(length(dxBench),length(dyBench)));
+  normal = normalize(normal - detail * sign(areaBench) * slope / max(abs(areaBench),1.e-10));
+`
