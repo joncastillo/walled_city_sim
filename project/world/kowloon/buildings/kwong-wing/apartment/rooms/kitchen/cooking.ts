@@ -1,3 +1,4 @@
+import { drainedBasin } from './sink-drain'
 import { cylinderPaint, gasMark, stoveTrim } from './stove-trim'
 import { coldFeed, handwheel, nozzle, rolledBasin } from '../../../../../../../components/plumbing/wash-fittings/index'
 import { plateRack } from './crockery'
@@ -68,7 +69,8 @@ export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: numbe
   if (bay === 0) sinkCurtain(g, x, y, z)
   else if (bay === 1) nestedBowl(g, x - .27, y - .8, z)
   const steel = metal('#888c86')
-  rolledBasin(g, x, y + .004, z, true, bay)
+  if (bay === 0) drainedBasin(g, x, y + .004, z)
+  else rolledBasin(g, x, y + .004, z, true, bay)
   const at = z - .202, brass = metal('#997736')
   turned(g, 'Pillar tap', [x, y, at], [
     [0, 0], [.033, 0], [.031, .01], [.019, .018], [.016, .024], [.016, .102],
@@ -80,7 +82,7 @@ export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: numbe
     [x, y + .165, at + .17], [x, y + .143, at + .18], [x, y + .13, at + .18],
   ], .012, brass)
   nozzle(g, x, y + .112, at + .18)
-  for (const depth of [.14, .25]) {
+  for (const depth of bay === 0 ? [.25] : [.14, .25]) {
     rod(g, [x, y - depth, z], [x, y - depth - .023, z], .029, steel, 12)
   }
   bend(g, 'Sink trap', [
