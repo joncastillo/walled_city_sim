@@ -1,3 +1,4 @@
+import { fittedRose } from './fitted-rose'
 import { showerPipe } from './shower-pipe'
 import { platedBell, sprayPlate } from './spray-plate'
 export { washPail } from './pail-finish'
@@ -100,10 +101,9 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
     [.07, depth, .092], depth * .43, ['#bd9c69', '#c5b594', '#8ea787'][bay])
 }
 
-export function showerRose(g: T.Group, wall: number, y: number, z: number) {
+export function showerRose(g: T.Group, wall: number, y: number, z: number, bay: number) {
   const steel = metal('#827f70')
   const pipe = wall - .023
-  sprayPlate(g, pipe - .221, y + 1.92, z)
   showerPipe(g, pipe, y, z)
   const stop = new T.Group()
   handwheel(stop)
@@ -111,6 +111,8 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
   stop.position.set(pipe - .083, y + 1.105, z)
   stop.name = 'Shower shutoff'
   g.add(stop)
+  if (bay === 0) return fittedRose(g, pipe - .221, y + 1.92, z)
+  sprayPlate(g, pipe - .221, y + 1.92, z)
   turned(g, 'Shower rose', [pipe - .221, y + 1.92, z], [
     [0, 0], [.059, 0], [.0595, -.001], [.06, -.002], [.065, -.002],
     [.067, -.001], [.068, .001], [.068, .006], [.067, .008], [.065, .009],

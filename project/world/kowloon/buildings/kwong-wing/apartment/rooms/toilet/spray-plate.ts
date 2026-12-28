@@ -3,17 +3,18 @@ import { random, rod } from '../../../../../../../../engine/objects'
 import { metal } from '../../../../../../../components/household/fittings'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 
+export const outlets = [[.016, 9], [.03, 17], [.045, 25]]
+
 let plate: T.BufferGeometry
 let nickel: T.Material
-function sprayFace() {
-  if (plate) return
+export function sprayDisc() {
+  if (plate) return plate
   const disc = new T.Shape()
   for (let i = 0; i < 64; i++) {
     const angle = i * Math.PI / 32
     disc[i ? 'lineTo' : 'moveTo'](.059 * Math.cos(angle), .059 * Math.sin(angle))
   }
   disc.closePath()
-  const outlets = [[.016, 9], [.03, 17], [.045, 25]]
   for (const [radius, count] of outlets) {
     for (let i = 0; i < count; i++) {
       const angle = i * Math.PI * 2 / count
@@ -36,6 +37,12 @@ function sprayFace() {
     color.setXYZ(i, v, v, v)
   }
   plate.setAttribute('color', color)
+  return plate
+}
+
+function sprayFace() {
+  if (nickel) return
+  sprayDisc()
   const map = canvasMap(192, 192, c => {
     c.fillStyle = '#b8b5a7'
     c.fillRect(0, 0, 192, 192)

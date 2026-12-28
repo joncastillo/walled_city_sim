@@ -96,7 +96,7 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     if (n === 1) porcelainBasin(g, wall, y, north + .85, bay)
     else wallBasin(g, wall, y, north + .85, -1, true)
     solid(n, wall - .28, wall, north + .71, north + .99)
-    if (n === 1) showerRose(g, wall, y, north + .38)
+    if (n === 1) showerRose(g, wall, y, north + .38, bay)
     else shower(g, wall, y, north + .38, -1, true)
     if (n >= rationedFrom || (n + bay) % 3) {
       if (n === 1) washPail(g, wall - .22, y, north + .25)
