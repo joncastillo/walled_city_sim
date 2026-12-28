@@ -4,6 +4,7 @@ import { washerControls } from './washer-controls'
 import { chest, tune } from './chest'
 import { sewingChest } from './sewing-chest'
 import { linen } from './linen'
+import { sewingCurtain } from './sewing-curtain'
 import { finishFurniture, finishHungBed } from '../../layouts/finish'
 import { lightGraphics } from '../../../../../../../../engine/quality'
 import { box, rod } from '../../../../../../../../engine/objects'
@@ -25,6 +26,7 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
   const { g, wood, iron, solid, put } = kit
   const x0 = corridor + .05, north = bays[bay][0] + .05
   const slung = n === 1 && kind === 'bath'
+  const sewingFlat = n === 1 && bay === 2
   const south = bays[bay][1] - .05
   const doc = 'wing-flat-' + kind
   // Keep the rotating disc away from the laundry, the light and the bed hangers.
@@ -75,6 +77,11 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
         : g.children.slice(-items.length)
       finishFurniture(g, items, seed, slung ? pieces : undefined)
       for (const [i, [kind]] of items.entries()) {
+        if (sewingFlat && kind === 'bedcurtain') {
+          const curtain = g.children.slice(start).find(o => o.userData.furnishing === kind)!
+          sewingCurtain(curtain, ceiling - y)
+          continue
+        }
         if (kind === 'washing' || kind === 'clothespole' || kind === 'bedcurtain') linen(pieces[i], kind, seed + i)
         if (kind === 'washer') {
           topLoader(pieces[i])
@@ -88,6 +95,7 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
   for (const [piece, x, z, , , , up = 0] of items) {
     if (lightGraphics && !openFlat(n, bay) && x < kitchen && piece !== 'bedcurtain') continue
     if (piece === 'washing' || piece === 'bedcurtain') {
+      if (sewingFlat && piece === 'bedcurtain') continue
       const rail = piece === 'washing' ? .78 : .55
       const at = y + up + (piece === 'washing' ? 2.05 : 1.92)
       for (const end of [x - rail, x + rail]) rod(g, [end, at, z], [end, ceiling, z], .006, iron, 6)
