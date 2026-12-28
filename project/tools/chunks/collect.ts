@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { lookKey, lookOf, type Look } from './look.ts'
 import { pictureId } from './pictures.ts'
+import { subjectsOf } from './subjects.ts'
 import type { Piece } from './merge.ts'
 
 // Sorts everything that stands still in the scene into cubes of 'size' metres, and within a cube by look.
@@ -30,6 +31,7 @@ export function collect(root: T.Object3D, size: number, keep: (centre: T.Vector3
     const at = centre.toArray().map(v => Math.floor(v / size)), id = at.join('_')
     if (!cells.has(id)) cells.set(id, { id, at, groups: new Map(), triangles: 0 })
     const cell = cells.get(id)!, materials = [mesh.material].flat(), range = geometry.drawRange
+    const subjects = subjectsOf(mesh)
     const spans = Array.isArray(mesh.material) && geometry.groups.length ? geometry.groups : [{ start: 0, count: all, materialIndex: 0 }]
     for (const span of spans) {
       const material = materials[span.materialIndex ?? 0]
@@ -39,7 +41,7 @@ export function collect(root: T.Object3D, size: number, keep: (centre: T.Vector3
       const count = Math.floor((end - start) / 3) * 3
       if (count <= 0) continue
       if (!cell.groups.has(found[1])) cell.groups.set(found[1], { look: found[0], pieces: [] })
-      cell.groups.get(found[1])!.pieces.push({ geometry, matrix, start, count, tint, vertexColors: material.vertexColors })
+      cell.groups.get(found[1])!.pieces.push({ geometry, matrix, start, count, tint, subjects, vertexColors: material.vertexColors })
       cell.triangles += count / 3
     }
   }

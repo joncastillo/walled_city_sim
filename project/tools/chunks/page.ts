@@ -4,6 +4,7 @@ import { writeGlb, type Part } from './glb.ts'
 import { leadMap, lightPlacing, placing, type Look } from './look.ts'
 import { merge } from './merge.ts'
 import { hex, pictureFile, type PictureKind, type Save } from './pictures.ts'
+import { catalogue, faceIndex, type Narration } from './subjects.ts'
 import { lightsOf, rainOf } from './lights.ts'
 
 // Writes the standing scene out as chunks: one binary glTF file for each cube of the world, the pictures they share,
@@ -12,6 +13,7 @@ export type Options = {
   // Metres along each side of a cube.
   cell: number
   save: Save
+  read?: Narration
   // Only what stands within 'radius' metres of this spot on the map. Everything when left out.
   around?: { x: number, z: number, radius: number }
   note?: (line: string) => void
@@ -62,7 +64,8 @@ async function describe(looks: Look[], save: Save) {
   return { materials, images, samplers, textures, extensionsUsed: ['KHR_materials_emissive_strength', 'KHR_materials_unlit'] }
 }
 
-async function writeCell(cell: Cell, save: Save) {
+async function writeCell(cell: Cell, save: Save, number: (id: string) => number) {
+  const inspect = faceIndex(number)
   const groups = [...cell.groups.values()], min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
   const parts: Part[] = groups.map(({ look, pieces }, material) => {
     const shape = merge(pieces, { uv: leadMap(look) ? placing(look) : undefined, color: look.vertexColors, light: lightPlacing(look), panel: look.cement })
@@ -70,16 +73,19 @@ async function writeCell(cell: Cell, save: Save) {
       min[i] = Math.min(min[i], shape.min[i])
       max[i] = Math.max(max[i], shape.max[i])
     }
+    if (!look.noCollision && !look.waterTiles) inspect.add(pieces, shape.index)
     return { shape, material }
   })
   const bytes = writeGlb(parts, await describe(groups.map(group => group.look), save))
   const hash = hex(await crypto.subtle.digest('SHA-256', bytes as BufferSource))
   const file = 'chunks/' + cell.id + '-' + hash + '.glb'
   await save(file, bytes)
-  return { id: cell.id, file, bytes: bytes.length, triangles: cell.triangles, box: [min, max] }
+  return { id: cell.id, file, bytes: bytes.length, triangles: cell.triangles, box: [min, max],
+    ...(inspect.ranges.length ? { inspect: inspect.ranges } : {}) }
 }
 
-export async function exportWorld(root: T.Object3D, { cell, save, around, note = () => {} }: Options) {
+export async function exportWorld(root: T.Object3D, { cell, save, read, around, note = () => {} }: Options) {
+  const { number, objects } = catalogue(read)
   const near = around && ((centre: T.Vector3) => Math.hypot(centre.x - around.x, centre.z - around.z) <= around.radius)
   const cells = [...collect(root, cell, near).values()]
   // The nearest first, so that a stopped export still holds the middle of the place.
@@ -88,8 +94,8 @@ export async function exportWorld(root: T.Object3D, { cell, save, around, note =
   note(cells.length + ' chunks, ' + cells.reduce((sum, one) => sum + one.triangles, 0) + ' triangles')
   const chunks = []
   for (const one of cells) {
-    chunks.push(await writeCell(one, save))
+    chunks.push(await writeCell(one, save, number))
     note(chunks.length + '/' + cells.length + ' ' + one.id + ' ' + one.triangles)
   }
-  return { version: 1, units: 'metres, y up, right-handed, as glTF', cell, chunks, ...lightsOf(root), rain: rainOf(root) }
+  return { version: 1, units: 'metres, y up, right-handed, as glTF', cell, chunks, objects, ...lightsOf(root), rain: rainOf(root) }
 }

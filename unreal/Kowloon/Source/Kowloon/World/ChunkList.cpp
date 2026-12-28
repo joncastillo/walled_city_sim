@@ -1,11 +1,57 @@
 #include "World/ChunkList.h"
 #include "World/WorldUnits.h"
+#include "Algo/AllOf.h"
+#include "Algo/BinarySearch.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
 namespace
 {
+	// A missing index is normal on older exports. Ignore malformed metadata without losing the city.
+	void ReadObjects(const TSharedPtr<FJsonObject>& Root, FChunkList& Out)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+		if (!Root->TryGetArrayField(TEXT("objects"), Items)) return;
+		for (const auto& Item : *Items)
+		{
+			FChunkObject& Entry = Out.Objects.AddDefaulted_GetRef();
+			const TSharedPtr<FJsonObject>* Fields = nullptr;
+			if (!Item->TryGetObject(Fields) || !(*Fields).IsValid()) continue;
+			FString Id;
+			if (!(*Fields)->TryGetStringField(TEXT("id"), Id) || Id.IsEmpty() || Id.Len() > 180) continue;
+			if (!FChar::IsAlnum(Id[0]) || !Algo::AllOf(Id, [](TCHAR Ch)
+			{
+				return (Ch <= 127 && FChar::IsAlnum(Ch)) || Ch == '_' || Ch == '.' || Ch == '/' || Ch == ':' || Ch == '-';
+			})) continue;
+			Entry.Id = MoveTemp(Id);
+			(*Fields)->TryGetStringField(TEXT("title"), Entry.Title);
+			(*Fields)->TryGetStringField(TEXT("caption"), Entry.Caption);
+			Entry.Title.LeftInline(180);
+			Entry.Caption.LeftInline(6000);
+		}
+	}
+
+	void ReadFaces(const TSharedPtr<FJsonObject>& From, FChunkEntry& Chunk, int32 Count)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+		if (!Count || !From->TryGetArrayField(TEXT("inspect"), Values) || Values->Num() % 3) return;
+		int32 Previous = 0;
+		for (int32 i = 0; i < Values->Num(); i += 3)
+		{
+			FChunkFaces Faces;
+			if (!(*Values)[i]->TryGetNumber(Faces.First) || !(*Values)[i + 1]->TryGetNumber(Faces.End)
+				|| !(*Values)[i + 2]->TryGetNumber(Faces.Subject) || Faces.First < Previous || Faces.First >= Faces.End
+				|| Faces.End > Chunk.Triangles || Faces.Subject < 0 || Faces.Subject >= Count)
+			{
+				Chunk.Inspect.Reset();
+				return;
+			}
+			Previous = Faces.End;
+			Chunk.Inspect.Add(Faces);
+		}
+	}
+
 	// Three numbers of a list in metres, as a place in Unreal.
 	FVector Place(const TArray<TSharedPtr<FJsonValue>>& Values)
 	{
@@ -27,12 +73,19 @@ namespace
 	}
 }
 
+int32 FChunkEntry::SubjectAt(int32 Face) const
+{
+	const int32 Next = Algo::UpperBoundBy(Inspect, Face, &FChunkFaces::First);
+	return Next && Face < Inspect[Next - 1].End ? Inspect[Next - 1].Subject : INDEX_NONE;
+}
+
 bool ReadChunkList(const FString& Json, FChunkList& Out)
 {
 	TSharedPtr<FJsonObject> Root;
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid()) return false;
 	const TArray<TSharedPtr<FJsonValue>>* Chunks = nullptr, * Lamps = nullptr;
 	if (!Root->TryGetArrayField(TEXT("chunks"), Chunks)) return false;
+	ReadObjects(Root, Out);
 	Root->TryGetStringField(TEXT("assetRevision"), Out.AssetRevision);
 	Root->TryGetBoolField(TEXT("immutableAssetNames"), Out.bImmutableAssetNames);
 	for (const TSharedPtr<FJsonValue>& One : *Chunks)
@@ -44,6 +97,7 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		Chunk.Id = From->GetStringField(TEXT("id"));
 		Chunk.File = From->GetStringField(TEXT("file"));
 		Chunk.Triangles = (int32)From->GetNumberField(TEXT("triangles"));
+		ReadFaces(From, Chunk, Out.Objects.Num());
 		Chunk.Box += Place(Corners[0]->AsArray());
 		Chunk.Box += Place(Corners[1]->AsArray());
 	}

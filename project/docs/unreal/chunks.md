@@ -51,6 +51,11 @@ The main alley reflector exports its original basin mask as the opacity of a thi
       "sun": { "at": [x, y, z], "toward": [x, y, z], "color": [r, g, b], "strength": 1 },
       "start": { "at": [x, y, z], "yaw": radians } }
 
+The optional `objects` list holds a public object ID and, where available, its title and English caption.
+A chunk's optional `inspect` array maps collision faces to that list. Each triple gives the first face, the end
+(exclusive) and the object index, all starting at zero. Count faces in material order. Skip nonblocking surfaces
+and triangles that repeat a corner. Gaps have no subject. This index does not change the GLB file or its hash.
+
 Colours are linear. `fill` marks a lamp that stands in for sky light in the web game.
 
 ## Left out for now

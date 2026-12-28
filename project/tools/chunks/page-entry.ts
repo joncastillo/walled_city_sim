@@ -32,7 +32,8 @@ export async function run({ cell, around, start, saveTo }: Request) {
   const lighting = '/engine/lighting/area-light.ts'
   const { allAreaLight } = await import(/* @vite-ignore */ lighting)
   await allAreaLight(true)
-  const centre = around ?? undefined
-  const world = await exportWorld(root, { cell, save, around: centre, note: line => notes.push(line) })
+  const documentary = '/game/documentary/index.ts'
+  const { writtenNarrations } = await import(/* @vite-ignore */ documentary)
+  const world = await exportWorld(root, { cell, save, around, read: id => writtenNarrations(id, 'en'), note: line => notes.push(line) })
   return { ...world, start: { at: [spot.x, groundAt(root, spot.x, spot.z), spot.z], yaw: spot.yaw ?? 0 } }
 }
