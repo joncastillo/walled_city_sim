@@ -10,7 +10,7 @@ import { shadeLift } from '../../../../components/architecture/self-light'
 // z = 0 and nothing here stands further out than .2 m.
 type Window = { x: number, y: number, w: number, h: number, lights: number, curtain?: [number, number, string], open?: boolean, boarded?: boolean, lamp?: boolean }
 
-const windows: Window[] = [
+export const windows: Window[] = [
   { x: -200, y: 40, w: 200, h: 340, lights: 2, curtain: [.42, .96, '#8a9c94'] },
   { x: 20, y: 40, w: 300, h: 190, lights: 3, curtain: [0, .4, '#b8928a'], lamp: true },
   { x: 362, y: 40, w: 122, h: 345, lights: 1, open: true },
@@ -31,6 +31,21 @@ function room(seed: number, lamp: boolean) {
     }
     for (let k = 0; k < 4; k++) { const x = r() * 220, y = 10 + r() * 40; c.fillStyle = ['rgba(150,150,138,.5)', 'rgba(84,96,120,.55)', 'rgba(130,80,70,.5)'][k % 3]; c.beginPath(); c.moveTo(x + 10, y); c.lineTo(x + 30, y); c.lineTo(x + 44, y + 60 + r() * 60); c.lineTo(x - 4, y + 60 + r() * 60); c.fill() }
   })
+}
+
+// An old painted lining board: grain showing through, paint split along it, a damp rotted foot.
+function board(tone: string, seed: number) {
+  const map = canvasMap(64, 512, c => {
+    const r = random(seed)
+    c.fillStyle = tone; c.fillRect(0, 0, 64, 512)
+    for (let i = 0; i < 90; i++) { c.strokeStyle = i % 3 ? 'rgba(62,52,36,.28)' : 'rgba(240,242,224,.25)'; c.lineWidth = .5 + r() * 1.4; const x = r() * 64, y = r() * 512, len = 30 + r() * 220; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + r() * 6 - 3, y + len * .3, x + r() * 6 - 3, y + len * .7, x + r() * 8 - 4, y + len); c.stroke() }
+    // Bare weathered timber where the paint has split off, mostly low down.
+    for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#6c5940' : '#85745a'; const x = r() * 64, y = 512 - r() * r() * 500; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 2 + r() * 8, y + 4 + r() * 16); c.lineTo(x + r() * 4, y + 14 + r() * 50); c.lineTo(x - 1 - r() * 5, y + 8 + r() * 20); c.fill() }
+    const g = c.createLinearGradient(0, 360, 0, 512); g.addColorStop(0, 'rgba(36,34,20,0)'); g.addColorStop(1, 'rgba(36,34,20,.8)'); c.fillStyle = g; c.fillRect(0, 360, 64, 152)
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(30,44,28,.35)'; c.beginPath(); c.arc(r() * 64, 512 - r() * r() * 130, 1 + r() * 5, 0, 7); c.fill() }
+    c.fillStyle = 'rgba(20,18,12,.45)'; c.fillRect(0, 0, 2, 512); c.fillRect(62, 0, 2, 512)
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .92 })
 }
 
 // Cloth gathered into folds that deepen toward its hem.
@@ -121,11 +136,14 @@ export function cageBack(cage: T.Group, S: number, X: (px: number) => number, Y:
   for (const x of [-120, 140, 330, 540, 760, 1040]) box(o, [X(x), Y(436), .03], [.014, .05, .026], rusty)
 
   // Lining boards along the foot, each its own width and lean, on a nailing rail.
-  const pale = ['#c4d8cc', '#aec6ba', '#d0d8c4', '#97b0a4'].map(tone => painted('grimycream', tone, .9))
+  const pale = ['#aab8a8', '#93a89a', '#b0ae94', '#7f968a'].map((tone, i) => board(tone, 4900 + i))
   for (const [from, to, head] of [[-205, -40, 500], [215, 715, 466], [1000, 1175, 480]]) {
     for (let x = from, i = 0; x < to - 14; i++) {
       const wide = Math.min(30 + r() * 20, to - x), tall = Y(head) - r() * .035
-      box(o, [X(x + wide / 2), tall / 2 + .004, .022 + (i % 2) * .005], [wide * S - .006, tall, .014], pale[Math.floor(r() * 4)])
+      const plank = box(o, [X(x + wide / 2), tall / 2 + .006, .022 + (i % 2) * .005], [wide * S - .008, tall, .014], pale[Math.floor(r() * 4)])
+      plank.rotation.z = (r() - .5) * .01
+      // Two rusted nail heads where it is fixed to the rail.
+      for (const dx of [-.22, .22]) box(o, [plank.position.x + dx * wide * S, Y(head) * .55 + (r() - .5) * .008, .046], [.007, .007, .003], rusty)
       x += wide
     }
     box(o, [X((from + to) / 2), Y(head) * .55, .04], [(to - from) * S, .022, .008], timber[1])

@@ -4,7 +4,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/painted'
 import { scan } from '../../../../materials/scans'
 import { sprig } from './walls-plants'
-import { cageBack, cloth, drape } from './walls-fan-cage-back'
+import { cageBack, cloth, drape, windows } from './walls-fan-cage-back'
 import { fanCover, fanCoverDepth } from './walls-fan-cage-cover'
 
 // Two bays of teal cage with gold heart scrolls, a pot shelf and a big round fan cover (P42).
@@ -13,6 +13,10 @@ const S = .00298
 const X = (px: number) => (px - 486) * S, Y = (py: number) => (600 - py) * S
 
 export const fanCageWidth = 4.16
+
+// Where paint has come off the house wall: centre and half size in photo pixels, kept to open wall between the
+// windows, the string course and the lining boards.
+const bare = [[95, 300, 34], [245, 352, 22], [858, 335, 30], [30, 515, 40], [160, 478, 18], [800, 505, 30], [935, 548, 24]] as const
 
 // A torn flat patch about two units across, for crusts and flaked paint.
 function ragged(seed: number) {
@@ -47,10 +51,43 @@ export function fanCage() {
     // Damp blotches, then runs below the sills and green-black mould at the foot.
     for (let i = 0; i < 260; i++) { const x = at(-250 + r() * 1480), y = r() * 440, s = 6 + r() * r() * 60, g = c.createRadialGradient(x, y, 0, x, y, s); g.addColorStop(0, ['rgba(8,28,24,.4)', 'rgba(150,190,174,.2)', 'rgba(110,70,40,.22)'][i % 3]); g.addColorStop(1, 'rgba(20,60,50,0)'); c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2) }
     for (let i = 0; i < 500; i++) paint(-250 + r() * 1480, 380 + r() * 180, 2 + r() * r() * 9, 8 + r() * r() * 90, ['rgba(6,20,18,.3)', 'rgba(120,70,36,.22)', 'rgba(190,220,206,.1)'][i % 3])
-    for (let i = 0; i < 5000; i++) paint(-250 + r() * 1480, r() * 600, 3, 3, i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(200,230,220,.18)')
+    // Trowelled plaster grain.
+    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.22)' : 'rgba(200,230,220,.14)'; c.beginPath(); c.arc(at(-250 + r() * 1480), r() * 440, .4 + r() * r() * 1.8, 0, 7); c.fill() }
+    // The damp shade held under each sill, and dirty runs from its two ends where the water drips off.
+    for (const { x, y, w, h } of windows) {
+      const top = (y + h + 8) * v, g = c.createLinearGradient(0, top, 0, top + 34)
+      g.addColorStop(0, 'rgba(2,14,12,.7)'); g.addColorStop(1, 'rgba(2,14,12,0)'); c.fillStyle = g; c.fillRect(at(x - 6), top, (w + 12) * k, 34)
+      for (const end of [x - 4, x + w - 6]) for (let i = 0; i < 6; i++) {
+        const len = 24 + r() * 100, run = c.createLinearGradient(0, top, 0, top + len)
+        run.addColorStop(0, i % 3 ? 'rgba(14,24,18,.5)' : 'rgba(112,66,32,.55)'); run.addColorStop(1, 'rgba(14,24,18,0)'); c.fillStyle = run; c.fillRect(at(end + r() * 14 - 4), top, 1 + r() * 4, len)
+      }
+    }
+    // Paint fallen away to older limewash and render, darkest under the upper lip of each break. Each break is a
+    // cluster of torn scraps with chips scattered round it, so no smooth outline shows.
+    for (const [x, y, size] of bare) {
+      const q = random(x * 7 + y)
+      const torn = (cx: number, cy: number, d: number, tone: string) => {
+        c.fillStyle = tone; c.beginPath()
+        for (let i = 0; i < 29; i++) { const a = i / 29 * Math.PI * 2, far = d * (.35 + q() * .9); c[i ? 'lineTo' : 'moveTo'](at(cx) + Math.cos(a) * far * k * 1.2, cy * v + Math.sin(a) * far * v) }
+        c.fill()
+      }
+      for (let n = 0; n < 5; n++) {
+        const px = x + (q() - .5) * size * 1.5, py = y + (q() - .5) * size * .9, d = size * (.3 + q() * .3)
+        torn(px, py - 3, d * 1.08, '#0a241f'); torn(px, py, d, '#45645a'); torn(px, py + 3, d * .55, '#5c6a5c')
+      }
+      for (let n = 0; n < 45; n++) torn(x + (q() - .5) * size * 3.4, y + (q() - .5) * size * 2.2, 1 + q() * q() * 6, n % 3 ? '#45645a' : '#0e2c26')
+      for (let n = 0; n < 160; n++) { c.fillStyle = n % 2 ? 'rgba(10,26,22,.45)' : 'rgba(170,184,164,.3)'; c.fillRect(at(x + (q() - .5) * size * 1.7), (y + (q() - .5) * size) * v, 1.5, 1.5) }
+    }
   })
-  const back = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshStandardMaterial({ map: wallMap, emissive: '#ffffff', emissiveMap: wallMap, emissiveIntensity: .12, roughness: 1 }))
+  const back = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshStandardMaterial({ map: wallMap, bumpMap: wallMap, bumpScale: 1.5, emissive: '#ffffff', emissiveMap: wallMap, emissiveIntensity: .12, roughness: 1 }))
   back.position.set(0, H / 2, .012); o.add(back)
+  // Loose paint curling off the upper edges of the breaks, standing clear of the plaster.
+  const curl = new T.MeshStandardMaterial({ color: '#2c7268', emissive: '#0c2824', roughness: .85, side: T.DoubleSide }), curls = [4801, 4802, 4803].map(seed => ragged(seed))
+  for (const [x, y, size] of bare) for (let i = 0; i < 9; i++) {
+    const a = .35 + r() * 2.45, flake = new T.Mesh(curls[i % 3], curl)
+    flake.position.set(X(x + Math.cos(a) * size * .9), Y(y - Math.sin(a) * size * .6), .0205)
+    flake.scale.set(.006 + r() * .012, .005 + r() * .009, 1); flake.rotation.set(-.2 - r() * .25, (r() - .5) * .4, r() * 6, 'YXZ'); o.add(flake)
+  }
   cageBack(o, S, X, Y, rusty)
 
   // Slab, drip edge and the hood above.
@@ -100,7 +137,7 @@ export function fanCage() {
   const basket = new T.Mesh(new T.CylinderGeometry(.13, .09, .19, 16), wicker)
   basket.position.set(X(40), Y(345) + .095, zs); o.add(basket)
   for (let k = 0; k < 5; k++) { const hoop = new T.Mesh(new T.TorusGeometry(.095 + k * .0085, .007, 4, 20), wicker); hoop.rotation.x = Math.PI / 2; hoop.position.set(X(40), Y(345) + .012 + k * .042, zs); o.add(hoop) }
-  const bloom = new T.MeshStandardMaterial({ color: '#c8bca6', roughness: 1 })
+  const bloom = new T.MeshStandardMaterial({ color: '#b09a84', roughness: 1 })
   const lime = [4701, 4702, 4703].map(seed => ragged(seed))
   for (const [x, w, h, tone] of [[112, 46, 34, '#d8d0b8'], [155, 50, 44, '#c07858'], [214, 48, 52, '#b06448'], [258, 40, 40, '#e0c8b0'], [292, 34, 56, '#a87868']] as const) {
     const pot = new T.Mesh(new T.CylinderGeometry(w * S / 2, w * S * .36, h * S, 12), new T.MeshStandardMaterial({ map: painted('barecement').map, color: tone, emissive: tone, emissiveIntensity: .1, roughness: .9 }))
