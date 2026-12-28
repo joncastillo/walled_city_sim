@@ -476,7 +476,7 @@ def build(name, slot, look, source, faces, place, root, shapes):
         radius = np.abs(x)
         band = (1 - soft(np.abs(y - 1.206), .016, .043)) * (1 - soft(z, -.023, .004))
         socket = band * soft(radius, .001, .011) * (1 - soft(radius, .038, .059))
-        face_offset = np.column_stack((-.0027 * np.sign(x), .095 * (y - 1.206), np.full_like(z, .0028))) * socket[:, None]
+        face_offset = np.column_stack((-.0027 * np.sign(x), .095 * (y - 1.206), np.full_like(z, -.0007))) * socket[:, None]
         # Round the cheeks below the eyes and shorten the lower face. Carry the teeth with the lips.
         cheek = (1 - soft(np.abs(y - 1.171), .012, .036)) * (1 - soft(z, -.01, .038))
         cheek *= soft(radius, .009, .034) * (1 - soft(radius, .042, .056))
