@@ -67,7 +67,11 @@ Every page of the site except the game loads [side-panel.js](../progress/side-pa
 
 ### The front door
 
-The bare address kowloon.joncastillo.dev shows the welcome page, [progress/welcome.html](../progress/welcome.html). It says what the city is, how it builds itself and how anyone can take part, and gives the latest status. It has the same pictures and help buttons as the Kowloon card on joncastillo.dev, a link back to that site and "Enter the City of Darkness". Keep the status in step with that card. The painted backdrop is `progress/welcome-banners.webp`.
+The bare address kowloon.joncastillo.dev opens [progress/welcome.html](../progress/welcome.html).
+Visitors can enter via Web or download the Unreal client. The opening image
+(`progress/kowloon-passage.webp`) is an AI reconstruction created for the
+website. Keep its credit visible. The walk video below it shows the simulation.
+Keep the status in the news panel in step with the Kowloon card on joncastillo.dev.
 
 The game opens at `/play`, and at `/` when the address names a place or an option, such as `/?area=lane`, so older links into the game keep working. The Worker does this in [feedback-worker.js](../tools/feedback-worker.js), and `run_worker_first` in `wrangler.jsonc` hands it the bare address. The pages under `progress/` use the colours of joncastillo.dev, set once in [style.css](../progress/style.css).
 
