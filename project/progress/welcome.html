@@ -28,15 +28,23 @@
           We compare each detail with the available evidence and refine it as we learn more.
         </p>
         <div class="city-entrances">
-          <a href="/play" class="plate" style="--paint:#b3261e;--at:60px" aria-label="Enter The City via Web" aria-describedby="web-note">
-            <span lang="zh-Hant" aria-hidden="true">&#32178;&#38913;&#29256;</span>
-            <b>Enter The City via Web<small id="web-note">Explore in your browser</small></b>
+          <a href="/play" class="street-action" aria-label="Enter The City via Web" aria-describedby="web-note">
+            <span class="street-object object-web" aria-hidden="true"></span>
+            <span class="action-copy">
+              <span lang="zh-Hant" aria-hidden="true">&#32178;&#38913;&#29256;</span>
+              <b>Enter The City via Web</b>
+              <small id="web-note">Explore in your browser</small>
+            </span>
           </a>
-          <button type="button" class="plate" style="--paint:#1f3f73;--at:210px" data-opens="unreal-preview"
+          <button type="button" class="street-action" data-opens="unreal-preview"
             aria-label="Enter the City via Unreal" aria-describedby="unreal-note ray-tracing"
             aria-haspopup="dialog" aria-controls="unreal-preview">
-            <span lang="zh-Hant" aria-hidden="true">&#38651;&#33126;&#29256;</span>
-            <b>Enter the City via Unreal<small id="unreal-note">Download required</small></b>
+            <span class="street-object object-unreal" aria-hidden="true"></span>
+            <span class="action-copy">
+              <span lang="zh-Hant" aria-hidden="true">&#38651;&#33126;&#29256;</span>
+              <b>Enter the City via Unreal</b>
+              <small id="unreal-note">Download required</small>
+            </span>
           </button>
         </div>
         <p id="ray-tracing" class="mx-auto max-w-xl text-sm">
@@ -78,6 +86,27 @@
           Only part of the building is visible so far. We've added a few fictional shops to give a sense of everyday life on the street.
           As the reconstruction grows, we'll move those shops so the layout more closely matches historical maps of the city.
         </p>
+        <div class="share-invite">
+          <div class="tip">
+            <a class="street-action" href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
+              <span class="street-object object-tokens" aria-hidden="true"></span>
+              <span class="action-copy">
+                <span lang="zh-Hant" aria-hidden="true">&#20998;&#20139;&#31639;&#21147;</span>
+                <b>Share tokens</b>
+              </span>
+            </a>
+            <p id="tip-tokens" role="tooltip">
+              Choose Interactive mode to run a single task with Codex or Claude Code on your computer.
+              Usage varies by task and model. You can set a weekly limit and pause at any time.
+            </p>
+          </div>
+          <p>
+            Sharing spare AI tokens is the most important way to keep this project going.
+            If you have a little of your ChatGPT or Claude allowance left before it resets,
+            you can <a class="link" href="/progress/how-to-help.html">run one task</a> to refine a shop sign,
+            a doorway or another detail. Even one refinement helps.
+          </p>
+        </div>
         <dl class="help-ideas">
           <div>
             <dt>
@@ -92,13 +121,10 @@
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5"/></svg>
-              Port and test the Unreal client
+              Develop the Mac version
             </dt>
             <dd>
               We need a C++ developer to port the Unreal Engine client to macOS and test it on Apple silicon.
-              You can also run and test <a class="link"
-                href="https://github.com/joncastillo/walled_city_sim/tree/main/unreal/Kowloon#package-the-native-loaders"
-                target="_blank" rel="noopener">Windows and Linux builds</a>.
             </dd>
           </div>
           <div>
@@ -116,44 +142,43 @@
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6 18 11M3 21l5-1L21 7l-5-5L3 15l-1 6h1ZM3 15l5 5"/></svg>
-              Refine one detail
+              Test release builds
             </dt>
             <dd>
-              Even one refinement helps. If you have a little of your ChatGPT or Claude allowance left before it resets,
-              you can <a class="link" href="/progress/how-to-help.html">run a task</a> with Codex or Claude Code.
+              Run and test <a class="link"
+                href="https://github.com/joncastillo/walled_city_sim/tree/main/unreal/Kowloon#package-the-native-loaders"
+                target="_blank" rel="noopener">Windows and Linux builds</a> and tell us where setup or performance could improve.
             </dd>
           </div>
         </dl>
         <div class="help-plates">
           <div class="tip">
-            <a class="plate h-full items-center text-center" style="--paint:#845633;--at:310px"
-              href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener" aria-describedby="tip-source">
-              <span lang="zh-Hant">&#38283;&#28304;&#36002;&#29563;</span><b>Contribute on GitHub</b>
+            <a class="street-action" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener" aria-describedby="tip-source">
+              <span class="street-object object-code" aria-hidden="true"></span>
+              <b>Contribute on GitHub</b>
             </a>
             <p id="tip-source" role="tooltip">Browse the repository, open an issue or submit a pull request on GitHub.</p>
           </div>
           <div class="tip">
-            <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#3a2a1c;--at:140px" data-opens="report" aria-haspopup="dialog" aria-describedby="tip-report"><span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Report a mistake</b></button>
+            <button type="button" class="street-action" data-opens="report" aria-haspopup="dialog" aria-describedby="tip-report">
+              <span class="street-object object-report" aria-hidden="true"></span>
+              <b>Report a mistake</b>
+            </button>
             <p id="tip-report" role="tooltip">If you remember how a place looked in 1989 or find a bug, send a report. Every report is checked before it is used.</p>
           </div>
           <div class="tip">
-            <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#1f3f73;--at:220px" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album"><span lang="zh-Hant">&#19978;&#20659;&#29031;&#29255;</span><b>Upload photos</b></button>
-            <p id="tip-album" role="tooltip">Historical photos guide the reconstruction of the Walled City's architecture and daily life. Even blurry photos and photos of people in the compound can show clothing, shops and goods from the time. Please upload real photos only. AI-generated images can introduce fictional details. Uploads stay private unless you choose to share them.</p>
-          </div>
-          <div class="tip">
-            <a class="plate h-full items-center text-center" style="--paint:#b3261e"
-              href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
-              <span lang="zh-Hant">&#20998;&#20139;&#31639;&#21147;</span><b>Share tokens</b>
-            </a>
-            <p id="tip-tokens" role="tooltip">
-              Choose Interactive mode to pick a single task. The helper runs on your computer using Codex or Claude Code.
-              Usage varies by task and model. You can set a weekly limit and pause at any time.
-            </p>
+            <button type="button" class="street-action" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album">
+              <span class="street-object object-camera" aria-hidden="true"></span>
+              <b>Upload photos</b>
+            </button>
+            <p id="tip-album" role="tooltip">Even a blurry family photograph can tell us how people dressed, what shops sold or where a doorway stood. Please use real photographs. You decide whether to share them publicly.</p>
           </div>
           <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
-            <!-- Greyed out until the owner has set a way to pay. -->
-            <button type="button" id="plate-give" class="plate h-full w-full items-center text-center" style="--paint:#1d5a43;--at:175px" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled><span lang="zh-Hant">&#25424;&#27454;&#25903;&#25345;</span><b>Keep the servers running</b></button>
-            <p id="tip-give" role="tooltip">Buy me a coffee or help keep the servers running.</p>
+            <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
+              <span class="street-object object-give" aria-hidden="true"></span>
+              <b>Keep the servers running</b>
+            </button>
+            <p id="tip-give" role="tooltip">Help keep Kowloon free to explore. Your donation helps pay for the servers that bring its streets and rooms to visitors around the world. <span id="giving-closed">Donations aren't open yet.</span></p>
           </div>
         </div>
         </section>
@@ -322,7 +347,7 @@
     </dialog>
     <dialog id="give" class="pop" aria-labelledby="give-title">
       <div class="flex items-start gap-3"><h2 id="give-title" class="flex-1 font-display text-2xl">Keep the servers running</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
-      <p class="max-w-none text-sm">Servers and AI models cost money every month. Any amount helps. Put your username in the payment note so the gift is recorded under your name.</p>
+      <p class="max-w-none text-sm">Every visit relies on servers that stream the city's streets, buildings and objects. Your donation helps cover those costs and keeps Kowloon free to explore. Include your username in the payment note so we can credit you.</p>
       <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in so the gift is recorded under your name. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
       <div id="give-ways" class="mt-3 text-muted"></div>
     </dialog>
