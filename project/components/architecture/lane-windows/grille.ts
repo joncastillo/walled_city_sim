@@ -78,7 +78,7 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   for (const { y, tall, long } of courses) {
     const split = r() < .35 && long > .13 ? .4 + r() * .25 : 1
     for (const [from, to] of split < 1 ? [[0, split], [split, 1]] : [[0, 1]]) {
-      const stone = set(edge - to * long, edge - from * long - (from ? .011 : 0), y + .003, y + tall - .003, .022, .09 + r() * .022, tones[Math.floor(r() * 4)], 1)
+      const stone = set(edge - to * long, edge - from * long - (from ? .011 : 0), y + .003, y + tall - .003, .007, .09 + r() * .022, tones[Math.floor(r() * 4)], 1)
       outOfSquare(stone.geometry, r() * 97)
     }
   }
@@ -94,12 +94,18 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   // frame, which turns back to the wall so that no slot shows behind the stones.
   const inner = -w / 2 - .0015
   for (let i = 0; i < p.count; i++) {
-    const column = 26 - i % 27, u = Math.max(0, column - 1) / 25, v = p.getY(i) + .5, y = T.MathUtils.lerp(foot - .055, head + .055, v)
+    const column = 26 - i % 27, u = Math.max(0, column - 1) / 25, v = p.getY(i) + .5
     const ends = Math.min(1, v / .07, (1 - v) / .07)
-    const out = (reach(y) + .014 + (noise(y * 23, 2, 8) - .5) * .06 + (noise(y * 80, 5, 8) - .5) * .018) * (.1 + .9 * ends)
+    // The head and foot are broken off unevenly across their width, never drawn out to a point.
+    const broken = (noise(u * 5, v > .5 ? 3 : 9, 8) * .05 + noise(u * 17, v > .5 ? 4 : 12, 8) * .018) * (v > .5 ? -1 : 1) * (1 - Math.min(1, Math.min(v, 1 - v) / .12))
+    const y = T.MathUtils.lerp(foot - .03, head + .03, v) + broken
+    const out = (reach(y) + .014 + (noise(y * 23, 2, 8) - .5) * .06 + (noise(y * 80, 5, 8) - .5) * .018) * (.65 + .35 * ends)
     const x = inner - u * Math.max(.012, out + edge - inner)
     // Full between the stones, thinning to a skin at its broken edge.
-    const full = .004 + .066 * T.MathUtils.smoothstep((1 - u) * 2.2, 0, 1) * ends
+    // It stands less proud towards the end stones and drops to a skin only beyond them.
+    const inside = Math.min(y - foot, head - y)
+    const stands = .026 + .04 * T.MathUtils.clamp(inside / .16, 0, 1)
+    const full = .004 + stands * T.MathUtils.smoothstep((1 - u) * 2.2, 0, 1) * T.MathUtils.clamp(1 + inside / .025, 0, 1)
     const thick = full + ((noise(x * 55, y * 55, 4) - .5) * .012 + (noise(x * 170, y * 170, 6) - .5) * .005) * (1 - u) * ends
     p.setXYZ(i, x, y, column ? Math.max(.0042, thick) : .0042)
     uv.setXY(i, (column ? x : x + thick) / .3, y / .3)
@@ -107,7 +113,7 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   bed.computeVertexNormals()
   add(bed, stoneSkin('#7d7565', 77), 0, 0, 0)
   // Crumbs of mortar and grit caught in the lower joints.
-  for (const { y, long } of courses.slice(1, 7)) for (let i = 0; i < 7; i++) {
+  for (const { y, long } of courses.slice(3, 9)) for (let i = 0; i < 7; i++) {
     const size = .004 + r() * r() * .007
     add(hewnStone(size * 1.5, size, size, r() * 50), tones[i % 4], edge - r() * long * .55, y, .072 + r() * .006)
   }
