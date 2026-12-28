@@ -60,32 +60,77 @@ function lowerReturn(c: CanvasRenderingContext2D) {
     }
   }
 
-  // Continue the side faces over their shorter bends as well.
-  for (const side of [1, -1]) {
-    c.save()
-    c.translate(side === 1 ? 0 : 512, side === 1 ? 576 : 320)
-    c.transform(0, -side * .5, side, 0, 0, 0)
-    c.drawImage(c.canvas, 0, 320, 512, 40, 0, 0, 512, 40)
-    c.restore()
-  }
+  mineralScale(c, false)
+  wrapCorners(c)
 
+  sleeveJoint(c, false)
+}
+
+function sleeveJoint(c: CanvasRenderingContext2D, mask: boolean) {
+  const r = random(715)
   // The sleeve sits 20 mm behind centre. Keep the scale tight to its joint.
   c.save()
   c.translate(256, 475)
   c.scale(1.12, 1)
   const joint = c.createRadialGradient(0, 0, 36, 0, 0, 54)
-  joint.addColorStop(0, '#533d24b0')
-  joint.addColorStop(.32, '#88612d54')
-  joint.addColorStop(1, '#88612d00')
+  joint.addColorStop(0, mask ? '#000000a0' : '#533d24b0')
+  joint.addColorStop(.32, mask ? '#00000052' : '#88612d54')
+  joint.addColorStop(1, mask ? '#00000000' : '#88612d00')
   c.fillStyle = joint
   c.fillRect(-54, -54, 108, 108)
   for (let i = 0; i < 560; i++) {
     const a = r() * Math.PI * 2
     const radius = 38 + r() ** 2 * 10 + Math.sin(a * 5)
-    c.fillStyle = i % 3 ? '#73543255' : '#f5ebcc88'
+    c.fillStyle = mask ? '#00000048' : i % 3 ? '#73543255' : '#f5ebcc88'
     c.fillRect(Math.cos(a) * radius, Math.sin(a) * radius, 1.4, 1)
   }
   c.restore()
+}
+
+// Water collects just past the bend. Leave clean breaks between runs.
+// The same seed puts dull, raised scale under both pale and rusty patches.
+function mineralScale(c: CanvasRenderingContext2D, mask: boolean) {
+  const r = random(381)
+  for (const [centre, spread] of [[54, 29], [144, 48], [199, 18], [323, 37], [409, 26], [463, 15]]) {
+    for (let j = 0; j < 9; j++) {
+      const x = centre + (r() - .5) * spread * 2
+      const width = 1 + r() ** 2 * 8
+      const end = 324 + r() * 9
+      const length = 10 + r() ** 3 * 39
+      const trail = c.createLinearGradient(0, end - length, 0, end + width)
+      trail.addColorStop(0, '#00000000')
+      trail.addColorStop(.78, mask ? '#00000048' : '#895a2928')
+      trail.addColorStop(1, '#00000000')
+      c.fillStyle = trail
+      c.beginPath()
+      c.ellipse(x, end - length / 2, width, length / 2 + width, 0, 0, Math.PI * 2)
+      c.fill()
+      for (let k = 0; k < 32; k++) {
+        const dx = (r() * 2 - 1) * width
+        const crust = end - dx * dx / width * .45 + (r() - .5) * 3
+        c.fillStyle = mask ? '#00000068' : k % 3 ? '#79532e52' : '#fff3cdab'
+        c.fillRect(x + dx, crust, .6 + r() * 1.6, .6 + r())
+      }
+    }
+  }
+}
+
+// Meet the front along a diagonal instead of overwriting its last 40 pixels.
+function wrapCorners(c: CanvasRenderingContext2D) {
+  for (const side of [1, -1]) {
+    c.save()
+    c.translate(side === 1 ? 0 : 512, side === 1 ? 576 : 320)
+    c.transform(0, -side * .5, side, 0, 0, 0)
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(512, 0)
+    c.lineTo(432, 40)
+    c.lineTo(80, 40)
+    c.closePath()
+    c.clip()
+    c.drawImage(c.canvas, 0, 320, 512, 40, 0, 0, 512, 40)
+    c.restore()
+  }
 }
 
 export function lidGlaze() {
@@ -95,9 +140,18 @@ export function lidGlaze() {
 export function tankGlaze() {
   if (china) return china
   const map = porcelain(true)
+  const gloss = canvasMap(512, 576, c => {
+    c.fillStyle = '#dddddd'
+    c.fillRect(0, 0, 512, 576)
+    mineralScale(c, true)
+    wrapCorners(c)
+    sleeveJoint(c, true)
+  })
+  gloss.colorSpace = T.NoColorSpace
+  gloss.wrapT = T.ClampToEdgeWrapping
   china = new T.MeshPhongMaterial({
-    map, specularMap: map, specular: '#968e7e', shininess: 52,
-    bumpMap: map, bumpScale: -.00035,
+    map, specularMap: gloss, specular: '#968e7e', shininess: 52,
+    bumpMap: gloss, bumpScale: -.00022,
   })
   return china
 }
