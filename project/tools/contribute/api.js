@@ -417,6 +417,24 @@ async function stoppedClaim(env, who, run) {
   return json({ error: 'Helper stopped from your contributions page. Launch it again to start a new run.' }, 410)
 }
 
+// The owner's Vast Codex helpers draw from one weekly allowance. Keep the reserve
+// across all rentals, even when the first machine to report it has gone offline.
+// A personal account, Claude or a five-hour window must never stop the fleet.
+const VAST_WEEKLY_RESERVE = 10
+const rentalLogin = /^vast-\d{1,12}-[a-z]{2}$/
+async function atWeeklyReserve(env, who, tools, now) {
+  if (!who.trusted || who.user_id != null || !rentalLogin.test(who.name) || !tools.includes('codex')) return false
+  const { results } = await env.DB.prepare(
+    "select name,limits from contributors where trusted=1 and user_id is null and name glob 'vast-[0-9]*-[a-z][a-z]' and limits is not null"
+  ).all()
+  return results.some(({ name, limits }) => {
+    const report = read(limits).codex
+    if (!rentalLogin.test(name) || !Array.isArray(report?.windows)) return false
+    return report.windows.some(window => window.name === 'seven_day' && window.used >= 100 - VAST_WEEKLY_RESERVE &&
+      (window.resets ? Date.parse(window.resets) : Date.parse(report.at) + 7 * 864e5) > Date.parse(now))
+  })
+}
+
 async function claim(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const run = clean(body.session, 40) || null
@@ -449,6 +467,10 @@ async function claim(request, env, who, now) {
   const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
   if (held) return json({ ...held, interactive: (await picked(env, who)).includes(held.id) })
   if (who.paused === 1) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
+  if (await atWeeklyReserve(env, who, tools, now)) {
+    // A queue-empty response would end older helpers and trigger their idle destruction timer.
+    return json({ error: 'Vast work stopped to keep 10% of the weekly Codex allowance in reserve.', wait: 'weekly-reserve' }, 429)
+  }
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const availableModels = Array.isArray(body.models) ? configuredModels(who).filter(model => body.models.includes(model))
     : [who.use_model || 'sonnet', 'codex']
