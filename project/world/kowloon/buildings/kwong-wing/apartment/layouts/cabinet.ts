@@ -2,6 +2,7 @@ import { sewingCabinet } from './sewing/cabinet'
 import { markCondition } from '../../../../../../materials/condition'
 import { conditionFor } from '../../../../condition'
 import * as T from 'three'
+import { canvasMap } from '../../../../../../materials/canvas-map'
 import { glossy } from '../../../../../../materials/shop-reflection'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rod, wire } from '../../../../../../../engine/objects'
@@ -84,17 +85,80 @@ export function hardware(g: T.Object3D, name: string) {
   }
 }
 
-// A cloudy silvered pane. Use the same small reflection as other glossy fittings.
+// Estimated silver loss on the 1B mirror. A dark patch also loses its reflection.
+function silvering() {
+  let seed = 21
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const map = canvasMap(620, 520, c => {
+    c.fillStyle = '#ffffff'
+    c.fillRect(0, 0, 620, 520)
+    // A thin film left by overlapping wipes.
+    c.strokeStyle = 'rgba(114, 108, 88, .055)'
+    for (let i = 0; i < 65; i++) {
+      c.lineWidth = 1 + random() * 5
+      c.beginPath()
+      c.arc(180, 580, 240 + random() * 320, -1.95 + random() * .4, -.76 - random() * .4)
+      c.stroke()
+    }
+    // Moisture collects along the lower bead. Keep most pits in small clusters.
+    for (let edge = 0; edge < 4; edge++) {
+      const bottom = edge === 0
+      for (let i = 0; i < (bottom ? 95 : 32); i++) {
+        const along = random() * (edge < 2 ? 620 : 520)
+        const depth = random() ** 3 * (bottom ? 13 : 6)
+        for (let j = 0; j < 14; j++) {
+          const t = along + random() * 10 - 5, d = depth * random() + random() * 3
+          const x = edge < 2 ? t : edge === 2 ? d : 620 - d
+          const y = edge < 2 ? bottom ? 520 - d : d : t
+          c.fillStyle = random() < .32 ? '#423329' : '#ab896a88'
+          c.fillRect(x, y, .6 + random() * 2, .6 + random() * 1.6)
+        }
+      }
+    }
+  })
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  return glossy({ color: '#acbcb4', map, specularMap: map, shininess: 105 }, .7)
+}
+
+function frameScrew(g: T.Object3D, x: number, y: number, angle: number) {
+  // The two cheeks leave a real slot above the dark base of the head.
+  const base = new T.Mesh(new T.CylinderGeometry(.004, .0044, .001, 16), black)
+  base.rotation.x = Math.PI / 2
+  base.position.set(x, y, .04)
+  g.add(base)
+  const cheek = new T.Shape()
+  cheek.absarc(0, 0, .0039, .14, Math.PI - .14, false)
+  cheek.closePath()
+  for (const turn of [angle, angle + Math.PI]) {
+    const geo = new T.ExtrudeGeometry(cheek, { depth: .001, bevelEnabled: false, curveSegments: 4 })
+    const cap = new T.Mesh(geo, silver)
+    cap.rotation.z = turn
+    cap.position.set(x, y, .0406)
+    g.add(cap)
+  }
+}
+
+// The layout anchor is the finished partition face. Leave 1 mm behind the backboard.
 export function mirror(g: T.Object3D) {
   g.clear()
-  panel(g, [0, 1.15, .015], [.68, .58, .03], .009, finish('wood'))
-  const glass = glossy({ color: '#8c9c91', shininess: 92 }, .65)
-  panel(g, [0, 1.15, .034], [.623, .523, .008], .004, glass)
+  const y = 1.15, wood = finish('wood')
+  panel(g, [0, y, .011], [.676, .576, .02], .002, finish('dark'))
+  panel(g, [0, y, .0283], [.62, .52, .014], .003, silvering())
   for (const side of [-1, 1]) {
-    panel(g, [side * .315, 1.15, .034], [.008, .53, .008], .003, brass)
-    panel(g, [0, 1.15 + side * .264, .034], [.634, .008, .008], .003, brass)
-    for (const edge of [-1, 1]) rod(g, [side * .327, 1.15 + edge * .276, .028],
-      [side * .327, 1.15 + edge * .276, .032], .004, silver, 8)
+    // Long stiles, with the rails stopping short of their inner edges.
+    const stile = panel(g, [side * .329, y, .0303], [.022, .58, .018], .002, wood)
+    const rail = panel(g, [0, y + side * .279, .0303], [.635, .022, .018], .002, wood)
+    // Run the grain along each strip without squeezing the full scan across its width.
+    for (const strip of [stile, rail]) {
+      const uv = strip.geometry.attributes.uv
+      for (let i = 0; i < uv.count; i++) {
+        const u = uv.getX(i), v = uv.getY(i)
+        uv.setXY(i, strip === stile ? v : u, .5 + side * .21 + .04 * (strip === stile ? u : v))
+      }
+    }
+    panel(g, [side * .314, y, .0293], [.006, .533, .016], .002, brass)
+    panel(g, [0, y + side * .264, .0293], [.621, .006, .016], .002, brass)
+    for (const edge of [-1, 1]) frameScrew(g, side * .329, y + edge * .276, side * .73 + edge * .41)
   }
 }
 
