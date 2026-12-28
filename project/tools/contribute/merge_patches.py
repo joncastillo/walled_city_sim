@@ -262,15 +262,25 @@ def drop(key, item):
 def accept():
     """Tell the service about every merged patch that has reached main, with its commit."""
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
-    git('fetch', '-q', 'origin', 'main')
-    done = 0
+    code, message = git('fetch', '-q', 'origin', 'main')
+    if code:
+        sys.exit('Could not check origin/main before recording merged patches: ' + message)
+    done = closed = 0
     for key, item in record.items():
         if item['state'] == 'merged' and not git('merge-base', '--is-ancestor', item['commit'], 'origin/main')[0]:
-            owner.call('POST', 'merged', {'id': key, 'commit': item['commit']})
+            try:
+                owner.call('POST', 'merged', {'id': key, 'commit': item['commit']})
+            except SystemExit as problem:
+                if str(problem) != '404: {"error":"No patch with that ID waits to be merged"}':
+                    raise
+                closed += 1
+                continue
             item['state'], done = 'accepted', done + 1
             RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
     RECORD.write_text(json.dumps(record, indent=1), encoding='utf-8')
     print('contributor patches: %d on main and accepted' % done, flush=True)
+    if closed:
+        print('%d local records were already closed by the service.' % closed, flush=True)
 
 
 def blamed(names, commits):
