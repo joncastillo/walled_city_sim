@@ -16,6 +16,16 @@ const blob = (c: Ctx, r: () => number, x: number, y: number, rx: number, ry: num
   c.fill()
 }
 
+// Loose sand and pits in a surface: round grains of mixed size, so no square pixels show close up.
+const grains = (c: Ctx, r: () => number, width: number, height: number, count: number, colours: string[], size: number) => {
+  for (let i = 0; i < count; i++) {
+    c.fillStyle = colours[i % colours.length]
+    c.beginPath()
+    c.arc(r() * width, r() * height, .5 + r() ** 3 * size, 0, 6.3)
+    c.fill()
+  }
+}
+
 // Water run: a wandering trail that thins and fades as it dries, never a ruled bar.
 const trail = (c: Ctx, r: () => number, x: number, y: number, long: number, wide: number, rgb: string, strength: number) => {
   for (let d = 0; d < long; d += 5) {
@@ -132,10 +142,7 @@ export function sootedRender(seed: number) {
       damp.addColorStop(1, '#080907a0')
       c.fillStyle = damp
       c.fillRect(0, 780, 512, 244)
-      for (let i = 0; i < 9000; i++) {
-        c.fillStyle = i % 2 ? '#c8bca41c' : '#08060440'
-        c.fillRect(r() * 512, r() * 1024, 1 + r() * 3, 1 + r() * 3)
-      }
+      grains(c, r, 512, 1024, 9000, ['#c8bca41c', '#08060440'], 1.6)
     })
     sooty.set(seed, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .9 }))
   }
@@ -241,10 +248,7 @@ export function landingWall(width: number, height: number) {
     for (let i = 0; i < 70; i++) blob(c, r, r() * W, H * (.86 + r() * .14), 14 + r() * 50, 20 + r() ** 2 * 170, '#0e181640')
     for (let i = 0; i < 6; i++) crack(c, r, r() * W, r() * H * .7, 16 + Math.floor(r() * 36), r() * 3.14)
     for (let i = 0; i < 40; i++) trail(c, r, r() * W, r() ** 2 * H * .55, 60 + r() ** 2 * 560, 3 + r() ** 2 * 18, '16,26,28', .14 + r() * .24)
-    for (let i = 0; i < 7000; i++) {
-      c.fillStyle = i % 2 ? '#e0ece81c' : '#0a101030'
-      c.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3)
-    }
+    grains(c, r, W, H, 7000, ['#e0ece81c', '#0a101030'], 1.6)
     if (!lit) return
     c.globalCompositeOperation = 'multiply'
     const pool = c.createRadialGradient(W * .84, 0, 60, W * .7, H * .1, W * .95)
@@ -265,7 +269,21 @@ const RISE = .21, GOING = .18, STEPS = 7
 // The well: just clear of the blue wall, the right-hand wall and the back wall (all placed in redsign.ts).
 const WELL_LEFT = -2.222, WELL_RIGHT = -.696, WELL_BACK = -1.613
 const TOP = STEPS * RISE
-const steps = Array.from({ length: STEPS }, (_, i) => ({ top: (i + 1) * RISE, front: -.1 - i * GOING }))
+// Hand-set formwork: no two rises match and no edge runs quite square. `lift` is the error in height and `skew`
+// how far the edge runs out of square, per metre across. The top step keeps its height for the doorway sill, and
+// the lowest stays nearly square so it clears the cheek in front of it.
+const POUR: [lift: number, skew: number][] = [
+  [-.018, .003], [.019, -.024], [-.012, .019], [.016, .027], [-.022, -.012], [.011, -.026], [0, .016],
+]
+const steps = POUR.map(([lift, skew], i) => ({ top: (i + 1) * RISE + lift, front: -.1 - i * GOING, skew }))
+
+// Runs a step's front out of square. Its back follows the next step's edge, so neighbours never cross.
+function outOfSquare(geometry: T.BufferGeometry, front: number, back: number) {
+  const at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) + at.getX(i) * (at.getZ(i) > 0 ? front : back))
+  geometry.computeVertexNormals()
+  return geometry
+}
 
 // The whole flight shares one sheet, unrolled: across is x, and up the sheet is the distance climbed plus the
 // distance gone back, so it runs on unbroken from riser to tread.
@@ -291,7 +309,7 @@ function stairConcrete() {
     c.fillRect(0, 0, SHEET_W, SHEET_H)
     for (let i = 0; i < 440; i++) blob(c, r, r() * SHEET_W, r() * SHEET_H, 5 + r() * 34, 4 + r() * 20, i % 3 ? '#140e0838' : '#b8a88a1c')
     for (const i of steps.keys()) {
-      const s = i * (RISE + GOING), walk = -1.4 + (r() - .5) * .12, wide = WELL_RIGHT - WELL_LEFT
+      const s = i * (RISE + GOING) + steps[i].top - (i + 1) * RISE, walk = -1.4 + (r() - .5) * .12, wide = WELL_RIGHT - WELL_LEFT
       // The tread, paler where feet have polished it along the walked line and over the nosing.
       const worn = c.createLinearGradient(across(walk - .6), 0, across(walk + .6), 0)
       worn.addColorStop(0, '#8a786000')
@@ -314,15 +332,17 @@ function stairConcrete() {
         const inwards = r() ** 2 * .22, end = k % 2 ? WELL_LEFT + inwards : WELL_RIGHT - inwards
         blob(c, r, across(end), up(s + r() * (RISE + GOING)), 3 + r() * 14, 3 + r() * 14, '#100c0860')
       }
+      // A later repair in greyer cement at one end of the nosing, with a ragged joint round it.
+      if (i % 3 !== 0) {
+        const x = WELL_LEFT + (i % 2 ? .22 : wide - .3) + (r() - .5) * .14, size = .09 + r() * .1
+        for (const [grow, colour] of [[1.07, '#100c0838'], [1, '#77705e50']] as const) blob(c, random(880 + i), across(x), up(s + RISE - .01), size * grow * SHEET_W / SPAN, .055 * grow * SHEET_H / CLIMB, colour)
+      }
       // Slop run down the riser from the edge above.
       for (let k = 0; k < 8; k++) trail(c, r, across(WELL_LEFT + r() * wide), up(s + RISE - .03), 16 + r() * 70, 2 + r() * 8, '14,10,6', .25 + r() * .3)
     }
     // Old gum and oil trodden flat, then the aggregate showing through the worn skin.
     for (let i = 0; i < 80; i++) blob(c, r, r() * SHEET_W, r() * SHEET_H, 2 + r() * 5, 2 + r() * 5, '#0b090890')
-    for (let i = 0; i < 9000; i++) {
-      c.fillStyle = i % 3 === 0 ? '#d8ccb448' : i % 3 === 1 ? '#0c080460' : '#8a6a4a40'
-      c.fillRect(r() * SHEET_W, r() * SHEET_H, 1 + r() ** 3 * 4, 1 + r() ** 3 * 4)
-    }
+    grains(c, r, SHEET_W, SHEET_H, 9000, ['#d8ccb438', '#0c080460', '#8a6a4a40'], 2)
     for (let i = 0; i < 6; i++) crack(c, r, r() * SHEET_W, r() * SHEET_H, 8 + Math.floor(r() * 16), r() * 3.14)
     // The head of the flight is further from the lane and darker.
     const dusk = c.createLinearGradient(0, up(1.1), 0, up(CLIMB))
@@ -331,13 +351,15 @@ function stairConcrete() {
     c.fillStyle = dusk
     c.fillRect(0, 0, SHEET_W, up(1.1))
   }, false, PHONE_SIDE)
-  // Lamp light from the lane falls in a soft stripe up the whole flight, fading as it climbs.
+  // Lamp light from the lane falls in a soft stripe up the whole flight. The real lamp reaches only the lowest
+  // steps, so the painted share grows with the climb and hands over without an edge.
   return paintedLight(map, SHEET_W, SHEET_H, .78, c => {
     let n = 0
-    warmGlow(c, 417, 1100, r => {
+    warmGlow(c, 417, 1500, r => {
       // Evenly spaced up the climb, so the stripe neither clumps at the foot nor breaks off.
-      const s = (n++ + r()) / 1100 * CLIMB, off = (r() + r() + r() - 1.5) * .26
-      return [across(-1.16 + s * .03 + off), up(s), 12 + r() ** 2 * 28, (.04 + r() * .05) * Math.max(.2, 1 - .45 * s / CLIMB - .12 * Math.sin(s * 3.1))]
+      const s = (n++ + r()) / 1500 * CLIMB, off = (r() + r() + r() - 1.5) * .3
+      const carry = Math.min(2.6, .4 + s * 1.5) * Math.max(.35, 1 - Math.max(0, s - 1.9) * .6)
+      return [across(-1.16 + s * .03 + off), up(s), 14 + r() ** 2 * 40, (.03 + r() * .035) * carry]
     })
     // Soft shadows cross it where bars and flex get in the way.
     const r = random(419)
@@ -419,21 +441,23 @@ export function stairFlight(g: T.Object3D) {
     stairUV(geometry, mesh.position)
     mesh.rotation.z = tilt
   }
-  const grit = ['#1c1812', '#5a4c3c', '#2e261c', '#776650'].map(color => new T.MeshStandardMaterial({ color, roughness: .9, flatShading: true }))
+  const grit = ['#1c1812', '#40362a', '#2e261c', '#4e4232'].map(color => new T.MeshStandardMaterial({ color, roughness: .9, flatShading: true }))
   const pebble = new T.DodecahedronGeometry(1)
   const middle = (WELL_LEFT + WELL_RIGHT) / 2, width = WELL_RIGHT - WELL_LEFT
-  for (const [i, { top, front }] of steps.entries()) {
+  for (const [i, { top, front, skew }] of steps.entries()) {
+    const next = steps[i + 1]?.skew ?? 0
     // The top step is the small landing before the doorway, so it runs back to the wall.
     const last = i === STEPS - 1, back = last ? WELL_BACK : front - GOING + .002
     const q = random(3170 + i), half = last ? (front + .028 - back) / 2 : .1
-    solid([middle, (top - .03) / 2, (front + back) / 2], riser(width, top - .03, front - back, 3120 + i))
+    solid([middle, (top - .03) / 2, (front + back) / 2], outOfSquare(riser(width, top - .03, front - back, 3120 + i), skew, next))
     // Each pour settled a little differently.
-    solid([middle, top - .018 - q() * .004, front + .028 - half], nosing(width - .012, half, .1 + (q() - .5) * .2, 3150 + i), (q() - .5) * .008)
+    solid([middle, top - .018 - q() * .004, front + .028 - half], outOfSquare(nosing(width - .012, half, .1 + (q() - .5) * .2, 3150 + i), skew, next), (q() - .5) * .008)
     // Crumbs of mortar and dirt on the tread below, heaped towards the walls.
     for (let k = 0; k < 52; k++) {
       const s = random(i * 60 + k + 3100), t = s(), rise = .002 + s() ** 3 * .01, deep = .003 + s() * .007
       const at = middle + (k % 4 ? (t < .5 ? -1 : 1) * (.5 - (t % .5) ** 2 * 1.6) : t - .5) * (width - .1)
-      const stone = place(g, new T.Mesh(pebble.clone(), grit[k % 4]), at, top - RISE + rise + .001, front + deep + .004 + s() ** 2 * .02)
+      const floor = i ? steps[i - 1].top : 0
+      const stone = place(g, new T.Mesh(pebble.clone(), grit[k % 4]), at, floor + rise + .001, front + (at - middle) * skew + deep + .006 + s() ** 2 * .02)
       stone.scale.set(rise * (1.6 + s() * 2), rise, deep)
       stone.rotation.y = (s() - .5) * .12
     }
@@ -455,10 +479,27 @@ export function lampSpill(seed: number, strength: number) {
   return made
 }
 
+const DOOR = { sill: TOP + .006, head: 2.36, x0: -1.815, x1: -.885 }
+const BACK_FACE = -1.7
+
+// The upper back wall in one piece with the doorway cut through it, so the opening has the wall's own depth.
+export function headWall(g: T.Object3D, material: T.Material) {
+  const rect = (path: T.Path, x0: number, y0: number, x1: number, y1: number) => {
+    path.moveTo(x0, y0)
+    for (const [x, y] of [[x1, y0], [x1, y1], [x0, y1], [x0, y0]]) path.lineTo(x, y)
+    return path
+  }
+  const wall = rect(new T.Shape(), -2.23, 1.32, -.69, 2.68) as T.Shape
+  wall.holes.push(rect(new T.Path(), DOOR.x0, DOOR.sill, DOOR.x1, DOOR.head))
+  const geometry = new T.ExtrudeGeometry(wall, { depth: .08, bevelEnabled: false })
+  wallUV(geometry, [0, 0, BACK_FACE])
+  place(g, new T.Mesh(geometry, material), 0, 0, BACK_FACE)
+}
+
 // Where the flight goes on up: a doorway into an unlit landing, in a rough concrete frame standing on the back
 // wall above the top step. Inferred, so the stair does not end against a blank wall.
 export function stairHead(g: T.Object3D) {
-  const sill = TOP + .006, head = 2.36, x0 = -1.815, x1 = -.885, face = -1.618
+  const { sill, head, x0, x1 } = DOOR, face = -1.618
   // Black at the head, with a breath of light from below on the inner wall and damp on it, so the opening is
   // not a flat card.
   const dark = canvasMap(256, 512, c => {
@@ -473,7 +514,7 @@ export function stairHead(g: T.Object3D) {
     for (let i = 0; i < 90; i++) blob(c, r, r() * 256, 250 + r() * 262, 4 + r() * 24, 6 + r() * 40, i % 3 ? '#00000030' : '#4a3a2a0a')
     for (let i = 0; i < 9; i++) trail(c, r, r() * 256, 200 + r() * 150, 80 + r() * 220, 4 + r() * 12, '0,0,0', .5)
   })
-  place(g, new T.Mesh(new T.PlaneGeometry(x1 - x0, head - sill), new T.MeshBasicMaterial({ map: dark })), (x0 + x1) / 2, (sill + head) / 2, face + .001)
+  place(g, new T.Mesh(new T.PlaneGeometry(x1 - x0, head - sill), new T.MeshBasicMaterial({ map: dark })), (x0 + x1) / 2, (sill + head) / 2, BACK_FACE + .001)
   // Ceiling over the well: without it the lamp hangs in a black void. It stops short of the lane's pipes.
   wallBox(g, [(WELL_LEFT + WELL_RIGHT) / 2, 2.726, -.93], [WELL_RIGHT - WELL_LEFT + .004, .048, 1.54], lampSpill(9, 1.05))
   // A poured beam crosses under it.
