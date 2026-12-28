@@ -4,3 +4,7 @@ Saved/
 DerivedDataCache/
 .vs/
 *.sln
+
+# Local preview output from Tools/import_cast.py.
+/Content/People/Cast/
+/Content/People/CastStage.umap
