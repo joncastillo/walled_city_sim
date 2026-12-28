@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random } from '../../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { fbm, smooth } from '../../../../materials/lattice-noise'
 
 export type PatchKind = 'hollowblock' | 'oldhall' | 'stairplaster' | 'plaster' | 'lanefloor' | 'gate'
 
@@ -14,10 +15,11 @@ function ragged(r: () => number) {
   let points = Array.from({ length: corners }, (_, i) => {
     const a = (i + turn + (r() - .5) * .75) / corners * Math.PI * 2
     const full = Math.pow(Math.abs(Math.cos(a)) ** square + Math.abs(Math.sin(a)) ** square, -1 / square)
-    const reach = full * (i === bay ? .54 + r() * .1 : i === other ? .66 + r() * .1 : .8 + r() * .2)
+    // Render lets go unevenly: two deep bays, and no two corners holding out as far.
+    const reach = full * (i === bay ? .46 + r() * .12 : i === other ? .57 + r() * .12 : .73 + r() * .27)
     return new T.Vector2(Math.cos(a) * reach, Math.sin(a) * reach)
   })
-  for (const jump of [.15, .1, .06, .035]) points = points.flatMap((p, i) => {
+  for (const jump of [.22, .13, .07, .035]) points = points.flatMap((p, i) => {
     const q = points[(i + 1) % points.length], long = p.distanceTo(q)
     const mid = p.clone().lerp(q, .3 + r() * .4)
     mid.multiplyScalar(1 + (r() - .5) * jump * Math.min(1, long * 2.5) / (mid.length() || 1))
@@ -144,7 +146,8 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   sheet.computeVertexNormals()
   const top = sheet.toNonIndexed()
   const position = Array.from(top.attributes.position.array), normal = Array.from(top.attributes.normal.array)
-  const colour: number[] = new Array(position.length).fill(1)
+  // The bare cement render is a little darker and greyer than the limewash that covered it.
+  const colour = Array.from({ length: position.length }, (_, i) => [.8, .815, .825][i % 3])
 
   // The way each corner of the edge faces, out of the patch: eased over the teeth so the slope never folds.
   const facing = rim.map((_, i) => {
@@ -157,7 +160,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   const out = (i: number, far: number, z: number) => [rim[i].x + facing[i].x * far, rim[i].y + facing[i].y * far, z]
   const lip = rim.map(p => [p.x, p.y, level(p.x, p.y)])
   const skin = rim.map((_, i) => out(i, widths[i] * .25, proud * .55 + (r() - .5) * .0012))
-  const foot = rim.map((_, i) => out(i, widths[i] * (.7 + r() * .6), -.004))
+  const foot = rim.map((_, i) => out(i, widths[i] * (.9 + r() * .2), -.004))
   const grit = rim.map(() => .8 + r() * .4)
   const add = (points: number[], tones: number[], warm: number) => {
     position.push(...points)
@@ -214,7 +217,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
     run.forEach(i => taken.add(i))
     tongues.push(ring)
     torn.push(...inner)
-    const tone = 1.28 + r() * .16
+    const tone = 1.3 + r() * .2, cool = .9 + r() * .16
     // Its free edge stands a little off the render.
     const free = new Set(inner), high = (p: T.Vector2) => level(p.x, p.y) + .0007 + (free.has(p) ? .0004 : 0)
     const face: number[] = [], sides: number[] = [], tones: number[] = [], light: number[] = []
@@ -227,7 +230,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
     position.push(...face)
     for (let v = 0; v < face.length / 3; v++) {
       normal.push(0, 0, 1)
-      colour.push(tone, tone * .96, tone * .92)
+      colour.push(tone, tone * (.93 + cool * .08), tone * cool * 1.06)
     }
     for (let k = 0; k < inner.length - 1; k++) {
       const a = inner[k + 1], b = inner[k]
@@ -255,7 +258,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
       for (let v = 0; v < 9; v++) tones.push(tone)
       fracture(a, b, high(a), high(b), tone, size, sides, light)
     }
-    add(face, tones, .92)
+    add(face, tones, 1)
     add(sides, light, .9)
     return face
   }
@@ -288,7 +291,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
       const a = spin + k * 2.1 + (r() - .5) * .8, d = size * (.6 + r() * .6)
       return [x + Math.cos(a) * d, y + Math.sin(a) * d, z]
     })
-    const tone = .7 + r() * .75
+    const tone = .62 + r() * .48
     for (let k = 0; k < 3; k++) {
       const a = foot[k], b = foot[(k + 1) % 3]
       // The face of the stone turned up is pale, the one turned down dark.
@@ -364,6 +367,45 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   return mesh
 }
 
+// The unevenness of a hand-laid coat, lit from above: hollows and swells, the ridge each pass of the trowel
+// left along its edge, and coarse sand. 'pixel' is the size of one pixel in metres.
+function relief(seed: number, w: number, h: number, pixel: number) {
+  const r = random(seed + 9), rise = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = x * pixel, v = y * pixel
+    rise[y * w + x] = (fbm(u, v, 8, 8, seed, 3) - .5) * .009 + (fbm(u, v, 90, 90, seed + 3, 2) - .5) * .0014
+  }
+  // One hand laid them, so the passes lean much the same way, nearer level than upright.
+  const hand = (r() - .5) * 1.2
+  for (let k = Math.round(w * h * pixel * pixel * 22) + 2; k > 0; k--) {
+    const cx = r() * w, cy = r() * h, lean = hand + (r() - .5) * .6
+    const long = (.05 + r() * .09) / pixel, broad = (.018 + r() * .025) / pixel, lift = .0007 + r() * .0009
+    const cos = Math.cos(lean), sin = Math.sin(lean), reach = Math.ceil(long + broad)
+    for (let y = Math.max(0, Math.floor(cy - reach)); y < Math.min(h, cy + reach); y++)
+      for (let x = Math.max(0, Math.floor(cx - reach)); x < Math.min(w, cx + reach); x++) {
+        const along = ((x - cx) * cos + (y - cy) * sin) / long, across = (-(x - cx) * sin + (y - cy) * cos) / broad
+        if (Math.abs(along) >= 1 || across <= -1 || across >= 1.25) continue
+        // Rises gently to the trailing edge, then rolls off over a centimetre or two. The ends fade out.
+        const ragged = across + (fbm(x * pixel, y * pixel, 45, 45, seed + 7, 2) - .5) * .25
+        rise[y * w + x] += lift * smooth(-1, .55, ragged) * (1 - smooth(.55, 1.25, ragged)) * (1 - along * along)
+      }
+  }
+  const surface = document.createElement('canvas')
+  surface.width = w
+  surface.height = h
+  const c = surface.getContext('2d')!, picture = c.createImageData(w, h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const at = y * w + x
+    // Positive where the face turns up to the light: the height falls towards the top of the picture's row.
+    const slope = (rise[at + (y < h - 1 ? w : 0)] - rise[at - (y ? w : 0)]) / (pixel * 2)
+    const side = (rise[at + (x < w - 1 ? 1 : 0)] - rise[at - (x ? 1 : 0)]) / (pixel * 2)
+    const light = Math.max(-1, Math.min(1, slope * 2.2 + side * .7))
+    picture.data.set(light > 0 ? [242, 234, 214, light * 105] : [24, 18, 11, -light * 150], at * 4)
+  }
+  c.putImageData(picture, 0, 0)
+  return surface
+}
+
 // What years do to a skin: soot, paint flaked to a grey undercoat, pits, and damp climbing from the floor.
 // 'tide' is where the damp stops, from 0 at the top of the skin to 1 at its foot; past 1 the skin is clear of it.
 function weathered(seed: number, tide: number, width: number, height: number) {
@@ -383,22 +425,8 @@ function weathered(seed: number, tide: number, width: number, height: number) {
       for (let k = 0; k < 9; k++) blot(x + (r() - .5) * size * 1.4, y + (r() - .5) * size * 2.2, size * (.16 + r() * r() * .6), tone)
     }
     for (let i = 0; i < 34; i++) cloud(r() * w, r() * h, 14 + r() * 62, i % 3 ? '74,56,32,.17' : '226,214,188,.11')
-    // The trowel's sweeps: each leaves a faint low ridge, lit above and shaded below. One hand laid them, so
-    // they lean much the same way.
-    c.lineCap = 'round'
-    const hand = r() * Math.PI
-    for (let i = 0; i < 9 * much; i++) {
-      const x = r() * w, y = r() * h, lean = hand + (r() - .5) * .7, long = 24 + r() * 80, bow = (r() - .5) * 22
-      for (const [dy, colour] of [[0, 'rgba(236,226,204,.08)'], [2.5, 'rgba(34,26,16,.11)']] as const) {
-        c.strokeStyle = colour
-        c.lineWidth = 1.5 + r() * 3
-        c.beginPath()
-        c.moveTo(x, y + dy)
-        c.quadraticCurveTo(x + Math.cos(lean) * long / 2 - Math.sin(lean) * bow, y + Math.sin(lean) * long / 2 + Math.cos(lean) * bow + dy,
-          x + Math.cos(lean) * long, y + Math.sin(lean) * long + dy)
-        c.stroke()
-      }
-    }
+    // Worked at half size to keep loading short, and smoothed up to the skin's.
+    c.drawImage(relief(seed, w >> 1, h >> 1, width / (w >> 1)), 0, 0, w, h)
     // Sand in the render.
     for (let i = 0; i < 5200 * much; i++) {
       c.fillStyle = i % 5 < 3 ? 'rgba(34,26,16,' + (.12 + r() * .3) + ')' : 'rgba(240,232,212,' + (.1 + r() * .24) + ')'
