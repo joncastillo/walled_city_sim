@@ -5,7 +5,7 @@ import { dropKept, keepOnly, keptFile } from '../kept-files'
 import { emptyShapes } from '../let-go'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
-import { routeCoverage, type Facing } from './route-coverage'
+import { followsRoute, routeCoverage, type Facing } from './route-coverage'
 import { structureIndex } from './structure'
 import { simpleStreet } from './simple'
 import { forget, isWorn, pictureCost, unpack } from './unpack'
@@ -159,7 +159,7 @@ export async function readyWorld(tier: Tier = 'low') {
   const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
   const reach = Number(params.get('reach')) || Infinity, inView: ((at: Spot) => number)[] = []
-  let coverage: Float32Array | undefined
+  let coverage: Float32Array | undefined, firstView: Facing | undefined
   const areas = pieces.map(({ file, mb, seen, box }, i): ReadyArea => {
     const from: number[] = []
     for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) from.push(3 * (seen[k] + n))
@@ -171,7 +171,8 @@ export async function readyWorld(tier: Tier = 'low') {
       behind: at => behind(box, at), small: at => looksSmall(box, at),
       ...(tier !== 'low' && {
         bounds: new T.Box3(new T.Vector3().fromArray(box), new T.Vector3().fromArray(box, 3)),
-        priority: (at: Spot) => coverage && coverage[i] > 1 ? -Math.sqrt(coverage[i]) :
+        priority: (at: Spot) => coverage && coverage[i] > 1 && firstView && followsRoute(firstView, at) && !behind(box, at) ?
+          -Math.sqrt(coverage[i]) :
           at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at),
       }),
       ...(structure && { essential: (at: Spot) => structure(at).has(i) }),
@@ -193,9 +194,11 @@ export async function readyWorld(tier: Tier = 'low') {
   const roughReach = tier !== 'low' && boxes !== 'on' ? 6 : near
   return {
     areas, notes, files,
-    // Use this ranking only during preload. Once moving, follow the actual camera.
+    // Preserve the opening view when making room for the first background requests.
     firstViews(views: Facing[]) {
-      if (roughFile && pictures.full) coverage = routeCoverage(roughFile, pieces, views)
+      if (!roughFile || !pictures.full) return
+      firstView = views[0]
+      coverage = routeCoverage(roughFile, pieces, views)
     },
     structure: (at: Spot, entry = false) => structure?.(at, entry),
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
@@ -207,7 +210,7 @@ export async function readyWorld(tier: Tier = 'low') {
     // What the game looks for by name before play begins.
     first: async () => [await piece(lamps, pictures), await piece(kept, pictures), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
     // Once the first street is ready, let later pieces appear while the full pictures arrive.
-    startStreaming() { pictures.full = false; coverage = undefined },
+    startStreaming() { pictures.full = false },
     // Downloads some while another is put together: 220 pieces fetched one after another took an iPhone 82 s.
     // Those that are no longer likely are forgotten, so only a few wait in memory.
     comeSoon(soon: ReadyArea[]) {

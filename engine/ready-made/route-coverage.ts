@@ -75,3 +75,13 @@ export function firstSteps(start: Facing, open: (x: number, z: number, radius: n
   }
   return views
 }
+
+// A background request can otherwise undo the preload before the first step.
+// Keep its order only while looking down this stretch, on the same floor.
+export function followsRoute(start: Facing, at: Spot) {
+  const dx = at.x - start.x, dz = at.z - start.z
+  const along = dx * start.faceX + dz * start.faceZ
+  return along >= -1 && along <= 6.5 && Math.abs(dx * start.faceZ - dz * start.faceX) <= 1.5 &&
+    Math.abs((at.y ?? 0) - (start.y ?? 0)) < 1.5 && Math.abs(at.faceY ?? 0) < .55 &&
+    start.faceX * (at.faceX ?? 0) + start.faceZ * (at.faceZ ?? 0) > .7
+}

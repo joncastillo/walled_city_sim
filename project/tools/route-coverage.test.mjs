@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { firstSteps, routeCoverage } from '../../engine/ready-made/route-coverage.ts'
+import { followsRoute, firstSteps, routeCoverage } from '../../engine/ready-made/route-coverage.ts'
 
 const start = { x: 0, y: 0, z: 0, faceX: 0, faceZ: -1 }
 const walk = (open, height = () => 0) => firstSteps(start, open, height)
@@ -48,4 +48,15 @@ test('short samples stop at a door or drop and follow changes in ground level', 
   assert.equal(views[1].y, 1)
   assert.equal(views.length, 2)
   assert.equal(walk(() => true, () => -2).length, 1)
+})
+
+test('the starting order lasts through a short walk, and releases on a turn or a change of floor', () => {
+  const here = change => followsRoute(start, { ...start, ...change })
+  assert.equal(here({ z: -5.8, x: -.35 }), true)
+  assert.equal(here({ z: -8 }), false)
+  assert.equal(here({ z: 2 }), false)
+  assert.equal(here({ x: 3.5 }), false)
+  assert.equal(here({ faceX: 1, faceZ: 0 }), false)
+  assert.equal(here({ faceY: .7 }), false)
+  assert.equal(here({ y: 3 }), false)
 })
