@@ -1,13 +1,16 @@
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../../../engine/objects'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { box, random, rod } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { crack, spall } from '../../../../components/architecture/wall-decay'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
-import { bare, broken, mortar } from '../../../../components/architecture/wall-decay/finishes'
+import { bare, broken, dark, mortar } from '../../../../components/architecture/wall-decay/finishes'
 import { tier } from '../../../../../engine/quality'
 import { laneHeight } from './grade'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { services } from './pier-cables'
+import { noise, peel, split } from './pier-damage'
 
 // A point of one level of a casting: where it lies, what the face from it to the next point is made of, and how
 // much dirt has dulled it there.
@@ -57,14 +60,6 @@ function loft(levels: number[], ring: (y: number) => Point[], skins: number, top
   })
 }
 
-// Smooth noise along a length, 0 to 1: broken edges and dirt are uneven at the size of their stones, not rippled.
-function noise(seed: number) {
-  const r = random(seed), lumps = Array.from({ length: 97 }, r)
-  return (v: number) => {
-    const i = Math.floor(v), at = ((i % 97) + 97) % 97
-    return T.MathUtils.lerp(lumps[at], lumps[(at + 1) % 97], v - i)
-  }
-}
 const step = T.MathUtils.smoothstep
 
 // Where carts and shoulders have knocked pieces off the pier's four arrises: how far each is cut back on the face
@@ -124,8 +119,11 @@ function shaftRing(seed: number, d: number, way: number, hollows: Hollow[], keep
     const flank = (side: 1 | -1) => {
       const { low, long, mid, wide, deep } = hollows[side > 0 ? 0 : 1]
       const t = (y - low) / long, open = t > 0 && t < 1 ? Math.min(1, Math.sin(Math.PI * t) * 1.9) : 0
-      const left = Math.max(-.054, mid - wide * open * (.55 + .3 * edge(y * 31 + side * 5) + .3 * edge(y * 90 + side)))
-      const right = Math.min(.054, mid + wide * open * (.55 + .3 * edge(y * 37 + side * 23) + .3 * edge(y * 79 - side)))
+      // The two edges break on their own, in bites of two sizes, and the whole hole wanders as it climbs.
+      const drift = mid + (edge(y * 8 + side * 11) - .5) * .022 * open
+      const reach = (slow: number, fine: number) => wide * open * (.2 + 1.05 * edge(slow) + .4 * edge(fine))
+      const left = Math.max(-.054, drift - reach(y * 19 + side * 5, y * 90 + side))
+      const right = Math.min(.054, drift + reach(y * 23 + side * 23, y * 79 - side))
       const sink = deep * Math.min(1, open * 1.7), inset = Math.min(.007, (right - left) / 4)
       // Rust washes down the concrete under the hole.
       const wash = y < low + .03 ? (1 - step(low - y, 0, .4)) * (.35 + .65 * streak(y * 7 + side * 3)) : 0
@@ -135,7 +133,13 @@ function shaftRing(seed: number, d: number, way: number, hollows: Hollow[], keep
         const inner = i > 0 && i < 4, depth = inner ? sink * (.82 + .3 * edge(y * 53 + i * 7 + side)) : 0
         return point(x, side * (half - Math.min(depth, deepest)), skin[i], inner ? open : 0, i ? wash : wash * .4)
       })
-      return side > 0 ? points : points.reverse()
+      // Sound columns either side of the widest break, so that dirt can differ across the face.
+      points.unshift(point(-.055, side * half))
+      points.push(point(.055, side * half))
+      if (side > 0) return points
+      // A point names the finish of the face that follows it: going the other way round, that of the next point.
+      points.reverse()
+      return points.map((p, i) => ({ ...p, skin: points[i + 1]?.skin ?? p.skin }))
     }
     // An arris: the point on the face before it, the broken middle and the point on the face after it.
     const corner = (i: number, x: number, z: number) => {
@@ -160,40 +164,11 @@ function shaftRing(seed: number, d: number, way: number, hollows: Hollow[], keep
 
 let coat: T.Material | undefined
 
-// Iron strap bolted round three sides of the pier, behind the drain, bellied out over the cables on one flank.
-// The cables drop from a sleeve under the cap into a terminal box.
-function services(g: T.Group, x: number, z: number, d: number, way: number, seed: number) {
-  const r = random(seed + 40), iron = aged('#4a2e1e'), tin = aged('#55564c'), y = 2.25, thick = .0024
-  const add = <O extends T.Object3D>(o: O) => tag(o, 'lane-wall-pier')
-  // a: from the pier's middle toward the lane. b: from its middle toward the cable flank.
-  const at = (a: number, up: number, b: number): [number, number, number] => [x + d * a, up, z + way * b]
-  const path: [number, number][] = [[-.074, -.0932], [.0832, -.0932], [.0832, .0932], [.058, .0932], [.046, .118], [-.046, .118], [-.058, .0932], [-.074, .0932]]
-  const outer: [number, number][] = [[-.074, -.0932 - thick], [.0832 + thick, -.0932 - thick], [.0832 + thick, .0932 + thick],
-    [.0595, .0932 + thick], [.0475, .118 + thick], [-.0475, .118 + thick], [-.0595, .0932 + thick], [-.074, .0932 + thick]]
-  const shape = new T.Shape([...path, ...outer.reverse()].map(([a, b]) => new T.Vector2(d * a, -way * b)))
-  const strap = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .04, bevelEnabled: false }).rotateX(-Math.PI / 2), iron)
-  strap.position.set(x, y - .02, z)
-  g.add(add(strap))
-  for (const b of [-1, 1]) {
-    add(rod(g, at(-.064, y, b * .0956), at(-.064, y, b * .0975), .012, iron, 12))
-    add(rod(g, at(-.064, y, b * .0975), at(-.064, y, b * .104), .0075, tin, 6))
-  }
-  for (const [a, color] of [[-.028, '#171614'], [0, '#3a3a36'], [.026, '#171614']] as const) {
-    const sag = (r() - .5) * .012
-    add(wire(g, [at(a, 3.115, .1095), at(a + sag, 2.75, .1095 + r() * .006), at(a, y + .04, .1095), at(a, y - .03, .1095),
-      at(a - sag, 2.1, .109 + r() * .006), at(a * .8, 1.955, .108)], .0065, color))
-  }
-  add(box(g, at(0, 3.114, .1165), [.09, .046, .027], iron))
-  add(box(g, at(0, 1.9, .1075), [.105, .14, .033], tin))
-  add(box(g, at(0, 1.9, .126), [.092, .126, .004], tin))
-  for (const up of [1.85, 1.95]) add(rod(g, at(0, up, .128), at(0, up, .131), .006, iron, 8))
-}
-
 // A concrete pier: cast footing and cap block, knocked arrises, and cover blown off the steel where the drain
 // beside it leaks, all cut into the casting itself. Damage and dirt are invented.
 export function pierWear(g: T.Group, pier: T.Mesh, side: number, z: number) {
   const x = pier.position.x, seed = Math.round(Math.abs(z * 37 + side * 11)), d = -side
-  const r = random(seed), concrete = mortar('#8f897d'), rust = aged('#5e3522')
+  const r = random(seed), concrete = mortar('#8f897d'), rust = aged('#73422a')
   const ground = laneHeight(x, z), way = z === -4.38 ? -1 : 1
   // The drain stands before the lane face, so the damage is on the flanks seen walking past.
   const hollows: Hollow[] = [1, -1].map(() => ({
@@ -219,15 +194,47 @@ export function pierWear(g: T.Group, pier: T.Mesh, side: number, z: number) {
   piece(scars, broken('#aaa293'), pier.position.y)
   piece(core, bare('#a39a8c'), pier.position.y)
   // Rusted bars lie inside the hollows, behind the line of the face, with their links across them.
-  hollows.forEach(({ low, long, mid, wide }, i) => {
+  const stone = broken('#857b6b'), lay = (geometry: T.BufferGeometry, finish: T.Material) => {
+    const mesh = new T.Mesh(geometry, finish)
+    mesh.position.set(x, 0, z)
+    g.add(tag(mesh, 'lane-wall-pier'))
+  }
+  hollows.forEach(({ low, long, mid, wide, deep }, i) => {
     const flank = i ? -1 : 1, at = (out: number) => z + flank * (.09 - out)
     const bar = (from: [number, number, number], to: [number, number, number], radius: number) =>
       tag(rod(g, from, to, radius, rust, 8), 'lane-wall-pier')
     for (const s of [-.017, .017])
       bar([x + mid + s, low + .045, at(.0165)], [x + mid + s + (r() - .5) * .006, low + long - .045, at(.0165)], .0052)
-    for (let y = low + .09; y < low + long - .07; y += .1)
-      bar([x + mid - wide * .72, y, at(.0112)], [x + mid + wide * .72, y + (r() - .5) * .016, at(.0112)], .003)
+    // Links were tied by hand: unevenly spaced and hardly any of them level.
+    for (let y = low + .08 + r() * .03; y < low + long - .08; y += .085 + r() * .06)
+      bar([x + mid - wide * .72, y, at(.0112)], [x + mid + wide * .72, y + (r() - .5) * .034, at(.0112)], .0028)
+    // Scale swelling off the steel, and stones of the mix standing out of the broken floor.
+    const scales: T.BufferGeometry[] = [], stones: T.BufferGeometry[] = [], bits = tier === 'low' ? 12 : 26
+    for (let n = 0; n < bits; n++) {
+      const scale = n < bits * .4, size = scale ? .0028 + r() * .0028 : .003 + r() * .005
+      const geometry = new T.DodecahedronGeometry(size).scale(1, scale ? 1.8 : .8, .6)
+      const count = geometry.attributes.position.count, shade = .7 + r() * .5
+      geometry.setAttribute('color', new T.Float32BufferAttribute(new Array(count * 3).fill(shade), 3))
+      geometry.rotateZ(r() * 3)
+      geometry.translate(mid + (scale ? (n % 2 ? .017 : -.017) : (r() - .5) * wide * .8),
+        low + long * (.2 + r() * .6), flank * (.09 - (scale ? .0165 : deep * .92)))
+      ;(scale ? scales : stones).push(geometry)
+    }
+    lay(mergeGeometries(scales), rust)
+    lay(mergeGeometries(stones), stone)
+    lay(split(seed + 60 + i, flank, mid + .017, low + long - .012, low + long + .12 + r() * .12), dark())
+    lay(split(seed + 62 + i, flank, mid - .017, low + .012, Math.max(ground + .18, low - .08 - r() * .1)), dark())
   })
+  // Old paint lifting higher up on the flank without cables, clear of the strap and the hollows.
+  for (const flank of [-way]) {
+    const spots = [[2.02, .045, .07], [2.55, .05, .12], [2.85, .04, .085]]
+    for (const [n, [y, wide, tall]] of spots.entries()) {
+      const narrow = wide * (.6 + r() * .4), off = (r() - .5) * 2 * (.053 - narrow)
+      const [bared, curl] = peel(seed + 70 + n * 3 + flank, flank, off, y + (r() - .5) * .05, narrow, tall * (.6 + r() * .4))
+      lay(bared, coat)
+      lay(curl, coat)
+    }
+  }
   // The footing: a cement haunch, weathered to a slope on top, chipped and black with damp. It stops inside the
   // lane face, where the drain stands, and just short of the wall behind.
   const block = (ys: number[], half: number, edge: number[], shade: (i: number) => number) => {
