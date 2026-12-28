@@ -63,6 +63,10 @@ async function start(request, env, now, user, status = 200) {
   return json({ name: user.username }, status, { 'set-cookie': cookie(request, 'kowloon_session', token, SESSION_DAYS * 86400) })
 }
 
+export function isSiteAdmin(env, accountId) {
+  return Boolean(accountId && String(accountId) === env.KOWLOON_ADMIN_USER_ID)
+}
+
 // The person a request's session cookie belongs to, or null.
 export async function signedIn(request, env, at) {
   const token = env.ACCOUNTS && read(request, 'kowloon_session')

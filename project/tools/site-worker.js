@@ -1,4 +1,5 @@
 import { websiteContributor } from './contribute/api.js'
+import { adminPage } from './site-admin.js'
 
 async function videoResponse(request, response, assets) {
   if (response.status !== 200 || !response.body) return response
@@ -79,6 +80,7 @@ async function unrealScene(request, env, path) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    if (url.pathname === '/admin' || url.pathname === '/admin/') return adminPage(request, env)
     if (url.pathname.startsWith(scenePrefix)) return unrealScene(request, env, url.pathname.slice(scenePrefix.length))
     const contributor = await websiteContributor(request, env)
     if (contributor) return contributor

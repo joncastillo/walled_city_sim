@@ -35,6 +35,12 @@ for (const [label, short, href, path] of links) {
   link.append(make('b', 'site-header-long-label', label), navigationIcon(path), make('span', 'site-header-short-label', short))
   nav.append(link)
 }
+const admin = Object.assign(make('a', 'plate plate-small header-sign'), {
+  href: '/admin', title: 'Admin', ariaLabel: 'Admin', hidden: true,
+})
+admin.append(make('b', 'site-header-long-label', 'Admin'), navigationIcon('M4 5h16v14H4zM7 9h10m-10 5h6'),
+  make('span', 'site-header-short-label', 'Admin'))
+nav.append(admin)
 actions.setAttribute('data-header-news', '')
 
 const centre = make('div', 'site-header-helper')
@@ -109,6 +115,7 @@ new ResizeObserver(fitButtons).observe(bar)
 new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, attributeFilter: ['hidden', 'aria-expanded'] })
 
 export function showHeaderAccount(person) {
+  admin.hidden = person?.admin !== true
   home.hidden = Boolean(person)
   balance.hidden = !person
   logout.hidden = !person

@@ -3,7 +3,7 @@
 import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
-import { accounts, signedIn } from './accounts.js'
+import { isSiteAdmin, accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
 import { objectEvidence } from './evidence.js'
 
@@ -1575,7 +1575,9 @@ function give(env) {
 }
 
 const websiteRoutes = new Map([
-  ['GET /api/contribute/me', async (_request, env, who, now) => json(await account(env, who, now))],
+  ['GET /api/contribute/me', async (request, env, who, now) => json({
+    ...await account(env, who, now), admin: !bearer(request) && isSiteAdmin(env, who.user_id),
+  })],
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],
   ['POST /api/contribute/cancel', cancelTask],
