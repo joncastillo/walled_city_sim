@@ -89,7 +89,8 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
-  if (slot === 'Head') { copy.color.set(name === 'mei' ? '#b9b095' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
+  if (slot === 'Head') { copy.color.set(name === 'mei' ? '#d4cbb7' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
+  if (slot === 'Head' && name === 'mei') copy.normalScale.setScalar(.48)
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
   // Uncle Keung's hands are seen close by candle light: keep them the tone of his face.
   if (slot === 'Limbs' && name === 'keeper') { copy.color.set('#c6b2a6'); copy.specularIntensity = .2 }
@@ -154,7 +155,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
       look.specularIntensity = cloth ? .12 : .21
-      if (!cloth) look.color.set('#a19781')
+      if (!cloth) look.color.set('#b6ad9c')
       else look.roughness = .86
     }
     // Stationary characters retain their soft reflected fill.
@@ -194,7 +195,9 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     const lit = mesh.material as T.MeshPhysicalMaterial, unpainted = lit.map
     const blink = part.morphTargetDictionary?.blink
     const skinned = mesh.material as T.MeshPhysicalMaterial
-    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink, part !== shared)
+    if (blink !== undefined && skinned.map && part.geometry.index) {
+      skinned.map = closableLids(skinned.map, part.geometry, blink, part !== shared || name === 'mei')
+    }
     if (part !== shared && lit.emissiveMap === unpainted) lit.emissiveMap = lit.map
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
@@ -206,8 +209,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
   }
-  // A slightly narrower head and jaw for Mei; hair and ears are children of the head bone and follow.
-  if (name === 'mei') bones.head.scale.set(.955, 1, .975)
+  // Shorten the crown and chin together so the hair, ears and moving lids stay aligned.
+  if (name === 'mei') bones.head.scale.set(.963, .946, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
   // Worn over the figure's own top, which comes off once the jacket has been fitted to it.
