@@ -82,5 +82,6 @@ for S3 multipart upload with an R2-enabled Cloudflare token. The website Worker 
 `https://kowloon.joncastillo.dev/unreal-scene/`.
 
 The homepage links to GitHub release `unreal-preview`. Upload
-`Kowloon-Windows-x64.zip` and `Kowloon-Linux-x64.tar.gz` there before deploying
-the homepage. Verify that both packages fetch the public manifest.
+`Kowloon-Windows-x64.zip` and `Kowloon-Linux-x64.tar.gz` there as each package
+becomes available. Verify that a package fetches the public manifest before
+linking it from the homepage.
