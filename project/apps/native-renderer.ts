@@ -6,7 +6,7 @@ import { nativeClouds } from './native-clouds'
 import { isWetPatch, nativeWetPatch } from './native-wet-patch'
 import { prepareWaterFilms } from './native-water-film'
 import { isPatched, untranslated, wearPatch } from '../../engine/gpu-shaders'
-import { preloadDraws } from '../../engine/preload-draws'
+import { preloadDraws, preloadPictures } from '../../engine/preload-draws'
 import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
 
@@ -62,13 +62,15 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       if (object instanceof Mesh || object instanceof Line || object instanceof Points) alignVertices(object.geometry)
     })
     const hidden: Material[] = []
-    for (const material of sceneMaterials(scene)) {
+    const materials = sceneMaterials(scene)
+    for (const material of materials) {
       if (supported(material) || !material.visible) continue
       hidden.push(material)
       material.visible = false
     }
     try {
       if (progress) {
+        await preloadPictures(materials, picture => gpu.initTexture(picture))
         await preloadDraws(scene, camera, async () => {
           await gpu.compileAsync(scene, camera)
           gpu.render(scene, camera)

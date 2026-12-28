@@ -1,5 +1,27 @@
-import { Frustum, Line, Matrix4, Mesh, Points, Sphere, Vector3 } from 'three'
-import type { Camera, Scene } from 'three'
+import { Frustum, Line, Matrix4, Mesh, Points, Sphere, Texture, Vector3 } from 'three'
+import type { Camera, Material, Scene } from 'three'
+import { drawingGroup } from './entities.ts'
+
+// A fast turn can expose thousands of new surfaces. Pay for the image copies
+// once during preload, without retaining a shader program for every hidden mesh.
+export async function preloadPictures(materials: Iterable<Material>, send: (picture: Texture) => void) {
+  const seen = new Set<Texture>()
+  let from = performance.now()
+  for (const material of materials) {
+    if (!material.visible) continue
+    for (const value of Object.values(material)) {
+      if (!(value instanceof Texture) || seen.has(value) || !value.version ||
+          value.isRenderTargetTexture || 'isDepthTexture' in value || 'isVideoTexture' in value ||
+          !(value.image as { width?: number } | null)?.width) continue
+      seen.add(value)
+      send(value)
+      if (performance.now() - from >= 24) {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        from = performance.now()
+      }
+    }
+  }
+}
 
 // A normal first draw leaves the other side of the street for the first turn.
 // Prepare that view plus nearby turns along the walk. Warming entire buildings
@@ -15,7 +37,8 @@ export async function preloadDraws(scene: Scene, camera: Camera,
   const nearby = route?.map(({ x, y, z }) => new Sphere(new Vector3(x, (y ?? 0) + 1.45, z), 2.8))
   const bound = new Sphere()
   function needed(object: Mesh | Line | Points) {
-    if (!nearby || !object.frustumCulled || view.intersectsObject(object)) return true
+    // Actors draw as a unit during play. Warm the whole cast, including props.
+    if (!nearby || !object.frustumCulled || view.intersectsObject(object) || drawingGroup(object) === 'together') return true
     // intersectsObject has calculated the sphere, including copies or a posed body.
     const bounds = 'boundingSphere' in object ? object.boundingSphere : object.geometry.boundingSphere
     if (!(bounds instanceof Sphere)) return true

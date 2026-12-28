@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BoxGeometry, Group, InstancedMesh, Line, Matrix4, Mesh, PerspectiveCamera, PointLight, Points, Scene } from 'three'
-import { preloadDraws } from '../../engine/preload-draws.ts'
+import { BoxGeometry, Group, InstancedMesh, Line, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Points,
+  Scene, Texture, WebGLRenderTarget } from 'three'
+import { preloadDraws, preloadPictures } from '../../engine/preload-draws.ts'
 
 test('preload submits every visible resident once, including those behind the camera, in batches', async () => {
   const scene = new Scene(), camera = new PerspectiveCamera(), lamp = new PointLight()
@@ -68,4 +69,37 @@ test('the first view and turns along the walk warm up without preparing distant,
   assert.equal(room.layers.mask, 1)
   assert.equal(upper.frustumCulled, true)
   assert.equal(sky.frustumCulled, false)
+})
+
+test('preload sends each decoded map once while leaving render targets and pending images alone', async () => {
+  const map = new Texture({ width: 10 }), unseen = new Texture({ width: 10 }), pending = new Texture()
+  const target = new WebGLRenderTarget(2, 2)
+  map.needsUpdate = unseen.needsUpdate = pending.needsUpdate = target.texture.needsUpdate = true
+  const materials = [
+    new MeshStandardMaterial({ map, emissiveMap: map, bumpMap: pending }),
+    new MeshStandardMaterial({ normalMap: map, map: target.texture }),
+    new MeshStandardMaterial({ map: unseen, visible: false }),
+  ]
+  const sent = []
+  await preloadPictures(materials, picture => sent.push(picture))
+  assert.deepEqual(sent, [map])
+  target.dispose()
+})
+
+test('a crew outside the first view cannot incur a full synchronous first draw on turning', async () => {
+  const scene = new Scene(), camera = new PerspectiveCamera()
+  scene.userData.preloadRoute = [{ x: 0, z: 0 }]
+  const crew = new Group(), mesh = new Mesh(new BoxGeometry()), prop = new Mesh(mesh.geometry)
+  crew.userData.drawTogether = true
+  crew.position.z = prop.position.z = 7
+  crew.add(mesh)
+  scene.add(crew, prop)
+  let count = 0
+  await preloadDraws(scene, camera, async () => {
+    assert.ok(camera.layers.test(mesh.layers))
+    assert.ok(!camera.layers.test(prop.layers))
+    count++
+  }, () => {})
+  assert.equal(count, 1)
+  assert.equal(prop.layers.mask, 1)
 })
