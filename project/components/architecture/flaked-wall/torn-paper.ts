@@ -6,13 +6,15 @@ import { random } from '../../../../engine/objects'
 // a pale fibrous edge and a thin shadow, laid over whatever is already there, so the layers have real depth.
 // Positions are metres on a wall facing +z.
 
-// Eight stocks side by side in one sheet of pictures: paper colour, ink.
-const stocks = [['#c4b794', '#2b251d'], ['#a9a699', '#2e2d29'], ['#a5634f', '#2a1410'], ['#b0934e', '#2a2115'],
-  ['#c9c5b6', '#3a3732'], ['#b98f7c', '#4a1c14'], ['#776b55', '#251f17'], ['#8d9480', '#20251d']] as const
+// Twelve stocks, four to a row in one sheet of pictures: paper colour, ink. The last row is bare backing, what is
+// left where the printed face has ripped off and only the pasted underside stays on the wall.
+const stocks = [['#c4b794', '#2b251d'], ['#a9a699', '#2e2d29'], ['#9d6c59', '#2a1410'], ['#a8925e', '#2a2115'],
+  ['#c9c5b6', '#3a3732'], ['#ac917f', '#4a1c14'], ['#776b55', '#251f17'], ['#8d9480', '#20251d'],
+  ['#bfb7a2', ''], ['#a89d86', ''], ['#8c7f66', ''], ['#c8c2b0', '']] as const
 
 function printed(seed: number) {
   const C = 256
-  return canvasMap(C * 4, C * 2, c => {
+  return canvasMap(C * 4, C * 3, c => {
     const r = random(seed)
     // Common characters in no order: what is left reads as print, and says nothing.
     const words = '\u7684\u4e00\u662f\u5728\u4e0d\u4e86\u6709\u548c\u4eba\u9019\u4e2d\u5927\u70ba\u4e0a\u500b\u570b\u6211\u4ee5\u8981\u4ed6\u6642\u4f86\u7528\u5011\u751f\u5230\u4f5c\u5730\u65bc\u51fa\u5c31\u5206\u5c0d\u6210\u6703\u53ef\u4e3b\u767c\u5e74\u52d5'
@@ -30,11 +32,18 @@ function printed(seed: number) {
         g.addColorStop(0, k % 3 ? 'rgba(70,52,26,.2)' : 'rgba(240,232,208,.2)'); g.addColorStop(1, 'rgba(70,52,26,0)')
         c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
       }
+      const bare = i >= 8
+      // Backing is matted: blotches of old paste and short fibres lying every way.
+      if (bare) for (let k = 0; k < 1300; k++) {
+        const x = X + r() * C, y = Y + r() * C, turn = r() * 7, long = 1 + r() * r() * 9
+        c.strokeStyle = k % 2 ? 'rgba(74,56,30,.16)' : 'rgba(255,248,226,.14)'; c.lineWidth = .5 + r() * 1.3
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long); c.stroke()
+      }
       c.fillStyle = ink
       c.globalAlpha = .6
-      if (i % 3 !== 1) for (let k = 0; k < 3; k++) glyph(X + 24 + k * 72, Y + 26, 54)
+      if (!bare && i % 3 !== 1) for (let k = 0; k < 3; k++) glyph(X + 24 + k * 72, Y + 26, 54)
       c.globalAlpha = .5
-      for (let col = 22; col < C - 20; col += 24) for (let row = i % 3 !== 1 ? 100 : 22; row < C - 24; row += 21) if (r() > .12) glyph(X + col, Y + row, 15)
+      if (!bare) for (let col = 22; col < C - 20; col += 24) for (let row = i % 3 !== 1 ? 100 : 22; row < C - 24; row += 21) if (r() > .12) glyph(X + col, Y + row, 15)
       // Ink and paper rubbed away, and the fibres that show.
       c.globalAlpha = .45; c.fillStyle = paper
       for (let k = 0; k < 500; k++) c.fillRect(X + r() * C, Y + r() * C, 1 + r() * r() * 14, 1 + r() * 3)
@@ -56,18 +65,18 @@ function ragged(r: () => number, deep: number) {
   return (t: number) => deep * (at(coarse, t) * 1.3 + at(fine, t) * .3 + (bite < .4 ? Math.max(0, 1 - Math.abs(t - where) * 6) * 2 : 0))
 }
 
-// 'ground' is how high the wall itself stands at a point.
+// 'ground' is how high the wall itself stands at a point. Returns what is pasted: its height, and where it lies.
 export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: number) => number = () => 0) {
   const r = random(seed), STEP = .0009, CELL = .006, COLS = 200, ROWS = 260
   // How high the pasted layers already stand, so each new sheet goes over them and none pass through.
-  const stack = new Float32Array(COLS * ROWS)
+  const stack = new Float32Array(COLS * ROWS), papered = new Uint8Array(COLS * ROWS)
   for (let k = 0; k < ROWS; k++) for (let i = 0; i < COLS; i++) stack[k * COLS + i] = ground((i - COLS / 2) * CELL, (k - ROWS / 2) * CELL)
   const cell = (x: number, y: number) => [Math.round(x / CELL) + COLS / 2, Math.round(y / CELL) + ROWS / 2] as const
   const reach = (x: number, y: number, radius: number, raise?: number) => {
     const [i, k] = cell(x, y), n = Math.ceil(radius / CELL)
     let top = 0
     for (let a = Math.max(0, i - n); a <= Math.min(COLS - 1, i + n); a++) for (let b = Math.max(0, k - n); b <= Math.min(ROWS - 1, k + n); b++) {
-      if (raise !== undefined) stack[b * COLS + a] = Math.max(stack[b * COLS + a], raise)
+      if (raise !== undefined) { stack[b * COLS + a] = Math.max(stack[b * COLS + a], raise); papered[b * COLS + a] = 1 }
       top = Math.max(top, stack[b * COLS + a])
     }
     return top
@@ -78,10 +87,12 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
 
   // One scrap, w by h about (cx, cy), of one stock. 'curl' lifts a lower corner clear of the wall.
   const sheet = (cx: number, cy: number, w: number, h: number, stock: number, curl = 0) => {
+    // Small leftovers have mostly lost their face; a few still carry print.
+    if (Math.max(w, h) < .1 && (Math.floor(Math.abs(cx * 977 + cy * 613)) % 4)) stock = 8 + stock % 4
     const N = Math.max(6, Math.ceil(w / .011)), M = Math.max(6, Math.ceil(h / .011)), deep = Math.min(w, h) * .11
     const [bottom, top, left, right] = [ragged(r, deep), ragged(r, deep), ragged(r, deep), ragged(r, deep)]
     const turn = (r() - .5) * .14, cos = Math.cos(turn), sin = Math.sin(turn), side = r() < .5 ? 0 : 1, dull = .72 + r() * .28
-    const u0 = (stock % 4 + .02 + r() * .2) / 4, v0 = 1 - (Math.floor(stock / 4) + .98 - r() * .2) / 2
+    const u0 = (stock % 4 + .02 + r() * .2) / 4, v0 = 1 - (Math.floor(stock / 4) + .98 - r() * .2) / 3
     const spot: number[][] = []
     for (let k = 0; k <= M; k++) for (let n = 0; n <= N; n++) {
       const u = n / N, v = k / M
@@ -96,7 +107,7 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
     const base = paper.p.length / 3
     for (const [X, Y, z, u, v] of spot) {
       paper.p.push(X, Y, z)
-      paper.uv.push(u0 + u * Math.min(.2, w * .9), v0 + v * Math.min(.4, h * 1.8))
+      paper.uv.push(u0 + u * Math.min(.2, w * .9), v0 + v * Math.min(.266, h * 1.2))
       // Damp darkens the foot of the wall.
       const tone = dull * (1 - .5 * T.MathUtils.smoothstep(-Y, .15, .65))
       paper.c.push(tone, tone, tone * .96)
@@ -118,8 +129,8 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
       const dim = 1 - .5 * T.MathUtils.smoothstep(-y, .15, .65)
       edge.p.push(x, y, z + .0002, T.MathUtils.lerp(x, ix, t), T.MathUtils.lerp(y, iy, t), T.MathUtils.lerp(z, iz, t) + .0002)
       for (let k = 0; k < 2; k++) edge.c.push(.56 * tone * dim, .52 * tone * dim, .42 * tone * dim)
-      shade.p.push(x, y, z - .0004, x + .0012, y - .0024, z - .0005)
-      shade.c.push(0, 0, 0, .42, 0, 0, 0, 0)
+      shade.p.push(x, y, z - .0004, x + .0008, y - .0016, z - .0005)
+      shade.c.push(0, 0, 0, .3, 0, 0, 0, 0)
     })
     for (let n = 0; n < ring.length; n++) {
       const m = (n + 1) % ring.length
@@ -159,9 +170,15 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
   mesh(shade, 4, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide })).raycast = () => {}
 
   // For what is pasted on top: the height of the layers under a w by h sheet at (x, y).
-  return (x: number, y: number, w: number, h: number) => {
+  const height = (x: number, y: number, w: number, h: number) => {
     let top = 0
     for (let u = -.5; u <= .5; u += .125) for (let v = -.5; v <= .5; v += .125) top = Math.max(top, reach(x + u * w, y + v * h, .006))
     return top
   }
+  // Whether any of these sheets lies within 6 mm or so of a point.
+  const covered = (x: number, y: number) => {
+    const [i, k] = cell(x, y)
+    return [-2, -1, 0, 1, 2].some(a => [-2, -1, 0, 1, 2].some(b => papered[(k + b) * COLS + i + a]))
+  }
+  return { height, covered }
 }
