@@ -1,9 +1,8 @@
 import * as T from 'three'
 
 // Dimensions in the standing cast, before the room's pose and scale.
-// The reader and patient share the boy rig. The shop child uses Mei's.
+// The three boys share one rig. The two girls use Mei's.
 type Child = {
-  fringeTrim?: number
   lidLift: number
   eye: number
   restWeight: number
@@ -11,6 +10,7 @@ type Child = {
   headWidth: number
   waist: number
   cheeks: number
+  jaw?: number
   nose: number
   chin: number
   tone: [number, number, number]
@@ -20,24 +20,24 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'family-home-reader': {
-    lidLift: .15, fringeTrim: .024, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.065, waist: .12,
-    cheeks: .001, nose: .001, chin: .004,
-    tone: [.84, .88, .92], mole: [.596, .349],
+    lidLift: .12, eye: 1.06, restWeight: .44, height: 1.15, headWidth: 1.065, waist: .12,
+    cheeks: .0012, jaw: .0018, nose: .0015, chin: .003,
+    tone: [1.02, 1.02, 1.04], mole: [.599, .368],
   },
   'clinic-child-patient': {
-    lidLift: .17, fringeTrim: .018, eye: 1.06, restWeight: .16, height: 1.15, headWidth: 1.105, waist: -.055,
-    cheeks: .0013, nose: .001, chin: .005,
-    tone: [1.01, 1.04, 1.12], freckles: true,
+    lidLift: .065, eye: 1.06, restWeight: .24, height: 1.15, headWidth: 1.095, waist: -.055,
+    cheeks: .0007, jaw: .003, nose: .002, chin: .004,
+    tone: [1.04, 1.07, 1.16], freckles: true,
   },
   'street-front-b5': {
-    lidLift: .1, fringeTrim: .004, eye: 1.06, restWeight: .22, height: 1.15, headWidth: 1.035, waist: 0,
-    cheeks: .0008, nose: 0, chin: .002,
-    tone: [.91, .98, 1.07],
+    lidLift: .09, eye: 1.06, restWeight: .36, height: 1.15, headWidth: 1.025, waist: 0,
+    cheeks: .0003, jaw: .0024, nose: .0004, chin: .001,
+    tone: [.88, .86, .82],
   },
   'wrapping-girl': {
-    lidLift: .09, eye: 1.466, restWeight: .17, height: 1.574, headWidth: 1, waist: 0,
-    cheeks: .001, nose: .001, chin: .006,
-    tone: [1.06, 1.08, 1.13],
+    lidLift: .015, eye: 1.206, restWeight: .52, height: 1.31, headWidth: 1, waist: 0,
+    cheeks: .0012, nose: .0006, chin: .0024,
+    tone: [1.04, 1.06, 1.04],
   },
   'tobacco-child': {
     lidLift: .04, eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
@@ -98,7 +98,10 @@ export function childFace(points: Float32Array, rest: T.BufferAttribute | T.Inte
     const r = Math.abs(x), front = 1 - smooth(z, -.008, .035)
     const cheek = front * smooth(r, .009, .029) * (1 - smooth(r, .041, .056)) * (1 - smooth(Math.abs(y + .03), .01, .033))
     const nose = (1 - smooth(r, .004, .018)) * (1 - smooth(Math.abs(y + .025), .004, .02))
-    points[i] += Math.sign(x) * profile.cheeks * cheek
+    // Fill the lower face separately so wider cheeks do not leave a pointed chin.
+    const jaw = front * smooth(r, .008, .028) * (1 - smooth(r, .04, .054))
+      * (1 - smooth(Math.abs(y + .049), .005, .024))
+    points[i] += Math.sign(x) * (profile.cheeks * cheek + (profile.jaw ?? 0) * jaw)
     points[i + 1] += profile.chin * front * smooth(y, -.125, -.078) * (1 - smooth(y, -.044, -.008))
     points[i + 2] += profile.nose * nose * front - profile.cheeks * .55 * cheek
   }
@@ -117,42 +120,6 @@ export function liftLids(geometry: T.BufferGeometry, blink: number, profile: Chi
   }
 }
 
-// The short cut has a hard painted edge on the forehead. Follow that
-// edge with tapered locks, carrying the sideburns down to the ear.
-function shortHair(ctx: CanvasRenderingContext2D, trim: number) {
-  const n = ctx.canvas.width
-  const band = ctx.getImageData(0, 0, n, Math.ceil(n * .34))
-  const pixels = band.data
-  // Shorten the fringe without moving the brows or stretching the temples.
-  for (let x = Math.floor(.32 * n); x < .68 * n; x++) {
-    const amount = trim * (1 - smooth(Math.abs(x / n - .5), .095, .18))
-    for (let y = Math.floor(.12 * n); y < .25 * n; y++) {
-      const shift = Math.round(n * amount * (1 - smooth(y / n, .192, .25)))
-      const at = 4 * (y * n + x), from = at + 4 * n * shift
-      pixels.copyWithin(at, from, from + 4)
-    }
-  }
-  ctx.putImageData(band, 0, 0)
-  let seed = 307
-  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
-  for (let j = 0; j < 900; j++) {
-    const u = .274 + .452 * random()
-    const column = Math.floor(n * u)
-    let row = Math.floor(n * .15)
-    while (row < n * .31 && pixels[4 * (row * n + column)] < 96) row++
-    const temple = smooth(Math.abs(u - .5), .165, .212)
-    const root = row / n
-    const tip = root + (.005 + .014 * random()) * (1 - temple) + temple * (.33 - root + .012 * random())
-    const lean = .009 * Math.sin(u * 34) + .006 * (random() - .5)
-    ctx.fillStyle = random() < .17 ? 'rgba(61,42,34,.37)' : 'rgba(20,15,14,.68)'
-    ctx.beginPath()
-    ctx.moveTo(u - .002, root - .035)
-    ctx.quadraticCurveTo(u + lean, root, u + lean, tip)
-    ctx.quadraticCurveTo(u + lean + .002, root, u + .002, root - .035)
-    ctx.fill()
-  }
-}
-
 // Paint once on the child's own atlas. UV coordinates follow the moving skin.
 export function childMarks(map: T.Texture, profile: Child) {
   const canvas = map.image instanceof HTMLCanvasElement ? map.image : document.createElement('canvas')
@@ -161,7 +128,6 @@ export function childMarks(map: T.Texture, profile: Child) {
   if (canvas !== map.image) ctx.drawImage(map.image as CanvasImageSource, 0, 0)
   ctx.save()
   ctx.scale(canvas.width, canvas.height)
-  if (profile.fringeTrim !== undefined) shortHair(ctx, profile.fringeTrim)
   function spot(x: number, y: number, radius: number, alpha: number) {
     const ink = ctx.createRadialGradient(x, y, 0, x, y, radius)
     ink.addColorStop(0, 'rgba(65,31,20,' + alpha + ')')

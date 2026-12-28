@@ -86,8 +86,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
   if (slot === 'Eyes') {
-    const child = name === 'boy' || clothes.face === 'wrapping-girl'
-    return eyes(map, name === 'mei' ? 1 : child ? .65 : 0)
+    return eyes(map, name === 'mei' ? 1 : name === 'boy' ? .65 : 0)
   }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
@@ -125,7 +124,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   model.add(bones.hips)
   model.updateMatrixWorld(true)
   let gaze: T.Vector2 | undefined
-  // The two girls wear their own portraits on other characters' rigs.
+  // Both girls have their own portraits on Mei's rig.
   const childPortrait = clothes.face === 'wrapping-girl' || clothes.face === 'tobacco-child'
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   // The hand colour is wanted before the shirt is made.
