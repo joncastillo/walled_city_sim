@@ -1,3 +1,4 @@
+import { vents } from './vents'
 import { colourSet, portable } from './models'
 import type { Condition } from '../../../materials/condition'
 import { casing, conditionDetails, glass as tubeGlass } from './wear'
@@ -17,8 +18,8 @@ export function crt(seed?: number, condition: Condition = 'used') {
   // Recessed plinth on rubber feet, veneered cabinet and a proud moulded front.
   feet(tv, .205, .105)
   shell(tv, [0, 0.032, 0], [0.47, 0.034, 0.28], .006, black)
-  shell(tv, [0, 0.228, -0.038], [0.505, 0.362, 0.302], .02,
-    casing(palette?.[0] ?? '#4d3426', condition, true))
+  vents(shell(tv, [0, 0.228, -0.038], [0.505, 0.362, 0.302], .02,
+    casing(palette?.[0] ?? '#4d3426', condition, true)))
   shell(tv, [0, 0.23, 0.125], [0.522, 0.38, 0.062], .016, casing(palette?.[1] ?? '#2a2725', condition))
   shell(tv, [-0.052, 0.23, 0.154], [0.397, 0.332, 0.022], .009, palette?.[2] ?? silver)
   backPanel(tv, .226, .43, .3, -.192)
@@ -37,6 +38,5 @@ export function crt(seed?: number, condition: Condition = 'used') {
   knob(tv, .2, .274, .159, .029, -.9, silver, black)
   badge(tv, 'CROWN STAR', [.2, .222, .1606], .072)
   for (let i = 0; i < 11; i++) box(tv, [0.2, 0.074 + i * 0.012, 0.161], [0.074, 0.0045, 0.004], silver)
-  for (let i = 0; i < 15; i++) box(tv, [0.2532, 0.324, 0.06 - i * 0.014], [0.001, 0.084, 0.006], black)
   return tv
 }

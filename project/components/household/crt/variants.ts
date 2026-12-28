@@ -57,24 +57,24 @@ export function face(tv: T.Group, model: number, condition: Condition) {
   screen.position.set(-.052, .23, .1662)
   tv.add(screen)
   const printed = new T.Mesh(new T.PlaneGeometry(.096, .32), plate)
-  printed.position.set(.2, .23, .1555)
+  printed.position.set(.2, .23, .1565)
   tv.add(printed)
   const dial = (y: number, angle: number) => {
     if (y === .328 && (condition === 'damaged' || condition === 'broken')) {
-      rod(tv, [.2, y, .155], [.2, y, .165], .008, '#857f70', 10)
+      rod(tv, [.2, y, .157], [.2, y, .165], .008, '#857f70', 10)
       return
     }
-    knob(tv, .2, y, .155, .028, angle, trim, condition === 'repaired' && y === .328 ? '#f7e0aa' : black)
+    knob(tv, .2, y, .157, .028, angle, trim, condition === 'repaired' && y === .328 ? '#f7e0aa' : black)
   }
   dial(.328, .47 + model * .82)
+  box(tv, [.2, .192, .1585], [.068, .018, .0035], black)
   badge(tv, ['KINGSWAY', 'TAI PING', 'LOTUS', 'CROWN STAR'][model], [.2, .192, .1606])
-  if (model % 2 === 0) dial(.251, -.8)
+  if (model % 2 === 0) dial(.239, -.8)
   else for (let j = 0; j < 6; j++) {
     const x = .2 + (j % 3 - 1) * .026
     box(tv, [x, .258 - Math.floor(j / 3) * .035, .161], [.021, .026, .012], j ? trim : '#bb4c32')
   }
-  for (let i = 0; i < 9; i++) box(tv, [.2, .099 + i * .01, .157], [.079, .002, .004], model === 0 ? trim : '#41403c')
-  for (let i = 0; i < 13; i++) box(tv, [.252, .325, .055 - i * .016], [.004, .09, .007], black)
+  for (let i = 0; i < 9; i++) box(tv, [.2, .099 + i * .01, .158], [.079, .002, .002], model === 0 ? trim : '#41403c')
 }
 
 // The sectional-model cabinet already contains the set, two rotary knobs

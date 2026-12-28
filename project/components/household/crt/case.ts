@@ -1,3 +1,5 @@
+import { fibreboard } from './fibreboard'
+import { vents } from './vents'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, paint, rod, type XYZ } from '../../../../engine/objects'
@@ -56,9 +58,8 @@ export function feet(g: T.Object3D, x: number, z: number) {
 
 // Pressed-board back with slots, four screws, the aerial socket and the mains lead grommet.
 export function backPanel(g: T.Object3D, y: number, width: number, height: number, z: number) {
-  shell(g, [0, y, z], [width, height, .012], .005, '#5a4a37')
-  for (let row = 0; row < 7; row++) for (const x of [-width * .2, width * .2])
-    box(g, [x, y + height * .3 - row * height * .07, z - .0064], [width * .3, height * .022, .001], '#1b1712')
+  // Keep the outer face and both connector positions fixed.
+  vents(shell(g, [0, y, z - .0017], [width, height, .0086], .003, fibreboard()), true)
   for (const sx of [-1, 1]) for (const sy of [-1, 1])
     rod(g, [sx * width * .44, y + sy * height * .42, z - .006], [sx * width * .44, y + sy * height * .42, z - .009], .006, '#8d8a7e', 8)
   rod(g, [width * .28, y - height * .3, z - .006], [width * .28, y - height * .3, z - .022], .011, '#b9b5a8', 12)

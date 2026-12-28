@@ -1,7 +1,7 @@
 import * as T from 'three'
 import picture from './danger-label.webp'
-import { box, random, rod, wire } from '../../../../engine/objects'
-import { canvasMap } from '../../../materials/canvas-map'
+import { box, rod, wire } from '../../../../engine/objects'
+import { fibreboard } from './fibreboard'
 import { sceneImage } from '../../../../engine/scene-image'
 import { hold } from '../../../materials/painted'
 import { shell } from './case'
@@ -14,40 +14,6 @@ function warning() {
   map.anisotropy = 8
   hold(sceneImage(picture).then(image => { map.image = image; map.needsUpdate = true }))
   return label = new T.MeshStandardMaterial({ map, roughness: .7 })
-}
-
-let board: T.MeshStandardMaterial | undefined
-// Pressed fibreboard: flecked brown, browned by heat over the neck, dusty round the vents and thumbed at the edges.
-function fibreboard() {
-  return board ??= new T.MeshStandardMaterial({ roughness: .88, map: canvasMap(512, 384, c => {
-    const r = random(2207)
-    c.fillStyle = '#7a5636'
-    c.fillRect(0, 0, 512, 384)
-    for (let i = 0; i < 7000; i++) {
-      c.fillStyle = i % 3 ? `rgba(48,30,14,${.15 + r() * .35})` : `rgba(186,148,104,${.12 + r() * .3})`
-      c.fillRect(r() * 512, r() * 384, 1 + r() * 4, 1)
-    }
-    const stain = (x: number, y: number, rad: number, rgb: string, a: number) => {
-      const fade = c.createRadialGradient(x, y, 0, x, y, rad)
-      fade.addColorStop(0, `rgba(${rgb},${a})`)
-      fade.addColorStop(1, `rgba(${rgb},0)`)
-      c.fillStyle = fade
-      c.fillRect(x - rad, y - rad, rad * 2, rad * 2)
-    }
-    stain(150, 245, 110, '38,18,6', .55)
-    for (let i = 0; i < 40; i++) stain(40 + r() * 432, 45 + r() * 100, 10 + r() * 30, '176,166,146', .16)
-    for (let i = 0; i < 24; i++) stain(i % 2 ? r() * 512 : i % 4 ? 8 : 504, i % 2 ? (i % 4 === 1 ? 8 : 376) : r() * 384, 14 + r() * 24, '28,17,8', .4)
-    // Scratches from being leant on things, and the edges rubbed pale.
-    for (let i = 0; i < 30; i++) {
-      const x = r() * 512, y = r() * 384
-      c.strokeStyle = `rgba(206,172,128,${.15 + r() * .3})`
-      c.lineWidth = .8
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 90, y + (r() - .5) * 30); c.stroke()
-    }
-    c.strokeStyle = 'rgba(188,152,108,.5)'
-    c.lineWidth = 5
-    c.strokeRect(2, 2, 508, 380)
-  }) })
 }
 
 // The fibreboard back of a set, taken off and laid outer face up: vent slots, a neck cover and the maker's warning.

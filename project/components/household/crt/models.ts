@@ -1,3 +1,4 @@
+import { vents } from './vents'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { markCondition, type Condition } from '../../../materials/condition'
@@ -23,7 +24,7 @@ export function portable(red: boolean, state: Condition) {
   const g = new T.Group()
   g.name = 'Portable CRT'
   box(g, [0, .012, 0], [.28, .024, .2], black)
-  shell(g, [0, .164, -.024], [.332, .28, .22], .033, casing(red ? '#7c332a' : '#948678', state))
+  vents(shell(g, [0, .164, -.024], [.332, .28, .22], .033, casing(red ? '#7c332a' : '#948678', state)))
   shell(g, [0, .164, .11], [.347, .283, .062], .024, casing(red ? '#b43828' : '#e0d5b6', state))
   picture(g, .19, .267, .157, '#63776e', state)
   for (const x of [-.101,.101]) box(g, [x,.328,0], [.018,.048,.024], chrome)
@@ -47,7 +48,7 @@ export function colourSet(state: Condition) {
   const g = new T.Group()
   g.name = 'Push-button colour CRT'
   box(g,[0,.013,0],[.42,.026,.28],black)
-  shell(g,[0,.193,-.037],[.486,.334,.312],.026,casing('#343a41',state))
+  vents(shell(g,[0,.193,-.037],[.486,.334,.312],.026,casing('#343a41',state)))
   shell(g,[0,.193,.132],[.52,.334,.041],.009,casing('#858783',state))
   picture(g,.215,.333,.169,'#52657b',state)
   for (const side of [-1,1]) {
