@@ -82,7 +82,10 @@ test('nearby supports come from the original floor and wall chunks', () => {
     slab([1, 0, 1.6], [1.1, 2.3, 2.4])]
   const lookup = structureIndex(writeBoxes(boxes).buffer, boxes.map(() => ({ boxes: 1 })))
   for (const z of [-.2, 0, .2]) {
-    const used = lookup({ x: 0, y: .01, z, ceiling: 2.3 })
+    const at = { x: 0, y: .01, z, ceiling: 2.3 }
+    const used = lookup(at)
+    assert.deepEqual([...lookup(at, true)].sort(), [0, 1, 3])
+    assert.equal(lookup(at), used)
     assert.deepEqual([...used].sort(), [0, 1, 3, 4, 5, 6, 8])
   }
 })

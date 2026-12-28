@@ -175,7 +175,7 @@ export async function readyWorld(tier: Tier = 'low') {
   const roughReach = tier !== 'low' && boxes !== 'on' ? 6 : near
   return {
     areas, notes, files,
-    structure: (at: Spot) => structure?.(at),
+    structure: (at: Spot, entry = false) => structure?.(at, entry),
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {

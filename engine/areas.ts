@@ -96,6 +96,8 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>(), seenAt = new WeakMap<A, number>()
   const unloaded = new WeakSet<A>()
+  let crossing: Spot | undefined
+  const heldForEntry = (area: A) => crossing && area.essential?.(crossing)
   let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
   let last = -Infinity, pace = 0, nextPoll = -Infinity
   const staysNear = (distance: number) => retainWithin > 0 && distance <= retainWithin
@@ -121,7 +123,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     const optional = retainWithin > 0 && area.spare && !area.essential?.(at)
     const outside = new Set<A>()
     const far = nearest(standing.filter(one => {
-      if (one.essential?.(at)) return false
+      if (one.essential?.(at) || heldForEntry(one)) return false
       const distance = awayFrom(one, at)
       // Keep recently seen details through a short detour, even when another decoration is closer.
       if (optional && distance <= retainWithin + 1 && time - (seenAt.get(one) ?? -Infinity) < recentlySeen) return false
@@ -152,7 +154,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   }
   // After a budget cut, let go of distant chunks first and nearby ones only if needed.
   function release(at: Spot) {
-    const candidates = nearest(standing.filter(one => !one.essential?.(at) &&
+    const candidates = nearest(standing.filter(one => !one.essential?.(at) && !heldForEntry(one) &&
       (awayFrom(one, at) > one.near + (one.spare ? 1 : 5) || one.spare)), at).reverse()
     const last = candidates.find(one => !staysNear(awayFrom(one, at))) ?? candidates[0]
     if (last) letGoOf(last)
@@ -183,6 +185,19 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     (includeStructure && area.essential?.(at) || !area.spare && awayFrom(area, at) <= 0))
   return {
     missing,
+    // Only ask about structure newly crossed by the next step. A player can always turn away.
+    // Keep the destination resident until movement consumes it, even during a budget cut.
+    clearEntry() { crossing = undefined },
+    waitForEntry(area: A, destination: Spot, from = destination) {
+      crossing = destination
+      if (busy === area) return true
+      if (!waiting.includes(area)) return false
+      if (!busy) {
+        makeRoom(area, from)
+        start(area)
+      }
+      return true
+    },
     standing: () => standing.map(area => area.id),
     // The device turned out to hold more, or less. What is near comes, and what is far goes, with the next updates.
     resize(to: number) {

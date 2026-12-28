@@ -327,3 +327,31 @@ test('a nearby sign survives a short detour but yields to essential structures o
     assert.deepEqual(dropped, kept ? [] : ['sign'])
   }
 })
+
+test('entry waits only for the requested piece, including while its build is in progress', async () => {
+  const door = { ...strip('door', 0, 1, 10, 60), spare: true }
+  const at = { x: 0, z: 0 }, calls = []
+  const ahead = areasAhead({ now: [near], later: [door], room: 100, left: 60,
+    build: async area => { calls.push(area.id) }, drop: assert.fail, failed: assert.fail })
+  assert.equal(ahead.waitForEntry(door, at), true)
+  assert.equal(ahead.waitForEntry(door, at), true)
+  assert.equal(ahead.waitForEntry(near, at), false)
+  await new Promise(setImmediate)
+  assert.equal(ahead.waitForEntry(door, at), false)
+  assert.deepEqual(calls, ['door'])
+})
+
+test('a newly loaded doorway stays until the player steps through, even when the budget is full', async () => {
+  const floor = { ...strip('floor', 0, 1, 10, 60), spare: true, essential: at => at.x === 0 }
+  const door = { ...strip('door', 1, 2, 10, 60), spare: true, essential: at => at.x === 1 }
+  const from = { x: 0, z: 0 }, to = { x: 1, z: 0 }, drops = []
+  const ahead = areasAhead({ now: [floor], later: [door], room: 10, left: 0, retainWithin: 5,
+    build: async () => {}, drop: area => drops.push(area.id), failed: assert.fail })
+  assert.ok(ahead.waitForEntry(door, to, from))
+  await new Promise(setImmediate)
+  ahead.update(from, 100)
+  assert.deepEqual(drops, [])
+  ahead.clearEntry()
+  ahead.update(to, 200)
+  assert.deepEqual(drops, ['floor'])
+})

@@ -171,7 +171,10 @@ export async function explore(
   const requestedRoom = Number(params.get('memory-target'))
   const renderer = scene.userData.nativeWebGPU ? 'webgpu' : 'webgl'
   const targetRoom = streamingTarget(requestedRoom, renderer, tier)
-  const startupRoom = ready && desktopReady ? Math.min(desktopRoom / 2, targetRoom || Infinity) :
+  const entry = desktopReady && ready ? params.get('arrival') : null
+  const waitAtEntry = entry === 'wait' || entry === 'preload'
+  const desktopStart = entry === 'preload' ? targetRoom || desktopRoom : Math.min(desktopRoom / 2, targetRoom || Infinity)
+  const startupRoom = ready && desktopReady ? desktopStart :
     (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || startupRoom : Infinity
   const startView = { ...covered(feet(start)), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }
@@ -318,7 +321,7 @@ export async function explore(
   const walkLens = camera.fov
   const input = controls(canvas, start.yaw, startPitch, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
-  const label = document.querySelector('h1')!
+  const label = document.querySelector('header h1')!
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
   const girl = mei({ schoolbag: false }),
     pos = girl.model.position
@@ -474,7 +477,7 @@ export async function explore(
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
     // She waits at the edge of an area that does not stand yet.
-    const absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
+    let absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
     if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
@@ -483,8 +486,20 @@ export async function explore(
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
+    if (waitAtEntry) ahead.clearEntry()
+    const nextY = walkingHeight(pos.x, pos.z, pos.y)
+    if (waitAtEntry && ready && !pos.equals(last) && placeAt(pos.x, pos.z, nextY) !== placeAt(last.x, last.z, last.y)) {
+      const destination = covered({ x: pos.x, z: pos.z, y: nextY })
+      for (const index of ready.structure(destination, true) ?? []) {
+        const piece = ready.areas[index]
+        if (roots.has(piece.id) || !ahead.waitForEntry(piece, destination, at)) continue
+        absent = piece
+        pos.copy(last)
+        break
+      }
+    }
     const speed = dt ? pos.distanceTo(last) / dt : 0
-    pos.y = walkingHeight(pos.x, pos.z, pos.y)
+    pos.y = absent ? last.y : nextY
     if (speed > 0.01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
