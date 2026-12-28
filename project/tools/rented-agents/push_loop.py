@@ -1,6 +1,6 @@
 """Merge the helpers' patches, check, and push to main, again and again. How to use it: docs/merge-patches.md
 
-    python tools/rented-agents/push_loop.py [minutes between rounds, default 20]
+    python project/tools/rented-agents/push_loop.py [minutes between rounds, default 20]
 
 The merge page (merge_page.py) asks for rounds through .local/fable-fleet/merge-requests.json. A request starts a
 round at once. .local/fable-fleet/merge-mode.json {"auto": false} stops the rounds this loop starts by itself, so only
@@ -20,6 +20,8 @@ import json, os, pathlib, re, subprocess, sys, time
 from allow_check import refused
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+CONTRIBUTE = ROOT / 'tools' / 'contribute'
+PATCH_TOOL = str(CONTRIBUTE / 'merge_patches.py')
 # No Git hooks for anything this loop starts. In a checkout on branch main the post-commit hook publishes the site,
 # so every merged patch would start a release of its own (it did, on 2026-12-26).
 os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0=os.devnull)
@@ -33,7 +35,7 @@ FAILED = LOG.with_name('push-fail.txt')      # the whole output of the check tha
 
 
 def run(command, limit=3600):
-    ran = subprocess.run(command, shell=True, cwd=ROOT.parent, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=limit)
+    ran = subprocess.run(command, shell=isinstance(command, str), cwd=ROOT.parent, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=limit)
     return ran.returncode, (ran.stdout + ran.stderr).strip()
 
 
@@ -66,12 +68,14 @@ def round_(people=False, reviewed=False, retry_limit=None):
     reviewed: try all patches accepted on the review page, unless a seam check asked for a smaller retry."""
     size = retry_limit if reviewed else max(1, min(MOST_BATCH, int(read(BATCH, {}).get('size', 4))))
     resize = lambda new: BATCH.write_text(json.dumps({'size': max(1, min(MOST_BATCH, new))}), encoding='utf-8')
-    limit = ' --bulk' if size is None else ' --most %d' % size
+    limit = ['--bulk'] if size is None else ['--most', str(size)]
     batch = 'all' if size is None else 'up to %d' % size
-    which = ' --all --reviewed' if reviewed else ' --all' if people else ''
+    which = ['--all', '--reviewed'] if reviewed else ['--all'] if people else []
     more = {'ids': 'reviewed' if reviewed else 'contributors' if people else 'own'}      # what to ask for when this round leaves patches behind
-    _, merged = run(sys.executable + ' project/tools/contribute/merge_patches.py' + limit + which, 3600)
+    code, merged = run([sys.executable, PATCH_TOOL, *limit, *which])
     say('contributors (%s%s):' % (batch, ', accepted by the owner' if reviewed else ''), ' | '.join(merged.splitlines())[:700])
+    if code:
+        return say('NOT PUSHED: the contributor merge command failed.')
     if not merge_main():
         return
     if run('git rev-list --count origin/main..HEAD')[1] == '0':
@@ -86,8 +90,8 @@ def round_(people=False, reviewed=False, retry_limit=None):
                 # Take those patches back and go round again at once, so the workers' own work still reaches main.
                 # The check names both parts of each overlap. When they point to one patch, only that one comes out.
                 names = sorted({name for pair in re.findall(r'Overlapping [^(\n]*\(([\w-]+) [\d.]+ x [\d.]+ x [\d.]+ and ([\w-]+) ', out) for name in pair})
-                named = ' --named ' + ','.join(names) if names else ''
-                taken = run(sys.executable + ' project/tools/contribute/merge_patches.py --take-back "the seam check found overlapping faces with it in"' + named, 600)[1]
+                named = ['--named', ','.join(names)] if names else []
+                taken = run([sys.executable, PATCH_TOOL, '--take-back', 'the seam check found overlapping faces with it in', *named], 600)[1]
                 say(taken[-120:])
                 removed = re.search(r': (\d+) taken back', taken)
                 if removed and int(removed[1]):
@@ -119,11 +123,12 @@ def round_(people=False, reviewed=False, retry_limit=None):
         if not reviewed:
             resize(size * 2)
         # The service learns which contributor patches are on main now, and the scene records every try and score.
-        run(sys.executable + ' project/tools/contribute/merge_patches.py --accept', 600)
-        say('records:', run(sys.executable + ' project/tools/contribute/record_tries.py', 600)[1][-160:])
+        run([sys.executable, PATCH_TOOL, '--accept'], 600)
+        say('records:', run([sys.executable, str(CONTRIBUTE / 'record_tries.py')], 600)[1][-160:])
         # After a full reviewed batch, every accepted patch has already had a try.
         if not reviewed or retry_limit is not None:
-            listed = run(sys.executable + ' project/tools/contribute/merge_patches.py --list' + (' --reviewed' if reviewed else ''), 600)
+            list_options = ['--reviewed'] if reviewed else []
+            listed = run([sys.executable, PATCH_TOOL, '--list', *list_options], 600)
             if listed[0] or not listed[1]:
                 return
             ASKED.write_text(json.dumps(read(ASKED, []) + [dict(more, at='more patches wait')]), encoding='utf-8')

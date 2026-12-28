@@ -126,7 +126,7 @@ is still `python tools\rented-agents\pull.py ID`.
 | `NOT PUSHED, seams fails` | A patch makes two faces overlap | Nothing: the loop takes the round back, halves the batch and tries again until the faulty patch is alone and dropped |
 | `NOT PUSHED` for another check | The whole output is in `.local\fable-fleet\push-fail.txt` | Fix or send the patch back, then press Merge accepted again |
 | You pressed a wrong merge button | A request waits in `merge-requests.json` | Stop the loop, replace the file's contents with `[]`, start the loop |
-| A patch is marked merged but is not on main | A round was cut off | `python tools\contribute\merge_patches.py --again ID` |
+| A patch is marked merged but is not on main | A round was cut off | `python project\tools\contribute\merge_patches.py --again ID` |
 
 ## Stop
 

@@ -1,13 +1,13 @@
 """Merge the patches contributors sent into this checkout, one commit each, and tell the service once they are on main.
 
-    python tools/contribute/merge_patches.py            merge the next waiting patch of the owner's rented machines
-    python tools/contribute/merge_patches.py --all      the next waiting patch of anyone (after the owner read them)
-    python tools/contribute/merge_patches.py --most N   up to N patches in one go (push_loop.py sets N, see below)
-    python tools/contribute/merge_patches.py --bulk     as many as fit
-    python tools/contribute/merge_patches.py --accept   mark as accepted the ones whose commit is on origin/main
-    python tools/contribute/merge_patches.py --list     print what waits and why, and change nothing
-    python tools/contribute/merge_patches.py --take-back WHY   undo the merged patches that are not on main yet
-    python tools/contribute/merge_patches.py --again ID|all    put refused patches back in line for one more try
+    python project/tools/contribute/merge_patches.py            merge the next waiting patch of the owner's rented machines
+    python project/tools/contribute/merge_patches.py --all      the next waiting patch of anyone (after the owner read them)
+    python project/tools/contribute/merge_patches.py --most N   up to N patches in one go (push_loop.py sets N, see below)
+    python project/tools/contribute/merge_patches.py --bulk     as many as fit
+    python project/tools/contribute/merge_patches.py --accept   mark as accepted the ones whose commit is on origin/main
+    python project/tools/contribute/merge_patches.py --list     print what waits and why, and change nothing
+    python project/tools/contribute/merge_patches.py --take-back WHY   undo the merged patches that are not on main yet
+    python project/tools/contribute/merge_patches.py --again ID|all    put refused patches back in line for one more try
     --reviewed with --most or --list: only the patches the owner accepted on the review page (rented-agents/review.py)
 
 Contributors never push code: they send a patch to the service, and this PC merges it. Each commit says who the
@@ -178,6 +178,9 @@ def merge(everyone):
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
     if git('status', '--porcelain')[1]:
         sys.exit('This checkout has changes of its own. Commit them first.')
+    baseline = broken()
+    if baseline:
+        sys.exit('The clean checkout fails its checks before any patches: ' + ', '.join(baseline))
     start = git('rev-parse', 'HEAD')[1]
     state = lambda row: record.get(row['id'], {}).get('state')
     # bad: the checks of the whole game failed with this patch alone in. It is never tried again.

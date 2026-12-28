@@ -371,7 +371,7 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    merges from those patches when a machine cannot be reached or is gone, so no work depends on the PC being on.
    `fleet.py tx2` installs the sender; `fleet.py start` does it for new machines. The address and key are in
    `.local/fable-fleet/tx2-worker.json`, never in Git.
-   **The pages on this PC.** `python tools/rented-agents/merge_page.py` serves the patch review at
+   **The pages on this PC.** `python project/tools/rented-agents/merge_page.py` serves the patch review at
    http://127.0.0.1:8791 (see "Review single patches" below and [merge the helpers' patches](merge-patches.md)) and
    the rented machines at http://127.0.0.1:8791/machines: each machine with its task and a Cancel task and stop
    button. The agent ends, the machine takes no new task, and its unfinished objects go back to the front of the
@@ -401,7 +401,7 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    committed, so commit your own edits at once. After a push, ask the releaser to publish.
    **Helpers' patches.** A rented machine that runs as a helper sends each finished task to the contributor service
    as a patch, and the service accepts it at once. Every round starts with
-   `python tools/contribute/merge_patches.py --most N`: it reads the patches that are not on main yet
+   `python project/tools/contribute/merge_patches.py --most N`: it reads the patches that are not on main yet
    (`GET unmerged`), merges up to N of them, and after the push tells the service the commit of each
    (`POST merged`). N is in `.local/fable-fleet/merge-batch.json`. It doubles, up to 16, after a round that reached
    main, and halves after a round the seam check stopped: that round's patches are taken back and tried again in
