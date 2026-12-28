@@ -4,7 +4,8 @@ import { about } from '../../../../../../../../engine/tag'
 import { aged } from '../../../../../../../materials/oxidation'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../../../../components/plumbing/wet-kit'
 import { bays, corridor, toiletEnd, toiletSide, top } from '../../../plan'
-import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
+import { toiletCeiling } from './ceiling'
+import { inlet, cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
 import { bend, soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
 import type { Room } from '../../module'
@@ -72,7 +73,13 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
         span(west + .012, west + .023, z - .10, z + .10, at, at + .009, iron)
       }
     }
-    if (n === 1) cistern(g, west, y, north + .4, ceiling, bay)
+    const tankZ = north + .4
+    if (n === 1 && bay === 2) {
+      const finish = toiletCeiling(toiletEnd - .03 - west, side - .03 - north, inlet.x, tankZ + inlet.z - north, inlet.radius)
+      finish.position.set(west, ceiling, north)
+      g.add(finish)
+    }
+    if (n === 1) cistern(g, west, y, tankZ, ceiling, bay)
     else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
     // The low plinth takes a concealed feed. Turn below the floor like U15.
     const foot = n === 1 ? y : y + .05

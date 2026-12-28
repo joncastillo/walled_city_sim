@@ -17,6 +17,8 @@ import { towelRail, washStand } from './wash-wall'
 
 const glaze = '#dbd6c3'
 
+export const inlet = { x: .068, z: -.235, radius: .011 }
+
 // The two vents, moulded cistern and supply line follow photo U15.
 export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: number, bay: number) {
   towelRail(g, x + .681, y + 1.47, z - .388, bay)
@@ -53,10 +55,10 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
   for (const h of [.14, .96, 1.74]) {
     rod(g, [x + .08, y + h, z], [x + .08, y + h + .02, z], .024, steel, 12)
   }
-  rod(g, [x + .068, y + 2.015, z - .235], [x + .068, ceiling, z - .235], .011, steel)
-  rod(g, [x + .068, y + 2.015, z - .18], [x + .068, y + 2.015, z - .235], .011, steel)
+  const supply = x + inlet.x, at = z + inlet.z
+  rod(g, [supply, y + 2.015, at], [supply, ceiling, at], inlet.radius, steel)
+  rod(g, [supply, y + 2.015, z - .18], [supply, y + 2.015, at], inlet.radius, steel)
   // Service shutoff on the high level inlet, clear of both vents.
-  const supply = x + .068, at = z - .235
   rod(g, [supply, y + 2.218, at], [supply, y + 2.274, at], .021, steel, 8)
   rod(g, [supply, y + 2.246, at], [supply + .042, y + 2.246, at], .011, steel)
   rod(g, [supply + .042, y + 2.246, at - .036], [supply + .042, y + 2.246, at + .036], .007, metal("#825344"))
