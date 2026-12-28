@@ -12,13 +12,13 @@ import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { dampCourse, dampStain } from '../../../../components/architecture/wall-decay/damp-course'
 import { fallenCoat, fineCrack } from '../../../../components/architecture/wall-decay/close-up'
 import { crumbs } from './standpipe-crumbs'
-import { wornBlock } from '../../../../components/architecture/worn-stone'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 
 // Where each lane wall has failed. All damage is invented; positions keep clear of fittings.
 // u runs right as seen from the lane and v up, in metres from the middle of the face.
 
-// The postman's recesses: a damp course broken at the foot, its tide mark, lifted coat and cracks.
+// The postman's recesses, which a walker can stand against: a damp course broken at the foot, its tide mark,
+// coat fallen in layers and hairline cracks.
 export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: number, index: number) {
   const inward = side < 0 ? '+x' : '-x', half = length / 2, seed = (side < 0 ? 310 : 340) + index * 7
   // Coats bared in this shade are duller than in the open lane, and the sooted west pier duller still.
@@ -26,18 +26,21 @@ export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: numb
   const own = piece.material, from = g.children.length
   // The course stops short of the door's cast jamb. u runs toward +z on the east wall and -z on the west.
   const door = (index ? -1 : 1) * side, start = -half + (door < 0 ? .082 : .006), end = half - (door > 0 ? .082 : .006)
-  dampStain(piece, inward, { from: start, to: end, foot, height: .48, seed: seed + 4 })
-  dampCourse(piece, inward, { from: start, to: end, foot, height: .2, seed: seed + 5, tint })
+  dampStain(piece, inward, { from: start, to: end, foot, height: .48, seed: seed + 4, closeUp: true })
+  dampCourse(piece, inward, { from: start, to: end, foot, height: .2, seed: seed + 5, tint, closeUp: true })
   // The west bay's far piece carries the door number: leave its upper coat whole.
-  if (side < 0 && index) spall(piece, inward, { u: .12, v: .98, w: Math.min(.36, length * .45), h: .24, seed: seed + 1, tint }, .008)
+  if (side < 0 && index) fallenCoat(piece, inward, { u: 0, v: .98, w: Math.min(.28, length * .4), h: .22, seed: seed + 1, tint }, .008)
   // The east bay has lost its coat in two places that do not match: high on the long piece clear of the cabinet,
   // low on the narrow one. Low on the west pier the render has already fallen to the blockwork (postman.ts).
-  if (side > 0) spall(piece, inward, index ? { u: -.42, v: .66, w: .5, h: .27, seed: seed + 1, tint }
-    : { u: -.05, v: -.66, w: .24, h: .46, seed: seed + 2, tint }, .008)
-  crack(piece, inward, [(index ? .2 : -.18) * side, 1.55], [(index ? .02 : .04) * side, .92], seed + 3)
-  // Settlement runs up and away from the corner of the door head.
+  if (side > 0) fallenCoat(piece, inward, index ? { u: -.42, v: .66, w: .46, h: .26, seed: seed + 1, tint }
+    : { u: -.05, v: -.66, w: .23, h: .42, seed: seed + 2, tint }, .009)
+  // The narrow piece has little room beside its jamb for a branching crack.
+  // On the west it runs down beside the fallen patch, not through it.
+  const [high, low] = side < 0 ? [.29, .26] : index ? [.2, .02] : [-.08, .03]
+  fineCrack(piece, inward, [high * side, 1.55], [low * side, .92], seed + 3, .0035)
+  // Settlement opens at the corner of the door head, above the lintel, and runs up and away from it.
   const head = door * (half - .03)
-  crack(piece, inward, [head, .84], [head - door * Math.min(.34, length * .4), 1.34], seed + 8, .005)
+  fineCrack(piece, inward, [head, .9], [head - door * Math.min(.34, length * .4), 1.38], seed + 8, .0032)
   // The patches take as much of their own colour as the wall behind them does, or they stand out black.
   for (const part of g.children.slice(from) as T.Mesh[]) {
     tag(part, 'lane-recess-wall')
@@ -70,25 +73,41 @@ export function eastMarks(g: T.Group) {
   g.add(tag(wall, 'lane-recess-wall'))
 }
 
-// Round each steel door: a cast lintel and jambs, chipped at their arrises. Given a `finish`, as on the west wall,
-// they are a painted steel surround instead, straight and shallow behind the latch keeper (west-doorway.ts).
+// Round each steel door: a pitted cast lintel bearing on two cast jambs, each cracked and knocked along the arris
+// beside the opening. Given a `finish`, as on the west wall, they are a painted steel surround instead,
+// straight and shallow behind the latch keeper (west-doorway.ts).
 export function recessLintel(g: T.Group, face: number, side: number, door: number, finish?: T.Material) {
-  const cast = finish ?? wallFinish('cement', 95, '#847e72', 1.3)
-  const part = (deep: number, high: number, wide: number, y: number, z: number, seed: number,
-    segments: [number, number, number]) => {
-    const x = face - side * (deep / 2 + .001)
-    let mesh: T.Mesh
-    if (finish) mesh = box(g, [x, y, z], [deep, high, wide], finish)
-    else {
-      mesh = wornBlock(deep, high, wide, cast, seed, deep * .35, segments, deep * .3)
-      mesh.position.set(x, y, z)
-      g.add(mesh)
-    }
-    shadeLift(tag(mesh, 'lane-recess-wall'), .11)
+  const cast = finish ?? withRelief(wallFinish('cement', 95, '#847e72', 1.3))
+  const lane = side < 0 ? '+x' : '-x', from = g.children.length
+  const part = (deep: number, high: number, wide: number, y: number, z: number) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(deep, high, wide), cast)
+    mesh.position.set(face - side * (deep / 2 + .001), y, z)
+    g.add(tag(mesh, 'lane-recess-wall'))
+    return mesh
   }
-  part(finish ? .027 : .03, .15, 1.08, 2.377, door, 73, [2, 10, 64])
-  for (const [i, z] of [-.501, .501].entries())
-    part(finish ? .014 : .026, 2.28, .07, 1.159, door + z, 83 + i, [2, 120, 6])
+  if (finish) {
+    part(.027, .15, 1.08, 2.377, door)
+    for (const z of [-.501, .501]) part(.014, 2.28, .07, 1.159, door + z)
+  } else {
+    // The jambs run down to the floor and the lintel sits on their heads, with only a mortar line between.
+    const foot = .004, top = 2.299, bed = .0006, deepest = .018, tint = '#8d867a'
+    const lintel = part(.031, .15, 1.14, top + bed + .075, door)
+    // Hairlines where the lintel has cracked over its bearings.
+    for (const [i, u] of [-.47, .43].entries())
+      fineCrack(lintel, lane, [u, -.052], [u + (i ? .028 : -.022), .062], 79 + i, .0022)
+    brokenArris(lintel, ['-y', lane], { from: -.55, to: .55, seed: 73, deepest, tint })
+    for (const [i, z] of [-.501, .501].entries()) {
+      const jamb = part(.026, top - foot, .07, (top + foot) / 2, door + z), inner = z < 0 ? '+z' : '-z'
+      // Across the casting, where its bar has rusted and burst it, stopping short of the knocked arris. u runs
+      // toward +z on the east wall and -z on the west; heights are from the middle of the jamb.
+      const out = (z < 0 ? -1 : 1) * side
+      for (const [k, v] of (i ? [-.86, .31] : [-.52, .74]).entries())
+        fineCrack(jamb, lane, [.031 * out, v], [-.012 * out, v + (k ? -.019 : .024)], 87 + i * 2 + k, .0022)
+      brokenArris(jamb, [inner, lane], { from: foot - jamb.position.y + .02, to: top - jamb.position.y - .02, seed: 83 + i,
+        deepest, tint })
+    }
+  }
+  for (const mesh of g.children.slice(from)) shadeLift(tag(mesh, 'lane-recess-wall'), .11)
 }
 
 // The blind east end of the north junction, faced straight on from the lane.
