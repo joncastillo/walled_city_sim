@@ -29,19 +29,19 @@ const profiles: Record<string, Child> = {
     tone: [1.01, 1.04, 1.12], freckles: true,
   },
   'street-front-b5': {
-    fringeTrim: .012, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.08, waist: 0,
-    cheeks: .002, nose: 0, chin: .004,
-    tone: [1, 1, 1],
+    fringeTrim: .004, eye: 1.06, restWeight: .22, height: 1.15, headWidth: 1.035, waist: 0,
+    cheeks: .0008, nose: 0, chin: .002,
+    tone: [.91, .98, 1.07],
   },
   'wrapping-girl': {
-    eye: 1.466, restWeight: .54, height: 1.574, headWidth: 1, waist: 0,
-    cheeks: .0025, nose: .001, chin: .009,
-    tone: [1.08, 1.055, 1.02],
+    eye: 1.466, restWeight: .17, height: 1.574, headWidth: 1, waist: 0,
+    cheeks: .001, nose: .001, chin: .006,
+    tone: [1.06, 1.08, 1.13],
   },
   'tobacco-child': {
-    eye: 1.206, restWeight: .54, height: 1.31, headWidth: 1, waist: .065,
-    cheeks: .0025, nose: .0006, chin: .004,
-    tone: [1.09, 1.035, .99], mole: [.435, .395],
+    eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
+    cheeks: .0007, nose: .001, chin: .003,
+    tone: [.94, 1, 1.1], mole: [.435, .395],
   },
 }
 

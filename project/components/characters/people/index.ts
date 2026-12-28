@@ -125,6 +125,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   model.add(bones.hips)
   model.updateMatrixWorld(true)
   let gaze: T.Vector2 | undefined
+  // The two girls wear their own portraits on other characters' rigs.
+  const childPortrait = clothes.face === 'wrapping-girl' || clothes.face === 'tobacco-child'
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   // The hand colour is wanted before the shirt is made.
   let skinTone: T.Color | null = null
@@ -144,7 +146,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', clothes.face === 'wrapping-girl' ? 'boy' : name)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', childPortrait ? 'boy' : name)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
