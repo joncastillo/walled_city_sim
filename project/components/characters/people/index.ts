@@ -135,15 +135,6 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (!(shared instanceof T.Mesh)) return
     const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
     const look = dress(part.material, clothes, name)
-    // Cut-out strands: sorted by depth, so layers of long hair never show the wrong one on top.
-    if (name === 'mei' && part.name === 'meiLong' && look instanceof T.MeshPhysicalMaterial) {
-      look.transparent = false
-      look.depthWrite = true
-      look.alphaTest = .5
-      look.alphaToCoverage = true
-      look.specularIntensity = .1
-      look.roughness = .6
-    }
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
@@ -209,8 +200,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
   }
-  // Shorten the crown and chin together so the hair, ears and moving lids stay aligned.
-  if (name === 'mei') bones.head.scale.set(.963, .946, .975)
+  // Scale the head as a unit so the hair, ears and moving lids stay aligned.
+  if (name === 'mei') bones.head.scale.set(.934, .989, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
   // Worn over the figure's own top, which comes off once the jacket has been fitted to it.

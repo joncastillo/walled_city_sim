@@ -26,7 +26,9 @@ function childBuild(model: T.Object3D, bones: ReturnType<typeof person>['bones']
   // The feet come back down to the floor.
   bones.hips.position.y -= top * (1 - legs)
   bones.torso.scale.multiplyScalar(.95)
-  bones.head.scale.multiplyScalar(1.3)
+  // Keep the jaw close to the collar without stretching the skin at the nape.
+  bones.head.position.y -= .009
+  bones.head.scale.multiplyScalar(1.13)
   model.updateMatrixWorld(true)
 }
 // Feet at the origin, facing -Z. The hips carry the gait.
@@ -88,8 +90,8 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
     // forward and the head hung in front of her chest. In a run the neck shares the look ahead with the head.
     // All three turns are set: a talk (game/dialogue/chat.ts) turns both as well, and the tilt it left added up every
     // frame until her head hung off her shoulders.
-    neck.rotation.set(.3+.05*run,0,0)
-    head.rotation.set(-.214+.055*run+.018*Math.sin(2*angle)*weight,.065*Math.sin(time*1.4)-torso.rotation.y*.75,0)
+    neck.rotation.set(.16+.05*run,0,0)
+    head.rotation.set(-.074+.055*run+.018*Math.sin(2*angle)*weight,.065*Math.sin(time*1.4)-torso.rotation.y*.75,0)
     torso.scale.setScalar(.95*(1+.004*Math.sin(2.1*time)))
     if(pack){
       pack.rotation.z=-.038*drive-.021

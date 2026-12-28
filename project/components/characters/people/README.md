@@ -26,7 +26,14 @@ Faces are repainted from the front. Add --guide <folder> to write flat guide vie
 
 A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
-Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs/textures/quality.md) limits texture sizes for each tier. See the [face guide](../../../docs/textures/faces.md) before editing.
+Low uses the desktop Mei with smaller pictures alongside the simplified cast.
+After a main cast --phone export and python phone.py, run this from the people
+folder with the finished desktop cast. Repeat when Mei changes.
+
+    python ../../../tools/faces/own_head.py people.glb people-phone.glb mei --phone people-phone.glb
+
+The [build](../../../docs/textures/quality.md) limits texture sizes for each tier.
+See the [face guide](../../../docs/textures/faces.md) before editing.
 
 For dialogue, pass the line's expression to say(cues, clock, expression).
 The audio clock drives the mouth and brow accents. A warm line lifts
