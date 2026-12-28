@@ -156,3 +156,24 @@ test('after an urgent read, release a single unseen piece before any visible nei
   assert.deepEqual(dropped, ['house'])
   assert.deepEqual(street.standing(), ['wall', 'banner', 'floor'])
 })
+
+test('an unreadable starting piece gives back its budget and waits for a bounded retry', async () => {
+  for (const preload of [true, false]) {
+    const missing = area('missing', 0, 2), wall = area('wall', 1, 2), sign = area('sign', 2, 2)
+    const plan = planAreas([missing, wall, sign], at, 20, true)
+    const settle = settleAreaPlan(plan, at, preload)
+    const visits = []
+    for (const piece of plan.now) {
+      visits.push(piece.id)
+      settle(piece, piece !== missing)
+    }
+    assert.deepEqual(visits, preload ? ['missing', 'wall', 'sign'] : ['missing', 'wall'])
+    assert.deepEqual(plan.now, preload ? [wall, sign] : [wall])
+    assert.deepEqual(plan.later, preload ? [missing] : [sign, missing])
+    assert.equal(plan.left, preload ? 8 : 10)
+    const street = areasAhead({ ...plan, room: 20, build: async () => {}, drop: assert.fail, failed: assert.fail })
+    street.update(at, 1000)
+    await new Promise(setImmediate)
+    assert.ok(street.standing().includes('missing'))
+  }
+})

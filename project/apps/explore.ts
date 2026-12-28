@@ -275,7 +275,7 @@ export async function explore(
       if (!('spare' in area)) throw error
       failed(area, error)
     })
-    settle?.(area)
+    settle?.(area, roots.has(area.id))
   } else {
     await stage('South Street shops')
     southShops = await laneRooms(scene, low)

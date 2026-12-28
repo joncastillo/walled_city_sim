@@ -45,7 +45,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     let one = shared.get(name)
     if (!one) {
       const texture = textureOf(from, values).catch(error => {
-        shared.delete(name)
+        if (shared.get(name)?.texture === texture) shared.delete(name)
         throw error
       })
       shared.set(name, one = { users: 0, texture })
@@ -54,7 +54,12 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     names.push(name)
     coming.push(one.texture)
   }
-  const textures = await Promise.all(coming)
+  const textures = await Promise.all(coming).catch(error => {
+    // One picture failed. Give back this request's share of the others,
+    // including those that are still decoding or also used next door.
+    for (const [i, name] of names.entries()) releasePicture(name, coming[i])
+    throw error
+  })
   const painted = timings ? performance.now() : 0
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
@@ -192,17 +197,19 @@ export function forget(root: T.Object3D, disposeMaterials = false) {
     worn.delete(one.material)
     if (disposeMaterials) one.material.dispose()
   }
-  for (const name of held.get(root)?.names ?? []) {
-    const one = shared.get(name)!
-    if (--one.users) continue
-    shared.delete(name)
-    void one.texture.then(texture => {
-      texture.dispose()
-      if (!forgetPicture(texture) && !pictureAddress(texture) && typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap)
-        texture.image.close()
-    })
-  }
+  for (const name of held.get(root)?.names ?? []) releasePicture(name)
   held.delete(root)
+}
+
+function releasePicture(name: string, acquired?: Promise<T.Texture>) {
+  const one = shared.get(name)
+  if (!one || acquired && acquired !== one.texture || --one.users) return
+  shared.delete(name)
+  void one.texture.then(texture => {
+    texture.dispose()
+    if (!forgetPicture(texture) && !pictureAddress(texture) && typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap)
+      texture.image.close()
+  }, () => { /* The failed request already reported this error to unpack. */ })
 }
 
 // Also by itself, for the same reason as wearShader: held inside 'unpack', every painting kept the whole file of its part, and

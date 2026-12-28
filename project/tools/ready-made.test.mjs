@@ -407,3 +407,37 @@ test('a preload fetches the full ready picture first, with preview fallback and 
   fail = true
   assert.deepEqual(await fetchPiece(true), [name, preview])
 })
+
+test('failed pieces release successful pictures without disposing another resident owner', async t => {
+  const { letters } = await load('format')
+  const name = 'high-aaaabbbbcccc0123.png', absent = 'high-aaaabbbbcccc0124.png'
+  function data(files) {
+    const contents = {
+      shapes: [], nodes: [{ type: 'Group' }], shaders: [], finishes: [],
+      pictures: files.map(ready => ({ hash: ready, ready, size: [64, 64] })),
+      textures: files.map((_, picture) => ({ picture, values: {} })),
+    }
+    const text = new TextEncoder().encode(JSON.stringify(contents)), file = new Uint8Array(8 + text.length)
+    new Uint32Array(file.buffer, 0, 2).set([letters, text.length])
+    file.set(text, 8)
+    return file.buffer
+  }
+  const old = globalThis.createImageBitmap
+  t.after(() => { globalThis.createImageBitmap = old })
+  let decoded = 0
+  globalThis.createImageBitmap = async () => {
+    decoded++
+    return { width: 64, height: 64, close() {} }
+  }
+  t.mock.method(globalThis, 'fetch', async url =>
+    url.endsWith(absent) ? new Response('', { status: 503 }) : new Response(new Uint8Array([1])))
+  const before = await unpack(data([name]), Infinity)
+  await assert.rejects(unpack(data([name, name, absent]), Infinity))
+  const after = await unpack(data([name]), Infinity)
+  assert.equal(decoded, 1)
+  forget(before)
+  forget(after)
+  const again = await unpack(data([name]), Infinity)
+  assert.equal(decoded, 2)
+  forget(again)
+})

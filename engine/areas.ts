@@ -80,14 +80,24 @@ export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: n
 // Settle those reservations as the pieces come in. A preload can spend the balance
 // on another round before the player arrives. Other modes leave it for the walk.
 export function settleAreaPlan<A extends Area>(plan: { now: A[], later: A[], left: number }, at: Spot, preload: boolean) {
-  const memory = areaMemory()
-  return (area: A) => {
-    plan.left += area.mb - memory.add(area)
-    if (!preload || area !== plan.now.at(-1) || plan.left <= 0 || !plan.later.length) return
-    const more = planAreas(plan.later, at, plan.left, true)
-    plan.now.push(...more.now)
-    plan.later = more.later
-    plan.left = more.left
+  const memory = areaMemory(), retry = new Set<A>()
+  return (area: A, built = true) => {
+    plan.left += area.mb - (built ? memory.add(area) : 0)
+    if (!built) retry.add(area)
+    if (area !== plan.now.at(-1)) return
+    if (preload && plan.left > 0 && plan.later.length) {
+      const more = planAreas(plan.later, at, plan.left, true)
+      plan.now.push(...more.now)
+      plan.later = more.later
+      plan.left = more.left
+      if (more.now.length) return
+    }
+    // The caller walks the growing list. Remove failures only after its last
+    // pass and let the normal bounded streaming retries deal with them.
+    if (retry.size) {
+      plan.now = plan.now.filter(one => !retry.has(one))
+      plan.later.push(...retry)
+    }
   }
 }
 
