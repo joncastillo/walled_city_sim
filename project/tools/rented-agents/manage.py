@@ -68,6 +68,20 @@ def say(*words):
     print(time.strftime('%m-%d %H:%M:%S'), *words, flush=True)
 
 
+def progress(message, state='running', **fields):
+    """The page gives each command its own receipt. Terminal commands still use stdout."""
+    path = os.environ.get('KOWLOON_FLEET_RECEIPT')
+    if path:
+        try:
+            target = pathlib.Path(path)
+            temp = target.with_suffix('.tmp')
+            temp.write_text(json.dumps(dict(fields, message=message, state=state)), encoding='utf-8')
+            temp.replace(target)
+        except OSError:
+            # A closed dashboard must never interrupt work on a paid machine.
+            pass
+
+
 def api(method, path):
     request = urllib.request.Request('https://console.vast.ai' + path, method=method,
                                      headers={'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI'], 'User-Agent': 'vast-client'})
@@ -126,13 +140,31 @@ setsid nohup bash /root/maxage.sh > /var/log/maxage.log 2>&1 < /dev/null &
     return fleet['ssh'](m, 'bash -s', (script + 'echo timers set\n').encode(), 60).stdout.decode('utf-8', 'replace').strip()
 
 
+def report_results(ids, lines, outcome):
+    confirmed = set()
+    for line in lines:
+        say(line)
+        mid, _, response = line.partition(' ')
+        if outcome == 'destroyed':
+            ok = response in ('wiped and destroyed', 'never booted, destroyed', 'WITHOUT A WIPE, destroyed')
+        else:
+            ok = response == outcome or (outcome == 'finishing' and response == 'already finishing')
+        if ok:
+            confirmed.add(mid)
+    missing = set(ids) - confirmed
+    if missing:
+        names = ', '.join('#' + mid for mid in sorted(missing))
+        progress(f'No confirmation from {names}. Check the log.', 'attention')
+    else:
+        progress(f'{outcome.capitalize()} on {len(confirmed)} of {len(ids)}.', 'done')
+
+
 def on_each(ids, command, done):
     """Send one shell command to each named machine."""
     def one(m):
         try: return '%s %s' % (m['id'], fleet['ssh'](m, 'bash -s', command.encode(), 60).stdout.decode('utf-8', 'replace').strip() or 'no answer')
         except Exception as problem: return '%s not reached (%s)' % (m['id'], type(problem).__name__)
-    for line in each(one, chosen(set(ids))):
-        say(line)
+    report_results(ids, each(one, chosen(set(ids))), done)
 
 
 def pause(ids):
@@ -151,8 +183,8 @@ def stop(ids):
 
 
 def apply(ids):
-    for line in each(lambda m: '%s %s' % (m['id'], timers(m) or 'no answer'), [m for m in chosen(set(ids)) if m.get('ssh_host')]):
-        say(line)
+    targets = [m for m in chosen(set(ids)) if m.get('ssh_host')]
+    report_results(ids, each(lambda m: '%s %s' % (m['id'], timers(m) or 'no answer'), targets), 'timers set')
 
 
 def open_tasks():
@@ -180,87 +212,168 @@ def each(work, machines):
         return list(pool.map(work, machines))
 
 
-def overview():
-    """Every rented machine with what its helper does now, the price of all of them, and the credit left."""
-    config = settings()
+def machine_info(m, model, roster):
+    """Public fields for a card, available before the SSH check."""
+    return {'paused': False, 'id': str(m['id']), 'place': m.get('geolocation') or '', 'card': m.get('gpu_name') or '',
+            'price': round(m.get('dph_total') or 0, 3), 'state': m.get('actual_status') or 'starting',
+            'message': str(m.get('status_msg') or '')[:200], 'helper': False, 'finishing': False,
+            'ready': False, 'reached': False, 'line': '', 'nick': fleet['nickname'](m, model, roster=roster)}
+
+
+def check_machine(m, model):
+    """Read just this helper. A slow machine need not hide the other cards."""
+    if m.get('actual_status') != 'running' or not m.get('ssh_host'):
+        return {}
     probe = PROBE
-    if config['model'] == 'astra':
+    if model == 'astra':
         probe += ' ; (' + fleet['CODEX_SIGNED_IN'] + ') && echo codex_ready=1'
-    def one(m):
-        found = {'paused': False, 'id': str(m['id']), 'place': m.get('geolocation') or '', 'card': m.get('gpu_name') or '', 'price': round(m.get('dph_total') or 0, 3),
-                 'state': m.get('actual_status') or 'starting', 'message': str(m.get('status_msg') or '')[:200], 'helper': False,
-                 'finishing': False, 'ready': False, 'reached': False, 'line': ''}
-        if found['state'] == 'running' and m.get('ssh_host'):
-            try:
-                answer = fleet['ssh'](m, probe, timeout=40)
-                said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
-                found.update(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said, paused='paused' in said, line=said.get('line', ''))
-                found.update(model=said.get('model', ''), codex_ready='codex_ready' in said)
-                if said.get('idle_seconds', '').isdigit():
-                    found['idle_seconds'] = int(said['idle_seconds'])
-            except Exception:
-                pass
-        return found
-    rentals = fleet['machines']()
-    machines = each(one, rentals)
+    try:
+        answer = fleet['ssh'](m, probe, timeout=40)
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
+    found = dict(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said,
+                 paused='paused' in said, line=said.get('line', ''), model=said.get('model', ''), codex_ready='codex_ready' in said)
+    if said.get('idle_seconds', '').isdigit():
+        found['idle_seconds'] = int(said['idle_seconds'])
+    return found
+
+
+def cards(rentals, checks, model):
     roster = fleet['known_names']()
-    for machine, found in zip(rentals, machines):
-        model = found.get('model') if found['helper'] else config['model']
-        found['nick'] = fleet['nickname'](machine, model if model in MODELS else config['model'], roster=roster)
-    log = LOG.read_text(encoding='utf-8', errors='replace').splitlines()[-30:] if LOG.exists() else []
+    machines = []
+    for m in rentals:
+        result = checks.get(str(m['id']), {})
+        active = result.get('model') if result.get('helper') else model
+        machines.append({**machine_info(m, active if active in MODELS else model, roster), **result})
+    return machines
+
+
+def recent_log():
+    if not LOG.exists():
+        return []
+    with LOG.open('rb') as log:
+        log.seek(max(0, log.seek(0, 2) - 32768))
+        return log.read().decode('utf-8', 'replace').splitlines()[-30:]
+
+
+def credit():
+    return round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2)
+
+
+def overview():
+    """Complete, synchronous status for the keeper, the terminal and older clients."""
+    config = settings()
+    rentals = fleet['machines']()
+    checks = each(lambda m: (str(m['id']), check_machine(m, config['model'])), rentals)
+    machines = cards(rentals, dict(checks), config['model'])
     return {'machines': machines, 'hourly': round(sum(m['price'] for m in machines), 3),
-            'credit': round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2), 'log': log, 'settings': config}
+            'credit': credit(), 'log': recent_log(), 'settings': config}
 
 
-def start(ids, minutes=25, config=None):
-    """Set up the named machines and start helpers as they become ready."""
+def start(ids, minutes=25, config=None, *, after_login=False, requested=0):
+    """Finish an explicit start request even when ChatGPT approval comes after setup."""
     ids = set(ids)
     config = settings() if config is None else config
     model = config['model']
+    if after_login and model != 'astra':
+        return progress('The model changed. Check settings before starting.', 'attention')
     hold_back(ids, False)
-    fleet['chosen'] = lambda: chosen(ids)      # so setup() touches these machines only
     fleet['HELPERS'].parent.mkdir(parents=True, exist_ok=True)
-    left, waiting, end = set(ids), set(), time.time() + minutes * 60
-    while left and time.time() < end:
-        fleet['setup']()
-        for m in chosen(left):
+    left, waiting, manual, failed, running = set(ids), {}, set(), set(), set()
+    fleet['chosen'] = lambda: chosen(left - waiting.keys())
+    end, next_setup = time.time() + minutes * 60, 0
+    prefix = f'Rented {len(ids)} of {requested}. ' if requested else ''
+
+    def update(message, state='running'):
+        progress(prefix + message, state, ids=sorted(ids), pending=sorted(left), waiting=waiting.copy(),
+                 started=len(running), requested=requested)
+
+    while left:
+        now = time.time()
+        held = set(settings()['held'])
+        for mid in left.copy():
+            if mid in held:
+                left.remove(mid)
+                waiting.pop(mid, None)
+            elif now >= waiting.get(mid, end):
+                left.remove(mid)
+                (manual if waiting.pop(mid, None) else failed).add(mid)
+        if not left:
+            break
+        pending = set(waiting)
+        if left - pending and now >= next_setup:
+            update('Preparing machines and installing tools.')
+            fleet['setup']()
+            next_setup = time.time() + 90
+            pending = left.copy()
+        for m in (chosen(pending) if pending else []):
             mid = str(m['id'])
             if m.get('actual_status') != 'running' or not m.get('ssh_host'):
                 continue
             try:
-                probe = fleet['ssh'](m, '[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo yes', timeout=40)
-                if 'yes' not in probe.stdout.decode():
-                    continue
+                if mid not in waiting:
+                    probe = fleet['ssh'](m, '[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo yes', timeout=40)
+                    if 'yes' not in probe.stdout.decode():
+                        continue
                 if model == 'astra' and fleet['ssh'](m, fleet['CODEX_SIGNED_IN'], timeout=20).returncode:
+                    if mid in waiting:
+                        continue    # Keep the original idle timer. No sign-in or heartbeat on the user's behalf.
                     fleet['arm'](m)
-                    say(mid, 'Waiting for ChatGPT sign-in. Sign in to Codex, then press Start helper twice.')
-                    waiting.add(mid)
-                else:
-                    fleet['helper'](mid, 'on', model, config['on_limit'])
-                    waiting.discard(mid)
+                    say(mid, timers(m))
+                    if after_login:
+                        waiting[mid] = time.time() + 15 * 60
+                        say(mid, 'Waiting up to 15 minutes for ChatGPT approval before starting.')
+                        update('Sign in to ChatGPT to start work.')
+                        continue
+                    manual.add(mid)
+                    left.remove(mid)
+                    continue
+                # Stop, pause and finish can be requested while the SSH check is in flight.
+                if mid in settings()['held'] or time.time() >= waiting.get(mid, end):
+                    continue
+                waiting.pop(mid, None)
+                update('Starting the helper on #' + mid + '.')
+                ok = fleet['helper'](mid, 'on', model, config['on_limit'])
+                (running if ok else failed).add(mid)
+                left.remove(mid)
                 say(mid, timers(m))
-                left.discard(mid)
             except (Exception, SystemExit) as problem:
                 say(mid, 'not started:', str(problem)[:160])
+                update('Could not reach or start #' + mid + '. Retrying setup.')
         if left:
-            time.sleep(90)
-    if waiting:
-        say('Idle until sign-in and Start helper:', ', '.join(sorted(waiting)))
-    if left or not waiting:
-        say('start done; not started:', ', '.join(sorted(left)) or 'none')
+            if waiting:
+                update(f'Waiting for ChatGPT approval on {len(waiting)}. Work starts after sign-in.')
+            else:
+                update(f'Preparing {len(left)}. {len(running)} running.')
+            time.sleep(12 if waiting else 90)
+    if manual:
+        say('Idle until sign-in and Start helper:', ', '.join(sorted(manual)))
+    if failed:
+        say('Could not start:', ', '.join(sorted(failed)))
+    counts = [(len(running), 'running'), (len(manual), 'waiting for sign-in or start'),
+              (len(failed), 'could not start'), (len(ids - running - manual - failed), 'cancelled')]
+    message = ', '.join(f'{n} {label}' for n, label in counts if n) + '.'
+    update(message, 'attention' if failed or manual or requested > len(ids) else 'done')
 
 
-def rent(count):
+def rent(count, *, after_login=False):
     """Rent count more machines (rent.py keeps to the price limit and the most allowed), then start their helpers."""
     config = settings()
+    if after_login and config['model'] != 'astra':
+        return progress('The model changed. No rentals requested.', 'attention')
+    progress('Checking current rentals with Vast.')
     before = {str(m['id']) for m in fleet['machines']()}
+    progress('Finding available machines on Vast.', before=sorted(before), requested=count)
     done = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(HERE / 'rent.py'), str(len(before) + count)],
                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
     say((done.stdout + done.stderr).strip())
     new = {str(m['id']) for m in fleet['machines']()} - before
     say('rented %d of %d' % (len(new), count))
     if new:
-        start(new, config=config)
+        start(new, config=config, after_login=after_login, requested=count)
+    else:
+        progress('No new rentals confirmed. Check the activity log before retrying.', 'attention')
 
 
 def finish(ids):
@@ -271,8 +384,7 @@ def finish(ids):
             return '%s %s' % (m['id'], fleet['ssh'](m, FINISH, LAST.encode(), 60).stdout.decode('utf-8', 'replace').strip() or 'no answer')
         except Exception as problem:
             return '%s not reached (%s)' % (m['id'], type(problem).__name__)
-    for line in each(one, chosen(set(ids))):
-        say(line)
+    report_results(ids, each(one, chosen(set(ids))), 'finishing')
 
 
 def destroy(ids, wipe=True):
@@ -296,16 +408,16 @@ def destroy(ids, wipe=True):
             return '%s NOT destroyed: %s' % (m['id'], str(problem)[:100])
         how = 'wiped and ' if wipe and booted else 'never booted, ' if not booted else 'WITHOUT A WIPE, '
         return '%s %s%s' % (m['id'], how, 'destroyed' if done else 'NOT destroyed')
-    for line in each(one, chosen(set(ids))):
-        say(line)
+    report_results(ids, each(one, chosen(set(ids))), 'destroyed')
 
 
 if __name__ == '__main__':
-    words = [w for w in sys.argv[1:] if w != '--no-wipe']
+    after_login = '--after-login' in sys.argv
+    words = [w for w in sys.argv[1:] if w not in ('--no-wipe', '--after-login')]
     command, rest = (words[0] if words else 'status'), words[1:]
     if command == 'status': print(json.dumps(overview(), indent=1))
-    elif command == 'rent': rent(int(rest[0]))
-    elif command == 'start': start(rest)
+    elif command == 'rent': rent(int(rest[0]), after_login=after_login)
+    elif command == 'start': start(rest, after_login=after_login)
     elif command == 'codex-login':
         if len(rest) != 1 or not sys.stdin.isatty():
             sys.exit('Run codex-login ID from an interactive terminal.')

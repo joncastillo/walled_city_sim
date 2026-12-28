@@ -270,7 +270,7 @@ def codex_download(i, platform, method):
         prompt = 'Open the link from Codex. Approve only the code shown here. Never share it.'
     args = f'{options} -p {port} root@{host} bash {path} {method}'
     title = f'Sign in to Codex on rental #{mid}'
-    success = 'Sign-in is complete. Press Start helper twice within four seconds on the fleet page. Check for helper at work.'
+    success = 'Sign-in complete. Return to the fleet page to see when the helper starts.'
     failed = 'Sign-in failed. Check SSH access on this computer and the rental status.'
     if platform == 'windows':
         script = f'''@echo off
@@ -401,13 +401,15 @@ def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
         HELPERS.write_text(json.dumps(sorted(on_helper() - {str(iid)})))
         return say(ssh(i, 'tmux -L helper kill-server 2>/dev/null; [ -f /workspace/fable/ready.helper ] && mv /workspace/fable/ready.helper /workspace/fable/ready; echo back on the feeder', timeout=60))
     astra = model == 'astra'
-    busy = 'tmux -L helper ls >/dev/null 2>&1 || pgrep -f "[c]laude -p" >/dev/null'
-    if not ssh(i, busy, timeout=30).returncode:
-        print(iid, 'already running')
-        return
+    busy = 'tmux -L helper ls >/dev/null 2>&1 && echo helper || pgrep -f "[c]laude -p" >/dev/null'
+    check = ssh(i, busy, timeout=30)
+    if not check.returncode:
+        running = b'helper' in check.stdout.splitlines()
+        print(iid, 'already running' if running else 'busy with a batch, not started')
+        return running
     if astra and ssh(i, CODEX_SIGNED_IN, timeout=20).returncode:
         print(iid, 'GPT Astra needs a ChatGPT sign-in on this rental.')
-        return
+        return False
     token = '' if astra else ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
     sys.path.insert(0, str(HERE.parent / 'contribute'))
     import owner
@@ -440,7 +442,9 @@ def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
            'tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }'
            % (shlex.quote(model), shlex.quote(made.get('nick') or nickname(i, model))))
     data = made['key'] + '\n' if astra else token + '\n' + made['key'] + '\n'
-    say(ssh(i, cmd, data.encode(), 120))
+    result = ssh(i, cmd, data.encode(), 120)
+    say(result)
+    return result.returncode == 0 and any(line.startswith((b'started as ', b'already running')) for line in result.stdout.splitlines())
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
 {'status': status, 'setup': setup, 'collect': lambda: collect(*sys.argv[2:]), 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'tx2': lambda: tx2(*sys.argv[2:]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()
