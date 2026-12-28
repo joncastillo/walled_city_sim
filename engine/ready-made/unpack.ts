@@ -1,22 +1,18 @@
 import * as T from 'three'
 import { forgetPicture, ownPicture, pictureAddress, pictureAt, stagePicture } from '../view-pictures'
-import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
+import { far, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
 import { keptFile } from '../kept-files'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
-import { unzipped } from './unzip'
+import { readGeometry } from './unzip'
 import { readValues, setValues } from './values'
 
 // Reads a finished part of the world (pack.ts). Nothing is built, painted or merged here: the numbers go to the
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
 export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: Record<string, string>): Promise<T.Group> {
-  const file = await unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
-  if (found !== letters) throw Error('Not a finished part of the world')
-  const contents: Contents = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, length)))
-  const base = 8 + length
-  // Each list is a copy: a view would hold the whole file in memory for as long as one shape of it is still read.
-  const list = ([kind, start, count]: Numbers) => new lists[kind](file, base + start, count).slice()
+  const { contents, arrays, pictures } = await readGeometry(data)
+  const list = (numbers: Numbers) => arrays.get(numbers)!
   const corners = ({ numbers, size, normalized, half }: Corners) => {
     const Kind = half ? T.Float16BufferAttribute : T.BufferAttribute
     // Float16BufferAttribute copies what it is given.
@@ -63,7 +59,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
     if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
     if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
-    else if ('bytes' in from) await paint(texture, new Uint8Array(file, base + from.start, from.bytes), from.type, from.size, over, pictureLimit)
+    else if ('bytes' in from) await paint(texture, pictures.get(from.start)!, from.type, from.size, over, pictureLimit)
     else if ('ready' in from) {
       if (!/^(?:mid|high)-[0-9a-f]{16}\.png$/.test(from.ready)) throw Error('Invalid prebuilt picture name')
       await paintReady(texture, from.ready, previews?.[from.ready], from.size, over, pictureLimit)

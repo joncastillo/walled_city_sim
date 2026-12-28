@@ -351,3 +351,23 @@ test('exported bounds match packed positions even with stale source bounds, and 
   old.computeBoundingSphere()
   assert.ok(shape.boundingSphere.equals(old.boundingSphere))
 })
+
+test('worker transfers positions, indices, instance data and texture bytes intact', async () => {
+  const { readPiece, pieceBuffers } = await load('read-piece')
+  const bytes = new Uint8Array(16).fill(123)
+  const map = new T.DataTexture(bytes, 2, 2)
+  const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ map }), 2)
+  mesh.setMatrixAt(1, new T.Matrix4().makeTranslation(7, 8, 9))
+  mesh.setColorAt(1, new T.Color('#805520'))
+  const { file } = await pack(new T.Group().add(mesh))
+  const original = readPiece(await file.arrayBuffer())
+  const transfer = pieceBuffers(original)
+  const { contents, arrays } = structuredClone(original, { transfer })
+  assert.ok(transfer.length > 0 && transfer.every(buffer => !buffer.byteLength))
+  const shape = contents.shapes[0], node = contents.nodes[1]
+  assert.deepEqual(arrays.get(shape.corners.position.numbers), mesh.geometry.attributes.position.array)
+  assert.deepEqual(arrays.get(shape.order), mesh.geometry.index.array)
+  assert.deepEqual(arrays.get(node.copies.numbers), mesh.instanceMatrix.array)
+  assert.deepEqual(arrays.get(node.tints.numbers), mesh.instanceColor.array)
+  assert.deepEqual(arrays.get(contents.pictures[0].numbers), bytes)
+})
