@@ -131,7 +131,8 @@ export function stairWell(o: T.Object3D, seed: number) {
   for (const y of [.14, .42]) rod(o, [-.19 + y * .087, y, -.111 - y * .054], [-.188 + y * .087, y + .022, -.112 - y * .054], .053, '#1e1a14', 10)
   const basin = new T.Mesh(new T.CylinderGeometry(.11, .075, .06, 18, 1, true), new T.MeshStandardMaterial({ color: '#76807c', roughness: .4, side: T.DoubleSide }))
   basin.position.set(.13, .346, -.12); basin.scale.z = .5; o.add(basin)
-  for (const [x, lean] of [[-.09, .05], [-.06, -.03], [.02, .08]]) rod(o, [x, .02, -.09], [x + lean, .5 + r() * .12, -.11], .008, '#32222a', 5)
+  // Kept short, so they do not cross the steps and hide them.
+  for (const [x, lean] of [[-.09, .035], [-.066, .028], [-.04, .04]]) rod(o, [x, .02, -.09], [x + lean, .26 + r() * .08, -.11], .007, '#4a2c22', 5)
 }
 
 // The side of the flight and its treads. The face sheet carries the shade under each tread, the water that runs
@@ -186,7 +187,7 @@ function stairFlight(o: T.Object3D, seed: number, start: number, rise: number, g
     dirt.addColorStop(0, 'rgba(24,16,18,0)'); dirt.addColorStop(1, 'rgba(24,16,18,.7)')
     c.fillStyle = dirt; c.fillRect(0, H * .66, W, H * .34)
   })
-  const side = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
+  const side = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .26 })
   const shape = new T.Shape()
   shape.moveTo(start, 0)
   for (let i = 0; i < steps; i++) { shape.lineTo(start - i * going, (i + 1) * rise); shape.lineTo(start - (i + 1) * going, (i + 1) * rise) }
@@ -199,7 +200,9 @@ function stairFlight(o: T.Object3D, seed: number, start: number, rise: number, g
   // Each tread is a worn screed, rounded at its end and bitten along both arrises.
   const r = random(seed + 40)
   const screed = treadPaint(seed + 41)
-  const worn = new T.MeshStandardMaterial({ map: screed, bumpMap: screed, bumpScale: 1.5, roughness: .7, emissive: '#ffffff', emissiveMap: screed, emissiveIntensity: .1 })
+  const worn = new T.MeshStandardMaterial({ map: screed, bumpMap: screed, bumpScale: 1.5, roughness: .7, emissive: '#ffffff', emissiveMap: screed, emissiveIntensity: .3 })
+  // Feet have polished the front corner of every step, which is what picks the flight out of the dark.
+  const nosing = new T.MeshStandardMaterial({ color: '#a39a8c', roughness: .42, metalness: .15, emissive: '#a39a8c', emissiveIntensity: .24 })
   for (let i = 0; i < steps; i++) {
     const x0 = start - (i + 1) * going + .004, x1 = start - i * going + .012, y = (i + 1) * rise
     const lip = new T.Shape(), n = 18
@@ -213,6 +216,12 @@ function stairFlight(o: T.Object3D, seed: number, start: number, rise: number, g
     const p = tread.attributes.position, t = tread.attributes.uv
     for (let k = 0; k < p.count; k++) t.setXY(k, (p.getX(k) - left) / wide * 3, (p.getY(k) - y) / .024)
     o.add(new T.Mesh(tread, worn))
+    // Worn in short uneven lengths, and missing where the arris has broken away.
+    for (let x = x0 + .006; x < x1 - .025;) {
+      const long = Math.min(.025 + r() * .06, x1 - .012 - x)
+      if (r() > .14) rod(o, [x, y + .0222 - r() * .0015, -.1885], [x + long, y + .0222 - r() * .0015, -.1885], .0035 + r() * .0012, nosing, 8)
+      x += long + .002 + r() * .006
+    }
     // Behind the screed lip the rest of the tread runs back to the wall.
     box(o, [(x0 + x1) / 2 - .008, y + .012, -.45], [going - .012, .0232, .4], worn)
   }
@@ -279,6 +288,9 @@ export function stairGrille(o: T.Object3D, seed: number) {
 // The steel drum P24 shows standing in front of the grille. Kept separate, so a doorway can be left clear.
 export const drumSize = { radius: .17, high: 1.25, reach: .181 }
 
+// Each knock: its bearing, height, half width in radians, half height and depth.
+const knocks = [[.5, .6, .62, .17, .036], [-.2, .97, .5, .12, .026], [-.55, .36, .34, .09, .016], [1, .13, .4, .08, .014], [1.32, .8, .46, .13, .028]]
+
 export function grilleDrum(o: T.Object3D, x: number, z: number) {
   const { radius, high } = drumSize
   const { map, rough, relief } = drumPaint(71)
@@ -298,14 +310,13 @@ export function grilleDrum(o: T.Object3D, x: number, z: number) {
   // The turning starts at the back, where its join is out of sight.
   const body = new T.Mesh(new T.LatheGeometry(side, 72, Math.PI), skin)
   const p = body.geometry.attributes.position, uv = body.geometry.attributes.uv
-  // Each knock: its bearing, height, half width in radians, half height and depth.
-  const knocks = [[.55, .6, .6, .17, .032], [-.35, 1.05, .3, .07, .009], [1, .13, .4, .08, .012]]
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(p.getX(i), p.getZ(i)), y = p.getY(i)
     // The sheet is painted by true height, not by the step along the profile.
     uv.setY(i, y / high)
     let dent = 0
-    for (const [bearing, at, wide, tall, deep] of knocks) dent += deep * Math.max(0, 1 - ((a - bearing) / wide) ** 2 - ((y - at) / tall) ** 2)
+    // A steep edge and a flattish floor, as thin sheet folds rather than bowls.
+    for (const [bearing, at, wide, tall, deep] of knocks) dent += deep * Math.max(0, 1 - ((a - bearing) / wide) ** 2 - ((y - at) / tall) ** 2) ** .65
     if (dent) p.setXYZ(i, p.getX(i) * (1 - dent / radius), y, p.getZ(i) * (1 - dent / radius))
   }
   body.geometry.computeVertexNormals()
@@ -418,6 +429,39 @@ function drumPaint(seed: number) {
   for (let i = 0; i < 7000; i++) {
     colour.fillStyle = i % 2 ? 'rgba(20,6,16,.5)' : 'rgba(206,150,160,.3)'
     colour.fillRect(r() * w, r() * h, 1 + r() * 1.5, 1 + r() * 2.5)
+  }
+  // Where it has been knocked: the enamel cracked off along the fold, shadow under the upper edge and
+  // scratches dragged across to bare steel.
+  for (const [bearing, at, wide, tall] of knocks) {
+    const cx = ((bearing / (Math.PI * 2) + .5) % 1) * w, cy = row(at), rx = wide / (Math.PI * 2) * w, ry = tall / drumSize.high * h
+    colour.save(); colour.translate(cx, cy); colour.scale(rx, ry)
+    const hollow = colour.createLinearGradient(0, -1, 0, 1)
+    hollow.addColorStop(0, 'rgba(14,4,10,.2)'); hollow.addColorStop(.5, 'rgba(14,4,10,.04)'); hollow.addColorStop(1, 'rgba(196,150,150,.14)')
+    colour.fillStyle = hollow; colour.beginPath(); colour.arc(0, 0, .9, 0, Math.PI * 2); colour.fill(); colour.restore()
+    // Mostly along the lower fold, where the sheet was bent hardest, in clumps and not all the way round.
+    for (let i = 0; i < 7; i++) {
+      const a = .15 + r() * 2.6, out = .5 + r() * .45
+      for (let k = 0; k < 4; k++) flake(cx + Math.cos(a) * rx * out + (r() - .5) * 26, cy + Math.sin(a) * ry * out + (r() - .5) * 14, 1.5 + r() * r() * (k ? 6 : 13))
+    }
+    let px = cx - rx * .75, py = cy + (r() - .5) * ry * .5
+    colour.strokeStyle = 'rgba(20,6,12,.4)'; colour.lineWidth = 1.5; colour.beginPath(); colour.moveTo(px, py)
+    for (let k = 0; k < 8; k++) colour.lineTo(px += rx * .19, py += (r() - .5) * ry * .22)
+    colour.stroke()
+    for (let i = 0; i < 9; i++) {
+      const x = cx + (r() - .7) * rx, y = cy + (r() - .5) * ry * 1.2
+      colour.strokeStyle = 'rgba(186,176,164,' + (.45 + r() * .4) + ')'; colour.lineWidth = .8 + r() * 1.4
+      colour.beginPath(); colour.moveTo(x, y); colour.lineTo(x + 14 + r() * rx * .7, y + (r() - .3) * 16); colour.stroke()
+    }
+  }
+  // Cement slopped against the foot and left to set, grey and matt with a ragged top.
+  for (let i = 0; i < 170; i++) {
+    const x = ((r() < .7 ? .3 + r() * .25 : r())) * w, y = row(r() * r() * r() * .26), size = 2 + r() * r() * 15
+    colour.fillStyle = 'rgba(146,140,130,' + (.3 + r() * .45) + ')'; shine.fillStyle = '#e8e8e8'; height.fillStyle = '#9a9a9a'
+    for (const c of [colour, shine, height]) {
+      c.beginPath()
+      for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, d = size * (.35 + ((k * 7 + i) % 5) * .17); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * .7) }
+      c.fill()
+    }
   }
   const [map, rough, relief] = sheets.map((sheet, i) => {
     const texture = canvasMap(w, h, c => c.drawImage(sheet, 0, 0))
