@@ -39,7 +39,7 @@ import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from
 import { sendButton } from '../../engine/debug-send'
 import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../../engine/debug-trail'
 import { mark, stats } from '../engine/perf'
-import { loadMode, loadSetting } from '../../engine/load-mode'
+import { loadMode } from '../../engine/load-mode'
 import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle, paintedMapsInfo } from '../../engine/lazy-maps'
 
 const canvas = document.querySelector('canvas')!
@@ -165,7 +165,6 @@ function setupControlsPanel() {
   helpCity(document.querySelector<HTMLElement>('#help-city')!)
 }
 setupControlsPanel()
-loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
 
 // Where the player is and what the frame costs, for the notes of the "Send debug info" button.
 function playState() {

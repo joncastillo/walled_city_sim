@@ -170,8 +170,9 @@ A tool that does not call `paintWallsAhead` paints them on the spot.
 
 ## Loading modes
 
-The World loading menu sets how much of the world stays loaded. The game
-remembers the choice and restarts to apply it. Use `?loading=scene` to try one.
+The prebuilt world streams pieces within its memory budget. For the scene built in
+the browser, use the diagnostic URLs `?loading=scene` or `?loading=distance` to
+compare these behaviours. The old saved menu choice is ignored.
 
 - Full load keeps everything. It is the default.
 - One scene at a time treats each storey of Kwong Wing and Mei's building as a
