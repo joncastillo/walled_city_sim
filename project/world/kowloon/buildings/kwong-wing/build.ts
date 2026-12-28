@@ -23,6 +23,7 @@ import { flatATube } from './apartment/rooms/living/tube-light'
 import { batten } from './common/corridor/passage'
 import { createKit } from './kit'
 import { apartment } from './apartment/index'
+import { ceiling1A } from './apartment/ceiling'
 import { flights } from './common/stairs/index'
 import { passage } from './common/corridor/index'
 
@@ -77,7 +78,8 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
     const partition = added ? bare : inner
     // The floor slab, open over the stair.
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
-      perimeter(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? passageFinish('floor') : concrete)
+      const deck = n === 1 ? passageFinish('floor') : n === 2 ? ceiling1A(concrete) : concrete
+      perimeter(lot.west, lot.east, lot.north, stair.inner, y - .2, y, deck)
       const landing = perimeter(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
       if (n === 1) landingFloor(landing, kit.tileStep)
       if (n === 2) landing.material = landingCeiling()
