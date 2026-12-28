@@ -42,6 +42,13 @@ const fromShine = (shine: number) => Math.min(1, Math.max(.2, Math.sqrt(2 / (shi
 
 export function lookOf(material: T.Material): Look | undefined {
   const m = material as Any
+  if (m.isShaderMaterial && m.userData.chunkMirror) {
+    return {
+      color: [.76, .78, .76, 1], emissive: [0, 0, 0], roughness: .035, metalness: 1,
+      alpha: 'OPAQUE', cutoff: .5, doubleSided: false, unlit: false, vertexColors: false,
+      lamp: false, shade: false, maps: {}, lightGain: 0, noCollision: true,
+    }
+  }
   if (m.visible && m.isShaderMaterial && m.userData.chunkWaterTiles > 0 && m.uniforms.grit?.value) {
     return {
       color: [.014, .016, .018, .56], emissive: [0, 0, 0], roughness: .025, metalness: 0,

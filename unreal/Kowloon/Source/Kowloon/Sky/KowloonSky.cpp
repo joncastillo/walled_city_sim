@@ -52,12 +52,14 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	Sun->SetIntensity(bNight ? MoonStrength : SunStrength);
 	Sun->SetLightColor(bNight ? FLinearColor(.62f, .72f, 1.f) : FLinearColor(1.f, .96f, .88f));
 	Air->SetSkyLuminanceFactor(bNight ? FLinearColor(.10f, .16f, .27f) : FLinearColor::White);
-	SkyLight->SetIntensity(bNight ? NightSkyStrength : 1.f);
+	SkyLight->SetIntensity(bNight ? NightSkyStrength : DaySkyStrength);
 
 	float Exposure = bNight ? NightExposure : DayExposure;
 	FParse::Value(FCommandLine::Get(), TEXT("Exposure="), Exposure);
 	Grade->Settings.bOverride_AutoExposureBias = true;
 	Grade->Settings.AutoExposureBias = Exposure;
+	Grade->Settings.bOverride_AutoExposureMinBrightness = !bNight;
+	Grade->Settings.AutoExposureMinBrightness = DayMinEV100;
 
 	for (UPointLightComponent* Old : Lamps) if (Old) Old->DestroyComponent();
 	Lamps.Reset();
