@@ -341,10 +341,10 @@ export async function start() {
       loadingPace.sample(document.hidden || !previous ? 0 : ms - previous, scriptMs, pace.streamFrameMs)
       scene.userData.arrivalRest = loadingPace.restMs
       scene.userData.streamRecovery = loadingPace.recovering
-      native?.arrivals.budget(loadingPace.shaderMs)
     }
     measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
+    if (loadingPace && native) native.arrivals.budget(loadingPace.shaderMs, camera, ms)
     previous = ms
     // Capture scripts may hold the camera for a study view. Dev server only.
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
@@ -362,7 +362,7 @@ export async function start() {
     cleanTextures?.(ms)
     measure?.end()
     timings?.frame({ at, gap, update: drawing - at, draw: drawn - drawing, total: performance.now() - at,
-      rest: loadingPace?.restMs, shader: loadingPace?.shaderMs })
+      rest: loadingPace?.restMs, shader: loadingPace?.shaderMs, structure: native?.arrivals.structureMs })
   }
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)

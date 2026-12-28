@@ -1,6 +1,6 @@
 // Local diagnostics only. Keep numbers, never the scene objects or buffers.
 type Frame = {
-  at: number, gap: number, update: number, draw: number, total: number, rest?: number, shader?: number
+  at: number, gap: number, update: number, draw: number, total: number, rest?: number, shader?: number, structure?: number
 }
 type Piece = { at: number, read: number, geometry: number, pictures: number, assemble: number, meshes: number }
 

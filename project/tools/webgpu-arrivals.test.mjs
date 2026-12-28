@@ -1,0 +1,87 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Group, Mesh, PerspectiveCamera } from 'three'
+import { webgpuArrivals } from '../../engine/webgpu-arrivals.ts'
+import { drawsTogether } from '../../engine/entities.ts'
+
+test('protected street pieces stay visible to culling but respect the WebGPU preparation budget', async t => {
+  let time = 0, calls = 0
+  t.mock.method(performance, 'now', () => time)
+  const gpu = { info: { frame: 1 }, _createObjectPipeline() {} }
+  const queue = webgpuArrivals(gpu)
+  const wall = new Mesh(), sign = new Mesh(), root = new Group().add(wall, sign)
+  root.userData.keepDrawn = true
+  const prepare = () => {
+    assert.equal(gpu._handleObjectFunction, gpu._createObjectPipeline)
+    calls++
+    time += 6
+  }
+  queue.play()
+  queue.budget(1)
+  assert.equal(drawsTogether(wall), true)
+  assert.equal(queue.may(wall, wall.material, prepare), false)
+  assert.equal(queue.may(sign, sign.material, prepare), false)
+  assert.equal(calls, 1)
+  assert.equal(queue.waits(root), true)
+  await new Promise(setImmediate)
+  gpu.info.frame++
+  assert.equal(queue.may(wall, wall.material, prepare), true)
+  assert.equal(queue.may(sign, sign.material, prepare), false)
+  await new Promise(setImmediate)
+  assert.equal(queue.may(sign, sign.material, prepare), true)
+  assert.equal(calls, 2)
+  time += 201
+  assert.equal(queue.waits(root), false)
+})
+
+test('startup, characters and grouped props are still drawn together', () => {
+  const queue = webgpuArrivals({ info: { frame: 1 } })
+  const first = new Mesh()
+  assert.equal(queue.may(first, first.material, assert.fail), true)
+  queue.play()
+  for (const data of [{ entity: { kind: 'person' } }, { drawTogether: true }]) {
+    const mesh = new Mesh(), parent = new Group().add(mesh)
+    parent.userData = data
+    assert.equal(queue.may(mesh, mesh.material, assert.fail), true)
+  }
+})
+
+test('protected pieces catch up only when the camera is still', () => {
+  const queue = webgpuArrivals({ info: { frame: 1 } }), camera = new PerspectiveCamera()
+  queue.budget(1, camera, 0)
+  assert.equal(queue.structureMs, 1)
+  queue.budget(1, camera, 350)
+  assert.equal(queue.structureMs, 5)
+  camera.position.x += .05
+  queue.budget(1, camera, 400)
+  assert.equal(queue.structureMs, 1)
+  camera.rotateY(.1)
+  queue.budget(1, camera, 800)
+  assert.equal(queue.structureMs, 1)
+  queue.budget(6, camera, 1300)
+  assert.equal(queue.structureMs, 6)
+})
+
+test('only protected pieces can spend the rest of the shared allowance during a pause', t => {
+  let time = 0, calls = 0
+  t.mock.method(performance, 'now', () => time)
+  const queue = webgpuArrivals({ info: { frame: 1 }, _createObjectPipeline() {} })
+  const camera = new PerspectiveCamera()
+  queue.play()
+  queue.budget(1, camera, 0)
+  queue.budget(1, camera, 400)
+  function submit(protectedArea, cost) {
+    const part = new Group()
+    part.userData.keepDrawn = protectedArea
+    queue.may(part, {}, () => {
+      calls++
+      time += cost
+    })
+  }
+  submit(false, 1)
+  submit(false, 1)
+  assert.equal(calls, 1)
+  submit(true, 4)
+  submit(true, 1)
+  assert.equal(calls, 2)
+})

@@ -1,8 +1,8 @@
-import type { Object3D } from 'three'
+import { Quaternion, Vector3, type Camera, type Object3D } from 'three'
 import type { WebGPURenderer } from 'three/webgpu'
 import { fadeIn } from './fade-in.ts'
 import { handOver } from './three-internals.ts'
-import { drawsTogether } from './entities.ts'
+import { drawingGroup } from './entities.ts'
 
 // Keeps play on WebGPU from standing still when something is drawn for the first time. Its shader is written and handed
 // to the graphics card, a few milliseconds of each frame, and it stays out of the picture until the card has built it.
@@ -10,7 +10,20 @@ import { drawsTogether } from './entities.ts'
 //
 // On WebGL the same work is done by arrivals.ts, phone-start.ts and shader-wait.ts.
 export function webgpuArrivals(gpu: WebGPURenderer) {
-  let share = 6
+  const eye = new Vector3(), rotation = new Quaternion()
+  let share = 6, structureShare = 6, lastMove = -Infinity
+  function budget(ms: number, camera?: Camera, now = 0) {
+    share = structureShare = ms
+    if (!camera) return
+    if (lastMove === -Infinity || eye.distanceToSquared(camera.position) > .0004 ||
+        Math.abs(rotation.dot(camera.quaternion)) < .99999) {
+      eye.copy(camera.position)
+      rotation.copy(camera.quaternion)
+      lastMove = now
+    }
+    // Only catch up on protected structure after a pause in both walking and turning.
+    if (now - lastMove >= 350) structureShare = Math.max(ms, 5)
+  }
   // A thing can wear several finishes, each drawn by itself.
   const ready = new WeakMap<Object3D, WeakSet<object>>(), building = new WeakMap<Object3D, WeakSet<object>>()
   const has = (list: typeof ready, object: Object3D, material: object) => !!list.get(object)?.has(material)
@@ -21,23 +34,31 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
   // Whether to draw 'object' now. 'draw' is the renderer's own way to draw it.
   function may(object: Object3D, material: object, draw: () => void) {
     if (has(ready, object, material)) return true
-    if (!playing || drawsTogether(object)) {
+    // A protected floor or wall stays visible, but its chunk may also contain hundreds of unrelated meshes.
+    // Only actors and explicitly grouped props need to bypass preparation as one unit.
+    const group = playing ? drawingGroup(object) : 'together'
+    if (group === 'together') {
       add(ready, object, material)
       return true
     }
-    for (let one: Object3D | null = object; one; one = one.parent) missed.set(one, performance.now())
+    const now = performance.now()
+    for (let one: Object3D | null = object; one; one = one.parent) {
+      if (missed.get(one) === now) break
+      missed.set(one, now)
+    }
     if (has(building, object, material)) return false
     if (gpu.info.frame !== frame) {
       frame = gpu.info.frame
       spent = 0
     }
-    if (spent > share) return false
+    const limit = group === 'structure' ? structureShare : share
+    if (spent >= limit) return false
     const from = performance.now()
     add(building, object, material)
     void handOver(gpu, draw).then(() => {
       building.get(object)?.delete(material)
       add(ready, object, material)
-      if ('isMesh' in object) fadeIn(object as never)
+      if ('isMesh' in object && group === 'ordinary') fadeIn(object as never)
     })
     spent += performance.now() - from
     return false
@@ -46,7 +67,8 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
     may,
     // From here on nobody waits for a shader. On the loading screen everything is drawn at once.
     play() { playing = true },
-    budget(ms: number) { share = ms },
+    budget,
+    get structureMs() { return structureShare },
     // Whether the card has what it needs to draw it.
     sent: (object: Object3D) => ready.has(object),
     // Whether a part of 'object' was left out of the picture just now, so that what stands in for it can stay.

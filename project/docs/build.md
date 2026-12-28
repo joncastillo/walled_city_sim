@@ -172,6 +172,9 @@ Add `&streamStats=1` to inspect `window.kowloonStream` in the browser. It keeps 
 600 frames, 100 stalls of at least 80 ms and 200 pieces. Times are milliseconds.
 Frame update and draw measure CPU time including command submission. Piece read
 includes the worker queue and transfer. Picture time includes asynchronous waits.
+On desktop WebGPU, `shader` and `structure` show the time limits for starting shader work.
+They share one clock per frame. After 350 ms without walking or turning, protected
+structures can use up to 5 ms if the normal limit is lower. A single job can run over.
 Add `&pieceWorker=off` to keep decompression in the worker but parse geometry on the page.
 
 Desktop prebuilt scenery offers three choices in Graphics settings.
