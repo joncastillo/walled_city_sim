@@ -80,7 +80,10 @@ function status(m) {
   }
   if (m.finishing) return ['Finishing', 'wait', 'Details', 'info', 'details']
   if (m.paused) return ['Paused', '', 'Resume', 'resume', 'resume']
-  if (m.helper) return ['Working', 'good', 'Pause', 'pause', 'pause']
+  if (m.helper) {
+    const label = { waiting: 'In queue', limit: 'At limit', retry: 'Retrying', running: 'Running' }[m.activity] || 'Working'
+    return [label, label === 'Working' ? 'good' : 'wait', 'Pause', 'pause', 'pause']
+  }
   if (!m.ready) return /SETUP FAILED/i.test(m.line)
     ? ['Setup failed', 'bad', 'View error', 'info', 'details']
     : ['Setting up', 'wait', 'Details', 'info', 'details']
@@ -97,7 +100,9 @@ function machineRow(m, state) {
   photo.innerHTML = robot(m.nick).svg
   const identity = node('div', 'identity'), title = node('div', 'nickname')
   title.append(node('span', 'prefix', m.nick.slice(0, m.nick.lastIndexOf(' ') + 1)), node('b', '', actor(m)))
-  const subtitle = node('div', 'sub', '#' + m.id)
+  const sent = Number.isInteger(m.submitted) ? ' / ' + m.submitted + ' sent' : ''
+  const subtitle = node('div', 'sub', '#' + m.id + sent)
+  if (m.task) row.title = m.task
   subtitle.dataset.meta = [m.card, m.place.split(',').at(-1).trim(), money(m.price) + '/h'].filter(Boolean).join(' / ')
   identity.append(title, subtitle)
   who.append(photo, identity)
@@ -122,7 +127,7 @@ function renderList() {
   let visible = 0
   for (const m of machines) {
     const state = status(m)
-    const key = JSON.stringify([m.nick, m.place, m.card, m.price, state])
+    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, state])
     let row = existing.get(m.id)
     existing.delete(m.id)
     if (row?.dataset.key !== key) {
@@ -263,7 +268,7 @@ function display(data) {
   $('warning').hidden = !data.error
   $('warning').textContent = data.error + (data.error && inventory ? ' Last check ' + time(inventory) + '.' : '')
   $('machine-count').textContent = inventory ? machines.length : '-'
-  $('working-count').textContent = inventory ? machines.filter(isWorking).length : '-'
+  $('working-count').textContent = inventory ? machines.filter(m => isWorking(m) && (!m.activity || m.activity === 'working')).length : '-'
   $('action-count').textContent = inventory ? machines.filter(m => ['attention', 'bad'].includes(status(m)[1])).length : '-'
   function price(id, value, digits) {
     $(id).replaceChildren()
@@ -474,8 +479,13 @@ function showDetails() {
     needsLogin(m) ? 'Sign in to ChatGPT on this machine.' :
     m.finishing ? 'This machine will be destroyed after its last task.' :
     m.paused ? 'Paused tasks can be reassigned after 15 minutes.' :
+    m.helper && m.activity === 'working' ? (m.task || 'The model is working on a task.') :
+    m.helper && m.activity === 'waiting' ? 'The helper is waiting for a matching task.' :
+    m.helper && m.activity === 'limit' ? 'The model is at its usage limit. The helper will retry.' :
+    m.helper && m.activity === 'retry' ? 'The helper is retrying a failed request.' :
     m.helper ? 'The helper is running.' : m.ready ? 'The helper has not started yet.' : 'Installing tools and preparing the project.'
-  $('detail-note').textContent = note + (m.reached ? ' ' + idleLimit(m) : '')
+  const sent = Number.isInteger(m.submitted) ? ' ' + m.submitted + ' sent for review on this rental.' : ''
+  $('detail-note').textContent = note + sent + (m.reached ? ' ' + idleLimit(m) : '')
   $('detail-log').textContent = (m.line || m.message || '').trim()
   $('detail-log').hidden = !$('detail-log').textContent
   const choices = $('detail-actions')
