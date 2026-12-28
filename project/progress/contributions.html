@@ -55,6 +55,8 @@
           <button type="button" role="tab" class="ghost" data-show="stats">Stats</button>
           <button id="contributions-tab" type="button" role="tab" class="ghost" data-show="contributions" aria-controls="contributions-panel">Your contributions</button>
           <button type="button" role="tab" class="ghost" data-show="tasks">Tasks</button>
+          <button id="admin-tab" type="button" role="tab" class="ghost"
+            data-show="admin" aria-controls="admin-panel" hidden>Admin</button>
         </div>
 
         <!-- The helper controls stay visible on both the Helper and Tasks tabs. -->
@@ -173,9 +175,14 @@
 
           <section>
             <h2 class="font-display text-2xl">Tasks waiting</h2>
-            <!-- How many tasks wait, and a box that narrows the list: every word typed must be in a task's label or in what it says. -->
             <div class="mt-3 flex flex-wrap items-center gap-3">
               <input id="queue-filter" type="search" placeholder="Filter by task name or description" aria-label="Filter available tasks" class="min-h-11 min-w-0 flex-1 basis-64 rounded border border-line bg-ink p-2 text-sm" />
+              <label class="flex items-center gap-2 text-sm">
+                Model
+                <select id="queue-model" class="min-h-11 rounded border border-line bg-ink p-2 text-sm">
+                  <option value="">All models</option>
+                </select>
+              </label>
               <span id="queue-count" class="text-sm tabular-nums text-amber" role="status"></span>
             </div>
             <p id="queue-hint" class="text-sm empty:hidden"></p>
@@ -183,6 +190,12 @@
           </section>
 
         </div>
+
+        <section id="admin-panel" data-tab="admin" class="site-card log-section" role="tabpanel" aria-labelledby="admin-tab" hidden>
+          <h2 class="font-display text-2xl">Admin tools</h2>
+          <p class="mt-2 text-sm">Review contributor patches or manage the Vast fleet from the PC running the tools.</p>
+          <a class="ghost mt-3 inline-flex" href="/admin">Open admin tools</a>
+        </section>
 
         <dialog id="zoom" class="m-auto max-w-[94vw] rounded border border-line bg-ink p-4 text-ivory backdrop:bg-black/80">
           <div class="relative inline-block max-w-full">

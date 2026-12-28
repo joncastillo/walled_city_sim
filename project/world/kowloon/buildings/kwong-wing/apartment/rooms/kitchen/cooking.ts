@@ -66,7 +66,7 @@ export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: numbe
   plateRack(g, x - .292, y, z, bay)
   coldFeed(g, x, y, z)
   if (bay === 0) sinkCurtain(g, x, y, z)
-  else nestedBowl(g, x - .27, y - .8, z, bay)
+  else if (bay === 1) nestedBowl(g, x - .27, y - .8, z)
   const steel = metal('#888c86')
   rolledBasin(g, x, y + .004, z, true, bay)
   const at = z - .202, brass = metal('#997736')
@@ -135,18 +135,33 @@ export function sinkDeck(g: T.Group, x: number, y: number, z: number) {
 // clear both the outer rim of the washing bowl and the face of the counter.
 function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
   const cx = x - .1425, top = y - .112, rail = z + .194
-  rod(g, [cx - .3375, top, rail], [cx + .3375, top, rail], .008, metal('#686256'))
-  const fabric = new T.PlaneGeometry(1, 1, 58, 12)
+  rod(g, [cx - .337, top, rail], [cx + .337, top, rail], .008, metal('#686256'))
+  // Roll the header around the 8 mm pole and tuck its free edge behind the drop.
+  const wrap = 14, rows = 24
+  const fabric = new T.PlaneGeometry(1, 1, 80, wrap + rows)
   const { position, uv } = fabric.attributes
   const colors = new Float32Array(position.count * 3)
   const tint = new T.Color()
   for (let i = 0; i < position.count; i++) {
-    const u = uv.getX(i), v = 1 - uv.getY(i)
-    const ripple = Math.sin(49 * u + 1.7 * v) + .35 * Math.cos(74 * u - v)
-    const crease = .5 + .5 * Math.cos(49 * u + 1.7 * v)
-    position.setXYZ(i, .326 - .45 * u + .08 * u * v,
-      -.56 * v + .014 * v * ripple + .058 * u * u * v, .012 * ripple * Math.min(1, v * 6))
-    tint.setScalar(.58 + .5 * crease)
+    const u = uv.getX(i), row = Math.round((1 - uv.getY(i)) * (wrap + rows))
+    const left = .326 - .45 * u
+    if (row < wrap) {
+      const angle = (row - wrap) * Math.PI / 8
+      const radius = .009 + .0006 * Math.sin(61 * u) ** 2
+      position.setXYZ(i, left, -radius * Math.sin(angle), radius * Math.cos(angle))
+      uv.setY(i, 1 - .085 * row / wrap)
+      tint.setScalar(.83)
+    } else {
+      const v = (row - wrap) / rows
+      const phase = 49 * u + .9 * Math.sin(12 * u) + v * Math.sin(17 * u)
+      const fold = Math.sin(phase) + .26 * Math.cos(2 * phase + v)
+      const gather = Math.min(1, v * 5)
+      const depth = (.009 + .0006 * Math.sin(61 * u) ** 2) * (1 - gather) + .014 * fold * gather
+      const drop = .56 - .026 * u * u + .005 * Math.sin(17 * u) - .003 * fold
+      position.setXYZ(i, left + .028 * u * v, -drop * v, depth)
+      uv.setY(i, .915 * (1 - v))
+      tint.setScalar(.83 + .13 * gather * fold)
+    }
     tint.toArray(colors, i * 3)
   }
   fabric.setAttribute('color', new T.BufferAttribute(colors, 3))
@@ -169,10 +184,25 @@ function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
       c.fillStyle = i % 2 ? '#32201237' : '#fff4d329'
       c.fillRect(r() * 256, r() * 288, 1, 2)
     }
-    c.fillStyle = '#f1deb884'
-    for (let i = 0; i < 256; i += 5) c.fillRect(i, 282, 3, 1)
+    // Uneven fading along the pulled edge and wash marks above the hem.
+    for (let i = 0; i < 256; i++) {
+      c.fillStyle = '#3b2b1e32'
+      const stain = 7 + 3 * Math.sin(i / 15) + 4 * r()
+      c.fillRect(i, 288 - stain, 1, stain)
+    }
+    for (let i = 0; i < 288; i++) {
+      c.fillStyle = '#e3c39538'
+      c.fillRect(249 - 3 * r(), i, 10, 1)
+    }
+    c.fillStyle = '#f1deb899'
+    for (const seam of [27, 282]) {
+      for (let i = 0; i < 256; i += 5) c.fillRect(i, seam + r(), 3, 1)
+    }
+    for (let i = 0; i < 288; i += 5) c.fillRect(252, i, 1, 3)
   })
-  const cloth = new T.Mesh(fabric, new T.MeshLambertMaterial({ map, vertexColors: true, side: T.DoubleSide }))
+  const cloth = new T.Mesh(fabric, new T.MeshStandardMaterial({
+    map, bumpMap: map, bumpScale: .00035, roughness: .94, vertexColors: true, side: T.DoubleSide,
+  }))
   cloth.position.set(cx, top, rail)
   cloth.name = 'Gathered sink curtain'
   g.add(cloth)
@@ -180,12 +210,11 @@ function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
 
 // Grand panoramas 1 and 5 show storage stacked under work surfaces. Nest
 // the smaller bowl on the flat floor of the enamel bowl 8 mm above the slab.
-function nestedBowl(g: T.Group, x: number, y: number, z: number, bay: number) {
-  const colour = bay === 1 ? '#a6543c' : '#e0ceb2'
+function nestedBowl(g: T.Group, x: number, y: number, z: number) {
   turned(g, 'Nested washing bowl', [x, y + .008, z], [
     [0, 0], [.102, 0], [.117, .018], [.147, .154], [.157, .162], [.157, .172],
     [.148, .172], [.142, .157], [.108, .021], [.1, .009], [0, .009],
-  ], colour, 20)
+  ], '#a6543c', 20)
   turned(g, 'Rolled enamel edge', [x, y + .008, z], [
     [.156, .161], [.16, .164], [.16, .172], [.157, .174], [.147, .174], [.146, .17],
   ], '#3b5857', 20)

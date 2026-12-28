@@ -8,6 +8,7 @@ import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
 import { bend, soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
 import type { Room } from '../../module'
+import { highVent } from './high-vent'
 
 // The toilet by the door: its own walls to the ceiling, a door, a squat pan, a high cistern and a bucket.
 export function toilet({ kit, n, bay, y, ceiling }: Room) {
@@ -50,6 +51,10 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     pan.position.set(west + .475, y + plinth, north + .45)
     g.add(pan)
     for (const z of [north + .28, north + .52]) {
+      if (n === 1 && bay === 1) {
+        highVent(g, west, y + 2.27, z)
+        continue
+      }
       span(west, west + .012, z - .10, z + .10, y + 2.18, y + 2.36, '#252825')
       for (let i = 0; i < 5; i++) {
         const at = y + 2.2 + i * .034

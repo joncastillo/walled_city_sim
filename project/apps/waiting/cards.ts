@@ -1,61 +1,86 @@
-// Find the two cards that are the same. The faces are words from the street's shop signs.
-const faces = [
-  ['\u9eb5', 'noodles'], ['\u8336', 'tea'], ['\u7259', 'dentist'], ['\u85e5', 'medicine'], ['\u7c73', 'rice'], ['\u9b5a', 'fish'],
-]
-const shownFor = 800
+import { mixed } from './quiz'
+import type { WaitingGame } from './index'
 
-export function cards(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
-  let open: HTMLButtonElement[] = [], left = 0, turns = 0, timer = 0
+// Each pair lights two shop windows. Across or down, a complete power line restores one fuse.
+const shops = [
+  ['\u9eb5', 'Noodles'], ['\u8336', 'Tea'], ['\u7259', 'Dentist'],
+  ['\u85e5', 'Chemist'], ['\u7c73', 'Rice'], ['\u9b5a', 'Fish'],
+]
+const lines = [[0,1,2,3], [4,5,6,7], [8,9,10,11], [0,4,8], [1,5,9], [2,6,10], [3,7,11]]
+
+export const cards: WaitingGame = (box, say, over) => {
+  const deck = mixed([...shops.keys(), ...shops.keys()])
+  const lit = new Set<number>()
+  const meter = document.createElement('div')
+  meter.className = 'meter'
+  let turns = 0, fuses = 9, complete = 0, timer = 0, ended = false
+  let open: number[] = []
+  const windows = deck.map((face, i) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.onpointerdown = event => {
+      if (event.button === 0) pick(i)
+    }
+    button.onclick = event => { if (!event.detail) pick(i) }
+    button.dataset.face = String(face)
+    return button
+  })
+  function show(i: number, up: boolean) {
+    const card = windows[i], [symbol, title] = shops[deck[i]]
+    const label = document.createElement('small')
+    label.textContent = up ? title : String(301 - 100 * Math.floor(i / 4) + i % 4)
+    card.replaceChildren(up ? symbol : '', label)
+    card.classList.toggle('up', up)
+    card.setAttribute('aria-label', up ? title : 'Shutter ' + label.textContent)
+  }
+  function status() {
+    meter.textContent = 'POWER ' + fuses + '   /   LIT ' + lit.size + ' OF 12   /   ' + turns + ' TURNS'
+  }
   function close() {
     clearTimeout(timer)
-    for (const card of open) show(card, false)
+    for (const i of open) show(i, false)
     open = []
   }
-  function show(card: HTMLButtonElement, up: boolean) {
-    const [sign, name] = faces[Number(card.dataset.face)]
-    card.textContent = up ? sign : ''
-    card.classList.toggle('up', up)
-    card.setAttribute('aria-label', up ? name : 'Card, face down')
-  }
-  function pick(card: HTMLButtonElement) {
-    if (card.classList.contains('up') && open.length < 2) return
-    // A third card does not wait for the first two to turn back.
+  function pick(i: number) {
+    if (ended || lit.has(i)) return
     if (open.length === 2) close()
-    if (card.classList.contains('up')) return
-    show(card, true)
-    open.push(card)
+    if (open.includes(i)) return
+    open.push(i)
+    show(i, true)
     if (open.length < 2) return
     turns++
-    if (open[0].dataset.face !== open[1].dataset.face) {
-      timer = window.setTimeout(close, shownFor)
+    if (deck[open[0]] !== deck[i]) {
+      fuses--
+      status()
+      if (!fuses) {
+        ended = true
+        over('Blackout! You lit ' + lit.size + ' of 12 shops.')
+      } else {
+        say('One fuse blown. Light a row or column to get it back.')
+        timer = window.setTimeout(close, 850)
+      }
       return
     }
-    for (const one of open) one.classList.add('found')
-    say('Two signs for ' + faces[Number(card.dataset.face)][1] + '!')
-    open = []
-    if (--left) return
-    over('All found in ' + turns + ' turns!')
-  }
-  function deal() {
-    const deck = [...faces, ...faces].map((_, i) => i % faces.length)
-    for (let i = deck.length - 1; i > 0; i--) {
-      const other = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[other]] = [deck[other], deck[i]]
+    for (const n of open) {
+      lit.add(n)
+      windows[n].classList.add('found')
+      windows[n].disabled = true
     }
     open = []
-    turns = 0
-    left = faces.length
-    say('Find the shop signs that match.')
-    box.replaceChildren(...deck.map(face => {
-      const card = document.createElement('button')
-      card.type = 'button'
-      card.dataset.face = String(face)
-      show(card, false)
-      card.onpointerdown = () => pick(card)
-      card.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') pick(card) }
-      return card
-    }))
+    const live = lines.filter(line => line.every(n => lit.has(n)))
+    const bonus = live.length - complete
+    complete = live.length
+    fuses += bonus
+    for (const line of live) for (const n of line) windows[n].classList.add('live')
+    status()
+    if (lit.size === 12) {
+      ended = true
+      over('Kwong Ming Street lights up! ' + turns + ' turns, ' + fuses + ' power left.')
+    } else say(shops[deck[i]][1] + ' is open!' + (bonus ? ' Power +' + bonus : ' Find another pair.'))
   }
-  deal()
-  return () => clearTimeout(timer)
+  box.replaceChildren(meter, ...windows)
+  windows.forEach((_, i) => show(i, false))
+  status()
+  say('Match shop signs. Full rows and columns restore power.')
+  return () => { ended = true; clearTimeout(timer) }
 }

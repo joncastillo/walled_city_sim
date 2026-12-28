@@ -1,3 +1,4 @@
+import { night } from './night'
 import { barrel, duel, middle, type Event } from './duel'
 
 // Quick draw. A cowboy who fell through time stands in an alley. Swipe to jump over the barrels, tap to fire at the outlaws.
@@ -18,7 +19,8 @@ export function cowboy(box: HTMLElement, say: (words: string) => void, over: (wo
   const { state, jump, fire, play } = duel(event => {
     at[event] = now
     if (event === 'over' || event === 'shot') done[event]++
-    if (event === 'down') over('Down in the dust! Best ' + state.best + '.')
+    if (event === 'shot' && done.shot % 4 === 0) state.lives = Math.min(3, state.lives + 1)
+    if (event === 'down') over('Lights out in the alley! Best ' + state.best + '.')
     else if (event !== 'jump') say('Score ' + state.score + '   Best ' + state.best + '   Lives ' + state.lives)
   })
 
@@ -70,13 +72,16 @@ export function cowboy(box: HTMLElement, say: (words: string) => void, over: (wo
   function draw() {
     pen.save()
     if (since('hit') < .2 || since('down') < .3) pen.translate(Math.sin(now * 90) * 4, 0)
-    fill('#0d1216', -5, 0, wide + 10, high)
-    for (let i = 0; i < 6; i++) fill(i % 2 ? '#161c20' : '#12181b', i * 52 - 6, 20 + (i * 23) % 30, 50, high)
-    for (let i = 0; i < 9; i++) fill('#ffc56e55', 14 + i * 33, 48 + (i * 37) % 60, 7, 9)
-    fill('#2a2520', -5, ground, wide + 10, high - ground)
+    night(pen, ground, now)
+    fill('#182739', -5, ground, wide + 10, high - ground)
+    for (let i = 0; i < 26; i++) fill(i%2 ? '#bd567e' : '#368694', (i*73)%300, ground+3+i%22, i%20, 1)
     for (const one of state.outlaws) {
       const fall = one.shot === undefined ? 0 : (one.age - one.shot) / .35
       pen.globalAlpha = Math.min(1, one.age * 9) * (1 - fall)
+      if (!fall) {
+        fill('#111324', middle + one.side * 115 - 13, ground - 79, 26, 5)
+        fill('#ff6674', middle + one.side * 115 - 13, ground - 79, 26 * Math.max(0, 1 - one.age / one.time), 5)
+      }
       man(middle + one.side * 115, ground, '#4b3b63', '#17131f', -one.side, -one.side * -fall * 1.4, Math.min(1, one.age / one.time))
       pen.globalAlpha = 1
     }
@@ -120,7 +125,7 @@ export function cowboy(box: HTMLElement, say: (words: string) => void, over: (wo
   addEventListener('pointerup', up)
   addEventListener('pointercancel', cancel)
   addEventListener('keydown', key)
-  say('Swipe to jump the barrels, tap to fire!')
+  say('Swipe to jump. Tap to fire. Four hits restore a life.')
   frame = requestAnimationFrame(time => { last = time; step(time) })
   return () => {
     cancelAnimationFrame(frame)

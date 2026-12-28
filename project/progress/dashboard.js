@@ -1,7 +1,7 @@
 // The dashboard steers the helper, shows the task queue, and displays the work board with scored tries.
 // See docs/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
-import { limitWords } from './helper-sign.js'
+import { limitWords, usageTools } from './helper-sign.js'
 import { showHeaderHelper } from './site-header.js'
 import { helperFeedback } from './helper-feedback.js'
 import { bindHelperControls } from './helper-controls.js'
@@ -58,7 +58,7 @@ function helperSettings(helper) {
   const selected = helper.selected_models || []
   const models = make('div', 'flex flex-wrap items-center gap-2')
   models.append(make('span', 'w-full text-sm text-muted sm:w-44', 'Which AI to use'))
-  for (const [model, label, tool] of [['sonnet', 'Claude Sonnet', 'claude'], ['claude-fable-5-2', 'Claude Fable', 'claude'], ['codex', 'Codex', 'codex']]) {
+  for (const [model, label, tool] of [['sonnet', 'Claude Sonnet', 'claude'], ['claude-fable-5-2', 'Claude Fable', 'claude'], ['codex', 'Codex (GPT Astra)', 'codex']]) {
     const on = selected.includes(model), unavailable = Array.isArray(helper.ready) && !helper.ready.includes(tool)
     const reason = unavailable ? AI_NAMES[tool] + ' was not found or signed in on your helper computer.' : ''
     const wrap = Object.assign(make('span'), { title: reason })
@@ -94,33 +94,36 @@ function beyondWeekly(helper, set) {
 }
 
 // A dial with a needle: how much of the person's own AI allowance is left. Red is nearly empty, green is plenty.
-// Without a reading the dial is dimmed and the needle rests at empty.
 const WINDOWS = { five_hour: 'in this 5-hour window', seven_day: 'this week' }
 function dial(name, reading) {
   // The window with the least left decides. One that has started again since the reading counts as full.
   const live = (reading?.windows || []).map(one => ({ ...one, left: one.resets && Date.parse(one.resets) < Date.now() ? 100 : 100 - one.used })).sort((a, b) => a.left - b.left)[0]
-  const left = live ? live.left : null, spot = share => [60 - 46 * Math.cos(Math.PI * share), 62 - 46 * Math.sin(Math.PI * share)].map(n => n.toFixed(1)).join(' ')
+  if (!live) {
+    const box = make('div', 'w-40 text-center')
+    box.append(make('div', 'text-sm text-muted', 'Usage pending'), make('div', 'eyebrow', AI_NAMES[name]))
+    return box
+  }
+  const left = live.left, spot = share => [60 - 46 * Math.cos(Math.PI * share), 62 - 46 * Math.sin(Math.PI * share)].map(n => n.toFixed(1)).join(' ')
   const arc = (from, to, colour) => '<path d="M' + spot(from) + ' A46 46 0 0 1 ' + spot(to) + '" fill="none" stroke="' + colour + '" stroke-width="9" />'
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(share => '<line x1="60" y1="24" x2="60" y2="29" stroke="#101010" stroke-width="1.5" transform="rotate(' + (share * 180 - 90) + ' 60 62)" />').join('')
-  const box = make('div', 'w-40 text-center' + (left === null ? ' opacity-40' : ''))
+  const box = make('div', 'w-40 text-center')
   box.innerHTML = '<svg viewBox="0 0 120 72" width="150" class="mx-auto" aria-hidden="true">' + arc(0, 0.2, '#d9534f') + arc(0.2, 0.5, '#e8b04a') + arc(0.5, 1, '#6fd08c') + ticks
     + '<g class="needle" style="transform-origin:60px 62px;transform:rotate(-90deg);transition:transform 1.2s cubic-bezier(.3,1.4,.5,1)"><path d="M58.6 62 L60 20 L61.4 62 Z" fill="#f4f1ea" /></g>'
     + '<circle cx="60" cy="62" r="5" fill="#f4f1ea" /><circle cx="60" cy="62" r="2" fill="#101010" /></svg>'
   // The needle swings from empty to its place, like a meter that is switched on.
-  requestAnimationFrame(() => requestAnimationFrame(() => { box.querySelector('.needle').style.transform = 'rotate(' + ((left ?? 0) * 1.8 - 90) + 'deg)' }))
-  box.append(make('div', 'font-display text-2xl tabular-nums', left === null ? '--' : left + '% left'), make('div', 'eyebrow', AI_NAMES[name]))
-  if (live) box.append(make('div', 'text-sm text-muted', (WINDOWS[live.name] || live.name) + (live.resets && live.left < 100 ? ', new on ' + new Date(live.resets).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : '')))
-  box.title = left === null ? 'Shows after the first task ' + AI_NAMES[name] + ' does.' : AI_NAMES[name] + ' said this after its last task.'
+  requestAnimationFrame(() => requestAnimationFrame(() => { box.querySelector('.needle').style.transform = 'rotate(' + (left * 1.8 - 90) + 'deg)' }))
+  box.append(make('div', 'font-display text-2xl tabular-nums', left + '% left'), make('div', 'eyebrow', AI_NAMES[name]))
+  box.append(make('div', 'text-sm text-muted', (WINDOWS[live.name] || live.name) + (live.resets && live.left < 100 ? ', new on ' + new Date(live.resets).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : '')))
+  box.title = AI_NAMES[name] + ' said this after its last task.'
   return box
 }
 
 // One dial for each AI the person lets work.
 function dials(helper) {
-  const state = JSON.stringify([helper.tools, helper.ready, helper.limits])
+  const tools = usageTools(helper), state = JSON.stringify([tools, helper.limits])
   if ($('helper-dials').dataset.state === state) return
   $('helper-dials').dataset.state = state
-  const ready = helper.ready || Object.keys(helper.limits)
-  $('helper-dials').replaceChildren(...Object.keys(AI_NAMES).filter(name => ready.includes(name) && [name, 'both'].includes(helper.tools)).map(name => dial(name, helper.limits[name])))
+  $('helper-dials').replaceChildren(...tools.map(name => dial(name, helper.limits?.[name])))
 }
 
 // When this run of the helper began. The clock on the card counts from it, once a second.
@@ -210,13 +213,22 @@ function picksList(picks, mode) {
 // What the service last said, so that typing in the filter box draws the list again without asking anew.
 let seen = null
 
-// The tasks that wait, in their groups. The filter box narrows them: every word typed must be in the task's label or in
-// what the task says. A filter opens every group that has a match.
+const taskModel = task => task.model || 'No specific model'
+
 function drawQueue(view) {
   const typed = $('queue-filter').value.toLowerCase().split(/\s+/).filter(Boolean)
-  const shown = view.open.filter(task => typed.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
+  const select = $('queue-model'), model = select.value
+  const models = [...new Set(view.open.map(taskModel).concat(model || []))].sort()
+  if (models.join('\n') !== select.dataset.models) {
+    select.replaceChildren(new Option('All models', ''), ...models.map(name => new Option(name, name)))
+    select.value = model
+    select.dataset.models = models.join('\n')
+  }
+  const filtering = Boolean(typed.length || model)
+  const shown = view.open.filter(task => (!model || taskModel(task) === model) &&
+    typed.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
   const waits = view.open.length
-  $('queue-count').textContent = typed.length ? count(shown.length) + ' of ' + count(waits) + ' tasks'
+  $('queue-count').textContent = filtering ? count(shown.length) + ' of ' + count(waits) + ' tasks'
     : count(waits) + (waits === 1 ? ' task available' : ' tasks available')
   // A task whose words are open stays open when the list is read again.
   const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
@@ -233,13 +245,13 @@ function drawQueue(view) {
     group.append(head, grid)
     group.dataset.kind = kind
     // A group starts open when the person picks tasks by hand, or has picked one in it.
-    group.open = typed.length > 0 || (groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked)))
+    group.open = filtering || (groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked)))
     head.onclick = () => { groupOpen[kind] = !group.open }
     return group
   }))
   $('queue').hidden = !shown.length
   $('queue-hint').textContent = !waits ? 'No task is waiting right now.'
-    : !shown.length ? 'No tasks match. Try fewer or different words.'
+    : !shown.length ? 'No tasks match these filters.'
     : view.helper.mode === 'manual' ? 'Choose a task to add it to your list.' : ''
 }
 
@@ -368,6 +380,7 @@ export function dashboard(report) {
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)
   $('queue-filter').oninput = () => seen && drawQueue(seen)
+  $('queue-model').onchange = () => seen && drawQueue(seen)
   flags()
   $('zoom-close').onclick = () => $('zoom').close()
   $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }

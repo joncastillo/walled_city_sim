@@ -27,6 +27,11 @@ A spare copy from 2026-12-26 is in `D:\backup\fable-fleet-merge-data`.
 To use another folder, copy the whole `fable-fleet` folder into its
 `.local` first. Never commit it.
 
+Sign in on the website to use the Admin tab if your account has access.
+It links to rental controls, the machine list and merge review on this PC.
+Start the local server first. Anyone can read the fleet status at
+`https://kowloon.joncastillo.dev/fleet`.
+
 ## Start
 
 Open a Command Prompt window in that folder and leave it open:
@@ -136,6 +141,21 @@ it in Task Manager, or leave it, since it only acts on a button. A round that is
 ## Rented fleet page
 
 With `merge_page.py` running, http://127.0.0.1:8791/fleet rents machines, picks the model, starts, pauses,
-stops, finishes and destroys them, and sets the auto-destroy timers. The keys stay on this PC. "Restart
-stopped helpers" and "keep N machines" work only while the server runs; both are off until ticked.
+stops, finishes and destroys them, and sets the auto-destroy timers. "Restart
+stopped helpers" and "Replace lost machines" work only while the server runs. Both are off until ticked.
 `manage.py` does the same from a terminal.
+
+For GPT Astra, select it under **Model** and save. Rent a machine or use an existing one. After
+setup, open **Sign in to Codex** on that machine's card and run the command in a terminal from the
+repository root. Enable device-code sign-in in your ChatGPT security settings if needed. Approve the
+one-time code in your browser, then click **Start helper** when the card says **Codex signed in**.
+The same flow works with `python project/tools/rented-agents/manage.py codex-login ID`.
+
+Each rental stores its own Codex login. It uses the ChatGPT account you approved for that rental.
+No OpenAI API key is needed. Automatic replacement is off for Astra because a new rental needs
+another sign-in. The idle timer still applies. Destroying a reachable rental wipes its local login.
+That cleanup does not revoke the ChatGPT session on OpenAI's side.
+
+Kwong Wing patches from Astra's Building 2 board tasks go through **Merge accepted** after you
+review them. The patch must stay inside the Kwong Wing folder. Reviewed patches that the previous
+blanket rule blocked are eligible on the next merge.

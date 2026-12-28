@@ -257,6 +257,8 @@ async function load(newAccount = false) {
     $('work-filter').value = ''
     $('computer-details').open = false
   }
+  $('admin-tab').hidden = data?.admin !== true
+  $('tabs').toggleAttribute('data-admin', data?.admin === true)
   $('signin').hidden = $('intro').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data) { draw(data); if (newAccount === true) openShop(!data.earned_tokens?.welcome) }
@@ -321,14 +323,16 @@ $('make-key').onclick = async () => {
 $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
 
 // The address names the open tab so a link can open it and Back returns to the previous tab.
-const TABS = ['helper', 'stats', 'contributions', 'tasks']
+const TABS = ['helper', 'stats', 'contributions', 'tasks', 'admin']
 const tasks = document.querySelector('[data-tab="tasks"]')
 function showTasks(showing) {
   tasks.hidden = showing !== 'tasks' && (showing !== 'helper' || $('helper').dataset.mode !== 'manual')
 }
 
 function tabs() {
-  const showing = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : TABS[0]
+  const requested = location.hash.slice(1)
+  const allowed = TABS.includes(requested) && (requested !== 'admin' || profile?.admin === true)
+  const showing = allowed ? requested : TABS[0]
   $('helper').hidden = showing !== 'helper' && showing !== 'tasks'
   for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
   showTasks(showing)

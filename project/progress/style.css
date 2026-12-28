@@ -155,6 +155,7 @@
 #viewer img { cursor:zoom-in; }
 #viewer img.actual { max-height:none; max-width:none; width:auto; cursor:zoom-out; }
 
+#tabs.contributions-tabs[data-admin] { @apply sm:grid-cols-5; }
 #tabs:not(.contributions-tabs) { @apply max-sm:grid max-sm:grid-cols-4 max-sm:text-center max-sm:gap-x-1 max-sm:text-xs; }
 #score-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #score-totals div { @apply max-sm:p-2; }

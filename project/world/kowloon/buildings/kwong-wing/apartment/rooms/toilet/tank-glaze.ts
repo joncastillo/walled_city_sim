@@ -3,15 +3,14 @@ import { random } from '../../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 
 let china: T.MeshPhongMaterial
+let lid: T.MeshPhongMaterial
 
-// A thin deposit gathers at the lip and lower return. Leave the centre
-// clear enough to read the reflected light on the old glazed surface.
-export function tankGlaze() {
-  if (china) return china
-  const map = canvasMap(512, 320, c => {
+function porcelain(body: boolean) {
+  const height = body ? 576 : 320
+  const map = canvasMap(512, height, c => {
     const r = random(151)
     c.fillStyle = '#d9d6c9'
-    c.fillRect(0, 0, 512, 320)
+    c.fillRect(0, 0, 512, height)
     const edge = c.createLinearGradient(0, 0, 0, 320)
     edge.addColorStop(0, '#69502259')
     edge.addColorStop(.07, '#69502200')
@@ -21,12 +20,85 @@ export function tankGlaze() {
     c.fillRect(0, 0, 512, 320)
     for (let i = 0; i < 3200; i++) {
       const x = r() * 512
-      const y = i % 3 ? 320 * r() : 320 - 42 * r() ** 2
+      const y = i % 3 ? height * r() : 320 - 42 * r() ** 2
       c.fillStyle = i % 2 ? '#6a4a291c' : '#fff7e526'
       c.fillRect(x, y, 1 + r(), 1 + r())
     }
+    if (body) lowerReturn(c)
   })
-  china = new T.MeshPhongMaterial({ map, shininess: 52, specular: '#766f60' })
+  map.wrapT = T.ClampToEdgeWrapping
+  return map
+}
+
+// Broken tide marks on the bend, with a few longer trails on the face.
+// The lower 256 pixels cover the underside, looking up from the pan.
+function lowerReturn(c: CanvasRenderingContext2D) {
+  const r = random(715)
+  const fade = c.createLinearGradient(0, 320, 0, 338)
+  fade.addColorStop(0, '#97743e4a')
+  fade.addColorStop(1, '#97743e00')
+  c.fillStyle = fade
+  c.fillRect(0, 320, 512, 18)
+  for (let i = 0; i < 38; i++) {
+    const x = 12 + r() * 488
+    const width = 2 + r() ** 2 * 39
+    const rise = 6 + r() ** 3 * 23
+    c.save()
+    c.translate(x, 318 + r() * 8)
+    c.scale(width, rise)
+    const stain = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+    stain.addColorStop(0, '#74512a37')
+    stain.addColorStop(1, '#74512a00')
+    c.fillStyle = stain
+    c.fillRect(-1, -1, 2, 2)
+    c.restore()
+    for (let j = 0; j < 45; j++) {
+      const dx = (r() - .5) * width * 1.6
+      const y = 321 + Math.sin((x + dx) * .14) * 2 + (r() - .5) * 9
+      c.fillStyle = j % 4 ? '#67482942' : '#fff7dd69'
+      c.fillRect(x + dx, y, .6 + r() * 2, .5 + r())
+    }
+  }
+
+  // Continue the side faces over their shorter bends as well.
+  for (const side of [1, -1]) {
+    c.save()
+    c.translate(side === 1 ? 0 : 512, side === 1 ? 576 : 320)
+    c.transform(0, -side * .5, side, 0, 0, 0)
+    c.drawImage(c.canvas, 0, 320, 512, 40, 0, 0, 512, 40)
+    c.restore()
+  }
+
+  // The sleeve sits 20 mm behind centre. Keep the scale tight to its joint.
+  c.save()
+  c.translate(256, 475)
+  c.scale(1.12, 1)
+  const joint = c.createRadialGradient(0, 0, 36, 0, 0, 54)
+  joint.addColorStop(0, '#533d24b0')
+  joint.addColorStop(.32, '#88612d54')
+  joint.addColorStop(1, '#88612d00')
+  c.fillStyle = joint
+  c.fillRect(-54, -54, 108, 108)
+  for (let i = 0; i < 560; i++) {
+    const a = r() * Math.PI * 2
+    const radius = 38 + r() ** 2 * 10 + Math.sin(a * 5)
+    c.fillStyle = i % 3 ? '#73543255' : '#f5ebcc88'
+    c.fillRect(Math.cos(a) * radius, Math.sin(a) * radius, 1.4, 1)
+  }
+  c.restore()
+}
+
+export function lidGlaze() {
+  return lid ??= new T.MeshPhongMaterial({ map: porcelain(false), shininess: 52, specular: '#766f60' })
+}
+
+export function tankGlaze() {
+  if (china) return china
+  const map = porcelain(true)
+  china = new T.MeshPhongMaterial({
+    map, specularMap: map, specular: '#968e7e', shininess: 52,
+    bumpMap: map, bumpScale: -.00035,
+  })
   return china
 }
 

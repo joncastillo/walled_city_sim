@@ -16,6 +16,16 @@ const ART = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
 export const limitWords = limit => (limit.kind === 'week' ? 'Weekly limit reached' : 'Token limit reached') + '. Resets ' +
   new Date(limit.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
+export function usageTools(helper) {
+  const selected = helper.selected_models
+  return ['claude', 'codex'].filter(tool => {
+    const enabled = Array.isArray(selected)
+      ? selected.some(model => (model === 'codex' ? 'codex' : 'claude') === tool)
+      : [tool, 'both'].includes(helper.tools)
+    return enabled && (!Array.isArray(helper.ready) || helper.ready.includes(tool))
+  })
+}
+
 export function helperState(helper) {
   if (helper.stopping) return 'resting'
   if (helper.online && helper.paused) return 'resting'
