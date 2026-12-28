@@ -9,6 +9,7 @@ import { tier } from '../../../../../../../engine/quality'
 import { entryGoing, floorY, lot, stair } from '../../plan'
 export { entranceRail } from './entry-rail'
 import { streetEdge, streetNosing } from './entry-nosing'
+import { ascendingNosing } from './ascending-nosing'
 import { streetMosaic } from './entry-mosaic'
 import { landingEnamel } from './landing-enamel'
 
@@ -96,7 +97,8 @@ export function entryFinish(details: T.Group) {
     }
     step.material = street ? (streetTiles ??= streetMosaic(tiles.map!)) : tiles
     if (direction) {
-      const profile = street ? streetNosing(step.geometry as T.BoxGeometry, i) : nosing(depth, i, direction < 0)
+      const box = step.geometry as T.BoxGeometry
+      const profile = street ? streetNosing(box, i) : direction < 0 ? ascendingNosing(box, i) : returnNosing(depth, i)
       const finish = street ? (edgeStone ??= streetEdge())
         : direction < 0 ? (bullnose ??= stoneLip()) : (returnEdge ??= stoneLip(9159))
       const lip = new T.Mesh(profile, finish)
@@ -110,12 +112,13 @@ export function entryFinish(details: T.Group) {
 
 function stoneLip(seed = 9154) {
   const r = random(seed)
+  const ascending = seed === 9154
   const map = canvasMap(768, 256, c => {
     for (let i = 0; i < 8; i++) {
       const row = i * 32
       const wash = c.createLinearGradient(0, row, 0, row + 32)
       wash.addColorStop(0, '#a1967c')
-      wash.addColorStop(.42, '#92836e')
+      wash.addColorStop(ascending ? .73 : .42, '#92836e')
       wash.addColorStop(1, '#5a5247')
       c.fillStyle = wash
       c.fillRect(0, row, 768, 32)
@@ -150,13 +153,13 @@ function stoneLip(seed = 9154) {
     for (let row = 0; row < 256; row += 32) {
       const x = 374 + (r() - .5) * 104
       c.save()
-      c.translate(x, row + 9)
+      c.translate(x, row + (ascending ? 18 : 9))
       c.scale(23, 1)
       const path = c.createRadialGradient(0, 0, 1, 0, 0, 13)
       path.addColorStop(0, '#626262')
       path.addColorStop(1, '#ededed00')
       c.fillStyle = path
-      c.fillRect(-14, -9, 28, 25)
+      c.fillRect(-14, ascending ? -18 : -9, 28, ascending ? 32 : 25)
       c.restore()
     }
   })
@@ -166,8 +169,8 @@ function stoneLip(seed = 9154) {
 
 // Round over the exposed tile lip. It butts against the riser and stays
 // below the tread plane. Worn edges expose lighter aggregate beneath.
-function nosing(width: number, seed: number, ascending: boolean) {
-  const r = random((ascending ? 7413 : 7469) + seed * 67)
+function returnNosing(width: number, seed: number) {
+  const r = random(7469 + seed * 67)
   const points: number[] = [], colors: number[] = [], faces: number[] = []
   const tex: number[] = []
   const cuts = tier === 'low' ? 8 : 64
