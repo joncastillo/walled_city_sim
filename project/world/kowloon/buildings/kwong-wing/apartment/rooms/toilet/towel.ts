@@ -1,3 +1,4 @@
+import { foldedTowel } from './folded-towel'
 import * as T from 'three'
 import { random } from '../../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
@@ -70,6 +71,14 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
       c.fillRect(i, 507, 2, 1)
     }
   })
+  // Only 1A has the pair of narrow towels.
+  if (style === 0 || small) {
+    const mesh = foldedTowel(map, width, drop, phase, slope)
+    mesh.position.set(x, y, z)
+    mesh.name = 'Woven face towel'
+    g.add(mesh)
+    return
+  }
   const cloth = new T.PlaneGeometry(1, 1, 48, 28)
   const pos = cloth.attributes.position
   for (let i = 0; i < pos.count; i++) {
