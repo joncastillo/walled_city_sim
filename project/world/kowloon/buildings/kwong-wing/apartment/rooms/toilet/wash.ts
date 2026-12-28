@@ -3,7 +3,8 @@ import { platedBell, sprayPlate } from './spray-plate'
 export { washPail } from './pail-finish'
 import { basinTap } from './basin-tap'
 import { washBowl } from './wash-bowl'
-import { makerMark, outletGlaze, tankGlaze } from './tank-glaze'
+import { makerMark, outletGlaze, tankGlaze, lidGlaze } from './tank-glaze'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import { box, rod } from '../../../../../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
@@ -19,14 +20,25 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
   towelRail(g, x + .681, y + 1.47, z - .388, bay)
   const steel = metal('#716b5a')
   soft(g, 'Cistern gasket', [x + .1, y + 2.06, z], [.199, .003, .395], .001, '#928778')
-  const tank = soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .014, tankGlaze())
+  const tank = new T.Mesh(new RoundedBoxGeometry(.2, .26, .4, 3, .014), tankGlaze())
+  tank.name = 'High cistern'
+  tank.position.set(x + .1, y + 1.93, z)
+  g.add(tank)
   // Carry the rounded normals through the taper. Recomputing them on
   // unindexed triangles leaves a flat facet on each side of the moulding.
-  const { position, normal } = tank.geometry.attributes
+  const { position, normal, uv } = tank.geometry.attributes
   const n = new T.Vector3()
   for (let i = 0; i < position.count; i++) {
     const depth = position.getZ(i), scale = .94 + .46 * position.getY(i)
     position.setZ(i, depth * scale)
+    // RoundedBoxGeometry has six equal face blocks. Unfold the bottom
+    // from the front (+X) so the deposit rolls over the curved edge.
+    const face = Math.floor(6 * i / position.count)
+    if (face === 3) {
+      uv.setXY(i, 1 - uv.getY(i), uv.getX(i) * 256 / 576)
+    } else {
+      uv.setY(i, (256 + 320 * uv.getY(i)) / 576)
+    }
     n.fromBufferAttribute(normal, i)
     n.z /= scale
     n.y -= .46 * depth * n.z
@@ -34,7 +46,7 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
     normal.setXYZ(i, n.x, n.y, n.z)
   }
   rod(g, [x + .137, y + 2.018, z - .184], [x + .137, y + 2.018, z - .202], .015, steel)
-  soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .007, tankGlaze())
+  soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .007, lidGlaze())
   rod(g, [x + .08, y + 1.76, z], [x + .08, y + 1.8, z], .029, outletGlaze(), 18)
   for (const h of [.14, .96, 1.74]) {
     rod(g, [x + .08, y + h, z], [x + .08, y + h + .02, z], .024, steel, 12)
