@@ -4,6 +4,7 @@ import { far, type Corners, type Finish, type Node, type Numbers, type Picture, 
 import { keptFile } from '../kept-files'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
+import { timings } from '../stream-timing'
 import { readGeometry } from './unzip'
 import { readValues, setValues } from './values'
 
@@ -11,7 +12,9 @@ import { readValues, setValues } from './values'
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
 export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: Record<string, string>): Promise<T.Group> {
+  const at = timings ? performance.now() : 0
   const { contents, arrays, pictures } = await readGeometry(data)
+  const read = timings ? performance.now() : 0
   const list = (numbers: Numbers) => arrays.get(numbers)!
   const corners = ({ numbers, size, normalized, half }: Corners) => {
     const Kind = half ? T.Float16BufferAttribute : T.BufferAttribute
@@ -33,6 +36,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     return shape
   })
 
+  const shaped = timings ? performance.now() : 0
   // All at once: a busy phone may take a frame to answer for each, and a part has up to dozens (2026-12-26).
   const names: string[] = [], coming: Promise<T.Texture>[] = []
   for (const { picture, values } of contents.textures) {
@@ -50,6 +54,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     coming.push(one.texture)
   }
   const textures = await Promise.all(coming)
+  const painted = timings ? performance.now() : 0
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
     const over = !!flipY && ('bytes' in from || 'ready' in from)
@@ -134,6 +139,8 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     return copies
   }
   held.set(nodes[0], { names, looks })
+  timings?.piece({ at, read: read - at, geometry: shaped - read, pictures: painted - shaped,
+    assemble: performance.now() - painted, meshes: shapes.length })
   return nodes[0] as T.Group
 }
 

@@ -29,6 +29,7 @@ import * as T from 'three'
 import { helpCity } from './help-city'
 import { mobileLights } from '../../engine/mobile-lights'
 import { crashLog } from '../../engine/crash-log'
+import { timings } from '../../engine/stream-timing'
 import { streamPace } from '../../engine/stream-pace'
 import { frameLimit, frameSetting } from '../../engine/frame-limit'
 import { memorySetting } from '../../engine/device-room'
@@ -331,6 +332,7 @@ export async function start() {
   const loadingPace = desktopReady && scene.userData.readyMade && query.get('streamPace') !== 'off' ? streamPace() : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
+    const at = timings ? performance.now() : 0, gap = previous && !document.hidden ? ms - previous : 0
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
       setRatio(Math.min(devicePixelRatio, adaptive.ratio), adaptive.maxPixels)
     scene.userData.sharpView = !!adaptive && adaptive.ratio >= 2
@@ -354,10 +356,14 @@ export async function start() {
     arriveAreas?.()
     untried?.whenStill(ms, tryOut)
     ahead?.frame(ms)
+    const drawing = timings ? performance.now() : 0
     draw(scene)
+    const drawn = timings ? performance.now() : 0
     streaming?.drawn()
     cleanTextures?.(ms)
     measure?.end()
+    timings?.frame({ at, gap, update: drawing - at, draw: drawn - drawing, total: performance.now() - at,
+      rest: loadingPace?.restMs, shader: loadingPace?.shaderMs })
   }
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)

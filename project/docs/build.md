@@ -167,3 +167,9 @@ pieces and allow more WebGPU preparation. Late frames reduce that work. Add
 `&streamPace=off` to use the fixed 400 ms pause and 6 ms shader allowance for comparison.
 A nearby visible piece can use a pause if both pieces fit in memory in either mode.
 Compare the same walk at the same frame cap, resolution and cache state.
+
+Add `&streamStats=1` to inspect `window.kowloonStream` in the browser. It keeps the last
+600 frames, 100 stalls of at least 80 ms and 200 pieces. Times are milliseconds.
+Frame update and draw measure CPU time including command submission. Piece read
+includes the worker queue and transfer. Picture time includes asynchronous waits.
+Add `&pieceWorker=off` to keep decompression in the worker but parse geometry on the page.
