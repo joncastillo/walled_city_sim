@@ -10,6 +10,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { cloneFinish } from '../../../../../engine/lighting/surface-bake'
 import { southEdge } from '../../survey/map'
 import { wetRoad } from './lane-water'
+import { brokenBed, brokenConcrete, brokenPlate, footprint, shard } from '../../../../components/props/ground/broken-plate'
 
 // The wet lane floor in P22: a cast iron cover, a tiled drain plate, a shallow gutter with its grey pipe,
 // broken slab at the edges and litter. Positions and sizes are inferred. All of it stays low enough to walk over.
@@ -54,21 +55,6 @@ const noise = (x: number, z: number) => {
 }
 const fbm = (x: number, z: number) => noise(x, z) * .55 + noise(x * 2.3 + 7, z * 2.3 + 3) * .3 + noise(x * 5.1 + 1, z * 5.1 + 9) * .15
 
-// Grit and pocks as a height map, for the glints on wet concrete.
-function grit(seed: number) {
-  const map = canvasMap(256, 256, c => {
-    const r = random(seed)
-    c.fillStyle = '#808080'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 2600; i++) {
-      const v = r() < .5 ? 40 : 205, s = .7 + r() * r() * 4
-      c.fillStyle = `rgba(${v},${v},${v},${.25 + r() * .45})`
-      c.beginPath(); c.arc(r() * 256, r() * 256, s, 0, 7); c.fill()
-    }
-  })
-  map.colorSpace = T.NoColorSpace
-  return map
-}
-
 // A rough broken piece of concrete, faceted, flattened and sunk into the floor.
 function lump(g: T.Group, material: T.Material, x: number, z: number, w: number, h: number, d: number, seed: number) {
   const geo = mergeVertices(new T.IcosahedronGeometry(1, w > .1 ? (lightGraphics ? 5 : 12) : (lightGraphics ? 1 : 2)).deleteAttribute('normal').deleteAttribute('uv'))
@@ -83,9 +69,15 @@ function lump(g: T.Group, material: T.Material, x: number, z: number, w: number,
     const k = .65 + .55 * fbm(a * 2.2 + seed * 3, c * 2.2 + b) + .14 * noise(a * 9 + seed, c * 9 - b * 7)
     p.setXYZ(i, a * k * w, Math.min(b, .3 + .25 * noise(a * 5, c * 5 + seed)) * k * h, c * k * d)
   }
-  geo.setAttribute('uv', new T.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => [p.getX(i) * 3, p.getZ(i) * 3]).flat(), 2))
-  geo.computeVertexNormals()
-  const m = new T.Mesh(geo, material)
+  // The picture is laid on each face from the side it looks to most, so that no side is streaked.
+  const flat = geo.toNonIndexed()
+  flat.computeVertexNormals()
+  const q = flat.attributes.position, n = flat.attributes.normal
+  flat.setAttribute('uv', new T.Float32BufferAttribute(Array.from({ length: q.count }, (_, i) => {
+    const up = Math.abs(n.getY(i)) > Math.max(Math.abs(n.getX(i)), Math.abs(n.getZ(i))), end = Math.abs(n.getZ(i)) > Math.abs(n.getX(i))
+    return [(up || end ? q.getX(i) : q.getZ(i)) * 4, (up ? q.getZ(i) : q.getY(i)) * 4]
+  }).flat(), 2))
+  const m = new T.Mesh(flat, material)
   m.position.set(x, -.012, z)
   m.rotation.y = seed % .6
   g.add(m)
@@ -118,6 +110,18 @@ const glazed = (x: number, z: number, from = -.16, to = .14) => T.MathUtils.smoo
   Math.min(.95 - Math.abs(x), -1 - z, z + 5.2) - fbm(x * 3.1 + 9, z * 2.6 + 5) * .55
     - (noise(x * 13 + 2, z * 11) - .5) * .16, from, to)
 
+// The slab broken up round the near end of the gutter and along the walls: x, z, width, length, thickness, turn.
+// They keep clear of the gutter, the two loose pipes and the cover's collar.
+const HEAVED = [
+  [-.59, -1.56, .36, .26, .048, .28], [-.31, -1.35, .26, .15, .034, -.22], [.39, -1.31, .42, .18, .04, -.24],
+  [.69, -3.31, .22, .46, .056, .13], [-.66, -2.3, .19, .39, .044, -.16],
+]
+// How far a point lies outside the nearest of those pieces, 0 on or under one.
+const offHeaved = (x: number, z: number) => Math.min(...HEAVED.map(([px, pz, wide, long, , turn]) => {
+  const c = Math.cos(turn), n = Math.sin(turn), dx = x - px, dz = z - pz
+  return Math.hypot(Math.max(0, Math.abs(dx * c - dz * n) - wide / 2), Math.max(0, Math.abs(dx * n + dz * c) - long / 2))
+}))
+
 // A lumpy glaze of wet grit and crumbled concrete over the old slab, as in P22. Its heights are the lift over the
 // paving, which dressGlaze() lays it on: just under it where the gutter and cover are and where it runs out. Its
 // colours only shade the paving's own finish, and are 1 where it runs out.
@@ -129,7 +133,10 @@ function wetCrust(g: T.Group) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i)
     const gutter = -.2 + .016 * Math.sin((-1.45 - z) / .28 * 1.3) + (-1.45 - z) / .28 * .005
+    // It stops short of the broken pieces, whose own bed of crushed mortar fills the gap.
     const clear = T.MathUtils.smoothstep(Math.abs(x - gutter), .08, .12)
+      * T.MathUtils.smoothstep(offHeaved(x, z) + (noise(x * 37, z * 37) - .5) * .02, .008, .05)
+      * T.MathUtils.smoothstep(Math.hypot(Math.max(0, .33 - x, x - .95), Math.max(0, Math.abs(z + 1.62) - .08)), .008, .05)
       * T.MathUtils.smoothstep(Math.hypot(x - .27, z + 2.75), .245, .3)
     // More crumbled toward the walls and the near broken edge.
     const rough = Math.min(1, T.MathUtils.smoothstep(Math.abs(x), .35, .8) + T.MathUtils.smoothstep(z, -2, -1.4))
@@ -238,10 +245,6 @@ function ribbed(g: T.Group) {
 
 export function laneFloor(g: T.Group) {
   const iron = new T.MeshStandardMaterial({ color: '#34342f', roughness: .34, metalness: .75 })
-  const slab = new T.MeshStandardMaterial({ color: '#b4b0a4', roughness: .55, flatShading: true,
-    bumpMap: grit(19), bumpScale: 1.4,
-    map: speckle('#575349', ['#45423a', '#6b6658', '#3f3c34', '#605b4c'], 57, 5000) })
-
   // Gutter along the lane, left of centre, that never runs quite straight.
   const gutter = g.children.length
   openGutter(g, Array.from({ length: 13 }, (_, i) => [-.2 + .016 * Math.sin(i * 1.3) + i * .005, -1.45 - i * .28] as [number, number]))
@@ -270,43 +273,69 @@ export function laneFloor(g: T.Group) {
   for (const part of g.children.slice(cover)) tag(part, 'lane-drain-cover')
   const broken = g.children.length
   const r = random(73)
-  const ledge = new T.MeshStandardMaterial({ color: '#b0ab9c', roughness: .34, metalness: .04, bumpMap: grit(29), bumpScale: 2.5,
-    map: speckle('#6a655a', ['#47433a', '#857f70', '#35322b'], 67, 2600) })
+  // The same cast concrete as the heaved slabs further along. It comes already wet, so wetLane() leaves it be.
+  const concrete = brokenConcrete(skySlot())
+  const wetted = (material: T.MeshStandardMaterial, tone: string) => {
+    const own = material.clone()
+    own.color.set(tone)
+    own.userData.ownWet = true
+    return own
+  }
+  const slab = wetted(concrete.slab, '#ffffff'), rubble = wetted(concrete.chips, '#d6cfbe'), bed = wetted(concrete.bed, '#d8d2c4')
+  const mortar = wetted(concrete.chips, '#7d776a')
   // Broken slab heaved up at the near edge and along the walls.
-  lump(g, slab, -.62, -1.55, .27, .085, .2, 1.3)
-  lump(g, slab, -.35, -1.28, .19, .06, .15, 4.1)
-  lump(g, slab, .34, -1.33, .36, .05, .13, 2.2)
-  lump(g, slab, .7, -3.2, .15, .075, .34, 5.6)
-  lump(g, slab, -.72, -2.3, .13, .05, .26, .4)
+  const plates = HEAVED.map(([x, z, wide, long, high, turn], i) => {
+    const plate = new T.Mesh(brokenPlate(wide, long, high, 211 + i * 7), slab)
+    plate.position.set(x, 0, z)
+    plate.rotation.y = turn
+    plate.updateMatrix()
+    g.add(plate)
+    return plate
+  })
+  // The thick lip the near slab ends in, snapped into short blocks. It starts clear of the drain, the loose pipe and the bag.
+  const lip: T.Mesh[] = []
+  for (let x = .33, i = 0; x < .9; i++) {
+    const w = .1 + r() * .15, block = new T.Mesh(brokenPlate(w, .09 + r() * .04, .032 + r() * .022, 263 + i * 5), slab)
+    block.position.set(x + w / 2, 0, -1.62 + (r() - .5) * .08)
+    block.rotation.y = (r() - .5) * .3
+    block.updateMatrix()
+    g.add(block)
+    lip.push(block)
+    x += w * (1.01 + r() * r() * .5)
+  }
+  // One bed under all the near pieces, so that their grit does not lie doubled.
+  for (const [i, group] of [[...plates.slice(0, 3), ...lip], [plates[3]], [plates[4]]].entries()) g.add(brokenBed(group, 731 + i, bed, .055))
+  const taken = footprint([...plates, ...lip])
+  // A snapped piece of concrete, half widths and height, standing on the floor. None runs into a slab.
+  const chip = (x: number, z: number, w: number, h: number, d: number, seed: number, y = .0005) => {
+    if (taken.under(x, z, Math.max(w, d) * 1.2) !== undefined) return
+    const piece = shard(w, h, d, seed, rubble)
+    piece.position.set(x, y, z)
+    piece.rotation.y = seed * 2.4 % 6.3
+    g.add(piece)
+  }
   for (let i = 0; i < 70; i++) {
     const x = (r() < .5 ? -1 : 1) * (.45 + r() * .4), z = -1.3 - r() * 3.6, s = .008 + r() * r() * .03
-    lump(g, slab, x, z, s, s * .7, s * 1.2, i)
+    chip(x, z, s * .8, s * .8, s, 3100 + i)
   }
 
   // A ragged concrete lip where the slab breaks off across the near edge: pieces of unlike size, some close
   // packed and some with a gap between them.
   for (let x = -.14, i = 0; x < .9; i++) {
     const w = .028 + r() * r() * .075
-    lump(g, slab, x + w / 2, -1.55 + (r() - .5) * .11, w, .022 + r() * r() * .06, w * (.7 + r() * .7), i * 1.7)
+    chip(x + w / 2, -1.55 + (r() - .5) * .11, w * (.7 + r() * .4), .01 + r() * r() * .024, w * (.35 + r() * .35), 3200 + i, -.003)
     x += w * (.9 + r() * r() * 1.8)
-  }
-  // The thick wet ledge the near slab ends in, worn round by feet and water.
-  for (let x = -.1, i = 0; x < .95; i++) {
-    const w = .07 + r() * .12
-    lump(g, ledge, x + w / 2, -1.61 + (r() - .5) * .07, w, .035 + r() * .035, .06 + r() * .05, i * 3.1)
-    x += w * (1.25 + r() * .9)
   }
   // Broken render and mortar fallen along the east wall foot, in heaps with bare floor between.
   for (const [z, n] of [[-1.85, 9], [-2.42, 4], [-3.55, 12], [-4.3, 6]]) for (let i = 0; i < n; i++) {
     const s = .009 + r() * r() * (i ? .036 : .06)
-    lump(g, slab, .87 + r() * r() * .08 - (i % 4 ? 0 : .06), z + (r() - .5) * (r() + .2) * .32, s, s * (.55 + r() * .5), s * (.8 + r() * .8), z * 7 + i * 1.3)
+    chip(.87 + r() * r() * .08 - (i % 4 ? 0 : .06), z + (r() - .5) * (r() + .2) * .32, s * .8, s * (.6 + r() * .5), s * (.6 + r() * .6), 3300 + Math.round(-z * 100) + i)
   }
   // The far end of the gutter chokes under silt and broken mortar, so it does not stop on a sawn line.
   for (let i = 0; i < 26; i++) {
     const s = .01 + r() * r() * (i < 5 ? .05 : .025)
-    lump(g, slab, -.14 + (r() - .5) * .17, -4.81 + (r() - .5) * r() * .3, s, s * (i < 5 ? .6 : .9), s * (.8 + r() * .7), 40 + i * 1.7)
     // The first few lie heaped on the lips, the rest are trodden into them.
-    g.children[g.children.length - 1].position.y = i < 10 ? .012 : .002
+    chip(-.14 + (r() - .5) * .17, -4.81 + (r() - .5) * r() * .3, s * .8, s * (i < 5 ? .6 : .9), s * (.6 + r() * .5), 3700 + i, i < 10 ? .012 : .0005)
   }
   for (const part of g.children.slice(broken)) tag(part, 'lane-broken-slab')
   about(g, 'lane-wet-grit', () => wetCrust(g))
@@ -318,12 +347,12 @@ export function laneFloor(g: T.Group) {
   scrapPipe(g, [-.62, .052, -1.3], [-.2, .03, -1.12], .022, { tone: '#6c6e68', sag: .008, seed: 34, scaled: true })
   // Silt and broken mortar banked over their buried ends.
   for (const [x, z, i] of [[-.135, -1.74, 0], [-.63, -1.31, 1]]) {
-    lump(g, slab, x, z, .045, .022, .05, 2.7 + i)
-    for (let k = 0; k < 9; k++) lump(g, slab, x + (r() - .5) * .14, z + (r() - .5) * .12, .008 + r() * .012, .006 + r() * .008, .008 + r() * .012, k * 1.9 + i)
+    lump(g, mortar, x, z, .045, .022, .05, 2.7 + i)
+    for (let k = 0; k < 9; k++) chip(x + (r() - .5) * .14, z + (r() - .5) * .12, .006 + r() * .01, .008 + r() * .01, .006 + r() * .01, 3800 + i * 20 + k)
   }
   for (const part of g.children.slice(stubs)) tag(part, 'lane-pipe-stub')
   const litter = g.children.length
-  // It lies on top of the broken edge, which stands about 3 cm here.
-  carrierBag(g, [.2, .03, -1.55], { turn: .6 })
+  // It lies soaked at the broken edge, on the wet grit.
+  carrierBag(g, [.19, .012, -1.55], { turn: .6 })
   for (const part of g.children.slice(litter)) tag(part, 'lane-plastic-bag')
 }
