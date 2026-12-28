@@ -91,39 +91,6 @@ function lane(scroll) {
   }
   for (let i = 0; i < 50; i++) rect((i * 283) % 480, (i * 139 + scroll * 2) % 700, 1, 16, '#a7dbff38')
 }
-// Each row describes half a ship, from its left edge to its centre.
-const ships = [
-  ['3....33', '43..344', '2433222', '.242112', '.324444', '..23443', '.31.22.', '21.....'],
-  ['..3.333', '..44422', '.342234', '3421142', '.344222', '..23344', '...3244', '....223', '.....22'],
-  [
-    '33.......33333',
-    '443....3344444',
-    '2443..34222222',
-    '14443342111111',
-    '12444321333333',
-    '14212324444444',
-    '443.1224411111',
-    '42..1322413333',
-    '3..34312134444',
-    '..342.32444444',
-    '..42...3233333',
-    '..2.....212222',
-  ],
-]
-function ship(x, y, id, size, color, blink = false) {
-  const rows = ships[id - 1],
-    colors = [ink, '#332553', '#67709f', color, white]
-  rows.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++)
-      if (row[i] !== '.') {
-        const dx = (row.length - 1 - i) * size,
-          dy = y + (j - rows.length / 2) * size
-        const paint = blink ? white : colors[row[i]]
-        rect(x - dx - size / 2, dy, size, size, paint)
-        rect(x + dx - size / 2, dy, size, size, paint)
-      }
-  })
-}
 function banner(t) {
   rect(0, 0, 480, 700, '#060a2444')
   text('K O W L O O N   /   1 9 9 2', 240, 97, 17, aqua)
@@ -137,9 +104,9 @@ function banner(t) {
     for (let i = 10; i >= 0; i -= 2) text(word, 0, y + i, 79, i ? '#bd315d' : color, 'Impact, Arial')
   }
   c.restore()
-  for (let d of [-1, 1]) ship(240 + d * 148, 349 + Math.cos(t * 3) * 10, 1, 4, red)
+  for (let d of [-1, 1]) animal(240 + d * 148, 362 + Math.cos(t * 3) * 10, d === 1, 5)
   postman(240, 395, 8, t)
-  letter(344, 403 + Math.sin(t * 3) * 12, 2.5)
+  newspaper(344, 444 + Math.sin(t * 3) * 12, t * 3, 1.7)
   text('THE WALLED CITY POSTMAN', 240, 52, 24, gold)
   text('THROW MAIL WHEN THE DOOR TURNS GOLD', 240, 526, 16, aqua)
 }

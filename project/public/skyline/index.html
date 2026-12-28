@@ -81,9 +81,14 @@
       gap: 6px;
       margin-top: 10px;
     }
+    #throw {
+      touch-action: none;
+      user-select: none;
+      background: #a73d45;
+    }
     nav button {
       flex: auto;
-      padding: 0.55em;
+      padding: 0.7em 0.25em;
     }
     button.ready {
       background: #ffce57;
@@ -104,17 +109,18 @@
       <aside></aside>
     </section>
     <nav>
-      <button id="left">Q / Left</button><button id="right">E / Right</button><button id="pulse">X / Pulse</button
-      ><button id="pause">P / Pause</button><button id="sound">Sound on</button>
+      <button id="left">Q / Left</button><button id="right">E / Right</button><button id="throw">Throw</button
+      ><button id="pulse">X Pulse</button><button id="pause">Pause</button><button id="sound">Sound on</button>
     </nav>
     <p>
       Arrows, WASD or drag. Q / E aim at gold doors.<br />
-      Dodge carts. Auto-fire is on. X clears shots.
+      Hold Space to throw. Papers refill. X clears shots.
     </p>
   </main>
   <script src="sprites.js"></script>
   <script src="flight.js"></script>
   <script src="postman.js"></script>
   <script src="mail.js"></script>
+  <script src="street.js"></script>
   <script src="render.js"></script>
 </html>

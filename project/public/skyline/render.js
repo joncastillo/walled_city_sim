@@ -1,11 +1,12 @@
 function draw() {
   for (const e of enemies) {
     const boss = e.id === 3
-    ship(e.x, e.y, e.id, boss ? 5 : 3, boss ? gold : e.id === 1 ? red : '#bf83ff', e.flash > 0)
+    if (e.id === 4) reader(e)
+    else animal(e.x, e.y, e.id === 2, boss ? 7 : 3, e.flash > 0)
     if (boss) {
-      rect(50, 48, 380, 10, ink)
-      rect(52, 50, (376 * e.hp) / e.max, 6, red)
-      if (e.y < 80) text('WARNING / THE LANDLORD', 240, 266, 25, red)
+      rect(50, 70, 380, 10, ink)
+      rect(52, 72, (376 * e.hp) / e.max, 6, red)
+      if (e.y < 80) text('WARNING / PACK LEADER', 240, 266, 25, red)
     }
   }
   for (const o of loot) {
@@ -35,8 +36,7 @@ function draw() {
       glow(s.x, s.y, 7, red)
       rect(s.x - 3, s.y - 3, 6, 6, white)
     } else {
-      rect(s.x - 5, s.y - 6, 10, 12, aqua)
-      rect(s.x - 3, s.y - 4, 6, 8, white)
+      newspaper(s.x, s.y, t * 18 + s.y * 0.01, 1.1)
     }
   }
   rect(0, 0, 480, 42, '#070921ee')
@@ -45,6 +45,8 @@ function draw() {
   text('$' + coins, 218, 22, 18, gold)
   text('MAIL ' + delivered + '/' + quota, 308, 22, 16, delivered >= quota ? aqua : gold)
   text(String(score).padStart(6, '0'), 422, 22, 17)
+  drawStack()
+  if (slowed > 0) text('SLOW', player.x, player.y + 39, 14, gold)
   if (elapsed < 2) text(routes[level - 1], 240, 303, 28, gold)
 }
 function frame(now) {
