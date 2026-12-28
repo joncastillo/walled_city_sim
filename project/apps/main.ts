@@ -528,6 +528,15 @@ export async function start() {
   // What does not move is not worked out again each frame. ?rest=off works everything out, to compare.
   if (!matchedDraw && !mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene, !native)
   progress(99, 'Drawing the street...')
+  if (native && desktopReady && scene.userData.readyMade && query.get('firstView') !== 'off') {
+    // Submit the first real view, including postprocessing, while the loading screen is still shown.
+    progress(99, 'Loading the first street view into GPU memory...')
+    await stepsDrawn()
+    const began = performance.now()
+    draw(scene)
+    await native.gpu.waitForGPU()
+    if (timings) Object.assign(window, { kowloonFirstViewMs: performance.now() - began })
+  }
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.
   if (import.meta.env.DEV && query.has('studyCapture')) {
