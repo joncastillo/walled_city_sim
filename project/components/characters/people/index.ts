@@ -88,7 +88,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
   if (slot === 'Eyes') {
-    return eyes(map, name === 'mei' ? 1 : name === 'boy' ? .65 : 0)
+    return eyes(map, name === 'mei' ? 1 : name === 'boy' ? .65 : 0, clothes.face === 'mei')
   }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.

@@ -3,8 +3,8 @@ import { glossy } from '../../../materials/shop-reflection'
 import { portrait } from './portrait'
 import type { PersonName } from './index'
 
-export function eyes(map: T.Texture | null, sweet = 0) {
-  const eye = glossy({ map, color: '#d0d1d3', shininess: 260, specular: sweet ? '#24262a' : '#73787b' }, 0.045)
+export function eyes(map: T.Texture | null, sweet = 0, fitted = false) {
+  const eye = glossy({ map, color: '#d0d1d3', shininess: 260, specular: sweet ? '#24262a' : '#73787b' }, fitted ? .012 : .045)
   const gaze = new T.Vector2()
   eye.userData.gaze = gaze
   // A closed lid lies almost on the eyeball. Keep the pupil from showing through it.
@@ -14,8 +14,9 @@ export function eyes(map: T.Texture | null, sweet = 0) {
   eye.onBeforeCompile = (shader) => {
     shader.uniforms.gaze = { value: gaze }
     shader.uniforms.sweet = { value: sweet }
+    shader.uniforms.cornealOffset = { value: fitted ? .0027 : 0 }
     shader.fragmentShader =
-      'uniform vec2 gaze;\nuniform float sweet;\n' +
+      'uniform vec2 gaze;\nuniform float sweet;\nuniform float cornealOffset;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -28,7 +29,7 @@ export function eyes(map: T.Texture | null, sweet = 0) {
       // fade the glint as the eye turns away. A dim room has no bright painted dot.
       vec3 catchlight = vec3(0.);
       if (sweet > 0.) {
-        vec2 spot = (sampleUv + gaze - irisCentre) / vec2(.017,.018);
+        vec2 spot = (sampleUv + gaze - irisCentre - vec2(0., cornealOffset)) / vec2(.017,.018);
         vec3 key = vec3(0.);
         vec3 colour = vec3(0.);
         #if NUM_DIR_LIGHTS > 0

@@ -6,27 +6,27 @@ type Child = {
   portrait?: { grain: number }
   crop?: [number, number]
   swept?: boolean
-  lead?: boolean
   lidLift: number
-  eye: number
-  restWeight: number
   height: number
   headWidth: number
   waist: number
+  tone: [number, number, number]
+  mole?: [number, number]
+  freckles?: boolean
+} & ({ fitted: true } | {
+  fitted?: false
+  eye: number
+  restWeight: number
   cheeks: number
   jaw?: number
   nose: number
   chin: number
-  tone: [number, number, number]
-  mole?: [number, number]
-  freckles?: boolean
-}
+})
 
 const profiles: Record<string, Child> = {
   'mei': {
-    portrait: { grain: .27 }, lidLift: .035, eye: 1.206, restWeight: .54, height: 1.31, headWidth: 1, waist: 0,
-    lead: true, cheeks: .003, jaw: .0022, nose: -.0008, chin: .003,
-    tone: [1.15, 1.09, 1.12], freckles: true,
+    portrait: { grain: .19 }, fitted: true, lidLift: 0, height: 1.31, headWidth: 1, waist: 0,
+    tone: [1.08, 1.065, 1.1],
   },
   'family-home-reader': {
     portrait: { grain: .18 }, lidLift: .055, eye: 1.06, restWeight: .44, height: 1.15, headWidth: 1.03, waist: .12,
@@ -93,7 +93,7 @@ export function childBuild(head: T.Mesh, profile: Child) {
     if (!(mesh instanceof T.SkinnedMesh)) continue
     if (mesh === head) {
       mesh.material.color.multiply(tone)
-      mesh.material.normalScale.setScalar(.4)
+      mesh.material.normalScale.setScalar(profile.fitted ? .21 : .4)
     }
     if (mesh.name.endsWith('Limbs')) {
       if (mesh.name === 'boyLimbs') mesh.material.color.set('#b6ada1')
@@ -117,13 +117,11 @@ export function childBuild(head: T.Mesh, profile: Child) {
 // Apply the same field to skin, eyes and teeth. The animation's relative
 // shape keys still act on each child's own rest pose.
 export function childFace(points: Float32Array, rest: T.BufferAttribute | T.InterleavedBufferAttribute, profile: Child) {
-  const { eye, restWeight } = profile
+  // A fitted head already includes the neutral mouth, eyelids and matching eye positions.
+  if (profile.fitted) return
+  const { eye, restWeight: keep } = profile
   for (let i = 0; i < points.length; i += 3) {
     const index = i / 3
-    // Protect the fitted contact between the upper lid and the eyeball.
-    const lid = profile.lead ? (1 - smooth(Math.abs(rest.getY(index) - eye), .008, .021))
-      * (1 - smooth(Math.abs(Math.abs(rest.getX(index)) - .021), .012, .024)) : 0
-    const keep = T.MathUtils.lerp(restWeight, .9, lid)
     points[i] = T.MathUtils.lerp(points[i], rest.getX(index), keep)
     points[i + 1] = T.MathUtils.lerp(points[i + 1], rest.getY(index), keep)
     points[i + 2] = T.MathUtils.lerp(points[i + 2], rest.getZ(index), keep)
@@ -138,19 +136,6 @@ export function childFace(points: Float32Array, rest: T.BufferAttribute | T.Inte
     points[i + 1] += profile.chin * front * smooth(y, -.125, -.078) * (1 - smooth(y, -.044, -.008))
     if (profile.crop) points[i + 1] += crown(x, points[i + 1], profile.crop)
     points[i + 2] += profile.nose * nose * front - profile.cheeks * .55 * cheek
-    if (profile.lead) {
-      // Taper the tip without narrowing the nostrils or lifting the lip.
-      const tip = front * (1 - smooth(r, .001, .011)) * (1 - smooth(Math.abs(y + .027), .001, .01))
-      points[i] -= x * .095 * tip
-      points[i + 2] -= .0015 * tip
-      // Neutral lip corners at rest. The smile target still lifts them.
-      const corner = smooth(r, .005, .015) * (1 - smooth(r, .019, .029))
-      points[i + 1] -= .0016 * corner * front * (1 - smooth(Math.abs(y + .052), .002, .013))
-      // Lengthen the tied hair below its band, clear of the nape.
-      const tail = smooth(z, .119, .143) * (1 - smooth(y, -.16, -.03))
-      points[i + 1] -= .052 * tail
-      points[i + 2] += .021 * tail
-    }
   }
 }
 

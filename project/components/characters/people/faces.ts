@@ -3,6 +3,7 @@
 // nothing. Low keeps the cast heads except for children.
 import * as T from 'three'
 import { tier } from '../../../../engine/quality'
+import { fitSurface } from './fit-surface'
 import { closableLids } from './lids'
 import { childBuild, childFace, childMarks, childProfile, liftLids } from './children'
 import seats from '../faces/seats.json'
@@ -109,12 +110,13 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
         if (child) childFace(points, geometry.attributes.position, child)
         geometry.setAttribute('position', new T.BufferAttribute(points, 3))
         if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
-        // Keep the cast's smooth split normals across UV seams and eyelids.
+        if (child?.fitted) fitSurface(mesh, geometry)
         mesh.geometry = geometry
       }
     }
     const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
-    const shown = blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
+    // A fitted portrait has clean eyelid skin and lashes following its own moving margins.
+    const shown = !child?.fitted && blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
     // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
     if (look.emissiveMap) look.emissiveMap = shown
     look.map = shown
