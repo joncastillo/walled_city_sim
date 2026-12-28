@@ -9,10 +9,13 @@ export const WIDE = .54, TOP = 2.31, STUB = 2.24
 // Where salt has bloomed: height, side of the stain and length of each patch.
 const BLOOMS = [[1.7, -1, .22], [1.45, 1, .14], [1.08, 1, .36], [.86, -1, .28], [.56, 1, .22], [.34, -1, .18]] as const
 // Where the limewash has let go: middle, half width and half height.
-const BALD = [[-.05, 1.54, .048, .085], [.066, 1.02, .034, .06], [-.072, .66, .062, .11], [.032, .46, .03, .045]] as const
+const BALD = [[-.05, 1.54, .06, .115], [.068, 1.02, .048, .095], [-.072, .66, .078, .15], [.034, .45, .04, .062],
+  [.036, .8, .024, .034], [-.026, 1.28, .017, .03]] as const
 
 // Cracks in the render that the water has found: top, foot, x at each end and a seed for the wander.
-const CRACKS = [[2.17, 1.68, .022, .125, 41], [1.52, 1.17, -.072, -.15, 57], [.93, .63, .05, .112, 73]] as const
+// The last two are short branches off the first two.
+const CRACKS = [[2.17, 1.68, .022, .125, 41], [1.52, 1.17, -.072, -.15, 57], [.93, .63, .05, .112, 73],
+  [1.93, 1.81, .075, .118, 91], [1.38, 1.3, -.1, -.142, 93]] as const
 
 type Colour = readonly [number, number, number]
 const { clamp, lerp, smoothstep } = T.MathUtils
@@ -71,7 +74,7 @@ export type Sheet = { map: T.Texture, roughness: T.Texture, normal: T.Texture,
   height(x: number, y: number): number, salt(x: number, y: number): number }
 
 export function paintSeep(): Sheet {
-  const W = lightGraphics ? 192 : 288, H = W * 4
+  const W = lightGraphics ? 192 : 384, H = W * 4
   const colour = new Uint8ClampedArray(W * H * 4), gloss = new Uint8ClampedArray(W * H * 4), bumps = new Uint8ClampedArray(W * H * 4)
   const heights = new Float32Array(W * H), salts = new Float32Array(W * H)
   const runs = threads()
@@ -151,7 +154,7 @@ export function paintSeep(): Sheet {
         // The coat still on stands a little proud, with a thin broken edge of old lime showing.
         const near = smoothstep(pd, -.3, -.04)
         over([156, 144, 115], smoothstep(pd, -.14, -.02) * (.2 + .45 * fine))
-        high = near * .0021
+        high = near * .0036
         rough = lerp(rough, .92, near)
       }
 
@@ -161,10 +164,11 @@ export function paintSeep(): Sheet {
         const along = (top - y) / (top - foot)
         const off = x - lerp(x0, x1, along) - (noise(y * 38, seed) - .5) * .017 - (noise(y * 140, seed + 3) - .5) * .005
         if (Math.abs(off) > .03) continue
-        const open = Math.min(1, along * 6, (1 - along) * 2.5)
+        // A hairline that pinches shut and opens again, never one even stroke.
+        const open = Math.min(1, along * 6, (1 - along) * 2.5) * (.2 + .8 * smoothstep(noise(y * 57, seed + 9), .2, .65))
         over([40, 34, 22], Math.exp(-((off / .012) ** 2)) * open * .3 * (.4 + coarse))
         over([156, 144, 115], Math.exp(-(((off + .0036) / .002) ** 2)) * open * .6 * fine)
-        over([14, 11, 7], Math.exp(-((off / (.0009 + .0012 * open * fine)) ** 2)) * open * .9)
+        over([22, 18, 11], Math.exp(-((off / (.0005 + .0014 * open * fine)) ** 2)) * open * .85)
         high += Math.exp(-(((Math.abs(off) - .0034) / .002) ** 2)) * open * .0009
       }
 
@@ -175,6 +179,17 @@ export function paintSeep(): Sheet {
         const body = Math.exp(-((off / run.half) ** 2)) * run.fade + Math.exp(-((off / run.wide) ** 2)) * run.bead
         over(run.tone, clamp(body * (.3 + 1.1 * grain) * (.5 + fine), 0, .85))
         if (run.tone[0] < 40) rough = lerp(rough, .45, clamp(body, 0, 1))
+      }
+
+      // Sand in the soaked render: dark pinholes, pale grit and a tooth that catches the light.
+      if (soak > 0 && pd <= 0) {
+        // Two turned lattices added together, so no speck comes out square; thick in some places, sparse in others.
+        const fleck = (scale: number, shift: number) => (noise((x * .8 + y * .6) * scale + shift, (y * .8 - x * .6) * scale)
+          + noise((x * .34 - y * .94) * scale * 1.37, (y * .34 + x * .94) * scale * 1.37 + shift)) / 2
+        const porous = smoothstep(fbm(x * 38 + 7, y * 30), .25, .72)
+        over([20, 18, 12], smoothstep(fleck(300, 91), .66, .8) * soak * (.08 + .26 * porous))
+        over([124, 114, 90], smoothstep(fleck(220, 57), .68, .84) * soak * .22 * (1 - porous * .5))
+        high += soak * (fleck(170, 7) * .0006 + fine * .0005)
       }
 
       // Tide marks where each wetting stood and dried: broken, never a whole outline.
@@ -196,7 +211,7 @@ export function paintSeep(): Sheet {
       }
       // Green slime where the splash never dries.
       const green_ = (1 - smoothstep(y, .1, .46)) * smoothstep(fbm(x * 27 + 5, y * 24), .42, .68) * smoothstep(e, -.045, .03)
-      over([52 + grain * 26, 68 + grain * 30, 25], green_ * .72)
+      over([48 + grain * 24, 56 + grain * 26, 26], green_ * .66)
       if (green_ > .3) rough = lerp(rough, .42, green_)
 
       // Salt blooms where the edge dries out: a furred crust in broken patches, never a whole line.
