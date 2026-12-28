@@ -8,6 +8,7 @@ import { pantry } from './pantry'
 import { conditionFor } from '../../../../../condition'
 import { wingProp } from '../../../../../../../components/household/wing-props'
 import { utensilRail } from '../../../../../../../components/household/utensil-rail'
+import { kitchenRailB } from './rail-b'
 import { metal, turned } from '../../../../../../../components/household/fittings'
 import type { Room } from '../../module'
 
@@ -65,7 +66,8 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
       shelf(x0, x1, north, 1, y + 1.55, seed)
       shelf(x0, x1 - .4, north, 1, y + 1.92, seed + 4)
     }
-    utensilRail(g, x0 + .1, y + 1.48, north + .06, seed + 2, n === 1, conditionFor(seed + 2, 'kitchen'))
+    if (n === 1 && bay === 1) kitchenRailB(g, x0 + .1, y + 1.48, north + .06)
+    else utensilRail(g, x0 + .1, y + 1.48, north + .06, seed + 2, n === 1, conditionFor(seed + 2, 'kitchen'))
     solid(n, x0, x1, north, north + .5)
   })
 }
