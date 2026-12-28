@@ -4,7 +4,7 @@ import { about, tag } from '../../../../../../../engine/tag'
 import { hangingShirt } from '../../../../../../components/household/clothesline/shirt'
 import { birdCage } from '../../../../../../components/household/bird-cage'
 import { hungBags, hungHanks } from '../../../../../../components/household/hung-bags'
-import { umbrellaRow } from '../../../../../../components/household/umbrella'
+import { corridorUmbrellas } from './umbrella'
 import { cat } from '../../../../../../components/animals/cat'
 import { corridor, doorZ, lot } from '../../plan'
 import { corridorHardware, riserX, doorTrim, plant } from './passage'
@@ -45,14 +45,14 @@ export function passage(kit: WingKit, n: number, y: number, ceiling: number) {
       span(wall, wall + .015, -10.465, -9.835, y + 1.38, y + 1.42, wood)
       for (let i = 0; i < 7; i++) {
         const z = -10.15 + .27 - i * .09 - .026
-        rod(g, [wall + .045, y + 1.401, z], [wall + .09 + (i % 2) * .04, y + 1.401, z], .008, iron, 6)
+        rod(g, [wall + .045, y + 1.401, z], [wall + .09 + (i % 2) * .04, y + 1.401, z], .008, iron, i === 3 ? 20 : 6)
       }
     })
     about(g, 'thing-hung-bags', () => {
       for (const [z, half] of [[-12, .3], [-14.6, .2]])
         span(wall, wall + .022, z - half, z + half, y + 1.7, y + 1.74, wood)
     })
-    put(n, umbrellaRow(7), 'thing-umbrella', wall + .07, y + 1.42, -10.15, Math.PI / 2)
+    put(n, corridorUmbrellas(), 'thing-umbrella', wall + .07, y + 1.42, -10.15, Math.PI / 2)
     put(n, hungHanks(3), 'thing-hung-bags', wall + .02, y + 1.72, -12.0, Math.PI / 2)
     put(n, hungBags(2, 2), 'thing-hung-bags', wall + .02, y + 1.72, -14.6, Math.PI / 2)
     about(g, 'thing-cat', () => span(wall, wall + .24, -11.58, -10.78, y + .9, y + .93, wood))
