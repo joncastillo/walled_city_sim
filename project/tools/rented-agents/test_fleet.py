@@ -57,6 +57,21 @@ class FleetTest(unittest.TestCase):
         self.assertNotIn('idle_seconds', working)
         self.assertFalse(self.names.exists())
 
+    def test_running_helpers_distinguish_real_work_from_a_wait(self):
+        for detail, text, activity in [
+            (b'computing=1\n', b'', 'working'),
+            (b'', b'No task is waiting right now.', 'waiting'),
+            (b'', b'Tasks are waiting, but none fits this computer.', 'waiting'),
+            (b'', b'At the AI limit: try again in 15 minutes.', 'limit'),
+            (b'', b'Trying again in 30 seconds.', 'retry'),
+            (b'', b'Between tasks', 'running'),
+        ]:
+            self.ssh.return_value = SimpleNamespace(stdout=b'helper=1\nsubmitted=4\ntask=Improve the awning\n' +
+                                                          detail + b'line=' + text + b'\n')
+            working, = manage.overview()['machines']
+            self.assertEqual((working['activity'], working['submitted']), (activity, 4))
+            self.assertEqual(working.get('task'), 'Improve the awning' if activity == 'working' else None)
+
     def test_owner_collision_gets_a_new_name_before_starting(self):
         registrations = []
 

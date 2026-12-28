@@ -80,7 +80,10 @@ function status(m) {
   }
   if (m.finishing) return ['Finishing', 'wait', 'Details', 'info', 'details']
   if (m.paused) return ['Paused', '', 'Resume', 'resume', 'resume']
-  if (m.helper) return ['Working', 'good', 'Pause', 'pause', 'pause']
+  if (m.helper) {
+    const label = { waiting: 'In queue', limit: 'At limit', retry: 'Retrying', running: 'Running' }[m.activity] || 'Working'
+    return [label, label === 'Working' ? 'good' : 'wait', 'Pause', 'pause', 'pause']
+  }
   if (!m.ready) return /SETUP FAILED/i.test(m.line)
     ? ['Setup failed', 'bad', 'View error', 'info', 'details']
     : ['Setting up', 'wait', 'Details', 'info', 'details']
@@ -97,7 +100,9 @@ function machineRow(m, state) {
   photo.innerHTML = robot(m.nick).svg
   const identity = node('div', 'identity'), title = node('div', 'nickname')
   title.append(node('span', 'prefix', m.nick.slice(0, m.nick.lastIndexOf(' ') + 1)), node('b', '', actor(m)))
-  const subtitle = node('div', 'sub', '#' + m.id)
+  const sent = Number.isInteger(m.submitted) ? ' / ' + m.submitted + ' sent' : ''
+  const subtitle = node('div', 'sub', '#' + m.id + sent)
+  if (m.task) row.title = m.task
   subtitle.dataset.meta = [m.card, m.place.split(',').at(-1).trim(), money(m.price) + '/h'].filter(Boolean).join(' / ')
   identity.append(title, subtitle)
   who.append(photo, identity)
@@ -122,7 +127,7 @@ function renderList() {
   let visible = 0
   for (const m of machines) {
     const state = status(m)
-    const key = JSON.stringify([m.nick, m.place, m.card, m.price, state])
+    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, state])
     let row = existing.get(m.id)
     existing.delete(m.id)
     if (row?.dataset.key !== key) {
@@ -263,7 +268,7 @@ function display(data) {
   $('warning').hidden = !data.error
   $('warning').textContent = data.error + (data.error && inventory ? ' Last check ' + time(inventory) + '.' : '')
   $('machine-count').textContent = inventory ? machines.length : '-'
-  $('working-count').textContent = inventory ? machines.filter(isWorking).length : '-'
+  $('working-count').textContent = inventory ? machines.filter(m => isWorking(m) && (!m.activity || m.activity === 'working')).length : '-'
   $('action-count').textContent = inventory ? machines.filter(m => ['attention', 'bad'].includes(status(m)[1])).length : '-'
   function price(id, value, digits) {
     $(id).replaceChildren()
@@ -474,8 +479,13 @@ function showDetails() {
     needsLogin(m) ? 'Sign in to ChatGPT on this machine.' :
     m.finishing ? 'This machine will be destroyed after its last task.' :
     m.paused ? 'Paused tasks can be reassigned after 15 minutes.' :
+    m.helper && m.activity === 'working' ? (m.task || 'The model is working on a task.') :
+    m.helper && m.activity === 'waiting' ? 'The helper is waiting for a matching task.' :
+    m.helper && m.activity === 'limit' ? 'The model is at its usage limit. The helper will retry.' :
+    m.helper && m.activity === 'retry' ? 'The helper is retrying a failed request.' :
     m.helper ? 'The helper is running.' : m.ready ? 'The helper has not started yet.' : 'Installing tools and preparing the project.'
-  $('detail-note').textContent = note + (m.reached ? ' ' + idleLimit(m) : '')
+  const sent = Number.isInteger(m.submitted) ? ' ' + m.submitted + ' sent for review on this rental.' : ''
+  $('detail-note').textContent = note + sent + (m.reached ? ' ' + idleLimit(m) : '')
   $('detail-log').textContent = (m.line || m.message || '').trim()
   $('detail-log').hidden = !$('detail-log').textContent
   const choices = $('detail-actions')
@@ -502,6 +512,9 @@ const system = $('login-system'), method = $('login-method')
 system.value = /Win/.test(navigator.platform) ? 'windows' : 'unix'
 function signIn(id) {
   loginId = id
+  approved = false
+  $('login-fallback').open = false
+  clearCode()
   const order = jobs.find(j => j.command === 'rent' && j.ids.includes(id))
   $('login-start').checked = !config.held.includes(id) && (!order || order.after_login)
   $('login-status').textContent = ''
@@ -520,25 +533,125 @@ function loginSteps() {
 }
 function loginState() {
   const m = machine(loginId), wait = loginWait(loginId)
-  const allowed = m && needsLogin(m) && online
+  const allowed = m && needsLogin(m) && online && !approved
   $('login-id').textContent = (m?.nick || 'Rental') + ' / #' + loginId
   $('login-options').hidden = !allowed
   $('login-choice').hidden = Boolean(wait || pending(loginId)?.after_login)
   $('login-help').textContent = (wait ? 'Approve by ' + time(wait) + ' to start automatically. ' :
     pending(loginId)?.after_login || $('login-start').checked ? 'Work starts after approval. ' : 'Choose Start helper after approval. ') + (m ? idleLimit(m) : '')
-  system.disabled = method.disabled = $('login-start').disabled = downloading
-  download.disabled = downloading || !allowed
-  download.hidden = !allowed
-  if (!allowed) $('login-status').textContent = !m ? 'This rental is no longer listed.' :
+  system.disabled = method.disabled = $('login-start').disabled = downloading || !!attempt
+  device.hidden = $('login-fallback').hidden = !!attempt
+  device.disabled = download.disabled = downloading || !!attempt || !allowed
+  $('login-close').textContent = attempt && !approved ? 'Cancel sign-in' : 'Close'
+  if (!allowed && !(approved && m && !m.codex_ready && !m.helper)) $('login-status').textContent = !m ? 'This rental is no longer listed.' :
     m.helper ? 'Signed in. The helper is running.' :
     m.codex_ready ? (pending(m.id) ? 'Signed in. Starting the helper...' : 'Signed in. Choose Start helper on the machine.') :
     'Waiting for the rental to respond.'
   return allowed
 }
+const device = $('device-start'), signInStatus = $('login-status')
+let attempt, approved = false
+function clearCode() {
+  $('device-prompt').hidden = true
+  $('device-code').textContent = ''
+  $('device-note').textContent = 'Keep Fleet open. Never share your code.'
+}
+login.addEventListener('close', () => {
+  attempt?.abort()
+  attempt = undefined
+  clearCode()
+  loginId = ''
+})
+$('device-open').onclick = async () => {
+  // The link is fixed. No code, hostname or credential goes into the URL.
+  const current = attempt
+  try {
+    await navigator.clipboard.writeText($('device-code').textContent)
+    if (current === attempt) $('device-note').textContent = 'Code copied. Paste it into ChatGPT and approve. Keep Fleet open.'
+  } catch {
+    if (current === attempt) $('device-note').textContent = 'Select the code and copy it by hand. Paste it into ChatGPT.'
+  }
+}
+const deviceMessages = {
+  preparing: 'Checking the rental and its SSH connection...',
+  connecting: 'Starting Codex on the rental. The first installation may take a few minutes.',
+  waiting: 'Waiting for ChatGPT approval. This request closes after 10 minutes.',
+  busy: 'A sign-in is already open for this rental. Finish it first.',
+  expired: 'Sign-in timed out. Request a new code.',
+  disabled: 'Device sign-in is disabled. Use Browser over SSH below.',
+  unavailable: 'Refresh Fleet and choose a rental that is ready to sign in.',
+  network: 'The rental could not download Codex. Check its connection and try again.',
+  failed: 'Sign-in failed. Refresh Fleet and try again, or use the sign-in file below.'
+}
+async function receiveDevice(reply, current) {
+  if (!reply.ok || !reply.headers.get('Content-Type')?.startsWith('application/x-ndjson')) {
+    signInStatus.textContent = reply.status === 403 ? 'Reload Fleet and try again.' : deviceMessages.failed
+    return false
+  }
+  const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  while (current === attempt) {
+    const { value, done } = await reader.read()
+    if (current !== attempt) return false
+    if (done) throw Error()
+    const lines = (buffer + value).split('\n')
+    buffer = lines.pop()
+    for (const line of lines) {
+      const { state, code } = JSON.parse(line)
+      if (state === 'heartbeat') continue
+      if (state === 'approved') return true
+      signInStatus.textContent = deviceMessages[state] || deviceMessages.failed
+      if (state === 'waiting' && /^[A-Z0-9]{3,6}-[A-Z0-9]{3,6}$/.test(code)) {
+        $('device-code').textContent = code
+        $('device-prompt').hidden = false
+        $('device-open').focus()
+      } else if (state !== 'preparing' && state !== 'connecting') {
+        if (state === 'disabled') {
+          method.value = 'browser'
+          $('login-fallback').open = true
+          loginSteps()
+        }
+        return false
+      }
+    }
+  }
+}
+device.onclick = async () => {
+  if (attempt || downloading || !loginState()) return
+  const id = loginId, auto = $('login-start').checked && !pending(id)
+  const current = attempt = new AbortController()
+  $('login-fallback').open = false
+  loginState()
+  signInStatus.textContent = deviceMessages.preparing
+  try {
+    const reply = await fetch('/api/fleet/codex-device', {
+      method: 'POST', headers, body: JSON.stringify({ id }), signal: current.signal, cache: 'no-store'
+    })
+    if (!await receiveDevice(reply, current) || attempt !== current) return
+    approved = true
+    clearCode()
+    signInStatus.textContent = 'Signed in. Refreshing the rental...'
+    if (auto && !pending(id) && !machine(id)?.helper && !machine(id)?.finishing) {
+      signInStatus.textContent = 'Signed in. Starting the helper...'
+      if (!await send('start', { ids: [id] }) && attempt === current)
+        signInStatus.textContent = 'Signed in. Check Activity before starting the helper.'
+    }
+  } catch {
+    if (current === attempt) signInStatus.textContent = 'Connection lost. Check the rental before requesting a new code.'
+  } finally {
+    current.abort()
+    if (attempt === current) {
+      attempt = undefined
+      clearCode()
+      loginState()
+      refresh(true)
+    }
+  }
+}
 system.onchange = method.onchange = loginSteps
 $('login-start').onchange = loginState
 download.onclick = async () => {
-  if (downloading || !loginState()) return
+  if (attempt || downloading || !loginState()) return
   const id = loginId, platform = system.value, auto = $('login-start').checked && !pending(id)
   downloading = true
   loginState()

@@ -197,8 +197,7 @@ def arm(i):
     return ssh(i, 'bash -s', ARM.encode(), 60).stdout.decode('utf8', 'replace').strip()
 
 
-# This script stays on the rental. Only the owner's interactive SSH session
-# runs it, so neither the approval link nor the code goes into manage.log.
+# This runs in a dedicated SSH session, outside the helper and its logs.
 CODEX_LOGIN = CODEX_ENV + r'''
 set -eu
 umask 077
@@ -211,7 +210,7 @@ mkdir -p "$CODEX_HOME"
 chmod 700 "$CODEX_HOME"
 exec 9>"$CODEX_HOME/login.lock"
 flock -n 9 || { echo 'A sign-in is already open. Finish it first.'; exit 1; }
-if tmux -L helper ls >/dev/null 2>&1 || pgrep -f '[l]asttask.sh' >/dev/null; then
+if tmux -L helper ls >/dev/null 2>&1 || pgrep -f '[l]asttask.sh|[c]laude -p' >/dev/null; then
     echo 'This rental is working or shutting down. Refresh the fleet page.'
     exit 1
 fi
@@ -226,7 +225,8 @@ if [ ! -x /workspace/codex-cli/bin/codex ]; then
     timeout 180 npm install --global --prefix /workspace/codex-cli --no-audit --no-fund @openai/codex
 fi
 case "$1" in
-    device) timeout 600 /workspace/codex-cli/bin/codex login --device-auth ;;
+    device) timeout 600 /workspace/codex-cli/bin/codex login --device-auth
+            timeout 8 /workspace/codex-cli/bin/codex login status 2>&1 | grep -qi "logged in using chatgpt" ;;
     browser) timeout 600 /workspace/codex-cli/bin/codex login ;;
     *) exit 1 ;;
 esac
@@ -240,17 +240,16 @@ def codex_login(i):
     return subprocess.run(target, timeout=840).returncode
 
 
-def codex_download(i, platform, method):
-    """Prepare a rental and return a launcher with no project or account credentials."""
+def prepare_codex(i):
+    """Install the sign-in script on a ready, idle rental and pin its SSH host."""
     import re
     mid, host, port = str(i['id']), str(i.get('ssh_host') or ''), str(i.get('ssh_port') or '')
     # These three values go into both Windows and POSIX shell commands.
     if (not re.fullmatch('[0-9]{5,12}', mid) or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}', host)
-            or not re.fullmatch('[1-9][0-9]{0,4}', port) or int(port) > 65535
-            or platform not in ('windows', 'unix') or method not in ('device', 'browser')):
+            or not re.fullmatch('[1-9][0-9]{0,4}', port) or int(port) > 65535):
         raise ValueError('Invalid sign-in details.')
     ready = ('{ test -f /workspace/fable/ready || test -f /workspace/fable/ready.helper; } && '
-             '! tmux -L helper ls >/dev/null 2>&1 && ! pgrep -f "[l]asttask.sh" >/dev/null && ! (' + CODEX_SIGNED_IN + ')')
+             '! tmux -L helper ls >/dev/null 2>&1 && ! pgrep -f "[l]asttask.sh|[c]laude -p" >/dev/null && ! (' + CODEX_SIGNED_IN + ')')
     if ssh(i, ready, timeout=40).returncode:
         raise RuntimeError('Refresh the fleet and choose a ready rental that needs sign-in.')
     arm(i)
@@ -261,7 +260,18 @@ def codex_download(i, platform, method):
                'temp=$(mktemp /workspace/codex/login.XXXXXX); cat > "$temp"; mv "$temp" ' + path)
     if ssh(i, install, CODEX_LOGIN.encode(), timeout=60).returncode:
         raise RuntimeError('Could not prepare this rental. Check its connection and try again.')
-    options = '-o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ConnectTimeout=20 -o ServerAliveInterval=15'
+    return mid, host, port, path
+
+
+LOGIN_SSH = '-o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ConnectTimeout=20 -o ServerAliveInterval=15'
+
+
+def codex_download(i, platform, method):
+    """Prepare a rental and return a launcher with no project or account credentials."""
+    if platform not in ('windows', 'unix') or method not in ('device', 'browser'):
+        raise ValueError('Invalid sign-in details.')
+    mid, host, port, path = prepare_codex(i)
+    options = LOGIN_SSH
     if method == 'browser':
         options += ' -T -o ExitOnForwardFailure=yes -L 127.0.0.1:1455:127.0.0.1:1455'
         prompt = 'Open the link from Codex on this computer. Keep this window open while signing in.'

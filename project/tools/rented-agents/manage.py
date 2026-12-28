@@ -62,6 +62,11 @@ PROBE = (r'''tmux -L helper ls >/dev/null 2>&1 && echo helper=1; ps -o stat= -p 
          r'''[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo ready=1; '''
          r'''[ -f /workspace/helper/model ] && echo "model=$(cat /workspace/helper/model)"; '''
          r'''pgrep -f '^bash /root/idle_destroy[.]sh$' >/dev/null && sed -n 's/.*NOW - LAST.*-gt \([0-9][0-9]*\) .*/idle_seconds=\1/p' /root/idle_destroy.sh 2>/dev/null; '''
+         r'''if [ -f /workspace/helper/helper.log ]; then '''
+         r'''pgrep -f '[c]odex exec|[c]laude -p' >/dev/null && echo computing=1; '''
+         r'''awk '{sub(/^\[agent [0-9]+\] /,"")} /^Task: / {title=substr($0,7,140)} '''
+         r'''/^(Sent for review|Verdict sent [^:]+|Attempt recorded):/ {sent++; title=""} '''
+         r'''END {print "submitted=" sent+0; print "task=" title}' /workspace/helper/helper.log; fi; '''
          r'''echo "line=$( (tail -n 1 /workspace/helper/helper.log || tail -n 1 /workspace/fable/setup2.log) 2>/dev/null | cut -c1-200)"''')
 
 
@@ -236,6 +241,20 @@ def check_machine(m, model):
     said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
     found = dict(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said,
                  paused='paused' in said, line=said.get('line', ''), model=said.get('model', ''), codex_ready='codex_ready' in said)
+    if said.get('submitted', '').isdigit():
+        found['submitted'] = int(said['submitted'])
+        if found['helper']:
+            line = found['line']
+            if said.get('computing') == '1':
+                found.update(activity='working', task=said.get('task', '')[:140])
+            elif 'No task is waiting' in line or 'none fits this computer' in line:
+                found['activity'] = 'waiting'
+            elif 'AI limit' in line:
+                found['activity'] = 'limit'
+            elif 'Trying again' in line:
+                found['activity'] = 'retry'
+            else:
+                found['activity'] = 'running'
     if said.get('idle_seconds', '').isdigit():
         found['idle_seconds'] = int(said['idle_seconds'])
     return found
