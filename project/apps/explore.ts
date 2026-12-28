@@ -441,7 +441,7 @@ export async function explore(
       extendStreet = false
     }
     const now = performance.now()
-    ahead.update(at, now, scene.userData.arrivalRest)
+    ahead.update(at, now, scene.userData.arrivalRest, scene.userData.streamRecovery)
     if (time > 0) fastStreet?.update(now, ahead.full())
     learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => {

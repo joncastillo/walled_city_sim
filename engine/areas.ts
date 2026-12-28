@@ -189,19 +189,30 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     // As much stands as usually does: the margin and a little more is free.
     full: () => left < room * (margin + .05),
     // Call every frame with where the player stands and the time in milliseconds.
-    update(at: Spot, time: number, restMs = arrivalRest) {
+    update(at: Spot, time: number, restMs = arrivalRest, recovering = false) {
       if (time - last < 1000) pace += (time - last - pace) * .05
       last = time
       if (time < nextPoll && left >= 0) return
       nextPoll = time + pollInterval
       if (at.sees) for (const area of standing) if (area.bounds && at.sees(area.bounds)) seenAt.set(area, time)
-      if (soon && time - told > 250) {
+      if (!recovering && soon && time - told > 250) {
         told = time
         soon(nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at, true).slice(0, likely))
       }
       if (left < 0 && !busy) release(at)
       if (busy || !waiting.length) return
       if (rested < 0) rested = time
+      // Keep collision and supporting structures available even while speculative work pauses.
+      if (recovering) {
+        const needed = waiting.filter(area => area.essential?.(at) && awayFrom(area, at) < area.near ||
+          !area.spare && awayFrom(area, at) <= 0)
+        const [urgent] = nearest(needed, at, true)
+        if (urgent) {
+          makeRoom(urgent, at, time)
+          start(urgent)
+        }
+        return
+      }
       const candidates = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at, true)
       const next = candidates[0]
       if (next && time - rested < restMs && awayFrom(next, at) > 4) {

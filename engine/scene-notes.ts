@@ -16,7 +16,9 @@ export interface SceneNotes {
 
   // The app sets this when the scene came as finished pieces (ready-made/).
   readyMade?: boolean
+  // main.ts sets the pause and recovery flag for explore.ts before each desktop update.
   arrivalRest?: number
+  streamRecovery?: boolean
 
   // hide-covered.ts writes what it did in the last view, for tests and measuring tools. They set 'showCovered':
   // true draws everything, false never lets the check rest.

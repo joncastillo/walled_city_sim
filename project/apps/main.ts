@@ -339,6 +339,7 @@ export async function start() {
     if (loadingPace) {
       loadingPace.sample(document.hidden || !previous ? 0 : ms - previous, scriptMs, pace.streamFrameMs)
       scene.userData.arrivalRest = loadingPace.restMs
+      scene.userData.streamRecovery = loadingPace.recovering
       native?.arrivals.budget(loadingPace.shaderMs)
     }
     measure?.begin()
