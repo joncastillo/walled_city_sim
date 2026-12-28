@@ -37,8 +37,7 @@ if (process.argv.includes('--reuse-passed') && before && previous?.hash === befo
   // An interrupted or failed run must not leave a pass for these inputs.
   if (before && previous?.hash === before.hash) rmSync(recordPath, { force: true })
   const node = process.execPath
-  execFileSync(node, [process.env.npm_execpath, 'run', 'check:modules'], { stdio: 'inherit' })
-  for (const check of ['check-seams', 'check-b1-cloth', 'check-bake-keys']) {
+  for (const check of ['check-modules', 'check-building', 'check-seams', 'check-b1-cloth', 'check-bake-keys']) {
     execFileSync(node, [`tools/${check}.mjs`], { stdio: 'inherit' })
   }
   const after = cleanInputs()
