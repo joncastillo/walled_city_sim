@@ -496,9 +496,9 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   // snapped one with a thinner piece slumped beside it. Under eight centimetres, so Mei steps over them.
   // Each row: x, z, width, length, turn, thickness, and the thinner piece's share of the width, shift and turn.
   const heaved = [
-    [.08, 5.08, .84, .72, .3, .076, .72, .1, -.16], [-.03, 3.05, .82, .8, -.2, .052, .94, -.04, .07],
-    [.24, 2.02, .46, .62, .5, .042, .55, .1, .3], [-.07, .32, .94, .88, .1, .06, .8, -.09, -.1],
-    [.22, -.68, .4, .5, -.5, .038, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .048, .7, .08, .2],
+    [.08, 5.08, .84, .72, .3, .078, .72, .1, -.16], [-.03, 3.05, .82, .8, -.2, .064, .94, -.04, .07],
+    [.24, 2.02, .46, .62, .5, .05, .55, .1, .3], [-.07, .32, .94, .88, .1, .072, .8, -.09, -.1],
+    [.22, -.68, .4, .5, -.5, .044, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .06, .7, .08, .2],
   ]
   for (const [i, [x, z, wide, long, yaw, high, share, shift, turn]] of heaved.entries()) {
     const slab = new T.Group(), r = random(610 + i)
@@ -511,7 +511,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     const parts = [plate]
     slab.add(plate)
     if (share) {
-      const flat = new T.Mesh(ground.brokenPlate(wide * share, long * .4, .022, 170 + i), old)
+      const flat = new T.Mesh(ground.brokenPlate(wide * share, long * .4, .03, 170 + i), old)
       flat.position.set(shift, 0, long * .43)
       flat.rotation.y = turn
       // Slid away from the thick piece until a finger's width is clear between them.
@@ -531,7 +531,27 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     // Fragments broken off: packed along the breaks and strewn close round the foot, a few large and many small,
     // none running into a slab or each other. The ball of paper that rolled off keeps its place.
     const cover = ground.footprint(parts), placed: [number, number, number][] = [[-wide * .58, long * .24 + .03, .07]]
-    slab.add(ground.brokenBed(parts, 610 + i, bed))
+    // Lumps of the slab knocked right off and left lying where they fell: thick, sharp, each still wearing its
+    // trowelled skin. They stand clear of the slabs, of each other and of the paper that rolled off.
+    const lumps: T.Mesh[] = []
+    for (let c = 0; c < 40 && lumps.length < 3 + i % 3; c++) {
+      const across = .07 + r() * r() * .12, deep = across * (.6 + r() * .3)
+      const lump = new T.Mesh(ground.brokenPlate(across, deep, .022 + r() * .026, 320 + i * 41 + c), old)
+      const side = r() < .5 ? -1 : 1, atEnd = r() < .35
+      lump.position.set(atEnd ? (r() - .5) * wide : side * (wide * .5 + r() * .08), 0,
+        atEnd ? -long * .5 - r() * .09 : (r() - .5) * long * .8)
+      lump.rotation.y = r() * 6
+      const reach = Math.hypot(across, deep) / 2
+      const x = lump.position.x, z = lump.position.z
+      // The lane's shop fronts stand out beyond .85 m from the middle.
+      const out = Math.abs(slab.position.x + x * Math.cos(yaw) + z * Math.sin(yaw)) + reach
+      if (out > .8 || cover.under(x, z, reach + .012) !== undefined || Math.hypot(x + wide * .58, z - long * .24 - .03) < reach + .05) continue
+      if (lumps.some(o => Math.hypot(x - o.position.x, z - o.position.z) < reach + .08)) continue
+      lumps.push(lump)
+      slab.add(lump)
+    }
+    const all = ground.footprint([...parts, ...lumps])
+    slab.add(ground.brokenBed([...parts, ...lumps], 610 + i, bed, .055))
     const feet = parts.flatMap(part => {
       const p = part.geometry.attributes.position, found: T.Vector3[] = []
       for (let k = 0; k < p.count; k += 3) if (p.getY(k) < .004) found.push(new T.Vector3().fromBufferAttribute(p, k).applyMatrix4(part.matrix))
@@ -542,7 +562,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
       const from = feet[Math.floor(r() * feet.length)], way = r() * 6.3, out = s + r() * r() * .1
       const cx = joint ? (r() - .5) * wide : from.x + Math.cos(way) * out
       const cz = joint ? long * .22 + (r() - .5) * .14 : from.z + Math.sin(way) * out
-      if (cover.under(cx, cz, s * 1.2) !== undefined || placed.some(([px, pz, ps]) => Math.hypot(cx - px, cz - pz) < (s + ps) * 1.15)) continue
+      if (all.under(cx, cz, s * 1.2) !== undefined || placed.some(([px, pz, ps]) => Math.hypot(cx - px, cz - pz) < (s + ps) * 1.15)) continue
       placed.push([cx, cz, s])
       const chunk = ground.shard(s, s * (.45 + r() * .5), s * (.6 + r() * .4), 700 + i * 300 + c, rubble)
       chunk.position.set(cx, .0005, cz)
