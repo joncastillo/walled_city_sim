@@ -64,6 +64,9 @@ class FleetTest(unittest.TestCase):
             (b'', b'Tasks are waiting, but none fits this computer.', 'waiting'),
             (b'', b'At the AI limit: try again in 15 minutes.', 'limit'),
             (b'', b'Trying again in 30 seconds.', 'retry'),
+            (b'model=astra\nweekly_reserve=1\n', b'Trying again in a minute.', 'reserve'),
+            (b'model=sonnet\nweekly_reserve=1\n', b'Trying again in a minute.', 'retry'),
+            (b'model=astra\nweekly_reserve=1\ncomputing=1\n', b'', 'working'),
             (b'', b'Between tasks', 'running'),
         ]:
             self.ssh.return_value = SimpleNamespace(stdout=b'helper=1\nsubmitted=4\ntask=Improve the awning\n' +
@@ -71,6 +74,17 @@ class FleetTest(unittest.TestCase):
             working, = manage.overview()['machines']
             self.assertEqual((working['activity'], working['submitted']), (activity, 4))
             self.assertEqual(working.get('task'), 'Improve the awning' if activity == 'working' else None)
+
+    def test_stopped_rentals_are_visible_and_do_not_count_towards_the_active_rate(self):
+        running = dict(RENTAL, dph_total=.047)
+        stopped = dict(RENTAL, id=68507274, actual_status='stopped', dph_total=.060)
+        manage.fleet['machines'] = lambda: [running, stopped]
+        self.ssh.return_value = SimpleNamespace(stdout=b'helper=1\nline=ready\n')
+        result = manage.overview()
+        self.assertEqual(result['hourly'], .047)
+        self.assertEqual([m['state'] for m in result['machines']], ['running', 'stopped'])
+        self.ssh.assert_called_once()
+        self.assertEqual(self.ssh.call_args.args[0]['id'], running['id'])
 
     def test_owner_collision_gets_a_new_name_before_starting(self):
         registrations = []

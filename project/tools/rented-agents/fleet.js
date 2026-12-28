@@ -59,7 +59,8 @@ const machine = id => machines.find(m => m.id === id)
 const loginWait = id => pending(id)?.waiting?.[id]
 const astra = () => config?.model === 'astra'
 const actor = m => m.nick.split(' ').at(-1)
-const isWorking = m => m.reached && m.helper && !m.paused && !m.finishing
+const isWorking = m => m.reached && m.helper && !m.paused && !m.finishing && m.activity !== 'reserve'
+const rateLabel = m => m.state === 'stopped' ? 'Storage only' : money(m.price) + '/h'
 const isReady = m => m.reached && m.ready && !m.helper && !m.finishing && (!astra() || m.codex_ready)
 const needsLogin = m => astra() && m.reached && m.ready && !m.helper && !m.finishing && !m.codex_ready
 const error = m => m.state !== 'running' && /error|failed|failure|no space left/i.test(m.message)
@@ -69,6 +70,7 @@ function status(m) {
   const j = pending(m.id)
   if (error(m)) return ['Vast error', 'bad', 'View error', 'info', 'details']
   if (j && !['start', 'rent'].includes(j.command)) return [verbs[j.command], 'wait', 'Details', 'info', 'details']
+  if (m.state === 'stopped') return ['Stopped', '', 'Details', 'info', 'details']
   if (m.state !== 'running') {
     const loading = ['created', 'loading', 'starting', 'scheduling'].includes(m.state)
     return [loading ? 'Loading' : m.state.slice(0, 15), loading ? 'wait' : 'bad', 'Details', 'info', 'details']
@@ -80,6 +82,7 @@ function status(m) {
   }
   if (m.finishing) return ['Finishing', 'wait', 'Details', 'info', 'details']
   if (m.paused) return ['Paused', '', 'Resume', 'resume', 'resume']
+  if (m.helper && m.activity === 'reserve') return ['Weekly reserve', 'attention', 'Details', 'info', 'details']
   if (m.helper) {
     const label = { waiting: 'In queue', limit: 'At limit', retry: 'Retrying', running: 'Running' }[m.activity] || 'Working'
     return [label, label === 'Working' ? 'good' : 'wait', 'Pause', 'pause', 'pause']
@@ -103,7 +106,7 @@ function machineRow(m, state) {
   const sent = Number.isInteger(m.submitted) ? ' / ' + m.submitted + ' sent' : ''
   const subtitle = node('div', 'sub', '#' + m.id + sent)
   if (m.task) row.title = m.task
-  subtitle.dataset.meta = [m.card, m.place.split(',').at(-1).trim(), money(m.price) + '/h'].filter(Boolean).join(' / ')
+  subtitle.dataset.meta = [m.card, m.place.split(',').at(-1).trim(), rateLabel(m)].filter(Boolean).join(' / ')
   identity.append(title, subtitle)
   who.append(photo, identity)
   const hardware = node('div', 'hardware', m.card || 'GPU pending')
@@ -117,7 +120,7 @@ function machineRow(m, state) {
   more.title = 'More actions for ' + actor(m)
   more.setAttribute('aria-label', more.title)
   actions.append(primary, more)
-  row.append(who, hardware, node('div', 'rate', '$' + m.price.toFixed(3)), pill, actions)
+  row.append(who, hardware, node('div', 'rate', m.state === 'stopped' ? 'Storage' : '$' + m.price.toFixed(3)), pill, actions)
   return row
 }
 
@@ -127,7 +130,7 @@ function renderList() {
   let visible = 0
   for (const m of machines) {
     const state = status(m)
-    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, state])
+    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, m.state, state])
     let row = existing.get(m.id)
     existing.delete(m.id)
     if (row?.dataset.key !== key) {
@@ -276,6 +279,11 @@ function display(data) {
     else $(id).append(node('small', '', 'US$'), value.toFixed(digits))
   }
   price('hourly-cost', inventory ? data.hourly : null, 3)
+  const billing = []
+  if (machines.some(m => m.activity === 'reserve')) billing.push('The weekly Codex reserve has been reached. Running rentals still incur charges.')
+  if (machines.some(m => m.state === 'stopped')) billing.push('Stopped rentals keep their disks. The active rate excludes their storage charges.')
+  $('billing-note').textContent = billing.join(' ')
+  $('billing-note').hidden = !billing.length
   price('credit', data.credit_error ? null : data.credit, 2)
   $('credit').title = data.credit_error || ''
   const checking = machines.filter(m => m.checking).length
@@ -471,10 +479,11 @@ function showDetails() {
   const m = machine(detailId)
   if (!m) { $('details').close(); return }
   $('detail-title').textContent = m.nick
-  $('detail-spec').textContent = ['#' + m.id, m.place, m.card, money(m.price) + '/h'].filter(Boolean).join(' / ')
+  $('detail-spec').textContent = ['#' + m.id, m.place, m.card, rateLabel(m)].filter(Boolean).join(' / ')
   const [label, tone] = status(m)
   $('detail-state').replaceChildren(node('span', 'pill ' + tone, label))
   const note = error(m) ? 'Vast could not prepare the container.' + (m.container === 'stopped' ? ' The container is stopped.' : ' The helper cannot start yet.') :
+    m.state === 'stopped' ? 'Compute is stopped. Storage charges continue while the disk is kept. Restart in Vast if a GPU is available.' :
     !m.reached ? 'Waiting for a connection to the machine.' :
     needsLogin(m) ? 'Sign in to ChatGPT on this machine.' :
     m.finishing ? 'This machine will be destroyed after its last task.' :
@@ -482,10 +491,11 @@ function showDetails() {
     m.helper && m.activity === 'working' ? (m.task || 'The model is working on a task.') :
     m.helper && m.activity === 'waiting' ? 'The helper is waiting for a matching task.' :
     m.helper && m.activity === 'limit' ? 'The model is at its usage limit. The helper will retry.' :
+    m.helper && m.activity === 'reserve' ? 'This helper has stopped taking tasks to preserve the remaining weekly Codex allowance. The rental is running until stopped in Vast.' :
     m.helper && m.activity === 'retry' ? 'The helper is retrying a failed request.' :
     m.helper ? 'The helper is running.' : m.ready ? 'The helper has not started yet.' : 'Installing tools and preparing the project.'
   const sent = Number.isInteger(m.submitted) ? ' ' + m.submitted + ' sent for review on this rental.' : ''
-  $('detail-note').textContent = note + sent + (m.reached ? ' ' + idleLimit(m) : '')
+  $('detail-note').textContent = note + sent + (m.reached && m.activity !== 'reserve' ? ' ' + idleLimit(m) : '')
   $('detail-log').textContent = (m.line || m.message || '').trim()
   $('detail-log').hidden = !$('detail-log').textContent
   const choices = $('detail-actions')

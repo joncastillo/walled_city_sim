@@ -70,7 +70,7 @@ h1 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.25; letter-spacing: -.8
 .metrics > :nth-child(2) .ico, #working-count { color: var(--green) }
 .metrics > :nth-child(3) .ico, #action-count { color: var(--gold) }
 #warning, #feedback, .callout { padding: 12px 16px; border-radius: 9px; font-size: 14px; background: #222c39; color: #cbe0ff; overflow-wrap: anywhere }
-#feedback, #warning { gap: 10px; margin-bottom: 14px }
+#feedback, #warning, #billing-note { gap: 10px; margin-bottom: 14px }
 #feedback span { margin-right: auto }
 #feedback .flat { height: 28px; color: inherit }
 #feedback.good { background: #19332c; color: var(--green) }

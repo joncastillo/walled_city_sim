@@ -200,6 +200,20 @@ No OpenAI API key is needed. Automatic replacement is off for Astra because a ne
 another sign-in. The idle timer still applies. Destroying a reachable rental wipes its local login.
 That cleanup does not revoke the ChatGPT session on OpenAI's side.
 
+**Weekly Codex reserve.** The project's trusted Vast helpers share the owner's
+Codex allowance. When any of them reports 7% or less left for the week, the
+[contributor service](../tools/contribute/api.js) declines new Codex tasks
+across the fleet until that weekly window resets. Work in hand can finish, so
+the final percentage may be lower. Five-hour limits, Claude usage and personal
+contributor accounts do not trigger this rule.
+
+**Weekly reserve** in Fleet means the helper has stopped taking new work.
+The rental still runs. Once work is complete, **Stop** in the Vast console
+suspends compute and preserves the disk. Fleet shows **Stopped** and excludes
+that machine from the active hourly rate. [Vast still charges for storage](https://docs.vast.ai/guides/instances/manage-instances).
+The local **Stop helper** control only ends the helper process. The idle
+cleanup policy can then wipe and destroy the rental.
+
 Kwong Wing patches from Astra's Building 2 board tasks go through **Merge accepted** after you
 review them. The patch must stay inside the Kwong Wing folder. Reviewed patches that the previous
 blanket rule blocked are eligible on the next merge.

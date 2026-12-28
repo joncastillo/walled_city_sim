@@ -148,4 +148,4 @@ class FleetStatus:
                         credit=self.balance, credit_error=self.credit_error, settings=config)
             rentals = self.rentals
         machines = manage.cards(rentals, checks, config['model'])
-        return dict(data, machines=machines, hourly=round(sum(m['price'] for m in machines), 3))
+        return dict(data, machines=machines, hourly=manage.active_rate(machines))

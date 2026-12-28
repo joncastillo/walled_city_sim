@@ -64,6 +64,8 @@ PROBE = (r'''tmux -L helper ls >/dev/null 2>&1 && echo helper=1; ps -o stat= -p 
          r'''pgrep -f '^bash /root/idle_destroy[.]sh$' >/dev/null && sed -n 's/.*NOW - LAST.*-gt \([0-9][0-9]*\) .*/idle_seconds=\1/p' /root/idle_destroy.sh 2>/dev/null; '''
          r'''if [ -f /workspace/helper/helper.log ]; then '''
          r'''pgrep -f '[c]odex exec|[c]laude -p' >/dev/null && echo computing=1; '''
+         # The helper prints the reason on one line, followed by "Trying again in a minute."
+         r'''tail -n 2 /workspace/helper/helper.log | grep -Fq 'of the weekly Codex allowance in reserve.' && echo weekly_reserve=1; '''
          r'''awk '{sub(/^\[agent [0-9]+\] /,"")} /^Task: / {title=substr($0,7,140)} '''
          r'''/^(Sent for review|Verdict sent [^:]+|Attempt recorded):/ {sent++; title=""} '''
          r'''END {print "submitted=" sent+0; print "task=" title}' /workspace/helper/helper.log; fi; '''
@@ -247,6 +249,8 @@ def check_machine(m, model):
             line = found['line']
             if said.get('computing') == '1':
                 found.update(activity='working', task=said.get('task', '')[:140])
+            elif said.get('weekly_reserve') == '1' and found['model'] == 'astra':
+                found['activity'] = 'reserve'
             elif 'No task is waiting' in line or 'none fits this computer' in line:
                 found['activity'] = 'waiting'
             elif 'AI limit' in line:
@@ -282,13 +286,18 @@ def credit():
     return round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2)
 
 
+def active_rate(machines):
+    """Sum the listed rates of active rentals. Stopped machines can still incur storage charges."""
+    return round(sum(m['price'] for m in machines if m['state'] != 'stopped'), 3)
+
+
 def overview():
     """Complete, synchronous status for the keeper, the terminal and older clients."""
     config = settings()
     rentals = fleet['machines']()
     checks = each(lambda m: (str(m['id']), check_machine(m, config['model'])), rentals)
     machines = cards(rentals, dict(checks), config['model'])
-    return {'machines': machines, 'hourly': round(sum(m['price'] for m in machines), 3),
+    return {'machines': machines, 'hourly': active_rate(machines),
             'credit': credit(), 'log': recent_log(), 'settings': config}
 
 
