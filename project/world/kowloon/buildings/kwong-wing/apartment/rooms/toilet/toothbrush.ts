@@ -1,3 +1,4 @@
+import { redBrush } from './red-brush'
 import red from './red-brush.webp'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
@@ -14,7 +15,14 @@ export function toothbrush(g: T.Group, cx: number, base: number, cz: number, sid
   g.add(brush)
   const teal = bay === 0 && side > 0
   if (teal) brush.rotation.y = .28
-  if (bay === 2) brush.rotation.y = -.3
+  if (bay === 2) {
+    brush.rotation.y = -.3
+    if (side < 0) {
+      // Lift the tilted end just clear of the enamel floor.
+      brush.position.y += .00013
+      return redBrush(brush)
+    }
+  }
   const redB = bay === 1 && side < 0
   if (redB) brush.rotation.y = -.4
   else if (bay === 1) brush.rotation.y = .32
