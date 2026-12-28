@@ -27,7 +27,7 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'mei': {
-    portrait: { grain: .19, closure: .876, iris: [1, .85, .935] }, height: 1.31, headWidth: 1, waist: 0,
+    portrait: { grain: .196, closure: .876, iris: [.951, .822, .9353] }, height: 1.31, headWidth: 1, waist: 0,
     tone: [1.19, 1.15, 1.193],
   },
   'family-home-reader': {

@@ -8,25 +8,25 @@ import { hairMaterial, locks, type Locks } from '../people/hair-locks'
 function temples(batch: Locks) {
   const rand = random(389)
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 36; i++) {
-      const deep = rand(), off = 2 * rand() - 1, end = 1139 + rand() * 61
-      const fly = i > 5
+    for (let i = 0; i < 49; i++) {
+      const deep = rand(), off = 2 * rand() - 1, end = 1145 + rand() * 54 + (side < 0 ? 10 : 0)
+      const fly = i > (side < 0 ? 7 : 12)
       const high = side > 0 ? 7 : 3
       const path = [
-        [-9 * side, 1280, -36], [36, 1253 + high + 8 * off, -34 + off * 4], [54, 1233 + high + off * 7, -16 + off * 8],
-        [60 + deep * 12, 1216, -7 + off * 11], [60 + deep * 12, 1194, 4 + off * 11],
-        [62 + deep * 9, (end + 1191) / 2, 11 + off * 8], [56 + deep * 10, end, 9 + off * 14],
+        [-9 * side, 1280, -36], [36, 1251 + high + 8 * off, -34 + off * 4], [55, 1231 + high + off * 7, -15 + off * 8],
+        [61 + deep * 12, 1216, -5 + off * 10], [61 + deep * 12, 1194, 4 + off * 10],
+        [62 + deep * 12, (end + 1191) / 2, 11 + off * 8], [58 + deep * 11, end, 14 + off * 14],
       ].map(([x, y, z]) => new T.Vector3(side * (x + 3 * off), y, z))
-      const r = fly ? .056 + rand() * .09 : .31 + rand() * .54
+      const r = fly ? .046 + rand() * .071 : .23 + rand() * .54
       batch.lock(path, t => r * (1 - t) ** .93, 24, fly ? 3 : 5, 1.26 + rand() * .73, .56, 1)
     }
     // The longer sweep crosses the temple and tucks behind the ear.
-    for (let i = 0; i < 23; i++) {
-      const f = rand(), d = (f - .52) * 10 + (side > 0 ? 6 : 0), edge = i > 2
-      const path = [[-10 * side,1272,-36], [21,1263 + d,-42], [46,1247 + 1.46 * d,-30],
-        [63,1221 + 1.2 * d,-12], [67,1196 + d,9], [66,1185,16], [61,1153,21]]
+    for (let i = 0; i < 45; i++) {
+      const f = rand(), d = (f - .52) * 10 + (side > 0 ? 6 : 0), edge = i > 7
+      const path = [[-10 * side,1272,-36], [21,1263 + d,-42], [45,1241 + 1.46 * d,-29],
+        [60,1221 + 1.2 * d,-13], [65,1196 + d,7], [66,1185,16], [61,1153,21]]
         .map(([x,y,z]) => new T.Vector3(side * (x + f * 2), y, z + rand() * 3))
-      const r = edge ? .067 : .14 + rand() * .23
+      const r = edge ? .056 : .11 + rand() * .16
       batch.lock(path, t => r * Math.sin(t * Math.PI) ** .6, 24, edge ? 3 : 5, 1.2 + rand() * .82)
     }
   }
