@@ -317,11 +317,11 @@ When it shows `"anonymize": 1`:
 
 ## Boards, medals, coins and chat
 
-The leaderboards and the coin shop have no page for now. The records are still kept, and the service still answers
-`GET board`, `POST buy` and `POST wear`. Their page parts left with the old "Ways to help" page on 2026-12-25:
-`git show 8702b861c:progress/contribute.html` and `contribute.js` hold them.
+The [contributor leaderboard](https://kowloon.joncastillo.dev/#leaderboard) ranks people and project
+helpers separately. Select a display name to open its public card. Each accepted contribution counts
+toward the totals. A private photo and its description stay private.
 
-- **Boards.** Tokens, money, and photos with reports. Each can show today, this week, this month, this year or all time. Weeks are ISO weeks in UTC.
+- **Boards.** The page ranks tokens shared, tasks completed, or photos and reports. Choose today, this week, this month, this year or all time. Weeks are ISO weeks in UTC. `GET board` accepts `audience=people` or `audience=helpers` before taking the top 50. Omitting it keeps the combined results.
 - **Medals.** Gold, silver and bronze go to the top three of each board.
 - **Badges.** Lifetime giving earns Bronze, Silver, Gold, then Jade: at 1, 10, 100 and 1,000 million tokens, or at 10, 50, 250 and 1,000 US dollars.
 - **Coins.** Accepted help earns coins at the rates in the first table. The rates and prices are in [shop.js](../tools/contribute/shop.js).

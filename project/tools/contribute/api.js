@@ -1542,10 +1542,14 @@ async function board(url, env, now) {
   const kind = url.searchParams.get('period') || 'week', by = url.searchParams.get('by') || 'tokens'
   const period = periodOf(kind, now)
   // help ranks photos and reports together.
-  const rank = { tokens: 't.tokens', tasks: 't.tasks', photos: 't.photos', notes: 't.notes', cents: 't.cents', help: 't.photos+t.notes' }[by]
-  if (!period || !rank) fail(400, 'Unknown board')
+  const ranks = { tokens: 't.tokens', tasks: 't.tasks', photos: 't.photos', notes: 't.notes', cents: 't.cents', help: 't.photos+t.notes' }
+  const audience = url.searchParams.get('audience') || 'all'
+  if (!period || !Object.hasOwn(ranks, by) || !['all', 'people', 'helpers'].includes(audience)) fail(400, 'Unknown board')
+  const rank = ranks[by]
+  // Separate the project's own workers before taking the top 50. People choose their own display names.
+  const scope = audience === 'all' ? '' : audience === 'helpers' ? ' and c.trusted=1' : ' and c.trusted=0'
   // The all-time sums decide each person's reward badge, whichever period is shown.
-  const { results } = await env.DB.prepare("select c.name, " + WHO + ", c.look, t.tokens, t.tasks, t.photos, t.notes, t.cents, a.tokens all_tokens, a.cents all_cents from totals t join contributors c on c.id=t.contributor join totals a on a.contributor=t.contributor and a.period='all' where t.period=? and c.blocked=0 and " + rank + '>0 order by ' + rank + ' desc, c.name limit 50').bind(period).all()
+  const { results } = await env.DB.prepare("select c.name, " + WHO + ", c.look, t.tokens, t.tasks, t.photos, t.notes, t.cents, a.tokens all_tokens, a.cents all_cents from totals t join contributors c on c.id=t.contributor join totals a on a.contributor=t.contributor and a.period='all' where t.period=? and c.blocked=0" + scope + " and " + rank + '>0 order by ' + rank + ' desc, c.name limit 50').bind(period).all()
   return json({ period, by, rows: results }, 200, 'public, max-age=60')
 }
 

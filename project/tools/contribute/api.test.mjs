@@ -51,6 +51,26 @@ const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5, 6, 
 const fields = values => { const form = new FormData(); for (const [k, v] of Object.entries(values)) form.append(k, v); return form }
 const pr = 'https://github.com/someone/walled_city_sim/pull/7'
 
+test('the leaderboard ranks people separately from project helpers before taking the top 50', async () => {
+  const { call, env } = site()
+  for (let i = 0; i < 53; i++) {
+    await env.DB.prepare("insert into contributors(id,name,token_hash,created,trusted,blocked,nick) values(?,?,?,'2026-12-22',?,?,?)")
+      .bind('u' + i, 'User_' + i, 'hash' + i, +(i > 0 && i < 52), +(i === 52), 'Builder ' + i).run()
+    await env.DB.prepare("insert into totals(period,contributor,tokens,tasks,photos,notes) values('all',?,?,?,?,?)")
+      .bind('u' + i, 100 + i, 53 - i, 1, i).run()
+  }
+  const board = async query => (await call('GET', 'board?period=all&' + query)).data.rows
+  const all = await board('by=tokens')
+  assert.equal(all.length, 50)
+  assert.equal(all[0].shown, 'Builder 51')
+  const people = await board('audience=people&by=tokens')
+  assert.deepEqual(people.map(row => [row.shown, row.tokens]), [['Builder 0', 100]])
+  assert.equal((await board('audience=helpers&by=tasks'))[0].shown, 'Builder 1')
+  assert.equal((await board('audience=helpers&by=help'))[0].shown, 'Builder 51')
+  assert.equal((await call('GET', 'board?audience=unknown')).status, 400)
+  assert.equal((await call('GET', 'board?by=constructor')).status, 400)
+})
+
 test('periods use UTC days and ISO weeks', () => {
   assert.deepEqual(periods('2026-12-23T10:00:00Z'), ['day:2026-12-23', 'week:2026-W52', 'month:2026-12', 'year:2026', 'all'])
   assert.equal(periods('2027-01-01T00:00:00Z')[1], 'week:2026-W53')

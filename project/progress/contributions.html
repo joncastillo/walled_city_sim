@@ -16,10 +16,11 @@
       <h1 class="sr-only">Your contributions</h1>
       <p id="status" role="status" class="text-amber empty:hidden"></p>
 
-      <!-- A person who is not signed in yet sees what giving tokens means, then the sign-in box. -->
+      <!-- A person who is not signed in yet sees what sharing tokens means, then the sign-in box. -->
       <section id="intro" class="site-card mt-6 p-4 sm:p-5" hidden>
-        <h2 class="font-display text-2xl">Contribute your spare AI tokens</h2>
-        <p class="max-w-none">Spare Claude Code or Codex tokens and PC compute can build the city.</p>
+        <h2 class="font-display text-2xl">Share tokens to help build the city</h2>
+        <p class="max-w-none">Have extra Claude Code or Codex tokens, or some about to expire? Pick a task and let your computer help. You decide how much to share.</p>
+        <p class="max-w-none">We credit every accepted contribution to your public display name. Private photos stay private. <a class="link underline" href="/#leaderboard">See the contributor leaderboard</a>.</p>
         <ol class="flow">
           <li><b>1. Sign in</b>With Google or a password, in the box below.</li>
           <li><b>2. Start the helper</b>A small program on your computer. Your AI login stays there.</li>
@@ -78,7 +79,7 @@
                   <div id="helper-clock" class="font-display text-xl tabular-nums" role="timer">0:00:00</div>
                 </div>
                 <div>
-                  <div class="eyebrow">Tokens given</div>
+                  <div class="eyebrow">Tokens shared</div>
                   <div id="helper-tokens" class="font-display text-xl tabular-nums">0</div>
                   <div id="helper-tasks" class="text-xs text-muted"></div>
                 </div>
@@ -131,10 +132,11 @@
             </div>
           </section>
 
-        <!-- The tokens this person gave. -->
+        <!-- The tokens this person shared. -->
         <div data-tab="stats" class="site-card log-section" role="tabpanel" hidden>
           <section>
-            <h2 class="font-display text-2xl">Tokens you gave</h2>
+            <h2 class="font-display text-2xl">Tokens you shared</h2>
+            <a class="link mt-2 inline-block text-sm underline" href="/#leaderboard">View the contributor leaderboard</a>
             <div id="sums" class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
             <h3 class="mt-5 text-amber">By AI model</h3>
             <div class="scroll"><table id="models" class="mt-2"></table></div>
