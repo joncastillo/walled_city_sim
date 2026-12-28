@@ -9,6 +9,7 @@ import { bend, soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
 import type { Room } from '../../module'
 import { highVent } from './high-vent'
+import { mouldedPan } from './moulded-pan'
 
 // The toilet by the door: its own walls to the ceiling, a door, a squat pan, a high cistern and a bucket.
 export function toilet({ kit, n, bay, y, ceiling }: Room) {
@@ -38,15 +39,20 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     span(west, west + .012, north, side - .03, y, y + 1.6, lining)
     span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, lining)
     // U15: a raised pan, ribbed foot rests and two high vent grilles.
-    const plinth = n === 1 ? .002 : .072
-    if (n === 1) {
-      span(west + .207, west + .743, north + .176, north + .724, y, y + plinth, '#514b41')
-    } else {
-      span(west + .2, west + .75, north + .17, north + .73, y, y + plinth, tiles)
-    }
     const pan = new T.Group()
-    if (n === 1) floorPan(pan)
-    else squatPan(pan, 0, 0)
+    let plinth = 0
+    if (n === 1 && bay === 0) {
+      // The moulded pan includes its own bedding joint.
+      pan.add(mouldedPan())
+    } else if (n === 1) {
+      plinth = .002
+      span(west + .207, west + .743, north + .176, north + .724, y, y + plinth, '#514b41')
+      floorPan(pan)
+    } else {
+      plinth = .072
+      span(west + .2, west + .75, north + .17, north + .73, y, y + plinth, tiles)
+      squatPan(pan, 0, 0)
+    }
     pan.rotation.y = Math.PI / 2
     pan.position.set(west + .475, y + plinth, north + .45)
     g.add(pan)
