@@ -210,13 +210,22 @@ function picksList(picks, mode) {
 // What the service last said, so that typing in the filter box draws the list again without asking anew.
 let seen = null
 
-// The tasks that wait, in their groups. The filter box narrows them: every word typed must be in the task's label or in
-// what the task says. A filter opens every group that has a match.
+const taskModel = task => task.model || 'No specific model'
+
 function drawQueue(view) {
   const typed = $('queue-filter').value.toLowerCase().split(/\s+/).filter(Boolean)
-  const shown = view.open.filter(task => typed.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
+  const select = $('queue-model'), model = select.value
+  const models = [...new Set(view.open.map(taskModel).concat(model || []))].sort()
+  if (models.join('\n') !== select.dataset.models) {
+    select.replaceChildren(new Option('All models', ''), ...models.map(name => new Option(name, name)))
+    select.value = model
+    select.dataset.models = models.join('\n')
+  }
+  const filtering = Boolean(typed.length || model)
+  const shown = view.open.filter(task => (!model || taskModel(task) === model) &&
+    typed.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
   const waits = view.open.length
-  $('queue-count').textContent = typed.length ? count(shown.length) + ' of ' + count(waits) + ' tasks'
+  $('queue-count').textContent = filtering ? count(shown.length) + ' of ' + count(waits) + ' tasks'
     : count(waits) + (waits === 1 ? ' task available' : ' tasks available')
   // A task whose words are open stays open when the list is read again.
   const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
@@ -233,13 +242,13 @@ function drawQueue(view) {
     group.append(head, grid)
     group.dataset.kind = kind
     // A group starts open when the person picks tasks by hand, or has picked one in it.
-    group.open = typed.length > 0 || (groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked)))
+    group.open = filtering || (groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked)))
     head.onclick = () => { groupOpen[kind] = !group.open }
     return group
   }))
   $('queue').hidden = !shown.length
   $('queue-hint').textContent = !waits ? 'No task is waiting right now.'
-    : !shown.length ? 'No tasks match. Try fewer or different words.'
+    : !shown.length ? 'No tasks match these filters.'
     : view.helper.mode === 'manual' ? 'Choose a task to add it to your list.' : ''
 }
 
@@ -368,6 +377,7 @@ export function dashboard(report) {
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)
   $('queue-filter').oninput = () => seen && drawQueue(seen)
+  $('queue-model').onchange = () => seen && drawQueue(seen)
   flags()
   $('zoom-close').onclick = () => $('zoom').close()
   $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }

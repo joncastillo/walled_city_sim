@@ -30,6 +30,9 @@ import argparse, builtins, datetime, difflib, fnmatch, hashlib, json, os, platfo
 from pathlib import Path
 from typing import NoReturn
 
+# This helper does not write TLS session secrets to a debug log.
+os.environ.pop('SSLKEYLOGFILE', None)
+
 SITE = os.environ.get('CONTRIBUTE_URL', 'https://kowloon.joncastillo.dev').rstrip('/')
 REPO = os.environ.get('CONTRIBUTE_REPO', 'https://github.com/joncastillo/walled_city_sim.git')
 HOME = Path(os.environ.get('CONTRIBUTE_HOME') or Path.home() / '.kowloon-contribute').expanduser().resolve()
