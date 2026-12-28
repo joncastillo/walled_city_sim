@@ -68,6 +68,8 @@ export function mobileLights(scene: T.Scene, limit = 9) {
       if (!sources[i]) { lamp.intensity = 0; continue }
       const {light,score} = sources[i]
       light.getWorldPosition(lamp.position)
+      lamp.userData.sky = light.userData.sky
+      lamp.userData.fill = light.userData.fill
       lamp.color.copy(light.color)
       lamp.intensity = score > 0 ? light.intensity : 0
       lamp.distance = light.distance

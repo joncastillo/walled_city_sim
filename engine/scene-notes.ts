@@ -13,6 +13,8 @@ export interface SceneNotes {
   // The brightness of the picture. The game sets it from the player's place and the time of day. lens.ts reads
   // it and uses 1.5 when it is not set.
   exposure?: number
+  // The game sets its player here. Actor shadows keep the body in first-person views.
+  walker?: T.Object3D
 
   // The app sets this when the scene came as finished pieces (ready-made/).
   readyMade?: boolean

@@ -1,3 +1,4 @@
+import { actorShadows } from './actor-shadows'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import fragmentShader from './lens.frag?raw'
@@ -35,8 +36,15 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     inverseProjection: { value: camera.projectionMatrixInverse },
     size: { value: size },
   }
+  const shadows = actorShadows(false)
   const corners = new FullScreenQuad(new T.ShaderMaterial({
-    uniforms: view, vertexShader, fragmentShader: occlusionShader, depthTest: false, depthWrite: false,
+    uniforms: {
+      ...view,
+      castDepth: { value: shadows.views.map(view => view.depth) },
+      castMatrix: { value: shadows.views.map(view => view.matrix) },
+      castSettings: { value: shadows.views.map(view => view.settings) },
+      castFrom: { value: shadows.views.map(view => view.from) },
+    }, vertexShader, fragmentShader: occlusionShader, depthTest: false, depthWrite: false,
   }))
   const quad = new FullScreenQuad(
     new T.ShaderMaterial({
@@ -60,6 +68,7 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     exposure.value = scene.userData.exposure ?? 1.5
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
+    shadows.draw(renderer, scene, camera)
     renderer.setRenderTarget(shade)
     corners.render(renderer)
     renderer.setRenderTarget(null)
