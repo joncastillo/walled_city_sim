@@ -3,6 +3,7 @@
     python project/tools/rented-agents/manage.py status
     python project/tools/rented-agents/manage.py rent N          rent N more using the selected model
     python project/tools/rented-agents/manage.py start ID ...    set up machines and start their helpers
+    Append --after-login to rent or start to wait up to 15 minutes for Astra sign-in.
     python project/tools/rented-agents/manage.py codex-login ID sign this rental in to ChatGPT for GPT Astra
     python project/tools/rented-agents/manage.py finish ID ...   let the task in hand end, then wipe and destroy
     python project/tools/rented-agents/manage.py destroy ID ...  wipe and destroy now; the task in hand is lost
@@ -216,6 +217,7 @@ def machine_info(m, model, roster):
     """Public fields for a card, available before the SSH check."""
     return {'paused': False, 'id': str(m['id']), 'place': m.get('geolocation') or '', 'card': m.get('gpu_name') or '',
             'price': round(m.get('dph_total') or 0, 3), 'state': m.get('actual_status') or 'starting',
+            'container': m.get('cur_state') or '',
             'message': str(m.get('status_msg') or '')[:200], 'helper': False, 'finishing': False,
             'ready': False, 'reached': False, 'line': '', 'nick': fleet['nickname'](m, model, roster=roster)}
 
@@ -229,7 +231,7 @@ def check_machine(m, model):
         probe += ' ; (' + fleet['CODEX_SIGNED_IN'] + ') && echo codex_ready=1'
     try:
         answer = fleet['ssh'](m, probe, timeout=40)
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, KeyError, subprocess.TimeoutExpired):
         return {}
     said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
     found = dict(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said,

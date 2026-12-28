@@ -144,13 +144,19 @@ it in Task Manager, or leave it, since it only acts on a button. A round that is
 
 ## Rented fleet page
 
-With `merge_page.py` running, http://127.0.0.1:8791/fleet rents machines, picks the model, starts, pauses,
-stops, finishes and destroys them, and sets the auto-destroy timers. "Restart
-stopped helpers" and "Replace lost machines" work only while the server runs. Both are off until ticked.
-`manage.py` does the same from a terminal.
+With `merge_page.py` running, choose **Fleet** in the main navigation or open
+http://127.0.0.1:8791/fleet. The controls stay above the scrolling list. Each machine
+shows its status and a next action. Open its three-dot button for details, logs and
+individual controls. **More fleet actions** includes the commands that can end work.
 
-For GPT Astra, select it under **Model** and save. Rent a machine or use an existing one.
-Wait for setup to finish. Open **Sign in to Codex** on its card.
+**Rent machines** adds to the current count. Check the quantity, new fleet total and hourly
+price limit, then confirm once. The receipt shows progress. **Activity** keeps the latest
+requests across page reloads while this controller runs. If a request loses its connection,
+check Activity and the machine list before trying again. The list updates as each machine
+answers. A provider error leaves the last list visible with a warning.
+
+For GPT Astra, choose it under **Settings**, then save. Rent a machine or use an existing
+one. Wait for **Needs sign-in** and choose **Sign in** on the machine.
 
 1. Choose Windows or macOS / Linux, then **Download sign-in file**.
 2. Use the same computer and account that runs the fleet. It already has the rental's SSH
@@ -161,10 +167,16 @@ Wait for setup to finish. Open **Sign in to Codex** on its card.
    If device codes are off, choose **Browser over SSH** and download again. This uses the
    [Codex browser sign-in](https://developers.openai.com/codex/auth/#fallback-forward-the-localhost-callback-over-ssh)
    on the same computer and needs SSH port forwarding and local port 1455.
-4. Keep the window open until sign-in finishes. When the card shows **Codex signed in - idle**,
-   press **Start helper** twice within four seconds. Check for **helper at work**. Signing in
-   alone leaves the machine idle and it can be destroyed by its idle timer. Delete the download
-   when done. A replacement rental needs a new file.
+4. Keep the window open until sign-in finishes. With **Start work automatically after I sign in**
+   checked, the controller waits up to 15 minutes for approval once setup finishes. Check for
+   **Working**. A shorter idle limit can still end the rental sooner. If you opted out or the
+   wait expired, choose **Start helper** on the signed-in machine. Delete the file when done.
+   A replacement needs a new download.
+
+To withdraw a pending start, open the machine's three-dot button, then **Cancel automatic start**.
+Automatic recovery in Settings is a separate choice and works only while the controller runs.
+For terminal use, `manage.py rent N --after-login` and `manage.py start ID --after-login` request
+the same wait. Without the flag, an unsigned rental stays idle after setup.
 
 Only use a rental you trust. The launcher contains the rental's SSH address and the command
 to run there. The SSH key stays on the fleet computer. The login link and code stay out of

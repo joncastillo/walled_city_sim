@@ -93,6 +93,17 @@ class DashboardTest(unittest.TestCase):
         self.launch.return_value.poll.return_value = 0
         self.assertEqual(self.status.snapshot()['actions'][0]['state'], 'attention')
 
+    def test_cancel_only_withdraws_a_pending_start(self):
+        body = dict(ids=['68507273'], after_login=True)
+        self.assertEqual(merge_page.manage_fleet('cancel-start', body)[0], 409)
+        merge_page.manage_fleet('start', body)
+        receipt = self.launch.call_args.kwargs['receipt']
+        with patch.dict('os.environ', KOWLOON_FLEET_RECEIPT=str(receipt)), patch.object(manage, 'hold_back') as hold:
+            manage.progress('Waiting for sign-in.', waiting={'68507273': 1900})
+            self.assertEqual(merge_page.manage_fleet('cancel-start', body)[0], 200)
+            hold.assert_called_once_with(['68507273'])
+        self.launch.assert_called_once()
+
     def test_invalid_commands_never_spawn(self):
         for command, body in [('rent', dict(count=n)) for n in [0, True, 16, '3']] + [
             ('start', dict(ids=['68507273', 'oops'])), ('destroy', dict(ids='68507273')), ('pause', []),

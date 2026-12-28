@@ -13,7 +13,7 @@ The checkout leaves out docs/research/photos: research photos never go to rented
 import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures, shlex
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # status lines from the machines may hold Chinese text
 HERE = pathlib.Path(__file__).resolve().parent
-STATE = HERE.parents[2] / '.local' / 'fable-fleet'  # task files, assign.json, merged.json and logs: private, never committed
+STATE = next(p for p in HERE.parents if (p / 'package.json').exists()) / '.local' / 'fable-fleet'
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 REPO, LABEL, MODEL = 'https://github.com/joncastillo/walled_city_sim', 'walledcity-fable', 'claude-fable-5-2'
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'StrictHostKeyChecking=accept-new']
@@ -22,7 +22,7 @@ CODEX_SIGNED_IN = CODEX_ENV + 'test -s "$CODEX_HOME/auth.json" && timeout 8 code
 
 # Machines that run the contributor helper. They send their work through the service, so the feeder, the backup and
 # pull.py leave them alone.
-HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists()) / '.local' / 'fable-fleet' / 'helpers.json'
+HELPERS = STATE / 'helpers.json'
 
 def on_helper():
     return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()

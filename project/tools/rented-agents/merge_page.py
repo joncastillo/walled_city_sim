@@ -26,7 +26,7 @@ import review      # /review: the owner accepts single patches or sends them bac
 
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists())
 HERE = ROOT / '.local' / 'fable-fleet'
-TOOLS = ROOT / 'project' / 'tools' / 'rented-agents'
+TOOLS = pathlib.Path(__file__).resolve().parent
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 MODE, ASKED, LOG = HERE / 'merge-mode.json', HERE / 'merge-requests.json', HERE / 'push.log'
 PORT = 8791
@@ -147,11 +147,13 @@ def manage_fleet(command, body):
     elif command == 'settings':
         manage.settings(manage.checked(body))
         return 200, {'said': 'Settings saved.'}
-    elif command in ('start', 'finish', 'destroy', 'pause', 'resume', 'stop', 'apply'):
+    elif command in ('start', 'finish', 'destroy', 'pause', 'resume', 'stop', 'apply', 'cancel-start'):
         ids = body.get('ids')
         if not isinstance(ids, list) or not ids or not all(re.fullmatch(r'[0-9]{5,12}', str(mid)) for mid in ids):
             return 400, {'error': 'Choose at least one valid rental.'}
         words = list(dict.fromkeys(map(str, ids)))
+        if command == 'cancel-start':
+            return dashboard.cancel_start(words)
         if command == 'destroy' and body.get('nowipe') is True:
             words.append('--no-wipe')
     else:
@@ -205,9 +207,12 @@ class Page(BaseHTTPRequestHandler):
         if url.path == '/machines':
             return self.send(200, pathlib.Path(__file__).with_name('machines_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/fleet-robot.js':
-            return self.send(200, (ROOT / 'project/apps/robot.ts').read_bytes(), 'text/javascript')
+            return self.send(200, (TOOLS.parents[1] / 'apps/robot.ts').read_bytes(), 'text/javascript')
         if url.path == '/fleet':
             return self.send(200, pathlib.Path(__file__).with_name('fleet_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path in ('/fleet.css', '/fleet.js'):
+            kind = 'text/css' if url.path.endswith('.css') else 'text/javascript'
+            return self.send(200, pathlib.Path(__file__).with_name(url.path[1:]).read_bytes(), kind)
         if url.path == '/api/fleet/status':
             return self.send(200, dashboard.snapshot(fresh=ask.get('refresh') == '1'))
         if url.path == '/api/fleet/log':

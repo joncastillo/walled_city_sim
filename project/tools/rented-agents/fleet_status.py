@@ -91,6 +91,15 @@ class FleetStatus:
                 self.attempt = 0
         return [dict(a) for a, _, _ in self.actions]
 
+    def cancel_start(self, ids):
+        """Withdraw consent for a pending start without sending a remote stop command."""
+        with self.lock:
+            waiting = {mid for action in self._actions() if not action.get('ended') for mid in action.get('waiting', {})}
+            if len(ids) != 1 or ids[0] not in waiting:
+                return 409, {'error': 'This machine is no longer waiting for approval. Check its status.'}
+            manage.hold_back(ids)
+            return 200, {'said': 'Automatic start cancelled. The machine is still rented.'}
+
     def submit(self, command, words, request_id, launch):
         ids = [item for item in words if item.isdigit()] if command != 'rent' else []
         with self.lock:

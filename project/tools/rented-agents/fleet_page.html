@@ -1,436 +1,154 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rented fleet | Kowloon Walled City</title>
-<style>
-  :root {
-    color-scheme: dark;
-    --ink: #101010; --panel: #191919; --raised: #222; --line: #363330;
-    --ivory: #e8e2da; --muted: #b7afa6; --accent: #e3c29f;
-    --small: .875rem; --radius: .75rem; --space: clamp(1rem, 2.5vw, 1.5rem);
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--ink); color: var(--ivory); font: 1rem/1.5 system-ui, sans-serif; }
-  header { border-bottom: 1px solid var(--line); background: #161616; }
-  nav, main { width: calc(100% - 2rem); max-width: 72rem; margin-inline: auto; }
-  nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding-block: .875rem; font-size: var(--small); }
-  nav b { color: var(--ivory); margin-inline-end: auto; }
-  a { color: var(--muted); text-underline-offset: .25em; }
-  a:hover { color: var(--ivory); }
-  main { margin-block: 1.5rem 3rem; display: grid; gap: 1.25rem; }
-  h1, h2, h3, p { margin: 0; }
-  h1 { font-size: clamp(1.875rem, 1.5rem + 1.25vw, 2.75rem); letter-spacing: -.04em; line-height: 1.15; }
-  h2 { font-size: 1.25rem; line-height: 1.3; letter-spacing: -.02em; }
-  h3 { font-size: 1rem; line-height: 1.35; }
-  .card { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: var(--space); }
-  .overview { background: linear-gradient(115deg, #28211c, var(--panel) 58%); }
-  .overview-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); align-items: center; gap: var(--space); }
-  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
-  .metrics div { min-width: 0; border-inline-start: 1px solid var(--line); padding-inline: clamp(.625rem, 1.6vw, 1rem); }
-  dt, .dim, .line { color: var(--muted); font-size: var(--small); }
-  dd { margin: .125rem 0 0; font-size: clamp(1rem, 2vw, 1.375rem); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  p[role="status"]:not(:empty) { margin-top: .75rem; overflow-wrap: anywhere; }
-  .controls { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 1.25rem; }
-  .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
-  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-block: 1rem; }
-  .field { display: grid; align-content: end; gap: .375rem; }
-  .checks, #list { display: grid; gap: .625rem; margin-top: 1rem; }
-  .checks { padding-block: 1rem; border-block: 1px solid var(--line); }
-  .checks label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 1.75rem; }
-  label, button, input, select { font-size: var(--small); }
-  button, input, select { min-height: 2.75rem; min-width: 0; font-family: inherit; color: inherit; background: var(--ink); border: 1px solid var(--line); border-radius: .45rem; padding: .45rem .75rem; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button, select { cursor: pointer; }
-  button:hover { background: var(--raised); border-color: var(--muted); }
-  button.go { background: #392c22; color: var(--accent); border-color: #8b6f58; font-weight: 650; }
-  button.go:hover { background: #49382b; }
-  button.stop { color: #ffb6ad; border-color: #82443e; }
-  input[type="number"] { width: 5.25rem; }
-  input[type="checkbox"] { min-height: 0; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #b99b7d; }
-  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
-  .bar label { display: flex; align-items: center; gap: .45rem; }
-  .section-head .bar { margin-top: 0; }
-  .fleet-toolbar { padding-block: .75rem; margin-top: 1rem; border-block: 1px solid var(--line); }
-  .fleet-toolbar > .bar { margin: 0; }
-  .fleet-toolbar details { margin-inline-start: auto; }
-  details { font-size: var(--small); }
-  summary { color: var(--muted); cursor: pointer; padding: .5rem 0; }
-  summary:hover { color: var(--ivory); }
-  .fleet-menu { position: relative; }
-  .fleet-menu[open] > .bar { margin-top: .5rem; }
-  .checks { margin-bottom: 1rem; }
-  .checks summary { padding-top: 0; }
-  .checks label + label { margin-top: .5rem; }
-  .machine .bar { margin-top: .75rem; }
-  .machine details { margin-top: .25rem; }
-  .machine details[open] { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .25rem; }
-  .machine details .bar { margin-top: .25rem; }
-  .automation-note { margin-top: .5rem; }
-  .note { margin-top: .75rem; }
-  .machine .note { color: var(--accent); font-size: var(--small); }
-  .machine { border: 1px solid var(--line); border-radius: calc(var(--radius) - .125rem); padding: 1rem; background: var(--ink); }
-  .machine-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: flex-start; }
-  .identity { display: flex; align-items: center; gap: .7rem; min-width: 0; overflow-wrap: anywhere; }
-  .robot { width: 2.8rem; flex: none; }
-  .robot svg { display: block; width: 100%; }
-  .machine-head .dim { margin-top: .125rem; }
-  .pill { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .6rem; font-size: var(--small); }
-  .pill::before { content: ''; flex: 0 0 auto; width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
-  .pill.working { color: #afe2ba; border-color: #47764f; }
-  .line, pre { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
-  .line:not(:empty) { margin-top: .45rem; }
-  pre { margin: 1rem 0 0; padding: .75rem; background: var(--ink); border: 1px solid var(--line); border-radius: .45rem; white-space: pre-wrap; font-size: var(--small); max-height: 40vh; overflow: auto; }
-  dialog { width: min(32rem, calc(100% - 2rem)); color: var(--ivory); }
-  dialog::backdrop { background: rgb(0 0 0 / 72%); }
-  dialog ol { padding-left: 1.35rem; font-size: var(--small); }
-  dialog li + li { margin-top: .45rem; }
-  dialog button:disabled { cursor: default; opacity: .6; }
-  dialog .bar { justify-content: space-between; }
-  .log summary { padding: 0; }
-  .log summary h2 { display: inline; color: var(--ivory); }
-  [hidden] { display: none !important; }
-  @media (max-width: 53rem) { .controls { grid-template-columns: 1fr; } }
-  @media (max-width: 40rem) {
-    .overview-layout { grid-template-columns: 1fr; }
-    .metrics { padding-top: 1rem; border-top: 1px solid var(--line); }
-    .metrics div:first-child { padding-inline-start: 0; border-inline-start: 0; }
-  }
-  @media (max-width: 26rem) { .fields { grid-template-columns: 1fr; } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="fleet-token" content="__TOKEN__">
+  <title>Fleet | Kowloon Walled City</title>
+  <link rel="stylesheet" href="/fleet.css">
+  <script type="module" src="/fleet.js"></script>
 </head>
 <body>
-<header>
-  <nav aria-label="Local tools">
-    <b>Kowloon Walled City</b>
-    <a href="/machines">Feeder jobs</a>
-    <a href="/">Review and merge patches</a>
+<header class="mast">
+  <nav class="wrap" aria-label="Local tools">
+    <a class="brand" href="/"><span data-icon="city"></span>Kowloon<span class="wide"> Walled City</span></a>
+    <a href="/">Review<span class="wide"> patches</span></a>
+    <a href="/machines">Machines</a>
+    <a href="/fleet" aria-current="page">Fleet</a>
   </nav>
 </header>
-<main>
-  <section class="card overview" aria-labelledby="title">
-    <div class="overview-layout">
-      <h1 id="title">Rented fleet</h1>
-      <dl class="metrics">
-        <div><dt>Machines</dt><dd id="machine-count">&ndash;</dd></div>
-        <div><dt>Hourly cost</dt><dd id="hourly-cost">&ndash;</dd></div>
-        <div><dt>Vast credit</dt><dd id="credit">&ndash;</dd></div>
-      </dl>
+<main class="wrap">
+  <div class="intro">
+    <div class="title"><h1>Rental fleet</h1><span id="model-label"></span></div>
+    <div class="tools">
+      <button id="settings" data-icon="settings" disabled>Settings</button>
+      <button id="rent" class="primary" data-icon="plus" disabled>Rent machines</button>
     </div>
-    <p id="money" class="dim" role="status">Loading fleet status.</p>
+  </div>
+  <dl class="metrics">
+    <div><dt data-icon="server">Machines</dt><dd id="machine-count">-</dd></div>
+    <div><dt data-icon="pulse">Working</dt><dd id="working-count">-</dd></div>
+    <div><dt data-icon="bell">Needs action</dt><dd id="action-count">-</dd></div>
+    <div><dt data-icon="clock">Hourly cost</dt><dd id="hourly-cost">-</dd></div>
+    <div><dt data-icon="wallet">Vast credit</dt><dd id="credit">-</dd></div>
+  </dl>
+  <div id="warning" role="alert" hidden></div>
+  <div id="feedback" role="status" hidden></div>
+  <section class="panel" aria-label="Vast machines">
+    <div class="toolbar">
+      <div class="bulk" role="group" aria-label="Fleet controls">
+        <button id="startAll" data-icon="play" disabled>Start all</button>
+        <button id="pauseAll" data-icon="pause" disabled>Pause all</button>
+        <button id="resumeAll" data-icon="resume" disabled>Resume all</button>
+        <div class="more">
+          <button id="moreAll" data-icon="more" aria-controls="more-actions" aria-expanded="false" disabled>More fleet actions</button>
+          <div id="more-actions" class="popup" hidden>
+            <button id="stopAll" data-icon="stop">Stop all</button>
+            <button id="finishAll" data-icon="finish">Finish all, then destroy</button>
+            <button id="destroyAll" data-icon="trash" class="danger">Destroy all now</button>
+            <p>Finish and Destroy turn off automatic replacements.</p>
+          </div>
+        </div>
+      </div>
+      <label class="search" data-icon="search">
+        <input id="search" type="search" aria-label="Find a machine" placeholder="Find a machine">
+      </label>
+    </div>
+    <div id="list" class="scroll" tabindex="0" role="region" aria-label="Scrollable list of rentals">
+      <div class="row columns" aria-hidden="true"><span>Machine</span><span>Hardware</span><span>Rate / h</span><span>Status</span><span>Actions</span></div>
+      <div id="rows"></div>
+      <div id="empty"><strong id="empty-title">Connecting to Vast...</strong><span id="empty-detail">Machines will appear as they respond.</span></div>
+    </div>
+    <footer>
+      <button id="refresh" class="flat" data-icon="refresh" aria-label="Refresh fleet" title="Refresh fleet"></button>
+      <span id="sync" role="status">Checking machines...</span>
+      <span id="range" hidden></span>
+      <button id="activity" class="flat" data-icon="activity">Activity</button>
+    </footer>
   </section>
-  <div class="controls">
-    <section class="card" aria-labelledby="machines-title">
-      <div class="section-head">
-        <h2 id="machines-title">Machines</h2>
-        <div class="bar">
-          <label>Quantity <input id="more" type="number" min="1" max="15" value="5"></label>
-          <button class="go" id="rent">Rent and start</button>
-        </div>
-      </div>
-      <div class="fleet-toolbar">
-        <div class="bar" role="group" aria-label="Fleet controls">
-          <button id="startAll">Start all</button>
-          <button id="pauseAll">Pause all</button>
-          <button id="resumeAll">Resume all</button>
-          <details class="fleet-menu">
-            <summary>More fleet actions</summary>
-            <div class="bar">
-              <button id="stopAll">Stop all</button>
-              <button id="finishAll">Finish all, then destroy</button>
-              <button class="stop" id="destroyAll">Destroy all now</button>
-            </div>
-            <p class="dim note">Finish and Destroy turn off automatic replacements.</p>
-          </details>
-        </div>
-      </div>
-      <p id="said" class="dim" role="status"></p>
-      <div id="list"></div>
-    </section>
-    <section class="card" id="settings" aria-labelledby="settings-title">
-      <h2 id="settings-title">Worker settings</h2>
-      <div class="fields">
-        <label class="field">Model
-          <select id="model">
-            <optgroup label="Claude Code"><option value="sonnet">Sonnet</option><option value="opus">Opus</option><option value="haiku">Haiku</option><option value="fable">Fable</option></optgroup>
-            <optgroup label="Codex with ChatGPT"><option value="astra">GPT Astra</option></optgroup>
-          </select>
-        </label>
-        <label class="field">At the token limit <select id="on_limit"><option value="destroy">Destroy the machine</option><option value="wait">Retry every 15 min</option></select></label>
-        <label class="field">Idle timeout (minutes) <input id="idle_minutes" type="number" min="5" max="1440"></label>
-        <label class="field">Rental limit (hours) <input id="max_hours" type="number" min="0" max="168" aria-describedby="timer-note"></label>
-      </div>
-      <details class="checks">
-        <summary>Automation</summary>
-        <label><input id="keep_idle" type="checkbox"> Keep idle machines running</label>
-        <label><input id="restart" type="checkbox"> Restart stopped helpers</label>
-        <label><input id="hold" type="checkbox"> Replace lost machines</label>
-        <label>Target machine count <input id="count" type="number" min="1" max="15"></label>
-        <p id="replacement-note" class="dim automation-note" hidden>New Astra rentals need their own ChatGPT sign-in before starting. Automatic replacement is off for Astra.</p>
-      </details>
-      <div class="bar">
-        <button id="save" class="go">Save settings</button>
-        <button id="apply">Apply timers to running machines</button>
-      </div>
-      <p class="dim note" id="timer-note">Set the rental limit to 0 for no time limit. Model and token limit changes apply at the next helper start. Automatic restarts and replacements require this server to stay running.</p>
-      <p id="saved" class="dim" role="status"></p>
-    </section>
-  </div>
-  <details class="card log">
-    <summary><h2>Activity log</h2></summary>
-    <pre id="log" tabindex="0">Loading.</pre>
-  </details>
 </main>
-<dialog id="sign-in" class="card" aria-labelledby="sign-in-title">
-  <h2 id="sign-in-title">Sign in to Codex</h2>
-  <p class="note">Rental <strong id="login-id"></strong> uses this computer's SSH access. No project files or Python needed.</p>
-  <div class="fields">
-    <label class="field">Computer
-      <select id="login-system">
-        <option value="windows">Windows (.cmd)</option>
-        <option value="unix">macOS / Linux (.sh)</option>
-      </select>
-    </label>
-    <label class="field">Sign-in method
-      <select id="login-method">
-        <option value="device">Device code</option>
-        <option value="browser">Browser over SSH</option>
-      </select>
-    </label>
-  </div>
-  <ol class="note">
-    <li id="login-open"></li>
-    <li id="login-approve"></li>
-    <li>Once signed in, close this dialog and press <strong>Start helper</strong> twice within four seconds.</li>
-  </ol>
-  <p class="dim note" id="login-tip"></p>
-  <p class="dim note">Only sign in on a rental you trust. It stores your Codex login until wiped. Review sessions in ChatGPT Security settings.</p>
-  <div class="bar">
-    <button id="download-login" class="go">Download sign-in file</button>
-    <form method="dialog"><button>Close</button></form>
-  </div>
-  <p id="login-status" class="dim" role="status"></p>
+<dialog id="rent-dialog" aria-labelledby="rent-title">
+  <form id="order">
+    <h2 id="rent-title">Rent machines</h2>
+    <p id="rent-help"></p>
+    <div class="quantity">
+      <label for="more">New machines</label>
+      <div class="stepper">
+        <button type="button" id="minus" aria-label="Remove one" data-icon="minus"></button>
+        <input type="number" id="more" required min="1" max="15" value="1" aria-describedby="rent-help">
+        <button type="button" id="plus" aria-label="Add one" data-icon="plus"></button>
+      </div>
+    </div>
+    <dl class="receipt" aria-live="polite">
+      <div><dt>Fleet after rental</dt><dd id="new-total"></dd></div>
+      <div><dt>Extra hourly cost</dt><dd id="extra-cost"></dd></div>
+    </dl>
+    <label class="check" id="approval-option"><input type="checkbox" id="after-login" checked>Start work automatically after I sign in</label>
+    <p id="order-hint"></p>
+    <div class="buttons"><button type="button" data-close>Cancel</button><button class="primary" id="order-now">Confirm rental</button></div>
+  </form>
 </dialog>
-<script>
-const token = '__TOKEN__'
-const robotArt = import('/fleet-robot.js').then(module => module.robot).catch(() => null)
-const $ = id => document.getElementById(id)
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
-let machines = [], activeModel = 'sonnet'
-
-async function send(command, body, status = 'said') {
-  const reply = await fetch('/api/fleet/' + command, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  $(status).textContent = (await reply.json()).said || 'Request failed.'
-}
-
-// A button that spends money or loses work needs a second press within 4 seconds.
-function twice(button, act) {
-  const label = button.textContent
-  let armed = 0
-  button.onclick = () => {
-    if (armed) { clearTimeout(armed); armed = 0; button.textContent = label; act(); return }
-    button.textContent = 'Press again: ' + label
-    armed = setTimeout(() => { armed = 0; button.textContent = label }, 4000)
-  }
-}
-
-const ids = () => machines.map(m => m.id)
-twice($('rent'), () => send('rent', { count: Number($('more').value) }))
-for (const c of ['start', 'pause', 'resume', 'stop']) twice($(c + 'All'), () => send(c, { ids: ids() }))
-twice($('apply'), () => send('apply', { ids: ids() }))
-const numbers = ['idle_minutes', 'max_hours', 'count'], ticks = ['keep_idle', 'restart', 'hold']
-let edited = false
-function modelControls() {
-  const needsLogin = $('model').value === 'astra'
-  $('hold').disabled = $('count').disabled = needsLogin
-  $('replacement-note').hidden = !needsLogin
-}
-$('settings').oninput = () => {
-  edited = true
-  modelControls()
-}
-$('save').onclick = async () => {
-  const s = { model: $('model').value, on_limit: $('on_limit').value }
-  for (const n of numbers) s[n] = parseInt($(n).value, 10)
-  for (const n of ticks) s[n] = $(n).checked && !$(n).disabled
-  await send('settings', s, 'saved')
-  edited = false
-  await refresh(false)
-}
-function fill(s) {
-  if (edited) return
-  for (const n of ['model', 'on_limit', ...numbers]) $(n).value = s[n]
-  for (const n of ticks) $(n).checked = s[n]
-  modelControls()
-}
-twice($('finishAll'), () => send('finish', { ids: ids() }))
-twice($('destroyAll'), () => send('destroy', { ids: ids() }))
-
-function what(m) {
-  if (m.state !== 'running') return m.state + (m.message ? ': ' + m.message : '')
-  if (!m.reached) return 'running, not reachable'
-  if (m.finishing) return 'finishing its last task, then destroys itself'
-  if (m.paused) return 'paused (the task goes to someone else after 15 minutes)'
-  if (m.helper) return 'helper at work'
-  if (activeModel === 'astra' && m.ready) return m.codex_ready ? 'Codex signed in - idle' : 'ChatGPT sign-in needed'
-  return m.ready ? 'ready, no helper' : 'setting up'
-}
-
-function startNotice(m) {
-  const action = m.codex_ready ? 'Press Start helper twice within four seconds to begin work.' : 'Sign in, then start the helper.'
-  if (m.idle_seconds >= 1e9) return action
-  return action + (m.idle_seconds > 0
-    ? ' Idle cleanup destroys this rental after ' + m.idle_seconds / 60 + ' idle minutes.'
-    : ' Idle cleanup may destroy this rental before work starts.')
-}
-
-const login = $('sign-in'), download = $('download-login')
-const system = $('login-system'), method = $('login-method')
-system.value = /Win/.test(navigator.platform) ? 'windows' : 'unix'
-let loginId = '', preparing = false
-function signIn(mid) {
-  loginId = mid
-  $('login-id').textContent = '#' + mid
-  loginSteps()
-  login.showModal()
-}
-function loginSteps() {
-  $('login-open').textContent = system.value === 'windows'
-    ? 'Download and open the .cmd file on this PC.'
-    : 'In Terminal, type sh and a space. Drag the downloaded .sh file into the window and press Return.'
-  const device = method.value === 'device'
-  $('login-approve').textContent = device
-    ? 'Open the link from Codex and approve the code shown in that window. Never share it.'
-    : 'Open the Codex link on this computer. Keep Terminal open until you finish.'
-  $('login-tip').textContent = device
-    ? 'If ChatGPT asks you to enable device codes, use ChatGPT Settings > Security or choose Browser over SSH above.'
-    : 'Requires SSH port forwarding and local port 1455. Device codes can stay off.'
-  $('login-status').textContent = ''
-  loginState()
-}
-function loginState() {
-  const m = machines.find(m => m.id === loginId)
-  const available = activeModel === 'astra' && m?.state === 'running' && m.reached && m.ready && !m.finishing && !m.helper && !m.codex_ready
-  download.disabled = preparing || !available
-  system.disabled = method.disabled = preparing
-  if (!available) $('login-status').textContent = m?.codex_ready && !m.helper && !m.finishing
-    ? 'Codex signed in. Close this window. ' + startNotice(m)
-    : 'This rental is no longer available for sign-in.'
-  return available
-}
-system.onchange = method.onchange = loginSteps
-download.onclick = async () => {
-  if (preparing || !loginState()) return
-  const id = loginId, platform = system.value
-  preparing = true
-  loginState()
-  $('login-status').textContent = 'Preparing sign-in for #' + id + '...'
-  try {
-    const reply = await fetch('/api/fleet/codex-download', {
-      method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, platform, method: method.value })
-    })
-    if (loginId !== id || !login.open || !loginState()) return
-    if (reply.headers.get('Content-Type') !== 'application/octet-stream') {
-      const result = await reply.json()
-      if (loginId !== id || !login.open || !loginState()) return
-      $('login-status').textContent = reply.status === 403 ? 'Reload the fleet page and try again.'
-        : result.error || 'Restart the fleet server to enable downloads.'
-      return
-    }
-    if (!reply.ok) throw Error()
-    const file = await reply.blob()
-    if (loginId !== id || !login.open || !loginState()) return
-    const link = document.createElement('a')
-    link.download = 'codex-login-' + id + (platform === 'windows' ? '.cmd' : '.sh')
-    link.href = URL.createObjectURL(file)
-    document.body.append(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-    $('login-status').textContent = 'Open ' + link.download + ' from Downloads to continue.'
-  } catch {
-    if (loginId === id) $('login-status').textContent = 'Could not download the file. Check the fleet server and try again.'
-  } finally {
-    preparing = false
-    loginState()
-  }
-}
-
-// Rows are made again only when something changed, so a half-pressed button is not replaced.
-let shown = ''
-function show(s) {
-  machines = s.machines
-  activeModel = s.settings.model
-  if (login.open) loginState()
-  fill(s.settings)
-  $('machine-count').textContent = machines.length
-  $('hourly-cost').textContent = 'US$' + Number(s.hourly).toFixed(3) + '/h'
-  $('credit').textContent = 'US$' + Number(s.credit).toFixed(2)
-  $('money').textContent = ''
-  $('log').textContent = s.log.join('\n') || 'No activity recorded.'
-  const now = JSON.stringify([activeModel, machines])
-  if (now === shown) return
-  shown = now
-  const list = $('list'); list.textContent = ''
-  if (!machines.length) list.append(el('p', 'dim', 'No rented machine is running.'))
-  for (const m of machines) {
-    const row = el('article', 'machine'), head = el('div', 'machine-head'), buttons = el('div', 'bar')
-    const more = el('details'), secondary = el('div', 'bar')
-    more.append(el('summary', '', 'More actions'), secondary)
-    const identity = el('div', 'identity'), details = el('div')
-    if (m.nick) {
-      const icon = el('span', 'robot')
-      robotArt.then(draw => { if (draw) icon.innerHTML = draw(m.nick).svg })
-      identity.append(icon)
-      details.append(el('h3', '', m.nick))
-    }
-    const location = [m.place, m.card].filter(Boolean).join(' / ')
-    details.append(el(m.nick ? 'p' : 'h3', m.nick ? 'dim' : '', location),
-      el('p', 'dim', `#${m.id} / US$${m.price}/h`))
-    identity.append(details)
-    head.append(identity,
-      el('span', 'pill' + (m.helper && !m.paused && !m.finishing && m.reached ? ' working' : ''), what(m)))
-    const button = (label, command, cls, body = {}, target = buttons) => {
-      const b = el('button', cls, label)
-      twice(b, () => send(command, { ids: [m.id], ...body }))
-      target.append(b)
-    }
-    if (!m.helper && !m.finishing) {
-      if (activeModel === 'astra' && m.ready && !m.codex_ready) {
-        const sign = el('button', 'go', 'Sign in to Codex')
-        sign.onclick = () => signIn(m.id)
-        buttons.append(sign)
-      } else button('Start helper', 'start', m.codex_ready ? 'go' : '')
-    }
-    if (m.helper && !m.finishing) {
-      if (m.paused) button('Resume', 'resume', '')
-      else button('Pause', 'pause', '')
-      button('Stop', 'stop', '', {}, secondary)
-      button('Finish, then destroy', 'finish', '', {}, secondary)
-    }
-    button('Destroy now', 'destroy', 'stop', {}, secondary)
-    if (m.state === 'running' && !m.reached) button('Destroy without wipe', 'destroy', 'stop', { nowipe: true }, secondary)
-    row.append(head, el('p', 'line', m.line))
-    if (activeModel === 'astra' && m.reached && m.ready && !m.helper && !m.finishing)
-      row.append(el('p', 'note', startNotice(m)))
-    if (buttons.childElementCount) row.append(buttons)
-    row.append(more)
-    list.append(row)
-  }
-}
-
-async function refresh(poll = true) {
-  try {
-    const reply = await fetch('/api/fleet')
-    const s = await reply.json()
-    if (s.error) $('money').textContent = s.error
-    else show(s)
-  } catch { $('money').textContent = 'The page server is not running.' }
-  if (poll) setTimeout(refresh, 15000)
-}
-refresh()
-</script>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2><p id="confirm-scope"></p><p class="callout" id="confirm-message"></p>
+  <div class="buttons"><button data-close autofocus>Cancel</button><button id="confirm-action"></button></div>
+</dialog>
+<dialog id="details" aria-labelledby="detail-title">
+  <h2 id="detail-title"></h2><p id="detail-spec"></p>
+    <div id="detail-state"></div>
+  <p id="detail-note"></p>
+  <pre id="detail-log"></pre>
+  <div id="detail-actions" class="choices"></div>
+  <div class="buttons"><button data-close>Close</button></div>
+</dialog>
+<dialog id="sign-in" aria-labelledby="login-title">
+  <h2 id="login-title">Sign in to Codex</h2>
+  <p id="login-id"></p>
+  <div id="login-options">
+    <p class="callout" id="login-help"></p>
+    <div class="fields">
+      <label>Computer<select id="login-system"><option value="windows">Windows (.cmd)</option><option value="unix">macOS / Linux (.sh)</option></select></label>
+      <label>Sign-in method<select id="login-method"><option value="device">Device code</option><option value="browser">Browser over SSH</option></select></label>
+    </div>
+    <ol><li id="login-open"></li><li id="login-approve"></li></ol>
+    <p id="login-tip"></p>
+    <label class="check" id="login-choice"><input type="checkbox" id="login-start" checked>Start work automatically after I sign in</label>
+    <p class="fine">Use the fleet computer with SSH access. Only sign in on a rental you trust. The rental stores your login until wiped.</p>
+  </div>
+  <p id="login-status" role="status"></p>
+  <div class="buttons"><button data-close>Close</button><button id="download-login" class="primary" data-icon="download">Download sign-in file</button></div>
+</dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <form id="settings-form">
+    <h2 id="settings-title">Fleet settings</h2>
+    <p>Model and usage limits apply the next time a helper starts.</p>
+    <div class="fields">
+      <label>Model<select id="model">
+        <option value="astra">GPT Astra</option><option value="sonnet">Sonnet</option>
+        <option value="opus">Opus</option><option value="haiku">Haiku</option><option value="fable">Fable</option>
+      </select></label>
+      <label>At the usage limit<select id="on_limit"><option value="destroy">Destroy rental</option><option value="wait">Retry every 15 min</option></select></label>
+      <label>Idle limit (minutes)<input id="idle_minutes" type="number" required min="5" max="1440"></label>
+      <label>Time limit (hours)<input id="max_hours" type="number" required min="0" max="168"></label>
+    </div>
+    <p class="fine">Set hours to 0 for no time limit.</p>
+    <label class="check"><input id="keep_idle" type="checkbox">Keep idle machines running</label>
+    <details><summary>Automatic recovery</summary>
+      <label class="check"><input id="restart" type="checkbox">Restart stopped helpers</label>
+      <label class="check"><input id="hold" type="checkbox">Replace lost machines</label>
+      <label id="count-field">Target machine count<input id="count" type="number" required min="1" max="15"></label>
+      <p id="replacement-note">Replacement is off for Astra. Each new rental needs its own ChatGPT approval.</p>
+      <p class="fine">Recovery requires the fleet controller to stay running.</p>
+    </details>
+    <label class="check"><input id="apply" type="checkbox">Also apply these timers to current machines</label>
+    <p id="saved" role="status"></p>
+    <div class="buttons"><button type="button" data-close>Cancel</button><button id="save" class="primary">Save settings</button></div>
+  </form>
+</dialog>
+<dialog id="history" aria-labelledby="history-title">
+  <h2 id="history-title">Fleet activity</h2>
+  <div id="jobs"></div>
+  <details id="raw"><summary>Controller log</summary><pre id="log" tabindex="0"></pre></details>
+  <div class="buttons"><button data-close>Close</button></div>
+</dialog>
 </body>
 </html>
