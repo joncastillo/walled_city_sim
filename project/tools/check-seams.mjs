@@ -21,7 +21,7 @@ try {
     if (msg.text().startsWith('Overlapping ') || msg.type() === 'error') errors.add(msg.text())
   })
   // The street took over 150 s to load on this test server on 2026-12-24, so the waits allow six minutes.
-  await page.goto(server.resolvedUrls.local[0] + '?area=lane&checkWing', { waitUntil: 'commit', timeout: 150000 })
+  await page.goto(server.resolvedUrls.local[0] + '?area=lane&checkWing&graphics=play', { waitUntil: 'commit', timeout: 150000 })
   // The page can load a second time while it starts (the test server reloads it when it finds a new dependency), and
   // the canvas is gone meanwhile. So both marks are read in one step, and a vanished canvas is waited for once more.
   let loads = 0
@@ -214,7 +214,7 @@ try {
   stopWatch = watchPage(small, 30000)
   small.on('pageerror', (error) => errors.add('Phone: ' + error.message))
   small.on('console', (msg) => { if (msg.type() === 'error') errors.add('Phone: ' + msg.text()) })
-  await small.goto(server.resolvedUrls.local[0] + '?area=lane', { waitUntil: 'commit', timeout: 150000 })
+  await small.goto(server.resolvedUrls.local[0] + '?area=lane&graphics=play', { waitUntil: 'commit', timeout: 150000 })
   await small.waitForFunction(() => {
     const status = document.querySelector('#startup')
     return status.hidden || status.textContent.includes('could not start')
