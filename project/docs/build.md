@@ -45,8 +45,8 @@ street in the browser from these files.
 
 ## Original map renderer trial
 
-The `integrate/webgpu-main` branch can run the original game scene through native
-WebGPU at `/?engine=webgpu&textures=high&loading=full` on a desktop. It uses
+Run the original game scene through native WebGPU on a desktop at
+`/play?graphics=play&engine=webgpu&textures=high&ready=off`. It uses
 the original source assets and checked-in bakes. The separate chunk-based
 alley and Unreal clients use the [exported world](unreal/chunks.md).
 
@@ -157,7 +157,8 @@ To compare with every triangle kept, set `MAKE=&trim=off` when you run
 The ready export still builds the current scene and packs each piece. It checks the full
 digest of those bytes before sending a piece from Chrome for compression. Unchanged
 pieces can reuse verified gzip data from `project/.local/ready-cache/gzip-v1/`.
-Images use the existing export path. Set `READY_CACHE=off` to bypass the cache.
+New pieces also store local mesh bounds so the renderer can skip a vertex scan.
+The loader still reads older exports. Images use the existing export path. Set `READY_CACHE=off` to bypass the cache.
 It is safe to remove the cache between builds to reclaim space.
 
 ## Comparing desktop streaming
@@ -186,5 +187,28 @@ Desktop prebuilt scenery offers three choices in Graphics settings.
   or the desktop starting budget of 2 GiB on Ultra and 1.5 GiB on Mid. This is a local
   allocation estimate. It does not reserve GPU memory or load the entire map.
 
-The desktop WebGPU path waits for the initial view to finish on the GPU before play.
-Add `&firstView=off` to measure the original handoff.
+Preload estimates which pieces cover the view at the start and along the first six
+walkable metres. It samples floors and walls every 25 cm. A closed door, an
+impassable step or a steep camera angle stops the prediction. Repeated textures
+with identical settings count once. The loader spends the remaining room on
+other nearby pieces. It keeps recent details through short detours when space
+permits. A longer walk or a tight budget can still bring back distant boxes.
+
+On WebGPU, preload sends the decoded maps to the card, prepares the actors,
+and draws the first view and nearby turns in batches behind the loading screen.
+This can take longer to open. All desktop WebGPU modes with prebuilt scenery
+wait for the first full view to finish on the GPU before play. Add
+`&firstView=off` to measure the original handoff.
+
+## Moving shadows and fitted lights
+
+The desktop lenses on WebGL and WebGPU project up to four nearby silhouettes
+from the posed meshes onto visible surfaces. This includes the player in first
+person. The closest visible rat gets a slot even in a crowded room. Rat shadows
+fade by 7 m and people by 12 m. The strongest eligible active bulb, tube, spot
+or sun determines the direction. A fill light cannot cast one.
+
+The project's `fixture-lights.ts` locates the shop and lane emitters from the
+fittings at runtime. `salon-door.ts` clips the wall stain at the opening.
+These corrections also work with an existing desktop export. They leave the
+source map, texture files and baked lighting unchanged.
