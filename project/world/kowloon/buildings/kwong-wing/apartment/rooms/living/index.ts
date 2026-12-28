@@ -2,6 +2,7 @@ import { westShelf } from './west-shelf'
 import { topLoader } from '../../../../../../../components/household/top-loader'
 import { washerControls } from './washer-controls'
 import { chest, tune } from './chest'
+import { sewingChest } from './sewing-chest'
 import { linen } from './linen'
 import { finishFurniture, finishHungBed } from '../../layouts/finish'
 import { lightGraphics } from '../../../../../../../../engine/quality'
@@ -97,6 +98,8 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
     }
     if (piece === 'purpledress') rod(g, [x, y + 1.85, z - .08], [x, y + 1.85, z], .006, iron, 6)
   }
+  // Provisional fit in 1C between the folded cloth and the kitchen return.
+  if (n === 1 && bay === 2 && kind === 'sewing') put(n, sewingChest(), doc, x0 + 3.64, y, north + .24, 0, true)
   // On 1/F, where Mei can look in, the woman of the sewing flat is at her machine.
   const machine = items.find(([piece]) => piece === 'machine')
   if (kind === 'sewing' && n === 1 && machine) {
