@@ -53,6 +53,30 @@ async function videoResponse(request, response, assets) {
   return new Response(readable, { status: 206, headers })
 }
 
+const scenePrefix = '/unreal-scene/'
+const sceneChunk = /^chunks\/-?\d+_-?\d+_-?\d+-[a-f0-9]{64}\.glb$/
+const scenePicture = /^pictures\/[a-f0-9]{20}\.(?:png|webp)$/
+
+async function unrealScene(request, env, path) {
+  const manifest = path === 'manifest.json'
+  const chunk = sceneChunk.test(path)
+  if (!manifest && !chunk && !scenePicture.test(path)) return new Response(null, { status: 404 })
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
+  }
+  const head = request.method === 'HEAD'
+  const file = await env.UNREAL_SCENE[head ? 'head' : 'get']('unreal/' + path)
+  if (!file) return new Response(null, { status: 404 })
+  const type = manifest ? 'application/json' : chunk ? 'model/gltf-binary' : path.endsWith('.png') ? 'image/png' : 'image/webp'
+  return new Response(head ? null : file.body, { headers: {
+    'content-type': type,
+    'content-length': String(file.size),
+    'cache-control': manifest ? 'no-cache' : 'public, max-age=31536000, immutable',
+    'x-content-type-options': 'nosniff',
+    etag: file.httpEtag,
+  } })
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
@@ -60,6 +84,7 @@ export default {
     if (url.pathname === '/fleet' || url.pathname === '/fleet/') {
       return Response.redirect(new URL('/progress/gpus.html', url), 302)
     }
+    if (url.pathname.startsWith(scenePrefix)) return unrealScene(request, env, url.pathname.slice(scenePrefix.length))
     const contributor = await websiteContributor(request, env)
     if (contributor) return contributor
     const welcome = url.pathname === '/' && !url.search
