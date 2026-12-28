@@ -9,6 +9,7 @@ import { corridorUmbrellas } from './umbrella'
 import { cat } from '../../../../../../components/animals/cat'
 import { corridor, doorZ, lot } from '../../plan'
 import { corridorHardware, riserX, doorTrim, plant } from './passage'
+import { cageZ, laundryPole } from './laundry-pole'
 import type { WingKit } from '../../kit'
 
 // The corridor: pipes along the back wall, a drying pole, and on 1/F a bird cage and a pot by a door.
@@ -26,18 +27,28 @@ export function passage(kit: WingKit, n: number, y: number, ceiling: number) {
     }
     if (n !== 1) for (let z = lot.north + .6; z < lot.south - .5; z += 1.4) span(wall, wall + .13, z, z + .03, y + 2.22, y + 2.46, iron)
   })
+  const x = wall + .34, high = y + 2.14
+  let cageHeight = high
   about(g, 'wing-pole', () => {
-    const x = wall + .34, high = y + 2.14, r = random(n * 41)
-    rod(g, [x, high, -15.9], [x, high, -9.4], .018, '#b59a5c', 8)
-    for (const z of [-15.8, -12.6, -9.5]) rod(g, [wall, ceiling - .06, z], [x, high, z], .007, iron, 5)
+    const r = random(n * 41)
+    const pole = n === 1 ? laundryPole(g, x, high, ceiling, iron) : undefined
+    if (pole) cageHeight = pole.cageHeight
+    else {
+      rod(g, [x, high, -15.9], [x, high, -9.4], .018, '#b59a5c', 8)
+      for (const z of [-15.8, -12.6, -9.5]) rod(g, [wall, ceiling - .06, z], [x, high, z], .007, iron, 5)
+    }
     for (let z = -15.6; z < -9.7; z += .58 + r() * .09) {
       if (n === 1 && z > -13.2 && z < -12.1) continue
       const color = cloth[Math.floor(r() * cloth.length)]
       if (r() < .5) {
         const yaw = Math.PI / 2 + (r() - .5) * .4
-        if (n === 1) put(n, hangingShirt(color, Math.round(-z * 100)), 'wing-pole', x, high, z, yaw)
+        if (pole) put(n, hangingShirt(color, Math.round(-z * 100)), 'wing-pole', x, pole.shirtHeight(z), z, yaw)
         else shirt(x, high, z, yaw, color)
-      } else drape(x, high, z, Math.PI / 2, .24 + r() * .1, .28 + r() * .28, color)
+      } else {
+        const width = .24 + r() * .1, drop = .28 + r() * .28
+        if (pole) pole.hang(z, width, drop, color)
+        else drape(x, high, z, Math.PI / 2, width, drop, color)
+      }
     }
   })
   if (n === 1) {
@@ -59,7 +70,7 @@ export function passage(kit: WingKit, n: number, y: number, ceiling: number) {
     about(g, 'thing-cat', () => span(wall, wall + .24, -11.58, -10.78, y + .9, y + .93, wood))
     put(n, cat(2, 1.4, true, true), 'thing-cat', wall + .16, y + .93, -10.96, Math.PI / 2)
     put(n, cat(1, .6, false, true), 'thing-cat', wall + .12, y + .93, -11.35, Math.PI / 2)
-    put(n, birdCage(.22), 'thing-bird-cage', wall + .34, y + 2.14, -12.65, .7)
+    put(n, birdCage(.22, { hookTurn: Math.PI / 2 - .7 }), 'thing-bird-cage', x, cageHeight, cageZ, .7)
     solid(n, wall, wall + .24, -11.58, -10.78)
     solid(n, wall, wall + .18, -10.77, -9.51)
     solid(n, corridor - .245, corridor - .055, doorZ(1) - .715, doorZ(1) - .525)
