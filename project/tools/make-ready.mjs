@@ -1,13 +1,15 @@
 // node tools/make-ready.mjs [dist] [--tier=low|mid|high] [--from=URL] exports prebuilt pieces into dist/ready.
 // CHROMIUM_PATH names the browser, as in the other checks. MAKE adds to the address: '&trim=off' keeps every triangle.
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 import { chromium, devices } from 'playwright'
 import { preview } from 'vite'
+import { readyCache } from './ready-cache.mjs'
 import { watchPage } from './build-steps.mjs'
 
+const cache = process.env.READY_CACHE === 'off' ? null : readyCache('.local/ready-cache/gzip-v1')
 const press = promisify(gzip)
 const input = process.argv.slice(2)
 const directories = input.filter(arg => !arg.startsWith('--'))
@@ -50,30 +52,52 @@ try {
   const prefix = phoneExport ? '' : tier + '-'
   const pieceName = new RegExp('^' + prefix + '[a-f0-9]{16}' + (phoneExport ? '' : '(?:\\.png)?') + '$')
   const saved = new Set()
-  let sent = 0
+  let sent = 0, reused = 0, warned = false
+  function store(name, packed) {
+    publish(name.endsWith('.png') ? name : name + '.bin', packed)
+    sent += packed.length
+    saved.add(name)
+    if (saved.size % 100 === 0) said(saved.size + ' chunk and texture files saved')
+  }
+  await page.exposeFunction('reuseReadyPiece', async (name, digest) => {
+    if (!pieceName.test(name) || name !== prefix + digest.slice(0, 16)) throw Error('Invalid piece name')
+    if (saved.has(name)) return true
+    const bytes = await cache?.read(digest)
+    if (!bytes) return false
+    store(name, bytes)
+    reused++
+    return true
+  })
   // Write each piece as it is made so the desktop export need only hold one chunk's bytes at a time.
-  await page.exposeFunction('saveReadyPiece', async (name, text) => {
+  await page.exposeFunction('saveReadyPiece', async (name, text, digest) => {
     if (!pieceName.test(name)) throw Error('Invalid piece name: ' + name)
     if (saved.has(name)) return
     const image = name.endsWith('.png'), bytes = Buffer.from(text, 'base64')
     const packed = image ? bytes : await press(bytes)
-    publish(image ? name : name + '.bin', packed)
-    sent += packed.length
-    saved.add(name)
-    if (saved.size % 100 === 0) said(saved.size + ' chunk and texture files saved')
+    store(name, packed)
+    if (cache && !image && digest) {
+      if (name !== prefix + digest.slice(0, 16) || createHash('sha256').update(bytes).digest('hex') !== digest)
+        throw Error('Mismatched piece digest')
+      await cache.save(digest, packed).catch(error => {
+        if (!warned) console.warn('Ready cache unavailable', error.message)
+        warned = true
+      })
+    }
   })
-  const { world, report } = await page.evaluate(async () => {
-    const { world, report } = await window.kowloonMake(async (name, file) => {
+  const { world, report } = await page.evaluate(async useCache => {
+    const { world, report } = await window.kowloonMake(async (name, file, digest) => {
+      if (useCache && digest && !name.endsWith('.png') && await window.reuseReadyPiece(name, digest)) return
       const text = await new Promise((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(reader.result.split(',')[1])
         reader.onerror = () => reject(reader.error)
         reader.readAsDataURL(file)
       })
-      await window.saveReadyPiece(name, text)
+      await window.saveReadyPiece(name, text, digest)
     })
     return { world, report }
-  })
+  }, !!cache)
+  said(reused + ' compressed pieces reused')
   if (world.tier !== tier) throw Error('Expected a ' + tier + ' export but the browser built ' + world.tier + '.')
   if (!saved.size) throw Error('The game did not write any pieces. Rebuild the source before exporting.')
   if (errors.length) throw Error('The page stopped: ' + errors[0])

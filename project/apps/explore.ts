@@ -298,7 +298,7 @@ export async function explore(
     const roots = scene.children.filter(child => !builtBefore.has(child)), { make } = await import('../../engine/ready-made/make')
     const spots = tier === 'low' ? reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight }) : []
     const kept = keptWhole.flatMap(name => scene.getObjectByName(name) ?? [])
-    Object.assign(window, { kowloonMake: (writeFile?: (name: string, file: Blob) => Promise<void>) =>
+    Object.assign(window, { kowloonMake: (writeFile?: (name: string, file: Blob, digest: string) => Promise<void>) =>
       make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text), tier, writeFile) })
     return () => {}
   }

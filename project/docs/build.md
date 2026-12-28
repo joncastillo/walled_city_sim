@@ -151,3 +151,11 @@ Open `/play?safe=1` to see what a phone sees.
 
 To compare with every triangle kept, set `MAKE=&trim=off` when you run
 `make-ready.mjs`.
+
+## Reusing compressed street pieces
+
+The ready export still builds the current scene and packs each piece. It checks the full
+digest of those bytes before sending a piece from Chrome for compression. Unchanged
+pieces can reuse verified gzip data from `project/.local/ready-cache/gzip-v1/`.
+Images use the existing export path. Set `READY_CACHE=off` to bypass the cache.
+It is safe to remove the cache between builds to reclaim space.
