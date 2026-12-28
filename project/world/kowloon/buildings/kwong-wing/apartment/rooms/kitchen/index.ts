@@ -46,7 +46,7 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
     // Two burners with a wok and a kettle.
     const gas = x0 + .35
     if (n === 1) {
-      hob(g, x0, y + .8, north, bay === 1 ? wingProp('kettle') : undefined)
+      hob(g, x0, y + .8, north, bay === 1 ? wingProp('kettle') : undefined, bay === 2)
       sinkDeck(g, sinkX, y + .8, north + .25)
       sinkUnit(g, sinkX, y + .8, north + .25, bay)
       if (bay === 0) kitchenBottle(g, gas, y, north + .25)

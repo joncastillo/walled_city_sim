@@ -1,3 +1,4 @@
+import { rightBurner } from './right-burner'
 import * as T from 'three'
 import { tier } from '../../../../../../../../engine/quality'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
@@ -48,11 +49,16 @@ export function gasMark(g: T.Group, x: number, y: number, z: number) {
   ], metal('#978568'), 16)
 }
 
-export function stoveTrim(g: T.Group, x: number, y: number, z: number) {
+export function stoveTrim(g: T.Group, x: number, y: number, z: number, detailedRight = false) {
   const iron = metal('#272a26'), tin = metal('#8b867a')
   soft(g, 'Stove fascia', [x + .4, y + .031, z + .42], [.606, .05, .004], .002, iron)
   for (const side of [-1, 1]) {
     const cx = x + .4 + side * .16
+    rod(g, [cx, y + .03, z + .422], [cx, y + .03, z + .425], .024, tin, 20)
+    if (detailedRight && side === 1) {
+      rightBurner(g, cx, y + .06, z + .25)
+      continue
+    }
     turned(g, 'Drip tray', [cx, y + .06, z + .25], [
       [.099, 0], [.13, 0], [.134, .006], [.131, .007], [.126, .003], [.1, .003],
     ], tin, 24)
@@ -61,7 +67,6 @@ export function stoveTrim(g: T.Group, x: number, y: number, z: number) {
         [.059, .019, .009], .003, iron)
       lug.rotation.y = -dx * dz * Math.PI / 4
     }
-    rod(g, [cx, y + .03, z + .422], [cx, y + .03, z + .425], .024, tin, 20)
   }
   for (let i = -2; i <= 2; i++)
     soft(g, 'Air slot', [x + .4 + .022 * i, y + .031, z + .423], [.009, .027, .002], .001, '#161512')

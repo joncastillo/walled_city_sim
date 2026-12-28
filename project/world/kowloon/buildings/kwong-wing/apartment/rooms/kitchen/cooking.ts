@@ -8,13 +8,13 @@ import { box, rod, random } from '../../../../../../../../engine/objects'
 import { aged } from '../../../../../../../materials/oxidation'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-export function hob(g: T.Group, x: number, y: number, z: number, kettle?: T.Group) {
-  stoveTrim(g, x, y, z)
+export function hob(g: T.Group, x: number, y: number, z: number, kettle?: T.Group, detailedRight = false) {
+  stoveTrim(g, x, y, z, detailedRight)
   const iron = metal('#393831'), steel = metal('#737773'), grip = '#282723'
   soft(g, 'Twin gas stove', [x + .4, y + .03, z + .25], [.64, .06, .34], .012, aged('#475353'))
   for (const dx of [.24, .56]) {
     const cx = x + dx
-    turned(g, 'Burner', [cx, y + .06, z + .25], [
+    if (!detailedRight || dx === .24) turned(g, 'Burner', [cx, y + .06, z + .25], [
       [.05, 0], [.1, 0], [.1, .009], [.077, .012], [.077, .025], [.065, .025], [.05, 0],
     ], iron, 16)
     rod(g, [cx, y + .03, z + .42], [cx, y + .03, z + .447], .023, grip, 14)
