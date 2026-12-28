@@ -65,11 +65,11 @@ export function outfit(model: T.Object3D) {
   const offset = new Float32Array(count), rate = new Float32Array(count)
   const p = shirt.geometry.attributes.position
   const denim = jeans.geometry.attributes.position
-  const cuffs: { i: number, z: number, side: number, weight: number }[] = []
+  const cuffs: { i: number, x: number, z: number, side: number, weight: number }[] = []
   for (let i = 0; i < denim.count; i++) {
     const y = denim.getY(i)
     const weight = smoothstep(y, .075, .12) * (1 - smoothstep(y, .12, .25))
-    if (weight) cuffs.push({ i, z: denim.getZ(i), side: Math.sign(denim.getX(i)), weight })
+    if (weight) cuffs.push({ i, x: denim.getX(i), z: denim.getZ(i), side: Math.sign(denim.getX(i)), weight })
   }
   let lag = 0, velocity = 0
   const loose: { i: number, x: number, y: number, z: number, weight: number, sector: number, t: number }[] = []
@@ -80,11 +80,20 @@ export function outfit(model: T.Object3D) {
     const u = (Math.atan2(z, x) / tau + 1) * count % count
     loose.push({ i, x, y, z, weight, sector: Math.floor(u), t: u % 1 })
   }
-  return (dt: number, pace: Pace) => {
+  const air = new T.Vector3(), facing = new T.Quaternion()
+  let drift = 0, sideSpeed = 0, trail = 0, backSpeed = 0
+  return (dt: number, pace: Pace, wind?: [number, number, number]) => {
+    // The wind is measured on the street. The folds are in the wearer's frame.
+    if (wind) air.fromArray(wind).applyQuaternion(model.getWorldQuaternion(facing).invert())
+    else air.set(0, 0, 0)
     const stride = Math.sin(pace.phase * tau) * pace.go
     for (let left = Math.min(dt, .1); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120)
       // Denim trails the swinging shin, then settles against the ankle.
+      sideSpeed += h * (.21 * air.x - 430 * drift - 21 * sideSpeed)
+      backSpeed += h * (.21 * air.z - 430 * trail - 21 * backSpeed)
+      trail = clamp(trail + h * backSpeed, -.008, .008)
+      drift = clamp(drift + h * sideSpeed, -.008, .008)
       velocity += h * (stride * (1.6 + 1.8 * pace.run) - 430 * lag - 21 * velocity)
       lag = clamp(lag + h * velocity, -.009, .009)
       for (let j = 0; j < count; j++) {
@@ -93,6 +102,7 @@ export function outfit(model: T.Object3D) {
         const force = clamp(pace.surge, -8, 8) * Math.sin(angle) * .32
           + clamp(pace.turn * pace.speed, -6, 6) * Math.cos(angle) * .4
           + stride * Math.sin(2 * angle) * (1.2 + pace.run)
+          + .34 * (Math.sin(angle) * air.z + Math.cos(angle) * air.x)
         rate[j] += h * (force + 185 * curvature - 280 * offset[j] - 13 * rate[j])
       }
       for (let j = 0; j < count; j++) offset[j] = clamp(offset[j] + h * rate[j], -.004, .016)
@@ -102,7 +112,10 @@ export function outfit(model: T.Object3D) {
       p.setXYZ(i, x * (1 + 8 * move), y + .5 * move, z * (1 + 10 * move))
     }
     p.needsUpdate = true
-    for (const { i, z, side, weight } of cuffs) denim.setZ(i, z + side * lag * weight)
+    for (const { i, x, z, side, weight } of cuffs) {
+      denim.setX(i, x + drift * weight)
+      denim.setZ(i, z + (side * lag + trail) * weight)
+    }
     denim.needsUpdate = true
   }
 }

@@ -15,7 +15,7 @@ import { openGaps, underCover } from '../world/kowloon/ground/kwong-ming/tunnel-
 import { roof } from '../world/kowloon/ground/kwong-ming/upper/ascent'
 import { street } from '../world/kowloon/ground/south/walk/plan'
 import { streetLocal } from '../world/kowloon/survey/south'
-import { wind } from '../../engine/cloth'
+import { airAt, wind } from '../../engine/cloth'
 import { windblown } from '../components/weather/windblown'
 
 export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
@@ -57,7 +57,7 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
   veil.id = 'storm-veil'
   document.querySelector('main')!.before(veil)
   let exposure=0, gloom=0, openLast=0
-  return (time: number, pos: T.Vector3) => {
+  return (time: number, pos: T.Vector3, air?: [number, number, number]) => {
     const k = Number(amount.value) / 100
     const mode = select.value
     const night=clock.value==='night'
@@ -94,6 +94,7 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     }
     if (night && blackHorizon) fog.color.setHex(0)
     wind.force = storm ? k : 0
+    if (air) airAt(air, time, pos.x, pos.z, open, out)
     scraps(time, pos, pos.y, out)
     veil.style.opacity = String(Math.min(1, out * 1.15))
     // Leaks and run-off stop when the city is baked dry.

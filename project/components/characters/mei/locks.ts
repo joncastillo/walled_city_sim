@@ -1,0 +1,87 @@
+import * as T from 'three'
+import { random } from '../../../../engine/objects'
+
+// Longitudinal fibres run along V on both the scalp and the tail. Keep the
+// colour variation in the texture so mipmaps filter it at walking distance.
+export function hairMaterial() {
+  const width = 768, height = 256, rand = random(702019)
+  const pixels = new Uint8Array(width * height * 4)
+  const fibre = Array.from({ length: width }, () => rand() ** 2)
+  const root = fibre.map(() => rand() ** 1.25 * 6)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const t = y / height * Math.PI * 2
+      const u = x + Math.sin(t + x * .01227) * 2 + .48 * Math.sin(t * 3 + x * .06136)
+      const i = (Math.floor(u) + width) % width
+      const v = T.MathUtils.lerp(fibre[i], fibre[(i + 1) % width], u - Math.floor(u))
+      const tone = 10 + 34 * v + 5 * Math.cos(u * .11 + t) + 3 * Math.sin(u * .245 + t)
+      const density = T.MathUtils.smoothstep(y, root[i] - 3, root[i] + 1)
+      const skin = 1 - T.MathUtils.smoothstep(y - root[i], -1, 6)
+      pixels.set([tone + 96 * skin, tone * .91 + 67 * skin, tone * .89 + 56 * skin, density * 255], (y * width + x) * 4)
+    }
+  }
+  const map = new T.DataTexture(pixels, width, height)
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.colorSpace = T.SRGBColorSpace
+  map.magFilter = T.LinearFilter
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.generateMipmaps = true
+  map.anisotropy = 4
+  map.needsUpdate = true
+  return new T.MeshPhysicalMaterial({
+    map, vertexColors: true, roughness: .52, specularIntensity: .18, anisotropy: .48,
+    alphaTest: .35, alphaToCoverage: true,
+    bumpMap: map, bumpScale: .14, anisotropyRotation: Math.PI * .5, side: T.DoubleSide,
+  })
+}
+
+// Guides use millimetres in the head's bind frame. Join the sections into
+// one mesh per moving part. A lock has a closed cross-section, even at a turn.
+export function locks() {
+  const position: number[] = [], colour: number[] = [], uv: number[] = [], index: number[] = []
+  const along: number[] = []
+  const count = () => position.length / 3
+  function point(p: T.Vector3, u: number, v: number, shade: number, follow = 0) {
+    position.push(p.x * .001, p.y * .001, p.z * .001)
+    colour.push(shade, shade, shade)
+    uv.push(u, v)
+    along.push(follow)
+  }
+  function connect(start: number, rows: number, columns: number, reverse = false) {
+    const stride = columns + 1
+    for (let i = 0; i < rows; i++) for (let j = 0; j < columns; j++) {
+      const a = start + i * stride + j, b = a + 1, c = a + stride, d = c + 1
+      if (reverse) index.push(a, c, b, c, d, b)
+      else index.push(a, b, c, c, b, d)
+    }
+  }
+  function lock(path: T.Vector3[], width: (t: number) => number, length: number, sides: number,
+    shade = 1, thickness = .68, follow = 0) {
+    const start = count(), guide = new T.CatmullRomCurve3(path)
+    const { normals, binormals } = guide.computeFrenetFrames(length, false)
+    const p = new T.Vector3(), offset = new T.Vector3()
+    for (let j = 0; j <= length; j++) {
+      const t = j / length
+      guide.getPointAt(t, p)
+      const r = width(t)
+      for (let k = 0; k <= sides; k++) {
+        const u = k / sides, a = u * Math.PI * 2 + t * .64
+        offset.copy(p).addScaledVector(normals[j], r * Math.cos(a))
+          .addScaledVector(binormals[j], r * Math.sin(a) * thickness)
+        point(offset, u * Math.min(1, width(.4) * .05) + start * .13, .074 + .91 * t, shade, follow * t)
+      }
+    }
+    connect(start, length, sides)
+  }
+  function finish() {
+    const mesh = new T.BufferGeometry()
+    mesh.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    mesh.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    mesh.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+    mesh.setIndex(index)
+    mesh.computeVertexNormals()
+    return mesh
+  }
+  return { point, count, connect, lock, finish, along }
+}
+export type Locks = ReturnType<typeof locks>

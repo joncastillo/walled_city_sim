@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { satchel } from './satchel'
 import { gait } from './gait'
+import { hair } from './hair'
 import { outfit } from './clothes'
 import { walkingHands } from './hands'
 import { person } from '../people'
@@ -38,6 +39,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
   const { model, bones } = self
   const { hips: body, torso, neck, head } = bones
   childBuild(model, bones)
+  const groom = lead ? hair(model, bones, schoolbag) : undefined
   const drape = lead ? outfit(model) : undefined
   const leg = bones.hipL.scale.y, thigh = bones.kneeL.position.length() * leg, shin = bones.ankleL.position.length() * leg
   const stand = body.position.y + .004
@@ -57,9 +59,9 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
   const hands = walkingHands(self)
   // Her trunk rocks on as she starts and stops: a lightly damped spring, and a dip that takes the shock.
   let lean = 0, leanRate = 0, height = stand, bank = 0
-  function animate(time: number, dt: number, speed: number) {
+  function animate(time: number, dt: number, speed: number, air?: XYZ) {
     feet.update(dt, speed)
-    drape?.(dt, feet.pace)
+    drape?.(dt, feet.pace, air)
     const { go: weight, run, phase, support, turn, surge, speed: travel } = feet.pace
     const d = Math.min(dt, .1)
     for (let left = d; left > 0; left -= 1 / 120) {
@@ -116,6 +118,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
       // The curl opens as the arm goes back, a moment behind the swing.
       hands.pose(side, time, dt, T.MathUtils.clamp(-after, 0, 1) * (1 - run), run * weight, rest)
     }
+    groom?.(time, dt, air)
   }
   return { model, animate, person: self, gait: feet, hands }
 }

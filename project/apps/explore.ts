@@ -303,6 +303,7 @@ export async function explore(
     return () => {}
   }
   loadStep('weather, people and the first view')
+  const air: [number, number, number] = [0, 0, 0]
   const updateWeather = weather(scene, low, !!ready && desktopReady, ray => objects.surface(ray))
   const updateLeaks = leaks(scene)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
@@ -490,7 +491,8 @@ export async function explore(
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
     if (time > 0) remember(performance.now(), { x: pos.x, y: pos.y, z: pos.z, yaw: heading, pitch })
-    girl.animate(time, dt, speed)
+    const rain = updateWeather(time, pos, air)
+    girl.animate(time, dt, speed, air)
     // After everyone has moved, so that a turned head and moving lips stay.
     talks.update(dt)
     fabric(time)
@@ -501,7 +503,7 @@ export async function explore(
       route.textContent = hint
       route.hidden = !hint
     }
-    updateLeaks(dt, updateWeather(time, pos))
+    updateLeaks(dt, rain)
     // Smooth the height change on stairs in both views.
     ground = T.MathUtils.damp(ground, pos.y, 12, dt)
     if (firstPerson()) {
