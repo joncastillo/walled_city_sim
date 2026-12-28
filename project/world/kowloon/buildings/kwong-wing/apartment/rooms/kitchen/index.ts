@@ -2,6 +2,7 @@ import { rod, wire } from '../../../../../../../../engine/objects'
 import { about } from '../../../../../../../../engine/tag'
 import { bays, kitchen as kitchenStart, lot } from '../../../plan'
 import { worktop } from './cooking-tiles'
+import { washingBowls } from './washing-bowls'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
 import { conditionFor } from '../../../../../condition'
@@ -52,7 +53,8 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
       [gas, y + .71, north + .04], [gas, y + .8, north + .04], [gas, y + .83, north + .08],
     ], .012, '#2a2a28')
     if (n === 1) {
-      turned(g, 'Enamel washing bowl', [x0 + 1, y, north + .25], [
+      if (bay === 2) washingBowls(g, x0 + 1, y, north + .25)
+      else turned(g, 'Enamel washing bowl', [x0 + 1, y, north + .25], [
         [0, 0], [.115, 0], [.13, .015], [.162, .14], [.17, .146], [.17, .156],
         [.16, .156], [.125, .023], [.11, .008], [0, .008],
       ], metal('#537561'))
