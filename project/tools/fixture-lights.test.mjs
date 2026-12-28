@@ -73,8 +73,17 @@ test('the parked home light stays off while the stair tube stays on its glass', 
   const scene = new T.Scene()
   const home = lamp(scene, -4.5, 2.3, 0), stair = lamp(scene, -2.175, 2.29, -3.15)
   home.userData.chunkLights = [{ at: home.position.toArray() }, { at: [-4.5, 8, 0] }]
-  stair.userData.power = 1
-  const align = buildingFixtures(scene, [{ at: [-2.175, 2.54, -3.15] }], [0, 5, 0])
+  const landing = lamp(scene, -3.28, 27.2, -1.47), wash = lamp(scene, -3, 2, 0)
+  const neighbour = lamp(scene, -3, 3, -12), other = lamp(scene, -3, 5, 0)
+  for (const light of [stair, landing, wash, neighbour]) Object.assign(light.userData, { daylight: true, power: 1 })
+  landing.color.set(0xffd9a8)
+  wash.color.copy(landing.color)
+  wash.distance = 3
+  const align = buildingFixtures(scene.children, (_x, z) => z > -5)
+  close(landing, -3.28, 27.32, -1.47)
+  close(wash, -3, 2.25, 0)
+  close(neighbour, -3, 3, -12)
+  close(other, -3, 5, 0)
   align()
   close(stair, -2.175, 2.54, -3.15)
   assert.equal(home.intensity, 0)

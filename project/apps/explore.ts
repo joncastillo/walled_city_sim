@@ -20,9 +20,6 @@ import { rememberWalls, wallsOf } from '../../engine/batch-visibility'
 import { fitTextures } from '../../engine/phone-textures'
 import { streetFixtures, buildingFixtures } from '../engine/fixture-lights'
 import { bareBulb } from '../components/household/rest-corner'
-import { fittedLamps } from '../world/kowloon/buildings/mei-building/lights'
-import { eighthLamps } from '../world/kowloon/buildings/mei-building/eighth-lamps'
-import { landingLamp, tenthLamps } from '../world/kowloon/buildings/mei-building/tenth-lamps'
 import { clearSalonDoor } from '../engine/salon-door'
 import { building, leaveBare, lightRooms, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
@@ -370,8 +367,9 @@ export async function explore(
   const blackout = powerCut(scene)
   const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)
+  const firstLamp = scene.children.length
   const stutter = stairTubes(scene)
-  const alignLamps = buildingFixtures(scene, [...fittedLamps(), ...eighthLamps, ...tenthLamps], landingLamp)
+  const alignLamps = buildingFixtures(scene.children.slice(firstLamp), building.contains)
   const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug, objects.replay)
   objectTap(canvas, camera, ray => {
     if (inspector.active) return inspector.pick(ray)

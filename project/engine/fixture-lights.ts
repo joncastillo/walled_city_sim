@@ -102,20 +102,16 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
 
 // The building controller updates its lamps every frame. Put the stationary ones on
 // the fitting centres. Its movable home light is parked in the salon when out of use.
-export function buildingFixtures(scene: T.Scene, lamps: readonly { at: XYZ }[], landing: XYZ) {
+export function buildingFixtures(added: readonly T.Object3D[], contains: (x: number, z: number) => boolean) {
   let home: T.PointLight | undefined
-  for (const light of scene.children) {
-    if (!(light instanceof T.PointLight)) continue
+  for (const light of added) {
+    if (!(light instanceof T.PointLight) || !contains(light.position.x, light.position.z)) continue
     if (light.userData.chunkLights) home = light
-    if (light.userData.power === undefined) continue
-    const { x, y, z } = light.position
-    const matches = ([a, b, c]: XYZ, gap: number) =>
-      Math.abs(x - a) < .001 && Math.abs(y + gap - b) < .001 && Math.abs(z - c) < .001
-    if (matches(landing, .12)) light.position.set(...landing)
-    else {
-      const lamp = lamps.find(lamp => matches(lamp.at, .25))
-      if (lamp) light.position.set(...lamp.at)
-    }
+    // The building controller hangs its fitted lights 25 cm below the glass.
+    // The warm 4 m landing bulb hangs 12 cm below it. Washroom bulbs reach 3 m.
+    if (!light.userData.daylight || light.userData.power === undefined) continue
+    const landing = light.distance === 4 && light.color.getHex() === 0xffd9a8
+    light.position.y += landing ? .12 : .25
   }
   const positions: T.Vector3[] = (home?.userData.chunkLights ?? []).map(({ at }: { at: XYZ }) => new T.Vector3(...at))
   return () => {
