@@ -1,10 +1,8 @@
 // Upload the full Unreal export. Only files named by the manifest and its glTF images are published.
 import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { createReadStream } from 'node:fs'
-import { lstat, readFile } from 'node:fs/promises'
+import { lstat, readFile, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { setTimeout } from 'node:timers/promises'
 
 const [folder, ...extra] = process.argv.slice(2)
 const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env
@@ -14,10 +12,10 @@ if (!folder || extra.length || !/^[a-f0-9]{32}$/.test(account || '') || !token) 
 
 const root = resolve(folder)
 const bucket = 'kowloon-scene-assets'
-const endpoint = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/r2/buckets/' + bucket + '/objects/'
+const endpoint = 'https://' + account + '.r2.cloudflarestorage.com'
+const remote = 's3://' + bucket + '/unreal/'
 const chunkName = /^chunks\/-?\d+_-?\d+_-?\d+-([a-f0-9]{64})\.glb$/
 const pictureName = /^\.\.\/(pictures\/([a-f0-9]{20})\.png)$/
-const restUploadLimit = 300_000_000
 const manifestName = 'manifest.json'
 const manifestBytes = await readFile(join(root, manifestName))
 const manifest = JSON.parse(manifestBytes)
@@ -32,14 +30,13 @@ async function plainFile(name) {
   return [file, info.size]
 }
 
-let credentials
 async function s3Credentials() {
   const response = await fetch('https://api.cloudflare.com/client/v4/user/tokens/verify', {
     headers: { authorization: 'Bearer ' + token },
   })
   const data = await response.json()
   if (!response.ok || data.result?.status !== 'active' || !/^[a-f0-9]{32}$/.test(data.result?.id ?? '')) {
-    throw Error('Could not verify the R2 token for multipart upload.')
+    throw Error('Could not verify the R2 token for S3 upload.')
   }
   // R2 uses the API token ID and the SHA-256 digest of its value for S3 authentication.
   const env = { ...process.env, AWS_ACCESS_KEY_ID: data.result.id,
@@ -49,38 +46,13 @@ async function s3Credentials() {
   return env
 }
 
-async function uploadMultipart(file, name, type) {
-  const env = await (credentials ??= s3Credentials())
-  const args = ['s3', 'cp', file, 's3://' + bucket + '/unreal/' + name, '--only-show-errors',
-    '--content-type', type, '--endpoint-url', 'https://' + account + '.r2.cloudflarestorage.com']
-  await new Promise((done, fail) => {
-    const child = spawn('aws', args, { env, stdio: ['ignore', 'ignore', 'inherit'] })
+function upload(env, args) {
+  return new Promise((done, fail) => {
+    const child = spawn('aws', ['s3', ...args, '--only-show-errors', '--endpoint-url', endpoint],
+      { env, stdio: ['ignore', 'inherit', 'inherit'] })
     child.once('error', fail)
-    child.once('close', code => code === 0 ? done() : fail(Error('Multipart upload failed for ' + name)))
+    child.once('close', code => code === 0 ? done() : fail(Error('R2 upload failed (' + code + ').')))
   })
-}
-
-async function upload(name, type) {
-  const [file, size] = await plainFile(name)
-  if (size >= restUploadLimit) return uploadMultipart(file, name, type)
-  const url = endpoint + encodeURIComponent('unreal/' + name)
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const response = await fetch(url, {
-      method: 'PUT',
-      headers: { authorization: 'Bearer ' + token, 'content-type': type, 'content-length': String(size) },
-      body: createReadStream(file), duplex: 'half',
-    }).catch(() => null)
-    if (response?.ok) {
-      const result = await response.json()
-      if (result.success) return
-    }
-    await response?.body?.cancel().catch(() => {})
-    if (response && response.status < 500 && response.status !== 429) {
-      throw Error('R2 rejected ' + name + ' with HTTP ' + response.status)
-    }
-    await setTimeout(1000 * (attempt + 1))
-  }
-  throw Error('Could not upload ' + name)
 }
 
 const pictures = new Map()
@@ -109,15 +81,16 @@ for (const [name, hash] of pictures) {
   }
 }
 
-const files = [...manifest.chunks.map(chunk => [chunk.file, 'model/gltf-binary']),
-  ...[...pictures.keys()].map(name => [name, 'image/png'])]
-let next = 0, done = 0
-await Promise.all(Array.from({ length: 4 }, async () => {
-  while (next < files.length) {
-    await upload(...files[next++])
-    if (++done % 100 === 0) console.log(done + ' of ' + files.length + ' scene files uploaded.')
+const files = new Set([...manifest.chunks.map(chunk => chunk.file), ...pictures.keys()])
+for (const dir of ['chunks', 'pictures']) {
+  for (const name of await readdir(join(root, dir))) {
+    if (!files.has(dir + '/' + name)) throw Error('Unexpected file in scene export: ' + dir + '/' + name)
   }
-}))
+}
+const env = await s3Credentials()
+// Names include content hashes. Sync can reuse immutable objects from an interrupted upload.
+console.log('Syncing ' + files.size + ' verified scene files.')
+await upload(env, ['sync', root, remote, '--no-follow-symlinks', '--exclude', '*', '--include', 'chunks/*', '--include', 'pictures/*'])
 if (!(await readFile(join(root, manifestName))).equals(manifestBytes)) throw Error('Manifest changed during upload.')
-await upload(manifestName, 'application/json')
-console.log('Published ' + files.length + ' files and manifest ' + manifest.assetRevision + '.')
+await upload(env, ['cp', join(root, manifestName), remote + manifestName, '--content-type', 'application/json'])
+console.log('Published ' + files.size + ' files and manifest ' + manifest.assetRevision + '.')

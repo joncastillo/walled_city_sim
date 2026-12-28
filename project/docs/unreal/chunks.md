@@ -76,9 +76,10 @@ Older manifests use a separate cache per revision. Unreal still builds render an
 Export without a radius from the release revision. From `project/`, run
 `node tools/chunks/publish.mjs .local/chunks/unreal-original` with
 `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the environment.
-The command checks the exported files, then uploads the manifest after the chunks
-and pictures. Chunks at or above the Cloudflare REST upload limit use the AWS CLI
-for S3 multipart upload with an R2-enabled Cloudflare token. The website Worker serves that export at
+The command checks the exported files and uses the AWS CLI with an R2-enabled
+Cloudflare token to sync the chunks and pictures. S3 multipart uploads handle
+large chunks, and a retry reuses immutable files already uploaded. The manifest
+is uploaded last. The website Worker serves that export at
 `https://kowloon.joncastillo.dev/unreal-scene/`.
 
 The homepage links to GitHub release `unreal-preview`. Upload
