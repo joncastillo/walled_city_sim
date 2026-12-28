@@ -1,3 +1,4 @@
+import { brownLedge } from './brown-ledge'
 import ochre from './ochre-enamel.webp'
 import brown from './brown-enamel.webp'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -7,7 +8,8 @@ import { canvasMap } from '../../../../../../../materials/canvas-map'
 import { metal, soft } from '../../../../../../../components/household/fittings'
 
 export function cupShelf(g: T.Group, wall: number, base: number, cz: number, trim: string, bay: number) {
-  const map = bay ? wrappedEnamel(bay === 1 ? brown : ochre) : canvasMap(256, 256, c => {
+  if (bay === 1) return brownLedge(g, wall, base, cz, wrappedEnamel(brown))
+  const map = bay ? wrappedEnamel(ochre) : canvasMap(256, 256, c => {
     const r = random(281 + bay)
     c.fillStyle = trim
     c.fillRect(0, 0, 256, 256)
