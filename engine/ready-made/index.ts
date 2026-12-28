@@ -168,7 +168,7 @@ export async function readyWorld(tier: Tier = 'low') {
     }
   })
   for (const [i, one] of alive.entries()) if (!one.always) areas.push({ id: 'alive-' + i, name: one.name, alive: one, mb: one.mb,
-    near: inCompany - beside, spare: true,
+    near: inCompany - beside, spare: true, procedural: true,
     away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
   // On desktop, cover nearby gaps without drawing boxes across the skyline. The debug flag shows the full range.
   const rough = wantsBoxes && roughFile ? plainBlocks(roughFile, pieces, simple) : null

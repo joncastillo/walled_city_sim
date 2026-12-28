@@ -17,6 +17,8 @@ export type Area = {
   near: number
   // Only something to look at. She can walk there without it, so it is left out where there is no room for it.
   spare?: true
+  // Built by code on the main thread. Keep nearby characters through swaps when possible.
+  procedural?: true
   // Whether all of it is behind her. It then comes later and goes sooner than what is in front.
   behind?(at: Spot): boolean
   // How many metres farther it counts because it looks small from there. What fills her view comes first.
@@ -101,6 +103,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   let busy: A | undefined, work = Promise.resolve(), rested = -1, told = -Infinity, swapped = -Infinity, lookAgain = -Infinity
   let last = -Infinity, pace = 0, nextPoll = -Infinity
   const staysNear = (distance: number) => retainWithin > 0 && distance <= retainWithin
+  const expensive = (one: A, at: Spot) => retainWithin > 0 && one.procedural && awayFrom(one, at) < one.near
   const returningTo = (area: A, at: Spot) => unloaded.has(area) && staysNear(awayFrom(area, at))
   const nearest = (areas: A[], at: Spot, preferView = false) => {
     const far = new Map(areas.map(area => {
@@ -116,6 +119,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   // only to look at also makes way for what she will see clearly sooner, so the place she is in comes before the next one.
   // It has to be clearly sooner, or two would keep taking each other's place.
   function makeRoom(area: A, at: Spot, time = swapped + between + 1) {
+    if (left >= area.mb) return true
     const { mb } = area, soon = until(area, at), limit = soon + clearly, gone: A[] = []
     const wait = between * Math.min(1, least + mb) / (soon < inSight ? 3 : 1)
     const visible = (one: A) => one.bounds && at.sees?.(one.bounds)
@@ -123,7 +127,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     const optional = retainWithin > 0 && area.spare && !area.essential?.(at)
     const outside = new Set<A>()
     const far = nearest(standing.filter(one => {
-      if (one.essential?.(at) || heldForEntry(one)) return false
+      if (one.essential?.(at) || heldForEntry(one) || expensive(one, at)) return false
       const distance = awayFrom(one, at)
       // Keep recently seen details through a short detour, even when another decoration is closer.
       if (optional && distance <= retainWithin + 1 && time - (seenAt.get(one) ?? -Infinity) < recentlySeen) return false
@@ -156,7 +160,8 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   function release(at: Spot) {
     const candidates = nearest(standing.filter(one => !one.essential?.(at) && !heldForEntry(one) &&
       (awayFrom(one, at) > one.near + (one.spare ? 1 : 5) || one.spare)), at).reverse()
-    const last = candidates.find(one => !staysNear(awayFrom(one, at))) ?? candidates[0]
+    const first = candidates.filter(one => !expensive(one, at))
+    const last = first.find(one => !staysNear(awayFrom(one, at))) ?? first[0] ?? candidates[0]
     if (last) letGoOf(last)
   }
   function start(area: A) {

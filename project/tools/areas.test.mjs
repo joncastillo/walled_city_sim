@@ -355,3 +355,30 @@ test('a newly loaded doorway stays until the player steps through, even when the
   ahead.update(to, 200)
   assert.deepEqual(drops, ['floor'])
 })
+
+test('nearby people stay through optional swaps but leave when out of range', async () => {
+  const person = { ...strip('person', 0, 0, 3, 7), spare: true, procedural: true }
+  const sign = { ...strip('sign', 5, 10, 3, 60), spare: true }
+  const edits = []
+  const ahead = areasAhead({ now: [person], later: [sign], room: 3, left: 0, retainWithin: 5,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail })
+  ahead.update({ x: 5, z: 0 }, 0)
+  assert.deepEqual(edits, [])
+  ahead.update({ x: 9, z: 0 }, 1000)
+  await new Promise(setImmediate)
+  assert.deepEqual(edits, ['-person', '+sign'])
+})
+
+test('a budget cut keeps a nearby procedural character until no scenery can make room', () => {
+  const person = { ...strip('person', 6, 7, 3, 7), spare: true, procedural: true }
+  const sign = { ...strip('sign', 0, 1, 3, 60), spare: true }
+  const drops = []
+  const ahead = areasAhead({ now: [person, sign], later: [], room: 6, left: 0, retainWithin: 5,
+    build: assert.fail, drop: area => drops.push(area.id), failed: assert.fail })
+  ahead.resize(3)
+  ahead.update({ x: 0, z: 0 }, 0)
+  assert.deepEqual(drops, ['sign'])
+  ahead.resize(0)
+  ahead.update({ x: 0, z: 0 }, 1000)
+  assert.deepEqual(drops, ['sign', 'person'])
+})
