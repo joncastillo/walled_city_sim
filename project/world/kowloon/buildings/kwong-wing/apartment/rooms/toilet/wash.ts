@@ -3,6 +3,7 @@ import { showerPipe } from './shower-pipe'
 import { platedBell, sprayPlate } from './spray-plate'
 export { washPail } from './pail-finish'
 import { basinTap } from './basin-tap'
+import { basinSupports } from './basin-supports'
 import { washBowl } from './wash-bowl'
 import { makerMark, outletGlaze, tankGlaze, lidGlaze } from './tank-glaze'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -71,24 +72,18 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
   washStand(g, wall, y, z, bay)
   const x = wall - .14, steel = metal('#796e5b')
   washBowl(g, x, y + .82, z, bay)
-  // Keep both stays clear of the outlet. A short shoe meets the
-  // underside at the 66 mm radius of the basin's flat foot.
-  for (const dz of [-.055, .055]) {
+  if (bay === 0) basinSupports(g, wall, y, z)
+  else for (const dz of [-.055, .055]) {
     const at = z + dz
     rod(g, [wall - .008, y + .54, at], [x, y + .692, at], .009, steel)
     soft(g, 'Basin support shoe', [x, y + .696, at], [.056, .014, .022], .004, steel)
     for (const dy of [-.02, .02])
       rod(g, [wall - .009, y + .54 + dy, at], [wall - .014, y + .54 + dy, at], .005, steel, 6)
+    rod(g, [wall, y + .54, at], [wall - .009, y + .54, at], .029, steel, 14)
   }
   bend(g, 'Washbasin waste', [
     [x, y + (bay === 0 ? .671 : .701), z], [x, y + .54, z], [x + .05, y + .51, z], [wall, y + .52, z],
   ], .015, steel)
-  // A fastening plate at each diagonal stay prevents a bare rod end
-  // from disappearing into the skim.
-  for (const side of [-1, 1]) {
-    const at = z + .055 * side
-    rod(g, [wall, y + .54, at], [wall - .009, y + .54, at], .029, steel, 14)
-  }
   basinTap(g, wall, y + 1.02, z, bay)
   if (bay !== 0) rod(g, [x, y + .671, z], [x, y + .705, z], .024, steel, 12)
   rod(g, [wall, y + .52, z], [wall - .013, y + .52, z], .032, steel, 16)
