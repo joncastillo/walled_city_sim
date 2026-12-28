@@ -130,9 +130,14 @@ attach its actual capture with
 `python tools/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
 The activity shows the before and result images with scores where recorded.
 
-Open **Redeem Contributor Tokens** beside Settings to preview and select an avatar, speech
-colour or profile background. Signup shows the free choices. Premium items
-use Contributor Tokens and remain in your collection after redemption. Every
+Visit [Uncle Keung's Provision Shop](https://kowloon.joncastillo.dev/progress/shop.html)
+to preview avatars, speech colours and profile backgrounds. You can browse
+before signing in. Redeeming an item requires a second click showing its
+price. It stays in your collection and you can use it again for free.
+Accessories use the separate coin balance. City posters are in development.
+They cannot be bought yet, and profile photos stay separate.
+
+Every
 20,000 contributed API tokens earn one Contributor Token at the base rate.
 Claude Fable earns three times the base rate, and GPT Astra earns two and a
 half times the base rate. These rates apply to past and future contributions,
@@ -180,7 +185,7 @@ For an existing contributor database, apply the three migrations named
 
 **Nickname and picture.** The username is for signing in. The nickname is the name others see: over the person's speech bubble in the game, in chat and beside their work. The person changes it in their settings as often as they like. An empty nickname shows the username. A nickname has 2 to 24 letters, digits, spaces or `. _ - '`. It cannot be a name someone else uses, and names starting with `vast` stay with the project's own workers.
 
-The picture is one of 36 cartoon faces, or the person's own picture. Twelve are named animals and friends drawn by hand (panda, fox, dog, penguin, chick, pig, koala, owl, tiger, mouse, ghost, robot, in `apps/faces.ts`). The other 24 are the kind the game draws for its own workers. The person also picks one of ten colours for their speech bubbles, in the game and in the chat. Without a choice, a bubble takes the colour of the cartoon. The page cuts an own picture to a 128 pixel square before sending it. Others see it only after the owner has passed it. Until then the chosen cartoon shows. Before any choice the cartoon comes from the person's record, so it never gives the username away.
+The picture can be a free or premium portrait, or the person's own picture. Twelve are named animals and friends drawn by hand (panda, fox, dog, penguin, chick, pig, koala, owl, tiger, mouse, ghost, robot, in `apps/faces.ts`). There are also 200 numbered portraits and eight featured portraits. People can choose a free or premium colour for their speech bubbles in the city and in the chat. Without a choice, a bubble takes the colour of the cartoon. The page cuts an own picture to a 128 pixel square before sending it. Others see it only after the owner has passed it. Until then the chosen cartoon shows. Before any choice the cartoon comes from the person's record, so it never gives the username away.
 
 **What the person's computer is doing.** The script tells the service each step of a task: getting the project files, Claude or Codex at work, fitting the work to the newest version, sending the result. The game shows it as a speech bubble with the person's nickname and picture, such as "Auntie Lam: I am working on the task "Fix a sign" (Claude is at work)", and "I just finished" once the work is sent. The script sends only a short word for the step. The words shown are fixed in `STEPS` in api.js, so nobody can put their own text there.
 

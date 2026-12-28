@@ -2,8 +2,8 @@
 // See docs/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
-import { portrait, square, stored } from './portrait.js'
-import { drawShop, profilePortrait } from './avatar-shop.js'
+import { stored } from './portrait.js'
+import { profilePortrait } from './avatar-shop.js'
 import { dashboard, zoom } from './dashboard.js'
 import { showHeaderAccount } from './site-header.js'
 import { crossfade } from './view-transition.js'
@@ -130,7 +130,7 @@ function workDetail(item) {
   return body
 }
 
-let profile, freeOnly = false, workLoaded = false, workOffset = 0, workReading = false, statsReading = false, statsReady = false
+let profile, workLoaded = false, workOffset = 0, workReading = false, statsReading = false, statsReady = false
 
 function filterWork() {
   const words = $('work-filter').value.trim().toLowerCase().match(/\S+/g) || []
@@ -176,10 +176,7 @@ function draw(data) {
   identity.append(name, session)
   $('who').replaceChildren(profilePortrait(data), identity)
 
-  // Settings: the nickname, a cartoon to choose, or the person's own picture.
   if (document.activeElement !== $('nick')) $('nick').value = data.nick
-  $('own-state').replaceChildren(...(data.avatar_new ? [portrait(data.avatar_new, 44), 'Sent. Others see it once the owner has checked it.']
-    : stored(data.pic) ? [portrait(data.pic, 44), 'Your own picture is in use. Pick a cartoon to change back.'] : []))
 }
 
 function drawStats(data) {
@@ -222,29 +219,21 @@ async function loadStats() {
 $('computer-details').ontoggle = () => { if ($('computer-details').open) loadStats() }
 
 let started = false
-function openShop(starter) {
-  if (!profile) return
-  freeOnly = starter
-  $('shop-status').textContent = ''
-  drawShop(profile, freeOnly, saveLook)
-  if (!$('avatar-shop').open) $('avatar-shop').showModal()
-}
-
+// Old bookmarks still open the shop, including when signed out.
 function openAvatarLink() {
-  if (!profile || location.hash !== '#avatars') return false
-  const selected = $('tabs').querySelector('[aria-selected="true"]')?.dataset.show
-  history.replaceState(null, '', location.pathname + location.search + (selected ? '#' + selected : ''))
-  openShop(false)
+  if (location.hash !== '#avatars') return false
+  location.replace('/progress/shop.html')
   return true
 }
 
-async function saveLook(data) {
-  await load()
-  if ($('avatar-shop').open) drawShop({ ...profile, ...data }, freeOnly, saveLook)
-  $('shop-status').textContent = 'Look saved.'
+// Google returns to this page. Only a sign-in begun in the shop returns there.
+function returningToShop() {
+  try {
+    const began = Number(sessionStorage.getItem('shop-google'))
+    sessionStorage.removeItem('shop-google')
+    return Date.now() - began < 15 * 60 * 1000 && !location.hash
+  } catch { return false }
 }
-
-$('close-shop').onclick = () => $('avatar-shop').close()
 
 async function load(newAccount = false) {
   let data = null
@@ -259,8 +248,16 @@ async function load(newAccount = false) {
   }
   $('signin').hidden = $('intro').hidden = Boolean(data)
   $('mine').hidden = !data
-  if (data) { draw(data); if (newAccount === true) openShop(!data.earned_tokens?.welcome) }
-  else { profile = null; showHeaderAccount(null) }
+  if (data && returningToShop()) {
+    location.replace('/progress/shop.html' + (newAccount === true ? '#welcome' : ''))
+    return
+  }
+  if (data) {
+    draw(data)
+    if (newAccount === true && data.earned_tokens?.welcome) {
+      say('Welcome! You have ' + data.earned_tokens.welcome + " Contributor Tokens to spend at Uncle Keung's Provision Shop.")
+    }
+  } else { profile = null; showHeaderAccount(null) }
   // The dashboard starts once, the first time the person is known to be signed in.
   if (data && !started) { started = true; dashboard(say) }
   // A link that ends in #settings opens the card once.
@@ -268,13 +265,12 @@ async function load(newAccount = false) {
     history.replaceState(null, '', location.pathname)
     $('settings').showModal()
   }
-  else if (data && !openAvatarLink()) tabs()
+  else if (data) tabs()
   else if (!data && !afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
 }
 
 $('open-settings').onclick = () => { say(''); $('settings').showModal() }
 $('log-out').onclick = () => signOut().then(load, error => say(error.message))
-$('open-earnings-shop').onclick = () => openShop(false)
 $('close-settings').onclick = () => $('settings').close()
 $('profile').onsubmit = async event => {
   event.preventDefault()
@@ -283,18 +279,6 @@ $('profile').onsubmit = async event => {
     say(saved.nick ? 'Saved. Others now see you as ' + saved.nick + '.' : 'Saved. Others now see your username.')
     load()
   } catch (error) { say(error.message) }
-}
-$('own-picture').onchange = async event => {
-  const [chosen] = event.target.files
-  if (!chosen) return
-  try {
-    const form = new FormData()
-    form.append('image', await square(chosen), 'picture')
-    await call('avatar', { method: 'POST', body: form })
-    $('shop-status').textContent = 'Picture sent. Others see it once the owner has checked it.'
-    await load()
-  } catch (error) { say(error.message || 'That file could not be read as a picture.') }
-  event.target.value = ''
 }
 // The steps differ by computer. Windows has a starter to double-click: it fetches the newest helper and asks for the
 // key, so the page shows the key alone and nobody types a command. A Mac or Linux takes one line in Terminal that
@@ -344,6 +328,7 @@ function tabs() {
 }
 $('helper').addEventListener('helper-mode', () => showTasks($('tabs').querySelector('[aria-selected="true"]')?.dataset.show))
 addEventListener('hashchange', () => { if (!openAvatarLink()) crossfade(tabs) })
-tabs()
-
-load()
+if (!openAvatarLink()) {
+  tabs()
+  load()
+}
