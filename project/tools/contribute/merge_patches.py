@@ -38,7 +38,8 @@ RECORD = ROOT / '.local' / 'fable-fleet' / 'contrib.json'
 REVIEW = RECORD.with_name('review.json')      # the owner's verdicts from the review page
 # A patch may change the game and its notes. Never the tools this PC runs, the build, or the project's settings.
 OPEN = ('world/', 'components/', 'materials/', 'engine/', 'apps/', 'public/', 'docs/')
-CLOSED = ('world/kowloon/buildings/kwong-wing/', 'docs/research/photos/')
+CLOSED = ('docs/research/photos/',)
+KWONG_WING = 'world/kowloon/buildings/kwong-wing/'
 FABLE_ZONE = 'world/kowloon/ground/tung-tau-tsuen/fable-zone/'
 OWN_MACHINE = re.compile(r'vast-\d+-[a-z]{0,3}$')      # the service gives the owner's rented machines these names
 LEFT_ROUNDS = 3      # a patch that did not fit this many rounds is dropped
@@ -62,15 +63,35 @@ def untouched():
         sys.exit('Stopped: files here changed and are not committed. Commit them, then merge again.\n' + changed[:600])
 
 
-def refusal(row, patch):
+def reviewed_astra(row, picked):
+    """A Kwong Wing patch needs explicit review and a Building 2 task from the board."""
+    return (picked is not None and row['id'] in picked
+            and (row.get('source') or '').startswith('board:')
+            and (row.get('title') or '').endswith(' (Building 2)')
+            and re.fullmatch(r'gpt-\d+(?:\.\d+)*-astra', row.get('model') or '') is not None)
+
+
+def reopen_kwong_wing(row, item, picked):
+    """Retry a reviewed Astra patch dropped solely by the former blanket rule."""
+    why = item.get('why') or ''
+    return (item.get('state') == 'dropped' and reviewed_astra(row, picked)
+            and why.startswith(('it changes project/' + KWONG_WING, 'it changes ' + KWONG_WING))
+            and why.endswith(', which contributors may not change'))
+
+
+def refusal(row, patch, picked=None):
     """Why this patch may not be merged, or nothing. It reads the list of files the patch changes."""
     code, listed = git('apply', '--numstat', '-', data=patch)
     files = [line.split('\t')[-1] for line in listed.splitlines() if '\t' in line]
     if code or not files:
         return 'it is not a patch Git can read'
+    astra = reviewed_astra(row, picked)
+    if astra and re.search(rb'^(?:rename|copy) (?:from|to) ', patch, re.MULTILINE):
+        return 'it changes file paths in a Kwong Wing patch'
     for name in files:
         relative = name.removeprefix('project/')
-        if not relative.startswith(OPEN) or relative.startswith(CLOSED):
+        if (not relative.startswith(OPEN) or relative.startswith(CLOSED)
+                or relative.startswith(KWONG_WING) != astra):
             return 'it changes ' + name + ', which contributors may not change'
         if relative.startswith(FABLE_ZONE) and 'fable' not in (row.get('model') or ''):
             return 'it changes the Fable zone and was not made by Claude Fable'
@@ -182,7 +203,10 @@ def merge(everyone):
     if baseline:
         sys.exit('The clean checkout fails its checks before any patches: ' + ', '.join(baseline))
     start = git('rev-parse', 'HEAD')[1]
-    state = lambda row: record.get(row['id'], {}).get('state')
+    picked = owner_accepted()
+    def state(row):
+        item = record.get(row['id'], {})
+        return None if reopen_kwong_wing(row, item, picked) else item.get('state')
     # bad: the checks of the whole game failed with this patch alone in. It is never tried again.
     waiting = [row for row in owner.call('GET', 'unmerged') if state(row) not in ('merged', 'accepted', 'bad', 'dropped')]
     # A few patches a round (--most N, else one): the seam check and the build look at the whole game, so a fault they
@@ -194,10 +218,9 @@ def merge(everyone):
     # the first of them to go in can fit.
     own = lambda row: next((int(n) for n in reversed(re.findall(r'score\D{0,12}(\d{1,3})\b', row.get('text') or '', re.I)) if int(n) <= 100), 0)
     turn = lambda row: ('(Shops and alley)' not in (row.get('title') or ''), ('refused', None, 'left').index(state(row)) if state(row) in ('refused', None, 'left') else 1, -own(row), row.get('at') or '')
-    picked = owner_accepted()
     chosen = [row for row in sorted(waiting, key=turn) if (everyone or OWN_MACHINE.match(row['name'])) and (picked is None or row['id'] in picked)]
     patches = {row['id']: owner.call('GET', 'file/' + row['patch'], raw=True) for row in chosen}
-    left = {row['id']: refusal(row, patches[row['id']]) for row in chosen}
+    left = {row['id']: refusal(row, patches[row['id']], picked) for row in chosen}
     commits = {}      # contribution -> the commit it became here
 
     def place(rows):
@@ -229,7 +252,8 @@ def merge(everyone):
         text = row.get('text') or ''
         number = lambda word: next((int(n) for n in reversed(re.findall(word + r'\D{0,12}(\d{1,3})\b', text, re.I)) if int(n) <= 100), None)
         # title, own (the helper's score after its work) and checked (its score of the try before) feed refine_queue.py.
-        rounds = record.get(key, {}).get('rounds', 0) + (key not in commits)
+        previous = record.get(key, {})
+        rounds = (0 if reopen_kwong_wing(row, previous, picked) else previous.get('rounds', 0)) + (key not in commits)
         hopeless = key not in commits and (rounds >= LEFT_ROUNDS or left[key].startswith(NEVER))
         record[key] = {'name': row['name'], 'task': row.get('task'), 'tokens': row.get('tokens'), 'at': row.get('at'), 'model': row.get('model'),
                        'title': row.get('title') or '', 'own': number('score'), 'checked': number('checked'), 'words': ' '.join(text.split())[:300],
@@ -347,7 +371,7 @@ def listing():
     picked = owner_accepted()
     for row in sorted(owner.call('GET', 'unmerged'), key=lambda row: row.get('at') or ''):
         item = record.get(row['id'], {})
-        if item.get('state') not in ('accepted', 'bad', 'dropped') and (picked is None or row['id'] in picked):
+        if (item.get('state') not in ('accepted', 'bad', 'dropped') or reopen_kwong_wing(row, item, picked)) and (picked is None or row['id'] in picked):
             print('%s  %-22s %-18s %9s tokens  %s' % (row['id'][:8], row['name'][:22], (row.get('model') or '')[:18], format(row.get('tokens') or 0, ','), item.get('why') or item.get('state') or 'waits'))
 
 

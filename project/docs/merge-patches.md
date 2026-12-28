@@ -155,3 +155,7 @@ Each rental stores its own Codex login. It uses the ChatGPT account you approved
 No OpenAI API key is needed. Automatic replacement is off for Astra because a new rental needs
 another sign-in. The idle timer still applies. Destroying a reachable rental wipes its local login.
 That cleanup does not revoke the ChatGPT session on OpenAI's side.
+
+Kwong Wing patches from Astra's Building 2 board tasks go through **Merge accepted** after you
+review them. The patch must stay inside the Kwong Wing folder. Reviewed patches that the previous
+blanket rule blocked are eligible on the next merge.
