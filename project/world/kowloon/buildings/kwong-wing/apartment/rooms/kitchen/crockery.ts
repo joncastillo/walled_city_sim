@@ -1,3 +1,4 @@
+import { plumRack } from './plum-ware'
 import * as T from 'three'
 import { random, rod } from '../../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
@@ -83,6 +84,7 @@ export function riceBowls(g: T.Group, x: number, y: number, z: number, count: nu
 }
 
 export function plateRack(g: T.Group, x: number, y: number, z: number, bay: number) {
+  if (bay === 2) return plumRack(g, x, y, z)
   // Rails sit on the drainboard ribs. The rolled lip rests on both rails.
   const chrome = metal('#797668'), height = y + .02
   for (const dx of [-.036, .036])
@@ -90,12 +92,12 @@ export function plateRack(g: T.Group, x: number, y: number, z: number, bay: numb
   const centre = height + Math.sqrt(.099 ** 2 - .036 ** 2)
   for (let i = 0; i <= 8; i++) {
     const at = z - .111 + i * .027
-    const high = i < [6, 4, 7][bay] ? .111 : .047
+    const high = i < [6, 4][bay] ? .111 : .047
     bend(g, 'Drying rack wire', [
       [x - .036, height, at], [x - .036, height + high - .012, at], [x - .03, height + high, at],
       [x + .03, height + high, at], [x + .036, height + high - .012, at], [x + .036, height, at],
     ], .003, chrome)
-    if (i >= [6, 4, 7][bay] || (bay === 2 && i === 3)) continue
+    if (i >= [6, 4][bay]) continue
     const dish = turned(g, 'Plum blossom plate', [x, centre, at + .003], [
       [0, 0], [.06, 0], [.093, .015], [.092, .019], [.059, .004], [0, .004],
     ], transfer(bay), 32)

@@ -1,3 +1,4 @@
+import { plumBowls } from './plum-ware'
 import { tiffin, vacuumFlask } from './pantry-stack'
 import { riceBowls } from './crockery'
 import * as T from 'three'
@@ -50,7 +51,7 @@ function crock(g: T.Group, x: number, y: number, z: number, style: number, heigh
   rod(g, [x, y + height, z], [x, y + height + .015, z], top + .004, style === 1 ? '#413729' : '#8e3622', 18)
 }
 
-export function pantry(g: T.Group, x: number, y: number, z: number, width: number, seed: number, wood: T.Material) {
+export function pantry(g: T.Group, x: number, y: number, z: number, width: number, seed: number, wood: T.Material, bay: number) {
   const r = random(seed)
   soft(g, 'Timber shelf', [x + width / 2, y + .0125, z + .12], [width, .025, .24], .004, wood)
   for (const dx of [.045, width - .045]) {
@@ -87,7 +88,8 @@ export function pantry(g: T.Group, x: number, y: number, z: number, width: numbe
       }
     } else {
       const count = 1 + Math.floor(r() * 3)
-      riceBowls(g, at, y + .025, mid, count, (i + seed) % 3)
+      const bowls = bay === 2 ? plumBowls : riceBowls
+      bowls(g, at, y + .025, mid, count, (i + seed) % 3)
     }
   }
 }

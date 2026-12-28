@@ -70,8 +70,8 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
         [0, 0], [.115, 0], [.13, .015], [.162, .14], [.17, .146], [.17, .156],
         [.16, .156], [.125, .023], [.11, .008], [0, .008],
       ], metal('#537561'))
-      pantry(g, x0, y + 1.55, north, x1 - x0, seed, wood)
-      pantry(g, x0, y + 1.92, north, x1 - x0 - .4, seed + 4, wood)
+      pantry(g, x0, y + 1.55, north, x1 - x0, seed, wood, bay)
+      pantry(g, x0, y + 1.92, north, x1 - x0 - .4, seed + 4, wood, bay)
     } else {
       rod(g, [x0 + 1.0, y, north + .25], [x0 + 1.0, y + .2, north + .25], .17, '#5b7a58', 16)
       shelf(x0, x1, north, 1, y + 1.55, seed)
