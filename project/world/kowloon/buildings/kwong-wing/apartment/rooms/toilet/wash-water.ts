@@ -1,3 +1,4 @@
+import { cupSides, waterRadius } from './water-dipper'
 import * as T from 'three'
 import ripples from './ripples.webp'
 import { tier } from '../../../../../../../../engine/quality'
@@ -59,15 +60,20 @@ function storedWater() {
 
 // Water meets the floating dipper at 21 mm up its sloping side. Leave the
 // inside of the dipper dry and keep a meniscus visible along the bucket.
-export function pailWater(g: T.Group, x: number, y: number, z: number) {
+export function pailWater(g: T.Group, x: number, y: number, z: number, bay: number) {
   const sides = tier === 'low' ? 10 : 28
   const water = new T.Shape()
   const cup = new T.Path()
-  const radius = .05 + .013 * .021 / .068
+  const radius = bay === 0 ? waterRadius + .00008 : .05 + .013 * .021 / .068
   for (let i = 0; i < sides; i++) {
     const angle = i * Math.PI * 2 / sides
     const dx = Math.sin(angle), dz = Math.cos(angle)
     water[i ? 'lineTo' : 'moveTo'](.141 * dx, -.141 * dz)
+  }
+  const count = bay === 0 ? cupSides : sides
+  for (let i = 0; i < count; i++) {
+    const angle = i * Math.PI * 2 / count
+    const dx = Math.sin(angle), dz = Math.cos(angle)
     cup[i ? 'lineTo' : 'moveTo'](.045 - radius * dx, .015 - radius * dz)
   }
   water.closePath()

@@ -1,3 +1,4 @@
+import { waterDipper } from './water-dipper'
 import { bend, metal, turned } from '../../../../../../../components/household/fittings'
 import { pailWater } from './wash-water'
 import * as T from 'three'
@@ -60,7 +61,7 @@ function pailUv(part: T.Mesh) {
   for (let i = 0; i < uv.count; i++) uv.setY(i, v[i % v.length])
 }
 
-export function washPail(g: T.Group, x: number, y: number, z: number) {
+export function washPail(g: T.Group, x: number, y: number, z: number, bay: number) {
   const pail = turned(g, 'Plastic pail', [x, y, z], [
     [0, .005], [.108, .005], [.112, 0], [.12, 0], [.121, .007],
     [.124, .011], [.149, .26], [.154, .261], [.154, .264], [.15, .265],
@@ -69,7 +70,7 @@ export function washPail(g: T.Group, x: number, y: number, z: number) {
     [.144, .273], [.117, .019], [.113, .015], [0, .015],
   ], pailFinish(), 56)
   pailUv(pail)
-  pailWater(g, x, y, z)
+  pailWater(g, x, y, z, bay)
   const wire = metal('#625e53').clone() as T.MeshPhongMaterial
   wire.specular.set('#d7d6c9')
   wire.shininess = 12
@@ -87,24 +88,13 @@ export function washPail(g: T.Group, x: number, y: number, z: number) {
     [x + .121, y + .145, z + .103], [x + .154, y + .198, z + .05],
     [x + .159, y + .243, z + .006],
   ], .0023, wire)
+  if (bay === 0) return waterDipper(g, x, y, z, gripOutline())
   const blue = dipperFinish()
   turned(g, 'Water dipper', [x + .045, y + .223, z - .015], [
     [0, 0], [.047, 0], [.0506, .003], [.0624, .065], [.064, .066], [.064, .069],
     [.062, .071], [.059, .071], [.057, .069], [.0565, .065], [.046, .009], [.042, .006], [0, .006],
   ], blue, 56)
-  // The moulded grip flares at the cup and around the hanging eye.
-  const outline = new T.Shape()
-  outline.moveTo(0, -.018)
-  outline.quadraticCurveTo(.036, -.009, .067, -.01)
-  outline.lineTo(.155, -.014)
-  outline.absarc(.155, 0, .014, -Math.PI / 2, Math.PI / 2, false)
-  outline.lineTo(.067, .01)
-  outline.quadraticCurveTo(.036, .009, 0, .018)
-  outline.closePath()
-  const eye = new T.Path()
-  eye.absarc(.155, 0, .006, 0, Math.PI * 2, true)
-  outline.holes.push(eye)
-  const grip = new T.ExtrudeGeometry(outline, {
+  const grip = new T.ExtrudeGeometry(gripOutline(), {
     depth: .005, bevelThickness: .001, bevelSize: .0016, bevelSegments: 3, curveSegments: 16,
   })
   const uv = grip.attributes.uv
@@ -119,6 +109,22 @@ export function washPail(g: T.Group, x: number, y: number, z: number) {
   handle.position.set(x - .002, y + .276, z + .017)
   handle.name = 'Dipper grip'
   g.add(handle)
+}
+
+function gripOutline() {
+  // The moulded grip flares at the cup and around the hanging eye.
+  const outline = new T.Shape()
+  outline.moveTo(0, -.018)
+  outline.quadraticCurveTo(.036, -.009, .067, -.01)
+  outline.lineTo(.155, -.014)
+  outline.absarc(.155, 0, .014, -Math.PI / 2, Math.PI / 2, false)
+  outline.lineTo(.067, .01)
+  outline.quadraticCurveTo(.036, .009, 0, .018)
+  outline.closePath()
+  const eye = new T.Path()
+  eye.absarc(.155, 0, .006, 0, Math.PI * 2, true)
+  outline.holes.push(eye)
+  return outline
 }
 
 let dipper: T.Material
