@@ -7,17 +7,17 @@ export function hairMaterial() {
   const width = 768, height = 256, rand = random(702019)
   const pixels = new Uint8Array(width * height * 4)
   const fibre = Array.from({ length: width }, () => rand() ** 2)
-  const root = fibre.map(() => rand() ** 1.25 * 6)
+  const root = fibre.map(() => rand() ** 1.25 * 6.6)
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const t = y / height * Math.PI * 2
       const u = x + Math.sin(t + x * .01227) * 2 + .48 * Math.sin(t * 3 + x * .06136)
       const i = (Math.floor(u) + width) % width
       const v = T.MathUtils.lerp(fibre[i], fibre[(i + 1) % width], u - Math.floor(u))
-      const tone = 10 + 34 * v + 5 * Math.cos(u * .11 + t) + 3 * Math.sin(u * .245 + t)
-      const density = T.MathUtils.smoothstep(y, root[i] - 3, root[i] + 1)
-      const skin = 1 - T.MathUtils.smoothstep(y - root[i], -1, 6)
-      pixels.set([tone + 96 * skin, tone * .91 + 67 * skin, tone * .89 + 56 * skin, density * 255], (y * width + x) * 4)
+      const tone = 8 + 36 * v + 3.8 * Math.cos(u * .11 + t) + 2.8 * Math.sin(u * .245 + t)
+      const density = T.MathUtils.smoothstep(y, root[i] - 2, root[i] + 2)
+      const skin = 1 - T.MathUtils.smoothstep(y - root[i], 0, 6)
+      pixels.set([tone + 99 * skin, tone * .91 + 68 * skin, tone * .87 + 51 * skin, density * 255], (y * width + x) * 4)
     }
   }
   const map = new T.DataTexture(pixels, width, height)
@@ -29,9 +29,9 @@ export function hairMaterial() {
   map.anisotropy = 4
   map.needsUpdate = true
   return new T.MeshPhysicalMaterial({
-    map, vertexColors: true, roughness: .52, specularIntensity: .18, anisotropy: .48,
+    map, vertexColors: true, roughness: .49, specularIntensity: .245, anisotropy: .56,
     alphaTest: .35, alphaToCoverage: true,
-    bumpMap: map, bumpScale: .14, anisotropyRotation: Math.PI * .5, side: T.DoubleSide,
+    bumpMap: map, bumpScale: .17, anisotropyRotation: Math.PI * .5, side: T.DoubleSide,
   })
 }
 

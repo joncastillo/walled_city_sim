@@ -1,24 +1,26 @@
 import * as T from 'three'
-import { sway, worn, type Capsule, type Weather } from '../../../../engine/worn'
+import { sway, worn, type Capsule, type Weather, type Worn } from '../../../../engine/worn'
 import type { Bones } from '../people/skeleton'
 import type { Locks } from './locks'
 
-// Follow the tied locks with a short chain. Skinning keeps the cross-section
-// when the tail bends, and the renderer and shadow pass see the same motion.
-export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: number[][], material: T.Material, bag: boolean) {
+// The tied mass and the fine outer locks share the elastic and a single draw.
+// The outer ends lag the tie further on turns and settle at a different rate.
+export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: number[][],
+  material: T.Material, bag: boolean, outer: number) {
   const rest = new T.CatmullRomCurve3(path.map(p => new T.Vector3().fromArray(p).multiplyScalar(.001))).getSpacedPoints(9)
-  const last = rest.length - 1, geometry = batch.finish()
+  const n = rest.length, last = n - 1, geometry = batch.finish()
   const joints: number[] = [], weights: number[] = []
-  for (const t of batch.along) {
+  batch.along.forEach((t, vertex) => {
     const i = Math.min(last - 1, Math.floor(t * last)), mix = t * last - i
-    joints.push(i, i + 1, 0, 0)
-    weights.push(1 - mix, mix, 0, 0)
-  }
+    const loose = vertex >= outer ? .63 * T.MathUtils.smoothstep(t, .25, .93) : 0
+    joints.push(i, i + 1, n + i, n + i + 1)
+    weights.push((1 - mix) * (1 - loose), mix * (1 - loose), (1 - mix) * loose, mix * loose)
+  })
   geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4))
   geometry.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
   const mesh = new T.SkinnedMesh(geometry, material)
   mesh.name = 'ponytail'
-  const chain = rest.map((p, i) => {
+  const chain = rest.concat(rest).map((p, i) => {
     const joint = new T.Bone()
     joint.name = 'ponytail' + i
     joint.position.copy(p)
@@ -30,40 +32,51 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
   mesh.boundingSphere = new T.Sphere(rest[4].clone(), .38)
   root.add(mesh)
 
-  const links = chain.slice(1).flatMap((_, i) => [i, i + 1])
-  const reaches = chain.map((_, i) => i < 2 ? 0 : .16 * ((i - 1) / (last - 1)) ** 1.4)
+  // Limit the bend as well as the length. Otherwise adjacent links can
+  // alternate directions as a loose lock settles under gravity.
+  const links = rest.slice(1).flatMap((_, i) => i ? [i, i + 1, i - 1, i + 1] : [i, i + 1])
+  const reaches = rest.map((_, i) => i < 2 ? 0 : .16 * ((i - 1) / (last - 1)) ** 1.4)
   const body: Capsule[] = [bar(.096), bar(bag ? .144 : .107)]
-  const target = new Float32Array(chain.length * 3)
-  const air: Weather = { drag: .072, carried: .9, gravity: -6.8 }
+  const target = new Float32Array(n * 3)
+  const layers: Weather[] = [{ drag: .072, carried: .9, gravity: -6.8 }, { drag: .05, carried: .84, gravity: -5.6 }]
+  const pieces: Worn[] = []
   const inverse = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
   const tip = new T.Vector3()
   const step = 1 / 60
-  let piece: ReturnType<typeof worn> | undefined, elapsed = 0
+  let elapsed = 0
   return (time: number, dt: number, wind?: Weather['wind']) => {
     root.updateWorldMatrix(true, false)
-    for (let i = 0; i <= last; i++) v.copy(rest[i]).applyMatrix4(root.matrixWorld).toArray(target, i * 3)
-    if (!piece) piece = worn(target, reaches, links)
-    air.wind = wind
-    air.time = time
+    for (let i = 0; i < n; i++) v.copy(rest[i]).applyMatrix4(root.matrixWorld).toArray(target, i * 3)
     set(body[0], a.set(0, 1.2, .042).applyMatrix4(root.matrixWorld), b.set(0, 1.234, .042).applyMatrix4(root.matrixWorld))
     set(body[1], bones.neck.getWorldPosition(a), bones.torso.getWorldPosition(b))
+    for (let i = 0; i < layers.length; i++) {
+      pieces[i] ??= worn(target, reaches, links)
+      layers[i].wind = wind
+      layers[i].time = time
+    }
     // Fixed steps give the same drag on a phone as on a high refresh rate display.
     elapsed += Math.min(dt, .1)
     while (elapsed + 1e-8 >= step) {
-      for (let k = 0; k < target.length; k++) piece.home[k] += (target[k] - piece.home[k]) * step / elapsed
-      sway(piece, step, body, air)
+      for (let i = 0; i < pieces.length; i++) {
+        const piece = pieces[i]
+        for (let k = 0; k < target.length; k++) piece.home[k] += (target[k] - piece.home[k]) * step / elapsed
+        sway(piece, step, body, layers[i])
+      }
       elapsed -= step
     }
     inverse.setFromMatrix4(root.matrixWorld).invert()
-    for (let i = 0; i <= last; i++) {
-      v.fromArray(piece.at, i * 3).sub(a.fromArray(piece.home, i * 3)).applyMatrix3(inverse)
-      chain[i].position.copy(rest[i]).add(v)
-    }
-    for (let i = 0; i <= last; i++) {
-      const lo = Math.max(0, i - 1), hi = Math.min(last, i + 1)
-      a.subVectors(rest[hi], rest[lo]).normalize()
-      b.subVectors(chain[hi].position, chain[lo].position).normalize()
-      chain[i].quaternion.setFromUnitVectors(a, b)
+    for (let layer = 0; layer < pieces.length; layer++) {
+      const piece = pieces[layer], start = layer * n
+      for (let i = 0; i < n; i++) {
+        v.fromArray(piece.at, i * 3).sub(a.fromArray(piece.home, i * 3)).applyMatrix3(inverse)
+        chain[start + i].position.copy(rest[i]).add(v)
+      }
+      for (let i = 0; i < n; i++) {
+        const lo = Math.max(0, i - 1), hi = Math.min(last, i + 1)
+        a.subVectors(rest[hi], rest[lo]).normalize()
+        b.subVectors(chain[start + hi].position, chain[start + lo].position).normalize()
+        chain[start + i].quaternion.setFromUnitVectors(a, b)
+      }
     }
     return tip.subVectors(chain[last].position, rest[last])
   }
