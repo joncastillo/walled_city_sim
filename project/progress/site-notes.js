@@ -16,5 +16,5 @@ export const NOTES = [
   { id: 'priority', title: 'Current priority',
     words: "Our priority is to bring the city closer to real life. For now, we're focusing on a short stretch of Kwong Ming Street " +
       'around Kwong Wing. We compare details like worn shop signs and the light in the alleys with historical photographs. ' +
-      "We've also added a few fictional shops to show what daily life might have looked like." },
+      "A few fictional shops give a sense of daily life. As we expand, we'll move them to follow the street layout shown on historical maps." },
 ]
