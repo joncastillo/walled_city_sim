@@ -12,7 +12,8 @@ const pictures = import.meta.glob('../faces/*.webp', { eager: true, query: '?url
 const points = import.meta.glob('../faces/*.bin', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 // Metres. Further off a face is a few pixels, and the cast's own will do.
 const NEAR = 6
-const loading = new Map<string, Promise<readonly [T.Texture, Float32Array, T.Texture | null]>>()
+type Detail = readonly [map: T.Texture, points: Float32Array, normal: T.Texture | null, shade: Uint8Array | null]
+const loading = new Map<string, Promise<Detail>>()
 
 // The person's own creases and pores as surface relief, where one has been made.
 async function relief(id: string) {
@@ -24,9 +25,26 @@ async function relief(id: string) {
   return map
 }
 
+// Blocked light at each vertex in the bind pose. The same vertices move
+// with the eyelids and jaw. Preserve some red light under shallow skin.
+function shade(material: T.MeshPhysicalMaterial, geometry: T.BufferGeometry, map: Uint8Array) {
+  if (geometry.attributes.position.count !== map.length) return
+  const colour = new Uint8Array(map.length * 3)
+  for (let i = 0; i < map.length; i++) {
+    const depth = Math.min(192, map[i])
+    colour[i * 3] = 255 - depth * .68
+    colour[i * 3 + 1] = 255 - depth * .82
+    colour[i * 3 + 2] = 255 - depth * .86
+  }
+  geometry.setAttribute('color', new T.BufferAttribute(colour, 3, true))
+  material.vertexColors = true
+  material.needsUpdate = true
+}
+
 function load(id: string) {
   let found = loading.get(id)
   if (!found) {
+    const mask = points[`../faces/shade-${id}.bin`]
     found = Promise.all([
       new T.TextureLoader().loadAsync(pictures[`../faces/face-${id}.webp`]).then(map => {
         const child = childProfile(id)
@@ -45,6 +63,7 @@ function load(id: string) {
       }),
       fetch(points[`../faces/face-${id}.bin`]).then(answer => answer.arrayBuffer()).then(data => new Float32Array(data)),
       relief(id),
+      mask ? fetch(mask).then(r => r.arrayBuffer()).then(b => new Uint8Array(b)).catch(() => null) : null,
     ])
     loading.set(id, found)
   }
@@ -52,7 +71,7 @@ function load(id: string) {
 }
 
 // The player is visible on the first frame. Keep her portrait at the same size on phones.
-let mei: Awaited<ReturnType<typeof load>> | undefined
+let mei: Detail | undefined
 export async function prepareMei() {
   mei = await load('mei')
 }
@@ -100,8 +119,9 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     void load(id).then(apply)
   }
 
-  function apply([map, moved, bumps]: Awaited<ReturnType<typeof load>>) {
+  function apply([map, moved, bumps, mask]: Detail) {
     const blink = parts.Head.morphTargetDictionary?.blink
+    const look = parts.Head.material as T.MeshPhysicalMaterial
     const meshes = [parts.Head, parts.Eyes, parts.Mouth]
     // A lighter copy of the cast has other points: it takes the picture and keeps its own shape.
     if (meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count * 3, 0) === moved.length) {
@@ -113,10 +133,11 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
         geometry.setAttribute('position', new T.BufferAttribute(points, 3))
         if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
         if (child?.portrait) fitSurface(mesh, geometry, child.portrait)
+        if (child?.portrait && mask && mesh === parts.Head) shade(look, geometry, mask)
         mesh.geometry = geometry
       }
     }
-    const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
+    const geometry = parts.Head.geometry
     // Each fitted portrait includes the skin and lash line of the closed lid.
     const shown = !child?.portrait && blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
     // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
