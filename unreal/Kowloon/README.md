@@ -14,7 +14,7 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
    `node tools/chunks/host.mjs http://127.0.0.1:5396` and wait for `ready`.
    Then run `node tools/chunks/export.mjs --out=.local/chunks/unreal-original`.
 4. Start the chunk server with `node tools/chunks/serve.mjs --out=.local/chunks/unreal-original`.
-5. Run `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
+5. Run `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080 -ChunkServer=http://127.0.0.1:5392/`.
 
 The full export uses the original textures and static geometry, including the street,
 upper floors and rooftops. Unreal uses the original baked diffuse lighting on

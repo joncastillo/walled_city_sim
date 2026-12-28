@@ -4,7 +4,10 @@
   "workers_dev": false,
   "main": "tools/site-worker.js",
   "assets": { "directory": "./.local/site-dist", "binding": "ASSETS", "run_worker_first": true },
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "kowloon-contributions" }],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "kowloon-contributions" },
+    { "binding": "UNREAL_SCENE", "bucket_name": "kowloon-scene-assets" }
+  ],
   "services": [{ "binding": "GAME", "service": "joncastillo-kowloon" }],
   "d1_databases": [
     { "binding": "DB", "database_name": "kowloon-contributors", "database_id": "c8ae6b23-f115-4fde-b4bd-15588f9e52e9" },
@@ -16,6 +19,7 @@
     { "pattern": "kowloon.joncastillo.dev/progress", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/progress/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/site-assets/*", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/unreal-scene/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/me", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/buy", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/profile", "zone_name": "joncastillo.dev" },
