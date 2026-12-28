@@ -12,6 +12,7 @@ import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers, tier } from '../../engine/quality'
+import { firstSteps } from '../../engine/ready-made/route-coverage'
 import { reachable } from '../../engine/ready-made/spots'
 import { neverMoves, readyWorld, type ReadyArea } from '../../engine/ready-made'
 import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
@@ -187,6 +188,7 @@ export async function explore(
   let structureAt: Spot = startView, jumpTarget: Spot | undefined
   const startPitch = 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined
   const faceY = -Math.sin(startPitch ?? 0)
+  if (entry === 'preload' && Math.abs(faceY) < .55) ready?.firstViews(firstSteps(startView, openAt, walkingHeight))
   // A starting view aimed at the roofs gets some upper floors before play. Keep most of the budget for the street.
   const upwardView = { ...startView, faceY }
   const upper = ready && desktopReady && faceY > .55 ? planAreas(ready.areas.filter(area => 'box' in area &&
