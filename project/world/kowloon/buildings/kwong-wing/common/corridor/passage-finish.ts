@@ -3,29 +3,7 @@ import { wallFinish } from '../../../../../../materials/wall-finish'
 import { slope } from '../../footprint'
 import { rearWall, corridor, doorZ, floorY, lot, stair, top } from '../../plan'
 import { entranceLight, stairRender } from '../stairs/stair-render'
-
-// U19 shows small square mosaics, dark joints and patches of lost glaze.
-// The walking lane and the flat interiors share one baked slab.
-const paving = `
-  float rearX = ${rearWall(0)} + ${slope} * hallWorld.z;
-  if (hallWorld.x < hallLimits.y && abs(hallWorld.y - hallLimits.z) < .002) {
-    vec2 cell = (hallWorld.xz - hallLimits.xw) / .046;
-    vec2 span = fwidth(cell);
-    vec2 edge = abs(fract(cell + .5) - .5);
-    vec2 mask = smoothstep(.024 - .5 * span, .035 + .5 * span, edge);
-    float nearView = 1. - smoothstep(.32, 1.12, max(span.x, span.y));
-    float glaze = mix(.88, mask.x * mask.y, nearView);
-    float tone = texture2D(wear, (floor(cell) + .5) / 37.).r;
-    float repair = texture2D(wear, hallWorld.xz * .28).r;
-    float fine = texture2D(wear, hallWorld.xz * 1.67).r;
-    float missing = smoothstep(.75, .84, .54 * repair + .46 * tone);
-    float margin = min(hallWorld.x - rearX, hallLimits.y - hallWorld.x);
-    float border = 1. - smoothstep(.068,.24, margin + .09 * (repair - .5));
-    vec3 tile = mix(vec3(.34,.30,.25),vec3(.86,.79,.63),tone);
-    tile = mix(tile, vec3(.24,.25,.2),missing);
-    vec3 stone = mix(vec3(.115,.105,.077),tile,glaze);
-    diffuseColor.rgb = diffuse * stone * (.74 + .31 * fine + .27 * repair) * (1. - .45 * border);
-  }`
+import { paving } from './floor-tiles'
 
 // The wall at the blind end stays damp longest beside the low supply.
 // Let the same ragged tide line strip the oil paint and dull its sheen.
@@ -130,6 +108,13 @@ export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
     shader.uniforms.hallLimits = {value: new T.Vector4(lot.west, corridor - .05, floorY(1), lot.north)}
     shader.vertexShader = 'varying vec3 hallWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n hallWorld = (modelMatrix * vec4(position,1.)).xyz;')
+    // The flats still use the scan. Its joints do not line up with the corridor mosaic.
+    if (floor) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      if (onMosaic) {
+        normal = normalize(mat3(viewMatrix) * mosaicNormal);
+        roughnessFactor = mosaicRoughness;
+      }`)
     if (!floor) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>',
       '#include <lights_fragment_end>\n' + entranceLight + (shell ? shellLight : ''))
     if (shell) shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>',
