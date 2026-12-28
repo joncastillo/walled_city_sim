@@ -30,7 +30,7 @@
         <div class="city-entrances">
           <a href="/play" class="plate" style="--paint:#b3261e;--at:60px" aria-label="Enter The City via Web" aria-describedby="web-note">
             <span lang="zh-Hant" aria-hidden="true">&#32178;&#38913;&#29256;</span>
-            <b>Enter The City via Web<small id="web-note">Play in your browser</small></b>
+            <b>Enter The City via Web<small id="web-note">Explore in your browser</small></b>
           </a>
           <button type="button" class="plate" style="--paint:#1f3f73;--at:210px" data-opens="unreal-preview"
             aria-label="Enter the City via Unreal" aria-describedby="unreal-note ray-tracing"
@@ -256,7 +256,7 @@
     <dialog id="report" class="pop" aria-labelledby="report-title">
       <form id="note" class="flex flex-col gap-2">
         <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-display text-2xl">Tell us what we got wrong</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
-        <p class="mt-0 max-w-none text-sm">Accuracy is a main goal. Best: <a href="/play">open the game</a>, walk to the spot and press <b class="text-ivory">Feedback</b> in the controls. It records the place and your position. Or write it here. An AI agent checks every report first. If the report is right, the agent fixes it or queues the work. If it cannot tell, a person decides.</p>
+        <p class="mt-0 max-w-none text-sm">To report a mistake, <a href="/play">enter the city</a>, walk to the spot and select <b class="text-ivory">Feedback</b>. This includes your location in the report. You can also describe the issue here. An AI agent checks every report first. If the report is right, the agent fixes it or queues the work. If it cannot tell, a person decides.</p>
         <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
         <input name="place" required aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
         <textarea name="text" required minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
@@ -312,7 +312,7 @@
           </label>
           <label class="mt-3 flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="disallow_faces" value="1" class="mt-1 size-4 shrink-0" checked />
-            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep people's likenesses out of the game</span>
+            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep people's likenesses out of the reconstruction</span>
               <span class="mt-1 block text-sm text-muted">Untick if the team may use the photo as a character reference. We cannot guarantee an accurate likeness.</span></span>
           </label>
         </fieldset>

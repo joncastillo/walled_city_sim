@@ -11,7 +11,7 @@ export const NOTES = [
       '<a class="link" href="/#help">See how to help</a>.' },
   { id: 'status', title: 'Status, 29 December 2026',
     words: "We've moved beyond WebGL to WebGPU in the browser and Unreal Engine on desktop. " +
-      'The game continuously streams updated streets, rooms and textures as you explore. ' +
+      'Both versions continuously stream updated streets, rooms and textures as you explore. ' +
       "We're testing and refining performance and visual quality across devices." },
   { id: 'priority', title: 'Current priority',
     words: "Our priority is to bring the city closer to real life. For now, we're focusing on a short stretch of Kwong Ming Street " +

@@ -59,3 +59,6 @@
   .city-entrances .plate b { font-size: .87rem; text-wrap: balance; }
   .platforms > * { min-height: 4.4rem; padding: .72rem .9rem; }
 }
+@media (max-width: 360px) {
+  .city-entrances .plate { flex-direction: column; gap: .28rem; }
+}
