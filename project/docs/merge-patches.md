@@ -156,20 +156,26 @@ answers. A provider error leaves the last list visible with a warning.
 For GPT Astra, choose it under **Settings**, then save. Rent a machine or use an existing
 one. Wait for **Needs sign-in** and choose **Sign in** on the machine.
 
-1. Choose Windows or macOS / Linux, then **Download sign-in file**.
-2. Use the same computer and account that runs the fleet. It already has the rental's SSH
-   access and host key. On Windows open the downloaded `.cmd` with Windows OpenSSH Client
-   installed. On macOS or Linux type `sh` and a space in Terminal, drag the downloaded `.sh`
-   file into the window and press Return. No project files or Python are needed to run it.
-3. Open the Codex link and approve only the code shown in that window. Never share the code.
-   If device codes are off, choose **Browser over SSH** and download again. This uses the
-   [Codex browser sign-in](https://developers.openai.com/codex/auth/#fallback-forward-the-localhost-callback-over-ssh)
-   on the same computer and needs SSH port forwarding and local port 1455.
-4. Keep the window open until sign-in finishes. With **Start work automatically after I sign in**
-   checked, the controller waits up to 15 minutes for approval once setup finishes. Check for
-   **Working**. A shorter idle limit can still end the rental sooner. If you opted out or the
-   wait expired, choose **Start helper** on the signed-in machine. Delete the file when done.
-   A replacement needs a new download.
+1. Choose **Get sign-in code**. Fleet starts Codex over SSH on the selected rental.
+2. Choose **Copy code and open ChatGPT**. Check that the address is
+   [auth.openai.com/codex/device](https://auth.openai.com/codex/device).
+   Paste the code and approve only the sign-in you just started.
+3. Keep the Fleet dialog open until it confirms sign-in. Closing it while waiting
+   cancels the connection. Fleet gives you ten minutes to approve the request.
+4. With **Start work automatically after I sign in** checked, watch for **Working**.
+   If you opted out, choose **Start helper** when you are ready.
+
+For a sign-in file, open **Need another way to sign in?**. Choose your operating system,
+then **Download sign-in file**. Run it on the fleet computer with the same SSH account.
+Open the Windows `.cmd` file or type `sh` and a space in Terminal on macOS or Linux,
+drag the `.sh` file into the window and press Return. Keep the window open until done.
+If device sign-in is disabled, choose **Browser over SSH** before downloading. This uses
+[SSH forwarding on port 1455](https://developers.openai.com/codex/auth/#fallback-forward-the-localhost-callback-over-ssh).
+Delete the file when done. A replacement rental needs its own sign-in.
+
+Automatic starts requested at rental time or by download wait up to 15 minutes for approval.
+The idle limit may end the rental sooner. If the wait expires, choose **Start helper** once
+the machine shows that it is signed in.
 
 To withdraw a pending start, open the machine's three-dot button, then **Cancel automatic start**.
 Automatic recovery in Settings is a separate choice and works only while the controller runs.

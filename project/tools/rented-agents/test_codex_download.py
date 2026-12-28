@@ -1,5 +1,6 @@
 """Run with python project/tools/rented-agents/test_codex_download.py. No access to rentals needed."""
 import http.client
+import io
 import json
 import subprocess
 import threading
@@ -121,6 +122,93 @@ class LoginDownload(unittest.TestCase):
         self.arm.side_effect = None
         self.ssh.side_effect = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 1)]
         self.assertEqual(self.request()[0], 503)
+
+
+    def device(self, mid='12345678', origin='http://127.0.0.1:8791', token=page.TOKEN, host='127.0.0.1:8791'):
+        connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+        try:
+            connection.request('POST', '/api/fleet/codex-device', json.dumps({'id': mid}),
+                               {'X-Token': token, 'Origin': origin, 'Host': host})
+            reply = connection.getresponse()
+            return reply.status, reply.headers, [json.loads(line) for line in reply.read().splitlines()]
+        finally:
+            connection.close()
+
+    def test_device_prompt_is_private_and_fixed(self):
+        output = (b'not for the log\nHIDE-THIS\n\x1b[94mhttps://auth.openai.com/codex/device\x1b[0m\r\n'
+                  b'2. Enter this one-time code (expires in 15 minutes)\r\n   \x1b[94mDEMO-CODE\x1b[0m\r\n'
+                  b'auth.json private diagnostic\n')
+        with patch.object(page.codex_device.subprocess, 'Popen') as ssh:
+            proc = ssh.return_value.__enter__.return_value
+            proc.stdout = io.BytesIO(output)
+            proc.wait.return_value = 0
+            status, headers, stream = self.device()
+            self.assertEqual(status, 200)
+            self.assertEqual(headers['Cache-Control'], 'no-store')
+            self.assertEqual(headers['Content-Type'], 'application/x-ndjson')
+            self.assertEqual(stream, [{'state': 'preparing'}, {'state': 'connecting'},
+                                      {'state': 'waiting', 'code': 'DEMO-CODE'}, {'state': 'approved'}])
+            args = ssh.call_args.args[0]
+            self.assertIn('StrictHostKeyChecking=yes', args)
+            self.assertIn('ForwardAgent=no', args)
+            self.assertEqual(args[-4:], ['root@rental.example.org', 'bash', '/workspace/codex/login-12345678.sh', 'device'])
+            self.assertNotIn('DEMO-CODE', str(args))
+            self.assertIn(b'codex login status', self.ssh.call_args.args[2])
+        self.run.assert_not_called()
+
+    def test_device_requires_the_same_page_and_a_valid_rental(self):
+        self.assertEqual(self.device(origin='')[0], 403)
+        self.assertEqual(self.device(origin='https://example.org')[0], 403)
+        self.assertEqual(self.device(host='example.org')[0], 403)
+        self.assertEqual(self.device(token='wrong')[0], 403)
+        self.assertEqual(self.device(mid='1234;exit')[0], 400)
+        self.assertEqual(self.device(mid='99999999')[2][-1], {'state': 'unavailable'})
+        self.settings.return_value = {'model': 'sonnet'}
+        self.assertEqual(self.device()[0], 409)
+        self.ssh.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_untrusted_ssh_output_is_discarded(self):
+        for line, state in [(b'https://example.org/codex/device\nEnter this one-time code\nDEMO-CODE', 'failed'),
+                            (b'https://auth.openai.com/codex/device\nEnter this one-time code\nprivate data', 'failed'),
+                            (b'npm error code ETIMEDOUT\n', 'network'),
+                            (b'Enable device code sign-in for Codex', 'disabled'),
+                            (b'A sign-in is already open.', 'busy')]:
+            process, outputs = Mock(stdout=io.BytesIO(line)), []
+            process.wait.return_value = 1
+            page.codex_device.watch(process, lambda *args: outputs.append(args))
+            self.assertEqual(outputs, [(state,)])
+
+    def test_device_session_excludes_a_second_start_and_releases_on_disconnect(self):
+        mid = '12345678'
+        entered, stopped = threading.Event(), threading.Event()
+
+        def mock_session(selected, report, cancelled):
+            self.assertEqual(selected, mid)
+            entered.set()
+            report('connecting')
+            if cancelled.wait(2):
+                stopped.set()
+
+        def send(event):
+            if event['state'] != 'connecting':
+                return
+            duplicate = []
+            page.codex_device.run(mid, duplicate.append)
+            self.assertEqual(duplicate, [{'state': 'busy'}])
+            raise BrokenPipeError
+
+        with patch.object(page.codex_device, 'connect', mock_session):
+            with self.assertRaises(BrokenPipeError):
+                page.codex_device.run(mid, send)
+            self.assertTrue(entered.is_set())
+            self.assertTrue(stopped.wait(1))
+            self.assertNotIn(mid, page.codex_device._BUSY)
+
+    def test_device_preparation_does_not_return_a_diagnostic(self):
+        self.arm.side_effect = RuntimeError('private diagnostic')
+        self.assertEqual(self.device()[2], [{'state': 'preparing'}, {'state': 'failed'}])
+        self.run.assert_not_called()
 
 
 if __name__ == '__main__':

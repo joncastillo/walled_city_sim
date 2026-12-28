@@ -21,6 +21,7 @@ import json, os, pathlib, re, secrets, subprocess, sys, threading, time, urllib.
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import manage      # /fleet: rent, start, finish and destroy machines
+import codex_device
 from fleet_status import FleetStatus
 import review      # /review: the owner accepts single patches or sends them back
 
@@ -192,6 +193,8 @@ class Page(BaseHTTPRequestHandler):
         self.send_header('Content-Type', kind + ('; charset=utf-8' if kind.startswith('text') or kind.endswith('json') else ''))
         self.send_header('Content-Length', str(len(data)))
         self.send_header('Cache-Control', 'private, max-age=86400' if keep else 'no-store')
+        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('Referrer-Policy', 'no-referrer')
         if filename:
             self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
             self.send_header('X-Content-Type-Options', 'nosniff')
@@ -252,11 +255,42 @@ class Page(BaseHTTPRequestHandler):
             return self.send(503, {'error': 'Could not prepare sign-in. Check that the rental is ready, needs sign-in and has SSH access.'})
         return self.send(200, data, 'application/octet-stream', filename=f'codex-login-{mid}.{ext}')
 
+    def device_login(self, body):
+        if not isinstance(body, dict) or not re.fullmatch('[0-9]{5,12}', str(body.get('id', ''))):
+            return self.send(400, {'error': 'Choose a rental.'})
+        if manage.settings()['model'] != 'astra':
+            return self.send(409, {'error': 'Select GPT Astra and save the fleet settings first.'})
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/x-ndjson')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+
+        def send(update):
+            self.wfile.write((json.dumps(update) + '\n').encode('ascii'))
+            self.wfile.flush()
+
+        try:
+            codex_device.run(str(body['id']), send)
+        except (ConnectionError, TimeoutError):
+            pass  # Closing this sign-in dialog also closes the dedicated SSH connection.
+
     def do_POST(self):
         origin = self.headers.get('Origin', '')
         if self.headers.get('X-Token') != TOKEN or (origin and origin not in ('http://127.0.0.1:%d' % PORT, 'http://localhost:%d' % PORT)):
             return self.send(403, {'error': 'only this page may send commands'})
-        body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0)) or 0) or b'{}')
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+            if not 0 <= length <= 65536:
+                return self.send(413, {'error': 'Too much data.'})
+            body = json.loads(self.rfile.read(length) or b'{}')
+        except (ValueError, UnicodeError):
+            return self.send(400, {'error': 'Invalid request.'})
+        if self.path == '/api/fleet/codex-device':
+            if origin != 'http://' + self.headers.get('Host', ''):
+                return self.send(403, {'error': 'Start sign-in from this Fleet page.'})
+            return self.device_login(body)
         if self.path == '/api/fleet/codex-download':
             return self.download_login(body)
         if self.path.startswith('/api/fleet/'):

@@ -161,6 +161,11 @@ dialog li + li { margin-top: 6px }
 dialog .fine { color: var(--dim); font-size: 13px }
 dialog [role=status]:not(:empty) { background: #30291e; color: var(--gold); padding: 10px 12px; border-radius: 8px; margin-top: 15px }
 dialog [role=status]:empty { display: none }
+#device-start, #download-login, #device-open { width: 100%; margin-top: 16px }
+#device-prompt { text-align: center; background: var(--input); margin-top: 16px; padding: 1px 14px 14px; border-radius: 12px }
+#device-code { display: block; margin-top: 13px; color: var(--gold); font: bold clamp(19px, 5.5vw, 28px) monospace; letter-spacing: .06em; user-select: all }
+#device-open { display: block; background: var(--gold); color: #251805; font-weight: 650; padding: 10px; text-decoration: none; border-radius: 8px }
+#device-open:hover { background: #ffd698 }
 dialog .buttons { justify-content: end; gap: 10px; margin-top: 23px }
 .buttons button { min-width: 92px }
 dialog summary { padding-block: 12px; font-size: 14px; font-weight: 550 }
