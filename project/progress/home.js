@@ -1,4 +1,4 @@
-// The welcome page: the popups for a report, a photo and a gift, the person's own link in the header, and the walk clip.
+// Welcome page dialogs for Unreal downloads, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
 import { $, call, make, post, whoami } from './contributor.js'
 
@@ -91,6 +91,8 @@ oldLink()
 // The giving plate stays greyed out until the owner has set a way to pay.
 call('info').then(({ give: set }) => {
   $('plate-give').disabled = !set
+  // Keep the hint reachable from a keyboard even before a payment method is configured.
+  $('plate-give').parentElement.tabIndex = set ? -1 : 0
   give(set)
   oldLink()
 }).catch(() => {})
