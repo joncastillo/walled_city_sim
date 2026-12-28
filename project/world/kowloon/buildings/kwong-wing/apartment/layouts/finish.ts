@@ -3,6 +3,7 @@ import { pegRail } from './peg-rail'
 import { papers } from './almanac'
 import { fitMachine } from './sewing/machine'
 import { housework } from './housework'
+import { foldedTowel } from './bath/cases'
 import { bathTub } from './bath/tub'
 import { bathCan } from './bath/can'
 import * as T from 'three'
@@ -30,8 +31,8 @@ export function finishHungBed(bed: T.Group) {
 }
 
 // Keep the shelf brackets, round the cases and wrap the fabric stacks in cotton.
-function storage(prop: T.Object3D, name: string, seed: number) {
-  let base = 0
+function storage(prop: T.Object3D, name: string, seed: number, fitted = false) {
+  let base = fitted ? .0006 : 0
   for (const [i, o] of prop.children.slice().entries()) {
     if (!(o instanceof T.Mesh)) continue
     if (o.geometry.type !== 'BoxGeometry') {
@@ -56,6 +57,10 @@ function storage(prop: T.Object3D, name: string, seed: number) {
         const layers = i === 2 ? 3 : 1
         for (let j = 0; j < layers; j++) {
           const fabric = fabrics[(seed + i + j) % fabrics.length]
+          if (fitted && layers === 3) {
+            foldedTowel(prop, [x, base + j * h / layers, z], [w, h / layers, d], fabric, j)
+            continue
+          }
           bedding(prop, [x + j * .004, base + j * h / layers, z], [w - j * .009, h / layers, d - j * .006],
             fabric, layers === 1 ? 'quilt' : 'bolt')
         }
@@ -64,7 +69,10 @@ function storage(prop: T.Object3D, name: string, seed: number) {
       continue
     }
     prop.remove(o)
-    luggage(prop, [x, name === 'loft' ? 1.875 : base, z], [w, h, d], seed + i)
+    if (fitted) {
+      // Leave room for the handle inside the original collision footprint.
+      luggage(prop, [x, base, z - .006], [w, h - .0005, d - .014], seed + i, true)
+    } else luggage(prop, [x, name === 'loft' ? 1.875 : base, z], [w, h, d], seed + i)
     base += h
   }
 }
@@ -83,7 +91,7 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number, flat1A
     if (prop.userData.furnishing === 'machine') continue
     const first = prop.position.y < floorY(2) - .2
     if (name.startsWith('tubebunk')) finishBunk(prop, seed, first)
-    if (name === 'loft' || name === 'boxes' || name === 'bolts') storage(prop, name, seed)
+    if (name === 'loft' || name === 'boxes' || name === 'bolts') storage(prop, name, seed, !!flat1A && name === 'boxes')
     if (name === 'tvcabinet') cabinet(prop, seed)
     if (first && name === 'bags') pegs(prop, seed)
     if (name === 'slash') mirror(prop)
