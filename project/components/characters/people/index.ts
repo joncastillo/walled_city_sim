@@ -174,7 +174,9 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
       let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
-        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots, skinTone, clothes.stringVest) : part.geometry
+        ? workClothes(part.geometry, look, clothes.vest === 'shorts', {
+          bare: clothes.bare, boots: clothes.boots, tone: skinTone, string: clothes.stringVest,
+        }) : part.geometry
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
         geometry = barePressed(geometry, joints, rest)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))

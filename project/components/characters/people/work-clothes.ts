@@ -16,31 +16,58 @@ const stringMesh = `
       skin = max(skin, open * step(.5, y));
 `
 
-export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean, bare = false, boots = false, tone?: T.Color | null, string = false) {
+type Clothing = {
+  bare?: boolean
+  boots?: boolean
+  tone?: T.Color | null
+  string?: boolean
+  childHeight?: number
+}
+
+export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean,
+  { bare = false, boots = false, tone, string = false, childHeight }: Clothing) {
   const geometry = source.clone()
   const points = geometry.getAttribute('position')
-  const height = shorts ? 1.74 : 1.68
+  // The cut, knee taper and ankle centre must follow the wearer's standing height.
+  const height = childHeight ?? (shorts ? 1.74 : 1.68)
+  const scale = shorts ? height / 1.74 : 1
   const cut = new Float32Array(points.count * 3)
   for (let i=0; i<points.count; i++) {
     const x = points.getX(i), y = points.getY(i), z = points.getZ(i)
     const side = Math.sign(x), across = Math.abs(x)
     cut.set([across, y / height, z], i*3)
     // Narrow the trouser legs into calves, and flatten the old shoe inside the foot.
-    if (y < .63) {
-      const foot = boots ? 0 : 1 - T.MathUtils.smoothstep(y,.075,.145)
-      const calf = shorts ? .31*(1-T.MathUtils.smoothstep(y,.55,.63)) : 0
+    if (y < .63 * scale) {
+      // Children have separate shoes. Taper the ankle inside them and keep the
+      // trousers' original length so there is no second heel above the foot.
+      if (childHeight) {
+        const t = y / height
+        const shin = T.MathUtils.smoothstep(t, .06, .16) * (1 - T.MathUtils.smoothstep(t, .18, .255))
+        const knee = T.MathUtils.smoothstep(t, .225, .31)
+        const width = .47 + .23 * shin + .26 * knee + .27 * T.MathUtils.smoothstep(t, .324, .354)
+        const centre = side * height * (.066 - .009 * knee)
+        const dx = x - centre, dz = z - .009
+        // Round out the folds of the trouser cuff without moving the knee.
+        const round = 1 - T.MathUtils.smoothstep(t, .13, .23)
+        const radius = T.MathUtils.lerp(width, .043 * width / Math.max(.012, Math.hypot(dx, dz)), round)
+        points.setXYZ(i, centre + dx * radius, y, dz * radius + .009 * (round + width * (1 - round)))
+        continue
+      }
+      const foot = boots ? 0 : 1 - T.MathUtils.smoothstep(y, .075, .145)
+      const calf = shorts ? .31*(1-T.MathUtils.smoothstep(y, .55, .63)) : 0
       const centre = side * (.106 + .022 * foot)
       points.setXYZ(i, centre + (x-centre)*(1-T.MathUtils.lerp(calf,.4,foot)),
-        T.MathUtils.lerp(y,.027 + y*.34,foot), z*(1-T.MathUtils.lerp(calf,.46,foot)))
+        T.MathUtils.lerp(y, .027 + y * .34, foot), z*(1-T.MathUtils.lerp(calf,.46,foot)))
     }
   }
+  if (childHeight) geometry.computeVertexNormals()
   geometry.setAttribute('tailor',new T.BufferAttribute(cut,3))
   material.emissive.setScalar(0)
   material.emissiveMap = null
   material.normalMap = null
   material.roughness = .83
   material.specularIntensity = .18
-  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+string+(tone?.getHexString() ?? '')
+  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+string+!!childHeight+(tone?.getHexString() ?? '')
   material.onBeforeCompile = shader => {
     if (tone) shader.uniforms.fleshTone = { value: tone }
     shader.vertexShader = 'attribute vec3 tailor; varying vec3 cut;\n' +
@@ -58,6 +85,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
       vec3 flesh = ${tone
         ? `fleshTone * (.9+.17*fract(sin(dot(floor(cut*520.),vec3(12.99,78.23,37.71)))*43758.55)) * (.95+.05*sin(x*90.+y*140.)*sin(cut.z*120.))`
         : 'vec3(.52,.275,.153) * (.94+.13*diffuseColor.g)'};
+      ${childHeight ? 'flesh *= 1. - .29 * smoothstep(.328, .352, y);' : ''}
       if (y > .55 && seam > 0. && seam < .008) diffuseColor.rgb *= .81;
       ${bare ? 'if (y > .55) skin = 1.0;' : ''}
       ${string ? stringMesh : ''}
