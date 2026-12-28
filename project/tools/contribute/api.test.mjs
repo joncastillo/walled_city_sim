@@ -962,7 +962,7 @@ test('a rental keeps its internal ID and gets a robot with its public creature n
   assert.equal((await call('POST', 'profile', { token: user, body: { nick: '(vast-astra-kr) Fox' } })).status, 400)
 })
 
-test('the Vast fleet stops new Codex work at 10% left without taking back a task or affecting other contributors', async () => {
+test('the Vast fleet stops new Codex work at 7% left without taking back a task or affecting other contributors', async () => {
   const { call, join } = site()
   const machine = async id => (await call('POST', 'machines', {
     token: 'owner-key', body: { vast_id: id, country: 'kr' },
@@ -980,14 +980,14 @@ test('the Vast fleet stops new Codex work at 10% left without taking back a task
   await report(other, 99)
   await report(second, 100, 'codex', 'five_hour')
   await report(first, 95, 'claude')
-  await report(first, 89)
+  await report(first, 92)
   const held = await next(first)
   assert.equal(held.status, 200)
-  await report(first, 90)
+  await report(first, 93)
   assert.equal((await next(first)).data.id, held.data.id)
   const blocked = await next(second)
   assert.equal(blocked.status, 429)
-  assert.match(blocked.data.error, /10%.*weekly Codex/)
+  assert.match(blocked.data.error, /7%.*weekly Codex/)
   await report(first, 94)
   assert.equal((await next(second)).status, 429)
   assert.equal((await next(other)).status, 200)

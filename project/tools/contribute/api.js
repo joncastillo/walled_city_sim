@@ -420,7 +420,7 @@ async function stoppedClaim(env, who, run) {
 // The owner's Vast Codex helpers draw from one weekly allowance. Keep the reserve
 // across all rentals, even when the first machine to report it has gone offline.
 // A personal account, Claude or a five-hour window must never stop the fleet.
-const VAST_WEEKLY_RESERVE = 10
+const VAST_WEEKLY_RESERVE = 7
 const rentalLogin = /^vast-\d{1,12}-[a-z]{2}$/
 async function atWeeklyReserve(env, who, tools, now) {
   if (!who.trusted || who.user_id != null || !rentalLogin.test(who.name) || !tools.includes('codex')) return false
@@ -469,7 +469,7 @@ async function claim(request, env, who, now) {
   if (who.paused === 1) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   if (await atWeeklyReserve(env, who, tools, now)) {
     // A queue-empty response would end older helpers and trigger their idle destruction timer.
-    return json({ error: 'Vast work stopped to keep 10% of the weekly Codex allowance in reserve.', wait: 'weekly-reserve' }, 429)
+    return json({ error: 'Vast work stopped to keep ' + VAST_WEEKLY_RESERVE + '% of the weekly Codex allowance in reserve.', wait: 'weekly-reserve' }, 429)
   }
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const availableModels = Array.isArray(body.models) ? configuredModels(who).filter(model => body.models.includes(model))
