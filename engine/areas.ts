@@ -13,6 +13,8 @@ export type Area = {
   mb: number
   // Textures charged in this figure whose exact keys are known after the first load.
   shared?: SharedCost
+  // Desktop files can share pictures. The listed cost is an upper bound until the first read.
+  estimated?: boolean
   // An early download is about to tell us which pictures it shares.
   pricing?: boolean
   // How many metres from it the spot is. 0 inside.
@@ -142,6 +144,11 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   function makeRoom(area: A, at: Spot, time = swapped + between + 1) {
     const mb = memory.cost(area)
     if (left >= mb) return true
+    // A required desktop piece starts even if no exchange fits. While its
+    // texture keys are unknown, let it finish and release only the actual
+    // deficit, one distant piece per frame. This also preserves the street
+    // when the request fails.
+    if (area.estimated && (heldForEntry(area) || area.essential?.(at))) return false
     const soon = until(area, at), limit = soon + clearly, gone: A[] = []
     const wait = between * Math.min(1, least + mb) / (soon < inSight ? 3 : 1)
     const visible = (one: A) => one.bounds && at.sees?.(one.bounds)
@@ -172,6 +179,13 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       free += memory.remove(one)
       if (free >= 0) break
     }
+    // The last departure may pay for the exchange by itself. Keep the
+    // nearer pieces we can still afford, including their shared pictures.
+    if (retainWithin > 0 && free >= 0) for (let i = gone.length - 1; i >= 0; i--) {
+      if (memory.cost(gone[i]) > free) continue
+      free -= memory.add(gone[i])
+      gone.splice(i, 1)
+    }
     for (const one of gone) memory.add(one)
     memory.remove(area)
     if (free < 0) return false
@@ -191,7 +205,15 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     const candidates = nearest(standing.filter(one => !one.essential?.(at) && !heldForEntry(one) &&
       (awayFrom(one, at) > one.near + (one.spare ? 1 : 5) || one.spare)), at).reverse()
     const first = candidates.filter(one => !expensive(one, at))
-    const last = first.find(one => !staysNear(awayFrom(one, at))) ?? first[0] ?? candidates[0]
+    const far = first.filter(one => !staysNear(awayFrom(one, at)))
+    const out = retainWithin ? far.filter(one => one.bounds && at.sees?.(one.bounds) === false) : []
+    // When one distant piece covers the whole deficit, keep the small signs.
+    const covers = (area: A) => {
+      const enough = memory.remove(area) + left >= 0
+      memory.add(area)
+      return enough
+    }
+    const last = out.find(covers) ?? out[0] ?? far[0] ?? first[0] ?? candidates[0]
     if (last) letGoOf(last)
   }
   function start(area: A) {
@@ -258,7 +280,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       if (busy || !waiting.length) return
       if (rested < 0) rested = time
       // Keep collision and supporting structures available even while speculative work pauses.
-      if (recovering) {
+      if (recovering || retainWithin > 0 && left < 0) {
         const needed = waiting.filter(area => area.essential?.(at) && awayFrom(area, at) < area.near ||
           !area.spare && awayFrom(area, at) <= 0)
         const [urgent] = nearest(needed, at, true)

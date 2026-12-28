@@ -67,7 +67,7 @@ function prepare(pictures: Pictures) {
     // visit already gave us the texture keys for this same immutable file.
     area.pricing = !area.shared && (file.startsWith('high-') || file.startsWith('mid-'))
     const result = together(file, pictures).catch(() => null).then(root => {
-      if (root) area.shared = pictureCost(root)
+      if (root) { area.shared = pictureCost(root); area.estimated = false }
       area.pricing = false
       return root
     })
@@ -159,7 +159,7 @@ export async function readyWorld(tier: Tier = 'low') {
   const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
   const reach = Number(params.get('reach')) || Infinity, inView: ((at: Spot) => number)[] = []
-  let coverage: Float32Array | undefined, firstView: Facing | undefined
+  let coverage: Float32Array | undefined, firstView: Facing | undefined, support: Set<number> | undefined
   const areas = pieces.map(({ file, mb, seen, box }, i): ReadyArea => {
     const from: number[] = []
     for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) from.push(3 * (seen[k] + n))
@@ -170,10 +170,15 @@ export async function readyWorld(tier: Tier = 'low') {
     return { id: 'piece-' + i, name: 'the street', file, box, mb, near, spare: true,
       behind: at => behind(box, at), small: at => looksSmall(box, at),
       ...(tier !== 'low' && {
+        estimated: true,
         bounds: new T.Box3(new T.Vector3().fromArray(box), new T.Vector3().fromArray(box, 3)),
-        priority: (at: Spot) => coverage && coverage[i] > 1 && firstView && followsRoute(firstView, at) && !behind(box, at) ?
-          -Math.sqrt(coverage[i]) :
-          at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at),
+        priority: (at: Spot) => {
+          if (firstView && coverage && followsRoute(firstView, at)) {
+            if (coverage[i] > 1 && !behind(box, at)) return -Math.sqrt(coverage[i])
+            if (support?.has(i)) return -1
+          }
+          return at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at)
+        },
       }),
       ...(structure && { essential: (at: Spot) => structure(at).has(i) }),
       away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
@@ -195,10 +200,14 @@ export async function readyWorld(tier: Tier = 'low') {
   return {
     areas, notes, files,
     // Preserve the opening view when making room for the first background requests.
-    firstViews(views: Facing[]) {
+    firstViews(views: Facing[], steps: Spot[]) {
       if (!roughFile || !pictures.full) return
       firstView = views[0]
       coverage = routeCoverage(roughFile, pieces, views)
+      // Door jambs and floors outside the camera still hold up the walk.
+      // Keep the starting wall as well for a quick step back.
+      support = new Set<number>()
+      if (structure) for (const at of steps) for (const piece of structure(at)) support.add(piece)
     },
     structure: (at: Spot, entry = false) => structure?.(at, entry),
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
@@ -223,7 +232,7 @@ export async function readyWorld(tier: Tier = 'low') {
     async build(area: ReadyArea) {
       if (!('file' in area)) return bringAlive(area.alive)
       const root = await piece(area.file, pictures)
-      if (tier !== 'low') area.shared = pictureCost(root)
+      if (tier !== 'low') { area.shared = pictureCost(root); area.estimated = false }
       return root
     },
     // After letGo: what it held is read from the file again when it returns.

@@ -107,3 +107,52 @@ test('an essential floor can start even while its estimate is being refined', as
   await new Promise(setImmediate)
   assert.deepEqual(street.standing(), ['floor'])
 })
+
+test('a required arrival uses its real cost before evicting nearby signs', async () => {
+  const wall = area('wall', 0, 1), sign = area('sign', 10, 2), floor = area('floor', 0, 2)
+  const keys = floor.shared
+  floor.shared = undefined
+  floor.estimated = true
+  floor.essential = () => true
+  const street = areasAhead({ now: [wall, sign], later: [floor], left: 2, room: 13, retainWithin: 5,
+    build: async () => { floor.shared = keys; floor.estimated = false }, drop: assert.fail, failed: assert.fail })
+  street.update(at, 1000)
+  await new Promise(setImmediate)
+  street.update(at, 1200)
+  assert.deepEqual(street.standing(), ['wall', 'sign', 'floor'])
+})
+
+test('one large departure leaves the smaller shared pieces in place when they still fit', async () => {
+  const sign = area('sign', 16, 1), wall = area('wall', 12, 8), incoming = area('next', 0, 6)
+  const dropped = []
+  const street = areasAhead({ now: [wall, sign], later: [incoming], left: 0, room: 17, retainWithin: 5,
+    build: async () => {}, drop: item => dropped.push(item.id), failed: assert.fail })
+  street.update(at, 1000)
+  await new Promise(setImmediate)
+  assert.deepEqual(dropped, ['wall'])
+  assert.deepEqual(street.standing(), ['sign', 'next'])
+  street.resize(15)
+  street.update(at, 2000)
+  assert.deepEqual(dropped, ['wall'])
+})
+
+test('after an urgent read, release a single unseen piece before any visible neighbour', async () => {
+  const wall = area('wall', 0, 2), banner = area('banner', 15, 3), house = area('house', 10, 10)
+  const floor = area('floor', 0, 7)
+  const keys = floor.shared
+  floor.shared = undefined
+  floor.estimated = true
+  floor.essential = () => true
+  const dropped = []
+  banner.bounds = {}
+  house.bounds = {}
+  const spot = { ...at, sees: box => box === banner.bounds }
+  const street = areasAhead({ now: [wall, house, banner], later: [floor], left: 0, room: 23, retainWithin: 5,
+    build: async () => { floor.shared = keys; floor.estimated = false }, drop: item => dropped.push(item.id), failed: assert.fail })
+  street.update(spot, 1000)
+  assert.deepEqual(dropped, [])
+  await new Promise(setImmediate)
+  street.update(spot, 1200)
+  assert.deepEqual(dropped, ['house'])
+  assert.deepEqual(street.standing(), ['wall', 'banner', 'floor'])
+})

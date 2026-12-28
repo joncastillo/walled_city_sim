@@ -62,7 +62,7 @@ export function routeCoverage(file: ArrayBuffer, pieces: Pick<Listed, 'box' | 'b
 // Follow the same clearance and ground height as a normal walk. A closed shop
 // door should not make us preload its back room in preference to the street.
 export function firstSteps(start: Facing, open: (x: number, z: number, radius: number, y: number) => boolean,
-  height: (x: number, z: number, y: number) => number) {
+  height: (x: number, z: number, y: number) => number, step?: (x: number, z: number, y: number) => void) {
   const views = [start]
   let y = start.y ?? 0
   for (let n = 1; n <= 24; n++) {
@@ -71,6 +71,7 @@ export function firstSteps(start: Facing, open: (x: number, z: number, radius: n
     const next = height(x, z, y)
     if (Math.abs(next - y) > .35) break
     y = next
+    step?.(x, z, y)
     if (!(n % 8)) views.push({ x, z, y, faceX: start.faceX, faceZ: start.faceZ })
   }
   return views

@@ -60,3 +60,11 @@ test('the starting order lasts through a short walk, and releases on a turn or a
   assert.equal(here({ faceY: .7 }), false)
   assert.equal(here({ y: 3 }), false)
 })
+
+test('walls between views get the real foot positions, stopping before a closed door', () => {
+  const points = []
+  const views = firstSteps(start, (_x, z) => z > -1, (_x, _z, y) => y + .125,
+    (x, z, y) => points.push([x, z, y]))
+  assert.deepEqual(points, [[0, -.25, .125], [0, -.5, .25], [0, -.75, .375]])
+  assert.deepEqual(views, [start])
+})

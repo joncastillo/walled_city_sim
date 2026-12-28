@@ -189,9 +189,12 @@ export async function explore(
   const startPitch = 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined
   const faceY = -Math.sin(startPitch ?? 0)
   if (entry === 'preload' && ready) {
-    const route = Math.abs(faceY) < .55 ? firstSteps(startView, openAt, walkingHeight) : [startView]
-    if (Math.abs(faceY) < .55) ready.firstViews(route)
-    scene.userData.preloadRoute = route
+    if (Math.abs(faceY) < .55) {
+      const steps: Spot[] = [startView]
+      const views = firstSteps(startView, openAt, walkingHeight, (x, z, y) => steps.push(covered({ x, z, y })))
+      ready.firstViews(views, steps)
+      scene.userData.preloadRoute = views
+    } else scene.userData.preloadRoute = [startView]
   }
   // A starting view aimed at the roofs gets some upper floors before play. Keep most of the budget for the street.
   const upwardView = { ...startView, faceY }
