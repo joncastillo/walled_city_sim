@@ -1,3 +1,4 @@
+import { balusters } from './balusters'
 import * as T from 'three'
 import { stairTread } from '../../../../../../components/props/ground'
 import { random, rod } from '../../../../../../../engine/objects'
@@ -217,6 +218,7 @@ export function grip(group: T.Group, points: number[][], bend = false) {
   paint.vertexColors = true
   paint.roughness = .51
   paint.metalness = .18
+  const ascending: T.Mesh[] = []
   if (bend) {
     // Keep the straight runs and their original end rings. Add samples
     // only around the tight turn above the first floor landing.
@@ -282,13 +284,16 @@ export function grip(group: T.Group, points: number[][], bend = false) {
     enamel.normalScale.set(.063, .063)
     const rail = new T.Mesh(run, enamel)
     rail.name = 'Ascending grip'
+    ascending.push(rail)
     group.add(rail)
     const finish = landingEnamel(elbow, steps, sides)
     const mesh = new T.Mesh(elbow, finish)
     mesh.name = 'Landing grip'
+    ascending.push(mesh)
     group.add(mesh)
   }
   group.add(new T.Mesh(geo, paint))
+  return ascending
 }
 
 export function entranceRail(g: T.Group) {
@@ -342,41 +347,6 @@ export function landingGuard() {
   const steel = aged('#453e34')
   const z = divide - .08
   const h = (x: number) => first + .9 + (x - landing) * rise / tread
-  const post = (i: number) => landing + (i + .5) * tread
-
-  // P38 shows staggered diagonal returns between the straight uprights.
-  const infill = (steel as T.MeshStandardMaterial).clone()
-  infill.roughness = .6
-  infill.metalness = .24
-  infill.normalScale.set(.24, .24)
-  for (const [a, b] of [[0, 3], [3, 7]]) {
-    const left = post(a), right = post(b)
-    rod(group, [left, h(left) - .64, z], [right, h(right) - .64, z], .009, steel, 6)
-    for (let i = a; i < b; i++) {
-      const x = post(i), end = post(i + 1), mid = (x + end) / 2
-      if (i !== a) {
-        const vertical = rod(group, [x, h(x) - .64, z], [x, h(x), z], .009, infill, 10)
-        const uv = vertical.geometry.attributes.uv
-        for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) * 2 + .137 * i, uv.getY(j) * 1.8 + .213 * i)
-      }
-      const at = (s: number, drop: number) => new T.Vector3(s, h(s) - drop, z)
-      const line = new T.CurvePath<T.Vector3>()
-      const lower = at(mid, .55), upper = at(mid, .14)
-      const corner = at(mid, .151), tip = at(mid + .01, .14)
-      const toe = at(mid - .01, .55), heel = at(mid, .539)
-      line.add(new T.LineCurve3(at(x, .55), toe))
-      line.add(new T.QuadraticBezierCurve3(toe, lower, heel))
-      line.add(new T.LineCurve3(heel, corner))
-      line.add(new T.QuadraticBezierCurve3(corner, upper, tip))
-      line.add(new T.LineCurve3(tip, at(end, .14)))
-      const bar = new T.TubeGeometry(line, tier === 'low' ? 32 : 80, .006, tier === 'low' ? 6 : 10)
-      const uv = bar.attributes.uv
-      for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) * 1.82 + .13 * i, uv.getY(j) * .135 + .257 * i)
-      const piece = new T.Mesh(bar, infill)
-      piece.name = 'Stair infill'
-      group.add(piece)
-    }
-  }
   // One polished grip over both flights. The bend wraps around the
   // cheek into the downhill run without a cut end above the landing.
   const down = divide + .086
@@ -395,18 +365,8 @@ export function landingGuard() {
     [stair.foot-.071,.92,down-.012],
     [stair.foot-.06,.88,divide+.046],
   ]
-  // Saddle weld around each upright where it meets the sloping pipe.
-  for (const i of [0, 3, 7]) {
-    const x = post(i)
-    const line = Array.from({ length: 16 }, (_, j) => {
-      const a = j * Math.PI / 8, dx = .018 * Math.cos(a), dz = .018 * Math.sin(a)
-      const depth = Math.sqrt(.023 ** 2 - dz ** 2) * Math.hypot(1, rise / tread)
-      return new T.Vector3(x + dx, h(x + dx) - depth, z + dz)
-    })
-    const seam = new T.CatmullRomCurve3(line, true)
-    group.add(new T.Mesh(new T.TubeGeometry(seam, 16, .0038, 6, true), steel))
-  }
-  grip(group, points, true)
+  const ascending = grip(group, points, true)
+  balusters(group, ascending, first, rise)
   for (let i=0;i<16;i+=2) {
     const x=landing+(i+.5)*entryGoing
     const y=first*(16-i)/16
