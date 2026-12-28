@@ -31,6 +31,9 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
     multisample: high ? 2 : 0,
     clipBias: 0.001,
   })
+  // Export the same pane so native clients can reflect it with their own renderer.
+  const material = glass.material as T.ShaderMaterial
+  material.userData.chunkMirror = true
   reflectThrough(glass)
   storeLikeScreen(glass)
   const target = glass.getRenderTarget()

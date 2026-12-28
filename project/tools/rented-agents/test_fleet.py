@@ -86,6 +86,54 @@ class FleetTest(unittest.TestCase):
         self.assertIn('Idle until sign-in', say.call_args.args[0])
         self.assertEqual(say.call_args.args[1], '68507273')
 
+    def run_wait(self, *, sign_in=True, cancel=False):
+        clock = [1000]
+        helper, timers, setup = Mock(return_value=True), Mock(), Mock()
+        self.ssh.side_effect = [SimpleNamespace(stdout=b'yes'), SimpleNamespace(returncode=1)]
+        if sign_in:
+            self.ssh.side_effect = [SimpleNamespace(stdout=b'yes'), SimpleNamespace(returncode=1),
+                                    SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)]
+
+        def advance(seconds):
+            clock[0] += seconds if sign_in else 901
+            if cancel:
+                manage.settings.return_value['held'] = ['68507273']
+
+        with patch.dict(manage.fleet, helper=helper, setup=setup), patch.object(manage, 'hold_back'), \
+                patch.object(manage, 'timers', timers), patch.object(manage, 'say'), \
+                patch.object(manage, 'progress') as report, patch.object(manage.time, 'sleep', advance), \
+                patch.object(manage.time, 'time', lambda: clock[0]):
+            manage.start(['68507273'], after_login=True, requested=1)
+        self.assertTrue(any(c.kwargs.get('waiting') == {'68507273': 1900} for c in report.call_args_list))
+        setup.assert_called_once()
+        manage.fleet['arm'].assert_called_once()
+        return helper, timers, report.call_args
+
+    def test_approval_starts_exactly_one_helper(self):
+        helper, timers, final = self.run_wait()
+        helper.assert_called_once_with('68507273', 'on', 'astra', 'destroy')
+        self.assertEqual(final.args[1], 'done')
+        self.assertEqual(final.kwargs['started'], 1)
+
+    def test_missing_approval_does_not_keep_an_idle_rental_alive(self):
+        helper, timers, final = self.run_wait(sign_in=False)
+        helper.assert_not_called()
+        timers.assert_called_once()
+        self.assertEqual(final.args[1], 'attention')
+
+    def test_owner_can_stop_a_pending_start(self):
+        helper, timers, final = self.run_wait(cancel=True)
+        helper.assert_not_called()
+        timers.assert_called_once()
+        self.assertIn('cancelled', final.args[0])
+
+    def test_negative_and_missing_confirmations_are_not_successes(self):
+        with patch.object(manage, 'progress') as report, patch.object(manage, 'say'):
+            manage.report_results(['12345', '56789'], ['12345 NOT destroyed'], 'destroyed')
+            self.assertEqual(report.call_args.args[1], 'attention')
+            self.assertIn('12345', report.call_args.args[0])
+            self.assertIn('56789', report.call_args.args[0])
+
 
 if __name__ == '__main__':
     unittest.main()

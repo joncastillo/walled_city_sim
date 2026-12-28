@@ -17,18 +17,20 @@ minutes, which ends its rent.
 Until 2026-12-26 a first page fetched each machine's whole branch and merged it. Helpers send patches now, so it is gone.
 It listens on this PC alone (127.0.0.1) and takes commands only from its own page.
 """
-import json, pathlib, re, secrets, subprocess, sys, threading, time, urllib.parse
+import json, os, pathlib, re, secrets, subprocess, sys, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import manage      # /fleet: rent, start, finish and destroy machines
+from fleet_status import FleetStatus
 import review      # /review: the owner accepts single patches or sends them back
 
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists())
 HERE = ROOT / '.local' / 'fable-fleet'
-TOOLS = ROOT / 'project' / 'tools' / 'rented-agents'
+TOOLS = pathlib.Path(__file__).resolve().parent
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 MODE, ASKED, LOG = HERE / 'merge-mode.json', HERE / 'merge-requests.json', HERE / 'push.log'
 PORT = 8791
+dashboard = FleetStatus()
 TOKEN = secrets.token_urlsafe(24)      # the page carries it; another web page cannot send commands without it
 STOPPED = HERE / 'stopped.json'      # machines the owner stopped from the page
 fleet = {}
@@ -132,30 +134,42 @@ def state():
 
 def manage_fleet(command, body):
     """Run one manage.py command beside the server: renting and setting up take minutes. Its lines go to manage.log."""
+    if not isinstance(body, dict):
+        return 400, {'error': 'Invalid fleet request.'}
+    request_id = body.get('request_id', '')
+    if not isinstance(request_id, str) or not re.fullmatch('[A-Za-z0-9_-]{0,64}', request_id):
+        return 400, {'error': 'Invalid request ID.'}
     if command == 'rent':
         count = body.get('count')
-        if not isinstance(count, int) or not 1 <= count <= 15:
-            return 'give a number from 1 to 15'
+        if type(count) is not int or not 1 <= count <= 15:
+            return 400, {'error': 'Choose 1 to 15 machines.'}
         words = [str(count)]
     elif command == 'settings':
         manage.settings(manage.checked(body))
-        return 'saved'
-    elif command in ('start', 'finish', 'destroy', 'pause', 'resume', 'stop', 'apply'):
-        words = [str(mid) for mid in body.get('ids', []) if re.fullmatch(r'\d{5,12}', str(mid))]
-        if not words:
-            return 'no machine named'
-        if command == 'destroy' and body.get('nowipe'):
+        return 200, {'said': 'Settings saved.'}
+    elif command in ('start', 'finish', 'destroy', 'pause', 'resume', 'stop', 'apply', 'cancel-start'):
+        ids = body.get('ids')
+        if not isinstance(ids, list) or not ids or not all(re.fullmatch(r'[0-9]{5,12}', str(mid)) for mid in ids):
+            return 400, {'error': 'Choose at least one valid rental.'}
+        words = list(dict.fromkeys(map(str, ids)))
+        if command == 'cancel-start':
+            return dashboard.cancel_start(words)
+        if command == 'destroy' and body.get('nowipe') is True:
             words.append('--no-wipe')
     else:
-        return 'no such command'
-    run_manage(command, words)
-    return command + ' started; see the log below'
+        return 404, {'error': 'Unknown fleet command.'}
+    if command in ('rent', 'start') and body.get('after_login') is True:
+        if manage.settings()['model'] != 'astra':
+            return 409, {'error': 'The fleet model changed. Refresh before starting.'}
+        words.append('--after-login')
+    return dashboard.submit(command, words, request_id, run_manage)
 
 
-def run_manage(command, words):
+def run_manage(command, words, receipt=None):
     manage.LOG.parent.mkdir(parents=True, exist_ok=True)
     with manage.LOG.open('a', encoding='utf-8') as log:
         return subprocess.Popen([sys.executable, '-u', '-X', 'utf8', str(TOOLS / 'manage.py'), command, *words], cwd=ROOT, stdin=subprocess.DEVNULL,
+                         env=dict(os.environ, KOWLOON_FLEET_RECEIPT=str(receipt or '')),
                          stdout=log, stderr=log, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
@@ -193,9 +207,16 @@ class Page(BaseHTTPRequestHandler):
         if url.path == '/machines':
             return self.send(200, pathlib.Path(__file__).with_name('machines_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/fleet-robot.js':
-            return self.send(200, (ROOT / 'project/apps/robot.ts').read_bytes(), 'text/javascript')
+            return self.send(200, (TOOLS.parents[1] / 'apps/robot.ts').read_bytes(), 'text/javascript')
         if url.path == '/fleet':
             return self.send(200, pathlib.Path(__file__).with_name('fleet_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path in ('/fleet.css', '/fleet.js'):
+            kind = 'text/css' if url.path.endswith('.css') else 'text/javascript'
+            return self.send(200, pathlib.Path(__file__).with_name(url.path[1:]).read_bytes(), kind)
+        if url.path == '/api/fleet/status':
+            return self.send(200, dashboard.snapshot(fresh=ask.get('refresh') == '1'))
+        if url.path == '/api/fleet/log':
+            return self.send(200, {'lines': manage.recent_log()})
         if url.path == '/api/fleet':
             try: return self.send(200, manage.overview())
             except Exception as problem: return self.send(200, {'error': 'Vast did not answer: ' + str(problem)[:120]})
@@ -239,7 +260,7 @@ class Page(BaseHTTPRequestHandler):
         if self.path == '/api/fleet/codex-download':
             return self.download_login(body)
         if self.path.startswith('/api/fleet/'):
-            return self.send(200, {'said': manage_fleet(self.path[11:], body)})
+            return self.send(*manage_fleet(self.path[11:], body))
         if self.path in ('/api/stop', '/api/resume'):
             mid = str(body.get('id', ''))
             if not re.fullmatch(r'\d{5,12}', mid):

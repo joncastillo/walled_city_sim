@@ -93,6 +93,19 @@ test('a shade kept in red comes out as grey', () => {
   assert.equal(pixels[0], pixels[1])
   assert.ok(Math.abs(((pixels[0] / 255 + .055) / 1.055) ** 2.4 * 1.7 - 1) < .02)
 })
+test('a browser mirror hidden by distance still exports a reflective pane', () => {
+  const material = new T.ShaderMaterial()
+  material.userData.chunkMirror = true
+  const pane = new T.Mesh(new T.PlaneGeometry(2, 1), material)
+  pane.visible = false
+  const scene = new T.Scene().add(pane)
+  const cells = [...collect(scene, 8).values()]
+  assert.equal(cells.length, 1)
+  const [{ look }] = [...cells[0].groups.values()]
+  assert.equal(look.metalness, 1)
+  assert.ok(look.roughness < .1)
+  assert.equal(look.noCollision, true)
+})
 test('the alley puddle exports its basin mask and native reflective surface', () => {
   const mask = new T.Texture()
   const material = new T.ShaderMaterial({ uniforms: { grit: { value: mask } } })

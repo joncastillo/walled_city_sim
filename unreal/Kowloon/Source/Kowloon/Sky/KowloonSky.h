@@ -13,8 +13,7 @@ class ULineBatchComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
 
-// The sun, the sky and the lamps. By day the sun and sky light the city and the lamps are off, as in the web game.
-// By night a faint moon stands in for the sun and every lamp from the chunk list is lit.
+// The sun, the sky and the lamps. Lamps stay on in the covered lanes during the day.
 UCLASS()
 class AKowloonSky : public AActor
 {
@@ -37,6 +36,9 @@ public:
 	float MoonStrength = .60f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
+	float DaySkyStrength = .55f;
+
+	UPROPERTY(EditAnywhere, Category = "Sky")
 	float NightSkyStrength = .56f;
 
 	// Candela in Unreal for one candela in the web game.
@@ -50,6 +52,10 @@ public:
 	// Stops of brightness added to what the camera chooses by itself. -Exposure=STOPS on the command line overrides both.
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float DayExposure = -.5f;
+
+	// Limit how far the daytime camera can brighten a covered alley, in EV100.
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float DayMinEV100 = .25f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float NightExposure = -2.3f;

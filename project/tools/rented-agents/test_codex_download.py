@@ -62,6 +62,21 @@ class LoginDownload(unittest.TestCase):
         self.assertIn(b'test -s /root/wipe.sh', script)
         self.run.assert_not_called()
 
+    def test_navigation_and_assets_need_no_provider_request(self):
+        for path, expected in [('/', 'href="/fleet"'), ('/machines', 'href="/fleet"'),
+                               ('/fleet', 'id="startAll"'), ('/fleet.css', '.scroll'),
+                               ('/fleet.js', '/api/fleet/status'), ('/fleet-robot.js', 'function robot')]:
+            connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+            try:
+                connection.request('GET', path)
+                reply = connection.getresponse()
+                self.assertEqual(reply.status, 200)
+                self.assertIn(expected, reply.read().decode('utf-8'))
+            finally:
+                connection.close()
+        self.machines.assert_not_called()
+        self.run.assert_not_called()
+
     def test_unix_browser_download(self):
         status, headers, text = self.request(dict(REQUEST, platform='unix', method='browser'))
         self.assertEqual(status, 200)
