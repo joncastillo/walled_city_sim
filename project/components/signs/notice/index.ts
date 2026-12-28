@@ -189,6 +189,7 @@ function warningNotice(c: CanvasRenderingContext2D) {
 // own back and contact shadow. Its lowest layer is 0.9 mm behind the origin.
 export function paper(warning: boolean, seed = warning ? 41 : 77, peeled = false) {
   const height = warning ? 312 : 611, side = seed % 2 ? 1 : -1
+  const weathered = warning || peeled
   const map = canvasMap(768, height * 1.5, (c) => {
     c.scale(1.5, 1.5)
     c.fillStyle = '#dedac8'
@@ -201,16 +202,30 @@ export function paper(warning: boolean, seed = warning ? 41 : 77, peeled = false
       c.fillRect(r() * 512, r() * height, .6 + r() * 1.8, .6 + r() * 1.4)
     }
     // Their own stream, so the stains and tear below fall as they did.
-    if (warning) pasteSoak(c, height, random(seed + 11))
+    if (weathered) pasteSoak(c, height, random(seed + 11))
     age(c, height, r)
-    const torn = tear(c, height, side, r, !warning)
-    if (warning) tornFibres(c, torn, [side * Math.SQRT1_2, Math.SQRT1_2], random(seed + 13))
+    const torn = tear(c, height, side, r, !weathered)
+    if (weathered) tornFibres(c, torn, [side * Math.SQRT1_2, Math.SQRT1_2], random(seed + 13))
   })
   map.anisotropy = 8
   const [width, tall] = warning ? [.46, .28] : [.29, .346]
-  const plane = new T.PlaneGeometry(width, tall, peeled ? 46 : 20, peeled ? 28 : 20)
-  lift(plane, side)
-  if (peeled) curlCorner(plane, -side)
+  const plane = new T.PlaneGeometry(width, tall, peeled ? 46 : 20, peeled ? (warning ? 28 : 64) : 20)
+  if (peeled && !warning) {
+    // Keep the pasted centre tight to the steel. Raise the old fold between the two blocks of type.
+    const at = plane.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      const x = at.getX(i), y = at.getY(i)
+      const fold = y - tall * (.005 - .01 * x / width)
+      const ridge = .0016 * Math.exp(-((fold / .005) ** 2))
+      const edge = Math.max(0, side * x - width / 2 + .025) / .025
+      const ripple = edge ** 2 * (.002 + .0015 * Math.sin(95 * y + 12 * x))
+      at.setZ(i, ridge + ripple)
+    }
+    curlCorner(plane, -side, .054, .039)
+  } else {
+    lift(plane, side)
+    if (peeled) curlCorner(plane, -side)
+  }
   const sheet = new T.Mesh(plane, new T.MeshStandardMaterial({ map, bumpMap: cockle(height / 2, seed), bumpScale: .9,
     roughness: .82, side: peeled ? T.FrontSide : T.DoubleSide, alphaTest: .5 }))
   if (peeled) peeledDress(sheet, width, tall, -side)

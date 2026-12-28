@@ -106,6 +106,8 @@ export function peeledDress(sheet: T.Mesh<T.PlaneGeometry, T.MeshStandardMateria
   })
   const back = new T.Mesh(sheet.geometry.clone(), new T.MeshStandardMaterial({ map: backMap, roughness: .9, alphaTest: .5,
     side: T.BackSide, emissive: '#ffffff', emissiveMap: backMap, emissiveIntensity: .06 }))
+  // Leave a paper thickness between faces on the portrait sheet, still above the paste.
+  if (height > width) back.position.z = -.00015
   back.raycast = () => {}
   sheet.add(back)
   // Tight round the pasted part, broad and soft under the lifted corner.
