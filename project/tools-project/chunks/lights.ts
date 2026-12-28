@@ -12,6 +12,11 @@ export function lightsOf(root: T.Object3D) {
   root.traverse(node => {
     const light = node as T.Light & Any
     if (!light.isLight) return
+    // Some lights move between fittings as the viewer walks. Export their fixed locations instead.
+    if (light.userData.chunkLights) {
+      lamps.push(...light.userData.chunkLights)
+      return
+    }
     // The game switches a room's lamps on only while the player is near, so a lamp that is off now is still listed.
     const lit = shown(light)
     if (!lit && (light.isDirectionalLight || !light.isPointLight && !light.isSpotLight)) return
@@ -28,4 +33,16 @@ export function lightsOf(root: T.Object3D) {
       ...(light.isSpotLight ? { toward: light.target.getWorldPosition(to).toArray().map(round), angle: round(light.angle) } : {}) })
   })
   return { lamps, sun }
+}
+
+export function rainOf(root: T.Object3D) {
+  const rain: object[] = [], point = new T.Vector3()
+  root.traverse(node => {
+    const area = node.userData.chunkRain
+    if (!area) return
+    const at = (x: number, z: number) => node.localToWorld(point.set(x, 0, z)).toArray().map(round)
+    rain.push({ at: at(area.west, area.north), east: at(area.east, area.north), south: at(area.west, area.south),
+      height: area.height, count: area.count, sheltered: area.sheltered })
+  })
+  return rain
 }

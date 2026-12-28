@@ -24,7 +24,7 @@ namespace ChunkMesh
 	TSharedPtr<FMeshDescription> Describe(const FGlbFile& File);
 
 	// The half that needs the game thread. 'Surfaces' holds one material for each look of the file.
-	UStaticMesh* Build(UObject* Owner, const FMeshDescription& Shape, const TArray<UMaterialInterface*>& Surfaces);
+	UStaticMesh* Build(UObject* Owner, const FMeshDescription& Shape, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces);
 
 	// The name of the material slot for a look.
 	FName SlotName(int32 Look);

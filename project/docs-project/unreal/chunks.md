@@ -25,7 +25,7 @@ Run the tests with `node --experimental-strip-types --test tools-project/chunks/
 | File | Holds |
 | --- | --- |
 | `manifest.json` | The list of chunks, the lamps, the sun and the start |
-| `chunks/X_Y_Z.glb` | Everything that stands still in one cube of the world |
+| `chunks/X_Y_Z-HASH.glb` | Everything that stands still in one cube of the world, named after its contents |
 | `pictures/HASH.png` | One picture, named after its contents and shared by chunks |
 
 Units are metres with y up, as in the web game and in glTF. The world is cut into cubes of 8 m. A thing belongs
@@ -34,11 +34,19 @@ to the cube that holds the middle of its box, so a chunk's `box` in the list can
 A chunk is a binary glTF 2.0 file with one mesh. Each part of the mesh is one look (material). Points are already in
 world metres: no node moves them. Numbers are 32-bit. Pictures are named by address (`../pictures/HASH.png`).
 A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and `extras.lamp` marks a bulb or sign.
+Normal maps preserve the source strength in `normalTexture.scale`. If the horizontal and vertical strengths differ,
+`normalTexture.extras.scaleXY` holds both values for Unreal. Older chunks default to full strength until re-exported.
+A surface with an authored lightmap has `extras.light` with the texture index and gain. Its coordinates are in
+`TEXCOORD_1`. Unreal displays this baked diffuse light where it is available. `-NoWebBakes` turns it off for comparisons.
+The main alley reflector exports its original basin mask as the opacity of a thin, reflective water surface.
+`extras.noCollision` keeps that surface out of walking collision. The manifest also records rain areas for Unreal's
+`-Rain` mode, which animates falling streaks in those areas.
 
 `manifest.json`:
 
-    { "version": 1, "cell": 8,
-      "chunks": [{ "id": "0_0_-1", "file": "chunks/0_0_-1.glb", "bytes": 1, "triangles": 1, "box": [[x, y, z], [x, y, z]] }],
+    { "version": 1, "assetRevision": "SHA-256 of the manifest before adding this field",
+      "immutableAssetNames": true, "cell": 8,
+      "chunks": [{ "id": "0_0_-1", "file": "chunks/0_0_-1-HASH.glb", "bytes": 1, "triangles": 1, "box": [[x, y, z], [x, y, z]] }],
       "lamps": [{ "at": [x, y, z], "color": [r, g, b], "strength": candela, "reach": metres, "fill": false, "room": true }],
       "sun": { "at": [x, y, z], "toward": [x, y, z], "color": [r, g, b], "strength": 1 },
       "start": { "at": [x, y, z], "yaw": radians } }
@@ -47,9 +55,8 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 
 ## Left out for now
 
-- People, animals and anything else the game marks as live. Sprites, lines and points.
-- Wear and dirt that a patched shader paints, bump maps, baked light maps and reflection maps.
-- A tint given to one copy of a repeated mesh.
+- People, animals and objects that are moved while drawing, such as the flyover. Sprites, lines and points.
+- Wear and dirt that a patched shader paints, bump maps, the web reflection camera and its live ripple effects.
 - Pictures are plain PNG, and shapes are not packed. A full export is many GB.
 
 ## Unreal game
@@ -57,3 +64,9 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 The project is in `unreal/Kowloon/`. It has no map and no models of its own. On an empty map it makes a sky, reads
 `manifest.json` from the server named in `Config/DefaultGame.ini`, and keeps the chunks within 60 m of the player
 standing. See [the Unreal notes](../../../unreal/Kowloon/README.md) to build and run it.
+
+Unreal checks the server's manifest when entering the map. It stores downloaded GLBs and pictures in
+`Saved/ChunkCache`. New exports declare `immutableAssetNames` and reuse unchanged files by their content-named
+URLs across world revisions. Editing a chunk or its texture changes the URL and the client downloads the new file
+when it needs that area. Publish the files before the manifest and give any edited file a new content name.
+Older manifests use a separate cache per revision. Unreal still builds render and collision data when it loads a chunk.

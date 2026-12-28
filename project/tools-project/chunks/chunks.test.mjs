@@ -2,13 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
-import { lightPlacing, lookOf } from './look.ts'
-import { greyShade } from './pictures.ts'
-import { lightsOf } from './lights.ts'
+import { lightPlacing, lookKey, lookOf, placing } from './look.ts'
+import { greyShade, opacityPicture } from './pictures.ts'
+import { lightsOf, rainOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
 
 const whole = (geometry, matrix = new T.Matrix4()) => ({ geometry, matrix, start: 0, count: geometry.index.count })
+
+test('materials sharing a normal map keep different strengths in separate groups', () => {
+  const normalMap = new T.Texture()
+  const soft = lookOf(new T.MeshStandardMaterial({ normalMap, normalScale: new T.Vector2(.4, .4) }))
+  const directional = lookOf(new T.MeshStandardMaterial({ normalMap, normalScale: new T.Vector2(0, -.25) }))
+  assert.deepEqual(soft.normalScale, [.4, .4])
+  assert.deepEqual(directional.normalScale, [0, -.25])
+  assert.notEqual(lookKey(soft, () => 1), lookKey(directional, () => 1))
+  assert.equal(lookOf(new T.MeshStandardMaterial()).normalScale, undefined)
+})
 
 test('pieces are joined in world metres and share corners', () => {
   const plane = new T.PlaneGeometry(2, 2), moved = new T.Matrix4().makeTranslation(10, 0, 0)
@@ -35,6 +45,18 @@ test('a flipped picture has its texture coordinates turned over', () => {
   assert.equal(turned.uv[1], 1 - kept.uv[1])
   const twice = merge([whole(plane)], { uv: { matrix: [2, 0, 0, 0, 2, 0, 0, 0, 1], flip: false } })
   assert.equal(Math.max(...twice.uv), 2)
+})
+
+test('cement keeps its metre-based texture placement when a wall is exported', () => {
+  const wall = new T.BoxGeometry(1, 2, 4), material = new T.MeshStandardMaterial({ map: new T.Texture() })
+  material.userData.chunkCement = { width: 2, phase: .25, gain: 1.4 }
+  const look = lookOf(material)
+  const shape = merge([whole(wall)], { uv: placing(look), panel: look.cement })
+  for (let at = 0; at < 4; at++) {
+    const [, y, z] = shape.position.slice(at * 3, at * 3 + 3)
+    assert.equal(shape.uv[at * 2], -z / 2 + .25)
+    assert.equal(shape.uv[at * 2 + 1], 1 - y / 2)
+  }
 })
 
 test('a chunk file is valid binary glTF', () => {
@@ -71,6 +93,31 @@ test('a shade kept in red comes out as grey', () => {
   assert.equal(pixels[0], pixels[1])
   assert.ok(Math.abs(((pixels[0] / 255 + .055) / 1.055) ** 2.4 * 1.7 - 1) < .02)
 })
+test('the alley puddle exports its basin mask and native reflective surface', () => {
+  const mask = new T.Texture()
+  const material = new T.ShaderMaterial({ uniforms: { grit: { value: mask } } })
+  material.userData.chunkWaterTiles = 4
+  const look = lookOf(material)
+  assert.equal(look.alpha, 'BLEND')
+  assert.equal(look.maps.color, mask)
+  assert.equal(placing(look).matrix[4], .25)
+  const pixels = new Uint8ClampedArray([130, 0, 0, 255, 170, 0, 0, 255])
+  opacityPicture(pixels, true)
+  assert.deepEqual([...pixels], [255, 255, 255, 0, 255, 255, 255, 255])
+  const maskPixel = new Uint8ClampedArray([50, 123, 200, 255])
+  opacityPicture(maskPixel, false)
+  assert.deepEqual([...maskPixel], [255, 255, 255, 123])
+})
+test('rain areas keep their world placement while the web weather is clear', () => {
+  const scene = new T.Scene(), roof = new T.Group(), rain = new T.LineSegments()
+  roof.position.set(10, 5, 20)
+  roof.rotation.y = Math.PI / 2
+  rain.visible = false
+  rain.userData.chunkRain = { west: -1, east: 1, north: -2, south: 1, height: 10, count: 12, sheltered: false }
+  roof.add(rain)
+  scene.add(roof)
+  assert.deepEqual(rainOf(scene), [{ at: [8, 5, 21], east: [8, 5, 19], south: [11, 5, 21], height: 10, count: 12, sheltered: false }])
+})
 test('baked light keeps its own coordinates and strength', () => {
   const map = new T.Texture(), wall = new T.PlaneGeometry(1, 1)
   map.channel = 1
@@ -93,7 +140,40 @@ test('a room lamp is listed at full power while the game has it off', () => {
   assert.equal(second.fill, true)
 })
 
-test('the scene is sorted into cubes, by look, without people or what is hidden', () => {
+test('a viewer-following lamp exports its fixed fittings instead of its current position', () => {
+  const root = new T.Scene(), lamp = new T.PointLight('#ffd9a8', 1.6, 7)
+  const fixed = { color: [1, .7, .4], strength: 1.6, reach: 7, lit: true, room: true, fill: false }
+  const mainRoom = { ...fixed, at: [-6.7, 13.24, -.6] }
+  const attic = { ...fixed, at: [-7.2, 15.93, -3.1] }
+  lamp.userData.chunkLights = [mainRoom, attic]
+  root.add(lamp)
+  lamp.position.set(30, 2, 1)
+  assert.deepEqual(lightsOf(root).lamps, [mainRoom, attic])
+})
+
+test('instance tints survive the static export and multiply enabled vertex colours', () => {
+  const geometry = new T.BoxGeometry(1, 1, 1)
+  const colors = new Float32Array(geometry.attributes.position.count * 3)
+  for (let i = 0; i < colors.length; i += 3) colors.set([.5, .25, .75], i)
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
+  for (const vertexColors of [false, true]) {
+    const root = new T.Group()
+    const instances = new T.InstancedMesh(geometry, new T.MeshStandardMaterial({ vertexColors }), 2)
+    instances.setMatrixAt(0, new T.Matrix4().makeTranslation(1, 0, 0))
+    instances.setMatrixAt(1, new T.Matrix4().makeTranslation(3, 0, 0))
+    instances.setColorAt(0, new T.Color(.25, .5, 1))
+    instances.setColorAt(1, new T.Color(1, .25, .5))
+    root.add(instances)
+    const groups = [...collect(root, 8).get('0_0_0').groups.values()]
+    assert.equal(groups.length, 1)
+    assert.equal(groups[0].look.vertexColors, true)
+    const shape = merge(groups[0].pieces, { color: true })
+    assert.deepEqual([...shape.color.slice(0, 4)], vertexColors ? [.125, .125, .75, 1] : [.25, .5, 1, 1])
+    assert.deepEqual([...shape.color.slice(96, 100)], vertexColors ? [.5, .0625, .375, 1] : [1, .25, .5, 1])
+  }
+})
+
+test('the scene is sorted into cubes, by look, without people or view-dependent objects', () => {
   const root = new T.Group(), paint = new T.MeshStandardMaterial({ color: '#804020' }), box = new T.BoxGeometry(1, 1, 1)
   const add = (x, more = {}) => root.add(Object.assign(new T.Mesh(box, paint), more)).children.at(-1).position.set(x, .5, 0)
   add(1)
@@ -106,6 +186,10 @@ test('the scene is sorted into cubes, by look, without people or what is hidden'
   copies.setMatrixAt(0, new T.Matrix4().makeTranslation(5, .5, 0))
   copies.setMatrixAt(1, new T.Matrix4().makeTranslation(21, .5, 0))
   root.add(copies)
+  const inFlight = new T.Group()
+  inFlight.userData.movedInDraw = true
+  inFlight.add(new T.Mesh(box, paint))
+  root.add(inFlight)
   const cells = collect(root, 8)
   assert.deepEqual([...cells.keys()].sort(), ['0_0_0', '2_0_0'])
   const near = cells.get('0_0_0')

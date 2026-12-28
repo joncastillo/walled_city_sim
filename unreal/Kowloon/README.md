@@ -10,16 +10,46 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 1. Build: `Engine/Build/BatchFiles/Build.bat KowloonEditor Win64 Development -project=PATH/Kowloon.uproject`.
 2. Make the parent materials once, and again after changing the script:
    `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/make_surfaces.py`.
-3. Start the chunk server: `node tools-project/chunks/serve.mjs` in `project/`.
-4. Run: `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
+3. From `project/`, export the original map from the full-quality web scene. Start the host with
+   `node tools-project/chunks/host.mjs http://127.0.0.1:5396` and wait for `ready`.
+   Then run `node tools-project/chunks/export.mjs --out=.local/chunks/unreal-original`.
+4. Start the chunk server with `node tools-project/chunks/serve.mjs --out=.local/chunks/unreal-original`.
+5. Run `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
+
+The full export uses the original textures and static geometry, including the street,
+upper floors and rooftops. Unreal uses the original baked diffuse lighting on
+surfaces that have lightmaps, alongside its ray-traced lighting.
+
+## Package the native loaders
+
+Run these from the repository root in a clean checkout. Set `UE_ROOT` if UE 5.8 is installed somewhere
+other than the default path on your build machine. These commands use Unreal Automation Tool and write
+Development packages under `.local/builds/unreal/`. Append `-- --dry-run` to print the packaging plan.
+
+| Command | Build machine | Packages |
+| --- | --- | --- |
+| `npm run build:windows` | Windows | Windows x86-64 and Linux x86-64 |
+| `npm run build:windows-x64` | Windows | Windows x86-64 |
+| `npm run build:linux-x64` | Windows with Epic's matching Linux cross-toolchain | Linux x86-64 |
+| `npm run build:mac` or `npm run build:mac-arm` | Mac with UE 5.8 and Xcode | Apple Silicon arm64 |
+
+The packages contain the Unreal runtime, surface templates and the current Mei pawn assets. The city and
+its baked lightmaps come from the chunk server. Pass `-ChunkServer=ADDRESS` for a server reachable from the
+player's device. NPCs imported into the editor for local previews are excluded by requiring a clean checkout.
+Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is the Linux test baseline.
 
 | Option | Does |
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
+| `-Rain` or `-Rain=0.6` | Shows rain in the exported areas. The number sets intensity from 0 to 1 |
+| `-NoWebBakes` | Disables the exported lightmaps for a ray tracing comparison |
+| `-NoCast` | Omits the imported cast level, if present |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
 | `-At=X,Y,Z,YAW,PITCH` | Starts at another place, in the web game's metres and radians |
 | `-FirstPerson` | Starts in first person |
 | `-Within=METRES` | Loads the world this near the player (60 if left out) |
+| `-Preload` | Keeps the loading screen up until all chunks within the initial streaming radius are ready |
+| `-BlackStreamingEdge` | Fades to black at the edge named by `-Within`. For a short-range preview |
 | `-LampsOff` | Switches every lamp and sign off |
 | `-LampLight=CANDELA` | Sets how strong the light at each lamp is by night (10 if left out) |
 | `-LampGlow=TIMES` | Sets how much brighter lamp glass glows by night (20 if left out) |
@@ -27,8 +57,19 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 | `-Turn=DEGREES` | Faces another way at the start |
 | `-Walk=X,Z;X,Z` | Walks her along these points, logs the frame times, then quits |
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |
+| `-Walkthrough=JSON -TakeFolder=FOLDER` | Records the shared camera route as 2560 x 1440 frames, then quits |
 
 Walk with WASD, look with the mouse, run with Shift, jump with Space, and press V for third person.
+
+## Import the cast
+
+Mei's own rig and idle, walk and run clips are in `Content/People/Mei`.
+To record the other characters with the original rigs, run from `project/`:
+`node tools-project/chunks/cast.mjs http://127.0.0.1:5396 .local/chunks/unreal-cast high --all`.
+Add `--resume` to reuse completed files from an interrupted capture of the same scene.
+Run `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/import_cast.py` to import
+the cast level. Its characters loop the recorded poses from the web scene. Their web AI, conversations and
+full animation state machines still need an Unreal implementation.
 
 ## Where things are
 

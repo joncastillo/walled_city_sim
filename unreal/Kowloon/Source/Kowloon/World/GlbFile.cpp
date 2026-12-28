@@ -67,15 +67,27 @@ namespace
 		const double Strength = Number(Child(More, TEXT("KHR_materials_emissive_strength")), TEXT("emissiveStrength"), 1);
 		Look.Glow = Colour(In, TEXT("emissiveFactor"), FLinearColor::Black) * Strength;
 		Look.bUnlit = Child(More, TEXT("KHR_materials_unlit")).IsValid();
-		Look.bLamp = Child(In, TEXT("extras")).IsValid() && Child(In, TEXT("extras"))->HasField(TEXT("lamp"));
+		const FJson Extras = Child(In, TEXT("extras"));
+		Look.bLamp = Extras.IsValid() && Extras->HasField(TEXT("lamp"));
+		if (Extras.IsValid()) Extras->TryGetBoolField(TEXT("noCollision"), Look.bNoCollision);
 		Look.bTwoSided = In->HasField(TEXT("doubleSided")) && In->GetBoolField(TEXT("doubleSided"));
 		const FString Mode = In->HasField(TEXT("alphaMode")) ? In->GetStringField(TEXT("alphaMode")) : TEXT("OPAQUE");
 		Look.Blend = Mode == TEXT("MASK") ? EGlbBlend::CutOut : Mode == TEXT("BLEND") ? EGlbBlend::Blended : EGlbBlend::Solid;
 		Look.Cutoff = Number(In, TEXT("alphaCutoff"), .5);
 		Look.ColourPicture = PictureOf(Surface, TEXT("baseColorTexture"));
 		Look.RoughPicture = PictureOf(Surface, TEXT("metallicRoughnessTexture"));
-		Look.NormalPicture = PictureOf(In, TEXT("normalTexture"));
+		const FJson Normal = Child(In, TEXT("normalTexture"));
+		Look.NormalPicture = (int32)Number(Normal, TEXT("index"), -1);
+		const float NormalStrength = Number(Normal, TEXT("scale"), 1);
+		Look.NormalScale = FVector2f(NormalStrength, NormalStrength);
+		const auto& NormalAxes = List(Child(Normal, TEXT("extras")), TEXT("scaleXY"));
+		double NormalX, NormalY;
+		if (NormalAxes.Num() == 2 && NormalAxes[0]->TryGetNumber(NormalX) && NormalAxes[1]->TryGetNumber(NormalY))
+			Look.NormalScale = FVector2f(NormalX, NormalY);
 		Look.GlowPicture = PictureOf(In, TEXT("emissiveTexture"));
+		const FJson Baked = Child(Child(In, TEXT("extras")), TEXT("light"));
+		Look.BakedPicture = (int32)Number(Baked, TEXT("index"), -1);
+		Look.BakedGain = Number(Baked, TEXT("gain"), 0);
 		return Look;
 	}
 
@@ -133,6 +145,7 @@ bool ReadGlb(TConstArrayView<uint8> Bytes, FGlbFile& Out, FString& Why)
 			&& Copy(Root, (int32)Number(Primitive, TEXT("indices"), -1), Block, Part.Corners);
 		if (!bShape || Part.Normals.Num() != Part.Points.Num()) { Why = TEXT("a part does not fit the file"); return false; }
 		Copy(Root, (int32)Number(Lists, TEXT("TEXCOORD_0"), -1), Block, Part.Uvs);
+		Copy(Root, (int32)Number(Lists, TEXT("TEXCOORD_1"), -1), Block, Part.BakedUvs);
 		Copy(Root, (int32)Number(Lists, TEXT("COLOR_0"), -1), Block, Part.Colours);
 	}
 	return true;

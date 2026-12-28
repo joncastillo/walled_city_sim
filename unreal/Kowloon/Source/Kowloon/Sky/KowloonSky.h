@@ -9,6 +9,7 @@ class UDirectionalLightComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 class UExponentialHeightFogComponent;
+class ULineBatchComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
 
@@ -24,6 +25,8 @@ public:
 
 	// Sets the sun and places the lamps from the server's list.
 	void Light(const FChunkList& List, bool bNight);
+	void SetStreamingEdge(float Range);
+	virtual void Tick(float Seconds) override;
 
 	// Lux, on the scale of Unreal's templates.
 	UPROPERTY(EditAnywhere, Category = "Sky")
@@ -31,7 +34,10 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	// Bright for a moon: it stands for the glow of the city around the walls, which keeps the night from going black.
-	float MoonStrength = 1.5f;
+	float MoonStrength = .60f;
+
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float NightSkyStrength = .56f;
 
 	// Candela in Unreal for one candela in the web game.
 	UPROPERTY(EditAnywhere, Category = "Sky")
@@ -39,16 +45,30 @@ public:
 
 	// The same for the lamps of rooms and stairs, whose light in the web game is mostly painted on the walls.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float RoomGain = 8.f;
+	float RoomGain = 12.f;
 
 	// Stops of brightness added to what the camera chooses by itself. -Exposure=STOPS on the command line overrides both.
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float DayExposure = -.5f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float NightExposure = -2.f;
+	float NightExposure = -2.3f;
 
 private:
+	void SetRain(const FChunkList& List, bool bNight);
+	struct FRainDrop
+	{
+		FVector Ground, Drift;
+		FLinearColor TopLight, MiddleLight, GroundLight;
+		float Height, Fall, Offset;
+		bool bSheltered;
+	};
+	TArray<FRainDrop> RainDrops;
+	double RainClock = 0.0;
+
+	UPROPERTY()
+	TObjectPtr<ULineBatchComponent> RainLines;
+
 	UPROPERTY()
 	TObjectPtr<UDirectionalLightComponent> Sun;
 

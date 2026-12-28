@@ -20,6 +20,7 @@ struct FGlbLook
 	FLinearColor Glow = FLinearColor::Black;
 	float Roughness = 1.f;
 	float Metalness = 0.f;
+	FVector2f NormalScale = FVector2f(1.f, 1.f);
 	float Cutoff = .5f;
 	EGlbBlend Blend = EGlbBlend::Solid;
 	bool bTwoSided = false;
@@ -27,11 +28,14 @@ struct FGlbLook
 	bool bUnlit = false;
 	// A bulb, tube or neon sign.
 	bool bLamp = false;
+	bool bNoCollision = false;
 	// Places in FGlbFile::Pictures, or -1 for none.
 	int32 ColourPicture = -1;
 	int32 NormalPicture = -1;
 	int32 RoughPicture = -1;
 	int32 GlowPicture = -1;
+	int32 BakedPicture = -1;
+	float BakedGain = 0.f;
 };
 
 // The triangles of one look. Points are in metres as written; Uvs and Colours are empty when the look needs none.
@@ -40,6 +44,7 @@ struct FGlbPart
 	TArray<FVector3f> Points;
 	TArray<FVector3f> Normals;
 	TArray<FVector2f> Uvs;
+	TArray<FVector2f> BakedUvs;
 	TArray<FVector4f> Colours;
 	TArray<uint32> Corners;
 	int32 Look = 0;

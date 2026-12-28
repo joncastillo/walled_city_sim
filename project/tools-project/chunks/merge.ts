@@ -2,7 +2,10 @@ import * as T from 'three'
 
 // Joins many pieces that share a look into one list of points, in world metres. A piece is a mesh, one of the copies
 // of a repeated mesh, or the part of a mesh that one of its materials covers.
-export type Piece = { geometry: T.BufferGeometry, matrix: T.Matrix4, start: number, count: number }
+export type Piece = {
+  geometry: T.BufferGeometry, matrix: T.Matrix4, start: number, count: number,
+  tint?: T.Color, vertexColors?: boolean,
+}
 export type Shape = {
   position: Float32Array, normal: Float32Array, uv?: Float32Array, lightUv?: Float32Array, color?: Float32Array, index: Uint32Array,
   min: number[], max: number[],
@@ -18,7 +21,7 @@ export function cornersOf({ geometry, start, count }: Piece) {
   return (k: number) => index ? index.getX(start + k) : start + k
 }
 
-export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean, light?: LightPlacing }): Shape {
+export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean, light?: LightPlacing, panel?: { width: number, phase: number } }): Shape {
   let most = 0, corners = 0
   for (const piece of pieces) {
     most += Math.min(piece.geometry.attributes.position.count, piece.count)
@@ -28,7 +31,7 @@ export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean, li
   const uv = want.uv && new Float32Array(most * 2), color = want.color ? new Float32Array(most * 4) : undefined
   const lightUv = want.light && new Float32Array(most * 2)
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
-  const p = new T.Vector3(), turn = new T.Matrix3(), m = want.uv?.matrix
+  const p = new T.Vector3(), direction = new T.Vector3(), turn = new T.Matrix3(), m = want.uv?.matrix
   let points = 0, written = 0
   for (const piece of pieces) {
     const { position: from, normal: fromNormal, uv: fromUv, color: fromColor } = piece.geometry.attributes
@@ -50,7 +53,16 @@ export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean, li
         if (fromNormal) p.fromBufferAttribute(fromNormal, v).applyMatrix3(turn).normalize()
         else p.set(0, 1, 0)
         p.toArray(normal, n * 3)
-        if (uv && m && fromUv) {
+        if (uv && want.panel && fromNormal) {
+          direction.fromBufferAttribute(fromNormal, v)
+          const { x: nx, y: ny, z: nz } = direction
+          p.fromBufferAttribute(from, v)
+          const horizontal = Math.abs(ny) > .8, alongX = Math.abs(nx) > Math.abs(nz)
+          const across = horizontal ? p.x : alongX ? -p.z * Math.sign(nx) : p.x * Math.sign(nz)
+          const up = horizontal ? -p.z * Math.sign(ny) : p.y
+          uv[n * 2] = across / want.panel.width + want.panel.phase
+          uv[n * 2 + 1] = want.uv!.flip ? 1 - up / want.panel.width : up / want.panel.width
+        } else if (uv && m && fromUv) {
           const x = fromUv.getX(v), y = fromUv.getY(v), across = m[0] * x + m[3] * y + m[6], up = m[1] * x + m[4] * y + m[7]
           uv[n * 2] = across
           uv[n * 2 + 1] = want.uv!.flip ? 1 - up : up
@@ -60,9 +72,16 @@ export function merge(pieces: Piece[], want: { uv?: Placing, color?: boolean, li
           lightUv[n * 2 + 1] = want.light!.flip ? 1 - fromLight.getY(v) : fromLight.getY(v)
         }
         if (color) {
-          color[n * 4 + 3] = 1
-          if (fromColor) for (let i = 0; i < fromColor.itemSize; i++) color[n * 4 + i] = fromColor.getComponent(v, i)
-          else color.fill(1, n * 4, n * 4 + 3)
+          const at = n * 4
+          color.fill(1, at, at + 4)
+          if (fromColor && piece.vertexColors !== false) {
+            for (let i = 0; i < Math.min(4, fromColor.itemSize); i++) color[at + i] = fromColor.getComponent(v, i)
+          }
+          if (piece.tint) {
+            color[at] *= piece.tint.r
+            color[at + 1] *= piece.tint.g
+            color[at + 2] *= piece.tint.b
+          }
         }
       }
       const inTriangle = k % 3

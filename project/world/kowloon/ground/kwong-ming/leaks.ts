@@ -70,6 +70,16 @@ export function leaks(scene: T.Scene) {
     }
     mesh.geometry.computeBoundingSphere()
   }
+  // Export each outlet as a zero-width rain area. The actual water moves every frame.
+  function outlet(x: number, y: number, z: number, count = 1) {
+    const emitter = new T.Object3D()
+    emitter.userData.chunkRain = { west: x, east: x, north: z, south: z, count, sheltered: true, height: y }
+    scene.add(emitter)
+  }
+  function movingWater(mesh: T.Mesh) {
+    mesh.userData.movedInDraw = true
+    return tag(mesh, 'lane-drip')
+  }
   // In a dry spell only a lasting leak goes on, a drop now and then.
   function source(x: number, y: number, z: number, interval: number, wall = false, heavy?: T.MeshBasicMaterial, lasting = false) {
     const drop = new T.Mesh(bead, heavy ?? glass)
@@ -87,7 +97,8 @@ export function leaks(scene: T.Scene) {
     ripple.rotation.x = puddle.rotation.x = -Math.PI / 2
     ripple.position.set(x, 0.01, z)
     puddle.position.set(x, 0.007, z)
-    scene.add(tag(drop, 'lane-drip'), tag(ripple, 'lane-drip'))
+    scene.add(movingWater(drop), movingWater(ripple))
+    outlet(x, y, z)
     // Run-off shares one long patch; a patch for each drop would pile up black.
     if (heavy) drop.scale.x = drop.scale.z = .55
     else {
@@ -95,7 +106,7 @@ export function leaks(scene: T.Scene) {
       drape(puddle, .004)
     }
     const crown = splash(new T.Vector3(x, .012, z), bead, heavy ?? glass, random(Math.round(z * 977 + x * 131)))
-    for (const mesh of crown.meshes) scene.add(tag(mesh, 'lane-drip'))
+    for (const mesh of crown.meshes) scene.add(movingWater(mesh))
     let age = -interval * r()
     const fall = Math.sqrt((2 * y) / 9.81)
     updates.push((dt, rain, dry) => {
@@ -132,17 +143,18 @@ export function leaks(scene: T.Scene) {
   const runoff = waterFilm(glass.clone())
   runoff.opacity = .5
   if (dripEdge.length > 1) {
-    const lip = tag(wetLip(dripEdge, bead, runoff, random(731)), 'lane-drip')
+    const lip = movingWater(wetLip(dripEdge, bead, runoff, random(731)))
     scene.add(lip)
     updates.push((_dt, _rain, dry) => { lip.visible = !dry })
   }
   // Where the corrugations empty fastest the water comes down as a broken thread.
   const threads = [.18, .52, .83].map(f => dripEdge[Math.floor(f * (dripEdge.length - 1))]).filter(Boolean)
   for (const [x, y, z] of threads) {
+    outlet(x, y - .012, z, 6)
     const fall = Math.sqrt(2 * y / 9.81)
     const beads = Array.from({ length: 16 }, (_, i) => {
       const one = new T.Mesh(bead, runoff)
-      scene.add(tag(one, 'lane-drip'))
+      scene.add(movingWater(one))
       return { one, phase: (i + r() * .7) / 16, size: .26 + r() * .3 }
     })
     let time = 0

@@ -2,10 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Play/Walkthrough.h"
 #include "KowloonGameMode.generated.h"
 
 class AChunkStreamer;
 class AKowloonSky;
+class SWidget;
+class ULevelStreamingDynamic;
 
 // Starts the game on an empty map: makes the sky and the chunk streamer, and lets the player walk once the ground
 // near the start has arrived. -Night on the command line starts at night with the lamps lit.
@@ -20,11 +23,16 @@ class AKowloonGameMode : public AGameModeBase
 public:
 	AKowloonGameMode();
 	virtual void StartPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float Seconds) override;
 
 private:
 	void Arrive();
+	void ShowLoadingScreen();
+	void HideLoadingScreen();
 	void StepWalk(float Seconds);
+	UFUNCTION()
+	void UpdateCastVisibility();
 	void TellFrames();
 
 	UPROPERTY()
@@ -32,6 +40,11 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AKowloonSky> Sky;
+
+	UPROPERTY()
+	TObjectPtr<ULevelStreamingDynamic> CastLevel;
+	TSharedPtr<SWidget> LoadingScreen;
+	TUniquePtr<FWalkthrough> Walkthrough;
 
 	FVector Start = FVector::ZeroVector;
 	float StartYaw = 0.f;

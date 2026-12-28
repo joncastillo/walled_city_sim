@@ -26,10 +26,21 @@ struct FChunkLamp
 	bool bRoom = false;
 };
 
+struct FChunkRain
+{
+	FVector At, East, South;
+	int32 Count = 0;
+	float Height = 0.f;
+	bool bSheltered = false;
+};
+
 struct FChunkList
 {
+	FString AssetRevision;
+	bool bImmutableAssetNames = false;
 	TArray<FChunkEntry> Chunks;
 	TArray<FChunkLamp> Lamps;
+	TArray<FChunkRain> Rain;
 	bool bHasSun = false;
 	// The way sunlight travels.
 	FVector SunTravel = FVector(0, 0, -1);

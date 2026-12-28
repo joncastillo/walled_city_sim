@@ -50,7 +50,9 @@ public:
 	FSimpleMulticastDelegate OnStartReady;
 
 	bool IsStartReady() const { return bStartReady; }
+	FText StartupStatus() const;
 	int32 StandingCount() const;
+	bool CanShowCastAt(const FVector& Eye, const FVector& Feet) const;
 	// True while a chunk that the player is near enough to see is still on its way.
 	bool IsBusy() const { return bBusy; }
 
@@ -61,7 +63,7 @@ private:
 	using FShape = TSharedPtr<FMeshDescription>;
 	using FSpots = TArray<struct FLampSpot>;
 	void Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FSpots& Lamps, const FString& Why);
-	void Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TArray<UMaterialInterface*>& Surfaces);
+	void Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces);
 	void Drop(int32 Index);
 	void Failed(int32 Index, const FString& Why);
 	FVector Viewer() const;
@@ -70,6 +72,9 @@ private:
 	FChunkList Chunks;
 	TArray<EState> States;
 	int32 Coming = 0;
+	int32 StartupTotal = 0;
+	int32 StartupSettled = 0;
+	FString StartupError;
 	bool bListRead = false;
 	bool bStartReady = false;
 	bool bBusy = true;

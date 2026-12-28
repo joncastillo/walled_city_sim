@@ -41,6 +41,7 @@ void AChunkStreamer::BeginPlay()
 		DropBeyond = LoadWithin * 1.25f;
 		StartWithin = FMath::Min(StartWithin, LoadWithin);
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("Preload"))) StartWithin = LoadWithin;
 	Pictures = NewObject<UPictureStore>(this);
 	Pictures->Server = Server;
 
@@ -53,10 +54,12 @@ void AChunkStreamer::BeginPlay()
 		{
 			UE_LOG(LogKowloon, Error, TEXT("No chunk list at %smanifest.json. Is the chunk server running?"), *Self->Server);
 			// Without the list there is only an empty sky, so the player is told why.
-			const FString Help = TEXT("No world: nothing answers at ") + Self->Server + TEXT(". Start it with: node tools-project/chunks/serve.mjs");
-			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Help);
+			Self->StartupError = TEXT("Could not load the map from ") + Self->Server;
+			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Self->StartupError);
 			return;
 		}
+		Self->Pictures->AssetRevision = Self->Chunks.AssetRevision;
+		Self->Pictures->bImmutableAssetNames = Self->Chunks.bImmutableAssetNames;
 		// -At=X,Y,Z,YAW,PITCH starts her elsewhere, in the web game's metres and radians, so that both can show one view.
 		FString Place;
 		TArray<FString> Numbers;
@@ -86,6 +89,31 @@ int32 AChunkStreamer::StandingCount() const
 	return States.FilterByPredicate([](EState State) { return State == EState::Here; }).Num();
 }
 
+bool AChunkStreamer::CanShowCastAt(const FVector& Eye, const FVector& Feet) const
+{
+	const FVector Middle = Feet + FVector(0, 0, 85);
+	if (!bStartReady || FVector::DistSquared(Eye, Middle) >= FMath::Square(LoadWithin)) return false;
+
+	// Wait for any possible occluder between the eye and the cast point, even inside the draw distance.
+	const FVector Direction = Middle - Eye;
+	const FBox Support = FBox::BuildAABB(Feet, FVector(75, 75, 65));
+	for (int32 Index = 0; Index < States.Num(); ++Index)
+	{
+		if (States[Index] == EState::Here) continue;
+		const FBox& Bounds = Chunks.Chunks[Index].Box;
+		if (Bounds.Intersect(Support)) return false;
+		if (FMath::LineBoxIntersection(Bounds.ExpandBy(FVector(35, 35, 85)), Eye, Middle, Direction)) return false;
+	}
+	return true;
+}
+
+FText AChunkStreamer::StartupStatus() const
+{
+	if (!StartupError.IsEmpty()) return FText::FromString(StartupError);
+	if (!bListRead || StartupTotal == 0) return NSLOCTEXT("Kowloon", "ReadingMap", "Reading the map...");
+	return FText::Format(NSLOCTEXT("Kowloon", "BuildingStreets", "Preparing nearby streets ({0} / {1})"), StartupSettled, StartupTotal);
+}
+
 void AChunkStreamer::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
@@ -93,7 +121,7 @@ void AChunkStreamer::Tick(float Seconds)
 	const FVector From = Viewer();
 	int32 Nearest = INDEX_NONE;
 	double NearestAway = LoadWithin;
-	bool bStartStands = true;
+	if (!bStartReady) StartupSettled = StartupTotal = 0;
 	for (int32 i = 0; i < States.Num(); i++)
 	{
 		const double Away = FMath::Sqrt(Chunks.Chunks[i].Box.ComputeSquaredDistanceToPoint(From));
@@ -103,13 +131,16 @@ void AChunkStreamer::Tick(float Seconds)
 			Nearest = i;
 			NearestAway = Away;
 		}
-		const bool bSettled = States[i] == EState::Here || States[i] == EState::Failed;
-		if (!bSettled && FMath::Sqrt(Chunks.Chunks[i].Box.ComputeSquaredDistanceToPoint(Chunks.Start)) < StartWithin) bStartStands = false;
+		if (!bStartReady && Away < StartWithin)
+		{
+			++StartupTotal;
+			if (States[i] == EState::Here || States[i] == EState::Failed) ++StartupSettled;
+		}
 	}
 	bBusy = Nearest != INDEX_NONE || Coming > 0;
 	// One new chunk a frame, the nearest first.
 	if (Nearest != INDEX_NONE && Coming < AtOnce) Bring(Nearest);
-	if (bStartStands && !bStartReady)
+	if (!bStartReady && StartupSettled == StartupTotal)
 	{
 		bStartReady = true;
 		OnStartReady.Broadcast();
@@ -121,7 +152,7 @@ void AChunkStreamer::Bring(int32 Index)
 	States[Index] = EState::Coming;
 	Coming++;
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
-	FetchFile(Server + Chunks.Chunks[Index].File, [Self, Index](bool bOk, const TArray<uint8>& Bytes)
+	FetchAsset(Server + Chunks.Chunks[Index].File, Chunks.AssetRevision, Chunks.bImmutableAssetNames, [Self, Index](bool bOk, const TArray<uint8>& Bytes)
 	{
 		if (!Self.IsValid()) return;
 		if (!bOk) return Self->Failed(Index, TEXT("it did not arrive"));
@@ -146,17 +177,19 @@ void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& Fi
 {
 	if (!Shape.IsValid()) return Failed(Index, Why);
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
-	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps](const TArray<UMaterialInterface*>& Made)
+	TBitArray<> NoCollision;
+	for (const FGlbLook& Look : File->Looks) NoCollision.Add(Look.bNoCollision);
+	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps, NoCollision = MoveTemp(NoCollision)](const TArray<UMaterialInterface*>& Made)
 	{
-		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, Made);
+		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, NoCollision, Made);
 	});
 }
 
-void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TArray<UMaterialInterface*>& Surfaces)
+void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
 {
 	UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
 	Piece->SetMobility(EComponentMobility::Static);
-	Piece->SetStaticMesh(ChunkMesh::Build(this, Shape, Surfaces));
+	Piece->SetStaticMesh(ChunkMesh::Build(this, Shape, NoCollision, Surfaces));
 	Piece->SetCollisionProfileName(TEXT("BlockAll"));
 	Piece->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
 	Piece->RegisterComponent();

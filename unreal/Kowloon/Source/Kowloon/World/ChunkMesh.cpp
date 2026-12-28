@@ -1,4 +1,5 @@
 #include "World/ChunkMesh.h"
+#include "StaticMeshResources.h"
 #include "World/GlbFile.h"
 #include "World/WorldUnits.h"
 #include "Engine/StaticMesh.h"
@@ -94,6 +95,8 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 	TVertexAttributesRef<FVector3f> Places = Lists.GetVertexPositions();
 	TVertexInstanceAttributesRef<FVector3f> Normals = Lists.GetVertexInstanceNormals();
 	TVertexInstanceAttributesRef<FVector2f> Uvs = Lists.GetVertexInstanceUVs();
+	const bool bBakedUvs = File.Parts.ContainsByPredicate([](const FGlbPart& Part) { return !Part.BakedUvs.IsEmpty(); });
+	if (bBakedUvs) Uvs.SetNumChannels(2);
 	TVertexInstanceAttributesRef<FVector4f> Colours = Lists.GetVertexInstanceColors();
 	TPolygonGroupAttributesRef<FName> Slots = Lists.GetPolygonGroupMaterialSlotNames();
 
@@ -110,6 +113,7 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 			const FVertexInstanceID Corner = Made[i] = Shape->CreateVertexInstance(Point);
 			Normals[Corner] = KowloonUnits::DirectionToUnreal(Part.Normals[i]);
 			Uvs.Set(Corner, 0, Part.Uvs.IsValidIndex(i) ? Part.Uvs[i] : FVector2f::ZeroVector);
+			if (bBakedUvs) Uvs.Set(Corner, 1, Part.BakedUvs.IsValidIndex(i) ? Part.BakedUvs[i] : FVector2f::ZeroVector);
 			Colours[Corner] = Part.Colours.IsValidIndex(i) ? Part.Colours[i] : FVector4f(1, 1, 1, 1);
 		}
 		Tangents(Part, Lists.GetVertexInstanceTangents(), Lists.GetVertexInstanceBinormalSigns(), Made);
@@ -127,7 +131,7 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 	return Shape;
 }
 
-UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, const TArray<UMaterialInterface*>& Surfaces)
+UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
 {
 	UStaticMesh* Mesh = NewObject<UStaticMesh>(Owner, NAME_None, RF_Transient);
 	// The walker stands on the same triangles that are drawn, so the processor needs to keep them.
@@ -141,6 +145,19 @@ UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, con
 	How.bFastBuild = true;
 	How.bAllowCpuAccess = true;
 	Mesh->BuildFromMeshDescriptions({ &Shape }, How);
+	FStaticMeshLODResources& Lod = Mesh->GetRenderData()->LODResources[0];
+	for (int32 Index = 0; Index < Lod.Sections.Num(); ++Index)
+	{
+		FStaticMeshSection& Section = Lod.Sections[Index];
+		if (!NoCollision.IsValidIndex(Section.MaterialIndex) || !NoCollision[Section.MaterialIndex]) continue;
+		Section.bEnableCollision = false;
+#if WITH_EDITORONLY_DATA
+		// The editor cooks collision from its section info map. Shipped builds use the render section.
+		FMeshSectionInfo Info = Mesh->GetSectionInfoMap().Get(0, Index);
+		Info.bEnableCollision = false;
+		Mesh->GetSectionInfoMap().Set(0, Index, Info);
+#endif
+	}
 
 	if (UBodySetup* Body = Mesh->GetBodySetup())
 	{

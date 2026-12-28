@@ -25,6 +25,7 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
   const material = new T.LineBasicMaterial({color: '#d1ebf9', transparent: true, depthWrite: false})
   geometry.setAttribute('position', positions)
   const drops = new T.LineSegments(geometry, material)
+  drops.userData.chunkRain = { ...area, count, sheltered, height }
   drops.frustumCulled = false
   const paths = Array.from({length: Math.ceil(count * most)}, () => ({
     x: area.west + width * rand(), z: area.north + depth * rand(),

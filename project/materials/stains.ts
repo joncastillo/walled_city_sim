@@ -88,6 +88,7 @@ export function stain(parent: T.Object3D, kind: StainKind, at: [number, number, 
   if (!materials.has(key)) {
     materials.set(key, new T.MeshStandardMaterial({
       color: tint, alphaMap: alpha(kind), transparent: true, opacity, depthWrite: false,
+      userData: { chunkNoCollision: true },
       roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }))
   }
