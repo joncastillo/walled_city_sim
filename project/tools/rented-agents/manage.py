@@ -1,8 +1,9 @@
 """Rent, start, finish and destroy the rented machines. The page is http://127.0.0.1:8791/fleet (merge_page.py).
 
     python project/tools/rented-agents/manage.py status
-    python project/tools/rented-agents/manage.py rent N          rent N more and start a Sonnet helper on each
+    python project/tools/rented-agents/manage.py rent N          rent N more using the selected model
     python project/tools/rented-agents/manage.py start ID ...    set up machines and start their helpers
+    python project/tools/rented-agents/manage.py codex-login ID sign this rental in to ChatGPT for GPT Astra
     python project/tools/rented-agents/manage.py finish ID ...   let the task in hand end, then wipe and destroy
     python project/tools/rented-agents/manage.py destroy ID ...  wipe and destroy now; the task in hand is lost
                         add --no-wipe for a machine that cannot be reached (then revoke the Claude token)
@@ -23,13 +24,13 @@ SETTINGS = LOG.with_name('manage.json')
 # held: machines the owner paused or stopped or told to finish; the keeper leaves them alone.
 DEFAULTS = {'model': 'sonnet', 'on_limit': 'destroy', 'idle_minutes': 20, 'keep_idle': False, 'max_hours': 0,
             'restart': False, 'hold': False, 'count': 5, 'held': []}
-MODELS = ('sonnet', 'opus', 'haiku', 'fable')
-PAUSE = ('pkill -STOP -f "[c]ontribute.py work"; pkill -STOP -f "[c]laude -p"; echo paused')
-RESUME = ('pkill -CONT -f "[c]ontribute.py work"; pkill -CONT -f "[c]laude -p"; echo resumed')
+MODELS = ('sonnet', 'opus', 'haiku', 'fable', 'astra')
+PAUSE = ('pkill -STOP -f "[c]ontribute.py work"; pkill -STOP -f "[c]laude -p"; pkill -STOP -f "[c]odex exec"; echo paused')
+RESUME = ('pkill -CONT -f "[c]ontribute.py work"; pkill -CONT -f "[c]laude -p"; pkill -CONT -f "[c]odex exec"; echo resumed')
 # Stop: the task in hand is handed back and the machine stays until the idle rule or the owner destroys it.
 STOP = r'''PID=$(pgrep -f "[c]ontribute.py work" | head -1)
 KEY=$(tr '\0' '\n' < /proc/$PID/environ 2>/dev/null | sed -n 's/^HELPER_KEY=//p')
-tmux -L helper kill-server 2>/dev/null; pkill -9 -f "[c]ontribute.py work"; pkill -9 -f "[c]laude -p"
+tmux -L helper kill-server 2>/dev/null; pkill -9 -f "[c]ontribute.py work"; pkill -9 -f "[c]laude -p"; pkill -9 -f "[c]odex exec"
 [ -n "$KEY" ] && curl -s -m 20 -o /dev/null -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -A kowloon-contribute/2 -d '{}' https://kowloon.joncastillo.dev/api/contribute/bye
 echo stopped
 '''
@@ -58,6 +59,7 @@ FINISH = ("cat > /root/lasttask.sh; [ -s /root/destroy.sh ] && [ -s /root/wipe.s
           "pgrep -f '[l]asttask.sh' >/dev/null && echo finishing || echo 'NOT finishing'")
 PROBE = (r'''tmux -L helper ls >/dev/null 2>&1 && echo helper=1; ps -o stat= -p "$(pgrep -f '[c]ontribute.py work' | head -1)" 2>/dev/null | grep -q '^T' && echo paused=1; pgrep -f "[l]asttask.sh" >/dev/null && echo finishing=1; '''
          r'''[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo ready=1; '''
+         r'''[ -f /workspace/helper/model ] && echo "model=$(cat /workspace/helper/model)"; '''
          r'''echo "line=$( (tail -n 1 /workspace/helper/helper.log || tail -n 1 /workspace/fable/setup2.log) 2>/dev/null | cut -c1-200)"''')
 
 
@@ -81,6 +83,8 @@ def settings(change=None):
     except (OSError, ValueError): pass
     if change:
         now.update(change)
+        if now['model'] == 'astra':
+            now['hold'] = False
         SETTINGS.parent.mkdir(parents=True, exist_ok=True)
         SETTINGS.write_text(json.dumps(now, indent=1), encoding='utf-8')
     return now
@@ -163,9 +167,10 @@ def keep():
         return
     seen = overview()['machines']
     if s['restart']:
-        stopped = [m['id'] for m in seen if m['reached'] and m['ready'] and not (m['helper'] or m['finishing']) and m['id'] not in s['held']]
+        stopped = [m['id'] for m in seen if m['reached'] and m['ready'] and not (m['helper'] or m['finishing'])
+                   and m['id'] not in s['held'] and (s['model'] != 'astra' or m.get('codex_ready'))]
         if stopped: start(stopped, minutes=5)
-    if s['hold'] and settings()['hold'] and len(seen) < s['count']:
+    if s['model'] != 'astra' and s['hold'] and settings()['hold'] and len(seen) < s['count']:
         rent(s['count'] - len(seen))
 
 
@@ -176,27 +181,34 @@ def each(work, machines):
 
 def overview():
     """Every rented machine with what its helper does now, the price of all of them, and the credit left."""
+    config = settings()
+    probe = PROBE
+    if config['model'] == 'astra':
+        probe += ' ; (' + fleet['CODEX_SIGNED_IN'] + ') && echo codex_ready=1'
     def one(m):
         found = {'paused': False, 'id': str(m['id']), 'place': m.get('geolocation') or '', 'card': m.get('gpu_name') or '', 'price': round(m.get('dph_total') or 0, 3),
                  'state': m.get('actual_status') or 'starting', 'message': str(m.get('status_msg') or '')[:200], 'helper': False,
                  'finishing': False, 'ready': False, 'reached': False, 'line': ''}
         if found['state'] == 'running' and m.get('ssh_host'):
             try:
-                answer = fleet['ssh'](m, PROBE, timeout=40)
+                answer = fleet['ssh'](m, probe, timeout=40)
                 said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
                 found.update(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said, paused='paused' in said, line=said.get('line', ''))
+                found.update(model=said.get('model', ''), codex_ready='codex_ready' in said)
             except Exception:
                 pass
         return found
     machines = each(one, fleet['machines']())
     log = LOG.read_text(encoding='utf-8', errors='replace').splitlines()[-30:] if LOG.exists() else []
     return {'machines': machines, 'hourly': round(sum(m['price'] for m in machines), 3),
-            'credit': round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2), 'log': log, 'settings': settings()}
+            'credit': round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2), 'log': log, 'settings': config}
 
 
-def start(ids, minutes=25):
-    """Set up the named machines and start a Sonnet helper on each as it becomes ready."""
+def start(ids, minutes=25, config=None):
+    """Set up the named machines and start helpers as they become ready."""
     ids = set(ids)
+    config = settings() if config is None else config
+    model = config['model']
     hold_back(ids, False)
     fleet['chosen'] = lambda: chosen(ids)      # so setup() touches these machines only
     fleet['HELPERS'].parent.mkdir(parents=True, exist_ok=True)
@@ -211,20 +223,24 @@ def start(ids, minutes=25):
                 probe = fleet['ssh'](m, '[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo yes', timeout=40)
                 if 'yes' not in probe.stdout.decode():
                     continue
-                fleet['helper'](mid, 'on', settings()['model'], settings()['on_limit'])
+                if model == 'astra' and fleet['ssh'](m, fleet['CODEX_SIGNED_IN'], timeout=20).returncode:
+                    fleet['arm'](m)
+                    say(mid, 'Waiting for ChatGPT sign-in. Use Sign in to Codex on the fleet page.')
+                else:
+                    fleet['helper'](mid, 'on', model, config['on_limit'])
                 say(mid, timers(m))
                 left.discard(mid)
             except (Exception, SystemExit) as problem:
                 say(mid, 'not started:', str(problem)[:160])
-                if '409' in str(problem):      # an older machine holds the name: take another word
-                    other_name(mid)
+                if model != 'astra' and '409' in str(problem):      # an older machine holds the name: take another word
+                    other_name(mid, model)
         if left:
             time.sleep(90)
     say('start done; not started:', ', '.join(sorted(left)) or 'none')
 
 
-def other_name(mid):
-    path, key = fleet['NAMES'], mid + ':sonnet'
+def other_name(mid, model):
+    path, key = fleet['NAMES'], mid + ':' + model
     names = json.loads(path.read_text())
     free = [word for word in fleet['WORDS'] if not any(name.endswith(' - ' + word) for name in names.values())]
     names[key] = names[key].split(' - ')[0] + ' - ' + random.choice(free)
@@ -233,6 +249,7 @@ def other_name(mid):
 
 def rent(count):
     """Rent count more machines (rent.py keeps to the price limit and the most allowed), then start their helpers."""
+    config = settings()
     before = {str(m['id']) for m in fleet['machines']()}
     done = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(HERE / 'rent.py'), str(len(before) + count)],
                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
@@ -240,7 +257,7 @@ def rent(count):
     new = {str(m['id']) for m in fleet['machines']()} - before
     say('rented %d of %d' % (len(new), count))
     if new:
-        start(new)
+        start(new, config=config)
 
 
 def finish(ids):
@@ -269,7 +286,7 @@ def destroy(ids, wipe=True):
             except Exception:
                 wiped = False
             if not wiped:
-                return '%s NOT destroyed: its keys could not be wiped. Destroy without wipe, then revoke the Claude token.' % m['id']
+                return '%s NOT destroyed: credential cleanup could not be verified.' % m['id']
         try:
             done = api('DELETE', '/api/v0/instances/%s/' % m['id']).get('success')
         except Exception as problem:
@@ -286,6 +303,13 @@ if __name__ == '__main__':
     if command == 'status': print(json.dumps(overview(), indent=1))
     elif command == 'rent': rent(int(rest[0]))
     elif command == 'start': start(rest)
+    elif command == 'codex-login':
+        if len(rest) != 1 or not sys.stdin.isatty():
+            sys.exit('Run codex-login ID from an interactive terminal.')
+        machine = next(iter(chosen(set(rest))), None)
+        if not machine or machine.get('actual_status') != 'running' or not machine.get('ssh_host'):
+            sys.exit('That rental is not ready for an SSH sign-in.')
+        sys.exit(fleet['codex_login'](machine))
     elif command == 'finish': finish(rest)
     elif command == 'destroy': destroy(rest, wipe='--no-wipe' not in sys.argv)
     elif command in ('pause', 'resume', 'stop', 'apply'): {'pause': pause, 'resume': resume, 'stop': stop, 'apply': apply}[command](rest)

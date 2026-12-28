@@ -17,6 +17,8 @@ STATE = HERE.parents[2] / '.local' / 'fable-fleet'  # task files, assign.json, m
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 REPO, LABEL, MODEL = 'https://github.com/joncastillo/walled_city_sim', 'walledcity-fable', 'claude-fable-5-2'
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'StrictHostKeyChecking=accept-new']
+CODEX_ENV = 'unset OPENAI_API_KEY CODEX_API_KEY; export CODEX_HOME=/workspace/codex PATH=/workspace/codex-cli/bin:$PATH; '
+CODEX_SIGNED_IN = CODEX_ENV + 'test -s "$CODEX_HOME/auth.json" && timeout 8 codex login status 2>&1 | grep -qi "logged in using chatgpt"'
 
 # Machines that run the contributor helper. They send their work through the service, so the feeder, the backup and
 # pull.py leave them alone.
@@ -168,8 +170,38 @@ echo armed
 '''
 
 def arm(i):
-    ssh(i, 'cat > /root/wipe.sh', (HERE / 'wipe.sh').read_bytes().replace(b'\r', b''), 60)
+    wrote = ssh(i, 'cat > /root/wipe.sh.new && mv /root/wipe.sh.new /root/wipe.sh',
+                (HERE / 'wipe.sh').read_bytes().replace(b'\r', b''), 60)
+    if wrote.returncode:
+        raise RuntimeError('Could not install credential cleanup')
+    if ssh(i, 'cat > /root/destroy.sh', DESTROY.encode(), 60).returncode:
+        raise RuntimeError('Could not install automatic shutdown')
     return ssh(i, 'bash -s', ARM.encode(), 60).stdout.decode('utf8', 'replace').strip()
+
+
+def codex_login(i):
+    """Run the official device sign-in directly in the owner's terminal."""
+    arm(i)
+    script = CODEX_ENV + r'''
+set -eu
+umask 077
+test -s /root/wipe.sh
+if ! command -v npm >/dev/null; then
+    echo 'Node is still being installed. Wait for setup, then try again.'
+    exit 1
+fi
+mkdir -p "$CODEX_HOME"
+chmod 700 "$CODEX_HOME"
+printf '%s\n' 'forced_login_method = "chatgpt"' 'cli_auth_credentials_store = "file"' > "$CODEX_HOME/config.toml"
+(while true; do touch /workspace/busy; sleep 30; done) & HB=$!
+trap 'kill "$HB" 2>/dev/null || true' EXIT
+if [ ! -x /workspace/codex-cli/bin/codex ]; then
+    timeout 180 npm install --global --prefix /workspace/codex-cli --no-audit --no-fund @openai/codex
+fi
+timeout 600 /workspace/codex-cli/bin/codex login --device-auth
+'''
+    target = SSH + ['-tt', '-p', str(i['ssh_port']), 'root@' + i['ssh_host'], 'bash -c ' + shlex.quote(script)]
+    return subprocess.run(target, timeout=840).returncode
 
 def start(iid, taskfile, model=MODEL):
     i = next(m for m in machines() if str(m['id']) == str(iid))
@@ -242,7 +274,7 @@ cd /workspace/helper
 ( while true; do touch /workspace/busy; sleep 30; done ) & HB=$!
 trap 'kill $HB 2>/dev/null' EXIT
 while true; do
-  python3 contribute.py work --key "$HELPER_KEY" --yes --tool claude __MODEL_FLAG__--no-limit --send direct --agents 1 --minutes 120 --stop-when-empty 2>&1 | tee -a /workspace/helper/helper.log
+  python3 contribute.py work --key "$HELPER_KEY" --yes --tool __TOOL__ __MODEL_FLAG__--no-limit --send direct --agents 1 --minutes 120 --stop-when-empty 2>&1 | tee -a /workspace/helper/helper.log
   # 75: the AI's limit is reached and the helper does not wait it out by itself.
   [ "${PIPESTATUS[0]}" = 75 ] || break
   if [ "__ON_LIMIT__" = destroy ]; then
@@ -257,7 +289,7 @@ done
 DESTROY = r'''set -a; . /etc/environment 2>/dev/null; set +a
 ID=${CONTAINER_ID:-$(sed 's/^C\.//' /root/.vast_containerlabel 2>/dev/null)}
 KEY=${CONTAINER_API_KEY:-$(cat /root/.vast_api_key 2>/dev/null)}
-sleep 20; [ -f /root/wipe.sh ] && bash /root/wipe.sh
+sleep 20; bash /root/wipe.sh || exit 1
 curl -s -X DELETE -H "Authorization: Bearer $KEY" https://console.vast.ai/api/v0/instances/$ID/
 '''
 
@@ -265,27 +297,44 @@ def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
     """Run the contributor helper on one machine in place of the feeder's batches. 'off' gives it back to the feeder."""
     i = next(m for m in machines() if str(m['id']) == str(iid))
     say = lambda done: print(iid, done.stdout.decode('utf8', 'replace').strip())
-    HELPERS.write_text(json.dumps(sorted(on_helper() - {str(iid)} if switch == 'off' else on_helper() | {str(iid)})))
     if switch == 'off':
+        HELPERS.write_text(json.dumps(sorted(on_helper() - {str(iid)})))
         return say(ssh(i, 'tmux -L helper kill-server 2>/dev/null; [ -f /workspace/fable/ready.helper ] && mv /workspace/fable/ready.helper /workspace/fable/ready; echo back on the feeder', timeout=60))
+    astra = model == 'astra'
+    busy = 'tmux -L helper ls >/dev/null 2>&1 || pgrep -f "[c]laude -p" >/dev/null'
+    if not ssh(i, busy, timeout=30).returncode:
+        print(iid, 'already running')
+        return
+    if astra and ssh(i, CODEX_SIGNED_IN, timeout=20).returncode:
+        print(iid, 'GPT Astra needs a ChatGPT sign-in on this rental.')
+        return
+    token = '' if astra else ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
     sys.path.insert(0, str(HERE.parent / 'contribute'))
     import owner
-    try: arm(i)
-    except Exception: pass
+    arm(i)
     # The service names the machine vast-ID-country and gives it a picture and a key of its own.
     country = str(i.get('geolocation') or '').split(',')[-1].strip().lower()[-2:]
     # The nickname is what visitors see. The service keeps the plain name vast-ID-country for its own records.
-    made = owner.call('POST', 'machines', {'vast_id': str(iid), 'country': country, 'nick': nickname(i, model)})
-    token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
-    ssh(i, 'cat > /root/destroy.sh', DESTROY.encode(), 60)
-    ssh(i, 'mkdir -p /workspace/helper && cat > /workspace/helper/run.sh && chmod +x /workspace/helper/run.sh', HELPER_RUN.replace('__ON_LIMIT__', on_limit).replace('__MODEL_FLAG__', '' if model == 'sonnet' else '--model %s ' % model).encode(), 60)
+    account = {'vast_id': str(iid), 'country': country}
+    if not astra:
+        account['nick'] = nickname(i, model)
+    made = owner.call('POST', 'machines', account)
+    script = HELPER_RUN.replace('__ON_LIMIT__', on_limit).replace('__TOOL__', 'codex' if astra else 'claude')
+    script = script.replace('__MODEL_FLAG__', '' if astra or model == 'sonnet' else '--model ' + shlex.quote(model) + ' ')
+    ssh(i, 'mkdir -p /workspace/helper && cat > /workspace/helper/run.sh && chmod +x /workspace/helper/run.sh', script.encode(), 60)
+    HELPERS.write_text(json.dumps(sorted(on_helper() | {str(iid)})))
     # The feeder skips a machine without the ready mark, so the machine never holds a batch and a helper task at once.
-    cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; read -r HELPER_KEY; export CLAUDE_CODE_OAUTH_TOKEN HELPER_KEY CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '
+    auth = (CODEX_ENV + 'unset CLAUDE_CODE_OAUTH_TOKEN; ' if astra else
+            'read -r CLAUDE_CODE_OAUTH_TOKEN; export CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR=/workspace/claude-fable; ')
+    cmd = (auth + 'read -r HELPER_KEY; export HELPER_KEY IS_SANDBOX=1; '
            'pgrep -f "[c]laude -p" >/dev/null && { echo busy with a batch, not started; exit; }; tmux -L helper ls >/dev/null 2>&1 && { echo already running; exit; }; '
            '[ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.helper; '
            'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
-           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % shlex.quote(made.get('nick') or made['name']))      # quoted: the name has brackets
-    say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
+           'printf "%s\\n" > /workspace/helper/model; tmux -L helper new -d /workspace/helper/run.sh; sleep 12; '
+           'tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }'
+           % (shlex.quote(model), shlex.quote(made['name'] if astra else made.get('nick') or made['name'])))
+    data = made['key'] + '\n' if astra else token + '\n' + made['key'] + '\n'
+    say(ssh(i, cmd, data.encode(), 120))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
 {'status': status, 'setup': setup, 'collect': lambda: collect(*sys.argv[2:]), 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'tx2': lambda: tx2(*sys.argv[2:]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()

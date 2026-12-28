@@ -52,8 +52,22 @@
   .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
   .bar label { display: flex; align-items: center; gap: .45rem; }
   .section-head .bar { margin-top: 0; }
-  .fleet-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; padding-block: 1rem; margin-top: 1rem; border-block: 1px solid var(--line); }
-  .fleet-toolbar .bar { margin: 0; }
+  .fleet-toolbar { padding-block: .75rem; margin-top: 1rem; border-block: 1px solid var(--line); }
+  .fleet-toolbar > .bar { margin: 0; }
+  .fleet-toolbar details { margin-inline-start: auto; }
+  details { font-size: var(--small); }
+  summary { color: var(--muted); cursor: pointer; padding: .5rem 0; }
+  summary:hover { color: var(--ivory); }
+  .fleet-menu { position: relative; }
+  .fleet-menu[open] > .bar { margin-top: .5rem; }
+  .checks { margin-bottom: 1rem; }
+  .checks summary { padding-top: 0; }
+  .checks label + label { margin-top: .5rem; }
+  .machine .bar { margin-top: .75rem; }
+  .machine details { margin-top: .25rem; }
+  .machine details[open] { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .25rem; }
+  .machine details .bar { margin-top: .25rem; }
+  .automation-note { margin-top: .5rem; }
   .note { margin-top: .75rem; }
   .machine { border: 1px solid var(--line); border-radius: calc(var(--radius) - .125rem); padding: 1rem; background: var(--ink); }
   .machine-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: flex-start; }
@@ -64,6 +78,13 @@
   .line, pre { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
   .line:not(:empty) { margin-top: .45rem; }
   pre { margin: 1rem 0 0; padding: .75rem; background: var(--ink); border: 1px solid var(--line); border-radius: .45rem; white-space: pre-wrap; font-size: var(--small); max-height: 40vh; overflow: auto; }
+  dialog { width: min(32rem, calc(100% - 2rem)); color: var(--ivory); }
+  dialog::backdrop { background: rgb(0 0 0 / 72%); }
+  dialog code { display: block; margin-top: .75rem; padding: .75rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--ink); font-size: var(--small); overflow-wrap: anywhere; }
+  dialog .bar { justify-content: space-between; }
+  .log summary { padding: 0; }
+  .log summary h2 { display: inline; color: var(--ivory); }
+  [hidden] { display: none !important; }
   @media (max-width: 53rem) { .controls { grid-template-columns: 1fr; } }
   @media (max-width: 40rem) {
     .overview-layout { grid-template-columns: 1fr; }
@@ -103,56 +124,78 @@
         </div>
       </div>
       <div class="fleet-toolbar">
-        <div class="bar" role="group" aria-label="Control all machines">
+        <div class="bar" role="group" aria-label="Fleet controls">
           <button id="startAll">Start all</button>
           <button id="pauseAll">Pause all</button>
           <button id="resumeAll">Resume all</button>
-          <button id="stopAll">Stop all</button>
-        </div>
-        <div class="bar" role="group" aria-label="End all rentals">
-          <button id="finishAll">Finish all, then destroy</button>
-          <button class="stop" id="destroyAll">Destroy all now</button>
+          <details class="fleet-menu">
+            <summary>More fleet actions</summary>
+            <div class="bar">
+              <button id="stopAll">Stop all</button>
+              <button id="finishAll">Finish all, then destroy</button>
+              <button class="stop" id="destroyAll">Destroy all now</button>
+            </div>
+            <p class="dim note">Finish and Destroy turn off automatic replacements.</p>
+          </details>
         </div>
       </div>
-      <p class="dim note">Finish and Destroy turn off automatic replacements.</p>
       <p id="said" class="dim" role="status"></p>
       <div id="list"></div>
     </section>
     <section class="card" id="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Worker settings</h2>
       <div class="fields">
-        <label class="field">Claude Code model <select id="model"><option value="sonnet">Sonnet</option><option value="opus">Opus</option><option value="haiku">Haiku</option><option value="fable">Fable</option></select></label>
+        <label class="field">Model
+          <select id="model">
+            <optgroup label="Claude Code"><option value="sonnet">Sonnet</option><option value="opus">Opus</option><option value="haiku">Haiku</option><option value="fable">Fable</option></optgroup>
+            <optgroup label="Codex with ChatGPT"><option value="astra">GPT Astra</option></optgroup>
+          </select>
+        </label>
         <label class="field">At the token limit <select id="on_limit"><option value="destroy">Destroy the machine</option><option value="wait">Retry every 15 min</option></select></label>
         <label class="field">Idle timeout (minutes) <input id="idle_minutes" type="number" min="5" max="1440"></label>
         <label class="field">Rental limit (hours) <input id="max_hours" type="number" min="0" max="168" aria-describedby="timer-note"></label>
       </div>
-      <div class="checks">
+      <details class="checks">
+        <summary>Automation</summary>
         <label><input id="keep_idle" type="checkbox"> Keep idle machines running</label>
         <label><input id="restart" type="checkbox"> Restart stopped helpers</label>
         <label><input id="hold" type="checkbox"> Replace lost machines</label>
         <label>Target machine count <input id="count" type="number" min="1" max="15"></label>
-      </div>
+        <p id="replacement-note" class="dim automation-note" hidden>New Astra rentals need their own ChatGPT sign-in before starting. Automatic replacement is off for Astra.</p>
+      </details>
       <div class="bar">
         <button id="save" class="go">Save settings</button>
         <button id="apply">Apply timers to running machines</button>
       </div>
       <p class="dim note" id="timer-note">Set the rental limit to 0 for no time limit. Model and token limit changes apply at the next helper start. Automatic restarts and replacements require this server to stay running.</p>
+      <p id="saved" class="dim" role="status"></p>
     </section>
   </div>
-  <section class="card" aria-labelledby="log-title">
-    <h2 id="log-title">Activity log</h2>
+  <details class="card log">
+    <summary><h2>Activity log</h2></summary>
     <pre id="log" tabindex="0">Loading.</pre>
-  </section>
+  </details>
 </main>
+<dialog id="sign-in" class="card" aria-labelledby="sign-in-title">
+  <h2 id="sign-in-title">Sign in to Codex</h2>
+  <p class="dim note">In a terminal on this PC, run this command from the project folder. Open the link it prints and approve the code with your ChatGPT account. Return here and start the helper once the rental shows that it is signed in.</p>
+  <code id="sign-in-command"></code>
+  <p class="dim note">Destroying the rental wipes its local credentials. ChatGPT does not provide automatic remote revocation for personal plans.</p>
+  <div class="bar">
+    <button id="copy-sign-in" class="go">Copy command</button>
+    <form method="dialog"><button>Done</button></form>
+  </div>
+  <p id="copy-status" class="dim" role="status"></p>
+</dialog>
 <script>
 const token = '__TOKEN__'
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
-let machines = []
+let machines = [], activeModel = 'sonnet'
 
-async function send(command, body) {
+async function send(command, body, status = 'said') {
   const reply = await fetch('/api/fleet/' + command, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  $('said').textContent = (await reply.json()).said || 'failed'
+  $(status).textContent = (await reply.json()).said || 'Request failed.'
 }
 
 // A button that spends money or loses work needs a second press within 4 seconds.
@@ -172,18 +215,28 @@ for (const c of ['start', 'pause', 'resume', 'stop']) twice($(c + 'All'), () => 
 twice($('apply'), () => send('apply', { ids: ids() }))
 const numbers = ['idle_minutes', 'max_hours', 'count'], ticks = ['keep_idle', 'restart', 'hold']
 let edited = false
-$('settings').oninput = () => { edited = true }
+function modelControls() {
+  const needsLogin = $('model').value === 'astra'
+  $('hold').disabled = $('count').disabled = needsLogin
+  $('replacement-note').hidden = !needsLogin
+}
+$('settings').oninput = () => {
+  edited = true
+  modelControls()
+}
 $('save').onclick = async () => {
   const s = { model: $('model').value, on_limit: $('on_limit').value }
   for (const n of numbers) s[n] = parseInt($(n).value, 10)
-  for (const n of ticks) s[n] = $(n).checked
-  await send('settings', s)
+  for (const n of ticks) s[n] = $(n).checked && !$(n).disabled
+  await send('settings', s, 'saved')
   edited = false
+  await refresh(false)
 }
 function fill(s) {
   if (edited) return
   for (const n of ['model', 'on_limit', ...numbers]) $(n).value = s[n]
   for (const n of ticks) $(n).checked = s[n]
+  modelControls()
 }
 twice($('finishAll'), () => send('finish', { ids: ids() }))
 twice($('destroyAll'), () => send('destroy', { ids: ids() }))
@@ -194,57 +247,85 @@ function what(m) {
   if (m.finishing) return 'finishing its last task, then destroys itself'
   if (m.paused) return 'paused (the task goes to someone else after 15 minutes)'
   if (m.helper) return 'helper at work'
+  if (activeModel === 'astra' && m.ready) return m.codex_ready ? 'Codex signed in' : 'ChatGPT sign-in needed'
   return m.ready ? 'ready, no helper' : 'setting up'
+}
+
+function signIn(mid) {
+  $('sign-in-command').textContent = 'python project/tools/rented-agents/manage.py codex-login ' + mid
+  $('copy-status').textContent = ''
+  $('sign-in').showModal()
+}
+$('copy-sign-in').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('sign-in-command').textContent)
+    $('copy-status').textContent = 'Command copied.'
+  } catch {
+    $('copy-status').textContent = 'Select and copy the command above.'
+  }
 }
 
 // Rows are made again only when something changed, so a half-pressed button is not replaced.
 let shown = ''
 function show(s) {
   machines = s.machines
+  activeModel = s.settings.model
   fill(s.settings)
   $('machine-count').textContent = machines.length
   $('hourly-cost').textContent = 'US$' + Number(s.hourly).toFixed(3) + '/h'
   $('credit').textContent = 'US$' + Number(s.credit).toFixed(2)
   $('money').textContent = ''
   $('log').textContent = s.log.join('\n') || 'No activity recorded.'
-  const now = JSON.stringify(machines)
+  const now = JSON.stringify([activeModel, machines])
   if (now === shown) return
   shown = now
   const list = $('list'); list.textContent = ''
   if (!machines.length) list.append(el('p', 'dim', 'No rented machine is running.'))
   for (const m of machines) {
     const row = el('article', 'machine'), head = el('div', 'machine-head'), buttons = el('div', 'bar')
+    const more = el('details'), secondary = el('div', 'bar')
+    more.append(el('summary', '', 'More actions'), secondary)
     const identity = el('div')
-    identity.append(el('h3', '', `${m.place} / ${m.card}`), el('p', 'dim', `#${m.id} / US$${m.price}/h`))
+    const modelName = m.model === 'astra' ? 'GPT Astra' : m.model
+    identity.append(el('h3', '', `${m.place} / ${m.card}`),
+      el('p', 'dim', `#${m.id} / US$${m.price}/h` + (m.helper && modelName ? ' / ' + modelName : '')))
     head.append(identity,
       el('span', 'pill' + (m.helper && !m.paused && !m.finishing && m.reached ? ' working' : ''), what(m)))
-    const button = (label, command, cls, body = {}) => {
+    const button = (label, command, cls, body = {}, target = buttons) => {
       const b = el('button', cls, label)
       twice(b, () => send(command, { ids: [m.id], ...body }))
-      buttons.append(b)
+      target.append(b)
     }
-    if (!m.helper && !m.finishing) button('Start helper', 'start', '')
+    if (!m.helper && !m.finishing) {
+      if (activeModel === 'astra' && m.ready && !m.codex_ready) {
+        const sign = el('button', 'go', 'Sign in to Codex')
+        sign.onclick = () => signIn(m.id)
+        buttons.append(sign)
+      } else button('Start helper', 'start', '')
+    }
     if (m.helper && !m.finishing) {
       if (m.paused) button('Resume', 'resume', '')
       else button('Pause', 'pause', '')
-      button('Stop', 'stop', '')
-      button('Finish, then destroy', 'finish', '')
+      button('Stop', 'stop', '', {}, secondary)
+      button('Finish, then destroy', 'finish', '', {}, secondary)
     }
-    button('Destroy now', 'destroy', 'stop')
-    if (m.state === 'running' && !m.reached) button('Destroy without wipe', 'destroy', 'stop', { nowipe: true })
-    row.append(head, el('p', 'line', m.line), buttons)
+    button('Destroy now', 'destroy', 'stop', {}, secondary)
+    if (m.state === 'running' && !m.reached) button('Destroy without wipe', 'destroy', 'stop', { nowipe: true }, secondary)
+    row.append(head, el('p', 'line', m.line))
+    if (buttons.childElementCount) row.append(buttons)
+    row.append(more)
     list.append(row)
   }
 }
 
-async function refresh() {
+async function refresh(poll = true) {
   try {
     const reply = await fetch('/api/fleet')
     const s = await reply.json()
     if (s.error) $('money').textContent = s.error
     else show(s)
   } catch { $('money').textContent = 'The page server is not running.' }
-  setTimeout(refresh, 15000)
+  if (poll) setTimeout(refresh, 15000)
 }
 refresh()
 </script>
