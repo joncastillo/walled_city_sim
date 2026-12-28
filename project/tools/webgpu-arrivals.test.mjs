@@ -39,7 +39,7 @@ test('startup, characters and grouped props are still drawn together', () => {
   const first = new Mesh()
   assert.equal(queue.may(first, first.material, assert.fail), true)
   queue.play()
-  for (const data of [{ entity: { kind: 'person' } }, { drawTogether: true }]) {
+  for (const data of [{ entity: { kind: 'person' } }, { entity: { kind: 'animal', name: 'rat' } }, { drawTogether: true }]) {
     const mesh = new Mesh(), parent = new Group().add(mesh)
     parent.userData = data
     assert.equal(queue.may(mesh, mesh.material, assert.fail), true)

@@ -17,7 +17,8 @@ export const people = new Set<Object3D>()
 export function drawingGroup(node: Object3D) {
   let protectedArea = false
   for (let one: Object3D | null = node; one; one = one.parent) {
-    if (one.userData.entity?.kind === 'person' || one.userData.drawTogether) return 'together'
+    const kind = one.userData.entity?.kind
+    if (kind === 'person' || kind === 'animal' || one.userData.drawTogether) return 'together'
     if (one.userData.keepDrawn) protectedArea = true
   }
   return protectedArea ? 'structure' : 'ordinary'
