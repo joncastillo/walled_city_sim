@@ -26,6 +26,46 @@ function wetness({ wide, long, drain }: Floor, seed: number, x: number, z: numbe
   return T.MathUtils.smoothstep(fbm(x * 4.2 + seed, z * 5.5) + near * .2 + run * .14, .5, .7)
 }
 
+// The dirt proper, broken up by noise so that nothing shows as a round blot: brown staining, black-green
+// slime in the angle of the wall, silt banked behind the kerb, mottled glaze and the darkening of the wet.
+function filth(floor: Floor, seed: number) {
+  const { wide, long } = floor
+  const w = 1024, h = Math.round(w * long / wide)
+  const canvas = document.createElement('canvas')
+  canvas.width = w; canvas.height = h
+  const c = canvas.getContext('2d')!, img = c.createImageData(w, h)
+  const smooth = T.MathUtils.smoothstep, near = (far: number, reach: number) => Math.max(0, 1 - far / reach)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    // Canvas rows run from the front of the floor to the wall.
+    const x = (i / w - .5) * wide, z = (j / h - .5) * long
+    const ragged = fbm(x * 13 + seed, z * 37) + (noise(x * 95, z * 95 + seed) - .5) * .42 + (noise(x * 260, z * 260) - .5) * .2
+    let red = 0, green = 0, blue = 0, alpha = 0
+    const lay = (tone: number[], a: number) => {
+      const out = a + alpha * (1 - a)
+      if (out <= 0) return
+      const under = alpha * (1 - a)
+      red = (tone[0] * a + red * under) / out; green = (tone[1] * a + green * under) / out; blue = (tone[2] * a + blue * under) / out
+      alpha = out
+    }
+    const wet = wetness(floor, seed, x, z)
+    // Trodden and scrubbed places stay cleaner than the margins.
+    lay([96, 76, 46], smooth(fbm(x * 5.3 + 3, z * 6.1 + seed) + (ragged - .5) * .5, .45, .75) * .34)
+    // Each sett's glaze is clouded, not one even colour.
+    lay([70, 56, 34], smooth(noise(x * 120 + seed, z * 120), .45, .9) * .2)
+    lay([238, 230, 204], smooth(noise(x * 71, z * 71 + seed), .66, .92) * .14)
+    const wall = near(long / 2 - z, .19)
+    lay([22, 30, 13], smooth(ragged + wall * .5, .72, .98) * Math.min(1, wall * 1.8) * .7)
+    const kerb = near(z + long / 2, .12)
+    lay([48, 36, 20], smooth(ragged + kerb * .35, .62, 1.02) * Math.min(1, kerb * 1.8) * .6)
+    lay([20, 16, 8], wet * .26)
+    // A faint tide line where a pool has drawn back.
+    lay([96, 76, 44], Math.max(0, 1 - Math.abs(wet - .08) / .07) * smooth(ragged, .35, .65) * .24)
+    img.data.set([red, green, blue, Math.round(alpha * 255)], (j * w + i) * 4)
+  }
+  c.putImageData(img, 0, 0)
+  return canvas
+}
+
 // What has gathered on the floor, painted once over setts and cement alike: canvas top is the front (-Z).
 function grime(floor: Floor, seed: number) {
   const { wide, long, drain, cut } = floor
@@ -38,10 +78,6 @@ function grime(floor: Floor, seed: number) {
   }
   const colour = canvasMap(w, h, c => {
     c.fillStyle = '#fff'; c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 90; i++) blot(c, r() * w, r() * h, 20 + r() * 90, '86,66,34', .1 + r() * .14)
-    // Black-green slime in the angle of the wall, and silt banked behind the kerb.
-    for (let i = 0; i < 110; i++) blot(c, r() * w, h - r() * r() * h * .28, 10 + r() * 46, '22,34,12', .25 + r() * .35)
-    for (let i = 0; i < 70; i++) blot(c, r() * w, r() * r() * h * .12, 6 + r() * 26, '42,30,14', .4 + r() * .35)
     // Soap scum and lime in a broken ring round the gully, dirt drawn into its mouth.
     for (let i = 0; i < 90; i++) {
       const a = r() * 7, far = (cut + r() * r() * .09) * k
@@ -79,18 +115,7 @@ function grime(floor: Floor, seed: number) {
       for (let n = 0; n < 4; n++) c.lineTo(x += Math.cos(a) * 4 + (r() - .5) * 3, y += Math.sin(a) * 4 + (r() - .5) * 3)
       c.stroke()
     }
-    // Wet glaze and joints read a shade deeper than dry, with a faint tide line where a pool has drawn back.
-    const sw = 384, sh = Math.round(sw * long / wide), soaked = document.createElement('canvas')
-    soaked.width = sw; soaked.height = sh
-    const s = soaked.getContext('2d')!, img = s.createImageData(sw, sh)
-    for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) {
-      // Canvas rows run from the front of the floor to the wall.
-      const wet = wetness(floor, seed, (i / sw - .5) * wide, (j / sh - .5) * long)
-      const tide = Math.max(0, 1 - Math.abs(wet - .08) / .07)
-      img.data.set(tide > 0 ? [96, 76, 44, Math.round(tide * 45)] : [20, 16, 8, Math.round(wet * 34)], (j * sw + i) * 4)
-    }
-    s.putImageData(img, 0, 0)
-    c.drawImage(soaked, 0, 0, w, h)
+    c.drawImage(filth(floor, seed), 0, 0, w, h)
   })
   // Gloss follows the water: a sheet running to the gully, pools in the low places, matt where silt lies.
   const gloss = canvasMap(512, Math.round(512 * long / wide), c => {
@@ -136,10 +161,10 @@ function setts(floor: Floor, seed: number, kerb: At) {
       const sheet = sheetAt(col, row)
       // Each sheet turns about its own middle.
       const fromX = (col % SHEET - SHEET / 2) * PITCH, fromZ = (row % SHEET - SHEET / 2) * PITCH
-      const cx = -wide / 2 + (col + .5) * PITCH + sheet.x - fromZ * sheet.turn + (r() - .5) * .0009
-      const cz = -long / 2 + (row + .5) * PITCH + sheet.z + fromX * sheet.turn + Math.sin(cx * 4.3 + seed) * .004 + (r() - .5) * .0009
-      const half = .0119 + r() * .0003, turn = -sheet.turn + (r() - .5) * .035, pick = r(), lost = r(), chip = r() < .07 ? Math.floor(r() * 4) : -1
-      const sunk = r() < .05 ? .001 : r() * .0003, tipX = (r() - .5) * .04, tipZ = (r() - .5) * .04, fire = r()
+      const cx = -wide / 2 + (col + .5) * PITCH + sheet.x - fromZ * sheet.turn + (r() - .5) * .0016
+      const cz = -long / 2 + (row + .5) * PITCH + sheet.z + fromX * sheet.turn + Math.sin(cx * 4.3 + seed) * .004 + (r() - .5) * .0016
+      const half = .0114 + r() * .0011, turn = -sheet.turn + (r() - .5) * .06, pick = r(), lost = r(), chip = r() < .07 ? Math.floor(r() * 4) : -1
+      const sunk = r() < .05 ? .001 : r() * .0003, tipX = (r() - .5) * .075, tipZ = (r() - .5) * .075, fire = r()
       // The open ends break up raggedly; a few have lifted elsewhere.
       const fromEnd = wide / 2 - Math.abs(cx)
       if (lost < .008 || (fromEnd < .09 && lost < .55 * (1 - fromEnd / .09)) || cx - half < -wide / 2 || cx + half > wide / 2 || cz + half > long / 2) continue
@@ -168,7 +193,7 @@ function setts(floor: Floor, seed: number, kerb: At) {
         normal.push(up.x, up.y, up.z)
         uv.push(x / wide + .5, .5 - z / long)
         // The rim is stained by the joint; a chip shows the dull body under the glaze.
-        const shade = rim ? .66 : 1
+        const shade = rim ? .76 : 1
         if (chipped && corner) colour.push(.2, .17, .12)
         else colour.push(tone.r * shade, tone.g * shade, tone.b * shade)
         if (i && j) {
@@ -212,9 +237,11 @@ function water(floor: Floor, seed: number) {
     c.putImageData(img, 0, 0)
   })
   alpha.colorSpace = T.NoColorSpace
-  // A faint shiver on the surface breaks the reflections up.
-  const ripple = grit(seed + 6, 3)
-  return new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#6b604a', roughness: .03, metalness: .7, bumpMap: ripple, bumpScale: .12, transparent: true, depthWrite: false, opacity: .36, alphaMap: alpha, envMap: lampSmears(), envMapIntensity: 1.7 }))
+  // Clear water has no colour of its own: it only adds what it mirrors, more the flatter it is looked
+  // along. The darkening under it is painted into the floor. A faint shiver breaks the reflections up.
+  const ripple = grit(seed + 6, 1)
+  ripple.repeat.set(wide * 3.5, long * 3.5)
+  return new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#000000', roughness: .045, metalness: 0, bumpMap: ripple, bumpScale: .55, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, alphaMap: alpha, envMap: lampSmears(), envMapIntensity: .85 }))
 }
 
 // A sheet of cement in the floor's own frame: `at` gives each point's place and height for u, v in 0..1.
@@ -236,9 +263,9 @@ function cement({ wide, long }: Floor, across: number, down: number, tint: strin
 // A cast upstand in worn lengths: rounded, pitted and chipped along its arris, the foot dark with damp.
 function kerbRun(g: T.Group, from: number, to: number, z: number, seed: number) {
   const r = random(seed)
-  const sand = dots('#c2baa8', ['#ada593', '#d0c9b8', '#8d8575', '#b5ac99'], seed, 1500, 3)
-  const concrete = new T.MeshStandardMaterial({ map: sand, bumpMap: grit(seed + 1, 2), bumpScale: .9, color: '#a89d85', roughness: .4, metalness: .08, envMap: lampSmears(), envMapIntensity: .25, vertexColors: true })
-  const deep = .06, edge = .012
+  const sand = dots('#b4b2a9', ['#a3a299', '#c2c0b6', '#85847b', '#aeab9f', '#cfccc0'], seed, 4200, 1.8)
+  const concrete = new T.MeshStandardMaterial({ map: sand, bumpMap: grit(seed + 1, 2), bumpScale: 1.3, color: '#98968c', roughness: .62, metalness: .04, envMap: lampSmears(), envMapIntensity: .18, vertexColors: true })
+  const deep = .06, edge = .007
   for (let x = from; x < to - .02;) {
     const long = Math.min(to - x, .26 + r() * .3), high = .03 + r() * .005, span = long - .005
     const geo = new T.BoxGeometry(span, high, deep, Math.ceil(span / (lightGraphics ? .024 : .009)), 5, lightGraphics ? 5 : 9)
@@ -252,13 +279,17 @@ function kerbRun(g: T.Group, from: number, to: number, z: number, seed: number) 
       const at = px + x + long / 2, up = py / high + .5
       // Bites knocked out of the top edges, and a surface nowhere quite true.
       const bite = up > .6 ? T.MathUtils.smoothstep(fbm(at * 23 + seed, pz * 40), .58, .74) * Math.min(1, Math.abs(pz) / deep * 2.6) : 0
-      const lumpy = (fbm(at * 40, (pz + py) * 40 + seed) - .5) * .004
-      py += lumpy - bite * .009
+      const lumpy = (fbm(at * 40, (pz + py) * 40 + seed) - .5) * .0022
+      // Air holes left in the casting.
+      const pit = up > .9 ? T.MathUtils.smoothstep(noise(at * 120 + seed, pz * 120), .76, .9) : 0
+      py += lumpy - bite * .009 - pit * .0022
       pz *= 1 - bite * .12
       p.setXYZ(i, px, py, pz + Math.sin(at * 19) * .002 + lumpy * .6)
       uv.setXY(i, at * 4, (p.getZ(i) + py) * 4)
-      const shade = (.3 + .7 * Math.min(1, up * 1.4)) * (.72 + .55 * fbm(at * 9, pz * 22 + seed)) * (1 - bite * .35) * (noise(at * 190, pz * 190 + py * 90) > .86 ? .72 : 1)
-      colour.push(shade, shade * .97, shade * .9)
+      const shade = (.3 + .7 * Math.min(1, up * 1.4)) * (.72 + .55 * fbm(at * 9, pz * 22 + seed)) * (1 - bite * .35) * (1 - pit * .4) * (noise(at * 190, pz * 190 + py * 90) > .86 ? .72 : 1)
+      // Green-black creeping up one face and the other from the wet foot.
+      const moss = T.MathUtils.smoothstep(fbm(at * 17 + seed, py * 60) - up * .45, .12, .38)
+      colour.push(shade * (1 - moss * .65), shade * .98 * (1 - moss * .45), shade * .94 * (1 - moss * .7))
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
     geo.computeVertexNormals()
@@ -280,7 +311,7 @@ function kerbRun(g: T.Group, from: number, to: number, z: number, seed: number) 
 // A round floor gully: dark sump, a flat cast seat and a slotted grate, rust bled into it, hair and scum caught.
 export function floorDrain(radius = .14, seed = 8) {
   const g = new T.Group(), r = random(seed)
-  const scale = dots('#776857', ['rgba(112,58,22,.4)', 'rgba(36,28,20,.35)', 'rgba(150,92,44,.25)', 'rgba(170,160,140,.2)'], seed, 900, 9)
+  const scale = dots('#5f574d', ['rgba(112,58,22,.4)', 'rgba(36,28,20,.35)', 'rgba(150,92,44,.25)', 'rgba(170,160,140,.2)'], seed, 900, 9)
   scale.repeat.setScalar(11)
   const iron = new T.MeshStandardMaterial({ map: scale, bumpMap: grit(seed, 9), bumpScale: 1.2, roughness: .38, metalness: .6, envMap: lampSmears(), envMapIntensity: .5 })
   const rust = new T.MeshStandardMaterial({ color: '#4e3019', roughness: .55, metalness: .3 })
@@ -292,6 +323,9 @@ export function floorDrain(radius = .14, seed = 8) {
   // A lathe faces up only when its profile runs from the outside in.
   profile.reverse()
   const seat = new T.LatheGeometry(profile, 48)
+  // Mapped flat in metres like the grate, so the rust scale does not stretch round the ring.
+  const at = seat.attributes.position, flat = seat.attributes.uv
+  for (let i = 0; i < at.count; i++) flat.setXY(i, at.getX(i), at.getZ(i))
   g.add(new T.Mesh(seat, iron))
   const inner = radius - .008, plate = new T.Shape()
   plate.absarc(0, 0, inner, 0, Math.PI * 2, false)
@@ -333,7 +367,10 @@ export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: At = [wide
   const radius = .11, cut = radius + .04
   const floor: Floor = { wide, long, drain: drainAt, cut, patch: [-wide * .24, long * .06] }
   const { colour, gloss } = grime(floor, seed)
-  const glaze = new T.MeshStandardMaterial({ map: colour, color: '#f4eee0', vertexColors: true, roughness: 1, roughnessMap: gloss, metalness: .08, envMap: lampSmears(), envMapIntensity: .95, emissive: '#c8b890', emissiveMap: colour, emissiveIntensity: .008 })
+  // Fired faces are never dead flat: a fine waviness breaks each highlight.
+  const ripples = grit(seed + 9, 1)
+  ripples.repeat.set(wide * 7, long * 7)
+  const glaze = new T.MeshStandardMaterial({ map: colour, color: '#f4eee0', vertexColors: true, roughness: 1, roughnessMap: gloss, bumpMap: ripples, bumpScale: .35, metalness: .08, envMap: lampSmears(), envMapIntensity: .95, emissive: '#c8b890', emissiveMap: colour, emissiveIntensity: .008 })
   const mortar = new T.MeshStandardMaterial({ map: colour, vertexColors: true, roughness: .55, metalness: .08, bumpMap: grit(seed + 2, 12), bumpScale: 1.4, envMap: lampSmears(), envMapIntensity: .2 })
   const add = (geo: T.BufferGeometry, material: T.Material) => {
     const m = new T.Mesh(geo, material)
@@ -358,8 +395,8 @@ export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: At = [wide
     return [x, v > .99 ? BED + .0002 : .0038 + trowel * (1 - v * .5), z]
   }), mortar)
   // The cement collar the gully is bedded in.
-  add(cement(floor, 56, 3, '#857c68', seed + 4, (u, v) => {
-    const a = u * Math.PI * 2, far = T.MathUtils.lerp(radius + .012, cut + .005 + (fbm(Math.cos(a) * 4, Math.sin(a) * 4 + seed) - .5) * .022, v)
+  add(cement(floor, 72, 6, '#575043', seed + 4, (u, v) => {
+    const a = u * Math.PI * 2, far = T.MathUtils.lerp(radius + .012, cut + .005 + (fbm(Math.cos(a) * 4, Math.sin(a) * 4 + seed) - .5) * .022 + (noise(u * 70, seed) - .5) * .009, v)
     // Dished a little below the faces, so that the water stands in it.
     return [drainAt[0] - Math.cos(a) * far, v > .99 ? BED + .0003 : .0026 + (noise(u * 40, v * 5) - .5) * .0008, drainAt[1] + Math.sin(a) * far]
   }), mortar)

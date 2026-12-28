@@ -250,14 +250,14 @@ export function groundPieces(shell: T.Group) {
   const hoses = new T.Group()
   const rubber = ground.hoseRubber(17)
   const run = (points: number[][], radius: number, material: T.Material) => hoses.add(ground.slackHose(points, radius, material))
-  run([[-.92, .09, -.14], [-.88, .03, -.4], [-.82, .019, -.6], [-.9, .019, -.82], [-.86, .019, -1.04]], .013, rubber)
-  run([[-.56, .1, -.14], [-.62, .03, -.42], [-.52, .018, -.66], [-.56, .018, -.92], [-.3, .018, -1.0]], .012, rubber)
+  run([[-.92, .09, -.14], [-.88, .03, -.4], [-.82, .019, -.6], [-.9, .019, -.82], [-.86, .019, -1.04]], .011, rubber)
+  run([[-.56, .1, -.14], [-.62, .03, -.42], [-.52, .018, -.66], [-.56, .018, -.92], [-.3, .018, -1.0]], .0095, rubber)
   run([[-1.14, .016, -.7], [-.86, .041, -.63], [-.54, .041, -.61], [-.4, .015, -.66]], .009, rubber)
   run([[-1.16, .013, -.76], [-.86, .042, -.77], [-.52, .04, -.76], [-.36, .013, -.93]], .006, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
   // A thin grey supply pipe lies down across the plate (P26), and more slack hose over the setts (P27).
   rod(hoses, [-.68, .075, -.1], [-.74, .06, -1.02], .012, new T.MeshStandardMaterial({ color: '#8d9290', roughness: .28, metalness: .7 }))
   // It lies slack along the wall side, so the setts and the gully stay in view.
-  run([[.95, .09, -.16], [.8, .04, -.27], [.46, .017, -.34], [.16, .017, -.43], [-.1, .017, -.45], [-.32, .017, -.54], [-.5, .017, -.52]], .011, rubber)
+  run([[.95, .09, -.16], [.8, .04, -.21], [.46, .016, -.23], [.16, .016, -.3], [-.1, .016, -.29], [-.32, .016, -.38], [-.5, .016, -.36]], .0095, rubber)
   put(hoses, 'lane-arrival-floor', 0, 0, far)
 
   // On and beside the black mat (P26): a grey pipe along its back edge, a balled white paper and a
