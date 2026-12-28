@@ -475,9 +475,11 @@ export function roadPieces(g: T.Group, cells: { x: number, y: number, z: number,
 export function lanePieces(g: T.Group) {
   g.updateMatrixWorld(true)
   const z = 1.35
-  const door = plateDoor()
-  weather(door, { grime: .8, wet: .4 })
-  shadeLift(door, .24, true)
+  // Little light reaches this stretch, so the door is lifted. Its paint already carries its own dirt, so the shared
+  // grime goes on lightly or it blackens the plate.
+  const lift = .32, door = plateDoor(lift)
+  weather(door, { grime: .55, wet: .4 })
+  shadeLift(door, lift, true)
   door.position.set(-1.446, 0, z)
   door.rotation.y = Math.PI / 2
   g.add(tag(door, 'lane-door'))
