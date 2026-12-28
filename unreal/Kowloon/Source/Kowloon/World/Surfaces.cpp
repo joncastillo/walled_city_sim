@@ -41,11 +41,12 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 {
 	const TSharedRef<FWait> Wait = MakeShared<FWait>();
 	// The export is made at night, with every bulb and sign lit. They stay lit by day, as in the covered lanes.
-	const bool bNight = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
-	const bool bUseWebBakes = !FParse::Param(FCommandLine::Get(), TEXT("NoWebBakes"));
-	// The web game lights the lane with a few moving lights and lets lamp glass merely look bright. Here the glass is
-	// the light: it has to glow this many times brighter to light the lane by itself. -LampGlow=TIMES tries another.
-	float LampGlow = 20.f;
+	const bool bLampsOn = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
+	// Some web lightmaps contain sky fill. Use local fixtures for normal play and keep the maps for comparison.
+	const bool bUseWebBakes = bLampsOn && FParse::Param(FCommandLine::Get(), TEXT("WebBakes"))
+		&& !FParse::Param(FCommandLine::Get(), TEXT("NoWebBakes"));
+	// Point lights supply the spill, so the fixture glass only needs enough emission to look lit.
+	float LampGlow = 3.f;
 	FParse::Value(FCommandLine::Get(), TEXT("LampGlow="), LampGlow);
 	Wait->Then = MoveTemp(Then);
 	for (const FGlbLook& Look : File->Looks)
@@ -53,7 +54,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		UMaterialInstanceDynamic* Surface = UMaterialInstanceDynamic::Create(Parent(Look), Owner);
 		Wait->Made.Emplace(Surface);
 		Surface->SetVectorParameterValue(TEXT("Tint"), Look.Colour);
-		const bool bDark = Look.bLamp && !bNight;
+		const bool bDark = Look.bLamp && !bLampsOn;
 		Surface->SetVectorParameterValue(TEXT("Glow"), bDark ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
 		Surface->SetScalarParameterValue(TEXT("Roughness"), Look.Roughness);
 		Surface->SetScalarParameterValue(TEXT("Metalness"), Look.Metalness);
@@ -61,7 +62,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		Surface->SetScalarParameterValue(TEXT("Cutoff"), Look.Cutoff);
 		// Only a lit lamp shows its own colour whatever the light. The web game draws other things that way too, with
 		// their shading painted on; under traced light they would glow, so here they are lit like any surface.
-		Surface->SetScalarParameterValue(TEXT("Unlit"), Look.bUnlit && Look.bLamp && bNight ? 1.f : 0.f);
+		Surface->SetScalarParameterValue(TEXT("Unlit"), Look.bUnlit && Look.bLamp && bLampsOn ? 1.f : 0.f);
 		const auto Ask = [&](int32 Picture, const TCHAR* Slot, const TCHAR* Switch, bool bColour)
 		{
 			if (!File->Pictures.IsValidIndex(Picture) || File->Pictures[Picture].Address.IsEmpty()) return;

@@ -33,11 +33,12 @@ from approved public studies when neither image is private.
 
 1. Merge origin/main, then run `npm run build` on your feature branch. It rebakes every stale room. Commit the changed lightmaps and their JSON as their own commit. The release stops on a dirty tree.
 2. Merge into a clean main checkout with Chrome, authenticated Wrangler and the local usage and release history. Keep account data and raw logs out of Git and `dist/`.
-3. The release also runs `npm run ready`, about five minutes. It needs Chrome and about 8 GB of free memory, and
-   writes the finished street for phones into `project/dist/ready` ([how](architecture.md#the-street-made-ahead-for-phones)).
-   It works on any computer with the build, and `CHROMIUM_PATH` names another browser.
+3. The release runs `npm run ready:all` with Chrome, one pack at a time. Allow at least 8 GB of free memory.
+   It writes `phone.json`, `mid.json` and `high.json` under `project/dist/ready` and checks their files before upload.
+   Use `CHROMIUM_PATH` to select a browser. See [the build guide](build.md).
 4. Check `project/.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
-5. Verify that `origin/main` and the release marker match the released commit. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
+5. Verify that `origin/main` and the release marker match the released commit. Check all three `/ready/` manifests
+   return JSON and try **Prebuilt scenery** at Mid and Ultra. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
 
 The build command already leaves seam checks to the release command. For a manual release,
 use `npm run release -- --skip-seams` to reuse a passing check from the same checkout.

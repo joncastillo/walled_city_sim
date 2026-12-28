@@ -196,6 +196,11 @@ void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSp
 	// The lights hang on the chunk, so they go when it goes.
 	for (const FLampSpot& Spot : Lamps)
 	{
+		// An authored light already supplies the spill from this fitting.
+		if (Chunks.Lamps.ContainsByPredicate([&Spot](const FChunkLamp& Lamp)
+		{
+			return !Lamp.bFill && Lamp.Strength > 0.f && FVector::DistSquared(Spot.At, Lamp.At) < FMath::Square(50.f);
+		})) continue;
 		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
@@ -203,6 +208,7 @@ void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSp
 		Lamp->SetLightColor(Spot.Colour);
 		Lamp->SetAttenuationRadius(LampReach);
 		Lamp->SetSourceRadius(4.f);
+		Lamp->SetCastShadows(true);
 		Lamp->AttachToComponent(Piece, FAttachmentTransformRules::KeepRelativeTransform);
 		Lamp->RegisterComponent();
 		Lamp->SetWorldLocation(Spot.At);

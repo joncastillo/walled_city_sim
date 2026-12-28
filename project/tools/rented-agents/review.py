@@ -8,11 +8,11 @@ own words and scores, and what the patch changes. The owner accepts a patch or s
 - Send back tells the service at once: the patch is closed with the owner's reason, its object is offered to a
   helper again, and that helper's task carries the reason.
 
-A patch has no picture of its result: a helper changes code and renders nothing. So the pictures shown are the ones on
-record from before the patch.
+Result pictures are shown when evidence was attached to a contribution.
 Pictures and the work board come from the service's store and are kept in .local/fable-fleet/review-cache.
 """
 import json, os, pathlib, re, subprocess, sys, threading, time
+from collections import deque
 
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists())
 HERE = ROOT / '.local' / 'fable-fleet'
@@ -104,21 +104,37 @@ def on_record(item):
             for shot in sorted(shown, key=lambda shot: shot is not original)]
 
 
+def picture_id(value):
+    value = (value or '').removeprefix('/api/contribute/')
+    shot = re.fullmatch(r'shot/([0-9a-f]{64})', value)
+    if shot:
+        return shot[1]
+    value = value.removeprefix('file/')
+    return value if re.fullmatch(r'[0-9a-f]{32}\.(jpg|png|webp)', value) else ''
+
+
 def listing(fresh=False):
     """Every waiting patch with what the page shows of it, and how the merging stands."""
     rows, record, verdicts, things = waiting(fresh), read(RECORD, {}), read(VERDICTS, {}), board()
     source, patches = sources(rows), []
+    older_evidence = {}
+    if any('current' not in row for row in rows):
+        older_evidence = {row['id']: row for row in
+                          (remembered('pending-evidence', 120, lambda: ask('GET', 'pending')) or [])}
     for row in rows:
         said = verdicts.get(row['id'], {})
         if said.get('verdict') == 'reject':
             continue      # sent back a moment ago: the list in hand is a little behind
-        text, key = row.get('text') or '', (source.get(row['id']) or '').removeprefix('board:')
+        evidence = older_evidence.get(row['id'], {}) | row
+        key = row.get('object_key') or (source.get(row['id']) or '').removeprefix('board:').removeprefix('task:')
+        text = row.get('text') or ''
         item = things.get(key)
         patches.append({'id': row['id'], 'by': row.get('shown') or row.get('name') or '', 'model': row.get('model') or '', 'tokens': row.get('tokens') or 0,
                         'at': row.get('at') or '', 'title': re.sub(r'^Improve ', '', row.get('title') or 'No task'), 'object': key,
                         'own': number('score', text), 'checked': number('checked', text), 'said': text[:3000],
                         'why': record.get(row['id'], {}).get('why') or '', 'verdict': said.get('verdict', ''),
                         'merged': record.get(row['id'], {}).get('state') == 'merged',      # in this checkout, not on main yet
+                        'before': picture_id(evidence.get('previous')), 'preview': picture_id(evidence.get('current') or evidence.get('completed')),
                         'pictures': on_record(item), 'status': (item or {}).get('status') or ''})
     return {'patches': patches, **status()}
 
@@ -135,12 +151,18 @@ def loop_runs():
 
 def status():
     log = HERE / 'push.log'
-    last = log.read_text(encoding='utf-8', errors='replace').splitlines()[-1:] if log.exists() else []
+    try:
+        with log.open(encoding='utf-8', errors='replace') as lines:
+            recent = [line.rstrip()[-4000:] for line in deque(lines, maxlen=60)]
+    except OSError:
+        recent = []
     asked = any(one.get('ids') == 'reviewed' for one in read(ASKED, []))
     if asked and not BUSY.exists() and not loop_runs():
         start_loop()      # a request that had to wait is taken up once the checkout is free
-    return {'loop': loop_runs(), 'busy': BUSY.read_text(encoding='utf-8').strip() if BUSY.exists() else '', 'last': last[0][:240] if last else '',
-            'asked': asked, 'conflicted': len(conflicted()),
+    conflicts = conflicted()
+    return {'loop': loop_runs(), 'busy': BUSY.read_text(encoding='utf-8').strip() if BUSY.exists() else '',
+            'last': recent[-1] if recent else '', 'log': recent,
+            'asked': asked, 'conflicted': len(conflicts), 'conflictIds': list(conflicts),
             'sentBack': sum(said.get('verdict') == 'reject' for said in read(VERDICTS, {}).values())}
 
 
@@ -166,6 +188,8 @@ def details(key):
 def picture(name):
     """One picture on record as JPEG bytes, or None. The service shows it to the owner's key; an older service does
     not, and then the store is asked, which is slower."""
+    if re.fullmatch(r'[0-9a-f]{32}\.(jpg|png|webp)', name):
+        return ask('GET', 'file/' + name, raw=True)
     if not re.fullmatch(r'[0-9a-f]{64}', name) or name in missing:
         return None
     saved = CACHE / 'shot' / (name + '.jpg')

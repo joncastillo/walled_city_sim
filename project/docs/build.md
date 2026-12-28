@@ -17,7 +17,7 @@ hand to look right or to fit a phone, the build is wrong: fix the step.
 | 1. Path traced light | `npm run bake:areas` | `area-light/` maps, in Git | By hand, after a chosen place changed |
 | 2. Room light | `npm run bake:room -- ROOM_FOLDER` | `surface-light.*` maps, in Git | By itself, at the start of step 3 |
 | 3. The game | `npm run build` | `project/dist/` | Every release |
-| 4. The street for phones | `npm run ready` | `project/dist/ready/` | Every release, after step 3 |
+| 4. Phone, Mid and Ultra scenery | `npm run ready:all` | `project/dist/ready/` | Every release, after step 3 |
 | 5. Check and publish | `npm run release` | The live site | Runs steps 2 to 4 itself |
 
 `dist/` is never in Git. The light maps are, so commit the ones that change.
@@ -65,7 +65,8 @@ New
 things fade in once their shader is built, and what walls hide is not drawn.
 `?wait=off` draws everything at once and `?covered=draw` draws what is hidden, to compare.
 
-Desktop Mid and High can use their own prebuilt exports. After the web build, run
+Every game release exports the phone, Mid and Ultra packs in sequence. Ultra uses
+`high` in file names. To repeat just one desktop export after a web build, run
 `npm run ready -- --tier=mid` or `npm run ready -- --tier=high` from the checkout root.
 Both group the world into spatial chunks, preserve mesh detail, and share painted
 textures as content-named PNG files. Mid uses its usual
@@ -137,7 +138,7 @@ website without running game builds or bakes. See the [website release guide](re
 2. `npm run report`
 3. `python tools/daily_board.py --release` refreshes the Daily Tracker from the scene database
 4. `npm run build`
-5. `npm run ready`
+5. `npm run ready:all` checks each pack against the files written in that run.
 6. The public board (`tools/public-board.mjs`)
 7. A check that `dist/` holds only files on its list, then the upload
 

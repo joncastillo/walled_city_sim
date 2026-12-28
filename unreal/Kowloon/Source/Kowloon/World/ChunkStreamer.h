@@ -38,12 +38,12 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Chunks")
 	int32 AtOnce = 3;
 
-	// Candela of the light at each lamp by night, and how far it reaches in centimetres. -LampLight=CANDELA tries another.
+	// Fallback for visible lamp meshes without a light in the list. Reach is in centimetres.
 	UPROPERTY(EditAnywhere, Category = "Chunks")
 	float LampLight = 10.f;
 
 	UPROPERTY(EditAnywhere, Category = "Chunks")
-	float LampReach = 2500.f;
+	float LampReach = 400.f;
 
 	DECLARE_MULTICAST_DELEGATE_OneParam(FListRead, const FChunkList&);
 	FListRead OnListRead;

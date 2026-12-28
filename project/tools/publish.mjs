@@ -40,7 +40,7 @@ run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --pr
 if (!keepReport) run('npm --prefix .. run report')
 run('python tools/daily_board.py --release')
 run('npm --prefix .. run build')
-run('npm --prefix .. run ready')
+run('npm --prefix .. run ready:all')
 if (keepReport) run('python tools/keep_public_report.py')
 run('node tools/public-board.mjs --release')
 

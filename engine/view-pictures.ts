@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { textureURL } from './quality'
+import { textureURL, phoneDetail, textureTier, originalPicture } from './quality'
+import { detailBitmap, detailBudget, detailBytes, detailLimit, NearbyDetail } from './phone-detail'
 import { sceneImage } from './scene-image'
 import { canSharpen, sharpLevels, sharperFile, turnedOver, wearLevels, type Levels } from './sharp-pictures'
 
@@ -19,6 +20,7 @@ type Picture = {
   key: string, file: string, state: 'tiny' | 'asked' | 'full' | 'sharp'
   // Squeezed, once it was near enough. 'tried' is one that has no sharper picture, or is on its way to it.
   levels?: Levels, tried?: boolean
+  original?: string, near?: number, distance?: number, retry?: number, colour?: boolean
   tiny: T.Source, wearers: Set<T.Texture>
   // A painting that came inside a finished piece, whether it is turned over, and how to get its small copy again.
   own?: { blob: Blob, over: boolean, small: () => Promise<T.Source> }
@@ -41,7 +43,7 @@ export function fetchPicturesInView(limit = Infinity, sharp = false) { on = true
 
 export const pictureInfo = () => {
   const count = { tiny: 0, asked: 0, full: 0, sharp: 0 }
-  for (const picture of all) count[picture.state]++
+  for (const picture of all) count[closeUps.has(picture) ? 'sharp' : picture.state]++
   return count
 }
 export const isTiny = (map: T.Texture) => { const picture = pictures.get(map); return !!picture && (picture.state === 'tiny' || picture.state === 'asked') }
@@ -62,11 +64,11 @@ function tinyCopy(key: string) {
 
 // 'key' names the picture in the list of tiny copies and 'file' is its address. The caller sets wrapping and
 // colour space on the texture as usual.
-export function pictureInView(key: string, file: string) {
+export function pictureInView(key: string, file: string, original = originalPicture(key)) {
   const map = new T.Texture(tinyCopy(key))
   // Its size on a phone is seen to here (phone-textures.ts leaves it).
   map.userData.inView = true
-  const picture: Picture = { key, file, state: 'tiny', tiny: map.source, wearers: new Set(), last: 0 }
+  const picture: Picture = { key, file, original, state: 'tiny', tiny: map.source, wearers: new Set(), last: 0 }
   all.add(picture)
   wear(map, picture)
   map.needsUpdate = true
@@ -89,15 +91,15 @@ function wear(map: T.Texture, picture: Picture) {
 // A finished part of the world (engine/ready-made/) names such a picture and does not hold it.
 export const pictureAddress = (map: T.Texture) => {
   const picture = pictures.get(map)
-  return picture && !picture.detail ? { key: picture.key, file: picture.file } : undefined
+  return picture && !picture.detail ? { key: picture.key, file: picture.file, ...picture.original && picture.original !== picture.file && { original: picture.original } } : undefined
 }
 const byFile = new Map<string, T.Texture>()
-export function pictureAt(key: string, file: string) {
+export function pictureAt(key: string, file: string, original?: string) {
   // A smaller copy has another name once the script that makes them changes, and a finished part can be older than that.
   const size = /^\/tiers\/(low|mid)-/.exec(file)?.[1] as 'low' | 'mid' | undefined
   if (size) file = textureURL(key, file, size)
   let map = byFile.get(file)
-  if (!map) byFile.set(file, map = pictureInView(key, file))
+  if (!map) byFile.set(file, map = pictureInView(key, file, original))
   return map.clone()
 }
 // For a texture that is not coming back.
@@ -109,6 +111,8 @@ export function forgetPicture(map: T.Texture) {
   all.delete(picture)
   blunt.delete(picture)
   picture.levels = undefined
+  const base = closeUps.release(picture)
+  if (base) shut(base)
   shut(map.source)
   if (picture.detail && picture.tiny !== map.source) shut(picture.tiny)
   return true
@@ -186,20 +190,102 @@ async function fetchOne(picture: Picture) {
   arrived.push({ picture, image: small })
 }
 
+// Opted-in phones use the same nearest-first queue as Auto. Only one decoded
+// upgrade may wait for the next frame, even when the tab is in the background.
+const closeUps = new NearbyDetail<Picture, T.Source>()
+let upgrade: { picture: Picture, image: ImageBitmap, base: T.Source, freshBase: boolean } | undefined
+function detailFile(picture: Picture) {
+  if (picture.own) return picture.own.blob
+  if (textureTier === 'high' && picture.original) return picture.original
+  return sharperFile(picture.key, true) ?? picture.original
+}
+
+function restore(picture: Picture, base: T.Source) {
+  const previous = picture.wearers.values().next().value?.source
+  picture.tried = false
+  if (!previous) { shut(base); return }
+  dress(picture, base, 'full')
+  if (previous !== base) shut(previous)
+}
+
+async function improve(picture: Picture, map: T.Texture) {
+  const file = detailFile(picture)
+  if (!file || picture.near === undefined || performance.now() - picture.near > 3500) {
+    picture.tried = !file
+    return
+  }
+  const limit = detailLimit(textureTier === 'high', !!picture.colour)
+  if (Math.max(map.image.width, map.image.height) >= limit) return
+  // Static original URLs may change between releases. Only fetch local image
+  // paths. If this is an older export, the normal Mid file is still useful.
+  let data: Blob
+  if (typeof file === 'string') {
+    if (!/^\/(?!\/).+\.(webp|png|jpe?g)$/i.test(file) || new URL(file, location.href).origin !== location.origin) return
+    const response = await fetch(file)
+    if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/')) throw Error('Picture unavailable')
+    data = await response.blob()
+  } else data = file
+  const image = await detailBitmap(data, picture.own?.over ?? turnedOver(map), limit)
+  if (image.width <= map.image.width && image.height <= map.image.height || !picture.wearers.size || picture.state !== 'full') {
+    image.close()
+    return
+  }
+  // The small image embedded in a sign may have been released after its first
+  // upload. Recreate just that one small copy before promoting it.
+  let base = map.source
+  if (picture.own && !map.image.width) {
+    try { base = await picture.own.small() } catch { image.close(); return }
+  }
+  upgrade = { picture, image, base, freshBase: base !== map.source }
+}
+
+function showUpgrade() {
+  if (!upgrade) return
+  const { picture, image, base, freshBase } = upgrade
+  upgrade = undefined
+  const now = performance.now()
+  if (!picture.wearers.size || picture.state !== 'full' || !base.data.width || now - (picture.near ?? 0) > 3500 ||
+    !closeUps.keep(picture, base, detailBytes(image), picture.distance!, now, detailBudget(textureTier === 'high'), restore)) {
+    image.close()
+    if (freshBase) shut(base)
+    picture.tried = false
+    picture.retry = now + 6000
+    return
+  }
+  dress(picture, new T.Source(image), 'full')
+}
+
 // Those near the player that have a sharper picture, with how far away they are. One is fetched at a time, the nearest first.
 const blunt = new Map<Picture, number>()
 let sharpening = false
-function askSharper(picture: Picture, away: number) {
-  if (!sharpen || picture.detail || picture.state !== 'full' || picture.tried) return
-  if (picture.own ? !canSharpen() : !sharperFile(picture.key)) picture.tried = true
+function askSharper(picture: Picture, away: number, colour: boolean, pass: number) {
+  if (!sharpen || picture.detail || picture.state !== 'full') return
+  if (phoneDetail()) {
+    if (closeUps.touch(picture, away, pass)) return
+    picture.distance = picture.near === pass ? Math.min(away, picture.distance!) : away
+    picture.near = pass
+    picture.colour ||= colour
+    if (picture.retry && pass < picture.retry) return
+  }
+  if (picture.tried) return
+  if (phoneDetail() ? !detailFile(picture) : picture.own ? !canSharpen() : !sharperFile(picture.key)) picture.tried = true
   else blunt.set(picture, Math.min(away, blunt.get(picture) ?? Infinity))
-  sharpenNext()
+  if (!phoneDetail()) sharpenNext()
 }
 function sharpenNext() {
-  if (sharpening || !blunt.size) return
+  if (sharpening || upgrade || !blunt.size) return
   const [picture] = [...blunt].reduce((a, b) => b[1] < a[1] ? b : a), [map] = picture.wearers, { own } = picture, file = own?.blob ?? sharperFile(picture.key)
   blunt.delete(picture)
   picture.tried = true
+  if (phoneDetail() && map) {
+    sharpening = true
+    improve(picture, map).catch(() => {
+      // A missing extra picture must not interrupt the walk or discard its base.
+      picture.retry = performance.now() + 60000
+      picture.tried = false
+    }).finally(() => { sharpening = false })
+    return
+  }
   if (!file || !map) return
   sharpening = true
   sharpLevels(file, own ? own.over : turnedOver(map)).then(levels => {
@@ -220,13 +306,14 @@ function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full' | 'sha
   const previous = picture.wearers.values().next().value?.source
   for (const map of picture.wearers) {
     map.dispose()
-    if (picture.own && map.source !== source) shut(map.source)
+    if (closeUps.has(picture)) map.userData.nearbyDetail = true
+    else if (map.userData.nearbyDetail) delete map.userData.nearbyDetail
     map.source = source
     wearLevels(map, picture.levels ?? null)
     map.onUpdate = state === 'tiny' ? seen : state === 'sharp' && picture.own && picture.wearers.size === 1 ? sent : null
     map.needsUpdate = true
   }
-  if (picture.detail && previous && previous !== picture.tiny && previous !== source) shut(previous)
+  if (previous && previous !== source && (picture.own && !phoneDetail() || picture.detail && previous !== picture.tiny)) shut(previous)
 }
 
 // The graphics card has it now. A painting is not copied to other textures, so its points need not stay here too.
@@ -268,12 +355,16 @@ export function withoutFetching(work: () => void) {
 // Call once a frame. Walks the scene a little at a time, half a millisecond a frame.
 export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far = 45, keepMs = 60000) {
   const waiting: T.Object3D[] = [], eye = new T.Vector3(), sphere = new T.Sphere(), view = new T.Frustum(), clip = new T.Matrix4()
-  let nextPass = 0
+  let nextPass = 0, pass = 0
   return (now: number) => {
     detailInPlay = true
-    show(pixelsAFrame)
+    const nearby = phoneDetail()
+    if (nearby && upgrade && !arrived.length) showUpgrade()
+    else show(pixelsAFrame)
+    if (nearby && !fetching && !arrived.length && !document.hidden) sharpenNext()
     if (!waiting.length) {
       if (now < nextPass) return
+      pass = performance.now()
       waiting.push(scene)
       eye.setFromMatrixPosition(camera.matrixWorld)
       view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
@@ -294,7 +385,11 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
           sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)
           away = Math.max(0, sphere.distanceToPoint(eye))
         }
-        if (away < near) { ask(picture); if (coloured.has(name)) askSharper(picture, away) }
+        if (away < near) {
+          ask(picture)
+          const colour = coloured.has(name)
+          if (nearby ? view.intersectsSphere(sphere) : colour) askSharper(picture, away, colour, pass)
+        }
         else if (away < far || view.intersectsSphere(sphere)) picture.last = performance.now()
       }
     } while (waiting.length && performance.now() < until)
@@ -302,12 +397,14 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
     nextPass = now + 250
     for (const picture of all)
       if ((picture.state === 'full' || picture.state === 'sharp') && picture.last && performance.now() - picture.last > keepMs) {
+        const base = closeUps.release(picture)
+        if (base) restore(picture, base)
         if (!picture.own) dress(picture, picture.tiny, 'tiny')
         else if (picture.state === 'sharp') void shrink(picture)
       }
   }
 }
-// Relief and shine stay as they are on a phone: beside a sharp colour nobody misses their finest points.
+// Auto sharpens colour only. Mid and Ultra also bring back nearby relief and roughness.
 const coloured = new Set(['map', 'emissiveMap', 'alphaMap'])
 const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap', 'lightMap']
 

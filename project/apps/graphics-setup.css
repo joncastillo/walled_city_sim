@@ -88,6 +88,7 @@ body > .game-cover-card[hidden] { display: none; }
 }
 .graphics-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem }
 .graphics-options label { min-width: 0 }
+.graphics-options label[hidden], #graphics-setup details[hidden] { display: none }
 .graphics-options label span { display: flex; gap: .45rem; align-items: center; color: #dacebb }
 .graphics-options label svg { color: #eba75d }
 .graphics-options label:has(:disabled) { opacity: .65 }

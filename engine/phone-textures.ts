@@ -43,7 +43,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
         if (seen.has(skin)) continue
         seen.add(skin)
         for (const value of Object.values(skin)) {
-          if (!(value instanceof T.Texture) || value.userData.tierSized) continue
+          if (!(value instanceof T.Texture) || value.userData.tierSized || value.userData.nearbyDetail) continue
           const image = value.image
           if (typeof ImageBitmap === 'undefined' || !(image instanceof ImageBitmap) || !image.width) continue
           if (sentToCard(renderer, value)) image.close()
@@ -72,7 +72,7 @@ export function fitTextures(scene: T.Object3D, limit = 512, safe = false, paintL
       }
       for (const value of Object.values(skin)) {
         if (!(value instanceof T.Texture) || seen.has(value) || value instanceof T.DataTexture) continue
-        if ((value.userData.tierSized && limit > 512) || value.userData.keepSize) continue
+        if ((value.userData.tierSized && limit > 512) || value.userData.keepSize || value.userData.nearbyDetail) continue
         seen.add(value)
         const image = value.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined
         if (!image || !('width' in image)) continue

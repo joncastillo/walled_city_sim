@@ -11,9 +11,9 @@ let worker: Worker | null = null, able = true, count = 0
 const waiting = new Map<number, (levels: Levels | null) => void>()
 
 // Its address, for a picture that has a sharper file.
-export function sharperFile(key: string) {
+export function sharperFile(key: string, raw = false) {
   const sizes = textureTiers()[key], file = sizes?.mid ?? sizes?.sharp
-  return able && file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : undefined
+  return (raw || able) && file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : undefined
 }
 
 export const canSharpen = () => able

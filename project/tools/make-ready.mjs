@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 import { chromium, devices } from 'playwright'
 import { preview } from 'vite'
+import { checkReadyManifest } from './ready-manifest.mjs'
 import { readyCache } from './ready-cache.mjs'
 import { watchPage } from './build-steps.mjs'
 
@@ -98,8 +99,7 @@ try {
     return { world, report }
   }, !!cache)
   said(reused + ' compressed pieces reused')
-  if (world.tier !== tier) throw Error('Expected a ' + tier + ' export but the browser built ' + world.tier + '.')
-  if (!saved.size) throw Error('The game did not write any pieces. Rebuild the source before exporting.')
+  checkReadyManifest(world, tier, saved)
   if (errors.length) throw Error('The page stopped: ' + errors[0])
   publish(manifest + '.json', JSON.stringify(world))
   const mb = world.pieces.reduce((sum, piece) => sum + piece.mb, 0), meshes = world.pieces.reduce((sum, piece) => sum + piece.meshes, 0)

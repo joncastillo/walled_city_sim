@@ -37,7 +37,7 @@ A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and 
 Normal maps preserve the source strength in `normalTexture.scale`. If the horizontal and vertical strengths differ,
 `normalTexture.extras.scaleXY` holds both values for Unreal. Older chunks default to full strength until re-exported.
 A surface with an authored lightmap has `extras.light` with the texture index and gain. Its coordinates are in
-`TEXCOORD_1`. Unreal displays this baked diffuse light where it is available. `-NoWebBakes` turns it off for comparisons.
+`TEXCOORD_1`. Unreal uses the scene fixtures by default. `-WebBakes` displays the exported diffuse lightmaps for comparison.
 The main alley reflector exports its original basin mask as the opacity of a thin, reflective water surface.
 `extras.noCollision` keeps that surface out of walking collision. The manifest also records rain areas for Unreal's
 `-Rain` mode, which animates falling streaks in those areas.

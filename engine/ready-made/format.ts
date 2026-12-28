@@ -21,7 +21,7 @@ export type ReadyPicture = { hash: string, ready: string, size: [wide: number, h
 export type Picture = ReadyPicture | { hash: string, start: number, bytes: number, type: string, size: [wide: number, high: number] } |
   { hash: string, numbers: Numbers, width: number, height: number } |
   // One that comes with the game and is fetched when it is seen (engine/view-pictures.ts).
-  { key: string, file: string }
+  { key: string, file: string, original?: string }
 // A painting starts with this many points at most along its longer side, and gets all it has when she is near.
 export const far = 128
 export type Values = Record<string, Value>
