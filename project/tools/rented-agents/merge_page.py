@@ -234,7 +234,8 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200 if found else 404, found or {'error': 'no such patch'})
         if url.path == '/api/review/picture':
             data = review.picture(mid)
-            return self.send(200 if data else 404, data or b'', 'image/jpeg', keep=bool(data))
+            kind = {'png': 'image/png', 'webp': 'image/webp'}.get(mid.rsplit('.', 1)[-1], 'image/jpeg')
+            return self.send(200 if data else 404, data or b'', kind, keep=bool(data))
         self.send(404, {'error': 'not found'})
 
     def download_login(self, body):

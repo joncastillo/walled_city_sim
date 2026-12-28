@@ -1324,7 +1324,10 @@ const SENT_BACK = 'Sent back by the owner: '      // how the note of a try start
 const AWAITS_MERGE = "x.kind='token' and x.patch is not null and x.commit_sha is null and (x.state='pending' or (x.state='accepted' and coalesce(x.review_by,'')!='" + DROPPED + "'))"
 
 async function unmerged(env) {
-  const { results } = await env.DB.prepare('select x.id, x.state, x.at, x.task, x.model, x.tokens, x.cost, x.text, x.patch, x.base, c.name, coalesce(c.nick, c.name) shown, t.title, t.source from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where ' + AWAITS_MERGE + ' order by x.at limit 5000').all()
+  const { results } = await env.DB.prepare(`select x.id, x.state, x.at, x.task, x.model, x.tokens, x.cost, x.text, x.patch, x.base,
+    coalesce(x.previous,t.previous) previous, coalesce(x.current,x.completed) current, c.name, coalesce(c.nick,c.name) shown,
+    t.title, t.source, t.object_key from contributions x join contributors c on c.id=x.contributor
+    left join tasks t on t.id=x.task where ${AWAITS_MERGE} order by x.at limit 5000`).all()
   return json(results)
 }
 

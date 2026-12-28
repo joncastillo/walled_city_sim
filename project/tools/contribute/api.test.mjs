@@ -652,6 +652,9 @@ test('a rented machine\'s patch is listed until it is merged or dropped, and its
   const first = await send()
   // The machine is trusted, so its work counts at once. The patch is still to be merged, and the object waits for it.
   assert.equal(first.state, 'accepted')
+  const evidence = await call('POST', 'evidence', { token: 'owner-key', form: fields({ id: first.id, image: png }) })
+  assert.equal(evidence.status, 201)
+  assert.equal((await call('GET', 'unmerged', { token: 'owner-key' })).data[0].current, evidence.data.current)
   assert.deepEqual((await call('GET', 'unmerged', { token: 'owner-key' })).data.map(row => [row.id, row.state, row.name]), [[first.id, 'accepted', 'vast-1-pl']])
   assert.equal(await offered(), 0)
   assert.equal((await call('POST', 'merged', { token: 'owner-key', body: { id: first.id } })).status, 400)

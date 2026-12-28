@@ -23,6 +23,10 @@
   header { position: sticky; top: 0; z-index: 3; background: #101010f5; border-bottom: 1px solid var(--line); }
   .bar { max-width: 1320px; margin: auto; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
   .bar + .bar { padding-top: 0; font-size: 14px; }
+  .merge-status { flex: 1 1 100%; min-width: 0; }
+  .merge-status pre { max-height: min(9rem, 22vh); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .review-section { margin-top: 24px; }
+  .review-section > h2 { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
   .grow { flex: 1 1 260px; }
   .totals { display: flex; gap: 10px; }
   .totals div { border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; font-size: 13px; color: var(--muted); min-width: 92px; }
@@ -119,9 +123,13 @@
     <input id="filter" type="search" placeholder="Filter, for example: lane wall" aria-label="Filter the patches">
     <label><input type="checkbox" id="unjudged"> Hide accepted</label>
     <button class="ghost" id="refresh">Fetch new patches</button>
-    <span id="loop" class="muted"></span>
     <a href="/machines">Machines</a>
     <a href="/fleet">Fleet</a>
+    <div class="merge-status" role="region" aria-labelledby="merge-status-title">
+      <strong id="merge-status-title">Merge status</strong>
+      <div id="loop" class="muted" role="status"></div>
+      <pre id="merge-log" tabindex="0" aria-label="Recent merge activity" hidden></pre>
+    </div>
   </div>
 </header>
 <main>
@@ -134,10 +142,13 @@
 const TOKEN = '__TOKEN__'
 const $ = id => document.getElementById(id)
 const make = (tag, name, text) => { const node = document.createElement(tag); if (name) node.className = name; if (text !== undefined) node.textContent = text; return node }
-const cards = new Map()      // patch id -> { patch, card, group }
+const cards = new Map()      // patch id -> { patch, card }
 // The two words on the small plates, by character number so this file stays plain ASCII: "accept" and "send back".
 const ACCEPT = String.fromCharCode(25509, 21463), SEND_BACK = String.fromCharCode(36864, 22238)
 let quiet = 0, asked = false      // asked: Merge accepted was pressed and the merging is not finished
+let patches = [], conflicts = new Set()
+const sections = [['conflicted', 'Conflicted'], ['pending', 'Pending review'], ['accepted', 'Accepted']]
+const phase = patch => conflicts.has(patch.id) ? 'conflicted' : patch.verdict === 'accept' || patch.merged ? 'accepted' : 'pending'
 
 function say(words) {
   if (!words) return
@@ -213,26 +224,33 @@ async function compare(tries, box) {
   box.replaceChildren(make('p', shared.length ? 'why' : 'note', verdict), table, columns)
 }
 
-// One picture on record with its caption.
-function onRecord(picture, title) {
-  const figure = make('figure'), frame = make('a'), image = new Image(), caption = make('figcaption')
-  Object.assign(image, { loading: 'lazy', alt: title + ', ' + (picture.original ? 'the original' : picture.stage), src: '/api/review/picture?id=' + picture.id })
+function pictureFrame(id, alt) {
+  const frame = make('a'), image = new Image()
+  Object.assign(image, { loading: 'lazy', alt, src: '/api/review/picture?id=' + encodeURIComponent(id) })
   image.onerror = () => frame.replaceChildren(make('div', 'none', 'The picture could not be fetched.'))
   Object.assign(frame, { href: image.src, target: '_blank' })
   frame.append(image)
+  return frame
+}
+
+// One picture on record with its caption.
+function onRecord(picture, title) {
+  const figure = make('figure'), caption = make('figcaption')
   caption.append(make('b', '', picture.original ? 'Original' : 'On record now'),
     (picture.original ? ', before any work' : picture.stage ? ' (' + picture.stage + ')' : '') + (picture.score !== null ? ': ' + picture.score + ' of 100 by the checker.' : '.'))
-  figure.append(frame, caption)
+  figure.append(pictureFrame(picture.id, title + ', ' + (picture.original ? 'the original' : picture.stage)), caption)
   return figure
 }
 
-// Where the picture of a try belongs. A helper changes code and renders nothing, so there is none until this PC
-// renders the patch; that step is not built, so its button is greyed.
-function ownPicture() {
-  const box = make('div', 'made'), frame = make('div', 'none', 'No picture of this try'), words = make('div'), render = make('button', 'ghost', 'Render its picture')
-  Object.assign(render, { type: 'button', disabled: true, title: 'Not built yet' })
-  words.append(make('p', 'note', 'This helper changed code and rendered nothing, so no picture of its result exists.'), render)
-  box.append(frame, words)
+function ownPicture(patch) {
+  const box = make('div', 'made')
+  for (const [id, label] of [[patch.before, 'Before this try'], [patch.preview, 'Result preview']]) {
+    if (!id) continue
+    const figure = make('figure')
+    figure.append(pictureFrame(id, patch.title + ', ' + label), make('figcaption', '', label))
+    box.append(figure)
+  }
+  if (!patch.preview) box.append(make('p', 'note', 'No result screenshot was attached to this patch.'))
   return box
 }
 
@@ -248,7 +266,7 @@ function tryCard(patch) {
   const words = make('p', 'words short', patch.said.replace(/\*\*|^#+ /gm, '') || 'The helper wrote nothing.'), more = make('button', 'link', 'Read all')
   more.type = 'button'
   more.onclick = () => { more.textContent = words.classList.toggle('short') ? 'Read all' : 'Read less' }
-  card.append(who, ownPicture(), scores, words)
+  card.append(who, ownPicture(patch), scores, words)
   if (patch.said.length > 320) card.append(more)
   if (patch.merged) card.append(make('p', 'note', 'Merged on this PC already. It is pushed to main when the checks have passed.'))
   else if (patch.why) card.append(make('p', 'why', 'Last merge round left it out: ' + patch.why))
@@ -265,7 +283,7 @@ function tryCard(patch) {
   form.hidden = true
   yes.onclick = async () => {
     const want = patch.verdict === 'accept' ? '' : 'accept', answer = await send('verdict', { id: patch.id, verdict: want })
-    if (answer.ok) { patch.verdict = want; paint(patch.id) }
+    if (answer.ok) { patch.verdict = want; renderGroups(); count() }
   }
   no.onclick = () => { form.hidden = !form.hidden; if (!form.hidden) reason.focus() }
   not.onclick = () => { form.hidden = true }
@@ -276,10 +294,8 @@ function tryCard(patch) {
     sure.disabled = false
     if (!answer.ok) return
     say('Sent back. Its object goes to a helper again, with your reason.')
-    const kept = cards.get(patch.id)
-    cards.delete(patch.id)
-    card.remove()
-    if (!kept.group.querySelector('.try')) kept.group.remove()
+    patches = patches.filter(one => one.id !== patch.id)
+    renderGroups()
     count()
   }
   let shown = null
@@ -297,32 +313,28 @@ function tryCard(patch) {
   return card
 }
 
-function paint(id) {
-  const { patch, card } = cards.get(id)
-  card.classList.toggle('accept', patch.verdict === 'accept')
-  card.accept.classList.toggle('on', patch.verdict === 'accept')
-  card.accept.lastChild.textContent = patch.verdict === 'accept' ? 'Accepted' : 'Accept'
-  count()
-}
-
 // Which cards the filter and the tick box leave on show, and the three counts.
 function count() {
   const typed = $('filter').value.toLowerCase().split(/\s+/).filter(Boolean), hide = $('unjudged').checked
   let open = 0, yes = 0
   for (const { patch, card } of cards.values()) {
     const text = (patch.title + ' ' + patch.by + ' ' + patch.model + ' ' + patch.said).toLowerCase()
-    card.hidden = !typed.every(word => text.includes(word)) || (hide && patch.verdict === 'accept')
-    if (patch.verdict === 'accept') yes++
-    else open++
+    card.hidden = !typed.every(word => text.includes(word)) || (hide && phase(patch) === 'accepted')
+    if (phase(patch) === 'accepted') yes++
+    if (phase(patch) === 'pending') open++
   }
-  for (const group of $('list').children) group.hidden = !group.querySelector('.try:not([hidden])')
+  for (const section of $('list').children) {
+    for (const group of section.querySelectorAll('.object')) group.hidden = !group.querySelector('.try:not([hidden])')
+    section.hidden = !section.querySelector('.object:not([hidden])')
+  }
   $('n-wait').textContent = open
   $('n-yes').textContent = yes
-  $('merge').disabled = !yes || asked
+  $('merge').disabled = asked || !patches.some(patch => patch.verdict === 'accept')
   $('merge').classList.toggle('on', asked)
   $('merge').lastChild.textContent = asked ? 'Merge asked' : 'Merge accepted'
-  $('accept-all').disabled = ![...cards.values()].some(one => !one.card.hidden && !one.patch.verdict)
-  $('empty').hidden = cards.size > 0
+  $('accept-all').disabled = ![...cards.values()].some(one => !one.card.hidden && phase(one.patch) === 'pending')
+  $('empty').hidden = [...cards.values()].some(one => !one.card.hidden)
+  $('empty').textContent = cards.size ? 'No patches match these filters.' : 'No patch waits. Helpers send more as they finish.'
 }
 
 // The line that says what the merging is doing, and the state of the Merge button.
@@ -333,51 +345,76 @@ function standing(found) {
     $('back-conflicted').lastChild.textContent = 'Send all conflicted back' + (found.conflicted ? ' (' + found.conflicted + ')' : '')
   }
   if (found.loop === undefined) return
+  if (found.conflictIds && (found.conflictIds.length !== conflicts.size || found.conflictIds.some(id => !conflicts.has(id)))) {
+    conflicts = new Set(found.conflictIds)
+    renderGroups()
+  }
   asked = Boolean(found.asked)
   $('loop').textContent = found.busy ? found.busy + (asked ? ' Your accepted patches are merged after that.' : '')
-    : asked ? 'Merging the accepted patches. Each round is checked before it is pushed.' + (found.last ? ' Now: ' + found.last : '')
-    : found.loop && found.last ? 'Nothing is being merged. Last: ' + found.last : 'Nothing is being merged.'
+    : asked ? 'Merging the accepted patches. Each round is checked before it is pushed.' : 'Nothing is being merged.'
+  const log = $('merge-log'), text = (found.log || (found.last ? [found.last] : [])).join('\n')
+  if (log.textContent !== text) {
+    const follow = log.scrollHeight - log.clientHeight - log.scrollTop <= 2
+    log.textContent = text
+    log.hidden = !text
+    if (follow && text) log.scrollTop = log.scrollHeight
+  }
   count()
 }
 
-function draw(found) {
+function renderGroups() {
   cards.clear()
-  const groups = new Map()
-  for (const patch of found.patches) groups.set(patch.title, [...(groups.get(patch.title) || []), patch])
+  const all = new Map()
+  for (const patch of patches) all.set(patch.title, [...(all.get(patch.title) || []), patch])
   // The alley first, as the owner asked; then by name. In an object, the try that scored itself best comes first.
   const alley = title => /shops and alley/i.test(title) ? 0 : 1
-  const order = [...groups].sort((one, two) => alley(one[0]) - alley(two[0]) || one[0].localeCompare(two[0]))
-  $('list').replaceChildren(...order.map(([title, tries]) => {
-    const group = make('section', 'object'), record = make('div', 'record'), side = make('div'), pictures = tries[0].pictures.filter(picture => picture.original || picture.kept)
-    record.append(...pictures.map(picture => onRecord(picture, title)))
-    if (!pictures.some(picture => picture.original)) record.prepend(make('div', 'none', 'No original picture on record'))
-    side.append(make('h2', '', title), make('div', 'muted', tries.length + (tries.length === 1 ? ' try waits' : ' tries wait. They change the same object, so often only one of them can go in.')))
-    for (const patch of tries.sort((one, two) => (two.own || 0) - (one.own || 0))) {
-      const card = tryCard(patch)
-      cards.set(patch.id, { patch, card, group })
-      side.append(card)
-      card.classList.toggle('accept', patch.verdict === 'accept')
-      card.accept.classList.toggle('on', patch.verdict === 'accept')
-      if (patch.verdict === 'accept') card.accept.lastChild.textContent = 'Accepted'
+  const order = [...all].sort((one, two) => alley(one[0]) - alley(two[0]) || one[0].localeCompare(two[0]))
+  $('list').replaceChildren(...sections.map(([key, label]) => {
+    const section = make('section', 'review-section')
+    section.append(make('h2', '', label))
+    for (const [title, attempts] of order) {
+      const tries = attempts.filter(patch => phase(patch) === key)
+      if (tries.length) section.append(renderObject(title, tries, attempts))
     }
-    group.append(record, side)
-    if (tries.length > 1) {
-      const button = make('button', 'ghost', 'Compare the tries side by side'), box = make('div', 'compare')
-      button.type = 'button'
-      button.style.marginTop = '12px'
-      box.hidden = true
-      button.onclick = async () => {
-        box.hidden = !box.hidden
-        if (box.hidden || box.childNodes.length) return
-        box.textContent = 'Reading the patches...'
-        await compare(tries, box)
-      }
-      side.insertBefore(box, side.children[2])      // above the first card
-      side.insertBefore(button, box)
-    }
-    return group
+    return section
   }))
-  $('empty').textContent = 'No patch waits. Helpers send more as they finish.'
+}
+
+function renderObject(title, tries, attempts) {
+  const group = make('section', 'object'), record = make('div', 'record'), side = make('div')
+  const pictures = tries[0].pictures.filter(picture => picture.original || picture.kept)
+  record.append(...pictures.map(picture => onRecord(picture, title)))
+  if (!pictures.some(picture => picture.original)) record.prepend(make('div', 'none', 'No original picture on record'))
+  side.append(make('h2', '', title))
+  if (attempts.length > 1) {
+    const button = make('button', 'ghost', 'Compare the tries side by side'), box = make('div', 'compare')
+    button.type = 'button'
+    button.style.marginTop = '12px'
+    box.hidden = true
+    button.onclick = async () => {
+      box.hidden = !box.hidden
+      if (box.hidden || box.childNodes.length) return
+      box.textContent = 'Reading the patches...'
+      await compare(attempts, box)
+    }
+    side.append(button, box)
+  }
+  for (const patch of tries.sort((one, two) => (two.own || 0) - (one.own || 0))) {
+    const card = tryCard(patch)
+    cards.set(patch.id, { patch, card })
+    side.append(card)
+    card.classList.toggle('accept', patch.verdict === 'accept')
+    card.accept.classList.toggle('on', patch.verdict === 'accept')
+    if (patch.verdict === 'accept') card.accept.lastChild.textContent = 'Accepted'
+  }
+  group.append(record, side)
+  return group
+}
+
+function draw(found) {
+  patches = found.patches
+  conflicts = new Set(found.conflictIds || [])
+  renderGroups()
   standing(found)
   count()
 }
@@ -393,10 +430,15 @@ $('filter').oninput = count
 $('unjudged').onchange = count
 $('refresh').onclick = () => load(true)
 $('accept-all').onclick = async () => {
-  const ids = [...cards.values()].filter(one => !one.card.hidden && !one.patch.verdict).map(one => one.patch.id)
+  const ids = [...cards.values()].filter(one => !one.card.hidden && phase(one.patch) === 'pending').map(one => one.patch.id)
   if (!ids.length || !confirm('Accept the ' + ids.length + ' patches now shown? Nothing is merged until you press Merge accepted.')) return
   const answer = await send('accept-all', { ids })
-  for (const id of answer.accepted || []) { cards.get(id).patch.verdict = 'accept'; paint(id) }
+  if (answer.accepted?.length) {
+    const accepted = new Set(answer.accepted)
+    for (const patch of patches) if (accepted.has(patch.id)) patch.verdict = 'accept'
+    renderGroups()
+    count()
+  }
 }
 $('merge').onclick = async () => {
   if (confirm('Merge the accepted patches? Each round is checked (types, seams, build) before it is pushed to main.')) await send('merge')

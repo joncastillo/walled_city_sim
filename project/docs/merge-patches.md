@@ -64,10 +64,10 @@ one folder.
 ## Review and merge
 
 1. Open http://127.0.0.1:8791
-2. Each card is one patch. It shows the object's original picture and its
-   newest picture on record, the helper's words and scores, and what the
-   patch changes. There is no picture of the patch's own result: a helper
-   changes code and renders nothing.
+2. Conflicted patches come first, then pending review, then accepted patches.
+   Each card shows the helper's words and scores and what the patch changes.
+   The page shows pictures on record and before or result screenshots when
+   they are available.
 3. Press **Accept**, or **Send back** with a reason. Send back tells the
    service at once and offers the object to a helper again.
 4. Press **Merge accepted**.
@@ -77,7 +77,7 @@ one folder.
    **Send all conflicted back**, to its right, sends back in one go every
    patch the merge left out because it clashes with newer work or does not
    compile. It is grey when there is none.
-5. Watch the loop window, or the page's status line. Within 20 seconds a
+5. Watch the loop window or scroll through the page's Merge status. Within 20 seconds a
    round prints, in this order:
    - `main ready ...`: the pulled commit
    - `contributors ...`: which patches went in, which were left and why
