@@ -157,7 +157,9 @@ const scatter = `
   float siltNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3. - 2. * f);
-    return mix(mix(siltHash(i), siltHash(i + vec2(1, 0)), f.x), mix(siltHash(i + vec2(0, 1)), siltHash(i + vec2(1, 1)), f.x), f.y);
+    // The lattice repeats every 289 cells, so that a caller may wrap a large place without leaving a hard line.
+    vec2 j = mod(i, 289.), k = mod(i + 1., 289.);
+    return mix(mix(siltHash(j), siltHash(vec2(k.x, j.y)), f.x), mix(siltHash(vec2(j.x, k.y)), siltHash(k), f.x), f.y);
   }
   // Derivatives come from the unshifted place, so that the parallax step does not upset the choice of mip. They are
   // taken at the top of main(): inside a branch or loop they are undefined and drew a dashed line across the floor.
@@ -221,28 +223,37 @@ const sand = `
     float fine = siltGrain(mat2(.38, -.92, .92, .38) * at, .0022);
     return (coarse + fine) * mix(.25, 1., smoothstep(.35, .7, siltNoise(at * 11.)));
   }
-  // Loose chips too small for the maps: at most one broken, many-sided piece to a cell, kept inside it.
+  // Crumbs of silt about a finger joint across, finer than the maps can hold.
+  float siltCrumbAt(vec2 at) {
+    return siltGrain(mat2(.92, .39, -.39, .92) * at, .017) * .65 + siltGrain(mat2(.55, -.84, .84, .55) * at, .009) * .35;
+  }
+  // Loose chips too small for the maps: at most one worn, broken piece to a cell, kept inside it.
   // Gives its height, 0 to 1, its own tone and the shadow close round its foot.
   vec3 siltChip(vec2 at, float cell) {
     vec2 p = at * ${tile.toFixed(2)} / cell;
     float fade = 1. - smoothstep(.12, .45, max(length(dFdx(p)), length(dFdy(p))));
+    // The cells are bent out of true, or the pieces stand in rows.
+    p += (vec2(siltNoise(p * .31), siltNoise(p * .31 + 31.)) - .5) * 1.1;
     vec2 i = mod(floor(p), 289.), q = fract(p) - .5;
     q -= (vec2(siltHash(i + 3.), siltHash(i + 11.)) - .5) * .36;
     float turn = siltHash(i + 19.) * 6.283;
     q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
-    q.y *= 1.2 + siltHash(i + 23.) * .7;
-    float size = .14 + .16 * siltHash(i + 29.);
+    q.y *= 1.1 + siltHash(i + 23.) * .5;
+    float size = .09 + .23 * siltHash(i + 29.) * siltHash(i + 31.) + .05 * siltHash(i + 41.);
     float far = max(max(dot(q, vec2(.97, .26)), dot(q, vec2(-.71, .7))), max(dot(q, vec2(-.5, -.87)), dot(q, vec2(.42, -.91))));
-    // Chipped edges, so that no side is a ruled line.
-    far += (siltNoise(p * 6.) - .5) * .11 + (siltNoise(p * 15.) - .5) * .05;
-    float there = step(.62, siltHash(i)) * fade;
-    float height = clamp((size - far) / (size * .8), 0., 1.) * there;
-    float foot = (1. - smoothstep(size, size + .11, far)) * (1. - step(.001, height)) * there;
+    // Knocked about until the corners are blunt, with chipped edges, so that no side is a ruled line.
+    far = mix(far, length(q), .6);
+    far += (siltNoise(p * 5.) - .5) * .14 + (siltNoise(p * 13.) - .5) * .07;
+    // Swept into drifts, with nearly bare silt between them.
+    float there = step(.96 - .65 * smoothstep(.35, .7, siltNoise(p * .17)), siltHash(i)) * fade;
+    // A rounded shoulder under a lumpy top.
+    float height = smoothstep(0., size * .7, size - far) * (.7 + .6 * siltNoise(p * 7. + 4.)) * there;
+    float foot = (1. - smoothstep(size - .02, size + .12, far)) * (1. - smoothstep(0., .3, height)) * there;
     return vec3(height, siltHash(i + 37.), foot);
   }
   // The height of grit and loose chips over the maps, in metres.
   float siltRelief(vec2 at) {
-    return siltSandAt(at) * .0007 + siltChip(at, .014).x * .0022 + siltChip(at + .37, .033).x * .004;
+    return siltSandAt(at) * .0007 + siltCrumbAt(at) * .0055 + siltChip(at, .014).x * .0017 + siltChip(at + .37, .033).x * .0035;
   }
 `
 
@@ -266,14 +277,18 @@ function unrepeated(material: T.MeshStandardMaterial) {
         // Gritty in some patches and washed smooth in others.
         float siltSand = siltSandAt(vMapUv + siltShift);
         float siltDry = smoothstep(.3, .7, roughness * scattered(roughnessMap, vMapUv + siltShift).g);
-        diffuseColor.rgb *= 1. + siltSand * .6 * siltDry;
+        diffuseColor.rgb *= 1. + (siltSand * .6 + siltCrumbAt(vMapUv + siltShift) * .7) * siltDry;
         vec3 siltSmall = siltChip(vMapUv + siltShift, .014), siltLarge = siltChip(vMapUv + siltShift + .37, .033);
         vec3 siltPiece = siltLarge.x > 0. ? siltLarge : siltSmall;
         // Silted grey mortar and concrete mostly, a few dark or brick red. None shows through standing water.
-        vec3 siltStone = mix(vec3(.022, .018, .012), vec3(.075, .063, .044), siltPiece.y);
+        vec3 siltStone = mix(vec3(.034, .028, .018), vec3(.105, .09, .064), siltPiece.y * siltPiece.y);
         if (siltPiece.y > .94) siltStone = vec3(.065, .029, .018);
-        diffuseColor.rgb *= 1. - .45 * max(siltSmall.z, siltLarge.z) * siltDry;
-        diffuseColor.rgb = mix(diffuseColor.rgb, siltStone * (1. + siltSand * .9), smoothstep(0., .3, siltPiece.x) * siltDry * .7);`)
+        diffuseColor.rgb *= 1. - .3 * max(siltSmall.z, siltLarge.z) * siltDry;
+        // Its face is mottled, and silt still lies over part of it.
+        vec2 siltFace = (vMapUv + siltShift) * ${tile.toFixed(2)};
+        siltStone *= 1. + siltSand * .9 + (siltNoise(siltFace * 410.) - .5) * .5;
+        float siltBare = .3 + .5 * smoothstep(.3, .65, siltNoise(siltFace * 190. + 7.));
+        diffuseColor.rgb = mix(diffuseColor.rgb, siltStone, smoothstep(0., .45, siltPiece.x) * siltDry * siltBare);`)
       // The grains stand up to the light too, except under water, which lies level over them.
       .replace('#include <lights_physical_fragment>', `{
           // Its slope is read from the height at each pixel. dFdx of the height is shared by blocks of four
