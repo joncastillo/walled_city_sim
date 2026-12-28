@@ -71,6 +71,9 @@
   .note { margin-top: .75rem; }
   .machine { border: 1px solid var(--line); border-radius: calc(var(--radius) - .125rem); padding: 1rem; background: var(--ink); }
   .machine-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: flex-start; }
+  .identity { display: flex; align-items: center; gap: .7rem; min-width: 0; overflow-wrap: anywhere; }
+  .robot { width: 2.8rem; flex: none; }
+  .robot svg { display: block; width: 100%; }
   .machine-head .dim { margin-top: .125rem; }
   .pill { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .6rem; font-size: var(--small); }
   .pill::before { content: ''; flex: 0 0 auto; width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
@@ -210,6 +213,7 @@
 </dialog>
 <script>
 const token = '__TOKEN__'
+const robotArt = import('/fleet-robot.js').then(module => module.robot).catch(() => null)
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 let machines = [], activeModel = 'sonnet'
@@ -366,10 +370,17 @@ function show(s) {
     const row = el('article', 'machine'), head = el('div', 'machine-head'), buttons = el('div', 'bar')
     const more = el('details'), secondary = el('div', 'bar')
     more.append(el('summary', '', 'More actions'), secondary)
-    const identity = el('div')
-    const modelName = m.model === 'astra' ? 'GPT Astra' : m.model
-    identity.append(el('h3', '', `${m.place} / ${m.card}`),
-      el('p', 'dim', `#${m.id} / US$${m.price}/h` + (m.helper && modelName ? ' / ' + modelName : '')))
+    const identity = el('div', 'identity'), details = el('div')
+    if (m.nick) {
+      const icon = el('span', 'robot')
+      robotArt.then(draw => { if (draw) icon.innerHTML = draw(m.nick).svg })
+      identity.append(icon)
+      details.append(el('h3', '', m.nick))
+    }
+    const location = [m.place, m.card].filter(Boolean).join(' / ')
+    details.append(el(m.nick ? 'p' : 'h3', m.nick ? 'dim' : '', location),
+      el('p', 'dim', `#${m.id} / US$${m.price}/h`))
+    identity.append(details)
     head.append(identity,
       el('span', 'pill' + (m.helper && !m.paused && !m.finishing && m.reached ? ' working' : ''), what(m)))
     const button = (label, command, cls, body = {}, target = buttons) => {

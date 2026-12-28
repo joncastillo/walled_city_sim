@@ -1,3 +1,5 @@
+import { robot } from './robot.ts'
+
 // A small cartoon face for each worker: an animal, a person or a monster, picked from the name,
 // so the same name always gets the same face and colour. A few names have a face drawn just for them.
 const hash = (name: string) => {
@@ -60,6 +62,8 @@ const CUTE: Record<string, [colour: string, art: string]> = {
 export const CUTE_FACES = Object.keys(CUTE)
 
 export function face(name: string) {
+  if (name.startsWith('robot:')) return robot(name.slice(6))
+  if (name.startsWith('(vast-')) return robot(name)
   const drawn = CUTE[name.toLowerCase()]
   if (drawn) return { colour: drawn[0], svg: `<svg viewBox="0 0 48 48" aria-hidden="true">${drawn[1]}</svg>` }
   const h = hash(name.toLowerCase())

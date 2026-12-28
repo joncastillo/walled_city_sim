@@ -14,7 +14,7 @@
 The settings are in .local/fable-fleet/manage.json and are changed on the page.
 
 The service takes a helper's finished work by itself, so nothing is copied from a machine before it is destroyed."""
-import concurrent.futures, json, os, pathlib, random, subprocess, sys, time, urllib.request
+import concurrent.futures, json, os, pathlib, subprocess, sys, time, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 fleet = {'__file__': str(HERE / 'fleet.py'), '__name__': 'fleet'}
@@ -198,7 +198,12 @@ def overview():
             except Exception:
                 pass
         return found
-    machines = each(one, fleet['machines']())
+    rentals = fleet['machines']()
+    machines = each(one, rentals)
+    roster = fleet['known_names']()
+    for machine, found in zip(rentals, machines):
+        model = found.get('model') if found['helper'] else config['model']
+        found['nick'] = fleet['nickname'](machine, model if model in MODELS else config['model'], roster=roster)
     log = LOG.read_text(encoding='utf-8', errors='replace').splitlines()[-30:] if LOG.exists() else []
     return {'machines': machines, 'hourly': round(sum(m['price'] for m in machines), 3),
             'credit': round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2), 'log': log, 'settings': config}
@@ -232,19 +237,9 @@ def start(ids, minutes=25, config=None):
                 left.discard(mid)
             except (Exception, SystemExit) as problem:
                 say(mid, 'not started:', str(problem)[:160])
-                if model != 'astra' and '409' in str(problem):      # an older machine holds the name: take another word
-                    other_name(mid, model)
         if left:
             time.sleep(90)
     say('start done; not started:', ', '.join(sorted(left)) or 'none')
-
-
-def other_name(mid, model):
-    path, key = fleet['NAMES'], mid + ':' + model
-    names = json.loads(path.read_text())
-    free = [word for word in fleet['WORDS'] if not any(name.endswith(' - ' + word) for name in names.values())]
-    names[key] = names[key].split(' - ')[0] + ' - ' + random.choice(free)
-    path.write_text(json.dumps(names, indent=1))
 
 
 def rent(count):

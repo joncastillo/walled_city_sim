@@ -39,6 +39,7 @@
   h3 { font-size: 14px; color: var(--dim); margin: 18px 0 8px; font-weight: 600; }
   .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }
   .row:first-child { border-top: 0; }
+  .row .robot { display: inline-block; width: 32px; margin-right: 6px; vertical-align: middle; }
   .row .what { color: var(--dim); font-size: 13px; }
   button.stop { background: #5a2626; border-color: #7a3434; }
 </style>
@@ -58,6 +59,7 @@
 </main>
 <script>
 const token = '__TOKEN__'
+const robotArt = import('/fleet-robot.js').then(module => module.robot).catch(() => null)
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 let asked = []
@@ -74,7 +76,9 @@ function machinesAtWork(s) {
   for (const m of s.work) {
     const row = el('div', 'row'), text = el('div')
     const name = el('b', '', m.name)
-    text.append(name)
+    const icon = el('span', 'robot')
+    robotArt.then(draw => { if (draw) icon.innerHTML = draw(m.name).svg })
+    text.append(icon, name, el('span', 'what', ' #' + m.id))
     if (m.stopped) text.append(el('span', 'tag warn', 'stopped ' + m.stopped))
     text.append(el('div', 'what', m.helper ? 'Works for the contributor page: ' + (m.task.join('; ') || 'between tasks') : m.stopped ? 'Takes no task. It destroys itself after 20 idle minutes unless resumed.' : m.task.length ? m.task.join('; ') : 'no task now (' + m.state + ')'))
     const button = el('button', m.stopped ? '' : 'stop', m.stopped ? 'Resume' : 'Cancel task and stop')

@@ -60,11 +60,13 @@ def at_work():
         except Exception: rented['at'] = time.time() - 30
     assign, names, stopped, helpers = read(HERE / 'assign.json', {}), read(HERE / 'names.json', {}), read(STOPPED, {}), fleet['on_helper']()
     found = []
+    selected = manage.settings()['model']
     for one in rented['list']:
         mid = str(one['id'])
+        model = selected if mid in helpers or mid not in assign else 'sonnet' if isinstance(assign[mid], dict) else 'fable'
         job = assign.get(mid, {})
         job = job if isinstance(job, dict) else {'keys': job}
-        found.append({'id': mid, 'name': next((n for k, n in names.items() if k.startswith(mid + ':')), 'vast-' + mid), 'state': one.get('actual_status') or '',
+        found.append({'id': mid, 'name': fleet['nickname'](one, model, roster=names), 'state': one.get('actual_status') or '',
                       'task': [job.get('titles', {}).get(key, key) for key in job.get('keys', [])][:8], 'stopped': stopped.get(mid, ''),
                       'helper': mid in helpers})      # a helper takes its tasks from the contributor page, not from here
     return found
@@ -190,6 +192,8 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200, pathlib.Path(__file__).with_name('merge_review.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/machines':
             return self.send(200, pathlib.Path(__file__).with_name('machines_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path == '/fleet-robot.js':
+            return self.send(200, (ROOT / 'project/apps/robot.ts').read_bytes(), 'text/javascript')
         if url.path == '/fleet':
             return self.send(200, pathlib.Path(__file__).with_name('fleet_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/api/fleet':

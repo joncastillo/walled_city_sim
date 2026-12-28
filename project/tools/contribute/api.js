@@ -5,6 +5,7 @@ import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
 import { isSiteAdmin, accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
+import creatures from '../rented-agents/creatures.json' with { type: 'json' }
 import { objectEvidence } from './evidence.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
@@ -146,30 +147,61 @@ async function scriptKey(env, who) {
   return json({ name: who.name, key, note: 'Keep this key. It is shown once.' }, 201)
 }
 
-// The owner's rented Vast machines join as contributors. Each gets a name from its Vast ID and country, a random
-// cartoon picture from the 200 in the picker, and its own script key. A machine has no sign-in account.
+// Keep the login name as a stable key for credits and patches. The fleet
+// and older helpers still in the field share one creature table and seed.
+const rentalName = /^\(vast-(astra|sonnet|opus|haiku|fable)-([a-z]{2})\) [A-Z][a-z]+$/
+const olderName = /^Vast [A-Za-z ]+ \((Sonnet|Fable|Opus|Haiku)\)( - [A-Za-z]+)?$/
+const stems = [creatures.microbes, creatures.monsters, creatures.animals].flatMap(group => Object.values(group))
+const robotPic = name => 'face:robot:' + name
+const nicknameTaken = (env, nick, name) => env.DB.prepare('select 1 from contributors where nick=? collate nocase and name<>?').bind(nick, name).first()
+
+async function creatureName(env, name, vast, model, country) {
+  const start = Math.imul(Number(vast), 0x9e3779b1) >>> 0
+  const prefix = '(vast-' + model + '-' + country + ') '
+  const used = await env.DB.prepare('select nick from contributors where nick like ? and name<>?').bind(prefix + '%', name).all()
+  const names = new Set(used.results.map(row => row.nick.toLowerCase()))
+  for (let i = start; i < start + stems.length * creatures.tails.length; i++) {
+    const word = stems[i % stems.length] + creatures.tails[Math.floor(i / stems.length) % creatures.tails.length]
+    const nick = prefix + word
+    if (!names.has(nick.toLowerCase())) return nick
+  }
+}
+
+// An older helper can adopt its public name on the next claim. No new
+// registration, key rotation or change to the task it has already claimed.
+async function nameRunningMachine(env, who, tools) {
+  if (!who.trusted || who.user_id != null || rentalName.test(who.nick)) return
+  const rental = /^vast-(\d{1,12})-([a-z]{2})$/.exec(who.name)
+  const model = olderName.exec(who.nick)?.[1].toLowerCase() || (tools.length === 1 && tools[0] === 'codex' ? 'astra' : null)
+  if (!rental || !model) return
+  const nick = await creatureName(env, who.name, rental[1], model, rental[2])
+  if (nick) await env.DB.prepare("update contributors set nick=?, avatar=? where id=? and trusted=1 and user_id is null and coalesce(nick,'')=?")
+    .bind(nick, robotPic(nick), who.id, who.nick || '').run()
+}
+
 async function vastMachine(request, env, now) {
   const body = await request.json().catch(() => ({}))
   const vast = String(body.vast_id ?? '').trim(), country = String(body.country ?? '').trim().toLowerCase()
   if (!/^\d{1,12}$/.test(vast) || !/^[a-z]{2}$/.test(country)) fail(400, 'Send { vast_id: digits, country: two letters }')
   const name = 'vast-' + vast + '-' + country
-  // An optional nickname the owner's fleet sets, e.g. 'Vast Sonnet Poland Ember'. Only this route may set a Vast name.
-  const nick = body.nick ? String(body.nick).trim() : ''
-  if (nick && (!/^Vast [A-Za-z ]+ \((Sonnet|Fable|Opus|Haiku)\)( - [A-Za-z]+)?$/.test(nick) || nick.length > 48)) fail(400, 'A nickname looks like Vast Poland (Sonnet) - Aardvark and is at most 48 characters')
-  if (nick && await env.DB.prepare('select 1 from contributors where nick=? collate nocase and name<>?').bind(nick, name).first()) fail(409, 'Someone else uses that name')
-  const seed = 'f' + (1 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 200))
-  const key = crypto.randomUUID() + crypto.randomUUID()
-  const found = await env.DB.prepare('select id, avatar, nick, user_id from contributors where name=?').bind(name).first()
+  let nick = body.nick ? String(body.nick).trim() : ''
+  const old = olderName.exec(nick)
+  if (nick && (nick.length > 48 || (!old && rentalName.exec(nick)?.[2] !== country))) fail(400, 'Use a nickname like (vast-astra-kr) Elephangaroo with the rental country.')
+  const found = await env.DB.prepare('select id, nick, user_id from contributors where name=?').bind(name).first()
   // A name a person signed up with is theirs, never a machine's, so it can never become trusted.
   if (found && found.user_id != null) fail(409, 'Someone else uses that name')
+  if (old) nick = await creatureName(env, name, vast, old[1].toLowerCase(), country)
+  else if (!nick) nick = found?.nick || ''
+  if (nick && await nicknameTaken(env, nick, name)) fail(409, 'Someone else uses that name')
+  const avatar = robotPic(nick || name), key = crypto.randomUUID() + crypto.randomUUID()
   if (found) {
-    // A machine that comes back keeps its name and picture and gets a new key.
-    await env.DB.prepare('update contributors set token_hash=?, trusted=1, nick=coalesce(?, nick) where id=?').bind(await sha(key), nick || null, found.id).run()
-    return json({ name, nick: nick || found.nick || '', avatar: found.avatar || 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 200)
+    await env.DB.prepare('update contributors set token_hash=?, trusted=1, nick=?, avatar=? where id=?')
+      .bind(await sha(key), nick || null, avatar, found.id).run()
+  } else {
+    await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar,trusted,nick) values(?,?,?,1000000,?,?,1,?)")
+      .bind(crypto.randomUUID(), name, await sha(key), now, avatar, nick || null).run()
   }
-  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar,trusted,nick) values(?,?,?,1000000,?,?,1,?)")
-    .bind(crypto.randomUUID(), name, await sha(key), now, 'face:' + seed, nick || null).run()
-  return json({ name, nick, avatar: 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 201)
+  return json({ name, nick, avatar, key, note: 'Keep this key. It is shown once.' }, found ? 200 : 201)
 }
 
 async function pending(env, who, now, kind, fields) {
@@ -393,6 +425,7 @@ async function claim(request, env, who, now) {
   if (await stopRequested(env, who, run)) return stoppedClaim(env, who, run)
   const tools = ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool))
   if (!tools.length) fail(400, 'List the tools you have: claude, codex or both')
+  await nameRunningMachine(env, who, tools)
   // Tasks held by a helper that was cut off without a goodbye go back to the queue, for this helper or the next.
   await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where state='claimed' and contributor in (select id from contributors where session is not null and seen<=?)")
     .bind(ago(now, SILENT_MINUTES)).run()
@@ -625,9 +658,10 @@ async function working(env, now) {
     env.DB.prepare('select ' + WHO + ", t.title doing, x.at from contributions x join contributors c on c.id=x.contributor join tasks t on t.id=x.task where x.kind='token' and x.at>? and c.blocked=0 order by x.at desc limit 60").bind(day).all(),
     env.DB.prepare('select source, agents from working where until>? and agents>0 order by source limit 40').bind(now).all(),
   ])
+  const rentalPicture = name => rentalName.test(name) ? { pic: robotPic(name) } : {}
   const task = title => 'the task "' + title + '"'
   const reports = [
-    ...own.results.map(row => ({ source: row.source, doing: row.doing, done: Boolean(row.done), at: row.at })),
+    ...own.results.map(row => ({ source: row.source, ...rentalPicture(row.source), doing: row.doing, done: Boolean(row.done), at: row.at })),
     // A held task also says what the contributor's computer is doing with it, when the script told us.
     ...held.results.map(row => ({ source: row.shown, pic: row.pic, colour: row.colour, doing: task(row.doing) + (STEPS[row.step] ? ' (' + STEPS[row.step] + ')' : ''), done: false,
       at: row.step_at || new Date(Date.parse(row.until) - LEASE_HOURS * 36e5).toISOString() })),
@@ -635,7 +669,7 @@ async function working(env, now) {
   // The page shows the latest twenty and keeps the rest for its "Show more" button.
   ].sort((one, other) => other.at.localeCompare(one.at)).slice(0, 60)
   // Who is at work now, by name: the owner's own agents, then the contributors whose computers hold a task.
-  const who = [...crew.results.map(row => ({ name: row.source, agents: row.agents })), ...held.results.map(row => ({ name: row.shown, pic: row.pic, agents: 1 }))]
+  const who = [...crew.results.map(row => ({ name: row.source, ...rentalPicture(row.source), agents: row.agents })), ...held.results.map(row => ({ name: row.shown, pic: row.pic, agents: 1 }))]
   return json({ agents: count.agents, who, reports }, 200, 'public, max-age=60')
 }
 

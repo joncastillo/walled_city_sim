@@ -431,9 +431,11 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
     Install the best with `paint_requests.py use NAME SEED`, or keep the guide when no seed is better.
 12. **No builds on rented machines.** A trial on 2026-12-25 failed: headless Chrome there has no usable WebGL2
     for the seam check, and Vast bills for the data. `build.py` and `build-server.sh` are not in use.
-13. **Names.** A machine shows as "Vast PLACE (MODEL)", such as "Vast France (Sonnet)". When two or more machines
-    share a place, each of them gets an animal word: "Vast Poland (Sonnet) - Capybara". `fleet.py` keeps the names
-    in `.local/fable-fleet/names.json` so a machine keeps its name.
+13. **Names.** Each rental has a robot portrait and a name such as "(vast-astra-kr) Elephangaroo".
+    The prefix gives the provider, model and country code. `fleet.py` mixes names from the animal,
+    microbe and monster table in `creatures.json` and keeps them in `.local/fable-fleet/names.json`.
+    The service keeps the rental ID for tracking work. Existing helpers get their new display names
+    when they next request a task. They keep their keys.
 14. **Destroy machines that have nothing to do** (owner, 2026-12-25). When the queue is empty the feeder runs
     `python tools/rented-agents/retire.py` every four minutes. It destroys a machine only when the machine
     is ready, runs no agent, has no unsaved file, its commits are merged on this PC and its files are backed up.

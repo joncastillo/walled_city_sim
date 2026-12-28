@@ -1,0 +1,36 @@
+{
+  "microbes": {
+    "Amoeba": "Amoe", "Paramecium": "Para", "Euglena": "Eugle", "Volvox": "Volvo", "Diatom": "Diato",
+    "Chlorella": "Chloro", "Yeast": "Yeasty", "Plankton": "Plank", "Ciliate": "Cili", "Rotifer": "Roti",
+    "Tardigrade": "Tardi", "Stentor": "Sten"
+  },
+  "monsters": {
+    "Dragon": "Drago", "Goblin": "Gob", "Kraken": "Krak", "Griffin": "Griff", "Chimera": "Chime",
+    "Wyvern": "Wyv", "Basilisk": "Basi", "Jackalope": "Jacka", "Yeti": "Yeti", "Manticore": "Manti",
+    "Chupacabra": "Chupa", "Minotaur": "Mino", "Troll": "Troll", "Hydra": "Hydro", "Sasquatch": "Sasqua",
+    "Unicorn": "Uni"
+  },
+  "animals": {
+    "Aardvark": "Aard", "Axolotl": "Axo", "Pangolin": "Pango", "Okapi": "Oka", "Tapir": "Tapi",
+    "Quokka": "Quokk", "Narwhal": "Nar", "Platypus": "Platy", "Wombat": "Wom", "Capybara": "Capy",
+    "Echidna": "Echid", "Kakapo": "Kapo", "Tarsier": "Tarsi", "Saiga": "Sai", "Numbat": "Num",
+    "Dugong": "Dugo", "Gharial": "Ghari", "Kinkajou": "Kinka", "Binturong": "Bintu", "Fossa": "Foss",
+    "Gerenuk": "Gere", "Hoatzin": "Hoat", "Jerboa": "Jerbo", "Loris": "Lori", "Manatee": "Mana",
+    "Markhor": "Marko", "Olm": "Olm", "Potoo": "Poto", "Quoll": "Quoll", "Shoebill": "Shoeby",
+    "Takin": "Taki", "Uakari": "Uaka", "Vaquita": "Vaqui", "Wobbegong": "Wobbe", "Xerus": "Xeru",
+    "Zebu": "Zeb", "Blobfish": "Blobby", "Coati": "Coa", "Tenrec": "Ten", "Alpaca": "Alpa",
+    "Civet": "Civi", "Caracal": "Cara", "Kudu": "Kudu", "Bongo": "Bongo", "Marmot": "Marmo",
+    "Serval": "Serv", "Ibex": "Ibe", "Pika": "Pika", "Tamandua": "Taman", "Babirusa": "Babi",
+    "Puffin": "Puff", "Kangaroo": "Kanga", "Penguin": "Pengu", "Elephant": "Eleph", "Otter": "Otto",
+    "Bumblebee": "Bumble", "Panda": "Panda", "Koala": "Koal", "Corgi": "Corgi", "Dolphin": "Dolph",
+    "Hedgehog": "Hedge", "Gecko": "Geck", "Chinchilla": "Chin", "Raccoon": "Racc"
+  },
+  "tails": [
+    "fluff", "phant", "aroo", "paca", "whal", "otter", "ling", "bunny",
+    "bee", "puff", "kit", "bear", "mouse", "axolotl", "panda", "hopper",
+    "fin", "roo", "turtle", "pup", "beak", "moeba", "lena", "plankton",
+    "grade", "cella", "spore", "pod", "mew", "asaur", "dragon", "corn",
+    "zilla", "griff", "goyle", "goblin", "lingo", "sprite", "angaroo", "bug",
+    "wisp", "yak", "wing", "horn", "tail", "paw", "squid", "lope"
+  ]
+}
