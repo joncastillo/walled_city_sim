@@ -1,10 +1,11 @@
+import { courses, returnRiser, returnRoughness } from './return-riser'
 import * as T from 'three'
 import { random } from '../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 
 // Both flights expose the short ends of the treads toward the centre.
 // Keep the nosing and underside on the existing stair finish.
-export function flightTiles(ascending = false) {
+export function flightTiles(ascending: boolean, rise: number) {
   const r = random(ascending ? 4906 : 4862)
   const map = canvasMap(768, 1024, c => {
     c.fillStyle = '#716c62'
@@ -97,6 +98,13 @@ export function flightTiles(ascending = false) {
     step.geometry.setIndex(indices.filter(n => !tread(n) && !front(n)))
     step.geometry.clearGroups()
     for (const [kind, visible] of panels.entries()) {
+      if (kind && !ascending) {
+        const face = new T.Mesh(returnRiser(step.geometry as T.BoxGeometry, rise, i), riser)
+        face.position.copy(step.position)
+        face.name = 'Return riser ' + i
+        step.parent!.add(face)
+        continue
+      }
       const corners = Array.from(new Set(visible))
       const surface = new T.BufferGeometry()
       const uv: number[] = []
@@ -128,17 +136,19 @@ function riserPaint(ascending: boolean) {
     c.fillRect(0, 0, 544, 768)
     for (let i = 0; i < 8; i++) {
       const row = 96 * i
-      for (let j = 0; j < 34; j++) for (let k = 0; k < 6; k++) {
-        const x = 16 * j + .4 + .5 * r(), y = row + k * 16 + .6
+      const rows = ascending ? 6 : courses
+      const pitch = 96 / rows
+      for (let j = 0; j < 34; j++) for (let k = 0; k < rows; k++) {
+        const x = 16 * j + .4 + .5 * r(), y = row + k * pitch + .6
         const value = 150 + (r() - .5) * 22 - 25 * Math.exp(-Math.min(j, 33 - j) / 3)
         c.fillStyle = 'rgb(' + value + ',' + (value - 3) + ',' + (value - 8) + ')'
-        c.fillRect(x, y, 14.7, 14.9)
+        c.fillRect(x, y, 14.7, pitch - 1.1)
         c.fillStyle = '#f7e5c242'
-        c.fillRect(x + .6, y, 13.3, .75)
+        if (ascending) c.fillRect(x + .6, y, 13.3, .75)
         const specks = 4 + r() ** 2 * 21
         for (let n = 0; n < specks; n++) {
           c.fillStyle = r() < .6 ? '#1c100b2e' : '#eee4ce32'
-          c.fillRect(x + r() * 14, y + r() * 14, .5 + r(), .6 + r())
+          c.fillRect(x + r() * 14, y + r() * (pitch - 2), .5 + r(), .6 + r())
         }
       }
       for (let k = 0; k < 900; k++) {
@@ -158,6 +168,14 @@ function riserPaint(ascending: boolean) {
           c.fillRect(left + x, high + r() * 5 - x * .15, r() * 11, .5 + r())
         }
       }
+      if (!ascending) {
+        // Grit gathers in the toe joint, especially against the south wall.
+        for (let n = 0; n < 450; n++) {
+          const x = 544 * (1 - r() ** 2)
+          c.fillStyle = n % 4 ? '#30281b73' : '#c7b89c60'
+          c.fillRect(x, row + 95 - r() ** 3 * (4 + 11 * (x / 544) ** 6), .5 + r() * 1.6, .4 + r())
+        }
+      }
       const edge = c.createLinearGradient(0, row, 0, row + 96)
       edge.addColorStop(0, '#241b14b9')
       edge.addColorStop(.25, '#49332514')
@@ -167,5 +185,6 @@ function riserPaint(ascending: boolean) {
       c.fillRect(0, row, 544, 96)
     }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: ascending ? 2.2 : 1.6, roughness: ascending ? .32 : .37 })
+  if (!ascending) return new T.MeshStandardMaterial({ map, roughnessMap: returnRoughness() })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.2, roughness: .32 })
 }

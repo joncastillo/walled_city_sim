@@ -20,8 +20,8 @@ export function flights(kit: WingKit, n: number) {
     entranceRail(g)
     return
   }
-  const finishUp = n === 1 ? flightTiles(true) : undefined
-  const finishReturn = n === 1 ? flightTiles() : undefined
+  const finishUp = n === 1 ? flightTiles(true, rise) : undefined
+  const finishReturn = n === 1 ? flightTiles(false, rise) : undefined
   for (let i = 0; i < 8; i++) {
     const a = stair.landing + i * stair.tread
     const level = low + (i + 1) * rise, tread = patched ? .055 : .2
