@@ -77,3 +77,33 @@ test('an incoming user of the outgoing texture still needs room for its own geom
   assert.deepEqual(street.standing(), ['next'])
   assert.deepEqual(dropped, ['old'])
 })
+
+test('speculative swaps wait for shared texture keys before dropping any street pieces', async () => {
+  const wall = area('wall', 9, 4), sign = area('sign', 1, 2)
+  const actual = sign.shared
+  sign.shared = undefined
+  const dropped = []
+  const street = areasAhead({ now: [wall], later: [sign], left: 2, room: 14, arrivalRest: 0,
+    soon: ([piece]) => { piece.pricing = true },
+    build: async () => {}, drop: one => dropped.push(one.id), failed: assert.fail })
+  street.update(at, 1000)
+  assert.deepEqual(street.standing(), ['wall'])
+  assert.deepEqual(dropped, [])
+  sign.shared = actual
+  sign.pricing = false
+  street.update(at, 1100)
+  await new Promise(setImmediate)
+  assert.deepEqual(street.standing(), ['wall', 'sign'])
+  assert.deepEqual(dropped, [])
+})
+
+test('an essential floor can start even while its estimate is being refined', async () => {
+  const floor = area('floor', 0, 2)
+  floor.pricing = true
+  floor.essential = () => true
+  const street = areasAhead({ now: [], later: [floor], left: 2, room: 2, arrivalRest: 0,
+    build: async () => {}, drop: assert.fail, failed: assert.fail })
+  street.update(at, 1000)
+  await new Promise(setImmediate)
+  assert.deepEqual(street.standing(), ['floor'])
+})

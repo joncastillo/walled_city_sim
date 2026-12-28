@@ -13,6 +13,8 @@ export type Area = {
   mb: number
   // Textures charged in this figure whose exact keys are known after the first load.
   shared?: SharedCost
+  // An early download is about to tell us which pictures it shares.
+  pricing?: boolean
   // How many metres from it the spot is. 0 inside.
   // 'y' is the height of the ground she stands on.
   away(x: number, z: number, y: number): number
@@ -277,6 +279,9 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
         }
         return
       }
+      // Avoid evicting good scenery for an inflated estimate while the next
+      // piece is already being unpacked. Required structure never waits here.
+      if (next?.pricing && next.spare && !next.essential?.(at) && memory.cost(next) > left) return
       if (next && (makeRoom(next, at, time) || next.essential?.(at) || awayFrom(next, at) < 2 && !next.spare)) return start(next)
       // A smaller one may still fit.
       const other = next?.spare && candidates.find(area => memory.cost(area) <= left)

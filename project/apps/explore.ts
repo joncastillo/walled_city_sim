@@ -465,7 +465,9 @@ export async function explore(
       extendStreet = false
     }
     const now = performance.now()
-    ahead.update(at, now, scene.userData.arrivalRest, scene.userData.streamRecovery)
+    // The loading screen calls us once to place the camera. Do not undo the
+    // preload plan before the first frame has even reached the card.
+    if (time > 0 || entry !== 'preload') ahead.update(at, now, scene.userData.arrivalRest, scene.userData.streamRecovery)
     if (time > 0) fastStreet?.update(now, ahead.full())
     learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => {

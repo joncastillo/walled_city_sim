@@ -32,12 +32,12 @@ const download = (file: string) => keptFile(address(file))
 const coming = new Map<string, Promise<ArrayBuffer | null>>()
 // The next few are put together before their turn, as most of that is waiting for their pictures.
 const early = 3, prepared = new Map<string, Promise<T.Group | null>>()
-let likely: string[] = []
+const likely = new Map<string, ReadyArea>()
 type Pictures = { previews?: Record<string, string>, full: boolean }
 async function piece(file: string, pictures: Pictures): Promise<T.Group> {
   const done = prepared.get(file)
   prepared.delete(file)
-  likely = likely.filter(one => one !== file)
+  likely.delete(file)
   prepare(pictures)
   return await done ?? await together(file, pictures)
 }
@@ -52,7 +52,7 @@ async function together(file: string, pictures: Pictures): Promise<T.Group> {
   })
 }
 function prepare(pictures: Pictures) {
-  for (const [file, one] of prepared) if (!likely.includes(file)) {
+  for (const [file, one] of prepared) if (!likely.has(file)) {
     prepared.delete(file)
     void one.then(root => {
       if (!root) return
@@ -60,7 +60,19 @@ function prepare(pictures: Pictures) {
       emptyShapes(root)
     })
   }
-  for (const file of likely) if (prepared.size < early && !prepared.has(file)) prepared.set(file, together(file, pictures).catch(() => null))
+  for (const [file, area] of likely) {
+    if (prepared.size >= early) break
+    if (prepared.has(file)) continue
+    // Know the real price before an optional arrival evicts anything. A prior
+    // visit already gave us the texture keys for this same immutable file.
+    area.pricing = !area.shared && (file.startsWith('high-') || file.startsWith('mid-'))
+    const result = together(file, pictures).catch(() => null).then(root => {
+      if (root) area.shared = pictureCost(root)
+      area.pricing = false
+      return root
+    })
+    prepared.set(file, result)
+  }
 }
 
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
@@ -199,10 +211,10 @@ export async function readyWorld(tier: Tier = 'low') {
     // Downloads some while another is put together: 220 pieces fetched one after another took an iPhone 82 s.
     // Those that are no longer likely are forgotten, so only a few wait in memory.
     comeSoon(soon: ReadyArea[]) {
-      const files = new Set(soon.flatMap(area => 'file' in area ? area.file : []))
-      for (const file of coming.keys()) if (!files.has(file)) coming.delete(file)
-      for (const area of soon) if ('file' in area && !coming.has(area.file) && !prepared.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
-      likely = [...files]
+      likely.clear()
+      for (const area of soon) if ('file' in area) likely.set(area.file, area)
+      for (const file of coming.keys()) if (!likely.has(file)) coming.delete(file)
+      for (const file of likely.keys()) if (!coming.has(file) && !prepared.has(file)) coming.set(file, download(file).catch(() => null))
       prepare(pictures)
     },
     async build(area: ReadyArea) {
