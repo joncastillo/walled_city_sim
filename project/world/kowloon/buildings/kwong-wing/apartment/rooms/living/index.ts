@@ -59,10 +59,14 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
       }
     }
   } else {
+    const start = g.children.length
     stand(g, y, items)
     if (n === 1) {
-      const pieces = g.children.slice(-items.length)
-      finishFurniture(g, items, seed)
+      // stand also adds contact shadows between the tagged furnishings.
+      const pieces = slung
+        ? g.children.slice(start).filter(piece => piece.userData.furnishing)
+        : g.children.slice(-items.length)
+      finishFurniture(g, items, seed, slung ? pieces : undefined)
       for (const [i, [kind]] of items.entries()) {
         if (kind === 'washing' || kind === 'clothespole' || kind === 'bedcurtain') linen(pieces[i], kind, seed + i)
         if (kind === 'washer') topLoader(pieces[i])

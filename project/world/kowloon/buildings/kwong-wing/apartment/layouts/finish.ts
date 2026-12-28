@@ -1,6 +1,7 @@
 import { pegRail } from './peg-rail'
 import { papers } from './almanac'
 import { housework } from './housework'
+import { bathTub } from './bath/tub'
 import * as T from 'three'
 import { luggage } from './luggage'
 import { floorY } from '../../plan'
@@ -65,8 +66,8 @@ function storage(prop: T.Object3D, name: string, seed: number) {
   }
 }
 
-export function finishFurniture(g: T.Group, items: Piece[], seed: number) {
-  const placed = g.children.slice(-items.length)
+export function finishFurniture(g: T.Group, items: Piece[], seed: number, flat1A?: T.Object3D[]) {
+  const placed = flat1A ?? g.children.slice(-items.length)
   for (const [i, [name]] of items.entries()) {
     const prop = placed[i]
     const first = prop.position.y < floorY(2) - .2
@@ -79,7 +80,8 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number) {
     if (name === 'wallclothes') pegRail(prop, seed)
     if (['almirah', 'stool', 'table', 'washstand'].includes(name)) hardware(prop, name)
     if (first) papers(prop, name)
-    if (first) housework(prop, name)
+    if (flat1A && name === 'tub') bathTub(prop)
+    else if (first) housework(prop, name)
     if (name !== 'sleepingLoft') continue
     for (const o of prop.children.slice()) {
       if (!(o instanceof T.Mesh)) continue
