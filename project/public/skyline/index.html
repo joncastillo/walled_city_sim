@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Skyline Express | Kowloon Arcade</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse, #243052, #060714 75%);
+      color: #dbffff;
+      font: bold 14px monospace;
+    }
+    main {
+      width: min(100vw, 59svh, 600px);
+    }
+    section {
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      touch-action: none;
+      box-shadow:
+        0 0 0 2px #497894,
+        0 0 45px #03101e;
+    }
+    aside {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2%;
+      background: #080d22db;
+    }
+    aside[hidden] {
+      display: none;
+    }
+    aside.home {
+      justify-content: end;
+      padding-bottom: 16%;
+      background: none;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: #1e3552;
+      border: 1px solid #568295;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0.7em;
+      touch-action: manipulation;
+    }
+    aside button {
+      width: 76%;
+    }
+    button:hover {
+      background: #365876;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    button.go {
+      background: #ffce57;
+      color: #170e25;
+      border-bottom: 4px solid #e56b45;
+    }
+    h2 {
+      color: #69ffe3;
+      margin: 0;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    nav button {
+      flex: auto;
+      padding: 0.55em;
+    }
+    p {
+      font: 12px/1.4 monospace;
+      margin: 0.6em 0;
+      text-align: center;
+    }
+  </style>
+  <main>
+    <section>
+      <canvas width="480" height="700" aria-label="Vertical rooftop shooter"></canvas>
+      <aside></aside>
+    </section>
+    <nav>
+      <button id="pulse">X / Pulse</button><button id="pause">P / Pause</button
+      ><button id="sound">Sound on</button>
+    </nav>
+    <p>
+      Arrows, WASD or drag to fly. Auto-fire is on.<br />10 coins recharge a pulse. Pulse clears bullets and damages enemies.
+    </p>
+  </main>
+  <script src="sprites.js"></script>
+  <script src="flight.js"></script>
+  <script src="render.js"></script>
+</html>

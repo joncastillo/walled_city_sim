@@ -1,0 +1,330 @@
+const $ = (q) => document.querySelector(q),
+  panel = $('aside'),
+  keys = new Set()
+let mode,
+  level,
+  coins,
+  weapon,
+  life,
+  pulses,
+  score,
+  player,
+  enemies,
+  shots,
+  loot,
+  sparks,
+  elapsed,
+  wave,
+  cooldown,
+  shield,
+  burst,
+  target
+let t = 0,
+  scroll = 0,
+  previous = 0,
+  audio,
+  muted = false
+function tone(hz, length = 0.09) {
+  if (!audio || muted) return
+  const o = audio.createOscillator(),
+    g = audio.createGain()
+  o.type = 'triangle'
+  o.frequency.value = hz
+  o.frequency.exponentialRampToValueAtTime(hz * 0.4, audio.currentTime + length)
+  g.gain.value = 0.12
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length)
+  o.connect(g).connect(audio.destination)
+  o.start()
+  o.stop(audio.currentTime + length)
+}
+function screen(name, title, caption) {
+  mode = name
+  target = null
+  keys.clear()
+  panel.hidden = !name
+  panel.className = name
+  panel.replaceChildren()
+  $('#pause').disabled = !!mode && mode !== 'paused'
+  $('#pause').textContent = mode === 'paused' ? 'Resume' : 'P / Pause'
+  $('#pulse').disabled = !!mode
+  for (const [tag, msg] of [
+    ['h2', title],
+    ['span', caption],
+  ])
+    if (msg) {
+      const el = document.createElement(tag)
+      el.textContent = msg
+      panel.append(el)
+    }
+}
+function button(name, fn, disabled = false, go = false) {
+  const b = document.createElement('button')
+  b.textContent = name
+  b.disabled = disabled
+  b.className = go ? 'go' : ''
+  b.onclick = () => {
+    audio ??= new AudioContext()
+    audio.resume()
+    fn()
+  }
+  panel.append(b)
+}
+function home() {
+  screen('home')
+  button(
+    'START DELIVERY  >>',
+    () => {
+      level = 1
+      coins = weapon = score = 0
+      life = 6
+      pulses = 2
+      launch()
+    },
+    false,
+    true,
+  )
+}
+let checkpoint
+function launch() {
+  checkpoint = { coins, score, pulses }
+  player = { x: 240, y: 576 }
+  enemies = []
+  loot = []
+  shots = []
+  sparks = []
+  elapsed = wave = cooldown = burst = 0
+  shield = 2
+  screen('')
+}
+function shop() {
+  screen('shop', 'ROOFTOP GARAGE', '$' + coins + '  /  Hull ' + life + '/6  /  Pulses ' + pulses)
+  function offer(name, cost, full, buy) {
+    button(
+      name + '   ' + (full ? 'MAX' : '$' + cost),
+      () => {
+        coins -= cost
+        buy()
+        shop()
+      },
+      full || coins < cost,
+    )
+  }
+  offer(weapon ? 'Wing cannons' : 'Twin cannons', weapon ? 14 : 8, weapon >= 2, () => weapon++)
+  offer('Repair +2', 4, life >= 6, () => (life = Math.min(6, life + 2)))
+  offer('Extra pulse', 3, pulses >= 5, () => pulses++)
+  button('DISTRICT 0' + level + '  >>', launch, false, true)
+}
+function pause() {
+  if (mode === 'paused') screen('')
+  else if (!mode) {
+    screen('paused', 'ON HOLD')
+    button('Resume', pause, false, true)
+  }
+}
+function pulse() {
+  if (mode || !pulses || burst > 0) return
+  pulses--
+  burst = 0.5
+  shield = Math.max(shield, 0.7)
+  shots = shots.filter((s) => !s.hostile)
+  for (const e of enemies) if (e.y > 0) e.hp -= 12
+  tone(180, 0.5)
+}
+$('#pulse').onclick = pulse
+$('#pause').onclick = pause
+$('#sound').onclick = () => {
+  muted = !muted
+  $('#sound').textContent = muted ? 'Sound off' : 'Sound on'
+}
+window.onblur = () => {
+  if (!mode) pause()
+}
+window.onkeydown = (e) => {
+  if (e.repeat) return
+  if (e.code === 'KeyP' || e.code === 'Escape') pause()
+  if (e.code === 'KeyX' || e.code === 'Space') {
+    if (!mode) e.preventDefault()
+    pulse()
+  }
+  if (e.code.startsWith('Arrow')) e.preventDefault()
+  keys.add(e.code)
+}
+window.onkeyup = (e) => keys.delete(e.code)
+function drag(e) {
+  const b = canvas.getBoundingClientRect()
+  target = { x: ((e.clientX - b.left) * 480) / b.width, y: ((e.clientY - b.top) * 700) / b.height - 52 }
+}
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId)
+  drag(e)
+}
+canvas.onpointermove = (e) => {
+  if (canvas.hasPointerCapture(e.pointerId)) drag(e)
+}
+canvas.onlostpointercapture = () => (target = null)
+function move(dt) {
+  const held = (a, b) => Number(keys.has(a) || keys.has(b))
+  const dx = target ? target.x - player.x : held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')
+  const dy = target ? target.y - player.y : held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
+  const speed = Math.min(target ? 1 : Infinity, (310 * dt) / (Math.hypot(dx, dy) || 1))
+  player.x = Math.max(26, Math.min(454, player.x + dx * speed))
+  player.y = Math.max(80, Math.min(667, player.y + dy * speed))
+  if ((cooldown -= dt) <= 0) {
+    cooldown = 0.135
+    for (const offset of weapon ? [-11, 11] : [0]) fire(player.x + offset, player.y - 16, 0, -640, false)
+    if (weapon === 2) for (const d of [-1, 1]) fire(player.x + d * 17, player.y, d * 115, -610, false)
+    tone(540, 0.045)
+  }
+}
+function fire(x, y, vx, vy, hostile = true) {
+  shots.push({ x, y, vx, vy, hostile })
+}
+function spawn() {
+  const boss = wave === 12
+  const count = boss ? 1 : wave % 3 === 2 ? 3 : 4
+  for (let i = 0; i < count; i++) {
+    const id = boss ? 3 : count === 3 ? 2 : 1
+    const x = boss ? 240 : 70 + (i * 340) / (count - 1)
+    const hp = boss ? level * 48 : id === 1 ? 2 : 4
+    enemies.push({
+      x,
+      base: x,
+      y: -40 - i * 39,
+      id,
+      hp,
+      max: hp,
+      age: 0,
+      reload: 1.25 + i * 0.36,
+      r: boss ? 52 : 18,
+      flash: 0,
+    })
+  }
+  wave++
+}
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+function explode(o, color, n) {
+  for (let i = 0; i < n; i++)
+    sparks.push({
+      x: o.x,
+      y: o.y,
+      vx: Math.random() * 340 - 170,
+      vy: Math.random() * 340 - 170,
+      ttl: Math.random() * 0.45,
+      color,
+    })
+}
+function wound() {
+  if (shield > 0) return
+  life--
+  shield = 1.55
+  tone(99, 0.36)
+  explode(player, red, 22)
+  if (life <= 0) {
+    screen('lost', 'DELIVERY FAILED', 'Score ' + score + ' / District ' + level)
+    button(
+      'Try again',
+      () => {
+        life = 6
+        pulses = Math.max(2, checkpoint.pulses)
+        coins = checkpoint.coins
+        score = checkpoint.score
+        launch()
+      },
+      false,
+      true,
+    )
+    button('Title', home)
+  }
+}
+function fly(e, dt) {
+  const boss = e.id === 3
+  e.age += dt
+  e.flash -= dt
+  e.x = e.base + Math.sin(e.age * (boss ? 0.95 : 2.1)) * (boss ? 151 : 43)
+  e.y = Math.min(boss ? 135 : Infinity, e.y + dt * (boss ? 95 : e.id === 2 ? 78 : 112 + level * 10))
+  if ((e.reload -= dt) < 0 && e.y > 40 && e.y < 610) {
+    const angle = Math.atan2(player.y - e.y, player.x - e.x)
+    const spread = boss ? level + 1 : e.id === 2 ? 1 : 0
+    for (let j = -spread; j <= spread; j++) {
+      const a = angle + j * 0.27,
+        speed = 122 + level * 24
+      fire(e.x, e.y, Math.cos(a) * speed, Math.sin(a) * speed)
+    }
+    e.reload = boss ? 1.17 - level * 0.16 : 2.8 - level * 0.35
+  }
+  if (distance(player, e) < e.r + 7) wound()
+}
+function update(dt) {
+  elapsed += dt
+  shield -= dt
+  burst -= dt
+  move(dt)
+  if (wave < 13 && elapsed > 1 + wave * (2.55 - level * 0.17)) spawn()
+  for (const e of enemies) {
+    fly(e, dt)
+    if (mode) return
+  }
+  for (const s of shots) {
+    s.x += dt * s.vx
+    s.y += dt * s.vy
+    if (s.hostile) {
+      if (distance(player, s) < 14) {
+        s.dead = true
+        wound()
+        if (mode) return
+      }
+    } else
+      for (const e of enemies)
+        if (e.hp > 0 && e.y > 0 && distance(s, e) < e.r + 4) {
+          e.hp--
+          e.flash = 0.06
+          s.dead = true
+          explode(s, gold, 3)
+          break
+        }
+  }
+  shots = shots.filter((s) => !s.dead && s.y > -20 && s.y < 720 && s.x > -15 && s.x < 495)
+  for (const e of enemies)
+    if (e.hp <= 0) {
+      explode(e, gold, 25)
+      tone(130, 0.18)
+      score += e.id * 100
+      if (e.id === 3) {
+        score += 2000
+        if (level === 3) {
+          screen('won', 'PARCEL DELIVERED', 'All rooftops cleared / ' + score + ' points')
+          button('Title', home, false, true)
+        } else {
+          coins += 8 + loot.length
+          level++
+          shop()
+        }
+        return
+      }
+      loot.push({ x: e.x, y: e.y })
+    }
+  enemies = enemies.filter((e) => e.hp > 0 && e.y < 730)
+  for (const coin of loot) {
+    coin.y += 108 * dt
+    if (distance(player, coin) < 112) {
+      coin.x += (player.x - coin.x) * dt * 6
+      coin.y += (player.y - coin.y) * dt * 6
+    }
+    if (distance(player, coin) < 29) {
+      coins++
+      if ((coins - checkpoint.coins) % 10 === 0) pulses = Math.min(5, pulses + 1)
+      score += 50
+      coin.y = 900
+      tone(1200)
+    }
+  }
+  loot = loot.filter((o) => o.y < 720)
+  for (const p of sparks) {
+    p.ttl -= dt
+    p.x += dt * p.vx
+    p.y += dt * p.vy
+  }
+  sparks = sparks.filter((p) => p.ttl > 0)
+}
