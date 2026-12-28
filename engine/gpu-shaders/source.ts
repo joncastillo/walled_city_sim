@@ -39,7 +39,12 @@ const bare = (text: string) => text.replace(/\/\/[^\n]*/g, '').replace(/\s+/g, '
 
 export function takeApart(vertex: string, fragment: string, stock: { vertex: string, fragment: string }, defines: Defines): Finish {
   const v = halves(vertex), f = halves(fragment)
-  const [before, after] = cut(v.main, /#include <project_vertex>/, 'place for the point')
+  // Eye-facing particles can replace project_vertex entirely. Run their own
+  // projection after the renderer has placed the vertices, without overwriting it.
+  const projected = /#include <project_vertex>/
+  const custom = !projected.test(v.main) && /gl_Position\s*=\s*projectionMatrix\s*\*/.test(v.main)
+  const mark = custom ? /#include <skinning_vertex>/ : projected
+  const [before, after] = cut(v.main, mark, 'place for the point')
   const added = /vec3\s+outgoingLight\s*=[^;]*;/
   const [surface, light] = cut(f.main, added, 'lit colour')
   // The basic finish has no lamps, so its surface ends where it begins to add up.
@@ -59,7 +64,7 @@ export function takeApart(vertex: string, fragment: string, stock: { vertex: str
     geometryNormal: 'vec3', geometryViewDir: 'vec3', geometryPosition: 'vec3', vViewPosition: 'vec3', reflected_directDiffuse: 'vec3',
       reflected_indirectDiffuse: 'vec3', reflected_directSpecular: 'vec3', reflected_indirectSpecular: 'vec3' }
   const tints = bare(light) !== bare(usual)
-  const placed = '\nvec4 mvPosition = modelViewMatrix * vec4(transformed, 1.); gl_Position = projectionMatrix * mvPosition;\n'
+  const placed = custom ? '' : '\nvec4 mvPosition = modelViewMatrix * vec4(transformed, 1.); gl_Position = projectionMatrix * mvPosition;\n'
   const vertexParts = [filled(before, bodies), placed + filled(after, [])]
   const finish = 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);'
   const lightPart = filled(plain(light).replace('#include <opaque_fragment>', finish), [])
@@ -73,7 +78,7 @@ export function takeApart(vertex: string, fragment: string, stock: { vertex: str
     fragment: translate(filled(f.head, heads), [filled(plain(look), bodies), tints ? lightPart : '', bends ? bend : '', dyes ? dye : ''],
       // The colour of a copy reaches this stage as the colour of a point does.
       'USE_INSTANCING_COLOR' in defines ? { ...defines, USE_COLOR: '' } : defines, fragmentKnown, 'fragment'),
-    moves: bare(before) !== bare(cut(halves(stock.vertex).main, /#include <project_vertex>/, 'place for the point')[0]),
+    moves: bare(before) !== bare(cut(halves(stock.vertex).main, mark, 'place for the point')[0]),
     places: /gl_Position/.test(after), tints, fogged: /#include <fog_fragment>/.test(light),
     bends, dyes,
   }

@@ -85,3 +85,20 @@ test('painted colours of three and four parts, and those of copies, reach the fi
     assert.match(finish.fragment.code, /g_diffuseColor[^\n]*g_vColor|t0[^\n]*g_vColor/)
   }
 })
+
+test('a particle that supplies its own projection is drawn with its offsets and opacity', () => {
+  const { vertexShader, fragmentShader } = T.ShaderLib.basic
+  const vertex = 'attribute vec3 puff; varying float fade;\n' + vertexShader.replace('#include <project_vertex>', [
+    'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.);',
+    'mvPosition.xy += mat2(1., 0., 0., 1.) * puff.xy;',
+    'fade = puff.z;',
+    'gl_Position = projectionMatrix * mvPosition;',
+  ].join('\n'))
+  const fragment = 'varying float fade;\n' + fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= fade;')
+  const result = takeApart(vertex, fragment, { vertex: vertexShader, fragment: fragmentShader }, {})
+  assert.equal(result.places, true)
+  assert.equal(result.moves, false)
+  assert.match(result.vertex.code, /g_puff\.xy/)
+  assert.match(result.fragment.code, /g_fade/)
+  assert.equal(result.vertex.code.match(/g_gl_Position =/g).length, 1)
+})
