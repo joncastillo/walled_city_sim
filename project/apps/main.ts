@@ -427,7 +427,11 @@ export async function start() {
     stepBegin('shaders', 'preparing WebGPU shaders')
     await stepsDrawn()
     native.gpu.setRenderTarget(gpuLens?.target ?? null)
-    try { await native.compile(scene, camera) } finally { native.gpu.setRenderTarget(null) }
+    const preload = desktopReady && scene.userData.readyMade && gpuLens && cardNow && query.get('arrival') === 'preload'
+    if (preload) progress(94, 'Loading nearby streets into GPU memory...')
+    try {
+      await native.compile(scene, camera, preload ? (done, total) => stepCount('shaders', done, total, 'nearby meshes on the GPU') : undefined)
+    } finally { native.gpu.setRenderTarget(null) }
   } else if (!safe && !mobile) {
     stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
