@@ -19,14 +19,14 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'family-home-reader': {
-    fringeTrim: .024, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.1, waist: .12,
-    cheeks: .003, nose: .001, chin: .003,
-    tone: [.91, .81, .71], mole: [.596, .349],
+    fringeTrim: .024, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.065, waist: .12,
+    cheeks: .001, nose: .001, chin: .004,
+    tone: [.84, .88, .92], mole: [.596, .349],
   },
   'clinic-child-patient': {
-    fringeTrim: .003, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.105, waist: -.055,
-    cheeks: .0026, nose: -.0007, chin: .0035,
-    tone: [1.09, 1.04, 1.02], freckles: true,
+    fringeTrim: .018, eye: 1.06, restWeight: .16, height: 1.15, headWidth: 1.105, waist: -.055,
+    cheeks: .0013, nose: .001, chin: .005,
+    tone: [1.01, 1.04, 1.12], freckles: true,
   },
   'street-front-b5': {
     fringeTrim: .012, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.08, waist: 0,
@@ -162,7 +162,7 @@ export function childMarks(map: T.Texture, profile: Child) {
     const next = () => (seed = seed * 16807 % 2147483647) / 2147483647
     for (let i = 0; i < 54; i++) {
       const x = next() * .22 - .11
-      spot(.5 + x, .312 + .035 * next() + Math.abs(x) * .14, .0015 + .002 * next(), .13 + next() * .19)
+      spot(.5 + x, .312 + .035 * next() + Math.abs(x) * .14, .0015 + .002 * next(), .08 + next() * .13)
     }
   }
   ctx.restore()
