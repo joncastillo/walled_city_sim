@@ -27,10 +27,15 @@ type Point = { p: number[], c: T.Color }
 const BASE = new T.Color('#7a634a')
 const share = (c: T.Color) => [c.r / BASE.r, c.g / BASE.g, c.b / BASE.b]
 
-const coarseRender = () => new T.MeshStandardMaterial({ color: BASE, vertexColors: true, bumpMap: gritMap(), bumpScale: 3.5, roughness: .96, side: T.DoubleSide })
+const coarseRender = () => new T.MeshStandardMaterial({ color: BASE, vertexColors: true, bumpMap: gritMap(), bumpScale: 2.2, roughness: .96, side: T.DoubleSide })
 
 // Noise from -.5 to .5 that runs on smoothly from point to point, so a break wanders instead of zigzagging.
 const sway = (x: number, y: number, scale: number, seed: number) => noise(x * scale + seed, y * scale, seed * .37) - .5
+
+// Grain laid down a slope round a hole w by h at true size: depth is added across the jamb, or up the head and
+// sill, so it is not drawn out into combed streaks. 'way' is 1 where the slope falls inward, -1 outward.
+const sloped = (w: number, h: number, way: number) => (p: T.Vector3): [number, number] => Math.abs(p.x) / w > Math.abs(p.y) / h
+  ? [(p.x + way * Math.sign(p.x) * p.z) * 7, p.y * 7] : [p.x * 7, (p.y + way * Math.sign(p.y) * p.z) * 7]
 
 // The broken thickness of a knocked-through hole w by h: it slopes in unevenly from the face at 'front' to the
 // back at 'deep', pale plaster at the arris, then brown bedding, lost in the dark.
@@ -49,7 +54,7 @@ export function reveal(o: T.Object3D, w: number, h: number, front: number, deep:
     return { p: [x + nx * k, y + ny * k, z + sway(x + j, y, 34, seed + 11) * (j ? .012 : .005)], c: new T.Color(tone).multiplyScalar(shade) }
   }))
   o.add(new T.Mesh(bands(at.map(ring => ring.map(v => new T.Vector3(...v.p as [number, number, number]))),
-    p => [p.x * 7, (p.y + p.z) * 7], at.map(ring => ring.map(v => v.c))), coarseRender()))
+    sloped(w, h, 1), at.map(ring => ring.map(v => v.c))), coarseRender()))
   return at[0].map(v => new T.Vector3(...v.p as [number, number, number]))
 }
 
@@ -66,6 +71,19 @@ function bands(rings: T.Vector3[][], uv: (p: T.Vector3) => [number, number], col
   g.setIndex(index)
   g.computeVertexNormals()
   return g
+}
+
+// The face of an old brick: unevenly fired, mortar still smeared on it, pitted and sooted.
+// The colour is painted in: selfLight lifts a mapped finish by its map alone.
+function firedMap(base: string) {
+  return canvasMap(256, 256, c => {
+    const r = random(67)
+    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
+    for (const [count, most, tone] of [[60, 34, 'rgba(34,20,14,.28)'], [45, 24, 'rgba(160,136,104,.2)'], [900, 3.5, 'rgba(24,16,12,.45)'], [700, 2.5, 'rgba(176,160,136,.3)']] as const) {
+      c.fillStyle = tone
+      for (let i = 0; i < count; i++) { c.beginPath(); c.arc(r() * 256, r() * 256, .5 + r() * r() * most, 0, 7); c.fill() }
+    }
+  })
 }
 
 // Sand and grit in old lime render, as relief.
@@ -92,8 +110,8 @@ export function brokenMargin(o: T.Object3D, arris: T.Vector3[], w: number, h: nu
   const out = inner.map(p => new T.Vector3(
     p.x - T.MathUtils.clamp(p.x, .06 - w / 2, w / 2 - .06), p.y - T.MathUtils.clamp(p.y, .06 - h / 2, h / 2 - .06), 0).normalize())
   // Plaster falls in plates, so the break has broad bays and a few deep ones. Damp has taken most from the lower left.
-  const bare = inner.map(p => T.MathUtils.clamp(.038 + sway(p.x, p.y, 9, seed) * .055 + sway(p.x, p.y, 31, seed + 2) * .018 +
-    (p.y < -h * .2 && p.x < 0 ? .014 : 0), .016, .066))
+  const bare = inner.map(p => T.MathUtils.clamp(.03 + sway(p.x, p.y, 7, seed) * .11 + sway(p.x, p.y, 31, seed + 2) * .022 +
+    .024 * T.MathUtils.smoothstep(-p.y / h - p.x / w, 0, .6), .006, .072))
   // How far out the coat's face has fallen away. It drifts slowly and ignores the small nicks of the break,
   // so no second outline or ripple runs round the hole.
   const reach = inner.map((p, i) => Math.max(bare[i] + .045, T.MathUtils.clamp(.125 + sway(p.x, p.y, 6, seed + 4) * .09, .09, .15)))
@@ -104,7 +122,7 @@ export function brokenMargin(o: T.Object3D, arris: T.Vector3[], w: number, h: nu
   const bed = [inner, ...[.25, .5, .75].map(far =>
     ring(i => bare[i] * far, i => T.MathUtils.lerp(inner[i].z, foot[i], far) + rough(inner[i], far))), ring(i => bare[i], i => foot[i])]
   const mottle = (p: T.Vector3, tone: string) => new T.Color(tone).multiplyScalar(1 + sway(p.x, p.y, 26, seed + 12) * .6 + sway(p.x, p.y, 140, seed + 13) * .5)
-  const grain = (p: T.Vector3): [number, number] => [p.x * 7, p.y * 7]
+  const grain = sloped(w, h, -1)
   const coarse = coarseRender()
   o.add(new T.Mesh(bands(bed, grain, bed.map((points, j) => points.map(p => mottle(p, ['#9a896f', '#7d6b54', '#857259', '#6c5a45', '#3f3125'][j])))), coarse))
 
@@ -119,10 +137,14 @@ export function brokenMargin(o: T.Object3D, arris: T.Vector3[], w: number, h: nu
   // uvs, so these are laid as for the middle of a panel four metres across.
   const skin = ([[0, 1], [.2, .84], [.4, .63], [.6, .4], [.8, .18], [1, 0]] as const).map(([far, up]) => far === 0 ? shoulder :
     ring(i => T.MathUtils.lerp(bare[i] + .005, reach[i], far), i => T.MathUtils.lerp(skinZ, face[i], up)))
-  o.add(new T.Mesh(bands(skin, p => [.5 + p.x / 4, .5 + p.y / 4]), wall))
+  // The wall's finish also picks where to sample from each point's normal, so tilted ones smear it into contour
+  // bands. The face is nearly flat: give every point the wall's own normal.
+  const face_ = bands(skin, p => [.5 + p.x / 4, .5 + p.y / 4]), facing = face_.attributes.normal
+  for (let i = 0; i < facing.count; i++) facing.setXYZ(i, 0, 0, 1)
+  o.add(new T.Mesh(face_, wall))
 
   // Grey-red bricks in courses, bedded in the slope where the mortar has come away from their faces.
-  const bricks = ['#6e4a3c', '#62544a', '#76503f'].map(color => new T.MeshStandardMaterial({ color, bumpMap: gritMap(), bumpScale: 2.5, roughness: .95 }))
+  const bricks = ['#6e4a3c', '#62544a', '#76503f'].map(color => new T.MeshStandardMaterial({ map: firedMap(color), bumpMap: gritMap(), bumpScale: 4, roughness: .95 }))
   let course = NaN, side = 0, stone = 0
   inner.forEach((p, i) => {
     const upright = Math.abs(out[i].x) > .97, level = Math.abs(out[i].y) > .97
@@ -139,7 +161,7 @@ export function brokenMargin(o: T.Object3D, arris: T.Vector3[], w: number, h: nu
     if (run < .024 || r() < .34) return
     const across = slope * (.4 + r() * .38), long = upright ? .036 + r() * .022 : .07 + r() * .045
     const m = new T.Mesh(hewnStone(upright ? across : long, upright ? long : across, .016, seed + ++stone, .7), bricks[stone % 3])
-    const lean = .4 + r() * .25, sunk = .0044 + r() * .002
+    const lean = .4 + r() * .25, sunk = .0022 + r() * .002
     m.position.set(inner[at].x + out[at].x * (run * lean - Math.sin(tilt) * sunk), inner[at].y + out[at].y * (run * lean - Math.sin(tilt) * sunk),
       inner[at].z - drop * lean - Math.cos(tilt) * sunk)
     if (upright) m.rotation.y = Math.sign(out[at].x) * tilt

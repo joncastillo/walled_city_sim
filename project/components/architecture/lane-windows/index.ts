@@ -28,8 +28,10 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   // Surround and sill, in one with the wall. The barred window of P13 has neither: it is a ragged hole in old
   // plaster, so it has no surround to throw a shadow round it.
   if (kind === 'grille') wallShade(o, w + j * 2, h + j * 2)
-  box(o, [0, 0, .006], [w, h, .008], worn('#0c0a0a'))
-  if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
+  // The broken arris wanders inside the barred opening, so its backing stops short and never cuts through it.
+  const short = kind === 'barred' ? .06 : 0
+  box(o, [0, 0, .006], [w - short, h - short, .008], worn('#0c0a0a'))
+  if (kind !== 'shutter') roomGlow(o, w - short, h - short, { z: .012, seed, ...kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
   if (kind === 'barred') barredWindow(o, w, h, r, { wall, seed, worn })
   else if (kind === 'grille') grilleWindow(o, w, h, r)
   else louvreWindow(o, w, h, r)
