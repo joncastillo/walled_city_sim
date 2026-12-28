@@ -20,8 +20,8 @@ export function mixed<One>(list: One[]) {
 }
 
 export function quiz(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
-  let right = 0, wrong = 0, timer = 0, turn = Math.floor(Math.random() * hosts.length)
-  const score = () => say('Right ' + right + '   Wrong ' + wrong + ' of ' + lives)
+  let streak = 0, right = 0, wrong = 0, timer = 0, turn = Math.floor(Math.random() * hosts.length)
+  const score = () => say('Right ' + right + ' / Lives ' + (lives - wrong) + ' / Streak ' + streak)
   function turnOver() {
     clearTimeout(timer)
     const host = hosts[turn++ % hosts.length], { ask, answers, fact } = next(), { picture, mood } = drawHost(host)
@@ -41,8 +41,14 @@ export function quiz(box: HTMLElement, say: (words: string) => void, over: (word
         if (done) return
         done = true
         const good = answer === answers[0], lines = good ? host.right : host.wrong
-        if (good) right++
-        else wrong++
+        if (good) {
+          right++
+          streak++
+          if (streak % 3 === 0 && wrong) wrong--
+        } else {
+          streak = 0
+          wrong++
+        }
         button.classList.add(good ? 'good' : 'bad')
         for (const one of buttons) if (one.textContent === answers[0]) one.classList.add('good')
         // A wrong answer shocks the host first, and then it cannot resist.
@@ -51,6 +57,10 @@ export function quiz(box: HTMLElement, say: (words: string) => void, over: (word
         { textContent: lines[Math.floor(Math.random() * lines.length)] }), ' ' + fact)
         score()
         clearTimeout(timer)
+        if (right === 8) {
+          over('City expert! Eight right with ' + (lives - wrong) + ' lives left.')
+          return
+        }
         if (wrong === lives) {
           over('Quiz over! You got ' + right + ' right.')
           return
@@ -69,7 +79,7 @@ export function quiz(box: HTMLElement, say: (words: string) => void, over: (word
     mood('asking')
     timer = window.setTimeout(() => { if (!done) mood('waiting') }, 1500)
   }
-  score()
+  say('Get eight right. Three in a row restore a life.')
   turnOver()
   return () => clearTimeout(timer)
 }

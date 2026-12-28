@@ -1,0 +1,27 @@
+@import './games.css';
+* { box-sizing: border-box }
+body {
+  margin: 0; min-height: 100svh; display: grid; place-items: center;
+  background: linear-gradient(#07112cc7,#060c1af5),url('../../progress/kowloon-night-alley.webp') center / cover fixed;
+  background-color: #080e1d; color: #fff1ce;
+  font: bold 15px system-ui,sans-serif;
+}
+main { width: min(96vw,620px); padding: 16px 8px; text-align: center }
+header small { color: #73efda; letter-spacing: .18em; font: bold 12px monospace }
+h1 { margin: .12em 0 .45em; font: italic 900 clamp(32px,7vw,56px)/1.1 Impact,Arial,sans-serif; text-shadow: 2px 4px #b63253 }
+nav { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center }
+a,footer button {
+  background: #1b2c44; border: 1px solid #4d6580; border-radius: 5px; padding: 10px;
+  color: #eaf6ff; font: bold 14px system-ui; text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+a:hover,footer button:hover { border-color: #ffbd66 }
+a[aria-current] { background: #ffd375; color: #1a1933 }
+#startup.cabinet .waiting { width: 100%; max-width: 560px; margin: 18px auto 0 }
+#startup.cabinet .cards { gap: 8px; padding: 10px }
+#startup.cabinet .cards button { height: clamp(66px,12svh,106px); font-size: clamp(32px,8vw,52px) }
+#startup.cabinet .cards button small { font-size: clamp(12px,3vw,16px); line-height: 1.4 }
+#startup.cabinet .cards .meter { font-size: 15px; line-height: 26px }
+#startup.cabinet .quiz { max-width: 440px }
+#startup.cabinet .quiz button { min-height: 66px; font-size: 16px }
+#startup.cabinet .waiting-words { font: bold 16px/1.4 system-ui; color: #ffe7af; min-height: 3em }
+footer button { width: 150px }
