@@ -166,6 +166,22 @@ function face(lady, hurt, charge) {
   oval(-22, 50, 4, 4, ink)
   if (!lady) for (let i = 0; i < 11; i++) oval(-28 + i * 10, 89 + (i % 3) * 5, 2, 3, ink)
 }
+function drawUncleArm(front, block, uppercut, reach, skin) {
+  const blend = (rest, extended) => rest + (extended - rest) * reach
+  const sx = front ? blend(-104, -48) : 62
+  const sy = blend(147, 119)
+  const ex = blend(front ? -59 : 98, uppercut ? 214 : front ? 132 : 192)
+  const ey = blend(block ? 154 : 194, uppercut ? 122 : 72)
+  const x = blend(front ? (block ? 62 : 12) : 129, 304)
+  const y = blend(front ? (block ? 37 : 125) : block ? -26 : 76, uppercut ? -48 : 5)
+  const arm = `M${sx} ${sy} L${ex} ${ey} L${x} ${y}`
+  path(arm, null, 72)
+  path(arm, null, 60, skin)
+  // Align the cuff with the forearm, even when the elbow drops for an uppercut.
+  c.translate(x, y)
+  c.rotate(Math.atan2(x - ex, ey - y))
+  if (front) c.scale(-1, 1)
+}
 function fighter(lady, x, y, t, move, reach, hurt, block, charge, palm) {
   c.save()
   c.translate(x, y + Math.sin(t * 5 + Number(lady)) * 4)
@@ -184,24 +200,28 @@ function fighter(lady, x, y, t, move, reach, hurt, block, charge, palm) {
   for (let front of [false, true]) {
     const active = (move === 0) === front
     const r = active ? reach : 0
-    let dx = front ? 5 : 108,
-      dy = front ? 148 : 103
-    if (block) {
-      dx = front ? 93 : 128
-      dy = front ? 21 : -55
-    }
-    if (charge && active) {
-      dx = -128
-      dy = -18
-    }
-    dx += (304 - dx) * r
-    dy += ((move === 2 ? -48 : 5) - dy) * r
-    let d = 'M' + (front ? -109 : 69) + ' 192 Q' + (dx - 85) + ' ' + (dy + 120) + ' ' + dx + ' ' + dy
-    path(d, null, 73)
-    path(d, null, 60, skin)
     c.save()
-    c.translate(dx, dy)
-    c.rotate(r * (move === 2 ? 0 : 1.25) + 0.2)
+    if (!lady) {
+      drawUncleArm(front, block, move === 2, r, skin)
+    } else {
+      let dx = front ? 5 : 108,
+        dy = front ? 148 : 103
+      if (block) {
+        dx = front ? 93 : 128
+        dy = front ? 21 : -55
+      }
+      if (charge && active) {
+        dx = -128
+        dy = -18
+      }
+      dx += (304 - dx) * r
+      dy += ((move === 2 ? -48 : 5) - dy) * r
+      let d = 'M' + (front ? -109 : 69) + ' 192 Q' + (dx - 85) + ' ' + (dy + 120) + ' ' + dx + ' ' + dy
+      path(d, null, 73)
+      path(d, null, 60, skin)
+      c.translate(dx, dy)
+      c.rotate(r * (move === 2 ? 0 : 1.25) + 0.2)
+    }
     box(-35, 23, 70, 32, ink)
     box(-30, 28, 60, 21, shirt)
     box(-30, 33, 60, 5, white)
