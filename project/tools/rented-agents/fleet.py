@@ -179,29 +179,111 @@ def arm(i):
     return ssh(i, 'bash -s', ARM.encode(), 60).stdout.decode('utf8', 'replace').strip()
 
 
-def codex_login(i):
-    """Run the official device sign-in directly in the owner's terminal."""
-    arm(i)
-    script = CODEX_ENV + r'''
+# This script stays on the rental. Only the owner's interactive SSH session
+# runs it, so neither the approval link nor the code goes into manage.log.
+CODEX_LOGIN = CODEX_ENV + r'''
 set -eu
 umask 077
-test -s /root/wipe.sh
+test -s /root/wipe.sh && test -s /root/destroy.sh || { echo 'Credential cleanup is missing. Download again.'; exit 1; }
 if ! command -v npm >/dev/null; then
     echo 'Node is still being installed. Wait for setup, then try again.'
     exit 1
 fi
 mkdir -p "$CODEX_HOME"
 chmod 700 "$CODEX_HOME"
+exec 9>"$CODEX_HOME/login.lock"
+flock -n 9 || { echo 'A sign-in is already open. Finish it first.'; exit 1; }
+if tmux -L helper ls >/dev/null 2>&1 || pgrep -f '[l]asttask.sh' >/dev/null; then
+    echo 'This rental is working or shutting down. Refresh the fleet page.'
+    exit 1
+fi
+if (''' + CODEX_SIGNED_IN + r'''); then
+    echo 'Codex is already signed in.'
+    exit 0
+fi
 printf '%s\n' 'forced_login_method = "chatgpt"' 'cli_auth_credentials_store = "file"' > "$CODEX_HOME/config.toml"
-(while true; do touch /workspace/busy; sleep 30; done) & HB=$!
+(while true; do touch /workspace/busy; sleep 30; done) 9>&- & HB=$!
 trap 'kill "$HB" 2>/dev/null || true' EXIT
 if [ ! -x /workspace/codex-cli/bin/codex ]; then
     timeout 180 npm install --global --prefix /workspace/codex-cli --no-audit --no-fund @openai/codex
 fi
-timeout 600 /workspace/codex-cli/bin/codex login --device-auth
+case "$1" in
+    device) timeout 600 /workspace/codex-cli/bin/codex login --device-auth ;;
+    browser) timeout 600 /workspace/codex-cli/bin/codex login ;;
+    *) exit 1 ;;
+esac
 '''
-    target = SSH + ['-tt', '-p', str(i['ssh_port']), 'root@' + i['ssh_host'], 'bash -c ' + shlex.quote(script)]
+
+
+def codex_login(i):
+    """Run device sign-in directly in the owner's terminal."""
+    arm(i)
+    target = SSH + ['-tt', '-p', str(i['ssh_port']), 'root@' + i['ssh_host'], 'bash -c ' + shlex.quote(CODEX_LOGIN) + ' login device']
     return subprocess.run(target, timeout=840).returncode
+
+
+def codex_download(i, platform, method):
+    """Prepare a rental and return a launcher with no project or account credentials."""
+    import re
+    mid, host, port = str(i['id']), str(i.get('ssh_host') or ''), str(i.get('ssh_port') or '')
+    # These three values go into both Windows and POSIX shell commands.
+    if (not re.fullmatch('[0-9]{5,12}', mid) or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}', host)
+            or not re.fullmatch('[1-9][0-9]{0,4}', port) or int(port) > 65535
+            or platform not in ('windows', 'unix') or method not in ('device', 'browser')):
+        raise ValueError('Invalid sign-in details.')
+    ready = ('{ test -f /workspace/fable/ready || test -f /workspace/fable/ready.helper; } && '
+             '! tmux -L helper ls >/dev/null 2>&1 && ! pgrep -f "[l]asttask.sh" >/dev/null && ! (' + CODEX_SIGNED_IN + ')')
+    if ssh(i, ready, timeout=40).returncode:
+        raise RuntimeError('Refresh the fleet and choose a ready rental that needs sign-in.')
+    arm(i)
+    # Only the prepared rental has this path. The first connection above also
+    # records its host key on the fleet PC. A stale download must not trust a new host.
+    path = '/workspace/codex/login-' + mid + '.sh'
+    install = ('set -eu; umask 077; mkdir -p /workspace/codex; chmod 700 /workspace/codex; '
+               'temp=$(mktemp /workspace/codex/login.XXXXXX); cat > "$temp"; mv "$temp" ' + path)
+    if ssh(i, install, CODEX_LOGIN.encode(), timeout=60).returncode:
+        raise RuntimeError('Could not prepare this rental. Check its connection and try again.')
+    options = '-o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ConnectTimeout=20 -o ServerAliveInterval=15'
+    if method == 'browser':
+        options += ' -T -o ExitOnForwardFailure=yes -L 127.0.0.1:1455:127.0.0.1:1455'
+        prompt = 'Open the link from Codex on this computer. Keep this window open while signing in.'
+    else:
+        options += ' -tt'
+        prompt = 'Open the link from Codex. Approve only the code shown here. Never share it.'
+    args = f'{options} -p {port} root@{host} bash {path} {method}'
+    title = f'Sign in to Codex on rental #{mid}'
+    success = 'Return to the fleet page. When it says Codex signed in, choose Start helper.'
+    failed = 'Sign-in failed. Check SSH access on this computer and the rental status.'
+    if platform == 'windows':
+        script = f'''@echo off
+setlocal
+echo {title}
+echo {prompt}
+if not exist "%SystemRoot%\\System32\\OpenSSH\\ssh.exe" (
+    echo This PC needs Windows OpenSSH Client.
+    goto failed
+)
+"%SystemRoot%\\System32\\OpenSSH\\ssh.exe" {args}
+if errorlevel 1 goto failed
+echo {success}
+pause
+exit /b 0
+:failed
+echo {failed}
+pause
+exit /b 1
+'''
+        return 'cmd', script.replace('\n', '\r\n').encode('ascii')
+    return 'sh', f'''#!/bin/sh
+echo '{title}'
+echo '{prompt}'
+if ! ssh {args}; then
+    echo '{failed}' >&2
+    exit 1
+fi
+echo '{success}'
+'''.encode('ascii')
+
 
 def start(iid, taskfile, model=MODEL):
     i = next(m for m in machines() if str(m['id']) == str(iid))

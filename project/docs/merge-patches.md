@@ -145,11 +145,25 @@ stops, finishes and destroys them, and sets the auto-destroy timers. "Restart
 stopped helpers" and "Replace lost machines" work only while the server runs. Both are off until ticked.
 `manage.py` does the same from a terminal.
 
-For GPT Astra, select it under **Model** and save. Rent a machine or use an existing one. After
-setup, open **Sign in to Codex** on that machine's card and run the command in a terminal from the
-repository root. Enable device-code sign-in in your ChatGPT security settings if needed. Approve the
-one-time code in your browser, then click **Start helper** when the card says **Codex signed in**.
-The same flow works with `python project/tools/rented-agents/manage.py codex-login ID`.
+For GPT Astra, select it under **Model** and save. Rent a machine or use an existing one.
+Wait for setup to finish. Open **Sign in to Codex** on its card.
+
+1. Choose Windows or macOS / Linux, then **Download sign-in file**.
+2. Use the same computer and account that runs the fleet. It already has the rental's SSH
+   access and host key. On Windows open the downloaded `.cmd` with Windows OpenSSH Client
+   installed. On macOS or Linux type `sh` and a space in Terminal, drag the downloaded `.sh`
+   file into the window and press Return. No project files or Python are needed to run it.
+3. Open the Codex link and approve only the code shown in that window. Never share the code.
+   If device codes are off, choose **Browser over SSH** and download again. This uses the
+   [Codex browser sign-in](https://developers.openai.com/codex/auth/#fallback-forward-the-localhost-callback-over-ssh)
+   on the same computer and needs SSH port forwarding and local port 1455.
+4. Keep the window open until sign-in finishes. Choose **Start helper** when the card shows
+   **Codex signed in**. Delete the download when done. A replacement rental needs a new file.
+
+Only use a rental you trust. The launcher contains the rental's SSH address and the command
+to run there. The SSH key stays on the fleet computer. The login link and code stay out of
+the fleet activity log. For a terminal in the checkout, the device-code command is still
+`python project/tools/rented-agents/manage.py codex-login ID`.
 
 Each rental stores its own Codex login. It uses the ChatGPT account you approved for that rental.
 No OpenAI API key is needed. Automatic replacement is off for Astra because a new rental needs
