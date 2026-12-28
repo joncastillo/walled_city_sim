@@ -20,6 +20,7 @@ export function wornHead(mesh: T.Mesh, depth: number, height: number, width: num
   }
   mesh.geometry = shape.toNonIndexed()
   mesh.geometry.computeVertexNormals()
+  mesh.userData.wingLintel = true
 }
 
 const { mid, width, sill, head } = streetWindow(1, 0)

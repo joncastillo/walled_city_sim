@@ -16,7 +16,7 @@ export function checkWing(wing: T.Group, street: T.Group) {
   }
   street.updateMatrixWorld(true)
   const panels = wing.children.flatMap(o =>
-    o instanceof T.Mesh && o.geometry instanceof T.BoxGeometry &&
+    o instanceof T.Mesh && (o.geometry instanceof T.BoxGeometry || o.userData.wingLintel === true) &&
     ['wing-walls','wing-roof'].includes(o.userData.doc) ? [new T.Box3().setFromObject(o)] : [])
   const {east,north,south} = lot
   // A bounding box cannot distinguish a squared-off rear corner from the
