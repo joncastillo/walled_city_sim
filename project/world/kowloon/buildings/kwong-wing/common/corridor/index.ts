@@ -1,3 +1,4 @@
+import { pipeRuns } from './north-wall'
 import { mountOnBack } from '../../perimeter'
 import { random, rod, wire } from '../../../../../../../engine/objects'
 import { about, tag } from '../../../../../../../engine/tag'
@@ -16,7 +17,7 @@ export function passage(kit: WingKit, n: number, y: number, ceiling: number) {
   const firstFitting = g.children.length
   const wall = lot.west
   about(g, 'wing-pipes', () => {
-    for (const [dx, high, size, color] of [[.05, 2.42, .03, '#6c6f68'], [.1, 2.34, .022, '#7a5a46'], [.04, 2.26, .014, '#2f2f2c'], [.06, .2, .025, '#6c6f68']] as const)
+    for (const [dx, high, size, color] of pipeRuns)
       rod(g, [wall + dx, y + high, lot.north], [wall + dx, y + high, lot.south], size, color, 8)
     for (const z of [-16.4, -13.1, -9.26]) {
       const pipe = n === 1 ? riserX : wall + .06

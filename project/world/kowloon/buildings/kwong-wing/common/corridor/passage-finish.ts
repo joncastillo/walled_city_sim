@@ -27,9 +27,25 @@ const paving = `
     diffuseColor.rgb = diffuse * stone * (.74 + .31 * fine + .27 * repair) * (1. - .45 * border);
   }`
 
+// The wall at the blind end stays damp longest beside the low supply.
+// Let the same ragged tide line strip the oil paint and dull its sheen.
+const northWear = `
+    bool northFace = level == 0. && abs(hallWorld.z - hallLimits.w) < .0001 && abs(hallNormal.z) > .99;
+    if (northFace) {
+      float x = hallWorld.x - rearX;
+      float corner = min(x, hallLimits.y - hallWorld.x);
+      float foot = 1. - smoothstep(.0, .046, min(h, corner));
+      float spread = 1. - smoothstep(.07, .62, x + .13 * (wash - .5));
+      float tide = h - .074 - .185 * spread - .105 * (run - .5) - .028 * (grit - .5);
+      leak = max(leak, 1. - smoothstep(-.047, .063, tide));
+      erosion += .105 * leak + .035 * foot + .065 * (grit - .5);
+      float salts = (1. - smoothstep(.003, .024, abs(tide))) * smoothstep(.4, .76, stipple);
+      diffuseColor.rgb *= 1. + .52 * salts - .64 * foot;
+    }`
+
 // Old paint survives above the damp line. Vary the chipped edge at each
 // jamb without restarting the pattern on the short pieces over the doors.
-const paint = `
+const paint = (shell: boolean) => `
   float rearX = ${rearWall(0)} + ${slope} * hallWorld.z;
   float height = ${(floorY(2) - floorY(1)).toFixed(3)};
   float level = floor((hallWorld.y - hallLimits.z + .001) / height);
@@ -53,6 +69,7 @@ const paint = `
     if (level == 2. || level == 6.) oil = 0.;
     float riser = (1.-smoothstep(.08,.45,jamb+.12*(wash-.5))) * step(hallWorld.x,rearX+.08);
     float erosion = .48*wash+.22*stipple+.30*run+.13*leak+.09*riser;
+    ${shell ? northWear : ''}
     float cut = .56+.19*renew;
     float intact = 1. - smoothstep(cut,cut+.027,erosion);
     float touch = 1. - smoothstep(.03,.26,abs(jamb-.44));
@@ -69,6 +86,7 @@ const paint = `
     vec3 relief = mix(mortar,coat,intact) * (1. - .36 * (1. - abs(intact * 2. - 1.)));
     float cover = .58 + .27*renew + .1*doorPaint;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuse*relief*(.79+.24*wash+.16*stipple),cover);
+    ${shell ? 'if (northFace) northGloss = oil * intact * (1. - leak);' : ''}
     float mould = (leak+.53*riser)*smoothstep(.46,.79,.53*stipple+.47*run);
     diffuseColor.rgb *= 1.-.32*scuff-.19*leak-.16*riser;
     diffuseColor.rgb *= mix(vec3(1.),vec3(.23,.32,.22),min(.88,mould*(1.-.65*renew)));
@@ -78,6 +96,8 @@ const paint = `
 // The same structural panels face both the lane and the flats. Only the
 // exposed side gets the weathered grey coat. Stop at the old roof slab.
 const shellPaint = `
+  float northGloss = -1.;
+  vec3 hallNormal = normalize(cross(dFdx(hallWorld), dFdy(hallWorld)));
   bool outside = hallWorld.y < ${(floorY(top - 1) - .2).toFixed(3)} && (
     hallWorld.x > ${lot.east + .001} || hallWorld.x < ${rearWall(0) - .001} + ${slope} * hallWorld.z ||
     hallWorld.z < ${lot.north - .001} || hallWorld.z > ${lot.south + .001});
@@ -85,7 +105,7 @@ const shellPaint = `
     float runoff = smoothstep(.42, .78, .68 * streaks + .32 * shelter);
     diffuseColor.rgb *= mix(vec3(.55,.47,.36), vec3(.32,.30,.22), runoff);
   } else {
-    ${paint}
+    ${paint(true)}
   }`
 
 // Keep shadow detail while rolling off the high indoor lightmap gain on
@@ -113,9 +133,11 @@ export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
     if (!floor) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>',
       '#include <lights_fragment_end>\n' + entranceLight + (shell ? shellLight : ''))
     if (shell) shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>',
-      'if (outside) roughnessFactor = max(roughnessFactor, .91);\n#include <metalnessmap_fragment>')
+      `if (outside) roughnessFactor = max(roughnessFactor, .91);
+       if (northGloss >= 0.) roughnessFactor = mix(roughnessFactor, .95 - .38 * northGloss, .72);
+       #include <metalnessmap_fragment>`)
     shader.fragmentShader = 'varying vec3 hallWorld; uniform vec4 hallLimits;\n' +
-      shader.fragmentShader.replace('#include <color_fragment>', (floor ? paving : shell ? shellPaint : paint) + '\n#include <color_fragment>')
+      shader.fragmentShader.replace('#include <color_fragment>', (floor ? paving : shell ? shellPaint : paint(false)) + '\n#include <color_fragment>')
   }
   return surface
 }

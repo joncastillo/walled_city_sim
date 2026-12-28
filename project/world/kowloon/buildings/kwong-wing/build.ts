@@ -1,3 +1,4 @@
+import { northWallWear } from './common/corridor/north-wall'
 import { landingFloor } from './common/stairs/landing-floor'
 import { entranceGate, stairServices } from './common/stairs/stair-services'
 import { headerTank } from './header-tank'
@@ -82,7 +83,8 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
     })
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
       const low = y - .2, high = n === top ? y + h : floorY(n + 1) - .2
-      perimeter(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, low, high, facade)
+      const north = perimeter(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, low, high, facade)
+      if (n === 1) northWallWear(north)
       if (n === link.floor) {
         perimeter(lot.west - shell, link.from, lot.south, link.a, low, high, facade)
         perimeter(link.to, lot.east + shell, lot.south, link.a, low, high, facade)
