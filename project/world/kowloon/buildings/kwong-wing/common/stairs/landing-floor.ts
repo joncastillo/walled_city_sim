@@ -1,23 +1,27 @@
 import * as T from 'three'
 import { random } from '../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../materials/canvas-map'
+import { turnMosaic, turnWear } from './turn-mosaic'
 
 // Preserve the old concrete edges and underside. Separate the existing
 // two top triangles without adding another surface to the walking plane.
 export function landingFloor(slab: T.Mesh, tileStep: (step: T.Mesh, direction: 0) => void, half = false) {
   const shell = slab.clone()
+  const relief = half ? turnMosaic((shell.geometry as T.BoxGeometry).parameters) : undefined
   const { uv, normal, position } = shell.geometry.attributes
   const indices = Array.from(shell.geometry.index!.array)
-  const top = indices.filter(i => normal.getY(i) > .5)
-  const corners = Array.from(new Set(top))
-  const face = new T.BufferGeometry()
-  face.setAttribute('position', new T.Float32BufferAttribute(corners.flatMap(i =>
-    [position.getX(i), position.getY(i), position.getZ(i)]), 3))
-  face.setAttribute('normal', new T.Float32BufferAttribute(corners.flatMap(() => [0, 1, 0]), 3))
-  face.setAttribute('uv', new T.Float32BufferAttribute(corners.flatMap(i =>
-    [uv.getX(i), 1 - (1 - uv.getY(i)) * 990 / 1024]), 2))
-  face.setIndex(top.map(i => corners.indexOf(i)))
-  slab.geometry = face
+  if (!relief) {
+    const top = indices.filter(i => normal.getY(i) > .5)
+    const corners = Array.from(new Set(top))
+    const face = new T.BufferGeometry()
+    face.setAttribute('position', new T.Float32BufferAttribute(corners.flatMap(i =>
+      [position.getX(i), position.getY(i), position.getZ(i)]), 3))
+    face.setAttribute('normal', new T.Float32BufferAttribute(corners.flatMap(() => [0, 1, 0]), 3))
+    face.setAttribute('uv', new T.Float32BufferAttribute(corners.flatMap(i =>
+      [uv.getX(i), 1 - (1 - uv.getY(i)) * 990 / 1024]), 2))
+    face.setIndex(top.map(i => corners.indexOf(i)))
+    slab.geometry = face
+  }
   tileStep(shell, 0)
   shell.geometry.setIndex(indices.filter(i => normal.getY(i) <= .5))
   shell.geometry.clearGroups()
@@ -31,8 +35,9 @@ export function landingFloor(slab: T.Mesh, tileStep: (step: T.Mesh, direction: 0
       const edge = Math.min(i, j, columns - 1 - i, 65 - j)
       const x = i * 16 + .55 + r() * .4, y = j * 15 + .55 + r() * .4
       const path = Math.exp(-(((i - (half ? 10 : 35)) / 11) ** 2))
-      const worn = path * (.58 + .42 * Math.sin(j * .14))
-      const value = (edge === 1 ? (half ? 112 : 94) : 160) + 26 * (r() - .5) + 23 * worn - 43 * Math.exp(-Math.min(i, 65 - j, columns - 1 - i) / 3.3)
+      const worn = half ? turnWear(i, j) : path * (.58 + .42 * Math.sin(j * .14))
+      const wall = half ? Math.min(j, 65 - j, columns - 1 - i) : Math.min(i, 65 - j, columns - 1 - i)
+      const value = (edge === 1 ? (half ? 112 : 94) : 160) + 26 * (r() - .5) + 23 * worn - 43 * Math.exp(-wall / 3.3)
       const replaced = half ? (i === 9 && j === 27) || (i === 13 && j === 41) : (i === 26 && j === 34) || (i === 20 && j === 26) ||
         (i > 38 && i < 42 && j === 24) || (i === 40 && j === 23) || (i === 15 && j > 58 && j < 62)
       const chip = r() < (edge < 3 ? .29 : .055) ? r() * 6 : .7
@@ -41,7 +46,9 @@ export function landingFloor(slab: T.Mesh, tileStep: (step: T.Mesh, direction: 0
       c.fillRect(x, y, 15.1 + r() * .8, 14.1 + r() * .8)
       c.save()
       c.translate(x + 7.3, y + 6.8)
-      c.scale(r() < .5 ? 1 : -1, r() < .5 ? 1 : -1)
+      const sx = r() < .5 ? 1 : -1, sy = r() < .5 ? 1 : -1
+      relief?.tile(i, j, x, y, chip, sx, sy, worn)
+      c.scale(sx, sy)
       c.translate(-x - 7.3, -y - 6.8)
       c.beginPath()
       c.moveTo(x + chip, y)
@@ -57,7 +64,7 @@ export function landingFloor(slab: T.Mesh, tileStep: (step: T.Mesh, direction: 0
       c.fill()
       c.restore()
       c.fillStyle = '#fff4cf48'
-      c.fillRect(x + chip, y, 14 - chip, .85)
+      if (!half) c.fillRect(x + chip, y, 14 - chip, .85)
       const pits = half ? 2 + 26 * r() ** 2 + 9 * Math.exp(-edge / 4) : 4 + 18 * (1 - worn)
       for (let k = 0; k < pits; k++) {
         c.fillStyle = r() < .54 ? '#3d2c1e3d' : '#faf1de47'
@@ -112,11 +119,16 @@ export function landingFloor(slab: T.Mesh, tileStep: (step: T.Mesh, direction: 0
     c.fillRect(0, 0, width, 1024)
     for (let j = 0; j < 66; j++) for (let i = 0; i < columns; i++) {
       const distance = (i - (half ? 12 : 30) - 6 * Math.cos(j * .1)) / 10
-      const shade = 176 + 45 * r() - 75 * Math.exp(-(distance ** 2))
+      const shade = half ? 182 + 36 * r() - 78 * turnWear(i, j) : 176 + 45 * r() - 75 * Math.exp(-(distance ** 2))
       c.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')'
       c.fillRect(i * 16 + 1, j * 15 + 1, 14, 13)
     }
   })
   roughnessMap.colorSpace = T.NoColorSpace
-  slab.material = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: half ? 1.3 : 1.04, roughnessMap, roughness: half ? .46 : .59 })
+  if (relief) {
+    slab.geometry = relief.geometry()
+    slab.material = new T.MeshStandardMaterial({ map, roughnessMap, roughness: .86 })
+  } else {
+    slab.material = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.04, roughnessMap, roughness: .59 })
+  }
 }
