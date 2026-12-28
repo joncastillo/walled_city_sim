@@ -6,6 +6,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { sack } from '../../../../components/props/sack'
 import { litterSpill } from '../../../../components/props/litter-spill'
 import { rubbishBank } from '../../../../components/props/litter-spill/bank'
+import { troddenLitter } from '../../../../components/props/litter-spill/trodden'
 import { random, rod } from '../../../../../engine/objects'
 import { tier } from '../../../../../engine/quality'
 import { crossings, halfWidth } from '../../survey/map'
@@ -329,9 +330,15 @@ export function groundPieces(shell: T.Group) {
   put(skyLit(bank), 'lane-litter', .57, laneHeight(.57, -4.78), -4.78, Math.PI)
   // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
   // follows the floor under it.
-  const spill = litterSpill(1.15, .7, 3)
+  const spill = litterSpill(1.15, .95, 3)
   for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, 4.15 + piece.position.z) - laneHeight(0, 4.15)
   put(skyLit(spill), 'lane-litter', 0, laneHeight(0, 4.15), 4.15)
+  // Feet carry the spill up and down the alley, so it joins the drifts and does not stop in one band. This
+  // is a reading of P23, with no recorded extent.
+  const solid: T.Box3[] = []
+  shell.updateMatrixWorld(true)
+  shell.traverse(o => { if (o.userData.lie === 'hard') solid.push(new T.Box3().setFromObject(o).translate(new T.Vector3(0, 0, -4.4))) })
+  put(skyLit(troddenLitter(1.44, 4.6, 5, (x, z) => laneHeight(x, 4.4 + z), solid)), 'lane-litter', 0, 0, 4.4)
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
