@@ -4,6 +4,7 @@ import * as T from 'three'
 // The reader and patient share the boy rig. The shop child uses Mei's.
 type Child = {
   fringeTrim?: number
+  lidLift: number
   eye: number
   restWeight: number
   height: number
@@ -19,27 +20,27 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'family-home-reader': {
-    fringeTrim: .024, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.065, waist: .12,
+    lidLift: .15, fringeTrim: .024, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.065, waist: .12,
     cheeks: .001, nose: .001, chin: .004,
     tone: [.84, .88, .92], mole: [.596, .349],
   },
   'clinic-child-patient': {
-    fringeTrim: .018, eye: 1.06, restWeight: .16, height: 1.15, headWidth: 1.105, waist: -.055,
+    lidLift: .17, fringeTrim: .018, eye: 1.06, restWeight: .16, height: 1.15, headWidth: 1.105, waist: -.055,
     cheeks: .0013, nose: .001, chin: .005,
     tone: [1.01, 1.04, 1.12], freckles: true,
   },
   'street-front-b5': {
-    fringeTrim: .004, eye: 1.06, restWeight: .22, height: 1.15, headWidth: 1.035, waist: 0,
+    lidLift: .1, fringeTrim: .004, eye: 1.06, restWeight: .22, height: 1.15, headWidth: 1.035, waist: 0,
     cheeks: .0008, nose: 0, chin: .002,
     tone: [.91, .98, 1.07],
   },
   'wrapping-girl': {
-    eye: 1.466, restWeight: .17, height: 1.574, headWidth: 1, waist: 0,
+    lidLift: .09, eye: 1.466, restWeight: .17, height: 1.574, headWidth: 1, waist: 0,
     cheeks: .001, nose: .001, chin: .006,
     tone: [1.06, 1.08, 1.13],
   },
   'tobacco-child': {
-    eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
+    lidLift: .04, eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
     cheeks: .0007, nose: .001, chin: .003,
     tone: [.94, 1, 1.1], mole: [.435, .395],
   },
@@ -100,6 +101,19 @@ export function childFace(points: Float32Array, rest: T.BufferAttribute | T.Inte
     points[i] += Math.sign(x) * profile.cheeks * cheek
     points[i + 1] += profile.chin * front * smooth(y, -.125, -.078) * (1 - smooth(y, -.044, -.008))
     points[i + 2] += profile.nose * nose * front - profile.cheeks * .55 * cheek
+  }
+}
+
+// Open the resting lids slightly on the portrait mesh. Expand the
+// relative blink by the same distance so the closed pose stays put.
+export function liftLids(geometry: T.BufferGeometry, blink: number, profile: Child) {
+  const delta = geometry.morphAttributes.position?.[blink]
+  if (!delta || !geometry.morphTargetsRelative) return
+  const rest = geometry.attributes.position
+  for (let i = 0; i < rest.count; i++) {
+    const lift = delta.getY(i) * profile.lidLift
+    rest.setY(i, rest.getY(i) - lift)
+    delta.setY(i, delta.getY(i) + lift)
   }
 }
 

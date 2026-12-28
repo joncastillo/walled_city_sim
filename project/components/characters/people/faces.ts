@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { tier } from '../../../../engine/quality'
 import { closableLids } from './lids'
-import { childBuild, childFace, childMarks, childProfile } from './children'
+import { childBuild, childFace, childMarks, childProfile, liftLids } from './children'
 import seats from '../faces/seats.json'
 
 const pictures = import.meta.glob('../faces/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
@@ -85,6 +85,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     if (++frames < 20 || now - since < 1000) return
     asked = true
     void load(id).then(([map, moved, bumps]) => {
+      const blink = parts.Head.morphTargetDictionary?.blink
       const meshes = [parts.Head, parts.Eyes, parts.Mouth]
       // A lighter copy of the cast has other points: it takes the picture and keeps its own shape.
       if (meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count * 3, 0) === moved.length) {
@@ -94,11 +95,11 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
           const points = moved.slice(at, at += count)
           if (child) childFace(points, geometry.attributes.position, child)
           geometry.setAttribute('position', new T.BufferAttribute(points, 3))
+          if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
           mesh.geometry = geometry
         }
       }
       const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
-      const blink = parts.Head.morphTargetDictionary?.blink
       const shown = blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
       // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
       if (look.emissiveMap) look.emissiveMap = shown
