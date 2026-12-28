@@ -41,10 +41,12 @@ export function documentary(parent:HTMLElement) {
     try { localStorage.setItem(memory, JSON.stringify([...past])) } catch {}
   }
   let current:{id:string, index:number|string}|undefined, remaining = 0, turn = 0, quiet = 0
+  let heard: (() => number) | undefined
   function stop() {
     if (!current) return
     turn++
     current = undefined
+    heard = undefined
     box.hidden = true
     silence()
   }
@@ -66,12 +68,14 @@ export function documentary(parent:HTMLElement) {
     // A line not yet recorded in this language is heard in English; with no recording at all, only the words show.
     void fetchVoice(clip(language())).catch(() => fetchVoice(clip('en'))).then(buffer => {
       if (ticket !== turn) return
+      heard = speak(buffer, 'thought')
       remaining = buffer.duration + .85
-      speak(buffer, 'thought')
     }).catch(() => {})
   }
   // Each call says something else about it, in no fixed order, until everything has been said.
   function inspect(item:{id:string}|string) {
+    // Reserve the line during loading too. A rejected tap must not consume a cue.
+    if (current && tongue.value !== 'off') return
     const id = typeof item === 'string' ? item : item.id
     const entry = find(id)
     if (!entry) return
@@ -102,11 +106,18 @@ export function documentary(parent:HTMLElement) {
   }
   tongue.addEventListener('change', () => { if (current) play(current.id, current.index) })
   return { inspect, approach, stop,
-    replay(id: string, cue: number | string) { const entry = find(id); if (entry) play(entry.id, cue) },
+    replay(id: string, cue: number | string) {
+      if (current && tongue.value !== 'off') return
+      if (find(id)) play(id, cue)
+    },
     near:(id:string) => !!find(id)?.near?.length, title:(id:string) => find(id)?.title,
     reads:(id:string) => !!find(id)?.read,
     update(dt:number) {
-      if (current) { quiet = 7; if ((remaining -= dt) <= 0) stop() }
+      if (current) {
+        quiet = 7
+        // The audio clock pauses when the browser suspends sound.
+        if (heard ? heard() >= remaining : (remaining -= dt) <= 0) stop()
+      }
       else quiet -= dt
     } }
 }
