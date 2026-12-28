@@ -79,7 +79,7 @@ export function createKit(parent: T.Group) {
       const lintel = span(a, b, mid - half, mid + half, head, y + h, coat)
       if (n === 1 && bay === 0) wornHead(lintel, b - a, y + h - head, width)
       if (n === 1) {
-        const frame = windowFrame(width, head - sill, 30 + bay)
+        const frame = windowFrame(width, head - sill, 30 + bay, bay === 0 ? '1A' : undefined)
         frame.position.set(a, sill, mid)
         g.add(frame)
       } else for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, sill, z], [x, head, z], .011, iron, 6)

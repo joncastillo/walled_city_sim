@@ -4,6 +4,7 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { windowBars1A } from './window-bars-1a'
 
 let pane: T.MeshStandardMaterial | undefined
 function pressedGlass() {
@@ -65,10 +66,10 @@ function cap(half: number, seed: number) {
 
 const cement = new T.MeshStandardMaterial({ color: '#ac9f87', roughness: .96, vertexColors: true })
 
-export function windowFrame(width: number, height: number, seed: number) {
+export function windowFrame(width: number, height: number, seed: number, flat?: '1A') {
   const group = new T.Group(), half = width / 2, inside = half - .046
   const frame = aged(['#65766d', '#725b41', '#53655f'][seed % 3]), trim = aged('#a1997f')
-  const iron = aged('#554439'), transom = height - .29
+  const transom = height - .29
   group.name = 'Barred window and ribbed fanlight'
   // Stepped jambs, with a lighter glazing bead on the inside.
   for (const side of [-1, 1]) {
@@ -86,6 +87,14 @@ export function windowFrame(width: number, height: number, seed: number) {
     group.add(pane)
     if (i < 2) box(group, [.031, (bottom + top) / 2, b + .011], [.04, top - bottom, .022], frame)
   }
+  if (flat === '1A') windowBars1A(group, width, height, transom)
+  else standardBars(group, width, height, transom, trim)
+  group.add(cap(half, seed))
+  return group
+}
+
+function standardBars(group: T.Group, width: number, height: number, transom: number, trim: T.Material) {
+  const iron = aged('#554439')
   // A horizontal strap behind the pickets ties into the two masonry reveals.
   for (const y of [.17, transom]) box(group, [.092, y, 0], [.012, .024, width], iron)
   for (let i = 0; i < 8; i++) {
@@ -94,6 +103,4 @@ export function windowFrame(width: number, height: number, seed: number) {
     if (i === 0 || i === 7)
       for (const y of [.17, transom]) rod(group, [.098, y, z], [.104, y, z], .009, trim, 6)
   }
-  group.add(cap(half, seed))
-  return group
 }
