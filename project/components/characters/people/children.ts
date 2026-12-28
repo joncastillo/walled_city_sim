@@ -1,20 +1,21 @@
 import * as T from 'three'
+import type { PortraitFit } from './fit-surface'
+import { smileTargets } from './smile'
 
 // Dimensions in the standing cast, before the room's pose and scale.
 // The three boys share one rig. The girls use Mei's.
 type Child = {
-  portrait?: { grain: number }
   crop?: [number, number]
   swept?: boolean
-  lidLift: number
   height: number
   headWidth: number
   waist: number
   tone: [number, number, number]
   mole?: [number, number]
   freckles?: boolean
-} & ({ fitted: true } | {
-  fitted?: false
+} & ({ portrait: PortraitFit } | {
+  portrait?: undefined
+  lidLift: number
   eye: number
   restWeight: number
   cheeks: number
@@ -25,28 +26,28 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'mei': {
-    portrait: { grain: .19 }, fitted: true, lidLift: 0, height: 1.31, headWidth: 1, waist: 0,
+    portrait: { grain: .19, closure: .876, iris: [1, .85, .935] }, height: 1.31, headWidth: 1, waist: 0,
     tone: [1.19, 1.15, 1.193],
   },
   'family-home-reader': {
-    portrait: { grain: .18 }, lidLift: .055, eye: 1.06, restWeight: .44, height: 1.15, headWidth: 1.03, waist: .12,
-    crop: [.004, -.005], cheeks: .0018, jaw: .0013, nose: .0015, chin: .003,
-    tone: [1.02, 1.02, 1.04], mole: [.599, .368],
+    portrait: { grain: .161, closure: 1.19, iris: [1.073, 1.082, .933] }, height: 1.15, headWidth: 1.03, waist: .12,
+    crop: [.004, -.005],
+    tone: [1.105, 1.14, 1.13], mole: [.599, .368],
   },
   'clinic-child-patient': {
-    portrait: { grain: .14 }, lidLift: .025, eye: 1.06, restWeight: .24, height: 1.15, headWidth: 1.045, waist: -.055,
-    crop: [.004, .003], cheeks: .0022, jaw: .0018, nose: .002, chin: .004,
-    tone: [1.04, 1.07, 1.16], freckles: true,
+    portrait: { grain: .15, closure: 1.165, iris: [1.073, 1.128, .933] }, height: 1.15, headWidth: 1.045, waist: -.055,
+    crop: [.004, .003],
+    tone: [1.14, 1.165, 1.2], freckles: true,
   },
   'street-front-b5': {
-    portrait: { grain: .25 }, lidLift: .045, eye: 1.06, restWeight: .36, height: 1.15, headWidth: 1.012, waist: 0,
-    crop: [-.004, .001], cheeks: .0016, jaw: .0015, nose: .0004, chin: .001,
-    tone: [.88, .86, .82],
+    portrait: { grain: .18, closure: 1.138, iris: [1.048, 1.11, .933] }, height: 1.15, headWidth: 1.012, waist: 0,
+    crop: [-.004, .001],
+    tone: [.97, .96, .925],
   },
   'wrapping-girl': {
-    portrait: { grain: .19 }, lidLift: .025, eye: 1.206, restWeight: .52, height: 1.31, headWidth: 1, waist: 0,
-    swept: true, cheeks: .0018, jaw: .0016, nose: .0006, chin: .0024,
-    tone: [1.04, 1.06, 1.04],
+    portrait: { grain: .165, closure: 1.086, iris: [1.052, 1.022, .933] }, height: 1.31, headWidth: 1, waist: 0,
+    swept: true,
+    tone: [1.2, 1.193, 1.27],
   },
   'tobacco-child': {
     lidLift: .04, eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
@@ -73,6 +74,7 @@ export function childBuild(head: T.Mesh, profile: Child) {
   if (head instanceof T.SkinnedMesh && head.name === 'boyHead') {
     const skull = head.skeleton.bones.find((bone: T.Bone) => bone.name === 'head')
     if (skull) skull.scale.x *= profile.headWidth
+    smileTargets(head)
   }
   const tone = new T.Color(...profile.tone)
   for (const mesh of head.parent!.children) {
@@ -93,8 +95,8 @@ export function childBuild(head: T.Mesh, profile: Child) {
     if (!(mesh instanceof T.SkinnedMesh)) continue
     if (mesh === head) {
       mesh.material.color.multiply(tone)
-      mesh.material.normalScale.setScalar(profile.fitted ? .14 : .4)
-      if (profile.fitted) mesh.material.specularIntensity = .28
+      mesh.material.normalScale.setScalar(profile.portrait ? .14 : .4)
+      if (profile.portrait) mesh.material.specularIntensity = .28
     }
     if (mesh.name.endsWith('Limbs')) {
       if (mesh.name === 'boyLimbs') mesh.material.color.set('#b6ada1')
@@ -119,7 +121,7 @@ export function childBuild(head: T.Mesh, profile: Child) {
 // shape keys still act on each child's own rest pose.
 export function childFace(points: Float32Array, rest: T.BufferAttribute | T.InterleavedBufferAttribute, profile: Child) {
   // A fitted head already includes the neutral mouth, eyelids and matching eye positions.
-  if (profile.fitted) return
+  if (profile.portrait) return
   const { eye, restWeight: keep } = profile
   for (let i = 0; i < points.length; i += 3) {
     const index = i / 3
@@ -143,6 +145,7 @@ export function childFace(points: Float32Array, rest: T.BufferAttribute | T.Inte
 // Open the resting lids slightly on the portrait mesh. Expand the
 // relative blink by the same distance so the closed pose stays put.
 export function liftLids(geometry: T.BufferGeometry, blink: number, profile: Child) {
+  if (profile.portrait) return
   const delta = geometry.morphAttributes.position?.[blink]
   if (!delta || !geometry.morphTargetsRelative) return
   const rest = geometry.attributes.position

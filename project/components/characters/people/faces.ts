@@ -68,6 +68,8 @@ export function seatFace(kind: string, x: number, z: number, y: number, piece: T
     const slot = /(Head|Eyes|Mouth)$/.exec(part.name)?.[1] as 'Head' | 'Eyes' | 'Mouth' | undefined
     if (slot && part instanceof T.Mesh) found[slot] = part
   })
+  // A named child needs the eye and expression setup at rig creation.
+  if (found.Head?.userData.face === id) return
   if (found.Head && found.Eyes && found.Mouth) wearFace(id, found as Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>)
 }
 
@@ -110,20 +112,20 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
         if (child) childFace(points, geometry.attributes.position, child)
         geometry.setAttribute('position', new T.BufferAttribute(points, 3))
         if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
-        if (child?.fitted) fitSurface(mesh, geometry)
+        if (child?.portrait) fitSurface(mesh, geometry, child.portrait)
         mesh.geometry = geometry
       }
     }
     const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
-    // A fitted portrait has clean eyelid skin and lashes following its own moving margins.
-    const shown = !child?.fitted && blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
+    // Each fitted portrait includes the skin and lash line of the closed lid.
+    const shown = !child?.portrait && blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
     // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
     if (look.emissiveMap) look.emissiveMap = shown
     look.map = shown
     if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
     look.map.userData.tierSized = true
     if (child?.portrait) {
-      // The iris trial occupies its original island in the same UV atlas.
+      // The iris occupies its original island in the same UV atlas.
       const eyes = parts.Eyes.material as T.MeshPhongMaterial
       eyes.map = shown
       if (id === 'mei') shown.userData.keepSize = true

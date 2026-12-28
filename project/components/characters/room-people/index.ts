@@ -15,7 +15,7 @@ import { brushTester } from './tester'
 
 type At = [number, number, number]
 type Pose = {
-  who: PersonName, top: string, bottom?: string
+  who: PersonName, top: string, bottom?: string, portrait?: string
   // Lifts the whole figure.
   y?: number, lie?: boolean, nod?: number
   // Where the left and right hands go. The left hand is on the -X side.
@@ -31,7 +31,7 @@ type Pose = {
 // A person posed once, for a caller that moves only small things on them.
 export function figure(p: Pose) {
   const g = new T.Group()
-  const self = person(p.who, { top: p.top, bottom: p.bottom ?? '#33332f' })
+  const self = person(p.who, { top: p.top, bottom: p.bottom ?? '#33332f', face: p.portrait })
   const { model, bones, reach, close, shape, tip, wrap, fingerTo, jointsIn, update } = self
   model.position.y = p.y ?? 0
   // The cast faces -Z as loaded.
