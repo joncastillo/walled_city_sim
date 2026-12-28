@@ -1,3 +1,4 @@
+import { firstFloorSoffits, stepDepth } from './soffit'
 import { flightTiles } from './flight-tiles'
 import { landingFloor } from './landing-floor'
 import { stringers } from '../../extension'
@@ -24,7 +25,7 @@ export function flights(kit: WingKit, n: number) {
   const finishReturn = n === 1 ? flightTiles(false, rise) : undefined
   for (let i = 0; i < 8; i++) {
     const a = stair.landing + i * stair.tread
-    const level = low + (i + 1) * rise, tread = patched ? .055 : .2
+    const level = low + (i + 1) * rise, tread = patched ? .055 : stepDepth
     const upStep = span(a, a + stair.tread, stair.inner + .06, stair.divide - .05, level - tread, level, patched ? reclaimed(i) : concrete)
     if (n === 1) tileStep(upStep, -1, i)
     finishUp?.(upStep, i)
@@ -34,7 +35,8 @@ export function flights(kit: WingKit, n: number) {
     finishReturn?.(backStep, i)
   }
   if (patched) stringers(g, low, h, iron)
-  else concreteFlight(g, low, h, n===1 ? soffit : concrete)
+  else if (n === 1) firstFloorSoffits(g, low, h, soffit)
+  else concreteFlight(g, low, h, concrete)
   const half = span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
   if (n === 1) landingFloor(half, tileStep, true)
   about(g, 'wing-stair', () => {
