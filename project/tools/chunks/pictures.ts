@@ -1,5 +1,5 @@
 import type * as T from 'three'
-import { brightest } from './look.ts'
+import { brightest, leadMap, type Look } from './look.ts'
 
 // Saves the pictures behind the game's textures as PNG files, once each. A file is named after its contents, so the
 // same picture keeps its name from one export to the next and chunks can share it.
@@ -70,19 +70,11 @@ function greyCement(pixels: Uint8ClampedArray) {
 }
 export type PictureKind = 'plain' | 'shade' | 'alpha' | 'basin' | 'cement'
 
-// The file name of a map's picture under pictures/, saving it first if this is its first use.
-export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'plain') {
-  const id = pictureId(map) + kind
+// Save the same encoded pixels once even when several materials share a pair of maps.
+function savePicture(id: string, save: Save, make: () => OffscreenCanvas | undefined) {
   if (!files.has(id)) files.set(id, (async () => {
-    const canvas = draw(map, kind)
+    const canvas = make()
     if (!canvas) return
-    if (kind !== 'plain') {
-      const pen = canvas.getContext('2d')!, all = pen.getImageData(0, 0, canvas.width, canvas.height)
-      if (kind === 'shade') greyShade(all.data)
-      else if (kind === 'cement') greyCement(all.data)
-      else opacityPicture(all.data, kind === 'basin')
-      pen.putImageData(all, 0, 0)
-    }
     const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer())
     const name = hex(await crypto.subtle.digest('SHA-1', bytes)).slice(0, 20) + '.png'
     if (!saved.has(name)) {
@@ -92,4 +84,60 @@ export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'pla
     return name
   })())
   return files.get(id)!
+}
+
+// The file name of a map's picture under pictures/, saving it first if this is its first use.
+export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'plain') {
+  return savePicture(pictureId(map) + kind, save, () => {
+    const canvas = draw(map, kind)
+    if (!canvas) return
+    if (kind !== 'plain') {
+      const pen = canvas.getContext('2d')!, all = pen.getImageData(0, 0, canvas.width, canvas.height)
+      if (kind === 'shade') greyShade(all.data)
+      else if (kind === 'cement') greyCement(all.data)
+      else opacityPicture(all.data, kind === 'basin')
+      pen.putImageData(all, 0, 0)
+    }
+    return canvas
+  })
+}
+
+// The two maps multiply separate factors. White means "keep the factor" when one of the maps is absent.
+export function surfaceChannels(out: Uint8ClampedArray, rough?: Uint8ClampedArray, metal?: Uint8ClampedArray) {
+  for (let i = 0; i < out.length; i += 4) {
+    out[i] = out[i + 3] = 255
+    out[i + 1] = rough?.[i + 1] ?? 255
+    out[i + 2] = metal?.[i + 2] ?? 255
+  }
+}
+
+// glTF shares one picture between roughness and metalness. Reuse it where possible. Otherwise keep the larger
+// resolution along each axis and line up the two pictures with the exported UVs.
+export function surfaceFile(look: Look, save: Save) {
+  const { rough, metal } = look.maps, lead = leadMap(look)
+  if (!lead || (!rough && !metal)) return
+  const source = (map?: T.Texture) => map && [pictureId(map), map.flipY !== lead.flipY]
+  const same = rough && metal && pictureId(rough) === pictureId(metal) && rough.flipY === metal.flipY
+  if (rough && rough.flipY === lead.flipY && (same || (!metal && !look.metalness))) return pictureFile(rough, save)
+  if (metal && metal.flipY === lead.flipY && !rough && !look.roughness) return pictureFile(metal, save)
+  return savePicture('surface' + JSON.stringify([source(rough), source(metal)]), save, () => {
+    const a = rough && draw(rough, 'plain'), b = metal && draw(metal, 'plain')
+    if (!a && !b) return
+    const width = Math.max(a?.width ?? 0, b?.width ?? 0), height = Math.max(a?.height ?? 0, b?.height ?? 0)
+    const canvas = new OffscreenCanvas(width, height), pen = canvas.getContext('2d')!
+    function read(image?: OffscreenCanvas, flip = false) {
+      if (!image) return
+      pen.save()
+      pen.globalCompositeOperation = 'copy'
+      if (flip) { pen.translate(0, height); pen.scale(1, -1) }
+      pen.drawImage(image, 0, 0, width, height)
+      pen.restore()
+      return pen.getImageData(0, 0, width, height)
+    }
+    const green = read(a, rough?.flipY !== lead.flipY), blue = read(b, metal?.flipY !== lead.flipY)
+    const pixels = (green ?? blue)!
+    surfaceChannels(pixels.data, green?.data, blue?.data)
+    pen.putImageData(pixels, 0, 0)
+    return canvas
+  })
 }

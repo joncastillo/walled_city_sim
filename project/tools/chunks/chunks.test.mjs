@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
 import { lightPlacing, lookKey, lookOf, placing } from './look.ts'
-import { greyShade, opacityPicture } from './pictures.ts'
+import { greyShade, opacityPicture, surfaceChannels } from './pictures.ts'
 import { lightsOf, rainOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
@@ -96,6 +96,30 @@ test('looks come out in glTF words', () => {
   assert.deepEqual(leaf.emissive, [3, 3, 3])
   assert.equal(lookOf(new T.ShaderMaterial()), undefined)
 })
+test('roughness and metalness preserve their individual channels and absent factors stay unchanged', () => {
+  const green = Uint8ClampedArray.of(11, 64, 5, 255, 15, 0, 7, 255)
+  const blue = Uint8ClampedArray.of(20, 19, 207, 255, 18, 17, 0, 255)
+  const output = new Uint8ClampedArray(green.length)
+  surfaceChannels(output, green, blue)
+  assert.deepEqual([...output], [255, 64, 207, 255, 255, 0, 0, 255])
+  surfaceChannels(green, green)
+  surfaceChannels(blue, undefined, blue)
+  assert.deepEqual([...green], [255, 64, 255, 255, 255, 0, 255, 255])
+  assert.deepEqual([...blue], [255, 255, 207, 255, 255, 255, 0, 255])
+})
+
+test('sharing a roughness map does not merge different metal finishes', () => {
+  const roughnessMap = new T.Texture(), metalnessMap = new T.Texture()
+  const keys = new Map([[roughnessMap, 1], [metalnessMap, 2]])
+  const key = properties => lookKey(lookOf(new T.MeshStandardMaterial(properties)), map => keys.get(map))
+  const rough = key({ roughnessMap }), both = key({ roughnessMap, metalnessMap })
+  assert.notEqual(rough, both)
+  assert.notEqual(rough, key({ metalnessMap: roughnessMap }))
+  assert.notEqual(both, key({ roughnessMap, metalnessMap: roughnessMap }))
+  metalnessMap.flipY = !metalnessMap.flipY
+  assert.notEqual(both, key({ roughnessMap, metalnessMap }))
+})
+
 test('a shade kept in red comes out as grey', () => {
   const enamel = new T.MeshStandardMaterial({ map: new T.Texture() })
   enamel.userData.shadeInRed = true
