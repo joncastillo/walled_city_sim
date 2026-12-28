@@ -69,6 +69,32 @@ test('a thing is sent again only when a value that its finish reads has changed'
   assert.deepEqual([changed(thing, 7), changed(other, 7)], [true, true])
 })
 
+test('a shared shader reads each material and its current texture transform', () => {
+  const make = () => new T.MeshStandardMaterial({ map: new T.Texture(), color: 0x336699 })
+  const first = { object: new T.Mesh(), material: make() }, second = { object: new T.Mesh(), material: make() }
+  const custom = { diffuse: { value: new T.Color(0xff0000) } }
+  second.material.onBeforeCompile = shader => { shader.uniforms = custom }
+  const globals = ['diffuse', 'mapTransform', 'opacity'].map(name => ({ kind: 'uniform', name, type: 'float' }))
+  const changed = changes({ vertex: { globals, pictures: [] }, fragment: { globals: [], pictures: ['map'] } })
+  const frame = i => [changed(first, i), changed(second, i)]
+  assert.deepEqual(frame(1), [true, true])
+  assert.deepEqual(frame(2), [false, false])
+  first.material.color.r = second.material.color.r = .5
+  assert.deepEqual(frame(3), [true, false])
+  custom.diffuse = { value: new T.Color(0x00ff00) }
+  assert.deepEqual(frame(4), [false, true])
+  first.material.map.offset.x = .25
+  second.material.map.matrixAutoUpdate = false
+  second.material.map.offset.x = .5
+  assert.deepEqual(frame(5), [true, false])
+  second.material.map.updateMatrix()
+  first.material.opacity = .3
+  assert.deepEqual(frame(6), [true, true])
+  assert.deepEqual(frame(7), [false, false])
+  second.material.map = new T.Texture()
+  assert.deepEqual(frame(8), [false, true])
+})
+
 test('painted colours of three and four parts, and those of copies, reach the finish', () => {
   const { vertexShader: vertex, fragmentShader } = T.ShaderLib.physical
   const fragment = fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;')
