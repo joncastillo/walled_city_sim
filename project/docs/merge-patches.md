@@ -15,6 +15,9 @@ for the owner on 2026-12-26.
 - Both read and write the merge data in `.local\fable-fleet` of the
   folder they run in. This data is not in Git, because it holds keys.
   `git pull` does not bring it.
+- The loop pulls `main` before each round in its own worktree at
+  `.local\contributor-merge`. It pushes the commit it validated. If
+  `main` advances during the checks, the next round pulls and checks again.
 
 ## Where to run it
 
@@ -70,6 +73,7 @@ one folder.
    compile. It is grey when there is none.
 5. Watch the loop window, or the page's status line. Within 20 seconds a
    round prints, in this order:
+   - `main ready ...`: the pulled commit
    - `contributors ...`: which patches went in, which were left and why
    - `step: tsc`, `step: modules`, `step: seams`, `step: build`
    - `PUSHED` and the commit, or `NOT PUSHED` and the check that failed

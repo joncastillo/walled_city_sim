@@ -6,11 +6,11 @@ The merge page (merge_page.py) asks for rounds through .local/fable-fleet/merge-
 round at once. .local/fable-fleet/merge-mode.json {"auto": false} stops the rounds this loop starts by itself, so only
 what the page asks for is merged.
 
-Each round: merge_patches.py (the patches the helpers sent), merge main, tsc, check:modules, check:seams,
+Each round: pull main in the dedicated worktree, apply the helpers' patches, tsc, check:modules, check:seams,
 npm run build, the release's allowed-file check, then push. A round that fails any check pushes nothing and says
 why in .local/fable-fleet/push.log.
 Re-baked light maps are put back, not committed: only the releaser commits those.
-Do not use git in this checkout by hand while this runs.
+The working copy for merge checks lives beside the fleet state in .local/contributor-merge.
 
 Until 2026-12-26 a round also merged each rented machine's whole branch (pull.py). Every machine is a contributor
 helper now and sends patches, so that step is gone. pull.py is still there for saving work from a machine by hand.
@@ -19,13 +19,17 @@ import json, os, pathlib, re, subprocess, sys, time
 
 from allow_check import refused
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+HOST = pathlib.Path(__file__).resolve().parents[3]
+STATE = pathlib.Path(os.environ.get('KOWLOON_MERGE_STATE') or HOST / '.local' / 'fable-fleet').resolve()
+WORKTREE = STATE.with_name('contributor-merge')
+ROOT = WORKTREE / 'project'
 CONTRIBUTE = ROOT / 'tools' / 'contribute'
 PATCH_TOOL = str(CONTRIBUTE / 'merge_patches.py')
 # No Git hooks for anything this loop starts. In a checkout on branch main the post-commit hook publishes the site,
 # so every merged patch would start a release of its own (it did, on 2026-12-26).
-os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0=os.devnull)
-LOG = ROOT.parent / '.local' / 'fable-fleet' / 'push.log'
+os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0=os.devnull,
+                  KOWLOON_MERGE_STATE=str(STATE))
+LOG = STATE / 'push.log'
 WAIT = int(sys.argv[1]) * 60 if len(sys.argv) > 1 else 1200
 MODE, ASKED = LOG.with_name('merge-mode.json'), LOG.with_name('merge-requests.json')
 # How many contributor patches go into one round. It doubles after a round that reached main and halves after one the
@@ -34,8 +38,8 @@ BATCH, MOST_BATCH = LOG.with_name('merge-batch.json'), 16
 FAILED = LOG.with_name('push-fail.txt')      # the whole output of the check that last failed
 
 
-def run(command, limit=3600):
-    ran = subprocess.run(command, shell=isinstance(command, str), cwd=ROOT.parent, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=limit)
+def run(command, limit=3600, cwd=None):
+    ran = subprocess.run(command, shell=isinstance(command, str), cwd=cwd or WORKTREE, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=limit)
     return ran.returncode, (ran.stdout + ran.stderr).strip()
 
 
@@ -46,9 +50,46 @@ def say(*words):
         out.write(line + '\n')
 
 
+def fetch_main():
+    code, issue = run(['git', 'fetch', '-q', 'origin', 'refs/heads/main:refs/remotes/origin/main'], cwd=HOST)
+    if code:
+        say('NOT PUSHED: could not fetch main:', issue[:300])
+    return code == 0
+
+
+def detached():
+    code, _ = run(['git', 'symbolic-ref', '--quiet', 'HEAD'])
+    return code == 1
+
+
+def prepare():
+    if not fetch_main():
+        return False
+    if not WORKTREE.exists():
+        code, issue = run(['git', 'worktree', 'add', '--quiet', '--detach', str(WORKTREE), 'origin/main'], cwd=HOST)
+        if code:
+            say('NOT PUSHED: could not create the merge worktree:', issue[:300])
+            return False
+    info = ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir']
+    host_code, host_git = run(info, cwd=HOST)
+    code, worktree_git = run(info)
+    top_code, top = run(['git', 'rev-parse', '--show-toplevel'])
+    if (host_code or code or top_code or pathlib.Path(worktree_git).resolve() != pathlib.Path(host_git).resolve()
+            or pathlib.Path(top).resolve() != WORKTREE.resolve() or not detached()):
+        say('NOT PUSHED: the merge worktree is missing or no longer detached:', WORKTREE)
+        return False
+    code, changed = run(['git', 'status', '--porcelain'])
+    if code or changed:
+        say('NOT PUSHED: the merge worktree has uncommitted changes:', changed[:300])
+        return False
+    if not merge_main():
+        return False
+    say('main ready:', run(['git', 'rev-parse', '--short', 'origin/main'])[1])
+    return True
+
+
 def merge_main():
     """Merge origin/main. Light maps in conflict take main's side. False when anything else conflicts."""
-    run('git fetch -q origin')
     code, _ = run('git merge origin/main --no-edit')
     if not code:
         return True
@@ -66,6 +107,8 @@ def round_(people=False, reviewed=False, retry_limit=None):
     """Merge the contributors' patches, check everything, push.
     people: also the patches of contributors who are not the owner's own machines (asked for on the merge page).
     reviewed: try all patches accepted on the review page, unless a seam check asked for a smaller retry."""
+    if not prepare():
+        return
     size = retry_limit if reviewed else max(1, min(MOST_BATCH, int(read(BATCH, {}).get('size', 4))))
     resize = lambda new: BATCH.write_text(json.dumps({'size': max(1, min(MOST_BATCH, new))}), encoding='utf-8')
     limit = ['--bulk'] if size is None else ['--most', str(size)]
@@ -76,10 +119,9 @@ def round_(people=False, reviewed=False, retry_limit=None):
     say('contributors (%s%s):' % (batch, ', accepted by the owner' if reviewed else ''), ' | '.join(merged.splitlines())[:700])
     if code:
         return say('NOT PUSHED: the contributor merge command failed.')
-    if not merge_main():
-        return
     if run('git rev-list --count origin/main..HEAD')[1] == '0':
         return say('nothing new to push')
+    tested = run(['git', 'rev-parse', 'HEAD'])[1]
     for name, command in [('tsc', 'npx tsc --noEmit'), ('modules', 'npm run -s check:modules'), ('seams', 'npm run -s check:seams'), ('build', 'npm run -s build')]:
         say('step:', name)
         code, out = run(command)
@@ -112,13 +154,17 @@ def round_(people=False, reviewed=False, retry_limit=None):
         run('git checkout -- ' + ' '.join('"%s"' % name for name in lights))
     if len(dirty) > len(lights):
         return say('NOT PUSHED, files changed by hand:', ', '.join(n for n in dirty if n not in lights)[:200])
-    bad = refused()
+    if not detached() or run(['git', 'rev-parse', 'HEAD'])[1] != tested:
+        return say('NOT PUSHED: the merge worktree changed during validation.')
+    bad = refused(ROOT)
     if bad:
         return say('NOT PUSHED, the release would refuse:', bad[:300])
-    if not merge_main() or run('npx tsc --noEmit')[0] or run('npm run -s check:modules')[0]:
-        return say('NOT PUSHED, main moved and no longer fits')
-    code, out = run('git push origin HEAD:refs/heads/main')
-    say('PUSHED' if not code else 'push failed', run('git rev-parse --short HEAD')[1], out[-80:] if code else '')
+    if not fetch_main():
+        return
+    if run(['git', 'merge-base', '--is-ancestor', 'origin/main', tested])[0]:
+        return say('NOT PUSHED: main moved during validation. The next round pulls before rechecking.')
+    code, out = run(['git', 'push', 'origin', tested + ':refs/heads/main'])
+    say('PUSHED' if not code else 'push failed', tested[:9], out[-100:] if code else '')
     if not code:
         if not reviewed:
             resize(size * 2)

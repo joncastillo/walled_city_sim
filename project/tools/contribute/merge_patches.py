@@ -34,7 +34,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import owner
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-RECORD = ROOT / '.local' / 'fable-fleet' / 'contrib.json'
+RECORD = pathlib.Path(os.environ.get('KOWLOON_MERGE_STATE') or ROOT / '.local' / 'fable-fleet') / 'contrib.json'
 REVIEW = RECORD.with_name('review.json')      # the owner's verdicts from the review page
 # A patch may change the game and its notes. Never the tools this PC runs, the build, or the project's settings.
 OPEN = ('world/', 'components/', 'materials/', 'engine/', 'apps/', 'public/', 'docs/')
@@ -157,6 +157,7 @@ def from_its_start(row, patch):
     start, spare = row.get('base') or '', ROOT / '.local' / 'fable-fleet' / 'patch.index'
     if not start or git('cat-file', '-e', start + '^{commit}')[0]:
         return 'it does not fit the files as they are now, and the commit it was made on is not known here'
+    spare.parent.mkdir(parents=True, exist_ok=True)
     spare.unlink(missing_ok=True)
     if git('read-tree', start, index=spare)[0] or git('apply', '--cached', '--whitespace=nowarn', '-', data=patch, index=spare)[0]:
         return 'it does not fit even the commit it was made on'
@@ -206,6 +207,9 @@ def merge(everyone):
     picked = owner_accepted()
     def state(row):
         item = record.get(row['id'], {})
+        if item.get('state') == 'merged' and item.get('commit') and git('merge-base', '--is-ancestor', item['commit'], start)[0]:
+            # A previous watcher may have left this patch on another branch.
+            return None
         return None if reopen_kwong_wing(row, item, picked) else item.get('state')
     # bad: the checks of the whole game failed with this patch alone in. It is never tried again.
     waiting = [row for row in owner.call('GET', 'unmerged') if state(row) not in ('merged', 'accepted', 'bad', 'dropped')]
