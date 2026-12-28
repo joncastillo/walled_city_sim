@@ -161,8 +161,10 @@ Wait for setup to finish. Open **Sign in to Codex** on its card.
    If device codes are off, choose **Browser over SSH** and download again. This uses the
    [Codex browser sign-in](https://developers.openai.com/codex/auth/#fallback-forward-the-localhost-callback-over-ssh)
    on the same computer and needs SSH port forwarding and local port 1455.
-4. Keep the window open until sign-in finishes. Choose **Start helper** when the card shows
-   **Codex signed in**. Delete the download when done. A replacement rental needs a new file.
+4. Keep the window open until sign-in finishes. When the card shows **Codex signed in - idle**,
+   press **Start helper** twice within four seconds. Check for **helper at work**. Signing in
+   alone leaves the machine idle and it can be destroyed by its idle timer. Delete the download
+   when done. A replacement rental needs a new file.
 
 Only use a rental you trust. The launcher contains the rental's SSH address and the command
 to run there. The SSH key stays on the fleet computer. The login link and code stay out of

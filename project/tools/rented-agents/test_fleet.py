@@ -47,13 +47,14 @@ class FleetTest(unittest.TestCase):
             self.assertRegex(name, r'^\(vast-astra-kr\) [A-Z][a-z]+$')
             self.assertLessEqual(len(name), 48)
 
-    def test_overview_reads_running_model_without_writing(self):
-        self.ssh.return_value = SimpleNamespace(stdout=b'ready=1\ncodex_ready=1\nline=\n')
+    def test_overview_reads_running_model_and_actual_idle_limit_without_writing(self):
+        self.ssh.return_value = SimpleNamespace(stdout=b'ready=1\ncodex_ready=1\nidle_seconds=900\nline=\n')
         machine, = manage.overview()['machines']
-        self.assertEqual((machine['nick'], machine['helper']), (NAME, False))
+        self.assertEqual((machine['nick'], machine['idle_seconds'], machine['helper']), (NAME, 900, False))
         self.ssh.return_value = SimpleNamespace(stdout=b'helper=1\nmodel=opus\nline=ok\n')
         working, = manage.overview()['machines']
         self.assertEqual(working['nick'], NAME.replace('astra', 'opus'))
+        self.assertNotIn('idle_seconds', working)
         self.assertFalse(self.names.exists())
 
     def test_owner_collision_gets_a_new_name_before_starting(self):
@@ -74,6 +75,16 @@ class FleetTest(unittest.TestCase):
         self.assertNotEqual(registrations[1]['nick'], NAME)
         self.assertEqual(registrations[1]['nick'], self.nickname(RENTAL, 'astra'))
         self.assertEqual(manage.fleet['on_helper'](), {'68507273'})
+
+    def test_waiting_for_login_is_never_reported_as_started(self):
+        helper = Mock()
+        self.ssh.side_effect = [SimpleNamespace(stdout=b'yes'), SimpleNamespace(returncode=1)]
+        with patch.dict(manage.fleet, helper=helper, setup=Mock()), patch.object(manage, 'hold_back'), \
+                patch.object(manage, 'timers'), patch.object(manage, 'say') as say:
+            manage.start(['68507273'])
+        helper.assert_not_called()
+        self.assertIn('Idle until sign-in', say.call_args.args[0])
+        self.assertEqual(say.call_args.args[1], '68507273')
 
 
 if __name__ == '__main__':

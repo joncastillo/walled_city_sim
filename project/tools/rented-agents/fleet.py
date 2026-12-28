@@ -270,7 +270,7 @@ def codex_download(i, platform, method):
         prompt = 'Open the link from Codex. Approve only the code shown here. Never share it.'
     args = f'{options} -p {port} root@{host} bash {path} {method}'
     title = f'Sign in to Codex on rental #{mid}'
-    success = 'Return to the fleet page. When it says Codex signed in, choose Start helper.'
+    success = 'Sign-in is complete. Press Start helper twice within four seconds on the fleet page. Check for helper at work.'
     failed = 'Sign-in failed. Check SSH access on this computer and the rental status.'
     if platform == 'windows':
         script = f'''@echo off

@@ -69,6 +69,7 @@
   .machine details .bar { margin-top: .25rem; }
   .automation-note { margin-top: .5rem; }
   .note { margin-top: .75rem; }
+  .machine .note { color: var(--accent); font-size: var(--small); }
   .machine { border: 1px solid var(--line); border-radius: calc(var(--radius) - .125rem); padding: 1rem; background: var(--ink); }
   .machine-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: flex-start; }
   .identity { display: flex; align-items: center; gap: .7rem; min-width: 0; overflow-wrap: anywhere; }
@@ -201,7 +202,7 @@
   <ol class="note">
     <li id="login-open"></li>
     <li id="login-approve"></li>
-    <li>Once the rental shows <strong>Codex signed in</strong>, choose <strong>Start helper</strong>.</li>
+    <li>Once signed in, close this dialog and press <strong>Start helper</strong> twice within four seconds.</li>
   </ol>
   <p class="dim note" id="login-tip"></p>
   <p class="dim note">Only sign in on a rental you trust. It stores your Codex login until wiped. Review sessions in ChatGPT Security settings.</p>
@@ -272,8 +273,16 @@ function what(m) {
   if (m.finishing) return 'finishing its last task, then destroys itself'
   if (m.paused) return 'paused (the task goes to someone else after 15 minutes)'
   if (m.helper) return 'helper at work'
-  if (activeModel === 'astra' && m.ready) return m.codex_ready ? 'Codex signed in' : 'ChatGPT sign-in needed'
+  if (activeModel === 'astra' && m.ready) return m.codex_ready ? 'Codex signed in - idle' : 'ChatGPT sign-in needed'
   return m.ready ? 'ready, no helper' : 'setting up'
+}
+
+function startNotice(m) {
+  const action = m.codex_ready ? 'Press Start helper twice within four seconds to begin work.' : 'Sign in, then start the helper.'
+  if (m.idle_seconds >= 1e9) return action
+  return action + (m.idle_seconds > 0
+    ? ' Idle cleanup destroys this rental after ' + m.idle_seconds / 60 + ' idle minutes.'
+    : ' Idle cleanup may destroy this rental before work starts.')
 }
 
 const login = $('sign-in'), download = $('download-login')
@@ -305,8 +314,8 @@ function loginState() {
   const available = activeModel === 'astra' && m?.state === 'running' && m.reached && m.ready && !m.finishing && !m.helper && !m.codex_ready
   download.disabled = preparing || !available
   system.disabled = method.disabled = preparing
-  if (!available) $('login-status').textContent = m?.codex_ready
-    ? 'Codex signed in. Close this window to return to your rental.'
+  if (!available) $('login-status').textContent = m?.codex_ready && !m.helper && !m.finishing
+    ? 'Codex signed in. Close this window. ' + startNotice(m)
     : 'This rental is no longer available for sign-in.'
   return available
 }
@@ -393,7 +402,7 @@ function show(s) {
         const sign = el('button', 'go', 'Sign in to Codex')
         sign.onclick = () => signIn(m.id)
         buttons.append(sign)
-      } else button('Start helper', 'start', '')
+      } else button('Start helper', 'start', m.codex_ready ? 'go' : '')
     }
     if (m.helper && !m.finishing) {
       if (m.paused) button('Resume', 'resume', '')
@@ -404,6 +413,8 @@ function show(s) {
     button('Destroy now', 'destroy', 'stop', {}, secondary)
     if (m.state === 'running' && !m.reached) button('Destroy without wipe', 'destroy', 'stop', { nowipe: true }, secondary)
     row.append(head, el('p', 'line', m.line))
+    if (activeModel === 'astra' && m.reached && m.ready && !m.helper && !m.finishing)
+      row.append(el('p', 'note', startNotice(m)))
     if (buttons.childElementCount) row.append(buttons)
     row.append(more)
     list.append(row)
