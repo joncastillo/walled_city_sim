@@ -5,7 +5,7 @@ import { canvasMap } from '../../../../../../../materials/canvas-map'
 
 // A domestic adaptation of the woven border on the hanging cloth in U16.
 // One continuous sheet runs up the back, around the rail and down the front.
-export function towel(g: T.Group, x: number, y: number, z: number, style: number, width: number, drop: number) {
+export function towel(g: T.Group, x: number, y: number, z: number, style: number, width: number, drop: number, fitFold = false) {
   const small = style === 2 && width < .25
   const phase = small ? 1.8 : [0, -.9, 1.1][style]
   const slope = small ? -.014 : [.018, -.022, .016][style]
@@ -107,8 +107,12 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
   g.add(mesh)
   const point = (index: number) => new T.Vector3().fromBufferAttribute(pos, index)
   const thread = new T.MeshLambertMaterial({ color: style === 1 ? '#899b82' : '#c8ba9d' })
-  function hem(points: T.Vector3[], radius: number) {
-    const seam = new T.TubeGeometry(new T.CatmullRomCurve3(points), points.length + 1, radius, 6)
+  function hem(points: T.Vector3[], radius: number, followFold = false) {
+    const path = new T.CatmullRomCurve3(points)
+    // Equal distances skip the tight turn. Sample each cloth row and its midpoint.
+    if (followFold) path.getUtoTmapping = u => u
+    const segments = followFold ? 2 * (points.length - 1) : points.length + 1
+    const seam = new T.TubeGeometry(path, segments, radius, 6)
     const band = new T.Mesh(seam, thread)
     band.name = 'Folded hem'
     mesh.add(band)
@@ -116,5 +120,5 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
   for (const start of [0, 28 * 49])
     hem(Array.from({ length: 49 }, (_, i) => point(start + i)), .0022)
   for (const edge of [0, 48])
-    hem(Array.from({ length: 29 }, (_, i) => point(edge + i * 49)), .0014)
+    hem(Array.from({ length: 29 }, (_, i) => point(edge + i * 49)), .0014, fitFold)
 }

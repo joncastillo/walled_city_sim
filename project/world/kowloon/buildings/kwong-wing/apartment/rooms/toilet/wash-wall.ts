@@ -5,6 +5,7 @@ import { cupShelf } from './cup-shelf'
 import { surround } from './surround'
 import { reflectBathroom } from './basin-mirror'
 import { towel } from './towel'
+import { bentRail } from './bent-rail'
 import railMap from './rail-metal.webp'
 import * as T from 'three'
 import { random, rod } from '../../../../../../../../engine/objects'
@@ -13,6 +14,11 @@ import { metal, soft, turned } from '../../../../../../../components/household/f
 
 export function towelRail(g: T.Group, x: number, y: number, z: number, bay: number) {
   const finish = railFinish()
+  if (bay === 2) {
+    bentRail(g, x, y, z, finish)
+    towel(g, x - .09, y, z + .085, bay, .36, .43, true)
+    return
+  }
   for (const dx of [-.31, .31]) {
     const socket = turned(g, 'Towel rail socket', [x + dx, y, z + .085], [
       [.012, -.014], [.014, -.014], [.016, -.012], [.016, .012],
@@ -99,7 +105,7 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
   }
 }
 
-let rail: T.Material
+let rail: T.MeshPhongMaterial
 function railFinish() {
   if (rail) return rail
   // P-H3-Image seed 186, inferred from the drawn metal UV guide.
