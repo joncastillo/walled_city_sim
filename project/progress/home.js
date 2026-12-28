@@ -91,6 +91,7 @@ oldLink()
 // The giving plate stays greyed out until the owner has set a way to pay.
 call('info').then(({ give: set }) => {
   $('plate-give').disabled = !set
+  $('giving-closed').hidden = Boolean(set)
   // Keep the hint reachable from a keyboard even before a payment method is configured.
   $('plate-give').parentElement.tabIndex = set ? -1 : 0
   give(set)

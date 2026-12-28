@@ -13,6 +13,9 @@ export const AVATAR_TOKENS = `cast(coalesce(sum(tokens * case
   when lower(model) = 'astra' or lower(model) glob 'gpt-*-astra' or lower(model) glob 'gpt-*-astra-[0-9]*' then ${2 * ASTRA_TOKEN_MULTIPLIER}
   else 2 end),0) / ${2 * API_TOKENS_PER_CONTRIBUTOR_TOKEN}.0 as integer)`
 
+// Free speech colours are available for preview before sign-in.
+export const COLOURS = ['#f28b82', '#ffb347', '#ffd95a', '#8fd36b', '#63c7d9', '#7fb2ff', '#b38cf0', '#f27d9d', '#e8d3b0', '#f4f1ea']
+
 export const backgrounds = {
   courtyard: { name: 'Courtyard', fill: 'linear-gradient(140deg,#486155,#182322)' },
   lamplight: { name: 'Lamplight', fill: 'radial-gradient(ellipse at 25% 25%,#836230,#24232a 74%)' },

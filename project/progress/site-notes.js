@@ -2,8 +2,8 @@
 // A note a visitor closed stays closed in that browser until its title or words change, so a new status shows again.
 // The words are the project's own page text and may hold links. Change them together with the Kowloon card on joncastillo.dev.
 export const NOTES = [
-  { id: 'earned-token-shop', title: 'Redeem Contributor Tokens',
-    words: 'As a token of appreciation for helping build Kowloon, you can redeem Contributor Tokens for new avatars, speech-bubble colours and profile backgrounds. <a class="link" href="/progress/contributions.html#avatars">Browse avatar selection</a>.' },
+  { id: 'earned-token-shop', title: "Uncle Keung's Provision Shop",
+    words: 'Your work on the reconstruction earns Contributor Tokens. <a class="link" href="/progress/shop.html">Visit the shop</a> to try on avatars, change your speech colour or choose a profile background.' },
   { id: 'news', title: 'News, 28 December 2026',
     words: 'An iPhone 14 Pro Max test reached Tung Tau Tsuen Road while tuning visual quality and performance. ' +
       'The desktop WebGPU build now shows temporary shapes while nearby geometry loads and sharpens textures as the full versions arrive. ' +
@@ -16,5 +16,5 @@ export const NOTES = [
   { id: 'priority', title: 'Current priority',
     words: "Our priority is to bring the city closer to real life. For now, we're focusing on a short stretch of Kwong Ming Street " +
       'around Kwong Wing. We compare details like worn shop signs and the light in the alleys with historical photographs. ' +
-      "We've also added a few fictional shops to show what daily life might have looked like." },
+      "A few fictional shops give a sense of daily life. As we expand, we'll move them to follow the street layout shown on historical maps." },
 ]

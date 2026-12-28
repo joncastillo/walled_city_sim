@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#151311" />
+    <title>Uncle Keung's Provision Shop | Kowloon Walled City</title>
+    <meta name="description" content="Preview avatars, backgrounds and speech colours. Use Contributor Tokens earned by helping recreate Kowloon Walled City." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./shop.css" />
+  </head>
+  <body class="banners bg-ink text-ivory antialiased">
+    <header data-site-header data-shop></header>
+    <main class="site-panel provision-shop">
+      <div class="shop-front">
+        <div>
+          <p class="street-name">Kwong Ming Street</p>
+          <h1>Uncle Keung's <span>Provision Shop</span></h1>
+          <p>Uncle Keung's shop was one of the first places we built. It's where Mei buys soy sauce for her
+            mum's birthday supper. Here you can spend the Contributor Tokens you earn by helping recreate Kowloon.</p>
+        </div>
+      </div>
+
+      <div class="shop-layout">
+        <aside class="shop-counter" aria-label="Your account and upcoming features">
+          <section class="shop-account" aria-labelledby="token-title">
+            <div id="current-look" hidden></div>
+            <div class="balance-line">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <ellipse cx="12" cy="6" rx="8" ry="3"/>
+                <path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>
+              </svg>
+              <div>
+                <h2 id="token-title">Contributor Tokens</h2>
+                <div id="shop-balance" aria-live="polite">Checking balance...</div>
+              </div>
+            </div>
+            <p id="account-note" class="shop-fine" role="status"></p>
+            <button type="button" class="shop-primary" id="shop-signin" hidden>Sign in to use tokens</button>
+            <details id="token-details">
+              <summary>How tokens work</summary>
+              <dl id="token-breakdown" hidden></dl>
+              <p id="shop-rates"></p>
+              <p>Items you redeem stay in your collection. Switching back to one you own is free.</p>
+            </details>
+            <a class="shop-share" href="/progress/contributions.html#helper">Share tokens <span aria-hidden="true">&#8594;</span></a>
+            <p class="shop-fine share-detail">Use spare ChatGPT or Claude allowance to refine a detail in the city.</p>
+          </section>
+          <section id="posters" class="shop-posters" aria-labelledby="poster-title">
+            <div class="poster-title">
+              <div>
+                <span class="progress-label">In progress</span>
+                <h2 id="poster-title">City posters</h2>
+              </div>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="5" y="3" width="14" height="18" rx="1"/>
+                <circle cx="10" cy="9" r="1.5"/><path d="m5 17 4-4 3 3 4-5 3 4M9 18h6"/>
+              </svg>
+            </div>
+            <p>We're working on a way to turn a photo of you or your pet into a poster.
+              Visitors will be able to spot it on a wall in the city for one week.</p>
+          </section>
+        </aside>
+
+        <section class="shop-goods" aria-label="Shop catalogue">
+          <nav class="shop-categories" aria-label="Browse by category">
+            <a href="#avatars" aria-current="true">Avatars</a>
+            <a href="#backgrounds">Backgrounds</a>
+            <a href="#colours">Speech colours</a>
+            <a href="#accessories">Accessories</a>
+          </nav>
+          <p id="shelf-info"></p>
+          <p id="shop-status" role="status"></p>
+          <div id="shop-items"></div>
+          <section id="shop-upload" hidden>
+            <h2>Use a profile photo</h2>
+            <p>Choose a photo for your profile. We'll crop it to a small square and review it before it appears beside your name.</p>
+            <label class="ghost">
+              Choose a profile photo
+              <input id="own-picture" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+            </label>
+            <span id="own-state" role="status"></span>
+          </section>
+          <noscript>Turn on JavaScript to preview the collection.</noscript>
+        </section>
+      </div>
+      <a class="shop-return" href="/progress/contributions.html#contributions">Your contributions <span aria-hidden="true">&#8594;</span></a>
+    </main>
+
+    <dialog id="shop-preview" aria-labelledby="item-title" aria-describedby="item-terms">
+      <div class="shop-dialog-head">
+        <h2 id="item-title"></h2>
+        <button type="button" class="ghost" data-close>Close</button>
+      </div>
+      <div id="preview-look"></div>
+      <p id="item-terms"></p>
+      <p id="item-error" role="alert"></p>
+      <button id="shop-action" type="button" class="shop-primary"></button>
+    </dialog>
+    <dialog id="shop-login" aria-label="Sign in to the shop">
+      <div class="shop-dialog-head">
+        <h2>Uncle Keung's Provision Shop</h2>
+        <button type="button" class="ghost" data-close>Close</button>
+      </div>
+      <div id="signin"></div>
+      <p id="signin-status" role="status"></p>
+    </dialog>
+    <script type="module" src="./shop.js"></script>
+    <script type="module" src="./side-panel.js"></script>
+  </body>
+</html>

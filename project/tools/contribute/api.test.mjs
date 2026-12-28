@@ -962,6 +962,39 @@ test('a rental keeps its internal ID and gets a robot with its public creature n
   assert.equal((await call('POST', 'profile', { token: user, body: { nick: '(vast-astra-kr) Fox' } })).status, 400)
 })
 
+test('the Vast fleet stops new Codex work at 7% left without taking back a task or affecting other contributors', async () => {
+  const { call, join } = site()
+  const machine = async id => (await call('POST', 'machines', {
+    token: 'owner-key', body: { vast_id: id, country: 'kr' },
+  })).data.key
+  const first = await machine('68507273'), second = await machine('68507274'), other = await join('Local_Artist')
+  const next = (token, at, tool = 'codex') => call('POST', 'claim', { token, at, body: { tools: [tool] } })
+  const reset = '2026-12-26T10:00:00.000Z'
+  const report = async (token, used, tool = 'codex', name = 'seven_day') => {
+    const limits = { [tool]: [{ name, used, resets: Date.parse(reset) / 1000 }] }
+    assert.equal((await call('POST', 'alive', { token, body: { limits } })).status, 200)
+  }
+  for (const title of ['First sign', 'Side door', 'Water pipe', 'Tea shop']) {
+    await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'Check the lettering and hinges.' } })
+  }
+  await report(other, 99)
+  await report(second, 100, 'codex', 'five_hour')
+  await report(first, 95, 'claude')
+  await report(first, 92)
+  const held = await next(first)
+  assert.equal(held.status, 200)
+  await report(first, 93)
+  assert.equal((await next(first)).data.id, held.data.id)
+  const blocked = await next(second)
+  assert.equal(blocked.status, 429)
+  assert.match(blocked.data.error, /7%.*weekly Codex/)
+  await report(first, 94)
+  assert.equal((await next(second)).status, 429)
+  assert.equal((await next(other)).status, 200)
+  assert.equal((await next(await machine('68507275'), undefined, 'claude')).status, 200)
+  assert.equal((await next(second, reset)).status, 200)
+})
+
 test('an active Astra rental gets its robot on the next claim without changing its key', async () => {
   const { call, env } = site()
   const nick = '(vast-astra-kr) Elephangaroo', avatar = 'face:robot:' + nick
