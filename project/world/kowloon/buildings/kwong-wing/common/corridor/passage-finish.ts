@@ -1,3 +1,4 @@
+import { washerFloor } from '../../apartment/washer-floor'
 import * as T from 'three'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { slope } from '../../footprint'
@@ -117,6 +118,8 @@ export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
       }`)
     if (!floor) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>',
       '#include <lights_fragment_end>\n' + entranceLight + (shell ? shellLight : ''))
+    if (floor) shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>',
+      washerFloor + '#include <metalnessmap_fragment>')
     if (shell) shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>',
       `if (outside) roughnessFactor = max(roughnessFactor, .91);
        if (northGloss >= 0.) roughnessFactor = mix(roughnessFactor, .95 - .38 * northGloss, .72);
