@@ -9,6 +9,7 @@ import { entryGoing, floorY, lot, stair } from '../../plan'
 import { wellDoor } from '../../lightwell'
 import { streetEdge, streetNosing } from './entry-nosing'
 import { streetMosaic } from './entry-mosaic'
+import { landingEnamel } from './landing-enamel'
 
 // P38 shows small tiles, grooved nosings, a rendered stair cheek and a
 // painted rail with bent steel infill. The colours and exact run are inferred.
@@ -242,10 +243,9 @@ export function grip(group: T.Group, points: number[][], bend = false) {
         }
         positions.push(pos.x, pos.y, pos.z)
         normals.push(n.x, n.y, n.z)
-        const fade = Math.sin(Math.PI * ring / steps) ** 2
-        const wear = fade * Math.max(0, n.y + .12) ** 3 * (.6 + .27 * Math.sin(42 * t) + .26 * Math.cos(416 * t))
-        colors.push(c.x + .16 * wear, c.y + 1.18 * wear, c.z + .91 * wear)
-        coords.push(t * length / .77, T.MathUtils.lerp(uv.getY(i), .1 + n.y * .072, fade))
+        colors.push(c.x, c.y, c.z)
+        // Unroll the entire circumference, including the shaded underside.
+        coords.push(ring / steps, j / sides)
         if (ring && j) {
           const d = ring * stride + j, b = d - stride
           faces.push(b - 1, d - 1, b, d - 1, d, b)
@@ -283,9 +283,7 @@ export function grip(group: T.Group, points: number[][], bend = false) {
     const rail = new T.Mesh(run, enamel)
     rail.name = 'Ascending grip'
     group.add(rail)
-    const finish = paint.clone()
-    finish.roughness = .6
-    finish.normalScale.set(.064, .064)
+    const finish = landingEnamel(elbow, steps, sides)
     const mesh = new T.Mesh(elbow, finish)
     mesh.name = 'Landing grip'
     group.add(mesh)
