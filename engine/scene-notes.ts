@@ -16,6 +16,7 @@ export interface SceneNotes {
 
   // The app sets this when the scene came as finished pieces (ready-made/).
   readyMade?: boolean
+  arrivalRest?: number
 
   // hide-covered.ts writes what it did in the last view, for tests and measuring tools. They set 'showCovered':
   // true draws everything, false never lets the check rest.

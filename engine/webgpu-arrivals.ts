@@ -9,9 +9,8 @@ import { drawsTogether } from './entities.ts'
 // Then it fades in. This covers what is built during play and what stands behind a corner alike, as both pass through here.
 //
 // On WebGL the same work is done by arrivals.ts, phone-start.ts and shader-wait.ts.
-const share = 6
-
 export function webgpuArrivals(gpu: WebGPURenderer) {
+  let share = 6
   // A thing can wear several finishes, each drawn by itself.
   const ready = new WeakMap<Object3D, WeakSet<object>>(), building = new WeakMap<Object3D, WeakSet<object>>()
   const has = (list: typeof ready, object: Object3D, material: object) => !!list.get(object)?.has(material)
@@ -47,6 +46,7 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
     may,
     // From here on nobody waits for a shader. On the loading screen everything is drawn at once.
     play() { playing = true },
+    budget(ms: number) { share = ms },
     // Whether the card has what it needs to draw it.
     sent: (object: Object3D) => ready.has(object),
     // Whether a part of 'object' was left out of the picture just now, so that what stands in for it can stay.

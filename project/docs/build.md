@@ -159,3 +159,11 @@ digest of those bytes before sending a piece from Chrome for compression. Unchan
 pieces can reuse verified gzip data from `project/.local/ready-cache/gzip-v1/`.
 Images use the existing export path. Set `READY_CACHE=off` to bypass the cache.
 It is safe to remove the cache between builds to reclaim space.
+
+## Comparing desktop streaming
+
+With `ready=on` on desktop, smooth frames gradually shorten the pause between distant
+pieces and allow more WebGPU preparation. Late frames reduce that work. Add
+`&streamPace=off` to use the fixed 400 ms pause and 6 ms shader allowance for comparison.
+A nearby visible piece can use a pause if both pieces fit in memory in either mode.
+Compare the same walk at the same frame cap, resolution and cache state.

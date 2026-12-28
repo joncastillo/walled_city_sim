@@ -46,6 +46,11 @@ export function frameLimit(choice: FrameChoice = chosen()) {
     // Milliseconds a frame may take and still be on time: a 60th of a second, or a 30th for 'cool'.
     // It does not follow the measured beat, which stretches when the machine itself is slow.
     get frameMs() { return 1000 / Math.min(60, wanted[choice]) },
+    // Use the actual cadence for fast displays and fractional frame caps, bounded by the selected target.
+    get streamFrameMs() {
+      const cap = 1000 / Math.min(60, wanted[choice])
+      return refreshMs ? Math.min(cap, refreshMs * refreshes) : cap
+    },
     get choice() { return choice },
     set choice(next: FrameChoice) {
       choice = next

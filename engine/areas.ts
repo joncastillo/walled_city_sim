@@ -189,7 +189,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     // As much stands as usually does: the margin and a little more is free.
     full: () => left < room * (margin + .05),
     // Call every frame with where the player stands and the time in milliseconds.
-    update(at: Spot, time: number) {
+    update(at: Spot, time: number, restMs = arrivalRest) {
       if (time - last < 1000) pace += (time - last - pace) * .05
       last = time
       if (time < nextPoll && left >= 0) return
@@ -202,12 +202,20 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       if (left < 0 && !busy) release(at)
       if (busy || !waiting.length) return
       if (rested < 0) rested = time
-      const [next] = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at, true)
-      // One that cannot fit is still built when the player is about to step into it.
-      if (next && time - rested < arrivalRest && awayFrom(next, at) > 4) return
+      const candidates = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at, true)
+      const next = candidates[0]
+      if (next && time - rested < restMs && awayFrom(next, at) > 4) {
+        // A distant facade can rank ahead of a visible furnishing. Use spare room while the facade waits.
+        if (at.sees && !next.essential?.(at)) {
+          const nearby = candidates.find(area => area.bounds && area.mb + next.mb <= left &&
+            awayFrom(area, at) <= 4 && at.sees!(area.bounds))
+          if (nearby) return start(nearby)
+        }
+        return
+      }
       if (next && (makeRoom(next, at, time) || next.essential?.(at) || awayFrom(next, at) < 2 && !next.spare)) return start(next)
       // A smaller one may still fit.
-      const other = next?.spare && nearest(waiting.filter(area => awayFrom(area, at) < area.near && area.mb <= left), at, true)[0]
+      const other = next?.spare && candidates.find(area => area.mb <= left)
       if (other) return start(other)
       // A small one needs less rest before it, while frames come on time. A piece came every 6 s, so boxes stayed boxes
       // while she stood still (2026-12-27).

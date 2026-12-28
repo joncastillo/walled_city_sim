@@ -29,6 +29,7 @@ import * as T from 'three'
 import { helpCity } from './help-city'
 import { mobileLights } from '../../engine/mobile-lights'
 import { crashLog } from '../../engine/crash-log'
+import { streamPace } from '../../engine/stream-pace'
 import { frameLimit, frameSetting } from '../../engine/frame-limit'
 import { memorySetting } from '../../engine/device-room'
 import { viewScale } from '../../engine/view-scale'
@@ -327,6 +328,7 @@ export async function start() {
     renderer.setRenderTarget(target)
     try { work() } finally { renderer.setRenderTarget(null) }
   })
+  const loadingPace = desktopReady && scene.userData.readyMade && query.get('streamPace') !== 'off' ? streamPace() : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
@@ -334,6 +336,11 @@ export async function start() {
     scene.userData.sharpView = !!adaptive && adaptive.ratio >= 2
     if (viewScaling && previous && viewScaling.sample(document.hidden ? 0 : ms - previous, scriptMs, pace.frameMs))
       setRatio(fullRatio * viewScaling.share, fullPixels * viewScaling.share ** 2)
+    if (loadingPace) {
+      loadingPace.sample(document.hidden || !previous ? 0 : ms - previous, scriptMs, pace.streamFrameMs)
+      scene.userData.arrivalRest = loadingPace.restMs
+      native?.arrivals.budget(loadingPace.shaderMs)
+    }
     measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
