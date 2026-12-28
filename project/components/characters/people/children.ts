@@ -26,7 +26,7 @@ type Child = {
 const profiles: Record<string, Child> = {
   'mei': {
     portrait: { grain: .19 }, fitted: true, lidLift: 0, height: 1.31, headWidth: 1, waist: 0,
-    tone: [1.08, 1.065, 1.1],
+    tone: [1.19, 1.15, 1.193],
   },
   'family-home-reader': {
     portrait: { grain: .18 }, lidLift: .055, eye: 1.06, restWeight: .44, height: 1.15, headWidth: 1.03, waist: .12,
@@ -93,7 +93,8 @@ export function childBuild(head: T.Mesh, profile: Child) {
     if (!(mesh instanceof T.SkinnedMesh)) continue
     if (mesh === head) {
       mesh.material.color.multiply(tone)
-      mesh.material.normalScale.setScalar(profile.fitted ? .21 : .4)
+      mesh.material.normalScale.setScalar(profile.fitted ? .14 : .4)
+      if (profile.fitted) mesh.material.specularIntensity = .28
     }
     if (mesh.name.endsWith('Limbs')) {
       if (mesh.name === 'boyLimbs') mesh.material.color.set('#b6ada1')

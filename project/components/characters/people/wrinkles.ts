@@ -114,7 +114,22 @@ function pores(seed: number) {
   return tile
 }
 
-export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name: PersonName, grain = profiles[name][2]) {
+// Spread the diffuse term near grazing angles, with a little more travel in
+// red. Specular reflections and shadows still follow the unmodified light.
+function skinLight(fragment: string) {
+  const light = T.ShaderChunk.lights_physical_pars_fragment.replace(
+    'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+    `
+      vec3 width = vec3(.55, .47, .41);
+      vec3 wrap = clamp((dot(geometryNormal, directLight.direction) + width) / (1. + width), 0., 1.);
+      reflectedLight.directDiffuse += wrap * directLight.color * BRDF_Lambert(material.diffuseColor);
+    `,
+  )
+  return fragment.replace('#include <lights_physical_pars_fragment>', light)
+}
+
+export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name: PersonName,
+  grain = profiles[name][2], fitted = false) {
   const [rest, motion] = profiles[name]
   const strength = new T.Vector3()
   const blink = {value:0}
@@ -134,6 +149,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
     else bounce.value.set(.34, .78, .44)
   }
   material.onBeforeCompile = shader => {
+    if (fitted) shader.fragmentShader = skinLight(shader.fragmentShader)
     shader.uniforms.lidClosure = blink
     shader.uniforms.shopBounce = bounce
     shader.uniforms.poreDepth = { value: grain }
@@ -166,11 +182,11 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
         vec3 cavity = texture2D(poreMap, vNormalMapUv*8. + vec2(.31,.47)).rgb;
         vec2 large = cavity.rg * 2. - 1.;
         float zone = poreDepth * (cheek + nose + .52 * forehead);
-        // The front painting includes lashes. Do not stretch them over the closing lid.
+        // A fitted texture has a lash line on the moving rim. Fade the rest of the lid.
         float lid = 1. - smoothstep(.55,1.,length((p-vec2(83.,194.))/vec2(45.,25.)));
         vec2 skinSample = vec2(vMapUv.x, (140. + 173. + .14*(p.y-194.))/1200.);
         vec3 lidTone = texture2D(map, skinSample, 2.).rgb * diffuse;
-        diffuseColor.rgb = mix(diffuseColor.rgb,lidTone,.88 * lidClosure * lid);
+        diffuseColor.rgb = mix(diffuseColor.rgb,lidTone,${fitted ? '.26' : '.88'} * lidClosure * lid);
         diffuseColor.rgb *= 1. - .58 * texture2D(roughnessMap,vRoughnessMapUv).r * (1.-lidClosure*lid);
         slope += (grain * 1.3 + large * 1.2) * zone;
         diffuseColor.rgb *= 1. - zone * (.28 * length(large) + .76 * cavity.b);
@@ -201,7 +217,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
       #include <opaque_fragment>
     `)
   }
-  material.customProgramCacheKey = () => 'face-relief-v3'
+  material.customProgramCacheKey = () => fitted ? 'fitted-skin' : 'face-relief-v3'
   material.needsUpdate = true
   material.addEventListener('dispose', () => { mask.dispose(); tile.dispose(); finish.dispose() })
   return (pose: Record<string, number>) => {
