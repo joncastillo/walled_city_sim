@@ -36,7 +36,7 @@ public:
 	float MoonStrength = .60f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float DaySkyStrength = .35f;
+	float DaySkyStrength = .55f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float NightSkyStrength = .56f;
@@ -55,7 +55,7 @@ public:
 
 	// Limit how far the daytime camera can brighten a covered alley, in EV100.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float DayMinEV100 = 1.5f;
+	float DayMinEV100 = .25f;
 
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float NightExposure = -2.3f;
