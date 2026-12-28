@@ -2,7 +2,7 @@
 // Reviewed work and completed attempts count towards contributor totals. See docs/contributors.md.
 import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
-  avatarItems, backgrounds, EARNED, SLOTS, items } from './shop.js'
+  avatarItems, backgrounds, COLOURS, EARNED, SLOTS, items } from './shop.js'
 import { isSiteAdmin, accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
@@ -43,8 +43,6 @@ const STEPS = { files: 'getting the project files', claude: 'Claude is at work',
 // colour is the colour the person chose for their speech bubbles, or empty for the colour of their cartoon.
 const WHO = "coalesce(nullif(c.nick,''), c.name) shown, case when c.avatar<>'' then c.avatar else 'face:'||substr(c.id,1,8) end pic, coalesce(c.colour,'') colour"
 const shown = who => ({ shown: who.nick || who.name, pic: who.avatar || 'face:' + who.id.slice(0, 8), colour: who.colour || '' })
-// The colours offered for speech bubbles. Each reads well on the dark pages and in the game.
-const COLOURS = ['#f28b82', '#ffb347', '#ffd95a', '#8fd36b', '#63c7d9', '#7fb2ff', '#b38cf0', '#f27d9d', '#e8d3b0', '#f4f1ea']
 // A weekly budget in tokens, or in US dollars at API prices. Zero for both means no limit.
 const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), Math.max(0, Math.min(1e6, Number(body.weekly_usd) || 0))]
 // What a computer has, or the least a task needs. Sizes are whole gigabytes.
