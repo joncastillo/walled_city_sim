@@ -79,20 +79,59 @@
           We chose a short stretch of Kwong Ming Street around Kwong Wing so we could recreate a small area in detail.
           Only part of the building is visible so far. We've added a few fictional shops to give a sense of everyday life on the street.
         </p>
-        <!-- The ways to help. Each plate explains itself in a note that shows while the pointer is over it or it has
-             keyboard focus. Tokens are shared from Your contributions. A report and a photo open a popup here. -->
-        <p class="mx-auto mt-3 text-sm">
-          Have extra AI tokens, some about to expire, or just want to help build the city?
-          <a class="link underline" href="/progress/how-to-help.html">See how to share tokens</a> with Claude Code or Codex.
-          Pick a task, set a weekly limit and pause whenever you like. A correction or a historical photo helps too.
-        </p>
+        <dl class="help-ideas">
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>
+              Improve the graphics
+            </dt>
+            <dd>
+              Contribute code on GitHub to improve lighting, shadows or texture streaming in the WebGPU renderer
+              or the Unreal Engine client.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5"/></svg>
+              Build and test releases
+            </dt>
+            <dd>
+              Run and test <a class="link"
+                href="https://github.com/joncastillo/walled_city_sim/tree/main/unreal/Kowloon#package-the-native-loaders"
+                target="_blank" rel="noopener">Windows and Linux builds</a>. If you have a Mac with Apple silicon,
+              help us prepare a macOS release of the Unreal client.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>
+              </svg>
+              Share a photo or memory
+            </dt>
+            <dd>
+              A family photo or a correction from someone who knew the street can tell us what a sign said
+              or where a shop entrance stood.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6 18 11M3 21l5-1L21 7l-5-5L3 15l-1 6h1ZM3 15l5 5"/></svg>
+              Refine one detail
+            </dt>
+            <dd>
+              Even one refinement helps. If you have a little of your ChatGPT or Claude allowance left before it resets,
+              you can <a class="link" href="/progress/how-to-help.html">run a task</a> with Codex or Claude Code.
+            </dd>
+          </div>
+        </dl>
         <div class="help-plates">
           <div class="tip">
-            <a class="plate h-full items-center text-center" style="--paint:#b3261e" href="/progress/contributions.html#helper" aria-describedby="tip-tokens"><span lang="zh-Hant">&#20998;&#20139;&#31639;&#21147;</span><b>Share tokens</b></a>
-            <p id="tip-tokens" role="tooltip">
-              Choose how many of your extra Claude Code or Codex tokens to share.
-              The helper runs on your computer and sends back the result. You control it from Your contributions.
-            </p>
+            <a class="plate h-full items-center text-center" style="--paint:#845633;--at:310px"
+              href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener" aria-describedby="tip-source">
+              <span lang="zh-Hant">&#38283;&#28304;&#36002;&#29563;</span><b>Contribute on GitHub</b>
+            </a>
+            <p id="tip-source" role="tooltip">Browse the repository, open an issue or submit a pull request on GitHub.</p>
           </div>
           <div class="tip">
             <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#3a2a1c;--at:140px" data-opens="report" aria-haspopup="dialog" aria-describedby="tip-report"><span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Report a mistake</b></button>
@@ -102,17 +141,20 @@
             <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#1f3f73;--at:220px" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album"><span lang="zh-Hant">&#19978;&#20659;&#29031;&#29255;</span><b>Upload photos</b></button>
             <p id="tip-album" role="tooltip">Historical photos guide the reconstruction of the Walled City's architecture and daily life. Even blurry photos and photos of people in the compound can show clothing, shops and goods from the time. Please upload real photos only. AI-generated images can introduce fictional details. Uploads stay private unless you choose to share them.</p>
           </div>
+          <div class="tip">
+            <a class="plate h-full items-center text-center" style="--paint:#b3261e"
+              href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
+              <span lang="zh-Hant">&#20998;&#20139;&#31639;&#21147;</span><b>Share tokens</b>
+            </a>
+            <p id="tip-tokens" role="tooltip">
+              Choose Interactive mode to pick a single task. The helper runs on your computer using Codex or Claude Code.
+              Usage varies by task and model. You can set a weekly limit and pause at any time.
+            </p>
+          </div>
           <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
             <!-- Greyed out until the owner has set a way to pay. -->
             <button type="button" id="plate-give" class="plate h-full w-full items-center text-center" style="--paint:#1d5a43;--at:175px" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled><span lang="zh-Hant">&#25424;&#27454;&#25903;&#25345;</span><b>Keep the servers running</b></button>
             <p id="tip-give" role="tooltip">Buy me a coffee or help keep the servers running.</p>
-          </div>
-          <div class="tip">
-            <a class="plate h-full items-center text-center" style="--paint:#845633;--at:310px"
-              href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener" aria-describedby="tip-source">
-              <span lang="zh-Hant">&#38283;&#28304;&#36002;&#29563;</span><b>Contribute on GitHub</b>
-            </a>
-            <p id="tip-source" role="tooltip">Help improve the open-source project. Browse the code, report an issue or submit a pull request on GitHub.</p>
           </div>
         </div>
         </section>
