@@ -241,7 +241,19 @@ function stairWindow(o: T.Group) {
   // The wall turns a corner at the left, and the conduit rakes down to it from under the stair above.
   plate(o, .17, 2.245, -.485, 1.128, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
   rod(o, [-.4, .15, .012], [-.4, 2.25, .012], .006, '#8d8a7c')
-  rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
+  wire(o, [[-.43, 2.24, .07], [-.31, 2.115, .065], [-.21, 2.01, .061], [-.18, 1.978, .048], [-.168, 1.967, .018]], .019, '#c3c1b4')
+  // Neither the raking conduit, the drain pipe nor the sill cable stops in the air. The conduit bends into the
+  // wall through a lump of mortar, the pipe's head has a socket, and the cable turns in under a plug.
+  const plug = (x: number, y: number, z: number, size: number, seed: number) => {
+    const lump = rubble(size, seed, stoneFinish('#8d877a', .7))
+    lump.scale.z = .45
+    lump.position.set(x, y, z)
+    o.add(lump)
+  }
+  plug(-.165, 1.966, .018, .024, 3)
+  rod(o, [-.4125, 2.1632, .062], [-.394, 2.139, .0635], .0205, '#8f8d80')
+  wire(o, [[.622, .5812, .05], [.652, .577, .044], [.664, .574, .02], [.667, .573, .006]], .0068, '#3f3d34')
+  plug(.667, .573, .005, .015, 5)
   // Saddle clips pin the conduit, each with two screw heads.
   for (const y of [.32, .74, 1.86, 2.14]) {
     box(o, [-.4, y, .016], [.05, .018, .012], '#6b6658')
