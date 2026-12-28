@@ -39,7 +39,7 @@ const names = [['\u767c\u8a18\u6c34\u5589', '\u4f55\u8a18\u901a\u6e20', '\u6c38\
   ['\u9673\u5e2b\u5085\u91ab\u9928', '\u9ec3\u5e2b\u5085\u91ab\u9928', '\u4ec1\u548c\u5802'], ['\u5229\u8a18\u6536\u8cb7', '\u74b0\u5229\u884c', '\u91d1\u5c71\u627e\u63db'], ['\u7f8e\u83ef\u8eca\u8863', '\u4e0a\u6d77\u670d\u88dd', '\u8069\u8a18\u5236\u8863'],
   ['\u548c\u8a18\u642c\u904b', '\u82e6\u529b\u9928', '\u6c5f\u8a18\u9001\u6c34'], ['\u5553\u660e\u88dc\u7fd2\u793e', '\u5fb7\u6210\u591c\u6821', '\u58a8\u9999\u66f8\u9662'], ['\u660c\u8a18\u6c34\u96fb', '\u5149\u660e\u96fb\u5668', '\u96ea\u5c71\u51b7\u6c23'],
   ['\u798f\u5b89\u4ecb\u7d39\u6240', '\u5927\u751f\u81a0\u82b1\u5ee0', '\u65b0\u6a02\u8336\u9910\u5ef3'], ['\u5eb7\u6a02\u7259\u79d1', '\u4ff1\u6a02\u7259\u79d1', '\u5b89\u5fc3\u7259\u79d1']]
-const pictures: Record<number, Picture[]> = { 0: ['drain', 'drain', 'tap'], 3: ['television', 'steelyard', 'watch'], 4: ['scissors', 'scissors', 'scissors'], 5: ['truck', 'porter', 'drum'] }
+const pictures: Record<number, Picture[]> = { 0: ['drain', 'drain', 'leak'], 3: ['television', 'steelyard', 'watch'], 4: ['scissors', 'scissors', 'scissors'], 5: ['truck', 'porter', 'drum'] }
 
 // The detail line set as two lines: split at its space, with a stock phrase under it when it has none.
 function services(line: string): [string, string] {
@@ -62,11 +62,13 @@ function bill(sheet: number) {
     worn.name = translation
     return tag(worn, 'poster-bill-tailor')
   }
-  const map = canvasMap(384, 540, c => {
-    c.scale(1.5, 1.5)
+  const drains = ids[trade] === 'drains'
+  const scale = drains ? 2 : 1.5
+  const map = canvasMap(256 * scale, 360 * scale, c => {
+    c.scale(scale, scale)
     // Ragged edges, sometimes with a corner or the lower half ripped away.
-    // A buyer's sheet is kept whole to its foot, where the telephone number is.
-    const torn = r() < .3 ? 250 + r() * 60 : 350, low = ids[trade] === 'buyer' ? 350 : torn
+    // Keep the buyer and drain numbers on the paper.
+    const torn = r() < .3 ? 250 + r() * 60 : 350, low = drains || ids[trade] === 'buyer' ? 350 : torn
     c.beginPath()
     c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 40 : 0))
     for (let x = 16; x < 250; x += 8) c.lineTo(x, 4 + r() * 4)
@@ -93,7 +95,8 @@ function bill(sheet: number) {
     c.restore()
     c.textAlign = 'center'
     // Years of damp: faded ink, grime, runs, fly spots, creases, mould and missing patches.
-    c.fillStyle = 'rgba(160,145,112,' + (.2 + r() * .25) + ')'
+    const fade = .2 + r() * .25
+    c.fillStyle = 'rgba(160,145,112,' + (drains ? fade * .32 : fade) + ')'
     c.fillRect(0, 0, 256, 360)
     // A damp mark has a wandering edge, where the water stopped and left its dirt as a thin tide line.
     function blotch(x: number, y: number, size: number, tone: string, strength: number) {
@@ -114,7 +117,12 @@ function bill(sheet: number) {
       c.lineWidth = .8
       c.stroke()
     }
-    for (let i = 0; i < 9; i++) blotch(r() * 256, r() * 360, 10 + r() * 40, r() < .7 ? '112,80,36' : '54,52,32', .18 + r() * .24)
+    // Moisture wicks in from the torn sides. Keep the small service type legible.
+    for (let i = 0; i < 9; i++) {
+      const x = r() * 256
+      const edge = x < 128 ? x * .25 : 256 - (256 - x) * .25
+      blotch(drains ? edge : x, r() * 360, 10 + r() * 40, r() < .7 ? '112,80,36' : '54,52,32', .18 + r() * .24)
+    }
     for (let i = 0; i < 9; i++) {
       const x = r() * 256, top = r() * 160, long = 60 + r() * 220
       const run = c.createLinearGradient(0, top, 0, top + long)
@@ -137,11 +145,24 @@ function bill(sheet: number) {
       c.quadraticCurveTo(x + r() * 40 - 20, y + r() * 24 - 12, x + r() * 70 - 35, y + r() * 30 - 15)
       c.stroke()
     }
-    const stain = c.createLinearGradient(0, 360, 0, 90)
+    const stain = c.createLinearGradient(0, 360, 0, drains ? 272 : 90)
+    if (drains) stain.addColorStop(.32, 'rgba(34,26,14,.14)')
     stain.addColorStop(0, 'rgba(34,26,14,.55)')
     stain.addColorStop(1, 'rgba(34,26,14,0)')
     c.fillStyle = stain
     c.fillRect(0, 0, 256, 360)
+    if (drains) {
+      // Fine paper fibres catch the light along the torn foot.
+      c.strokeStyle = 'rgba(245,228,190,.4)'
+      c.lineWidth = .55
+      for (let i = 0; i < 320; i++) {
+        const x = r() * 256, y = low - r() * 7
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(x + r() * 3 - 1.5, y - r() * 5)
+        c.stroke()
+      }
+    }
     // Holes and picked edges show the wall through.
     c.globalCompositeOperation = 'destination-out'
     c.fillStyle = '#000'

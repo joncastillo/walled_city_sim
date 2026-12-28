@@ -1,7 +1,9 @@
+import { drainCut } from './drain-cut'
+
 // The printed face of a cheap letterpress handbill: firm, headline, a cut picture, services and a telephone
 // number. All firms and numbers are invented. Drawn on a 512 x 720 field and scaled to the sheet.
 
-export type Picture = 'truck' | 'porter' | 'drum' | 'drain' | 'tap' | 'scissors' | 'television' | 'steelyard' | 'watch'
+export type Picture = 'truck' | 'porter' | 'drum' | 'drain' | 'leak' | 'tap' | 'scissors' | 'television' | 'steelyard' | 'watch'
 
 export interface Handbill {
   firm: string
@@ -73,22 +75,8 @@ function cut(c: CanvasRenderingContext2D, picture: Picture, ink: string, paper: 
       fill(ink, [x, y - r * 2], [x + r * .9, y - r * .4], [x - r * .9, y - r * .4])
       disc(x, y, r)
     }
-  } else if (picture === 'drain') {
-    // A rubber plunger beside a drain rod drawn out of its coil.
-    line(13, [-88, -74], [-88, 14])
-    disc(-88, -74, 10)
-    c.fillStyle = ink
-    c.beginPath()
-    c.ellipse(-88, 52, 54, 46, 0, Math.PI, Math.PI * 2)
-    c.fill()
-    fill(ink, [-146, 50], [-30, 50], [-34, 66], [-142, 66])
-    fill(ink, [-102, 8], [-74, 8], [-70, 24], [-106, 24])
-    c.strokeStyle = ink
-    c.lineWidth = 6
-    for (const r of [52, 40, 28]) { c.beginPath(); c.arc(68, -6, r, 0, Math.PI * 2); c.stroke() }
-    line(6, [68, 46], [8, 60], [-8, 44], [8, 34], [20, 48], [6, 60])
-    line(14, [112, -34], [140, -56])
-    line(8, [140, -56], [132, -74])
+  } else if (picture === 'drain' || picture === 'leak') {
+    drainCut(c, ink, paper, picture)
   } else if (picture === 'television') {
     // A wooden-cased set on splayed legs with its rabbit-ear aerial: the dealer's stock in trade.
     fill(ink, [-124, -44], [124, -44], [124, 56], [-124, 56])
@@ -200,8 +188,14 @@ export function handbill(c: CanvasRenderingContext2D, bill: Handbill) {
       text(ch, 182 - k * 62, 180 + i * 47, 42, hei)))
     if (picture) {
       c.save()
-      c.translate(256, 562)
-      c.scale(.74, .74)
+      if (picture === 'drain') {
+        // Below the short service columns, clear of the large type and phone rule.
+        c.translate(154, 474)
+        c.scale(.66, .66)
+      } else {
+        c.translate(256, 562)
+        c.scale(.74, .74)
+      }
       cut(c, picture, ink, paper)
       c.restore()
     }
@@ -211,7 +205,12 @@ export function handbill(c: CanvasRenderingContext2D, bill: Handbill) {
     text(second, 362, high, 172, layout === 2 ? hei : kai)
     if (picture) {
       c.save()
-      c.translate(256, layout === 2 ? 204 : 378)
+      if (picture === 'leak') {
+        c.translate(244, 189)
+        c.scale(.78, .78)
+      } else {
+        c.translate(256, layout === 2 ? 204 : 378)
+      }
       cut(c, picture, ink, paper)
       c.restore()
     } else {
