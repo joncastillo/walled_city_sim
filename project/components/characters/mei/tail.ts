@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { sway, worn, type Capsule, type Weather, type Worn } from '../../../../engine/worn'
 import type { Bones } from '../people/skeleton'
-import type { Locks } from './locks'
+import type { Locks } from '../people/hair-locks'
 
 // The tied mass and the fine outer locks share the elastic and a single draw.
 // The outer ends lag the tie further on turns and settle at a different rate.

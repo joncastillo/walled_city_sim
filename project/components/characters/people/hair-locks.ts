@@ -3,11 +3,13 @@ import { random } from '../../../../engine/objects'
 
 // Longitudinal fibres run along V on both the scalp and the tail. Keep the
 // colour variation in the texture so mipmaps filter it at walking distance.
-export function hairMaterial() {
+function fibres(tips: boolean) {
   const width = 768, height = 256, rand = random(702019)
   const pixels = new Uint8Array(width * height * 4)
   const fibre = Array.from({ length: width }, () => rand() ** 2)
   const root = fibre.map(() => rand() ** 1.25 * 6.6)
+  // Stagger neighbouring tips so the fringe breaks up at strand width.
+  const lengths = fibre.map((_, i) => height - 2 - 34 * rand() ** 1.7 - 5 * (1 + Math.cos(i * .6)))
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const t = y / height * Math.PI * 2
@@ -15,8 +17,9 @@ export function hairMaterial() {
       const i = (Math.floor(u) + width) % width
       const v = T.MathUtils.lerp(fibre[i], fibre[(i + 1) % width], u - Math.floor(u))
       const tone = 8 + 36 * v + 3.8 * Math.cos(u * .11 + t) + 2.8 * Math.sin(u * .245 + t)
-      const density = T.MathUtils.smoothstep(y, root[i] - 2, root[i] + 2)
-      const skin = 1 - T.MathUtils.smoothstep(y - root[i], 0, 6)
+      const density = tips ? 1 - T.MathUtils.smoothstep(y, lengths[i] - 5, lengths[i] + 4)
+        : T.MathUtils.smoothstep(y, root[i] - 2, root[i] + 2)
+      const skin = tips ? 0 : 1 - T.MathUtils.smoothstep(y - root[i], 0, 6)
       pixels.set([tone + 99 * skin, tone * .91 + 68 * skin, tone * .87 + 51 * skin, density * 255], (y * width + x) * 4)
     }
   }
@@ -28,6 +31,13 @@ export function hairMaterial() {
   map.generateMipmaps = true
   map.anisotropy = 4
   map.needsUpdate = true
+  return map
+}
+
+// The cuts share two maps, one with visible roots and one with tapered ends.
+let roots: T.DataTexture | undefined, ends: T.DataTexture | undefined
+export function hairMaterial(tips = false) {
+  const map = tips ? (ends ??= fibres(true)) : (roots ??= fibres(false))
   return new T.MeshPhysicalMaterial({
     map, vertexColors: true, roughness: .49, specularIntensity: .245, anisotropy: .56,
     alphaTest: .35, alphaToCoverage: true,

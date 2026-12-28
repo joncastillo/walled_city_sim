@@ -1,11 +1,12 @@
 import * as T from 'three'
 import type { PortraitFit } from './fit-surface'
+import { shortHair, type Cut } from './short-hair'
 import { smileTargets } from './smile'
 
 // Dimensions in the standing cast, before the room's pose and scale.
 // The three boys share one rig. The girls use Mei's.
 type Child = {
-  crop?: [number, number]
+  cut?: Cut
   swept?: boolean
   height: number
   headWidth: number
@@ -31,17 +32,17 @@ const profiles: Record<string, Child> = {
   },
   'family-home-reader': {
     portrait: { grain: .161, closure: 1.19, iris: [1.073, 1.082, .933] }, height: 1.15, headWidth: 1.03, waist: .12,
-    crop: [.004, -.005],
+    cut: 'part',
     tone: [1.105, 1.14, 1.13], mole: [.599, .368],
   },
   'clinic-child-patient': {
     portrait: { grain: .15, closure: 1.165, iris: [1.073, 1.128, .933] }, height: 1.15, headWidth: 1.045, waist: -.055,
-    crop: [.004, .003],
+    cut: 'fringe',
     tone: [1.14, 1.165, 1.2], freckles: true,
   },
   'street-front-b5': {
     portrait: { grain: .18, closure: 1.138, iris: [1.048, 1.11, .933] }, height: 1.15, headWidth: 1.012, waist: 0,
-    crop: [-.004, .001],
+    cut: 'crop',
     tone: [.97, .96, .925],
   },
   'wrapping-girl': {
@@ -62,34 +63,27 @@ export function childProfile(id: string) {
 
 const smooth = T.MathUtils.smoothstep
 
-// Shape the crown and its fine strands together above the hairline.
-function crown(x: number, y: number, crop: [number, number]) {
-  const top = smooth(y, 1.108, 1.15)
-  return top * (crop[0] + crop[1] * Math.sin(x * 29))
-}
-
 // Shape the shirt and waistband together in the rest pose. Keeping the
 // skeleton at its original size preserves reach, foot placement and grip.
 export function childBuild(head: T.Mesh, profile: Child) {
   if (head instanceof T.SkinnedMesh && head.name === 'boyHead') {
     const skull = head.skeleton.bones.find((bone: T.Bone) => bone.name === 'head')
-    if (skull) skull.scale.x *= profile.headWidth
+    if (skull) {
+      skull.scale.x *= profile.headWidth
+      if (profile.cut) shortHair(head, skull, profile.cut)
+    }
     smileTargets(head)
   }
   const tone = new T.Color(...profile.tone)
   for (const mesh of head.parent!.children) {
-    if (mesh instanceof T.Mesh && ((profile.swept && mesh.name === 'meiFringe') ||
-        (profile.crop && mesh.name === 'boyStrands'))) {
+    if (mesh instanceof T.Mesh && profile.swept && mesh.name === 'meiFringe') {
       mesh.geometry = mesh.geometry.clone()
       const p = mesh.geometry.attributes.position
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i)
-        if (profile.crop) p.setY(i, y + crown(x, y, profile.crop))
-        else {
-          const tip = 1 - smooth(y, 1.229, 1.275)
-          p.setX(i, x + .009 * tip)
-          p.setY(i, y + .016 * tip * smooth(x, -.038, .037))
-        }
+        const tip = 1 - smooth(y, 1.229, 1.275)
+        p.setX(i, x + .009 * tip)
+        p.setY(i, y + .016 * tip * smooth(x, -.038, .037))
       }
     }
     if (!(mesh instanceof T.SkinnedMesh)) continue
@@ -137,7 +131,6 @@ export function childFace(points: Float32Array, rest: T.BufferAttribute | T.Inte
       * (1 - smooth(Math.abs(y + .049), .005, .024))
     points[i] += Math.sign(x) * (profile.cheeks * cheek + (profile.jaw ?? 0) * jaw)
     points[i + 1] += profile.chin * front * smooth(y, -.125, -.078) * (1 - smooth(y, -.044, -.008))
-    if (profile.crop) points[i + 1] += crown(x, points[i + 1], profile.crop)
     points[i + 2] += profile.nose * nose * front - profile.cheeks * .55 * cheek
   }
 }

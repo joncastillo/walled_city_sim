@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
-import type { Locks } from './locks'
+import type { Locks } from '../people/hair-locks'
 
 // Cross the part, brow, temple, ear and nape in that order. Each row follows
 // the sweep from the root around the head to the elastic. Bind millimetres.

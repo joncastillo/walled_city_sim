@@ -3,7 +3,7 @@ import { random } from '../../../../engine/objects'
 import type { Bones } from '../people/skeleton'
 import { hangingHair } from './tail'
 import { crown } from './crown'
-import { hairMaterial, locks, type Locks } from './locks'
+import { hairMaterial, locks, type Locks } from '../people/hair-locks'
 
 function temples(batch: Locks) {
   const rand = random(389)
