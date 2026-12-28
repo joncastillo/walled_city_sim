@@ -36,11 +36,11 @@ const keepReport = manual && process.argv.includes('--keep-public-report')
 const reuseSeams = manual && process.argv.includes('--skip-seams')
 // Refresh the public board from the scene database on every release.
 total = 7
-run(reuseSeams ? 'npm run check:seams -- --reuse-passed' : 'npm run check:seams')
-if (!keepReport) run('npm run report')
+run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --prefix .. run check:seams')
+if (!keepReport) run('npm --prefix .. run report')
 run('python tools/daily_board.py --release')
-run('npm run build')
-run('npm run ready')
+run('npm --prefix .. run build')
+run('npm --prefix .. run ready')
 if (keepReport) run('python tools/keep_public_report.py')
 run('node tools/public-board.mjs --release')
 
