@@ -51,6 +51,26 @@ const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5, 6, 
 const fields = values => { const form = new FormData(); for (const [k, v] of Object.entries(values)) form.append(k, v); return form }
 const pr = 'https://github.com/someone/walled_city_sim/pull/7'
 
+test('the leaderboard ranks people separately from project helpers before taking the top 50', async () => {
+  const { call, env } = site()
+  for (let i = 0; i < 53; i++) {
+    await env.DB.prepare("insert into contributors(id,name,token_hash,created,trusted,blocked,nick) values(?,?,?,'2026-12-22',?,?,?)")
+      .bind('u' + i, 'User_' + i, 'hash' + i, +(i > 0 && i < 52), +(i === 52), 'Builder ' + i).run()
+    await env.DB.prepare("insert into totals(period,contributor,tokens,tasks,photos,notes) values('all',?,?,?,?,?)")
+      .bind('u' + i, 100 + i, 53 - i, 1, i).run()
+  }
+  const board = async query => (await call('GET', 'board?period=all&' + query)).data.rows
+  const all = await board('by=tokens')
+  assert.equal(all.length, 50)
+  assert.equal(all[0].shown, 'Builder 51')
+  const people = await board('audience=people&by=tokens')
+  assert.deepEqual(people.map(row => [row.shown, row.tokens]), [['Builder 0', 100]])
+  assert.equal((await board('audience=helpers&by=tasks'))[0].shown, 'Builder 1')
+  assert.equal((await board('audience=helpers&by=help'))[0].shown, 'Builder 51')
+  assert.equal((await call('GET', 'board?audience=unknown')).status, 400)
+  assert.equal((await call('GET', 'board?by=constructor')).status, 400)
+})
+
 test('periods use UTC days and ISO weeks', () => {
   assert.deepEqual(periods('2026-12-23T10:00:00Z'), ['day:2026-12-23', 'week:2026-W52', 'month:2026-12', 'year:2026', 'all'])
   assert.equal(periods('2027-01-01T00:00:00Z')[1], 'week:2026-W53')
@@ -508,9 +528,9 @@ test('helpers are offered the unfinished objects of the work board that name the
   // Another session keeps its own list under its name. It does not wipe the first.
   await call('PUT', 'work/held', { token: 'tx2-key', body: { from: 'road', keys: ['elsewhere'] } })
   assert.deepEqual(await board(items), [5, 0])
-  // Every offer names its model. An offer from before the rule, or with a wrong name, is put right by the next board.
-  const offers = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.needs + ' ' + row.model]))
-  assert.deepEqual(await offers(), { kettle: 'claude sonnet', bare: 'claude sonnet', wing: 'codex astra', zone: 'claude claude-fable-5-2', building: 'claude sonnet' })
+  // Only the two buildings and the Fable zone are assigned to a specific model.
+  const offers = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], [row.needs, row.model]]))
+  assert.deepEqual(await offers(), { kettle: ['any', ''], bare: ['any', ''], wing: ['codex', 'astra'], zone: ['claude', 'claude-fable-5-2'], building: ['claude', 'sonnet'] })
   // Every offer has a priority: the alley first, then Mei's building, then the road, then the rest.
   const ranks = async () => Object.fromEntries((await call('GET', 'tasks', { token: 'owner-key' })).data.open.map(row => [row.title.split(' ')[2], row.priority]))
   assert.deepEqual(await ranks(), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
@@ -524,18 +544,20 @@ test('helpers are offered the unfinished objects of the work board that name the
   await env.FILES.delete('work/priorities.json')
   await board(items)
   assert.deepEqual(await ranks(), { kettle: 3, bare: 0, wing: 0, zone: 0, building: 2 })
-  await env.DB.prepare("update tasks set needs='any', model='' where source='board:kettle'").run()
+  await env.DB.prepare("update tasks set needs='claude', model='sonnet', brief='This task is for Claude Sonnet only.' where source='board:kettle'").run()
   // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
   assert.deepEqual((({ withdrawn, tagged }) => [withdrawn, tagged])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data), [0, 1])
-  assert.equal((await offers()).kettle, 'claude sonnet')
+  assert.deepEqual((await offers()).kettle, ['any', ''])
   // The page lists the tasks of every model and says which one each is for. A helper set to Sonnet cannot take Fable's.
   const shown = Object.fromEntries((await call('GET', 'queue', { token })).data.open.map(row => [row.title.split(' ')[2], [row.model, row.yours]]))
-  assert.deepEqual([shown.kettle, shown.zone, shown.wing], [['Claude Sonnet', true], ['Claude Fable', false], ['Astra', true]])
+  assert.deepEqual([shown.kettle, shown.zone, shown.wing], [['', true], ['Claude Fable', false], ['Astra', true]])
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
   // The alley comes first: its object is handed out before Mei's building and before any narration. It asks nothing
   // special of the computer.
   const got = (await call('POST', 'claim', { token, body: { tools: ['claude'], hardware: { ram: 4 } } })).data
   assert.equal(got.title, 'Improve Thing kettle (Shops and alley)')
+  assert.match(got.brief, /Any helper can refine this object\./)
+  assert.doesNotMatch(got.brief, /Claude Sonnet only/)
   // Mei's building comes next: its wall is handed out before the other places. Its brief says what is on record as references.
   const wallNext = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
   assert.equal(wallNext.title, "Improve Mei's building / 4/F Landing: south wall")
@@ -561,6 +583,40 @@ test('helpers are offered the unfinished objects of the work board that name the
   const zone = (await call('POST', 'claim', { token: fifth, body: { tools: ['claude'] } })).data
   assert.equal(zone.title, 'Improve Thing zone (Fable zone)')
   assert.match(zone.brief, /This task is for Claude Fable only\.[^]*change only files under project\/world\/kowloon\/ground\/tung-tau-tsuen\/fable-zone/)
+})
+
+test('any model can refine an unreserved place, with one lease and no changes to an active claim', async () => {
+  const { call, join, env } = site()
+  env.BACKUP_KEY = 'tx2-key'
+  const items = ['Shops and alley', 'Tung Tau Tsuen Road', 'Workshop', 'Building 1', 'Kwong Wing', 'Fable zone']
+    .map((group, i) => ({ group, key: 'lamp-' + i, title: 'Lamp ' + i, status: 'Pending' }))
+  items.push({ group: 'Rooms', key: 'lane/wall/meis-building/one', title: 'Window', status: 'Processing' })
+  const board = () => call('PUT', 'work/board', { token: 'tx2-key', body: { items } })
+  assert.equal((await board()).data.offered, 7)
+  const astra = await join('Street_Astra'), fable = await join('Street_Fable'), sonnet = await join('Street_Sonnet')
+  const claim = (token, tool, model, task) => call('POST', 'claim', { token, body: { tools: [tool], models: [model], task } })
+  const fableId = 'claude-fable-5-2'
+  for (const [token, model] of [[astra, 'codex'], [fable, fableId], [sonnet, 'sonnet']]) {
+    await call('POST', 'helper', { token, body: { selected_models: [model] } })
+    const rows = (await call('GET', 'queue', { token })).data.open
+    assert.deepEqual(rows.filter(row => row.yours && !row.model).map(row => row.title).sort(),
+      items.slice(0, 3).map(item => 'Improve ' + item.title + ' (' + item.group + ')'))
+    assert.deepEqual(rows.filter(row => row.yours && row.model).map(row => row.model),
+      model === 'codex' ? ['Astra'] : model === fableId ? ['Claude Fable'] : ['Claude Sonnet', 'Claude Sonnet'])
+  }
+  const alley = (await claim(astra, 'codex', 'codex')).data
+  assert.deepEqual([alley.title, alley.needs, alley.model], ['Improve Lamp 0 (Shops and alley)', 'any', ''])
+  assert.match(alley.brief, /Never change the two reserved buildings/)
+  items[0].group = 'Building 1'
+  assert.equal((await board()).data.tagged, 0)
+  assert.equal((await claim(astra, 'codex', 'codex')).data.id, alley.id)
+  const road = (await claim(fable, 'claude', fableId, alley.id)).data
+  assert.equal(road.title, 'Improve Lamp 1 (Tung Tau Tsuen Road)')
+  const shop = (await call('GET', 'queue', { token: sonnet })).data.open.find(row => row.title.includes('Workshop'))
+  assert.equal((await claim(sonnet, 'claude', 'sonnet', shop.id)).data.id, shop.id)
+  await call('POST', 'release', { token: astra, body: { task: alley.id } })
+  assert.equal((await board()).data.tagged, 1)
+  assert.equal((await claim(astra, 'codex', 'codex', alley.id)).data.model, 'astra')
 })
 
 test('an object is offered again after each try, until the board says it is finished', async () => {

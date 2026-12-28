@@ -231,7 +231,7 @@ The project's own agents also work on reports, as the [feedback stage](../../age
 The work board is the project's own queue: every object its agents make. Helpers pull from it. Each time `board.py` sends the board, the service offers the objects a helper can do as **rendering** tasks, which are handed out before every other kind. An object is offered when all of these hold:
 
 - It is not finished. When its note names the code that draws it ("Drawn by ..."), the task says so and it is offered first. When not, the task tells the helper to search the scene code for its name or scene tag.
-- It is in any place of the board except people's faces, which another session makes from photographs (owner, 2026-12-25: all objects, with walls, ceilings and buildings). Each task names its model: the Fable zone is for Claude Fable, Kwong Wing (Building 2) for Astra, everything else for Claude Sonnet. A helper is handed only tasks of its model.
+- It is in any place of the board except people's faces, which another session makes from photographs (owner, 2026-12-25: all objects, with walls, ceilings and buildings). Mei's building (Building 1) is for Claude Sonnet, Kwong Wing (Building 2) for Astra and the Fable zone on Tung Tau Tsuen Road for Claude Fable. Any enabled model can refine all other eligible objects, including the alley and the rest of the road. The first eligible helper claims the object. The next board refresh updates waiting offers and their instructions without reassigning work in progress.
 - Nobody is on it: it had no new picture for an hour, its last task is settled, its note does not say it is being worked on, given to a rented machine or paused, and no project agent holds it.
 
 The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. There is no limit on how many offers wait.
@@ -293,7 +293,7 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Say that it finished | the same command with `--done` |
 | Block or unblock a person | `python tools/contribute/owner.py block "Name"` |
 
-**Rented machines.** `GET /api/contribute/fleet` is public and returns the list that `PUT /api/contribute/fleet` (owner key) last stored: each rented machine, its graphics cards, the Claude sessions on it and its latest notes. `tools/rented-agents/dashboard.py` sends it once a minute and [progress/gpus.html](../progress/gpus.html) shows it.
+**Rented machines.** `GET /api/contribute/fleet` is public and returns the list that `PUT /api/contribute/fleet` (owner key) last stored: each rented machine, its graphics cards, the Claude sessions on it and its latest notes. `tools/rented-agents/dashboard.py` sends it once a minute and updates the local dashboard.
 
 **Who is working on what.** `GET /api/contribute/working` is public. Cloudflare keeps one shared answer for a minute, so the database is read about once a minute however many open games ask. Each ask still counts as one Worker request. It returns the number of agents at work and up to twenty reports from the last day. Each report has the source, what it is doing, whether that is done, and the time. Reports come from three places: the `working` command above, tasks a contributor's script holds, and tasks it sent. A contributor's report carries their nickname, their picture as `pic`, and the step their computer is on. The game shows them as speech bubbles in the upper left corner and the contributor page lists them, with the name and robot portrait for each rental, such as "(vast-astra-kr) Elephangaroo". A count lapses five minutes after its last report. Use one source name per worker when you want each to say what it does.
 
@@ -317,11 +317,11 @@ When it shows `"anonymize": 1`:
 
 ## Boards, medals, coins and chat
 
-The leaderboards and the coin shop have no page for now. The records are still kept, and the service still answers
-`GET board`, `POST buy` and `POST wear`. Their page parts left with the old "Ways to help" page on 2026-12-25:
-`git show 8702b861c:progress/contribute.html` and `contribute.js` hold them.
+The [contributor leaderboard](https://kowloon.joncastillo.dev/#leaderboard) ranks people and project
+helpers separately. Select a display name to open its public card. Each accepted contribution counts
+toward the totals. A private photo and its description stay private.
 
-- **Boards.** Tokens, money, and photos with reports. Each can show today, this week, this month, this year or all time. Weeks are ISO weeks in UTC.
+- **Boards.** The page ranks tokens shared, tasks completed, or photos and reports. Choose today, this week, this month, this year or all time. Weeks are ISO weeks in UTC. `GET board` accepts `audience=people` or `audience=helpers` before taking the top 50. Omitting it keeps the combined results.
 - **Medals.** Gold, silver and bronze go to the top three of each board.
 - **Badges.** Lifetime giving earns Bronze, Silver, Gold, then Jade: at 1, 10, 100 and 1,000 million tokens, or at 10, 50, 250 and 1,000 US dollars.
 - **Coins.** Accepted help earns coins at the rates in the first table. The rates and prices are in [shop.js](../tools/contribute/shop.js).

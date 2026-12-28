@@ -80,7 +80,7 @@ function helperSettings(helper) {
   $('helper-settings').replaceChildren(
     models,
     limits,
-    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Donate all for this week']), helper.reserve, reserve => set({ reserve })),
+    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Share all for this week']), helper.reserve, reserve => set({ reserve })),
     beyondWeekly(helper, set),
     make('p', 'mt-0 max-w-none text-sm', 'The helper rests when your AI has less than that share of its own allowance left. Changes apply from the next task.'))
 }

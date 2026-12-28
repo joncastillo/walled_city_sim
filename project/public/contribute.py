@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lend spare Claude Code or Codex usage to the Kowloon Walled City project.
+"""Share spare Claude Code or Codex tokens with the Kowloon Walled City project.
 
     python contribute.py              set up on first use, then do one task
     python contribute.py start        be a helper that your contributions page steers: no questions, it takes tasks by
@@ -9,7 +9,7 @@
     python contribute.py --tasks 3    do up to three tasks
     python contribute.py check        test that everything needed is installed and signed in
     python contribute.py choose       choose again which AI works, your weekly budget and how work is sent
-    python contribute.py status       show your budget and what you gave this week
+    python contribute.py status       show your budget and what you shared this week
     python contribute.py page         open your contributions page
 
 The script is a worker. It takes one task from the project's queue, lets your own Claude Code or Codex
@@ -284,7 +284,7 @@ def tick(found, chosen):
 
 def ask_budget():
     """No limit, a number of tokens, or a number of US dollars at list prices, each week."""
-    print('\nHow much may the project use each week?\n  1  No limit\n  2  A number of tokens\n  3  A number of US dollars, counted at list prices')
+    print('\nHow much would you like to share each week?\n  1  No limit\n  2  A number of tokens\n  3  A number of US dollars, counted at list prices')
     while True:
         kind = input('Choose 1, 2 or 3 [2]: ').strip() or '2'
         if kind == '1':
@@ -1469,7 +1469,7 @@ def run(args):
         quietly('bye', me)
         print('Helper stopped from your contributions page.')
     if count:
-        print('\nSee what you gave: python contribute.py page')
+        print('\nSee what you shared: python contribute.py page')
 
 
 def check(args):
@@ -1526,8 +1526,8 @@ if __name__ == '__main__':
     parser.add_argument('command', nargs='?', default='run', choices=['run', 'start', 'work', 'check', 'choose', 'status', 'page'])
     parser.add_argument('--key', help='the key that links this computer to your account, from Connect this computer on your contributions page; needed on first use')
     parser.add_argument('--tool', action='append', choices=list(TOOLS), help='which AI may work; give it twice for both')
-    parser.add_argument('--weekly-tokens', type=int, help='most tokens to give each week')
-    parser.add_argument('--weekly-usd', type=float, help='most US dollars to give each week, counted at list prices')
+    parser.add_argument('--weekly-tokens', type=int, help='most tokens to share each week')
+    parser.add_argument('--weekly-usd', type=float, help='most US dollars to share each week, counted at list prices')
     parser.add_argument('--no-limit', action='store_true', help='no weekly budget')
     parser.add_argument('--send', choices=['direct'], help='Work is always sent as a patch to the project server. Contributors do not push code.')
     parser.add_argument('--tasks', type=int, default=1, help='how many tasks to do in this run')

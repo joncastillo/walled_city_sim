@@ -362,9 +362,10 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    tries in a row bring no gain in its check score (3, or 3 to 10 in `.local/fable-fleet/refine-settings.json`);
    then the best try is kept. The worker of a try first scores what the try before it left, changing nothing, and
    writes `checked NN` at the end of its status line, so nobody passes its own work. Refining what exists comes
-   before new builds in the queue. Every batch names its model (the Fable zone is Claude Fable's, Building 2 is
-   Astra's, the rest is Claude Sonnet's) and has a priority: Mei's building 2, the alley and the road 1, the rest
-   0. The feeder hands out the highest first.
+   before new builds in the queue. Only the Fable zone (Claude Fable), Building 1 (Claude Sonnet) and
+   Building 2 (Astra) are reserved. Any enabled helper can refine other objects. The direct Claude feeder
+   uses Sonnet for shared batches. Helpers on the contributor service can use Codex too. The feeder
+   hands out the highest priority first.
    **Finished tasks go to the TX2 by themselves.** Each machine runs `send-patches.sh`: within a minute of every
    commit it sends a Git bundle of its unmerged commits to the scene service (`PUT /worker-patches/ID/NAME`, with
    a key that can add patch files and nothing else), and every five minutes its uncommitted edits. `pull.py`
@@ -410,10 +411,9 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    try builds on the one before. While patches wait the loop starts the next round at once. After each push
    `record_tries.py` writes every try and each object's standing into the
    [scene database](scene-database.md#tries-and-finished-objects).
-9. **Show the machines online.** Keep `python tools/rented-agents/dashboard.py` running. It sends the list
-   of machines, their cards, sessions and latest notes to the public page
-   [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
-   The page lists the waiting batches of `queue.json` under the machines.
+9. **Check the rented machines.** Open the [local fleet page](merge-patches.md#rented-fleet-page).
+   To refresh the local dashboard and the public fleet API once a minute, run
+   `python tools/rented-agents/dashboard.py`. It sends no addresses or keys.
 10. **List photos tile by tile.** To saturate a photo, queue inventory batches (keys `inventory/NAME/part-N`,
     made as in `.local/fable-fleet`): the task cuts the photo into enlarged overlapping tiles, lists everything in
     each tile with a box, draws the boxes and adds what has none. The worker builds nothing in that task. A dense

@@ -53,7 +53,8 @@ def renew(machine):
 
 
 def give(machine, batch):
-    mid, model = str(machine['id']), batch['model']
+    # This direct feeder runs Claude. Shared tasks in the contributor service also run on Codex.
+    mid, model = str(machine['id']), 'sonnet' if batch['model'] == 'any' else batch['model']
     # A batch may name its own brief, and files the machine needs first (the motion model, 760 MB, sent once a machine).
     for local, remote in batch.get('files', []):
         print(time.strftime('%H:%M:%S'), mid, remote, send(machine, str(ROOT / local) if not pathlib.Path(local).is_absolute() else local, remote), flush=True)
@@ -137,7 +138,7 @@ while True:
             if repair(machine):
                 continue
             # The batch with the highest priority goes first (refine_queue.py sets it: Mei's building, then alley and road).
-            batch = max((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), key=lambda b: b.get('priority', 0), default=None)
+            batch = max((b for b in queue if b.get('anywhere') or b['model'] in (('fable',) if fresh else ('sonnet', 'any'))), key=lambda b: b.get('priority', 0), default=None)
             if not batch:
                 # Nothing fits. Have it merge main once, so that its work can be merged here and it can take Fable work.
                 subprocess.run([sys.executable, str(TOOLS / 'fleet.py'), 'keep', str(machine['id'])], cwd=ROOT, capture_output=True, timeout=120)

@@ -74,18 +74,18 @@
         <section class="site-card mt-4 p-4 sm:p-6" aria-labelledby="contribute-title">
         <h2 id="contribute-title" class="m-0 font-display text-2xl">Help recreate Kowloon Walled City as it stood in 1989</h2>
         <!-- The ways to help. Each plate explains itself in a note that shows while the pointer is over it or it has
-             keyboard focus. Tokens are given from Your contributions. A report and a photo open a popup here. -->
+             keyboard focus. Tokens are shared from Your contributions. A report and a photo open a popup here. -->
         <p class="mx-auto mt-3 text-sm">
-          Take a walk first. A correction or a historical photo can help make the city more accurate.
-          If you'd like to lend spare AI tokens, <a class="link underline" href="/progress/how-to-help.html">see how it works</a>
-          before deciding. You can pick one task, set a weekly limit, and pause or stop the helper yourself.
+          Have extra AI tokens, some about to expire, or just want to help build the city?
+          <a class="link underline" href="/progress/how-to-help.html">See how to share tokens</a> with Claude Code or Codex.
+          Pick a task, set a weekly limit and pause whenever you like. A correction or a historical photo helps too.
         </p>
         <p class="mx-auto text-sm">Only parts of Kwong Wing are rendered so far. Many doors remain closed while draft objects inside are prepared for rendering.</p>
         <div id="help" class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div class="tip">
-            <a class="plate h-full items-center text-center" style="--paint:#b3261e" href="/progress/contributions.html#helper" aria-describedby="tip-tokens"><span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Contribute AI tokens</b></a>
+            <a class="plate h-full items-center text-center" style="--paint:#b3261e" href="/progress/contributions.html#helper" aria-describedby="tip-tokens"><span lang="zh-Hant">&#20998;&#20139;&#31639;&#21147;</span><b>Share tokens</b></a>
             <p id="tip-tokens" role="tooltip">
-              If you have spare Claude Code or Codex tokens, you can lend some toward a task you choose.
+              Choose how many of your extra Claude Code or Codex tokens to share.
               The helper runs on your computer and sends back the result. You control it from Your contributions.
             </p>
           </div>
@@ -105,6 +105,39 @@
         </div>
         </section>
 
+        <section id="leaderboard" class="site-card mt-4 scroll-mt-24 p-4 text-left sm:p-6" aria-labelledby="leaders-title">
+          <h2 id="leaders-title" class="flex items-center gap-3 font-display text-2xl">
+            <svg width="26" height="26" class="shrink-0 text-[#e1bb7b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v6m-4 1h8"/>
+            </svg>
+            Contributor leaderboard
+          </h2>
+          <p class="mt-2 max-w-none text-sm">Every accepted contribution, from a single correction to a whole room, is credited to your public display name. Private photos stay private.</p>
+          <div class="leader-filters">
+            <div class="leader-groups" role="group" aria-label="Show rankings for">
+              <button type="button" data-audience="people" aria-pressed="true">People</button>
+              <button type="button" data-audience="helpers" aria-pressed="false">Project helpers</button>
+            </div>
+            <select id="leader-by" aria-label="Rank by">
+              <option value="tokens">Tokens shared</option>
+              <option value="tasks">Tasks completed</option>
+              <option value="help">Photos and reports</option>
+            </select>
+            <select id="leader-period" aria-label="Ranking period">
+              <option value="all">All time</option>
+              <option value="year">This year</option>
+              <option value="month">This month</option>
+              <option value="week">This week</option>
+              <option value="day">Today</option>
+            </select>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span id="leader-status" role="status"></span>
+            <button class="link underline" type="button" id="leader-retry" hidden>Try again</button>
+          </div>
+          <ol id="leader-rows" role="list" aria-label="Ranked contributors"></ol>
+          <button type="button" id="leader-more" class="ghost mt-3 w-full" hidden>Show more</button>
+        </section>
         <div class="credits">
         <span>Made possible by</span>
         <a href="https://www.nvidia.com/" title="NVIDIA" aria-label="NVIDIA" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z" fill="#74B71B" fill-rule="nonzero"></path></svg></a>
@@ -209,6 +242,7 @@
       <div id="give-ways" class="mt-3 text-muted"></div>
     </dialog>
     <script type="module" src="./home.js"></script>
+    <script type="module" src="./leaderboard.js"></script>
     <script type="module" src="./side-panel.js"></script>
   </body>
 </html>

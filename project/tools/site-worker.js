@@ -1,5 +1,4 @@
 import { websiteContributor } from './contribute/api.js'
-import { adminPage } from './site-admin.js'
 
 async function videoResponse(request, response, assets) {
   if (response.status !== 200 || !response.body) return response
@@ -80,10 +79,8 @@ async function unrealScene(request, env, path) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
-    if (url.pathname === '/admin' || url.pathname === '/admin/') return adminPage(request, env)
-    if (url.pathname === '/fleet' || url.pathname === '/fleet/') {
-      return Response.redirect(new URL('/progress/gpus.html', url), 302)
-    }
+    // A missing website file normally falls back to the game, which may still have the retired page.
+    if (/^\/progress\/gpus(?:\.html)?\/?$/.test(url.pathname)) return new Response(null, { status: 410 })
     if (url.pathname.startsWith(scenePrefix)) return unrealScene(request, env, url.pathname.slice(scenePrefix.length))
     const contributor = await websiteContributor(request, env)
     if (contributor) return contributor
