@@ -141,7 +141,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low', name)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', name)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
@@ -196,6 +196,19 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       faces.push(mesh)
     }
   })
+  if (name === 'mei') {
+    // The eyes, teeth and strands read separate regions of the same atlas.
+    // Share the lid canvas so the phone uploads only one full-size copy.
+    const material = (slot: string) => (model.getObjectByName('mei' + slot) as T.Mesh).material as T.MeshPhysicalMaterial
+    const head = material('Head')
+    for (const slot of ['Eyes', 'Mouth', 'Strands']) material(slot).map = head.map
+    // Keep the desktop portrait through the repeated phone texture passes.
+    for (const map of [head.map, head.normalMap, head.roughnessMap, material('Fringe').map]) {
+      if (map) map.userData.keepSize = true
+    }
+    if (head.normalMap) head.normalMap.userData.inView = true
+    if (head.roughnessMap) head.roughnessMap.userData.inView = true
+  }
   if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })

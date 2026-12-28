@@ -52,9 +52,10 @@ def model(raw, limit):
     if not doc.get('images'):
         return raw
     # Keep enough of each face atlas for the dialogue portrait. The face
-    # occupies roughly a third of the width. Leave other materials alone.
+    # occupies roughly a third of the width. Keep Mei's desktop skin and
+    # hair intact in both the phone cast export and the final game tiers.
     images = {im['bufferView']: limit * 2 if im.get('name', '') in PORTRAITS else limit
-              for im in doc['images']}
+              for im in doc['images'] if im.get('name') not in {'meihead', 'meiheadbumps', 'meifringe'}}
     # Keep all geometry, skins and animations byte-identical. Only offsets change.
     # The parts may lie in any order in the file. Each is copied whole to its new place.
     result = bytearray()

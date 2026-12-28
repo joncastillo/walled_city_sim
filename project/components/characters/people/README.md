@@ -26,7 +26,8 @@ Faces are repainted from the front. Add --guide <folder> to write flat guide vie
 
 A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
-Low uses the desktop Mei with smaller pictures alongside the simplified cast.
+Low and Mid keep Mei's desktop face, eyes and hair. Low still uses smaller
+clothing textures and simplified models for the rest of the cast.
 After a main cast --phone export and python phone.py, run this from the people
 folder with the finished desktop cast. Repeat when Mei changes.
 
