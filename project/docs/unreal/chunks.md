@@ -70,3 +70,16 @@ Unreal checks the server's manifest when entering the map. It stores downloaded 
 URLs across world revisions. Editing a chunk or its texture changes the URL and the client downloads the new file
 when it needs that area. Publish the files before the manifest and give any edited file a new content name.
 Older manifests use a separate cache per revision. Unreal still builds render and collision data when it loads a chunk.
+
+## Publish the native scene
+
+Export without a radius from the release revision. From `project/`, run
+`node tools/chunks/publish.mjs .local/chunks/unreal-original` with
+`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the environment.
+The command checks the exported files, then uploads the manifest after the chunks
+and pictures. The website Worker serves that export at
+`https://kowloon.joncastillo.dev/unreal-scene/`.
+
+The homepage links to GitHub release `unreal-preview`. Upload
+`Kowloon-Windows-x64.zip` and `Kowloon-Linux-x64.tar.gz` there before deploying
+the homepage. Verify that both packages fetch the public manifest.
