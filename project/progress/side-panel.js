@@ -12,7 +12,7 @@ import { crossfade } from './view-transition.js'
 
 const WORK_MS = 60000, CHAT_MS = 20000, SAID = 20
 // The chat rooms: the name the service knows, the word on the tab and what the room is for.
-const ROOMS = [['welcome', 'Welcome', 'New people are greeted here. Say hello.'], ['help', 'Help', 'Stuck with the helper or the game? Ask here.'],
+const ROOMS = [['welcome', 'Welcome', 'New people are greeted here. Say hello.'], ['help', 'Help', 'Need help with the contributor tools or exploring the city? Ask here.'],
   ['anything', 'Anything', 'Talk about anything. Be kind. Messages are public and the owner removes spam.']]
 const time = at => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const newMark = () => make('small', 'rounded-full bg-amber px-2 py-0.5 text-[0.65rem] leading-none font-semibold text-ink uppercase', 'New')

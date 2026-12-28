@@ -26,7 +26,7 @@ export type Look = {
   alphaOnly?: boolean
   noCollision?: boolean
   cement?: { width: number, phase: number, gain: number }
-  maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, emissive?: T.Texture, light?: T.Texture }
+  maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, metal?: T.Texture, emissive?: T.Texture, light?: T.Texture }
   // How strongly the baked light map is drawn.
   lightGain: number
 }
@@ -78,14 +78,14 @@ export function lookOf(material: T.Material): Look | undefined {
     unlit: !!m.isMeshBasicMaterial,
     vertexColors: !!m.vertexColors,
     lamp: !!m.userData.lamp,
-    maps: { color: m.map || m.alphaMap || undefined, normal: m.normalMap || undefined, rough: m.roughnessMap || m.metalnessMap || undefined,
-      emissive: m.emissiveMap || undefined, light: m.lightMap || undefined },
+    maps: { color: m.map || m.alphaMap || undefined, normal: m.normalMap || undefined, rough: m.roughnessMap || undefined,
+      metal: m.metalnessMap || undefined, emissive: m.emissiveMap || undefined, light: m.lightMap || undefined },
     lightGain: m.lightMap ? round(m.lightMapIntensity ?? 1) : 0,
   }
 }
 
 // The picture that places the others: Three moves each map by its own numbers, and a chunk keeps one set for a surface.
-export const leadMap = (look: Look) => look.maps.color || look.maps.normal || look.maps.rough || look.maps.emissive
+export const leadMap = (look: Look) => look.maps.color || look.maps.normal || look.maps.rough || look.maps.metal || look.maps.emissive
 
 // How the lead map shifts, turns and repeats its texture coordinates, and whether Three flips the picture.
 export function placing(look: Look) {
@@ -103,6 +103,6 @@ export function lightPlacing({ maps: { light } }: Look) {
 
 // The same text for the same look. 'pictureId' names the picture behind a map.
 export function lookKey(look: Look, pictureId: (map: T.Texture) => number) {
-  const maps = Object.entries(look.maps).map(([slot, map]) => map ? [slot, pictureId(map), map.wrapS, map.wrapT] : null)
+  const maps = Object.entries(look.maps).map(([slot, map]) => map ? [slot, pictureId(map), map.wrapS, map.wrapT, map.flipY] : null)
   return JSON.stringify([{ ...look, maps }, placing(look)])
 }

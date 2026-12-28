@@ -36,7 +36,7 @@
           const status = document.querySelector('#startup')
           const link = document.createElement('a')
           link.href = url.href
-          link.textContent = 'Try loading the game again'
+          link.textContent = 'Try loading the city again'
           status.replaceChildren('Could not load ' + stage + '. ', link)
           status.hidden = false
         }
@@ -56,7 +56,7 @@
             fresh.type = 'module'
             fresh.src = url.href
             document.head.appendChild(fresh)
-          } else recoverGameModule('the game launcher')
+          } else recoverGameModule('the city viewer')
         }
       }, true)
     </script>
@@ -180,7 +180,7 @@
             </label>
             <label><input type="radio" name="arrival" value="preload">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v13M6 9l6 6 6-6M4 15v6h16v-6"/></svg>
-              <b>Preload nearby</b><span>Load more before play. Wait at entry.</span>
+              <b>Preload nearby</b><span>Load more first. Wait at entry.</span>
             </label>
           </fieldset>
           <p data-graphics-message role="status"></p>
@@ -192,7 +192,7 @@
         <details class="benchmark-options">
           <summary>Graphics benchmark</summary>
           <p>The test adds meshes and textures until you stop it or the renderer fails.
-            The browser may freeze or crash. Reopen the game to recover the last stable checkpoint.</p>
+            The browser may freeze or crash. Reopen this page to recover the last stable checkpoint.</p>
           <p data-benchmark-result role="status" hidden></p>
           <button type="button" data-start-benchmark>Run benchmark</button>
           <button type="button" data-use-benchmark hidden>Use recommended settings</button>
@@ -309,7 +309,7 @@
       <form>
         <h2 id="feedback-title">Feedback and bugs</h2>
         <small></small>
-        <p>Tell us what is wrong here. The place and your position in the game are saved with it. To show exactly which thing you mean, press Point at it and then click the thing. You need to be signed in to send it.</p>
+        <p>Tell us what looks wrong. Your report includes your position in the reconstructed city. To identify an object, select <b>Point at it</b> and then click the object. Sign in to send your report.</p>
         <fieldset class="pills" aria-label="Kind of feedback">
           <label><input type="radio" name="category" value="bug" checked /><span>Bug</span></label>
           <label><input type="radio" name="category" value="scene" /><span>Inaccurate scene</span></label>
@@ -383,10 +383,10 @@
             }
             const able = typeof WebGL2RenderingContext !== 'undefined' && !/creating WebGL context/i.test(message)
             if (!able) {
-              status.replaceChildren('The game could not start. Check WebGL 2 support or close other tabs using 3D graphics.', sendButton())
+              status.replaceChildren('The city could not load. Check WebGL 2 support or close other tabs using 3D graphics.', sendButton())
               return
             }
-            const stage = status.querySelector('span')?.textContent || 'Starting the game'
+            const stage = status.querySelector('span')?.textContent || 'Loading the city'
             // ImageLoader rejects with an Event rather than an Error.
             const source = error?.target?.currentSrc || error?.target?.src || error?.response?.url
             const asset = source && new URL(source, location.href)

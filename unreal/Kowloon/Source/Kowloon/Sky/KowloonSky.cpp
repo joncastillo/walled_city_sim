@@ -34,19 +34,20 @@ AKowloonSky::AKowloonSky()
 
 void AKowloonSky::Light(const FChunkList& List, bool bNight)
 {
-	SetRain(List);
+	float Rain = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : 0.f;
+	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Rain);
+	SetRain(List, Rain);
 	// An afternoon sun from the south-west until the list names one.
 	const FVector Travel = List.bHasSun ? List.SunTravel : FVector(-.4, -.5, -.76).GetSafeNormal();
 	Sun->SetWorldRotation(Travel.Rotation());
 	// Roofs block the direct sun. The sky is visible outdoors and adds no ambient fill.
 	Sun->SetCastShadows(true);
-	Sun->SetIntensity(bNight ? 0.f : SunStrength);
+	SetNight(bNight);
 	Sun->SetLightColor(FLinearColor(1.f, .96f, .88f));
 
-	float Exposure = ExposureBias;
-	FParse::Value(FCommandLine::Get(), TEXT("Exposure="), Exposure);
-	Grade->Settings.bOverride_AutoExposureBias = true;
-	Grade->Settings.AutoExposureBias = Exposure;
+	BaseExposure = ExposureBias;
+	FParse::Value(FCommandLine::Get(), TEXT("Exposure="), BaseExposure);
+	SetExposureOffset(0.f);
 	Grade->Settings.bOverride_AutoExposureMinBrightness = true;
 	Grade->Settings.AutoExposureMinBrightness = MinEV100;
 
@@ -73,6 +74,20 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	}
 }
 
+void AKowloonSky::SetNight(bool bEnable)
+{
+	// Leave the existing fixtures in place when changing the time of day.
+	bNightTime = bEnable;
+	Sun->SetIntensity(bNightTime ? 0.f : SunStrength);
+}
+
+void AKowloonSky::SetExposureOffset(float Stops)
+{
+	ExposureOffset = FMath::Clamp(Stops, -2.f, 2.f);
+	Grade->Settings.bOverride_AutoExposureBias = true;
+	Grade->Settings.AutoExposureBias = BaseExposure + ExposureOffset;
+}
+
 void AKowloonSky::SetStreamingEdge(float Range)
 {
 	if (!FParse::Param(FCommandLine::Get(), TEXT("BlackStreamingEdge"))) return;
@@ -92,13 +107,12 @@ void AKowloonSky::SetStreamingEdge(float Range)
 	UE_LOG(LogKowloon, Log, TEXT("Black streaming edge enabled at %.1f metres."), Range / 100.f);
 }
 
-void AKowloonSky::SetRain(const FChunkList& List)
+void AKowloonSky::SetRain(const FChunkList& List, float Amount)
 {
 	RainDrops.Reset();
 	RainLines->Flush();
-	float Amount = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : 0.f;
-	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Amount);
 	Amount = FMath::Clamp(Amount, 0.f, 1.f);
+	RainAmount = Amount;
 	FRandomStream Random(5489);
 	const bool bStreetLamps = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
 	const auto RainLightAt = [&List, bStreetLamps](const FVector& At)

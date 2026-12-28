@@ -3,7 +3,7 @@ import { collect, type Cell } from './collect.ts'
 import { writeGlb, type Part } from './glb.ts'
 import { leadMap, lightPlacing, placing, type Look } from './look.ts'
 import { merge } from './merge.ts'
-import { hex, pictureFile, type PictureKind, type Save } from './pictures.ts'
+import { hex, pictureFile, surfaceFile, type PictureKind, type Save } from './pictures.ts'
 import { catalogue, faceIndex, type Narration } from './subjects.ts'
 import { lightsOf, rainOf } from './lights.ts'
 
@@ -25,8 +25,7 @@ const wrap = (mode: number) => mode === 1000 ? REPEAT : mode === 1002 ? 33648 : 
 // The glTF words for the looks of one chunk, with the pictures, samplers and textures they point at.
 async function describe(looks: Look[], save: Save) {
   const images: { uri: string }[] = [], samplers: { wrapS: number, wrapT: number }[] = [], textures: object[] = []
-  async function texture(map?: T.Texture, kind: PictureKind = 'plain') {
-    const name = map && await pictureFile(map, save, kind)
+  function placeTexture(map?: T.Texture, name?: string) {
     if (!map || !name) return
     const uri = '../pictures/' + name, wrapS = wrap(map.wrapS), wrapT = wrap(map.wrapT)
     let image = images.findIndex(one => one.uri === uri), sampler = samplers.findIndex(one => one.wrapS === wrapS && one.wrapT === wrapT)
@@ -34,13 +33,16 @@ async function describe(looks: Look[], save: Save) {
     if (sampler < 0) sampler = samplers.push({ wrapS, wrapT }) - 1
     return { index: textures.push({ source: image, sampler }) - 1 }
   }
+  async function texture(map?: T.Texture, kind: PictureKind = 'plain') {
+    return placeTexture(map, map && await pictureFile(map, save, kind))
+  }
   const materials = []
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
     const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.cement ? 'cement' : look.alphaOnly ? 'alpha' : 'plain'
     const [baseColorTexture, normalMap, metallicRoughnessTexture, emissiveTexture] =
       [await texture(look.maps.color, kind), await texture(look.maps.normal),
-        await texture(look.maps.rough), await texture(look.maps.emissive)]
+        placeTexture(look.maps.rough ?? look.maps.metal, await surfaceFile(look, save)), await texture(look.maps.emissive)]
     const [normalX, normalY] = look.normalScale ?? [1, 1]
     const normalTexture = normalMap && {
       ...normalMap,

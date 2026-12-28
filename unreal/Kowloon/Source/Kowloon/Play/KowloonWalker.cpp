@@ -15,6 +15,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
 
 namespace
 {
@@ -62,7 +63,7 @@ AKowloonWalker::AKowloonWalker()
 	Boom->ProbeSize = 8.f;
 	Eye = CreateDefaultSubobject<UCameraComponent>(TEXT("Eye"));
 	Eye->SetupAttachment(Boom);
-	Eye->SetFieldOfView(80.f);
+	Eye->SetFieldOfView(Lens);
 
 	// Her model stands with its feet at its origin and faces glTF's -Z. -MeiYaw=DEGREES turns it, to find the right way.
 	float Facing = 90.f;
@@ -81,11 +82,58 @@ AKowloonWalker::AKowloonWalker()
 	RunClip = MeiFile<UAnimSequence>(TEXT("meiRun"));
 }
 
+void AKowloonWalker::LoadPreferences()
+{
+	const TCHAR* Section = TEXT("Kowloon.Camera");
+	if (!FParse::Param(FCommandLine::Get(), TEXT("FirstPerson")))
+		GConfig->GetBool(Section, TEXT("ThirdPerson"), bThirdPerson, GGameUserSettingsIni);
+	int32 Degrees = Lens, Percent = LookPercent;
+	GConfig->GetInt(Section, TEXT("FieldOfView"), Degrees, GGameUserSettingsIni);
+	GConfig->GetInt(Section, TEXT("Sensitivity"), Percent, GGameUserSettingsIni);
+	SetLens(Degrees);
+	SetSensitivity(Percent);
+	ShowBody();
+}
+
+void AKowloonWalker::SavePreferences() const
+{
+	const TCHAR* Section = TEXT("Kowloon.Camera");
+	GConfig->SetBool(Section, TEXT("ThirdPerson"), bThirdPerson, GGameUserSettingsIni);
+	GConfig->SetInt(Section, TEXT("FieldOfView"), Lens, GGameUserSettingsIni);
+	GConfig->SetInt(Section, TEXT("Sensitivity"), LookPercent, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+void AKowloonWalker::SetLens(int32 Degrees)
+{
+	Lens = FMath::Clamp(Degrees, 60, 105);
+	Eye->SetFieldOfView(Lens);
+}
+
+void AKowloonWalker::SetSensitivity(int32 Percent)
+{
+	LookPercent = FMath::Clamp(Percent, 25, 250);
+}
+
+void AKowloonWalker::OpenControls()
+{
+	StopJumping();
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	if (GetCharacterMovement()->IsMovingOnGround()) GetCharacterMovement()->StopMovementImmediately();
+}
+
+void AKowloonWalker::Inspect(bool bEnable)
+{
+	// Keep the original line of sight, including the third-person camera's distance from the object.
+	for (USkeletalMeshComponent* Part : Parts) Part->SetHiddenInGame(!bThirdPerson || bEnable);
+	Eye->SetFieldOfView(bEnable ? Lens * .6f : float(Lens));
+}
+
 void AKowloonWalker::ShowBody()
 {
 	Boom->TargetArmLength = bThirdPerson ? BehindHer : 0.f;
 	// In first person her own head would fill the view.
-	for (USkeletalMeshComponent* Part : Parts) Part->SetVisibility(bThirdPerson);
+	for (USkeletalMeshComponent* Part : Parts) Part->SetHiddenInGame(!bThirdPerson);
 }
 
 void AKowloonWalker::Tick(float Seconds)
@@ -105,7 +153,16 @@ void AKowloonWalker::BeginPlay()
 	Super::BeginPlay();
 	GetCharacterMovement()->SetMovementMode(MOVE_None);
 	if (FParse::Param(FCommandLine::Get(), TEXT("FirstPerson"))) bThirdPerson = false;
-	for (USkeletalMeshComponent* Part : Parts) if (Part != GetMesh()) Part->SetLeaderPoseComponent(GetMesh());
+	// Hide Mei from the camera during close-ups but keep the shadow at her feet.
+	// A scripted walkthrough has a separate camera and no walker in the scene.
+	FString Route;
+	const bool bInScene = !FParse::Value(FCommandLine::Get(), TEXT("Walkthrough="), Route);
+	for (USkeletalMeshComponent* Part : Parts)
+	{
+		if (Part != GetMesh()) Part->SetLeaderPoseComponent(GetMesh());
+		Part->SetCastShadow(true);
+		Part->SetCastHiddenShadow(bInScene);
+	}
 	ShowBody();
 
 	MoveAction = NewObject<UInputAction>(this);
@@ -186,7 +243,7 @@ void AKowloonWalker::Move(const FInputActionValue& Value)
 
 void AKowloonWalker::Look(const FInputActionValue& Value)
 {
-	const FVector2D Turn = Value.Get<FVector2D>();
+	const FVector2D Turn = Value.Get<FVector2D>() * (LookPercent / 100.0);
 	AddControllerYawInput(Turn.X);
 	// Pushing the mouse away looks up.
 	AddControllerPitchInput(-Turn.Y);

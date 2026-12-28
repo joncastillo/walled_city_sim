@@ -8,10 +8,10 @@ export const NOTES = [
     words: 'An iPhone 14 Pro Max test reached Tung Tau Tsuen Road while tuning visual quality and performance. ' +
       'The desktop WebGPU build now shows temporary shapes while nearby geometry loads and sharpens textures as the full versions arrive. ' +
       '<a class="link" href="/development_log#developer-notes/2026-12-28">See the streaming screenshots and Unreal comparison</a>. ' +
-      '<a class="link" href="/progress/how-to-help.html">See how to help</a>.' },
+      '<a class="link" href="/#help">See how to help</a>.' },
   { id: 'status', title: 'Status, 29 December 2026',
     words: "We've moved beyond WebGL to WebGPU in the browser and Unreal Engine on desktop. " +
-      'The game continuously streams updated streets, rooms and textures as you explore. ' +
+      'Both versions continuously stream updated streets, rooms and textures as you explore. ' +
       "We're testing and refining performance and visual quality across devices." },
   { id: 'priority', title: 'Current priority',
     words: "Our priority is to bring the city closer to real life. For now, we're focusing on a short stretch of Kwong Ming Street " +

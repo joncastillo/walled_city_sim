@@ -23,6 +23,12 @@ public:
 	// Sets the sun and places the lamps from the server's list.
 	void Light(const FChunkList& List, bool bNight);
 	void SetStreamingEdge(float Range);
+	void SetNight(bool bEnable);
+	void SetExposureOffset(float Stops);
+	void SetRain(const FChunkList& List, float Amount);
+	bool IsNight() const { return bNightTime; }
+	float GetRain() const { return RainAmount; }
+	float GetExposureOffset() const { return ExposureOffset; }
 	virtual void Tick(float Seconds) override;
 
 	// Lux, on the scale of Unreal's templates.
@@ -46,7 +52,10 @@ public:
 	float MinEV100 = .25f;
 
 private:
-	void SetRain(const FChunkList& List);
+	bool bNightTime = false;
+	float RainAmount = 0.f;
+	float BaseExposure = 0.f;
+	float ExposureOffset = 0.f;
 	struct FRainDrop
 	{
 		FVector Ground, Drift;

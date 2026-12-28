@@ -34,6 +34,8 @@ to the cube that holds the middle of its box, so a chunk's `box` in the list can
 A chunk is a binary glTF 2.0 file with one mesh. Each part of the mesh is one look (material). Points are already in
 world metres: no node moves them. Numbers are 32-bit. Pictures are named by address (`../pictures/HASH.png`).
 A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and `extras.lamp` marks a bulb or sign.
+The metallic-roughness picture keeps roughness in green and metalness in blue. Where a map is missing,
+the material's scalar value still applies. The export uses a single UV placement for these maps.
 Normal maps preserve the source strength in `normalTexture.scale`. If the horizontal and vertical strengths differ,
 `normalTexture.extras.scaleXY` holds both values for Unreal. Older chunks default to full strength until re-exported.
 A surface with an authored lightmap has `extras.light` with the texture index and gain. Its coordinates are in
