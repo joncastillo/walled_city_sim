@@ -1,0 +1,130 @@
+import * as T from 'three'
+import { docAt, tag } from '../../engine/tag.ts'
+
+type Shop = { x: number, z: number, width: number }
+type Bulb = { at: T.Vector3, power: number, colour: string }
+type XYZ = readonly [number, number, number]
+
+// Older street files store the point lights separately from the fittings. Their positions
+// were chosen to light a work surface, sometimes nearly a metre away from the glass.
+// Use the luminous mesh itself, including the study's rotation and scale in the shop.
+export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, baked: Bulb[]) {
+  const lamps: T.PointLight[] = [], centre = new T.Vector3(), size = new T.Vector3(), box = new T.Box3()
+  scene.traverse(one => { if (one instanceof T.PointLight && !one.userData.pool) lamps.push(one) })
+  const world = new T.Vector3()
+  const find = (x: number, y: number, z: number) => {
+    const at = new T.Vector3(x, y, z)
+    return lamps.find(lamp => lamp.getWorldPosition(world).distanceToSquared(at) < .0001)
+  }
+  function move(lamp: T.PointLight | undefined, at: T.Vector3) {
+    if (!lamp?.parent) return
+    lamp.position.copy(at)
+    lamp.parent.worldToLocal(lamp.position)
+    lamp.updateMatrix()
+  }
+  const { x, z, width } = shop
+  const entrance = find(x + width + .47, 2.05, z + .88)
+  const counter = find(x + width / 2, 2.3, z + 1.1)
+  const store = find(x + 2.9, 2.3, z + 3.7)
+  const wash = find(x + 1, 2.3, z + 3.7)
+  const street = lamps.filter(light => light !== entrance && light !== counter && light !== store && light !== wash)
+  // The little washroom has a power source but no fitting in this release.
+  if (wash) {
+    const fitting = tag(bulb(), 'shop-tube-light')
+    fitting.position.set(x + 1, 2.675, z + 3.7)
+    scene.add(fitting)
+    fitting.traverse(part => {
+      if (!(part instanceof T.Mesh) || !part.material.emissive?.getHex()) return
+      part.material.userData.lamp = true
+      move(wash, part.getWorldPosition(centre))
+      wash.color.copy(part.material.emissive)
+    })
+  }
+
+  // The covered lane has three real pendants. Their light was in the pavement bake
+  // alone. Use the same colour and power on moving bodies, once per filament.
+  const pendants = new Map<string, T.PointLight>()
+  function fit(root: T.Object3D) {
+    root.traverse(part => {
+      if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) ||
+          !part.material.emissiveIntensity || !part.material.emissive.getHex()) return
+      const doc = docAt(part, 0)
+      if (doc !== 'shop-tube-light' && doc !== 'shop-shelf-odds' && doc !== 'lane-tube-light' && doc !== 'lane-bulb') return
+      part.updateWorldMatrix(true, false)
+      if (!part.geometry.boundingBox) part.geometry.computeBoundingBox()
+      box.copy(part.geometry.boundingBox!).applyMatrix4(part.matrixWorld)
+      box.getCenter(centre)
+      box.getSize(size)
+      if (doc === 'shop-tube-light' || doc === 'shop-shelf-odds') {
+        if (centre.x < x || centre.x > x + width + .4 || centre.y > 2.7 || centre.z < z || centre.z > z + 5) return
+        if (doc === 'shop-shelf-odds') {
+          if (part.material.emissive.getHex() === 0xe0b35e && Math.abs(centre.z - z - 3.7) < .05) {
+            move(store, centre)
+            store?.color.copy(part.material.emissive)
+          }
+        } else if (size.x > 1.5 && counter) {
+          move(counter, centre)
+          counter.color.copy(part.material.emissive)
+        } else if (size.z > .5 && entrance) {
+          move(entrance, centre)
+          entrance.color.copy(part.material.emissive)
+        }
+        return
+      }
+      const bulb = part.material.emissive.getHex() === 0xffbe6a
+      if (bulb && size.y > .06) {
+        // The coil sits 142 mm down from the socket. The glass spans 87 to 172 mm.
+        centre.y = box.max.y - .055
+        const source = baked.find(one => one.at.distanceToSquared(centre) < .0144)
+        if (source && doc === 'lane-tube-light') {
+          const id = source.at.toArray().join(',')
+          if (!pendants.has(id)) {
+            const lit = new T.PointLight(source.colour, source.power, 4.5, 1.65)
+            lit.userData.daylight = true
+            lit.position.copy(centre)
+            pendants.set(id, lit)
+          }
+          return
+        }
+      } else if (Math.max(size.x, size.y, size.z) < .4) return
+      // Tubes over the west and north doors and the bulb at the standpipe.
+      const nearby = street.find(one => one.getWorldPosition(world).distanceToSquared(centre) < .25)
+      if (nearby) {
+        move(nearby, centre)
+        if (doc === 'lane-tube-light' && !part.material.userData.lamp) nearby.userData.daylight = true
+      }
+    })
+    for (const light of pendants.values()) if (!light.parent) scene.add(light)
+  }
+  fit(scene)
+  return fit
+}
+
+// The building controller updates its lamps every frame. Put the stationary ones on
+// the fitting centres. Its movable home light is parked in the salon when out of use.
+export function buildingFixtures(scene: T.Scene, lamps: readonly { at: XYZ }[], landing: XYZ) {
+  let home: T.PointLight | undefined
+  for (const light of scene.children) {
+    if (!(light instanceof T.PointLight)) continue
+    if (light.userData.chunkLights) home = light
+    if (light.userData.power === undefined) continue
+    const { x, y, z } = light.position
+    const matches = ([a, b, c]: XYZ, gap: number) =>
+      Math.abs(x - a) < .001 && Math.abs(y + gap - b) < .001 && Math.abs(z - c) < .001
+    if (matches(landing, .12)) light.position.set(...landing)
+    else {
+      const lamp = lamps.find(lamp => matches(lamp.at, .25))
+      if (lamp) light.position.set(...lamp.at)
+    }
+  }
+  const positions: T.Vector3[] = (home?.userData.chunkLights ?? []).map(({ at }: { at: XYZ }) => new T.Vector3(...at))
+  return () => {
+    if (!home) return
+    for (let i = 0; i < positions.length; i++) {
+      if (home.position.distanceToSquared(positions[i]) >= .0001) continue
+      if (!i) home.intensity = 0
+      else home.position.y += .25
+      break
+    }
+  }
+}

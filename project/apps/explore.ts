@@ -17,6 +17,11 @@ import { neverMoves, readyWorld, type ReadyArea } from '../../engine/ready-made'
 import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
 import { rememberWalls, wallsOf } from '../../engine/batch-visibility'
 import { fitTextures } from '../../engine/phone-textures'
+import { streetFixtures, buildingFixtures } from '../engine/fixture-lights'
+import { bareBulb } from '../components/household/rest-corner'
+import { fittedLamps } from '../world/kowloon/buildings/mei-building/lights'
+import { eighthLamps } from '../world/kowloon/buildings/mei-building/eighth-lamps'
+import { landingLamp, tenthLamps } from '../world/kowloon/buildings/mei-building/tenth-lamps'
 import { clearSalonDoor } from '../engine/salon-door'
 import { building, leaveBare, lightRooms, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
@@ -208,6 +213,8 @@ export async function explore(
     conflicts = await street(scene, low, progress, fit, !byArea)
     clearSalonDoor(scene, building.shop)
   }
+  const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
+    laneAreas().flatMap(area => area.open?.more ?? []))
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
@@ -238,6 +245,7 @@ export async function explore(
     if ('file' in area) {
       if (area.box[0] < building.shop.x + building.shop.width && area.box[3] >= building.shop.x + building.shop.width - .03)
         clearSalonDoor(root, building.shop)
+      fitLamps?.(root)
       neverMoves(root)
       if (area.essential?.(jumpTarget ?? structureAt)) root.userData.keepDrawn = true
     }
@@ -350,6 +358,7 @@ export async function explore(
   const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
+  const alignLamps = buildingFixtures(scene, [...fittedLamps(), ...eighthLamps, ...tenthLamps], landingLamp)
   const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug, objects.replay)
   objectTap(canvas, camera, ray => {
     if (inspector.active) return inspector.pick(ray)
@@ -523,6 +532,7 @@ export async function explore(
       route.hidden = !hint
     }
     updateLeaks(dt, updateWeather(time, pos))
+    alignLamps()
     // Smooth the height change on stairs in both views.
     ground = T.MathUtils.damp(ground, pos.y, 12, dt)
     if (firstPerson()) {
