@@ -312,3 +312,18 @@ test('while she stands still small pieces come one after another, and large ones
   const late = world(parts(), 0, 100, { time: 100 })
   assert.equal(await late.at(0, 110), '+small0')
 })
+
+test('a nearby sign survives a short detour but yields to essential structures or a longer walk', () => {
+  for (const [x, time, essential, kept] of [[6, 4000, false, true], [6, 14000, false, false],
+    [10, 4000, false, false], [6, 4000, true, false]]) {
+    const sign = { ...strip('sign', 0, 1, 40, 60), bounds: new Box3(), spare: true, priority: () => 20 }
+    const next = { ...strip('next', x, x + 1, 40, 60), bounds: new Box3(), spare: true, essential: at => essential && at.x === x }
+    const dropped = []
+    const ahead = areasAhead({ now: [sign], later: [next], room: 40, left: 0, retainWithin: 5,
+      build: async () => {}, drop: area => dropped.push(area.id), failed: assert.fail })
+    ahead.update({ x: 0, z: 0, sees: box => box === sign.bounds }, 0)
+    ahead.update({ x, z: 0, sees: box => box === next.bounds }, time)
+    if (kept) ahead.update({ x: 0, z: 0, sees: box => box === sign.bounds }, time + 1000)
+    assert.deepEqual(dropped, kept ? [] : ['sign'])
+  }
+})

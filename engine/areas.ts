@@ -118,10 +118,13 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     const wait = between * Math.min(1, least + mb) / (soon < inSight ? 3 : 1)
     const visible = (one: A) => one.bounds && at.sees?.(one.bounds)
     const inView = visible(area), arrivalDistance = awayFrom(area, at), returning = returningTo(area, at)
+    const optional = retainWithin > 0 && area.spare && !area.essential?.(at)
     const outside = new Set<A>()
     const far = nearest(standing.filter(one => {
       if (one.essential?.(at)) return false
       const distance = awayFrom(one, at)
+      // Keep recently seen details through a short detour, even when another decoration is closer.
+      if (optional && distance <= retainWithin + 1 && time - (seenAt.get(one) ?? -Infinity) < recentlySeen) return false
       if (staysNear(distance) && distance <= arrivalDistance + clearly) return false
       const seen = visible(one)
       if (inView === false && seen === true) return false
