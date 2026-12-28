@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Slap Estate | Kowloon Walled City</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(ellipse, #302346, #090915 78%);
+      color: #fff4d7;
+      font: bold 16px Arial;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+    }
+    main {
+      width: min(100%, 1100px, 145vh);
+      padding: 1%;
+    }
+    header,
+    footer,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1%;
+      margin: 1% 0;
+    }
+    strong {
+      margin-right: auto;
+      letter-spacing: 2px;
+      font-size: clamp(10px, 1.5vw, 17px);
+    }
+    button {
+      font: inherit;
+      background: #292440;
+      color: inherit;
+      border: 1px solid #65557c;
+      border-bottom: 4px solid #151329;
+      border-radius: 7px;
+      padding: 0.6em;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    button:hover,
+    button.on,
+    button:active {
+      background: #61467c;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    nav button {
+      flex: 1;
+      font-size: clamp(11px, 2vw, 21px);
+    }
+    kbd {
+      display: block;
+      font: bold 13px monospace;
+      color: #ffc555;
+      margin-bottom: 4px;
+    }
+    #guard {
+      color: #53ffe1;
+    }
+    #power {
+      color: #ff7892;
+    }
+    section {
+      position: relative;
+      border: 2px solid #584165;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+    }
+    aside {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: end;
+      flex-direction: column;
+      padding: 3%;
+      gap: 2%;
+      font-size: clamp(11px, min(2vw, 3vh), 22px);
+      text-align: center;
+    }
+    aside.dark {
+      background: #100e24ee;
+      justify-content: center;
+    }
+    aside button:first-of-type {
+      background: #ffce44;
+      color: #21162b;
+      border-color: #ba552c;
+      padding: 0.55em 2em;
+      font-weight: 900;
+    }
+    [hidden] {
+      display: none;
+    }
+    footer,
+    header button {
+      font-size: clamp(11px, 1.35vw, 15px);
+    }
+    footer {
+      color: #dcd0ee;
+      line-height: 1.5;
+    }
+    h2,
+    p {
+      margin: 0;
+    }
+    h2 {
+      color: #ffd14d;
+      font: italic 900 1.8em Arial;
+    }
+    @media (max-width: 600px) {
+      aside.dark {
+        gap: 1%;
+        padding: 1%;
+      }
+      aside.dark button {
+        padding: 3px;
+      }
+      nav button {
+        padding: 12px 1px;
+      }
+      strong {
+        letter-spacing: 0;
+      }
+    }
+    nav button.cue {
+      background: #09564f;
+      border-color: #54ffdb;
+      box-shadow: 0 0 12px #54ffdb66;
+    }
+  </style>
+  <main>
+    <header>
+      <strong>KOWLOON WALLED CITY / ARCADE</strong><span id="cash"></span><button id="shop">Shop</button
+      ><button id="mute">Sound on</button><button id="pause">Pause</button>
+    </header>
+    <section>
+      <canvas width="960" height="540" aria-label="Slap Estate boxing ring"></canvas>
+      <aside></aside>
+    </section>
+    <nav>
+      <button><kbd>A</kbd>Left</button><button><kbd>D</kbd>Right</button><button><kbd>W</kbd>Uppercut</button
+      ><button id="guard"><kbd>Space</kbd>Block</button><button id="power"><kbd>S</kbd>Super</button>
+    </nav>
+    <footer>
+      Tap Block as the ring closes. Block every slap in a string, then copy the moves before time runs out. Tap
+      once per hit. Early blocks take damage. Fire a full super during a windup to interrupt it. P pauses.
+    </footer>
+  </main>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+  <script src="display.js"></script>
+</html>

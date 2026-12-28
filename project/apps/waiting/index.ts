@@ -11,7 +11,7 @@ import { mixed, quiz } from './quiz'
 // 'over' with its last words when it is lost or finished, and returns a function that stops it. Take a touch at
 // 'pointerdown': a click comes late while the page is busy.
 export type WaitingGame = (box: HTMLElement, say: (words: string) => void, over: (words: string) => void) => () => void
-const games: Record<string, WaitingGame> = { postman, cards, pong, cowboy, quiz }
+export const games: Record<string, WaitingGame> = { postman, cards, pong, cowboy, quiz }
 // Time to read the last words.
 const pause = 2600
 

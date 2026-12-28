@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walled City Arcade</title>
+<link rel="stylesheet" href="/apps/waiting/arcade.css">
+</head>
+<body>
+<main>
+<header><small>KWONG MING STREET / NIGHT SHIFT</small><h1>Walled City Arcade</h1></header>
+<nav aria-label="Choose a game">
+<a href="?game=cards">Shop Lights</a><a href="?game=pong">Fishball Rally</a>
+<a href="?game=cowboy">Alley Duel</a><a href="?game=postman">Roof Post</a>
+<a href="?game=quiz">City Quiz</a><a href="/slap/index.html">Slap Estate</a>
+<a href="/skyline/index.html">Skyline Express</a>
+</nav>
+<section id="startup" class="cabinet">
+<div id="play"></div>
+<p aria-live="polite" class="waiting-words"></p>
+</section>
+<footer><button type="button">Restart</button></footer>
+</main>
+<script type="module" src="/apps/waiting/arcade.ts"></script>
+</body>
+</html>

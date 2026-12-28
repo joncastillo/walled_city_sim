@@ -1,3 +1,4 @@
+import { night } from './night'
 import { reach, roofs, tank, type Event, type Roof } from './roofs'
 
 // The night post of the walled city, over its roofs. Swipe up to leap, down to duck, tap to post a letter. The rules are in roofs.ts.
@@ -19,6 +20,7 @@ export function postman(box: HTMLElement, say: (words: string) => void, over: (w
     at[event] = now
     if (event === 'leap' || event === 'duck' || event === 'post') done[event]++
     if (event === 'post') letter = state.things.find(one => one.posted && one.x > state.at - 25)?.x ?? state.at
+    if (event === 'post' && done.post % 2 === 0) state.lives = Math.min(3, state.lives + 1)
     if (event === 'down') over('No post today! Best ' + state.best + '.')
     else if (event !== 'leap' && event !== 'duck') say('Score ' + state.score + '   Best ' + state.best + '   Lives ' + state.lives)
   })
@@ -95,22 +97,22 @@ export function postman(box: HTMLElement, say: (words: string) => void, over: (w
     pen.save()
     pen.translate(his, top)
     if (flat) {
-      fill('#24523b', -15, -9, 24, 8)
+      fill('#f3ebd7', -15, -9, 24, 8)
       fill('#26343f', -24, -6, 11, 5)
       fill('#8a5a2b', -10, -13, 13, 6)
       fill('#c99a6b', 9, -11, 8, 8)
-      fill('#1b3f2d', 8, -14, 12, 4)
+      fill('#25406a', 8, -14, 12, 4)
     } else {
       pen.rotate(air ? -.12 : .1)
       const spread = air ? 1 : stride
       line('#26343f', 4.5, 0, -15, spread * 9, air ? -5 : -Math.max(0, stride) * 3)
       line('#2c3d4a', 4.5, 0, -15, -spread * 9, air ? -3 : -Math.max(0, -stride) * 3)
-      fill('#2f6b4c', -6, -32, 12, 18)
+      fill('#f3ebd7', -6, -32, 12, 18)
       line('#c99a6b', 3, 2, -28, 10 + stride * 3, since('post') < .2 ? -34 : -22)
       fill('#8a5a2b', -13, -26, 10, 11)
       line('#5d3a1a', 1.5, -8, -26, 4, -32)
       fill('#c99a6b', -3, -41, 9, 9)
-      fill('#1b3f2d', -4, -44, 13, 4)
+      fill('#25406a', -4, -44, 13, 4)
     }
     pen.restore()
   }
@@ -119,7 +121,7 @@ export function postman(box: HTMLElement, say: (words: string) => void, over: (w
     pen.save()
     if (since('hit') < .25 || since('fall') < .25) pen.translate(Math.sin(now * 90) * 4, 0)
     else if (roar) pen.translate(0, Math.sin(now * 70) * 1.2)
-    fill('#101a26', -6, -6, wide + 12, high + 12)
+    night(pen, 94, now)
     fill('#2a2a33', -6, 74, wide + 12, high)
     // The rest of the city, which is farther off and goes by slowly.
     for (let i = Math.floor(state.at * .25 / 38); i < state.at * .25 / 38 + 10; i++) {
@@ -147,6 +149,11 @@ export function postman(box: HTMLElement, say: (words: string) => void, over: (w
       }
     }
     man()
+    if (since('post') < .8) {
+      pen.fillStyle = '#94ffe3'
+      pen.font = 'bold 13px monospace'
+      pen.fillText(done.post % 2 ? 'POSTED!' : 'TEA BREAK!', his, base - state.feet - 54)
+    }
     const flown = since('post') / .3
     if (flown < 1) {
       const to = letter - state.at + his + 5, x = his + (to - his) * flown
@@ -180,7 +187,7 @@ export function postman(box: HTMLElement, say: (words: string) => void, over: (w
   addEventListener('pointercancel', cancel)
   addEventListener('keydown', key)
   addEventListener('keyup', keyUp)
-  say('The post goes over the roofs tonight. Leap, duck and tap!')
+  say('Swipe up or down. Tap to post. Two letters restore a life.')
   frame = requestAnimationFrame(time => { last = time; step(time) })
   return () => {
     cancelAnimationFrame(frame)
