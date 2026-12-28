@@ -17,7 +17,8 @@ import { neverMoves, readyWorld, type ReadyArea } from '../../engine/ready-made'
 import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
 import { rememberWalls, wallsOf } from '../../engine/batch-visibility'
 import { fitTextures } from '../../engine/phone-textures'
-import { leaveBare, lightRooms, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
+import { clearSalonDoor } from '../engine/salon-door'
+import { building, leaveBare, lightRooms, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
 import { loadTaxi } from '../components/vehicles/taxi'
@@ -203,7 +204,10 @@ export async function explore(
     readNotices(scene, ready.notes as WrittenNotice[])
     if (ready.boxes) scene.add(ready.boxes)
     if (ready.simple) scene.add(ready.simple)
-  } else conflicts = await street(scene, low, progress, fit, !byArea)
+  } else {
+    conflicts = await street(scene, low, progress, fit, !byArea)
+    clearSalonDoor(scene, building.shop)
+  }
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
@@ -232,6 +236,8 @@ export async function explore(
     }
     areaGroup.add(root)
     if ('file' in area) {
+      if (area.box[0] < building.shop.x + building.shop.width && area.box[3] >= building.shop.x + building.shop.width - .03)
+        clearSalonDoor(root, building.shop)
       neverMoves(root)
       if (area.essential?.(jumpTarget ?? structureAt)) root.userData.keepDrawn = true
     }
