@@ -24,10 +24,31 @@ export function eyes(map: T.Texture | null, sweet = 0) {
       // Leave a little white beside Mei's iris when she looks to the side.
       float innerIris = 1. - smoothstep(.9,1.8,length(iris));
       vec2 sampleUv = irisCentre + (vMapUv - irisCentre) * (1. + .035 * sweet * innerIris);
-      // Two small window lights, one strong and one faint, that drift with the gaze.
-      vec2 spot = (sampleUv + gaze - irisCentre) / vec2(.017,.018);
-      float catchlight = (1. - smoothstep(.12,.34,length(spot - vec2(-.32,-.26)))) * (1. - smoothstep(1.1,1.5,length(iris)))
-        + .35 * (1. - smoothstep(.06,.2,length(spot - vec2(.42,.45)))) * (1. - smoothstep(1.1,1.5,length(iris)));
+      // The cornea reflects the key light. Project it into the iris plane and
+      // fade the glint as the eye turns away. A dim room has no bright painted dot.
+      vec3 catchlight = vec3(0.);
+      if (sweet > 0.) {
+        vec2 spot = (sampleUv + gaze - irisCentre) / vec2(.017,.018);
+        vec3 key = vec3(0.);
+        vec3 colour = vec3(0.);
+        #if NUM_DIR_LIGHTS > 0
+          key = directionalLights[0].direction;
+          colour = directionalLights[0].color;
+        #endif
+        #if NUM_POINT_LIGHTS > 0
+          vec3 lamp = pointLights[0].position + vViewPosition;
+          float distanceToLamp = max(.01,length(lamp));
+          vec3 local = pointLights[0].color * getDistanceAttenuation(distanceToLamp,pointLights[0].distance,pointLights[0].decay);
+          if (length(local) > length(colour)) {
+            key = lamp / distanceToLamp;
+            colour = local;
+          }
+        #endif
+        vec2 glint = key.xy * vec2(.57,-.57);
+        float radius = max(.19, min(.34, .65 * fwidth(spot.x)));
+        catchlight = (1. - smoothstep(.035,radius,length(spot-glint))) * min(colour*.20,vec3(.54));
+        catchlight *= smoothstep(-.1,.38,key.z) * (1. - smoothstep(.95,1.4,length(iris)));
+      }
       float centre = 1. - smoothstep(1.,2.2,length(iris));
       vec3 pigment = texture2D(map,sampleUv + gaze * centre).rgb;
       float white = smoothstep(1.,1.5,length(iris)) * (1.-smoothstep(1.65,2.35,length(iris)));
@@ -35,7 +56,7 @@ export function eyes(map: T.Texture | null, sweet = 0) {
       pigment = mix(pigment,vec3(lum),white*.7);
       diffuseColor.rgb *= pigment * (1. + .45*centre + .32*sweet);
     `,
-      ).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(catchlight) * .36 * sweet;')
+      ).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += catchlight * sweet;')
   }
   return eye
 }

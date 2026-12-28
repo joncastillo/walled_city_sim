@@ -1,6 +1,6 @@
 // A face that belongs to one person: a picture for the head and the moved points of head, eyes and mouth, made by
 // tools/faces/pack.py. Both are fetched when the camera first comes close, so people never visited cost
-// nothing. Low keeps the cast heads except for the three children.
+// nothing. Low keeps the cast heads except for children.
 import * as T from 'three'
 import { tier } from '../../../../engine/quality'
 import { closableLids } from './lids'
@@ -100,7 +100,8 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
       const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
       const blink = parts.Head.morphTargetDictionary?.blink
       const shown = blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
-      if (look.emissiveMap === look.map) look.emissiveMap = shown
+      // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
+      if (look.emissiveMap) look.emissiveMap = shown
       look.map = shown
       if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
       look.map.userData.tierSized = true
