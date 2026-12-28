@@ -115,10 +115,17 @@ def round_(people=False, reviewed=False, retry_limit=None):
     batch = 'all' if size is None else 'up to %d' % size
     which = ['--all', '--reviewed'] if reviewed else ['--all'] if people else []
     more = {'ids': 'reviewed' if reviewed else 'contributors' if people else 'own'}      # what to ask for when this round leaves patches behind
-    code, merged = run([sys.executable, PATCH_TOOL, *limit, *which])
-    say('contributors (%s%s):' % (batch, ', accepted by the owner' if reviewed else ''), ' | '.join(merged.splitlines())[:700])
-    if code:
-        return say('NOT PUSHED: the contributor merge command failed.')
+    code, count = run(['git', 'rev-list', '--count', 'origin/main..HEAD'])
+    if code or not count.isdecimal():
+        return say('NOT PUSHED: could not count the staged commits.', count[:300])
+    staged = int(count)
+    if staged:
+        say('Checking', staged, 'staged commits before trying more patches.')
+    else:
+        code, merged = run([sys.executable, PATCH_TOOL, *limit, *which])
+        say('contributors (%s%s):' % (batch, ', accepted by the owner' if reviewed else ''), ' | '.join(merged.splitlines())[:700])
+        if code:
+            return say('NOT PUSHED: the contributor merge command failed.')
     if run('git rev-list --count origin/main..HEAD')[1] == '0':
         return say('nothing new to push')
     tested = run(['git', 'rev-parse', 'HEAD'])[1]
@@ -172,12 +179,15 @@ def round_(people=False, reviewed=False, retry_limit=None):
         run([sys.executable, PATCH_TOOL, '--accept'], 600)
         say('records:', run([sys.executable, str(CONTRIBUTE / 'record_tries.py')], 600)[1][-160:])
         # After a full reviewed batch, every accepted patch has already had a try.
-        if not reviewed or retry_limit is not None:
+        if staged or not reviewed or retry_limit is not None:
             list_options = ['--reviewed'] if reviewed else []
             listed = run([sys.executable, PATCH_TOOL, '--list', *list_options], 600)
             if listed[0] or not listed[1]:
                 return
-            ASKED.write_text(json.dumps(read(ASKED, []) + [dict(more, at='more patches wait')]), encoding='utf-8')
+            again = dict(more, at='more patches wait')
+            if retry_limit is not None:
+                again['limit'] = retry_limit
+            ASKED.write_text(json.dumps(read(ASKED, []) + [again]), encoding='utf-8')
 
 
 def read(path, default):
