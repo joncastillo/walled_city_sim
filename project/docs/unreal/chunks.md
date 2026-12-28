@@ -77,7 +77,8 @@ Export without a radius from the release revision. From `project/`, run
 `node tools/chunks/publish.mjs .local/chunks/unreal-original` with
 `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the environment.
 The command checks the exported files, then uploads the manifest after the chunks
-and pictures. The website Worker serves that export at
+and pictures. Chunks at or above the Cloudflare REST upload limit use the AWS CLI
+for S3 multipart upload with an R2-enabled Cloudflare token. The website Worker serves that export at
 `https://kowloon.joncastillo.dev/unreal-scene/`.
 
 The homepage links to GitHub release `unreal-preview`. Upload
