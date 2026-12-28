@@ -1,5 +1,6 @@
 #include "World/PictureStore.h"
 #include "World/Download.h"
+#include "World/GlbFile.h"
 #include "Kowloon.h"
 #include "Async/Async.h"
 #include "Engine/Texture2D.h"
@@ -24,37 +25,46 @@ namespace
 		return Sizes;
 	}
 
-	UTexture2D* Texture(const TArray<FImage>& Sizes, bool bColour, bool bRepeat)
+	TextureAddress AddressMode(EGlbWrap Wrap)
+	{
+		return Wrap == EGlbWrap::Mirror ? TA_Mirror : Wrap == EGlbWrap::Clamp ? TA_Clamp : TA_Wrap;
+	}
+
+	UTexture2D* Texture(const TArray<FImage>& Sizes, bool bColour, EGlbWrap Across, EGlbWrap Down)
 	{
 		UTexture2D* Picture = UTexture2D::CreateTransient(Sizes[0].SizeX, Sizes[0].SizeY, PF_B8G8R8A8, NAME_None, Sizes[0].RawData);
 		if (!Picture) return nullptr;
 		// All of it stays on the card: the engine has no file to bring smaller copies back from.
 		Picture->NeverStream = true;
 		Picture->SRGB = bColour;
-		Picture->AddressX = Picture->AddressY = bRepeat ? TA_Wrap : TA_Clamp;
+		Picture->AddressX = AddressMode(Across);
+		Picture->AddressY = AddressMode(Down);
 		Picture->UpdateResource();
 		return Picture;
 	}
 }
 
-void UPictureStore::Want(const FString& Address, bool bColour, bool bRepeat, TFunction<void(UTexture2D*)> Then)
+void UPictureStore::Want(const FGlbPicture& From, bool bColour, TFunction<void(UTexture2D*)> Then)
 {
-	const FString Key = Address + (bColour ? TEXT("|colour") : TEXT("|numbers")) + (bRepeat ? TEXT("|repeat") : TEXT("|once"));
+	const EGlbWrap Across = From.Across, Down = From.Down;
+	const FString& Address = From.Address;
+	const FString Key = FString::Printf(TEXT("%s|%d|%d|%d"), *Address, bColour, (int32)Across, (int32)Down);
 	if (const TObjectPtr<UTexture2D>* Have = Ready.Find(Key)) return Then(*Have);
 	const bool bAsked = Waiting.Contains(Key);
 	Waiting.FindOrAdd(Key).Add(MoveTemp(Then));
 	if (bAsked) return;
 	const TWeakObjectPtr<UPictureStore> Self(this);
-	FetchAsset(Server + Address, AssetRevision, bImmutableAssetNames, [Self, Key, Address, bColour, bRepeat](bool bOk, const TArray<uint8>& Bytes)
+	FetchAsset(Server + Address, AssetRevision, bImmutableAssetNames,
+		[Self, Key, Address, bColour, Across, Down](bool bOk, const TArray<uint8>& Bytes)
 	{
 		if (!bOk) UE_LOG(LogKowloon, Warning, TEXT("Picture %s did not arrive."), *Address);
 		// Unpacking a large picture takes tens of milliseconds, so it happens off the game thread.
-		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Self, Key, bColour, bRepeat, Bytes]()
+		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Self, Key, bColour, Across, Down, Bytes]()
 		{
 			TArray<FImage> Sizes = Unpack(Bytes, bColour);
-			AsyncTask(ENamedThreads::GameThread, [Self, Key, bColour, bRepeat, Sizes = MoveTemp(Sizes)]()
+			AsyncTask(ENamedThreads::GameThread, [Self, Key, bColour, Across, Down, Sizes = MoveTemp(Sizes)]()
 			{
-				if (Self.IsValid()) Self->Arrived(Key, Sizes.Num() ? Texture(Sizes, bColour, bRepeat) : nullptr);
+				if (Self.IsValid()) Self->Arrived(Key, Sizes.Num() ? Texture(Sizes, bColour, Across, Down) : nullptr);
 			});
 		});
 	});

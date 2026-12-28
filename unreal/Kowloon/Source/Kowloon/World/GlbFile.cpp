@@ -95,7 +95,11 @@ namespace
 	void ReadPictures(const FJson& Root, TArray<FGlbPicture>& Out)
 	{
 		const TArray<TSharedPtr<FJsonValue>>& Images = List(Root, TEXT("images")), & Samplers = List(Root, TEXT("samplers"));
-		const int32 Repeat = 10497;
+		const auto Wrap = [](const FJson& Sampler, const TCHAR* Axis)
+		{
+			const int32 Mode = (int32)Number(Sampler, Axis, 10497);
+			return Mode == 33071 ? EGlbWrap::Clamp : Mode == 33648 ? EGlbWrap::Mirror : EGlbWrap::Repeat;
+		};
 		for (const TSharedPtr<FJsonValue>& One : List(Root, TEXT("textures")))
 		{
 			const FJson Texture = One->AsObject();
@@ -107,7 +111,12 @@ namespace
 				const FString Uri = Images[Image]->AsObject()->GetStringField(TEXT("uri"));
 				Picture.Address = TEXT("pictures/") + FPaths::GetCleanFilename(Uri);
 			}
-			if (Samplers.IsValidIndex(Sampler)) Picture.bRepeat = (int32)Number(Samplers[Sampler]->AsObject(), TEXT("wrapS"), Repeat) == Repeat;
+			if (Samplers.IsValidIndex(Sampler))
+			{
+				const FJson Settings = Samplers[Sampler]->AsObject();
+				Picture.Across = Wrap(Settings, TEXT("wrapS"));
+				Picture.Down = Wrap(Settings, TEXT("wrapT"));
+			}
 		}
 	}
 }

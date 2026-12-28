@@ -20,7 +20,7 @@ public:
 
 	// Calls 'Then' on the game thread with the texture, or with null when the picture could not be had.
 	// 'bColour' says the picture holds colours for the eye; shapes and roughness are kept as plain numbers.
-	void Want(const FString& Address, bool bColour, bool bRepeat, TFunction<void(UTexture2D*)> Then);
+	void Want(const struct FGlbPicture& From, bool bColour, TFunction<void(UTexture2D*)> Then);
 
 private:
 	void Arrived(const FString& Key, UTexture2D* Picture);

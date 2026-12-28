@@ -70,7 +70,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 			const TWeakObjectPtr<UMaterialInstanceDynamic> Into(Surface);
 			const FName SlotName(Slot), SwitchName(Switch);
 			const FGlbPicture& From = File->Pictures[Picture];
-			Pictures.Want(From.Address, bColour, From.bRepeat, [Wait, Into, SlotName, SwitchName](UTexture2D* Arrived)
+			Pictures.Want(From, bColour, [Wait, Into, SlotName, SwitchName](UTexture2D* Arrived)
 			{
 				if (Arrived && Into.IsValid())
 				{

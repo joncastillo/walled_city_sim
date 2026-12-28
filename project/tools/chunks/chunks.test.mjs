@@ -20,6 +20,19 @@ test('materials sharing a normal map keep different strengths in separate groups
   assert.equal(lookOf(new T.MeshStandardMaterial()).normalScale, undefined)
 })
 
+test('a shared picture can clamp, tile or mirror independently on each axis', () => {
+  const keys = new Set()
+  const source = new T.Texture()
+  for (const wrapS of [T.ClampToEdgeWrapping, T.RepeatWrapping, T.MirroredRepeatWrapping]) {
+    for (const wrapT of [T.ClampToEdgeWrapping, T.RepeatWrapping, T.MirroredRepeatWrapping]) {
+      const map = Object.assign(source.clone(), { wrapS, wrapT })
+      const look = lookOf(new T.MeshStandardMaterial({ map }))
+      keys.add(lookKey(look, () => 7))
+    }
+  }
+  assert.equal(keys.size, 9)
+})
+
 test('pieces are joined in world metres and share corners', () => {
   const plane = new T.PlaneGeometry(2, 2), moved = new T.Matrix4().makeTranslation(10, 0, 0)
   const shape = merge([whole(plane), whole(plane, moved)], {})
