@@ -8,6 +8,8 @@ import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
 import { bend, soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
 import type { Room } from '../../module'
+import { washPlaster } from './wash-plaster'
+import { liftedWash } from './lifted-wash'
 import { highVent } from './high-vent'
 import { mouldedPan } from './moulded-pan'
 
@@ -16,7 +18,9 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
   const { g, bare, tiles, wood, iron, span, solid, wallZ, washCoat } = kit
   const north = bays[bay][0] + .05, side = toiletSide(bay), west = corridor + .05
   about(g, 'wing-toilet', () => {
-    const partition = n === top - 1 ? bare : washCoat
+    const firstFlat = n === 1 && bay === 0
+    const plaster = firstFlat ? washPlaster(true) : washCoat
+    const partition = n === top - 1 ? bare : plaster
     wallZ(toiletEnd, north, side + .03, y, ceiling - y, .06, partition)
     solid(n, toiletEnd - .03, toiletEnd + .03, north, side + .03)
     const a = west + .22, b = west + .9
@@ -35,9 +39,10 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     solid(n, a - .04, a, side - .7, side - .03)
     // Keep the thin repair skim on the two backing walls. U15 shows
     // flaking plaster down to the floor, without a grid of wall tiles.
-    const lining = n === top - 1 ? tiles : washCoat
+    const lining = n === top - 1 ? tiles : plaster
     span(west, west + .012, north, side - .03, y, y + 1.6, lining)
     span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, lining)
+    if (firstFlat) liftedWash(g, west, y, north + .012)
     // U15: a raised pan, ribbed foot rests and two high vent grilles.
     const pan = new T.Group()
     let plinth = 0

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { patina } from '../../../../../../../materials/patina'
 import { scan } from '../../../../../../../materials/scans'
+import { lossCentre } from './lifted-wash'
 import { bays, corridor, floorY, toiletEnd, toiletSide } from '../../../plan'
 
 // U15: a light coat with sparse losses high up. Most of the exposed render
@@ -52,18 +53,48 @@ const plaster = `
   stress += .058 * leak + .145 * salts + .116 * washSeed.z + .064 * jamb + .038 * corner;
   stress -= .035 * h + .038 * (1. - inside);
   stress += .064 * (runs - .5) * leak + .06 * (washSeed.w - .5) * salts;
+  #ifdef WASH_RELIEF
+    // Loss behind the pan. Keep the upper edge under the curled flakes.
+    vec2 offset = (room.xy - lossCentre) / vec2(.082,.114);
+    float broken = length(offset) + 1.45 * (patches - .5) + .71 * (grain - .5) + .86 * (runs - .5);
+    float split = length((offset - vec2(-.08,.76)) * vec2(1.5,2.4));
+    if (room.z < .013) {
+      float loss = .71 + .16 * (.83 - broken) + .25 * (stress - .68);
+      stress = max(stress, max(loss, .79 - .105 * split + .11 * (grain - .5)));
+    }
+  #endif
   float peel = smoothstep(.709,.727,stress);
   float lip = smoothstep(.683,.709,stress) - peel;
   vec3 render = vec3(.28,.27,.26) * (.32 + .63 * grain + .46 * wash);
   vec3 finish = mix(coat,render,peel) + lip * vec3(.18,.16,.12);
   float mildew = wet * (.63 + .42 * runs) + .17 * trails;
   finish *= mix(vec3(1.), vec3(.17,.21,.16), min(1.,mildew));
+  #ifdef WASH_RELIEF
+    float foot = inside * (1. - smoothstep(.002,.034,h + .021 * (grain - .5)));
+    float film = max(foot, wet * (.54 + .46 * runs));
+    finish *= 1. - .34 * foot;
+    // Chalk left along the drying front, interrupted by lost paint.
+    float chalk = (1. - smoothstep(.0,.095,abs(salts - .19))) * (1. - peel) * grain;
+    finish += vec3(.12,.112,.093) * chalk;
+    float relief = .00036 * lip - .0016 * peel + .00045 * peel * (grain - .5) + .0002 * chalk;
+  #endif
   diffuseColor.rgb *= finish;
 `
 
-// One material for all storeys. World coordinates keep the lintel and
-// jambs continuous before and after the building is batched for play.
-export function washPlaster() {
+// Apply the height gradient in view space, in metres, over the scanned normal.
+const reliefNormal = `
+  #include <normal_fragment_maps>
+  vec3 dx = dFdx(-vViewPosition);
+  vec3 dy = dFdy(-vViewPosition);
+  vec3 across = cross(dy, nonPerturbedNormal);
+  vec3 upWall = cross(nonPerturbedNormal, dx);
+  float area = max(abs(dot(dx, across)), 1.e-10);
+  vec3 slope = (across * dFdx(relief) + upWall * dFdy(relief)) / area;
+  normal = normalize(normal - slope / max(1., length(slope) * 1.4));
+`
+
+// World coordinates keep the lintel and jambs continuous after batching.
+export function washPlaster(withRelief = false) {
   const surface = new T.MeshStandardMaterial({
     ...scan('plastered_wall'), color: '#c9c4b8', roughness: .94, normalScale: new T.Vector2(.45, .45),
   })
@@ -71,7 +102,7 @@ export function washPlaster() {
   const origin = new T.Vector3(west, floorY(1), north)
   const pitch = new T.Vector2(floorY(2) - floorY(1), bays[1][0] - bays[0][0])
   const size = new T.Vector2(toiletEnd - .03 - west, toiletSide(0) - .03 - north)
-  surface.customProgramCacheKey = () => 'kwong-wing-wash-plaster'
+  surface.customProgramCacheKey = () => withRelief ? 'kwong-wing-wash-relief' : 'kwong-wing-wash-plaster'
   surface.onBeforeCompile = shader => {
     shader.uniforms.washOrigin = { value: origin }
     shader.uniforms.washPitch = { value: pitch }
@@ -94,6 +125,16 @@ export function washPlaster() {
       `)
     shader.fragmentShader = fields + 'uniform sampler2D wear; uniform vec2 roomSize;\n' +
       shader.fragmentShader.replace('#include <map_fragment>', plaster)
+    if (withRelief) {
+      shader.uniforms.lossCentre = { value: lossCentre }
+      shader.fragmentShader = '#define WASH_RELIEF\n uniform vec2 lossCentre;\n' + shader.fragmentShader
+        .replace('#include <normal_fragment_maps>', reliefNormal)
+        .replace('#include <roughnessmap_fragment>', `
+          #include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, .96, peel);
+          roughnessFactor = mix(roughnessFactor, .38 + .14 * grain, film);
+        `)
+    }
   }
   return surface
 }
