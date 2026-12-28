@@ -7,7 +7,7 @@ import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
 import { structureIndex } from './structure'
 import { simpleStreet } from './simple'
-import { forget, isWorn, unpack } from './unpack'
+import { forget, isWorn, pictureCost, unpack } from './unpack'
 import { unzipped } from './unzip'
 import { picturesInView } from '../view-pictures'
 import type { Tier } from '../quality'
@@ -193,7 +193,12 @@ export async function readyWorld(tier: Tier = 'low') {
       likely = [...files]
       prepare(previews)
     },
-    build: (area: ReadyArea) => 'file' in area ? piece(area.file, previews) : bringAlive(area.alive),
+    async build(area: ReadyArea) {
+      if (!('file' in area)) return bringAlive(area.alive)
+      const root = await piece(area.file, previews)
+      if (tier !== 'low') area.shared = pictureCost(root)
+      return root
+    },
     // After letGo: what it held is read from the file again when it returns.
     forget, isWorn,
     walls: walls.map(([axis, area, ...box]): Panel => ({ axis: axis as Panel['axis'], area: area as number, score: 0,

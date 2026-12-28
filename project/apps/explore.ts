@@ -7,7 +7,7 @@ import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
 import { emptyShapes, letGo } from '../../engine/let-go'
-import { areasAhead, planAreas, weigh, type Spot } from '../../engine/areas'
+import { areasAhead, planAreas, settleAreaPlan, weigh, type Spot } from '../../engine/areas'
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
@@ -255,6 +255,7 @@ export async function explore(
     loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB', !('file' in area))
   }
   const failed = (area: { name: string }, error: unknown) => console.error(area.name + ' could not be built', error)
+  const settle = ready && desktopReady ? settleAreaPlan(plan, startView, entry === 'preload') : undefined
   if (byArea) for (const [i, area] of plan.now.entries()) {
     progress(76, 'Building ' + area.name + '...')
     if (ready) stepCount('street', i, plan.now.length, 'finished pieces')
@@ -265,6 +266,7 @@ export async function explore(
       if (!('spare' in area)) throw error
       failed(area, error)
     })
+    settle?.(area)
   } else {
     await stage('South Street shops')
     southShops = await laneRooms(scene, low)

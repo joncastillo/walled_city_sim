@@ -1,3 +1,4 @@
+import { areaMemory, type SharedCost } from './area-memory.ts'
 import type { Box3, BufferGeometry, Object3D } from 'three'
 
 // Decides, before anything is built, which areas of the world a device can hold, and builds the others when the player
@@ -10,6 +11,8 @@ export type Area = {
   id: string
   // Megabytes of shapes. tools/check-areas.mjs builds each area and checks this number.
   mb: number
+  // Textures charged in this figure whose exact keys are known after the first load.
+  shared?: SharedCost
   // How many metres from it the spot is. 0 inside.
   // 'y' is the height of the ground she stands on.
   away(x: number, z: number, y: number): number
@@ -69,6 +72,21 @@ export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: n
   return { now, later: areas.filter(area => !now.includes(area)), left }
 }
 
+// The first plan uses the sizes in the manifest, before texture identities are known.
+// Settle those reservations as the pieces come in. A preload can spend the balance
+// on another round before the player arrives. Other modes leave it for the walk.
+export function settleAreaPlan<A extends Area>(plan: { now: A[], later: A[], left: number }, at: Spot, preload: boolean) {
+  const memory = areaMemory()
+  return (area: A) => {
+    plan.left += area.mb - memory.add(area)
+    if (!preload || area !== plan.now.at(-1) || plan.left <= 0 || !plan.later.length) return
+    const more = planAreas(plan.later, at, plan.left, true)
+    plan.now.push(...more.now)
+    plan.later = more.later
+    plan.left = more.left
+  }
+}
+
 // Builds the areas that were left for later, one at a time and the nearest first:
 // - one the player comes near, letting go of far ones if it does not fit;
 // - and, while nothing else is going on, whatever still fits with a margin, so that the world grows around the player.
@@ -97,6 +115,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   retainWithin?: number,
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>(), seenAt = new WeakMap<A, number>()
+  const memory = areaMemory(standing)
   const unloaded = new WeakSet<A>()
   let crossing: Spot | undefined
   const heldForEntry = (area: A) => crossing && area.essential?.(crossing)
@@ -119,8 +138,9 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   // only to look at also makes way for what she will see clearly sooner, so the place she is in comes before the next one.
   // It has to be clearly sooner, or two would keep taking each other's place.
   function makeRoom(area: A, at: Spot, time = swapped + between + 1) {
-    if (left >= area.mb) return true
-    const { mb } = area, soon = until(area, at), limit = soon + clearly, gone: A[] = []
+    const mb = memory.cost(area)
+    if (left >= mb) return true
+    const soon = until(area, at), limit = soon + clearly, gone: A[] = []
     const wait = between * Math.min(1, least + mb) / (soon < inSight ? 3 : 1)
     const visible = (one: A) => one.bounds && at.sees?.(one.bounds)
     const inView = visible(area), arrivalDistance = awayFrom(area, at), returning = returningTo(area, at)
@@ -142,9 +162,17 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       const evictionRank = (one: A) => 2 * Number(!outside.has(one)) + Number(time - (seenAt.get(one) ?? -Infinity) < recentlySeen)
       far.sort((a, b) => evictionRank(a) - evictionRank(b))
     }
-    let free = left
-    while (free < mb && far.length) { gone.push(far[0]); free += far.shift()!.mb }
-    if (free < mb) return false
+    // Try the exchange before dropping anything. Count a picture as freed only
+    // if neither the incoming piece nor another resident will still be using it.
+    let free = left - memory.add(area)
+    for (const one of far) {
+      gone.push(one)
+      free += memory.remove(one)
+      if (free >= 0) break
+    }
+    for (const one of gone) memory.add(one)
+    memory.remove(area)
+    if (free < 0) return false
     if (gone.some(one => awayFrom(one, at) <= one.near + (one.spare ? 1 : 5)) && Number.isFinite(time)) swapped = time
     gone.forEach(letGoOf)
     return true
@@ -153,7 +181,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     standing.splice(standing.indexOf(area), 1)
     waiting.push(area)
     if (retainWithin > 0) unloaded.add(area)
-    left += area.mb
+    left += memory.remove(area)
     drop(area)
   }
   // After a budget cut, let go of distant chunks first and nearby ones only if needed.
@@ -166,18 +194,20 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
   }
   function start(area: A) {
     waiting.splice(waiting.indexOf(area), 1)
-    left -= area.mb
+    const reserved = memory.cost(area)
+    left -= reserved
     busy = area
-    work = attempt(area).then(() => { busy = undefined; rested = -1 })
+    work = attempt(area, reserved).then(() => { busy = undefined; rested = -1 })
   }
-  async function attempt(area: A) {
+  async function attempt(area: A, reserved: number) {
     try {
       await build(area)
+      left += reserved - memory.add(area)
       standing.push(area)
       unloaded.delete(area)
       tried.delete(area)
     } catch (error) {
-      left += area.mb
+      left += reserved
       const times = (tried.get(area) ?? 0) + 1
       tried.set(area, times)
       if (times >= tries) return failed(area, error)
@@ -241,7 +271,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       if (next && time - rested < restMs && awayFrom(next, at) > 4) {
         // A distant facade can rank ahead of a visible furnishing. Use spare room while the facade waits.
         if (at.sees && !next.essential?.(at)) {
-          const nearby = candidates.find(area => area.bounds && area.mb + next.mb <= left &&
+          const nearby = candidates.find(area => area.bounds && memory.cost(area) + memory.cost(next) <= left &&
             awayFrom(area, at) <= 4 && at.sees!(area.bounds))
           if (nearby) return start(nearby)
         }
@@ -249,13 +279,13 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       }
       if (next && (makeRoom(next, at, time) || next.essential?.(at) || awayFrom(next, at) < 2 && !next.spare)) return start(next)
       // A smaller one may still fit.
-      const other = next?.spare && candidates.find(area => area.mb <= left)
+      const other = next?.spare && candidates.find(area => memory.cost(area) <= left)
       if (other) return start(other)
       // A small one needs less rest before it, while frames come on time. A piece came every 6 s, so boxes stayed boxes
       // while she stood still (2026-12-27).
       const soonest = pace < easy ? least : 1
       if (next || time - rested < quiet * soonest || time < lookAgain) return
-      const [more] = nearest(waiting.filter(area => left - area.mb >= room * margin), at)
+      const [more] = nearest(waiting.filter(area => left - memory.cost(area) >= room * margin), at)
       if (more && time - rested >= quiet * Math.min(1, soonest + more.mb)) start(more)
       else lookAgain = time + 500
     },

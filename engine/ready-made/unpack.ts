@@ -4,6 +4,7 @@ import { far, type Corners, type Finish, type Node, type Numbers, type Picture, 
 import { keptFile } from '../kept-files'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
+import { sharedPictures } from './picture-cost'
 import { timings } from '../stream-timing'
 import { readGeometry } from './unzip'
 import { readValues, setValues } from './values'
@@ -138,7 +139,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     if (from.tints) copies.instanceColor = new T.InstancedBufferAttribute(list(from.tints.numbers), from.tints.size)
     return copies
   }
-  held.set(nodes[0], { names, looks })
+  held.set(nodes[0], { names, looks, shared: pictureLimit > far ? sharedPictures(contents, names, pictureLimit) : undefined })
   timings?.piece({ at, read: read - at, geometry: shaped - read, pictures: painted - shaped,
     assemble: performance.now() - painted, meshes: shapes.length })
   return nodes[0] as T.Group
@@ -177,7 +178,8 @@ const alike = new Map<string, { users: number, material: T.Material }>()
 // Those that a part still wears, also one that is ready but not in the scene yet.
 const worn = new Set<T.Material>()
 export const isWorn = (material: T.Material) => worn.has(material)
-const held = new WeakMap<T.Object3D, { names: string[], looks: string[] }>()
+const held = new WeakMap<T.Object3D, { names: string[], looks: string[], shared?: ReturnType<typeof sharedPictures> }>()
+export const pictureCost = (root: T.Object3D) => held.get(root)?.shared
 const apart = new URLSearchParams(globalThis.location?.search).get('finishes') === 'own'
 let made = 0
 
