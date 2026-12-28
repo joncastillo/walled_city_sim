@@ -44,7 +44,7 @@ try {
       await page.goto(server.resolvedUrls.local[0]+'face-test.html?textures='+tier+(wrinkles && mode==='E'?'':'&wrinkles=off'))
       const stats = await page.evaluate(async ({mode,tier,acting,wrinkles})=>{
         const T=await import('/face-three.js')
-        const quality=await import('/engine/quality.ts')
+        const quality=await import('/shared-engine/quality.ts')
         const {loadPeople,person}=await import('/components/characters/people/index.ts')
         const {fitTextures}=await import('/engine/phone-textures.ts')
         const {default:lines}=await import('/game/stories/prologue/voices/timing.json')
