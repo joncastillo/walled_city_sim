@@ -62,8 +62,61 @@ function measure(rate) {
   return rows
 }
 
+// Drive the same animator as the street. Measure mesh and bone positions
+// in bind space so a turn of the whole body cannot pass for moving fabric.
+function gust() {
+  const { girl, mei } = window.stage
+  const { model } = girl
+  // The idle pose shifts and turns even in still air. Compare the two
+  // simulations at the same point in that breathing and balance cycle.
+  const calm = mei({ schoolbag: false })
+  const quiet = calm.model.getObjectByName('ponytail').skeleton.bones
+  const item = name => model.getObjectByName(name)
+  const face = item('meiHead'), eyes = item('meiEyes'), tail = item('ponytail')
+  const chain = tail.skeleton.bones, n = chain.length / 2
+  const pinned = chain[0].position.clone()
+  const arrays = ['meiTop', 'meiBottom'].map(name => item(name).geometry.attributes.position.array)
+  const start = arrays.map(array => array.slice())
+  const change = i => {
+    let delta = 0
+    const p = arrays[i]
+    for (let j = 0; j < p.length; j++) delta = Math.max(delta, Math.abs(start[i][j] - p[j]))
+    return delta
+  }
+  const tip = chain[n - 1].position, outer = chain[2 * n - 1].position
+  const rest = quiet[n - 1].position
+  let movement = 0, separation = 0, shirt = 0, denim = 0, slip = 0
+  for (let frame = 0; frame <= 450; frame++) {
+    const gusting = frame >= 100 && frame < 240
+    girl.animate(frame / 60, 1 / 60, 0, gusting ? [12, 0, 6] : [0, 0, 0])
+    model.updateMatrixWorld(true)
+    calm.animate(frame / 60, 1 / 60, 0, [0, 0, 0])
+    calm.model.updateMatrixWorld(true)
+    if (frame < 100) continue
+    movement = Math.max(movement, rest.distanceTo(tip))
+    separation = Math.max(separation, tip.distanceTo(outer))
+    slip = Math.max(slip, pinned.distanceTo(chain[0].position))
+    if (gusting && frame % 10 === 0) {
+      shirt = Math.max(shirt, change(0))
+      denim = Math.max(denim, change(1))
+    }
+  }
+  return {
+    portrait: face.userData.face, sharesAtlas: face.material.map === eyes.material.map,
+    swept: !!item('sweptHair') && !item('meiFringe'), movement, separation, slip, shirt, denim,
+    recovery: Math.max(tip.distanceTo(rest), outer.distanceTo(quiet.at(-1).position)), clothRecovery: Math.max(change(0), change(1)),
+  }
+}
+
 const { page, close, errors } = await stage('', 'mei-stage.html')
 try {
+  const wind = await page.evaluate(gust)
+  console.log('Character fit and wind response (m)', JSON.stringify(wind))
+  assert.ok(wind.portrait === 'mei' && wind.sharesAtlas && wind.swept)
+  assert.ok(wind.movement > .03 && wind.movement < .20 && wind.slip < .0005)
+  assert.ok(wind.separation > .003 && wind.separation < .055)
+  assert.ok(wind.shirt > .003 && wind.denim > .002)
+  assert.ok(wind.recovery < .008 && wind.clothRecovery < .0005)
   const rows = []
   for (const rate of [15, 30, 60, 120]) rows.push(...await page.evaluate(measure, rate))
   for (const row of rows) {

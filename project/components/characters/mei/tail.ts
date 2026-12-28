@@ -38,7 +38,10 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
   const reaches = rest.map((_, i) => i < 2 ? 0 : .16 * ((i - 1) / (last - 1)) ** 1.4)
   const body: Capsule[] = [bar(.096), bar(bag ? .144 : .107)]
   const target = new Float32Array(n * 3)
-  const layers: Weather[] = [{ drag: .072, carried: .9, gravity: -6.8 }, { drag: .05, carried: .84, gravity: -5.6 }]
+  const layers: Weather[] = [
+    { drag: .072, carried: .9, gravity: -6.8, stiffness: 46 },
+    { drag: .067, carried: .875, gravity: -6.72, stiffness: 44 },
+  ]
   const pieces: Worn[] = []
   const inverse = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
   const tip = new T.Vector3()
