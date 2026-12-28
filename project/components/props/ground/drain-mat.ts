@@ -9,29 +9,84 @@ import { drainLitter } from './drain-mat-litter'
 // every raised part and the tops are rubbed bright. Feet have dented it, water stands in many slots and
 // litter is caught on top. Metres, centred, floor at y = 0.
 
-function grime(seed: number) {
-  return canvasMap(768, 480, c => {
+// Footprint of a pressing: middle and half sizes.
+type Pressing = [number, number, number, number]
+
+// The dirt on the sheet, painted to its own layout: silt packed round every pressing, rings left by dried
+// water, scuffs from soles, rust, pits and the damp of the low side.
+function grime(seed: number, wide: number, long: number, pressed: Pressing[]) {
+  const W = 1024, H = 640
+  return canvasMap(W, H, c => {
     const r = random(seed)
-    c.fillStyle = '#c3bfae'; c.fillRect(0, 0, 768, 480)
+    c.fillStyle = '#c4c1b2'; c.fillRect(0, 0, W, H)
     const blot = (x: number, y: number, far: number, tone: string, a: number) => {
       const soft = c.createRadialGradient(x, y, 0, x, y, far)
       soft.addColorStop(0, `rgba(${tone},${a})`); soft.addColorStop(1, `rgba(${tone},0)`)
       c.fillStyle = soft; c.fillRect(x - far, y - far, far * 2, far * 2)
     }
-    for (let i = 0; i < 60; i++) blot(r() * 768, r() * 480, 20 + r() * 80, i % 3 ? '70,60,38' : '222,220,206', .2 + r() * .35)
-    // Rust creeps in from the cut edges and out of some holes; damp lies along one side.
-    for (let i = 0; i < 9; i++) {
-      // A few places where the coating has gone, each a clump of pits; the edge between them stays grey.
-      const t = r(), edge = i % 4
-      const x = edge < 2 ? t * 768 : edge === 2 ? 0 : 768, y = edge < 2 ? edge * 480 : t * 480
-      blot(x, y, 30 + r() * 50, '92,48,20', .55 + r() * .3)
-      for (let k = 0; k < 14; k++) blot(x + (r() - .5) * 100, y + (r() - .5) * 70, 3 + r() * 11, k % 3 ? '128,68,24' : '48,26,14', .5 + r() * .45)
+    const fleck = (x: number, y: number, far: number, colour: string) => {
+      c.fillStyle = colour; c.beginPath(); c.ellipse(x, y, far, far * (.4 + r() * .6), r() * 3.2, 0, Math.PI * 2); c.fill()
     }
-    for (let i = 0; i < 50; i++) blot(r() * 768, r() * 480, 4 + r() * 16, '122,70,28', .5)
-    for (let i = 0; i < 16; i++) blot(r() * 300, 300 + r() * 180, 40 + r() * 70, '24,24,18', .4)
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 4 ? `rgba(40,30,16,${.15 + r() * .4})` : 'rgba(240,238,225,.5)'; c.fillRect(r() * 768, r() * 480, 1 + r() ** 3 * 6, 1 + r() ** 3 * 4) }
-    c.strokeStyle = 'rgba(230,228,215,.45)'
-    for (let i = 0; i < 70; i++) { const x = r() * 768, y = r() * 480; c.lineWidth = .8 + r(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 90, y + (r() - .5) * 30); c.stroke() }
+    for (let i = 0; i < 70; i++) blot(r() * W, r() * H, 25 + r() * 105, i % 3 ? '78,68,46' : '222,220,206', .18 + r() * .3)
+    // Silt lies against the foot of every slot and stud, deeper on one side than another.
+    for (const [x, z, hw, hd] of pressed) {
+      const heavy = r() * 6.3
+      for (let k = 0; k < 22; k++) {
+        const a = heavy + (r() - .5) * (k < 14 ? 2.6 : 6.3), far = 1 + r() * .22
+        // A point on the rounded square that goes round the pressing.
+        const px = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5, pz = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** .5
+        blot(((x + px * hw * far) / wide + .5) * W, ((z + pz * hd * far) / long + .5) * H, 3 + r() * 7, k % 4 ? '66,54,32' : '112,94,58', .14 + r() * .26)
+      }
+    }
+    // Where water stood and dried: a faint skin with a crusted, broken rim.
+    for (let i = 0; i < 11; i++) {
+      const x = r() * W, y = r() * H, far = 18 + r() * 55, turn = r() * 6
+      const rim = Array.from({ length: 40 }, (_, k) => far * (.8 + .16 * Math.sin(k / 40 * 6.28 * 3 + turn) + r() * .12))
+      const at = (k: number) => [x + Math.cos(k / 40 * 6.283) * rim[k % 40] * 1.3, y + Math.sin(k / 40 * 6.283) * rim[k % 40]] as const
+      c.beginPath(); for (let k = 0; k < 40; k++) c.lineTo(...at(k)); c.closePath()
+      c.fillStyle = `rgba(98,82,52,${.08 + r() * .12})`; c.fill()
+      for (let k = 0; k < 40; k++) {
+        if (r() < .25) continue
+        c.strokeStyle = r() < .3 ? `rgba(222,216,192,${.25 + r() * .3})` : `rgba(66,50,28,${.2 + r() * .35})`
+        c.lineWidth = .8 + r() * 2.2; c.beginPath(); c.moveTo(...at(k)); c.lineTo(...at(k + 1)); c.stroke()
+      }
+    }
+    // A few places where the coating has gone, each a clump of pits; the edge between them stays grey.
+    for (let i = 0; i < 11; i++) {
+      const t = r(), edge = i % 4
+      const x = edge < 2 ? t * W : edge === 2 ? 0 : W, y = edge < 2 ? edge * H : t * H
+      blot(x, y, 40 + r() * 70, '92,48,20', .55 + r() * .3)
+      for (let k = 0; k < 24; k++) blot(x + (r() - .5) * 140, y + (r() - .5) * 100, 3 + r() * 13, k % 3 ? '128,68,24' : '48,26,14', .5 + r() * .45)
+      for (let k = 0; k < 90; k++) fleck(x + (r() - .5) * 120, y + (r() - .5) * 90, .5 + r() ** 2 * 2.6, k % 5 ? 'rgba(70,34,14,.7)' : 'rgba(176,104,44,.7)')
+    }
+    for (let i = 0; i < 70; i++) blot(r() * W, r() * H, 4 + r() * 18, '122,70,28', .45)
+    // Pits, grit ground in and crumbs of lime, mostly too small to tell apart.
+    for (let i = 0; i < 9000; i++) fleck(r() * W, r() * H, .5 + r() ** 5 * 3.2, i % 5 ? `rgba(40,30,16,${.18 + r() * .45})` : `rgba(232,228,210,${.2 + r() * .35})`)
+    // Scratches from soles and dragged pails, mostly the way people walk past the tap.
+    c.lineCap = 'round'
+    for (let i = 0; i < 420; i++) {
+      const x = r() * W, y = r() * H, a = .35 + (r() - .5) * (i % 4 ? .7 : 3.1), far = 5 + r() ** 3 * 80
+      c.strokeStyle = i % 3 ? `rgba(236,233,220,${.15 + r() * .4})` : `rgba(45,36,22,${.15 + r() * .3})`
+      c.lineWidth = .5 + r() * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far); c.stroke()
+    }
+    // Damp lies along the low side; `low` is the same slope that shades the raised parts there.
+    const gx = -1 / W, gy = .6 / H, on = (low: number) => [W / 2 + gx * low / (gx * gx + gy * gy), H / 2 + gy * low / (gx * gx + gy * gy)] as const
+    const wet = c.createLinearGradient(...on(.1), ...on(.62))
+    wet.addColorStop(0, 'rgba(34,30,18,0)'); wet.addColorStop(1, 'rgba(34,30,18,.24)')
+    c.fillStyle = wet; c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 26; i++) blot(r() * W * .4, H * (.6 + r() * .4), 40 + r() * 90, '24,24,18', .25)
+  })
+}
+
+// Silt and grit settled in the hollow under the sheet, seen through the slots.
+function sludge(seed: number) {
+  return canvasMap(256, 160, c => {
+    const r = random(seed + 9)
+    c.fillStyle = '#19150d'; c.fillRect(0, 0, 256, 160)
+    for (let i = 0; i < 2200; i++) {
+      c.fillStyle = i % 17 ? i % 3 ? 'rgba(4,4,2,.6)' : 'rgba(74,60,36,.55)' : 'rgba(150,136,100,.6)'
+      c.beginPath(); c.arc(r() * 256, r() * 160, .5 + r() ** 4 * 5, 0, Math.PI * 2); c.fill()
+    }
   })
 }
 
@@ -55,6 +110,8 @@ function wetness(seed: number) {
 }
 
 const TOP = .009
+// The tone of the flat: dull beside the lips and studs, which soles rub bright.
+const FLAT = .84
 
 // Points round a rounded rectangle, anticlockwise seen from above. Every call with the same counts gives
 // matching points, so two outlines can be joined into a band.
@@ -93,7 +150,7 @@ function sheet() {
   const flat = (contour: [number, number][], holes: [number, number][][]) => {
     const flatten = (loop: [number, number][]) => loop.map(([x, z]) => new T.Vector2(x, -z))
     const faces = T.ShapeUtils.triangulateShape(flatten(contour), holes.map(flatten))
-    const ids = add([contour, ...holes].flat(), TOP, 1)
+    const ids = add([contour, ...holes].flat(), TOP, FLAT)
     flats.push(...ids)
     for (const [a, b, c] of faces) {
       const [p, q, s] = [a, b, c].map(i => ids[i] * 3)
@@ -124,7 +181,7 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     // Trodden most toward the middle, where the lips are beaten low and rubbed brightest.
     const trod = Math.max(0, 1 - Math.hypot((mx + .08) / wide, mz / long) * 2.4)
     const silted = r() < .09
-    const high = .007 * (1 - trod * .55) * (.7 + r() * .45)
+    const high = .0086 * (1 - trod * .5) * (.7 + r() * .45)
     // One side of a lip is often trodden over or left proud by the punch.
     const lean = r() * Math.PI * 2, bent = .15 + r() * .35
     const loop = (off: number) => outline(mx, mz, slot[0] / 2 + off, slot[1] / 2 + off, .0035 + Math.max(0, off) * .7, 3)
@@ -136,11 +193,11 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     holes.push(foot)
     // Most crests are rubbed to bright metal; the rest have rusted where the punch broke the coating.
     const rust = r() < .2 ? .5 + r() * .5 : 0
-    const gleam = rust ? 1.05 : 1.65 + trod * .45 + r() * .25
+    const gleam = rust ? 1.05 : 1.75 + trod * .45 + r() * .3
     const rings = [
-      skinned.add(foot, TOP, 1),
-      skinned.add(loop(.0062), TOP + .0002, .42 + r() * .2),
-      skinned.add(loop(.0042), TOP + high * .3, .72),
+      skinned.add(foot, TOP, FLAT),
+      skinned.add(loop(.0062), TOP + .0002, .28 + r() * .16),
+      skinned.add(loop(.0042), TOP + high * .3, .62),
       skinned.add(loop(.0028), crest(.82), .9, rust),
       skinned.add(loop(.0017), crest(1), gleam, rust),
       skinned.add(loop(.0005), crest(.98), gleam * .9, rust),
@@ -152,7 +209,8 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
       const middle = skinned.add(loop(-.0006).map(() => [mx, mz] as [number, number]), TOP + .0006, .34)
       rings.push(middle)
     } else {
-      rings.push(skinned.add(loop(0), TOP - .0052, .1))
+      // The punched wall darkens as it goes down into the hollow.
+      rings.push(skinned.add(loop(0), TOP - .003, .2), skinned.add(loop(0), TOP - .0052, .03))
       if (r() < (mx < 0 && mz > 0 ? .75 : .28)) {
         const from = film.length / 3, level = TOP - .0026 + r() * .0018, edge = loop(-.0003)
         for (const [px, pz] of [...edge, [mx, mz]]) film.push(px, level, pz)
@@ -167,13 +225,14 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     // Some studs have been stamped flat by years of feet.
     const crushed = r() < .14 ? .3 : 1
     const sx = x + slot[0] + (cw - slot[0]) / 2 + (r() - .5) * .0016, sz = mz + (r() - .5) * .006
-    const size = Math.min(.0092, cw * (.095 + r() * .055)), deep = size * (1 + r() * .35), up = (.0035 + r() * .0035) * (1 - trod * .6) * crushed
+    // The cap keeps its foot clear of the slot feet either side: overlapping holes would fold the flat over itself.
+    const size = Math.min(.0092, (cw * .33 - .0095) / 1.3, cw * (.095 + r() * .055)), deep = size * (1 + r() * .35), up = (.0035 + r() * .0035) * (1 - trod * .6) * crushed
     const round = (k: number) => outline(sx, sz, size * k, deep * k, size * k * .96, 4)
     const base = round(1.3)
     holes.push(base)
     const boss = [
-      skinned.add(base, TOP, 1),
-      skinned.add(round(1.08), TOP + .0002, .46 + r() * .2),
+      skinned.add(base, TOP, FLAT),
+      skinned.add(round(1.08), TOP + .0002, .3 + r() * .16),
       skinned.add(round(.9), TOP + up * .55, .86),
       skinned.add(round(.58), TOP + up * .92, 1.1 + trod * .2),
       skinned.add(round(.1), TOP + up, 1.3 + trod * .35),
@@ -188,7 +247,7 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
   // Its cut edge reaches down to the floor the mat is laid on, 4 mm below the origin's height.
   const border = [[0, -.0053, .45], [.0012, TOP - .0006, .95], [.0028, TOP, 1.18], [.0062, TOP + .0002, .55],
     [.0082, TOP + .0028, 1.02], [.0108, TOP + .0034, 1.3], [.0134, TOP + .0026, .96], [.0156, TOP + .0002, .5], [.0172, TOP, 1]]
-    .map(([by, y, shade]) => skinned.add(inset(by), y, shade))
+    .map(([by, y, shade]) => skinned.add(inset(by), y, by > .017 ? FLAT : shade))
   for (let k = 1; k < border.length; k++) skinned.band(border[k - 1], border[k])
   skinned.flat(inset(.0172), holes)
   // Grit caught on the flat, thickest on the silted side; none of it lies across a slot or a stud.
@@ -220,12 +279,13 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     sum + deep * Math.exp(-(((x - px * wide / .72) ** 2 + (z - pz * long / .44) ** 2) / far ** 2)), 0)
     + .0012 * Math.exp(-(((x - wide * .28 + z * .5) / .028) ** 2))
   const lift = (x: number, z: number) => Math.max(0, x / wide + z / long - .62) ** 2 * .12 + Math.sin(x * 9 + 1) * Math.sin(z * 11) * .0012 + .003 - Math.min(.002, dent(x, z))
+  const flat = new Set(skinned.flats)
   for (let i = 0; i < at.length; i += 3) {
     const x = at[i], z = at[i + 2]
     uv.push(x / wide + .5, .5 - z / long)
     at[i + 1] += lift(x, z)
     // Silt washes toward the low side and dulls whatever stands there.
-    const damp = 1 - .34 * T.MathUtils.smoothstep(-x / wide + z / long * .6 + Math.sin(x * 23 + z * 17) * .09, .18, .6)
+    const damp = flat.has(i / 3) ? 1 : 1 - .34 * T.MathUtils.smoothstep(-x / wide + z / long * .6 + Math.sin(x * 23 + z * 17) * .09, .18, .6)
     for (let k = 0; k < 3; k++) tone[i + k] *= damp
   }
   all.setAttribute('position', new T.Float32BufferAttribute(at, 3))
@@ -240,7 +300,11 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     up.set((lift(x - e, z) - lift(x + e, z)) / (2 * e), 1, (lift(x, z - e) - lift(x, z + e)) / (2 * e)).normalize()
     normal.setXYZ(i, up.x, up.y, up.z)
   }
-  const skin = grime(seed)
+  const skin = grime(seed, wide, long, holes.map(loop => {
+    const xs = loop.map(p => p[0]), zs = loop.map(p => p[1])
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+    return [(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2]
+  }))
   const mat = new T.Mesh(all, new T.MeshStandardMaterial({ map: skin, vertexColors: true, bumpMap: skin, bumpScale: 1.5, roughness: 1, roughnessMap: wetness(seed), metalness: .35, envMap: lampSmears(), envMapIntensity: .38 }))
   mat.castShadow = mat.receiveShadow = true
   g.add(mat)
@@ -254,7 +318,7 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
   g.add(drainLitter(wide, long, seed, (x, z, near) => lift(x, z) + .0004 + raised.reduce((high, [x0, x1, z0, z1, y]) =>
     x > x0 - near && x < x1 + near && z > z0 - near && z < z1 + near ? Math.max(high, y) : high, TOP), Array.from({ length: rows - 1 }, (_, j) => -long / 2 + .018 + (j + 1) * ch)))
   // The sodden gap under it.
-  const under = new T.Mesh(new T.PlaneGeometry(wide - .02, long - .02).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#0b0a07', roughness: .1, metalness: .3 }))
+  const under = new T.Mesh(new T.PlaneGeometry(wide - .02, long - .02).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: sludge(seed), roughness: .3, metalness: .1, envMap: lampSmears(), envMapIntensity: .2 }))
   under.position.y = .0028
   g.add(under)
   for (const [x, z, w, d] of [[-.34, .5, .3, .18], [.2, .52, .36, .16], [-.52, -.1, .14, .3]]) {

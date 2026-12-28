@@ -12,10 +12,10 @@ export function drainLitter(wide: number, long: number, seed: number, support: S
   const g = new T.Group(), r = random(seed + 17)
   const spot = () => [(r() - .5) * (wide - .16), (r() - .5) * (long - .14)]
 
-  const fibres = ['#14100b', '#6e5a32', '#8b7c55'].map(color => new T.MeshStandardMaterial({ color, roughness: .4 }))
+  const fibres = ['#3a2c1a', '#6e5a32', '#8b7c55'].map(color => new T.MeshStandardMaterial({ color, roughness: .4 }))
   for (let i = 0; i < 14; i++) {
     let [x, z] = spot(), turn = r() * 6.3
-    const thick = i % 3 ? .00025 : .00065, curl = (r() - .5) * (i % 3 ? .45 : .08), steps = Math.round(14 + r() * 24)
+    const thick = i % 3 ? .00022 : .0005, curl = (r() - .5) * (i % 3 ? .45 : .08), steps = Math.round(14 + r() * 24)
     const way: [number, number][] = []
     for (let k = 0; k < steps; k++) {
       way.push([x, z])
@@ -36,25 +36,33 @@ export function drainLitter(wide: number, long: number, seed: number, support: S
   }
 
   const greens = new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, side: T.DoubleSide })
-  const green = ['#4c5e22', '#7d8434', '#9c8a44'].map(color => new T.Color(color))
+  const green = ['#36421c', '#585a2a', '#6e6036'].map(color => new T.Color(color))
   for (let i = 0; i < 7; i++) {
     // Washed to the low side.
     const x = -wide * (.08 + r() * .34), z = long * (r() * .7 - .3), size = .007 + r() * .012, turn = r() * 6
-    const rest = support(x, z, size * 1.3) + .0004
-    const at = [x, rest + .0018, z], tone: number[] = [], index: number[] = []
-    const base = green[i % 3]
-    const shade = (k: number) => tone.push(base.r * k, base.g * k, base.b * k * .9)
-    shade(1.25)
-    const outer = Array.from({ length: 13 }, (_, k) => size * (.85 + r() * .3) * (k === 3 || k === 4 ? .7 : 1))
-    for (const part of [.55, 1]) outer.forEach((far, k) => {
-      const a = k / 13 * Math.PI * 2 + turn, reach = far * part
-      at.push(x + Math.cos(a) * reach, rest + r() * (part === 1 ? .0045 : .0018), z - Math.sin(a) * reach * .65)
-      // Bruised brown at the torn edge, with darker ribs running out from the middle.
-      shade((part === 1 ? .55 : .95) * (k % 4 ? 1 : .6) * (.8 + r() * .4))
-    })
-    for (let k = 0; k < 13; k++) {
-      const n = (k + 1) % 13
-      index.push(0, 1 + k, 1 + n, 1 + k, 14 + k, 1 + n, 1 + n, 14 + k, 14 + n)
+    const rest = support(x, z, size * 1.4) + .0004
+    const at: number[] = [], tone: number[] = [], index: number[] = []
+    const base = green[i % 3], cos = Math.cos(turn), sin = Math.sin(turn)
+    const wither = 1 - .35 * r()
+    // A torn length of outer leaf: a midrib, a ragged blade each side of it, curled and limp at the edges.
+    const RIBS = 12
+    for (let k = 0; k <= RIBS; k++) {
+      const t = k / RIBS, along = (t - .5) * size * 2.3
+      const half = size * .7 * Math.sin(Math.PI * (.06 + t * (i % 2 ? .9 : .78))) ** .8
+      const curl = r() * .003, bend = Math.sin(t * 3.1 + i) * size * .12
+      for (const side of [-1, -.55, 0, .55, 1]) {
+        const off = bend + side * half * (Math.abs(side) === 1 ? .78 + r() * .34 : 1)
+        const up = side === 0 ? .0012 : Math.abs(side) === 1 ? curl + r() * .0009 : .0003 + r() * .0008
+        at.push(x + cos * along - sin * off, rest + up, z - sin * along - cos * off)
+        // Pale midrib and side veins, browned and bruised toward the edge.
+        const k2 = side === 0 ? 1.7 : (Math.abs(side) === 1 ? .55 : k % 3 ? .9 : 1.2) * (.75 + r() * .45)
+        const brown = Math.abs(side) === 1 ? wither : 1
+        tone.push(base.r * k2, base.g * k2 * brown, base.b * k2 * .9 * brown)
+      }
+    }
+    for (let k = 0; k < RIBS; k++) for (let s = 0; s < 4; s++) {
+      const a = k * 5 + s, b = a + 5
+      index.push(a, b, a + 1, a + 1, b, b + 1)
     }
     const leaf = new T.BufferGeometry()
     leaf.setAttribute('position', new T.Float32BufferAttribute(at, 3))
@@ -74,7 +82,14 @@ export function drainLitter(wide: number, long: number, seed: number, support: S
     const rest = Math.max(...[-.5, -.25, 0, .25, .5].map(k => support(x + dx * k * (.022 + burnt), z + dz * k * (.022 + burnt), thick))) + thick + .0002
     let along = -(.022 + burnt) / 2
     for (const [len, skin] of [[.014, filter], [burnt, paper], [.008, ash]] as const) {
-      const bit = new T.Mesh(new T.CylinderGeometry(thick, thick, len, 10).rotateZ(Math.PI / 2), skin)
+      const round = new T.CylinderGeometry(thick, thick, len, 12, 6).rotateZ(Math.PI / 2), p = round.attributes.position
+      // Pinched and creased where it was stubbed out, worst at the burnt end. It only shrinks, so it stays clear.
+      for (let v = 0; v < p.count; v++) {
+        const s = along + len / 2 + p.getX(v), squeeze = 1 - (.14 + .14 * Math.sin(s * 520 + p.getZ(v) * 900)) * T.MathUtils.smoothstep(s, -.006, .016)
+        p.setY(v, p.getY(v) * squeeze)
+      }
+      round.computeVertexNormals()
+      const bit = new T.Mesh(round, skin)
       bit.position.set(x + dx * (along + len / 2), rest, z + dz * (along + len / 2))
       bit.rotation.y = turn
       g.add(bit)
