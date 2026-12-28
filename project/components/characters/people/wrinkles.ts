@@ -172,12 +172,6 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
         vec3 lidTone = texture2D(map, skinSample, 2.).rgb * diffuse;
         diffuseColor.rgb = mix(diffuseColor.rgb,lidTone,.88 * lidClosure * lid);
         diffuseColor.rgb *= 1. - .58 * texture2D(roughnessMap,vRoughnessMapUv).r * (1.-lidClosure*lid);
-        // The source portrait has shadow under the brow. Soften the
-        // baked contrast around the socket before applying scene lights.
-        ${name === 'mei' ? `
-        float orbit = 1. - smoothstep(.32, 1., length((p-vec2(83.,187.))/vec2(75.,49.)));
-        diffuseColor.rgb *= 1. + .30 * orbit;
-        ` : ''}
         slope += (grain * 1.3 + large * 1.2) * zone;
         diffuseColor.rgb *= 1. - zone * (.28 * length(large) + .76 * cavity.b);
         normal = normalize(normal + tbn * vec3(slope,0.));
@@ -207,7 +201,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
       #include <opaque_fragment>
     `)
   }
-  material.customProgramCacheKey = () => name === 'mei' ? 'face-relief-mei' : 'face-relief-v3'
+  material.customProgramCacheKey = () => 'face-relief-v3'
   material.needsUpdate = true
   material.addEventListener('dispose', () => { mask.dispose(); tile.dispose(); finish.dispose() })
   return (pose: Record<string, number>) => {

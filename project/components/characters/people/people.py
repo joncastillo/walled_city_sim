@@ -408,6 +408,9 @@ def wrapped(name, picture):
     pixels = np.empty(w * h * 4, dtype=np.float32)
     painted.pixels.foreach_get(pixels)
     out = enlarge(pixels.reshape(h, w, 4), picture.shape[0])
+    # Mei's fitted atlas already contains the front portrait and the eye pieces.
+    if name == 'mei':
+        return out
     x, y = grid(out)
     own = ((x < .18) & (y > .62)) | ((x < .36) & (y > .8))
     out[own] = picture[own]
@@ -643,13 +646,14 @@ for name, who in PEOPLE.items():
         if '--guide-only' in args:
             continue
     painted = Path(__file__).parent / (name + '-face.webp')
+    fitted = name == 'mei' and painted.with_name('mei-skin.webp').exists()
     if painted.exists() or Path(__file__).with_name(name + '-skin.webp').exists():
         # The atlas needs three pixels where the old skin had two to hold the painted pores.
         # The face fills about a third of the atlas, so desktop needs this to hold the painting.
         picture = enlarge(picture, 2048 if PHONE else 3072)
         # The wrapped skin fills the sides and back. The front painting goes over it.
         picture = wrapped(name, picture)
-        if painted.exists():
+        if painted.exists() and not fitted:
             picture = project(head, picture, painted, name == 'mei', lip=lip, fade_neck=True)
     skin = cheek(picture)
     floor = body.points[:, 2].min()
@@ -697,12 +701,14 @@ for name, who in PEOPLE.items():
             continue
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
-    picture = painted_eye(picture, 'mei-eye' if name == 'mei' else 'eye')
+    if not fitted:
+        picture = painted_eye(picture, 'mei-eye' if name == 'mei' else 'eye')
     # Subtract the resting closure from the blink target to avoid overclosing.
     head.points += lid * head.move(*SHAPES['blink'])
     if name == 'mei':
         relief = flat_forehead(relief)
         reshape(head)
+    if name == 'mei' and not fitted:
         gx, gy = grid(picture)
         pale = (gy < .215) & (np.abs(gx - .5) < .2) & (picture[:, :, 1] > picture[:, :, 2] * 1.12) & (picture[:, :, 0] > .45)
         keep = soft(gy + .5 * (gx - .5) ** 2, .13, .17)
