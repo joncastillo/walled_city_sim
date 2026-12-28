@@ -86,6 +86,7 @@ function home() {
 }
 let checkpoint
 function launch() {
+  startRoute()
   checkpoint = { coins, score, pulses }
   player = { x: 240, y: 576 }
   enemies = []
@@ -97,7 +98,7 @@ function launch() {
   screen('')
 }
 function shop() {
-  screen('shop', 'ROOFTOP GARAGE', '$' + coins + '  /  Hull ' + life + '/6  /  Pulses ' + pulses)
+  screen('shop', 'NIGHT POST OFFICE', '$' + coins + '  /  Health ' + life + '/6  /  Pulses ' + pulses)
   function offer(name, cost, full, buy) {
     button(
       name + '   ' + (full ? 'MAX' : '$' + cost),
@@ -109,10 +110,10 @@ function shop() {
       full || coins < cost,
     )
   }
-  offer(weapon ? 'Wing cannons' : 'Twin cannons', weapon ? 14 : 8, weapon >= 2, () => weapon++)
-  offer('Repair +2', 4, life >= 6, () => (life = Math.min(6, life + 2)))
-  offer('Extra pulse', 3, pulses >= 5, () => pulses++)
-  button('DISTRICT 0' + level + '  >>', launch, false, true)
+  offer(weapon ? 'Fan of stamps' : 'Twin stampers', weapon ? 38 : 24, weapon >= 2, () => weapon++)
+  offer('Milk tea +2 HP', 4, life >= 6, () => (life = Math.min(6, life + 2)))
+  offer('Extra pulse', 7, pulses >= 5, () => pulses++)
+  button('ROUTE 0' + level + '  >>', launch, false, true)
 }
 function pause() {
   if (mode === 'paused') screen('')
@@ -141,6 +142,8 @@ window.onblur = () => {
 }
 window.onkeydown = (e) => {
   if (e.repeat) return
+  if (e.code === 'KeyQ') deliver(-1)
+  if (e.code === 'KeyE') deliver(1)
   if (e.code === 'KeyP' || e.code === 'Escape') pause()
   if (e.code === 'KeyX' || e.code === 'Space') {
     if (!mode) e.preventDefault()
@@ -167,8 +170,8 @@ function move(dt) {
   const dx = target ? target.x - player.x : held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')
   const dy = target ? target.y - player.y : held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
   const speed = Math.min(target ? 1 : Infinity, (310 * dt) / (Math.hypot(dx, dy) || 1))
-  player.x = Math.max(26, Math.min(454, player.x + dx * speed))
-  player.y = Math.max(80, Math.min(667, player.y + dy * speed))
+  player.x = Math.max(118, Math.min(362, player.x + dx * speed))
+  player.y = Math.max(138, Math.min(620, player.y + dy * speed))
   if ((cooldown -= dt) <= 0) {
     cooldown = 0.135
     for (const offset of weapon ? [-11, 11] : [0]) fire(player.x + offset, player.y - 16, 0, -640, false)
@@ -184,7 +187,7 @@ function spawn() {
   const count = boss ? 1 : wave % 3 === 2 ? 3 : 4
   for (let i = 0; i < count; i++) {
     const id = boss ? 3 : count === 3 ? 2 : 1
-    const x = boss ? 240 : 70 + (i * 340) / (count - 1)
+    const x = boss ? 240 : 132 + (i * 216) / (count - 1)
     const hp = boss ? level * 48 : id === 1 ? 2 : 4
     enemies.push({
       x,
@@ -221,28 +224,29 @@ function wound() {
   shield = 1.55
   tone(99, 0.36)
   explode(player, red, 22)
-  if (life <= 0) {
-    screen('lost', 'DELIVERY FAILED', 'Score ' + score + ' / District ' + level)
-    button(
-      'Try again',
-      () => {
-        life = 6
-        pulses = Math.max(2, checkpoint.pulses)
-        coins = checkpoint.coins
-        score = checkpoint.score
-        launch()
-      },
-      false,
-      true,
-    )
-    button('Title', home)
-  }
+  if (life <= 0) failRoute('DELIVERY FAILED')
+}
+function failRoute(reason) {
+  screen('lost', reason, 'Mail ' + delivered + '/' + quota + ' / Route ' + level + ' / Score ' + score)
+  button(
+    'Try again',
+    () => {
+      life = 6
+      pulses = Math.max(2, checkpoint.pulses)
+      coins = checkpoint.coins
+      score = checkpoint.score
+      launch()
+    },
+    false,
+    true,
+  )
+  button('Title', home)
 }
 function fly(e, dt) {
   const boss = e.id === 3
   e.age += dt
   e.flash -= dt
-  e.x = e.base + Math.sin(e.age * (boss ? 0.95 : 2.1)) * (boss ? 151 : 43)
+  e.x = e.base + Math.sin(e.age * (boss ? 0.95 : 2.1)) * (boss ? 112 : 26)
   e.y = Math.min(boss ? 135 : Infinity, e.y + dt * (boss ? 95 : e.id === 2 ? 78 : 112 + level * 10))
   if ((e.reload -= dt) < 0 && e.y > 40 && e.y < 610) {
     const angle = Math.atan2(player.y - e.y, player.x - e.x)
@@ -252,7 +256,7 @@ function fly(e, dt) {
         speed = 122 + level * 24
       fire(e.x, e.y, Math.cos(a) * speed, Math.sin(a) * speed)
     }
-    e.reload = boss ? 1.17 - level * 0.16 : 2.8 - level * 0.35
+    e.reload = boss ? 1.17 - level * 0.16 : 3.65 - level * 0.32
   }
   if (distance(player, e) < e.r + 7) wound()
 }
@@ -261,7 +265,16 @@ function update(dt) {
   shield -= dt
   burst -= dt
   move(dt)
-  if (wave < 13 && elapsed > 1 + wave * (2.55 - level * 0.17)) spawn()
+  mailStep(dt)
+  if (mode) return
+  if (wave < 12 && elapsed > 2 + wave * (2.55 - level * 0.17)) spawn()
+  if (wave === 12 && doors.every((d) => d.done)) {
+    if (delivered < quota) {
+      failRoute('SHORT ON MAIL')
+      return
+    }
+    spawn()
+  }
   for (const e of enemies) {
     fly(e, dt)
     if (mode) return
@@ -294,7 +307,7 @@ function update(dt) {
       if (e.id === 3) {
         score += 2000
         if (level === 3) {
-          screen('won', 'PARCEL DELIVERED', 'All rooftops cleared / ' + score + ' points')
+          screen('won', 'PARCEL DELIVERED', 'All routes cleared / ' + score + ' points')
           button('Title', home, false, true)
         } else {
           coins += 8 + loot.length
@@ -314,7 +327,7 @@ function update(dt) {
     }
     if (distance(player, coin) < 29) {
       coins++
-      if ((coins - checkpoint.coins) % 10 === 0) pulses = Math.min(5, pulses + 1)
+      if ((coins - checkpoint.coins - delivered * 2) % 10 === 0) pulses = Math.min(5, pulses + 1)
       score += 50
       coin.y = 900
       tone(1200)

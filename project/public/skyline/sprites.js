@@ -28,16 +28,27 @@ function glow(x, y, r, color) {
   c.fill()
   c.shadowBlur = 0
 }
-function roofs(scroll) {
-  rect(0, 0, 480, 700, '#11132d')
-  for (let i = 0; i < 130; i++) {
-    const y = ((i * 157 + scroll * 0.35) % 780) - 80,
-      x = (i * 109) % 480
-    rect(x, y, 45, 65, '#1c2241')
-    rect(x + 4, y + 4, 37, 56, '#0d172f')
-    for (let j = 0; j < 5; j++) rect(x + 6, y + 10 * j, 22, 4, (j + i) % 3 ? '#254057' : '#68485a')
+function lane(scroll) {
+  rect(0, 0, 480, 700, '#101828')
+  for (let i = 0; i < 17; i++) {
+    const y = ((i * 48 + scroll) % 816) - 64
+    for (let j = 0; j < 5; j++) {
+      const x = 76 + 66 * j
+      rect(x, y, 64, 46, (i + j) % 3 ? '#1e2a37' : '#222e3c')
+      for (let k = 0; k < 4; k++)
+        rect(
+          x + ((i * 37 + k * 17) % 40),
+          y + ((j * 32 + k * 7) % 45),
+          8 + k * 4,
+          2,
+          j === 0 ? '#764155' : j === 4 ? '#255465' : '#2d3844',
+        )
+    }
+    for (let x of [97, 372]) {
+      rect(x, y, 11, 48, ink)
+      for (let k = 0; k < 6; k++) rect(x, y + k * 8, 11, 3, '#586174')
+    }
   }
-  rect(0, 0, 480, 700, '#05092374')
   for (let side of [0, 1]) {
     c.save()
     if (side) {
@@ -63,9 +74,17 @@ function roofs(scroll) {
         rect(w - 25, y, 29, 85, ink)
         const color = side ? '#38d0cd' : '#e04a78'
         rect(w - 24, y + 3, 2, 79, color)
+        if (side) {
+          c.translate(480, 0)
+          c.scale(-1, 1)
+        }
         Array.from(side ? '\u9f8d\u57ce\u51b0\u5ba4' : '\u96fb\u5668\u7dad\u4fee').forEach((l, j) =>
-          text(l, w - 10, y + 13 + j * 19, 16, color),
+          text(l, side ? 490 - w : w - 10, y + 13 + j * 19, 16, color),
         )
+        if (side) {
+          c.translate(480, 0)
+          c.scale(-1, 1)
+        }
       }
     }
     c.restore()
@@ -74,19 +93,6 @@ function roofs(scroll) {
 }
 // Each row describes half a ship, from its left edge to its centre.
 const ships = [
-  [
-    '......3',
-    '......4',
-    '.....34',
-    '.....24',
-    '.3..321',
-    '.4..211',
-    '.4.3244',
-    '3432244',
-    '4324423',
-    '2212344',
-    '1..21..',
-  ],
   ['3....33', '43..344', '2433222', '.242112', '.324444', '..23443', '.31.22.', '21.....'],
   ['..3.333', '..44422', '.342234', '3421142', '.344222', '..23344', '...3244', '....223', '.....22'],
   [
@@ -105,7 +111,7 @@ const ships = [
   ],
 ]
 function ship(x, y, id, size, color, blink = false) {
-  const rows = ships[id],
+  const rows = ships[id - 1],
     colors = [ink, '#332553', '#67709f', color, white]
   rows.forEach((row, j) => {
     for (let i = 0; i < row.length; i++)
@@ -117,14 +123,6 @@ function ship(x, y, id, size, color, blink = false) {
         rect(x + dx - size / 2, dy, size, size, paint)
       }
   })
-}
-function pilot(x, y, size, t) {
-  for (let d of [-1, 1]) {
-    const a = x + d * 3 * size
-    rect(a - size / 2, y + 4 * size, size, size * (2 + Math.sin(t * 42)), gold)
-    glow(a, y + 5 * size, size * 0.55, aqua)
-  }
-  ship(x, y, 0, size, aqua)
 }
 function banner(t) {
   rect(0, 0, 480, 700, '#060a2444')
@@ -140,6 +138,8 @@ function banner(t) {
   }
   c.restore()
   for (let d of [-1, 1]) ship(240 + d * 148, 349 + Math.cos(t * 3) * 10, 1, 4, red)
-  pilot(240, 400 + Math.sin(t * 3) * 9, 9, t)
-  text('THREE DISTRICTS  /  ONE LAST DELIVERY', 240, 526, 16, aqua)
+  postman(240, 395, 8, t)
+  letter(344, 403 + Math.sin(t * 3) * 12, 2.5)
+  text('THE WALLED CITY POSTMAN', 240, 52, 24, gold)
+  text('THROW MAIL WHEN THE DOOR TURNS GOLD', 240, 526, 16, aqua)
 }

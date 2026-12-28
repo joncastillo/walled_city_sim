@@ -17,7 +17,7 @@
       font: bold 14px monospace;
     }
     main {
-      width: min(100vw, 59svh, 600px);
+      width: min(100vw, 57svh, 600px);
     }
     section {
       position: relative;
@@ -85,6 +85,13 @@
       flex: auto;
       padding: 0.55em;
     }
+    button.ready {
+      background: #ffce57;
+      color: #12192e;
+    }
+    nav {
+      font-size: clamp(10px, 3vw, 14px);
+    }
     p {
       font: 12px/1.4 monospace;
       margin: 0.6em 0;
@@ -93,18 +100,21 @@
   </style>
   <main>
     <section>
-      <canvas width="480" height="700" aria-label="Vertical rooftop shooter"></canvas>
+      <canvas width="480" height="700" aria-label="The Walled City postman delivery run"></canvas>
       <aside></aside>
     </section>
     <nav>
-      <button id="pulse">X / Pulse</button><button id="pause">P / Pause</button
-      ><button id="sound">Sound on</button>
+      <button id="left">Q / Left</button><button id="right">E / Right</button><button id="pulse">X / Pulse</button
+      ><button id="pause">P / Pause</button><button id="sound">Sound on</button>
     </nav>
     <p>
-      Arrows, WASD or drag to fly. Auto-fire is on.<br />10 coins recharge a pulse. Pulse clears bullets and damages enemies.
+      Arrows, WASD or drag. Q / E aim at gold doors.<br />
+      Dodge carts. Auto-fire is on. X clears shots.
     </p>
   </main>
   <script src="sprites.js"></script>
   <script src="flight.js"></script>
+  <script src="postman.js"></script>
+  <script src="mail.js"></script>
   <script src="render.js"></script>
 </html>
