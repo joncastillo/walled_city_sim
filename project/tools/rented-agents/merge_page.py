@@ -60,11 +60,13 @@ def at_work():
         except Exception: rented['at'] = time.time() - 30
     assign, names, stopped, helpers = read(HERE / 'assign.json', {}), read(HERE / 'names.json', {}), read(STOPPED, {}), fleet['on_helper']()
     found = []
+    selected = manage.settings()['model']
     for one in rented['list']:
         mid = str(one['id'])
+        model = selected if mid in helpers or mid not in assign else 'sonnet' if isinstance(assign[mid], dict) else 'fable'
         job = assign.get(mid, {})
         job = job if isinstance(job, dict) else {'keys': job}
-        found.append({'id': mid, 'name': next((n for k, n in names.items() if k.startswith(mid + ':')), 'vast-' + mid), 'state': one.get('actual_status') or '',
+        found.append({'id': mid, 'name': fleet['nickname'](one, model, roster=names), 'state': one.get('actual_status') or '',
                       'task': [job.get('titles', {}).get(key, key) for key in job.get('keys', [])][:8], 'stopped': stopped.get(mid, ''),
                       'helper': mid in helpers})      # a helper takes its tasks from the contributor page, not from here
     return found
@@ -170,12 +172,15 @@ def keeper():
 class Page(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
 
-    def send(self, status, body, kind='application/json', keep=False):
+    def send(self, status, body, kind='application/json', keep=False, filename=None):
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', kind + ('; charset=utf-8' if kind.startswith('text') or kind.endswith('json') else ''))
         self.send_header('Content-Length', str(len(data)))
         self.send_header('Cache-Control', 'private, max-age=86400' if keep else 'no-store')
+        if filename:
+            self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
+            self.send_header('X-Content-Type-Options', 'nosniff')
         self.end_headers()
         self.wfile.write(data)
 
@@ -187,6 +192,8 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200, pathlib.Path(__file__).with_name('merge_review.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/machines':
             return self.send(200, pathlib.Path(__file__).with_name('machines_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path == '/fleet-robot.js':
+            return self.send(200, (ROOT / 'project/apps/robot.ts').read_bytes(), 'text/javascript')
         if url.path == '/fleet':
             return self.send(200, pathlib.Path(__file__).with_name('fleet_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/api/fleet':
@@ -206,11 +213,31 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200 if data else 404, data or b'', 'image/jpeg', keep=bool(data))
         self.send(404, {'error': 'not found'})
 
+    def download_login(self, body):
+        """Only an explicit request from the local fleet page may prepare a sign-in."""
+        if not isinstance(body, dict) or not re.fullmatch('[0-9]{5,12}', str(body.get('id', ''))):
+            return self.send(400, {'error': 'Choose a rental.'})
+        mid, platform, method = str(body['id']), body.get('platform'), body.get('method')
+        if platform not in ('windows', 'unix') or method not in ('device', 'browser'):
+            return self.send(400, {'error': 'Choose a system and a sign-in method.'})
+        if manage.settings()['model'] != 'astra':
+            return self.send(409, {'error': 'Select GPT Astra and save the fleet settings first.'})
+        try:
+            machine = next(iter(manage.chosen({mid})), None)
+            if not machine or machine.get('actual_status') != 'running' or not machine.get('ssh_host'):
+                return self.send(409, {'error': 'This rental is unavailable. Refresh the fleet and try again.'})
+            ext, data = manage.fleet['codex_download'](machine, platform, method)
+        except Exception:
+            return self.send(503, {'error': 'Could not prepare sign-in. Check that the rental is ready, needs sign-in and has SSH access.'})
+        return self.send(200, data, 'application/octet-stream', filename=f'codex-login-{mid}.{ext}')
+
     def do_POST(self):
         origin = self.headers.get('Origin', '')
         if self.headers.get('X-Token') != TOKEN or (origin and origin not in ('http://127.0.0.1:%d' % PORT, 'http://localhost:%d' % PORT)):
             return self.send(403, {'error': 'only this page may send commands'})
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0)) or 0) or b'{}')
+        if self.path == '/api/fleet/codex-download':
+            return self.download_login(body)
         if self.path.startswith('/api/fleet/'):
             return self.send(200, {'said': manage_fleet(self.path[11:], body)})
         if self.path in ('/api/stop', '/api/resume'):

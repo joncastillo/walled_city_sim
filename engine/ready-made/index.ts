@@ -5,9 +5,10 @@ import { dropKept, keepOnly, keptFile } from '../kept-files'
 import { emptyShapes } from '../let-go'
 import { bringAlive, type Alive } from './alive'
 import { plainBlocks } from './blocks'
+import { followsRoute, routeCoverage, type Facing } from './route-coverage'
 import { structureIndex } from './structure'
 import { simpleStreet } from './simple'
-import { forget, isWorn, unpack } from './unpack'
+import { forget, isWorn, pictureCost, unpack } from './unpack'
 import { unzipped } from './unzip'
 import { picturesInView } from '../view-pictures'
 import type { Tier } from '../quality'
@@ -31,26 +32,27 @@ const download = (file: string) => keptFile(address(file))
 const coming = new Map<string, Promise<ArrayBuffer | null>>()
 // The next few are put together before their turn, as most of that is waiting for their pictures.
 const early = 3, prepared = new Map<string, Promise<T.Group | null>>()
-let likely: string[] = []
-async function piece(file: string, previews?: Record<string, string>): Promise<T.Group> {
+const likely = new Map<string, ReadyArea>()
+type Pictures = { previews?: Record<string, string>, full: boolean }
+async function piece(file: string, pictures: Pictures): Promise<T.Group> {
   const done = prepared.get(file)
   prepared.delete(file)
-  likely = likely.filter(one => one !== file)
-  prepare(previews)
-  return await done ?? await together(file, previews)
+  likely.delete(file)
+  prepare(pictures)
+  return await done ?? await together(file, pictures)
 }
-async function together(file: string, previews?: Record<string, string>): Promise<T.Group> {
+async function together(file: string, pictures: Pictures): Promise<T.Group> {
   const data = coming.get(file)
   coming.delete(file)
   // One that cannot be read must not be kept, or it would fail on every visit.
   const pictureLimit = file.startsWith('high-') ? Infinity : file.startsWith('mid-') ? 1024 : undefined
-  return unpack(await data ?? await download(file), pictureLimit, previews).catch(async error => {
+  return unpack(await data ?? await download(file), pictureLimit, pictures.previews, pictures.full).catch(async error => {
     await dropKept([address(file)]).catch(() => {})
     throw error
   })
 }
-function prepare(previews?: Record<string, string>) {
-  for (const [file, one] of prepared) if (!likely.includes(file)) {
+function prepare(pictures: Pictures) {
+  for (const [file, one] of prepared) if (!likely.has(file)) {
     prepared.delete(file)
     void one.then(root => {
       if (!root) return
@@ -58,7 +60,19 @@ function prepare(previews?: Record<string, string>) {
       emptyShapes(root)
     })
   }
-  for (const file of likely) if (prepared.size < early && !prepared.has(file)) prepared.set(file, together(file, previews).catch(() => null))
+  for (const [file, area] of likely) {
+    if (prepared.size >= early) break
+    if (prepared.has(file)) continue
+    // Know the real price before an optional arrival evicts anything. A prior
+    // visit already gave us the texture keys for this same immutable file.
+    area.pricing = !area.shared && (file.startsWith('high-') || file.startsWith('mid-'))
+    const result = together(file, pictures).catch(() => null).then(root => {
+      if (root) { area.shared = pictureCost(root); area.estimated = false }
+      area.pricing = false
+      return root
+    })
+    prepared.set(file, result)
+  }
 }
 
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
@@ -126,14 +140,16 @@ export async function readyWorld(tier: Tier = 'low') {
   const world: World = await answer.json()
   if ((world.tier ?? 'low') !== tier) return null
   const { notes, spots, lamps, kept, alive, pieces, walls, blocks, textures = [] } = world
-  const previews = picturesInView() ? world.previews : undefined
+  const params = new URLSearchParams(location.search)
+  const pictures: Pictures = { previews: picturesInView() ? world.previews : undefined,
+    full: tier !== 'low' && params.get('arrival') === 'preload' }
   // Every file there is, with the box around it where it has one place.
   const files = [...pieces.map(({ file, box }) => ({ address: address(file), box })),
     ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) })),
     ...textures.map(file => ({ address: folder + file }))]
   const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.(?:bin|png)$')
   void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
-  const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : desktopReach
+  const near = tier === 'low' ? soon : desktopReach
   const boxes = params.get('boxes'), wantsBoxes = boxes !== 'off'
   const rawBounds = blocks && (tier !== 'low' || wantsBoxes) ? await download(blocks).then(unzipped).catch(() => null) : null
   const boundsSize = pieces.reduce((length, piece) => length + 16 * (piece.boxes ?? 0), 0)
@@ -143,6 +159,7 @@ export async function readyWorld(tier: Tier = 'low') {
   const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
   const reach = Number(params.get('reach')) || Infinity, inView: ((at: Spot) => number)[] = []
+  let coverage: Float32Array | undefined, firstView: Facing | undefined, support: Set<number> | undefined
   const areas = pieces.map(({ file, mb, seen, box }, i): ReadyArea => {
     const from: number[] = []
     for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) from.push(3 * (seen[k] + n))
@@ -153,8 +170,15 @@ export async function readyWorld(tier: Tier = 'low') {
     return { id: 'piece-' + i, name: 'the street', file, box, mb, near, spare: true,
       behind: at => behind(box, at), small: at => looksSmall(box, at),
       ...(tier !== 'low' && {
+        estimated: true,
         bounds: new T.Box3(new T.Vector3().fromArray(box), new T.Vector3().fromArray(box, 3)),
-        priority: (at: Spot) => at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at),
+        priority: (at: Spot) => {
+          if (firstView && coverage && followsRoute(firstView, at)) {
+            if (coverage[i] > 1 && !behind(box, at)) return -Math.sqrt(coverage[i])
+            if (support?.has(i)) return -1
+          }
+          return at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at)
+        },
       }),
       ...(structure && { essential: (at: Spot) => structure(at).has(i) }),
       away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
@@ -168,14 +192,24 @@ export async function readyWorld(tier: Tier = 'low') {
     }
   })
   for (const [i, one] of alive.entries()) if (!one.always) areas.push({ id: 'alive-' + i, name: one.name, alive: one, mb: one.mb,
-    near: inCompany - beside, spare: true,
+    near: inCompany - beside, spare: true, procedural: true,
     away: (x, z, y) => Math.max(0, Math.hypot(one.at[0] - x, one.at[2] - z, 2 * (one.at[1] - 1 - y)) - beside) })
   // On desktop, cover nearby gaps without drawing boxes across the skyline. The debug flag shows the full range.
   const rough = wantsBoxes && roughFile ? plainBlocks(roughFile, pieces, simple) : null
   const roughReach = tier !== 'low' && boxes !== 'on' ? 6 : near
   return {
     areas, notes, files,
-    structure: (at: Spot) => structure?.(at),
+    // Preserve the opening view when making room for the first background requests.
+    firstViews(views: Facing[], steps: Spot[]) {
+      if (!roughFile || !pictures.full) return
+      firstView = views[0]
+      coverage = routeCoverage(roughFile, pieces, views)
+      // Door jambs and floors outside the camera still hold up the walk.
+      // Keep the starting wall as well for a quick step back.
+      support = new Set<number>()
+      if (structure) for (const at of steps) for (const piece of structure(at)) support.add(piece)
+    },
+    structure: (at: Spot, entry = false) => structure?.(at, entry),
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
@@ -183,17 +217,24 @@ export async function readyWorld(tier: Tier = 'low') {
         tier === 'low' ? undefined : i => areas[i].priority!(at), tier === 'low' ? undefined : 3)
     },
     // What the game looks for by name before play begins.
-    first: async () => [await piece(lamps, previews), await piece(kept, previews), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
+    first: async () => [await piece(lamps, pictures), await piece(kept, pictures), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
+    // Once the first street is ready, let later pieces appear while the full pictures arrive.
+    startStreaming() { pictures.full = false },
     // Downloads some while another is put together: 220 pieces fetched one after another took an iPhone 82 s.
     // Those that are no longer likely are forgotten, so only a few wait in memory.
     comeSoon(soon: ReadyArea[]) {
-      const files = new Set(soon.flatMap(area => 'file' in area ? area.file : []))
-      for (const file of coming.keys()) if (!files.has(file)) coming.delete(file)
-      for (const area of soon) if ('file' in area && !coming.has(area.file) && !prepared.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
-      likely = [...files]
-      prepare(previews)
+      likely.clear()
+      for (const area of soon) if ('file' in area) likely.set(area.file, area)
+      for (const file of coming.keys()) if (!likely.has(file)) coming.delete(file)
+      for (const file of likely.keys()) if (!coming.has(file) && !prepared.has(file)) coming.set(file, download(file).catch(() => null))
+      prepare(pictures)
     },
-    build: (area: ReadyArea) => 'file' in area ? piece(area.file, previews) : bringAlive(area.alive),
+    async build(area: ReadyArea) {
+      if (!('file' in area)) return bringAlive(area.alive)
+      const root = await piece(area.file, pictures)
+      if (tier !== 'low') { area.shared = pictureCost(root); area.estimated = false }
+      return root
+    },
     // After letGo: what it held is read from the file again when it returns.
     forget, isWorn,
     walls: walls.map(([axis, area, ...box]): Panel => ({ axis: axis as Panel['axis'], area: area as number, score: 0,

@@ -312,3 +312,73 @@ test('while she stands still small pieces come one after another, and large ones
   const late = world(parts(), 0, 100, { time: 100 })
   assert.equal(await late.at(0, 110), '+small0')
 })
+
+test('a nearby sign survives a short detour but yields to essential structures or a longer walk', () => {
+  for (const [x, time, essential, kept] of [[6, 4000, false, true], [6, 14000, false, false],
+    [10, 4000, false, false], [6, 4000, true, false]]) {
+    const sign = { ...strip('sign', 0, 1, 40, 60), bounds: new Box3(), spare: true, priority: () => 20 }
+    const next = { ...strip('next', x, x + 1, 40, 60), bounds: new Box3(), spare: true, essential: at => essential && at.x === x }
+    const dropped = []
+    const ahead = areasAhead({ now: [sign], later: [next], room: 40, left: 0, retainWithin: 5,
+      build: async () => {}, drop: area => dropped.push(area.id), failed: assert.fail })
+    ahead.update({ x: 0, z: 0, sees: box => box === sign.bounds }, 0)
+    ahead.update({ x, z: 0, sees: box => box === next.bounds }, time)
+    if (kept) ahead.update({ x: 0, z: 0, sees: box => box === sign.bounds }, time + 1000)
+    assert.deepEqual(dropped, kept ? [] : ['sign'])
+  }
+})
+
+test('entry waits only for the requested piece, including while its build is in progress', async () => {
+  const door = { ...strip('door', 0, 1, 10, 60), spare: true }
+  const at = { x: 0, z: 0 }, calls = []
+  const ahead = areasAhead({ now: [near], later: [door], room: 100, left: 60,
+    build: async area => { calls.push(area.id) }, drop: assert.fail, failed: assert.fail })
+  assert.equal(ahead.waitForEntry(door, at), true)
+  assert.equal(ahead.waitForEntry(door, at), true)
+  assert.equal(ahead.waitForEntry(near, at), false)
+  await new Promise(setImmediate)
+  assert.equal(ahead.waitForEntry(door, at), false)
+  assert.deepEqual(calls, ['door'])
+})
+
+test('a newly loaded doorway stays until the player steps through, even when the budget is full', async () => {
+  const floor = { ...strip('floor', 0, 1, 10, 60), spare: true, essential: at => at.x === 0 }
+  const door = { ...strip('door', 1, 2, 10, 60), spare: true, essential: at => at.x === 1 }
+  const from = { x: 0, z: 0 }, to = { x: 1, z: 0 }, drops = []
+  const ahead = areasAhead({ now: [floor], later: [door], room: 10, left: 0, retainWithin: 5,
+    build: async () => {}, drop: area => drops.push(area.id), failed: assert.fail })
+  assert.ok(ahead.waitForEntry(door, to, from))
+  await new Promise(setImmediate)
+  ahead.update(from, 100)
+  assert.deepEqual(drops, [])
+  ahead.clearEntry()
+  ahead.update(to, 200)
+  assert.deepEqual(drops, ['floor'])
+})
+
+test('nearby people stay through optional swaps but leave when out of range', async () => {
+  const person = { ...strip('person', 0, 0, 3, 7), spare: true, procedural: true }
+  const sign = { ...strip('sign', 5, 10, 3, 60), spare: true }
+  const edits = []
+  const ahead = areasAhead({ now: [person], later: [sign], room: 3, left: 0, retainWithin: 5,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail })
+  ahead.update({ x: 5, z: 0 }, 0)
+  assert.deepEqual(edits, [])
+  ahead.update({ x: 9, z: 0 }, 1000)
+  await new Promise(setImmediate)
+  assert.deepEqual(edits, ['-person', '+sign'])
+})
+
+test('a budget cut keeps a nearby procedural character until no scenery can make room', () => {
+  const person = { ...strip('person', 6, 7, 3, 7), spare: true, procedural: true }
+  const sign = { ...strip('sign', 0, 1, 3, 60), spare: true }
+  const drops = []
+  const ahead = areasAhead({ now: [person, sign], later: [], room: 6, left: 0, retainWithin: 5,
+    build: assert.fail, drop: area => drops.push(area.id), failed: assert.fail })
+  ahead.resize(3)
+  ahead.update({ x: 0, z: 0 }, 0)
+  assert.deepEqual(drops, ['sign'])
+  ahead.resize(0)
+  ahead.update({ x: 0, z: 0 }, 1000)
+  assert.deepEqual(drops, ['sign', 'person'])
+})

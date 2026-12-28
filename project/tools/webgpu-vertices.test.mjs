@@ -35,3 +35,14 @@ test('decodes half float morph attributes', () => {
   webgpuVertices()(shape)
   assert.deepEqual([...shape.morphAttributes.position[0].array], [-.25, .125, 1])
 })
+
+test('packed normals and colours match Three.js at signed and unsigned limits', () => {
+  for (const Type of [Int8Array, Int16Array, Uint8Array, Uint16Array]) {
+    const data = new Type([-32768, -128, -1, 0, 1, 127, 255, 32767, 65535])
+    const original = new BufferAttribute(data, 3, true)
+    const shape = new BufferGeometry().setAttribute('packed', original)
+    webgpuVertices()(shape)
+    const expected = Array.from(data, (_, i) => Math.fround(original.getComponent(Math.floor(i / 3), i % 3)))
+    assert.deepEqual([...shape.getAttribute('packed').array], expected)
+  }
+})

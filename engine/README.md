@@ -51,8 +51,11 @@ Drawing less
 - mirrors-ahead.ts: draws each mirror just before the view that shows it, so that materials are not checked again.
 - reflection-format.ts: stores a reflection the way the screen is stored, so both use one shader.
 - device-room.ts: learns how much of the world this phone can hold, from one visit to the next and during play.
-- areas.ts: picks the areas a phone can hold before anything is built, then builds and lets go of areas during play.
-- ready-made/: the world as finished pieces, made at a release and loaded by phones. make.ts writes them: still.ts
+- areas.ts: picks the areas a device can hold and changes them during play.
+- area-memory.ts: counts a shared picture once until its last resident user leaves.
+- stream-pace.ts: adjusts optional streaming and shader work to recent frame times.
+- stream-timing.ts: keeps bounded frame and piece timing samples for streaming diagnostics.
+- ready-made/: the world as finished pieces, made at a release for phones and desktops. make.ts writes them: still.ts
   holds everything still, spots.ts finds where she can walk, sight.ts what is seen from there, divide.ts which parts go
   together, trim.ts leaves out detail too fine to see, pieces.ts merges them and pack.ts writes the file. index.ts and unpack.ts load them in the game, and alive.ts
   brings what moves. simple.ts shows a simple street with one picture until a piece arrives, and rough.ts and
@@ -117,6 +120,8 @@ Light
   into WGSL with `builtins.ts`, `source.ts` takes a finish's shader apart, `values.ts` reads its uniforms and pictures,
   `changes.ts` tells when they changed, and
   `parts.ts` and `index.ts` put the parts where Three.js builds its own shader.
+- actor-shadows.ts: projects moving people and rats from the active lamps into both desktop lenses.
+- preload-draws.ts: prepares decoded pictures, actors and the opening walk on the WebGPU loading screen.
 - webgpu-arrivals.ts: on WebGPU, builds the shader of what comes into view meanwhile, and fades it in when it is ready.
 - webgpu-vertices.ts: aligns narrow vertex attributes for WebGPU without changing their values.
 - floor-light.ts, scene-floor-light.ts: a floor's baked light picture, small first and in full when near.

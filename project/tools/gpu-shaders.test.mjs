@@ -69,6 +69,32 @@ test('a thing is sent again only when a value that its finish reads has changed'
   assert.deepEqual([changed(thing, 7), changed(other, 7)], [true, true])
 })
 
+test('a shared shader reads each material and its current texture transform', () => {
+  const make = () => new T.MeshStandardMaterial({ map: new T.Texture(), color: 0x336699 })
+  const first = { object: new T.Mesh(), material: make() }, second = { object: new T.Mesh(), material: make() }
+  const custom = { diffuse: { value: new T.Color(0xff0000) } }
+  second.material.onBeforeCompile = shader => { shader.uniforms = custom }
+  const globals = ['diffuse', 'mapTransform', 'opacity'].map(name => ({ kind: 'uniform', name, type: 'float' }))
+  const changed = changes({ vertex: { globals, pictures: [] }, fragment: { globals: [], pictures: ['map'] } })
+  const frame = i => [changed(first, i), changed(second, i)]
+  assert.deepEqual(frame(1), [true, true])
+  assert.deepEqual(frame(2), [false, false])
+  first.material.color.r = second.material.color.r = .5
+  assert.deepEqual(frame(3), [true, false])
+  custom.diffuse = { value: new T.Color(0x00ff00) }
+  assert.deepEqual(frame(4), [false, true])
+  first.material.map.offset.x = .25
+  second.material.map.matrixAutoUpdate = false
+  second.material.map.offset.x = .5
+  assert.deepEqual(frame(5), [true, false])
+  second.material.map.updateMatrix()
+  first.material.opacity = .3
+  assert.deepEqual(frame(6), [true, true])
+  assert.deepEqual(frame(7), [false, false])
+  second.material.map = new T.Texture()
+  assert.deepEqual(frame(8), [false, true])
+})
+
 test('painted colours of three and four parts, and those of copies, reach the finish', () => {
   const { vertexShader: vertex, fragmentShader } = T.ShaderLib.physical
   const fragment = fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;')
@@ -84,4 +110,21 @@ test('painted colours of three and four parts, and those of copies, reach the fi
     assert.match(finish.vertex.code, object === copies ? /g_vColor.*g_instanceColor|g_instanceColor/ : /g_vColor.*g_color/)
     assert.match(finish.fragment.code, /g_diffuseColor[^\n]*g_vColor|t0[^\n]*g_vColor/)
   }
+})
+
+test('a particle that supplies its own projection is drawn with its offsets and opacity', () => {
+  const { vertexShader, fragmentShader } = T.ShaderLib.basic
+  const vertex = 'attribute vec3 puff; varying float fade;\n' + vertexShader.replace('#include <project_vertex>', [
+    'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.);',
+    'mvPosition.xy += mat2(1., 0., 0., 1.) * puff.xy;',
+    'fade = puff.z;',
+    'gl_Position = projectionMatrix * mvPosition;',
+  ].join('\n'))
+  const fragment = 'varying float fade;\n' + fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= fade;')
+  const result = takeApart(vertex, fragment, { vertex: vertexShader, fragment: fragmentShader }, {})
+  assert.equal(result.places, true)
+  assert.equal(result.moves, false)
+  assert.match(result.vertex.code, /g_puff\.xy/)
+  assert.match(result.fragment.code, /g_fade/)
+  assert.equal(result.vertex.code.match(/g_gl_Position =/g).length, 1)
 })

@@ -82,7 +82,10 @@ test('nearby supports come from the original floor and wall chunks', () => {
     slab([1, 0, 1.6], [1.1, 2.3, 2.4])]
   const lookup = structureIndex(writeBoxes(boxes).buffer, boxes.map(() => ({ boxes: 1 })))
   for (const z of [-.2, 0, .2]) {
-    const used = lookup({ x: 0, y: .01, z, ceiling: 2.3 })
+    const at = { x: 0, y: .01, z, ceiling: 2.3 }
+    const used = lookup(at)
+    assert.deepEqual([...lookup(at, true)].sort(), [0, 1, 3])
+    assert.equal(lookup(at), used)
     assert.deepEqual([...used].sort(), [0, 1, 3, 4, 5, 6, 8])
   }
 })
@@ -324,4 +327,117 @@ test('the same finish in two pieces is one material, until both are gone', async
   forget(two)
   forget(three)
   assert.notEqual(look(await unpack(red.slice(0))), first)
+})
+
+test('exported bounds match packed positions even with stale source bounds, and legacy files still load', async () => {
+  const shape = new T.BoxGeometry(1, 2, 3).translate(12, -5, 2)
+  shape.boundingBox = new T.Box3()
+  shape.boundingSphere = new T.Sphere()
+  const root = new T.Group().add(new T.Mesh(shape, new T.MeshStandardMaterial()))
+  const { file } = await pack(root)
+  const data = await file.arrayBuffer()
+  const back = (await unpack(data.slice(0))).children[0].geometry
+  assert.ok(shape.boundingBox.isEmpty())
+  shape.computeBoundingBox()
+  shape.computeBoundingSphere()
+  assert.ok(shape.boundingBox.equals(back.boundingBox))
+  assert.ok(shape.boundingSphere.equals(back.boundingSphere))
+
+  const [, size] = new Uint32Array(data, 0, 2)
+  const words = new Uint8Array(data, 8, size)
+  const contents = JSON.parse(new TextDecoder().decode(words))
+  delete contents.shapes[0].bounds
+  words.fill(32)
+  words.set(new TextEncoder().encode(JSON.stringify(contents)))
+  const old = (await unpack(data)).children[0].geometry
+  assert.equal(old.boundingSphere, null)
+  old.computeBoundingSphere()
+  assert.ok(shape.boundingSphere.equals(old.boundingSphere))
+})
+
+test('worker transfers positions, indices, instance data and texture bytes intact', async () => {
+  const { readPiece, pieceBuffers } = await load('read-piece')
+  const bytes = new Uint8Array(16).fill(123)
+  const map = new T.DataTexture(bytes, 2, 2)
+  const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ map }), 2)
+  mesh.setMatrixAt(1, new T.Matrix4().makeTranslation(7, 8, 9))
+  mesh.setColorAt(1, new T.Color('#805520'))
+  const { file } = await pack(new T.Group().add(mesh))
+  const original = readPiece(await file.arrayBuffer())
+  const transfer = pieceBuffers(original)
+  const { contents, arrays } = structuredClone(original, { transfer })
+  assert.ok(transfer.length > 0 && transfer.every(buffer => !buffer.byteLength))
+  const shape = contents.shapes[0], node = contents.nodes[1]
+  assert.deepEqual(arrays.get(shape.corners.position.numbers), mesh.geometry.attributes.position.array)
+  assert.deepEqual(arrays.get(shape.order), mesh.geometry.index.array)
+  assert.deepEqual(arrays.get(node.copies.numbers), mesh.instanceMatrix.array)
+  assert.deepEqual(arrays.get(node.tints.numbers), mesh.instanceColor.array)
+  assert.deepEqual(arrays.get(contents.pictures[0].numbers), bytes)
+})
+
+test('a preload fetches the full ready picture first, with preview fallback and ordinary streaming preserved', async t => {
+  const { letters } = await load('format')
+  const name = 'high-0123456789abcdef.png', preview = 'high-fedcba9876543210.png'
+  const contents = {
+    shapes: [], nodes: [{ type: 'Group' }], shaders: [], finishes: [],
+    pictures: [{ hash: 'test-image', ready: name, size: [2048, 1024] }], textures: [{ picture: 0, values: {} }],
+  }
+  const data = new TextEncoder().encode(JSON.stringify(contents))
+  const file = new Uint8Array(8 + data.byteLength)
+  new Uint32Array(file.buffer, 0, 2).set([letters, data.byteLength])
+  file.set(data, 8)
+  const read = [], old = globalThis.createImageBitmap
+  t.after(() => { globalThis.createImageBitmap = old })
+  globalThis.createImageBitmap = async blob => {
+    assert.equal(blob.type, 'image/png')
+    return { width: 1, height: 1, close() {} }
+  }
+  let fail = false
+  t.mock.method(globalThis, 'fetch', async url => {
+    read.push(url.slice('/ready/'.length))
+    return fail && url.endsWith(name) ? new Response('', { status: 503 }) : new Response(new Uint8Array([42]))
+  })
+  const fetchPiece = async full => {
+    const group = await unpack(file.buffer.slice(0), Infinity, { [name]: preview }, full)
+    forget(group)
+    return read.splice(0)
+  }
+  assert.deepEqual(await fetchPiece(true), [name])
+  assert.deepEqual(await fetchPiece(false), [preview])
+  fail = true
+  assert.deepEqual(await fetchPiece(true), [name, preview])
+})
+
+test('failed pieces release successful pictures without disposing another resident owner', async t => {
+  const { letters } = await load('format')
+  const name = 'high-aaaabbbbcccc0123.png', absent = 'high-aaaabbbbcccc0124.png'
+  function data(files) {
+    const contents = {
+      shapes: [], nodes: [{ type: 'Group' }], shaders: [], finishes: [],
+      pictures: files.map(ready => ({ hash: ready, ready, size: [64, 64] })),
+      textures: files.map((_, picture) => ({ picture, values: {} })),
+    }
+    const text = new TextEncoder().encode(JSON.stringify(contents)), file = new Uint8Array(8 + text.length)
+    new Uint32Array(file.buffer, 0, 2).set([letters, text.length])
+    file.set(text, 8)
+    return file.buffer
+  }
+  const old = globalThis.createImageBitmap
+  t.after(() => { globalThis.createImageBitmap = old })
+  let decoded = 0
+  globalThis.createImageBitmap = async () => {
+    decoded++
+    return { width: 64, height: 64, close() {} }
+  }
+  t.mock.method(globalThis, 'fetch', async url =>
+    url.endsWith(absent) ? new Response('', { status: 503 }) : new Response(new Uint8Array([1])))
+  const before = await unpack(data([name]), Infinity)
+  await assert.rejects(unpack(data([name, name, absent]), Infinity))
+  const after = await unpack(data([name]), Infinity)
+  assert.equal(decoded, 1)
+  forget(before)
+  forget(after)
+  const again = await unpack(data([name]), Infinity)
+  assert.equal(decoded, 2)
+  forget(again)
 })

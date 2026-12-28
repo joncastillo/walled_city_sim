@@ -14,7 +14,7 @@
 The settings are in .local/fable-fleet/manage.json and are changed on the page.
 
 The service takes a helper's finished work by itself, so nothing is copied from a machine before it is destroyed."""
-import concurrent.futures, json, os, pathlib, random, subprocess, sys, time, urllib.request
+import concurrent.futures, json, os, pathlib, subprocess, sys, time, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 fleet = {'__file__': str(HERE / 'fleet.py'), '__name__': 'fleet'}
@@ -60,6 +60,7 @@ FINISH = ("cat > /root/lasttask.sh; [ -s /root/destroy.sh ] && [ -s /root/wipe.s
 PROBE = (r'''tmux -L helper ls >/dev/null 2>&1 && echo helper=1; ps -o stat= -p "$(pgrep -f '[c]ontribute.py work' | head -1)" 2>/dev/null | grep -q '^T' && echo paused=1; pgrep -f "[l]asttask.sh" >/dev/null && echo finishing=1; '''
          r'''[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo ready=1; '''
          r'''[ -f /workspace/helper/model ] && echo "model=$(cat /workspace/helper/model)"; '''
+         r'''pgrep -f '^bash /root/idle_destroy[.]sh$' >/dev/null && sed -n 's/.*NOW - LAST.*-gt \([0-9][0-9]*\) .*/idle_seconds=\1/p' /root/idle_destroy.sh 2>/dev/null; '''
          r'''echo "line=$( (tail -n 1 /workspace/helper/helper.log || tail -n 1 /workspace/fable/setup2.log) 2>/dev/null | cut -c1-200)"''')
 
 
@@ -195,10 +196,17 @@ def overview():
                 said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
                 found.update(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said, paused='paused' in said, line=said.get('line', ''))
                 found.update(model=said.get('model', ''), codex_ready='codex_ready' in said)
+                if said.get('idle_seconds', '').isdigit():
+                    found['idle_seconds'] = int(said['idle_seconds'])
             except Exception:
                 pass
         return found
-    machines = each(one, fleet['machines']())
+    rentals = fleet['machines']()
+    machines = each(one, rentals)
+    roster = fleet['known_names']()
+    for machine, found in zip(rentals, machines):
+        model = found.get('model') if found['helper'] else config['model']
+        found['nick'] = fleet['nickname'](machine, model if model in MODELS else config['model'], roster=roster)
     log = LOG.read_text(encoding='utf-8', errors='replace').splitlines()[-30:] if LOG.exists() else []
     return {'machines': machines, 'hourly': round(sum(m['price'] for m in machines), 3),
             'credit': round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2), 'log': log, 'settings': config}
@@ -212,7 +220,7 @@ def start(ids, minutes=25, config=None):
     hold_back(ids, False)
     fleet['chosen'] = lambda: chosen(ids)      # so setup() touches these machines only
     fleet['HELPERS'].parent.mkdir(parents=True, exist_ok=True)
-    left, end = set(ids), time.time() + minutes * 60
+    left, waiting, end = set(ids), set(), time.time() + minutes * 60
     while left and time.time() < end:
         fleet['setup']()
         for m in chosen(left):
@@ -225,26 +233,21 @@ def start(ids, minutes=25, config=None):
                     continue
                 if model == 'astra' and fleet['ssh'](m, fleet['CODEX_SIGNED_IN'], timeout=20).returncode:
                     fleet['arm'](m)
-                    say(mid, 'Waiting for ChatGPT sign-in. Use Sign in to Codex on the fleet page.')
+                    say(mid, 'Waiting for ChatGPT sign-in. Sign in to Codex, then press Start helper twice.')
+                    waiting.add(mid)
                 else:
                     fleet['helper'](mid, 'on', model, config['on_limit'])
+                    waiting.discard(mid)
                 say(mid, timers(m))
                 left.discard(mid)
             except (Exception, SystemExit) as problem:
                 say(mid, 'not started:', str(problem)[:160])
-                if model != 'astra' and '409' in str(problem):      # an older machine holds the name: take another word
-                    other_name(mid, model)
         if left:
             time.sleep(90)
-    say('start done; not started:', ', '.join(sorted(left)) or 'none')
-
-
-def other_name(mid, model):
-    path, key = fleet['NAMES'], mid + ':' + model
-    names = json.loads(path.read_text())
-    free = [word for word in fleet['WORDS'] if not any(name.endswith(' - ' + word) for name in names.values())]
-    names[key] = names[key].split(' - ')[0] + ' - ' + random.choice(free)
-    path.write_text(json.dumps(names, indent=1))
+    if waiting:
+        say('Idle until sign-in and Start helper:', ', '.join(sorted(waiting)))
+    if left or not waiting:
+        say('start done; not started:', ', '.join(sorted(left)) or 'none')
 
 
 def rent(count):

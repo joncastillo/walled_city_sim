@@ -1,7 +1,8 @@
+import { actorShadows } from './actor-shadows'
 import { DepthTexture, HalfFloatType, LinearMipmapLinearFilter, RedFormat, RenderTarget, Vector2 } from 'three'
 import type { PerspectiveCamera, Scene } from 'three'
 import { MeshBasicNodeMaterial, PostProcessing, QuadMesh, type Node, type WebGPURenderer } from 'three/webgpu'
-import { Fn, Loop, float, mat3, mix, nodeObject, screenCoordinate, screenUV, texture, uniform, vec2, vec3, vec4 } from 'three/tsl'
+import { Fn, If, Loop, float, ivec2, textureLoad, mat3, mix, nodeObject, screenCoordinate, screenUV, texture, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import { sRGBTransferOETF } from 'three/tsl'
 
 // Without a lens: only the renderer's own brightness curve. The scene goes to a picture of its own first, as with the lens,
@@ -31,6 +32,7 @@ export function webgpuLens(renderer: WebGPURenderer, camera: PerspectiveCamera) 
     generateMipmaps: true,
     depthTexture: new DepthTexture(1, 1),
   })
+  const shadows = actorShadows(true)
   const shade = new RenderTarget(1, 1, { format: RedFormat, depthBuffer: false })
   // WebGPU depth is already in clip space and its texture coordinates start at the top.
   const viewPoint = (uv: Node) => {
@@ -44,7 +46,8 @@ export function webgpuLens(renderer: WebGPURenderer, camera: PerspectiveCamera) 
     const tile = pixel.floor().mod(4)
     const turn = tile.x.mul(5).add(tile.y.mul(7)).add(tile.y.mul(.5).floor().mul(2)).mod(16).div(16)
     const p = viewPoint(screenUV)
-    const normal = p.dFdx().cross(p.dFdy().negate()).normalize()
+    // TSL already reverses the WebGPU y derivative to match GLSL.
+    const normal = p.dFdx().cross(p.dFdy()).normalize()
     const radius = float(.29).div(p.z.negate()).clamp(.006, .17)
     const angle = turn.mul(6.28)
     const axis = vec2(angle.cos(), angle.sin()).toVar()
@@ -59,7 +62,32 @@ export function webgpuLens(renderer: WebGPURenderer, camera: PerspectiveCamera) 
       axis.assign(vec2(axis.x.mul(-.737).sub(axis.y.mul(.676)), axis.x.mul(.676).sub(axis.y.mul(.737))))
     })
     const occlusion = mix(sum.mul(-.235).add(1).max(.24), 1, p.z.negate().smoothstep(9, 16))
-    return vec4(occlusion, 0, 0, 1)
+    // Sample the same small light views as occlusion.frag. The lens already
+    // averages one turn of this pattern without blurring across a depth edge.
+    const shadow = float(0).toVar()
+    for (const { matrix, depth, settings, from } of shadows.views) {
+      const light = uniform(settings)
+      If(light.x.greaterThan(0), () => {
+        const q = uniform(matrix).mul(vec4(p, 1)).toVar()
+        const uvz = q.xyz.div(q.w).toVar()
+        const edge = uvz.xy.sub(.5).abs()
+        const extent = edge.x.max(edge.y)
+        If(q.w.greaterThan(0).and(extent.lessThan(.5)).and(uvz.z.greaterThan(0)).and(uvz.z.lessThan(1)), () => {
+          const bias = light.y.div(q.w.mul(q.w))
+          const offset = vec2(angle.cos(), angle.sin()).mul(light.w)
+          const other = vec2(offset.y.negate(), offset.x)
+          const count = float(0).toVar()
+          for (const delta of [offset, other, offset.negate(), other.negate()]) {
+            const sample = textureLoad(depth, ivec2(uvz.xy.add(delta).mul(depth.image.width))).r
+            count.addAssign(uvz.z.sub(bias).greaterThan(sample).select(1, 0))
+          }
+          const facing = normal.dot(uniform(from).sub(p).normalize()).smoothstep(-.05, .15)
+          const fade = float(1).sub(extent.smoothstep(.43, .5)).mul(float(1).sub(q.w.div(light.z).smoothstep(.78, 1)))
+          shadow.assign(shadow.max(count.mul(.25).mul(light.x).mul(facing).mul(fade)))
+        })
+      })
+    }
+    return vec4(occlusion.mul(float(1).sub(shadow)), 0, 0, 1)
   })()
   const quad = new QuadMesh(corners)
   const screen = new PostProcessing(renderer)
@@ -103,6 +131,7 @@ export function webgpuLens(renderer: WebGPURenderer, camera: PerspectiveCamera) 
     exposure.value = scene.userData.exposure ?? 1.5
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
+    shadows.draw(renderer, scene, camera)
     renderer.setRenderTarget(shade)
     quad.render(renderer)
     renderer.setRenderTarget(null)

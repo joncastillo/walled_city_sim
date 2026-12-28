@@ -11,7 +11,7 @@ globalThis.caches = { open: async () => ({
   put: async (one, data) => { if (broken) throw Error('No space'); store.set(path(one), data) }, delete: async one => store.delete(path(one)),
 }) }
 globalThis.fetch = async one => { fetched.push(one); return answer() }
-const { dropKept, keepOnly, keptFile, keptSizes } = await import('../../engine/kept-files.ts')
+const { dropKept, keepOnly, keptBlob, keptFile, keptSizes } = await import('../../engine/kept-files.ts')
 const settled = () => new Promise(resolve => setTimeout(resolve, 5))
 beforeEach(() => { store.clear(); fetched = []; broken = false; answer = () => new Response(new Uint8Array([1, 2, 3])) })
 
@@ -31,6 +31,15 @@ test('overlapping reads share a download but receive independently transferable 
   structuredClone(prefetched, { transfer: [prefetched] })
   assert.deepEqual([...new Uint8Array(opened)], [1, 2, 3])
   assert.equal((await keptSizes()).get(address), 3)
+  assert.equal(fetched.length, 1)
+})
+
+test('image decoders can share one immutable blob with a buffer reader', async () => {
+  const path = '/ready/texture.png'
+  const [a, b, buffer] = await Promise.all([keptBlob(path), keptBlob(path), keptFile(path)])
+  assert.equal(a, b)
+  structuredClone(buffer, { transfer: [buffer] })
+  assert.deepEqual([...new Uint8Array(await a.arrayBuffer())], [1, 2, 3])
   assert.equal(fetched.length, 1)
 })
 

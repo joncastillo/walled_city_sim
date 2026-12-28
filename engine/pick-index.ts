@@ -147,7 +147,7 @@ function getsNoTree(geometry: T.BufferGeometry) {
 // work comes in steps: this hands back control each time it has handled 'stepSize' triangles, and goes on
 // when asked again. The result is the tree, or null for a mesh that gets none.
 const stepSize = 4096
-type TreeSteps = Generator<void, TriangleTree | null, void>
+type TreeSteps = Generator<void, TriangleTree | null | undefined, void>
 
 function* buildTreeInSteps(mesh: T.Mesh): TreeSteps {
   const geometry = mesh.geometry, triangleCount = Math.floor(cornerCount(geometry) / 3)
@@ -161,6 +161,8 @@ function* buildTreeInSteps(mesh: T.Mesh): TreeSteps {
   for (let from = 0; from < triangleCount; from += stepSize) {
     boxTriangles(mesh, from, Math.min(triangleCount, from + stepSize), lows, highs)
     yield
+    // Streaming can release the vertex data between frames. Leave changed meshes eligible for a new tree.
+    if (!stillFits(builtFrom, mesh)) return undefined
   }
   // Twice the middle of triangle t along an axis. Only compared with each other, so the half is left out.
   const middle = (t: number, axis: number) => lows[t * 3 + axis] + highs[t * 3 + axis]
@@ -255,6 +257,7 @@ function* boxBlocksInSteps(mesh: T.Mesh): Generator<void, void, void> {
   for (let from = 0; from < triangleCount; from += stepSize) {
     boxTriangles(mesh, from, Math.min(triangleCount, from + stepSize), blocks.lows, blocks.highs, blockSize)
     yield
+    if (!stillFits(blocks, mesh)) return
   }
   roughly.set(mesh, blocks)
 }
@@ -527,7 +530,7 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
       const step = underWay.steps.next()
       if (!step.done) continue
       // A tree for a mesh that changed while it was being built is thrown away.
-      if (!step.value || stillFits(step.value, underWay.mesh)) trees.set(underWay.mesh, step.value)
+      if (step.value === null || (step.value && stillFits(step.value, underWay.mesh))) trees.set(underWay.mesh, step.value)
       roughly.delete(underWay.mesh)
       underWay = null
     } while (clock() < stopAt)

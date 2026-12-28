@@ -13,9 +13,16 @@ export interface SceneNotes {
   // The brightness of the picture. The game sets it from the player's place and the time of day. lens.ts reads
   // it and uses 1.5 when it is not set.
   exposure?: number
+  // The game sets its player here. Actor shadows keep the body in first-person views.
+  walker?: T.Object3D
 
   // The app sets this when the scene came as finished pieces (ready-made/).
   readyMade?: boolean
+  // explore.ts gives preload-draws.ts the first walkable stretch, in metres at foot level.
+  preloadRoute?: { x: number, y?: number, z: number }[]
+  // main.ts sets the pause and recovery flag for explore.ts before each desktop update.
+  arrivalRest?: number
+  streamRecovery?: boolean
 
   // hide-covered.ts writes what it did in the last view, for tests and measuring tools. They set 'showCovered':
   // true draws everything, false never lets the check rest.

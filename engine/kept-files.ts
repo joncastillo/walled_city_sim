@@ -9,14 +9,19 @@ const open = () => opened ??= typeof caches === 'undefined' ? Promise.resolve(nu
 let full = false
 const reading = new Map<string, Promise<Blob>>()
 
-export async function keptFile(address: string): Promise<ArrayBuffer> {
+// The image decoder can use a Blob directly, including the same one for several sampler settings.
+export function keptBlob(address: string): Promise<Blob> {
   let file = reading.get(address)
   if (!file) {
     file = readFile(address).finally(() => reading.delete(address))
     reading.set(address, file)
   }
+  return file
+}
+
+export async function keptFile(address: string): Promise<ArrayBuffer> {
   // Each reader can transfer its own buffer to a worker without detaching another reader's buffer.
-  return (await file).arrayBuffer()
+  return (await keptBlob(address)).arrayBuffer()
 }
 
 async function readFile(address: string): Promise<Blob> {

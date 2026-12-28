@@ -7,17 +7,21 @@ import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
 import { emptyShapes, letGo } from '../../engine/let-go'
-import { areasAhead, planAreas, weigh, type Spot } from '../../engine/areas'
+import { areasAhead, planAreas, settleAreaPlan, weigh, type Spot } from '../../engine/areas'
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
 import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers, tier } from '../../engine/quality'
+import { firstSteps } from '../../engine/ready-made/route-coverage'
 import { reachable } from '../../engine/ready-made/spots'
 import { neverMoves, readyWorld, type ReadyArea } from '../../engine/ready-made'
 import { readNotices, writeNotices, type WrittenNotice } from '../world/kowloon/shops/shared/notices'
 import { rememberWalls, wallsOf } from '../../engine/batch-visibility'
 import { fitTextures } from '../../engine/phone-textures'
-import { leaveBare, lightRooms, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
+import { streetFixtures, buildingFixtures } from '../engine/fixture-lights'
+import { bareBulb } from '../components/household/rest-corner'
+import { clearSalonDoor } from '../engine/salon-door'
+import { building, leaveBare, lightRooms, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
 import { loadTaxi } from '../components/vehicles/taxi'
@@ -171,13 +175,24 @@ export async function explore(
   const requestedRoom = Number(params.get('memory-target'))
   const renderer = scene.userData.nativeWebGPU ? 'webgpu' : 'webgl'
   const targetRoom = streamingTarget(requestedRoom, renderer, tier)
-  const startupRoom = ready && desktopReady ? Math.min(desktopRoom / 2, targetRoom || Infinity) :
+  const entry = desktopReady && ready ? params.get('arrival') : null
+  const waitAtEntry = entry === 'wait' || entry === 'preload'
+  const desktopStart = entry === 'preload' ? targetRoom || desktopRoom : Math.min(desktopRoom / 2, targetRoom || Infinity)
+  const startupRoom = ready && desktopReady ? desktopStart :
     (ready ? readyRoom : phoneRoom) * Math.min(1, roomShare())
   const room = byArea ? Number(params.get('room')) || startupRoom : Infinity
   const startView = { ...covered(feet(start)), faceX: -Math.sin(start.yaw), faceZ: -Math.cos(start.yaw) }
   let structureAt: Spot = startView, jumpTarget: Spot | undefined
   const startPitch = 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined
   const faceY = -Math.sin(startPitch ?? 0)
+  if (entry === 'preload' && ready) {
+    if (Math.abs(faceY) < .55) {
+      const steps: Spot[] = [startView]
+      const views = firstSteps(startView, openAt, walkingHeight, (x, z, y) => steps.push(covered({ x, z, y })))
+      ready.firstViews(views, steps)
+      scene.userData.preloadRoute = views
+    } else scene.userData.preloadRoute = [startView]
+  }
   // A starting view aimed at the roofs gets some upper floors before play. Keep most of the budget for the street.
   const upwardView = { ...startView, faceY }
   const upper = ready && desktopReady && faceY > .55 ? planAreas(ready.areas.filter(area => 'box' in area &&
@@ -200,7 +215,13 @@ export async function explore(
     readNotices(scene, ready.notes as WrittenNotice[])
     if (ready.boxes) scene.add(ready.boxes)
     if (ready.simple) scene.add(ready.simple)
-  } else conflicts = await street(scene, low, progress, fit, !byArea)
+  } else {
+    conflicts = await street(scene, low, progress, fit, !byArea)
+    clearSalonDoor(scene, building.shop)
+  }
+  const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
+    // Use the lane's baked light strength for the same pendants on unbaked things.
+    laneAreas().flatMap(area => area.open?.more.map(one => ({ ...one, power: one.power * (area.strength ?? 1) })) ?? []))
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
@@ -229,6 +250,9 @@ export async function explore(
     }
     areaGroup.add(root)
     if ('file' in area) {
+      if (area.box[0] < building.shop.x + building.shop.width && area.box[3] >= building.shop.x + building.shop.width - .03)
+        clearSalonDoor(root, building.shop)
+      fitLamps?.(root)
       neverMoves(root)
       if (area.essential?.(jumpTarget ?? structureAt)) root.userData.keepDrawn = true
     }
@@ -237,6 +261,7 @@ export async function explore(
     loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB', !('file' in area))
   }
   const failed = (area: { name: string }, error: unknown) => console.error(area.name + ' could not be built', error)
+  const settle = ready && desktopReady ? settleAreaPlan(plan, startView, entry === 'preload') : undefined
   if (byArea) for (const [i, area] of plan.now.entries()) {
     progress(76, 'Building ' + area.name + '...')
     if (ready) stepCount('street', i, plan.now.length, 'finished pieces')
@@ -247,6 +272,7 @@ export async function explore(
       if (!('spare' in area)) throw error
       failed(area, error)
     })
+    settle?.(area, roots.has(area.id))
   } else {
     await stage('South Street shops')
     southShops = await laneRooms(scene, low)
@@ -254,6 +280,7 @@ export async function explore(
     await fitPictures()
     if (lightGraphics) for (const area of worldAreas) if (area.building) await buildArea(area)
   }
+  ready?.startStreaming()
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
     retainWithin: ready && desktopReady ? 5 : undefined,
     arrivalRest: ready && desktopReady ? 400 : undefined,
@@ -298,7 +325,7 @@ export async function explore(
     const roots = scene.children.filter(child => !builtBefore.has(child)), { make } = await import('../../engine/ready-made/make')
     const spots = tier === 'low' ? reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight }) : []
     const kept = keptWhole.flatMap(name => scene.getObjectByName(name) ?? [])
-    Object.assign(window, { kowloonMake: (writeFile?: (name: string, file: Blob) => Promise<void>) =>
+    Object.assign(window, { kowloonMake: (writeFile?: (name: string, file: Blob, digest: string) => Promise<void>) =>
       make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text), tier, writeFile) })
     return () => {}
   }
@@ -318,7 +345,7 @@ export async function explore(
   const walkLens = camera.fov
   const input = controls(canvas, start.yaw, startPitch, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
-  const label = document.querySelector('h1')!
+  const label = document.querySelector('header h1')!
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
   const girl = mei({ schoolbag: false }),
     pos = girl.model.position
@@ -340,7 +367,9 @@ export async function explore(
   const blackout = powerCut(scene)
   const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)
+  const firstLamp = scene.children.length
   const stutter = stairTubes(scene)
+  const alignLamps = buildingFixtures(scene.children.slice(firstLamp), building.contains)
   const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug, objects.replay)
   objectTap(canvas, camera, ray => {
     if (inspector.active) return inspector.pick(ray)
@@ -441,7 +470,9 @@ export async function explore(
       extendStreet = false
     }
     const now = performance.now()
-    ahead.update(at, now)
+    // The loading screen calls us once to place the camera. Do not undo the
+    // preload plan before the first frame has even reached the card.
+    if (time > 0 || entry !== 'preload') ahead.update(at, now, scene.userData.arrivalRest, scene.userData.streamRecovery)
     if (time > 0) fastStreet?.update(now, ahead.full())
     learn?.(performance.now(), ahead.full(), !!scene.userData.sharpView)
     ready?.fillGaps(at, performance.now(), id => {
@@ -474,7 +505,7 @@ export async function explore(
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
     // She waits at the edge of an area that does not stand yet.
-    const absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
+    let absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
     if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
@@ -483,8 +514,20 @@ export async function explore(
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
+    if (waitAtEntry) ahead.clearEntry()
+    const nextY = walkingHeight(pos.x, pos.z, pos.y)
+    if (waitAtEntry && ready && !pos.equals(last) && placeAt(pos.x, pos.z, nextY) !== placeAt(last.x, last.z, last.y)) {
+      const destination = covered({ x: pos.x, z: pos.z, y: nextY })
+      for (const index of ready.structure(destination, true) ?? []) {
+        const piece = ready.areas[index]
+        if (roots.has(piece.id) || !ahead.waitForEntry(piece, destination, at)) continue
+        absent = piece
+        pos.copy(last)
+        break
+      }
+    }
     const speed = dt ? pos.distanceTo(last) / dt : 0
-    pos.y = walkingHeight(pos.x, pos.z, pos.y)
+    pos.y = absent ? last.y : nextY
     if (speed > 0.01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
@@ -502,6 +545,7 @@ export async function explore(
       route.hidden = !hint
     }
     updateLeaks(dt, updateWeather(time, pos))
+    alignLamps()
     // Smooth the height change on stairs in both views.
     ground = T.MathUtils.damp(ground, pos.y, 12, dt)
     if (firstPerson()) {

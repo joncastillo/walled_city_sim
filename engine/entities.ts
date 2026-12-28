@@ -14,10 +14,18 @@ type Part = Omit<Entity, 'node' | 'instance'>
 export const people = new Set<Object3D>()
 
 // Parts that need to draw together, including props attached to a person or a live streamed crew.
+export function drawingGroup(node: Object3D) {
+  let protectedArea = false
+  for (let one: Object3D | null = node; one; one = one.parent) {
+    const kind = one.userData.entity?.kind
+    if (kind === 'person' || kind === 'animal' || one.userData.drawTogether) return 'together'
+    if (one.userData.keepDrawn) protectedArea = true
+  }
+  return protectedArea ? 'structure' : 'ordinary'
+}
+
 export function drawsTogether(node: Object3D) {
-  for (let one: Object3D | null = node; one; one = one.parent)
-    if (one.userData.entity?.kind === 'person' || one.userData.drawTogether || one.userData.keepDrawn) return true
-  return false
+  return drawingGroup(node) !== 'ordinary'
 }
 
 export function describe(node: Object3D, kind: EntityKind, name: string, references?: string[]) {

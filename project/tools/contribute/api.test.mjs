@@ -876,6 +876,50 @@ test('contributors chat, and the owner can hide a message or block a person', as
   assert.equal((await call('POST', 'chat', { token: a, body: { text: 'back' }, at: '2026-12-23T11:00:00.000Z' })).status, 403)
 })
 
+test('a rental keeps its internal ID and gets a robot with its public creature name', async () => {
+  const { call, join } = site()
+  const nick = '(vast-astra-kr) Elephangaroo', avatar = 'face:robot:' + nick
+  const body = { vast_id: '68507273', country: 'KR', nick }
+  const register = fields => call('POST', 'machines', { token: 'owner-key', body: { ...body, ...fields } })
+  assert.equal((await call('POST', 'machines', { body })).status, 401)
+  const made = await register()
+  assert.equal(made.status, 201)
+  assert.deepEqual([made.data.name, made.data.nick, made.data.avatar], ['vast-68507273-kr', nick, avatar])
+  const again = await register()
+  assert.equal(again.status, 200)
+  assert.deepEqual([again.data.nick, again.data.avatar], [nick, avatar])
+  assert.equal((await register({ vast_id: '68507258' })).status, 409)
+  for (const bad of ['(vast-astra-us) Elephangaroo', '(vast-other-kr) Kitty', '(vast-astra-kr) <svg>']) {
+    assert.equal((await register({ nick: bad })).status, 400)
+  }
+  const older = await register({ vast_id: '123456', country: 'pl', nick: 'Vast Poland (Sonnet) - Axolotl' })
+  assert.match(older.data.nick, /^\(vast-sonnet-pl\) [A-Z][a-z]+$/)
+  assert.equal(older.data.avatar, 'face:robot:' + older.data.nick)
+  await call('POST', 'working', { token: 'owner-key', body: { source: older.data.nick, agents: 1, doing: 'Building a sign' } })
+  const { reports, who } = (await call('GET', 'working')).data
+  assert.deepEqual([reports[0].pic, who[0].pic], [older.data.avatar, older.data.avatar])
+  const user = await join('vast-12345-kr')
+  assert.equal((await register({ vast_id: '12345', nick: '(vast-astra-kr) Puffaroo' })).status, 409)
+  assert.equal((await call('POST', 'profile', { token: user, body: { nick: '(vast-astra-kr) Fox' } })).status, 400)
+})
+
+test('an active Astra rental gets its robot on the next claim without changing its key', async () => {
+  const { call, env } = site()
+  const nick = '(vast-astra-kr) Elephangaroo', avatar = 'face:robot:' + nick
+  const token = (await call('POST', 'machines', { token: 'owner-key', body: { vast_id: '68507273', country: 'kr' } })).data.key
+  const row = () => env.DB.prepare("select token_hash, id, nick, avatar from contributors where name='vast-68507273-kr'").first()
+  await env.DB.prepare("update contributors set avatar='face:f7' where name='vast-68507273-kr'").run()
+  const before = await row()
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Fix a sign', brief: 'Correct the lettering on the tea shop sign.' } })
+  const held = await call('POST', 'claim', { token, body: { tools: ['codex'] } })
+  assert.equal(held.status, 200)
+  const after = await row()
+  assert.deepEqual([after.id, after.token_hash, after.nick, after.avatar], [before.id, before.token_hash, nick, avatar])
+  const { reports, who } = (await call('GET', 'working')).data
+  assert.deepEqual([reports[0].source, reports[0].pic, who[0].name, who[0].pic], [nick, avatar, nick, avatar])
+  assert.equal((await call('GET', 'me', { token })).status, 200)
+})
+
 test('the game can ask how many agents are at work', async () => {
   const { call, join } = site()
   const count = async at => (await call('GET', 'working', { at })).data.agents

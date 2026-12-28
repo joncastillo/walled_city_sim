@@ -56,6 +56,16 @@ export async function pack(root: T.Object3D, quality: number | 'lossless' = .92,
     if (number === undefined) {
       const out: Shape = { corners: {} }
       for (const [name, list] of Object.entries(g.attributes)) out.corners[name] = corners(list as T.BufferAttribute)
+      // Derive these from the exported positions. Source bounds may predate vertex packing.
+      const position = g.getAttribute('position')
+      if (position?.count && position.itemSize === 3) {
+        const geometry = new T.BufferGeometry().setAttribute('position', position)
+        geometry.computeBoundingBox()
+        geometry.computeBoundingSphere()
+        const box = geometry.boundingBox!, sphere = geometry.boundingSphere!
+        const bounds = [...box.min.toArray(), ...box.max.toArray(), ...sphere.center.toArray(), sphere.radius]
+        if (bounds.every(Number.isFinite)) out.bounds = bounds
+      }
       if (g.index) out.order = numbers(g.index.array)
       if (g.groups.length) out.groups = g.groups.map(one => [one.start, one.count, one.materialIndex ?? 0])
       shapes.set(g, number = contents.shapes.push(out) - 1)

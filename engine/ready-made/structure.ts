@@ -37,10 +37,10 @@ export function structureIndex(file: ArrayBuffer, pieces: Listed[]) {
   }
   const memo = new WeakMap<Spot, Set<number>>()
   let previousSpot: Spot | undefined, previousResult: Set<number> | undefined
-  return (at: Spot) => {
+  return (at: Spot, entry = false) => {
     const previous = memo.get(at)
-    if (previous) return previous
-    if (previousSpot && previousSpot.x === at.x && previousSpot.y === at.y && previousSpot.z === at.z &&
+    if (!entry && previous) return previous
+    if (!entry && previousSpot && previousSpot.x === at.x && previousSpot.y === at.y && previousSpot.z === at.z &&
         previousSpot.ceiling === at.ceiling) return previousResult!
     const x = at.x * 100, y = (at.y ?? 0) * 100, z = at.z * 100, ceiling = (at.ceiling ?? Infinity) * 100
     const best: { piece: number, weight: number }[] = []
@@ -76,6 +76,11 @@ export function structureIndex(file: ArrayBuffer, pieces: Listed[]) {
             Math.abs(perpendicular) + edge * 2 - Math.min(25, area / 130))
         }
       }
+    }
+    // Only the floor, ceiling and closest wall on each side are required at a doorway.
+    if (entry) {
+      const slots = [floorSlot, ceilingSlot, ...[0, 1, 2, 3].map(side => side * wallOffsets.length + wallOffsets.indexOf(0))]
+      return new Set(slots.flatMap(slot => best[slot] ? [best[slot].piece] : []))
     }
     const result = new Set(best.filter(Boolean).map(one => one.piece))
     memo.set(at, result)

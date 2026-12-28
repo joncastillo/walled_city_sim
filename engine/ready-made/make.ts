@@ -15,7 +15,7 @@ import type { Tier } from '../quality'
 // with ?make, calls this and saves the files beside the game. 'kept' stay whole and keep their names, as the game moves
 // them by itself.
 export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, spots: Stand[], kept: T.Object3D[],
-  said?: (text: string) => void, tier: Tier = 'low', writeFile?: (name: string, file: Blob) => Promise<void>) {
+  said?: (text: string) => void, tier: Tier = 'low', writeFile?: (name: string, file: Blob, digest: string) => Promise<void>) {
   const alive = takeAlive(weigh), whole = new T.Group()
   for (const one of kept) whole.attach(one)
   const lamps = new T.Group(), left = new Map<string, number>(), lost = new Set<string>()
@@ -46,9 +46,10 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
   const files = new Map<string, Blob>()
   async function save(file: Blob, suffix = '') {
     const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
-    const hash = Array.from(sum.subarray(0, 8), one => one.toString(16).padStart(2, '0')).join('')
+    const digest = Array.from(sum, one => one.toString(16).padStart(2, '0')).join('')
+    const hash = digest.slice(0, 16)
     const name = (phone ? hash : tier + '-' + hash) + suffix
-    if (writeFile) await writeFile(name, file)
+    if (writeFile) await writeFile(name, file, digest)
     else files.set(name, file)
     return name
   }

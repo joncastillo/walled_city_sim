@@ -69,8 +69,12 @@
   .machine details .bar { margin-top: .25rem; }
   .automation-note { margin-top: .5rem; }
   .note { margin-top: .75rem; }
+  .machine .note { color: var(--accent); font-size: var(--small); }
   .machine { border: 1px solid var(--line); border-radius: calc(var(--radius) - .125rem); padding: 1rem; background: var(--ink); }
   .machine-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: flex-start; }
+  .identity { display: flex; align-items: center; gap: .7rem; min-width: 0; overflow-wrap: anywhere; }
+  .robot { width: 2.8rem; flex: none; }
+  .robot svg { display: block; width: 100%; }
   .machine-head .dim { margin-top: .125rem; }
   .pill { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .6rem; font-size: var(--small); }
   .pill::before { content: ''; flex: 0 0 auto; width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
@@ -80,7 +84,9 @@
   pre { margin: 1rem 0 0; padding: .75rem; background: var(--ink); border: 1px solid var(--line); border-radius: .45rem; white-space: pre-wrap; font-size: var(--small); max-height: 40vh; overflow: auto; }
   dialog { width: min(32rem, calc(100% - 2rem)); color: var(--ivory); }
   dialog::backdrop { background: rgb(0 0 0 / 72%); }
-  dialog code { display: block; margin-top: .75rem; padding: .75rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--ink); font-size: var(--small); overflow-wrap: anywhere; }
+  dialog ol { padding-left: 1.35rem; font-size: var(--small); }
+  dialog li + li { margin-top: .45rem; }
+  dialog button:disabled { cursor: default; opacity: .6; }
   dialog .bar { justify-content: space-between; }
   .log summary { padding: 0; }
   .log summary h2 { display: inline; color: var(--ivory); }
@@ -178,17 +184,37 @@
 </main>
 <dialog id="sign-in" class="card" aria-labelledby="sign-in-title">
   <h2 id="sign-in-title">Sign in to Codex</h2>
-  <p class="dim note">In a terminal on this PC, run this command from the project folder. Open the link it prints and approve the code with your ChatGPT account. Return here and start the helper once the rental shows that it is signed in.</p>
-  <code id="sign-in-command"></code>
-  <p class="dim note">Destroying the rental wipes its local credentials. ChatGPT does not provide automatic remote revocation for personal plans.</p>
-  <div class="bar">
-    <button id="copy-sign-in" class="go">Copy command</button>
-    <form method="dialog"><button>Done</button></form>
+  <p class="note">Rental <strong id="login-id"></strong> uses this computer's SSH access. No project files or Python needed.</p>
+  <div class="fields">
+    <label class="field">Computer
+      <select id="login-system">
+        <option value="windows">Windows (.cmd)</option>
+        <option value="unix">macOS / Linux (.sh)</option>
+      </select>
+    </label>
+    <label class="field">Sign-in method
+      <select id="login-method">
+        <option value="device">Device code</option>
+        <option value="browser">Browser over SSH</option>
+      </select>
+    </label>
   </div>
-  <p id="copy-status" class="dim" role="status"></p>
+  <ol class="note">
+    <li id="login-open"></li>
+    <li id="login-approve"></li>
+    <li>Once signed in, close this dialog and press <strong>Start helper</strong> twice within four seconds.</li>
+  </ol>
+  <p class="dim note" id="login-tip"></p>
+  <p class="dim note">Only sign in on a rental you trust. It stores your Codex login until wiped. Review sessions in ChatGPT Security settings.</p>
+  <div class="bar">
+    <button id="download-login" class="go">Download sign-in file</button>
+    <form method="dialog"><button>Close</button></form>
+  </div>
+  <p id="login-status" class="dim" role="status"></p>
 </dialog>
 <script>
 const token = '__TOKEN__'
+const robotArt = import('/fleet-robot.js').then(module => module.robot).catch(() => null)
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 let machines = [], activeModel = 'sonnet'
@@ -247,21 +273,88 @@ function what(m) {
   if (m.finishing) return 'finishing its last task, then destroys itself'
   if (m.paused) return 'paused (the task goes to someone else after 15 minutes)'
   if (m.helper) return 'helper at work'
-  if (activeModel === 'astra' && m.ready) return m.codex_ready ? 'Codex signed in' : 'ChatGPT sign-in needed'
+  if (activeModel === 'astra' && m.ready) return m.codex_ready ? 'Codex signed in - idle' : 'ChatGPT sign-in needed'
   return m.ready ? 'ready, no helper' : 'setting up'
 }
 
-function signIn(mid) {
-  $('sign-in-command').textContent = 'python project/tools/rented-agents/manage.py codex-login ' + mid
-  $('copy-status').textContent = ''
-  $('sign-in').showModal()
+function startNotice(m) {
+  const action = m.codex_ready ? 'Press Start helper twice within four seconds to begin work.' : 'Sign in, then start the helper.'
+  if (m.idle_seconds >= 1e9) return action
+  return action + (m.idle_seconds > 0
+    ? ' Idle cleanup destroys this rental after ' + m.idle_seconds / 60 + ' idle minutes.'
+    : ' Idle cleanup may destroy this rental before work starts.')
 }
-$('copy-sign-in').onclick = async () => {
+
+const login = $('sign-in'), download = $('download-login')
+const system = $('login-system'), method = $('login-method')
+system.value = /Win/.test(navigator.platform) ? 'windows' : 'unix'
+let loginId = '', preparing = false
+function signIn(mid) {
+  loginId = mid
+  $('login-id').textContent = '#' + mid
+  loginSteps()
+  login.showModal()
+}
+function loginSteps() {
+  $('login-open').textContent = system.value === 'windows'
+    ? 'Download and open the .cmd file on this PC.'
+    : 'In Terminal, type sh and a space. Drag the downloaded .sh file into the window and press Return.'
+  const device = method.value === 'device'
+  $('login-approve').textContent = device
+    ? 'Open the link from Codex and approve the code shown in that window. Never share it.'
+    : 'Open the Codex link on this computer. Keep Terminal open until you finish.'
+  $('login-tip').textContent = device
+    ? 'If ChatGPT asks you to enable device codes, use ChatGPT Settings > Security or choose Browser over SSH above.'
+    : 'Requires SSH port forwarding and local port 1455. Device codes can stay off.'
+  $('login-status').textContent = ''
+  loginState()
+}
+function loginState() {
+  const m = machines.find(m => m.id === loginId)
+  const available = activeModel === 'astra' && m?.state === 'running' && m.reached && m.ready && !m.finishing && !m.helper && !m.codex_ready
+  download.disabled = preparing || !available
+  system.disabled = method.disabled = preparing
+  if (!available) $('login-status').textContent = m?.codex_ready && !m.helper && !m.finishing
+    ? 'Codex signed in. Close this window. ' + startNotice(m)
+    : 'This rental is no longer available for sign-in.'
+  return available
+}
+system.onchange = method.onchange = loginSteps
+download.onclick = async () => {
+  if (preparing || !loginState()) return
+  const id = loginId, platform = system.value
+  preparing = true
+  loginState()
+  $('login-status').textContent = 'Preparing sign-in for #' + id + '...'
   try {
-    await navigator.clipboard.writeText($('sign-in-command').textContent)
-    $('copy-status').textContent = 'Command copied.'
+    const reply = await fetch('/api/fleet/codex-download', {
+      method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, platform, method: method.value })
+    })
+    if (loginId !== id || !login.open || !loginState()) return
+    if (reply.headers.get('Content-Type') !== 'application/octet-stream') {
+      const result = await reply.json()
+      if (loginId !== id || !login.open || !loginState()) return
+      $('login-status').textContent = reply.status === 403 ? 'Reload the fleet page and try again.'
+        : result.error || 'Restart the fleet server to enable downloads.'
+      return
+    }
+    if (!reply.ok) throw Error()
+    const file = await reply.blob()
+    if (loginId !== id || !login.open || !loginState()) return
+    const link = document.createElement('a')
+    link.download = 'codex-login-' + id + (platform === 'windows' ? '.cmd' : '.sh')
+    link.href = URL.createObjectURL(file)
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    $('login-status').textContent = 'Open ' + link.download + ' from Downloads to continue.'
   } catch {
-    $('copy-status').textContent = 'Select and copy the command above.'
+    if (loginId === id) $('login-status').textContent = 'Could not download the file. Check the fleet server and try again.'
+  } finally {
+    preparing = false
+    loginState()
   }
 }
 
@@ -270,6 +363,7 @@ let shown = ''
 function show(s) {
   machines = s.machines
   activeModel = s.settings.model
+  if (login.open) loginState()
   fill(s.settings)
   $('machine-count').textContent = machines.length
   $('hourly-cost').textContent = 'US$' + Number(s.hourly).toFixed(3) + '/h'
@@ -285,10 +379,17 @@ function show(s) {
     const row = el('article', 'machine'), head = el('div', 'machine-head'), buttons = el('div', 'bar')
     const more = el('details'), secondary = el('div', 'bar')
     more.append(el('summary', '', 'More actions'), secondary)
-    const identity = el('div')
-    const modelName = m.model === 'astra' ? 'GPT Astra' : m.model
-    identity.append(el('h3', '', `${m.place} / ${m.card}`),
-      el('p', 'dim', `#${m.id} / US$${m.price}/h` + (m.helper && modelName ? ' / ' + modelName : '')))
+    const identity = el('div', 'identity'), details = el('div')
+    if (m.nick) {
+      const icon = el('span', 'robot')
+      robotArt.then(draw => { if (draw) icon.innerHTML = draw(m.nick).svg })
+      identity.append(icon)
+      details.append(el('h3', '', m.nick))
+    }
+    const location = [m.place, m.card].filter(Boolean).join(' / ')
+    details.append(el(m.nick ? 'p' : 'h3', m.nick ? 'dim' : '', location),
+      el('p', 'dim', `#${m.id} / US$${m.price}/h`))
+    identity.append(details)
     head.append(identity,
       el('span', 'pill' + (m.helper && !m.paused && !m.finishing && m.reached ? ' working' : ''), what(m)))
     const button = (label, command, cls, body = {}, target = buttons) => {
@@ -301,7 +402,7 @@ function show(s) {
         const sign = el('button', 'go', 'Sign in to Codex')
         sign.onclick = () => signIn(m.id)
         buttons.append(sign)
-      } else button('Start helper', 'start', '')
+      } else button('Start helper', 'start', m.codex_ready ? 'go' : '')
     }
     if (m.helper && !m.finishing) {
       if (m.paused) button('Resume', 'resume', '')
@@ -312,6 +413,8 @@ function show(s) {
     button('Destroy now', 'destroy', 'stop', {}, secondary)
     if (m.state === 'running' && !m.reached) button('Destroy without wipe', 'destroy', 'stop', { nowipe: true }, secondary)
     row.append(head, el('p', 'line', m.line))
+    if (activeModel === 'astra' && m.reached && m.ready && !m.helper && !m.finishing)
+      row.append(el('p', 'note', startNotice(m)))
     if (buttons.childElementCount) row.append(buttons)
     row.append(more)
     list.append(row)

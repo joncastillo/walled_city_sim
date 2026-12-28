@@ -27,33 +27,51 @@ HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'pack
 def on_helper():
     return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
 
-# Words for telling apart machines of one place and model: "Vast Poland (Sonnet) - Aardvark". Odd animals, the owner's choice.
-WORDS = ['Aardvark', 'Axolotl', 'Pangolin', 'Okapi', 'Tapir', 'Quokka', 'Narwhal', 'Platypus', 'Wombat', 'Capybara', 'Echidna', 'Kakapo', 'Tarsier',
-         'Saiga', 'Numbat', 'Dugong', 'Gharial', 'Kinkajou', 'Binturong', 'Fossa', 'Gerenuk', 'Hoatzin', 'Jerboa', 'Loris', 'Manatee', 'Markhor', 'Olm',
-         'Potoo', 'Quoll', 'Shoebill', 'Takin', 'Uakari', 'Vaquita', 'Wobbegong', 'Xerus', 'Zebu', 'Blobfish', 'Coati', 'Tenrec', 'Alpaca', 'Civet',
-         'Caracal', 'Kudu', 'Bongo', 'Marmot', 'Serval', 'Ibex', 'Pika', 'Tamandua', 'Babirusa']
+# These stems and endings also name helpers that were already running when
+# the contributor service was updated. Keep the order in sync with api.js.
+CREATURES = json.loads((HERE / 'creatures.json').read_text(encoding='ascii'))
+WORDS = [stem for group in ('microbes', 'monsters', 'animals') for stem in CREATURES[group].values()]
+TAILS = CREATURES['tails']
 NAMES = HELPERS.with_name('names.json')
 
-def nickname(i, model):
-    """The name a machine shows to visitors. A machine alone in its place and model has the plain name, such as
-    "Vast Bulgaria (Sonnet)". Where a place has two or more, each has a random word after it: "Vast Poland (Sonnet) - Aardvark"
-    and "Vast Poland (Sonnet) - Okapi". A name with a word is kept for as long as the machine lives."""
-    import random, unicodedata
-    names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
-    before = dict(names)
-    key = '%s:%s' % (i['id'], model.lower())
-    # The service takes plain letters only: "Turkiye", not the accented spelling.
-    place = unicodedata.normalize('NFKD', str(i.get('geolocation') or i['id']).split(',')[0]).encode('ascii', 'ignore').decode()
-    base = 'Vast %s (%s)' % (place, model.title())
-    def worded():
-        return next(name for name in (base + ' - ' + word for word in random.sample(WORDS, len(WORDS))) if name not in names.values())
-    shared = [k for k, name in names.items() if k != key and (name == base or name.startswith(base + ' - '))]
-    if key not in names: names[key] = worded() if shared else base
-    # A second machine has joined this place: the one that had the plain name takes a word too.
-    for k in shared + [key]:
-        if shared and names[k] == base: names[k] = worded()
-    if names != before: NAMES.write_text(json.dumps(names, indent=1))
-    return names[key]
+def country_code(i):
+    import re
+    code = str(i.get('geolocation') or '').split(',')[-1].strip().lower()
+    return code if re.fullmatch('[a-z]{2}', code) else 'xx'
+
+
+def known_names():
+    return json.loads(NAMES.read_text(encoding='utf-8')) if NAMES.exists() else {}
+
+
+def nickname(i, model, *, rotate=False, roster=None):
+    """A stable mixed creature name, even if this PC has not seen the rental before."""
+    import tempfile
+    model = model.lower()
+    key = '%s:%s' % (i['id'], model)
+    prefix = '(vast-%s-%s) ' % (model, country_code(i))
+    names = known_names() if roster is None else roster
+    if not rotate and names.get(key, '').startswith(prefix):
+        return names[key]
+    # Scatter neighbouring rental numbers through the table. Try the next
+    # combination if another PC or an older helper has taken the same name.
+    start = (int(i['id']) * 0x9e3779b1) & 0xffffffff
+    used = set(names.values())
+    for offset in range(len(WORDS) * len(TAILS)):
+        tail, word = divmod(start + offset, len(WORDS))
+        name = prefix + WORDS[word] + TAILS[tail % len(TAILS)]
+        if name not in used:
+            break
+    else:
+        raise RuntimeError('All creature names are in use for this country and model.')
+    names[key] = name
+    if roster is None:
+        NAMES.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w', dir=NAMES.parent, delete=False, encoding='utf-8') as out:
+            json.dump(names, out, indent=1)
+        pathlib.Path(out.name).replace(NAMES)
+    return name
+
 
 def machines():
     r = urllib.request.Request('https://console.vast.ai/api/v1/instances/', headers={'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI']})
@@ -179,29 +197,111 @@ def arm(i):
     return ssh(i, 'bash -s', ARM.encode(), 60).stdout.decode('utf8', 'replace').strip()
 
 
-def codex_login(i):
-    """Run the official device sign-in directly in the owner's terminal."""
-    arm(i)
-    script = CODEX_ENV + r'''
+# This script stays on the rental. Only the owner's interactive SSH session
+# runs it, so neither the approval link nor the code goes into manage.log.
+CODEX_LOGIN = CODEX_ENV + r'''
 set -eu
 umask 077
-test -s /root/wipe.sh
+test -s /root/wipe.sh && test -s /root/destroy.sh || { echo 'Credential cleanup is missing. Download again.'; exit 1; }
 if ! command -v npm >/dev/null; then
     echo 'Node is still being installed. Wait for setup, then try again.'
     exit 1
 fi
 mkdir -p "$CODEX_HOME"
 chmod 700 "$CODEX_HOME"
+exec 9>"$CODEX_HOME/login.lock"
+flock -n 9 || { echo 'A sign-in is already open. Finish it first.'; exit 1; }
+if tmux -L helper ls >/dev/null 2>&1 || pgrep -f '[l]asttask.sh' >/dev/null; then
+    echo 'This rental is working or shutting down. Refresh the fleet page.'
+    exit 1
+fi
+if (''' + CODEX_SIGNED_IN + r'''); then
+    echo 'Codex is already signed in.'
+    exit 0
+fi
 printf '%s\n' 'forced_login_method = "chatgpt"' 'cli_auth_credentials_store = "file"' > "$CODEX_HOME/config.toml"
-(while true; do touch /workspace/busy; sleep 30; done) & HB=$!
+(while true; do touch /workspace/busy; sleep 30; done) 9>&- & HB=$!
 trap 'kill "$HB" 2>/dev/null || true' EXIT
 if [ ! -x /workspace/codex-cli/bin/codex ]; then
     timeout 180 npm install --global --prefix /workspace/codex-cli --no-audit --no-fund @openai/codex
 fi
-timeout 600 /workspace/codex-cli/bin/codex login --device-auth
+case "$1" in
+    device) timeout 600 /workspace/codex-cli/bin/codex login --device-auth ;;
+    browser) timeout 600 /workspace/codex-cli/bin/codex login ;;
+    *) exit 1 ;;
+esac
 '''
-    target = SSH + ['-tt', '-p', str(i['ssh_port']), 'root@' + i['ssh_host'], 'bash -c ' + shlex.quote(script)]
+
+
+def codex_login(i):
+    """Run device sign-in directly in the owner's terminal."""
+    arm(i)
+    target = SSH + ['-tt', '-p', str(i['ssh_port']), 'root@' + i['ssh_host'], 'bash -c ' + shlex.quote(CODEX_LOGIN) + ' login device']
     return subprocess.run(target, timeout=840).returncode
+
+
+def codex_download(i, platform, method):
+    """Prepare a rental and return a launcher with no project or account credentials."""
+    import re
+    mid, host, port = str(i['id']), str(i.get('ssh_host') or ''), str(i.get('ssh_port') or '')
+    # These three values go into both Windows and POSIX shell commands.
+    if (not re.fullmatch('[0-9]{5,12}', mid) or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}', host)
+            or not re.fullmatch('[1-9][0-9]{0,4}', port) or int(port) > 65535
+            or platform not in ('windows', 'unix') or method not in ('device', 'browser')):
+        raise ValueError('Invalid sign-in details.')
+    ready = ('{ test -f /workspace/fable/ready || test -f /workspace/fable/ready.helper; } && '
+             '! tmux -L helper ls >/dev/null 2>&1 && ! pgrep -f "[l]asttask.sh" >/dev/null && ! (' + CODEX_SIGNED_IN + ')')
+    if ssh(i, ready, timeout=40).returncode:
+        raise RuntimeError('Refresh the fleet and choose a ready rental that needs sign-in.')
+    arm(i)
+    # Only the prepared rental has this path. The first connection above also
+    # records its host key on the fleet PC. A stale download must not trust a new host.
+    path = '/workspace/codex/login-' + mid + '.sh'
+    install = ('set -eu; umask 077; mkdir -p /workspace/codex; chmod 700 /workspace/codex; '
+               'temp=$(mktemp /workspace/codex/login.XXXXXX); cat > "$temp"; mv "$temp" ' + path)
+    if ssh(i, install, CODEX_LOGIN.encode(), timeout=60).returncode:
+        raise RuntimeError('Could not prepare this rental. Check its connection and try again.')
+    options = '-o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ConnectTimeout=20 -o ServerAliveInterval=15'
+    if method == 'browser':
+        options += ' -T -o ExitOnForwardFailure=yes -L 127.0.0.1:1455:127.0.0.1:1455'
+        prompt = 'Open the link from Codex on this computer. Keep this window open while signing in.'
+    else:
+        options += ' -tt'
+        prompt = 'Open the link from Codex. Approve only the code shown here. Never share it.'
+    args = f'{options} -p {port} root@{host} bash {path} {method}'
+    title = f'Sign in to Codex on rental #{mid}'
+    success = 'Sign-in is complete. Press Start helper twice within four seconds on the fleet page. Check for helper at work.'
+    failed = 'Sign-in failed. Check SSH access on this computer and the rental status.'
+    if platform == 'windows':
+        script = f'''@echo off
+setlocal
+echo {title}
+echo {prompt}
+if not exist "%SystemRoot%\\System32\\OpenSSH\\ssh.exe" (
+    echo This PC needs Windows OpenSSH Client.
+    goto failed
+)
+"%SystemRoot%\\System32\\OpenSSH\\ssh.exe" {args}
+if errorlevel 1 goto failed
+echo {success}
+pause
+exit /b 0
+:failed
+echo {failed}
+pause
+exit /b 1
+'''
+        return 'cmd', script.replace('\n', '\r\n').encode('ascii')
+    return 'sh', f'''#!/bin/sh
+echo '{title}'
+echo '{prompt}'
+if ! ssh {args}; then
+    echo '{failed}' >&2
+    exit 1
+fi
+echo '{success}'
+'''.encode('ascii')
+
 
 def start(iid, taskfile, model=MODEL):
     i = next(m for m in machines() if str(m['id']) == str(iid))
@@ -312,13 +412,19 @@ def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
     sys.path.insert(0, str(HERE.parent / 'contribute'))
     import owner
     arm(i)
-    # The service names the machine vast-ID-country and gives it a picture and a key of its own.
-    country = str(i.get('geolocation') or '').split(',')[-1].strip().lower()[-2:]
-    # The nickname is what visitors see. The service keeps the plain name vast-ID-country for its own records.
-    account = {'vast_id': str(iid), 'country': country}
-    if not astra:
-        account['nick'] = nickname(i, model)
-    made = owner.call('POST', 'machines', account)
+    # The internal name stays vast-ID-country. Only the nickname is public.
+    account = {'vast_id': str(iid), 'country': country_code(i), 'nick': nickname(i, model)}
+    try:
+        made = owner.call('POST', 'machines', account)
+    except SystemExit as error:
+        if str(error).startswith('409:'):
+            account['nick'] = nickname(i, model, rotate=True)
+        elif 'A nickname looks like Vast Poland' in str(error):
+            # A fleet update can reach this PC before the public Worker is released.
+            del account['nick']
+        else:
+            raise
+        made = owner.call('POST', 'machines', account)
     script = HELPER_RUN.replace('__ON_LIMIT__', on_limit).replace('__TOOL__', 'codex' if astra else 'claude')
     script = script.replace('__MODEL_FLAG__', '' if astra or model == 'sonnet' else '--model ' + shlex.quote(model) + ' ')
     ssh(i, 'mkdir -p /workspace/helper && cat > /workspace/helper/run.sh && chmod +x /workspace/helper/run.sh', script.encode(), 60)
@@ -332,7 +438,7 @@ def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
            'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
            'printf "%s\\n" > /workspace/helper/model; tmux -L helper new -d /workspace/helper/run.sh; sleep 12; '
            'tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }'
-           % (shlex.quote(model), shlex.quote(made['name'] if astra else made.get('nick') or made['name'])))
+           % (shlex.quote(model), shlex.quote(made.get('nick') or nickname(i, model))))
     data = made['key'] + '\n' if astra else token + '\n' + made['key'] + '\n'
     say(ssh(i, cmd, data.encode(), 120))
 

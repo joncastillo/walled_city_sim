@@ -32,16 +32,19 @@ const usual: Record<string, (look: Look) => unknown> = {
   bumpScale: look => look.side === T.BackSide ? -look.bumpScale : look.bumpScale,
 }
 
-export function valueOf(material: T.Material, name: string): unknown {
-  const own = patchedShader(material).uniforms[name]
-  if (own) return own.value
-  const look = material as Look, map = /^(\w+)Transform$/.exec(name)
-  if (map) {
-    const picture = look[map[1] as 'map']
+// A shader uses the same names on every draw. Resolve transforms and stock
+// material fields once, but read the current material and its own uniforms each time.
+export function readerFor(name: string) {
+  const map = /^(\w+)Transform$/.exec(name)?.[1] as 'map' | undefined
+  const read = map ? (look: Look) => {
+    const picture = look[map]
     if (picture?.matrixAutoUpdate) picture.updateMatrix()
     return picture?.matrix
+  } : usual[name] ?? ((look: Look) => look[name as keyof Look])
+  return (material: T.Material, uniforms = patchedShader(material).uniforms) => {
+    const own = uniforms[name]
+    return own ? own.value : read(material as Look)
   }
-  return name in usual ? usual[name](look) : look[name as keyof Look]
 }
 
 type Drawn = { material: T.Material }
@@ -50,23 +53,24 @@ type Read = { onObjectUpdate(read: (drawn: Drawn, self: { value: unknown }) => u
 const blank = new T.Texture()
 
 function uniformOf({ name, type }: Global, material: T.Material): Node {
-  const first = valueOf(material, name)
+  const read = readerFor(name), first = read(material)
   if (first === undefined) throw Error('No value for ' + name)
   if (Array.isArray(first)) return uniformArray(first as never[], /^\w+/.exec(type)![0])
   if (typeof first === 'boolean') {
-    return (uniform(Number(first)) as unknown as Read).onObjectUpdate(({ material }) => Number(valueOf(material, name)))
+    return (uniform(Number(first)) as unknown as Read).onObjectUpdate(({ material }) => Number(read(material)))
   }
   // A copy, as Three.js compares by it. Colours and vectors that are made anew each time would else be one.
   const held = typeof first === 'object' ? (first as T.Color).clone() : first
   return (uniform(held as number) as unknown as Read).onObjectUpdate(({ material }, self) => {
-    const now = valueOf(material, name), kept = self.value as T.Color
+    const now = read(material), kept = self.value as T.Color
     if (typeof now !== 'object') return now
     kept.copy(now as T.Color)
   })
 }
 
 function pictureOf(name: string, material: T.Material): Node {
-  const read = (from: T.Material) => (valueOf(from, name) ?? blank) as T.Texture, node = texture(read(material))
+  const value = readerFor(name), read = (from: T.Material) => (value(from) ?? blank) as T.Texture
+  const node = texture(read(material))
   return (node as unknown as Read).onObjectUpdate(({ material }) => read(material))
 }
 

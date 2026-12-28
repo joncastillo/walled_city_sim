@@ -20,8 +20,13 @@ export function waitingGame(root: HTMLElement) {
   // ?wait=pong in the address starts with that one.
   if (order.includes(asked)) order.unshift(...order.splice(order.indexOf(asked), 1))
   const box = document.createElement('div'), words = document.createElement('p')
+  const panel = document.createElement('div'), note = document.createElement('p')
+  panel.className = 'waiting-panel'
+  note.className = 'waiting-note'
+  note.textContent = 'Loading the city into GPU memory takes time. Play a quick game while you wait.'
   words.className = 'waiting-words'
-  root.append(box, words)
+  panel.append(note, box, words)
+  root.append(panel)
   let stop = () => {}, turn = 0, timer = 0
   const say = (text: string) => { words.textContent = text }
   function play() {
@@ -44,7 +49,6 @@ export function waitingGame(root: HTMLElement) {
     clearInterval(watch)
     clearTimeout(timer)
     stop()
-    box.remove()
-    words.remove()
+    panel.remove()
   }, 500)
 }

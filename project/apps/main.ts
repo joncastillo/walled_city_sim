@@ -29,6 +29,8 @@ import * as T from 'three'
 import { helpCity } from './help-city'
 import { mobileLights } from '../../engine/mobile-lights'
 import { crashLog } from '../../engine/crash-log'
+import { timings } from '../../engine/stream-timing'
+import { streamPace } from '../../engine/stream-pace'
 import { frameLimit, frameSetting } from '../../engine/frame-limit'
 import { memorySetting } from '../../engine/device-room'
 import { viewScale } from '../../engine/view-scale'
@@ -37,7 +39,7 @@ import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from
 import { sendButton } from '../../engine/debug-send'
 import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../../engine/debug-trail'
 import { mark, stats } from '../engine/perf'
-import { loadMode, loadSetting } from '../../engine/load-mode'
+import { loadMode } from '../../engine/load-mode'
 import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle, paintedMapsInfo } from '../../engine/lazy-maps'
 
 const canvas = document.querySelector('canvas')!
@@ -163,7 +165,6 @@ function setupControlsPanel() {
   helpCity(document.querySelector<HTMLElement>('#help-city')!)
 }
 setupControlsPanel()
-loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
 
 // Where the player is and what the frame costs, for the notes of the "Send debug info" button.
 function playState() {
@@ -327,15 +328,23 @@ export async function start() {
     renderer.setRenderTarget(target)
     try { work() } finally { renderer.setRenderTarget(null) }
   })
+  const loadingPace = desktopReady && scene.userData.readyMade && query.get('streamPace') !== 'off' ? streamPace() : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
+    const at = timings ? performance.now() : 0, gap = previous && !document.hidden ? ms - previous : 0
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
       setRatio(Math.min(devicePixelRatio, adaptive.ratio), adaptive.maxPixels)
     scene.userData.sharpView = !!adaptive && adaptive.ratio >= 2
     if (viewScaling && previous && viewScaling.sample(document.hidden ? 0 : ms - previous, scriptMs, pace.frameMs))
       setRatio(fullRatio * viewScaling.share, fullPixels * viewScaling.share ** 2)
+    if (loadingPace) {
+      loadingPace.sample(document.hidden || !previous ? 0 : ms - previous, scriptMs, pace.streamFrameMs)
+      scene.userData.arrivalRest = loadingPace.restMs
+      scene.userData.streamRecovery = loadingPace.recovering
+    }
     measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
+    if (loadingPace && native) native.arrivals.budget(loadingPace.shaderMs, camera, ms)
     previous = ms
     // Capture scripts may hold the camera for a study view. Dev server only.
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
@@ -346,10 +355,14 @@ export async function start() {
     arriveAreas?.()
     untried?.whenStill(ms, tryOut)
     ahead?.frame(ms)
+    const drawing = timings ? performance.now() : 0
     draw(scene)
+    const drawn = timings ? performance.now() : 0
     streaming?.drawn()
     cleanTextures?.(ms)
     measure?.end()
+    timings?.frame({ at, gap, update: drawing - at, draw: drawn - drawing, total: performance.now() - at,
+      rest: loadingPace?.restMs, shader: loadingPace?.shaderMs, structure: native?.arrivals.structureMs })
   }
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
@@ -414,7 +427,11 @@ export async function start() {
     stepBegin('shaders', 'preparing WebGPU shaders')
     await stepsDrawn()
     native.gpu.setRenderTarget(gpuLens?.target ?? null)
-    try { await native.compile(scene, camera) } finally { native.gpu.setRenderTarget(null) }
+    const preload = desktopReady && scene.userData.readyMade && gpuLens && cardNow && query.get('arrival') === 'preload'
+    if (preload) progress(94, 'Loading nearby streets into GPU memory...')
+    try {
+      await native.compile(scene, camera, preload ? (done, total) => stepCount('shaders', done, total, 'nearby meshes on the GPU') : undefined)
+    } finally { native.gpu.setRenderTarget(null) }
   } else if (!safe && !mobile) {
     stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
@@ -515,6 +532,15 @@ export async function start() {
   // What does not move is not worked out again each frame. ?rest=off works everything out, to compare.
   if (!matchedDraw && !mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene, !native)
   progress(99, 'Drawing the street...')
+  if (native && desktopReady && scene.userData.readyMade && query.get('firstView') !== 'off') {
+    // Submit the first real view, including postprocessing, while the loading screen is still shown.
+    progress(99, 'Loading the first street view into GPU memory...')
+    await stepsDrawn()
+    const began = performance.now()
+    draw(scene)
+    await native.gpu.waitForGPU()
+    if (timings) Object.assign(window, { kowloonFirstViewMs: performance.now() - began })
+  }
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.
   if (import.meta.env.DEV && query.has('studyCapture')) {

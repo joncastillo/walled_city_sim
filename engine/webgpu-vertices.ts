@@ -20,15 +20,27 @@ export function webgpuVertices() {
 
     let copy = expanded.get(attribute)
     if (copy) return copy
-    const values = new Float32Array(attribute.count * attribute.itemSize)
-    for (let i = 0; i < attribute.count; i++) {
-      for (let component = 0; component < attribute.itemSize; component++) {
-        values[i * attribute.itemSize + component] = attribute instanceof Float16BufferAttribute
-          ? halfComponent(attribute, i, component)
-          : attribute.getComponent(i, component)
+    copy = new Float32BufferAttribute(attribute.count * attribute.itemSize, attribute.itemSize)
+    const values = copy.array
+    if (attribute instanceof Float16BufferAttribute) {
+      for (let i = 0; i < attribute.count; i++) {
+        for (let c = 0; c < attribute.itemSize; c++) values[i * attribute.itemSize + c] = halfComponent(attribute, i, c)
+      }
+    } else if (!interleaved) {
+      // Packed normals and colours are contiguous. Decode directly into the upload buffer.
+      const source = attribute.array
+      if (source instanceof Uint16Array || source instanceof Uint8Array || source instanceof Uint8ClampedArray) {
+        const max = bytes === 1 ? 255 : 65535
+        for (let i = 0; i < values.length; i++) values[i] = source[i] / max
+      } else {
+        const max = bytes === 1 ? 127 : 32767
+        for (let i = 0; i < values.length; i++) values[i] = Math.max(-1, source[i] / max)
+      }
+    } else {
+      for (let i = 0; i < attribute.count; i++) {
+        for (let c = 0; c < attribute.itemSize; c++) values[i * attribute.itemSize + c] = attribute.getComponent(i, c)
       }
     }
-    copy = new Float32BufferAttribute(values, attribute.itemSize)
     copy.name = attribute.name
     copy.setUsage(interleaved ? attribute.data.usage : attribute.usage)
     expanded.set(attribute, copy)

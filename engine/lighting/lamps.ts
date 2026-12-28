@@ -10,7 +10,7 @@ export function lampSwitch(scene: T.Scene) {
     lights = []
     scene.traverse(object => {
       if ((object instanceof T.PointLight || object instanceof T.SpotLight) && !object.userData.daylight &&
-        !object.userData.sky && !object.userData.pool)
+        !object.userData.alwaysLit && !object.userData.sky && !object.userData.pool)
         lights!.push({ light: object, color: object.color.clone(), intensity: object.intensity })
       const material = (object as T.Mesh).material
       for (const m of material ? [material].flat() : []) {

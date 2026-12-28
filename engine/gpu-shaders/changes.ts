@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Finish } from './source.ts'
-import { valueOf } from './values.ts'
+import { patchedShader, readerFor } from './values.ts'
 
 // Says whether something that a finish reads has changed since a thing was last drawn. Three.js looks only at the values of
 // its own materials, and sending everything again for each thing took the alley from 55 to 48 frames a second on a Mac
@@ -26,15 +26,18 @@ function same(was: unknown, now: unknown): boolean {
 export function changes({ vertex, fragment }: Finish) {
   const uniforms = [...vertex.globals, ...fragment.globals].filter(one => one.kind === 'uniform' && one.type !== 'sampler2D')
   const names = [...new Set([...uniforms.map(one => one.name), ...vertex.pictures, ...fragment.pictures])]
+  const readers = names.map(readerFor)
   const materials = new WeakMap<T.Material, Seen>(), drawn = new WeakMap<object, Was>()
   // Things that share a material share the answer, so each material is looked at once a frame.
   function versionOf(material: T.Material, frame: number) {
+    if (!readers.length) return 0
     let seen = materials.get(material)
     if (!seen) materials.set(material, seen = { frame: NaN, version: 0, values: [] })
     if (seen.frame === frame) return seen.version
     seen.frame = frame
-    for (const [i, name] of names.entries()) {
-      const now = valueOf(material, name)
+    const uniforms = patchedShader(material).uniforms
+    for (let i = 0; i < readers.length; i++) {
+      const now = readers[i](material, uniforms)
       if (same(seen.values[i], now)) continue
       seen.values[i] = kept(now)
       seen.version++
