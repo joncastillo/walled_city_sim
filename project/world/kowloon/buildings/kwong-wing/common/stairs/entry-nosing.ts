@@ -32,7 +32,7 @@ export function streetEdge() {
     }
     for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
       const y = i * 64 + 10.6 + k * 7.2
-      c.fillStyle = tier === 'low' ? '#332f24da' : '#40372899'
+      c.fillStyle = tier === 'low' ? '#332f24da' : '#40372832'
       c.fillRect(0, y, 1024, 2.6)
       // Fine grit packs into the channels, especially beyond the walking line.
       for (let j = 0; j < 60; j++) {
@@ -43,7 +43,35 @@ export function streetEdge() {
       }
     }
   })
-  return new T.MeshStandardMaterial({ map, roughness: .84, vertexColors: true })
+  if (tier === 'low') return new T.MeshStandardMaterial({ map, roughness: .84, vertexColors: true })
+
+  // Red holds grain height and green holds roughness. Shoes polish the
+  // shoulders of the grooves but leave the channels and returns rough.
+  const relief = canvasMap(1024, 256, c => {
+    const r = random(1206)
+    const image = c.createImageData(1024, 256)
+    for (let y = 0; y < 256; y++) {
+      const row = y % 64 + .5
+      const groove = Math.round((row - 12) / 7.2)
+      const channel = groove >= 0 && groove < 4 && Math.abs(row - 12 - groove * 7.2) < 1.25
+      const crown = channel ? 0 : T.MathUtils.smoothstep(row, 4, 15) * (1 - T.MathUtils.smoothstep(row, 42, 55))
+      const centre = 512 + 47 * Math.sin(Math.floor(y / 64) * 4)
+      for (let x = 0; x < 1024; x++) {
+        const path = Math.abs(x - centre) + 17 * Math.sin(x * .05 + y * .12)
+        const polish = crown * (1 - T.MathUtils.smoothstep(path, 80, 385))
+        const grit = r() < .035 ? -85 : r() * 52 - 26
+        const offset = (y * 1024 + x) * 4
+        image.data[offset] = 128 + grit * (1 - .65 * polish)
+        image.data[offset + 1] = 226 - 94 * polish - grit * .28
+        image.data[offset + 3] = 255
+      }
+    }
+    c.putImageData(image, 0, 0)
+  })
+  relief.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({
+    map, bumpMap: relief, bumpScale: .24, roughnessMap: relief, vertexColors: true,
+  })
 }
 
 // The box keeps its lightmap receiver. Cut it back to the two seams so
@@ -84,35 +112,47 @@ function strip(width: number, seed: number) {
   }
   samples.sort((a, b) => a - b)
 
-  // A chipped section cuts through the grooves and leaves coarser aggregate.
-  const section = [[-inset, 0, .88]]
+  // Distance around the roll keeps the aggregate at the same scale as
+  // the top. Both the full and simplified sections end at the riser.
+  const section = [[-inset, 0, .88, 0]]
   if (!low) for (let i = 0; i < 4; i++) {
     const x = -.036 + i * .009
-    section.push([x - .002, 0, 1.13], [x, -.002, .22], [x + .002, 0, 1.28])
+    section.push([x - .002, 0, 1.04, inset + x - .002], [x, -.002, .42, inset + x],
+      [x + .002, 0, 1.07, inset + x + .002])
   }
-  section.push([.001, 0, 1.39], [.007, -.002, 1.15], [.009, -.009, .94],
-    [.007, -.015, .85], [0, -drop, .75])
+  const radius = drop / 2, segments = low ? 4 : 8
+  const length = inset + Math.PI * radius
+  for (let i = 0; i <= segments; i++) {
+    const angle = Math.PI * i / segments
+    section.push([i === segments ? 0 : radius * Math.sin(angle), radius * (Math.cos(angle) - 1),
+      1.03 - .24 * i / segments, inset + radius * angle])
+  }
+
   const n = section.length
   let last = -Infinity
   for (const z of samples) {
-    if (z - last < .0005) continue
+    if (z - last < .0005 || (z < width / 2 && width / 2 - z < .0005)) continue
     last = z
-    // Break the rolled edge back to irregular planes of exposed bedding.
     const gouge = Math.max(0, ...chips.map(c => c.depth * (1 - Math.abs(z - c.z) / c.reach)))
-    const chip = Math.min(1, Math.sqrt(gouge) * (.66 + .63 * r()))
-    const margin = Math.max(0, (Math.abs(z) - width * .41) / (width * .09))
-    const grain = .85 + r() * .3 - margin * .22
+    const chip = Math.min(1, Math.sqrt(gouge) * (.72 + .52 * r()))
+    const margin = T.MathUtils.smoothstep(Math.abs(z) / width, .39, .5)
+    const grain = .96 + r() * .08 - margin * .16
+    const wear = (1 - margin) * (.0004 + .0006 * r())
     const base = points.length / 3
-    for (const [i, [x, y, tint]] of section.entries()) {
-      const weight = (x + inset) / (inset + .009)
-      const cut = chip * weight
-      const broken = cut * (1 + y / drop)
-      points.push(x - .039 * broken, y - .015 * broken, z)
-      const exposed = Math.min(1, 2 * cut)
-      const tone = grain * (tint * (1 - exposed) + exposed * (.09 + .6 * r()))
+    for (const [i, [x, y, tint, across]] of section.entries()) {
+      // Break back to a sloping facet. The grooves fade out on the
+      // fracture instead of being squeezed into the damaged corner.
+      const start = inset - .036 * chip
+      const t = Math.max(0, (across - start) / (length - start))
+      const broken = chip * T.MathUtils.smoothstep(across, start, start + .008)
+      const roll = T.MathUtils.smoothstep(across, .022, inset) * (length - across) / (length - inset)
+      const px = T.MathUtils.lerp(x, (start - inset) * (1 - t), broken)
+      const py = T.MathUtils.lerp(y - wear * roll, -drop * t, broken)
+      points.push(px, py, z)
+      const tone = grain * T.MathUtils.lerp(tint, .38 + .48 * r(), broken)
       colors.push(tone, tone * 1.02, tone * 1.08)
-      const across = x < .005 && y > -.003 ? x + inset : .052 - y
-      uv.push(.5 + (seed % 2 ? z : -z) / width, 1 - (64 * (seed % 4) + 4 + 800 * across) / 256)
+      const u = .5 + (Math.floor(seed / 4) % 2 ? z : -z) / width
+      uv.push(u, 1 - (64 * (seed % 4) + 4 + 800 * across) / 256)
       if (base && i < n - 1) {
         const p = base + i
         faces.push(p - n, p, p + 1, p - n, p + 1, p - n + 1)
