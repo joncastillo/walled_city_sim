@@ -4,6 +4,7 @@ import { aged } from '../../../../../../materials/oxidation'
 import { enamel } from '../../../../../../components/signs/enamel'
 import { numberPlate1A } from './number-plate'
 import { corridor, doorZ, lot } from '../../plan'
+import { cableHangers } from './cable-hangers'
 
 // Surface-mounted fluorescent fitting, ceiling at y=0, tube along Z.
 // Only the glass is luminous. Folded steel and ceramic sockets shade it.
@@ -73,17 +74,12 @@ export function corridorHardware() {
     rod(g, [riserX, 0, z], [riserX, .025, z], .054, iron, 12)
     rod(g, [riserX, 2.49, z], [riserX, 2.52, z], .046, iron, 12)
   }
-  // P22 and P23 show separate hangers with cables slung below the pipes.
+  g.add(cableHangers(wall))
   for (let z = lot.north + .6; z < lot.south - .5; z += 1.4) {
-    box(g, [wall + .078, 2.238, z], [.156, .016, .028], iron)
-    rod(g, [wall + .147, 2.246, z], [wall + .147, 2.52, z], .006, iron, 6)
     for (const [dx, y, radius] of [[.05, 2.42, .03], [.1, 2.34, .022]]) {
       rod(g, [wall + dx, y, z - .011], [wall + dx, y, z + .011], radius + .004, iron, 10)
       rod(g, [wall, y, z], [wall + dx - radius, y, z], .006, iron, 6)
     }
-    if (z + 1.4 > lot.south) continue
-    wire(g, [[wall+.13,2.246,z],[wall+.104,2.18,z+.42],[wall+.117,2.16,z+.91],
-      [wall+.13,2.246,z+1.4]], .006, '#292925')
   }
   for (const z of [-11.47, -10.89]) {
     box(g, [wall + .105, .89, z], [.21, .02, .025], iron)
