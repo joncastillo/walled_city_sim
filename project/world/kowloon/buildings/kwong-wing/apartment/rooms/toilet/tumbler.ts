@@ -1,11 +1,12 @@
-import cream from './cream-cup.webp'
+import { creamTumbler } from './cream-tumbler'
 import * as T from 'three'
 import { random } from '../../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 import { turned } from '../../../../../../../components/household/fittings'
 
 export function tumbler(g: T.Group, cx: number, base: number, cz: number, trim: string, bay: number) {
-  const map = bay === 1 ? creamCup() : canvasMap(512, 256, c => {
+  if (bay === 1) return creamTumbler(g, cx, base, cz, trim)
+  const map = canvasMap(512, 256, c => {
     const r = random(401 + bay)
     c.fillStyle = '#d3ceb4'
     c.fillRect(0, 0, 512, 256)
@@ -51,13 +52,4 @@ export function tumbler(g: T.Group, cx: number, base: number, cz: number, trim: 
     [.0398, .088], [.041, .0885], [.042, .09], [.042, .092],
     [.041, .0935], [.039, .094], [.038, .0935], [.0375, .092], [.038, .089],
   ], edge, 48)
-}
-
-// P-H3-Image seed 231 from the 1B enamel body UV guide.
-function creamCup() {
-  const map = new T.TextureLoader().load(cream)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 4
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return map
 }
