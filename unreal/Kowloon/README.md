@@ -17,8 +17,10 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 5. Run `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080 -ChunkServer=http://127.0.0.1:5392/`.
 
 The full export uses the original textures and static geometry, including the street,
-upper floors and rooftops. Unreal uses the original baked diffuse lighting on
-surfaces that have lightmaps, alongside its ray-traced lighting.
+upper floors and rooftops. By day, direct sun reaches exposed surfaces and the
+covered lanes rely on the visible fixtures. At night, the fixtures provide the light.
+Unreal traces shadows and bounce from those sources. The streamed lightmaps remain
+available for comparison with `-WebBakes`.
 
 ## Package the native loaders
 
@@ -42,7 +44,7 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
 | `-Rain` or `-Rain=0.6` | Shows rain in the exported areas. The number sets intensity from 0 to 1 |
-| `-NoWebBakes` | Disables the exported lightmaps for a ray tracing comparison |
+| `-WebBakes` | Shows the original web lightmaps where exported, including any baked sky fill |
 | `-NoCast` | Omits the imported cast level, if present |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
 | `-At=X,Y,Z,YAW,PITCH` | Starts at another place, in the web game's metres and radians |
@@ -51,8 +53,8 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | `-Preload` | Keeps the loading screen up until all chunks within the initial streaming radius are ready |
 | `-BlackStreamingEdge` | Fades to black at the edge named by `-Within`. For a short-range preview |
 | `-LampsOff` | Switches every lamp and sign off |
-| `-LampLight=CANDELA` | Sets how strong the light at each lamp is by night (10 if left out) |
-| `-LampGlow=TIMES` | Sets how much brighter lamp glass glows by night (20 if left out) |
+| `-LampLight=CANDELA` | Sets the spill from fixtures without an authored light (10 if left out) |
+| `-LampGlow=TIMES` | Sets how bright the lamp glass appears (3 if left out) |
 | `-Exposure=STOPS` | Makes the picture brighter or darker than the camera would choose |
 | `-Turn=DEGREES` | Faces another way at the start |
 | `-Walk=X,Z;X,Z` | Walks her along these points, logs the frame times, then quits |

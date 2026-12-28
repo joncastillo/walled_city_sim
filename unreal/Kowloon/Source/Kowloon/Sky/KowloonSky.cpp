@@ -3,13 +3,11 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "World/ChunkList.h"
 #include "Components/DirectionalLightComponent.h"
-#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Misc/CommandLine.h"
 #include "Components/SkyAtmosphereComponent.h"
-#include "Components/SkyLightComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
@@ -25,15 +23,6 @@ AKowloonSky::AKowloonSky()
 	Sun->bAtmosphereSunLight = true;
 	Air = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Air"));
 	Air->SetupAttachment(RootComponent);
-	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
-	SkyLight->SetupAttachment(RootComponent);
-	SkyLight->SetMobility(EComponentMobility::Movable);
-	// Lights the city with the sky as it looks now, not with a picture taken ahead of time.
-	SkyLight->bRealTimeCapture = true;
-	Haze = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Haze"));
-	Haze->SetupAttachment(RootComponent);
-	// Thin: thicker haze filled the covered lanes with blue (2026-12-26).
-	Haze->SetFogDensity(.0006f);
 	Grade = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Grade"));
 	Grade->SetupAttachment(RootComponent);
 	Grade->bUnbound = true;
@@ -45,21 +34,21 @@ AKowloonSky::AKowloonSky()
 
 void AKowloonSky::Light(const FChunkList& List, bool bNight)
 {
-	SetRain(List, bNight);
+	SetRain(List);
 	// An afternoon sun from the south-west until the list names one.
 	const FVector Travel = List.bHasSun ? List.SunTravel : FVector(-.4, -.5, -.76).GetSafeNormal();
 	Sun->SetWorldRotation(Travel.Rotation());
-	Sun->SetIntensity(bNight ? MoonStrength : SunStrength);
-	Sun->SetLightColor(bNight ? FLinearColor(.62f, .72f, 1.f) : FLinearColor(1.f, .96f, .88f));
-	Air->SetSkyLuminanceFactor(bNight ? FLinearColor(.10f, .16f, .27f) : FLinearColor::White);
-	SkyLight->SetIntensity(bNight ? NightSkyStrength : DaySkyStrength);
+	// Roofs block the direct sun. The sky is visible outdoors and adds no ambient fill.
+	Sun->SetCastShadows(true);
+	Sun->SetIntensity(bNight ? 0.f : SunStrength);
+	Sun->SetLightColor(FLinearColor(1.f, .96f, .88f));
 
-	float Exposure = bNight ? NightExposure : DayExposure;
+	float Exposure = ExposureBias;
 	FParse::Value(FCommandLine::Get(), TEXT("Exposure="), Exposure);
 	Grade->Settings.bOverride_AutoExposureBias = true;
 	Grade->Settings.AutoExposureBias = Exposure;
-	Grade->Settings.bOverride_AutoExposureMinBrightness = !bNight;
-	Grade->Settings.AutoExposureMinBrightness = DayMinEV100;
+	Grade->Settings.bOverride_AutoExposureMinBrightness = true;
+	Grade->Settings.AutoExposureMinBrightness = MinEV100;
 
 	for (UPointLightComponent* Old : Lamps) if (Old) Old->DestroyComponent();
 	Lamps.Reset();
@@ -73,7 +62,7 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
 		Lamp->SetIntensity(From.Strength * (From.bRoom ? RoomGain : LampGain));
 		Lamp->SetLightColor(From.Colour);
-		Lamp->SetAttenuationRadius(From.bRoom || From.Reach <= 0.f ? 1500.f : From.Reach);
+		Lamp->SetAttenuationRadius(From.Reach > 0.f ? From.Reach : 400.f);
 		// A bulb has a size, which softens the shadow it casts.
 		Lamp->SetSourceRadius(3.f);
 		Lamp->SetCastShadows(true);
@@ -103,7 +92,7 @@ void AKowloonSky::SetStreamingEdge(float Range)
 	UE_LOG(LogKowloon, Log, TEXT("Black streaming edge enabled at %.1f metres."), Range / 100.f);
 }
 
-void AKowloonSky::SetRain(const FChunkList& List, bool bNight)
+void AKowloonSky::SetRain(const FChunkList& List)
 {
 	RainDrops.Reset();
 	RainLines->Flush();
@@ -112,10 +101,9 @@ void AKowloonSky::SetRain(const FChunkList& List, bool bNight)
 	Amount = FMath::Clamp(Amount, 0.f, 1.f);
 	FRandomStream Random(5489);
 	const bool bStreetLamps = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
-	const auto RainLightAt = [&List, bNight, bStreetLamps](const FVector& At)
+	const auto RainLightAt = [&List, bStreetLamps](const FVector& At)
 	{
-		if (!bNight) return FLinearColor(.24f, .31f, .37f);
-		FLinearColor Light(.004f, .005f, .006f);
+		FLinearColor Light = FLinearColor::Black;
 		if (bStreetLamps)
 		{
 			for (const FChunkLamp& Lamp : List.Lamps)

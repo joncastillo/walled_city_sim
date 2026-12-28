@@ -7,8 +7,6 @@
 struct FChunkList;
 class UDirectionalLightComponent;
 class USkyAtmosphereComponent;
-class USkyLightComponent;
-class UExponentialHeightFogComponent;
 class ULineBatchComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
@@ -31,16 +29,6 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float SunStrength = 10.f;
 
-	UPROPERTY(EditAnywhere, Category = "Sky")
-	// Bright for a moon: it stands for the glow of the city around the walls, which keeps the night from going black.
-	float MoonStrength = .60f;
-
-	UPROPERTY(EditAnywhere, Category = "Sky")
-	float DaySkyStrength = .55f;
-
-	UPROPERTY(EditAnywhere, Category = "Sky")
-	float NightSkyStrength = .56f;
-
 	// Candela in Unreal for one candela in the web game.
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float LampGain = 1.f;
@@ -49,19 +37,16 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float RoomGain = 12.f;
 
-	// Stops of brightness added to what the camera chooses by itself. -Exposure=STOPS on the command line overrides both.
+	// Stops of brightness added to the camera exposure. -Exposure=STOPS overrides the default.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float DayExposure = -.5f;
+	float ExposureBias = .15f;
 
-	// Limit how far the daytime camera can brighten a covered alley, in EV100.
+	// Limit how far the camera can brighten a covered alley, in EV100.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float DayMinEV100 = .25f;
-
-	UPROPERTY(EditAnywhere, Category = "Sky")
-	float NightExposure = -2.3f;
+	float MinEV100 = .25f;
 
 private:
-	void SetRain(const FChunkList& List, bool bNight);
+	void SetRain(const FChunkList& List);
 	struct FRainDrop
 	{
 		FVector Ground, Drift;
@@ -80,12 +65,6 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<USkyAtmosphereComponent> Air;
-
-	UPROPERTY()
-	TObjectPtr<USkyLightComponent> SkyLight;
-
-	UPROPERTY()
-	TObjectPtr<UExponentialHeightFogComponent> Haze;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> Lamps;
