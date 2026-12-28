@@ -47,7 +47,7 @@ export function flights(kit: WingKit, n: number) {
       if (n !== 1) {
         rod(g, [x, low + (i + 1) * rise, up], [x, low + .9 + (i + .5) * rise, up], .018, iron, 8)
       }
-      rod(g, [x, low + h - i * rise, down], [x, low + h + .9 - (i + .5) * rise, down], .018, iron, 8)
+      if (n !== 1) rod(g, [x, low + h - i * rise, down], [x, low + h + .9 - (i + .5) * rise, down], .018, iron, 8)
     }
   })
 }

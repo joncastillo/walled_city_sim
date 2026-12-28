@@ -1,5 +1,6 @@
 import { balusters } from './balusters'
 import * as T from 'three'
+import { returnRail } from './return-rail'
 import { stairTread } from '../../../../../../components/props/ground'
 import { random, rod } from '../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../materials/canvas-map'
@@ -370,6 +371,7 @@ export function concreteFlight(g: T.Group, y: number, h: number, finish: T.Mater
 // P38. Return rails meet over each landing. Keep the return between the
 // two runs, clear of the walking line. The old rods ended in mid-air.
 export function landingRails(g: T.Group, y: number, h: number, firstRun: boolean, finalRun: boolean) {
+  if (firstRun) return returnRail(g, y, h)
   const steel = aged('#4c463e')
   const firstZ = divide - .08, backZ = divide + .08
   const mid = y + .9 + h / 2, top = y + .9 + h
@@ -380,16 +382,15 @@ export function landingRails(g: T.Group, y: number, h: number, firstRun: boolean
     [turn, mid, backZ], [turn - .13, mid + .13 * rise / tread, backZ],
     [landing + .14, top - .14 * rise / tread, backZ], [landing, top, backZ],
   ]
-  if (!firstRun) points.unshift([landing, y + .9, firstZ], [landing + .13, y + .9 + .13 * rise / tread, firstZ])
+  points.unshift([landing, y + .9, firstZ], [landing + .13, y + .9 + .13 * rise / tread, firstZ])
   if (finalRun) {
     points.push([landing - .05, top - .04, backZ], [landing - .06, top - .18, backZ])
     rod(g, [landing - .06, top - .9, backZ], [landing - .06, top - .17, backZ], .018, steel, 8)
   } else points.push([landing - .055, top, divide + .05], [landing - .07, top, divide],
     [landing - .055, top, divide - .05], [landing, top, firstZ])
-  grip(g, firstRun ? points.slice(1) : points)
+  grip(g, points)
   rod(g, [turn + .064, mid - .9, divide], [turn + .064, mid, divide], .022, steel, 10)
   for (const z of [firstZ, backZ]) {
-    if (firstRun && z === firstZ) continue
     const at = (x: number) => mid + (turn - x) * (z === backZ ? rise : -rise) / tread
     const left = landing + tread / 2, right = turn - tread / 2
     rod(g, [left, at(left) - .62, z], [right, at(right) - .62, z], .012, steel, 8)
