@@ -1,4 +1,5 @@
 import { topLoader } from '../../../../../../../components/household/top-loader'
+import { washerControls } from './washer-controls'
 import { chest, tune } from './chest'
 import { linen } from './linen'
 import { finishFurniture, finishHungBed } from '../../layouts/finish'
@@ -69,7 +70,10 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
       finishFurniture(g, items, seed, slung ? pieces : undefined)
       for (const [i, [kind]] of items.entries()) {
         if (kind === 'washing' || kind === 'clothespole' || kind === 'bedcurtain') linen(pieces[i], kind, seed + i)
-        if (kind === 'washer') topLoader(pieces[i])
+        if (kind === 'washer') {
+          topLoader(pieces[i])
+          if (bay === 1) washerControls(pieces[i])
+        }
         if (kind === 'drawers') chest(pieces[i])
         if (kind === 'radio') tune(pieces[i])
       }
