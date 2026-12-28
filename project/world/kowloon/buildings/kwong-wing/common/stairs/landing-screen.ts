@@ -1,5 +1,6 @@
 import grilleSteel from './grille-steel.webp'
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, type XYZ } from '../../../../../../../engine/objects'
 import { tier } from '../../../../../../../engine/quality'
 import { tag } from '../../../../../../../engine/tag'
@@ -92,6 +93,55 @@ function pastedPaper(g: T.Group, mid: number) {
   g.add(tag(sheet, 'wing-stair-paper'))
 }
 
+// Inferred steel stops fit behind the glazing bead at z = 24 mm.
+// Centre the grid so neither edge gets a sliver of a cell.
+function wireInfill(g: T.Group, metal: T.Material, x: number, base: number, width: number, height: number, upper: boolean) {
+  const pitch = .013, radius = .0011
+  const back = .018 + radius, front = back + 2 * radius
+  const y = base + height / 2
+  const stop = (at: XYZ, size: XYZ) => {
+    const strip = new T.Mesh(new RoundedBoxGeometry(...size, 1, .00036), metal)
+    strip.position.set(...at)
+    g.add(strip)
+  }
+  for (const side of [-1, 1]) {
+    stop([x + side * (width / 2 - .003), y, front + radius + .0007], [.006, height, .0014])
+    stop([x, y + side * (height / 2 - .002), back + radius + .0018], [width - .0124, .004, .0036])
+  }
+
+  const rand = random(upper ? 381 : 382)
+  function strands(vertical: boolean) {
+    const span = vertical ? width : height
+    const length = (vertical ? height : width) - .0004
+    const count = Math.floor(span / pitch)
+    const steps = Math.ceil(length / (tier === 'low' ? .14 : .065))
+    for (let j = 0; j < count; j++) {
+      const offset = (j - (count - 1) / 2) * pitch
+      const geo = new T.CylinderGeometry(radius, radius, length, 6, steps, true)
+      const { position, normal } = geo.attributes
+      // Bend in the plane of the screen. Both layers stay tangent at every crossing.
+      const bow = (rand() - .5) * .0014
+      const ripple = .0016 * Math.sin(offset * 27) * (upper ? .45 : 1)
+      for (let i = 0; i < position.count; i++) {
+        const angle = Math.PI * (position.getY(i) / length + .5)
+        const shift = bow * Math.sin(angle) + ripple * Math.sin(2 * angle)
+        const slope = Math.PI / length * (bow * Math.cos(angle) + 2 * ripple * Math.cos(2 * angle))
+        position.setX(i, position.getX(i) + shift)
+        const nx = normal.getX(i), nz = normal.getZ(i)
+        const scale = Math.hypot(nx, nx * slope, nz)
+        normal.setXYZ(i, nx / scale, -nx * slope / scale, nz / scale)
+      }
+      if (!vertical) geo.rotateZ(-Math.PI / 2)
+      const strand = new T.Mesh(geo, metal)
+      if (vertical) strand.position.set(x + offset, y, back)
+      else strand.position.set(x, y + offset, front)
+      g.add(strand)
+    }
+  }
+  strands(true)
+  strands(false)
+}
+
 // The lit backing is recessed behind the mullions. Wires sit in front
 // of those bars with one 13 mm pitch across the two openings.
 function grille(g: T.Group) {
@@ -100,7 +150,31 @@ function grille(g: T.Group) {
   patina.colorSpace = T.SRGBColorSpace
   patina.anisotropy = 4
   patina.wrapS = patina.wrapT = T.RepeatWrapping
-  const metal = new T.MeshStandardMaterial({ map: patina, roughness: .39, metalness: .43 })
+  // Green controls roughness and blue controls metalness. Oxidation dulls
+  // the steel most along the bottom stop and in pockets beside the jambs.
+  const wear = canvasMap(256, 128, c => {
+    const rand = random(383)
+    const edge = c.createLinearGradient(0, 0, 0, 128)
+    edge.addColorStop(0, '#009761')
+    edge.addColorStop(.14, '#006497')
+    edge.addColorStop(.78, '#00718b')
+    edge.addColorStop(1, '#00cb32')
+    c.fillStyle = edge
+    c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 320; i++) {
+      const u = i % 3 ? rand() * 256 : (i % 2 ? 256 : 0) + (rand() - .5) * 24
+      const v = 128 * (1 - rand() ** 2)
+      const r = 1 + rand() ** 3 * 11
+      const pit = c.createRadialGradient(u, v, 0, u, v, r)
+      pit.addColorStop(0, '#00ee12dc')
+      pit.addColorStop(1, '#00ee1200')
+      c.fillStyle = pit
+      c.fillRect(u - r, v - r, 2 * r, 2 * r)
+    }
+  })
+  wear.colorSpace = T.NoColorSpace
+  wear.wrapT = T.ClampToEdgeWrapping
+  const metal = new T.MeshStandardMaterial({ map: patina, roughnessMap: wear, metalnessMap: wear, metalness: 1 })
   return (x: number, base: number, width: number, height: number, upper: boolean) => {
     const map = canvasMap(256, 128, c => {
       const rand = random(upper ? 91 : 13)
@@ -214,15 +288,8 @@ function grille(g: T.Group) {
       box(g, [at, y, .009], [.016, height, .01], metal)
     box(g, [x, brace, .016], [width, .015, .004], metal)
 
-    const left = x - width / 2, right = x + width / 2, top = base + height
-    // Retaining strips trap the cut wire ends against the frame.
-    for (const edge of [left + .003, right - .003])
-      box(g, [edge, y, .0234], [.006, height, .002], metal)
-    const pitch = .013
-    for (let u = left + pitch / 2; u < right; u += pitch)
-      rod(g, [u, base, .0191], [u, top, .0191], .0011, metal, 6)
-    for (let v = base + pitch / 2; v < top; v += pitch)
-      rod(g, [left, v, .0213], [right, v, .0213], .0011, metal, 6)
+    const left = x - width / 2, right = x + width / 2
+    wireInfill(g, metal, x, base, width, height, upper)
     // Project corrosion across both wire directions so it crosses the welds.
     for (const child of g.children.slice(firstWire)) {
       const wire = child as T.Mesh
