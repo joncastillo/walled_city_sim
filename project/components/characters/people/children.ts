@@ -3,6 +3,9 @@ import * as T from 'three'
 // Dimensions in the standing cast, before the room's pose and scale.
 // The reader and patient share the boy rig. The shop child uses Mei's.
 type Child = {
+  fringeTrim?: number
+  eye: number
+  restWeight: number
   height: number
   headWidth: number
   waist: number
@@ -16,16 +19,29 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'family-home-reader': {
-    height: 1.15, headWidth: 1.12, waist: .12, cheeks: .003, nose: .001, chin: .003,
+    fringeTrim: .024, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.1, waist: .12,
+    cheeks: .003, nose: .001, chin: .003,
     tone: [.91, .81, .71], mole: [.596, .349],
   },
   'clinic-child-patient': {
-    height: 1.15, headWidth: 1.08, waist: -.055, cheeks: .001, nose: -.0007, chin: .001,
+    fringeTrim: .003, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.105, waist: -.055,
+    cheeks: .0026, nose: -.0007, chin: .0035,
     tone: [1.09, 1.04, 1.02], freckles: true,
   },
+  'street-front-b5': {
+    fringeTrim: .012, eye: 1.06, restWeight: .37, height: 1.15, headWidth: 1.08, waist: 0,
+    cheeks: .002, nose: 0, chin: .004,
+    tone: [1, 1, 1],
+  },
+  'wrapping-girl': {
+    eye: 1.466, restWeight: .54, height: 1.574, headWidth: 1, waist: 0,
+    cheeks: .0025, nose: .001, chin: .009,
+    tone: [1.08, 1.055, 1.02],
+  },
   'tobacco-child': {
-    height: 1.31, headWidth: 1, waist: .065, cheeks: .002, nose: .0015, chin: .002,
-    tone: [1.02, .98, .88], mole: [.435, .395],
+    eye: 1.206, restWeight: .54, height: 1.31, headWidth: 1, waist: .065,
+    cheeks: .0025, nose: .0006, chin: .004,
+    tone: [1.09, 1.035, .99], mole: [.435, .395],
   },
 }
 
@@ -54,7 +70,7 @@ export function childBuild(head: T.Mesh, profile: Child) {
       mesh.material.color.multiply(tone)
       mesh.material.emissive.multiplyScalar(.25)
     }
-    if (!/(Top|Bottom|Limbs)$/.test(mesh.name)) continue
+    if (!profile.waist || !/(Top|Bottom|Limbs)$/.test(mesh.name)) continue
     const geometry = mesh.geometry.clone()
     const pos = geometry.getAttribute('position')
     for (let i = 0; i < pos.count; i++) {
@@ -71,10 +87,9 @@ export function childBuild(head: T.Mesh, profile: Child) {
 // Apply the same field to skin, eyes and teeth. The animation's relative
 // shape keys still act on each child's own rest pose.
 export function childFace(points: Float32Array, rest: T.BufferAttribute | T.InterleavedBufferAttribute, profile: Child) {
-  const eye = profile.height === 1.15 ? 1.06 : 1.206
+  const { eye, restWeight: keep } = profile
   for (let i = 0; i < points.length; i += 3) {
     const index = i / 3
-    const keep = profile.height === 1.31 ? .54 : .37
     points[i] = T.MathUtils.lerp(points[i], rest.getX(index), keep)
     points[i + 1] = T.MathUtils.lerp(points[i + 1], rest.getY(index), keep)
     points[i + 2] = T.MathUtils.lerp(points[i + 2], rest.getZ(index), keep)
@@ -83,8 +98,44 @@ export function childFace(points: Float32Array, rest: T.BufferAttribute | T.Inte
     const cheek = front * smooth(r, .009, .029) * (1 - smooth(r, .041, .056)) * (1 - smooth(Math.abs(y + .03), .01, .033))
     const nose = (1 - smooth(r, .004, .018)) * (1 - smooth(Math.abs(y + .025), .004, .02))
     points[i] += Math.sign(x) * profile.cheeks * cheek
-    points[i + 1] += profile.chin * front * smooth(y, -.103, -.074) * (1 - smooth(y, -.044, -.008))
+    points[i + 1] += profile.chin * front * smooth(y, -.125, -.078) * (1 - smooth(y, -.044, -.008))
     points[i + 2] += profile.nose * nose * front - profile.cheeks * .55 * cheek
+  }
+}
+
+// The short cut has a hard painted edge on the forehead. Follow that
+// edge with tapered locks, carrying the sideburns down to the ear.
+function shortHair(ctx: CanvasRenderingContext2D, trim: number) {
+  const n = ctx.canvas.width
+  const band = ctx.getImageData(0, 0, n, Math.ceil(n * .34))
+  const pixels = band.data
+  // Shorten the fringe without moving the brows or stretching the temples.
+  for (let x = Math.floor(.32 * n); x < .68 * n; x++) {
+    const amount = trim * (1 - smooth(Math.abs(x / n - .5), .095, .18))
+    for (let y = Math.floor(.12 * n); y < .25 * n; y++) {
+      const shift = Math.round(n * amount * (1 - smooth(y / n, .192, .25)))
+      const at = 4 * (y * n + x), from = at + 4 * n * shift
+      pixels.copyWithin(at, from, from + 4)
+    }
+  }
+  ctx.putImageData(band, 0, 0)
+  let seed = 307
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  for (let j = 0; j < 900; j++) {
+    const u = .274 + .452 * random()
+    const column = Math.floor(n * u)
+    let row = Math.floor(n * .15)
+    while (row < n * .31 && pixels[4 * (row * n + column)] < 96) row++
+    const temple = smooth(Math.abs(u - .5), .165, .212)
+    const root = row / n
+    const tip = root + (.005 + .014 * random()) * (1 - temple) + temple * (.33 - root + .012 * random())
+    const lean = .009 * Math.sin(u * 34) + .006 * (random() - .5)
+    ctx.fillStyle = random() < .17 ? 'rgba(61,42,34,.37)' : 'rgba(20,15,14,.68)'
+    ctx.beginPath()
+    ctx.moveTo(u - .002, root - .035)
+    ctx.quadraticCurveTo(u + lean, root, u + lean, tip)
+    ctx.quadraticCurveTo(u + lean + .002, root, u + .002, root - .035)
+    ctx.fill()
   }
 }
 
@@ -96,6 +147,7 @@ export function childMarks(map: T.Texture, profile: Child) {
   if (canvas !== map.image) ctx.drawImage(map.image as CanvasImageSource, 0, 0)
   ctx.save()
   ctx.scale(canvas.width, canvas.height)
+  if (profile.fringeTrim !== undefined) shortHair(ctx, profile.fringeTrim)
   function spot(x: number, y: number, radius: number, alpha: number) {
     const ink = ctx.createRadialGradient(x, y, 0, x, y, radius)
     ink.addColorStop(0, 'rgba(65,31,20,' + alpha + ')')

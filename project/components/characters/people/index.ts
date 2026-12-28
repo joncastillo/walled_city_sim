@@ -85,7 +85,10 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return eyes(map, name === 'mei' ? 1 : name === 'boy' ? .65 : 0)
+  if (slot === 'Eyes') {
+    const child = name === 'boy' || clothes.face === 'wrapping-girl'
+    return eyes(map, name === 'mei' ? 1 : child ? .65 : 0)
+  }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
@@ -141,7 +144,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', name)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', clothes.face === 'wrapping-girl' ? 'boy' : name)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
