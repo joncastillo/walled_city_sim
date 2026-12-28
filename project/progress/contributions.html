@@ -55,6 +55,8 @@
           <button type="button" role="tab" class="ghost" data-show="stats">Stats</button>
           <button id="contributions-tab" type="button" role="tab" class="ghost" data-show="contributions" aria-controls="contributions-panel">Your contributions</button>
           <button type="button" role="tab" class="ghost" data-show="tasks">Tasks</button>
+          <button id="admin-tab" type="button" role="tab" class="ghost"
+            data-show="admin" aria-controls="admin-panel" hidden>Admin</button>
         </div>
 
         <!-- The helper controls stay visible on both the Helper and Tasks tabs. -->
@@ -183,6 +185,12 @@
           </section>
 
         </div>
+
+        <section id="admin-panel" data-tab="admin" class="site-card log-section" role="tabpanel" aria-labelledby="admin-tab" hidden>
+          <h2 class="font-display text-2xl">Admin tools</h2>
+          <p class="mt-2 text-sm">Review contributor patches or manage the Vast fleet from the PC running the tools.</p>
+          <a class="ghost mt-3 inline-flex" href="/admin">Open admin tools</a>
+        </section>
 
         <dialog id="zoom" class="m-auto max-w-[94vw] rounded border border-line bg-ink p-4 text-ivory backdrop:bg-black/80">
           <div class="relative inline-block max-w-full">

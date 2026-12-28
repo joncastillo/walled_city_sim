@@ -39,7 +39,7 @@ const page = `<!doctype html>
   <a href="/">Back to Main Page</a>
   <h1>Admin tools</h1>
   <nav aria-label="Local admin tools">
-    <a href="http://127.0.0.1:8791/fleet">Vast Fleet</a>
+    <a href="http://127.0.0.1:8791/fleet">Manage Vast rentals</a>
     <a href="http://127.0.0.1:8791/machines">Rented machines</a>
     <a href="http://127.0.0.1:8791/review">Review and merge patches</a>
   </nav>

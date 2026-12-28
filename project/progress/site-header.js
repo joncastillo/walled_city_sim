@@ -18,6 +18,7 @@ nav.setAttribute('aria-label', 'Site navigation')
 const links = landing
   ? [
     ['Progress', 'Dev log', '/development_log', 'M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 0v16m3-11h5m-5 4h5'],
+    ['Fleet', 'Fleet', '/fleet', 'M3 5h18v6H3zm0 8h18v6H3zm4-5h1m-1 8h1'],
     ['Your Contributions', 'Work', '/progress/contributions.html#contributions', 'M4 4h16v16H4zM8 9h8m-8 4h3m2 2 2 2 3-4'],
   ]
   : [

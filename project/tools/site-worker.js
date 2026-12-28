@@ -57,6 +57,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     if (url.pathname === '/admin' || url.pathname === '/admin/') return adminPage(request, env)
+    if (url.pathname === '/fleet' || url.pathname === '/fleet/') {
+      return Response.redirect(new URL('/progress/gpus.html', url), 302)
+    }
     const contributor = await websiteContributor(request, env)
     if (contributor) return contributor
     const welcome = url.pathname === '/' && !url.search
