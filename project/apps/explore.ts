@@ -188,7 +188,11 @@ export async function explore(
   let structureAt: Spot = startView, jumpTarget: Spot | undefined
   const startPitch = 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined
   const faceY = -Math.sin(startPitch ?? 0)
-  if (entry === 'preload' && Math.abs(faceY) < .55) ready?.firstViews(firstSteps(startView, openAt, walkingHeight))
+  if (entry === 'preload' && ready) {
+    const route = Math.abs(faceY) < .55 ? firstSteps(startView, openAt, walkingHeight) : [startView]
+    if (Math.abs(faceY) < .55) ready.firstViews(route)
+    scene.userData.preloadRoute = route
+  }
   // A starting view aimed at the roofs gets some upper floors before play. Keep most of the budget for the street.
   const upwardView = { ...startView, faceY }
   const upper = ready && desktopReady && faceY > .55 ? planAreas(ready.areas.filter(area => 'box' in area &&

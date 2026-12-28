@@ -18,6 +18,8 @@ export interface SceneNotes {
 
   // The app sets this when the scene came as finished pieces (ready-made/).
   readyMade?: boolean
+  // explore.ts gives preload-draws.ts the first walkable stretch, in metres at foot level.
+  preloadRoute?: { x: number, y?: number, z: number }[]
   // main.ts sets the pause and recovery flag for explore.ts before each desktop update.
   arrivalRest?: number
   streamRecovery?: boolean

@@ -1,20 +1,39 @@
-import { Line, Mesh, Points } from 'three'
+import { Frustum, Line, Matrix4, Mesh, Points, Sphere, Vector3 } from 'three'
 import type { Camera, Scene } from 'three'
 
 // A normal first draw leaves the other side of the street for the first turn.
-// On request, send the resident meshes in batches using the game's own camera,
-// light list and render target. Let the loading screen run between submissions.
+// Prepare that view plus nearby turns along the walk. Warming entire buildings
+// retained enough shader state to stall Chrome for hundreds of ms during play.
 export async function preloadDraws(scene: Scene, camera: Camera,
   send: () => Promise<void>, progress: (sent: number, total: number) => void) {
   const list: { object: Mesh | Line | Points, mask: number, culled: boolean }[] = []
+  const route = scene.userData.preloadRoute
+  scene.updateMatrixWorld()
+  camera.updateMatrixWorld()
+  const clip = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  const view = new Frustum().setFromProjectionMatrix(clip, camera.coordinateSystem)
+  const nearby = route?.map(({ x, y, z }) => new Sphere(new Vector3(x, (y ?? 0) + 1.45, z), 2.8))
+  const bound = new Sphere()
+  function needed(object: Mesh | Line | Points) {
+    if (!nearby || !object.frustumCulled || view.intersectsObject(object)) return true
+    // intersectsObject has calculated the sphere, including copies or a posed body.
+    const bounds = 'boundingSphere' in object ? object.boundingSphere : object.geometry.boundingSphere
+    if (!(bounds instanceof Sphere)) return true
+    bound.copy(bounds).applyMatrix4(object.matrixWorld)
+    return nearby.some(area => area.intersectsSphere(bound))
+  }
+  const held: { object: Mesh | Line | Points, mask: number }[] = []
   scene.traverseVisible(object => {
-    if ((object instanceof Mesh || object instanceof Line || object instanceof Points) && camera.layers.test(object.layers))
-      list.push({ object, mask: object.layers.mask, culled: object.frustumCulled })
+    if ((object instanceof Mesh || object instanceof Line || object instanceof Points) && camera.layers.test(object.layers)) {
+      if (needed(object)) list.push({ object, mask: object.layers.mask, culled: object.frustumCulled })
+      else held.push({ object, mask: object.layers.mask })
+    }
   })
   const before = scene.userData.nothingHidden
   try {
     scene.userData.nothingHidden = true
     // A layer mask leaves the object's children, lights and transforms alone.
+    for (const { object } of held) object.layers.mask = 0
     for (const { object } of list) object.layers.mask = 0
     let batch = 128
     for (let at = 0; at < list.length;) {
@@ -36,6 +55,7 @@ export async function preloadDraws(scene: Scene, camera: Camera,
       if (at < list.length) await new Promise(resolve => setTimeout(resolve, 0))
     }
   } finally {
+    for (const { object, mask } of held) object.layers.mask = mask
     for (const { object, mask, culled } of list) {
       object.layers.mask = mask
       object.frustumCulled = culled
