@@ -1,4 +1,5 @@
 import { websiteContributor } from './contribute/api.js'
+import { adminPage } from './site-admin.js'
 
 async function videoResponse(request, response, assets) {
   if (response.status !== 200 || !response.body) return response
@@ -54,9 +55,10 @@ async function videoResponse(request, response, assets) {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url)
+    if (url.pathname === '/admin' || url.pathname === '/admin/') return adminPage(request, env)
     const contributor = await websiteContributor(request, env)
     if (contributor) return contributor
-    const url = new URL(request.url)
     const welcome = url.pathname === '/' && !url.search
     const log = url.pathname === '/development_log'
     const moved = ['/progress', '/progress/', '/progress/index.html', '/development_log/'].includes(url.pathname)

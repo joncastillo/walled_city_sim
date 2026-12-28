@@ -27,6 +27,10 @@ A spare copy from 2026-12-26 is in `D:\backup\fable-fleet-merge-data`.
 To use another folder, copy the whole `fable-fleet` folder into its
 `.local` first. Never commit it.
 
+Sign in on the website to use the Admin tab if your account has access.
+It links to the fleet, machine list and merge review on this PC.
+Start the local server first.
+
 ## Start
 
 Open a Command Prompt window in that folder and leave it open:
