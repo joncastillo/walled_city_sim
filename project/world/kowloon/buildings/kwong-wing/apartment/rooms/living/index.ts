@@ -1,3 +1,4 @@
+import { westShelf } from './west-shelf'
 import { topLoader } from '../../../../../../../components/household/top-loader'
 import { washerControls } from './washer-controls'
 import { chest, tune } from './chest'
@@ -31,7 +32,8 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
   put(n, wallClock(), 'home-wall-clock', x0 + .55, y + 2.27, toiletSide(bay) + .03)
 
   // The high shelves fit above the beds. The full panels would run through both mattresses.
-  put(n, crowdedWall(2.2, 53, 'upper'), doc, x0 + 2.47, y, south, Math.PI)
+  const west = n === 1 && bay === 0 ? westShelf() : crowdedWall(2.2, 53, 'upper')
+  put(n, west, doc, x0 + 2.47, y, south, Math.PI)
   put(n, crowdedWall(1.4, 37, 'upper'), doc, x0 + 4.77, y, south, Math.PI)
   const width = kind === 'washer' ? 1.5 : 2.2
   put(n, crowdedWall(width, 53, 'rail'), doc, x0 + 1.49 + width / 2, y, north)
