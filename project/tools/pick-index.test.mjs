@@ -60,3 +60,17 @@ test('A mesh that changes gets new boxes', () => {
   down.ray.direction.set(0, -1, 0)
   assert.deepEqual(found(cast(down)), found(down.intersectObject(mesh)))
 })
+
+test('streaming can clear a mesh between steps of either picking job', () => {
+  for (const asked of [false, true]) {
+    const { mesh } = merged(80)
+    const cast = pickIndex([mesh])
+    if (asked) cast(new T.Raycaster(new T.Vector3(1, 20, 3), new T.Vector3(0, -1, 0)))
+    assert.equal(cast.buildAhead(asked ? null : mesh.position, 0), true)
+    // emptyShapes releases the old mesh. The next frame can have a new index.
+    mesh.geometry.attributes = {}
+    mesh.geometry.index = null
+    const next = pickIndex([])
+    assert.equal(next.buildAhead(null, 10), false)
+  }
+})
