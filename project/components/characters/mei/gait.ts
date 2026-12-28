@@ -1,10 +1,12 @@
 import * as T from 'three'
+import { stride as sample } from './stride'
 import type { Bones } from '../people/skeleton'
 
 // Mei's feet. A planted shoe is a point held still in the world: the hips travel over it, so it cannot slide
 // at any speed, on a slope or in a turn. A lifted shoe is carried in her own frame and lands ahead of the hip.
 
-const toe = .09, heel = .056, toeOut = .085
+// Metres from the ankle to the ground contact on the scaled shoe.
+const toe = .099, heel = .025, toeOut = .064
 const smooth = (x: number) => T.MathUtils.smoothstep(x, 0, 1)
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const up = new T.Vector3(0, 1, 0), ahead = new T.Vector3(0, 0, -1)
@@ -24,7 +26,7 @@ type Foot = {
   side: number, t: number, swing: boolean, timed: boolean, u: number, t0: number, dur: number
   plant: T.Vector3, yaw: number // where it stands, in the world
   pitch: number, ankle: T.Vector3, out: number // as drawn, in her frame
-  from: T.Vector3, fromPitch: number, fromOut: number, carry: T.Vector3, to: T.Vector3
+  from: T.Vector3, fromPitch: number, fromOut: number, to: T.Vector3
 }
 
 export function gait(model: T.Object3D, bones: Bones, sole: number) {
@@ -34,7 +36,7 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
   const feet: Foot[] = [-1, 1].map(side => ({
     side, t: 0, swing: false, timed: false, u: 0, t0: 0, dur: .2,
     plant: new T.Vector3(), yaw: 0, pitch: 0, ankle: new T.Vector3(), out: -side * toeOut,
-    from: new T.Vector3(), fromPitch: 0, fromOut: 0, carry: new T.Vector3(), to: new T.Vector3(),
+    from: new T.Vector3(), fromPitch: 0, fromOut: 0, to: new T.Vector3(),
   }))
   const pace: Pace = { speed: 0, run: 0, go: 0, stride: .7, support: .6, phase: 0, turn: 0, surge: 0 }
   const last = new T.Vector3(), here = new T.Vector3(), step = new T.Vector3(), course = new T.Vector3()
@@ -44,7 +46,7 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
   const toWorld = (local: T.Vector3, out: T.Vector3) => model.localToWorld(out.copy(local))
   const toLocal = (world: T.Vector3, out: T.Vector3) => model.worldToLocal(out.copy(world))
   const home = (f: Foot, out: T.Vector3) =>
-    out.set(bones[f.side < 0 ? 'hipL' : 'hipR'].position.x * (.96 - .26 * pace.run * pace.go), 0, 0)
+    out.set(bones[f.side < 0 ? 'hipL' : 'hipR'].position.x * (.96 - (.27 + .18 * pace.run) * pace.go), 0, 0)
 
   // The ankle over a sole point, tipped about the heel (toes up) or the ball of the foot (heel up).
   function ankleOver(ground: T.Vector3, out: number, pitch: number, target: T.Vector3) {
@@ -56,14 +58,15 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
 
   function reset() {
     for (const f of feet) {
-      f.swing = false
+      f.swing = f.timed = false
+      f.t = f.u = 0
       f.pitch = 0
       toWorld(home(f, v), f.plant)
       f.yaw = yaw - f.side * toeOut
       f.out = -f.side * toeOut
       ankleOver(home(f, v), f.out, 0, f.ankle)
     }
-    pace.speed = pace.run = pace.go = pace.turn = pace.surge = slope = 0
+    pace.speed = pace.run = pace.go = pace.turn = pace.surge = pace.phase = slope = 0
     still = true
   }
 
@@ -76,7 +79,6 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
     f.from.copy(f.ankle)
     f.fromPitch = f.pitch
     f.fromOut = f.out
-    f.carry.set(0, 0, 0)
   }
 
   // Call after the model has been moved. speed is only needed where she walks on the spot, as in the preview.
@@ -119,11 +121,15 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
     }
     const moving = raw > .06
     pace.go = smooth((pace.speed - .02) / .8)
-    pace.run = T.MathUtils.smoothstep(pace.speed, 1.9, 3.1)
-    pace.stride = leg * T.MathUtils.lerp(Math.min(.95, .56 + .22 * pace.speed), 1.8, pace.run)
-    pace.support = T.MathUtils.lerp(.6, .31, pace.run)
+    pace.run = T.MathUtils.smoothstep(pace.speed, 1.54, 2.55)
+    // Two steps per cycle. Blend from double support at a walk to flight at a run.
+    const walk = Math.min(1.09, .43 + .45 * pace.speed), sprint = Math.min(2.1, .87 + .32 * pace.speed)
+    // Climbing needs a short step with more of the reach on the uphill side.
+    const grade = T.MathUtils.clamp(slope / .65, -1, 1), steep = Math.abs(grade)
+    pace.stride = T.MathUtils.lerp(walk, sprint, pace.run) * span / .5 * (1 - .26 * steep)
+    pace.support = T.MathUtils.lerp(.566 - .048 * steep, .314, pace.run)
     const { stride, support, run, go } = pace
-    const reach = support * stride * .5 * Math.min(1, pace.speed / .35)
+    const reach = support * stride * (.423 - .066 * run + .14 * grade) * Math.min(1, pace.speed / .45)
 
     let first: Foot | undefined
     if (moving && still) {
@@ -132,9 +138,25 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
       pace.phase = (.7 - (first.side < 0 ? 0 : .5) + 1) % 1
     }
     still = !moving
-    if (moving) pace.phase = (pace.phase + travel / stride) % 1
+    if (moving) {
+      let advance = travel / stride
+      // On a change of stride, phase must still agree with the foot on the
+      // ground. Otherwise a long running step can become a very deep lunge.
+      if (!first) {
+        const stance = feet.find(f => !f.swing && f.t < .5)
+        if (stance) {
+          const offset = toLocal(stance.plant, v).sub(home(stance, step))
+          const progress = (reach - offset.dot(course)) / stride
+          const error = progress - stance.t - advance
+          // A sudden change of direction must not extend an already long step.
+          const slack = T.MathUtils.smoothstep(.36 - offset.length(), 0, .11)
+          advance += T.MathUtils.clamp(error * (1 - Math.exp(-26 * d)), -.42 * advance * slack, .78 * advance)
+        }
+      }
+      pace.phase = (pace.phase + advance) % 1
+    }
 
-    const strike = T.MathUtils.lerp(.3, -.08, run) * go
+    const strike = T.MathUtils.lerp(.255 - .22 * steep + .26 * Math.min(0, grade), .07, run) * go
     for (const f of feet) {
       const was = f.t
       f.t = (pace.phase + (f.side < 0 ? 0 : .5)) % 1
@@ -144,45 +166,54 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
         const off = Math.hypot(at.x - home(f, step).x, at.z)
         const twist = Math.abs(wrap(f.yaw - yaw + f.side * toeOut))
         if (f === first) lift(f, false)
-        else if (moving && was < support && f.t >= support) lift(f, false)
+        else if (moving && f.t >= support) {
+          lift(f, false)
+          f.t0 = support
+        }
         // A foot left too far behind, crossed over or wrung round by a turn takes a quick step of its own.
-        else if ((off > .42 + .14 * run || twist > 1.1 || at.x * f.side < -.03) && (!other.swing || off > .55 || twist > 1.8))
+        else if ((off > .38 + .035 * run || twist > 1.1 || at.x * f.side < -.03) && (!other.swing || off > .41 || twist > 1.8))
           lift(f, true, .16)
       } else if (!f.timed && !moving) {
-        f.timed = true
-        f.u = Math.min(f.u, .9)
-        f.dur = .26
+        // Start from the visible pose. Changing the target in mid-flight snaps the foot backwards.
+        lift(f, true, .16 + .07 * (1 - f.u))
       }
       if (f.swing) {
         if (f.timed) f.u = Math.min(1, f.u + d / f.dur)
         else f.u = f.t < was - .5 ? 1 : Math.max(f.u, (f.t - f.t0) / (1 - f.t0))
         const u = f.u
-        home(f, f.to).addScaledVector(course, moving ? reach : 0)
-        f.to.y = slope * (moving ? reach : 0)
-        const land = ankleOver(f.to, -f.side * toeOut, strike, step)
-        const u2 = u * u, u3 = u2 * u
-        // Leaves and arrives moving back against her, as a foot does relative to the hip.
-        v.copy(course).multiplyScalar(moving && !f.timed ? -(1 - f.t0) * stride * T.MathUtils.lerp(.45, .22, run) : 0)
-        f.carry.lerp(v, 1 - Math.exp(-20 * d))
-        const s = 3 * u2 - 2 * u3
-        f.ankle.copy(f.from).lerp(land, s).addScaledVector(f.carry, (u3 - 2 * u2 + u) + (u3 - u2))
-        const height = f.timed && !moving ? .04 : T.MathUtils.lerp(.025 + .035 * go, .17, run)
-        f.ankle.y += height * Math.sin(Math.PI * Math.pow(u, .75))
-        f.pitch = T.MathUtils.lerp(f.fromPitch, strike, smooth(u / .85)) - (.35 + .55 * run) * go * Math.sin(Math.PI * u) * (1 - u)
+        // Account for the distance already covered since contact within this frame.
+        const past = moving && !f.timed && u === 1 ? stride * f.t : 0
+        const ahead = moving ? reach - past : 0
+        home(f, f.to).addScaledVector(course, ahead)
+        f.to.y = slope * ahead
+        const land = ankleOver(f.to, -f.side * toeOut, moving ? strike : 0, step)
+        const s = smooth(u)
+        const arc = f.timed ? s : u + sample('travel', u, run)
+        f.ankle.copy(f.from).lerp(land, arc)
+        const clearance = f.timed ? .026 * Math.sin(Math.PI * u)
+          : Math.max(0, sample('heel', u, run)) * (.064 + .097 * run) * (.4 + .6 * go)
+        f.pitch = T.MathUtils.lerp(f.fromPitch, moving ? strike : 0, s)
+        if (!f.timed) f.pitch += (.68 - .14 * run) * go * sample('toe', u, run)
+        const soleHeight = sole * Math.cos(f.pitch) - (f.pitch < 0 ? toe : -heel) * Math.sin(f.pitch)
+        const floor = slope * f.ankle.dot(course) + soleHeight
+        f.ankle.y = Math.max(floor + .006 * Math.sin(Math.PI * u), T.MathUtils.lerp(f.from.y, land.y, s) + clearance)
         f.out = f.fromOut + wrap(-f.side * toeOut - f.fromOut) * s
         if (u >= 1) {
           f.swing = false
           toWorld(f.to, f.plant)
           f.yaw = yaw - f.side * toeOut
           f.ankle.copy(land)
-          f.pitch = strike
+          f.pitch = moving ? strike : 0
         }
       } else {
         const q = Math.min(1, f.t / support)
-        const roll = strike * (1 - smooth(q / .22)) - (.5 + .2 * run) * go * smooth((q - .55) / .45)
-        f.pitch = T.MathUtils.damp(f.pitch, moving ? roll : 0, moving ? 30 : 10, d)
+        const roll = strike * (1 - smooth(q / .22)) - (.66 + .17 * run) * go * smooth((q - .54) / .46)
         f.out = wrap(f.yaw - yaw)
         const at = toLocal(f.plant, v)
+        // Keep the heel raised if a wall or key release stops her mid-stride.
+        const behind = Math.cos(f.out) * at.z + Math.sin(f.out) * at.x
+        const trailing = -.9 * T.MathUtils.smoothstep(behind, .14, .39)
+        f.pitch = T.MathUtils.damp(f.pitch, moving ? roll : trailing, moving ? 74 : 22, d)
         at.y = T.MathUtils.clamp(at.y, -.25, .25)
         ankleOver(at, f.out, f.pitch, f.ankle)
       }

@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { loadPeople } from '../../components/characters/people'
 import { mei } from '../../components/characters/mei'
+import { travel } from '../../components/characters/mei/travel'
 import { holdOf, palmOf } from '../../components/characters/people/pose'
 
 async function open() {
@@ -69,6 +70,6 @@ async function open() {
     }
     return out.toDataURL('image/jpeg', .88)
   }
-  Object.assign(window, { stage: { run, strip, shot: (v: Parameters<typeof shot>[0], far?: number) => shot(v, far).toDataURL('image/jpeg', .9), girl, T } })
+  Object.assign(window, { stage: { travel, run, strip, shot: (v: Parameters<typeof shot>[0], far?: number) => shot(v, far).toDataURL('image/jpeg', .9), girl, T } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })

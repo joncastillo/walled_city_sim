@@ -68,6 +68,7 @@ import { fabricMotion } from '../../engine/cloth'
 import { laneRooms, studyArea } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
+import { travel } from '../components/characters/mei/travel'
 import { objectTap } from '../../apps/object-tap'
 import { objectInspect } from './object-inspect'
 import { objectMetadata } from './object-metadata'
@@ -323,6 +324,7 @@ export async function explore(
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
   const girl = mei({ schoolbag: false }),
     pos = girl.model.position
+  const move = travel(girl.model)
   pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
@@ -479,17 +481,12 @@ export async function explore(
     if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
-    const pace = climbing ? 1.04 : 1.82
-    const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
+    const step = move(direction, dt, running, climbing)
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
     pos.y = walkingHeight(pos.x, pos.z, pos.y)
-    if (speed > 0.01) {
-      const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
-      girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
-    }
     if (time > 0) remember(performance.now(), { x: pos.x, y: pos.y, z: pos.z, yaw: heading, pitch })
     const rain = updateWeather(time, pos, air)
     girl.animate(time, dt, speed, air)
