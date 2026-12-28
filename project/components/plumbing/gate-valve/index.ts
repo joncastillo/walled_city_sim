@@ -11,15 +11,16 @@ export type GateValve = {
   radius: number   // the pipe's radius
   turn: number     // where the stem points, as an angle about z from straight up
   wheel: string    // the handwheel's paint
-  number: string   // stamped on the tag
-  tag: 1 | -1      // which end of the body the tag hangs at
+  number?: string  // stamped on the tag; no tag where none is given
+  tag?: 1 | -1     // which end of the body the tag hangs at
+  dry?: boolean    // no lime or drop, where something hangs close under it
   seed: number
 }
 
 const low = () => tier === 'low'
 const around = () => low() ? 12 : 28
 
-export function gateValve({ radius, turn, wheel, number, tag, seed }: GateValve) {
+export function gateValve({ radius, turn, wheel, number, tag = 1, dry, seed }: GateValve) {
   const g = new T.Group(), r = random(seed)
   const brass = brassSkin(), paint = wheelPaint(wheel)
   // Body: a lathed shell along the pipe, necked between the hexagon ends and the middle.
@@ -65,8 +66,8 @@ export function gateValve({ radius, turn, wheel, number, tag, seed }: GateValve)
   lathe(hand, [[.0001, -.009], [.012, -.008], [.014, 0], [.011, .006], [.0001, .007]], paint)
   rod(hand, [0, .006, 0], [0, .013, 0], .0085, brass, 6)
 
-  crust(g, R, r)
-  brassTag(g, R, tag * .128, number, r)
+  if (!dry) crust(g, R, r)
+  if (number) brassTag(g, R, tag * .128, number, r)
   return g
 }
 

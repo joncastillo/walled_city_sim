@@ -3,7 +3,8 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../../engine/objects'
 import { junctionBox } from '../../../../components/electrical/junction-box'
-import { coupling, stopcock } from '../../../../components/plumbing/pipe-fittings'
+import { gateValve } from '../../../../components/plumbing/gate-valve'
+import { coupling } from '../../../../components/plumbing/pipe-fittings'
 import { limeCrust, wallPatch } from '../../../../components/plumbing/made-good'
 import { aged } from '../../../../materials/oxidation'
 import { cableSheath, limePlaster, pipePaint, sawnTimber, settleDust, waterMark } from '../../../../materials/service-finishes'
@@ -34,8 +35,11 @@ function sagAt(z: number, supports: number[], sag: number) {
 // hanging on round the edge. Patches sit on the side and underside a walker sees.
 function flaking(g: T.Object3D, centre: (z: number) => XYZ, radius: number, from: number, to: number, out: 1 | -1,
   paint: T.MeshStandardMaterial, seed: number) {
-  const r = random(seed), rust = aged('#4a2a1a').clone(), primer = aged('#7d6450').clone(), curl = paint.clone()
+  // Scaled brown rust and dull primer, speckled so that a patch never reads as a hole in the pipe.
+  const r = random(seed), rust = pipePaint('#7a4526').clone(), primer = pipePaint('#8a705a').clone(), curl = paint.clone()
   rust.side = primer.side = curl.side = T.DoubleSide
+  rust.roughness = .9
+  primer.roughness = .75
   const around = 36, rings = [.4, .75, 1]
   for (let n = 0; n < 6; n++) {
     const z = from + (to - from) * (n + .2 + r() * .6) / 6
@@ -300,11 +304,14 @@ export function coverCServices(g: T.Object3D, insulator: Insulator) {
   const smallY = run(g, west, small.y, small.radius, 4.69, 5.97, blocks, .005, primer, mortar)
   for (const [i, z] of blocks.entries())
     fixing(g, west, z, [[main.y, main.radius], [small.y, small.radius, i === 2]], timber, tin, screw)
-  flaking(g, z => [x, mainY(z), z], main.radius, 5.07, 5.25, west.out, painted, 12)
+  flaking(g, z => [x, mainY(z), z], main.radius, 5.09, 5.27, west.out, painted, 12)
   flaking(g, z => [x, mainY(z), z], main.radius, 5.63, 5.75, west.out, painted, 19)
   flaking(g, z => [off(west, stand + small.radius), smallY(z), z], small.radius, 4.9, 5.25, west.out, primer, 27)
   const tap = mainY(4.99), leak = mainY(5.52)
-  stopcock(g, [x, tap, 4.99], 'z', main.radius * .9)
+  // The wheel points into the lane and a little down, to be reached from below.
+  const valve = gateValve({ radius: main.radius, turn: -Math.PI / 2 - .45, wheel: '#8c2a1e', dry: true, seed: 71 })
+  valve.position.set(x, tap, 4.99)
+  g.add(valve)
   coupling(g, [x, leak, 5.52], 'z', main.radius, aged('#66503a'))
   weep(g, x, leak, 5.52, main.radius)
   // Where the drip lands on the smaller line it has furred it with lime and turned the paint green.
