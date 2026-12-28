@@ -7,7 +7,7 @@ import { aged } from '../../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { tier } from '../../../../../../../engine/quality'
 import { entryGoing, floorY, lot, stair } from '../../plan'
-import { wellDoor } from '../../lightwell'
+export { entranceRail } from './entry-rail'
 import { streetEdge, streetNosing } from './entry-nosing'
 import { streetMosaic } from './entry-mosaic'
 import { landingEnamel } from './landing-enamel'
@@ -294,38 +294,6 @@ export function grip(group: T.Group, points: number[][], bend = false) {
   }
   group.add(new T.Mesh(geo, paint))
   return ascending
-}
-
-export function entranceRail(g: T.Group) {
-  const steel = aged('#473e32')
-  const start = wellDoor.from - .09, z = lot.south - .081
-  const height = (x: number) => .9 + (stair.foot - x) * first / (16 * entryGoing)
-  // Return both cut ends into the wall instead of leaving an open pipe.
-  grip(g, [
-    [start + .056, height(start) - .038, lot.south],
-    [start + .045, height(start) - .03, z + .025],
-    [start, height(start), z],
-    [start - .15, height(start - .15), z],
-    [landing + .15, height(landing + .15), z],
-    [landing, height(landing), z],
-    [landing - .06, height(landing) + .023, z + .02],
-    [landing - .08, height(landing) + .023, lot.south],
-  ])
-  for (const [x, y] of [[start + .056, height(start) - .038], [landing - .08, height(landing) + .023]]) {
-    rod(g, [x, y, lot.south - .011], [x, y, lot.south], .036, steel, 16)
-  }
-  for (let i = 0; i < 5; i++) {
-    const x = start - .11 + (landing - start + .22) * i / 4, y = height(x)
-    const bracket = new T.Group()
-    bracket.position.set(x, y - .085, z)
-    rod(bracket, [0, 0, .073], [0, 0, .081], .045, steel, 12)
-    rod(bracket, [0, 0, .073], [0, 0, 0], .012, steel, 8)
-    rod(bracket, [0, 0, 0], [0, .083, 0], .012, steel, 8)
-    for (const s of [-1, 1]) rod(bracket, [s * .028, 0, .069], [s * .028, 0, .073], .006, steel, 6)
-    const slope = first / (16 * entryGoing)
-    rod(bracket, [-.034, .067 + slope * .034, 0], [.034, .067 - slope * .034, 0], .014, steel, 12)
-    g.add(bracket)
-  }
 }
 
 // The cheek closes the open side between the street flight and the stair
