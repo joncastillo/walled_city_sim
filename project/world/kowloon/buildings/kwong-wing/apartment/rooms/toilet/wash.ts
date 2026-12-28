@@ -81,7 +81,7 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
       rod(g, [wall - .009, y + .54 + dy, at], [wall - .014, y + .54 + dy, at], .005, steel, 6)
   }
   bend(g, 'Washbasin waste', [
-    [x, y + .701, z], [x, y + .54, z], [x + .05, y + .51, z], [wall, y + .52, z],
+    [x, y + (bay === 0 ? .671 : .701), z], [x, y + .54, z], [x + .05, y + .51, z], [wall, y + .52, z],
   ], .015, steel)
   // A fastening plate at each diagonal stay prevents a bare rod end
   // from disappearing into the skim.
@@ -90,7 +90,7 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
     rod(g, [wall, y + .54, at], [wall - .009, y + .54, at], .029, steel, 14)
   }
   basinTap(g, wall, y + 1.02, z, bay)
-  rod(g, [x, y + .671, z], [x, y + .705, z], .024, steel, 12)
+  if (bay !== 0) rod(g, [x, y + .671, z], [x, y + .705, z], .024, steel, 12)
   rod(g, [wall, y + .52, z], [wall - .013, y + .52, z], .032, steel, 16)
   box(g, [wall - .055, y + 1.245, z + .16], [.11, .018, .135], glaze)
   for (const dz of [-.031, 0, .031])
