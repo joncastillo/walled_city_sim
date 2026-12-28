@@ -1,3 +1,4 @@
+import { sewingCabinet } from './sewing/cabinet'
 import { markCondition } from '../../../../../../materials/condition'
 import { conditionFor } from '../../../../condition'
 import * as T from 'three'
@@ -23,6 +24,8 @@ function panel(g: T.Object3D, at: T.Vector3Tuple, size: T.Vector3Tuple, r: numbe
 // A convex dark tube with a silver reveal, two rotary tuners and a slotted speaker.
 export function cabinet(g: T.Object3D, seed: number) {
   g.clear()
+  // First floor, third bay (13 * floor + 7 * bay).
+  if (seed === 27) return sewingCabinet(g, seed)
   const wood = finish('wood'), dark = finish('dark')
   panel(g, [0, .314, .22], [.66, .588, .42], .009, wood)
   panel(g, [0, .624, .225], [.66, .032, .436], .007, dark)
