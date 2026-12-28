@@ -1,5 +1,6 @@
 import { northWallWear } from './common/corridor/north-wall'
 import { landingFloor } from './common/stairs/landing-floor'
+import { landingCeiling } from './common/stairs/landing-ceiling'
 import { entranceGate, stairServices } from './common/stairs/stair-services'
 import { headerTank } from './header-tank'
 import { roofStair } from './common/stairs/roof-stair'
@@ -79,6 +80,7 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
       perimeter(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? passageFinish('floor') : concrete)
       const landing = perimeter(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
       if (n === 1) landingFloor(landing, kit.tileStep)
+      if (n === 2) landing.material = landingCeiling()
       span(stair.end, lot.east, stair.inner, lot.south, y - .2, y, concrete)
     })
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
