@@ -1,9 +1,10 @@
 // A face that belongs to one person: a picture for the head and the moved points of head, eyes and mouth, made by
 // tools/faces/pack.py. Both are fetched when the camera first comes close, so people never visited cost
-// nothing. Low graphics keeps the cast's heads.
+// nothing. Low keeps the cast heads except for the three children.
 import * as T from 'three'
 import { tier } from '../../../../engine/quality'
 import { closableLids } from './lids'
+import { childBuild, childFace, childMarks, childProfile } from './children'
 import seats from '../faces/seats.json'
 
 const pictures = import.meta.glob('../faces/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
@@ -34,6 +35,8 @@ function load(id: string) {
           small.getContext('2d')!.drawImage(map.image as CanvasImageSource, 0, 0, 512, 512)
           map.image = small
         }
+        const child = childProfile(id)
+        if (child) childMarks(map, child)
         map.flipY = false
         map.colorSpace = T.SRGBColorSpace
         map.anisotropy = 4
@@ -63,7 +66,9 @@ export function seatFace(kind: string, x: number, z: number, y: number, piece: T
 
 // Give the head, eyes and mouth of one figure its own face. The parts are those of one cast figure.
 export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>) {
-  if (tier === 'low' || !pictures[`../faces/face-${id}.webp`]) return
+  const child = childProfile(id)
+  if ((tier === 'low' && !child) || !pictures[`../faces/face-${id}.webp`]) return
+  if (child) childBuild(parts.Head, child)
   parts.Head.userData.face = id
   let asked = false, frames = 0, since = 0, last = 0
   const here = new T.Vector3(), eye = new T.Vector3()
@@ -86,7 +91,9 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
         let at = 0
         for (const mesh of meshes) {
           const geometry = mesh.geometry.clone(), count = geometry.attributes.position.count * 3
-          geometry.setAttribute('position', new T.BufferAttribute(moved.slice(at, at += count), 3))
+          const points = moved.slice(at, at += count)
+          if (child) childFace(points, geometry.attributes.position, child)
+          geometry.setAttribute('position', new T.BufferAttribute(points, 3))
           mesh.geometry = geometry
         }
       }

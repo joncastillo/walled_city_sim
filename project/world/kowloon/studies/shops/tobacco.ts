@@ -20,7 +20,6 @@ import { glassCase } from './kit'
 import { backWall, sideWalls } from './tobacco-walls'
 import { priceSlips, shelving, enamelled } from './tobacco-shelving'
 import { cigarettes } from './tobacco-cigarettes'
-import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
 import { sweetChild } from '../../../../components/characters/people/sweet-child'
 
@@ -32,13 +31,13 @@ function sitter(g: T.Group) {
   child.model.scale.setScalar(.82)
   child.model.position.set(-.48, .44, -.93)
   child.model.rotation.y = Math.PI + .55
-  bobbed(g, child)
+  g.add(child.model)
   const { bones } = child
   // A smaller child than the body's own build, with the head kept large and the seat where it was.
   child.model.updateMatrixWorld(true)
   const sat = bones.hipL.getWorldPosition(new T.Vector3())
   child.model.scale.setScalar(.76)
-  bones.head.scale.setScalar(1.06)
+  bones.head.scale.set(1.11, 1.04, 1.06)
   child.model.updateMatrixWorld(true)
   child.model.position.add(sat.sub(bones.hipL.getWorldPosition(new T.Vector3())))
   // Bent over what is in the child's hands, the near leg folded flat on the lid: knee out, foot tucked under.
@@ -83,7 +82,7 @@ function sitter(g: T.Group) {
     comic.rotation.set(-Math.PI / 2, 0, .6)
     g.add(comic)
   }
-  // Striped shorts over the bare legs, and the yellow trim of the vest.
+  // Striped shorts over the bare legs.
   const stripes = canvasMap(64, 64, c => {
     c.fillStyle = '#bcb6a8'
     c.fillRect(0, 0, 64, 64)
@@ -98,17 +97,8 @@ function sitter(g: T.Group) {
     const leg = rod(g, hip.toArray(), hip.clone().lerp(knee, side === 'L' ? .8 : .92).toArray(), .053, cloth, 14)
     g.updateMatrixWorld(true)
     bones[`hip${side}` as 'head'].attach(leg)
-    const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)
-    // The trim goes with the arm when it moves.
-    bones[`arm${side}` as 'head'].attach(rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .03, '#d8a81e', 12))
   }
   place(g, new T.Mesh(new T.SphereGeometry(.074, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
-  // Round the foot of the neck, where the vest ends, not up under the chin.
-  const neck = at('neck')
-  const collar = place(g, new T.Mesh(new T.TorusGeometry(.038, .006, 8, 20), new T.MeshStandardMaterial({ color: '#d8a81e' })), neck.x, neck.y + .004, neck.z)
-  collar.rotation.x = Math.PI / 2
-  g.updateMatrixWorld(true)
-  bones.torso.attach(collar)
   sweetChild(child)
 }
 
