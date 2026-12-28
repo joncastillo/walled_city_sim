@@ -6,6 +6,7 @@ import { worktop } from './cooking-tiles'
 import { backsplash } from './backsplash'
 import { washingBowls } from './washing-bowls'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
+import { kitchenBottle } from './kitchen-bottle'
 import { pantry } from './pantry'
 import { conditionFor } from '../../../../../condition'
 import { wingProp } from '../../../../../../../components/household/wing-props'
@@ -47,7 +48,8 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
       hob(g, x0, y + .8, north, bay === 1 ? wingProp('kettle') : undefined)
       sinkDeck(g, sinkX, y + .8, north + .25)
       sinkUnit(g, sinkX, y + .8, north + .25, bay)
-      gasCylinder(g, gas, y, north + .25)
+      if (bay === 0) kitchenBottle(g, gas, y, north + .25)
+      else gasCylinder(g, gas, y, north + .25)
     } else {
       span(x0 + .08, x0 + .72, north + .08, north + .42, y + .8, y + .86, '#3c3d3b')
       rod(g, [x0 + .24, y + .86, north + .25], [x0 + .24, y + .94, north + .25], .15, '#2f302e', 18)
@@ -58,7 +60,7 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
       rod(g, [x0 + .35, y, north + .25], [x0 + .35, y + .58, north + .25], .16, '#b0483a', 16)
       rod(g, [gas, y + .58, north + .25], [gas, y + .62, north + .25], .032, iron, 8)
     }
-    wire(g, [
+    if (n !== 1 || bay !== 0) wire(g, [
       [gas, y + .62, north + .25], [gas, y + .65, north + .24], [gas, y + .66, north + .08],
       [gas, y + .71, north + .04], [gas, y + .8, north + .04], [gas, y + .83, north + .08],
     ], .012, '#2a2a28')

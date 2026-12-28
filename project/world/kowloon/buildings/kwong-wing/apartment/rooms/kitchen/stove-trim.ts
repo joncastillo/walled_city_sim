@@ -5,7 +5,7 @@ import { random, rod } from '../../../../../../../../engine/objects'
 import { metal, soft, turned } from '../../../../../../../components/household/fittings'
 
 let warning: T.Material
-function stencil() {
+export function stencil() {
   if (warning) return warning
   const map = canvasMap(320, 184, c => {
     const r = random(41)
