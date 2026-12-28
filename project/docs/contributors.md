@@ -43,17 +43,18 @@ flowchart LR
 - The browser holds a session cookie named `kowloon_session`. Only its hash is stored. Passwords are kept the same way as on the other sites.
 - The script cannot use a password or Google, so the person presses Make a script key on their contributions page and gives it to the script once (`--key`). A new key replaces the old one.
 - A person's contributor record is made the first time they arrive signed in. It starts with a budget of a million tokens a week.
-- Every way to help needs that sign-in, so each record belongs to a known person. The giving section also stays closed until the person signs in.
+- Actions recorded under a contributor's name require sign-in. Visitors can browse the shop and open the public repository without signing in to the project.
 - Google sign-in shows only when the Worker has the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google client must list the redirect address `https://kowloon.joncastillo.dev/api/contribute/account/google/callback`. A new Google person then picks a username.
 - The owner uses [owner.py](../tools/contribute/owner.py) with a secret key.
 
 ### The welcome page and the side panel
 
-The welcome page holds the four ways to help as plates. A plate has no words under it: a note explains it while the
-pointer is over it or it has keyboard focus (`.tip` in `progress/style.css`).
+The welcome page explains how to help. Hovering over an action or focusing it
+with the keyboard shows more detail (`.tip` in `progress/style.css`).
 
-- **Contribute AI tokens** goes to Your contributions. Signing in happens there, and a person who is not signed in sees three short steps above the sign-in box.
-- **Report a mistake** and **Share photos from your family album** open a popup with the form (`progress/home.js`).
+- **Share tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
+- **Contribute on GitHub** opens the public repository.
+- **Report a mistake** and **Upload photos** open a form (`progress/home.js`).
 - **Keep the servers running** is greyed out until the owner has set a way to pay. Then it opens a popup too.
 - The old "Ways to help" page (`/progress/contribute.html`) is gone. The Worker sends its address to the welcome page, and `#feedback`, `#photos` and `#give` open the matching popup.
 
