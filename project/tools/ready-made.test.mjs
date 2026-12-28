@@ -325,3 +325,29 @@ test('the same finish in two pieces is one material, until both are gone', async
   forget(three)
   assert.notEqual(look(await unpack(red.slice(0))), first)
 })
+
+test('exported bounds match packed positions even with stale source bounds, and legacy files still load', async () => {
+  const shape = new T.BoxGeometry(1, 2, 3).translate(12, -5, 2)
+  shape.boundingBox = new T.Box3()
+  shape.boundingSphere = new T.Sphere()
+  const root = new T.Group().add(new T.Mesh(shape, new T.MeshStandardMaterial()))
+  const { file } = await pack(root)
+  const data = await file.arrayBuffer()
+  const back = (await unpack(data.slice(0))).children[0].geometry
+  assert.ok(shape.boundingBox.isEmpty())
+  shape.computeBoundingBox()
+  shape.computeBoundingSphere()
+  assert.ok(shape.boundingBox.equals(back.boundingBox))
+  assert.ok(shape.boundingSphere.equals(back.boundingSphere))
+
+  const [, size] = new Uint32Array(data, 0, 2)
+  const words = new Uint8Array(data, 8, size)
+  const contents = JSON.parse(new TextDecoder().decode(words))
+  delete contents.shapes[0].bounds
+  words.fill(32)
+  words.set(new TextEncoder().encode(JSON.stringify(contents)))
+  const old = (await unpack(data)).children[0].geometry
+  assert.equal(old.boundingSphere, null)
+  old.computeBoundingSphere()
+  assert.ok(shape.boundingSphere.equals(old.boundingSphere))
+})

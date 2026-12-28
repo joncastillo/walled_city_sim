@@ -25,11 +25,15 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     return one
   }
 
-  const shapes = contents.shapes.map(({ corners: all, order, groups }) => {
+  const shapes = contents.shapes.map(({ corners: all, order, groups, bounds }) => {
     const shape = new T.BufferGeometry()
     for (const name in all) shape.setAttribute(name, corners(all[name]))
     if (order) shape.setIndex(new T.BufferAttribute(list(order), 1))
     for (const group of groups ?? []) shape.addGroup(...group)
+    if (bounds) {
+      shape.boundingBox = new T.Box3(new T.Vector3().fromArray(bounds), new T.Vector3().fromArray(bounds, 3))
+      shape.boundingSphere = new T.Sphere(new T.Vector3().fromArray(bounds, 6), bounds[9])
+    }
     return shape
   })
 

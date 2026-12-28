@@ -11,7 +11,11 @@ export type ListName = keyof typeof lists
 // Where a list starts, and how many numbers it has.
 export type Numbers = [kind: ListName, start: number, length: number]
 export type Corners = { numbers: Numbers, size: number, normalized?: true, half?: true }
-export type Shape = { corners: Record<string, Corners>, order?: Numbers, groups?: [start: number, count: number, material: number][] }
+export type Shape = {
+  corners: Record<string, Corners>, order?: Numbers, groups?: [start: number, count: number, material: number][]
+  // Local minimum, maximum, sphere centre and radius. Older exports leave these for Three.js to compute.
+  bounds?: number[]
+}
 // A picture is known by its contents, so that two files that hold the same one share it on the graphics card.
 export type ReadyPicture = { hash: string, ready: string, size: [wide: number, high: number] }
 export type Picture = ReadyPicture | { hash: string, start: number, bytes: number, type: string, size: [wide: number, high: number] } |
