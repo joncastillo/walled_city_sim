@@ -144,9 +144,10 @@ function damage(c: CanvasRenderingContext2D, { seed, wide, high = 3, pits = [], 
       return [x + Math.cos(a) * far, y + Math.sin(a) * far * .75]
     })
     const moved = (dy: number, part = 1) => rim.map(([px, py]): [number, number] => [x + (px - x) * part, y + dy + (py - y) * part])
-    shape(moved(Math.max(.8, size * .18)), 'rgba(228,214,190,.36)')
-    shape(rim, 'rgba(96,76,56,.85)')
-    shape(moved(-size * .2, .66), 'rgba(30,21,14,.82)')
+    shape(moved(Math.max(.8, size * .22)), 'rgba(232,220,196,.6)')
+    shape(rim, 'rgba(118,100,80,.72)')
+    // Shallow knocks, not bored holes: only a crescent under the top edge is deep in shadow.
+    shape(moved(-size * .24, .6), 'rgba(52,40,29,.66)')
   }
   for (const [u, y, count, spread] of pits) for (let i = 0; i < count; i++) {
     // Mostly pinholes, a few broad knocks, thickest at the middle of the cluster.

@@ -135,7 +135,9 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
       const lost = holes.some(h => ((u - h.u) / h.wide) ** 2 + ((y - h.y) / h.high) ** 2 < 1 + ragged)
       const swell = closeUp ? .85 * noise(u * 17, y * 17 + seed) + .15 * noise(u * 45, y * 45)
         : .65 * noise(u * 17, y * 17 + seed) + .35 * noise(u * 70, y * 70)
-      const out = lift + (j === nv ? .0008 : lost ? .0015 + .002 * noise(u * 90, y * 90) : .01 + .006 * swell - (j === nv - 1 ? .003 : 0))
+      // Close up the course stands its full thickness at the top, and a broken ledge runs from there back to the wall.
+      const out = lift + (lost ? .0015 + .002 * noise(u * 90, y * 90) : j === nv ? (closeUp ? .0065 + .004 * noise(u * 70, seed) : .0008)
+        : .01 + .006 * swell - (!closeUp && j === nv - 1 ? .003 : 0))
       return { point: [u, foot + y, out] as Point, lost }
     })
   })
@@ -153,18 +155,39 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
     shadow.set(v, v.lost ? (above ? .45 + .15 * above : .95) : column[j + 1]?.lost ? 1.08 : .96 + .1 * noise(v.point[0] * 30, v.point[1] * 30))
   })
   const shadeOf = (v: object) => shadow.get(v) ?? 1
+  // Close up the coat breaks off square: whatever has lost a corner lies down on the bed, and a step of the coat's
+  // full thickness stands along the sound side of it. Each entry is one side of a step, keyed by its two corners.
+  type Corner = typeof grid[number][number]
+  const steps = new Map<string, [Corner, Corner]>()
+  const onBed = ({ point: [u, y, out] }: Corner): Point => [u, y, Math.min(out, lift + .0022 + .0012 * noise(u * 90, y * 90))]
+  const step = (p: Corner, q: Corner) => {
+    const key = [p.point, q.point].map(String).sort().join('|')
+    // Broken away on both sides leaves no step.
+    if (!steps.delete(key)) steps.set(key, [p, q])
+  }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
     const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1]
     for (const corners of [[a, b, c], [a, c, d]]) {
       const lost = corners.filter(v => v.lost).length
-      // Close up, a triangle that is mostly gone shows the bed, so only a narrow broken face stays pale.
-      const list = lost === 0 ? sound : lost === 3 || (closeUp && lost === 2) ? inside : edge
+      if (closeUp) {
+        put(lost ? inside : sound, corners.map(v => lost ? onBed(v) : v.point), corners.map(shadeOf))
+        if (lost === 1) corners.forEach((p, k) => {
+          const q = corners[(k + 1) % 3]
+          if (!p.lost && !q.lost) step(p, q)
+        })
+        continue
+      }
+      const list = lost === 0 ? sound : lost === 3 ? inside : edge
       // The lip of the top edge catches the light.
-      // Close up, the broken face is dulled so that its small facets do not glint like torn paper.
-      const dull = list === edge ? .7 : 1
-      put(list, corners.map(v => v.point), closeUp ? corners.map(v => shadeOf(v) * dull)
-        : corners.map(v => v === c || v === d ? (j === nv - 1 ? 1.25 : 1) : 1))
+      put(list, corners.map(v => v.point), corners.map(v => v === c || v === d ? (j === nv - 1 ? 1.25 : 1) : 1))
     }
+  }
+  for (const [p, q] of steps.values()) {
+    const du = q.point[0] - p.point[0], dv = q.point[1] - p.point[1]
+    // A step that faces up catches the light; one under the sound coat is in its shadow.
+    const lit = .75 + .4 * du / (Math.hypot(du, dv) || 1)
+    const pb = onBed(p), qb = onBed(q)
+    put(edge, [p.point, q.point, qb, p.point, qb, pb], Array(6).fill(lit))
   }
   // The broken ends show the thickness of the coat.
   const back = lift + .0006
@@ -173,6 +196,34 @@ export function dampCourse(wall: T.Mesh, side: Side, { from, to, foot, height, s
     const wa: Point = [a[0], a[1], back], wb: Point = [b[0], b[1], back]
     const corners = i === 0 ? [wa, a, b, wa, b, wb] : [a, wa, wb, a, wb, b]
     put(edge, corners, [.75, .75, .75, .75, .75, .75])
+  }
+  if (closeUp) {
+    // The ledge along the top catches the light from above, so the thickness shows.
+    for (let i = 0; i < nu; i++) {
+      const a = grid[i][nv], b = grid[i + 1][nv]
+      const behind = ([u, y]: Point): Point => [u, y + .0015 + .004 * noise(u * 110, seed + 3), back]
+      const aa = behind(a.point), bb = behind(b.point), lit = a.lost || b.lost ? .75 : 1.15 + .2 * noise(a.point[0] * 45, seed)
+      put(edge, [a.point, b.point, bb, a.point, bb, aa], Array(6).fill(lit))
+    }
+    // Stones of the coarse bed stand in the holes. Each sits on the bed, only where all the coat round it is gone.
+    const pick = random(seed + 31), bed = lift + .0037
+    for (const hole of holes) for (let k = 0; k < 14; k++) {
+      const u = hole.u + (pick() - .5) * hole.wide * 1.6, y = hole.y + (pick() - .5) * hole.high * 1.6
+      const size = .0035 + .0055 * pick() * pick(), i = Math.round((u - from) / du)
+      if (i < 1 || i >= nu) continue
+      const j = grid[i].findIndex(v => v.point[1] - foot >= y)
+      if (j < 1 || j >= nv || ![-1, 0, 1].every(x => [-1, 0, 1].every(z => grid[i + x][j + z].lost))) continue
+      const ring = Array.from({ length: 6 }, (_, n): Point => {
+        const turn = (n + .6 * pick()) / 6 * Math.PI * 2, far = size * (.7 + .5 * pick())
+        return [u + Math.cos(turn) * far, foot + y + Math.sin(turn) * far * .75, bed]
+      })
+      const apex: Point = [u + (pick() - .5) * size * .6, foot + y + (pick() - .5) * size * .5, bed + size * .6]
+      const tone = .6 + .55 * pick()
+      ring.forEach((p, n) => {
+        const q = ring[(n + 1) % 6], light = tone * (p[1] + q[1] > 2 * apex[1] ? 1.15 : .7)
+        put(edge, [p, q, apex], [light, light, light])
+      })
+    }
   }
   const meshes: T.Mesh[] = []
   for (const [list, material] of [[sound, cement(tint, closeUp)], [edge, broken(tint)], [inside, bare(tint)]] as const) {
