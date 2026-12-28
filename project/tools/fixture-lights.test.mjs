@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { daySources } from '../../engine/lighting/day-sources.ts'
+import { lampSwitch } from '../../engine/lighting/lamps.ts'
 import { streetFixtures, buildingFixtures } from '../engine/fixture-lights.ts'
 
 const shop = { x: -5.35, z: -2.03, width: 3.75 }
@@ -58,7 +60,12 @@ test('a covered lane filament uses the baked source once and a dead tube stays o
   assert.equal(scene.children.length, 1)
   const [light] = scene.children
   assert.equal(light.intensity, .8)
-  assert.equal(light.userData.daylight, true)
+  const windows = daySources(scene), lamps = lampSwitch(scene)
+  for (const day of [false, true, false]) {
+    windows(Number(day))
+    lamps(day)
+    assert.equal(light.intensity, .8)
+  }
   close(light, -.12, 2.478, 5.3)
 })
 

@@ -80,7 +80,7 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
           const id = source.at.toArray().join(',')
           if (!pendants.has(id)) {
             const lit = new T.PointLight(source.colour, source.power, 4.5, 1.65)
-            lit.userData.daylight = true
+            lit.userData.alwaysLit = true
             lit.position.copy(centre)
             pendants.set(id, lit)
           }
@@ -91,7 +91,7 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
       const nearby = street.find(one => one.getWorldPosition(world).distanceToSquared(centre) < .25)
       if (nearby) {
         move(nearby, centre)
-        if (doc === 'lane-tube-light' && !part.material.userData.lamp) nearby.userData.daylight = true
+        if (doc === 'lane-tube-light' && !part.material.userData.lamp) nearby.userData.alwaysLit = true
       }
     })
     for (const light of pendants.values()) if (!light.parent) scene.add(light)
