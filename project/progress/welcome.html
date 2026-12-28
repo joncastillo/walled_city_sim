@@ -29,16 +29,21 @@
           They compare their work with the references and refine it over time.
         </p>
         <div class="city-entrances">
-          <a href="/play" class="plate" style="--paint:#b3261e;--at:60px" aria-label="Enter The City via Web">
+          <a href="/play" class="plate" style="--paint:#b3261e;--at:60px" aria-label="Enter The City via Web" aria-describedby="web-note">
             <span lang="zh-Hant" aria-hidden="true">&#32178;&#38913;&#29256;</span>
-            <b>Enter The City via Web</b>
+            <b>Enter The City via Web<small id="web-note">Play in your browser</small></b>
           </a>
           <button type="button" class="plate" style="--paint:#1f3f73;--at:210px" data-opens="unreal-preview"
-            aria-label="Enter the City via Unreal" aria-haspopup="dialog" aria-controls="unreal-preview">
+            aria-label="Enter the City via Unreal" aria-describedby="unreal-note ray-tracing"
+            aria-haspopup="dialog" aria-controls="unreal-preview">
             <span lang="zh-Hant" aria-hidden="true">&#38651;&#33126;&#29256;</span>
-            <b>Enter the City via Unreal</b>
+            <b>Enter the City via Unreal<small id="unreal-note">Download required</small></b>
           </button>
         </div>
+        <p id="ray-tracing" class="mx-auto max-w-xl text-sm">
+          The Unreal preview uses ray tracing for lighting, shadows and reflections on compatible graphics cards,
+          including NVIDIA GeForce RTX.
+        </p>
 
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
           <div class="flex flex-col items-center gap-2 text-sm font-semibold">
@@ -181,7 +186,10 @@
           <h2 id="unreal-title" class="font-display text-2xl">Unreal preview</h2>
           <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
         </div>
-        <p id="unreal-description">Choose your platform to download the preview. You'll need an internet connection to stream the city as you walk.</p>
+        <p id="unreal-description">
+          Download the preview for Windows or Linux. You'll need an internet connection to stream the city as you walk.
+          Hardware ray tracing is available on supported GPUs, including NVIDIA GeForce RTX.
+        </p>
         <div class="platforms">
           <a href="https://github.com/joncastillo/walled_city_sim/releases/download/unreal-preview/Kowloon-Windows-x64.zip">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor" stroke="none"/></svg>

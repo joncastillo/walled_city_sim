@@ -7,6 +7,7 @@
 .city-entrances { max-width: 36rem; margin: 1.5rem auto 0; }
 .city-entrances .plate { align-items: center; text-align: center; }
 .city-entrances .plate b { font-size: 1rem; letter-spacing: .01em; text-transform: none; }
+.city-entrances .plate small { display: block; margin-top: .16rem; color: #e5b77f; font-size: .8rem; font-weight: 500; }
 #help { scroll-margin-block-start: calc(var(--site-header-height, 4rem) + .75rem); }
 .help-plates { margin-top: 1.3rem; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .help-plates .plate { padding: 1rem .45rem .75rem; justify-content: center; gap: .55rem; }
