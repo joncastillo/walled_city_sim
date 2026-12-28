@@ -2,6 +2,7 @@ import { pegRail } from './peg-rail'
 import { papers } from './almanac'
 import { housework } from './housework'
 import { bathTub } from './bath/tub'
+import { bathCan } from './bath/can'
 import * as T from 'three'
 import { luggage } from './luggage'
 import { floorY } from '../../plan'
@@ -81,6 +82,7 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number, flat1A
     if (['almirah', 'stool', 'table', 'washstand'].includes(name)) hardware(prop, name)
     if (first) papers(prop, name)
     if (flat1A && name === 'tub') bathTub(prop)
+    else if (flat1A && name === 'can') bathCan(prop)
     else if (first) housework(prop, name)
     if (name !== 'sleepingLoft') continue
     for (const o of prop.children.slice()) {

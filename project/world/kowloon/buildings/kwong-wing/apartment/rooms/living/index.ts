@@ -41,6 +41,7 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
   if (kind === 'washer') put(n, crowdedWall(.8, 11, 'rail'), doc, toiletEnd + .03, y, north + .97, Math.PI / 2)
 
   const items = flats[kind].items.map(([piece, x, z, ...rest]): Piece => {
+    if (slung && piece === 'can') return [piece, x0 + x, north + z, rest[0], rest[1], rest[2], .001]
     // On the first floor the high bed takes the place of the north-wall storage.
     if (slung && piece === 'loft') return x < 3
       ? [piece, x0 + 1.52, north + .86, 'w', 0, 0]
