@@ -312,6 +312,13 @@ class Page(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description='Start the local Kowloon controller.')
+    parser.add_argument('--port', type=int, default=PORT)
+    args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error('port must be between 1024 and 65535')
+    PORT = args.port
     print('Open http://127.0.0.1:%d' % PORT, flush=True)
     threading.Thread(target=keeper, daemon=True).start()
     ThreadingHTTPServer(('127.0.0.1', PORT), Page).serve_forever()

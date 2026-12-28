@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kowloon Admin</title>
+<style>
+  :root { color-scheme: dark; background: #151310; color: #f1e5cd; font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: auto; max-width: 50rem; padding: 2rem 1.25rem; }
+  h1, h2 { font-family: Georgia, serif; font-weight: 400; margin: 0; }
+  label, a { color: #edbc75; }
+  input, button { font: inherit; padding: .5rem .7rem; border: 1px solid #654f36; border-radius: .35rem; }
+  input { width: 6rem; background: #201912; color: inherit; }
+  button { cursor: pointer; background: #e6c992; color: #24190d; }
+  button:disabled { opacity: .55; cursor: default; }
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin: 1.25rem 0; }
+  .tools { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  article { border: 1px solid #654f36; border-radius: .5rem; padding: 1rem; background: #261e16; }
+  article p { margin: .45rem 0 .85rem; color: #d5c3a5; }
+  #status { min-height: 1.5em; }
+</style>
+<main>
+  <h1>Kowloon Admin</h1>
+  <div class="controls">
+    <label for="port">Tool server port</label>
+    <input id="port" type="number" min="1024" max="65535" value="8791">
+    <button type="button" id="start">Start tool server</button>
+  </div>
+  <p id="status" role="status"></p>
+  <div class="tools">
+    <article><h2>Merge review</h2><p>Review helper patches and follow each merge round.</p><a data-route="/review" hidden>Open merge review</a></article>
+    <article><h2>Vast fleet</h2><p>Manage rentals, sign-ins and helper runs.</p><a data-route="/fleet" hidden>Open Vast fleet</a></article>
+    <article><h2>Rented machines</h2><p>See which machines are ready and what they are doing.</p><a data-route="/machines" hidden>Open rented machines</a></article>
+  </div>
+</main>
+<script>
+  const port = document.querySelector('#port'), start = document.querySelector('#start')
+  const status = document.querySelector('#status'), links = document.querySelectorAll('[data-route]')
+  port.value = localStorage.getItem('kowloon-tool-port') || '8791'
+  let checking = false
+  async function check(launch = false) {
+    if (checking) return
+    checking = true
+    start.disabled = true
+    const choice = port.value
+    try {
+      if (!port.checkValidity() || !choice) throw Error('Enter a port between 1024 and 65535.')
+      const reply = launch
+        ? await fetch('/api/controller', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': '__TOKEN__' },
+          body: JSON.stringify({ port: choice }) })
+        : await fetch('/api/controller?port=' + encodeURIComponent(choice))
+      const { state, error } = await reply.json()
+      if (error) throw Error(error)
+      localStorage.setItem('kowloon-tool-port', choice)
+      status.textContent = { running: 'Tools running', starting: 'Tool server is starting', stopped: 'Tool server is stopped',
+        occupied: 'Another service is using this port.', unavailable: 'This port is unavailable.' }[state]
+      for (const link of links) {
+        link.hidden = state !== 'running'
+        link.href = 'http://127.0.0.1:' + choice + link.dataset.route
+      }
+      start.disabled = state !== 'stopped'
+    } catch (error) {
+      status.textContent = error.message
+      for (const link of links) link.hidden = true
+      start.disabled = false
+    } finally {
+      checking = false
+    }
+  }
+  port.onchange = () => check()
+  start.onclick = () => check(true)
+  setInterval(check, 2500)
+  check()
+</script>
+</html>
