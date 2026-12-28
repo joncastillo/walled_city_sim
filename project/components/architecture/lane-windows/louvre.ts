@@ -5,6 +5,7 @@ import { paintedMap } from '../../../materials/painted'
 import { tier } from '../../../../engine/quality'
 import { wallShade } from '../opening-light'
 import { lump } from './decay'
+import { noise } from './hewn'
 
 // U14: a closed dark louvre set in a broken skim coat, a conduit bent over it, leads slung across its foot and a
 // chipped pier to the right. Built facing +z like the other lane windows; the plaster face stands at `face`.
@@ -12,7 +13,7 @@ import { lump } from './decay'
 const face = .046
 
 // Old dark paint on wood: thinned to grey primer, flaked to bare timber, dusty along the top and run with water.
-function paint(base: string, r: () => number) {
+function paint(base: string, r: () => number, lip = false) {
   const map = canvasMap(256, 64, c => {
     c.fillStyle = base; c.fillRect(0, 0, 256, 64)
     for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(12,8,12,.3)' : 'rgba(176,162,170,.14)'; c.fillRect(r() * 256, r() * 64, 2 + r() * r() * 26, 1 + r() * 3) }
@@ -26,6 +27,11 @@ function paint(base: string, r: () => number) {
       flake(1, 'rgba(10,7,8,.8)'); flake(0, i % 3 ? '#77695c' : '#8d8588')
     }
     for (let i = 0; i < 300; i++) { c.fillStyle = 'rgba(170,148,122,' + r() * .35 + ')'; c.fillRect(r() * 256, r() * r() * 24, 1 + r() * 3, 1) }
+    // Hands and weather have rubbed the lower arris back to grey wood in broken lengths.
+    if (lip) for (let x = r() * 20; x < 256; x += 3 + r() * 9) {
+      if (r() < .45) { x += r() * 30; continue }
+      c.fillStyle = r() < .5 ? 'rgba(134,116,106,.6)' : 'rgba(150,134,128,.45)'; c.fillRect(x, 61 - r() * r() * 7, 2 + r() * 12, 8)
+    }
   })
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .68 })
 }
@@ -37,6 +43,20 @@ function sheath(base: string, r: () => number) {
     for (let i = 0; i < 220; i++) { c.fillStyle = i % 4 ? 'rgba(170,150,128,.22)' : 'rgba(8,6,8,.45)'; c.fillRect(r() * 128, r() * 32, 1 + r() * r() * 9, 1 + r() * 2) }
   })
   return new T.MeshStandardMaterial({ map, roughness: .5 })
+}
+
+// Old iron and tin fittings: the last of the paint, rust in freckles and blooms, grease and dust.
+function iron(base: string, r: () => number) {
+  const map = canvasMap(128, 128, c => {
+    c.fillStyle = base; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = ['rgba(108,58,30,.55)', 'rgba(52,30,22,.6)', 'rgba(146,88,44,.4)', 'rgba(24,20,20,.45)'][i % 4]
+      const x = r() * 128, y = r() * 128, R = 2 + r() * r() * 17
+      for (let k = 0; k < R * 5; k++) { const a = r() * 6.283, d = r() * R; c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + r() * 2.5, 1 + r() * 2.5) }
+    }
+    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(16,12,12,.55)' : 'rgba(178,160,140,.4)'; c.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1 + r()) }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .62, metalness: .25 })
 }
 
 // The mauve-grey skim: broad damp and pale blotches under a fine sandy grain, on a canvas of any size.
@@ -52,10 +72,22 @@ function skimGround(c: CanvasRenderingContext2D, W: number, H: number, r: () => 
     c.fillStyle = 'rgba(232,222,212,.3)'; c.beginPath(); c.ellipse(x, y + R * .5, R, R * .7, 0, 0, 7); c.fill()
     c.fillStyle = 'rgba(34,26,28,.6)'; c.beginPath(); c.ellipse(x, y, R, R * .7, 0, 0, 7); c.fill()
   }
-  // Long curved sweeps left by the float.
-  for (let i = 0; i < 70 * share; i++) {
-    c.strokeStyle = i % 2 ? 'rgba(226,214,204,.1)' : 'rgba(44,34,38,.1)'; c.lineWidth = 2 + r() * 9
-    c.beginPath(); c.arc(r() * W, r() * H, 30 + r() * 90, r() * 6, r() * 6 + .5 + r()); c.stroke()
+  // Where the float dragged: short ragged smears of sand, none of them a clean line.
+  for (let i = 0; i < 240 * share; i++) {
+    let x = r() * W, y = r() * H, a = (r() - .5) * 1.8
+    c.fillStyle = i % 2 ? 'rgba(226,214,204,.09)' : 'rgba(44,34,38,.1)'
+    for (let k = 4 + r() * 16; k > 0; k--) {
+      x += Math.cos(a) * 3.5; y += Math.sin(a) * 3.5; a += (r() - .5) * .3
+      for (let j = 0; j < 4; j++) c.fillRect(x + (r() - .5) * 9, y + (r() - .5) * 9, 1 + r() * 3.5, 1 + r() * 2)
+    }
+  }
+  // Black mould gathers in freckled colonies where the wall stays damp.
+  for (let i = 0; i < 26 * share; i++) {
+    const x = r() * W, y = r() * H, R = 9 + r() * 34
+    for (let k = 0; k < R * 4; k++) {
+      const a = r() * 6.283, d = r() ** .7 * R * (1 + .5 * Math.sin(a * 3 + i))
+      c.fillStyle = 'rgba(38,32,28,' + (.08 + r() * .25) + ')'; c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, .8 + r() * 1.8, .8 + r() * 1.8)
+    }
   }
 }
 
@@ -81,8 +113,7 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const at = (x: number, y: number, z: number, sx: number, sy: number, sz: number, m: T.Material) => box(o, [x, y, z], [sx, sy, sz], m)
   const bar = (a: [number, number, number], b: [number, number, number], radius: number, m: T.Material, sides = 8) => rod(o, a, b, radius, m, sides)
   const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .95 })
-  const old = (color: string) => new T.MeshStandardMaterial({ bumpMap: paintedMap('wornenamel', 'color'), color, roughness: .8 })
-  const slats = ['#463b42', '#52464a', '#3d343c', '#584c4c'].map(tone => paint(tone, r)), frame = paint('#2c232a', r)
+  const slats = ['#463b42', '#52464a', '#3d343c', '#584c4c'].map(tone => paint(tone, r, true)), frame = paint('#2c232a', r)
 
   // The skim coat has no straight side: it has let go in broad scallops and small snapped bites, most at the
   // corners and along the foot. The right side runs behind the pier and stays whole.
@@ -158,8 +189,12 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
       const g = c.createLinearGradient(0, y, 0, y + long); g.addColorStop(0, 'rgba(112,58,28,.45)'); g.addColorStop(1, 'rgba(112,58,28,0)')
       c.fillStyle = g; c.fillRect(x, y, 1 + r() * 4, long)
     }
-    c.strokeStyle = 'rgba(18,12,18,.3)'
-    for (const k of [4, 10, 18]) { c.lineWidth = k; c.strokeRect(px(-w / 2), py(h / 2), px(w / 2) - px(-w / 2), py(-h / 2) - py(h / 2)) }
+    for (let i = 0; i < 5200; i++) {
+      const side = i % 4, t = r() - .5, off = .001 + r() * r() * r() * .05
+      const x = side < 2 ? (side ? 1 : -1) * (w / 2 + off) : t * (w + .04), y = side < 2 ? t * (h + .04) : (side === 2 ? 1 : -1) * (h / 2 + off)
+      c.fillStyle = 'rgba(30,22,21,' + (.06 + r() * .2) * (1 - off * 14) + ')'
+      c.fillRect(px(x) - 1, py(y) - 1, 1 + r() * r() * 4, 1 + r() * r() * 11)
+    }
   })
   field.repeat.set(1 / (x1 - x0), 1 / (y1 - y0)); field.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0))
   const coat = new T.MeshStandardMaterial({ map: field, bumpMap: field, bumpScale: 1.6, roughness: .95 })
@@ -215,8 +250,6 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   surface(sides, under)
   at(0, 0, .02, w, h, .01, flat('#181216'))
 
-  // Each slat's lower lip is rubbed to a paler, broken edge.
-  const rubbed = [flat('#685c5e'), flat('#544950'), flat('#69564a')], dust = flat('#66564c')
   for (let y = -h / 2 + .03, k = 0; y < h / 2 - .02; y += .034, k++) {
     // Each half is its own blade, a little out of true; one on the right has slipped its end.
     for (const s of [-1, 1]) {
@@ -231,26 +264,41 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
         p.setY(i, p.getY(i) + bow * Math.cos(x / long * 3.1416) + (low ? Math.sin(x * 130 + phase) * .0006 + (Math.abs(x - nick) < .03 ? broke : 0) : 0))
       }
       g.computeVertexNormals()
+      const uv = g.attributes.uv, shift = r()
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + shift)
       const board = new T.Mesh(g, m)
       board.position.z = .034; board.rotation.x = tilt; blade.add(board)
-      for (let x = -long / 2 + .004; x < long / 2 - .02;) {
-        const run = Math.min(long / 2 - .004 - x, .02 + r() * r() * .1)
-        if (r() < .3) box(blade, [x + run / 2, -.0105, .0425], [run, .0012 + r() * .0014, .0022], rubbed[Math.floor(r() * 3)])
-        x += run + .01 + r() * .04
-      }
-      if (r() < .5) box(blade, [(r() - .5) * w * .2, .0096, .037], [.02 + r() * .07, .0016, .006], dust)
     }
   }
-  for (const x of [-w / 2 + .012, 0, w / 2 - .012]) at(x, 0, .052, x ? .022 : .02, h - .002, .012, frame)
-  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) at(0, y, .0555, w - .005, .022, .012, frame)
+  // Each member is laid out along x, so its grain runs with it, and no edge of it is quite true.
+  const member = (x: number, y: number, z: number, long: number, wide: number, turn: number) => {
+    const g = new T.BoxGeometry(long, wide, .012, Math.ceil(long / .012), 3, 1), p = g.attributes.position, uv = g.attributes.uv
+    const shift = r(), seed = r() * 50
+    for (let i = 0; i < p.count; i++) {
+      const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), edge = Math.abs(py) > wide / 2 - .001
+      if (edge) p.setY(i, py - Math.sign(py) * Math.max(0, noise(px * 26 + seed, Math.sign(py) * 3, seed) - .55) * .006)
+      if (edge && pz > 0) p.setZ(i, pz - .0012 - noise(px * 90, seed, py * 40) * .0018)
+      uv.setX(i, uv.getX(i) * Math.max(1, long / .4) + shift)
+    }
+    g.computeVertexNormals()
+    const m = new T.Mesh(g, frame)
+    m.position.set(x, y, z); m.rotation.z = turn
+    o.add(m)
+  }
+  for (const x of [-w / 2 + .012, 0, w / 2 - .012]) member(x, 0, .052, h - .002, x ? .022 : .02, Math.PI / 2)
+  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) member(0, y, .0555, w - .005, .022, 0)
   // Two rusty butt hinges, screw heads at the joints and a ring pull hung from its staple.
-  const hinge = old('#6b4a38'), screw = old('#765440')
+  const hinge = iron('#54423a', r), screw = iron('#6a4c3c', r), slot = flat('#140e0c')
   for (const y of [-h * .3, h * .3]) {
     at(-w / 2 + .03, y, .064, .05, .03, .005, hinge)
     for (let k = -1; k < 2; k++) bar([-w / 2 + .002, y + k * .021 - .01, .067], [-w / 2 + .002, y + k * .021 + .01, .067], .0068, hinge)
     for (const x of [.018, .044]) bar([-w / 2 + x, y, .066], [-w / 2 + x, y, .0695], .0042, screw)
   }
-  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) for (const x of [-w / 2 + .012, 0, w / 2 - .012]) bar([x, y, .06], [x, y, .065], .0045, screw)
+  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) for (const x of [-w / 2 + .012, 0, w / 2 - .012]) {
+    bar([x, y, .06], [x, y, .065], .0045, screw)
+    // Every screwdriver stopped at its own angle.
+    at(x, y, .0657, .0072, .0012, .0006, slot).rotation.z = r() * 3.1416
+  }
   const rx = w * .16, ry = -h * .06
   at(rx, ry + .022, .0515, .018, .028, .004, hinge)
   bar([rx, ry + .022, .034], [rx, ry + .022, .062], .0035, screw)
@@ -265,13 +313,13 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const steel = sheath('#4c4648', r), black = sheath('#29232a', r), grey = sheath('#5c5259', r), brown = sheath('#46342c', r)
   const lie = face + .0135, top = h / 2 + .16, cx = -w / 2 - .09
   wire(o, [[cx, h * .28, lie], [cx, h * .42, lie], [cx + .012, h / 2 + .09, lie], [cx + .05, h / 2 + .14, lie], [-w / 2 + .03, top, lie], [w * .05, top, lie], [w * .3, top, lie], [w / 2 + .085, top, lie]], .012, steel)
-  const can = old('#4c4648')
+  const can = iron('#4c4648', r)
   bar([cx, h * .26, face + .001], [cx, h * .26, face + .028], .032, can, 18)
   bar([cx, h * .26, face + .028], [cx, h * .26, face + .033], .027, can, 18)
   for (const s of [-1, 1]) bar([cx + s * .013, h * .26, face + .032], [cx + s * .013, h * .26, face + .036], .0035, screw)
   wire(o, [[-w / 2 - .22, h / 2 + .33, .012], [-w / 2 - .228, h / 2 + .24, face + .007], [-w / 2 - .23, h * .14, face + .007], [-w / 2 - .19, -h * .12, face + .012], [-w / 2 - .14, -h * .25, face + .007], [-w / 2 - .08, -h * .46, .12], [-w / 2 + .03, -h * .52, .14]], .005, black)
   // Tin saddles strapped over each run and nailed either side.
-  const tin = old('#75665a')
+  const tin = iron('#6e655c', r)
   for (const [x, y, z, radius, turn] of [[-w / 2 - .23, h * .14, face + .007, .0065, 0], [-w / 2 - .14, -h * .25, face + .007, .0065, -.5], [cx, h * .42, lie, .0135, 0], [w * .05, top, lie, .0135, Math.PI / 2]]) {
     const clip = new T.Group(); clip.position.set(x, y, 0); clip.rotation.z = turn; o.add(clip)
     const strap = new T.Mesh(new T.TorusGeometry(radius, .0028, 6, 12, Math.PI), tin)
@@ -292,12 +340,34 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   // Where the runs turn into the wall each hole has been daubed round with mortar.
   const daub = new T.MeshStandardMaterial({ color: '#584e47', bumpMap: paintedMap('wornenamel', 'color'), roughness: .97, flatShading: true })
   for (const [x, y] of ends) lump(o, [x, y, .013], [.027, .027, .01], daub, r)
-  const lead = old('#2a2428')
-  at(-w * .12, -h * .52, .13, .05, .09, .05, lead)
-  wire(o, [[-w * .12, -h * .6, .175], [w * .3, -h * .48, .178], [w / 2 + .3, -h * .28, .175], [w / 2 + .36, -h * .26, .016]], .009, grey)
+  junction(o, -w * .14, -h / 2 - .12, black, screw, slot)
+  wire(o, [[-w * .14 + .028, -h / 2 - .125, face + .022], [w * .05, -h / 2 - .125, .11], [w * .3, -h * .48, .178], [w / 2 + .3, -h * .28, .175], [w / 2 + .36, -h * .26, .016]], .009, grey)
   for (let i = 0; i < 7; i++) {
     const x = -w / 2 - .25 + r() * .2, y = -h * .5 - r() * .08
     wire(o, [[x, y, .12], [x + .05 + r() * .06, y + (r() - .5) * .1, .17], [x + .12 + r() * .08, y - r() * .07, .13]], .003 + r() * .005, i % 3 ? black : brown)
+  }
+}
+
+// A small bakelite joint box with its corners rounded, a raised lid and the two screws that hold it.
+function junction(o: T.Object3D, x: number, y: number, m: T.Material, screw: T.Material, slot: T.Material) {
+  const rounded = (w: number, h: number, deep: number, z: number) => {
+    const s = new T.Shape(), a = w / 2, b = h / 2, c = .01
+    s.moveTo(-a + c, -b); s.lineTo(a - c, -b); s.quadraticCurveTo(a, -b, a, -b + c); s.lineTo(a, b - c); s.quadraticCurveTo(a, b, a - c, b)
+    s.lineTo(-a + c, b); s.quadraticCurveTo(-a, b, -a, b - c); s.lineTo(-a, -b + c); s.quadraticCurveTo(-a, -b, -a + c, -b)
+    const g = new T.ExtrudeGeometry(s, { depth: deep, bevelSize: .003, bevelThickness: .003, bevelSegments: 2, curveSegments: 4 })
+    // Extruded shapes are mapped in metres, so scale them to show the whole of the grime.
+    const uv = g.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 9 + .5, uv.getY(i) * 9 + .5)
+    const part = new T.Mesh(g, m)
+    part.position.set(x, y, z)
+    o.add(part)
+  }
+  rounded(.05, .064, .02, face + .004)
+  // The lid's bevel sinks a millimetre into the body, so no two faces lie together.
+  rounded(.036, .048, .004, face + .029)
+  for (const s of [-1, 1]) {
+    rod(o, [x, y + s * .015, face + .036], [x, y + s * .015, face + .04], .0042, screw, 8)
+    box(o, [x, y + s * .015, face + .0404], [.0068, .0011, .0006], slot).rotation.z = s * .7
   }
 }
 
@@ -333,8 +403,10 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
     c.strokeStyle = 'rgba(36,28,28,.7)'
     for (let k = 0; k < 6; k++) {
       let x = r() * 256, y = r() * 768
-      for (let i = 0; i < 16; i++) {
-        c.beginPath(); c.moveTo(x, y); x += (r() - .5) * 18; y += 4 + r() * 9; c.lineTo(x, y); c.lineWidth = 1.8 - i * .09; c.stroke()
+      let lean = (r() - .5) * 2
+      for (let i = 0; i < 44; i++) {
+        lean = lean * .8 + (r() - .5) * 1.6
+        c.beginPath(); c.moveTo(x, y); x += lean + (r() - .5) * 3; y += 1.5 + r() * 3; c.lineTo(x, y); c.lineWidth = 1.7 - i * .033; c.stroke()
       }
     }
   })
@@ -345,6 +417,8 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
   const wander = (y: number, phase: number) => Math.sin(y * 7.3 + phase) * .55 + Math.sin(y * 19 + phase * 2.7) * .3 + Math.sin(y * 53 + phase * 5.1) * .15
   // The outer side leans and hollows where the render was laid thin, so it never stands as a ruled line.
   const edgeAt = (y: number) => half + wander(y, 4) * .007 - Math.max(0, wander(y * .43, 2.2)) * .026 - Math.max(0, y) * .022
+    // Lumps of the hand-thrown render, and lengths where a whole skin of it has sheared off the corner.
+    - noise(y * 11, 3.1, .5) * .012 - T.MathUtils.smoothstep(noise(y * 5.5, 8.4, 2), .56, .66) * .022
   // A point of the cross section at 'u' metres round it from the left foot of the pier, with the way out of it.
   const section = (u: number, y: number) => {
     const left = -half + wander(y, 1) * .007, right = edgeAt(y), face = front - .003 + wander(y, 2) * .003
@@ -363,18 +437,18 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
   const breaks = [[.12, .33, .05, .085, .016], [.13, -.2, .03, .052, .011], [.33, .06, .046, .11, .015], [.34, -.46, .062, .09, .019],
     [.11, -.55, .048, .058, .014], [.34, .31, .06, .075, .046], [.36, -.14, .048, .04, .03], [.11, .2, .032, .07, .024], [.24, -.33, .042, .034, .009], [.33, .47, .028, .038, .01], [.12, .55, .022, .03, .009]]
   const across = low ? 48 : 84, up = low ? 100 : 210
-  const points: number[] = [], uv: number[] = [], bare: number[] = []
+  const points: number[] = [], uv: number[] = [], bare: number[] = [], lie: number[] = []
   for (let j = 0; j <= up; j++) for (let i = 0; i <= across; i++) {
     const u = i / across * .46, y = (j / up - .5) * tall
     let [x, z, nx, nz] = section(u, y)
     let deep = 0, cut = 0
     for (const [bu, by, a, b, d] of breaks) {
       const du = (u - bu) / a, dy = (y - by) / b
-      const ragged = 1 + .19 * Math.sin(u * 120 + y * 45 + bu * 31) + .13 * Math.sin(y * 105 - u * 70 + by * 17) + .06 * Math.sin((u + y) * 230)
+      const ragged = 1 + (noise(u * 45, y * 45, by * 9) - .5) * 1.1 + (noise(u * 80, y * 80, bu * 7) - .5) * .25
       const inside = (1 - Math.hypot(du, dy) * ragged) * Math.min(a, b)
       // A crisp step at the edge of the break, then a lumpy floor.
       if (inside <= 0) continue
-      const sink = Math.min(1, inside / .009) * (.82 + .18 * Math.sin(u * 150 + y * 40) * Math.sin(y * 120))
+      const sink = Math.min(1, inside / .012) * (.72 + .56 * noise(u * 55, y * 55, 4))
       // On the flat front the face is pushed in. A corner snaps off along a slanting plane instead, so the
       // surface never folds over itself round the arris.
       if (bu > .16 && bu < .28) { deep = Math.max(deep, d * sink); continue }
@@ -383,20 +457,25 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
       if (over > cut) { cut = over; nx = way * Math.SQRT1_2; nz = Math.SQRT1_2 }
     }
     deep = Math.max(deep, cut)
-    const grit = deep ? Math.sin(u * 270 + y * 190) * Math.sin(y * 170 - u * 130) * .0018 : Math.sin(u * 130 + y * 90) * Math.sin(y * 170) * .0009
+    let grit = (noise(u * 85, y * 85, 1) - .5) * (deep ? .0035 : .0018)
+    // Deep in a break the brick courses stand out of their raked joints.
+    if (deep > .01) grit += ((y / .062 % 1 + 1) % 1 < .2 ? -.003 : .0015)
     x -= nx * (deep - grit); z -= nz * (deep - grit)
     // Each end breaks off unevenly and runs back to the wall.
     const end = tall / 2 - Math.abs(y), ragged = .045 + .018 * Math.sin(u * 47 + Math.sign(y)) + .008 * Math.sin(u * 160)
     const keep = T.MathUtils.smoothstep(end, 0, Math.max(.02, ragged))
     z = back + (z - back) * keep
-    points.push(x, y, z)
+    // Head and foot have no sawn end: the render stops in bites and tongues.
+    const short = noise(u * 17, Math.sign(y) * 5, 3) * .085 + noise(u * 70, Math.sign(y) * 9, 6) * .022
+    points.push(x, y - Math.sign(y) * short * Math.max(0, 1 - end / .12), z)
+    lie.push(u, y)
     uv.push(u, y)
-    bare.push(deep > .002 ? 1 : 0)
+    bare.push(deep > .004 ? 1 : 0)
   }
   const whole: number[] = [], broken: number[] = []
   for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) {
     const a = j * (across + 1) + i, c = a + across + 1
-    for (const tri of [[a, a + 1, c + 1], [a, c + 1, c]]) (tri.filter(k => bare[k]).length > 1 ? broken : whole).push(...tri)
+    for (const tri of [[a, a + 1, c + 1], [a, c + 1, c]]) (tri.every(k => bare[k]) ? broken : whole).push(...tri)
   }
   const all = new T.BufferGeometry()
   all.setAttribute('position', new T.Float32BufferAttribute(points, 3))
@@ -405,11 +484,13 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
   all.computeVertexNormals()
   // Two meshes on the same points, so the normals run on across the edge of a break.
   for (const [index, material] of [[whole, skin], [broken, coarse]] as const) {
-    const g = new T.BufferGeometry()
+    let g = new T.BufferGeometry()
     for (const name of ['position', 'normal', 'uv']) g.setAttribute(name, all.getAttribute(name))
-    // The bedding is mapped by where it lies, so it does not stretch down the sides of a break.
-    if (material === coarse) g.setAttribute('uv', new T.Float32BufferAttribute(points.flatMap((v, k) => k % 3 ? [] : [v - points[k + 2], points[k + 1]]), 2))
+    // The bedding is mapped round the section, so it does not stretch down the sides of a break.
+    if (material === coarse) g.setAttribute('uv', new T.Float32BufferAttribute(lie, 2))
     g.setIndex(index)
+    // Snapped render is all small flat faces; the skim round it stays smooth.
+    if (material === coarse) { g = g.toNonIndexed(); g.computeVertexNormals() }
     const m = new T.Mesh(g, material)
     m.position.set(w / 2 + .17, -.02, .07)
     o.add(m)
