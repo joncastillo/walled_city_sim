@@ -461,9 +461,9 @@ async function claim(request, env, who, now) {
   const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
   for (const row of able) {
     const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE +
-      ' and exists (select 1 from contributors where id=? and paused=0 and session is ?)' +
+      ' and model=? and needs=? and exists (select 1 from contributors where id=? and paused=0 and session is ?)' +
       ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews')
-      .bind(who.id, until, slot, now, row.id, now, who.id, run).first()
+      .bind(who.id, until, slot, now, row.id, now, row.model, row.needs, who.id, run).first()
     if (task) {
       const interactive = mine.includes(task.id)
       if (interactive) await clearQuestions(env, task.id, who.id).catch(() => {})
@@ -952,9 +952,8 @@ function boardSender(request, env) {
 // ---- Real work for helpers. The work board lists every object the project's agents make: it is the project's queue.
 // A helper can improve an object that is not finished, whose note names the code that draws it, and that nobody is
 // on: no project agent holds it and it had no new picture for an hour. Each such object is offered as a rendering
-// task, so helpers pull from the same queue as the project's own agents. Kwong Wing (Building 2), the Fable zone,
-// the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
-// building from the scene records (board.tasks). They are offered the same way.
+// task, so helpers pull from the same queue as the project's own agents.
+// The board also offers open walls and rooms of Mei's building from the scene records (board.tasks).
 // Every place is offered (owner, 2026-12-25: all objects, with walls, ceilings and buildings). People's faces are not:
 // another session makes them from photographs.
 const NOT_OFFERED = /\b(faces?|people|cast|characters?)\b/i
@@ -1000,16 +999,22 @@ const MOST_TRIES = 12
 // An object is offered again as soon as its last try is settled (merged and accepted, or rejected) and it has had no
 // new picture for QUIET_HOURS: one try is never enough. It stops when the board says the object is finished.
 const OFFER_PER_BOARD = 300, QUIET_HOURS = 1
-// Every task names the model that does it (owner, 2026-12-25): the road beyond the chalk line is Claude Fable's,
-// Building 2 is Astra's (it runs in Codex), everything else is Claude Sonnet's. zone is the rule its brief carries.
+// Only the two buildings and the marked stretch of road have an exclusive model.
+// Match the board group and scene record as well as the older titles.
 const FABLE = 'claude-fable-5-2', ASTRA = 'astra', TASK_MODELS = [...MODELS, ASTRA]
 const MODEL_NAMES = { haiku: 'Claude Haiku', sonnet: 'Claude Sonnet', opus: 'Claude Opus', [FABLE]: 'Claude Fable', [ASTRA]: 'Astra' }
-const BY_PLACE = [
-  [/^fable zone/i, { needs: 'claude', model: FABLE, zone: 'This object is in the Fable zone, which Claude Fable alone builds: change only files under project/world/kowloon/ground/tung-tau-tsuen/fable-zone. Never change project/world/kowloon/buildings/kwong-wing.' }],
-  [/^building 2|kwong wing|building 2 \//i, { needs: 'codex', model: ASTRA, zone: 'This object is in Building 2 (Kwong Wing), which Astra alone builds: change only files under project/world/kowloon/buildings/kwong-wing. Never change project/world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
-  [/./, { needs: 'claude', model: 'sonnet', zone: 'Never change project/world/kowloon/buildings/kwong-wing or project/world/kowloon/ground/tung-tau-tsuen/fable-zone.' }],
-]
-const modelOf = item => BY_PLACE.find(([place]) => place.test((item.group || ' ') + ' | ' + (item.title || '')))[1]
+const ZONE = { needs: 'claude', model: FABLE, zone: 'This object is in the Fable zone, which Claude Fable alone builds: change only files under project/world/kowloon/ground/tung-tau-tsuen/fable-zone. Never change project/world/kowloon/buildings/kwong-wing.' }
+const WING = { needs: 'codex', model: ASTRA, zone: 'This object is in Building 2 (Kwong Wing), which Astra alone builds: change only files under project/world/kowloon/buildings/kwong-wing. Never change project/world/kowloon/ground/tung-tau-tsuen/fable-zone.' }
+const MEI = { needs: 'claude', model: 'sonnet', zone: "This object is in Building 1 (Mei's building). Never change project/world/kowloon/buildings/kwong-wing or project/world/kowloon/ground/tung-tau-tsuen/fable-zone." }
+const SHARED = { needs: 'any', model: '', zone: 'Never change the two reserved buildings or the Fable zone under project/world/kowloon (buildings/mei-building, buildings/kwong-wing and ground/tung-tau-tsuen/fable-zone).' }
+function modelOf(item) {
+  const source = (item.note || '').match(/Drawn by ([^\s]+)/i)?.[1]
+  const place = [item.group, item.key, item.title, source].join(' | ')
+  if (/\bfable[ -]zone\b/i.test(place)) return ZONE
+  if (/\b(?:building[ -]2|kwong[ -]wing)\b/i.test(place)) return WING
+  if (/\b(?:building[ -]1|mei(?:['\u2019]?s)?[ -]building)\b/i.test(place) || /^(?:worker\/)?b1-/.test(item.key)) return MEI
+  return SHARED
+}
 const NOT_WORK = /worked on now|given to a rented|paused|draft preview|not an object/i
 // What the work board records as the references of an object: the names only, never the private pictures.
 const refsOf = item => {
@@ -1020,7 +1025,7 @@ const refsOf = item => {
 // For an object whose note does not name its code.
 const FIND_CODE = 'The work board does not name the code that draws it. Search world/, components/ and materials/ for its name or its scene tag.'
 const OBJECT = `Improve one part of the game: {TITLE}.
-This task is for {MODEL} only.
+{MODEL}
 
 WHERE IT IS
 {NOTE}
@@ -1115,15 +1120,24 @@ async function offer(env, board, now) {
     .filter(([row, tag]) => row.needs !== tag.needs || row.model !== tag.model || row.priority !== tag.priority).slice(0, OFFER_PER_BOARD)
   // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
   const needs = JSON.stringify(machine({}))
-  const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
-    ...tagged.map(([row, tag]) => env.DB.prepare('update tasks set needs=?, model=?, priority=? where id=?').bind(tag.needs, tag.model, tag.priority, row.id)),
+  // Rebuild a changed assignment's instructions too, so new helpers see the current model and file rules.
+  function instructions(source, item, tag) {
+    const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
+    const score = (best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.') + (ownerSaid.has(source) ? ' ' + ownerSaid.get(source) : '')
+    const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', tag.model ? 'This task is for ' + MODEL_NAMES[tag.model] + ' only.' : 'Any helper can refine this object.').replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score).replace('{REFS}', () => refsOf(item))
+    return { brief: clean(brief, 6000), previous: best ? '/api/contribute/shot/' + best.id : null }
+  }
+  const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=? and " + FREE).bind(row.id, now)),
+    ...tagged.map(([row, tag]) => {
+      if (row.model === tag.model && row.needs === tag.needs) return env.DB.prepare('update tasks set priority=? where id=? and ' + FREE).bind(tag.priority, row.id, now)
+      const { brief, previous } = instructions(row.source, wanted.get(row.source), tag)
+      return env.DB.prepare('update tasks set needs=?, model=?, priority=?, brief=?, previous=? where id=? and ' + FREE)
+        .bind(tag.needs, tag.model, tag.priority, brief, previous, row.id, now)
+    }),
     ...fresh.map(([source, item]) => {
-      const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
-      const score = (best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.') + (ownerSaid.has(source) ? ' ' + ownerSaid.get(source) : '')
-      const tag = modelOf(item)
-      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', MODEL_NAMES[tag.model]).replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score).replace('{REFS}', () => refsOf(item))
+      const tag = modelOf(item), { brief, previous } = instructions(source, item, tag)
       return env.DB.prepare("insert into tasks(id,title,brief,needs,model,previous,created,requires,kind,source,priority) values(?,?,?,?,?,?,?,?,'rendering',?,?)")
-        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), tag.needs, tag.model, best ? '/api/contribute/shot/' + best.id : null, now, needs, source, priorityOf(item))
+        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), brief, tag.needs, tag.model, previous, now, needs, source, priorityOf(item))
     })]
   if (changes.length) await env.DB.batch(changes)
   return { offered: fresh.length, withdrawn: gone.length, tagged: tagged.length }
@@ -1342,7 +1356,7 @@ async function tries(env) {
   const over = await finished(env), objects = new Map()
   const { results } = await env.DB.prepare("select t.source, t.title, t.model place_model, x.id, x.at, x.model, x.tokens, x.patch, x.commit_sha, x.review_by, coalesce(c.nick, c.name) shown, substr(x.text, -260) said from contributions x join tasks t on t.id=x.task join contributors c on c.id=x.contributor where t.source is not null and x.kind='token' and x.state='accepted' order by x.at").all()
   for (const row of results) {
-    if (!objects.has(row.source)) objects.set(row.source, { source: row.source, title: row.title.replace(/^Improve /, ''), model: row.place_model || 'sonnet', finished: over.has(row.source), tries: [] })
+    if (!objects.has(row.source)) objects.set(row.source, { source: row.source, title: row.title.replace(/^Improve /, ''), model: row.place_model || '', finished: over.has(row.source), tries: [] })
     const where = row.commit_sha || !row.patch ? 'yes' : row.review_by === DROPPED ? 'dropped' : 'waiting'
     objects.get(row.source).tries.push({ id: row.id, at: row.at, by: row.shown, model: row.model, tokens: row.tokens, checked: mark(row.said, 'checked'), score: mark(row.said, 'score'), merged: where })
   }

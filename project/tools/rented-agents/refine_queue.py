@@ -11,9 +11,9 @@ own work. Every object that is not finished and not already queued or held by a 
 .local/fable-fleet/queue.json again, in the groups one machine first built them in, the alley first, then the road, then
 Mei's building. The record of tries is .local/fable-fleet/refine.json; post_progress.py shows it on the review page.
 
-Every task names the model that does it (owner, 2026-12-25): objects beyond the chalk line (the Fable zone) are
-Claude Fable's, Building 2 (Kwong Wing) is Astra's, everything else is Claude Sonnet's. The rented machines run
-Sonnet and Fable. Astra tasks are kept apart in .local/fable-fleet/astra-queue.json for an Astra session.
+Only the Fable zone, Building 1 and Building 2 are model-specific. This older feeder launches Claude, so it
+uses Sonnet by default for shared batches. The contribution service assigns shared work to any enabled model.
+Building 2 batches wait in .local/fable-fleet/astra-queue.json for an Astra session.
 """
 import hashlib, json, pathlib, re, sys, time
 
@@ -35,7 +35,7 @@ NOT_OBJECTS = ('note', 'the', 'what', 'merge', 'reconcile', 'inventory', 'fold')
 # The owner's order of 2026-12-24: the alley, then the road outside the Fable zone, then the rest.
 ORDER = (('lane-', 'shop-lane', 'street-'), ('ttt-', 'city3/', 'city4/', 'vehicle/', 'street/', 'photo/study-', 'cloth/'), ('queue/', 'b1-'))
 
-INTRO = """These are refine jobs. Every object below is already in the game, on main; one or more workers built it and gave it their own score. The owner's rule: there is no pass mark. An object is refined again and again, towards 99, and is left alone only when __TRIES__ tries in a row bring no gain in its check score. You are the checker of the last try and the maker of the next one. This job is for __MODEL__ only.
+INTRO = """These are refine jobs. Every object below is already in the game, on main; one or more workers built it and gave it their own score. The owner's rule: there is no pass mark. An object is refined again and again, towards 99, and is left alone only when __TRIES__ tries in a row bring no gain in its check score. You are the checker of the last try and the maker of the next one. __ASSIGNMENT__
 First run `git fetch -q origin main && git merge --no-edit origin/main`. Then, for each object in turn:
 1. CHECK, and change nothing yet. Find it in the game and look at it close up (1 to 2 m, then 30 cm), lit well: judge shape and surface, not darkness. Put it beside its reference where one exists (the photo in public/references the notes name, else what the real thing looked like in Hong Kong in 1989). Score it out of 100 as a strict stranger who did not build it: first ultra realism (a real shape with curvature, thickness and small parts; real materials whose texture holds at 30 cm; wear where hands, feet and weather reach it, heavy decay only inside the walled city), then accuracy to the reference, then fit (it sits on its surface with a contact shadow, nothing passes through anything). 90 means a photograph of it would pass for a real one at a glance; 99 means it still does at 30 cm, side by side with the reference. Game-like shapes, flat colour, drawn-on detail or a clean plastic look cannot score over 70. Write this score down.
 2. IMPROVE it, whatever the score, starting with the weakest point of the last try and of your own check. Surfaces may mix see-through and solid parts where the real thing does: fabrics above all (silk and satin with their sheen, lace, netting, gauze, open knits, a thin shirt against the light), also dirty glass, wire mesh, torn paper and plastic sheet. Use a cut-out for holes and blend only where the real material is truly translucent. Model shape in Blender (a Hunyuan draft only for a new organic shape, then Blender), ask for painted pictures through a texture request, and use code for placement and material settings. Keep what is already good.
@@ -47,7 +47,7 @@ Rules: never edit world/kowloon/buildings/kwong-wing; __ZONE__; never work in no
 
 
 def model_of(key):
-    """The model an object belongs to: Fable beyond the chalk line, Astra in Building 2, Sonnet everywhere else."""
+    """The default runner for a batch made from an older direct worker backup."""
     if (ZONE / (key.split()[0] + '.ts')).exists() or key.startswith('fable-zone'):
         return 'fable'
     if re.search(r'kwong-wing|building-2|\bkw2\b', key):
@@ -137,19 +137,32 @@ def priority(batch):
     return 3 if key.startswith(ORDER[0]) else 1 if key.startswith(ORDER[1]) else 0
 
 
+def reserved(key, item):
+    if item['model'] in ('fable', 'astra'):
+        return item['model']
+    if key.startswith(('queue/', 'b1-')) or re.search(r"\b(building[ -]1|mei(?:'?s)?[ -]building)\b", key + ' ' + item['title'], re.I):
+        return 'sonnet'
+    return 'any'
+
+
 def batches(record, busy):
     """One batch for each group that has unfinished objects and none of them queued or held."""
     groups = {}
+    # A legacy group can span multiple places that share files.
+    occupied = {record[key]['group'] for key in busy if key in record and 'group' in record[key]}
     for key, item in record.items():
         if item['state'] == 'open' and item.get('via') != 'service':      # the service hands its own objects out
-            groups.setdefault(item['group'], []).append(key)
+            groups.setdefault((item['group'], reserved(key, item)), []).append(key)
     made = []
-    for name, keys in groups.items():
-        if any(key in busy for key in keys):
+    for (name, model), keys in groups.items():
+        if name in occupied:
             continue      # its batch is still out; objects of one group share files
-        model = record[keys[0]]['model']
+        assignment = 'Any helper can refine these objects.' if model == 'any' else 'This job is for %s only.' % SAYS[model]
         zone = 'work only inside the Fable zone (world/kowloon/ground/tung-tau-tsuen/fable-zone)' if model == 'fable' else 'never edit the Fable zone east of x 17.26'
-        lines = [INTRO.replace('__ZONE__', zone).replace('__TRIES__', str(TRIES_WITHOUT_GAIN)).replace('__MODEL__', SAYS[model])]
+        if model == 'any':
+            zone += ' and never edit world/kowloon/buildings/mei-building'
+        intro = INTRO.replace('never edit world/kowloon/buildings/kwong-wing', 'work only in world/kowloon/buildings/kwong-wing') if model == 'astra' else INTRO
+        lines = [intro.replace('__ZONE__', zone).replace('__TRIES__', str(TRIES_WITHOUT_GAIN)).replace('__ASSIGNMENT__', assignment)]
         for key in keys:
             item, last = record[key], record[key]['tries'][-1]
             checks = [t['checked'] for t in item['tries'] if t['checked'] is not None]

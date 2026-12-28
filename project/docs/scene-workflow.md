@@ -362,9 +362,10 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    tries in a row bring no gain in its check score (3, or 3 to 10 in `.local/fable-fleet/refine-settings.json`);
    then the best try is kept. The worker of a try first scores what the try before it left, changing nothing, and
    writes `checked NN` at the end of its status line, so nobody passes its own work. Refining what exists comes
-   before new builds in the queue. Every batch names its model (the Fable zone is Claude Fable's, Building 2 is
-   Astra's, the rest is Claude Sonnet's) and has a priority: Mei's building 2, the alley and the road 1, the rest
-   0. The feeder hands out the highest first.
+   before new builds in the queue. Only the Fable zone (Claude Fable), Building 1 (Claude Sonnet) and
+   Building 2 (Astra) are reserved. Any enabled helper can refine other objects. The direct Claude feeder
+   uses Sonnet for shared batches. Helpers on the contributor service can use Codex too. The feeder
+   hands out the highest priority first.
    **Finished tasks go to the TX2 by themselves.** Each machine runs `send-patches.sh`: within a minute of every
    commit it sends a Git bundle of its unmerged commits to the scene service (`PUT /worker-patches/ID/NAME`, with
    a key that can add patch files and nothing else), and every five minutes its uncommitted edits. `pull.py`
