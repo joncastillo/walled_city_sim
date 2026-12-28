@@ -4,8 +4,9 @@ import * as T from 'three'
 import { box, rod, place, random, canvasMap, type Shop } from './kit'
 import { artMaterial } from './art'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
-import { person } from '../../../../components/characters/people'
+import { loadCrowd, loadPeople, person } from '../../../../components/characters/people'
 import { idle } from '../../../../components/characters/people/holds'
+import { alive } from '../../../../../engine/ready-made/alive'
 
 // Signs and a shut front read from road photographs: P03 (cola boards over a fruit store), P06 (tobacco light
 // box), P18 (a dentist's painted name board and a toothpaste bill) and P04 (a shutter and lattice gate).
@@ -360,12 +361,9 @@ export function toothBillStudy(): Shop {
   return { group: g, footprint: { width: .65, depth: .1 }, solids: [] }
 }
 
-export function shutterStudy(): Shop {
-  const g = new T.Group(), front = place(g, new T.Group(), 0, 0, 0)
-  rollerShutter(front, { width: .96, height: 1.92, gate: .66 })
-  // The painted boards hang a little lower than the shared front sets them.
-  for (const part of [...front.children]) if (part.position.y > 2.16) { part.position.y -= .15; part.scale.setScalar(1.04) }
-  // A young man walking past, looking down, a folded paper under his arm.
+// A young man walking past, looking down, a folded paper under his arm.
+const shutterPasser = alive('shutter-passer', (shop: T.Group) => {
+  const g = place(shop, new T.Group(), 0, 0, 0)
   const walker = person('porter', { top: '#b9bfae', bottom: '#2c4468' }), { model, bones } = walker
   model.position.set(-.39, -.04, .55)
   model.rotation.y = Math.PI - .5
@@ -389,6 +387,14 @@ export function shutterStudy(): Shop {
   paper.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(ahead, new T.Vector3().crossVectors(ribs, ahead), ribs))
   place(paper, new T.Mesh(new T.BoxGeometry(.24, .1, .022), new T.MeshStandardMaterial({ color: '#f0ecdc', emissive: '#4a4840', roughness: .8 })), 0, 0, 0)
   for (const y of [-.03, .02]) box(paper, [0, y, -.013], [.2, .012, .001], '#8a5a4a')
+}, { load: () => loadPeople().then(loadCrowd) })
+
+export function shutterStudy(): Shop {
+  const g = new T.Group(), front = place(g, new T.Group(), 0, 0, 0)
+  rollerShutter(front, { width: .96, height: 1.92, gate: .66 })
+  // The painted boards hang a little lower than the shared front sets them.
+  for (const part of [...front.children]) if (part.position.y > 2.16) { part.position.y -= .15; part.scale.setScalar(1.04) }
+  shutterPasser(g)
   const wall = painted(512, 512, 71, (c, w, h, r) => {
     c.fillStyle = '#4c4842'
     c.fillRect(0, 0, w, h)

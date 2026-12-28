@@ -21,7 +21,7 @@ especially for Mei. Check who owns shared rig files before editing.
 Owner's order on 2026-12-25: Mei first, then the people in the alley, then
 the rest of the street. Mei is a 12 to 14 year old girl with long black
 hair. Uncle Keung keeps his head. Characters in the Fable zone are not
-part of this work; see [the cast split](../cast-split.md).
+part of this work; see [the cast split](cast-split.md).
 
 ## Who keeps a face
 

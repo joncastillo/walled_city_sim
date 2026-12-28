@@ -17,6 +17,7 @@ import { center } from './stair-plan'
 import { hall } from './upper/plan'
 import { restStudies } from './rest-studies'
 import { roofClutter } from './roof-clutter'
+import { addFlyover } from './airliner-flight'
 import { contact } from '../../../../components/props/roof/contact'
 
 // The reusable ground pieces, placed in the 26 m lane where the photographs show them. Everything here is
@@ -368,6 +369,7 @@ export function groundPieces(shell: T.Group) {
   put(dirt(1.7, 1.5), 'lane-litter', 3.05, .013, -2.05)
 
   roofClutter(put)
+  if (tier !== 'low') addFlyover(shell)
   restStudies(put)
 
 }

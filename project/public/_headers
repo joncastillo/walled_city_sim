@@ -6,3 +6,5 @@
   Cache-Control: public, max-age=31536000, immutable
 /ready/*.bin
   Cache-Control: public, max-age=31536000, immutable
+/ready/*.png
+  Cache-Control: public, max-age=31536000, immutable

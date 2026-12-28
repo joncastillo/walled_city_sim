@@ -35,15 +35,15 @@ export function nearest({ parts, seen }: Sight, spots: Stand[]) {
 }
 
 const kept = new URLSearchParams(globalThis.location?.search).get('trim') === 'off'
-export async function trimmer() {
+export async function trimmer(keepAll = kept) {
   await MeshoptSimplifier.ready
   // Leaving out what is smaller than a point ('Prune') still counts as an experiment there.
   MeshoptSimplifier.useExperimentalFeatures = true
-  return trimmed
+  return (part: Part, away: number) => trimmed(part, away, keepAll)
 }
 
 // 'ends' says how many triangles each name of the still shape has up to its end.
-function trimmed(part: Part, away: number): Trimmed {
+function trimmed(part: Part, away: number, keepAll: boolean): Trimmed {
   const shape = taken(part), { faces, still: { names } } = part, runs: [from: number, to: number][] = []
   let to = 0
   for (const { end } of names) {
@@ -51,7 +51,7 @@ function trimmed(part: Part, away: number): Trimmed {
     while (to < faces.length && faces[to] < end) to++
     runs.push([from, to])
   }
-  if (kept) return { shape, ends: runs.map(([, to]) => to) }
+  if (keepAll) return { shape, ends: runs.map(([, to]) => to) }
   const error = point * Math.max(least, away - reach), order = shape.index!.array as Uint32Array
   const points = shape.attributes.position.array as Float32Array, count = points.length / 3
   // What else a corner carries, in units in which 'error' is as much as may change.

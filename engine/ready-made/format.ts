@@ -13,7 +13,8 @@ export type Numbers = [kind: ListName, start: number, length: number]
 export type Corners = { numbers: Numbers, size: number, normalized?: true, half?: true }
 export type Shape = { corners: Record<string, Corners>, order?: Numbers, groups?: [start: number, count: number, material: number][] }
 // A picture is known by its contents, so that two files that hold the same one share it on the graphics card.
-export type Picture = { hash: string, start: number, bytes: number, type: string, size: [wide: number, high: number] } |
+export type ReadyPicture = { hash: string, ready: string, size: [wide: number, high: number] }
+export type Picture = ReadyPicture | { hash: string, start: number, bytes: number, type: string, size: [wide: number, high: number] } |
   { hash: string, numbers: Numbers, width: number, height: number } |
   // One that comes with the game and is fetched when it is seen (engine/view-pictures.ts).
   { key: string, file: string }

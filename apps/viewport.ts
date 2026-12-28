@@ -1,6 +1,6 @@
 import type { WebGLRenderer, PerspectiveCamera } from 'three'
 
-export function fitViewport(renderer:WebGLRenderer,camera:PerspectiveCamera,mobile:boolean, onResize?: () => void, ratio?: number, maxPixels = Infinity){
+export function fitViewport(renderer:Pick<WebGLRenderer, 'domElement' | 'setDrawingBufferSize'>,camera:PerspectiveCamera,mobile:boolean, onResize?: () => void, ratio?: number, maxPixels = Infinity){
   const canvas=renderer.domElement
   const resize=()=>{
     const w=canvas.clientWidth, h=canvas.clientHeight

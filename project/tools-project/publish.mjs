@@ -123,7 +123,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/
   const salonStudy = /^salon-lighting\/(index\.html|(baseline|astra|sonnet|fable)\/(motion\.mp4|(approach|threshold|interior|contact|night|mid|low)\.webp))$/
   const detail = /^assets\/(basket|drum|sweets)-[a-zA-Z0-9_-]{8}\.bin$/
-  const ready = /^ready\/(phone\.json|[0-9a-f]{16}\.bin)$/
+  const ready = /^ready\/((?:phone|mid|high)\.json|(?:mid-|high-)?[0-9a-f]{16}\.bin|(?:mid-|high-)[0-9a-f]{16}\.png)$/
   const tier = /^tiers\/(?:(?:mid|low)-[0-9a-f]{20}\.(?:webp|jpg|glb)|sharp-[0-9a-f]{20}\.(?:webp|jpg))$/
   const street = /^assets\/(asphalt|paving)(-normal)?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
   const liveries = /^assets\/(taxi|blue|beige|bus|tenement|asphalt|paving)(-normal)?-?(left|right|front|back|top|[0-3])?(-phone)?-[a-zA-Z0-9_-]+\.webp$/

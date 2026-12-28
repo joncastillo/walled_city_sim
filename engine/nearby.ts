@@ -15,7 +15,7 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
     const current: T.Mesh[] = []
     // A hit on the walker never counts, here or in the callers, so her meshes are not worth a ray.
     const gather = (o: T.Object3D) => {
-      if (o === walker) return
+      if (o === walker || o.userData.rainWater) return
       if (o instanceof T.Mesh) current.push(o)
       for (const child of o.children) gather(child)
     }

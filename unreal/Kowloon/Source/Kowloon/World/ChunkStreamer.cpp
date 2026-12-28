@@ -1,0 +1,200 @@
+#include "World/ChunkStreamer.h"
+#include "World/ChunkMesh.h"
+#include "World/Download.h"
+#include "World/GlbFile.h"
+#include "World/PictureStore.h"
+#include "World/Surfaces.h"
+#include "World/WorldUnits.h"
+#include "Kowloon.h"
+#include "Async/Async.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+
+AChunkStreamer::AChunkStreamer()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("World"));
+	RootComponent->SetMobility(EComponentMobility::Static);
+}
+
+void AChunkStreamer::BeginPlay()
+{
+	Super::BeginPlay();
+	// The server comes from Config/DefaultGame.ini. -ChunkServer=ADDRESS on the command line names another.
+	GConfig->GetString(TEXT("Kowloon"), TEXT("ChunkServer"), Server, GGameIni);
+	FParse::Value(FCommandLine::Get(), TEXT("ChunkServer="), Server);
+	if (!Server.EndsWith(TEXT("/"))) Server += TEXT("/");
+	// The covered lanes had their lamps on all day, so lamps are lit by day too. -LampsOff shows the place without.
+	bNight = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
+	FParse::Value(FCommandLine::Get(), TEXT("LampLight="), LampLight);
+	// -Within=METRES loads less of the world, for a quick look at one room.
+	float Metres = 0.f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Within="), Metres) && Metres > 0.f)
+	{
+		LoadWithin = Metres * 100.f;
+		DropBeyond = LoadWithin * 1.25f;
+		StartWithin = FMath::Min(StartWithin, LoadWithin);
+	}
+	Pictures = NewObject<UPictureStore>(this);
+	Pictures->Server = Server;
+
+	const TWeakObjectPtr<AChunkStreamer> Self(this);
+	FetchFile(Server + TEXT("manifest.json"), [Self](bool bOk, const TArray<uint8>& Bytes)
+	{
+		if (!Self.IsValid()) return;
+		const FUTF8ToTCHAR Text((const ANSICHAR*)Bytes.GetData(), Bytes.Num());
+		if (!bOk || !ReadChunkList(FString(Text.Length(), Text.Get()), Self->Chunks))
+		{
+			UE_LOG(LogKowloon, Error, TEXT("No chunk list at %smanifest.json. Is the chunk server running?"), *Self->Server);
+			// Without the list there is only an empty sky, so the player is told why.
+			const FString Help = TEXT("No world: nothing answers at ") + Self->Server + TEXT(". Start it with: node tools-project/chunks/serve.mjs");
+			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3600.f, FColor::Yellow, Help);
+			return;
+		}
+		// -At=X,Y,Z,YAW,PITCH starts her elsewhere, in the web game's metres and radians, so that both can show one view.
+		FString Place;
+		TArray<FString> Numbers;
+		if (FParse::Value(FCommandLine::Get(), TEXT("At="), Place, false) && Place.ParseIntoArray(Numbers, TEXT(",")) >= 4)
+		{
+			Self->Chunks.Start = KowloonUnits::ToUnreal(FCString::Atod(*Numbers[0]), FCString::Atod(*Numbers[1]), FCString::Atod(*Numbers[2]));
+			Self->Chunks.StartYaw = -90.f - FMath::RadiansToDegrees(FCString::Atof(*Numbers[3]));
+			// The web game counts looking up as negative.
+			if (Numbers.Num() > 4) Self->Chunks.StartPitch = -FMath::RadiansToDegrees(FCString::Atof(*Numbers[4]));
+		}
+		Self->States.Init(EState::Away, Self->Chunks.Chunks.Num());
+		Self->Standing.SetNum(Self->Chunks.Chunks.Num());
+		Self->bListRead = true;
+		UE_LOG(LogKowloon, Log, TEXT("%d chunks and %d lamps listed by %s"), Self->Chunks.Chunks.Num(), Self->Chunks.Lamps.Num(), *Self->Server);
+		Self->OnListRead.Broadcast(Self->Chunks);
+	});
+}
+
+FVector AChunkStreamer::Viewer() const
+{
+	const APlayerController* Player = bStartReady ? GetWorld()->GetFirstPlayerController() : nullptr;
+	return Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() : Chunks.Start;
+}
+
+int32 AChunkStreamer::StandingCount() const
+{
+	return States.FilterByPredicate([](EState State) { return State == EState::Here; }).Num();
+}
+
+void AChunkStreamer::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	if (!bListRead) return;
+	const FVector From = Viewer();
+	int32 Nearest = INDEX_NONE;
+	double NearestAway = LoadWithin;
+	bool bStartStands = true;
+	for (int32 i = 0; i < States.Num(); i++)
+	{
+		const double Away = FMath::Sqrt(Chunks.Chunks[i].Box.ComputeSquaredDistanceToPoint(From));
+		if (States[i] == EState::Here && Away > DropBeyond) Drop(i);
+		if (States[i] == EState::Away && Away < NearestAway)
+		{
+			Nearest = i;
+			NearestAway = Away;
+		}
+		const bool bSettled = States[i] == EState::Here || States[i] == EState::Failed;
+		if (!bSettled && FMath::Sqrt(Chunks.Chunks[i].Box.ComputeSquaredDistanceToPoint(Chunks.Start)) < StartWithin) bStartStands = false;
+	}
+	bBusy = Nearest != INDEX_NONE || Coming > 0;
+	// One new chunk a frame, the nearest first.
+	if (Nearest != INDEX_NONE && Coming < AtOnce) Bring(Nearest);
+	if (bStartStands && !bStartReady)
+	{
+		bStartReady = true;
+		OnStartReady.Broadcast();
+	}
+}
+
+void AChunkStreamer::Bring(int32 Index)
+{
+	States[Index] = EState::Coming;
+	Coming++;
+	const TWeakObjectPtr<AChunkStreamer> Self(this);
+	FetchFile(Server + Chunks.Chunks[Index].File, [Self, Index](bool bOk, const TArray<uint8>& Bytes)
+	{
+		if (!Self.IsValid()) return;
+		if (!bOk) return Self->Failed(Index, TEXT("it did not arrive"));
+		// Reading a chunk and working out its tangents takes too long for a frame, so it happens off the game thread.
+		const bool bLamps = Self->bNight;
+		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Self, Index, Bytes, bLamps]()
+		{
+			const TSharedRef<FGlbFile> File = MakeShared<FGlbFile>();
+			FString Why;
+			const TSharedPtr<FMeshDescription> Shape = ReadGlb(Bytes, *File, Why) ? ChunkMesh::Describe(*File) : nullptr;
+			FSpots Lamps;
+			if (Shape.IsValid() && bLamps) Lamps = ChunkMesh::LampSpots(*File);
+			AsyncTask(ENamedThreads::GameThread, [Self, Index, File, Shape, Lamps, Why]()
+			{
+				if (Self.IsValid()) Self->Described(Index, File, Shape, Lamps, Why);
+			});
+		});
+	});
+}
+
+void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FSpots& Lamps, const FString& Why)
+{
+	if (!Shape.IsValid()) return Failed(Index, Why);
+	const TWeakObjectPtr<AChunkStreamer> Self(this);
+	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps](const TArray<UMaterialInterface*>& Made)
+	{
+		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, Made);
+	});
+}
+
+void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TArray<UMaterialInterface*>& Surfaces)
+{
+	UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
+	Piece->SetMobility(EComponentMobility::Static);
+	Piece->SetStaticMesh(ChunkMesh::Build(this, Shape, Surfaces));
+	Piece->SetCollisionProfileName(TEXT("BlockAll"));
+	Piece->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
+	Piece->RegisterComponent();
+	// The lights hang on the chunk, so they go when it goes.
+	for (const FLampSpot& Spot : Lamps)
+	{
+		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetIntensityUnits(ELightUnits::Candelas);
+		Lamp->SetIntensity(LampLight);
+		Lamp->SetLightColor(Spot.Colour);
+		Lamp->SetAttenuationRadius(LampReach);
+		Lamp->SetSourceRadius(4.f);
+		Lamp->AttachToComponent(Piece, FAttachmentTransformRules::KeepRelativeTransform);
+		Lamp->RegisterComponent();
+		Lamp->SetWorldLocation(Spot.At);
+	}
+	Standing[Index] = Piece;
+	States[Index] = EState::Here;
+	Coming--;
+}
+
+void AChunkStreamer::Drop(int32 Index)
+{
+	if (Standing[Index])
+	{
+		TArray<USceneComponent*> Hung;
+		Standing[Index]->GetChildrenComponents(false, Hung);
+		for (USceneComponent* One : Hung) One->DestroyComponent();
+		Standing[Index]->DestroyComponent();
+	}
+	Standing[Index] = nullptr;
+	States[Index] = EState::Away;
+}
+
+void AChunkStreamer::Failed(int32 Index, const FString& Why)
+{
+	UE_LOG(LogKowloon, Warning, TEXT("Chunk %s was left out: %s."), *Chunks.Chunks[Index].Id, *Why);
+	States[Index] = EState::Failed;
+	Coming--;
+}

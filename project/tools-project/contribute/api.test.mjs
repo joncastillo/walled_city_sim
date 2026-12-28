@@ -1073,7 +1073,7 @@ test('private picked-task feedback is timed, ordered, and tied to the current dr
 })
 
 test('the public object card lists translated lines and credited profile colours', async () => {
-  const { call, join } = site(), token = await join('Object_Tester')
+  const { call, env, join } = site(), token = await join('Object_Tester')
   await call('POST', 'profile', { token, body: { face: 'f7', colour: '#ffb347' } })
   const catalogue = { lamp: { object: 'room/lamp', title: 'Lamp', description: 'A repaired brass lamp',
     languages: { en: [{ text: 'A brass lamp.' }, { text: 'It comes on at dusk.', trigger: 'On approach' }] } } }
@@ -1087,6 +1087,10 @@ test('the public object card lists translated lines and credited profile colours
   assert.equal(data.narrations[0].text, 'A brass lamp.')
   assert.equal(data.triggered[0].trigger, 'On approach')
   assert.deepEqual(data.contributors, [{ shown: 'Object_Tester', pic: 'face:f7', colour: '#ffb347' }])
+  await env.DB.prepare("update tasks set source='board:room/lamp' where id=?").bind(task.id).run()
+  await env.DB.prepare('drop index tasks_object').run()
+  await env.DB.prepare('alter table tasks drop column object_key').run()
+  assert.deepEqual((await call('GET', 'object/lamp?language=yue')).data, data)
 })
 
 test('the avatar shop weights model tokens and requires ownership of premium choices', async () => {

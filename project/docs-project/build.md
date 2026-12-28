@@ -43,6 +43,62 @@ hand to look right or to fit a phone, the build is wrong: fix the step.
 To try a change without baking, run `npx vite build` alone. A computer builds the
 street in the browser from these files.
 
+## Original map renderer trial
+
+The `integrate/webgpu-main` branch can run the original game scene through native
+WebGPU at `/?engine=webgpu&textures=high&loading=full` on a desktop. It uses
+the original source assets and checked-in bakes. The separate chunk-based
+alley and Unreal clients use the [exported world](unreal/chunks.md).
+
+The project's finishes are written once, as patches of the Three.js WebGL shaders
+(`onBeforeCompile`). On WebGPU they are translated the first time they are drawn
+([gpu-shaders](../../engine/gpu-shaders/index.ts)), so a new finish needs no port. The High lens,
+sky, wet ground and water films are ported by hand. Whole shaders of the project's
+own (`ShaderMaterial`) are skipped and counted until they are ported, and so are mirrors.
+
+`?engine=webgpu&textures=low` runs the [street made ahead](#step-4-the-street-for-phones)
+on WebGPU instead, in a finished build with its `ready/` folder. In eight places
+compared on 2026-12-28 it looked the same as on WebGL, but see-through things such as
+rain, glass and pools of lamp light are a little brighter: they are mixed before the
+brightness curve, as at High. On a Mac the alley ran at 56 frames a second against 51.
+New
+things fade in once their shader is built, and what walls hide is not drawn.
+`?wait=off` draws everything at once and `?covered=draw` draws what is hidden, to compare.
+
+Desktop Mid and High can use their own prebuilt exports. After the web build, run
+`npm run ready -- --tier=mid` or `npm run ready -- --tier=high` from the checkout root.
+Both group the world into spatial chunks, preserve mesh detail, and share painted
+textures as content-named PNG files. Mid uses its usual
+texture tier and High keeps the encoded texture dimensions on load. The output
+uses separate manifests and content names, so the phone cache stays available.
+Open `/?engine=webgpu&textures=mid&ready=on` or
+`/?engine=webgpu&textures=high&ready=on` to test them. Add
+`--from=http://127.0.0.1:5424` to export from a local development server.
+Desktop draws real geometry as chunks arrive. The bounds index gives nearby
+floor and wall chunks priority. Use `?boxes=on` to inspect the phone-style
+stand-ins on desktop.
+Use the same ready option with WebGL to compare the two renderers. Check the
+character list and the export's omissions before treating the streamed world as
+a match for the original game.
+
+Open `/play?graphics=setup` for the pre-load settings and graphics benchmark.
+The benchmark generates independent meshes and textures in batches and saves
+checkpoints as allocation rises. Reopen the page if the browser crashes. The
+suggested streaming budget leaves a 20 percent reserve and can exceed the
+manual presets for the tested renderer and texture quality. The report
+distinguishes estimated asset memory from the JavaScript heap when available.
+
+With the local Vite server running, use
+`node tools-project/compare-renderers.mjs http://127.0.0.1:5396` to record
+load time, frame times, material coverage and fixed views of the alley,
+Tung Tau Tsuen Road, the shops and both rooftops. The script writes to
+`.local/renderer-comparison/`. Treat the results as diagnostic until the
+captures and material coverage match.
+To compare the prebuilt package on both renderers, use
+`node tools-project/compare-renderers.mjs http://127.0.0.1:5425 streamed`.
+Add `--tier=mid` to use Mid. This also records the number of assets requested
+at startup, how many areas stand at each view, and a shot looking up the facade.
+
 ## Step 4: the street for phones
 
 A phone cannot hold the street while it is built. `npm run ready` opens the

@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as T from 'three'
+import { changes } from '../../engine/gpu-shaders/changes.ts'
+import { definesOf, takeApart } from '../../engine/gpu-shaders/source.ts'
+import { preprocess } from '../../engine/gpu-shaders/tokens.ts'
+import { translate } from '../../engine/gpu-shaders/translate.ts'
+
+const wgsl = (main, head = '') => translate(head, [main], {}, {}, 'fragment').code
+const text = (code, defines = {}) => preprocess(code, defines).map(one => one.text).join(' ')
+
+test('the # lines are settled as a browser does it', () => {
+  assert.equal(text('#ifdef A\na\n#elif defined( B ) && B > 1\nb\n#else\nc\n#endif', { B: '2' }), 'b')
+  assert.equal(text('#define twice(x) (x*2.)\n#define N 3\ntwice(N + 1.) // not #here'), '( 3 + 1. * 2. )')
+  assert.equal(text('#if 0\n#if 1\na\n#endif\n#else\nb\n#endif'), 'b')
+})
+
+test('what WebGPU does not do by itself is written out', () => {
+  assert.match(wgsl('vec3 a = max(vec3(1.), 0.);'), /g_a = max\(vec3<f32>\(1\.\), vec3<f32>\(0\.\)\);/)
+  assert.match(wgsl('vec3 a; a.zx = vec2(1., 2.);'), /g_a\.z = t0\.x; g_a\.x = t0\.y;/)
+  assert.match(wgsl('vec3 a; a.xy *= 2.;'), /let t0 = g_a\.xy \* 2\.;/)
+  assert.match(wgsl('float a = 1. > 0. ? 2. : 3.;'), /select\(3\., 2\., \(1\. > 0\.\)\)/)
+  // Rows are counted the other way.
+  assert.match(wgsl('float a = dFdy(1.);'), /-dpdy/)
+})
+
+test('a function can fill what it is given', () => {
+  const code = wgsl('float a = 1.; add(a, 2.);', 'void add(inout float to, float more) { to += more; }')
+  assert.match(code, /var t0 = g_a;\nf_add\(&t0, 2\.\);\ng_a = t0;/)
+})
+
+test('what cannot be read is an error, not a wrong picture', () => {
+  assert.throws(() => wgsl('float a = nothing(1.);'), /Unknown function nothing/)
+  assert.throws(() => wgsl('float a = b;'), /Unknown name b/)
+})
+
+test('a patched finish of every kind comes apart, and its own code is kept', () => {
+  for (const [kind, name] of [['MeshStandardMaterial', 'physical'], ['MeshLambertMaterial', 'lambert'], ['MeshPhongMaterial', 'phong'],
+    ['MeshBasicMaterial', 'basic']]) {
+    const { vertexShader: vertex, fragmentShader } = T.ShaderLib[name], material = new T[kind]({ map: new T.Texture() })
+    const fragment = 'uniform float dirt;\n' + fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\ndiffuseColor.rgb *= dirt;')
+    const defines = definesOf(material, new T.Mesh(), new T.BufferGeometry())
+    const finish = takeApart(vertex, fragment, { vertex, fragment: fragmentShader }, defines)
+    assert.ok(finish.fragment.globals.some(one => one.name === 'dirt' && one.kind === 'uniform'), kind)
+    assert.match(finish.fragment.code, /g_diffuseColor\.x = /)
+    assert.deepEqual(finish.fragment.pictures, ['map'])
+    assert.ok(!finish.tints && !finish.moves && !finish.bends && finish.fogged, kind)
+  }
+})
+
+test('a thing is sent again only when a value that its finish reads has changed', () => {
+  const material = new T.MeshStandardMaterial({ map: new T.Texture() }), object = new T.Mesh(), dirt = { value: new T.Color(1, 0, 0) }
+  material.onBeforeCompile = shader => { shader.uniforms.dirt = dirt }
+  const finish = { vertex: { globals: [], pictures: [] },
+    fragment: { globals: [{ name: 'dirt', kind: 'uniform', type: 'vec3' }], pictures: ['map'] } }
+  const changed = changes(finish), thing = { object, material }
+  assert.equal(changed(thing, 1), true)
+  assert.equal(changed(thing, 2), false)
+  dirt.value.g = 1
+  assert.equal(changed(thing, 3), true)
+  assert.equal(changed(thing, 4), false)
+  material.map.needsUpdate = true
+  assert.equal(changed(thing, 5), true)
+  // Two things with one material both hear of it.
+  const other = { object: new T.Mesh(), material }
+  changed(other, 6)
+  dirt.value.b = 1
+  assert.deepEqual([changed(thing, 7), changed(other, 7)], [true, true])
+})
+
+test('painted colours of three and four parts, and those of copies, reach the finish', () => {
+  const { vertexShader: vertex, fragmentShader } = T.ShaderLib.physical
+  const fragment = fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;')
+  const painted = parts => new T.BufferGeometry().setAttribute('color', new T.BufferAttribute(new Float32Array(parts), parts))
+  const copies = new T.InstancedMesh(new T.BufferGeometry(), undefined, 1)
+  copies.setColorAt(0, new T.Color())
+  const material = new T.MeshStandardMaterial({ vertexColors: true })
+  for (const [look, object, geometry, type] of [[material, new T.Mesh(), painted(3), 'vec3'], [material, new T.Mesh(), painted(4), 'vec4'],
+    [new T.MeshStandardMaterial(), copies, new T.BufferGeometry(), 'vec3']]) {
+    const finish = takeApart(vertex, fragment, { vertex, fragment: fragmentShader }, definesOf(look, object, geometry))
+    assert.equal(finish.fragment.globals.find(one => one.name === 'vColor').type, type)
+    if (type === 'vec4') assert.equal(finish.vertex.globals.find(one => one.name === 'color').type, 'vec4')
+    assert.match(finish.vertex.code, object === copies ? /g_vColor.*g_instanceColor|g_instanceColor/ : /g_vColor.*g_color/)
+    assert.match(finish.fragment.code, /g_diffuseColor[^\n]*g_vColor|t0[^\n]*g_vColor/)
+  }
+})

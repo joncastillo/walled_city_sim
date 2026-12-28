@@ -786,10 +786,15 @@ async function publicObject(env, part, url) {
   const row = Object.hasOwn(data, id) ? data[id] : null
   const key = row?.object || id, language = clean(url.searchParams.get('language'), 8) || 'en'
   const versions = ['board:' + key, 'task:' + key, 'board:worker/' + key, 'board:' + id, 'task:' + id, 'board:worker/' + id]
-  const { results: contributors } = await env.DB.prepare(`select distinct c.id, ${WHO}
+  const credits = (condition, bindings) => env.DB.prepare(`select distinct c.id, ${WHO}
     from tasks t join contributions x on x.task=t.id join contributors c on c.id=x.contributor
-    where (t.source in (?,?,?,?,?,?) or t.object_key in (?,?)) and x.kind='token' and x.state in ('accepted','rejected') and c.blocked=0
-    order by shown collate nocase, c.id`).bind(...versions, key, id).all()
+    where (${condition}) and x.kind='token' and x.state in ('accepted','rejected') and c.blocked=0
+    order by shown collate nocase, c.id`).bind(...bindings).all()
+  const pendingSource = 't.source in (?,?,?,?,?,?)'
+  const { results: contributors } = await credits(pendingSource + ' or t.object_key in (?,?)', [...versions, key, id]).catch(error => {
+    if (!/no such column:\s*(?:t\.)?object_key/i.test(String(error.message))) throw error
+    return credits(pendingSource, versions)
+  })
   const spoken = row?.languages?.[language] || row?.languages?.en || []
   return json({ title: row?.title || null, description: row?.description || null,
     narrations: spoken.filter(item => !item.trigger), triggered: spoken.filter(item => item.trigger),

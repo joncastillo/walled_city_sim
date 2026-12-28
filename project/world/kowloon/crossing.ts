@@ -1,4 +1,4 @@
-// Inspired by grand-panorama-3 and the resident openings in docs-project/north-block.md.
+// Inspired by grand-panorama-3 and the resident openings in progress/updates/archive/2026-12-24-north-block-brief.md.
 // The particular link from the landing to the brush workshop is an interpretation.
 import { inner, lot as mei, floorY as meiY } from './buildings/mei-building/site'
 import { floorY, lot, southEdge } from './buildings/kwong-wing/site'

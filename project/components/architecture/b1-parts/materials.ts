@@ -139,9 +139,15 @@ function finish(source: T.MeshStandardMaterial, kind: string) {
     m.map = own.map
     m.normalMap = own.normalMap
     m.roughnessMap = own.map
+    // For the chunk export, which cannot run the shader below.
+    m.userData.shadeInRed = true
   }
   m.normalScale.set(s.bump, s.bump)
   const mean = s.scan ? s.mean ?? 1 : .216 // a made tile stores one as mid grey
+  m.userData.libraryWear = {
+    scan: !!s.scan, mean: +mean.toFixed(3), wear: +s.wear.toFixed(3), chipped: !!s.chipped,
+    soil: +(s.wear * .42).toFixed(3), dirt: +(s.wear * .7).toFixed(3),
+  }
   m.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 vWorn;\n' + shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\n  vWorn = (modelMatrix * vec4(transformed, 1.)).xyz;')

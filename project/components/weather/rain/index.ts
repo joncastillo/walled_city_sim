@@ -5,14 +5,13 @@ import { wetPatch } from './wet-patch'
 
 // Drops only refract the light around them. Weather sets this level each frame.
 export const rainLight = liveUniform('rain-light', 1)
-// Drops are a point wide, so by night they need more than the light around them to be seen at all.
-export const leastLight = { value: 0 }
 const clearRain = new T.Color('#d1ebf9')
 
 type Bounds = { west: number, east: number, north: number, south: number }
 
 // A storm pours far more water and its wind swings round every second or two.
 const most = 3.4
+const splashTime = .075
 
 export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false, ground?: (x: number, z: number) => number, overlay=true) {
   const rand = random(5489 + count)
@@ -40,8 +39,8 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     wet?.(dt, amount)
     drops.visible = amount > 0
     if (!drops.visible) return
-    material.color.copy(clearRain).multiplyScalar(Math.max(rainLight.value, leastLight.value))
-    material.opacity = (sheltered ? .29 : .18) + .2 * amount + (sheltered ? 0 : .3 * leastLight.value)
+    material.color.copy(clearRain).multiplyScalar(rainLight.value)
+    material.opacity = (sheltered ? .29 : .18) + .2 * amount
     const gale = T.MathUtils.smoothstep(amount, .38, .62)
     material.opacity += .2 * gale
     const n = Math.min(paths.length, Math.ceil(count * amount * (1 + 3.6 * gale)))
@@ -49,9 +48,9 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     for (let i=0; i<n; i++) {
       const p = paths[i]
       const fall = p.runoff ? Math.sqrt(2 * height / 9.81) : height/(p.speed * (1 + .35*gale))
-      const period = fall + .13 + (p.runoff ? .5 : 0)
+      const period = fall + splashTime + (p.runoff ? .5 : 0)
       const age = (time + p.offset * period) % period
-      if (age >= fall + .13) continue
+      if (age >= fall + splashTime) continue
       // Sample the gust at release so the hit stays fixed during the splash.
       const t = time - age
       const gust = .5 + .5*Math.sin(t*2.7 + 1.9*Math.sin(t*1.13))
@@ -76,10 +75,10 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
         }
       } else {
         for (const side of [-1,1]) {
-          for (const a of [age-fall, Math.max(0,age-fall-.028)]) {
-            const r = a * side * .62
+          for (const a of [age-fall, Math.max(0,age-fall-.009)]) {
+            const r = a * side * .42
             positions.setXYZ(vertex++, x0+dx+r*Math.cos(p.angle),
-              floor + .008 + a*(.65-4.905*a), z0+dz+r*Math.sin(p.angle))
+              floor + .003 + Math.max(0, a*(.35-4.905*a)), z0+dz+r*Math.sin(p.angle))
           }
         }
       }

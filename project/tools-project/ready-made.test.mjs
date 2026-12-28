@@ -14,6 +14,96 @@ const { reachable } = await load('spots'), { pack } = await load('pack'), { forg
 const { leaveShaders, limitShaders } = await server.ssrLoadModule('../engine/old-shaders.ts')
 const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
+const { readyWorld, streetAhead } = await load('index')
+const { spatialGroups } = await load('pieces')
+const { describe, drawsTogether, people } = await server.ssrLoadModule('../engine/entities.ts')
+const { letGo } = await server.ssrLoadModule('../engine/let-go.ts')
+const { structureIndex } = await load('structure')
+
+test('desktop tiers select their own finished street and reject a phone manifest', async t => {
+  const urls = []
+  const oldLocation = globalThis.location
+  globalThis.location = new URL('http://127.0.0.1/?simple=off')
+  t.after(() => { globalThis.location = oldLocation })
+  t.mock.method(globalThis, 'fetch', async address => {
+    urls.push(address)
+    const tier = address === '/ready/mid.json' ? 'mid' : undefined
+    const pieces = tier ? [{ file: 'mid-0123456789abcdef', mb: 1, box: [0, 0, 0, 2, 3, 2], meshes: 1, seen: [] }] : []
+    return Response.json({ tier, notes: {}, spots: [], lamps: 'lamps', kept: 'kept', alive: [], pieces, walls: [] })
+  })
+  assert.ok(await readyWorld('low'))
+  const mid = await readyWorld('mid')
+  assert.equal(mid.areas[0].away(1, 1, 0), 0)
+  assert.ok(mid.areas[0].away(50, 1, 0) < mid.areas[0].near)
+  assert.ok(mid.areas[0].away(80, 1, 0) > mid.areas[0].near)
+  assert.equal(await readyWorld('high'), null)
+  assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
+})
+
+test('phones and desktops show boxes for missing nearby geometry unless explicitly disabled', async t => {
+  const urls = []
+  const pieces = [0, 20].map((x, i) => ({
+    file: 'piece-' + i, box: [x, 0, 0, x + 1, 2, .1], boxes: 1, seen: [], mb: 1, meshes: 1,
+  }))
+  const bounds = writeBoxes(pieces.map(({ box }) => ({
+    low: box.slice(0, 3), high: box.slice(3), colour: [1, 1, 1], light: 0, area: 2,
+  })))
+  const oldLocation = globalThis.location
+  const at = query => { globalThis.location = new URL('http://127.0.0.1/?simple=off' + query) }
+  t.after(() => { globalThis.location = oldLocation })
+  t.mock.method(globalThis, 'fetch', async address => {
+    urls.push(address)
+    if (address.endsWith('.bin')) return new Response(bounds)
+    return Response.json({ tier: address === '/ready/phone.json' ? 'low' : 'mid', notes: {}, spots: [],
+      lamps: 'lamps', kept: 'kept', alive: [], pieces, walls: [], blocks: 'blocks' })
+  })
+  at('')
+  const close = await readyWorld('mid')
+  close.fillGaps({ x: 0, y: 0, z: 0 }, 0, () => false)
+  assert.equal(close.boxes.count, 1)
+  assert.deepEqual(urls, ['/ready/mid.json', '/ready/blocks.bin'])
+  assert.ok((await readyWorld('low')).boxes)
+  at('&boxes=on')
+  const broad = await readyWorld('mid')
+  broad.fillGaps({ x: 0, y: 0, z: 0 }, 0, () => false)
+  assert.equal(broad.boxes.count, 2)
+  at('&boxes=off')
+  assert.equal((await readyWorld('low')).boxes, undefined)
+  assert.equal((await readyWorld('mid')).boxes, undefined)
+  assert.equal(urls.filter(url => url === '/ready/blocks.bin').length, 4)
+})
+
+test('nearby supports come from the original floor and wall chunks', () => {
+  const slab = (low, high) => ({ low, high, area: 1, colour: [0, 0, 0], light: 0 })
+  const boxes = [slab([-1, -.2, -1], [1, 0, 1]), slab([1, 0, -.35], [1.1, 2.3, .35]),
+    slab([-1, -3, -1], [1, -2.8, 1]), slab([-1, 2.3, -1], [1, 2.5, 1]),
+    slab([1, 0, .35], [1.1, 2.3, 1]), slab([1, 0, -1], [1.1, 2.3, -.35]),
+    slab([.4, .8, -.2], [.9, .85, .2]), slab([.4, 3.8, -.2], [.9, 3.85, .2]),
+    slab([1, 0, 1.6], [1.1, 2.3, 2.4])]
+  const lookup = structureIndex(writeBoxes(boxes).buffer, boxes.map(() => ({ boxes: 1 })))
+  for (const z of [-.2, 0, .2]) {
+    const used = lookup({ x: 0, y: .01, z, ceiling: 2.3 })
+    assert.deepEqual([...used].sort(), [0, 1, 3, 4, 5, 6, 8])
+  }
+})
+
+test('desktop streaming gives the street ahead priority over nearby rooms beside or behind the player', () => {
+  const view = { x: 0, z: 0, y: 0, faceX: 0, faceZ: -1 }
+  const street = [-1, 0, -20, 1, 3, -15]
+  const sideRoom = [5, 0, -2, 8, 3, 2]
+  const behind = [-1, 0, 5, 1, 3, 8]
+  assert.ok(streetAhead(street, view) < streetAhead(sideRoom, view))
+  assert.ok(streetAhead(street, view) < streetAhead(behind, view))
+  assert.ok(streetAhead(behind, { ...view, faceZ: 1 }) < streetAhead(street, { ...view, faceZ: 1 }))
+})
+
+test('looking up gives upper facade chunks priority over the ground floor', () => {
+  const level = { x: 0, z: 0, y: 0, faceX: 0, faceZ: -1 }
+  const lookingUp = { ...level, faceY: .89 }
+  const lower = [-3, 0, -8, 3, 3, -7], upper = [-3, 16, -8, 3, 20, -7]
+  assert.ok(streetAhead(lower, level) < streetAhead(upper, level))
+  assert.ok(streetAhead(upper, lookingUp) < streetAhead(lower, lookingUp))
+})
 
 test('a wall is cut into parts that hold every triangle once', () => {
   const wall = new T.Mesh(new T.PlaneGeometry(10, 3, 40, 12), new T.MeshStandardMaterial())
@@ -38,6 +128,20 @@ test('detail too fine to see goes, and the outline, the names and the picture on
   assert.deepEqual(shape.boundingBox.getSize(new T.Vector3()).toArray(), [1, 1, 0])
   const { position, uv } = shape.attributes
   for (let i = 0; i < position.count; i++) assert.ok(Math.abs(position.getX(i) + .5 - uv.getX(i)) < 1e-6)
+})
+
+test('a desktop export retains even small triangles in a distant part', async () => {
+  const keep = await trimmer(true)
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1, 40, 40), new T.MeshStandardMaterial())
+  const [part] = partsOf([...stillsOf(mesh, () => {})][0])
+  assert.equal(keep(part, 50).shape.index.count, part.faces.length * 3)
+})
+
+test('desktop chunks assign all parts to cells without a visibility scan', () => {
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial())
+  const [part] = partsOf([...stillsOf(mesh, () => {})][0])
+  const moved = x => ({ ...part, middle: new T.Vector3(x, 0, 0) })
+  assert.deepEqual(spatialGroups([moved(-.1), moved(.1), moved(5.9), moved(6.1)]), [[0], [1, 2], [3]])
 })
 
 test('a surface without a picture, shading or a proper place for them is trimmed too', async () => {
@@ -141,6 +245,43 @@ test('a piece that leaves does not take the pictures off another that wears the 
   assert.ok(material.map)
   leave(two)
   assert.equal(material.map, null)
+})
+
+test('WebGPU disposes a released finish after its last chunk leaves', async () => {
+  const box = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial())
+  const file = await (await pack(new T.Group().add(box))).file.arrayBuffer()
+  const one = await unpack(file.slice(0)), two = await unpack(file.slice(0)), { material } = two.children[0]
+  let disposed = 0
+  material.addEventListener('dispose', () => { disposed++ })
+  forget(one, true)
+  assert.equal(disposed, 0)
+  forget(two, true)
+  assert.equal(disposed, 1)
+})
+
+test('a streamed person draws with their props and leaves the people list when unloaded', () => {
+  const person = new T.Group(), prop = new T.Mesh(new T.BoxGeometry())
+  const chunk = new T.Group().add(person)
+  new T.Scene().add(chunk)
+  person.add(prop)
+  describe(person, 'person', 'Test person')
+  assert.equal(drawsTogether(prop), true)
+  assert.equal(people.has(person), true)
+  letGo(chunk)
+  assert.equal(people.has(person), false)
+})
+
+test('distant wall boxes split into their real smaller shapes as the player comes closer', () => {
+  const slab = (from, to, z) => ({ low: [from, 0, z], high: [to, 2, z + .05], area: 2, colour: [1, 1, 1], light: 0 })
+  const boxes = [slab(.1, .55, 0), slab(.7, 1.1, 0), slab(.1, .55, .4)]
+  const { mesh, update } = plainBlocks(writeBoxes(boxes).buffer, [{ boxes: boxes.length }])
+  update(0, () => 5, 6, () => false, undefined, 3)
+  assert.equal(mesh.count, 2, 'walls on different planes stay separate')
+  update(350, () => 2, 6, () => false, undefined, 3)
+  assert.equal(mesh.count, 3, 'the nearer placeholder shows the gap between the wall sections')
+  update(850, () => 2, 6, () => true, undefined, 3)
+  update(1900, () => 2, 6, () => true, undefined, 3)
+  assert.equal(mesh.count, 0)
 })
 
 test('where more plain boxes are wanted than fit, the floor comes before small things', () => {

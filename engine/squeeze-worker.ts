@@ -57,11 +57,12 @@ async function squeeze({ file, over }: Order) {
     const side = (long: number) => Math.max(4, Math.round(long * part / 4) * 4)
     let width = side(whole.width), height = side(whole.height)
     for (;;) {
-      const wide = Math.ceil(width / 4) * 4, high = Math.ceil(height / 4) * 4
+      // Plain points need no whole blocks, and a card refuses a size that is not exactly half of the one before.
+      const whole4 = (long: number) => plain ? long : Math.ceil(long / 4) * 4, wide = whole4(width), high = whole4(height)
       const same = wide === whole.width && high === whole.height
       const image = same ? whole : await createImageBitmap(whole, { ...usual, imageOrientation: 'none',
         resizeWidth: wide, resizeHeight: high, resizeQuality: 'high' })
-      levels.push({ data: plain ? points(image) : chip!.blocks(image), width: plain ? wide : width, height: plain ? high : height })
+      levels.push({ data: plain ? points(image) : chip!.blocks(image), width, height })
       if (!same) image.close()
       if (width <= 4 || height <= 4) return { levels, plain }
       width >>= 1

@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { forgetPicture, ownPicture, pictureAt } from '../view-pictures'
+import { forgetPicture, ownPicture, pictureAddress, pictureAt, stagePicture } from '../view-pictures'
 import { far, letters, lists, type Contents, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
+import { keptFile } from '../kept-files'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
 import { unzipped } from './unzip'
@@ -9,7 +10,7 @@ import { readValues, setValues } from './values'
 // Reads a finished part of the world (pack.ts). Nothing is built, painted or merged here: the numbers go to the
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
-export async function unpack(data: ArrayBuffer): Promise<T.Group> {
+export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: Record<string, string>): Promise<T.Group> {
   const file = await unzipped(data), [found, length] = new Uint32Array(file, 0, 2)
   if (found !== letters) throw Error('Not a finished part of the world')
   const contents: Contents = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, length)))
@@ -35,9 +36,15 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
   // All at once: a busy phone may take a frame to answer for each, and a part has up to dozens (2026-12-26).
   const names: string[] = [], coming: Promise<T.Texture>[] = []
   for (const { picture, values } of contents.textures) {
-    const from = contents.pictures[picture], name = ('file' in from ? from.file : from.hash) + JSON.stringify(values)
+    const from = contents.pictures[picture], name = pictureLimit + ':' + ('file' in from ? from.file : from.hash) + JSON.stringify(values)
     let one = shared.get(name)
-    if (!one) shared.set(name, one = { users: 0, texture: textureOf(from, values) })
+    if (!one) {
+      const texture = textureOf(from, values).catch(error => {
+        shared.delete(name)
+        throw error
+      })
+      shared.set(name, one = { users: 0, texture })
+    }
     one.users++
     names.push(name)
     coming.push(one.texture)
@@ -45,14 +52,18 @@ export async function unpack(data: ArrayBuffer): Promise<T.Group> {
   const textures = await Promise.all(coming)
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
-    const over = !!flipY && 'bytes' in from
+    const over = !!flipY && ('bytes' in from || 'ready' in from)
     const texture = 'file' in from ? pictureAt(from.key, from.file) : new T.Texture()
     setValues(texture, values, { texture: () => { throw Error('A picture cannot hold a picture') }, live })
     texture.flipY = !!flipY && !over
     // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.
     if ('numbers' in from) Object.assign(texture, { isDataTexture: true, unpackAlignment: 1 })
     if ('numbers' in from) texture.source = new T.Source({ data: list(from.numbers), width: from.width, height: from.height })
-    else if ('bytes' in from) await paint(texture, new Uint8Array(file, base + from.start, from.bytes), from.type, from.size, over)
+    else if ('bytes' in from) await paint(texture, new Uint8Array(file, base + from.start, from.bytes), from.type, from.size, over, pictureLimit)
+    else if ('ready' in from) {
+      if (!/^(?:mid|high)-[0-9a-f]{16}\.png$/.test(from.ready)) throw Error('Invalid prebuilt picture name')
+      await paintReady(texture, from.ready, previews?.[from.ready], from.size, over, pictureLimit)
+    }
     texture.needsUpdate = true
     return texture
   }
@@ -164,34 +175,56 @@ const apart = new URLSearchParams(globalThis.location?.search).get('finishes') =
 let made = 0
 
 // For a part that was taken out of the scene. It is read from its file again when it returns.
-export function forget(root: T.Object3D) {
+export function forget(root: T.Object3D, disposeMaterials = false) {
   for (const look of held.get(root)?.looks ?? []) {
     const one = alike.get(look)!
     if (--one.users) continue
     alike.delete(look)
     worn.delete(one.material)
+    if (disposeMaterials) one.material.dispose()
   }
   for (const name of held.get(root)?.names ?? []) {
     const one = shared.get(name)!
     if (--one.users) continue
     shared.delete(name)
-    one.texture.then(texture => { texture.dispose(); forgetPicture(texture) })
+    void one.texture.then(texture => {
+      texture.dispose()
+      if (!forgetPicture(texture) && !pictureAddress(texture) && typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap)
+        texture.image.close()
+    })
   }
   held.delete(root)
 }
 
 // Also by itself, for the same reason as wearShader: held inside 'unpack', every painting kept the whole file of its part, and
 // an iPhone went from 1,280 to 2,080 MB on one walk (2026-12-26).
-async function paint(texture: T.Texture, bytes: Uint8Array<ArrayBuffer>, type: string, size: [number, number], over: boolean) {
+async function paint(texture: T.Texture, bytes: Uint8Array<ArrayBuffer>, type: string, size: [number, number], over: boolean, limit: number) {
   const blob = new Blob([bytes], { type })
-  texture.source = await decoded(blob, size, over)
-  if (Math.max(...size) > far) keepOwn(texture, blob, size, over)
+  texture.source = await decoded(blob, size, over, limit)
+  if (Math.max(...size) > limit) keepOwn(texture, blob, size, over, limit)
 }
-function keepOwn(texture: T.Texture, blob: Blob, size: [number, number], over: boolean) {
-  ownPicture(texture, blob, over, () => decoded(blob, size, over))
+async function paintReady(texture: T.Texture, file: string, preview: string | undefined, size: [number, number],
+  over: boolean, limit: number) {
+  const blob = async (name: string) => new Blob([await keptFile('/ready/' + name)], { type: 'image/png' })
+  if (preview && /^(?:mid|high)-[0-9a-f]{16}\.png$/.test(preview)) {
+    // Use the small file's native dimensions. It already had the right aspect ratio when it was made.
+    const small = await blob(preview).then(file => decodedBitmap(file, size, over, Infinity)).catch(() => null)
+    if (small) {
+      texture.source = new T.Source(small)
+      stagePicture(texture, async () => decodedBitmap(await blob(file), size, over, limit))
+      return
+    }
+  }
+  await paint(texture, new Uint8Array(await keptFile('/ready/' + file)), 'image/png', size, over, limit)
 }
-async function decoded(blob: Blob, [wide, high]: [number, number], over: boolean) {
-  const part = Math.min(1, far / Math.max(wide, high)), side = (long: number) => Math.max(1, Math.round(long * part))
-  return new T.Source(await createImageBitmap(blob, { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none',
-    colorSpaceConversion: 'none', ...part < 1 && { resizeWidth: side(wide), resizeHeight: side(high), resizeQuality: 'high' } }))
+function keepOwn(texture: T.Texture, blob: Blob, size: [number, number], over: boolean, limit: number) {
+  ownPicture(texture, blob, over, () => decoded(blob, size, over, limit))
+}
+async function decoded(blob: Blob, [wide, high]: [number, number], over: boolean, limit: number) {
+  return new T.Source(await decodedBitmap(blob, [wide, high], over, limit))
+}
+function decodedBitmap(blob: Blob, [wide, high]: [number, number], over: boolean, limit: number) {
+  const part = Math.min(1, limit / Math.max(wide, high)), side = (long: number) => Math.max(1, Math.round(long * part))
+  return createImageBitmap(blob, { imageOrientation: over ? 'flipY' : 'none', premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none', ...part < 1 && { resizeWidth: side(wide), resizeHeight: side(high), resizeQuality: 'high' } })
 }

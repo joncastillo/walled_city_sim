@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { alive } from '../../../../../engine/ready-made/alive'
+import { tag } from '../../../../../engine/tag'
+import { airliner } from './airliner'
 
 // The airliner on its way down to Kai Tak, full size and just over the roofs of the City: its wheels pass about ten
 // metres above the roof decks. The tallest aerials on Kwong Wing reach 36.6 m and those along the road about 43 m.
@@ -28,6 +31,9 @@ export function bringNear(place: T.Vector3, eye: T.Vector3) {
 
 export function flyOver(plane: T.Group) {
   const run = new T.Group(), eye = new T.Vector3()
+  run.name = 'kai-tak-flyover'
+  // Before the first draw, keep the plane near its flight path so the initial view cannot see it on the ground.
+  plane.position.set(flight.x, flight.y, flight.z)
   // Drawn before the plane, and sees nothing itself: it puts the plane in its place for each view.
   const guide = new T.Mesh(new T.BoxGeometry(.01, .01, .01), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))
   guide.frustumCulled = false
@@ -45,3 +51,8 @@ export function flyOver(plane: T.Group) {
   run.userData.movedInDraw = true
   return run
 }
+
+// The street export records the builder so the game can position the plane during each flyover.
+export const addFlyover = alive('kai-tak-flyover', (root: T.Object3D) => {
+  root.add(tag(flyOver(airliner()), 'road-estate'))
+}, { always: true })

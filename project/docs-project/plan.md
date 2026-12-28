@@ -17,13 +17,13 @@ location. A good camera match cannot verify hidden surfaces. Use the
 
 **The experimental north block is paused (owner, 2026-12-24). All main work happens on the original scene**, the one
 that opens with no `preview` in the address. Do not add to `?preview=block`: it will be removed. Work that was done
-there is moved into the original scene instead, as the [road](tung-tau-tsuen-road.md#original-scene-2026-12-24) was.
+there is moved into the original scene instead, as the [road](research/tung-tau-tsuen-road.md#original-scene-2026-12-24) was.
 
 One stretch of the road is a [Fable-only zone](fable-zone.md): no other model works there.
 
 Refine the original 26 m of Kwong Ming Street between the two junctions.
 Start in the playable lane with `?area=lane`. Keep the north passage open to Tung Tau Tsuen Road.
-Use the [original lane brief](original-lane-run.md) for the boundary,
+Use the [original lane brief](../world/kowloon/ground/kwong-ming/original-lane-run.md) for the boundary,
 photo targets and review rules.
 
 1. Walk the existing lane and enter the affected shop or room. Compare
@@ -41,7 +41,12 @@ photo targets and review rules.
 Use the [scene workflow](scene-workflow.md) for the next pass and the
 scene report for object status.
 
-Before remodelling furniture or fittings in Wing On, check the [reuse inventory](unplaced-objects.md).
+Before remodelling furniture or fittings in Wing On, check the [reuse inventory](../world/kowloon/buildings/mei-building/reuse-inventory.md).
+
+## Backlog
+
+Flag conflicting visitor reports before passing either to a worker. Keep both requests, their evidence, and the decision in
+the scene database. A future review page could compare both choices and collect votes. Voting rules and timing are still open.
 
 ## Visual references
 

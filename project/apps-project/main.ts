@@ -41,10 +41,16 @@ import { loadMode, loadSetting } from '../../engine/load-mode'
 import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle, paintedMapsInfo } from '../../engine/lazy-maps'
 
 const canvas = document.querySelector('canvas')!
+const params = new URLSearchParams(location.search)
+const wantsGpu = params.get('engine') === 'webgpu'
+const comparison = params.has('render-compare')
+const matchedDraw = params.get('render-compare') === 'direct'
+let native: Awaited<ReturnType<typeof import('./native-renderer').nativeRenderer>> | undefined
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
 const fallback = new URLSearchParams(location.search).get('safe') === '1'
 const recovering = new URLSearchParams(location.search).has('graphics-retry')
-const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering && !startsLow() })
+const antialias = !recovering && !startsLow()
+const renderer = new T.WebGLRenderer({ canvas: wantsGpu ? document.createElement('canvas') : canvas, antialias })
 // Reading back each shader's log stalls the first frame, so only development checks it.
 // ?stats skips it as well, so measured loads match the live site.
 renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('stats')
@@ -53,9 +59,9 @@ const safe = lightGraphics
 // Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
 // ?free=later leaves finished lists to the browser, to compare.
 // ?shaders=keep never gives one back, to compare.
-if (safe && new URLSearchParams(location.search).get('shaders') !== 'keep') limitShaders(renderer, 300)
+if (safe && !wantsGpu && new URLSearchParams(location.search).get('shaders') !== 'keep') limitShaders(renderer, 300)
 freeAtOnce(safe && new URLSearchParams(location.search).get('free') !== 'later')
-if (safe && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
+if (safe && !wantsGpu && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 // On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.
 Object.assign(globalThis, { __lampBuffer: tier !== 'low' && !mobile && new URLSearchParams(location.search).get('lamps') !== 'each' })
@@ -90,7 +96,6 @@ const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
-const params = new URLSearchParams(location.search)
 const resolution = document.querySelector<HTMLSelectElement>('#resolution')!
 const adjustable = phone && !params.has('studyCapture') && !params.has('sweep')
 let adaptive = phone && !params.has('studyCapture') ? phoneScale(fallback) : null
@@ -106,7 +111,11 @@ if (adjustable && !fallback) {
     adaptive = phoneScale(false, true)
   }
 }
-const setRatio = fitViewport(renderer, camera, mobile, undefined,
+const setRatio = fitViewport({
+  domElement: canvas,
+  setDrawingBufferSize: (width, height, pixelRatio) =>
+    (native?.gpu ?? renderer).setDrawingBufferSize(width, height, pixelRatio),
+}, camera, mobile, undefined,
   adaptive ? Math.min(devicePixelRatio, adaptive.ratio) : ratio, adaptive?.maxPixels ?? (phone ? 560000 : params.has('preview') ? undefined : 2560000))
 if (adjustable) {
   resolution.hidden = false
@@ -123,7 +132,7 @@ if (adjustable) {
 // "Full resolution" in the menu turns that off. Captures and previews always get the full picture.
 const scalable = !phone && !params.has('studyCapture') && !params.has('sweep') && !params.has('preview')
 const fullRatio = ratio ?? Math.min(devicePixelRatio, mobile ? 1 : 1.75), fullPixels = 2560000
-let viewScaling = scalable ? viewScale() : null
+let viewScaling = scalable && !comparison ? viewScale() : null
 if (scalable) {
   let choice = params.get('resolution')
   if (!choice) {
@@ -180,10 +189,29 @@ export async function start() {
   progress(5, 'Loading street assets...')
   mark('code')
   const query = new URLSearchParams(location.search)
-  // For the test that times a walk (tools-project/speed-walk.mjs).
-  if (query.has('stats')) Object.assign(window, { kowloonView: { renderer, scene, camera } })
-  // The original lane is the default. The traced north block opens with ?preview=block.
   const mode = query.get('preview')
+  const desktopReady = tier !== 'low' && !mobile && query.get('ready') === 'on'
+  if (wantsGpu) {
+    // The street made ahead (textures=low), or all of it at High on a desktop.
+    if (mode || query.has('studyCapture') || !safe && !desktopReady && (tier !== 'high' || mobile || loadMode !== 'full')) {
+      ready()
+      throw Error('WebGPU uses Low, prebuilt Mid or High on a desktop, or High with full loading.')
+    }
+    try {
+      native = await (await import('./native-renderer')).nativeRenderer(canvas, antialias)
+      native.gpu.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight, fullRatio)
+      native.gpu.shadowMap.enabled = true
+    } catch (error) {
+      ready()
+      throw error
+    }
+  }
+  const activeRenderer = native?.gpu ?? renderer
+  if (native) scene.userData.nativeWebGPU = true
+  if (query.has('stats')) Object.assign(window, {
+    kowloonView: { renderer: activeRenderer, scene, camera },
+    kowloonBackend: native ? 'WebGPU' : 'WebGL', kowloonUntranslated: native?.untranslated,
+  })
   // Room finishes painted in code start small and are finished near the player. Captures get them in full.
   // A desktop at High with full loading finishes them all on the loading screen, so no frame of play pays for one.
   // ?paint=later is the old way.
@@ -199,7 +227,7 @@ export async function start() {
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   const played = !mode && !query.has('studyCapture'), cardNow = played && query.get('card') !== 'later'
-  const sendFirst = cinematic && cardNow && loadMode === 'full', tryShaders = !cinematic && tier === 'mid' && !safe && !mobile && cardNow
+  const sendFirst = !native && !matchedDraw && cinematic && cardNow && loadMode === 'full', tryShaders = !cinematic && tier === 'mid' && !safe && !mobile && cardNow
   // The loading screen lists only the steps that this device goes through.
   if (played) showSteps(document.querySelector<HTMLElement>('#startup')!, [
     { id: 'parts', name: 'Rooms and furniture' },
@@ -216,7 +244,7 @@ export async function start() {
   if (played) stepFiles(T.DefaultLoadingManager, 'parts', textureTiers())
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
-  viewDrawnToScreen(!cinematic)
+  viewDrawnToScreen(!cinematic && !native && !matchedDraw)
   // The lens brightens the night on High (engine/lens.ts). A phone has no lens, and its screen is small, so there the
   // renderer lifts the dark parts. This curve lifts the dark most and lamps hardly.
   if (safe && query.get('bright') !== 'off') {
@@ -225,11 +253,17 @@ export async function start() {
     // Few lamps reach indoors there, so what they miss would be black.
     scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
   }
-  const { draw, warm, target } = cinematic
+  const direct = matchedDraw ? (await import('./native-renderer')).directDraw(activeRenderer, camera) : null
+  const makeLens = native && !matchedDraw ? await import('../../engine/webgpu-lens') : undefined
+  // The street made ahead has no lens on WebGL either, and gets the same curve here.
+  if (native && safe) Object.assign(native.gpu, { toneMapping: renderer.toneMapping, toneMappingExposure: renderer.toneMappingExposure })
+  const gpuLens = native && (safe ? makeLens?.webgpuPlain(native.gpu, camera) : makeLens?.webgpuLens(native.gpu, camera))
+  const { draw: webglDraw, warm, target } = cinematic && !direct && !native
     ? (await import('../../engine/lens')).lens(renderer, camera)
-    : { draw: (world: T.Scene) => renderer.render(world, camera),
+    : { draw: direct ?? ((world: T.Scene) => renderer.render(world, camera)),
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void, wanted?: (object: T.Object3D) => boolean) =>
           shadersReady(renderer, world, camera, null, told, wanted), target: null }
+  const draw = gpuLens?.draw ?? webglDraw
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
   // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs-project/architecture.md).
@@ -237,7 +271,10 @@ export async function start() {
   const hide = query.get('occlusion')
   // ?late=on does not wait for the answers. It doubled the speed on a Mac, but an iPhone 14 Pro Max was no quicker.
   const late = query.get('late') === 'on'
-  if (hide === 'on' || ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../../engine/occlusion-cull')).enableOcclusion(renderer, late))
+  if (!native && !matchedDraw && (hide === 'on' ||
+      ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off'))) {
+    useOcclusion((await import('../../engine/occlusion-cull')).enableOcclusion(renderer, late))
+  }
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
@@ -260,22 +297,30 @@ export async function start() {
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
+  native?.prepareWaterFilms(scene)
+  if (making && tier !== 'low') {
+    if (tier === 'mid') fitTextures(scene, 1024, false, paintLimit)
+    ready()
+    return
+  }
+  // The plain boxes stay until what replaces them can be drawn.
+  if (native) scene.userData.waits = native.arrivals.waits
   progress(80, 'Preparing street graphics...')
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
   const relight = mobile || !mode || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
-  const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
+  const cleanTextures = tier === 'low' && !native ? releaseBitmaps(scene, renderer) : null
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
-  const arrive = farRoad && arrivals(renderer, scene, camera, farRoad, target, sendFirst)
+  const arrive = !native && farRoad ? arrivals(renderer, scene, camera, farRoad, target, sendFirst) : undefined
   const laterAreas = scene.getObjectByName('later-areas')
-  const arriveAreas = laterAreas && arrivals(renderer, scene, camera, laterAreas, target, sendFirst)
+  const arriveAreas = !native && laterAreas ? arrivals(renderer, scene, camera, laterAreas, target, sendFirst) : undefined
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
   // ?ahead=off sends a picture only when it first comes into view, to compare.
   // A weaker computer gets what is closest, and less of it a frame.
   const near = tier === 'high' ? undefined : { range: 14, pixelsAFrame: 3e5 }
-  const ahead = !safe && !mode && cardNow && loadMode === 'full' && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera, near) : null
+  const ahead = !native && !matchedDraw && !safe && !mode && cardNow && loadMode === 'full' && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera, near) : null
   let untried: ReturnType<typeof firstDraws> | null = null
   // Shaders are tried out in the picture that the scene is drawn into, as each is built for that one.
   const tryOut = (work: () => void) => withoutFetching(() => {
@@ -292,9 +337,9 @@ export async function start() {
     measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
-    relight?.(camera)
     // Capture scripts may hold the camera for a study view. Dev server only.
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
+    relight?.(camera)
     stream()
     pictures?.(ms)
     arrive?.()
@@ -320,7 +365,7 @@ export async function start() {
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
   mark('resize')
   // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
-  const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
+  const meshLimit = safe && !native && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
   await prepare(84, 'Packing shapes...')
   if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
   // The far road is built now and not during play: before the shaders are handed over, as its painting reads pixels back
@@ -335,7 +380,8 @@ export async function start() {
   }
   // Still things that look alike then go to the card together, on every device that builds the city itself. A phone or
   // tablet loads finished pieces, which are merged already. ?shapes=own sends each by itself, to compare.
-  if (!mode && !safe && loadMode === 'full' && !query.has('studyCapture') && query.get('shapes') !== 'own' && drawsSlices(renderer)) {
+  if (!native && !matchedDraw && !mode && !safe && loadMode === 'full' && !query.has('studyCapture') &&
+      query.get('shapes') !== 'own' && drawsSlices(renderer)) {
     const from = performance.now()
     if (query.get('looks') === 'shared') Object.assign(window, { kowloonLooks: shareFinishes(scene) })
     const found = shareShapes(scene)
@@ -347,7 +393,7 @@ export async function start() {
   if (scene.userData.readyMade && hide !== 'on') useOcclusion(null)
   if (!mode) batchVisibility(scene, camera)
   // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
-  const streaming = !mode && loadMode !== 'full' && !query.has('studyCapture')
+  const streaming = !mode && !scene.userData.readyMade && loadMode !== 'full' && !query.has('studyCapture')
     ? (await import('../../engine/load-zones')).streamZones(scene, { mode: loadMode, canvas, keepTextures: tier === 'high', ...(await import('../world/kowloon/load-zones')).loadZones() })
     : null
   const walker = scene.userData.walker as T.Object3D | undefined, standing = new T.Vector3()
@@ -364,7 +410,12 @@ export async function start() {
   const shadersFrom = performance.now()
   // A computer builds every shader on the loading screen, so no frame of play waits for one.
   // A phone builds only those of the first view, further down, to avoid a spike at the start.
-  if (!safe && !mobile) {
+  if (native) {
+    stepBegin('shaders', 'preparing WebGPU shaders')
+    await stepsDrawn()
+    native.gpu.setRenderTarget(gpuLens?.target ?? null)
+    try { await native.compile(scene, camera) } finally { native.gpu.setRenderTarget(null) }
+  } else if (!safe && !mobile) {
     stepBegin('shaders', 'preparing how each surface is drawn')
     await stepsDrawn()
     // Everything is built and nothing is on the card yet. ?copies=keep leaves the copies, to compare.
@@ -414,7 +465,7 @@ export async function start() {
     })
     if (query.has('stats')) Object.assign(window, { kowloonUntried: untried })
   }
-  if (safe && !mode && !query.has('studyCapture')) {
+  if (safe && !native && !mode && !query.has('studyCapture')) {
     stepBegin('card', 'getting what you can see ready to draw')
     // The shaders of what she sees and of what is near are handed over together, as the card builds them side by side. One
     // view after another built them one at a time, and those around the corner only when she got there. The rest is built
@@ -450,6 +501,8 @@ export async function start() {
       await warmShaders(renderer, scene, alley)
     }
   }
+  if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')
+    hideCovered(scene, camera, laterAreas, native.arrivals.sent, true)
   if (pictures) {
     // Draw the first view behind the loading screen, so that it asks for its pictures, and wait for them.
     progress(98, 'Loading the pictures in view...')
@@ -460,7 +513,7 @@ export async function start() {
     if (query.has('stats')) Object.assign(window, { kowloonPictures: pictureInfo })
   }
   // What does not move is not worked out again each frame. ?rest=off works everything out, to compare.
-  if (!mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene)
+  if (!matchedDraw && !mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene, !native)
   progress(99, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.
@@ -491,6 +544,12 @@ export async function start() {
     })
     return
   }
+  if (query.has('stats') && (native || matchedDraw)) {
+    const { materialCoverage } = await import('./native-renderer')
+    Object.assign(window, { kowloonMaterialCoverage: () => ({
+      ...materialCoverage(scene), omittedDrawMaterials: native?.omitted.size ?? 0,
+    }) })
+  }
   // One failed frame must not end the game: Three.js stops drawing for good when an error leaves its loop. The error
   // is noted for the debug report and the next frame is tried. Two seconds of nothing but failures do end it.
   let failedFrames = 0
@@ -504,18 +563,19 @@ export async function start() {
     loadStep('a frame failed: ' + message)
   }
   await new Promise<void>((resolve, reject) => {
-    renderer.setAnimationLoop((ms) => {
+    void activeRenderer.setAnimationLoop((ms) => {
       try {
         frame(ms)
         mark('first frame')
-        measure = stats(renderer, scene)
+        if (!native && !comparison) measure = stats(renderer, scene)
         // From here on a frame is drawn only when the frame limit says one is due.
-        renderer.setAnimationLoop(now => {
+        void activeRenderer.setAnimationLoop(now => {
           if (!pace.due(now)) return
           const from = performance.now()
           try {
             frame(now)
             failedFrames = 0
+            if (comparison && query.has('stats')) canvas.dispatchEvent(new Event('comparison-frame'))
           } catch (error) {
             frameFailed(error)
           }
@@ -524,6 +584,7 @@ export async function start() {
         })
         bar.value = 100
         ready()
+        if (native && query.get('wait') !== 'off') native.arrivals.play()
         loadStep('first frame')
         setInterval(() => { if (!document.hidden) playStep(playState()) }, 5000)
         if (mobile) {
@@ -532,7 +593,7 @@ export async function start() {
         }
         resolve()
       } catch (error) {
-        queueMicrotask(() => renderer.setAnimationLoop(null))
+        queueMicrotask(() => { void activeRenderer.setAnimationLoop(null) })
         reject(error)
       }
     })

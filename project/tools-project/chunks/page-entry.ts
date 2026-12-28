@@ -1,0 +1,34 @@
+import * as T from 'three'
+import { exportWorld } from './page.ts'
+
+// Runs inside the game page that host.mjs keeps open. export.mjs sends this file there and calls 'run'.
+type Request = { cell: number, around?: { x: number, z: number, radius: number }, start: string, saveTo: string }
+type Any = Record<string, any>
+
+// How high the ground is under a spot, found by looking down from head height. Zero when nothing is hit.
+function groundAt(root: T.Object3D, x: number, z: number) {
+  try {
+    const down = new T.Raycaster(new T.Vector3(x, 1.7, z), new T.Vector3(0, -1, 0), 0, 6)
+    const hit = down.intersectObject(root, true).find(one => (one.object as Any).isMesh)
+    return hit ? hit.point.y : 0
+  } catch {
+    return 0
+  }
+}
+
+export async function run({ cell, around, start, saveTo }: Request) {
+  const page = window as Any, root: T.Object3D = page.sceneEntities('scene').next().value.node
+  const notes: string[] = []
+  page.__chunkNotes = notes
+  const save = async (name: string, bytes: Uint8Array) => {
+    const answer = await fetch(saveTo + '?name=' + encodeURIComponent(name), { method: 'POST', body: new Blob([bytes as BlobPart]) })
+    if (!answer.ok) throw Error('Could not save ' + name)
+  }
+  // The game's own list of places to start from. Its address is kept in a variable so the bundler leaves it alone.
+  const address = '/world/kowloon/starts.ts', { starts } = await import(/* @vite-ignore */ address)
+  const spot = starts[start]
+  if (!spot) throw Error('No start called ' + start)
+  const centre = around ?? undefined
+  const world = await exportWorld(root, { cell, save, around: centre, note: line => notes.push(line) })
+  return { ...world, start: { at: [spot.x, groundAt(root, spot.x, spot.z), spot.z], yaw: spot.yaw ?? 0 } }
+}

@@ -1,0 +1,95 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "KowloonWalker.generated.h"
+
+class UCameraComponent;
+class USpringArmComponent;
+class UStaticMeshComponent;
+class UInputAction;
+class UInputMappingContext;
+class UAnimSequence;
+class USkeletalMeshComponent;
+struct FInputActionValue;
+
+// The player. Walks with WASD or the left stick, looks with the mouse or the right stick, runs with Shift and
+// changes between first and third person with V. The keys are set up in code, so the project needs no input files.
+UCLASS()
+class AKowloonWalker : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	AKowloonWalker();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Seconds) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+
+	// Puts her feet at the start and lets her walk. Until then she hangs still, as there is no ground yet.
+	void Arrive(const FVector& Feet, float Yaw, float Pitch = 0.f);
+
+	// Walks and turns toward a point on the ground for one frame. Returns true once she is there.
+	bool StepToward(const FVector2D& Point, float Seconds);
+
+	// Centimetres a second.
+	UPROPERTY(EditAnywhere, Category = "Walker")
+	float WalkSpeed = 150.f;
+
+	UPROPERTY(EditAnywhere, Category = "Walker")
+	float RunSpeed = 380.f;
+
+	// How far behind her the camera sits in third person.
+	UPROPERTY(EditAnywhere, Category = "Walker")
+	float BehindHer = 190.f;
+
+private:
+	void Move(const FInputActionValue& Value);
+	void Look(const FInputActionValue& Value);
+	void Run(const FInputActionValue& Value);
+	void ChangeView();
+
+	UPROPERTY()
+	TObjectPtr<USpringArmComponent> Boom;
+
+	UPROPERTY()
+	TObjectPtr<UCameraComponent> Eye;
+
+	// Mei's body comes in parts that share one skeleton (Tools/import_mei.py). The first leads and the rest follow it.
+	UPROPERTY()
+	TArray<TObjectPtr<USkeletalMeshComponent>> Parts;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> IdleClip;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> WalkClip;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> RunClip;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> Playing;
+
+	UPROPERTY()
+	TObjectPtr<UInputMappingContext> Keys;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> MoveAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> LookAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> RunAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> JumpAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> ViewAction;
+
+	void ShowBody();
+
+	bool bThirdPerson = true;
+};

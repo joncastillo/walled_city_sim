@@ -7,7 +7,7 @@ import { samePictures } from './pictures'
 import type { Stand } from './spots'
 import { divide } from './divide'
 import { bytesOf, partsOf, type Part } from './parts'
-import { lookAround } from './sight'
+import { lookAround, type Sight } from './sight'
 import type { Still } from './still'
 import { roughOf, writeBoxes } from './rough'
 import { nearest, trimmer, type Trimmed } from './trim'
@@ -15,8 +15,10 @@ import { nearest, trimmer, type Trimmed } from './trim'
 // Cuts still shapes into pieces of the world by where they are seen from, and merges each piece as far as it goes.
 export type Piece = { root: T.Group, box: T.Box3, seen: number[], boxes: Int16Array }
 
-export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: string) => void) {
-  const pictures = await samePictures(new Set(stills.map(still => still.material))), share = finishSharer()
+export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: string) => void, compact = true) {
+  // Desktop maps are hashed as their chunks are written, so the whole set need not be read back first.
+  const pictures = compact ? await samePictures(new Set(stills.map(still => still.material))) : undefined
+  const share = finishSharer()
   const odd = new Map<string, number>()
   const parts = stills.filter(({ material, shape }) => {
     if (!shape.index!.count) return false
@@ -25,33 +27,59 @@ export async function piecesOf(stills: Still[], spots: Stand[], said?: (text: st
     return false
   }).flatMap(partsOf)
   said?.(parts.length + ' parts')
-  const sight = await lookAround(parts, spots, said), groups = divide(sight, spots.length)
-  // Where not everything fits, the pieces that fill the most of the picture for their size come first.
-  const sum = (group: number[], of: (i: number) => number) => group.reduce((all, i) => all + of(i), 0)
-  const worth = new Map(groups.map(group => [group, sum(group, i => sight.share[i]) / sum(group, i => bytesOf(parts[i]))]))
-  groups.sort((a, b) => worth.get(b)! - worth.get(a)!)
+  const sight = compact ? await lookAround(parts, spots, said) : undefined
+  const unseen = sight ? parts.filter((_, i) => !sight.seen[i].length) : []
+  const groups = sight ? visibleGroups(sight, spots.length) : spatialGroups(parts)
   said?.(groups.length + ' pieces')
   const weigh = (list: Part[]) => Math.round(list.reduce((sum, part) => sum + bytesOf(part), 0) / 2 ** 20)
-  const away = nearest(sight, spots), trim = await trimmer(), triangles = { before: 0, after: 0 }
-  const found = { spots: spots.length, parts: parts.length, unseen: sight.seen.filter(list => !list.length).length,
-    triangles, mb: weigh(parts), unseenMb: weigh(parts.filter((_, i) => !sight.seen[i].length)) }
+  const away = sight && nearest(sight, spots), trim = await trimmer(compact ? undefined : true), triangles = { before: 0, after: 0 }
+  const found = { grouping: sight ? 'visibility' : 'spatial', spots: spots.length, parts: parts.length, triangles, mb: weigh(parts),
+    ...(sight && { unseen: unseen.length, unseenMb: weigh(unseen) }) }
   function* pieces(): Generator<Piece> {
     for (const group of groups) {
       const all = new Set<number>()
-      for (const i of group) for (const [w, bits] of sight.seen[i].entries())
+      if (sight) for (const i of group) for (const [w, bits] of sight.seen[i].entries())
         for (let s = 0; s < 32; s++) if (bits >>> s & 1) all.add(w * 32 + s)
-      const list = group.map(i => parts[i]), shapes = group.map(i => trim(parts[i], away[i]))
+      const list = group.map(i => parts[i]), shapes = group.map(i => trim(parts[i], away?.[i] ?? 0))
       for (const [i, { ends }] of shapes.entries()) {
         triangles.before += list[i].faces.length
         triangles.after += ends.at(-1) ?? 0
       }
-      yield { ...merged(list, shapes, share), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
+      yield { ...merged(list, shapes, share, compact), boxes: writeBoxes(roughOf(list)), seen: [...all].sort((a, b) => a - b) }
+      if (!compact) for (const i of group) delete parts[i]
     }
   }
   return { pieces, pictures, odd, found }
 }
 
-function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material) => Shared) {
+function visibleGroups(sight: Sight, spots: number) {
+  const groups = divide(sight, spots)
+  // Where not everything fits, prefer the pieces that fill the most of the picture for their size.
+  const sum = (group: number[], of: (i: number) => number) => group.reduce((all, i) => all + of(i), 0)
+  const worth = new Map(groups.map(group => [group, sum(group, i => sight.share[i]) / sum(group, i => bytesOf(sight.parts[i]))]))
+  return groups.sort((a, b) => worth.get(b)! - worth.get(a)!)
+}
+
+// Desktop pieces keep every part. Split a busy cell again so that one file does not hold an entire block.
+export function spatialGroups(parts: Part[]) {
+  const cell = 6, most = 4 * 2 ** 20
+  const groups: number[][] = [], cells = new Map<string, { group: number[], bytes: number }>()
+  for (const [index, part] of parts.entries()) {
+    const key = part.middle.toArray().map(value => Math.floor(value / cell)).join()
+    const bytes = bytesOf(part)
+    let slot = cells.get(key)
+    if (!slot || slot.bytes + bytes > most) {
+      slot = { group: [], bytes: 0 }
+      cells.set(key, slot)
+      groups.push(slot.group)
+    }
+    slot.group.push(index)
+    slot.bytes += bytes
+  }
+  return groups
+}
+
+function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material) => Shared, compact: boolean) {
   type Bucket = Shared & { shapes: T.BufferGeometry[], colours: (T.Color | undefined)[], parts: Part[], ends: number[][] }
   const buckets = new Map<string, Bucket>(), root = new T.Group(), box = new T.Box3()
   for (const [i, part] of parts.entries()) {
@@ -83,10 +111,10 @@ function merged(parts: Part[], trimmed: Trimmed[], share: (material: T.Material)
     mesh.geometry.computeBoundingBox()
     box.union(mesh.geometry.boundingBox!)
     root.add(mesh)
-    packBatchPositions(mesh)
+    if (compact) packBatchPositions(mesh)
     mesh.matrixAutoUpdate = false
   }
-  releaseGeometry(root, true, true)
+  if (compact) releaseGeometry(root, true, true)
   return { root, box }
 }
 

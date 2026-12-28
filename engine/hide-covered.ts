@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { coverPicture } from './cover-picture.ts'
 import { treeChanges } from './still-scene.ts'
+import { drawsTogether } from './entities.ts'
 
 // Leaves out of the player's view what stands behind solid surfaces, for a street that arrives in pieces while she walks.
 // The picture does not change. The check in occlusion-cull.ts lists its walls once, when play starts, so it knows none of
@@ -20,7 +21,7 @@ const columns = 128, share = 2
 const perDrawing = .012, rest = 1000
 type Still = { mesh: T.Mesh, box: Float32Array }
 // 'box' holds all that never moves. A box is its middle and half its size, six numbers.
-type Piece = { box: Float32Array, still: Still[], moving: T.Mesh[], covers: { mesh: T.Mesh, corners: Float32Array, twoSided: boolean }[] }
+type Piece = { root: T.Object3D, box: Float32Array, still: Still[], moving: T.Mesh[], covers: { mesh: T.Mesh, corners: Float32Array, twoSided: boolean }[] }
 
 const solid = (one: T.Material) => {
   const m = one as T.MeshStandardMaterial
@@ -83,7 +84,7 @@ function judged(mesh: T.Mesh) {
 }
 
 function takeIn(root: T.Object3D): Piece {
-  const piece: Piece = { box: new Float32Array(6), still: [], moving: [], covers: [] }, all = new T.Box3()
+  const piece: Piece = { root, box: new Float32Array(6), still: [], moving: [], covers: [] }, all = new T.Box3()
   root.updateWorldMatrix(true, true)
   root.traverse(object => {
     const mesh = object as T.Mesh, many = mesh as T.InstancedMesh
@@ -109,7 +110,8 @@ function takeIn(root: T.Object3D): Piece {
   return piece
 }
 
-export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: T.Object3D, sent: (mesh: T.Mesh) => boolean) {
+export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: T.Object3D,
+  sent: (mesh: T.Mesh) => boolean, keepActors = false) {
   const pieces = new Map<T.Object3D, Piece>(), hidden: T.Mesh[] = [], masks: number[] = [], lens = new T.Matrix4(), size = new T.Vector2()
   // Everything outside the group, such as the things that hang and swing. It is listed anew now and then, as the rest of the
   // scene hardly changes.
@@ -168,7 +170,7 @@ export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: 
     picture.end()
     // What is beside the view is left to Three.js, which does not draw it either.
     const leaveOut = (mesh: T.Mesh) => {
-      if (!sent(mesh)) return
+      if (!sent(mesh) || keepActors && drawsTogether(mesh)) return
       hidden.push(mesh)
       masks.push(mesh.layers.mask)
       mesh.layers.mask = 0
@@ -179,7 +181,8 @@ export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: 
     }
     others.forEach(judgeMoving)
     for (const { moving } of pieces.values()) moving.forEach(judgeMoving)
-    for (const { box, still } of near) {
+    for (const { root, box, still } of near) {
+      if (root.userData.keepDrawn) continue
       const all = behind(box)
       info.judged += still.length
       for (const { mesh, box: b } of still) if (mesh.visible && mesh.layers.mask && !beside(b) && (all || behind(b))) leaveOut(mesh)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { letters, lists, type Contents, type Corners, type ListName, type Node, type Numbers, type Shape } from './format'
+import { letters, lists, type Contents, type Corners, type ListName, type Node, type Numbers, type ReadyPicture, type Shape } from './format'
 import { finishes, finishName, notLook } from './finishes'
 import { nameOfUniform } from './live-uniforms'
 import { pictureAddress } from '../view-pictures'
@@ -17,7 +17,8 @@ const notTexture = new Set(['uuid', 'name', 'version', '_listeners', 'source', '
   // A picture of plain numbers may have become a picture file, which is sent another way.
   'isDataTexture', 'unpackAlignment'])
 
-export async function pack(root: T.Object3D, quality = .92): Promise<Packed> {
+export async function pack(root: T.Object3D, quality: number | 'lossless' = .92,
+  externalPicture?: (source: T.Source, hash: string) => Promise<ReadyPicture | undefined>): Promise<Packed> {
   const contents: Contents = { shapes: [], pictures: [], textures: [], shaders: [], finishes: [], nodes: [] }
   const left = new Map<T.Object3D, string>(), notes = new Set<string>()
   const parts: (Uint8Array<ArrayBuffer> | Blob)[] = []
@@ -158,11 +159,13 @@ export async function pack(root: T.Object3D, quality = .92): Promise<Packed> {
   }
   node(root, -1)
 
-  const files: (Blob | undefined)[] = [], names: string[] = []
+  const files: (Blob | undefined)[] = [], external: (ReadyPicture | undefined)[] = [], names: string[] = []
   await several(sources, async (source, i) => {
     if ('file' in source) return
     names[i] = await pictureName(source)
-    if (names.indexOf(names[i]) === i) files[i] = await pressed(source, quality)
+    if (names.indexOf(names[i]) !== i) return
+    if (externalPicture) external[i] = await externalPicture(source, names[i])
+    else files[i] = await pressed(source, quality)
   })
   const placed = new Map<string, Contents['pictures'][0]>()
   for (const [i, source] of sources.entries()) {
@@ -170,8 +173,8 @@ export async function pack(root: T.Object3D, quality = .92): Promise<Packed> {
     const { data } = source, hash = names[i], file = files[i]
     let picture = placed.get(hash)
     if (!picture) {
-      picture = file ? { hash, start: add(file), bytes: file.size, type: file.type, size: [data.width, data.height] }
-        : { hash, numbers: numbers(data.data), width: data.width, height: data.height }
+      picture = external[i] ?? (file ? { hash, start: add(file), bytes: file.size, type: file.type, size: [data.width, data.height] }
+        : { hash, numbers: numbers(data.data), width: data.width, height: data.height })
       placed.set(hash, picture)
     }
     contents.pictures.push(picture)

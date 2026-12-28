@@ -77,9 +77,14 @@ const reflection = `
   float clear = (1. - haze)*shown;
   gl_FragColor = vec4(min(glint, vec3(.85))*clear, (1. - (1. - dark)*(1. - mirror*.6))*clear);`
 
+// What moves in the shader, by material. The WebGPU renderer draws the same water from it (apps-project/native-wet-patch.ts).
+type Water = { wetGrain: { value: T.Texture }, wet: { value: number }, falling: { value: number }, rippleTime: { value: number },
+  pool: { value: boolean }, halfSize: { value: T.Vector2 } }
+export const wetPatches = new WeakMap<T.Material, Water>()
+
 export function wetPatch(scene: T.Object3D, x: number, z: number, width: number, depth: number, pool: boolean) {
   const size = new T.Vector2(width + (pool ? .53 : 0), depth + (pool ? .14 : 0))
-  const uniforms = {
+  const uniforms: Water = {
     wetGrain: {value: patina}, wet: {value: 0}, falling: {value: 0}, rippleTime: {value: 0},
     pool: {value: pool}, halfSize: {value: size.clone().multiplyScalar(.5)},
   }
@@ -89,6 +94,7 @@ export function wetPatch(scene: T.Object3D, x: number, z: number, width: number,
     blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
   })
+  wetPatches.set(material, uniforms)
   material.customProgramCacheKey = () => 'rain-wet-patch'
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)

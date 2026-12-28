@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group } from 'three'
+import { Box3, Group } from 'three'
 import { areasAhead, planAreas } from '../../engine/areas.ts'
+import { growDesktopRoom } from '../../engine/device-room.ts'
 import { storeyAreas, storeyPart } from '../../engine/storeys.ts'
 
 const strip = (id, from, to, mb, near) => ({ id, mb, near, away: x => Math.max(from - x, 0, x - to) })
@@ -25,6 +26,118 @@ test('a link straight into a heavy area builds that one and not the others', () 
   assert.deepEqual(names(planAreas(all, { x: 150, z: 0 }, 100).now), ['far'])
   // Also when it is over the room, as she has to stand on something.
   assert.deepEqual(names(planAreas(all, { x: 20, z: 0 }, 50).now), ['next'])
+})
+
+test('desktop startup counts optional scenery within the room even when its bounds contain the player', () => {
+  const facade = { ...strip('facade', 18, 30, 15, 50), spare: true, priority: () => -1 }
+  const crossing = { ...next, spare: true }
+  const plan = planAreas([crossing, facade], { x: 20, z: 0 }, 50, true)
+  assert.deepEqual(names(plan.now), ['facade'])
+  assert.deepEqual(names(plan.later), ['next'])
+  assert.equal(plan.left, 35)
+})
+
+test('desktop eviction keeps the visible facade when an out-of-view chunk frees enough room', async () => {
+  const spare = (id, from, priority) => ({ ...strip(id, from, from + 1, 40, 60), spare: true, bounds: new Box3(), priority: () => priority })
+  const facade = spare('facade', 7, 8), behind = spare('behind', 4, 2), arriving = spare('arriving', 12, 0)
+  const edits = [], ahead = areasAhead({ now: [facade, behind], later: [arriving], room: 80, left: 0,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail,
+  })
+  const view = { x: 0, z: 0, sees: bounds => bounds !== behind.bounds }
+  ahead.update(view, 0)
+  ahead.update(view, 3000)
+  await Promise.resolve()
+  assert.deepEqual(edits, ['-behind', '+arriving'])
+})
+
+test('desktop eviction prefers an older off-camera chunk over a furnishing she just saw', async () => {
+  const spare = (id, priority) => ({ ...strip(id, 6, 8, 40, 60), spare: true, bounds: new Box3(), priority: () => priority })
+  const cabinet = spare('cabinet', 10), older = spare('older', 9), arriving = spare('arriving', 0)
+  const edits = [], ahead = areasAhead({ now: [cabinet, older], later: [arriving], room: 80, left: 0,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail,
+  })
+  ahead.update({ x: 0, z: 0, sees: bounds => bounds === cabinet.bounds }, 0)
+  ahead.update({ x: 0, z: 0, sees: bounds => bounds === arriving.bounds }, 3000)
+  await Promise.resolve()
+  assert.deepEqual(edits, ['-older', '+arriving'])
+})
+
+test('nearby furnishings survive a camera turn and release their budget after the player walks away', async () => {
+  const cabinet = { ...strip('cabinet', 0, 1, 40, 60), spare: true, bounds: new Box3(), priority: () => 12 }
+  const street = { ...strip('street', 8, 10, 40, 60), spare: true, bounds: new Box3(), priority: () => 0 }
+  const edits = [], ahead = areasAhead({ now: [cabinet], later: [street], room: 40, left: 0, retainWithin: 5,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail,
+  })
+  ahead.update({ x: 0, z: 0, sees: box => box === cabinet.bounds }, 0)
+  ahead.update({ x: 0, z: 0, sees: box => box === street.bounds }, 3000)
+  assert.deepEqual(edits, [])
+  assert.deepEqual(ahead.standing(), ['cabinet'])
+  ahead.update({ x: 8, z: 0, sees: box => box === street.bounds }, 6000)
+  await Promise.resolve()
+  assert.deepEqual(edits, ['-cabinet', '+street'])
+})
+
+test('nearby furnishings can give up room to a much closer chunk', async () => {
+  const cabinet = { ...strip('cabinet', 4, 5, 40, 60), spare: true, priority: () => 12 }
+  const counter = { ...strip('counter', 0, 1, 40, 60), spare: true, priority: () => 0 }
+  const edits = [], ahead = areasAhead({ now: [cabinet], later: [counter], room: 40, left: 0, retainWithin: 5,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail,
+  })
+  ahead.update({ x: 0, z: 0 }, 1000)
+  await Promise.resolve()
+  assert.deepEqual(edits, ['-cabinet', '+counter'])
+})
+
+test('an unloaded furnishing returns ahead of unexplored scenery when the player walks back', async () => {
+  const spare = (id, x, priority) => ({ ...strip(id, x, x + 1, 40, 60), spare: true,
+    bounds: new Box3(), priority: () => priority })
+  const bench = spare('bench', 0, 9), south = spare('south', 20, 0), skyline = spare('skyline', 35, -2)
+  const edits = [], ahead = areasAhead({ now: [bench], later: [south, skyline], room: 40, left: 0, retainWithin: 5,
+    build: async area => { edits.push('+' + area.id) }, drop: area => edits.push('-' + area.id), failed: assert.fail,
+  })
+  ahead.update({ x: 22, z: 0, sees: box => box === south.bounds }, 0)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(edits, ['-bench', '+south'])
+  ahead.update({ x: 3, z: 0, sees: box => box === skyline.bounds }, 3000)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(edits, ['-bench', '+south', '-south', '+bench'])
+})
+
+test('a reduced budget evicts distant optional chunks before nearby furnishings', async () => {
+  const cabinet = { ...strip('cabinet', 0, 1, 40, 60), spare: true, priority: () => 12 }
+  const street = { ...strip('street', 8, 10, 40, 60), spare: true, priority: () => 0 }
+  const edits = [], ahead = areasAhead({ now: [cabinet, street], later: [], room: 80, left: 0, retainWithin: 5,
+    build: async () => {}, drop: area => edits.push(area.id), failed: assert.fail,
+  })
+  ahead.resize(40)
+  ahead.update({ x: 0, z: 0 }, 0)
+  ahead.resize(0)
+  ahead.update({ x: 0, z: 0 }, 1000)
+  assert.deepEqual(edits, ['street', 'cabinet'])
+})
+
+test('the current floor and walls stay ahead of optional scenery even on a tight budget', () => {
+  const wall = { ...strip('wall', 5, 8, 40, 60), spare: true, essential: () => true }
+  const scenery = { ...strip('scenery', 0, 4, 50, 60), spare: true }
+  const plan = planAreas([scenery, wall], { x: 0, z: 0 }, 50, true)
+  assert.deepEqual(names(plan.now), ['wall'])
+  assert.deepEqual(names(plan.later), ['scenery'])
+})
+
+test('desktop memory grows on steady frames and remembers only completed trials', t => {
+  const saved = new Map(), changed = []
+  const oldStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value),
+  } })
+  t.after(() => { if (oldStorage) Object.defineProperty(globalThis, 'localStorage', oldStorage); else delete globalThis.localStorage })
+  const session = growDesktopRoom('high-webgpu', 2048, 4096, room => changed.push(room))
+  for (let time = 0; time <= 12000; time += 30) session.update(time, true)
+  assert.deepEqual(changed, [2304, 2560])
+  const reopened = growDesktopRoom('high-webgpu', 2048, 4096, room => changed.push(room))
+  assert.equal(reopened.initial, 2304)
+  for (let time = 0; time <= 6500; time += 100) reopened.update(time, true)
+  assert.deepEqual(changed, [2304, 2560, 2048])
 })
 
 // Walks to each x and says what was built and let go there. 'time' passes at every step.

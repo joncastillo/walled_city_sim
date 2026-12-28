@@ -81,7 +81,7 @@ function sumUp(o: T.Object3D): number {
   return sum + children.length
 }
 
-export function restScene(scene: T.Scene) {
+export function restScene(scene: T.Scene, flatten = true) {
   watchTree()
   const notes: Notes = { touched: new Set(), all: true }
   notebooks.push(notes)
@@ -149,6 +149,12 @@ export function restScene(scene: T.Scene) {
   // What Three.js would draw, without the groups around it. An object keeps its own children.
   // 'batch' is an object's number among those that engine/batch-visibility.ts judges, or -1.
   let drawn: T.Object3D[] = [], batch = new Int32Array(0), groupOf: number[] = [], groups: T.Object3D[] = [], over: number[] = [], listedAt = -1
+  scene.userData.restInfo = () => ({
+    parts: parts.length, resting: parts.filter(p => p.part.resting).length,
+    stems: stems.length, drawn: drawn.length, groups: groups.length, changes,
+  })
+  // The flat list's shadow handling relies on the WebGL shadow pass.
+  if (!flatten) return
   function list() {
     listedAt = changes
     drawn = []; groupOf = []; groups = [scene]; over = [-1]
@@ -209,5 +215,4 @@ export function restScene(scene: T.Scene) {
     putBack()
     after.apply(this, args)
   }
-  scene.userData.restInfo = () => ({ parts: parts.length, resting: parts.filter(p => p.part.resting).length, stems: stems.length, drawn: drawn.length, groups: groups.length, changes })
 }

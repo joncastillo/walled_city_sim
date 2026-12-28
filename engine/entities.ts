@@ -13,6 +13,13 @@ type Part = Omit<Entity, 'node' | 'instance'>
 // Every person built so far, so that conversations can find who is near without walking the whole scene.
 export const people = new Set<Object3D>()
 
+// Parts that need to draw together, including props attached to a person or a live streamed crew.
+export function drawsTogether(node: Object3D) {
+  for (let one: Object3D | null = node; one; one = one.parent)
+    if (one.userData.entity?.kind === 'person' || one.userData.drawTogether || one.userData.keepDrawn) return true
+  return false
+}
+
 export function describe(node: Object3D, kind: EntityKind, name: string, references?: string[]) {
   if (kind === 'person') people.add(node)
   node.userData.entity = { kind, name, references } satisfies Metadata

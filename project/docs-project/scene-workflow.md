@@ -1,8 +1,8 @@
 # Kowloon scene settings
 
 Use the [shared workflow](../../agentic_workflows/WORKFLOW.md) and [conventions](../../docs/conventions.md).
-Start with the [current plan](plan.md) and [original lane brief](original-lane-run.md).
-The north block is paused (2026-12-24) and main work happens on the original scene. Do not take north-block assignments: see the [north-block brief](north-block.md).
+Start with the [current plan](plan.md) and [original lane brief](../world/kowloon/ground/kwong-ming/original-lane-run.md).
+The north block is paused (2026-12-24) and main work happens on the original scene. Do not take north-block assignments: see the [north-block brief](../progress/updates/archive/2026-12-24-north-block-brief.md).
 
 ## Progress on every run
 
@@ -150,7 +150,7 @@ Few objects suit Hunyuan. On Building 1's first floor only sacks did.
 
 Use [Layout](../../agentic_workflows/03_WORKFLOW_LAYOUT.md) within the assigned area.
 For the original lane, keep the north passage open to Tung Tau Tsuen Road.
-Check the resident plan against period views. The [map notes](map-block.md)
+Check the resident plan against period views. The [map notes](research/map-block.md)
 describe a different block. Keep their calibration separate from the lane.
 For Building 2, use the [map and cutaways](../progress/reconstruction/kwong-wing/).
 Caption each image with its creator, source link and the detail it supports.
@@ -168,7 +168,7 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
 ## References and tools
 
 - Search in English and Traditional Chinese for views near 1989. Start with the
-  [map notes](map-block.md) and [street sources](research/street-life.md).
+  [map notes](research/map-block.md) and [street sources](research/street-life.md).
   For U-series photos, use the [photo guide](research/photo-guide.md).
 - Use the scene database for assignments, reviews and evidence. Read historical ledgers
   and manifests only for migration. Use lane-20261220 for the original lane.

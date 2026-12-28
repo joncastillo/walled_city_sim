@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { collect } from './collect.ts'
+import { lightPlacing, lookOf } from './look.ts'
+import { greyShade } from './pictures.ts'
+import { lightsOf } from './lights.ts'
+import { merge } from './merge.ts'
+import { writeGlb } from './glb.ts'
+
+const whole = (geometry, matrix = new T.Matrix4()) => ({ geometry, matrix, start: 0, count: geometry.index.count })
+
+test('pieces are joined in world metres and share corners', () => {
+  const plane = new T.PlaneGeometry(2, 2), moved = new T.Matrix4().makeTranslation(10, 0, 0)
+  const shape = merge([whole(plane), whole(plane, moved)], {})
+  assert.equal(shape.position.length / 3, 8)
+  assert.equal(shape.index.length, 12)
+  assert.deepEqual(shape.min, [-1, -1, 0])
+  assert.deepEqual(shape.max, [11, 1, 0])
+  assert.equal(shape.uv, undefined)
+})
+
+test('a mirrored piece is listed the other way round', () => {
+  const plane = new T.PlaneGeometry(2, 2), mirror = new T.Matrix4().makeScale(-1, 1, 1)
+  const plain = merge([whole(plane)], {}), turned = merge([whole(plane, mirror)], {})
+  assert.deepEqual([...turned.index.slice(0, 3)], [plain.index[0], plain.index[2], plain.index[1]])
+  // Its face still looks the same way: a mirror across x leaves a normal along z alone.
+  assert.equal(turned.normal[2], 1)
+})
+
+test('a flipped picture has its texture coordinates turned over', () => {
+  const plane = new T.PlaneGeometry(2, 2), same = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+  const kept = merge([whole(plane)], { uv: { matrix: same, flip: false } })
+  const turned = merge([whole(plane)], { uv: { matrix: same, flip: true } })
+  assert.equal(turned.uv[1], 1 - kept.uv[1])
+  const twice = merge([whole(plane)], { uv: { matrix: [2, 0, 0, 0, 2, 0, 0, 0, 1], flip: false } })
+  assert.equal(Math.max(...twice.uv), 2)
+})
+
+test('a chunk file is valid binary glTF', () => {
+  const shape = merge([whole(new T.BoxGeometry(1, 1, 1))], {}), file = writeGlb([{ shape, material: 0 }], { materials: [{}] })
+  const view = new DataView(file.buffer), words = view.getUint32(12, true)
+  assert.equal(view.getUint32(0, true), 0x46546c67)
+  assert.equal(view.getUint32(8, true), file.length)
+  assert.equal(words % 4, 0)
+  const json = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + words)))
+  assert.equal(json.accessors[0].count, 24)
+  assert.equal(json.buffers[0].byteLength, view.getUint32(20 + words, true))
+  assert.equal(file.length, 28 + words + json.buffers[0].byteLength)
+})
+
+test('looks come out in glTF words', () => {
+  const glass = lookOf(new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5 }))
+  assert.equal(glass.unlit, true)
+  assert.equal(glass.alpha, 'BLEND')
+  assert.equal(glass.color[3], .5)
+  const bright = { emissive: '#ffffff', emissiveIntensity: 3 }
+  const leaf = lookOf(new T.MeshStandardMaterial({ alphaTest: .4, transparent: true, side: T.DoubleSide, ...bright }))
+  assert.equal(leaf.alpha, 'MASK')
+  assert.equal(leaf.doubleSided, true)
+  assert.deepEqual(leaf.emissive, [3, 3, 3])
+  assert.equal(lookOf(new T.ShaderMaterial()), undefined)
+})
+test('a shade kept in red comes out as grey', () => {
+  const enamel = new T.MeshStandardMaterial({ map: new T.Texture() })
+  enamel.userData.shadeInRed = true
+  assert.deepEqual(lookOf(enamel).color, [1.7, 1.7, 1.7, 1])
+  // Mid grey stands for one, whatever roughness the green holds.
+  const pixels = new Uint8ClampedArray([128, 255, 128, 255])
+  greyShade(pixels)
+  assert.equal(pixels[0], pixels[1])
+  assert.ok(Math.abs(((pixels[0] / 255 + .055) / 1.055) ** 2.4 * 1.7 - 1) < .02)
+})
+test('baked light keeps its own coordinates and strength', () => {
+  const map = new T.Texture(), wall = new T.PlaneGeometry(1, 1)
+  map.channel = 1
+  wall.setAttribute('uv1', new T.BufferAttribute(new Float32Array([0, .25, 1, .25, 0, .75, 1, .75]), 2))
+  const look = lookOf(new T.MeshStandardMaterial({ lightMap: map, lightMapIntensity: 2.5 })), light = lightPlacing(look)
+  assert.equal(look.lightGain, 2.5)
+  assert.deepEqual(light, { from: 'uv1', flip: true })
+  const { lightUv, position } = merge([whole(wall)], { light })
+  // The top edge had .25 and glTF counts from the other side.
+  for (let i = 0; i < 4; i++) assert.equal(lightUv[i * 2 + 1], position[i * 3 + 1] > 0 ? .75 : .25)
+})
+test('a room lamp is listed at full power while the game has it off', () => {
+  const root = new T.Scene(), lamp = new T.PointLight('#ffffff', 0), sky = new T.PointLight('#ffffff', 2)
+  lamp.visible = false
+  lamp.userData = { daylight: true, power: 1.4 }
+  sky.userData.daylight = true
+  root.add(lamp, sky)
+  const [first, second] = lightsOf(root).lamps
+  assert.deepEqual([first.strength, first.room, first.fill], [1.4, true, false])
+  assert.equal(second.fill, true)
+})
+
+test('the scene is sorted into cubes, by look, without people or what is hidden', () => {
+  const root = new T.Group(), paint = new T.MeshStandardMaterial({ color: '#804020' }), box = new T.BoxGeometry(1, 1, 1)
+  const add = (x, more = {}) => root.add(Object.assign(new T.Mesh(box, paint), more)).children.at(-1).position.set(x, .5, 0)
+  add(1)
+  add(2)
+  add(20)
+  add(3, { visible: false })
+  add(4)
+  root.children.at(-1).userData.entity = { kind: 'person', name: 'someone' }
+  const copies = new T.InstancedMesh(box, paint, 2)
+  copies.setMatrixAt(0, new T.Matrix4().makeTranslation(5, .5, 0))
+  copies.setMatrixAt(1, new T.Matrix4().makeTranslation(21, .5, 0))
+  root.add(copies)
+  const cells = collect(root, 8)
+  assert.deepEqual([...cells.keys()].sort(), ['0_0_0', '2_0_0'])
+  const near = cells.get('0_0_0')
+  assert.equal(near.groups.size, 1)
+  assert.equal([...near.groups.values()][0].pieces.length, 3)
+  assert.equal(near.triangles, 36)
+})

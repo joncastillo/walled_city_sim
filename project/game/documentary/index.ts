@@ -1,5 +1,5 @@
 import { fetchVoice, silence, speak } from '../../../engine/voice'
-import { language, subtitles } from '../dialogue/language'
+import { language, subtitles, type Tongue } from '../dialogue/language'
 
 type Line = { en:string, yue?:string, tl?:string, hi?:string, de?:string, fr?:string, es?:string, expression?:string, source?:string, by?:string }
 // lines answer a tap. near is the only speech that starts by itself, as Mei comes close: a saying, belief or
@@ -10,6 +10,16 @@ const names:Record<string,string> = { keeper:'Uncle Keung', barber:'Barber', cus
 const memory = 'culture-heard'
 const files = import.meta.glob<Entry[]>('./lines/*.json', { eager:true, import:'default' })
 const entries = new Map(Object.values(files).flat().map(entry => [entry.id, entry]))
+const find = (id: string) => entries.get(id.startsWith('can-') ? 'can' : id)
+
+export function writtenNarrations(id: string, tongue: Tongue) {
+  const entry = find(id)
+  if (!entry) return
+  const text = (line: Line) => line[tongue] ?? line.en
+  return { title: entry.title, narrations: (entry.lines ?? []).map((line, cue) => ({ text: text(line), cue })),
+    triggered: [...(entry.near ?? []).map((line, i) => ({ text: text(line), cue: 'near' + i, trigger: 'On approach' })),
+      ...(entry.read ? [{ text: text(entry.read), cue: 'read', trigger: 'On reading' }] : [])] }
+}
 
 export function documentary(parent:HTMLElement) {
   const box = document.createElement('div')
@@ -31,7 +41,6 @@ export function documentary(parent:HTMLElement) {
     try { localStorage.setItem(memory, JSON.stringify([...past])) } catch {}
   }
   let current:{id:string, index:number|string}|undefined, remaining = 0, turn = 0, quiet = 0
-  const find = (id:string) => entries.get(id.startsWith('can-') ? 'can' : id)
   function stop() {
     if (!current) return
     turn++
@@ -92,7 +101,9 @@ export function documentary(parent:HTMLElement) {
     return false
   }
   tongue.addEventListener('change', () => { if (current) play(current.id, current.index) })
-  return { inspect, approach, stop, near:(id:string) => !!find(id)?.near?.length, title:(id:string) => find(id)?.title,
+  return { inspect, approach, stop,
+    replay(id: string, cue: number | string) { const entry = find(id); if (entry) play(entry.id, cue) },
+    near:(id:string) => !!find(id)?.near?.length, title:(id:string) => find(id)?.title,
     reads:(id:string) => !!find(id)?.read,
     update(dt:number) {
       if (current) { quiet = 7; if ((remaining -= dt) <= 0) stop() }

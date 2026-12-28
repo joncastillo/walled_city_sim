@@ -56,7 +56,7 @@ function pitFloor(geo: T.PlaneGeometry, y0: number, y1: number) {
 export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   const concrete = patchConcrete(concreteFloor())
   const mask=depressions()
-  rainOnConcrete(concrete,mask,(to-from)/3,low?6:0)
+  rainOnConcrete(concrete,(to-from)/3,low?6:0)
   concrete.color.set('#aba79d')
   concrete.roughness = .94
   const geo = new T.PlaneGeometry(3, to - from, low ? 1 : 50, low ? 1 : Math.ceil((to - from) / .06))
@@ -95,6 +95,7 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
   mat.uniforms.grit = { value: mask }
   mat.uniforms.rainFilm=film
   mat.uniforms.detail = { value: detail }
+  mat.userData.waterFilm = { tiles, bend, soften }
   mat.vertexShader =
     'varying vec2 tile; varying vec3 surfacePoint;\n' +
     mat.vertexShader.replace('void main() {', 'void main() { tile = uv; surfacePoint=(modelMatrix*vec4(position,1.)).xyz;')

@@ -3,8 +3,10 @@ import * as T from 'three'
 import { random } from '../../engine/objects'
 
 export const rainFilm=liveUniform('rain-film',0)
+let basinMask: T.DataTexture | undefined
 
 export function depressions(){
+  if (basinMask) return basinMask
   const width=384,height=1152
   const data=new Uint8Array(width*height)
   const r=random(872)
@@ -27,16 +29,17 @@ export function depressions(){
   tex.minFilter=T.LinearMipmapLinearFilter
   tex.generateMipmaps=true
   tex.needsUpdate=true
-  return tex
+  return basinMask = tex
 }
 
 // 'shine' makes the pools throw back more of the material's own reflection picture. Low has no mirror over them (wet.ts).
-export function rainOnConcrete(material:T.MeshStandardMaterial,mask:T.Texture,repeat:number,shine=0){
+export function rainOnConcrete(material:T.MeshStandardMaterial,repeat:number,shine=0){
   const prepare=material.onBeforeCompile
+  material.userData.rainConcrete = { repeat, shine }
   material.customProgramCacheKey=()=> 'wet-concrete'+shine
   material.onBeforeCompile=(shader,renderer)=>{
     prepare.call(material,shader,renderer)
-    shader.uniforms.basins={value:mask}
+    shader.uniforms.basins={value:depressions()}
     shader.uniforms.rainFilm=rainFilm
     shader.fragmentShader='uniform sampler2D basins; uniform float rainFilm;\n'+shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
