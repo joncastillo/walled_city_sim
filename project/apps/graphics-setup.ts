@@ -2,7 +2,7 @@ import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGra
 
 const saved = 'kowloon-graphics-setup-v1'
 const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames'] as const
-const urlKeys = [...keys, 'memory-target']
+const urlKeys = [...keys, 'memory-target', 'arrival']
 
 function readSaved() {
   try { return new URLSearchParams(localStorage.getItem(saved) ?? '') } catch { return new URLSearchParams() }
@@ -43,6 +43,9 @@ export function showGraphicsSetup(status: HTMLElement) {
   const useBest = screen.querySelector<HTMLButtonElement>('[data-use-benchmark]')!
   const startTest = screen.querySelector<HTMLButtonElement>('[data-start-benchmark]')!
   const renderer = field('engine'), textures = field('textures'), ready = field('ready'), room = field('room')
+  const options = form.querySelector<HTMLFieldSetElement>('.arrival-choice')!
+  const arrival = params.get('arrival') ?? previous.get('arrival')
+  for (const choice of options.querySelectorAll('input')) if (choice.value === arrival) choice.checked = true
   const report = benchmarkResult()
   const webgpu = 'gpu' in navigator && !!navigator.gpu
   renderer.options[1].disabled = !webgpu
@@ -56,6 +59,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (value !== null && [...select.options].some(option => option.value === value && !option.disabled)) select.value = value
   }
   if (report?.phase === 'finished' || report?.phase === 'interrupted') {
+    screen.querySelector('details')!.open = true
     const result = report.confirmed ? `Recommended streaming budget: ${report.confirmed} MiB.` : 'No stable budget was recorded.'
     const latest = report.budget ? ` Last trial: ${report.budget} MiB. Estimated loaded assets: ${report.loaded} MiB.` : ''
     const heap = report.heap === null ? '' : ` JS heap: ${report.heap} MiB.`
@@ -85,6 +89,8 @@ export function showGraphicsSetup(status: HTMLElement) {
     const desktopAssets = textures.value === 'mid' || textures.value === 'high'
     ready.disabled = mobile || !desktopAssets
     room.disabled = ready.disabled || ready.value !== 'on'
+    options.hidden = options.disabled = room.disabled
+    if (ready.disabled) ready.value = 'off'
     startTest.disabled = mobile
     message.textContent = ''
   }
@@ -97,7 +103,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     const tier = benchmark && textures.value !== 'mid' && textures.value !== 'high' ? 'high' : textures.value
     const streamed = benchmark || !ready.disabled && ready.value === 'on'
     if (renderer.value === 'webgpu' && !streamed && tier !== 'low' && !(tier === 'high' && !mobile)) {
-      message.textContent = 'Choose Low, High, or prebuilt desktop assets for WebGPU.'
+      message.textContent = 'Choose Low, Ultra, or prebuilt desktop assets for WebGPU.'
       return
     }
     if (streamed && !benchmark) {
@@ -111,6 +117,8 @@ export function showGraphicsSetup(status: HTMLElement) {
     selected.set('engine', renderer.value)
     if (tier !== 'auto') selected.set('textures', tier)
     if (streamed) selected.set('ready', 'on')
+    const entry = options.querySelector<HTMLInputElement>('input:checked')!.value
+    if (!benchmark && streamed && entry !== 'stream') selected.set('arrival', entry)
     if (!benchmark && streamed && room.value !== 'auto') selected.set('memory-target', room.value)
     for (const key of ['resolution', 'frames']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
     for (const [key, value] of selected) next.searchParams.set(key, value)

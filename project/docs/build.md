@@ -173,3 +173,15 @@ Add `&streamStats=1` to inspect `window.kowloonStream` in the browser. It keeps 
 Frame update and draw measure CPU time including command submission. Piece read
 includes the worker queue and transfer. Picture time includes asynchronous waits.
 Add `&pieceWorker=off` to keep decompression in the worker but parse geometry on the page.
+
+Desktop prebuilt scenery offers three choices in Graphics settings.
+
+- Keep moving streams details over boxes. This is the default.
+- Wait at entry (`arrival=wait`) holds a step that needs a new structural piece while it loads.
+  Turning away is allowed. Optional decorations and final shader work can still finish later.
+- Preload nearby (`arrival=preload`) also uses the selected streaming budget at startup,
+  or the desktop starting budget of 2 GiB on Ultra and 1.5 GiB on Mid. This is a local
+  allocation estimate. It does not reserve GPU memory or load the entire map.
+
+The desktop WebGPU path waits for the initial view to finish on the GPU before play.
+Add `&firstView=off` to measure the original handoff.
