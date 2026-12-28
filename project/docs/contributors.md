@@ -138,6 +138,8 @@ Visit [Uncle Keung's Provision Shop](https://kowloon.joncastillo.dev/progress/sh
 to preview avatars, speech colours and profile backgrounds. You can browse
 before signing in. Redeeming an item requires a second click showing its
 price. It stays in your collection and you can use it again for free.
+The shop banner shows an AI reconstruction based on the existing render.
+Choose **Compare views** to see the two images side by side.
 Accessories use the separate coin balance. City posters are in development.
 They cannot be bought yet, and profile photos stay separate.
 

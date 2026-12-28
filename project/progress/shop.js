@@ -213,6 +213,7 @@ for (const box of [popup, login]) {
   box.querySelector('[data-close]').onclick = () => { if (!saving) box.close() }
 }
 popup.onclose = () => $('preview-look').replaceChildren()
+$('compare-views').onclick = () => $('shop-views').showModal()
 $('shop-signin').onclick = signin
 document.querySelector('.site-header-profile').addEventListener('click', event => {
   if (!person) { event.preventDefault(); signin() }

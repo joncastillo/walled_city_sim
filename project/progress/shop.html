@@ -17,9 +17,13 @@
         <div>
           <p class="street-name">Kwong Ming Street</p>
           <h1>Uncle Keung's <span>Provision Shop</span></h1>
-          <p>Uncle Keung's shop was one of the first places we built. It's where Mei buys soy sauce for her
-            mum's birthday supper. Here you can spend the Contributor Tokens you earn by helping recreate Kowloon.</p>
+          <p>In one of the first scenes we built, Mei comes here to buy soy sauce for her mum's birthday supper.
+            Now you can spend the Contributor Tokens you earn by helping rebuild Kowloon.</p>
         </div>
+        <button type="button" id="compare-views" class="compare-views" aria-haspopup="dialog" aria-controls="shop-views">
+          <span>AI reconstruction</span>
+          <b>Compare views <span aria-hidden="true">&#8599;</span></b>
+        </button>
       </div>
 
       <div class="shop-layout">
@@ -36,8 +40,8 @@
                 <div id="shop-balance" aria-live="polite">Checking balance...</div>
               </div>
             </div>
+            <button type="button" class="shop-primary" id="shop-signin" hidden>Sign in<span> to use tokens</span></button>
             <p id="account-note" class="shop-fine" role="status"></p>
-            <button type="button" class="shop-primary" id="shop-signin" hidden>Sign in to use tokens</button>
             <details id="token-details">
               <summary>How tokens work</summary>
               <dl id="token-breakdown" hidden></dl>
@@ -67,7 +71,7 @@
           <nav class="shop-categories" aria-label="Browse by category">
             <a href="#avatars" aria-current="true">Avatars</a>
             <a href="#backgrounds">Backgrounds</a>
-            <a href="#colours">Speech colours</a>
+            <a href="#colours" aria-label="Speech colours"><span>Speech&nbsp;</span>colours</a>
             <a href="#accessories">Accessories</a>
           </nav>
           <p id="shelf-info"></p>
@@ -87,6 +91,26 @@
       </div>
       <a class="shop-return" href="/progress/contributions.html#contributions">Your contributions <span aria-hidden="true">&#8594;</span></a>
     </main>
+
+    <dialog id="shop-views" aria-labelledby="views-title">
+      <div class="shop-dialog-head">
+        <h2 id="views-title">Uncle Keung's shop</h2>
+        <form method="dialog"><button class="ghost" autofocus>Close</button></form>
+      </div>
+      <div class="storefronts">
+        <figure>
+          <img src="/progress/textures/street-shops.webp" width="800" height="800" loading="lazy"
+            alt="The tiled Keung Store on Kwong Ming Street beside the barber shop in the simulation." />
+          <figcaption>From the simulation</figcaption>
+        </figure>
+        <figure>
+          <img src="./keung-store.webp" width="1672" height="941" loading="lazy"
+            alt="An imagined view of the same provision shop at dusk, with its shelves lit up." />
+          <figcaption>AI reconstruction based on the simulation</figcaption>
+        </figure>
+      </div>
+      <p>The red shop sign, green shutter and tiled doorway come from our model of Kwong Ming Street. The AI reconstruction shows how this shop might have looked at dusk.</p>
+    </dialog>
 
     <dialog id="shop-preview" aria-labelledby="item-title" aria-describedby="item-terms">
       <div class="shop-dialog-head">
