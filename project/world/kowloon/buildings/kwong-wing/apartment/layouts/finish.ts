@@ -1,5 +1,6 @@
 import { pegRail } from './peg-rail'
 import { papers } from './almanac'
+import { fitMachine } from './sewing/machine'
 import { housework } from './housework'
 import { bathTub } from './bath/tub'
 import { bathCan } from './bath/can'
@@ -71,6 +72,14 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number, flat1A
   const placed = flat1A ?? g.children.slice(-items.length)
   for (const [i, [name]] of items.entries()) {
     const prop = placed[i]
+    // Floor shadows can shift the tail slice. Find the 1C machine by its tag.
+    if (name === 'machine') {
+      const [, x, z] = items[i]
+      const machine = g.children.find(o => o.userData.furnishing === 'machine' && o.position.x === x && o.position.z === z)
+      if (machine && machine.position.y < floorY(2) - .2) fitMachine(machine)
+      continue
+    }
+    if (prop.userData.furnishing === 'machine') continue
     const first = prop.position.y < floorY(2) - .2
     if (name.startsWith('tubebunk')) finishBunk(prop, seed, first)
     if (name === 'loft' || name === 'boxes' || name === 'bolts') storage(prop, name, seed)

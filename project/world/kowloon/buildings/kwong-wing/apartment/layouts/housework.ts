@@ -1,9 +1,8 @@
-// Separate details for the bath, dining corner and seamstress's table.
+// Separate details for the bath and dining corner.
 import * as T from 'three'
-import { rod, wire } from '../../../../../../../engine/objects'
+import { rod } from '../../../../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../../../components/household/fittings'
 import { cotton } from './bedding'
-import { finish } from './bunk'
 
 function bathing(g: T.Group) {
   g.clear()
@@ -70,31 +69,8 @@ function tea(g: T.Group) {
   for (const x of [.15, .165]) rod(g, [x, .699, -.09], [x + .062, .699, .116], .004, '#dec08b', 8)
 }
 
-function sewing(g: T.Group) {
-  for (const mesh of g.children) {
-    if (!(mesh instanceof T.Mesh)) continue
-    if (mesh.geometry.type === 'PlaneGeometry') {
-      const cloth = cotton('calico').clone()
-      cloth.side = T.DoubleSide
-      mesh.material = cloth
-    }
-    if (mesh.geometry.type === 'BoxGeometry' && mesh.geometry.parameters.width === .82)
-      mesh.material = finish('wood')
-  }
-  // Loose spools on the far end, out of the treadle belt's path.
-  for (const [index, colour] of ['#b74531', '#dee0c7', '#405e70', '#916438'].entries()) {
-    const x = .318 + index % 2 * .052, z = -.152 + Math.floor(index / 2) * .055
-    const h = .056 + .01 * (index % 3)
-    rod(g, [x, .76, z], [x, .76 + h, z], .011, '#d7bf89')
-    rod(g, [x, .766, z], [x, .754 + h, z], .02, colour, 16)
-    for (const y of [.76, .755 + h]) rod(g, [x, y, z], [x, y + .006, z], .023, '#c6a973', 16)
-  }
-  wire(g, [[.318, .80, -.152], [.29, .765, -.09], [.278, .765, -.05]], .0008, '#a13327')
-}
-
 export function housework(g: T.Object3D, name: string) {
   if (!(g instanceof T.Group)) return
   if (name === 'tub') bathing(g)
   if (name === 'table') tea(g)
-  if (name === 'machine') sewing(g)
 }
