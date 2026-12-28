@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { forgetPicture, ownPicture, pictureAddress, pictureAt, stagePicture } from '../view-pictures'
 import { far, type Corners, type Finish, type Node, type Numbers, type Picture, type Values } from './format'
-import { keptFile } from '../kept-files'
+import { keptBlob } from '../kept-files'
 import { finishes, type FinishName } from './finishes'
 import { uniformNamed } from './live-uniforms'
 import { sharedPictures } from './picture-cost'
@@ -12,7 +12,7 @@ import { readValues, setValues } from './values'
 // Reads a finished part of the world (pack.ts). Nothing is built, painted or merged here: the numbers go to the
 // graphics card straight from the file, so a phone needs little more memory than what it then shows.
 
-export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: Record<string, string>): Promise<T.Group> {
+export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: Record<string, string>, full = false): Promise<T.Group> {
   const at = timings ? performance.now() : 0
   const { contents, arrays, pictures } = await readGeometry(data)
   const read = timings ? performance.now() : 0
@@ -68,7 +68,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
     else if ('bytes' in from) await paint(texture, pictures.get(from.start)!, from.type, from.size, over, pictureLimit)
     else if ('ready' in from) {
       if (!/^(?:mid|high)-[0-9a-f]{16}\.png$/.test(from.ready)) throw Error('Invalid prebuilt picture name')
-      await paintReady(texture, from.ready, previews?.[from.ready], from.size, over, pictureLimit)
+      await paintReady(texture, from.ready, previews?.[from.ready], from.size, over, pictureLimit, full)
     }
     texture.needsUpdate = true
     return texture
@@ -213,8 +213,21 @@ async function paint(texture: T.Texture, bytes: Uint8Array<ArrayBuffer>, type: s
   if (Math.max(...size) > limit) keepOwn(texture, blob, size, over, limit)
 }
 async function paintReady(texture: T.Texture, file: string, preview: string | undefined, size: [number, number],
-  over: boolean, limit: number) {
-  const blob = async (name: string) => new Blob([await keptFile('/ready/' + name)], { type: 'image/png' })
+  over: boolean, limit: number, full: boolean) {
+  const blob = async (name: string) => {
+    const data = await keptBlob('/ready/' + name)
+    return data.type === 'image/png' ? data : data.slice(0, data.size, 'image/png')
+  }
+  const finish = async () => {
+    const data = await blob(file)
+    texture.source = await decoded(data, size, over, limit)
+    if (Math.max(...size) > limit) keepOwn(texture, data, size, over, limit)
+  }
+  // During preload, decode the real picture once. If its request fails, still
+  // show the piece with its preview and let the usual in-view queue try again.
+  if (full && preview) {
+    try { await finish(); return } catch { /* try the preview */ }
+  }
   if (preview && /^(?:mid|high)-[0-9a-f]{16}\.png$/.test(preview)) {
     // Use the small file's native dimensions. It already had the right aspect ratio when it was made.
     const small = await blob(preview).then(file => decodedBitmap(file, size, over, Infinity)).catch(() => null)
@@ -224,7 +237,7 @@ async function paintReady(texture: T.Texture, file: string, preview: string | un
       return
     }
   }
-  await paint(texture, new Uint8Array(await keptFile('/ready/' + file)), 'image/png', size, over, limit)
+  await finish()
 }
 function keepOwn(texture: T.Texture, blob: Blob, size: [number, number], over: boolean, limit: number) {
   ownPicture(texture, blob, over, () => decoded(blob, size, over, limit))

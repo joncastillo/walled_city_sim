@@ -374,3 +374,36 @@ test('worker transfers positions, indices, instance data and texture bytes intac
   assert.deepEqual(arrays.get(node.tints.numbers), mesh.instanceColor.array)
   assert.deepEqual(arrays.get(contents.pictures[0].numbers), bytes)
 })
+
+test('a preload fetches the full ready picture first, with preview fallback and ordinary streaming preserved', async t => {
+  const { letters } = await load('format')
+  const name = 'high-0123456789abcdef.png', preview = 'high-fedcba9876543210.png'
+  const contents = {
+    shapes: [], nodes: [{ type: 'Group' }], shaders: [], finishes: [],
+    pictures: [{ hash: 'test-image', ready: name, size: [2048, 1024] }], textures: [{ picture: 0, values: {} }],
+  }
+  const data = new TextEncoder().encode(JSON.stringify(contents))
+  const file = new Uint8Array(8 + data.byteLength)
+  new Uint32Array(file.buffer, 0, 2).set([letters, data.byteLength])
+  file.set(data, 8)
+  const read = [], old = globalThis.createImageBitmap
+  t.after(() => { globalThis.createImageBitmap = old })
+  globalThis.createImageBitmap = async blob => {
+    assert.equal(blob.type, 'image/png')
+    return { width: 1, height: 1, close() {} }
+  }
+  let fail = false
+  t.mock.method(globalThis, 'fetch', async url => {
+    read.push(url.slice('/ready/'.length))
+    return fail && url.endsWith(name) ? new Response('', { status: 503 }) : new Response(new Uint8Array([42]))
+  })
+  const fetchPiece = async full => {
+    const group = await unpack(file.buffer.slice(0), Infinity, { [name]: preview }, full)
+    forget(group)
+    return read.splice(0)
+  }
+  assert.deepEqual(await fetchPiece(true), [name])
+  assert.deepEqual(await fetchPiece(false), [preview])
+  fail = true
+  assert.deepEqual(await fetchPiece(true), [name, preview])
+})

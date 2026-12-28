@@ -274,6 +274,7 @@ export async function explore(
     await fitPictures()
     if (lightGraphics) for (const area of worldAreas) if (area.building) await buildArea(area)
   }
+  ready?.startStreaming()
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
     retainWithin: ready && desktopReady ? 5 : undefined,
     arrivalRest: ready && desktopReady ? 400 : undefined,

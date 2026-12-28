@@ -32,24 +32,25 @@ const coming = new Map<string, Promise<ArrayBuffer | null>>()
 // The next few are put together before their turn, as most of that is waiting for their pictures.
 const early = 3, prepared = new Map<string, Promise<T.Group | null>>()
 let likely: string[] = []
-async function piece(file: string, previews?: Record<string, string>): Promise<T.Group> {
+type Pictures = { previews?: Record<string, string>, full: boolean }
+async function piece(file: string, pictures: Pictures): Promise<T.Group> {
   const done = prepared.get(file)
   prepared.delete(file)
   likely = likely.filter(one => one !== file)
-  prepare(previews)
-  return await done ?? await together(file, previews)
+  prepare(pictures)
+  return await done ?? await together(file, pictures)
 }
-async function together(file: string, previews?: Record<string, string>): Promise<T.Group> {
+async function together(file: string, pictures: Pictures): Promise<T.Group> {
   const data = coming.get(file)
   coming.delete(file)
   // One that cannot be read must not be kept, or it would fail on every visit.
   const pictureLimit = file.startsWith('high-') ? Infinity : file.startsWith('mid-') ? 1024 : undefined
-  return unpack(await data ?? await download(file), pictureLimit, previews).catch(async error => {
+  return unpack(await data ?? await download(file), pictureLimit, pictures.previews, pictures.full).catch(async error => {
     await dropKept([address(file)]).catch(() => {})
     throw error
   })
 }
-function prepare(previews?: Record<string, string>) {
+function prepare(pictures: Pictures) {
   for (const [file, one] of prepared) if (!likely.includes(file)) {
     prepared.delete(file)
     void one.then(root => {
@@ -58,7 +59,7 @@ function prepare(previews?: Record<string, string>) {
       emptyShapes(root)
     })
   }
-  for (const file of likely) if (prepared.size < early && !prepared.has(file)) prepared.set(file, together(file, previews).catch(() => null))
+  for (const file of likely) if (prepared.size < early && !prepared.has(file)) prepared.set(file, together(file, pictures).catch(() => null))
 }
 
 // A piece is wanted by the time the player is this near to a spot that sees it. The spots stand 1.6 m apart, and her
@@ -126,14 +127,16 @@ export async function readyWorld(tier: Tier = 'low') {
   const world: World = await answer.json()
   if ((world.tier ?? 'low') !== tier) return null
   const { notes, spots, lamps, kept, alive, pieces, walls, blocks, textures = [] } = world
-  const previews = picturesInView() ? world.previews : undefined
+  const params = new URLSearchParams(location.search)
+  const pictures: Pictures = { previews: picturesInView() ? world.previews : undefined,
+    full: tier !== 'low' && params.get('arrival') === 'preload' }
   // Every file there is, with the box around it where it has one place.
   const files = [...pieces.map(({ file, box }) => ({ address: address(file), box })),
     ...[lamps, kept, ...blocks ? [blocks] : []].map(file => ({ address: address(file) })),
     ...textures.map(file => ({ address: folder + file }))]
   const prefix = tier === 'low' ? /^\/ready\/[0-9a-f]{16}\.bin$/ : new RegExp('^/ready/' + tier + '-[0-9a-f]{16}\\.(?:bin|png)$')
   void keepOnly(files.map(one => one.address), path => prefix.test(path)).catch(() => {})
-  const params = new URLSearchParams(location.search), near = tier === 'low' ? soon : desktopReach
+  const near = tier === 'low' ? soon : desktopReach
   const boxes = params.get('boxes'), wantsBoxes = boxes !== 'off'
   const rawBounds = blocks && (tier !== 'low' || wantsBoxes) ? await download(blocks).then(unzipped).catch(() => null) : null
   const boundsSize = pieces.reduce((length, piece) => length + 16 * (piece.boxes ?? 0), 0)
@@ -183,7 +186,9 @@ export async function readyWorld(tier: Tier = 'low') {
         tier === 'low' ? undefined : i => areas[i].priority!(at), tier === 'low' ? undefined : 3)
     },
     // What the game looks for by name before play begins.
-    first: async () => [await piece(lamps, previews), await piece(kept, previews), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
+    first: async () => [await piece(lamps, pictures), await piece(kept, pictures), ...await Promise.all(alive.filter(one => one.always).map(bringAlive))],
+    // Once the first street is ready, let later pieces appear while the full pictures arrive.
+    startStreaming() { pictures.full = false },
     // Downloads some while another is put together: 220 pieces fetched one after another took an iPhone 82 s.
     // Those that are no longer likely are forgotten, so only a few wait in memory.
     comeSoon(soon: ReadyArea[]) {
@@ -191,11 +196,11 @@ export async function readyWorld(tier: Tier = 'low') {
       for (const file of coming.keys()) if (!files.has(file)) coming.delete(file)
       for (const area of soon) if ('file' in area && !coming.has(area.file) && !prepared.has(area.file)) coming.set(area.file, download(area.file).catch(() => null))
       likely = [...files]
-      prepare(previews)
+      prepare(pictures)
     },
     async build(area: ReadyArea) {
       if (!('file' in area)) return bringAlive(area.alive)
-      const root = await piece(area.file, previews)
+      const root = await piece(area.file, pictures)
       if (tier !== 'low') area.shared = pictureCost(root)
       return root
     },
