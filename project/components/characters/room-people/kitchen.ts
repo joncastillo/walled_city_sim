@@ -1,6 +1,6 @@
 // The dumpling works. Each pincher takes a wrapper, scoops filling, pinches it shut and sets it on the board,
 // stopping to talk, stretch and look up; one kneads at the counter. Each body comes from a
-// clip (tools-project/motion/gestures.py); the hands' round of work is laid over it here.
+// clip (tools/motion/gestures.py); the hands' round of work is laid over it here.
 import * as T from 'three'
 import { living } from './live'
 import { dough, wood } from './things'

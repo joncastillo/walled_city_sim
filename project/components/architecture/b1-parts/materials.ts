@@ -1,4 +1,4 @@
-// The shared surface library for Building 1 parts. A GLB material marked 'library' by tools-project/blender/b1/common.py
+// The shared surface library for Building 1 parts. A GLB material marked 'library' by tools/blender/b1/common.py
 // carries only a colour and UVs in metres; here its name picks the surface, so every object shares one set of maps.
 // No map is shown raw: each only modulates the object's own colour, and grime, damp and wear are laid on by world
 // position, so no two copies are marked alike.

@@ -72,8 +72,8 @@
     </style>
     <link rel="icon" href="data:," />
     <link rel="apple-touch-icon" href="/home-icon.png" />
-    <link rel="stylesheet" href="/apps-project/style.css" />
-    <link rel="stylesheet" href="/apps-project/graphics-setup.css" />
+    <link rel="stylesheet" href="/apps/style.css" />
+    <link rel="stylesheet" href="/apps/graphics-setup.css" />
   </head>
   <body>
     <canvas></canvas>
@@ -244,7 +244,7 @@
       import { onlyCopy } from '../engine/one-copy.ts'
       import { beginVisit, loadStep } from '../engine/debug-trail.ts'
       import { sendButton, showLastStop } from '../engine/debug-send.ts'
-      import { graphicsSetupLink, showGraphicsSetup } from '/apps-project/graphics-setup.ts'
+      import { graphicsSetupLink, showGraphicsSetup } from '/apps/graphics-setup.ts'
       const status = document.querySelector('#startup')
       // A retry loads the game's files under fresh addresses, and one of them can then load this launcher a
       // second time. Only the first one may start the game: two games in one page break each other.
@@ -263,7 +263,7 @@
           if (!allowed && !status.querySelector('.send-notes')) status.append(sendButton())
           return allowed
         }
-        if (first && startAllowed()) import('/apps-project/main.ts')
+        if (first && startAllowed()) import('/apps/main.ts')
           .then(({ start }) => start())
           .then(() => {
             if (!status.querySelector('a')) status.hidden = true

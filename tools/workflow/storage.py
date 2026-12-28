@@ -16,7 +16,7 @@ MAIN = Path(
         text=True,
     ).strip()
 ).parent
-PROJECT = MAIN / "project" if (MAIN / "project/docs-project").is_dir() else MAIN
+PROJECT = MAIN / "project" if (MAIN / "project/docs").is_dir() else MAIN
 HOME = Path(os.getenv("SCENE_HOME", MAIN / "database")).resolve()
 SANDBOX = None
 DEFAULTS = dict(

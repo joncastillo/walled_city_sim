@@ -1,5 +1,5 @@
 // The signed-in person's own page: what they sent, pictures of the improvement, and tokens by UTC day.
-// See docs-project/contributors.md.
+// See docs/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
 import { portrait, square, stored } from './portrait.js'

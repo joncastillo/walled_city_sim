@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
-import { publicChecklist } from './tools-project/public-checklist.mjs'
+import { publicChecklist } from './tools/public-checklist.mjs'
 
 export default defineConfig({
   publicDir: false,

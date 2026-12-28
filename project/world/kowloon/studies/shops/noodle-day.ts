@@ -1,7 +1,7 @@
 // The noodle workshop's day, one 48 s loop: the maker wraps two parcels of noodles, the helper carries fresh nests
 // over and takes the parcels back, and their child stays by them: watches from the table's edge, squats over a ball,
 // looks out to the lane, tugs the maker's sleeve and kneads the scrap of dough he gives. Bodies are NVIDIA MotionBricks
-// takes (tools-project/motion/noodle-takes.py); hands, feet, eyes and the things they handle are solved here.
+// takes (tools/motion/noodle-takes.py); hands, feet, eyes and the things they handle are solved here.
 // Everything is in the workshop's own metres, in the crew group, so the whole loop moves with the shop.
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
@@ -871,7 +871,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     }
   }
 
-  // For looking at their hands (tools-project/motion/noodle-stage.ts).
+  // For looking at their hands (tools/motion/noodle-stage.ts).
   crew.userData.people = { maker, helper, child }
   crew.userData.things = { nests, parcels, tray, treat, wound, ball }
   // The scrap is held between thumb and first finger, so they close only until they are its width apart.

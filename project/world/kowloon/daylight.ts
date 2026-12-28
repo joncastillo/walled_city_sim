@@ -10,7 +10,7 @@ import { street } from './ground/south/walk/plan'
 import { roof } from './ground/kwong-ming/upper/ascent'
 import { laneHeight } from './ground/kwong-ming/grade'
 import { openGaps } from './ground/kwong-ming/tunnel-plan'
-import { look } from '../../engine-project/lighting/look'
+import { look } from '../../engine/lighting/look'
 import { rainfall } from '../../components/weather/rain'
 import { roadSky } from './ground/kwong-ming/lane-water'
 

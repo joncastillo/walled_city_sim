@@ -1,6 +1,6 @@
 // The Wah Sing keeper on their stool behind the counter: writes up the accounts, counts coins, works the abacus,
 // takes tea, reads the paper, fans and stretches, and looks up at whoever comes in. The body comes from
-// shopkeeper-motion.json (tools-project/motion/gestures.py); the small work of the hands and the things
+// shopkeeper-motion.json (tools/motion/gestures.py); the small work of the hands and the things
 // they pick up are laid over it here. The ledger, abacus and paper are part of the shop model.
 import * as T from 'three'
 import { HAND_SHAPES, mixShapes, person, rod, type HandShape } from '.'

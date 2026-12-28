@@ -1,5 +1,5 @@
 // The red capping and its two posts where one rail has to run unbroken across a floor. The shared rail part
-// (tools-project/blender/b1/rail.py) is one storey's run, so lifted copies leave a knob and a cut end 9 cm apart at
+// (tools/blender/b1/rail.py) is one storey's run, so lifted copies leave a knob and a cut end 9 cm apart at
 // each landing. This sweeps the same section along the same line, with a level return joining the two flights.
 // The return and posts are inferred, after the first-floor turn of the same stair (P38).
 import * as T from 'three'

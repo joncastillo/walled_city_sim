@@ -1,4 +1,4 @@
-// Shapes thinned from image-to-3D drafts, coloured by vertex. Made by tools-project/blender/trade-props-drafts.py.
+// Shapes thinned from image-to-3D drafts, coloured by vertex. Made by tools/blender/trade-props-drafts.py.
 import type * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './trade-props-drafts.glb?url'

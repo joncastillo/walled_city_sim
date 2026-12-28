@@ -1,6 +1,6 @@
 """Brings Mei into the project as a character with her idle, walk and run, in Content/People/Mei.
 
-Make the model file first (see tools-project/chunks/mei.mjs), then run this; it replaces the old one:
+Make the model file first (see tools/chunks/mei.mjs), then run this; it replaces the old one:
     UnrealEditor-Cmd.exe Kowloon.uproject -run=pythonscript -script=Tools/import_mei.py
 """
 import os

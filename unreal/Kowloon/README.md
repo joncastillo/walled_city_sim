@@ -1,7 +1,7 @@
 # Kowloon in Unreal
 
 An Unreal Engine 5.8 game that walks the same world as the web game, lit by ray tracing. It fetches the world in
-chunks from a server. See [World in chunks](../../project/docs-project/unreal/chunks.md) for the files and how to make them.
+chunks from a server. See [World in chunks](../../project/docs/unreal/chunks.md) for the files and how to make them.
 
 ## Build and run
 
@@ -11,9 +11,9 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 2. Make the parent materials once, and again after changing the script:
    `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/make_surfaces.py`.
 3. From `project/`, export the original map from the full-quality web scene. Start the host with
-   `node tools-project/chunks/host.mjs http://127.0.0.1:5396` and wait for `ready`.
-   Then run `node tools-project/chunks/export.mjs --out=.local/chunks/unreal-original`.
-4. Start the chunk server with `node tools-project/chunks/serve.mjs --out=.local/chunks/unreal-original`.
+   `node tools/chunks/host.mjs http://127.0.0.1:5396` and wait for `ready`.
+   Then run `node tools/chunks/export.mjs --out=.local/chunks/unreal-original`.
+4. Start the chunk server with `node tools/chunks/serve.mjs --out=.local/chunks/unreal-original`.
 5. Run `UnrealEditor.exe PATH/Kowloon.uproject -game -windowed -ResX=1920 -ResY=1080`.
 
 The full export uses the original textures and static geometry, including the street,
@@ -65,7 +65,7 @@ Walk with WASD, look with the mouse, run with Shift, jump with Space, and press 
 
 Mei's own rig and idle, walk and run clips are in `Content/People/Mei`.
 To record the other characters with the original rigs, run from `project/`:
-`node tools-project/chunks/cast.mjs http://127.0.0.1:5396 .local/chunks/unreal-cast high --all`.
+`node tools/chunks/cast.mjs http://127.0.0.1:5396 .local/chunks/unreal-cast high --all`.
 Add `--resume` to reuse completed files from an interrupted capture of the same scene.
 Run `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/import_cast.py` to import
 the cast level. Its characters loop the recorded poses from the web scene. Their web AI, conversations and

@@ -150,19 +150,19 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
     [{ from: corner.east - cw0.to, to: corner.east - cw0.from, sill: cw0.sill, head: cw0.head }])
   g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado))
 
-  // The beams and surface wiring, modelled by tools-project/blender/b1/acu-wiring.py.
+  // The beams and surface wiring, modelled by tools/blender/b1/acu-wiring.py.
   part(g, 'acu-wiring', 'wires')
-  // The landing and corner doors and the casement windows, modelled by tools-project/blender/b1/acu-openings.py.
+  // The landing and corner doors and the casement windows, modelled by tools/blender/b1/acu-openings.py.
   part(g, 'acu-doors', 'home-doorframe')
   part(g, 'acu-windows', 'room-window')
   part(g, 'acu-landing-door', 'home-doorframe')
   kitchenWall(g, floor, home)
   chestWall(g, floor, home)
   northWall(g, floor, home, cornerDoor)
-  // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
+  // The medicine stock in the corner, modelled by tools/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
-  // Waybills, tags, sack marks, cobwebs and what has dropped, laid onto them, by tools-project/blender/b1/acu-stock-bits.py.
+  // Waybills, tags, sack marks, cobwebs and what has dropped, laid onto them, by tools/blender/b1/acu-stock-bits.py.
   part(g, 'acu-bits-cartons', 'room-cartons')
   part(g, 'acu-bits-herbs', 'room-herb-trays')
   part(g, 'acu-bits-sacks', 'room-sacks')
@@ -248,7 +248,7 @@ function nail(g: T.Group, [x, y, z]: [number, number, number], out: number) {
 }
 
 // Above the chest on the north wall: the family's photographs, faded to brown, and a crocheted cloth on the chest
-// (acu-chest, modelled by tools-project/blender/b1/acu.py, stands .853 high with its top's edge .44 off the wall).
+// (acu-chest, modelled by tools/blender/b1/acu.py, stands .853 high with its top's edge .44 off the wall).
 function chestWall(g: T.Group, floor: number, { west, north }: AcupuncturistShell['home']) {
   const x = west + 2.05, frame = flat('acu-photo-frame', '#3a2416', .45), gilt = flat('acu-photo-gilt', '#9a7a3c', .35, .7)
   for (const [i, [dx, y, wide, high, people]] of ([[-.2, 1.5, .21, .27, 1], [.11, 1.46, .3, .22, 3], [-.04, 1.77, .16, .13, 2]] as const).entries()) {

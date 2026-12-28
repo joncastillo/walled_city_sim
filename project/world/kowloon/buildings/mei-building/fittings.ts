@@ -1,6 +1,6 @@
 import { canvasMap } from '../../../../materials/canvas-map'
 // Draws a fitting at every lamp of lights.ts that has one, from the Blender parts lamp-tube.glb and lamp-bulb.glb
-// (tools-project/blender/b1/lamps.py). After U09 and public/references/city2.jpg; where each one hangs is inferred.
+// (tools/blender/b1/lamps.py). After U09 and public/references/city2.jpg; where each one hangs is inferred.
 import * as T from 'three'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts, type PhotoFinish } from '../../../../components/architecture/b1-parts/photo'

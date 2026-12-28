@@ -1,0 +1,292 @@
+# Scene database
+
+Scene records, files and vectors live on the TX2. A
+[small service](../../tools/workflow/database/server.py) in Docker serves them
+on port 8787. Every request needs the username and password. The game
+loads its own assets and runs without this service.
+
+| Store | Contents |
+| --- | --- |
+| SQLite, `data/scenes.sqlite` | Tasks, leases, scores, references, settings and asset hashes |
+| Files, `data/files` | Registered assets named by SHA-256 |
+| Qdrant, `scene-image` | 768-dimensional DINOv2 vectors, cosine similarity |
+| Qdrant, `scene-text` | 1024-dimensional Qwen vectors, cosine similarity |
+
+Paths are under `/mnt/sda/kowloon-db`. Qdrant runs in its own container
+on an internal Docker network. It has no published port, so all access
+goes through the login.
+
+## Connect a checkout
+
+Install Python 3.11+ and Node.js with npm, then run npm ci. Set these
+in the environment. Keep the password out of Git and browser code.
+
+| Variable | Value |
+| --- | --- |
+| `SCENE_DB_URL` | `http://TX2_ADDRESS:8787`. Ask the owner for the address |
+| `SCENE_DB_USER` | Username from the TX2 file |
+| `SCENE_DB_PASSWORD` | Password from the TX2 file |
+
+The TX2 file is `/mnt/sda/kowloon-db/env`. On Windows the tools
+read the saved login if an app was opened before it was set. Restart open
+terminals and agents after changing an existing login. Then check the connection.
+
+    python tools/workflow/scene.py audit
+    python tools/cutout-search.py north-block/pipes-1
+
+The tools refuse plain HTTP outside a private network because it would
+expose the password. Do not forward port 8787 on the router.
+
+## Connect from elsewhere
+
+Tailscale puts approved devices on one private network. On the TX2 run
+
+    curl -fsSL https://tailscale.com/install.sh | sh
+    sudo tailscale up
+    tailscale ip -4
+
+Open the printed link to sign in. Turn off key expiry for the TX2 in the
+Tailscale admin page. Install Tailscale on the other device with the same
+account, then use the TX2 address starting with 100 in `SCENE_DB_URL`.
+
+Hosted agents such as Codex cloud cannot reach the home network. They
+need a public HTTPS address, which is not set up. Agents running on a
+home device work once they have the login.
+
+## Set the username and password
+
+On the TX2, open `/mnt/sda/kowloon-db/env` and edit these two lines. Use
+a long password without quotes or spaces.
+
+    SCENE_DB_USER=your-name
+    SCENE_DB_PASSWORD=your-long-password
+
+Apply it with `sh /mnt/sda/kowloon-db/start.sh`. The old login stops
+working at once. To add a separate login for people, set
+`SCENE_DB_SECOND_USER` and `SCENE_DB_SECOND_PASSWORD` in the same file.
+Both logins have full access, so agents can keep theirs. Then run this from the repository root on each Windows
+device that can SSH to the TX2. It copies the login and address, tests
+them and saves them without showing the password.
+
+    powershell -ExecutionPolicy Bypass -File tools/workflow/database/login.ps1 USER@TX2_ADDRESS
+
+Reopen terminals and agents. Run the audit command above to check.
+
+## Open the review page
+
+Open the `SCENE_DB_URL` address in a browser and enter the same login. The
+`kowloon-review` container rebuilds the page from the shared records every
+30 seconds. It works on a phone on the home network or through Tailscale.
+
+Agents share attempts with `npm run review:progress -- --record FILE`. See the
+[review guide](../tools/visual-review/progress.md). No local page or
+watcher is needed.
+
+### Public address
+
+A Cloudflare tunnel can publish the review page at a public HTTPS address.
+It connects out from the TX2, so the router needs no open port. That address
+asks for the same login but is view only. It refuses queries, uploads and
+vector searches, and blocks an address for 15 minutes after ten wrong
+passwords. Agents must keep using `SCENE_DB_URL`. Never point the tunnel at
+port 8787, which has full access.
+
+One thing can be written through the public address: a rented worker's patch file, with the upload-only key
+`SCENE_WORKER_KEY` from `env` (`PUT /worker-patches/MACHINE/TIME.bundle`, at most 96 MB, the newest 30 of a
+machine kept in `data/worker-patches/`). That key reads nothing, and patches are read back only at the home
+address with the scene login. Without the key in `env` the route refuses everything.
+
+The tunnel runs in `kowloon-tunnel` when `tunnel/config.yml` exists in
+`/mnt/sda/kowloon-db/`. It forwards to `http://kowloon-db:8788`. Keep that
+folder and the public address out of Git. To take the page offline, run
+`docker stop kowloon-tunnel`.
+
+## How writes work
+
+The CLI loads a snapshot into an in-memory Miniflare binding to evaluate
+the command. It publishes the writes in one transaction guarded by the
+snapshot revision. A concurrent change causes a conflict. Use the CLI for
+edits so the revision advances. Row reads have no daily limit.
+
+File uploads and vector updates happen separately. A failed database write
+can leave an unlinked file. Check the record before retrying.
+
+## Look after the service
+
+Run these on the TX2.
+
+    docker ps --filter name=kowloon
+    docker logs kowloon-db
+    docker logs kowloon-qdrant
+    docker logs kowloon-review
+
+The containers restart with the machine. After changing the password in
+`env`, recreate them. The data stays in place.
+
+    sh /mnt/sda/kowloon-db/start.sh
+
+To update the service and review page, run this from the repository root in
+Git Bash. Pause agents first, because it restarts the containers.
+
+    sh tools/visual-review/deploy.sh USER@TX2_ADDRESS
+
+Docker does not wait for the external disk at boot. The containers retry
+until it appears. To set the order, run this once on the TX2.
+
+    sudo mkdir -p /etc/systemd/system/docker.service.d
+    printf '[Unit]\nAfter=mnt-sda.mount\n' | sudo tee /etc/systemd/system/docker.service.d/disk.conf
+    sudo systemctl daemon-reload
+
+For a new host, create `app` and `env` first. Put `SCENE_DB_USER` and
+`SCENE_DB_PASSWORD` in `env` and limit it to its owner with chmod 600.
+Set `SCENE_ROOT` and `SCENE_BACKUPS` to change the folders.
+
+## Backups
+
+The service copies the database once per UTC day to
+`~/kowloon-db-backups` on the internal storage and keeps 14 copies. New
+files are copied to `files` in the same folder each hour while at least
+2 GB stays free. The live data is on the external disk.
+
+### Off-site copy
+
+Both disks are in one place, so the TX2 also sends a copy off site every
+hour, to the private R2 bucket `kowloon-db-backup` on Cloudflare.
+[offsite.py](../../tools/workflow/database/offsite.py) does it from cron.
+
+- Records: it asks the `kowloon-db` container for a fresh copy of
+  `scenes.sqlite`, safe to take while the database is in use. The TX2's
+  own SQLite is too old to read the records. If that fails it uses the
+  newest daily copy. It zips the copy and sends it as
+  `db/scenes-YYYYMMDD.sqlite.gz`. A later
+  hour replaces the same day's copy, so the bucket holds the newest copy
+  of each day. The bucket deletes copies older than 30 days.
+- Files: it sends only names the bucket does not have yet, as
+  `files/NAME`. A file is named by its content, so it never changes.
+- It talks to `/api/backup` on the game's Worker
+  ([backup.js](../tools/backup.js)) with its own key, the Worker
+  secret `BACKUP_KEY`. That key can add and read copies. It cannot delete.
+- On the TX2 the job lives in `~/kowloon-offsite`: `offsite.py`, the key
+  in `key` (readable by its owner only), what was sent in `sent.json`
+  and one line per run that sent something in `log.txt`.
+- One request carries up to 100 MB. When the zipped records pass that,
+  the upload must be split.
+
+Set it up on a new host:
+
+    mkdir -p ~/kowloon-offsite && chmod 700 ~/kowloon-offsite
+    # copy offsite.py there, and save the key in ~/kowloon-offsite/key with chmod 600
+    (crontab -l 2>/dev/null; echo '17 * * * * flock -n $HOME/kowloon-offsite/lock python3 $HOME/kowloon-offsite/offsite.py >> $HOME/kowloon-offsite/log.txt 2>&1') | crontab -
+
+To get a copy back, on any machine that has the key:
+
+    curl -H "authorization: Bearer KEY" https://kowloon.joncastillo.dev/api/backup?prefix=db/
+    curl -H "authorization: Bearer KEY" -o scenes.sqlite.gz https://kowloon.joncastillo.dev/api/backup/db/scenes-YYYYMMDD.sqlite.gz
+    curl -H "authorization: Bearer KEY" -o NAME https://kowloon.joncastillo.dev/api/backup/files/NAME
+
+To restore records, stop `kowloon-db`, replace `data/scenes.sqlite` with a
+backup, delete any `scenes.sqlite-journal` file beside it and start the
+container. Copy missing files back to `data/files`. These two copies do not
+hold vectors. Rebuild them with `index SCENE rebuild`.
+
+### Copy to this computer
+
+[local_backup.py](../../tools/workflow/database/local_backup.py) saves zips in
+`D:/backup`. It needs Python 3.11+ and SSH access to the TX2. Use `--to`
+for another folder. The database stays in use while it runs.
+
+    python tools/workflow/database/local_backup.py --host USER@TX2_ADDRESS
+    python tools/workflow/database/local_backup.py
+
+The first run makes a full zip and remembers the address in the backup
+folder. Each later run makes a small `.patch.zip` with the new files and
+the changed parts of the records. Nothing is saved when nothing changed.
+
+- Keep every zip. A patch needs all the zips back to its full backup.
+- Run it with `--full` now and then, such as monthly. When that zip passes
+  `check`, older zips can go.
+- Vectors and `extras` are only in full zips. After restoring a patch,
+  rebuild the vectors with `index SCENE rebuild`.
+- The review page is left out because it is rebuilt from the records. The
+  login in `env` and the `tunnel` folder are left out because they are
+  secret. Keep your own copy of those.
+
+Check every zip, or rebuild the data in a new folder:
+
+    python tools/workflow/database/local_backup.py check
+    python tools/workflow/database/local_backup.py restore D:/restored
+    python tools/workflow/database/local_backup.py restore D:/restored --at ZIP_NAME
+
+Restore only writes to the new folder. To use it, stop `kowloon-db` and
+copy `data` to the TX2 as described above.
+
+## Move from Cloudflare on 2026-12-22
+
+The free D1 plan allows 5 million row reads a day for the whole account.
+Each cold command read every table, about 18,900 rows, so roughly 265
+commands used the allowance. The records were exported at revision 100
+and imported here with matching row counts. Files moved from the R2 bucket
+`kowloon-scene-assets` and vectors from the Vectorize indexes
+`kowloon-image` and `kowloon-text`. Three R2 objects without a digest name
+are in `/mnt/sda/kowloon-db/extras`.
+
+The Cloudflare copies are frozen. Checkouts from before this change still
+write to them, so update those before running scene commands.
+
+The old reference index is a file whose digest is in the `archive` row for
+`legacy/reference-search.json.gz`. Five events whose tasks had been deleted
+are in `historical_task_events`. The source already marked
+`public/references/section-1.jpg` missing.
+
+## Placement checks
+
+`placement_checks` says which objects were seen to be placed correctly, and
+`placement_versions` numbers each object, room, building and map. A number goes
+up when something in it moves or changes, so an old check never covers a new layout.
+
+    node tools/placement_rooms.mjs .local/rooms.json
+    node tools/placement_harvest.mjs http://localhost:5173 area=lane .local/lane.json
+    python tools/placement_record.py lane-20261220 .local/lane.json .local/rooms.json --checker NAME
+
+The last command lists things that touch nothing. Look at the rooms, fix what is
+wrong, then run it again with `--write`. Use `preview=block` and `north-block`
+for the north block.
+
+Check a batch of planned rooms in Mei Building and Kwong Wing with
+`node tools/check-room-geometry.mjs --list` and then pass the affected room IDs
+to the same command. It builds the street once, checks each room's position in
+its building, and checks seams and wall intersections inside each selected
+room. Use `--expect FILE` with a JSON map from room IDs to expected object names
+or tags to catch objects missing from their assigned rooms.
+
+Use `--out FILE` before changing the rooms and `--against FILE` afterwards to count
+new and moved objects and report new wall intersections. An intersection made
+from mesh bounds is a candidate for visual review. New intersections between
+boxes fail the comparison.
+
+## Tries and finished objects
+
+An object is refined until its newest tries bring no gain. Two tables keep the record
+(`tools/workflow/020.sql`):
+
+- `refine_tries` has one row per try: the object, the number of the try, who made it,
+  the model, the tokens, `checked` (the maker's check score of the try before its own),
+  `score` (the maker's own score after its work) and `merged` (yes, waiting or dropped).
+- `refine_objects` has one row per object: `status` (open or complete), `tries` (how many
+  it took), `score` (the best check score), `own_score` (what the last maker gave its own
+  work), `completed` (the date) and `object` (its record in `objects`, when one has the
+  same name). That record is marked complete with it.
+
+    python tools/contribute/record_tries.py --dry
+    python tools/contribute/record_tries.py
+
+The tool reads the tries from the contributor service (`GET tries`) and the older ones
+of the rented machines from `.local/fable-fleet/refine.json`. Those older tries carry no
+date and are taken as merged. The push loop runs it after every round that reached main.
+
+## Public daily tracker
+
+`npm run report:daily` copies events, scores, the checklist and game renders into
+`progress/data/daily/` for the public progress page. It never copies reference
+photos. Run it with the database login set, look at the new pictures, and commit. It is
+not part of a release, so no picture goes public before someone has seen it.

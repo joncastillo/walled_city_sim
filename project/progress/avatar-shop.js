@@ -1,7 +1,7 @@
 import { $, count, make, post } from './contributor.js'
 import { FACES, portrait } from './portrait.js'
 import { readLook } from './avatar.js'
-import { API_TOKENS_PER_CONTRIBUTOR_TOKEN, ASTRA_TOKEN_MULTIPLIER, FABLE_TOKEN_MULTIPLIER, avatarItems, backgrounds } from '../tools-project/contribute/shop.js'
+import { API_TOKENS_PER_CONTRIBUTOR_TOKEN, ASTRA_TOKEN_MULTIPLIER, FABLE_TOKEN_MULTIPLIER, avatarItems, backgrounds } from '../tools/contribute/shop.js'
 
 const nameOf = seed => /^f\d+$/.test(seed) ? 'Portrait ' + seed.slice(1) : seed[0].toUpperCase() + seed.slice(1)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')

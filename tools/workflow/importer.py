@@ -31,7 +31,7 @@ def load(db):
                 json.dumps(row),
             ),
         )
-    for folder in ["docs-project/research/photos", "public/references"]:
+    for folder in ["docs/research/photos", "public/references"]:
         for path in sorted((PROJECT / folder).glob("*")):
             if path.suffix.lower() in (".jpg", ".png", ".webp", ".jpeg"):
                 aid = asset(db, path)
@@ -69,7 +69,7 @@ def load(db):
                 if not url:
                     return None
                 relative = url.lstrip("/").replace(
-                    "docs/research/photos/", "docs-project/research/photos/"
+                    "docs/research/photos/", "docs/research/photos/"
                 )
                 return asset(
                     db,
@@ -157,7 +157,7 @@ def load(db):
         for row in reversed(read(path)):
             task(path.parent.name, row["key"], row["name"], row["state"])
     for file in ("done", "pending", "history"):
-        path = PROJECT / "docs-project/textures" / (file + ".md")
+        path = PROJECT / "docs/textures" / (file + ".md")
         for line in reversed(path.read_text().splitlines()):
             parts = [v.strip() for v in line.split("|")]
             if len(parts) < 6:

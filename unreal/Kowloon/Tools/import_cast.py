@@ -1,4 +1,4 @@
-"""Import the recorded city cast after running tools-project/chunks/cast.mjs with --all."""
+"""Import the recorded city cast after running tools/chunks/cast.mjs with --all."""
 from hashlib import file_digest
 import json
 import os

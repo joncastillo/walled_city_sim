@@ -67,7 +67,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
   const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
   const head = entry - 8 * tread, lip = .06, waist = .21
   const render = wallFinish('stairs', 83, '#cfc7b4', .9)
-  // Bare concrete, seen where the paint skin over it (tools-project/blender/b1/stair-peel.py) has torn away.
+  // Bare concrete, seen where the paint skin over it (tools/blender/b1/stair-peel.py) has torn away.
   const under = withRelief(wallFinish('plaster', 58, hasB1Part('stair-peel') ? '#8b857a' : '#c4c3bb', .7))
   // Height of the line under the bottom corners of each flight's steps.
   const downA = (x: number) => low + (entry - x) / tread * rise - waist
@@ -383,7 +383,7 @@ export function stairServices(g: T.Group) {
           rod(g, [x, y, z], [x, top, z], .006, iron, 4)
         }
       }
-      // The Blender pipes (tools-project/blender/b1/landing-pipes.py) replace the plain runs.
+      // The Blender pipes (tools/blender/b1/landing-pipes.py) replace the plain runs.
       if (hasB1Part('landing-pipes')) {
         for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
         const runs = new T.Group()
@@ -557,7 +557,7 @@ export function stairServices(g: T.Group) {
       peel.traverse(o => { o.userData.excludeFromBake = true })
       g.add(peel)
     }
-    // The doorway's timber lining and architraves (tools-project/blender/b1/landing-frame.py).
+    // The doorway's timber lining and architraves (tools/blender/b1/landing-frame.py).
     if (hasB1Part('landing-frame')) {
       const frame = new T.Group()
       b1Part(tag(frame, 'home-doorframe'), 'landing-frame')
@@ -566,7 +566,7 @@ export function stairServices(g: T.Group) {
       frame.traverse(o => { o.userData.excludeFromBake = true })
       g.add(frame)
     }
-    // The landing window's frame and casements (tools-project/blender/b1/landing-window.py).
+    // The landing window's frame and casements (tools/blender/b1/landing-window.py).
     if (hasB1Part('landing-window')) {
       const window = new T.Group()
       b1Part(tag(window, 'room-window'), 'landing-window')

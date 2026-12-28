@@ -450,7 +450,7 @@ const things: Record<string, Record<string, string>> = {
   'br-kettle': named('room-brbiscuits', 'biscuit', 'label'),
   'br-shrine': named('room-brguanyu', 'figure-glaze'),
 }
-// A part modelled by tools-project/blender/b1/brothel2f.py. The code shape stands in until the parts have loaded.
+// A part modelled by tools/blender/b1/brothel2f.py. The code shape stands in until the parts have loaded.
 const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), rosy = true) => () => {
   const g = new T.Group()
   if (!b1Part(g, name)) return draw()
@@ -515,7 +515,7 @@ export const brothelProps: Record<string, () => T.Object3D> = {
   brvanity: modelled('br-vanity'), brstool: modelled('br-sstool'), brscreen: modelled('br-screen'), brdresses: modelled('br-dresses'),
   brcoat: modelled('br-coat'), brwashstand: modelled('br-washstand'), brtable: modelled('br-table'), brkettle: modelled('br-kettle'),
   brbags: modelled('br-bags'),
-  // tools-project/blender/b1/brothel-small.py
+  // tools/blender/b1/brothel-small.py
   brshrine: stained(modelled('br-shrine'), [0, 1.9, .0148], .82, 1.05, 41, .2), brfan: modelled('br-fan'),
   brclock: stained(modelled('br-clock'), [.025, 1.95, .019], .52, .52, 43, .17),
 }

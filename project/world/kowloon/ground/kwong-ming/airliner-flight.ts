@@ -13,7 +13,7 @@ export const flight = {
 }
 // Beyond this it is out of sight, behind the buildings or in the haze.
 const gone = 330
-// The camera sees 70 m far (apps-project/main.ts), and the plane is as long as that.
+// The camera sees 70 m far (apps/main.ts), and the plane is as long as that.
 const inReach = 64, halfLength = 37
 
 export function planeAt(seconds: number, out: T.Vector3) {

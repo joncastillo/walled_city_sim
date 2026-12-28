@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // East of alley B the resident plan turns Tung Tau Tsuen Road about 5.6 degrees to the north: the city kerb runs
 // from 2.6 m off the block's axis at the alley mouth to 8.0 m off it 55 m further east, and the far kerb, the lot
-// fronts and Mei Tung House turn with it (docs-project/research/tung-tau-tsuen-road.md, "Plan overlay"). Every road-side
+// fronts and Mei Tung House turn with it (docs/research/tung-tau-tsuen-road.md, "Plan overlay"). Every road-side
 // module is written for a straight road, so this pass turns their finished work: long meshes are cut on the turn and
 // their corners moved, and anything shorter than a bus is moved and turned whole.
 export const bend = { from: 0, slope: .098 }

@@ -6,7 +6,7 @@
 
 Claude Sonnet 5.5 is the [edition default](../editions.json) for maker and checker. An asterisk marks a maker inferred from that default. Krea 2 Turbo supplied images for shops-1 through shops-4. Scores are **self / checker** out of 100. A dash means no recorded check.
 
-[Study records and comments](../data/studies/studies-lane-20261220.json) / [Image sources](../references.js) / [Supplied photos](../../docs-project/research/photo-guide.md)
+[Study records and comments](../data/studies/studies-lane-20261220.json) / [Image sources](../references.js) / [Supplied photos](../../docs/research/photo-guide.md)
 
 ## Ground
 

@@ -6,7 +6,7 @@
 
 The maker is unrecorded. The manifest labels the scores independent. Scores are **recorded / best** out of 100.
 
-[Study records and comments](../data/studies/studies.json) / [Image sources](../references.js) / [Supplied photos](../../docs-project/research/photo-guide.md)
+[Study records and comments](../data/studies/studies.json) / [Image sources](../references.js) / [Supplied photos](../../docs/research/photo-guide.md)
 
 ## Boards
 

@@ -2,7 +2,7 @@
 
 # Six surface experiments
 
-These are the 18 December texture tests from the [historical measurements](../../docs-project/textures/history.md).
+These are the 18 December texture tests from the [historical measurements](../../docs/textures/history.md).
 Numbers are legacy similarity scores out of 100. Several tests used a crop of the same scan as both input and reference.
 Every plate below is a Walled City Sim comparison or render. Scans are CC0 from Poly Haven.
 Individual makers were not recorded in the pass logs.

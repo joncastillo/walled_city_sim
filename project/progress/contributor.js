@@ -1,6 +1,6 @@
 // What the contributor pages share: who is signed in, calls to the service and small page helpers.
 // Sign-in uses the accounts shared by the owner's sites, so the browser holds only a session cookie.
-// See docs-project/contributors.md.
+// See docs/contributors.md.
 export const $ = id => document.getElementById(id)
 export const make = (tag, classes, text) => Object.assign(document.createElement(tag), { className: classes || '', textContent: text ?? '' })
 // Drawings come only from the fixed tables in avatar.js.

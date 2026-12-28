@@ -1,5 +1,5 @@
 // The welcome page: the popups for a report, a photo and a gift, the person's own link in the header, and the walk clip.
-// The side panel with the notes, the work in progress and the chat is side-panel.js. See docs-project/contributors.md.
+// The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
 import { $, call, make, post, whoami } from './contributor.js'
 
 let me = null, methods = null

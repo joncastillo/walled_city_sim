@@ -11,8 +11,8 @@ import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
-import { publicChecklist } from './tools-project/public-checklist.mjs'
-import { sharedAliases, sharedSource } from './tools-project/shared-source.mjs'
+import { publicChecklist } from './tools/public-checklist.mjs'
+import { sharedAliases, sharedSource } from './tools/shared-source.mjs'
 
 
 // Compile the independent South Street displays before Vite resolves asset URLs.
@@ -24,10 +24,10 @@ for (const [id, make] of Object.entries(stockShapes)) {
 }
 
 const tiers: Record<string, Record<string,string>> = JSON.parse(
-  execFileSync('python', ['tools-project/street_tiers.py'], { encoding:'utf8' }),
+  execFileSync('python', ['tools/street_tiers.py'], { encoding:'utf8' }),
 )
 const previews: Record<string, string> = JSON.parse(
-  execFileSync('python', ['tools-project/texture_previews.py'], { encoding:'utf8' }),
+  execFileSync('python', ['tools/texture_previews.py'], { encoding:'utf8' }),
 )
 const variants = new Set(Object.values(tiers).flatMap(row=>Object.values(row)))
 
@@ -99,7 +99,7 @@ export default defineConfig({
       // Saved study manifests can still link to photos under the old docs path.
       server.middlewares.use((req, _res, next) => {
         if (req.url?.startsWith('/docs/research/photos/'))
-          req.url = req.url.replace('/docs/research/photos/', '/docs-project/research/photos/')
+          req.url = req.url.replace('/docs/research/photos/', '/docs/research/photos/')
         next()
       })
     },
@@ -147,8 +147,8 @@ export default defineConfig({
             }
             const shared = new Set<string>()
             for (const file of getModuleIds()) if (getModuleInfo(file)?.isEntry) visit(file, shared)
-            visit(resolve('apps-project/main.ts'), shared)
-            visit(resolve('apps-project/explore.ts'), street)
+            visit(resolve('apps/main.ts'), shared)
+            visit(resolve('apps/explore.ts'), street)
             for (const file of shared) street.delete(file)
           }
           if (street.has(id)) return 'street'

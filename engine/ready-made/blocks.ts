@@ -25,7 +25,7 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
     if (a * b >= large) isLarge[i] = 1
   }
   const material = new T.MeshLambertMaterial()
-  // For the WebGPU renderer, which draws the same (project/apps-project/native-ready.ts).
+  // For the WebGPU renderer, which draws the same (project/apps/native-ready.ts).
   material.userData.standIn = 'boxes'
   // The light that a piece has baked in.
   material.onBeforeCompile = shader => {

@@ -1,5 +1,5 @@
 // The room shell of the 6/F dumpling works. The floors above the stair share one plan, so this is the 2/F brothel's
-// shell (tools-project/blender/b1/shell2f.py) lifted four floors and finished for a food workshop: a grey cement
+// shell (tools/blender/b1/shell2f.py) lifted four floors and finished for a food workshop: a grey cement
 // screed, limewash gone yellow with steam and a pale green oil dado. All of it is inferred; no photo shows the room.
 import * as T from 'three'
 import { asCloth } from '../../../../materials/grain'

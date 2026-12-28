@@ -1,4 +1,4 @@
-// Dressing for the family's bed with a second slung over it (the 'hungbed' model, tools-project/blender/home-props.py),
+// Dressing for the family's bed with a second slung over it (the 'hungbed' model, tools/blender/home-props.py),
 // in that model's frame: 1.8 m along x, the wall toward -z, floor at y 0, the slung boards' top at 1.56. Inferred.
 import * as T from 'three'
 import { canvasMap } from '../../materials/canvas-map'

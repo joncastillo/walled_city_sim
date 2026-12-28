@@ -27,7 +27,7 @@ export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'por
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string, stringVest?: boolean,
   /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
   ownSkin?: boolean, shoes?: string,
-  /** This one person's face, by the id it was made under (tools-project/faces/pack.py). */
+  /** This one person's face, by the id it was made under (tools/faces/pack.py). */
   face?: string,
   /** Multipliers on the cast's skin and hair pictures, in linear light, to tell figures that share a head apart. */
   skin?: [number, number, number], hair?: [number, number, number] }
@@ -111,7 +111,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
 const held = new T.Quaternion(), turn = new T.Quaternion(), above = new T.Quaternion(), none = new T.Quaternion()
 const knuckles = new T.Vector3(), along = new T.Vector3()
 
-// own is a file with a head of this figure's own (tools-project/faces/own_head.py): its parts stand in for the cast's.
+// own is a file with a head of this figure's own (tools/faces/own_head.py): its parts stand in for the cast's.
 export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D) {
   if (!source) throw Error('Call loadPeople before adding a person')
   const original = source.getObjectByName(name)!

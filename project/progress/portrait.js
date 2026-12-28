@@ -1,6 +1,6 @@
 // A contributor's picture: a cartoon face they chose, or their own picture once the owner has passed it.
 // The cartoons are the same ones the game draws beside its workers' speech bubbles.
-import { CUTE_FACES, face } from '../apps-project/faces.ts'
+import { CUTE_FACES, face } from '../apps/faces.ts'
 
 // The cartoons offered in the settings: the named animals first, then 200 made from a number. Any can be chosen.
 export const FACES = [...CUTE_FACES, ...Array.from({ length: 200 }, (_, n) => 'f' + (n + 1))]

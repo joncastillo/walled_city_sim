@@ -40,7 +40,7 @@ What could cut it, biggest first:
 4. Load storeys and far places only when the player gets near (the
    on-demand scenes the owner asked for on 2026-12-24).
 
-Tools: node tools-project/measure-phone-memory.mjs
+Tools: node tools/measure-phone-memory.mjs
 Rule: speed and memory work must not change the picture.
 
 

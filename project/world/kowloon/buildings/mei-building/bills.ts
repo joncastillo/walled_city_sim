@@ -1,5 +1,5 @@
 // Pasted bills for the 7 / F clinic, beside its door. The wording is composed
-// (tools-project/textures/clinic-bills.py, docs-project/research/unlicensed-medicine.md).
+// (tools/textures/clinic-bills.py, docs/research/unlicensed-medicine.md).
 import * as T from 'three'
 import { about } from '../../../../../engine/tag'
 import { still } from './flat-shell'

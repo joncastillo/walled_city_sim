@@ -5,7 +5,7 @@ import type { Occlusion } from './occlusion-cull'
 // through these notes, so this list is the one place that shows who tells whom what.
 //
 // A note that is not listed here does not compile. To add one, add a line here, or for a note that only the
-// game knows, in engine-project/scene-notes.ts. Say who writes it and who reads it.
+// game knows, in engine/scene-notes.ts. Say who writes it and who reads it.
 //
 // Nothing imports this file, and it holds no code that runs. The type checker reads it because it lies in the
 // engine folder. Notes on other objects (a mesh, a group, a geometry) are not typed and not listed here.

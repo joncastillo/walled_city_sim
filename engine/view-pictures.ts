@@ -5,7 +5,7 @@ import { canSharpen, sharpLevels, sharperFile, turnedOver, wearLevels, type Leve
 
 // Downloads a surface's picture only when the player gets to see it.
 //
-// Each picture starts as a tiny copy, 4 by 4 pixels, that comes with the page (tools-project/texture_previews.py).
+// Each picture starts as a tiny copy, 4 by 4 pixels, that comes with the page (tools/texture_previews.py).
 // Three.js tells a texture when it is first sent to the graphics card, and that happens the first time something
 // wearing it is drawn. Things behind walls are not drawn, so that is the sign that the player can see it, and the
 // real picture is fetched then. Pictures close to the player are fetched a little earlier, so turning round does

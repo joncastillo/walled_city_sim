@@ -1,5 +1,5 @@
 // The room shell of the 3/F sewing workshop and the corner behind the stair. The floors above the stair share one
-// plan, so this is the 2/F brothel's shell (tools-project/blender/b1/shell2f.py) lifted one floor and finished for a
+// plan, so this is the 2/F brothel's shell (tools/blender/b1/shell2f.py) lifted one floor and finished for a
 // workshop: pale green oil paint over flaking plaster, grey tiles worn by the treadles, and a calico half curtain.
 import * as T from 'three'
 import { b1Part } from '../../../../components/architecture/b1-parts'

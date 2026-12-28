@@ -61,6 +61,6 @@ estimates.
    The crossing, 12 storeys, internal partitions and rooftop fittings are
    reconstruction choices. Neither drawing identifies this particular lot.
 
-The [private review](../../../tools-project/visual-review/progress.md) uses
+The [private review](../../../tools/visual-review/progress.md) uses
 the same guide. It adds the model sections when captures are available.
 The captures stay private.

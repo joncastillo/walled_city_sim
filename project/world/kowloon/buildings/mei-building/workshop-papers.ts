@@ -59,7 +59,7 @@ export function workshopPapers(shell: T.Object3D) {
   }
   for (const x of [-3.62, -3.38]) for (const y of [7.11, 7.29]) screw([x, y, n + .025])
   p.add(brass, new T.BoxGeometry(.2, .01, .004), [-3.5, 7.128, n + .025])
-  // Both runs end in round boxes on the conduit under the slab (tools-project/blender/b1/shell2f.py), short of the
+  // Both runs end in round boxes on the conduit under the slab (tools/blender/b1/shell2f.py), short of the
   // stair doorway.
   p.cord(wire, [[-3.565, 7.26, n + .03], [-3.58, 7.42, n + .012], [-3.56, 7.75, n + .008], [-3.65, 7.9, n + .01], [-3.66, 7.975, n + .018]], .006)
   p.cord(wire, [[-3.435, 7.26, n + .03], [-3.41, 7.36, n + .01], [-3.2, 7.38, n + .008], [-2.93, 7.37, n + .008], [-2.84, 7.44, n + .008], [-2.83, 7.7, n + .008], [-2.832, 7.975, n + .018]], .005)

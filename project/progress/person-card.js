@@ -1,5 +1,5 @@
 // A contributor's public card in a popup: who they are, what they gave by model, and their accepted work.
-// A name in the chat opens it. See docs-project/contributors.md.
+// A name in the chat opens it. See docs/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { art, call, count, make, money, row } from './contributor.js'
 import { profilePortrait } from './avatar-shop.js'

@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The list of chunks the server offers (manifest.json), in Unreal's units. See project/docs-project/unreal/chunks.md.
+// The list of chunks the server offers (manifest.json), in Unreal's units. See project/docs/unreal/chunks.md.
 struct FChunkEntry
 {
 	FString Id;

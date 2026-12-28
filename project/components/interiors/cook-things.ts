@@ -1,6 +1,6 @@
 // What makes a cooking corner a used one: a hollow wok, the hob's knobs and its hose from the gas bottle, grease up
 // the wall, the chopping block and cleaver, a rice urn and greens on the floor. Set round the 'cookcorner' model
-// (tools-project/blender/home-props.py), in that piece's frame: back to -Z, floor at y 0. Inferred from period flats.
+// (tools/blender/home-props.py), in that piece's frame: back to -Z, floor at y 0. Inferred from period flats.
 import * as T from 'three'
 import { canvasMap } from '../../materials/canvas-map'
 import { fine } from '../../materials/fine'

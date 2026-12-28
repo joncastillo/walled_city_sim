@@ -1,6 +1,6 @@
 // The cycle mechanic's round, one 48 s loop: he spins the rear wheel and listens for the rub, trues a spoke, stretches,
 // fetches his spanner from the counter, tightens the crank, turns the pedals by hand and wipes up. The body is an NVIDIA
-// MotionBricks take (tools-project/motion/mechanic-takes.py). Positions are in the shop's own metres.
+// MotionBricks take (tools/motion/mechanic-takes.py). Positions are in the shop's own metres.
 import * as T from 'three'
 import { person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'

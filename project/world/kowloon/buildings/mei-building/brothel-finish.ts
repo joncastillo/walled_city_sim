@@ -1,5 +1,5 @@
 // The room shell of the 2/F brothel and the corner behind the stair: walls, floors, ceilings, casement windows and
-// the corner door, modelled by tools-project/blender/b1/shell2f.py after the 1/F home's shell. The surfaces are the
+// the corner door, modelled by tools/blender/b1/shell2f.py after the 1/F home's shell. The surfaces are the
 // scans the lane already uses (public/surfaces), tinted to the rooms, with the dado, damp, smoke and pockmarks
 // drawn here. Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'

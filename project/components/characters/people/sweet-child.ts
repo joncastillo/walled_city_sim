@@ -1,6 +1,6 @@
 // The child on the tobacco shop's freezer lid: takes a sweet from the jar, unwraps it over a knee, holds it up to
 // the light, eats it and chews while watching the street, waves to someone, yawns and starts on the paper again. The legs stay as
-// they were posed, since the shorts are built round them; sweet-motion.json (tools-project/motion/gestures.py)
+// they were posed, since the shorts are built round them; sweet-motion.json (tools/motion/gestures.py)
 // moves the trunk, head and hands.
 import * as T from 'three'
 import { HAND_SHAPES, mixShapes, type HandShape, type Person } from '.'

@@ -1,8 +1,8 @@
 import { lastVisit, report, stoppedEarly, type Step, type Visit } from './debug-trail'
 
 // Shows the notes of engine/debug-trail.ts to the person and sends them to the owner.
-// The report goes to the game's server (tools-project/debug-report.js). It holds the steps of this visit and of
-// the two before it, the names of the device and browser, and the graphics settings. See docs-project/debug-reports.md.
+// The report goes to the game's server (tools/debug-report.js). It holds the steps of this visit and of
+// the two before it, the names of the device and browser, and the graphics settings. See docs/debug-reports.md.
 
 const SEND_TO = '/api/debug-report'
 

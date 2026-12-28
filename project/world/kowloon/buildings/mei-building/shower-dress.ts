@@ -1,5 +1,5 @@
 // Where the things at a tiled wash room's shower hang (components/plumbing/shower-things), against the modelled riser
-// (tools-project/blender/b1/wc.py) on the east wall. All inferred.
+// (tools/blender/b1/wc.py) on the east wall. All inferred.
 import * as T from 'three'
 import { hungFlannel, soapNet, soapRun, splashRing } from '../../../../components/plumbing/shower-things'
 

@@ -11,7 +11,7 @@ const rects: [number, number, number, number][] = [
 ]
 
 // Where the plan's lot lines meet the road, read along the frontage 2.5 to 7 m inside the building line (2026-12-24,
-// docs-project/research/tung-tau-tsuen-road.md). Gaps are the alley mouths the plan marks with blue arrows.
+// docs/research/tung-tau-tsuen-road.md). Gaps are the alley mouths the plan marks with blue arrows.
 export const frontMouths = [-43.5, 40.5, 60]
 const frontRow: [number, number][][] = [
   [[-70, -66], [-66, -61], [-61, -55], [-55, -50], [-50, -44.25], [-42.75, -32.5], [-32.5, -29.5]],

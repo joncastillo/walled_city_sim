@@ -1,6 +1,6 @@
 // The clinic's framed chart as it hangs: on a cord from a nail, the foot of the frame against the wall and the head
 // tipped a little forward, with a blank slip tucked in one corner. Back to the wall at z 0, floor at y 0.
-// The frame and printed sheet are the Blender part (tools-project/blender/b1/bodychart.py), whose sizes are repeated
+// The frame and printed sheet are the Blender part (tools/blender/b1/bodychart.py), whose sizes are repeated
 // here. The cord, nail, slip and lean are inferred.
 import * as T from 'three'
 import { b1Part } from '../../architecture/b1-parts'

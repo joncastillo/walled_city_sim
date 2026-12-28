@@ -2,7 +2,7 @@
 
 The north block salon: one long narrow room with its street door in the short end on the cross lane. plan.ts holds the
 layout and walking collision, room-shell.ts the walls and fittings, front.ts the street face and room.ts the chairs,
-mirror and people. Modelled pieces come from tools-project/blender/barber.py. The street door's leaf stands open and
+mirror and people. Modelled pieces come from tools/blender/barber.py. The street door's leaf stands open and
 the storage room's stays shut, so the room behind it is not walkable.
 
 ## Evidence

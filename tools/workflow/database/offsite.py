@@ -1,4 +1,4 @@
-"""Send the scene database off the TX2. Cron runs this every hour. See docs-project/scene-database.md#backups.
+"""Send the scene database off the TX2. Cron runs this every hour. See docs/scene-database.md#backups.
 
 It makes a fresh copy of the records, zips it and sends it under the day's name, so the store holds the newest
 copy of each day. It sends only the files the store does not have yet. Files are named by their content, so a

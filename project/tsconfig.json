@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["../apps", "apps-project", "components", "world", "../engine", "engine-project"]
+  "include": ["../apps", "apps", "components", "world", "../engine", "engine"]
 }

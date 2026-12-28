@@ -1,5 +1,5 @@
 // The doctor's white coat and a towel on their peg rail. Both are modelled in Blender for the building's other clinic
-// (tools-project/blender/b1/clinic-small.py); this one adds what wearing them has left on the cloth and the wall, and a
+// (tools/blender/b1/clinic-small.py); this one adds what wearing them has left on the cloth and the wall, and a
 // stethoscope hung by the coat. All of it is inferred: no photograph shows them. A plain cloth stands in where the
 // models are not loaded, as in the walking check.
 import * as T from 'three'

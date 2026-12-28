@@ -77,7 +77,7 @@ const reflection = `
   float clear = (1. - haze)*shown;
   gl_FragColor = vec4(min(glint, vec3(.85))*clear, (1. - (1. - dark)*(1. - mirror*.6))*clear);`
 
-// What moves in the shader, by material. The WebGPU renderer draws the same water from it (apps-project/native-wet-patch.ts).
+// What moves in the shader, by material. The WebGPU renderer draws the same water from it (apps/native-wet-patch.ts).
 type Water = { wetGrain: { value: T.Texture }, wet: { value: number }, falling: { value: number }, rippleTime: { value: number },
   pool: { value: boolean }, halfSize: { value: T.Vector2 } }
 export const wetPatches = new WeakMap<T.Material, Water>()

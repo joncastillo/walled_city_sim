@@ -1,5 +1,5 @@
 // A person acting a looped take: the body follows NVIDIA MotionBricks frames (the layout of
-// tools-project/keung-motion/bake.py), the feet are planted, the hands are solved on what they work and the head
+// tools/keung-motion/bake.py), the feet are planted, the hands are solved on what they work and the head
 // turns to what they look at. All positions are in the metres of the crew group that holds the people.
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'

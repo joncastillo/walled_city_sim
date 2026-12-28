@@ -1,5 +1,5 @@
 // Path traced light maps for chosen places : walls, floors, ceilings and everything standing in them.
-// Made by tools-project/bake-area.mjs (npm run bake:area), which exports a place as the game builds it. A mesh is
+// Made by tools/bake-area.mjs (npm run bake:area), which exports a place as the game builds it. A mesh is
 // matched by the shape and place of its triangles, so a part changed since the bake just keeps its live light until
 // the next bake. A map's picture is fetched when the player comes near. Lamp switching scales the baked light with
 // everything else (switching.ts). Compare with ?arealight=off (these maps only) or ?bake=off (every light map).
@@ -28,7 +28,7 @@ export type Area = {
   // Meshes no wider than this, in metres, keep live light too.
   tiny?: number
 }
-// The files tools-project/bake-area.mjs writes for a set of places, by file name: each picture's address and each
+// The files tools/bake-area.mjs writes for a set of places, by file name: each picture's address and each
 // table of the meshes it covers.
 export type AreaFiles = { urls: Record<string, string>, infos: Record<string, Info> }
 
@@ -41,7 +41,7 @@ const reach = 9
 type Loaded = { files: Record<string, string>, area: Area, info: Info, places: Uint32Array, map: T.Texture, wanted: boolean, pending?: Promise<void> }
 const loaded: Loaded[] = []
 
-// How each place differs from its bake, for tools-project/bake-areas.mjs: meshes taking its light that the bake does
+// How each place differs from its bake, for tools/bake-areas.mjs: meshes taking its light that the bake does
 // not know (counted by what they belong to), baked meshes that are gone, or no bake at all.
 export const areaChanges: Record<string, { baked: boolean, missed: Record<string, number>, gone: number }> = {}
 

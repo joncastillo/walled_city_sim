@@ -1,6 +1,6 @@
 // The barber and the customer of the salon in Mei's building: what they do, against the props that are placed there.
 // Everything is in metres from the shop's inside north-west corner, a east and b south, so it moves with the shop.
-// The day is one fixed loop, so any moment of it can be replayed and scored (tools-project/motion/score.mjs).
+// The day is one fixed loop, so any moment of it can be replayed and scored (tools/motion/score.mjs).
 import trunk from './trunk.json'
 import * as T from 'three'
 import { onlyBody } from '../../../../../engine/entities'
@@ -976,7 +976,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const cocked = 2.1 * (pose.hip + drift) * (1 - stride)
     bones.hips.rotation.z += cocked
     bones.torso.rotation.z -= 1.35 * cocked
-    // A standing take under his work (tools-project/motion/barber-trunk.py): the chest leans, turns and settles.
+    // A standing take under his work (tools/motion/barber-trunk.py): the chest leans, turns and settles.
     // His hands are solved afterwards, so they stay on what they hold.
     // Four turns of the take fill the day exactly. It holds off while he reaches to his ear, which needs him square.
     const f = (((clock / loop * 4) % 1) + 1) % 1 * trunk.length

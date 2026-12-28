@@ -305,7 +305,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     return true
   }
 
-  // The toilet fittings are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
+  // The toilet fittings are modelled in Blender (tools/blender/b1/wc.py). The plain stand-in is still
   // built so the floor's light bake, matched by mesh count, stays valid, and is hidden once the part is in.
   function modelled(n: number, t: typeof toilets[number], name: string, standIn: () => void) {
     const at = g.children.length
@@ -508,7 +508,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // The street door stands open, back against the north wall.
     const before = g.children.length
     openLeaf(inner.east - .004, inner.north + .062, -1, 0, .5, .004)
-    // The folding door and its frame (tools-project/blender/b1/streetdoor.py). The plain leaf stays, unseen, so the
+    // The folding door and its frame (tools/blender/b1/streetdoor.py). The plain leaf stays, unseen, so the
     // ground floor's baked light keeps its layout.
     if (hasB1Part('streetdoor')) {
       for (const leaf of g.children.slice(before)) leaf.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })

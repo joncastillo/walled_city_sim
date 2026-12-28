@@ -151,4 +151,4 @@ the Vite configuration. `__TEXTURE_PREVIEWS__` gives view-pictures.ts its small
 copies. Without it they are plain grey.
 
 Notes that only your game keeps in scene.userData go in a file of your own that adds to the engine's list, as
-engine-project/scene-notes.ts does here.
+engine/scene-notes.ts does here.

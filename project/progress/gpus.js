@@ -1,5 +1,5 @@
 // The rented machines and what each one is doing. The list comes from /api/contribute/fleet, which a script on the
-// owner's PC refreshes about once a minute (tools-project/rented-agents/dashboard.py).
+// owner's PC refreshes about once a minute (tools/rented-agents/dashboard.py).
 const make = (tag, classes = '', text = '') => {
   const node = document.createElement(tag)
   node.className = classes

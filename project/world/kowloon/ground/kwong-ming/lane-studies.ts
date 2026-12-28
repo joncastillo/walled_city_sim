@@ -325,7 +325,7 @@ function board(o: T.Group, w: number, h: number, px: number, seed: number, paint
   for (const x of [-w / 2 + .02, w / 2 - .02]) box(part, [x, h / 2 - .02, depth + .006], [.012, .012, .008], '#55514a')
 }
 
-// The lit panel in its steel case. The face is a painted picture: tools-project/signs/guide-lo-heung-chai.mjs.
+// The lit panel in its steel case. The face is a painted picture: tools/signs/guide-lo-heung-chai.mjs.
 let panelMap: T.Texture | undefined
 function shopPanel(o: T.Group) {
   if (!panelMap) {

@@ -1,5 +1,5 @@
 // The dashboard steers the helper, shows the task queue, and displays the work board with scored tries.
-// See docs-project/contributors.md.
+// See docs/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
 import { limitWords } from './helper-sign.js'
 import { showHeaderHelper } from './site-header.js'

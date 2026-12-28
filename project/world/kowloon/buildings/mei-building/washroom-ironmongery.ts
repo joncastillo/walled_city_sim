@@ -1,4 +1,4 @@
-// The ironwork on a modelled wash-room door (tools-project/blender/b1/wc.py, 'door'), which stands open inside on its
+// The ironwork on a modelled wash-room door (tools/blender/b1/wc.py, 'door'), which stands open inside on its
 // west jamb: knuckles and long tails for its two strap hinges, nails clinched through the ledge, and a hook latch with
 // its eye on the other jamb. Rust bleeds from the hinges and the hanging hook has scratched the paint. All inferred.
 import * as T from 'three'

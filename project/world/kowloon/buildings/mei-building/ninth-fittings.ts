@@ -63,7 +63,7 @@ const blocks: Record<string, (k: Kit) => void> = {
   },
   'toilet-shower': ({ g, t, wet, r }) => {
     // A length of red rubber hose pushed over the bib tap, lying in a loose turn on the floor. The first two points
-    // follow the nose of the modelled tap (tools-project/blender/b1/wc.py). It stops short of the pan's step.
+    // follow the nose of the modelled tap (tools/blender/b1/wc.py). It stops short of the pan's step.
     const x = t.east - .17, z = t.south - .42, low = wet + .012, end = (r() - .5) * .02
     tapHose(g, [[x + .008, floor9 + .89, z], [x, floor9 + .862, z], [x - .005, floor9 + .7, z + .004],
       [x - .03, floor9 + .36, z + .03], [x - .075, wet + .06, z + .055], [x - .11, low, z + .048], [x - .135, low, z],

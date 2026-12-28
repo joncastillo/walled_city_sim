@@ -229,7 +229,7 @@
     "fr": "À Hong Kong, deux médecins agréés doivent d'abord être d'accord, et cela se fait dans un hôpital ou une clinique autorisés. Cette pièce n'est ni l'un ni l'autre.",
     "es": "En Hong Kong dos médicos registrados tienen que estar de acuerdo primero, y se hace en un hospital o clínica autorizados. Este cuarto no es ninguna de las dos cosas.",
     "hi": "हांगकांग में पहले दो पंजीकृत डॉक्टरों की सहमति चाहिए, और यह काम किसी मंज़ूरशुदा अस्पताल या क्लिनिक में होता है। यह कमरा दोनों में से कुछ नहीं है।",
-    "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs-project/research/unlicensed-medicine.md"
+    "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs/research/unlicensed-medicine.md"
    }
   ],
   "near": [
@@ -242,7 +242,7 @@
     "fr": "C'est légal à Hong Kong maintenant, si deux médecins sont d'accord. Des femmes montent quand même ici, où personne ne demande leur nom. Les affichettes qui promettent de faire revenir des règles en retard ne parlent pas de remèdes.",
     "es": "Ya es legal en Hong Kong, si dos médicos lo aprueban. Aun así hay mujeres que suben hasta aquí, donde nadie les pregunta su nombre. Los volantes que prometen hacer volver una regla atrasada no hablan de medicinas.",
     "hi": "हांगकांग में अब यह क़ानूनी है, अगर दो डॉक्टर हामी भरें। फिर भी औरतें यहाँ ऊपर चढ़कर आती हैं, जहाँ कोई उनका नाम नहीं पूछता। जो पर्चे रुकी हुई माहवारी वापस लाने का वादा करते हैं, उनका मतलब दवा नहीं होता।",
-    "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs-project/research/unlicensed-medicine.md; story: Mei is fictional. No source counts such operations in the Walled City."
+    "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs/research/unlicensed-medicine.md; story: Mei is fictional. No source counts such operations in the Walled City."
    }
   ]
  },
@@ -1170,7 +1170,7 @@
    "fr": "Règles en retard ? Arrêtées ? Nous les faisons revenir. Sans douleur, sans danger, en secret. Septième étage.",
    "es": "¿Regla atrasada? ¿Se le cortó? La hacemos volver. Sin dolor, seguro y en secreto. Séptimo piso.",
    "hi": "माहवारी देर से? माहवारी रुक गई? हम उसे वापस लाते हैं। बिना दर्द, सुरक्षित, राज़ रखा जाएगा। सातवीं मंज़िल।",
-   "source": "Composed for the game after the terms named in Hong Kong's medical advertisements law; see docs-project/research/unlicensed-medicine.md"
+   "source": "Composed for the game after the terms named in Hong Kong's medical advertisements law; see docs/research/unlicensed-medicine.md"
   },
   "lines": [
    {

@@ -2,7 +2,7 @@
 //
 // Each cell corner has a random number, worked out from its place by a hash. A picture asks for the same corners
 // many times over, so they are kept. On 2026-12-24 hashing them again for every texel took about 25 s of the
-// loading screen. The numbers are exactly those of the plain sum; tools-project/lattice-noise.test.mjs checks that.
+// loading screen. The numbers are exactly those of the plain sum; tools/lattice-noise.test.mjs checks that.
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }

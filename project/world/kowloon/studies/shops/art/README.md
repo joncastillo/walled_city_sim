@@ -1,6 +1,6 @@
 # Shop artwork
 
-Redrawn with Krea img2img on the local ComfyUI from crops of the reference photos. Where Krea could not spell Chinese or a long name, the lettering was first set in a system font at the photographed positions. The P28 sign and post use the brush shapes lifted from the photo by colour and outline (`lift` and `outline` jobs), so their strokes follow the hand lettering; no photo colour or pixel is kept. Crop boxes, prompts and strengths are in `tools-project/shop-view/art-jobs.json`; rebuild with `tools-project/shop-view/art.py`. Crops and photo pixels are not committed.
+Redrawn with Krea img2img on the local ComfyUI from crops of the reference photos. Where Krea could not spell Chinese or a long name, the lettering was first set in a system font at the photographed positions. The P28 sign and post use the brush shapes lifted from the photo by colour and outline (`lift` and `outline` jobs), so their strokes follow the hand lettering; no photo colour or pixel is kept. Crop boxes, prompts and strengths are in `tools/shop-view/art-jobs.json`; rebuild with `tools/shop-view/art.py`. Crops and photo pixels are not committed.
 
 These are real brand marks, used for personal experimental work.
 
@@ -41,7 +41,7 @@ These are real brand marks, used for personal experimental work.
 | xicheng-plate.webp | Street name plate on the packing alley wall; a flat guide drawn in a canvas until it is painted | city2 |
 | xicheng-road.webp | Red road name brushed on the same wall; a flat guide until it is painted | city2 |
 | cola-chest.webp | Coca-Cola (Chinese) on the chest | P28 |
-| corner-goods.webp | 8 x 8 grid of package faces and a hanging header card for redsign-shelves.ts; a flat guide drawn by `tools-project/shop-view/corner-art.mjs` until it is painted, brands other than Sunkist are stand-ins | study-1 |
+| corner-goods.webp | 8 x 8 grid of package faces and a hanging header card for redsign-shelves.ts; a flat guide drawn by `tools/shop-view/corner-art.mjs` until it is painted, brands other than Sunkist are stand-ins | study-1 |
 | tag-1.webp | Rice price slat (system font layout) | P39 |
 | tag-2.webp | Rice price slat (system font layout) | P39 |
 | tag-3.webp | Rice price slat (system font layout) | P39 |
@@ -58,11 +58,11 @@ scored 85.4/100. Its Blender dial, finger stop and cord retain the flour
 painted from the photo. The unseen sides are inferred. Add the model after
 the room's flour pass to preserve the dark sides and open finger holes.
 
-[Export script](../../../../../tools-project/blender/noodle-phone.py)
+[Export script](../../../../../tools/blender/noodle-phone.py)
 uses scene asset `f5f58328725028c5bc129d76`. The base sits at 0.928 m in
 both the study and the playable workshop. Check it from `?area=lane&start=accounts`.
 
-The three `passage-` pictures are not Krea redraws. They are flat guides drawn by `tools-project/shop-view/passage-art.mjs`, waiting to be painted with H3-Image.
+The three `passage-` pictures are not Krea redraws. They are flat guides drawn by `tools/shop-view/passage-art.mjs`, waiting to be painted with H3-Image.
 
 | File | What it shows | Photo |
 | --- | --- | --- |

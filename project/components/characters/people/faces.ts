@@ -1,5 +1,5 @@
 // A face that belongs to one person: a picture for the head and the moved points of head, eyes and mouth, made by
-// tools-project/faces/pack.py. Both are fetched when the camera first comes close, so people never visited cost
+// tools/faces/pack.py. Both are fetched when the camera first comes close, so people never visited cost
 // nothing. Low graphics keeps the cast's heads.
 import * as T from 'three'
 import { tier } from '../../../../engine/quality'
@@ -49,7 +49,7 @@ function load(id: string) {
 
 // The person placed by one piece of furniture in Mei's building: seats.json names them by kind and place.
 export function seatFace(kind: string, x: number, z: number, y: number, piece: T.Object3D) {
-  // Placed as the building places them, floor by floor (tools-project/faces/seats.mjs writes the list).
+  // Placed as the building places them, floor by floor (tools/faces/seats.mjs writes the list).
   const named = seats as Record<string, string>
   const id = named[`${kind}@${x.toFixed(2)},${z.toFixed(2)}@${Math.round(y)}`]
   if (!id) return

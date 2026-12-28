@@ -12,7 +12,7 @@ Use the cast brief, photos and layout scale. Work in the owner's order,
 one person at a time. Reshape and repaint the project's rigged base head
 from pictures of the person. Reuse compatible bodies, skeletons and
 animations. Check expressions on desktop, laptop and phone. Time and
-score each try. See docs-project/textures/faces.md for the tools.
+score each try. See docs/textures/faces.md for the tools.
 
 Register people as in 04_CUTOUTS_how_to_run.txt. Claim a task. Read the
 last grades and finding. Compare a dressed guide with the matched photo

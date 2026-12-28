@@ -2,7 +2,7 @@ import * as T from 'three'
 import { docOf, docParts, type Subject } from '../tag'
 
 // Turns what stands in the finished world into still shapes in world metres. A person or a cloth is held as it was at
-// that moment. The code that moves it takes its place where the game has it (docs-project/architecture.md).
+// that moment. The code that moves it takes its place where the game has it (docs/architecture.md).
 export type Still = {
   shape: T.BufferGeometry, material: T.Material, cast: boolean, receive: boolean, order: number, layers: number
   // The names along the triangles: up to which one, and what it is.

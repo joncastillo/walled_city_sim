@@ -1,7 +1,7 @@
 Scene commands
 
 Use Python 3.11+ and npm ci. Set up the database login as described in
-docs-project/scene-database.md. From the repository root, prefix each command
+docs/scene-database.md. From the repository root, prefix each command
 below with python tools/workflow/scene.py.
 
   report lane-20261220
@@ -240,7 +240,7 @@ build, after npm run build run this for approved edition IDs only.
   snapshot lane-20261220 north-block > dist/progress/scene-counts.json
 
 The read-only snapshot contains counts and mean scores only. Release builds
-regenerate dist. See docs-project/releases.md for approved galleries.
+regenerate dist. See docs/releases.md for approved galleries.
 
   export > .local/review.json
   audit
@@ -250,6 +250,6 @@ vectors and includes private setup answers. Keep it out of Git.
 
 If audit reports broken references, pause writes and inspect the reported
 table, row and parent. Restore the records from a backup as described in
-docs-project/scene-database.md. Check the matching
+docs/scene-database.md. Check the matching
 files separately. Run audit, recover and report before resuming.
 Use index SCENE rebuild if the Qdrant vectors need to be regenerated.

@@ -25,7 +25,7 @@ const baseRow = 548, baseHeight = 2.35 // the lowest boards in the photo, and th
 const paper = '#ece6d6', white = '#d3d1cc', cream = '#d9c692', black = '#1b1714', red = '#9e281f', gold = '#c99a3c'
 const night = '#1e1a19', blue = '#4c6aa6', iron = '#38332c'
 // LXGW WenKai TC Medium (SIL Open Font License, public/fonts/signs-brush-OFL.txt), cut to the characters in use.
-// Run tools-project/signs/cut_shop_font.py if the wording changes.
+// Run tools/signs/cut_shop_font.py if the wording changes.
 const brush = '"SignBrushShop", "SignBrushEstate", KaiTi, "Microsoft JhengHei", serif'
 
 // A run of characters: text, ink, then left, top, right and bottom as parts of the board. A tall run reads downward.

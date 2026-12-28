@@ -11,7 +11,7 @@ Use python tools/workflow/scene.py for the commands below.
   scan RUN
 
 Claim the task as in DATABASE_how_to_manage.txt. Read the device and
-route notes in docs-project/scene-workflow.md. Time the baseline first.
+route notes in docs/scene-workflow.md. Time the baseline first.
 
   benchmark RUN desktop BUILD ROUTE "device, browser, tier, size" -
   benchmark RUN mobile BUILD ROUTE "device, browser, tier, size" -

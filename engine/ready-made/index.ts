@@ -13,7 +13,7 @@ import { picturesInView } from '../view-pictures'
 import type { Tier } from '../quality'
 
 // The world as finished pieces that a release made ahead (make.ts). A phone cannot build the street: the page then
-// holds about 3,000 MB, and an iPhone closes it near 1,600 (docs-project/architecture.md). Here it only loads the
+// holds about 3,000 MB, and an iPhone closes it near 1,600 (docs/architecture.md). Here it only loads the
 // pieces around the player, as areas (engine/areas.ts), and lets go of them behind her.
 export type Listed = { file: string, mb: number, box: number[], meshes: number, seen: number[], boxes?: number }
 // 'boxes' is how many plain boxes stand for a piece until it arrives, and 'blocks' the file with all of them (blocks.ts).

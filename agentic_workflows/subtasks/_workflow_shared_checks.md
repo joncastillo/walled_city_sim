@@ -33,9 +33,9 @@ the affected view. A motion verdict requires seeing the action.
 Check the [shared code guide](../../docs/shared-code.md) for an existing
 tool or module before creating one.
 
-When creating a tool, put it in `tools-project/` if it uses this project's
+When creating a tool, put it in `tools/` if it uses this project's
 scenes, assets, data layout or release commands. Put project-specific engine
-code in `engine-project/`. Use `tools/` and `engine/` for code that another
+code in `engine/`. Use `tools/` and `engine/` for code that another
 project can copy and run with its own inputs. Keep dependencies pointing
 from the project folders to the shared folders.
 
@@ -44,7 +44,7 @@ the host project. For a new repository, use the
 [porting guide](../../docs/PORTING_guide_for_creating_similar_projects.txt).
 
 Read the project instructions and the brief linked from
-`docs-project/scene-workflow.md`. If there is no brief, use the request
+`docs/scene-workflow.md`. If there is no brief, use the request
 to establish the place, boundary, starting view and first test. Save
 confirmed settings in the project guide and check commands before listing
 them. Keep assignments in the scene database and permissions specific to

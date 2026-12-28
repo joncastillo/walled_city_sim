@@ -1,5 +1,5 @@
 // What Mei's mother does while she reads. The body moves are NVIDIA MotionBricks clips at 30 Hz, made by
-// tools-project/mum-motion.py. Each starts and ends in the reading pose, with quiet reading between.
+// tools/mum-motion.py. Each starts and ends in the reading pose, with quiet reading between.
 import clips from '../../../../../components/characters/people/mum-idle.json'
 
 export type Move = 'page' | 'neck' | 'window' | 'stretch' | 'hair'

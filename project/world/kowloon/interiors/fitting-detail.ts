@@ -1,5 +1,5 @@
 // Small working parts and wear added to the modelled furnishings, in each piece's own frame: back to -Z, floor at y 0.
-// Positions follow tools-project/blender/trade-props.py.
+// Positions follow tools/blender/trade-props.py.
 import * as T from 'three'
 import { clothPouch, filmBag, hangUp, netBag, paperBag } from '../../../components/household/hung-bags'
 

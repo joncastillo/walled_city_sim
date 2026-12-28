@@ -54,7 +54,7 @@ handle and spout. The last two panels show the P-H3-Image paint guides
 from three angles. Blender projects that paint onto the 3D mesh to give
 the metal its color and wear. The in-game reviews went from **47.5/100**
 to **77.5/100**. The two image guides were scored separately at **14/20**
-and **18/20**. [Blender texture projection script](../../tools-project/blender/wing_kettle_finish.py)
+and **18/20**. [Blender texture projection script](../../tools/blender/wing_kettle_finish.py)
 
 ![Kettle refinement from the original and Hunyuan draft through scored Blender revisions, ending with two scored P-H3-Image paint guides](kettle-refinement.webp)
 

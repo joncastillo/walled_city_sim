@@ -8,7 +8,7 @@
 
 The first zip is full. Each later one is a patch: the files that are new and the parts of the records that
 changed since the zip before it. A patch needs every zip back to its full backup.
-See docs-project/scene-database.md#copy-to-this-computer.
+See docs/scene-database.md#copy-to-this-computer.
 """
 import argparse
 import hashlib

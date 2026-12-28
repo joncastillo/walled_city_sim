@@ -76,7 +76,7 @@ shows Keung, Mum, Mei and Clerk. Below are Elder, Barber, Customer and
 Porter. The customer appears without the salon chair or cape.*
 
 High used 3072 px colour and 2048 px normals. Low used a simpler mesh,
-1024 px colour and 512 px normals. The [capture tool](../../tools-project/capture-cast.mjs)
+1024 px colour and 512 px normals. The [capture tool](../../tools/capture-cast.mjs)
 checks fixed views. Test a speaking mouth and a blink in the actual shop
 before accepting a face. The archive records Chrome checks only.
 
@@ -85,6 +85,6 @@ before accepting a face. The archive records Chrome checks only.
 The owner's rule from 26 December: Krea paints a new face. A face with a
 reference picture gets its own 3D shape, with the picture laid on it.
 
-[Face review method](../../docs-project/textures/faces.md) /
+[Face review method](../../docs/textures/faces.md) /
 [Original texture log](../index.html#textures) /
 [Next, the street](street.md)

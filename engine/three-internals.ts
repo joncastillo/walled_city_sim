@@ -5,7 +5,7 @@ import type { WebGPURenderer } from 'three/webgpu'
 // change any of them in an upgrade without saying so, and the game would then go wrong without an error.
 //
 // They were read against the Three.js release named in 'checkedWith'. After an upgrade, read each function here
-// against the new Three.js source, then change the number. tools-project/three-internals.test.mjs fails until then.
+// against the new Three.js source, then change the number. tools/three-internals.test.mjs fails until then.
 //
 // Three more places are not in this file, and need the same reading after an upgrade:
 // - tools/three-patch.ts changes the text of Three.js itself when the game is built.

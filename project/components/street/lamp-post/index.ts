@@ -1,7 +1,7 @@
 import { liveUniform } from '../../../../engine/ready-made/live-uniforms'
 import * as T from 'three'
 import { rod } from '../../../../engine/objects'
-import { poolGain } from '../../../engine-project/lighting/look'
+import { poolGain } from '../../../engine/lighting/look'
 import { canvasMap } from '../../../materials/canvas-map'
 import { once, steel } from './finishes'
 import { lantern, refractor } from './lantern'

@@ -63,24 +63,24 @@ function piece() {
   return { g, add, box, drum, rod }
 }
 
-// The couch with its drape and towel is modelled in Blender (tools-project/blender/b1/couch.py).
+// The couch with its drape and towel is modelled in Blender (tools/blender/b1/couch.py).
 function couch() {
   const { g, box } = piece()
   if (!b1Part(g, 'couch')) box([0, .37, 0], [1.78, .74, .71], skin('#5a3a2c', .6))
   return g
 }
 
-// The apothecary cabinet is modelled in Blender (tools-project/blender/b1/herb-cabinet.py). Here are its jars, and a
+// The apothecary cabinet is modelled in Blender (tools/blender/b1/herb-cabinet.py). Here are its jars, and a
 // plain block where the mesh is not loaded, as in the walking check.
 function herbCabinet() {
   const { g, box, drum } = piece()
   if (!b1Part(g, 'herb-cabinet')) box([0, .607, -.012], [.85, 1.214, .39], skin('#1c1411', .34))
-  // The jars are modelled with the other small things (tools-project/blender/b1/clinic-small.py).
+  // The jars are modelled with the other small things (tools/blender/b1/clinic-small.py).
   b1Part(g, 'cabinet-jars')
   return g
 }
 
-// The shelving and glazed case are modelled in Blender (tools-project/blender/b1/medcab.py).
+// The shelving and glazed case are modelled in Blender (tools/blender/b1/medcab.py).
 function medcab() {
   const { g, box } = piece()
   if (!b1Part(g, 'medcab')) box([0, 1.615, .11], [.9, 1.13, .21], skin('#a89d7c', .55))
@@ -94,7 +94,7 @@ function needleTray() {
   return g
 }
 
-// The desk, the things on it and its bottles are modelled in Blender (tools-project/blender/b1/clinic-furniture.py).
+// The desk, the things on it and its bottles are modelled in Blender (tools/blender/b1/clinic-furniture.py).
 function desk() {
   const { g, box } = piece()
   if (!b1Part(g, 'consultdesk')) box([0, .39, 0], [1.05, .78, .56], lacquer())
@@ -103,7 +103,7 @@ function desk() {
   return g
 }
 
-// The examining table with leg rests is modelled in Blender (tools-project/blender/b1/theatre.py).
+// The examining table with leg rests is modelled in Blender (tools/blender/b1/theatre.py).
 function gynotable() {
   const { g, box } = piece()
   if (!b1Part(g, 'gyno-table')) box([0, .79, -.17], [.6, .08, 1.14], skin('#2c2b29', .6))
@@ -123,7 +123,7 @@ const modelled = (part: string, stand?: string) => () => {
 // head, hand and foot insets, on browned paper in a thin metal frame) is in wall-chart.ts.
 
 // Where each hung thing sits on the wall: [x, y of its middle, width, height], as modelled by
-// tools-project/blender/b1/clinic-small.py. The nail stands .04 above a frame and .03 above the calendar.
+// tools/blender/b1/clinic-small.py. The nail stands .04 above a frame and .03 above the calendar.
 type Hung = [x: number, y: number, w: number, h: number]
 const calendarAt: Hung = [.02, 1.66, .215, .36], certificateAt: Hung = [-.27, 1.6, .23, .185]
 const photosAt: Hung[] = [[.3, 1.86, .2, .25], [.34, 1.55, .25, .175]]

@@ -1,6 +1,6 @@
 # Find a reference for an object
 
-Configure the [scene database](../../project/docs-project/scene-database.md). The scene
+Configure the [scene database](../../project/docs/scene-database.md). The scene
 tools read its records, fetch missing assets and query Qdrant.
 Label search only needs the records. For semantic search install numpy,
 Pillow, torch, torchvision and transformers. Cache the relevant model.

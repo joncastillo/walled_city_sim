@@ -8,7 +8,7 @@ import type { Box3, BufferGeometry, Object3D } from 'three'
 // was not in.
 export type Area = {
   id: string
-  // Megabytes of shapes. tools-project/check-areas.mjs builds each area and checks this number.
+  // Megabytes of shapes. tools/check-areas.mjs builds each area and checks this number.
   mb: number
   // How many metres from it the spot is. 0 inside.
   // 'y' is the height of the ground she stands on.
@@ -53,7 +53,7 @@ export function weigh(root: Object3D) {
 
 // The areas to build at the start. With all the room in the world that is all of them. Otherwise the one the player
 // stands in, as there would be nothing to stand on, and then those near enough to come into view, while they fit.
-// No area may be larger than the room of the smallest device (tools-project/areas.test.mjs): a link can start in it.
+// No area may be larger than the room of the smallest device (tools/areas.test.mjs): a link can start in it.
 export function planAreas<A extends Area>(areas: readonly A[], at: Spot, room: number, capSpare = false) {
   const away = (area: A) => awayFrom(area, at), now: A[] = []
   let left = room

@@ -4,7 +4,7 @@ Start a new scene project
 
    Use a Git checkout, Python 3.11+ and Node.js with npm.
    Run git init if this is a new folder. Copy AGENTS.md, docs/,
-   agentic_workflows/ and tools/. Create docs-project/ for local instructions.
+   agentic_workflows/ and tools/. Create docs/ for local instructions.
    Ignore database/, .local/, .env*, node_modules/ and dist/ in Git.
    Do not copy project databases, credentials or private photos.
 
@@ -47,7 +47,7 @@ Start a new scene project
    Keep tools/workflow/board/ with its CSS, tools/workflow/scoring.ts,
    Python commands, preview.mjs and schema.sql. Create a separate scene
    service on your own host with tools/workflow/database/start.sh. Set its
-   login as described in docs-project/scene-database.md before running init.
+   login as described in docs/scene-database.md before running init.
    Set scene in progress/index.html to the same ID used below.
 
        python tools/workflow/scene.py init

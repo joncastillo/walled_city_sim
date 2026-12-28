@@ -1,11 +1,11 @@
 # Building 1 parts
 
 Meshes of Mei's building modelled in Blender, placed in the building's own coordinates.
-Each GLB comes from a script in tools-project/blender/b1/:
+Each GLB comes from a script in tools/blender/b1/:
 
-    blender -b -t 8 --factory-startup --python tools-project/blender/b1/rail.py
+    blender -b -t 8 --factory-startup --python tools/blender/b1/rail.py
 
-Maps in tools-project/blender/b1/maps/ are either painted with tools-project/textures/h3.py and
+Maps in tools/blender/b1/maps/ are either painted with tools/textures/h3.py and
 prepared with prepare_maps.py, or (named _flat) made by procedural_maps.py. Each part was scored
 both ways in the same view and the better kept (a gap under 3 points keeps the procedural one):
 rail and infill are procedural, the jacket and towel are H3. Set B1_FLAT=1 and B1_OUT to build
@@ -66,8 +66,8 @@ brothel-small.glb (brothel-small.py, after brothel-small-maps.py) is the 2/F wal
 The shrine's figure is a Hunyuan shape draft textured from its own picture (draft_colour.py); put the draft
 folders under .local/drafts, or point B1_DRAFTS at them, before running it.
 
-sewing.glb (tools-project/blender/b1/sewing.py, fabrics from sewing-maps.py) holds the 3/F sewing workshop's hung
+sewing.glb (tools/blender/b1/sewing.py, fabrics from sewing-maps.py) holds the 3/F sewing workshop's hung
 clothes. components/household/sewing/index.ts stands each part in for the drawn prop of the same name.
-sewing-furniture.glb (tools-project/blender/b1/sewing-furniture.py) holds the same room's machines, tables, chests,
+sewing-furniture.glb (tools/blender/b1/sewing-furniture.py) holds the same room's machines, tables, chests,
 goods and fittings. Its sacks start from a Hunyuan shape draft in .local/drafts/b1-3f-sewing-sacks (set B1_DRAFTS
 to read drafts from elsewhere).

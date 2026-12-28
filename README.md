@@ -28,13 +28,13 @@ made with Astra, inspired the reconstruction.
 A shared task queue lets the codebase scale in the Folding@home style. Many
 contributors can work in parallel to add new artefacts or refine existing ones.
 You can also share reference photos or report a detail that needs correcting.
-[How to contribute](project/docs-project/contributors.md)
+[How to contribute](project/docs/contributors.md)
 
 The website's News and Chat panel shows who is working and what each helper
 is building. Here are three Vast workers improving different parts of the city
 on 27 December 2026.
 
-<img src="project/docs-project/progress/vast-work-panel.webp" width="360" alt="Public work panel showing three Vast workers improving the Walled City">
+<img src="project/docs/progress/vast-work-panel.webp" width="360" alt="Public work panel showing three Vast workers improving the Walled City">
 
 ## How the scene takes shape
 
@@ -66,8 +66,8 @@ npm run dev
 
 Vite prints the local address. For scene automation, start with the
 [run instructions](docs/00_WORKFLOW_how_to_run.txt) and
-[scene database setup](project/docs-project/scene-database.md). The
-[build guide](project/docs-project/build.md) covers lighting bakes and release builds.
+[scene database setup](project/docs/scene-database.md). The
+[build guide](project/docs/build.md) covers lighting bakes and release builds.
 
 ## Architecture and porting
 
@@ -78,5 +78,5 @@ environment and build a different world with the same tools.
 Kowloon assets, site pages, and build output live in `project/`. The shared engine,
 tools, and [agentic workflows](agentic_workflows/WORKFLOW.md) live at the repository root.
 
-See the [architecture](project/docs-project/architecture.md), [shared code guide](docs/shared-code.md),
+See the [architecture](project/docs/architecture.md), [shared code guide](docs/shared-code.md),
 and [porting guide](docs/PORTING_guide_for_creating_similar_projects.txt).

@@ -4,7 +4,7 @@
 
 | First playable lane | Shopfronts | Light and weathering |
 | --- | --- | --- |
-| ![First alley](../../docs-project/progress/2026-12-17/01-first-alley.png) | ![Barber and basin](../../docs-project/progress/2026-12-17/02-frontages.png) | ![Surface pass](../../docs-project/progress/2026-12-17/03-lighting.png) |
+| ![First alley](../../docs/progress/2026-12-17/01-first-alley.png) | ![Barber and basin](../../docs/progress/2026-12-17/02-frontages.png) | ![Surface pass](../../docs/progress/2026-12-17/03-lighting.png) |
 
 *Walled City Sim, 17 December 2026. Chrome at 960 by 600 with normal rain.
 These early views preserve earlier layouts.*
@@ -13,8 +13,8 @@ These early views preserve earlier layouts.*
 
 | Reference | Early model | Revised model |
 | --- | --- | --- |
-| ![Hairdresser](../../public/references/study-9.jpg) | ![Blocked salon entrance](../../docs-project/progress/2026-12-17/15f9584/barber.jpg) | ![Gate and mirror](../../docs-project/progress/2026-12-17/86976ec/barber.jpg) |
-| ![Noodle factory](../../public/references/study-8.jpg) | ![Workshop first pass](../../docs-project/progress/2026-12-17/15f9584/workshop.jpg) | ![Roller and sacks](../../docs-project/progress/2026-12-17/86976ec/workshop.jpg) |
+| ![Hairdresser](../../public/references/study-9.jpg) | ![Blocked salon entrance](../../docs/progress/2026-12-17/15f9584/barber.jpg) | ![Gate and mirror](../../docs/progress/2026-12-17/86976ec/barber.jpg) |
+| ![Noodle factory](../../public/references/study-8.jpg) | ![Workshop first pass](../../docs/progress/2026-12-17/15f9584/workshop.jpg) | ![Roller and sacks](../../docs/progress/2026-12-17/86976ec/workshop.jpg) |
 
 *Left column, Greg Girard's [Hairdresser, 1989](https://timigi.com/Stuff/Archive/kowloon/kowloon.html)
 and [family noodle factory](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures).
@@ -63,6 +63,6 @@ The surface settles when the tap stops.*
 
 For the shop handoff, a 14-second Kimodo motion test ended 1.87 m from
 the chair. That miss is why a hand target and a seat position matter
-even when the motion looks natural. See the [recorded test settings](../../docs-project/progress/README.md#earlier-tests).
+even when the motion looks natural. See the [recorded test settings](../../docs/progress/README.md#earlier-tests).
 
 [Next, surfaces and lighting](materials.md)

@@ -178,7 +178,7 @@ function settle(root: T.Object3D) {
 }
 
 // A phone cannot hold the street's 150,000 separate meshes until the end: the page is closed while they are built
-// (docs-project/architecture.md, Loading modes). On lighter graphics each stretch is merged as soon as it stands.
+// (docs/architecture.md, Loading modes). On lighter graphics each stretch is merged as soon as it stands.
 // Left for the end is whatever a later step still has to find mesh by mesh: the lane, for its light map, and Mei's
 // lot, which is cleared before her building goes up. A building or a run of wires that only touches the lane gives up
 // every piece that stands clear of it, so one corner does not keep thousands of pieces apart until the end.

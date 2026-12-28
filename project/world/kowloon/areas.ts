@@ -33,7 +33,7 @@ export const worldAreas: WorldArea[] = [
 ]
 
 // Megabytes of these areas that a phone holds beside the lane. The areas at any one place must fit in it together, as a
-// link can start there (tools-project/check-areas.mjs). An iPhone 14 Pro Max (6 GB) closed most loads with 170 of them.
+// link can start there (tools/check-areas.mjs). An iPhone 14 Pro Max (6 GB) closed most loads with 170 of them.
 export const phoneRoom = 130
 
 // The same for a street that was made ahead (engine/ready-made/), where nothing is built on the phone.

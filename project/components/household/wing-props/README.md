@@ -10,7 +10,7 @@ The game, lighting export and prop audit use the same loader.
 
 | Name | Size in mm, width x height x depth | Source |
 | --- | --- | --- |
-| kettle | 259 x 222 x 217 | tools-project/blender/wing-kettle.py |
+| kettle | 259 x 222 x 217 | tools/blender/wing-kettle.py |
 
 ## Rebuild the 1B kettle
 
@@ -18,7 +18,7 @@ The current GLB contains the colour, roughness, metalness and normal maps.
 Reuse them for profile changes that leave the guide and UV layout intact.
 
 ```sh
-blender -b --factory-startup -t 4 --python-exit-code 1 --python tools-project/blender/wing-kettle.py -- .local/kettle --reuse-maps components/household/wing-props/wing-kettle.glb --paint
+blender -b --factory-startup -t 4 --python-exit-code 1 --python tools/blender/wing-kettle.py -- .local/kettle --reuse-maps components/household/wing-props/wing-kettle.glb --paint
 ```
 
 Inspect the three views before replacing the game GLB. In the end view the

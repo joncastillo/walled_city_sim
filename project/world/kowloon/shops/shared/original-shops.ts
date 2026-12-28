@@ -23,7 +23,7 @@ import { glowInColour } from '../../../../materials/glow-in-colour'
 const files = { store: sundry, dentist }
 const cache = new Map<string, Promise<T.Group>>()
 
-// The finer prints (P-H3-Image paintings and redrawn labels, tools-project/shop-prints.py) laid over the model's
+// The finer prints (P-H3-Image paintings and redrawn labels, tools/shop-prints.py) laid over the model's
 // own sheets, which they match square for square. Low keeps the model's smaller pictures.
 const prints: Record<keyof typeof files, [RegExp, string][]> = {
   store: [[/^tex_atlas_/, wahAtlas], [/^tex_walls_shaded/, wahWalls]],

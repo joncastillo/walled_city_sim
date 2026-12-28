@@ -20,18 +20,18 @@ Clothes.jacket puts a loose buttoned jacket (jacket.ts) over any figure. It is m
 
 For figures seen close (finish.ts): Clothes.ownSkin paints rolled forearms, singlet skin and sandalled feet in the figure's own hand colour and presses away leftover collar and sleeve rolls; Clothes.shoes gives leather shoes. Both are opt-in, so other wearers look as before.
 
-A new face is painted with Krea; a face with a reference picture is made as a portrait head ([face guide](../../../docs-project/textures/faces.md)).
+A new face is painted with Krea; a face with a reference picture is made as a portrait head ([face guide](../../../docs/textures/faces.md)).
 
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current cast paintings were made with Krea and show nobody real.
 
 A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
-Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs-project/textures/quality.md) limits texture sizes for each tier. See the [face guide](../../../docs-project/textures/faces.md) before editing.
+Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs/textures/quality.md) limits texture sizes for each tier. See the [face guide](../../../docs/textures/faces.md) before editing.
 
 For dialogue, pass the line's expression to say(cues, clock, expression).
 The audio clock drives the mouth and brow accents. A warm line lifts
 the cheeks. A concerned line draws the brows together. Leave inner
-thoughts silent. Run node tools-project/visual-review/face-capture.mjs A --acting
+thoughts silent. Run node tools/visual-review/face-capture.mjs A --acting
 from a fresh checkout to compare the three keeper lines on High and Low.
 
 Add --guide-only with --guide <folder> to export front views without
@@ -52,21 +52,21 @@ Low. Add &wrinkles=off to disable the skin shader including its fill light.
 
 A new face wears a stock head nobody else wears, painted with Krea. A face
 with a reference picture is made as a portrait head.
-The [face guide](../../../docs-project/textures/faces.md) has both.
+The [face guide](../../../docs/textures/faces.md) has both.
 
 The example below exports a guide for the original Mum asset and paints
 a skin pass on it from the project root.
 
     blender -b --python-exit-code 1 -P components/characters/people/people.py -- .local/rocketbox --mum --guide .local/guides --guide-only
-    python tools-project/faces/krea.py .local/guides/mum.png .local/guides/mum-face.png "a Hong Kong woman with side-swept black hair, natural skin detail"
+    python tools/faces/krea.py .local/guides/mum.png .local/guides/mum-face.png "a Hong Kong woman with side-swept black hair, natural skin detail"
 
-Follow the [painting review](../../../docs-project/textures/common.md#check-a-painting).
+Follow the [painting review](../../../docs/textures/common.md#check-a-painting).
 Check the mouth, chin and eyelid alignment before projecting the front onto the head.
-Keep UVs consistent with the existing rig. Run `node tools-project/capture-cast.mjs` and
+Keep UVs consistent with the existing rig. Run `node tools/capture-cast.mjs` and
 compare blinks and speech in the game after rebuilding.
 
 To rebuild the three upper-body speech gestures, run
-`python tools-project/gestures.py .local/soma.onnx` with the MotionBricks SOMA model,
+`python tools/gestures.py .local/soma.onnx` with the MotionBricks SOMA model,
 NumPy, SciPy and ONNX Runtime.
 
 ## Hands
@@ -107,8 +107,8 @@ joints; a new export already has them. It needs each body avatar's `<Avatar>/<Av
 
     blender -b --python-exit-code 1 -P components/characters/people/fingers.py -- .local/rocketbox [--check]
 
-tools-project/motion/hands-stage.html shows the whole cast under plain light for close looks at hands and faces.
+tools/motion/hands-stage.html shows the whole cast under plain light for close looks at hands and faces.
 The noodle shop's own models (helper-woman.glb, maker.glb, child.glb) have one-piece hands in their files. They
 are split as they load (world/kowloon/studies/shops/noodle-fingers.ts) from noodle-fingers.json, which
-tools-project/motion/noodle-fingers.py makes from the same Rocketbox avatars. Run it again after rebuilding one of
-those models: blender -b -P tools-project/motion/noodle-fingers.py -- .local/rocketbox
+tools/motion/noodle-fingers.py makes from the same Rocketbox avatars. Run it again after rebuilding one of
+those models: blender -b -P tools/motion/noodle-fingers.py -- .local/rocketbox

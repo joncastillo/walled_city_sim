@@ -37,7 +37,7 @@ if [ -f review-app/Dockerfile ]; then
     -v "$PWD/review:/repo/.local/board" kowloon-review
 fi
 
-# Publish the view-only page through a Cloudflare tunnel. See docs-project/scene-database.md.
+# Publish the view-only page through a Cloudflare tunnel. See docs/scene-database.md.
 # Port 8788 is not published, so only the tunnel reaches it.
 if [ -f tunnel/config.yml ]; then
   docker create --name kowloon-tunnel --restart unless-stopped --user "$user" \

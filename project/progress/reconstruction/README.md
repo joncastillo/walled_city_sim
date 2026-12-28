@@ -43,7 +43,7 @@ models in Blender and painted the skin with Krea 2.*
 
 ## Keeping the evidence together
 
-Each [visual review](../../tools-project/visual-review/progress.md) connects
+Each [visual review](../../tools/visual-review/progress.md) connects
 the original view, reference images, revisions and scores. Credit the artist
 or photographer beside each image. Name the scan provider separately and
 link the source. If a creator is unknown, say so.
@@ -54,4 +54,4 @@ source image. Keep conflicting versions for review. A successful similarity
 search in Qdrant only verifies the search index.
 
 See [scene records](../../../docs/DATABASE_how_to_manage.txt) and
-[scene database guide](../../docs-project/scene-database.md) for storage details.
+[scene database guide](../../docs/scene-database.md) for storage details.

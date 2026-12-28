@@ -1,5 +1,5 @@
 // Draws the flat guide pictures for the wall papers, with the game's brush font. A painted picture replaces each file
-// later (docs-project/scene-workflow.md, "Choose the surface"). Run from the repository root:
+// later (docs/scene-workflow.md, "Choose the surface"). Run from the repository root:
 //   node components/household/wall-papers/guide.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'

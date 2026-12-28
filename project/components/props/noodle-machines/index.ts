@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { box, rod, wire } from '../../../../engine/objects'
 import url from './trade-props-noodle.glb?url'
 
-// Shapes cleaned from drafts by tools-project/blender/b1/draft-props.py. Until loaded, the box-and-rod machines stand.
+// Shapes cleaned from drafts by tools/blender/b1/draft-props.py. Until loaded, the box-and-rod machines stand.
 const shapes = new Map<string, T.Object3D>()
 export async function loadNoodleMachines() {
   if (shapes.size) return

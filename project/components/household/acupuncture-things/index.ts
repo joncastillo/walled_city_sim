@@ -288,7 +288,7 @@ function tableLamp() {
   return g
 }
 
-// The furniture modelled in Blender (tools-project/blender/b1/acu.py). The fallback stands in before it has loaded.
+// The furniture modelled in Blender (tools/blender/b1/acu.py). The fallback stands in before it has loaded.
 // 'worn' adds what the model leaves out, in the piece's own frame.
 const modelled = (name: string, fallback?: () => T.Object3D, worn?: (g: T.Group) => void) => () => {
   const g = new T.Group()

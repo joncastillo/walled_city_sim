@@ -1,4 +1,4 @@
-// The sewing workshop's cloth and fittings, modelled by tools-project/blender/b1/sewing.py. Each stands in for the
+// The sewing workshop's cloth and fittings, modelled by tools/blender/b1/sewing.py. Each stands in for the
 // drawn prop of the same name, which shows until the parts have loaded.
 import * as T from 'three'
 import { b1Part } from '../../architecture/b1-parts'
@@ -24,6 +24,6 @@ export const sewingProps: Record<string, () => T.Object3D> = {
   swrailfar: () => { const g = modelled('sw-rail', 'clothrail')(); g.children.forEach(part => part.scale.x = -1); return g },
   swhighstacks: modelled('sw-highstacks', 'highstacks'), swstackshelf: modelled('sw-stackshelf', 'stackshelf'),
   swboltshelf: modelled('sw-boltshelf', 'boltshelf'), swleanbolts: modelled('sw-leanbolts', 'leanbolts'),
-  // The brothel's dome-glass clock serves here too (tools-project/blender/b1/brothel-small.py).
+  // The brothel's dome-glass clock serves here too (tools/blender/b1/brothel-small.py).
   swclock: modelled('br-clock', 'wallclock'), ...parts,
 }

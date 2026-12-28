@@ -14,7 +14,7 @@ export function picture(name: string, source: string) {
   return map
 }
 
-// The sheet of sixteen labels, four to a row (tools-project/textures/surgery-pictures.py).
+// The sheet of sixteen labels, four to a row (tools/textures/surgery-pictures.py).
 const printed = () => material('surg-labels', () => new T.MeshStandardMaterial({ map: picture('labels.webp', labelSheet), roughness: .72 }))
 
 // Squeeze a shape's own picture coordinates into one label of the sheet.

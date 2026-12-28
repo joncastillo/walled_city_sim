@@ -112,7 +112,7 @@ const barred = (along: 'x' | 'z') => `
 `
 
 // A deep plaster surround standing proud round each casement, so the frame sits back in a reveal, with a sill board
-// and a shadowed soffit. The openings are tools-project/blender/b1/shell2f.py's, in the shell's 2/F frame.
+// and a shadowed soffit. The openings are tools/blender/b1/shell2f.py's, in the shell's 2/F frame.
 function reveals(shell: T.Object3D) {
   // Plain surfaces with the scans' relief: the shell's own finishes speckle on boxes, which lack their attributes.
   const skin = (color: string, roughness: number) => {

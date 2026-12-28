@@ -1,6 +1,6 @@
 # Publish a release
 
-Use the [project release guide](../project/docs-project/releases.md) for the build
+Use the [project release guide](../project/docs/releases.md) for the build
 command, deployment target and release order.
 
 1. Build and test the revision you intend to publish. Check that its release

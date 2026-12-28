@@ -1,6 +1,6 @@
 // The south wall of the acupuncturist's home: its window sill and the wear the weather side has taken. No photo shows
 // this home, so all of it is inferred: rain getting in round the casement, damp rising from the floor and rust from the
-// wiring cleats (tools-project/blender/b1/acu-wiring.py). The wall itself is built with the rest of the shell.
+// wiring cleats (tools/blender/b1/acu-wiring.py). The wall itself is built with the rest of the shell.
 import * as T from 'three'
 import { sheet } from './rooms/meis-home/surfaces'
 import { random } from '../../../../../engine/objects'

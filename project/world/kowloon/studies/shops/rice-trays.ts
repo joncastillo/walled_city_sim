@@ -1,6 +1,6 @@
 // The sloped rice trays with their price slats, after P39: six plank trays on a panelled stand, a tin
 // scoop, bran dust and spilt grain. P39 shows the trays, heaps and slats; the four names are recorded in
-// tools-project/shop-view/art-jobs.json. The joinery, the grades of rice and the prices are inferred.
+// tools/shop-view/art-jobs.json. The joinery, the grades of rice and the prices are inferred.
 import { T, box, rod, place, random, canvasMap } from './kit'
 import { art } from './art'
 import { glossy } from '../../../../materials/shop-reflection'

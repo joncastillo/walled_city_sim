@@ -1,13 +1,13 @@
 // The side panel on every page of the site: notes from the owner, what the AI agents are working on now, and the
 // contributor chat. It builds itself, so a page only loads this file. The whole panel can be hidden and shown again,
 // and each card can fold. The browser remembers deleted notes and previously read content.
-// See docs-project/contributors.md.
+// See docs/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { art, call, count, make, post, whoami } from './contributor.js'
 import { openPerson } from './person-card.js'
 import { portrait, tint, tinted } from './portrait.js'
 import { NOTES } from './site-notes.js'
-import { said } from '../apps-project/said.ts'
+import { said } from '../apps/said.ts'
 import { crossfade } from './view-transition.js'
 
 const WORK_MS = 60000, CHAT_MS = 20000, SAID = 20

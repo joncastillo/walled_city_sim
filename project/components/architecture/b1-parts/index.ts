@@ -1,4 +1,4 @@
-// Parts of Building 1 modelled in Blender by the scripts in tools-project/blender/b1/. Each node is already placed in
+// Parts of Building 1 modelled in Blender by the scripts in tools/blender/b1/. Each node is already placed in
 // the building's own coordinates. Until loadB1Parts has run (the walking check, the light baker) a part is absent.
 import { asCloth } from '../../../materials/grain'
 import { lightGraphics, textureURL } from '../../../../engine/quality'
@@ -23,7 +23,7 @@ const vessels: Record<string, Vessel> = {
 export async function loadB1Parts() {
   if (parts.size) return
   const loader = new GLTFLoader()
-  // A phone gets the copies with smaller pictures (tools-project/street_tiers.py), a few files at a time.
+  // A phone gets the copies with smaller pictures (tools/street_tiers.py), a few files at a time.
   const files = Object.entries(urls).map(([file, url]) => textureURL('b1-parts/' + file.slice(2), url))
   const width = lightGraphics ? 4 : files.length
   for (let i = 0; i < files.length; i += width) {

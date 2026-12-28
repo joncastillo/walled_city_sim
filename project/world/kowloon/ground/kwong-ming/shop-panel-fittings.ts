@@ -55,7 +55,7 @@ function ribbon(o: T.Object3D, from: [number, number], to: [number, number], wid
 }
 
 // The crack in the lower corner and the brown parcel tape over it, where the picture has them.
-// Positions are those of tools-project/signs/guide-lo-heung-chai.mjs, which draws 680 by 1600 pixels.
+// Positions are those of tools/signs/guide-lo-heung-chai.mjs, which draws 680 by 1600 pixels.
 export function crackAndTape(o: T.Object3D) {
   const spot = (px: number, py: number): [number, number] => [(px / 680 - .5) * wide, (.5 - py / 1600) * high]
   // The broken edges catch the light as a hair-thin pale line.

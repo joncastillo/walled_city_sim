@@ -1,5 +1,5 @@
 // Uncle Keung in the power cut: lights his candle, looks over his wares and tells Mei about the meter.
-// Walks are NVIDIA MotionBricks takes (tools-project/keung-motion); hands and feet are solved here.
+// Walks are NVIDIA MotionBricks takes (tools/keung-motion); hands and feet are solved here.
 import * as T from 'three'
 import walks from './walks.json'
 import { person, block, type HandShape, type Person } from '../../../../../components/characters/people'

@@ -53,7 +53,7 @@ function meshes(room: T.Group) {
 }
 
 // Cut a thing modelled into Wah Sing's merged meshes out of a box standing on the counter, and stand the shared
-// component there instead. Positions are from tools-project/blender/wah-sing/build.py, turned into the room.
+// component there instead. Positions are from tools/blender/wah-sing/build.py, turned into the room.
 const counterTop = .922
 function swap(room: T.Group, id: string, x: number, z: number, size: [number, number, number], made: T.Object3D) {
   const box = new T.Box3(new T.Vector3(x - size[0] / 2, counterTop - .0015, z - size[2] / 2),
@@ -111,7 +111,7 @@ function lidTins(room: T.Group, id: string) {
   }
 }
 
-// Pixel boxes in Wah Sing's 2048 atlas, laid out by tools-project/blender/wah-sing/labels.py.
+// Pixel boxes in Wah Sing's 2048 atlas, laid out by tools/blender/wah-sing/labels.py.
 const packets = ['golden-cup', 'minta', 'kenso', 'pearl', 'harbour', 'lucky-soap', 'crown', 'royal-joss']
 const tins = ['condensed-milk', 'fried-dace', 'malt-drink', 'peanut-oil', 'soy-sauce', 'orange-soda', 'jasmine-tea', 'biscuit-tin']
 const snacks = ['prawn-crackers', 'preserved-plum', 'roast-peanuts', 'dried-squid']

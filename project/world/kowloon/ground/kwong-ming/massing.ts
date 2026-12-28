@@ -1,4 +1,4 @@
-import { checkWing } from '../../../../tools-project/check-wing'
+import { checkWing } from '../../../../tools/check-wing'
 import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { upperRender } from '../../../../materials/upper-render'

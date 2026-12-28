@@ -1,4 +1,4 @@
-// 10/F furniture cleaned from shape drafts by tools-project/blender/b1/draft-props.py. The file holds shapes and
+// 10/F furniture cleaned from shape drafts by tools/blender/b1/draft-props.py. The file holds shapes and
 // material names; the names are matched here to the modelled furniture's own materials or to painted maps.
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'

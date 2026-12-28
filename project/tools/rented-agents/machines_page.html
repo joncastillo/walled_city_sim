@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workers' patches</title>
+<style>
+  :root { color-scheme: dark; --ground: #14171a; --card: #1e2327; --line: #333b42; --ink: #e8e6dc; --dim: #9aa3a8; --go: #3f8f5b; --warn: #c9873a; --add: #173d26; --cut: #4a1f1f; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  header { position: sticky; top: 0; background: var(--ground); border-bottom: 1px solid var(--line); padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; z-index: 2; }
+  h1 { font-size: 18px; margin: 0 12px 0 0; }
+  button { font: inherit; color: var(--ink); background: #2a3238; border: 1px solid var(--line); border-radius: 6px; padding: 7px 13px; cursor: pointer; }
+  button.go { background: var(--go); border-color: var(--go); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  label { color: var(--dim); display: flex; gap: 6px; align-items: center; }
+  #round { flex-basis: 100%; color: var(--dim); font-size: 13px; }
+  #round b { color: var(--ink); font-weight: 600; }
+  main { padding: 16px 18px 60px; max-width: 1200px; margin: auto; }
+  .machine { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .machine h2 { font-size: 16px; margin: 0; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .count { color: var(--dim); font-size: 13px; }
+  .tag { font-size: 12px; border-radius: 4px; padding: 1px 7px; background: #2a3238; color: var(--dim); margin-left: 6px; }
+  .tag.warn { background: #3d2c17; color: var(--warn); }
+  .tag.done { background: var(--add); color: #8fd3a5; }
+  ul { margin: 8px 0 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  .result { color: var(--dim); font-size: 13px; }
+  .result b { color: var(--ink); }
+  .files { margin-top: 12px; font: 13px ui-monospace, Consolas, monospace; }
+  .files div { display: flex; gap: 10px; }
+  .plus { color: #8fd3a5; min-width: 44px; text-align: right; } .minus { color: #e09a9a; min-width: 44px; text-align: right; }
+  .pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+  figure { margin: 0; background: #111; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+  figure .pair { display: flex; gap: 4px; } figure img { width: 100%; min-width: 0; flex: 1; object-fit: contain; max-height: 220px; background: #000; }
+  figcaption { font-size: 12px; color: var(--dim); word-break: break-all; margin-top: 4px; }
+  pre { background: #0f1113; border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; max-height: 70vh; font: 12.5px/1.4 ui-monospace, Consolas, monospace; margin: 12px 0 0; }
+  pre span { display: block; white-space: pre; } .a { background: var(--add); } .r { background: var(--cut); } .h { color: #7fb4d8; }
+  .empty { color: var(--dim); padding: 40px 0; text-align: center; }
+  h3 { font-size: 14px; color: var(--dim); margin: 18px 0 8px; font-weight: 600; }
+  .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row .what { color: var(--dim); font-size: 13px; }
+  button.stop { background: #5a2626; border-color: #7a3434; }
+</style>
+<header>
+  <h1>Rented machines</h1>
+  <a href="/" style="color:inherit">Review and merge patches</a>
+  <a href="/fleet" style="color:inherit">Rent and destroy</a>
+  <label><input type="checkbox" id="auto"> Merge the rented machines' patches automatically, without review</label>
+  <div id="loop" hidden><b>The merge loop is not running, so nothing is merged.</b> Start it in a second window: python -X utf8 tools/rented-agents/push_loop.py 30</div>
+  <div id="round"></div>
+</header>
+<main>
+  <h3>Machines at work</h3>
+  <div id="work" class="machine"><p class="count">Loading.</p></div>
+  <h3>Contributor patches</h3>
+  <div id="patches" class="machine"><p class="count">Loading.</p></div>
+</main>
+<script>
+const token = '__TOKEN__'
+const $ = id => document.getElementById(id)
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+let asked = []
+
+async function send(path, body) {
+  const reply = await fetch(path, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+  if (reply.ok) show(await reply.json())
+}
+
+// Every rented machine, what it holds, and the button that cancels its task and stops it.
+function machinesAtWork(s) {
+  const box = $('work'); box.textContent = ''
+  if (!s.work.length) box.append(el('p', 'count', 'No rented machine is running.'))
+  for (const m of s.work) {
+    const row = el('div', 'row'), text = el('div')
+    const name = el('b', '', m.name)
+    text.append(name)
+    if (m.stopped) text.append(el('span', 'tag warn', 'stopped ' + m.stopped))
+    text.append(el('div', 'what', m.helper ? 'Works for the contributor page: ' + (m.task.join('; ') || 'between tasks') : m.stopped ? 'Takes no task. It destroys itself after 20 idle minutes unless resumed.' : m.task.length ? m.task.join('; ') : 'no task now (' + m.state + ')'))
+    const button = el('button', m.stopped ? '' : 'stop', m.stopped ? 'Resume' : 'Cancel task and stop')
+    button.onclick = async () => {
+      if (!m.stopped && !confirm('Stop the agent on ' + m.name + ' now? What it committed is kept. Its unfinished objects go back into the queue.')) return
+      button.disabled = true; button.textContent = 'Working...'
+      await send(m.stopped ? '/api/resume' : '/api/stop', { id: m.id })
+    }
+    button.disabled = m.helper
+    row.append(text, button)
+    box.append(row)
+  }
+}
+
+// Patches sent through the contributor service. The rented machines' own are merged each round; other people's wait
+// for the button. A patch that could not be merged says why.
+function contributorPatches(s) {
+  const box = $('patches'); box.textContent = ''
+  const row = el('div', 'top')
+  row.append(el('div', 'count', s.patches.accepted + ' on main, ' + s.patches.merged + ' merged here and waiting for the next push, ' + s.patches.left.length + ' could not be merged'))
+  box.append(row)
+  for (const one of s.patches.left) { const line = el('div', 'result'); line.append(el('b', '', one.id + '  ' + one.name), el('span', '', '  ' + one.tokens.toLocaleString() + ' tokens. Left because ' + one.why)); box.append(line) }
+}
+
+function show(s) {
+  asked = s.asked
+  machinesAtWork(s)
+  contributorPatches(s)
+  $('auto').checked = s.auto
+  const round = $('round')
+  round.textContent = ''
+  round.append(el('b', '', s.busy ? 'A merge is being checked now. ' : asked.length ? 'Waiting to start: ' + asked.length + ' request(s). ' : 'Idle. '),
+    el('span', '', (s.said ? s.said + '  |  ' : '') + (s.busy ? s.now : 'Last result: ' + (s.last || 'none')) + '  |  main is at ' + s.main + (s.ahead !== '0' ? ', ' + s.ahead + ' commits here are not pushed yet' : '') ))
+  // Without the loop nothing is merged, so say so.
+  $('loop').hidden = s.loop
+}
+
+async function refresh() { try { show(await (await fetch('/api/state')).json()) } catch { $('round').textContent = 'The page program on this PC is not answering.' } }
+$('auto').onchange = e => send('/api/auto', { auto: e.target.checked })
+refresh(); setInterval(refresh, 15000)
+</script>
+</html>

@@ -2,7 +2,7 @@
   "name": "joncastillo-kowloon-site",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  "main": "tools-project/site-worker.js",
+  "main": "tools/site-worker.js",
   "assets": { "directory": "./.local/site-dist", "binding": "ASSETS", "run_worker_first": true },
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "kowloon-contributions" }],
   "services": [{ "binding": "GAME", "service": "joncastillo-kowloon" }],

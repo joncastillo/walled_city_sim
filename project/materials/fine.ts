@@ -39,7 +39,7 @@ export function fine(kind: FineKind) {
     c.fillRect(0, 0, 256, 256)
     if (kind === 'tube') {
       // A fluorescent tube's glass: across is once round it (seen straight from below at three quarters), up is along it,
-      // the length lying in the middle third (tools-project/blender/b1/lamps.py). The top fifth is the batten's lit inside.
+      // the length lying in the middle third (tools/blender/b1/lamps.py). The top fifth is the batten's lit inside.
       const round = c.createLinearGradient(0, 0, 256, 0)
       for (const [at, grey] of [[0, 188], [.25, 150], [.5, 188], [.62, 232], [.75, 255], [.88, 232], [1, 188]]) round.addColorStop(at, `rgb(${grey},${grey},${grey - 4})`)
       c.fillStyle = round

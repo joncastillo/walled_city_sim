@@ -3,7 +3,7 @@ import { farther } from '../farther'
 import { squeezedPictures } from '../squeezed-picture'
 
 // A simple street that is always there: every piece with few triangles and one picture for all, painted when the files were
-// made (tools-project/make-simple.mjs). A piece is drawn from it until the real one has arrived.
+// made (tools/make-simple.mjs). A piece is drawn from it until the real one has arrived.
 export type SimpleList = { file: string, colours: string[], glow: string[], corners: number
   // By piece file: the first triangle corner and how many.
   pieces: Record<string, [number, number]> }

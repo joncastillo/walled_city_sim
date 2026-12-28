@@ -1,7 +1,7 @@
 // The two cooks of the roast pork workshop. One chops at the block: strikes, sweeps the pieces into a tray, wipes
 // the blade and mops their brow. The other trims a cut at the steel table, turns it, ties it, holds it up and lays it
 // by. Halfway round the one at the block calls across and the other answers. Bodies come from chopper-motion.json
-// and trimmer-motion.json (tools-project/motion/gestures.py); hands, blades and meat are laid over them here.
+// and trimmer-motion.json (tools/motion/gestures.py); hands, blades and meat are laid over them here.
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '.'
 import { lookAt, player, type Clip, type Plan } from './clip'

@@ -1,4 +1,4 @@
-// The barber's fittings modelled by tools-project/blender/barber.py.
+// The barber's fittings modelled by tools/blender/barber.py.
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './barber-props.glb?url'

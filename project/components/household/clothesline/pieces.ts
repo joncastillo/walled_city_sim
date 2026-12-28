@@ -3,14 +3,14 @@ import { drape } from '../../../../engine/cloth'
 
 // Which meshes of a modelled prop or Blender part are cloth, by material name. Everything else stays still.
 const cloth: Record<string, RegExp> = {
-  // Room furnishings (tools-project/blender/home-props.py).
+  // Room furnishings (tools/blender/home-props.py).
   bedcurtain: /^home-(sheet|slate)/, clothespole: /^home-(white|slate|darkwood|red|ochre|blue)/,
-  // Building 1 parts (tools-project/blender/b1/).
+  // Building 1 parts (tools/blender/b1/).
   'sw-dresses': /^sw-(floral|rose|frog|button)/, 'sw-rail': /^sw-(white|floral)/,
   'br-dresses': /^br-(robe|seam|pillow|greensilk|frog)/, 'br-partitions': /^br-(curtain|hem|sash)/,
   'sh2-window-east': /^sh2-cloth/, 'sh2-window-south': /^sh2-cloth/,
-  // The acupuncturist's home (tools-project/blender/b1/acu.py).
-  // Mei's washing (tools-project/blender/b1/mei-wash.py): the cloth sways, hangers and clips stay.
+  // The acupuncturist's home (tools/blender/b1/acu.py).
+  // Mei's washing (tools/blender/b1/mei-wash.py): the cloth sways, hangers and clips stay.
   'mei-wash-a': /^sw-mg-/, 'mei-wash-b': /^sw-mg-/,'mei-wash-nail': /^sw-mg-/, 'mei-wash-rag': /^sw-mg-/,
   'acu-curtain': /^curtain/, 'acu-pole': /^sw-(?!steel|wood)/, 'acu-line': /^sw-(?!steel|wood)/,
 }

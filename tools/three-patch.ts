@@ -15,7 +15,7 @@
 // Even once per pass, 16 lamps for each of 240 shaders were about 7,000 calls a frame, all with the same
 // numbers. When globalThis.__lampBuffer is true before the first shader is built, the shaders read the point
 // lamps from one shared buffer instead (a "uniform block"), and the numbers are sent once per pass.
-// The game switches it on for computers (apps-project/main.ts). ?lamps=each is the old way, to compare.
+// The game switches it on for computers (apps/main.ts). ?lamps=each is the old way, to compare.
 //
 // 3. Still things that look alike in one call.
 // engine/shared-shapes.ts puts the shapes of still meshes into shared lists. Here Three.js draws a mesh from its slice

@@ -22,7 +22,7 @@ namespace
 	const float HalfHeight = 75.f, Radius = 22.f, EyeAboveMiddle = 65.f;
 
 	// Sends a key to one direction of a two-way action. Keys push along x unless turned, and forwards unless reversed.
-	// Her clips were recorded at these speeds, in centimetres a second (tools-project/chunks/mei-entry.ts).
+	// Her clips were recorded at these speeds, in centimetres a second (tools/chunks/mei-entry.ts).
 	const float WalkRecorded = 130.f, RunRecorded = 340.f;
 	const TCHAR* MeiFolder = TEXT("/Game/People/Mei/mei/SkeletalMeshes/");
 	const TCHAR* MeiParts[] = { TEXT("meiBottom"), TEXT("meiTop"), TEXT("meiLimbs"), TEXT("meiHead"), TEXT("meiEyes"), TEXT("meiMouth"),

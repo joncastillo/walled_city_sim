@@ -24,23 +24,23 @@ the example coordinates below. Position and target are metres in game
 space. FOV is vertical degrees. Match the aspect ratio and landmarks
 first. See agentic_workflows/subtasks/_workflow_shared_photo-matching.md.
 
-  python tools-project/realism/study.py view CUTOUT '{"position":[1,2,3],"target":[0,1,0],"fov":60,"box":[0.25,0.2,0.4,0.6]}'
+  python tools/realism/study.py view CUTOUT '{"position":[1,2,3],"target":[0,1,0],"fov":60,"box":[0.25,0.2,0.4,0.6]}'
 
 The box is left, top, width, height as fractions of the game frame.
 Defaults are the original lane, daylight, High and 1280 x 720. Set
 "time":"night", "tier":"low" or "size":[1600,900] as needed. Low
 renders at 75 percent of the viewport. Set "block":true for the north
-block. Use docs-project/research/views/README.md for camera examples.
+block. Use docs/research/views/README.md for camera examples.
 
 Only when the whole photo aligns, save one camera for all its cutouts.
 This updates unlocked views and uses each source box.
 
-  python tools-project/realism/study.py view --photo PHOTO '{"block":true,"position":[11,9,-12],"target":[-8,11,1],"fov":61,"size":[1100,864],"box":"reference"}'
+  python tools/realism/study.py view --photo PHOTO '{"block":true,"position":[11,9,-12],"target":[-8,11,1],"fov":61,"size":[1100,864],"box":"reference"}'
 
 Capture and submit
 
-  python tools-project/realism/study.py capture CUTOUT_A CUTOUT_B
-  python tools-project/realism/study.py capture --photo PHOTO
+  python tools/realism/study.py capture CUTOUT_A CUTOUT_B
+  python tools/realism/study.py capture --photo PHOTO
 
 Use one batch for all needed views. A new batch loads each scene, time,
 tier and size combination once and draws each missing camera once.

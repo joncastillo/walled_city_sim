@@ -1,6 +1,6 @@
 // Keeps the chunks near the viewer standing: fetches the ones that come within reach, nearest first, and lets go of
 // the ones left behind. It knows nothing of how a chunk is drawn, so any client can use it. The Unreal game follows
-// the same rule (unreal/Kowloon/Source/Kowloon/World/ChunkStreamer.cpp). See docs-project/unreal/chunks.md.
+// the same rule (unreal/Kowloon/Source/Kowloon/World/ChunkStreamer.cpp). See docs/unreal/chunks.md.
 export type Chunk = { id: string, file: string, box: number[][] }
 
 // Metres from a spot to the nearest side of a box. Zero inside.

@@ -11,7 +11,7 @@ import childMotion from './child-motion.json'
 
 // The doctor examines the child on the table: listens to the chest, asks for a big breath, feels the forehead,
 // looks down the throat, writes it up, explains and pats their head. The two clips share one timing
-// (tools-project/motion/gestures.py), so they stay in step wherever each is drawn from.
+// (tools/motion/gestures.py), so they stay in step wherever each is drawn from.
 const rubber = new T.MeshStandardMaterial({ color: '#1d1d1f', roughness: .55 })
 const chrome = new T.MeshStandardMaterial({ color: '#c6c9c4', metalness: .55, roughness: .3 })
 const paper = new T.MeshStandardMaterial({ color: '#ded7c2', roughness: .9 })

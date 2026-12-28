@@ -1,4 +1,4 @@
-// Plays a whole body clip made by tools-project/motion/gestures.py on one of the cast.
+// Plays a whole body clip made by tools/motion/gestures.py on one of the cast.
 import * as T from 'three'
 import type { Person } from '.'
 import { handTurn, holdOf } from './pose'

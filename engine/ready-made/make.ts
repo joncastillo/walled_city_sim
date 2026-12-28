@@ -11,7 +11,7 @@ import { pressed, previewPicture } from './pictures'
 import type { Listed, World } from './index'
 import type { Tier } from '../quality'
 
-// Writes all that was built into files: lamps and still things. tools-project/make-ready.mjs opens the finished game
+// Writes all that was built into files: lamps and still things. tools/make-ready.mjs opens the finished game
 // with ?make, calls this and saves the files beside the game. 'kept' stay whole and keep their names, as the game moves
 // them by itself.
 export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, spots: Stand[], kept: T.Object3D[],

@@ -1,6 +1,6 @@
 // Separate fingers for the workshop's three people, whose own .glb files have one-piece hands. Adds the finger joints
 // of components/characters/people/skeleton.ts to a loaded rig and moves the hand's skin onto them, so hand.ts works
-// on them as it does on the shared people. The numbers come from tools-project/motion/noodle-fingers.py.
+// on them as it does on the shared people. The numbers come from tools/motion/noodle-fingers.py.
 import * as T from 'three'
 import made from './noodle-fingers.json'
 

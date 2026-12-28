@@ -27,7 +27,7 @@ const step = .2
 
 export const storeyId = (building: Storeyed, n: number) => building.id + '/' + n
 
-// The areas of a building. 'sizes' has the megabytes of each, as measured by tools-project/check-areas.mjs.
+// The areas of a building. 'sizes' has the megabytes of each, as measured by tools/check-areas.mjs.
 type StoreyArea = Area & { name: string, building: Storeyed, storey: number }
 export function storeyAreas(building: Storeyed, sizes: Record<string, number>): StoreyArea[] {
   const { lot, floorY, top } = building

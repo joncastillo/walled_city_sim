@@ -1,6 +1,6 @@
 // The woman washing at the South Street standpipe: squats on a low stool to scrub and wring, rises to stretch
 // and rinse under the tap, and looks up at whoever stops. The body comes from washer-motion.json
-// (tools-project/motion/gestures.py); the strokes, the cloth and the greeting are laid over it here.
+// (tools/motion/gestures.py); the strokes, the cloth and the greeting are laid over it here.
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { HAND_SHAPES, mixShapes, person, rod, type HandShape } from '.'

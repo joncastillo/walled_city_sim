@@ -1,10 +1,10 @@
-// Hung washing: garments modelled in Blender (tools-project/blender/b1/mei-wash.py), dressed in painted prints.
+// Hung washing: garments modelled in Blender (tools/blender/b1/mei-wash.py), dressed in painted prints.
 import * as T from 'three'
 import { b1Part } from '../../architecture/b1-parts'
 import { cloth, flower, printed, solid, worn, type Draw } from '../cloth/print'
 
 // The prints of the washing, made like the curtain and blankets: a painted canvas under the shared cotton weave.
-// The garments' UVs (tools-project/blender/b1/mei-wash.py) run in units of 30 cm.
+// The garments' UVs (tools/blender/b1/mei-wash.py) run in units of 30 cm.
 const print = (key: string, ground: string, draw?: Draw) => cloth('wash-' + key, 256, 256, (c, r) => {
   c.fillStyle = ground; c.fillRect(0, 0, 256, 256)
   draw?.(c, r)

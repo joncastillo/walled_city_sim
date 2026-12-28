@@ -11,7 +11,7 @@ For new fabrics call `suspend(root, width, drop, pinned, breeze)` from
 widths are read from the meshes. Characters push nearby cloth aside, and a
 broad wall or cupboard beside it limits the swing. This is an approximation:
 folds do not collide with each other, and a body is treated as a cylinder.
-`node tools-project/check-fabric.mjs` checks it.
+`node tools/check-fabric.mjs` checks it.
 
 For open roof or court lines full of washing use `washing(parent, line, items)` from
 [washing/pegged.ts](../washing/pegged.ts). The line gives its ends, sag and whether it is a
