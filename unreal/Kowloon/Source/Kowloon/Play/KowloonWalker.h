@@ -32,6 +32,18 @@ public:
 	// Walks and turns toward a point on the ground for one frame. Returns true once she is there.
 	bool StepToward(const FVector2D& Point, float Seconds);
 
+	// Only interactive play reads saved preferences. The scripted camera always starts with the supplied settings.
+	void LoadPreferences();
+	void SavePreferences() const;
+	void OpenControls();
+	void Inspect(bool bEnable);
+	bool ThirdPerson() const { return bThirdPerson; }
+	void ChangeView();
+	int32 FieldOfView() const { return Lens; }
+	int32 Sensitivity() const { return LookPercent; }
+	void SetLens(int32 Degrees);
+	void SetSensitivity(int32 Percent);
+
 	// Centimetres a second.
 	UPROPERTY(EditAnywhere, Category = "Walker")
 	float WalkSpeed = 150.f;
@@ -47,7 +59,8 @@ private:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void Run(const FInputActionValue& Value);
-	void ChangeView();
+	int32 Lens = 80;
+	int32 LookPercent = 100;
 
 	UPROPERTY()
 	TObjectPtr<USpringArmComponent> Boom;

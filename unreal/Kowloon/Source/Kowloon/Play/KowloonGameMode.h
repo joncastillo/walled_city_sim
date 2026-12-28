@@ -44,6 +44,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<ULevelStreamingDynamic> CastLevel;
 	TSharedPtr<SWidget> LoadingScreen;
+	TSharedPtr<class SCityGuide> Guide;
 	TUniquePtr<FWalkthrough> Walkthrough;
 
 	FVector Start = FVector::ZeroVector;

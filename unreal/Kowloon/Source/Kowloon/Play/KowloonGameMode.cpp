@@ -1,5 +1,6 @@
 #include "Play/KowloonGameMode.h"
 #include "Play/KowloonWalker.h"
+#include "Play/CityGuide.h"
 #include "Sky/KowloonSky.h"
 #include "World/ChunkList.h"
 #include "World/ChunkStreamer.h"
@@ -100,6 +101,12 @@ void AKowloonGameMode::HideLoadingScreen()
 
 void AKowloonGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (Guide)
+	{
+		Guide->Dismiss();
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->RemoveViewportWidgetContent(Guide.ToSharedRef());
+		Guide.Reset();
+	}
 	Walkthrough.Reset();
 	HideLoadingScreen();
 	Super::EndPlay(EndPlayReason);
@@ -125,6 +132,15 @@ void AKowloonGameMode::Arrive()
 	if (Walkthrough && Player) Walkthrough->Start(*Player, CastLevel);
 	UE_LOG(LogKowloon, Log, TEXT("The start stands: %d chunks. The player may walk."), Streamer->StandingCount());
 	bWalking = !Ahead.IsEmpty();
+	if (Player && Walker && !Walkthrough && !bWalking && ShotFile.IsEmpty() && !FParse::Param(FCommandLine::Get(), TEXT("NoHUD")))
+	{
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+		{
+			Walker->LoadPreferences();
+			Guide = SNew(SCityGuide, Player, Walker, Streamer.Get(), Sky.Get());
+			Viewport->AddViewportWidgetContent(Guide.ToSharedRef(), 50);
+		}
+	}
 	if (ShotFile.IsEmpty()) return;
 	ShotIn = 60.f;
 	FParse::Value(FCommandLine::Get(), TEXT("ShotAfter="), ShotIn);
@@ -133,6 +149,7 @@ void AKowloonGameMode::Arrive()
 void AKowloonGameMode::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	if (Guide) Guide->CheckShortcuts();
 	if (Walkthrough && Streamer) Walkthrough->Tick(*Streamer);
 	UpdateCastVisibility();
 	if (bWalking) StepWalk(Seconds);

@@ -9,11 +9,12 @@
 #include "Misc/Paths.h"
 #include "Misc/SecureHash.h"
 
-void FetchFile(const FString& Address, TFunction<void(bool bOk, const TArray<uint8>& Bytes)> Then)
+void FetchFile(const FString& Address, TFunction<void(bool bOk, const TArray<uint8>& Bytes)> Then, float TimeoutSeconds)
 {
 	const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(Address);
 	Request->SetVerb(TEXT("GET"));
+	if (TimeoutSeconds > 0.f) Request->SetTimeout(TimeoutSeconds);
 	Request->OnProcessRequestComplete().BindLambda(
 		[Then = MoveTemp(Then)](FHttpRequestPtr, FHttpResponsePtr Answer, bool bConnected)
 		{

@@ -47,6 +47,7 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | `-NoTextureMips` | Uses only full-size pictures to compare distant texture shimmer |
 | `-WebBakes` | Shows the original web lightmaps where exported, including any baked sky fill |
 | `-NoCast` | Omits the imported cast level, if present |
+| `-NoHUD` | Hides the control bar and skips saved camera preferences |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |
 | `-At=X,Y,Z,YAW,PITCH` | Starts at another place, in the web game's metres and radians |
 | `-FirstPerson` | Starts in first person |
@@ -62,7 +63,29 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |
 | `-Walkthrough=JSON -TakeFolder=FOLDER` | Records the shared camera route as 2560 x 1440 frames, then quits |
 
-Walk with WASD, look with the mouse, run with Shift, jump with Space, and press V for third person.
+## Controls
+
+Walk with WASD, look with the mouse, run with Shift, jump with Space and press V to switch views.
+
+| Action | Keyboard or mouse | Gamepad |
+| --- | --- | --- |
+| Inspect the object at the centre of the view | F or left click | Right trigger |
+| Open Settings and release the pointer | Tab or Escape | Menu |
+| Open News | N | View |
+| Close the panel and walk again | Escape | B |
+
+Use the mouse, Tab or the directional pad to move between controls. Settings saves camera view, field of view and
+look sensitivity on return to the city. Time of day, rain and exposure last for the current session. Rain needs
+a scene with rain areas. The control bar stays out of `-Shot`, `-Walk` and `-Walkthrough` captures.
+
+Inspect looks up to eight metres from the camera. The next [chunk export](../../project/docs/unreal/chunks.md)
+adds the object index and English captions. Older scenes still provide the close-up. A labelled object can also
+show its public description and contributors. News reads the same public updates as the website.
+Neither request runs in the background while walking.
+
+After packaging, run the `Kowloon` test group with a graphics device. It checks the texture mip chain on the GPU,
+inspection ranges and public text. Compare a slow walk past signs and grilles with and without `-NoTextureMips`.
+Check the view and shadow when entering and leaving Inspect, then open News and return before it loads.
 
 ## Import the cast
 
