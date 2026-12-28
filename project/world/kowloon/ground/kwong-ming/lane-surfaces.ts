@@ -525,7 +525,6 @@ function metalGate(o: T.Group) {
 function gateIronwork(o: T.Group) {
   const r = random(431)
   const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
-  const rust = new T.MeshStandardMaterial({ color: '#7a4a2e', roughness: .75, metalness: .25 })
   const steel = new T.MeshStandardMaterial({ color: '#6f706a', roughness: .46, metalness: .7 })
   // The head bar is scaled and blotched, with old black paint left in places.
   const scale = canvasMap(512, 32, c => {
@@ -539,9 +538,29 @@ function gateIronwork(o: T.Group) {
   o.add(lintel)
   box(o, [-.4, 2.305, .11], [.66, .1, .07], iron)
   rod(o, [-.73, 2.255, .145], [-.07, 2.255, .145], .012, bar)
+  // Each bolt weeps its own run: wide and dark under the head, wandering and thinning out as it falls.
+  const weep = (seed: number) => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .85, map: canvasMap(64, 256, c => {
+    const q = random(seed)
+    for (let i = 0; i < 14; i++) {
+      let x = 32 + (q() - .5) * 22
+      const long = 40 + q() * q() * 210, wide = 2 + q() * 7
+      for (let y = 6; y < long; y += 3) {
+        x += (q() - .5) * 2.4
+        const left = 1 - y / long
+        c.fillStyle = `rgba(${112 + Math.round(q() * 30)},${58 + Math.round(q() * 18)},28,${.3 * left})`
+        c.beginPath(); c.ellipse(x, y, wide * (.3 + .7 * left) / 2, 3, 0, 0, 7); c.fill()
+      }
+    }
+  }) })
+  const runs = [weep(441), weep(443), weep(447)]
+  let bolt = 0
   for (let x = -.69; x < -.08; x += .115) {
     rod(o, [x, 2.32, .145], [x, 2.32, .154], .009, steel, 8)
-    box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
+    const at = x + (r() - .5) * .006, long = .032 + r() * .016
+    const run = new T.Mesh(new T.PlaneGeometry(.018 + r() * .014, long), runs[bolt++ % 3])
+    // Just clear of the head hood's face, and ending above the head bar.
+    run.position.set(at, 2.318 - long / 2, .1457)
+    o.add(run)
   }
   chainLock(o)
   // Grit washed against the foot of the sill, each crumb resting on the floor.
@@ -597,15 +616,16 @@ function chainLock(o: T.Group) {
     const run = new T.CatmullRomCurve3([
       new T.Vector3(end, 1.13, .1),
       new T.Vector3(end - side * .04, 1.065, .104),
-      new T.Vector3(lock[0] + side * .055, 1.01, .106),
-      new T.Vector3(lock[0] + side * .006, lock[1], .106 + side * .004),
+      new T.Vector3(lock[0] + side * .055, lock[1] - .013, .106),
+      new T.Vector3(lock[0] + side * .0225, lock[1] - .014, .107),
     ])
     const count = Math.round(run.getLength() / .0255)
     for (let i = 0; i <= count; i++) {
       const m = new T.Mesh(link, zinc)
       m.position.copy(run.getPointAt(i / count))
       m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), run.getTangentAt(i / count))
-      m.rotateX((i % 2 ? 1 : -1) * Math.PI / 4)
+      // Each link is a quarter turn from the next; the last lies level, round the shackle's upright leg.
+      m.rotateX((count - i) % 2 ? 0 : Math.PI / 2)
       o.add(m)
     }
   }

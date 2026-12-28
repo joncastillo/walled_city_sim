@@ -358,12 +358,12 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
   const metal = (color: string, roughness = .45) => new T.MeshStandardMaterial({ color, roughness, metalness: .35 })
   box(o, [post, height / 2, 0], [.13, height, .09], steel(skin(seed + 30, '#3e4048', [], height, undefined, band)))
   box(o, [post - .07, height / 2, .02], [.02, height, .11], metal('#3a3c44'))
-  // The post has its own pierced head, like the leaves.
+  // The post has its own pierced head, pressed round like the leaves.
   if (band) {
     const holes = stamped(2, top), long = (ROWS + 1) * ROW, low = top - ROWS * ROW - ROW / 2
     const inside = new T.Mesh(new T.PlaneGeometry(.085, long), hollow); inside.position.set(post, low + long / 2, .0465); o.add(inside)
     const local = holes.map(h => ({ ...h, y: h.y - low }))
-    const plate = new T.Mesh(rolled(.09, long, 0, 2, local, seed + 33), punch(skin(seed + 34, '#3e4048', local, long, undefined, true)))
+    const plate = new T.Mesh(rolled(.09, long, .006, 2, local, seed + 33), punch(skin(seed + 34, '#3e4048', local, long, undefined, true)))
     plate.position.set(post, low, .0505); o.add(plate)
     // Folded edges close the gap between the punched plate and the post.
     for (const s of [-1, 1]) box(o, [post + s * .0435, low + long / 2, .04775], [.003, long, .0049], edge)
