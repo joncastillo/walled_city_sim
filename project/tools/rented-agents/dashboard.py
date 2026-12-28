@@ -1,4 +1,4 @@
-"""Send the list of rented machines to the public page progress/gpus.html, once a minute.
+"""Write the local dashboard and update the public fleet API once a minute.
 
     python tools/rented-agents/dashboard.py          keep sending
     python tools/rented-agents/dashboard.py once     send one list and print it

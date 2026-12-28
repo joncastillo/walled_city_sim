@@ -30,10 +30,8 @@ A spare copy from 2026-12-26 is in `D:\backup\fable-fleet-merge-data`.
 To use another folder, copy the whole `fable-fleet` folder into its
 `.local` first. Never commit it.
 
-Sign in on the website to use the Admin tab if your account has access.
-It links to rental controls, the machine list and merge review on this PC.
-Start the local server first. Anyone can read the fleet status at
-`https://kowloon.joncastillo.dev/fleet`.
+Open the rental controls, machine list and merge review directly on the PC
+running the local server.
 
 ## Start
 
@@ -144,7 +142,7 @@ it in Task Manager, or leave it, since it only acts on a button. A round that is
 
 ## Rented fleet page
 
-With `merge_page.py` running, choose **Fleet** in the main navigation or open
+With `merge_page.py` running, choose **Fleet** on the local review page or open
 http://127.0.0.1:8791/fleet. The controls stay above the scrolling list. Each machine
 shows its status and a next action. Open its three-dot button for details, logs and
 individual controls. **More fleet actions** includes the commands that can end work.

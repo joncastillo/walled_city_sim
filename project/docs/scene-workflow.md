@@ -410,10 +410,9 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    try builds on the one before. While patches wait the loop starts the next round at once. After each push
    `record_tries.py` writes every try and each object's standing into the
    [scene database](scene-database.md#tries-and-finished-objects).
-9. **Show the machines online.** Keep `python tools/rented-agents/dashboard.py` running. It sends the list
-   of machines, their cards, sessions and latest notes to the public page
-   [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
-   The page lists the waiting batches of `queue.json` under the machines.
+9. **Check the rented machines.** Open the [local fleet page](merge-patches.md#rented-fleet-page).
+   To refresh the local dashboard and the public fleet API once a minute, run
+   `python tools/rented-agents/dashboard.py`. It sends no addresses or keys.
 10. **List photos tile by tile.** To saturate a photo, queue inventory batches (keys `inventory/NAME/part-N`,
     made as in `.local/fable-fleet`): the task cuts the photo into enlarged overlapping tiles, lists everything in
     each tile with a box, draws the boxes and adds what has none. The worker builds nothing in that task. A dense

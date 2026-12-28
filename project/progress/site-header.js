@@ -18,7 +18,6 @@ nav.setAttribute('aria-label', 'Site navigation')
 const links = landing
   ? [
     ['Progress', 'Dev log', '/development_log', 'M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 0v16m3-11h5m-5 4h5'],
-    ['Fleet', 'Fleet', '/fleet', 'M3 5h18v6H3zm0 8h18v6H3zm4-5h1m-1 8h1'],
     ['Your Contributions', 'Work', '/progress/contributions.html#contributions', 'M4 4h16v16H4zM8 9h8m-8 4h3m2 2 2 2 3-4'],
   ]
   : [
@@ -36,12 +35,6 @@ for (const [label, short, href, path] of links) {
   link.append(make('b', 'site-header-long-label', label), navigationIcon(path), make('span', 'site-header-short-label', short))
   nav.append(link)
 }
-const admin = Object.assign(make('a', 'plate plate-small header-sign'), {
-  href: '/admin', title: 'Admin', ariaLabel: 'Admin', hidden: true,
-})
-admin.append(make('b', 'site-header-long-label', 'Admin'), navigationIcon('M4 5h16v14H4zM7 9h10m-10 5h6'),
-  make('span', 'site-header-short-label', 'Admin'))
-nav.append(admin)
 actions.setAttribute('data-header-news', '')
 
 const centre = make('div', 'site-header-helper')
@@ -116,7 +109,6 @@ new ResizeObserver(fitButtons).observe(bar)
 new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, attributeFilter: ['hidden', 'aria-expanded'] })
 
 export function showHeaderAccount(person) {
-  admin.hidden = person?.admin !== true
   home.hidden = Boolean(person)
   balance.hidden = !person
   logout.hidden = !person

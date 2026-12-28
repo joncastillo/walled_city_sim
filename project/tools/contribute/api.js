@@ -1182,7 +1182,7 @@ async function keepWork(request, env, name, now) {
   return json({ kept: shot }, 201)
 }
 
-// The owner's rented machines and what each is doing now, for progress/gpus.html. A script on the owner's PC sends
+// The owner's rented machines and what each is doing now. A script on the owner's PC sends
 // the list about once a minute (tools/rented-agents/dashboard.py). Anyone may read it. It holds no addresses.
 async function keepFleet(request, env) {
   const text = await request.text()
