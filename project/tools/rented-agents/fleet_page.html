@@ -5,51 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rented fleet | Kowloon Walled City</title>
 <style>
-  :root { color-scheme: dark; --ink: #101010; --panel: #1c1c1c; --line: #393939; --ivory: #d6d6d6; --muted: #aaa; }
+  :root {
+    color-scheme: dark;
+    --ink: #101010; --panel: #191919; --raised: #222; --line: #363330;
+    --ivory: #e8e2da; --muted: #b7afa6; --accent: #e3c29f;
+    --small: .875rem; --radius: .75rem; --space: clamp(1rem, 2.5vw, 1.5rem);
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--ink); color: var(--ivory); font: 15px/1.5 system-ui, sans-serif; }
+  body { margin: 0; background: var(--ink); color: var(--ivory); font: 1rem/1.5 system-ui, sans-serif; }
   header { border-bottom: 1px solid var(--line); background: #161616; }
-  nav, main { width: calc(100% - 2rem); max-width: 1100px; margin-inline: auto; }
-  nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; padding-block: .85rem; }
-  nav b { margin-inline-end: auto; }
-  a { color: inherit; text-underline-offset: .25em; }
-  main { margin-block: 1.5rem 3rem; display: grid; gap: 1rem; }
+  nav, main { width: calc(100% - 2rem); max-width: 72rem; margin-inline: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding-block: .875rem; font-size: var(--small); }
+  nav b { color: var(--ivory); margin-inline-end: auto; }
+  a { color: var(--muted); text-underline-offset: .25em; }
+  a:hover { color: var(--ivory); }
+  main { margin-block: 1.5rem 3rem; display: grid; gap: 1.25rem; }
   h1, h2, h3, p { margin: 0; }
-  h1 { font-size: clamp(2rem, 1.45rem + 2.2vw, 3.25rem); letter-spacing: -.035em; line-height: 1.1; }
-  h2 { font-size: 1.35rem; letter-spacing: -.015em; }
-  h3 { font-size: 1rem; }
-  .card { min-width: 0; border: 1px solid rgb(238 226 206 / 18%); border-radius: .75rem; background: #161616; padding: clamp(1rem, 2.5vw, 1.5rem); }
-  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-block: 1rem 0; }
-  .metrics div { min-width: 0; padding: .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--ink); }
-  dt, .dim, .line { color: var(--muted); font-size: .85rem; }
-  dd { margin: .25rem 0 0; font-size: clamp(1rem, 3vw, 1.6rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  h1 { font-size: clamp(1.875rem, 1.5rem + 1.25vw, 2.75rem); letter-spacing: -.04em; line-height: 1.15; }
+  h2 { font-size: 1.25rem; line-height: 1.3; letter-spacing: -.02em; }
+  h3 { font-size: 1rem; line-height: 1.35; }
+  .card { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: var(--space); }
+  .overview { background: linear-gradient(115deg, #28211c, var(--panel) 58%); }
+  .overview-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); align-items: center; gap: var(--space); }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+  .metrics div { min-width: 0; border-inline-start: 1px solid var(--line); padding-inline: clamp(.625rem, 1.6vw, 1rem); }
+  dt, .dim, .line { color: var(--muted); font-size: var(--small); }
+  dd { margin: .125rem 0 0; font-size: clamp(1rem, 2vw, 1.375rem); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   p[role="status"]:not(:empty) { margin-top: .75rem; overflow-wrap: anywhere; }
-  .controls { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 1rem; }
-  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-block: 1rem; }
-  .field { display: grid; align-content: start; gap: .4rem; }
-  .checks, #list { display: grid; gap: .6rem; margin-block: .85rem; }
-  .checks label { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-  button, input, select { min-height: 44px; min-width: 0; font: inherit; color: inherit; background: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .65rem; }
-  :focus-visible { outline: 2px solid var(--ivory); outline-offset: 2px; }
+  .controls { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 1.25rem; }
+  .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-block: 1rem; }
+  .field { display: grid; align-content: end; gap: .375rem; }
+  .checks, #list { display: grid; gap: .625rem; margin-top: 1rem; }
+  .checks { padding-block: 1rem; border-block: 1px solid var(--line); }
+  .checks label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 1.75rem; }
+  label, button, input, select { font-size: var(--small); }
+  button, input, select { min-height: 2.75rem; min-width: 0; font-family: inherit; color: inherit; background: var(--ink); border: 1px solid var(--line); border-radius: .45rem; padding: .45rem .75rem; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button, select { cursor: pointer; }
-  button:hover { background: var(--panel); border-color: var(--muted); }
-  button.go { background: #332720; color: #e8d2b8; border-color: #8b6f58; font-weight: 650; }
+  button:hover { background: var(--raised); border-color: var(--muted); }
+  button.go { background: #392c22; color: var(--accent); border-color: #8b6f58; font-weight: 650; }
+  button.go:hover { background: #49382b; }
   button.stop { color: #ffb6ad; border-color: #82443e; }
   input[type="number"] { width: 5.25rem; }
   input[type="checkbox"] { min-height: 0; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #b99b7d; }
-  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .85rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
   .bar label { display: flex; align-items: center; gap: .45rem; }
-  .end-actions { padding-top: .85rem; border-top: 1px solid var(--line); }
-  .note { margin-top: .85rem; }
-  .machine { border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; background: var(--ink); }
-  .machine-head { display: flex; flex-wrap: wrap; gap: .45rem 1rem; justify-content: space-between; align-items: baseline; }
-  .pill { border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .6rem; font-size: .8rem; }
+  .section-head .bar { margin-top: 0; }
+  .fleet-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; padding-block: 1rem; margin-top: 1rem; border-block: 1px solid var(--line); }
+  .fleet-toolbar .bar { margin: 0; }
+  .note { margin-top: .75rem; }
+  .machine { border: 1px solid var(--line); border-radius: calc(var(--radius) - .125rem); padding: 1rem; background: var(--ink); }
+  .machine-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: flex-start; }
+  .machine-head .dim { margin-top: .125rem; }
+  .pill { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .6rem; font-size: var(--small); }
+  .pill::before { content: ''; flex: 0 0 auto; width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
   .pill.working { color: #afe2ba; border-color: #47764f; }
   .line, pre { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
   .line:not(:empty) { margin-top: .45rem; }
-  pre { margin: .85rem 0 0; padding: .75rem; background: var(--ink); border: 1px solid var(--line); border-radius: .4rem; white-space: pre-wrap; font-size: .82rem; max-height: 40vh; overflow: auto; }
-  @media (max-width: 48rem) { .controls { grid-template-columns: 1fr; } }
-  @media (max-width: 26rem) { .fields { grid-template-columns: 1fr; } .metrics { gap: .35rem; } .metrics div { padding: .5rem; } }
+  pre { margin: 1rem 0 0; padding: .75rem; background: var(--ink); border: 1px solid var(--line); border-radius: .45rem; white-space: pre-wrap; font-size: var(--small); max-height: 40vh; overflow: auto; }
+  @media (max-width: 53rem) { .controls { grid-template-columns: 1fr; } }
+  @media (max-width: 40rem) {
+    .overview-layout { grid-template-columns: 1fr; }
+    .metrics { padding-top: 1rem; border-top: 1px solid var(--line); }
+    .metrics div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+  }
+  @media (max-width: 26rem) { .fields { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -61,23 +82,49 @@
   </nav>
 </header>
 <main>
-  <section class="card" aria-labelledby="title">
-    <h1 id="title">Rented fleet</h1>
-    <dl class="metrics">
-      <div><dt>Rented machines</dt><dd id="machine-count">&ndash;</dd></div>
-      <div><dt>Hourly cost</dt><dd id="hourly-cost">&ndash;</dd></div>
-      <div><dt>Vast credit</dt><dd id="credit">&ndash;</dd></div>
-    </dl>
+  <section class="card overview" aria-labelledby="title">
+    <div class="overview-layout">
+      <h1 id="title">Rented fleet</h1>
+      <dl class="metrics">
+        <div><dt>Machines</dt><dd id="machine-count">&ndash;</dd></div>
+        <div><dt>Hourly cost</dt><dd id="hourly-cost">&ndash;</dd></div>
+        <div><dt>Vast credit</dt><dd id="credit">&ndash;</dd></div>
+      </dl>
+    </div>
     <p id="money" class="dim" role="status">Loading fleet status.</p>
   </section>
   <div class="controls">
+    <section class="card" aria-labelledby="machines-title">
+      <div class="section-head">
+        <h2 id="machines-title">Machines</h2>
+        <div class="bar">
+          <label>Quantity <input id="more" type="number" min="1" max="15" value="5"></label>
+          <button class="go" id="rent">Rent and start</button>
+        </div>
+      </div>
+      <div class="fleet-toolbar">
+        <div class="bar" role="group" aria-label="Control all machines">
+          <button id="startAll">Start all</button>
+          <button id="pauseAll">Pause all</button>
+          <button id="resumeAll">Resume all</button>
+          <button id="stopAll">Stop all</button>
+        </div>
+        <div class="bar" role="group" aria-label="End all rentals">
+          <button id="finishAll">Finish all, then destroy</button>
+          <button class="stop" id="destroyAll">Destroy all now</button>
+        </div>
+      </div>
+      <p class="dim note">Finish and Destroy turn off automatic replacements.</p>
+      <p id="said" class="dim" role="status"></p>
+      <div id="list"></div>
+    </section>
     <section class="card" id="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Worker settings</h2>
       <div class="fields">
         <label class="field">Claude Code model <select id="model"><option value="sonnet">Sonnet</option><option value="opus">Opus</option><option value="haiku">Haiku</option><option value="fable">Fable</option></select></label>
         <label class="field">At the token limit <select id="on_limit"><option value="destroy">Destroy the machine</option><option value="wait">Retry every 15 min</option></select></label>
         <label class="field">Idle timeout (minutes) <input id="idle_minutes" type="number" min="5" max="1440"></label>
-        <label class="field">Maximum rental (hours, 0 = off) <input id="max_hours" type="number" min="0" max="168"></label>
+        <label class="field">Rental limit (hours) <input id="max_hours" type="number" min="0" max="168" aria-describedby="timer-note"></label>
       </div>
       <div class="checks">
         <label><input id="keep_idle" type="checkbox"> Keep idle machines running</label>
@@ -89,32 +136,9 @@
         <button id="save" class="go">Save settings</button>
         <button id="apply">Apply timers to running machines</button>
       </div>
-      <p class="dim note">Model and token limit changes apply the next time a helper starts. Automatic restarts and replacements require this server to stay running.</p>
-    </section>
-    <section class="card" aria-labelledby="actions-title">
-      <h2 id="actions-title">Fleet actions</h2>
-      <div class="bar">
-        <label>Machines to rent <input id="more" type="number" min="1" max="15" value="5"></label>
-        <button class="go" id="rent">Rent and start</button>
-      </div>
-      <div class="bar">
-        <button id="startAll">Start all</button>
-        <button id="pauseAll">Pause all</button>
-        <button id="resumeAll">Resume all</button>
-        <button id="stopAll">Stop all</button>
-      </div>
-      <div class="bar end-actions">
-        <button id="finishAll">Finish all, then destroy</button>
-        <button class="stop" id="destroyAll">Destroy all now</button>
-      </div>
-      <p class="dim note">Finish and Destroy turn off automatic replacements.</p>
-      <p id="said" class="dim" role="status"></p>
+      <p class="dim note" id="timer-note">Set the rental limit to 0 for no time limit. Model and token limit changes apply at the next helper start. Automatic restarts and replacements require this server to stay running.</p>
     </section>
   </div>
-  <section class="card" aria-labelledby="machines-title">
-    <h2 id="machines-title">Rented machines</h2>
-    <div id="list"></div>
-  </section>
   <section class="card" aria-labelledby="log-title">
     <h2 id="log-title">Activity log</h2>
     <pre id="log" tabindex="0">Loading.</pre>
@@ -190,9 +214,10 @@ function show(s) {
   if (!machines.length) list.append(el('p', 'dim', 'No rented machine is running.'))
   for (const m of machines) {
     const row = el('article', 'machine'), head = el('div', 'machine-head'), buttons = el('div', 'bar')
-    head.append(el('h3', '', `${m.place} / ${m.card}`),
+    const identity = el('div')
+    identity.append(el('h3', '', `${m.place} / ${m.card}`), el('p', 'dim', `#${m.id} / US$${m.price}/h`))
+    head.append(identity,
       el('span', 'pill' + (m.helper && !m.paused && !m.finishing && m.reached ? ' working' : ''), what(m)))
-    const details = el('p', 'dim', `#${m.id} / US$${m.price}/h`)
     const button = (label, command, cls, body = {}) => {
       const b = el('button', cls, label)
       twice(b, () => send(command, { ids: [m.id], ...body }))
@@ -207,7 +232,7 @@ function show(s) {
     }
     button('Destroy now', 'destroy', 'stop')
     if (m.state === 'running' && !m.reached) button('Destroy without wipe', 'destroy', 'stop', { nowipe: true })
-    row.append(head, details, el('p', 'line', m.line), buttons)
+    row.append(head, el('p', 'line', m.line), buttons)
     list.append(row)
   }
 }
