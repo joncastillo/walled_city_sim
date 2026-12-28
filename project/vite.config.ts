@@ -98,8 +98,8 @@ export default defineConfig({
     configureServer(server) {
       // Saved study manifests can still link to photos under the old docs path.
       server.middlewares.use((req, _res, next) => {
-        if (req.url?.startsWith('/docs/research/photos/'))
-          req.url = req.url.replace('/docs/research/photos/', '/docs/research/photos/')
+        if (req.url?.startsWith('/docs-project/research/photos/'))
+          req.url = req.url.replace('/docs-project/research/photos/', '/docs/research/photos/')
         next()
       })
     },
