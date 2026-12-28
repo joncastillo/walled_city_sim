@@ -6,6 +6,7 @@ import { tag } from '../../../../../../../engine/tag'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { door, floorY, landingHood, lot, stair } from '../../plan'
+import { stairLight } from './stair-light'
 import { landingScreen } from './landing-screen'
 
 // The original tube UVs follow the length of the pull. Shoes and rivets
@@ -212,13 +213,17 @@ export function stairServices() {
     for(const z of [stair.divide+.1,stair.divide+.54]) rod(g,[x,h,z],[x,h+.14,z],.009,zinc)
   }
   // The exposed fluorescent fitting and its junction box above the entry.
-  for (const [x,y,z] of [[-2.66,top,-7.6],[-4.76,half-.18,-6.68]]) {
+  {
+    const x = -2.66, y = top, z = -7.6
     box(g,[x,y-.035,z],[.87,.07,.115],pipe)
     rod(g,[x-.39,y-.09,z],[x+.39,y-.09,z],.019,glow('#e1f6ec',2.35),12)
     for (const u of [-.4,.4]) box(g,[x+u,y-.075,z],[.03,.069,.064],zinc)
     box(g,[x-.59,y-.057,z],[.15,.114,.14],iron)
     wire(g,[[x-.59,y-.1,z],[x-.54,y-.16,z+.06],[x-.43,y-.075,z]],.008,iron)
   }
+  const fitting = stairLight()
+  fitting.position.set(-4.76, half - .18, -6.68)
+  g.add(fitting)
   for(let i=0;i<5;i++) {
     const x=-2.01-i*.064
     rod(g,[x,top-.095,stair.inner+.05],[x,top-.095,lot.south],i===0?.029:.016,i%2?iron:zinc)
