@@ -1,14 +1,34 @@
 import * as T from 'three'
 import { random } from '../../../../../../../../engine/objects'
-import { soft } from '../../../../../../../components/household/fittings'
+import { fbm, hash } from '../../../../../../../materials/lattice-noise'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 import { cotton } from '../bedding'
+import { dipper } from './dipper'
 
 // Keep the rim, water and scoop on matching angular divisions, even on low graphics.
 const sides = 64
 const scoopX = -.06
 
-function plastic() {
+function plastic(foot: number, lip: number, waterline: number) {
+  // Green controls roughness. Red carries the fine surface relief separately
+  // so the broad colour changes do not emboss the plastic.
+  const finish = canvasMap(1024, 384, c => {
+    const image = c.createImageData(1024, 384)
+    for (let y = 0; y < 384; y++) {
+      const wet = 1 / (1 + Math.exp((y - waterline) / 2))
+      const rubbed = Math.exp(-(((y - lip) / 11) ** 2)) + Math.exp(-(((y - foot) / 17) ** 2))
+      for (let x = 0; x < 1024; x++) {
+        const i = (y * 1024 + x) * 4
+        const haze = fbm(x / 1024, y / 384, 24, 7, 51, 3)
+        const grain = hash(x, y, 331) - .5
+        image.data[i] = 120 + 26 * grain + 16 * haze
+        image.data[i + 1] = 84 + 52 * haze + 11 * grain + 65 * rubbed * haze - 51 * wet
+        image.data[i + 3] = 255
+      }
+    }
+    c.putImageData(image, 0, 0)
+  })
+  finish.colorSpace = T.NoColorSpace
   const map = canvasMap(1024, 384, c => {
     const rand = random(173)
     c.fillStyle = '#b3402d'
@@ -25,7 +45,7 @@ function plastic() {
     // Scrubbing dulls the rolled edge. Shorter scratches collect around the foot.
     for (let i = 0; i < 1600; i++) {
       const x = rand() * 1024
-      const y = i < 650 ? 186 + rand() * 22 : i < 1150 ? 358 - rand() ** 2 * 45 : rand() * 384
+      const y = i < 650 ? lip + (rand() - .5) * 22 : i < 1150 ? foot - rand() ** 2 * 45 : rand() * 384
       c.strokeStyle = i % 3 ? '#ffdab04a' : '#51211944'
       c.lineWidth = .25 + .62 * rand()
       c.beginPath()
@@ -34,7 +54,7 @@ function plastic() {
       c.stroke()
     }
   })
-  return new T.MeshStandardMaterial({ map, roughness: .43, bumpMap: map, bumpScale: .00045 })
+  return new T.MeshStandardMaterial({ map, roughnessMap: finish, bumpMap: finish, bumpScale: .00022 })
 }
 
 function shell() {
@@ -50,32 +70,45 @@ function shell() {
   const geo = new T.LatheGeometry(profile, sides)
   // Allocate the texture by distance along the wall, reserving a strip for each base.
   const distance = [0]
-  for (let i = 1; i < profile.length; i++)
-    distance.push(distance[i - 1] + Math.min(.05, profile[i].distanceTo(profile[i - 1])))
+  for (let i = 1; i < profile.length; i++) {
+    const base = i === 1 || i === profile.length - 1
+    distance.push(distance[i - 1] + (base ? .05 : profile[i].distanceTo(profile[i - 1])))
+  }
   const uv = geo.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setY(i, distance[i % profile.length] / distance[profile.length - 1])
-  const tub = new T.Mesh(geo, plastic())
+  // Canvas rows run downwards, opposite to the profile UVs.
+  const row = (index: number) => 384 * (1 - uv.getY(index))
+  const tub = new T.Mesh(geo, plastic(row(4), row(20), row(24)))
   tub.name = 'Bath with turned lip'
   return tub
 }
 
 function water() {
   // The two edges turn up to the wall and the off-centre bowl at y = .2.
-  const geo = new T.PlaneGeometry(1, 1, sides, 20)
+  const geo = new T.PlaneGeometry(1, 1, sides, 30)
   const { uv, position } = geo.attributes
   for (let i = 0; i < position.count; i++) {
     const angle = uv.getX(i) * Math.PI * 2
-    const t = uv.getY(i)
+    // Concentrate samples in the few millimetres where the meniscus turns up.
+    const t = .5 - .5 * Math.cos(Math.PI * uv.getY(i))
     const r = T.MathUtils.lerp(.3098, .0662, t)
     const x = scoopX * t + r * Math.sin(angle), z = r * Math.cos(angle)
     const d = Math.hypot(x - scoopX, z)
     const edge = Math.abs(2 * t - 1)
-    const ripple = .00065 * Math.sin(d * 133 + z * 9) * (1 - edge)
-    position.setXYZ(i, x, .198 + .002 * edge ** 18 + ripple, z)
+    const ripple = .00032 * Math.sin(d * 96 + z * 9) * (1 - edge) * (1 + .4 * Math.sin(x * 29 - z * 13))
+    position.setXYZ(i, x, .198 + .002 * edge ** 65 + ripple, z)
   }
   geo.computeVertexNormals()
+  // Both copies of the UV seam must reflect the same highlight.
+  const normals = geo.attributes.normal
+  const normal = new T.Vector3(), other = new T.Vector3()
+  for (let i = 0; i < normals.count; i += sides + 1) {
+    normal.fromBufferAttribute(normals, i).add(other.fromBufferAttribute(normals, i + sides)).normalize()
+    normals.setXYZ(i, normal.x, normal.y, normal.z)
+    normals.setXYZ(i + sides, normal.x, normal.y, normal.z)
+  }
   const surface = new T.Mesh(geo, new T.MeshStandardMaterial({
-    color: '#759994', roughness: .12, transparent: true, opacity: .56, depthWrite: false,
+    color: '#809893', roughness: .095, transparent: true, opacity: .36, depthWrite: false,
   }))
   surface.name = 'Bath water'
   return surface
@@ -129,14 +162,7 @@ export function bathTub(prop: T.Object3D) {
   }
   prop.clear()
   prop.add(shell(), water(), towel())
-  const cream = new T.MeshStandardMaterial({ color: '#ebe0b8', roughness: .36 })
-  const bowl = new T.LatheGeometry([
-    [0, .184], [.052, .184], [.06, .188], [.066, .2], [.083, .245],
-    [.083, .255], [.081, .257], [.078, .256], [.077, .248], [.058, .196], [.052, .191], [0, .191],
-  ].map(([r, y]) => new T.Vector2(r, y)), sides)
-  const dipper = new T.Mesh(bowl, cream)
-  dipper.name = 'Dipper'
-  dipper.position.x = scoopX
-  prop.add(dipper)
-  soft(prop, 'Thumb grip', [.1142, .25, 0], [.182, .01, .033], .004, cream)
+  const scoop = dipper(sides)
+  scoop.position.x = scoopX
+  prop.add(scoop)
 }
