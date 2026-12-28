@@ -86,6 +86,8 @@ Loading
 - scene-image.ts: fetches a picture, and tries once more when a new release has just gone out.
 
 Phones and memory
+- graphics-preferences.ts keeps the launcher and the in-game menu on the same saved settings.
+- phone-detail.ts limits nearby texture upgrades and keeps a smaller copy for quick turns.
 - quality.ts: the graphics setting and what follows from it.
 - phone-start.ts: spreads the first sending of meshes and pictures across frames, and takes back what is left behind.
 - phone-textures.ts: shrinks pictures to a phone's limit and closes copies the page no longer needs.

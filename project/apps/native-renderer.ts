@@ -1,3 +1,4 @@
+import { graphicsLost } from '../../engine/quality'
 import { Line, Material, Mesh, Points } from 'three'
 import type { MeshStandardMaterial, PerspectiveCamera, Scene, ShaderMaterial, WebGLRenderer } from 'three'
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type MeshStandardNodeMaterial, type NodeMaterial } from 'three/webgpu'
@@ -21,8 +22,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
   gpu.onDeviceLost = info => {
     void gpu.setAnimationLoop(null)
     const startup = document.querySelector<HTMLElement>('#startup')!
-    startup.hidden = false
-    startup.textContent = 'WebGPU device lost. ' + info.message
+    graphicsLost('WebGPU device lost.')
     startup.dataset.rendererError = info.message || 'Device lost'
   }
   gpu.shadowMap.type = PCFShadowMap

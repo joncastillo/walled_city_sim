@@ -74,7 +74,7 @@ export async function pack(root: T.Object3D, quality: number | 'lossless' = .92,
   }
 
   // Pictures are written last, as reading their points back takes time.
-  const sources: (T.Source | { key: string, file: string })[] = [], textures = new Map<T.Texture, number>()
+  const sources: (T.Source | { key: string, file: string, original?: string })[] = [], textures = new Map<T.Texture, number>()
   const taker: Taker = {
     lost: what => notes.add('lost: ' + what),
     texture(map) {

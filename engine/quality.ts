@@ -2,10 +2,15 @@
 // 'configureTextures' settles it for this visit, and 'textureURL' names the size of a picture file to fetch.
 // The lighter choices for phones (lightGraphics, bareUpstairs, paintLimit) are set here too.
 import { lessRoom } from './device-room.ts'
+import { appleMobile, readGraphics, saveGraphics, smallTouchDevice } from './graphics-preferences.ts'
+export { appleMobile } from './graphics-preferences.ts'
 
 declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low'|'sharp', string>>>
 export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
+// A phone can spend more on nearby surfaces while retaining the prebuilt phone geometry.
+export let textureTier: Tier = 'mid'
+export const phoneDetail = () => tier === 'low' && textureTier !== 'low'
 export let desktopHigh = false
 export let lightGraphics = false
 // An iPhone or iPad on lighter graphics cannot hold what stands in the rooms above the street. Until storeys are
@@ -16,10 +21,6 @@ export let paintLimit = 192
 // ?make: this page writes the finished street into files (engine/ready-made/), so it builds all of it and keeps
 // every picture.
 export const making = typeof location !== 'undefined' && new URLSearchParams(location.search).has('make')
-export function appleMobile(device: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) {
-  return /iPhone|iPod|iPad/.test(device.userAgent) ||
-    (/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1)
-}
 const order:Tier[] = ['low','mid','high']
 const lower = (level:Tier) => level === 'high' ? 'mid' : 'low'
 const valid = (value:string | null):value is Tier => order.includes(value as Tier)
@@ -27,14 +28,16 @@ const valid = (value:string | null):value is Tier => order.includes(value as Tie
 // The build writes the whole table wherever its name stands, so it stands here only.
 export const textureTiers = () => __TEXTURE_TIERS__
 
+// During the phone export, preserve a link to the original for opt-in close-ups.
+// File names come from the same build as the low tier, so no extra asset is copied.
+const originals = new Map<string, string>()
+export const originalPicture = (key: string) => originals.get(key)
+
 export function textureURL(key:string, original:string, level:Tier = tier) {
   const file = level === 'high' ? undefined : textureTiers()[key]?.[level]
+  if (level === 'low' && (making || phoneDetail()) && original &&
+    /^\/(?!\/|tiers\/|\.local\/texture-tiers\/).+\.(webp|png|jpe?g)$/i.test(original)) originals.set(key, original)
   return file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : original
-}
-
-function smallTouchDevice() {
-  return matchMedia('(pointer: coarse)').matches ||
-    (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 600)
 }
 
 export function detect(gl:WebGL2RenderingContext):Tier {
@@ -87,37 +90,35 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'
-  // No iPhone or iPad holds Mid or High today: the page is closed while the street is built, twice in a row before
-  // the fallback steps in. There a Mid or High saved in the menu earlier is not followed, and there is no
-  // menu. ?textures= in the address still tries one.
-  const held = appleMobile(navigator) && !valid(url.searchParams.get('textures'))
-  const saved = chosenTextures()
-  const preference = held && saved !== 'low' ? null : saved
+  const phone = smallTouchDevice() && !making && !url.searchParams.has('studyCapture')
+  const preference = chosenTextures()
   const auto = detect(gl)
   const interrupted = read('loading-textures')
   const cap = read('texture-limit')
   const limit = valid(interrupted) ? lower(interrupted) : valid(cap) ? cap : 'high'
   const requested = valid(preference) ? preference : auto
-  tier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
+  textureTier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
+  tier = phone ? 'low' : textureTier
   const ios = tier === 'low' && appleMobile(navigator)
   // Every phone, tablet and laptop on Low loads the street that was made ahead (engine/ready-made/): building it takes
   // about 3,000 MB and several minutes. ?low=built lets a laptop build it, to compare.
   lightGraphics = safe || ios || tier === 'low' && (smallTouchDevice() || url.searchParams.get('low') !== 'built')
   bareUpstairs = lightGraphics && appleMobile(navigator) && !url.searchParams.has('fitted') && !making
   // The street that is made ahead for phones is opened with 'safe', but keeps its paintings as they are sharp enough to read.
-  paintLimit = making ? 512 : ios ? (safe ? 96 : 144) : 192
+  paintLimit = making || phoneDetail() ? 512 : ios ? (safe ? 96 : 144) : 192
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
-  const chosen = !held && valid(preference) && requested === tier ? preference : 'auto'
+  const chosen = valid(preference) && requested === textureTier ? preference : 'auto'
   select.value = safe ? 'auto' : chosen
-  select.options[0].textContent = safe ? 'Lighter graphics' : ios ? 'Adaptive graphics' : requested !== tier
-    ? 'Fallback textures (' + tier + ')'
-    : 'Auto textures (' + auto + ')'
-  select.dataset.active = tier
-  // Low is the same there as the automatic choice, so there is no menu.
-  select.hidden = held
+  select.options[0].textContent = safe ? 'Lighter graphics' : requested !== textureTier
+    ? 'Fallback textures (' + textureTier + ')'
+    : phone ? 'Auto textures (phone)' : 'Auto textures (' + auto + ')'
+  select.dataset.active = textureTier
+  select.hidden = false
   select.onchange = () => {
-    if (!confirm('Changing textures restarts the game. Restart now?')) {
+    const warning = phone && ['mid', 'high'].includes(select.value)
+      ? 'Sharper textures use more memory. If the browser closes the game, reopen it to recover. ' : ''
+    if (!confirm(warning + 'Changing textures restarts the game. Restart now?')) {
       select.value = safe ? 'auto' : chosen
       return
     }
@@ -126,43 +127,53 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     url.searchParams.delete('graphics-retry')
     save('texture-limit')
     save('loading-textures')
-    try {
-      localStorage.setItem('textures',select.value)
-      url.searchParams.delete('textures')
-    } catch { url.searchParams.set('textures',select.value) }
+    const settings = readGraphics()
+    if (select.value === 'auto') settings.delete('textures')
+    else settings.set('textures', select.value)
+    saveGraphics(settings)
+    url.searchParams.set('textures', select.value)
+    if (phone) {
+      for (const key of ['ready', 'arrival', 'memory-target']) url.searchParams.delete(key)
+    }
+    url.searchParams.set('graphics', 'play')
     location.assign(url.href)
   }
   // A renderer process can die without firing a context-loss event.
-  save('loading-textures',safe ? 'safe' : tier)
+  save('loading-textures',safe ? 'safe' : textureTier)
   const ready = () => {
     save('loading-textures')
     save('startup-stage')
   }
   window.addEventListener('pagehide',ready)
-  gl.canvas.addEventListener('webglcontextlost',()=>{
-    ready()
-    // A phone that takes the graphics away from a page in view had too much on it.
-    if (lightGraphics && !document.hidden) lessRoom()
-    const retry = lower(tier)
-    save('texture-limit',retry)
-    const status = document.querySelector<HTMLElement>('#startup')!
-    status.hidden = false
-    status.textContent = 'Graphics interrupted. '
-    const link = document.createElement('a')
-    // Carry the fallback in the link even when session storage is unavailable.
-    // A fresh HTML request also picks up the current build's asset URLs.
-    const restart = new URL(location.href)
-    if (tier === 'low') restart.searchParams.set('safe', '1')
-    restart.searchParams.set('textures', retry)
-    restart.searchParams.set('graphics-retry', Date.now().toString(36))
-    link.href = restart.href
-    link.textContent = tier === 'low' ? 'Restart with lighter graphics' : 'Restart with ' + retry + ' textures'
-    link.style.color = '#ffcf93'
-    status.append(link)
-  })
+  gl.canvas.addEventListener('webglcontextlost', () => graphicsLost())
   // A first frame can precede an operating system kill during texture upload.
   return () => {
     if (tier === 'low' && smallTouchDevice()) setTimeout(ready, 15000)
     else ready()
   }
+}
+
+export function graphicsLost(message = 'Graphics interrupted.') {
+  save('loading-textures')
+  save('startup-stage')
+  // A phone that takes the graphics away from a page in view had too much on it.
+  if (lightGraphics && !document.hidden) lessRoom()
+  const retry = lower(textureTier)
+  save('texture-limit',retry)
+  const status = document.querySelector<HTMLElement>('#startup')!
+  status.hidden = false
+  status.textContent = message + ' '
+  const link = document.createElement('a')
+  // Carry the fallback in the link even when session storage is unavailable.
+  // A fresh HTML request also picks up the current build's asset URLs.
+  const restart = new URL(location.href)
+  if (textureTier === 'low') restart.searchParams.set('safe', '1')
+  restart.searchParams.set('textures', retry)
+  // Mid requires a prebuilt world on WebGPU. Recovery must work on a partial release too.
+  if (retry === 'mid' && !phoneDetail() && restart.searchParams.get('ready') !== 'on') restart.searchParams.set('engine', 'webgl')
+  restart.searchParams.set('graphics-retry', Date.now().toString(36))
+  link.href = restart.href
+  link.textContent = textureTier === 'low' ? 'Restart with lighter graphics' : 'Restart with ' + retry + ' textures'
+  link.style.color = '#ffcf93'
+  status.append(link)
 }

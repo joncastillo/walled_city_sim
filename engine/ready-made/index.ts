@@ -137,8 +137,8 @@ export async function readyWorld(tier: Tier = 'low') {
   // A release without these files builds the street as before.
   const answer = await fetch(folder + (tier === 'low' ? 'phone' : tier) + '.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
-  const world: World = await answer.json()
-  if ((world.tier ?? 'low') !== tier) return null
+  const world: World | null = await answer.json().catch(() => null)
+  if (!world || !Array.isArray(world.pieces) || (world.tier ?? 'low') !== tier) return null
   const { notes, spots, lamps, kept, alive, pieces, walls, blocks, textures = [] } = world
   const params = new URLSearchParams(location.search)
   const pictures: Pictures = { previews: picturesInView() ? world.previews : undefined,

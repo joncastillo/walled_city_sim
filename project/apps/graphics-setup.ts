@@ -1,16 +1,15 @@
 import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGraphicsBenchmark } from './graphics-benchmark'
+import { readGraphics, saveGraphics, smallTouchDevice } from '../../engine/graphics-preferences'
 
-const saved = 'kowloon-graphics-setup-v1'
 const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames'] as const
 const urlKeys = [...keys, 'memory-target', 'arrival']
-
-function readSaved() {
-  try { return new URLSearchParams(localStorage.getItem(saved) ?? '') } catch { return new URLSearchParams() }
-}
+const desktopOnly = ['ready', 'room', 'memory-target', 'arrival']
 
 export function showGraphicsSetup(status: HTMLElement) {
   const url = new URL(location.href), params = url.searchParams
-  const setup = params.get('graphics') === 'setup', previous = readSaved()
+  const setup = params.get('graphics') === 'setup', previous = readGraphics()
+  const mobile = smallTouchDevice()
+  if (mobile) for (const key of desktopOnly) previous.delete(key)
   const test = params.get(benchmarkParam) === 'on'
   if (test && beginBenchmark()) {
     status.hidden = true
@@ -22,7 +21,6 @@ export function showGraphicsSetup(status: HTMLElement) {
     history.replaceState(history.state, '', url.href)
     return false
   }
-  const mobile = matchMedia('(pointer: coarse)').matches
   const diagnostic = ['make', 'safe', 'stats', 'preview', 'studyCapture', 'render-compare', 'module-retry', 'asset-retry']
     .some(key => params.has(key))
   const interrupted = !test && (setup || !diagnostic) && benchmarkResult()?.phase === 'running'
@@ -43,6 +41,7 @@ export function showGraphicsSetup(status: HTMLElement) {
   const useBest = screen.querySelector<HTMLButtonElement>('[data-use-benchmark]')!
   const startTest = screen.querySelector<HTMLButtonElement>('[data-start-benchmark]')!
   const renderer = field('engine'), textures = field('textures'), ready = field('ready'), room = field('room')
+  const enter = form.querySelector<HTMLButtonElement>('button[type=submit]')!
   const options = form.querySelector<HTMLFieldSetElement>('.arrival-choice')!
   const arrival = params.get('arrival') ?? previous.get('arrival')
   for (const choice of options.querySelectorAll('input')) if (choice.value === arrival) choice.checked = true
@@ -58,7 +57,15 @@ export function showGraphicsSetup(status: HTMLElement) {
     }
     if (value !== null && [...select.options].some(option => option.value === value && !option.disabled)) select.value = value
   }
-  if (report?.phase === 'finished' || report?.phase === 'interrupted') {
+  // A desktop export is optional. Losing it must never lower the requested texture resolution.
+  const available = new Map<string, boolean>()
+  const checking = new Set<string>()
+  let requestedReady = ready.value
+  if (mobile) {
+    ready.options[1].textContent = 'Phone scenery'
+    room.closest('label')!.hidden = true
+    screen.querySelector('details')!.hidden = true
+  } else if (report?.phase === 'finished' || report?.phase === 'interrupted') {
     screen.querySelector('details')!.open = true
     const result = report.confirmed ? `Recommended streaming budget: ${report.confirmed} MiB.` : 'No stable budget was recorded.'
     const latest = report.budget ? ` Last trial: ${report.budget} MiB. Estimated loaded assets: ${report.loaded} MiB.` : ''
@@ -74,7 +81,7 @@ export function showGraphicsSetup(status: HTMLElement) {
       const applyRecommended = () => {
         renderer.value = report.renderer
         textures.value = report.tier
-        ready.value = 'on'
+        requestedReady = 'on'
         const value = String(report.confirmed)
         if (![...room.options].some(option => option.value === value)) room.add(new Option(value + ' MiB', value))
         room.value = value
@@ -86,37 +93,61 @@ export function showGraphicsSetup(status: HTMLElement) {
   }
 
   function update() {
+    const tier = textures.value
     const desktopAssets = textures.value === 'mid' || textures.value === 'high'
-    ready.disabled = mobile || !desktopAssets
+    ready.disabled = mobile || !desktopAssets || available.get(tier) === false
+    ready.value = mobile ? 'on' : ready.disabled ? 'off' : requestedReady
     room.disabled = ready.disabled || ready.value !== 'on'
     options.hidden = options.disabled = room.disabled
-    if (ready.disabled) ready.value = 'off'
     startTest.disabled = mobile
     message.textContent = ''
+    enter.disabled = false
+    if (mobile) {
+      message.textContent = tier === 'high' ? 'Ultra sharpens nearby surfaces up to 2048 pixels. It uses more memory and may close the tab. Choose Auto to go back.' :
+        tier === 'mid' ? 'Mid sharpens nearby surfaces up to 1024 pixels while you walk.' :
+        'The city streams in small pieces. Try Mid or Ultra for sharper surfaces.'
+      return
+    }
+    if (!desktopAssets) return
+    if (!available.has(tier)) {
+      enter.disabled = ready.value === 'on'
+      if (enter.disabled) message.textContent = 'Checking prebuilt scenery...'
+      if (checking.has(tier)) return
+      checking.add(tier)
+      const controller = new AbortController()
+      const stop = setTimeout(() => controller.abort(), 5000)
+      void fetch('/ready/' + tier + '.json', { method: 'HEAD', signal: controller.signal }).catch(() => null).then(result => {
+        clearTimeout(stop)
+        checking.delete(tier)
+        available.set(tier, !!result?.ok && !!result.headers.get('content-type')?.includes('json'))
+        if (tier === textures.value) update()
+      })
+      return
+    }
+    if (!available.get(tier)) {
+      message.textContent = 'This device will build the scene at your selected quality. The first load may take longer.'
+    }
   }
-  form.addEventListener('change', update)
+  form.addEventListener('change', event => {
+    if (event.target === ready && !ready.disabled) requestedReady = ready.value
+    update()
+  })
   update()
 
-  async function go(benchmark = false) {
-    update()
+  function go(benchmark = false) {
+    if (!benchmark && enter.disabled) return
     const next = new URL(location.href), selected = new URLSearchParams()
     const tier = benchmark && textures.value !== 'mid' && textures.value !== 'high' ? 'high' : textures.value
     const streamed = benchmark || !ready.disabled && ready.value === 'on'
-    if (renderer.value === 'webgpu' && !streamed && tier !== 'low' && !(tier === 'high' && !mobile)) {
-      message.textContent = 'Choose Low, Ultra, or prebuilt desktop assets for WebGPU.'
+    if (!mobile && renderer.value === 'webgpu' && !streamed && tier !== 'low' && tier !== 'high') {
+      message.textContent = 'For WebGPU, choose Low, Ultra or prebuilt Mid. To keep this setting, choose WebGL.'
       return
-    }
-    if (streamed && !benchmark) {
-      const manifest = await fetch('/ready/' + tier + '.json', { method: 'HEAD' }).catch(() => null)
-      if (!manifest?.ok || !manifest.headers.get('content-type')?.includes('json')) {
-        message.textContent = 'This quality tier has no prebuilt desktop assets on this server.'
-        return
-      }
     }
     for (const key of [...urlKeys, 'graphics', 'safe', benchmarkParam]) next.searchParams.delete(key)
     selected.set('engine', renderer.value)
     if (tier !== 'auto') selected.set('textures', tier)
     if (streamed) selected.set('ready', 'on')
+    else if (tier === 'high' && renderer.value === 'webgpu') next.searchParams.delete('loading')
     const entry = options.querySelector<HTMLInputElement>('input:checked')!.value
     if (!benchmark && streamed && entry !== 'stream') selected.set('arrival', entry)
     if (!benchmark && streamed && room.value !== 'auto') selected.set('memory-target', room.value)
@@ -129,13 +160,13 @@ export function showGraphicsSetup(status: HTMLElement) {
       }
       next.searchParams.set(benchmarkParam, 'on')
     } else {
-      try { localStorage.setItem(saved, selected.toString()) } catch { /* Optional. */ }
+      saveGraphics(selected)
       next.searchParams.set('graphics', 'play')
     }
     location.replace(next.href)
   }
-  form.onsubmit = event => { event.preventDefault(); void go() }
-  startTest.onclick = () => void go(true)
+  form.onsubmit = event => { event.preventDefault(); go() }
+  startTest.onclick = () => go(true)
   status.hidden = true
   screen.hidden = false
   renderer.focus({ preventScroll: true })

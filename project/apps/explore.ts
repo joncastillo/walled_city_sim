@@ -113,7 +113,10 @@ export async function explore(
   const useReady = !making && !params.has('studyCapture') && !params.has('areas') &&
     (desktopReady || lightGraphics && (!params.has('ready') || params.get('ready') === 'on'))
   const ready = useReady ? await readyWorld(tier) : null
-  if (useReady && desktopReady && !ready) throw Error('The prebuilt ' + tier + ' street is unavailable. Remove ready=on to build it in the browser.')
+  // Older bookmarks can still request an export missing from this release. Build the same tier in place.
+  if (useReady && desktopReady && !ready && tier === 'mid' && params.get('engine') === 'webgpu') {
+    throw Error('WebGPU needs prebuilt Mid scenery. Open Graphics setup and choose Ultra or WebGL.')
+  }
   const builtBefore = new Set(scene.children)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(group: string, loaders: (() => Promise<unknown>)[]) {

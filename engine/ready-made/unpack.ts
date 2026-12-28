@@ -64,7 +64,7 @@ export async function unpack(data: ArrayBuffer, pictureLimit = far, previews?: R
   async function textureOf(from: Picture, { flipY, ...values }: Values) {
     // A decoded picture cannot be turned over by WebGL, so it is decoded that way.
     const over = !!flipY && ('bytes' in from || 'ready' in from)
-    const texture = 'file' in from ? pictureAt(from.key, from.file) : new T.Texture()
+    const texture = 'file' in from ? pictureAt(from.key, from.file, from.original) : new T.Texture()
     setValues(texture, values, { texture: () => { throw Error('A picture cannot hold a picture') }, live })
     texture.flipY = !!flipY && !over
     // Only what differs from a usual texture is in the file, so this starts as one. Rows of plain numbers have no gaps.

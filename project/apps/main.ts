@@ -5,7 +5,7 @@ import { hideCovered } from '../../engine/hide-covered'
 import { batchVisibility, useOcclusion } from '../../engine/batch-visibility'
 import { entities, forgetParts } from '../../engine/entities'
 import { phoneScale } from '../../engine/phone-scale'
-import { bareUpstairs, configureTextures, making, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
+import { bareUpstairs, configureTextures, making, startsLow, tier, textureTier, phoneDetail, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
 import { dropSentBatches, releaseGeometry } from '../../engine/release-geometry'
 import { sendToCard } from '../../engine/send-all'
 import { picturesAhead } from '../../engine/send-pictures'
@@ -71,7 +71,7 @@ const scene = new T.Scene()
 // Notes for the "Send debug info" button: what this device is, and how much the scene holds at each step of loading.
 function describeForDebug() {
   const gl = renderer.getContext(), names = gl.getExtension('WEBGL_debug_renderer_info')
-  deviceFacts({ graphics: tier, lighterGraphics: safe, card: gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+  deviceFacts({ graphics: tier, textureTier, lighterGraphics: safe, card: gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
     largestPicture: renderer.capabilities.maxTextureSize, build: import.meta.url.split('/').pop() })
   weighWith(building => sceneWeight(scene, ...(building ? [building] : [])))
   // The screen that says so (engine/quality.ts) is written first, so the button that sends the notes goes under it.
@@ -222,7 +222,7 @@ export async function start() {
   if (safe && !mode && !query.has('studyCapture') && !query.has('parts')) forgetParts()
   // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the
   // loading screen, to compare. On a phone those near the player get sharper ones; ?sharp=off leaves them.
-  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') 
+  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first')
     fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512, safe && query.get('sharp') !== 'off')
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
@@ -375,7 +375,7 @@ export async function start() {
     await new Promise(resolve => setTimeout(resolve, 60))
   }
   await prepare(82, 'Making pictures smaller for this phone...')
-  if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
+  if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe && !phoneDetail(), paintLimit)
   mark('resize')
   // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
   const meshLimit = safe && !native && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1800 : 2600)) : 0
