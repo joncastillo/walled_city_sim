@@ -36,11 +36,19 @@ def status(port):
     try:
         with socket.create_connection((HOST, port), timeout=.6):
             pass
-    except ConnectionRefusedError:
-        process = started.get(port)
-        return 'starting' if process and process.poll() is None else 'stopped'
     except OSError:
-        return 'unavailable'
+        process = started.get(port)
+        if process and process.poll() is None:
+            return 'starting'
+        # An unused loopback port can also time out on Windows.
+        try:
+            with socket.socket() as probe:
+                if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                probe.bind((HOST, port))
+        except OSError:
+            return 'unavailable'
+        return 'stopped'
     connection = http.client.HTTPConnection(HOST, port, timeout=.6)
     try:
         connection.request('GET', '/review')
