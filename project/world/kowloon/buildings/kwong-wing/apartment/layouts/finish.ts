@@ -1,3 +1,4 @@
+import { bathStool } from './bath/stool'
 import { pegRail } from './peg-rail'
 import { papers } from './almanac'
 import { fitMachine } from './sewing/machine'
@@ -88,7 +89,8 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number, flat1A
     if (name === 'slash') mirror(prop)
     if (name === 'purpledress') dress(prop)
     if (name === 'wallclothes') pegRail(prop, seed)
-    if (['almirah', 'stool', 'table', 'washstand'].includes(name)) hardware(prop, name)
+    if (flat1A && name === 'stool') bathStool(prop)
+    else if (['almirah', 'stool', 'table', 'washstand'].includes(name)) hardware(prop, name)
     if (first) papers(prop, name)
     if (flat1A && name === 'tub') bathTub(prop)
     else if (flat1A && name === 'can') bathCan(prop)
