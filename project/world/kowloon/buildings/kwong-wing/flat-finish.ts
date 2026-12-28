@@ -4,8 +4,9 @@ import { bays, floorY, lot, top } from './plan'
 
 // Study 6 shows a family repaint in shell pink, stopping short of the ceiling.
 // Most households keep the landlord's warm limewash and darker oil paint.
+export const firstFlatPaint = { wash: '#dca397', enamel: '#7c8a77', ceilingBand: .27 }
 const repaints: Record<string, [wash: string, enamel: string, ceilingBand: number]> = {
-  '1A': ['#dca397', '#7c8a77', .27],
+  '1A': [firstFlatPaint.wash, firstFlatPaint.enamel, firstFlatPaint.ceilingBand],
   '1C': ['#a9c2ac', '#537267', .16],
   '3B': ['#b8c7cb', '#566e7e', .21],
   '4C': ['#d1bd91', '#94735e', .11],
