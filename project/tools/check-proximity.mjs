@@ -23,7 +23,7 @@ try {
     localStorage.setItem('tongue', 'off')
     localStorage.setItem('subtitles', 'on')
     const { discovery } = await import('/apps/discovery.ts')
-    const { batch } = await import('/engine/objects.ts')
+    const { batch } = await import('/shared-engine/objects.ts')
     const T = await import('/test-three.js')
     const { tag } = await import('/engine/tag.ts')
     const { describe } = await import('/engine/entities.ts')

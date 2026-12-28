@@ -53,7 +53,7 @@ try {
     const results = await page.evaluate(
       async ({ tier, cast }) => {
         const T = await import('/face-three.js')
-        const q = await import('/engine/quality.ts')
+        const q = await import('/shared-engine/quality.ts')
         const { loadPeople, loadCrowd, person } = await import('/components/characters/people/index.ts')
         const { fitTextures } = await import('/engine/phone-textures.ts')
         const r = new T.WebGLRenderer({
