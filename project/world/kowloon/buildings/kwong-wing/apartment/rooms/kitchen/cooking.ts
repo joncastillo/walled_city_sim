@@ -135,18 +135,33 @@ export function sinkDeck(g: T.Group, x: number, y: number, z: number) {
 // clear both the outer rim of the washing bowl and the face of the counter.
 function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
   const cx = x - .1425, top = y - .112, rail = z + .194
-  rod(g, [cx - .3375, top, rail], [cx + .3375, top, rail], .008, metal('#686256'))
-  const fabric = new T.PlaneGeometry(1, 1, 58, 12)
+  rod(g, [cx - .337, top, rail], [cx + .337, top, rail], .008, metal('#686256'))
+  // Roll the header around the 8 mm pole and tuck its free edge behind the drop.
+  const wrap = 14, rows = 24
+  const fabric = new T.PlaneGeometry(1, 1, 80, wrap + rows)
   const { position, uv } = fabric.attributes
   const colors = new Float32Array(position.count * 3)
   const tint = new T.Color()
   for (let i = 0; i < position.count; i++) {
-    const u = uv.getX(i), v = 1 - uv.getY(i)
-    const ripple = Math.sin(49 * u + 1.7 * v) + .35 * Math.cos(74 * u - v)
-    const crease = .5 + .5 * Math.cos(49 * u + 1.7 * v)
-    position.setXYZ(i, .326 - .45 * u + .08 * u * v,
-      -.56 * v + .014 * v * ripple + .058 * u * u * v, .012 * ripple * Math.min(1, v * 6))
-    tint.setScalar(.58 + .5 * crease)
+    const u = uv.getX(i), row = Math.round((1 - uv.getY(i)) * (wrap + rows))
+    const left = .326 - .45 * u
+    if (row < wrap) {
+      const angle = (row - wrap) * Math.PI / 8
+      const radius = .009 + .0006 * Math.sin(61 * u) ** 2
+      position.setXYZ(i, left, -radius * Math.sin(angle), radius * Math.cos(angle))
+      uv.setY(i, 1 - .085 * row / wrap)
+      tint.setScalar(.83)
+    } else {
+      const v = (row - wrap) / rows
+      const phase = 49 * u + .9 * Math.sin(12 * u) + v * Math.sin(17 * u)
+      const fold = Math.sin(phase) + .26 * Math.cos(2 * phase + v)
+      const gather = Math.min(1, v * 5)
+      const depth = (.009 + .0006 * Math.sin(61 * u) ** 2) * (1 - gather) + .014 * fold * gather
+      const drop = .56 - .026 * u * u + .005 * Math.sin(17 * u) - .003 * fold
+      position.setXYZ(i, left + .028 * u * v, -drop * v, depth)
+      uv.setY(i, .915 * (1 - v))
+      tint.setScalar(.83 + .13 * gather * fold)
+    }
     tint.toArray(colors, i * 3)
   }
   fabric.setAttribute('color', new T.BufferAttribute(colors, 3))
@@ -169,10 +184,25 @@ function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
       c.fillStyle = i % 2 ? '#32201237' : '#fff4d329'
       c.fillRect(r() * 256, r() * 288, 1, 2)
     }
-    c.fillStyle = '#f1deb884'
-    for (let i = 0; i < 256; i += 5) c.fillRect(i, 282, 3, 1)
+    // Uneven fading along the pulled edge and wash marks above the hem.
+    for (let i = 0; i < 256; i++) {
+      c.fillStyle = '#3b2b1e32'
+      const stain = 7 + 3 * Math.sin(i / 15) + 4 * r()
+      c.fillRect(i, 288 - stain, 1, stain)
+    }
+    for (let i = 0; i < 288; i++) {
+      c.fillStyle = '#e3c39538'
+      c.fillRect(249 - 3 * r(), i, 10, 1)
+    }
+    c.fillStyle = '#f1deb899'
+    for (const seam of [27, 282]) {
+      for (let i = 0; i < 256; i += 5) c.fillRect(i, seam + r(), 3, 1)
+    }
+    for (let i = 0; i < 288; i += 5) c.fillRect(252, i, 1, 3)
   })
-  const cloth = new T.Mesh(fabric, new T.MeshLambertMaterial({ map, vertexColors: true, side: T.DoubleSide }))
+  const cloth = new T.Mesh(fabric, new T.MeshStandardMaterial({
+    map, bumpMap: map, bumpScale: .00035, roughness: .94, vertexColors: true, side: T.DoubleSide,
+  }))
   cloth.position.set(cx, top, rail)
   cloth.name = 'Gathered sink curtain'
   g.add(cloth)
