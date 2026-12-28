@@ -214,7 +214,8 @@ export async function explore(
     clearSalonDoor(scene, building.shop)
   }
   const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
-    laneAreas().flatMap(area => area.open?.more ?? []))
+    // Use the lane's baked light strength for the same pendants on unbaked things.
+    laneAreas().flatMap(area => area.open?.more.map(one => ({ ...one, power: one.power * (area.strength ?? 1) })) ?? []))
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
