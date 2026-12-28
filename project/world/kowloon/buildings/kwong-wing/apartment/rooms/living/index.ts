@@ -13,6 +13,7 @@ import { foldingTable } from '../../../../../../../components/household/folding-
 import { hungBed } from '../../../../../../../components/household/hung-bed'
 import { sleeper } from '../../../../../../../components/household/hung-bed/sleeper'
 import { ceilingFan } from '../../../../../../../components/household/ceiling-fan'
+import { bathFan } from './bath-fan'
 import { wallClock } from '../../../../../../../components/household/wall-clock'
 import { bays, flats, corridor, kitchen, openFlat, toiletEnd, toiletSide } from '../../../plan'
 import type { Room } from '../../module'
@@ -25,7 +26,8 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
   const south = bays[bay][1] - .05
   const doc = 'wing-flat-' + kind
   // Keep the rotating disc away from the laundry, the light and the bed hangers.
-  put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', x0 + 2.4, ceiling, north + 1.33)
+  const fan = n === 1 && bay === 0 ? bathFan(seed) : ceilingFan(.22, seed, 1.9)
+  put(n, fan, 'thing-ceiling-fan', x0 + 2.4, ceiling, north + 1.33)
   put(n, wallClock(), 'home-wall-clock', x0 + .55, y + 2.27, toiletSide(bay) + .03)
 
   // The high shelves fit above the beds. The full panels would run through both mattresses.
