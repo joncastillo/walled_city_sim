@@ -6,11 +6,13 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { headHigh, headWide, piercedBeads, piercedPlate } from './pierced-head'
 import { p10LeafPaint } from './p10-leaf-paint'
 import { gateLock, worn } from './gate-lock'
+import { gateMail } from './gate-mail'
+import { gateDrift } from './gate-drift'
 
 // A pleated steel gate that folds sideways along a top rail, with a band of cut diamonds along the head
 // (study-14: the gate behind the standpipe; study-4: the shuttered doors). Same frame as rollerShutter:
 // the wall plane is x = side * 1.47 and the gate spans z - width / 2 to z + width / 2.
-// open is 0 for shut and up to 1 for pushed back to the near jamb.
+// open is 0 for shut and up to 1 for pushed back to the near jamb. post is false where no one would leave mail.
 
 // The leaves' old paint, one column a leaf: each worn a little differently, chipped to primer and rust, polished
 // where hands drag the gate and rotten at the wet foot.
@@ -118,7 +120,7 @@ function piercedPlates(count: number) {
     }
   })
 }
-export function foldGate(g: T.Group, side: number, z: number, height: number, width: number, open = .5, tone = '#3d4241') {
+export function foldGate(g: T.Group, side: number, z: number, height: number, width: number, open = .5, tone = '#3d4241', post = true) {
   const steel = aged(tone), dark = aged('#3f453f')
   const span = width - .12, x0 = side * 1.43
   const folded = span * (1 - open * .78), pitch = .09 - open * .03
@@ -144,7 +146,10 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   const pos: number[] = [], uv: number[] = [], shade: number[] = [], idx: number[] = []
   // On the P10 gate the back of each fold sits in its own shadow and neighbouring leaves turn to the light
   // differently, so the zigzag reads from straight on.
-  const fold = (i: number, t: number) => p10 ? (.5 + .65 * out(i, t) / swing) * (i % 2 ? .78 : 1.16) : 1
+  // No two leaves have weathered alike; one here and there has been brushed over in a darker grey.
+  const aging = random(326)
+  const coats = Array.from({ length: count }, () => aging() < .17 ? .72 : .9 + aging() * .24)
+  const fold = (i: number, t: number) => p10 ? (.5 + .65 * out(i, t) / swing) * (i % 2 ? .78 : 1.16) * coats[i] : 1
   // Years of barrows and shoulders have pushed shallow dents into the P10 leaves. A dent only ever goes in, and
   // fades out at the turned edges, so nothing fixed to the face of the gate is touched.
   const knock = random(323)
@@ -307,9 +312,10 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
       run.position.set(x0 - side * (swing + .0095), neck - .008 - long / 2, z - span / 2 + folded * i / count + (r() - .5) * leaf * .5)
       g.add(run)
     }
-    // The dirt banked along the bottom track.
+    // The dirt banked along the bottom track, and loose crumbs thrown out beyond it.
+    gateDrift(g, side, x0 - side * .0236, z - width / 2 + .045, z + width / 2 - .045)
     const grit = new T.MeshStandardMaterial({ color: '#4a3e32', roughness: .95 }), crumb = new T.IcosahedronGeometry(1, 0)
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 170; i++) {
       const m = new T.Mesh(crumb, grit), size = .002 + r() * r() * r() * .013
       m.position.set(x0 - side * (.024 + size + r() * r() * .1), size * .4, z - width / 2 + .05 + r() * (width - .1))
       m.scale.set(size, size * .45, size * (.8 + r()))
@@ -317,64 +323,19 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
       g.add(m)
     }
   }
-  // Post left in the gate: a folded newspaper and two envelopes wedged between the leaves at hand height.
-  const post = canvasMap(256, 384, c => {
-    const r = random(320)
-    c.fillStyle = '#c4bda6'; c.fillRect(0, 0, 256, 384)
-    // Small marks in the shape of print, block by block: a masthead, headlines, narrow columns and a halftone.
-    const glyph = (x: number, y: number, size: number) => {
-      c.fillStyle = `rgba(36,32,26,${.5 + r() * .4})`
-      for (let k = 0; k < 6; k++) {
-        const flat = k % 2 === 0
-        c.fillRect(x + (flat ? r() * size * .2 : r() * size * .85), y + (flat ? r() * size * .85 : r() * size * .2), flat ? size * (.5 + r() * .4) : size * .13, flat ? size * .11 : size * (.5 + r() * .4))
-      }
-    }
-    for (let x = 34; x < 214; x += 36) glyph(x, 12, 30)
-    c.fillStyle = 'rgba(36,32,26,.7)'; c.fillRect(10, 50, 236, 2); c.fillRect(10, 90, 236, 1)
-    for (let x = 14; x < 230; x += 22) glyph(x, 62, 19)
-    for (let col = 0; col < 4; col++) for (let y = 98; y < 368; y += 9) {
-      if (col > 1 && y < 210) continue
-      for (let x = 12 + col * 60; x < 62 + col * 60; x += 7) if (r() < .92) glyph(x, y, 6)
-    }
-    for (let x = 134; x < 242; x += 4) for (let y = 100; y < 204; y += 4) {
-      c.fillStyle = 'rgba(40,36,30,.85)'
-      c.beginPath(); c.arc(x, y, .5 + 1.9 * Math.abs(Math.sin(x * .045 + 1) * Math.cos(y * .037)) * (.6 + r() * .4), 0, 7); c.fill()
-    }
-    // Folded in four, then left in the damp: creases, yellowing and water marks.
-    for (const [x, y, w, h] of [[0, 190, 256, 2], [127, 0, 2, 384]]) { c.fillStyle = 'rgba(80,66,44,.28)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(255,250,232,.35)'; c.fillRect(x + (w < 3 ? 2 : 0), y + (h < 3 ? 2 : 0), w, h) }
-    for (let i = 0; i < 40; i++) {
-      const x = r() * 256, y = 384 - r() * r() * 300, R = 4 + r() * r() * 46, blot = c.createRadialGradient(x, y, 0, x, y, R)
-      blot.addColorStop(0, 'rgba(138,104,56,.22)'); blot.addColorStop(1, 'rgba(138,104,56,0)')
-      c.fillStyle = blot; c.fillRect(x - R, y - R, R * 2, R * 2)
-    }
+  // Post left in the gate: slid in behind the drop bolt of a shut P10 gate, caught in a fold on the others.
+  const along = z - span / 2 + folded * .55, caught = swing + .0195
+  const bolt = z - span / 2 + .2
+  if (post) gateMail(g, side, x0, p10 ? {
+    // Each lies between two keeps of the bolt, a few millimetres proud of the leaves and behind the rod.
+    paper: { width: .12, height: .17, out: .0402, y: 1.01, z: bolt + .026, tilt: .045, held: bolt },
+    brown: { width: .14, height: .085, out: .0396, y: .545, z: bolt + .035, tilt: -.11, held: bolt },
+    white: { width: .11, height: .068, out: .0396, y: .845, z: bolt - .022, tilt: .13, held: bolt },
+  } : {
+    paper: { width: .12, height: .18, out: caught, y: 1.12, z: along, tilt: .16 },
+    brown: { width: .14, height: .085, out: caught, y: .97, z: along + .09, tilt: -.22 },
+    white: { width: .11, height: .068, out: caught, y: 1.27, z: along - .1, tilt: .34 },
   })
-  // Each piece is caught by one edge in a fold, so the rest curls out from the steel.
-  const sheet = (w: number, h: number, y: number, at: number, tilt: number, material: T.Material) => {
-    const geometry = new T.PlaneGeometry(w, h, 8, 6), p = geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) / w + .5, v = p.getY(i) / h
-      p.setZ(i, u * u * .022 + Math.sin(v * 7 + u * 5) * .0025)
-    }
-    geometry.computeVertexNormals()
-    const m = new T.Mesh(geometry, material)
-    m.position.set(x0 - side * (swing + .0195), y, at)
-    m.rotation.order = 'YXZ'
-    m.rotation.set(0, -side * Math.PI / 2, tilt)
-    g.add(m)
-  }
-  const letter = (paper: string, seed: number) => new T.MeshStandardMaterial({ roughness: .92, side: T.DoubleSide, map: canvasMap(128, 80, c => {
-    const r = random(seed)
-    c.fillStyle = paper; c.fillRect(0, 0, 128, 80)
-    c.strokeStyle = 'rgba(70,56,36,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(64, 34); c.lineTo(128, 0); c.stroke()
-    c.fillStyle = '#7a3a30'; c.fillRect(100, 8, 18, 22)
-    c.fillStyle = 'rgba(30,28,26,.6)'
-    for (let y = 40; y < 66; y += 9) for (let x = 36; x < 92; x += 6 + r() * 4) c.fillRect(x, y, 2 + r() * 4, 2 + r() * 3)
-    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(90,64,34,' + r() * .25 + ')'; c.fillRect(r() * 128, r() * r() * 30 + 56, 2 + r() * 8, 2 + r() * 5) }
-  }) })
-  const along = z - span / 2 + folded * .55
-  sheet(.12, .18, 1.12, along, .16, new T.MeshStandardMaterial({ map: post, color: '#d6c9a4', roughness: .9, side: T.DoubleSide }))
-  sheet(.14, .085, .97, along + .09, -.22, letter('#96744a', 321))
-  sheet(.11, .068, 1.27, along - .1, .34, letter('#b6b09c', 322))
   if (p10) {
     // The leading stile is a full-height folded bar that shuts against the jamb, with a pull handle on two stubs.
     box(g, [x0 - side * .015, (lo + hi) / 2, edge + .01], [.038, hi - lo - .004, .017], dark)
@@ -401,14 +362,19 @@ function hinges(g: T.Group, side: number, x: number, folds: number[], heights: n
   parts.forEach(part => part.dispose())
 }
 
-// A thin run of rust, dark at its head and fading as it falls.
+// A thin run of rust, dark at its head, wandering and breaking up as it falls.
 function rustRun() {
   return canvasMap(32, 256, c => {
     const r = random(332)
-    for (let i = 0; i < 26; i++) {
-      const x = 16 + (r() - .5) * r() * 24, long = 40 + r() * 210, g = c.createLinearGradient(0, 0, 0, long)
-      g.addColorStop(0, 'rgba(92,48,24,.75)'); g.addColorStop(1, 'rgba(120,70,36,0)')
-      c.fillStyle = g; c.fillRect(x, 0, 1 + r() * 4, long)
+    for (let i = 0; i < 9; i++) {
+      let x = 16 + (r() - .5) * r() * 20
+      const long = 50 + r() * 200, wide = 1 + r() * 3.5
+      for (let y = 0; y < long; y += 3) {
+        x += (r() - .5) * 1.6
+        const left = 1 - y / long
+        c.fillStyle = `rgba(${96 + Math.round(r() * 30)},${54 + Math.round(r() * 16)},30,${left * (.2 + r() * .45)})`
+        c.fillRect(x, y, wide * (.4 + .6 * left), 3.5)
+      }
     }
   })
 }

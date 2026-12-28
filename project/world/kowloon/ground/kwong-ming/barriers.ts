@@ -134,7 +134,8 @@ export function barriers(g: T.Group) {
   const gate = new T.Group()
   // foldGate draws on the wall plane x = -1.43, so shift it out to the barrier line.
   gate.position.x = south.stop + 1.43 - .04
-  foldGate(gate, -1, south.at.z, 2.35, 2 * halfWidth, 0)
+  // No post: nobody delivers to the barrier, and the straps cross where it would sit.
+  foldGate(gate, -1, south.at.z, 2.35, 2 * halfWidth, 0, undefined, false)
   gateRails(gate, south.at.z, 2 * halfWidth)
   g.add(tag(gate, 'lane-west-gate'))
 
