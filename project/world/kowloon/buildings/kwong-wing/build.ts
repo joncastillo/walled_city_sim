@@ -10,11 +10,14 @@ import { rod } from '../../../../../engine/objects'
 import { about, tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { enamel } from '../../../../components/signs/enamel'
-import { frontReturn, bays, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, top } from './plan'
+import {
+  frontReturn, bays, firstFloorLampZ, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, top,
+} from './plan'
 import { solids } from './walk'
 import { lightwell, wellDoor } from './lightwell'
 import { passageFinish } from './common/corridor/passage-finish'
 import { flatFinish } from './flat-finish'
+import { flatATube } from './apartment/rooms/living/tube-light'
 import { batten } from './common/corridor/passage'
 import { createKit } from './kit'
 import { apartment } from './apartment/index'
@@ -128,7 +131,10 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
     else passage(kit, n, y, ceiling)
     about(g, 'wing-lamp', () => {
       if (n === 1) {
-        for (const b of [0, 1, 2]) put(n, batten(.8, tube), 'wing-lamp', -5.8, ceiling, middle(b), Math.PI / 2)
+        for (const b of [0, 1, 2]) {
+          const fitting = b === 0 ? flatATube(tube) : batten(.8, tube)
+          put(n, fitting, 'wing-lamp', -5.8, ceiling, firstFloorLampZ(b), Math.PI / 2)
+        }
         for (const z of [-15, -11.5, -7.6]) put(n, batten(.7, tube), 'wing-lamp', -8.62, ceiling, z)
         return
       }

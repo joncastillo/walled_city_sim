@@ -31,6 +31,8 @@ export const kitchen = -3.45
 const span = (stair.inner - lot.north) / 3
 export const bays: [number, number][] = [0, 1, 2].map(i => [lot.north + i * span, lot.north + (i + 1) * span])
 export const middle = (bay: number) => (bays[bay][0] + bays[bay][1]) / 2
+// Clear the south face of the full-height toilet partition in 1A.
+export const firstFloorLampZ = (bay: number) => bay === 0 ? toiletSide(bay) + .135 : middle(bay)
 // Heights are measured from the finished floor, above the 20 cm slab.
 export function streetWindow(n: number, bay: number) {
   const y = floorY(n)

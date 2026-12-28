@@ -6,7 +6,7 @@ import { loadWingProps } from '../../../../../components/household/wing-props'
 import { loadTradeProps } from '../../../../../components/household/trade-props'
 import { loadWaterCan } from '../../../../../components/household/water-can'
 import { wingOn } from '../build'
-import { floorY, middle, fascia, door, lot, frontReturn } from '../plan'
+import { floorY, firstFloorLampZ, middle, fascia, door, lot, frontReturn } from '../plan'
 import { surfaces } from './receivers'
 
 export async function wingScene(n: number) {
@@ -62,10 +62,10 @@ export async function wingScene(n: number) {
     // Match the window, flat and corridor sources in the offline 1/F study.
     // Disable emission from the modeled tubes to avoid lighting each fixture twice.
     const areaLights = [0, 1, 2].flatMap(bay => {
-      const z = middle(bay)
+      const z = middle(bay), lampZ = firstFloorLampZ(bay)
       return [
         { position: [-1.1, 4.32, z], target: [-5.6, 3.65, z], power: 190, color: [.74, .86, 1], size: [1.35, 1.6] },
-        { position: [-5.8, 5.31, z], target: [-5.8, 3, z], power: 68, color: [1, .91, .75], size: [.74, .11] },
+        { position: [-5.8, 5.31, lampZ], target: [-5.8, 3, lampZ], power: 68, color: [1, .91, .75], size: [.74, .11] },
         { position: [-8.56, 5.3, z], target: [-8.5, 3, z], power: 10, color: [1, .91, .76], size: [.7, .14] },
       ]
     })

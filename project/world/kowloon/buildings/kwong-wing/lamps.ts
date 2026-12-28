@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { light } from '../../../../../engine/objects'
-import { bays, floorY, inWing, middle, top } from './plan'
+import { bays, firstFloorLampZ, floorY, inWing, middle, top } from './plan'
 export function wingLamps(scene: T.Scene) {
   // Kwong Wing has two: the corridor's and the nearest room's.
   const room = light(scene, [-4.8, 2.3, middle(0)], '#e6eee4', 3, 6)
@@ -21,7 +21,8 @@ export function wingLamps(scene: T.Scene) {
         else room.color.setRGB(.96, .95, 1)
         room.intensity = night ? 8 : 10
       }
-      room.position.set(n === 1 ? -5.8 : -4.8, floorY(n) + (n === 1 ? 2.36 : 2.15), middle(bay < 0 ? 2 : bay))
+      const roomZ = (n === 1 ? firstFloorLampZ : middle)(bay < 0 ? 2 : bay)
+      room.position.set(n === 1 ? -5.8 : -4.8, floorY(n) + (n === 1 ? 2.36 : 2.15), roomZ)
       corridorLamp.position.set(-8.62, floorY(n) + 2.2, Math.max(-15, Math.min(-7.2, pos.z)))
     }
   }
