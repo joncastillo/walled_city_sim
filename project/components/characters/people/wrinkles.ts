@@ -114,8 +114,8 @@ function pores(seed: number) {
   return tile
 }
 
-export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name: PersonName) {
-  const [rest, motion, grain] = profiles[name]
+export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name: PersonName, grain = profiles[name][2]) {
+  const [rest, motion] = profiles[name]
   const strength = new T.Vector3()
   const blink = {value:0}
   const mask = creaseMap(low, name)

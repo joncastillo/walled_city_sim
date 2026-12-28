@@ -28,14 +28,14 @@ function load(id: string) {
   if (!found) {
     found = Promise.all([
       new T.TextureLoader().loadAsync(pictures[`../faces/face-${id}.webp`]).then(map => {
-        // Below high graphics the picture is halved: a quarter of the memory.
-        if (tier !== 'high') {
+        const child = childProfile(id)
+        // The new 2K portraits include the eyes. Keep half resolution on lighter tiers.
+        if (tier !== 'high' && id !== 'mei') {
           const small = document.createElement('canvas')
-          small.width = small.height = 512
-          small.getContext('2d')!.drawImage(map.image as CanvasImageSource, 0, 0, 512, 512)
+          small.width = small.height = child?.portrait ? 1024 : 512
+          small.getContext('2d')!.drawImage(map.image as CanvasImageSource, 0, 0, small.width, small.height)
           map.image = small
         }
-        const child = childProfile(id)
         if (child) childMarks(map, child)
         map.flipY = false
         map.colorSpace = T.SRGBColorSpace
@@ -48,6 +48,12 @@ function load(id: string) {
     loading.set(id, found)
   }
   return found
+}
+
+// The player is visible on the first frame. Keep her portrait at the same size on phones.
+let mei: Awaited<ReturnType<typeof load>> | undefined
+export async function prepareMei() {
+  mei = await load('mei')
 }
 
 // The person placed by one piece of furniture in Mei's building: seats.json names them by kind and place.
@@ -70,6 +76,10 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
   if ((tier === 'low' && !child) || !pictures[`../faces/face-${id}.webp`]) return
   if (child) childBuild(parts.Head, child)
   parts.Head.userData.face = id
+  if (id === 'mei' && mei) {
+    apply(mei)
+    return
+  }
   let asked = false, frames = 0, since = 0, last = 0
   const here = new T.Vector3(), eye = new T.Vector3()
   // The head may already move its owner as it is drawn (room-people/live.ts): that goes on.
@@ -82,30 +92,39 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     const now = performance.now()
     if (now - last > 500) { frames = 0; since = now }
     last = now
-    if (++frames < 20 || now - since < 1000) return
+    if (!child?.portrait && (++frames < 20 || now - since < 1000)) return
     asked = true
-    void load(id).then(([map, moved, bumps]) => {
-      const blink = parts.Head.morphTargetDictionary?.blink
-      const meshes = [parts.Head, parts.Eyes, parts.Mouth]
-      // A lighter copy of the cast has other points: it takes the picture and keeps its own shape.
-      if (meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count * 3, 0) === moved.length) {
-        let at = 0
-        for (const mesh of meshes) {
-          const geometry = mesh.geometry.clone(), count = geometry.attributes.position.count * 3
-          const points = moved.slice(at, at += count)
-          if (child) childFace(points, geometry.attributes.position, child)
-          geometry.setAttribute('position', new T.BufferAttribute(points, 3))
-          if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
-          mesh.geometry = geometry
-        }
+    void load(id).then(apply)
+  }
+
+  function apply([map, moved, bumps]: Awaited<ReturnType<typeof load>>) {
+    const blink = parts.Head.morphTargetDictionary?.blink
+    const meshes = [parts.Head, parts.Eyes, parts.Mouth]
+    // A lighter copy of the cast has other points: it takes the picture and keeps its own shape.
+    if (meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count * 3, 0) === moved.length) {
+      let at = 0
+      for (const mesh of meshes) {
+        const geometry = mesh.geometry.clone(), count = geometry.attributes.position.count * 3
+        const points = moved.slice(at, at += count)
+        if (child) childFace(points, geometry.attributes.position, child)
+        geometry.setAttribute('position', new T.BufferAttribute(points, 3))
+        if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
+        // Keep the cast's smooth split normals across UV seams and eyelids.
+        mesh.geometry = geometry
       }
-      const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
-      const shown = blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
-      // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
-      if (look.emissiveMap) look.emissiveMap = shown
-      look.map = shown
-      if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
-      look.map.userData.tierSized = true
-    })
+    }
+    const look = parts.Head.material as T.MeshPhysicalMaterial, geometry = parts.Head.geometry
+    const shown = blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
+    // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
+    if (look.emissiveMap) look.emissiveMap = shown
+    look.map = shown
+    if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
+    look.map.userData.tierSized = true
+    if (child?.portrait) {
+      // The iris trial occupies its original island in the same UV atlas.
+      const eyes = parts.Eyes.material as T.MeshPhongMaterial
+      eyes.map = shown
+      if (id === 'mei') shown.userData.keepSize = true
+    }
   }
 }

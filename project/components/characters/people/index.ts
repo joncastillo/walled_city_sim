@@ -15,7 +15,8 @@ import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
-import { wearFace } from './faces'
+import { childProfile } from './children'
+import { prepareMei, wearFace } from './faces'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
@@ -45,6 +46,7 @@ export async function loadPeople(family = false) {
   if (lightGraphics) await people
   const [cast, home] = await Promise.all([
     people, family && !source?.getObjectByName('mum') ? loader.loadAsync(castURL('mum.glb',mum)) : null,
+    prepareMei(),
   ])
   source = cast
   if (home) source.add(home.scene)
@@ -145,7 +147,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', childPortrait ? 'boy' : name)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', childPortrait ? 'boy' : name,
+        clothes.face ? childProfile(clothes.face)?.portrait?.grain : undefined)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')

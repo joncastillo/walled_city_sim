@@ -1,8 +1,11 @@
 import * as T from 'three'
 
 // Dimensions in the standing cast, before the room's pose and scale.
-// The three boys share one rig. The two girls use Mei's.
+// The three boys share one rig. The girls use Mei's.
 type Child = {
+  portrait?: { grain: number }
+  crop?: [number, number]
+  swept?: boolean
   lidLift: number
   eye: number
   restWeight: number
@@ -19,24 +22,29 @@ type Child = {
 }
 
 const profiles: Record<string, Child> = {
+  'mei': {
+    portrait: { grain: .22 }, lidLift: .035, eye: 1.206, restWeight: .54, height: 1.31, headWidth: 1, waist: 0,
+    cheeks: .0025, jaw: .0017, nose: .0006, chin: .002,
+    tone: [1.15, 1.09, 1.12], freckles: true,
+  },
   'family-home-reader': {
-    lidLift: .12, eye: 1.06, restWeight: .44, height: 1.15, headWidth: 1.065, waist: .12,
-    cheeks: .0012, jaw: .0018, nose: .0015, chin: .003,
+    portrait: { grain: .18 }, lidLift: .055, eye: 1.06, restWeight: .44, height: 1.15, headWidth: 1.03, waist: .12,
+    crop: [.004, -.005], cheeks: .0018, jaw: .0013, nose: .0015, chin: .003,
     tone: [1.02, 1.02, 1.04], mole: [.599, .368],
   },
   'clinic-child-patient': {
-    lidLift: .065, eye: 1.06, restWeight: .24, height: 1.15, headWidth: 1.095, waist: -.055,
-    cheeks: .0007, jaw: .003, nose: .002, chin: .004,
+    portrait: { grain: .14 }, lidLift: .025, eye: 1.06, restWeight: .24, height: 1.15, headWidth: 1.045, waist: -.055,
+    crop: [.004, .003], cheeks: .0022, jaw: .0018, nose: .002, chin: .004,
     tone: [1.04, 1.07, 1.16], freckles: true,
   },
   'street-front-b5': {
-    lidLift: .09, eye: 1.06, restWeight: .36, height: 1.15, headWidth: 1.025, waist: 0,
-    cheeks: .0003, jaw: .0024, nose: .0004, chin: .001,
+    portrait: { grain: .25 }, lidLift: .045, eye: 1.06, restWeight: .36, height: 1.15, headWidth: 1.012, waist: 0,
+    crop: [-.004, .001], cheeks: .0016, jaw: .0015, nose: .0004, chin: .001,
     tone: [.88, .86, .82],
   },
   'wrapping-girl': {
-    lidLift: .015, eye: 1.206, restWeight: .52, height: 1.31, headWidth: 1, waist: 0,
-    cheeks: .0012, nose: .0006, chin: .0024,
+    portrait: { grain: .19 }, lidLift: .025, eye: 1.206, restWeight: .52, height: 1.31, headWidth: 1, waist: 0,
+    swept: true, cheeks: .0018, jaw: .0016, nose: .0006, chin: .0024,
     tone: [1.04, 1.06, 1.04],
   },
   'tobacco-child': {
@@ -52,6 +60,12 @@ export function childProfile(id: string) {
 
 const smooth = T.MathUtils.smoothstep
 
+// Shape the crown and its fine strands together above the hairline.
+function crown(x: number, y: number, crop: [number, number]) {
+  const top = smooth(y, 1.108, 1.15)
+  return top * (crop[0] + crop[1] * Math.sin(x * 29))
+}
+
 // Shape the shirt and waistband together in the rest pose. Keeping the
 // skeleton at its original size preserves reach, foot placement and grip.
 export function childBuild(head: T.Mesh, profile: Child) {
@@ -61,6 +75,20 @@ export function childBuild(head: T.Mesh, profile: Child) {
   }
   const tone = new T.Color(...profile.tone)
   for (const mesh of head.parent!.children) {
+    if (mesh instanceof T.Mesh && ((profile.swept && mesh.name === 'meiFringe') ||
+        (profile.crop && mesh.name === 'boyStrands'))) {
+      mesh.geometry = mesh.geometry.clone()
+      const p = mesh.geometry.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i)
+        if (profile.crop) p.setY(i, y + crown(x, y, profile.crop))
+        else {
+          const tip = 1 - smooth(y, 1.229, 1.275)
+          p.setX(i, x + .009 * tip)
+          p.setY(i, y + .016 * tip * smooth(x, -.038, .037))
+        }
+      }
+    }
     if (!(mesh instanceof T.SkinnedMesh)) continue
     if (mesh === head) {
       mesh.material.color.multiply(tone)
@@ -103,6 +131,7 @@ export function childFace(points: Float32Array, rest: T.BufferAttribute | T.Inte
       * (1 - smooth(Math.abs(y + .049), .005, .024))
     points[i] += Math.sign(x) * (profile.cheeks * cheek + (profile.jaw ?? 0) * jaw)
     points[i + 1] += profile.chin * front * smooth(y, -.125, -.078) * (1 - smooth(y, -.044, -.008))
+    if (profile.crop) points[i + 1] += crown(x, points[i + 1], profile.crop)
     points[i + 2] += profile.nose * nose * front - profile.cheeks * .55 * cheek
   }
 }

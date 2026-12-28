@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { satchel } from './satchel'
 import { gait } from './gait'
+import { outfit } from './clothes'
 import { walkingHands } from './hands'
 import { person } from '../people'
 import type { XYZ } from '../../../../engine/objects'
 
-const red = '#9d3a32', blue = '#303d48'
+const red = '#c94835', blue = '#304962'
 function joint(parent: T.Object3D, ...pos: XYZ) {
   const g = new T.Group()
   parent.add(g)
@@ -32,11 +33,12 @@ function childBuild(model: T.Object3D, bones: ReturnType<typeof person>['bones']
   model.updateMatrixWorld(true)
 }
 // Feet at the origin, facing -Z. The hips carry the gait.
-export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
-  const self = person('mei', { top: shirt, bottom: shorts })
+export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true } = {}) {
+  const self = person('mei', { top: shirt, bottom: shorts, face: lead ? 'mei' : undefined })
   const { model, bones } = self
   const { hips: body, torso, neck, head } = bones
   childBuild(model, bones)
+  const drape = lead ? outfit(model) : undefined
   const leg = bones.hipL.scale.y, thigh = bones.kneeL.position.length() * leg, shin = bones.ankleL.position.length() * leg
   const stand = body.position.y + .004
   // Ankle height above the ground, plus the small drop from hips to leg joints.
@@ -57,6 +59,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
   let lean = 0, leanRate = 0, height = stand, bank = 0
   function animate(time: number, dt: number, speed: number) {
     feet.update(dt, speed)
+    drape?.(dt, feet.pace)
     const { go: weight, run, phase, support, turn, surge, speed: travel } = feet.pace
     const d = Math.min(dt, .1)
     for (let left = d; left > 0; left -= 1 / 120) {
