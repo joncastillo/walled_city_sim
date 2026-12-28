@@ -63,7 +63,7 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     g.add(pan)
     for (const z of [north + .28, north + .52]) {
       if (n === 1 && bay === 1) {
-        highVent(g, west, y + 2.27, z)
+        highVent(g, west, y + 2.27, z, z === north + .52 ? 'left' : 'right')
         continue
       }
       span(west, west + .012, z - .10, z + .10, y + 2.18, y + 2.36, '#252825')
