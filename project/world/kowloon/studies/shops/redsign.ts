@@ -6,7 +6,7 @@ import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
 import { paintedPanel } from './redsign-panel'
 import { darkStrip, signPole, signHead, signPlinth } from './redsign-fittings'
-import { sootedRender, landingWall, stairFlight, stairHead, wallBox, wallUV, lampSpill } from './redsign-wall'
+import { sootedRender, landingWall, stairFlight, stairHead, headWall, wallBox, wallUV, lampSpill } from './redsign-wall'
 import { storeGoods } from './redsign-store'
 import { storeExtras, nextFront, shopLintel, sideRack } from './redsign-goods'
 import { pierFittings } from './redsign-pier'
@@ -56,7 +56,7 @@ export function redSign(): Shop {
   place(g, new T.Mesh(flank, sootedRender(2)), 0, 0, -.056)
   // The back wall reaches the right-hand wall, so no slot shows past the steps.
   wallBox(g, [-1.46, .66, -1.66], [1.54, 1.32, .08], sootedRender(3))
-  wallBox(g, [-1.46, 2.0, -1.66], [1.54, 1.36, .08], lampSpill(3, .8))
+  headWall(g, lampSpill(3, .8))
   // The lamp-lit wall of the photograph is the flight's left side: it is what a walker sees up the stair.
   place(g, landingWall(1.66, 2.6), -2.228, 1.32, -.8, Math.PI / 2)
   wallBox(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], sootedRender(4))

@@ -6,6 +6,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { sack } from '../../../../components/props/sack'
 import { litterSpill } from '../../../../components/props/litter-spill'
 import { rubbishBank } from '../../../../components/props/litter-spill/bank'
+import { troddenLitter } from '../../../../components/props/litter-spill/trodden'
 import { random, rod } from '../../../../../engine/objects'
 import { tier } from '../../../../../engine/quality'
 import { crossings, halfWidth } from '../../survey/map'
@@ -250,14 +251,14 @@ export function groundPieces(shell: T.Group) {
   const hoses = new T.Group()
   const rubber = ground.hoseRubber(17)
   const run = (points: number[][], radius: number, material: T.Material) => hoses.add(ground.slackHose(points, radius, material))
-  run([[-.92, .09, -.14], [-.88, .03, -.4], [-.82, .019, -.6], [-.9, .019, -.82], [-.86, .019, -1.04]], .013, rubber)
-  run([[-.56, .1, -.14], [-.62, .03, -.42], [-.52, .018, -.66], [-.56, .018, -.92], [-.3, .018, -1.0]], .012, rubber)
+  run([[-.92, .09, -.14], [-.88, .03, -.4], [-.82, .019, -.6], [-.9, .019, -.82], [-.86, .019, -1.04]], .011, rubber)
+  run([[-.56, .1, -.14], [-.62, .03, -.42], [-.52, .018, -.66], [-.56, .018, -.92], [-.3, .018, -1.0]], .0095, rubber)
   run([[-1.14, .016, -.7], [-.86, .041, -.63], [-.54, .041, -.61], [-.4, .015, -.66]], .009, rubber)
   run([[-1.16, .013, -.76], [-.86, .042, -.77], [-.52, .04, -.76], [-.36, .013, -.93]], .006, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
   // A thin grey supply pipe lies down across the plate (P26), and more slack hose over the setts (P27).
   rod(hoses, [-.68, .075, -.1], [-.74, .06, -1.02], .012, new T.MeshStandardMaterial({ color: '#8d9290', roughness: .28, metalness: .7 }))
   // It lies slack along the wall side, so the setts and the gully stay in view.
-  run([[.95, .09, -.16], [.8, .04, -.27], [.46, .017, -.34], [.16, .017, -.43], [-.1, .017, -.45], [-.32, .017, -.54], [-.5, .017, -.52]], .011, rubber)
+  run([[.95, .09, -.16], [.8, .04, -.21], [.46, .016, -.23], [.16, .016, -.3], [-.1, .016, -.29], [-.32, .016, -.38], [-.5, .016, -.36]], .0095, rubber)
   put(hoses, 'lane-arrival-floor', 0, 0, far)
 
   // On and beside the black mat (P26): a grey pipe along its back edge, a balled white paper and a
@@ -329,9 +330,15 @@ export function groundPieces(shell: T.Group) {
   put(skyLit(bank), 'lane-litter', .57, laneHeight(.57, -4.78), -4.78, Math.PI)
   // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
   // follows the floor under it.
-  const spill = litterSpill(1.15, .7, 3)
+  const spill = litterSpill(1.15, .95, 3)
   for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, 4.15 + piece.position.z) - laneHeight(0, 4.15)
   put(skyLit(spill), 'lane-litter', 0, laneHeight(0, 4.15), 4.15)
+  // Feet carry the spill up and down the alley, so it joins the drifts and does not stop in one band. This
+  // is a reading of P23, with no recorded extent.
+  const solid: T.Box3[] = []
+  shell.updateMatrixWorld(true)
+  shell.traverse(o => { if (o.userData.lie === 'hard') solid.push(new T.Box3().setFromObject(o).translate(new T.Vector3(0, 0, -4.4))) })
+  put(skyLit(troddenLitter(1.44, 4.6, 5, (x, z) => laneHeight(x, 4.4 + z), solid)), 'lane-litter', 0, 0, 4.4)
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
@@ -496,9 +503,9 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   // snapped one with a thinner piece slumped beside it. Under eight centimetres, so Mei steps over them.
   // Each row: x, z, width, length, turn, thickness, and the thinner piece's share of the width, shift and turn.
   const heaved = [
-    [.08, 5.08, .84, .72, .3, .076, .72, .1, -.16], [-.03, 3.05, .82, .8, -.2, .052, .94, -.04, .07],
-    [.24, 2.02, .46, .62, .5, .042, .55, .1, .3], [-.07, .32, .94, .88, .1, .06, .8, -.09, -.1],
-    [.22, -.68, .4, .5, -.5, .038, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .048, .7, .08, .2],
+    [.08, 5.08, .84, .72, .3, .078, .72, .1, -.16], [-.03, 3.05, .82, .8, -.2, .064, .94, -.04, .07],
+    [.24, 2.02, .46, .62, .5, .05, .55, .1, .3], [-.07, .32, .94, .88, .1, .072, .8, -.09, -.1],
+    [.22, -.68, .4, .5, -.5, .044, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .06, .7, .08, .2],
   ]
   for (const [i, [x, z, wide, long, yaw, high, share, shift, turn]] of heaved.entries()) {
     const slab = new T.Group(), r = random(610 + i)
@@ -511,7 +518,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     const parts = [plate]
     slab.add(plate)
     if (share) {
-      const flat = new T.Mesh(ground.brokenPlate(wide * share, long * .4, .022, 170 + i), old)
+      const flat = new T.Mesh(ground.brokenPlate(wide * share, long * .4, .03, 170 + i), old)
       flat.position.set(shift, 0, long * .43)
       flat.rotation.y = turn
       // Slid away from the thick piece until a finger's width is clear between them.
@@ -531,7 +538,27 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     // Fragments broken off: packed along the breaks and strewn close round the foot, a few large and many small,
     // none running into a slab or each other. The ball of paper that rolled off keeps its place.
     const cover = ground.footprint(parts), placed: [number, number, number][] = [[-wide * .58, long * .24 + .03, .07]]
-    slab.add(ground.brokenBed(parts, 610 + i, bed))
+    // Lumps of the slab knocked right off and left lying where they fell: thick, sharp, each still wearing its
+    // trowelled skin. They stand clear of the slabs, of each other and of the paper that rolled off.
+    const lumps: T.Mesh[] = []
+    for (let c = 0; c < 40 && lumps.length < 3 + i % 3; c++) {
+      const across = .07 + r() * r() * .12, deep = across * (.6 + r() * .3)
+      const lump = new T.Mesh(ground.brokenPlate(across, deep, .022 + r() * .026, 320 + i * 41 + c), old)
+      const side = r() < .5 ? -1 : 1, atEnd = r() < .35
+      lump.position.set(atEnd ? (r() - .5) * wide : side * (wide * .5 + r() * .08), 0,
+        atEnd ? -long * .5 - r() * .09 : (r() - .5) * long * .8)
+      lump.rotation.y = r() * 6
+      const reach = Math.hypot(across, deep) / 2
+      const x = lump.position.x, z = lump.position.z
+      // The lane's shop fronts stand out beyond .85 m from the middle.
+      const out = Math.abs(slab.position.x + x * Math.cos(yaw) + z * Math.sin(yaw)) + reach
+      if (out > .8 || cover.under(x, z, reach + .012) !== undefined || Math.hypot(x + wide * .58, z - long * .24 - .03) < reach + .05) continue
+      if (lumps.some(o => Math.hypot(x - o.position.x, z - o.position.z) < reach + .08)) continue
+      lumps.push(lump)
+      slab.add(lump)
+    }
+    const all = ground.footprint([...parts, ...lumps])
+    slab.add(ground.brokenBed([...parts, ...lumps], 610 + i, bed, .055))
     const feet = parts.flatMap(part => {
       const p = part.geometry.attributes.position, found: T.Vector3[] = []
       for (let k = 0; k < p.count; k += 3) if (p.getY(k) < .004) found.push(new T.Vector3().fromBufferAttribute(p, k).applyMatrix4(part.matrix))
@@ -542,7 +569,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
       const from = feet[Math.floor(r() * feet.length)], way = r() * 6.3, out = s + r() * r() * .1
       const cx = joint ? (r() - .5) * wide : from.x + Math.cos(way) * out
       const cz = joint ? long * .22 + (r() - .5) * .14 : from.z + Math.sin(way) * out
-      if (cover.under(cx, cz, s * 1.2) !== undefined || placed.some(([px, pz, ps]) => Math.hypot(cx - px, cz - pz) < (s + ps) * 1.15)) continue
+      if (all.under(cx, cz, s * 1.2) !== undefined || placed.some(([px, pz, ps]) => Math.hypot(cx - px, cz - pz) < (s + ps) * 1.15)) continue
       placed.push([cx, cz, s])
       const chunk = ground.shard(s, s * (.45 + r() * .5), s * (.6 + r() * .4), 700 + i * 300 + c, rubble)
       chunk.position.set(cx, .0005, cz)

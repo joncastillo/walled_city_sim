@@ -17,6 +17,7 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   const coats = peeledCoats(o, { wide: 1, tall: 1.45, seed })
   // Marks are laid out on a sheet 512 wide.
   const W = 512, H = 742
+  const plugs = [[132, 520], [150, 180], [352, 130], [344, 590], [160, 640]] as const
   coats.build(W, (c, level) => {
     const q = random(seed + 1)
     // Old brush writing still shows faintly high up and down the left, too far gone to read: common characters,
@@ -43,28 +44,32 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
       g.addColorStop(0, 'rgba(38,34,27,' + (.12 + q() * .26) + ')'); g.addColorStop(1, 'rgba(38,34,27,0)')
       c.save(); c.translate(x, y); c.scale(.7, 1.6); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore()
     }
-    // Pits and fly spots, and a few small plug holes where fittings came away, lit on their lower lips.
-    for (let i = 0; i < 500; i++) { c.fillStyle = q() < .7 ? 'rgba(24,22,20,.4)' : 'rgba(238,236,228,.3)'; c.beginPath(); c.arc(q() * W, q() * H, .4 + q() * q() * 1.8, 0, 7); c.fill() }
-    for (const [x, y] of [[132, 520], [150, 180], [352, 130], [344, 590], [160, 640]] as const) {
+    // A few pits and fly spots, and the plug holes where fittings came away.
+    for (let i = 0; i < 150; i++) { c.fillStyle = 'rgba(24,22,20,' + (.18 + q() * .25) + ')'; c.beginPath(); c.arc(q() * W, q() * H, .4 + q() * q() * 1.4, 0, 7); c.fill() }
+    for (const [x, y] of plugs) {
+      // The plaster broke away unevenly round each one, more below than above.
       const broken = (dx: number, dy: number, size: number, fill: string) => {
+        const a = q() * 7, b = q() * 7
         c.fillStyle = fill; c.beginPath()
-        for (let k = 0; k < 24; k++) { const d = size * (.86 + q() * .24); c.lineTo(x + dx + Math.cos(k * .2618) * d, y + dy + Math.sin(k * .2618) * d * .9) }
+        for (let k = 0; k < 40; k++) {
+          const t = k * .157, d = size * (1 + .24 * Math.sin(t * 2 + a) + .14 * Math.sin(t * 3 + b) + (q() - .5) * .12)
+          c.lineTo(x + dx + Math.cos(t) * d, y + dy + Math.sin(t) * d * (Math.sin(t) > 0 ? 1.15 : .7))
+        }
         c.fill()
       }
-      broken(0, .8, 5, 'rgba(172,162,140,.45)'); broken(0, 0, 3.4, 'rgba(70,58,44,.85)'); broken(.3, -.6, 1.8, '#241d16')
-      // Crumbs of plaster knocked from the lip.
-      for (let k = 0; k < 14; k++) { c.fillStyle = k % 2 ? 'rgba(186,176,154,.5)' : 'rgba(40,32,22,.45)'; c.fillRect(x + (q() - .5) * 17, y + (q() - .35) * 15, .8 + q() * 1.8, .8 + q() * 1.4) }
-      // Rust weeps from the stump left in the plug.
-      const weep = c.createLinearGradient(0, y, 0, y + 30)
-      weep.addColorStop(0, 'rgba(104,62,28,.4)'); weep.addColorStop(1, 'rgba(104,62,28,0)')
-      c.fillStyle = weep; c.fillRect(x - 1.5, y + 3, 3, 27)
+      broken(.6, 1.2, 7, 'rgba(184,174,152,.6)'); broken(0, .4, 4.6, 'rgba(112,100,82,.75)'); broken(-.4, -.2, 2.2, 'rgba(48,38,28,.8)')
+      // Rust weeps from the nail left in the plug.
+      const weep = c.createLinearGradient(0, y, 0, y + 34)
+      weep.addColorStop(0, 'rgba(104,62,28,.34)'); weep.addColorStop(1, 'rgba(104,62,28,0)')
+      c.fillStyle = weep; c.fillRect(x - 1.2, y + 3, 2.4, 31)
     }
   })
   const pasted = tornPaper(o, seed + 4, coats.height)
   // The newest bills still stand off the wall, buckled and torn. Their trades are those of the lane; the numbers
   // are invented.
   const q = random(seed + 2)
-  for (const [i, [x, y, w, h]] of [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]].entries()) {
+  const bills = [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]] as const
+  for (const [i, [x, y, w, h]] of bills.entries()) {
     const [head, body, paper, ink] = [
       ['\u901a\u6e20', '\u758f\u901a\u53a0\u6240', '#c9bc98', '#8c2418'], ['\u642c\u5c4b', '\u50f9\u9322\u516c\u9053', '#c8a852', '#1e1a14'],
       ['\u62db\u79df', '\u623f\u9593\u5e8a\u4f4d', '#b06450', '#1c100c'], ['\u88c1\u8863', '\u6539\u8932\u63db\u93c8', '#beb8a4', '#25201a'],
@@ -109,12 +114,23 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
       c.lineTo(side, H + 4); c.lineTo(tear[0][0], H + 4); c.fill()
     })
     // Over the older layers, never through them.
-    bill.position.set(x, y, pasted(x, y, w, h) + .001 + q() * .001)
+    bill.position.set(x, y, pasted.height(x, y, w, h) + .001 + q() * .001)
     bill.rotation.z = (q() - .5) * .16
     // Pasted flat: a narrow shade, not that of a card held off the wall.
     const shade = bill.children[0]
     shade.position.x = .0018; shade.position.y = -.0028
     o.add(bill)
+  }
+  // What is left in each hole: the end of a wooden plug and a bent, rusted nail. None where paper covers it.
+  const wood = new T.MeshStandardMaterial({ color: '#4c3a28', roughness: .95 }), nail = new T.MeshStandardMaterial({ color: '#57321e', roughness: .7, metalness: .45 })
+  for (const [i, [px, py]] of plugs.entries()) {
+    const x = px / W - .5, y = (H / 2 - py) / W, wall = coats.height(x, y)
+    if (pasted.covered(x, y) || bills.some(([bx, by, w, h]) => Math.abs(x - bx) < w / 2 + .02 && Math.abs(y - by) < h / 2 + .02)) continue
+    const stub = new T.Mesh(new T.CylinderGeometry(.0042, .0048, .005, 9), wood)
+    stub.rotation.x = Math.PI / 2; stub.position.set(x, y, wall + .0028)
+    const bend = i % 2 ? 1 : -1
+    o.add(stub, new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(x, y, wall + .004), new T.Vector3(x + bend * .001, y, wall + .013),
+      new T.Vector3(x + bend * .007, y - .004, wall + .016), new T.Vector3(x + bend * .012, y - .009, wall + .015)]), 16, .0015, 6), nail))
   }
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {

@@ -6,7 +6,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // The narrow framed and panelled door of the frontage: painted timber in a painted frame on a worn sill,
 // raised panels, a tin kick sheet, a cockled welcome on red paper, butt hinges, a knob and keyplate, a hasp
-// and padlock, and a low iron-barred vent over the head.
+// left open with its padlock hung on the staple, and a low iron-barred vent over the head.
 // It faces +z, stands on y = 0 and is centred on x. All sizes are invented.
 const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
 
@@ -41,9 +41,11 @@ function chip(c: Ctx, x: number, y: number, size: number, q: () => number) {
 
 // The whole leaf is painted as one sheet, so wear runs across rails, mouldings and panels.
 function leafPaint(base: string, seed: number) {
-  const S = 800
-  return canvasMap(Math.round(LEAF * S), Math.round(TOP * S), c => {
-    const q = random(seed), W = c.canvas.width, H = c.canvas.height
+  // Painted in units of 800 to the metre, at twice that in pixels, as it is read from arm's length.
+  const S = 800, FINE = 2
+  return canvasMap(Math.round(LEAF * S) * FINE, Math.round(TOP * S) * FINE, c => {
+    c.scale(FINE, FINE)
+    const q = random(seed), W = c.canvas.width / FINE, H = c.canvas.height / FINE
     const px = (x: number) => (x + LEAF / 2) * S, py = (y: number) => H - y * S
     c.fillStyle = base; c.fillRect(0, 0, W, H)
     for (let i = 0; i < 70; i++) blot(c, q() * W, q() * H, 8 + q() * 60, 14 + q() * 130, i % 3 ? '48,50,36' : '200,204,182', .16)
@@ -78,9 +80,26 @@ function leafPaint(base: string, seed: number) {
       for (let k = 0; k < 3; k++) c.lineTo(x += (q() - .5) * 11, y += (q() - .3) * 9)
       c.stroke()
     }
-    // Grime lines the foot of every moulding, where no cloth reaches.
-    c.strokeStyle = 'rgba(30,26,16,.5)'; c.lineWidth = 3
-    for (const [y0, y1] of PANELS) c.strokeRect(px(HINGE + .02), py(y1 - .02), (LOCK - HINGE - .04) * S, (y1 - y0 - .04) * S)
+    // Each moulding is shaded on all four sides, as the lane's flat light does not do it alone: a dark joint
+    // against the framing, a rubbed crest, grime in the quirk and at its foot.
+    for (const [y0, y1] of PANELS) {
+      const line = (d: number, ink: string, thick: number) => {
+        c.strokeStyle = ink; c.lineWidth = thick
+        c.strokeRect(px(HINGE + d), py(y1 - d), (LOCK - HINGE - d * 2) * S, (y1 - y0 - d * 2) * S)
+      }
+      line(-.0012, 'rgba(24,22,14,.55)', 1.6)
+      line(.007, 'rgba(206,208,184,.3)', 2.6)
+      line(.0122, 'rgba(26,24,14,.6)', 2.2)
+      line(.021, 'rgba(26,24,14,.34)', 6)
+      line(.02, 'rgba(30,26,16,.55)', 1.8)
+      // The mitres have opened.
+      c.strokeStyle = 'rgba(24,20,12,.7)'; c.lineWidth = .9
+      for (const [x, sx] of [[HINGE, 1], [LOCK, -1]]) for (const [y, sy] of [[y0, 1], [y1, -1]]) {
+        c.beginPath(); c.moveTo(px(x), py(y)); c.lineTo(px(x + sx * .02), py(y + sy * .02)); c.stroke()
+      }
+      // Grey dust lies on the lower moulding, the only one that faces up.
+      c.fillStyle = 'rgba(158,146,116,.42)'; c.fillRect(px(HINGE + .012), py(y0 + .017), (LOCK - HINGE - .024) * S, .011 * S)
+    }
     // Hairline joints where each rail is tenoned into the stiles, cracked through the paint and lit on one lip.
     for (const [y0, y1] of [[FOOT, BOTTOM], RAIL, [HEAD, TOP]]) for (const x of [HINGE, LOCK]) {
       c.fillStyle = 'rgba(28,24,16,.45)'; c.fillRect(px(x) - .5, py(y1), 1, (y1 - y0) * S)
@@ -127,6 +146,7 @@ function leafPaint(base: string, seed: number) {
       c.fillStyle = g; c.fillRect(x, top, 1 + q() * 3, long)
     }
     for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(28,24,14,' + q() * .4 + ')'; c.fillRect(q() * W, q() * H, 1.4, 1.4) }
+    for (let i = 0; i < 5200; i++) { c.fillStyle = i % 3 ? 'rgba(28,24,14,.26)' : 'rgba(220,222,200,.2)'; c.fillRect(q() * W, q() * H, .6, .5 + q() * 1.6) }
   })
 }
 
@@ -231,13 +251,15 @@ function block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: n
   return new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
 }
 
-// A mitred moulding sloping from the face of the framing down to the panel.
-function moulding(x0: number, x1: number, y0: number, y1: number, wide: number, back: number, front: number) {
+// A mitred moulding: it stands a little proud of the framing, rounds over, drops into a quirk and runs down to
+// the panel. `face` is the face of the framing.
+function moulding(x0: number, x1: number, y0: number, y1: number, wide: number, back: number, face: number) {
   const ring = (d: number, z: number) => [[x0 + d, y0 + d, z], [x1 - d, y0 + d, z], [x1 - d, y1 - d, z], [x0 + d, y1 - d, z]]
-  // A quirk and a rounded shoulder, so the edge catches a line of light.
-  const steps = [ring(0, front), ring(wide * .35, front + .002), ring(wide, back)]
+  // Its outer side closes down on the framing, so no gap opens under it from the side.
+  const steps = [ring(0, face), ring(wide * .06, face + .0032), ring(wide * .2, face + .0054), ring(wide * .42, face + .0052),
+    ring(wide * .56, face + .0022), ring(wide * .64, face - .0032), ring(wide * .8, face - .0042), ring(wide, back)]
   const at: number[] = [], index: number[] = []
-  for (let s = 0; s < 2; s++) for (let i = 0; i < 4; i++) {
+  for (let s = 0; s < steps.length - 1; s++) for (let i = 0; i < 4; i++) {
     const n = at.length / 3, j = (i + 1) % 4
     at.push(...steps[s][i], ...steps[s][j], ...steps[s + 1][j], ...steps[s + 1][i])
     index.push(n, n + 1, n + 2, n, n + 2, n + 3)
@@ -330,7 +352,7 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
     block(-LEAF / 2, HINGE, FOOT, TOP, .002, .012),
     block(LOCK, LEAF / 2, FOOT, TOP, .002, .012),
     ...[[FOOT, BOTTOM], RAIL, [HEAD, TOP]].map(([y0, y1]) => block(HINGE, LOCK, y0, y1, .002, .012)),
-    ...PANELS.map(([y0, y1]) => moulding(HINGE, LOCK, y0, y1, .02, .0025, .0155)),
+    ...PANELS.map(([y0, y1]) => moulding(HINGE, LOCK, y0, y1, .02, .0025, .012)),
     ...PANELS.map(([y0, y1]) => field(HINGE + .024, LOCK - .024, y0 + .024, y1 - .024)),
   ]
   // One projection over the whole leaf.
@@ -422,27 +444,54 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
     .translate(u + (dent() - .5) * .003, v + (dent() - .5) * .003, .0146)),
     new T.MeshStandardMaterial({ map: hingePaint('#4a3526', seed + 18), metalness: .35, roughness: .7 }))
 
-  // A hasp bent over the joint onto the jamb. The staple comes out through its end, and a brass padlock hangs by
-  // its shackle in the staple's eye, open-faced to the lane.
-  const at = .94, lockX = .165
-  // The staple's eye: its radius, its wire, and how far it stands out. The shackle's radius and wire.
-  const EYE = .0085, WIRE = .0022, OUT = .044, BOW = .011, ROD = .003
+  // The room is open, as the welcome says: the hasp is swung back on the door and its padlock hangs unlocked from
+  // the staple on the jamb.
+  const at = .94
+  // The staple's place, its eye's radius and wire, and how far the eye stands out. The shackle's radius and wire.
+  const lockX = .167, EYE = .0085, WIRE = .0022, OUT = .047, BOW = .011, ROD = .003
   join([
-    block(.108, .15, at - .014, at + .014, .0124, .0146),
-    block(.1497, .153, at - .012, at + .012, .0127, .033),
-    block(.1527, .174, at - .012, at + .012, .0308, .0334),
-    ...[.117, .137].map(u => new T.SphereGeometry(.0035, 8, 6).translate(u, at, .0148)),
+    // The fixed leaf on the stile, the knuckle it turns on and the strap folded back from it.
+    block(.1345, .15, at - .016, at + .016, .0123, .0143),
+    new T.CylinderGeometry(.0024, .0024, .032, 10).translate(.132, at, .0149),
+    block(.101, .1296, at - .012, at + .012, .0125, .0145),
+    ...[-.009, .009].map(v => new T.SphereGeometry(.0032, 8, 6).scale(1, 1, .6).translate(.1425, at + v, .0145)),
+    // The staple's plate on the jamb.
+    block(lockX - .005, lockX + .0055, at - .019, at + .019, .0304, .0322),
   ], iron)
+  // The slot in the strap that drops over the staple.
+  add(block(.106, .119, at - .0035, at + .0035, .0149, .0152), dark(seed + 19))
   // The staple stands edge on, so the shackle can pass through it from side to side.
   add(new T.TorusGeometry(EYE, WIRE, 8, 16, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), iron).position.set(x + lockX, at, OUT)
-  for (const s of [-1, 1]) bar([lockX, at + s * EYE, .033], [lockX, at + s * EYE, OUT], WIRE, iron, 8)
+  for (const s of [-1, 1]) bar([lockX, at + s * EYE, .032], [lockX, at + s * EYE, OUT], WIRE, iron, 8)
   const steel = new T.MeshStandardMaterial({ map: tin(seed + 13), metalness: .75, roughness: .35 })
-  // Its weight rests the shackle on the lower wire of the eye.
-  const bow = at - EYE + WIRE + ROD + .0001 - BOW, top = bow - .011
-  add(new T.TorusGeometry(BOW, ROD, 8, 20, Math.PI), steel).position.set(x + lockX, bow, OUT)
-  for (const u of [-BOW, BOW]) bar([lockX + u, top - .002, OUT], [lockX + u, bow, OUT], ROD, steel, 8)
-  add(new RoundedBoxGeometry(.034, .034, .01, 2, .003).translate(lockX, top - .017, OUT), brass)
+  // Its weight rests the shackle on the lower wire of the eye. Unlocked, one leg is drawn out of the body, which
+  // then hangs from the other and so tips until it is under the eye.
+  const rest = at - EYE + WIRE + ROD + .0001, bow = -BOW, top = bow - .011, drop = .011
+  const hung = (g: T.BufferGeometry) => g.rotateZ(-.23).translate(lockX, rest, OUT)
+  const leg = (u: number, from: number) => new T.CylinderGeometry(ROD, ROD, bow - from, 8).translate(u, (from + bow) / 2, 0)
+  join([
+    new T.TorusGeometry(BOW, ROD, 8, 20, Math.PI).translate(0, bow, 0),
+    leg(-BOW, top - .002), leg(BOW, top - drop - .002),
+  ].map(hung), steel)
+  const body = BOW - .0015, under = top - drop
+  add(hung(new RoundedBoxGeometry(.034, .034, .01, 2, .003).translate(body, under - .017, 0)), brass)
   // The keyway and the two rivets that close the body.
-  add(new T.CircleGeometry(.003, 8).translate(lockX, top - .023, OUT + .0053), dark(seed + 14))
-  join([-.01, .01].map(u => new T.SphereGeometry(.0022, 8, 6).scale(1, 1, .5).translate(lockX + u, top - .008, OUT + .005)), steel)
+  add(hung(new T.CircleGeometry(.003, 8).translate(body, under - .023, .0053)), dark(seed + 14))
+  join([-.01, .01].map(u => hung(new T.SphereGeometry(.0022, 8, 6).scale(1, 1, .5).translate(body + u, under - .008, .005))), steel)
+
+  // Grit and black damp gather on the paving before the sill, thickest in the corners by the jambs.
+  const grit = canvasMap(256, 64, c => {
+    const q = random(seed + 20)
+    // Ragged patches and loose grit, with no edge of their own, so it never reads as a strip laid down.
+    for (let i = 0; i < 46; i++) blot(c, 30 + q() * 196, q() * 10, 8 + q() * 20, 6 + q() * q() * 30, '18,14,9', .3 + q() * .3)
+    for (const at of [30, 226]) blot(c, at, 4, 28, 40, '14,10,6', .75)
+    for (let i = 0; i < 420; i++) {
+      const x = 6 + q() * 244, far = q() * q() * (x > 30 && x < 226 ? 54 : 30)
+      c.fillStyle = i % 4 ? `rgba(30,23,14,${.4 + q() * .5})` : `rgba(150,138,112,${.25 + q() * .35})`
+      c.beginPath(); c.ellipse(x, 2 + far, .5 + q() * q() * 2.6, .5 + q() * q() * 2, q() * 3, 0, 7); c.fill()
+    }
+  })
+  // It starts just in front of the sill's nosing and lies just clear of the paving.
+  add(new T.PlaneGeometry(.42, .036).rotateX(-Math.PI / 2).translate(0, .005, .061),
+    new T.MeshStandardMaterial({ map: grit, transparent: true, depthWrite: false, roughness: .9 }))
 }

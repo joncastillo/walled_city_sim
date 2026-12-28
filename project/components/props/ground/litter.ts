@@ -4,6 +4,7 @@ import { random, rod } from '../../../../engine/objects'
 import { lightGraphics } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { noise, stone } from '.'
+import { crushedPacket, foldOver } from './folds'
 import { soddenSheet } from './sodden'
 
 // Litter: folded paper, crimped wrappers, film, torn card, dented tins, bottles and grit, and the drifts they
@@ -232,7 +233,7 @@ function makeSkins() {
   return {
     paper: [['#a39a82', .66], ['#86734f', .7], ['#aba799', .58], ['#645539', .72]].map(([base, rough], i) => lit({ map: newsSkin(base as string, 40 + i), roughness: rough as number })),
     wrapper: printed.map(map => lit({ map, roughness: .34, metalness: .12, bumpMap: bump, bumpScale: .8 })),
-    film: [film('#b9bdbd', .12, .55), film('#a88f90', .16, .72), film('#aaa697', .34, 1)],
+    film: [film('#b9bdbd', .12, .55), film('#998d88', .16, .6), film('#aaa697', .34, 1)],
     card: [lit({ map: kraft('#705537', 71), roughness: .86 }), lit({ map: kraft('#8a6e4a', 72), roughness: .8 })],
     cardEdge: lit({ roughness: .9, map: canvasMap(64, 16, c => {
       c.fillStyle = '#4a3720'; c.fillRect(0, 0, 64, 16)
@@ -241,6 +242,10 @@ function makeSkins() {
       c.stroke(); c.fillStyle = '#8f744e'; c.fillRect(0, 0, 64, 3); c.fillRect(0, 13, 64, 3)
     }) }),
     tin: printed.map(map => new T.MeshStandardMaterial({ map, roughness: .42, metalness: .35 })),
+    // Dropped bags: the same prints faded and browned, and two plain ones, foil inside out and brown paper film.
+    packet: [...printed.map((map, i) => lit({ map, color: ['#a9a08c', '#b4ae9e', '#948a76', '#a39b90'][i], roughness: .38, metalness: .12, bumpMap: bump, bumpScale: 1.6 })),
+      lit({ color: '#8d8c84', roughness: .3, metalness: .7, bumpMap: bump, bumpScale: 2 }),
+      lit({ color: '#77654a', roughness: .46, bumpMap: bump, bumpScale: 2 })],
     steel: new T.MeshStandardMaterial({ color: '#85857c', roughness: .36, metalness: .75, map: canvasMap(128, 128, c => {
       const r = random(83)
       c.fillStyle = '#d8d8d2'; c.fillRect(0, 0, 128, 128)
@@ -339,9 +344,9 @@ export function scrap(kind: Scrap, seed: number) {
   const add = (geo: T.BufferGeometry, material: T.Material) => g.add(new T.Mesh(geo, material))
   // Grit has no `lie`: it stays on the floor, under whatever falls on it.
   if (kind !== 'crumbs') g.userData.lie = (kind === 'can' || kind === 'bottle' ? 'hard' : kind === 'stick' ? 'loose' : 'soft') satisfies Lie
-  if (kind === 'paper') add(crumpledSheet(.11 + r() * .16, .09 + r() * .13, r, { cuts: 14, crumple: .008 + r() * .012, folds: 1 + Math.floor(r() * 3), lift: .012 + r() * r() * .045, creases: 4 + Math.floor(r() * 5), relief: .012 + r() * r() * .05 }), one(s.paper))
-  else if (kind === 'wrapper') add(crumpledSheet(.11 + r() * .07, .065 + r() * .035, r, { crumple: .006 + r() * .009, folds: 1 + Math.floor(r() * 2), lift: .008 + r() * .022, torn: .05, crimp: true, creases: 2 + Math.floor(r() * 3), relief: .01 + r() * .018 }), one(s.wrapper))
-  else if (kind === 'film') add(crumpledSheet(.14 + r() * .14, .11 + r() * .1, r, { crumple: .014 + r() * .016, folds: 3, lift: .012 + r() * .018, torn: .14, creases: 6, relief: .014 + r() * .022 }), one(s.film))
+  if (kind === 'paper') add(foldOver(crumpledSheet(.11 + r() * .14, .09 + r() * .11, r, { cuts: 16, crumple: .008 + r() * .012, folds: 1, lift: .012 + r() * r() * .03, creases: 4 + Math.floor(r() * 5), relief: .014 + r() * r() * .04 }), r, 1 + Math.floor(r() * 2)), one(s.paper))
+  else if (kind === 'wrapper') add(crushedPacket(.1 + r() * .06, .055 + r() * .035, r), one(s.packet))
+  else if (kind === 'film') add(crumpledSheet(.1 + r() * .11, .08 + r() * .07, r, { cuts: 14, crumple: .016 + r() * .016, folds: 3, lift: .008 + r() * .014, torn: .14, creases: 9, relief: .012 + r() * .018 }), one(s.film))
   else if (kind === 'card') {
     const { face, edge } = slabOf(crumpledSheet(.15 + r() * .18, .11 + r() * .12, r, { cuts: 7, crumple: .003, folds: 1, lift: .006 + r() * .016, torn: .16, creases: 2, relief: .006 + r() * .012 }), .0042)
     add(face, one(s.card))

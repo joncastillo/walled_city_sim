@@ -7,7 +7,8 @@ import { scrap } from '../ground'
 import { contact } from './contact'
 import { fbm, noise } from './noise'
 
-// A roof water tank: hand-laid cement render with damp runs under a cast cap, a rusty bolted lid on its curb,
+// A roof water tank: hand-laid cement render with damp runs under a cast cap, fallen away in one place to show
+// the brickwork, a rusty bolted lid on its curb,
 // beans drying on sacking, litter, a coil of blue cord, and galvanised pipes with a valve and an overflow. Metres,
 // origin on the deck under the middle, front toward +Z. No pipe, cord or line passes through another part.
 
@@ -26,6 +27,11 @@ const RUST_FEET = [
   [-.93, .2, .05], [.93, .3, .05], [.02, .4, .075], [.3, .4, .05], [-.25, -.14, .05], [.14, -.38, .055],
   [-.45, -.11, .045], [.72, -.06, .06], [.25, -.06, .05], [.71, -.4, .04],
 ]
+
+// Where the render has fallen from the front wall, in the tank's metres. Under 1 is inside its ragged edge.
+const SPALL = { x: -.22, y: .2, wide: .17, high: .095, deep: .034 }
+const spalled = (x: number, y: number) => Math.hypot((x - SPALL.x) / SPALL.wide, (y - SPALL.y) / SPALL.high)
+  + (noise(x * 14 + 2, y * 14) - .5) * .55 + (noise(x * 37, y * 37 + 5) - .5) * .22
 
 type Press = (draw: (height: CanvasRenderingContext2D) => void) => void
 
@@ -73,14 +79,16 @@ function walls(seed: number) {
     const top = smooth(y + (fbm(x * 9, y * 4) - .5) * .28, HIGH - .2, HIGH)
     const foot = 1 - smooth(y - (fbm(x * 6 + 5, y * 6) - .5) * .22, .02, .15)
     const patch = smooth(fbm(x * 2.6 + 11, y * 4.2 + 2), .58, .72)
-    const moss = foot * smooth(noise(x * 38, y * 38), .45, .75)
+    const moss = foot * smooth(noise(x * 38, y * 38), .45, .75) * smooth(noise(x * 2.7 + 3, 7), .3, .7)
+    // Arcs left by the float, which a low sun picks out.
+    const sweep = noise(x * 9 + y * 15, y * 34 - x * 12) - .5
     const c = [164, 156, 138].map((v, n) => {
       let t = v + ([180, 174, 160][n] - v) * coat
       t += ([98, 92, 76][n] - t) * Math.min(1, top * .75 + patch * .55 + foot * .8)
       t += ([64, 76, 40][n] - t) * moss * .7
-      return t * k
+      return t * (k + sweep * .05)
     })
-    return [c, 128 + speck * 50 + sand * 60 + coat * 14 + (fbm(x * 14, y * 14) - .5) * 40]
+    return [c, 128 + speck * 50 + sand * 60 + coat * 14 + (fbm(x * 14, y * 14) - .5) * 40 + sweep * 34]
   }, (c, press) => {
     // Runs cluster under a few leaking spots on the rim; each is soft edged and fades downward.
     const run = (x: number, wide: number, long: number, dark: number, tone = '46,42,28') => {
@@ -105,9 +113,11 @@ function walls(seed: number) {
     run(spout, 24, h - below, .9, '52,56,24'); run(spout - 2, 10, h - below, .9, '112,62,26')
     c.restore()
     for (let i = 0; i < 7; i++) crack(c, press, r, r() * w, r() < .6 ? 0 : h, r() < .5 ? 1.3 : 1.8, 8 + Math.floor(r() * 18))
+    for (const [dx, dy, way, steps] of [[-.8, .5, -2.6, 9], [.9, .3, -.5, 12], [.3, -.8, 1.4, 7]])
+      crack(c, press, r, (SPALL.x + dx * SPALL.wide + WIDE / 2) * per, h * (1 - (SPALL.y + dy * SPALL.high) / HIGH), way, steps)
     // Pits where the sand coat has dropped out: small ragged holes, each lit along its lower lip.
-    for (let i = 0; i < 420; i++) {
-      const x = r() * w, y = r() * h, size = .7 + r() ** 5 * 7
+    for (let i = 0; i < 240; i++) {
+      const x = r() * w, y = r() * h, size = .6 + r() ** 5 * 5.5
       const corners = Array.from({ length: 7 }, (_, k) => {
         const a = k / 7 * 6.3, far = size * (.35 + r())
         return [x + Math.cos(a) * far, y + Math.sin(a) * far * .7]
@@ -175,19 +185,32 @@ function capTop(seed: number) {
 
 // The raw inside of the cast, dulled by weather: grey paste with its stones.
 function brokenCement() {
-  const skin = skinMaps(64, 64, (i, j) => {
-    const stone = smooth(noise(i * .22, j * .22), .58, .66), grit = noise(i * .8 + 3, j * .8) - .5
-    return [[118, 110, 94].map((v, n) => (v + ([150, 140, 122][n] - v) * stone) * (1 + grit * .4)), 100 + stone * 100 + grit * 80]
+  const skin = skinMaps(256, 256, (i, j) => {
+    const stone = smooth(noise(i * .06, j * .06), .58, .66), grit = noise(i * .45 + 3, j * .45) - .5
+    return [[118, 110, 94].map((v, n) => (v + ([150, 140, 122][n] - v) * stone) * (1 + grit * .4)), 100 + stone * 80 + grit * 60]
   }, () => {})
-  for (const map of [skin.map!, skin.bumpMap!]) map.repeat.set(30, 3)
   return skin
+}
+
+// A broken face takes its picture at true size, laid from whichever side each triangle faces most, not stretched
+// from the face it was cut out of.
+function trueSize(cut: T.BufferGeometry) {
+  const geo = cut.toNonIndexed(), at = geo.attributes.position, uv = geo.attributes.uv
+  const corner = [new T.Vector3(), new T.Vector3(), new T.Vector3()], flat = new T.Triangle(), n = new T.Vector3()
+  for (let i = 0; i < at.count; i += 3) {
+    corner.forEach((v, k) => v.fromBufferAttribute(at, i + k))
+    flat.set(corner[0], corner[1], corner[2]).getNormal(n)
+    const x = Math.abs(n.x), y = Math.abs(n.y), z = Math.abs(n.z)
+    corner.forEach((v, k) => uv.setXY(i + k, (x > y && x > z ? v.z : v.x) / .16, (y >= x && y > z ? v.z : v.y) / .16))
+  }
+  return geo
 }
 
 // A block with rounded, chipped and slightly crooked sides, its foot flared into a mortar fillet if asked.
 // The walls share one picture and the top has its own. 'band' is the slice of the wall picture the sides use.
 function cast(wide: number, high: number, deep: number, round: number, lumpy: number, wall: T.Material, top: T.Material,
-  { fillet = 0, band = [0, 1], underside = true, broken = undefined as T.Vector3 | undefined, raw = top } = {}) {
-  const geo = new T.BoxGeometry(wide, high, deep, 72, Math.max(4, Math.round(high * 36)), 40)
+  { fillet = 0, band = [0, 1], underside = true, broken = undefined as T.Vector3 | undefined, raw = top, spall = false } = {}) {
+  const geo = new T.BoxGeometry(wide, high, deep, spall ? 112 : 72, Math.max(4, Math.round(high * (spall ? 72 : 36))), 40)
   const at = geo.attributes.position, uv = geo.attributes.uv, way = geo.attributes.normal, index = geo.index!
   const p = new T.Vector3(), core = new T.Vector3(), out = new T.Vector3()
   const fresh = new Set<number>()
@@ -211,12 +234,20 @@ function cast(wide: number, high: number, deep: number, round: number, lumpy: nu
     // A corner knocked off long ago: what stood past a slanting face is gone, and the face left is rough.
     if (broken) {
       const inward = broken.clone().setY(0).normalize().negate()
-      const past = .15 + (noise(p.y * 70 + p.x * 34, p.z * 34) - .5) * .06 - p.clone().sub(broken).setY(0).dot(inward)
+      const past = .15 + (noise(p.y * 26 + p.x * 17, p.z * 17) - .5) * .045 - p.clone().sub(broken).setY(0).dot(inward)
       if (past > 0 && p.distanceTo(broken) < .3) { p.addScaledVector(inward, past); fresh.add(i) }
     }
     if (fillet) {
       const flare = Math.max(0, 1 - (p.y + high / 2) / fillet) ** 2 * fillet * .4
       p.x += out.x * flare; p.z += out.z * flare
+    }
+    // The front face only; this block's middle stands half its height above the deck.
+    if (spall && nz > .5 && !arris) {
+      // Points near the ragged edge are drawn onto it, so the edge runs clean and not in steps of the mesh.
+      const up = p.y + high / 2, d = spalled(p.x, up), e = .002
+      const gx = (spalled(p.x + e, up) - d) / e, gy = (spalled(p.x, up + e) - d) / e, off = (d - 1) / (gx * gx + gy * gy || 1)
+      if (Math.hypot(off * gx, off * gy) < .0065) { p.x -= off * gx; p.y -= off * gy }
+      else if (d < 1) { p.z -= SPALL.deep * (.85 + noise(p.x * 45, up * 45) * .3); fresh.add(i) }
     }
     at.setXYZ(i, p.x, p.y, p.z)
   }
@@ -238,13 +269,14 @@ function cast(wide: number, high: number, deep: number, round: number, lumpy: nu
     const whole: number[] = [], cut: number[] = []
     for (const f of faces) for (let i = geo.groups[f].start; i < geo.groups[f].start + geo.groups[f].count; i += 3) {
       const corners = [0, 1, 2].map(k => index.getX(i + k))
-      ;(corners.filter(c => fresh.has(c)).length > 1 ? cut : whole).push(...corners)
+      // The sloped rim of the fallen patch is all broken face, so its edge follows one line.
+      ;(corners.filter(c => fresh.has(c)).length > (spall ? 0 : 1) ? cut : whole).push(...corners)
     }
     for (const [list, finish] of [[whole, material], [cut, raw]] as const) {
       if (!list.length) continue
       const piece = part.clone()
       piece.setIndex(list)
-      const m = new T.Mesh(piece, finish)
+      const m = new T.Mesh(list === cut ? trueSize(piece) : piece, finish)
       m.castShadow = m.receiveShadow = true
       all.add(m)
     }
@@ -254,7 +286,7 @@ function cast(wide: number, high: number, deep: number, round: number, lumpy: nu
 
 // Iron and zinc that have stood in the weather: rust creeps over the old coat in ragged fields, flaked and pitted.
 // The picture repeats without a join, so the noise is read round two circles.
-function metalSkin(seed: number, coat: number[], rust: number[], cover: number, roughness: number, metalness: number) {
+function metalSkin(seed: number, coat: number[], rust: number[], cover: number, roughness: number, metalness: number, soft = 0) {
   const size = 256
   // Noise that comes round again after one picture: the lattice wraps at the number of cells.
   const cells = (u: number, v: number, f: number, key: number) => {
@@ -269,7 +301,7 @@ function metalSkin(seed: number, coat: number[], rust: number[], cover: number, 
   const skin = skinMaps(size, size, (i, j) => {
     const u = i / size, v = j / size, speck = noise(i * .9 + seed, j * .9) - .5
     const field = loop(u, v, 5) + (loop(u, v, 23, 3) - .5) * .6
-    const bare = smooth(field, .5 - cover * .12 - .06, .5 - cover * .12 + .05)
+    const bare = smooth(field, .5 - cover * .12 - .06 - soft, .5 - cover * .12 + .05 + soft)
     const old = smooth(loop(u, v, 9, 6), .5, .66), pale = smooth(loop(u, v, 13, 9), .55, .67)
     const c = coat.map((t, n) => {
       // A thin brown bloom spreads ahead of the rust itself.
@@ -284,6 +316,40 @@ function metalSkin(seed: number, coat: number[], rust: number[], cover: number, 
   skin.metalness = metalness
   skin.bumpScale = 1.2
   return skin
+}
+
+// The wall's old bricks where the render has gone: three or four broken courses, each brick proud of the mortar
+// bed and still behind the face of the render.
+function brickwork(r: () => number) {
+  const all = new T.Group()
+  const clay = [[126, 84, 63], [102, 74, 60], [134, 100, 76]].map((tone, n) => {
+    const skin = skinMaps(192, 64, (i, j) => {
+      const grit = noise(i * .42 + n * 9, j * .42) - .5, dust = smooth(fbm(i * .025 + n * 5, j * .045), .42, .72)
+      return [tone.map((v, k) => (v + ([140, 130, 110][k] - v) * dust * .75) * (1 + grit * .32)), 128 + grit * 130]
+    }, () => {})
+    skin.roughness = .96
+    return skin
+  })
+  const tall = .034, joint = .009, long = .105, within = (x: number, y: number) => spalled(x, y) < .86
+  for (let course = 0, y = SPALL.y - SPALL.high * 1.3; y < SPALL.y + SPALL.high * 1.3; course++, y += tall + joint) {
+    for (let x = SPALL.x - SPALL.wide * 1.6 - (course % 2) * long / 2; x < SPALL.x + SPALL.wide * 1.6; x += long + joint) {
+      // The longest stretch of this brick that lies wholly inside the hole.
+      let best = [0, 0], from = x
+      for (let k = 0; k <= 20; k++) {
+        const at = x + long * k / 20
+        if (![0, .5, 1].every(h => within(at, y + tall * (h - .5)))) from = x + long * (k + 1) / 20
+        else if (at - from > best[1] - best[0]) best = [from, at]
+      }
+      const wide = best[1] - best[0]
+      if (wide < .022) continue
+      const brick = new T.Mesh(new RoundedBoxGeometry(wide, tall, .022, 2, .004), clay[Math.floor(r() * 3)])
+      brick.position.set((best[0] + best[1]) / 2, y + (r() - .5) * .003, DEEP / 2 - .03 + r() * .007)
+      brick.rotation.set((r() - .5) * .12, (r() - .5) * .08, (r() - .5) * .035)
+      brick.castShadow = brick.receiveShadow = true
+      all.add(brick)
+    }
+  }
+  return all
 }
 
 // A screwed socket: a thick sleeve with a bead at each mouth, turned on the Y axis, its picture kept to size.
@@ -320,15 +386,21 @@ export function tankTop(seed = 515) {
     return m
   }
   const wall = walls(seed), top = capTop(seed + 2)
-  const block = cast(WIDE, HIGH, DEEP, .022, .012, wall, top, { fillet: .07, underside: false })
+  const raw = brokenCement()
+  const block = cast(WIDE, HIGH, DEEP, .022, .012, wall, top, { fillet: .07, underside: false, spall: true, raw })
   block.position.y = HIGH / 2
-  const cap = cast(WIDE + LIP, .062, DEEP + LIP, .016, .006, wall, top, { band: [.62, .74], broken: new T.Vector3(-(WIDE + LIP) / 2, .031, (DEEP + LIP) / 2), raw: brokenCement() })
+  all.add(...brickwork(random(seed + 9)).children)
+  // Lumps of the fallen coat still lie at the foot of the wall.
+  const fallen = new T.DodecahedronGeometry(1, 0)
+  for (const [x, z, size, turn] of [[-.29, .63, .034, .4], [-.19, .66, .022, 2.1], [-.13, .6, .014, 4], [-.24, .7, .011, 1]])
+    solid(fallen.clone().scale(size, size * .34, size * .75).rotateY(turn), raw, x, size * .34 + .002, z)
+  const cap = cast(WIDE + LIP, .062, DEEP + LIP, .016, .006, wall, top, { band: [.62, .74], broken: new T.Vector3(-(WIDE + LIP) / 2, .031, (DEEP + LIP) / 2), raw })
   cap.position.y = HIGH + .02
   all.add(block, cap)
   const y = HIGH + .053
 
   // The hatch: a low cement curb with the iron plate bolted on it.
-  const iron = metalSkin(44, [86, 84, 74], [106, 62, 34], .65, .72, .25)
+  const iron = metalSkin(44, [86, 80, 68], [98, 60, 36], .65, .72, .25, .1)
   const lid = new T.Group()
   const curb = new T.Mesh(new RoundedBoxGeometry(.58, .03, .46, 2, .008), top)
   curb.position.y = -.002
@@ -448,8 +520,9 @@ export function tankTop(seed = 515) {
   }
 
   // Galvanised pipes with rounded bends, sockets and clips, rust at every joint. Both ends run down to the deck.
-  const zinc = metalSkin(61, [126, 130, 126], [112, 70, 42], -.75, .6, .45)
-  const brown = metalSkin(62, [100, 94, 82], [102, 62, 36], .95, .8, .2)
+  // Old zinc gone dull, with rust coming through in soft stains rather than hard spots.
+  const zinc = metalSkin(61, [122, 120, 111], [106, 74, 50], -1.1, .62, .4, .11)
+  const brown = metalSkin(62, [101, 90, 74], [96, 62, 40], .95, .8, .2, .1)
   const fitting = (from: T.Vector3, to: T.Vector3, radius: number) => {
     const way = to.clone().sub(from)
     const m = solid(socket(radius, way.length()), brown, 0, 0, 0)
@@ -473,8 +546,8 @@ export function tankTop(seed = 515) {
       }
     }
     const tube = new T.TubeGeometry(path, 200, radius, 18), uv = tube.attributes.uv, long = path.getLength()
-    // The skin keeps its true size along the run.
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * long / .2, uv.getY(i) * Math.PI * 2 * radius / .2)
+    // Weather draws the stains out along the run.
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * long / .5, uv.getY(i) * Math.PI * 2 * radius / .2)
     solid(tube, material, 0, 0, 0)
   }
   const front = DEEP / 2 + .07, side = WIDE / 2 + .08, over = y + .022, small = y + .013

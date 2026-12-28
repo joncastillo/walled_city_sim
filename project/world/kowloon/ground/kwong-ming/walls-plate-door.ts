@@ -32,19 +32,30 @@ function onPlate(x: number, y: number, w: number, h: number, lift: number, mater
   return m
 }
 
-function decal(o: T.Object3D, x: number, y: number, w: number, h: number, px: number, py: number, lift: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const material = new T.MeshStandardMaterial({ map: canvasMap(px, py, draw), transparent: true, alphaTest: .04, depthWrite: false, roughness: .95 })
+// These sheets are transparent, which a shade lift passes by, so they take the same lift here as the plate under them.
+function decal(o: T.Object3D, x: number, y: number, w: number, h: number, px: number, py: number, lift: number, shade: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const map = canvasMap(px, py, draw)
+  const material = new T.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: shade, transparent: true, alphaTest: .04, depthWrite: false, roughness: .95 })
   o.add(onPlate(x, y, w, h, lift, material))
 }
 
-// A chalk line through [x, y, ...]: grains scattered across its width, heavier at the sides, skipping on rust.
+// A chalk line through [x, y, ...]. Each stroke bows a little, lands hard and trails off; the grain is heavier at
+// the sides, skips where the paint is rough and drops a little dust below.
 function chalk(c: CanvasRenderingContext2D, r: () => number, p: number[], wide: number) {
   for (let i = 0; i + 3 < p.length; i += 2) {
     const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], len = Math.hypot(dx, dy) || 1
-    for (let n = 0; n < wide * len * .5; n++) {
-      const t = r(), side = r() < .6 ? (r() < .5 ? -1 : 1) * (.2 + r() * .3) : (r() - .5) * .7
-      c.fillStyle = 'rgba(218,218,206,' + (.25 + r() * .65) + ')'
-      c.fillRect(p[i] + dx * t - dy / len * side * wide, p[i + 1] + dy * t + dx / len * side * wide, 1 + r() * 2, 1 + r() * 2)
+    const bow = (r() - .5) * Math.min(12, len * .09), phase = r() * 6.3
+    for (let n = 0; n < wide * len * .62; n++) {
+      const t = r(), side = r() < .55 ? (r() < .5 ? -1 : 1) * (.2 + r() * .3) : (r() - .5) * .8
+      const press = 1 - .45 * t * t, skip = Math.max(0, Math.sin(t * len / 11 + phase)) * .22
+      const across = side * wide * (.55 + .45 * press) + bow * 4 * t * (1 - t)
+      c.fillStyle = 'rgba(226,225,214,' + (.3 + r() * .65) * press * (1 - skip) + ')'
+      c.fillRect(p[i] + dx * t - dy / len * across, p[i + 1] + dy * t + dx / len * across, 1 + r() * 2.2, 1 + r() * 2.2)
+    }
+    for (let n = 0; n < len * .18; n++) {
+      const t = r()
+      c.fillStyle = 'rgba(214,212,200,' + r() * .22 + ')'
+      c.fillRect(p[i] + dx * t + (r() - .5) * wide, p[i + 1] + dy * t + r() * r() * wide * 3, 1 + r(), 1 + r())
     }
   }
 }
@@ -180,6 +191,22 @@ function plateFinish() {
       g.addColorStop(0, 'rgba(18,12,8,.6)'); g.addColorStop(1, 'rgba(18,12,8,0)')
       c.fillStyle = g; c.fillRect(0, Math.min(from, to), W, Math.abs(to - from))
     }
+    // The hard little shadow under each bar, where no light gets in.
+    for (const [, high] of PANELS) {
+      c.fillStyle = 'rgba(8,5,3,.55)'; c.fillRect(0, py(high), W, 4)
+    }
+    // The strap and padlock shade the plate below them.
+    c.save(); c.filter = 'blur(7px)'; c.fillStyle = 'rgba(8,5,3,.5)'
+    c.fillRect(px(.265), py(1.078), .15 * sx, .045 * sy)
+    c.beginPath(); c.ellipse(px(.34), py(.985), .033 * sx, .036 * sy, 0, 0, Math.PI * 2); c.fill()
+    c.restore()
+    // Water stands on the bottom weld: the paint has lifted there in a ragged band of scale.
+    for (let i = 0; i < 90; i++) {
+      const x = q() * W, y = H - q() * q() * q() * 46, R = 3 + q() * q() * 17
+      chip(c, sunk, q, x, y, R)
+      if (i % 3 === 0) freckle(c, q, x, y - R, R)
+      rough.push([x, y, R, 245])
+    }
     // Splash and silt off the lane, thickest at the foot with a tide line above it.
     for (let i = 0; i < 3200; i++) {
       const up = q() * q() * .38, size = .8 + q() * q() * 8 * (1 - up * 2)
@@ -195,7 +222,7 @@ function plateFinish() {
     const greasy = c.createRadialGradient(hx, hy, 12, hx, hy, 180)
     greasy.addColorStop(0, 'rgba(28,20,12,.66)'); greasy.addColorStop(1, 'rgba(28,20,12,0)')
     c.fillStyle = greasy; c.fillRect(hx - 180, hy - 180, 360, 360)
-    for (let i = 0; i < 260; i++) dot(c, hx - 30 + (q() - .5) * q() * 120, hy + 58 + (q() - .5) * q() * 120, 1 + q() * 5, .6 + q() * 2, 'rgba(150,143,128,' + (.08 + q() * .2) + ')', -.5 + q() * .4)
+    for (let i = 0; i < 260; i++) dot(c, hx - 30 + (q() - .5) * q() * 120, hy + 58 + (q() - .5) * q() * 120, 1 + q() * 5, .6 + q() * 2, 'rgba(150,143,128,' + (.05 + q() * .14) + ')', -.5 + q() * .4)
     rough.push([hx - 27, hy + 57, 52, 90])
     c.lineWidth = 1.1
     for (let i = 0; i < 56; i++) {
@@ -233,7 +260,11 @@ function barFinish() {
     const q = random(4113)
     c.fillStyle = '#665d50'; c.fillRect(0, 0, 1024, 64)
     for (let i = 0; i < 2600; i++) dot(c, q() * 1024, q() * 64, .6 + q() * 3, .5 + q() * 1.4, q() < .55 ? 'rgba(24,18,12,' + q() * .4 + ')' : 'rgba(158,142,120,' + q() * .24 + ')')
-    for (let i = 0; i < 34; i++) dot(c, q() * 1024, q() * q() * 16, 8 + q() * q() * 46, 1.5 + q() * 4, 'rgba(146,132,112,' + (.08 + q() * .16) + ')')
+    for (let i = 0; i < 34; i++) dot(c, q() * 1024, 14 + q() * 30, 8 + q() * q() * 46, 1.5 + q() * 4, 'rgba(146,132,112,' + (.08 + q() * .16) + ')')
+    // Dust lies along the top arris and feathers down the face.
+    const dust = c.createLinearGradient(0, 0, 0, 16)
+    dust.addColorStop(0, 'rgba(34,28,20,.8)'); dust.addColorStop(1, 'rgba(34,28,20,0)')
+    c.fillStyle = dust; c.fillRect(0, 0, 1024, 16)
     for (let i = 0; i < 46; i++) freckle(c, q, q() * 1024, i % 3 ? 52 + q() * 10 : 6 + q() * 52, 2 + q() * q() * 11)
     c.fillStyle = '#2c261f'; c.fillRect(0, 64, 1024, 32)
     for (let i = 0; i < 1400; i++) dot(c, q() * 1024, 66 + q() * 30, .6 + q() * 3, .6 + q() * 2, q() < .7 ? 'rgba(92,80,62,' + q() * .5 + ')' : 'rgba(10,8,6,.6)')
@@ -253,7 +284,8 @@ function strip(o: T.Object3D, at: XYZ, long: number, wide: number, deep: number,
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
     if (tile) uv.setXY(i, from + x / tile, (y + z) / tile)
-    else if (!upright && normal.getY(i) > .6) uv.setXY(i, from + x / .9, .04 + .24 * Math.min(1, Math.max(0, z / deep)))
+    // The top bevel of a bar is as dusty as its ledge: clean paint there catches the lamps as one hard bright line.
+    else if (!upright && normal.getY(i) > .25) uv.setXY(i, from + x / .9, .04 + .24 * Math.min(1, Math.max(0, z / deep)))
     // The other sides run through the depth of the picture, or one row of it would be drawn out into stripes.
     else if (Math.abs(normal.getY(i)) > .6) uv.setXY(i, from + x / .9, .4 + .5 * Math.min(1, Math.max(0, z / deep)))
     else uv.setXY(i, from + x / .9, .36 + .62 * Math.min(1, Math.max(0, y / wide + .5)))
@@ -271,6 +303,49 @@ function rivet(o: T.Object3D, x: number, y: number, z: number, material: T.Mater
   m.scale.y = .7
   m.position.set(x, y, z)
   o.add(m)
+}
+
+// Rust bleeds from under a rivet head: a broken bloom round it and a short weep below, each one different.
+function rustBlooms() {
+  return [0, 1, 2].map(k => new T.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, map: canvasMap(64, 96, c => {
+    const q = random(4170 + k)
+    freckle(c, q, 32, 34, 11, 90)
+    run(c, q, 30 + q() * 4, 40, 30 + q() * 24, 3 + q() * 3, .7)
+  }) }))
+}
+
+// The bloom lies flat on the bar, its heart under the head.
+function bloom(o: T.Object3D, x: number, y: number, z: number, material: T.Material) {
+  const m = new T.Mesh(new T.PlaneGeometry(.03, .032), material)   // stops at the bar's lower edge
+  m.position.set(x, y - .003, z)
+  o.add(m)
+}
+
+// A short hand-run weld: overlapping lumps of metal up a joint.
+function weld(o: T.Object3D, x: number, y: number, z: number, long: number, seed: number, material: T.Material) {
+  const q = random(seed), lump = new T.SphereGeometry(1, 8, 6), n = Math.round(long / .0036)
+  for (let i = 0; i <= n; i++) {
+    const m = new T.Mesh(lump, material), size = .0026 + q() * .0022
+    m.scale.set(size * (.8 + q() * .5), size * (1 + q() * .5), size * .4)
+    m.rotation.z = (q() - .5) * 1.6
+    m.position.set(x + (q() - .5) * .0026, y - long / 2 + long * i / n, z)
+    o.add(m)
+  }
+}
+
+// Old brass or steel: tarnish in blotches, dirt in the low places and a few bright scratches.
+function tarnish(base: string, stain: string, seed: number) {
+  return canvasMap(128, 128, c => {
+    const q = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 260; i++) dot(c, q() * 128, q() * 128, 1 + q() * q() * 16, 1 + q() * q() * 12, 'rgba(' + stain + ',' + (.08 + q() * .3) + ')')
+    c.lineWidth = .8
+    for (let i = 0; i < 40; i++) {
+      const x = q() * 128, y = q() * 128
+      c.strokeStyle = 'rgba(232,214,170,' + (.12 + q() * .3) + ')'
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (q() - .5) * 16, y + q() * 9); c.stroke()
+    }
+  })
 }
 
 // The poured step: its arrises worn round and knocked about, standing just in front of the frame.
@@ -294,7 +369,8 @@ function sill(o: T.Object3D, material: T.MeshStandardMaterial) {
   o.add(m)
 }
 
-export function plateDoor() {
+// `shade` is the lift its place gives it with shadeLift, for the sheets that call passes by.
+export function plateDoor(shade = 0) {
   const o = new T.Group()
   const plate = plateFinish(), bar = barFinish()
   const angle = new T.MeshStandardMaterial({ ...scan('rusty_metal_02'), color: '#6a5e54', roughness: 1, envMapIntensity: .35 })
@@ -307,9 +383,16 @@ export function plateDoor() {
     o.add(sheet)
   }
   for (const [i, x] of [-.45, .45].entries()) strip(o, [x, 1.16, .024], 2.28, .045, .021, true, 4120 + i, bar)
+  const blooms = rustBlooms()
+  const bead = new T.MeshStandardMaterial({ map: tarnish('#5c5043', '104,54,24', 4164), roughness: .7, metalness: .35, envMapIntensity: .35 })
   for (const [i, y] of BARS.entries()) {
     strip(o, [0, y, .024], CLEAR, BAR, .02, false, 4130 + i, bar)
-    for (const [k, x] of RIVETS.entries()) rivet(o, x + Math.sin(i * 7 + k * 3) * .004, y - .002 + Math.sin(i * 5 + k * 11) * .002, .044, angle)
+    for (const [k, x] of RIVETS.entries()) {
+      const at = x + Math.sin(i * 7 + k * 3) * .004, up = y - .002 + Math.sin(i * 5 + k * 11) * .002
+      rivet(o, at, up, .044, angle)
+      if (i) bloom(o, at, up, .0443, blooms[(i + k) % 3])   // the foot bar's rivets are behind the step
+    }
+    for (const side of [-1, 1]) weld(o, side * CLEAR / 2, y, .0442, BAR * .82, 4150 + i * 2 + side, bead)
   }
   // The frame: two posts and the head between them, none sharing a face.
   // Their arrises are rendered round and knocked out of true.
@@ -321,19 +404,25 @@ export function plateDoor() {
   for (const y of [.62, 1.21, 1.8]) box(o, [-.505, y, .0725], [.026, .012, .016], angle)
   for (const y of [.45, 1.35, 2.1]) box(o, [-.56, y, .09], [.075, .03, .062], angle)
   // Three butt hinges: a strap on the leaf and a knuckle in three turns.
+  // Their knuckles are greased and handled darker than the paint, with the pin's head showing on top.
+  const pin = new T.MeshStandardMaterial({ map: tarnish('#4b4239', '22,14,8', 4161), roughness: .5, metalness: .55, envMapIntensity: .35 })
   for (const y of [.35, 1.45, 2]) {
     box(o, [-.444, y, .0468], [.024, .11, .003], angle)
-    for (const k of [-1, 0, 1]) rod(o, [-.4645, y + k * .04 - .018, .0575], [-.4645, y + k * .04 + .018, .0575], .0115, angle, 12)
+    for (const k of [-1, 0, 1]) rod(o, [-.4645, y + k * .04 - .018, .0575], [-.4645, y + k * .04 + .018, .0575], .0115, pin, 12)
+    rod(o, [-.4645, y + .058, .0575], [-.4645, y + .065, .0575], .007, pin, 10)
   }
   // Latch and hasp on the side away from the hinges: a staple stands out of the strap, and the padlock's shackle
   // passes through it.
-  const steel = new T.MeshStandardMaterial({ color: '#777063', roughness: .55, metalness: .6 })
-  box(o, [.34, 1.08, .0348], [.15, .045, .011], angle)
+  const steel = new T.MeshStandardMaterial({ map: tarnish('#777063', '92,52,28', 4162), roughness: .55, metalness: .6 })
+  const strap = new T.MeshStandardMaterial({ map: tarnish('#655b4e', '80,42,20', 4165), roughness: .6, metalness: .45, envMapIntensity: .35 })
+  box(o, [.34, 1.08, .0348], [.15, .045, .011], strap)
   for (const x of [.285, .395]) rivet(o, x, 1.08, .0403, angle)
   const staple = new T.Mesh(new T.TorusGeometry(.0165, .0045, 8, 16, Math.PI), steel)
   staple.rotation.set(Math.PI / 2, 0, Math.PI / 2, 'ZYX')
   staple.position.set(.34, 1.08, .0404)
-  const brass = new T.MeshStandardMaterial({ color: '#8d7038', roughness: .48, metalness: .8 })
+  const brass = new T.MeshStandardMaterial({ map: tarnish('#826a3a', '52,40,20', 4163), roughness: .48, metalness: .75 })
+  // Extruded faces are mapped in metres: the lock is 6 cm across.
+  brass.map!.repeat.set(7, 7)
   const arch = Array.from({ length: 13 }, (_, i) => new T.Vector3(-Math.cos(i / 12 * Math.PI) * .018, Math.sin(i / 12 * Math.PI) * .018, 0))
   const shackle = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-.018, -.026, 0), ...arch, new T.Vector3(.018, -.026, 0)]), 40, .005, 10), steel)
   shackle.position.set(.34, 1.058, .0463)
@@ -361,7 +450,7 @@ export function plateDoor() {
   wish.position.set(-.02, 2.37, .066)
   o.add(wish)
   // The collector's chalk: a flat number over two more, then months counted off in five-stroke characters.
-  decal(o, -.27, 1.95, .26, .44, 520, 880, .0012, c => {
+  decal(o, -.27, 1.95, .26, .44, 520, 880, .0012, shade, c => {
     const r = random(4101)
     // An earlier figure wiped off with a sleeve.
     for (let i = 0; i < 90; i++) dot(c, 250 + (r() - .5) * 260 * r(), 720 + (r() - .5) * 110, 14 + r() * 46, 3 + r() * 9, 'rgba(204,202,188,' + (.015 + r() * .04) + ')', -.12)
@@ -371,23 +460,23 @@ export function plateDoor() {
     }
     const write = (text: string, x: number, y: number, k: number) => [...text].forEach((ch, i) => { for (const line of glyph[ch]) {
       const at = line.map((v, n) => (n % 2 ? y + v * k : x + (i * 68 + v) * k) + (r() - .5) * 7)
-      chalk(c, r, '026'.includes(ch) ? rounded(at) : at, 11)
+      chalk(c, r, '026'.includes(ch) ? rounded(at) : at, 14)
     } })
     write('2', 206, 40, 1.45)
-    chalk(c, r, [110, 224, 250, 214, 400, 202], 10)
+    chalk(c, r, [110, 224, 250, 214, 400, 202], 12)
     write('46', 168, 262, 1.45)
-    chalk(c, r, [106, 454, 260, 440, 410, 434], 10)
+    chalk(c, r, [106, 454, 260, 440, 410, 434], 12)
     write('104', 112, 490, 1.45)
   })
-  decal(o, .05, 1.5, .42, .15, 840, 300, .0012, c => {
+  decal(o, .05, 1.5, .42, .15, 840, 300, .0012, shade, c => {
     const r = random(4102)
     // \u6b63 is one stroke a month: two filled and the third begun.
     const strokes = [[10, 22, 190, 12], [100, 20, 96, 250], [102, 130, 178, 124], [42, 140, 40, 250], [4, 258, 200, 244]]
     for (const [i, count] of [5, 5, 3].entries()) for (const [x0, y0, x1, y1] of strokes.slice(0, count))
-      chalk(c, r, [40 + i * 270 + x0, 16 + y0, 40 + i * 270 + (x0 + x1) / 2 + (r() - .5) * 12, 16 + (y0 + y1) / 2 + (r() - .5) * 12, 40 + i * 270 + x1, 16 + y1], 9)
+      chalk(c, r, [40 + i * 270 + x0, 16 + y0, 40 + i * 270 + (x0 + x1) / 2 + (r() - .5) * 12, 16 + (y0 + y1) / 2 + (r() - .5) * 12, 40 + i * 270 + x1, 16 + y1], 12)
   })
   // What is left of a pasted notice: paste stains, a ragged fibrous remnant and two corners still stuck.
-  decal(o, .24, 1.93, .24, .34, 480, 680, .0018, c => {
+  decal(o, .24, 1.93, .24, .34, 480, 680, .0018, shade, c => {
     const r = random(4103)
     const scrap = (pts: number[][], tone: string) => {
       const edge: number[][] = []
@@ -421,14 +510,14 @@ export function plateDoor() {
   const step = painted('barecement', '#827c70', .8)
   sill(o, step)
   // Its shadow line under the leaf, and the grit that gathers against the frame.
-  const shade = new T.Mesh(new T.PlaneGeometry(.95, .05), new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1,
+  const under = new T.Mesh(new T.PlaneGeometry(.95, .05), new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1,
     map: canvasMap(256, 32, c => {
       const f = c.createLinearGradient(0, 0, 0, 32); f.addColorStop(0, 'rgba(8,6,4,.85)'); f.addColorStop(1, 'rgba(8,6,4,0)')
       c.fillStyle = f; c.fillRect(0, 0, 256, 32)
     }) }))
-  shade.rotation.x = -Math.PI / 2
-  shade.position.set(.01, .0905, .092)
-  o.add(shade)
+  under.rotation.x = -Math.PI / 2
+  under.position.set(.01, .0905, .092)
+  o.add(under)
   const r = random(4106), grit = new T.DodecahedronGeometry(1), gravel = new T.MeshStandardMaterial({ color: '#4c463a', roughness: 1 })
   for (let i = 0; i < 90; i++) {
     const size = .002 + r() ** 3 * .007, crumb = new T.Mesh(grit, gravel)

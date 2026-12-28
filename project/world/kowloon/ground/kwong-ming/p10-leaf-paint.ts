@@ -60,11 +60,11 @@ export function p10LeafPaint(count: number, head: number) {
         for (let n = 0; n < 3; n++) patch(c, r, px + (r() - .5) * R, py + (r() - .5) * R * 2, R * .7, R * 1.3,
           ['rgba(18,18,20,.075)', 'rgba(176,180,178,.05)', 'rgba(94,66,46,.08)'][k % 3])
       }
-      for (let k = 0; k < 60; k++) run(c, r, x + r() * wide, r() * high, 1 + r() * r() * 5, 25 + r() * r() * 230, k % 3 ? '16,15,14' : '186,188,180', k % 3 ? .3 : .17)
+      for (let k = 0; k < 60; k++) run(c, r, x + r() * wide, r() * high, 1 + r() * r() * 5, 25 + r() * r() * 230, k % 3 ? '16,15,14' : '186,188,180', k % 3 ? .3 : .09)
       // Turned edges are dark in the joint and rubbed pale, in broken lengths, on the shoulders.
       for (const [at, w] of [[0, 6], [.95, 5]]) { c.fillStyle = 'rgba(6,6,8,.45)'; c.fillRect(x + at * wide, 0, w, high) }
       for (const at of [.17, .83]) for (let y = r() * 30; y < high; y += 12 + r() * 46)
-        run(c, r, x + at * wide + (r() - .5) * 3, y, 1.5 + r() * 3, 8 + r() * 36, '192,194,188', .16 + r() * .24)
+        run(c, r, x + at * wide + (r() - .5) * 3, y, 1.5 + r() * 3, 8 + r() * 36, '192,194,188', .08 + r() * .18)
       // Chips gather in a few places, mostly along the folds and low down.
       for (let k = 0; k < 9; k++) {
         const px = x + (k % 2 ? r() * wide : (r() < .5 ? 4 + r() * 10 : wide - 4 - r() * 10)), py = high * (k % 3 ? r() : 1 - r() * r() * .45)
@@ -99,6 +99,16 @@ export function p10LeafPaint(count: number, head: number) {
       const px = all * (1 - r() * r() * .55), py = high * (.47 + (r() - .5) * .16 * (r() + .4))
       c.fillStyle = `rgba(188,188,178,${.03 + r() * .09})`
       c.beginPath(); c.ellipse(px, py, 1 + r() * r() * 9, .6 + r() * 1.4, (r() - .5) * .6, 0, 7); c.fill()
+    }
+    // Dust kicked up from the lane dulls the lower half, thickest near the floor and uneven from leaf to leaf.
+    for (let k = 0; k < 150 * count; k++) {
+      const px = r() * all, up = r() * r(), lie = .7 + .3 * Math.sin(px * .021) * Math.sin(px * .0057 + 2)
+      patch(c, r, px, high * (.985 - up * .42), 2 + r() * 11, 3 + r() * 22, `rgba(138,120,94,${(.02 + .09 * (1 - up)) * lie})`)
+    }
+    // Shoulders and palms leave greasy smears where people stand against it.
+    for (let k = 0; k < 9 * count; k++) {
+      const px = r() * all, py = high * (.3 + r() * .28)
+      for (let n = 0; n < 5; n++) patch(c, r, px + (r() - .5) * 20, py + (r() - .5) * 46, 2 + r() * 9, 3 + r() * 17, 'rgba(14,12,10,.06)')
     }
     // Barrows and crates scrape the leaves below the waist: thin slanting cuts to bright or rusted steel.
     for (let k = 0; k < 14 * count; k++) {

@@ -17,10 +17,17 @@ type Point = [x: number, z: number]
 // A corner of a fragment's outline, and whether the edge leaving it is a crack shared with a neighbour.
 type Corner = { at: Point, crack: boolean }
 
+// Value noise joined by straight runs, so that a line it bends turns at sharp corners, as a break does.
+function kink(x: number, y: number) {
+  const i = Math.floor(x), k = Math.floor(y), u = x - i, v = y - k
+  const at = (a: number, b: number) => noise(i + a, k + b)
+  return T.MathUtils.lerp(T.MathUtils.lerp(at(0, 0), at(1, 0), u), T.MathUtils.lerp(at(0, 1), at(1, 1), u), v)
+}
+
 // A thick plate heaved out of the floor and broken where it lies. Its outline is a few straight breaks with a corner
 // gone, and cracks cut it into fragments that still fit each other, each settled and tipped its own way. The broken
-// sides lean out under a thin trowelled skin, so the aggregate shows from standing height, the skin has flaked
-// away in places, and black silt is banked against the foot. It lies on y = 0 as built: do not tip it afterwards.
+// sides stand nearly upright in flat planes and ledges under a sharp arris, the trowelled skin has flaked
+// away along it in places, and black silt is banked against the foot. It lies on y = 0 as built: do not tip it afterwards.
 // `undercut` hollows the foot of the side towards +Z, for a piece wedged up clear of the floor.
 export function brokenPlate(wide: number, long: number, high: number, seed: number, undercut = 0) {
   const r = random(seed)
@@ -59,10 +66,10 @@ export function brokenPlate(wide: number, long: number, high: number, seed: numb
     fragments.splice(0, 1, ...split(big, from, [-sz * Math.SQRT1_2, sx * Math.SQRT1_2], gap * .8))
   }
 
-  // Concrete parts round its stones. One warp of the plan bends every line, so the two sides of a crack still fit.
+  // Concrete parts round its stones. One warp of the plan kinks every line, so the two sides of a crack still fit.
   const warp = (x: number, z: number): Point => [
-    x + (noise(x * 19 + seed, z * 19) - .5) * .022 + (noise(x * 61, z * 61 + seed) - .5) * .008,
-    z + (noise(x * 19, z * 19 + seed + 7) - .5) * .022 + (noise(x * 61 + seed, z * 61 + 3) - .5) * .008,
+    x + (kink(x * 17 + seed, z * 17) - .5) * .026 + (kink(x * 48, z * 48 + seed) - .5) * .009,
+    z + (kink(x * 17, z * 17 + seed + 7) - .5) * .026 + (kink(x * 48 + seed, z * 48 + 3) - .5) * .009,
   ]
   const parts: T.BufferGeometry[] = []
   fragments.forEach((fragment, n) => {
@@ -132,11 +139,12 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
   // The highest corner stands at `high`. No part of a thin piece sinks into the paving.
   const level = (x: number, z: number) =>
     Math.max(.012, high - Math.abs(tip[0]) - Math.abs(tip[1]) + tip[0] * (x - mx) / half + tip[1] * (z - mz) / half)
-  // Where the trowelled skin has flaked off and left the stones bare.
+  // Where the trowelled skin has flaked off and left the stones bare: along the broken edges, where it is weakest.
   const bare = (x: number, z: number, edge: number) =>
-    smooth(fbm(x * 9 + seed, z * 9) + .24 * noise(x * 41, z * 41 + seed) - .12 + .08 * (1 - smooth(edge, 0, .07)), .67, .69)
+    edge > .03 ? 0 : smooth(fbm(x * 9 + seed, z * 9) + .24 * noise(x * 41, z * 41 + seed) - .12 + .1 * (1 - smooth(edge, 0, .03)), .67, .69)
   // How far the lip has spalled back at each point of the rim.
-  const bite = rim.map(p => .003 + noise(p.s * 38 + seed, 1) * .006 + smooth(noise(p.s * 11, seed), .55, .75) * .018)
+  // Mostly a sharp arris, with a few short chips knocked out of it.
+  const bite = rim.map(p => .001 + kink(p.s * 38 + seed, 1) * .003 + smooth(kink(p.s * 17, seed), .62, .72) * .013)
   const lip = rim.map((p, i) => ({ x: p.x - p.nx * bite[i], z: p.z - p.nz * bite[i] }))
 
   const top = (x: number, z: number, edge: number): Vertex => {
@@ -165,26 +173,39 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
   const vertices = points.map(([x, z], i) => i < lip.length ? { ...head[i], x, z }
     : top(x, z, Math.sqrt(edgeAt.reduce((d, p) => Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2), 9))))
   const upper = mesh(vertices, triangles.flat(), false)
+  const edgeFrom = (x: number, z: number) => Math.sqrt(edgeAt.reduce((d, p) => Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2), 9))
 
   // The broken face. `u` runs from 0 at the foot to 1 at the lip.
   const face = (i: number, u: number): Vertex => {
     const p = rim[i], lipAt = head[i], y = T.MathUtils.lerp(-.008, lipAt.y, u)
     // Stones stand proud of the break and leave hollows beside them.
-    const rough = (cells(p.s / .024 + seed, y / .017) * .011 + (noise(p.s * 90, y * 130 + seed) - .5) * .004) * (p.crack ? .4 : 1)
-    const lean = p.crack ? 0 : high * (.35 + .6 * noise(p.s * 7 + seed, 2))
+    const stones = cells(p.s / .022 + seed, y / .016) * .008 + (noise(p.s * 90, y * 130 + seed) - .5) * .0025
+    // The break runs in flat planes a few centimetres long, and part way down many of them step out to a ledge.
+    const plane = (kink(p.s * 24 + seed, 4) - .5) * .016
+    const ledge = u < .3 + .4 * kink(p.s * 13, seed + 9) ? smooth(kink(p.s * 9 + seed, 11), .4, .6) * .009 : 0
+    const rough = p.crack ? (stones + plane * .5) * .4 : stones + plane + ledge
+    const lean = p.crack ? 0 : high * (.05 + .3 * kink(p.s * 11 + seed, 2))
     const hollow = undercut && p.nz > .55 ? undercut * smooth(p.nz, .55, .85) : 0
     const below = 1 - smooth(u, .1, .8)
-    const offset = u >= 1 ? -bite[i] : u > .8 ? -bite[i] * .3 + rough * .4 : rough + (hollow ? -hollow * below : lean * (1 - u / .8))
+    const offset = u >= 1 ? -bite[i] : u > .8 ? -bite[i] * .15 + rough * .7 : rough + (hollow ? -hollow * below : lean * (1 - u / .8))
     // A thin pale skin over darker stone and mortar, black with silt at the foot.
-    const shade = u >= 1 ? lipAt.c[0] : (u > .8 ? .78 + .5 * smooth(noise(p.s * 14 + seed, 7), .3, .7) : .55 + .55 * smooth(u, .05, .55)) * (.8 + .4 * noise(p.s * 45, y * 90 + seed))
+    const shade = u >= 1 ? lipAt.c[0] : (u > .8 ? .78 + .5 * smooth(noise(p.s * 14 + seed, 7), .3, .7) : .55 + .55 * smooth(u, .05, .55)) * (.88 + .24 * noise(p.s * 45, y * 90 + seed))
     const silt = 1 - smooth(u, .08, .45)
     return {
       x: p.x + p.nx * offset, y, z: p.z + p.nz * offset,
-      u: 0, v: 0,
+      // The stones run level along the break, at one scale round the whole fragment.
+      u: p.s * FACE, v: .006 + T.MathUtils.clamp((y - offset + .035) * FACE * .6, 0, .23),
       c: [shade, shade * (1 - .03 * silt), shade * (1 - .08 * silt)],
     }
   }
   const sides = build([1, .9, .8, .6, .42, .26, .12, 0].map(u => rim.map((_, i) => face(i, u))), true)
+
+  // Where the run round the rim comes back to its start, carry the picture on instead of winding it back.
+  const uv = sides.attributes.uv, round = run * FACE
+  for (let i = 0; i < uv.count; i += 3) {
+    const far = Math.max(uv.getX(i), uv.getX(i + 1), uv.getX(i + 2))
+    for (let k = i; k < i + 3; k++) if (far - uv.getX(k) > round / 2) uv.setX(k, uv.getX(k) + round)
+  }
 
   // Silt and grit banked against the outer sides, thick in places and gone in others.
   const bank = (i: number, far: number): Vertex => {
@@ -207,8 +228,8 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
   }
 
   // Where the skin is gone the picture of the broken stone shows.
-  layStones(upper, (x, z, deep) => bare(x, z, 1) > .5 || deep > .0042, level)
-  for (const geo of [sides, silt]) layStones(geo)
+  layStones(upper, (x, z, deep) => bare(x, z, edgeFrom(x, z)) > .5 || deep > .0042, level)
+  layStones(silt)
   return [upper, sides, silt]
 }
 

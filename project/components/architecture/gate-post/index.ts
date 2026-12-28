@@ -25,6 +25,60 @@ function cut(c: CanvasRenderingContext2D, text: string, x: number, y: number, r:
 
 const pictures = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
+// The front of the post, 200 mm wide at z = .07, with ragged pieces knocked out along both leading edges, most
+// at barrow height. Each is a real hollow up to 11 mm deep with a dark torn lip round a floor of paler wood. The jambs cover
+// the outer few millimetres, so the face's own edges are never seen.
+function chippedFace(height: number, seed: number, paint: T.MeshStandardMaterial, keep: number[][]) {
+  const q = random(seed)
+  const chips = Array.from({ length: 34 }, (_, i) => {
+    const wide = .006 + q() * q() * .014, side = i % 2 ? 1 : -1
+    return { x: side * (.094 - wide * (.6 + q() * .6)), y: .1 + q() * q() * (height - .2), wide, long: wide * (1.4 + q() * 2.2), deep: .005 + q() * .006, turn: q() * 7 }
+    // Nothing is knocked from under a nail head: each needs the face to sit on.
+  }).filter(c => keep.every(([x, y]) => Math.hypot((x - c.x) / (c.wide * 1.4 + .009), (y - c.y) / (c.long * 1.4 + .009)) > 1))
+  // Columns are close together near the edges, where the hollows are, and wide apart across the middle.
+  const edge = Array.from({ length: 24 }, (_, k) => .1 - k * .0018)
+  const across = [...edge.map(x => -x), -.04, 0, .04, ...edge.reverse()]
+  const rows = Math.ceil(height / .004)
+  const at: number[] = [], uv: number[] = [], color: number[] = [], index: number[] = []
+  for (let j = 0; j <= rows; j++) {
+    const y = height * j / rows
+    for (const x of across) {
+      let depth = 0, bare = 0
+      for (const c of chips) {
+        const dx = (x - c.x) / c.wide, dy = (y - c.y) / c.long
+        if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) continue
+        const a = Math.atan2(dy, dx)
+        const reach = Math.hypot(dx, dy) / (1 + .22 * Math.sin(a * 3 + c.turn) + .16 * Math.sin(a * 7 + c.turn * 2))
+        if (reach >= 1) continue
+        // Steep torn sides and a splintered floor.
+        const inside = Math.min(1, (1 - reach) * 2.6)
+        depth = Math.max(depth, c.deep * inside * (.8 + .2 * Math.sin(x * 1900 + c.turn)))
+        bare = Math.max(bare, inside)
+      }
+      const splinter = 1 + .2 * Math.sin(x * 2300 + Math.sin(y * 140) * 1.5)
+      // Dirt sits in the step at the lip; the splintered floor inside it is paler than the old paint.
+      const lip = bare > 0 && bare < .7
+      at.push(x, y, .07 - depth)
+      uv.push((x + .1) / .2, y / height)
+      if (lip) color.push(.38, .34, .32)
+      else if (bare > 0) color.push(1.75 * splinter, 1.75 * splinter, 1.7 * splinter)
+      else color.push(1, 1, 1)
+    }
+  }
+  const n = across.length
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n - 1; i++) {
+    const a = j * n + i
+    index.push(a, a + 1, a + n + 1, a, a + n + 1, a + n)
+  }
+  const g = new T.BufferGeometry()
+  for (const [name, data, size] of [['position', at, 3], ['uv', uv, 2], ['color', color, 3]] as const) g.setAttribute(name, new T.Float32BufferAttribute(data, size))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  const skin = paint.clone()
+  skin.vertexColors = true
+  return new T.Mesh(g, skin)
+}
+
 // The jamb beside a folding gate and the stretch of wall past it: a rendered post scratched with numbers, a drain
 // pipes, a red daub, thick cables, the sand banked at the foot and the steps beside it (P24 and moma96, right). It faces +z, stands on y = 0 and
 // the post is centred on x = 0; the wall runs to the right.
@@ -53,7 +107,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     part.position.set(x, height / 2, z)
     o.add(part)
   }
-  slab(0, .2, .14, 0, render(seed + 1, '#82592f', c => {
+  const timber = render(seed + 1, '#82592f', c => {
     const u = random(seed + 12)
     for (let i = 0; i < 34; i++) {
       const x = u() * 256, y = u() * 1024, R = 8 + u() * u() * 60, g = c.createRadialGradient(x, y, 0, x, y, R)
@@ -89,33 +143,36 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
       const scar = (dy: number, tone: string) => { c.fillStyle = tone; c.beginPath(); const s = random(seed + 70 + i); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, d = R * (.4 + s() * .8); c.lineTo(x + Math.cos(a) * d * .7, y + dy + Math.sin(a) * d * 1.7) } c.fill() }
       scar(-3, 'rgba(26,16,12,.8)'); scar(0, '#9a8c80')
     }
-  }))
+  })
+  slab(0, .2, .128, -.006, timber)
   // Old nail and screw heads left from signs, each bleeding rust.
   const nail = new T.MeshStandardMaterial({ color: '#57463c', roughness: .5, metalness: .65 })
-  const weep = new T.MeshStandardMaterial({ color: '#5c301a', roughness: .85, transparent: true, opacity: .55, depthWrite: false })
+  const weep = new T.MeshStandardMaterial({ roughness: .85, transparent: true, depthWrite: false, map: canvasMap(32, 256, c => {
+    const u = random(seed + 79)
+    for (let i = 0; i < 12; i++) {
+      const x = 16 + (u() - .5) * 16, long = 60 + u() * u() * 190, f = c.createLinearGradient(0, 0, 0, long)
+      f.addColorStop(0, 'rgba(84,38,16,.6)'); f.addColorStop(1, 'rgba(92,48,24,0)')
+      c.fillStyle = f; c.fillRect(x, 0, 1 + u() * 5, long)
+    }
+  }) })
+  const dome = new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
+  const headAt = (x: number, y: number, radius: number) => {
+    const head = new T.Mesh(dome, nail)
+    head.position.set(x, y, .07); head.scale.set(radius, radius, radius * .8); o.add(head)
+  }
+  const nails: number[][] = []
   const q = random(seed + 77)
   for (let i = 0; i < 11; i++) {
     const x = (i % 2 ? .072 : -.074) + (q() - .5) * .012, y = .25 + i * (height - .4) / 11 + q() * .09
-    const head = new T.Mesh(new T.SphereGeometry(.006 + q() * .003, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), nail)
-    head.position.set(x, y, .07); o.add(head)
-    const long = .03 + q() * .1, run = new T.Mesh(new T.PlaneGeometry(.005 + q() * .004, long), weep)
+    headAt(x, y, .006 + q() * .003)
+    nails.push([x, y])
+    const long = .03 + q() * .1, run = new T.Mesh(new T.PlaneGeometry(.009 + q() * .007, long), weep)
     run.position.set(x, y - long / 2 - .004, .0708); o.add(run)
   }
-  // Ragged chips knocked from the leading edges, deepest at barrow height: each lies flat on the face, showing
-  // dull timber-brown ground inside a darker broken rim.
-  const core = new T.MeshStandardMaterial({ color: '#6e5038', roughness: .95 })
-  const rim = new T.MeshStandardMaterial({ color: '#3a2316', roughness: .9 })
-  for (let i = 0; i < 34; i++) {
-    const wide = .004 + q() * q() * .008, long = wide * (1.4 + q() * 2.2), side = i % 2 ? 1 : -1
-    const y = .1 + q() * q() * (height - .2), ragged = Array.from({ length: 9 }, () => .5 + q() * .5)
-    for (const [k, z, m] of [[1, .0719, rim], [.8, .0723, core]] as const) {
-      if (m === core && i % 3 === 0) continue
-      const shape = new T.Shape(ragged.map((d, n) => new T.Vector2(Math.cos(n / 9 * Math.PI * 2) * wide * d * k, Math.sin(n / 9 * Math.PI * 2) * long * d * k)))
-      const chip = new T.Mesh(new T.ShapeGeometry(shape), m)
-      // Overlapping chips are stepped apart so no two share a plane.
-      chip.position.set(side * (.0995 - wide), y, z + i * .000008); o.add(chip)
-    }
-  }
+  // Heavier nails stand proud of the post.
+  for (const [x, y] of [[-.06, 2.08], [.05, 1.62], [-.045, .96], [.06, .58]]) { headAt(x, y, .009); nails.push([x, y]) }
+  // The face with its knocked edges, laid on the core.
+  o.add(chippedFace(height, seed + 79, timber, nails))
   // The jambs are old steel sections: black paint blistered and flaking to rust, heaviest at the foot.
   const steel = canvasMap(64, 1024, c => {
     const u = random(seed + 91)
@@ -205,7 +262,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     for (let i = 0; i < 2600; i++) { const v = 90 + Math.round(q() * 165); c.fillStyle = `rgba(${v},${v},${v},.55)`; c.fillRect(q() * 512, q() * 64, 1 + q() * q() * 12, 1 + q() * 2) }
   })
   grain.colorSpace = T.NoColorSpace
-  const rubber = new T.MeshStandardMaterial({ map: skin, bumpMap: grain, bumpScale: 1.2, roughnessMap: grain, roughness: .92 })
+  const rubber = new T.MeshStandardMaterial({ map: skin, bumpMap: grain, bumpScale: 1.2, roughnessMap: grain, roughness: .72 })
   const tape = new T.MeshStandardMaterial({ color: '#3b3632', map: grain.clone(), bumpMap: grain, bumpScale: 2, roughness: .88 })
   tape.map!.colorSpace = T.SRGBColorSpace
   const tie = new T.MeshStandardMaterial({ color: '#8a8890', roughness: .38, metalness: .75 })
@@ -290,10 +347,6 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     const lug = new T.Mesh(new T.BoxGeometry(.04, .034, .012), tie)
     lug.position.set(x, height - .2, -.022); o.add(lug)
     rod(o, [x, height - .2, -.018], [x, height - .2, -.006], .008, tie, 8)
-  }
-  // Rusted nail heads stand proud of the post, and a split has opened beside the lower one.
-  for (const [x, y] of [[-.06, 2.08], [.05, 1.62], [-.045, .96], [.06, .58]]) {
-    rod(o, [x, y, .07], [x, y, .077], .008, new T.MeshStandardMaterial({ color: '#4a2e22', roughness: .5, metalness: .6 }), 8)
   }
   const batten = new T.Mesh(new T.BoxGeometry(.25, .034, .014), new T.MeshStandardMaterial({ color: '#6e4026', roughness: .8 }))
   batten.position.set(.33, .475, .012); batten.rotation.z = -.52; o.add(batten)

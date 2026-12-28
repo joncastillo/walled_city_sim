@@ -40,16 +40,45 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       }
       on.fill()
     }
-    // Paint breaks away in clumps of small flakes: an old primer at the rim, then mottled rust.
-    const chip = (mx: number, my: number, size: number) => {
-      const cx = x(mx), cy = y(my), radius = size * ppm, seed = Math.floor(next() * 1e6), spot = random(seed)
-      const bits = [...Array(7)].map((_, i) => [cx + (spot() - .5) * radius * 2.2, cy + (spot() - .5) * radius * 1.6, radius * (i ? .2 + spot() * .45 : .8)])
-      bits.forEach(([bx, by, br], i) => ragged(c, bx, by + br * .12, br * 1.14, seed + i, 'rgba(172,156,126,.38)'))
-      bits.forEach(([bx, by, br], i) => {
-        ragged(c, bx, by, br, seed + i, i % 2 ? '#4e2f1d' : '#3b291d')
-        ragged(r, bx, by, br, seed + i, 'rgb(96,232,0)')
+    // A torn outline: each side is split and nudged over and over, so the break is ragged at every size.
+    const ragging = (points: number[][], rough: number, edge: () => number) => {
+      for (let pass = 0; pass < 3; pass++) points = points.flatMap(([ax, ay], i) => {
+        const [bx, by] = points[(i + 1) % points.length], nudge = (edge() - .5) * rough
+        return [[ax, ay], [(ax + bx) / 2 - (by - ay) * nudge, (ay + by) / 2 + (bx - ax) * nudge]]
       })
-      for (let i = 0; i < 9; i++) ragged(c, cx + (spot() - .5) * radius, cy + (spot() - .5) * radius, radius * (.08 + spot() * .2), seed + 20 + i, 'rgba(154,86,38,.65)')
+      return points
+    }
+    const torn = (cx: number, cy: number, rx: number, ry: number, edge: () => number) => ragging([...Array(7)].map((_, i) => {
+      const a = (i + edge() * .7) / 7 * Math.PI * 2, far = .55 + edge() * .75
+      return [cx + Math.cos(a) * rx * far, cy + Math.sin(a) * ry * far]
+    }), .62, edge)
+    const fill = (on: CanvasRenderingContext2D, points: number[][], colour: string, down = 0) => {
+      on.fillStyle = colour; on.beginPath()
+      for (const [px, py] of points) on.lineTo(px, py + down)
+      on.fill()
+    }
+    // Paint breaks away to the metal: old primer at the rim, the shadow of the coat's edge, then mottled rust.
+    // `tall` draws the break out along an edge of the sheet.
+    const chip = (mx: number, my: number, size: number, tall = 1) => {
+      const cx = x(mx), cy = y(my), rx = size * ppm / Math.sqrt(tall), ry = size * ppm * .8 * Math.sqrt(tall)
+      const spot = random(Math.floor(next() * 1e6)), outline = torn(cx, cy, rx, ry, spot)
+      const lip = Math.max(.8, .0016 * ppm)
+      fill(c, outline.map(([px, py]) => [cx + (px - cx) * 1.16, cy + (py - cy) * 1.16]), 'rgba(150,134,104,.6)')
+      // The lower lip of the coat catches the light; the upper one shades the hole.
+      fill(c, outline, 'rgba(214,204,176,.55)', lip)
+      fill(c, outline, '#24170f')
+      c.save(); c.beginPath()
+      for (const [px, py] of outline) c.lineTo(px, py)
+      c.clip()
+      fill(c, outline, ['#54301b', '#44291b', '#5e3920'][Math.floor(spot() * 3)], lip)
+      const grains = Math.min(90, 6 + rx * ry * .5)
+      for (let i = 0; i < grains; i++) ragged(c, cx + (spot() - .5) * rx * 2, cy + (spot() - .5) * ry * 2,
+        (.0008 + spot() ** 2 * .0035) * ppm, i + 3, ['rgba(142,78,34,.7)', 'rgba(34,22,16,.75)', 'rgba(116,66,36,.7)', 'rgba(92,86,76,.55)'][i % 4])
+      c.restore()
+      fill(r, outline, 'rgb(84,232,0)')
+      // Flecks lost round the main break.
+      for (let i = 0; i < 4; i++)
+        ragged(c, cx + (spot() - .5) * rx * 4, cy + (spot() - .5) * ry * 4, (.0006 + spot() * .0016) * ppm, i + 11, '#3a2416')
     }
     const run = (mx: number, top: number, long: number, wide: number, a: number) => {
       const stroke = (from: number, far: number, thick: number, alpha: number) => {
@@ -73,10 +102,24 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
     }
     for (let i = 0; i < 14; i++)
       blot(r, x(anywhere()), y(next() * fit.height), (.07 + next() * .16) * ppm, (.06 + next() * .14) * ppm, next() < .5 ? '176,140,0' : '80,140,0', .55)
+    // Painted over in another batch of paint: a squarish brushed patch, ragged where each stroke ran dry.
+    for (const [across, up, wide, high, rgb] of [[.14, .65, .22, .17, '156,152,130'], [-.13, .29, .28, .19, '62,68,58']] as const) {
+      const cx = x(across * fit.width), cy = y(up * fit.height), rx = wide * fit.width * ppm, ry = high * ppm * .6
+      const outline = ragging([[-1, -.9], [-.3, -1], [.4, -.86], [1, -1], [.93, 0], [1, .9], [.2, 1], [-.5, .84], [-1, 1], [-.94, .1]]
+        .map(([px, py]) => [cx + px * rx, cy + py * ry]), .2, random(Math.floor(next() * 1e6)))
+      c.save(); c.beginPath()
+      for (const [px, py] of outline) c.lineTo(px, py)
+      c.fillStyle = `rgba(${rgb},.2)`; c.fill(); c.clip()
+      for (let i = 0; i < 90; i++) {
+        c.fillStyle = next() < .55 ? `rgba(${rgb},.13)` : 'rgba(214,208,188,.04)'
+        c.fillRect(cx + (next() - .5) * rx * 2, cy + (next() - .8) * ry * 2, (.002 + next() * .008) * ppm, (.04 + next() * .12) * ppm)
+      }
+      c.restore()
+    }
     // Rain and dirt drawn down the sheet.
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 46; i++) {
       const top = next() * fit.height
-      blot(c, x(anywhere()), y(top), (.003 + next() * .012) * ppm, (.08 + next() * .3) * ppm, '42,36,26', .1 + next() * .16)
+      blot(c, x(anywhere()), y(top), (.003 + next() * .012) * ppm, (.08 + next() * .3) * ppm, '42,36,26', .06 + next() * .12)
     }
     // Water sits on each rail and bleeds rust from under it.
     for (const rail of [...fit.rails, fit.vent - .085, fit.box - .085]) {
@@ -96,13 +139,25 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       const up = next() ** 2.4 * .55
       ragged(c, x(anywhere()), y(up), (.0015 + next() * .005) * ppm, i + 5, next() < .5 ? 'rgba(52,34,22,.75)' : 'rgba(150,132,104,.45)')
     }
-    for (let i = 0; i < 90; i++) chip(anywhere(), next() ** 2 * .34, .004 + next() ** 2 * .022)
-    // Paint knocked off along the edges and here and there on the open sheet.
-    for (let i = 0; i < 70; i++) chip((next() < .5 ? -1 : 1) * (half - .045 - next() ** 2 * .05), next() * fit.height, .003 + next() ** 3 * .016)
-    for (let i = 0; i < 26; i++) {
-      const mx = anywhere(), my = next() * fit.height, size = .002 + next() ** 3 * .014
+    for (let i = 0; i < 46; i++) chip(anywhere(), next() ** 2 * .34, .003 + next() ** 3 * .028)
+    // Paint knocked off along both edges, in long breaks.
+    for (let i = 0; i < 44; i++)
+      chip((next() < .5 ? -1 : 1) * (half - .008 - next() ** 2 * .06), next() * fit.height, .003 + next() ** 3 * .018, 1.4 + next() * 2.4)
+    // Water lodged under each rail lifts the coat in a broken line.
+    for (const rail of fit.rails.slice(1, -1)) for (let i = 0; i < 16; i++)
+      chip(anywhere() * .86, rail - .027 - next() ** 3 * .012, .002 + next() ** 3 * .009, .5)
+    // On the open sheet the coat fails in a few places, one break with its small neighbours, not evenly all over.
+    for (const [across, up, size] of [[-.27, .43, .021], [.2, .31, .026], [.31, .91, .014], [-.3, .78, .012], [.08, .52, .01]]) {
+      const mx = across * fit.width, my = up * fit.height
       chip(mx, my, size)
-      if (size > .008) run(mx, my - size, .05 + next() * .12, size * .7, .5)
+      run(mx, my - size * .7, .06 + next() * .14, size * .6, .5)
+      for (let i = 0; i < 7; i++)
+        chip(mx + (next() - .5) * size * 8, my + (next() - .65) * size * 9, .0015 + next() ** 2 * size * .4)
+    }
+    // Rust weeps from the hasp plate and from the feet of the pull.
+    for (const [mx, top] of [[fit.side - .1, fit.lock - .032], [fit.side - .02, fit.lock - .032], [fit.side, fit.grip - .108], [fit.side, fit.grip + .074]]) {
+      blot(c, x(mx), y(top), .022 * ppm, .009 * ppm, '74,38,18', .7)
+      run(mx, top, .04 + next() * .1, .007, .65)
     }
     // Dirt packed along both edges of each rail, where no cloth reaches.
     for (const rail of fit.rails) for (const edge of [-.025, .025])
@@ -115,7 +170,7 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
     }
     // Bare rust where a curl of paint has pulled away.
     for (const [mx, my, size] of fit.scabs) {
-      chip(mx, my - size * .15, size * .75)
+      chip(mx, my - size * .15, size * .7)
       run(mx, my - size * .7, .04 + next() * .12, size * .6, .45)
     }
     // Years of hands round the pull and the lock, and keys scraping past the padlock.
@@ -123,12 +178,20 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
     blot(c, x(fit.side), y(fit.lock - .04), .13 * ppm, .12 * ppm, '34,28,20', .45)
     blot(r, x(fit.side), y(fit.grip), .08 * ppm, .15 * ppm, '128,80,0', .8)
     c.lineCap = 'butt'
+    // Keys swung at the padlock scratch short arcs below it; crates and barrows leave level scrapes lower down.
     for (let i = 0; i < 110; i++) {
-      const near = i < 45
-      const mx = near ? fit.side + (next() - .4) * .12 : anywhere(), my = near ? fit.lock - .04 - next() * .08 : next() ** 1.5 * fit.height
-      c.strokeStyle = next() < .6 ? 'rgba(200,194,176,.35)' : 'rgba(40,30,20,.4)'
-      c.lineWidth = Math.max(.6, .0008 * ppm)
-      c.beginPath(); c.moveTo(x(mx), y(my)); c.lineTo(x(mx + (next() - .5) * .05), y(my - next() * .03)); c.stroke()
+      const near = i < 55
+      c.strokeStyle = next() < .6 ? `rgba(200,194,176,.2)` : 'rgba(40,30,20,.35)'
+      c.lineWidth = Math.max(.5, .0006 * ppm)
+      c.beginPath()
+      if (near) {
+        const at = Math.PI * (.2 + next() * .6)
+        c.arc(x(fit.side + .035 + (next() - .5) * .03), y(fit.lock - .02 - next() * .02), (.025 + next() * .05) * ppm, at, at + .2 + next() * .55)
+      } else {
+        const mx = anywhere(), my = .1 + next() ** 1.6 * fit.height * .48, long = .015 + next() ** 2 * .09
+        c.moveTo(x(mx), y(my)); c.quadraticCurveTo(x(mx + long / 2), y(my + (next() - .5) * .012), x(mx + long), y(my + (next() - .5) * .016))
+      }
+      c.stroke()
     }
     // Paint grain and orange peel.
     for (let i = 0; i < w * h / 34; i++) {

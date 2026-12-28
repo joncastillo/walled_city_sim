@@ -58,6 +58,49 @@ function trueScale(m: T.Mesh, across: number, along: number, tile = .12) {
   return m
 }
 
+// Weathered timber: long wavering grain, open splits, knots and nail rust, grimed darker toward the foot.
+function oldWood(base: string, r: () => number) {
+  const map = canvasMap(128, 512, c => {
+    c.fillStyle = base; c.fillRect(0, 0, 128, 512)
+    const line = (x: number, y: number, long: number, wide: number, tone: string) => {
+      const phase = r() * 7, stray = 1 + r() * 3
+      c.strokeStyle = tone; c.lineWidth = wide; c.beginPath()
+      for (let d = 0; d <= long; d += 8) c[d ? 'lineTo' : 'moveTo'](x + Math.sin(d * .025 + phase) * stray, y + d)
+      c.stroke()
+    }
+    for (let i = 0; i < 190; i++) line(r() * 128, r() * 512 - 90, 60 + r() * 300, .6 + r() * 1.8, i % 3 ? 'rgba(12,8,5,.45)' : 'rgba(150,132,104,.2)')
+    for (let i = 0; i < 9; i++) line(r() * 128, r() * 470, 30 + r() * 120, 1.5 + r() * 2.5, 'rgba(4,3,2,.9)')
+    for (let i = 0; i < 4; i++) {
+      const x = r() * 128, y = r() * 512
+      for (let k = 4; k > 0; k--) { c.fillStyle = k % 2 ? 'rgba(10,6,3,.75)' : 'rgba(96,70,44,.45)'; c.beginPath(); c.ellipse(x, y, k * 2, k * 4.5, 0, 0, 7); c.fill() }
+    }
+    for (let i = 0; i < 1800; i++) { c.fillStyle = i % 4 ? 'rgba(10,8,6,.3)' : 'rgba(158,148,126,.18)'; c.fillRect(r() * 128, r() * 512, 1 + r() * 2, 1 + r() * 2) }
+    const foot = c.createLinearGradient(0, 300, 0, 512); foot.addColorStop(0, 'rgba(8,8,5,0)'); foot.addColorStop(1, 'rgba(8,8,5,.6)')
+    c.fillStyle = foot; c.fillRect(0, 300, 128, 212)
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: .88 })
+}
+
+// Paper long pasted up and torn: tide marks from the damp, creases across it, fly specks and soot.
+function oldPaper(base: string, r: () => number) {
+  const map = canvasMap(128, 512, c => {
+    c.fillStyle = base; c.fillRect(0, 0, 128, 512)
+    for (let i = 0; i < 34; i++) {
+      const x = r() * 128, y = r() * 512, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, 'rgba(116,84,40,.12)'); g.addColorStop(.8, 'rgba(100,68,30,.32)'); g.addColorStop(1, 'rgba(100,68,30,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (let i = 0; i < 9; i++) {
+      const y = r() * 512, rise = (r() - .5) * 40
+      for (const [off, tone] of [[0, 'rgba(40,30,18,.25)'], [2, 'rgba(236,228,204,.18)']] as const) {
+        c.strokeStyle = tone; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, y + off); c.lineTo(40 + r() * 50, y + rise / 2 + off); c.lineTo(128, y + rise + off); c.stroke()
+      }
+    }
+    for (let i = 0; i < 1400; i++) { c.fillStyle = 'rgba(34,24,12,' + r() * .45 + ')'; c.fillRect(r() * 128, r() * 512, 1 + r() * r() * 3, 1 + r() * r() * 3) }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .93 })
+}
+
 // Old sacking: a coarse open weave, stiff with soot.
 function sacking(r: () => number) {
   const map = canvasMap(128, 256, c => {
@@ -76,10 +119,10 @@ export function barredWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const at = (x: number, y: number, z: number, sx: number, sy: number, sz: number, m: T.Material) => box(o, [x, y, z], [sx, sy, sz], m)
   const bar = (a: At, b: At, radius: number, m: T.Material) => rod(o, a, b, radius, m, 8)
   const metal = (a: At, b: At, radius: number) => trueScale(bar(a, b, radius, iron), 6.3 * radius, Math.hypot(...a.map((v, i) => v - b[i])))
-  const wood = worn('#2e2318'), lit = worn('#6e5f42'), paper = worn('#827c6c'), iron = rustedIron(r)
+  const wood = oldWood('#34291d', r), lit = oldWood('#6e5f42', r), paper = oldPaper('#8a8270', r), iron = rustedIron(r)
   lit.side = paper.side = T.DoubleSide
   // The left half stands open: a dim room, barely made out. Close-set timber slats, some broken, fill the right.
-  roomGlow(o, w * .5 + .02, h + .01, { x: -w * .25, z: .052, seed: seed + 3, tone: [84, 70, 56], lampAt: [.3, .58] })
+  roomGlow(o, w * .5 - .045, h - .1, { x: -w * .25 + .022, z: .052, seed: seed + 3, tone: [84, 70, 56], lampAt: [.3, .58] })
   const arris = reveal(o, w, h, .076, .014, seed + 9)
   // The plaster broken back round the hole, its own thickness and the brick showing.
   const before = o.children.length
@@ -107,13 +150,13 @@ export function barredWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const deep = new T.MeshStandardMaterial({ color: '#241c14', roughness: 1 })
   at(-w * .34, 0, .056, .012, h * .96, .003, deep); at(-w * .24, h * .12, .056, w * .46, .012, .003, deep)
   // Two broad boards with snapped ends, the nearer broken off short, its torn fibres still standing.
-  const plank = worn('#2a2016')
+  const plank = oldWood('#40321f', r)
   brokenBoard(o, [w * .14, -h * .05, .07], .052, h * .86, .011, plank, r).rotation.z = .025
   brokenBoard(o, [w * .36, -h * .14, .08], .043, h * .7, .011, plank, r).rotation.z = -.02
   for (let i = 0; i < 6; i++) splinter(o, [w * .36 - .012 + r() * .03, h * .15 + r() * .012, .08], .025 + r() * .05, (r() - .5) * .45, i % 3 ? plank : lit)
   // A patch of board nailed low on the left to a lath across the open half.
   at(-w * .25, -h * .44, .07, w * .52, .02, .012, wood).rotation.z = .03
-  brokenBoard(o, [-w * .34, -h * .43, .081], .078, .092, .008, worn('#4a3a28'), r).rotation.z = .08
+  brokenBoard(o, [-w * .34, -h * .43, .081], .078, .092, .008, oldWood('#4a3a28', r), r).rotation.z = .08
   for (const x of [-.022, .024]) metal([-w * .34 + x, -h * .41, .083], [-w * .34 + x, -h * .41, .089], .004)
   // Torn sacking and split boards crowd the upper right, hanging at odd lengths.
   const rag = sacking(r)

@@ -11,6 +11,18 @@ import { doorSkin } from './skin'
 // Unlit, so an opening reads as the dark room behind it and not as a painted panel.
 const hollow = new T.MeshBasicMaterial({ color: '#070605' })
 
+const dulled = new Map<T.Material, T.MeshStandardMaterial>()
+// The door's own paint, darker: it shares the picture, so it follows the sheet when the picture arrives.
+function curled(skin: T.MeshStandardMaterial) {
+  let made = dulled.get(skin)
+  if (!made) {
+    made = skin.clone()
+    made.color.set('#a89c88')
+    dulled.set(skin, made)
+  }
+  return made
+}
+
 // Origin at the foot of the door, front faces +Z. Sizes in metres. Nothing reaches past the leaf's width.
 export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 'teal', tint = '#ffffff') {
   const g = new T.Group()
@@ -21,7 +33,7 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
   // Where the coat has lifted: on open sheet only, clear of the rails and fittings, and mostly low down.
   const loose = random(Math.round(width * 613 + height * 331))
   const scabs: [number, number, number][] = []
-  for (let i = 0; i < 400 && scabs.length < 16; i++) {
+  for (let i = 0; i < 400 && scabs.length < 7; i++) {
     const r = .009 + loose() ** 2 * .02, x = (loose() - .5) * (width - .17), y = top + .03 + loose() ** 1.7 * (height - top - .09)
     const near = (at: number, half: number) => Math.abs(y - at) < half + r * 1.4
     if (rails.some(at => near(at, .03)) || near(vent, .09) || near(height * .755, .03)) continue
@@ -43,7 +55,7 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
   }
   const skin = doorSkin(finish, tint, { width, height, rails, hinges, vent, box: post, grip, lock, side, scabs, rivets })
   // Rivets are painted over with the door, a shade darker where dirt lodges.
-  const edge = painted(finish, '#' + new T.Color(tint).multiplyScalar(.8).getHexString(), .7), iron = painted('iron', '#ffffff', .4), brass = aged('#9a8148')
+  const edge = painted(finish, '#' + new T.Color(tint).multiplyScalar(.8).getHexString(), .7), iron = painted('iron', '#b7a795', .4), brass = aged('#9a8148')
   const rust = aged('#5b4333'), stud = aged('#6a655a'), dark = '#0f0d0b'
   const next = random(Math.round(width * 1000 + height * 100))
   // The leaf, its vent cut right through and its foot eaten ragged where it stands in the wet.
@@ -110,15 +122,16 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
   shade.position.set(0, vent, -.0155)
   g.add(shade)
 
-  // Curls of dead paint, still held along the top and standing off below.
+  // Curls of dead paint, still held along the top and standing off below. Grime has dulled them.
+  const dead = curled(skin)
   for (const [x, y, r] of scabs) {
-    const under = y - r * .1, reach = r * (.5 + loose() * .3), lift = .0015 + loose() * .0045, skew = (loose() - .5) * .5
+    const under = y - r * .1, reach = r * (.5 + loose() * .3), lift = .001 + loose() * .0026, skew = (loose() - .5) * .5
     const at: number[] = [], index: number[] = [], steps = 9
     // Three rows from the held top edge to the free rim: half way down, then the rim curling further out.
     const ragged = [...Array(steps + 1)].map((_, i) => i % steps ? .55 + loose() * .6 : .25)
     for (const [share, out] of [[0, 0], [.55, .25], [1, 1]]) for (let i = 0; i <= steps; i++) {
       const u = i / steps * 2 - 1, hang = Math.sqrt(1 - u * u * .85) * ragged[i] * reach * share
-      at.push(x + u * r * .9 + hang * skew, under - hang + (share ? 0 : (loose() - .5) * r * .16),
+      at.push(x + u * r * .7 + hang * skew, under - hang + (share ? 0 : (loose() - .5) * r * .16),
         .0174 + swell(x, y) + lift * out * (.4 + .6 * ragged[i]))
     }
     for (let row = 0; row < 2; row++) for (let i = 0; i < steps; i++) {
@@ -132,7 +145,7 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
       .map((v, i) => i % 2 ? (v + r * 2.4) / height : v / width + .5), 2))
     curl.setIndex(index)
     curl.computeVertexNormals()
-    g.add(new T.Mesh(curl, skin))
+    g.add(new T.Mesh(curl, dead))
   }
 
   // A bar or plate with eased edges, so each catches a thin line of light.

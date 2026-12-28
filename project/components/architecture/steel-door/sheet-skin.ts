@@ -42,9 +42,17 @@ export function sheetSkin(kind: 'kick' | 'tin') {
       for (let i = 0; i < 34; i++) {
         const a = next() * Math.PI * 2, d = next() ** .7 * spread, size = w * (.002 + next() ** 3 * .014)
         const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * .7
-        speck(px, py, size, ['rgba(112,58,28,.75)', 'rgba(74,40,22,.8)', 'rgba(150,88,40,.6)'][i % 3])
+        speck(px, py, size, ['rgba(94,52,30,.7)', 'rgba(56,34,22,.8)', 'rgba(124,76,42,.5)'][i % 3])
         speck(px, py, size, 'rgb(112,232,10)', relief)
       }
+    }
+    // Water creeps under the lapped edges and rusts them in a broken band.
+    for (let i = 0; i < (kick ? 420 : 180); i++) {
+      const along = next(), in_ = next() ** 3 * w * .03, side = i % 4
+      const px = side < 2 ? along * w : side === 2 ? in_ : w - in_, py = side === 0 ? in_ : side === 1 ? h - in_ * 2.4 : along * h
+      const size = w * (.002 + next() ** 2 * .009)
+      speck(px, py, size, i % 2 ? 'rgba(68,40,24,.8)' : 'rgba(112,66,34,.65)')
+      speck(px, py, size, 'rgb(116,226,20)', relief)
     }
     // Thin weeps, each wandering and fading out.
     c.lineCap = 'round'

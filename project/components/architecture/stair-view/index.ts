@@ -85,6 +85,11 @@ const stairwell = `
     float above = svNoise((p + vec3(0., .008, 0.)) * 11. + 3.) * .6 + svNoise((p + vec3(0., .008, 0.)) * 37.) * .25 + svNoise((p + vec3(0., .008, 0.)) * 113.) * .15;
     wall = mix(wall, vec3(.17, .16, .135) * (.7 + grit * .6), smoothstep(.645, .655, flake));
     wall *= 1. - .4 * smoothstep(.645, .655, above) * (1. - smoothstep(.645, .655, flake));
+    // Black mould blooms under the flight, and a greasy band where shoulders have rubbed past for years.
+    float mould = smoothstep(.52, .78, svNoise(p * 5.3 + 11.) * .65 + svNoise(p * 23.) * .35);
+    wall = mix(wall, vec3(.028, .032, .022), mould * .75 * smoothstep(.1, .55, p.y / svSize.y));
+    wall *= 1. - .45 * (1. - smoothstep(.02, .11, abs(rise - .36 + (blot - .5) * .09)));
+    wall *= 1. - .14 * smoothstep(.78, .92, svNoise(p * 70.));
     vec3 tone = wall;
     float shade = 1.;
     if (onStair) {
@@ -148,7 +153,11 @@ const stairwell = `
     vec2 tube = svRod(o, d, a, b);
     if (tube.y < t + .03) {
       colour += lamp * .0016 / (tube.x * tube.x * 14. + .012);
-      colour = mix(colour, lamp * 2.4, 1. - smoothstep(.011, .015, tube.x));
+      // Grey with dust, mottled, and blackened toward each cap, as an old tube is.
+      float along = dot(o + d * tube.y - a, vec3(1., 0., 0.)) / (b.x - a.x);
+      float ends = .25 + .75 * smoothstep(0., .2, min(along, 1. - along));
+      float dust = .62 + .38 * svNoise(vec3(along * 38., tube.x * 190., 3.));
+      colour = mix(colour, lamp * 1.45 * ends * dust, 1. - smoothstep(.009, .013, tube.x));
     }
     svPipe(colour, o, d, a - vec3(.025, 0., 0.), a, .019, t + .03, vec3(.05));
     svPipe(colour, o, d, b, b + vec3(.025, 0., 0.), .019, t + .03, vec3(.05));
@@ -175,7 +184,16 @@ export function stairViewMaterial(width: number, height: number, glass: T.Textur
         ray.z = min(ray.z, -.05);
         ray += vec3(equal(ray, vec3(0.))) * 1e-4;
         vec3 film = texture2D(map, svUv).rgb;
-        diffuseColor.rgb = svLook(vec3(svUv * svSize, 0.), ray) * mix(vec3(1.), film * 1.6, .7) + film * .018;`)
+        vec2 m = svUv * svSize;
+        // Dust and cooking grease lie thickest along the foot of the lights and up their sides, run down in
+        // streaks, and speckle the rest.
+        float silt = 1. - smoothstep(0., .12, m.y + (svNoise(vec3(m.x * 31., 0., 1.)) - .5) * .07);
+        float side = 1. - smoothstep(0., .07, min(m.x, svSize.x - m.x));
+        float run = smoothstep(.55, .85, svNoise(vec3(m.x * 85., m.y * 5., 2.))) * smoothstep(0., svSize.y, m.y);
+        float fly = step(.8, svNoise(vec3(m * 260., 5.)));
+        float dirt = clamp(silt * .75 + side * .45 + run * .6 + fly * .3, 0., .85);
+        vec3 seen = svLook(vec3(m, 0.), ray) * mix(vec3(1.), film * 1.6, .7) + film * .018;
+        diffuseColor.rgb = mix(seen, vec3(.052, .044, .028) * (.6 + svNoise(vec3(m * 40., 7.))), dirt);`)
   }
   material.customProgramCacheKey = () => 'stair-view'
   return material

@@ -143,9 +143,9 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
         // Scraps of the next coat up that stayed stuck when the rest came away.
         if (own && level < 2) {
           // Blended over a narrow band, so a scrap's outline is not stepped by the pixels.
-          const left = (dy: number) => T.MathUtils.smoothstep(fbm(x * 100 + level * 9, (y + dy) * 85), .635, .665)
+          const left = (dy: number) => T.MathUtils.smoothstep(fbm(x * 70 + level * 9, (y + dy) * 60), .66, .69)
           const scrap = left(0)
-          if (scrap && near(px, py, level, 1) > .5) {
+          if (scrap && near(px, py, level, 1) > .8) {
             tone = tone.map((v, k) => T.MathUtils.lerp(v, tones[level + 1][k], scrap))
             lit *= 1 - .24 * Math.max(0, scrap - left(-.0025))
           }

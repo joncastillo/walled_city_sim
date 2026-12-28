@@ -138,6 +138,6 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
   }
   add(loose(.16, .1, new T.MeshStandardMaterial({ map: face, roughness: .3, side: T.DoubleSide })), -wide * .1, line(-wide * .1) + long * .6, .001, .35)
   add(soddenSheet(.19, .14, seed * 800, 2, { high: .01, rolls: 2 }), wide * .12, line(wide * .12) + long * .3, .001, -.7)
-  settle(g, .11)
+  settle(g, .08)
   return g
 }

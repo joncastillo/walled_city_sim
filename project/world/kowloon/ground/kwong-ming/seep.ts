@@ -33,27 +33,34 @@ function grains(sheet: Sheet, side: number, z: number, count: number, lifted: Fl
   for (let tries = 0; parts.length < count && tries < count * 80; tries++) {
     const x = (r() - .5) * WIDE * .94, y = .12 + r() * 1.85
     if (sheet.salt(x, y) < .25 + r() * .7 || lifted.some(f => Math.hypot(x - f.x, y - f.y) < f.reach)) continue
-    const size = .0008 + r() ** 3 * .0021, lump = new T.IcosahedronGeometry(size, 0)
+    const size = .0006 + r() ** 3 * .0018, lump = new T.IcosahedronGeometry(size, 0)
     lump.rotateX(r() * 6.3).rotateY(r() * 6.3).scale(1, .6 + r() * .8, .6 + r() * .8)
     lump.computeBoundingBox()
     // Its back rests on the crust, whichever way it has turned.
     const back = lump.boundingBox!
     lump.translate(side * (1.5 - CLEAR - sheet.height(x, y)) - (side > 0 ? back.max.x : back.min.x), y, z + side * x)
-    parts.push([lump, r() < .3 ? '#b9b3a0' : r() < .6 ? '#99927c' : '#7e7662'])
+    parts.push([lump, r() < .3 ? '#a59d88' : r() < .6 ? '#88806a' : '#6e6652'])
   }
   return joined(parts)
 }
 
-// Moss in the joint with the paving and creeping up the wall: low dark cushions furred with fine shoots.
+// Moss in the joint with the paving and creeping up the wall: clumps that run into one low mat, furred with
+// very short shoots, olive where it lives and brown where it has dried.
 function moss(side: number, z: number, cushions: number, shoots: number) {
   const r = random(736), parts: [T.BufferGeometry, string][] = []
-  const tips = ['#2b3b19', '#36491d', '#445523', '#222f14', '#4c4824']
+  const living = ['#333d1c', '#414a22', '#525526', '#273018'], dried = ['#554825', '#43371f']
   const up = new T.Vector3(0, 1, 0), lean = new T.Vector3(), turn = new T.Quaternion()
+  // Clumps of different sizes, with bare joint between some of them. A few have climbed where the wall stays wet.
+  const clumps = Array.from({ length: 17 }, (_, i) => {
+    const climb = i < 12 ? 0 : .025 + r() ** 2 * .17
+    return { along: (r() - .5) * (climb ? .2 : .4), y: climb, size: climb ? .25 + r() * .35 : .45 + r() * .55, dry: r() < .2 }
+  })
   for (let i = 0; i < cushions; i++) {
-    // Most sit in the joint; a few climb, smaller, where the wall stays wet.
-    const climb = r() ** 3, y = .005 + climb * .2
-    const along = (r() - .5) * .4 * (1 - climb * .7) + .02 * Math.sin(climb * 17)
-    const wide = .0035 + r() ** 2 * .011 * (1 - climb * .6), deep = wide * (.18 + r() * .22)
+    const clump = clumps[Math.floor(r() * clumps.length)], a = r() * Math.PI * 2, far = r() ** .8
+    const along = clump.along + Math.cos(a) * far * clump.size * .048
+    const wide = (.0034 + r() * .0072) * (1.15 - .55 * far), deep = wide * (.5 + r() * .45)
+    // Never down through the paving, however lumpy the cushion.
+    const y = Math.max(wide * 1.3, clump.y + Math.sin(a) * far * clump.size * (clump.y ? .028 : .024))
     const face = 1.5 - CLEAR - .001
     const dome = new T.IcosahedronGeometry(wide, 1), knob = dome.attributes.position, phase = r() * 6
     // Ragged cushions, never round beads: each point pushed in or out by where it sits.
@@ -62,18 +69,19 @@ function moss(side: number, z: number, cushions: number, shoots: number) {
       knob.setXYZ(n, knob.getX(n) * by, knob.getY(n) * by, knob.getZ(n) * by)
     }
     dome.computeVertexNormals()
-    dome.scale(deep / wide * .7, .45 + r() * .45, .9 + r() * .8).translate(side * (face - deep), y, z + along)
-    const tone = tips[Math.floor(r() * tips.length)]
+    dome.scale(deep / wide * .7, .5 + r() * .4, .9 + r() * .7).translate(side * (face - deep), y, z + along)
+    const tones = clump.dry || far > .85 ? dried : living, tone = tones[Math.floor(r() * tones.length)]
     parts.push([dome, tone])
+    const tip = '#' + new T.Color(tone).multiplyScalar(1.35).getHexString()
     for (let k = 0; k < shoots; k++) {
       // A point on the half of the cushion that faces the lane, and a shoot standing out of it.
-      const a = r() * Math.PI * 2, out = Math.sqrt(r()), front = Math.sqrt(1 - out * out)
-      lean.set(-side * front, out * Math.sin(a), out * Math.cos(a)).normalize()
-      const long = .0028 + r() * .0042, shoot = new T.ConeGeometry(.0007 + r() * .0005, long, 3, 1, true)
+      const turnAt = r() * Math.PI * 2, out = Math.sqrt(r()), front = Math.sqrt(1 - out * out)
+      lean.set(-side * front, out * Math.sin(turnAt) + .5, out * Math.cos(turnAt)).normalize()
+      const long = .0012 + r() * .0019, shoot = new T.ConeGeometry(.00035 + r() * .0003, long, 3, 1, true)
       shoot.applyQuaternion(turn.setFromUnitVectors(up, lean))
-      shoot.translate(side * (face - deep - front * deep) + lean.x * long * .35,
-        y + out * Math.sin(a) * wide * .8 + lean.y * long * .35, z + along + out * Math.cos(a) * wide + lean.z * long * .35)
-      parts.push([shoot, tone])
+      shoot.translate(side * (face - deep - front * deep * .7) + lean.x * long * .3,
+        y + out * Math.sin(turnAt) * wide * .6 + lean.y * long * .3, z + along + out * Math.cos(turnAt) * wide + lean.z * long * .3)
+      parts.push([shoot, k % 3 ? tone : tip])
     }
   }
   return joined(parts)
@@ -139,9 +147,9 @@ function casting(side: number, radius: number, long: number, r: () => number) {
 // A ragged collar of cement round the pipe where it was once made good: gritty, pitted, cracked and part gone.
 // Its axis is y, square to the wall, so the whole feathered edge lies against it while the pipe sags through.
 function makeGood(side: number, radius: number, r: () => number) {
-  const around = 96, rings = 14, points: number[] = [], colours: number[] = [], index: number[] = []
+  const around = 96, rings = 18, points: number[] = [], colours: number[] = [], index: number[] = []
   const phase = [r() * 6, r() * 6, r() * 6], tone = new T.Color()
-  const damp = new T.Color('#3d382c'), rust = new T.Color('#6b3a1a'), salt = new T.Color('#a69d86')
+  const damp = new T.Color('#342f23'), rust = new T.Color('#5e3418'), salt = new T.Color('#8c836a')
   // Shrinkage cracks running out from the iron, as angles round it.
   const cracks = [r() * 2, 2.2 + r() * 1.6, 4.4 + r() * 1.4]
   // Which way round is down the wall, and a lump that has fallen out low on one side.
@@ -169,7 +177,7 @@ function makeGood(side: number, radius: number, r: () => number) {
     const proud = Math.max(.0036, .0038 + heap + (inner ? lumps * .004 + grit * .0012 : 0) - pit * .002 - crack * .003)
     points.push(x, proud, z)
     const under = Math.max(0, Math.cos(a - low))
-    tone.set('#787263').multiplyScalar(.85 + grit * .34 + lumps * .5 - t * .08)
+    tone.set('#665e4b').multiplyScalar(.85 + grit * .34 + lumps * .5 - t * .08)
     // Dry and salted above, soaked and rust-streaked where the water leaves below.
     tone.lerp(salt, T.MathUtils.smoothstep(blotch(x * 150, 2, z * 150), .55, .8) * (1 - under) * .7)
     tone.lerp(damp, under ** 2 * (.45 + .4 * blotch(x * 190, 5, z * 190)))
@@ -241,7 +249,9 @@ export function seep(scene: T.Scene, side: number, z: number) {
   pipe.rotation.z = side * (Math.PI / 2 + .2)
   add(pipe)
   // Its own faint light, or the shade lift below would wash the mortar's colours out to white.
-  const cement = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, emissive: '#15130f' })
+  const cement = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, emissive: '#100e09',
+    // Broken faces stay sharp, so it reads as gritty mortar and not as something moulded.
+    flatShading: true })
   const collar = new T.Mesh(makeGood(side, radius, r), cement)
   collar.position.set(side * 1.5, STUB, z)
   collar.rotation.z = side * Math.PI / 2
@@ -269,9 +279,9 @@ export function seep(scene: T.Scene, side: number, z: number) {
   add(new T.Mesh(flakeSkins(sheet, lifted, side, z, CLEAR),
     new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: T.DoubleSide, emissive: '#100e09' })))
   add(new T.Mesh(grains(sheet, side, z, Math.round(650 * fewer), lifted),
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#242219' })))
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#15130d' })))
   add(new T.Mesh(moss(side, z, Math.round(330 * fewer), lightGraphics ? 8 : 20),
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide, emissive: '#090d04' })))
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide, emissive: '#060803' })))
 
   const mouth = pipe.localToWorld(new T.Vector3(0, long - .012, 0))
   mouth.y -= radius

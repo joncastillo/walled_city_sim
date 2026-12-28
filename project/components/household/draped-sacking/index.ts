@@ -29,7 +29,9 @@ const across = 22, down = 34
 
 // The flat piece as cut: no edge quite straight, the hem lower at one corner than the other.
 function cut({ wide, long }: Sack, r: () => number) {
-  const phase = [r() * 7, r() * 7, r() * 7, r() * 7], slant = (r() - .5) * .22
+  const phase = [r() * 7, r() * 7, r() * 7, r() * 7], slant = (r() - .5) * .36
+  // Each side is dragged in where the cloth has been wrung, at its own height and by its own amount.
+  const waist = [0, 1].map(() => ({ v: .3 + r() * .5, reach: .08 + r() * .14, deep: .07 + r() * .12 }))
   const flat = new Float32Array(across * down * 3)
   // Creases set into old jute by years of being wrung out and stuffed away: ridges running aslant, each patch of
   // the cloth its own way. The threads are measured over them, so the piece cannot hang smooth.
@@ -38,7 +40,8 @@ function cut({ wide, long }: Sack, r: () => number) {
     const u = i / (across - 1), v = j / (down - 1)
     const side = Math.sin(v * 7 + phase[0]) * .045 + Math.sin(v * 17 + phase[1]) * .02
     const hem = v ** 4 * (slant * (u - .5) + Math.sin(u * 8 + phase[2]) * .035 + Math.sin(u * 21 + phase[3]) * .016)
-    const x = (u - .5 + side * (u - .5) * 2) * wide, y = -(v + hem) * long
+    const w = waist[u < .5 ? 0 : 1], drawn = w.deep * Math.exp(-(((v - w.v) / w.reach) ** 2)) * Math.abs(u - .5) ** 1.5 * 2.8
+    const x = (u - .5 + side * (u - .5) * 2 - Math.sign(u - .5) * drawn) * wide, y = -(v + hem) * long
     let z = 0
     for (const c of creases) {
       const dx = x - (c.u - .5) * wide, dy = y + c.v * long
@@ -57,8 +60,11 @@ function fall(sack: Sack, behind: Behind, seed: number) {
   const p = new Float32Array(count * 3), was = new Float32Array(count * 3)
   const held = new Map<number, [number, number, number]>()
   const [hx, hy, hz] = sack.at
-  // Crushed into the hook in uneven pleats.
-  const pleat = Array.from({ length: 7 }, () => (r() - .5) * .07)
+  // Crushed into the hook in uneven pleats: some broad and slack, some pinched tight.
+  const pleat = Array.from({ length: 7 }, () => (r() - .5) * .09)
+  const spread = Array.from({ length: 6 }, () => .2 + r() * r() * 2)
+  const total = spread.reduce((a, b) => a + b)
+  const knots = spread.reduce((all, s) => [...all, all[all.length - 1] + s / total], [0])
   if (sack.swag) for (let i = 0; i < across; i++) {
     // Only the two ends of the head are held, each crushed into a little bunch.
     const end = i < 5 ? 0 : i > across - 6 ? 1 : -1
@@ -69,7 +75,7 @@ function fall(sack: Sack, behind: Behind, seed: number) {
   }
   else for (let i = 0; i < across; i++) {
     const u = i / (across - 1), k = Math.min(5, Math.floor(u * 6)), t = u * 6 - k
-    held.set(i, [hx + (u - .5) * sack.gather + (r() - .5) * .008, hy - Math.abs(u - .5) * .045 + (r() - .5) * .012,
+    held.set(i, [hx + (knots[k] * (1 - t) + knots[k + 1] * t - .5) * sack.gather + (r() - .5) * .008, hy - Math.abs(u - .5) * .045 + (r() - .5) * .012,
       hz + pleat[k] * (1 - t) + pleat[k + 1] * t])
   }
   if (sack.hitch) {
@@ -138,9 +144,21 @@ function set(p: Float32Array, sack: Sack, behind: Behind, seed: number) {
     u: r(), v: .2 + (k + r()) / 8 * .75, turn: (r() - .5) * 1.5, reach: .05 + r() * .11,
     half: .011 + r() * .014, high: (.011 + r() * .014) * (sack.hessian ? 1 : .65)
   }))
+  // Creases dragged out from the hook, fanning unevenly and dying at different heights.
+  const drags = Array.from({ length: 6 }, (_, k) => ({
+    angle: -.62 + (k + .2 + r() * .6) / 6 * 1.24, half: .05 + r() * .07, from: .02 + r() * .2, to: .35 + r() * .55,
+    bend: (r() - .5) * .5, high: .008 + r() * .014
+  }))
   for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
     const u = i / (across - 1), v = j / (down - 1), n = (j * across + i) * 3
     let out = 0, drop = 0
+    const angle = Math.atan2((u - .5) * wide, v * long + .12)
+    for (const d of drags) {
+      const span = (v - d.from) / (d.to - d.from)
+      if (span <= 0 || span >= 1) continue
+      const off = angle - d.angle - d.bend * (span - .5) ** 2
+      out += d.high * Math.sin(span * Math.PI) * Math.exp(-((off / d.half) ** 2))
+    }
     for (const b of buckles) {
       const dx = (u - b.u) * wide, dy = (b.v - v) * long
       const along = dx * Math.cos(b.turn) + dy * Math.sin(b.turn), off = dy * Math.cos(b.turn) - dx * Math.sin(b.turn)
@@ -238,6 +256,17 @@ function weave({ tone, hessian, wide, long }: Sack, seed: number) {
       const x = r() * w, y = r() * h, R = 14 + r() * r() * 150, g = c.createRadialGradient(x, y, 0, x, y, R)
       g.addColorStop(0, ['rgba(44,30,16,.42)', 'rgba(214,200,166,.16)', 'rgba(22,18,12,.34)'][i % 3]); g.addColorStop(1, 'rgba(70,52,30,0)')
       c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    // Creases pressed in from being balled up: a dark trough beside a rubbed pale ridge, which the relief follows.
+    for (let i = 0; i < 26; i++) {
+      let x = r() * w, y = r() * h, turn = (r() - .5) * 2.6
+      const path = [[x, y]]
+      for (let k = 0; k < 5; k++) path.push([x += Math.sin(turn += (r() - .5) * .7) * 22, y += Math.cos(turn) * 22])
+      for (const [shift, tone, thick] of [[0, 'rgba(22,13,5,.34)', 5], [5, 'rgba(244,222,176,.2)', 4]] as const) {
+        c.strokeStyle = tone; c.lineWidth = thick; c.lineCap = 'round'; c.beginPath()
+        for (const [a, b] of path) c.lineTo(a + shift, b)
+        c.stroke()
+      }
     }
     // A patch, stitched on round its edge.
     const px = w * (.18 + r() * .4), py = h * (.42 + r() * .25), pw = w * .26, ph = h * .11
@@ -347,6 +376,6 @@ export function drapedSacking(o: T.Object3D, sacks: readonly Sack[], behind: Beh
       roughness: .97, side: T.DoubleSide, alphaTest: .5 }))
     const thread = new T.Mesh(trim(points, random(seed + n + 100)),
       new T.MeshStandardMaterial({ color: new T.Color(sack.tone).multiplyScalar(.5), roughness: 1 }))
-    o.add(cloth, new T.Mesh(roll(points, random(seed + n + 200), sack.swag ? .4 : 1), cloth.material), thread)
+    o.add(cloth, new T.Mesh(roll(points, random(seed + n + 200), sack.swag ? .22 : .72), cloth.material), thread)
   })
 }

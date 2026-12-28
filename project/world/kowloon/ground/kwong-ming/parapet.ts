@@ -85,8 +85,16 @@ function coping(edge: T.Group, length: number, height: number, seed: number, r: 
   cast.rotation.y = Math.PI
   cast.position.set(length + .01, height + .425 + r() * .006, 0)
   edge.add(tag(cast, 'lane-upper-wall'))
+  // The mortar bed it was laid on, just inside both faces of the wall: without it daylight shows underneath.
+  // Its height differs by face, so two beds crossing at a corner never share a plane.
+  const low = height + .4194 + (seed % 7) * .0001, high = cast.position.y + .0035
+  tag(box(edge, [length / 2, (low + high) / 2, .0708], [length - .008, high - low, .1375],
+    painted('barecement', '#6f695c', .5)), 'lane-upper-wall')
+  // The runs stop above the slab edge.
   for (const joint of cast.userData.joints as number[])
-    if (r() < .7) run(edge, length + .01 - joint, height + .39, .1 + r() * .14, .22 + r() * .2, -.002, r() < .5)
+    if (r() < .7) run(edge, length + .01 - joint, height + .39, .1 + r() * .14, .22 + r() * .12, -.002, r() < .5)
+  // Rust from the bare bar has its own run under the broken stretch.
+  if (long > 2) run(edge, length + .01 - (at + .1), height + .39, .2, .34, -.003)
 }
 
 // The roof slab shows its edge under the parapet. It was shuttered a stretch at a time, so no two stretches line
