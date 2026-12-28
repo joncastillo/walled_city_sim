@@ -52,6 +52,7 @@ public:
 	bool IsStartReady() const { return bStartReady; }
 	FText StartupStatus() const;
 	int32 StandingCount() const;
+	const FChunkObject* ObjectAt(const FHitResult& Hit) const;
 	bool CanShowCastAt(const FVector& Eye, const FVector& Feet) const;
 	// True while a chunk that the player is near enough to see is still on its way.
 	bool IsBusy() const { return bBusy; }

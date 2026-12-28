@@ -6,11 +6,14 @@
 // writes is read: one mesh, 32-bit numbers, pictures named by address. See project/docs/unreal/chunks.md.
 enum class EGlbBlend : uint8 { Solid, CutOut, Blended };
 
+enum class EGlbWrap : uint8 { Repeat, Clamp, Mirror };
+
 struct FGlbPicture
 {
 	// Under the server's root, such as pictures/0123abcd.png.
 	FString Address;
-	bool bRepeat = true;
+	EGlbWrap Across = EGlbWrap::Repeat;
+	EGlbWrap Down = EGlbWrap::Repeat;
 };
 
 struct FGlbLook

@@ -89,6 +89,15 @@ int32 AChunkStreamer::StandingCount() const
 	return States.FilterByPredicate([](EState State) { return State == EState::Here; }).Num();
 }
 
+const FChunkObject* AChunkStreamer::ObjectAt(const FHitResult& Hit) const
+{
+	if (!Hit.GetComponent() || Hit.FaceIndex < 0) return nullptr;
+	const int32 Index = Standing.IndexOfByPredicate([&Hit](const auto& Part) { return Part.Get() == Hit.GetComponent(); });
+	if (!Chunks.Chunks.IsValidIndex(Index)) return nullptr;
+	const int32 Subject = Chunks.Chunks[Index].SubjectAt(Hit.FaceIndex);
+	return Chunks.Objects.IsValidIndex(Subject) && !Chunks.Objects[Subject].Id.IsEmpty() ? &Chunks.Objects[Subject] : nullptr;
+}
+
 bool AChunkStreamer::CanShowCastAt(const FVector& Eye, const FVector& Feet) const
 {
 	const FVector Middle = Feet + FVector(0, 0, 85);

@@ -1,4 +1,16 @@
 import { websiteContributor } from './contribute/api.js'
+import { NOTES } from '../progress/site-notes.js'
+
+// The native reader uses plain text and opens the project page for links.
+const projectNotes = NOTES.filter(note => ['status', 'priority', 'news'].includes(note.id))
+  .map(({ title, words }) => ({ title, text: words.replace(/<[^>]+>/g, '').trim() }))
+
+function news(method) {
+  if (method !== 'GET' && method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } })
+  return new Response(method === 'HEAD' ? null : JSON.stringify({ notes: projectNotes }), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' },
+  })
+}
 
 async function videoResponse(request, response, assets) {
   if (response.status !== 200 || !response.body) return response
@@ -79,6 +91,7 @@ async function unrealScene(request, env, path) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    if (url.pathname === '/progress/news.json') return news(request.method)
     // A missing website file normally falls back to the game, which may still have the retired page.
     if (/^\/progress\/gpus(?:\.html)?\/?$/.test(url.pathname)) return new Response(null, { status: 410 })
     if (url.pathname.startsWith(scenePrefix)) return unrealScene(request, env, url.pathname.slice(scenePrefix.length))

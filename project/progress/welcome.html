@@ -8,6 +8,7 @@
     <meta name="description" content="Walk through Kowloon Walled City, the City of Darkness, as AI agents and the people who remember it rebuild it room by room." />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./city-entrances.css" />
   </head>
   <!-- The front door of kowloon.joncastillo.dev. The Worker serves this page at the bare address, so every link here
        starts with a slash. It carries the same words and pictures as the Kowloon card on joncastillo.dev: change both together.
@@ -28,20 +29,17 @@
           The city grows as AI agents use historical photographs, maps and accounts to model its rooms, signs and everyday objects.
           They compare their work with the references and refine it over time.
         </p>
-        <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <a href="/play" class="plate items-center text-center" style="--paint:#b3261e;--at:60px"><span lang="zh-Hant">&#20837;&#22478;</span><b>Enter the City of Darkness</b></a>
+        <div class="city-entrances">
+          <a href="/play" class="plate" style="--paint:#b3261e;--at:60px" aria-label="Enter The City via Web">
+            <span lang="zh-Hant" aria-hidden="true">&#32178;&#38913;&#29256;</span>
+            <b>Enter The City via Web</b>
+          </a>
+          <button type="button" class="plate" style="--paint:#1f3f73;--at:210px" data-opens="unreal-preview"
+            aria-label="Enter the City via Unreal" aria-haspopup="dialog" aria-controls="unreal-preview">
+            <span lang="zh-Hant" aria-hidden="true">&#38651;&#33126;&#29256;</span>
+            <b>Enter the City via Unreal</b>
+          </button>
         </div>
-
-        <section class="mt-6" aria-labelledby="unreal-preview">
-          <h2 id="unreal-preview" class="m-0 font-display text-xl">Unreal preview</h2>
-          <p class="mx-auto mt-2 text-sm">An internet connection is needed to stream the city.</p>
-          <div class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
-            <a class="link underline"
-              href="https://github.com/joncastillo/walled_city_sim/releases/download/unreal-preview/Kowloon-Windows-x64.zip">Download for Windows (x64)</a>
-            <a class="link underline"
-              href="https://github.com/joncastillo/walled_city_sim/releases/download/unreal-preview/Kowloon-Linux-x64.tar.gz">Download for Linux (x64)</a>
-          </div>
-        </section>
 
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
           <div class="flex flex-col items-center gap-2 text-sm font-semibold">
@@ -71,8 +69,12 @@
   </a>
       </div>
         </section>
-        <section class="site-card mt-4 p-4 sm:p-6" aria-labelledby="contribute-title">
+        <section id="help" class="site-card mt-4 p-4 sm:p-6" aria-labelledby="contribute-title">
         <h2 id="contribute-title" class="m-0 font-display text-2xl">Help recreate Kowloon Walled City as it stood in 1989</h2>
+        <p class="mx-auto mt-3 max-w-3xl text-sm">
+          We chose a short stretch of Kwong Ming Street around Kwong Wing so we could recreate a small area in detail.
+          Only part of the building is visible so far. We've added a few fictional shops to give a sense of everyday life on the street.
+        </p>
         <!-- The ways to help. Each plate explains itself in a note that shows while the pointer is over it or it has
              keyboard focus. Tokens are shared from Your contributions. A report and a photo open a popup here. -->
         <p class="mx-auto mt-3 text-sm">
@@ -80,8 +82,7 @@
           <a class="link underline" href="/progress/how-to-help.html">See how to share tokens</a> with Claude Code or Codex.
           Pick a task, set a weekly limit and pause whenever you like. A correction or a historical photo helps too.
         </p>
-        <p class="mx-auto text-sm">Only parts of Kwong Wing are rendered so far. Many doors remain closed while draft objects inside are prepared for rendering.</p>
-        <div id="help" class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="help-plates">
           <div class="tip">
             <a class="plate h-full items-center text-center" style="--paint:#b3261e" href="/progress/contributions.html#helper" aria-describedby="tip-tokens"><span lang="zh-Hant">&#20998;&#20139;&#31639;&#21147;</span><b>Share tokens</b></a>
             <p id="tip-tokens" role="tooltip">
@@ -94,13 +95,20 @@
             <p id="tip-report" role="tooltip">If you remember how a place looked in 1989 or find a bug, send a report. Every report is checked before it is used.</p>
           </div>
           <div class="tip">
-            <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#1f3f73;--at:220px" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album"><span lang="zh-Hant">&#19978;&#20659;&#20061;&#40845;&#22478;&#23528;&#29031;&#29255;</span><b>Upload photos of the Walled City of Kowloon</b></button>
+            <button type="button" class="plate h-full w-full items-center text-center" style="--paint:#1f3f73;--at:220px" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album"><span lang="zh-Hant">&#19978;&#20659;&#29031;&#29255;</span><b>Upload photos</b></button>
             <p id="tip-album" role="tooltip">Historical photos guide the reconstruction of the Walled City's architecture and daily life. Even blurry photos and photos of people in the compound can show clothing, shops and goods from the time. Please upload real photos only. AI-generated images can introduce fictional details. Uploads stay private unless you choose to share them.</p>
           </div>
-          <div class="tip">
+          <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
             <!-- Greyed out until the owner has set a way to pay. -->
             <button type="button" id="plate-give" class="plate h-full w-full items-center text-center" style="--paint:#1d5a43;--at:175px" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled><span lang="zh-Hant">&#25424;&#27454;&#25903;&#25345;</span><b>Keep the servers running</b></button>
-            <p id="tip-give" role="tooltip">Servers and AI models cost money every month. Any amount helps.</p>
+            <p id="tip-give" role="tooltip">Buy me a coffee or help keep the servers running.</p>
+          </div>
+          <div class="tip">
+            <a class="plate h-full items-center text-center" style="--paint:#845633;--at:310px"
+              href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener" aria-describedby="tip-source">
+              <span lang="zh-Hant">&#38283;&#28304;&#36002;&#29563;</span><b>Contribute on GitHub</b>
+            </a>
+            <p id="tip-source" role="tooltip">Help improve the open-source project. Browse the code, report an issue or submit a pull request on GitHub.</p>
           </div>
         </div>
         </section>
@@ -168,6 +176,35 @@
       <p class="mt-6 max-w-none text-center text-sm">About the developer: <a href="https://joncastillo.dev/">joncastillo.dev</a></p>
     </main>
     <!-- The popups behind the plates. See home.js. -->
+    <dialog id="unreal-preview" class="pop" aria-labelledby="unreal-title" aria-describedby="unreal-description">
+      <div class="download-card">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="unreal-title" class="font-display text-2xl">Unreal preview</h2>
+          <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
+        </div>
+        <p id="unreal-description">Choose your platform to download the preview. You'll need an internet connection to stream the city as you walk.</p>
+        <div class="platforms">
+          <a href="https://github.com/joncastillo/walled_city_sim/releases/download/unreal-preview/Kowloon-Windows-x64.zip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor" stroke="none"/></svg>
+            <span><b>Windows</b><small>x64 &middot; ZIP</small></span>
+            <svg class="get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          </a>
+          <a href="https://github.com/joncastillo/walled_city_sim/releases/download/unreal-preview/Kowloon-Linux-x64.tar.gz">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg>
+            <span><b>Linux</b><small>x64 &middot; tar.gz</small></span>
+            <svg class="get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          </a>
+          <button type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M2 14h20M12 17v3m-4 0h8"/></svg>
+            <span><b>Mac</b><small>(unsupported until project expands)</small></span>
+          </button>
+          <button type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 5h4m-3 14h2"/></svg>
+            <span><b>iPhone</b><small>(unsupported until project expands)</small></span>
+          </button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="report" class="pop" aria-labelledby="report-title">
       <form id="note" class="flex flex-col gap-2">
         <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-display text-2xl">Tell us what we got wrong</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>

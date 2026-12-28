@@ -1,10 +1,11 @@
 import * as T from 'three'
+import type { Subjects } from './subjects.ts'
 
 // Joins many pieces that share a look into one list of points, in world metres. A piece is a mesh, one of the copies
 // of a repeated mesh, or the part of a mesh that one of its materials covers.
 export type Piece = {
   geometry: T.BufferGeometry, matrix: T.Matrix4, start: number, count: number,
-  tint?: T.Color, vertexColors?: boolean,
+  tint?: T.Color, vertexColors?: boolean, subjects?: Subjects,
 }
 export type Shape = {
   position: Float32Array, normal: Float32Array, uv?: Float32Array, lightUv?: Float32Array, color?: Float32Array, index: Uint32Array,

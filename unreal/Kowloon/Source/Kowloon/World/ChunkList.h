@@ -2,6 +2,20 @@
 
 #include "CoreMinimal.h"
 
+struct FChunkObject
+{
+	FString Id;
+	FString Title;
+	FString Caption;
+};
+
+struct FChunkFaces
+{
+	int32 First = 0;
+	int32 End = 0;
+	int32 Subject = INDEX_NONE;
+};
+
 // The list of chunks the server offers (manifest.json), in Unreal's units. See project/docs/unreal/chunks.md.
 struct FChunkEntry
 {
@@ -10,6 +24,8 @@ struct FChunkEntry
 	FString File;
 	FBox Box = FBox(ForceInit);
 	int32 Triangles = 0;
+	TArray<FChunkFaces> Inspect;
+	int32 SubjectAt(int32 Face) const;
 };
 
 struct FChunkLamp
@@ -39,6 +55,7 @@ struct FChunkList
 	FString AssetRevision;
 	bool bImmutableAssetNames = false;
 	TArray<FChunkEntry> Chunks;
+	TArray<FChunkObject> Objects;
 	TArray<FChunkLamp> Lamps;
 	TArray<FChunkRain> Rain;
 	bool bHasSun = false;

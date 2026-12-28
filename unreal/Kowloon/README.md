@@ -44,6 +44,7 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
 | `-Rain` or `-Rain=0.6` | Shows rain in the exported areas. The number sets intensity from 0 to 1 |
+| `-NoTextureMips` | Uses only full-size pictures to compare distant texture shimmer |
 | `-WebBakes` | Shows the original web lightmaps where exported, including any baked sky fill |
 | `-NoCast` | Omits the imported cast level, if present |
 | `-ChunkServer=ADDRESS` | Fetches the world from another server |

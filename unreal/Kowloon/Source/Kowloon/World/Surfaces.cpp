@@ -70,7 +70,8 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 			const TWeakObjectPtr<UMaterialInstanceDynamic> Into(Surface);
 			const FName SlotName(Slot), SwitchName(Switch);
 			const FGlbPicture& From = File->Pictures[Picture];
-			Pictures.Want(From.Address, bColour, From.bRepeat, [Wait, Into, SlotName, SwitchName](UTexture2D* Arrived)
+			const bool bCutOut = Look.Blend == EGlbBlend::CutOut && Picture == Look.ColourPicture;
+			Pictures.Want(From, bColour, bCutOut, [Wait, Into, SlotName, SwitchName](UTexture2D* Arrived)
 			{
 				if (Arrived && Into.IsValid())
 				{

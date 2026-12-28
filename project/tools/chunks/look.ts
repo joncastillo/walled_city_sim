@@ -103,7 +103,6 @@ export function lightPlacing({ maps: { light } }: Look) {
 
 // The same text for the same look. 'pictureId' names the picture behind a map.
 export function lookKey(look: Look, pictureId: (map: T.Texture) => number) {
-  const maps = Object.entries(look.maps).map(([slot, map]) => map ? slot + pictureId(map) + (map.wrapS === 1000 ? 'r' : 'c') +
-    (map.wrapT === 1000 ? 'r' : 'c') : '')
+  const maps = Object.entries(look.maps).map(([slot, map]) => map ? [slot, pictureId(map), map.wrapS, map.wrapT] : null)
   return JSON.stringify([{ ...look, maps }, placing(look)])
 }
