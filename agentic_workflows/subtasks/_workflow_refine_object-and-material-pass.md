@@ -68,12 +68,16 @@ the seated pose in the cab.
 2. Check the grey model for silhouette,
    depth, support, moving parts and contact. Fix pivots and UV stretch
    before painting. Reuse existing maps where they still fit.
+   Step sideways in the game. Check that a projecting edge hides or reveals
+   the surface behind it. Look for gaps where the object meets its support.
 3. Search the project's existing materials first. Make a new map only
    when none fits. Reference shared maps from the model. Do not pack
    copies into each file.
    For repeating surfaces, build the pattern in code at real scale and
    share it across placements. Bake expensive detail once. Keep an existing
    material or scan when it already works.
+   Where the photo shows a repeating pattern, count repeats between two
+   landmarks, such as tiles across a doorway. Compare the same span in game.
 4. For distinctive artwork the pattern cannot supply, use a reference image
    or the project's approved painting tool. Check lettering and seams.
    With the camera and light fixed, add colour, normals and roughness in
