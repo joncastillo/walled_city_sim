@@ -2,6 +2,7 @@ import { rod, wire } from '../../../../../../../../engine/objects'
 import { about } from '../../../../../../../../engine/tag'
 import { bays, kitchen as kitchenStart, lot } from '../../../plan'
 import { worktop } from './cooking-tiles'
+import { backsplash } from './backsplash'
 import { washingBowls } from './washing-bowls'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
@@ -31,7 +32,8 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
     span(x0, x0 + .32, north, north + .07, y + .72, y + .8, counter)
     span(x0 + .38, x1, north, north + .07, y + .72, y + .8, counter)
     for (const x of [x0 + .04, (x0 + x1) / 2, x1 - .04]) span(x - .025, x + .025, north, north + .46, y, y + .72, concrete)
-    span(x0, x1, north, north + .012, y + .8, y + 1.3, counter)
+    if (n === 1 && bay === 2) backsplash(g, x0, y + .8, north, x1 - x0, sinkX - x0)
+    else span(x0, x1, north, north + .012, y + .8, y + 1.3, counter)
     // Two burners with a wok and a kettle.
     const gas = x0 + .35
     if (n === 1) {
