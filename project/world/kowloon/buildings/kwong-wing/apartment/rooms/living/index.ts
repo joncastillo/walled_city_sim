@@ -1,6 +1,6 @@
 import { westShelf } from './west-shelf'
 import { topLoader } from '../../../../../../../components/household/top-loader'
-import { washerControls } from './washer-controls'
+import { washer1B } from './washer'
 import { chest, tune } from './chest'
 import { sewingChest } from './sewing-chest'
 import { linen } from './linen'
@@ -84,8 +84,11 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
         }
         if (kind === 'washing' || kind === 'clothespole' || kind === 'bedcurtain') linen(pieces[i], kind, seed + i)
         if (kind === 'washer') {
-          topLoader(pieces[i])
-          if (bay === 1) washerControls(pieces[i])
+          const machine = g.children.slice(start).find(piece => piece.userData.furnishing === 'washer')
+          if (machine) {
+            if (bay === 1) washer1B(machine)
+            else topLoader(machine)
+          }
         }
         if (kind === 'drawers') chest(pieces[i])
         if (kind === 'radio') tune(pieces[i])

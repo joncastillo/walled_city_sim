@@ -66,13 +66,6 @@ function selector() {
 }
 
 export function washerControls(machine: T.Object3D) {
-  // Leave a changed shared model intact if the panel or its hardware moves.
-  const fittings = machine.children.filter((m): m is T.Mesh =>
-    m instanceof T.Mesh && m.position.y === .927 && centres.includes(m.position.x) &&
-    (m.geometry.parameters.radiusTop === .031 || m.geometry.parameters.width === .006))
-  const plate = machine.children.find(m => m instanceof T.Mesh && m.position.y === .919 && m.geometry.parameters.width === .492)
-  if (!plate || fittings.length !== 6) return
-  machine.remove(plate, ...fittings)
   const panel = scalePlate()
   panel.position.set(0, .919, -.145)
   machine.add(panel)
@@ -81,10 +74,10 @@ export function washerControls(machine: T.Object3D) {
   const mark = new RoundedBoxGeometry(.003, .014, .0014, 1, .0006)
   const dark = new T.MeshStandardMaterial({ color: '#353d36', roughness: .56 })
   for (const [i, x] of centres.entries()) {
-    const dial = new T.Mesh(knob, ivory)
+    const dial = new T.Mesh(knob.clone(), ivory)
     dial.position.set(x, .927, -.142)
     dial.rotation.z = [2, 0, -3][i] * step
-    const pointer = new T.Mesh(mark, dark)
+    const pointer = new T.Mesh(mark.clone(), dark)
     pointer.position.set(0, .012, .033)
     dial.add(pointer)
     machine.add(dial)
