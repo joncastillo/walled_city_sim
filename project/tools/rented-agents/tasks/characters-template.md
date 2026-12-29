@@ -2,6 +2,7 @@
 
 Read AGENTS.md, project/docs/textures/faces.md and
 agentic_workflows/subtasks/_workflow_characters_portrait-handoff.md.
+Read the approved role and movement in task.json. Preserve the character identity and check the working pose.
 The local maker holds the claim and runs the final checks.
 
 ## Portrait task ID

@@ -4,6 +4,8 @@
 
 /goal Verify the location, period and visual evidence for the agreed scene.
 
+Identify what a resident touched, carried or repaired. Separate observed details from inferred use and record the source of each.
+
 Read location, year, accuracy and elements from the brief. For historical
 details cite period evidence. For fictional elements follow the approved
 design and label style references. Never present invention as evidence.

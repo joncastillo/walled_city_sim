@@ -82,15 +82,17 @@ with checks as (
  select *, row_number() over (partition by node,view order by score desc,seq) as rank,
  count(*) over (partition by node,view order by seq desc)-1 as dry from checks
 )
-select node,view,render as sample,score as best,dry,dry>=3 as cannot_improve
+select node,view,render as sample,score as best,dry,dry>=? as cannot_improve
 from ranked where rank=1
 """
 
 
 def remaining(db, node, view):
     """Skip only the matched view that ran out of improvements."""
+    scene = jobs.one(db, "select scene from nodes where id=?", (node,))["scene"]
+    limit = jobs.config(db, scene, "refine")["stall_limit"]
     stopped = {r[0] for r in db.execute(
-        PROGRESS + " and view=? and dry>=3", (view,)
+        PROGRESS + " and view=? and cannot_improve", (limit, view)
     )}
     return [r for r in tree(db, node) if r["id"] not in stopped]
 
@@ -107,20 +109,21 @@ def check(db, node, view, maker, checker, render, grades, finding):
     asset = jobs.one(db, "select * from assets where id=? and status='ready'", (render,))
     if storage.digest(storage.locate(asset["path"], asset["hash"])) != asset["hash"]:
         raise ValueError("Render changed")
+    cfg = jobs.config(db, item["scene"], "refine")
     query = PROGRESS + " and node=? and view=?"
-    prior = db.execute(query, (node, view)).fetchone()
+    prior = db.execute(query, (cfg["stall_limit"], node, view)).fetchone()
     if prior and prior["cannot_improve"]:
-        raise ValueError("Three checks without gain. Keep the best render.")
+        raise ValueError("No-gain limit reached. Keep the best render.")
     identity = json.dumps([node, view, asset["hash"]]).encode()
     key = "hierarchy-" + hashlib.sha256(identity).hexdigest()
     if db.execute("select 1 from reviews where id=?", (key,)).fetchone():
         raise ValueError("Render already checked")
-    score, ratings = realism.grade(grades, jobs.config(db, item["scene"]))
+    score, ratings = realism.grade(grades, cfg)
     detail = dict(node=node, view=view, maker=maker, render=render, digest=asset["hash"],
-                  grades=ratings, score=score, finding=finding)
+                  grades=ratings, scale=100, score=score, finding=finding)
     db.execute(
         """insert into reviews(id,scene,workflow,reviewer,status,detail)
         values(?,?,'hierarchy',?,'checked',?)""",
         (key, item["scene"], checker, json.dumps(detail)),
     )
-    return dict(db.execute(query, (node, view)).fetchone())
+    return dict(db.execute(query, (cfg["stall_limit"], node, view)).fetchone())

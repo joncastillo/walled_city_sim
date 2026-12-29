@@ -176,7 +176,8 @@ def main():
     import os
     import urllib.request
     site = os.environ.get('CONTRIBUTE_URL', 'https://kowloon.joncastillo.dev').rstrip('/')
-    with urllib.request.urlopen(site + '/api/contribute/refine-rule', timeout=15) as result:
+    request = urllib.request.Request(site + '/api/contribute/refine-rule', headers={'User-Agent': 'kowloon-owner/1'})
+    with urllib.request.urlopen(request, timeout=15) as result:
         limit = json.load(result)['tries']
     if type(limit) is not int or not 3 <= limit <= 10:
         raise ValueError('Invalid project refinement limit')

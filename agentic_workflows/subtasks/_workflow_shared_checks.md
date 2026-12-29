@@ -76,7 +76,7 @@ Use style references only for features they support.
    Otherwise undo only your own unsuccessful edit.
 5. **Repeat.** Use the checker feedback for the next change. An object
    owner follows the [object realism pass](_workflow_refine_object-and-material-pass.md#object-realism-pass)
-   and tackles the weakest criterion. Keep below-target work provisional.
+   and tackles the weakest criterion. Record unresolved defects.
    Follow the [checker limits](#count-the-tries) and [run rules](_workflow_shared_run.md).
    Skip self-grading. Keep acceptance separate from scores.
 
@@ -84,11 +84,11 @@ Use style references only for features they support.
 
 The first independent checker score sets the best and starts the counter
 at zero. Any strictly higher score replaces the best and resets the
-counter to zero. Each tie or lower score adds one. At three consecutive
-non-improvements the cutout is processed. Restore the best render and
+counter to zero. Each tie or lower score adds one. At the configured number of consecutive
+non-improvements (default three) the cutout is processed. Restore the best render and
 commit. Keep the count across restarts.
 
-If the retained result falls short, use the [diagnose task](_workflow_refine_escalation.md)
+Only when a target is explicitly enabled, use the [diagnose task](_workflow_refine_escalation.md)
 to test a different evidence-backed approach. Keep the original streak.
 
 Never count a maker estimate, a pending review or a generation error.
@@ -98,9 +98,8 @@ a cutout does not certify object quality or independent acceptance.
 
 ### Quality target
 
-Visual refinement requires **90/100 or higher**
-with **every applicable criterion at least 4/5**. Use the project's
-explicit target if different. Keep fixed benchmarks and formal reviews
+Aim for photographic realism at play distance and close up. Record each score
+from 0 to 100. Use the streak above to finish refinement. Keep fixed benchmarks and formal reviews
 on their own rules.
 
 See the [rating tables by workflow](_workflow_shared_ratings.md). Report the
@@ -110,8 +109,8 @@ overall rating as a whole number out of 100.
    use placement, proportions, construction, materials, color, scene
    consistency, lighting and overall likeness. Apply the project's exclusions before scoring. Lock
    the criteria, reference and camera for the pass.
-2. Use the [0 to 5 scale](_workflow_refine_object-and-material-pass.md#record-the-comparison).
-   Multiply the mean by 20. Compare before rounding. Missing required
+2. Use the [0 to 100 scale](_workflow_refine_object-and-material-pass.md#record-the-comparison).
+   Take the arithmetic mean. Compare before rounding. Missing required
    evidence leaves the result provisional. Never drop a weak criterion.
 3. Judge the final playable view or requested deliverable. A blocked
    route, misplaced landmark or unsupported historical addition prevents

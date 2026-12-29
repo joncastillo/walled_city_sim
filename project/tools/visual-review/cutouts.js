@@ -3,9 +3,17 @@ const get = id => document.getElementById(id)
 const base = '../../docs/research/'
 const all = photos.flatMap(photo => photo.parts.map(part => ({ photo, part })))
 const matched = all.filter(row => row.part.shots.length).length
-const storage = 'kowloon-detail-review-v1'
+const storage = 'kowloon-detail-review-v2'
+const ratingText = shot => shot.rating == null ? 'Unscored' : Math.round(shot.rating * 100 / (shot.max || 5)) + '/100'
 let notes = {}
-try { notes = JSON.parse(localStorage.getItem(storage) || '{}') } catch { /* Export still works. */ }
+try {
+  const saved = localStorage.getItem(storage)
+  notes = JSON.parse(saved || localStorage.getItem('kowloon-detail-review-v1') || '{}')
+  if (!saved) for (const entry of Object.values(notes)) {
+    if (entry.rating != null) entry.rating *= 20
+    entry.max = 100
+  }
+} catch { /* Export still works. */ }
 let index = 0, key
 const revisions = {
   'current': '703c7a6', 'before': 'a2482a7', 'lit': '2f44669',
@@ -65,15 +73,15 @@ function show(n, version) {
   overview.src = url
   photo.parts.forEach((p, j) => {
     const latest = p.shots.at(-1)
-    button(get('list'), (j + 1) + '. ' + p.label + (latest ? '  ' + latest.rating + '/5' : '  (pending)'), () => go(p.id), p === part)
+    button(get('list'), (j + 1) + '. ' + p.label + (latest ? '  ' + ratingText(latest) : '  (pending)'), () => go(p.id), p === part)
   })
   crop(get('original'), url, part.rect, part.label)
   const shot = part.shots[version ?? part.shots.length - 1]
   get('versions').replaceChildren()
-  part.shots.forEach((s, i) => button(get('versions'), 'Pass ' + (i + 1) + '  ' + s.rating + '/5', () => show(index, i), s === shot))
+  part.shots.forEach((s, i) => button(get('versions'), 'Pass ' + (i + 1) + '  ' + ratingText(s), () => show(index, i), s === shot))
   if (shot) {
     crop(get('render'), base + 'views/' + shot.view + '.webp', shot.area, 'Game detail')
-    get('build').textContent = 'Game  /  ' + (shot.revision ?? revisions[shot.view.split('-')[0]]) + '  /  ' + (shot.scorer ?? 'Codex') + ' ' + shot.rating + '/5'
+    get('build').textContent = 'Game  /  ' + (shot.revision ?? revisions[shot.view.split('-')[0]]) + '  /  ' + (shot.scorer ?? 'Codex') + ' ' + ratingText(shot)
     get('note').textContent = shot.note
   } else {
     get('build').textContent = 'Game  /  Unscored'
@@ -105,7 +113,11 @@ get('gap').onclick = () => {
 }
 document.querySelector('form').oninput = () => {
   const rating = get('rating').value, note = get('feedback').value
-  if (rating || note) notes[key] = { rating: rating === '' ? null : Number(rating), note }
+  if (!get('rating').validity.valid) {
+    get('saved').textContent = 'Use a whole number from 0 to 100.'
+    return
+  }
+  if (rating || note) notes[key] = { max: 100, rating: rating === '' ? null : Number(rating), note }
   else delete notes[key]
   try {
     localStorage.setItem(storage, JSON.stringify(notes))

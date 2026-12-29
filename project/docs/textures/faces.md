@@ -305,7 +305,7 @@ A different worker can fit another person only when parallel work is requested.
    This example assumes a locally approved fictional portrait.
 
        python tools/rented-agents/character_task.py prepare family-home-reader --approved-fictional .local/chosen.png \
-         --choice h3-A-3 --age 8 --keep "Side part and cheek mole" --fix "Check lid closure" --minutes 30
+         --profile .local/profile.json --choice h3-A-3 --age 8 --keep "Side part and cheek mole" --fix "Check lid closure" --minutes 30
 
 2. Inspect `.local/character-tasks/ID/portrait.zip` and its `batch.json`.
    They contain the selected pixels, task details and transfer instructions.

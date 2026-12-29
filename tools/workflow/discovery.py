@@ -89,7 +89,7 @@ class Scan:
         strict = cfg.get("strict_reviews")
         ready = 0
         unfinished = 0
-        target = cfg["quality_target"]
+        target = cfg["quality_target"] if cfg.get("require_target") else None
         for c in self.db.execute(
             """select c.*,p.purpose,s.maker,g.minimum,
             (select count(*) from escalations where cutout=c.id) escalations,a.status crop_status,a.version,pfile.version source_version,

@@ -14,6 +14,7 @@ class Realism(unittest.TestCase):
     key = "front-crop"
 
     def start(self, name="run"):
+        run("set", "scene", "demo", "require_target", "true")
         run("start", name, "demo", "refine")
         self.maker = run("join", name, "maker", "tree")
         self.checker = run("join", name, "checker", "other")
@@ -22,9 +23,9 @@ class Realism(unittest.TestCase):
         task = run("claim", lease=self.checker)[0]
         self.assertEqual(task["phase"], "check")
         self.assertIsNone(task["best"])
-        grades = dict.fromkeys(task["quality_criteria"], number)
+        grades = dict.fromkeys(task["quality_criteria"], number * 20)
         if weak is not None:
-            grades["construction"] = weak
+            grades["construction"] = weak * 20
         return run(
             "score",
             self.key,
@@ -80,10 +81,10 @@ class Realism(unittest.TestCase):
         render = self.asset("corrected")
         run("submit", self.key, render, "neutral paint", lease=self.maker)
         task = run("claim", lease=self.checker)[0]
-        grades = dict.fromkeys(task["quality_criteria"], 5)
+        grades = dict.fromkeys(task["quality_criteria"], 100)
         self.assertIn("color", grades)
         self.assertIn("consistency", grades)
-        grades["consistency"] = 3
+        grades["consistency"] = 60
         run("score", self.key, json.dumps(grades), render, "cast", lease=self.checker)
         for i in range(3):
             run("claim", lease=self.maker)
@@ -142,7 +143,7 @@ class Realism(unittest.TestCase):
         self.plateau(5, 3)
         task = run("claim", lease=self.maker)[0]
         self.assertGreater(task["best"], 90)
-        self.assertEqual(task["grades"]["construction"], 3)
+        self.assertEqual(task["grades"]["construction"], 60)
         self.assertEqual(task["weakest"], "construction")
         self.assertEqual(task["strategies"][:2], ["geometry", "blender"])
         with self.assertRaises(ValueError):
@@ -185,7 +186,7 @@ class Realism(unittest.TestCase):
         for value in [
             "99",
             '{"scale":5}',
-            json.dumps(dict.fromkeys(DEFAULTS["quality_criteria"], 6)),
+            json.dumps(dict.fromkeys(DEFAULTS["quality_criteria"], 101)),
         ]:
             with self.assertRaises(ValueError):
                 run("score", self.key, value, render, "shape", lease=self.checker)

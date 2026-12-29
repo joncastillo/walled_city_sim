@@ -51,6 +51,10 @@ def batch(person, token):
 
 def prepare(repo, args):
     from PIL import Image, ImageOps
+    import sys
+    sys.path.insert(0, str(REPO / "tools/workflow"))
+    from character_profile import profile
+    traits = profile(json.loads(args.profile.read_text(encoding="utf-8")))
 
     base = git(repo, 'rev-parse', 'HEAD')
     paths = allowed(repo, base, args.person)
@@ -58,7 +62,7 @@ def prepare(repo, args):
         raise ValueError('Name the selected local picture, for example h3-A-3')
     if args.age < 1 or args.minutes < 1 or not all(t.strip() for t in (args.keep, args.fix)):
         raise ValueError('Supply the age, time limit, traits and first defect')
-    task = dict(person=args.person, base=base, files=paths, approved_fictional=args.choice,
+    task = dict(person=args.person, profile=traits, base=base, files=paths, approved_fictional=args.choice,
                 age=args.age, keep=args.keep, fix=args.fix, minutes=args.minutes)
     # Decode pixels only. Generated PNGs can contain prompts, graph inputs and paths.
     with Image.open(args.approved_fictional) as image:
@@ -134,6 +138,7 @@ def main():
     local.add_argument('person')
     local.add_argument('--approved-fictional', type=Path, required=True, metavar='PORTRAIT')
     local.add_argument('--choice', required=True, help='Source ID such as h3-A-3')
+    local.add_argument('--profile', type=Path, required=True, help='Approved fictional character profile JSON')
     local.add_argument('--age', type=int, required=True)
     local.add_argument('--keep', required=True, help='Distinctive features and hairstyle')
     local.add_argument('--fix', required=True, help='First defect to fix')

@@ -52,7 +52,7 @@ function record(row) {
       (wholeRating(row.best) ?? '--') + ' / trial ' + (wholeRating(row.result) ?? 'pending'), 'text-amber'))
   }
   if (row.grades) line.append(el('div', Object.entries(JSON.parse(row.grades))
-    .map(([name, grade]) => name + ' ' + grade + '/5').join(' / '), 'text-muted'))
+    .map(([name, grade]) => name + ' ' + grade + '/100').join(' / '), 'text-muted'))
   if (row.kind === 'objects') {
     const metrics = el('div', null, 'mt-2 flex flex-wrap gap-2 text-xs')
     for (const text of [

@@ -2,7 +2,9 @@
 
 [Run guide](../docs/05_REFINE_how_to_run.txt) | [Start or resume](subtasks/_workflow_shared_run.md)
 
-/goal Process every required cutout and meet the quality target for each supported object.
+/goal Process every required cutout and keep the best independently checked version.
+
+Compare the same surface while moving. Check thickness, wear, pattern scale, contact and whether highlights follow the relief.
 
 Start with classified drafts and locked views. Save cameras before the
 baseline. Read the latest checker finding and grades before each edit.
@@ -26,9 +28,9 @@ in the room. Check shared components for unintended changes elsewhere.
   [capture affected views](../docs/CAPTURE_how_to_run.txt). Submit with the commit.
 - **Check.** An independent checker [scores](../docs/SCORING_how_to_review.txt)
   each matched view. Reuse valid grades. Leave missing evidence unscored.
-  A new best resets the streak. Three ties or declines in a row finish
+  A new best resets the streak. The configured number of consecutive ties or losses finishes
   the cutout. Restore the best. Track quality and acceptance separately.
-- **Diagnose.** For below-target results follow the [retry rules](subtasks/_workflow_refine_escalation.md).
+- **Diagnose.** Only for an explicitly enabled target follow the [retry rules](subtasks/_workflow_refine_escalation.md).
   A blocker or retry cap leaves unfinished work open.
 
 - **Split across rented agents.** The owner may ask to split the objects across rented machines,

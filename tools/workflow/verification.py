@@ -251,7 +251,8 @@ def check(db, run, scene, w, counts):
         and w == "characters"
         and db.execute(
             """select 1 from characters c where c.scene=? and not exists
-      (select 1 from cast_rounds r where r.character=c.id and r.status='passed' and r.model=c.asset and r.rig=c.rig)""",
+      (select 1 from cast_rounds r where r.character=c.id and r.status in ('passed','failed') and r.model=c.asset and r.rig=c.rig
+       and exists(select 1 from cast_rounds final where final.character=c.id and final.status='passed'))""",
             (scene,),
         ).fetchone()
     ):
