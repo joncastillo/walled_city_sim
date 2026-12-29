@@ -102,10 +102,8 @@ def message(row):
     """The commit text: what was done, then who did it and what it cost."""
     words = ' '.join((row.get('text') or '').split())
     usd = (' (about US$%.2f)' % row['cost']) if row.get('cost') else ''
-    # The merge API falls back to the login name when no nickname is set.
-    nickname = (row.get('shown') or '').strip()
-    login = (row.get('name') or '').strip()
-    contributor = nickname if nickname and nickname.casefold() != login.casefold() else 'Anonymous'
+    # Use the account username supplied by the merge API for patch credit.
+    contributor = (row.get('name') or '').strip() or 'Anonymous'
     submitted = row.get('at')
     attribution = '%s, submitted %s' % (contributor, submitted) if submitted else contributor
     return '\n'.join([
