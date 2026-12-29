@@ -180,7 +180,8 @@ void AChunkStreamer::Tick(float Seconds)
 	Pictures->Work.Tick(!bStartReady);
 	const FVector From = Viewer();
 	int32 Nearest = INDEX_NONE;
-	double NearestAway = LoadWithin;
+	// Finish the spawn area before spending HTTP slots on chunks that can arrive during play.
+	double NearestAway = bStartReady ? LoadWithin : StartWithin;
 	if (!bStartReady) StartupSettled = StartupTotal = 0;
 	for (int32 i = 0; i < States.Num(); i++)
 	{
