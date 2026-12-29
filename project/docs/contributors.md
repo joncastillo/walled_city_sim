@@ -49,10 +49,17 @@ flowchart LR
 
 ### The welcome page and the side panel
 
-The welcome page explains how to help. Hovering over an action or focusing it
+The welcome page shows one section at a time. The outer panel holds the links
+to The City, Rebuild together and Leaderboard. The grey section card scrolls
+inside it. The dark panels inside each card stack on narrow screens. At the
+top or bottom of the card, use two wheel steps, a swipe or Page Up or Page
+Down to change section. The news and chat panel scrolls separately.
+
+Hovering over an action or focusing it
 with the keyboard shows more detail (`.tip` in `progress/style.css`).
 
 - **Share tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
+- **No photos but lived there?** (`/#memory`) opens a form for a place, an approximate year and a memory. Sign-in opens in another tab so the draft stays on the page. The form submits a scene note with `basis: lived` for review.
 - **Contribute on GitHub** opens the public repository.
 - **Report a mistake** and **Upload photos** open a form (`progress/home.js`).
 - **Keep the servers running** is greyed out until the owner has set a way to pay. Then it opens a popup too.

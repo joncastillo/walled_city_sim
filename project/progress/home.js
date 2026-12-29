@@ -1,9 +1,7 @@
-// Welcome page dialogs for Unreal downloads, reports, photos and gifts.
+// Welcome page dialogs for downloads, memories, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
 import { $, call, make, post, whoami } from './contributor.js'
 import { sectionScroll } from './section-scroll.js'
-
-sectionScroll(document.querySelector('.city-page'), document.querySelector('[data-site-header]'))
 
 let me = null, methods = null
 
@@ -14,6 +12,15 @@ for (const box of document.querySelectorAll('dialog.pop')) {
   box.onclick = event => { if (event.target === box) box.close() }
 }
 
+const dialogs = { '#memory': 'memory', '#feedback': 'report', '#photos': 'album', '#give': 'give' }
+sectionScroll(document.querySelector('.home-frame'), dialogs)
+// A shared link opens a dialog once. Re-entering the card should leave it closed.
+for (const [hash, id] of Object.entries(dialogs)) {
+  $(id).addEventListener('close', () => {
+    if (location.hash === hash) history.replaceState(history.state, '', '#help')
+  })
+}
+
 // Send a form to the service. The line under the form says how it went.
 async function send(form, deliver, thanks) {
   const status = form.querySelector('[role=status]')
@@ -22,8 +29,30 @@ async function send(form, deliver, thanks) {
     await deliver()
     form.reset()
     status.textContent = thanks
-  } catch (error) { status.textContent = error.message }
+  } catch (error) {
+    status.textContent = error.message
+    if (error.status === 401) await account()
+  }
 }
+const memory = $('memory-form')
+const shareMemory = memory.querySelector('[type=submit]')
+memory.onsubmit = async event => {
+  event.preventDefault()
+  if (shareMemory.disabled) return
+  const fields = Object.fromEntries([...new FormData(memory)].map(([key, value]) => [key, value.trim()]))
+  if (!fields.place || !fields.source || fields.text.length < 20) {
+    memory.querySelector('[role=status]').textContent = 'Include a place, a rough date and at least 20 characters about what you remember.'
+    return
+  }
+  shareMemory.disabled = true
+  await send(memory, () => post('notes', { ...fields, category: 'scene', basis: 'lived' }),
+    'Thank you for sharing your memory. You can follow its review in Your contributions.')
+  shareMemory.disabled = !me
+}
+memory.oninput = () => { memory.querySelector('[role=status]').textContent = '' }
+// Signing in from a separate tab keeps the draft here.
+window.addEventListener('focus', () => { if (!me && $('memory').open) void account() })
+
 $('note').onsubmit = event => {
   event.preventDefault()
   send(event.target, () => post('notes', Object.fromEntries(new FormData(event.target))), 'Report sent. Thank you. It counts after review.')
@@ -79,18 +108,20 @@ function give(set = methods) {
 async function account() {
   me = await whoami().catch(() => null)
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
+  shareMemory.disabled = !me
   give()
 }
 
 // Old links to the "Ways to help" page, which this page replaced, land here with the name of one of its parts.
 function oldLink() {
-  const popup = { '#feedback': 'report', '#photos': 'album', '#give': 'give' }[location.hash]
+  const popup = dialogs[location.hash]
   if (['#tokens', '#account'].includes(location.hash)) location.replace('/progress/contributions.html')
   else if (popup && !document.querySelector('[data-opens=' + popup + ']').disabled) $(popup).showModal()
 }
 
 account()
 oldLink()
+window.addEventListener('hashchange', oldLink)
 // The giving plate stays greyed out until the owner has set a way to pay.
 call('info').then(({ give: set }) => {
   $('plate-give').disabled = !set
@@ -98,5 +129,5 @@ call('info').then(({ give: set }) => {
   // Keep the hint reachable from a keyboard even before a payment method is configured.
   $('plate-give').parentElement.tabIndex = set ? -1 : 0
   give(set)
-  oldLink()
+  if (location.hash === '#give') oldLink()
 }).catch(() => {})

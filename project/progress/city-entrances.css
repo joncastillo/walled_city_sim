@@ -1,19 +1,17 @@
 /* Keep the street where it is while a visitor scrolls through a dialog. */
-html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; scrollbar-gutter: stable; }
+html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 
 /* The story and both entrances share one photograph. The shop is on the right. */
-.home-layout > .city-page {
+.home-layout .city-page {
   --paper: #f3ece1;
   --accent: #dfbd8b;
   --rule: 1px solid #e2d2bb33;
-  --inset: clamp(1.1rem, 4vw, 2.5rem);
+  --inset: clamp(1rem, 3vw, 1.65rem);
   container-type: inline-size;
   color: var(--paper);
-  background: #121312f5;
-  border-radius: .7rem;
 }
 .city-view {
-  position: relative; isolation: isolate; overflow: hidden; border-radius: .65rem .65rem 0 0;
+  position: relative; isolation: isolate; overflow: hidden;
   padding: var(--inset) var(--inset) 1.25rem; background: #101110;
 }
 .city-passage, .city-view::before {
@@ -64,7 +62,6 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; scrollbar-gutter: st
 .street-action small { display: block; margin-top: .25rem; color: #d2cec6; font-size: .85rem; }
 #ray-tracing { margin: .25rem 0 0; max-width: none; font-size: .8rem; line-height: 1.5; color: #b4afa8; }
 
-.city-preview, #help, #leaderboard { padding: 1.7rem var(--inset) 2rem; border-top: var(--rule); }
 .preview-pair :is(img, video) { width: 100%; aspect-ratio: 16/9; height: auto; object-fit: cover; background: #0e0e0d; }
 .preview-pair figcaption, .preview-pair a > span { display: block; margin-top: .65rem; color: #ebe3d8; font-size: .92rem; font-weight: 600; }
 .preview-pair a:hover > span, .city-credits a:hover, .shop-visit:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -72,10 +69,9 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; scrollbar-gutter: st
 .city-credits { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.6rem; margin-top: 1rem; color: var(--accent); letter-spacing: .12em; font-size: .68rem; font-weight: 620; text-transform: uppercase; }
 .city-preview p, .help-summary { margin-top: 1.1rem; color: #c4bfb8; max-width: none; font-size: .925rem; text-wrap: pretty; }
 
-#help { padding-top: 0; scroll-margin-block-start: calc(var(--site-header-height, 4rem) + .75rem); }
 .help-intro {
   position: relative; isolation: isolate; display: grid; align-content: center;
-  margin-inline: calc(-1 * var(--inset)); min-height: 38cqi;
+  min-height: 38cqi;
   padding: 2rem 52% 1.75rem var(--inset); background: #121312;
 }
 .yamen-view { position: absolute; z-index: -1; inset: 0 0 0 39%; }
@@ -88,12 +84,6 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; scrollbar-gutter: st
 .yamen-view .view-credit { z-index: 1; margin: 0; line-height: 1.4; }
 .help-summary { color: #ded8cf; }
 #contribute-title, #leaders-title { font-size: clamp(1.85rem, 4.6cqi, 2.4rem); line-height: 1.15; text-wrap: balance; }
-.share-invite {
-  display: grid; grid-template-columns: auto 1fr; align-items: start; gap: clamp(1.25rem, 4cqi, 2.5rem);
-  margin-bottom: 1.6rem; padding: 1.2rem 0; border-block: var(--rule);
-}
-.share-invite .street-action b { color: #efc894; font-size: 1.24rem; }
-.share-invite > p { color: #e0dbd2; margin: 0; font-size: .93rem; line-height: 1.57; }
 .share-invite .link { color: #efcd9c; text-decoration: underline; }
 .shop-visit { display: block; width: fit-content; margin-top: .7rem; color: var(--accent); font-size: .86rem; font-weight: 550; }
 .share-invite .tip > [role="tooltip"] { left: 0; translate: 0; max-width: min(17rem, 82cqi); }
@@ -159,14 +149,11 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; scrollbar-gutter: st
   .city-story h1 { font-size: clamp(2.7rem, 12.5cqi, 3.6rem); }
   .city-story .city-location { margin-bottom: .75rem; font-size: .63rem; gap: .26rem .5rem; }
   .view-credit { top: .6rem; left: var(--inset); right: auto; font-size: .65rem; }
-  .city-entrances, .share-invite, .help-ideas { grid-template-columns: minmax(0, 1fr); }
+  .city-entrances { grid-template-columns: minmax(0, 1fr); }
   .city-entrances { margin-top: 1.2rem; gap: 0; }
   .city-entrances .street-action { padding-block: .8rem; gap: .8rem; }
   .street-action small { font-size: .8rem; margin-top: .15rem; }
   #ray-tracing { margin-top: 0; font-size: .78rem; }
-  .share-invite { gap: .5rem; padding: .75rem 0 1.1rem; }
-  .city-preview, #leaderboard { padding-block: 1.35rem; }
-  #help { padding-bottom: 1.35rem; }
   .preview-pair { grid-template-columns: 1fr; }
 }
 @container (max-width: 22rem) {
