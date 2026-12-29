@@ -1,5 +1,6 @@
 import { T, box, rod, plaster, tube, place, label, basket, random, light, glow, drum, wire, type Shop } from './kit'
 import { art } from './art'
+import { dishStacks } from './tiffin-dishes'
 import { bag } from './crumple'
 import { carrierBag, wrappedDishes } from './tiffin-bundles'
 import { wallWear, grimy } from './flour-wear'
@@ -85,7 +86,7 @@ function lane(g: T.Group, wall: T.Material, floor: T.Material) {
   box(g, [-1.6, -.04, -3.7], [3.12, .08, 3.0], floor)
   box(g, [-2.55, -.04, -1.85], [1.3, .08, .7], floor)
   place(g, water(3, 3), -1.6, .004, -3.7)
-  place(g, glints(1.6, 4), -1.9, .007, -3.0)
+  place(g, glints(1.6, 4), -1.9, .0008, -3.0)
   box(g, [-3.22, 1.3, -3.35], [.12, 2.6, 3.7], wall)
   box(g, [-2.55, 1.3, -1.45], [1.3, 2.6, .12], wall)
   box(g, [.0, 1.3, -3.7], [.12, 2.6, 3.0], wall)
@@ -243,7 +244,11 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, from: T.Vector3, to: T.Vector
   }
   for (let i = 0; i < 260; i++) {
     const q = random(i + 4800)
-    box(g, [-1.9 + q() * 1.7, .004, -.1 - q() * 2.0], [.006 + q() * .035, .005, .005 + q() * .02], ['#14100c', '#5a5040', '#8a8474', '#2a3020'][i % 4]).rotation.y = q() * 3
+    const x = -1.9 + q() * 1.7, z = -.1 - q() * 2
+    // Keep loose grit outside the patch occupied by the dishes, tub and post.
+    if (x > -1.53 && x < -.72 && z > -1.24) continue
+    const tint = ['#14100c', '#5a5040', '#8a8474', '#2a3020'][i % 4]
+    box(g, [x, .004, z], [.006 + q() * .035, .005, .005 + q() * .02], tint).rotation.y = q() * 3
   }
   // At the far left of the photograph a pan rack stands against the wall with washing hung over it.
   const tin = new T.MeshStandardMaterial({ color: '#8d9496', metalness: .75, roughness: .42 }), rim = new T.MeshStandardMaterial({ color: '#c4c6c0', metalness: .8, roughness: .28 })
@@ -310,8 +315,8 @@ export function tiffin(): Shop {
   floor.color.set('#4e3422')
   floor.roughness = .09
   box(g, [-.24, -.04, -1.1], [3.32, .08, 2.2], floor)
-  place(g, water(2.4, 2.1), -1.0, .004, -1.0)
-  place(g, glints(1.5, 2.0), -1.15, .007, -.8)
+  place(g, water(2.4, 2.1), -1.0, .0003, -1.0)
+  place(g, glints(1.5, 2.0), -1.15, .0006, -.8)
   // One back wall, two side walls and a ceiling close the whole footprint.
   box(g, [.98, 1.3, -2.26], [1.84, 2.6, .12], wall)
   lane(g, wall, floor)
@@ -363,23 +368,17 @@ export function tiffin(): Shop {
 
   // Stacks of lidded aluminium dishes.
   const alloy = new T.MeshStandardMaterial({ color: '#b9bbb5', metalness: .75, roughness: .38 })
-  const stack = (p: T.Object3D, x: number, y: number, z: number, count: number, radius: number) => {
-    for (let i = 0; i < count; i++) {
-      const dx = (r() - .5) * .012, dz = (r() - .5) * .012
-      drum(p, x + dx, y + i * .052, z + dz, radius, .042, alloy, alloy)
-      drum(p, x + dx, y + i * .052 + .042, z + dz, radius * 1.07, .009, bright, bright)
-    }
-  }
-  stack(run, .98, 0, .3, 8, .11)
-  stack(run, 1.2, 0, .2, 6, .095)
-  stack(run, .86, .72, .16, 5, .08)
-  drum(run, .86, .0, .16, .13, .72, wood as T.Material, wood as T.Material)
+  const stack = dishStacks(r)
+  stack(run, 1.02, .001, .44, 8, .11)
+  stack(run, 1.25, .001, .18, 6, .095)
+  stack(run, 1, .72, .17, 5, .08)
+  drum(run, 1, .001, .17, .13, .719, wood as T.Material, wood as T.Material)
   stack(run, 1.55, .9, .1, 4, .09)
   box(run, [1.55, .45, .1], [.3, .9, .2], wood)
   // Wrapped containers waiting to go out.
   for (const [i, [x, z, n]] of ([[1.42, .34, 3], [1.62, .3, 2]] as const).entries()) wrappedDishes(run, x, 0, z, .09, .125, n, 80 + i)
-  // Blue tub under the bench.
-  drum(run, .76, 0, .36, .12, .18, glossy({ color: '#1f4f9a' }, .2), glossy({ color: '#163a70' }, .2))
+  // Blue tub just in front of the bench legs.
+  drum(run, .74, .001, .515, .12, .18, glossy({ color: '#1f4f9a' }, .2), glossy({ color: '#163a70' }, .2))
 
   // Built with +X away from the post, then mirrored so the run goes back and left.
   for (const child of run.children) child.position.x = -child.position.x
@@ -410,9 +409,10 @@ export function tiffin(): Shop {
       drum(g, -3.02 + i * .15, y + h, -5.06, rad * 1.05, .012, bright, bright)
     }
   }
-  stack(g, -.98, 0, -.55, 9, .1)
-  stack(g, -.86, 0, -.3, 4, .085)
-  stack(g, -1.16, 0, -.75, 7, .09)
+  // The run has already been mirrored. Keep the front row clear of the tub and the post.
+  stack(run, -.854, .001, .75, 9, .1)
+  stack(run, -.48, .001, .56, 4, .085)
+  stack(run, -1.105, .001, .695, 7, .09)
 
   // Doorway: two worn steps up into a dark room with one tube.
   box(g, [.76, .07, -.22], [1.28, .14, .44], plaster('#4a463c', 16, 2))
@@ -488,7 +488,7 @@ export function tiffin(): Shop {
     }
   })
   for (const [w, d, x, z] of [[.5, 2.6, -1.35, -.7], [.3, 1.6, -.75, .0]] as const)
-    place(g, new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })), x, .009, z).rotation.x = -Math.PI / 2
+    place(g, new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })), x, .0009, z).rotation.x = -Math.PI / 2
 
   // Ladles, coils of flex and paper notices crowding the partition above the cookers.
   for (let i = 0; i < 24; i++) {
