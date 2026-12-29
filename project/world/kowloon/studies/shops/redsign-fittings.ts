@@ -24,7 +24,11 @@ export function signPole(g: T.Object3D, x: number, z: number) {
   }
   for (const y of [.62, 1.98]) {
     post(g, x, y, z, .027, .022, steel)
-    box(g, [x, y, (z - .025) / 2], [.03, .016, z + .025], steel)
+    // Stop just short of the collar. The lower foot rests on the proud render,
+    // the upper one on the bare pier above the sign.
+    const back = y < 1 ? -.0105 : -.0195
+    const front = z - .0272
+    box(g, [x, y, (front + back) / 2], [.03, .016, front - back], steel)
   }
 }
 
