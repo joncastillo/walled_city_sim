@@ -242,12 +242,7 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
       const weight = f.swing ? smooth((f.u - .6) / .4) : 1
       joint.copy(bones[f.side < 0 ? 'hipL' : 'hipR'].position).applyQuaternion(hips.quaternion)
       const flat = Math.hypot(hips.position.x + joint.x - f.ankle.x, hips.position.z + joint.z - f.ankle.z)
-      // Keep a little bend as the front leg takes weight. Near full
-      // extension, a few millimetres of travel can fold the knee abruptly.
-      const loading = f.swing ? smooth((f.u - .55) / .45) : 1 - smooth(f.t / .19)
-      const levelWalk = pace.go * (1 - pace.run) * (1 - smooth(Math.abs(slope) / .24))
-      const reach = span - .008 * loading * levelWalk
-      const limit = f.ankle.y + Math.sqrt(Math.max(0, reach * reach - flat * flat)) - joint.y
+      const limit = f.ankle.y + Math.sqrt(Math.max(0, span * span - flat * flat)) - joint.y
       height = Math.min(height, T.MathUtils.lerp(base, Math.min(base, limit), weight))
     }
     return Math.max(height, base - .17)
