@@ -3,52 +3,39 @@ import type { Person } from '../../../components/characters/people'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { tone } from './road-kit'
+import { squat } from './road-man-pose'
 
 // P06: the man squatting at the kerb has busy hands. Here he is topping beans: an uncut bundle in a shallow bamboo
 // tray on one side, the finished ones going into an enamel bowl, the stalks dropped on the paving.
 export function sorting(body: Person, holder: T.Group) {
-  const bones = body.bones
-  // Forearms rest toward the knees and the hands come together over the bowl.
-  for (const side of ['L', 'R'] as const) {
-    const s = side === 'L' ? 1 : -1
-    bones[`arm${side}`].rotation.set(.66, 0, .1 * s)
-    bones[`elbow${side}`].rotation.set(.98, 0, 0)
-    bones[`hand${side}`].rotation.set(-.2, s * .5, s * .15)
-    body.close(side, .5)
-  }
-  bones.torso.rotation.x = -.36
-  bones.neck.rotation.x = -.14; bones.head.rotation.x = -.2
-
-  neckTowel(body, holder)
+  const [left, right] = squat(body)
+  neckTowel(body, body.model)
 
   const r = random(3120)
   const greens = [tone('#5c7a34', .55, 2), tone('#73903f', .55, 2), tone('#4d6b2c', .6, 2)]
   const stalk = tone('#a8ad6a', .8, 1)
-  // A string bean: a slightly curved tapering pod.
+  // A pod rests flat. Neighbouring pods in a handful curve the same way.
   const bean = (length: number, curve: number) => {
-    const path = new T.CatmullRomCurve3([new T.Vector3(-length / 2, 0, 0), new T.Vector3(0, 0, curve), new T.Vector3(length / 2, 0, curve * .2)])
-    const geometry = new T.TubeGeometry(path, 8, .0055, 6)
-    const at = geometry.attributes.position, p = new T.Vector3(), c = new T.Vector3()
-    for (let i = 0; i < at.count; i++) {
-      const t = Math.floor(i / 7) / 8
-      path.getPointAt(Math.min(1, t), c)
-      p.fromBufferAttribute(at, i).sub(c).multiplyScalar(.25 + .75 * Math.sin(Math.PI * (.08 + t * .84))).add(c)
-      at.setXYZ(i, p.x, p.y, p.z)
-    }
-    return geometry
+    const path = new T.CatmullRomCurve3([
+      new T.Vector3(-length / 2, 0, 0), new T.Vector3(0, 0, curve), new T.Vector3(length / 2, 0, curve * .2),
+    ])
+    return podAlong(path, 12, .0055)
   }
-  const shapes = [bean(.12, .012), bean(.095, -.009), bean(.11, .02)]
-  const lay = (parent: T.Object3D, x: number, y: number, z: number, yaw: number, material = greens[Math.floor(r() * 3)]) => {
-    const mesh = new T.Mesh(shapes[Math.floor(r() * 3)], material)
-    mesh.position.set(x, y, z)
-    mesh.rotation.set((r() - .5) * .2, yaw, (r() - .5) * .3, 'YXZ')
-    parent.add(mesh)
-    return mesh
-  }
-  const heap = (parent: T.Object3D, x: number, z: number, radius: number, base: number, high: number, n: number) => {
-    for (let i = 0; i < n; i++) {
-      const a = r() * 7, far = Math.sqrt(r()) * radius
-      lay(parent, x + Math.cos(a) * far, base + high * (1 - far / radius) * r() + .006, z + Math.sin(a) * far, r() * 7)
+  const shapes = [bean(.12, .012), bean(.095, -.009), bean(.11, .016)]
+  const heap = (parent: T.Object3D, base: number, widths: number[]) => {
+    let yaw = r() * Math.PI
+    for (const [layer, width] of widths.entries()) {
+      const shape = shapes[Math.floor(r() * shapes.length)]
+      yaw += .55 + r() * 1.2
+      const row = new T.Group()
+      row.position.y = base + .0057 + layer * .0113
+      row.rotation.y = yaw
+      for (let i = -width; i <= width; i++) {
+        const mesh = new T.Mesh(shape, greens[Math.floor(r() * 3)])
+        mesh.position.set((r() - .5) * .004, 0, i * .0145 - shape.parameters.path.getPoint(.5).z / 2)
+        row.add(mesh)
+      }
+      parent.add(row)
     }
   }
   // The enamel bowl in front of his feet: white, blue rimmed, chipped to black iron.
@@ -61,9 +48,9 @@ export function sorting(body: Person, holder: T.Group) {
   }) })
   const bowl = new T.Mesh(new T.LatheGeometry([[0, .004], [.075, .004], [.09, 0], [.094, .008], [.122, .05], [.14, .078], [.146, .08], [.136, .074], [.116, .05], [.086, .014], [0, .012]]
     .map(([x, y]) => new T.Vector2(x, y)).reverse(), 32), enamel)
-  bowl.position.set(0, 0, -.44)
+  bowl.position.set(0, .001, -.49)
   holder.add(bowl)
-  heap(holder, 0, -.44, .1, .018, .04, 70)
+  heap(bowl, .014, [3, 4, 4, 5, 4, 3, 1])
   // The bamboo tray of beans still to do, plaited, with a bound rim.
   const plait = new T.MeshStandardMaterial({ roughness: .75, side: T.DoubleSide, map: canvasMap(256, 256, c => {
     c.fillStyle = '#6d5229'; c.fillRect(0, 0, 256, 256)
@@ -74,34 +61,55 @@ export function sorting(body: Person, holder: T.Group) {
     }
   }) })
   const tray = new T.Group()
-  const dish = new T.Mesh(new T.LatheGeometry([[0, .006], [.15, .006], [.19, .045]].map(([x, y]) => new T.Vector2(x, y)), 36), plait)
+  const dish = new T.Mesh(new T.LatheGeometry([[0, .006], [.15, .006], [.182, .038]].map(([x, y]) => new T.Vector2(x, y)), 36), plait)
   const rim = new T.Mesh(new T.TorusGeometry(.19, .011, 8, 40).rotateX(Math.PI / 2), tone('#8a6a36', .7, 2))
   rim.position.y = .047
   tray.add(dish, rim)
-  heap(tray, 0, 0, .15, .012, .06, 130)
-  tray.position.set(-.37, 0, -.22)
+  heap(tray, .006, [8, 8, 8, 7, 6, 4, 2])
+  tray.position.set(-.425, -.005, -.22)
   holder.add(tray)
-  // Topped ends and dropped beans on the paving.
-  for (let i = 0; i < 46; i++) {
-    const end = new T.Mesh(new T.CylinderGeometry(.002, .0045, .016 + r() * .012, 5).rotateZ(Math.PI / 2), i % 3 ? stalk : greens[0])
-    end.position.set(.16 + (r() - .5) * .3, .005, -.4 + (r() - .5) * .34)
+  // Leave the toe space and the bowl clear. Discarded ends lie to his right.
+  const scraps: T.Vector3[] = []
+  for (let i = 0; i < 90 && scraps.length < 28; i++) {
+    const point = new T.Vector3(.225 + r() * .19, .005, -.32 - r() * .22)
+    if (scraps.some(other => point.distanceTo(other) < .032)) continue
+    scraps.push(point)
+    const end = new T.Mesh(new T.CylinderGeometry(.002, .0045, .016 + r() * .012, 6).rotateZ(Math.PI / 2), i % 3 ? stalk : greens[0])
+    end.position.copy(point)
     end.rotation.y = r() * 7
     holder.add(end)
   }
-  for (let i = 0; i < 7; i++) lay(holder, (r() - .5) * .5, .006, -.55 + r() * .2, r() * 7)
-  // One bean between the two hands, and a few more bunched in the left.
-  holder.updateMatrixWorld(true)
-  const left = bones.gripL.getWorldPosition(new T.Vector3()), right = bones.gripR.getWorldPosition(new T.Vector3())
-  holder.worldToLocal(left); holder.worldToLocal(right)
-  const held = (from: T.Vector3, to: T.Vector3, parent: T.Object3D, lift: number) => {
-    const mesh = lay(holder, (from.x + to.x) / 2, (from.y + to.y) / 2 + lift, (from.z + to.z) / 2, 0, greens[1])
-    mesh.rotation.set(0, Math.atan2(from.z - to.z, to.x - from.x), 0)
-    mesh.scale.set(Math.max(.9, from.distanceTo(to) / .11 * 1.15), 1, 1)
-    holder.updateMatrixWorld(true)
-    parent.attach(mesh)
+  // Fit one pod through both pinches in model space. The whole gesture
+  // follows the torso as he breathes, without stretching one end away.
+  const axis = right.clone().sub(left).normalize()
+  const middle = left.clone().lerp(right, .5)
+  middle.z -= .008
+  const path = new T.CatmullRomCurve3([
+    left.clone().addScaledVector(axis, -.024).add(new T.Vector3(0, -.005, .004)),
+    left, middle, right, right.clone().addScaledVector(axis, .015),
+  ])
+  const held = new T.Mesh(podAlong(path, 24, .0046), greens[1])
+  body.model.add(held)
+  body.bones.torso.attach(held)
+}
+
+function podAlong(path: T.CatmullRomCurve3, steps: number, thickness: number) {
+  const pod = new T.TubeGeometry(path, steps, thickness, 8)
+  const points = pod.attributes.position
+  const centre = new T.Vector3(), point = new T.Vector3()
+  for (let ring = 0; ring <= steps; ring++) {
+    const t = ring / steps
+    path.getPointAt(t, centre)
+    const taper = T.MathUtils.smoothstep(Math.min(t, 1 - t), 0, .1)
+    const radius = taper * (.95 + .05 * Math.cos(12 * Math.PI * t))
+    for (let j = 0; j <= 8; j++) {
+      const i = ring * 9 + j
+      point.fromBufferAttribute(points, i).sub(centre).multiplyScalar(radius).add(centre)
+      points.setXYZ(i, point.x, point.y, point.z)
+    }
   }
-  held(left, right, bones.gripR, -.012)
-  for (let i = 0; i < 3; i++) held(left.clone().add(new T.Vector3(-.05, -.02 - i * .006, .02 * i - .02)), left.clone().add(new T.Vector3(.05, .012 - i * .006, .012 * i - .02)), bones.gripL, -.012)
+  pod.computeVertexNormals()
+  return pod
 }
 
 // A labourer's sweat towel: round the back of the neck, both ends lying on the chest. It follows the singlet, so the

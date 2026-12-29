@@ -102,16 +102,6 @@ export function photoPerson(name: string) {
   weather(body, seed)
   const bones = body.bones
   if (bag === 'squat') {
-    // Down on his heels, knees wide, forearms resting on them.
-    bones.hips.position.y -= .46
-    for (const side of ['L', 'R'] as const) {
-      // Turning about x, a positive angle swings a limb forward (-z, the way he faces).
-      bones[`hip${side}`].rotation.x = 1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
-      bones[`knee${side}`].rotation.x = -2.35
-      bones[`ankle${side}`].rotation.x = .5
-    }
-    bones.torso.rotation.x = -.3
-    bones.head.rotation.x = -.15
     sorting(body, holder)
   } else if (bag === 'stand') {
     browsing(body, holder)
