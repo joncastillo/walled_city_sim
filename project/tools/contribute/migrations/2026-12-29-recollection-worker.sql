@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS recollection_worker (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  seen TEXT NOT NULL
+);

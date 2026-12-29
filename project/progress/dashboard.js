@@ -348,6 +348,7 @@ function referenceCard(ref) {
   marks.append(...cutoutBoxes(ref.boxes))
   button.append(marks)
   const caption = make('figcaption', 'mt-1 text-xs text-muted', ref.stage)
+  if (ref.basis === 'resident-recollection') caption.append(' / Supporting evidence only')
   if (ref.source) caption.append(Object.assign(make('a', 'link ml-2', 'Source'), { href: ref.source, target: '_blank', rel: 'noopener noreferrer' }))
   box.append(button, caption)
   return box

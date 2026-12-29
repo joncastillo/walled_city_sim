@@ -50,8 +50,8 @@ flowchart LR
 ### The welcome page and the side panel
 
 The welcome page shows one section at a time. The outer panel holds the links
-to The City, Rebuild together and Leaderboard. The grey section card scrolls
-inside it. The dark panels inside each card stack on narrow screens. At the
+to The City, Rebuild together, Memories, Create, More ways and Leaderboard.
+The grey section scrolls inside it. Dark panels stack on narrow screens. At the
 top or bottom of the card, use two wheel steps, a swipe or Page Up or Page
 Down to change section. The news and chat panel scrolls separately.
 
@@ -60,8 +60,10 @@ with the keyboard shows more detail (`.tip` in `progress/style.css`).
 
 - **Share tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
 - **No photos but lived there?** (`/#memory`) opens a form for a place, an approximate year and a memory. Sign-in opens in another tab so the draft stays on the page. The form submits a scene note with `basis: lived` for review.
-- **Contribute on GitHub** opens the public repository.
-- **Report a mistake** and **Upload photos** open a form (`progress/home.js`).
+- **Memories** (`/#memories`) also holds historical photos (`/#photos`), research (`/#research`) and corrections (`/#feedback`). Photo uploads keep their privacy choices. The research form asks for a source.
+- **Create** (`/#create`) welcomes writers, musicians, animators and developers. **Describe a moment** and **Write a line for the scene** send original writing to `POST /api/contribute/ideas`. These are pending notes with category `moment` or `narration`. The owner can review them with `owner.py pending`. They stay out of fact checks and scene database corrections.
+- **Contribute on GitHub** opens the public repository from Create.
+- **More ways** (`/#other-ways`) includes testing, sharing a link, the shop and hosting costs. The bug form (`/#bug`) does not require historical evidence.
 - **Keep the servers running** is greyed out until the owner has set a way to pay. Then it opens a popup too.
 - The old "Ways to help" page (`/progress/contribute.html`) is gone. The Worker sends its address to the welcome page, and `#feedback`, `#photos` and `#give` open the matching popup.
 
@@ -528,3 +530,31 @@ The helper reads Claude Code's `/usage` page (it costs no tokens) before each ta
 
 Add the columns once with `migrations/2026-12-27-ai-limits.sql`. Rented machines follow the box of the account marked
 `owner` (`update contributors set owner=1 where name='...'`, set once by hand).
+
+### Resident recollections
+
+The welcome page offers "Did you live in Kowloon?" for scenes, products and
+equipment. A signed-in resident can create a draft with P-H3-Image, describe
+corrections, and submit the chosen version. Drafts stay with that account and
+the owner worker. The chosen illustration and its description are registered
+for cutout review after the resident consents. Additional views, such as
+inside a doorway or from the opposite side, share the same evidence source.
+
+The intake worker records the illustration as a resident recollection, with
+an evidence weight of 0.35 against 1.0 for a historical photo. Its cutouts
+inherit that guidance. Use resident-confirmed details as supporting evidence.
+Use historical photographs when the two disagree. The illustration does not
+count toward the historical photo requirement.
+
+Before making the welcome flow available, apply
+`tools/contribute/migrations/2026-12-29-resident-recollections.sql` and
+`tools/contribute/migrations/2026-12-29-recollection-worker.sql` to the
+contributor D1 database. Deploy the website worker and run this from the repo
+root with the owner API key and scene login already configured.
+
+    python project/tools/contribute/recollection_worker.py --scene SCENE_ID
+
+Use the existing scene ID. The worker uses the local P-H3-Image ComfyUI setup
+at port 8188 or the address in KOWLOON_COMFY_URL. When the worker is offline,
+visitors can still send written memories. The existing cutouts workflow
+discovers submitted illustrations after import. Use --once to process one pass.

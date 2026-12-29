@@ -31,7 +31,7 @@ function page(t, hash = '') {
     Object.defineProperty(globalThis, key, { value, configurable: true })
     t.after(() => saved ? Object.defineProperty(globalThis, key, saved) : delete globalThis[key])
   }
-  sectionScroll(frame, { '#memory': 'memory' })
+  sectionScroll(frame, { '#memory': '#help' })
   const active = () => cards.find(card => !card.hidden)
   function wheel(deltaY, extra) {
     let stopped = false

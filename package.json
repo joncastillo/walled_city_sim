@@ -33,7 +33,8 @@
     "report": "cd project && python ../tools/usage.py && python tools/public_report.py",
     "report:daily": "cd project && python tools/daily_board.py",
     "release": "cd project && node tools/publish.mjs --now",
-    "release:site": "cd project && node tools/publish-site.mjs"
+    "release:site": "cd project && node tools/publish-site.mjs",
+    "release:site:check": "cd project && node tools/publish-site.mjs --dry-run"
   },
   "repository": {
     "type": "git",
