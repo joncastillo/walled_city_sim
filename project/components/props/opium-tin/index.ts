@@ -52,8 +52,12 @@ function tarnish(rough: boolean) {
     for (const [from, to] of [[2, 4], [12, 14], [16, 18]]) {
       for (let x = 0; x < 512;) {
         const long = 8 + r() * 46
-        c.fillStyle = tone('228,212,164', 60, .2 + r() * .5)
-        c.fillRect(x, row(sideV(to)), long, Math.max(2, row(sideV(from)) - row(sideV(to))))
+        const top = row(sideV(to)), depth = row(sideV(from)) - top
+        // Streaks follow the fold, with flecks of oxide left between them.
+        for (let j = 0; j < 12; j++) {
+          c.fillStyle = tone('228,212,164', 60, .18 + r() * .46)
+          blot(x + long * (.2 + r() * .6), top + depth * (.2 + r() * .6), long * (.08 + r() * .24), .5 + r(), 0)
+        }
         x += long + r() * 18
       }
     }
@@ -96,9 +100,17 @@ export function opiumTin() {
   const g = new T.Group(), oval = new T.Group()
   oval.scale.z = FLAT
   g.add(oval)
-  plate ??= new T.MeshStandardMaterial({ map: tarnish(false), roughnessMap: tarnish(true), metalness: .55, roughness: 1, envMapIntensity: .9 })
-  label ??= new T.MeshLambertMaterial({ map: bakedMap(maps, 'opium-tin-label', true), emissive: '#ffffff', emissiveMap: bakedMap(maps, 'opium-tin-label', true),
-    emissiveIntensity: .05, side: T.DoubleSide })
+  if (!plate) {
+    // Dull oxide stands just proud of the rubbed plate.
+    const oxide = tarnish(true)
+    plate = new T.MeshStandardMaterial({
+      map: tarnish(false), roughnessMap: oxide, bumpMap: oxide, bumpScale: .00008,
+      metalness: .55, roughness: 1, envMapIntensity: .9,
+    })
+  }
+  label ??= new T.MeshStandardMaterial({
+    map: bakedMap(maps, 'opium-tin-label', true), roughness: .89, side: T.DoubleSide,
+  })
   body ??= shell()
   oval.add(new T.Mesh(body, plate))
   const front = new T.Mesh(cut(new T.CylinderGeometry(WIDE * .988, WIDE * .988, .032, 28, 1, true, -1.2, 2.4), 1 / 3, 1), label)
@@ -106,20 +118,28 @@ export function opiumTin() {
   oval.add(front)
   // The strip is pasted from the front of the wall, over the skirt and into the sunk lid, then down the back.
   // Each point is a share of WIDE and a height, lying a hair off the metal or label beneath.
-  const half: [number, number][] = [[.996, HIGH - .024], [.996, HIGH - .017], [1.029, HIGH - .0145], [1.023, HIGH - .012], [1.023, HIGH - .003],
-    [1, HIGH + .0006], [.962, HIGH + .0007], [.925, HIGH - .0012], [.9, HIGH - .0017], [.86, HIGH - .0009]]
+  // Bridge the undercut, then follow each fold of the actual rolled rim.
+  const half: [number, number][] = [[.996, .034], [.996, .0402], [1.023, .0428]]
+  for (const [radius, y] of SIDE.slice(13)) {
+    const over = radius <= .99
+    half.push([radius + (over ? 0 : .009), y + (over ? .00055 : .00025)])
+  }
+  half.push([.86, HIGH - .00085])
   const path = [...half, ...half.map(([z, y]): [number, number] => [-z, y]).reverse()].map(([z, y]): [number, number] => [z * WIDE, y])
-  const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0)
+  const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot((p[0] - path[i][0]) * FLAT, p[1] - path[i][1]), 0)
   const points: number[] = [], uv: number[] = [], index: number[] = []
-  const ACROSS = 5
+  const ACROSS = 9
   let run = 0
   path.forEach(([z, y], i) => {
-    if (i) run += Math.hypot(z - path[i - 1][0], y - path[i - 1][1])
+    if (i) run += Math.hypot((z - path[i - 1][0]) * FLAT, y - path[i - 1][1])
     for (let j = 0; j < ACROSS; j++) {
       const x = -.011 + .022 * j / (ACROSS - 1)
       // Towards the ends the paper bends round the oval with the wall.
       const round = Math.abs(z) > WIDE * .8 ? Math.sign(z) * Math.sqrt(z * z - x * x) : z
-      points.push(x, y, round * FLAT)
+      // A slight lift along one paper edge where the strip changes direction.
+      const lift = .00038 * (j / (ACROSS - 1)) ** 4 * (.5 + .5 * Math.cos(run * 310))
+      const onTop = y > HIGH - .002
+      points.push(x, onTop ? y + lift : y, round * FLAT + (onTop ? 0 : Math.sign(z) * lift))
       uv.push(run / length, (1 - j / (ACROSS - 1)) / 3)
       if (i && j) { const k = i * ACROSS + j, o = k - ACROSS; index.push(o - 1, o, k, o - 1, k, k - 1) }
     }
