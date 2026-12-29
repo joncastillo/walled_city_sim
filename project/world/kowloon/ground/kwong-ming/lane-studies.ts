@@ -95,16 +95,79 @@ function calendarPage(c: CanvasRenderingContext2D) {
   c.font = 'bold 19px ' + han; c.fillText('\u{8fb2}\u{66c6}', 62, 686); c.fillText('\u{4e8c}\u{6708}\u{5c0f}', 322, 686)
   // Thin cheap paper: yellowed in patches, creased, thumbed grey at the lower corner that gets torn.
   blotches(c, 40, '122,96,44', .15, 240, 470, q)
-  c.lineWidth = 1.5
-  for (let i = 0; i < 18; i++) {
-    const x = 10 + q() * 340, y = 250 + q() * 450, long = 10 + q() * 50, rise = (q() - .5) * 24
-    for (const [drop, tone] of [[0, 'rgba(80,70,44,.22)'], [2, 'rgba(236,232,214,.35)']] as const) { c.strokeStyle = tone; c.beginPath(); c.moveTo(x, y + drop); c.lineTo(x + long, y + rise + drop); c.stroke() }
-  }
+  // The binding shields a narrow strip of paper from the light.
+  const shade = c.createLinearGradient(0, 235, 0, 266)
+  shade.addColorStop(0, 'rgba(52,32,12,.52)')
+  shade.addColorStop(1, 'rgba(52,32,12,0)')
+  c.fillStyle = shade
+  c.fillRect(0, 226, 384, 40)
   const thumb = c.createRadialGradient(350, 704, 4, 350, 704, 80)
   thumb.addColorStop(0, 'rgba(72,60,40,.38)'); thumb.addColorStop(1, 'rgba(72,60,40,0)')
   c.fillStyle = thumb; c.fillRect(270, 624, 114, 96)
   speckle(c, 384, 720, 1600, 61, 'rgba(70,56,36,.3)')
   speckle(c, 384, 720, 30, 68, 'rgba(28,18,8,.65)')
+}
+
+// The cut edges show fine bands of compressed newsprint. Reserve the lower part
+// of the map for the next sheet, visible in shadow under the turned corner.
+function calendarStock(c: CanvasRenderingContext2D) {
+  const q = random(64)
+  c.fillStyle = '#a69a79'
+  c.fillRect(0, 0, 256, 256)
+  for (let y = 0; y < 192; y += 1 + q() * 3) {
+    c.fillStyle = q() < .45 ? 'rgba(68,49,28,.28)' : 'rgba(248,236,201,.44)'
+    c.fillRect(0, y, 256, .5 + q())
+  }
+  speckle(c, 256, 192, 900, 73, 'rgba(71,53,26,.22)')
+  const shade = c.createLinearGradient(225, 246, 256, 256)
+  shade.addColorStop(0, '#66573f')
+  shade.addColorStop(1, '#bdb395')
+  c.fillStyle = shade
+  c.fillRect(0, 192, 256, 64)
+}
+
+function calendarPad(o: T.Group) {
+  const stock = new T.MeshStandardMaterial({ map: canvasMap(256, 256, calendarStock), roughness: .94 })
+  const q = random(71)
+  // Slight steps in the stack, with the grain running along each exposed edge.
+  for (let layer = 0; layer < 4; layer++) {
+    const centre = [(q() - .5) * .001, -.0795 + (q() - .5) * .001, .0068 + layer * .004] as const
+    const block = box(o, [...centre], [.254, .338, .00395], stock)
+    const { uv, normal } = block.geometry.attributes
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i)
+      if (normal.getZ(i)) uv.setY(i, .01 + v * .22)
+      else {
+        const side = normal.getX(i) !== 0
+        uv.setXY(i, side ? v : u, .26 + (layer + (side ? u : v)) * .18)
+      }
+    }
+  }
+
+  // Hold the head flat under the tin. Roll the thumbed corner around a
+  // diagonal cylinder, shortening its projection as it turns towards us.
+  const page = new T.PlaneGeometry(.254, .336, 32, 42)
+  const at = page.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i)
+    const free = T.MathUtils.smoothstep(.168 - y, .018, .25)
+    const ripple = free * (.0007 + .0004 * Math.sin(85 * x + 19 * y) + .0003 * Math.sin(48 * y - 32 * x))
+    const radius = .032
+    const arc = Math.max(0, .032 - .6 * (.127 - x) - .8 * (.168 + y))
+    const inset = arc - radius * Math.sin(arc / radius)
+    at.setXYZ(i, x - .6 * inset, y + .8 * inset, ripple + radius * (1 - Math.cos(arc / radius)))
+  }
+  page.computeVertexNormals()
+  const map = canvasMap(384, 494, c => {
+    c.translate(0, -226)
+    calendarPage(c)
+  })
+  const paper = new T.MeshStandardMaterial({
+    map, roughness: .92, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .025,
+  })
+  const leaf = new T.Mesh(page, paper)
+  leaf.position.set(0, -.08, .021)
+  o.add(leaf)
 }
 
 function calendar(o: T.Group) {
@@ -113,12 +176,10 @@ function calendar(o: T.Group) {
   // light of its own: on this dim wall its red and gold are otherwise lost.
   box(o, [0, 0, .002], [.272, .502, .004], '#57140f')
   sheet(o, canvasMap(384, 720, calendarCard), .27, .5, 0, 0, .0045, .11)
-  // Thin leaves, none quite square on the one below, so the edge of the pad shows fine and uneven.
-  const q = random(64), leaves = [matt('#bbb498'), matt('#a39c82')]
-  for (let i = 0; i < 13; i++)
-    box(o, [(q() - .5) * .0016, -.0795 + (q() - .5) * .0016, .00535 + i * .0012], [.254, .338, .0011], leaves[i % 2])
+  calendarPad(o)
+  const q = random(64)
   // Stubs of the days already gone: two ragged strips caught under the binding.
-  for (const [z, tone] of [[.0261, '#aaa389'], [.0265, '#c4bda1']] as const) {
+  for (const [z, tone] of [[.0214, '#aaa389'], [.0218, '#c4bda1']] as const) {
     const torn = new T.Shape()
     torn.moveTo(-.125, .0845)
     for (let i = 0; i <= 48; i++) torn.lineTo(-.125 + i * .25 / 48, .0795 - q() * q() * .008)
@@ -129,22 +190,26 @@ function calendar(o: T.Group) {
   }
   // A tin strip folded over the head of the pad, with two rivets.
   const tin = new T.MeshStandardMaterial({ color: '#8c897c', metalness: .65, roughness: .42 })
-  box(o, [0, .087, .0273], [.262, .013, .001], tin)
-  box(o, [0, .0925, .0157], [.262, .0016, .0222], tin)
-  for (const x of [-.085, .085]) rod(o, [x, .087, .0276], [x, .087, .029], .0028, tin, 10)
+  box(o, [0, .087, .0226], [.262, .013, .001], tin)
+  box(o, [0, .0925, .0133], [.262, .0016, .0174], tin)
+  for (const x of [-.085, .085]) rod(o, [x, .087, .0232], [x, .087, .0246], .0028, tin, 10)
   // Two eyelets, and a red cord from them over a nail in the wall.
   const cord = matt('#7a241c'), nail = new T.MeshStandardMaterial({ color: '#4c443a', metalness: .6, roughness: .5 })
   for (const x of [-.05, .05]) {
     const eyelet = new T.Mesh(new T.TorusGeometry(.004, .0011, 8, 16), tin)
     eyelet.position.set(x, .228, .0057)
     o.add(eyelet)
-    rod(o, [x, .228, .0062], [Math.sign(x) * .002, .2756, .008], .0012, cord, 8)
   }
-  rod(o, [-.0022, .2756, .008], [.0022, .2756, .008], .0012, cord, 8)
-  rod(o, [0, .272, -.0012], [0, .272, .011], .0022, nail, 8)
-  rod(o, [0, .272, .0108], [0, .272, .0126], .0045, nail, 10)
-  // The top page last, so it is the one that cockles.
-  sheet(o, canvasMap(384, 494, c => { c.translate(0, -226); calendarPage(c) }), .254, .336, 0, -.08, .022, .025)
+  // One continuous cord bends over the shank behind the nail head.
+  const left = new T.Vector3(-.004, .2735, .0081)
+  const right = new T.Vector3(.004, .2735, .0081)
+  const path = new T.CurvePath<T.Vector3>()
+  path.add(new T.LineCurve3(new T.Vector3(-.05, .228, .0081), left))
+  path.add(new T.QuadraticBezierCurve3(left, new T.Vector3(0, .2775, .0081), right))
+  path.add(new T.LineCurve3(right, new T.Vector3(.05, .228, .0081)))
+  o.add(new T.Mesh(new T.TubeGeometry(path, 80, .0012, 8), cord))
+  rod(o, [0, .272, -.0012], [0, .272, .0109], .0022, nail, 8)
+  rod(o, [0, .272, .011], [0, .272, .0126], .0045, nail, 10)
   // It never hangs quite true.
   o.rotation.z = -.012
 }
@@ -547,8 +612,7 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
       if (name === 'boxes') weather(relief, { grime: .46, wet: .28 })
     }
     // Pasted paper is never dead flat: cockle it, lift a corner and shade it.
-    if (name === 'notice1' || name === 'notice2' || name === 'calendar') {
-      // The notices sit in a tilted group over their backing; the calendar is the sheet itself.
+    if (name === 'notice1' || name === 'notice2') {
       const part = relief.children.find(o => (o as T.Group).isGroup) ?? relief
       const top = part.children.filter(o => (o as T.Mesh).geometry?.type === 'PlaneGeometry').pop() as T.Mesh | undefined
       if (top) loosen(top, name.length * 7, .012)
