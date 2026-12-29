@@ -392,6 +392,6 @@ export function dashboard(report) {
   flags()
   $('zoom-close').onclick = () => $('zoom').close()
   $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }
-  refresh()
   setInterval(() => document.hidden || refresh(), 20000)
+  return refresh()
 }

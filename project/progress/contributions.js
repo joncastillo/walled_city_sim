@@ -259,7 +259,13 @@ async function load(newAccount = false) {
     }
   } else { profile = null; showHeaderAccount(null) }
   // The dashboard starts once, the first time the person is known to be signed in.
-  if (data && !started) { started = true; dashboard(say) }
+  if (data && !started) {
+    started = true
+    // The card and the sticky header reach their full height after the first reading.
+    dashboard(say).then(() => {
+      if (location.hash === '#helper') $('helper').scrollIntoView()
+    })
+  }
   // A link that ends in #settings opens the card once.
   if (data && location.hash === '#settings') {
     history.replaceState(null, '', location.pathname)
@@ -314,6 +320,7 @@ function showTasks(showing) {
 function tabs() {
   const requested = location.hash.slice(1)
   const showing = TABS.includes(requested) ? requested : TABS[0]
+  const revealHelper = requested === 'helper' && $('helper').hidden
   $('helper').hidden = showing !== 'helper' && showing !== 'tasks'
   for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
   showTasks(showing)
@@ -323,6 +330,7 @@ function tabs() {
     button.setAttribute('aria-selected', String(on))
     button.onclick = () => { location.hash = button.dataset.show }
   }
+  if (revealHelper) $('helper').scrollIntoView()
   if (showing === 'contributions' && !workLoaded) loadWork(true)
   if (showing === 'stats') loadStats()
 }
