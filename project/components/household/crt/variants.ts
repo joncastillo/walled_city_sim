@@ -1,3 +1,4 @@
+import { speaker } from './speaker'
 import type { Condition } from '../../../materials/condition'
 import { glass as tubeGlass, conditionDetails } from './wear'
 import * as T from 'three'
@@ -74,7 +75,7 @@ export function face(tv: T.Group, model: number, condition: Condition) {
     const x = .2 + (j % 3 - 1) * .026
     box(tv, [x, .258 - Math.floor(j / 3) * .035, .161], [.021, .026, .012], j ? trim : '#bb4c32')
   }
-  for (let i = 0; i < 9; i++) box(tv, [.2, .099 + i * .01, .158], [.079, .002, .002], model === 0 ? trim : '#41403c')
+  speaker(tv, 'tabletop', [.2, .134, .1565], condition)
 }
 
 // The sectional-model cabinet already contains the set, two rotary knobs
