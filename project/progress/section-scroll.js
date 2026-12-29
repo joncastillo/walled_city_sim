@@ -3,7 +3,7 @@
 export function sectionScroll(page, header) {
   const sections = [...page.querySelectorAll(':scope > section')].slice(1)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let pending, last = 0, settling = 0
+  let pending, settling = 0
   function reset() {
     pending = undefined
     settling = 0
@@ -30,9 +30,8 @@ export function sectionScroll(page, header) {
     const next = sections.find(section => section.getBoundingClientRect().top > top + 1)
     const edge = next?.getBoundingClientRect().top
     if (!next || edge > bottom + 1) return reset()
-    if (pending !== next || timeStamp - last > 800) {
+    if (pending !== next) {
       pending = next
-      last = timeStamp
       return
     }
 
@@ -43,5 +42,5 @@ export function sectionScroll(page, header) {
     const scroller = inside ? page : window
     scroller.scrollBy({ top: edge - top, behavior: reduced.matches ? 'instant' : 'smooth' })
   }, { passive: false })
-  for (const event of ['resize', 'pointerdown', 'keydown']) window.addEventListener(event, reset)
+  for (const event of ['resize', 'pointerdown', 'keydown', 'blur']) window.addEventListener(event, reset)
 }
