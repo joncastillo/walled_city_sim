@@ -26,6 +26,7 @@ struct FChunkEntry
 	int32 Triangles = 0;
 	TArray<FChunkFaces> Inspect;
 	int32 SubjectAt(int32 Face) const;
+	bool BlocksEntry(const FVector& From, const FVector& To, const FVector& Extent) const;
 };
 
 struct FChunkLamp

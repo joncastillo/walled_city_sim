@@ -120,7 +120,11 @@ void AKowloonGameMode::Arrive()
 	float Turn = 0.f;
 	FParse::Value(FCommandLine::Get(), TEXT("Turn="), Turn);
 	AKowloonWalker* Walker = Player ? Cast<AKowloonWalker>(Player->GetPawn()) : nullptr;
-	if (Walker) Walker->Arrive(Start, StartYaw + Turn, StartPitch);
+	if (Walker)
+	{
+		Walker->UseCollisionFrom(Streamer);
+		Walker->Arrive(Start, StartYaw + Turn, StartPitch);
+	}
 	if (Player) Player->SetInputMode(FInputModeGameOnly());
 	const FString CastStage = TEXT("/Game/People/CastStage");
 	if (!FParse::Param(FCommandLine::Get(), TEXT("NoCast")) && FPackageName::DoesPackageExist(CastStage))

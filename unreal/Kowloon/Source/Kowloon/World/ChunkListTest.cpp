@@ -35,4 +35,24 @@ bool FKowloonObjectTest::RunTest(const FString&)
 		&& Old.Chunks.Num() == 1 && Old.Chunks[0].SubjectAt(0) == INDEX_NONE);
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKowloonBoundaryTest, "Kowloon.Streaming.WalkBoundary",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FKowloonBoundaryTest::RunTest(const FString&)
+{
+	FChunkEntry Chunk;
+	Chunk.Box = FBox(FVector(100, -50, -20), FVector(200, 50, 200));
+	const FVector Capsule(22, 22, 110);
+	TestTrue(TEXT("Forward movement stops before the capsule enters missing collision"),
+		Chunk.BlocksEntry(FVector(60, 0, 75), FVector(88, 0, 75), Capsule));
+	TestTrue(TEXT("A side approach is also blocked"),
+		Chunk.BlocksEntry(FVector(150, 95, 75), FVector(150, 68, 75), Capsule));
+	TestTrue(TEXT("A large step cannot skip over a missing chunk"),
+		Chunk.BlocksEntry(FVector(40, 0, 75), FVector(240, 0, 75), Capsule));
+	TestFalse(TEXT("A parallel route outside the chunk remains open"),
+		Chunk.BlocksEntry(FVector(60, 95, 75), FVector(240, 95, 75), Capsule));
+	TestFalse(TEXT("The player can retreat out of missing collision bounds"),
+		Chunk.BlocksEntry(FVector(90, 0, 75), FVector(60, 0, 75), Capsule));
+	return true;
+}
 #endif

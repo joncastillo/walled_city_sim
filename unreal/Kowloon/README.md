@@ -24,7 +24,8 @@ available for comparison with `-WebBakes`.
 
 Collision is registered as soon as a chunk mesh is built. Its textures can
 finish loading while Mei stands on the surface. The initial loading screen
-still waits for nearby textures.
+still waits for nearby textures. Movement stops when it reaches a missing
+collision chunk or the edge of the streamed scene.
 
 ## Package the native loaders
 

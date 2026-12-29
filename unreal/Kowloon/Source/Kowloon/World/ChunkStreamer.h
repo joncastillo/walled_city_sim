@@ -54,6 +54,7 @@ public:
 	int32 StandingCount() const;
 	const FChunkList& SceneList() const { return Chunks; }
 	const FChunkObject* ObjectAt(const FHitResult& Hit) const;
+	bool CanWalkToward(const FVector& From, const FVector& To, const FVector& Extent) const;
 	bool CanShowCastAt(const FVector& Eye, const FVector& Feet) const;
 	// True while a chunk that the player is near enough to see is still on its way.
 	bool IsBusy() const { return bBusy; }

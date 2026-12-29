@@ -98,6 +98,23 @@ const FChunkObject* AChunkStreamer::ObjectAt(const FHitResult& Hit) const
 	return Chunks.Objects.IsValidIndex(Subject) && !Chunks.Objects[Subject].Id.IsEmpty() ? &Chunks.Objects[Subject] : nullptr;
 }
 
+bool AChunkStreamer::CanWalkToward(const FVector& From, const FVector& To, const FVector& Extent) const
+{
+	if (!bStartReady) return false;
+	bool bInScene = false;
+	for (int32 Index = 0; Index < States.Num(); ++Index)
+	{
+		const FChunkEntry& Chunk = Chunks.Chunks[Index];
+		if (States[Index] == EState::Here || States[Index] == EState::Dressing)
+		{
+			bInScene |= Chunk.Box.ExpandBy(Extent).IsInsideOrOn(To);
+			continue;
+		}
+		if (Chunk.BlocksEntry(From, To, Extent)) return false;
+	}
+	return bInScene;
+}
+
 bool AChunkStreamer::CanShowCastAt(const FVector& Eye, const FVector& Feet) const
 {
 	const FVector Middle = Feet + FVector(0, 0, 85);
