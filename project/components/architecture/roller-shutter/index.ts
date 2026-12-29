@@ -42,13 +42,45 @@ function chip(c: CanvasRenderingContext2D, q: () => number, x: number, y: number
   c.fill()
 }
 
+// The two lane signs have four courses of wood. Keep the lettering continuous across their bevelled edges.
+function framedPlanks(part: T.Group, map: T.Texture, w: number, h: number, seed: number) {
+  const paint = new T.MeshStandardMaterial({ map, roughness: .79 })
+  const timber = new T.MeshStandardMaterial({ map: grime(seed + 80, '#604d39', 512, 48), roughness: .86 })
+  const nail = new T.MeshStandardMaterial({ color: '#483326', roughness: .57, metalness: .48 })
+  const inner = w - .032, pitch = (h - .032) / 4
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  for (let i = 0; i < 4; i++) {
+    const y = (i - 1.5) * pitch
+    const geo = new RoundedBoxGeometry(inner - .001, pitch - .001, .031, 2, .0018)
+    const { position, uv } = geo.attributes
+    for (let j = 0; j < position.count; j++) {
+      uv.setXY(j, .5 + position.getX(j) / inner, .5 + (position.getY(j) + y) / (4 * pitch))
+    }
+    const plank = new T.Mesh(geo, paint)
+    plank.position.set(0, y, .0005)
+    part.add(plank)
+  }
+  for (const s of [-1, 1]) {
+    const rail = new T.Mesh(new RoundedBoxGeometry(w + .004, .018, .036, 2, .003), timber)
+    rail.position.set(0, s * (h / 2 - .007), .003)
+    const stile = new T.Mesh(new RoundedBoxGeometry(.018, h - .033, .036, 2, .003), timber)
+    stile.position.set(s * (w / 2 - .007), 0, .003)
+    part.add(rail, stile)
+    for (const t of [-1, 1]) {
+      const x = s * (w / 2 - .009), y = t * (h / 2 - .007)
+      rod(part, [x, y, .0212], [x, y, .0235], .0045, nail, 10)
+    }
+  }
+}
+
 // A painted board: characters spread along its long side, then weathered, in a nailed timber surround.
 function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y: number, z: number, color: string, seed: number, tilt = 0, name = '') {
+  const planks = name === 'sign' || name === 'neighbour'
   const down = h > w, px = 640, r = random(seed + 40)
   // Lettered in the picture's first paint: a second pass after it was lost and left the board blank.
   const map = grime(seed, '#e9e4d2', Math.round(w * px), Math.round(h * px), .7, c => {
   const cw = c.canvas.width, ch = c.canvas.height
-  const step = (down ? ch : cw) / text.length, size = Math.min(step * .93, (down ? cw : ch) * .8)
+  const step = (down ? ch : cw) / text.length, size = Math.min(step * (planks ? .85 : .93), (down ? cw : ch) * .8)
   c.fillStyle = c.strokeStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + size + 'px ' + han; c.lineWidth = size * .035
   ;[...text].forEach((t, i) => {
     const at = step * (i + .5), u = (down ? cw / 2 : at) + (r() - .5) * size * .05, v = (down ? at : ch / 2) + (r() - .5) * size * .06
@@ -68,12 +100,20 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
     run.addColorStop(0, i % 5 ? 'rgba(62,50,34,.38)' : 'rgba(116,60,24,.55)'); run.addColorStop(1, 'rgba(80,60,36,0)')
     c.fillStyle = run; c.fillRect(x, 0, 1 + r() * r() * 6, length)
   }
+  if (planks) {
+    for (let i = 0; i < ch * .9; i++) {
+      c.fillStyle = i % 3 ? 'rgba(94,57,30,.09)' : 'rgba(255,248,221,.14)'
+      c.fillRect(r() * cw, r() * ch, r() * cw * .38, .4 + r())
+    }
+    return
+  }
   for (let k = 1; k < 4; k++) {
     c.fillStyle = 'rgba(70,54,36,.34)'
     if (down) c.fillRect(cw * k / 4 + (r() - .5) * 6, 0, 2, ch); else c.fillRect(0, ch * k / 4 + (r() - .5) * 6, cw, 2)
   }
   })
   const part = new T.Group(); part.name = name; part.position.set(x, y, z); part.rotation.z = tilt; o.add(part)
+  if (planks) return framedPlanks(part, map, w, h, seed)
   box(part, [0, 0, 0], [w, h, .03], '#8a806a')
   const face = new T.Mesh(new T.PlaneGeometry(w - .024, h - .024), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .4, roughness: .72 }))
   face.position.z = .017
@@ -176,16 +216,82 @@ function slab(o: T.Object3D, at: [number, number, number], size: [number, number
   return m
 }
 
+// Centres and radii in metres on the narrow lane shutter. The same blows break the paint on the folded edges.
+const knocks = [
+  { x: -.15, y: .41, rx: .105, ry: .075, slope: .32, rust: .38 },
+  { x: .16, y: .66, rx: .084, ry: .055, slope: -.48, rust: .8 },
+  { x: .08, y: .22, rx: .074, ry: .06, slope: .18, rust: 1 },
+]
+
+function buckle(x: number, y: number) {
+  let crush = 0
+  for (const hit of knocks) {
+    const v = (y - hit.y) / hit.ry
+    const u = (x - hit.x - hit.slope * (y - hit.y)) / hit.rx
+    crush += Math.exp(-u * u - v * v) * (.5 + .5 * Math.exp(-12 * u * u))
+  }
+  return crush
+}
+
+function brokenPaint(c: CanvasRenderingContext2D, q: () => number, width: number, n: number, course: number) {
+  const scale = c.canvas.width / width, pitch = c.canvas.height / n
+  for (let i = 0; i < n; i++) {
+    const y = (i + .52) * course
+    for (const hit of knocks) {
+      if (Math.abs(y - hit.y) > hit.ry * 1.5) continue
+      const centre = hit.x + hit.slope * (y - hit.y)
+      for (let k = 0; k < 54; k++) {
+        const x = centre + (q() - q()) * hit.rx
+        const damage = buckle(x, y)
+        if (q() > damage * 1.6) continue
+        const u = (x + width / 2) * scale
+        const v = (n - i - (k % 3 ? .23 : .78) + (q() - .5) * .2) * pitch
+        const size = 1 + q() ** 2 * 6 * damage
+        if (q() > hit.rust) {
+          chip(c, q, u, v, size, 'rgba(91,86,73,.76)', 2.4, .4)
+          chip(c, q, u, v - .6, size, 'rgba(209,204,186,.7)', 1.8, .18)
+          continue
+        }
+        chip(c, q, u, v, size * 1.5, 'rgba(176,93,35,.56)', 2, .72)
+        chip(c, q, u, v, size, 'rgba(82,39,19,.88)', 1.8, .54)
+        chip(c, q, u, v - size * .52, size, 'rgba(219,199,159,.64)', 1.1, .13)
+        if (size < 3) continue
+        const end = v + pitch * (.3 + q() * 2.7 * hit.rust)
+        const run = c.createLinearGradient(0, v, 0, end)
+        run.addColorStop(0, 'rgba(142,64,21,.68)')
+        run.addColorStop(1, 'rgba(123,59,24,0)')
+        c.fillStyle = run
+        c.beginPath()
+        c.moveTo(u - size, v)
+        c.lineTo(u + size, v)
+        c.lineTo(u + (q() - .5) * size, end)
+        c.fill()
+      }
+    }
+  }
+}
+
 // Interlocked slats: each course swells out to a rounded crown and turns back into the hook of the next, so the
 // joints catch real shade. Years of shoves from carts have left the lower courses dented.
-function curtain(width: number, n: number, course: number, seed: number) {
-  const r = random(seed + 3), columns = 32
+function curtain(width: number, n: number, course: number, seed: number, compact: boolean) {
+  const r = random(seed + 3), columns = compact ? 48 : 32
   const profile = [[0, .001], [.07, .0015], [.13, .009], [.28, .0135], [.52, .0158], [.76, .0138], [.9, .0095], [1, .001]]
   const position: number[] = [], uv: number[] = [], index: number[] = []
   for (let i = 0; i < n; i++) {
     const swell = .9 + r() * .2, shift = (r() - .5) * .0016, first = position.length / 3
     for (const [t, deep] of profile) for (let k = 0; k <= columns; k++) {
       const x = (k / columns - .5) * width, h = (i + t) * course
+      if (compact) {
+        // Close both ends of each fold on the same joint. A blow flattens the crown and pulls the joint down.
+        const crush = buckle(x, h)
+        const crown = (deep - .001) / .0148
+        const depth = .001 + crown * (.0148 * swell + shift) - crush * (.009 + .012 * crown)
+        // Clear the backing, stone sill, lift rail and lock plate.
+        const limit = h < .05 ? .015 : h < .15 ? .016 : .0175
+        position.push(x, h - .009 * crush, Math.min(limit, depth))
+        uv.push(k / columns, (i + t) / n)
+        continue
+      }
       let dent = 0
       for (const [dx, dh, rx, rh, d] of [[-.19, .42, .1, .09, .012], [.16, .66, .13, .07, .009], [.08, .22, .08, .1, .011]]) dent += d * Math.exp(-(((x - dx * width / .66) / rx) ** 2 + ((h - dh) / rh) ** 2))
       position.push(x, h, deep * swell + shift - dent)
@@ -352,9 +458,10 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
       c.strokeStyle = i % 4 ? `rgba(48,36,24,${.07 + q() * .12})` : 'rgba(218,216,204,.24)'; c.lineWidth = 1 + q() * 3
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (q() - .5) * 10, y + 5, x + (q() - .5) * 20, y + 5 + q() * 16); c.stroke()
     }
+    if (compact) brokenPaint(c, q, width, n, course)
   })
   const steel = new T.MeshStandardMaterial({ map: sheet, bumpMap: sheet, bumpScale: .5, roughness: .46, metalness: .35 })
-  o.add(new T.Mesh(curtain(width, n, course, seed), steel))
+  o.add(new T.Mesh(curtain(width, n, course, seed, compact), steel))
   slab(o, [0, height / 2, -.02], [width, height, .012], '#6a6962')
   // A worn stone sill, between the guides.
   const stone = new T.Mesh(new RoundedBoxGeometry(width - .034, .042, .056, 2, .012), grimeMaterial(seed + 9, '#77736a'))
@@ -467,8 +574,8 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
         c.fillStyle = soil; c.fillRect(0, Math.min(from, to), 128, Math.abs(to - from))
       }
     })
-    stripedFlap(o, stripes, left + .25, height + .45, .146)
-    rod(o, [left + .17, height + .452, .14], [left + .33, height + .448, .14], .006, '#3a3026', 8)
+    stripedFlap(o, stripes, left + .25, height + .425, .164)
+    rod(o, [left + .17, height + .427, .157], [left + .33, height + .423, .157], .006, '#3a3026', 8)
     knottedRag(o, -width / 2 - .035, height + .02, .13)
     // Someone has pasted a removal man's bill on the curtain, and it has been half torn off again.
     const bill = pastedPaper(.15, .2, seed + 12, '#c6a65c', c => {
@@ -500,7 +607,12 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     awningFrame(o, height)
     footGrit(o, width, seed)
     // Short iron stays hold each board off the wall.
-    for (const [x, y, z] of [[-.14, .36, .11], [.48, .36, .11], [-.14, .15, .11], [.48, .15, .11], [-.6, .37, .116], [-.38, .37, .116], [width / 2 + .15, .6 - height, .07], [width / 2 + .15, -.5, .07]]) rod(o, [x, height + y, -.004], [x, height + y, z], .007, '#3a3026', 8)
+    const stays = [
+      [-.14, .36, .1045], [.48, .36, .1045], [-.14, .15, .1045], [.48, .15, .1045],
+      [-.565, .37, .1145], [-.38, .37, .1145],
+      [width / 2 + .15, .6 - height, .07], [width / 2 + .15, -.5, .07],
+    ]
+    for (const [x, y, z] of stays) rod(o, [x, height + y, -.004], [x, height + y, z], .007, '#3a3026', 8)
     selfLight(o, .035)
     for (const part of o.children) if (part.name === 'sign' || part.name === 'board' || part.name === 'neighbour') selfLight(part, .12)
     return
