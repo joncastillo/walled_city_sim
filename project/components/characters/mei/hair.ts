@@ -7,10 +7,8 @@ import { hairMaterial, locks, type Locks } from '../people/hair-locks'
 
 function temples(batch: Locks) {
   const rand = random(389)
-  const moving = []
   const loose = random(42515)
   for (const side of [-1, 1]) {
-    const start = batch.count()
     for (let i = 0; i < 74; i++) {
       const deep = rand(), off = 2 * rand() - 1, high = side > 0 ? 5 : 0
       const fine = i > (side > 0 ? 29 : 20)
@@ -36,7 +34,6 @@ function temples(batch: Locks) {
       const radius = i < 13 ? .45 + .64 * loose() : .055 + .075 * loose()
       batch.lock(path, t => radius * (1 - t ** 2) ** 1.38, 26, 3, .96 + loose() * .72, .77, 1)
     }
-    moving.push({ start, end: batch.count() })
     // Fine hair gathers between the temple and the front of the ear.
     for (let i = 0; i < 56; i++) {
       const f = rand(), d = (f - .45) * 14 + (side > 0 ? 4 : 0)
@@ -47,7 +44,6 @@ function temples(batch: Locks) {
       batch.lock(path, t => r * Math.sin(t * Math.PI) ** .93, 23, 3, .99 + rand() * .43)
     }
   }
-  return moving
 }
 
 const tailPath = [
@@ -108,33 +104,30 @@ export function hair(model: T.Object3D, bones: Bones, bag: T.Group | null) {
   look.specularIntensity = .188
   look.anisotropy = .65
   crown(cap)
-  const templesBySide = temples(cap)
+  temples(cap)
   const path = bag ? overBag : tailPath
   const outer = ponytail(tail, path)
-  const shell = new T.Mesh(cap.finish(), look)
+  // The bind positions and the weights stay on the GPU. Only two
+  // numbers change with the wind. Roots and tucked strands have weight 0.
+  const geometry = cap.finish()
+  const swayX = new T.BufferAttribute(new Float32Array(cap.count() * 3), 3)
+  const swayZ = new T.BufferAttribute(new Float32Array(cap.count() * 3), 3)
+  cap.along.forEach((t, i) => {
+    swayX.setX(i, t * t * .06)
+    swayZ.setZ(i, t * t * .09)
+  })
+  geometry.morphTargetsRelative = true
+  geometry.morphAttributes.position = [swayX, swayZ]
+  const shell = new T.Mesh(geometry, look)
   shell.name = 'sweptHair'
   const band = new T.Mesh(new T.CylinderGeometry(.015, .016, .014, 24), new T.MeshStandardMaterial({ color: '#812d34' }))
   band.rotation.x = Math.PI / 2
   band.position.set(0, 1.257, .129)
   root.add(shell, band)
   const swing = hangingHair(root, bones, tail, path, look, bag, outer)
-  // Only the short wisps move relative to the skull. Upload two ranges,
-  // leaving the crown and the locks tucked behind the ears in place.
-  const p = shell.geometry.attributes.position as T.BufferAttribute
-  p.setUsage(T.DynamicDrawUsage)
-  const loose = templesBySide.map(({ start, end }) => ({
-    start, rest: p.array.slice(3 * start, 3 * end), weights: cap.along.slice(start, end).map(t => t * t),
-  }))
   return (time: number, dt: number, wind?: [number, number, number]) => {
     const move = swing(time, dt, wind)
-    p.clearUpdateRanges()
-    for (const { start, rest, weights } of loose) {
-      for (let j = 0; j < weights.length; j++) {
-        p.setX(start + j, rest[j * 3] + move.x * weights[j] * .06)
-        p.setZ(start + j, rest[j * 3 + 2] + move.z * weights[j] * .09)
-      }
-      p.addUpdateRange(start * 3, rest.length)
-    }
-    p.needsUpdate = true
+    shell.morphTargetInfluences![0] = move.x
+    shell.morphTargetInfluences![1] = move.z
   }
 }
