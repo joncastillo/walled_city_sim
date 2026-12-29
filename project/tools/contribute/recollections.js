@@ -88,12 +88,15 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
       if (Number(request.headers.get('content-length')) > 8 * 2 ** 20) fail(413, 'Picture is over 8 MB')
       const bytes = await request.arrayBuffer()
       if (bytes.byteLength > 8 * 2 ** 20) fail(413, 'Picture is over 8 MB')
+      const seedText = url.searchParams.get('seed') || ''
+      const seed = Number(seedText)
+      if (!/^\d{1,10}$/.test(seedText) || seed > 0xffffffff) fail(400, 'A valid generation seed is required')
       const kind = imageType(bytes)
       if (!kind) fail(415, 'Expected a PNG, JPEG or WebP picture')
       const key = `recollections/${id}/${crypto.randomUUID()}.${kind}`
       await env.FILES.put(key, bytes, { httpMetadata: { contentType: IMAGE_TYPES[kind] } })
       try {
-        await change(db.prepare("update recollections set image=?,state='ready' where id=? and state='painting' and claimed=?").bind(key, id, lease))
+        await change(db.prepare("update recollections set image=?,seed=?,state='ready' where id=? and state='painting' and claimed=?").bind(key, seed, id, lease))
       } catch (error) {
         await env.FILES.delete(key)
         throw error
@@ -106,7 +109,7 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
       return json({ failed: true })
     }
     case 'GET /worker/submitted': {
-      const { results } = await db.prepare("select id,category,place,period,memory,correction from recollections where state='submitted' order by created limit 20").all()
+      const { results } = await db.prepare("select id,category,place,period,memory,seed from recollections where state='submitted' order by created limit 20").all()
       const submissions = await Promise.all(results.map(async row => ({
         ...row, corrections: (await revisions(row.id)).map(note => note.correction).filter(Boolean),
       })))

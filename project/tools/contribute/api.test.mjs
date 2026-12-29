@@ -1702,7 +1702,7 @@ test('resident recollection drafts stay private until explicit submission and ca
   assert.equal(taken.data.job.id, id)
   assert.equal((await call('POST', 'recollections/worker/claim', admin)).data.job, null)
   const pngData = new Uint8Array(await png.arrayBuffer())
-  const finish = (key, lease) => call('PUT', 'recollections/worker/image?' + new URLSearchParams({ id: key, lease }),
+  const finish = (key, lease) => call('PUT', 'recollections/worker/image?' + new URLSearchParams({ id: key, lease, seed: 49721 }),
     { ...admin, bytes: pngData })
   assert.equal((await finish(id, 'stale')).status, 409)
   assert.equal((await finish(id, taken.data.job.claimed)).status, 200)
@@ -1720,7 +1720,7 @@ test('resident recollection drafts stay private until explicit submission and ca
   assert.equal((await send(false)).status, 400)
   assert.equal((await send(true)).data.state, 'submitted')
   assert.equal((await send(true)).data.state, 'submitted')
-  assert.deepEqual((await call('GET', 'recollections/worker/submitted', admin)).data.submissions.map(row => row.id), [revision])
+  assert.deepEqual((await call('GET', 'recollections/worker/submitted', admin)).data.submissions.map(row => [row.id, row.seed]), [[revision, 49721]])
   assert.equal((await call('POST', 'recollections/worker/imported?id=' + revision, { ...admin, body: { asset: 'b'.repeat(24) } })).status, 200)
   assert.equal((await call('GET', 'recollections/draft?id=' + revision, { token })).data.state, 'imported')
 })

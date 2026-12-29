@@ -67,12 +67,13 @@ def generate(comfy):
                     picture.save(previous, 'PNG')
                 inputs.append(previous)
             size = (1216, 832) if job['category'] == 'scene' else (1024, 1024)
-            result = h3.paint(comfy, inputs, draft_prompt(job, bool(guide)), size, secrets.randbits(32))
+            seed = secrets.randbits(32)
+            result = h3.paint(comfy, inputs, draft_prompt(job, bool(guide)), size, seed)
             # Strip metadata and constrain the result before it is sent back to the site.
             with Image.open(io.BytesIO(result)) as picture:
                 target = io.BytesIO()
                 picture.convert('RGB').save(target, 'WEBP', quality=92)
-            owner.call('PUT', address('image', id=key, lease=lease), target.getvalue(), content_type='image/webp')
+            owner.call('PUT', address('image', id=key, lease=lease, seed=seed), target.getvalue(), content_type='image/webp')
     except (SystemExit, OSError, ValueError, KeyError) as error:
         print(f'Generation failed for {key}: {error}', file=sys.stderr, flush=True)
         owner.call('POST', address('fail', id=key), {'lease': lease})
@@ -100,6 +101,7 @@ def ingest(scene_id):
             'purpose': 'resident-recollection', 'source': 'Former resident recollection, illustrated with P-H3-Image',
             'acquired': date.today().isoformat(), 'description': description,
             'confidence': '0.35 (generated, secondary to any relevant archival photograph)',
+            'notes': 'Model p-h3-image_w4a8, seed ' + str(row['seed']),
         }))
         owner.call('POST', address('imported', id=key), {'asset': asset})
         print(f'Registered recollection {key} for cutout review', flush=True)
