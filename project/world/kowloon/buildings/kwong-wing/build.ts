@@ -19,6 +19,7 @@ import {
 import { solids } from './walk'
 import { lightwell, wellDoor } from './lightwell'
 import { passageFinish } from './common/corridor/passage-finish'
+import { bathDado } from './apartment/bath-dado'
 import { washerDado } from './apartment/washer-dado'
 import { flatFinish } from './flat-finish'
 import { flatATube } from './apartment/rooms/living/tube-light'
@@ -122,7 +123,8 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
         const tint = ['#6f7f73', '#7d8a94', '#8c7a63'][(n + b) % 3]
         const dado = flatFinish('paint', tint)
         span(toiletEnd + .03, kitchen, bays[b][0] + .05, bays[b][0] + .062, y, y + 1.1, dado)
-        if (n === 1 && b === 1) g.add(washerDado(y, south - .05, dado))
+        if (n === 1 && b === 0) g.add(bathDado(y, south - .05, dado))
+        else if (n === 1 && b === 1) g.add(washerDado(y, south - .05, dado))
         else span(corridor + .05, lot.east, south - .062, south - .05, y, y + 1.1, dado)
       }
     })
