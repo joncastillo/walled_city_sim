@@ -7,10 +7,10 @@ import { hold } from '../../../materials/painted'
 import { material, type Livery } from './materials'
 import full from './lorry.glb?url'
 import phone from './lorry-phone.glb?url'
-import signUrl from './art/box-lorry-sign.png?url'
+import { dentDoors } from './doors'
 
 // An Isuzu Elf of the 1987 pattern with a box body, 5.9 long, 2.05 wide, 2.9 high, modelled in model/ (see README.md).
-// Metres; nose toward +X, centred, tyres standing on y 0. The firm's name and number are invented.
+// Metres; nose toward +X, centred, tyres standing on y 0. The plate is provisional.
 
 // Road dust on everything low that has no painted picture, held in the corners of the geometry. A corner's colour
 // multiplies the material's, so it is the share that turns the material's colour toward the dust's.
@@ -28,20 +28,20 @@ function dust(g: T.BufferGeometry, base: T.Color, strength: number) {
 const painted = new Set(['cab', 'boxr', 'boxl', 'boxm', 'plate_f', 'plate_r', 'film'])
 type Part = { name: string, geometry: T.BufferGeometry }
 
-type Model = { parts: Part[], sign?: CanvasImageSource }
+type Model = { parts: Part[] }
 async function load(): Promise<Model> {
   try {
-    const [gltf, sign] = await Promise.all([new GLTFLoader().loadAsync(lightGraphics ? phone : full),
-      new T.ImageLoader().loadAsync(signUrl)])
+    const gltf = await new GLTFLoader().loadAsync(lightGraphics ? phone : full)
     const parts: Part[] = []
     // The dusted materials are the same for every livery.
-    const plain: Livery = { cab: '#35604f', box: '#d3cdb8', number: 'BM 6184', sign }
+    const plain: Livery = { cab: '#35604f', box: '#d3cdb8', number: 'BM 6184' }
     gltf.scene.updateMatrixWorld(true)
     gltf.scene.traverse(one => {
       const mesh = one as T.Mesh
       if (!mesh.isMesh) return
       const geometry = mesh.geometry.applyMatrix4(mesh.matrixWorld)
       const name = (mesh.material as T.Material).name
+      if (name === 'cab') dentDoors(geometry)
       if (!painted.has(name)) {
         const own = material(name, plain) as T.MeshStandardMaterial
         // Black rubber shows dust far sooner than paint does, so it takes much less.
@@ -49,14 +49,14 @@ async function load(): Promise<Model> {
       }
       parts.push({ name, geometry })
     })
-    return { parts, sign }
+    return { parts }
   } catch (error) {
     // Without its model the street still loads; only the lorry is missing.
     console.error('box lorry model', error)
     return { parts: [] }
   }
 }
-// Both files start to load with this file and the first frame waits for them with the painted pictures, so the
+// The selected model starts to load with this file and the first frame waits for it with the painted pictures, so the
 // street builds the lorry in one go. A page that places one sooner gets its body when the model is in.
 // (A top-level await is beyond the build's browser target.)
 let model: Model | undefined
@@ -65,8 +65,8 @@ if (typeof window !== 'undefined') hold(loading)
 
 export function boxLorry(color = '#35604f', number = 'BM 6184') {
   const root = new T.Group()
-  const body = ({ parts, sign }: Model) => {
-    const livery: Livery = { cab: color, box: '#d3cdb8', number, sign }
+  const body = ({ parts }: Model) => {
+    const livery: Livery = { cab: color, box: '#d3cdb8', number }
     for (const { name, geometry } of parts) {
       const mesh = new T.Mesh(geometry, material(name, livery))
       mesh.name = 'lorry-' + name

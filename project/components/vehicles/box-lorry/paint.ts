@@ -1,6 +1,7 @@
 // The lorry's painted pictures, drawn once on canvases laid out in metres. model/cab.py and model/body.py give each
 // panel its place in them: change both together.
 import * as T from 'three'
+import { doorWear } from './doors'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../../engine/objects'
 
@@ -118,15 +119,8 @@ export function cabPaint(color: string) {
           g.addColorStop(0, 'rgba(200,204,184,.28)'); g.addColorStop(1, 'rgba(200,204,184,0)')
           c.fillStyle = g; c.fillRect(x - size, y - size, size * 2, size * 2)
         }
+        doorWear(c, s, false)
       })
-      // The owner's name on each door, as goods vehicles carry it, in cream sign paint.
-      const pw = a.pw / 2, at = (x: number, y: number) => [a.px + (s * x - a.x0) * pw, a.py + a.ph - (y - .35) * 512] as const
-      const [tx, ty] = at(2.02, 1.17)
-      c.fillStyle = 'rgba(224,214,180,.9)'; c.textAlign = 'center'; c.textBaseline = 'middle'
-      c.font = '900 62px "Noto Serif CJK TC","Songti TC",serif'
-      c.fillText('\u6c38\u5229\u904b\u8f38', tx, ty)
-      c.font = 'bold 30px Arial'
-      c.fillText('TEL 3-824617', tx, ty + 56)
     }
     inArea(c, area(0, 0, -1.1, 1.1, .35, 2.35), () => {
       const r = random(303)
@@ -158,35 +152,58 @@ export function cabPaint(color: string) {
   })
 }
 
+// Red stores height and green stores roughness. Both follow cab.py's side UVs.
+export function cabFinish() {
+  const map = sheet(1024, 1024, c => {
+    c.fillStyle = '#805c00'
+    c.fillRect(0, 0, 1024, 1024)
+    c.fillStyle = '#809000'
+    c.fillRect(512, 512, 512, 512)
+    for (const s of [1, -1]) {
+      c.save()
+      c.translate(s > 0 ? 0 : 1024, 512)
+      c.scale(s * 256, -256)
+      c.translate(-1.1, -.35)
+      fade(c, 1.1, 3.1, .58, 1.24, '128,229,0', .95, 0)
+      fade(c, 1.1, 3.1, 1.7, 2.3, '128,155,0', 0, .85)
+      doorWear(c, s, true)
+      c.restore()
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
+}
+
 const BOX = { px: 0, py: 0, pw: 2048, ph: 1024, x0: 0, x1: 4.1, y0: .85, y1: 2.95 }
 
-// One flank of the box: cream paint, the firm's lettering, rust from the top rail, scrapes and road dust.
-export function boxPaint(skin: string, sign: CanvasImageSource | undefined, s: number) {
+// One flank of the box: cream paint, rust from the top rail, scrapes and road dust.
+export function boxPaint(skin: string, s: number) {
   return sheet(2048, 1024, c => {
     const r = random(s > 0 ? 311 : 312)
     c.fillStyle = skin; c.fillRect(0, 0, 2048, 1024)
     inArea(c, BOX, () => {
       mottle(c, r, 0, 4.1, .9, 2.85, 220)
       fade(c, 0, 4.1, 2.2, 2.85, '236,232,216', 0, .3)
-    })
-    if (sign) {
-      // Multiplied, so the picture's white ground leaves the box paint as it is.
-      c.globalCompositeOperation = 'multiply'; c.globalAlpha = .93
-      c.drawImage(sign, (2.03 - 1.45) * 2048 / 4.1, (2.95 - 2.35) * 1024 / 2.1, 2.9 * 2048 / 4.1, .9 * 1024 / 2.1)
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1
-    }
-    inArea(c, BOX, () => {
       // Dirt lies in the foot of every groove and streaks down from the rivets of the top rail.
-      for (let x = .16; x < 3.9; x += .29) {
-        fade(c, x + .003, x + .02, .92, 2.8, '96,86,62', .2, .05)
-        fade(c, x + .09, x + .112, .92, 2.8, '96,86,62', .26, .07)
+      // body.py measures the ribs from the rear. The left atlas runs in reverse.
+      c.save()
+      if (s < 0) { c.translate(4.1, 0); c.scale(-1, 1) }
+      for (let x = .16; x + .13 < 3.96; x += .29) {
+        fade(c, x - .01, x + .014, .92, 2.8, '96,86,62', .2, .05)
+        fade(c, x + .096, x + .12, .92, 2.8, '96,86,62', .26, .07)
       }
-      for (let i = 0; i < 90; i++) {
-        const x = r() * 4.1, y = 2.81, long = .08 + r() * r() * .9
-        fade(c, x, x + .004 + r() * .012, y - long, y, '92,76,48', 0, .18 + r() * .2)
+      for (let x = .16; x < 3.96; x += .145) {
+        const length = .09 + r() * r() * .68
+        fade(c, x - .012, x + .012, 2.8 - length, 2.8, '101,65,35', 0, .18)
+        if (r() < .42) {
+          const width = .008 + r() * .02
+          fade(c, x - width, x + width, 2.8 - length * .42, 2.8, '181,78,18', 0, .54)
+          weep(c, r, x, 2.8, length)
+          weep(c, r, x + width * .6, 2.796, length * r(), .72)
+        }
+        if (r() < .55) weep(c, r, x, .946 + r() * .012, .03, .9)
       }
-      for (let i = 0; i < 26; i++) weep(c, r, .1 + r() * 3.9, 2.8, .05 + r() * r() * .5, .8)
-      for (let i = 0; i < 30; i++) weep(c, r, .1 + r() * 3.9, .93 + r() * .02, .03, .9)
+      c.restore()
       // Scrapes from walls and posts.
       for (let i = 0; i < 60; i++) {
         const x = r() * 3.7, y = 1 + r() * r() * .75, long = .02 + r() * r() * .4
