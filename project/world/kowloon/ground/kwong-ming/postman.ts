@@ -168,7 +168,7 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
   for (const warning of [true,false]) {
     const sheet=paper(warning, warning ? 52 : 90, true)
     // Door face at -7.247. Keep the lower sheet and its shadow clear of the hasp and the runs above.
-    if (warning) sheet.position.set(.764,1.78,-7.2452)
+    if (warning) sheet.position.set(.764,1.78,-7.24615)
     else sheet.position.set(.79,1.365,-7.24595)
     sheet.rotation.z=warning?.038:-.09
     sheet.scale.setScalar(warning?.7:.8)
