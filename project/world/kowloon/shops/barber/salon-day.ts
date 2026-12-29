@@ -256,7 +256,6 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // Put away, the comb stands out of his hip pocket until he draws it again.
   const pocketed = new T.Group(), stowedComb = make.comb()
   stowedComb.rotation.set(0, .95, -Math.PI / 2 + .16, 'YXZ')
-  stowedComb.scale.setScalar(.85)
   pocketed.add(stowedComb)
   pocketed.visible = false
   // 1. Fetch a roller from the tray and wind it on at the crown, the comb waiting in the other hand.
@@ -615,8 +614,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [5.8, { L: own(-.17, .9, -.09), nod: -.3 }],
     [6.5, {}],
   ])
+  // Work back from the comb to the palm. The narrow end stays between the same
+  // fingers as the comb slides along its length, even as the hip swings.
+  const pinch = new T.Object3D()
+  const pocketTurn = () => stowedComb.getWorldQuaternion(new T.Quaternion()).multiply(pinch.quaternion.clone().invert())
+  const pocketGrip = (lift: number, out = 0): Spot => () => {
+    const offset = holdOf('R').sub(pinch.position).applyQuaternion(pinch.quaternion.clone().invert())
+    return stowedComb.localToWorld(offset.add(v(-lift, 0, out)))
+  }
   // The comb hand stays on his hip while the other makes the most of the pause.
-  const perched = { R: own(.2, .92, -.04), turnR: mine('R', [-.3, -.9, -.3], [-1, 0, .2]), gripR: .35 }
+  const perched = { R: () => pocketed.localToWorld(v(.045, .025, .035)), turnR: mine('R', [-.3, -.9, -.3], [-1, 0, .2]), gripR: .35 }
   const throat: Spot = () => bones.head.localToWorld(v(-.085, -.13, -.075))
   act('fan himself and rest', 'home', 7.4, [
     // Fans himself, chin up to the breeze.
@@ -644,21 +651,24 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     },
   })
   // 5. Put the comb in his pocket, fetch the broom and sweep the cuttings behind the chair.
-  const pocket = { R: own(.17, .86, -.08), turnR: mine('R', [-.2, -1, -.1], [-1, .2, 0]), nod: -.25 }
+  const pocket = { R: pocketGrip(0), turnR: pocketTurn, nod: -.25 }
+  const abovePocket = { R: pocketGrip(.11, .012), turnR: pocketTurn }
   // Not just put away: a flick of it up beside his face, the other hand on his chest and his hip out, then tucked
   // into the pocket and given two little pats.
   const aloft = { ...heart, R: own(.29, 1.45, -.24), turnR: mine('R', [.25, .95, -.2], [-.8, .2, -.55]), hip: -.09, tilt: -.32, turn: -.14, lean: .04, nod: .06, smile: .85, brows: .7 }
   const patted = { ...pocket, hip: .08, tilt: .16, smile: .5 }
+  const pat = { ...patted, R: pocketGrip(0, .026), gripR: .15 }
   act('pocket the comb', 'home', 3.4, [
     [.65, aloft],
     [.95, { ...aloft, R: own(.34, 1.38, -.34), turnR: mine('R', [.55, .25, -.8], [-.4, -.85, -.55]) }],
     [1.15, aloft],
-    [2.05, patted],
+    [1.72, { ...patted, ...abovePocket }],
+    [2.08, patted],
     [2.2, { holdR: null }],
-    [2.4, { ...patted, R: own(.23, .88, -.13) }],
-    [2.58, patted],
-    [2.76, { ...patted, R: own(.23, .88, -.13) }],
-    [2.9, patted],
+    [2.4, { ...pat, R: pocketGrip(.015, .073) }],
+    [2.58, pat],
+    [2.76, { ...pat, R: pocketGrip(.015, .073) }],
+    [2.9, pat],
   ])
   walk('broom', 'read')
   // He turns his left shoulder in, or that hand stops short of the handle.
@@ -768,7 +778,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   act('take the comb out', 'home', 3.4, [
     [.9, { ...pocket, ...akimbo, hip: -.07, tilt: -.15 }],
     [1.1, { holdR: 'comb' }],
-    [1.5, { ...akimbo, R: own(.24, 1.08, -.3), turnR: mine('R', [.2, .5, -.85], [-1, .1, -.2]), hip: .02 }],
+    [1.4, abovePocket],
+    [1.62, { ...akimbo, R: own(.27, 1.19, -.3), turnR: mine('R', [.2, .5, -.85], [-1, .1, -.2]), hip: .02 }],
     [1.95, drawn],
     [2.25, { ...drawn, R: own(.3, 1.46, -.26), turnR: mine('R', [.2, .97, -.15], [-.5, 0, -.86]), tilt: .24 }],
     [2.65, drawn],
@@ -1194,6 +1205,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? 1 : -1) * gape
     pocketed.visible = i === pocketBeat && t >= 2.2 || i > pocketBeat && i < drawBeat || i === drawBeat && t < 1.1
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
+    laidComb!.visible = !held.comb.visible && !pocketed.visible && !eared.visible
     wound.visible = i > windBeat || i === windBeat && t >= 7.6
     const puff = held.spray.getObjectByName('puff') as T.Points<T.BufferGeometry, T.PointsMaterial>
     const scent = beat.name === 'walk home to counter' && toolR === 'spray' && t > .55 && t < 1.45 ? .75 * Math.max(0, Math.sin((t - .55) * 13)) : 0
@@ -1616,7 +1628,6 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       gripAt(name as NonNullable<Tool>, object, side)
     }
     rack!.visible = right !== 'spray'
-    laidComb!.visible = right !== 'comb'
     laidScissors.visible = right !== 'scissors'
     laidTea.visible = right !== 'tea'
   }
@@ -1923,6 +1934,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   model.updateMatrixWorld(true)
   pocketed.position.copy(bones.hips.worldToLocal(model.localToWorld(v(.155, .915, -.075))))
   bones.hips.add(pocketed)
+  gripAt('comb', pinch, 'R')
   const tuckBeat = beats.findIndex(beat => beat.name === 'tuck the comb behind his ear')
   const untuckBeat = beats.findIndex(beat => beat.name === 'take the comb from his ear')
   // The roller he winds stays in her hair until the loop starts again.
