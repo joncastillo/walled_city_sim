@@ -7,7 +7,8 @@ import { sceneImage } from '../../../../engine/scene-image'
 import { hold } from '../../../materials/painted'
 import { streetReflection } from '../../../materials/shop-reflection'
 import { tier } from '../../../../engine/quality'
-import { atlasUV, bodywork, flutes, glossMap, paneDirt } from './wear'
+import { atlasUV, bodywork, flutes, glossMap, paneDirt, treadMap } from './wear'
+import { parkedTyres } from './tyres'
 import url from './taxi.glb?url'
 import phoneUrl from './taxi-phone.glb?url'
 import signUrl from './paint/roof-sign.webp'
@@ -148,6 +149,17 @@ function fill(g: T.Group, bodyColor: string | undefined, waiting: boolean) {
   const cab = !bodyColor
   for (const { group, name, geometry } of shapes!) {
     if (group === 'cab' && !cab || group === 'driver' && waiting) continue
+    if (cab && waiting && name === 'tyre') {
+      const rubber = share('parked-tyre', () => {
+        const map = treadMap()
+        return std('#282725', .88, 0, {
+          map, vertexColors: true, envMapIntensity: .25,
+          bumpMap: tier === 'low' ? null : map, bumpScale: .002,
+        })
+      })
+      g.add(new T.Mesh(parkedTyres(tier === 'low'), rubber))
+      continue
+    }
     const material = name === 'paint' ? paintwork(bodyColor ?? RED, false)
       : name === 'roof' ? paintwork(bodyColor ?? SILVER, cab)
       : share(name, finishes[name])

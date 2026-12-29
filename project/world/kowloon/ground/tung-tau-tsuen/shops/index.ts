@@ -23,6 +23,7 @@ import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
 import { pavementWear } from '../../../../../components/street/pavement-wear'
 import { guardRail } from '../../../../../components/street/guard-rail'
+import { parkedShade, shadowHeight, shadowSize } from '../../../../../components/vehicles/taxi/tyres'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
@@ -45,18 +46,11 @@ export function* roadsideSteps(g: T.Group) {
   cab.position.set(parked.x, 0, parked.z)
   cab.rotation.y = Math.PI
   g.add(tag(cab, 'road-taxi-parked'))
-  const shade = canvasMap(128, 64, (c) => {
-    c.scale(2, 1)
-    const fade = c.createRadialGradient(32, 32, 9, 32, 32, 32)
-    fade.addColorStop(0, '#130f0be8')
-    fade.addColorStop(1, '#130f0b00')
-    c.fillStyle = fade
-    c.fillRect(0, 0, 64, 64)
-  })
-  const contact = new T.Mesh(new T.PlaneGeometry(5.95, 2.95),
+  const shade = canvasMap(512, 256, parkedShade)
+  const contact = new T.Mesh(new T.PlaneGeometry(...shadowSize),
     new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }))
-  contact.rotation.x = -Math.PI / 2
-  contact.position.set(parked.x, 0.004, parked.z)
+  contact.rotation.set(-Math.PI / 2, cab.rotation.y, 0, 'YXZ')
+  contact.position.set(parked.x, shadowHeight, parked.z)
   g.add(contact)
   yield
   const { curb, farCurb, farWalk } = road
