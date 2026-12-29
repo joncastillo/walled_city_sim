@@ -2,7 +2,6 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics, textureURL } from '../../../../engine/quality'
 import { hold } from '../../../materials/painted'
-import { contactShadow } from '../contact-shadow'
 import { drips, vehicle } from '../kit'
 import { finishes, type Finishes } from './finishes'
 import { foldCanvas } from './canvas'
@@ -49,14 +48,9 @@ export function stakeLorry(color = '#4a6a7c', number = 'CD 2937', sheet = '#5d66
   // Oil from the sump and the back axle of a standing lorry.
   drips(v, 1.9, -.08, .55)
   drips(v, -1.6, .06, .34)
-  const root = v.done(5.9, 2.1)
-  // Darker where the tyres meet the road, so that it stands on it rather than over it.
-  for (const [x, z, wide] of [[1.74, .86, .6], [1.74, -.86, .6], [-1.62, .74, .9], [-1.62, -.74, .9]]) {
-    const patch = contactShadow(1.35, wide, .006)
-    patch.position.x = x
-    patch.position.z = z
-    root.add(patch)
-  }
+  const root = v.done(5.9, 2.1, {
+    radius: .39, front: [1.74, .862, .205], rear: [-1.62, .848, .205, .628],
+  })
   if (shapes) root.add(dress(shapes, look))
   else load().then(shape => root.add(dress(shape, look)))
   return root

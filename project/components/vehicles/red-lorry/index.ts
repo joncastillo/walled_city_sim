@@ -67,5 +67,7 @@ export function redLorry(number = 'CK 4072') {
     v.add(door, finish.doorpaint, 2.1, 1.08, s * .9775, 0, s > 0 ? 0 : Math.PI)
   }
   drips(v, 1.9, -.1, .6)
-  return v.done(5.9, 2.1)
+  return v.done(5.9, 2.1, {
+    radius: .37, front: [1.92, .815, .2], rear: [-1.45, .84, .19, .615],
+  })
 }

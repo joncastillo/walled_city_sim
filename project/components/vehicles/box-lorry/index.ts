@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics } from '../../../../engine/quality'
-import { contactShadow } from '../contact-shadow'
+import { vehicleShadow } from '../contact-shadow/vehicle'
 import { drips, vehicle } from '../kit'
 import { hold } from '../../../materials/painted'
 import { material, type Livery } from './materials'
@@ -83,11 +83,8 @@ export function boxLorry(color = '#35604f', number = 'BM 6184') {
   drips(oil, -1.4, -.05, .34)
   const stains = oil.done(0, 0, false)
   stains.position.y = .002
-  root.add(stains, contactShadow(6.1 * 1.22, 2.1 * 1.5))
-  for (const x of [1.86, -1.5]) for (const z of [-.8, .8]) {
-    const touch = contactShadow(.62, x > 0 ? .4 : .7, .008)
-    touch.position.set(x, .008, z)
-    root.add(touch)
-  }
+  root.add(stains, vehicleShadow(6.1, 2.1, {
+    radius: .385, front: [1.86, .835, .215], rear: [-1.5, .86, .2, .63],
+  }))
   return root
 }

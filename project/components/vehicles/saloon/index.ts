@@ -58,7 +58,11 @@ export function saloon(color = '#8b9296', hatch = false, number = 'DK 4418') {
   plate(v, face + .099, hatch ? .42 : .445, 0, true, number)
   plate(v, tail - .01, hatch ? .745 : .72, 0, false, number)
   drips(v, hatch ? .95 : 1.1, .08, .55)
-  const car = v.done(length + .1, 1.7)
+  const { axles, tyre } = bodies[kind]
+  const track = (hatch ? .822 : .825) - .122
+  const car = v.done(length + .1, 1.7, {
+    radius: tyre, front: [axles[1], track, .165], rear: [axles[0], track, .165],
+  })
   const fit = () => {
     const model = models!.getObjectByName(kind)!.clone(true)
     model.traverse(o => {
