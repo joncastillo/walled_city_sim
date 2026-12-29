@@ -143,3 +143,35 @@ test('scan opens a visible profile tile, pauses on command and stops when hidden
   assert.equal(await page.locator('#scan').textContent(), 'Continue')
   assert.equal(await page.locator('#count').textContent(), '1 checked / 1 matches')
 })
+
+test('separates shared gallery posts reached from the profile from other authors', async t => {
+  const shared = post('b', 'Kowloon Walled City', 'gallery')
+    .replace('</h2>', '</h2> and 3 others')
+    .replace('<time>', '<time datetime="1989-10-05T02:00:00Z">')
+  const page = await fixture(t, '<div role="dialog">' + post('a', 'Tokyo') +
+    '<button id="older" aria-label="Next post">Next post</button></div>')
+  await page.evaluate(html => {
+    document.querySelector('#older').onclick = () => {
+      history.pushState({}, '', '/p/b/')
+      document.querySelector('article').outerHTML = html
+      document.querySelector('#older').remove()
+    }
+  }, shared)
+  await page.locator('#scan').click()
+  await page.getByText('2 checked / 1 matches').waitFor()
+  assert.equal(await page.getByText('Shared / Walled City / 1989-10-05').count(), 1)
+  assert.match(await page.locator('#position').textContent(), /1989-10-05/)
+  assert.equal(await page.evaluate(() => globalThis.kowloonInstagram.current()), undefined)
+  await page.evaluate(() => document.querySelector('header').lastChild.remove())
+  assert.equal(await page.evaluate(() => globalThis.kowloonInstagram.current(true)), undefined)
+})
+
+test('reads below the fold even when a comment spinner is still busy', async t => {
+  const html = post('a', '1. Airport 2. Pier<br>' + '<br>'.repeat(30) + '3. Walled City')
+    .replace('<h1>', '<h1 style="height:60px;overflow:auto">')
+    .replace('role="comment"', 'role="comment" aria-busy="true"')
+  const page = await fixture(t, html)
+  await page.locator('#scan').click()
+  await page.getByText('Photo 3').waitFor()
+  assert.equal(await page.locator('h1').evaluate(e => e.scrollTop), 0)
+})

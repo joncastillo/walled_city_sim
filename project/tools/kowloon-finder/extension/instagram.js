@@ -11,7 +11,7 @@ globalThis.kowloonInstagram = (() => {
   }
 
   function post(path) {
-    const m = /^\/(?:gregforaday\/)?(p|reel)\/([A-Za-z0-9_-]+)\/?$/.exec(path)
+    const m = /^\/(?:[\w.]+\/)?(p|reel)\/([A-Za-z0-9_-]+)\/?$/.exec(path)
     return m && { id: m[2], link: 'https://www.instagram.com/' + m[1] + '/' + m[2] + '/' }
   }
 
@@ -49,7 +49,7 @@ globalThis.kowloonInstagram = (() => {
     // Standalone posts sometimes put the caption in a span just after
     // the repeated byline and publication time. Stay inside that row.
     const second = [...root.querySelectorAll('a[href]')].find(a =>
-      follows(a) && a.innerText.trim() === 'gregforaday' && urlOf(a) === account)
+      follows(a) && a.innerText.trim() === byline.innerText.trim() && urlOf(a) === urlOf(byline))
     if (!second) return
     const row = second.closest('li') || second.closest('div:has(time)')
     if (!row || row === root || row.querySelectorAll('time').length !== 1) return
@@ -61,7 +61,7 @@ globalThis.kowloonInstagram = (() => {
     return span?.innerText.trim()
   }
 
-  function current() {
+  function current(fromProfile = false) {
     if (location.origin !== 'https://www.instagram.com') return
     const item = post(location.pathname)
     if (!item) return
@@ -71,15 +71,25 @@ globalThis.kowloonInstagram = (() => {
     const root = [...area.querySelectorAll('article')].find(visible) || area
     const links = [...root.querySelectorAll('a[href]')].filter(visible)
     const author = links.find(a => /^\/[a-z0-9_.]+\/$/i.test(urlOf(a)) && a.innerText.trim())
-    if (!author || urlOf(author) !== account || author.innerText.trim() !== 'gregforaday') return
+    if (!author) return
+    const owner = urlOf(author)
+    if (owner !== '/' + author.innerText.trim().toLowerCase() + '/') return
+    const shared = owner !== account
+    // A collaboration on Greg's grid can credit another account first. Accept
+    // one only after Next post in a confirmed profile dialog, with its own
+    // matching dated permalink and an explicit coauthor line.
+    const header = author.closest('header')
+    if (shared && (!fromProfile || !dialog || !header ||
+        !/\band\s+(?:\d+ others?|[\w.]+)/i.test(header.innerText))) return
     // React can update the address before replacing the previous caption.
     const stamps = links.filter(a => a.querySelector('time') && post(urlOf(a)))
     if (stamps.some(a => post(urlOf(a)).id !== item.id)) return
+    if (shared && !stamps.some(a => urlOf(a).startsWith(owner))) return
     const text = caption(root, author)
-    if (!text || root.querySelector('[aria-busy="true"]') || /(?:\.\.\.|\u2026)\s*more$/i.test(text)) return
+    if (!text || root.matches('[aria-busy="true"]') || /(?:\.\.\.|\u2026)\s*more$/i.test(text)) return
     const time = stamps[0]?.querySelector('time') || root.querySelector('time')
     const date = time?.dateTime?.match(/^\d{4}-\d{2}-\d{2}/)?.[0]
-    return { ...item, text, date }
+    return { ...item, text, date, shared }
   }
 
   return { current, firstTile, nextPost }

@@ -24,8 +24,10 @@ API, private endpoint, cookie reader, image download or remote processing.
 
 Direct Walled City mentions, broader Kowloon references and book references
 are separate. A title in a list of books can be unrelated. A posting date
-does not tell you when a photograph was taken. A missing caption, author
-change or ambiguous navigation pauses the scan. A single post opened from a
+does not tell you when a photograph was taken. The panel shows the date of the last post checked. A coauthored
+post reached through Greg's grid is labelled Shared if another account
+is credited first. A missing caption, unrelated author or ambiguous
+navigation pauses the scan. A single post opened from a
 permalink may lack the **Next post** button. Return to the profile to continue.
 No match is proof of location, reuse rights or a particular street address.
 Follow the [photo research workflow](../../../agentic_workflows/subtasks/photo-research.md).

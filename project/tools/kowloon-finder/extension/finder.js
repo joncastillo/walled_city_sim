@@ -9,11 +9,12 @@
   const panel = host.attachShadow({ mode: 'closed' })
   panel.innerHTML = `
     <style>
-      :host { all: initial; position: fixed; right: 18px; bottom: 75px; z-index: 2147483647; }
+      :host { all: initial; position: fixed; right: 60px; bottom: 68px; z-index: 2147483647; }
       :host([hidden]) { display: none }
       section { box-sizing: border-box; width: min(344px, 95vw); max-height: 80vh; overflow: auto;
         font: 14px/1.45 system-ui,sans-serif; background: #faf8f1; color: #182d28;
         border-radius: 15px; box-shadow: 0 9px 50px #1029234d; padding: 18px; border: 1px solid #cfd4cb }
+      @media (max-width: 550px) { :host { right: 2.5vw } }
       header, footer, div { display: flex; align-items: center; justify-content: space-between; gap: 8px }
       header { font: bold 19px Georgia,serif }
       small { color: #496158; font-size: 12px }
@@ -34,6 +35,7 @@
       <header>Kowloon Finder<button id="close" aria-label="Close and stop">Close</button></header>
       <small>@gregforaday &middot; Local caption search</small>
       <p id="count">0 checked &middot; 0 matches</p>
+      <small id="position"></small>
       <div>
         <button id="scan">Scan captions</button>
         <select aria-label="Batch size" id="limit">
@@ -70,7 +72,8 @@
     if (hit) {
       const { source, numbered, posted } = hit
       const row = document.createElement('li')
-      row.append(link(names[hit.kind] + ' / ' + (posted || id), source), document.createElement('br'))
+      const title = (hit.shared ? 'Shared / ' : '') + names[hit.kind] + ' / ' + (posted || id)
+      row.append(link(title, source), document.createElement('br'))
       for (const slide of hit.slides) {
         slide.link = source + '?img_index=' + slide.number
         row.append(link('Photo ' + slide.number, slide.link))
@@ -94,9 +97,11 @@
 
   function record(post) {
     lastId = post.id
+    ui('#position').textContent = post.date ? 'Latest check: post from ' + post.date : ''
     const hit = match(post.text)
     if (hit) {
       hit.source = post.link
+      if (post.shared) hit.shared = true
       if (post.date) hit.posted = post.date
     }
     display(post.id, hit)
@@ -139,7 +144,7 @@
     while (!signal.aborted && performance.now() < limit) {
       await new Promise(resolve => setTimeout(resolve, 350))
       if (signal.aborted) return
-      const next = current()
+      const next = current(Boolean(old))
       if (next && next.id !== old?.id && next.text !== old?.text &&
           next.id === last?.id && next.text === last.text) return next
       last = next
@@ -203,6 +208,7 @@
     ui('#save').disabled = true
     ui('#scan').disabled = false
     ui('#status').textContent = 'History cleared.'
+    ui('#position').textContent = ''
     ui('#count').textContent = '0 checked / 0 matches'
   }
   ui('#scan').onclick = () => scan().catch(() => stop('Scan paused. Check the open post and local storage.'))
