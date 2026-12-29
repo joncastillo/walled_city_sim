@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 
@@ -63,15 +64,19 @@ function atlas() {
     })
   })
 }
-// A pack or a lying carton: the printed face on -z (and on top when asked), plain paper of the brand elsewhere.
-function pack(brand: number, w: number, h: number, d: number, long = false) {
-  const g = new T.BoxGeometry(w, h, d), uv = g.getAttribute('uv')
+// Keep the lid tape running around the sides. Inset the print to limit atlas bleed.
+function pack(brand: number) {
+  const g = new T.BoxGeometry(PACK.w, PACK.h, PACK.d), uv = g.getAttribute('uv')
   const col = brand % COLS, row = 1 - Math.floor(brand / COLS)
   for (let k = 0; k < uv.count; k++) {
+    const face = Math.floor(k / 4)
     let u = uv.getX(k), v = uv.getY(k)
-    if (Math.floor(k / 4) !== 5) { u = .05 + u * .06; v = .3 + v * .06 }
-    else if (long) [u, v] = [v, 1 - u]
-    uv.setXY(k, (col + u) / COLS, (row + v) / 2)
+    if (face < 2 || face === 4) u = .025 + u * .055
+    if (face === 2 || face === 3) {
+      u = .05 + u * .9
+      v = (face === 2 ? .94 : .025) + v * .035
+    }
+    uv.setXY(k, (col + .015 + u * .97) / COLS, (row + .01 + v * .98) / 2)
   }
   return g
 }
@@ -114,7 +119,11 @@ function enamel() {
     const r = random(1504)
     g.fillStyle = '#dcdbd2'; g.fillRect(0, 0, 256, 256)
     blotch(g, r, 256, 256, 500, 16, '92,76,50', .1)
-    for (let i = 0; i < 70; i++) { g.fillStyle = r() < .5 ? '#6a4c30' : '#8f7c5c'; g.beginPath(); g.ellipse(r() * 256, r() * 256, .5 + r() * r() * 5, .5 + r() * r() * 3, r() * 3, 0, 7); g.fill() }
+    for (let i = 0; i < 50; i++) {
+      const x = r() * 256, y = r() * 256
+      g.fillStyle = r() < .5 ? '#755232ad' : '#917e6190'
+      for (let k = 0; k < 5; k++) g.fillRect(x + r() * 3, y + r() * 1.5, r() * 2, r())
+    }
   })
 }
 // The board under the cabinet, where the shop notes telephone numbers and debts.
@@ -132,22 +141,92 @@ function scrawl() {
     g.fillStyle = 'rgba(40,24,10,.45)'; g.fillRect(0, 470, 1024, 42)
   })
 }
-function smear() {
-  return texture(512, 512, g => {
-    const r = random(1506)
-    g.clearRect(0, 0, 512, 512)
-    g.fillStyle = 'rgba(205,222,218,.05)'; g.fillRect(0, 0, 512, 512)
-    // The lane reflected as two slanting bands, finger marks by the pulls and dust along the bottom track.
-    for (const [x, w, a] of [[90, 60, .09], [180, 18, .07]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w - 120, 512); g.lineTo(x - 120, 512); g.fill() }
-    blotch(g, r, 512, 512, 90, 16, '235,232,220', .09)
-    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(180,166,136,${r() * .35})`; g.fillRect(r() * 512, 512 - r() * r() * 70, 2, 2) }
+function smear(seed: number, pullU: number) {
+  return texture(256, 640, g => {
+    const r = random(seed)
+    const dust = g.createLinearGradient(0, 590, 0, 640)
+    dust.addColorStop(0, 'rgba(199,219,211,.09)')
+    dust.addColorStop(1, 'rgba(172,151,113,.23)')
+    g.fillStyle = dust
+    g.fillRect(0, 0, 256, 640)
+    blotch(g, r, 256, 640, 60, 13, '235,232,220', .07)
+    // Narrow streaks left by a cloth, fading out before the bottom rail.
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 256
+      g.strokeStyle = `rgba(223,230,218,${r() * .055})`
+      g.lineWidth = .5 + r() ** 3 * 6
+      g.beginPath()
+      g.moveTo(x, r() * 260)
+      g.quadraticCurveTo(x - 35, 360, x - 16, 420 + r() * 210)
+      g.stroke()
+    }
+    // Short, broken wipe marks around the actual finger grip.
+    for (let i = 0; i < 48; i++) {
+      const start = r() * Math.PI * 2
+      g.strokeStyle = `rgba(238,233,212,${r() * .12})`
+      g.beginPath()
+      g.arc(pullU * 256, 320, 12 + r() * 29, start, start + r() * 1.5)
+      g.stroke()
+    }
+    for (let i = 0; i < 450; i++) {
+      g.fillStyle = `rgba(126,107,76,${r() * .4})`
+      g.fillRect(r() * 256, 640 - r() ** 3 * 37, 1 + r(), 1)
+    }
   })
+}
+
+const opening = W - .036
+const box = (w: number, h: number, d: number, x: number, y: number, z: number) =>
+  new T.BoxGeometry(w, h, d).translate(x, y, z)
+
+// Sample the enamel at a consistent scale across the rails and uprights.
+function timber(w: number, h: number, d: number, x: number, y: number, z: number) {
+  const g = new RoundedBoxGeometry(w, h, d, 1, .0015).translate(x, y, z)
+  const { position, normal, uv } = g.attributes
+  for (let i = 0; i < uv.count; i++) {
+    const u = Math.abs(normal.getX(i)) > .7 ? position.getZ(i) + x : position.getX(i)
+    const v = Math.abs(normal.getY(i)) > .7 ? position.getZ(i) + y : position.getY(i)
+    uv.setXY(i, u / .29, v / .29)
+  }
+  return g
+}
+
+function stock(stand: number, r: () => number) {
+  const packs: T.BufferGeometry[] = []
+  const pitch = (opening - .008) / 9
+  for (let row = 0; row < ROWS; row++) {
+    const y = stand + .0163 + row * PITCH
+    let brand = Math.floor(r() * BRANDS.length), run = 0
+    const first = row % 2 === 0 ? Math.floor(r() * 7) : -4
+    for (let i = 0; i < 9; i++) {
+      if (run-- <= 0) {
+        brand = (brand + 1 + Math.floor(r() * (BRANDS.length - 1))) % BRANDS.length
+        run = 1 + Math.floor(r() * 3)
+      }
+      // Reserve three full columns under each pair of horizontal packs.
+      const support = i >= first && i < first + 3
+      if (!support && r() < .07) continue
+      const x = (i - 4) * pitch + (r() - .5) * .0015
+      for (const z of [-.014, .013]) {
+        packs.push(pack(brand).rotateY((r() - .5) * .14).translate(x, y + PACK.h / 2, z + (r() - .5) * .004))
+      }
+    }
+    if (first < 0) continue
+    const spare = Math.floor(r() * BRANDS.length)
+    for (const side of [-1, 1]) {
+      const x = (first - 3) * pitch + side * (PACK.h + .002) / 2
+      packs.push(pack(spare).rotateX(Math.PI / 2).rotateY(Math.PI / 2).translate(x, y + PACK.h + PACK.d / 2 + .0003, 0))
+    }
+  }
+  return mergeGeometries(packs)!
 }
 
 export function cigaretteCabinet({ stand = .2, seed = 9 }: { stand?: number, seed?: number } = {}) {
   const r = random(seed), group = new T.Group()
   const printed = (map: T.Texture, roughness = .45) => new T.MeshStandardMaterial({ map, roughness, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .07 })
-  const paint = new T.MeshStandardMaterial({ map: enamel(), roughness: .42 })
+  const finish = enamel()
+  finish.wrapS = finish.wrapT = T.RepeatWrapping
+  const paint = new T.MeshStandardMaterial({ map: finish, bumpMap: finish, bumpScale: .0004, roughness: .42 })
   const inside = new T.MeshStandardMaterial({ color: '#2b2016', roughness: .8 })
   const metal = new T.MeshStandardMaterial({ color: '#a9a79c', roughness: .3, metalness: .85 })
   const add = (geometry: T.BufferGeometry, material: T.Material | T.Material[], x = 0, y = 0, z = 0) => {
@@ -156,53 +235,65 @@ export function cigaretteCabinet({ stand = .2, seed = 9 }: { stand?: number, see
     group.add(mesh)
     return mesh
   }
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new T.BoxGeometry(w, h, d).translate(x, y, z)
-  // The stand: a plain board front, scribbled over, with a ledge the cabinet sits on.
-  add(box(W - .02, stand - .02, D - .01, 0, (stand - .02) / 2, .005), paint)
-  add(new T.PlaneGeometry(W - .024, stand - .025).rotateY(Math.PI), printed(scrawl(), .8), 0, (stand - .025) / 2, -D / 2 + .008)
-  add(box(W + .025, .02, D + .02, 0, stand - .01, -.004), paint)
-  const top = stand + H, frame: T.BufferGeometry[] = [
-    box(.018, H + HEAD, D, -W / 2 + .009, stand + (H + HEAD) / 2, 0), box(.018, H + HEAD, D, W / 2 - .009, stand + (H + HEAD) / 2, 0),
-    box(W - .036, .016, D, 0, stand + .008, 0), box(W - .036, .014, D, 0, top + .007, 0), box(W + .016, .018, D + .014, 0, top + HEAD + .009, -.004),
+  const top = stand + H
+  const height = H + HEAD - .0006
+  const centre = stand + (H + HEAD) / 2
+  const frame = [
+    timber(W - .02, stand - .021, D - .01, 0, (stand - .02) / 2, .005),
+    timber(W + .025, .02, D + .02, 0, stand - .01, -.004),
+    timber(opening - .0006, .0157, D, 0, stand + .00815, 0),
+    timber(opening - .0006, .014, D, 0, top + .007, 0),
+    timber(W + .016, .018, D + .014, 0, top + HEAD + .009, -.004),
   ]
+  for (const side of [-1, 1]) frame.push(timber(.018, height, D, side * (W / 2 - .009), centre, 0))
   add(mergeGeometries(frame)!, paint)
-  add(box(W - .036, H + HEAD, .008, 0, stand + (H + HEAD) / 2, D / 2 - .004), inside)
-  add(new T.PlaneGeometry(W - .04, HEAD - .016).rotateY(Math.PI), printed(header(), .5), 0, top + .014 + (HEAD - .016) / 2, -D / 2 + .004)
-  // Glass shelves with their ground edges catching the light.
-  const edge = new T.MeshStandardMaterial({ color: '#9fc4b4', roughness: .12, metalness: .2, emissive: '#2c4a40', emissiveIntensity: .25 })
-  const shelves: T.BufferGeometry[] = [], packs: T.BufferGeometry[] = []
-  const inner = W - .044, across = Math.floor(inner / (PACK.w + .0022))
-  for (let row = 0; row < ROWS; row++) {
-    const y = stand + .016 + row * PITCH
-    if (row) shelves.push(box(W - .036, .0045, D - .026, 0, y - .0023, .004))
-    let x = -inner / 2 + PACK.w / 2 + r() * .004, brand = Math.floor(r() * BRANDS.length), run = 0
-    for (let i = 0; i < across; i++, x += inner / across) {
-      // A brand keeps its place for two or three packs; sold ones leave gaps.
-      if (run-- <= 0) { brand = (brand + 1 + Math.floor(r() * (BRANDS.length - 1))) % BRANDS.length; run = 1 + Math.floor(r() * 3) }
-      if (r() < .06) continue
-      const lean = r() < .09 ? (r() - .5) * .3 : (r() - .5) * .035, z = -.014 + r() * .007
-      packs.push(pack(brand, PACK.w, PACK.h, PACK.d).rotateY((r() - .5) * .12).rotateZ(lean).translate(x, y + PACK.h / 2 + Math.abs(lean) * PACK.w / 2, z))
-      packs.push(pack(brand, PACK.w, PACK.h, PACK.d).translate(x, y + PACK.h / 2, z + .024))
-    }
-    // Spare packs laid flat on top of a few of them.
-    if (row % 2 === 0) {
-      const at = -inner / 2 + .04 + r() * (inner - .14), spare = Math.floor(r() * BRANDS.length)
-      for (let k = 0; k < 2; k++) packs.push(pack(spare, PACK.h, PACK.d, PACK.w, false).rotateY((r() - .5) * .2).translate(at + k * (PACK.h + .002), y + PACK.h + PACK.d / 2 + .0008, -.006))
+  add(new T.PlaneGeometry(W - .028, stand - .028).rotateY(Math.PI), printed(scrawl(), .8), 0, (stand - .02) / 2, -.038)
+  add(box(opening - .001, H - .017, .008, 0, stand + H / 2 + .008, D / 2 - .004), inside)
+  const panel = new T.PlaneGeometry(opening - .002, HEAD - .016).rotateY(Math.PI)
+  add(panel, printed(header(), .5), 0, top + (HEAD + .014) / 2, -.0435)
+
+  const edge = new T.MeshStandardMaterial({ color: '#90b5a5', roughness: .19, metalness: .15 })
+  const glass = new T.MeshStandardMaterial({ color: '#cee1d9', transparent: true, opacity: .16, roughness: .15, depthWrite: false })
+  const shelves: T.BufferGeometry[] = [], edges: T.BufferGeometry[] = []
+  for (let row = 1; row < ROWS; row++) {
+    const y = stand + .016 + row * PITCH - .00225
+    shelves.push(box(opening - .001, .0045, .065, 0, y, .0055))
+    edges.push(box(opening - .001, .0045, .003, 0, y, -.0288))
+  }
+  add(mergeGeometries(shelves)!, glass).castShadow = false
+  add(mergeGeometries(edges)!, edge)
+  add(stock(stand, r), printed(atlas(), .34))
+
+  // Two channels, each wide enough for the glass and its meeting stile.
+  const width = opening - .001
+  const bottom = stand + .025, upper = top - .008
+  const mid = (bottom + upper) / 2
+  const metals: T.BufferGeometry[] = []
+  for (const [y, direction] of [[stand + .0164, 1], [top - .0004, -1]]) {
+    metals.push(box(width, .003, .016, 0, y + direction * .0015, -.0395))
+    for (const z of [-.0465, -.0395, -.0325]) {
+      metals.push(box(width, .004, .0018, 0, y + direction * .0053, z))
     }
   }
-  add(mergeGeometries(shelves)!, edge)
-  add(mergeGeometries(packs)!, printed(atlas(), .34))
-  // Two sliding panes in an aluminium track, one overlapping the other, with finger pulls and a small lock.
-  const pane = new T.MeshStandardMaterial({ map: smear(), transparent: true, roughness: .06, depthWrite: false, emissive: '#ffffff', emissiveIntensity: .015 })
-  const half = (W - .036) / 2 + .012
-  const metals: T.BufferGeometry[] = [box(W - .036, .009, .016, 0, stand + .02, -D / 2 + .008), box(W - .036, .007, .016, 0, top - .003, -D / 2 + .008)]
-  for (const s of [-1, 1]) {
-    const x = s * ((W - .036) / 2 - half / 2), z = -D / 2 + (s < 0 ? .004 : .011)
-    add(new T.PlaneGeometry(half, H - .03).rotateY(Math.PI), pane, x, stand + H / 2 + .006, z).castShadow = false
-    metals.push(box(.0035, H - .03, .003, x - s * (half / 2), stand + H / 2 + .006, z))
-    metals.push(new T.CylinderGeometry(.008, .008, .003, 16).rotateX(Math.PI / 2).translate(x - s * (half / 2 - .024), stand + H * .5, z - .002))
+  const half = width / 2 + .012
+  for (const side of [-1, 1]) {
+    const x = side * (width - half) / 2, z = -.0395 + side * .0035
+    const pull = side * .042
+    const pane = new T.MeshStandardMaterial({
+      map: smear(seed + 1506 + side, .5 - (pull - x) / half), transparent: true, roughness: .13, depthWrite: false,
+    })
+    const sheet = new T.PlaneGeometry(half, upper - bottom).rotateY(Math.PI)
+    add(sheet, pane, x, mid, z).castShadow = false
+    metals.push(box(.003, upper - bottom, .0035, x - side * (half / 2 + .0018), mid, z))
+    // Turned pull with a narrow neck and a rolled lip, clear of the other pane.
+    const profile = [[0, 0], [.009, 0], [.01, .001], [.009, .002], [.005, .003],
+      [.005, .006], [.008, .007], [.008, .009], [.007, .01], [0, .01]]
+    const grip = new T.LatheGeometry(profile.map(([radius, depth]) => new T.Vector2(radius, depth)), 20)
+    metals.push(grip.rotateX(-Math.PI / 2).translate(pull, mid, z - .0003))
   }
-  metals.push(new T.CylinderGeometry(.0065, .0065, .006, 12).rotateX(Math.PI / 2).translate(.018, stand + .045, -D / 2))
-  add(mergeGeometries(metals.map(g => g.toNonIndexed()))!, metal)
+  const lock = new T.CylinderGeometry(.007, .007, .006, 20).rotateX(Math.PI / 2)
+  metals.push(lock.translate(-.021, stand + .045, -.0464))
+  add(box(.0015, .007, .0004, -.021, stand + .045, -.0499), inside)
+  add(mergeGeometries(metals)!, metal)
   return group
 }
