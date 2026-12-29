@@ -38,11 +38,24 @@ function fibres(tips: boolean) {
 let roots: T.DataTexture | undefined, ends: T.DataTexture | undefined
 export function hairMaterial(tips = false) {
   const map = tips ? (ends ??= fibres(true)) : (roots ??= fibres(false))
-  return new T.MeshPhysicalMaterial({
+  const material = new T.MeshPhysicalMaterial({
     map, vertexColors: true, roughness: .49, specularIntensity: .245, anisotropy: .56,
     alphaTest: .35, alphaToCoverage: true,
     bumpMap: map, bumpScale: .17, anisotropyRotation: Math.PI * .5, side: T.DoubleSide,
   })
+  // At walking distance a single strand projects to a fraction of a
+  // pixel. Keep the whole silhouette, and draw the individual hairs only
+  // when the camera is close enough to resolve them. Same rule on all tiers.
+  const at = new T.Vector3()
+  material.onBeforeRender = (_renderer, _scene, camera, geometry, object) => {
+    const counts = geometry.userData.lockIndices as number[] | undefined
+    if (!counts || !geometry.boundingSphere) return
+    at.copy(geometry.boundingSphere.center).applyMatrix4(object.modelViewMatrix)
+    const scale = object.matrixWorld.getMaxScaleOnAxis() * camera.projectionMatrix.elements[5]
+    const far = camera instanceof T.PerspectiveCamera ? T.MathUtils.smoothstep(-at.z / scale, .48, 1.09) : 0
+    geometry.setDrawRange(0, counts[Math.round((counts.length - 1) * (1 - far))])
+  }
+  return material
 }
 
 // Guides use millimetres in the head's bind frame. Join the sections into
@@ -50,6 +63,7 @@ export function hairMaterial(tips = false) {
 export function locks() {
   const position: number[] = [], colour: number[] = [], uv: number[] = [], index: number[] = []
   const along: number[] = []
+  const fine: { radius: number, triangles: number[] }[] = []
   const count = () => position.length / 3
   function point(p: T.Vector3, u: number, v: number, shade: number, follow = 0) {
     position.push(p.x * .001, p.y * .001, p.z * .001)
@@ -57,17 +71,18 @@ export function locks() {
     uv.push(u, v)
     along.push(follow)
   }
-  function connect(start: number, rows: number, columns: number, reverse = false) {
+  function connect(start: number, rows: number, columns: number, reverse = false, triangles = index) {
     const stride = columns + 1
     for (let i = 0; i < rows; i++) for (let j = 0; j < columns; j++) {
       const a = start + i * stride + j, b = a + 1, c = a + stride, d = c + 1
-      if (reverse) index.push(a, c, b, c, d, b)
-      else index.push(a, b, c, c, b, d)
+      if (reverse) triangles.push(a, c, b, c, d, b)
+      else triangles.push(a, b, c, c, b, d)
     }
   }
   function lock(path: T.Vector3[], width: (t: number) => number, length: number, sides: number,
     shade = 1, thickness = .68, follow = 0) {
     const start = count(), guide = new T.CatmullRomCurve3(path)
+    const radius = width(.4)
     const { normals, binormals } = guide.computeFrenetFrames(length, false)
     const p = new T.Vector3(), offset = new T.Vector3()
     for (let j = 0; j <= length; j++) {
@@ -78,17 +93,28 @@ export function locks() {
         const u = k / sides, a = u * Math.PI * 2 + t * .64
         offset.copy(p).addScaledVector(normals[j], r * Math.cos(a))
           .addScaledVector(binormals[j], r * Math.sin(a) * thickness)
-        point(offset, u * Math.min(1, width(.4) * .05) + start * .13, .074 + .91 * t, shade, follow * t)
+        point(offset, u * Math.min(1, radius * .05) + start * .13, .074 + .91 * t, shade, follow * t)
       }
     }
-    connect(start, length, sides)
+    const triangles: number[] = radius < .22 ? [] : index
+    connect(start, length, sides, false, triangles)
+    if (triangles !== index) fine.push({ radius, triangles })
   }
   function finish() {
     const mesh = new T.BufferGeometry()
     mesh.setAttribute('position', new T.Float32BufferAttribute(position, 3))
     mesh.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     mesh.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+    // End a draw only between whole strands. As the camera pulls away
+    // the thinnest hairs disappear first, without a switch of hairstyle.
+    const counts = [index.length]
+    for (const strand of fine.sort((a, b) => b.radius - a.radius)) {
+      index.push(...strand.triangles)
+      counts.push(index.length)
+    }
+    mesh.userData.lockIndices = counts
     mesh.setIndex(index)
+    mesh.computeBoundingSphere()
     mesh.computeVertexNormals()
     return mesh
   }
