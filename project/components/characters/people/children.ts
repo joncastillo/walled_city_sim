@@ -72,13 +72,12 @@ const profiles: Record<string, Child> = {
   'wrapping-girl': {
     firstBlink: 2.97,
     portrait: {
-      grain: .18, warmth: .86, closure: .906, iris: [.961, .916, .93369],
-      krea: { filter: .79, brow: [151, 5, 2, .61] },
-      lid: { lower: [23.88, 1200.15, .98, 2.85], upper: [7.34, 1.34, 4.51, 1.68] },
+      grain: .18, warmth: 1.04, closure: .948, tuck: .00038, iris: [.883, .814, .93203],
+      lid: { lower: [22.55, 1199.88, 1.17, 3.02], upper: [8.33, .97, 4.55, 1.68] },
     },
     height: 1.31, headWidth: 1, waist: 0,
     cut: 'sweep',
-    tone: [1.181, 1.329, 1.464],
+    tone: [.92, .996, 1.026],
   },
   'tobacco-child': {
     lidLift: .04, eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,

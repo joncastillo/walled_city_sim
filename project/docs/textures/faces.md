@@ -124,16 +124,19 @@ in the [cast notes](../../components/characters/people/README.md).
 The [lead rig](../../components/characters/mei/README.md) builds the
 swept hair, loose strands and moving ponytail in the game.
 
-The reader, clinic child, street boy and sweet wrapper use separate
-Krea portraits. These four load on first close view, at 2048 px on
-High and 1024 px on Mid and Low. Their rigs are configured before the
-room poses are applied. See `people/children.ts` for the fitted profiles,
+The sweet wrapper uses a separate fictional H3 portrait. Her original
+was generated from text, then a neutral view was fitted to the cast.
+Keep her short side part, full cheeks and small group of freckles.
+Her texture loads at 3072 px on High. The reader, clinic child and
+street boy still use separate 2048 px Krea portraits. All four load on
+first close view and use 1024 px on Mid and Low. Their rigs are
+configured before the room poses are applied. See `people/children.ts` for the fitted profiles,
 `people/lid-shape.ts` and `people/lashes.ts` for the moving fold and lashes, and
 `people/eyes.ts` for glances, blinks and reflections. The portraits
 are at rest. The rig adds the expression.
 
 Keep the colour of the brows and cheeks separate from their relief.
-`people/fitted-skin.ts` filters the four paintings in close views and
+`people/fitted-skin.ts` filters the three Krea paintings in close views and
 sets the warmth and brow strokes. Check the rim of each ear, then
 follow the short cuts and the sweet wrapper's tied hair to the nape.
 Turn the head both ways. A black patch at the collar can come from the
