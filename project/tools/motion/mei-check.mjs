@@ -1,6 +1,7 @@
 // From project/ run node tools/motion/mei-check.mjs. Exercise the game
 // controls and solve on the loaded character, including her scaled limbs.
 import assert from 'node:assert/strict'
+import { hairLight } from '../faces/hair-light.mjs'
 import { stage } from './open.mjs'
 
 function measure(rate) {
@@ -159,6 +160,9 @@ try {
   assert.deepEqual(errors, [])
   console.log(rows.length, 'movement checks passed. Maximum contact error (mm)',
     (Math.max(...rows.map(row => row.error)) * 1000).toFixed(2))
+  const peaks = await page.evaluate(hairLight)
+  assert.deepEqual(errors, [])
+  console.log('Ultra hair highlights from', peaks.length, 'angles. Peak linear value', Math.max(...peaks).toFixed(3))
 } finally {
   await close()
 }
