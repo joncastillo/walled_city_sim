@@ -410,6 +410,20 @@ export async function start() {
   tick(0, 0)
   relight?.(camera)
   placePaintedMaps(scene)
+  // The cast exporter reads the actors and their poses directly. It does not need rendered frames.
+  if (import.meta.env.DEV && query.has('castCapture')) {
+    let last = performance.now()
+    function animateCast(now: number) {
+      arrive?.()
+      arriveAreas?.()
+      tick(now / 1000, Math.min(0.05, (now - last) / 1000))
+      last = now
+      requestAnimationFrame(animateCast)
+    }
+    requestAnimationFrame(animateCast)
+    ready()
+    return
+  }
   // A phone rests between these, so that the page gives back what each one leaves behind.
   const prepare = async (percent: number, what: string) => {
     if (!safe || mode) return
